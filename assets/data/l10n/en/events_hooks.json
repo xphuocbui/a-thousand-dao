@@ -3081,6 +3081,2790 @@
           }
         }
       ]
+    },
+    "ev_ex_ho_tieu_dam": {
+      "title": "Green Oasis Reed on the Frozen Mere",
+      "text": "Along the ice shelf at {place}, sun-freckled {other} ({other_realm}) bundles inside three borrowed furs while cradling a small clay pot. Inside its ice-skinned water, a single green oasis reed lifts two fresh shoots; she sighs under her breath, fearing the reed only blooms from her body heat rather than any true Ice gift.",
+      "log": "{root} encountered {other} tending an oasis reed beside the frozen mere at {place}.",
+      "choices": [
+        {
+          "label": "Show her that sheltering life inside winter chill is rare Water-Earth harmony, not failure (Comprehension)",
+          "success": {
+            "text": "{other}'s wide dark eyes soften into a bright, relieved grin; she takes your words to heart and shares cold-hardy reed seeds."
+          },
+          "failure": {
+            "text": "{other} hugs the clay pot tighter, half-uncertain yet noticeably steadier against the wind."
+          }
+        },
+        {
+          "label": "Remind her Băng Tâm prizes pure frost and dare her to hold that reed alive through the Frost Trial (Soul Strength)",
+          "success": {
+            "text": "{other} lifts her chin with fierce pride, drawing crisp Water Qi across the pot rim as she vows to pass the trial cleanly."
+          },
+          "failure": {
+            "text": "Snow-wind bites your cheeks, yet {other}'s stubborn gaze kindles with competitive resolve."
+          }
+        },
+        {
+          "label": "Set a windbreak stone beside her lantern and step quietly onward",
+          "success": {
+            "text": "{other} inclines her head in quiet thanks and watches over her small green reed."
+          }
+        }
+      ]
+    },
+    "ev_ex_sa_kinh_nhi": {
+      "title": "Whale Tooth and Lost Syllables at Tình Sa",
+      "text": "At dawn on the wet basalt at {place}, small sea-burnt {other} ({other_realm}) surfaces from deep surf. Her pale, nearly colourless grey eyes stay fixed on the far horizon while the large whale's tooth on her cord hums softly with a deep-water cadence like forgotten childhood words.",
+      "log": "{root} met {other} listening to the deep tide off {place}.",
+      "choices": [
+        {
+          "label": "Listen beside her to the tide's cadence and affirm the sea's tongue is no madness (Soul Strength)",
+          "success": {
+            "text": "{other}'s pale eyes widen in rare relief that someone hears her without mockery; she ties a pale sea-shell keepsake to your sleeve."
+          },
+          "failure": {
+            "text": "{other} narrows her gaze back toward the surf, yet remembers your quiet steadiness."
+          }
+        },
+        {
+          "label": "Dare her to race you through the outer reef riptide before claiming fifth heirship (Physique)",
+          "success": {
+            "text": "{other} flashes a wild grin and dives headfirst into white surf beside you to contest the riptide."
+          },
+          "failure": {
+            "text": "Churning spray forces you half a pace back on slick stone as {other} laughs from the crest and claims a rival."
+          }
+        },
+        {
+          "label": "Step aside from the tidal path and leave her to the morning surf",
+          "success": {
+            "text": "{other} nods briefly, returning her gaze to the silver sea line."
+          }
+        }
+      ]
+    },
+    "ev_ex_to_mo_van": {
+      "title": "Dusk-Holding Talisman on the Stone Bridge",
+      "text": "At twilight in {place}, petite ink-fingered {other} ({other_realm}) stands on tiptoe beside the stone bridge parapet, her red jasper wrist-seal swinging gently as she finishes a sunset talisman—only for its golden sheen to fade the moment the sun dips behind the ridge.",
+      "log": "{root} met {other} testing dusk-holding talisman strokes at {place}.",
+      "choices": [
+        {
+          "label": "Suggest binding Earth-Water Qi beneath the paper grain instead of forcing surface light (Comprehension)",
+          "success": {
+            "text": "{other}'s left-cheek dimple flashes in bright delight as the talisman stays ablaze in full darkness, and she gifts you rare spirit-ink materials."
+          },
+          "failure": {
+            "text": "The paper flickers out half a breath later, yet {other} beams at the fresh line of thought."
+          }
+        },
+        {
+          "label": "Invoke her 1190 Assembly fame and challenge her brush-speed right on the bridge rail (Fortune)",
+          "success": {
+            "text": "{other}'s bright eyes sparkle with fearless delight; you finish neck-and-neck in the twilight wind as she cheerfully pledges a rematch."
+          },
+          "failure": {
+            "text": "{other} snaps her red jasper seal down two beats faster, laughing cleanly as she claims you as a talisman rival."
+          }
+        },
+        {
+          "label": "Praise her quick hand and step quietly clear of the bridge",
+          "success": {
+            "text": "{other} offers a brisk, friendly nod before bending back over her brush."
+          }
+        }
+      ]
+    },
+    "ev_ex_do_tieu_lien": {
+      "title": "A Child's Shoe on the Dusk Practice Ground",
+      "text": "Late dusk settles on the yard at {place}, yet thin, sunburnt {other} ({other_realm}) still drives her wooden practice spear until her knuckles bleed. Tied at her belt hangs a tiny scuffed brown child's shoe, while tucked behind a post sits a jar of ration millet saved to bribe a boatman toward the miasma edge.",
+      "log": "{root} found {other} drilling alone past dusk at {place}.",
+      "choices": [
+        {
+          "label": "Urge her not to throw her life away solo, but forge steel strong enough to return from the blight alive (Dao Heart)",
+          "success": {
+            "text": "{other}'s fierce dry eyes soften slightly; seeing you honor her brother's memory, she sets the millet jar aside and vows steady discipline."
+          },
+          "failure": {
+            "text": "{other} presses her scarred lip tight without replying, yet leaves the ration jar untouched that night."
+          }
+        },
+        {
+          "label": "Meet her wooden spear head-on and tell her bluntly that recklessness dies fast in the miasma (Physique)",
+          "success": {
+            "text": "Wood clacks hard against your guard; swallowing the sting in her wrists, {other} glares back with steel resolve and marks you as a rival."
+          },
+          "failure": {
+            "text": "Her desperate lunge bruises your shoulder before she drops to one knee panting, swearing to surpass you."
+          }
+        },
+        {
+          "label": "Leave salve for her scraped knuckles and step quietly out of the yard",
+          "success": {
+            "text": "{other} dips her chin in silent thanks and resumes her forms beneath the distant lamps."
+          }
+        }
+      ]
+    },
+    "ev_ex_ta_quy_yen": {
+      "title": "Six Embroidered Swallows in the Maple Courtyard",
+      "text": "Beneath old maples at {place}, polite {other} ({other_realm}) offers a measured half-bow in an heirloom clan robe stitched along the hem with six dark-blue swallows. Yet tucked inside his sleeve ledger, you glimpse practice strokes mimicking Nam Phố Elder Châu Phi Vân's seal.",
+      "log": "{root} crossed paths with {other} in the maple courtyard at {place}.",
+      "choices": [
+        {
+          "label": "Praise his crisp hand and urge him to claim an archive post openly on his own merit (Presence)",
+          "success": {
+            "text": "The stiff polish drops from {other}'s smile for a rare heartbeat; he bows genuinely and thanks you for seeing past the courtly mask."
+          },
+          "failure": {
+            "text": "{other} keeps his courteous composure, though you catch a grateful nod beneath his polite bow."
+          }
+        },
+        {
+          "label": "Point straight at the borrowed Nam Phố seal in his margin and dare him to carve his own mark (Comprehension)",
+          "success": {
+            "text": "Color rises faintly in {other}'s fair cheeks before his eyes sharpen; he shuts the ledger, vowing to prove an independent stroke."
+          },
+          "failure": {
+            "text": "{other} deflects with impeccable manners, yet pride stirs sharply behind his calm dark gaze."
+          }
+        },
+        {
+          "label": "Return a formal bow and pass quietly through the falling maple leaves",
+          "success": {
+            "text": "{other} holds his poised bow until you turn the colonnade corner."
+          }
+        }
+      ]
+    },
+    "ev_ex_ly_khe_thu": {
+      "title": "Sinking Dusk-Petal in the Morning Brook",
+      "text": "Along the spring brook at {place}, round-faced, freckled {other} ({other_realm}) hums softly while painting fine strokes onto pink peach petals, her cuffs stained pink and yellow from flower juice. Glancing up with a startled tooth-gapped smile, she points toward a dusk-ward petal that slowly sinks instead of floating.",
+      "log": "{root} met {other} floating talisman petals beside the brook at {place}.",
+      "choices": [
+        {
+          "label": "Explain the sinking petal is answering the deep current and urge her to unite dawn and dusk halves (Comprehension)",
+          "success": {
+            "text": "{other}'s wide brown eyes light up in delight; jotting the thought down, she presses a fragrant stream-herb into your hand."
+          },
+          "failure": {
+            "text": "{other} laughs shyly; even half-grasped, your encouragement brightens her morning."
+          }
+        },
+        {
+          "label": "Stir the brook current to scatter the ink and warn fragile petals snap against real pressure (Soul Strength)",
+          "success": {
+            "text": "{other}'s innocent grin turns earnest; clutching her fine brush, she vows to make blossom-talismans cut through rapids."
+          },
+          "failure": {
+            "text": "The sinking petal flashes unexpectedly back against your ripple, firing {other}'s competitive resolve."
+          }
+        },
+        {
+          "label": "Listen to the end of her gentle hum and continue down the stream path",
+          "success": {
+            "text": "{other} waves warmly before stooping to gather fresh pink petals."
+          }
+        }
+      ]
+    },
+    "ev_ex_kha_thanh_mieu": {
+      "title": "Whispering to the Great Wutong",
+      "text": "In the dawn outer court at {place}, round-faced, dimpled {other} ({other_realm}) bends over a potted wutong sapling with moss-green crescents under every fingernail. Overhead, the great tree's broad leaves tilt quietly toward her whispers—yet a flicker of unease crosses her eyes lest she become its meal.",
+      "log": "{root} found {other} whispering court news to a wutong sapling at {place}.",
+      "choices": [
+        {
+          "label": "Urge her to stand as the ancient tree's equal partner and never give herself away as tribute (Dao Heart)",
+          "success": {
+            "text": "The secret fear in {other}'s eyes melts away; smiling gently, she plucks a tender spirit-herb sprout beside her pot as thanks."
+          },
+          "failure": {
+            "text": "{other} cradles the clay pot and nods softly, taking your warning on boundaries to heart."
+          }
+        },
+        {
+          "label": "Warn her no ancient tree trades favors for free and dare her to push its branches back by will (Soul Strength)",
+          "success": {
+            "text": "{other} sobers at once, gathering vibrant Wood Qi to lift the drooping boughs back—vowing to stay master of her own root."
+          },
+          "failure": {
+            "text": "Ancient Wood pressure nudges you half a step back, yet your challenge wakes fierce self-reliance in {other}."
+          }
+        },
+        {
+          "label": "Let her tend her sapling in peace and walk quietly down the court",
+          "success": {
+            "text": "{other} offers a gentle nod and returns to tending her green shoots."
+          }
+        }
+      ]
+    },
+    "ev_ex_du_chuc_nhi": {
+      "title": "Warm Brazier and Frost-Burned Cheeks",
+      "text": "Beside an ice wall near {place}, lean {other} ({other_realm})—her dark-brown hair trimmed short with a heated knife—presses a bare red palm flat into blue ice while steam curls upward. Pale waxy frost-burn scars mark both cheeks from her childhood lake ordeal, and an orange glass bead glows warmly at her throat.",
+      "log": "{root} encountered {other} melting glacier stone bare-handed near {place}.",
+      "choices": [
+        {
+          "label": "Teach her to guide Flame calmly inside ice without scorching her meridians, and urge her toward the old Fire Hall (Comprehension)",
+          "success": {
+            "text": "{other}'s hot hazel eyes widen in bright trust; nodding fiercely, she shares glowing fire-ore scraps beside her copper brazier."
+          },
+          "failure": {
+            "text": "{other} rubs her warm palms together; clumsy yet steady, she shakes off old village scorn."
+          }
+        },
+        {
+          "label": "Meet her fiery fist head-on and challenge her to prove a Fire root in ice lands is no curse (Physique)",
+          "success": {
+            "text": "Heat flashes across the snow! Laughing aloud, {other} wipes steam from her brow and swears to rematch you at full height."
+          },
+          "failure": {
+            "text": "Her scorching punch singes your cuff and leaves {other} grinning fiercely at the spark of a worthy rival."
+          }
+        },
+        {
+          "label": "Toss a handful of dry charcoal beside her copper brazier and continue along the pass",
+          "success": {
+            "text": "{other} nods brightly in thanks as warm embers crackle against the northern chill."
+          }
+        }
+      ]
+    },
+    "ev_ex_banh_tieu_dien": {
+      "title": "Static Hair Before the Gathering Storm",
+      "text": "On a wind-scoured ridge near {place}, purple-black storm clouds pile on the horizon while sunburnt {other}'s ({other_realm}) long black hair rises outward in a crisp static fan. One hand grips a dog-eared market manual tightly while violet-white sparks snap across her open fingertips.",
+      "log": "{root} met {other} reading the approaching storm on a ridge near {place}.",
+      "choices": [
+        {
+          "label": "Show her how to ground stray static and urge her toward real duels instead of bandit market trades (Fortune)",
+          "success": {
+            "text": "{other} whistles in appreciation as her sparks snap cleaner than ever, tossing you a handful of Spirit Stones in high spirits."
+          },
+          "failure": {
+            "text": "A stray spark pops between your sleeves, drawing a bright laugh from {other} as she takes your counsel kindly."
+          }
+        },
+        {
+          "label": "Test her rogue sparks head-on with your own Qi to see if self-taught lightning can survive a real fight (Physique)",
+          "success": {
+            "text": "Violet sparks crackle across the ridge! Knocked back two paces, {other} grins wildly and marks you down for a real thunder duel."
+          },
+          "failure": {
+            "text": "Her snapping static jolts your forearm numb as {other} laughs fearlessly into the rising wind."
+          }
+        },
+        {
+          "label": "Warn her the storm front is closing fast and head down the ridge trail",
+          "success": {
+            "text": "{other} waves cheerfully from amid her wind-lifted static halo."
+          }
+        }
+      ]
+    },
+    "ev_ex_nguy_minh_giam": {
+      "title": "Red-Gold Assay Mirror on the Auction Floor",
+      "text": "Beneath brass lamps at {place}, tall sharp-chinned {other} ({other_realm}) narrows her right eye shut and widens her left through a palm-sized red-gold mirror to inspect a fresh lot. Behind her elbow lies the back page of a lot book dotted with her secret red-ink re-gradings of her own mistress's pieces.",
+      "log": "{root} watched {other} appraising auction lots with her red-gold mirror at {place}.",
+      "choices": [
+        {
+          "label": "Back her uncompromising eye and reason through the unpriced vault-book entry together (Comprehension)",
+          "success": {
+            "text": "{other}'s sharp gaze softens a fraction; shutting her red-ink ledger, she accepts you as a rare peer who prizes truth over flattery and shares an assay fee."
+          },
+          "failure": {
+            "text": "{other} gives a proud huff, though your clean reasoning stays etched in her mind."
+          }
+        },
+        {
+          "label": "Set down a cleverly disguised relic and dare her assessing squint to pinpoint its hidden flaw on the spot (Presence)",
+          "success": {
+            "text": "Three breaths in, {other}'s long forefinger taps the exact concealed hairline crack! She curls a scornful, exhilarated smirk and claims you as an assay rival."
+          },
+          "failure": {
+            "text": "{other} catches your test at a glance, costing you a modest wager while firing her pride against you."
+          }
+        },
+        {
+          "label": "Offer a brief nod to the appraiser and browse farther down the hall",
+          "success": {
+            "text": "{other} grants one sharp glance before turning her mirror to the next tray."
+          }
+        }
+      ]
+    },
+    "ev_ex_doan_thuong_hi": {
+      "title": "A Filed Pebble Inside a Borrowed Yak Coat",
+      "text": "On the stone yard at {place}, cheerful round-faced {other} ({other_realm}) beams inside a too-large yak-wool coat, her right forefinger inked to the knuckle. As she waves, a smooth grey pebble tumbles from her sleeve—filed down to the exact weight of a Metal forty for the coming Level Beam.",
+      "log": "{root} met {other} in the stone yard at {place}.",
+      "choices": [
+        {
+          "label": "Return the pebble gently and remind her she wants the Level Beam under her own true weight and name (Dao Heart)",
+          "success": {
+            "text": "{other}'s rosy cheeks warm as her grin turns candidly sheepish; she nods, realizing she could never face Chử Bình Quân with a swapped stone."
+          },
+          "failure": {
+            "text": "{other} tucks the pebble hastily back into her pocket, though quiet second thoughts soften her grin."
+          }
+        },
+        {
+          "label": "Weigh the filed pebble openly and warn her Stone Fist Peak tolerates no shortcuts, daring her to reach forty cleanly (Physique)",
+          "success": {
+            "text": "The easy grin leaves {other}'s face; closing her fist over the stone, she swears to temper her Metal cleanly before solstice."
+          },
+          "failure": {
+            "text": "{other} snatches the pebble back with rare bristle, determined to prove her real weight."
+          }
+        },
+        {
+          "label": "Set the pebble on the stone rail with a friendly nod and walk on",
+          "success": {
+            "text": "{other} waves an oversized yak-wool sleeve cheerfully in farewell."
+          }
+        }
+      ]
+    },
+    "ev_ex_mac_kinh_trap": {
+      "title": "Burn-Scarred Palm and Storm-Static Ridge",
+      "text": "On a dry wind-whipped ridge at {place}, small, sharp-eyed {other} ({other_realm}) bounces restlessly on the balls of her feet, her dark-brown hair rising in a live electric halo while a glossy round burn scar gleams inside her left palm around a sparking black thunder-stone. Tucked inside her sash sits a pseudonymous letter bound for Thính Vũ Elder Lệ Tiêu Hồn.",
+      "log": "{root} crossed paths with {other} on the windy ridge at {place}.",
+      "choices": [
+        {
+          "label": "Urge her to fuse Metal and Thunder on Thiên Xu's own heights without letting any rival sect buy her pride (Comprehension)",
+          "success": {
+            "text": "{other}'s mocking smirk softens into a bright, sharp grin; tossing her thunder-stone cleanly, she counts you as someone who truly gets her nerve."
+          },
+          "failure": {
+            "text": "{other} snaps a violet spark with impatient swagger, yet weighs your blunt advice seriously."
+          }
+        },
+        {
+          "label": "Call out her pseudonymous letters and cross blades under the storm sky to test her Thunder steel (Soul Strength)",
+          "success": {
+            "text": "Violet sparks ring between drawn blades! {other} laughs sharply, delighted to meet a challenger who won't flinch."
+          },
+          "failure": {
+            "text": "Her narrow blade grazes past your cuff lightning-fast; {other} lifts her chin in fierce amusement and marks you a rival."
+          }
+        },
+        {
+          "label": "Leave her secret correspondence undisturbed and walk past along the ridge",
+          "success": {
+            "text": "{other} offers a quick, restless nod before turning back toward the distant storm clouds."
+          }
+        }
+      ]
+    },
+    "ev_ex_nhieu_ha_loi": {
+      "title": "Blackened Sword and Night-Market Poison",
+      "text": "Before the bronze bell frame at {place}, sturdy soot-cheeked {other} ({other_realm})—her cropped black hair singed brown at the tips—grips a charcoal-blackened cheap sword. From the bitter tang clinging to her sleeve, you sense she is swallowing shady Night-Market marrow-washing pills on credit to push her Metal up, slowly poisoning her own foundation.",
+      "log": "{root} noticed lingering pill poison around {other} beside the bell terrace at {place}.",
+      "choices": [
+        {
+          "label": "Warn her the black-market pills are ruining her meridians and teach clean Fire-Thunder tempering instead (Dao Heart)",
+          "success": {
+            "text": "Firelight flickers in {other}'s dark eyes at being read so cleanly; she smashes the poison vial onto the flagstones and bows deeply in fierce gratitude."
+          },
+          "failure": {
+            "text": "{other} tucks the vial out of sight with stubborn guard, yet leaves the poison untouched that night."
+          }
+        },
+        {
+          "label": "Strike her blackened blade aside and declare the Kinh Trập bell only answers steel forged without borrowed poison (Physique)",
+          "success": {
+            "text": "Orange-gold sparks fly off charcoal steel! Knocked back a step, {other} hurls her pill bottle aside with fierce pride and claims you as a rival."
+          },
+          "failure": {
+            "text": "Her heavy blackened blade numbs your wrist; {other} sets her jaw hard and vows to meet you at full height."
+          }
+        },
+        {
+          "label": "Pass quietly down the line beside the bronze bell frame",
+          "success": {
+            "text": "{other} stands square as a stone wall, eyes fixed straight on the waiting bronze bell."
+          }
+        }
+      ]
+    },
+    "ev_ex_chau_tieu_dam": {
+      "title": "Empty Pottery Cup Under Dry Night Thunder",
+      "text": "By a night window sill at {place}, gentle, round-cheeked {other} ({other_realm}) holds a plain empty pottery cup out into the dark, gazing wistfully at distant dry lightning. Beside pebble-weighted rain poems, you sense the Kinh Trập bell humming inside his chest—an Inner Gate awakening he deliberately holds back out of homesickness for Thu Trì.",
+      "log": "{root} found {other} holding an empty rain-cup at the window sill in {place}.",
+      "choices": [
+        {
+          "label": "Praise his rain verse and urge him to carry Thu Trì's gentle rain up onto the dry ridge openly (Presence)",
+          "success": {
+            "text": "{other}'s wistful eyes warm with rare comfort; setting down his cup, he shares quiet Water-sword verse insights as a true friend."
+          },
+          "failure": {
+            "text": "{other} sighs gently into the night air, still homesick yet no longer ashamed to step forward."
+          }
+        },
+        {
+          "label": "Call out his deliberate sandbagging before dry thunder and test his Water blade head-on (Soul Strength)",
+          "success": {
+            "text": "The gentle poet flashes his blue-black scabbarded blade! Mist bursts across the sill as {other} stops hiding and accepts a proper rivalry."
+          },
+          "failure": {
+            "text": "Soft as mist, {other}'s parry turns your strike neatly aside, revealing far sharper steel beneath his mild air."
+          }
+        },
+        {
+          "label": "Leave a small rain-charm stone beside his poems and step quietly along the hall",
+          "success": {
+            "text": "{other} nods gently in thanks, listening back into the dark sky."
+          }
+        }
+      ]
+    },
+    "ev_ex_nghiem_to_to": {
+      "title": "Green Bamboo Comb Outside the Soul-Lamp Vault",
+      "text": "In the dim soul-lamp corridor at {place}, tall, solemn {other} ({other_realm}) stands motionless clutching a pale-green long-toothed bamboo comb from Xuyên Lâm against her chest. Tucked inside her sleeve hides a thimble of lamp oil slipped from Thang Tiểu Chúc's jar so her deserting brother's lamp will never dim.",
+      "log": "{root} encountered {other} keeping quiet vigil outside the soul-lamp vault at {place}.",
+      "choices": [
+        {
+          "label": "Offer a clean flask of spirit-oil and promise to carry word between her and her brother at Xuyên Lâm Gate (Dao Heart)",
+          "success": {
+            "text": "{other}'s sorrowful eyes glisten briefly; bowing deeply, she entrusts her brother's name to you as a steadfast confidant."
+          },
+          "failure": {
+            "text": "{other} presses the bamboo comb against her heart with a quiet nod, visibly eased from part of her solitary burden."
+          }
+        },
+        {
+          "label": "Confront her over stealing vault oil for a sect deserter and force her to face divided loyalty openly (Fortune)",
+          "success": {
+            "text": "{other}'s still gaze turns sharp as cold steel; setting the thimble cleanly on the stone sill, she squares her shoulders to face judgment and remember your rigor."
+          },
+          "failure": {
+            "text": "{other} presses her lips tight and shields the lamp silently, spurred by pride to settle the debt on her own."
+          }
+        },
+        {
+          "label": "Leave the hidden oil unquestioned and pass quietly down the lamp-lit hall",
+          "success": {
+            "text": "{other} dips her head silently in gratitude for your discreet mercy."
+          }
+        }
+      ]
+    },
+    "ev_ex_me_dien_nhi": {
+      "title": "Muddy Fourth Plot Beside the Heir's Garden",
+      "text": "Along a hillside terrace at {place}, short, broad-shouldered {other} ({other_realm}) stands with sleeves rolled to the shoulders and thick wet mud up to both elbows, planting her spade into a hand-dug fourth plot beside the Heir's Garden. Lifting her stubborn chin in a thick city accent, she hastily tucks away a spirit-grass stalk meant for a Thạch Kiều City debt-broker.",
+      "log": "{root} found {other} tending her mud-splashed fourth plot at {place}.",
+      "choices": [
+        {
+          "label": "Help sort out her father's debt cleanly and urge her to earn official sect recognition for the fourth terrace (Fortune)",
+          "success": {
+            "text": "{other}'s fierce dark eyes soften in surprise; wiping one muddy hand on her skirt, she presses two stout spirit herbs from her plot into your palm."
+          },
+          "failure": {
+            "text": "{other} mutters stubbornly under her breath, yet drops the secret side-sales from that day on."
+          }
+        },
+        {
+          "label": "Tease an Earth-root gardener trying to match a Wood sect and test her bedrock stance head-on (Physique)",
+          "success": {
+            "text": "{other} drives her iron spade straight into hard stone! Pleased to meet real grit, she grins fiercely and accepts an Earth-versus-Wood rivalry."
+          },
+          "failure": {
+            "text": "A sudden heavy Earth tremor under her spade slips your boot in wet mud as {other} lifts her chin in pride."
+          }
+        },
+        {
+          "label": "Compliment the healthy green shoots on her terrace and continue up the slope",
+          "success": {
+            "text": "{other} flashes a proud, muddy grin before turning back to her spade."
+          }
+        }
+      ]
+    },
+    "ev_ex_phu_lien_kieu": {
+      "title": "Pine-Green Silk Beneath an Orchid Cuff",
+      "text": "Beneath a persimmon tree heavy with fruit at {place}, handsome amber-eyed {other} ({other_realm}) greets you effortlessly by name with a left-cheek dimple. Yet as he lifts his teacup, a flash of Tùng Đào pine-green silk peeks from inside his cuff alongside a bamboo tube stuffed with forged spy-lists filled with Cold Ford children's names.",
+      "log": "{root} met {other} beneath the persimmon tree at {place}.",
+      "choices": [
+        {
+          "label": "Meet his watchful gaze quietly and urge him to drop the double game—protecting those children openly between both sects (Presence)",
+          "success": {
+            "text": "{other}'s practiced charm pauses for a genuine heartbeat before warming into real relief; putting away the bamboo tube, he pours you his finest courtyard tea."
+          },
+          "failure": {
+            "text": "{other} turns the remark aside with easy grace, though his amber eyes weigh your candor deeply."
+          }
+        },
+        {
+          "label": "Expose the pine-green lining at his cuff and dare the smooth courier to prove steel without sleight of hand (Soul Strength)",
+          "success": {
+            "text": "Easy charm vanishes behind {other}'s eyes, replaced by razor-sharp steel; snapping open his jade fan, he meets your test and claims you as a rival."
+          },
+          "failure": {
+            "text": "A deceptive Wind-Wood sweep from {other}'s fan turns your step neatly aside while his dimpled smile stays coolly unshaken."
+          }
+        },
+        {
+          "label": "Accept his warm greeting beneath the persimmon tree and stroll onward",
+          "success": {
+            "text": "{other} bows graciously with an effortless smile, leaving no trace of his hidden errand."
+          }
+        }
+      ]
+    },
+    "ev_ex_trinh_van_thanh": {
+      "title": "Pausing Mid-Sentence to Hear the Pines",
+      "text": "In the pine-fringed practice yard at {place}, skinny, sap-smudged {other} ({other_realm}) freezes mid-word, lifting one hand for silence while turning his ear sharply toward the ancient pines on the ridge. A wooden pine-twig hairpin holds his untidy knot as glowing needles drift faintly through air nobody else hears.",
+      "log": "{root} found {other} listening intently to the hill pines at {place}.",
+      "choices": [
+        {
+          "label": "Stand in utter silence beside him until you catch the forest's second cadence, and help transcribe it (Soul Strength)",
+          "success": {
+            "text": "{other}'s wide distant eyes brighten with sudden joy that someone else heard the longer phrase! He jots down the forest cadence and shares his insight."
+          },
+          "failure": {
+            "text": "Only faint wind reaches your ears, yet {other} deeply treasures the quiet respect of standing still beside him."
+          }
+        },
+        {
+          "label": "Challenge him to prove his pine-voices aren't wind-drift by reading seven shifting needle currents across the yard (Comprehension)",
+          "success": {
+            "text": "{other} closes his eyes and calls out every needle current to the inch, opening them with quiet resolve to prove the pines' true speech."
+          },
+          "failure": {
+            "text": "The thin youth traces high canopy currents past your own sense, earning wary respect for a rare gift."
+          }
+        },
+        {
+          "label": "Step softly clear of the yard without disturbing the pine wind",
+          "success": {
+            "text": "{other} inclines his head silently in thanks as green needles whisper overhead."
+          }
+        }
+      ]
+    },
+    "ev_mid_01": {
+      "title": "Red-Bean Tea Beneath the Banana Shade",
+      "text": "Under dripping wild banana leaves near {place}, two grey-clad gardeners from Hồng Đậu Trang smile and proffer a steaming cup of sweet red-bean tea—yet pale violet pollen clings faintly to the porcelain rim.",
+      "log": "{root} encountered Hồng Đậu Trang gardeners near {place}.",
+      "choices": [
+        {
+          "label": "Steady your mind and expose the soporific pollen (Soul Strength)",
+          "success": {
+            "text": "You tap the saucer until the violet film separates cleanly; pale-faced, the gardeners press spirit herbs into your sleeve to buy silence."
+          },
+          "failure": {
+            "text": "Sweet vapour slips past your guard, leaving your temples throbbing for half an hour before you stagger clear."
+          }
+        },
+        {
+          "label": "Feign a sip and bluff your way toward the trellises (Charisma)",
+          "success": {
+            "text": "Your smooth manner convinces the tenders you hold Nghê Hồng Đậu's favor, earning both rare reagents and guarded standing."
+          },
+          "failure": {
+            "text": "Cold suspicion shutters their smiles at once, and they escort you briskly back to the muddy road."
+          }
+        },
+        {
+          "label": "Decline politely and walk straight past",
+          "success": {
+            "text": "You leave the porcelain untouched and stride clear of the humid banana grove before twilight thickens."
+          }
+        }
+      ]
+    },
+    "ev_mid_02": {
+      "title": "Night-Glowing Cups on the Caravan Road",
+      "text": "On a wind-scoured rise near {place}, blood-sabre riders of Dạ Quang Môn lift faint green-glowing stone cups before a trembling merchant train, sneering for an unscheduled escort toll.",
+      "log": "{root} crossed paths with Dạ Quang Môn riders near {place}.",
+      "choices": [
+        {
+          "label": "Step forward with iron poise to back the caravan (Constitution)",
+          "success": {
+            "text": "Your steady posture forces the riders to sheathe their sabres; the grateful merchants press spirit stones upon you while Trấn Sa Đường notes the deed."
+          },
+          "failure": {
+            "text": "A vicious sabre arc grazes your ribs before you fight the wagons free onto the main road."
+          }
+        },
+        {
+          "label": "Drain a glowing cup by old steppe custom (Luck)",
+          "success": {
+            "text": "The riders slap their saddles roaring with laughter, sharing desert ore and rough standing within Dạ Quang Môn."
+          },
+          "failure": {
+            "text": "Blood-laced liquor burns down your throat and leaves your qi churning across the windswept flats."
+          }
+        },
+        {
+          "label": "Keep silent watch and skirt along the lower dunes",
+          "success": {
+            "text": "Veiling your aura behind the dunes, you slip quietly past without inviting frontier grudges."
+          }
+        }
+      ]
+    },
+    "ev_mid_03": {
+      "title": "Poem-Slips Above the Bamboo Graves",
+      "text": "Autumn gusts rattle hundreds of thin wooden slips strung across old grave mounds near {place}, while a Thu Phần Các disciple hurriedly brushes down verses whispered from beneath the damp earth.",
+      "log": "{root} heard ancient verses stirring on the grave-hill near {place}.",
+      "choices": [
+        {
+          "label": "Listen through the spectral verse and soothe the mound (Soul Strength)",
+          "success": {
+            "text": "The ancient cadence resonates cleanly with your sense, sharpening your cultivation while the impressed disciple gifts a Spirit-Calm Talisman."
+          },
+          "failure": {
+            "text": "Sorrowful cadence coils through your mind, stirring inner shadows before you wrench your focus back."
+          }
+        },
+        {
+          "label": "Compare archaic script on the slips with the disciple (Comprehension)",
+          "success": {
+            "text": "You decipher three archaic Lôi Trạch characters, earning quiet respect and standing from Thu Phần Các."
+          },
+          "failure": {
+            "text": "Damp-blurred brush strokes refuse to cohere, leaving only tired eyes."
+          }
+        },
+        {
+          "label": "Bow once to the old mounds and leave the grove",
+          "success": {
+            "text": "With a quiet bow of respect, you descend the bamboo hill before evening fog settles."
+          }
+        }
+      ]
+    },
+    "ev_mid_04": {
+      "title": "Catching Snow at the Crimson Hearth",
+      "text": "Before the steaming red-brick furnace stack at {place}, a Hồng Lô Cốc alchemist tends volcanic coals and dares visitors to stand at the draft-mouth catching falling snowflakes without flinching.",
+      "log": "{root} tested the furnace draft of Hồng Lô Cốc at {place}.",
+      "choices": [
+        {
+          "label": "Hold steady in the scorching blast to temper sinew (Constitution)",
+          "success": {
+            "text": "Volcanic warmth scours lingering chill from your channels; nodding approval, the alchemist hands over a Blood-Qi Pill."
+          },
+          "failure": {
+            "text": "A sudden furnace flare singes your wrists, forcing you back into the icy drift."
+          }
+        },
+        {
+          "label": "Study the bellows rhythm controlling volcanic flame (Comprehension)",
+          "success": {
+            "text": "You grasp the steady-coal cadence famed since Đồng Hồng Lô's nine-year burn, refining your inner circulation."
+          },
+          "failure": {
+            "text": "Sharp cinder smoke stings your eyes just as the draft-gate shifts."
+          }
+        },
+        {
+          "label": "Warm your hands by the outer brick and take your leave",
+          "success": {
+            "text": "You thaw frost-numbed fingers beside the snow-free ring before continuing down the coastal trail."
+          }
+        }
+      ]
+    },
+    "ev_mid_05": {
+      "title": "Tuning the Bells of Minh Loan Các",
+      "text": "On a breezy limestone ledge at {place}, a Minh Loan Các bell-founder taps row upon row of newly cast bronze ward-bells under the eaves, listening for hidden flaws before shipping them down to bay merchant cogs.",
+      "log": "{root} visited the bell-tuning eaves of Minh Loan Các at {place}.",
+      "choices": [
+        {
+          "label": "Trace hairline casting resonances with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "You pinpoint a tiny air-pocket inside a ward-bell's crown; delighted, the smith rewards you with refined bronze and spirit stones."
+          },
+          "failure": {
+            "text": "Overlapping echoes from three valleys ring your ears hollow, hiding the subtle sour overtone."
+          }
+        },
+        {
+          "label": "Match the ward-array rhythm to study sound cultivation (Comprehension)",
+          "success": {
+            "text": "Clear bronze harmonics sweep away stray thoughts, advancing your cultivation smoothly."
+          },
+          "failure": {
+            "text": "A harsh cracked strike jars your inner rhythm briefly."
+          }
+        },
+        {
+          "label": "Listen through one wind-chime swell and head down",
+          "success": {
+            "text": "Resonant bell-song follows you down the stone ridge with calm clarity."
+          }
+        }
+      ]
+    },
+    "ev_mid_06": {
+      "title": "Drying Golden Bamboo Seed",
+      "text": "On the swept earthen drying-floor at {place}, broad baskets of freshly harvested golden bamboo seed scent the breeze so sweetly that restless spirit beasts crowd around the young tenders' ankles.",
+      "log": "{root} helped tend the bamboo-seed harvest at {place}.",
+      "choices": [
+        {
+          "label": "Calm the jostling spirit beasts around the drying mats (Charisma)",
+          "success": {
+            "text": "The beasts settle peacefully along the mat border; grateful keepers gift fine spirit herbs and warm standing."
+          },
+          "failure": {
+            "text": "A clumsy cub bowls over a seed-basket, leaving you dusty from scrambling after spilled grain."
+          }
+        },
+        {
+          "label": "Sample roasted phoenix-bamboo seed to nourish qi (Luck)",
+          "success": {
+            "text": "Clean Wood essence from the toasted kernels melts smoothly into your channels, boosting cultivation."
+          },
+          "failure": {
+            "text": "Freshly cut grain tastes slightly chalky, warming your belly without deepening qi."
+          }
+        },
+        {
+          "label": "Step aside for the seed-carts and continue on your way",
+          "success": {
+            "text": "You step cleanly off the terrace path as laden bamboo-seed carts roll toward the granary."
+          }
+        }
+      ]
+    },
+    "ev_mid_07": {
+      "title": "The Frozen-Lightning Bell of Lê Hoa",
+      "text": "Amid freezing cloud-banks around {place}, the bronze bell cast from frozen lightning emits a deep, crystalline chime that shakes frost-blossoms from dwarf pear boughs while white-robed nuns listen silently to the mountain's pulse.",
+      "log": "{root} heard the frozen-lightning bell ring across {place}.",
+      "choices": [
+        {
+          "label": "Sit in the snow and hold your Dao Heart steady through the chime (Dao Heart)",
+          "success": {
+            "text": "Cold lightning resonance scours away inner demons and refines your qi; the gate-sister inclines her head in quiet esteem."
+          },
+          "failure": {
+            "text": "Glacial vibration pierces straight to your marrow, forcing you to burn energy staving off frostbite."
+          }
+        },
+        {
+          "label": "Brace the gale to inspect the trembling ridge stones (Constitution)",
+          "success": {
+            "text": "You locate a fresh warm vent-crack below Chúc Long Sơn, earning Lê Hoa Am's solemn gratitude."
+          },
+          "failure": {
+            "text": "Slick rime-crust betrays your boots, sending you bruising down the scree."
+          }
+        },
+        {
+          "label": "Offer a respectful bow at the cloister gate and descend",
+          "success": {
+            "text": "You bow quietly in the drifting sleet and descend toward calmer air."
+          }
+        }
+      ]
+    },
+    "ev_mid_08": {
+      "title": "Plum-Blossom Blades Over Slag Heaps",
+      "text": "Across the tiger-striped ore spoil-heaps behind {place}, Ngạo Tuyết Phái swordsmen carve crisp plum-blossom forms through falling sleet while old Trác Thiết Cán rings fresh steel ingots beside the smithy hearth.",
+      "log": "{root} watched Ngạo Tuyết Phái's winter sword drills at {place}.",
+      "choices": [
+        {
+          "label": "Spar three brisk exchanges in the sleet (Constitution)",
+          "success": {
+            "text": "Your grit in biting wind draws a rare nod from Lăng Đạp Tuyết, earning refined ore and sect standing."
+          },
+          "failure": {
+            "text": "Frost-sharp sword wind drives you back over loose slag, bruising your sword-wrist."
+          }
+        },
+        {
+          "label": "Trace how each sword arc mirrors winter plum blooms (Comprehension)",
+          "success": {
+            "text": "You catch the crisp winter Metal rhythm inside their forms, deepening your own cultivation."
+          },
+          "failure": {
+            "text": "Stinging sleet blurs the final footwork turn before you can memorize it."
+          }
+        },
+        {
+          "label": "Praise their crisp form and resume your journey",
+          "success": {
+            "text": "Bright hammer-strokes echo cheerfully down the slope as you depart."
+          }
+        }
+      ]
+    },
+    "ev_mid_09": {
+      "title": "Frost-Pine Patrol Lanterns",
+      "text": "Hoarfrost coats the old pines around {place}, yet the resin-oil ward lanterns of Sương Tùng Các flicker uneasily along the northern trees as though something unseen brushed the boundary line.",
+      "log": "{root} checked Sương Tùng Các's flickering patrol lanterns at {place}.",
+      "choices": [
+        {
+          "label": "Sweep Divine Sense for hidden cracks in the frost array (Soul Strength)",
+          "success": {
+            "text": "You spot two frost-warped array pegs and reset them cleanly; grateful Sương Tùng wardens gift a Clarity Talisman and spirit stones."
+          },
+          "failure": {
+            "text": "Biting frost numbs your sweep until only a fleeting beast-shadow darts past the trees."
+          }
+        },
+        {
+          "label": "Meditate through the cold hush to steady your Dao Heart (Dao Heart)",
+          "success": {
+            "text": "Pine resin and winter silence settle your mind like still ice, gently deepening cultivation."
+          },
+          "failure": {
+            "text": "A sharp north gust snuffs the nearest lantern, leaving slight unease."
+          }
+        },
+        {
+          "label": "Alert the gate watchman and turn back indoors",
+          "success": {
+            "text": "You pass a brief word to the night watch and retire out of the freezing mist."
+          }
+        }
+      ]
+    },
+    "ev_mid_10": {
+      "title": "Painting Clouds on the Nam Phố Rafters",
+      "text": "Inside the cinnabar-scented hall at {place}, a Nam Phố Đường brushmaster extends a fine hare-hair brush, inviting honored guests to paint one drifting cloud across a spare timber beam.",
+      "log": "{root} tried painting a cloud-motif at Nam Phố Đường in {place}.",
+      "choices": [
+        {
+          "label": "Channel crisp qi into your brush-tip to shape living cloud (Comprehension)",
+          "success": {
+            "text": "Your painted cloud seems to drift gently in the beam-light; Châu Phi Vân nods warmly, gifting a Swift-Step Talisman and standing."
+          },
+          "failure": {
+            "text": "Heavy cinnabar ink pools slightly at the curl, leaving a clumsy yet good-natured smudge."
+          }
+        },
+        {
+          "label": "Grind cinnabar ink patiently to practice brush stillness (Dao Heart)",
+          "success": {
+            "text": "Steady mortar strokes settle your focus and sharpen your grasp of talisman flow."
+          },
+          "failure": {
+            "text": "Gritty stone dust tires your wrist, leaving you with only basic glue-mixing lore."
+          }
+        },
+        {
+          "label": "Admire the cloud-painted ceiling and take your leave",
+          "success": {
+            "text": "You gaze up at the painted firmament one last time before stepping out beneath the maples."
+          }
+        }
+      ]
+    },
+    "ev_mid_11": {
+      "title": "Low-Tide Salvage With Vọng Triều Watchers",
+      "text": "Off a jagged shoal near {place}, an unexpectedly sharp ebb uncovers a grounded bronze-cargo junk; Vọng Triều Đường sailors are rigging haul-ropes fast before the returning surf breaks her spine.",
+      "log": "{root} joined Vọng Triều Đường's shoal salvage near {place}.",
+      "choices": [
+        {
+          "label": "Wade into the surf to haul heavy bronze chests ashore (Constitution)",
+          "success": {
+            "text": "You muscle two heavy chests clear of the crashing rollers; the Vọng Triều captain splits salvage stones and bronze stock on the spot."
+          },
+          "failure": {
+            "text": "A sneaky undertow slams your knee hard against coral rock before you scramble up."
+          }
+        },
+        {
+          "label": "Read the rip-current to spot drifting medicine crates (Luck)",
+          "success": {
+            "text": "You spot a wax-sealed apothecary chest wedged cleanly inside a tide-pool cleft."
+          },
+          "failure": {
+            "text": "Only splintered deck-planks wash up where you wade."
+          }
+        },
+        {
+          "label": "Stand watch by the jetty lantern and leave when tide turns",
+          "success": {
+            "text": "You hold the beacon steady while the last skiff clears the shoal, then walk on."
+          }
+        }
+      ]
+    },
+    "ev_mid_12": {
+      "title": "Dawn-Spring Draughts at Lễ Tuyền",
+      "text": "As rose dawn stains the mirror-lake beside {place}, Lễ Tuyền Phái healers set out two glazed jars of sweet-spring herbal brew—one crafted to purge lingering pill toxin, the other steeped in dawn mist to calm the spirit.",
+      "log": "{root} sampled Lễ Tuyền Phái's dawn-spring draughts at {place}.",
+      "choices": [
+        {
+          "label": "Discern the purifying herbs inside the detoxifying brew (Comprehension)",
+          "success": {
+            "text": "You identify the cleansing blend cleanly; residual pill toxin drops away and the healer gifts a Quiet-Heart Pill."
+          },
+          "failure": {
+            "text": "Sharp bitter roots catch in your throat, dulling half the brew's gentle cleansing."
+          }
+        },
+        {
+          "label": "Trade dawn verses with the healers beneath the bronze mirror (Charisma)",
+          "success": {
+            "text": "Your gracious lines win warm laughter across the hall, easing inner shadows and raising standing."
+          },
+          "failure": {
+            "text": "Your verse falters slightly in the morning chill, drawing only polite nods."
+          }
+        },
+        {
+          "label": "Take a single cup of plain spring water and depart",
+          "success": {
+            "text": "One cool draught of pure spring water refreshes your stride for the morning road."
+          }
+        }
+      ]
+    },
+    "ev_mid_13": {
+      "title": "Breaking a Cloud-Maned Colt",
+      "text": "Across the silver-green pasture around {place}, a spirited Mục Vân Trang colt has just bucked off two apprentice riders and now tears around the earthen oval like a stray storm-cloud.",
+      "log": "{root} encountered an untamed cloud-colt at {place}.",
+      "choices": [
+        {
+          "label": "Vault onto its bare back and ride out every buck (Constitution)",
+          "success": {
+            "text": "After three thundering laps the colt bows its crest; impressed Mục Vân riders award rich spirit stones while pasture Earth qi tempers your frame."
+          },
+          "failure": {
+            "text": "A sudden sideways buck catapults you hard into the turf, bruising shoulder and hip."
+          }
+        },
+        {
+          "label": "Whistle softly and calm the colt with gentle aura (Charisma)",
+          "success": {
+            "text": "The colt sniffs your sleeve and trots calmly back to the stable gate, earning praise from Khấu Mục Vân's grooms."
+          },
+          "failure": {
+            "text": "It whinnies sharply and bolts clear across the far meadow berm."
+          }
+        },
+        {
+          "label": "Stand clear of the rail and let the manor grooms handle it",
+          "success": {
+            "text": "You step outside the track rail while Mục Vân's seasoned riders rope the runaway."
+          }
+        }
+      ]
+    },
+    "ev_mid_14": {
+      "title": "High Crane-Watch Above Dao Quang",
+      "text": "At dusk near {place}, two Cửu Cao Phái crane-riders touch down grim-faced on the ridge-ledge: a razor-cold trace of northern Sword-intent has just brushed the cloud-bank facing Tinh Tủy Mạch.",
+      "log": "{root} met Cửu Cao Phái crane-riders changing watch at {place}.",
+      "choices": [
+        {
+          "label": "Sweep Divine Sense through high cloud to trace the blade-aura (Soul Strength)",
+          "success": {
+            "text": "You confirm the chill is stray gale-echo from Băng Tâm peaks rather than advancing scouts; Cửu Cao Phái honors your vigilance."
+          },
+          "failure": {
+            "text": "Razor-cold high-altitude Metal currents sting your sense, forcing a swift withdrawal."
+          }
+        },
+        {
+          "label": "Share travel rations and trade frontier rumours (Luck)",
+          "success": {
+            "text": "Grateful riders recount every guard shift around Tinh Tủy Mạch since 1188, sharpening your grasp of the northern stalemate."
+          },
+          "failure": {
+            "text": "Sharp crane cries and rising mountain gale cut their tale short."
+          }
+        },
+        {
+          "label": "Wish the riders a quiet watch and head downhill",
+          "success": {
+            "text": "You salute the white cranes climbing into grey cloud and hurry down before dark."
+          }
+        }
+      ]
+    },
+    "ev_mid_15": {
+      "title": "Red-Ink Trails Toward the Lost Sword Cave",
+      "text": "Amid swirling snow-mist near {place}, two Tầm Kiếm Đường mountain trackers squint at a red-inked sheepskin chart pointing into a narrow glacial slot rumored to border the sealed sword cave of 930.",
+      "log": "{root} joined Tầm Kiếm Đường trackers probing a glacial cleft near {place}.",
+      "choices": [
+        {
+          "label": "Cut footholds into the slick ice-chute and lead the probe (Constitution)",
+          "success": {
+            "text": "Though the ancient cave mouth stays locked under deep blue ice, you recover frost-tempered iron shards and guide-pay."
+          },
+          "failure": {
+            "text": "Brittle crust gives way beneath your boots, scraping your palms raw before you catch a rock spur."
+          }
+        },
+        {
+          "label": "Cross-check ridge landmarks against their sheepskin chart (Luck)",
+          "success": {
+            "text": "You spot an avalanche-safe detour below Hồi Lộ Phong; grateful trackers gift mountain herbs and standing."
+          },
+          "failure": {
+            "text": "Whiteout fog swallows every landmark ridge before you can orient the map."
+          }
+        },
+        {
+          "label": "Bid them safe footing and keep to the beaten trail",
+          "success": {
+            "text": "Leaving deep crevasses to seasoned trackers, you follow the safer pine road."
+          }
+        }
+      ]
+    },
+    "ev_mid_16": {
+      "title": "Messenger Hawks of Bách Vũ Các",
+      "text": "Beneath towering bamboo-netted aviaries at {place}, a harried Bách Vũ Các apprentice tries to strap a wax message-tube onto a crimson-winged messenger hawk bound for Phượng Minh Cung, but the fierce bird refuses to settle.",
+      "log": "{root} helped at Bách Vũ Các's messenger aviaries in {place}.",
+      "choices": [
+        {
+          "label": "Soothe the fierce hawk with calm aura to fit the tube (Charisma)",
+          "success": {
+            "text": "The hawk settles against your gauntlet before soaring skyward; Bách Vũ Các rewards you with a Swift-Step Talisman and coin."
+          },
+          "failure": {
+            "text": "Sharp talons rake the back of your glove, scattering feathers across the aviary."
+          }
+        },
+        {
+          "label": "Trim flight-quills along wind-lines for faster dispatch (Comprehension)",
+          "success": {
+            "text": "Your clean wind-balance trick impresses the keepers, earning spirit stones and sect standing."
+          },
+          "failure": {
+            "text": "Loose down drifts everywhere without noticeably speeding the bird."
+          }
+        },
+        {
+          "label": "Admire the iridescent peacocks briefly and depart",
+          "success": {
+            "text": "You leave the bright clamor of the aviaries behind and continue on."
+          }
+        }
+      ]
+    },
+    "ev_mid_17": {
+      "title": "Nameless Steel at the Quenching Troughs",
+      "text": "Beside the steaming cascade of stone quenching-troughs at {place}, a plain-clad Phất Y Cốc swordsman and a soot-stained Thối Tinh Môn smith argue sharply over temper-brittleness in a fresh batch of star-iron blades.",
+      "log": "{root} witnessed a forging dispute between Thối Tinh Môn and Phất Y Cốc at {place}.",
+      "choices": [
+        {
+          "label": "Examine the quenched grain-lines to settle the flaw (Comprehension)",
+          "success": {
+            "text": "You spot that the steel needs half a breath slower through the third trough; both sides yield in respect, gifting star-ore and standing."
+          },
+          "failure": {
+            "text": "Thick steam obscures the grain colour, leaving you guessing wrong as the smith snorts."
+          }
+        },
+        {
+          "label": "Test the nameless blade's flex directly against ironwood (Constitution)",
+          "success": {
+            "text": "One clean cut proves the temper sound; the Phất Y bladesman salutes you silently and shares crisp sword-insight."
+          },
+          "failure": {
+            "text": "A hairline flaw jars back up the hilt and bruises your palm."
+          }
+        },
+        {
+          "label": "Watch silently from the rail and step away",
+          "success": {
+            "text": "You leave smiths and hire-blades to their own craft and walk down the ravine."
+          }
+        }
+      ]
+    },
+    "ev_mid_18": {
+      "title": "Silver Bells Behind the Auction Screen",
+      "text": "Inside the sealed-screen auction at {place}, buyers bid strictly by silver chime; a sea-salvaged chest brought in by Bình Thủy Môn pops open to reveal blood-veined coral of uncertain provenance.",
+      "log": "{root} attended a sealed-screen auction at {place}.",
+      "choices": [
+        {
+          "label": "Read the bell pauses and out-bluff rival bidders behind the screen (Charisma)",
+          "success": {
+            "text": "The rival screen falls silent; you pocket crisp arbitrage stones and catch Thiên Bảo Trai's approving eye."
+          },
+          "failure": {
+            "text": "Rapid counter-chimes rattle your timing, costing a modest bidding forfeit."
+          }
+        },
+        {
+          "label": "Gauge the coral's Water-qi rings before bidding (Luck)",
+          "success": {
+            "text": "You spot true century-old reef marrow and trade shrewdly for a fine pill and Bình Thủy goodwill."
+          },
+          "failure": {
+            "text": "Lantern glare hides the grain, leaving you empty-handed as the hammer falls."
+          }
+        },
+        {
+          "label": "Keep your bell untouched and slip quietly out",
+          "success": {
+            "text": "You finish your tea and depart the screened hall untouched by auction fever."
+          }
+        }
+      ]
+    },
+    "ev_mid_19": {
+      "title": "Toll Dispute on the Ngư Ca Ferry Border",
+      "text": "At a border landing near {place}, Lãng Đào Môn ferrymen and a southern cargo skiff from Ngư Ca square off over the split toll-scales fixed after the 1175 Ferry War truce, hands resting tight on sword hilts.",
+      "log": "{root} mediated a border toll clash near {place}.",
+      "choices": [
+        {
+          "label": "Cite the 1175 truce terms firmly to calm both crews (Dao Heart)",
+          "success": {
+            "text": "Both skippers lower their steel before your calm fairness, awarding mediator coin and securing quiet passage."
+          },
+          "failure": {
+            "text": "Old war-bitterness drowns out your appeal, leaving both crews glaring across the water."
+          }
+        },
+        {
+          "label": "Pour warm tea and turn tension into brisk trade banter (Charisma)",
+          "success": {
+            "text": "Sharp edges soften over hot river-tea, and both crews press spare supplies into your pack."
+          },
+          "failure": {
+            "text": "The Lãng Đào pilot shoves the cup aside and turns his back."
+          }
+        },
+        {
+          "label": "Leave the noisy landing and cross upriver",
+          "success": {
+            "text": "Leaving old ferry grudges behind, you take the quieter upstream path."
+          }
+        }
+      ]
+    },
+    "ev_mid_20": {
+      "title": "Night Tremor of the Star Armillary",
+      "text": "Under a clear sky at {place}, Củng Tinh Quán's verdigris bronze armillary shudders softly three times while the Dipper's reflection on Tinh Lạc Hồ appears to tilt ominously southward.",
+      "log": "{root} witnessed a celestial omen beside the armillary at {place}.",
+      "choices": [
+        {
+          "label": "Compare star positions between lake reflection and bronze rings (Comprehension)",
+          "success": {
+            "text": "You read the unmistakable omen of coming Great-Sect mobilization; Thẩm Bắc Thần honors your sharp insight and shares astral contemplation."
+          },
+          "failure": {
+            "text": "Sudden night mist blurs the water mirror before you finish measuring the arc."
+          }
+        },
+        {
+          "label": "Open Divine Sense to quiet starlight over the pale stones (Soul Strength)",
+          "success": {
+            "text": "Cool star-essence settles into your mind, washing inner anxieties away."
+          },
+          "failure": {
+            "text": "Cold star-glare leaves a brief ache behind your brow."
+          }
+        },
+        {
+          "label": "Draw your cloak tight and leave the shore before midnight",
+          "success": {
+            "text": "Respecting the abbey's stone boundary, you return quietly to shelter."
+          }
+        }
+      ]
+    },
+    "ev_mid_21": {
+      "title": "Guide-Staves on the Rain-Lashed Border",
+      "text": "Through torrential jungle rain near {place}, a squad of Xuyên Lâm Môn staff-guards drives boundary pegs along the newly risen river-isle at Hà Châu, eyeing black-cloaked Thính Vũ Lâu scouts across the channel.",
+      "log": "{root} met Xuyên Lâm Môn staff-guards in the rain near {place}.",
+      "choices": [
+        {
+          "label": "Haul timber pegs through mud to brace the isle claim (Constitution)",
+          "success": {
+            "text": "Xuyên Lâm's guards salute your stubborn grit, paying escort coin and spreading your name warmly."
+          },
+          "failure": {
+            "text": "Slick flood-mud traps your boot, twisting your ankle hard in the downpour."
+          }
+        },
+        {
+          "label": "Practice steady footwork through heavy rain to temper resolve (Dao Heart)",
+          "success": {
+            "text": "Drumming rain on jungle leaves sets a crisp cadence, refining your footwork and qi."
+          },
+          "failure": {
+            "text": "Chilling rain breaks your breathing rhythm halfway down the trail."
+          }
+        },
+        {
+          "label": "Return your guide-staff at the gate rack and move on",
+          "success": {
+            "text": "You rack the worn hardwood staff neatly under the gate-shed and walk clear of the squall."
+          }
+        }
+      ]
+    },
+    "ev_mid_22": {
+      "title": "Teahouse Whispers of the Year-1200 Gathering",
+      "text": "In a quiet teahouse corner at {place}, {other} leans over the steaming kettle and lowers their voice—speaking of how Middle Sects from the frost coast to the southern vents are quietly stockpiling blades and herbs ahead of the Year-1200 Assembly.",
+      "log": "{root} traded Middle-Sect rumours with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Exchange sharp readings on regional balance across the five marches (Comprehension)",
+          "success": {
+            "text": "{other} nods in warm respect at your foresight, forging a lasting bond and sharing sharp cultivation insight."
+          },
+          "failure": {
+            "text": "Your assessments clash on two border points, though the tea ends amiably enough."
+          }
+        },
+        {
+          "label": "Listen warmly and pledge to stay in touch if trouble breaks (Charisma)",
+          "success": {
+            "text": "{other} smiles gratefully at finding a steady friend amid gathering rumours."
+          },
+          "failure": {
+            "text": "{other} sighs softly, setting the cup down with a polite farewell."
+          }
+        },
+        {
+          "label": "Listen politely, settle the tea-bill, and take your leave",
+          "success": {
+            "text": "You leave a modest coin on the tray and step out before street lanterns are lit."
+          }
+        }
+      ]
+    },
+    "ev_mid_23": {
+      "title": "Escorting a Sect-Mate's Sealed Dispatches",
+      "text": "Just inside the gate of {place}, you spot {other} looking weary while clutching sealed sect ledgers and border dispatches, with two grey-cloaked strangers lingering suspiciously at the alley corner.",
+      "log": "{root} helped sect-mate {other} guard sealed dispatches at {place}.",
+      "choices": [
+        {
+          "label": "Fall in beside {other} and escort the ledgers straight to the post (Constitution)",
+          "success": {
+            "text": "The shadowers slip away before your steady stride; grateful {other} forms a fast bond and reports your loyalty to the elders."
+          },
+          "failure": {
+            "text": "A jostled alley scuffle tears your sleeve, yet both of you deliver the ledgers intact."
+          }
+        },
+        {
+          "label": "Lead a deft decoy loop through the market lanes (Soul Strength)",
+          "success": {
+            "text": "You shake both tails cleanly among the stalls; {other} marvels at your keen awareness."
+          },
+          "failure": {
+            "text": "Crowded stalls split you briefly before you reunite safely at the relay door."
+          }
+        },
+        {
+          "label": "Flag down nearby gate-guards to take over the watch",
+          "success": {
+            "text": "{other} thanks you briefly before slipping away beside the patrol spears."
+          }
+        }
+      ]
+    },
+    "ev_mid_24": {
+      "title": "Continental Crisis Rumours at the Market",
+      "text": "In a bustling corner of {place}, road-worn merchants murmur three troubling tidings together: Chúc Long Sơn rumbled beneath its glacier, guards doubled around Tinh Tủy Mạch, and watch-lamps now burn nightly along Đan Sơn Mạch.",
+      "log": "{root} caught rumours of continental unrest at {place}.",
+      "choices": [
+        {
+          "label": "Piece together the pattern behind the border tidings (Soul Strength)",
+          "success": {
+            "text": "You connect the vein tensions and pre-1200 omens cleanly, gaining a clear rumour lead and sharper insight."
+          },
+          "failure": {
+            "text": "Contradictory caravan gossip muddies truth and rumour alike."
+          }
+        },
+        {
+          "label": "Buy a cup for a northern carter to hear first-hand news (Luck)",
+          "success": {
+            "text": "The thawed-out driver gifts a spare Lam Yên Peace Talisman alongside fresh frontier news."
+          },
+          "failure": {
+            "text": "The carter drains his cup and mutters that Great-Sect business is above his pay."
+          }
+        },
+        {
+          "label": "Commit the whispers to memory and slip from the crowd",
+          "success": {
+            "text": "You leave the crowded square calmly, resolved to strengthen your footing before storms break."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_01": {
+      "title": "Aftershocks at Array-Stone Mine",
+      "text": "After the 1204 gallery collapse near {place}, quarrymen still eye every fresh crack in the granite seams. A Thiên Xu Sect foreman is rallying workers to shore up the timber props while gem brokers wait to buy shattered ore cheap.",
+      "log": "{root} intervened in the post-collapse quarry tremors near {place}.",
+      "choices": [
+        {
+          "label": "Channel Spiritual Power to help prop the cracked lintels (Physique)",
+          "success": {
+            "text": "The fractured slab locks safely in place; the Thiên Xu foreman commends your grit and gifts you formation-grade stone."
+          },
+          "failure": {
+            "text": "Falling gravel grazes your shoulder, though every quarryman scrambles clear in time."
+          }
+        },
+        {
+          "label": "Buy up cracked ore at distress prices for the market (Presence)",
+          "success": {
+            "text": "You corner a clean vein of quarry stone amid the panic, turning a brisk profit along the Thiên Xu ore route."
+          },
+          "failure": {
+            "text": "Most of the crates turn out to be common rubble, leaving you only a slim margin."
+          }
+        },
+        {
+          "label": "Note the fault lines and step clear of the shaft mouth",
+          "success": {
+            "text": "You chart a little-known side seam in Thiên Tuyền Nguyên before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_02": {
+      "title": "Echoes of the Rising Stars Assembly",
+      "text": "Following the 1206 Ten-Directions Rising Stars Assembly, inns and weapon stalls around {place} still buzz with debate over the young prodigies of Thiên Xu and Phượng Minh. Several Outer Sect disciples are quarreling heatedly over match techniques.",
+      "log": "{root} weighed in on post-Assembly disputes at {place}.",
+      "choices": [
+        {
+          "label": "Break down the formation counters so both sides yield with grace (Comprehension)",
+          "success": {
+            "text": "Your clear analysis settles the argument at once, warming relations between Thiên Xu and Phượng Minh."
+          },
+          "failure": {
+            "text": "Hot-headed youths storm off mid-sentence, leaving you to mull over the variations alone."
+          }
+        },
+        {
+          "label": "Open a discreet side-book on the next Assembly bracket (Fortune)",
+          "success": {
+            "text": "Your sharp read of the prodigy field pays off handsomely in the back-alley wagers."
+          },
+          "failure": {
+            "text": "Losing punters slip into the crowd before settling most of their markers."
+          }
+        },
+        {
+          "label": "Listen quietly to news of young talents across the continent",
+          "success": {
+            "text": "You gather reliable rumours about rising prodigies throughout the realm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_03": {
+      "title": "Solar-Array Glare Over Bắc Thần Hall",
+      "text": "Near {place}, a bronze mirror shard left over from the 1207 Solar Array recalibration suddenly casts a blinding cold glare. Thiên Xu formation masters rush to recover the fragment before stray fire-qi scorches patrolling disciples.",
+      "log": "{root} dealt with a runaway Solar-Array mirror shard at {place}.",
+      "choices": [
+        {
+          "label": "Guide the stray glare back into the plinth with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "The stray beam subsides smoothly; the chief formation master bows in thanks and offers a fine Clear-Heart Talisman."
+          },
+          "failure": {
+            "text": "A sharp flash sears your eyes and rattles your focus for a spell."
+          }
+        },
+        {
+          "label": "Pocket a fallen eclipse-etched bronze fragment to study (Comprehension)",
+          "success": {
+            "text": "The angled glyphs etched on the bronze deepen your grasp of Light and Darkness interplay."
+          },
+          "failure": {
+            "text": "The brittle shard crumbles to dust the instant your qi touches it."
+          }
+        },
+        {
+          "label": "Report the shard's location to the Thiên Xu patrol and step back",
+          "success": {
+            "text": "The patrol ropes off the terrace in time and rewards you with a modest pouch of Spirit Stones."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_04": {
+      "title": "Toll Standoff on the Đà Linh Sand Road",
+      "text": "Along the dusty track near {place}, fallout from the 1208 Đà Linh desert toll crisis flares anew as Dạ Quang Môn outriders and a Băng Tâm Các patrol face off with drawn steel around a spice-and-herb caravan.",
+      "log": "{root} intervened in the Đà Linh sand-road toll standoff near {place}.",
+      "choices": [
+        {
+          "label": "Broker a safe-transit tally acceptable to both sects (Presence)",
+          "success": {
+            "text": "Both Dạ Quang and Băng Tâm sheathe their blades to let the caravan pass, easing border friction."
+          },
+          "failure": {
+            "text": "Neither patrol yields an inch, though they begrudgingly wave you through alone."
+          }
+        },
+        {
+          "label": "Buy a covert escort share from the western caravan masters (Fortune)",
+          "success": {
+            "text": "Grateful merchants pay generously and share rare Cô Yên Mạc sand-ore from their packs."
+          },
+          "failure": {
+            "text": "A sudden sandstorm scatters the convoy, sweeping your upfront Spirit Stones into the dunes."
+          }
+        },
+        {
+          "label": "Slip along a dry gully well clear of the toll posts",
+          "success": {
+            "text": "You bypass the confrontation cleanly and temper your desert stride."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_05": {
+      "title": "Star-Iron Ore Dispute at Thiên Ngoại",
+      "text": "Around {place}, fallout from the 1211 Star-Iron seam clash flares again as ore prices swing wildly across Ngọc Hành Sơn. Disciples of Chân Kim Các and Thối Tinh Môn inspect every cart leaving the mountain gate.",
+      "log": "{root} stepped into the Star-Iron ore dispute near {place}.",
+      "choices": [
+        {
+          "label": "Assay the ore grades so both sects split yields fairly (Comprehension)",
+          "success": {
+            "text": "Your impartial ledger wins respect from both Chân Kim and Thối Tinh, cooling local ore prices."
+          },
+          "failure": {
+            "text": "A sample cracks mid-assay, sharpening suspicion between the two delegations."
+          }
+        },
+        {
+          "label": "Slip into the side scree to gather stray Star-Iron nuggets (Soul Strength)",
+          "success": {
+            "text": "You locate a dense nugget of fallen star-metal gleaming with keen metallic qi."
+          },
+          "failure": {
+            "text": "Razor-sharp metal qi slices your sleeve, forcing a hasty empty-handed retreat."
+          }
+        },
+        {
+          "label": "Stay clear of the mine dispute and note local market prices",
+          "success": {
+            "text": "You pick up reliable word on supply shifts across Ngọc Hành Sơn."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_06": {
+      "title": "Glacier Cold-Tide Across Ngọc Hồ Sơn",
+      "text": "Biting gales from the 1213 Northern Glacier Cold-Tide still encase the ridge paths near {place} in jagged rime. Băng Tâm Các disciples struggle to channel warm vents from Hàn Diễm Khẩu so northern herb veins do not freeze solid.",
+      "log": "{root} braved the Ngọc Hồ Sơn cold-tide surge near {place}.",
+      "choices": [
+        {
+          "label": "Steady the fire-vent nodes to thaw the frozen herb veins (Dao Heart)",
+          "success": {
+            "text": "Warm current flows cleanly again; Băng Tâm Các honors your aid and northern herb prices settle."
+          },
+          "failure": {
+            "text": "Backlash frost pierces to your marrow, draining your Vitality."
+          }
+        },
+        {
+          "label": "Break through glacial crust for off-season Frost-Marrow Herbs (Physique)",
+          "success": {
+            "text": "You prize free a cluster of rime-tempered Spirit Herbs thriving inside a sheltered ice fissure."
+          },
+          "failure": {
+            "text": "The brittle shelf collapses, crushing the herbs as you leap back onto solid rock."
+          }
+        },
+        {
+          "label": "Pull your cloak tight and press straight toward the waystation",
+          "success": {
+            "text": "You clear the frozen ridge intact with a calm, unshaken spirit."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_07": {
+      "title": "Stranded Bell-Cart in the Tiêu Vũ Mist",
+      "text": "Along the forest verge near {place}, dread from the 1217 bell-convoy ambush still haunts traders. A Hồng Đậu Trang cart sits mired with a snapped axle while Vũ Linh Đường scouts circle the mist-hung treeline.",
+      "log": "{root} encountered a stranded bell-convoy cart near {place}.",
+      "choices": [
+        {
+          "label": "Dispel the thorn-incense miasma and talk both patrols down (Comprehension)",
+          "success": {
+            "text": "The toxic mist lifts cleanly; Hồng Đậu Trang and Vũ Linh Đường ease their hostility along the road."
+          },
+          "failure": {
+            "text": "Soporific pollen drifts into your face, leaving your head swimming for an hour."
+          }
+        },
+        {
+          "label": "Negotiate a cut-rate buyout of the salvaged medicine chests (Presence)",
+          "success": {
+            "text": "The harried guards sell off rare woodland herbs at a steep discount, rippling through southern pill prices."
+          },
+          "failure": {
+            "text": "Suspicious escorts refuse to deal and tighten their cordon around the wagon."
+          }
+        },
+        {
+          "label": "Mark the miasma pocket for travelers and move on",
+          "success": {
+            "text": "Grateful travelers share fresh word on safe footpaths across Tiêu Vũ Lâm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_08": {
+      "title": "Phoenix-Ash Vent Surge at Chúc Dung",
+      "text": "Ever since the 1219 Phoenix-Ash Ruin unsealed near {place}, warm ash plumes have pulsed through the fissures of Đan Huyệt Châu. Phượng Minh Cung disciples ring bronze chimes to keep the subterranean fire-veins balanced.",
+      "log": "{root} surveyed a Phoenix-Ash vent surge near {place}.",
+      "choices": [
+        {
+          "label": "Harmonize your qi with the bronze chimes to calm the vent (Dao Heart)",
+          "success": {
+            "text": "The roaring magma pulse settles; Phượng Minh Cung rewards your steadiness with a Fireball Talisman."
+          },
+          "failure": {
+            "text": "A sudden blast of scorching ash singes your robes and drains your Vitality."
+          }
+        },
+        {
+          "label": "Dart into the side alcove to gather condensed phoenix ash (Soul Strength)",
+          "success": {
+            "text": "You scoop up fire-tempered crystal ash and glean fresh insight into blazing flame."
+          },
+          "failure": {
+            "text": "Thick soot blinds the alcove, forcing you back empty-handed."
+          }
+        },
+        {
+          "label": "Study the ancient weathered carvings on the outer cliff face",
+          "success": {
+            "text": "You commit several archaic fire-vein diagrams to memory before departing."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_09": {
+      "title": "Mercury Fumes at the Hoa Cái Cinnabar Vein",
+      "text": "Furnace galleries near {place} still reek of red vapour from the 1220 Hoa Cái cinnabar surge. Smelters cough from creeping mercury fumes while brokers jostle outside to corner every jar of refined cinnabar.",
+      "log": "{root} intervened in the Hoa Cái cinnabar fume leak near {place}.",
+      "choices": [
+        {
+          "label": "Flush the vent flues with clean qi to rescue the smelters (Physique)",
+          "success": {
+            "text": "Toxic red vapour condenses harmlessly; Hoa Cái Đường gifts you a Detox Pill and steadies local output."
+          },
+          "failure": {
+            "text": "Sharp mercury fumes seep into your meridians before you clear the shaft."
+          }
+        },
+        {
+          "label": "Corner the clean cinnabar batch ahead of rival brokers (Presence)",
+          "success": {
+            "text": "You lock up the pure stock and turn a handsome profit as central pill prices jump."
+          },
+          "failure": {
+            "text": "The Hoa Cái furnace master seals the vault door and refuses all sales."
+          }
+        },
+        {
+          "label": "Bind a damp cloth over your face and skirt the red-smoke zone",
+          "success": {
+            "text": "You pass safely around the furnace ridge and purge lingering Pill Toxicity."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_10": {
+      "title": "Cracked Ward-Stele on the Thu Phần Border",
+      "text": "Under cold mist near {place}, a ward-stele from the 1233 Thu Phần grave breach has split down its spine, leaking a chill draught of yin qi across the mountain path of Kinh Trập Sơn.",
+      "log": "{root} attended a cracked grave-ward stele near {place}.",
+      "choices": [
+        {
+          "label": "Re-inscribe the sealing runes to quiet the burial border (Dao Heart)",
+          "success": {
+            "text": "The creeping chill subsides at once; both Thu Phần Các and Thính Vũ Lâu mark your pious service."
+          },
+          "failure": {
+            "text": "Resentful yin qi recoils against your mind, leaving a lingering shadow."
+          }
+        },
+        {
+          "label": "Collect the yin-tempered jade chips shed from the stele base (Soul Strength)",
+          "success": {
+            "text": "The ancient jade shards still hold pure chill essence ideal for artifact crafting."
+          },
+          "failure": {
+            "text": "The brittle jade crumbles to ash and cracks the surrounding bank."
+          }
+        },
+        {
+          "label": "Offer a quiet bow from afar and leave the misty hollow",
+          "success": {
+            "text": "You keep clear of the chill draught and continue along the mountain road."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_11": {
+      "title": "Withered Rim Along the Eastern Herb Valleys",
+      "text": "In the wake of the 1236 eastern bloom, a strip of Spirit Herbs near {place} has begun yellowing from depleted soil qi. Tùng Đào Cung apothecaries struggle to hold back rogue cultivators rushing to strip the immature roots.",
+      "log": "{root} responded to the eastern herb-valley blight near {place}.",
+      "choices": [
+        {
+          "label": "Form a ward line to drive off poachers and save the mother roots (Dao Heart)",
+          "success": {
+            "text": "The seed beds survive intact; Tùng Đào Cung gifts you prime wood-element herbs and calms regional prices."
+          },
+          "failure": {
+            "text": "Scuffling rogues trample part of a terrace before you restore order."
+          }
+        },
+        {
+          "label": "Partner with merchants to sort and salvage freshly shed leaves (Comprehension)",
+          "success": {
+            "text": "Your sharp sorting saves potent medicinal leaves, earning a Rejuvenation Pill and Spirit Stones."
+          },
+          "failure": {
+            "text": "The wilted leaves prove already spent, good only for furnace kindling."
+          }
+        },
+        {
+          "label": "Send word to Thải Chi Cốc and Thúy Vi Tông to reinforce the valley",
+          "success": {
+            "text": "Both houses dispatch stewards together, deepening neighborly goodwill."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_12": {
+      "title": "Lantern Watch Under the 1242 Eclipse Shadow",
+      "text": "Memory of the 1242 Solar Eclipse still unsettles townsfolk near {place} whenever dark clouds gather. At an inter-sect lantern relay post, the watchman calls for help keeping the beacon bells steady against erratic qi.",
+      "log": "{root} stood lantern watch against 1242 eclipse unrest near {place}.",
+      "choices": [
+        {
+          "label": "Steady your mind and feed qi to keep the lanterns bright (Soul Strength)",
+          "success": {
+            "text": "Steady golden light warms the road and calms the town; Thiên Xu Sect rewards your vigilance."
+          },
+          "failure": {
+            "text": "A chill shadow-gust flickers the lamps and leaves your mind weary."
+          }
+        },
+        {
+          "label": "Sell ward talismans at a premium to anxious travelers (Presence)",
+          "success": {
+            "text": "Panic lifts talisman demand overnight, fattening your purse of Spirit Stones."
+          },
+          "failure": {
+            "text": "Lạc Hà Sect constables disperse the crowd and scold your opportunism."
+          }
+        },
+        {
+          "label": "Meditate beneath the eaves and temper your Dao Heart against omens",
+          "success": {
+            "text": "Quiet contemplation clears away stray doubts and steadies your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_13": {
+      "title": "Storm Surge at the Sunken Tide-Beacon",
+      "text": "Fierce southern swells crash against the wharf near {place}, where the sunken tide-tower relit in 1248 tolls wildly in the gale. Boats of Minh Loan Các and Vọng Triều Đường fight to hold anchor.",
+      "log": "{root} braved a storm surge off the sunken tide-tower near {place}.",
+      "choices": [
+        {
+          "label": "Anchor the drifting hulls and relight the storm beacon (Physique)",
+          "success": {
+            "text": "Every vessel makes harbor safely; Minh Loan Các and Vọng Triều Đường offer warm gratitude."
+          },
+          "failure": {
+            "text": "A towering wave slams you onto the breakwater, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Dive the shallows for ancient bronze bell-shards (Fortune)",
+          "success": {
+            "text": "You haul up water-tempered bronze fragments and a washed-up merchant chest."
+          },
+          "failure": {
+            "text": "The undertow sweeps the wreckage out to deep water before you reach it."
+          }
+        },
+        {
+          "label": "Wait out the squall on high ground and ask fishermen about hidden channels",
+          "success": {
+            "text": "Old boatmen share reliable word on quiet coves along Thu Thủy Loan."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_14": {
+      "title": "Shifting Forest Mist of Hộ Lâm and Vụ Ẩn",
+      "text": "Along the timberline near {place}, dense mist left from the 1252 awakened-grove incident still curls around ancient trunks. Hộ Lâm Đường wardens insist on sparing the trees while Vụ Ẩn Môn scouts demand firing the spore beds.",
+      "log": "{root} mediated the Hộ Lâm and Vụ Ẩn forest mist near {place}.",
+      "choices": [
+        {
+          "label": "Blend a cleansing incense to clear spores without scorching (Comprehension)",
+          "success": {
+            "text": "The toxic haze dissolves harmlessly; Hộ Lâm and Vụ Ẩn seal a truce beneath the canopy."
+          },
+          "failure": {
+            "text": "Disturbed spore-clouds burst outward, leaving you lightly poisoned."
+          }
+        },
+        {
+          "label": "Fell the mist-hardened heartwood for artifact workshops (Physique)",
+          "success": {
+            "text": "You hew dense iron-hard spirit timber and fetch a high price from coastal crafters."
+          },
+          "failure": {
+            "text": "The gnarled bark notches your edge and draws sharp ire from Hộ Lâm wardens."
+          }
+        },
+        {
+          "label": "Circle past the outer pine ridge without disturbing the mist",
+          "success": {
+            "text": "You keep your breathing steady and skirt the veiled grove safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_15": {
+      "title": "Steppe Beast Stampede at the Courier Relay",
+      "text": "Across the open plain near {place}, tremors echoing the 1276 steppe migration startle a herd of cloud-steeds straight toward the relay road linking Cửu Cao Phái and Mục Vân Trang.",
+      "log": "{root} turned aside a steppe beast stampede near {place}.",
+      "choices": [
+        {
+          "label": "Use Divine Sense to calm the lead stallion and steer the herd (Soul Strength)",
+          "success": {
+            "text": "The thunderous herd veers safely onto the steppe; Mục Vân Trang gifts you a Swift-Step Talisman."
+          },
+          "failure": {
+            "text": "A panicking flanker clips your ribs before the dust settles."
+          }
+        },
+        {
+          "label": "Cut out stragglers for rare beast materials on the market (Physique)",
+          "success": {
+            "text": "You subdue an exhausted beast and harvest prime hide and horn for the steppe markets."
+          },
+          "failure": {
+            "text": "The beast breaks your snare and bolts back into the tall grass."
+          }
+        },
+        {
+          "label": "Take shelter behind a rock shelf until the hooves pass",
+          "success": {
+            "text": "You stay unscathed and pick up fresh word on steppe trails."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_16": {
+      "title": "Aftershocks of the 1280 Leyline Shift",
+      "text": "The earth beneath {place} shudders faintly as a Dipper array node knocked askew during the 1280 Leyline Shift slips out of phase. Cultivators from Củng Tinh Quán and Thiên Xu hurry to recalibrate the star-plate before qi scatters.",
+      "log": "{root} helped realign a 1280 leyline node near {place}.",
+      "choices": [
+        {
+          "label": "Recalculate the Dipper angle to lock the earth-vein steady (Comprehension)",
+          "success": {
+            "text": "The leyline hums smoothly once more; you deepen your Cultivation Base and earn Củng Tinh Quán's esteem."
+          },
+          "failure": {
+            "text": "A miscalculated line kicks back against your mind, leaving a sharp headache."
+          }
+        },
+        {
+          "label": "Buy discounted formation stones from panicked local dealers (Presence)",
+          "success": {
+            "text": "You snap up sound array slabs during the scare and resell them cleanly once tremors fade."
+          },
+          "failure": {
+            "text": "Hairline quake-fractures ruin most of the stones in your pack."
+          }
+        },
+        {
+          "label": "Sketch the shifted qi currents for future travels",
+          "success": {
+            "text": "Your rough chart points toward hidden spirit-vein pockets nearby."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_17": {
+      "title": "Middle-Sect League Trade Embargo",
+      "text": "Following the 1300 Phất Y Conclave, the toll gates at {place} choke with stalled caravans after Great Sects slapped steep tariffs on Middle-Sect guild convoys. Envoys of Phất Y Cốc and Thiên Bảo Trai argue bitterly beside the scales.",
+      "log": "{root} intervened in the Middle-Sect League trade embargo at {place}.",
+      "choices": [
+        {
+          "label": "Propose a balanced tariff schedule both leagues can endorse (Presence)",
+          "success": {
+            "text": "Caravans roll once more; Phất Y Cốc and Thiên Xu ease border friction and stabilize rare goods."
+          },
+          "failure": {
+            "text": "Hardliners from both camps walk out, leaving the toll gate even tighter."
+          }
+        },
+        {
+          "label": "Smuggle high-value artifacts over the back pass for a steep fee (Fortune)",
+          "success": {
+            "text": "Your pack slips past the blockade unnoticed, paying handsomely as artifact prices climb."
+          },
+          "failure": {
+            "text": "Sect patrolmen intercept the pass, forcing you to ditch the cargo and flee."
+          }
+        },
+        {
+          "label": "Stock only basic supplies and steer clear of guild politics",
+          "success": {
+            "text": "You keep a cool head well outside the tariff quarrel."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_18": {
+      "title": "Echoes of the 1312 Ice-Sword Vault",
+      "text": "From the ancient Ice-Sword Vault unsealed in 1312 near {place}, a dormant wave of sword-intent just cracked the outer stone lintel. Ngạo Tuyết Phái and Tầm Kiếm Đường duelists eye one another warily along the threshold.",
+      "log": "{root} investigated awakened sword-intent at the 1312 Vault near {place}.",
+      "choices": [
+        {
+          "label": "Decipher the ancient pre-compact sword stele inside the porch (Comprehension)",
+          "success": {
+            "text": "Archaic blade-strokes crystallize in your mind, granting a precious insight point and Cultivation Base."
+          },
+          "failure": {
+            "text": "Frigid sword-intent cuts your focus short, rattling your Dao Heart."
+          }
+        },
+        {
+          "label": "Assist Ngạo Tuyết Phái in locking the fractured vault gate (Dao Heart)",
+          "success": {
+            "text": "The rift seals safely; Ngạo Tuyết Phái grants you standing and temporary annex archive access."
+          },
+          "failure": {
+            "text": "Stray sword-qi slices your arm before the heavy doors grind shut."
+          }
+        },
+        {
+          "label": "Gather weathered frost-metal scraps from the outer steps and withdraw",
+          "success": {
+            "text": "You recover useful ice-element forging scraps without risking the inner ward."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_19": {
+      "title": "Frontier Skirmish of the 1325 Demonic Tide",
+      "text": "Along the border road near {place}, signal smoke from the 1325 Demonic Tide rises anew beneath a bruised sky. Phượng Minh Cung patrols hold the pass while eyeing shadowy movements from Dạ Quang and Hồng Đậu.",
+      "log": "{root} entered a Demonic Tide frontier skirmish near {place}.",
+      "choices": [
+        {
+          "label": "Reinforce the barricade and shatter a vanguard of corrupted puppets (Physique)",
+          "success": {
+            "text": "The pass holds firm; Phượng Minh Cung awards you high standing and a Diamond Talisman."
+          },
+          "failure": {
+            "text": "Corrosive qi clips your shoulder, draining heavy Vitality."
+          }
+        },
+        {
+          "label": "Run a discreet medical exchange easing tension on both sides (Presence)",
+          "success": {
+            "text": "Wounded scouts recover in time, calming pill prices and softening Hồng Đậu–Dạ Quang rivalry."
+          },
+          "failure": {
+            "text": "The night wagon is spotted, forcing an abrupt retreat in the dark."
+          }
+        },
+        {
+          "label": "Scout the frontier positions and fall back to the main road",
+          "success": {
+            "text": "You map out the active demonic vanguard trails safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_20": {
+      "title": "Nascent Soul Tribune of the 1345 Spirit-Tide",
+      "text": "Amid the once-in-a-century 1345 Spirit-Tide, Nascent Soul elders from across the continent convene near {place} to divide newly surged spirit veins and restore balance between Great and Middle Houses.",
+      "log": "{root} attended the 1345 Spirit-Tide Nascent Soul Tribune at {place}.",
+      "choices": [
+        {
+          "label": "Propose a shared spirit-tide accord bridging Great and Middle Sects (Dao Heart)",
+          "success": {
+            "text": "Your measured counsel wins applause from assembled elders, warming Thiên Xu–Lê Hoa ties and lifting your Cultivation Base."
+          },
+          "failure": {
+            "text": "Overwhelming Nascent Soul pressure cuts your speech short, forcing you to step back."
+          }
+        },
+        {
+          "label": "Drink in the surging ambient tide swirling above the tribunal (Soul Strength)",
+          "success": {
+            "text": "Pure spirit tide floods your Sea of Consciousness, unlocking a precious insight point."
+          },
+          "failure": {
+            "text": "Violent eddies buffet your meridians, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Listen quietly to the elders' settlement and take your leave",
+          "success": {
+            "text": "You grasp the continent's new balance of power and receive a travel stipend."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_01": {
+      "title": "Driftwood Fire on Nine-Bends Sandbar",
+      "text": "On a sandbar near {place}, Triệu Xích Hà whets her sunset blade beside a low fire while Phàn Kinh Đào drapes his cloak against the river wind. The glance passing between them carries equal sparks of rivalry and unspoken tenderness.",
+      "log": "{root} came upon Triệu Xích Hà and Phàn Kinh Đào on a sandbar near {place}.",
+      "choices": [
+        {
+          "label": "Step into the ring and win Triệu Xích Hà's heart yourself (Physique)",
+          "success": {
+            "text": "Your clean, fearless strokes leave Triệu Xích Hà breathless; she sheaths her blade and agrees to walk your path instead."
+          },
+          "failure": {
+            "text": "Triệu Xích Hà knocks your point aside with a sharp laugh, unconvinced you belong in her story."
+          }
+        },
+        {
+          "label": "Bless their bond and counsel patience between their houses (Presence)",
+          "success": {
+            "text": "Your sincere words soften the pride dividing their sects; Triệu Xích Hà bows in warm gratitude while Phàn Kinh Đào quietly takes heart."
+          },
+          "failure": {
+            "text": "Both young duelists flush behind stiff pride, though Triệu Xích Hà remembers your kindness warmly."
+          }
+        },
+        {
+          "label": "Toss dry driftwood on the fire, tease them gently, and step back",
+          "success": {
+            "text": "You slip away down the bank, leaving fate and river twilight to settle their hearts."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_02": {
+      "title": "Ginger Tea on the Snow Pass",
+      "text": "Near {place}, Bạch Ngưng Lộ rolls up her living-rime lattice just as Đinh Phá Sơn sets down a wind-sheltered granite slab and a still-warm clay flask. Her gaze lingers quietly on his quarry-scarred hands.",
+      "log": "{root} witnessed Bạch Ngưng Lộ and Đinh Phá Sơn meeting near {place}.",
+      "choices": [
+        {
+          "label": "Offer to co-study her rime lattice and win her heart (Comprehension)",
+          "success": {
+            "text": "Your insight unlocks a knot in her living-rime array; moved, Bạch Ngưng Lộ turns from the quarryman and chooses you."
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ folds her diagram cleanly and answers with frost-cool courtesy."
+          }
+        },
+        {
+          "label": "Counsel them not to let sect boundaries chill honest devotion (Dao Heart)",
+          "success": {
+            "text": "Your steady counsel eases the weight on her shoulders; Bạch Ngưng Lộ smiles softly and keeps the warm flask close."
+          },
+          "failure": {
+            "text": "She keeps silent beneath the snow, yet your quiet blessing lingers gently in her eyes."
+          }
+        },
+        {
+          "label": "Praise the ginger tea's aroma and leave them the snowy terrace",
+          "success": {
+            "text": "You descend the pass steps with a tranquil spirit, letting winter take its course."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_03": {
+      "title": "The Cairn on Hồi Lộ Pass",
+      "text": "Below a ridge near {place}, Văn Thanh Lê sets a bundle of herb-poultices and a whetstone atop the boundary cairn—only to find Mạc Tam Phong standing beside freshly carved ice-footholds. Both Core Formation duelists freeze like caught novices.",
+      "log": "{root} chanced upon Văn Thanh Lê and Mạc Tam Phong at the pass cairn near {place}.",
+      "choices": [
+        {
+          "label": "Step forward and ask Văn Thanh Lê to share your vigil instead (Dao Heart)",
+          "success": {
+            "text": "Your steady devotion thaws decades of hermitage reserve; Văn Thanh Lê gathers her bundle and chooses your side."
+          },
+          "failure": {
+            "text": "Văn Thanh Lê shakes her head gently—her blade already answers the winds of Hồi Lộ."
+          }
+        },
+        {
+          "label": "Point out his carved ice-footholds and bless their unspoken care (Presence)",
+          "success": {
+            "text": "Years of quiet secrecy melt into relieved laughter; both sword-masters salute you with heartfelt gratitude."
+          },
+          "failure": {
+            "text": "Both look away stiffly beneath the pines, yet the warmth between them is unmistakable."
+          }
+        },
+        {
+          "label": "Admire the fine whetstone and stroll along the lower ridge",
+          "success": {
+            "text": "You take the lower mountain trail, carrying fresh clarity on the tempering of Sword Heart."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_04": {
+      "title": "Old Wine Beneath the Stone Eaves",
+      "text": "At a quiet pavilion near {place}, Tiêu Lạc Anh rests her longsword across her knees while sharing an old jug with Thang Vô Tạ. Behind dry talk of caravan tariffs, the two Core Formation masters measure each other with rare, quiet understanding.",
+      "log": "{root} came across Tiêu Lạc Anh and Thang Vô Tạ drinking together near {place}.",
+      "choices": [
+        {
+          "label": "Challenge Tiêu Lạc Anh to an all-out bout and claim her heart (Physique)",
+          "success": {
+            "text": "Thirty fierce strokes rekindle her untamed fire; laughing, Tiêu Lạc Anh turns her cup toward you instead."
+          },
+          "failure": {
+            "text": "Sunset sword-qi drives you back three paces; she shakes her head and refills Thang Vô Tạ's cup."
+          }
+        },
+        {
+          "label": "Raise a toast to their union and smooth over sect differences (Presence)",
+          "success": {
+            "text": "Your gracious counsel earns a rare smile from both duelists, lifting the shadow of rival house pride."
+          },
+          "failure": {
+            "text": "Both keep proper distance at the table, though Tiêu Lạc Anh remembers your warm toast."
+          }
+        },
+        {
+          "label": "Beg a cup of tea, tease them gently, and wander on",
+          "success": {
+            "text": "A shared laugh beneath the stone eaves leaves your spirit light and steady."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_05": {
+      "title": "Law and Light Beneath the Star-Plate",
+      "text": "Along a stone colonnade at {place}, Khương Trực Kiếm taps his iron Law Enforcement tally as he debates sect bylaws with Thẩm Chiếu Ảnh—yet his tone softens every time her sleeve brushes the star-plate rim.",
+      "log": "{root} found Thẩm Chiếu Ảnh and Khương Trực Kiếm debating at {place}.",
+      "choices": [
+        {
+          "label": "Speak to Thẩm Chiếu Ảnh's hidden loneliness and win her heart (Dao Heart)",
+          "success": {
+            "text": "Your candor pierces her quiet armor; Thẩm Chiếu Ảnh draws a breath and places her pledge jade in your palm."
+          },
+          "failure": {
+            "text": "Thẩm Chiếu Ảnh steps back behind cool starlight, declining your advance politely."
+          }
+        },
+        {
+          "label": "Nudge Khương Trực Kiếm to drop the rulebook and bless them (Presence)",
+          "success": {
+            "text": "A gentle jest breaks the tension; Khương Trực Kiếm pockets his tally while Thẩm Chiếu Ảnh thanks you warmly."
+          },
+          "failure": {
+            "text": "Khương Trực Kiếm clears his throat in flustered silence, though both linger longer together."
+          }
+        },
+        {
+          "label": "Jot down a corner array glyph and leave them to their debate",
+          "success": {
+            "text": "You carry away a neat array insight from Thiên Xu's colonnade."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_06": {
+      "title": "Dusk-Petals on the Willow Brook",
+      "text": "Beside a wooden footbridge near {place}, Lý Khê Thư floats a fresh talisman petal onto the stream while Tạ Quy Yến grinds vermilion ink beside her. Two weary scribes of rival ledgers have found rare peace in each other's brushwork.",
+      "log": "{root} spotted Lý Khê Thư and Tạ Quy Yến by the stream near {place}.",
+      "choices": [
+        {
+          "label": "Trace the missing half-seal yourself to win Lý Khê Thư's heart (Comprehension)",
+          "success": {
+            "text": "Your crisp stroke locks both seal halves in place; delighted, Lý Khê Thư folds her paper and chooses your company."
+          },
+          "failure": {
+            "text": "The ink bleeds across the current; Lý Khê Thư apologizes softly and turns back to Tạ Quy Yến's inkstone."
+          }
+        },
+        {
+          "label": "Praise their harmony and bless their growing bond (Presence)",
+          "success": {
+            "text": "Your warm blessing brings a bright flush to Lý Khê Thư's cheeks; both scribes raise tea cups in gratitude."
+          },
+          "failure": {
+            "text": "Lý Khê Thư ducks behind her sleeve with a shy smile, grateful for your tact."
+          }
+        },
+        {
+          "label": "Watch the petal drift beneath the bridge and walk on",
+          "success": {
+            "text": "A quiet moment by the brook washes dust from your mind."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_07": {
+      "title": "The Clay Jar at the Boat Landing",
+      "text": "Behind the storehouses near {place}, Đồ Tiểu Liên argues in hushed tones with Hồ Đăng Sơn for insisting on bringing his spear along on her dark-moon crossing—even as her fingers carefully re-tie his frayed wrist-guard.",
+      "log": "{root} stumbled upon Đồ Tiểu Liên and Hồ Đăng Sơn near {place}.",
+      "choices": [
+        {
+          "label": "Offer to escort Đồ Tiểu Liên through the miasma and win her heart (Physique)",
+          "success": {
+            "text": "Your steady vigor wins Đồ Tiểu Liên's trust; she leaves the clay jar behind and takes your hand."
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên shakes her head—she trusts only Hồ Đăng Sơn's oar through the fog."
+          }
+        },
+        {
+          "label": "Urge them to stop sneaking out alone and watch each other's backs (Dao Heart)",
+          "success": {
+            "text": "Your frank advice melts her stubbornness; Đồ Tiểu Liên nods and lets Hồ Đăng Sơn shoulder her pack."
+          },
+          "failure": {
+            "text": "She mutters under her breath, yet stops trying to leave him on the dock."
+          }
+        },
+        {
+          "label": "Warn them of shifting marsh winds and stroll back up the bank",
+          "success": {
+            "text": "You note the evening wind patterns over the marsh before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_08": {
+      "title": "Lantern Light on the Herb Terraces",
+      "text": "Along a terraced dike near {place}, Mễ Điền Nhi finishes inspecting her spirit-grass shoots and finds Cung Hoàng Tinh has quietly weeded the row and left a basket of warm supper by the sluice. His steady kindness leaves the guarded girl blinking back tears.",
+      "log": "{root} saw Mễ Điền Nhi and Cung Hoàng Tinh on the herb terraces near {place}.",
+      "choices": [
+        {
+          "label": "Share a high-yield soil-vein method and win Mễ Điền Nhi's heart (Comprehension)",
+          "success": {
+            "text": "Your nuanced earth-vein insight dazzles Mễ Điền Nhi; grateful and hopeful, she chooses to walk beside you."
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi thanks you politely for the tip, then picks up Cung Hoàng Tinh's warm basket."
+          }
+        },
+        {
+          "label": "Encourage them to build their terrace together and bless their bond (Presence)",
+          "success": {
+            "text": "Your warm words help Mễ Điền Nhi lay down her old mistrust and accept Cung Hoàng Tinh's devotion."
+          },
+          "failure": {
+            "text": "She wipes her eyes discreetly and bows in quiet thanks for your kindness."
+          }
+        },
+        {
+          "label": "Compliment the lush spirit-grass shoots and walk down the dike",
+          "success": {
+            "text": "Crisp night herb-scent clears lingering fatigue from your mind."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_09": {
+      "title": "Reinforcing a Trapped Delve Squad",
+      "text": "Near {place}, a distress flare from a sect expedition bursts weakly through thick mist. Ancient array aftershocks are sealing the ruin mouth while guardian beasts prowl the outer scree.",
+      "log": "{root} rushed to reinforce a trapped delve party near {place}.",
+      "choices": [
+        {
+          "label": "Charge the collapsing threshold and carve an escape path (Physique)",
+          "success": {
+            "text": "You shoulder the array backlash to wedge the lintel clear; the grateful squad rewards you with rare ore and high standing."
+          },
+          "failure": {
+            "text": "Falling stone clips your shoulder, draining Vitality, though the last wounded disciple stumbles clear."
+          }
+        },
+        {
+          "label": "Project decoy talismans to lure the guardian beasts away (Soul Strength)",
+          "success": {
+            "text": "The beasts chase your illusions down the gorge, letting the squad slip free and share salvaged spirit herbs."
+          },
+          "failure": {
+            "text": "Residual ruin qi scrambles your focus, forcing a breathless retreat alongside the survivors."
+          }
+        },
+        {
+          "label": "Map the outer fault lines and alert the nearest post house",
+          "success": {
+            "text": "You record the hazard perimeter and pick up fresh Spirit Vein rumours across Thiên Tuyền Nguyên."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_10": {
+      "title": "Bargaining for Salvaged Delve Relics",
+      "text": "In a side alley near {place}, a salt-stained delve party returning from an offshore Secret Domain hastens to unload barnacled relics before auction clerks levy tariffs. Beneath green verdigris glints an intact archaic rune.",
+      "log": "{root} bargained over salvaged expedition relics at {place}.",
+      "choices": [
+        {
+          "label": "Pay Spirit Stones to appraise the lot and claim the true relic (Comprehension)",
+          "success": {
+            "text": "Your keen eye spots a live spiritual core sleeping inside the verdigris, securing a genuine antique artifact."
+          },
+          "failure": {
+            "text": "Salt corrosion ate deeper than expected, leaving you only modest water-attuned crafting scrap."
+          }
+        },
+        {
+          "label": "Broker a fair bulk sale to Lạc Hà's guild factors (Presence)",
+          "success": {
+            "text": "Both sides strike a swift bargain, earning you a tidy finder's fee and Lạc Hà esteem."
+          },
+          "failure": {
+            "text": "The guild factor drives too hard a price and the delvers pack up empty-handed."
+          }
+        },
+        {
+          "label": "Ask after the offshore sea-currents and move along",
+          "success": {
+            "text": "The crew trades candid rumours about submerged vaults near Thu Thủy Loan."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_11": {
+      "title": "Tending a Scarred Border Vanguard",
+      "text": "Outside the post gate of {place}, a battered vanguard squad rests on notched spears after rotating off a sect-war front. Mixed frost-qi and venom linger in their meridians while the town apothecary has run dry.",
+      "log": "{root} tended returning border vanguard fighters at {place}.",
+      "choices": [
+        {
+          "label": "Channel Spiritual Power to purge venom from the captain's meridians (Physique)",
+          "success": {
+            "text": "The mixed poison clears cleanly; the grateful squad gifts you a Detox Pill, a Diamond Talisman, and hard-won insight."
+          },
+          "failure": {
+            "text": "Backwash toxin bites into your palm, though the captain's breathing steadies at last."
+          }
+        },
+        {
+          "label": "Spend Spirit Stones on warm broths and fresh healing herbs",
+          "success": {
+            "text": "Hot decoctions restore the squad's morale; they thank you with Băng Tâm goodwill and border scouting notes."
+          }
+        },
+        {
+          "label": "Listen quietly to news from the front and resume your road",
+          "success": {
+            "text": "Witnessing wartime endurance steadies your Dao Heart against passing chaos."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_12": {
+      "title": "Mediating a Post-Delve Treasure Dispute",
+      "text": "In an inn courtyard at {place}, two surviving delvers stand hand-on-hilt over an open chest holding a jade technique slip and century-old herbs. Without an impartial witness, blood will spill across the flagstones.",
+      "log": "{root} mediated a post-delve treasure dispute at {place}.",
+      "choices": [
+        {
+          "label": "Appraise both the jade slip and herbs to broker a fair split (Comprehension)",
+          "success": {
+            "text": "Your clear valuation satisfies both delvers; they sheath their steel and gift you a choice wood-element herb."
+          },
+          "failure": {
+            "text": "One delver accuses you of favoritism and storms off, leaving your effort unrewarded."
+          }
+        },
+        {
+          "label": "Assert calm authority and compel them to draw clean lots (Dao Heart)",
+          "success": {
+            "text": "Your steady presence cools their temper; the winner pays a clean witness fee and Phượng Minh onlookers nod respect."
+          },
+          "failure": {
+            "text": "Wild sword-qi splinters the tea table, nicking you as you step back."
+          }
+        },
+        {
+          "label": "Warn the innkeeper and step clear before blades fly",
+          "success": {
+            "text": "Steering clear of petty greed leaves your Dao Heart unruffled."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_13": {
+      "title": "Toasting a Sworn-Oath Ceremony",
+      "text": "Beneath an ancient banyan near {place}, young cultivators raise incense and wine cups to pledge a Sworn Oath of brotherhood and sisterhood. Spotting a passing fellow cultivator, they warmly invite you to share the celebratory toast.",
+      "log": "{root} joined a Sworn-Oath ceremony near {place}.",
+      "choices": [
+        {
+          "label": "Deliver a spirited toast and drain a cup in honor of their oath (Presence)",
+          "success": {
+            "text": "Your ringing words draw cheers across the courtyard, lifting your Cultivation Base and earning Thúy Vi esteem."
+          },
+          "failure": {
+            "text": "Stout ceremonial wine trips your tongue a little, though everyone laughs in good cheer."
+          }
+        },
+        {
+          "label": "Present a modest purse of Spirit Stones as a vow-gift",
+          "success": {
+            "text": "Your thoughtful gift graces their altar; in return they press a Swift-Step Talisman into your sleeve."
+          }
+        },
+        {
+          "label": "Bow in silent blessing from the courtyard edge and move on",
+          "success": {
+            "text": "Seeing honest loyalty alive in the cultivation world bolsters your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_14": {
+      "title": "Secret Courier for a Battlefield Truce",
+      "text": "Along a lonely footpath near {place}, a wounded scout presses a wax-sealed bamboo tube into your hand—a covert truce plea between two old friends now commanding opposing battle lines.",
+      "log": "{root} carried a covert truce letter across border lines near {place}.",
+      "choices": [
+        {
+          "label": "Mask your aura and slip the letter past pickets yourself (Fortune)",
+          "success": {
+            "text": "The letter arrives hours before dawn assault; both camps stand down cleanly and reward you with rare cultivation insight."
+          },
+          "failure": {
+            "text": "Border sentries spot your shadow, forcing a bruised scramble down thorn-choked ravines."
+          }
+        },
+        {
+          "label": "Entrust the sealed tube to a discreet neutral caravan (Presence)",
+          "success": {
+            "text": "The caravan master honors the seal and pays you a clean courier share while easing your Heart Demon."
+          },
+          "failure": {
+            "text": "Fearing military reprisals, the caravan turns you away empty-handed."
+          }
+        },
+        {
+          "label": "Help the scout to shelter and decline involvement in the war",
+          "success": {
+            "text": "Grateful for shelter, the scout shares safe back-trail rumours through Lãnh Nguyệt Lâm."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_15": {
+      "title": "Elder-Junior Breakthrough Vigil",
+      "text": "On a Spirit Vein ridge near {place}, a silver-haired elder maintains a gathering array while a trusted junior attempts a major breakthrough. Sudden ridge gusts threaten to scatter the stabilizing qi right at the critical pulse.",
+      "log": "{root} kept vigil during an elder-junior breakthrough near {place}.",
+      "choices": [
+        {
+          "label": "Steady the outer array currents to keep their qi flowing cleanly (Comprehension)",
+          "success": {
+            "text": "The surge settles smoothly; the grateful elder shares a subtle breathing cadence that lifts your Cultivation Base and Tùng Đào standing."
+          },
+          "failure": {
+            "text": "Stray qi tides buffet your focus, rattling your Heart Demon slightly."
+          }
+        },
+        {
+          "label": "Stand perimeter watch to drive off beasts drawn by the qi surge (Soul Strength)",
+          "success": {
+            "text": "Your Divine Soul pressure holds prowling beasts back until dawn, earning a Clear-Heart Talisman and Cultivation Base."
+          },
+          "failure": {
+            "text": "Fending off restless beasts through the small hours drains some Vitality."
+          }
+        },
+        {
+          "label": "Sit quietly a hundred paces back and observe the gathering qi",
+          "success": {
+            "text": "Watching teacher and pupil steady each other brings calm insight to your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_16": {
+      "title": "Cooling a Simmering Blood-Rivalry",
+      "text": "In a quiet upper room at {place}, two noted cultivators sit across from each other with killing intent frosting their tea cups. Unless someone steps in tonight, an old grudge will harden into an irreversible blood feud.",
+      "log": "{root} intervened to cool a simmering blood-rivalry at {place}.",
+      "choices": [
+        {
+          "label": "Speak to karma and the long Dao to untangle their grievance (Dao Heart)",
+          "success": {
+            "text": "Both rivals pause, pour out cold tea, and pledge a clean truce—gifting you a Detox Pill and lifting your Heart Demon."
+          },
+          "failure": {
+            "text": "Bitter resentment cracks the tea cups between them, leaving your counsel unheard."
+          }
+        },
+        {
+          "label": "Propose a bounded three-stroke bout in the back yard as witness (Presence)",
+          "success": {
+            "text": "Three controlled exchanges vent years of pride without bloodshed; both pay a clean witness fee and Thính Vũ onlookers nod respect."
+          },
+          "failure": {
+            "text": "Their clash flares too hot, grazing you as you step between their blades."
+          }
+        },
+        {
+          "label": "Pay for your tea and slip out before midnight",
+          "success": {
+            "text": "Refusing to wade into another's blood feud keeps your Heart Demon calm."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_01": {
+      "title": "Hoarfrost Hairpin on the Ngọc Hồ Ridge",
+      "text": "Fine snow sweeps across the stone path near {place}. Băng Tâm Các maiden {other} kneels beside a blue seam with a silver hoarfrost hairpin, charting frost-vein fractures left by the 1213 Cold-Tide when the ledge shifts beneath her.",
+      "log": "{root} first met {other} while surveying frost veins near {place}.",
+      "choices": [
+        {
+          "label": "Steady the fractured seam so she can mark the frost line cleanly (Comprehension)",
+          "success": {
+            "text": "Cold mist settles into crystalline frost; {other} looks up with quiet appreciation in her slate-blue eyes and invites you to walk a stretch together."
+          },
+          "failure": {
+            "text": "Loose scree grazes your wrist, though {other} checks her hairpin in time and offers measured thanks."
+          }
+        },
+        {
+          "label": "Offer a flask of warm ginger tea to ward off the ridge chill (Dao Heart)",
+          "success": {
+            "text": "Warmth curls softly against the snow; {other} smiles faintly, admitting no one has shown such thoughtfulness since she left the peak."
+          },
+          "failure": {
+            "text": "{other} takes only a polite sip before resuming her composed mountain reserve."
+          }
+        },
+        {
+          "label": "Warn her of black ice further down the bend and step aside",
+          "success": {
+            "text": "{other} inclines her head in quiet gratitude before tucking the silver hairpin into her sleeve."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_02": {
+      "title": "Skewed Seven-Star Compass on Thiên Tuyền",
+      "text": "Beside a stone boundary marker near {place}, young Thiên Xu Tông array-scholar {other} frowns over a bronze seven-star compass. Stray dust from passing ore wagons has knocked a minor ward node off balance.",
+      "log": "{root} first met {other} while steadying an array node near {place}.",
+      "choices": [
+        {
+          "label": "Anchor the vibrating node with focused spiritual sense (Soul)",
+          "success": {
+            "text": "All seven star-points chime cleanly into alignment; {other} exhales in relief with a bright smile and notes your name in her observatory ledger."
+          },
+          "failure": {
+            "text": "Feedback briefly blurs your vision, though the ward holds until she seals it."
+          }
+        },
+        {
+          "label": "Direct the ore wagons around the chalked array lines (Presence)",
+          "success": {
+            "text": "The carters cheerfully detour; {other} smiles warmly and presses a Thiên Xu wayfinding charm into your palm."
+          },
+          "failure": {
+            "text": "It takes some persuading to turn the wagons, earning a courteous nod from {other}."
+          }
+        },
+        {
+          "label": "Wait patiently until she finishes before offering a friendly greeting",
+          "success": {
+            "text": "{other} pockets her bronze compass and exchanges a pleasant introduction before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_03": {
+      "title": "Phoenix-Plume Lanterns in the Chill Night",
+      "text": "As cold mist settles over the eaves of {place}, {other} of Phượng Minh Cung lifts a gentle amber flame at her fingertip to relight a row of wind-snuffed spirit lanterns along the slope.",
+      "log": "{root} met {other} while relighting the night lanterns at {place}.",
+      "choices": [
+        {
+          "label": "Weave steady qi around the wick so the phoenix flame catches evenly (Dao Heart)",
+          "success": {
+            "text": "Warm golden light blooms without scorching; {other} praises your delicate control and invites you to walk the rest of the lantern ridge together."
+          },
+          "failure": {
+            "text": "A sudden gust brushes sparks across your sleeve, yet the lanterns catch one by one."
+          }
+        },
+        {
+          "label": "Add soothing aromatic herbs to the lamp oil (Comprehension)",
+          "success": {
+            "text": "A calming fragrance drifts down the steps; {other} laughs softly, saying you share her very thought."
+          },
+          "failure": {
+            "text": "The scent burns a touch thick, though {other} smiles warmly at your kindness."
+          }
+        },
+        {
+          "label": "Shield the last lantern from the breeze and bid her a good evening",
+          "success": {
+            "text": "{other} inclines her head gracefully beneath the warm amber glow."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_04": {
+      "title": "Three Plum Blossoms by a White Blade",
+      "text": "On a windswept stone terrace near {place}, snow-clad swordswoman {other} of Ngạo Tuyết Phái drills the three Winter-Plum Sword forms; the tiny pink blossoms on her hairpin shiver with every clean arc.",
+      "log": "{root} met {other} on the snow-dusted training ground near {place}.",
+      "choices": [
+        {
+          "label": "Meet three restrained strokes with a steady sword guard (Physique)",
+          "success": {
+            "text": "Steel rings clear as jade; {other} sheathes cleanly, bright respect warming her eyes as she welcomes a worthy peer."
+          },
+          "failure": {
+            "text": "Frost-chill numbs your wrist for a beat, though {other} praises your nerve for holding your ground."
+          }
+        },
+        {
+          "label": "Point out a subtle wrist turn to refine her third transition (Comprehension)",
+          "success": {
+            "text": "{other} tests the motion at once and brightens at its crisp finish, bowing in earnest thanks."
+          },
+          "failure": {
+            "text": "{other} replies that every blade keeps its own rhythm, yet thanks your candor."
+          }
+        },
+        {
+          "label": "Wait respectfully until her form finishes and salute from the steps",
+          "success": {
+            "text": "{other} brushes snow from her scabbard and returns a crisp, formal salute."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_05": {
+      "title": "Evening-Glow Cup on the Ngư Ca Pier",
+      "text": "Violet sunset washes the waterfront of {place}. Lạc Hà Tông swordswoman {other} perches lightly on the stone parapet, tapping a violet-glazed cup against her scabbard as she beckons travelers to share the view.",
+      "log": "{root} shared a sunset cup and lively banter with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Accept the cup and match her spirited toast on the way of the sword (Presence)",
+          "success": {
+            "text": "{other} breaks into bright laughter, drains her cup clean, and claps your shoulder to promise another river ride together."
+          },
+          "failure": {
+            "text": "Her mischievous gaze flusters your cadence slightly, yet the evening remains full of good cheer."
+          }
+        },
+        {
+          "label": "Trace the sunset reflection on the river with a crisp sword flourish (Physique)",
+          "success": {
+            "text": "Your blade-wind skims the river without stirring a drop; {other} applauds with open delight."
+          },
+          "failure": {
+            "text": "A playful splash catches your sleeve, leaving both of you laughing on the pier."
+          }
+        },
+        {
+          "label": "Exchange polite greetings and leave her the quiet stretch of the parapet",
+          "success": {
+            "text": "{other} waves cheerfully, promising your paths will cross again downstream."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_06": {
+      "title": "Appraiser's Eye at the Thu Thủy Market",
+      "text": "Amid bustling curio stalls in {place}, Thiên Bảo Trai appraiser {other} raises a jade loupe over an amber lump while a glib peddler angles for a steep price.",
+      "log": "{root} joined {other} in sizing up a suspect relic at {place}.",
+      "choices": [
+        {
+          "label": "Spot the fresh tool-marks under the wax to expose the forgery (Comprehension)",
+          "success": {
+            "text": "The peddler pales and packs up at once; {other} flashes an approving smile and shares the appraisal fee with you."
+          },
+          "failure": {
+            "text": "The seam is cleverly disguised, though {other} catches the flaw right after you."
+          }
+        },
+        {
+          "label": "Negotiate tactfully to buy the genuine core beneath the rough casing (Presence)",
+          "success": {
+            "text": "You secure a fine piece at bargain coin; {other} remarks you would make an enviable partner for Thiên Bảo Trai."
+          },
+          "failure": {
+            "text": "The peddler drives a hard bargain, leaving only a modest margin."
+          }
+        },
+        {
+          "label": "Watch quietly until she finishes before offering a courteous introduction",
+          "success": {
+            "text": "{other} slips her jade loupe away and hands you a neat Thiên Bảo Trai token."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_07": {
+      "title": "Bronze Bell Under Rain-Dark Eaves",
+      "text": "Autumn rain drums over the dark eaves of {place}. Thính Vũ Lâu's {other} stands in storm-violet silk beneath a pillar, touching her bronze bell to track suspicious footsteps slipping into the alley.",
+      "log": "{root} aided {other} during a rainy watch at {place}.",
+      "choices": [
+        {
+          "label": "Read the echo of raindrops to pinpoint which alley the shadow took (Soul)",
+          "success": {
+            "text": "You corner the eavesdropper cleanly; {other} sheaths her violet spark and commends your rare stillness of mind."
+          },
+          "failure": {
+            "text": "A crack of thunder masks the sound for a beat, though you still catch the fugitive's trail."
+          }
+        },
+        {
+          "label": "Offer shelter from the driving spray while keeping watch together (Dao Heart)",
+          "success": {
+            "text": "The caution in {other}'s eyes softens; she admits quietly it has been long since standing watch beside someone felt so steady."
+          },
+          "failure": {
+            "text": "She keeps polite distance, though her voice warms as she thanks you."
+          }
+        },
+        {
+          "label": "Respect her tower's business and simply warn her of slick flagstones",
+          "success": {
+            "text": "{other} nods in appreciation of your discretion before stepping back into the rain."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_08": {
+      "title": "Shell Lantern in the Cô Vụ Sea Fog",
+      "text": "Thick sea mist rolls abruptly across the harbor of {place}. Bình Thủy Môn pilot {other} stands at the prow holding aloft a pale sea-green shell lantern, calling bearings to two disoriented merchant junks.",
+      "log": "{root} helped {other} guide ships safely through the fog at {place}.",
+      "choices": [
+        {
+          "label": "Part the mist with a steady sweep of wind-qi so the piers appear (Physique)",
+          "success": {
+            "text": "Both vessels glide cleanly alongside the quay; {other} hops ashore beaming with thanks and invites you aboard for warm sea-tea."
+          },
+          "failure": {
+            "text": "Salt spray soaks your sleeves in the crosswind, yet the ships clear the shoals safely."
+          }
+        },
+        {
+          "label": "Beat a steady harbor-drum cadence matching her lantern signals (Presence)",
+          "success": {
+            "text": "The drumbeat carries cleanly through the fog; {other} laughs brightly, marveling at how quickly you caught her rhythm."
+          },
+          "failure": {
+            "text": "Fog muffles the echo somewhat, though the sailors still find the channel."
+          }
+        },
+        {
+          "label": "Wait on the quay with coiled mooring lines ready for her bow",
+          "success": {
+            "text": "{other} tosses the hawser cleanly into your hands with a warm, grateful grin."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_09": {
+      "title": "Tangled Cloud-Silk Beneath the Wutong Eaves",
+      "text": "On a breezy terrace at {place}, Chức Hà Các weaver {other} works swiftly to untangle a bolt of iridescent cloud-silk snagged by an autumn gust in a wutong branch.",
+      "log": "{root} helped {other} untangle a bolt of cloud-silk at {place}.",
+      "choices": [
+        {
+          "label": "Guide each glowing thread free with gentle spiritual sense (Soul)",
+          "success": {
+            "text": "The sunset-hued silk glides down unmarred; {other} looks at you with soft gratitude and ties a ribbon of cloud-thread to your wrist as a keepsake."
+          },
+          "failure": {
+            "text": "A couple of loose edges fray slightly, though the main weave stays luminous."
+          }
+        },
+        {
+          "label": "Steady the frame with a smooth wooden pin against the crosswind (Dao Heart)",
+          "success": {
+            "text": "Your calm hands and steady bearing draw a quiet, warm smile from {other}."
+          },
+          "failure": {
+            "text": "{other} winds the bolt swiftly and thanks you for the timely help."
+          }
+        },
+        {
+          "label": "Hold back the wutong bough politely so she can finish unhindered",
+          "success": {
+            "text": "{other} bows gracefully, inviting you to view finished cloud-brocades at Chức Hà Các."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_10": {
+      "title": "White-Crane Flute over Dao Quang Marsh",
+      "text": "Morning mist blankets the reeds near {place}. Cửu Cao Phái Core Formation cultivator {other} kneels by the water binding the bruised wing of a fledgling spirit-crane caught in a squall.",
+      "log": "{root} helped {other} tend an injured spirit-crane near {place}.",
+      "choices": [
+        {
+          "label": "Channel gentle healing qi to knit the young crane's wing cleanly (Dao Heart)",
+          "success": {
+            "text": "The fledgling flaps eagerly; {other} smiles clear as mountain cloud and plays a soft crane-flute blessing for your road."
+          },
+          "failure": {
+            "text": "Your qi pulses a shade brisk, startling the bird, though the wing still mends."
+          }
+        },
+        {
+          "label": "Gather the proper marsh-stanching sedge along the bank (Comprehension)",
+          "success": {
+            "text": "{other} brightens at your keen eye for marsh herbs and invites you to watch the flock take flight."
+          },
+          "failure": {
+            "text": "The young shoots are mild, yet still soothe the crane's bruise."
+          }
+        },
+        {
+          "label": "Step softly back so the flock stays calm and offer a quiet bow",
+          "success": {
+            "text": "{other} inclines her head in quiet appreciation of your courtesy before lifting the bird."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_11": {
+      "title": "Frost-Bridge Zither by the Frozen Pier",
+      "text": "Light snow drifts past the timber pavilion at {place}. Wandering zitherist {other} cradles a seven-stringed guqin overlooking the frozen river, striking one crystalline high note that seems to slow the falling flakes.",
+      "log": "{root} met wandering zitherist {other} beside the snowy river at {place}.",
+      "choices": [
+        {
+          "label": "Listen quietly and speak to the unspoken rest in her song (Comprehension)",
+          "success": {
+            "text": "{other}'s quiet eyes widen softly; she confides that in years of wandering, scarcely anyone heard the final silence of her winter air as you did."
+          },
+          "failure": {
+            "text": "Your remark arrives a beat early, yet {other} still appreciates your attentive ear."
+          }
+        },
+        {
+          "label": "Offer a fine spare silk string for her worn fourth zither cord (Presence)",
+          "success": {
+            "text": "{other} accepts the ivory-white string, tests a luminous harmonic, and asks your name in earnest."
+          },
+          "failure": {
+            "text": "The tone differs slightly from her old set, though {other} smiles faintly in thanks."
+          }
+        },
+        {
+          "label": "Hear the piece out in silence and set a warm cup of tea beside her bench",
+          "success": {
+            "text": "{other} lowers her hand toward the rising steam, a gentler light warming her gaze."
+          }
+        }
+      ]
+    },
+    "ev_a4_arr_12": {
+      "title": "Moon-Dew Tea Under Lãnh Nguyệt Bamboo",
+      "text": "A crescent moon hangs above the bamboo near {place}. Wandering tea-master {other} tends a small charcoal brazier where spring water in a celadon pot begins to sing softly through the mist of Lãnh Nguyệt Lâm.",
+      "log": "{root} shared moon-dew spirit tea for the first time with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Tend the charcoal embers to an even glow for the second infusion (Dao Heart)",
+          "success": {
+            "text": "Cool moon-dew fragrance fills the clearing; {other} smiles gently, promising a warm cup will always await you whenever you pass through Lãnh Nguyệt Lâm."
+          },
+          "failure": {
+            "text": "The coals flare briefly, yet the steep still carries a clean, sweet finish."
+          }
+        },
+        {
+          "label": "Identify the white osmanthus cured in the midnight leaves (Comprehension)",
+          "success": {
+            "text": "{other} laughs in pleasant surprise at your palate and packs a small tin of her moon-cured tea for your journey."
+          },
+          "failure": {
+            "text": "You come close to the blossom blend, and {other} gladly explains her curing craft."
+          }
+        },
+        {
+          "label": "Savor a single warm cup to clear road fatigue and take your leave",
+          "success": {
+            "text": "{other} sees you to the bamboo steps with a serene smile beneath the crescent moon."
+          }
+        }
+      ]
     }
   }
 }

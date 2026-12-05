@@ -1,0 +1,954 @@
+extends DaoTestSuite
+## Unit & parity tests for Act IV Engine Lane A4-E1 (`CastLifeEngine`):
+## 1. Autonomous dungeon expedition scenarios (weighted outcomes, ties, interpolation, cooldown/max_fires, 0 RNG draws).
+## 2. Live `SectPolitics` war deployment scenarios (peace gate, active war detection, `war_side: same` & `enemy`).
+## 3. Organic relationship milestones (`min_friend:60` + `not_pinned:ket_nghia` -> `ket_nghia`).
+## 4. Authored 3-stage NPC courtship arcs (`Spark -> Trial -> Vow dao_lu`, spacing, 1/season cap).
+## 5. Hard player-agency guardrail (`attitude >= 35`, `dao_lu`, explicit & auto-derived protected romance flags).
+## 6. World-state sect-war branching inside courtship (`"peace"` vs `requires_sect_war: true` parting branch).
+## 7. Timed & pool-refill cast arrivals (`BuildGenerator` canonical spawn, ties, flags, MoneyLedger Formula H `|gap| == 0`).
+## 8. Save/load persistence of `world:w_cast_life` and deterministic parity across reloads.
+## 9. Graceful no-op fallback when `cast_life_events` is absent from `GameData`.
+
+const _EventStore = preload("res://src/gameplay/events/event_store.gd")
+const CastLifeEngine = preload("res://src/gameplay/world/cast_life_engine.gd")
+
+
+func _make_world_fixture() -> Dictionary:
+	var db := WorldDB.new()
+	db.put("world", {"id": "w_meta", "seed": "cast_life_seed_42"})
+	var r_north: String = db.add("regions", {"name": "Băng Hải", "continent_id": 1, "places": []})
+	var r_south: String = db.add("regions", {"name": "Nam Minh", "continent_id": 2, "places": []})
+
+	var pl_bt: String = db.add("places", {
+		"name": "Băng Tâm Các",
+		"continent_id": 42,
+		"region_id": r_north,
+		"kind": "sect_hq",
+		"density": 2.0,
+		"hidden": false,
+	})
+	var pl_tx: String = db.add("places", {
+		"name": "Thiên Xu Phong",
+		"continent_id": 101,
+		"region_id": r_north,
+		"kind": "sect_hq",
+		"density": 1.8,
+		"hidden": false,
+	})
+	var pl_south: String = db.add("places", {
+		"name": "Nam Minh Thành",
+		"continent_id": 301,
+		"region_id": r_south,
+		"kind": "city",
+		"density": 1.4,
+		"hidden": false,
+	})
+
+	var s_bt: String = db.add("sects", {
+		"name": "Băng Tâm Các",
+		"key": "bang_tam",
+		"kind": "great",
+		"status": "active",
+		"specialty": "kiem_tu",
+		"hq_place_id": pl_bt,
+		"treasury": 10000.0,
+		"attitude": {},
+		"relation": {},
+		"wars": [],
+		"members": [],
+	})
+	var s_tx: String = db.add("sects", {
+		"name": "Thiên Xu Tông",
+		"key": "thien_xu",
+		"kind": "great",
+		"status": "active",
+		"specialty": "tran_phap",
+		"hq_place_id": pl_tx,
+		"treasury": 12000.0,
+		"attitude": {},
+		"relation": {},
+		"wars": [],
+		"members": [],
+	})
+
+	db.put(WorldEconomy.TABLE, {
+		"id": WorldEconomy.market_id(s_bt),
+		"sect_id": s_bt,
+		"classes": {"herb_1": {"kind": "herb", "p": 1.0}},
+		"event_shocks": [],
+	})
+	db.put(MoneyLedger.TABLE, {"id": "pool:%s" % s_bt, "balance": 20000.0})
+	db.put(MoneyLedger.TABLE, {"id": "stash:%s" % s_bt, "balance": 1000.0})
+
+	var p_a: String = db.add("people", {
+		"name": "Bạch Ngưng Lộ",
+		"cast_key": "bach_ngung_lo",
+		"alive": true,
+		"gender": "female",
+		"age": 24.0,
+		"realm_index": 1,
+		"stage": 2,
+		"sect_id": s_bt,
+		"sect_rank": "noi_mon",
+		"location_id": pl_bt,
+		"home_id": pl_bt,
+		"attitude": 0,
+		"linh_thach": 250.0,
+		"thien_phu": {"tu_chat": 85, "ngo_tinh": 80, "co_duyen": 75, "khi_van": 82, "dao_tam": 84},
+		"npc_traits": {"personality": ["calm"], "gained": [], "path": [], "health": [], "coping": {}},
+	})
+	var p_b: String = db.add("people", {
+		"name": "Tô Vân Thanh",
+		"cast_key": "to_van_thanh",
+		"alive": true,
+		"gender": "male",
+		"age": 26.0,
+		"realm_index": 1,
+		"stage": 3,
+		"sect_id": s_bt,
+		"sect_rank": "noi_mon",
+		"location_id": pl_bt,
+		"home_id": pl_bt,
+		"attitude": 0,
+		"linh_thach": 300.0,
+		"thien_phu": {"tu_chat": 80, "ngo_tinh": 78, "co_duyen": 72, "khi_van": 76, "dao_tam": 80},
+		"npc_traits": {"personality": ["diligent"], "gained": [], "path": [], "health": [], "coping": {}},
+	})
+	var p_c: String = db.add("people", {
+		"name": "Thẩm Chiêu Ảnh",
+		"cast_key": "tham_chieu_anh",
+		"alive": true,
+		"gender": "female",
+		"age": 29.0,
+		"realm_index": 2,
+		"stage": 1,
+		"sect_id": s_tx,
+		"sect_rank": "chan_truyen",
+		"location_id": pl_tx,
+		"home_id": pl_tx,
+		"attitude": 0,
+		"linh_thach": 400.0,
+		"thien_phu": {"tu_chat": 88, "ngo_tinh": 84, "co_duyen": 80, "khi_van": 85, "dao_tam": 86},
+		"npc_traits": {"personality": ["calm"], "gained": [], "path": [], "health": [], "coping": {}},
+	})
+	var p_d: String = db.add("people", {
+		"name": "Lục Thương Hải",
+		"cast_key": "luc_thuong_hai",
+		"alive": true,
+		"gender": "male",
+		"age": 31.0,
+		"realm_index": 2,
+		"stage": 0,
+		"sect_id": s_tx,
+		"sect_rank": "noi_mon",
+		"location_id": pl_south,
+		"home_id": pl_south,
+		"attitude": 0,
+		"linh_thach": 150.0,
+		"thien_phu": {"tu_chat": 75, "ngo_tinh": 74, "co_duyen": 70, "khi_van": 70, "dao_tam": 78},
+		"npc_traits": {"personality": ["brave"], "gained": [], "path": [], "health": [], "coping": {}},
+	})
+	var p_player: String = db.add("people", {
+		"name": "Lâm Uyên",
+		"alive": true,
+		"is_player": true,
+		"gender": "male",
+		"age": 20.0,
+		"realm_index": 1,
+		"stage": 0,
+		"location_id": pl_bt,
+		"met_list": [],
+	})
+
+	var rec_bt: Dictionary = db.get_record("sects", s_bt)
+	rec_bt["members"] = [p_a, p_b]
+	db.put("sects", rec_bt)
+	var rec_tx: Dictionary = db.get_record("sects", s_tx)
+	rec_tx["members"] = [p_c, p_d]
+	db.put("sects", rec_tx)
+
+	return {
+		"db": db,
+		"r_north": r_north,
+		"r_south": r_south,
+		"pl_bt": pl_bt,
+		"pl_tx": pl_tx,
+		"pl_south": pl_south,
+		"s_bt": s_bt,
+		"s_tx": s_tx,
+		"p_a": p_a,
+		"p_b": p_b,
+		"p_c": p_c,
+		"p_d": p_d,
+		"p_player": p_player,
+	}
+
+
+func _declare_war(db: WorldDB, sid_a: String, sid_b: String) -> void:
+	var sa: Dictionary = db.get_record("sects", sid_a)
+	var sb: Dictionary = db.get_record("sects", sid_b)
+	sa["relation"] = {sid_b: "war"}
+	sb["relation"] = {sid_a: "war"}
+	sa["wars"] = [sid_b]
+	sb["wars"] = [sid_a]
+	db.put("sects", sa)
+	db.put("sects", sb)
+	db.put("world", {
+		"id": SectPolitics.WARS,
+		"wars": [{"id": "war1", "a": sid_a, "d": sid_b, "ws": 0, "seasons": 1}],
+		"next": 2,
+	})
+
+
+func _first_gained_trait(gd: GameData) -> String:
+	for tr in gd.file(NpcTraits.FILE).get("gained", []):
+		if tr is Dictionary and str((tr as Dictionary).get("id", "")) != "":
+			return str((tr as Dictionary)["id"])
+	return ""
+
+
+func _first_artifact_base(gd: GameData) -> String:
+	if not gd.artifact_base("kiem").is_empty():
+		return "kiem"
+	for b in gd.artifacts_file().get("bases", []):
+		if b is Dictionary and str((b as Dictionary).get("id", "")) != "":
+			return str((b as Dictionary)["id"])
+	return ""
+
+
+# --- 1. Autonomous Dungeon Expedition Scenario ----------------------------------------------------
+
+func test_expedition_scenario_outcomes_ties_interpolation_cooldown_max_fires_zero_rng() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var gained_tid: String = _first_gained_trait(gd)
+	var base_id: String = _first_artifact_base(gd)
+
+	var doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh"],
+		"max_scenarios_per_season": 2,
+		"scenarios": [
+			{
+				"id": "cl_exp_starfall_crypt",
+				"category": "expedition",
+				"year_min": 1205,
+				"year_max": 1350,
+				"cooldown_seasons": 4,
+				"max_fires": 2,
+				"same_region": true,
+				"actors": [
+					{"role": "leader", "cast_keys": [], "sects": [], "realm_min": 1, "realm_max": 4, "tie_to_first": ""},
+					{"role": "partner", "cast_keys": [], "sects": [], "realm_min": 1, "realm_max": 4, "tie_to_first": "any"},
+				],
+				"outcomes": [
+					{
+						"id": "triumph",
+						"weight": 50,
+						"min_avg_realm": 1,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "friend", "delta": 22}],
+						"grant_traits": [{"actor_idx": 0, "trait": gained_tid}],
+						"grant_gear": [{"actor_idx": 0, "base": base_id, "grade": 1, "element": "bang", "name_vi": "Tinh Vẫn Hàn Kiếm", "name_en": "Starfall Frost Blade"}],
+						"set_world_flags": ["cl_exp_starfall_triumph"],
+						"headline_vi": "{a} cùng {b} phá giải cổ mộ tại {place}.",
+						"headline_en": "{a} and {b} cleared the ancient crypt near {place}.",
+						"text_vi": "{a} ({sect_a}) và {b} đồng hành thám hiểm cổ mộ gần {place}, đại hoạch toàn thắng.",
+						"text_en": "{a} of {sect_a} and {b} ventured into the crypt near {place} and returned triumphant.",
+					},
+					{
+						"id": "narrow_escape",
+						"weight": 30,
+						"min_avg_realm": 1,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "friend", "delta": 14}],
+						"set_world_flags": ["cl_exp_starfall_escape"],
+						"headline_vi": "{a} cùng {b} hiểm cảnh đào thoát tại {place}.",
+						"headline_en": "{a} and {b} narrowly escaped the crypt near {place}.",
+						"text_vi": "{a} cùng {b} chạm phải cấm chế cổ xưa tại {place} nhưng kịp yểm trợ nhau rút lui.",
+						"text_en": "{a} and {b} triggered an ancient restriction near {place} and escaped together.",
+					},
+					{
+						"id": "dispute",
+						"weight": 20,
+						"min_avg_realm": 1,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "rival", "delta": 18}],
+						"set_world_flags": ["cl_exp_starfall_dispute"],
+						"headline_vi": "{a} và {b} tranh đoạt cơ duyên tại {place}.",
+						"headline_en": "{a} and {b} clashed over spoils near {place}.",
+						"text_vi": "{a} cùng {b} bất đồng khi phân chia bảo vật tại {place}.",
+						"text_en": "{a} and {b} fell into dispute over relics recovered near {place}.",
+					},
+				],
+			},
+		],
+	}
+
+	var test_rng := rng(101)
+	var state_before: int = test_rng.state
+	var news: Array = []
+
+	# Before year_min: must not fire.
+	var early: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1204, 3, news, null, null, str(fx.p_player), doc)
+	assert_eq(early.size(), 0)
+	assert_eq(test_rng.state, state_before, "0 session.rng draws")
+
+	# Fire #1 at year 1205, season 0.
+	var f1: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1205, 0, news, null, null, str(fx.p_player), doc)
+	assert_eq(f1.size(), 1)
+	assert_eq(news.size(), 1)
+	assert_eq(test_rng.state, state_before, "0 session.rng draws after expedition fire")
+
+	var ev1: Dictionary = db.get_record("events", str(f1[0]))
+	var d1: Dictionary = ev1.get("data", {}) as Dictionary
+	assert_true(bool(d1.get("scripted", false)))
+	assert_true(bool(d1.get("cast_life", false)))
+	assert_eq(str(d1.get("category", "")), "expedition")
+	var out_id: String = str(d1.get("outcome_id", ""))
+	assert_true(out_id in ["triumph", "narrow_escape", "dispute"], "outcome must be one of the 3 defined outcomes")
+	assert_eq(str(d1.get("headline_vi", "")).find("{"), -1, "no uninterpolated tokens in VI headline")
+	assert_eq(str(d1.get("headline_en", "")).find("{"), -1, "no uninterpolated tokens in EN headline")
+	assert_true(str(d1.get("headline_vi", "")).contains("Bạch Ngưng Lộ"), "actor name interpolated in VI")
+	assert_true(str(d1.get("headline_en", "")).contains("Tô Vân Thanh"), "partner name interpolated in EN")
+	assert_true(str(d1.get("headline_vi", "")).contains("Băng Tâm Các"), "place interpolated in VI")
+
+	# Real Ties mutation occurred between the two cast members.
+	var tie_rec: Dictionary = db.tie_between(str(fx.p_a), str(fx.p_b))
+	assert_false(tie_rec.is_empty(), "expedition must write a real Ties record")
+
+	# Cooldown check: 2 seasons later (< 4) must NOT fire.
+	var during_cd: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1205, 2, news, null, null, str(fx.p_player), doc)
+	assert_eq(during_cd.size(), 0, "cooldown_seasons blocks early re-fire")
+
+	# Fire #2 after cooldown (4 seasons later -> 1206, season 0).
+	var f2: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1206, 0, news, null, null, str(fx.p_player), doc)
+	assert_eq(f2.size(), 1, "re-fires cleanly once cooldown elapses")
+
+	# Max fires check (max_fires == 2): 10 years later must NOT fire again.
+	var f3: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1216, 0, news, null, null, str(fx.p_player), doc)
+	assert_eq(f3.size(), 0, "max_fires caps total fires")
+	assert_eq(test_rng.state, state_before, "0 session.rng draws across all ticks")
+
+
+# --- 2. Live SectPolitics War Deployment Scenario -------------------------------------------------
+
+func test_sect_war_deployment_scenario_respects_peace_war_and_sides() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var ledger := MoneyLedger.new(db)
+	ledger.open_season()
+	var m_before: float = ledger.money_in_world()
+
+	assert_eq(CastLifeEngine.active_sect_wars(db).size(), 0, "no wars in peace")
+
+	var doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh", "tham_chieu_anh"],
+		"max_scenarios_per_season": 2,
+		"scenarios": [
+			{
+				"id": "cl_war_vanguard_allies",
+				"category": "sect_war",
+				"year_min": 1205,
+				"year_max": 1350,
+				"cooldown_seasons": 8,
+				"max_fires": 1,
+				"requires_sect_war": true,
+				"actors": [
+					{"role": "commander", "sects": ["bang_tam"], "realm_min": 1, "realm_max": 4},
+					{"role": "ally", "war_side": "same", "realm_min": 1, "realm_max": 4},
+				],
+				"outcomes": [
+					{
+						"id": "triumph",
+						"weight": 100,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "friend", "delta": 25}],
+						"market_shock": [{"sect": "bang_tam", "good_kind": "herb", "delta": 0.25, "duration_seasons": 4}],
+						"set_world_flags": ["cl_war_allies_fired"],
+						"headline_vi": "{a} cùng đồng môn {b} xuất chinh bảo vệ {sect_a}.",
+						"headline_en": "{a} and sectmate {b} deployed to defend {sect_a}.",
+					},
+				],
+			},
+			{
+				"id": "cl_war_frontline_clash",
+				"category": "sect_war",
+				"year_min": 1205,
+				"year_max": 1350,
+				"cooldown_seasons": 8,
+				"max_fires": 1,
+				"requires_sect_war": true,
+				"actors": [
+					{"role": "vanguard_a", "sects": ["bang_tam"], "realm_min": 1, "realm_max": 4},
+					{"role": "vanguard_b", "war_side": "enemy", "realm_min": 1, "realm_max": 4},
+				],
+				"outcomes": [
+					{
+						"id": "dispute",
+						"weight": 100,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "rival", "delta": 30}],
+						"sect_relations": [{"a": "{sect_a}", "b": "{sect_b}", "delta": -15.0}],
+						"set_world_flags": ["cl_war_clash_fired"],
+						"headline_vi": "{a} giao phong với {b} của {sect_b} ngoài tiền tuyến.",
+						"headline_en": "{a} clashed with {b} of {sect_b} on the frontline.",
+					},
+				],
+			},
+		],
+	}
+
+	# In peace: neither war scenario may fire.
+	var peace_ids: Array = CastLifeEngine.tick_season(db, gd, rng(201), 1210, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(peace_ids.size(), 0, "requires_sect_war blocks firing in peace")
+
+	# Declare war between bang_tam and thien_xu.
+	_declare_war(db, str(fx.s_bt), str(fx.s_tx))
+	var wars: Array = CastLifeEngine.active_sect_wars(db)
+	assert_eq(wars.size(), 1, "active_sect_wars detects live SectPolitics war")
+
+	# Season 1: one scenario fires (busy_pids prevents double-booking the same bang_tam actors in one season).
+	var w1: Array = CastLifeEngine.tick_season(db, gd, rng(201), 1210, 1, [], null, null, str(fx.p_player), doc)
+	assert_eq(w1.size(), 1, "war scenario fires once war begins")
+	# Season 2: the second war scenario fires cleanly.
+	var w2: Array = CastLifeEngine.tick_season(db, gd, rng(201), 1210, 2, [], null, null, str(fx.p_player), doc)
+	assert_eq(w2.size(), 1, "both war_side=same and war_side=enemy scenarios fire across seasons")
+
+	assert_true(_EventStore.has_flag(db, "world", "cl_war_allies_fired", 1210 * 4 + 2))
+	assert_true(_EventStore.has_flag(db, "world", "cl_war_clash_fired", 1210 * 4 + 2))
+
+	# Verify market shock & Formula H conservation.
+	var mk: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(str(fx.s_bt)))
+	assert_eq(Array(mk.get("event_shocks", [])).size(), 1, "war scenario market_shock recorded")
+	assert_float(absf(float(ledger.season_check().gap))).is_equal_approx(0.0, 1e-9)
+	assert_float(ledger.money_in_world()).is_equal_approx(m_before, 1e-9)
+
+
+# --- 3. Organic Relationship Milestone (friend >= 60 -> ket_nghia) --------------------------------
+
+func test_organic_relationship_milestone_friend_to_ket_nghia() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var abs_s: int = 1212 * 4 + 0
+
+	var doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh"],
+		"scenarios": [
+			{
+				"id": "cl_mile_sworn_siblings",
+				"category": "milestone",
+				"year_min": 1205,
+				"year_max": 1350,
+				"cooldown_seasons": 0,
+				"max_fires": 5,
+				"actors": [
+					{"role": "a", "realm_min": 0, "realm_max": 6},
+					{"role": "b", "realm_min": 0, "realm_max": 6, "tie_to_first": "min_friend:60,not_pinned:ket_nghia"},
+				],
+				"outcomes": [
+					{
+						"id": "sworn",
+						"weight": 100,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "ket_nghia"}],
+						"set_world_flags": ["cl_mile_sworn_bnl_tvt"],
+						"headline_vi": "{a} và {b} kết nghĩa kim lan tại {place}.",
+						"headline_en": "{a} and {b} swore an oath of siblinghood at {place}.",
+					},
+				],
+			},
+		],
+	}
+
+	# Below threshold (friend = 40): must NOT fire.
+	Ties.write_soft(gd, db, str(fx.p_a), str(fx.p_b), "friend", 40, abs_s)
+	var low_ids: Array = CastLifeEngine.tick_season(db, gd, rng(301), 1212, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(low_ids.size(), 0, "friend < 60 does not trigger ket_nghia milestone")
+	assert_false(Ties.has_pin(db, str(fx.p_a), str(fx.p_b), "ket_nghia"))
+
+	# Push friend to 65 (>= 60): fires and pins ket_nghia!
+	Ties.write_soft(gd, db, str(fx.p_a), str(fx.p_b), "friend", 25, abs_s + 1)
+	var ok_ids: Array = CastLifeEngine.tick_season(db, gd, rng(301), 1212, 1, [], null, null, str(fx.p_player), doc)
+	assert_eq(ok_ids.size(), 1, "friend >= 60 triggers ket_nghia milestone")
+	assert_true(Ties.has_pin(db, str(fx.p_a), str(fx.p_b), "ket_nghia"), "ket_nghia pin written to Ties")
+
+	# Next season: not_pinned:ket_nghia blocks re-triggering for the same pair.
+	var dup_ids: Array = CastLifeEngine.tick_season(db, gd, rng(301), 1212, 2, [], null, null, str(fx.p_player), doc)
+	assert_eq(dup_ids.size(), 0, "not_pinned:ket_nghia prevents duplicate swearing for the same pair")
+
+
+# --- 4. 3-Stage Authored NPC Courtship Arc (Spark -> Trial -> Vow dao_lu) -------------------------
+
+func _sample_courtship_arc() -> Dictionary:
+	return {
+		"id": "court_01_bnl_tvt",
+		"actor_a": "bach_ngung_lo",
+		"actor_b": "to_van_thanh",
+		"protected_romance_flags": ["custom_player_promise_bnl"],
+		"stages": [
+			{
+				"stage": 1,
+				"min_year": 1214,
+				"min_seasons_since_prev": 0,
+				"min_friend": 35,
+				"requires_flags": [],
+				"forbidden_flags": [],
+				"branches": [
+					{
+						"branch_id": "spark_default",
+						"requires_sect_war": false,
+						"tie_delta": {"kind": "friend", "delta": 20},
+						"set_world_flags": ["cl_court_01_spark"],
+						"headline_vi": "{a} và {b} nảy sinh tình ý dưới hiên tuyết {place}.",
+						"headline_en": "A quiet spark kindles between {a} and {b} at {place}.",
+					},
+				],
+			},
+			{
+				"stage": 2,
+				"min_year": 1215,
+				"min_seasons_since_prev": 4,
+				"min_friend": 50,
+				"branches": [
+					{
+						"branch_id": "trial_peace",
+						"requires_sect_war": "peace",
+						"tie_delta": {"kind": "friend", "delta": 20},
+						"set_world_flags": ["cl_court_01_trial"],
+						"headline_vi": "{a} cùng {b} vượt qua thử thách tâm cảnh.",
+						"headline_en": "{a} and {b} weathered a trial of heart together.",
+					},
+				],
+			},
+			{
+				"stage": 3,
+				"min_year": 1216,
+				"min_seasons_since_prev": 4,
+				"min_friend": 65,
+				"branches": [
+					{
+						"branch_id": "vow_dao_lu",
+						"requires_sect_war": "peace",
+						"grant_dao_lu": true,
+						"outcome": "dao_lu",
+						"set_world_flags": ["cl_court_01_vow"],
+						"headline_vi": "{a} và {b} kết thành đạo lữ trước chứng kiến của {sect_a}.",
+						"headline_en": "{a} and {b} vowed as Dao Companions before {sect_a}.",
+					},
+				],
+			},
+		],
+	}
+
+
+func test_three_stage_authored_courtship_arc_spark_trial_vow_dao_lu() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+
+	# Seed a second eligible arc to also verify the 1 courtship advance/season continent cap.
+	var arc2: Dictionary = {
+		"id": "court_02_tca_lth",
+		"actor_a": "tham_chieu_anh",
+		"actor_b": "luc_thuong_hai",
+		"stages": [{
+			"stage": 1,
+			"min_year": 1214,
+			"min_friend": 0,
+			"branches": [{
+				"branch_id": "spark_2",
+				"set_world_flags": ["cl_court_02_spark"],
+				"headline_vi": "{a} gặp gỡ {b}.",
+				"headline_en": "{a} met {b}.",
+			}],
+		}],
+	}
+	var doc: Dictionary = {"courtship_arcs": [_sample_courtship_arc(), arc2]}
+
+	# Seed initial friend = 40 at 1214 s0.
+	Ties.write_soft(gd, db, str(fx.p_a), str(fx.p_b), "friend", 40, 1214 * 4 + 0)
+
+	# Stage 1 fires in 1214 s0 (and continent cap = 1 holds arc2 back until next season!).
+	var s1_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1214, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s1_ids.size(), 1, "at most 1 courtship stage advance per season")
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_01_spark", 1214 * 4 + 0))
+	assert_false(_EventStore.has_flag(db, "world", "cl_court_02_spark", 1214 * 4 + 0), "second arc waits for next season due to 1/season cap")
+	assert_eq(int(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].stage), 1)
+
+	# Too early for arc1 Stage 2 (1214 s2 -> only 2 seasons elapsed, min_year=1215), so arc2 takes this season's slot.
+	var s1b_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1214, 2, [], null, null, str(fx.p_player), doc)
+	assert_eq(s1b_ids.size(), 1)
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_02_spark", 1214 * 4 + 2))
+	assert_eq(int(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].stage), 1, "min_seasons_since_prev & min_year prevent premature Stage 2")
+
+	# Stage 2 fires in 1215 s0 (4 seasons since Stage 1, friend >= 50).
+	var s2_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1215, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s2_ids.size(), 1)
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_01_trial", 1215 * 4 + 0))
+	assert_eq(int(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].stage), 2)
+
+	# Stage 3 fires in 1216 s0 (4 seasons since Stage 2, friend >= 65) -> grants dao_lu pin!
+	var s3_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1216, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s3_ids.size(), 1)
+	assert_true(_EventStore.has_flag(db, "world", "cl_court_01_vow", 1216 * 4 + 0))
+	assert_true(Ties.has_pin(db, str(fx.p_a), str(fx.p_b), "dao_lu"), "Stage 3 grants dao_lu pin")
+	assert_eq(str(CastLifeEngine.state(db).courtships["court_01_bnl_tvt"].outcome), "dao_lu")
+
+	# Closed arc never advances again.
+	var s4_ids: Array = CastLifeEngine.tick_season(db, gd, rng(401), 1217, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s4_ids.size(), 0)
+
+
+# --- 5. Hard Player-Agency Guardrail --------------------------------------------------------------
+
+func test_hard_player_agency_guardrail_blocks_all_courtship_stages() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var pid_pl: String = str(fx.p_player)
+	var pid_a: String = str(fx.p_a)
+	var pid_b: String = str(fx.p_b)
+	var doc: Dictionary = {"courtship_arcs": [_sample_courtship_arc()]}
+	var abs_s: int = 1214 * 4
+
+	Ties.write_soft(gd, db, pid_a, pid_b, "friend", 50, abs_s)
+
+	# Case A: attitude >= 35 blocks Stage 1.
+	var pa: Dictionary = db.get_record("people", pid_a)
+	pa["attitude"] = 35
+	db.put("people", pa)
+	assert_true(CastLifeEngine.is_player_courting(db, gd, pid_a, pid_pl, ["custom_player_promise_bnl"], abs_s))
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1214, 0, [], null, null, pid_pl, doc).size(), 0, "attitude >= 35 blocks Stage 1")
+
+	# Lower attitude below 35 -> Stage 1 is now unblocked and advances.
+	pa["attitude"] = 20
+	db.put("people", pa)
+	assert_false(CastLifeEngine.is_player_courting(db, gd, pid_a, pid_pl, ["custom_player_promise_bnl"], abs_s))
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1214, 0, [], null, null, pid_pl, doc).size(), 1, "attitude < 35 allows Stage 1")
+
+	# Case B: protected_romance_flags (player scope) blocks Stage 2!
+	_EventStore.set_flag(db, pid_pl, "custom_player_promise_bnl", -1, true)
+	assert_true(CastLifeEngine.is_player_courting(db, gd, pid_a, pid_pl, ["custom_player_promise_bnl"], 1215 * 4))
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1215, 0, [], null, null, pid_pl, doc).size(), 0, "protected romance flag blocks Stage 2")
+	_EventStore.clear_flag(db, pid_pl, "custom_player_promise_bnl")
+
+	# Case C: auto-derived flag (`ov_her_<ck>_bonded` on world scope) blocks Stage 2!
+	_EventStore.set_flag(db, "world", "ov_her_bach_ngung_lo_bonded", -1, true)
+	assert_true(CastLifeEngine.is_player_courting(db, gd, pid_a, pid_pl, [], 1215 * 4))
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1215, 0, [], null, null, pid_pl, doc).size(), 0, "auto-derived ov_her_<ck>_bonded blocks Stage 2")
+	_EventStore.clear_flag(db, "world", "ov_her_bach_ngung_lo_bonded")
+
+	# Advance Stage 2 cleanly.
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1215, 0, [], null, null, pid_pl, doc).size(), 1)
+
+	# Case D: player dao_lu pin blocks Stage 3!
+	Ties.add_pinned(gd, db, pid_pl, pid_a, "dao_lu", 1216 * 4, true)
+	assert_true(CastLifeEngine.is_player_courting(db, gd, pid_a, pid_pl, [], 1216 * 4))
+	assert_eq(CastLifeEngine.tick_season(db, gd, rng(501), 1216, 0, [], null, null, pid_pl, doc).size(), 0, "player dao_lu blocks Stage 3")
+	assert_false(Ties.has_pin(db, pid_a, pid_b, "dao_lu"), "NPC dao_lu must NEVER override player bond")
+
+
+# --- 6. World-State War Branching inside Courtship ------------------------------------------------
+
+func test_courtship_war_state_branching_parted_on_sect_war() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var pid_a: String = str(fx.p_a) # bang_tam
+	var pid_c: String = str(fx.p_c) # thien_xu
+
+	var war_arc: Dictionary = {
+		"id": "court_cross_sect",
+		"actor_a": "bach_ngung_lo",
+		"actor_b": "tham_chieu_anh",
+		"stages": [
+			{
+				"stage": 1,
+				"min_year": 1214,
+				"min_friend": 30,
+				"branches": [
+					{
+						"branch_id": "peace_spark",
+						"requires_sect_war": "peace",
+						"tie_delta": {"kind": "friend", "delta": 20},
+						"set_world_flags": ["cl_cross_spark"],
+						"headline_vi": "{a} và {b} kết giao vượt qua ranh giới tông môn.",
+						"headline_en": "{a} and {b} bonded across sect lines.",
+					},
+				],
+			},
+			{
+				"stage": 2,
+				"min_year": 1215,
+				"min_seasons_since_prev": 4,
+				"branches": [
+					{
+						"branch_id": "war_parting",
+						"requires_sect_war": true,
+						"outcome": "parted",
+						"tie_delta": {"kind": "rival", "delta": 25},
+						"set_world_flags": ["cl_cross_war_parted"],
+						"headline_vi": "Chiến hỏa giữa {sect_a} và {sect_b} chia cắt {a} cùng {b}.",
+						"headline_en": "War between {sect_a} and {sect_b} tore {a} and {b} apart.",
+					},
+					{
+						"branch_id": "peace_continue",
+						"requires_sect_war": "peace",
+						"tie_delta": {"kind": "friend", "delta": 15},
+						"set_world_flags": ["cl_cross_peace_s2"],
+						"headline_vi": "{a} cùng {b} tiếp tục đồng hành.",
+						"headline_en": "{a} and {b} continued side by side.",
+					},
+				],
+			},
+		],
+	}
+	var doc: Dictionary = {"courtship_arcs": [war_arc]}
+
+	# Stage 1 in peace.
+	Ties.write_soft(gd, db, pid_a, pid_c, "friend", 35, 1214 * 4)
+	var s1: Array = CastLifeEngine.tick_season(db, gd, rng(601), 1214, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s1.size(), 1)
+	assert_true(_EventStore.has_flag(db, "world", "cl_cross_spark", 1214 * 4))
+
+	# Sects go to war before Stage 2!
+	_declare_war(db, str(fx.s_bt), str(fx.s_tx))
+
+	var s2: Array = CastLifeEngine.tick_season(db, gd, rng(601), 1215, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(s2.size(), 1)
+	assert_true(_EventStore.has_flag(db, "world", "cl_cross_war_parted", 1215 * 4), "war branch selected when sects are at war")
+	assert_false(_EventStore.has_flag(db, "world", "cl_cross_peace_s2", 1215 * 4))
+	assert_eq(str(CastLifeEngine.state(db).courtships["court_cross_sect"].outcome), "parted")
+	var tie_rec: Dictionary = db.tie_between(pid_a, pid_c)
+	assert_eq(str(Dictionary(tie_rec.get("soft", {})).get("kind", "")), "rival", "parting branch replaces friend with rival via deed")
+
+
+# --- 7. Timed & Pool-Refill Cast Arrivals + MoneyLedger Formula H ---------------------------------
+
+func test_timed_and_pool_refill_cast_arrivals_canonical_spawn_and_formula_h() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var ledger := MoneyLedger.new(db)
+	ledger.open_season()
+	var m_before: float = ledger.money_in_world()
+
+	var way_ids: PackedStringArray = DaoWay.way_ids(gd)
+	var live_way: String = "bang" if way_ids.has("bang") else (way_ids[0] if not way_ids.is_empty() else "")
+
+	var doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh"], # only 1 unattached female featured cast!
+		"timed_arrivals": [
+			{
+				"cast_key": "han_tuyet_nghi",
+				"name": "Hàn Tuyết Nghi",
+				"name_en": "Han Xueyi",
+				"gender": "female",
+				"romanceable": true,
+				"born_offset_years": -18,
+				"realm": "truc_co",
+				"stage": 1,
+				"sect": "bang_tam",
+				"rank": "noi_mon",
+				"home": 42,
+				"thien_phu": {"tu_chat": 84, "ngo_tinh": 80, "co_duyen": 76, "khi_van": 78, "dao_tam": 82},
+				"personality": ["calm", "diligent"],
+				"canonical_dao": live_way,
+				"dao_facet": "tuyet_kiem",
+				"bio_vi": "Đệ tử nội môn Băng Tâm Các mới hạ sơn.",
+				"bio_en": "An inner-gate prodigy of Frost Heart Pavilion newly descended.",
+				"trigger": {
+					"year_min": 1216,
+					"year_max": 1350,
+					"season": -1,
+					"requires_flags": ["arc_glacier_tide_1213"],
+					"forbidden_flags": [],
+					"or_pool_refill_below": 0,
+				},
+				"ties_add": [{"other": "bach_ngung_lo", "kind": "friend", "delta": 35}],
+				"set_world_flags": ["cl_arrived_han_tuyet_nghi"],
+				"headline_vi": "{a} xuất sơn nhập thế tại {place}.",
+				"headline_en": "{a} descended from {place} into the martial world.",
+				"text_vi": "{a} của {sect_a} chính thức rời sơn môn hành tẩu giang hồ.",
+				"text_en": "{a} of {sect_a} stepped out into the cultivation world.",
+			},
+			{
+				"cast_key": "diep_thanh_lan",
+				"name": "Diệp Thanh Lan",
+				"name_en": "Ye Qinglan",
+				"gender": "female",
+				"romanceable": true,
+				"born_offset_years": -19,
+				"realm": "luyen_khi",
+				"stage": 2,
+				"sect": "thien_xu",
+				"rank": "ngoai_mon",
+				"home": 101,
+				"thien_phu": {"tu_chat": 78, "ngo_tinh": 76, "co_duyen": 74, "khi_van": 75, "dao_tam": 79},
+				"personality": ["calm"],
+				"trigger": {
+					"year_min": 1220,
+					"year_max": 1350,
+					"season": -1,
+					"requires_flags": ["never_set_flag"],
+					"forbidden_flags": [],
+					"or_pool_refill_below": 4,
+				},
+				"set_world_flags": ["cl_arrived_diep_thanh_lan"],
+				"headline_vi": "{a} gia nhập {sect_a}.",
+				"headline_en": "{a} joined {sect_a}.",
+			},
+		],
+	}
+
+	var test_rng := rng(701)
+	var rng_state_before: int = test_rng.state
+
+	# Year 1214:
+	# - han_tuyet_nghi: year < 1216 and flag missing -> does NOT spawn.
+	# - diep_thanh_lan: pool_refill threshold = 4, currently 1 unattached female, year 1214 >= max(1208, 1220-6)=1214 -> SPAWNS early via pool_refill!
+	var a1: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1214, 0, [], builds, null, str(fx.p_player), doc)
+	assert_eq(a1.size(), 1, "pool_refill triggers early arrival when unattached female pool < threshold")
+	assert_true(_EventStore.has_flag(db, "world", "cl_arrived_diep_thanh_lan", 1214 * 4))
+	assert_false(_EventStore.has_flag(db, "world", "cl_arrived_han_tuyet_nghi", 1214 * 4))
+
+	# Now set required flag and advance to year 1216 -> han_tuyet_nghi spawns via normal trigger!
+	_EventStore.set_flag(db, "world", "arc_glacier_tide_1213", -1, true)
+	var a2: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1216, 1, [], builds, null, str(fx.p_player), doc)
+	assert_eq(a2.size(), 1, "normal year + flag trigger spawns han_tuyet_nghi")
+	assert_eq(test_rng.state, rng_state_before, "0 session.rng draws during canonical cast arrival spawn")
+
+	var st: Dictionary = CastLifeEngine.state(db)
+	assert_true(st.arrivals.has("han_tuyet_nghi"))
+	assert_true(Array(st.arrived_featured).has("han_tuyet_nghi"))
+	assert_true(Array(st.arrived_featured).has("diep_thanh_lan"))
+
+	var pid_new: String = str(st.arrivals["han_tuyet_nghi"].person_id)
+	var rec: Dictionary = db.get_record("people", pid_new)
+	assert_false(rec.is_empty())
+	assert_eq(str(rec.get("cast_key", "")), "han_tuyet_nghi")
+	assert_eq(str(rec.get("name", "")), "Hàn Tuyết Nghi")
+	assert_eq(str(rec.get("gender", "")), "female")
+	assert_true(bool(rec.get("alive", false)))
+	assert_true(bool(rec.get("authored_arrival", false)))
+	assert_eq(int(rec.get("realm_index", -1)), gd.realm_index("truc_co"))
+	assert_eq(int(rec.get("stage", -1)), 1)
+	assert_eq(str(rec.get("sect_id", "")), str(fx.s_bt))
+	assert_eq(str(rec.get("home_id", "")), str(fx.pl_bt))
+	assert_eq(str(rec.get("location_id", "")), str(fx.pl_bt))
+	assert_float(float(rec.get("age", 0.0))).is_equal_approx(18.0, 1e-6)
+	assert_float(float(rec.get("linh_thach", -1.0))).is_equal_approx(0.0, 1e-9)
+	assert_float(float(rec.get("money", -1.0))).is_equal_approx(0.0, 1e-9)
+	assert_true(float(rec.get("power", 0.0)) > 0.0, "BuildGenerator computed real combat power > 0")
+	assert_false(Dictionary(rec.get("techniques", {})).is_empty(), "BuildGenerator generated real techniques")
+	if live_way != "":
+		assert_true(Array(rec.get("ways_unlocked", [])).has(live_way), "canonical Dao unlocked")
+	assert_true(Array(db.get_record("sects", str(fx.s_bt)).get("members", [])).has(pid_new), "sect members updated")
+
+	# Arrival ties_add created real friend tie with bach_ngung_lo.
+	var t_rec: Dictionary = db.tie_between(pid_new, str(fx.p_a))
+	assert_false(t_rec.is_empty(), "arrival ties_add created tie")
+	assert_eq(str(Dictionary(t_rec.get("soft", {})).get("kind", "")), "friend")
+
+	# Strict MoneyLedger Formula H conservation: ZERO money creation!
+	assert_float(absf(float(ledger.season_check().gap))).is_equal_approx(0.0, 1e-9)
+	assert_float(ledger.money_in_world()).is_equal_approx(m_before, 1e-9)
+
+	# Idempotency: ticking again never duplicates arrivals.
+	var a3: Array = CastLifeEngine.tick_season(db, gd, test_rng, 1216, 2, [], builds, null, str(fx.p_player), doc)
+	assert_eq(a3.size(), 0, "already-arrived cast never spawns twice")
+
+
+# --- 8. Save/Load Persistence & Determinism Across Reloads ----------------------------------------
+
+func test_save_load_persistence_and_determinism_across_reloads() -> void:
+	var gd: GameData = game_data()
+	var fx: Dictionary = _make_world_fixture()
+	var db: WorldDB = fx.db as WorldDB
+
+	var doc: Dictionary = {
+		"featured_cast": ["bach_ngung_lo", "to_van_thanh", "tham_chieu_anh"],
+		"timed_arrivals": [
+			{
+				"cast_key": "ly_tu_yen",
+				"name": "Lý Tử Yên",
+				"gender": "female",
+				"born_offset_years": -20,
+				"realm": "luyen_khi",
+				"stage": 1,
+				"sect": "bang_tam",
+				"rank": "ngoai_mon",
+				"home": 42,
+				"trigger": {"year_min": 1214, "year_max": 1350, "season": -1},
+				"headline_vi": "{a} xuất hiện tại {place}.",
+				"headline_en": "{a} appeared at {place}.",
+			},
+		],
+		"courtship_arcs": [_sample_courtship_arc()],
+		"scenarios": [
+			{
+				"id": "cl_save_load_exp",
+				"category": "expedition",
+				"year_min": 1214,
+				"year_max": 1350,
+				"cooldown_seasons": 4,
+				"max_fires": 3,
+				"actors": [
+					{"role": "a", "realm_min": 1, "realm_max": 4},
+					{"role": "b", "realm_min": 1, "realm_max": 4},
+				],
+				"outcomes": [
+					{
+						"id": "triumph",
+						"weight": 60,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "friend", "delta": 15}],
+						"headline_vi": "{a} và {b} thắng lợi.",
+						"headline_en": "{a} and {b} prevailed.",
+					},
+					{
+						"id": "narrow_escape",
+						"weight": 40,
+						"ties_add": [{"a_idx": 0, "b_idx": 1, "kind": "friend", "delta": 10}],
+						"headline_vi": "{a} và {b} thoát hiểm.",
+						"headline_en": "{a} and {b} escaped.",
+					},
+				],
+			},
+		],
+	}
+
+	Ties.write_soft(gd, db, str(fx.p_a), str(fx.p_b), "friend", 40, 1214 * 4)
+	var first_ids: Array = CastLifeEngine.tick_season(db, gd, rng(801), 1214, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(first_ids.size(), 3, "arrival + courtship stage 1 + expedition scenario all fired")
+
+	var snap: Dictionary = db.to_dict()
+	var reloaded: WorldDB = WorldDB.from_dict(snap)
+	assert_eq(CastLifeEngine.state(reloaded), CastLifeEngine.state(db), "w_cast_life persists identically across save/load")
+
+	# Advance both original and reloaded DB to 1215 s0 -> must produce identical events & state!
+	var next_orig: Array = CastLifeEngine.tick_season(db, gd, rng(999), 1215, 0, [], null, null, str(fx.p_player), doc)
+	var next_reld: Array = CastLifeEngine.tick_season(reloaded, gd, rng(123), 1215, 0, [], null, null, str(fx.p_player), doc)
+	assert_eq(next_orig.size(), next_reld.size())
+	assert_eq(next_orig.size(), 2, "courtship stage 2 + expedition fire #2 run on both")
+	assert_eq(CastLifeEngine.state(reloaded), CastLifeEngine.state(db), "post-reload state stays bit-identical")
+	for i in next_orig.size():
+		var eo: Dictionary = db.get_record("events", str(next_orig[i]))
+		var er: Dictionary = reloaded.get_record("events", str(next_reld[i]))
+		assert_eq(str(eo.get("text", "")), str(er.get("text", "")), "logged narrative text matches identically across reload")
+
+
+# --- 9. Graceful Fallback When cast_life_events Absent --------------------------------------------
+
+func test_graceful_noop_when_cast_life_data_absent() -> void:
+	var base_gd: GameData = game_data()
+	var files_copy: Dictionary = base_gd.registry.files().duplicate()
+	files_copy.erase("cast_life_events")
+	var isolated_gd := GameData.new()
+	isolated_gd.setup(DataRegistry.from_files(files_copy))
+	assert_eq(isolated_gd.cast_life_events(), {}, "cast_life_events() gracefully returns {} when file absent")
+
+	var db := WorldDB.new()
+	var news: Array = []
+	var ids: Array = CastLifeEngine.tick_season(db, isolated_gd, rng(901), 1210, 0, news)
+	assert_true(ids.is_empty())
+	assert_true(news.is_empty())
+	assert_false(db.has_record("world", CastLifeEngine.WORLD_STATE_ID), "no-op does not write world state record")

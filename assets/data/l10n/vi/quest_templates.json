@@ -1220,6 +1220,366 @@
           ]
         }
       ]
+    },
+    "qt_a3_01_crisis_relief_convoy": {
+      "name": "Đoàn xe chuyển đan cứu trợ {offerer}",
+      "stake_text": "{offerer} cần gấp đan dược cứu trợ vùng gặp biến cố quanh {place}.",
+      "offer_text": [
+        "{offerer} ủy thác ngươi chuẩn bị lô đan dược cứu nạn và đưa tới {target_place} đúng kỳ hạn."
+      ],
+      "stages": [
+        {
+          "title": "Luyện đan cứu nạn tại {place}",
+          "text": [
+            "Hoàn thành mẻ đan dược giải độc và hồi phục cho đoàn cứu trợ."
+          ]
+        },
+        {
+          "title": "Giao đan cứu trợ tại {target_place}",
+          "text": [
+            "Trao tận tay {target_person} số đan dược cứu nạn trước khi dịch bệnh lan rộng."
+          ]
+        }
+      ]
+    },
+    "qt_a3_02_ceasefire_courier": {
+      "name": "Sứ giả đưa thư đình chiến biên giới",
+      "stake_text": "Xung đột biên giới khiến {offerer} phải gửi mật thư đình chiến khẩn cấp.",
+      "offer_text": [
+        "{offerer} giao cho ngươi mật hàm hưu chiến để truyền thẳng tới tiền tuyến {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Chạy trạm tới {target_place}",
+          "text": [
+            "Vượt tuyến chốt gác đến điểm hẹn ngoài thành {target_place}."
+          ]
+        },
+        {
+          "title": "Trao mật hàm đình chiến",
+          "text": [
+            "Trình ấn tín hưu chiến và nhận hồi âm từ đại diện đối phương."
+          ]
+        },
+        {
+          "title": "Báo tin hưu chiến tại {place}",
+          "text": [
+            "Đem phúc đáp về trình {offerer} để khép lại lệnh động binh."
+          ]
+        }
+      ]
+    },
+    "qt_a3_03_feud_mediation": {
+      "name": "Hòa giải huyết thù giữa hai tiểu tông",
+      "stake_text": "Mối huyết thù kéo dài quanh {place} đe dọa uy tín và an nguy của {offerer}.",
+      "offer_text": [
+        "{offerer} cử ngươi làm trung nhân hòa giải hiềm khích với phe đối lập tại {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Gặp trưởng đại diện tại {target_place}",
+          "text": [
+            "Lắng nghe nguyên do huyết thù từ phía {target_person}."
+          ]
+        },
+        {
+          "title": "Thương thảo điều khoản bồi hoàn",
+          "text": [
+            "Đứng giữa đối chiếu tổn thất và lập ước khoản bồi thường công bằng."
+          ]
+        },
+        {
+          "title": "Chứng kiến lễ giải oán tại {place}",
+          "text": [
+            "Ký kết hòa ước trước sự chứng kiến của {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_04_cross_sect_debt": {
+      "name": "Thanh toán ân oán nợ cũ liên tông",
+      "stake_text": "Một món nợ cũ giữa các nhà tại {place} khiến {offerer} khó ăn nói với đồng đạo.",
+      "offer_text": [
+        "{offerer} nhờ ngươi sang {target_place} đối soát văn khế cũ và thu hồi phần nợ tồn đọng."
+      ],
+      "stages": [
+        {
+          "title": "Tìm người giữ khế tại {target_place}",
+          "text": [
+            "Xuất trình tín vật của {offerer} trước mặt người liên quan."
+          ]
+        },
+        {
+          "title": "Đối chiếu sổ nợ năm xưa",
+          "text": [
+            "Kiểm tra dấu triện và xác nhận số linh thạch còn thiếu."
+          ]
+        },
+        {
+          "title": "Hoàn trả nợ cũ về {place}",
+          "text": [
+            "Nộp lại khoản thanh toán đầy đủ cho {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_05_ruin_stele_survey": {
+      "name": "Sao chép cổ bia và kiểm tra cấm trận phế tích",
+      "stake_text": "Phế tích gần {place} vừa lộ ra bia đá cổ và dấu hiệu cấm trận suy yếu.",
+      "offer_text": [
+        "{offerer} phái ngươi tới {target_place} dập bản cổ bia và gia cố lại lá phù trấn áp."
+      ],
+      "stages": [
+        {
+          "title": "Tiếp cận phế tích {target_place}",
+          "text": [
+            "Dò đường qua lớp sương mù tới khu cổ bia bỏ hoang."
+          ]
+        },
+        {
+          "title": "Sao chép văn bia và đo mắt trận",
+          "text": [
+            "Ghi chép trọn vẹn cổ văn đồng thời kiểm tra các điểm rò rỉ linh khí."
+          ]
+        },
+        {
+          "title": "Vẽ phù trấn áp khe nứt",
+          "text": [
+            "Chế tác phù hộ trận để niêm phong vết nứt ngoài rìa cổ bia."
+          ]
+        },
+        {
+          "title": "Nộp bản dập cổ bia tại {place}",
+          "text": [
+            "Bàn giao bản sao cổ văn và báo cáo tình trạng cấm trận cho {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_06_prodigy_breakthrough_ward": {
+      "name": "Hộ pháp trận đột phá cho thiên kiêu {target_person}",
+      "stake_text": "{offerer} lo ngại sát khí bên ngoài quấy nhiễu lúc thiên kiêu tông môn xung kích bình cảnh.",
+      "offer_text": [
+        "{offerer} tin tưởng giao ngươi dựng trận hộ pháp và canh giữ {target_place} suốt kỳ bế quan."
+      ],
+      "stages": [
+        {
+          "title": "Chế luyện trận bàn hộ pháp",
+          "text": [
+            "Chuẩn bị trận bàn phòng ngự đủ sức chắn nhiễu động thiên địa."
+          ]
+        },
+        {
+          "title": "Hộ tống tới linh địa {target_place}",
+          "text": [
+            "Đưa {target_person} đến huyệt linh khí yên tĩnh xa nơi ồn ã."
+          ]
+        },
+        {
+          "title": "Trấn giữ trận pháp suốt kỳ bế quan",
+          "text": [
+            "Giữ nhịp tụ linh ổn định và ngăn mọi kẻ dòm ngó tiếp cận động phủ."
+          ]
+        },
+        {
+          "title": "Báo tin đột phá thành công",
+          "text": [
+            "Trở về {place} báo tin mừng và nhận trọng thưởng từ {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_07_market_stabilization_caravan": {
+      "name": "Thương đoàn bình ổn giá phường thị",
+      "stake_text": "Giá vật tư và thảo dược quanh {place} tăng vọt sau biến cố cung ứng.",
+      "offer_text": [
+        "{offerer} nhờ ngươi điều phối thương đoàn luân chuyển hàng hóa về {target_place} để bình ổn chợ."
+      ],
+      "stages": [
+        {
+          "title": "Xuất kho vật liệu dự trữ tại {place}",
+          "text": [
+            "Tập kết lô khoáng thạch và gỗ quý lên xe hàng thương hội."
+          ]
+        },
+        {
+          "title": "Áp tải đoàn xe qua tuyến đường hiểm",
+          "text": [
+            "Giữ vững trật tự đoàn buôn và ngăn đầu cơ ép giá dọc đường."
+          ]
+        },
+        {
+          "title": "Giao hàng bình ổn giá cho {target_person}",
+          "text": [
+            "Phân phối lô dược liệu mới xuống sạp hàng ở {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_08_honor_duel_arbiter": {
+      "name": "Trọng tài luận võ phân định danh dự với {adversary}",
+      "stake_text": "Lời khiêu chiến của {adversary} khiến danh dự của {offerer} bị đặt lên bàn cân.",
+      "offer_text": [
+        "{offerer} mời ngươi thay mặt tông môn tới {target_place} tiếp chiêu {adversary} theo đúng lệ võ đài."
+      ],
+      "stages": [
+        {
+          "title": "Đặt chân tới võ đài {target_place}",
+          "text": [
+            "Trình thiếp đấu danh dự và định rõ quy tắc điểm đáo vi chỉ."
+          ]
+        },
+        {
+          "title": "Giao thủ phân cao thấp với {adversary}",
+          "text": [
+            "Đánh bại {adversary} một cách đường hoàng trước mặt quần hùng."
+          ]
+        },
+        {
+          "title": "Khẳng định uy danh tại {place}",
+          "text": [
+            "Trở về thuật lại kết quả cuộc tỷ thí cho {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_09_spirit_vein_survey": {
+      "name": "Khảo sát linh mạch ẩn cho trung tông",
+      "stake_text": "Biến động địa mạch quanh {place} mở cơ hội tìm ra nhánh linh mạch mới cho {offerer}.",
+      "offer_text": [
+        "{offerer} giao cho ngươi la bàn đo mạch để thám trắc nhánh linh khí ẩn vùng {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Khởi hành tới vùng hoang {target_place}",
+          "text": [
+            "Tìm dấu mạch nước ngầm và tụ điểm thảo mộc bất thường."
+          ]
+        },
+        {
+          "title": "Đo đạc độ đậm đặc linh khí",
+          "text": [
+            "Cắm mốc địa mạch qua các tầng đá để xác định hướng chảy chính."
+          ]
+        },
+        {
+          "title": "Dựng trận đánh dấu mạch nguồn",
+          "text": [
+            "Đặt trận ẩn tung tích nhằm bảo vệ nhánh linh mạch khỏi ngoại nhân."
+          ]
+        },
+        {
+          "title": "Dâng đồ bản địa mạch tại {place}",
+          "text": [
+            "Trao bản đồ mạch ẩn để {offerer} kịp thời mở mang sơn môn."
+          ]
+        }
+      ]
+    },
+    "qt_a3_10_frontier_safe_passage": {
+      "name": "Hộ tống trung lập qua vùng biên Ma Triều",
+      "stake_text": "Chiến sự biên cương cắt đứt tuyến tiếp tế thuốc men giữa {place} và tiền đồn.",
+      "offer_text": [
+        "{offerer} chọn ngươi giữ cờ trung lập, hộ tống đoàn lương dược vượt biên tới {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Chuẩn bị phù ẩn dấu và hộ thân",
+          "text": [
+            "Luyện sẵn phù lục giúp đoàn xe qua vùng tuần tra dày đặc."
+          ]
+        },
+        {
+          "title": "Dẫn đoàn qua vùng giao tranh",
+          "text": [
+            "Điều đình tại các chốt kiểm soát và né tránh ổ phục kích."
+          ]
+        },
+        {
+          "title": "Giao thuốc men tại {target_place}",
+          "text": [
+            "Nhập kho đan dược cứu thương cho tuyến phòng thủ biên cương."
+          ]
+        },
+        {
+          "title": "Hồi báo thông tuyến tại {place}",
+          "text": [
+            "Mang tín bài thông hành về phục mệnh với {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_11_stolen_manual_recovery": {
+      "name": "Truy thu bí tịch truyền thừa bị {adversary} đoạt mất",
+      "stake_text": "{adversary} đã cướp đi bộ công pháp truyền đời của {offerer} sau vụ xung đột gần {place}.",
+      "offer_text": [
+        "{offerer} khẩn thiết nhờ ngươi lần theo dấu vết tới {target_place} đoạt lại bản gốc bí tịch."
+      ],
+      "stages": [
+        {
+          "title": "Đối chiếu dấu ấn truyền thừa",
+          "text": [
+            "Nhận ngọc giản dò khí tức đặc trưng của bộ công pháp bị mất."
+          ]
+        },
+        {
+          "title": "Dò tung tích hang ổ tại {target_place}",
+          "text": [
+            "Điều tra nơi {adversary} cất giấu quyển bí tịch."
+          ]
+        },
+        {
+          "title": "Hạ gục {adversary} đoạt lại bí điển",
+          "text": [
+            "Đánh bại {adversary} và thu hồi nguyên vẹn quyển công pháp."
+          ]
+        },
+        {
+          "title": "Hoàn trả bí tịch cho {offerer}",
+          "text": [
+            "Trao trả di vật truyền thừa về lại tay {offerer} tại {place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_12_continental_compact_envoy": {
+      "name": "Đặc sứ Minh Ước Đại Lục Thiên Nguyên",
+      "stake_text": "Các thế lực lớn quanh {place} cần một đặc sứ đủ uy vọng để nối lại Minh Ước toàn đại lục.",
+      "offer_text": [
+        "{offerer} trao ngươi hổ phù đặc sứ, nhờ ngươi đại diện đi qua các trọng trấn thiết lập Minh Ước."
+      ],
+      "stages": [
+        {
+          "title": "Lãnh phù đặc sứ tại {place}",
+          "text": [
+            "Nhận quốc thư liên tông và bản dự thảo minh ước từ {offerer}."
+          ]
+        },
+        {
+          "title": "Công du trọng trấn {target_place}",
+          "text": [
+            "Gặp gỡ đại diện chư tông quy tụ tại {target_place} trước giờ khai hội."
+          ]
+        },
+        {
+          "title": "Chủ trì nghị sự liên tông",
+          "text": [
+            "Dung hòa lợi ích linh mạch và ranh giới giữa các phái đối lập."
+          ]
+        },
+        {
+          "title": "Dâng tín vật minh ước tại {place}",
+          "text": [
+            "Mang pháp bảo chứng ước đã đóng ấn chung về trình {offerer}."
+          ]
+        },
+        {
+          "title": "Công bố Minh Ước Đại Lục",
+          "text": [
+            "Minh Ước chính thức có hiệu lực; {offerer} ban tặng ngươi một món pháp bảo vượt cấp."
+          ]
+        }
+      ]
     }
   }
 }

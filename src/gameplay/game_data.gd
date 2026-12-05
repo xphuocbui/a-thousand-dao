@@ -70,7 +70,9 @@ func setup(reg: DataRegistry) -> void:
 				continue
 			var rid: Variant = (entry as Dictionary)["id"]
 			if _realm_index.has(rid):
-				push_warning("GameData.setup: duplicate realm id '%s' (keeping index %d)" % [str(rid), int(_realm_index[rid])])
+				push_warning(
+					"GameData.setup: duplicate realm id '%s' (keeping index %d)" % [str(rid), int(_realm_index[rid])]
+				)
 				continue
 			_realm_index[rid] = i
 	if registry.has_file("items_herbs"):
@@ -100,8 +102,18 @@ func freeze() -> void:
 		return
 	if registry != null:
 		registry.freeze()
-	for idx in [_realm_index, _herbs, _recipes, _materials, _artifact_bases, _named_items,
-			_variants, _origins, _archetypes, _place_types]:
+	for idx in [
+		_realm_index,
+		_herbs,
+		_recipes,
+		_materials,
+		_artifact_bases,
+		_named_items,
+		_variants,
+		_origins,
+		_archetypes,
+		_place_types
+	]:
 		var d: Dictionary = idx
 		if not d.is_read_only():
 			d.make_read_only()
@@ -121,6 +133,7 @@ func file(file_id: String) -> Dictionary:
 
 
 # --- Realms -------------------------------------------------------------------
+
 
 ## All realms in order (index 0 = Luyện Khí).
 func realms() -> Array:
@@ -146,7 +159,11 @@ func realm_index_by_name(realm_name: String) -> int:
 	var all: Array = realms()
 	for i in all.size():
 		var entry: Variant = all[i]
-		if entry is Dictionary and (entry as Dictionary).has("name") and str((entry as Dictionary)["name"]) == realm_name:
+		if (
+			entry is Dictionary
+			and (entry as Dictionary).has("name")
+			and str((entry as Dictionary)["name"]) == realm_name
+		):
 			return i
 	return -1
 
@@ -210,6 +227,7 @@ func breakthrough_rules() -> Dictionary:
 
 
 # --- Character ------------------------------------------------------------------
+
 
 ## character_attributes.json content.
 func attributes() -> Dictionary:
@@ -368,6 +386,7 @@ func variant_effects(variant_id: String) -> Array:
 
 # --- Items ------------------------------------------------------------------------
 
+
 ## Herb template by id.
 func herb(herb_id: String) -> Dictionary:
 	return _dict(_herbs, herb_id)
@@ -462,6 +481,7 @@ func cong_phap_tier_rank(tier_id: String) -> int:
 
 # --- World ------------------------------------------------------------------------
 
+
 ## world_generation.json content.
 func world_gen() -> Dictionary:
 	return file("world_generation")
@@ -479,6 +499,13 @@ func world_scripted_events() -> Dictionary:
 	return file("world_scripted_events")
 
 
+## cast_life_events.json content, or {} when absent (graceful fallback for isolated test fixtures).
+func cast_life_events() -> Dictionary:
+	if registry == null or not registry.has_file("cast_life_events"):
+		return {}
+	return file("cast_life_events")
+
+
 ## Archetype by id.
 func archetype(archetype_id: String) -> Dictionary:
 	return _dict(_archetypes, archetype_id)
@@ -490,6 +517,7 @@ func place_type(type_id: String) -> Dictionary:
 
 
 # --- Other files --------------------------------------------------------------
+
 
 ## dao_do_tree.json content.
 func tree_config() -> Dictionary:

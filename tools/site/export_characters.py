@@ -1301,21 +1301,21 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
 
     counts = dataset["counts"]
     expected_counts = {
-        "total": 1998,
-        "living_cast": 1816,
+        "total": 2014,
+        "living_cast": 1832,
         "dead_cast": 161,
         "beasts": 21,
-        "rated": 1837,
+        "rated": 1853,
     }
     for k, exp in expected_counts.items():
         if counts.get(k) != exp:
             errors.append(f"counts.{k} = {counts.get(k)}, expected {exp}")
-    if int(counts.get("with_portrait", 0)) < 1977:
-        errors.append(f"counts.with_portrait = {counts.get('with_portrait')}, expected >= 1977")
+    if int(counts.get("with_portrait", 0)) < 1993:
+        errors.append(f"counts.with_portrait = {counts.get('with_portrait')}, expected >= 1993")
 
     chars = dataset["characters"]
-    if len(chars) != 1998:
-        errors.append(f"len(characters) = {len(chars)}, expected 1998")
+    if len(chars) != 2014:
+        errors.append(f"len(characters) = {len(chars)}, expected 2014")
 
     all_ids = {c["id"] for c in chars}
     if len(all_ids) != len(chars):
@@ -1452,16 +1452,16 @@ def run_selftest(dataset: dict[str, Any], repo_root: Path = REPO_ROOT) -> list[s
                 if st["id"] not in set_ids:
                     errors.append(f"{cid}: unresolved set id {st['id']}")
 
-    if rated_seen != 1837:
-        errors.append(f"rated_seen = {rated_seen}, expected 1837")
+    if rated_seen != 1853:
+        errors.append(f"rated_seen = {rated_seen}, expected 1853")
     if portrait_on_disk != int(counts.get("with_portrait", 0)):
         errors.append(f"portrait_on_disk = {portrait_on_disk}, expected counts.with_portrait ({counts.get('with_portrait')})")
-    if portrait_on_disk < 1977:
-        errors.append(f"portrait_on_disk = {portrait_on_disk}, expected >= 1977")
+    if portrait_on_disk < 1993:
+        errors.append(f"portrait_on_disk = {portrait_on_disk}, expected >= 1993")
 
     ranks = [c["rating"]["global_rank"] for c in chars if c["rating"] is not None]
-    if ranks != list(range(1, 1838)):
-        errors.append("global_rank sequence is not strictly 1..1837 in canonical order")
+    if ranks != list(range(1, 1854)):
+        errors.append("global_rank sequence is not strictly 1..1853 in canonical order")
 
     return errors
 

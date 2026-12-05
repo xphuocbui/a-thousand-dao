@@ -73338,6 +73338,795 @@
    "appearance": "Sun-warmed, athletic, and vivid against bleached desert dunes in ochre-sand silk wrapped with a flowing crimson desert scarf, with sparkling sun-gold hazel eyes, thick dark hair braided tight with copper beads and a desert-lynx tooth clasp, a bronze beast-taming bell at her hip, and an easy, candid laugh.",
    "wants": "To keep the sweet-water oasis wells between Trường Vân Thành and Đà Linh Trấn open to honest herders and caravans instead of choked by sand-bandit tolls.",
    "secret": "She secretly maps hidden underground rainwater cisterns left by fallen Cô Thành elders and shares their locations only with starving desert families when winter sandstorms bury the regular trade roads."
+  },
+  {
+   "key": "van_thanh_le",
+   "name": "Văn Thanh Lê",
+   "name_han": "文清梨",
+   "gloss": "Clear Pear-Blossom — frost-edged sword-nun keeping vigil before the northern glacier shrine",
+   "sex": "F",
+   "born": 1094,
+   "alive": true,
+   "sect": "le_hoa",
+   "rank": "chan_truyen",
+   "role": "Sword-Guardian of the Northern Glacier Shrine at Lê Hoa Am; patrols the cold-jade approaches alongside the Grey Gate",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 184,
+   "birthplace": 66,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Just",
+     "Cautious"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Renowned",
+     "Oath-bound"
+    ],
+    "upbringing": "temple_raised",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "steady_heart",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "sword_heart",
+     "frost_veined"
+    ],
+    "lifestyle": "pilgrim",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Slender, crisp, and luminous in white wool-silk and soft silver-grey shrine layers, with clear slate-blue eyes steady as glacier water, a single pale frost-scar along her left collarbone, and ink-black hair kept under the Gate-Shrine covenant and pinned with a carved white pear-wood blossom.",
+   "wants": "To shield the cold-jade miners and border shrines without letting Abbess Thái Lê Tuyết's ancient glacier seal harden the hermitage's heart — and to meet one sword-peer whose warmth can thaw frost without shattering it.",
+   "secret": "Every winter solstice she leaves an unnamed bundle of warm herb-poultices and fine whetstones at the mountain cairn between Lê Hoa Am and Tầm Kiếm Đường, quietly honoring an unspoken truce with the outer-pass guides whom her elders officially keep at arm's length."
+  },
+  {
+   "key": "tong_hong_tu",
+   "name": "Tống Hồng Tụ",
+   "name_han": "宋紅袖",
+   "gloss": "Crimson Sleeve — velvet-voiced enchantress of the Red-Bean Manor whose poison cup spares the earnest",
+   "sex": "F",
+   "born": 1098,
+   "alive": true,
+   "sect": "hong_dau",
+   "rank": "chan_truyen",
+   "role": "Mistress of the Second Trellis and Outer Envoy of Hồng Đậu Trang; negotiates night-market poison-herb tolls with quiet grace",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 263,
+   "birthplace": 156,
+   "traits": {
+    "personality": [
+     "Gregarious",
+     "Brave",
+     "Forgiving"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 3
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "poison_proof",
+     "demonic_path"
+    ],
+    "lifestyle": "tea_master",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Lithesome and bewitching in layered crimson-and-rose silk beneath drifting rose gauze, with warm dark-plum eyes that smile half a beat before her lips, glossy raven hair coiled with gold vine-pins, and a single bright scarlet love-bean knotted on a fine red silk cord at her throat.",
+   "wants": "To keep Hồng Đậu Trang's demonic reputation fierce enough to deter greedy righteous elders while quietly ensuring the ferry-villages along Yên Kiều survive each flood season — and to find someone who dares drink her tea without mistaking gentleness for weakness.",
+   "secret": "She secretly brews clean fever-antidotes inside the same porcelain kiln used for the manor's thorn-venoms, slipping sealed ceramic vials to Yên Kiều Thôn's midwives behind Elder Nghê Xuân Chi's poison ledger."
+  },
+  {
+   "key": "ky_ngao_mai",
+   "name": "Kỷ Ngạo Mai",
+   "name_han": "紀傲梅",
+   "gloss": "Frost-Defying Plum — proud blade of Thạch Khẩu forged in winter ore",
+   "sex": "F",
+   "born": 1164,
+   "alive": true,
+   "sect": "ngao_tuyet",
+   "rank": "noi_mon",
+   "role": "Lead Inner-Gate Metal-Sword Prodigy of Ngạo Tuyết Phái; guards the frozen ore tailings of Thạch Khẩu and tests challengers on the Plum Stair",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 1262,
+   "birthplace": 284,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Honest",
+     "Stubborn"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "sword_heart",
+     "perfect_foundation"
+    ],
+    "lifestyle": "duel_seeker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Tall, crisp-featured, and striking in snow-white silk embroidered with pale pink plum boughs, with bright steel-dark eyes that never blink during a draw, high cheekbones flushed faintly from mountain wind, and long black hair pinned with a dark plum-wood stick sprouting two pale pink blossoms.",
+   "wants": "To forge Ngạo Tuyết Phái's first Core Formation sword in a century so the school never has to kneel for protection — and to cross blades with someone proud enough not to yield an inch out of courtesy.",
+   "secret": "Though she boasts loudly of pure Metal discipline, she tends a frost-split winter plum sapling behind the tailings forge with her own Wood-qi every dawn so its blossoms open before the spring thaw."
+  },
+  {
+   "key": "tong_thuy_vu",
+   "name": "Tống Thúy Vũ",
+   "name_han": "宋翠羽",
+   "gloss": "Kingfisher Feather — high-canopy spirit-archer whose moulted-feather bow never misses a wind-current",
+   "sex": "F",
+   "born": 1090,
+   "alive": true,
+   "sect": "bach_vu",
+   "rank": "truong_lao",
+   "role": "Canopy Patrol Elder and Spirit-Bow Warden of Bách Vũ Các; guards the jungle ridge air-routes and moulting lofts",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 330,
+   "birthplace": 329,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Brave",
+     "Trusting"
+    ],
+    "calling": "Beast tamer",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "wild_raised",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "lucky",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "beast_bonded"
+    ],
+    "lifestyle": "hunter",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Graceful, sun-kissed, and vivid in leaf-green and russet silk beneath a shimmering elder mantle of overlapping blue, brown, and russet feathers, with bright hazel-green eyes trained on distant treetops, a fine leather-and-silk archery gauntlet on her left wrist, and a delicate feather crown pinned in chestnut-black hair.",
+   "wants": "To keep the southern canopy air-routes free from poachers and Great Sect feather-tribute quotas — and to share a high lookout branch with someone who reads the forest wind without needing a single word.",
+   "secret": "She secretly shelters wounded spirit-hawks from Phượng Minh Palace's hunting grounds in a hidden cliff-nest above Noãn Ba Tuyền, mending their wings before releasing them beyond the border."
+  },
+  {
+   "key": "ha_pho_lan",
+   "name": "Hạ Phố Lan",
+   "name_han": "夏浦蘭",
+   "gloss": "River-Shore Orchid — warm herbalist-steward of Nam Phố's ferry landing who brews mist-bane salves and paints safe-crossing talismans",
+   "sex": "F",
+   "born": 1163,
+   "alive": true,
+   "sect": "nam_pho",
+   "rank": "chap_su",
+   "role": "River-Dock Herbalist and Ferry Talisman Steward of Nam Phố Đường; tends landing wards and damp-fever remedies at the southern shore",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 21,
+   "birthplace": 136,
+   "master": "chau_phi_van",
+   "traits": {
+    "personality": [
+     "Generous",
+     "Compassionate",
+     "Patient"
+    ],
+    "calling": "Herbalist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "steady_heart",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "pill_master_tongue"
+    ],
+    "lifestyle": "gardener",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Gentle, approachable, and glowing softly in mulberry-grey silk under a pale dawn-pink gauze over-robe, with warm doe-brown eyes crinkled easily in a smile, faint smudges of blue-green ink at her cuffs, and soft dark hair pinned with a carved white-orchid wood hairpin.",
+   "wants": "To make sure every river boatman and novice scribe docking at Nam Phố receives a dry cloak, a safe-water talisman, and warm ginger-orchid broth — and to find someone who returns to her lantern-lit dock after the storm.",
+   "secret": "She blends Lạc Hà's banned marsh-lotus pollen with her own dawn-ink paste to stabilize fever wards for mortal dock families, hiding the jars beneath the ferry landing's dry salt barrels."
+  },
+  {
+   "key": "luc_truy_van",
+   "name": "Lục Truy Vân",
+   "name_han": "陸追雲",
+   "gloss": "Cloud-Chaser — swift wind-riding beauty of Mục Vân's high pasture whose spirit-mare outruns western gales",
+   "sex": "F",
+   "born": 1096,
+   "alive": true,
+   "sect": "muc_van",
+   "rank": "chan_truyen",
+   "role": "Lead Outrider and Spirit-Steed Tamer of Mục Vân Trang; leads the long steppe remount runs across the western plain",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 19,
+   "birthplace": 73,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Gregarious",
+     "Impatient"
+    ],
+    "calling": "Beast tamer",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "sturdy_frame",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "beast_bonded",
+     "body_tempered"
+    ],
+    "lifestyle": "hunter",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Lithe, spirited, and sun-bronzed in grass-green and cloud-white riding silk under a streaming sky-blue gauze over-robe, with laughing amber eyes bright as open sky, glossy dark hair bound in a high knot with a silver ring, and a carved white-jade horse gleaming at her broad sash.",
+   "wants": "To breed a generation of cloud-maned spirit steeds swift enough to cross the continent between dawn and dusk without breaking under Lạc Hà's war-tribute demands — and to ride beside someone who keeps pace across open grass without clutching the reins.",
+   "secret": "She secretly leads unbranded wild colts through the hidden pass of Trì Vân Mạch away from Lạc Hà's tribute appraisers, teaching them wind-whistle calls only she and Elder Thôi Dương Giác know."
+  },
+  {
+   "key": "so_cuu_tieu",
+   "name": "Sở Cửu Tiêu",
+   "name_han": "楚九簫",
+   "gloss": "Crane-Flute — silver-tongued central-peak envoy whose wind-flute calls mist-cranes across the Nine Marshes",
+   "sex": "F",
+   "born": 1092,
+   "alive": true,
+   "sect": "cuu_cao",
+   "rank": "truong_lao",
+   "role": "Envoy-Elder and Wind-Flute Messenger of Cửu Cao Phái; coordinates aerial dispatches between the central peaks and northern plateau",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 14,
+   "birthplace": 111,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Gregarious",
+     "Just"
+    ],
+    "calling": "Diplomat",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "beast_bonded"
+    ],
+    "lifestyle": "qin_player",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Tall, poised, and silvery-graceful in flowing dove-grey and white silk beneath a long crane-down mantle, with clear silver-brown eyes that miss no subtle hesitation, glossy raven hair crowned with a silver crane crest and a pale grey-and-white crane feather, and slender fingers resting along a pale-jade vertical flute.",
+   "wants": "To preserve Cửu Cao Phái's aerial neutrality so cranes carry healing letters and warning dispatches rather than Great Sect war-ultimatums — and to find someone whose heart resonates with the unwritten ninth stanza of her marsh-flute.",
+   "secret": "She keeps a private cipher-tune on her jade flute that warns independent middle sects along the Ba Quang route whenever Thiên Xu Tông's hawk-couriers sweep for unregistered formations."
+  },
+  {
+   "key": "dam_da_hoa",
+   "name": "Đàm Dạ Hỏa",
+   "name_han": "譚夜火",
+   "gloss": "Night-Gleam Ember — dry-witted desert blade who collects caravan blood-debts only from those who earned them",
+   "sex": "F",
+   "born": 1162,
+   "alive": true,
+   "sect": "da_quang",
+   "rank": "noi_mon",
+   "role": "Night-Watch Enforcer of Dạ Quang Môn; hunts oath-breakers and predatory toll-bandits along the Đà Linh desert edge",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 16,
+   "birthplace": 117,
+   "master": "do_xich_linh",
+   "traits": {
+    "personality": [
+     "Calm",
+     "Just",
+     "Honest"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Scarred"
+    ],
+    "upbringing": "war_orphan",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "demonic_path"
+    ],
+    "lifestyle": "duel_seeker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Sleek, sharp-eyed, and striking in deep night-blue and dune-gold silk under drifting sand-gauze, with cool amber-dark eyes framed by a dark silk headwrap and gold crescent pin, a pale ember-nick near her right brow, a glowing green-white jade cup at her sash, and a narrow curved desert sabre balanced at her hip.",
+   "wants": "To keep Dạ Quang Môn's blades bound to strict desert debt-honor rather than wanton slaughter — and to meet one person who does not flinch at a demonic banner yet still calls crooked deeds crooked.",
+   "secret": "When Elder Đồ Xích Linh orders punitive night raids on unpaid caravans, Dạ Hỏa quietly intercepts corrupt desert factors first and leaves the poorest water-wagons untouched behind dune ridges."
+  },
+  {
+   "key": "chu_xich_thiet",
+   "name": "Chử Xích Thiết",
+   "name_han": "褚赤鐵",
+   "gloss": "Red-Furnace Iron — eccentric master weapon-smith who quenches volcano-iron in coastal snow-brine",
+   "sex": "M",
+   "born": 1065,
+   "alive": true,
+   "sect": "hong_lo",
+   "rank": "truong_lao",
+   "role": "Master Weapon-Smith Elder of Hồng Lô Cốc; fuses northern sea-ice quenching with Red Sun furnace fire",
+   "realm": "ket_dan",
+   "stage": 1,
+   "home": 9,
+   "birthplace": 264,
+   "traits": {
+    "personality": [
+     "Wrathful",
+     "Honest",
+     "Generous"
+    ],
+    "calling": "Refiner",
+    "fate_given": [],
+    "gained": [
+     "Scarred",
+     "Renowned"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "forge_scarred",
+     "fire_tempered"
+    ],
+    "lifestyle": "drinker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Broad-shouldered, weather-beaten, and booming in rust-and-brick-red silk trimmed with grey seal fur beneath a white seal-fur elder mantle and bronze crown, with roaring amber eyes under singed brows, a short grey-streaked red-brown beard, and bare scarred forearms toughened by a century of forge sparks.",
+   "wants": "To temper a spirit-alloy blade capable of surviving both Hồng Lô's volcano vents and Băng Tâm's glacier blasts without cracking — and to see young smiths respect hammer-work over courtly etiquette.",
+   "secret": "Every spring he quietly re-forges cracked ice-picks and fishing harpoons for Hàn Tân Thành's mortal boatmen for free, tossing good star-iron scraps into the furnace just to watch the sparks sing."
+  },
+  {
+   "key": "ta_truc_quan",
+   "name": "Tạ Trúc Quân",
+   "name_han": "謝竹君",
+   "gloss": "Jade-Bamboo Tea — calm garden scholar who brews sixty-year bamboo-dew tea that steadies heart demons",
+   "sex": "F",
+   "born": 1161,
+   "alive": true,
+   "sect": "truc_thuc",
+   "rank": "noi_mon",
+   "role": "Garden Scholar and Spirit-Tea Brewer of Trúc Thực Viên; catalogs bamboo-seed harvests and brews calming dew-teas for flood-terrace wards",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 25,
+   "birthplace": 147,
+   "master": "ninh_truc_thuc",
+   "traits": {
+    "personality": [
+     "Calm",
+     "Patient",
+     "Humble"
+    ],
+    "calling": "Herbalist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "pure_root_devotee"
+    ],
+    "lifestyle": "tea_master",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Slender, cool, and serene in pale straw-gold bamboo silk with green bamboo-leaf embroidery, a woven split-bamboo conical hat slung cleanly across her back on a silk cord, quiet moss-dark eyes, and ink-black hair pinned with a polished jade bamboo node.",
+   "wants": "To compile a complete sixty-year almanac linking Trúc Thực Viên's bamboo-seed yields to southern spirit-vein tides — and to share an unhurried kettle of first-steeping bamboo tea with someone who listens to the quiet between raindrops.",
+   "secret": "She secretly cross-breeds wild sixty-year bamboo shoots with water-lotus roots in a shaded terrace corner above Bích Lãng Thôn so mortal farmers still have famine-grain if the Wutong tribute leaves the granaries bare."
+  },
+  {
+   "key": "vu_thanh_tuyen",
+   "name": "Vũ Thanh Tuyền",
+   "name_han": "武清泉",
+   "gloss": "Clear-Spring Bell — graceful ritual-dancer and healer whose silver water-bells mend fractured meridians",
+   "sex": "F",
+   "born": 1095,
+   "alive": true,
+   "sect": "le_tuyen",
+   "rank": "truong_lao",
+   "role": "Ritual-Healer Elder of Lễ Tuyền Phái; tends the sweet-spring purification rites and rescues poisoned travelers across the lake meadows",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 193,
+   "birthplace": 269,
+   "traits": {
+    "personality": [
+     "Compassionate",
+     "Calm",
+     "Devout"
+    ],
+    "calling": "Alchemist",
+    "fate_given": [],
+    "gained": [
+     "Renowned"
+    ],
+    "upbringing": "sect_raised",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "pill_fed"
+    ],
+    "lifestyle": "tea_master",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Luminous, poised, and gentle in fine spring-green silk beneath a drifting pale jade-green gauze over-robe, with warm clear-amber eyes, silver healing-herbs embroidered at her collars, a neat roll of silver acupuncture needles at her white sash, and raven hair beneath a delicate carved jade elder crown.",
+   "wants": "To keep the Cam Lộ sweet springs uncorrupted by rising southern miasma so Lễ Tuyền's healing bells never fall silent — and to meet one kindred spirit who lets her rest her healer's hands without carrying another burden.",
+   "secret": "She secretly distills half her finest spring-dew wine into free meridian-soothing draughts for wounded rogue cultivators hiding along the salt marshes, hiding the empty casks behind Nhạc Thuần Nhưỡng's tribute racks."
+  },
+  {
+   "key": "mac_tam_phong",
+   "name": "Mạc Tam Phong",
+   "name_han": "莫三鋒",
+   "gloss": "Three-Edge Sentinel — taciturn duelist carrying three notch-filed swords who guards the frozen eastern pass above Tầm Kiếm Đường",
+   "sex": "M",
+   "born": 1088,
+   "alive": true,
+   "sect": "tam_kiem",
+   "rank": "khach_khanh",
+   "role": "Guest Sword-Sentinel of Tầm Kiếm Đường; keeps solo vigil at the eastern ice-stair pass and tests wandering blades seeking old mountain vaults",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 406,
+   "birthplace": 406,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Loyal",
+     "Cautious"
+    ],
+    "calling": "Duelist",
+    "fate_given": [],
+    "gained": [
+     "Battle-hardened",
+     "Scarred"
+    ],
+    "upbringing": "hermit_taught",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 1
+     },
+     {
+      "id": "steady_heart",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "sword_heart"
+    ],
+    "lifestyle": "duel_seeker",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Lean, weathered, and unshakeable in forest-brown and moss-green climbing silk under a dark moss-green elder gauze over-robe, with calm slate-dark eyes, a bronze crown pinning grey-streaked black hair, a braided climbing cord slung across one shoulder, and three notch-filed swords strapped ready for mountain-pass draws.",
+   "wants": "To keep Tầm Kiếm Đường's mountain passes clear of reckless treasure-raiders without dragging the small guide-hall into Great Sect feuds — and to pass on his three-tempo sword cadence before old age dulls his wrist.",
+   "secret": "Though he turned back every Lê Hoa Am courier at the pass line for decades, he quietly carved clear footholds into the north ridge's sheer ice-wall so the hermitage's herb-nuns never slip on winter rescues."
+  },
+  {
+   "key": "lam_chieu_loan",
+   "name": "Lâm Chiếu Loan",
+   "name_han": "林照鸞",
+   "gloss": "Bright-Simurgh Mirror — patient bronze-and-mirror artisan who polishes sound-reflecting spirit mirrors beside the bell foundries",
+   "sex": "F",
+   "born": 1163,
+   "alive": true,
+   "sect": "minh_loan",
+   "rank": "noi_mon",
+   "role": "Spirit-Mirror Craftswoman of Minh Loan Các; grinds acoustic bronze-silver mirrors that pair with Lạc Hà's Cloud Bridge bells",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 519,
+   "birthplace": 528,
+   "master": "yen_boi_ngoc",
+   "traits": {
+    "personality": [
+     "Patient",
+     "Diligent",
+     "Honest"
+    ],
+    "calling": "Refiner",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "quick_minded",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "collector",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Poised, clear-eyed, and luminous in bronze-brown and gold silk with bell-and-ripple embroidered collars, clay-grey casting under-sleeves, a small chiming bronze bell at her sash, and warm amber-brown eyes that study reflections with quiet amusement.",
+   "wants": "To cast a flawless twin-mirror bell-plate that turns demonic sound-curses back on their caster before Lạc Hà's coastal bridges face war — and to share her quiet foundry bench with someone who sees truth behind polished surfaces.",
+   "secret": "She kept one cracked prototype mirror from her first Core-ore attempt hidden behind the Tằng Loan Phong kilns; its faint echo reveals hidden illusion arrays within thirty paces even when she leaves her workshop."
+  },
+  {
+   "key": "hua_van_quang",
+   "name": "Hứa Vãn Quang",
+   "name_han": "許晚光",
+   "gloss": "Evening-Glow Orchid — gentle twilight herb-gatherer who hunts rare dusk-blooming roots by spirit-lantern light",
+   "sex": "F",
+   "born": 1165,
+   "alive": true,
+   "sect": "yen_quang",
+   "rank": "noi_mon",
+   "role": "Twilight Herb-Gatherer and Pill Apprentice of Yên Quang Các; harvests dusk-blooming antidote roots between the mulberry wood and old Dusk Field",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 423,
+   "birthplace": 538,
+   "master": "diem_tu_to",
+   "traits": {
+    "personality": [
+     "Calm",
+     "Generous",
+     "Cautious"
+    ],
+    "calling": "Herbalist",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "comely",
+      "tier": 2
+     },
+     {
+      "id": "lucky",
+      "tier": 1
+     }
+    ],
+    "path": [
+     "pill_master_tongue"
+    ],
+    "lifestyle": "gardener",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Soft-featured, gentle, and glowing like evening twilight in smoke-grey silk tied back with violet cords under a drifting violet gauze over-robe, with dreamy dark-violet-brown eyes, a fresh purple twilight-herb sprig tucked at her collar, and an amber herb-satchel swinging beside her glowing spirit-lantern.",
+   "wants": "To reconcile Hall-head Tào Mộ Tử's mulberry-wood pill furnaces with Grand Elder Diêm Tử Tô's quiet Dusk Field before Yên Quang Các splits cleanly in two — and to walk a twilight ridge path with someone whose quiet step never frightens the dusk-blooms shut.",
+   "secret": "Once a month she slips along the miasma border carrying dried evening-haze leaves to bridge the secret seed-exchange between Grand Elder Diêm Tử Tô and Hall-head Tào Mộ Tử without either stubborn elder admitting they still depend on the other."
+  },
+  {
+   "key": "luong_suong_tung",
+   "name": "Lương Sương Tùng",
+   "name_han": "梁霜松",
+   "gloss": "Frost-Pine Sentinel — weathered northern lake-warden who guards Sương Tùng's paper roads and frozen shoreline",
+   "sex": "M",
+   "born": 1085,
+   "alive": true,
+   "sect": "suong_tung",
+   "rank": "khach_khanh",
+   "role": "Northern Lake-Shore Sentinel of Sương Tùng Các; patrols the birch-resin paper roads and maintains outer village ward lanterns",
+   "realm": "ket_dan",
+   "stage": 0,
+   "home": 948,
+   "birthplace": 949,
+   "traits": {
+    "personality": [
+     "Calm",
+     "Just",
+     "Patient"
+    ],
+    "calling": "Formation master",
+    "fate_given": [],
+    "gained": [
+     "Renowned",
+     "Oath-bound"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 1
+     },
+     {
+      "id": "steady_heart",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "frost_veined"
+    ],
+    "lifestyle": "chronicler",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Tall, weathered, and upright in frost-white and pine-green silk under a frost-pale gauze over-robe, with steady pine-dark eyes, grey-frosted black hair bound with a jade pine hairpin, ink stains on his cuffs, and a carved pine-wood ward lantern always lit in his left hand.",
+   "wants": "To keep the northern pine-lake villages sheltered beneath unbroken winter ward-lantern lines even if Băng Tâm Các demands higher resin-paper levies — and to teach the outer wardens how to anchor arrays in living pines without killing the roots.",
+   "secret": "Every autumn he secretly paints spare protective talismans onto thick birch-bark sheets and leaves them at Tùng Kiều Thôn's fishing docks so families too poor to buy pavilion paper still sleep warm through northern blizzards."
+  },
+  {
+   "key": "tong_mac_tinh",
+   "name": "Tống Mặc Tinh",
+   "name_han": "宋墨星",
+   "gloss": "Star-Ink Scribe — quiet astronomical brush-master who paints Dipper-array charts in vermilion-pine soot",
+   "sex": "M",
+   "born": 1158,
+   "alive": true,
+   "sect": "hoa_tinh",
+   "rank": "noi_mon",
+   "role": "Star-Chart Painter and Formation Scribe of Họa Tinh Đường; maps northern Dipper leyline shifts onto soot-dyed silk scrolls",
+   "realm": "truc_co",
+   "stage": 2,
+   "home": 1328,
+   "birthplace": 1329,
+   "master": "ky_ngan_chuc",
+   "traits": {
+    "personality": [
+     "Calm",
+     "Honest",
+     "Diligent"
+    ],
+    "calling": "Talisman maker",
+    "fate_given": [],
+    "gained": [],
+    "upbringing": "scholar_family",
+    "talent": [
+     {
+      "id": "quick_minded",
+      "tier": 2
+     },
+     {
+      "id": "keen_soul",
+      "tier": 2
+     }
+    ],
+    "path": [
+     "formation_mind"
+    ],
+    "lifestyle": "calligrapher",
+    "health": [],
+    "coping": ""
+   },
+   "tier": "A",
+   "appearance": "Slender, ink-fingered, and contemplative in matte black silk with narrow sleeves and a faint violet fungus-dye sheen at the collar, a black silk cord knotted at his left wrist, glossy black hair pierced with a slim bamboo brush, and unblinking star-observing dark eyes.",
+   "wants": "To chart the subtle drift in the northern plateau's Dipper leylines before a major continental tremor catches middle sects unprepared — and to keep Họa Tinh Đường's rain-fast brush craft independent from Thính Vũ Lâu's coin.",
+   "secret": "He discovered that Lạc Tố Bình's leaked rain-fast ink batches carry a subtle fungal luminescence visible only under eclipsed moonlight, and keeps an emergency counter-chart locked beneath his paint-stone."
   }
  ],
  "events": [
@@ -78803,6 +79592,24 @@
    "region": 2
   },
   {
+   "id": "N-mid-01",
+   "tier": "annal",
+   "year": 745,
+   "kind": "oath",
+   "people": [
+    "man_bach_cau",
+    "nhan_co_vu"
+   ],
+   "sects": [
+    "muc_van",
+    "lac_ha"
+   ],
+   "text_vi": "Năm năm sau khi lập Mục Vân Trang, Mẫn Bạch Câu dắt lứa linh mã đầu tiên nuôi trên đồng cỏ Trì Vân Mạch dâng lên Nhan Cô Vụ, định lệ kỵ sứ cho Lạc Hà Tông chạy tin suốt dải Trường Thiên Nguyên.",
+   "text_en": "Five years after founding Mục Vân Trang, Mẫn Bạch Câu leads the first string of spirit colts raised atop Trì Vân Mạch before Nhan Cô Vụ, establishing Lạc Hà Tông's rapid courier charter across the Endless Plain.",
+   "place": 19,
+   "region": 11
+  },
+  {
    "id": "C146",
    "tier": "landmark",
    "year": 748,
@@ -79664,6 +80471,24 @@
    "region": 3
   },
   {
+   "id": "N-mid-02",
+   "tier": "annal",
+   "year": 795,
+   "kind": "trade",
+   "people": [
+    "uong_lien_chu",
+    "thoi_khinh_hong"
+   ],
+   "sects": [
+    "lang_dao",
+    "tung_dao"
+   ],
+   "text_vi": "Uông Liên Chu cùng Cung chủ Tùng Đào Cung là Thôi Khinh Hồng định lại thẻ chèo và biểu thuế bến đò dọc Cửu Khúc Xuyên tại Lãng Đào Môn, kết các họ lái đò rẽ sóng thành mạch giao thương thống nhất phương bắc.",
+   "text_en": "Uông Liên Chu and Tùng Đào Cung Head Thôi Khinh Hồng standardize river oar-tallies and landing tariffs at Lãng Đào Môn, uniting the Nine-Bend River's independent ferry clans into a single northern trade artery.",
+   "place": 13,
+   "region": 5
+  },
+  {
    "id": "A212",
    "tier": "annal",
    "year": 798,
@@ -80421,6 +81246,23 @@
    "text_en": "After forty solitary years watching eclipses from Bắc Thần Điện, Từ Nhật Minh completes the Sun-and-Moon Eclipse Canon and casts the Eclipse Profound-Light Mirror, locking Light and Darkness into a single balanced wheel."
   },
   {
+   "id": "N-mid-03",
+   "tier": "annal",
+   "year": 848,
+   "kind": "craft",
+   "people": [
+    "doan_binh_so",
+    "bui_phieu_binh"
+   ],
+   "sects": [
+    "binh_thuy"
+   ],
+   "text_vi": "Doãn Bình Sơ cùng Bùi Phiêu Bình khi ấy còn trẻ đối chiếu nhịp triều lên xuống quanh Đàm Ảnh Thành để soạn bộ Hải Đồ Giao Thủy đầu tiên của Bình Thủy Môn, giúp thuyền buôn vượt eo biển Cô Vụ Đảo ít đắm sóng ngầm.",
+   "text_en": "Beside Đàm Ảnh Thành, Doãn Bình Sơ and young Bùi Phiêu Bình chart every strait ebb and slack-water turn to compile Bình Thủy Môn's first Tide-Crossing Tables, cutting winter wreck losses across Cô Vụ Đảo.",
+   "place": 37,
+   "region": 10
+  },
+  {
    "id": "A107",
    "tier": "annal",
    "year": 850,
@@ -80905,6 +81747,24 @@
    "region": 14,
    "text_vi": "Bên bảy cột đá khắc Đẩu Bính Kinh trên Xu Trụ Phong, Tô Dưỡng Chi khắc thêm bảy bài kiếm chú ở chân cột, định lệ không trưởng lão nào được xưng thông hiểu nội môn nếu chưa giữ vững kiếm thế trọn bảy hành.",
    "text_en": "Beside the seven stone columns carved with the Dipper Handle Canon on Xu Trụ Phong, Tô Dưỡng Chi chisels seven sword-commentaries into their plinths, decreeing that no elder may claim inner-gate mastery without holding stance through all seven lines."
+  },
+  {
+   "id": "N-mid-04",
+   "tier": "annal",
+   "year": 892,
+   "kind": "rite",
+   "people": [
+    "nghiem_hoa_dong",
+    "liem_cam_lo"
+   ],
+   "sects": [
+    "nam_pho",
+    "le_tuyen"
+   ],
+   "text_vi": "Nghiêm Họa Đống tiếp đón Liêm Cam Lộ dưới mái xà mới vẽ mây của Nam Phố Đường; hai phái chính đạo trao đổi chu sa phù hộ thân lấy linh tửu dưỡng thương, mở đường thông thương y dược giữa Ngư Ca Xuyên và Triêu Dương Nguyên.",
+   "text_en": "Nghiêm Họa Đống welcomes Liêm Cam Lộ beneath Nam Phố Đường's newly cloud-painted rafters; the two righteous Middle Sects exchange cinnabar ward-talismans for sweet-spring healing wine, opening steady apothecary trade between Ngư Ca Xuyên and Triêu Dương Nguyên.",
+   "place": 21,
+   "region": 13
   },
   {
    "id": "V114",
@@ -81501,6 +82361,24 @@
    "text_en": "Ôn Thủ Đăng writes the Last Lamp Vigil."
   },
   {
+   "id": "N-mid-05",
+   "tier": "annal",
+   "year": 918,
+   "kind": "trade",
+   "people": [
+    "nghe_hong_dau",
+    "co_da_lan"
+   ],
+   "sects": [
+    "hong_dau",
+    "thinh_vu"
+   ],
+   "text_vi": "Sau khi Dạ Vũ Chiếu ban hành, Nghê Hồng Đậu mang những lô hạt đậu đỏ độc thảo đầu tiên từ Hồng Đậu Trang tới Thu Trì Thành giao kết với trưởng lão Cô Dạ Lan của Thính Vũ Lâu, đặt nền cho mạng lưới dược độc bí mật phương nam.",
+   "text_en": "In the wake of the Night Rain Edict, Nghê Hồng Đậu brings Hồng Đậu Trang's first sealed chests of scarlet love-bean toxins into Thu Trì Thành to conclude a supply pact with Thính Vũ Lâu elder Cô Dạ Lan, laying the foundation for the south's covert poison trade.",
+   "place": 42,
+   "region": 18
+  },
+  {
    "id": "C022",
    "tier": "landmark",
    "year": 920,
@@ -82008,6 +82886,24 @@
    "text_vi": "Từ khi Thu Phần Các đến, dân làng Ương Ca mỗi mùa thu lại nghe tiếng hát từ những nấm mồ Lôi Trạch, và họ hát to hơn lúc cấy lúa để át đi.",
    "text_en": "Since Thu Phần Các came, the villagers of Ương Ca hear singing from the graves of Lôi Trạch every autumn, and sing louder at planting to drown it.",
    "place": 157,
+   "region": 19
+  },
+  {
+   "id": "N-mid-06",
+   "tier": "landmark",
+   "year": 965,
+   "kind": "seal_laid",
+   "people": [
+    "ly_han_bich",
+    "le_tieu_hon"
+   ],
+   "sects": [
+    "thu_phan",
+    "thinh_vu"
+   ],
+   "text_vi": "Lý Hận Bích cùng hồn tu Lệ Tiêu Hồn của Thính Vũ Lâu chôn bốn trụ đá trấn hồn ở bốn góc đồi trúc Thu Phần Các, khóa chặt oán khí nghĩa địa Lôi Trạch Thành để vong hồn mùa thu chỉ còn cất giọng ngâm thơ lên thẻ gỗ.",
+   "text_en": "Lý Hận Bích and Thính Vũ Lâu soul-master Lệ Tiêu Hồn sink four grave-ward monoliths at the corners of Thu Phần Các's bamboo hill, binding Lôi Trạch's restless dead so autumn spirits whisper only poetic verses onto hanging slips.",
+   "place": 230,
    "region": 19
   },
   {
@@ -82803,6 +83699,24 @@
    "region": 5
   },
   {
+   "id": "N-mid-07",
+   "tier": "annal",
+   "year": 1015,
+   "kind": "council",
+   "people": [
+    "hang_da_boi",
+    "tiet_han_mai"
+   ],
+   "sects": [
+    "da_quang",
+    "bang_tam"
+   ],
+   "text_vi": "Giữa đồng muối trắng quanh phế tích Cô Thành, thủ lĩnh kỵ tập Hạng Dạ Bôi chạm mặt trưởng lão Băng Tâm Các là Tiết Hàn Mai bên giếng cạn; hai bên tạm định ước không đánh giết người lấy nước đường cát trước khi mâu thuẫn bùng lại thế kỷ sau.",
+   "text_en": "Across the blinding salt pan beside ruined Cô Thành, raider chief Hạng Dạ Bôi meets Băng Tâm Các elder Tiết Hàn Mai at the dry oasis well; both sides strike a fragile truce sparing desert water-drawers for a generation before raiding erupts anew.",
+   "place": 227,
+   "region": 8
+  },
+  {
    "id": "N-thien_xu-16",
    "tier": "landmark",
    "year": 1018,
@@ -83392,6 +84306,24 @@
    "region": 8
   },
   {
+   "id": "N-mid-08",
+   "tier": "landmark",
+   "year": 1055,
+   "kind": "item_made",
+   "people": [
+    "cat_luu_quang",
+    "doan_ngoc_hanh"
+   ],
+   "sects": [
+    "thoi_tinh",
+    "thien_xu"
+   ],
+   "text_vi": "Tại dãy máng tôi đá bốc hơi trắng của Thối Tinh Môn, Cát Lưu Quang rèn thành công loạt trường kích tinh thiết từ quặng sao rơi Thanh Bách dưới sự chứng kiến của Doãn Ngọc Hành, tái khẳng định vị thế lò rèn số một của Thiên Xu.",
+   "text_en": "At Thối Tinh Môn's steaming cascade of stone quenching-troughs, Cát Lưu Quang tempers a batch of star-iron halberds forged from Thanh Bách meteor-ore under Doãn Ngọc Hành's watch, reaffirming the gate as Thiên Xu's premier armory.",
+   "place": 23,
+   "region": 15
+  },
+  {
    "id": "N-hermits_sages-07",
    "tier": "annal",
    "year": 1059,
@@ -83885,6 +84817,24 @@
    "text_en": "The last abbot of Tê Nhạn Quán joins Trạc Anh Đài with his disciples, and the halls are left to the marsh geese.",
    "place": 1476,
    "region": 9
+  },
+  {
+   "id": "N-mid-09",
+   "tier": "annal",
+   "year": 1095,
+   "kind": "trade",
+   "people": [
+    "ninh_truc_thuc",
+    "nhiep_tan_sa"
+   ],
+   "sects": [
+    "truc_thuc",
+    "phuong_minh"
+   ],
+   "text_vi": "Ninh Trúc Thực và thái thượng trưởng lão Nhiếp Tần Sa của Phượng Minh Cung ký kết văn khế dự trữ hạt trúc linh cốc tại Trúc Thực Viên, đưa giống trúc kết hạt hằng năm thành nguồn lương thực chiến thú cho toàn cõi nam.",
+   "text_en": "Ninh Trúc Thực and Phượng Minh Cung grand elder Nhiếp Tần Sa sign the Southern Seed-Grain Reserve Charter at Trúc Thực Viên, dedicating the garden's annual-seeding bamboo harvests to feed the Palace's war-beasts across the south.",
+   "place": 25,
+   "region": 16
   },
   {
    "id": "N-demonic-04",
@@ -84629,6 +85579,24 @@
    ],
    "text_vi": "Cây phong cuối cùng mà Nhan Cô Vụ trồng quanh đại điện của Lạc Hà chết trong một mùa hè khô hạn; trưởng lão Chử Hồng Diệp nấu nhựa của nó, và người ta tìm thấy một ghi chú bằng nét chữ của người sáng lập ở lề cuốn kinh.",
    "text_en": "The last of the maples Nhan Cô Vụ planted round Lạc Hà's hall dies in a dry summer; the elder Chử Hồng Diệp boils its sap, and a note in the founder's hand is found in the canon's margin."
+  },
+  {
+   "id": "N-mid-10",
+   "tier": "annal",
+   "year": 1132,
+   "kind": "duel",
+   "people": [
+    "thang_vo_ta",
+    "tuong_bach_luyen"
+   ],
+   "sects": [
+    "phat_y",
+    "chan_kim"
+   ],
+   "text_vi": "Hai năm sau trận hòa không lời trên Cùng Mục Phong, Thang Vô Tạ mời tông chủ Chân Kim Các là Tưởng Bách Luyện tới sân cát Phất Y Cốc thử những thanh kiếm không khắc tên đúc từ quặng Can Tương, định ước thầm giữ chữ tín giữa hai thuộc tông Thiên Xu.",
+   "text_en": "Two years after his silent stalemate on Cùng Mục Phong, Thang Vô Tạ invites Chân Kim Các head Tưởng Bách Luyện into Phất Y Cốc's raked sand-court to test unlabelled Can Tương blades, sealing a quiet pact of steel and discretion between two Thiên Xu vassals.",
+   "place": 24,
+   "region": 15
   },
   {
    "id": "V052",
@@ -85804,6 +86772,25 @@
    "text_vi": "Vào Thanh Môn Nhật, một đứa bé bị bỏ lại trên bậc cửa của Thúy Vi Tông ở Lam Yên Thị, quấn trong lụa nội môn màu lục.",
    "text_en": "On the Green Door Day a baby is left on the step of Thúy Vi's door in Lam Yên Thị, wrapped in green inner-gate silk.",
    "place": 45
+  },
+  {
+   "id": "N-mid-11",
+   "tier": "annal",
+   "year": 1166,
+   "kind": "oath",
+   "people": [
+    "lang_dap_tuyet",
+    "trac_thiet_can",
+    "dam_tung_lai"
+   ],
+   "sects": [
+    "ngao_tuyet",
+    "tung_dao"
+   ],
+   "text_vi": "Bốn năm sau ngày diệt hổ dữ dời môn về trấn mỏ cũ, Lăng Đạp Tuyết và Trác Thiết Cán dâng cặp mai hoa kiếm mới rèn lên Cung chủ Tùng Đào Cung là Đàm Tùng Lại, chính thức xác lập sơn môn mới của Ngạo Tuyết Phái.",
+   "text_en": "Four years after slaying the man-eating tiger and shifting seat into the abandoned mining town, Lăng Đạp Tuyết and Trác Thiết Cán present twin plum-blossom steel blades to Tùng Đào Head Đàm Tùng Lại, ratifying Ngạo Tuyết Phái's new stronghold.",
+   "place": 1262,
+   "region": 5
   },
   {
    "id": "N-bach_vu-03",
@@ -87005,6 +87992,26 @@
    "text_vi": "Một mật sứ của trưởng lão đầu tiên của Tùng Đào mua hết các khoản nợ của một con bạc ở Phù Kiều tại Hàn Tân Thành.",
    "text_en": "An agent of Tùng Đào's first elder buys up a Phù Kiều gambler's debts in Hàn Tân Thành.",
    "place": 31
+  },
+  {
+   "id": "N-mid-12",
+   "tier": "annal",
+   "year": 1193,
+   "kind": "festival",
+   "people": [
+    "ta_thanh_loan",
+    "than_van_cam",
+    "hoa_trieu_duong"
+   ],
+   "sects": [
+    "bach_vu",
+    "chuc_ha",
+    "phuong_minh"
+   ],
+   "text_vi": "Tại hội kiểm duyệt ưng đưa thư và cờ hỏa ti ở Bách Vũ Các, Tạ Thanh Loan cùng Thân Vân Cẩm dâng đôi ưng cánh đỏ và lá cờ dệt mới lên Cung chủ Hoa Triêu Dương, gắn kết các tiểu tông trẻ phương nam trước kỳ hội năm 1200.",
+   "text_en": "At a joint inspection of messenger hawks and fire-silk standards hosted at Bách Vũ Các, Tạ Thanh Loan and Thân Vân Cẩm present crimson-winged hawks and freshly woven banners before Phượng Minh Head Hoa Triêu Dương, rallying the south's younger Middle Sects ahead of Year 1200.",
+   "place": 330,
+   "region": 16
   },
   {
    "id": "A126",
@@ -96775,8 +97782,8 @@
  ],
  "living_cast_by_realm": {
   "luyen_khi": 936,
-  "truc_co": 649,
-  "ket_dan": 189,
+  "truc_co": 656,
+  "ket_dan": 198,
   "nguyen_anh": 40,
   "hoa_than": 2
  },
@@ -164619,6 +165626,1066 @@
    "dao_facet": "Bầy (The Pack)",
    "ways_unlocked": [],
    "roll_dao_way": false
+  },
+  "van_thanh_le": {
+   "root": {
+    "elements": {
+     "thuy": 68,
+     "kim": 58
+    },
+    "variants": {
+     "bang": 72
+    }
+   },
+   "archetype": "kiem_tu",
+   "stage": 0,
+   "main": {
+    "tech": "winter-toll-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "pear-blossom-snow-sword",
+     "layer": 9
+    },
+    {
+     "tech": "sealed-cold-sutra",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 3,
+     "element": "bang"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "tran_phap": 3
+   },
+   "thien_phu": {
+    "ngo_tinh": 76,
+    "can_cot": 66,
+    "than_hon": 74,
+    "khi_van": 68,
+    "dao_tam": 82,
+    "mi_luc": 80
+   },
+   "tree": {
+    "start": "bang",
+    "targets": [
+     759,
+     765,
+     768,
+     774,
+     9001
+    ]
+   },
+   "note": "Frost-pear sword-nun of the northern shrine: holds glacier borders with crisp Ice-Sword draws and quiet compassion.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Hàn Phong (Cold Edge)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
+  },
+  "tong_hong_tu": {
+   "root": {
+    "elements": {
+     "moc": 76,
+     "thuy": 60
+    },
+    "variants": {}
+   },
+   "archetype": "dan_su",
+   "stage": 0,
+   "main": {
+    "tech": "canon-of-longing",
+    "layer": 9
+   },
+   "aux": [
+    {
+     "tech": "thorn-and-ink-verses",
+     "layer": 8
+    },
+    {
+     "tech": "rotting-canopy-canon",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "ho_lo",
+     "grade": 3,
+     "element": "moc"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "moc"
+    },
+    {
+     "base": "cham",
+     "grade": 3,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "dan_dao": 6,
+    "linh_thuc": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 74,
+    "can_cot": 58,
+    "than_hon": 76,
+    "khi_van": 66,
+    "dao_tam": 70,
+    "mi_luc": 92
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     780,
+     790,
+     9002
+    ]
+   },
+   "note": "Crimson-bean demonic enchantress: weaves lingering Wood-poison mist and disarming charm, hiding fierce devotion behind velvet poise.",
+   "canonical_dao": "ti",
+   "dao_facet": "Sợi Duyên (Fate Threads)",
+   "ways_unlocked": [
+    "ti"
+   ],
+   "roll_dao_way": false
+  },
+  "ky_ngao_mai": {
+   "root": {
+    "elements": {
+     "kim": 74,
+     "moc": 48
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 2,
+   "main": {
+    "tech": "plum-through-snow-sword-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "lone-branch-sword",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 2,
+     "element": "kim"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 3
+   },
+   "thien_phu": {
+    "ngo_tinh": 80,
+    "can_cot": 76,
+    "than_hon": 72,
+    "khi_van": 70,
+    "dao_tam": 84,
+    "mi_luc": 78
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     727,
+     730,
+     725,
+     732,
+     9000
+    ]
+   },
+   "note": "Snow-defying metal-sword prodigy: breaks incoming guards with crisp straight thrusts and unyielding Plum-Through-Snow tempo.",
+   "canonical_dao": "ngao",
+   "dao_facet": "Bất Khuất (Unbowed Spine)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "tong_thuy_vu": {
+   "root": {
+    "elements": {
+     "moc": 72,
+     "hoa": 58
+    },
+    "variants": {}
+   },
+   "archetype": "linh_thuc_su",
+   "stage": 0,
+   "main": {
+    "tech": "roosting-branch-canon",
+    "layer": 9
+   },
+   "aux": [
+    {
+     "tech": "moulted-feather-fan",
+     "layer": 8
+    },
+    {
+     "tech": "hunters-reach-canon",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "tien_tieu",
+     "grade": 3,
+     "element": "moc"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "hoa"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "moc"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 6
+   },
+   "thien_phu": {
+    "ngo_tinh": 74,
+    "can_cot": 72,
+    "than_hon": 76,
+    "khi_van": 78,
+    "dao_tam": 72,
+    "mi_luc": 84
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     792,
+     780,
+     9002
+    ]
+   },
+   "note": "Hundred-feather canopy archer: pairs Wood-rooted spirit tracking with Fire-tipped arrow bursts from high roosts.",
+   "canonical_dao": "xa",
+   "dao_facet": "Ưng Nhãn (Hawk's Eye)",
+   "ways_unlocked": [
+    "xa"
+   ],
+   "roll_dao_way": false
+  },
+  "ha_pho_lan": {
+   "root": {
+    "elements": {
+     "moc": 62,
+     "thuy": 58
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 2,
+   "main": {
+    "tech": "southern-shore-cloud-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "painted-beams-dawn-flight",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "phu",
+     "grade": 2,
+     "element": "moc"
+    },
+    {
+     "base": "ho_lo",
+     "grade": 2,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "phu_luc": 5,
+    "dan_dao": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 72,
+    "can_cot": 64,
+    "than_hon": 76,
+    "khi_van": 74,
+    "dao_tam": 78,
+    "mi_luc": 82
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     780,
+     788,
+     9002
+    ]
+   },
+   "note": "River-dock herbalist and ferry steward: pairs Wood-water ward talismans with restorative broth-elixirs along the southern shore.",
+   "canonical_dao": "nhan_tinh",
+   "dao_facet": "Hương Khói (Hearth & Incense)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "luc_truy_van": {
+   "root": {
+    "elements": {
+     "tho": 64,
+     "moc": 42
+    },
+    "variants": {
+     "phong": 70
+    }
+   },
+   "archetype": "the_tu",
+   "stage": 0,
+   "main": {
+    "tech": "gale-courier-scripture",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "cloud-herd-body-canon",
+     "layer": 8
+    },
+    {
+     "tech": "herd-call",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "phong"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "nhan",
+     "grade": 3,
+     "element": "phong"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 70,
+    "can_cot": 82,
+    "than_hon": 72,
+    "khi_van": 78,
+    "dao_tam": 74,
+    "mi_luc": 84
+   },
+   "tree": {
+    "start": "phong",
+    "targets": [
+     797,
+     806,
+     801,
+     808,
+     5361
+    ]
+   },
+   "note": "Cloud-herding spirit-steed rider: merges Earth-rooted mounted endurance with sweeping Wind-gale dashes.",
+   "canonical_dao": "phong",
+   "dao_facet": "Phiêu (Drift)",
+   "ways_unlocked": [
+    "phong"
+   ],
+   "roll_dao_way": false
+  },
+  "so_cuu_tieu": {
+   "root": {
+    "elements": {
+     "moc": 62
+    },
+    "variants": {
+     "phong": 74
+    }
+   },
+   "archetype": "phap_tu",
+   "stage": 0,
+   "main": {
+    "tech": "gale-courier-scripture",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "crane-bond-rite",
+     "layer": 8
+    },
+    {
+     "tech": "falling-plum-flute-canon",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "cam",
+     "grade": 3,
+     "element": "phong"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "phong"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "moc"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 60,
+    "than_hon": 80,
+    "khi_van": 76,
+    "dao_tam": 74,
+    "mi_luc": 84
+   },
+   "tree": {
+    "start": "phong",
+    "targets": [
+     797,
+     806,
+     799,
+     803,
+     808
+    ]
+   },
+   "note": "Nine-crane wind-flute envoy: shapes Wind-song resonance that commands marsh cranes and disarms rash foes from afar.",
+   "canonical_dao": "cam",
+   "dao_facet": "Tiêu (The Flute)",
+   "ways_unlocked": [
+    "cam"
+   ],
+   "roll_dao_way": false
+  },
+  "dam_da_hoa": {
+   "root": {
+    "elements": {
+     "hoa": 66,
+     "kim": 50,
+     "tho": 34,
+     "thuy": 32
+    },
+    "variants": {
+     "am": 54
+    }
+   },
+   "archetype": "kiem_tu",
+   "stage": 2,
+   "main": {
+    "tech": "night-glow-blood-sabre-canon",
+    "layer": 6
+   },
+   "aux": [
+    {
+     "tech": "debt-ledger-blade",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 2,
+     "element": "hoa"
+    },
+    {
+     "base": "dang",
+     "grade": 2,
+     "element": "am"
+    }
+   ],
+   "skills": {},
+   "thien_phu": {
+    "ngo_tinh": 76,
+    "can_cot": 72,
+    "than_hon": 74,
+    "khi_van": 68,
+    "dao_tam": 80,
+    "mi_luc": 80
+   },
+   "tree": {
+    "start": "hoa",
+    "targets": [
+     695,
+     696,
+     700,
+     693,
+     8998
+    ]
+   },
+   "note": "Night-gleam dark-flame blade: pairs Darkness-veiled desert ambushes with razor-clean Fire-Metal sabre strikes.",
+   "canonical_dao": "am",
+   "dao_facet": "Thích Khách (the Assassin)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "chu_xich_thiet": {
+   "root": {
+    "elements": {
+     "hoa": 78,
+     "thuy": 52,
+     "kim": 48
+    },
+    "variants": {}
+   },
+   "archetype": "dan_su",
+   "stage": 1,
+   "main": {
+    "tech": "red-sun-scripture",
+    "layer": 9
+   },
+   "aux": [
+    {
+     "tech": "water-over-fire-canon",
+     "layer": 9
+    },
+    {
+     "tech": "hundred-refinings-art",
+     "layer": 8
+    }
+   ],
+   "gear": [
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "hoa"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "nhan",
+     "grade": 3,
+     "element": "hoa"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 9,
+    "dan_dao": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 86,
+    "than_hon": 70,
+    "khi_van": 66,
+    "dao_tam": 76,
+    "mi_luc": 58
+   },
+   "tree": {
+    "start": "hoa",
+    "targets": [
+     695,
+     696,
+     700,
+     693,
+     8998,
+     1427
+    ]
+   },
+   "note": "Eccentric red-furnace smith master: alternates blistering Red Sun Fire blasts with icy Water-over-Fire tempering shocks.",
+   "canonical_dao": "ren",
+   "dao_facet": "Lò Hỏa (Furnace Heat)",
+   "ways_unlocked": [
+    "ren"
+   ],
+   "roll_dao_way": false
+  },
+  "ta_truc_quan": {
+   "root": {
+    "elements": {
+     "moc": 68,
+     "thuy": 52
+    },
+    "variants": {}
+   },
+   "archetype": "linh_thuc_su",
+   "stage": 2,
+   "main": {
+    "tech": "verdant-cycle-scripture",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "flooded-field-verse",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "ho_lo",
+     "grade": 2,
+     "element": "moc"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 2,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 5,
+    "dan_dao": 3
+   },
+   "thien_phu": {
+    "ngo_tinh": 84,
+    "can_cot": 60,
+    "than_hon": 78,
+    "khi_van": 70,
+    "dao_tam": 82,
+    "mi_luc": 80
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     780,
+     788,
+     9002
+    ]
+   },
+   "note": "Jade-bamboo tea scholar: tends flooded terrace cycles and infuses pure Wood-Water spirit teas that calm inner turmoil.",
+   "canonical_dao": "tra",
+   "dao_facet": "Nhất Thủy (First Steeping — Bitter Awakening)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "vu_thanh_tuyen": {
+   "root": {
+    "elements": {
+     "thuy": 74,
+     "moc": 62
+    },
+    "variants": {}
+   },
+   "archetype": "dan_su",
+   "stage": 0,
+   "main": {
+    "tech": "still-moon-tide-scripture",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "hundred-herb-mending-scripture",
+     "layer": 8
+    },
+    {
+     "tech": "sweet-spring-wine-rite",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "chuong",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "moc"
+    },
+    {
+     "base": "cham",
+     "grade": 3,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "dan_dao": 7,
+    "linh_thuc": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 64,
+    "than_hon": 82,
+    "khi_van": 74,
+    "dao_tam": 80,
+    "mi_luc": 86
+   },
+   "tree": {
+    "start": "thuy",
+    "targets": [
+     748,
+     740,
+     744,
+     750,
+     9003
+    ]
+   },
+   "note": "Clear-spring ritual healer: weaves soothing Water-tide bell chimes with Wood-herb meridian restoration.",
+   "canonical_dao": "y_med",
+   "dao_facet": "Hồi Xuân (Spring Renewal)",
+   "ways_unlocked": [
+    "y_med"
+   ],
+   "roll_dao_way": false
+  },
+  "mac_tam_phong": {
+   "root": {
+    "elements": {
+     "kim": 72,
+     "thuy": 50,
+     "tho": 44
+    },
+    "variants": {}
+   },
+   "archetype": "kiem_tu",
+   "stage": 0,
+   "main": {
+    "tech": "asking-blade-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "afterimage-sword-canon",
+     "layer": 8
+    },
+    {
+     "tech": "drawn-out-edge-canon",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "phi_kiem",
+     "grade": 3,
+     "element": "kim"
+    },
+    {
+     "base": "giap",
+     "grade": 3,
+     "element": "tho"
+    },
+    {
+     "base": "ngoc_boi",
+     "grade": 3,
+     "element": "thuy"
+    }
+   ],
+   "skills": {},
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 80,
+    "than_hon": 74,
+    "khi_van": 68,
+    "dao_tam": 86,
+    "mi_luc": 60
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     727,
+     730,
+     734,
+     725,
+     9000
+    ]
+   },
+   "note": "Three-sword pass sentinel: switches seamlessly across three notch-filed blades to match close mountain ledges or long-range afterimage thrusts.",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Ý (Sword Intent)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
+  },
+  "lam_chieu_loan": {
+   "root": {
+    "elements": {
+     "kim": 68,
+     "tho": 54
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 2,
+   "main": {
+    "tech": "singing-luan-bell-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "hanging-bells-array",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "kinh",
+     "grade": 2,
+     "element": "kim"
+    },
+    {
+     "base": "chuong",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "luyen_khi": 6,
+    "tran_phap": 3
+   },
+   "thien_phu": {
+    "ngo_tinh": 80,
+    "can_cot": 64,
+    "than_hon": 78,
+    "khi_van": 70,
+    "dao_tam": 76,
+    "mi_luc": 82
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     727,
+     730,
+     723,
+     732,
+     9000
+    ]
+   },
+   "note": "Bright-simurgh mirror artisan: fuses Metal resonance with Earth-grounded bronze mirrors that deflect illusions and hostile strikes.",
+   "canonical_dao": "kinh_guong",
+   "dao_facet": "Kính Diện (Mirror Face)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "hua_van_quang": {
+   "root": {
+    "elements": {
+     "moc": 66,
+     "tho": 48
+    },
+    "variants": {}
+   },
+   "archetype": "dan_su",
+   "stage": 2,
+   "main": {
+    "tech": "verdant-cycle-scripture",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "evening-haze-furnace",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "dang",
+     "grade": 2,
+     "element": "moc"
+    },
+    {
+     "base": "ho_lo",
+     "grade": 2,
+     "element": "tho"
+    }
+   ],
+   "skills": {
+    "linh_thuc": 6,
+    "dan_dao": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 62,
+    "than_hon": 76,
+    "khi_van": 78,
+    "dao_tam": 74,
+    "mi_luc": 84
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     792,
+     780,
+     9002
+    ]
+   },
+   "note": "Evening-glow lantern-herb gatherer: blends gentle Wood-vein sensing with Earth-rooted miasma cleansing.",
+   "canonical_dao": "vu",
+   "dao_facet": "Màn Sương (the Veil)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
+  },
+  "luong_suong_tung": {
+   "root": {
+    "elements": {
+     "moc": 68,
+     "thuy": 58
+    },
+    "variants": {}
+   },
+   "archetype": "tran_su",
+   "stage": 0,
+   "main": {
+    "tech": "frost-pine-ward-canon",
+    "layer": 8
+   },
+   "aux": [
+    {
+     "tech": "lantern-ward-art",
+     "layer": 8
+    },
+    {
+     "tech": "pine-rain-canon",
+     "layer": 7
+    }
+   ],
+   "gear": [
+    {
+     "base": "ky",
+     "grade": 3,
+     "element": "moc"
+    },
+    {
+     "base": "dang",
+     "grade": 3,
+     "element": "thuy"
+    },
+    {
+     "base": "dao_bao",
+     "grade": 3,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "tran_phap": 6,
+    "phu_luc": 5
+   },
+   "thien_phu": {
+    "ngo_tinh": 78,
+    "can_cot": 76,
+    "than_hon": 78,
+    "khi_van": 70,
+    "dao_tam": 84,
+    "mi_luc": 64
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     780,
+     788,
+     9002
+    ]
+   },
+   "note": "Frost-pine northern sentinel: anchors resilient Wood-Water ward banners and lantern lines that endure bitter northern winters.",
+   "canonical_dao": "thu_keep",
+   "dao_facet": "Canh Cổng (The Gatekeeper)",
+   "ways_unlocked": [
+    "thu_keep"
+   ],
+   "roll_dao_way": false
+  },
+  "tong_mac_tinh": {
+   "root": {
+    "elements": {
+     "moc": 62,
+     "thuy": 54
+    },
+    "variants": {}
+   },
+   "archetype": "phap_tu",
+   "stage": 2,
+   "main": {
+    "tech": "painted-dipper-canon",
+    "layer": 7
+   },
+   "aux": [
+    {
+     "tech": "rainfast-ink-art",
+     "layer": 6
+    }
+   ],
+   "gear": [
+    {
+     "base": "phu",
+     "grade": 2,
+     "element": "moc"
+    },
+    {
+     "base": "kinh",
+     "grade": 2,
+     "element": "thuy"
+    }
+   ],
+   "skills": {
+    "phu_luc": 6,
+    "tran_phap": 4
+   },
+   "thien_phu": {
+    "ngo_tinh": 86,
+    "can_cot": 58,
+    "than_hon": 84,
+    "khi_van": 70,
+    "dao_tam": 78,
+    "mi_luc": 68
+   },
+   "tree": {
+    "start": "moc",
+    "targets": [
+     784,
+     786,
+     780,
+     788,
+     9002
+    ]
+   },
+   "note": "Star-chart painter and formation scribe: traces Wood-Water Dipper star-lines in soot ink that lock trajectories and pierce mist.",
+   "canonical_dao": "hoa_paint",
+   "dao_facet": "Bút Pháp (Brushstroke)",
+   "ways_unlocked": [],
+   "roll_dao_way": false
   }
  },
  "world_data_version": 1,
@@ -177688,6 +179755,1374 @@
    "b": "do_liet_co",
    "kind": "rival",
    "s": 40
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "thai_le_tuyet",
+   "kind": "master",
+   "s": 60
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "uc_han_chan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "ung_le_am",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "nghe_hong_dau",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "lieu_da_thai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "ha_cuc_thi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "pho_ngao_suong",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "trac_thiet_can",
+   "kind": "debt",
+   "s": 45
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "chung_thiet_tuyen",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "ta_thanh_loan",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "ta_thanh_thuoc",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "lam_the_ngo",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "chau_phi_van",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "ninh_hoa_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "doanh_mo_vu",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "khau_muc_van",
+   "kind": "master",
+   "s": 60
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "thoi_duong_giac",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "du_bon_van",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "so_cuu_tieu",
+   "b": "ung_hac_minh",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "so_cuu_tieu",
+   "b": "cu_van_ly",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "so_cuu_tieu",
+   "b": "tong_phi_thu",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "do_xich_linh",
+   "kind": "master",
+   "s": 50
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "o_liet_phong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "hang_luu_hoa",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "dong_hong_lo",
+   "kind": "master",
+   "s": 60
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "tan_tuyet_than",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "phong_tan_thu",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "ninh_truc_thuc",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "man_tiet_thanh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "sam_dao_huong",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "mai_le_tuyen",
+   "kind": "master",
+   "s": 60
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "ha_thanh_to",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "can_tri_vi",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "mac_tam_phong",
+   "b": "sai_mo_kiem",
+   "kind": "rival",
+   "s": 50
+  },
+  {
+   "a": "mac_tam_phong",
+   "b": "tieu_van_phong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "mac_tam_phong",
+   "b": "lu_hoi_lo",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "yen_boi_ngoc",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "uy_chu_dong",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "tham_huong_nhi",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "hua_van_quang",
+   "b": "diem_tu_to",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "hua_van_quang",
+   "b": "van_duong_quy",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hua_van_quang",
+   "b": "au_hoang_ky",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "luong_suong_tung",
+   "b": "van_han_dang",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "luong_suong_tung",
+   "b": "khong_da_hanh",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "luong_suong_tung",
+   "b": "nhac_hoa_bi",
+   "kind": "rival",
+   "s": 30
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "ky_ngan_chuc",
+   "kind": "master",
+   "s": 55
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "lang_mac_khanh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "lac_to_binh",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "trieu_xich_ha",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "bach_ngung_lo",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "ninh_da_dang",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "trieu_xich_ha",
+   "b": "phan_kinh_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "trieu_xich_ha",
+   "b": "chuong_vu_cam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "bach_ngung_lo",
+   "b": "du_nguyet_giam",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "bach_ngung_lo",
+   "b": "dinh_pha_son",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "han_truy_phong",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "phan_kinh_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "vuong_kim_tri",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "diep_suong_ngai",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "sam_man_dang",
+   "b": "diep_suong_ngai",
+   "kind": "ket_nghia",
+   "s": 0
+  },
+  {
+   "a": "lac_dong_minh",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lac_dong_minh",
+   "b": "chu_xich_thiet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "du_nguyet_giam",
+   "b": "tong_mac_tinh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "vuong_kim_tri",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "cu_van_do",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ninh_da_dang",
+   "b": "sa_kinh_nhi",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ninh_da_dang",
+   "b": "han_truy_phong",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "chuong_vu_cam",
+   "b": "ngu_tich_nguyet",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "dinh_pha_son",
+   "b": "mac_tam_phong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "han_truy_phong",
+   "b": "phan_kinh_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "tan_tuyet_cam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "tham_tich_vu",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ve_tinh_han",
+   "b": "tan_tuyet_cam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ve_tinh_han",
+   "b": "doan_thuong_hai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tan_tuyet_cam",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "hua_thanh_dao",
+   "b": "lam_thuy_uyen",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "hua_thanh_dao",
+   "b": "hua_thai_diep",
+   "kind": "kin",
+   "s": 0
+  },
+  {
+   "a": "tieu_lac_anh",
+   "b": "ha_trieu_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tieu_lac_anh",
+   "b": "thang_vo_ta",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tham_tich_vu",
+   "b": "tong_hong_tu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tham_tich_vu",
+   "b": "dam_da_hoa",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "lam_thuy_uyen",
+   "b": "tong_thuy_vu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ngu_tich_nguyet",
+   "b": "lam_chieu_loan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "kim_ngoc_khe",
+   "b": "yen_thinh_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "kim_ngoc_khe",
+   "b": "tuong_bach_luyen",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "hua_thai_diep",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lieu_binh_lan",
+   "b": "ha_pho_lan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_van_thu",
+   "b": "tong_mac_tinh",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lang_hong_tieu",
+   "b": "tram_tich_duong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "lang_hong_tieu",
+   "b": "hoa_trieu_duong",
+   "kind": "rival",
+   "s": 50
+  },
+  {
+   "a": "yen_thinh_dang",
+   "b": "tham_tich_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "ly_hong_sa",
+   "b": "dam_da_hoa",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ly_hong_sa",
+   "b": "vien_co_yen",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "ho_tieu_dam",
+   "b": "ly_hong_sa",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ho_tieu_dam",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "sa_kinh_nhi",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "sa_kinh_nhi",
+   "b": "chan_dinh_lan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_mo_van",
+   "b": "vuong_kim_tri",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_mo_van",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "do_tieu_lien",
+   "b": "hua_thai_diep",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ta_quy_yen",
+   "b": "ly_khe_thu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ta_quy_yen",
+   "b": "doan_thuong_hi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ly_khe_thu",
+   "b": "hua_van_quang",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "kha_thanh_mieu",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "kha_thanh_mieu",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "du_chuc_nhi",
+   "b": "chu_xich_thiet",
+   "kind": "master",
+   "s": 50
+  },
+  {
+   "a": "du_chuc_nhi",
+   "b": "bach_ngung_lo",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "banh_tieu_dien",
+   "b": "han_truy_phong",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "banh_tieu_dien",
+   "b": "mac_kinh_trap",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nguy_minh_giam",
+   "b": "doan_thuong_hi",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "nguy_minh_giam",
+   "b": "tuong_ngoc_can",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "doan_thuong_hi",
+   "b": "tieu_lac_anh",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "mac_kinh_trap",
+   "b": "nhieu_ha_loi",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nhieu_ha_loi",
+   "b": "phan_kinh_dao",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "chau_tieu_dam",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "nghiem_to_to",
+   "b": "phi_thoa_y",
+   "kind": "debt",
+   "s": 45
+  },
+  {
+   "a": "nghiem_to_to",
+   "b": "uc_diep_thanh",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "me_dien_nhi",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "phu_lien_kieu",
+   "b": "trinh_van_thanh",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "trinh_van_thanh",
+   "b": "cu_dong_moc",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "mac_tam_phong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "ky_ngao_mai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "an_thanh_linh",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "la_tu_vi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "thang_vo_ta",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "dang_bich_luu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "hua_van_quang",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "so_cuu_tieu",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "so_cuu_tieu",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "vien_co_yen",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "uy_dan_duong",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "luong_suong_tung",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "bao_thu_xuong",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "mac_tam_phong",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "chan_dinh_lan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "to_cam_loan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hua_van_quang",
+   "b": "diep_suong_ngai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "luong_suong_tung",
+   "b": "tiet_han_mai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "tham_bac_than",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "tham_chieu_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "ve_van_co",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "do_tieu_lien",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "tong_thoi_kim",
+   "kind": "friend",
+   "s": 40
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "hung_phan_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "nhiem_thanh_lam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "ninh_da_dang",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "dinh_hoa_lan",
+   "b": "tuong_tri_chuan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "cat_luu_quang",
+   "b": "thang_vo_ta",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "thang_vo_ta",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tham_bac_than",
+   "b": "la_tu_vi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "to_tinh_nghi",
+   "b": "la_tu_vi",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "dong_tinh_ho",
+   "b": "lang_mac_khanh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lam_ham_suong",
+   "b": "nhac_hoa_bi",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ha_thinh_tung",
+   "b": "hua_van_cung",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "cu_dong_moc",
+   "b": "hua_van_cung",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lu_niem_ha",
+   "b": "thuong_bach_pham",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "nghiem_linh_chi",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ong_te_do",
+   "b": "tan_dao_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "bui_phieu_binh",
+   "b": "diep_to_quyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "khau_muc_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tham_huong_nhi",
+   "b": "kim_ngoc_khe",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "chau_phi_van",
+   "b": "tao_mo_tu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "nghiem_quy_khu",
+   "b": "luc_dao_hoa",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "uc_diep_thanh",
+   "b": "ly_han_bich",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "phi_thoa_y",
+   "b": "ly_han_bich",
+   "kind": "rival",
+   "s": 50
+  },
+  {
+   "a": "tien_kho_dang",
+   "b": "chung_hong_lo",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ung_le_am",
+   "b": "thang_phuc_tuyet",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "doan_thanh_lang",
+   "b": "bo_toa_tuyet",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "doan_to_ba",
+   "b": "su_pha_bang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hang_luu_hoa",
+   "b": "bang_tran_nhac",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dong_hong_lo",
+   "b": "bang_yen_toa",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_toa_van",
+   "b": "luc_thanh_sam",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "man_tiet_thanh",
+   "b": "giai_van_tieu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "mai_le_tuyen",
+   "b": "on_thu_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hung_phan_vu",
+   "b": "than_van_cam",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dang_bich_luu",
+   "b": "trieu_ngu_lang",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "me_phu_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "doan_thanh_lang",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "duong_hao_vu",
+   "b": "nghiem_linh_chi",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "sai_mo_kiem",
+   "b": "pho_ngao_suong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "on_song_ngoc",
+   "b": "hau_thiet_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ho_te_xuyen",
+   "b": "bui_phieu_binh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "trinh_to_am",
+   "b": "doi_hau_cam",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_thuong_lam",
+   "b": "ninh_truc_thuc",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ung_hac_minh",
+   "b": "khau_muc_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "yen_boi_ngoc",
+   "b": "chau_phi_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tao_mo_tu",
+   "b": "duong_hao_vu",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "van_han_dang",
+   "b": "tong_toa_van",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "thai_le_tuyet",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lu_doc_dieu",
+   "b": "ho_truong_pham",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ham_thanh_dang",
+   "b": "trang_hoi_y",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tan_dao_anh",
+   "b": "muc_tan_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tich_lang_tung",
+   "b": "trac_thiet_can",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "diem_tu_to",
+   "b": "nhac_thuan_nhuong",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "doan_ngoc_hanh",
+   "b": "hoa_trieu_duong",
+   "kind": "debt",
+   "s": 45
+  },
+  {
+   "a": "quan_hoai_son",
+   "b": "le_tieu_hon",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "doan_ngoc_hanh",
+   "b": "to_van_chieu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "can_tung_han",
+   "b": "quyen_thanh_lam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "so_ngoc_ho",
+   "b": "dam_tung_lai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "so_ngoc_ho",
+   "b": "manh_da_vu",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "hoa_trieu_duong",
+   "b": "to_van_chieu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nhiep_vo_thanh",
+   "b": "quan_hoai_son",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "co_lang_suong",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "cu_thuy_bach",
+   "b": "du_tinh_luu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_quy_khu",
+   "b": "dam_tung_lai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_quy_khu",
+   "b": "tong_toa_van",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tu_khong_hac_nien",
+   "b": "tram_tich_duong",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "doan_thuong_hai",
+   "b": "tham_bac_than",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lac_dan_thanh",
+   "b": "nguy_minh_giam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "gia_hoi_xuan",
+   "b": "hua_thanh_dao",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "kim_van_ly",
+   "b": "bui_phieu_binh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "kim_van_ly",
+   "b": "chau_phi_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ve_van_co",
+   "b": "to_duong_chi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "le_tieu_hon",
+   "b": "su_hoanh_duc",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tiet_han_mai",
+   "b": "ho_tung_nguyet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hinh_trong_son",
+   "b": "vu_ngo_dong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "quan_vu_thanh",
+   "b": "quach_tiep_van",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "pho_am_huong",
+   "b": "can_tung_han",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "nhiep_tan_sa",
+   "b": "tham_han_giang",
+   "kind": "rival",
+   "s": 45
   }
  ],
  "beasts": [

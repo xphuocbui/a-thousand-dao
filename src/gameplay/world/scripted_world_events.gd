@@ -5,7 +5,8 @@ extends RefCounted
 ## Evaluates timed character & world events deterministically during each seasonal tick,
 ## respects player agency via `EventStore` world-scope flags (`scope: "world"`), applies
 ## defensive upgrade-only mutations to living cast members (realm/stage, sect rank, home,
-## techniques, traits/coping, flavor gear, Dao awakening, ties, world flags), logs News &
+## techniques, traits/coping, flavor gear, Dao awakening, ties, world flags) and systemic
+## world ripples (`sect_relations`, `market_shock`, `reveal_places`, `place_scar`), logs News &
 ## Chronicle records, and persists fired/skipped outcomes in WorldDB (`world:w_scripted_events`)
 ## so every save/load roundtrip and native-vs-GDScript tick remains 100% deterministic.
 ##
@@ -106,6 +107,7 @@ static func tick_season(
 			abs_season,
 			seed_str,
 			cast_by_key,
+			sect_by_key,
 			place_by_cid,
 			authored_ranks
 		)
@@ -246,6 +248,7 @@ static func _apply_mutations(
 	abs_season: int,
 	seed_str: String,
 	cast_by_key: Dictionary,
+	sect_by_key: Dictionary,
 	place_by_cid: Dictionary,
 	authored_ranks: Dictionary
 ) -> Dictionary:
@@ -254,8 +257,14 @@ static func _apply_mutations(
 	var primary_ck: String = str(mut.get("person", ev.get("cast_key", ""))).strip_edges()
 	var primary_pid: String = str(cast_by_key.get(primary_ck, "")) if primary_ck != "" else ""
 	var granted_items: Array = []
+	var ripples := {
+		"sect_relations": 0,
+		"market_shocks": 0,
+		"revealed_places": 0,
+		"scarred_places": 0,
+	}
 	if mut.is_empty():
-		return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items}
+		return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items, "ripples": ripples}
 
 	# 1. Person-scoped mutations (only when resolved person exists and is alive).
 	if primary_pid != "":
@@ -397,7 +406,154 @@ static func _apply_mutations(
 		set_world_flag(db, str(wf_v).strip_edges(), true)
 	for cf_v in Array(mut.get("clear_world_flags", [])):
 		clear_world_flag(db, str(cf_v).strip_edges())
-	return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items}
+
+	# 4. Systemic world-ripple mutations (zero RNG draws, strict MoneyLedger Formula H conservation).
+	# 4a. Bidirectional sect diplomatic attitude shifts (`sect_relations`).
+	var sr_v: Variant = mut.get("sect_relations", null)
+	if sr_v is Array and not (sr_v as Array).is_empty():
+		ripples["sect_relations"] = _apply_sect_relations(db, sect_by_key, sr_v as Array)
+
+	# 4b. Regional market price & event_shocks ripples (`market_shock`).
+	var ms_list: Array = _as_dict_list(mut.get("market_shock", null))
+	if not ms_list.is_empty():
+		ripples["market_shocks"] = _apply_market_shocks(db, gd, sect_by_key, ms_list, abs_season)
+
+	# 4c. Hidden place / secret realm discovery (`reveal_places`).
+	var rp_v: Variant = mut.get("reveal_places", null)
+	if rp_v is Array and not (rp_v as Array).is_empty():
+		ripples["revealed_places"] = _apply_reveal_places(db, place_by_cid, rp_v as Array)
+
+	# 4d. Qi density & element-share land scarring (`place_scar`).
+	var ps_list: Array = _as_dict_list(mut.get("place_scar", null))
+	if not ps_list.is_empty():
+		ripples["scarred_places"] = _apply_place_scars(db, gd, place_by_cid, ps_list, year, season, ev_id)
+
+	return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items, "ripples": ripples}
+
+
+static func _resolve_sect_id(db: WorldDB, sect_by_key: Dictionary, raw_val: Variant) -> String:
+	var s: String = str(raw_val).strip_edges()
+	if s == "":
+		return ""
+	if sect_by_key.has(s):
+		return str(sect_by_key[s])
+	return s if db.has_record("sects", s) else ""
+
+
+static func _apply_sect_relations(db: WorldDB, sect_by_key: Dictionary, entries: Array) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid_a: String = _resolve_sect_id(db, sect_by_key, entry.get("a", ""))
+		var sid_b: String = _resolve_sect_id(db, sect_by_key, entry.get("b", ""))
+		if sid_a == "" or sid_b == "" or sid_a == sid_b:
+			continue
+		var sa: Dictionary = db.get_record("sects", sid_a)
+		var sb: Dictionary = db.get_record("sects", sid_b)
+		if sa.is_empty() or sb.is_empty():
+			continue
+		var delta: float = float(entry.get("delta", 0.0))
+		var att_a: Dictionary = Dictionary(sa.get("attitude", {})).duplicate(false)
+		att_a[sid_b] = clampf(float(att_a.get(sid_b, 0.0)) + delta, -100.0, 100.0)
+		sa["attitude"] = att_a
+		db.put("sects", sa)
+		var att_b: Dictionary = Dictionary(sb.get("attitude", {})).duplicate(false)
+		att_b[sid_a] = clampf(float(att_b.get(sid_a, 0.0)) + delta, -100.0, 100.0)
+		sb["attitude"] = att_b
+		db.put("sects", sb)
+		count += 1
+	return count
+
+
+static func _apply_market_shocks(
+	db: WorldDB, gd: GameData, sect_by_key: Dictionary, entries: Array, abs_season: int
+) -> int:
+	var count: int = 0
+	var eco_cfg: Dictionary = (
+		gd.file(WorldEconomy.FILE).get("classes", {})
+		if (gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
+		else {}
+	)
+	var p_min_map: Dictionary = Dictionary(eco_cfg.get("p_min", {}))
+	var p_max_map: Dictionary = Dictionary(eco_cfg.get("p_max", {}))
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid: String = _resolve_sect_id(db, sect_by_key, entry.get("sect", ""))
+		if sid == "":
+			continue
+		var mk: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(sid))
+		if mk.is_empty():
+			continue
+		var gk: String = str(entry.get("good_kind", entry.get("class_id", "herb"))).strip_edges()
+		if gk == "":
+			gk = "herb"
+		var delta: float = clampf(float(entry.get("delta", 0.15)), -0.6, 1.0)
+		var dur: int = clampi(int(entry.get("duration_seasons", 4)), 1, 24)
+		var p_min: float = float(p_min_map.get(gk, 0.5))
+		var p_max: float = float(p_max_map.get(gk, 3.0))
+		var classes: Dictionary = Dictionary(mk.get("classes", {}))
+		for cid in classes:
+			if str(cid) == gk or str(Dictionary(classes[cid]).get("kind", "")) == gk:
+				var cl: Dictionary = classes[cid]
+				cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+		if mk.has("crafted") and mk["crafted"] is Dictionary:
+			var crafted: Dictionary = mk["crafted"] as Dictionary
+			for ccid in crafted:
+				if str(ccid) == gk or str(Dictionary(crafted[ccid]).get("kind", "")) == gk:
+					var ccl: Dictionary = crafted[ccid]
+					ccl["p"] = clampf(float(ccl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+		var shocks: Array = Array(mk.get("event_shocks", [])).duplicate(false)
+		shocks.append({"kind": gk, "delta": delta, "expires_season": abs_season + dur})
+		mk["event_shocks"] = shocks
+		db.put(WorldEconomy.TABLE, mk)
+		count += 1
+	return count
+
+
+static func _apply_reveal_places(db: WorldDB, place_by_cid: Dictionary, entries: Array) -> int:
+	var count: int = 0
+	for val in entries:
+		var target_pl: String = _resolve_place_id(db, place_by_cid, val)
+		if target_pl == "":
+			continue
+		var pl_rec: Dictionary = db.get_record("places", target_pl)
+		if pl_rec.is_empty():
+			continue
+		if bool(pl_rec.get("hidden", false)):
+			pl_rec["hidden"] = false
+			db.put("places", pl_rec)
+			MapProduction.invalidate_settle_grid(db)
+			WorldSimBackend.invalidate_geo_cache(db)
+			count += 1
+	return count
+
+
+static func _apply_place_scars(
+	db: WorldDB, gd: GameData, place_by_cid: Dictionary, entries: Array, year: int, season: int, ev_id: String
+) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sc_pl: String = _resolve_place_id(db, place_by_cid, entry.get("place", entry.get("place_id", null)))
+		if sc_pl == "":
+			continue
+		var sc_rec: Dictionary = db.get_record("places", sc_pl)
+		if sc_rec.is_empty() or not sc_rec.has("density"):
+			continue
+		var push_v: Variant = entry.get("push", {})
+		var push_d: Dictionary = push_v as Dictionary if push_v is Dictionary else {}
+		var cause_s: String = str(entry.get("cause", ev_id)).strip_edges()
+		if cause_s == "":
+			cause_s = ev_id
+		if MapChange.scar(db, sc_pl, float(entry.get("d_density", -0.05)), push_d, year, season, cause_s, gd):
+			count += 1
+	return count
 
 
 static func _resolve_realm_index(gd: GameData, val: Variant) -> int:
@@ -654,6 +810,17 @@ static func _emit_chronicle_and_news(
 		"headline_vi": headline_vi,
 		"headline_en": headline_en,
 	}
+	var ripples_v: Variant = mut_res.get("ripples", null)
+	if ripples_v is Dictionary:
+		var rd: Dictionary = ripples_v as Dictionary
+		var any_ripple: bool = (
+			int(rd.get("sect_relations", 0)) > 0
+			or int(rd.get("market_shocks", 0)) > 0
+			or int(rd.get("revealed_places", 0)) > 0
+			or int(rd.get("scarred_places", 0)) > 0
+		)
+		if any_ripple:
+			data["ripples"] = rd.duplicate()
 	return db.log_event(year, season, kind, body_text, people_refs, place_refs, Array(mut_res.get("items", [])), data)
 
 

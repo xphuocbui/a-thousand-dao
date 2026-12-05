@@ -286,6 +286,12 @@ func test_ask_news_reveals_place_and_nothing_new_spends_no_count_ac_ni_08() -> v
 		if s.season_index() - (int(ev.get("year", 0)) * spyr + int(ev.get("season", 0))) <= 4:
 			seen_ev.append(str(ev.id))
 	npc["shared_news_events"] = seen_ev
+	var seen_rr: Array = []
+	if s.gd.registry.has_file(DialogueVoice.LINES_FILE):
+		for rr in Array(s.gd.file(DialogueVoice.LINES_FILE).get("regional_rumours", [])):
+			if rr is Dictionary and str((rr as Dictionary).get("id", "")) != "":
+				seen_rr.append(str((rr as Dictionary).id))
+	npc["shared_regional_rumours"] = seen_rr
 
 	var count_before: int = s.interactions.interactions_used_this_season(str(npc.id), s.season_index())
 	var r2: Dictionary = s.interact(str(npc.id), "news")

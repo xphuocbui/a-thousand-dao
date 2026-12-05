@@ -1,0 +1,4387 @@
+{
+  "schema_version": 1,
+  "pack_id": "act4_courtships_and_hooks",
+  "courtship_arcs": [
+    {
+      "id": "court_01_dusk_and_storm",
+      "pairing_type": "cross_sect",
+      "title_vi": "Kiếm Ráng Gặp Đao Bão",
+      "title_en": "Dusk-Sword Meets Storm-Tide Saber",
+      "actor_a": "trieu_xich_ha",
+      "actor_b": "phan_kinh_dao",
+      "sect_a": "lac_ha",
+      "sect_b": "lang_dao",
+      "protected_romance_flags": [
+        "cl_player_claimed_trieu_xich_ha",
+        "ov_seed2_trieu_xich_ha_daolu",
+        "story_seed2_trieu_xich_ha"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Tia Lửa Nơi Bãi Cát Cửu Khúc",
+          "name_en": "Sparks on the Nine-Bends Sandbar",
+          "min_year": 1231,
+          "min_friend": 0,
+          "requires_flags": [
+            "arc_tan_tu_2_held"
+          ],
+          "sets_flags": [
+            "cl_court_01_spark"
+          ],
+          "friend_delta": 35,
+          "news_vi": "Người qua đò Cửu Khúc khẽ truyền tai: Triệu Xích Hà của Lạc Hà Tông và Phàn Kinh Đào của Lãng Đào Môn tỷ thí xong không ai chịu về trước, còn ngồi chung bên đống lửa hong khô vỏ đao kiếm.",
+          "news_en": "River ferrymen along the Nine Bends murmur that after their sandbar bout, Triệu Xích Hà of Lạc Hà and Phàn Kinh Đào of Lãng Đào lingered past dusk by the same driftwood fire."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Thử Thách Giữa Sóng Dữ",
+          "name_en": "Trial Amid Rising Squalls",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_01_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_01"
+              ],
+              "friend_delta": 30,
+              "sets_flags": [
+                "cl_court_01_trial"
+              ],
+              "news_vi": "Giữa lúc Lạc Hà và Lãng Đào căng thẳng giáp trận, người ta vẫn thấy hai bóng áo đỏ và xanh đứng đối diện qua làn sương sông lúc nửa đêm, trao nhau ống thuốc trị thương trước khi binh kỳ kéo tới.",
+              "news_en": "Even as Lạc Hà and Lãng Đào banners draw blades along the estuary, midnight mist hides crimson and sea-blue sleeves trading wound-salves across the picket line."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_01"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 35,
+              "sets_flags": [
+                "cl_court_01_trial"
+              ],
+              "news_vi": "Nhờ có đạo hữu đứng ra gửi lời chúc phúc và mở lối hòa giải, Triệu Xích Hà cùng Phàn Kinh Đào sánh vai phá giải một cơn cuồng phong ngoài cửa biển, danh tiếng vang dội đôi tông.",
+              "news_en": "Encouraged by a fellow cultivator's timely blessing, Triệu Xích Hà and Phàn Kinh Đào cut down a rogue estuary squall side by side, winning grudging applause from both sects."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 32,
+              "sets_flags": [
+                "cl_court_01_trial"
+              ],
+              "news_vi": "Trong một chuyến hộ tống thuyền muối gặp giao long quấy phá, kiếm ráng và đao bão hợp kích đẩy lùi thủy quái; từ đó hai người lặng lẽ giữ chung một thẻ bài liên lạc.",
+              "news_en": "When a river-wyrm ambushed a salt convoy, dusk-sword and storm-saber moved as one beat; afterward the two quietly kept matching jade signal tallies."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Lời Thề Bến Hoàng Hôn",
+          "name_en": "Vow at the Sunset Shoal",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_01_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_01"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_01_parted"
+              ],
+              "news_vi": "Khói lửa giữa hai tông không dứt khiến Triệu Xích Hà và Phàn Kinh Đào đành gác lại tình riêng bên bến Cửu Khúc; một nhát kiếm rạch ranh cát, từ nay gặp lại chỉ còn phân thắng bại.",
+              "news_en": "Unbroken sect warfare forces Triệu Xích Hà and Phàn Kinh Đào to sever private vows on the Nine-Bends sandbar—one clean blade-line drawn in wet sand, henceforth only rivals."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_01"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_01_vow"
+              ],
+              "news_vi": "Dưới ánh ráng chiều nhuộm đỏ mặt sông và lời chứng kiến của trưởng bối đôi nhà, Triệu Xích Hà và Phàn Kinh Đào chính thức kết làm đạo lữ, xoa dịu nhiều hiềm khích giữa Lạc Hà và Lãng Đào.",
+              "news_en": "Beneath crimson river twilight and elders from both halls, Triệu Xích Hà and Phàn Kinh Đào seal their Dao Companion vow, warming relations between Lạc Hà and Lãng Đào."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_01_vow"
+              ],
+              "news_vi": "Sau nhiều năm sóng gió bên nhau, Triệu Xích Hà và Phàn Kinh Đào lặng lẽ trao kiếm tuệ và bội ngọc tại bãi cát năm xưa, kết thành đạo lữ song hành.",
+              "news_en": "After years of shared storms, Triệu Xích Hà and Phàn Kinh Đào quietly exchange sword-tassels on their old sandbar and become Dao Companions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_02_frost_and_granite",
+      "pairing_type": "cross_sect",
+      "title_vi": "Sương Sống Và Đá Núi",
+      "title_en": "Living Rime and Mountain Granite",
+      "actor_a": "bach_ngung_lo",
+      "actor_b": "dinh_pha_son",
+      "sect_a": "bang_tam",
+      "sect_b": "",
+      "protected_romance_flags": [
+        "cl_player_claimed_bach_ngung_lo",
+        "ov_seed2_bach_ngung_lo_daolu",
+        "story_seed2_bach_ngung_lo"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Lò Hơi Ấm Dưới Băng Nhai",
+          "name_en": "Warmth Beneath the Glacier Shelf",
+          "min_year": 1222,
+          "min_friend": 35,
+          "requires_flags": [],
+          "sets_flags": [
+            "cl_court_02_spark"
+          ],
+          "friend_delta": 20,
+          "news_vi": "Tin đồn từ Băng Bích Nhai kể rằng Bạch Ngưng Lộ của Băng Tâm Các thường giữ lại chút trà gừng ấm bên khe đá cho tán tu Đinh Phá Sơn mỗi lần chàng gánh quặng qua đèo tuyết.",
+          "news_en": "Word from Ice Wall Cliff says Băng Tâm prodigy Bạch Ngưng Lộ leaves spiced ginger tea beside a sheltered crevice whenever wandering body-cultivator Đinh Phá Sơn hauls stone across the snow pass."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Đêm Tuyết Vỡ Mạch Đá",
+          "name_en": "Night of the Shattered Seam",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_02_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_02"
+              ],
+              "friend_delta": 18,
+              "sets_flags": [
+                "cl_court_02_trial"
+              ],
+              "news_vi": "Khi giới nghiêm phương bắc khiến Băng Tâm Các nghi kỵ mọi tán tu quanh núi, Đinh Phá Sơn vẫn một mình chống sập hầm cứu Bạch Ngưng Lộ khỏi khe băng nứt rồi lặng lẽ rút vào màn tuyết.",
+              "news_en": "With northern patrols suspicious of all unaffiliated wanderers, Đinh Phá Sơn still braces a collapsing ice-gallery to pull Bạch Ngưng Lộ clear before vanishing into the snowstorm."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_02"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 25,
+              "sets_flags": [
+                "cl_court_02_trial"
+              ],
+              "news_vi": "Được người ngoài khuyên giải rằng sương sống cần núi đá tựa lưng, Đinh Phá Sơn công khai khắc hộ một phiến đá trận cho Bạch Ngưng Lộ giữa tiếng xì xào thán phục của đệ tử Băng Tâm.",
+              "news_en": "Heartened by timely encouragement, Đinh Phá Sơn carves a granite foundation slab for Bạch Ngưng Lộ's living-rime lattice in plain sight of Băng Tâm disciples."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 22,
+              "sets_flags": [
+                "cl_court_02_trial"
+              ],
+              "news_vi": "Trong kỳ rét đậm ở Hàn Giao Chử, Bạch Ngưng Lộ dùng sương dịu giữ mạch cho Đinh Phá Sơn bế quan luyện thể, còn chàng gác cửa động suốt bốn mùa không rời nửa bước.",
+              "news_en": "Through a brutal freeze at Hàn Giao Shoal, Bạch Ngưng Lộ steadies Đinh Phá Sơn's meridians with living rime while he stands unbroken vigil outside her frost-cave."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Tuyết Tan Nơi Đá Tảng",
+          "name_en": "Thaw Upon the Granite Bench",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_02_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_02"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_02_parted"
+              ],
+              "news_vi": "Môn quy thời chiến không cho phép đệ tử Băng Tâm gắn bó cùng tán tu ngoài cõi; Bạch Ngưng Lộ trả lại miếng đá khắc tên, còn Đinh Phá Sơn lặng lẽ xuống núi chẳng ngoái đầu.",
+              "news_en": "Wartime sect discipline forbids a Băng Tâm disciple from binding her fate to an unaligned wanderer; Bạch Ngưng Lộ returns his carved stone token as Đinh Phá Sơn walks down the pass alone."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_02"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_02_vow"
+              ],
+              "news_vi": "Được trưởng lão Băng Tâm gật đầu nhờ lời bảo chứng của đạo hữu, Bạch Ngưng Lộ và Đinh Phá Sơn kết thành đạo lữ dưới ánh rạng đông trên Ngọc Hồ Sơn, minh chứng rằng lòng thành thắng cả băng giá.",
+              "news_en": "With Băng Tâm elders won over through an ally's counsel, Bạch Ngưng Lộ and Đinh Phá Sơn plight their Dao Companion vows at dawn over Jade Lake Mountain."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_02_vow"
+              ],
+              "news_vi": "Không lễ nghi rình rang, Bạch Ngưng Lộ đặt nhành sương hoa lên tảng đá núi do Đinh Phá Sơn mài nhẵn, cùng chàng kết ước đạo lữ trọn đời.",
+              "news_en": "Without grand ceremony, Bạch Ngưng Lộ lays a living-rime sprig upon Đinh Phá Sơn's hand-honed stone bench, sealing their quiet vow as Dao Companions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_03_glacier_cairn",
+      "pairing_type": "cross_sect",
+      "title_vi": "Đá Mài Nơi Đèo Hồi Lộ",
+      "title_en": "Whetstones at Hồi Lộ Pass",
+      "actor_a": "van_thanh_le",
+      "actor_b": "mac_tam_phong",
+      "sect_a": "le_hoa",
+      "sect_b": "tam_kiem",
+      "protected_romance_flags": [
+        "cl_player_claimed_van_thanh_le"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Bọc Thuốc Đêm Đông Chí",
+          "name_en": "Winter Solstice Poultice by the Cairn",
+          "min_year": 1218,
+          "min_friend": 0,
+          "requires_flags": [],
+          "requires_any_flags": [
+            "ov_cr_1214_pass_pact_signed",
+            "ov_cr_1214_pass_vigil",
+            "ov_cr_1214_pass_duel_fought"
+          ],
+          "sets_flags": [
+            "cl_court_03_spark"
+          ],
+          "friend_delta": 35,
+          "news_vi": "Tuần sơn giữa Lê Hoa Am và Tầm Kiếm Đường rì rầm kể lại: ai đó đã khắc bậc đá trên vách băng bắc, còn bên đống đá mốc đèo lại xuất hiện bọc thuốc ấm và đá mài kiếm tinh xảo.",
+          "news_en": "Mountain scouts between Lê Hoa Hermitage and Tầm Kiếm Hall whisper of fresh footholds chiseled into the sheer north ice-wall—and warm herb-poultices left beside fine whetstones at the pass cairn."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
+          "name_en": "Three Passes Through Falling Pear-Snow",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_03_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_03"
+              ],
+              "friend_delta": 30,
+              "sets_flags": [
+                "cl_court_03_trial"
+              ],
+              "news_vi": "Dù lệnh phong sơn giữa hai môn đang xiết chặt, Văn Thanh Lê và Mạc Tam Phong vẫn hẹn nhau dưới cơn bão tuyết ở Hồi Lộ Quan, giấu mũi kiếm trong bao mà đỡ giúp nhau thoát đàn yêu thú băng nguyên.",
+              "news_en": "Though border bans tighten between their halls, Văn Thanh Lê and Mạc Tam Phong meet amid a Hồi Lộ blizzard, fighting back-to-back with sheathed scabbards against glacier beasts."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_03"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 35,
+              "sets_flags": [
+                "cl_court_03_trial"
+              ],
+              "news_vi": "Nhờ có người nói toạc câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê không còn né tránh ánh mắt Mạc Tam Phong; hai vị kiếm tu Kết Đan công khai cùng tuần tra tuyến mỏ hàn ngọc.",
+              "news_en": "With an observant mediator revealing the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê and Mạc Tam Phong begin patrolling the cold-jade approaches side by side."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 32,
+              "sets_flags": [
+                "cl_court_03_trial"
+              ],
+              "news_vi": "Trong buổi luận kiếm thường niên trên đèo, Mạc Tam Phong cố ý thu mũi kiếm nửa tấc để đỡ giúp Văn Thanh Lê luồng hàn khí nghịch mạch, khiến cả hai ngồi lại bên bếp lửa tới sáng.",
+              "news_en": "During their annual winter spar, Mạc Tam Phong turns his blade a hair aside to catch a stray frost-recoil for Văn Thanh Lê, keeping them talking beside a brazier until dawn."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Hoa Lê Nở Giữa Vách Băng",
+          "name_en": "Pear Blossoms Upon the Glacier Wall",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_03_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_03"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_03_parted"
+              ],
+              "news_vi": "Giới luật am tự và thế cục chiến tranh buộc Văn Thanh Lê phải quay về giữ miếu băng, còn Mạc Tam Phong đóng chặt cửa ải Tầm Kiếm; bọc thuốc cuối cùng nằm nguội lạnh dưới lớp tuyết dày.",
+              "news_en": "Hermitage vows and wartime duty pull Văn Thanh Lê back behind the glacier shrine while Mạc Tam Phong bars Tầm Kiếm Pass; one final poultice bundle freezes beneath drifting snow."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_03"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_03_vow"
+              ],
+              "news_vi": "Trước tấm bia đá trên đèo Hồi Lộ, Văn Thanh Lê và Mạc Tam Phong cùng cởi bỏ chấp niệm nhiều thập kỷ, kết làm đạo lữ và mở ra một thời kỳ hòa hảo hiếm có giữa Lê Hoa Am với Tầm Kiếm Đường.",
+              "news_en": "Before the Hồi Lộ Pass cairn, Văn Thanh Lê and Mạc Tam Phong lay down decades of quiet restraint to plight their Dao Companion vows, warming ties between Lê Hoa and Tầm Kiếm."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_03_vow"
+              ],
+              "news_vi": "Sau nhiều thập niên lặng lẽ che chở cho nhau nơi biên ải tuyết phủ, Văn Thanh Lê và Mạc Tam Phong cài chung một trâm gỗ lê trắng, chính thức thành đạo lữ Kết Đan.",
+              "news_en": "After decades of unspoken care across the frost-bound border, Văn Thanh Lê and Mạc Tam Phong share a carved white pear-wood hairpin and become Core Formation Dao Companions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_04_sleeve_and_sunset",
+      "pairing_type": "cross_sect",
+      "title_vi": "Phất Y Đón Ánh Tà Dương",
+      "title_en": "Brushed Sleeve and Sunset Blade",
+      "actor_a": "tieu_lac_anh",
+      "actor_b": "thang_vo_ta",
+      "sect_a": "lac_ha",
+      "sect_b": "phat_y",
+      "protected_romance_flags": [
+        "cl_player_claimed_tieu_lac_anh",
+        "ov_her_tieu_lac_anh_bonded",
+        "ov_her_tieu_lac_anh_daolu",
+        "story_her_tieu_lac_anh",
+        "story_her2_tieu_lac_anh"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Chén Rượu Sau Bàn Thuế",
+          "name_en": "A Cup After the Tariff Table",
+          "min_year": 1220,
+          "min_friend": 35,
+          "requires_flags": [],
+          "sets_flags": [
+            "cl_court_04_spark"
+          ],
+          "friend_delta": 20,
+          "news_vi": "Giữa những buổi tranh cãi sổ sách thương đạo, Tiêu Lạc Anh của Lạc Hà Tông lại hay mang bình rượu cũ lên Cốc Phất Y đối ẩm cùng Cốc chủ Thang Vô Tạ suốt nửa đêm.",
+          "news_en": "Away from Lạc Hà's counting tables, Tiêu Lạc Anh has taken to riding up to Phất Y Valley with a clay jug of old wine to trade quiet midnight sword-talk with Sect Master Thang Vô Tạ."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Thử Kiếm Nơi Hẻm Núi Gió",
+          "name_en": "Testing Steel in the Wind-Swept Gorge",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_04_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_04"
+              ],
+              "friend_delta": 18,
+              "sets_flags": [
+                "cl_court_04_trial"
+              ],
+              "news_vi": "Khi đại tông và trung tông đối đầu thuế quan, Tiêu Lạc Anh tự mình chặn lệnh điều quân để giữ đường lui cho Phất Y Cốc, còn Thang Vô Tạ âm thầm hộ tống nàng qua vùng phục kích.",
+              "news_en": "As Great and Middle houses clash over border levies, Tiêu Lạc Anh halts an aggressive flanking march while Thang Vô Tạ quietly escorts her clear of an ambush ridge."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_04"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 25,
+              "sets_flags": [
+                "cl_court_04_trial"
+              ],
+              "news_vi": "Có người bạn chung làm cầu nối hóa giải hiềm nghi môn hộ, Thang Vô Tạ mở kho tàng cổ kiếm của Phất Y Cốc cho Tiêu Lạc Anh mượn đá mài đạo tâm, tình ý ngày một sâu sắc.",
+              "news_en": "With a trusted friend smoothing over sect pride, Thang Vô Tạ opens Phất Y Valley's old sword-gallery to Tiêu Lạc Anh, letting respect deepen openly into devotion."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 22,
+              "sets_flags": [
+                "cl_court_04_trial"
+              ],
+              "news_vi": "Trong trận đấu tập chín mươi chín hiệp trên đỉnh Ngọc Hành, Thang Vô Tạ nhận ra vết thương kinh mạch năm xưa của Tiêu Lạc Anh và lặng lẽ truyền cho nàng bộ pháp điều tức Phất Y.",
+              "news_en": "During a ninety-nine-stroke spar atop Jade Balance Peak, Thang Vô Tạ notices Tiêu Lạc Anh's old lower-meridian strain and quietly imparts Phất Y's breath-stepping gait."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Một Tay Áo, Một Ánh Tà",
+          "name_en": "One Brushed Sleeve, One Setting Sun",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_04_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_04"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_04_parted"
+              ],
+              "news_vi": "Trách nhiệm với sơn môn trong cơn binh đao khiến cả Tiêu Lạc Anh lẫn Thang Vô Tạ đều không chịu cúi đầu; hai thanh kiếm chạm nhau một tiếng rồi quay lưng về hai ngả.",
+              "news_en": "Wartime loyalty leaves neither Tiêu Lạc Anh nor Thang Vô Tạ willing to bend; their blades tap once in sober salute before each turns back to an embattled house."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_04"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_04_vow"
+              ],
+              "news_vi": "Tiêu Lạc Anh và Thang Vô Tạ cùng dâng chén giao bôi trên hiên đá Phất Y Cốc; cuộc kết duyên giữa đại đệ tử Lạc Hà và Cốc chủ Phất Y khiến quan hệ hai nhà ấm hẳn lên.",
+              "news_en": "Tiêu Lạc Anh and Thang Vô Tạ raise wedding cups on Phất Y Valley's stone terrace, their Dao Companion union drawing Lạc Hà and Phất Y into warm accord."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_04_vow"
+              ],
+              "news_vi": "Giữa ráng chiều đỏ rực đỉnh Phất Y, Tiêu Lạc Anh buộc giải lụa kiếm của mình vào chuôi trường kiếm của Thang Vô Tạ, chính thức kết làm đạo lữ Kết Đan.",
+              "news_en": "Against a blazing sunset over Phất Y Valley, Tiêu Lạc Anh knots her sword-ribbon to Thang Vô Tạ's hilt, sealing their Core Formation Dao Companion vow."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_05_eclipse_and_iron",
+      "pairing_type": "same_sect",
+      "title_vi": "Bóng Nhật Thực Và Thẻ Sắt",
+      "title_en": "Eclipse Shadow and Law-Iron Tally",
+      "actor_a": "tham_chieu_anh",
+      "actor_b": "khuong_truc_kiem",
+      "sect_a": "thien_xu",
+      "sect_b": "thien_xu",
+      "protected_romance_flags": [
+        "cl_player_claimed_tham_chieu_anh",
+        "ov_seed2_tham_chieu_anh_daolu",
+        "story_seed2_tham_chieu_anh"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Mảnh Đồng Đen Ấm Trong Tay Áo",
+          "name_en": "The Warm Bronze Shard in Her Sleeve",
+          "min_year": 1226,
+          "min_friend": 0,
+          "requires_flags": [
+            "ov_ktk_ket_dan"
+          ],
+          "sets_flags": [
+            "cl_court_05_spark"
+          ],
+          "friend_delta": 35,
+          "news_vi": "Môn nhân Thiên Xu Tông nhận ra hễ Khương Trực Kiếm từ Chấp Pháp Đường tới cãi lý về luật tông, Thẩm Chiếu Ảnh trên đài trận pháp lại lặng lẽ mỉm cười mà không hề lấy thẻ che mặt.",
+          "news_en": "Thiên Xu disciples notice that whenever Khương Trực Kiếm climbs from Law Enforcement Hall to debate sect statutes, array prodigy Thẩm Chiếu Ảnh listens without her usual veil of cold reserve."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Đêm Hộ Đài Bắc Thần",
+          "name_en": "Night Watch on Bắc Thần Terrace",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_05_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_05"
+              ],
+              "friend_delta": 30,
+              "sets_flags": [
+                "cl_court_05_trial"
+              ],
+              "news_vi": "Khi Thiên Xu Tông điều động chấp pháp và trận sư ra hai tiền tuyến khác nhau, Khương Trực Kiếm vẫn liều mình quay về che chắn cho Thẩm Chiếu Ảnh giữ mắt trận Bắc Thần khỏi bọn thích khách.",
+              "news_en": "When wartime mobilization splits Thiên Xu's enforcers and array masters across separate fronts, Khương Trực Kiếm rides back alone to shield Thẩm Chiếu Ảnh at the Bắc Thần node."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_05"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 35,
+              "sets_flags": [
+                "cl_court_05_trial"
+              ],
+              "news_vi": "Nhờ có người đồng môn khích lệ mở lòng, Thẩm Chiếu Ảnh trao mảnh đồng đen năm xưa cho Khương Trực Kiếm giữ làm tin, còn chàng thề sẽ dùng thép thẳng che chở trận ánh sáng của nàng.",
+              "news_en": "Encouraged to trust beyond rigid secrecy, Thẩm Chiếu Ảnh entrusts her blackened eclipse shard to Khương Trực Kiếm, who vows his straight iron blade will guard her array."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 32,
+              "sets_flags": [
+                "cl_court_05_trial"
+              ],
+              "news_vi": "Trong một đêm kiểm tra cân thuế bị kẻ xấu phá hoại, Khương Trực Kiếm giấu nhẹm lỗi nhỏ giúp dân nghèo trong khi trận ánh sáng của Thẩm Chiếu Ảnh khéo léo che mờ dấu vết điều tra.",
+              "news_en": "During an audit sabotage crisis, Khương Trực Kiếm quietly spares desperate villagers while Thẩm Chiếu Ảnh's eclipse-light lattice shields his mercy from harsh elders."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Ánh Sáng Không Côi Cút",
+          "name_en": "Sunlight Without Seclusion",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_05_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_05"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_05_parted"
+              ],
+              "news_vi": "Chiến sự dồn dập khiến Chấp Pháp Đường và Đài Trận Pháp xung đột gay gắt về quân lệnh; Khương Trực Kiếm đành chọn thiết luật, còn Thẩm Chiếu Ảnh lặng lẽ khép cửa bế quan.",
+              "news_en": "Escalating war forces Law Enforcement and the Array Terrace into bitter disagreement over martial orders; Khương Trực Kiếm chooses iron duty as Thẩm Chiếu Ảnh seals her chamber."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_05"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_05_vow"
+              ],
+              "news_vi": "Dưới bầu trời quang đãng trên đỉnh Ngọc Hành và lời chúc mừng của Từ Nhật Minh, Thẩm Chiếu Ảnh và Khương Trực Kiếm kết thành đạo lữ, gắn kết Chấp Pháp Đường và Đài Trận Pháp Thiên Xu.",
+              "news_en": "Beneath clear skies on Ngọc Hành Peak with Grand Elder Từ Nhật Minh's blessing, Thẩm Chiếu Ảnh and Khương Trực Kiếm become Dao Companions, uniting Thiên Xu's array and law halls."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_05_vow"
+              ],
+              "news_vi": "Thẩm Chiếu Ảnh không còn bước vào con đường cô độc như sư tôn thuở trước; nàng cùng Khương Trực Kiếm nâng chén thề trước bàn tinh đồ, chính thức thành đạo lữ.",
+              "news_en": "Refusing the lonely seclusion of her elders, Thẩm Chiếu Ảnh stands beside Khương Trực Kiếm before the star-plate and pledges herself as his Dao Companion."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_06_dusk_petals_seal",
+      "pairing_type": "allied",
+      "title_vi": "Cánh Hoa Chìm Và Ấn Én",
+      "title_en": "Sinking Dusk-Petal and Swallow Seal",
+      "actor_a": "ly_khe_thu",
+      "actor_b": "ta_quy_yen",
+      "sect_a": "nam_pho",
+      "sect_b": "lac_ha",
+      "protected_romance_flags": [
+        "cl_player_claimed_ly_khe_thu"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Hai Nửa Phù Triều Trên Dòng Ngư Ca",
+          "name_en": "Two Halves of the Brook-Tide Talisman",
+          "min_year": 1228,
+          "min_friend": 35,
+          "requires_flags": [],
+          "sets_flags": [
+            "cl_court_06_spark"
+          ],
+          "friend_delta": 20,
+          "news_vi": "Mỗi chiều ở bến Ngư Ca, người ta lại thấy Tạ Quy Yến của Lạc Hà Tông ngồi chấm son bên lề giấy cho Lý Khê Thư thả từng cánh hoa phù trôi xuôi dòng suối Nam Phố.",
+          "news_en": "At dusk along Ngư Ca River, Lạc Hà seal-scribe Tạ Quy Yến is often seen grinding vermilion ink beside Nam Phố's Lý Khê Thư as she floats talisman petals down the brook."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Đêm Chỉnh Sửa Hồ Sơ Phù Ấn",
+          "name_en": "Night Over the Joint Seal Archives",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_06_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_06"
+              ],
+              "friend_delta": 18,
+              "sets_flags": [
+                "cl_court_06_trial"
+              ],
+              "news_vi": "Khi biến động quân nhu làm sổ sách giữa Lạc Hà và Nam Phố rối tung, Tạ Quy Yến thà tự nhận khiển trách chứ không để Lý Khê Thư bị trưởng lão ép nộp bí lục cánh hoa chiều.",
+              "news_en": "When wartime supply audits strain Lạc Hà and Nam Phố clerks, Tạ Quy Yến shoulders a reprimand himself rather than let elders seize Lý Khê Thư's dusk-petal fragments."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_06"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 25,
+              "sets_flags": [
+                "cl_court_06_trial"
+              ],
+              "news_vi": "Được người đồng đạo tặng mực chu sa hảo hạng và lời chúc duyên lành, Tạ Quy Yến cùng Lý Khê Thư ghép trọn hai nửa cổ phù Nam Phố, danh tiếng truyền khắp đôi nhà.",
+              "news_en": "Gifted fine cinnabar ink and warm encouragement by an ally, Tạ Quy Yến and Lý Khê Thư unite Nam Phố's two ancient seal halves into one radiant whole."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 22,
+              "sets_flags": [
+                "cl_court_06_trial"
+              ],
+              "news_vi": "Suốt ba mùa mưa lũ bên bến Ngư Ca, Tạ Quy Yến và Lý Khê Thư kề vai vẽ phù trấn thủy cứu dân làng hạ lưu, nét bút hòa quyện như cùng một người hạ thủ.",
+              "news_en": "Through three flood seasons along Ngư Ca River, Tạ Quy Yến and Lý Khê Thư draft river-calming seals shoulder to shoulder until their brushwork moves as one hand."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Triện Đỏ Đóng Chung Một Tờ",
+          "name_en": "Two Red Seals on One Sheet",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_06_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_06"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_06_parted"
+              ],
+              "news_vi": "Áp lực gia tộc họ Tạ và lệnh điều chuyển thời chiến cắt đứt đường thư giữa hai bến sông; Lý Khê Thư khép quyển phù cũ, để mặc cánh hoa trôi hết một mùa nước lạnh.",
+              "news_en": "Clan duty and wartime postings sever river couriers between the two halls; Lý Khê Thư closes her talisman ledger and lets the last paper petal drift away."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_06"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_06_vow"
+              ],
+              "news_vi": "Dưới mái hiên Nam Phố Đường đầy hoa đào rụng, Lý Khê Thư và Tạ Quy Yến cùng đóng ấn son lên tờ hôn thư phù lục, thắt chặt tình minh ước giữa Nam Phố và Lạc Hà.",
+              "news_en": "Beneath drifting blossoms on Nam Phố Hall's porch, Lý Khê Thư and Tạ Quy Yến stamp twin red seals onto their Dao Companion scroll, deepening Lạc Hà–Nam Phố goodwill."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_06_vow"
+              ],
+              "news_vi": "Bên bờ suối quen thuộc, Tạ Quy Yến trao trả mảnh phù cánh hoa đã vẽ đủ nét, cùng Lý Khê Thư kết ước đạo lữ đời này chẳng còn chia hai nửa giấy.",
+              "news_en": "Beside their familiar brook, Tạ Quy Yến returns the completed dusk-petal seal and joins Lý Khê Thư as Dao Companions—no longer two halves on separate desks."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_07_miasma_millet_jar",
+      "pairing_type": "same_sect",
+      "title_vi": "Hũ Kê Đêm Trăng Tối",
+      "title_en": "Millet Jar Before the Miasma Watch",
+      "actor_a": "do_tieu_lien",
+      "actor_b": "ho_dang_son",
+      "sect_a": "lac_ha",
+      "sect_b": "lac_ha",
+      "protected_romance_flags": [
+        "cl_player_claimed_do_tieu_lien"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Người Giữ Hũ Kê Cho Chuyến Đò Ngầm",
+          "name_en": "Keeper of the Secret Millet Jar",
+          "min_year": 1224,
+          "min_friend": 35,
+          "requires_flags": [],
+          "sets_flags": [
+            "cl_court_07_spark"
+          ],
+          "friend_delta": 20,
+          "news_vi": "Đệ tử tuần tiễu Lạc Hà kháo nhau rằng Đồ Tiểu Liên giấu hũ kê trả tiền đò ở chỗ Hồ Đăng Sơn, mà chàng sư huynh vốn hay đa nghi kia lại chẳng bao giờ chịu giao hũ cho ai giữ hộ.",
+          "news_en": "Lạc Hà outer-watch disciples joke that Đồ Tiểu Liên hides her boatman millet-jar with Hồ Đăng Sơn—and the usually wary wanderer refuses to let anyone else touch that clay pot."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Đêm Sương Độc Ngoài Tân Khẩu",
+          "name_en": "Dark-Moon Crossing at Tân Khẩu",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_07_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_07"
+              ],
+              "friend_delta": 18,
+              "sets_flags": [
+                "cl_court_07_trial"
+              ],
+              "news_vi": "Giữa lúc tiền tuyến chướng khí bị phong tỏa vì chiến sự, Hồ Đăng Sơn tự mình chèo thuyền xuyên sương độc kéo Đồ Tiểu Liên thoát vây, vai áo rách nát mà tay vẫn nắm chặt dây neo.",
+              "news_en": "With wartime patrols locking down the miasma border, Hồ Đăng Sơn rows through toxic fog alone to haul Đồ Tiểu Liên out of an ambush, clinging fast to the tow-rope."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_07"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 25,
+              "sets_flags": [
+                "cl_court_07_trial"
+              ],
+              "news_vi": "Nhờ có đạo hữu đứng ra xin lệnh điều động chính thức cho cả hai cùng ra biên giới chướng khí, Đồ Tiểu Liên chẳng cần lén lút trả đò nữa mà công khai sánh vai cùng Hồ Đăng Sơn tuần tra đầm sương.",
+              "news_en": "Thanks to an ally securing official Miasma Watch postings for them both, Đồ Tiểu Liên no longer sneaks out by dark moon—she patrols the fog-marsh openly with Hồ Đăng Sơn."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 22,
+              "sets_flags": [
+                "cl_court_07_trial"
+              ],
+              "news_vi": "Đêm trăng tối ở Tân Khẩu, thay vì để Đồ Tiểu Liên đi một mình, Hồ Đăng Sơn lẳng lặng vác thương đứng sẵn nơi mũi thuyền, cùng nàng dò hết ba dặm chướng khí bình an trở về.",
+              "news_en": "On the dark moon at Tân Khẩu, instead of letting Đồ Tiểu Liên cross alone, Hồ Đăng Sơn quietly waits at the skiff prow and sees her safely through three leagues of miasma."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Trở Về Từ Bến Sương Mù",
+          "name_en": "Homeward from the Miasma Landing",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_07_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_07"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_07_parted"
+              ],
+              "news_vi": "Quân lệnh chia đôi đội tuần tiễu: một người bị điều giữ ải bắc, một người kẹt lại đầm nam; chiếc hũ đất năm nào vỡ đôi trên bậc đá bến đò Tân Khẩu.",
+              "news_en": "Wartime orders split the watch in two—one sent north, one held by the southern marsh; the old clay millet-jar lies shattered on Tân Khẩu's wet pier."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_07"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_07_vow"
+              ],
+              "news_vi": "Khi đội cứu viện đầm sương khải hoàn về Lạc Hà, Đồ Tiểu Liên và Hồ Đăng Sơn cùng bái tạ bằng hữu, chính thức kết thành đạo lữ trước sự chúc phúc của đồng môn.",
+              "news_en": "Returning triumphant from the Miasma Watch, Đồ Tiểu Liên and Hồ Đăng Sơn bow to their well-wishers and plight their Dao Companion vows amid Lạc Hà cheers."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_07_vow"
+              ],
+              "news_vi": "Hết cơn chướng khí, Hồ Đăng Sơn đem chiếc hũ đất giờ đã đựng đầy linh thạch sạch ra cầu hôn; Đồ Tiểu Liên bật cười nhận lời, cùng chàng kết làm đạo lữ.",
+              "news_en": "Once the miasma watch lifts, Hồ Đăng Sơn sets down the old clay jar—now filled with clean Spirit Stones—and wins Đồ Tiểu Liên's laughing vow as Dao Companions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "court_08_terrace_spirit_grain",
+      "pairing_type": "same_sect",
+      "title_vi": "Thửa Ruộng Thứ Tư Dưới Trời Thúy Vi",
+      "title_en": "The Fourth Spirit-Plot at Thúy Vi",
+      "actor_a": "me_dien_nhi",
+      "actor_b": "cung_hoang_tinh",
+      "sect_a": "thuy_vi",
+      "sect_b": "thuy_vi",
+      "protected_romance_flags": [
+        "cl_player_claimed_me_dien_nhi"
+      ],
+      "stages": [
+        {
+          "stage": 1,
+          "name_vi": "Gánh Nước Khuya Bên Thửa Ruộng Tư",
+          "name_en": "Midnight Watering on the Fourth Terrace",
+          "min_year": 1221,
+          "min_friend": 35,
+          "requires_flags": [],
+          "sets_flags": [
+            "cl_court_08_spark"
+          ],
+          "friend_delta": 20,
+          "news_vi": "Đệ tử linh điền Thúy Vi Tông để ý thấy mỗi khi Mễ Điền Nhi đi vắng lúc nửa đêm, thửa ruộng thứ tư của nàng vẫn được Cung Hoàng Tinh lặng lẽ tưới đủ nước suối mà chẳng hề hỏi căn nguyên.",
+          "news_en": "Thúy Vi field-hands notice that whenever Mễ Điền Nhi slips away at midnight, gentle steward Cung Hoàng Tinh quietly waters her fourth herb-plot without asking awkward questions."
+        },
+        {
+          "stage": 2,
+          "name_vi": "Khoản Nợ Xưa Và Mùa Linh Thảo",
+          "name_en": "Old Family Debt and the Harvest Ledger",
+          "min_seasons_since_prev": 12,
+          "requires_flags": [
+            "cl_court_08_spark"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_crossed",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_08"
+              ],
+              "friend_delta": 18,
+              "sets_flags": [
+                "cl_court_08_trial"
+              ],
+              "news_vi": "Lúc tông môn siết chặt kiểm kê quân lương, Cung Hoàng Tinh đem toàn bộ bổng lộc dành dụm bù vào phần linh thảo thiếu hụt của Mễ Điền Nhi, giữ trọn thanh danh cho nàng trước trưởng lão.",
+              "news_en": "When wartime supply audits threaten to expose Mễ Điền Nhi's missing spirit-grass stalks, Cung Hoàng Tinh quietly covers the shortfall from his own stipend."
+            },
+            {
+              "branch_id": "player_blessed",
+              "requires_flags": [
+                "cl_player_blessed_court_08"
+              ],
+              "forbidden_flags": [],
+              "friend_delta": 25,
+              "sets_flags": [
+                "cl_court_08_trial"
+              ],
+              "news_vi": "Được bằng hữu giúp trang trải phần nợ cũ và khen ngợi tài trồng linh thảo, Mễ Điền Nhi trút bỏ gánh nặng nhiều năm, cùng Cung Hoàng Tinh chung tay dựng lại ruộng bậc thang Thúy Vi.",
+              "news_en": "With an ally helping settle her father's old debt and championing her skill, Mễ Điền Nhi casts off years of fear and rebuilds the upper terraces beside Cung Hoàng Tinh."
+            },
+            {
+              "branch_id": "peaceful_trial",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "friend_delta": 22,
+              "sets_flags": [
+                "cl_court_08_trial"
+              ],
+              "news_vi": "Sau trận sương muối đầu đông, Cung Hoàng Tinh và Mễ Điền Nhi thức suốt năm đêm dựng màn linh khí bảo vệ mầm cỏ non, từ đó cùng ghi chung tên trên sổ ruộng Thúy Vi.",
+              "news_en": "After an early frost snaps across the valley, Cung Hoàng Tinh and Mễ Điền Nhi keep five straight nights of warming-mist vigil, earning a shared terrace deed."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "name_vi": "Mùa Vàng Trên Ruộng Bậc Thang",
+          "name_en": "Golden Harvest on Emerald Terraces",
+          "min_seasons_since_prev": 12,
+          "min_friend": 65,
+          "requires_flags": [
+            "cl_court_08_trial"
+          ],
+          "branches": [
+            {
+              "branch_id": "war_parting",
+              "requires_sect_war": true,
+              "requires_flags": [],
+              "forbidden_flags": [
+                "cl_player_blessed_court_08"
+              ],
+              "outcome": "parted",
+              "grant_dao_lu": false,
+              "rival_delta": 15,
+              "friend_delta": 5,
+              "sets_flags": [
+                "cl_court_08_parted"
+              ],
+              "news_vi": "Loạn lạc cắt đứt tuyến thương mạo và khiến sổ ruộng bị trưng dụng; Mễ Điền Nhi ôm gánh thảo dược xuống núi trả nốt nợ cũ, bỏ lại Cung Hoàng Tinh giữa ruộng sương.",
+              "news_en": "Wartime requisitions shatter the terrace trade routes; Mễ Điền Nhi packs her remaining herbs down the mountain to clear her debts alone, leaving Cung Hoàng Tinh behind in the mist."
+            },
+            {
+              "branch_id": "blessed_vow",
+              "requires_flags": [
+                "cl_player_blessed_court_08"
+              ],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sect_relations_delta": 10,
+              "sets_flags": [
+                "cl_court_08_vow"
+              ],
+              "news_vi": "Giữa vụ thu hoạch rộn rã của Thúy Vi Tông, Mễ Điền Nhi và Cung Hoàng Tinh dâng trà bái tạ người giúp đỡ, kết làm đạo lữ và mở rộng vườn dược tông môn.",
+              "news_en": "Amid a joyful Thúy Vi harvest, Mễ Điền Nhi and Cung Hoàng Tinh pour tea for their benefactor and seal their Dao Companion vow over newly fertile terraces."
+            },
+            {
+              "branch_id": "quiet_vow",
+              "requires_flags": [],
+              "forbidden_flags": [],
+              "outcome": "dao_lu",
+              "grant_dao_lu": true,
+              "sets_flags": [
+                "cl_court_08_vow"
+              ],
+              "news_vi": "Thửa ruộng thứ tư cuối cùng cũng được tông môn công nhận chính thức; ngay tối hôm ấy, Mễ Điền Nhi và Cung Hoàng Tinh kết bó lúa linh thảo làm tín vật đạo lữ.",
+              "news_en": "The night her fourth plot finally wins full sect recognition, Mễ Điền Nhi and Cung Hoàng Tinh bind a sheaf of spirit-grain together as Dao Companions."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "player_hooks": [
+    {
+      "id": "ev_a4_cl_01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "gorge",
+        "town",
+        "market",
+        "city",
+        "island"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_01_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_01_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_01_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_trieu_xich_ha"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "trieu_xich_ha",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "phan_kinh_dao",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "trieu_xich_ha"
+      },
+      "title": "Bếp Lửa Cát Sông Cửu Khúc",
+      "text": "Bên bãi cát Cửu Khúc ngoài {place}, Triệu Xích Hà đang mài lại thanh kiếm ráng chiều cạnh đống lửa nhỏ trong khi Phàn Kinh Đào lặng lẽ trải áo bào che gió sông cho nàng. Ánh mắt hai người vừa chạm nhau đã mang theo lửa giận lẫn quyến luyến khó giấu.",
+      "log": "{root} bắt gặp Triệu Xích Hà và Phàn Kinh Đào bên bãi cát gần {place}.",
+      "choices": [
+        {
+          "label": "Ra mặt tỷ thí giành lấy trái tim Triệu Xích Hà (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Đường quyền kiếm dứt khoát của ngươi khiến Triệu Xích Hà sững người thán phục; nàng thu kiếm gật đầu nhận lời hẹn riêng cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_trieu_xich_ha"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Triệu Xích Hà bật cười gạt mũi kiếm ngươi ra, cho rằng ngươi chưa đủ sức chen vào chuyện của nàng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gửi lời chúc phúc và đứng ra giữ nhịp hòa giải đôi bên (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chân thành của ngươi làm dịu đi vẻ ngạo khí hai nhà; Triệu Xích Hà cảm kích cúi chào, còn Phàn Kinh Đào thầm ghi ơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_01"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cả hai vẫn còn ngại ngùng trước mặt người ngoài, nhưng ánh mắt Triệu Xích Hà dành cho ngươi dịu xuống đôi phần.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khẽ ném thêm cành củi khô rồi trêu nhẹ vài câu trước khi rời đi",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lặng lẽ rút lui để mặc đôi trẻ tự viết tiếp duyên nợ bên dòng sông ráng chiều.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_02",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "mine",
+        "town",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_02_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_02_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_02_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_bach_ngung_lo"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "bach_ngung_lo",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "dinh_pha_son",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Chén Trà Gừng Trên Đèo Tuyết",
+      "text": "Gần {place}, Bạch Ngưng Lộ vừa thu trận đồ sương sống thì thấy Đinh Phá Sơn đặt lại một phiến đá phẳng tránh gió cùng chiếc bầu gốm còn ấm. Sư muội Băng Tâm Các khẽ mím môi, ánh nhìn lặng lẽ dừng trên đôi tay nứt nẻ vì đá núi của chàng.",
+      "log": "{root} chứng kiến cuộc gặp gỡ của Bạch Ngưng Lộ và Đinh Phá Sơn gần {place}.",
+      "choices": [
+        {
+          "label": "Đề nghị cùng Bạch Ngưng Lộ tham ngộ trận băng để ngỏ lòng (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giải trúng mắt trận sương sống khiến Bạch Ngưng Lộ rung động; nàng khép đồ hình, chọn đồng hành cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_bach_ngung_lo"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ lặng lẽ thu trận bàn, giữ khoảng cách lạnh nhạt như tuyết đầu mùa.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khuyên cả hai đừng để ranh giới tông môn làm nguội lòng thành (Đạo tâm)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời đạo lý trầm ổn của ngươi khiến Bạch Ngưng Lộ bật cười nhẹ nhõm; nàng gật đầu giữ chặt chiếc bầu gốm ấm.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_02"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ chỉ khẽ gật đầu không đáp, nhưng ánh mắt hướng về Đinh Phá Sơn đã bớt do dự.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen chén trà thơm rồi lặng lẽ nhường lại khoảng sân tuyết",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi bước xuống bậc đá trong tiếng gió nhẹ, tâm cảnh bình thản hẳn đi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "minor_seat",
+        "town",
+        "forest"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_03_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_03_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_03_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_van_thanh_le"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "van_thanh_le",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "mac_tam_phong",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "van_thanh_le"
+      },
+      "title": "Đống Đá Mốc Đèo Hồi Lộ",
+      "text": "Dưới chân đèo gần {place}, Văn Thanh Lê vừa đặt xong bọc thuốc thảo và viên đá mài lên phiến đá mốc thì bắt gặp Mạc Tam Phong đang mỉm cười đứng chờ cạnh vách băng mới đục bậc. Cả hai vị kiếm tu Kết Đan bỗng ngượng ngùng như người mới nhập môn.",
+      "log": "{root} bắt gặp Văn Thanh Lê và Mạc Tam Phong bên đèo đá gần {place}.",
+      "choices": [
+        {
+          "label": "Ngỏ ý cùng Văn Thanh Lê chia sẻ gánh nặng am tự nơi biên ải (Đạo tâm)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Tấm lòng kiên định của ngươi làm tan lớp băng giữ kẽ quanh Văn Thanh Lê; nàng thu lại bọc thuốc, nguyện kết duyên cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_van_thanh_le"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Văn Thanh Lê lắc đầu ôn tồn: trái tim nàng đã quen với gió núi Hồi Lộ từ lâu.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nói rõ công sức đục bậc băng của Mạc Tam Phong để tác hợp đôi bên (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Bí mật nhiều năm được mở khóa trong tiếng cười khẽ; Văn Thanh Lê và Mạc Tam Phong đều chắp tay đa tạ ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_03"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "le_hoa",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai vị tiền bối thoáng đỏ mặt rồi quay đi, nhưng khoảng cách giữa họ rõ ràng đã gần lại.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen phiến đá mài tốt rồi mượn cớ ngắm tuyết bước đi",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh sang lối mòn bên sườn núi, mang theo chút ngộ ý về kiếm tâm nhu hòa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_04",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "peak",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_04_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_04_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_04_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_tieu_lac_anh"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "tieu_lac_anh",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "thang_vo_ta",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "tieu_lac_anh"
+      },
+      "title": "Bình Rượu Cũ Trước Hiên Đá",
+      "text": "Tại quán trà vắng bên {place}, Tiêu Lạc Anh đang gác trường kiếm ngang gối đối ẩm cùng Thang Vô Tạ. Giữa những câu chuyện thuế quan khô khan, hai vị cao thủ Kết Đan lại lặng lẽ đong từng chén rượu bằng ánh mắt hiểu thấu chí hướng của nhau.",
+      "log": "{root} gặp Tiêu Lạc Anh và Thang Vô Tạ đối ẩm tại {place}.",
+      "choices": [
+        {
+          "label": "Mời Tiêu Lạc Anh một trận luận kiếm để giành lấy tình cảm của nàng (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Ba mươi chiêu toàn lực làm bừng lên hào khí thuở thiếu thời của Tiêu Lạc Anh; nàng bật cười nhận chén rượu kết giao cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_tieu_lac_anh"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí ráng chiều ép ngươi lùi ba bước; Tiêu Lạc Anh chỉ khẽ lắc đầu nâng chén cùng Cốc chủ Phất Y.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nâng chén chúc phúc và gỡ nút thắt môn hộ cho cả hai (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khuyên thấu tình đạt lý khiến Tiêu Lạc Anh lẫn Thang Vô Tạ cùng cạn chén tán thưởng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_04"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cả hai vẫn giữ lễ nghi giữa hai tông, nhưng Tiêu Lạc Anh ghi nhận thiện ý của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xin ké một chén trà rồi trêu khéo đôi kiếm tu không biết say",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng cười sảng khoái bên hiên đá khiến tâm thần ngươi thư thái và tinh tiến đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "sect_hall",
+        "peak",
+        "city",
+        "spirit_vein"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_05_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_05_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_05_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_tham_chieu_anh"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "tham_chieu_anh",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "khuong_truc_kiem",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "tham_chieu_anh"
+      },
+      "title": "Tranh Luận Dưới Bóng Tinh Bàn",
+      "text": "Dưới hành lang đá ở {place}, Khương Trực Kiếm đang cầm thẻ sắt Chấp Pháp tranh luận rành rọt từng điều lệ với Thẩm Chiếu Ảnh. Thế nhưng ánh mắt chàng lại luôn vô thức dịu xuống mỗi khi tay áo nàng khẽ chạm vào cạnh bàn tinh đồ.",
+      "log": "{root} bắt gặp Thẩm Chiếu Ảnh và Khương Trực Kiếm tại {place}.",
+      "choices": [
+        {
+          "label": "Thấu hiểu nỗi cô độc của Thẩm Chiếu Ảnh để chinh phục lòng nàng (Đạo tâm)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Câu nói chạm đúng tâm sự giấu kín khiến Thẩm Chiếu Ảnh run nhẹ; nàng khẽ gật đầu trao ngươi mảnh ngọc hẹn ước.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_tham_chieu_anh"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thẩm Chiếu Ảnh thu mình sau lớp ánh sáng lạnh, lịch sự khước từ tâm ý của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gợi ý Khương Trực Kiếm bớt cứng nhắc và tác hợp cho đôi đồng môn (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Một lời trêu duyên dáng khiến cả hai đều bật cười; Khương Trực Kiếm cất thẻ sắt, còn Thẩm Chiếu Ảnh cảm kích nhìn ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_05"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khương Trực Kiếm lúng túng chỉnh lại cổ áo, nhưng hai người rõ ràng đã mở lòng hơn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép vài dòng trận đồ bên lề rồi lặng lẽ bước ra sân ngoài",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu được chút lĩnh ngộ từ cách vận hành trận pháp Thiên Xu trước khi rời đi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_06",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "town",
+        "city",
+        "market",
+        "minor_seat",
+        "lake"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_06_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_06_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_06_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_ly_khe_thu"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ly_khe_thu",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ta_quy_yen",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_khe_thu"
+      },
+      "title": "Cánh Hoa Thả Dòng Suối Chiều",
+      "text": "Bên cầu gỗ gần {place}, Lý Khê Thư đang thử thả một cánh hoa phù xuống làn nước trong khi Tạ Quy Yến đứng ngay cạnh mài mực chờ vẽ tiếp nửa nét còn thiếu. Hai kẻ chán ghét tranh quyền đoạt lợi lại tìm thấy sự yên bình nơi ngòi bút của nhau.",
+      "log": "{root} bắt gặp Lý Khê Thư và Tạ Quy Yến bên dòng suối gần {place}.",
+      "choices": [
+        {
+          "label": "Thử giải nốt nửa phù cổ để khiến Lý Khê Thư xiêu lòng (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Nét bút linh hoạt của ngươi nối liền hai nửa phù hoa; Lý Khê Thư ngước nhìn rạng rỡ và chọn đồng hành cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_ly_khe_thu"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mực phù nhòe đi trên mặt nước; Lý Khê Thư mỉm cười xin lỗi rồi lại quay sang bàn mực của Tạ Quy Yến.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen hai người trời sinh một cặp rồi chúc duyên lành cho họ (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chúc chân thành khiến má Lý Khê Thư ửng hồng; cả hai cùng nâng chén trà tạ ơn ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_06"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "nam_pho",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lý Khê Thư khẽ cúi đầu che nụ cười, ghi nhớ tấm lòng hào hiệp của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngắm cánh hoa trôi vài nhịp rồi đi tiếp đường mình",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cảnh sắc bình yên bên bờ suối gột sạch bụi đường trong tâm cảnh ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_07",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "town",
+        "village",
+        "forest",
+        "gorge",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_07_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_07_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_07_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_do_tieu_lien"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "do_tieu_lien",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ho_dang_son",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "do_tieu_lien"
+      },
+      "title": "Hũ Kê Nhỏ Giấu Dưới Bến Thuyền",
+      "text": "Sau dãy kho gần {place}, Đồ Tiểu Liên đang cãi nhỏ với Hồ Đăng Sơn về việc chàng tự ý mang theo giáo dài đòi chèo đò cùng nàng tới rìa chướng khí. Dù miệng trách móc, nàng vẫn cẩn thận buộc lại dây hộ uyển bị sờn cho chàng.",
+      "log": "{root} bắt gặp Đồ Tiểu Liên và Hồ Đăng Sơn gần bến đò {place}.",
+      "choices": [
+        {
+          "label": "Đề nghị tự mình hộ tống Đồ Tiểu Liên qua đầm sương để chinh phục nàng (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Khí phách vững vàng của ngươi khiến Đồ Tiểu Liên tin cậy hoàn toàn; nàng thu lại hũ kê và chọn đi cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_do_tieu_lien"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên lắc đầu bảo đường sương độc vốn quen có Hồ Đăng Sơn đi cùng rồi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khuyên đôi trẻ cứ đường hoàng sát cánh, đừng lén lút một mình (Đạo tâm)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khuyên thẳng thắn giúp Đồ Tiểu Liên thôi bướng bỉnh mà nhận lời chăm sóc của Hồ Đăng Sơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_07"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên vẫn càm ràm vài câu, nhưng bàn tay đã nắm chặt tay áo Hồ Đăng Sơn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắc họ cẩn thận sương độc đêm tối rồi lặng lẽ rời bến",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu thêm chút kinh nghiệm nhìn hướng gió chướng khí quanh vùng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_08",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "blessed_land",
+        "village",
+        "town",
+        "great_seat",
+        "forest"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_08_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_08_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_08_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_me_dien_nhi"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "me_dien_nhi",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "cung_hoang_tinh",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "me_dien_nhi"
+      },
+      "title": "Ánh Đèn Khuya Trên Ruộng Bậc Thang",
+      "text": "Bên bờ ruộng gần {place}, Mễ Điền Nhi vừa kiểm tra xong gốc linh thảo thì phát hiện Cung Hoàng Tinh đã lặng lẽ dọn sạch cỏ dại và để sẵn một giỏ cơm nóng bên bờ đê. Vẻ điềm đạm của chàng khiến cô gái vốn hay phòng bị phải rưng rưng.",
+      "log": "{root} bắt gặp Mễ Điền Nhi và Cung Hoàng Tinh trên ruộng dược gần {place}.",
+      "choices": [
+        {
+          "label": "Chỉ giúp Mễ Điền Nhi cách nuôi linh thảo bội thu để ngỏ ý gắn bó (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Phương pháp dưỡng mạch đất tinh tế của ngươi khiến Mễ Điền Nhi thán phục; nàng tin tưởng trao ngươi khế ước gắn bó.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_me_dien_nhi"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi lễ phép cảm ơn mẹo trồng cỏ, nhưng lòng vẫn hướng về giỏ cơm ấm của Cung Hoàng Tinh.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ủng hộ hai người chung tay giữ thửa ruộng và chúc phúc cho họ (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khen chân thành giúp Mễ Điền Nhi mở lòng đón nhận tấm chân tình của Cung Hoàng Tinh.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_08"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thuy_vi",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi khẽ lau khóe mắt rồi mỉm cười gật đầu cảm ơn lời chúc của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen luống linh thảo xanh tốt rồi lặng lẽ bước xuống đê",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hương cỏ dược dịu nhẹ trong gió đêm giúp tâm thần ngươi thanh tĩnh hẳn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_09",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "secret_realm",
+        "ruin",
+        "gorge",
+        "mine",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1208
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ứng Cứu Đội Thám Hiểm Bị Vây Khốn",
+      "text": "Gần {place}, pháo hiệu cầu viện của một toán đệ tử tông môn đi thám hiểm cổ tích vừa bùng sáng giữa màn sương đặc. Cửa động đang sập dần vì dư chấn trận pháp cổ, trong khi lũ yêu thú bảo vệ di tích rình rập bên ngoài.",
+      "log": "{root} kịp thời ứng cứu một toán thám hiểm bị mắc kẹt gần {place}.",
+      "choices": [
+        {
+          "label": "Xông vào phá trận mở đường máu kéo cả đội thoát thân (Căn cốt)",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi gánh trọn đòn phản phệ mở thông cửa đá, được đội thám hiểm tặng lại khối linh khoáng quý và nâng cao thanh vọng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "material",
+                "element": "kim",
+                "rarity_max": 3
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá vụn va trúng bả vai khiến ngươi tổn hao khí huyết, nhưng vẫn kịp kéo được người bị thương cuối cùng ra ngoài.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dẫn đường bằng phù chú đánh lạc hướng bầy yêu thú (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Đám yêu thú sập bẫy phù ảnh kéo đi hướng khác, giúp đội thám hiểm rút lui bình an và chia cho ngươi ít linh thảo.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "tho",
+                "age_range": [
+                  20,
+                  60
+                ],
+                "rarity_max": 3
+              },
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thần thức bị linh khí di tích nhiễu loạn khiến ngươi hoa mắt, chỉ kịp rút lui cùng đoàn người.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu thập dấu vết trận pháp quanh cửa động rồi báo tin cho dịch trạm",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi lại vị trí di tích nguy hiểm và nhặt được vài tin tức địa mạch quanh Thiên Tuyền Nguyên.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_10",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1210
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "10"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Trả Giá Cổ Vật Từ Chuyến Thám Hiểm",
+      "text": "Tại góc chợ gần {place}, một nhóm tu sĩ vừa thoát ra từ bí cảnh ngoài khơi đang bày bán vội lô cổ vật bám đầy rêu biển trước khi hội đấu giá kịp áp thuế. Trong đống đồng rỉ sét lấp loáng ánh phù văn cổ xưa.",
+      "log": "{root} thương lượng mua lại cổ vật từ đoàn thám hiểm tại {place}.",
+      "choices": [
+        {
+          "label": "Chi linh thạch giám định nhanh để chọn đúng bảo vật thật (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -35,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Đôi mắt tinh tường giúp ngươi lọc đúng món pháp bảo cổ còn nguyên linh tính ẩn dưới lớp gỉ đồng.",
+            "effects": [
+              {
+                "type": "artifact",
+                "element": "thuy",
+                "grade_offset": 0
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Họa tiết cổ bị ăn mòn nặng hơn dự đoán, ngươi chỉ thu hồi được chút nguyên liệu chế tác hệ thủy.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng lời khéo léo môi giới cho thương hội Lạc Hà thu mua (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Hai bên thuận mua vừa bán; ngươi nhận được khoản hoa hồng hậu hĩnh cùng thiện cảm từ Lạc Hà Tông.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.22,
+                  0.36
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phía mua ép giá quá sát khiến cuộc mặc cả tan vỡ, ngươi chẳng thu được hoa hồng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hỏi thăm tọa độ vùng biển vừa khai quật rồi rời sạp",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đoàn thám hiểm hào phóng chia sẻ vài tin đồn về di tích ngoài Thu Thủy Loan.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "12"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_11",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "town",
+        "sect_hall",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1212
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "9"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chăm Sóc Tiên Phong Từ Chiến Tuyến Trở Về",
+      "text": "Ngoài cổng dịch quán ở {place}, một đội tiên phong vừa rút về từ tuyến đụng độ biên giới đang ngồi tựa giáo nghỉ chân. Nhiều người trúng hàn khí và độc đan lẫn lộn, còn y quán địa phương đã cạn sạch thuốc giải.",
+      "log": "{root} hỗ trợ đội tiên phong thương binh rút về tại {place}.",
+      "choices": [
+        {
+          "label": "Vận công đẩy hàn độc ra khỏi kinh mạch cho đội trưởng (Căn cốt)",
+          "tags": [
+            "merciful",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Hàn độc được bức ra sạch sẽ; đội tiên phong cảm tạ ân cứu mạng và biếu ngươi đan dược dự phòng cùng phù hộ thân.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tàn khí hàn độc thấm ngược qua lòng bàn tay làm ngươi choáng nhẹ, nhưng thương binh đã qua cơn nguy kịch.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xuất linh thạch mua thêm thảo dược băng và cháo nóng phát cho binh sĩ",
+          "tags": [
+            "generous",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -30,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Bát thuốc nóng ấm lòng cả toán tiên phong; họ truyền cho ngươi vài tin tức quân tình vùng biên ải.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              },
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lắng nghe chuyện chiến sự rồi lặng lẽ tiếp tục hành trình",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cảnh tượng khói lửa nhắc nhở ngươi giữ vững đạo tâm giữa thời cuộc nhiều biến động.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_12",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "abode"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1214
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Phân Xử Tranh Chấp Chiến Lợi Phẩm Sau Động Phủ",
+      "text": "Trong sân quán trọ ở {place}, hai tu sĩ cùng một đội vừa ra khỏi cổ động đang đặt tay lên chuôi kiếm cãi vã dữ dội vì một rương ngọc giản công pháp và linh thảo trăm năm. Nếu không có người đứng giữa làm chứng, e rằng cả quán sẽ đổ máu.",
+      "log": "{root} đứng ra phân xử tranh chấp chiến lợi phẩm tại {place}.",
+      "choices": [
+        {
+          "label": "Định giá công bằng giữa ngọc giản và linh thảo để đôi bên chia đều (Ngộ tính)",
+          "tags": [
+            "just",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Cách phân chia thấu tình đạt lý khiến cả hai cất kiếm giảng hòa, đồng thời biếu ngươi một nhành linh thảo tạ lễ.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "moc",
+                "age_range": [
+                  40,
+                  100
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một bên cho rằng ngươi thiên vị, bỏ ra ngoài trong hậm hực khiến ngươi mất công vô ích.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng uy thế đạo tâm ép hai kẻ nóng nảy ngồi xuống bốc thăm (Đạo tâm)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Khí thế trầm tĩnh của ngươi khiến hai người chột dạ thu kiếm; bên thắng rút thăm thưởng cho ngươi ít linh thạch làm phí chứng kiến.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí vung ra làm vỡ bàn trà khiến ngươi phải né tránh trong bực bội.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gọi chủ quán dẹp bàn rồi lặng lẽ tránh khỏi cuộc ẩu đả",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ mình ngoài vòng thị phi, tâm thần thanh thản tiếp tục lên đường.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_13",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "sect_hall",
+        "great_seat",
+        "minor_seat",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1216
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "2"
+              },
+              {
+                "type": "region_id",
+                "value": "3"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chứng Kiến Lễ Kết Nghĩa Dưới Tán Cổ Thụ",
+      "text": "Dưới gốc cây cổ thụ rợp bóng ở {place}, vài tu sĩ trẻ vừa lập hương án dâng rượu kết nghĩa huynh đệ tỷ muội giữa tiếng trống lễ rộn rã. Họ nhiệt tình mời những lữ khách hữu duyên ghé lại nâng một chén rượu thề.",
+      "log": "{root} tham dự lễ kết nghĩa của các tu sĩ tại {place}.",
+      "choices": [
+        {
+          "label": "Đọc bài chúc từ hào sảng và nâng chén uống cạn cùng tân huynh đệ (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chúc khí phách của ngươi khiến cả buổi lễ reo vang; Thúy Vi Tông trọng thưởng thiện ý và ngươi cảm nhận linh khí hòa hợp tăng tiến.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thuy_vi",
+                "amount": 8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rượu lễ hơi nặng khiến ngươi lỡ lời đôi chút, nhưng mọi người vẫn vui vẻ cười xòa.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gửi tặng chút linh thạch làm lễ mừng buổi lễ kết nghĩa",
+          "tags": [
+            "generous",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -25,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Món quà gọn ghẽ làm buổi lễ thêm phần trang trọng; tân huynh đệ đáp lễ bằng lá phù bình an.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "than_hanh"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay chúc mừng từ xa rồi nhường chỗ cho người trong cuộc",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chứng kiến tình nghĩa trong sáng nơi giang hồ giúp đạo tâm ngươi thêm vững chãi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_14",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "forest",
+        "gorge",
+        "peak",
+        "town",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1220
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Người Đưa Thư Đình Chiến Nơi Chiến Trường",
+      "text": "Trên đường mòn vắng gần {place}, một trinh sát bị thương khẽ chìa ra ống trúc niêm sáp nhờ ngươi chuyển giúp bức thư đình chiến bí mật giữa hai cố nhân đang đứng ở hai đầu chiến tuyến đối nghịch.",
+      "log": "{root} nhận chuyển mật thư đình chiến qua vùng chiến sự gần {place}.",
+      "choices": [
+        {
+          "label": "Ẩn khí tức luồn qua trạm gác đưa tận tay người nhận (Khí vận)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bức thư đến nơi an toàn ngay trước giờ khai chiến; hai tông rút quân giữ thể diện, còn ngươi được tặng một điểm khai ngộ quý.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "bang_tam",
+                "other_sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "tree_point",
+                "amount": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tuần tiễu phát hiện khiến ngươi phải bỏ đường chính vòng qua hẻm đá đầy gai nhọn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giao mật thư cho thương đội trung lập chuyển tiếp có bảo đảm (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Thương đội giữ kín chữ tín đưa thư tới nơi, thưởng lại ngươi khoản công sức chuyển giao.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thương đội ngại rắc rối từ chối nhận, khiến ngươi mất thời gian tìm đường khác.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đưa trinh sát vào quán trọ kín đáo nghỉ ngơi rồi từ chối nhúng tay",
+          "tags": [
+            "cautious",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trinh sát bình phục đôi chút và tặng lại ngươi ít tin tức đường rừng quanh Lãnh Nguyệt Lâm.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_15",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "peak",
+        "spirit_vein",
+        "blessed_land",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1218
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "9"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hộ Pháp Cho Đêm Đột Phá Của Sư Đồ",
+      "text": "Trên sườn linh mạch gần {place}, một vị trưởng lão tóc bạc đang lặng lẽ lập trận tụ linh cho đệ tử thân tín xung kích cảnh giới mới. Gió núi bất chợt xoay chiều kéo theo luồng linh khí hỗn loạn chực chờ làm đứt đoạn công phu.",
+      "log": "{root} chứng kiến và hộ pháp cho đêm đột phá sư đồ tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa linh khí rìa trận giúp tiểu bối thuận lợi đột phá (Ngộ tính)",
+          "tags": [
+            "generous",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Khí mạch lắng dịu đúng thời khắc then chốt; vị trưởng lão mỉm cười chỉ điểm cho ngươi một mạch vận chuyển hiếm gặp.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.26
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí triều bất ngờ dội ngược làm tâm thần ngươi dao động nhẹ, phải ngồi tĩnh tọa hồi phục.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng gác ngoài vòng đá xua đuổi linh thú bị khí tức đột phá thu hút (Thần hồn)",
+          "tags": [
+            "loyal",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Uy áp thần hồn của ngươi đẩy lùi đàn thú hoang suốt đêm; vị trưởng lão biếu ngươi lá phù thanh tâm tạ lễ.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đêm dài thức trắng chống thú quấy nhiễu khiến ngươi thấm mệt đôi chút.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khoanh chân ngồi xa ngoài trăm trượng lặng lẽ quan sát thiên tượng",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn cách sư đồ tương trợ giữa lúc hiểm nguy giúp ngươi thu được chút tâm đắc bình hòa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_16",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "town",
+        "market",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1222
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dập Tắt Mầm Họa Huyết Thù Trong Đêm",
+      "text": "Tại tửu lâu vắng khách ở {place}, hai tu sĩ có tiếng tăm đang ngồi đối diện nhau với sát khí ngưng tụ thành sương lạnh trên mặt bàn; một ân oán cũ chỉ chực bùng thành huyết thù không đội trời chung.",
+      "log": "{root} ngăn chặn một vụ huyết thù sắp bùng phát tại {place}.",
+      "choices": [
+        {
+          "label": "Lấy đại cục và nhân quả tu hành ra phân tích gỡ bỏ khúc mắc (Đạo tâm)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Hai kẻ đối đầu trầm ngâm rồi tự rót rượu hòa giải, biếu ngươi viên thanh độc đan và làm tâm cảnh ngươi sáng tỏ.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sát khí quá nặng khiến cả hai gạt phắt lời khuyên, làm chén rượu nứt toác giữa bàn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng ra hẹn một trận điểm đến là dừng ngay tại sân sau làm chứng (Mị lực)",
+          "tags": [
+            "bold",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ba chiêu qua lại đủ xả hết uất ức mà không ai đổ máu; cả hai tôn trọng chắp tay tạ ơn người làm chứng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thinh_vu",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trận đấu vượt tầm kiểm soát khiến ngươi phải lao vào tách đôi bên và chịu thương nhẹ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trả tiền chén trà rồi kín đáo rời khỏi tửu lâu trước giờ Tý",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh khỏi vòng ân oán đẫm máu, giữ cho đạo tâm không vướng sát niệm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "player_hooks_en_l10n": {
+    "ev_a4_cl_01": {
+      "title": "Driftwood Fire on Nine-Bends Sandbar",
+      "text": "On a sandbar near {place}, Triệu Xích Hà whets her sunset blade beside a low fire while Phàn Kinh Đào drapes his cloak against the river wind. The glance passing between them carries equal sparks of rivalry and unspoken tenderness.",
+      "log": "{root} came upon Triệu Xích Hà and Phàn Kinh Đào on a sandbar near {place}.",
+      "choices": [
+        {
+          "label": "Step into the ring and win Triệu Xích Hà's heart yourself (Physique)",
+          "success": {
+            "text": "Your clean, fearless strokes leave Triệu Xích Hà breathless; she sheaths her blade and agrees to walk your path instead."
+          },
+          "failure": {
+            "text": "Triệu Xích Hà knocks your point aside with a sharp laugh, unconvinced you belong in her story."
+          }
+        },
+        {
+          "label": "Bless their bond and counsel patience between their houses (Presence)",
+          "success": {
+            "text": "Your sincere words soften the pride dividing their sects; Triệu Xích Hà bows in warm gratitude while Phàn Kinh Đào quietly takes heart."
+          },
+          "failure": {
+            "text": "Both young duelists flush behind stiff pride, though Triệu Xích Hà remembers your kindness warmly."
+          }
+        },
+        {
+          "label": "Toss dry driftwood on the fire, tease them gently, and step back",
+          "success": {
+            "text": "You slip away down the bank, leaving fate and river twilight to settle their hearts."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_02": {
+      "title": "Ginger Tea on the Snow Pass",
+      "text": "Near {place}, Bạch Ngưng Lộ rolls up her living-rime lattice just as Đinh Phá Sơn sets down a wind-sheltered granite slab and a still-warm clay flask. Her gaze lingers quietly on his quarry-scarred hands.",
+      "log": "{root} witnessed Bạch Ngưng Lộ and Đinh Phá Sơn meeting near {place}.",
+      "choices": [
+        {
+          "label": "Offer to co-study her rime lattice and win her heart (Comprehension)",
+          "success": {
+            "text": "Your insight unlocks a knot in her living-rime array; moved, Bạch Ngưng Lộ turns from the quarryman and chooses you."
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ folds her diagram cleanly and answers with frost-cool courtesy."
+          }
+        },
+        {
+          "label": "Counsel them not to let sect boundaries chill honest devotion (Dao Heart)",
+          "success": {
+            "text": "Your steady counsel eases the weight on her shoulders; Bạch Ngưng Lộ smiles softly and keeps the warm flask close."
+          },
+          "failure": {
+            "text": "She keeps silent beneath the snow, yet your quiet blessing lingers gently in her eyes."
+          }
+        },
+        {
+          "label": "Praise the ginger tea's aroma and leave them the snowy terrace",
+          "success": {
+            "text": "You descend the pass steps with a tranquil spirit, letting winter take its course."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_03": {
+      "title": "The Cairn on Hồi Lộ Pass",
+      "text": "Below a ridge near {place}, Văn Thanh Lê sets a bundle of herb-poultices and a whetstone atop the boundary cairn—only to find Mạc Tam Phong standing beside freshly carved ice-footholds. Both Core Formation duelists freeze like caught novices.",
+      "log": "{root} chanced upon Văn Thanh Lê and Mạc Tam Phong at the pass cairn near {place}.",
+      "choices": [
+        {
+          "label": "Step forward and ask Văn Thanh Lê to share your vigil instead (Dao Heart)",
+          "success": {
+            "text": "Your steady devotion thaws decades of hermitage reserve; Văn Thanh Lê gathers her bundle and chooses your side."
+          },
+          "failure": {
+            "text": "Văn Thanh Lê shakes her head gently—her blade already answers the winds of Hồi Lộ."
+          }
+        },
+        {
+          "label": "Point out his carved ice-footholds and bless their unspoken care (Presence)",
+          "success": {
+            "text": "Years of quiet secrecy melt into relieved laughter; both sword-masters salute you with heartfelt gratitude."
+          },
+          "failure": {
+            "text": "Both look away stiffly beneath the pines, yet the warmth between them is unmistakable."
+          }
+        },
+        {
+          "label": "Admire the fine whetstone and stroll along the lower ridge",
+          "success": {
+            "text": "You take the lower mountain trail, carrying fresh clarity on the tempering of Sword Heart."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_04": {
+      "title": "Old Wine Beneath the Stone Eaves",
+      "text": "At a quiet pavilion near {place}, Tiêu Lạc Anh rests her longsword across her knees while sharing an old jug with Thang Vô Tạ. Behind dry talk of caravan tariffs, the two Core Formation masters measure each other with rare, quiet understanding.",
+      "log": "{root} came across Tiêu Lạc Anh and Thang Vô Tạ drinking together near {place}.",
+      "choices": [
+        {
+          "label": "Challenge Tiêu Lạc Anh to an all-out bout and claim her heart (Physique)",
+          "success": {
+            "text": "Thirty fierce strokes rekindle her untamed fire; laughing, Tiêu Lạc Anh turns her cup toward you instead."
+          },
+          "failure": {
+            "text": "Sunset sword-qi drives you back three paces; she shakes her head and refills Thang Vô Tạ's cup."
+          }
+        },
+        {
+          "label": "Raise a toast to their union and smooth over sect differences (Presence)",
+          "success": {
+            "text": "Your gracious counsel earns a rare smile from both duelists, lifting the shadow of rival house pride."
+          },
+          "failure": {
+            "text": "Both keep proper distance at the table, though Tiêu Lạc Anh remembers your warm toast."
+          }
+        },
+        {
+          "label": "Beg a cup of tea, tease them gently, and wander on",
+          "success": {
+            "text": "A shared laugh beneath the stone eaves leaves your spirit light and steady."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_05": {
+      "title": "Law and Light Beneath the Star-Plate",
+      "text": "Along a stone colonnade at {place}, Khương Trực Kiếm taps his iron Law Enforcement tally as he debates sect bylaws with Thẩm Chiếu Ảnh—yet his tone softens every time her sleeve brushes the star-plate rim.",
+      "log": "{root} found Thẩm Chiếu Ảnh and Khương Trực Kiếm debating at {place}.",
+      "choices": [
+        {
+          "label": "Speak to Thẩm Chiếu Ảnh's hidden loneliness and win her heart (Dao Heart)",
+          "success": {
+            "text": "Your candor pierces her quiet armor; Thẩm Chiếu Ảnh draws a breath and places her pledge jade in your palm."
+          },
+          "failure": {
+            "text": "Thẩm Chiếu Ảnh steps back behind cool starlight, declining your advance politely."
+          }
+        },
+        {
+          "label": "Nudge Khương Trực Kiếm to drop the rulebook and bless them (Presence)",
+          "success": {
+            "text": "A gentle jest breaks the tension; Khương Trực Kiếm pockets his tally while Thẩm Chiếu Ảnh thanks you warmly."
+          },
+          "failure": {
+            "text": "Khương Trực Kiếm clears his throat in flustered silence, though both linger longer together."
+          }
+        },
+        {
+          "label": "Jot down a corner array glyph and leave them to their debate",
+          "success": {
+            "text": "You carry away a neat array insight from Thiên Xu's colonnade."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_06": {
+      "title": "Dusk-Petals on the Willow Brook",
+      "text": "Beside a wooden footbridge near {place}, Lý Khê Thư floats a fresh talisman petal onto the stream while Tạ Quy Yến grinds vermilion ink beside her. Two weary scribes of rival ledgers have found rare peace in each other's brushwork.",
+      "log": "{root} spotted Lý Khê Thư and Tạ Quy Yến by the stream near {place}.",
+      "choices": [
+        {
+          "label": "Trace the missing half-seal yourself to win Lý Khê Thư's heart (Comprehension)",
+          "success": {
+            "text": "Your crisp stroke locks both seal halves in place; delighted, Lý Khê Thư folds her paper and chooses your company."
+          },
+          "failure": {
+            "text": "The ink bleeds across the current; Lý Khê Thư apologizes softly and turns back to Tạ Quy Yến's inkstone."
+          }
+        },
+        {
+          "label": "Praise their harmony and bless their growing bond (Presence)",
+          "success": {
+            "text": "Your warm blessing brings a bright flush to Lý Khê Thư's cheeks; both scribes raise tea cups in gratitude."
+          },
+          "failure": {
+            "text": "Lý Khê Thư ducks behind her sleeve with a shy smile, grateful for your tact."
+          }
+        },
+        {
+          "label": "Watch the petal drift beneath the bridge and walk on",
+          "success": {
+            "text": "A quiet moment by the brook washes dust from your mind."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_07": {
+      "title": "The Clay Jar at the Boat Landing",
+      "text": "Behind the storehouses near {place}, Đồ Tiểu Liên argues in hushed tones with Hồ Đăng Sơn for insisting on bringing his spear along on her dark-moon crossing—even as her fingers carefully re-tie his frayed wrist-guard.",
+      "log": "{root} stumbled upon Đồ Tiểu Liên and Hồ Đăng Sơn near {place}.",
+      "choices": [
+        {
+          "label": "Offer to escort Đồ Tiểu Liên through the miasma and win her heart (Physique)",
+          "success": {
+            "text": "Your steady vigor wins Đồ Tiểu Liên's trust; she leaves the clay jar behind and takes your hand."
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên shakes her head—she trusts only Hồ Đăng Sơn's oar through the fog."
+          }
+        },
+        {
+          "label": "Urge them to stop sneaking out alone and watch each other's backs (Dao Heart)",
+          "success": {
+            "text": "Your frank advice melts her stubbornness; Đồ Tiểu Liên nods and lets Hồ Đăng Sơn shoulder her pack."
+          },
+          "failure": {
+            "text": "She mutters under her breath, yet stops trying to leave him on the dock."
+          }
+        },
+        {
+          "label": "Warn them of shifting marsh winds and stroll back up the bank",
+          "success": {
+            "text": "You note the evening wind patterns over the marsh before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_08": {
+      "title": "Lantern Light on the Herb Terraces",
+      "text": "Along a terraced dike near {place}, Mễ Điền Nhi finishes inspecting her spirit-grass shoots and finds Cung Hoàng Tinh has quietly weeded the row and left a basket of warm supper by the sluice. His steady kindness leaves the guarded girl blinking back tears.",
+      "log": "{root} saw Mễ Điền Nhi and Cung Hoàng Tinh on the herb terraces near {place}.",
+      "choices": [
+        {
+          "label": "Share a high-yield soil-vein method and win Mễ Điền Nhi's heart (Comprehension)",
+          "success": {
+            "text": "Your nuanced earth-vein insight dazzles Mễ Điền Nhi; grateful and hopeful, she chooses to walk beside you."
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi thanks you politely for the tip, then picks up Cung Hoàng Tinh's warm basket."
+          }
+        },
+        {
+          "label": "Encourage them to build their terrace together and bless their bond (Presence)",
+          "success": {
+            "text": "Your warm words help Mễ Điền Nhi lay down her old mistrust and accept Cung Hoàng Tinh's devotion."
+          },
+          "failure": {
+            "text": "She wipes her eyes discreetly and bows in quiet thanks for your kindness."
+          }
+        },
+        {
+          "label": "Compliment the lush spirit-grass shoots and walk down the dike",
+          "success": {
+            "text": "Crisp night herb-scent clears lingering fatigue from your mind."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_09": {
+      "title": "Reinforcing a Trapped Delve Squad",
+      "text": "Near {place}, a distress flare from a sect expedition bursts weakly through thick mist. Ancient array aftershocks are sealing the ruin mouth while guardian beasts prowl the outer scree.",
+      "log": "{root} rushed to reinforce a trapped delve party near {place}.",
+      "choices": [
+        {
+          "label": "Charge the collapsing threshold and carve an escape path (Physique)",
+          "success": {
+            "text": "You shoulder the array backlash to wedge the lintel clear; the grateful squad rewards you with rare ore and high standing."
+          },
+          "failure": {
+            "text": "Falling stone clips your shoulder, draining Vitality, though the last wounded disciple stumbles clear."
+          }
+        },
+        {
+          "label": "Project decoy talismans to lure the guardian beasts away (Soul Strength)",
+          "success": {
+            "text": "The beasts chase your illusions down the gorge, letting the squad slip free and share salvaged spirit herbs."
+          },
+          "failure": {
+            "text": "Residual ruin qi scrambles your focus, forcing a breathless retreat alongside the survivors."
+          }
+        },
+        {
+          "label": "Map the outer fault lines and alert the nearest post house",
+          "success": {
+            "text": "You record the hazard perimeter and pick up fresh Spirit Vein rumours across Thiên Tuyền Nguyên."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_10": {
+      "title": "Bargaining for Salvaged Delve Relics",
+      "text": "In a side alley near {place}, a salt-stained delve party returning from an offshore Secret Domain hastens to unload barnacled relics before auction clerks levy tariffs. Beneath green verdigris glints an intact archaic rune.",
+      "log": "{root} bargained over salvaged expedition relics at {place}.",
+      "choices": [
+        {
+          "label": "Pay Spirit Stones to appraise the lot and claim the true relic (Comprehension)",
+          "success": {
+            "text": "Your keen eye spots a live spiritual core sleeping inside the verdigris, securing a genuine antique artifact."
+          },
+          "failure": {
+            "text": "Salt corrosion ate deeper than expected, leaving you only modest water-attuned crafting scrap."
+          }
+        },
+        {
+          "label": "Broker a fair bulk sale to Lạc Hà's guild factors (Presence)",
+          "success": {
+            "text": "Both sides strike a swift bargain, earning you a tidy finder's fee and Lạc Hà esteem."
+          },
+          "failure": {
+            "text": "The guild factor drives too hard a price and the delvers pack up empty-handed."
+          }
+        },
+        {
+          "label": "Ask after the offshore sea-currents and move along",
+          "success": {
+            "text": "The crew trades candid rumours about submerged vaults near Thu Thủy Loan."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_11": {
+      "title": "Tending a Scarred Border Vanguard",
+      "text": "Outside the post gate of {place}, a battered vanguard squad rests on notched spears after rotating off a sect-war front. Mixed frost-qi and venom linger in their meridians while the town apothecary has run dry.",
+      "log": "{root} tended returning border vanguard fighters at {place}.",
+      "choices": [
+        {
+          "label": "Channel Spiritual Power to purge venom from the captain's meridians (Physique)",
+          "success": {
+            "text": "The mixed poison clears cleanly; the grateful squad gifts you a Detox Pill, a Diamond Talisman, and hard-won insight."
+          },
+          "failure": {
+            "text": "Backwash toxin bites into your palm, though the captain's breathing steadies at last."
+          }
+        },
+        {
+          "label": "Spend Spirit Stones on warm broths and fresh healing herbs",
+          "success": {
+            "text": "Hot decoctions restore the squad's morale; they thank you with Băng Tâm goodwill and border scouting notes."
+          }
+        },
+        {
+          "label": "Listen quietly to news from the front and resume your road",
+          "success": {
+            "text": "Witnessing wartime endurance steadies your Dao Heart against passing chaos."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_12": {
+      "title": "Mediating a Post-Delve Treasure Dispute",
+      "text": "In an inn courtyard at {place}, two surviving delvers stand hand-on-hilt over an open chest holding a jade technique slip and century-old herbs. Without an impartial witness, blood will spill across the flagstones.",
+      "log": "{root} mediated a post-delve treasure dispute at {place}.",
+      "choices": [
+        {
+          "label": "Appraise both the jade slip and herbs to broker a fair split (Comprehension)",
+          "success": {
+            "text": "Your clear valuation satisfies both delvers; they sheath their steel and gift you a choice wood-element herb."
+          },
+          "failure": {
+            "text": "One delver accuses you of favoritism and storms off, leaving your effort unrewarded."
+          }
+        },
+        {
+          "label": "Assert calm authority and compel them to draw clean lots (Dao Heart)",
+          "success": {
+            "text": "Your steady presence cools their temper; the winner pays a clean witness fee and Phượng Minh onlookers nod respect."
+          },
+          "failure": {
+            "text": "Wild sword-qi splinters the tea table, nicking you as you step back."
+          }
+        },
+        {
+          "label": "Warn the innkeeper and step clear before blades fly",
+          "success": {
+            "text": "Steering clear of petty greed leaves your Dao Heart unruffled."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_13": {
+      "title": "Toasting a Sworn-Oath Ceremony",
+      "text": "Beneath an ancient banyan near {place}, young cultivators raise incense and wine cups to pledge a Sworn Oath of brotherhood and sisterhood. Spotting a passing fellow cultivator, they warmly invite you to share the celebratory toast.",
+      "log": "{root} joined a Sworn-Oath ceremony near {place}.",
+      "choices": [
+        {
+          "label": "Deliver a spirited toast and drain a cup in honor of their oath (Presence)",
+          "success": {
+            "text": "Your ringing words draw cheers across the courtyard, lifting your Cultivation Base and earning Thúy Vi esteem."
+          },
+          "failure": {
+            "text": "Stout ceremonial wine trips your tongue a little, though everyone laughs in good cheer."
+          }
+        },
+        {
+          "label": "Present a modest purse of Spirit Stones as a vow-gift",
+          "success": {
+            "text": "Your thoughtful gift graces their altar; in return they press a Swift-Step Talisman into your sleeve."
+          }
+        },
+        {
+          "label": "Bow in silent blessing from the courtyard edge and move on",
+          "success": {
+            "text": "Seeing honest loyalty alive in the cultivation world bolsters your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_14": {
+      "title": "Secret Courier for a Battlefield Truce",
+      "text": "Along a lonely footpath near {place}, a wounded scout presses a wax-sealed bamboo tube into your hand—a covert truce plea between two old friends now commanding opposing battle lines.",
+      "log": "{root} carried a covert truce letter across border lines near {place}.",
+      "choices": [
+        {
+          "label": "Mask your aura and slip the letter past pickets yourself (Fortune)",
+          "success": {
+            "text": "The letter arrives hours before dawn assault; both camps stand down cleanly and reward you with rare cultivation insight."
+          },
+          "failure": {
+            "text": "Border sentries spot your shadow, forcing a bruised scramble down thorn-choked ravines."
+          }
+        },
+        {
+          "label": "Entrust the sealed tube to a discreet neutral caravan (Presence)",
+          "success": {
+            "text": "The caravan master honors the seal and pays you a clean courier share while easing your Heart Demon."
+          },
+          "failure": {
+            "text": "Fearing military reprisals, the caravan turns you away empty-handed."
+          }
+        },
+        {
+          "label": "Help the scout to shelter and decline involvement in the war",
+          "success": {
+            "text": "Grateful for shelter, the scout shares safe back-trail rumours through Lãnh Nguyệt Lâm."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_15": {
+      "title": "Elder-Junior Breakthrough Vigil",
+      "text": "On a Spirit Vein ridge near {place}, a silver-haired elder maintains a gathering array while a trusted junior attempts a major breakthrough. Sudden ridge gusts threaten to scatter the stabilizing qi right at the critical pulse.",
+      "log": "{root} kept vigil during an elder-junior breakthrough near {place}.",
+      "choices": [
+        {
+          "label": "Steady the outer array currents to keep their qi flowing cleanly (Comprehension)",
+          "success": {
+            "text": "The surge settles smoothly; the grateful elder shares a subtle breathing cadence that lifts your Cultivation Base and Tùng Đào standing."
+          },
+          "failure": {
+            "text": "Stray qi tides buffet your focus, rattling your Heart Demon slightly."
+          }
+        },
+        {
+          "label": "Stand perimeter watch to drive off beasts drawn by the qi surge (Soul Strength)",
+          "success": {
+            "text": "Your Divine Soul pressure holds prowling beasts back until dawn, earning a Clear-Heart Talisman and Cultivation Base."
+          },
+          "failure": {
+            "text": "Fending off restless beasts through the small hours drains some Vitality."
+          }
+        },
+        {
+          "label": "Sit quietly a hundred paces back and observe the gathering qi",
+          "success": {
+            "text": "Watching teacher and pupil steady each other brings calm insight to your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a4_cl_16": {
+      "title": "Cooling a Simmering Blood-Rivalry",
+      "text": "In a quiet upper room at {place}, two noted cultivators sit across from each other with killing intent frosting their tea cups. Unless someone steps in tonight, an old grudge will harden into an irreversible blood feud.",
+      "log": "{root} intervened to cool a simmering blood-rivalry at {place}.",
+      "choices": [
+        {
+          "label": "Speak to karma and the long Dao to untangle their grievance (Dao Heart)",
+          "success": {
+            "text": "Both rivals pause, pour out cold tea, and pledge a clean truce—gifting you a Detox Pill and lifting your Heart Demon."
+          },
+          "failure": {
+            "text": "Bitter resentment cracks the tea cups between them, leaving your counsel unheard."
+          }
+        },
+        {
+          "label": "Propose a bounded three-stroke bout in the back yard as witness (Presence)",
+          "success": {
+            "text": "Three controlled exchanges vent years of pride without bloodshed; both pay a clean witness fee and Thính Vũ onlookers nod respect."
+          },
+          "failure": {
+            "text": "Their clash flares too hot, grazing you as you step between their blades."
+          }
+        },
+        {
+          "label": "Pay for your tea and slip out before midnight",
+          "success": {
+            "text": "Refusing to wade into another's blood feud keeps your Heart Demon calm."
+          }
+        }
+      ]
+    }
+  }
+}

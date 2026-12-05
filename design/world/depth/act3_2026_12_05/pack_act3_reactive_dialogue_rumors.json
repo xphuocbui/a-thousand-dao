@@ -1,0 +1,3228 @@
+{
+  "schema_version": 1,
+  "pack_id": "act3_reactive_dialogue_rumors",
+  "vi": {
+    "world_flag_lines": [
+      {
+        "id": "wfl_01_eclipse_array_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_early_resolved"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}chuyện Nhật Kính Trận ở Bắc Thần Điện năm 1207 đến nay vẫn khiến người trong đạo nhắc mãi—chỉ một góc ám mà xoay chuyển cả cục diện."
+      },
+      {
+        "id": "wfl_02_eclipse_array_thien_xu",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_humane_eclipse"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}từ ngày Thẩm Chiếu Ảnh mở góc ám trong Nhật Kính Trận, đệ tử {sect} ta mới hiểu lời Từ Nhật Minh tiền bối: luật trời nghiêm nhưng không tuyệt đường nhân."
+      },
+      {
+        "id": "wfl_03_tan_tu_1_harmony",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_1_harmony"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}hội Thập Phương Tân Tú năm 1206 trên đài Thiên Quyền Thị thật khó quên—nhật thực và ráng đỏ cùng tỏa sáng, chẳng ai chịu thua ai."
+      },
+      {
+        "id": "wfl_04_tan_tu_1_fierce",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_1_fierce"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_xu"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}sau hội Tân Tú thứ nhất, thanh kiếm xích hà của Triệu Xích Hà khiến cả giới trẻ phải dè chừng—một thức kiếm ráng chiều đã đoạt trọn phong đầu."
+      },
+      {
+        "id": "wfl_05_bnl_living_rime",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "bnl_truc_co_living_rime"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam"
+        ],
+        "region_ids": [
+          7,
+          8,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ khi Bạch Ngưng Lộ dùng sương sống khóa mạch ấm ở Băng Tâm Các, hàn khí quanh đây chẳng còn buốt đến đoạn tuyệt sinh cơ như trước nữa."
+      },
+      {
+        "id": "wfl_06_da_quang_desert_truce",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1208_desert_truce_held"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "da_quang",
+          "bang_tam"
+        ],
+        "region_ids": [
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}ước lệ đuốc đêm trên đường cát Đà Linh vẫn còn hiệu lực đấy; thương đội qua Cô Yên Mạc giờ bớt lo tiếng đao nửa đêm rồi."
+      },
+      {
+        "id": "wfl_07_ndd_ferry_network",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ndd_ferry_network"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          13,
+          18,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}những đêm sương dày trên sông Ngư Ca, người chèo đò vẫn trông ngọn đăng bóng tối của Ninh Dạ Đăng để tránh bãi ngầm và bọn phục kích."
+      },
+      {
+        "id": "wfl_08_chan_kim_ore_pact",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1211_ore_pact"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "chan_kim",
+          "thoi_tinh"
+        ],
+        "region_ids": [
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ sau cuộc hợp khảo mạch tinh thiết ở Thiên Ngoại Khoáng, lò rèn hai nhà Chân Kim và Thối Tinh không còn phải giành từng thỏi quặng sao rơi nữa."
+      },
+      {
+        "id": "wfl_09_glacier_tide_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_glacier_tide_1213"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}đợt Hàn Triều Bắc Vực năm 1213 lạnh đến đóng băng cả mặt hồ phương bắc—khắp thiên hạ đều bàn tán liệu Băng Tâm Các có giữ nổi địa mạch hay không."
+      },
+      {
+        "id": "wfl_10_glacier_tide_bang_tam",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_northern_veins_harmonized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "ham_nguyet",
+          "le_hoa"
+        ],
+        "region_ids": [
+          1,
+          7,
+          8,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}may nhờ sương sống của Băng Tâm Các hòa cùng kính nguyệt Hạo Nguyệt Hồ, hàn mạch phương bắc sau trận Hàn Triều mới êm lại được như hôm nay."
+      },
+      {
+        "id": "wfl_11_glacier_tide_brittle",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_northern_veins_brittle"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "hong_lo"
+        ],
+        "region_ids": [
+          2,
+          7,
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}dù cơn Hàn Triều đã qua, mấy lão nhân phương bắc vẫn lo lắng—thuần hàn khóa kín vết nứt băng sơn nhưng địa mạch bên dưới vẫn còn giòn lắm."
+      },
+      {
+        "id": "wfl_12_to_mo_van_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_to_mo_van_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}hôm Tô Mộ Vân kết thành tam hệ Kết Đan trên cầu Vân Kiều, cả ngọn núi Lạc Hà đều rực ánh ráng chiều—đệ tử trẻ nhắc lại vẫn còn nức lòng."
+      },
+      {
+        "id": "wfl_13_le_hoa_tam_kiem_pass",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1214_pass_pact_signed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "le_hoa",
+          "tam_kiem"
+        ],
+        "region_ids": [
+          7
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ ngày lập Ước Đá Băng ở ải tuyết, tỷ muội Lê Hoa Am và kiếm sĩ Tầm Kiếm Đường thay phiên nhau giữ đèo, không còn cảnh tự nghi kỵ nữa."
+      },
+      {
+        "id": "wfl_14_seventh_movement_shao",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tcl_seventh_movement"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phuong_minh"
+        ],
+        "region_ids": [
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}khi Tô Cẩm Loan tấu khúc thứ bảy Thiều Âm trên thềm đỏ Phượng Minh, ngay cả những trưởng lão khó tính nhất cũng phải lặng người nghe hết chín nhịp."
+      },
+      {
+        "id": "wfl_15_phoenix_ash_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_phoenix_ash_1219"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}di tích Tro Phượng ở Chúc Dung Khẩu mở cửa năm 1219 theo nhịp Thiều Âm—người ta bảo lửa cổ dưới Đan Huyệt Châu chưa bao giờ tắt hẳn."
+      },
+      {
+        "id": "wfl_16_phoenix_ash_phuong_minh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_phoenix_ruin_forged"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phuong_minh",
+          "phan_vu",
+          "le_tuyen"
+        ],
+        "region_ids": [
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}lò rèn Phượng Minh gần đây rộn tiếng búa hẳn lên; tro phượng lấy từ Chúc Dung Khẩu đủ để đúc lại mấy món pháp bảo thất truyền rồi."
+      },
+      {
+        "id": "wfl_17_jade_vessel_stabilized",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "jade_vessel_array_stabilized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam"
+        ],
+        "region_ids": [
+          7,
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}Ngọc Hồ Trận ổn định trở lại ngay ngày Bạch Ngưng Lộ bước vào Kết Đan—nhiều trưởng lão Băng Tâm cuối cùng cũng thở phào nhẹ nhõm."
+      },
+      {
+        "id": "wfl_18_sa_kinh_nhi_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_sa_kinh_nhi_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "binh_thuy",
+          "lang_dao"
+        ],
+        "region_ids": [
+          5,
+          10
+        ],
+        "tones": [],
+        "text": "{vocative_lead}người đi biển vùng nam vẫn kể chuyện Sa Kình Nhi nghe tiếng kình ngâm đáy biển mà thành tựu Kết Đan ngoài khơi Tình Sa—sóng dữ cũng hóa êm."
+      },
+      {
+        "id": "wfl_19_tca_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}Thẩm Chiếu Ảnh của Thiên Xu Tông kết thành Kết Đan song ảnh quang ám rồi; thiên hạ đều tò mò bàn tay cầm kính nhật thực ấy sau này sẽ cân đo thế nào."
+      },
+      {
+        "id": "wfl_20_lht_crimson_duel",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_lht_feud_healed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}sau trận kiếm quang của Lăng Hồng Tiêu ở biên cương tây, mối huyết thù mấy trăm năm rốt cuộc cũng khép lại trong một chén rượu mận."
+      },
+      {
+        "id": "wfl_21_tan_tu_2",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_2_held"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}hội Thập Phương Tân Tú lần thứ hai năm 1226 toàn bậc kỳ tài Kết Đan tranh phong—khí thế lứa hậu bối lần này chẳng kém gì thời các đại trưởng lão còn trẻ."
+      },
+      {
+        "id": "wfl_22_tan_tu_2_chivalrous",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_2_chivalrous"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "lac_ha",
+          "tung_dao"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}điều đáng quý nhất ở hội Tân Tú lần hai không phải ai thắng ai thua, mà là kiếm thu đúng mực—cả ba đại tông đều khen lứa Khương Trực Kiếm giữ được khí độ."
+      },
+      {
+        "id": "wfl_23_sword_rain_stele",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_sword_rain_1231"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thinh_vu"
+        ],
+        "region_ids": [
+          13,
+          18,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}chuyện bia Kiếm Vũ phương tây năm 1231 cộng hưởng giữa Lạc Hà và Thính Vũ vẫn là đề tài lạ nhất quán trà—hai tông vốn khác lối mà kiếm ý lại đồng thanh."
+      },
+      {
+        "id": "wfl_24_herb_vein_bloom",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_eastern_bloom_1236"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "tung_dao",
+          "thai_chi",
+          "thuy_vi"
+        ],
+        "region_ids": [
+          3,
+          4,
+          5
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ mùa xuân năm 1236 khi Đỗ Thanh Tiêu thổi sáo đánh thức linh mạch Tùng Đào, ruộng thuốc ba vùng đông đều xanh mướt trở lại."
+      },
+      {
+        "id": "wfl_25_solar_eclipse_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_solar_eclipse_1242"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}đêm Nhật Thực năm 1242 trời tối đen như mực giữa ban ngày, vậy mà Bắc Thần Điện vẫn giữ vững ước pháp không để cõi tu chân rối loạn."
+      },
+      {
+        "id": "wfl_26_solar_eclipse_lanterns",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_lantern_relay_famed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "cung_tinh"
+        ],
+        "region_ids": [
+          6,
+          14,
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}ai từng chứng kiến chuỗi đèn lồng tiếp sáng suốt đêm Nhật Thực 1242 đều nhớ mãi—từ Thiên Xu đến Củng Tinh Quán không một trạm gác nào tắt lửa."
+      },
+      {
+        "id": "wfl_27_tan_tu_3_torch",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_torch_passed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}đến hội Tân Tú lần ba năm 1246, lớp người năm xưa nay đã thành bậc trụ cột trao lại ngọn đuốc cho hậu bối—thế sự xoay vần thật nhanh."
+      },
+      {
+        "id": "wfl_28_tide_ruin_bells",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1248_tide_ruin_harmonized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "minh_loan",
+          "vong_trieu",
+          "binh_thuy"
+        ],
+        "region_ids": [
+          10,
+          11,
+          12
+        ],
+        "tones": [],
+        "text": "{vocative_lead}gương đồng Minh Loan hòa âm cùng tháp cổ Vọng Triều từ năm 1248 giúp thuyền buôn bờ biển tránh được bao nhiêu đợt thủy triều quái dị."
+      },
+      {
+        "id": "wfl_29_bnl_nguyen_anh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_1258_nguyen_anh_north"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "thien_xu",
+          "lac_ha"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}Bạch Ngưng Lộ độ kiếp Nguyên Anh trên Băng Bích Nhai năm 1258, tiếng chuông băng vọng tận trung nguyên—phương bắc từ nay lại thêm một vị trụ cột."
+      },
+      {
+        "id": "wfl_30_tca_nguyen_anh_pivot",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_1268_nguyen_anh_pivot"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}ngày Thẩm Chiếu Ảnh chứng đạo Nguyên Anh năm 1268, đại năng thập phương tề tựu Bắc Thần Điện—hiếm khi nào thấy các đại tông cùng ngồi chung một bàn nghị sự êm ả đến vậy."
+      },
+      {
+        "id": "wfl_31_tmv_nguyen_anh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_to_mo_van_nguyen_anh"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_bao",
+          "nam_pho"
+        ],
+        "region_ids": [
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}Tô Mộ Vân bước vào Nguyên Anh, ráng chiều Lạc Hà suốt ba ngày không tan—ngay cả khách đấu giá ở Thiên Bảo Trai cũng đứng ngoài hiên ngước nhìn."
+      },
+      {
+        "id": "wfl_32_leyline_shift_1280",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1280_leyline_stabilized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "hoa_tinh",
+          "cung_tinh",
+          "van_khoi"
+        ],
+        "region_ids": [
+          6,
+          14,
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}trận đại biến địa mạch năm 1280 suýt làm lệch hết trận đồ Bắc Đẩu; may mà Họa Tinh Đường và Củng Tinh Quán kịp vẽ lại tinh đồ giữ yên cao nguyên."
+      },
+      {
+        "id": "wfl_33_middle_league_1300",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1300_middle_league_active"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phat_y",
+          "thien_bao",
+          "chan_kim",
+          "thai_chi",
+          "lang_dao",
+          "cung_tinh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}từ Hội Minh Thập Tam Các năm 1300 ở Phất Y Cốc, các trung môn chúng ta rốt cuộc cũng có tiếng nói chung—chẳng còn phải nhìn sắc mặt đại tông mà thở nữa."
+      },
+      {
+        "id": "wfl_34_starfall_vault_1312",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1312_vault_shared"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}cổ khố Tinh Lạc trên đỉnh Ngạo Tuyết mở ra năm 1312 mà không đổ máu chia phần—nghe nói bia kiếm tiền ước pháp khắc bên trong làm không ít lão tổ giật mình."
+      },
+      {
+        "id": "wfl_35_demonic_tide_1325",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1325_demonic_tide_surged"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}cơn Triều Ma năm 1325 làm thương lộ phương nam chao đảo một phen—tới giờ người ta vẫn dè chừng mỗi khi thấy cờ Hồng Đậu và Dạ Quang đi chung đường."
+      },
+      {
+        "id": "wfl_36_golden_tide_1345",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1345_tide_endured"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}đại triều linh khí trăm năm 1345 vừa dứt, linh mạch khắp cõi đều dồi dào hẳn lên—khối trung môn nhân dịp này cũng có thêm mấy vị cao nhân chống lưng rồi."
+      }
+    ],
+    "bond_lines": [
+      {
+        "id": "bl_01_tham_chieu_anh_dao_lu",
+        "target_cast_key": "tham_chieu_anh",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}hóa ra {you} chính là đạo lữ của {target} sư tỷ! Ở Bắc Thần Điện ai cũng biết tỷ ấy soi xét tâm kính kỹ đến thế nào, lọt được vào mắt tỷ ấy thật không tầm thường."
+      },
+      {
+        "id": "bl_02_to_cam_loan_dao_lu",
+        "target_cast_key": "to_cam_loan",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "phuong_minh"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}người trong Phượng Minh Cung đều đồn {target} sư tỷ từ ngày kết làm đạo lữ với {you}, tiếng đàn Thiều Âm bên Đình Ngô Đồng cũng dịu đi mấy phần đấy."
+      },
+      {
+        "id": "bl_03_tan_tuyet_cam_dao_lu",
+        "target_cast_key": "tan_tuyet_cam",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "bang_tam"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}xưa nay {target} sư tỷ chỉ bầu bạn với tiếng đàn băng trên ải tuyết; nay thấy tỷ ấy giữ một chén trà ấm cho {you}, cả Băng Tâm Các đều mừng thầm."
+      },
+      {
+        "id": "bl_04_bach_ngung_lo_dao_lu",
+        "target_cast_key": "bach_ngung_lo",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "bang_tam"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}làm đạo lữ của {target}, hẳn {you} cũng quen với sương lạnh Hàn Giao Chử rồi? Đừng để tỷ ấy lại một mình khắc trận trên mặt băng thâu đêm nhé."
+      },
+      {
+        "id": "bl_05_trieu_xich_ha_dao_lu",
+        "target_cast_key": "trieu_xich_ha",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}ha ha, {you} chịu nổi tính kiếm bốc lửa của {target} mà còn thành đạo lữ với tỷ ấy được, đệ tử Lạc Hà ta ai cũng nể bản lĩnh của {you} ba phần!"
+      },
+      {
+        "id": "bl_06_tong_hong_tu_dao_lu",
+        "target_cast_key": "tong_hong_tu",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "hong_dau"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}khách qua Nhã Môn đều biết {target} sư tỷ khéo tính từng đồng thuế chợ đêm, duy chỉ chẳng tính thiệt hơn khi pha trà cho {you} thôi."
+      },
+      {
+        "id": "bl_07_dam_da_hoa_dao_lu",
+        "target_cast_key": "dam_da_hoa",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "da_quang"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}trên đường cát Đà Linh ai nghe danh {target} cũng rùng mình, chỉ có {you} là dám đi song hành cạnh ngọn đuốc đêm của tỷ ấy—bọn {self} xin bái phục."
+      },
+      {
+        "id": "bl_08_ngu_tich_nguyet_dao_lu",
+        "target_cast_key": "ngu_tich_nguyet",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "ham_nguyet"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}thủy triều Hạo Nguyệt Hồ biến hóa khó lường, thế mà {target} sư tỷ lại cho {you} cùng đứng bên đài Kính Bạc—trong Hàm Nguyệt Trang chưa từng có tiền lệ đâu."
+      },
+      {
+        "id": "bl_09_lam_thuy_uyen_dao_lu",
+        "target_cast_key": "lam_thuy_uyen",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thuy_vi"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}ngay cả đám báo sương và bạch hạc khó tính nhất rừng Thúy Vi cũng chịu cho {you} lại gần, đủ biết {target} sư tỷ đã giao phó tấm lòng cho {you} rồi."
+      },
+      {
+        "id": "bl_10_ve_tinh_han_dao_lu",
+        "target_cast_key": "ve_tinh_han",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}kiếm bút của {target} tiền bối xưa nay chỉ viết ước pháp dưới ánh sao, vậy mà nay trên án thư của người luôn chừa một chỗ cho {you}."
+      },
+      {
+        "id": "bl_11_ha_trieu_dao_dao_lu",
+        "target_cast_key": "ha_trieu_dao",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}trên chín khúc sông này, thuyền trưởng nào cũng kiêng mũi thương châu của {target}, vậy mà {you} lại cột được dây neo vào bến lòng của tỷ ấy!"
+      },
+      {
+        "id": "bl_12_hua_thanh_dao_dao_lu",
+        "target_cast_key": "hua_thanh_dao",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "tung_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}vườn đào cổ Tùng Đào mấy trăm năm mới gặp một người khiến {target} tiền bối ngừng tay đan lô để ngóng chờ—{you} chớ phụ tấm chân tình ấy."
+      },
+      {
+        "id": "bl_13_to_mo_van_friend",
+        "target_cast_key": "to_mo_van",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}người {target} đã coi là tri giao thì cũng là khách quý của Lạc Hà Tông. Cứ tự nhiên như ở nhà, có cần chuyển tin về Vân Kiều cứ nhắn {self} một tiếng."
+      },
+      {
+        "id": "bl_14_khuong_truc_kiem_friend",
+        "target_cast_key": "khuong_truc_kiem",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} vốn thẳng như mực thước, chẳng mấy khi kết giao bừa bãi. Đã được huynh ấy coi là bằng hữu vào sinh ra tử, {self} cũng xin tin {you} một phần."
+      },
+      {
+        "id": "bl_15_cu_van_do_friend",
+        "target_cast_key": "cu_van_do",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "van_khoi"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} đi vẽ địa đồ khắp núi sương, lần nào ghé Vân Khởi Quán cũng nhắc chuyện đồng hành cùng {you}—{you} nhớ đừng để đệ ấy mải vẽ mà quên ăn cơm nhé."
+      },
+      {
+        "id": "bl_16_tong_mac_tinh_friend",
+        "target_cast_key": "tong_mac_tinh",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "hoa_tinh"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}tính {target} lặng lẽ với cuộn lụa sao trời cả ngày, hiếm ai nói chuyện hợp ý được như {you}. Đêm nay huynh ấy đang châm đèn trên đài, {you} lên uống chén trà không?"
+      },
+      {
+        "id": "bl_17_vuong_kim_tri_friend",
+        "target_cast_key": "vuong_kim_tri",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "thien_bao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}trên sàn đấu giá Thiên Bảo Trai, {target} cân từng li từng tí không sót một xu, nhưng với {you} thì muội ấy chẳng bao giờ tính phí giới thiệu đâu!"
+      },
+      {
+        "id": "bl_18_do_thanh_tieu_friend",
+        "target_cast_key": "do_thanh_tieu",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "tung_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}đệ tử Dược Đường đều quý {you} lây từ {target}—mỗi lần {you} tới chơi, đệ ấy lại thổi sáo trúc êm hẳn khiến lửa lò chẳng dám bùng bậy."
+      },
+      {
+        "id": "bl_19_ninh_da_dang_friend",
+        "target_cast_key": "ninh_da_dang",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha",
+          "nam_pho",
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}hễ thấy bóng {you} trên bến đò là mấy người lái thuyền lại nhớ tới {target}—con bé phiêu bạt quen rồi, có người bạn đáng tin như {you} thật đáng mừng cho nó."
+      },
+      {
+        "id": "bl_20_sa_kinh_nhi_friend",
+        "target_cast_key": "sa_kinh_nhi",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "binh_thuy"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}ở Bình Thủy Môn ai cũng biết {target} ít nói chuyện bờ trên, chỉ khi nhắc đến {you} mới chịu kể chuyện sóng biển Tình Sa hồi nhỏ."
+      },
+      {
+        "id": "bl_21_tieu_lac_anh_rival",
+        "target_cast_key": "tieu_lac_anh",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{you} là đối thủ mà {target} sư tỷ nhắc tên trên diễn võ trường suốt mấy mùa qua đấy à? Kiếm ý của tỷ ấy sắc lắm, {you} nhớ đừng khinh suất."
+      },
+      {
+        "id": "bl_22_tham_tich_vu_rival",
+        "target_cast_key": "tham_tich_vu",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "thinh_vu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}đã bước vào tầm mắt cạnh tranh của {target} sư tỷ thì {self} khuyên {you} cẩn trọng từng chén trà nơi quán trọ—màn mưa Thính Vũ nghe được nhiều hơn {you} tưởng."
+      },
+      {
+        "id": "bl_23_ky_ngao_mai_rival",
+        "target_cast_key": "ky_ngao_mai",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "ngao_tuyet"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} sư tỷ ngày nào cũng mài kiếm trên bãi quặng lạnh để chờ tái đấu với {you}. Lần tới lên Ngạo Tuyết, đừng để mũi kiếm nguội nhé."
+      },
+      {
+        "id": "bl_24_phan_kinh_dao_rival",
+        "target_cast_key": "phan_kinh_dao",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}nghe nói {you} từng phân thắng bại với {target} ngoài cửa sông? Đệ ấy vẫn còn giữ vết sém trên mạn thuyền để tự nhắc mình luyện đao đấy!"
+      }
+    ],
+    "regional_rumours": [
+      {
+        "id": "rr_r01_01",
+        "region_id": 1,
+        "sect_key": "ham_nguyet",
+        "place_cid": 190,
+        "story_id": "story_her_ngu_tich_nguyet",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "dạo này trên mặt Hạo Nguyệt Hồ hay xuất hiện ánh kính bạc soi thấu đáy nước vào đêm không trăng, ngư dân bảo Hàm Nguyệt Trang đang chỉnh lại trận thủy triều"
+      },
+      {
+        "id": "rr_r01_02",
+        "region_id": 1,
+        "sect_key": "",
+        "place_cid": 200,
+        "story_id": "story_dao_lineage_soul",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "tiều phu đi lạc trong Phản Cảnh Lâm lại thấy vệt sáng hoàng hôn hắt ngược vào rừng sâu dẫn đường ra ngoài cho tới tận canh gà gáy"
+      },
+      {
+        "id": "rr_r02_01",
+        "region_id": 2,
+        "sect_key": "hong_lo",
+        "place_cid": 9,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "lò đan lửa núi ở Hồng Lô Cốc mấy đêm nay bùng ánh đỏ rực hơn thường lệ, đệ tử trong cốc đang thử tôi linh thiết bằng tuyết đầu mùa"
+      },
+      {
+        "id": "rr_r02_02",
+        "region_id": 2,
+        "sect_key": "thuy_vi",
+        "place_cid": 30,
+        "story_id": "story_dao_lineage_element",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "thương thuyền cập cảng Yên Ba Thành đều kháo nhau có kẻ tìm thấy khe nứt ngũ hành giao hội ngay bên rìa trận tịnh hải của Thúy Vi Tông"
+      },
+      {
+        "id": "rr_r03_01",
+        "region_id": 3,
+        "sect_key": "thuy_vi",
+        "place_cid": 1,
+        "story_id": "story_her_lam_thuy_uyen",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "bên gốc tùng cổ ở Thúy Vi Nhai Đường dạo này có bầy hạc xanh và báo sương tụ lại rất đông, dường như Lâm Thúy Uyển đang chọn người thử thách thú ngữ"
+      },
+      {
+        "id": "rr_r03_02",
+        "region_id": 3,
+        "sect_key": "van_khoi",
+        "place_cid": 10,
+        "story_id": "story_dao_lineage_arms",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "đạo sĩ ở Vân Khởi Quán sáng sớm ngồi thiền trên vách đá nghe thấy tiếng binh khí cổ ngân vang từ mạn rừng phía tây Thanh Loan Lĩnh"
+      },
+      {
+        "id": "rr_r04_01",
+        "region_id": 4,
+        "sect_key": "tung_dao",
+        "place_cid": 2,
+        "story_id": "story_her_hua_thanh_dao",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hương đào cổ trong viện của Hứa Thanh Đào tại Tùng Đào Cung bỗng thơm ngát bất thường, nghe đâu người đang tìm vị thuốc chữa linh mạch núi đã héo"
+      },
+      {
+        "id": "rr_r04_02",
+        "region_id": 4,
+        "sect_key": "van_hac",
+        "place_cid": 11,
+        "story_id": "story_dao_lineage_companion",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "khi đệ tử Vạn Hác Viện gảy Tùng Phong Cầm trên đỉnh đá, tiếng đàn vọng khắp vạn hẻm núi còn đánh thức cả linh thú ngủ say trong rừng sâu"
+      },
+      {
+        "id": "rr_r05_01",
+        "region_id": 5,
+        "sect_key": "thai_chi",
+        "place_cid": 12,
+        "story_id": "story_seed_diep_suong_ngai",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "ruộng linh chi bậc thang ở Thải Chi Cốc đêm nào cũng có đàn sương nga phát sáng bay là là trên mặt lá, báo hiệu mùa thuốc mới sắp trổ hoa"
+      },
+      {
+        "id": "rr_r05_02",
+        "region_id": 5,
+        "sect_key": "lang_dao",
+        "place_cid": 13,
+        "story_id": "story_dao_lineage_life",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "thủy thủ Lãng Đào Môn truyền tai nhau về một quán trà phàm trần bên bến sông Cửu Khúc, nơi khách qua đò kể lại những câu chuyện cũ trăm năm không dứt"
+      },
+      {
+        "id": "rr_r06_01",
+        "region_id": 6,
+        "sect_key": "cuu_cao",
+        "place_cid": 14,
+        "story_id": "story_tx_eclipse_arbiter",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hạc đưa thư của Cửu Cao Phái mấy hôm nay bay gấp về hướng Bắc Thần Điện, mang theo mật hàm liên quan đến kỳ quan sát nhật thực"
+      },
+      {
+        "id": "rr_r06_02",
+        "region_id": 6,
+        "sect_key": "",
+        "place_cid": 181,
+        "story_id": "story_dao_lineage_rules",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "trên đỉnh Phụ Tinh Phong hoang vắng đêm khuya vẫn có tiếng kiếm khí kim hệ rít nhẹ giữa đá lạnh như tàn dư của một tấm bia luật cổ"
+      },
+      {
+        "id": "rr_r07_01",
+        "region_id": 7,
+        "sect_key": "le_hoa",
+        "place_cid": 184,
+        "story_id": "story_her_tan_tuyet_cam",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "ni cô áo trắng trên Lê Hoa Am dạo này hay thắp đèn nghe tiếng băng cầm từ phía Băng Tâm Các vọng sang suốt những đêm tuyết đóng kín đèo"
+      },
+      {
+        "id": "rr_r07_02",
+        "region_id": 7,
+        "sect_key": "bang_tam",
+        "place_cid": 209,
+        "story_id": "story_seed_bach_ngung_lo",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "linh khí kim thủy tại Băng Phách Mạch đang dâng lạnh khác thường, chỉ những kiếm tu ngộ được sương sống mới dám bước gần cửa mạch"
+      },
+      {
+        "id": "rr_r08_01",
+        "region_id": 8,
+        "sect_key": "bang_tam",
+        "place_cid": 3,
+        "story_id": "story_her_lang_hong_tieu",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "thương đội dừng chân tại Cựu Các ngoài rìa sa mạc kể rằng có nữ kiếm khách áo đỏ vừa đổi một vò rượu mận lấy tin tức bọn cướp cát"
+      },
+      {
+        "id": "rr_r08_02",
+        "region_id": 8,
+        "sect_key": "da_quang",
+        "place_cid": 16,
+        "story_id": "story_dao_lineage_defense",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "kỵ sĩ Dạ Quang Môn tuần tra đường cát đêm qua phát hiện một cự bi cổ phòng ngự nửa chìm nửa nổi sau trận bão cát Cô Yên Mạc"
+      },
+      {
+        "id": "rr_r09_01",
+        "region_id": 9,
+        "sect_key": "trac_anh",
+        "place_cid": 17,
+        "story_id": "story_dao_lineage_element",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "đệ tử Trạc Anh Đài sáng nào cũng ra đài đá rửa dây mũ giữa sóng lạnh và bàn tán về khe nứt linh khí ngũ hành mới lộ ngoài bờ băng"
+      },
+      {
+        "id": "rr_r09_02",
+        "region_id": 9,
+        "sect_key": "bang_tam",
+        "place_cid": 48,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "quán rượu ở Tống Khách Thị vẫn giữ chén tiễn biệt cho khách phương xa đi về nam, nhắc chuyện người lữ khách vô danh biến mất từ năm 900"
+      },
+      {
+        "id": "rr_r10_01",
+        "region_id": 10,
+        "sect_key": "binh_thuy",
+        "place_cid": 18,
+        "story_id": "story_dao_lineage_soul",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "tại Khách Tương Đường của Bình Thủy Môn, người lữ khách nào mới lên đảo đêm đầu cũng được ăn cơm nóng miễn phí và nghe kể về miếu hồn kính trong sương"
+      },
+      {
+        "id": "rr_r10_02",
+        "region_id": 10,
+        "sect_key": "lac_ha",
+        "place_cid": 226,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "bên bến tàu bỏ hoang Bích Không Cảng, chiếc kim chỉ nam Viễn Ảnh Châm năm xưa vẫn quay mũi chỉ mãi về phía con thuyền cuối cùng mất tích ngoài khơi"
+      },
+      {
+        "id": "rr_r11_01",
+        "region_id": 11,
+        "sect_key": "muc_van",
+        "place_cid": 19,
+        "story_id": "story_dao_lineage_heaven",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "người nuôi linh mã ở Mục Vân Trang bảo đàn ngựa mây đêm qua cứ ngước nhìn về phía đài quan tinh cổ trên cao nguyên không chịu vào chuồng"
+      },
+      {
+        "id": "rr_r11_02",
+        "region_id": 11,
+        "sect_key": "",
+        "place_cid": 196,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "thuyền nhỏ cập Tịch Chiếu Đảo chiều muộn lại thấy thêm một ụ đá mới bên băng ghế ngắm hoàng hôn—nơi các lão nhân Lạc Hà chọn làm chốn cuối đời"
+      },
+      {
+        "id": "rr_r12_01",
+        "region_id": 12,
+        "sect_key": "thien_bao",
+        "place_cid": 20,
+        "story_id": "story_her_kim_ngoc_khe",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "kỳ đấu giá thẻ tre kín rèm ở Thiên Bảo Trai sắp mở cửa, nghe đâu có một món cổ vật thất lạc vừa khiến Kim Ngọc Khê phải tự tay gõ bàn tính vàng"
+      },
+      {
+        "id": "rr_r12_02",
+        "region_id": 12,
+        "sect_key": "lac_ha",
+        "place_cid": 50,
+        "story_id": "story_seed_vuong_kim_tri",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "trên sàn cân công cộng ở Vật Hoa Thị dạo này xuất hiện vài lá kim mặc phù mới toanh—ai làm giả giấy khế ước đều bị Vương Kim Tri vạch trần tại chỗ"
+      },
+      {
+        "id": "rr_r13_01",
+        "region_id": 13,
+        "sect_key": "lac_ha",
+        "place_cid": 4,
+        "story_id": "story_her_tieu_lac_anh",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "ngoài sân đá Cựu Hà Viện, mấy đệ tử ngoại môn đang xôn xao bàn tán buổi luận kiếm hoàng hôn của Tiêu Lạc Anh sư tỷ"
+      },
+      {
+        "id": "rr_r13_02",
+        "region_id": 13,
+        "sect_key": "nam_pho",
+        "place_cid": 21,
+        "story_id": "story_seed_ninh_da_dang",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "dưới mái rừng phong ở Nam Phố Đường, Châu Phi Vân đường chủ vừa vẽ thêm bùa dẫn sương cho mấy con đò qua sông Ngư Ca ban đêm"
+      },
+      {
+        "id": "rr_r14_01",
+        "region_id": 14,
+        "sect_key": "thien_xu",
+        "place_cid": 5,
+        "story_id": "story_tx_bridge_court",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hội nghị công đường tại Thiên Xu Tông đang căng thẳng vì một vụ tranh chấp thương ước liên vùng chuẩn bị đưa lên Thước Bình Hoành phân xử"
+      },
+      {
+        "id": "rr_r14_02",
+        "region_id": 14,
+        "sect_key": "cung_tinh",
+        "place_cid": 22,
+        "story_id": "story_seed_tham_chieu_anh",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hỗn thiên nghi Tuyền Cơ Nghi ở Củng Tinh Quán mấy đêm nay tự xoay nhẹ dù không có gió, Thẩm Bắc Thần tiền bối đã cho mời đệ tử Thiên Xu tới đối chiếu tinh tượng"
+      },
+      {
+        "id": "rr_r15_01",
+        "region_id": 15,
+        "sect_key": "thoi_tinh",
+        "place_cid": 23,
+        "story_id": "story_tx_boundary_stele",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "thợ rèn ở Thối Tinh Môn mới nung lại lò quặng sao trời Thiên Ngoại Khoáng để rèn cột mốc cho giới bi tuần mạch giữa Ngọc Hành Sơn"
+      },
+      {
+        "id": "rr_r15_02",
+        "region_id": 15,
+        "sect_key": "phat_y",
+        "place_cid": 24,
+        "story_id": "story_dao_lineage_defense",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "kiếm sĩ hộ tống của Phất Y Cốc trên đường xuống núi bảo vừa thấy một cự bi cổ chẳng ghi tên tuổi ai chắn ngang hẻm núi phía bắc"
+      },
+      {
+        "id": "rr_r16_01",
+        "region_id": 16,
+        "sect_key": "phuong_minh",
+        "place_cid": 6,
+        "story_id": "story_her_to_cam_loan",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "trên lầu Đình Ngô Đồng, tiếng tiêu Thiều Quản chiều nay nghe trầm lắng lạ thường—nghe nói Tô Cẩm Loan đang chuẩn bị cho một khúc tấu hiếm gặp"
+      },
+      {
+        "id": "rr_r16_02",
+        "region_id": 16,
+        "sect_key": "truc_thuc",
+        "place_cid": 25,
+        "story_id": "story_dao_lineage_companion",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "vườn trúc thánh ở Trúc Thực Viên năm nay trổ hạt sớm hơn lệ thường, thu hút cả bầy linh cầm từ rừng sâu bay về đậu kín ngọn trúc"
+      },
+      {
+        "id": "rr_r17_01",
+        "region_id": 17,
+        "sect_key": "le_tuyen",
+        "place_cid": 26,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "nước suối ngọt ở Tuyền Phòng dạo này trong vắt và thoang thoảng mùi dược thảo—các sư phụ nấu rượu của Lễ Tuyền Phái đang ủ mẻ thuốc mới"
+      },
+      {
+        "id": "rr_r17_02",
+        "region_id": 17,
+        "sect_key": "phuong_minh",
+        "place_cid": 41,
+        "story_id": "story_dao_lineage_rules",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "nhạc công Lai Nghi Thành vẫn bước lên chín bậc thềm mỗi bình minh tấu chín khúc nghênh phượng, dù tàu buôn ngoài vịnh đang xôn xao chuyện cổ điện luật trời"
+      },
+      {
+        "id": "rr_r18_01",
+        "region_id": 18,
+        "sect_key": "thinh_vu",
+        "place_cid": 7,
+        "story_id": "story_her_tham_tich_vu",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "trong Vũ Lâu cũ kỹ giữa rừng mưa, màn mưa tầng thượng mấy hôm nay không một giọt lọt vào án thư—Thẩm Tịch Vũ hẳn đang tiếp mật sứ từ nam tới"
+      },
+      {
+        "id": "rr_r18_02",
+        "region_id": 18,
+        "sect_key": "hong_dau",
+        "place_cid": 27,
+        "story_id": "story_dao_lineage_arts",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "ở Nhã Môn trên đường rừng, Liễu Đa Thải vẫn rót đúng một chén trà cho mỗi vị khách ghé qua để thử xem ai đủ nhã ý bước vào đình lục nghệ dưới trăng"
+      },
+      {
+        "id": "rr_r19_01",
+        "region_id": 19,
+        "sect_key": "xuyen_lam",
+        "place_cid": 28,
+        "story_id": "story_seed_chuong_vu_cam",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hướng dẫn viên của Xuyên Lâm Môn dạo này hay dặn khách đi rừng đêm chú ý tiếng bước chân dưới hiên mưa quanh ranh giới Thính Vũ Lâu"
+      },
+      {
+        "id": "rr_r19_02",
+        "region_id": 19,
+        "sect_key": "thu_phan",
+        "place_cid": 230,
+        "story_id": "story_dao_lineage_arms",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "đệ tử Thu Phần Các giữ mộ cổ quanh Lôi Trạch đêm thu lại nghe tiếng u linh ngâm câu thơ cũ lẫn với tiếng gió rít qua bia kiếm đao"
+      },
+      {
+        "id": "rr_r20_01",
+        "region_id": 20,
+        "sect_key": "phan_vu",
+        "place_cid": 29,
+        "story_id": "story_dao_lineage_craft",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "trên bãi khe lưu huỳnh ở Phần Vũ Đường, đám đệ tử luyện thể đang tụ quanh miệng lò cổ tìm dấu vết của di chỉ Cửu Lô Công Tượng"
+      },
+      {
+        "id": "rr_r20_02",
+        "region_id": 20,
+        "sect_key": "phuong_minh",
+        "place_cid": 44,
+        "story_id": "story_her2_cross_flame_sunset",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "năm phường thợ men ngói ở Ngũ Thải Thành vừa cá cược xem ngói nhà nào sáng bóng hơn sau bão, lại nghe đồn có kiếm khách Lạc Hà sắp tới luận đạo với người Phượng Minh"
+      }
+    ]
+  },
+  "en": {
+    "world_flag_lines": [
+      {
+        "id": "wfl_01_eclipse_array_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_early_resolved"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}folk across the realm still speak of Bắc Thần Hall's Solar Array in 1207—how one umbral angle shifted the whole balance."
+      },
+      {
+        "id": "wfl_02_eclipse_array_thien_xu",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_humane_eclipse"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}ever since Thẩm Chiếu Ảnh unlocked that umbral angle in the Solar Array, {sect} disciples have understood Grand Arbiter Từ Nhật Minh's lesson: strict law need not be merciless."
+      },
+      {
+        "id": "wfl_03_tan_tu_1_harmony",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_1_harmony"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1206 Rising Stars Assembly at Thiên Quyền Market is hard to forget—eclipse mirror and crimson dusk shining side by side on one stage."
+      },
+      {
+        "id": "wfl_04_tan_tu_1_fierce",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_1_fierce"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_xu"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}after the First Rising Stars Assembly, Triệu Xích Hà's twilight blade put every young prodigy on notice—one sunset stroke claimed the whole stage."
+      },
+      {
+        "id": "wfl_05_bnl_living_rime",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "bnl_truc_co_living_rime"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam"
+        ],
+        "region_ids": [
+          7,
+          8,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}since Bạch Ngưng Lộ sealed the warm vein with living rime at Băng Tâm Pavilion, the frost here no longer bites past all living breath."
+      },
+      {
+        "id": "wfl_06_da_quang_desert_truce",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1208_desert_truce_held"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "da_quang",
+          "bang_tam"
+        ],
+        "region_ids": [
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the night-torch mercy pact on the Đà Linh sand road still holds; caravans crossing Cô Yên Desert fear midnight sabers far less now."
+      },
+      {
+        "id": "wfl_07_ndd_ferry_network",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ndd_ferry_network"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          13,
+          18,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}on thick-fog nights along the Ngư Ca River, boatmen still watch for Ninh Dạ Đăng's shadow lantern to steer clear of shoals and ambushers."
+      },
+      {
+        "id": "wfl_08_chan_kim_ore_pact",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1211_ore_pact"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "chan_kim",
+          "thoi_tinh"
+        ],
+        "region_ids": [
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}since the joint assay of the star-iron seam at Thiên Ngoại Mine, the smithies of Chân Kim and Thối Tinh no longer come to blows over fallen star-ore."
+      },
+      {
+        "id": "wfl_09_glacier_tide_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_glacier_tide_1213"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1213 Northern Glacier Cold-Tide froze northern lakes solid—the whole continent watched to see if Băng Tâm Pavilion could hold the earth veins."
+      },
+      {
+        "id": "wfl_10_glacier_tide_bang_tam",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_northern_veins_harmonized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "ham_nguyet",
+          "le_hoa"
+        ],
+        "region_ids": [
+          1,
+          7,
+          8,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}thanks to Băng Tâm's living rime harmonized with Hạo Nguyệt Lake's moon mirrors, our northern ice veins settled cleanly after the Cold-Tide."
+      },
+      {
+        "id": "wfl_11_glacier_tide_brittle",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_northern_veins_brittle"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "hong_lo"
+        ],
+        "region_ids": [
+          2,
+          7,
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}even with the Cold-Tide past, northern elders remain uneasy—sealing the glacial fault in sheer frost left the deeper spirit veins brittle."
+      },
+      {
+        "id": "wfl_12_to_mo_van_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_to_mo_van_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the day Tô Mộ Vân forged tri-element Core Formation on Cloud Bridge, all of Lạc Hà's peaks glowed with sunset light—our juniors still speak of it with pride."
+      },
+      {
+        "id": "wfl_13_le_hoa_tam_kiem_pass",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1214_pass_pact_signed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "le_hoa",
+          "tam_kiem"
+        ],
+        "region_ids": [
+          7
+        ],
+        "tones": [],
+        "text": "{vocative_lead}since the Ice-Cairn Pact at the snow pass, Lê Hoa's sisters and Tầm Kiếm's bladesmen share the watch without old suspicion."
+      },
+      {
+        "id": "wfl_14_seventh_movement_shao",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tcl_seventh_movement"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phuong_minh"
+        ],
+        "region_ids": [
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}when Tô Cẩm Loan unveiled the Seventh Shao Movement on Phượng Minh's vermilion steps, even the sternest elders stood silent through all nine cadences."
+      },
+      {
+        "id": "wfl_15_phoenix_ash_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_phoenix_ash_1219"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the Phoenix-Ash Ruin at Chúc Dung Vent opened to Shao cadence in 1219—folk say the ancient fire beneath Đan Huyệt Châu never truly died."
+      },
+      {
+        "id": "wfl_16_phoenix_ash_phuong_minh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_phoenix_ruin_forged"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phuong_minh",
+          "phan_vu",
+          "le_tuyen"
+        ],
+        "region_ids": [
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}Phượng Minh's forges have been ringing day and night; embers drawn from Chúc Dung Vent are enough to rekindle lost heirloom artifacts."
+      },
+      {
+        "id": "wfl_17_jade_vessel_stabilized",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "jade_vessel_array_stabilized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam"
+        ],
+        "region_ids": [
+          7,
+          8
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the Jade Vessel Array steadied the very day Bạch Ngưng Lộ attained Core Formation—more than a few Băng Tâm elders finally breathed easy."
+      },
+      {
+        "id": "wfl_18_sa_kinh_nhi_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_sa_kinh_nhi_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "binh_thuy",
+          "lang_dao"
+        ],
+        "region_ids": [
+          5,
+          10
+        ],
+        "tones": [],
+        "text": "{vocative_lead}seafarers along the storm-tossed coast still tell how Sa Kình Nhi heard the deep-sea whale chorus off Tình Sa and reached Core Formation—calming even wild swells."
+      },
+      {
+        "id": "wfl_19_tca_ket_dan",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_tca_ket_dan"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}Thẩm Chiếu Ảnh of Thiên Xu Sect has condensed a dual light-and-shade Golden Core; the whole realm wonders how those eclipse-mirror hands will weigh future compacts."
+      },
+      {
+        "id": "wfl_20_lht_crimson_duel",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_lht_feud_healed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}after Lăng Hồng Tiêu's crimson-cloud duel on the western border, a centuries-old blood feud finally closed over a single cup of plum wine."
+      },
+      {
+        "id": "wfl_21_tan_tu_2",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_2_held"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1226 Second Rising Stars Assembly pitted prime Core Formation prodigies against one another—this generation's spirit rivals the grand elders in their youth."
+      },
+      {
+        "id": "wfl_22_tan_tu_2_chivalrous",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_tan_tu_2_chivalrous"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "lac_ha",
+          "tung_dao"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}what mattered most at the Second Rising Stars Assembly was not who won, but blades checked in time—all three great sects praised Khương Trực Kiếm's cohort for their chivalry."
+      },
+      {
+        "id": "wfl_23_sword_rain_stele",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_sword_rain_1231"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thinh_vu"
+        ],
+        "region_ids": [
+          13,
+          18,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1231 resonance at the Western Sword-Rain Stele between Lạc Hà and Thính Vũ remains the strangest talk of every teahouse—two opposite sects answering with one sword note."
+      },
+      {
+        "id": "wfl_24_herb_vein_bloom",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_eastern_bloom_1236"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "tung_dao",
+          "thai_chi",
+          "thuy_vi"
+        ],
+        "region_ids": [
+          3,
+          4,
+          5
+        ],
+        "tones": [],
+        "text": "{vocative_lead}ever since spring 1236, when Đỗ Thanh Tiêu's flute reawakened Tùng Đào's spirit vein, herb terraces across all three eastern regions have bloomed anew."
+      },
+      {
+        "id": "wfl_25_solar_eclipse_global",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_solar_eclipse_1242"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}during the 1242 Solar Eclipse, noon turned pitch black across the continent, yet Bắc Thần Hall held the Compact steady and kept the cultivation world from panic."
+      },
+      {
+        "id": "wfl_26_solar_eclipse_lanterns",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_lantern_relay_famed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "cung_tinh"
+        ],
+        "region_ids": [
+          6,
+          14,
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}none who saw the lantern relay through the 1242 Eclipse will forget it—from Thiên Xu to Củng Tinh Observatory, not a single watch-post let its flame go dark."
+      },
+      {
+        "id": "wfl_27_tan_tu_3_torch",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_torch_passed"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}by the Third Rising Stars Assembly in 1246, the youths of old stood as pillars passing the torch to new juniors—how swiftly a generation turns."
+      },
+      {
+        "id": "wfl_28_tide_ruin_bells",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1248_tide_ruin_harmonized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "minh_loan",
+          "vong_trieu",
+          "binh_thuy"
+        ],
+        "region_ids": [
+          10,
+          11,
+          12
+        ],
+        "tones": [],
+        "text": "{vocative_lead}ever since Minh Loan's bronze mirrors harmonized the sunken Tide-Tower in 1248, coastal merchant junks have weathered far fewer freak storm surges."
+      },
+      {
+        "id": "wfl_29_bnl_nguyen_anh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_1258_nguyen_anh_north"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "thien_xu",
+          "lac_ha"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}when Bạch Ngưng Lộ ascended to Nascent Soul atop Ice Wall Cliff in 1258, the frost-bells echoed to the central plains—the north has gained a towering pillar."
+      },
+      {
+        "id": "wfl_30_tca_nguyen_anh_pivot",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "arc_1268_nguyen_anh_pivot"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}when Thẩm Chiếu Ảnh attained Nascent Soul in 1268, mighty elders from all ten directions gathered at Bắc Thần Hall—rarely have the Great Sects sat in summit so calmly."
+      },
+      {
+        "id": "wfl_31_tmv_nguyen_anh",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_ex_to_mo_van_nguyen_anh"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_bao",
+          "nam_pho"
+        ],
+        "region_ids": [
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}when Tô Mộ Vân ascended to Nascent Soul, sunset clouds lingered three days over Lạc Hà—even bidders at Thiên Bảo Hall stepped out onto the eaves to watch."
+      },
+      {
+        "id": "wfl_32_leyline_shift_1280",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1280_leyline_stabilized"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "hoa_tinh",
+          "cung_tinh",
+          "van_khoi"
+        ],
+        "region_ids": [
+          6,
+          14,
+          15
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the great 1280 leyline shift nearly threw every Dipper formation out of alignment; luckily Họa Tinh Hall and Củng Tinh Observatory recalibrated the star-charts in time."
+      },
+      {
+        "id": "wfl_33_middle_league_1300",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1300_middle_league_active"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "phat_y",
+          "thien_bao",
+          "chan_kim",
+          "thai_chi",
+          "lang_dao",
+          "cung_tinh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}since the 1300 Thirteen-Pavilion League at Phất Y Valley, our middle houses finally speak with one voice—no longer waiting on Great Sect pleasure for every breath."
+      },
+      {
+        "id": "wfl_34_starfall_vault_1312",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1312_vault_shared"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}when the ancient Starfall Vault atop Ngạo Tuyết Peak was unsealed without bloodshed in 1312, the pre-Compact sword steles inside startled more than a few Grand Elders."
+      },
+      {
+        "id": "wfl_35_demonic_tide_1325",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1325_demonic_tide_surged"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1325 Demonic Tide shook every southern trade road—even now merchants tense whenever Crimson Bean and Night-Glow banners travel together."
+      },
+      {
+        "id": "wfl_36_golden_tide_1345",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "ov_cr_1345_tide_endured"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}now that the 1345 century spirit-tide has passed, spirit veins across the continent run richer than ever—and the middle sects have gained formidable elders to match."
+      }
+    ],
+    "bond_lines": [
+      {
+        "id": "bl_01_tham_chieu_anh_dao_lu",
+        "target_cast_key": "tham_chieu_anh",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}so you are {target}'s Dao Companion! Everyone at Bắc Thần Hall knows how exacting her mirror-sense is—winning her trust is no small feat."
+      },
+      {
+        "id": "bl_02_to_cam_loan_dao_lu",
+        "target_cast_key": "to_cam_loan",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "phuong_minh"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}all of Phượng Minh Palace whispers that since {target} became your Dao Companion, even her Shao cadences at the Wutong Court have grown gentler."
+      },
+      {
+        "id": "bl_03_tan_tuyet_cam_dao_lu",
+        "target_cast_key": "tan_tuyet_cam",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "bang_tam"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}for years {target} kept company only with her frost-zither on the snow pass; seeing her keep a warm cup of tea for you gladdens all of Băng Tâm Pavilion."
+      },
+      {
+        "id": "bl_04_bach_ngung_lo_dao_lu",
+        "target_cast_key": "bach_ngung_lo",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "bang_tam"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}as {target}'s Dao Companion, you must be well used to Hàn Giao Chử's frost by now. Just do not let her stay out carving lake-ice formations alone all night."
+      },
+      {
+        "id": "bl_05_trieu_xich_ha_dao_lu",
+        "target_cast_key": "trieu_xich_ha",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}hah—to weather {target}'s fiery sword-temper and become her Dao Companion, you have earned three parts respect from every disciple in Lạc Hà!"
+      },
+      {
+        "id": "bl_06_tong_hong_tu_dao_lu",
+        "target_cast_key": "tong_hong_tu",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "hong_dau"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}every guest at the Gracious Door knows {target} tallies night-market tolls to the last grain—except when she pours tea for you without counting the cost."
+      },
+      {
+        "id": "bl_07_dam_da_hoa_dao_lu",
+        "target_cast_key": "dam_da_hoa",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "da_quang"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}on the Đà Linh sand road, folk tremble at {target}'s name, yet you walk calmly beside her night-torch—I salute your nerve."
+      },
+      {
+        "id": "bl_08_ngu_tich_nguyet_dao_lu",
+        "target_cast_key": "ngu_tich_nguyet",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "ham_nguyet"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}Hạo Nguyệt Lake's tides are treacherous to read, yet {target} lets you stand beside her Silver Mirror—there is no precedent for that in Hàm Nguyệt."
+      },
+      {
+        "id": "bl_09_lam_thuy_uyen_dao_lu",
+        "target_cast_key": "lam_thuy_uyen",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thuy_vi"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}even the sharpest mist-leopards and emerald cranes in Thúy Vi's groves let you draw near—proof enough that {target} has entrusted her heart to you."
+      },
+      {
+        "id": "bl_10_ve_tinh_han_dao_lu",
+        "target_cast_key": "ve_tinh_han",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}elder {target}'s starlight brush once drafted only Compact decrees—yet now her desk always keeps a seat clear for you."
+      },
+      {
+        "id": "bl_11_ha_trieu_dao_dao_lu",
+        "target_cast_key": "ha_trieu_dao",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}across all nine river bends, every skipper fears {target}'s pearl-spear—yet you managed to moor your skiff beside her heart!"
+      },
+      {
+        "id": "bl_12_hua_thanh_dao_dao_lu",
+        "target_cast_key": "hua_thanh_dao",
+        "tie_kinds": [
+          "dao_lu"
+        ],
+        "speaker_sect_keys": [
+          "tung_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}in three centuries of Tùng Đào's peach cloister, {target} has never paused her elixir furnace to wait for anyone until you—do not take that devotion lightly."
+      },
+      {
+        "id": "bl_13_to_mo_van_friend",
+        "target_cast_key": "to_mo_van",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}anyone {target} calls a sworn friend is an honored guest of Lạc Hà Sect. Make yourself at home—if you need word sent up to Cloud Bridge, tell me."
+      },
+      {
+        "id": "bl_14_khuong_truc_kiem_friend",
+        "target_cast_key": "khuong_truc_kiem",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "thien_xu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} is straight as a plumb line and rarely offers friendship lightly. Since he counts you a trusted ally, I extend you that same trust."
+      },
+      {
+        "id": "bl_15_cu_van_do_friend",
+        "target_cast_key": "cu_van_do",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "van_khoi"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}whenever {target} returns to Vân Khởi Abbey from mapping misty peaks, he speaks fondly of travelling with you—just remind him to eat when he gets lost in his charts."
+      },
+      {
+        "id": "bl_16_tong_mac_tinh_friend",
+        "target_cast_key": "tong_mac_tinh",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "hoa_tinh"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} spends whole days silent over his soot-silk star scrolls and rarely warms to anyone as he has to you. His lantern is lit on the terrace—care to join him for tea?"
+      },
+      {
+        "id": "bl_17_vuong_kim_tri_friend",
+        "target_cast_key": "vuong_kim_tri",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "thien_bao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}on Thiên Bảo Hall's auction floor, {target} weighs every copper to the grain—yet for a sworn friend like you, she never charges a broker's fee!"
+      },
+      {
+        "id": "bl_18_do_thanh_tieu_friend",
+        "target_cast_key": "do_thanh_tieu",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "tung_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}everyone at the Pill Room likes you for {target}'s sake—whenever you visit, his bamboo flute calms down and even the furnace flames behave."
+      },
+      {
+        "id": "bl_19_ninh_da_dang_friend",
+        "target_cast_key": "ninh_da_dang",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha",
+          "nam_pho",
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}seeing you at the ferry landing always reminds the boatmen of {target}—she has drifted alone so long that having a steadfast friend like you is a true blessing."
+      },
+      {
+        "id": "bl_20_sa_kinh_nhi_friend",
+        "target_cast_key": "sa_kinh_nhi",
+        "tie_kinds": [
+          "friend",
+          "ket_nghia"
+        ],
+        "speaker_sect_keys": [
+          "binh_thuy"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}at Bình Thủy Gate everyone knows {target} rarely speaks of the shore, yet when your name comes up she even shares tales of her childhood off Tình Sa."
+      },
+      {
+        "id": "bl_21_tieu_lac_anh_rival",
+        "target_cast_key": "tieu_lac_anh",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "lac_ha"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}so you are the rival {target} keeps naming on the sparring terrace? Her sunset edge is razor-sharp—do not take her lightly."
+      },
+      {
+        "id": "bl_22_tham_tich_vu_rival",
+        "target_cast_key": "tham_tich_vu",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "thinh_vu"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}if you have stepped into {target}'s sights as a rival, I advise watching every cup poured at roadside inns—Thính Vũ's rain-screen hears more than you think."
+      },
+      {
+        "id": "bl_23_ky_ngao_mai_rival",
+        "target_cast_key": "ky_ngao_mai",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "ngao_tuyet"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}{target} hones her blade on the frozen ore tailings every day waiting for a rematch with you. Next time you climb Ngạo Tuyết, bring a sharp edge."
+      },
+      {
+        "id": "bl_24_phan_kinh_dao_rival",
+        "target_cast_key": "phan_kinh_dao",
+        "tie_kinds": [
+          "rival"
+        ],
+        "speaker_sect_keys": [
+          "lang_dao"
+        ],
+        "verbs": [
+          "greet"
+        ],
+        "results": [
+          "accept"
+        ],
+        "text": "{vocative_lead}word is you crossed blades with {target} out by the river mouth? He still keeps the scorch-mark on his gunwale to remind himself to train harder!"
+      }
+    ],
+    "regional_rumours": [
+      {
+        "id": "rr_r01_01",
+        "region_id": 1,
+        "sect_key": "ham_nguyet",
+        "place_cid": 190,
+        "story_id": "story_her_ngu_tich_nguyet",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "silver mirror-light has been skimming deep beneath Hạo Nguyệt Lake on moonless nights, as if Hàm Nguyệt Manor were resetting its nocturnal tide-arrays"
+      },
+      {
+        "id": "rr_r01_02",
+        "region_id": 1,
+        "sect_key": "",
+        "place_cid": 200,
+        "story_id": "story_dao_lineage_soul",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "lost woodcutters in Phản Cảnh Forest are still following that returning twilight glow that lingers through the deep woods until first cockcrow"
+      },
+      {
+        "id": "rr_r02_01",
+        "region_id": 2,
+        "sect_key": "hong_lo",
+        "place_cid": 9,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the volcanic elixir furnace at Hồng Lô Valley has burned brighter than usual these past nights while initiates quench spirit-iron in early snow"
+      },
+      {
+        "id": "rr_r02_02",
+        "region_id": 2,
+        "sect_key": "thuy_vi",
+        "place_cid": 30,
+        "story_id": "story_dao_lineage_element",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "merchant junks docking at Yên Ba City whisper of a five-phase convergence rift opening just beyond Thúy Vi Sect's sea-clearing formation"
+      },
+      {
+        "id": "rr_r03_01",
+        "region_id": 3,
+        "sect_key": "thuy_vi",
+        "place_cid": 1,
+        "story_id": "story_her_lam_thuy_uyen",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "emerald cranes and mist-leopards have been gathering around the founder's pine at Thúy Vi Cliff Hall, as though Lâm Thúy Uyển is testing a worthy visitor"
+      },
+      {
+        "id": "rr_r03_02",
+        "region_id": 3,
+        "sect_key": "van_khoi",
+        "place_cid": 10,
+        "story_id": "story_dao_lineage_arms",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "hermits meditating on the overhang at Vân Khởi Abbey at dawn heard ancient blades humming from a weapon mound on Thanh Loan Ridge's western flank"
+      },
+      {
+        "id": "rr_r04_01",
+        "region_id": 4,
+        "sect_key": "tung_dao",
+        "place_cid": 2,
+        "story_id": "story_her_hua_thanh_dao",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "ancient peach blossoms in Hứa Thanh Đào's cloister at Tùng Đào Palace have turned unusually fragrant while she seeks a cure for a withered mountain spirit vein"
+      },
+      {
+        "id": "rr_r04_02",
+        "region_id": 4,
+        "sect_key": "van_hac",
+        "place_cid": 11,
+        "story_id": "story_dao_lineage_companion",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "when Vạn Hác Academy disciples pluck the Pine-Wind Zither atop their spire, the echoes across ten thousand ravines wake spirit beasts deep in the pines"
+      },
+      {
+        "id": "rr_r05_01",
+        "region_id": 5,
+        "sect_key": "thai_chi",
+        "place_cid": 12,
+        "story_id": "story_seed_diep_suong_ngai",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "luminous frost-moths have been hovering low over Thải Chi Valley's spirit-herb terraces each night, heralding a rare night-blossom harvest"
+      },
+      {
+        "id": "rr_r05_02",
+        "region_id": 5,
+        "sect_key": "lang_dao",
+        "place_cid": 13,
+        "story_id": "story_dao_lineage_life",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "Lãng Đào boatmen pass word of a quiet mortal tea pavilion along the Nine-Bend River where ferry passengers trade century-old tales over a single pot"
+      },
+      {
+        "id": "rr_r06_01",
+        "region_id": 6,
+        "sect_key": "cuu_cao",
+        "place_cid": 14,
+        "story_id": "story_tx_eclipse_arbiter",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "dispatch cranes from Cửu Cao Sect have been flying hard toward Bắc Thần Hall bearing sealed writs tied to the coming eclipse watch"
+      },
+      {
+        "id": "rr_r06_02",
+        "region_id": 6,
+        "sect_key": "",
+        "place_cid": 181,
+        "story_id": "story_dao_lineage_rules",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "late at night on unclaimed Phụ Tinh Peak, crisp Metal-qi still whispers through the starlit stones as if echoing a broken heavenly law tablet"
+      },
+      {
+        "id": "rr_r07_01",
+        "region_id": 7,
+        "sect_key": "le_hoa",
+        "place_cid": 184,
+        "story_id": "story_her_tan_tuyet_cam",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the white-robed nuns of Lê Hoa Hermitage have kept their lamps lit through snowbound nights, listening to frost-zither notes drifting across from Băng Tâm Pavilion"
+      },
+      {
+        "id": "rr_r07_02",
+        "region_id": 7,
+        "sect_key": "bang_tam",
+        "place_cid": 209,
+        "story_id": "story_seed_bach_ngung_lo",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "glacial Metal-Water qi at Băng Phách Vein has surged fiercely enough to freeze an unguarded breath, turning back all but disciplined ice cultivators"
+      },
+      {
+        "id": "rr_r08_01",
+        "region_id": 8,
+        "sect_key": "bang_tam",
+        "place_cid": 3,
+        "story_id": "story_her_lang_hong_tieu",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "caravans resting at Cựu Các on the desert rim tell of a crimson-clad swordswoman who just traded a jar of plum wine for news of sand-road raiders"
+      },
+      {
+        "id": "rr_r08_02",
+        "region_id": 8,
+        "sect_key": "da_quang",
+        "place_cid": 16,
+        "story_id": "story_dao_lineage_defense",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "Night-Glow riders patrolling the sand road after yesterday's gale spotted an ancient bastion monolith half-uncovered by shifting desert dunes"
+      },
+      {
+        "id": "rr_r09_01",
+        "region_id": 9,
+        "sect_key": "trac_anh",
+        "place_cid": 17,
+        "story_id": "story_dao_lineage_element",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "initiates of Trạc Anh Terrace scrubbing their hat-cords in the icy surf at dawn have been buzzing about a five-phase rift revealed along the frost coast"
+      },
+      {
+        "id": "rr_r09_02",
+        "region_id": 9,
+        "sect_key": "bang_tam",
+        "place_cid": 48,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "taverns in Tống Khách Market still pour a parting cup for southbound travellers, recalling the unnamed wanderer who vanished down the south road in 900"
+      },
+      {
+        "id": "rr_r10_01",
+        "region_id": 10,
+        "sect_key": "binh_thuy",
+        "place_cid": 18,
+        "story_id": "story_dao_lineage_soul",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "at Bình Thủy's Strangers' Hall, every newcomer still gets a free night's lodging and hears sailors' whispers of a fog-shrouded soul mirror shrine"
+      },
+      {
+        "id": "rr_r10_02",
+        "region_id": 10,
+        "sect_key": "lac_ha",
+        "place_cid": 226,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "at abandoned Bích Không Harbor, the ancient Distant-Shadow Needle compass still points stubbornly toward the last hull that cleared port before vanishing"
+      },
+      {
+        "id": "rr_r11_01",
+        "region_id": 11,
+        "sect_key": "muc_van",
+        "place_cid": 19,
+        "story_id": "story_dao_lineage_heaven",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "wranglers at Mục Vân Manor say the cloud-maned spirit steeds refused their stalls last night, staring fixedly toward an ancient star-wheel observatory on the plain"
+      },
+      {
+        "id": "rr_r11_02",
+        "region_id": 11,
+        "sect_key": "",
+        "place_cid": 196,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "skiffs landing at Tịch Chiếu Island at dusk found one more stone cairn beside the sunset bench where aging Lạc Hà elders go to watch their final evening"
+      },
+      {
+        "id": "rr_r12_01",
+        "region_id": 12,
+        "sect_key": "thien_bao",
+        "place_cid": 20,
+        "story_id": "story_her_kim_ngoc_khe",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "another sealed-screen silver-tally auction is opening at Thiên Bảo Hall, and a stolen heirloom has Kim Ngọc Khê working her golden abacus in person"
+      },
+      {
+        "id": "rr_r12_02",
+        "region_id": 12,
+        "sect_key": "lac_ha",
+        "place_cid": 50,
+        "story_id": "story_seed_vuong_kim_tri",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "fresh golden-ink tally seals have been turning up on the public steelyard at Vật Hoa Market, catching forged deeds red-handed under Vương Kim Tri's eye"
+      },
+      {
+        "id": "rr_r13_01",
+        "region_id": 13,
+        "sect_key": "lac_ha",
+        "place_cid": 4,
+        "story_id": "story_her_tieu_lac_anh",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "outer disciples in the courtyard of the Old Glow Court are abuzz over Senior Sister Tiêu Lạc Anh's coming sunset-edge sword duel"
+      },
+      {
+        "id": "rr_r13_02",
+        "region_id": 13,
+        "sect_key": "nam_pho",
+        "place_cid": 21,
+        "story_id": "story_seed_ninh_da_dang",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "beneath the maple canopy at Nam Phố Hall, Hall-Mistress Châu Phi Vân has been painting fresh fog-parting talismans for night ferries on the Ngư Ca River"
+      },
+      {
+        "id": "rr_r14_01",
+        "region_id": 14,
+        "sect_key": "thien_xu",
+        "place_cid": 5,
+        "story_id": "story_tx_bridge_court",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "talk inside Thiên Xu Sect's council hall is tense over an inter-regional trade writ soon to be weighed before the Level Beam"
+      },
+      {
+        "id": "rr_r14_02",
+        "region_id": 14,
+        "sect_key": "cung_tinh",
+        "place_cid": 22,
+        "story_id": "story_seed_tham_chieu_anh",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the armillary sphere at Củng Tinh Observatory has been turning on still nights, prompting Master Thẩm Bắc Thần to summon Thiên Xu scribes to check the stars"
+      },
+      {
+        "id": "rr_r15_01",
+        "region_id": 15,
+        "sect_key": "thoi_tinh",
+        "place_cid": 23,
+        "story_id": "story_tx_boundary_stele",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "smiths at Thối Tinh Gate have stoked their star-iron hearth anew to forge boundary markers for the patrol steles across Ngọc Hành Mountain"
+      },
+      {
+        "id": "rr_r15_02",
+        "region_id": 15,
+        "sect_key": "phat_y",
+        "place_cid": 24,
+        "story_id": "story_dao_lineage_defense",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "escort bladesmen riding out from Phất Y Valley report spotting an unnamed ancient bastion monolith guarding a narrow gorge to the north"
+      },
+      {
+        "id": "rr_r16_01",
+        "region_id": 16,
+        "sect_key": "phuong_minh",
+        "place_cid": 6,
+        "story_id": "story_her_to_cam_loan",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "from the eaves of the Wutong Court, Shao flute notes carried an unusually solemn tone this evening—folk say Tô Cẩm Loan is preparing a rare movement"
+      },
+      {
+        "id": "rr_r16_02",
+        "region_id": 16,
+        "sect_key": "truc_thuc",
+        "place_cid": 25,
+        "story_id": "story_dao_lineage_companion",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the sacred phoenix-bamboo groves at Trúc Thực Garden have seeded early this season, drawing flocks of rare spirit birds down from the deep canopy"
+      },
+      {
+        "id": "rr_r17_01",
+        "region_id": 17,
+        "sect_key": "le_tuyen",
+        "place_cid": 26,
+        "story_id": "",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the sweet spring at Tuyền Phòng has been running crystal-clear with a faint herbal scent while Lễ Tuyền's wine-masters steep a new healing vintage"
+      },
+      {
+        "id": "rr_r17_02",
+        "region_id": 17,
+        "sect_key": "phuong_minh",
+        "place_cid": 41,
+        "story_id": "story_dao_lineage_rules",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "court musicians in Lai Nghi City still climb the nine steps at dawn to chime the nine-fold welcome, even as harbor crews gossip of an ancient law-tablet shrine nearby"
+      },
+      {
+        "id": "rr_r18_01",
+        "region_id": 18,
+        "sect_key": "thinh_vu",
+        "place_cid": 7,
+        "story_id": "story_her_tham_tich_vu",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "inside the old Rain Tower in the forest, not a drop pierces the upper rain-screen—word is Thẩm Tịch Vũ is receiving coded dispatches from the south"
+      },
+      {
+        "id": "rr_r18_02",
+        "region_id": 18,
+        "sect_key": "hong_dau",
+        "place_cid": 27,
+        "story_id": "story_dao_lineage_arts",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "at the Gracious Door on the forest road, Liễu Đa Thải still pours each traveller a single cup of tea to judge who is fit for the moonlit pavilion of the six arts"
+      },
+      {
+        "id": "rr_r19_01",
+        "region_id": 19,
+        "sect_key": "xuyen_lam",
+        "place_cid": 28,
+        "story_id": "story_seed_chuong_vu_cam",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "Xuyên Lâm's jungle guides have been warning night travellers to listen closely for quiet footsteps beneath rain-eaves along the Thính Vũ border"
+      },
+      {
+        "id": "rr_r19_02",
+        "region_id": 19,
+        "sect_key": "thu_phan",
+        "place_cid": 230,
+        "story_id": "story_dao_lineage_arms",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "grave-wardens at Thu Phần Pavilion keeping watch over Lôi Trạch's old mounds heard lingering spirits humming forgotten verses beside an ancient weapon stele"
+      },
+      {
+        "id": "rr_r20_01",
+        "region_id": 20,
+        "sect_key": "phan_vu",
+        "place_cid": 29,
+        "story_id": "story_dao_lineage_craft",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "atop the sulfur vent-field at Phần Vũ Hall, fiery body-cultivators have gathered around an old kiln mouth hunting traces of the Nine-Furnace Artisan Remnant"
+      },
+      {
+        "id": "rr_r20_02",
+        "region_id": 20,
+        "sect_key": "phuong_minh",
+        "place_cid": 44,
+        "story_id": "story_her2_cross_flame_sunset",
+        "requires_flags": [],
+        "forbidden_flags": [],
+        "text": "the five glaze-guilds of Ngũ Thải City had barely settled their post-monsoon roof-tile wager when word arrived of a Lạc Hà duelist coming to meet Phượng Minh's flame"
+      }
+    ]
+  }
+}

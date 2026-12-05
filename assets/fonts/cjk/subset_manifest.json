@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "stats": {
-    "name_han_entries": 5853,
+    "name_han_entries": 5869,
     "name_han_codepoints": 1498,
     "data_cjk_codepoints": 1579,
     "ui_cjk_codepoints": 51,
@@ -14,5 +14,5 @@
   "glyph_count_covered": 1613,
   "size_bytes": 1448132,
   "budget_bytes": 4194304,
-  "sha256": "40fc9627d6ed32f13fa986dd4ce05266d1b09f45d6d2eb3c2acaffca26946ab0"
+  "sha256": "ef56fae66926595a6515a3d14e78e1de58d796a443b2a735dceaa627c6f5c4be"
 }

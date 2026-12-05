@@ -17,6 +17,8 @@ extends RefCounted
 ## print(reply.text)
 ## [/codeblock]
 
+const _EventStore = preload("res://src/gameplay/events/event_store.gd")
+
 ## Data file id for interaction tuning knobs (attitude bands).
 const INTERACTIONS_FILE := "npc_interactions"
 ## Data file id for the authored dialogue line library.
@@ -435,6 +437,7 @@ static func pick_line(
 	var chosen_key: String = ""
 	var fallback_level: int = 4
 	var cast_key: String = str(npc.get("cast_key", ""))
+	var has_person_lines: bool = false
 	if cast_key != "":
 		var p_res: Variant = (
 			Dictionary(Dictionary(Dictionary(lines_doc.get("person_lines", {})).get(cast_key, {})).get(verb_id, {}))
@@ -444,6 +447,50 @@ static func pick_line(
 			variants = p_res as Array
 			chosen_key = "person:%s" % cast_key
 			fallback_level = 0
+			has_person_lines = true
+
+	# Living-world reactive dialogue (bond_lines & world_flag_lines) when live WorldDB context matches.
+	if bool(locale_opts.get("reactive_context", true)) and db != null and result == "accept":
+		if verb_id == "greet":
+			var who_key_r: String = str(npc.get("id", cast_key))
+			var allow_reactive: bool = (
+				(not has_person_lines)
+				or (
+					RngUtils.keyed_index(
+						TextNorm.to_nfc("react_slot|%d|%d|%s|%s" % [seed_val, season_idx, who_key_r, verb_id]), 2
+					)
+					== 1
+				)
+			)
+			if allow_reactive:
+				var bond_reply: Dictionary = pick_bond_reaction(
+					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+				)
+				if not bond_reply.is_empty():
+					return bond_reply
+				var world_reply: Dictionary = pick_world_reaction(
+					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+				)
+				if not world_reply.is_empty():
+					return world_reply
+		elif verb_id == "about" and not has_person_lines:
+			if str(locale_opts.get("target_cast_key", "")).strip_edges() != "":
+				var about_bond: Dictionary = pick_bond_reaction(
+					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+				)
+				if not about_bond.is_empty():
+					return about_bond
+		elif verb_id == "news" and not has_person_lines:
+			var has_explicit_rumour: bool = (
+				(subs.has("rumour") and str(subs["rumour"]).strip_edges() != "")
+				or (subs.has("{rumour}") and str(subs["{rumour}"]).strip_edges() != "")
+			)
+			if not has_explicit_rumour:
+				var news_world: Dictionary = pick_world_reaction(
+					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+				)
+				if not news_world.is_empty():
+					return news_world
 	if variants.is_empty():
 		var res_map: Dictionary = Dictionary(Dictionary(lines_doc.get("lines", {})).get(verb_id, {})).get(result, {})
 		for cand in [["%s:%s:%s" % [tone, band, seniority], 1], ["%s:%s" % [tone, band], 2], [band, 3], ["generic", 4]]:
@@ -486,6 +533,493 @@ static func pick_line(
 		"forms": forms,
 		"locale": locale_code
 	}
+
+
+## Selects and renders a deterministic world-flag-reactive dialogue line from
+## [code]npc_dialogue_lines.json["world_flag_lines"][/code] when active [EventStore] `"world"` flags
+## match the entry's [code]requires_flags[/code], [code]forbidden_flags[/code], and optional
+## [code]verbs[/code], [code]results[/code], [code]sect_keys[/code], [code]region_ids[/code], and
+## [code]tones[/code] filters. Returns [code]{}[/code] when no entry matches (0 [code]session.rng[/code] draws).
+static func pick_world_reaction(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	verb_id: String,
+	result: String,
+	subs: Dictionary = {},
+	seed_val: int = 0,
+	season_idx: int = 0,
+	raw_lines: Variant = null,
+	locale_opts: Dictionary = {}
+) -> Dictionary:
+	if db == null:
+		return {}
+	var lines_doc: Dictionary = _lines_doc(gd, raw_lines)
+	var raw_wfl: Variant = lines_doc.get("world_flag_lines", null)
+	if not (raw_wfl is Array) or (raw_wfl as Array).is_empty():
+		return {}
+
+	var npc_sect_key: String = _npc_sect_key(db, npc)
+	var npc_reg_tokens: Dictionary = _npc_region_tokens(db, npc)
+	var tone: String = tone_of(gd, npc, lines_doc)
+
+	var matches: Array = []
+	for raw_e in raw_wfl as Array:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		var raw_text: String = str(ed.get("text", "")).strip_edges()
+		if raw_text == "":
+			continue
+		var verbs: Array = Array(ed.get("verbs", []))
+		if not verbs.is_empty() and not verbs.has(verb_id):
+			continue
+		var results: Array = Array(ed.get("results", []))
+		if not results.is_empty() and not results.has(result):
+			continue
+		if not _world_flags_match(
+			db, Array(ed.get("requires_flags", [])), Array(ed.get("forbidden_flags", [])), season_idx, true
+		):
+			continue
+		var sect_keys: Array = Array(ed.get("sect_keys", []))
+		if not sect_keys.is_empty() and (npc_sect_key == "" or not sect_keys.has(npc_sect_key)):
+			continue
+		var reg_ids: Array = Array(ed.get("region_ids", []))
+		if not reg_ids.is_empty() and not _region_list_matches(reg_ids, npc_reg_tokens):
+			continue
+		var tones: Array = Array(ed.get("tones", []))
+		if not tones.is_empty() and not tones.has(tone):
+			continue
+		matches.append(ed)
+
+	if matches.is_empty():
+		return {}
+
+	var who_key: String = str(npc.get("id", npc.get("cast_key", "")))
+	var nfc_key: String = TextNorm.to_nfc("wfl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result])
+	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var chosen: Dictionary = matches[idx] as Dictionary
+	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
+	if chosen_id == "":
+		chosen_id = str(idx)
+
+	var reply: Dictionary = _render_authored_reply(
+		gd,
+		db,
+		npc,
+		player,
+		lines_doc,
+		locale_opts,
+		tone,
+		str(chosen.get("text", "")),
+		subs,
+		"world_flag:" + chosen_id,
+		-1,
+		idx
+	)
+	reply["source"] = "world_flag"
+	reply["reaction_id"] = chosen_id
+	return reply
+
+
+## Selects and renders a deterministic bond-reactive dialogue line from
+## [code]npc_dialogue_lines.json["bond_lines"][/code] when the player holds a matching [Ties] bond
+## with [code]target_cast_key[/code] (never triggering self-gossip when the speaker is the target).
+## Injects [code]{target}[/code] with the target's display name unless already supplied in [param subs].
+## Returns [code]{}[/code] when no entry matches (0 [code]session.rng[/code] draws).
+static func pick_bond_reaction(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	verb_id: String,
+	result: String,
+	subs: Dictionary = {},
+	seed_val: int = 0,
+	season_idx: int = 0,
+	raw_lines: Variant = null,
+	locale_opts: Dictionary = {}
+) -> Dictionary:
+	if db == null:
+		return {}
+	var player_id: String = str(player.get("id", "")).strip_edges()
+	if player_id == "":
+		return {}
+	var lines_doc: Dictionary = _lines_doc(gd, raw_lines)
+	var raw_bl: Variant = lines_doc.get("bond_lines", null)
+	if not (raw_bl is Array) or (raw_bl as Array).is_empty():
+		return {}
+
+	var tied_cast: Dictionary = {}
+	for t_raw in db.ties_of(player_id):
+		if not (t_raw is Dictionary):
+			continue
+		var td: Dictionary = t_raw as Dictionary
+		var other_pid: String = str(td.get("b", "")) if str(td.get("a", "")) == player_id else str(td.get("a", ""))
+		if other_pid == "" or other_pid == player_id:
+			continue
+		var prec: Dictionary = db.peek_record("people", other_pid)
+		if prec.is_empty():
+			continue
+		var ck: String = str(prec.get("cast_key", "")).strip_edges()
+		if ck != "" and not tied_cast.has(ck):
+			tied_cast[ck] = {"person": prec, "tie": td, "pid": other_pid}
+	if tied_cast.is_empty():
+		return {}
+
+	var npc_cast_key: String = str(npc.get("cast_key", "")).strip_edges()
+	var npc_sect_key: String = _npc_sect_key(db, npc)
+	var npc_reg_tokens: Dictionary = _npc_region_tokens(db, npc)
+	var tone: String = tone_of(gd, npc, lines_doc)
+	var filter_target_ck: String = str(locale_opts.get("target_cast_key", "")).strip_edges()
+	var ties_cfg: Dictionary = Ties.cfg(gd) if (gd != null and Ties.enabled(gd)) else {}
+
+	var matches: Array = []
+	for raw_e in raw_bl as Array:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		var raw_text: String = str(ed.get("text", "")).strip_edges()
+		if raw_text == "":
+			continue
+		var target_ck: String = str(ed.get("target_cast_key", "")).strip_edges()
+		if target_ck == "" or target_ck == npc_cast_key:
+			continue
+		if filter_target_ck != "" and target_ck != filter_target_ck:
+			continue
+		if not tied_cast.has(target_ck):
+			continue
+		var verbs: Array = Array(ed.get("verbs", []))
+		if not verbs.is_empty() and not verbs.has(verb_id):
+			continue
+		var results: Array = Array(ed.get("results", []))
+		if not results.is_empty() and not results.has(result):
+			continue
+		var speaker_sects: Array = Array(ed.get("speaker_sect_keys", ed.get("sect_keys", [])))
+		if not speaker_sects.is_empty() and (npc_sect_key == "" or not speaker_sects.has(npc_sect_key)):
+			continue
+		var reg_ids: Array = Array(ed.get("region_ids", []))
+		if not reg_ids.is_empty() and not _region_list_matches(reg_ids, npc_reg_tokens):
+			continue
+		var tones: Array = Array(ed.get("tones", []))
+		if not tones.is_empty() and not tones.has(tone):
+			continue
+		var req_flags: Array = Array(ed.get("requires_flags", []))
+		var forb_flags: Array = Array(ed.get("forbidden_flags", []))
+		if (
+			(not req_flags.is_empty() or not forb_flags.is_empty())
+			and not _world_flags_match(db, req_flags, forb_flags, season_idx, false)
+		):
+			continue
+		var bundle: Dictionary = tied_cast[target_ck] as Dictionary
+		var tie_kinds: Array = Array(ed.get("tie_kinds", []))
+		if tie_kinds.is_empty():
+			continue
+		if not _tie_matches_kinds(
+			ties_cfg, bundle.tie as Dictionary, player_id, str(bundle.pid), tie_kinds, season_idx
+		):
+			continue
+		matches.append({"entry": ed, "target_person": bundle.person})
+
+	if matches.is_empty():
+		return {}
+
+	var who_key: String = str(npc.get("id", npc_cast_key))
+	var nfc_key: String = TextNorm.to_nfc("bl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result])
+	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var picked: Dictionary = matches[idx] as Dictionary
+	var chosen: Dictionary = picked.entry as Dictionary
+	var target_person: Dictionary = picked.target_person as Dictionary
+	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
+	if chosen_id == "":
+		chosen_id = str(idx)
+
+	var eff_subs: Dictionary = subs.duplicate(false)
+	var has_target: bool = (
+		(eff_subs.has("target") and str(eff_subs["target"]).strip_edges() != "")
+		or (eff_subs.has("{target}") and str(eff_subs["{target}"]).strip_edges() != "")
+	)
+	if not has_target:
+		var t_name: String = str(target_person.get("name", "")).strip_edges()
+		if t_name != "":
+			eff_subs["{target}"] = t_name
+
+	var reply: Dictionary = _render_authored_reply(
+		gd,
+		db,
+		npc,
+		player,
+		lines_doc,
+		locale_opts,
+		tone,
+		str(chosen.get("text", "")),
+		eff_subs,
+		"bond:" + chosen_id,
+		-1,
+		idx
+	)
+	reply["source"] = "bond"
+	reply["reaction_id"] = chosen_id
+	reply["target_cast_key"] = str(chosen.get("target_cast_key", "")).strip_edges()
+	return reply
+
+
+## Selects a deterministic unshared regional rumour from
+## [code]npc_dialogue_lines.json["regional_rumours"][/code] matching the speaker's region or sect,
+## active [EventStore] `"world"` flags, and unfinished [code]story_id[/code] (if named).
+## Returns [code]{id, text, place_cid, story_id, region_id}[/code] or [code]{}[/code] when none match.
+static func pick_regional_rumour(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	season_idx: int = 0,
+	exclude_ids: Array = [],
+	raw_lines: Variant = null,
+	seed_val: int = 0
+) -> Dictionary:
+	if db == null:
+		return {}
+	var lines_doc: Dictionary = _lines_doc(gd, raw_lines)
+	var raw_rr: Variant = lines_doc.get("regional_rumours", null)
+	if not (raw_rr is Array) or (raw_rr as Array).is_empty():
+		return {}
+
+	var excl_set: Dictionary = {}
+	for ex in exclude_ids:
+		var exs: String = str(ex).strip_edges()
+		if exs != "":
+			excl_set[exs] = true
+
+	var npc_sect_key: String = _npc_sect_key(db, npc)
+	var npc_reg_tokens: Dictionary = _npc_region_tokens(db, npc)
+
+	var matches: Array = []
+	for raw_e in raw_rr as Array:
+		if not (raw_e is Dictionary):
+			continue
+		var ed: Dictionary = raw_e as Dictionary
+		var rid_str: String = str(ed.get("id", "")).strip_edges()
+		if rid_str == "" or excl_set.has(rid_str):
+			continue
+		var txt: String = str(ed.get("text", "")).strip_edges()
+		if txt == "":
+			continue
+		var req_sect: String = str(ed.get("sect_key", "")).strip_edges()
+		var req_reg_raw: Variant = ed.get("region_id", null)
+		var req_reg: String = _norm_region_token(req_reg_raw)
+		var loc_match: bool = false
+		if req_sect != "" and npc_sect_key == req_sect:
+			loc_match = true
+		if req_reg != "" and npc_reg_tokens.has(req_reg):
+			loc_match = true
+		if req_sect == "" and (req_reg == "" or req_reg == "0"):
+			loc_match = true
+		if not loc_match:
+			continue
+		if not _world_flags_match(
+			db, Array(ed.get("requires_flags", [])), Array(ed.get("forbidden_flags", [])), season_idx, false
+		):
+			continue
+		var st_id: String = str(ed.get("story_id", "")).strip_edges()
+		if st_id != "" and _is_story_closed(db, st_id):
+			continue
+		matches.append(ed)
+
+	if matches.is_empty():
+		return {}
+
+	var who_key: String = str(npc.get("id", npc.get("cast_key", "")))
+	var nfc_key: String = TextNorm.to_nfc("rr|%d|%d|%s|%d" % [seed_val, season_idx, who_key, exclude_ids.size()])
+	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var chosen: Dictionary = matches[idx] as Dictionary
+	var out_reg: Variant = chosen.get("region_id", 0)
+	if typeof(out_reg) == TYPE_FLOAT:
+		out_reg = int(out_reg)
+	return {
+		"id": str(chosen.get("id", "")).strip_edges(),
+		"text": str(chosen.get("text", "")).strip_edges(),
+		"place_cid": int(chosen.get("place_cid", 0)) if chosen.get("place_cid", null) != null else 0,
+		"story_id": str(chosen.get("story_id", "")).strip_edges(),
+		"region_id": out_reg,
+	}
+
+
+static func _render_authored_reply(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	lines_doc: Dictionary,
+	locale_opts: Dictionary,
+	tone: String,
+	raw_text: String,
+	subs: Dictionary,
+	chosen_key: String,
+	fallback_level: int,
+	variant_idx: int
+) -> Dictionary:
+	var mode: String = _address_mode(lines_doc, locale_opts)
+	var locale_code: String = str(
+		locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi"))
+	)
+	var band: String = attitude_band(gd, int(npc.get("attitude", 0)))
+	var seniority: String = seniority_of(gd, db, npc, player)
+	var forms: Dictionary = address_forms(gd, db, npc, player, band, tone, seniority, lines_doc, locale_opts)
+	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts)
+	for k in subs.keys():
+		var ks: String = str(k)
+		var tok: String = ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")
+		full_subs[tok] = str(subs[k])
+	return {
+		"text": render(raw_text, full_subs),
+		"key": chosen_key,
+		"fallback_level": fallback_level,
+		"variant": variant_idx,
+		"tone": tone,
+		"seniority": seniority,
+		"band": band,
+		"forms": forms,
+		"locale": locale_code,
+	}
+
+
+static func _npc_sect_key(db: WorldDB, npc: Dictionary) -> String:
+	if db == null:
+		return ""
+	var sid: String = str(npc.get("sect_id", "")).strip_edges()
+	if sid == "":
+		return ""
+	return str(db.peek_record("sects", sid).get("key", "")).strip_edges()
+
+
+static func _norm_region_token(val: Variant) -> String:
+	if val == null:
+		return ""
+	if typeof(val) == TYPE_INT or typeof(val) == TYPE_FLOAT:
+		return str(int(val))
+	var s: String = str(val).strip_edges()
+	if s.is_valid_int():
+		return str(int(s))
+	return s
+
+
+static func _npc_region_tokens(db: WorldDB, npc: Dictionary) -> Dictionary:
+	var tokens: Dictionary = {}
+	if db == null:
+		return tokens
+	var loc_id: String = str(npc.get("location_id", "")).strip_edges()
+	if loc_id == "":
+		return tokens
+	var pl: Dictionary = db.peek_record("places", loc_id)
+	if pl.is_empty():
+		return tokens
+	var raw_rid: Variant = pl.get("region_id", null)
+	if raw_rid != null:
+		var s_rid: String = str(raw_rid).strip_edges()
+		if s_rid != "":
+			tokens[s_rid] = true
+			var norm_rid: String = _norm_region_token(raw_rid)
+			if norm_rid != "":
+				tokens[norm_rid] = true
+			var reg: Dictionary = db.peek_record("regions", s_rid)
+			if not reg.is_empty() and reg.has("continent_id") and reg["continent_id"] != null:
+				tokens[str(int(reg["continent_id"]))] = true
+	if pl.has("region") and pl["region"] != null:
+		var sr: String = _norm_region_token(pl["region"])
+		if sr != "":
+			tokens[sr] = true
+	return tokens
+
+
+static func _region_list_matches(reg_ids: Array, npc_reg_tokens: Dictionary) -> bool:
+	if npc_reg_tokens.is_empty():
+		return false
+	for r in reg_ids:
+		var tok: String = _norm_region_token(r)
+		if tok != "" and npc_reg_tokens.has(tok):
+			return true
+		var raw_s: String = str(r).strip_edges()
+		if raw_s != "" and npc_reg_tokens.has(raw_s):
+			return true
+	return false
+
+
+static func _world_flags_match(
+	db: WorldDB, req_flags: Array, forb_flags: Array, season_idx: int, require_non_empty: bool
+) -> bool:
+	var req_count: int = 0
+	for rf_v in req_flags:
+		var rf: String = str(rf_v).strip_edges()
+		if rf == "":
+			continue
+		req_count += 1
+		if not _EventStore.has_flag(db, "world", rf, season_idx):
+			return false
+	if require_non_empty and req_count == 0:
+		return false
+	for ff_v in forb_flags:
+		var ff: String = str(ff_v).strip_edges()
+		if ff != "" and _EventStore.has_flag(db, "world", ff, season_idx):
+			return false
+	return true
+
+
+static func _tie_matches_kinds(
+	ties_cfg: Dictionary, rec: Dictionary, player_id: String, target_pid: String, tie_kinds: Array, season_idx: int
+) -> bool:
+	var pin: Dictionary = Dictionary(rec.get("pin", {}))
+	var feud: Dictionary = Dictionary(rec.get("feud", {}))
+	var soft: Dictionary = Dictionary(rec.get("soft", {}))
+	var soft_kind: String = str(soft.get("kind", ""))
+	for raw_tk in tie_kinds:
+		var tk: String = str(raw_tk).strip_edges()
+		if tk == "":
+			continue
+		if tk in Ties.PINNED:
+			if pin.has(tk):
+				return true
+		elif tk == "master":
+			if str(pin.get("su_do", "")) == target_pid:
+				return true
+		elif tk == "disciple":
+			if str(pin.get("su_do", "")) == player_id:
+				return true
+		elif tk == "feud":
+			if not feud.is_empty():
+				return true
+		elif tk in Ties.SOFT:
+			if soft_kind == tk:
+				if not ties_cfg.is_empty():
+					if Ties.soft_level(ties_cfg, rec, season_idx) > 0:
+						return true
+				elif tk == "enmity":
+					for h in Dictionary(soft.get("dir", {})).values():
+						if h is Dictionary and int((h as Dictionary).get("s", 0)) > 0:
+							return true
+				elif int(soft.get("s", 0)) > 0:
+					return true
+		elif tk == "debt":
+			if not ties_cfg.is_empty():
+				if Ties.debt_s(ties_cfg, rec, season_idx) > 0:
+					return true
+			elif int(Dictionary(rec.get("debt", {})).get("s", 0)) > 0:
+				return true
+		elif tk == "favour":
+			if str(rec.get("favour", "")) != "":
+				return true
+	return false
+
+
+static func _is_story_closed(db: WorldDB, story_def_id: String) -> bool:
+	if db == null or story_def_id == "":
+		return false
+	if not _EventStore.has_world_story_started(db, story_def_id):
+		return false
+	for active_rec in _EventStore.active_stories(db, "", true):
+		if active_rec is Dictionary and str((active_rec as Dictionary).get("story_id", "")) == story_def_id:
+			return false
+	return true
 
 
 static func _get_token_re() -> RegEx:

@@ -5,7 +5,7 @@
 > `tools/design/world/export_world.py`, `assets/data/world_continent.json` by `tools/design/map/export_continent.py`);
 > plan and evidence: `production/plans/continent-world.md`, `production/qa/evidence/continent-world/`.
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-25 (world-depth amendment)
+> **Last Updated**: 2026-12-05 (Acts I–IV Living World Backfill: multi-stage life-phase portraits `cast/<key>__p2 → __p1 → <key>` via `GameQuery.portrait_fields` + `PortraitPicker.phase_for`/`key_for` [`2,102` installed cast portraits, `72` phase variants, `34` full 3-phase growing characters] and expanded Year-1200 starting world depth [`1,993` people, `1,832` living + `16` timed arrivals `1214–1295`, `136` deepened places across `20/20` regions & `43/43` Middle-Sect seats, `1,009` chronicles, `2,396` ties]; earlier 2026-11-25 world-depth amendment)
 > **Last Verified**: 2026-11-20
 > **Implements Pillar**: Pillar 5, A World That Remembers
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 2, 3,
@@ -18,6 +18,7 @@
 > zero founder's arrays of two denser seats are intended (Formulas A, B, G; Open Questions 8, 9, 11). **Group 12**
 > (2026-11-25): Băng Tâm's and Lạc Hà's arrays re-sized to +0.75 and +0.5 (Formula G), and a `hidden` chronicle kind
 > keeps four secrets out of both public tiers until the player uncovers them (rule 3a; Open Questions 9, 11, 15).
+> **Amended 2026-12-05** (Acts I–IV Living World Backfill): Documents multi-stage life-phase portrait resolution (`GameQuery.portrait_fields` + `PortraitPicker.phase_for`/`key_for`) and expanded shipped starting-world cast, place-lore, chronicle, and mid-campaign arrival inventory (Rules 17–18, AC-WG-57–58).
 
 ## Summary
 
@@ -359,6 +360,21 @@ Without this system the other systems have a map but no past, no population and 
     "each moved sect"; the seven minor pages that said "no founder's array" were updated 2026-11-25): Ngạo Tuyết's
     and Yến Quang's arrays are named records at 0, since their new seats are denser. The 0 is intended (2026-11-25,
     ruling group 11): the array keeps a moved seat near its old density, and a denser seat needs none.
+
+### Acts I–IV Living-World Roster Depth & Multi-Stage Life-Phase Portraits (2026-12-05 — Acts I–IV Living World Backfill)
+
+17. **Multi-Stage Life-Phase Portrait Resolution (`src/gameplay/session/game_query.gd`, `src/ui/portraits/portrait_picker.gd`, `assets/portraits/portraits.json`):**
+    - **`GameQuery.portrait_fields(gd, p, sect)`** exports integer **`realm`** (`int(p.get("realm_index", 0))`) and **`age`** (`int(p.get("age", 16))`) alongside `id`, `cast`, `sex`, `look` (`"youth"` if `age/lifespan < 0.3`, `"elder"` if `> 0.75`, else `"prime"`), `dress`, `tier`, and `alive`.
+    - **`PortraitPicker.phase_for(f)`** maps portrait fields into three life phases:
+      - **Phase `2` (Transcendent / Elder):** `realm >= 3` or `(realm >= 2 and look == "elder")` or `age >= 85`;
+      - **Phase `1` (Prime / Core Formation):** `realm >= 2` or `age >= 32` or `(look != "youth" and realm >= 1)`;
+      - **Phase `0` (Youth / Base):** otherwise.
+    - **`PortraitPicker.key_for(f)`** resolves named cast portraits through a strict downward fallback chain against `assets/portraits/portraits.json` (`cast` list): **`cast/<key>__p2`** (when `phase >= 2`) → **`cast/<key>__p1`** (when `phase >= 1`) → **`cast/<key>`** (returning `""` to render `PlaceholderArt` if uninstalled; a named cast member never falls back to a generic `type/<key>` portrait).
+    - **Installed Portrait Inventory (`assets/portraits/portraits.json`):** **`2,102` installed cast portraits** (plus `144` type-set portraits), including **`72` phase variants** (`38` `__p1` + `34` `__p2`) and **`34` full 3-phase growing characters** (`16` Act I Young Seeds + `18` Act II elevated young standouts; plus `4` `__p1` Heroine ascensions).
+18. **Expanded Starting World Depth & Mid-Campaign Arrivals (Verified 2026-12-05):**
+    - **Authored Cast & Sects (`assets/data/world_history.json`):** **`1,993` historical and living authored people** (**`1,832` living** at Year 1200 + `161` historical dead; `21` authored spirit beasts; `50` active sects [`7` Great + `43` Middle] + `11` fallen sects), **`1,009` pre-1200 chronicles**, and **`2,396` authored starting ties** (`855` cross-sect/external = `35.7%`, connecting all `50/50` active sects).
+    - **Mid-Campaign Generational Arrivals (`assets/data/cast_life_events.json`):** Supplemented during play by **`16` timed / condition-triggered new-generation cast arrivals** (`12` female + `4` male across Years **`1214–1295`**, spawned by `CastLifeEngine` with `authored_arrival: true`, `money = 0.0`, and pre-installed base portraits in `assets/portraits/cast/`).
+    - **Deepened Continental Geography (`assets/data/world_place_lore.json`):** **`136` deepened places** (`36` Act I + `100` Act II across all **`20/20` continental regions** and covering **`43/43` Middle-Sect seats**, out of `1,494` total place lore records).
 
 ### States and Transitions
 
@@ -1036,6 +1052,8 @@ exists (header).
   rumour and NPC line, and the tier counts. WHEN an Event Engine outcome names N-lang_dao-03 (or the player's Codex
   carries it from a past life), THEN it appears in the annals with its secret flag cleared, and a second uncovering
   changes nothing.
+- **AC-WG-57** [Logic · BLOCKING] Rule 17 (`GameQuery.portrait_fields` + `PortraitPicker.phase_for`/`key_for`, *2026-12-05 — Acts I–IV Living World Backfill*). GIVEN a named cast member with installed `cast/<key>`, `cast/<key>__p1`, and `cast/<key>__p2` portraits in `assets/portraits/portraits.json`, WHEN `GameQuery.portrait_fields` supplies `realm` and `age`, THEN `PortraitPicker.key_for` returns `cast/<key>` at Phase 0 (`realm 0, age 16`), `cast/<key>__p1` at Phase 1 (`realm >= 2` or `age >= 32` or non-youth `realm >= 1`), and `cast/<key>__p2` at Phase 2 (`realm >= 3` or `age >= 85` or elder `realm >= 2`), falling back gracefully (`__p2 → __p1 → base`) when a phase variant is absent and returning `""` when the base portrait is uninstalled.
+- **AC-WG-58** [Config/Data · BLOCKING] Rule 18 (Expanded Acts I–IV starting world inventory, *2026-12-05 — Acts I–IV Living World Backfill*). GIVEN the shipped `assets/data/world_history.json`, `assets/data/world_place_lore.json`, `assets/data/cast_life_events.json`, and `assets/portraits/portraits.json`, WHEN export parity and portrait checks run, THEN `world_history.json` contains `1,993` people (`1,832` living at Year 1200), `1,009` chronicles, and `2,396` ties across `50` active sects (`7` Great + `43` Middle), `world_place_lore.json` holds `136` deepened places across `20/20` regions (`1,494` total), `cast_life_events.json` holds `16` timed arrivals (`1214–1295`), and `portraits.json` indexes `2,102` installed cast portraits (`72` phase variants, `34` full 3-phase growing characters) with `0` orphans.
 
 **Gaps found:** there is no criterion for whether the world *feels* learnable and remembered; that is a playtest
 question, not a test. AC-WG-34 and AC-WG-35 cannot run today: no 5,000-person fixed-world build exists yet, and Game
