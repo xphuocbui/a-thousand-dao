@@ -668,7 +668,7 @@ func _build_b2_header(
 	var vit_pct: float = float(vit.get("pct", 0.0))
 	var v_mit: float = float(vit.get("v_mit", 1.0))
 	var t_vit: PanelContainer = _summary_tile(
-		_t("ui.char.vital_short.khi_huyet") if is_comp else _t("ui.beasts.companion_vitality_endurance"),
+		_t("ui.char.vital_short.khi_huyet"),
 		"%+.0f%%" % vit_pct,
 		_t("ui.beasts.v_mit", {"p0": "%.2f" % (v_mit)}),
 		is_comp
@@ -680,7 +680,7 @@ func _build_b2_header(
 		t_vit,
 		{
 			"id": "bd_vitality",
-			"title": _t("ui.beasts.companion_vitality_endurance_companion_healt"),
+			"title": _t("ui.beasts.companion_vitality_endurance"),
 			"fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit],
 			"lines": vit_lines
 		}
@@ -765,16 +765,23 @@ func _build_b2_header(
 
 static func _summary_tile(label_s: String, value_s: String, note_s: String, is_comp: bool) -> PanelContainer:
 	if not is_comp:
-		return Illustrated.tile(null, label_s, value_s, note_s, 0.0)
+		var t: PanelContainer = Illustrated.tile(null, label_s, value_s, note_s, 0.0)
+		var tl: Label = t.find_child("TileLabel", true, false) as Label
+		if tl != null:
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			tl.clip_text = false
+		return t
 	var tile := PanelContainer.new()
 	var sb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2)
 	sb.content_margin_top = 3.0
 	sb.content_margin_bottom = 3.0
 	_UI.ctl(tile, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL})
 	var col := _UI.vbox(tile, 1)
-	_UI.ctl(
-		_UI.lbl(col, label_s, 11, null, false, &"RowLabel"), {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS}
-	)
+	var cl := _UI.lbl(col, label_s, 11, null, false, &"RowLabel", "TileLabel")
+	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	cl.clip_text = false
 	var vr := _UI.hbox(col, 4)
 	_UI.lbl(vr, value_s, 13, null, false, &"HeadingLabel")
 	if note_s != "":

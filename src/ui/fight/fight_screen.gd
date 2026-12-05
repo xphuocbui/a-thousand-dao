@@ -3934,13 +3934,17 @@ func _build_column(side: String, info: Dictionary) -> void:
 			ward_total += float(sh.get("size", 0.0))
 	var both_shields: bool = body > 0.0 and ward_total > 0.0
 	var shield_h: int = 16 if short else 18
+	var body_col: Color = Color.from_string(str(bc.get("body", "#735022")), Color("#735022"))
+	if FightStatBar.relative_luminance(body_col) > 0.16:
+		body_col = body_col.darkened(0.34)
 	var body_bar := _bar(
 		shield_row,
 		_tr("ui.fight.body" if both_shields else "ui.fight.body_shield"),
-		str(bc.get("body", "#B08A5A")),
+		"#" + body_col.to_html(false),
 		mirror,
 		_tr("ui.fight.the_body_shield_sits_over_health_chaos_and_s")
 	)
+	body_bar.add_theme_color_override(&"text", QI_TEXT)
 	var ward_bar := _bar(
 		shield_row,
 		_tr("ui.fight.ward" if both_shields else "ui.fight.ward_shield"),
@@ -3948,6 +3952,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		mirror,
 		_tr("ui.fight.ward_shields_in_slot_order_their_soaking_is")
 	)
+	ward_bar.add_theme_color_override(&"text", QI_TEXT)
 	ward_bar.hatched = true
 	for sb_s in [
 		[body_bar, "BodyShieldBar", body > 0.0, body * float(_pb.max_hp[side])],
@@ -5071,7 +5076,12 @@ func _render_talismans_used() -> void:
 					{
 						"name": str(u.get("name", _pretty(str(u.get("template", "talisman"))))),
 						"count": int(u.get("fired", u.get("count", 1))),
-						"keep": _tr("ui.fight.preserved_p_keep", {"p0": kept}) if kept > 0 else ""
+						"keep":
+						(
+							_tr("ui.fight.preserved_p_keep", {"p0": kept}).replace(" (p_keep)", "").replace("(p_keep)", "")
+							if kept > 0
+							else ""
+						)
 					}
 				),
 				12,

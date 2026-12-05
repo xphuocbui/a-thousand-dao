@@ -351,12 +351,13 @@ func test_ac2_fight_screen_tiles_blind_windup_blood_essence_and_8_reasons() -> v
 			assert_float((ch as FightChip).progress).is_greater(0.0)
 	assert_bool(found_wu).is_true()
 
-	# Skip to end: Post-Fight "Talismans Used" shows fired slip, p_keep, burn-to-ash, Blood-Essence, and all 8 non-fire reasons
+	# Skip to end: Post-Fight "Talismans Used" shows fired slip, preserved count (no raw p_keep leak), burn-to-ash, Blood-Essence, and all 8 non-fire reasons
 	fs._skip()
 	await get_tree().process_frame
 	var lines: Array[String] = fs.talismans_used_lines()
 	var joined: String = "\n".join(lines)
-	assert_str(joined).contains("p_keep")
+	assert_str(joined).contains("preserved")
+	assert_str(joined).not_contains("p_keep")
 	assert_str(joined).contains("burned to ash")
 	assert_str(joined).contains("Blood-Essence paid")
 	for reason_txt in FightScreen.NON_FIRE_REASON_LABELS.values():

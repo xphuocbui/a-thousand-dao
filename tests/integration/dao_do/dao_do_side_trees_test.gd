@@ -316,10 +316,11 @@ func test_ac2_dao_do_screen_tabs_guards_live_polite_contrast_colorblind_gamepad_
 		var cr: float = DaoDoScreen.contrast_ratio(col, DaoDoScreen.CARD_BG)
 		assert_true(cr >= 4.5, "D3 Node card colour %s has WCAG contrast %.2f:1 >= 4.5:1" % [col.to_html(), cr])
 
-	# D1 Points TooltipLayer content includes next sources, bt_tree, and suppressed Cap #20
+	# D1 Points TooltipLayer content includes next sources, breakthrough curve (no raw bt_tree leak), and suppressed Cap #20
 	var ptip: Dictionary = scr.points_tooltip_content()
 	var ptip_joined: String = str(ptip.get("summary", "")) + "\n" + "\n".join(PackedStringArray(Array(ptip.get("lines", []))))
-	assert_true(ptip_joined.contains("bt_tree"), "D1 Points tooltip shows bt_tree curve")
+	assert_true(ptip_joined.contains("Breakthrough Curve"), "D1 Points tooltip shows Breakthrough Curve")
+	assert_false(ptip_joined.contains("(bt_tree)"), "D1 Points tooltip must not leak raw (bt_tree) identifier")
 	assert_true(ptip_joined.contains("Concealed Breath") and ptip_joined.contains("SUPPRESSED"), "D1 Points tooltip shows suppressed Cap #20 with reason")
 	assert_true(scr._counters.focus_mode == Control.FOCUS_ALL, "D1 Points counter is keyboard-focusable for Q/F2/Y tooltip")
 

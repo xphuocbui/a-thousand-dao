@@ -635,3 +635,24 @@ func test_live_session_beasts_window_and_picker_roundtrip() -> void:
 	picker.close_picker()
 	assert_bool(picker.visible).is_false()
 	s.shutdown()
+
+
+func test_beasts_summary_vitality_tile_header_does_not_truncate() -> void:
+	var loc_en := Loc.new({"enabled_locales": ["vi", "en"], "default_fallback_locale": "en"}, TranslationDomain.new())
+	loc_en.set_locale("en")
+	var v: Dictionary = _BeastsWindow.sample_view()
+	for width in [1280.0, 1600.0, 1920.0]:
+		var w: _BeastsWindow = _add_to_tree(_BeastsWindow.new()) as _BeastsWindow
+		w.loc = loc_en
+		w.layout_w = width
+		w.size = Vector2(width * 0.62, 720.0 if width <= 1280.0 else 900.0)
+		w.show_view(v, "beasts", false)
+		var tile: PanelContainer = w.find_child("TileVitality", true, false) as PanelContainer
+		assert_object(tile).is_not_null()
+		var lbl: Label = tile.find_child("TileLabel", true, false) as Label
+		assert_object(lbl).is_not_null()
+		assert_str(lbl.text).is_equal("Vitality")
+		assert_int(lbl.text_overrun_behavior).is_equal(TextServer.OVERRUN_NO_TRIMMING)
+		assert_int(lbl.autowrap_mode).is_equal(TextServer.AUTOWRAP_WORD_SMART)
+		assert_bool(lbl.clip_text).is_false()
+		w.queue_free()

@@ -1319,3 +1319,25 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		assert_near(lane_b.global_position.y, (col_b.name_lbl as Control).global_position.y, 6.0, "Side B CalloutLane shares Name row")
 		assert_true(hp_a.size.x >= 270.0, "Health bar retains generous width >= 270 px at %s (got %.1f)" % [str(vp), hp_a.size.x])
 		assert_eq(qi_a.fill.to_html(false), Color("#1F5498").to_html(false), "Linh lực fill remains #1F5498")
+
+
+func test_bodyshield_bar_contrast_meets_wcag_aa() -> void:
+	var fs: FightScreen = auto_free(FightScreen.new())
+	var fcfg: Dictionary = game_data().file("ui_hud").get("fight", {})
+	fs.configure(fcfg)
+	add_child(fs)
+	var f := {
+		"a": {"name": "Hero", "hp": 1000.0, "qi": 500.0, "body_shield": 0.25, "shields": [], "arts": [], "wards": []},
+		"b": {"name": "Foe", "hp": 1000.0, "qi": 500.0, "body_shield": 0.30, "shields": [], "arts": [], "wards": []},
+		"rows": [],
+		"winner": "A",
+		"ending": "down",
+		"seconds": 1.0,
+	}
+	fs.open_fight(f, "Practice fight")
+	var body_a: FightStatBar = fs._cols["A"].body as FightStatBar
+	assert_true(body_a != null and body_a.visible, "Side A Bodyshield bar visible")
+	assert_true(body_a.text_outline_size >= 3, "FightStatBar uses >= 3 px dark text outline")
+	var ink: Color = body_a.get_theme_color(&"text")
+	var ratio: float = FightStatBar.contrast_ratio(ink, body_a.fill)
+	assert_true(ratio >= 4.5, "Bodyshield text vs fill meets WCAG AA >= 4.5:1 (got %.2f:1, fill=#%s)" % [ratio, body_a.fill.to_html(false)])
