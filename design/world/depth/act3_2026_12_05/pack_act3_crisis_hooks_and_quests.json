@@ -1,0 +1,5447 @@
+{
+  "schema_version": 1,
+  "pack_id": "act3_crisis_hooks_and_quests",
+  "crisis_hooks": [
+    {
+      "id": "ev_a3_cr_01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "mine",
+        "town",
+        "market",
+        "city"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "ov_dps_truc_co"
+          },
+          {
+            "type": "region_id",
+            "value": "14"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư chấn hầm đá Trận Thạch Khoáng",
+      "text": "Sau biến cố sập dầm năm 1204 quanh {place}, thợ mỏ vẫn nơm nớp trước những vết nứt mới trên vỉa hoa cương. Một đốc công của Thiên Xu Tông đang gom phu mỏ gia cố cột chống trong khi con buôn đá quý chực chờ mua rẻ quặng vỡ.",
+      "log": "{root} xử lý dư chấn sập hầm quanh Trận Thạch Khoáng tại {place}.",
+      "choices": [
+        {
+          "label": "Gồng linh lực chống đá, giúp thợ mỏ dựng lại kèo gỗ (Căn cốt)",
+          "tags": [
+            "generous",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Khối đá nứt được nêm chặt an toàn; đốc công Thiên Xu Tông ghi nhận công lao và tặng ngươi phần đá mài trận pháp.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 8
+              },
+              {
+                "type": "material",
+                "element": "tho",
+                "rarity_max": 3
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_01_quarry_shored"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá vụn trượt vai làm ngươi trầy xước nhẹ, nhưng toán thợ vẫn kịp thoát ra ngoài.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu mua quặng vỡ giá hời rồi đẩy ra phường thị (Mị lực)",
+          "tags": [
+            "greedy",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ép giá được lô thạch cốt nguyên vẹn giữa cơn hoảng loạn, kiếm lời khá trên tuyến quặng Thiên Xu.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.2,
+                  0.35
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": 0.25,
+                "duration_seasons": 3,
+                "sect": "thien_xu"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đống đá thu về phần nhiều là sỏi tạp, chỉ vớt vát được chút linh thạch lẻ.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi chú vết nứt địa mạch rồi tránh xa cửa hầm",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dò được mạch khoáng phụ ít người biết quanh Thiên Tuyền Nguyên trước khi rời đi.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_02",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "arc_tan_tu_1_held"
+          },
+          {
+            "type": "region_id",
+            "value": "14"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư âm Hội Thập Phương Tân Tú",
+      "text": "Sau kỳ Hội Thập Phương Tân Tú 1206, khu trọ và sạp khí cụ quanh {place} vẫn còn nóng ran tiếng bình phẩm về kiếm thế và trận pháp của lớp trẻ Thiên Xu cùng Phượng Minh. Vài đệ tử ngoại môn đang đấu khẩu về chiêu thức hôm hội.",
+      "log": "{root} hòa giải dư âm tranh luận sau Hội Tân Tú tại {place}.",
+      "choices": [
+        {
+          "label": "Phân tích kỹ pháp trận thế cho đôi bên tâm phục (Ngộ tính)",
+          "tags": [
+            "just",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời giảng rành mạch giúp đệ tử hai tông thôi cãi vã, thiện cảm giữa Thiên Xu và Phượng Minh cùng tăng.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thien_xu",
+                "other_sect": "phuong_minh",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_02_prodigy_truce"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đám đệ tử trẻ hiếu thắng bỏ đi giữa chừng, chỉ còn ngươi tự ngẫm lại vài đường biến chiêu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mở sòng cá cược danh sách tân tú kỳ tới (Khí vận)",
+          "tags": [
+            "bold",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Phán đoán chuẩn xác giúp ngươi thắng đậm một ván cược bí mật nơi phường thị.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.22,
+                  0.38
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "talisman",
+                "delta": 0.2,
+                "duration_seasons": 2,
+                "sect": "thien_xu"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kẻ thua độ quỵt phần lớn tiền cược rồi lẩn vào đám đông.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ nghe tin tức thiên kiêu bốn phương",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu thập được nhiều lời đồn xác thực về nhân tài các vùng.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_03",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "great_seat",
+        "sect_hall",
+        "peak",
+        "city"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "ov_tca_early_resolved"
+          },
+          {
+            "type": "region_id",
+            "value": "14"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư quang Nhật Thực Trận tại Bắc Thần Điện",
+      "text": "Gần {place}, mảnh gương đồng sót lại từ lần chỉnh Nhật Thực Trận năm 1207 bỗng phản chiếu vệt sáng lạnh chói mắt. Trận sư Thiên Xu Tông đang vội vã thu hồi tàn phiến trước khi hỏa khí làm bỏng đệ tử tuần tra.",
+      "log": "{root} can thiệp vào sự cố tàn kính Nhật Thực Trận tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa thần thức dẫn quang tuyến về thạch bệ (Thần hồn)",
+          "tags": [
+            "diligent",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Tia quang lệch hướng dịu hẳn lại; trận sư trưởng bái tạ và tặng ngươi một tấm Thanh Tâm Phù thượng hạng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_03_array_calmed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh chớp rát mắt khiến thần thức ngươi chao đảo đôi chút.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lén thu mảnh đồng khắc nhật thực mang về nghiên cứu (Ngộ tính)",
+          "tags": [
+            "ambitious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Vết khắc góc khuất trên mảnh đồng khai mở cho ngươi thêm cảm ngộ về Quang – Ám chuyển hóa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.15,
+                  0.26
+                ]
+              },
+              {
+                "type": "material",
+                "element": "quang",
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mảnh đồng vỡ vụn ngay khi chạm linh lực, không lưu lại gì.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Báo vị trí mảnh kính cho tuần tiễu Thiên Xu rồi lui bước",
+          "tags": [
+            "cautious",
+            "honest"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đội tuần tra kịp khoanh vùng an toàn và cảm tạ ngươi một túi linh thạch nhỏ.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.08,
+                  0.15
+                ],
+                "source": "sect",
+                "sect": "thien_xu"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_04",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "town",
+        "market",
+        "gorge",
+        "ruin"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1208_desert_truce_held"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1208_desert_blood_toll"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1208_desert_standoff"
+              }
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "8"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Trạm thu lộ phí trên sa lộ Đà Linh",
+      "text": "Trên tuyến cát bụi gần {place}, dư ba từ biến cố sa lộ Đà Linh năm 1208 khiến toán hộ vệ Dạ Quang Môn và đội tuần Băng Tâm Các giương cung bạt kiếm quanh đoàn lạc đà chở dược liệu.",
+      "log": "{root} can dự vào tranh chấp trạm sa lộ Đà Linh gần {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra điều đình khế ước thông thương giữa hai phái (Mị lực)",
+          "tags": [
+            "just",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Cả Dạ Quang lẫn Băng Tâm cùng hạ binh khí nhường lối cho thương đội, quan hệ hai tông dịu lại.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "da_quang",
+                "other_sect": "bang_tam",
+                "amount": 12
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "herb",
+                "delta": -0.2,
+                "duration_seasons": 3,
+                "sect": "bang_tam"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_04_sand_road_open"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai bên vẫn gườm gườm giữ trạm, chỉ chịu cho một mình ngươi đi qua.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "da_quang",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua đứt suất hộ tống bí mật của thương hội tây mạc (Khí vận)",
+          "tags": [
+            "pragmatic",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 48
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -25,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Thương hội trả hậu tạ bằng tinh sa hiếm có của Cô Yên Mạc cùng nguồn hàng ổn định.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.25,
+                  0.4
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "material",
+                "element": "am",
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bão cát nổi lên buộc đoàn buôn giải tán, số linh thạch bỏ ra trôi theo cát bụi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Men theo đường hẻm khô vòng qua trạm gác",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh được va chạm vô ích và rèn thêm bước chân trên cát nóng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "mine",
+        "peak",
+        "town",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1211_ore_pact"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1211_ore_seized"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1211_ore_sealed"
+              }
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "15"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tranh chấp mạch Tinh Thiết Thiên Ngoại",
+      "text": "Quanh {place}, dư âm cuộc giành mạch Tinh Thiết năm 1211 tại Thiên Ngoại Khoáng lại bùng lên khi giá quặng Ngọc Hành Sơn dao động mạnh. Đệ tử Chân Kim Các và Thối Tinh Môn đang kiểm tra từng xe quặng ra cửa núi.",
+      "log": "{root} can thiệp vào cuộc tranh chấp quặng Tinh Thiết tại {place}.",
+      "choices": [
+        {
+          "label": "Giám định tạp chất giúp đôi bên chia đều sản lượng (Ngộ tính)",
+          "tags": [
+            "just",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Bảng chia quặng công minh làm cả Chân Kim lẫn Thối Tinh đều nể trọng, giá quặng trong vùng dịu xuống.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "chan_kim",
+                "other_sect": "thoi_tinh",
+                "amount": 10
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": -0.25,
+                "duration_seasons": 3,
+                "sect": "thoi_tinh"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_05_ore_quota_balanced"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mẫu thử bị nứt vỡ giữa buổi đối chất, khiến đôi bên thêm nghi kỵ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thoi_tinh",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhân lúc hỗn loạn lách vào khe đá nhặt mảnh Tinh Thiết (Thần hồn)",
+          "tags": [
+            "greedy",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dò được một khối kim tinh rớt lại bên vách đá, sắc bén khác thường.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "kim",
+                "rarity_max": 4
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "artifact",
+                "delta": 0.2,
+                "duration_seasons": 2,
+                "sect": "chan_kim"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí kim sắc bén cứa rách tay áo, buộc ngươi rút lui tay trắng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không dính vào mỏ quặng, ghi nhận giá thị trường rồi đi",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nắm được biến động cung cầu quanh Ngọc Hành Sơn.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "15"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_06",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "peak",
+        "lava_vent",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "arc_glacier_tide_1213"
+          },
+          {
+            "type": "region_id",
+            "value": "7"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hàn triều Băng Hà cuốn qua Ngọc Hồ Sơn",
+      "text": "Gió tuyết mang hơi lạnh thấu xương từ đợt Hàn triều năm 1213 vẫn đóng vảy băng dọc đường núi gần {place}. Các đệ tử Băng Tâm Các đang dựng trận dẫn hỏa khí từ Hàn Diễm Khẩu để giữ thông mạch linh thảo phương bắc.",
+      "log": "{root} ứng phó hàn triều Ngọc Hồ Sơn gần {place}.",
+      "choices": [
+        {
+          "label": "Góp sức điều chỉnh huyệt hỏa khí sưởi ấm linh mạch (Đạo tâm)",
+          "tags": [
+            "generous",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Luồng ấm dịu lại giúp rễ băng thảo hồi sinh; Băng Tâm Các ghi nhận nghĩa cử và bình ổn giá dược thảo bắc phương.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 10
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "herb",
+                "delta": -0.25,
+                "duration_seasons": 3,
+                "sect": "bang_tam"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_06_glacier_steaded"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí phản phệ buốt thấu tâm mạch khiến ngươi tốn không ít khí huyết.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chặt băng kết tinh thu lấy Hàn Tủy Thảo mọc trái mùa (Căn cốt)",
+          "tags": [
+            "bold",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi bứt được khóm linh thảo kết sương quý hiếm giữa khe nứt băng hà.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "bang",
+                "age_range": [
+                  20,
+                  60
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lớp băng sập xuống làm gãy nát gốc thảo, ngươi chỉ kịp nhảy vọt lên bờ đá.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Quấn áo dày tránh bão tuyết, tiến thẳng vào trạm nghỉ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi bình an vượt qua dải băng giá và giữ nguyên tinh thần tỉnh táo.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_07",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "forest",
+        "village",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1217_bell_convoy_spared"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1217_bell_convoy_looted"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1217_bell_convoy_stalemate"
+              }
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "18"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Xe hàng chuông đồng giữa sương Tiêu Vũ Lâm",
+      "text": "Bên vệ rừng gần {place}, tàn tích từ đêm phục kích đoàn xe chuông năm 1217 vẫn khiến thương nhân e dè. Một chiếc xe gãy trục của Hồng Đậu Trang kẹt trong bùn giữa lúc trinh sát Vũ Linh Đường lượn quanh bìa rừng.",
+      "log": "{root} gặp sự cố đoàn xe chuông tại rừng Tiêu Vũ gần {place}.",
+      "choices": [
+        {
+          "label": "Giải độc sương gai và điều đình cho xe qua an toàn (Ngộ tính)",
+          "tags": [
+            "merciful",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Làn khói độc tan sạch; cả Hồng Đậu Trang lẫn Vũ Linh Đường cùng giảm hiềm khích nơi cửa rừng.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "hong_dau",
+                "other_sect": "vu_linh",
+                "amount": 10
+              },
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_07_bell_road_cleared"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phấn hoa độc phả vào mặt khiến ngươi choáng váng suốt một canh giờ.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thương lượng mua lại hòm dược phẩm sót trên xe gãy (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Người áp tải nhượng rẻ cho ngươi ít linh dược và làm biến động giá đan dược vùng nam.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "moc",
+                "rarity_max": 3
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": 0.25,
+                "duration_seasons": 3,
+                "sect": "hong_dau"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đối phương cảnh giác khước từ và siết chặt vòng vây quanh xe.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_dau",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đánh dấu vị trí sương độc cho khách bộ hành rồi đi tiếp",
+          "tags": [
+            "cautious",
+            "generous"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khách đường xa cảm kích chia lại cho ngươi tin tức về đường mòn an toàn ở Tiêu Vũ Lâm.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "18"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_08",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "lava_vent",
+        "volcano",
+        "ruin",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "arc_phoenix_ash_1219"
+          },
+          {
+            "type": "region_id",
+            "value": "20"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư nhiệt Phế Tích Tro Phượng tại Chúc Dung Khẩu",
+      "text": "Kể từ khi di tích Tro Phượng năm 1219 mở cửa quanh {place}, những luồng tro ấm vẫn theo khe đá Đan Huyệt Châu bốc lên từng chặp. Đệ tử Phượng Minh Cung đang dùng chuông đồng thu âm để trấn áp mạch lửa.",
+      "log": "{root} khảo sát dư nhiệt Phế Tích Tro Phượng tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa nhịp linh lực cùng tiếng chuông trấn hỏa mạch (Đạo tâm)",
+          "tags": [
+            "devout",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Âm ba thuần hòa khiến ngọn lửa ngầm dịu xuống; Phượng Minh Cung tặng ngươi Hỏa Cầu Phù và thiện cảm lớn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 10
+              },
+              {
+                "type": "talisman",
+                "talisman": "hoa_cau"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_08_phoenix_vent_tuned"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Luồng tro nóng táp ngược làm cháy xém vạt áo và hao tổn khí huyết.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặn vào ngách đá thu tinh tro phượng luyện khí (Thần hồn)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi vớt được nhúm tro lửa ngưng kết và giác ngộ thêm chút đạo ý hỏa diễm.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "hoa",
+                "rarity_max": 4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi lửa bốc cao che lấp tầm nhìn khiến ngươi vội vàng rút ra tay không.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Quan sát dấu khắc cổ trên vách đá ngoài cửa động",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhớ được vài nét cổ văn về mạch lửa ven Đan Huyệt Châu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_09",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "mine",
+        "minor_seat",
+        "town",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1220_cinnabar_contained"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1220_cinnabar_overdraft"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1220_cinnabar_vented"
+              }
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "14"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hơi thủy ngân rò rỉ tại mạch Chu Sa Hoa Cái",
+      "text": "Hầm lò quanh {place} vẫn còn vương khói đỏ từ vụ dâng mạch chu sa năm 1220 ở Hoa Cái Đường. Dân phu lò đan đang ho khan vì thủy ngân bốc hơi, còn lái buôn đang tranh nhau thu gom chu sa tinh.",
+      "log": "{root} xử lý khí độc chu sa quanh Hoa Cái Đường tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng chân khí thanh lọc ống dẫn khói cứu thợ lò (Căn cốt)",
+          "tags": [
+            "merciful",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Luồng khí đỏ được dẫn vào bình ngưng; Hoa Cái Đường tặng ngươi Thanh Độc Đan và giữ giá thuốc bình ổn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_cai",
+                "amount": 10
+              },
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_09_mercury_purged"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi thủy ngân ngấm nhẹ vào kinh mạch, may mà ngươi kịp đẩy bớt ra ngoài.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 7
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đón đầu thương đoàn gom trọn lô chu sa tinh (Mị lực)",
+          "tags": [
+            "greedy",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nắm phần lớn lượng chu sa lọc sạch, đẩy giá đan dược trung nguyên tăng vọt trong vài mùa.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.2,
+                  0.35
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": 0.3,
+                "duration_seasons": 3,
+                "sect": "hoa_cai"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trưởng lò Hoa Cái Đường ra mặt niêm phong kho, không bán một lạng nào.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_cai",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bịt khăn ướt tránh vùng khói đỏ rồi rời đi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi bình an đi vòng qua khu lò nung mà không nhiễm chút đan độc nào.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_10",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "ruin",
+        "forest",
+        "gorge",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1233_graves_sealed"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1233_grave_raid_struck"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1233_grave_watch"
+              }
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "19"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bia cổ nứt vỡ ven ranh mộ Thu Phần",
+      "text": "Dưới tán sương lạnh quanh {place}, một phiến bia trấn mộ từ biến cố Thu Phần năm 1233 vừa nứt đôi, để lộ luồng âm khí lạnh lẽo len ra đường núi Kinh Trập Sơn.",
+      "log": "{root} xử lý bia trấn mộ nứt vỡ gần Thu Phần Các tại {place}.",
+      "choices": [
+        {
+          "label": "Khắc lại phù văn phong ấn giữ yên mộ phần (Đạo tâm)",
+          "tags": [
+            "devout",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Âm khí lắng xuống ngay lập tức; Thu Phần Các cùng Thính Vũ Lâu đều ghi nhận công đức trấn mộ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thu_phan",
+                "amount": 10
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "thu_phan",
+                "other_sect": "thinh_vu",
+                "amount": 8
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_10_graves_quieted"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Oán khí từ khe đá quất ngược khiến đạo tâm ngươi dao động nhẹ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu lấy mảnh ngọc âm hàn rơi bên chân bia (Thần hồn)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Mảnh ngọc cổ còn lưu nguyên linh chất âm hàn, rất hợp để luyện khí.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "am",
+                "rarity_max": 4
+              },
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "19"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mảnh ngọc hóa bụi ngay khi vừa chạm tay, còn làm sụp thêm mô đất cổ.",
+            "effects": [
+              {
+                "type": "scar",
+                "d_density": -0.04,
+                "cause": "Vết nứt âm khí Thu Phần"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay vái nhẹ từ xa rồi rút khỏi rừng sương",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh xa luồng khí lạnh và tiếp tục hành trình an toàn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_11",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "forest",
+        "spirit_vein",
+        "minor_seat",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "arc_eastern_bloom_1236"
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "3"
+              },
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "5"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dịch khô héo rìa cốc linh thảo phương đông",
+      "text": "Sau mùa đại khai hoa năm 1236 ở miền đông, một dải thảo mộc quanh {place} bỗng úa vàng vì linh khí rút quá nhanh. Dược sư Tùng Đào Cung đang tìm người giữ trật tự trước đám tán tu kéo đến tranh hái non.",
+      "log": "{root} ứng phó dịch héo linh thảo miền đông tại {place}.",
+      "choices": [
+        {
+          "label": "Lập rào cản đuổi kẻ hái trộm, giữ lại gốc giống quý (Đạo tâm)",
+          "tags": [
+            "just",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Vườn thảo giống được bảo toàn; Tùng Đào Cung tặng ngươi bó dược liệu quý và hạ nhiệt giá linh thảo.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 10
+              },
+              {
+                "type": "herb",
+                "element": "moc",
+                "age_range": [
+                  15,
+                  55
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "herb",
+                "delta": -0.3,
+                "duration_seasons": 3,
+                "sect": "tung_dao"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đám người xô đẩy làm gãy mất một vạt cỏ non trước khi ngươi kịp cản.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hợp tác với thương lái gom nhanh số lá rụng còn dược tính (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi phân loại chuẩn xác từng nắm lá dược, đổi được Hồi Xuân Đan và linh thạch.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "hoi_xuan_dan"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.15,
+                  0.28
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lá hái muộn mất hết tinh hoa, chỉ dùng làm củi nhóm lò.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Báo tin cho Thải Chi Cốc và Thúy Vi Tông điều người tiếp ứng",
+          "tags": [
+            "loyal",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hai nhà cùng chung tay bảo vệ cốc thảo, quan hệ láng giềng thêm khăng khít.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thuy_vi",
+                "other_sect": "thai_chi",
+                "amount": 10
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_11_eastern_blight_checked"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_12",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "arc_solar_eclipse_1242"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dải đèn canh dưới bầu trời Nhật Thực 1242",
+      "text": "Bóng nhật thực năm 1242 vẫn khiến nhiều trấn nhỏ quanh {place} chìm trong bất an mỗi khi mây đen kéo tới. Tại trạm đèn canh liên tông, kẻ gác đêm đang thiếu người giữ nhịp chuông tránh nhiễu loạn linh khí.",
+      "log": "{root} giữ đèn canh và ứng phó dư chấn Nhật Thực 1242 tại {place}.",
+      "choices": [
+        {
+          "label": "Thủ vững thần hồn, tiếp linh lực thắp sáng chuỗi đèn canh (Thần hồn)",
+          "tags": [
+            "devout",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh đèn vàng lan dọc đường cái làm lòng người yên ổn; Thiên Xu Tông ghi nhớ công hộ trạm.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_12_eclipse_lanterns_lit"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn ảnh lướt qua khiến ngọn đèn chập chờn, tâm thần ngươi hơi mệt mỏi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bán gấp lô phù lục trừ tà cho dân buôn hoảng loạn (Mị lực)",
+          "tags": [
+            "greedy",
+            "deceitful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Giá phù lục tăng vọt trong cơn lo âu, giúp túi linh thạch của ngươi đầy lên trông thấy.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.24,
+                  0.4
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "talisman",
+                "delta": 0.35,
+                "duration_seasons": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Người tuần tra Lạc Hà Tông quát mắng làm đám đông giải tán.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tĩnh tọa dưới bóng râm, rèn luyện Đạo tâm trước điềm trời",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tâm cảnh tĩnh lặng giúp ngươi gột bớt tạp niệm trong lòng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_13",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "island",
+        "lake",
+        "minor_seat",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1248_tide_ruin_harmonized"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1248_tide_ruin_salvaged"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1248_tide_ruin_lit"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sóng dữ Nam Hải đánh vào đài chuông chìm",
+      "text": "Bão triều miền đông nam cuộn sóng xô vào bến gần {place}, nơi di tích đài chuông chìm từ năm 1248 đang rung lên từng hồi cảnh báo. Thuyền bè của Minh Loan Các và Vọng Triều Đường chật vật giữ neo giữa sóng lớn.",
+      "log": "{root} cứu hộ bến thuyền giữa bão triều Nam Hải tại {place}.",
+      "choices": [
+        {
+          "label": "Bủa linh lực neo thuyền, thắp sáng hải đăng dẫn lối (Căn cốt)",
+          "tags": [
+            "generous",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Đoàn thuyền cặp bến bình yên; Minh Loan Các và Vọng Triều Đường cùng dâng lễ tạ hậu hĩnh.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "minh_loan",
+                "amount": 10
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "minh_loan",
+                "other_sect": "vong_trieu",
+                "amount": 10
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_13_tide_beacon_saved"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Con sóng bạc đầu quật ngã ngươi lên bờ đá, làm trầy xước khí huyết.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặn xuống bãi cạn trục vớt mảnh đồng chuông cổ (Khí vận)",
+          "tags": [
+            "greedy",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mò được mảnh đồng cổ thấm thủy linh khí cùng rương hàng trôi dạt.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 4
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dòng nước xiết cuốn phăng mảnh vỡ ra khơi trước khi ngươi chạm tới.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chờ sóng lặng trên gò cao, dò hỏi tin thủy lộ Lạc Hà",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lão ngư kể lại cho ngươi nhiều luồng lạch kín quanh Thu Thủy Loan.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "12"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_14",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "forest",
+        "village",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1252_forest_mist_pact"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1252_forest_purged"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1252_forest_contained"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "2"
+              },
+              {
+                "type": "region_id",
+                "value": "3"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sương rừng Hộ Lâm – Vụ Ẩn chuyển sắc",
+      "text": "Dọc bìa rừng quanh {place}, màn sương từ biến cố rừng tỉnh giấc năm 1252 vẫn quẩn quanh các cây cổ thụ. Tuần tiễu Hộ Lâm Đường muốn giữ nguyên tán cây, trong khi môn nhân Vụ Ẩn Môn đòi đốt sạch ổ bào tử.",
+      "log": "{root} hóa giải căng thẳng sương rừng Hộ Lâm – Vụ Ẩn tại {place}.",
+      "choices": [
+        {
+          "label": "Pha chế hương tẩy sương hài hòa cả cây lẫn người (Ngộ tính)",
+          "tags": [
+            "merciful",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Làn sương độc tan biến mà rừng cây không tổn hại; hai phái Hộ Lâm và Vụ Ẩn bắt tay giảng hòa.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "ho_lam",
+                "other_sect": "vu_an",
+                "amount": 12
+              },
+              {
+                "type": "herb",
+                "element": "moc",
+                "rarity_max": 4
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_14_mist_harmonized"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bào tử trong sương bùng phát khiến ngươi trúng độc nhẹ.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đốn nhanh phần lõi gỗ biến dị đem bán cho xưởng luyện khí (Căn cốt)",
+          "tags": [
+            "greedy",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi xẻ được đoạn linh mộc cứng như sắt và bán lại với giá cao.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "moc",
+                "rarity_max": 4
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "special",
+                "delta": 0.25,
+                "duration_seasons": 2,
+                "sect": "ho_lam"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vỏ cây bật nảy làm sứt mẻ binh khí và khiến Hộ Lâm Đường phật ý.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "ho_lam",
+                "amount": -6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vòng qua rặng thông ngoài, không quấy động màn sương",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ vững hô hấp, đi vòng an toàn qua khu rừng sương.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_15",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "minor_seat",
+        "town",
+        "market",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1276_crane_steed_relay"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1276_crane_steed_rivalry"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1276_steppe_escort"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đàn linh thú thảo nguyên tràn qua trạm dịch",
+      "text": "Dọc thảo nguyên quanh {place}, dư chấn cuộc di cư linh thú năm 1276 lại bùng lên khi một đàn vân câu hoảng loạn xô thẳng vào tuyến đưa tin nối Cửu Cao Phái và Mục Vân Trang.",
+      "log": "{root} chặn đứng cơn hoảng loạn đàn linh thú thảo nguyên tại {place}.",
+      "choices": [
+        {
+          "label": "Phóng thần thức trấn an đầu đàn, dẫn thú tránh khỏi trạm dịch (Thần hồn)",
+          "tags": [
+            "merciful",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Đàn thú chuyển hướng êm thấm; Cửu Cao Phái và Mục Vân Trang cùng gửi tặng Thần Hành Phù tạ ơn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "muc_van",
+                "amount": 10
+              },
+              {
+                "type": "talisman",
+                "talisman": "than_hanh"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_15_steppe_herd_calmed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vó ngựa giẫm tung bụi đá khiến ngươi bị va trúng sườn khi cản đầu đàn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bắt giữ thú lạc đàn rồi bán lại nguyên liệu cho phường thị (Căn cốt)",
+          "tags": [
+            "greedy",
+            "aggressive"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu phục được con thú kiệt sức, lấy được vật liệu thú cốt làm biến động chợ linh thú.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "beast",
+                "delta": -0.25,
+                "duration_seasons": 3,
+                "sect": "muc_van"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Con thú húc bật vòng vây chạy mất, còn làm ngươi lấm lem bùn đất.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nép vào gờ đá nhường đường cho đàn thú chạy qua",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ an toàn cho bản thân và thu nhặt được ít dấu vết thảo nguyên.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "11"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_16",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "spirit_vein",
+        "peak",
+        "mine",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1280_leyline_stabilized"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1280_leyline_fractured"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1280_leyline_shifted"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư chấn dịch chuyển địa mạch năm 1280",
+      "text": "Mặt đất quanh {place} chợt rung khẽ khi nút trận Đẩu Tinh từ đợt đại dịch chuyển địa mạch năm 1280 bị lệch pha. Môn nhân Củng Tinh Quán và Thiên Xu Tông đang gấp rút đo lại tinh bàn trước khi linh mạch tán khí.",
+      "log": "{root} tham gia hiệu chỉnh nút địa mạch sau biến cố 1280 tại {place}.",
+      "choices": [
+        {
+          "label": "Hiệu chỉnh lại góc tinh bàn theo quy luật Bắc Đẩu (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Địa mạch hòa nhịp trở lại; ngươi lĩnh hội được mạch vận chuyển thiên địa và được hai quán tông trọng thưởng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "cung_tinh",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_16_leyline_recalibrated"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tính toán sai một hào khiến trận bàn bật ngược, làm tổn thương nhẹ tâm thần.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu mua đá trận pháp khi dân tình sợ địa chấn bán tháo (Mị lực)",
+          "tags": [
+            "greedy",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -40,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Ngươi gom được nhiều thạch bàn quý giá rồi bán chênh lệch khi cơn hoảng loạn qua đi.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.3,
+                  0.48
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": 0.3,
+                "duration_seasons": 3,
+                "sect": "thien_xu"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá trận bị rạn do địa chấn, mất gần hết giá trị sử dụng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ghi chép lại sự đổi dòng của linh mạch để phòng bất trắc",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Bản đồ nhỏ giúp ngươi dễ lần ra các tụ điểm linh khí ẩn trong vùng.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_17",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1300_middle_league_active"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1300_middle_league_fractured"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1300_trade_compact"
+              }
+            ]
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lệnh cấm vận thương hội Minh Ước Trung Tông",
+      "text": "Sau hội minh năm 1300 tại Phất Y Cốc, trạm thuế ở {place} đang kẹt cứng hàng hóa vì đại tông áp thuế cao lên đoàn buôn trung tông. Đại diện Phất Y Cốc và Thiên Bảo Trai đang tranh cãi gay gắt bên bàn cân.",
+      "log": "{root} can thiệp vào lệnh cấm vận thương hội Trung Tông tại {place}.",
+      "choices": [
+        {
+          "label": "Đề xuất biểu thuế dung hòa cho cả đại tông lẫn minh ước (Mị lực)",
+          "tags": [
+            "just",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Thương lộ được thông suốt trở lại; Phất Y Cốc mở cửa kho và Thiên Xu nới lỏng trạm kiểm soát.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "phat_y",
+                "other_sect": "thien_xu",
+                "amount": 12
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "special",
+                "delta": -0.25,
+                "duration_seasons": 4,
+                "sect": "thien_bao"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_17_embargo_eased"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phe chủ chiến hai bên bỏ bàn họp, khiến trạm thuế càng thêm căng thẳng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phat_y",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận chở lậu lô pháp khí qua đường vòng lấy hoa hồng (Khí vận)",
+          "tags": [
+            "deceitful",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Chuyến hàng lọt trót lọt qua khe núi, mang về khoản thù lao đậm và đẩy giá pháp khí lên cao.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.28,
+                  0.45
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "artifact",
+                "delta": 0.3,
+                "duration_seasons": 3,
+                "sect": "thien_bao"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tuần tiễu bắt gặp nửa đường, ngươi phải bỏ hàng để thoát thân.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": -8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua vừa đủ vật tư phòng thân rồi lánh khỏi chợ biên",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh xa vòng xoáy tranh quyền của các thương hội lớn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_18",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 11,
+      "place_kinds": [
+        "ruin",
+        "secret_realm",
+        "peak",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1312_vault_shared"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1312_vault_contested"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1312_vault_resealed"
+              }
+            ]
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Vọng âm Cổ Trận Băng Kiếm Khố 1312",
+      "text": "Từ di chỉ Băng Kiếm Khố khai mở năm 1312 gần {place}, một luồng kiếm ý cổ xưa vừa thức tỉnh làm rạn vách đá bên ngoài. Các kiếm tu Ngạo Tuyết Phái và Tầm Kiếm Đường đang dè chừng từng bước tiến vào hành lang ngoài.",
+      "log": "{root} thám hiểm vọng âm cổ trận Băng Kiếm Khố tại {place}.",
+      "choices": [
+        {
+          "label": "Giải mã cổ bia khắc kiếm ý tiền triều (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Nét kiếm cổ hiện rõ trong thức hải, mang lại cho ngươi một điểm ngộ đạo trân quý.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_18_vault_decoded"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm ý lạnh lẽo chém đứt mạch suy tư, khiến tâm thần bị chấn động.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hợp lực cùng Ngạo Tuyết Phái khóa chặt cửa hầm nứt (Đạo tâm)",
+          "tags": [
+            "loyal",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Cổ trận được niêm kín an toàn; Ngạo Tuyết Phái tặng ngươi giấy thông hành vào thư khố ngoại viện.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "ngao_tuyet",
+                "amount": 12
+              },
+              {
+                "type": "access",
+                "key": "vault_ngao_tuyet_annex",
+                "expires_seasons": 16
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí hắt ra làm trầy cánh tay, nhưng cửa hầm vẫn kịp khép hờ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu nhặt mảnh sắt gỉ ngoài thềm rồi lui bước",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu được một ít mảnh kim loại cổ còn vương linh khí.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "bang",
+                "rarity_max": 3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_19",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1325_demonic_tide_surged"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1325_demonic_truce_held"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1325_eclipse_stalemate"
+              }
+            ]
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Phòng tuyến biên cương Đợt Sóng Ma Triều 1325",
+      "text": "Dọc tuyến đường gần {place}, khói báo hiệu từ trận tuyến Ma Triều năm 1325 vừa bùng lại giữa lúc nhật ảnh tối sầm. Đội tuần tiễu Phượng Minh Cung đang chặn đường đèo, vừa giữ dược phẩm vừa dè chừng bóng dáng Dạ Quang và Hồng Đậu.",
+      "log": "{root} can thiệp tại phòng tuyến Ma Triều gần {place}.",
+      "choices": [
+        {
+          "label": "Chi viện trận tuyến, phá tan một tốp khôi lỗi ma khí (Căn cốt)",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 62
+          },
+          "always": [],
+          "success": {
+            "text": "Phòng tuyến được giữ vững; Phượng Minh Cung thưởng Kim Cương Phù và tán dương chiến công của ngươi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 12
+              },
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_19_demonic_front_held"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ma khí quất trúng vai khiến khí huyết ngươi hao hụt nặng nề.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 22
+              },
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mở hành lang ngầm đổi thuốc chữa thương cho cả hai phe (Mị lực)",
+          "tags": [
+            "merciful",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Thương binh đôi bên được cứu kịp thời, hạ nhiệt giá đan dược và xoa dịu căng thẳng Dạ Quang – Hồng Đậu.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "hong_dau",
+                "other_sect": "da_quang",
+                "amount": 10
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": -0.25,
+                "duration_seasons": 4,
+                "sect": "hong_dau"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đoàn xe thuốc bị lộ dấu, buộc phải tháo chạy trong đêm.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu thập tin tình báo trận tuyến rồi lặng lẽ rút về hậu phương",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nắm rõ vị trí các chốt gác ma triều và an toàn quay lại đại lộ.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a3_cr_20",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "city",
+        "sect_hall",
+        "peak"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1345_nascent_awakening"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1345_steppe_nascent"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_cr_1345_tide_endured"
+              }
+            ]
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 2
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hội Nghị Nguyên Anh giữa Đại Triều Linh Khí 1345",
+      "text": "Giữa cơn Đại Triều Linh Khí trăm năm mới có một lần năm 1345, các bậc trưởng lão Nguyên Anh khắp đại lục hội tụ quanh {place} để bàn việc phân chia linh mạch mới nổi và lập lại thế cân bằng đại – trung tông.",
+      "log": "{root} dự bàn nghị sự Đại Triều Linh Khí 1345 tại {place}.",
+      "choices": [
+        {
+          "label": "Hiến kế điều hòa linh triều chung giữa đại và trung tông (Đạo tâm)",
+          "tags": [
+            "just",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Lời bàn thấu tình đạt lý được chư vị Nguyên Anh tán thưởng, thúc đẩy hòa khí Thiên Xu – Lê Hoa và giúp tu vi ngươi tinh tiến.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thien_xu",
+                "other_sect": "le_hoa",
+                "amount": 15
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.22,
+                  0.35
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "a3_cr_20_tribune_compact"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí thế Nguyên Anh quá nặng khiến ngươi không giữ nổi nhịp luận bàn, đành lui về hàng ghế sau.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hấp thu dư ba linh triều dâng cao quanh hội trường (Thần hồn)",
+          "tags": [
+            "diligent",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 62
+          },
+          "always": [],
+          "success": {
+            "text": "Linh khí bàng bạc tràn vào thức hải, khai mở thêm một điểm ngộ đạo quý giá.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.26
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh triều cuộn xoáy quá gắt khiến khí huyết ngươi chấn động nhẹ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ lắng nghe các bậc tiền bối định cục rồi cáo lui",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhận trọn vẹn thời thế mới của đại lục và được một phần linh thạch lộ phí.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "crisis_hooks_en_l10n": {
+    "ev_a3_cr_01": {
+      "title": "Aftershocks at Array-Stone Mine",
+      "text": "After the 1204 gallery collapse near {place}, quarrymen still eye every fresh crack in the granite seams. A Thiên Xu Sect foreman is rallying workers to shore up the timber props while gem brokers wait to buy shattered ore cheap.",
+      "log": "{root} intervened in the post-collapse quarry tremors near {place}.",
+      "choices": [
+        {
+          "label": "Channel Spiritual Power to help prop the cracked lintels (Physique)",
+          "success": {
+            "text": "The fractured slab locks safely in place; the Thiên Xu foreman commends your grit and gifts you formation-grade stone."
+          },
+          "failure": {
+            "text": "Falling gravel grazes your shoulder, though every quarryman scrambles clear in time."
+          }
+        },
+        {
+          "label": "Buy up cracked ore at distress prices for the market (Presence)",
+          "success": {
+            "text": "You corner a clean vein of quarry stone amid the panic, turning a brisk profit along the Thiên Xu ore route."
+          },
+          "failure": {
+            "text": "Most of the crates turn out to be common rubble, leaving you only a slim margin."
+          }
+        },
+        {
+          "label": "Note the fault lines and step clear of the shaft mouth",
+          "success": {
+            "text": "You chart a little-known side seam in Thiên Tuyền Nguyên before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_02": {
+      "title": "Echoes of the Rising Stars Assembly",
+      "text": "Following the 1206 Ten-Directions Rising Stars Assembly, inns and weapon stalls around {place} still buzz with debate over the young prodigies of Thiên Xu and Phượng Minh. Several Outer Sect disciples are quarreling heatedly over match techniques.",
+      "log": "{root} weighed in on post-Assembly disputes at {place}.",
+      "choices": [
+        {
+          "label": "Break down the formation counters so both sides yield with grace (Comprehension)",
+          "success": {
+            "text": "Your clear analysis settles the argument at once, warming relations between Thiên Xu and Phượng Minh."
+          },
+          "failure": {
+            "text": "Hot-headed youths storm off mid-sentence, leaving you to mull over the variations alone."
+          }
+        },
+        {
+          "label": "Open a discreet side-book on the next Assembly bracket (Fortune)",
+          "success": {
+            "text": "Your sharp read of the prodigy field pays off handsomely in the back-alley wagers."
+          },
+          "failure": {
+            "text": "Losing punters slip into the crowd before settling most of their markers."
+          }
+        },
+        {
+          "label": "Listen quietly to news of young talents across the continent",
+          "success": {
+            "text": "You gather reliable rumours about rising prodigies throughout the realm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_03": {
+      "title": "Solar-Array Glare Over Bắc Thần Hall",
+      "text": "Near {place}, a bronze mirror shard left over from the 1207 Solar Array recalibration suddenly casts a blinding cold glare. Thiên Xu formation masters rush to recover the fragment before stray fire-qi scorches patrolling disciples.",
+      "log": "{root} dealt with a runaway Solar-Array mirror shard at {place}.",
+      "choices": [
+        {
+          "label": "Guide the stray glare back into the plinth with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "The stray beam subsides smoothly; the chief formation master bows in thanks and offers a fine Clear-Heart Talisman."
+          },
+          "failure": {
+            "text": "A sharp flash sears your eyes and rattles your focus for a spell."
+          }
+        },
+        {
+          "label": "Pocket a fallen eclipse-etched bronze fragment to study (Comprehension)",
+          "success": {
+            "text": "The angled glyphs etched on the bronze deepen your grasp of Light and Darkness interplay."
+          },
+          "failure": {
+            "text": "The brittle shard crumbles to dust the instant your qi touches it."
+          }
+        },
+        {
+          "label": "Report the shard's location to the Thiên Xu patrol and step back",
+          "success": {
+            "text": "The patrol ropes off the terrace in time and rewards you with a modest pouch of Spirit Stones."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_04": {
+      "title": "Toll Standoff on the Đà Linh Sand Road",
+      "text": "Along the dusty track near {place}, fallout from the 1208 Đà Linh desert toll crisis flares anew as Dạ Quang Môn outriders and a Băng Tâm Các patrol face off with drawn steel around a spice-and-herb caravan.",
+      "log": "{root} intervened in the Đà Linh sand-road toll standoff near {place}.",
+      "choices": [
+        {
+          "label": "Broker a safe-transit tally acceptable to both sects (Presence)",
+          "success": {
+            "text": "Both Dạ Quang and Băng Tâm sheathe their blades to let the caravan pass, easing border friction."
+          },
+          "failure": {
+            "text": "Neither patrol yields an inch, though they begrudgingly wave you through alone."
+          }
+        },
+        {
+          "label": "Buy a covert escort share from the western caravan masters (Fortune)",
+          "success": {
+            "text": "Grateful merchants pay generously and share rare Cô Yên Mạc sand-ore from their packs."
+          },
+          "failure": {
+            "text": "A sudden sandstorm scatters the convoy, sweeping your upfront Spirit Stones into the dunes."
+          }
+        },
+        {
+          "label": "Slip along a dry gully well clear of the toll posts",
+          "success": {
+            "text": "You bypass the confrontation cleanly and temper your desert stride."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_05": {
+      "title": "Star-Iron Ore Dispute at Thiên Ngoại",
+      "text": "Around {place}, fallout from the 1211 Star-Iron seam clash flares again as ore prices swing wildly across Ngọc Hành Sơn. Disciples of Chân Kim Các and Thối Tinh Môn inspect every cart leaving the mountain gate.",
+      "log": "{root} stepped into the Star-Iron ore dispute near {place}.",
+      "choices": [
+        {
+          "label": "Assay the ore grades so both sects split yields fairly (Comprehension)",
+          "success": {
+            "text": "Your impartial ledger wins respect from both Chân Kim and Thối Tinh, cooling local ore prices."
+          },
+          "failure": {
+            "text": "A sample cracks mid-assay, sharpening suspicion between the two delegations."
+          }
+        },
+        {
+          "label": "Slip into the side scree to gather stray Star-Iron nuggets (Soul Strength)",
+          "success": {
+            "text": "You locate a dense nugget of fallen star-metal gleaming with keen metallic qi."
+          },
+          "failure": {
+            "text": "Razor-sharp metal qi slices your sleeve, forcing a hasty empty-handed retreat."
+          }
+        },
+        {
+          "label": "Stay clear of the mine dispute and note local market prices",
+          "success": {
+            "text": "You pick up reliable word on supply shifts across Ngọc Hành Sơn."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_06": {
+      "title": "Glacier Cold-Tide Across Ngọc Hồ Sơn",
+      "text": "Biting gales from the 1213 Northern Glacier Cold-Tide still encase the ridge paths near {place} in jagged rime. Băng Tâm Các disciples struggle to channel warm vents from Hàn Diễm Khẩu so northern herb veins do not freeze solid.",
+      "log": "{root} braved the Ngọc Hồ Sơn cold-tide surge near {place}.",
+      "choices": [
+        {
+          "label": "Steady the fire-vent nodes to thaw the frozen herb veins (Dao Heart)",
+          "success": {
+            "text": "Warm current flows cleanly again; Băng Tâm Các honors your aid and northern herb prices settle."
+          },
+          "failure": {
+            "text": "Backlash frost pierces to your marrow, draining your Vitality."
+          }
+        },
+        {
+          "label": "Break through glacial crust for off-season Frost-Marrow Herbs (Physique)",
+          "success": {
+            "text": "You prize free a cluster of rime-tempered Spirit Herbs thriving inside a sheltered ice fissure."
+          },
+          "failure": {
+            "text": "The brittle shelf collapses, crushing the herbs as you leap back onto solid rock."
+          }
+        },
+        {
+          "label": "Pull your cloak tight and press straight toward the waystation",
+          "success": {
+            "text": "You clear the frozen ridge intact with a calm, unshaken spirit."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_07": {
+      "title": "Stranded Bell-Cart in the Tiêu Vũ Mist",
+      "text": "Along the forest verge near {place}, dread from the 1217 bell-convoy ambush still haunts traders. A Hồng Đậu Trang cart sits mired with a snapped axle while Vũ Linh Đường scouts circle the mist-hung treeline.",
+      "log": "{root} encountered a stranded bell-convoy cart near {place}.",
+      "choices": [
+        {
+          "label": "Dispel the thorn-incense miasma and talk both patrols down (Comprehension)",
+          "success": {
+            "text": "The toxic mist lifts cleanly; Hồng Đậu Trang and Vũ Linh Đường ease their hostility along the road."
+          },
+          "failure": {
+            "text": "Soporific pollen drifts into your face, leaving your head swimming for an hour."
+          }
+        },
+        {
+          "label": "Negotiate a cut-rate buyout of the salvaged medicine chests (Presence)",
+          "success": {
+            "text": "The harried guards sell off rare woodland herbs at a steep discount, rippling through southern pill prices."
+          },
+          "failure": {
+            "text": "Suspicious escorts refuse to deal and tighten their cordon around the wagon."
+          }
+        },
+        {
+          "label": "Mark the miasma pocket for travelers and move on",
+          "success": {
+            "text": "Grateful travelers share fresh word on safe footpaths across Tiêu Vũ Lâm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_08": {
+      "title": "Phoenix-Ash Vent Surge at Chúc Dung",
+      "text": "Ever since the 1219 Phoenix-Ash Ruin unsealed near {place}, warm ash plumes have pulsed through the fissures of Đan Huyệt Châu. Phượng Minh Cung disciples ring bronze chimes to keep the subterranean fire-veins balanced.",
+      "log": "{root} surveyed a Phoenix-Ash vent surge near {place}.",
+      "choices": [
+        {
+          "label": "Harmonize your qi with the bronze chimes to calm the vent (Dao Heart)",
+          "success": {
+            "text": "The roaring magma pulse settles; Phượng Minh Cung rewards your steadiness with a Fireball Talisman."
+          },
+          "failure": {
+            "text": "A sudden blast of scorching ash singes your robes and drains your Vitality."
+          }
+        },
+        {
+          "label": "Dart into the side alcove to gather condensed phoenix ash (Soul Strength)",
+          "success": {
+            "text": "You scoop up fire-tempered crystal ash and glean fresh insight into blazing flame."
+          },
+          "failure": {
+            "text": "Thick soot blinds the alcove, forcing you back empty-handed."
+          }
+        },
+        {
+          "label": "Study the ancient weathered carvings on the outer cliff face",
+          "success": {
+            "text": "You commit several archaic fire-vein diagrams to memory before departing."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_09": {
+      "title": "Mercury Fumes at the Hoa Cái Cinnabar Vein",
+      "text": "Furnace galleries near {place} still reek of red vapour from the 1220 Hoa Cái cinnabar surge. Smelters cough from creeping mercury fumes while brokers jostle outside to corner every jar of refined cinnabar.",
+      "log": "{root} intervened in the Hoa Cái cinnabar fume leak near {place}.",
+      "choices": [
+        {
+          "label": "Flush the vent flues with clean qi to rescue the smelters (Physique)",
+          "success": {
+            "text": "Toxic red vapour condenses harmlessly; Hoa Cái Đường gifts you a Detox Pill and steadies local output."
+          },
+          "failure": {
+            "text": "Sharp mercury fumes seep into your meridians before you clear the shaft."
+          }
+        },
+        {
+          "label": "Corner the clean cinnabar batch ahead of rival brokers (Presence)",
+          "success": {
+            "text": "You lock up the pure stock and turn a handsome profit as central pill prices jump."
+          },
+          "failure": {
+            "text": "The Hoa Cái furnace master seals the vault door and refuses all sales."
+          }
+        },
+        {
+          "label": "Bind a damp cloth over your face and skirt the red-smoke zone",
+          "success": {
+            "text": "You pass safely around the furnace ridge and purge lingering Pill Toxicity."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_10": {
+      "title": "Cracked Ward-Stele on the Thu Phần Border",
+      "text": "Under cold mist near {place}, a ward-stele from the 1233 Thu Phần grave breach has split down its spine, leaking a chill draught of yin qi across the mountain path of Kinh Trập Sơn.",
+      "log": "{root} attended a cracked grave-ward stele near {place}.",
+      "choices": [
+        {
+          "label": "Re-inscribe the sealing runes to quiet the burial border (Dao Heart)",
+          "success": {
+            "text": "The creeping chill subsides at once; both Thu Phần Các and Thính Vũ Lâu mark your pious service."
+          },
+          "failure": {
+            "text": "Resentful yin qi recoils against your mind, leaving a lingering shadow."
+          }
+        },
+        {
+          "label": "Collect the yin-tempered jade chips shed from the stele base (Soul Strength)",
+          "success": {
+            "text": "The ancient jade shards still hold pure chill essence ideal for artifact crafting."
+          },
+          "failure": {
+            "text": "The brittle jade crumbles to ash and cracks the surrounding bank."
+          }
+        },
+        {
+          "label": "Offer a quiet bow from afar and leave the misty hollow",
+          "success": {
+            "text": "You keep clear of the chill draught and continue along the mountain road."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_11": {
+      "title": "Withered Rim Along the Eastern Herb Valleys",
+      "text": "In the wake of the 1236 eastern bloom, a strip of Spirit Herbs near {place} has begun yellowing from depleted soil qi. Tùng Đào Cung apothecaries struggle to hold back rogue cultivators rushing to strip the immature roots.",
+      "log": "{root} responded to the eastern herb-valley blight near {place}.",
+      "choices": [
+        {
+          "label": "Form a ward line to drive off poachers and save the mother roots (Dao Heart)",
+          "success": {
+            "text": "The seed beds survive intact; Tùng Đào Cung gifts you prime wood-element herbs and calms regional prices."
+          },
+          "failure": {
+            "text": "Scuffling rogues trample part of a terrace before you restore order."
+          }
+        },
+        {
+          "label": "Partner with merchants to sort and salvage freshly shed leaves (Comprehension)",
+          "success": {
+            "text": "Your sharp sorting saves potent medicinal leaves, earning a Rejuvenation Pill and Spirit Stones."
+          },
+          "failure": {
+            "text": "The wilted leaves prove already spent, good only for furnace kindling."
+          }
+        },
+        {
+          "label": "Send word to Thải Chi Cốc and Thúy Vi Tông to reinforce the valley",
+          "success": {
+            "text": "Both houses dispatch stewards together, deepening neighborly goodwill."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_12": {
+      "title": "Lantern Watch Under the 1242 Eclipse Shadow",
+      "text": "Memory of the 1242 Solar Eclipse still unsettles townsfolk near {place} whenever dark clouds gather. At an inter-sect lantern relay post, the watchman calls for help keeping the beacon bells steady against erratic qi.",
+      "log": "{root} stood lantern watch against 1242 eclipse unrest near {place}.",
+      "choices": [
+        {
+          "label": "Steady your mind and feed qi to keep the lanterns bright (Soul Strength)",
+          "success": {
+            "text": "Steady golden light warms the road and calms the town; Thiên Xu Sect rewards your vigilance."
+          },
+          "failure": {
+            "text": "A chill shadow-gust flickers the lamps and leaves your mind weary."
+          }
+        },
+        {
+          "label": "Sell ward talismans at a premium to anxious travelers (Presence)",
+          "success": {
+            "text": "Panic lifts talisman demand overnight, fattening your purse of Spirit Stones."
+          },
+          "failure": {
+            "text": "Lạc Hà Sect constables disperse the crowd and scold your opportunism."
+          }
+        },
+        {
+          "label": "Meditate beneath the eaves and temper your Dao Heart against omens",
+          "success": {
+            "text": "Quiet contemplation clears away stray doubts and steadies your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_13": {
+      "title": "Storm Surge at the Sunken Tide-Beacon",
+      "text": "Fierce southern swells crash against the wharf near {place}, where the sunken tide-tower relit in 1248 tolls wildly in the gale. Boats of Minh Loan Các and Vọng Triều Đường fight to hold anchor.",
+      "log": "{root} braved a storm surge off the sunken tide-tower near {place}.",
+      "choices": [
+        {
+          "label": "Anchor the drifting hulls and relight the storm beacon (Physique)",
+          "success": {
+            "text": "Every vessel makes harbor safely; Minh Loan Các and Vọng Triều Đường offer warm gratitude."
+          },
+          "failure": {
+            "text": "A towering wave slams you onto the breakwater, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Dive the shallows for ancient bronze bell-shards (Fortune)",
+          "success": {
+            "text": "You haul up water-tempered bronze fragments and a washed-up merchant chest."
+          },
+          "failure": {
+            "text": "The undertow sweeps the wreckage out to deep water before you reach it."
+          }
+        },
+        {
+          "label": "Wait out the squall on high ground and ask fishermen about hidden channels",
+          "success": {
+            "text": "Old boatmen share reliable word on quiet coves along Thu Thủy Loan."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_14": {
+      "title": "Shifting Forest Mist of Hộ Lâm and Vụ Ẩn",
+      "text": "Along the timberline near {place}, dense mist left from the 1252 awakened-grove incident still curls around ancient trunks. Hộ Lâm Đường wardens insist on sparing the trees while Vụ Ẩn Môn scouts demand firing the spore beds.",
+      "log": "{root} mediated the Hộ Lâm and Vụ Ẩn forest mist near {place}.",
+      "choices": [
+        {
+          "label": "Blend a cleansing incense to clear spores without scorching (Comprehension)",
+          "success": {
+            "text": "The toxic haze dissolves harmlessly; Hộ Lâm and Vụ Ẩn seal a truce beneath the canopy."
+          },
+          "failure": {
+            "text": "Disturbed spore-clouds burst outward, leaving you lightly poisoned."
+          }
+        },
+        {
+          "label": "Fell the mist-hardened heartwood for artifact workshops (Physique)",
+          "success": {
+            "text": "You hew dense iron-hard spirit timber and fetch a high price from coastal crafters."
+          },
+          "failure": {
+            "text": "The gnarled bark notches your edge and draws sharp ire from Hộ Lâm wardens."
+          }
+        },
+        {
+          "label": "Circle past the outer pine ridge without disturbing the mist",
+          "success": {
+            "text": "You keep your breathing steady and skirt the veiled grove safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_15": {
+      "title": "Steppe Beast Stampede at the Courier Relay",
+      "text": "Across the open plain near {place}, tremors echoing the 1276 steppe migration startle a herd of cloud-steeds straight toward the relay road linking Cửu Cao Phái and Mục Vân Trang.",
+      "log": "{root} turned aside a steppe beast stampede near {place}.",
+      "choices": [
+        {
+          "label": "Use Divine Sense to calm the lead stallion and steer the herd (Soul Strength)",
+          "success": {
+            "text": "The thunderous herd veers safely onto the steppe; Mục Vân Trang gifts you a Swift-Step Talisman."
+          },
+          "failure": {
+            "text": "A panicking flanker clips your ribs before the dust settles."
+          }
+        },
+        {
+          "label": "Cut out stragglers for rare beast materials on the market (Physique)",
+          "success": {
+            "text": "You subdue an exhausted beast and harvest prime hide and horn for the steppe markets."
+          },
+          "failure": {
+            "text": "The beast breaks your snare and bolts back into the tall grass."
+          }
+        },
+        {
+          "label": "Take shelter behind a rock shelf until the hooves pass",
+          "success": {
+            "text": "You stay unscathed and pick up fresh word on steppe trails."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_16": {
+      "title": "Aftershocks of the 1280 Leyline Shift",
+      "text": "The earth beneath {place} shudders faintly as a Dipper array node knocked askew during the 1280 Leyline Shift slips out of phase. Cultivators from Củng Tinh Quán and Thiên Xu hurry to recalibrate the star-plate before qi scatters.",
+      "log": "{root} helped realign a 1280 leyline node near {place}.",
+      "choices": [
+        {
+          "label": "Recalculate the Dipper angle to lock the earth-vein steady (Comprehension)",
+          "success": {
+            "text": "The leyline hums smoothly once more; you deepen your Cultivation Base and earn Củng Tinh Quán's esteem."
+          },
+          "failure": {
+            "text": "A miscalculated line kicks back against your mind, leaving a sharp headache."
+          }
+        },
+        {
+          "label": "Buy discounted formation stones from panicked local dealers (Presence)",
+          "success": {
+            "text": "You snap up sound array slabs during the scare and resell them cleanly once tremors fade."
+          },
+          "failure": {
+            "text": "Hairline quake-fractures ruin most of the stones in your pack."
+          }
+        },
+        {
+          "label": "Sketch the shifted qi currents for future travels",
+          "success": {
+            "text": "Your rough chart points toward hidden spirit-vein pockets nearby."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_17": {
+      "title": "Middle-Sect League Trade Embargo",
+      "text": "Following the 1300 Phất Y Conclave, the toll gates at {place} choke with stalled caravans after Great Sects slapped steep tariffs on Middle-Sect guild convoys. Envoys of Phất Y Cốc and Thiên Bảo Trai argue bitterly beside the scales.",
+      "log": "{root} intervened in the Middle-Sect League trade embargo at {place}.",
+      "choices": [
+        {
+          "label": "Propose a balanced tariff schedule both leagues can endorse (Presence)",
+          "success": {
+            "text": "Caravans roll once more; Phất Y Cốc and Thiên Xu ease border friction and stabilize rare goods."
+          },
+          "failure": {
+            "text": "Hardliners from both camps walk out, leaving the toll gate even tighter."
+          }
+        },
+        {
+          "label": "Smuggle high-value artifacts over the back pass for a steep fee (Fortune)",
+          "success": {
+            "text": "Your pack slips past the blockade unnoticed, paying handsomely as artifact prices climb."
+          },
+          "failure": {
+            "text": "Sect patrolmen intercept the pass, forcing you to ditch the cargo and flee."
+          }
+        },
+        {
+          "label": "Stock only basic supplies and steer clear of guild politics",
+          "success": {
+            "text": "You keep a cool head well outside the tariff quarrel."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_18": {
+      "title": "Echoes of the 1312 Ice-Sword Vault",
+      "text": "From the ancient Ice-Sword Vault unsealed in 1312 near {place}, a dormant wave of sword-intent just cracked the outer stone lintel. Ngạo Tuyết Phái and Tầm Kiếm Đường duelists eye one another warily along the threshold.",
+      "log": "{root} investigated awakened sword-intent at the 1312 Vault near {place}.",
+      "choices": [
+        {
+          "label": "Decipher the ancient pre-compact sword stele inside the porch (Comprehension)",
+          "success": {
+            "text": "Archaic blade-strokes crystallize in your mind, granting a precious insight point and Cultivation Base."
+          },
+          "failure": {
+            "text": "Frigid sword-intent cuts your focus short, rattling your Dao Heart."
+          }
+        },
+        {
+          "label": "Assist Ngạo Tuyết Phái in locking the fractured vault gate (Dao Heart)",
+          "success": {
+            "text": "The rift seals safely; Ngạo Tuyết Phái grants you standing and temporary annex archive access."
+          },
+          "failure": {
+            "text": "Stray sword-qi slices your arm before the heavy doors grind shut."
+          }
+        },
+        {
+          "label": "Gather weathered frost-metal scraps from the outer steps and withdraw",
+          "success": {
+            "text": "You recover useful ice-element forging scraps without risking the inner ward."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_19": {
+      "title": "Frontier Skirmish of the 1325 Demonic Tide",
+      "text": "Along the border road near {place}, signal smoke from the 1325 Demonic Tide rises anew beneath a bruised sky. Phượng Minh Cung patrols hold the pass while eyeing shadowy movements from Dạ Quang and Hồng Đậu.",
+      "log": "{root} entered a Demonic Tide frontier skirmish near {place}.",
+      "choices": [
+        {
+          "label": "Reinforce the barricade and shatter a vanguard of corrupted puppets (Physique)",
+          "success": {
+            "text": "The pass holds firm; Phượng Minh Cung awards you high standing and a Diamond Talisman."
+          },
+          "failure": {
+            "text": "Corrosive qi clips your shoulder, draining heavy Vitality."
+          }
+        },
+        {
+          "label": "Run a discreet medical exchange easing tension on both sides (Presence)",
+          "success": {
+            "text": "Wounded scouts recover in time, calming pill prices and softening Hồng Đậu–Dạ Quang rivalry."
+          },
+          "failure": {
+            "text": "The night wagon is spotted, forcing an abrupt retreat in the dark."
+          }
+        },
+        {
+          "label": "Scout the frontier positions and fall back to the main road",
+          "success": {
+            "text": "You map out the active demonic vanguard trails safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_20": {
+      "title": "Nascent Soul Tribune of the 1345 Spirit-Tide",
+      "text": "Amid the once-in-a-century 1345 Spirit-Tide, Nascent Soul elders from across the continent convene near {place} to divide newly surged spirit veins and restore balance between Great and Middle Houses.",
+      "log": "{root} attended the 1345 Spirit-Tide Nascent Soul Tribune at {place}.",
+      "choices": [
+        {
+          "label": "Propose a shared spirit-tide accord bridging Great and Middle Sects (Dao Heart)",
+          "success": {
+            "text": "Your measured counsel wins applause from assembled elders, warming Thiên Xu–Lê Hoa ties and lifting your Cultivation Base."
+          },
+          "failure": {
+            "text": "Overwhelming Nascent Soul pressure cuts your speech short, forcing you to step back."
+          }
+        },
+        {
+          "label": "Drink in the surging ambient tide swirling above the tribunal (Soul Strength)",
+          "success": {
+            "text": "Pure spirit tide floods your Sea of Consciousness, unlocking a precious insight point."
+          },
+          "failure": {
+            "text": "Violent eddies buffet your meridians, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Listen quietly to the elders' settlement and take your leave",
+          "success": {
+            "text": "You grasp the continent's new balance of power and receive a travel stipend."
+          }
+        }
+      ]
+    }
+  },
+  "quest_templates": [
+    {
+      "id": "qt_a3_01_crisis_relief_convoy",
+      "name": "Đoàn xe chuyển đan cứu trợ {offerer}",
+      "tier": "errand",
+      "offer_kinds": [
+        "person",
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "shortage",
+        "trade",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "{offerer} cần gấp đan dược cứu trợ vùng gặp biến cố quanh {place}.",
+      "offer_text": [
+        "{offerer} ủy thác ngươi chuẩn bị lô đan dược cứu nạn và đưa tới {target_place} đúng kỳ hạn."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "nearest_living_calling",
+          "calling": "herbalist",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "pill",
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện đan cứu nạn tại {place}",
+          "text": [
+            "Hoàn thành mẻ đan dược giải độc và hồi phục cho đoàn cứu trợ."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "pill",
+          "deliver_share": 0.35,
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "orphan",
+          "title": "Giao đan cứu trợ tại {target_place}",
+          "text": [
+            "Trao tận tay {target_person} số đan dược cứu nạn trước khi dịch bệnh lan rộng."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.25
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.15
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_02_ceasefire_courier",
+      "name": "Sứ giả đưa thư đình chiến biên giới",
+      "tier": "errand",
+      "offer_kinds": [
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "war",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 10,
+      "stake_text": "Xung đột biên giới khiến {offerer} phải gửi mật thư đình chiến khẩn cấp.",
+      "offer_text": [
+        "{offerer} giao cho ngươi mật hàm hưu chiến để truyền thẳng tới tiền tuyến {target_place}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "fact_other",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "skip",
+          "title": "Chạy trạm tới {target_place}",
+          "text": [
+            "Vượt tuyến chốt gác đến điểm hẹn ngoài thành {target_place}."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Trao mật hàm đình chiến",
+          "text": [
+            "Trình ấn tín hưu chiến và nhận hồi âm từ đại diện đối phương."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin hưu chiến tại {place}",
+          "text": [
+            "Đem phúc đáp về trình {offerer} để khép lại lệnh động binh."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 5
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -4
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_03_feud_mediation",
+      "name": "Hòa giải huyết thù giữa hai tiểu tông",
+      "tier": "ordinary",
+      "offer_kinds": [
+        "person",
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "grudge",
+        "war",
+        "duel",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 10,
+      "stake_text": "Mối huyết thù kéo dài quanh {place} đe dọa uy tín và an nguy của {offerer}.",
+      "offer_text": [
+        "{offerer} cử ngươi làm trung nhân hòa giải hiềm khích với phe đối lập tại {target_place}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "fact_other",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "skip",
+          "title": "Gặp trưởng đại diện tại {target_place}",
+          "text": [
+            "Lắng nghe nguyên do huyết thù từ phía {target_person}."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Thương thảo điều khoản bồi hoàn",
+          "text": [
+            "Đứng giữa đối chiếu tổn thất và lập ước khoản bồi thường công bằng."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Chứng kiến lễ giải oán tại {place}",
+          "text": [
+            "Ký kết hòa ước trước sự chứng kiến của {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 6
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_04_cross_sect_debt",
+      "name": "Thanh toán ân oán nợ cũ liên tông",
+      "tier": "errand",
+      "offer_kinds": [
+        "person",
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "debt",
+        "trade",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "Một món nợ cũ giữa các nhà tại {place} khiến {offerer} khó ăn nói với đồng đạo.",
+      "offer_text": [
+        "{offerer} nhờ ngươi sang {target_place} đối soát văn khế cũ và thu hồi phần nợ tồn đọng."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "fact_other",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "skip",
+          "title": "Tìm người giữ khế tại {target_place}",
+          "text": [
+            "Xuất trình tín vật của {offerer} trước mặt người liên quan."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đối chiếu sổ nợ năm xưa",
+          "text": [
+            "Kiểm tra dấu triện và xác nhận số linh thạch còn thiếu."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "linh_thach",
+          "deliver_share": 0.3,
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hoàn trả nợ cũ về {place}",
+          "text": [
+            "Nộp lại khoản thanh toán đầy đủ cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.3
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.2
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_05_ruin_stele_survey",
+      "name": "Sao chép cổ bia và kiểm tra cấm trận phế tích",
+      "tier": "ordinary",
+      "offer_kinds": [
+        "person",
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "secret",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 10,
+      "stake_text": "Phế tích gần {place} vừa lộ ra bia đá cổ và dấu hiệu cấm trận suy yếu.",
+      "offer_text": [
+        "{offerer} phái ngươi tới {target_place} dập bản cổ bia và gia cố lại lá phù trấn áp."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 4
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Tiếp cận phế tích {target_place}",
+          "text": [
+            "Dò đường qua lớp sương mù tới khu cổ bia bỏ hoang."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Sao chép văn bia và đo mắt trận",
+          "text": [
+            "Ghi chép trọn vẹn cổ văn đồng thời kiểm tra các điểm rò rỉ linh khí."
+          ]
+        },
+        {
+          "kind": "craft",
+          "item_class": "talisman",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Vẽ phù trấn áp khe nứt",
+          "text": [
+            "Chế tác phù hộ trận để niêm phong vết nứt ngoài rìa cổ bia."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nộp bản dập cổ bia tại {place}",
+          "text": [
+            "Bàn giao bản sao cổ văn và báo cáo tình trạng cấm trận cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 6
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -4
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_06_prodigy_breakthrough_ward",
+      "name": "Hộ pháp trận đột phá cho thiên kiêu {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "breakthrough",
+        "duel",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "{offerer} lo ngại sát khí bên ngoài quấy nhiễu lúc thiên kiêu tông môn xung kích bình cảnh.",
+      "offer_text": [
+        "{offerer} tin tưởng giao ngươi dựng trận hộ pháp và canh giữ {target_place} suốt kỳ bế quan."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "sect_mate",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          3
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Chế luyện trận bàn hộ pháp",
+          "text": [
+            "Chuẩn bị trận bàn phòng ngự đủ sức chắn nhiễu động thiên địa."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "skip",
+          "title": "Hộ tống tới linh địa {target_place}",
+          "text": [
+            "Đưa {target_person} đến huyệt linh khí yên tĩnh xa nơi ồn ã."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 2,
+          "use_mission_param": true,
+          "window": 5,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Trấn giữ trận pháp suốt kỳ bế quan",
+          "text": [
+            "Giữ nhịp tụ linh ổn định và ngăn mọi kẻ dòm ngó tiếp cận động phủ."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin đột phá thành công",
+          "text": [
+            "Trở về {place} báo tin mừng và nhận trọng thưởng từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Hộ Đạo Tịnh Tâm",
+        "mods": [
+          {
+            "stat": "tam_ma_resist_pct",
+            "value": 6.0
+          },
+          {
+            "stat": "cultivation_speed_pct",
+            "value": 3.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.25
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_07_market_stabilization_caravan",
+      "name": "Thương đoàn bình ổn giá phường thị",
+      "tier": "ordinary",
+      "offer_kinds": [
+        "person",
+        "sect",
+        "board"
+      ],
+      "fact_kinds": [
+        "trade",
+        "shortage",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 11,
+      "stake_text": "Giá vật tư và thảo dược quanh {place} tăng vọt sau biến cố cung ứng.",
+      "offer_text": [
+        "{offerer} nhờ ngươi điều phối thương đoàn luân chuyển hàng hóa về {target_place} để bình ổn chợ."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "nearest_living_calling",
+          "calling": "merchant",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "deliver",
+          "item_class": "material",
+          "deliver_share": 0.35,
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Xuất kho vật liệu dự trữ tại {place}",
+          "text": [
+            "Tập kết lô khoáng thạch và gỗ quý lên xe hàng thương hội."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Áp tải đoàn xe qua tuyến đường hiểm",
+          "text": [
+            "Giữ vững trật tự đoàn buôn và ngăn đầu cơ ép giá dọc đường."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "herb",
+          "deliver_share": 0.3,
+          "window": 2,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "orphan",
+          "title": "Giao hàng bình ổn giá cho {target_person}",
+          "text": [
+            "Phân phối lô dược liệu mới xuống sạp hàng ở {target_place}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.35
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.25
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_08_honor_duel_arbiter",
+      "name": "Trọng tài luận võ phân định danh dự với {adversary}",
+      "tier": "ordinary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 0,
+      "realm_max": 4,
+      "weight": 10,
+      "stake_text": "Lời khiêu chiến của {adversary} khiến danh dự của {offerer} bị đặt lên bàn cân.",
+      "offer_text": [
+        "{offerer} mời ngươi thay mặt tông môn tới {target_place} tiếp chiêu {adversary} theo đúng lệ võ đài."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "skip",
+          "title": "Đặt chân tới võ đài {target_place}",
+          "text": [
+            "Trình thiếp đấu danh dự và định rõ quy tắc điểm đáo vi chỉ."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Giao thủ phân cao thấp với {adversary}",
+          "text": [
+            "Đánh bại {adversary} một cách đường hoàng trước mặt quần hùng."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khẳng định uy danh tại {place}",
+          "text": [
+            "Trở về thuật lại kết quả cuộc tỷ thí cho {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": null,
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 7
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_09_spirit_vein_survey",
+      "name": "Khảo sát linh mạch ẩn cho trung tông",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "place_fact",
+        "secret",
+        "shortage",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Biến động địa mạch quanh {place} mở cơ hội tìm ra nhánh linh mạch mới cho {offerer}.",
+      "offer_text": [
+        "{offerer} giao cho ngươi la bàn đo mạch để thám trắc nhánh linh khí ẩn vùng {target_place}."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 4
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          2,
+          3
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Khởi hành tới vùng hoang {target_place}",
+          "text": [
+            "Tìm dấu mạch nước ngầm và tụ điểm thảo mộc bất thường."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 2,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đo đạc độ đậm đặc linh khí",
+          "text": [
+            "Cắm mốc địa mạch qua các tầng đá để xác định hướng chảy chính."
+          ]
+        },
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Dựng trận đánh dấu mạch nguồn",
+          "text": [
+            "Đặt trận ẩn tung tích nhằm bảo vệ nhánh linh mạch khỏi ngoại nhân."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Dâng đồ bản địa mạch tại {place}",
+          "text": [
+            "Trao bản đồ mạch ẩn để {offerer} kịp thời mở mang sơn môn."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Mạch Khí Thông Hiểu",
+        "mods": [
+          {
+            "stat": "linh_luc_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "than_thuc_pct",
+            "value": 3.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_10_frontier_safe_passage",
+      "name": "Hộ tống trung lập qua vùng biên Ma Triều",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "trade",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Chiến sự biên cương cắt đứt tuyến tiếp tế thuốc men giữa {place} và tiền đồn.",
+      "offer_text": [
+        "{offerer} chọn ngươi giữ cờ trung lập, hộ tống đoàn lương dược vượt biên tới {target_place}."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 4
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          2,
+          3
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "talisman",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Chuẩn bị phù ẩn dấu và hộ thân",
+          "text": [
+            "Luyện sẵn phù lục giúp đoàn xe qua vùng tuần tra dày đặc."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 2,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Dẫn đoàn qua vùng giao tranh",
+          "text": [
+            "Điều đình tại các chốt kiểm soát và né tránh ổ phục kích."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "pill",
+          "deliver_share": 0.35,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Giao thuốc men tại {target_place}",
+          "text": [
+            "Nhập kho đan dược cứu thương cho tuyến phòng thủ biên cương."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hồi báo thông tuyến tại {place}",
+          "text": [
+            "Mang tín bài thông hành về phục mệnh với {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Kiên Trấn Hành Lộ",
+        "mods": [
+          {
+            "stat": "defense_pct",
+            "value": 5.0
+          },
+          {
+            "stat": "travel_speed_pct",
+            "value": 5.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.25
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_11_stolen_manual_recovery",
+      "name": "Truy thu bí tịch truyền thừa bị {adversary} đoạt mất",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "grudge",
+        "secret",
+        "death",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 1,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "{adversary} đã cướp đi bộ công pháp truyền đời của {offerer} sau vụ xung đột gần {place}.",
+      "offer_text": [
+        "{offerer} khẩn thiết nhờ ngươi lần theo dấu vết tới {target_place} đoạt lại bản gốc bí tịch."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Đối chiếu dấu ấn truyền thừa",
+          "text": [
+            "Nhận ngọc giản dò khí tức đặc trưng của bộ công pháp bị mất."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Dò tung tích hang ổ tại {target_place}",
+          "text": [
+            "Điều tra nơi {adversary} cất giấu quyển bí tịch."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Hạ gục {adversary} đoạt lại bí điển",
+          "text": [
+            "Đánh bại {adversary} và thu hồi nguyên vẹn quyển công pháp."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "cong_phap",
+          "deliver_share": 0.3,
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hoàn trả bí tịch cho {offerer}",
+          "text": [
+            "Trao trả di vật truyền thừa về lại tay {offerer} tại {place}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Truy Hồn Đoạt Điển",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 5.0
+          },
+          {
+            "stat": "evade_pct",
+            "value": 2.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.3
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 7
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.3
+        },
+        {
+          "on": "failed",
+          "role": "adversary",
+          "effect": "wealth",
+          "amount_share": 0.2
+        }
+      ]
+    },
+    {
+      "id": "qt_a3_12_continental_compact_envoy",
+      "name": "Đặc sứ Minh Ước Đại Lục Thiên Nguyên",
+      "tier": "legendary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "breakthrough",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Các thế lực lớn quanh {place} cần một đặc sứ đủ uy vọng để nối lại Minh Ước toàn đại lục.",
+      "offer_text": [
+        "{offerer} trao ngươi hổ phù đặc sứ, nhờ ngươi đại diện đi qua các trọng trấn thiết lập Minh Ước."
+      ],
+      "slots": {
+        "anchor_cast": {
+          "bind": "cast_key",
+          "key": "tham_chieu_anh",
+          "optional": true
+        },
+        "target_place": {
+          "bind": "same_region_settled",
+          "max_travel": 4
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          2,
+          4
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Lãnh phù đặc sứ tại {place}",
+          "text": [
+            "Nhận quốc thư liên tông và bản dự thảo minh ước từ {offerer}."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Công du trọng trấn {target_place}",
+          "text": [
+            "Gặp gỡ đại diện chư tông quy tụ tại {target_place} trước giờ khai hội."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 2,
+          "use_mission_param": true,
+          "window": 5,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Chủ trì nghị sự liên tông",
+          "text": [
+            "Dung hòa lợi ích linh mạch và ranh giới giữa các phái đối lập."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "item_class": "artifact",
+          "deliver_share": 0.4,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Dâng tín vật minh ước tại {place}",
+          "text": [
+            "Mang pháp bảo chứng ước đã đóng ấn chung về trình {offerer}."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Công bố Minh Ước Đại Lục",
+          "text": [
+            "Minh Ước chính thức có hiệu lực; {offerer} ban tặng ngươi một món pháp bảo vượt cấp."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "above_cap_item",
+        "item_class": "artifact"
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.5
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.4
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -8
+        }
+      ]
+    }
+  ],
+  "quest_templates_en_l10n": {
+    "qt_a3_01_crisis_relief_convoy": {
+      "name": "Crisis Relief Pill Convoy for {offerer}",
+      "stake_text": "{offerer} urgently needs relief pills for crisis-hit settlements near {place}.",
+      "offer_text": [
+        "{offerer} entrusts you with preparing a batch of relief pills and delivering them to {target_place} on time."
+      ],
+      "stages": [
+        {
+          "title": "Refine relief pills at {place}",
+          "text": [
+            "Brew a batch of detoxifying and restorative pills for the convoy."
+          ]
+        },
+        {
+          "title": "Deliver relief pills to {target_place}",
+          "text": [
+            "Hand the relief shipment directly to {target_person} before illness spreads."
+          ]
+        }
+      ]
+    },
+    "qt_a3_02_ceasefire_courier": {
+      "name": "Border Cease-Fire Courier",
+      "stake_text": "Escalating border clashes force {offerer} to dispatch an urgent cease-fire letter.",
+      "offer_text": [
+        "{offerer} hands you a sealed truce dispatch to carry straight to the front line at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Ride post to {target_place}",
+          "text": [
+            "Cross the picket lines to the rendezvous outside {target_place}."
+          ]
+        },
+        {
+          "title": "Deliver the cease-fire dispatch",
+          "text": [
+            "Present the truce seal and receive the opposing envoy's reply."
+          ]
+        },
+        {
+          "title": "Report the truce at {place}",
+          "text": [
+            "Bring the signed reply back to {offerer} to stand down the levies."
+          ]
+        }
+      ]
+    },
+    "qt_a3_03_feud_mediation": {
+      "name": "Blood-Feud Mediation Between Minor Sects",
+      "stake_text": "A protracted blood feud near {place} threatens {offerer}'s standing and peace.",
+      "offer_text": [
+        "{offerer} appoints you neutral mediator to settle the feud with the opposing house at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Meet the opposing envoy at {target_place}",
+          "text": [
+            "Hear the grievances behind the feud directly from {target_person}."
+          ]
+        },
+        {
+          "title": "Negotiate terms of restitution",
+          "text": [
+            "Audit past losses and draft a balanced compensation charter."
+          ]
+        },
+        {
+          "title": "Witness the peace oath at {place}",
+          "text": [
+            "Oversee the formal reconciliation before {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_04_cross_sect_debt": {
+      "name": "Cross-Sect Old Debt Settlement",
+      "stake_text": "An unsettled old obligation near {place} leaves {offerer} in an awkward bind.",
+      "offer_text": [
+        "{offerer} asks you to visit {target_place}, verify the old deed, and recover the overdue balance."
+      ],
+      "stages": [
+        {
+          "title": "Locate the deed holder at {target_place}",
+          "text": [
+            "Present {offerer}'s tally token to the indebted party."
+          ]
+        },
+        {
+          "title": "Reconcile the old ledger",
+          "text": [
+            "Check the seal marks and confirm the outstanding Spirit Stones."
+          ]
+        },
+        {
+          "title": "Return the settlement to {place}",
+          "text": [
+            "Deliver the cleared payment back into {offerer}'s hands."
+          ]
+        }
+      ]
+    },
+    "qt_a3_05_ruin_stele_survey": {
+      "name": "Ruin Stele Transcription and Ward Check",
+      "stake_text": "Ruins near {place} just exposed an ancient stele behind weakening sealing wards.",
+      "offer_text": [
+        "{offerer} sends you to {target_place} to make a rubbing of the stele and reinforce the outer ward talismans."
+      ],
+      "stages": [
+        {
+          "title": "Approach the ruins at {target_place}",
+          "text": [
+            "Follow overgrown markers through the mist to the abandoned stele."
+          ]
+        },
+        {
+          "title": "Transcribe the stele and inspect nodes",
+          "text": [
+            "Copy the archaic inscription while checking for leaking spirit-qi."
+          ]
+        },
+        {
+          "title": "Brush a sealing talisman",
+          "text": [
+            "Craft a ward talisman to patch the fissure along the stele's edge."
+          ]
+        },
+        {
+          "title": "Deliver the rubbing at {place}",
+          "text": [
+            "Hand the transcription and ward survey to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_06_prodigy_breakthrough_ward": {
+      "name": "Breakthrough Escort and Guard Array for {target_person}",
+      "stake_text": "{offerer} fears outside interference while a sect prodigy attempts a major breakthrough.",
+      "offer_text": [
+        "{offerer} trusts you to forge a protective formation and guard {target_place} through the seclusion."
+      ],
+      "stages": [
+        {
+          "title": "Craft a protective formation disc",
+          "text": [
+            "Prepare a defense array capable of shielding ambient qi tremors."
+          ]
+        },
+        {
+          "title": "Escort the prodigy to {target_place}",
+          "text": [
+            "Guide {target_person} safely to a quiet spirit-vein hollow."
+          ]
+        },
+        {
+          "title": "Hold the guard array during seclusion",
+          "text": [
+            "Steady the gathering current and turn away prying eyes."
+          ]
+        },
+        {
+          "title": "Report the breakthrough",
+          "text": [
+            "Return to {place} with glad tidings and claim {offerer}'s reward."
+          ]
+        }
+      ]
+    },
+    "qt_a3_07_market_stabilization_caravan": {
+      "name": "Spirit-Market Price-Stabilization Caravan",
+      "stake_text": "Prices for materials and Spirit Herbs around {place} have spiked amid supply disruption.",
+      "offer_text": [
+        "{offerer} asks you to escort reserve stock to {target_place} and cool the runaway market."
+      ],
+      "stages": [
+        {
+          "title": "Draw reserve stock at {place}",
+          "text": [
+            "Load reserve ore and timber onto the guild caravan wagons."
+          ]
+        },
+        {
+          "title": "Escort the caravan through troubled roads",
+          "text": [
+            "Keep the convoy intact and deter profiteers along the route."
+          ]
+        },
+        {
+          "title": "Deliver stabilizing herbs to {target_person}",
+          "text": [
+            "Distribute fresh medicinal stock across the stalls at {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_08_honor_duel_arbiter": {
+      "name": "Inter-Sect Honor Duel Against {adversary}",
+      "stake_text": "{adversary}'s challenge puts {offerer}'s name and standing on the line.",
+      "offer_text": [
+        "{offerer} asks you to represent the sect at {target_place} and answer {adversary} under formal duel rules."
+      ],
+      "stages": [
+        {
+          "title": "Arrive at the arena in {target_place}",
+          "text": [
+            "Present the honor writ and agree on formal non-lethal bounds."
+          ]
+        },
+        {
+          "title": "Defeat {adversary} in open duel",
+          "text": [
+            "Overcome {adversary} cleanly before assembled witnesses."
+          ]
+        },
+        {
+          "title": "Uphold sect honor at {place}",
+          "text": [
+            "Return and report the duel's outcome to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_09_spirit_vein_survey": {
+      "name": "Hidden Spirit-Vein Survey for a Middle Sect",
+      "stake_text": "Earth-vein shifts around {place} open a chance to claim a fresh branch vein for {offerer}.",
+      "offer_text": [
+        "{offerer} issues you a geomantic compass to chart the hidden spirit vein near {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Travel out to {target_place}",
+          "text": [
+            "Follow underground water signs and vigorous wild flora."
+          ]
+        },
+        {
+          "title": "Measure spirit-qi density",
+          "text": [
+            "Drive survey stakes across stone strata to map the main flow."
+          ]
+        },
+        {
+          "title": "Conceal the vein with a formation",
+          "text": [
+            "Raise a shrouding array so rivals do not detect the nascent vein."
+          ]
+        },
+        {
+          "title": "Present the vein chart at {place}",
+          "text": [
+            "Deliver the finished survey to {offerer} for sect expansion."
+          ]
+        }
+      ]
+    },
+    "qt_a3_10_frontier_safe_passage": {
+      "name": "Demonic-Frontier Neutral Safe-Passage Escort",
+      "stake_text": "Border fighting has severed medical supply lines between {place} and the outpost.",
+      "offer_text": [
+        "{offerer} appoints you neutral banner-bearer to escort relief supplies across the border to {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Prepare concealment and ward talismans",
+          "text": [
+            "Brush travel talismans to shield the convoy along contested passes."
+          ]
+        },
+        {
+          "title": "Guide the convoy through contested roads",
+          "text": [
+            "Parley at border checkpoints and evade roaming ambushes."
+          ]
+        },
+        {
+          "title": "Deliver medical pills at {target_place}",
+          "text": [
+            "Turn over the relief pills to the frontier garrison stores."
+          ]
+        },
+        {
+          "title": "Report safe passage at {place}",
+          "text": [
+            "Return the stamped transit tally to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_11_stolen_manual_recovery": {
+      "name": "Recover Stolen Inheritance Manual from {adversary}",
+      "stake_text": "{adversary} seized {offerer}'s heirloom Cultivation Technique during recent strife near {place}.",
+      "offer_text": [
+        "{offerer} urges you to track {adversary} to {target_place} and reclaim the original manual."
+      ],
+      "stages": [
+        {
+          "title": "Attune to the inheritance seal",
+          "text": [
+            "Receive a tracking jade slip keyed to the stolen manual's aura."
+          ]
+        },
+        {
+          "title": "Track the hideout at {target_place}",
+          "text": [
+            "Uncover where {adversary} stashed the stolen volume."
+          ]
+        },
+        {
+          "title": "Defeat {adversary} and reclaim the manual",
+          "text": [
+            "Overpower {adversary} and seize the intact Cultivation Technique."
+          ]
+        },
+        {
+          "title": "Return the heirloom to {offerer}",
+          "text": [
+            "Restore the inheritance manual to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_12_continental_compact_envoy": {
+      "name": "Envoy of the Thiên Nguyên Continental Compact",
+      "stake_text": "Major houses around {place} require a respected envoy to mend the continental compact.",
+      "offer_text": [
+        "{offerer} entrusts you with an envoy tally to tour key seats and forge a lasting compact."
+      ],
+      "stages": [
+        {
+          "title": "Receive the envoy tally at {place}",
+          "text": [
+            "Accept the inter-sect credentials and draft compact from {offerer}."
+          ]
+        },
+        {
+          "title": "Journey to the summit seat at {target_place}",
+          "text": [
+            "Meet the assembled sect delegates ahead of the formal conclave."
+          ]
+        },
+        {
+          "title": "Preside over the inter-sect council",
+          "text": [
+            "Reconcile spirit-vein claims and border lines among rival factions."
+          ]
+        },
+        {
+          "title": "Deliver the sealed compact relic at {place}",
+          "text": [
+            "Carry the jointly stamped Magic Treasure back to {offerer}."
+          ]
+        },
+        {
+          "title": "Proclaim the Continental Compact",
+          "text": [
+            "As the compact takes hold, {offerer} bestows a treasure beyond ordinary rank."
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -6037,6 +6037,1280 @@
           }
         }
       ]
+    },
+    "story_ens_prodigy_backstage": {
+      "name": "Ten-Directions Prodigy: Backstage",
+      "log_done": "{player} and five rising prodigies of Thiên Xu, Lạc Hà, and Băng Tâm settled the backstage storm of the summit.",
+      "log_failed": "The backstage gathering between {player} and the summit prodigies broke off early.",
+      "log_timeout": "The Prodigy Summit drums faded, and the five young champions dispersed across the continent."
+    },
+    "story_ens_ice_fire_vein": {
+      "name": "Ice and Flame: North-South Pact",
+      "log_done": "{player} brokered the North-South Cold-Jade exchange alongside Tô Cẩm Loan, Tần Tuyết Cầm, and Bạch Ngưng Lộ.",
+      "log_failed": "The secret Cold-Jade exchange between Phượng Minh and Băng Tâm broke off early before {player}.",
+      "log_timeout": "Mist veiled the border relay post, and the Ice-Flame convoy quietly changed routes."
+    },
+    "story_ens_eclipse_altar": {
+      "name": "Eclipse Night: Star-Pivot Altar",
+      "log_done": "{player} joined Thẩm Chiếu Ảnh, Vệ Tinh Hàn, Ngu Tịch Nguyệt, and Ninh Dạ Đăng atop the Star-Pivot Altar on eclipse night.",
+      "log_failed": "The eclipse vigil at the Star-Pivot Altar broke apart prematurely around {player}.",
+      "log_timeout": "The solar eclipse shadow passed across the Central Plains, and the altar beacons dimmed."
+    },
+    "story_ens_thirteen_pavilions": {
+      "name": "League of Thirteen Pavilions",
+      "log_done": "{player} mediated the Thirteen-Pavilion conclave, shaping middle-sect trade leverage across the continent.",
+      "log_failed": "The Thirteen-Pavilion conclave dissolved prematurely amid distrust around {player}.",
+      "log_timeout": "Harbor lanterns dimmed and the Thirteen-Pavilion envoys sailed home to await another tide."
+    },
+    "story_ens_scarlet_night_tide": {
+      "name": "Scarlet Bean and Nightglow",
+      "log_done": "{player} navigated the southwestern night-market tangle with Tống Hồng Tụ, Đàm Dạ Hỏa, and Thẩm Tịch Vũ.",
+      "log_failed": "The southwestern night-market encounter between {player} and the grey-path triad ended early.",
+      "log_timeout": "Southwestern rain washed away the night-market tracks as the three shadow envoys slipped away."
+    },
+    "story_ens_southern_storm_sea": {
+      "name": "Thunder Tide of Southern Sea",
+      "log_done": "{player} sailed alongside Hạ Triều Dao, Sa Kình Nhi, Lâm Thúy Uyển, and Phàn Kinh Đào to salvage the sunken galleon before the thunder-tide.",
+      "log_failed": "The southern sea salvage expedition with {player} turned back ahead of the storm.",
+      "log_timeout": "Seasonal thunder-tides dragged the ancient galleon hull back beneath the Southern Sea."
+    },
+    "story_ens_verdant_beast_pulse": {
+      "name": "Ancient Roots & Beast Pulse",
+      "log_done": "{player} mediated the forest spirit-vein awakening alongside Hứa Thanh Đào, Lâm Thúy Uyển, Đỗ Thanh Tiêu, Sầm Mạn Đằng, and Tống Thúy Vũ.",
+      "log_failed": "The forest vein dispute between herb collectors and beast wardens ended early around {player}.",
+      "log_timeout": "Mountain mist closed over the ancient roots as the forest spirit vein slumbered once more."
+    },
+    "story_ens_starfall_vault": {
+      "name": "Cloud-Chart & Starfall Vault",
+      "log_done": "{player} deciphered the pre-cataclysm stele and unsealed the ancient vault alongside Cù Vân Đồ, Tống Mặc Tinh, Vương Kim Tri, and Chử Xích Thiết.",
+      "log_failed": "The Cloud-Chart vault expedition with {player} halted short of the inner stele.",
+      "log_timeout": "Mountain scree sealed the ancient gallery, burying the shattered stele beneath stone once more."
+    },
+    "story_ens_autumn_lantern_banquet": {
+      "name": "Autumn Banquet: Four Heroines",
+      "log_done": "{player} attended the Autumn Lantern Banquet beside Tô Cẩm Loan, Tần Tuyết Cầm, Thẩm Chiếu Ảnh, and Tống Hồng Tụ.",
+      "log_failed": "The lakeside lantern banquet between {player} and the four peerless heroines ended early.",
+      "log_timeout": "Osmanthus petals drifted across the autumn lake as the four colored lanterns floated out of sight."
+    },
+    "story_ens_century_promise": {
+      "name": "Inheritors: A Century Promise",
+      "log_done": "{player} converged with the continent's matured prodigies and veteran heroines to forge the Century Promise.",
+      "log_failed": "The Century Promise convergence between {player} and the realm's pillars ended early.",
+      "log_timeout": "Evening shadows stretched past the sundial terrace as the continent's pillars returned to their posts."
+    },
+    "st_ens_pb_1": {
+      "title": "Disputed Tally Behind the Curtains",
+      "text": "On the eve of bouts at {place}, the backstage courtyard tightens like a bowstring. Khương Trực Kiếm lays an iron law tally on the table, charging that Triệu Xích Hà's sunset scabbard hides a banned pre-migration blade-marker. Bạch Ngưng Lộ quietly seals a leaking brazier seam with frost, Tô Mộ Vân watches from the rafters, and {other} ({other_realm}) turns to you to arbitrate.",
+      "log": "{root} stepped into the backstage dispute with {other} and four prodigies at {place}.",
+      "choices": [
+        {
+          "label": "Separate heirloom keepsake from banned combat tally (Dao Heart)",
+          "success": {
+            "text": "Your clear ruling persuades Khương Trực Kiếm to sheath his tally while Triệu Xích Hà dips her head in gratitude."
+          },
+          "failure": {
+            "text": "Both young blades still trade sharp words, yet {other} calls a truce to inspect the stage."
+          }
+        },
+        {
+          "label": "Praise Bạch Ngưng Lộ's seal and invite Tô Mộ Vân as witness (Presence)",
+          "success": {
+            "text": "Tô Mộ Vân's light laugh melts the tension; the five youths set aside pride to inspect the arena veins together."
+          },
+          "failure": {
+            "text": "Wary glances linger, yet all five agree to check the under-stage array before dawn."
+          }
+        },
+        {
+          "label": "Invoke prior Prodigy Summit honor to quiet the quarrel (Fortune)",
+          "success": {
+            "text": "Recalling the shared honor of the 1206 summit straightens all five spines and silences petty suspicion."
+          },
+          "failure": {
+            "text": "Tempestuous pride cools just enough for the group to spot strange marks under the stone steps."
+          }
+        },
+        {
+          "label": "Leave the dispute to tournament marshals and step out",
+          "success": {
+            "text": "You turn away from the rear court as voices sink beneath the watch-bell."
+          }
+        }
+      ]
+    },
+    "st_ens_pb_2": {
+      "title": "Sabotaged Nodes Beneath the Ring",
+      "text": "Beneath the arena flagstones at {place}, {other} ({other_realm}) uses her dual-mirror sense to expose a blackened array wire cross-linking Bạch Ngưng Lộ's Ice node with Triệu Xích Hà's Flame node — rigged to backlash both meridians mid-duel. Tô Mộ Vân traces the forged wager-broker seal while Khương Trực Kiếm draws steel awaiting your call.",
+      "log": "{root}, {other}, and the prodigies uncovered under-stage array sabotage at {place}.",
+      "choices": [
+        {
+          "label": "Disarm the node silently and unite the five in secret (Comprehension)",
+          "success": {
+            "text": "You sever the hidden wire without alerting the plotter; the five prodigies exchange steady nods toward a quiet pact."
+          },
+          "failure": {
+            "text": "The wire snaps with a faint spark, yet the five keep silence and agree to meet beneath the rear arch."
+          }
+        },
+        {
+          "label": "Trace the ink-seal with Khương Trực Kiếm to catch the plotter (Soul Strength)",
+          "success": {
+            "text": "Sharp spiritual perception pins the crooked broker in the side corridor; Khương Trực Kiếm marches him toward the tribunal."
+          },
+          "failure": {
+            "text": "The broker burns half his ledger fleeing, yet enough proof remains to bring before the Compact dais."
+          }
+        },
+        {
+          "label": "Send an anonymous note to elders and withdraw",
+          "success": {
+            "text": "You leave a warning talisman and slip away before the crowd gathers."
+          }
+        }
+      ]
+    },
+    "st_ens_pb_3a": {
+      "title": "Five-Youth Accord Beneath the Arch",
+      "text": "After clean, unrigged bouts at {place}, the five gather beneath the rear stone arch. Bạch Ngưng Lộ pours frost-cooled tea to soothe Triệu Xích Hà's blade-heat, Tô Mộ Vân paints a dusk-glow talisman, Khương Trực Kiếm rests his steel, and {other} ({other_realm}) raises her cup inviting you to witness a new-generation pact.",
+      "log": "{root} witnessed the five prodigies seal a cross-sect accord at {place}.",
+      "choices": [
+        {
+          "label": "Toast the five-youth accord linking Thiên Xu, Lạc Hà, and Băng Tâm (Presence)",
+          "success": {
+            "text": "Five jade tokens clink softly; cross-sect goodwill warms the courtyard and cements lasting camaraderie."
+          },
+          "failure": {
+            "text": "The accord stays discreet, yet all five remember tonight's debt of trust."
+          }
+        },
+        {
+          "label": "Trade insights across Light-Shadow, Sunset, and Frost (Comprehension)",
+          "success": {
+            "text": "Five lineages intersecting sharpens your vision, advancing both your cultivation and insight."
+          },
+          "failure": {
+            "text": "You grasp only half the subtle shifts, yet Tô Mộ Vân still gifts a dusk-glow talisman."
+          }
+        },
+        {
+          "label": "Share one cup of tea and wish all five steady roads ahead",
+          "success": {
+            "text": "Lanterns trace six silhouettes beneath the arch as {other} presses a travel purse into your hand."
+          }
+        }
+      ]
+    },
+    "st_ens_pb_3b": {
+      "title": "Exposing the Rigged Ledger Before the Dais",
+      "text": "Under torches before the tribunal dais at {place}, Khương Trực Kiếm reads out the rigged wager list while Triệu Xích Hà and Bạch Ngưng Lộ flank the stage, Tô Mộ Vân presents the ink-verified ledger, and {other} ({other_realm}) awaits your final testimony.",
+      "log": "{root} and the five prodigies exposed the tournament wagering ring at {place}.",
+      "choices": [
+        {
+          "label": "Present ironclad proof to seize the illicit wager pool (Dao Heart)",
+          "success": {
+            "text": "Marshals freeze every crooked talisman stall; Thiên Xu Tông honors your integrity with standing and reward."
+          },
+          "failure": {
+            "text": "A few brokers slip out the back gate, yet talisman stalls still reel across the market this season."
+          }
+        },
+        {
+          "label": "Shield all three sects' reputations from merchant slander (Presence)",
+          "success": {
+            "text": "Tactful phrasing spares Thiên Xu, Lạc Hà, and Băng Tâm public embarrassment, deepening all five youths' respect."
+          },
+          "failure": {
+            "text": "Market rumors murmur on, yet mutual respect holds firm among the five prodigies."
+          }
+        },
+        {
+          "label": "Accept your witness stipend and step away from the dais",
+          "success": {
+            "text": "You collect your witness stipend from the confiscated pool and slip down from the dais."
+          }
+        }
+      ]
+    },
+    "st_ens_if_1": {
+      "title": "Lacquer Crates Hiding Northern Cold-Jade",
+      "text": "At a wind-sheltered relay post near {place}, crates stamped as plain lacquerware radiate biting chill. Tần Tuyết Cầm rests fingertips on frost-rimmed zither strings, Bạch Ngưng Lộ cradles a cracked celadon bowl of living rime, and {other} ({other_realm}) shields half her smile with her Phoenix Fan: southern volcanic crucibles are fracturing, forcing a secret import of Northern Cold-Jade.",
+      "log": "{root} uncovered the covert Cold-Jade transfer between {other}, Tần Tuyết Cầm, and Bạch Ngưng Lộ at {place}.",
+      "choices": [
+        {
+          "label": "Guard the secret and test the Cold-Jade's heat tolerance (Comprehension)",
+          "success": {
+            "text": "You pinpoint the exact jade grain that absorbs fire without cracking; {other} and Tần Tuyết Cầm invite you to the crucible test."
+          },
+          "failure": {
+            "text": "Two jade slabs hiss sharply, yet both envoys still trust you to escort the test run."
+          }
+        },
+        {
+          "label": "Reassure Bạch Ngưng Lộ about her living-rime art (Presence)",
+          "success": {
+            "text": "Relief brightens Bạch Ngưng Lộ's eyes; Tần Tuyết Cầm exhales softly while {other} drops her guarded edge."
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ still tucks her sleeves nervously, yet the trio brings you along to the crucible vault."
+          }
+        },
+        {
+          "label": "Close the crate lid and stay out of North-South affairs",
+          "success": {
+            "text": "You step back from the relay post as zither-chill and phoenix-silk seal behind heavy doors."
+          }
+        }
+      ]
+    },
+    "st_ens_if_2": {
+      "title": "Frost-Zither Sealing the Volcanic Crucible",
+      "text": "Inside the test vault near {place}, an earth-fire surge shakes the Cold-Jade collar violently. Bạch Ngưng Lộ wraps the steam in living-rime layers, Tần Tuyết Cầm plucks frost-cadence tones, and {other} ({other_realm}) channels surplus flame with crimson ribbon — just as elder patrol footsteps echo down the outer stair.",
+      "log": "{root} joined {other}, Tần Tuyết Cầm, and Bạch Ngưng Lộ to steady the Ice-Flame crucible surge at {place}.",
+      "choices": [
+        {
+          "label": "Harmonize the Ice-Flame seam for a secret corridor (Soul Strength)",
+          "success": {
+            "text": "Heat and frost lock into a quiet cycle before patrols pass; all three ask you to co-sign their secret corridor."
+          },
+          "failure": {
+            "text": "The crucible shudders once before settling, leaving them eager for your mediation with the elders."
+          }
+        },
+        {
+          "label": "Halt the covert deal and force an audit or broker cut (Dao Heart)",
+          "success": {
+            "text": "The stone bolt drops; conservative elders from both sects are forced into a midnight accounting."
+          },
+          "failure": {
+            "text": "The stone door grinds open amid tense arguments between marshals of both sects."
+          }
+        },
+        {
+          "label": "Open the side vent so they clear the crates and take your leave",
+          "success": {
+            "text": "You pull the side-vent lever to cover their withdrawal and slip out into the night."
+          }
+        }
+      ]
+    },
+    "st_ens_if_3a": {
+      "title": "The Secret Cold-Jade Corridor",
+      "text": "Inside a quiet tea room at {place}, {other} ({other_realm}) spreads Phượng Minh crimson silk beside Tần Tuyết Cầm's frost seal while Bạch Ngưng Lộ serves the first warm mist-tea she has ever dared brew openly. One stroke of your brush seals the North-South Cold-Jade and Phoenix-Silk corridor.",
+      "log": "{root} brokered the formal Ice-Flame corridor between Phượng Minh Cung and Băng Tâm Các at {place}.",
+      "choices": [
+        {
+          "label": "Co-sign the secret corridor and calm spirit-ore supply (Presence)",
+          "success": {
+            "text": "Cold-Jade flows steadily southward without spiking markets, warming Phượng Minh–Băng Tâm relations."
+          },
+          "failure": {
+            "text": "Elders on both sides stay discreet, yet ore prices cool noticeably along the route."
+          }
+        },
+        {
+          "label": "Study Water-Fire equilibrium from both sect envoys (Comprehension)",
+          "success": {
+            "text": "Zither-frost and fan-flame fuse into fresh insight, yielding both Cold-Jade material and rich cultivation."
+          },
+          "failure": {
+            "text": "You keep a Cold-Jade ingot as a keepsake and an invitation to the Wutong Court."
+          }
+        },
+        {
+          "label": "Accept a quiet broker's pouch and keep the corridor hidden",
+          "success": {
+            "text": "Both sects press a discreet pouch of spirit stones into your sleeve with quiet thanks."
+          }
+        }
+      ]
+    },
+    "st_ens_if_3b": {
+      "title": "Elder Reckoning and the Broker's Cut",
+      "text": "Bronze lamps glare over the shipping ledgers at {place}. Conservative elders demand answers for the covert Cold-Jade export while Tần Tuyết Cầm shields Bạch Ngưng Lộ behind cold zither chords, and {other} ({other_realm}) folds her fan to ask whether you claim a broker's stake or stand for open terms.",
+      "log": "{root} stood at the center of the Ice-Flame elder reckoning at {place}.",
+      "choices": [
+        {
+          "label": "Claim a broker's stake on the Cold-Jade shipment (Presence)",
+          "success": {
+            "text": "Balanced on a knife-edge, both sides pay your brokerage fee in full to close the ledger cleanly."
+          },
+          "failure": {
+            "text": "Elders trim half your brokerage cut, though ore prices still spike across four seasons."
+          }
+        },
+        {
+          "label": "Put Phượng Minh's crucible need on the record for open trade (Dao Heart)",
+          "success": {
+            "text": "Public candor spares Bạch Ngưng Lộ punishment and earns lasting sect standing."
+          },
+          "failure": {
+            "text": "Tariffs tighten on future crates, yet elders commend your forthright bearing."
+          }
+        },
+        {
+          "label": "Seal the ledger on schedule and step back from sect friction",
+          "success": {
+            "text": "You stamp the manifest closed and leave the stone courtyard before sunrise."
+          }
+        }
+      ]
+    },
+    "st_ens_ea_1": {
+      "title": "Star Needles Trembling Before Totality",
+      "text": "Atop the star-terrace near {place}, the North Pivot needles tremble off true north. Vệ Tinh Hàn steadies her law-sword beside ancient decrees, Ngu Tịch Nguyệt unrolls Hàm Nguyệt silver-dust charts, Ninh Dạ Đăng raises her amber shadow-lantern to gauge the umbral pull, and {other} ({other_realm}) warns that the coming eclipse tide threatens the Central Plains arrays.",
+      "log": "{root} met {other}, Vệ Tinh Hàn, Ngu Tịch Nguyệt, and Ninh Dạ Đăng before the eclipse at {place}.",
+      "choices": [
+        {
+          "label": "Cross-check Ngu Tịch Nguyệt's charts against Pivot tables (Comprehension)",
+          "success": {
+            "text": "Both celestial tables align to the beat; Ngu Tịch Nguyệt and Vệ Tinh Hàn agree to anchor all four altar points."
+          },
+          "failure": {
+            "text": "Minor discrepancies linger, yet all four mount the altar terrace together before darkness falls."
+          }
+        },
+        {
+          "label": "Trust Ninh Dạ Đăng's lantern to measure umbral drag (Soul Strength)",
+          "success": {
+            "text": "Vệ Tinh Hàn marvels at a ferry diviner reading umbral drag so cleanly; the four take their altar posts."
+          },
+          "failure": {
+            "text": "The amber flame flickers in night wind, yet guides the group onto the altar steps."
+          }
+        },
+        {
+          "label": "Recall the 1207 counter-angle eclipse lesson (Dao Heart)",
+          "success": {
+            "text": "Memories of her youth array steady {other} like bedrock; the ensemble locks into formation at once."
+          },
+          "failure": {
+            "text": "{other} nods quietly through the chill wind and beckons you to the altar center."
+          }
+        },
+        {
+          "label": "Descend from the altar before total darkness falls",
+          "success": {
+            "text": "You descend the stone steps into still wind, leaving four star-lamps burning on the summit."
+          }
+        }
+      ]
+    },
+    "st_ens_ea_2": {
+      "title": "Four Corners of the Eclipsed Altar",
+      "text": "Totality swallows the sun over {place}. All four altar corners scream under tension: Vệ Tinh Hàn holds the outer rim with starlight law-steel, Ngu Tịch Nguyệt pivots her moon-mirror, Ninh Dạ Đăng anchors the umbral pole with her bronze lantern, and {other} ({other_realm}) stands between light and shadow on the brink of fracture.",
+      "log": "{root} held the center of the Star-Pivot Altar during totality at {place}.",
+      "choices": [
+        {
+          "label": "Bridge Light-Shadow and Moon-Lantern currents (Soul Strength)",
+          "success": {
+            "text": "Four currents weave a flawless solar corona around {other}; the altar locks into pure resonance."
+          },
+          "failure": {
+            "text": "Your meridians ache under the tidal pull, yet the four corners hold together."
+          }
+        },
+        {
+          "label": "Shatter the flawed outer seal to vent the surge (Physique)",
+          "success": {
+            "text": "Ancient stone fractures across the rim, venting the violent surge harmlessly into the sky."
+          },
+          "failure": {
+            "text": "Flying stone grazes your shoulder, yet the brittle outer seal shatters clean."
+          }
+        },
+        {
+          "label": "Cut the side conduit and step clear of the overloaded ring",
+          "success": {
+            "text": "You pull clear of the nexus as the altar seals itself down against backlash."
+          }
+        }
+      ]
+    },
+    "st_ens_ea_3a": {
+      "title": "Corona Restored Above the Plains",
+      "text": "As the first sunbeam returns over the altar at {place}, night mist clears. Vệ Tinh Hàn lowers her sword in salute, Ngu Tịch Nguyệt smiles over a newly completed star chart, Ninh Dạ Đăng banks her spare wick, and {other} ({other_realm}) clasps your hand in the star-warmed circle.",
+      "log": "{root} harmonized the Star-Pivot Altar alongside the four eclipse watchers at {place}.",
+      "choices": [
+        {
+          "label": "Honor Thiên Xu, Hàm Nguyệt, and the ferry watcher alike (Dao Heart)",
+          "success": {
+            "text": "Thiên Xu's new stele honors both middle-sect allies and wanderers, warming Thiên Xu–Hàm Nguyệt ties."
+          },
+          "failure": {
+            "text": "A few elders murmur over a wanderer's name, yet the new star table stands whole."
+          }
+        },
+        {
+          "label": "Meditate at the fourfold nexus for a Glimpse of The Way (Comprehension)",
+          "success": {
+            "text": "Four celestial currents open before your inner eye, granting a Glimpse of The Way and pure cultivation."
+          },
+          "failure": {
+            "text": "Starlight fades swiftly, yet leaves you with crisp cultivation gains."
+          }
+        },
+        {
+          "label": "Accept a star-forged keepsake and descend with the group",
+          "success": {
+            "text": "The four escort you down the steps, gifting a star-flecked piece of Mysterious Yellow Stone."
+          }
+        }
+      ]
+    },
+    "st_ens_ea_3b": {
+      "title": "Aftermath of the Shattered Seal",
+      "text": "The outer rim of the altar at {place} lies split in two, yet the sky overhead shines startlingly clear. Vệ Tinh Hàn sheathes her blade beside the ancient crack, Ngu Tịch Nguyệt gathers silver shards to recalculate lunar tides, Ninh Dạ Đăng checks her lantern oil, and {other} ({other_realm}) meets your eyes thoughtfully.",
+      "log": "{root} shattered the flawed outer seal atop the Star-Pivot Altar at {place}.",
+      "choices": [
+        {
+          "label": "Explain to Vệ Tinh Hàn why a brittle seal had to break (Dao Heart)",
+          "success": {
+            "text": "Thiên Xu's Sword-Scribe bows her head; though stone cracked, the sects must draft a truer star charter."
+          },
+          "failure": {
+            "text": "Bắc Thần Điện grows cool toward the outcome, yet {other} quietly stands beside you."
+          }
+        },
+        {
+          "label": "Gather fallen star-metal shards from the fractured core (Fortune)",
+          "success": {
+            "text": "From the split altar core gleams rare Purple-Gold Sand alongside intact talisman splinters."
+          },
+          "failure": {
+            "text": "You recover smaller ore fragments while talisman markets stir across the region."
+          }
+        },
+        {
+          "label": "Slip down the mountain with Ninh Dạ Đăng before marshals arrive",
+          "success": {
+            "text": "You follow the ridge path down to the ferry pier while astronomers hurriedly re-ink their charts."
+          }
+        }
+      ]
+    },
+    "st_ens_tp_1": {
+      "title": "Balance Scales of Thirteen Pavilions",
+      "text": "Inside a closed riverfront hall at {place}, middle-sect envoys gather quietly. {other} ({other_realm}) clicks her golden abacus over Great-Sect tariff hikes choking smaller markets; Hạ Triều Dao slams her spear demanding a strait blockade, Liễu Bình Lan urges steady ferries, Ngu Tịch Nguyệt weighs pearl-tide books, and Lâm Chiếu Loan alongside Tạ Trúc Quân look for a mediator.",
+      "log": "{root} joined {other}, Hạ Triều Dao, and middle-sect delegates at {place}.",
+      "choices": [
+        {
+          "label": "Forge a unified ledger-and-river bargaining front (Comprehension)",
+          "success": {
+            "text": "Your sharp arithmetic wins over both Thiên Bảo appraisers and Lãng Đào skippers at one table."
+          },
+          "failure": {
+            "text": "Several elders still fear Great-Sect reprisals, yet agree to stay for tomorrow's parley."
+          }
+        },
+        {
+          "label": "Urge Hạ Triều Dao and Liễu Bình Lan to keep ferries open (Presence)",
+          "success": {
+            "text": "Hạ Triều Dao lowers her spear with a hearty laugh while Tạ Trúc Quân pledges grain-tea reserves."
+          },
+          "failure": {
+            "text": "Hạ Triều Dao keeps her fierce stance, yet holds off the blockade until Great-Sect envoys arrive."
+          }
+        },
+        {
+          "label": "Stay out of inter-sect tariff disputes and leave the hall",
+          "success": {
+            "text": "You bow out quietly down to the pier before voices rise inside the hall."
+          }
+        }
+      ]
+    },
+    "st_ens_tp_2": {
+      "title": "Great-Sect Envoys at the Harbor Gate",
+      "text": "Next morning at {place}, Great-Sect tax envoys march up to the market gate bearing sealing writs. Lâm Chiếu Loan's acoustic mirror catches their whispered price-gouging scheme, Ngu Tịch Nguyệt produces harbor tide-charts, Tạ Trúc Quân holds relief grain tallies, and {other} ({other_realm}) with Hạ Triều Dao wait for your signal.",
+      "log": "{root} confronted Great-Sect tax envoys beside the Thirteen-Pavilion league at {place}.",
+      "choices": [
+        {
+          "label": "Use mirror-caught proof to press envoys for fair terms (Dao Heart)",
+          "success": {
+            "text": "Without drawing steel, the envoys concede to sit down and draft a fair Thirteen-Pavilion charter."
+          },
+          "failure": {
+            "text": "The envoys reluctantly agree to talks while keeping a stiff, haughty tone."
+          }
+        },
+        {
+          "label": "Back Hạ Triều Dao's harbor closure and counter-squeeze (Presence)",
+          "success": {
+            "text": "Harbor chains slam shut; merchant barges veer away as specialty trade prices surge across the bay."
+          },
+          "failure": {
+            "text": "Smaller houses splinter over the hardline move, yet the harbor standoff is set."
+          }
+        },
+        {
+          "label": "Leave negotiations to the guild masters and walk away",
+          "success": {
+            "text": "You hand the ledgers back to {other} and depart the market gate."
+          }
+        }
+      ]
+    },
+    "st_ens_tp_3a": {
+      "title": "Charter of the Thirteen Pavilions",
+      "text": "Beneath the wide eaves of {place}, thirteen middle-sect seals stamp down together upon the new Trade Charter. {other} ({other_realm}) sets aside her golden abacus smiling, Hạ Triều Dao clinks cups with Liễu Bình Lan, and Ngu Tịch Nguyệt raises Tạ Trúc Quân's bamboo tea beside Lâm Chiếu Loan.",
+      "log": "{root} mediated the Thirteen-Pavilion Trade Charter at {place}.",
+      "choices": [
+        {
+          "label": "Lock in fair tariffs, calm prices, and cement ties (Dao Heart)",
+          "success": {
+            "text": "Specialty goods settle cleanly on local markets while middle sects gain a durable unified voice."
+          },
+          "failure": {
+            "text": "Minor port fees remain under debate, yet the league's framework stands firm."
+          }
+        },
+        {
+          "label": "Co-found an honest appraisal hall with Kim Ngọc Khê (Comprehension)",
+          "success": {
+            "text": "The honest appraisal hall opens this very season; Thiên Bảo Trai awards standing and a fine artifact."
+          },
+          "failure": {
+            "text": "The hall opens on modest coin, yet {other} counts you a lifelong confidante."
+          }
+        },
+        {
+          "label": "Accept your charter-witness stipend and resume your journey",
+          "success": {
+            "text": "The assembled guilds present a shared purse of spirit stones and escort you to the pier."
+          }
+        }
+      ]
+    },
+    "st_ens_tp_3b": {
+      "title": "Harbor Walkout and Divided Guilds",
+      "text": "Amid rattling harbor chains at {place}, several smaller halls slip away to sign separate terms with Great-Sect envoys while Hạ Triều Dao weighs anchor for open waters. {other} ({other_realm}) closes her golden ledger quietly and asks your final move.",
+      "log": "{root} watched the Thirteen-Pavilion league fracture amid harbor turbulence at {place}.",
+      "choices": [
+        {
+          "label": "Corner scarce specialty lots amid the price spike (Presence)",
+          "success": {
+            "text": "Sharp trading through the turmoil nets a handsome profit while specialty goods surge."
+          },
+          "failure": {
+            "text": "Port surcharges clip your margin, yet market turbulence lingers across five seasons."
+          }
+        },
+        {
+          "label": "Escort Lãng Đào and Bình Thủy relief barges past blockade (Dao Heart)",
+          "success": {
+            "text": "Though the league fractures, your stand cements loyalty among middle-sect river captains."
+          },
+          "failure": {
+            "text": "One barge scrapes a shoal, yet every passenger reaches shore safely."
+          }
+        },
+        {
+          "label": "Pack up and sail clear before the harbor lockdown takes hold",
+          "success": {
+            "text": "You clear the harbor mouth amid foghorns and heavy twilight mist."
+          }
+        }
+      ]
+    },
+    "st_ens_sn_1": {
+      "title": "Night-Market Vials Beneath the Lanterns",
+      "text": "Under rain-drenched eaves at the night market of {place}, {other} ({other_realm}) sets down porcelain jars sealed with Hồng Đậu thorn-tags — yet the faint scent inside is clean fever-antidote meant for flooded villages. Across the alley, Đàm Dạ Hỏa pins a crooked slave-factor while Thẩm Tịch Vũ tilts her spotted-bamboo umbrella with word of a righteous raid closing in at dawn.",
+      "log": "{root} crossed paths with {other}, Đàm Dạ Hỏa, and Thẩm Tịch Vũ at the night market of {place}.",
+      "choices": [
+        {
+          "label": "Prove the jars carry fever medicine rather than poison (Comprehension)",
+          "success": {
+            "text": "Đàm Dạ Hỏa sniffs the kiln seal and lowers his blade at once while Thẩm Tịch Vũ nods toward a side alley."
+          },
+          "failure": {
+            "text": "Đàm Dạ Hỏa keeps one hand on his hilt, yet all three slip into a timber storehouse to parley."
+          }
+        },
+        {
+          "label": "Bridge Dạ Quang's enforcer and Thính Vũ's cipher network (Presence)",
+          "success": {
+            "text": "Your tact helps all three realize each wears a dark cloak only to shield those with nowhere else to turn."
+          },
+          "failure": {
+            "text": "Tension eases just enough for the three to haul the crates indoors ahead of patrol drums."
+          }
+        },
+        {
+          "label": "Draw your cloak shut and leave the alley before the cordon snaps",
+          "success": {
+            "text": "You slip out of the night market beneath steady rain drumming on tiled eaves."
+          }
+        }
+      ]
+    },
+    "st_ens_sn_2": {
+      "title": "Three Codes Beneath the Watch-Torches",
+      "text": "Righteous inspection squads seal all four gates of {place}. Inside the timber storehouse, three survival codes clash: {other} ({other_realm}) hides mercy behind a demonic mask, Đàm Dạ Hỏa demands open justice against predatory factors regardless of banner, and Thẩm Tịch Vũ favors a quiet cipher decoy to slip everyone clear.",
+      "log": "{root} faced the dawn inspection cordon with the southwestern trio at {place}.",
+      "choices": [
+        {
+          "label": "Use mist-decoys to slip medicine crates clear (Soul Strength)",
+          "success": {
+            "text": "Inspection torches sweep empty decoy crates while the real medicine carts reach the ferry landing."
+          },
+          "failure": {
+            "text": "A patrolman nearly spots fresh wheel ruts, yet the convoy slips safely past the rear gate."
+          }
+        },
+        {
+          "label": "March the crooked factor to the gate for open trial (Dao Heart)",
+          "success": {
+            "text": "Inspectors freeze as a Dạ Quang enforcer delivers a human-trafficker himself, turning the raid into a tense trial."
+          },
+          "failure": {
+            "text": "Shouts erupt between righteous wardens and night-market guards at the dawn gate."
+          }
+        },
+        {
+          "label": "Slip across the tiled roofs and leave them to break out",
+          "success": {
+            "text": "You vault across wet roof-tiles just as alarm whistles pierce the street below."
+          }
+        }
+      ]
+    },
+    "st_ens_sn_3a": {
+      "title": "Quiet Tea Above the Flooded Ferry",
+      "text": "By first light beyond {place}, every fever-antidote jar rests in village midwives' hands. {other} ({other_realm}) pours clean, unpoisoned tea, Đàm Dạ Hỏa rests his blade on the threshold, and Thẩm Tịch Vũ folds her spotted umbrella to propose a quiet border medicine truce.",
+      "log": "{root} sealed a quiet border medicine truce across Hồng Đậu, Dạ Quang, and Thính Vũ at {place}.",
+      "choices": [
+        {
+          "label": "Seal the three-way medicine truce and calm herb prices (Presence)",
+          "success": {
+            "text": "Hồng Đậu, Dạ Quang, and Thính Vũ honor quiet passage along medicine lanes, easing regional herb costs."
+          },
+          "failure": {
+            "text": "Đàm Dạ Hỏa keeps a guarded tone, yet the village medicine line stands secure."
+          }
+        },
+        {
+          "label": "Study dual poison-and-cure alchemy with Tống Hồng Tụ (Comprehension)",
+          "success": {
+            "text": "You master separating toxin from remedy, gaining a Detoxification Pill and clean cultivation."
+          },
+          "failure": {
+            "text": "{other} praises your steady hands and gifts an aged Crimson-Blood Vine."
+          }
+        },
+        {
+          "label": "Finish your warm tea and depart along the river road",
+          "success": {
+            "text": "You set down the porcelain cup as all three nod quietly from beneath the willow eaves."
+          }
+        }
+      ]
+    },
+    "st_ens_sn_3b": {
+      "title": "Dawn Reckoning at the Mist Gate",
+      "text": "At the dawn gate of {place}, the slave-factor kneels beneath Đàm Dạ Hỏa's saber while righteous wardens still eye Hồng Đậu's crates with suspicion. Thẩm Tịch Vũ stays half-veiled behind her bamboo umbrella to keep escape lanes open, and {other} ({other_realm}) looks to your final word.",
+      "log": "{root} settled the southwestern gate confrontation at {place}.",
+      "choices": [
+        {
+          "label": "Press wardens to honor the arrest without bloodshed (Dao Heart)",
+          "success": {
+            "text": "Irrefutable proof forces the patrol to stand down; tensions simmer, yet both {other} and Đàm Dạ Hỏa respect your nerve."
+          },
+          "failure": {
+            "text": "Wardens withdraw sullenly, sending local herb prices surging across four seasons."
+          }
+        },
+        {
+          "label": "Claim rare medicinal stock and stealth talismans (Soul Strength)",
+          "success": {
+            "text": "You recover rare herbs from the factor's stash alongside a Concealment Talisman from Thẩm Tịch Vũ."
+          },
+          "failure": {
+            "text": "Mist dampens part of the cache, yet you still walk away with solid gains."
+          }
+        },
+        {
+          "label": "Cover Thẩm Tịch Vũ and Tống Hồng Tụ as they slip into the fog",
+          "success": {
+            "text": "Three figures melt into white river mist as {other} tosses back a pouch of spirit stones."
+          }
+        }
+      ]
+    },
+    "st_ens_ss_1": {
+      "title": "Sunken Nascent Soul Galleon on the Reef",
+      "text": "Black squall-clouds pile above {place} as a sunken Nascent Soul galleon rises between jagged shoals. {other} ({other_realm}) anchors her cutter, Phàn Kinh Đào watches the horizon saber in hand, Sa Kình Nhi listens to faint whale-chimes pulsing from the flooded hull, and Lâm Thúy Uyển's emerald cranes circle overhead mapping whirlpools.",
+      "log": "{root} approached the sunken galleon with {other}, Sa Kình Nhi, Lâm Thúy Uyển, and Phàn Kinh Đào near {place}.",
+      "choices": [
+        {
+          "label": "Follow Sa Kình Nhi's whale-chime echoes to the hatch (Soul Strength)",
+          "success": {
+            "text": "Deep water-echoes lead straight to an intact brass hatch; {other} laughs boldly and tosses down the boarding lines."
+          },
+          "failure": {
+            "text": "A cross-wave tilts the hull, yet the salvage team pries the hatch open in time."
+          }
+        },
+        {
+          "label": "Anchor the rolling hull alongside Thúy Vi's cranes (Physique)",
+          "success": {
+            "text": "Heavy anchor chains lock the bow fast against the reef, steadying the descent before the thunder-tide hits."
+          },
+          "failure": {
+            "text": "Surf recoil jolts your shoulders, yet the anchor lines hold steady."
+          }
+        },
+        {
+          "label": "Judge the squall too fierce and stay back in harbor",
+          "success": {
+            "text": "You steer a skiff back toward safe harbor before the first squall lashes the waves."
+          }
+        }
+      ]
+    },
+    "st_ens_ss_2": {
+      "title": "Lightning Over the Flooded Hold",
+      "text": "Just as the salvage crew unlocks the star-iron chest near {place}, the thunder-tide breaks! Lightning splits the mainmast: Phàn Kinh Đào secretly channels his hidden Thunder root to ground the stray bolt, Sa Kình Nhi dives for the sea-charts, and {other} ({other_realm}) wrestles the rudder amid roaring whirlpools calling your name.",
+      "log": "{root} braved the thunder-tide strike beside {other}, Sa Kình Nhi, and Phàn Kinh Đào off {place}.",
+      "choices": [
+        {
+          "label": "Help Phàn Kinh Đào ground lightning and haul Sa Kình Nhi (Physique)",
+          "success": {
+            "text": "Not a single hand is left behind in the surf; {other} beams with deep gratitude as crew and chest clear the wreck."
+          },
+          "failure": {
+            "text": "Breaking surf bruises your ribs lightly, yet every diver climbs aboard alive."
+          }
+        },
+        {
+          "label": "Memorize the hull's tide-array runes before flooding (Comprehension)",
+          "success": {
+            "text": "You lock the ancient tide-array geometry into memory, guiding the cutters cleanly through the gale."
+          },
+          "failure": {
+            "text": "Seawater swallows half the hull inscription, yet the cutters bring the main chest to port."
+          }
+        },
+        {
+          "label": "Cut the treasure line to lighten the cutter for shore",
+          "success": {
+            "text": "The chest sinks back into deep water while the crew makes port safely."
+          }
+        }
+      ]
+    },
+    "st_ens_ss_3": {
+      "title": "Harbor Reckoning After the Gale",
+      "text": "Inside a lantern-warm tavern on the quay at {place}, the four open the salvaged Nascent Soul chest: inside lie ancient sea-charts, sea-quenched Cold Iron, and a resonant bronze tide-bell. {other} ({other_realm}), Sa Kình Nhi, and Lâm Thúy Uyển's envoy crane await your fair division.",
+      "log": "{root} divided the Southern Sea salvage across Lãng Đào, Bình Thủy, and Thúy Vi at {place}.",
+      "choices": [
+        {
+          "label": "Share charts, tide-arrays, and crane-boon across three sects (Dao Heart)",
+          "success": {
+            "text": "All three coastal sects applaud your impartial split, boosting standing and coastal goodwill."
+          },
+          "failure": {
+            "text": "Phàn Kinh Đào eyes the iron ingots wistfully, yet Lãng Đào–Bình Thủy goodwill rises unmistakably."
+          }
+        },
+        {
+          "label": "Claim Cold Iron and leave the whale-charts to Sa Kình Nhi (Presence)",
+          "success": {
+            "text": "Sa Kình Nhi clutches the sea-charts brightly while you claim Cold Iron and stir coastal ore trade."
+          },
+          "failure": {
+            "text": "Saltwater pitted one corner, yet the Cold Iron ingot remains solid."
+          }
+        },
+        {
+          "label": "Auction your salvage share on the quay and raise a farewell cup",
+          "success": {
+            "text": "You pocket your auctioned share and clink cups with {other} and Sa Kình Nhi beneath harbor lanterns."
+          }
+        }
+      ]
+    },
+    "st_ens_vb_1": {
+      "title": "Ancient Border Root Awakening",
+      "text": "Deep in the misty pines near {place}, a centuries-scarred border spirit-vein bursts into jade-dew shoots. {other} ({other_realm}) kneels with life-wood essence at her fingertips beside Đỗ Thanh Tiêu's gentle bamboo flute, while Lâm Thúy Uyển, Sầm Mạn Đằng, and Tống Thúy Vũ hold the outer ridge alongside mist-leopards and canopy hawks.",
+      "log": "{root} met {other}, Lâm Thúy Uyển, and the forest wardens beside the awakening root at {place}.",
+      "choices": [
+        {
+          "label": "Match Đỗ Thanh Tiêu's flute cadence to coax life into root (Comprehension)",
+          "success": {
+            "text": "Warm sap flows smoothly through the scarred root; Sầm Mạn Đằng's silver marten steps forward to sniff your sleeve."
+          },
+          "failure": {
+            "text": "A flute note wavers once, yet the wild beasts calmly yield the path toward the core vein."
+          }
+        },
+        {
+          "label": "Persuade outer herb crews to yield space to beast packs (Presence)",
+          "success": {
+            "text": "Lâm Thúy Uyển and Tống Thúy Vũ nod approvingly, welcoming you into the sanctuary clearing."
+          },
+          "failure": {
+            "text": "Herb gatherers grumble softly yet pitch camp outside the clearing perimeter."
+          }
+        },
+        {
+          "label": "Bow to the elders and leave the misty valley undisturbed",
+          "success": {
+            "text": "You step quietly out of the pine ridge as bamboo flute tones fade behind mist."
+          }
+        }
+      ]
+    },
+    "st_ens_vb_2": {
+      "title": "Restless Beasts and Greedy Harvesters",
+      "text": "At dusk near {place}, greedy outer harvesters plant iron snares to dig up the ancient root-herbs whole, panicking the beast packs against the ward perimeter. Đỗ Thanh Tiêu plays a calming cadence, Sầm Mạn Đằng shields the young kits, Lâm Thúy Uyển moves to shatter the traps, and {other} ({other_realm}) fears the core root will tear.",
+      "log": "{root} stepped between greedy harvesters and panicked beasts at {place}.",
+      "choices": [
+        {
+          "label": "Shatter the iron snares and guide the packs home (Soul Strength)",
+          "success": {
+            "text": "Growls soften into calm breaths; Tùng Đào, Thúy Vi, and Bách Vũ alike rally behind you."
+          },
+          "failure": {
+            "text": "A spring-trap snaps past your sleeve, yet every young beast reaches shelter unharmed."
+          }
+        },
+        {
+          "label": "Enforce harvest bounds while saving prime spirit dew (Dao Heart)",
+          "success": {
+            "text": "Over-harvesters lose their spades on the spot while the first-flush spirit dew is preserved."
+          },
+          "failure": {
+            "text": "Friction lingers beneath the pines, yet all sides agree to meet at dawn to set clear rules."
+          }
+        },
+        {
+          "label": "Point Tống Thúy Vũ toward the poachers and slip out of the woods",
+          "success": {
+            "text": "Tống Thúy Vũ looses a warning arrow through the canopy as you step off the forest trail."
+          }
+        }
+      ]
+    },
+    "st_ens_vb_3": {
+      "title": "Covenant of Herb-Grove and Beast Sanctuary",
+      "text": "Beneath ancient peach boughs blooming gently at {place}, {other} ({other_realm}) touches a healed shoot fulfilling her three-century oath. Lâm Thúy Uyển and Sầm Mạn Đằng lead the calm packs closer, Đỗ Thanh Tiêu pours peach-blossom tea, and Tống Thúy Vũ awaits your covenant between sanctuary and harvest.",
+      "log": "{root} sealed the forest vein covenant with Hứa Thanh Đào and Lâm Thúy Uyển at {place}.",
+      "choices": [
+        {
+          "label": "Establish a shared Sanctuary and Harvest Covenant (Dao Heart)",
+          "success": {
+            "text": "Tùng Đào, Thúy Vi, and Bách Vũ ratify the sanctuary pact, calming herb markets and earning a spirit-beast egg."
+          },
+          "failure": {
+            "text": "Harvest quotas stay modest, yet both sects warm toward one another and gift a Pure-Heart Lotus."
+          }
+        },
+        {
+          "label": "Prioritize elixir extraction from first-bloom spirit dew (Comprehension)",
+          "success": {
+            "text": "{other} refines pure Rejuvenation Pills from the dew, boosting your cultivation while herb prices stir."
+          },
+          "failure": {
+            "text": "The furnace yields a smaller batch, yet Tùng Đào Cung honors your service with sect standing."
+          }
+        },
+        {
+          "label": "Share Đỗ Thanh Tiêu's peach-blossom tea and bid the forest farewell",
+          "success": {
+            "text": "Warm peach-blossom tea lingers as {other} presses a Yellow-Essence Ginseng into your hand."
+          }
+        }
+      ]
+    },
+    "st_ens_sv_1": {
+      "title": "Glowing Stele Beneath the Ruin",
+      "text": "Inside a mica-veined gallery beneath {place}, {other} ({other_realm}) lifts an earthen lamp onto a pre-cataclysm stele etched with Dipper coordinates. Tống Mặc Tinh brushes luminescent ink across hidden leyline grooves, Vương Kim Tri spots counterfeit seals left by tomb-brokers, and Chử Xích Thiết taps his smith's hammer to sound the hollow vault behind.",
+      "log": "{root} uncovered the pre-cataclysm vault stele with {other}, Tống Mặc Tinh, Vương Kim Tri, and Chử Xích Thiết at {place}.",
+      "choices": [
+        {
+          "label": "Align Cù Vân Đồ's mica survey with star-ink chart (Comprehension)",
+          "success": {
+            "text": "Both surveys snap into turquoise alignment, exposing three genuine star-iron locks amid decoy plates."
+          },
+          "failure": {
+            "text": "Stone dust blurs one ink line, yet all four locate the true vault door."
+          }
+        },
+        {
+          "label": "Disarm tomb-brokers' counterfeit seals with Vương Kim Tri (Soul Strength)",
+          "success": {
+            "text": "Vương Kim Tri peels off three trapped broker seals with gold tweezers while Chử Xích Thiết nods in approval."
+          },
+          "failure": {
+            "text": "One seal hisses faint smoke, yet the party steps safely to the inner iron gate."
+          }
+        },
+        {
+          "label": "Mark the fragile gallery and climb back to daylight",
+          "success": {
+            "text": "You climb out of the mica shaft, leaving a quiet marker beside the entrance."
+          }
+        }
+      ]
+    },
+    "st_ens_sv_2": {
+      "title": "Unsealing the Star-Iron Gate",
+      "text": "The vault gate at {place} groans under millennia of pent-up pressure. Chử Xích Thiết heats his hammer-head to keep the star-iron from snapping, Tống Mặc Tinh paints missing array strokes, Vương Kim Tri balances counterweight spirit stones, and {other} ({other_realm}) asks whether to unseal together or seize the core key.",
+      "log": "{root} coordinated the unsealing of the star-iron vault gate at {place}.",
+      "choices": [
+        {
+          "label": "Synchronize all four locks to preserve the vault intact (Soul Strength)",
+          "success": {
+            "text": "The ancient door glides open without shedding dust, revealing intact star-charts and forge ingots inside."
+          },
+          "failure": {
+            "text": "One lock groans before yielding, yet all four sects' envoys keep faith with you."
+          }
+        },
+        {
+          "label": "Wrench the central core seal free by force (Physique)",
+          "success": {
+            "text": "You wrench the core bolt loose; the gate splits open with the central seal-relic leaping into reach."
+          },
+          "failure": {
+            "text": "The shock collapses half the outer lintel, yet opens the main vault chamber."
+          }
+        },
+        {
+          "label": "Bolt the outer shaft shut before pressure fractures the ridge",
+          "success": {
+            "text": "You and {other} wedge the outer stone beam shut and withdraw safely."
+          }
+        }
+      ]
+    },
+    "st_ens_sv_3a": {
+      "title": "Sharing the Pre-Cataclysm Inheritance",
+      "text": "Inside the quiet star-vault at {place}, all four companions stand awed by the pre-cataclysm legacy: ancient leyline rubbings for Vân Khởi and Họa Tinh, star-iron blanks for Hồng Lô, and antique seal-dies for Thiên Bảo. {other} ({other_realm}) proposes sharing the star-atlas openly across the middle sects.",
+      "log": "{root} shared the ancient vault inheritance across four sects at {place}.",
+      "choices": [
+        {
+          "label": "Distribute star-chart rubbings and bind four sects (Dao Heart)",
+          "success": {
+            "text": "Vân Khởi, Họa Tinh, Hồng Lô, and Thiên Bảo forge warm ties while a hidden site emerges on your map."
+          },
+          "failure": {
+            "text": "A few stele lines stay faded, yet cross-sect warmth grows unmistakably."
+          }
+        },
+        {
+          "label": "Appraise and claim one intact relic beside Chử Xích Thiết (Comprehension)",
+          "success": {
+            "text": "You discern the purest artifact in the chamber and absorb deep formation insights."
+          },
+          "failure": {
+            "text": "Time dulled the artifact's rim, yet it remains a worthy heirloom."
+          }
+        },
+        {
+          "label": "Take a copy of Cù Vân Đồ's survey map and climb back out",
+          "success": {
+            "text": "{other} sketches a copy of his tunnel survey and hands you Purple-Gold Sand from beneath the plinth."
+          }
+        }
+      ]
+    },
+    "st_ens_sv_3b": {
+      "title": "Contested Core of the Starfall Vault",
+      "text": "Lampposts flicker across the cracked vault at {place}. The core seal rests within reach, yet greedy broker retinues swarm into the outer shaft; Chử Xích Thiết bars the passage with his hammer, Tống Mặc Tinh rolls up his charts, and {other} ({other_realm}) asks whether to seize the relic or reseal the breach.",
+      "log": "{root} settled the contested core of the Starfall Vault at {place}.",
+      "choices": [
+        {
+          "label": "Claim the core relic and sell blanks in artifact markets (Presence)",
+          "success": {
+            "text": "You secure the core heritage while driving regional artifact prices upward for seasons."
+          },
+          "failure": {
+            "text": "Scuffles chip one alcove, yet your haul still sends ripples through artifact markets."
+          }
+        },
+        {
+          "label": "Bar the shaft so raiders cannot breach the inner vein (Soul Strength)",
+          "success": {
+            "text": "Raiders scatter before your spiritual pressure while you uncover a hidden site clue."
+          },
+          "failure": {
+            "text": "Scree blocks half the doorway, yet the underlying vein remains unspoiled."
+          }
+        },
+        {
+          "label": "Follow Cù Vân Đồ's secret mica tunnel back up to the ridge",
+          "success": {
+            "text": "You emerge onto the breezy ridge through Cù Vân Đồ's quiet tunnel, clear of the brawl below."
+          }
+        }
+      ]
+    },
+    "st_ens_al_1": {
+      "title": "Four Seats Above the Autumn Lake",
+      "text": "On an autumn lake pavilion at {place}, four celebrated women from four rival traditions share one rosewood table: {other} ({other_realm}) in vermilion holding her Phoenix Fan, Tần Tuyết Cầm in snow-silk beside her frost zither, Thẩm Chiếu Ảnh turning a moonlit cup, and Tống Hồng Tụ swirling osmanthus wine. All four glance at the empty seat beside you with knowing smiles.",
+      "log": "{root} stepped onto the Autumn Lantern Pavilion to join the four heroines at {place}.",
+      "choices": [
+        {
+          "label": "Pour osmanthus wine evenly around the table with poise (Presence)",
+          "success": {
+            "text": "Effortless poise earns a faint smile from Tần Tuyết Cầm, warm praise from Tống Hồng Tụ, and a fan-tap invite from {other}."
+          },
+          "failure": {
+            "text": "Sharp eyes track whose cup fills first, yet all four gladly keep you at the table."
+          }
+        },
+        {
+          "label": "Read the frost-tea, wine, and lantern-array nuances (Comprehension)",
+          "success": {
+            "text": "Thẩm Chiếu Ảnh marvels at your keen eye; the four open up for an evening of spirited banter."
+          },
+          "failure": {
+            "text": "Lake mist muddles one scent, yet your candid answer warms the pavilion."
+          }
+        },
+        {
+          "label": "Drop a shared memory turning probing into warm laughter (Presence)",
+          "success": {
+            "text": "Warm recognition lights all four faces as playful probing softens into genuine camaraderie."
+          },
+          "failure": {
+            "text": "Four pairs of eyes exchange knowing looks before raising their cups."
+          }
+        },
+        {
+          "label": "Raise one polite cup and excuse yourself early",
+          "success": {
+            "text": "You step off the pavilion bridge to soft laughter and a stray zither note behind you."
+          }
+        }
+      ]
+    },
+    "st_ens_al_2": {
+      "title": "Secret Toasts and Witty Sparring",
+      "text": "Deep into the night over {place}, the banquet turns into a dazzling contest of grace: Tần Tuyết Cầm frosts the cup rims with a single zither chord, {other} ({other_realm}) melts the rime with warm Phoenix Fan air, Thẩm Chiếu Ảnh splits twin moons across the water, and Tống Hồng Tụ asks whether four rival sects could ever truly toast as equals.",
+      "log": "{root} traded toasts and wit with the four peerless women at {place}.",
+      "choices": [
+        {
+          "label": "Weave Frost, Flame, Light, and Osmanthus into harmony (Presence)",
+          "success": {
+            "text": "Four distinct currents spiral softly above the lake like lantern petals in a once-in-a-lifetime tableau."
+          },
+          "failure": {
+            "text": "Two currents ripple the water slightly, yet all four laugh in genuine delight."
+          }
+        },
+        {
+          "label": "Seek a private walk and keepsake vow on the stone bridge (Dao Heart)",
+          "success": {
+            "text": "Seeing your candor, they agree to a quiet moonlit walk and keepsake exchange on the stone bridge."
+          },
+          "failure": {
+            "text": "Each keeps half a riddle in reserve, inviting you to the bridge end to finish it."
+          }
+        },
+        {
+          "label": "Offer a final toast to all four and take your leave",
+          "success": {
+            "text": "You bow across the wooden bridge as the autumn moon reaches its zenith."
+          }
+        }
+      ]
+    },
+    "st_ens_al_3a": {
+      "title": "Four-Way Harmony Beneath the Autumn Moon",
+      "text": "Full moonlight turns the lake at {place} into silver glass. Four colored lanterns glow in calm unison as {other} ({other_realm}), Tần Tuyết Cầm, Thẩm Chiếu Ảnh, and Tống Hồng Tụ lift osmanthus cups to a rare four-way peace across divided sects.",
+      "log": "{root} inspired a rare four-sect harmony at the Autumn Lantern Banquet of {place}.",
+      "choices": [
+        {
+          "label": "Witness their vow of quiet courtesy across four sects (Presence)",
+          "success": {
+            "text": "Relations warm noticeably between Phượng Minh and Băng Tâm as well as Thiên Xu and Hồng Đậu."
+          },
+          "failure": {
+            "text": "No treaty is inked, yet four moonlit nods soften tensions for years to come."
+          }
+        },
+        {
+          "label": "Distill the harmony of four lineages into cultivation (Comprehension)",
+          "success": {
+            "text": "Balance between stillness and flame deepens your path, yielding rich cultivation and a Đạo Đồ point."
+          },
+          "failure": {
+            "text": "Autumn breeze scatters petals across your sleeves, leaving steady cultivation gains."
+          }
+        },
+        {
+          "label": "Accept a keepsake lotus lantern and bid all four goodnight",
+          "success": {
+            "text": "Four graceful figures part toward their moorings, leaving a warm lotus lantern in your care."
+          }
+        }
+      ]
+    },
+    "st_ens_al_3b": {
+      "title": "Moonlit Keepsake on the Stone Bridge",
+      "text": "As the banquet at {place} winds down, cool autumn breeze sweeps the stone bridge. {other} ({other_realm}) lingers by the phoenix-carved rail while Tần Tuyết Cầm cases her zither, Thẩm Chiếu Ảnh smiles over one shoulder, and Tống Hồng Tụ leaves a small jar of osmanthus wine before stepping onto her skiff.",
+      "log": "{root} shared a moonlit keepsake promise on the stone bridge at {place}.",
+      "choices": [
+        {
+          "label": "Offer a candid companion promise under the autumn moon (Presence)",
+          "success": {
+            "text": "{other} smiles warmly, gifting a crimson silk token and deepening a treasured bond."
+          },
+          "failure": {
+            "text": "She hides an amused smile behind her sleeve at your earnestness, yet accepts your token."
+          }
+        },
+        {
+          "label": "Savor the moonlit wine for a Glimpse of The Way (Dao Heart)",
+          "success": {
+            "text": "Crisp wine and autumn moonlight align to grant a rare Glimpse of The Way."
+          },
+          "failure": {
+            "text": "Osmanthus fragrance calms your mind, washing away lingering inner demons."
+          }
+        },
+        {
+          "label": "Carry the osmanthus wine and peace talisman back toward shore",
+          "success": {
+            "text": "Pavilion lanterns light your steps down the bridge under a tranquil autumn sky."
+          }
+        }
+      ]
+    },
+    "st_ens_cp_1": {
+      "title": "Convergence of the Continent's Pillars",
+      "text": "Half a century after their youth, the sundial terrace at {place} gathers familiar faces now standing as Core Formation and Nascent Soul pillars: {other} ({other_realm}), composed Tô Cẩm Loan in deep vermilion, serene Bạch Ngưng Lộ, tempered Triệu Xích Hà, Đỗ Thanh Tiêu with her jade flute, and Ninh Dạ Đăng bearing her old bronze lantern. All wait for you to open the Century Compact.",
+      "log": "{root} opened the Century Promise conclave with {other} and the continent's pillars at {place}.",
+      "choices": [
+        {
+          "label": "Invoke the old five-youth accord to open the Compact (Presence)",
+          "success": {
+            "text": "Memories of the 1210 accord warm Triệu Xích Hà and Bạch Ngưng Lộ's eyes; the whole terrace listens as one."
+          },
+          "failure": {
+            "text": "Decades have changed much, yet old camaraderie still carries everyone into the hall."
+          }
+        },
+        {
+          "label": "Propose a balanced Compact for Great Sects and wanderers (Dao Heart)",
+          "success": {
+            "text": "Your balanced charter wins nods from both Great-Sect envoy Tô Cẩm Loan and wanderer Ninh Dạ Đăng."
+          },
+          "failure": {
+            "text": "Several clauses spark sharp debate, yet everyone enters the main hall to hammer out terms."
+          }
+        },
+        {
+          "label": "Review fifty years of continental vein shifts together (Comprehension)",
+          "success": {
+            "text": "Hard proof from frost veins, southern crucibles, and star charts silences every faction's denials."
+          },
+          "failure": {
+            "text": "Outer provinces lack full readings, yet the survey anchors the main session."
+          }
+        },
+        {
+          "label": "Judge the divides too deep and step down from the sundial",
+          "success": {
+            "text": "You roll up the draft and descend the terrace stairs as evening bells toll across the peak."
+          }
+        }
+      ]
+    },
+    "st_ens_cp_2": {
+      "title": "Continental Pulse Beneath the Summit Hall",
+      "text": "Just as debate reaches the core clause inside {place}, a deep continental spirit-vein tremor shakes the hall! North Pivot light wavers as Phượng Minh flame and Băng Tâm frost threaten to recoil against one another. {other} ({other_realm}) stands at the nexus calling you and the five pillars to act as one.",
+      "log": "{root} anchored the continental tremor beside the realm's pillars at {place}.",
+      "choices": [
+        {
+          "label": "Unite all six pillars to anchor the Century Compact (Soul Strength)",
+          "success": {
+            "text": "Six high-realm currents weave a luminous dome that steadies the continental vein completely."
+          },
+          "failure": {
+            "text": "Tremor recoil drains a sliver of vitality, yet the Compact dome locks firmly in place."
+          }
+        },
+        {
+          "label": "Open the blocked spirit-vein outward across the realm (Physique)",
+          "success": {
+            "text": "Rich qi surges outward toward all twenty regions as Đỗ Thanh Tiêu and Ninh Dạ Đăng cheer the open horizon."
+          },
+          "failure": {
+            "text": "The outward surge stings your meridians lightly, yet qi flows freely across the plains."
+          }
+        },
+        {
+          "label": "Evacuate the nexus before the hall pillars crack",
+          "success": {
+            "text": "You signal a retreat from the summit hall as flagstones shudder underfoot."
+          }
+        }
+      ]
+    },
+    "st_ens_cp_3a": {
+      "title": "The Century Compact Carved in Stone",
+      "text": "Upon the newly raised jade stele at {place}, Great Sects, middle halls, and wandering lantern-keepers stand side by side beneath clear starlight. {other} ({other_realm}) joins Tô Cẩm Loan, Bạch Ngưng Lộ, Triệu Xích Hà, Đỗ Thanh Tiêu, and Ninh Dạ Đăng in inviting you to carve the closing stroke.",
+      "log": "{root} carved the final stroke of the Century Compact at {place}.",
+      "choices": [
+        {
+          "label": "Inscribe a century peace compact across Great Sects (Dao Heart)",
+          "success": {
+            "text": "Pure radiance sweeps the jade stele; Great-Sect attitudes brighten markedly and your renown echoes continent-wide."
+          },
+          "failure": {
+            "text": "The final stroke slants slightly, yet the Compact's spirit endures across generations."
+          }
+        },
+        {
+          "label": "Contemplate the stele for a high-realm Glimpse of The Way (Comprehension)",
+          "success": {
+            "text": "Fifty years of continental fate converge in one thought, granting a Glimpse of The Way and Đạo Đồ points."
+          },
+          "failure": {
+            "text": "You retain a clear spark of insight alongside substantial cultivation."
+          }
+        },
+        {
+          "label": "Toast your six lifelong companions and accept a century heirloom",
+          "success": {
+            "text": "All six lift cups beneath the stele and present you with an heirloom artifact."
+          }
+        }
+      ]
+    },
+    "st_ens_cp_3b": {
+      "title": "Oath of the Open Horizon",
+      "text": "Refusing rigid stone tablets, the six pillars stand beside you atop {place} watching newly freed qi stream across rivers and ridges. Ninh Dạ Đăng lifts her bronze lantern, Đỗ Thanh Tiêu plays a free-wind melody, Tô Cẩm Loan waves her crimson ribbon, and {other} ({other_realm}) smiles that the next century belongs to all under heaven.",
+      "log": "{root} forged the Oath of the Open Horizon with the continent's inheritors at {place}.",
+      "choices": [
+        {
+          "label": "Open trade across twenty regions for middle sects (Presence)",
+          "success": {
+            "text": "Unfettered trade stabilizes markets across the continent while your name rings through twenty regions."
+          },
+          "failure": {
+            "text": "Old-guard elders still grumble, yet the tide of open renewal cannot be turned back."
+          }
+        },
+        {
+          "label": "Merge with the freed leyline flow to surge cultivation (Soul Strength)",
+          "success": {
+            "text": "Pure unbound qi courses through your meridians, surging cultivation and granting Đạo Đồ mastery."
+          },
+          "failure": {
+            "text": "You steady a rich surge of cultivation beside {other}'s lasting camaraderie."
+          }
+        },
+        {
+          "label": "Raise a farewell cup with six century-old friends and walk on",
+          "success": {
+            "text": "Dawn gilds the sea of clouds; each walks a separate ridge, bound forever by a century's promise."
+          }
+        }
+      ]
     }
   }
 }

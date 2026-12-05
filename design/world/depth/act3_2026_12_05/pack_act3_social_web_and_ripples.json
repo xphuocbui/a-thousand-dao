@@ -1,0 +1,5236 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act3_social_web_and_ripples",
+  "lane": "A3-1",
+  "cross_sect_ties": [
+    {
+      "a": "tham_chieu_anh",
+      "b": "trieu_xich_ha",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Từ hội Tán Tu lần nhất ở Thiên Quyền Thị, một bên soi bóng nhật thực một bên vung kiếm ráng chiều, mười năm hẹn thử kiếm một lần.",
+      "note_en": "Since the first Ten-Directions Rising Stars Assembly at Thiên Quyền Market, eclipse-mirror and dusk-blade have met every decade as honest rivals."
+    },
+    {
+      "a": "tham_chieu_anh",
+      "b": "bach_ngung_lo",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai cô gái trầm tĩnh giữ trận cho Bắc Thần Điện và Băng Tâm Các, thường trao đổi đồ hình trận băng-ảnh qua thư phong sáp.",
+      "note_en": "Two quiet formation prodigies of Bắc Thần Hall and Băng Tâm Pavilion who trade frost-and-eclipse lattice diagrams under wax seal."
+    },
+    {
+      "a": "tham_chieu_anh",
+      "b": "ninh_da_dang",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Đêm nhật thực năm 1242, đèn bóng của Ninh Dạ Đăng từng giữ sáng bình nguyên ngoài Thiên Xu khi trận bàn thiếu một góc dẫn.",
+      "note_en": "During the 1242 solar eclipse, Ninh Dạ Đăng's ferry lanterns held the dark plains steady while Thẩm Chiếu Ảnh's array lacked one guiding corner."
+    },
+    {
+      "a": "trieu_xich_ha",
+      "b": "phan_kinh_dao",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Kiếm ráng Lạc Hà và đao bão Lãng Đào thường chạm trán tại các bãi cát cửa sông, xem nhau là đối thủ xứng tầm nhất cùng thế hệ.",
+      "note_en": "Lạc Hà's dusk-sword and Lãng Đào's storm-saber regularly cross blades on river sandbars as each other's fiercest generational rival."
+    },
+    {
+      "a": "trieu_xich_ha",
+      "b": "chuong_vu_cam",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Đàn mưa Thính Vũ và kiếm ráng Lạc Hà từng cùng giữ bia cổ Kinh Trập trong mưa thu, hiểu nhau qua từng nhịp kiếm và dây cầm.",
+      "note_en": "Thính Vũ's rain-zither and Lạc Hà's dusk-sword held the ancient Kinh Trập sword-stele together in autumn rain, forging an unlikely bond."
+    },
+    {
+      "a": "bach_ngung_lo",
+      "b": "du_nguyet_giam",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Hàn Giao Chử và Hạo Nguyệt Hồ cùng chịu triều hàn phương bắc; Bạch Ngưng Lộ và Dư Nguyệt Giám sát cánh tính toán thủy mạch băng hà.",
+      "note_en": "Sharing the northern cold-tides between Hàn Giao Shoal and Hạo Nguyệt Lake, Bạch Ngưng Lộ and Dư Nguyệt Giám chart glacier-moon arrays side by side."
+    },
+    {
+      "a": "bach_ngung_lo",
+      "b": "dinh_pha_son",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Một người lấy sương sống giữ lò băng, một người lấy đá núi rèn thân; từ ngày Đinh Phá Sơn chứng kiến trận Nguyên Anh trên Băng Bích Nhai, hai bên kính trọng không lời.",
+      "note_en": "One tempers living rime, the other mountain granite; ever since Đinh Phá Sơn witnessed her Nascent Soul ascent on Ice Wall Cliff, quiet respect has bound them."
+    },
+    {
+      "a": "khuong_truc_kiem",
+      "b": "han_truy_phong",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Kiếm sắt chấp pháp Thiên Xu và thương gió liều lĩnh Lạc Hà hay cãi nhau về phép tắc tông môn rồi lại uống rượu chung dưới cầu.",
+      "note_en": "Thiên Xu's straight-edged law sword and Lạc Hà's reckless wind-spear argue fiercely over sect statutes before sharing jars beneath river bridges."
+    },
+    {
+      "a": "khuong_truc_kiem",
+      "b": "phan_kinh_dao",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Từ kỳ hội Tán Tu lần hai khi Đao Bão xẻ đôi đài đá xanh, hai người giữ lời hẹn tỷ thí công bằng không nương tay.",
+      "note_en": "Since the second Rising Stars Assembly when Storm-Tide Saber split the blue-stone plinth, they have kept an oath of full-force bouts."
+    },
+    {
+      "a": "khuong_truc_kiem",
+      "b": "vuong_kim_tri",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Khương Trực Kiếm nhờ Vương Kim Tri lần dấu những thỏi đồng khắc gian lận trên đường thuế, đổi lại làm người chứng kiến công chính cho các phiên đấu giá lớn.",
+      "note_en": "Khương Trực Kiếm relies on Vương Kim Tri to trace shaved toll-weights, lending his Law Enforcement witness seal to her fairest auctions."
+    },
+    {
+      "a": "do_thanh_tieu",
+      "b": "sam_man_dang",
+      "kind": "friend",
+      "s": 65,
+      "note_vi": "Sáo trúc Tùng Đào và dây leo Thúy Vi thân thiết từ thuở mười lăm, thường hẹn nhau ở khe suối Thanh Loan trao đổi dược thảo và mật ong rừng.",
+      "note_en": "Tùng Đào's bamboo flute and Thúy Vi's vine-whisperer have been close since age fifteen, meeting in Thanh Loan streams to trade mountain herbs and wild honey."
+    },
+    {
+      "a": "do_thanh_tieu",
+      "b": "diep_suong_ngai",
+      "kind": "friend",
+      "s": 65,
+      "note_vi": "Cả hai cùng mê ủ dược thảo dịu lửa; Diệp Sương Ngải đem tơ tằm ngài sương đổi lấy bài khúc sáo tĩnh tâm từ Đỗ Thanh Tiêu.",
+      "note_en": "Both devoted to gentle-flame herbalism, Diệp Sương Ngải trades frost-moth silk for Đỗ Thanh Tiêu's furnace-calming flute scores."
+    },
+    {
+      "a": "sam_man_dang",
+      "b": "diep_suong_ngai",
+      "kind": "ket_nghia",
+      "s": 0,
+      "note_vi": "Hai thiếu nữ Thúy Vi và Thải Chi kết nghĩa tỷ muội bên gốc linh chi cổ sau mùa hoa mạch linh năm 1236.",
+      "note_en": "Sworn sisters of Thúy Vi and Thải Chi who took their oath beneath an ancient spirit-lingzhi during the 1236 eastern spirit-vein bloom."
+    },
+    {
+      "a": "lac_dong_minh",
+      "b": "ha_trieu_dao",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Từ ngày chuông đồng núi lửa mở di tích tro phượng ở Chúc Dung, Lạc Đồng Minh và Hạ Triều Dao giữ tình bạn rộn rã qua sóng lớn lửa lò.",
+      "note_en": "Since his volcanic-bronze bell cracked open the Phoenix-Ash Sanctum at Chúc Dung Vent, Lạc Đồng Minh and Hạ Triều Dao share boisterous storm-and-forge camaraderie."
+    },
+    {
+      "a": "lac_dong_minh",
+      "b": "chu_xich_thiet",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Thợ đúc chuông Phượng Minh hay gửi đồng núi lửa phương nam ra bắc cho Chử Xích Thiết thử lửa rèn binh khí.",
+      "note_en": "Phượng Minh's bronze-bell smith ships southern volcanic copper north to Chử Xích Thiết to test against Hồng Lô's glacier furnaces."
+    },
+    {
+      "a": "du_nguyet_giam",
+      "b": "tong_mac_tinh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Gương bạc Hàm Nguyệt và tranh sao Họa Tinh đối chiếu quỹ đạo Bắc Đẩu mỗi kỳ đông chí để hiệu chỉnh sai lệch địa mạch.",
+      "note_en": "Hàm Nguyệt's silver mirror and Họa Tinh's soot-silk star charts compare Northern Dipper drift every winter solstice."
+    },
+    {
+      "a": "vuong_kim_tri",
+      "b": "cu_van_do",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cù Vân Đồ vẽ bản đồ mạch ngầm ngoài chợ giúp Vương Kim Tri định giá cổ vật thật giả trong các phiên đấu giá Thiên Bảo Trai.",
+      "note_en": "Cù Vân Đồ's field vein-charts help Vương Kim Tri verify relic provenance on Thiên Bảo Pavilion's auction floor."
+    },
+    {
+      "a": "cu_van_do",
+      "b": "sam_man_dang",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Trên dãy Thanh Loan Lĩnh, Cù Vân Đồ ghi bản đồ đường mòn vân vụ để không ai đặt bẫy thú vào tổ chồn bạc của Sầm Mạn Đằng.",
+      "note_en": "Across Thanh Loan Ridge, Cù Vân Đồ keeps hidden trails off public maps so trappers never find Sầm Mạn Đằng's silver-marten dens."
+    },
+    {
+      "a": "ninh_da_dang",
+      "b": "sa_kinh_nhi",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Đèn bến sông và cô gái cá voi cửa biển hay chia nhau bát mì nóng ở bến phà, trao đổi lời đồn ngoài khơi và dưới lòng sông.",
+      "note_en": "River-ferry lantern-diviner and whale-grave sea-daughter share hot noodle bowls at coastal landings, trading deep-trench and ferry-crossing rumours."
+    },
+    {
+      "a": "ninh_da_dang",
+      "b": "han_truy_phong",
+      "kind": "debt",
+      "s": 35,
+      "note_vi": "Năm Hàn Truy Phong bị thương ngoài bến Tây, chính đèn sương dầu chìm của Ninh Dạ Đăng dẫn thuyền cứu chàng qua trạm gác.",
+      "note_en": "When Hàn Truy Phong bled beside a western landing, Ninh Dạ Đăng's wreck-oil lantern steered his skiff safely past hostile checkpoints."
+    },
+    {
+      "a": "chuong_vu_cam",
+      "b": "ngu_tich_nguyet",
+      "kind": "rival",
+      "s": 35,
+      "note_vi": "Âm ba châm mưa Thính Vũ và thủy trận gương trăng Hàm Nguyệt từng đấu trí suốt một đêm mưa trên hồ Trầm Bích.",
+      "note_en": "Thính Vũ's rain-needle acoustics and Hàm Nguyệt's moon-mirror tide arrays once locked wits through an entire stormy night over Trầm Bích Pool."
+    },
+    {
+      "a": "dinh_pha_son",
+      "b": "mac_tam_phong",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Hai kẻ trầm mặc chuộng thực lực hơn hư danh; Đinh Phá Sơn từng giúp Mạc Tam Phong vác đá vá cửa động băng phía bắc.",
+      "note_en": "Two taciturn realists who care for solid stone over empty titles; Đinh Phá Sơn once helped Mạc Tam Phong brace a collapsing northern ice cavern."
+    },
+    {
+      "a": "han_truy_phong",
+      "b": "phan_kinh_dao",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Thương gió và đao bão gặp nhau là so chiêu rồi kéo nhau ra quán rượu bến sông, chẳng câu nệ nam bắc.",
+      "note_en": "Wind-spear and storm-saber spar on sight and drink together at riverside taverns without a shred of north-south stiffness."
+    },
+    {
+      "a": "do_thanh_tieu",
+      "b": "cu_van_do",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Đỗ Thanh Tiêu mượn mực khói của Cù Vân Đồ vẽ lại các mạch thảo mộc mới nhú quanh Thâm Tùng Hải.",
+      "note_en": "Đỗ Thanh Tiêu borrows Cù Vân Đồ's soot-mica ink to trace newly sprouted spirit-herb veins along the Deep Sea of Pines."
+    },
+    {
+      "a": "to_cam_loan",
+      "b": "tan_tuyet_cam",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Khúc Thiều Phượng Minh và cầm mai Băng Tâm hòa tấu đôi lần trong các hội nghị bảy tông, dùng nhạc luật hóa giải nhiều khúc mắc.",
+      "note_en": "Phượng Minh's Shao cadence and Băng Tâm's plum-blossom zither have harmonized at Great Sect conclaves to soften bitter envoy deadlocks."
+    },
+    {
+      "a": "to_cam_loan",
+      "b": "ha_trieu_dao",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Tô Cẩm Loan bí mật thuê đội thuyền Lãng Đào chở đồng cổ từ hải đảo về tu sửa chuông Ngô Đồng cho Phượng Minh Cung.",
+      "note_en": "Tô Cẩm Loan quietly charters Hạ Triều Dao's Lãng Đào cutters to haul resonant bronze across storm shoals for Wutong Court bell repairs."
+    },
+    {
+      "a": "to_cam_loan",
+      "b": "tham_tich_vu",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Một người giữ lễ nhạc công khai, một người nắm mật báo dưới tán ô dù; hai sứ giả nam bắc dò xét nhau từng câu nói ẩn ý.",
+      "note_en": "An open ritual envoy and a rain-screen spymaster who spar in veiled pleasantries whenever southern and central networks cross."
+    },
+    {
+      "a": "ve_tinh_han",
+      "b": "tan_tuyet_cam",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Từ thời trẻ giữ biên ải bắc, Vệ Tinh Hàn và Tần Tuyết Cầm thường gửi cho nhau bản chép ước định và khúc sáo trúc.",
+      "note_en": "Since guarding northern passes in youth, Vệ Tinh Hàn and Tần Tuyết Cầm have exchanged annotated treaty drafts and quiet flute airs."
+    },
+    {
+      "a": "ve_tinh_han",
+      "b": "doan_thuong_hai",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Kiếm sử Bắc Thần và tán tu sống sót sau lôi kiếp Hóa Thần từng bàn đạo suốt ba ngày dưới chân núi Ngọc Hành.",
+      "note_en": "Bắc Thần's Sword-Scribe and the lone survivor of a Deity Transformation tribulation once debated Compact law and lightning beneath Mount Ngọc Hành."
+    },
+    {
+      "a": "tan_tuyet_cam",
+      "b": "van_thanh_le",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Tần Tuyết Cầm và Văn Thanh Lê cùng canh dải băng hà phương bắc; tiếng cầm băng và bước kiếm am Lê Hoa nương tựa nhau suốt nhiều mùa đông.",
+      "note_en": "Guarding the northern glacier shelf together, Tần Tuyết Cầm's zither wards and Văn Thanh Lê's cliffside sword-vigil sustain each other through bitter winters."
+    },
+    {
+      "a": "hua_thanh_dao",
+      "b": "lam_thuy_uyen",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Thái thượng đan sư Tùng Đào và chủ thú linh Thúy Vi hợp tác ươm giống linh thảo giải chướng cho đàn báo sương Thanh Loan.",
+      "note_en": "Tùng Đào's Grand Alchemist and Thúy Vi's Beast Sovereign jointly cultivate miasma-clearing spirit herbs for Thanh Loan's mist-leopard packs."
+    },
+    {
+      "a": "hua_thanh_dao",
+      "b": "hua_thai_diep",
+      "kind": "kin",
+      "s": 0,
+      "note_vi": "Hứa Thanh Đào là bậc cô tổ xa họ Hứa, lặng lẽ gửi dược phương cổ từ Tùng Đào Cung xuống Thải Chi Cốc chỉ điểm cho hậu bối.",
+      "note_en": "Distant matriarch of the Hứa line who quietly sends ancient elixir scrolls down from Tùng Đào Palace to guide Hứa Thải Điệp."
+    },
+    {
+      "a": "tieu_lac_anh",
+      "b": "ha_trieu_dao",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Kiếm Ráng Chiều và Thương Bão Biển thường tranh quyền hộ tống thương đội qua vùng Thu Thủy Loan.",
+      "note_en": "Sunset-Edge Sword and Sea-Storm Spear clash cleanly in sparring bouts over convoy escort honors along Thu Thủy Bay."
+    },
+    {
+      "a": "tieu_lac_anh",
+      "b": "thang_vo_ta",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Tiêu Lạc Anh kính trọng khí khái tự chủ của Phất Y Cốc, nhiều lần giúp Thang Vô Tạ điều đình thuế má với Lạc Hà Tông.",
+      "note_en": "Tiêu Lạc Anh respects Phất Y Valley's fierce independence and discreetly smooths tariff disputes between Lạc Hà's ledgers and Thang Vô Tạ."
+    },
+    {
+      "a": "tham_tich_vu",
+      "b": "tong_hong_tu",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hai mạng lưới tình báo và chợ đêm miền nam trao đổi danh sách thương buôn bất lương để bảo vệ dân lành ven sông Yên Kiều.",
+      "note_en": "Southern rain-screen spymaster and crimson-trellis envoy quietly trade blacklists of predatory brokers to shield Yên Kiều's ferry villages."
+    },
+    {
+      "a": "tham_tich_vu",
+      "b": "dam_da_hoa",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Thẩm Tịch Vũ từng giữ kín lộ trình một đoàn xe nước nghèo giúp Đàm Dạ Hỏa tránh lệnh truy sát của trưởng lão Dạ Quang Môn.",
+      "note_en": "Thẩm Tịch Vũ once scrubbed a poor water-caravan's route from Thính Vũ ledgers so Đàm Dạ Hỏa could spare them from her elder's raid decree."
+    },
+    {
+      "a": "lam_thuy_uyen",
+      "b": "tong_thuy_vu",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Báo sương Thúy Vi và chim ưng Bách Vũ cùng giữ bầu trời rừng nam khỏi đám săn trộm linh thú.",
+      "note_en": "Thúy Vi's mist-leopards and Bách Vũ's canopy falcons share patrol skies to drive spirit-beast poachers out of the southern woods."
+    },
+    {
+      "a": "ngu_tich_nguyet",
+      "b": "lam_chieu_loan",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai cao thủ gương trận bắc-nam trao đổi bí quyết mài gương đồng và gương thủy tinh chống nhiễu linh mạch.",
+      "note_en": "Northern and southern mirror-array masters who trade bronze-grinding and silver-mercury polishing secrets against leyline distortion."
+    },
+    {
+      "a": "kim_ngoc_khe",
+      "b": "yen_thinh_dang",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Bàn tính vàng Thiên Bảo Trai và thuyền đèn bói toán thường trao đổi tin tức cổ vật trôi dạt trước mỗi kỳ đấu giá lớn.",
+      "note_en": "Thiên Bảo's Golden Abacus and the lantern-boat fortune-teller quietly compare provenance notes on river-salvaged relics before seasonal auctions."
+    },
+    {
+      "a": "kim_ngoc_khe",
+      "b": "tuong_bach_luyen",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Tưởng Bách Luyện từng giúp Kim Ngọc Khê giám định một lô tinh thiết giả bị trà trộn vào kho đấu giá Vật Hoa Thị.",
+      "note_en": "Tưởng Bách Luyện once assayed a forged star-iron lot for Kim Ngọc Khê before corrupt factors could slip it onto Vật Hoa Market's block."
+    },
+    {
+      "a": "hua_thai_diep",
+      "b": "vu_thanh_tuyen",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai y sư Thải Chi và Lễ Tuyền cùng nghiên cứu thảo dược lọc chướng khí suối ngọt cho các trạm y tế dân gian.",
+      "note_en": "Healers of Thải Chi and Lễ Tuyền who share spring-purifying herb distillations for frontier clinic villages."
+    },
+    {
+      "a": "lieu_binh_lan",
+      "b": "ha_pho_lan",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Bến sen Bình Thủy và bến phà Nam Phố nối liền thủy lộ đông-nam; hai cô gái giữ an toàn cho thuyền buôn qua mùa sương độc.",
+      "note_en": "Bình Thủy's lotus-ferry warden and Nam Phố's dock herbalist coordinate river cures across eastern and southeastern shipping lanes."
+    },
+    {
+      "a": "mac_van_thu",
+      "b": "tong_mac_tinh",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Mực mây Vân Khởi Quán và mực khói Họa Tinh Đường cùng nghiên cứu loại mực linh giữ nét dưới mưa bão và nguyệt thực.",
+      "note_en": "Vân Khởi's cloud-crane painter and Họa Tinh's soot-silk scribe compare weatherproof talisman pigments that hold fast under storms and eclipses."
+    },
+    {
+      "a": "lang_hong_tieu",
+      "b": "tram_tich_duong",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Kiếm Ráng Hồng từng tỉ thí một trận kinh điển dưới hoàng hôn với trưởng lão Trầm Tịch Dương của Lạc Hà Tông, rồi kết giao bằng hữu.",
+      "note_en": "Free-spirited Crimson-Cloud Sword once tested blades at dusk against Lạc Hà elder Trầm Tịch Dương, forging mutual respect."
+    },
+    {
+      "a": "lang_hong_tieu",
+      "b": "hoa_trieu_duong",
+      "kind": "rival",
+      "s": 50,
+      "note_vi": "Kiếm Ráng Hồng phóng khoáng xem thường nghi thức cung đình Phượng Minh, song vẫn ngầm nể bản lĩnh Hoa Triêu Dương.",
+      "note_en": "Free-spirited Crimson-Cloud Sword mocks Phượng Minh's court etiquette yet secretly respects Hoa Triêu Dương's unyielding flame."
+    },
+    {
+      "a": "yen_thinh_dang",
+      "b": "tham_tich_vu",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Thuyền đèn bói toán và ô trúc Thính Vũ cạnh tranh từng mẩu tin ngầm dọc các bến phà miền trung.",
+      "note_en": "Lantern-boat diviner and spotted-umbrella spymaster quietly vie for whispers along every central river ferry."
+    },
+    {
+      "a": "ly_hong_sa",
+      "b": "dam_da_hoa",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hai nữ chiến binh sa mạc Cô Yên Mạc cùng giữ luật danh dự trên cát vàng, chia sẻ nước ngọt và dấu chân thú dữ.",
+      "note_en": "Two fierce women of the Cô Yên dunes who share oasis water-caches and guard desert caravans against ruthless bandits."
+    },
+    {
+      "a": "ly_hong_sa",
+      "b": "vien_co_yen",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Lý Hồng Sa từng dẫn đội lạc đà chở nước cứu trạm tiền tiêu Trấn Sa Đường giữa trận bão cát ba ngày.",
+      "note_en": "Lý Hồng Sa once led her oasis beasts through a three-day sandstorm to relieve Trấn Sa Hall's parched watchtower."
+    },
+    {
+      "a": "ho_tieu_dam",
+      "b": "ly_hong_sa",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cả hai đều mang hơi thở ốc đảo Cô Yên Mạc; Hồ Tiểu Đàm hay gửi trà tuyết lên đổi lấy quả chà là khô từ Lý Hồng Sa.",
+      "note_en": "Both daughters of the Cô Yên oases; Hồ Tiểu Đàm trades snow-tea leaves for Lý Hồng Sa's sun-dried desert dates."
+    },
+    {
+      "a": "ho_tieu_dam",
+      "b": "van_thanh_le",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Khi Hồ Tiểu Đàm kẹt ở bài kiểm tra băng sương, Văn Thanh Lê từng dạy nàng cách giữ hơi ấm ốc đảo trong kiếm ý lạnh.",
+      "note_en": "When Hồ Tiểu Đàm faltered in the Frost Test, Văn Thanh Lê showed her how to keep oasis warmth alive inside northern frost forms."
+    },
+    {
+      "a": "sa_kinh_nhi",
+      "b": "ha_trieu_dao",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cô gái mộ cá voi ở Tình Sa và nữ thuyền trưởng Lãng Đào cùng chung tình yêu biển cả và những khúc ca triều dâng.",
+      "note_en": "The whale-grave orphan of Tình Sa and Lãng Đào's storm-spear captain bond over deep-sea songs and uncharted outer currents."
+    },
+    {
+      "a": "sa_kinh_nhi",
+      "b": "chan_dinh_lan",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Sa Kình Nhi hay đem vỏ ốc biển sâu đến Vọng Triều Đường đối chiếu cổ ngữ hải tộc cùng Chân Định Lan.",
+      "note_en": "Sa Kình Nhi brings deep-trench shells to Chân Định Lan at Vọng Triều Hall to compare half-remembered sea-folk syllables."
+    },
+    {
+      "a": "to_mo_van",
+      "b": "vuong_kim_tri",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Thiên tài bùa Lạc Hà và giám định viên Thiên Bảo Trai cùng nghiên cứu mực vàng giữ ánh ráng chiều sau hoàng hôn.",
+      "note_en": "Lạc Hà's talisman prodigy and Thiên Bảo's golden-ink appraiser test pigments that trap twilight glow past nightfall."
+    },
+    {
+      "a": "to_mo_van",
+      "b": "cu_van_do",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai bùa sư trẻ hay trao đổi nét bút mây chiều trên Cầu Mây Lạc Hà để hoàn thiện phù văn dẫn khí.",
+      "note_en": "Two young talisman calligraphers who trade cloud-bridge brush strokes at dusk to refine qi-guiding seals."
+    },
+    {
+      "a": "do_tieu_lien",
+      "b": "hua_thai_diep",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Mang nỗi đau mất em vì chướng khí, Đồ Tiểu Liên tìm đến Hứa Thải Điệp học cách nhận biết và hóa giải độc sương phương nam.",
+      "note_en": "Driven by the miasma that took her brother, Đồ Tiểu Liên learns southern fever-antidotes from Hứa Thải Điệp."
+    },
+    {
+      "a": "ta_quy_yen",
+      "b": "ly_khe_thu",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Tạ Quy Yến và Lý Khê Thư gặp nhau khi hợp nhất kho ấn triện giữa Lạc Hà và Nam Phố, cùng ghét thói quan liêu sổ sách.",
+      "note_en": "Tạ Quy Yến and Lý Khê Thư bonded while merging Lạc Hà and Nam Phố seal archives, united by disdain for petty ledger politics."
+    },
+    {
+      "a": "ta_quy_yen",
+      "b": "doan_thuong_hi",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Hai hậu duệ thế gia mang nặng gánh nợ gia tộc gặp nhau ở các phiên đối chất ấn tín, vừa dè chừng vừa thấu hiểu.",
+      "note_en": "Two clan scions burdened by family ledgers meet across seal-audit tables with guarded respect and mutual recognition."
+    },
+    {
+      "a": "ly_khe_thu",
+      "b": "hua_van_quang",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Lý Khê Thư bên Nam Phố Đường và Hứa Vãn Quang bên Yên Quang Các hay cùng nhau chép phù bình an cho thuyền buôn qua mùa chướng khí.",
+      "note_en": "Lý Khê Thư of Nam Phố Hall and Hứa Vãn Quang of Yên Quang Pavilion copy river-crossing talismans together ahead of miasma season."
+    },
+    {
+      "a": "kha_thanh_mieu",
+      "b": "sam_man_dang",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cây ngô đồng cổ Phượng Minh và rừng thanh loan Thúy Vi có linh mạch Mộc tương thông; hai thiếu nữ Mộc căn thường trao đổi hạt giống quý.",
+      "note_en": "Phượng Minh's ancient wutong and Thúy Vi's emerald groves share deep Wood resonance; the two pure-Wood prodigies trade rare tree seeds."
+    },
+    {
+      "a": "kha_thanh_mieu",
+      "b": "ta_truc_quan",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Kha Thanh Miêu thường sang Trúc Thực Viên xin lá trà trúc non về ủ quanh gốc đại thụ ngô đồng.",
+      "note_en": "Kha Thanh Miêu visits Trúc Thực Garden for tender bamboo tea-leaves to mulch the roots of the Great Wutong."
+    },
+    {
+      "a": "du_chuc_nhi",
+      "b": "chu_xich_thiet",
+      "kind": "master",
+      "s": 50,
+      "note_vi": "Cô gái Hỏa căn vùng băng tuyết được Chử Xích Thiết chỉ điểm cách điều ngự hỏa lò giữa khí lạnh phương bắc.",
+      "note_en": "A Fire-root girl born among ice-cutters whom Hồng Lô's smith-elder Chử Xích Thiết taught to bank furnace flames against northern frost."
+    },
+    {
+      "a": "du_chuc_nhi",
+      "b": "bach_ngung_lo",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Một người giữ lửa trong làng thợ băng, một người giữ băng quanh khe lửa lạnh; hai số phận trái ngược mà đồng cảm sâu xa.",
+      "note_en": "One guards hearth-fire in an ice-cutters' village, the other cools a steam-crack on the glacier; opposites who understand each other's secret."
+    },
+    {
+      "a": "banh_tieu_dien",
+      "b": "han_truy_phong",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai kẻ mồ côi mang khí thế bão tố — Lôi căn thợ săn và Thương Gió — kết bạn qua những lần săn yêu thú ngoài biên.",
+      "note_en": "Two storm-hearted orphans — Thunder-root hunter's daughter and reckless Wind-Spear — hunt rogue beasts together along the border."
+    },
+    {
+      "a": "banh_tieu_dien",
+      "b": "mac_kinh_trap",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai Lôi căn bướng bỉnh của tán tu và Thiên Xu Tông từng thi xem ai gọi được tia sét chuẩn xác hơn trên đỉnh Liệt Khuyết.",
+      "note_en": "Two stubborn Thunder-roots — rogue hunter and Thiên Xu prodigy — once raced to draw clean sky-bolts atop Liệt Khuyết Peak."
+    },
+    {
+      "a": "nguy_minh_giam",
+      "b": "doan_thuong_hi",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Cả hai đều có thói quen tự chấm lại sổ sách của trưởng bối bằng nét mực riêng, hiểu nỗi cô độc của kẻ giữ cân.",
+      "note_en": "Both quietly grade their elders' ledgers in private red ink, recognizing each other's lonely devotion to honest scales."
+    },
+    {
+      "a": "nguy_minh_giam",
+      "b": "tuong_ngoc_can",
+      "kind": "debt",
+      "s": 35,
+      "note_vi": "Ngụy Minh Giám từng phát hiện một vết rạn tinh thiết trong lô hàng đấu giá giúp Tưởng Ngọc Cân bên Chân Kim Các tránh lỗ nặng.",
+      "note_en": "Ngụy Minh Giám once caught a hairline alloy flaw for Tưởng Ngọc Cân of Chân Kim Pavilion, earning a standing assay favor."
+    },
+    {
+      "a": "doan_thuong_hi",
+      "b": "tieu_lac_anh",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Doãn Thường Hi và Tiêu Lạc Anh hay trao đổi thư bàn về những điều khoản mập mờ trong hiệp ước thương lộ đông tây.",
+      "note_en": "Doãn Thường Hi and Tiêu Lạc Anh correspond privately on ambiguous clauses in the east-west trade Compact."
+    },
+    {
+      "a": "mac_kinh_trap",
+      "b": "nhieu_ha_loi",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai Lôi căn cùng lứa của Thiên Xu và Thính Vũ thường đối đầu mỗi khi sấm xuân nổ trên dãy Kinh Trập.",
+      "note_en": "Peer Thunder-roots of Thiên Xu and Thính Vũ who clash whenever spring lightning rolls across the Kinh Trập ridges."
+    },
+    {
+      "a": "nhieu_ha_loi",
+      "b": "phan_kinh_dao",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Nhiêu Hạ Lôi và Phàn Kinh Đào cùng thích cảm giác đối đầu bão tố, hay hẹn nhau ngoài cửa biển xem sấm sét.",
+      "note_en": "Nhiêu Hạ Lôi and Phàn Kinh Đào share a reckless love for storm-fronts, meeting along coastal headlands to watch squalls break."
+    },
+    {
+      "a": "chau_tieu_dam",
+      "b": "vu_thanh_tuyen",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Châu Tiểu Đàm mang nước mưa xuân Thính Vũ đổi lấy thuốc giải độc thảo của Vũ Thanh Tuyền để chữa bệnh cho thôn Thu Trì.",
+      "note_en": "Châu Tiểu Đàm brings Thính Vũ spring-rain vials to Vũ Thanh Tuyền in exchange for drought-fever remedies for Thu Trì village."
+    },
+    {
+      "a": "nghiem_to_to",
+      "b": "phi_thoa_y",
+      "kind": "debt",
+      "s": 45,
+      "note_vi": "Phí Thoa Y của Xuyên Lâm Môn từng che chở cho em trai Nghiêm Tố Tố sau khi chàng đào thoát khỏi Thính Vũ Lâu.",
+      "note_en": "Phí Thoa Y of Xuyên Lâm Gate quietly sheltered Nghiêm Tố Tố's brother after he deserted Thính Vũ Tower."
+    },
+    {
+      "a": "nghiem_to_to",
+      "b": "uc_diep_thanh",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Vì ơn nghĩa dành cho em trai mình, Nghiêm Tố Tố ngầm báo trước cho Úc Diệp Thanh mỗi khi Thính Vũ sắp mở đợt truy quét biên rừng.",
+      "note_en": "For her brother's sake, Nghiêm Tố Tố slips advance word to Úc Diệp Thanh whenever Thính Vũ plans a forest-border sweep."
+    },
+    {
+      "a": "me_dien_nhi",
+      "b": "ta_truc_quan",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Thổ-Mộc song tu Thúy Vi và học giả vườn trúc Trúc Thực Viên cùng thử nghiệm luống đất bồi linh thảo mới.",
+      "note_en": "Thúy Vi's terraced-earth disciple and Trúc Thực's garden scholar compare notes on mineral-rich spirit-herb soil beds."
+    },
+    {
+      "a": "phu_lien_kieu",
+      "b": "trinh_van_thanh",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cùng xuất thân từ vùng rừng tùng phía đông, Phù Liên Kiều (Thúy Vi) và Trình Văn Thanh (Tùng Đào) giữ cầu nối âm thầm giữa hai đại tông.",
+      "note_en": "Both raised beneath eastern pines, Phù Liên Kiều of Thúy Vi and Trình Văn Thanh of Tùng Đào maintain a quiet back-channel between their Great Sects."
+    },
+    {
+      "a": "trinh_van_thanh",
+      "b": "cu_dong_moc",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Trình Văn Thanh thường sang khe thông Vạn Hác Viện lắng nghe tiếng gió qua kẽ lá để chép khúc tùng cổ.",
+      "note_en": "Trình Văn Thanh visits Vạn Hác Academy's pine ravines to transcribe ancient wind-through-needles melodies beside Cù Đồng Mộc."
+    },
+    {
+      "a": "van_thanh_le",
+      "b": "mac_tam_phong",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai kiếm khách giữ cửa ải băng phương bắc vừa tranh chấp đường núi hồi 1214 vừa cùng mở động cổ Đọa Tinh năm 1312.",
+      "note_en": "Two northern glacier sword-wardens who dueled over Hồi Lộ Pass in 1214 yet unsealed the pre-Compact Ice-Sword Vault together in 1312."
+    },
+    {
+      "a": "van_thanh_le",
+      "b": "ky_ngao_mai",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Văn Thanh Lê coi Kỷ Ngạo Mai là lớp kiếm tu trẻ hiếm hoi giữ được khí phách băng tuyết không nhiễm bụi trần.",
+      "note_en": "Văn Thanh Lê regards Kỷ Ngạo Mai as one of the rare younger sword-cultivators whose winter-plum edge stays untarnished."
+    },
+    {
+      "a": "tong_hong_tu",
+      "b": "an_thanh_linh",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Sau đêm sương gai ở Yên Kiều năm 1217, Tống Hồng Tụ và Ân Thanh Linh vừa cảnh giác nhau vừa ngầm giữ giới hạn không hại thường dân.",
+      "note_en": "Since the 1217 thorn-mist standoff at Yên Kiều, Tống Hồng Tụ and Ân Thanh Linh watch each other closely while sparing mortal hamlets."
+    },
+    {
+      "a": "tong_hong_tu",
+      "b": "la_tu_vi",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Trong cuộc xung đột Chu Sa năm 1325, Tống Hồng Tụ và La Tử Vi đứng hai đầu chiến tuyến giữa ma đạo chợ đêm và đan các trung lập.",
+      "note_en": "Caught on opposite sides of the 1325 eclipse border clash, Tống Hồng Tụ and La Tử Vi test each other's nerve without breaking southern clinics."
+    },
+    {
+      "a": "ky_ngao_mai",
+      "b": "thang_vo_ta",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Trận chung kết Kiếm Cốc năm 1237 khiến Thang Vô Tạ nhớ mãi nhát kiếm mai đông lạnh lẽo của cô gái phương bắc.",
+      "note_en": "The 1237 Sword-Valley upset left Thang Vô Tạ with lasting respect for the northern maiden's falling-plum blade."
+    },
+    {
+      "a": "ky_ngao_mai",
+      "b": "tuong_bach_luyen",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Kỷ Ngạo Mai thường gửi tinh thiết thô từ mỏ bắc xuống Chân Kim Các nhờ Tưởng Bách Luyện giám định độ thuần.",
+      "note_en": "Kỷ Ngạo Mai sends northern ore samples south to Tưởng Bách Luyện at Chân Kim Pavilion to assay blade-steel purity."
+    },
+    {
+      "a": "tong_thuy_vu",
+      "b": "ta_truc_quan",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Bách Vũ Các và Trúc Thực Viên nương tựa nhau suốt mùa trúc nở hoa sáu mươi năm, cùng đuổi bọn săn trộm khỏi tán rừng nam.",
+      "note_en": "Bách Vũ Pavilion and Trúc Thực Garden stood shoulder to shoulder during the sixty-year bamboo bloom to drive poachers from the southern canopy."
+    },
+    {
+      "a": "tong_thuy_vu",
+      "b": "dang_bich_luu",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Tống Thúy Vũ và Đằng Bích Lưu thường trao đổi mật thư về những kẻ khai thác gỗ linh trái phép dọc biên rừng.",
+      "note_en": "Tống Thúy Vũ and Đằng Bích Lưu trade patrol warnings whenever illegal timber crews encroach on southern spirit-groves."
+    },
+    {
+      "a": "ha_pho_lan",
+      "b": "hua_van_quang",
+      "kind": "friend",
+      "s": 65,
+      "note_vi": "Từ dịch chướng bến phà Nam Phố năm 1244, phù bình an và thuốc giải của hai cô gái cứu sống hàng trăm thương thuyền.",
+      "note_en": "Since breaking the 1244 Nam Phố ferry miasma together, Ha Phố Lan's crossing talismans and Hứa Vãn Quang's herb brews save riverfolk every autumn."
+    },
+    {
+      "a": "ha_pho_lan",
+      "b": "vu_thanh_tuyen",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hai y sư thủy lộ nam-đông hay gửi trao đổi dược thảo vùng nước ngọt để phòng dịch mùa lũ.",
+      "note_en": "Southern and southeastern river-healers who swap sweet-spring decoctions ahead of every flood season."
+    },
+    {
+      "a": "luc_truy_van",
+      "b": "so_cuu_tieu",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Đường dây hạc sương và linh mã lập năm 1276 gắn kết thảo nguyên tây với cao nguyên trung tâm qua bao mùa thú di cư.",
+      "note_en": "The 1276 mist-crane and spirit-steed courier relay bound western steppe and central plateau together through every migration."
+    },
+    {
+      "a": "luc_truy_van",
+      "b": "muc_han_nhan",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Hai danh tướng cưỡi gió và bày trận trên vùng Trường Thiên Nguyên thường so tài tốc độ kỵ binh và trận nhạn.",
+      "note_en": "Steed-mistress of Mục Vân and formation commander of Nhạn Trận test steppe speed against iron-geese spear wedges on Trường Thiên Plain."
+    },
+    {
+      "a": "so_cuu_tieu",
+      "b": "van_thanh_le",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Sở Cửu Tiêu và Văn Thanh Lê sát cánh đón sóng linh triều trăm năm 1345, giữ bình an cho các trung tông bước sang Nguyên Anh.",
+      "note_en": "Sở Cửu Tiêu and Văn Thanh Lê stood watch together during the 1345 century spirit-tide, guiding middle houses safely toward Nascent Soul."
+    },
+    {
+      "a": "dam_da_hoa",
+      "b": "vien_co_yen",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Từ đêm đối đầu ngoài Đà Linh năm 1208, chấp pháp Dạ Quang và đường chủ Trấn Sa giữ thế cân bằng mong manh trên đường cát.",
+      "note_en": "Since the 1208 midnight standoff outside Đà Linh Town, Dạ Quang's enforcer and Trấn Sa's master maintain a taut frontier truce."
+    },
+    {
+      "a": "dam_da_hoa",
+      "b": "uy_dan_duong",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Đêm nguyệt thực song âm 1325, Đàm Dạ Hỏa bí mật tha cho kho thuốc ngoại vi của Úy Đan Dương đổi lấy lời hứa không phong tỏa giếng cát.",
+      "note_en": "During the 1325 Dual-Yin Eclipse, Đàm Dạ Hỏa spared Úy Đan Dương's outer elixir depot in exchange for keeping desert wells open."
+    },
+    {
+      "a": "chu_xich_thiet",
+      "b": "luong_suong_tung",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Trận tuyết phong biển năm 1271 nối chặt thợ rèn Hồng Lô và tuần tra Sương Tùng qua tuyến xe trượt hỏa phù.",
+      "note_en": "The 1271 frozen sea-road forged a lasting bond between Hồng Lô's master smith and Sương Tùng's lake-shore sentinel."
+    },
+    {
+      "a": "chu_xich_thiet",
+      "b": "tuong_bach_luyen",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hai bậc thầy luyện kim nam-bắc hay gửi cho nhau mẫu quặng hiếm để thử độ chịu lửa và hàn khí.",
+      "note_en": "Northern forge-smith and southern assay-master who swap rare ore ingots to test extreme heat and glacier temper."
+    },
+    {
+      "a": "ta_truc_quan",
+      "b": "cu_van_do",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Tạ Trúc Quân hay mời Cù Vân Đồ uống trà trúc mỗi khi chàng đi vẽ bản đồ qua dãy Thê Ngô Lĩnh.",
+      "note_en": "Tạ Trúc Quân brews fresh bamboo-leaf tea whenever Cù Vân Đồ passes Thê Ngô Ridge on his mapping journeys."
+    },
+    {
+      "a": "vu_thanh_tuyen",
+      "b": "bao_thu_xuong",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Vụ đổi rượu thuốc lấy ấn phong mộ năm 1288 khiến Vũ Thanh Tuyền và Bào Thu Xướng giữ một thỏa thuận ngầm bảo vệ nguồn nước Lục Dã.",
+      "note_en": "Their 1288 wine-for-seal bargain left Vũ Thanh Tuyền and Bào Thu Xướng with an unspoken pact keeping grave-miasma out of Cam Lộ's springs."
+    },
+    {
+      "a": "mac_tam_phong",
+      "b": "lang_dap_tuyet",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Mạc Tam Phong và Lăng Đạp Tuyết cùng giữ những đêm gác lạnh lẽo dọc đèo băng giữa Tầm Kiếm Đường và Ngạo Tuyết Phái.",
+      "note_en": "Mạc Tam Phong and Lăng Đạp Tuyết share cold midnight vigils watching northern glacier passes between Tầm Kiếm and Ngạo Tuyết."
+    },
+    {
+      "a": "lam_chieu_loan",
+      "b": "chan_dinh_lan",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai nữ tu Minh Loan và Vọng Triều cùng thắp sáng ngọn hải đăng đồng cổ ngoài bờ biển tây năm 1248.",
+      "note_en": "After harmonizing the sunken western tide-tower in 1248, Lâm Chiếu Loan and Chân Định Lan maintain its coastal mirror-beacon together."
+    },
+    {
+      "a": "lam_chieu_loan",
+      "b": "to_cam_loan",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Lâm Chiếu Loan và Tô Cẩm Loan cùng say mê nhạc luật đồng vang, thường trao đổi bí quyết điều âm chuông và gương đồng.",
+      "note_en": "Lâm Chiếu Loan and Tô Cẩm Loan share a keen ear for bronze harmonics, trading tuning notes between resonant mirrors and ritual bells."
+    },
+    {
+      "a": "hua_van_quang",
+      "b": "diep_suong_ngai",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hứa Vãn Quang thường thu thập tinh dầu hoa hoàng hôn đổi lấy linh chi ướp lạnh từ Diệp Sương Ngải.",
+      "note_en": "Hứa Vãn Quang trades twilight-bloom essences for Diệp Sương Ngải's frost-moth preserved lingzhi."
+    },
+    {
+      "a": "luong_suong_tung",
+      "b": "tiet_han_mai",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Lương Sương Tùng nhiều năm dẫn đường ven hồ đóng băng cho đệ tử Băng Tâm Các qua mùa đông khắc nghiệt.",
+      "note_en": "Lương Sương Tùng has guided Băng Tâm disciples across frozen lake shelves for decades whenever blizzards close northern roads."
+    },
+    {
+      "a": "tong_mac_tinh",
+      "b": "tham_bac_than",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Năm 1280, Tống Mặc Tinh dâng bản đồ sao mực khói giúp Thẩm Bắc Thần hiệu chỉnh toàn bộ tinh bàn Củng Tinh Quán.",
+      "note_en": "In 1280, Tống Mặc Tinh brought his secret soot-silk star charts to Thẩm Bắc Thần to recalibrate Củng Tinh Abbey's shifted Dipper arrays."
+    },
+    {
+      "a": "tong_mac_tinh",
+      "b": "tham_chieu_anh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Sau biến động địa mạch 1280, Tống Mặc Tinh và Thẩm Chiếu Ảnh bí mật đối chiếu góc lệch nhật thực trên Bắc Thần Đài.",
+      "note_en": "Following the 1280 leyline shift, Tống Mặc Tinh and Thẩm Chiếu Ảnh quietly cross-check solar eclipse angles from Bắc Thần Terrace."
+    },
+    {
+      "a": "tong_mac_tinh",
+      "b": "ve_van_co",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Họa sư trận đồ Họa Tinh Đường và trận sư tự do Tinh Hán Thành thường trao đổi bài giải trận pháp khó.",
+      "note_en": "Painted Star's formation scribe and Tinh Hán City's freelance array-master swap thorny geometric array puzzles."
+    },
+    {
+      "a": "luc_truy_van",
+      "b": "do_tieu_lien",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Lục Truy Vân từng cho Đồ Tiểu Liên mượn một con tuấn mã chạy gió để kịp mang thuốc về trạm gác biên thùy.",
+      "note_en": "Lục Truy Vân once lent Đồ Tiểu Liên a wind-footed steppe mount so miasma remedies reached the border watch in time."
+    },
+    {
+      "a": "dam_da_hoa",
+      "b": "tong_thoi_kim",
+      "kind": "friend",
+      "s": 40,
+      "note_vi": "Đàm Dạ Hỏa và trưởng lão Tống Thối Kim của Trấn Sa Đường ngầm tôn trọng luật danh dự sa mạc của nhau sau nhiều năm hộ tống thương đội.",
+      "note_en": "Đàm Dạ Hỏa and Trấn Sa elder Tống Thối Kim respect each other's desert codes across years of caravan escorts."
+    },
+    {
+      "a": "chu_xich_thiet",
+      "b": "hung_phan_vu",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai tay chơi lửa bắc-nam hay tranh luận xem hỏa lò rèn kiếm Hồng Lô hay địa hỏa lụa Phần Vũ giữ nhiệt thuần hơn.",
+      "note_en": "Northern forge-smith and southern magma-channeler debate endlessly over whether Hồng Lô's bellows or Phần Vũ's vents yield purer flame."
+    },
+    {
+      "a": "vu_thanh_tuyen",
+      "b": "nhiem_thanh_lam",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Vũ Thanh Tuyền và Nhiễm Thanh Lam từng hợp tác dùng nước suối ngọt dập tàn tro sau vụ phun trào mạch hỏa Chức Hà.",
+      "note_en": "Vũ Thanh Tuyền and Nhiễm Thanh Lam once paired sweet-spring water wards with flame-silk screens to cool scorched looms at Chức Hà."
+    },
+    {
+      "a": "ta_truc_quan",
+      "b": "ninh_da_dang",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Mỗi lần Ninh Dạ Đăng ghé qua Thê Ngô Lĩnh, Tạ Trúc Quân đều để sẵn ấm trà nóng và một chiếc đèn dầu trúc mới.",
+      "note_en": "Whenever Ninh Dạ Đăng passes Thê Ngô Ridge, Tạ Trúc Quân keeps a warm kettle and fresh bamboo lantern-oil waiting."
+    },
+    {
+      "a": "dinh_hoa_lan",
+      "b": "tuong_tri_chuan",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Thợ rèn lửa giỏi nhất Thối Tinh Môn và cháu đích tôn giữ cân bạc Chân Kim Các vừa kình nhau về chất lượng quặng vừa kiểm định giúp nhau.",
+      "note_en": "Thối Tinh's finest fire-smith and Chân Kim's silver-mine grandson contest ore assays keenly while respecting each other's scales."
+    },
+    {
+      "a": "cat_luu_quang",
+      "b": "thang_vo_ta",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai trụ cột của Liên Minh Mười Ba Các năm 1300 tại Phất Y Cốc, cùng chống lại áp lực cống nạp từ Thiên Xu Tông.",
+      "note_en": "Co-architects of the Year-1300 Thirteen-Pavilion League at Phất Y Valley, standing together against escalating Great Sect tribute."
+    },
+    {
+      "a": "thang_vo_ta",
+      "b": "tuong_bach_luyen",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Ba nhà Phất Y, Chân Kim, Thối Tinh dựa lưng vào nhau bảo vệ các đoàn xe quặng tây nam qua nhiều thập kỷ.",
+      "note_en": "Phất Y, Chân Kim, and Thối Tinh have guarded southwest ore caravans together through a century of shifting tariffs."
+    },
+    {
+      "a": "tham_bac_than",
+      "b": "la_tu_vi",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Củng Tinh Quán và Hoa Cái Đường chung vùng Thiên Tuyền Nguyên; Thẩm Bắc Thần luôn dè chừng tham vọng khai thác chu sa của La Tử Vi.",
+      "note_en": "Neighbors on Thiên Tuyền Plain, where Thẩm Bắc Thần watches La Tử Vi's aggressive cinnabar mining with cautious disapproval."
+    },
+    {
+      "a": "to_tinh_nghi",
+      "b": "la_tu_vi",
+      "kind": "debt",
+      "s": 40,
+      "note_vi": "Năm 1220, Tô Tinh Nghi ra tay khóa vết nứt mạch chu sa dưới Hoa Cái Đường cứu làng Thanh Khoa khỏi nhiễm độc.",
+      "note_en": "In 1220, Tô Tinh Nghi sealed the rupturing cinnabar fissure beneath Hoa Cái Hall, sparing Thanh Khoa village and earning La Tử Vi's lasting debt."
+    },
+    {
+      "a": "dong_tinh_ho",
+      "b": "lang_mac_khanh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Người ngắm sao bên Tinh Lạc Hồ và bậc thầy mực khói Mặc Yên Diêu thường đối chiếu độ lệch tinh tượng trên vùng Dao Quang - Thiên Tuyền.",
+      "note_en": "Watcher of Star-Fallen Lake and ink-master of Mặc Yên Kilns compare celestial drift across Dao Quang and Thiên Tuyền."
+    },
+    {
+      "a": "lam_ham_suong",
+      "b": "nhac_hoa_bi",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Đệ tử chân truyền Hàm Nguyệt và bậc thầy làm giấy Sương Tùng trao đổi giấy vỏ thông chống ẩm để chép trận đồ trăng lạnh.",
+      "note_en": "Hàm Nguyệt's chosen heir and Sương Tùng's paper-mistress trade frost-cured birch-bark sheets for copying lunar tide arrays."
+    },
+    {
+      "a": "ha_thinh_tung",
+      "b": "hua_van_cung",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Vạn Hác Viện và Tuần Tùng Đường cùng giữ bình yên cho dãy rừng tùng Thâm Tùng Hải suốt nhiều đời.",
+      "note_en": "Vạn Hác Academy and Tuần Tùng Hall have coordinated forest-fire watches and acoustic pine preservation across Thâm Tùng Sea for generations."
+    },
+    {
+      "a": "cu_dong_moc",
+      "b": "hua_van_cung",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hiệp ước tuần rừng thầm lặng năm 1226 biến hai kẻ từng bất đồng chuyện đốn cây thành bạn tri giao giữ rừng.",
+      "note_en": "The 1226 Silent-Patrol Accord turned timber disputes into steadfast cooperation between Vạn Hác's zither-elder and Tuần Tùng's warden."
+    },
+    {
+      "a": "lu_niem_ha",
+      "b": "thuong_bach_pham",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Cô gái con nhà chèo đò Đào Sa ở Thải Chi Cốc và nữ thuyền trưởng Lãng Đào Môn thường cùng tính luồng nước đưa thuyền thuốc qua thác dữ.",
+      "note_en": "The ferryman's daughter of Thải Chi Valley and Lãng Đào's fleet mistress chart swift channels together for emergency medicine skiffs."
+    },
+    {
+      "a": "nghiem_linh_chi",
+      "b": "lang_dap_tuyet",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Nghiêm Linh Chi thường cung cấp cao dán chống tê cóng cho đệ tử luyện kiếm tuyết của Ngạo Tuyết Phái.",
+      "note_en": "Nghiêm Linh Chi supplies frostbite salves to Ngạo Tuyết School's sword apprentices training in Cửu Khúc's winter gorges."
+    },
+    {
+      "a": "ong_te_do",
+      "b": "tan_dao_anh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Người lái đò eo biển Bình Thủy và nữ họa sĩ Nhàn Vân Quán hay trò chuyện trên bến Tương Phùng khi thuyền cập đảo Cô Vụ.",
+      "note_en": "Strait ferrymaster Ông Tế Độ and Idle Cloud painter Tần Đảo Ảnh share quiet conversation at Tương Phùng Landing on Mist-Veiled Isle."
+    },
+    {
+      "a": "bui_phieu_binh",
+      "b": "diep_to_quyen",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Cùng tọa lạc trên Cô Vụ Đảo, Bình Thủy Môn và Nhàn Vân Quán giữ hòa khí như anh em một nhà.",
+      "note_en": "Sharing Mist-Veiled Isle, Bình Thủy Gate and Idle Cloud Abbey keep tranquil neighborly accord."
+    },
+    {
+      "a": "khau_muc_van",
+      "b": "muc_han_nhan",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Trên thảo nguyên Trường Thiên, Mục Vân Trang và Nhạn Trận Môn luôn so kè danh tiếng giữa linh mã và nhạn trận.",
+      "note_en": "Across Trường Thiên Plain, Mục Vân Manor and Wild Geese Gate compete keenly between spirit-steed riders and iron-geese formations."
+    },
+    {
+      "a": "tham_huong_nhi",
+      "b": "kim_ngoc_khe",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Người giữ bốn mươi chiếc chuông cầu Vân Kiều và nữ đấu giá Thiên Bảo Trai trao đổi tin tức khách qua sông mỗi mùa hội.",
+      "note_en": "Keeper of Cloud Bridge's forty bells and Thiên Bảo's golden-abacus auctioneer share merchant-traffic news across Thu Thủy Bay."
+    },
+    {
+      "a": "chau_phi_van",
+      "b": "tao_mo_tu",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Nam Phố Đường và Yên Quang Các dọc sông Ngư Ca phối hợp tuần tra bến phà và mở chẩn xá mùa chướng khí.",
+      "note_en": "Along Ngư Ca River, Nam Phố Hall and Yên Quang Pavilion run joint ferry watches and twilight-herb clinics."
+    },
+    {
+      "a": "nghiem_quy_khu",
+      "b": "luc_dao_hoa",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Cựu đào binh Thính Vũ nay ở Xuyên Lâm và trưởng ruộng lúa linh Cốc Vũ cùng chia sẻ mẹo giữ ấm ruộng bậc thang dưới sương núi Kinh Trập.",
+      "note_en": "Xuyên Lâm's deserter-turned-warden and Cốc Vũ's spirit-rice master share hillside irrigation tricks across the Kinh Trập valleys."
+    },
+    {
+      "a": "uc_diep_thanh",
+      "b": "ly_han_bich",
+      "kind": "enmity",
+      "s": 50,
+      "note_vi": "Xuyên Lâm Môn và Thu Phần Các đối đầu nhiều thập kỷ dọc biên rừng mộ cổ Kiếp Trúc.",
+      "note_en": "Xuyên Lâm Gate and Thu Phần Pavilion have clashed for decades along the misty border of the Kiếp Trúc burial mounds."
+    },
+    {
+      "a": "phi_thoa_y",
+      "b": "ly_han_bich",
+      "kind": "rival",
+      "s": 50,
+      "note_vi": "Từ vụ tập kích đêm đông 1233 tại rừng trúc, Phí Thoa Y luôn giữ chuông cảnh giới mỗi khi sương đen từ Thu Phần tràn sang.",
+      "note_en": "Since the winter 1233 grave-mist confrontation, Phí Thoa Y keeps ward-bells strung along Xuyên Lâm's southern bamboo ridges."
+    },
+    {
+      "a": "tien_kho_dang",
+      "b": "chung_hong_lo",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Đầu bếp độc hậu viên Hồng Đậu và nữ sư đúc chuông Vũ Linh từng đối mặt trong một cuộc tranh chấp nguyên liệu đồng và dược thảo độc.",
+      "note_en": "Hồng Đậu's back-garden poison-cook and Vũ Linh's furnace mistress clash quietly over rare copper salts and forest toxins."
+    },
+    {
+      "a": "ung_le_am",
+      "b": "thang_phuc_tuyet",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Đệ tử giữ chuông am Lê Hoa và kiếm tu từng trượt khảo thí băng Tầm Kiếm Đường nâng đỡ nhau vượt qua mặc cảm chốn sơn môn.",
+      "note_en": "Lê Hoa's bell-ringer and Tầm Kiếm's thrice-tested disciple encourage each other through harsh northern winters."
+    },
+    {
+      "a": "doan_thanh_lang",
+      "b": "bo_toa_tuyet",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hiệp ước phá băng cửa sông Hàn Giang năm 1223 hóa giải hiềm khích giữa Trạc Anh Đài và Lãnh Giang Phái.",
+      "note_en": "The 1223 Ice-Fish and Seal-Boat Accord at Hàn Giang Estuary turned border frost into steady maritime cooperation."
+    },
+    {
+      "a": "doan_to_ba",
+      "b": "su_pha_bang",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Nữ thợ lặn giỏi nhất Trạc Anh Đài và đội trưởng thuyền hộ tống cá băng Lãnh Giang sát cánh phá băng mỗi mùa đông.",
+      "note_en": "Trạc Anh's finest pearl-diver and Lãnh Giang's ice-fish escort captain clear frozen channels side by side each winter."
+    },
+    {
+      "a": "hang_luu_hoa",
+      "b": "bang_tran_nhac",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Con gái Hạng Dạ Bôi dẫn đội đao trẻ Dạ Quang và đội trưởng thương đội Trấn Sa Đường thường chạm mặt trên các cồn cát biên giới.",
+      "note_en": "Hạng Dạ Bôi's daughter and Trấn Sa's veteran caravan captain test each other's grit along the Cô Yên dune passes."
+    },
+    {
+      "a": "dong_hong_lo",
+      "b": "bang_yen_toa",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Cùng ở vùng Tuyết Hỏa Giác, Hồng Lô Cốc và Vụ Ẩn Môn trao đổi tinh thiết luyện lò với trận sương che giấu mạch mỏ.",
+      "note_en": "On Snow-Fire Cape, Hồng Lô Valley trades tempered iron for Vụ Ẩn Gate's concealing mist arrays."
+    },
+    {
+      "a": "tong_toa_van",
+      "b": "luc_thanh_sam",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Hai chưởng môn lâu đời của Thanh Loan Lĩnh — Vân Khởi Quán và Hộ Lâm Đường — giữ lời thề bảo vệ rừng cổ thụ hàng trăm năm.",
+      "note_en": "Ancient masters of Vân Khởi Abbey and Hộ Lâm Hall on Thanh Loan Ridge who have kept a centuries-old oath to shelter the primal forest."
+    },
+    {
+      "a": "man_tiet_thanh",
+      "b": "giai_van_tieu",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Người giữ mùa gặt hạt Trúc Thực Viên và người nuôi chim đưa thư Bách Vũ Các phối hợp giữ nguồn thức ăn cho đàn linh điểu qua mùa đông.",
+      "note_en": "Trúc Thực's seed-harvest heir and Bách Vũ's post-bird master coordinate winter grain rations for canopy flocks."
+    },
+    {
+      "a": "mai_le_tuyen",
+      "b": "on_thu_dang",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Lễ Tuyền Phái và Vọng Triều Đường dọc đồng bằng Triêu Dương thường gửi cho nhau rượu thuốc và chuông đồng báo triều.",
+      "note_en": "Across Triêu Dương Plain, Lễ Tuyền School and Vọng Triều Hall exchange medicinal wines and tide-warning chimes."
+    },
+    {
+      "a": "hung_phan_vu",
+      "b": "than_van_cam",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Từ vụ hỏa mạch Xích Nhưỡng năm 1241, Phần Vũ Đường và Chức Hà Các vừa hợp tác dẫn dung nham vừa mặc cả lụa lửa gay gắt.",
+      "note_en": "Since the 1241 Xích Nhưỡng magma flare, Phần Vũ Hall and Chức Hà Pavilion share fire-dyke labor while haggling fiercely over flame-silk tribute."
+    },
+    {
+      "a": "dang_bich_luu",
+      "b": "trieu_ngu_lang",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Sau vụ nứt ấn mộc linh ở thôn Thủy Ma năm 1252, hai trưởng lão Hộ Lâm và Vụ Ẩn giữ liên lạc qua bùa gỗ khắc.",
+      "note_en": "Since sealing the awakened wood-array beneath Thủy Ma Village in 1252, Đằng Bích Lưu and Triều Ngũ Lang correspond via carved bark tallies."
+    },
+    {
+      "a": "me_phu_van",
+      "b": "muc_han_nhan",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Trận hòa ba mươi sáu chiêu trên hồ bình nguyên năm 1257 biến hai cao thủ thành tri kỷ đấu trận.",
+      "note_en": "Their thirty-six-exchange draw on the Lake Plain in 1257 made Mễ Phù Vân and Mục Hàn Nhạn lifelong tactical sparring partners."
+    },
+    {
+      "a": "doan_thanh_lang",
+      "b": "ha_trieu_dao",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Đoàn Thanh Lãng hay thuê đội tàu Lãng Đào chở da hải cẩu băng từ Hàn Sương Châu xuống nam đổi muối và trà.",
+      "note_en": "Đoàn Thanh Lãng charters Hạ Triều Dao's Lãng Đào cutters to ship northern ice-seal pelts south for tea and salt."
+    },
+    {
+      "a": "duong_hao_vu",
+      "b": "nghiem_linh_chi",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Cốc Vũ Quán và Thải Chi Cốc trao đổi giống lúa linh và linh chi chịu ẩm qua các tuyến núi phía đông.",
+      "note_en": "Cốc Vũ Abbey and Thải Chi Cốc swap flood-hardy spirit rice for mist-valley medicinal lingzhi."
+    },
+    {
+      "a": "sai_mo_kiem",
+      "b": "pho_ngao_suong",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Khách khanh dạy kiếm Tầm Kiếm Đường và đại đệ tử Ngạo Tuyết Phái từng trao đổi mười chín đường kiếm trên đỉnh tuyết lạnh.",
+      "note_en": "Tầm Kiếm's guest swordmaster and Ngạo Tuyết's foremost blade once traded nineteen frost-steel passes across the northern ridge."
+    },
+    {
+      "a": "on_song_ngoc",
+      "b": "hau_thiet_anh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Sứ giả cầu song kiều của Chân Kim Các và quản lý mỏ Thiên Ngoại bên Thối Tinh Môn cùng ký sổ vận chuyển tinh thiết qua cầu.",
+      "note_en": "Chân Kim's bridge liaison and Thối Tinh's Starfall Mine overseer co-sign every heavy ore shipment crossing the Twin Bridges."
+    },
+    {
+      "a": "ho_te_xuyen",
+      "b": "bui_phieu_binh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Thuyền buôn nhà họ Hỗ ở Yên Ba thường đóng lệ phí bình an cho Bình Thủy Môn để được hộ tống qua vùng sương mù.",
+      "note_en": "Merchant fleet head Hỗ Tế Xuyên of Yên Ba relies on Bình Thủy Gate's water-blades to escort his coasters through foggy shoals."
+    },
+    {
+      "a": "trinh_to_am",
+      "b": "doi_hau_cam",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Thợ ươm tơ Chức Hà Các và người giữ sạp tơ nhà họ Đới ở Tang Điền cùng định chuẩn độ óng cho lụa mây hằng năm.",
+      "note_en": "Chức Hà's silk reeler and Đới Hậu Cẩm of Tang Điền's silk table set the annual sheen grade for luminous cloud-silk."
+    },
+    {
+      "a": "luc_thuong_lam",
+      "b": "ninh_truc_thuc",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Nhà họ Lục vùng Phong Đăng trao đổi hạt giống lúa linh với những thửa ruộng bậc thang của Trúc Thực Viên.",
+      "note_en": "Granary head Lục Thương Lẫm of Phong Đăng trades high-yield spirit-paddy seed with Trúc Thực Garden's terraces."
+    },
+    {
+      "a": "ung_hac_minh",
+      "b": "khau_muc_van",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hạc bay Cửu Cao và tuấn mã Mục Vân cùng giữ đường dây liên lạc bắc-tây qua những dãy núi cao.",
+      "note_en": "Cửu Cao's mist-cranes and Mục Vân's spirit-steeds keep northern ridge and western steppe courier roads connected."
+    },
+    {
+      "a": "yen_boi_ngoc",
+      "b": "chau_phi_van",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Minh Loan Các và Nam Phố Đường hợp tác đặt gương soi sương dọc các bến thuyền mùa thu.",
+      "note_en": "Minh Loan Pavilion and Nam Phố Hall place fog-piercing bronze mirrors along river landings every autumn."
+    },
+    {
+      "a": "tao_mo_tu",
+      "b": "duong_hao_vu",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Yên Quang Các thu mua thảo dược mọc sau mưa của Cốc Vũ Quán để luyện đan trừ chướng.",
+      "note_en": "Yên Quang Pavilion purchases post-monsoon herbs from Cốc Vũ Abbey to refine miasma-clearing draughts."
+    },
+    {
+      "a": "van_han_dang",
+      "b": "tong_toa_van",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Sương Tùng Các và Vân Khởi Quán thường trao đổi giấy bùa vỏ thông chịu ẩm qua đường thương nhân.",
+      "note_en": "Sương Tùng Pavilion and Vân Khởi Abbey swap frost-cured pine talisman paper across eastern merchant routes."
+    },
+    {
+      "a": "thai_le_tuyet",
+      "b": "lang_dap_tuyet",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Lê Hoa Am và Ngạo Tuyết Phái cùng đứng về phía giữ gìn kiếm đạo chân phương trước làn sóng thương mại hóa của các đại tông.",
+      "note_en": "Lê Hoa Hermitage and Ngạo Tuyết School share a stern northern solidarity for unadorned swordcraft."
+    },
+    {
+      "a": "lu_doc_dieu",
+      "b": "ho_truong_pham",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hải đội họ Hỗ của Hỗ Trường Phàm thường đổi lương khô biển lấy cá băng mùa đông từ Lãnh Giang Phái tại cửa Hàn Giang.",
+      "note_en": "Hỗ Trường Phàm's coasting fleet trades dried sea-rations for Lãnh Giang School's winter ice-fish at Hàn Giang Estuary."
+    },
+    {
+      "a": "ham_thanh_dang",
+      "b": "trang_hoi_y",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Hàm Thanh Đăng của Vụ Ẩn Môn và Trang Hôi Y của Phần Vũ Đường cùng nghiên cứu thuật dùng sương mù khống chế khói lò.",
+      "note_en": "Vụ Ẩn's Hàm Thanh Đăng and Phần Vũ's Trang Hôi Y study how damp mountain fog can tame volcanic kiln smoke."
+    },
+    {
+      "a": "tan_dao_anh",
+      "b": "muc_tan_vu",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai truyền nhân trẻ của Nhàn Vân Quán và Nhạn Trận Môn nối tiếp truyền thống đấu trí giữa thủy mặc vân trận và nhạn trận sắt.",
+      "note_en": "Younger heirs of Idle Cloud Abbey and Wild Geese Gate carry on their sects' spirited rivalry between ink-fog arrays and iron-geese spears."
+    },
+    {
+      "a": "tich_lang_tung",
+      "b": "trac_thiet_can",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Hai kiếm tu trung niên Tầm Kiếm Đường và Ngạo Tuyết Phái thường hẹn đấu kiếm mỗi khi tuyết đầu mùa rơi trên núi Bắc.",
+      "note_en": "Senior blades of Tầm Kiếm Hall and Ngạo Tuyết School meet for a first-snow bout atop the northern ridges each winter."
+    },
+    {
+      "a": "diem_tu_to",
+      "b": "nhac_thuan_nhuong",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Hai trưởng lão luyện đan của Yên Quang Các và Lễ Tuyền Phái trao đổi công thức ủ rượu thuốc trừ hàn.",
+      "note_en": "Senior alchemists of Yên Quang Pavilion and Lễ Tuyền School exchange aged medicinal wine recipes."
+    },
+    {
+      "a": "doan_ngoc_hanh",
+      "b": "hoa_trieu_duong",
+      "kind": "debt",
+      "s": 45,
+      "note_vi": "Từ đêm năm 1154 khi Hoa Triêu Dương thổi tám khúc sáo trên sơn điện, Doãn Ngọc Hành chưa bao giờ quên tiếng chuông hoàng hôn tám nhịp.",
+      "note_en": "Since the 1154 ridge-palace night when Hoa Triêu Dương played eight airs on her flute, Doãn Ngọc Hành still counts eight dusk bells."
+    },
+    {
+      "a": "quan_hoai_son",
+      "b": "le_tieu_hon",
+      "kind": "enmity",
+      "s": 50,
+      "note_vi": "Thái thượng trưởng lão Thiên Xu và đại cao thủ Thính Vũ giữ mối thù truyền kiếp dọc tuyến núi Kinh Trập - Ngọc Hành.",
+      "note_en": "Thiên Xu's Grand Elder and Thính Vũ's Nascent Soul titan hold an ancient border enmity along the Kinh Trập and Ngọc Hành ridges."
+    },
+    {
+      "a": "doan_ngoc_hanh",
+      "b": "to_van_chieu",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Người giữ cán cân Bắc Đẩu và nữ chủ Lạc Hà Tông đấu trí từng điều khoản thương ước liên tông.",
+      "note_en": "Keeper of the Heavenly Pivot and Mistress of Sunset Cloud Sect spar over every silver clause in Great Sect trade treaties."
+    },
+    {
+      "a": "can_tung_han",
+      "b": "quyen_thanh_lam",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai trưởng lão Kết Đan kỳ cựu của Tùng Đào và Thúy Vi cùng duy trì hòa khí chính đạo miền đông qua nhiều thế kỷ.",
+      "note_en": "Veteran Core Formation elders of Tùng Đào and Thúy Vi who anchor everyday righteous diplomacy across the eastern forests."
+    },
+    {
+      "a": "so_ngoc_ho",
+      "b": "dam_tung_lai",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Sở Ngọc Hồ và Đàm Tùng Lại thường gửi cho nhau danh sách mạch băng và mạch thảo biến động ở bắc-đông.",
+      "note_en": "Sở Ngọc Hồ and Đàm Tùng Lại share early warnings whenever northern glacier faults or eastern herb veins shift."
+    },
+    {
+      "a": "so_ngoc_ho",
+      "b": "manh_da_vu",
+      "kind": "enmity",
+      "s": 50,
+      "note_vi": "Băng Tâm Các và Thính Vũ Lâu bất hòa sâu sắc từ vụ mật thám lọt vào các trạm gác biên thùy phương bắc.",
+      "note_en": "Băng Tâm Pavilion and Thính Vũ Tower remain bitterly estranged over espionage along the northern frontier."
+    },
+    {
+      "a": "hoa_trieu_duong",
+      "b": "to_van_chieu",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai nữ chưởng môn uy quyền bậc nhất nam-tây vừa cạnh tranh ảnh hưởng thương lộ vừa ngầm nể phục thủ đoạn của nhau.",
+      "note_en": "Two formidable Great Sect mistresses who contest southern-western trade prestige while respecting each other's steel."
+    },
+    {
+      "a": "nhiep_vo_thanh",
+      "b": "quan_hoai_son",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Điệp báo trưởng Thính Vũ và Thái thượng trưởng lão Thiên Xu hiểu rõ từng bước cờ của nhau trên bàn cờ đại lục.",
+      "note_en": "Thính Vũ's spymaster and Thiên Xu's Grand Elder read each other's moves across the continental board better than their own juniors."
+    },
+    {
+      "a": "tu_nhat_minh",
+      "b": "co_lang_suong",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai vị thái thượng Nguyên Anh trầm mặc cùng giữ trận phong ấn cổ tại dải biên giới bắc suốt ba thế kỷ.",
+      "note_en": "Two reclusive Nascent Soul Grand Elders who have maintained ancient northern border seals side by side for three centuries."
+    },
+    {
+      "a": "cu_thuy_bach",
+      "b": "du_tinh_luu",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Hai trưởng lão Nguyên Anh của Thúy Vi và Tùng Đào từng cùng chữa trị một đoạn linh mạch bị cháy rụi thời cổ.",
+      "note_en": "Nascent Soul elders of Thúy Vi and Tùng Đào who once spent forty years nursing a scorched border spirit-vein back to life."
+    },
+    {
+      "a": "mac_quy_khu",
+      "b": "dam_tung_lai",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Lão ẩn sĩ Hóa Thần trên Dục Nhật Đảo thỉnh thoảng đón Đàm Tùng Lại ra đảo uống trà bàn chuyện biến đổi biển Đông.",
+      "note_en": "The Deity Transformation hermit of Dục Nhật Isle occasionally hosts Đàm Tùng Lại for tea and quiet counsel on the shifting Eastern Sea."
+    },
+    {
+      "a": "mac_quy_khu",
+      "b": "tong_toa_van",
+      "kind": "friend",
+      "s": 55,
+      "note_vi": "Mạc Quy Khư và vị đạo trưởng bốn trăm tuổi của Vân Khởi Quán là bạn vong niên từ trước khi các trung tông lập nên hiện trạng bây giờ.",
+      "note_en": "Mạc Quy Khư and Vân Khởi Abbey's ancient master share quiet memories predating half the current maps of the continent."
+    },
+    {
+      "a": "tu_khong_hac_nien",
+      "b": "tram_tich_duong",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Tư Không Hạc Niên và trưởng lão Trầm Tịch Dương của Lạc Hà Tông từng kết bạn qua những trận luận kiếm ngoài chợ cổ.",
+      "note_en": "Unsected sword sage Tư Không Hạc Niên and Lạc Hà elder Trầm Tịch Dương forged a quiet bond over market-edge sword debates."
+    },
+    {
+      "a": "doan_thuong_hai",
+      "b": "tham_bac_than",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Kẻ sống sót sau lôi kiếp Hóa Thần hay ghé Củng Tinh Quán luận về trận bàn dẫn lôi cùng Thẩm Bắc Thần.",
+      "note_en": "The lone survivor of a Deity Transformation storm visits Thẩm Bắc Thần at Củng Tinh Abbey to debate lightning-guiding arrays."
+    },
+    {
+      "a": "lac_dan_thanh",
+      "b": "nguy_minh_giam",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Người bán đan lập dị ở Vật Hoa Thị thỉnh thoảng ghé sàn đấu giá Thiên Bảo Trai để Ngụy Minh Giám thẩm định hộp ngọc cổ.",
+      "note_en": "Vật Hoa Market's eccentric pill-seller occasionally drops into Thiên Bảo's floor for Ngụy Minh Giám's red-ink appraisal."
+    },
+    {
+      "a": "gia_hoi_xuan",
+      "b": "hua_thanh_dao",
+      "kind": "friend",
+      "s": 60,
+      "note_vi": "Thầy thuốc chợ Hạnh Hoa và Đại đan sư Tùng Đào Cung thường gửi cho nhau các ca bệnh nan y của phàm nhân và tu sĩ.",
+      "note_en": "Apricot-Market's wandering healer and Tùng Đào's Grand Alchemist refer stubborn mortal and cultivator ailments to each other."
+    },
+    {
+      "a": "kim_van_ly",
+      "b": "bui_phieu_binh",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Phú thương thảo nguyên tây thuê thuyền Bình Thủy Môn vận chuyển len dạ và quặng dọc tuyến sông trung-tây.",
+      "note_en": "The western plains' wealthiest merchant charters Bình Thủy Gate's river escorts for wool and ore barges."
+    },
+    {
+      "a": "kim_van_ly",
+      "b": "chau_phi_van",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Kim Vạn Lý thường ký gửi hàng hóa dược liệu qua bến Nam Phố Đường để phân phối khắp miền nam.",
+      "note_en": "Kim Vạn Lý routes overland herb caravans through Nam Phố Hall's southern river docks."
+    },
+    {
+      "a": "ve_van_co",
+      "b": "to_duong_chi",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Trận sư đánh thuê Vệ Văn Cơ và Thái thượng trưởng lão Tô Dưỡng Chi từng tranh luận nảy lửa về quyền công bố cổ trận.",
+      "note_en": "Freelance formation master Vệ Văn Cơ and Thiên Xu Grand Elder Tô Dưỡng Chi once clashed sharply over who owns ancient array blueprints."
+    },
+    {
+      "a": "le_tieu_hon",
+      "b": "su_hoanh_duc",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Hai đại cao thủ Nguyên Anh của Thính Vũ và Phượng Minh từng chạm trán bất phân thắng bại trên vùng đồi nam.",
+      "note_en": "Nascent Soul titans of Thính Vũ and Phượng Minh who fought an unresolved duel over southern hill passes decades ago."
+    },
+    {
+      "a": "tiet_han_mai",
+      "b": "ho_tung_nguyet",
+      "kind": "friend",
+      "s": 50,
+      "note_vi": "Tiết Hàn Mai và Hồ Tùng Nguyệt cùng hiểu cái giá của hàn khí lâu năm, hay gửi thuốc dưỡng mạch cho nhau qua mùa đông.",
+      "note_en": "Tiết Hàn Mai and Hồ Tùng Nguyệt share remedies for deep meridian chill across winter passes."
+    },
+    {
+      "a": "hinh_trong_son",
+      "b": "vu_ngo_dong",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Hai trưởng lão thực tế của Lạc Hà và Phượng Minh thường đứng ra dàn xếp các vụ tranh chấp thương thuyền nhỏ trước khi thành chiến sự.",
+      "note_en": "Pragmatic elders of Lạc Hà and Phượng Minh who quietly settle merchant-barge disputes before they escalate into sect feuds."
+    },
+    {
+      "a": "quan_vu_thanh",
+      "b": "quach_tiep_van",
+      "kind": "rival",
+      "s": 40,
+      "note_vi": "Quan Vũ Thanh và Quách Tiếp Vân theo dõi sát mọi chuyến hàng tình báo qua lại biên giới Lạc Hà và Thính Vũ.",
+      "note_en": "Quan Vũ Thanh and Quách Tiếp Vân track every intelligence courier crossing between Lạc Hà and Thính Vũ."
+    },
+    {
+      "a": "pho_am_huong",
+      "b": "can_tung_han",
+      "kind": "friend",
+      "s": 45,
+      "note_vi": "Hai trưởng lão Kết Đan trầm lặng của Băng Tâm và Tùng Đào hay gặp nhau ở chợ bắc trao đổi hạt thông và băng tinh.",
+      "note_en": "Quiet Core Formation elders of Băng Tâm and Tùng Đào who trade pine-amber and ice-crystals at northern border fairs."
+    },
+    {
+      "a": "nhiep_tan_sa",
+      "b": "tham_han_giang",
+      "kind": "rival",
+      "s": 45,
+      "note_vi": "Lửa cát Phượng Minh và hàn giang Băng Tâm từng giao đấu một trận kinh thiên trên đỉnh tuyết cổ năm xưa.",
+      "note_en": "Phượng Minh's volcanic ash and Băng Tâm's cold river once clashed on an ancient snow peak in a bout elders still cite."
+    }
+  ],
+  "scripted_event_ripples": [
+    {
+      "event_id": "swe_arc_1206_tan_tu_1",
+      "branch_id": "eclipse_and_dusk_shine",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "lac_ha",
+          "delta": 10
+        },
+        {
+          "a": "lac_ha",
+          "b": "lang_dao",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": 0.14,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "lac_ha",
+          "good_kind": "artifact",
+          "delta": 0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1206_tan_tu_1",
+      "branch_id": "crimson_dusk_claims_crest",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "lac_ha",
+          "delta": -8
+        },
+        {
+          "a": "lac_ha",
+          "b": "lang_dao",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "artifact",
+          "delta": 0.2,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "thien_xu",
+          "good_kind": "pill",
+          "delta": 0.15,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_tca_1207_eclipse_array",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "bang_tam",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_tca_1207_eclipse_array",
+      "branch_id": "rival",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thinh_vu",
+          "delta": -10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": 0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1213_glacier_tide",
+      "branch_id": "living_rime_bridge",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "ham_nguyet",
+          "delta": 16
+        },
+        {
+          "a": "bang_tam",
+          "b": "le_hoa",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "herb",
+          "delta": -0.15,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "ham_nguyet",
+          "good_kind": "pill",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 252,
+        "d_density": 0.03,
+        "push": {
+          "thuy": 0.03
+        },
+        "cause": "Living Rime Bridge steadies the Cold Flame Vent"
+      }
+    },
+    {
+      "event_id": "swe_arc_1213_glacier_tide",
+      "branch_id": "brittle_glacier_seal",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "ham_nguyet",
+          "delta": -12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "pill",
+          "delta": 0.25,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "ham_nguyet",
+          "good_kind": "herb",
+          "delta": 0.22,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 214,
+        "d_density": -0.03,
+        "push": {
+          "thuy": 0.04
+        },
+        "cause": "Brittle glacier seal cracks the northern fault"
+      }
+    },
+    {
+      "event_id": "swe_tcl_1215_seventh_movement",
+      "branch_id": "bonded",
+      "sect_relations": [
+        {
+          "a": "phuong_minh",
+          "b": "tung_dao",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phuong_minh",
+          "good_kind": "special",
+          "delta": 0.15,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1219_phoenix_ash_ruin",
+      "branch_id": "shao_harmonizes_ashes",
+      "sect_relations": [
+        {
+          "a": "phuong_minh",
+          "b": "lang_dao",
+          "delta": 14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phuong_minh",
+          "good_kind": "ore",
+          "delta": -0.18,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "phuong_minh",
+          "good_kind": "pill",
+          "delta": 0.22,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 253,
+        "d_density": 0.04,
+        "push": {
+          "hoa": 0.04
+        },
+        "cause": "Shao cadence harmonizes the Chúc Dung Phoenix-Ash Sanctum"
+      }
+    },
+    {
+      "event_id": "swe_arc_1219_phoenix_ash_ruin",
+      "branch_id": "bronze_bell_breaks_seal",
+      "sect_relations": [
+        {
+          "a": "phuong_minh",
+          "b": "lang_dao",
+          "delta": -10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phuong_minh",
+          "good_kind": "ore",
+          "delta": 0.24,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "lang_dao",
+          "good_kind": "artifact",
+          "delta": 0.2,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 253,
+        "d_density": -0.02,
+        "push": {
+          "hoa": 0.05
+        },
+        "cause": "Volcanic-bronze bell shatters the ash crust at Chúc Dung Vent"
+      }
+    },
+    {
+      "event_id": "swe_lht_1224_crimson_duel",
+      "branch_id": "bonded",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "thien_xu",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "special",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1226_tan_tu_2",
+      "branch_id": "compact_law_and_rime",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "bang_tam",
+          "delta": 12
+        },
+        {
+          "a": "lac_ha",
+          "b": "lang_dao",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "artifact",
+          "delta": 0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1226_tan_tu_2",
+      "branch_id": "storm_saber_shatters_stage",
+      "sect_relations": [
+        {
+          "a": "lang_dao",
+          "b": "thien_xu",
+          "delta": -14
+        },
+        {
+          "a": "lang_dao",
+          "b": "phuong_minh",
+          "delta": -8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": 0.22,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "lang_dao",
+          "good_kind": "artifact",
+          "delta": 0.24,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1231_sword_rain_stele",
+      "branch_id": "dusk_sword_and_rain_choir",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "thinh_vu",
+          "delta": 18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "talisman",
+          "delta": -0.14,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "thinh_vu",
+          "good_kind": "pill",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1231_sword_rain_stele",
+      "branch_id": "needle_rain_checks_steel",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "thinh_vu",
+          "delta": -16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "talisman",
+          "delta": 0.24,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "thinh_vu",
+          "good_kind": "artifact",
+          "delta": 0.2,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1236_herb_vein_bloom",
+      "branch_id": "scarred_vein_healed",
+      "sect_relations": [
+        {
+          "a": "tung_dao",
+          "b": "thuy_vi",
+          "delta": 18
+        },
+        {
+          "a": "tung_dao",
+          "b": "thai_chi",
+          "delta": 14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tung_dao",
+          "good_kind": "herb",
+          "delta": -0.25,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "thuy_vi",
+          "good_kind": "pill",
+          "delta": -0.2,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 2,
+        "d_density": 0.05,
+        "push": {
+          "moc": 0.05
+        },
+        "cause": "Century spirit-vein bloom heals scarred roots at Tùng Đào"
+      }
+    },
+    {
+      "event_id": "swe_arc_1236_herb_vein_bloom",
+      "branch_id": "emerald_beast_sanctuary",
+      "sect_relations": [
+        {
+          "a": "thuy_vi",
+          "b": "thai_chi",
+          "delta": 15
+        },
+        {
+          "a": "thuy_vi",
+          "b": "tung_dao",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thuy_vi",
+          "good_kind": "beast",
+          "delta": -0.2,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "thai_chi",
+          "good_kind": "herb",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1242_solar_eclipse",
+      "branch_id": "corona_and_lantern_compact",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "tung_dao",
+          "delta": 10
+        },
+        {
+          "a": "thien_xu",
+          "b": "phuong_minh",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": -0.15,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "thien_xu",
+          "good_kind": "special",
+          "delta": 0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1242_solar_eclipse",
+      "branch_id": "umbral_lantern_watch",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thinh_vu",
+          "delta": -10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": 0.25,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1246_tan_tu_3",
+      "branch_id": "torch_passed_in_grace",
+      "sect_relations": [
+        {
+          "a": "thien_bao",
+          "b": "van_khoi",
+          "delta": 14
+        },
+        {
+          "a": "thien_bao",
+          "b": "thien_xu",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_bao",
+          "good_kind": "artifact",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1258_nguyen_anh_north",
+      "branch_id": "living_rime_covenant",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "ham_nguyet",
+          "delta": 16
+        },
+        {
+          "a": "bang_tam",
+          "b": "thien_xu",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "special",
+          "delta": -0.16,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1268_nguyen_anh_pivot",
+      "branch_id": "eclipse_arbiter_of_pivot",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "lac_ha",
+          "delta": 14
+        },
+        {
+          "a": "thien_xu",
+          "b": "bang_tam",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1208_da_quang_desert_toll",
+      "branch_id": "truce",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "tran_sa",
+          "delta": 15
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tran_sa",
+          "good_kind": "herb",
+          "delta": -0.15,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "da_quang",
+          "good_kind": "special",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1208_da_quang_desert_toll",
+      "branch_id": "raid",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "tran_sa",
+          "delta": -22
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tran_sa",
+          "good_kind": "pill",
+          "delta": 0.28,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "da_quang",
+          "good_kind": "ore",
+          "delta": 0.22,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1211_chan_kim_thoi_tinh_ore",
+      "branch_id": "joint_assay",
+      "sect_relations": [
+        {
+          "a": "chan_kim",
+          "b": "thoi_tinh",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "chan_kim",
+          "good_kind": "ore",
+          "delta": -0.22,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "thoi_tinh",
+          "good_kind": "artifact",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1211_chan_kim_thoi_tinh_ore",
+      "branch_id": "seize",
+      "sect_relations": [
+        {
+          "a": "chan_kim",
+          "b": "thoi_tinh",
+          "delta": -20
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thoi_tinh",
+          "good_kind": "ore",
+          "delta": 0.3,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "chan_kim",
+          "good_kind": "ore",
+          "delta": -0.12,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1214_le_hoa_tam_kiem_pass",
+      "branch_id": "pact",
+      "sect_relations": [
+        {
+          "a": "le_hoa",
+          "b": "tam_kiem",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_hoa",
+          "good_kind": "ore",
+          "delta": -0.16,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "tam_kiem",
+          "good_kind": "pill",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1214_le_hoa_tam_kiem_pass",
+      "branch_id": "duel",
+      "sect_relations": [
+        {
+          "a": "le_hoa",
+          "b": "tam_kiem",
+          "delta": -14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_hoa",
+          "good_kind": "herb",
+          "delta": 0.22,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1217_hong_dau_caravan_night",
+      "branch_id": "mercy",
+      "sect_relations": [
+        {
+          "a": "hong_dau",
+          "b": "vu_linh",
+          "delta": 14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vu_linh",
+          "good_kind": "herb",
+          "delta": -0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1217_hong_dau_caravan_night",
+      "branch_id": "raid",
+      "sect_relations": [
+        {
+          "a": "hong_dau",
+          "b": "vu_linh",
+          "delta": -22
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vu_linh",
+          "good_kind": "herb",
+          "delta": 0.3,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "hong_dau",
+          "good_kind": "pill",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1220_hoa_cai_cinnabar_vein",
+      "branch_id": "stabilize",
+      "sect_relations": [
+        {
+          "a": "hoa_cai",
+          "b": "cung_tinh",
+          "delta": 15
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "pill",
+          "delta": -0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 565,
+        "d_density": 0.02,
+        "push": {
+          "tho": 0.02
+        },
+        "cause": "Star-array containment stabilizes the Hoa Cái cinnabar vein"
+      }
+    },
+    {
+      "event_id": "swe_cr_1220_hoa_cai_cinnabar_vein",
+      "branch_id": "exploit",
+      "sect_relations": [
+        {
+          "a": "hoa_cai",
+          "b": "cung_tinh",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "herb",
+          "delta": 0.28,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "cung_tinh",
+          "good_kind": "pill",
+          "delta": 0.2,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 565,
+        "d_density": -0.04,
+        "push": {
+          "hoa": 0.04
+        },
+        "cause": "Unchecked mercury surge taints the Hoa Cái vein"
+      }
+    },
+    {
+      "event_id": "swe_cr_1223_lanh_giang_trac_anh_ice",
+      "branch_id": "pact",
+      "sect_relations": [
+        {
+          "a": "lanh_giang",
+          "b": "trac_anh",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "trac_anh",
+          "good_kind": "beast",
+          "delta": -0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1223_lanh_giang_trac_anh_ice",
+      "branch_id": "toll",
+      "sect_relations": [
+        {
+          "a": "lanh_giang",
+          "b": "trac_anh",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "trac_anh",
+          "good_kind": "beast",
+          "delta": 0.26,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "lanh_giang",
+          "good_kind": "special",
+          "delta": 0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1226_tuan_tung_van_hac_woods",
+      "branch_id": "pact",
+      "sect_relations": [
+        {
+          "a": "tuan_tung",
+          "b": "van_hac",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "van_hac",
+          "good_kind": "beast",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1226_tuan_tung_van_hac_woods",
+      "branch_id": "logging",
+      "sect_relations": [
+        {
+          "a": "tuan_tung",
+          "b": "van_hac",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "van_hac",
+          "good_kind": "special",
+          "delta": 0.24,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1229_coc_vu_xuyen_lam_rain",
+      "branch_id": "rain_pact",
+      "sect_relations": [
+        {
+          "a": "coc_vu",
+          "b": "xuyen_lam",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "coc_vu",
+          "good_kind": "herb",
+          "delta": -0.22,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1229_coc_vu_xuyen_lam_rain",
+      "branch_id": "hoard",
+      "sect_relations": [
+        {
+          "a": "coc_vu",
+          "b": "xuyen_lam",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "coc_vu",
+          "good_kind": "herb",
+          "delta": 0.3,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "xuyen_lam",
+          "good_kind": "pill",
+          "delta": 0.2,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1233_thu_phan_grave_raid",
+      "branch_id": "containment",
+      "sect_relations": [
+        {
+          "a": "thu_phan",
+          "b": "xuyen_lam",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "xuyen_lam",
+          "good_kind": "talisman",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1233_thu_phan_grave_raid",
+      "branch_id": "raid",
+      "sect_relations": [
+        {
+          "a": "thu_phan",
+          "b": "xuyen_lam",
+          "delta": -24
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "xuyen_lam",
+          "good_kind": "talisman",
+          "delta": 0.3,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "thu_phan",
+          "good_kind": "special",
+          "delta": -0.15,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 230,
+        "d_density": -0.03,
+        "push": {
+          "moc": -0.03
+        },
+        "cause": "Thu Phần grave-wraith raid scars Kiếp Trúc Wood"
+      }
+    },
+    {
+      "event_id": "swe_cr_1237_ngao_tuyet_phat_y_duel",
+      "branch_id": "upset_clean",
+      "sect_relations": [
+        {
+          "a": "ngao_tuyet",
+          "b": "phat_y",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "ngao_tuyet",
+          "good_kind": "ore",
+          "delta": -0.12,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1237_ngao_tuyet_phat_y_duel",
+      "branch_id": "fierce_clash",
+      "sect_relations": [
+        {
+          "a": "ngao_tuyet",
+          "b": "phat_y",
+          "delta": -14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phat_y",
+          "good_kind": "artifact",
+          "delta": 0.2,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1241_chuc_ha_phan_vu_silk_fire",
+      "branch_id": "divert",
+      "sect_relations": [
+        {
+          "a": "chuc_ha",
+          "b": "phan_vu",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "chuc_ha",
+          "good_kind": "special",
+          "delta": -0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1241_chuc_ha_phan_vu_silk_fire",
+      "branch_id": "tribute",
+      "sect_relations": [
+        {
+          "a": "chuc_ha",
+          "b": "phan_vu",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "chuc_ha",
+          "good_kind": "special",
+          "delta": 0.32,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1244_nam_pho_yen_quang_ferry",
+      "branch_id": "cure",
+      "sect_relations": [
+        {
+          "a": "nam_pho",
+          "b": "yen_quang",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nam_pho",
+          "good_kind": "pill",
+          "delta": -0.2,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "yen_quang",
+          "good_kind": "talisman",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1244_nam_pho_yen_quang_ferry",
+      "branch_id": "quarantine",
+      "sect_relations": [
+        {
+          "a": "nam_pho",
+          "b": "yen_quang",
+          "delta": -8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nam_pho",
+          "good_kind": "herb",
+          "delta": 0.25,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1248_minh_loan_vong_trieu_bells",
+      "branch_id": "harmonize",
+      "sect_relations": [
+        {
+          "a": "minh_loan",
+          "b": "vong_trieu",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "minh_loan",
+          "good_kind": "artifact",
+          "delta": -0.15,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1248_minh_loan_vong_trieu_bells",
+      "branch_id": "salvage",
+      "sect_relations": [
+        {
+          "a": "minh_loan",
+          "b": "vong_trieu",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vong_trieu",
+          "good_kind": "ore",
+          "delta": 0.24,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1252_ho_lam_vu_an_mist",
+      "branch_id": "alliance",
+      "sect_relations": [
+        {
+          "a": "ho_lam",
+          "b": "vu_an",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "ho_lam",
+          "good_kind": "herb",
+          "delta": -0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1252_ho_lam_vu_an_mist",
+      "branch_id": "burn",
+      "sect_relations": [
+        {
+          "a": "ho_lam",
+          "b": "vu_an",
+          "delta": -20
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vu_an",
+          "good_kind": "herb",
+          "delta": 0.26,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1105,
+        "d_density": -0.03,
+        "push": {
+          "moc": -0.04
+        },
+        "cause": "Purging the awakened spirit-grove at Thủy Ma Village"
+      }
+    },
+    {
+      "event_id": "swe_cr_1257_nhan_van_nhan_tran_marsh",
+      "branch_id": "upset",
+      "sect_relations": [
+        {
+          "a": "nhan_van",
+          "b": "nhan_tran",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nhan_van",
+          "good_kind": "talisman",
+          "delta": -0.12,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1263_bach_vu_truc_thuc_canopy",
+      "branch_id": "sanctuary",
+      "sect_relations": [
+        {
+          "a": "bach_vu",
+          "b": "truc_thuc",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bach_vu",
+          "good_kind": "beast",
+          "delta": -0.18,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "truc_thuc",
+          "good_kind": "herb",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1263_bach_vu_truc_thuc_canopy",
+      "branch_id": "monopoly",
+      "sect_relations": [
+        {
+          "a": "bach_vu",
+          "b": "truc_thuc",
+          "delta": -18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bach_vu",
+          "good_kind": "beast",
+          "delta": 0.28,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1271_hong_lo_suong_tung_north",
+      "branch_id": "convoy",
+      "sect_relations": [
+        {
+          "a": "hong_lo",
+          "b": "suong_tung",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hong_lo",
+          "good_kind": "ore",
+          "delta": -0.18,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "suong_tung",
+          "good_kind": "talisman",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1271_hong_lo_suong_tung_north",
+      "branch_id": "ration",
+      "sect_relations": [
+        {
+          "a": "hong_lo",
+          "b": "suong_tung",
+          "delta": -16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "suong_tung",
+          "good_kind": "herb",
+          "delta": 0.26,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1276_cuu_cao_muc_van_steppe",
+      "branch_id": "relay",
+      "sect_relations": [
+        {
+          "a": "cuu_cao",
+          "b": "muc_van",
+          "delta": 18
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "muc_van",
+          "good_kind": "beast",
+          "delta": -0.16,
+          "duration_seasons": 4
+        },
+        {
+          "sect": "cuu_cao",
+          "good_kind": "special",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1280_continental_vein_shift",
+      "branch_id": "recalibrate",
+      "sect_relations": [
+        {
+          "a": "hoa_tinh",
+          "b": "cung_tinh",
+          "delta": 18
+        },
+        {
+          "a": "hoa_tinh",
+          "b": "thien_xu",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_tinh",
+          "good_kind": "talisman",
+          "delta": -0.2,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "cung_tinh",
+          "good_kind": "talisman",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1328,
+        "d_density": 0.03,
+        "push": {
+          "kim": 0.03
+        },
+        "cause": "Recalibrated Dipper charts steady the 1280 leyline shift"
+      }
+    },
+    {
+      "event_id": "swe_cr_1280_continental_vein_shift",
+      "branch_id": "hoard_chart",
+      "sect_relations": [
+        {
+          "a": "hoa_tinh",
+          "b": "cung_tinh",
+          "delta": -16
+        },
+        {
+          "a": "hoa_tinh",
+          "b": "thien_xu",
+          "delta": -14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "cung_tinh",
+          "good_kind": "talisman",
+          "delta": 0.3,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": 0.22,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1288_le_tuyen_spring_blight",
+      "branch_id": "purify",
+      "sect_relations": [
+        {
+          "a": "le_tuyen",
+          "b": "thu_phan",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_tuyen",
+          "good_kind": "pill",
+          "delta": -0.2,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1288_le_tuyen_spring_blight",
+      "branch_id": "barter",
+      "sect_relations": [
+        {
+          "a": "le_tuyen",
+          "b": "thu_phan",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_tuyen",
+          "good_kind": "herb",
+          "delta": 0.2,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1300_continental_middle_sect_league",
+      "branch_id": "league",
+      "sect_relations": [
+        {
+          "a": "phat_y",
+          "b": "chan_kim",
+          "delta": 20
+        },
+        {
+          "a": "phat_y",
+          "b": "thoi_tinh",
+          "delta": 18
+        },
+        {
+          "a": "chan_kim",
+          "b": "thoi_tinh",
+          "delta": 18
+        },
+        {
+          "a": "phat_y",
+          "b": "thien_xu",
+          "delta": -12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phat_y",
+          "good_kind": "ore",
+          "delta": -0.16,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "chan_kim",
+          "good_kind": "artifact",
+          "delta": -0.16,
+          "duration_seasons": 6
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1300_continental_middle_sect_league",
+      "branch_id": "vassal_split",
+      "sect_relations": [
+        {
+          "a": "phat_y",
+          "b": "chan_kim",
+          "delta": -16
+        },
+        {
+          "a": "phat_y",
+          "b": "thoi_tinh",
+          "delta": -14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phat_y",
+          "good_kind": "pill",
+          "delta": 0.25,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "thoi_tinh",
+          "good_kind": "ore",
+          "delta": 0.26,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1312_ancient_ruin_starfall_vault",
+      "branch_id": "shared_stele",
+      "sect_relations": [
+        {
+          "a": "tam_kiem",
+          "b": "ngao_tuyet",
+          "delta": 16
+        },
+        {
+          "a": "tam_kiem",
+          "b": "le_hoa",
+          "delta": 16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tam_kiem",
+          "good_kind": "artifact",
+          "delta": -0.18,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "ngao_tuyet",
+          "good_kind": "ore",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1262,
+        "d_density": 0.04,
+        "push": {
+          "kim": 0.03,
+          "thuy": 0.02
+        },
+        "cause": "Pre-Compact Ice-Sword Vault unsealed cleanly"
+      }
+    },
+    {
+      "event_id": "swe_cr_1312_ancient_ruin_starfall_vault",
+      "branch_id": "contested",
+      "sect_relations": [
+        {
+          "a": "tam_kiem",
+          "b": "ngao_tuyet",
+          "delta": -20
+        },
+        {
+          "a": "tam_kiem",
+          "b": "le_hoa",
+          "delta": -16
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "ngao_tuyet",
+          "good_kind": "artifact",
+          "delta": 0.28,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1325_continental_demonic_tide",
+      "branch_id": "covert_truce",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "hong_dau",
+          "delta": 14
+        },
+        {
+          "a": "da_quang",
+          "b": "hoa_cai",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "pill",
+          "delta": -0.15,
+          "duration_seasons": 5
+        },
+        {
+          "sect": "hong_dau",
+          "good_kind": "herb",
+          "delta": -0.14,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1325_continental_demonic_tide",
+      "branch_id": "tide_offensive",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "hoa_cai",
+          "delta": -24
+        },
+        {
+          "a": "hong_dau",
+          "b": "hoa_cai",
+          "delta": -24
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "pill",
+          "delta": 0.34,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "hoa_cai",
+          "good_kind": "herb",
+          "delta": 0.3,
+          "duration_seasons": 6
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1345_continental_golden_tide",
+      "branch_id": "harmonized_tide",
+      "sect_relations": [
+        {
+          "a": "le_hoa",
+          "b": "muc_van",
+          "delta": 18
+        },
+        {
+          "a": "le_hoa",
+          "b": "cuu_cao",
+          "delta": 16
+        },
+        {
+          "a": "cuu_cao",
+          "b": "suong_tung",
+          "delta": 14
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_hoa",
+          "good_kind": "special",
+          "delta": -0.2,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "suong_tung",
+          "good_kind": "herb",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 184,
+        "d_density": 0.05,
+        "push": {
+          "thuy": 0.03,
+          "moc": 0.02
+        },
+        "cause": "1345 Century Spirit-Tide elevates the northern middle houses"
+      }
+    },
+    {
+      "event_id": "swe_cr_1345_continental_golden_tide",
+      "branch_id": "steppe_tide",
+      "sect_relations": [
+        {
+          "a": "muc_van",
+          "b": "cuu_cao",
+          "delta": 16
+        },
+        {
+          "a": "muc_van",
+          "b": "le_hoa",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "muc_van",
+          "good_kind": "beast",
+          "delta": -0.22,
+          "duration_seasons": 6
+        },
+        {
+          "sect": "muc_van",
+          "good_kind": "pill",
+          "delta": -0.16,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 19,
+        "d_density": 0.05,
+        "push": {
+          "moc": 0.03,
+          "tho": 0.02
+        },
+        "cause": "1345 Spirit-Tide converges over Mục Vân Manor"
+      }
+    },
+    {
+      "event_id": "swe_ex_phu_lien_kieu_1217_ket_dan",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "thuy_vi",
+          "b": "tung_dao",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thuy_vi",
+          "good_kind": "herb",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_ta_quy_yen_1276_nguyen_anh",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "nam_pho",
+          "delta": 15
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nam_pho",
+          "good_kind": "talisman",
+          "delta": -0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_nguy_minh_giam_1280_nguyen_anh",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "thien_bao",
+          "b": "lac_ha",
+          "delta": 12
+        },
+        {
+          "a": "thien_bao",
+          "b": "thien_xu",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_bao",
+          "good_kind": "special",
+          "delta": -0.18,
+          "duration_seasons": 5
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_doan_thuong_hi_1267_nguyen_anh",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thien_bao",
+          "delta": 10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_mac_kinh_trap_1214_ket_dan",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thinh_vu",
+          "delta": -10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_ho_tieu_dam_1274_nguyen_anh",
+      "branch_id": "guided",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "tran_sa",
+          "delta": 12
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "herb",
+          "delta": -0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1206_tan_tu_1",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "lac_ha",
+          "delta": 4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": 0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_tca_1207_eclipse_array",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "bang_tam",
+          "delta": 4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": -0.06,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1213_glacier_tide",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "ham_nguyet",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "pill",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 252,
+        "d_density": -0.02,
+        "push": {
+          "thuy": 0.02
+        },
+        "cause": "1213 northern glacier cold-tide chills the Cold Flame Vent"
+      }
+    },
+    {
+      "event_id": "swe_tcl_1215_seventh_movement",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "phuong_minh",
+          "b": "tung_dao",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phuong_minh",
+          "good_kind": "special",
+          "delta": 0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1219_phoenix_ash_ruin",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "phuong_minh",
+          "b": "lang_dao",
+          "delta": -5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phuong_minh",
+          "good_kind": "ore",
+          "delta": 0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 253,
+        "d_density": 0.02,
+        "push": {
+          "hoa": 0.02
+        },
+        "cause": "Unsealing of Chúc Dung Phoenix-Ash Sanctum warms the vent"
+      }
+    },
+    {
+      "event_id": "swe_lht_1224_crimson_duel",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "thien_xu",
+          "delta": -4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "special",
+          "delta": 0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1226_tan_tu_2",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "bang_tam",
+          "delta": 5
+        },
+        {
+          "a": "lac_ha",
+          "b": "lang_dao",
+          "delta": -4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "artifact",
+          "delta": 0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1231_sword_rain_stele",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "thinh_vu",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "lac_ha",
+          "good_kind": "talisman",
+          "delta": 0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1236_herb_vein_bloom",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "tung_dao",
+          "b": "thuy_vi",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tung_dao",
+          "good_kind": "herb",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 2,
+        "d_density": 0.02,
+        "push": {
+          "moc": 0.02
+        },
+        "cause": "1236 century herb-vein bloom refreshes Tùng Đào slopes"
+      }
+    },
+    {
+      "event_id": "swe_arc_1242_solar_eclipse",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thinh_vu",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1246_tan_tu_3",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_bao",
+          "b": "van_khoi",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_bao",
+          "good_kind": "artifact",
+          "delta": -0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1258_nguyen_anh_north",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "ham_nguyet",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "special",
+          "delta": -0.1,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_arc_1268_nguyen_anh_pivot",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "lac_ha",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "talisman",
+          "delta": -0.1,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1208_da_quang_desert_toll",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "tran_sa",
+          "delta": -8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "tran_sa",
+          "good_kind": "pill",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1211_chan_kim_thoi_tinh_ore",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "chan_kim",
+          "b": "thoi_tinh",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thoi_tinh",
+          "good_kind": "ore",
+          "delta": 0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1214_le_hoa_tam_kiem_pass",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "le_hoa",
+          "b": "tam_kiem",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_hoa",
+          "good_kind": "herb",
+          "delta": 0.12,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1217_hong_dau_caravan_night",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "hong_dau",
+          "b": "vu_linh",
+          "delta": -8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vu_linh",
+          "good_kind": "herb",
+          "delta": 0.15,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1220_hoa_cai_cinnabar_vein",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "hoa_cai",
+          "b": "cung_tinh",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "herb",
+          "delta": 0.15,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 565,
+        "d_density": -0.02,
+        "push": {
+          "hoa": 0.02
+        },
+        "cause": "Emergency venting scorches the Hoa Cái cinnabar vein"
+      }
+    },
+    {
+      "event_id": "swe_cr_1223_lanh_giang_trac_anh_ice",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "lanh_giang",
+          "b": "trac_anh",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "trac_anh",
+          "good_kind": "beast",
+          "delta": 0.14,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1226_tuan_tung_van_hac_woods",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "tuan_tung",
+          "b": "van_hac",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "van_hac",
+          "good_kind": "beast",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1229_coc_vu_xuyen_lam_rain",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "coc_vu",
+          "b": "xuyen_lam",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "coc_vu",
+          "good_kind": "herb",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1233_thu_phan_grave_raid",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thu_phan",
+          "b": "xuyen_lam",
+          "delta": -10
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "xuyen_lam",
+          "good_kind": "talisman",
+          "delta": 0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 230,
+        "d_density": -0.01,
+        "push": {
+          "moc": -0.02
+        },
+        "cause": "Cold grave mist chills the Kiếp Trúc border"
+      }
+    },
+    {
+      "event_id": "swe_cr_1237_ngao_tuyet_phat_y_duel",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "ngao_tuyet",
+          "b": "phat_y",
+          "delta": -5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phat_y",
+          "good_kind": "artifact",
+          "delta": 0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1241_chuc_ha_phan_vu_silk_fire",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "chuc_ha",
+          "b": "phan_vu",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "chuc_ha",
+          "good_kind": "special",
+          "delta": 0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1244_nam_pho_yen_quang_ferry",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "nam_pho",
+          "b": "yen_quang",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nam_pho",
+          "good_kind": "herb",
+          "delta": 0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1248_minh_loan_vong_trieu_bells",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "minh_loan",
+          "b": "vong_trieu",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "minh_loan",
+          "good_kind": "artifact",
+          "delta": -0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1252_ho_lam_vu_an_mist",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "ho_lam",
+          "b": "vu_an",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "vu_an",
+          "good_kind": "herb",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1105,
+        "d_density": -0.01,
+        "push": {
+          "moc": -0.02
+        },
+        "cause": "Containment mist lingers over Thủy Ma Village"
+      }
+    },
+    {
+      "event_id": "swe_cr_1257_nhan_van_nhan_tran_marsh",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "nhan_van",
+          "b": "nhan_tran",
+          "delta": 4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nhan_van",
+          "good_kind": "talisman",
+          "delta": -0.06,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1263_bach_vu_truc_thuc_canopy",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "bach_vu",
+          "b": "truc_thuc",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "truc_thuc",
+          "good_kind": "herb",
+          "delta": -0.12,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1271_hong_lo_suong_tung_north",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "hong_lo",
+          "b": "suong_tung",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hong_lo",
+          "good_kind": "ore",
+          "delta": 0.12,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1276_cuu_cao_muc_van_steppe",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "cuu_cao",
+          "b": "muc_van",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "muc_van",
+          "good_kind": "beast",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1280_continental_vein_shift",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "hoa_tinh",
+          "b": "cung_tinh",
+          "delta": -6
+        },
+        {
+          "a": "hoa_tinh",
+          "b": "thien_xu",
+          "delta": -5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "cung_tinh",
+          "good_kind": "talisman",
+          "delta": 0.16,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1328,
+        "d_density": -0.01,
+        "push": {
+          "kim": 0.02
+        },
+        "cause": "1280 northern plateau leyline tremor ripples across the vein"
+      }
+    },
+    {
+      "event_id": "swe_cr_1288_le_tuyen_spring_blight",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "le_tuyen",
+          "b": "thu_phan",
+          "delta": -6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_tuyen",
+          "good_kind": "pill",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1300_continental_middle_sect_league",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "phat_y",
+          "b": "chan_kim",
+          "delta": 8
+        },
+        {
+          "a": "phat_y",
+          "b": "thoi_tinh",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "phat_y",
+          "good_kind": "ore",
+          "delta": -0.1,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1312_ancient_ruin_starfall_vault",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "tam_kiem",
+          "b": "ngao_tuyet",
+          "delta": -6
+        },
+        {
+          "a": "tam_kiem",
+          "b": "le_hoa",
+          "delta": 4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "ngao_tuyet",
+          "good_kind": "artifact",
+          "delta": 0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 1262,
+        "d_density": 0.02,
+        "push": {
+          "kim": 0.02,
+          "thuy": 0.01
+        },
+        "cause": "Re-sealing the exposed Ice-Sword Vault leaves frost-metal resonance"
+      }
+    },
+    {
+      "event_id": "swe_cr_1325_continental_demonic_tide",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "da_quang",
+          "b": "hoa_cai",
+          "delta": -10
+        },
+        {
+          "a": "hong_dau",
+          "b": "hoa_cai",
+          "delta": -8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "hoa_cai",
+          "good_kind": "pill",
+          "delta": 0.18,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_cr_1345_continental_golden_tide",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "le_hoa",
+          "b": "muc_van",
+          "delta": 10
+        },
+        {
+          "a": "cuu_cao",
+          "b": "suong_tung",
+          "delta": 8
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "le_hoa",
+          "good_kind": "special",
+          "delta": -0.14,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": {
+        "place": 184,
+        "d_density": 0.03,
+        "push": {
+          "thuy": 0.02,
+          "moc": 0.01
+        },
+        "cause": "1345 Century Spirit-Tide gently enriches the northern middle houses"
+      }
+    },
+    {
+      "event_id": "swe_ex_phu_lien_kieu_1217_ket_dan",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thuy_vi",
+          "b": "tung_dao",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thuy_vi",
+          "good_kind": "herb",
+          "delta": -0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_ta_quy_yen_1276_nguyen_anh",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "lac_ha",
+          "b": "nam_pho",
+          "delta": 6
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "nam_pho",
+          "good_kind": "talisman",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_nguy_minh_giam_1280_nguyen_anh",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_bao",
+          "b": "lac_ha",
+          "delta": 5
+        },
+        {
+          "a": "thien_bao",
+          "b": "thien_xu",
+          "delta": 4
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_bao",
+          "good_kind": "special",
+          "delta": -0.1,
+          "duration_seasons": 4
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_doan_thuong_hi_1267_nguyen_anh",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thien_bao",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": -0.08,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_mac_kinh_trap_1214_ket_dan",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "thien_xu",
+          "b": "thinh_vu",
+          "delta": -5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "thien_xu",
+          "good_kind": "ore",
+          "delta": -0.06,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    },
+    {
+      "event_id": "swe_ex_ho_tieu_dam_1274_nguyen_anh",
+      "branch_id": "default",
+      "sect_relations": [
+        {
+          "a": "bang_tam",
+          "b": "tran_sa",
+          "delta": 5
+        }
+      ],
+      "market_shock": [
+        {
+          "sect": "bang_tam",
+          "good_kind": "herb",
+          "delta": -0.1,
+          "duration_seasons": 3
+        }
+      ],
+      "reveal_places": [],
+      "place_scar": null
+    }
+  ],
+  "person_lines": {
+    "vi": {
+      "tham_chieu_anh": {
+        "greet": {
+          "first_meeting": [
+            "Góc nhật thực trên đài Bắc Thần chẳng che nổi bước chân khách lạ. {self} là Thẩm Chiếu Ảnh, {you} từ phương nào ghé qua {place}?"
+          ],
+          "accept": [
+            "Ánh sáng và bóng râm ở {place} đều có quy luật cả. {you} đứng ngay vạch cân bằng thế kia, hẳn có chuyện cần bàn.",
+            "Mặt trời hôm nay hơi nghiêng bóng. {you} tới đúng lúc {self} vừa tính xong một góc trận mới."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Dưới bóng nhật thực, chẳng tin đồn nào lọt qua mắt kính Bắc Thần: {rumour}. {you} giữ lấy mà tính nước cờ sau.",
+            "Ngoài gió bắc thổi về một tin đáng cân nhắc: {rumour}. Người nhìn nửa sáng nửa tối mới thấy hết chân tướng, {you} nhớ kỹ nhé."
+          ]
+        }
+      },
+      "bach_ngung_lo": {
+        "greet": {
+          "first_meeting": [
+            "Băng trên mặt hồ {place} còn mỏng lắm, {you} bước nhẹ thôi kẻo nứt vân trận của {self}."
+          ],
+          "accept": [
+            "Sương mới đọng đầu ngọn cỏ ở {place} thật tĩnh. {you} đứng lại uống chén trà ấm trước khi đi tiếp đi.",
+            "Tay {self} còn dính bụi băng, không tiện thi lễ rườm rà. Gặp {you} bình an là tốt rồi."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Sương đêm kết trên mặt hồ truyền lại một tin lạnh buốt: {rumour}. {you} đi đường nhớ giữ ấm lòng mình.",
+            "Người qua lại Hàn Giao Chử rỉ tai nhau chuyện này: {rumour}. {self} ghi lại trên băng rồi mới kể riêng cho {you} nghe đấy."
+          ]
+        }
+      },
+      "trieu_xich_ha": {
+        "greet": {
+          "first_meeting": [
+            "Ha! Ráng chiều ở {place} vừa bốc lửa là có khách tới. {self} là Triệu Xích Hà, {you} có dám đỡ thử một đường kiếm không?"
+          ],
+          "accept": [
+            "Đứng lề mề làm gì, {you}! Kiếm của {self} hôm nay nóng tay lắm rồi, có chuyện gì nói nhanh đi!",
+            "Gặp {you} ở {place} đúng lúc ráng đỏ lên đẹp nhất. Đừng giữ khách sáo với {self} làm gì."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Nghe đám đệ tử ngoài bãi tập kháo nhau náo nhiệt lắm: {rumour}. Máu {self} nghe xong là muốn vác kiếm lên đường ngay rồi, {you} thấy sao?",
+            "Tin mới nóng hổi như lò rèn Lạc Hà đây, {you}: {rumour}. Có biến thì gọi {self} một tiếng nhé!"
+          ]
+        }
+      },
+      "to_cam_loan": {
+        "greet": {
+          "first_meeting": [
+            "Tiếng chuông Ngô Đồng còn vương trong gió {place}. {self} là Tô Cẩm Loan của Phượng Minh Cung, xin hỏi {you} có nghe ra nhịp Thiều cổ không?"
+          ],
+          "accept": [
+            "Gặp lại {you} giữa chốn {place}, thật khiến người ta muốn xoay một nhịp quạt phượng đón khách tri âm.",
+            "Lửa lò phương nam chẳng bao giờ tắt, cũng như lòng hiếu khách của {self} dành cho {you}."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Khách thương từ Châu Đan Huyệt vừa mang về một khúc tin lạ: {rumour}. {you} nghe rồi có thấy lòng rộn ràng không?",
+            "Sau bức rèm son Phượng Minh, chuyện thiên hạ xoay vần như điệu múa bảy nhịp: {rumour}. {self} kể riêng cho {you} liệu đường."
+          ]
+        }
+      },
+      "tan_tuyet_cam": {
+        "greet": {
+          "first_meeting": [
+            "Cầm mai gặp gió tuyết mới ngân tiếng trong. {self} là Tần Tuyết Cầm, {you} tới {place} là tìm sự bình yên hay mang theo gió bão?"
+          ],
+          "accept": [
+            "Mời {you} ngồi nghe hết một đoạn băng cầm ở {place}. Lòng người nóng nảy quá thì dễ đứt dây lắm.",
+            "Ngoài ải bắc tuyết rơi trắng xóa, có {you} ghé qua trò chuyện cũng đỡ phần quạnh hiu."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Sứ giả qua đèo tuyết vừa gửi lại một dòng tin trầm lặng: {rumour}. {you} chớ vội tin lời đồn thổi ngoài chợ.",
+            "Dưới dây đàn lạnh của {self}, tiếng gió từ biên ải truyền về chuyện này: {rumour}. Mong {you} giữ vững tâm tĩnh."
+          ]
+        }
+      },
+      "tong_hong_tu": {
+        "greet": {
+          "first_meeting": [
+            "Đừng sợ mấy khóm hồng đậu có gai quanh {place}, {you} à. {self} là Tống Hồng Tụ, chén trà này không pha độc đâu."
+          ],
+          "accept": [
+            "Cười một tiếng rồi uống trà với {self} đi, {you}. Người chính đạo gặp {self} mà mặt cứ căng như dây cung mãi sao?",
+            "Gió rừng Tiêu Vũ hôm nay thơm mùi hoa đậu lắm. {you} tìm {self} có chuyện mua bán hay tâm sự?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Chợ đêm ven sông Yên Kiều mới râm ran tin này, {you} nghe thử xem: {rumour}. Ai thật ai giả, uống hết chén trà là rõ.",
+            "Khách buôn đi qua giàn đậu thứ hai vừa bỏ lại một lời nhắn thú vị: {rumour}. {self} chẳng giấu {you} làm gì."
+          ]
+        }
+      },
+      "dam_da_hoa": {
+        "greet": {
+          "first_meeting": [
+            "Dạ Quang Môn hành sự lấy nợ trả nợ. {self} là Đàm Dạ Hỏa. Nếu {you} không mang oán nợ trên lưng, cứ đi thẳng qua {place}."
+          ],
+          "accept": [
+            "Đêm cát Cô Yên lạnh lắm, giữ vững ngọn đuốc trên tay đi, {you}. Có việc gì đáng nói thì mở lời.",
+            "Gặp {you} giữa {place}, {self} mừng là lưỡi đao hôm nay chưa phải rút khỏi vỏ."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Đội kỵ đêm ngoài trấn Đà Linh vừa báo về một tin chẳng lành: {rumour}. {you} đi qua sa mạc nhớ giữ chặt túi nước.",
+            "Trên đường cát không có tin nào miễn phí, nhưng với {you} thì {self} nói thẳng: {rumour}."
+          ]
+        }
+      },
+      "to_mo_van": {
+        "greet": {
+          "first_meeting": [
+            "Xin lỗi, mực bùa trên tay {self} chưa khô hết! {self} là Tô Mộ Vân, {you} chờ {self} đặt bút xong nét cuối ở {place} nhé."
+          ],
+          "accept": [
+            "{you} xem màu ráng chiều đọng trên lá bùa này đẹp không? {self} thử vẽ mãi mà vẫn thiếu một hơi ấm nữa.",
+            "Gặp {you} ở {place} thật hay, {self} vừa vẽ xong một xấp bùa mới để thử nghiệm!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Mấy sư huynh dưới chân cầu mây vừa truyền lên một tin lạ lắm, {you} ạ: {rumour}. Lạ thật, chẳng biết bùa nào chép kịp chuyện thế gian!",
+            "Khi {self} đứng phơi bùa ngoài gió chiều, nghe phong thanh có chuyện này: {rumour}. {you} nhớ cẩn thận nhé!"
+          ]
+        }
+      },
+      "khuong_truc_kiem": {
+        "greet": {
+          "first_meeting": [
+            "Thiên Xu Chấp Pháp không thiên vị bất kỳ ai, kể cả kẻ quen. {self} là Khương Trực Kiếm, {you} đến {place} làm gì?"
+          ],
+          "accept": [
+            "Đứng thẳng người lên nói chuyện, {you}. {self} ghét nhất kiểu vòng vo che giấu ở {place}.",
+            "Kiếm của {self} chỉ hỏi một điều: phải hay trái? {you} có chuyện minh bạch thì cứ nói."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Trạm tuần tra Thạch Quyền Phong vừa lập án ghi nhận một việc: {rumour}. {you} làm gì cũng đừng để vướng vào luật tông.",
+            "Có tin mới truyền qua cửa ải chấp pháp, {you} nghe rõ nhé: {rumour}. Kẻ ngay thẳng chẳng việc gì phải né tránh."
+          ]
+        }
+      },
+      "lam_thuy_uyen": {
+        "greet": {
+          "first_meeting": [
+            "Suỵt, con báo sương sau lưng {self} không ưa mùi sát khí đâu. {self} là Lâm Thúy Uyển, {you} thu bớt mũi nhọn lại khi vào {place} nhé."
+          ],
+          "accept": [
+            "Bầy hạc xanh trên cành vừa gọi tên khách quen rồi kìa. {you} bước chậm lại đi cùng {self} một đoạn.",
+            "Ở {place} này, linh thú còn biết giữ lời hứa hơn khối kẻ tu đạo. {you} có chuyện gì cứ nói thẳng."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Đàn chim rừng Thanh Loan sáng nay bay loạn hướng, báo về một tin không yên: {rumour}. {you} nhớ để mắt tới bầy thú dọc đường.",
+            "Thợ săn ngoài rìa rừng vừa buông lời đồn này: {rumour}. Nếu ai dám đặt bẫy sắt trong núi, {self} không bỏ qua đâu, {you} ạ."
+          ]
+        }
+      },
+      "ve_tinh_han": {
+        "greet": {
+          "first_meeting": [
+            "Ánh sao Bắc Thần chiếu rọi điều ước ngàn năm, không dung nửa lời dối trá. {self} là Vệ Tinh Hàn, xin hỏi {you} tới {place} có việc gì?"
+          ],
+          "accept": [
+            "Canh trực suốt ba trăm năm trên đỉnh đá, ít khi gặp người giữ đúng hẹn như {you}. Mời nói.",
+            "Quyển sổ ước định ở {place} vẫn còn trang trắng. {you} mang theo việc gì đến?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Bản tấu từ các trạm biên giới vừa gửi về Bắc Thần Điện: {rumour}. {you} hãy cân nhắc trọng lượng của từng bước đi.",
+            "Dưới ánh sao khuya, không điều ước nào che giấu được biến động thế cục: {rumour}. {self} tin {you} biết cách chọn đúng."
+          ]
+        }
+      },
+      "ngu_tich_nguyet": {
+        "greet": {
+          "first_meeting": [
+            "Bóng trăng trên mặt hồ Hạo Nguyệt phản chiếu trăm hướng, khó phân thực hư. {self} là Ngu Tịch Nguyệt, chào {you} ghé thăm {place}."
+          ],
+          "accept": [
+            "Con nước triều đêm nay lên sớm hơn nửa khắc. {you} đứng ở đây đúng lúc lắm, có chuyện gì nói khẽ thôi.",
+            "Gương bạc của {self} vừa lau sạch bụi sương. {you} có muốn soi thử vận mệnh hay hỏi chuyện thế gian?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Gợn sóng ngầm dưới đáy hồ Hạo Nguyệt báo cho {self} một điềm lạ: {rumour}. {you} đừng xem nhẹ những thay đổi nhỏ nhặt.",
+            "Khách đi thuyền đêm qua Hàm Nguyệt Trang kể lại chuyện này: {rumour}. Đã đến tai {self} thì chẳng phải lời đồn suông đâu, {you}."
+          ]
+        }
+      },
+      "ha_trieu_dao": {
+        "greet": {
+          "first_meeting": [
+            "Ha ha! Gió biển thổi bay hết lễ nghi rườm rà rồi! {self} là Hạ Triều Dao ở Lãng Đào Môn, {you} lên thuyền hay đứng bờ ở {place}?"
+          ],
+          "accept": [
+            "Sóng Cửu Khúc hôm nay đánh mạnh lắm, hợp để uống rượu lớn! {you} mang tin vui hay tin bão tới cho {self} thế?",
+            "Đứng vững chân trên boong tàu chưa, {you}? Có việc gì cứ hét to cho át tiếng sóng!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Thủy thủ bến chín khúc vừa cập bờ la ầm lên chuyện này: {rumour}. Nghe mà ngứa tay muốn giong buồm ra khơi ngay, {you} ạ!",
+            "Ngoài bãi đá ngầm mới có sóng lạ đưa tin về: {rumour}. Đi biển thì không được bỏ bạn giữa dòng, {you} nhớ kỹ nhé!"
+          ]
+        }
+      },
+      "hua_thanh_dao": {
+        "greet": {
+          "first_meeting": [
+            "Hoa đào trước am nở chậm hơn năm ngoái ba ngày. {self} là Hứa Thanh Đào, mời {you} vào {place} uống chén trà hoa đào cho tĩnh tâm."
+          ],
+          "accept": [
+            "Đừng vội vàng làm gì, {you}. Một hạt giống nảy mầm còn cần chờ đủ mưa xuân, chuyện đạo cũng thế thôi.",
+            "Thấy {you} khí sắc tươi tỉnh ghé thăm {place}, lòng {self} cũng vui như thấy cành đào ra nụ mới."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Người hái thuốc từ khe núi bắc gửi về một tin khiến {self} trăn trở mãi: {rumour}. {you} đi qua vùng ấy hãy giữ lấy lòng nhân.",
+            "Gió xuân thổi qua vườn đào mang theo lời bàn tán từ phương xa: {rumour}. Thuốc hay cần đúng thời, tin dữ cần người hóa giải, {you} ạ."
+          ]
+        }
+      },
+      "do_thanh_tieu": {
+        "greet": {
+          "first_meeting": [
+            "Suỵt... lò thuốc vừa dịu lửa theo tiếng sáo rồi. {self} là Đỗ Thanh Tiêu, chào {you} ghé {place}."
+          ],
+          "accept": [
+            "{you} nghe thử khoảng lặng giữa hai nhịp sáo xem, lúc ấy dược hương mới thật sự quyện vào nhau đấy.",
+            "Đầu tóc {self} còn ám mùi khói thông, {you} đừng chê nhé. Hôm nay {you} cần hỏi thuốc gì nào?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Lúc {self} đi nhặt vỏ thông khô sau nhà kho, nghe mấy sư tỷ thì thầm chuyện này: {rumour}. {you} đừng kể là nghe từ {self} nhé!",
+            "Khách tới lấy đan dược vừa nhắc một tin ngoài núi: {rumour}. Nghe mà thương cho những nơi thiếu thuốc quá, {you} ạ."
+          ]
+        }
+      },
+      "cu_van_do": {
+        "greet": {
+          "first_meeting": [
+            "Đường mòn trong mây ở {place} dễ lạc lắm đấy! {self} là Cù Vân Đồ ở Vân Khởi Quán, {you} có muốn xem bản đồ mới vẽ không?"
+          ],
+          "accept": [
+            "Giày rơm của {self} vừa dẫm qua ba ngọn núi sương về tới {place} đây. {you} đi đâu cho {self} dò đường giúp một đoạn nào!",
+            "Mực khói vẫn còn ấm túi, gặp {you} là lại có chuyện hay để ghi vào góc bản đồ rồi."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Trên đường vẽ địa mạch dọc Thanh Loan Lĩnh, {self} nghe bà con kể chuyện này: {rumour}. Chỗ nào đường sạt hay có biến, {self} đánh dấu hết rồi!",
+            "Người gánh củi trong sương vừa báo lại một tin đáng chú ý, {you} nhé: {rumour}. Đi đường núi nhớ tránh những khe nứt mới."
+          ]
+        }
+      },
+      "tong_mac_tinh": {
+        "greet": {
+          "first_meeting": [
+            "Mực Họa Tinh Đường vẽ sao trên lụa đen không bao giờ phai dưới mưa. {self} là Tống Mặc Tinh, xin hỏi {you} tới {place} xem tranh hay hỏi tinh tượng?"
+          ],
+          "accept": [
+            "Ngọn đèn dầu trên bàn vẽ của {self} cháy đều lắm. {you} đứng qua một bên tránh che ánh sao nhé.",
+            "Quỹ đạo Bắc Đẩu tuần này lệch nhẹ nửa phân rồi, {you} tới đúng lúc {self} cần người đối chiếu sổ cũ."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Bút lông chấm mực phát sáng dưới trăng vừa chỉ ra một biến động từ phương bắc: {rumour}. {you} đừng xem thường dấu hiệu trời đất.",
+            "Thương nhân chở muội thông về Mặc Yên Diêu mang theo tin này: {rumour}. Mong các trung tông kịp phòng bị, {you} ạ."
+          ]
+        }
+      },
+      "vuong_kim_tri": {
+        "greet": {
+          "first_meeting": [
+            "Khoan đã, để {self} soi thử dấu sáp trên túi hành trang xem có phải hàng thật không đã! {self} là Vương Kim Tri, chào {you} tới {place}."
+          ],
+          "accept": [
+            "Hôm nay ở {place} có vài món đồ cổ khá thú vị đấy, {you} muốn bàn chuyện làm ăn hay dò giá chợ?",
+            "Người ngay thẳng như {you} vào sảnh đấu giá thật hiếm, để {self} mời trà ngon trước nhé!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Bàn tính vàng của Thiên Bảo Trai vừa gõ ra một tin đồn đáng giá trăm linh thạch đây, {you}: {rumour}. Đừng để mấy tên cò mồi lừa nhé!",
+            "Dưới dấu sáp niêm phong mới gửi tới Vật Hoa Thị, có chuyện này đang âm ỉ: {rumour}. {you} giữ lấy mà mặc cả cho khéo."
+          ]
+        }
+      },
+      "ninh_da_dang": {
+        "greet": {
+          "first_meeting": [
+            "Bến tối không đèn thì dễ trượt chân xuống sông lắm, khách quan à. {self} là Ninh Dạ Đăng, {you} trả công một bát mì nóng hay hỏi đường qua {place}?"
+          ],
+          "accept": [
+            "Hì hì, giày {self} lúc nào cũng buộc sẵn dây rồi! {you} cần qua đò đêm hay nghe quẻ bóng đèn nào?",
+            "Gặp lại {you} ở {place} mà vẫn bình an vô sự là may lắm rồi đấy!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Ngọn đèn dầu vớt xác thuyền của {self} vừa lắc lư báo tin từ hạ lưu: {rumour}. {you} đi phà đêm nhớ nhìn kỹ mặt người lái đò đấy!",
+            "Đám phu khuân vác bến Thủy Khẩu xì xào suốt đêm chuyện này: {rumour}. Tin vỉa hè thôi mà đôi khi chuẩn hơn cả cáo thị đại tông, {you} nhé!"
+          ]
+        }
+      },
+      "sa_kinh_nhi": {
+        "greet": {
+          "first_meeting": [
+            "Nghe thấy tiếng sóng vỗ từ phía ngoài bãi Tình Sa không? {self} là Sa Kình Nhi, {you} từ đất liền tới {place} chơi à?"
+          ],
+          "accept": [
+            "Tóc {self} còn ướt nước biển mặn chát đây này! {you} đứng lại kể {self} nghe chuyện phía bên kia chân trời đi.",
+            "Mộ cá voi đêm qua yên ắng lắm. {you} tới {place} làm bạn với {self} một lát không?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Lúc {self} lặn xuống rãnh sâu nghe tiếng biển, có luồng dòng chảy mang theo tin từ xa: {rumour}. Biển rộng lắm, chuyện gì cũng có thật, {you} ạ!",
+            "Thuyền đánh cá ngoài Bình Thủy Môn vừa vớt được tin này đem về: {rumour}. Chẳng biết phía bên kia đại dương có gió to không nữa!"
+          ]
+        }
+      },
+      "tham_tich_vu": {
+        "greet": {
+          "first_meeting": [
+            "Dưới tán ô trúc đốm, mưa rơi chẳng ướt nổi vạt áo, tin tức cũng khó lọt khỏi tai. {self} là Thẩm Tịch Vũ, chào {you} tại {place}."
+          ],
+          "accept": [
+            "Khách bước vào tửu lâu không cầm ô dưới trời mưa thường mang tâm sự nặng lắm. {you} ngồi xuống góc khuất đi.",
+            "Sổ mật của Thính Vũ ghi tên hàng ngàn kẻ qua đường, may thay tên {you} vẫn nằm ở trang an toàn."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Mảnh giấy cuộn trong nan ô trúc vừa báo một biến động mới: {rumour}. {you} biết sớm một khắc là giữ được một đường lui.",
+            "Tiếng mưa trên mái ngói phương nam đưa tin về khá rõ, {you} nghe kỹ nhé: {rumour}. Đừng để người vô tội kẹt giữa hai làn đao."
+          ]
+        }
+      },
+      "sam_man_dang": {
+        "greet": {
+          "first_meeting": [
+            "Ơ kìa, sao {you} lại đi lạc vào chỗ cất giấu của {self} ở {place}? {self} là Sầm Mạn Đằng—đừng có mang bẫy sắt vào đây đấy!"
+          ],
+          "accept": [
+            "Con chồn bạc nhỏ vừa thò mũi ra ngửi tay {you} kìa! Nó thích người không mùi sát khí lắm.",
+            "Ngủ trên xà nhà chuồng chồn mát hơn điện lớn nhiều! {you} có đem theo quả rừng nào cho lũ nhỏ không?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Mấy con chồn bạc chạy từ sườn núi bên kia về báo cho {self} chuyện lạ lắm: {rumour}. {you} nhớ đừng tin lời bọn buôn thú nhé!",
+            "Bác tiều phu ngoài rìa Thanh Loan Lĩnh vừa ghé qua kể tin này: {rumour}. Nếu rừng có biến là {self} dắt cả đàn lánh trước!"
+          ]
+        }
+      },
+      "diep_suong_ngai": {
+        "greet": {
+          "first_meeting": [
+            "Nhẹ bước một chút kẻo giật mình con ngài sương trên vai {self} nhé. {self} là Diệp Sương Ngải, chào {you} ghé thăm ruộng thuốc ở {place}."
+          ],
+          "accept": [
+            "Sương trong thung lũng ẩm ướt thật, nhưng chính hơi lạnh này giữ cho linh chi không héo úa. {you} có cần thảo dược gì không?",
+            "Con ngài sương hôm nay sáng dịu lắm, xem ra nó quý khí tức bình hòa của {you} đấy."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Người tị nạn mới được đưa tới y xá ngoài Thải Chi Cốc kể lại một chuyện buồn: {rumour}. {self} chỉ mong kịp ủ thêm thuốc cứu người.",
+            "Gió ẩm từ cửa sông mang theo lời đồn này tới vườn thuốc, {you} ạ: {rumour}. Xin đừng để chiến sự làm hỏng mùa linh chi."
+          ]
+        }
+      },
+      "nguy_minh_giam": {
+        "greet": {
+          "first_meeting": [
+            "Trên sàn đấu giá Thiên Bảo Trai, thứ gì cũng có giá, chỉ trừ lòng tự trọng của người định giá. {self} là Ngụy Minh Giám, {you} tới {place} định giá món nào?"
+          ],
+          "accept": [
+            "Sổ sách ghi gì mặc kệ, mắt {self} nhìn sai một viên linh thạch cũng không chịu đâu! {you} có món hàng thật nào đưa ra đây.",
+            "Ở {place} này ai cũng muốn làm vừa lòng chưởng môn, riêng {self} chỉ tin vào cân đo chính xác. {you} thấy đúng không?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Lần theo mấy dòng ghi chú mực đỏ sau trang cuối sổ kho, {self} phát hiện ra chuyện này: {rumour}. {you} đừng tưởng mặt hàng nào trên sạp cũng sạch sẽ!",
+            "Khách đấu giá từ các đại tông vừa xì xào một tin làm giá ngọc dao động mạnh: {rumour}. Muốn không bị hớ thì nghe cho kỹ, {you} ạ."
+          ]
+        }
+      }
+    },
+    "en": {
+      "tham_chieu_anh": {
+        "greet": {
+          "first_meeting": [
+            "Not even the eclipse angle atop Bắc Thần Terrace hides an unannounced guest. I am Thẩm Chiếu Ảnh—{vocative_lead}what wind brings you to {place}?"
+          ],
+          "accept": [
+            "Both light and shadow in {place} keep their own measure. {vocative_lead}you stand right on the balance line—speak what you came for.",
+            "The sun casts a sharp half-shadow today. {vocative_lead}you arrived just as I finished calibrating a new array angle."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Beneath the eclipse lens, few whispers slip past Bắc Thần Hall: {rumour}. {vocative_lead}weigh both light and shadow before your next move.",
+            "Word has drifted down the northern winds: {rumour}. {vocative_lead}only eyes unafraid of the dark half will read it clearly."
+          ]
+        }
+      },
+      "bach_ngung_lo": {
+        "greet": {
+          "first_meeting": [
+            "The lake-ice at {place} is still thin today—{vocative_lead}tread lightly so you do not crack my frost-lattice diagrams."
+          ],
+          "accept": [
+            "Fresh rime settles quietly along {place}. {vocative_lead}pause and share a cup of warm tea before braving the wind.",
+            "My hands are still dusted with frost crystals, so forgive the brief salute. {vocative_lead}it eases my heart to see you well."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Night rime over the frozen shoals carried a sharp whisper: {rumour}. {vocative_lead}keep your warmth guarded on the road ahead.",
+            "Travelers passing Hàn Giao Shoal murmur quietly: {rumour}. {vocative_lead}do not mistake stillness for calm."
+          ]
+        }
+      },
+      "trieu_xich_ha": {
+        "greet": {
+          "first_meeting": [
+            "Hah! The twilight clouds over {place} just caught fire, and right on cue a visitor arrives. I'm Triệu Xích Hà—{vocative_lead}care to test one stance of my sword?"
+          ],
+          "accept": [
+            "{vocative_lead}don't stand on ceremony with me! My blade's already itching—tell me what brings you here!",
+            "{vocative_lead}good timing meeting you at {place} right as the sunset glow crests. Speak straight!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "The sparring yards are buzzing with hot word: {rumour}. {vocative_lead}my fingers itch for my hilt just hearing it—what do you make of it?",
+            "Fresh off the Lạc Hà riverfront, {vocative_lead}hear this: {rumour}. If sparks fly, don't leave me out!"
+          ]
+        }
+      },
+      "to_cam_loan": {
+        "greet": {
+          "first_meeting": [
+            "The echo of Wutong bells still lingers across {place}. I am Tô Cẩm Loan of Phượng Minh Palace—{vocative_lead}can your ear catch the ancient Shao cadence?"
+          ],
+          "accept": [
+            "{vocative_lead}meeting you again at {place} makes me want to turn my phoenix fan in greeting. Come, don't stand outside the pavilion light.",
+            "Our southern fires never dim, and neither does my welcome. {vocative_lead}what errands carry you today?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Envoys from Đan Huyệt brought back a lively turn of news: {rumour}. {vocative_lead}how does that cadence strike your ear?",
+            "Behind the Vermilion Pavilion screens, events turn like the Seventh Movement: {rumour}. {vocative_lead}keep an eye on the embers."
+          ]
+        }
+      },
+      "tan_tuyet_cam": {
+        "greet": {
+          "first_meeting": [
+            "A frost-plum zither only rings clear when tested by winter wind. I am Tần Tuyết Cầm—{vocative_lead}do you bring quiet or storm to {place}?"
+          ],
+          "accept": [
+            "{vocative_lead}stay long enough to hear one gentle measure at {place}. Hasty hearts snap strings far too easily.",
+            "Snow lies heavy along the northern passes; {vocative_lead}your company softens the chill."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Envoys crossing the glacier pass left a sober report: {rumour}. {vocative_lead}weigh it calmly before acting.",
+            "Along the lower strings, winter winds carry word: {rumour}. {vocative_lead}may your Dao Heart stay unshaken."
+          ]
+        }
+      },
+      "tong_hong_tu": {
+        "greet": {
+          "first_meeting": [
+            "No need to eye the red-bean thorns around {place} so warily. I am Tống Hồng Tụ—{vocative_lead}this pot of tea has no venom in it, I promise."
+          ],
+          "accept": [
+            "{vocative_lead}smile and drink a cup with me. Why do righteous visitors always stiffen like drawn bows at my table?",
+            "The Tiêu Vũ breeze smells sweet today. {vocative_lead}do you bring night-market trade or quiet talk?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "The night-market along Yên Kiều is humming with a delicious whisper: {rumour}. {vocative_lead}see if you can tell the thorns from the blossom.",
+            "Peddlers passing the Second Trellis left word: {rumour}. {vocative_lead}I keep no secrets from guests bold enough to share my tea."
+          ]
+        }
+      },
+      "dam_da_hoa": {
+        "greet": {
+          "first_meeting": [
+            "Dạ Quang Gate settles every debt in kind. I am Đàm Dạ Hỏa—{vocative_lead}if your ledger is clean, you may walk {place} in peace."
+          ],
+          "accept": [
+            "The Cô Yên desert turns biting after dusk. {vocative_lead}keep your torch high and speak what weighs on you.",
+            "{vocative_lead}meeting you at {place} spares me another night drawing steel over crooked tolls."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Night-watch riders outside Đà Linh Town just brought grim word: {rumour}. {vocative_lead}guard your water-skins if you cross the dunes.",
+            "Nothing on the sand road comes free, yet to you I'll speak plain: {rumour}."
+          ]
+        }
+      },
+      "to_mo_van": {
+        "greet": {
+          "first_meeting": [
+            "Careful—my talisman ink hasn't dried yet! I'm Tô Mộ Vân; {vocative_lead}give me one breath to finish this dusk-stroke at {place}."
+          ],
+          "accept": [
+            "{vocative_lead}look at how the evening glow clings to this brush-line—still not quite bright enough, though I'm getting closer!",
+            "{vocative_lead}how lovely running into you at {place} right after I finished a fresh batch of cloud-talismans!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Disciples crossing the Cloud Bridge just brought up curious word: {rumour}. {vocative_lead}the world shifts faster than ink dries!",
+            "While airing my sheets in the sunset breeze, I caught a whisper: {rumour}. {vocative_lead}keep watch along your road!"
+          ]
+        }
+      },
+      "khuong_truc_kiem": {
+        "greet": {
+          "first_meeting": [
+            "Thiên Xu Law Enforcement bends for no favor, old friend or stranger. I am Khương Trực Kiếm—{vocative_lead}state your business at {place}."
+          ],
+          "accept": [
+            "{vocative_lead}stand straight and speak plainly. Crooked excuses grate on my ears at {place}.",
+            "My iron blade asks only one question: right or wrong? {vocative_lead}if your errand is honest, lay it out."
+          ]
+        },
+        "news": {
+          "accept": [
+            "The Thạch Quyền Peak patrol log just entered a fresh report: {rumour}. {vocative_lead}keep your own conduct square.",
+            "Word came through the Law Enforcement gate: {rumour}. {vocative_lead}an upright cultivator has nothing to dodge."
+          ]
+        }
+      },
+      "lam_thuy_uyen": {
+        "greet": {
+          "first_meeting": [
+            "Quiet—my mist-leopard behind me dislikes sharp killing intent. I am Lâm Thúy Uyển; {vocative_lead}sheathe your edge while walking {place}."
+          ],
+          "accept": [
+            "The emerald cranes overhead called out before I even saw you. {vocative_lead}walk slower and keep pace awhile.",
+            "At {place}, wild spirit beasts keep cleaner faith than half the elders on the mountain. {vocative_lead}speak plainly."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Thanh Loan's flocks scattered before dawn with anxious cries: {rumour}. {vocative_lead}watch the forest trails carefully.",
+            "Woodland scouts brought back troubling word: {rumour}. {vocative_lead}anyone setting iron snares in these ridges will answer to me."
+          ]
+        }
+      },
+      "ve_tinh_han": {
+        "greet": {
+          "first_meeting": [
+            "Bắc Thần's starlight illuminates a thousand-year Compact and tolerates no falsehood. I am Vệ Tinh Hàn—{vocative_lead}what brings you to {place}?"
+          ],
+          "accept": [
+            "Across three centuries of lonely night watches, few visitors keep their word as cleanly. {vocative_lead}speak your mind.",
+            "The decree rolls at {place} leave room for honorable deeds. {vocative_lead}what matter rests before us?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Border dispatches reached Bắc Thần Hall tonight: {rumour}. {vocative_lead}measure every step against the Compact.",
+            "Under late starlight, even whispered shifts grow plain: {rumour}. {vocative_lead}I trust your judgment to choose cleanly."
+          ]
+        }
+      },
+      "ngu_tich_nguyet": {
+        "greet": {
+          "first_meeting": [
+            "Moonlight upon Hạo Nguyệt Lake throws a hundred reflections—hard to tell truth from mirage. I am Ngu Tịch Nguyệt; {vocative_lead}welcome to {place}."
+          ],
+          "accept": [
+            "Tonight's tide rose half a watch early. {vocative_lead}your arrival is well-timed—speak softly.",
+            "My silver mirror has just been cleared of lake mist. {vocative_lead}do you come seeking omens or worldly counsel?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Deep ripples beneath Hạo Nguyệt Lake betrayed an unsettling shift: {rumour}. {vocative_lead}never dismiss small tremors in the current.",
+            "Night-skiff passengers passing Hàm Nguyệt Manor brought word: {rumour}. {vocative_lead}if it reached my roof array, it is no idle rumour."
+          ]
+        }
+      },
+      "ha_trieu_dao": {
+        "greet": {
+          "first_meeting": [
+            "Haha! Sea gales blow stiff etiquette right overboard! I'm Hạ Triều Dao of Lãng Đào Gate—{vocative_lead}coming aboard or watching from the pier at {place}?"
+          ],
+          "accept": [
+            "The Nine-Bends swells are running fierce today—fine weather for bold spirits! {vocative_lead}do you bring fair news or a squall?",
+            "{vocative_lead}got your sea-legs under you? Speak up over the surf!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Oarsmen docking at the ninth bend shouted a wild tale ashore: {rumour}. {vocative_lead}makes me want to hoist sail on the spot!",
+            "Word rode in past the outer reefs: {rumour}. {vocative_lead}never leave a skiff behind when storm-tide rises!"
+          ]
+        }
+      },
+      "hua_thanh_dao": {
+        "greet": {
+          "first_meeting": [
+            "The peach blossoms before my cloister opened three days later than last spring. I am Hứa Thanh Đào—{vocative_lead}step into {place} for unhurried tea."
+          ],
+          "accept": [
+            "{vocative_lead}there is no call to hurry. Even a spirit seed waits on spring rain; the Dao asks the same patience.",
+            "{vocative_lead}seeing your spirit clear and steady at {place} gladdens me like fresh buds on an old bough."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Herb-gatherers from the northern ridges sent word that weighs on me: {rumour}. {vocative_lead}carry compassion if your road leads that way.",
+            "Spring wind through the peach orchard carried distant news: {rumour}. {vocative_lead}bitter herbs still heal when tended gently."
+          ]
+        }
+      },
+      "do_thanh_tieu": {
+        "greet": {
+          "first_meeting": [
+            "Shh... the elixir fire just settled to my flute cadence. I'm Đỗ Thanh Tiêu—{vocative_lead}welcome quietly to {place}."
+          ],
+          "accept": [
+            "{vocative_lead}listen to the pause between two bamboo notes—that's where the herbs truly blend.",
+            "My sleeves still smell of pine resin, so please excuse the soot. {vocative_lead}what remedy or talk brings you here?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "While gathering dry pine cones behind the sheds, I overheard senior sisters whispering: {rumour}. {vocative_lead}please don't say you heard it from me!",
+            "A traveler stopping for calming pills mentioned news from beyond the ridge: {rumour}. {vocative_lead}I hope the mountain clinics hold."
+          ]
+        }
+      },
+      "cu_van_do": {
+        "greet": {
+          "first_meeting": [
+            "Cloud-trails around {place} twist on anyone without a fresh map! I'm Cù Vân Đồ of Vân Khởi Abbey—{vocative_lead}care to glance at my latest ink-chart?"
+          ],
+          "accept": [
+            "My straw sandals just crossed three misty ridges back into {place}. {vocative_lead}where are you bound next?",
+            "My soot-ink case is still warm—{vocative_lead}meeting you always adds a worthy landmark to my margins."
+          ]
+        },
+        "news": {
+          "accept": [
+            "While surveying hidden veins along Thanh Loan Ridge, I heard folk speaking of this: {rumour}. {vocative_lead}I've already marked the risky passes!",
+            "Woodcutters emerging from the mist passed along timely word: {rumour}. {vocative_lead}watch your footing near any newly shifted fissures."
+          ]
+        }
+      },
+      "tong_mac_tinh": {
+        "greet": {
+          "first_meeting": [
+            "Họa Tinh ink holds its starlight fast even in driving rain. I am Tống Mặc Tinh—{vocative_lead}do you visit {place} for scrollcraft or celestial charts?"
+          ],
+          "accept": [
+            "My drafting lamp burns steady tonight. {vocative_lead}step beside the table so you don't shadow the Dipper line.",
+            "The northern leylines drifted a hair's breadth this week—{vocative_lead}you arrived right as I needed a clear-eyed witness."
+          ]
+        },
+        "news": {
+          "accept": [
+            "My lunar-lit star ink betrayed a tremor across the northern plateau: {rumour}. {vocative_lead}take heed before the array lines shift further.",
+            "Carters hauling pine soot from Mặc Yên Kiln brought word: {rumour}. {vocative_lead}I hope the middle houses prepare in time."
+          ]
+        }
+      },
+      "vuong_kim_tri": {
+        "greet": {
+          "first_meeting": [
+            "Hold on—let me check the wax seal on your satchel first! I'm Vương Kim Tri—{vocative_lead}welcome to {place}."
+          ],
+          "accept": [
+            "A few intriguing lots crossed {place} today. {vocative_lead}looking to appraise a curio or catch market gossip?",
+            "{vocative_lead}honest buyers are rare on any auction floor—let me pour you decent tea first!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Thiên Bảo's golden abacus just clicked out word worth a hundred Spirit Stones: {rumour}. {vocative_lead}don't let crooked brokers play you!",
+            "Beneath freshly stamped wax seals at Vật Hoa Market, whispers say: {rumour}. {vocative_lead}use it wisely at your next bargain."
+          ]
+        }
+      },
+      "ninh_da_dang": {
+        "greet": {
+          "first_meeting": [
+            "An unlit ferry landing makes for cold swimming, traveler. I'm Ninh Dạ Đăng—{vocative_lead}trading a hot bowl of noodles for safe passage through {place}?"
+          ],
+          "accept": [
+            "Hehe, my boots are already laced tight! {vocative_lead}need a night-crossing or a lantern-shadow omen?",
+            "{vocative_lead}seeing you still whole and breathing at {place} beats any good fortune charm!"
+          ]
+        },
+        "news": {
+          "accept": [
+            "My wreck-oil lantern flickered toward a shadow downstream: {rumour}. {vocative_lead}check the ferryman's lantern before stepping aboard after dark!",
+            "Dock porters at Thủy Khẩu muttered all night about this: {rumour}. {vocative_lead}riverfront gossip often beats Great Sect proclamations!"
+          ]
+        }
+      },
+      "sa_kinh_nhi": {
+        "greet": {
+          "first_meeting": [
+            "Can you hear the deep surf rolling in from Tình Sa? I'm Sa Kình Nhi—{vocative_lead}did you come all the way from inland to visit {place}?"
+          ],
+          "accept": [
+            "My hair is still dripping sea-salt! {vocative_lead}stay awhile and tell me what lies beyond the inland ridges.",
+            "The whale's grave lay quiet last night. {vocative_lead}will you keep me company at {place} for a bit?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "When I dived the deep trench at dawn, the sea-currents carried distant word: {rumour}. {vocative_lead}the ocean hides nothing forever!",
+            "Fishing boats outside Bình Thủy Gate hauled back a strange rumour: {rumour}. {vocative_lead}I wonder if storm-waves are rising farther out."
+          ]
+        }
+      },
+      "tham_tich_vu": {
+        "greet": {
+          "first_meeting": [
+            "Beneath a spotted-bamboo umbrella, rain spares the hem and whispers rarely escape my ear. I am Thẩm Tịch Vũ—{vocative_lead}welcome to {place}."
+          ],
+          "accept": [
+            "Anyone stepping into a southern inn unshielded from rain carries heavy business. {vocative_lead}take the quiet corner seat.",
+            "Thính Vũ's cipher ledgers hold ten thousand names; {vocative_lead}happily yours still rests on a safe page."
+          ]
+        },
+        "news": {
+          "accept": [
+            "A slip tucked inside my umbrella ribs brought fresh word: {rumour}. {vocative_lead}knowing one watch early buys one extra road out.",
+            "Rain across southern eaves beats out a clear dispatch: {rumour}. {vocative_lead}see that ordinary folk aren't caught between sect blades."
+          ]
+        }
+      },
+      "sam_man_dang": {
+        "greet": {
+          "first_meeting": [
+            "Hey—how did you wander into my hiding perch at {place}? I'm Sầm Mạn Đằng—{vocative_lead}you'd better not be carrying iron traps!"
+          ],
+          "accept": [
+            "Look, the silver marten kit just sniffed your sleeve! Wild things trust folk without iron scent.",
+            "The Marten Yard rafters beat stiff inner-gate halls any day! {vocative_lead}bring any wild berries for the kits?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "My silver martens scurried back from the far ridge with restless chatter: {rumour}. {vocative_lead}never trust poachers' promises!",
+            "A woodcutter along Thanh Loan Ridge just warned me: {rumour}. {vocative_lead}if trouble hits the trees, I'm moving the whole den deeper."
+          ]
+        }
+      },
+      "diep_suong_ngai": {
+        "greet": {
+          "first_meeting": [
+            "Step gently so you don't startle the pale frost-moth on my shoulder. I am Diệp Sương Ngải—{vocative_lead}welcome to the terraced beds at {place}."
+          ],
+          "accept": [
+            "The valley mist feels damp, yet this cool breath keeps our spirit-lingzhi fresh for sick-houses. {vocative_lead}do you seek remedies today?",
+            "My frost-moth glows steady and soft around you—{vocative_lead}it senses no harshness in your spirit."
+          ]
+        },
+        "news": {
+          "accept": [
+            "Riverfolk arriving at Thải Chi's sick-house brought heavy tidings: {rumour}. {vocative_lead}I only pray our herb stores last through winter.",
+            "Damp valley mist carried a troubling rumour from downstream: {rumour}. {vocative_lead}spare a thought for the clinics if strife spreads."
+          ]
+        }
+      },
+      "nguy_minh_giam": {
+        "greet": {
+          "first_meeting": [
+            "On Thiên Bảo Pavilion's auction floor, everything carries a price except an appraiser's eye. I am Ngụy Minh Giám—{vocative_lead}what lot brings you to {place}?"
+          ],
+          "accept": [
+            "Ledgers can flatter whoever holds the brush, yet my red-ink mark never blinks by a single Spirit Stone! {vocative_lead}show me something genuine.",
+            "Everyone at {place} rushes to echo the mistress, while I trust the true weight of the scale. {vocative_lead}what is your business?"
+          ]
+        },
+        "news": {
+          "accept": [
+            "Tracing the unpriced entries at the back of the vault book led me to this: {rumour}. {vocative_lead}not every gilded relic on the block is clean!",
+            "Auction bidders just whispered word that shook jade prices across the hall: {rumour}. {vocative_lead}keep your eyes sharp before bidding."
+          ]
+        }
+      }
+    }
+  }
+}

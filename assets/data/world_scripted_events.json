@@ -665,6 +665,32 @@
             "set_world_flags": [
               "arc_tan_tu_1_held",
               "arc_tan_tu_1_harmony"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": 10
+              },
+              {
+                "a": "lac_ha",
+                "b": "lang_dao",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.14,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "lac_ha",
+                "good_kind": "artifact",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -713,6 +739,32 @@
             "set_world_flags": [
               "arc_tan_tu_1_held",
               "arc_tan_tu_1_fierce"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": -8
+              },
+              {
+                "a": "lac_ha",
+                "b": "lang_dao",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "artifact",
+                "delta": 0.2,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thien_xu",
+                "good_kind": "pill",
+                "delta": 0.15,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -761,6 +813,21 @@
             ],
             "set_world_flags": [
               "arc_tan_tu_1_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -1439,6 +1506,21 @@
             "set_world_flags": [
               "ov_tca_early_resolved",
               "ov_tca_humane_eclipse"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -1491,6 +1573,21 @@
             ],
             "set_world_flags": [
               "ov_tca_early_resolved"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": 0.18,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -1528,6 +1625,21 @@
             },
             "set_world_flags": [
               "ov_tca_early_resolved"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.06,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -1745,6 +1857,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1208_desert_truce_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "tran_sa",
+                "delta": 15
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tran_sa",
+                "good_kind": "herb",
+                "delta": -0.15,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "da_quang",
+                "good_kind": "special",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -1804,6 +1937,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1208_desert_blood_toll"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "tran_sa",
+                "delta": -22
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tran_sa",
+                "good_kind": "pill",
+                "delta": 0.28,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "da_quang",
+                "good_kind": "ore",
+                "delta": 0.22,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -1848,6 +2002,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1208_desert_standoff"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "tran_sa",
+                "delta": -8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tran_sa",
+                "good_kind": "pill",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -2998,6 +3167,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1211_ore_pact"
+            ],
+            "sect_relations": [
+              {
+                "a": "chan_kim",
+                "b": "thoi_tinh",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "chan_kim",
+                "good_kind": "ore",
+                "delta": -0.22,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "thoi_tinh",
+                "good_kind": "artifact",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -3050,6 +3240,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1211_ore_seized"
+            ],
+            "sect_relations": [
+              {
+                "a": "chan_kim",
+                "b": "thoi_tinh",
+                "delta": -20
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thoi_tinh",
+                "good_kind": "ore",
+                "delta": 0.3,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "chan_kim",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -3093,6 +3304,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1211_ore_sealed"
+            ],
+            "sect_relations": [
+              {
+                "a": "chan_kim",
+                "b": "thoi_tinh",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thoi_tinh",
+                "good_kind": "ore",
+                "delta": 0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -3507,7 +3733,41 @@
             "set_world_flags": [
               "arc_glacier_tide_1213",
               "arc_northern_veins_harmonized"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "ham_nguyet",
+                "delta": 16
+              },
+              {
+                "a": "bang_tam",
+                "b": "le_hoa",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "herb",
+                "delta": -0.15,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "ham_nguyet",
+                "good_kind": "pill",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 252,
+              "d_density": 0.03,
+              "push": {
+                "thuy": 0.03
+              },
+              "cause": "Living Rime Bridge steadies the Cold Flame Vent"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1213-glacier-a",
@@ -3554,7 +3814,36 @@
             "set_world_flags": [
               "arc_glacier_tide_1213",
               "arc_northern_veins_brittle"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "ham_nguyet",
+                "delta": -12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "pill",
+                "delta": 0.25,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "ham_nguyet",
+                "good_kind": "herb",
+                "delta": 0.22,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 214,
+              "d_density": -0.03,
+              "push": {
+                "thuy": 0.04
+              },
+              "cause": "Brittle glacier seal cracks the northern fault"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1213-glacier-b",
@@ -3594,7 +3883,30 @@
             ],
             "set_world_flags": [
               "arc_glacier_tide_1213"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "ham_nguyet",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "pill",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 252,
+              "d_density": -0.02,
+              "push": {
+                "thuy": 0.02
+              },
+              "cause": "1213 northern glacier cold-tide chills the Cold Flame Vent"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1213-glacier-c",
@@ -3674,6 +3986,21 @@
             ],
             "set_world_flags": [
               "ov_ex_mac_kinh_trap_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -3783,6 +4110,21 @@
             ],
             "set_world_flags": [
               "ov_ex_mac_kinh_trap_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": -0.06,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -4208,6 +4550,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1214_pass_pact_signed"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_hoa",
+                "b": "tam_kiem",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_hoa",
+                "good_kind": "ore",
+                "delta": -0.16,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "tam_kiem",
+                "good_kind": "pill",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4255,6 +4618,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1214_pass_duel_fought"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_hoa",
+                "b": "tam_kiem",
+                "delta": -14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_hoa",
+                "good_kind": "herb",
+                "delta": 0.22,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4298,6 +4676,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1214_pass_vigil"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_hoa",
+                "b": "tam_kiem",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_hoa",
+                "good_kind": "herb",
+                "delta": 0.12,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -4366,6 +4759,21 @@
             "set_world_flags": [
               "ov_tcl_seventh_movement",
               "ov_tcl_wutong_bells_honored"
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "tung_dao",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "special",
+                "delta": 0.15,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4459,6 +4867,21 @@
             },
             "set_world_flags": [
               "ov_tcl_seventh_movement"
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "tung_dao",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "special",
+                "delta": 0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -4701,6 +5124,21 @@
             ],
             "set_world_flags": [
               "ov_ex_phu_lien_kieu_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thuy_vi",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4808,6 +5246,21 @@
             ],
             "set_world_flags": [
               "ov_ex_phu_lien_kieu_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thuy_vi",
+                "good_kind": "herb",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -4866,6 +5319,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1217_bell_convoy_spared"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_dau",
+                "b": "vu_linh",
+                "delta": 14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vu_linh",
+                "good_kind": "herb",
+                "delta": -0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4916,6 +5384,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1217_bell_convoy_looted"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_dau",
+                "b": "vu_linh",
+                "delta": -22
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vu_linh",
+                "good_kind": "herb",
+                "delta": 0.3,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "hong_dau",
+                "good_kind": "pill",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -4959,6 +5448,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1217_bell_convoy_stalemate"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_dau",
+                "b": "vu_linh",
+                "delta": -8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vu_linh",
+                "good_kind": "herb",
+                "delta": 0.15,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -5361,7 +5865,36 @@
             "set_world_flags": [
               "arc_phoenix_ash_1219",
               "arc_phoenix_ruin_harmonized"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lang_dao",
+                "delta": 14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "ore",
+                "delta": -0.18,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "phuong_minh",
+                "good_kind": "pill",
+                "delta": 0.22,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 253,
+              "d_density": 0.04,
+              "push": {
+                "hoa": 0.04
+              },
+              "cause": "Shao cadence harmonizes the Chúc Dung Phoenix-Ash Sanctum"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1219-phoenix-a",
@@ -5409,7 +5942,36 @@
             "set_world_flags": [
               "arc_phoenix_ash_1219",
               "arc_phoenix_ruin_forged"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lang_dao",
+                "delta": -10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "ore",
+                "delta": 0.24,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "lang_dao",
+                "good_kind": "artifact",
+                "delta": 0.2,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 253,
+              "d_density": -0.02,
+              "push": {
+                "hoa": 0.05
+              },
+              "cause": "Volcanic-bronze bell shatters the ash crust at Chúc Dung Vent"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1219-phoenix-b",
@@ -5449,7 +6011,30 @@
             ],
             "set_world_flags": [
               "arc_phoenix_ash_1219"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lang_dao",
+                "delta": -5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "ore",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 253,
+              "d_density": 0.02,
+              "push": {
+                "hoa": 0.02
+              },
+              "cause": "Unsealing of Chúc Dung Phoenix-Ash Sanctum warms the vent"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1219-phoenix-c",
@@ -5704,7 +6289,30 @@
             ],
             "set_world_flags": [
               "ov_cr_1220_cinnabar_contained"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_cai",
+                "b": "cung_tinh",
+                "delta": 15
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "pill",
+                "delta": -0.18,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 565,
+              "d_density": 0.02,
+              "push": {
+                "tho": 0.02
+              },
+              "cause": "Star-array containment stabilizes the Hoa Cái cinnabar vein"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1220-hc-a",
@@ -5755,7 +6363,36 @@
             ],
             "set_world_flags": [
               "ov_cr_1220_cinnabar_overdraft"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_cai",
+                "b": "cung_tinh",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "herb",
+                "delta": 0.28,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "cung_tinh",
+                "good_kind": "pill",
+                "delta": 0.2,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 565,
+              "d_density": -0.04,
+              "push": {
+                "hoa": 0.04
+              },
+              "cause": "Unchecked mercury surge taints the Hoa Cái vein"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1220-hc-b",
@@ -5798,7 +6435,30 @@
             ],
             "set_world_flags": [
               "ov_cr_1220_cinnabar_vented"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_cai",
+                "b": "cung_tinh",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "herb",
+                "delta": 0.15,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 565,
+              "d_density": -0.02,
+              "push": {
+                "hoa": 0.02
+              },
+              "cause": "Emergency venting scorches the Hoa Cái cinnabar vein"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1220-hc-c",
@@ -8666,6 +9326,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1223_ice_channel_shared"
+            ],
+            "sect_relations": [
+              {
+                "a": "lanh_giang",
+                "b": "trac_anh",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "trac_anh",
+                "good_kind": "beast",
+                "delta": -0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -8708,6 +9383,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1223_ice_channel_contested"
+            ],
+            "sect_relations": [
+              {
+                "a": "lanh_giang",
+                "b": "trac_anh",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "trac_anh",
+                "good_kind": "beast",
+                "delta": 0.26,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "lanh_giang",
+                "good_kind": "special",
+                "delta": 0.18,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -8751,6 +9447,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1223_ice_channel_frozen"
+            ],
+            "sect_relations": [
+              {
+                "a": "lanh_giang",
+                "b": "trac_anh",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "trac_anh",
+                "good_kind": "beast",
+                "delta": 0.14,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -9333,6 +10044,21 @@
             "set_world_flags": [
               "ov_lht_crimson_duel",
               "ov_lht_feud_healed"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thien_xu",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "special",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -9420,6 +10146,21 @@
             },
             "set_world_flags": [
               "ov_lht_crimson_duel"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thien_xu",
+                "delta": -4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "special",
+                "delta": 0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -9996,6 +10737,26 @@
             "set_world_flags": [
               "arc_tan_tu_2_held",
               "arc_tan_tu_2_chivalrous"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 12
+              },
+              {
+                "a": "lac_ha",
+                "b": "lang_dao",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "artifact",
+                "delta": 0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -10048,6 +10809,32 @@
             "set_world_flags": [
               "arc_tan_tu_2_held",
               "arc_tan_tu_2_stormy"
+            ],
+            "sect_relations": [
+              {
+                "a": "lang_dao",
+                "b": "thien_xu",
+                "delta": -14
+              },
+              {
+                "a": "lang_dao",
+                "b": "phuong_minh",
+                "delta": -8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": 0.22,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "lang_dao",
+                "good_kind": "artifact",
+                "delta": 0.24,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -10091,6 +10878,26 @@
             ],
             "set_world_flags": [
               "arc_tan_tu_2_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 5
+              },
+              {
+                "a": "lac_ha",
+                "b": "lang_dao",
+                "delta": -4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "artifact",
+                "delta": 0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -10150,6 +10957,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1226_pine_accord"
+            ],
+            "sect_relations": [
+              {
+                "a": "tuan_tung",
+                "b": "van_hac",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "van_hac",
+                "good_kind": "beast",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -10193,6 +11015,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1226_pine_feud"
+            ],
+            "sect_relations": [
+              {
+                "a": "tuan_tung",
+                "b": "van_hac",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "van_hac",
+                "good_kind": "special",
+                "delta": 0.24,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -10236,6 +11073,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1226_pine_cleared"
+            ],
+            "sect_relations": [
+              {
+                "a": "tuan_tung",
+                "b": "van_hac",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "van_hac",
+                "good_kind": "beast",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -10990,6 +11842,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1229_rain_vein_restored"
+            ],
+            "sect_relations": [
+              {
+                "a": "coc_vu",
+                "b": "xuyen_lam",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "coc_vu",
+                "good_kind": "herb",
+                "delta": -0.22,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -11032,6 +11899,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1229_rain_vein_feud"
+            ],
+            "sect_relations": [
+              {
+                "a": "coc_vu",
+                "b": "xuyen_lam",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "coc_vu",
+                "good_kind": "herb",
+                "delta": 0.3,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "xuyen_lam",
+                "good_kind": "pill",
+                "delta": 0.2,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11075,6 +11963,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1229_rain_vein_stabilized"
+            ],
+            "sect_relations": [
+              {
+                "a": "coc_vu",
+                "b": "xuyen_lam",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "coc_vu",
+                "good_kind": "herb",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11290,6 +12193,27 @@
             "set_world_flags": [
               "arc_sword_rain_1231",
               "arc_western_stele_harmonized"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": 18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "talisman",
+                "delta": -0.14,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thinh_vu",
+                "good_kind": "pill",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11340,6 +12264,27 @@
             "set_world_flags": [
               "arc_sword_rain_1231",
               "arc_western_stele_contested"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": -16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "talisman",
+                "delta": 0.24,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "thinh_vu",
+                "good_kind": "artifact",
+                "delta": 0.2,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -11382,6 +12327,21 @@
             ],
             "set_world_flags": [
               "arc_sword_rain_1231"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "talisman",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11440,6 +12400,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1233_graves_sealed"
+            ],
+            "sect_relations": [
+              {
+                "a": "thu_phan",
+                "b": "xuyen_lam",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "xuyen_lam",
+                "good_kind": "talisman",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11485,7 +12460,36 @@
             ],
             "set_world_flags": [
               "ov_cr_1233_grave_raid_struck"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "thu_phan",
+                "b": "xuyen_lam",
+                "delta": -24
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "xuyen_lam",
+                "good_kind": "talisman",
+                "delta": 0.3,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "thu_phan",
+                "good_kind": "special",
+                "delta": -0.15,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 230,
+              "d_density": -0.03,
+              "push": {
+                "moc": -0.03
+              },
+              "cause": "Thu Phần grave-wraith raid scars Kiếp Trúc Wood"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1233-tp-b",
@@ -11528,7 +12532,30 @@
             ],
             "set_world_flags": [
               "ov_cr_1233_grave_watch"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "thu_phan",
+                "b": "xuyen_lam",
+                "delta": -10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "xuyen_lam",
+                "good_kind": "talisman",
+                "delta": 0.16,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 230,
+              "d_density": -0.01,
+              "push": {
+                "moc": -0.02
+              },
+              "cause": "Cold grave mist chills the Kiếp Trúc border"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1233-tp-c",
@@ -11583,7 +12610,41 @@
             "set_world_flags": [
               "arc_eastern_bloom_1236",
               "arc_tung_dao_vein_healed"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "thuy_vi",
+                "delta": 18
+              },
+              {
+                "a": "tung_dao",
+                "b": "thai_chi",
+                "delta": 14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tung_dao",
+                "good_kind": "herb",
+                "delta": -0.25,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "thuy_vi",
+                "good_kind": "pill",
+                "delta": -0.2,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 2,
+              "d_density": 0.05,
+              "push": {
+                "moc": 0.05
+              },
+              "cause": "Century spirit-vein bloom heals scarred roots at Tùng Đào"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1236-bloom-a",
@@ -11633,6 +12694,32 @@
             "set_world_flags": [
               "arc_eastern_bloom_1236",
               "arc_eastern_beast_sanctuary"
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "thai_chi",
+                "delta": 15
+              },
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thuy_vi",
+                "good_kind": "beast",
+                "delta": -0.2,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "thai_chi",
+                "good_kind": "herb",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -11675,7 +12762,30 @@
             ],
             "set_world_flags": [
               "arc_eastern_bloom_1236"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "thuy_vi",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tung_dao",
+                "good_kind": "herb",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 2,
+              "d_density": 0.02,
+              "push": {
+                "moc": 0.02
+              },
+              "cause": "1236 century herb-vein bloom refreshes Tùng Đào slopes"
+            }
           },
           "chronicle": {
             "id": "SWE-arc-1236-bloom-c",
@@ -11749,6 +12859,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1237_ngao_mai_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "ngao_tuyet",
+                "b": "phat_y",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "ngao_tuyet",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -11802,6 +12927,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1237_ngao_mai_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "ngao_tuyet",
+                "b": "phat_y",
+                "delta": -14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phat_y",
+                "good_kind": "artifact",
+                "delta": 0.2,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11851,6 +12991,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1237_ngao_mai_ket_dan"
+            ],
+            "sect_relations": [
+              {
+                "a": "ngao_tuyet",
+                "b": "phat_y",
+                "delta": -5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phat_y",
+                "good_kind": "artifact",
+                "delta": 0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -11907,6 +13062,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1241_looms_spared"
+            ],
+            "sect_relations": [
+              {
+                "a": "chuc_ha",
+                "b": "phan_vu",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "chuc_ha",
+                "good_kind": "special",
+                "delta": -0.18,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -11949,6 +13119,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1241_silk_tribute"
+            ],
+            "sect_relations": [
+              {
+                "a": "chuc_ha",
+                "b": "phan_vu",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "chuc_ha",
+                "good_kind": "special",
+                "delta": 0.32,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -11992,6 +13177,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1241_fissure_banked"
+            ],
+            "sect_relations": [
+              {
+                "a": "chuc_ha",
+                "b": "phan_vu",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "chuc_ha",
+                "good_kind": "special",
+                "delta": 0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12047,6 +13247,32 @@
             "set_world_flags": [
               "arc_solar_eclipse_1242",
               "arc_eclipse_compact_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": 10
+              },
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.15,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thien_xu",
+                "good_kind": "special",
+                "delta": 0.18,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12095,6 +13321,21 @@
             "set_world_flags": [
               "arc_solar_eclipse_1242",
               "arc_lantern_relay_famed"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.25,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -12135,6 +13376,21 @@
             ],
             "set_world_flags": [
               "arc_solar_eclipse_1242"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12200,6 +13456,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1244_ferry_cured"
+            ],
+            "sect_relations": [
+              {
+                "a": "nam_pho",
+                "b": "yen_quang",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nam_pho",
+                "good_kind": "pill",
+                "delta": -0.2,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "yen_quang",
+                "good_kind": "talisman",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12248,6 +13525,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1244_ferry_locked"
+            ],
+            "sect_relations": [
+              {
+                "a": "nam_pho",
+                "b": "yen_quang",
+                "delta": -8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nam_pho",
+                "good_kind": "herb",
+                "delta": 0.25,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -12297,6 +13589,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1244_ferry_lit"
+            ],
+            "sect_relations": [
+              {
+                "a": "nam_pho",
+                "b": "yen_quang",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nam_pho",
+                "good_kind": "herb",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12352,6 +13659,26 @@
             "set_world_flags": [
               "arc_tan_tu_3_held",
               "arc_torch_passed"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "van_khoi",
+                "delta": 14
+              },
+              {
+                "a": "thien_bao",
+                "b": "thien_xu",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_bao",
+                "good_kind": "artifact",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12441,6 +13768,21 @@
             ],
             "set_world_flags": [
               "arc_tan_tu_3_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "van_khoi",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_bao",
+                "good_kind": "artifact",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -12513,6 +13855,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1248_tide_ruin_harmonized"
+            ],
+            "sect_relations": [
+              {
+                "a": "minh_loan",
+                "b": "vong_trieu",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "minh_loan",
+                "good_kind": "artifact",
+                "delta": -0.15,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12561,6 +13918,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1248_tide_ruin_salvaged"
+            ],
+            "sect_relations": [
+              {
+                "a": "minh_loan",
+                "b": "vong_trieu",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vong_trieu",
+                "good_kind": "ore",
+                "delta": 0.24,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12610,6 +13982,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1248_tide_ruin_lit"
+            ],
+            "sect_relations": [
+              {
+                "a": "minh_loan",
+                "b": "vong_trieu",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "minh_loan",
+                "good_kind": "artifact",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -12665,6 +14052,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1252_forest_mist_pact"
+            ],
+            "sect_relations": [
+              {
+                "a": "ho_lam",
+                "b": "vu_an",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "ho_lam",
+                "good_kind": "herb",
+                "delta": -0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -12707,7 +14109,30 @@
             ],
             "set_world_flags": [
               "ov_cr_1252_forest_purged"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "ho_lam",
+                "b": "vu_an",
+                "delta": -20
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vu_an",
+                "good_kind": "herb",
+                "delta": 0.26,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 1105,
+              "d_density": -0.03,
+              "push": {
+                "moc": -0.04
+              },
+              "cause": "Purging the awakened spirit-grove at Thủy Ma Village"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1252-hl-b",
@@ -12750,7 +14175,30 @@
             ],
             "set_world_flags": [
               "ov_cr_1252_forest_contained"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "ho_lam",
+                "b": "vu_an",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "vu_an",
+                "good_kind": "herb",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 1105,
+              "d_density": -0.01,
+              "push": {
+                "moc": -0.02
+              },
+              "cause": "Containment mist lingers over Thủy Ma Village"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1252-hl-c",
@@ -12808,6 +14256,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1257_ink_upset"
+            ],
+            "sect_relations": [
+              {
+                "a": "nhan_van",
+                "b": "nhan_tran",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nhan_van",
+                "good_kind": "talisman",
+                "delta": -0.12,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -12893,6 +14356,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1257_marsh_draw"
+            ],
+            "sect_relations": [
+              {
+                "a": "nhan_van",
+                "b": "nhan_tran",
+                "delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nhan_van",
+                "good_kind": "talisman",
+                "delta": -0.06,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -12970,6 +14448,26 @@
             "set_world_flags": [
               "arc_1258_nguyen_anh_north",
               "bnl_living_rime_covenant"
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "ham_nguyet",
+                "delta": 16
+              },
+              {
+                "a": "bang_tam",
+                "b": "thien_xu",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "special",
+                "delta": -0.16,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -13084,6 +14582,21 @@
             ],
             "set_world_flags": [
               "arc_1258_nguyen_anh_north"
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "ham_nguyet",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "special",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -13149,6 +14662,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1263_canopy_sanctuary"
+            ],
+            "sect_relations": [
+              {
+                "a": "bach_vu",
+                "b": "truc_thuc",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bach_vu",
+                "good_kind": "beast",
+                "delta": -0.18,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "truc_thuc",
+                "good_kind": "herb",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -13197,6 +14731,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1263_bamboo_monopoly"
+            ],
+            "sect_relations": [
+              {
+                "a": "bach_vu",
+                "b": "truc_thuc",
+                "delta": -18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bach_vu",
+                "good_kind": "beast",
+                "delta": 0.28,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -13246,6 +14795,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1263_bamboo_bloomed"
+            ],
+            "sect_relations": [
+              {
+                "a": "bach_vu",
+                "b": "truc_thuc",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "truc_thuc",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -13315,6 +14879,21 @@
             ],
             "set_world_flags": [
               "ov_ex_doan_thuong_hi_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -13405,6 +14984,21 @@
             ],
             "set_world_flags": [
               "ov_ex_doan_thuong_hi_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "ore",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -13481,6 +15075,26 @@
             "set_world_flags": [
               "arc_1268_nguyen_anh_pivot",
               "tca_eclipse_arbiter"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": 14
+              },
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -13596,6 +15210,21 @@
             ],
             "set_world_flags": [
               "arc_1268_nguyen_anh_pivot"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -13989,6 +15618,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1271_ice_convoy_saved"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_lo",
+                "b": "suong_tung",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hong_lo",
+                "good_kind": "ore",
+                "delta": -0.18,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "suong_tung",
+                "good_kind": "talisman",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -14031,6 +15681,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1271_fuel_seized"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_lo",
+                "b": "suong_tung",
+                "delta": -16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "suong_tung",
+                "good_kind": "herb",
+                "delta": 0.26,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -14074,6 +15739,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1271_furnaces_lit"
+            ],
+            "sect_relations": [
+              {
+                "a": "hong_lo",
+                "b": "suong_tung",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hong_lo",
+                "good_kind": "ore",
+                "delta": 0.12,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -14304,6 +15984,21 @@
             ],
             "set_world_flags": [
               "ov_ex_ho_tieu_dam_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tran_sa",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "herb",
+                "delta": -0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -14404,6 +16099,21 @@
             ],
             "set_world_flags": [
               "ov_ex_ho_tieu_dam_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tran_sa",
+                "delta": 5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "herb",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -14779,6 +16489,21 @@
             ],
             "set_world_flags": [
               "ov_ex_ta_quy_yen_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "nam_pho",
+                "delta": 15
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nam_pho",
+                "good_kind": "talisman",
+                "delta": -0.16,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -14870,6 +16595,21 @@
             ],
             "set_world_flags": [
               "ov_ex_ta_quy_yen_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "nam_pho",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "nam_pho",
+                "good_kind": "talisman",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -14928,6 +16668,27 @@
             ],
             "set_world_flags": [
               "ov_cr_1276_crane_steed_relay"
+            ],
+            "sect_relations": [
+              {
+                "a": "cuu_cao",
+                "b": "muc_van",
+                "delta": 18
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "muc_van",
+                "good_kind": "beast",
+                "delta": -0.16,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "cuu_cao",
+                "good_kind": "special",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -15014,6 +16775,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1276_steppe_escort"
+            ],
+            "sect_relations": [
+              {
+                "a": "cuu_cao",
+                "b": "muc_van",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "muc_van",
+                "good_kind": "beast",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
             ]
           },
           "chronicle": {
@@ -15875,7 +17651,41 @@
             ],
             "set_world_flags": [
               "ov_cr_1280_leyline_stabilized"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_tinh",
+                "b": "cung_tinh",
+                "delta": 18
+              },
+              {
+                "a": "hoa_tinh",
+                "b": "thien_xu",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_tinh",
+                "good_kind": "talisman",
+                "delta": -0.2,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "cung_tinh",
+                "good_kind": "talisman",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 1328,
+              "d_density": 0.03,
+              "push": {
+                "kim": 0.03
+              },
+              "cause": "Recalibrated Dipper charts steady the 1280 leyline shift"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1280-ht-a",
@@ -15923,6 +17733,32 @@
             ],
             "set_world_flags": [
               "ov_cr_1280_leyline_fractured"
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_tinh",
+                "b": "cung_tinh",
+                "delta": -16
+              },
+              {
+                "a": "hoa_tinh",
+                "b": "thien_xu",
+                "delta": -14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "cung_tinh",
+                "good_kind": "talisman",
+                "delta": 0.3,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.22,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -15972,7 +17808,35 @@
             ],
             "set_world_flags": [
               "ov_cr_1280_leyline_shifted"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "hoa_tinh",
+                "b": "cung_tinh",
+                "delta": -6
+              },
+              {
+                "a": "hoa_tinh",
+                "b": "thien_xu",
+                "delta": -5
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "cung_tinh",
+                "good_kind": "talisman",
+                "delta": 0.16,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 1328,
+              "d_density": -0.01,
+              "push": {
+                "kim": 0.02
+              },
+              "cause": "1280 northern plateau leyline tremor ripples across the vein"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1280-ht-c",
@@ -16041,6 +17905,26 @@
             ],
             "set_world_flags": [
               "ov_ex_nguy_minh_giam_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "lac_ha",
+                "delta": 12
+              },
+              {
+                "a": "thien_bao",
+                "b": "thien_xu",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_bao",
+                "good_kind": "special",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -16142,6 +18026,26 @@
             ],
             "set_world_flags": [
               "ov_ex_nguy_minh_giam_nguyen_anh"
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "lac_ha",
+                "delta": 5
+              },
+              {
+                "a": "thien_bao",
+                "b": "thien_xu",
+                "delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_bao",
+                "good_kind": "special",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -16832,6 +18736,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1288_spring_cleansed"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_tuyen",
+                "b": "thu_phan",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_tuyen",
+                "good_kind": "pill",
+                "delta": -0.2,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -16875,6 +18794,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1288_spring_bartered"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_tuyen",
+                "b": "thu_phan",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_tuyen",
+                "good_kind": "herb",
+                "delta": 0.2,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -16918,6 +18852,21 @@
             ],
             "set_world_flags": [
               "ov_cr_1288_spring_filtered"
+            ],
+            "sect_relations": [
+              {
+                "a": "le_tuyen",
+                "b": "thu_phan",
+                "delta": -6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_tuyen",
+                "good_kind": "pill",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -16985,6 +18934,42 @@
             ],
             "set_world_flags": [
               "ov_cr_1300_middle_league_active"
+            ],
+            "sect_relations": [
+              {
+                "a": "phat_y",
+                "b": "chan_kim",
+                "delta": 20
+              },
+              {
+                "a": "phat_y",
+                "b": "thoi_tinh",
+                "delta": 18
+              },
+              {
+                "a": "chan_kim",
+                "b": "thoi_tinh",
+                "delta": 18
+              },
+              {
+                "a": "phat_y",
+                "b": "thien_xu",
+                "delta": -12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phat_y",
+                "good_kind": "ore",
+                "delta": -0.16,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "chan_kim",
+                "good_kind": "artifact",
+                "delta": -0.16,
+                "duration_seasons": 6
+              }
             ]
           },
           "chronicle": {
@@ -17029,6 +19014,32 @@
             ],
             "set_world_flags": [
               "ov_cr_1300_middle_league_fractured"
+            ],
+            "sect_relations": [
+              {
+                "a": "phat_y",
+                "b": "chan_kim",
+                "delta": -16
+              },
+              {
+                "a": "phat_y",
+                "b": "thoi_tinh",
+                "delta": -14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phat_y",
+                "good_kind": "pill",
+                "delta": 0.25,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "thoi_tinh",
+                "good_kind": "ore",
+                "delta": 0.26,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -17074,6 +19085,26 @@
             ],
             "set_world_flags": [
               "ov_cr_1300_trade_compact"
+            ],
+            "sect_relations": [
+              {
+                "a": "phat_y",
+                "b": "chan_kim",
+                "delta": 8
+              },
+              {
+                "a": "phat_y",
+                "b": "thoi_tinh",
+                "delta": 6
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phat_y",
+                "good_kind": "ore",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -17146,7 +19177,42 @@
             ],
             "set_world_flags": [
               "ov_cr_1312_vault_shared"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "tam_kiem",
+                "b": "ngao_tuyet",
+                "delta": 16
+              },
+              {
+                "a": "tam_kiem",
+                "b": "le_hoa",
+                "delta": 16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tam_kiem",
+                "good_kind": "artifact",
+                "delta": -0.18,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "ngao_tuyet",
+                "good_kind": "ore",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 1262,
+              "d_density": 0.04,
+              "push": {
+                "kim": 0.03,
+                "thuy": 0.02
+              },
+              "cause": "Pre-Compact Ice-Sword Vault unsealed cleanly"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1312-tk-a",
@@ -17194,6 +19260,26 @@
             ],
             "set_world_flags": [
               "ov_cr_1312_vault_contested"
+            ],
+            "sect_relations": [
+              {
+                "a": "tam_kiem",
+                "b": "ngao_tuyet",
+                "delta": -20
+              },
+              {
+                "a": "tam_kiem",
+                "b": "le_hoa",
+                "delta": -16
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "ngao_tuyet",
+                "good_kind": "artifact",
+                "delta": 0.28,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -17239,7 +19325,36 @@
             ],
             "set_world_flags": [
               "ov_cr_1312_vault_resealed"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "tam_kiem",
+                "b": "ngao_tuyet",
+                "delta": -6
+              },
+              {
+                "a": "tam_kiem",
+                "b": "le_hoa",
+                "delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "ngao_tuyet",
+                "good_kind": "artifact",
+                "delta": 0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 1262,
+              "d_density": 0.02,
+              "push": {
+                "kim": 0.02,
+                "thuy": 0.01
+              },
+              "cause": "Re-sealing the exposed Ice-Sword Vault leaves frost-metal resonance"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1312-tk-c",
@@ -17309,6 +19424,32 @@
             ],
             "set_world_flags": [
               "ov_cr_1325_demonic_truce_held"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "hong_dau",
+                "delta": 14
+              },
+              {
+                "a": "da_quang",
+                "b": "hoa_cai",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "pill",
+                "delta": -0.15,
+                "duration_seasons": 5
+              },
+              {
+                "sect": "hong_dau",
+                "good_kind": "herb",
+                "delta": -0.14,
+                "duration_seasons": 5
+              }
             ]
           },
           "chronicle": {
@@ -17369,6 +19510,32 @@
             ],
             "set_world_flags": [
               "ov_cr_1325_demonic_tide_surged"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "hoa_cai",
+                "delta": -24
+              },
+              {
+                "a": "hong_dau",
+                "b": "hoa_cai",
+                "delta": -24
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "pill",
+                "delta": 0.34,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "hoa_cai",
+                "good_kind": "herb",
+                "delta": 0.3,
+                "duration_seasons": 6
+              }
             ]
           },
           "chronicle": {
@@ -17420,6 +19587,26 @@
             ],
             "set_world_flags": [
               "ov_cr_1325_eclipse_stalemate"
+            ],
+            "sect_relations": [
+              {
+                "a": "da_quang",
+                "b": "hoa_cai",
+                "delta": -10
+              },
+              {
+                "a": "hong_dau",
+                "b": "hoa_cai",
+                "delta": -8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hoa_cai",
+                "good_kind": "pill",
+                "delta": 0.18,
+                "duration_seasons": 4
+              }
             ]
           },
           "chronicle": {
@@ -17505,7 +19692,47 @@
             ],
             "set_world_flags": [
               "ov_cr_1345_nascent_awakening"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "le_hoa",
+                "b": "muc_van",
+                "delta": 18
+              },
+              {
+                "a": "le_hoa",
+                "b": "cuu_cao",
+                "delta": 16
+              },
+              {
+                "a": "cuu_cao",
+                "b": "suong_tung",
+                "delta": 14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_hoa",
+                "good_kind": "special",
+                "delta": -0.2,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "suong_tung",
+                "good_kind": "herb",
+                "delta": -0.18,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 184,
+              "d_density": 0.05,
+              "push": {
+                "thuy": 0.03,
+                "moc": 0.02
+              },
+              "cause": "1345 Century Spirit-Tide elevates the northern middle houses"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1345-lh-a",
@@ -17565,7 +19792,42 @@
             ],
             "set_world_flags": [
               "ov_cr_1345_steppe_nascent"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "muc_van",
+                "b": "cuu_cao",
+                "delta": 16
+              },
+              {
+                "a": "muc_van",
+                "b": "le_hoa",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "muc_van",
+                "good_kind": "beast",
+                "delta": -0.22,
+                "duration_seasons": 6
+              },
+              {
+                "sect": "muc_van",
+                "good_kind": "pill",
+                "delta": -0.16,
+                "duration_seasons": 5
+              }
+            ],
+            "place_scar": {
+              "place": 19,
+              "d_density": 0.05,
+              "push": {
+                "moc": 0.03,
+                "tho": 0.02
+              },
+              "cause": "1345 Spirit-Tide converges over Mục Vân Manor"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1345-lh-b",
@@ -17622,7 +19884,36 @@
             ],
             "set_world_flags": [
               "ov_cr_1345_tide_endured"
-            ]
+            ],
+            "sect_relations": [
+              {
+                "a": "le_hoa",
+                "b": "muc_van",
+                "delta": 10
+              },
+              {
+                "a": "cuu_cao",
+                "b": "suong_tung",
+                "delta": 8
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "le_hoa",
+                "good_kind": "special",
+                "delta": -0.14,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": {
+              "place": 184,
+              "d_density": 0.03,
+              "push": {
+                "thuy": 0.02,
+                "moc": 0.01
+              },
+              "cause": "1345 Century Spirit-Tide gently enriches the northern middle houses"
+            }
           },
           "chronicle": {
             "id": "SWE-cr-1345-lh-c",

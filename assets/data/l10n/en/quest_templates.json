@@ -1220,6 +1220,366 @@
           ]
         }
       ]
+    },
+    "qt_a3_01_crisis_relief_convoy": {
+      "name": "Crisis Relief Pill Convoy for {offerer}",
+      "stake_text": "{offerer} urgently needs relief pills for crisis-hit settlements near {place}.",
+      "offer_text": [
+        "{offerer} entrusts you with preparing a batch of relief pills and delivering them to {target_place} on time."
+      ],
+      "stages": [
+        {
+          "title": "Refine relief pills at {place}",
+          "text": [
+            "Brew a batch of detoxifying and restorative pills for the convoy."
+          ]
+        },
+        {
+          "title": "Deliver relief pills to {target_place}",
+          "text": [
+            "Hand the relief shipment directly to {target_person} before illness spreads."
+          ]
+        }
+      ]
+    },
+    "qt_a3_02_ceasefire_courier": {
+      "name": "Border Cease-Fire Courier",
+      "stake_text": "Escalating border clashes force {offerer} to dispatch an urgent cease-fire letter.",
+      "offer_text": [
+        "{offerer} hands you a sealed truce dispatch to carry straight to the front line at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Ride post to {target_place}",
+          "text": [
+            "Cross the picket lines to the rendezvous outside {target_place}."
+          ]
+        },
+        {
+          "title": "Deliver the cease-fire dispatch",
+          "text": [
+            "Present the truce seal and receive the opposing envoy's reply."
+          ]
+        },
+        {
+          "title": "Report the truce at {place}",
+          "text": [
+            "Bring the signed reply back to {offerer} to stand down the levies."
+          ]
+        }
+      ]
+    },
+    "qt_a3_03_feud_mediation": {
+      "name": "Blood-Feud Mediation Between Minor Sects",
+      "stake_text": "A protracted blood feud near {place} threatens {offerer}'s standing and peace.",
+      "offer_text": [
+        "{offerer} appoints you neutral mediator to settle the feud with the opposing house at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Meet the opposing envoy at {target_place}",
+          "text": [
+            "Hear the grievances behind the feud directly from {target_person}."
+          ]
+        },
+        {
+          "title": "Negotiate terms of restitution",
+          "text": [
+            "Audit past losses and draft a balanced compensation charter."
+          ]
+        },
+        {
+          "title": "Witness the peace oath at {place}",
+          "text": [
+            "Oversee the formal reconciliation before {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_04_cross_sect_debt": {
+      "name": "Cross-Sect Old Debt Settlement",
+      "stake_text": "An unsettled old obligation near {place} leaves {offerer} in an awkward bind.",
+      "offer_text": [
+        "{offerer} asks you to visit {target_place}, verify the old deed, and recover the overdue balance."
+      ],
+      "stages": [
+        {
+          "title": "Locate the deed holder at {target_place}",
+          "text": [
+            "Present {offerer}'s tally token to the indebted party."
+          ]
+        },
+        {
+          "title": "Reconcile the old ledger",
+          "text": [
+            "Check the seal marks and confirm the outstanding Spirit Stones."
+          ]
+        },
+        {
+          "title": "Return the settlement to {place}",
+          "text": [
+            "Deliver the cleared payment back into {offerer}'s hands."
+          ]
+        }
+      ]
+    },
+    "qt_a3_05_ruin_stele_survey": {
+      "name": "Ruin Stele Transcription and Ward Check",
+      "stake_text": "Ruins near {place} just exposed an ancient stele behind weakening sealing wards.",
+      "offer_text": [
+        "{offerer} sends you to {target_place} to make a rubbing of the stele and reinforce the outer ward talismans."
+      ],
+      "stages": [
+        {
+          "title": "Approach the ruins at {target_place}",
+          "text": [
+            "Follow overgrown markers through the mist to the abandoned stele."
+          ]
+        },
+        {
+          "title": "Transcribe the stele and inspect nodes",
+          "text": [
+            "Copy the archaic inscription while checking for leaking spirit-qi."
+          ]
+        },
+        {
+          "title": "Brush a sealing talisman",
+          "text": [
+            "Craft a ward talisman to patch the fissure along the stele's edge."
+          ]
+        },
+        {
+          "title": "Deliver the rubbing at {place}",
+          "text": [
+            "Hand the transcription and ward survey to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_06_prodigy_breakthrough_ward": {
+      "name": "Breakthrough Escort and Guard Array for {target_person}",
+      "stake_text": "{offerer} fears outside interference while a sect prodigy attempts a major breakthrough.",
+      "offer_text": [
+        "{offerer} trusts you to forge a protective formation and guard {target_place} through the seclusion."
+      ],
+      "stages": [
+        {
+          "title": "Craft a protective formation disc",
+          "text": [
+            "Prepare a defense array capable of shielding ambient qi tremors."
+          ]
+        },
+        {
+          "title": "Escort the prodigy to {target_place}",
+          "text": [
+            "Guide {target_person} safely to a quiet spirit-vein hollow."
+          ]
+        },
+        {
+          "title": "Hold the guard array during seclusion",
+          "text": [
+            "Steady the gathering current and turn away prying eyes."
+          ]
+        },
+        {
+          "title": "Report the breakthrough",
+          "text": [
+            "Return to {place} with glad tidings and claim {offerer}'s reward."
+          ]
+        }
+      ]
+    },
+    "qt_a3_07_market_stabilization_caravan": {
+      "name": "Spirit-Market Price-Stabilization Caravan",
+      "stake_text": "Prices for materials and Spirit Herbs around {place} have spiked amid supply disruption.",
+      "offer_text": [
+        "{offerer} asks you to escort reserve stock to {target_place} and cool the runaway market."
+      ],
+      "stages": [
+        {
+          "title": "Draw reserve stock at {place}",
+          "text": [
+            "Load reserve ore and timber onto the guild caravan wagons."
+          ]
+        },
+        {
+          "title": "Escort the caravan through troubled roads",
+          "text": [
+            "Keep the convoy intact and deter profiteers along the route."
+          ]
+        },
+        {
+          "title": "Deliver stabilizing herbs to {target_person}",
+          "text": [
+            "Distribute fresh medicinal stock across the stalls at {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_08_honor_duel_arbiter": {
+      "name": "Inter-Sect Honor Duel Against {adversary}",
+      "stake_text": "{adversary}'s challenge puts {offerer}'s name and standing on the line.",
+      "offer_text": [
+        "{offerer} asks you to represent the sect at {target_place} and answer {adversary} under formal duel rules."
+      ],
+      "stages": [
+        {
+          "title": "Arrive at the arena in {target_place}",
+          "text": [
+            "Present the honor writ and agree on formal non-lethal bounds."
+          ]
+        },
+        {
+          "title": "Defeat {adversary} in open duel",
+          "text": [
+            "Overcome {adversary} cleanly before assembled witnesses."
+          ]
+        },
+        {
+          "title": "Uphold sect honor at {place}",
+          "text": [
+            "Return and report the duel's outcome to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_09_spirit_vein_survey": {
+      "name": "Hidden Spirit-Vein Survey for a Middle Sect",
+      "stake_text": "Earth-vein shifts around {place} open a chance to claim a fresh branch vein for {offerer}.",
+      "offer_text": [
+        "{offerer} issues you a geomantic compass to chart the hidden spirit vein near {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Travel out to {target_place}",
+          "text": [
+            "Follow underground water signs and vigorous wild flora."
+          ]
+        },
+        {
+          "title": "Measure spirit-qi density",
+          "text": [
+            "Drive survey stakes across stone strata to map the main flow."
+          ]
+        },
+        {
+          "title": "Conceal the vein with a formation",
+          "text": [
+            "Raise a shrouding array so rivals do not detect the nascent vein."
+          ]
+        },
+        {
+          "title": "Present the vein chart at {place}",
+          "text": [
+            "Deliver the finished survey to {offerer} for sect expansion."
+          ]
+        }
+      ]
+    },
+    "qt_a3_10_frontier_safe_passage": {
+      "name": "Demonic-Frontier Neutral Safe-Passage Escort",
+      "stake_text": "Border fighting has severed medical supply lines between {place} and the outpost.",
+      "offer_text": [
+        "{offerer} appoints you neutral banner-bearer to escort relief supplies across the border to {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Prepare concealment and ward talismans",
+          "text": [
+            "Brush travel talismans to shield the convoy along contested passes."
+          ]
+        },
+        {
+          "title": "Guide the convoy through contested roads",
+          "text": [
+            "Parley at border checkpoints and evade roaming ambushes."
+          ]
+        },
+        {
+          "title": "Deliver medical pills at {target_place}",
+          "text": [
+            "Turn over the relief pills to the frontier garrison stores."
+          ]
+        },
+        {
+          "title": "Report safe passage at {place}",
+          "text": [
+            "Return the stamped transit tally to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_11_stolen_manual_recovery": {
+      "name": "Recover Stolen Inheritance Manual from {adversary}",
+      "stake_text": "{adversary} seized {offerer}'s heirloom Cultivation Technique during recent strife near {place}.",
+      "offer_text": [
+        "{offerer} urges you to track {adversary} to {target_place} and reclaim the original manual."
+      ],
+      "stages": [
+        {
+          "title": "Attune to the inheritance seal",
+          "text": [
+            "Receive a tracking jade slip keyed to the stolen manual's aura."
+          ]
+        },
+        {
+          "title": "Track the hideout at {target_place}",
+          "text": [
+            "Uncover where {adversary} stashed the stolen volume."
+          ]
+        },
+        {
+          "title": "Defeat {adversary} and reclaim the manual",
+          "text": [
+            "Overpower {adversary} and seize the intact Cultivation Technique."
+          ]
+        },
+        {
+          "title": "Return the heirloom to {offerer}",
+          "text": [
+            "Restore the inheritance manual to {offerer} at {place}."
+          ]
+        }
+      ]
+    },
+    "qt_a3_12_continental_compact_envoy": {
+      "name": "Envoy of the Thiên Nguyên Continental Compact",
+      "stake_text": "Major houses around {place} require a respected envoy to mend the continental compact.",
+      "offer_text": [
+        "{offerer} entrusts you with an envoy tally to tour key seats and forge a lasting compact."
+      ],
+      "stages": [
+        {
+          "title": "Receive the envoy tally at {place}",
+          "text": [
+            "Accept the inter-sect credentials and draft compact from {offerer}."
+          ]
+        },
+        {
+          "title": "Journey to the summit seat at {target_place}",
+          "text": [
+            "Meet the assembled sect delegates ahead of the formal conclave."
+          ]
+        },
+        {
+          "title": "Preside over the inter-sect council",
+          "text": [
+            "Reconcile spirit-vein claims and border lines among rival factions."
+          ]
+        },
+        {
+          "title": "Deliver the sealed compact relic at {place}",
+          "text": [
+            "Carry the jointly stamped Magic Treasure back to {offerer}."
+          ]
+        },
+        {
+          "title": "Proclaim the Continental Compact",
+          "text": [
+            "As the compact takes hold, {offerer} bestows a treasure beyond ordinary rank."
+          ]
+        }
+      ]
     }
   }
 }

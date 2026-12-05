@@ -180043,6 +180043,1086 @@
    "b": "lac_to_binh",
    "kind": "rival",
    "s": 40
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "trieu_xich_ha",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "bach_ngung_lo",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tham_chieu_anh",
+   "b": "ninh_da_dang",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "trieu_xich_ha",
+   "b": "phan_kinh_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "trieu_xich_ha",
+   "b": "chuong_vu_cam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "bach_ngung_lo",
+   "b": "du_nguyet_giam",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "bach_ngung_lo",
+   "b": "dinh_pha_son",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "han_truy_phong",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "phan_kinh_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "khuong_truc_kiem",
+   "b": "vuong_kim_tri",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "diep_suong_ngai",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "sam_man_dang",
+   "b": "diep_suong_ngai",
+   "kind": "ket_nghia",
+   "s": 0
+  },
+  {
+   "a": "lac_dong_minh",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lac_dong_minh",
+   "b": "chu_xich_thiet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "du_nguyet_giam",
+   "b": "tong_mac_tinh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "vuong_kim_tri",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "cu_van_do",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ninh_da_dang",
+   "b": "sa_kinh_nhi",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ninh_da_dang",
+   "b": "han_truy_phong",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "chuong_vu_cam",
+   "b": "ngu_tich_nguyet",
+   "kind": "rival",
+   "s": 35
+  },
+  {
+   "a": "dinh_pha_son",
+   "b": "mac_tam_phong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "han_truy_phong",
+   "b": "phan_kinh_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "do_thanh_tieu",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "tan_tuyet_cam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_cam_loan",
+   "b": "tham_tich_vu",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ve_tinh_han",
+   "b": "tan_tuyet_cam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ve_tinh_han",
+   "b": "doan_thuong_hai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tan_tuyet_cam",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "hua_thanh_dao",
+   "b": "lam_thuy_uyen",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "hua_thanh_dao",
+   "b": "hua_thai_diep",
+   "kind": "kin",
+   "s": 0
+  },
+  {
+   "a": "tieu_lac_anh",
+   "b": "ha_trieu_dao",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tieu_lac_anh",
+   "b": "thang_vo_ta",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tham_tich_vu",
+   "b": "tong_hong_tu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tham_tich_vu",
+   "b": "dam_da_hoa",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "lam_thuy_uyen",
+   "b": "tong_thuy_vu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ngu_tich_nguyet",
+   "b": "lam_chieu_loan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "kim_ngoc_khe",
+   "b": "yen_thinh_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "kim_ngoc_khe",
+   "b": "tuong_bach_luyen",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "hua_thai_diep",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lieu_binh_lan",
+   "b": "ha_pho_lan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_van_thu",
+   "b": "tong_mac_tinh",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lang_hong_tieu",
+   "b": "tram_tich_duong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "lang_hong_tieu",
+   "b": "hoa_trieu_duong",
+   "kind": "rival",
+   "s": 50
+  },
+  {
+   "a": "yen_thinh_dang",
+   "b": "tham_tich_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "ly_hong_sa",
+   "b": "dam_da_hoa",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ly_hong_sa",
+   "b": "vien_co_yen",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "ho_tieu_dam",
+   "b": "ly_hong_sa",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ho_tieu_dam",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "sa_kinh_nhi",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "sa_kinh_nhi",
+   "b": "chan_dinh_lan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_mo_van",
+   "b": "vuong_kim_tri",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "to_mo_van",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "do_tieu_lien",
+   "b": "hua_thai_diep",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ta_quy_yen",
+   "b": "ly_khe_thu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ta_quy_yen",
+   "b": "doan_thuong_hi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ly_khe_thu",
+   "b": "hua_van_quang",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "kha_thanh_mieu",
+   "b": "sam_man_dang",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "kha_thanh_mieu",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "du_chuc_nhi",
+   "b": "chu_xich_thiet",
+   "kind": "master",
+   "s": 50
+  },
+  {
+   "a": "du_chuc_nhi",
+   "b": "bach_ngung_lo",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "banh_tieu_dien",
+   "b": "han_truy_phong",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "banh_tieu_dien",
+   "b": "mac_kinh_trap",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nguy_minh_giam",
+   "b": "doan_thuong_hi",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "nguy_minh_giam",
+   "b": "tuong_ngoc_can",
+   "kind": "debt",
+   "s": 35
+  },
+  {
+   "a": "doan_thuong_hi",
+   "b": "tieu_lac_anh",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "mac_kinh_trap",
+   "b": "nhieu_ha_loi",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nhieu_ha_loi",
+   "b": "phan_kinh_dao",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "chau_tieu_dam",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "nghiem_to_to",
+   "b": "phi_thoa_y",
+   "kind": "debt",
+   "s": 45
+  },
+  {
+   "a": "nghiem_to_to",
+   "b": "uc_diep_thanh",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "me_dien_nhi",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "phu_lien_kieu",
+   "b": "trinh_van_thanh",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "trinh_van_thanh",
+   "b": "cu_dong_moc",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "mac_tam_phong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "van_thanh_le",
+   "b": "ky_ngao_mai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "an_thanh_linh",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tong_hong_tu",
+   "b": "la_tu_vi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "thang_vo_ta",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ky_ngao_mai",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "ta_truc_quan",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "tong_thuy_vu",
+   "b": "dang_bich_luu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "hua_van_quang",
+   "kind": "friend",
+   "s": 65
+  },
+  {
+   "a": "ha_pho_lan",
+   "b": "vu_thanh_tuyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "so_cuu_tieu",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "so_cuu_tieu",
+   "b": "van_thanh_le",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "vien_co_yen",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "uy_dan_duong",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "luong_suong_tung",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "cu_van_do",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "bao_thu_xuong",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "mac_tam_phong",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "chan_dinh_lan",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lam_chieu_loan",
+   "b": "to_cam_loan",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hua_van_quang",
+   "b": "diep_suong_ngai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "luong_suong_tung",
+   "b": "tiet_han_mai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "tham_bac_than",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "tham_chieu_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_mac_tinh",
+   "b": "ve_van_co",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_truy_van",
+   "b": "do_tieu_lien",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "dam_da_hoa",
+   "b": "tong_thoi_kim",
+   "kind": "friend",
+   "s": 40
+  },
+  {
+   "a": "chu_xich_thiet",
+   "b": "hung_phan_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "vu_thanh_tuyen",
+   "b": "nhiem_thanh_lam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ta_truc_quan",
+   "b": "ninh_da_dang",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "dinh_hoa_lan",
+   "b": "tuong_tri_chuan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "cat_luu_quang",
+   "b": "thang_vo_ta",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "thang_vo_ta",
+   "b": "tuong_bach_luyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tham_bac_than",
+   "b": "la_tu_vi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "to_tinh_nghi",
+   "b": "la_tu_vi",
+   "kind": "debt",
+   "s": 40
+  },
+  {
+   "a": "dong_tinh_ho",
+   "b": "lang_mac_khanh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lam_ham_suong",
+   "b": "nhac_hoa_bi",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "ha_thinh_tung",
+   "b": "hua_van_cung",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "cu_dong_moc",
+   "b": "hua_van_cung",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "lu_niem_ha",
+   "b": "thuong_bach_pham",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "nghiem_linh_chi",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ong_te_do",
+   "b": "tan_dao_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "bui_phieu_binh",
+   "b": "diep_to_quyen",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "khau_muc_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tham_huong_nhi",
+   "b": "kim_ngoc_khe",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "chau_phi_van",
+   "b": "tao_mo_tu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "nghiem_quy_khu",
+   "b": "luc_dao_hoa",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "uc_diep_thanh",
+   "b": "ly_han_bich",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "phi_thoa_y",
+   "b": "ly_han_bich",
+   "kind": "rival",
+   "s": 50
+  },
+  {
+   "a": "tien_kho_dang",
+   "b": "chung_hong_lo",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "ung_le_am",
+   "b": "thang_phuc_tuyet",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "doan_thanh_lang",
+   "b": "bo_toa_tuyet",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "doan_to_ba",
+   "b": "su_pha_bang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hang_luu_hoa",
+   "b": "bang_tran_nhac",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dong_hong_lo",
+   "b": "bang_yen_toa",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tong_toa_van",
+   "b": "luc_thanh_sam",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "man_tiet_thanh",
+   "b": "giai_van_tieu",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "mai_le_tuyen",
+   "b": "on_thu_dang",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hung_phan_vu",
+   "b": "than_van_cam",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "dang_bich_luu",
+   "b": "trieu_ngu_lang",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "me_phu_van",
+   "b": "muc_han_nhan",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "doan_thanh_lang",
+   "b": "ha_trieu_dao",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "duong_hao_vu",
+   "b": "nghiem_linh_chi",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "sai_mo_kiem",
+   "b": "pho_ngao_suong",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "on_song_ngoc",
+   "b": "hau_thiet_anh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ho_te_xuyen",
+   "b": "bui_phieu_binh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "trinh_to_am",
+   "b": "doi_hau_cam",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "luc_thuong_lam",
+   "b": "ninh_truc_thuc",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "ung_hac_minh",
+   "b": "khau_muc_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "yen_boi_ngoc",
+   "b": "chau_phi_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "tao_mo_tu",
+   "b": "duong_hao_vu",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "van_han_dang",
+   "b": "tong_toa_van",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "thai_le_tuyet",
+   "b": "lang_dap_tuyet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lu_doc_dieu",
+   "b": "ho_truong_pham",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ham_thanh_dang",
+   "b": "trang_hoi_y",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "tan_dao_anh",
+   "b": "muc_tan_vu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tich_lang_tung",
+   "b": "trac_thiet_can",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "diem_tu_to",
+   "b": "nhac_thuan_nhuong",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "doan_ngoc_hanh",
+   "b": "hoa_trieu_duong",
+   "kind": "debt",
+   "s": 45
+  },
+  {
+   "a": "quan_hoai_son",
+   "b": "le_tieu_hon",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "doan_ngoc_hanh",
+   "b": "to_van_chieu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "can_tung_han",
+   "b": "quyen_thanh_lam",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "so_ngoc_ho",
+   "b": "dam_tung_lai",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "so_ngoc_ho",
+   "b": "manh_da_vu",
+   "kind": "enmity",
+   "s": 50
+  },
+  {
+   "a": "hoa_trieu_duong",
+   "b": "to_van_chieu",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "nhiep_vo_thanh",
+   "b": "quan_hoai_son",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tu_nhat_minh",
+   "b": "co_lang_suong",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "cu_thuy_bach",
+   "b": "du_tinh_luu",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_quy_khu",
+   "b": "dam_tung_lai",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "mac_quy_khu",
+   "b": "tong_toa_van",
+   "kind": "friend",
+   "s": 55
+  },
+  {
+   "a": "tu_khong_hac_nien",
+   "b": "tram_tich_duong",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "doan_thuong_hai",
+   "b": "tham_bac_than",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "lac_dan_thanh",
+   "b": "nguy_minh_giam",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "gia_hoi_xuan",
+   "b": "hua_thanh_dao",
+   "kind": "friend",
+   "s": 60
+  },
+  {
+   "a": "kim_van_ly",
+   "b": "bui_phieu_binh",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "kim_van_ly",
+   "b": "chau_phi_van",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "ve_van_co",
+   "b": "to_duong_chi",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "le_tieu_hon",
+   "b": "su_hoanh_duc",
+   "kind": "rival",
+   "s": 45
+  },
+  {
+   "a": "tiet_han_mai",
+   "b": "ho_tung_nguyet",
+   "kind": "friend",
+   "s": 50
+  },
+  {
+   "a": "hinh_trong_son",
+   "b": "vu_ngo_dong",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "quan_vu_thanh",
+   "b": "quach_tiep_van",
+   "kind": "rival",
+   "s": 40
+  },
+  {
+   "a": "pho_am_huong",
+   "b": "can_tung_han",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "nhiep_tan_sa",
+   "b": "tham_han_giang",
+   "kind": "rival",
+   "s": 45
   }
  ],
  "beasts": [

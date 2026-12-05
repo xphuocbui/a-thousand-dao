@@ -4383,6 +4383,626 @@
           }
         }
       ]
+    },
+    "ev_a3_cr_01": {
+      "title": "Aftershocks at Array-Stone Mine",
+      "text": "After the 1204 gallery collapse near {place}, quarrymen still eye every fresh crack in the granite seams. A Thiên Xu Sect foreman is rallying workers to shore up the timber props while gem brokers wait to buy shattered ore cheap.",
+      "log": "{root} intervened in the post-collapse quarry tremors near {place}.",
+      "choices": [
+        {
+          "label": "Channel Spiritual Power to help prop the cracked lintels (Physique)",
+          "success": {
+            "text": "The fractured slab locks safely in place; the Thiên Xu foreman commends your grit and gifts you formation-grade stone."
+          },
+          "failure": {
+            "text": "Falling gravel grazes your shoulder, though every quarryman scrambles clear in time."
+          }
+        },
+        {
+          "label": "Buy up cracked ore at distress prices for the market (Presence)",
+          "success": {
+            "text": "You corner a clean vein of quarry stone amid the panic, turning a brisk profit along the Thiên Xu ore route."
+          },
+          "failure": {
+            "text": "Most of the crates turn out to be common rubble, leaving you only a slim margin."
+          }
+        },
+        {
+          "label": "Note the fault lines and step clear of the shaft mouth",
+          "success": {
+            "text": "You chart a little-known side seam in Thiên Tuyền Nguyên before moving on."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_02": {
+      "title": "Echoes of the Rising Stars Assembly",
+      "text": "Following the 1206 Ten-Directions Rising Stars Assembly, inns and weapon stalls around {place} still buzz with debate over the young prodigies of Thiên Xu and Phượng Minh. Several Outer Sect disciples are quarreling heatedly over match techniques.",
+      "log": "{root} weighed in on post-Assembly disputes at {place}.",
+      "choices": [
+        {
+          "label": "Break down the formation counters so both sides yield with grace (Comprehension)",
+          "success": {
+            "text": "Your clear analysis settles the argument at once, warming relations between Thiên Xu and Phượng Minh."
+          },
+          "failure": {
+            "text": "Hot-headed youths storm off mid-sentence, leaving you to mull over the variations alone."
+          }
+        },
+        {
+          "label": "Open a discreet side-book on the next Assembly bracket (Fortune)",
+          "success": {
+            "text": "Your sharp read of the prodigy field pays off handsomely in the back-alley wagers."
+          },
+          "failure": {
+            "text": "Losing punters slip into the crowd before settling most of their markers."
+          }
+        },
+        {
+          "label": "Listen quietly to news of young talents across the continent",
+          "success": {
+            "text": "You gather reliable rumours about rising prodigies throughout the realm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_03": {
+      "title": "Solar-Array Glare Over Bắc Thần Hall",
+      "text": "Near {place}, a bronze mirror shard left over from the 1207 Solar Array recalibration suddenly casts a blinding cold glare. Thiên Xu formation masters rush to recover the fragment before stray fire-qi scorches patrolling disciples.",
+      "log": "{root} dealt with a runaway Solar-Array mirror shard at {place}.",
+      "choices": [
+        {
+          "label": "Guide the stray glare back into the plinth with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "The stray beam subsides smoothly; the chief formation master bows in thanks and offers a fine Clear-Heart Talisman."
+          },
+          "failure": {
+            "text": "A sharp flash sears your eyes and rattles your focus for a spell."
+          }
+        },
+        {
+          "label": "Pocket a fallen eclipse-etched bronze fragment to study (Comprehension)",
+          "success": {
+            "text": "The angled glyphs etched on the bronze deepen your grasp of Light and Darkness interplay."
+          },
+          "failure": {
+            "text": "The brittle shard crumbles to dust the instant your qi touches it."
+          }
+        },
+        {
+          "label": "Report the shard's location to the Thiên Xu patrol and step back",
+          "success": {
+            "text": "The patrol ropes off the terrace in time and rewards you with a modest pouch of Spirit Stones."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_04": {
+      "title": "Toll Standoff on the Đà Linh Sand Road",
+      "text": "Along the dusty track near {place}, fallout from the 1208 Đà Linh desert toll crisis flares anew as Dạ Quang Môn outriders and a Băng Tâm Các patrol face off with drawn steel around a spice-and-herb caravan.",
+      "log": "{root} intervened in the Đà Linh sand-road toll standoff near {place}.",
+      "choices": [
+        {
+          "label": "Broker a safe-transit tally acceptable to both sects (Presence)",
+          "success": {
+            "text": "Both Dạ Quang and Băng Tâm sheathe their blades to let the caravan pass, easing border friction."
+          },
+          "failure": {
+            "text": "Neither patrol yields an inch, though they begrudgingly wave you through alone."
+          }
+        },
+        {
+          "label": "Buy a covert escort share from the western caravan masters (Fortune)",
+          "success": {
+            "text": "Grateful merchants pay generously and share rare Cô Yên Mạc sand-ore from their packs."
+          },
+          "failure": {
+            "text": "A sudden sandstorm scatters the convoy, sweeping your upfront Spirit Stones into the dunes."
+          }
+        },
+        {
+          "label": "Slip along a dry gully well clear of the toll posts",
+          "success": {
+            "text": "You bypass the confrontation cleanly and temper your desert stride."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_05": {
+      "title": "Star-Iron Ore Dispute at Thiên Ngoại",
+      "text": "Around {place}, fallout from the 1211 Star-Iron seam clash flares again as ore prices swing wildly across Ngọc Hành Sơn. Disciples of Chân Kim Các and Thối Tinh Môn inspect every cart leaving the mountain gate.",
+      "log": "{root} stepped into the Star-Iron ore dispute near {place}.",
+      "choices": [
+        {
+          "label": "Assay the ore grades so both sects split yields fairly (Comprehension)",
+          "success": {
+            "text": "Your impartial ledger wins respect from both Chân Kim and Thối Tinh, cooling local ore prices."
+          },
+          "failure": {
+            "text": "A sample cracks mid-assay, sharpening suspicion between the two delegations."
+          }
+        },
+        {
+          "label": "Slip into the side scree to gather stray Star-Iron nuggets (Soul Strength)",
+          "success": {
+            "text": "You locate a dense nugget of fallen star-metal gleaming with keen metallic qi."
+          },
+          "failure": {
+            "text": "Razor-sharp metal qi slices your sleeve, forcing a hasty empty-handed retreat."
+          }
+        },
+        {
+          "label": "Stay clear of the mine dispute and note local market prices",
+          "success": {
+            "text": "You pick up reliable word on supply shifts across Ngọc Hành Sơn."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_06": {
+      "title": "Glacier Cold-Tide Across Ngọc Hồ Sơn",
+      "text": "Biting gales from the 1213 Northern Glacier Cold-Tide still encase the ridge paths near {place} in jagged rime. Băng Tâm Các disciples struggle to channel warm vents from Hàn Diễm Khẩu so northern herb veins do not freeze solid.",
+      "log": "{root} braved the Ngọc Hồ Sơn cold-tide surge near {place}.",
+      "choices": [
+        {
+          "label": "Steady the fire-vent nodes to thaw the frozen herb veins (Dao Heart)",
+          "success": {
+            "text": "Warm current flows cleanly again; Băng Tâm Các honors your aid and northern herb prices settle."
+          },
+          "failure": {
+            "text": "Backlash frost pierces to your marrow, draining your Vitality."
+          }
+        },
+        {
+          "label": "Break through glacial crust for off-season Frost-Marrow Herbs (Physique)",
+          "success": {
+            "text": "You prize free a cluster of rime-tempered Spirit Herbs thriving inside a sheltered ice fissure."
+          },
+          "failure": {
+            "text": "The brittle shelf collapses, crushing the herbs as you leap back onto solid rock."
+          }
+        },
+        {
+          "label": "Pull your cloak tight and press straight toward the waystation",
+          "success": {
+            "text": "You clear the frozen ridge intact with a calm, unshaken spirit."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_07": {
+      "title": "Stranded Bell-Cart in the Tiêu Vũ Mist",
+      "text": "Along the forest verge near {place}, dread from the 1217 bell-convoy ambush still haunts traders. A Hồng Đậu Trang cart sits mired with a snapped axle while Vũ Linh Đường scouts circle the mist-hung treeline.",
+      "log": "{root} encountered a stranded bell-convoy cart near {place}.",
+      "choices": [
+        {
+          "label": "Dispel the thorn-incense miasma and talk both patrols down (Comprehension)",
+          "success": {
+            "text": "The toxic mist lifts cleanly; Hồng Đậu Trang and Vũ Linh Đường ease their hostility along the road."
+          },
+          "failure": {
+            "text": "Soporific pollen drifts into your face, leaving your head swimming for an hour."
+          }
+        },
+        {
+          "label": "Negotiate a cut-rate buyout of the salvaged medicine chests (Presence)",
+          "success": {
+            "text": "The harried guards sell off rare woodland herbs at a steep discount, rippling through southern pill prices."
+          },
+          "failure": {
+            "text": "Suspicious escorts refuse to deal and tighten their cordon around the wagon."
+          }
+        },
+        {
+          "label": "Mark the miasma pocket for travelers and move on",
+          "success": {
+            "text": "Grateful travelers share fresh word on safe footpaths across Tiêu Vũ Lâm."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_08": {
+      "title": "Phoenix-Ash Vent Surge at Chúc Dung",
+      "text": "Ever since the 1219 Phoenix-Ash Ruin unsealed near {place}, warm ash plumes have pulsed through the fissures of Đan Huyệt Châu. Phượng Minh Cung disciples ring bronze chimes to keep the subterranean fire-veins balanced.",
+      "log": "{root} surveyed a Phoenix-Ash vent surge near {place}.",
+      "choices": [
+        {
+          "label": "Harmonize your qi with the bronze chimes to calm the vent (Dao Heart)",
+          "success": {
+            "text": "The roaring magma pulse settles; Phượng Minh Cung rewards your steadiness with a Fireball Talisman."
+          },
+          "failure": {
+            "text": "A sudden blast of scorching ash singes your robes and drains your Vitality."
+          }
+        },
+        {
+          "label": "Dart into the side alcove to gather condensed phoenix ash (Soul Strength)",
+          "success": {
+            "text": "You scoop up fire-tempered crystal ash and glean fresh insight into blazing flame."
+          },
+          "failure": {
+            "text": "Thick soot blinds the alcove, forcing you back empty-handed."
+          }
+        },
+        {
+          "label": "Study the ancient weathered carvings on the outer cliff face",
+          "success": {
+            "text": "You commit several archaic fire-vein diagrams to memory before departing."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_09": {
+      "title": "Mercury Fumes at the Hoa Cái Cinnabar Vein",
+      "text": "Furnace galleries near {place} still reek of red vapour from the 1220 Hoa Cái cinnabar surge. Smelters cough from creeping mercury fumes while brokers jostle outside to corner every jar of refined cinnabar.",
+      "log": "{root} intervened in the Hoa Cái cinnabar fume leak near {place}.",
+      "choices": [
+        {
+          "label": "Flush the vent flues with clean qi to rescue the smelters (Physique)",
+          "success": {
+            "text": "Toxic red vapour condenses harmlessly; Hoa Cái Đường gifts you a Detox Pill and steadies local output."
+          },
+          "failure": {
+            "text": "Sharp mercury fumes seep into your meridians before you clear the shaft."
+          }
+        },
+        {
+          "label": "Corner the clean cinnabar batch ahead of rival brokers (Presence)",
+          "success": {
+            "text": "You lock up the pure stock and turn a handsome profit as central pill prices jump."
+          },
+          "failure": {
+            "text": "The Hoa Cái furnace master seals the vault door and refuses all sales."
+          }
+        },
+        {
+          "label": "Bind a damp cloth over your face and skirt the red-smoke zone",
+          "success": {
+            "text": "You pass safely around the furnace ridge and purge lingering Pill Toxicity."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_10": {
+      "title": "Cracked Ward-Stele on the Thu Phần Border",
+      "text": "Under cold mist near {place}, a ward-stele from the 1233 Thu Phần grave breach has split down its spine, leaking a chill draught of yin qi across the mountain path of Kinh Trập Sơn.",
+      "log": "{root} attended a cracked grave-ward stele near {place}.",
+      "choices": [
+        {
+          "label": "Re-inscribe the sealing runes to quiet the burial border (Dao Heart)",
+          "success": {
+            "text": "The creeping chill subsides at once; both Thu Phần Các and Thính Vũ Lâu mark your pious service."
+          },
+          "failure": {
+            "text": "Resentful yin qi recoils against your mind, leaving a lingering shadow."
+          }
+        },
+        {
+          "label": "Collect the yin-tempered jade chips shed from the stele base (Soul Strength)",
+          "success": {
+            "text": "The ancient jade shards still hold pure chill essence ideal for artifact crafting."
+          },
+          "failure": {
+            "text": "The brittle jade crumbles to ash and cracks the surrounding bank."
+          }
+        },
+        {
+          "label": "Offer a quiet bow from afar and leave the misty hollow",
+          "success": {
+            "text": "You keep clear of the chill draught and continue along the mountain road."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_11": {
+      "title": "Withered Rim Along the Eastern Herb Valleys",
+      "text": "In the wake of the 1236 eastern bloom, a strip of Spirit Herbs near {place} has begun yellowing from depleted soil qi. Tùng Đào Cung apothecaries struggle to hold back rogue cultivators rushing to strip the immature roots.",
+      "log": "{root} responded to the eastern herb-valley blight near {place}.",
+      "choices": [
+        {
+          "label": "Form a ward line to drive off poachers and save the mother roots (Dao Heart)",
+          "success": {
+            "text": "The seed beds survive intact; Tùng Đào Cung gifts you prime wood-element herbs and calms regional prices."
+          },
+          "failure": {
+            "text": "Scuffling rogues trample part of a terrace before you restore order."
+          }
+        },
+        {
+          "label": "Partner with merchants to sort and salvage freshly shed leaves (Comprehension)",
+          "success": {
+            "text": "Your sharp sorting saves potent medicinal leaves, earning a Rejuvenation Pill and Spirit Stones."
+          },
+          "failure": {
+            "text": "The wilted leaves prove already spent, good only for furnace kindling."
+          }
+        },
+        {
+          "label": "Send word to Thải Chi Cốc and Thúy Vi Tông to reinforce the valley",
+          "success": {
+            "text": "Both houses dispatch stewards together, deepening neighborly goodwill."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_12": {
+      "title": "Lantern Watch Under the 1242 Eclipse Shadow",
+      "text": "Memory of the 1242 Solar Eclipse still unsettles townsfolk near {place} whenever dark clouds gather. At an inter-sect lantern relay post, the watchman calls for help keeping the beacon bells steady against erratic qi.",
+      "log": "{root} stood lantern watch against 1242 eclipse unrest near {place}.",
+      "choices": [
+        {
+          "label": "Steady your mind and feed qi to keep the lanterns bright (Soul Strength)",
+          "success": {
+            "text": "Steady golden light warms the road and calms the town; Thiên Xu Sect rewards your vigilance."
+          },
+          "failure": {
+            "text": "A chill shadow-gust flickers the lamps and leaves your mind weary."
+          }
+        },
+        {
+          "label": "Sell ward talismans at a premium to anxious travelers (Presence)",
+          "success": {
+            "text": "Panic lifts talisman demand overnight, fattening your purse of Spirit Stones."
+          },
+          "failure": {
+            "text": "Lạc Hà Sect constables disperse the crowd and scold your opportunism."
+          }
+        },
+        {
+          "label": "Meditate beneath the eaves and temper your Dao Heart against omens",
+          "success": {
+            "text": "Quiet contemplation clears away stray doubts and steadies your Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_13": {
+      "title": "Storm Surge at the Sunken Tide-Beacon",
+      "text": "Fierce southern swells crash against the wharf near {place}, where the sunken tide-tower relit in 1248 tolls wildly in the gale. Boats of Minh Loan Các and Vọng Triều Đường fight to hold anchor.",
+      "log": "{root} braved a storm surge off the sunken tide-tower near {place}.",
+      "choices": [
+        {
+          "label": "Anchor the drifting hulls and relight the storm beacon (Physique)",
+          "success": {
+            "text": "Every vessel makes harbor safely; Minh Loan Các and Vọng Triều Đường offer warm gratitude."
+          },
+          "failure": {
+            "text": "A towering wave slams you onto the breakwater, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Dive the shallows for ancient bronze bell-shards (Fortune)",
+          "success": {
+            "text": "You haul up water-tempered bronze fragments and a washed-up merchant chest."
+          },
+          "failure": {
+            "text": "The undertow sweeps the wreckage out to deep water before you reach it."
+          }
+        },
+        {
+          "label": "Wait out the squall on high ground and ask fishermen about hidden channels",
+          "success": {
+            "text": "Old boatmen share reliable word on quiet coves along Thu Thủy Loan."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_14": {
+      "title": "Shifting Forest Mist of Hộ Lâm and Vụ Ẩn",
+      "text": "Along the timberline near {place}, dense mist left from the 1252 awakened-grove incident still curls around ancient trunks. Hộ Lâm Đường wardens insist on sparing the trees while Vụ Ẩn Môn scouts demand firing the spore beds.",
+      "log": "{root} mediated the Hộ Lâm and Vụ Ẩn forest mist near {place}.",
+      "choices": [
+        {
+          "label": "Blend a cleansing incense to clear spores without scorching (Comprehension)",
+          "success": {
+            "text": "The toxic haze dissolves harmlessly; Hộ Lâm and Vụ Ẩn seal a truce beneath the canopy."
+          },
+          "failure": {
+            "text": "Disturbed spore-clouds burst outward, leaving you lightly poisoned."
+          }
+        },
+        {
+          "label": "Fell the mist-hardened heartwood for artifact workshops (Physique)",
+          "success": {
+            "text": "You hew dense iron-hard spirit timber and fetch a high price from coastal crafters."
+          },
+          "failure": {
+            "text": "The gnarled bark notches your edge and draws sharp ire from Hộ Lâm wardens."
+          }
+        },
+        {
+          "label": "Circle past the outer pine ridge without disturbing the mist",
+          "success": {
+            "text": "You keep your breathing steady and skirt the veiled grove safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_15": {
+      "title": "Steppe Beast Stampede at the Courier Relay",
+      "text": "Across the open plain near {place}, tremors echoing the 1276 steppe migration startle a herd of cloud-steeds straight toward the relay road linking Cửu Cao Phái and Mục Vân Trang.",
+      "log": "{root} turned aside a steppe beast stampede near {place}.",
+      "choices": [
+        {
+          "label": "Use Divine Sense to calm the lead stallion and steer the herd (Soul Strength)",
+          "success": {
+            "text": "The thunderous herd veers safely onto the steppe; Mục Vân Trang gifts you a Swift-Step Talisman."
+          },
+          "failure": {
+            "text": "A panicking flanker clips your ribs before the dust settles."
+          }
+        },
+        {
+          "label": "Cut out stragglers for rare beast materials on the market (Physique)",
+          "success": {
+            "text": "You subdue an exhausted beast and harvest prime hide and horn for the steppe markets."
+          },
+          "failure": {
+            "text": "The beast breaks your snare and bolts back into the tall grass."
+          }
+        },
+        {
+          "label": "Take shelter behind a rock shelf until the hooves pass",
+          "success": {
+            "text": "You stay unscathed and pick up fresh word on steppe trails."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_16": {
+      "title": "Aftershocks of the 1280 Leyline Shift",
+      "text": "The earth beneath {place} shudders faintly as a Dipper array node knocked askew during the 1280 Leyline Shift slips out of phase. Cultivators from Củng Tinh Quán and Thiên Xu hurry to recalibrate the star-plate before qi scatters.",
+      "log": "{root} helped realign a 1280 leyline node near {place}.",
+      "choices": [
+        {
+          "label": "Recalculate the Dipper angle to lock the earth-vein steady (Comprehension)",
+          "success": {
+            "text": "The leyline hums smoothly once more; you deepen your Cultivation Base and earn Củng Tinh Quán's esteem."
+          },
+          "failure": {
+            "text": "A miscalculated line kicks back against your mind, leaving a sharp headache."
+          }
+        },
+        {
+          "label": "Buy discounted formation stones from panicked local dealers (Presence)",
+          "success": {
+            "text": "You snap up sound array slabs during the scare and resell them cleanly once tremors fade."
+          },
+          "failure": {
+            "text": "Hairline quake-fractures ruin most of the stones in your pack."
+          }
+        },
+        {
+          "label": "Sketch the shifted qi currents for future travels",
+          "success": {
+            "text": "Your rough chart points toward hidden spirit-vein pockets nearby."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_17": {
+      "title": "Middle-Sect League Trade Embargo",
+      "text": "Following the 1300 Phất Y Conclave, the toll gates at {place} choke with stalled caravans after Great Sects slapped steep tariffs on Middle-Sect guild convoys. Envoys of Phất Y Cốc and Thiên Bảo Trai argue bitterly beside the scales.",
+      "log": "{root} intervened in the Middle-Sect League trade embargo at {place}.",
+      "choices": [
+        {
+          "label": "Propose a balanced tariff schedule both leagues can endorse (Presence)",
+          "success": {
+            "text": "Caravans roll once more; Phất Y Cốc and Thiên Xu ease border friction and stabilize rare goods."
+          },
+          "failure": {
+            "text": "Hardliners from both camps walk out, leaving the toll gate even tighter."
+          }
+        },
+        {
+          "label": "Smuggle high-value artifacts over the back pass for a steep fee (Fortune)",
+          "success": {
+            "text": "Your pack slips past the blockade unnoticed, paying handsomely as artifact prices climb."
+          },
+          "failure": {
+            "text": "Sect patrolmen intercept the pass, forcing you to ditch the cargo and flee."
+          }
+        },
+        {
+          "label": "Stock only basic supplies and steer clear of guild politics",
+          "success": {
+            "text": "You keep a cool head well outside the tariff quarrel."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_18": {
+      "title": "Echoes of the 1312 Ice-Sword Vault",
+      "text": "From the ancient Ice-Sword Vault unsealed in 1312 near {place}, a dormant wave of sword-intent just cracked the outer stone lintel. Ngạo Tuyết Phái and Tầm Kiếm Đường duelists eye one another warily along the threshold.",
+      "log": "{root} investigated awakened sword-intent at the 1312 Vault near {place}.",
+      "choices": [
+        {
+          "label": "Decipher the ancient pre-compact sword stele inside the porch (Comprehension)",
+          "success": {
+            "text": "Archaic blade-strokes crystallize in your mind, granting a precious insight point and Cultivation Base."
+          },
+          "failure": {
+            "text": "Frigid sword-intent cuts your focus short, rattling your Dao Heart."
+          }
+        },
+        {
+          "label": "Assist Ngạo Tuyết Phái in locking the fractured vault gate (Dao Heart)",
+          "success": {
+            "text": "The rift seals safely; Ngạo Tuyết Phái grants you standing and temporary annex archive access."
+          },
+          "failure": {
+            "text": "Stray sword-qi slices your arm before the heavy doors grind shut."
+          }
+        },
+        {
+          "label": "Gather weathered frost-metal scraps from the outer steps and withdraw",
+          "success": {
+            "text": "You recover useful ice-element forging scraps without risking the inner ward."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_19": {
+      "title": "Frontier Skirmish of the 1325 Demonic Tide",
+      "text": "Along the border road near {place}, signal smoke from the 1325 Demonic Tide rises anew beneath a bruised sky. Phượng Minh Cung patrols hold the pass while eyeing shadowy movements from Dạ Quang and Hồng Đậu.",
+      "log": "{root} entered a Demonic Tide frontier skirmish near {place}.",
+      "choices": [
+        {
+          "label": "Reinforce the barricade and shatter a vanguard of corrupted puppets (Physique)",
+          "success": {
+            "text": "The pass holds firm; Phượng Minh Cung awards you high standing and a Diamond Talisman."
+          },
+          "failure": {
+            "text": "Corrosive qi clips your shoulder, draining heavy Vitality."
+          }
+        },
+        {
+          "label": "Run a discreet medical exchange easing tension on both sides (Presence)",
+          "success": {
+            "text": "Wounded scouts recover in time, calming pill prices and softening Hồng Đậu–Dạ Quang rivalry."
+          },
+          "failure": {
+            "text": "The night wagon is spotted, forcing an abrupt retreat in the dark."
+          }
+        },
+        {
+          "label": "Scout the frontier positions and fall back to the main road",
+          "success": {
+            "text": "You map out the active demonic vanguard trails safely."
+          }
+        }
+      ]
+    },
+    "ev_a3_cr_20": {
+      "title": "Nascent Soul Tribune of the 1345 Spirit-Tide",
+      "text": "Amid the once-in-a-century 1345 Spirit-Tide, Nascent Soul elders from across the continent convene near {place} to divide newly surged spirit veins and restore balance between Great and Middle Houses.",
+      "log": "{root} attended the 1345 Spirit-Tide Nascent Soul Tribune at {place}.",
+      "choices": [
+        {
+          "label": "Propose a shared spirit-tide accord bridging Great and Middle Sects (Dao Heart)",
+          "success": {
+            "text": "Your measured counsel wins applause from assembled elders, warming Thiên Xu–Lê Hoa ties and lifting your Cultivation Base."
+          },
+          "failure": {
+            "text": "Overwhelming Nascent Soul pressure cuts your speech short, forcing you to step back."
+          }
+        },
+        {
+          "label": "Drink in the surging ambient tide swirling above the tribunal (Soul Strength)",
+          "success": {
+            "text": "Pure spirit tide floods your Sea of Consciousness, unlocking a precious insight point."
+          },
+          "failure": {
+            "text": "Violent eddies buffet your meridians, bruising your Vitality."
+          }
+        },
+        {
+          "label": "Listen quietly to the elders' settlement and take your leave",
+          "success": {
+            "text": "You grasp the continent's new balance of power and receive a travel stipend."
+          }
+        }
+      ]
     }
   }
 }

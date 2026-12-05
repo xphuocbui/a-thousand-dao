@@ -336,7 +336,7 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 		"greet":
 			exec_res = _exec_greet(session, npc, sh, pr, season_now, year_now, effect_lines)
 		"news":
-			exec_res = _exec_news(session, npc, verb, sh, season_now, year_now, effect_lines)
+			exec_res = _exec_news(session, npc, verb, sh, season_now, year_now, params, effect_lines)
 		"about":
 			exec_res = _exec_about(session, npc, verb, sh, season_now, year_now, params, effect_lines)
 		"gift":
@@ -369,7 +369,12 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 
 	var result_key: String = str(exec_res.get("result_key", "accept" if bool(exec_res.get("accepted", false)) else "refuse"))
 	var subs: Dictionary = Dictionary(exec_res.get("subs", {}))
-	var voice: Dictionary = DialogueVoice.pick_line(_gd, _db, npc, _player_dict(player), verb_id, result_key, subs, session.seed_value, season_now)
+	var raw_lines_v: Variant = params.get("raw_lines", null)
+	var voice_opts: Dictionary = Dictionary(params.get("locale_opts", {})).duplicate(false) if params.get("locale_opts", null) is Dictionary else {}
+	var tgt_ck: String = str(exec_res.get("target_cast_key", "")).strip_edges()
+	if tgt_ck != "" and not voice_opts.has("target_cast_key"):
+		voice_opts["target_cast_key"] = tgt_ck
+	var voice: Dictionary = DialogueVoice.pick_line(_gd, _db, npc, _player_dict(player), verb_id, result_key, subs, session.seed_value, season_now, raw_lines_v, voice_opts)
 	var att_after: int = int(npc.get("attitude", 0))
 	var band: String = InteractionRules.attitude_band(_gd, att_after)
 	var lines: Array = []
@@ -471,7 +476,7 @@ func _exec_greet(session: GameSession, npc: Dictionary, _sh: StatSheet, pr: floa
 	}
 
 
-func _exec_news(session: GameSession, npc: Dictionary, verb: Dictionary, sh: StatSheet, season_now: int, year_now: int, effect_lines: Array) -> Dictionary:
+func _exec_news(session: GameSession, npc: Dictionary, verb: Dictionary, sh: StatSheet, season_now: int, year_now: int, params: Dictionary, effect_lines: Array) -> Dictionary:
 	var player: Character = session.player
 	var sc: Dictionary = InteractionRules.acceptance_score(_gd, _db, verb, player, sh, npc, _sect_standing(player, npc), {}, "", season_now)
 	var meta: Dictionary = _ensure_meta(npc, season_now, year_now)
@@ -479,7 +484,7 @@ func _exec_news(session: GameSession, npc: Dictionary, verb: Dictionary, sh: Sta
 		meta["season_count"] = int(meta.season_count) + 1
 		return {"ok": true, "accepted": false, "result_key": "refuse"}
 
-	var shared: Dictionary = _pull_news_item(session, npc, season_now)
+	var shared: Dictionary = _pull_news_item(session, npc, season_now, params)
 	if shared.is_empty():
 		# AC-NI-08: nothing new -> neither cooldown nor per-season count is spent!
 		return {"ok": true, "accepted": true, "nothing_new": true, "result_key": "nothing_new"}
@@ -527,7 +532,7 @@ func _exec_about(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		"opinion": op,
 	}
 	effect_lines.append("%s (%s, %s, at %s) — %s's opinion: %+.0f" % [info.name, info.realm, info.sect, info.place, str(npc.name), op])
-	return {"ok": true, "accepted": true, "result_key": "accept", "about_info": info, "subs": {"{target}": info.name}}
+	return {"ok": true, "accepted": true, "result_key": "accept", "about_info": info, "target_cast_key": str(target.get("cast_key", "")), "subs": {"{target}": info.name}}
 
 
 func _exec_gift(session: GameSession, npc: Dictionary, _verb: Dictionary, _sh: StatSheet, pr: float, season_now: int, year_now: int, params: Dictionary, effect_lines: Array) -> Dictionary:
@@ -1911,7 +1916,21 @@ func _reveal_unknown_place(session: GameSession, npc: Dictionary) -> String:
 	return ""
 
 
-func _pull_news_item(session: GameSession, npc: Dictionary, season_now: int) -> Dictionary:
+func _reveal_place_by_cid(session: GameSession, place_cid: int) -> String:
+	if place_cid <= 0 or session.knowledge == null or _db == null:
+		return ""
+	for p in _db.all("places"):
+		var pd: Dictionary = p as Dictionary
+		if pd.has("continent_id") and pd["continent_id"] != null and int(pd["continent_id"]) == place_cid:
+			var pid: String = str(pd.get("id", ""))
+			if pid != "" and not bool(pd.get("hidden", false)) and not session.knowledge.knows_place(pid):
+				session.knowledge.places[pid] = true
+				return pid
+			return ""
+	return ""
+
+
+func _pull_news_item(session: GameSession, npc: Dictionary, season_now: int, params: Dictionary = {}) -> Dictionary:
 	# 1. An unknown place the NPC knows.
 	var pid: String = _reveal_unknown_place(session, npc)
 	if pid != "":
@@ -1937,11 +1956,13 @@ func _pull_news_item(session: GameSession, npc: Dictionary, season_now: int) -> 
 				if bool(copy_c.get("false", false)) and NpcTraits.held(npc).has("deceitful"):
 					set_npc_flag(npc, "passed_false_clue", true)
 				return {"kind": "clue", "slot": slot, "rumour": "một manh mối bí ẩn trong vùng", "note": "Learned a clue from %s." % str(npc.name)}
-	# 3. A recent (within last 4 seasons) WorldDB event mentioning the NPC's region, place, or sect.
+	# 3. A recent WorldDB event (4 seasons for local/sect events; 8 seasons continent-wide for scripted world events).
 	var seen_ev: Array = Array(npc.get("shared_news_events", []))
 	var spyr: int = int(_gd.cultivation_rules().seasons_per_year)
 	var npc_place: String = str(npc.get("location_id", ""))
 	var npc_sect: String = str(npc.get("sect_id", ""))
+	var locale_opts: Dictionary = Dictionary(params.get("locale_opts", {})) if params.get("locale_opts", null) is Dictionary else {}
+	var prefer_en: bool = str(locale_opts.get("locale", "")).begins_with("en")
 	var all_ev: Array = _db.all("events")
 	for i in range(all_ev.size() - 1, -1, -1):
 		var ev: Dictionary = all_ev[i]
@@ -1951,17 +1972,64 @@ func _pull_news_item(session: GameSession, npc: Dictionary, season_now: int) -> 
 		if _EventEngine.is_hidden_chronicle(ev):
 			continue
 		var ev_abs: int = int(ev.get("year", 0)) * spyr + int(ev.get("season", 0))
-		if season_now - ev_abs > 4 or ev_abs > season_now:
+		var edata: Dictionary = Dictionary(ev.get("data", {}))
+		var is_scripted: bool = bool(edata.get("scripted", false))
+		var max_age: int = 8 if is_scripted else 4
+		if season_now - ev_abs > max_age or ev_abs > season_now:
 			continue
 		var etype: String = str(ev.get("type", ""))
 		if etype.begins_with("interaction_") or etype == "player_born":
 			continue
-		var relevant: bool = Array(ev.get("places", [])).has(npc_place) or (npc_sect != "" and Array(ev.get("people", [])).has(npc_sect))
-		if relevant and str(ev.get("text", "")).strip_edges() != "":
+		var relevant: bool = is_scripted \
+			or Array(ev.get("places", [])).has(npc_place) \
+			or (npc_sect != "" and Array(ev.get("people", [])).has(npc_sect))
+		if not relevant:
+			continue
+		var raw_txt: String = ""
+		if is_scripted:
+			if prefer_en:
+				raw_txt = str(edata.get("headline_en", edata.get("text_en", ""))).strip_edges()
+			if raw_txt == "":
+				raw_txt = str(edata.get("headline_vi", "")).strip_edges()
+		if raw_txt == "":
+			raw_txt = str(ev.get("text", "")).strip_edges()
+		if raw_txt != "":
 			seen_ev.append(eid)
 			npc["shared_news_events"] = seen_ev
-			var txt: String = str(ev.text).trim_suffix(".")
-			return {"kind": "event", "event_id": eid, "rumour": txt, "note": "News: %s." % txt}
+			var txt: String = raw_txt.trim_suffix(".")
+			return {
+				"kind": "event",
+				"event_id": eid,
+				"scripted": is_scripted,
+				"rumour": txt,
+				"note": "News: %s." % txt,
+			}
+	# 4. Unshared authored regional rumour (tracks shared_regional_rumours; reveals non-hidden place_cid).
+	var seen_rr: Array = Array(npc.get("shared_regional_rumours", []))
+	var raw_lines_v: Variant = params.get("raw_lines", null)
+	var rr: Dictionary = DialogueVoice.pick_regional_rumour(_gd, _db, npc, season_now, seen_rr, raw_lines_v, session.seed_value)
+	if not rr.is_empty():
+		var rrid: String = str(rr.get("id", "")).strip_edges()
+		if rrid != "":
+			seen_rr.append(rrid)
+			npc["shared_regional_rumours"] = seen_rr
+		var revealed_pid: String = ""
+		var pcid: int = int(rr.get("place_cid", 0))
+		if pcid > 0:
+			revealed_pid = _reveal_place_by_cid(session, pcid)
+		var rtxt: String = str(rr.get("text", "")).strip_edges().trim_suffix(".")
+		var note_s: String = "Rumour: %s." % rtxt
+		if revealed_pid != "":
+			note_s += " (Marked %s on map.)" % _place_name(revealed_pid)
+		return {
+			"kind": "regional_rumour",
+			"rumour_id": rrid,
+			"story_id": str(rr.get("story_id", "")),
+			"place_cid": pcid,
+			"place_id": revealed_pid,
+			"rumour": rtxt,
+			"note": note_s,
+		}
 	return {}
 
 

@@ -143,9 +143,15 @@ func test_greet_on_talk_scenes_news_and_visit_lifecycle_ac_ni_08_12_25() -> void
 	var spyr: int = int(s.gd.cultivation_rules().seasons_per_year)
 	var seen_ev: Array = []
 	for ev in s.db.all("events"):
-		if s.season_index() - (int(ev.get("year", 0)) * spyr + int(ev.get("season", 0))) <= 4:
+		if s.season_index() - (int(ev.get("year", 0)) * spyr + int(ev.get("season", 0))) <= 8:
 			seen_ev.append(str(ev.id))
 	informant["shared_news_events"] = seen_ev
+	var seen_rr: Array = []
+	if s.gd.registry.has_file(DialogueVoice.LINES_FILE):
+		for rr in Array(s.gd.file(DialogueVoice.LINES_FILE).get("regional_rumours", [])):
+			if rr is Dictionary and str((rr as Dictionary).get("id", "")) != "":
+				seen_rr.append(str((rr as Dictionary).id))
+	informant["shared_regional_rumours"] = seen_rr
 
 	var rn2: Dictionary = s.interact(str(informant.id), "news")
 	assert_true(bool(rn2.ok) and bool(rn2.get("nothing_new", false)), "AC-NI-08: nothing_new returned")
