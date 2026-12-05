@@ -51,16 +51,8 @@ const GP_MIN_HIT_LAYOUT_PX := 32.0   # >= 24x24 screen px at 75% UiScale (AC-HUD
 const GP_DEFAULT_RUIN_SEASONS := 4
 ## All 10 canonical Great Project kinds, each backed by a borderless Style-G woodblock silhouette (`gp_<kind>.png`).
 const GP_KINDS: Array[String] = [
-	"tu_linh_dai_tran",
-	"linh_mach_cu",
-	"linh_dien",
-	"thien_the",
-	"thuong_hoi_quan",
-	"hai_de",
-	"ho_thanh_dai_tran",
-	"tang_kinh_cac",
-	"dan_lo",
-	"tinh_that",
+	"tu_linh_dai_tran", "linh_mach_cu", "linh_dien", "thien_the", "thuong_hoi_quan",
+	"hai_de", "ho_thanh_dai_tran", "tang_kinh_cac", "dan_lo", "tinh_that",
 ]
 ## Near-map Style-G monument silhouette visual grammar (matches great_seat.png / city.png; zero circular stage photos).
 const GP_NEAR_COMPLETED_MIN_PX := 58.0
@@ -72,18 +64,8 @@ const GP_NEAR_PARTIAL_MODULATE := Color(0.93, 0.90, 0.85, 0.95)
 const GP_NEAR_UNPAID_MODULATE := Color(0.76, 0.74, 0.70, 0.88)
 const GP_NEAR_DAMAGED_MODULATE := Color(0.84, 0.74, 0.68, 0.90)
 ## Goods map-mode category colours (standard and Okabe-Ito colourblind-safe palettes).
-const GOODS_COLOURS := {
-	"herb": Color(0.36, 0.60, 0.28),
-	"ore": Color(0.42, 0.48, 0.58),
-	"beast": Color(0.55, 0.36, 0.20),
-	"special": Color(0.50, 0.32, 0.60),
-}
-const GOODS_COLOURS_CB := {
-	"herb": Color("#009E73"),    # Okabe-Ito bluish green
-	"ore": Color("#0072B2"),     # Okabe-Ito blue
-	"beast": Color("#E69F00"),   # Okabe-Ito orange
-	"special": Color("#CC79A7"), # Okabe-Ito reddish purple
-}
+const GOODS_COLOURS := {"herb": Color(0.36, 0.60, 0.28), "ore": Color(0.42, 0.48, 0.58), "beast": Color(0.55, 0.36, 0.20), "special": Color(0.50, 0.32, 0.60)}
+const GOODS_COLOURS_CB := {"herb": Color("#009E73"), "ore": Color("#0072B2"), "beast": Color("#E69F00"), "special": Color("#CC79A7")}
 
 var _texture: ImageTexture = null
 ## The painted layers (art bible Section 1, Principle 2: one map, two distances); null falls back to the biome colours.
@@ -578,58 +560,41 @@ func _process(delta: float) -> void:
 	var busy: bool = false
 	var joy_dir: float = (1.0 if _joy_zoom_in > 0.6 else 0.0) - (1.0 if _joy_zoom_out > 0.6 else 0.0)
 	if joy_dir != 0.0:
-		var step: float = float(_zcfg.get("zoom_step", 1.25))
-		var trigger_rate: float = float(_zcfg.get("joy_trigger_zoom_rate", 4.0))
-		zoom_by(pow(step, joy_dir * trigger_rate * delta))
+		zoom_by(pow(float(_zcfg.get("zoom_step", 1.25)), joy_dir * float(_zcfg.get("joy_trigger_zoom_rate", 4.0)) * delta))
 		busy = true
 	if _glide_t >= 0.0:
 		_glide_t = minf(1.0, _glide_t + delta / maxf(0.01, float(_zcfg.get("glide_seconds", 0.45))))
-		var e: float = _glide_t * _glide_t * (3.0 - 2.0 * _glide_t)   # ease in, ease out
+		var e: float = _glide_t * _glide_t * (3.0 - 2.0 * _glide_t)
 		_center = _glide_from_c.lerp(_glide_to_c, e)
 		_set_px(exp(lerpf(log(_glide_from_px), log(_glide_to_px), e)))
 		busy = _glide_t < 1.0
-		if not busy:
-			_glide_t = -1.0
+		if not busy: _glide_t = -1.0
 	if absf(_zvel) > 0.0005:
 		var lp: float = log(tile_scale()) + _zvel * delta
-		var lo: float = log(_fit_px())
-		var hi: float = log(_max_px())
-		if lp <= lo or lp >= hi:   # the ends stop the zoom softly
-			lp = clampf(lp, lo, hi)
-			_zvel = 0.0
+		var lo: float = log(_fit_px()); var hi: float = log(_max_px())
+		if lp <= lo or lp >= hi:
+			lp = clampf(lp, lo, hi); _zvel = 0.0
 		_zvel *= exp(-float(_zcfg.get("zoom_friction", 8.0)) * delta)
-		_set_px(exp(lp))
-		busy = true
+		_set_px(exp(lp)); busy = true
 	else:
 		_zvel = 0.0
-	# held arrow keys: the pan speeds up to pan_speed and slows when released (while the map has focus)
-	var dir := Vector2.ZERO
-	if has_focus():
-		dir = Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
-			float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
+	var dir := Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
+		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP))) if has_focus() else Vector2.ZERO
 	if dir != Vector2.ZERO:
-		var target: Vector2 = dir.normalized() * float(_zcfg.get("pan_speed", 900.0))
-		_key_vel = _key_vel.lerp(target, 1.0 - exp(-delta * float(_zcfg.get("pan_accel", 6.0))))
+		_key_vel = _key_vel.lerp(dir.normalized() * float(_zcfg.get("pan_speed", 900.0)), 1.0 - exp(-delta * float(_zcfg.get("pan_accel", 6.0))))
 	else:
 		_key_vel *= exp(-delta * float(_zcfg.get("pan_friction", 6.0)) * 1.5)
 	var vel: Vector2 = _key_vel + (_pan_vel if not _dragging else Vector2.ZERO)
 	if vel.length() > 2.0:
 		var want: Vector2 = _center + vel * delta / tile_scale()
-		_center = want
-		_clamp_center()
-		for k in 2:   # an edge stops the pan on that axis, losing its speed (hud.md Map zoom)
-			if absf(_center[k] - want[k]) > 0.0001:
-				_pan_vel[k] = 0.0
-				_key_vel[k] = 0.0
-		_relayout()
-		busy = true
+		_center = want; _clamp_center()
+		for k in 2:
+			if absf(_center[k] - want[k]) > 0.0001: _pan_vel[k] = 0.0; _key_vel[k] = 0.0
+		_relayout(); busy = true
 	if not _dragging:
 		_pan_vel *= exp(-delta * float(_zcfg.get("pan_friction", 6.0)))
-		if _pan_vel.length() < 2.0:
-			_pan_vel = Vector2.ZERO
-	if _key_vel.length() < 2.0 and dir == Vector2.ZERO:
-		_key_vel = Vector2.ZERO
-	# idle: stop processing, unless streamed tiles are still loading (they are collected here)
+		if _pan_vel.length() < 2.0: _pan_vel = Vector2.ZERO
+	if _key_vel.length() < 2.0 and dir == Vector2.ZERO: _key_vel = Vector2.ZERO
 	if not busy and joy_dir == 0.0 and dir == Vector2.ZERO and _pan_vel == Vector2.ZERO and _key_vel == Vector2.ZERO and _hi_pending.is_empty():
 		set_process(false)
 
@@ -697,64 +662,40 @@ func _place_footprint_rect(p: Dictionary, at: Vector2, w: float, dot: float, far
 
 func _relayout() -> void:
 	if _px <= 0.0 and size.x > 0.0 and _grid_size != Vector2i.ZERO:
-		_px = _fit_px()
-		_px_target = _px
-		_clamp_center()
+		_px = _fit_px(); _px_target = _px; _clamp_center()
 	_sync_border_mesh()
-	if hi_active():
-		set_process(true)   # the view changed: request the streamed tiles now in view (an instant zoom has no motion)
-	var w: float = near_weight()
-	var sc: float = tile_scale()
+	if hi_active(): set_process(true)
+	var w: float = near_weight(); var sc: float = tile_scale()
 	var area_from_px: float = float(_zcfg.get("area_bubbles_from_px", 11.5))
-	# Group zoom-eligible bubbles by place_id so BubbleLayout orbits them cleanly around each place's active symbol.
-	# Below area_bubbles_from_px (mid zoom), keep only player portrait & abode medallions so place nameplates stay clean.
 	var groups: Dictionary = {}
 	for b in _layer.get_children():
 		var mb: MapBubble = b
-		var area: bool = mb.kind != "player" and mb.kind != "abode"
-		if area and (w < 0.5 or sc < area_from_px):
-			mb.visible = false
-			mb.modulate.a = clampf(w, 0.0, 1.0)
-			continue
+		if mb.kind != "player" and mb.kind != "abode" and (w < 0.5 or sc < area_from_px):
+			mb.visible = false; mb.modulate.a = clampf(w, 0.0, 1.0); continue
 		var key: String = mb.place_id if mb.place_id != "" else ("%d,%d" % [mb.tile.x, mb.tile.y])
-		if not groups.has(key):
-			groups[key] = []
+		if not groups.has(key): groups[key] = []
 		groups[key].append(mb)
 	var far_seat_px: float = float(_zcfg.get("far_seat_px", 32.0))
 	var dot: float = _place_radius * lerpf(1.0, 1.5, w)
-	# Order place groups deterministically: player's place and abode first, then higher-rank places (seats/cities).
 	var pid_order: Array = groups.keys()
 	pid_order.sort_custom(func(a: String, b: String) -> bool:
-		var pa: bool = a == _player_place
-		var pb: bool = b == _player_place
-		if pa != pb:
-			return pa
-		var ra: Dictionary = _place_by_id.get(a, {})
-		var rb: Dictionary = _place_by_id.get(b, {})
+		if (a == _player_place) != (b == _player_place): return a == _player_place
+		var ra: Dictionary = _place_by_id.get(a, {}); var rb: Dictionary = _place_by_id.get(b, {})
 		var la: int = _label_rank(ra) if not ra.is_empty() else 9
 		var lb: int = _label_rank(rb) if not rb.is_empty() else 9
-		if la != lb:
-			return la < lb
-		return a < b)
-	# Gather visible nearby places once when mid/near zoom needs obstacle avoidance.
+		return la < lb if la != lb else a < b)
 	var visible_places: Array = []
 	if sc >= 4.0 and not pid_order.is_empty():
 		var view_pad := Rect2(Vector2(-240, -160), size + Vector2(480, 320))
 		for p in _places_sorted:
-			if _place_hidden_at(p, sc):
-				continue
+			if _place_hidden_at(p, sc): continue
 			var pat: Vector2 = _marker_at(p)
-			if not view_pad.has_point(pat):
-				continue
-			var fp: Rect2 = _place_footprint_rect(p, pat, w, dot, far_seat_px)
-			var pkind: String = str(p.get("kind", ""))
-			var has_lbl: bool = w >= 0.5 and (_all_names or pkind != "village")
-			var lbl_rect := Rect2()
-			if has_lbl:
-				var bsz: Vector2 = _place_label_box_size(p)
-				lbl_rect = Rect2(pat + Vector2(-bsz.x * 0.5, 5.0), bsz)
-			visible_places.append({"id": str(p.id), "at": pat, "fp": fp, "has_lbl": has_lbl, "lbl": lbl_rect})
-	var placed_bubble_rects: Array = []   # screen-local rects of already-placed bubbles across groups
+			if not view_pad.has_point(pat): continue
+			var has_lbl: bool = w >= 0.5 and (_all_names or str(p.get("kind", "")) != "village")
+			var bsz: Vector2 = _place_label_box_size(p) if has_lbl else Vector2.ZERO
+			visible_places.append({"id": str(p.id), "at": pat, "fp": _place_footprint_rect(p, pat, w, dot, far_seat_px),
+				"has_lbl": has_lbl, "lbl": Rect2(pat + Vector2(-bsz.x * 0.5, 5.0), bsz) if has_lbl else Rect2()})
+	var placed_bubble_rects: Array = []
 	for pid in pid_order:
 		var ordered: Array = BubbleLayout.sort_bubbles(groups[pid])
 		var kinds: Array = ordered.map(func(x): return str((x as MapBubble).kind))
@@ -763,56 +704,32 @@ func _relayout() -> void:
 		var eff_w: float = w
 		if w >= 0.5 and _gp_by_place.has(pid):
 			var gp_vis: Dictionary = near_gp_visual_for(pid, sc)
-			if bool(gp_vis.get("active", false)):
-				sym_side = float(gp_vis.get("side", sym_side))
-				eff_w = 1.0
+			if bool(gp_vis.get("active", false)): sym_side = float(gp_vis.get("side", sym_side)); eff_w = 1.0
 		elif not place_rec.is_empty() and str(place_rec.get("kind", "")) == "great_seat" and sym_side > 0.0:
-			sym_side = lerpf(far_seat_px, sym_side, w)
-			eff_w = 1.0
-		var group_tile: Vector2i = (ordered[0] as MapBubble).tile
-		var origin_pos: Vector2 = tile_to_local(group_tile)
+			sym_side = lerpf(far_seat_px, sym_side, w); eff_w = 1.0
+		var origin_pos: Vector2 = tile_to_local((ordered[0] as MapBubble).tile)
 		var obstacles: Array = []
 		if sc >= 4.0:
 			for vp in visible_places:
-				var dist_sq: float = (vp.at as Vector2).distance_squared_to(origin_pos)
-				if dist_sq > 240.0 * 240.0:
-					continue
-				if str(vp.id) == pid:
-					if bool(vp.has_lbl):
-						var own_lbl: Rect2 = vp.lbl
-						obstacles.append(Rect2(own_lbl.position - origin_pos, own_lbl.size).grow(2.0))
-					continue
-				var nfp: Rect2 = vp.fp
-				obstacles.append(Rect2(nfp.position - origin_pos, nfp.size).grow(2.0))
-				if bool(vp.has_lbl):
-					var nlbl: Rect2 = vp.lbl
-					obstacles.append(Rect2(nlbl.position - origin_pos, nlbl.size).grow(2.0))
+				if (vp.at as Vector2).distance_squared_to(origin_pos) > 57600.0: continue
+				if str(vp.id) != pid: obstacles.append(Rect2((vp.fp as Rect2).position - origin_pos, (vp.fp as Rect2).size).grow(2.0))
+				if bool(vp.has_lbl): obstacles.append(Rect2((vp.lbl as Rect2).position - origin_pos, (vp.lbl as Rect2).size).grow(2.0))
 			for br in placed_bubble_rects:
-				var r_prev: Rect2 = br
-				if r_prev.get_center().distance_squared_to(origin_pos) <= 240.0 * 240.0:
-					obstacles.append(Rect2(r_prev.position - origin_pos, r_prev.size).grow(2.0))
+				if (br as Rect2).get_center().distance_squared_to(origin_pos) <= 57600.0:
+					obstacles.append(Rect2((br as Rect2).position - origin_pos, (br as Rect2).size).grow(2.0))
 		var placed: Array = BubbleLayout.compute_offsets(kinds, sym_side, eff_w, MapBubble.PLAYER_PX, MapBubble.AREA_PX, obstacles)
 		for i in ordered.size():
 			var mb: MapBubble = ordered[i]
-			var area: bool = mb.kind != "player" and mb.kind != "abode"
 			if i < placed.size():
 				mb.cluster_offset = placed[i].offset
-				var new_dir: Vector2 = placed[i].anchor_dir
-				if not mb.anchor_dir.is_equal_approx(new_dir):
-					mb.anchor_dir = new_dir
-					mb.queue_redraw()
+				if not mb.anchor_dir.is_equal_approx(placed[i].anchor_dir): mb.anchor_dir = placed[i].anchor_dir; mb.queue_redraw()
 			var at: Vector2 = tile_to_local(mb.tile) + mb.cluster_offset - mb.size * 0.5
 			mb.position = at
-			var local_r := Rect2(at, mb.size)
-			var r := Rect2(global_position + at, mb.size)
-			var shown: bool = Rect2(Vector2.ZERO, size).encloses(local_r)
-			for z in _blocked:
-				if (z as Rect2).intersects(r):
-					shown = false
+			var local_r := Rect2(at, mb.size); var global_r := Rect2(global_position + at, mb.size)
+			var shown: bool = Rect2(Vector2.ZERO, size).encloses(local_r) and not _blocked.any(func(z): return (z as Rect2).intersects(global_r))
 			mb.visible = shown
-			mb.modulate.a = 1.0 if not area else clampf(w, 0.0, 1.0)
-			if shown:
-				placed_bubble_rects.append(local_r)
+			mb.modulate.a = 1.0 if (mb.kind == "player" or mb.kind == "abode") else clampf(w, 0.0, 1.0)
+			if shown: placed_bubble_rects.append(local_r)
 	_relayout_great_projects(w, sc)
 	_sync_pre_draw_layers(w, sc)
 	queue_redraw()
@@ -882,209 +799,140 @@ func _draw() -> void:
 
 
 func _draw_map() -> void:
-	var w: float = near_weight()
-	var sc: float = tile_scale()
+	var w: float = near_weight(); var sc: float = tile_scale()
 	var map_rect := Rect2(_origin(), Vector2(_grid_size) * sc)
 	var terrain: bool = _terrain != null and _terrain.is_ready()
-	if terrain and not _terrain.is_painted():   # terrain view is synced in _relayout(); _draw() stays read-only on children
-		draw_rect(Rect2(Vector2.ZERO, size), Color(_backdrop_far, 1.0 - w))
-	elif not terrain:
-		draw_rect(Rect2(Vector2.ZERO, size), _backdrop_far.lerp(_backdrop_near, w))
+	if terrain and not _terrain.is_painted(): draw_rect(Rect2(Vector2.ZERO, size), Color(_backdrop_far, 1.0 - w))
+	elif not terrain: draw_rect(Rect2(Vector2.ZERO, size), _backdrop_far.lerp(_backdrop_near, w))
 	var far: Texture2D = _far if _far != null else (_near if _near != null else _texture)
 	var near: Texture2D = _near if _near != null else far
-	var painted: bool = terrain and _terrain.is_painted()   # painted land: the same map at every zoom, no separate paper
-	if w < 1.0 and far != null and not painted:   # every layer is registered to the grid: it covers the whole continent
+	var painted: bool = terrain and _terrain.is_painted()
+	if w < 1.0 and far != null and not painted:
 		draw_texture_rect(far, map_rect, false, Color(1, 1, 1, 1.0 - w) if terrain else Color.WHITE)
-	if w > 0.0 and near != null and not terrain:   # the relief cross-fades in over the paper map
+	if w > 0.0 and near != null and not terrain:
 		draw_texture_rect(near, map_rect, false, Color(1, 1, 1, w))
-	var pol: float = 1.0 - w   # the sect names (and the paper map) fade out as the map closes in
-	# the political tint and the sect borders stay when zoomed in, lighter (user 2026-11-23: "keep the political overlay
-	# when zoomed in, especially showing provinces"): political_near / border_bold_near of their full strength
-	var pol_tint: float = lerpf(1.0, float(_zcfg.get("political_near", 0.45)), w)
-	if _prov_tint != null:   # a province map mode (development, goods) replaces the political tint while it is on
+	var pol: float = 1.0 - w; var pol_tint: float = lerpf(1.0, float(_zcfg.get("political_near", 0.45)), w)
+	if _prov_tint != null:
 		draw_texture_rect(_prov_tint, map_rect, false, Color(1, 1, 1, float(_zcfg.get("province_mode_alpha", 0.55))))
 	elif pol_tint > 0.0 and _tint != null:
-		var pol_alpha: float = float(_zcfg.get("political_alpha_cb", 0.50)) if _colourblind else float(_zcfg.get("political_alpha", 0.35))
+		var pol_alpha: float = float(_zcfg.get("political_alpha_cb" if _colourblind else "political_alpha", 0.50 if _colourblind else 0.35))
 		draw_texture_rect(_tint, map_rect, false, Color(1, 1, 1, pol_alpha * pol_tint))
 	var t_b: int = Time.get_ticks_usec()
 	_draw_borders(lerpf(1.0, float(_zcfg.get("border_bold_near", 0.8)), w))
 	if _hover_region < 0 and -_hover_region != _selected_province:
 		_draw_province_outline(-_hover_region, [[2.0, Color(0.95, 0.88, 0.65, 0.55)]])
 	if _selected_province > 0:
-		_draw_province_outline(_selected_province, [
-			[5.5, Color(0.098, 0.059, 0.031, 0.72)],
-			[2.8, Color(1.0, 0.847, 0.4, 0.96)],
-			[1.8, Color(1.0, 0.969, 0.82, 0.75)],
-		])
+		_draw_province_outline(_selected_province, [[5.5, Color(0.098, 0.059, 0.031, 0.72)], [2.8, Color(1.0, 0.847, 0.4, 0.96)], [1.8, Color(1.0, 0.969, 0.82, 0.75)]])
 	draw_parts["borders"] = Time.get_ticks_usec() - t_b
 	if _province_mode == MODE_GOODS and not _prov_goods.is_empty():
-		var t_g: int = Time.get_ticks_usec()
-		_draw_province_goods()
-		draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
-	if w > 0.0 and not _hi.is_empty() and not terrain:
-		_draw_hi(w)
+		var t_g: int = Time.get_ticks_usec(); _draw_province_goods(); draw_parts["goods_icons"] = Time.get_ticks_usec() - t_g
+	if w > 0.0 and not _hi.is_empty() and not terrain: _draw_hi(w)
 	if w > 0.0 and _near != null and _place_art_on_map:
-		var by_rank: Array = _places.duplicate()   # small places first, so seats and cities sit on top where patches meet
+		var by_rank: Array = _places.duplicate()
 		by_rank.sort_custom(func(a, b): return _label_rank(a) > _label_rank(b))
-		for p in by_rank:   # each known place's own art, painted into its patch of the near layer
-			var rec: Dictionary = p.get("rec", {})   # the art is keyed by the authored continent id, not the session id
-			var spr: Dictionary = _sprites.get(str(int(rec.get("continent_id", -1))), {})
-			if spr.is_empty():
-				continue
-			var tex: Texture2D = _sprite_texture(spr)
-			if tex != null:
+		for p in by_rank:
+			var spr: Dictionary = _sprites.get(str(int(p.get("rec", {}).get("continent_id", -1))), {})
+			var tex_s: Texture2D = _sprite_texture(spr) if not spr.is_empty() else null
+			if tex_s != null:
 				var side: float = float(spr.size_tiles) * sc
-				draw_texture_rect(tex, Rect2(tile_to_local(p.tile) - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1, 1, 1, w))
-	if pol > 0.0 and _region_font != null:
-		_draw_names(pol)
+				draw_texture_rect(tex_s, Rect2(tile_to_local(p.tile) - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(1, 1, 1, w))
+	if pol > 0.0 and _region_font != null: _draw_names(pol)
 	var t_p: int = Time.get_ticks_usec()
-	var dot: float = _place_radius * lerpf(1.0, 1.5, w)
-	var font: Font = get_theme_default_font()
-	var taken: Dictionary = {}   # silhouette, bubble & label boxes drawn, bucketed by LABEL_CELL px cells
-	var order: Array = _places_sorted
-	var view := Rect2(Vector2(-160, -80), size + Vector2(320, 160))   # places off screen are skipped (labels reach right)
+	var dot: float = _place_radius * lerpf(1.0, 1.5, w); var font: Font = get_theme_default_font()
+	var taken: Dictionary = {}; var label_queue: Array = []
+	var view := Rect2(Vector2(-160, -80), size + Vector2(320, 160))
 	var far_seat_px: float = float(_zcfg.get("far_seat_px", 32.0))
 	var village_unlabeled_a: float = float(_zcfg.get("village_unlabeled_alpha", 0.62))
-	var label_queue: Array = []
-	# Pass 1: draw plinths, silhouettes and cartographic parchment-atlas markers, registering all footprints in `taken`
-	# so Pass 2 labels never overlap any silhouette or marker.
-	for p in order:
+	for p in _places_sorted:
 		var hover: bool = p.id == _hover_id
-		if not hover and _place_hidden_at(p, sc):
-			continue
+		if not hover and _place_hidden_at(p, sc): continue
 		var at: Vector2 = _marker_at(p)
-		if not view.has_point(at):
-			continue
-		var kind: String = str(p.get("kind", ""))
-		var pid: String = str(p.id)
+		if not view.has_point(at): continue
+		var kind: String = str(p.get("kind", "")); var pid: String = str(p.id)
 		var gp: Dictionary = _gp_by_place.get(pid, {})
 		var gp_vis: Dictionary = near_gp_visual_for(pid, sc) if (not gp.is_empty() and w > 0.0) else {}
 		var gp_tex: Texture2D = gp_vis.get("tex", null) as Texture2D if bool(gp_vis.get("active", false)) else null
-		var tex: Texture2D = _place_symbol(p)
-		var full_side: float = _place_symbol_side(p)
-		var draw_side: float = 0.0
+		var tex: Texture2D = _place_symbol(p); var full_side: float = _place_symbol_side(p); var draw_side: float = 0.0
 		if gp_tex != null and w > 0.0:
 			var gp_side: float = float(gp_vis.get("side", GP_NEAR_COMPLETED_MIN_PX))
 			var gp_mod: Color = gp_vis.get("modulate", GP_NEAR_COMPLETED_MODULATE) as Color
-			var gp_col: Color = Color(
-				minf(gp_mod.r * 1.12, 1.16),
-				minf(gp_mod.g * 1.07, 1.12),
-				minf(gp_mod.b * 0.94, 1.02),
-				minf(gp_mod.a + 0.06, 1.0) * w
-			) if hover else Color(gp_mod.r, gp_mod.g, gp_mod.b, gp_mod.a * w)
-			# Borderless Style-G woodblock silhouette grounded on the place tile (matching great_seat.png / city.png).
+			var gp_col := Color(minf(gp_mod.r * 1.12, 1.16), minf(gp_mod.g * 1.07, 1.12), minf(gp_mod.b * 0.94, 1.02), minf(gp_mod.a + 0.06, 1.0) * w) if hover else Color(gp_mod.r, gp_mod.g, gp_mod.b, gp_mod.a * w)
 			_draw_ellipse(at + Vector2(0.0, 1.5), gp_side * 0.38, gp_side * 0.13, Color(0.11, 0.07, 0.04, 0.30 * gp_mod.a * w))
 			draw_texture_rect(gp_tex, Rect2(at - Vector2(gp_side * 0.5, gp_side * 0.90), Vector2(gp_side, gp_side)), false, gp_col)
 			draw_side = gp_side
-			if w >= 0.35:
-				_take_box(taken, Rect2(at - Vector2(gp_side * 0.46, gp_side * 0.88), Vector2(gp_side * 0.92, gp_side * 0.90)))
-			if p.id == _destination_id:
-				draw_arc(at - Vector2(0.0, gp_side * 0.42), gp_side * 0.54, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * w), 2.2, true)
+			if w >= 0.35: _take_box(taken, Rect2(at - Vector2(gp_side * 0.46, gp_side * 0.88), Vector2(gp_side * 0.92, gp_side * 0.90)))
+			if p.id == _destination_id: draw_arc(at - Vector2(0.0, gp_side * 0.42), gp_side * 0.54, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * w), 2.2, true)
 		if gp_tex != null and w >= 0.5:
-			pass   # Style-G monument silhouette cleanly replaces the base place sprite on the near map (AC-HUD-GP-03)
+			pass
 		elif kind == "great_seat":
 			if tex != null and full_side > 0.0:
 				var seat_a: float = (1.0 - w) if gp_tex != null else 1.0
-				draw_side = lerpf(far_seat_px, full_side, w)
-				var plinth_a: float = lerpf(0.88, 0.36, w) * seat_a
+				draw_side = lerpf(far_seat_px, full_side, w); var plinth_a: float = lerpf(0.88, 0.36, w) * seat_a
 				_draw_ellipse(at + Vector2(0.0, 2.0), draw_side * 0.42, draw_side * 0.16, Color(0.11, 0.07, 0.04, 0.48 * seat_a))
 				_draw_ellipse(at + Vector2(0.0, 1.0), draw_side * 0.34, draw_side * 0.13, Color(0.17, 0.11, 0.06, plinth_a))
-				_draw_ellipse(at + Vector2(0.0, 0.5), draw_side * 0.28, draw_side * 0.10, Color(0.79, 0.64, 0.35, plinth_a) if not hover else Color(0.96, 0.86, 0.54, 0.95 * seat_a))
-				var c := Color(1.0, 1.0, 1.0, seat_a) if not hover else Color(1.15, 1.05, 0.82, seat_a)
-				draw_texture_rect(tex, Rect2(at - Vector2(draw_side * 0.5, draw_side * 0.90), Vector2(draw_side, draw_side)), false, c)
+				_draw_ellipse(at + Vector2(0.0, 0.5), draw_side * 0.28, draw_side * 0.10, Color(0.96, 0.86, 0.54, 0.95 * seat_a) if hover else Color(0.79, 0.64, 0.35, plinth_a))
+				draw_texture_rect(tex, Rect2(at - Vector2(draw_side * 0.5, draw_side * 0.90), Vector2(draw_side, draw_side)), false, Color(1.15, 1.05, 0.82, seat_a) if hover else Color(1.0, 1.0, 1.0, seat_a))
 				_take_box(taken, Rect2(at - Vector2(draw_side * 0.46, draw_side * 0.88), Vector2(draw_side * 0.92, draw_side * 0.90)))
-				if p.id == _destination_id:
-					draw_arc(at - Vector2(0, draw_side * 0.42), draw_side * 0.56, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * seat_a), 2.2, true)
+				if p.id == _destination_id: draw_arc(at - Vector2(0, draw_side * 0.42), draw_side * 0.56, 0.0, TAU, 32, Color(1.0, 0.85, 0.25, 0.95 * seat_a), 2.2, true)
 			else:
 				var gr: float = maxf(6.5, dot * 1.65)
 				_diamond(at, gr + 2.5, Color(0.17, 0.11, 0.06, 0.95))
-				_diamond(at, gr + 1.0, Color(0.79, 0.64, 0.35, 0.98) if not hover else Color(0.96, 0.86, 0.54, 1.0))
-				_diamond(at, gr - 1.2, Color(0.90, 0.81, 0.63, 0.98))
-				_diamond(at, 2.2, Color(0.17, 0.11, 0.06, 0.95))
+				_diamond(at, gr + 1.0, Color(0.96, 0.86, 0.54, 1.0) if hover else Color(0.79, 0.64, 0.35, 0.98))
+				_diamond(at, gr - 1.2, Color(0.90, 0.81, 0.63, 0.98)); _diamond(at, 2.2, Color(0.17, 0.11, 0.06, 0.95))
 				_take_box(taken, Rect2(at - Vector2(gr + 3.0, gr + 3.0), Vector2((gr + 3.0) * 2.0, (gr + 3.0) * 2.0)))
-				if p.id == _destination_id:
-					draw_arc(at, gr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25, 0.95), 2.0, true)
+				if p.id == _destination_id: draw_arc(at, gr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25, 0.95), 2.0, true)
 		elif tex != null and full_side > 0.0:
 			if w > 0.0 and gp_tex == null:
 				draw_side = full_side
 				var unlabeled_hamlet: bool = kind == "village" and not hover and not _all_names and p.id != _player_place and p.id != _destination_id
 				var alpha_sym: float = (village_unlabeled_a * w) if unlabeled_hamlet else ((0.86 * w) if kind == "village" else w)
 				_draw_ellipse(at + Vector2(0.0, 1.5), full_side * 0.36, full_side * 0.13, Color(0.11, 0.07, 0.04, 0.28 * alpha_sym))
-				var c := (Color(0.93, 0.89, 0.80, alpha_sym) if unlabeled_hamlet else Color(1.0, 1.0, 1.0, alpha_sym)) if not hover else Color(1.15, 1.05, 0.80, w)
+				var c := Color(1.15, 1.05, 0.80, w) if hover else (Color(0.93, 0.89, 0.80, alpha_sym) if unlabeled_hamlet else Color(1.0, 1.0, 1.0, alpha_sym))
 				draw_texture_rect(tex, Rect2(at - Vector2(full_side * 0.5, full_side * 0.92), Vector2(full_side, full_side)), false, c)
-				if w >= 0.35:
-					_take_box(taken, Rect2(at - Vector2(full_side * 0.44, full_side * 0.88), Vector2(full_side * 0.88, full_side * 0.90)))
-				if p.id == _destination_id:
-					draw_arc(at - Vector2(0, full_side * 0.4), full_side * 0.55, 0.0, TAU, 32, Color(1, 0.85, 0.2, w), 2.0, true)
+				if w >= 0.35: _take_box(taken, Rect2(at - Vector2(full_side * 0.44, full_side * 0.88), Vector2(full_side * 0.88, full_side * 0.90)))
+				if p.id == _destination_id: draw_arc(at - Vector2(0, full_side * 0.4), full_side * 0.55, 0.0, TAU, 32, Color(1, 0.85, 0.2, w), 2.0, true)
 			if w < 0.5:
-				var da: float = 1.0 - w * 2.0
 				var rk: int = clampi(_label_rank(p), 0, 3)
-				var dr: float = dot * lerpf(float(_rank_scale[rk]), 1.0, w) if not hover else dot * 1.2
-				da *= lerpf(float(_rank_alpha[rk]), 1.0, w) if not hover else 1.0
-				# Warm antique-ink & parchment/brass cartographic emblem (never bright red measles dots).
+				var dr: float = dot * (1.2 if hover else lerpf(float(_rank_scale[rk]), 1.0, w))
+				var da: float = (1.0 - w * 2.0) * (1.0 if hover else lerpf(float(_rank_alpha[rk]), 1.0, w))
 				if kind in ["minor_seat", "sect_hall", "city"]:
 					_diamond(at, dr + 2.2, Color(0.17, 0.11, 0.06, da))
-					_diamond(at, dr + 1.0, Color(0.79, 0.64, 0.35, da) if not hover else Color(0.96, 0.86, 0.54, da))
-					_diamond(at, maxf(1.5, dr - 0.6), Color(0.90, 0.81, 0.63, da))
-					draw_circle(at, 1.4, Color(0.17, 0.11, 0.06, da))
+					_diamond(at, dr + 1.0, Color(0.96, 0.86, 0.54, da) if hover else Color(0.79, 0.64, 0.35, da))
+					_diamond(at, maxf(1.5, dr - 0.6), Color(0.90, 0.81, 0.63, da)); draw_circle(at, 1.4, Color(0.17, 0.11, 0.06, da))
 				else:
 					_diamond(at, dr + 1.5, Color(0.17, 0.11, 0.06, da))
 					_diamond(at, dr, Color(0.96, 0.86, 0.54, da) if hover else Color(0.88, 0.79, 0.59, da))
 				_take_box(taken, Rect2(at - Vector2(dr + 3.0, dr + 3.0), Vector2((dr + 3.0) * 2.0, (dr + 3.0) * 2.0)))
-				if p.id == _destination_id:
-					draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25, da), 2.0, true)
+				if p.id == _destination_id: draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25, da), 2.0, true)
 		else:
-			# Wild / natural landmark: subtle muted bone-sepia cartographic diamond with dark sepia ink outline.
 			var rk: int = clampi(_label_rank(p), 0, 3)
-			var dr: float = dot * lerpf(float(_rank_scale[rk]), 0.95, w) if not hover else dot * 1.15
-			var da: float = lerpf(float(_rank_alpha[rk]), 0.92, w) if not hover else 1.0
-			if gp_tex != null and w > 0.0:
-				da *= maxf(0.0, 1.0 - w * 2.0)
+			var dr: float = dot * (1.15 if hover else lerpf(float(_rank_scale[rk]), 0.95, w))
+			var da: float = (1.0 if hover else lerpf(float(_rank_alpha[rk]), 0.92, w)) * (maxf(0.0, 1.0 - w * 2.0) if (gp_tex != null and w > 0.0) else 1.0)
 			if da > 0.01:
 				_diamond(at, dr + 1.4, Color(0.17, 0.11, 0.06, da))
 				_diamond(at, dr, Color(0.96, 0.86, 0.54, da) if hover else Color(0.85, 0.80, 0.66, da))
 				_take_box(taken, Rect2(at - Vector2(dr + 3.0, dr + 3.0), Vector2((dr + 3.0) * 2.0, (dr + 3.0) * 2.0)))
-			if p.id == _destination_id and gp_tex == null:
-				draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25), 2.0, true)
+			if p.id == _destination_id and gp_tex == null: draw_arc(at, dr + 6.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.25), 2.0, true)
 		if w >= 0.5 and (hover or _all_names or kind != "village" or not gp.is_empty()):
 			label_queue.append({"p": p, "at": at, "kind": kind, "draw_side": draw_side, "hover": hover})
-	# Register all active visible MapBubble and Great Project overlay rects into `taken` before Pass 2.
 	for b in _layer.get_children():
 		var mb: MapBubble = b
-		if mb.visible:
-			_take_box(taken, Rect2(mb.position, mb.size).grow(3.0))
+		if mb.visible: _take_box(taken, Rect2(mb.position, mb.size).grow(3.0))
 	for gc in _gp_layer.get_children():
-		var gctl: Control = gc as Control
-		if gctl != null and gctl.visible:
-			_take_box(taken, Rect2(gctl.position, gctl.size).grow(2.0))
-	# Far-map calligraphic landmark names beside active Element 36 inked emblems (never printing +R on far map).
+		if gc is Control and (gc as Control).visible: _take_box(taken, Rect2((gc as Control).position, (gc as Control).size).grow(2.0))
 	var ew: float = emblem_fade_weight()
-	if ew > 0.05 and not _gp_emblem_nodes.is_empty():
-		_draw_far_landmark_names(ew, taken, font)
-	# Pass 2: draw tiered place name plates clear of all silhouettes, markers, active medallions, and previously placed labels.
-	var planned_labels: Array = _plan_place_labels(label_queue, taken, dot, font)
-	for pl in planned_labels:
-		var kind: String = str(pl.kind)
-		var name: String = str(pl.name)
-		var fs: int = int(pl.font_size)
-		var pad_x: float = float(pl.pad_x)
-		var chosen: Rect2 = pl.box
-		if kind == "great_seat":
-			draw_rect(chosen, Color(0.13, 0.08, 0.05, 0.86 * w))
-			draw_rect(chosen, Color(0.79, 0.64, 0.35, 0.92 * w), false, 2.0)
-			draw_string(font, chosen.position + Vector2(pad_x * 0.5, font.get_ascent(fs) + 1.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.90, 0.72, w))
-		elif kind in ["minor_seat", "city", "sect_hall", "town", "market"]:
-			draw_rect(chosen, Color(0.12, 0.07, 0.04, 0.76 * w))
-			draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.68 * w), false, 1.8)
-			draw_string(font, chosen.position + Vector2(pad_x * 0.5, font.get_ascent(fs) + 1.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.90, 0.80, w))
-		else:
-			draw_rect(chosen, Color(0.10, 0.06, 0.04, 0.64 * w))
-			draw_string(font, chosen.position + Vector2(pad_x * 0.5, font.get_ascent(fs) + 1.5), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.92, 0.87, 0.76, w))
+	if ew > 0.05 and not _gp_emblem_nodes.is_empty(): _draw_far_landmark_names(ew, taken, font)
+	for pl in _plan_place_labels(label_queue, taken, dot, font):
+		var kind: String = str(pl.kind); var fs: int = int(pl.font_size); var chosen: Rect2 = pl.box
+		var is_major: bool = kind in ["minor_seat", "city", "sect_hall", "town", "market"]
+		draw_rect(chosen, Color(0.13, 0.08, 0.05, 0.86 * w) if kind == "great_seat" else (Color(0.12, 0.07, 0.04, 0.76 * w) if is_major else Color(0.10, 0.06, 0.04, 0.64 * w)))
+		if kind == "great_seat": draw_rect(chosen, Color(0.79, 0.64, 0.35, 0.92 * w), false, 2.0)
+		elif is_major: draw_rect(chosen, Color(0.55, 0.43, 0.24, 0.68 * w), false, 1.8)
+		draw_string(font, chosen.position + Vector2(float(pl.pad_x) * 0.5, font.get_ascent(fs) + 1.5), str(pl.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(0.97, 0.90, 0.72, w) if kind == "great_seat" else (Color(0.95, 0.90, 0.80, w) if is_major else Color(0.92, 0.87, 0.76, w)))
 	draw_parts["places"] = Time.get_ticks_usec() - t_p
 	if _region_font != null and not _prov_names.is_empty():
-		var t_n: int = Time.get_ticks_usec()
-		_draw_province_names(taken)
-		draw_parts["province_names"] = Time.get_ticks_usec() - t_n
+		var t_n: int = Time.get_ticks_usec(); _draw_province_names(taken); draw_parts["province_names"] = Time.get_ticks_usec() - t_n
 
 
 ## Computes local-space HUD exclusion rectangles (Z1 top bar, Z2 right rail/outliner, Z3 portrait, Z4 bottom toolbar,
@@ -1100,20 +948,14 @@ func _label_exclusion_rects() -> Array[Rect2]:
 			var zr: Rect2 = z
 			out.append(Rect2(zr.position - global_position, zr.size).grow(4.0))
 		return out
-	# Fallback layout exclusions when MapView runs standalone without map_screen.gd injecting _blocked rects:
-	# Z3 bottom-left portrait + dev badge, Z5 bottom-right End Turn card, Z4 bottom toolbar, Z2 right rail/outliner.
-	var z3_w: float = 124.0
-	var z3_h: float = 134.0
-	var z5_w: float = 344.0
-	var z5_h: float = 134.0
 	var z4_h: float = maxf(62.0, _safe_margins.w)
 	var rail_w: float = _safe_margins.z if _safe_margins.z > 0.0 else (80.0 if size.x < 1500.0 else 244.0)
-	out.append(Rect2(0.0, size.y - z3_h, z3_w, z3_h))
-	out.append(Rect2(size.x - z5_w, size.y - z5_h, z5_w, z5_h))
-	if size.x > z3_w + z5_w:
-		out.append(Rect2(z3_w, size.y - z4_h, size.x - z3_w - z5_w, z4_h))
-	if size.y > top_h + z5_h:
-		out.append(Rect2(size.x - rail_w, top_h, rail_w, size.y - top_h - z5_h))
+	out.append(Rect2(0.0, size.y - 134.0, 124.0, 134.0))
+	out.append(Rect2(size.x - 344.0, size.y - 134.0, 344.0, 134.0))
+	if size.x > 468.0:
+		out.append(Rect2(124.0, size.y - z4_h, size.x - 468.0, z4_h))
+	if size.y > top_h + 134.0:
+		out.append(Rect2(size.x - rail_w, top_h, rail_w, size.y - top_h - 134.0))
 	return out
 
 
@@ -1146,69 +988,46 @@ func _plan_place_labels(label_queue: Array, taken: Dictionary, dot: float, font:
 		var lkey: String = "%d|%s" % [fs, name]
 		if not _label_sizes.has(lkey):
 			_label_sizes[lkey] = font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs) if font != null else Vector2(float(name.length()) * float(fs) * 0.56, float(fs) * 1.2)
-		var sz: Vector2 = _label_sizes[lkey]
 		var pad_x: float = 10.0 if kind == "great_seat" else 8.0
-		var pad_y: float = 4.0
-		var box_sz := sz + Vector2(pad_x, pad_y)
-		var half_sym: float = draw_side * 0.52 if draw_side > 0.0 else (dot + 6.0)
-		var sym_h: float = draw_side if draw_side > 0.0 else (dot + 6.0)
-		var top_y: float = -sym_h - box_sz.y - 5.0
-		var candidates: Array = [
-			Rect2(at + Vector2(-box_sz.x * 0.5, 5.0), box_sz),
-			Rect2(at + Vector2(half_sym + 5.0, -box_sz.y * 0.5), box_sz),
-			Rect2(at + Vector2(-half_sym - box_sz.x - 5.0, -box_sz.y * 0.5), box_sz),
-			Rect2(at + Vector2(-box_sz.x * 0.5, top_y), box_sz),
-			Rect2(at + Vector2(-box_sz.x * 0.72, 5.0), box_sz),
-			Rect2(at + Vector2(-box_sz.x * 0.28, 5.0), box_sz),
-			Rect2(at + Vector2(half_sym + 5.0, -sym_h * 0.65 - box_sz.y * 0.5), box_sz),
-			Rect2(at + Vector2(-half_sym - box_sz.x - 5.0, -sym_h * 0.65 - box_sz.y * 0.5), box_sz),
-			Rect2(at + Vector2(-box_sz.x * 0.5, 5.0 + box_sz.y + 4.0), box_sz),
-			Rect2(at + Vector2(half_sym + 5.0, 5.0), box_sz),
-			Rect2(at + Vector2(-half_sym - box_sz.x - 5.0, 5.0), box_sz),
+		var bsz: Vector2 = (_label_sizes[lkey] as Vector2) + Vector2(pad_x, 4.0)
+		var hs: float = draw_side * 0.52 if draw_side > 0.0 else (dot + 6.0)
+		var sh: float = draw_side if draw_side > 0.0 else (dot + 6.0)
+		var ty: float = -sh - bsz.y - 5.0
+		var offs: Array[Vector2] = [
+			Vector2(-bsz.x * 0.5, 5.0), Vector2(hs + 5.0, -bsz.y * 0.5), Vector2(-hs - bsz.x - 5.0, -bsz.y * 0.5),
+			Vector2(-bsz.x * 0.5, ty), Vector2(-bsz.x * 0.72, 5.0), Vector2(-bsz.x * 0.28, 5.0),
+			Vector2(hs + 5.0, -sh * 0.65 - bsz.y * 0.5), Vector2(-hs - bsz.x - 5.0, -sh * 0.65 - bsz.y * 0.5),
+			Vector2(-bsz.x * 0.5, 9.0 + bsz.y), Vector2(hs + 5.0, 5.0), Vector2(-hs - bsz.x - 5.0, 5.0),
 		]
-		var high_priority: bool = kind == "great_seat" or kind == "minor_seat" or pid == _player_place or pid == _destination_id
-		if high_priority:
-			# Offset ring clearing active player/abode medallions (38 px) above or flanking the footprint.
-			var med_clear: float = MapBubble.PLAYER_PX + 6.0
-			candidates.append_array([
-				Rect2(at + Vector2(-box_sz.x * 0.5, top_y - med_clear), box_sz),
-				Rect2(at + Vector2(half_sym + 5.0, top_y), box_sz),
-				Rect2(at + Vector2(-half_sym - box_sz.x - 5.0, top_y), box_sz),
-				Rect2(at + Vector2(-half_sym - box_sz.x - med_clear, -box_sz.y * 0.5), box_sz),
-				Rect2(at + Vector2(half_sym + med_clear, -box_sz.y * 0.5), box_sz),
-				Rect2(at + Vector2(-half_sym - box_sz.x - med_clear, 5.0), box_sz),
-				Rect2(at + Vector2(half_sym + med_clear, 5.0), box_sz),
-				Rect2(at + Vector2(-box_sz.x * 0.80, 5.0 + box_sz.y + 4.0), box_sz),
-				Rect2(at + Vector2(-box_sz.x * 0.20, 5.0 + box_sz.y + 4.0), box_sz),
-				Rect2(at + Vector2(-box_sz.x * 0.5, 5.0 + (box_sz.y + 4.0) * 2.0), box_sz),
-				Rect2(at + Vector2(half_sym + med_clear, -sym_h * 0.65 - box_sz.y * 0.5), box_sz),
-				Rect2(at + Vector2(-half_sym - box_sz.x - med_clear, -sym_h * 0.65 - box_sz.y * 0.5), box_sz),
+		if kind == "great_seat" or kind == "minor_seat" or pid == _player_place or pid == _destination_id:
+			var mc: float = MapBubble.PLAYER_PX + 6.0
+			offs.append_array([
+				Vector2(-bsz.x * 0.5, ty - mc), Vector2(hs + 5.0, ty), Vector2(-hs - bsz.x - 5.0, ty),
+				Vector2(-hs - bsz.x - mc, -bsz.y * 0.5), Vector2(hs + mc, -bsz.y * 0.5),
+				Vector2(-hs - bsz.x - mc, 5.0), Vector2(hs + mc, 5.0),
+				Vector2(-bsz.x * 0.80, 9.0 + bsz.y), Vector2(-bsz.x * 0.20, 9.0 + bsz.y),
+				Vector2(-bsz.x * 0.5, 5.0 + (bsz.y + 4.0) * 2.0),
+				Vector2(hs + mc, -sh * 0.65 - bsz.y * 0.5), Vector2(-hs - bsz.x - mc, -sh * 0.65 - bsz.y * 0.5),
 			])
 		var chosen := Rect2()
 		var ok: bool = false
-		for cand in candidates:
-			if has_vp and not vp_bounds.encloses(cand):
+		var first_valid := Rect2()
+		var has_valid: bool = false
+		for off in offs:
+			var cand := Rect2(at + off, bsz)
+			if (has_vp and not vp_bounds.encloses(cand)) or _intersects_any(hud_exclusions, cand):
 				continue
-			if _intersects_any(hud_exclusions, cand):
-				continue
+			if not has_valid:
+				first_valid = cand
+				has_valid = true
 			if not _box_taken(taken, cand):
 				chosen = cand
 				ok = true
 				break
 		if not ok:
-			if not hover:
+			if not hover or not has_valid:
 				continue
-			var hover_ok: bool = false
-			for cand in candidates:
-				if has_vp and not vp_bounds.encloses(cand):
-					continue
-				if _intersects_any(hud_exclusions, cand):
-					continue
-				chosen = cand
-				hover_ok = true
-				break
-			if not hover_ok:
-				continue
+			chosen = first_valid
 		_take_box(taken, chosen.grow(5.0))
 		out.append({"id": pid, "name": name, "kind": kind, "font_size": fs, "pad_x": pad_x, "box": chosen})
 	return out
@@ -1456,6 +1275,24 @@ func font_measure_call_count() -> int:
 	return _font_measure_calls
 
 
+static func _overlap_area(rects: Array, box: Rect2) -> float:
+	var ov: float = 0.0
+	for mr in rects:
+		if (mr as Rect2).intersects(box):
+			var inter: Rect2 = (mr as Rect2).intersection(box)
+			ov += inter.size.x * inter.size.y + 1.0
+	return ov
+
+
+static func _clamp_span_bounds(s_min: float, s_max: float, pad: float, c_tile: float, orig: float, sc: float, safe_lo: float, safe_hi: float) -> Vector2:
+	var lo: float = maxf(safe_lo, orig + (s_min + pad) * sc)
+	var hi: float = minf(safe_hi, orig + (s_max - pad) * sc)
+	if hi < lo + 12.0:
+		var mid: float = clampf(orig + c_tile * sc, safe_lo + 8.0, safe_hi - 8.0)
+		return Vector2(mid - 6.0, mid + 6.0)
+	return Vector2(lo, hi)
+
+
 ## Plans Great Sect realm name placements for the current zoom and viewport (used by [method _draw_names] and tests).
 ## Lowers the minimum drawn font threshold to 11 px, supports clean 2-line centered wrapping when horizontal interior
 ## span is narrow, and clamps each label cleanly inside its landmass interior horizontal bounds.
@@ -1473,13 +1310,9 @@ func realm_name_layout(font: Font = null) -> Array:
 			var mr := Rect2(mb.position, mb.size).grow(4.0)
 			medallion_rects.append(mr)
 			med_sig += "|%d,%d,%d,%d" % [int(round(mr.position.x)), int(round(mr.position.y)), int(round(mr.size.x)), int(round(mr.size.y))]
-	var zoom_bucket: int = int(round(sc * 100.0))
 	var cache_key: String = "%d|%d|%s|%d|%d|%d,%d|%d,%d|%s|%s" % [
-		fid, zoom_bucket, loc_str, _locale_ver, _regions_data_ver,
-		int(round(size.x)), int(round(size.y)),
-		int(round(orig.x * 4.0)), int(round(orig.y * 4.0)),
-		str(_safe_margins), med_sig
-	]
+		fid, int(round(sc * 100.0)), loc_str, _locale_ver, _regions_data_ver,
+		int(round(size.x)), int(round(size.y)), int(round(orig.x * 4.0)), int(round(orig.y * 4.0)), str(_safe_margins), med_sig]
 	if cache_key == _realm_layout_cache_key:
 		return _realm_layout_cache
 	_name_layout_rebuilds += 1
@@ -1500,25 +1333,11 @@ func realm_name_layout(font: Font = null) -> Array:
 		var s_max_x: float = float(realm.get("span_max_x", c_tile.x + span_w_tiles * 0.5))
 		var s_min_y: float = float(realm.get("span_min_y", c_tile.y - 24.0))
 		var s_max_y: float = float(realm.get("span_max_y", c_tile.y + 24.0))
-		var raw_span_x: float = maxf(8.0, s_max_x - s_min_x)
-		var raw_span_y: float = maxf(8.0, s_max_y - s_min_y)
-		var pad_x_tiles: float = minf(3.5, raw_span_x * 0.07)
-		var pad_y_tiles: float = minf(2.5, raw_span_y * 0.07)
-		var bound_l: float = maxf(safe.position.x, orig.x + (s_min_x + pad_x_tiles) * sc)
-		var bound_r: float = minf(safe.end.x, orig.x + (s_max_x - pad_x_tiles) * sc)
-		if bound_r < bound_l + 12.0:
-			var mid_x: float = clampf(orig.x + c_tile.x * sc, safe.position.x + 8.0, safe.end.x - 8.0)
-			bound_l = mid_x - 6.0
-			bound_r = mid_x + 6.0
-		var bound_t: float = maxf(safe.position.y, orig.y + (s_min_y + pad_y_tiles) * sc)
-		var bound_b: float = minf(safe.end.y, orig.y + (s_max_y - pad_y_tiles) * sc)
-		if bound_b < bound_t + 12.0:
-			var mid_y: float = clampf(orig.y + c_tile.y * sc, safe.position.y + 8.0, safe.end.y - 8.0)
-			bound_t = mid_y - 6.0
-			bound_b = mid_y + 6.0
+		var bx: Vector2 = _clamp_span_bounds(s_min_x, s_max_x, minf(3.5, maxf(8.0, s_max_x - s_min_x) * 0.07), c_tile.x, orig.x, sc, safe.position.x, safe.end.x)
+		var by: Vector2 = _clamp_span_bounds(s_min_y, s_max_y, minf(2.5, maxf(8.0, s_max_y - s_min_y) * 0.07), c_tile.y, orig.y, sc, safe.position.y, safe.end.y)
+		var bound_l: float = bx.x; var bound_r: float = bx.y; var bound_t: float = by.x; var bound_b: float = by.y
 		var room_w: float = maxf(16.0, bound_r - bound_l)
 		var room_h: float = maxf(14.0, bound_b - bound_t)
-
 		var single_spaced: PackedStringArray = realm.get("single_spaced", PackedStringArray([_space_letters(raw)])) as PackedStringArray
 		var two_raw: PackedStringArray = realm.get("two_raw", _split_realm_lines(raw)) as PackedStringArray
 		var has_two: bool = two_raw.size() >= 2
@@ -1527,176 +1346,85 @@ func realm_name_layout(font: Font = null) -> Array:
 			for ln in two_raw:
 				two_spaced.append(_space_letters(ln))
 		var single_plain: PackedStringArray = realm.get("single_plain", PackedStringArray([raw])) as PackedStringArray
-
 		var fs_1s: float = _fit_realm_font_size(use_font, single_spaced, room_w, room_h, max_fs)
 		var fs_2s: float = _fit_realm_font_size(use_font, two_spaced, room_w, room_h, max_fs) if has_two else 0.0
 		var fs_2p: float = _fit_realm_font_size(use_font, two_raw, room_w, room_h, max_fs) if has_two else 0.0
 		var fs_1p: float = _fit_realm_font_size(use_font, single_plain, room_w, room_h, max_fs)
-
 		var chosen_lines: PackedStringArray = single_spaced
 		var fs: float = fs_1s
 		if fs_1s >= 16.0:
-			chosen_lines = single_spaced
-			fs = fs_1s
+			pass
 		elif has_two and fs_2s >= maxf(min_fs, fs_1s * 1.12):
-			chosen_lines = two_spaced
-			fs = fs_2s
+			chosen_lines = two_spaced; fs = fs_2s
 		elif fs_1s >= 13.0:
-			chosen_lines = single_spaced
-			fs = fs_1s
+			pass
 		elif has_two and fs_2p >= maxf(min_fs, fs_1s * 1.15):
-			chosen_lines = two_raw
-			fs = minf(fs_2p, 20.0)
+			chosen_lines = two_raw; fs = minf(fs_2p, 20.0)
 		elif fs_1s >= min_fs:
-			chosen_lines = single_spaced
-			fs = fs_1s
+			pass
 		elif has_two and fs_2s >= min_fs:
-			chosen_lines = two_spaced
-			fs = fs_2s
+			chosen_lines = two_spaced; fs = fs_2s
 		elif has_two and fs_2p >= min_fs:
-			chosen_lines = two_raw
-			fs = minf(fs_2p, 20.0)
+			chosen_lines = two_raw; fs = minf(fs_2p, 20.0)
 		elif fs_1p >= min_fs:
-			chosen_lines = single_plain
-			fs = minf(fs_1p, 20.0)
+			chosen_lines = single_plain; fs = minf(fs_1p, 20.0)
 		else:
-			chosen_lines = two_raw if has_two else single_plain
-			fs = min_fs
-
+			chosen_lines = two_raw if has_two else single_plain; fs = min_fs
 		fs = clampf(fs, min_fs, max_fs)
 		var anchor_px: Vector2 = orig + c_tile * sc
 		var placed_box := Rect2()
 		var placed_center := Vector2.ZERO
 		var placed_ok: bool = false
-		var best_fb_ok: bool = false
-		var best_fb_ov: float = INF
-		var best_fb_box := Rect2()
-		var best_fb_center := Vector2.ZERO
-		var best_fb_fs: float = fs
-		var best_fb_lines: PackedStringArray = chosen_lines
+		var best_fb: Dictionary = {"ov": INF}
 		var cur_fs: float = fs
 		while true:
 			var fs_i: int = maxi(int(round(min_fs)), int(round(cur_fs)))
 			var bw: float = _cached_lines_max_width(use_font, chosen_lines, fs_i)
-			var line_step: float = round(float(fs_i) * 1.18)
-			var bh: float = float(fs_i) * 1.12 + line_step * float(chosen_lines.size() - 1)
-			var min_cx: float = bound_l + bw * 0.5
-			var max_cx: float = bound_r - bw * 0.5
-			var cx0: float = clampf(anchor_px.x, min_cx, max_cx) if max_cx >= min_cx else (bound_l + bound_r) * 0.5
-			cx0 = clampf(cx0, safe.position.x + bw * 0.5, safe.end.x - bw * 0.5)
-			var min_cy: float = bound_t + bh * 0.5
-			var max_cy: float = bound_b - bh * 0.5
-			var cy0: float = clampf(anchor_px.y, min_cy, max_cy) if max_cy >= min_cy else (bound_t + bound_b) * 0.5
-			cy0 = clampf(cy0, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5)
+			var bh: float = float(fs_i) * 1.12 + round(float(fs_i) * 1.18) * float(chosen_lines.size() - 1)
+			var min_cx: float = bound_l + bw * 0.5; var max_cx: float = bound_r - bw * 0.5
+			var cx0: float = clampf(clampf(anchor_px.x, min_cx, max_cx) if max_cx >= min_cx else (bound_l + bound_r) * 0.5, safe.position.x + bw * 0.5, safe.end.x - bw * 0.5)
+			var min_cy: float = bound_t + bh * 0.5; var max_cy: float = bound_b - bh * 0.5
+			var cy0: float = clampf(clampf(anchor_px.y, min_cy, max_cy) if max_cy >= min_cy else (bound_t + bound_b) * 0.5, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5)
 			var cand0 := Rect2(Vector2(cx0 - bw * 0.5, cy0 - bh * 0.5), Vector2(bw, bh)).grow(3.0)
 			var hits_taken0: bool = _rect_list_intersects(taken, cand0)
-			var hits_med0: bool = _rect_list_intersects(medallion_rects, cand0)
-			if not hits_taken0 and not hits_med0:
-				placed_box = cand0
-				placed_center = Vector2(cx0, cy0)
-				placed_ok = true
-				fs = float(fs_i)
-				break
-			var sy: float = maxf(14.0, bh * 0.65)
-			var sx: float = maxf(16.0, bw * 0.16)
-			var probe_offsets: Array = []
-			if medallion_rects.is_empty():
-				for dy in [-bh * 0.75, bh * 0.75, -bh * 1.35, bh * 1.35]:
-					probe_offsets.append(Vector2(0.0, dy))
-			else:
-				probe_offsets = [
-					Vector2(0.0, -sy),
-					Vector2(0.0, -sy * 1.55),
-					Vector2(0.0, -sy * 2.15),
-					Vector2(0.0, -sy * 2.8),
-					Vector2(sx, -sy),
-					Vector2(sx, -sy * 1.55),
-					Vector2(sx * 2.0, -sy),
-					Vector2(sx * 2.0, -sy * 1.55),
-					Vector2(0.0, sy),
-					Vector2(0.0, sy * 1.55),
-					Vector2(0.0, sy * 2.15),
-					Vector2(0.0, sy * 2.8),
-					Vector2(sx, sy),
-					Vector2(sx * 2.0, sy),
-					Vector2(sx, 0.0),
-					Vector2(sx * 2.0, 0.0),
-					Vector2(sx * 3.0, 0.0),
-					Vector2(-sx, -sy),
-					Vector2(-sx, sy),
-					Vector2(-sx, 0.0),
-				]
-			# Pass 0: strictly clamped inside landmass bounds [bound_l..bound_r] x [bound_t..bound_b] and HUD safe rect.
-			# Pass 1: if needed, allow vertical travel within safe rect when the nudged label centre stays on this realm's landmass.
-			var pass_count: int = 1 if medallion_rects.is_empty() else 2
-			for pass_idx in pass_count:
-				for off in probe_offsets:
-					var dv: Vector2 = off
-					var cx: float = cx0
-					if dv.x != 0.0:
-						if max_cx >= min_cx:
-							cx = clampf(cx0 + dv.x, min_cx, max_cx)
-						cx = clampf(cx, safe.position.x + bw * 0.5, safe.end.x - bw * 0.5)
-					var cy: float = cy0
-					if dv.y != 0.0:
-						if pass_idx == 0 and not medallion_rects.is_empty() and max_cy >= min_cy:
-							cy = clampf(cy0 + dv.y, min_cy, max_cy)
-						else:
-							cy = clampf(cy0 + dv.y, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5)
+			if not hits_taken0 and not _rect_list_intersects(medallion_rects, cand0):
+				placed_box = cand0; placed_center = Vector2(cx0, cy0); placed_ok = true; fs = float(fs_i); break
+			var sy: float = maxf(14.0, bh * 0.65); var sx: float = maxf(16.0, bw * 0.16)
+			var probe_offsets: Array = [Vector2(0, -bh * 0.75), Vector2(0, bh * 0.75), Vector2(0, -bh * 1.35), Vector2(0, bh * 1.35)] if medallion_rects.is_empty() else [
+				Vector2(0, -sy), Vector2(0, -sy * 1.55), Vector2(0, -sy * 2.15), Vector2(0, -sy * 2.8),
+				Vector2(sx, -sy), Vector2(sx, -sy * 1.55), Vector2(sx * 2, -sy), Vector2(sx * 2, -sy * 1.55),
+				Vector2(0, sy), Vector2(0, sy * 1.55), Vector2(0, sy * 2.15), Vector2(0, sy * 2.8),
+				Vector2(sx, sy), Vector2(sx * 2, sy), Vector2(sx, 0), Vector2(sx * 2, 0), Vector2(sx * 3, 0),
+				Vector2(-sx, -sy), Vector2(-sx, sy), Vector2(-sx, 0)]
+			for pass_idx in (1 if medallion_rects.is_empty() else 2):
+				for dv in probe_offsets:
+					var cx: float = clampf(clampf(cx0 + dv.x, min_cx, max_cx) if max_cx >= min_cx else cx0, safe.position.x + bw * 0.5, safe.end.x - bw * 0.5) if dv.x != 0.0 else cx0
+					var cy: float = cy0 if dv.y == 0.0 else (clampf(cy0 + dv.y, min_cy, max_cy) if (pass_idx == 0 and not medallion_rects.is_empty() and max_cy >= min_cy) else clampf(cy0 + dv.y, safe.position.y + bh * 0.5, safe.end.y - bh * 0.5))
 					if not medallion_rects.is_empty() and not _point_in_realm(Vector2(cx, cy), orig, sc, realm_key):
 						continue
 					var cand_box := Rect2(Vector2(cx - bw * 0.5, cy - bh * 0.5), Vector2(bw, bh)).grow(3.0)
 					if _rect_list_intersects(taken, cand_box):
 						continue
-					var med_ov: float = 0.0
-					for mr in medallion_rects:
-						if (mr as Rect2).intersects(cand_box):
-							var inter: Rect2 = (mr as Rect2).intersection(cand_box)
-							med_ov += inter.size.x * inter.size.y + 1.0
+					var med_ov: float = _overlap_area(medallion_rects, cand_box)
 					if med_ov <= 0.0:
-						placed_box = cand_box
-						placed_center = Vector2(cx, cy)
-						placed_ok = true
-						fs = float(fs_i)
-						break
-					if med_ov < best_fb_ov:
-						best_fb_ok = true
-						best_fb_ov = med_ov
-						best_fb_box = cand_box
-						best_fb_center = Vector2(cx, cy)
-						best_fb_fs = float(fs_i)
-						best_fb_lines = chosen_lines
+						placed_box = cand_box; placed_center = Vector2(cx, cy); placed_ok = true; fs = float(fs_i); break
+					if med_ov < float(best_fb.ov):
+						best_fb = {"ov": med_ov, "box": cand_box, "center": Vector2(cx, cy), "fs": float(fs_i), "lines": chosen_lines}
 				if placed_ok:
 					break
-			if not placed_ok and not hits_taken0 and best_fb_ov > 0.0:
-				var ov0: float = 0.0
-				for mr in medallion_rects:
-					if (mr as Rect2).intersects(cand0):
-						var inter0: Rect2 = (mr as Rect2).intersection(cand0)
-						ov0 += inter0.size.x * inter0.size.y + 1.0
-				if ov0 < best_fb_ov:
-					best_fb_ok = true
-					best_fb_ov = ov0
-					best_fb_box = cand0
-					best_fb_center = Vector2(cx0, cy0)
-					best_fb_fs = float(fs_i)
-					best_fb_lines = chosen_lines
+			if not placed_ok and not hits_taken0 and float(best_fb.ov) > 0.0:
+				var ov0: float = _overlap_area(medallion_rects, cand0)
+				if ov0 < float(best_fb.ov):
+					best_fb = {"ov": ov0, "box": cand0, "center": Vector2(cx0, cy0), "fs": float(fs_i), "lines": chosen_lines}
 			if placed_ok:
 				break
 			if cur_fs * 0.88 < min_fs:
 				if has_two and chosen_lines != two_raw:
-					chosen_lines = two_raw
-					cur_fs = minf(fs_2p, 16.0)
-					cur_fs = maxf(cur_fs, min_fs)
-					continue
+					chosen_lines = two_raw; cur_fs = maxf(minf(fs_2p, 16.0), min_fs); continue
 				break
 			cur_fs *= 0.88
-		if not placed_ok and best_fb_ok:
-			placed_box = best_fb_box
-			placed_center = best_fb_center
-			fs = best_fb_fs
-			chosen_lines = best_fb_lines
-			placed_ok = true
+		if not placed_ok and best_fb.has("box"):
+			placed_box = best_fb.box; placed_center = best_fb.center; fs = float(best_fb.fs); chosen_lines = best_fb.lines; placed_ok = true
 		if not placed_ok:
 			continue
 		taken.append(placed_box)
@@ -1705,18 +1433,9 @@ func realm_name_layout(font: Font = null) -> Array:
 		line_widths.resize(chosen_lines.size())
 		for li in chosen_lines.size():
 			line_widths[li] = _measure_string_width(use_font, chosen_lines[li], final_fs)
-		var asc: float = use_font.get_ascent(final_fs) if use_font != null else float(final_fs) * 0.8
-		out.append({
-			"key": str(realm.get("key", "")),
-			"name": str(realm.name),
-			"lines": chosen_lines,
-			"line_widths": line_widths,
-			"ascent": asc,
-			"font_size": final_fs,
-			"box": placed_box,
-			"centre": placed_center,
-			"bounds_x": Vector2(bound_l, bound_r),
-		})
+		out.append({"key": realm_key, "name": str(realm.name), "lines": chosen_lines, "line_widths": line_widths,
+			"ascent": use_font.get_ascent(final_fs) if use_font != null else float(final_fs) * 0.8,
+			"font_size": final_fs, "box": placed_box, "centre": placed_center, "bounds_x": Vector2(bound_l, bound_r)})
 	_realm_layout_cache_key = cache_key
 	_realm_layout_cache = out
 	return _realm_layout_cache
@@ -2061,22 +1780,8 @@ func _hi_layers() -> Array:
 ## Draws the loaded streamed tiles in view over the overview layer at [param w] opacity (only their inner region, so
 ## the padding that hides filter seams never shows).
 func _draw_hi(w: float) -> void:
-	if not hi_active():
-		return
-	var chunk: int = int(_hi.get("chunk_tiles", 40))
-	var px: float = float(_hi.get("px_per_tile", 48))
-	var pad: float = float(_hi.get("pad", 0))
-	var sc: float = tile_scale()
-	var now: int = Time.get_ticks_msec()
-	for c in chunks_in_view(_view_tiles(), chunk, int(_hi.get("cols", 0)), int(_hi.get("rows", 0))):
-		var e: Variant = _hi_tex.get("%d_%d" % [c.x, c.y])
-		if e == null or e.tex == null:
-			continue
-		e.used = now
-		var t0 := Vector2(c.x * chunk, c.y * chunk)
-		var tw := Vector2(minf(chunk, _grid_size.x - t0.x), minf(chunk, _grid_size.y - t0.y))
-		var dst := Rect2(_origin() + t0 * sc, tw * sc)
-		draw_texture_rect_region(e.tex, dst, Rect2(Vector2(pad, pad), tw * px), Color(1, 1, 1, w))
+	for layer in _hi_layers():
+		draw_texture_rect_region(layer[0], layer[1], layer[2], Color(1, 1, 1, w))
 
 
 ## Streamed tiles loaded and requested now (for tests and the demo).
@@ -2156,21 +1861,28 @@ func _load_symbols(cfg: Variant) -> void:
 			_symbols[str(kind)] = load(path)
 
 
+## Loads a texture via `ResourceLoader`, falling back to `Image.load_from_file` for unimported PNGs.
+static func _load_image_texture(path: String, mipmaps: bool = false) -> Texture2D:
+	if path == "":
+		return null
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			if mipmaps:
+				img.generate_mipmaps()
+			return ImageTexture.create_from_image(img)
+	return null
+
+
 ## Returns the bespoke silhouette for [param p] from places_dir (keyed by rec.continent_id) if installed, falling back
 ## cleanly to the generic kind symbol or null for natural landmarks. Lazy-cached in _place_symbols.
 func _place_symbol(p: Dictionary) -> Texture2D:
 	var cid: int = int(Dictionary(p.get("rec", {})).get("continent_id", -1))
 	if cid >= 0 and _places_dir != "":
 		if not _place_symbols.has(cid):
-			var path: String = "%s/%d.png" % [_places_dir, cid]
-			var tex: Texture2D = null
-			if ResourceLoader.exists(path):
-				tex = load(path) as Texture2D
-			elif FileAccess.file_exists(path):
-				var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-				if img != null and not img.is_empty():
-					tex = ImageTexture.create_from_image(img)
-			_place_symbols[cid] = tex
+			_place_symbols[cid] = _load_image_texture("%s/%d.png" % [_places_dir, cid])
 		var bespoke: Texture2D = _place_symbols[cid]
 		if bespoke != null:
 			return bespoke
@@ -2242,88 +1954,54 @@ func set_regions(regions: Array, font: Font) -> void:
 
 
 func _bake_politics(regions: Array) -> void:
-	var W: int = _grid_size.x
-	var H: int = _grid_size.y
+	var W: int = _grid_size.x; var H: int = _grid_size.y
 	var palette: Dictionary = _zcfg.get("sect_colours_cb" if _colourblind else "sect_colours", {})
-	var holder: Dictionary = {}   # grid id -> holder key
-	var col: Dictionary = {}      # grid id -> Color
-	_region_info = {}
-	_region_holder = {}
+	var holder: Dictionary = {}; var col: Dictionary = {}
+	_region_info = {}; _region_holder = {}
 	for r in regions:
-		var gid: int = int(r.get("grid_id", 0))
-		var key: String = str(r.get("holder_key", ""))
-		holder[gid] = key
-		_region_holder[gid] = key
+		var gid: int = int(r.get("grid_id", 0)); var key: String = str(r.get("holder_key", ""))
+		holder[gid] = key; _region_holder[gid] = key
 		_region_info[gid] = {"name": str(r.name), "holder_name": str(r.get("holder_name", ""))}
-		if key != "" and palette.has(key):
-			col[gid] = Color.from_string(str(palette[key]), Color(0, 0, 0, 0))
-	var data := PackedByteArray()
-	data.resize(W * H * 4)
-	var stats: Dictionary = {}    # holder key -> {n, sx, sy, minx, maxx, name}
+		if key != "" and palette.has(key): col[gid] = Color.from_string(str(palette[key]), Color(0, 0, 0, 0))
+	var data := PackedByteArray(); data.resize(W * H * 4)
+	var stats: Dictionary = {}
 	for y in H:
 		for x in W:
-			var gid: int = _regn[y * W + x]
-			var i: int = (y * W + x) * 4
+			var gid: int = _regn[y * W + x]; var i: int = (y * W + x) * 4
 			if col.has(gid):
-				var c: Color = col[gid]
-				data[i] = c.r8
-				data[i + 1] = c.g8
-				data[i + 2] = c.b8
-				data[i + 3] = 255
+				var c: Color = col[gid]; data[i] = c.r8; data[i + 1] = c.g8; data[i + 2] = c.b8; data[i + 3] = 255
 			var key: String = str(holder.get(gid, ""))
 			if gid > 0 and key != "":
-				if not stats.has(key):
-					stats[key] = {"n": 0, "sx": 0.0, "sy": 0.0, "minx": x, "maxx": x, "name": ""}
+				if not stats.has(key): stats[key] = {"n": 0, "sx": 0.0, "sy": 0.0, "minx": x, "maxx": x, "name": ""}
 				var st: Dictionary = stats[key]
-				st.n += 1
-				st.sx += x
-				st.sy += y
-				st.minx = mini(st.minx, x)
-				st.maxx = maxi(st.maxx, x)
+				st.n += 1; st.sx += x; st.sy += y; st.minx = mini(st.minx, x); st.maxx = maxi(st.maxx, x)
 	_tint = ImageTexture.create_from_image(Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, data))
-	# borders between two land regions: bold where the holder changes, thin between a sect's own regions; the tile-edge
-	# steps are chained into lines and rounded (hud.md Map zoom: no staircase at region zoom)
-	var ea := PackedVector2Array()   # unit edges: ends a, b and whether bold
-	var eb := PackedVector2Array()
-	var ebold := PackedByteArray()
-	for y in H:
-		for x in W:
-			var a: int = _regn[y * W + x]
-			if a <= 0:
-				continue
-			if x + 1 < W:
-				var b: int = _regn[y * W + x + 1]
-				if b > 0 and b != a:
-					ea.append(Vector2(x + 1, y))
-					eb.append(Vector2(x + 1, y + 1))
-					ebold.append(1 if str(holder.get(a, "")) != str(holder.get(b, "")) else 0)
-			if y + 1 < H:
-				var b2: int = _regn[(y + 1) * W + x]
-				if b2 > 0 and b2 != a:
-					ea.append(Vector2(x, y + 1))
-					eb.append(Vector2(x + 1, y + 1))
-					ebold.append(1 if str(holder.get(a, "")) != str(holder.get(b2, "")) else 0)
-	_lines_bold = []
-	_lines_thin = []
-	_lines_prov = []
-	if not _prov_lines.is_empty():   # the provinces' shared lines: a province, region or holder border by its two sides
+	_lines_bold = []; _lines_thin = []; _lines_prov = []
+	if not _prov_lines.is_empty():
 		for ln in _prov_lines:
-			var ra: int = int(_prov_region.get(int(ln.a), 0))
-			var rb: int = int(_prov_region.get(int(ln.b), 0))
-			if ra == rb:
-				_lines_prov.append(ln.pts)
-			elif str(holder.get(ra, "")) != str(holder.get(rb, "")):
-				_lines_bold.append(ln.pts)
-			else:
-				_lines_thin.append(ln.pts)
-		ea = PackedVector2Array()
-	var lines: Array = _chain_edges(ea, eb, ebold) if not ea.is_empty() else []
-	for ln in lines:
-		var pts: PackedVector2Array = _chaikin(_chaikin(_midpoints(ln.points)))
-		if ln.bold:
-			_lines_bold.append(pts)
-		else:
-			_lines_thin.append(pts)
+			var ra: int = int(_prov_region.get(int(ln.a), 0)); var rb: int = int(_prov_region.get(int(ln.b), 0))
+			if ra == rb: _lines_prov.append(ln.pts)
+			elif str(holder.get(ra, "")) != str(holder.get(rb, "")): _lines_bold.append(ln.pts)
+			else: _lines_thin.append(ln.pts)
+	else:
+		var ea := PackedVector2Array(); var eb := PackedVector2Array(); var ebold := PackedByteArray()
+		for y in H:
+			for x in W:
+				var a: int = _regn[y * W + x]
+				if a <= 0: continue
+				if x + 1 < W:
+					var b: int = _regn[y * W + x + 1]
+					if b > 0 and b != a:
+						ea.append(Vector2(x + 1, y)); eb.append(Vector2(x + 1, y + 1))
+						ebold.append(1 if str(holder.get(a, "")) != str(holder.get(b, "")) else 0)
+				if y + 1 < H:
+					var b2: int = _regn[(y + 1) * W + x]
+					if b2 > 0 and b2 != a:
+						ea.append(Vector2(x, y + 1)); eb.append(Vector2(x + 1, y + 1))
+						ebold.append(1 if str(holder.get(a, "")) != str(holder.get(b2, "")) else 0)
+		for ln in _chain_edges(ea, eb, ebold):
+			var pts: PackedVector2Array = _chaikin(_chaikin(_midpoints(ln.points)))
+			(_lines_bold if ln.bold else _lines_thin).append(pts)
 	_line_boxes = {"bold": _boxes_of(_lines_bold), "thin": _boxes_of(_lines_thin), "prov": _boxes_of(_lines_prov)}
 	_border_cache = {}
 	_border_mesh.build(_lines_prov, _lines_thin)
@@ -2333,40 +2011,21 @@ func _bake_politics(regions: Array) -> void:
 	_realms = []
 	var names: Dictionary = {}
 	for r in regions:
-		if str(r.get("holder_key", "")) != "":
-			names[str(r.holder_key)] = str(r.get("holder_name", ""))
+		if str(r.get("holder_key", "")) != "": names[str(r.holder_key)] = str(r.get("holder_name", ""))
 	var anchors: Dictionary = _compute_realm_anchors(holder, stats, W, H)
 	for key in stats:
-		var st: Dictionary = stats[key]
-		var fallback_c := Vector2(st.sx / st.n, st.sy / st.n) + Vector2(0.5, 0.5)
-		var anc: Dictionary = anchors.get(key, {})
-		var c_pos: Vector2 = anc.get("centre", fallback_c)
-		var span_w: float = float(anc.get("width_tiles", float(st.maxx - st.minx + 1)))
-		var rname: String = str(names.get(key, key))
-		var raw_up: String = rname.to_upper().strip_edges()
-		var two_raw: PackedStringArray = _split_realm_lines(raw_up)
-		var two_spaced := PackedStringArray()
+		var st: Dictionary = stats[key]; var anc: Dictionary = anchors.get(key, {})
+		var c_pos: Vector2 = anc.get("centre", Vector2(st.sx / st.n, st.sy / st.n) + Vector2(0.5, 0.5))
+		var rname: String = str(names.get(key, key)); var raw_up: String = rname.to_upper().strip_edges()
+		var two_raw: PackedStringArray = _split_realm_lines(raw_up); var two_spaced := PackedStringArray()
 		if two_raw.size() >= 2:
-			for ln in two_raw:
-				two_spaced.append(_space_letters(ln))
-		_realms.append({
-			"key": key,
-			"name": rname,
-			"raw_upper": raw_up,
-			"single_spaced": PackedStringArray([_space_letters(raw_up)]),
-			"two_raw": two_raw,
-			"two_spaced": two_spaced,
-			"single_plain": PackedStringArray([raw_up]),
-			"centre": c_pos,
-			"width_tiles": span_w,
-			"span_min_x": float(anc.get("span_min_x", float(st.minx))),
-			"span_max_x": float(anc.get("span_max_x", float(st.maxx + 1))),
-			"span_min_y": float(anc.get("span_min_y", c_pos.y - 24.0)),
-			"span_max_y": float(anc.get("span_max_y", c_pos.y + 24.0)),
-		})
-	_regions_data_ver += 1
-	_realm_layout_cache_key = ""
-	_subregion_layout_cache_key = ""
+			for ln in two_raw: two_spaced.append(_space_letters(ln))
+		_realms.append({"key": key, "name": rname, "raw_upper": raw_up, "single_spaced": PackedStringArray([_space_letters(raw_up)]),
+			"two_raw": two_raw, "two_spaced": two_spaced, "single_plain": PackedStringArray([raw_up]), "centre": c_pos,
+			"width_tiles": float(anc.get("width_tiles", float(st.maxx - st.minx + 1))),
+			"span_min_x": float(anc.get("span_min_x", float(st.minx))), "span_max_x": float(anc.get("span_max_x", float(st.maxx + 1))),
+			"span_min_y": float(anc.get("span_min_y", c_pos.y - 24.0)), "span_max_y": float(anc.get("span_max_y", c_pos.y + 24.0))})
+	_regions_data_ver += 1; _realm_layout_cache_key = ""; _subregion_layout_cache_key = ""
 
 
 ## Computes landmass-interior label anchors for every Great Sect realm using a 2-pass Manhattan distance-to-boundary
@@ -2374,122 +2033,52 @@ func _bake_politics(regions: Array) -> void:
 ## (like Lạc Hà Tông and Phượng Minh Cung) anchor squarely inside their continental landmass and clamp cleanly within borders.
 func _compute_realm_anchors(holder: Dictionary, stats: Dictionary, W: int, H: int) -> Dictionary:
 	var out: Dictionary = {}
-	if stats.is_empty() or W < 2 or H < 2:
-		return out
-	var key_to_id: Dictionary = {}
-	var id_to_key: Array = [""]
-	for k in stats:
-		key_to_id[k] = id_to_key.size()
-		id_to_key.append(k)
-	var step: int = 2
-	var gw: int = W / step
-	var gh: int = H / step
-	var n_cells: int = gw * gh
-	var own := PackedInt32Array()
-	own.resize(n_cells)
+	if stats.is_empty() or W < 2 or H < 2: return out
+	var key_to_id: Dictionary = {}; var id_to_key: Array = [""]
+	for k in stats: key_to_id[k] = id_to_key.size(); id_to_key.append(k)
+	var step: int = 2; var gw: int = W / step; var gh: int = H / step; var n_cells: int = gw * gh
+	var own := PackedInt32Array(); own.resize(n_cells)
 	for gy in gh:
-		var y: int = gy * step
-		var row_off: int = y * W
-		var grow_off: int = gy * gw
+		var row_off: int = gy * step * W; var grow_off: int = gy * gw
 		for gx in gw:
 			var gid: int = _regn[row_off + gx * step]
 			if gid > 0:
 				var hk: String = str(holder.get(gid, ""))
-				if hk != "":
-					own[grow_off + gx] = int(key_to_id.get(hk, 0))
-	# 2-pass Manhattan distance to nearest coast or realm border.
-	var dist := PackedInt32Array()
-	dist.resize(n_cells)
+				if hk != "": own[grow_off + gx] = int(key_to_id.get(hk, 0))
+	var dist := PackedInt32Array(); var run_l := PackedInt32Array(); var run_r := PackedInt32Array()
+	var run_u := PackedInt32Array(); var run_d := PackedInt32Array()
+	for arr in [dist, run_l, run_r, run_u, run_d]: arr.resize(n_cells)
 	for gy in gh:
 		var grow_off: int = gy * gw
 		for gx in gw:
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0:
-				dist[idx] = 0
-				continue
-			if gx == 0 or gy == 0 or gx == gw - 1 or gy == gh - 1 or own[idx - 1] != oid or own[idx + 1] != oid or own[idx - gw] != oid or own[idx + gw] != oid:
-				dist[idx] = 1
-			else:
-				dist[idx] = mini(dist[idx - 1], dist[idx - gw]) + 1
-	for gy in range(gh - 2, 0, -1):
-		var grow_off: int = gy * gw
-		for gx in range(gw - 2, 0, -1):
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0 or dist[idx] <= 1:
-				continue
-			var d_br: int = mini(dist[idx + 1], dist[idx + gw]) + 1
-			if d_br < dist[idx]:
-				dist[idx] = d_br
-	# Horizontal and vertical contiguous run spans inside the same realm so 1-line and 2-line text stays strictly inland.
-	var run_l := PackedInt32Array()
-	var run_r := PackedInt32Array()
-	var run_u := PackedInt32Array()
-	var run_d := PackedInt32Array()
-	run_l.resize(n_cells)
-	run_r.resize(n_cells)
-	run_u.resize(n_cells)
-	run_d.resize(n_cells)
-	for gy in gh:
-		var grow_off: int = gy * gw
-		for gx in gw:
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0:
-				continue
+			var idx: int = grow_off + gx; var oid: int = own[idx]
+			if oid == 0: continue
+			dist[idx] = 1 if (gx == 0 or gy == 0 or gx == gw - 1 or gy == gh - 1 or own[idx - 1] != oid or own[idx + 1] != oid or own[idx - gw] != oid or own[idx + gw] != oid) else (mini(dist[idx - 1], dist[idx - gw]) + 1)
 			run_l[idx] = (run_l[idx - 1] + 1) if (gx > 0 and own[idx - 1] == oid) else 1
 			run_u[idx] = (run_u[idx - gw] + 1) if (gy > 0 and own[idx - gw] == oid) else 1
 		for gx in range(gw - 1, -1, -1):
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0:
-				continue
-			run_r[idx] = (run_r[idx + 1] + 1) if (gx + 1 < gw and own[idx + 1] == oid) else 1
+			var idx: int = grow_off + gx; var oid: int = own[idx]
+			if oid != 0: run_r[idx] = (run_r[idx + 1] + 1) if (gx + 1 < gw and own[idx + 1] == oid) else 1
 	for gy in range(gh - 1, -1, -1):
 		var grow_off: int = gy * gw
-		for gx in gw:
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0:
-				continue
+		for gx in range(gw - 1, -1, -1):
+			var idx: int = grow_off + gx; var oid: int = own[idx]
+			if oid == 0: continue
 			run_d[idx] = (run_d[idx + gw] + 1) if (gy + 1 < gh and own[idx + gw] == oid) else 1
-	# Pick the best deep-interior, horizontally well-centred landmass tile per realm.
-	var best_score: Dictionary = {}
-	var best_idx: Dictionary = {}
-	for gy in gh:
-		var grow_off: int = gy * gw
-		for gx in gw:
-			var idx: int = grow_off + gx
-			var oid: int = own[idx]
-			if oid == 0:
-				continue
-			var k: String = id_to_key[oid]
-			var d: float = float(dist[idx])
-			var rl: float = float(run_l[idx])
-			var rr: float = float(run_r[idx])
-			var run_w: float = rl + rr - 1.0
-			var horiz_balance: float = minf(rl, rr)
-			var score: float = d * 3.0 + horiz_balance * 1.4 + minf(run_w, 80.0) * 0.35
-			if not best_score.has(k) or score > float(best_score[k]):
-				best_score[k] = score
-				best_idx[k] = idx
+			if gy > 0 and gy < gh - 1 and gx > 0 and gx < gw - 1 and dist[idx] > 1:
+				dist[idx] = mini(dist[idx], mini(dist[idx + 1], dist[idx + gw]) + 1)
+	var best_score: Dictionary = {}; var best_idx: Dictionary = {}
+	for idx in n_cells:
+		var oid: int = own[idx]
+		if oid == 0: continue
+		var k: String = id_to_key[oid]; var rl: float = float(run_l[idx]); var rr: float = float(run_r[idx])
+		var score: float = float(dist[idx]) * 3.0 + minf(rl, rr) * 1.4 + minf(rl + rr - 1.0, 80.0) * 0.35
+		if not best_score.has(k) or score > float(best_score[k]): best_score[k] = score; best_idx[k] = idx
 	for k in best_idx:
-		var idx: int = int(best_idx[k])
-		var gx: int = idx % gw
-		var gy: int = idx / gw
-		var span_min_x: float = float((gx - (run_l[idx] - 1)) * step)
-		var span_max_x: float = float((gx + run_r[idx]) * step)
-		var span_min_y: float = float((gy - (run_u[idx] - 1)) * step)
-		var span_max_y: float = float((gy + run_d[idx]) * step)
-		out[k] = {
-			"centre": Vector2(float(gx * step) + 0.5, float(gy * step) + 0.5),
-			"width_tiles": maxf(8.0, span_max_x - span_min_x),
-			"span_min_x": span_min_x,
-			"span_max_x": span_max_x,
-			"span_min_y": span_min_y,
-			"span_max_y": span_max_y,
-		}
+		var idx: int = int(best_idx[k]); var gx: int = idx % gw; var gy: int = idx / gw
+		var smin_x: float = float((gx - (run_l[idx] - 1)) * step); var smax_x: float = float((gx + run_r[idx]) * step)
+		out[k] = {"centre": Vector2(float(gx * step) + 0.5, float(gy * step) + 0.5), "width_tiles": maxf(8.0, smax_x - smin_x),
+			"span_min_x": smin_x, "span_max_x": smax_x, "span_min_y": float((gy - (run_u[idx] - 1)) * step), "span_max_y": float((gy + run_d[idx]) * step)}
 	return out
 
 
@@ -2787,86 +2376,41 @@ func _clear_province_goods() -> void:
 ## "is_specialty", "output_lt", "region_name", "class_label"}. Pre-resolves flat parallel arrays for
 ## zero-allocation stationary redraws. Passing an empty dictionary clears the goods icon layer.
 func set_province_goods(goods_by_province: Dictionary) -> void:
-	_clear_province_goods()
-	_hover_region = 0
-	if goods_by_province.is_empty():
-		queue_redraw()
-		return
+	_clear_province_goods(); _hover_region = 0
+	if goods_by_province.is_empty(): queue_redraw(); return
 	for raw_k in goods_by_province:
-		var pid: int = int(raw_k)
-		var entry_v: Variant = goods_by_province[raw_k]
-		if pid <= 0 or not (entry_v is Dictionary):
-			continue
-		var d: Dictionary = entry_v as Dictionary
+		var pid: int = int(raw_k); var entry_v: Variant = goods_by_province[raw_k]
+		if pid <= 0 or not (entry_v is Dictionary): continue
+		var d: Dictionary = entry_v as Dictionary; var cls_s: String = str(d.get("class_id", ""))
 		var icon_p: String = str(d.get("icon", ""))
-		var cls_s: String = str(d.get("class_id", ""))
-		if icon_p == "" and cls_s != "":
-			icon_p = "res://assets/icons/trade_goods/class_%s.png" % cls_s
-		if icon_p == "":
-			continue
-		_prov_goods[pid] = {
-			"icon": icon_p,
-			"good_id": str(d.get("good_id", "")),
-			"class_id": cls_s,
-			"name": str(d.get("name", "")),
-			"kind": str(d.get("kind", _prov_kind_by_id.get(pid, ""))),
-			"is_specialty": bool(d.get("is_specialty", false)),
-			"output_lt": float(d.get("output_lt", 0.0)),
-			"region_name": str(d.get("region_name", "")),
-			"class_label": str(d.get("class_label", "")),
-		}
+		if icon_p == "" and cls_s != "": icon_p = "res://assets/icons/trade_goods/class_%s.png" % cls_s
+		if icon_p == "": continue
+		_prov_goods[pid] = {"icon": icon_p, "good_id": str(d.get("good_id", "")), "class_id": cls_s, "name": str(d.get("name", "")),
+			"kind": str(d.get("kind", _prov_kind_by_id.get(pid, ""))), "is_specialty": bool(d.get("is_specialty", false)),
+			"output_lt": float(d.get("output_lt", 0.0)), "region_name": str(d.get("region_name", "")), "class_label": str(d.get("class_label", ""))}
 		_prov_goods_order.append(pid)
-	# Settlement provinces, regional specialties, and larger provinces draw first so decluttering reveals key hubs at far zoom.
 	_prov_goods_order.sort_custom(func(a: int, b: int) -> bool:
-		var da: Dictionary = _prov_goods[a] as Dictionary
-		var db: Dictionary = _prov_goods[b] as Dictionary
-		var sa: bool = str(da.get("kind", "")) == "settlement"
-		var sb: bool = str(db.get("kind", "")) == "settlement"
-		if sa != sb:
-			return sa
-		var spa: bool = bool(da.get("is_specialty", false))
-		var spb: bool = bool(db.get("is_specialty", false))
-		if spa != spb:
-			return spa
-		var ba: Rect2i = _prov_bounds.get(a, Rect2i(0, 0, 1, 1))
-		var bb: Rect2i = _prov_bounds.get(b, Rect2i(0, 0, 1, 1))
-		var area_a: int = ba.size.x * ba.size.y
-		var area_b: int = bb.size.x * bb.size.y
-		if area_a != area_b:
-			return area_a > area_b
-		return a < b
-	)
-	# Pre-resolve flat parallel arrays once per set_province_goods() call (eliminates per-frame Dictionary/texture lookups).
+		var da: Dictionary = _prov_goods[a] as Dictionary; var db: Dictionary = _prov_goods[b] as Dictionary
+		var sa: bool = str(da.get("kind", "")) == "settlement"; var sb: bool = str(db.get("kind", "")) == "settlement"
+		if sa != sb: return sa
+		var spa: bool = bool(da.get("is_specialty", false)); var spb: bool = bool(db.get("is_specialty", false))
+		if spa != spb: return spa
+		var ba: Rect2i = _prov_bounds.get(a, Rect2i(0, 0, 1, 1)); var bb: Rect2i = _prov_bounds.get(b, Rect2i(0, 0, 1, 1))
+		var aa: int = ba.size.x * ba.size.y; var ab: int = bb.size.x * bb.size.y
+		return aa > ab if aa != ab else a < b)
 	for pid in _prov_goods_order:
 		var entry: Dictionary = _prov_goods[pid] as Dictionary
-		var at_tile := Vector2(-1.0, -1.0)
-		if _prov_at.has(pid):
-			at_tile = _prov_at[pid] as Vector2
-		elif _prov_bounds.has(pid):
-			var b0: Rect2i = _prov_bounds[pid] as Rect2i
-			at_tile = Vector2(float(b0.position.x) + float(b0.size.x) * 0.5, float(b0.position.y) + float(b0.size.y) * 0.5)
-		if at_tile.x < 0.0:
-			continue
+		var at_tile: Vector2 = (_prov_at[pid] as Vector2) if _prov_at.has(pid) else (Vector2((_prov_bounds[pid] as Rect2i).position) + Vector2((_prov_bounds[pid] as Rect2i).size) * 0.5 if _prov_bounds.has(pid) else Vector2(-1.0, -1.0))
+		if at_tile.x < 0.0: continue
 		var icon_s: String = str(entry.get("icon", ""))
 		var tex: Texture2D = good_icon_texture(icon_s)
-		if tex == null:
-			var cls_s: String = str(entry.get("class_id", ""))
-			if cls_s != "":
-				tex = good_icon_texture("res://assets/icons/trade_goods/class_%s.png" % cls_s)
-		if tex == null:
-			continue
-		var span_tiles: float = 0.0
-		if _prov_bounds.has(pid):
-			var pb: Rect2i = _prov_bounds[pid] as Rect2i
-			span_tiles = minf(float(pb.size.x), float(pb.size.y))
-		_pg_pid.append(pid)
-		_pg_tile.append(at_tile)
-		_pg_span.append(span_tiles)
-		_pg_settle.append(1 if str(entry.get("kind", "")) == "settlement" else 0)
-		_pg_spec.append(1 if bool(entry.get("is_specialty", false)) else 0)
-		_pg_tex.append(tex)
-		_pg_good_id.append(str(entry.get("good_id", "")))
-		_pg_icon.append(icon_s)
+		if tex == null and str(entry.get("class_id", "")) != "":
+			tex = good_icon_texture("res://assets/icons/trade_goods/class_%s.png" % str(entry["class_id"]))
+		if tex == null: continue
+		var pb: Rect2i = _prov_bounds.get(pid, Rect2i())
+		_pg_pid.append(pid); _pg_tile.append(at_tile); _pg_span.append(minf(float(pb.size.x), float(pb.size.y)) if _prov_bounds.has(pid) else 0.0)
+		_pg_settle.append(1 if str(entry.get("kind", "")) == "settlement" else 0); _pg_spec.append(1 if bool(entry.get("is_specialty", false)) else 0)
+		_pg_tex.append(tex); _pg_good_id.append(str(entry.get("good_id", ""))); _pg_icon.append(icon_s)
 	queue_redraw()
 
 
@@ -2884,22 +2428,9 @@ func goods_plan_rebuild_count() -> int:
 static func good_icon_texture(path: String) -> Texture2D:
 	if path == "":
 		return null
-	if _good_icon_cache.has(path):
-		return _good_icon_cache[path] as Texture2D
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	else:
-		var abs_p: String = ProjectSettings.globalize_path(path)
-		if abs_p != "":
-			var dir := DirAccess.open(abs_p.get_base_dir())
-			if dir != null and dir.file_exists(abs_p.get_file()):
-				var img := Image.load_from_file(abs_p)
-				if img != null and not img.is_empty():
-					img.generate_mipmaps()
-					tex = ImageTexture.create_from_image(img)
-	_good_icon_cache[path] = tex
-	return tex
+	if not _good_icon_cache.has(path):
+		_good_icon_cache[path] = _load_image_texture(path, true)
+	return _good_icon_cache[path] as Texture2D
 
 
 ## Returns the cached decluttered screen-space draw plan for trade-good cutout icons in [constant MODE_GOODS].
@@ -2917,70 +2448,43 @@ func goods_icon_draw_plan() -> Array[Dictionary]:
 	var plan: Array[Dictionary] = []
 	var has_vp: bool = size.x > 0.0 and size.y > 0.0
 	var view_rect := Rect2(Vector2(-48.0, -48.0), size + Vector2(96.0, 96.0))
-	var cell_px: float = 40.0
 	var grid_taken: Dictionary = {}   # int bucket key -> Array of Rect2
 	var base_px: float = clampf(sc * 3.4, 16.0, 36.0)
-	var count: int = _pg_pid.size()
-	for i in count:
+	for i in _pg_pid.size():
 		var center: Vector2 = org + _pg_tile[i] * sc
 		if has_vp and not view_rect.has_point(center):
 			continue
 		var is_settle: bool = _pg_settle[i] != 0
 		var prov_span_px: float = _pg_span[i] * sc
-		# Skip tiny wilderness provinces when zoomed far out; zooming in reveals every province smoothly.
-		if prov_span_px > 0.0:
-			var min_span: float = 10.0 if is_settle else (16.0 if sc < 6.0 else 11.0)
-			if prov_span_px < min_span:
-				continue
-		var icon_px: float = base_px
-		if prov_span_px > 0.0:
-			icon_px = clampf(minf(base_px, prov_span_px * 0.78), 16.0, 36.0)
+		if prov_span_px > 0.0 and prov_span_px < (10.0 if is_settle else (16.0 if sc < 6.0 else 11.0)):
+			continue
+		var icon_px: float = clampf(minf(base_px, prov_span_px * 0.78), 16.0, 36.0) if prov_span_px > 0.0 else base_px
 		if is_settle:
 			icon_px = minf(36.0, icon_px * 1.06)
 		var dst := Rect2(center - Vector2(icon_px, icon_px) * 0.5, Vector2(icon_px, icon_px))
 		var hit_box := dst.grow(3.0)
-		# Screen-space spatial-hash collision check (zero inner-loop Array copies).
-		var x0: int = int(floor(hit_box.position.x / cell_px))
-		var x1: int = int(floor(hit_box.end.x / cell_px))
-		var y0: int = int(floor(hit_box.position.y / cell_px))
-		var y1: int = int(floor(hit_box.end.y / cell_px))
+		var x0: int = int(floor(hit_box.position.x / 40.0)); var x1: int = int(floor(hit_box.end.x / 40.0))
+		var y0: int = int(floor(hit_box.position.y / 40.0)); var y1: int = int(floor(hit_box.end.y / 40.0))
 		var overlaps: bool = false
 		for gx in range(x0, x1 + 1):
 			for gy in range(y0, y1 + 1):
 				var bk: int = (gx + 32768) * 65536 + (gy + 32768)
-				if not grid_taken.has(bk):
-					continue
-				var bucket: Array = grid_taken[bk]
-				for r_prev in bucket:
-					if (r_prev as Rect2).intersects(hit_box):
-						overlaps = true
-						break
-				if overlaps:
-					break
-			if overlaps:
-				break
+				if grid_taken.has(bk):
+					for r_prev in grid_taken[bk]:
+						if (r_prev as Rect2).intersects(hit_box):
+							overlaps = true; break
+				if overlaps: break
+			if overlaps: break
 		if overlaps:
 			continue
 		for gx in range(x0, x1 + 1):
 			for gy in range(y0, y1 + 1):
 				var bk: int = (gx + 32768) * 65536 + (gy + 32768)
-				if not grid_taken.has(bk):
-					grid_taken[bk] = [hit_box]
-				else:
-					(grid_taken[bk] as Array).append(hit_box)
-		plan.append({
-			"province_id": _pg_pid[i],
-			"rect": dst,
-			"tex": _pg_tex[i],
-			"good_id": _pg_good_id[i],
-			"icon": _pg_icon[i],
-			"is_specialty": _pg_spec[i] != 0,
-		})
-	_pg_plan_cache = plan
-	_pg_plan_rev = _prov_goods_rev
-	_pg_plan_sc = sc
-	_pg_plan_org = org
-	_pg_plan_size = size
+				if grid_taken.has(bk): (grid_taken[bk] as Array).append(hit_box)
+				else: grid_taken[bk] = [hit_box]
+		plan.append({"province_id": _pg_pid[i], "rect": dst, "tex": _pg_tex[i],
+			"good_id": _pg_good_id[i], "icon": _pg_icon[i], "is_specialty": _pg_spec[i] != 0})
+	_pg_plan_cache = plan; _pg_plan_rev = _prov_goods_rev; _pg_plan_sc = sc; _pg_plan_org = org; _pg_plan_size = size
 	_pg_plan_rebuilds += 1
 	return _pg_plan_cache
 
@@ -3117,22 +2621,11 @@ func _province_outline(prov_id: int) -> Array:
 		for x in range(box.position.x, box.end.x):
 			if _prov_id_at(x, y) != prov_id:
 				continue
-			if _prov_id_at(x, y - 1) != prov_id:
-				ea.append(Vector2(x, y))
-				eb.append(Vector2(x + 1, y))
-				ebold.append(1)
-			if _prov_id_at(x, y + 1) != prov_id:
-				ea.append(Vector2(x, y + 1))
-				eb.append(Vector2(x + 1, y + 1))
-				ebold.append(1)
-			if _prov_id_at(x - 1, y) != prov_id:
-				ea.append(Vector2(x, y))
-				eb.append(Vector2(x, y + 1))
-				ebold.append(1)
-			if _prov_id_at(x + 1, y) != prov_id:
-				ea.append(Vector2(x + 1, y))
-				eb.append(Vector2(x + 1, y + 1))
-				ebold.append(1)
+			for edge in [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]:
+				if _prov_id_at(x + edge[0], y + edge[1]) != prov_id:
+					ea.append(Vector2(x + edge[2], y + edge[3]))
+					eb.append(Vector2(x + edge[4], y + edge[5]))
+					ebold.append(1)
 	var out: Array = []
 	for ln in _chain_edges(ea, eb, ebold):
 		var pts: PackedVector2Array = _chaikin(_chaikin(_midpoints(ln.points)))
@@ -3151,9 +2644,8 @@ func _draw_province_outline(prov_id: int, passes: Array) -> void:
 	var xf := Transform2D(0.0, Vector2(sc, sc), 0.0, _origin())
 	for pass_spec in passes:
 		var w: float = maxf(1.8, float(pass_spec[0]))
-		var col: Color = pass_spec[1]
 		for pl in outlines:
-			draw_polyline(xf * (pl as PackedVector2Array), col, w, true)
+			draw_polyline(xf * (pl as PackedVector2Array), pass_spec[1], w, true)
 
 
 ## Reads the tile-to-province index at [param path] (u16 per tile, row-major, 0 = water; provinces_v2.py --game)
@@ -3162,40 +2654,31 @@ func _load_province_index(path: String) -> void:
 	_prov_ids = PackedByteArray()
 	_prov_bounds = {}
 	_province_outline_cache = {}
-	if path != "" and FileAccess.file_exists(path):
-		var b: PackedByteArray = FileAccess.get_file_as_bytes(path)
-		if b.size() == _grid_size.x * _grid_size.y * 2:
-			_prov_ids = b
-			var W: int = _grid_size.x
-			var H: int = _grid_size.y
-			var mins_x: Dictionary = {}
-			var mins_y: Dictionary = {}
-			var maxs_x: Dictionary = {}
-			var maxs_y: Dictionary = {}
-			for y in H:
-				var row_off: int = y * W
-				for x in W:
-					var id: int = _prov_ids.decode_u16((row_off + x) * 2)
-					if id <= 0:
-						continue
-					if not mins_x.has(id):
-						mins_x[id] = x
-						mins_y[id] = y
-						maxs_x[id] = x
-						maxs_y[id] = y
-					else:
-						if x < int(mins_x[id]):
-							mins_x[id] = x
-						if x > int(maxs_x[id]):
-							maxs_x[id] = x
-						if y < int(mins_y[id]):
-							mins_y[id] = y
-						if y > int(maxs_y[id]):
-							maxs_y[id] = y
-			for id in mins_x:
-				var x0: int = int(mins_x[id])
-				var y0: int = int(mins_y[id])
-				_prov_bounds[id] = Rect2i(x0, y0, int(maxs_x[id]) - x0 + 1, int(maxs_y[id]) - y0 + 1)
+	if path == "" or not FileAccess.file_exists(path):
+		return
+	var b: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	if b.size() != _grid_size.x * _grid_size.y * 2:
+		return
+	_prov_ids = b
+	var W: int = _grid_size.x
+	var acc: Dictionary = {}   # id -> [x0, y0, x1, y1]
+	for y in _grid_size.y:
+		var row_off: int = y * W
+		for x in W:
+			var id: int = _prov_ids.decode_u16((row_off + x) * 2)
+			if id <= 0:
+				continue
+			if not acc.has(id):
+				acc[id] = [x, y, x, y]
+			else:
+				var bb: Array = acc[id]
+				if x < bb[0]: bb[0] = x
+				if x > bb[2]: bb[2] = x
+				if y < bb[1]: bb[1] = y
+				if y > bb[3]: bb[3] = y
+	for id in acc:
+		var bb: Array = acc[id]
+		_prov_bounds[id] = Rect2i(bb[0], bb[1], bb[2] - bb[0] + 1, bb[3] - bb[1] + 1)
 
 
 func _region_under(pos: Vector2) -> int:
@@ -3211,132 +2694,79 @@ func _gui_input(event: InputEvent) -> void:
 	var step: float = float(_zcfg.get("zoom_step", 1.25))
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			zoom_by(step, mb.position)
-			accept_event()
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			zoom_by(1.0 / step, mb.position)
-			accept_event()
-		elif mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and mb.pressed:
+			zoom_by(step if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / step, mb.position); accept_event()
+		elif mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			if mb.pressed:
-				_pressed = true
-				_dragging = false
-				_press_pos = mb.position
-				_drag_from = mb.position
-				_pan_vel = Vector2.ZERO
-				_glide_t = -1.0
-				_drag_samples = []
+				_pressed = true; _dragging = false; _press_pos = mb.position; _drag_from = mb.position
+				_pan_vel = Vector2.ZERO; _glide_t = -1.0; _drag_samples = []
 			else:
-				if _dragging and not is_reduced_motion_active() and _drag_samples.size() >= 2:   # fling: keep the drag's speed
-					var a0: Array = _drag_samples[0]
-					var a1: Array = _drag_samples[-1]
-					var dt: float = maxf(0.016, float(int(a1[0]) - int(a0[0])) / 1000.0)
+				if _dragging and not is_reduced_motion_active() and _drag_samples.size() >= 2:
+					var a0: Array = _drag_samples[0]; var a1: Array = _drag_samples[-1]
 					if Time.get_ticks_msec() - int(a1[0]) < 80:
-						_pan_vel = -((a1[1] as Vector2) - (a0[1] as Vector2)) / dt
-						_pan_vel = _pan_vel.limit_length(float(_zcfg.get("fling_max", 2400.0)))
+						_pan_vel = (-((a1[1] as Vector2) - (a0[1] as Vector2)) / maxf(0.016, float(int(a1[0]) - int(a0[0])) / 1000.0)).limit_length(float(_zcfg.get("fling_max", 2400.0)))
 						set_process(true)
 				if _pressed and not _dragging and mb.button_index == MOUSE_BUTTON_LEFT:
 					var p: Dictionary = _place_at(mb.position)
-					if not p.is_empty():
-						place_clicked.emit(str(p.id))
-					elif province_at(mb.position) > 0:
-						province_clicked.emit(province_at(mb.position))
-				_pressed = false
-				_dragging = false
+					if not p.is_empty(): place_clicked.emit(str(p.id))
+					elif province_at(mb.position) > 0: province_clicked.emit(province_at(mb.position))
+				_pressed = false; _dragging = false
 			accept_event()
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _pressed and (_dragging or mm.position.distance_to(_press_pos) > DRAG_THRESHOLD):
-			_dragging = true
-			_center -= (mm.position - _drag_from) / tile_scale()
-			_drag_from = mm.position
+			_dragging = true; _center -= (mm.position - _drag_from) / tile_scale(); _drag_from = mm.position
 			_drag_samples.append([Time.get_ticks_msec(), mm.position])
-			while _drag_samples.size() > 2 and Time.get_ticks_msec() - int(_drag_samples[0][0]) > 100:
-				_drag_samples.pop_front()
-			_clamp_center()
-			_relayout()
-		var p: Dictionary = _place_at(mm.position)
-		var id: String = str(p.get("id", ""))
+			while _drag_samples.size() > 2 and Time.get_ticks_msec() - int(_drag_samples[0][0]) > 100: _drag_samples.pop_front()
+			_clamp_center(); _relayout()
+		var p: Dictionary = _place_at(mm.position); var id: String = str(p.get("id", ""))
 		var prov_mode_on: bool = _province_mode != MODE_TERRAIN
-		var reg: int = 0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position)
 		var prov: int = province_at(mm.position) if id == "" and (near_weight() >= 0.5 or prov_mode_on) else 0
-		var prov_name: String = str(_prov_name_by_id.get(prov, ""))
-		if prov > 0:
-			reg = -prov   # a province hover counts as its own hover target (negative: never a region id)
+		var reg: int = -prov if prov > 0 else (0 if id != "" or near_weight() >= 0.5 or prov_mode_on else _region_under(mm.position))
 		if id != _hover_id or reg != _hover_region:
-			_hover_id = id
-			_hover_region = reg
+			_hover_id = id; _hover_region = reg
 			if id != "":
 				if _gp_by_place.has(id):
-					var gp_h: Dictionary = _gp_by_place[id]
-					var gp_tip: Dictionary = _gp_tooltip_content(gp_h, p)
+					var gp_tip: Dictionary = _gp_tooltip_content(_gp_by_place[id], p)
 					gp_tip["title"] = "%s — %s" % [str(p.get("name", "")), str(gp_tip.get("title", ""))]
 					TooltipLayer.set_tip(self, gp_tip)
-				else:
-					TooltipLayer.set_tip(self, str(p.get("name", "")))
-			elif _province_mode == MODE_GOODS and prov > 0 and _prov_goods.has(prov):
-				TooltipLayer.set_tip(self, goods_hover_tooltip(prov))
-			elif prov_name != "":   # zoomed in (or province map mode), over open land: the province's name
-				TooltipLayer.set_tip(self, prov_name)
-			elif reg > 0 and _region_info.has(reg):   # hover a region while the tint is on: its name and holder
-				var info: Dictionary = _region_info[reg]
-				var held: String = str(info.holder_name)
+				else: TooltipLayer.set_tip(self, str(p.get("name", "")))
+			elif _province_mode == MODE_GOODS and prov > 0 and _prov_goods.has(prov): TooltipLayer.set_tip(self, goods_hover_tooltip(prov))
+			elif str(_prov_name_by_id.get(prov, "")) != "": TooltipLayer.set_tip(self, str(_prov_name_by_id[prov]))
+			elif reg > 0 and _region_info.has(reg):
+				var info: Dictionary = _region_info[reg]; var held: String = str(info.holder_name)
 				TooltipLayer.set_tip(self, str(info.name) + ((" · " + _t("ui.map_view.held_by", {"p0": held})) if held != "" else ""))
-			else:
-				TooltipLayer.set_tip(self, "")
+			else: TooltipLayer.set_tip(self, "")
 			queue_redraw()
 	elif event is InputEventKey and event.pressed:
-		var k := event as InputEventKey
-		var pan := Vector2.ZERO
-		match k.physical_keycode:
-			KEY_LEFT: pan = Vector2(-1, 0)
-			KEY_RIGHT: pan = Vector2(1, 0)
-			KEY_UP: pan = Vector2(0, -1)
-			KEY_DOWN: pan = Vector2(0, 1)
-			KEY_EQUAL, KEY_KP_ADD:
-				zoom_by(step)
-				accept_event()
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				zoom_by(1.0 / step)
-				accept_event()
-			KEY_0, KEY_KP_0:
-				zoom_fit()
-				accept_event()
-			KEY_V:   # Open-land guard (UX R8): open ProvinceWindow only when focus is on open land (no focused bubble/emblem/place).
-				if not has_focused_map_entity() and _hover_id == "" and province_at(size * 0.5) > 0:
-					province_clicked.emit(province_at(size * 0.5))
-				accept_event()
-		if pan != Vector2.ZERO:   # held arrow keys pan with acceleration in _process; reduced motion steps at once
-			if is_reduced_motion_active():
-				_center += pan * PAN_STEP / tile_scale()
-				_clamp_center()
-				_relayout()
-			else:
-				set_process(true)
+		var kc: Key = (event as InputEventKey).physical_keycode
+		var pan: Vector2 = {KEY_LEFT: Vector2(-1, 0), KEY_RIGHT: Vector2(1, 0), KEY_UP: Vector2(0, -1), KEY_DOWN: Vector2(0, 1)}.get(kc, Vector2.ZERO)
+		if pan != Vector2.ZERO:
+			if is_reduced_motion_active(): _center += pan * PAN_STEP / tile_scale(); _clamp_center(); _relayout()
+			else: set_process(true)
 			accept_event()
-	elif event is InputEventJoypadMotion:   # the triggers zoom in and out (hud.md Gamepad)
+		elif kc in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0]:
+			if kc in [KEY_0, KEY_KP_0]: zoom_fit()
+			else: zoom_by(step if kc in [KEY_EQUAL, KEY_KP_ADD] else 1.0 / step)
+			accept_event()
+		elif kc == KEY_V:
+			if not has_focused_map_entity() and _hover_id == "" and province_at(size * 0.5) > 0: province_clicked.emit(province_at(size * 0.5))
+			accept_event()
+	elif event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
-		if jm.axis == JOY_AXIS_TRIGGER_RIGHT:
-			_joy_zoom_in = jm.axis_value if jm.axis_value > 0.6 else 0.0
-			if _joy_zoom_in > 0.0:
-				set_process(true)
-				accept_event()
-		elif jm.axis == JOY_AXIS_TRIGGER_LEFT:
-			_joy_zoom_out = jm.axis_value if jm.axis_value > 0.6 else 0.0
-			if _joy_zoom_out > 0.0:
-				set_process(true)
-				accept_event()
-	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
-		zoom_fit()
-		accept_event()
-	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y:
-		# Open-land guard (UX R8): Gamepad Y on a focused emblem/bubble opens its TooltipLayer card; open land opens ProvinceWindow.
-		var focused_ent: Control = focused_map_entity()
-		if focused_ent != null:
-			great_project_tooltip_requested.emit(focused_ent)
-		elif _hover_id == "" and province_at(size * 0.5) > 0:
-			province_clicked.emit(province_at(size * 0.5))
-		accept_event()
+		if jm.axis == JOY_AXIS_TRIGGER_RIGHT or jm.axis == JOY_AXIS_TRIGGER_LEFT:
+			var v: float = jm.axis_value if jm.axis_value > 0.6 else 0.0
+			if jm.axis == JOY_AXIS_TRIGGER_RIGHT: _joy_zoom_in = v
+			else: _joy_zoom_out = v
+			if v > 0.0: set_process(true); accept_event()
+	elif event is InputEventJoypadButton and event.pressed:
+		var jb: JoyButton = (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_RIGHT_STICK: zoom_fit(); accept_event()
+		elif jb == JOY_BUTTON_Y:
+			var focused_ent: Control = focused_map_entity()
+			if focused_ent != null: great_project_tooltip_requested.emit(focused_ent)
+			elif _hover_id == "" and province_at(size * 0.5) > 0: province_clicked.emit(province_at(size * 0.5))
+			accept_event()
 
 
 func _notification(what: int) -> void:
@@ -3419,37 +2849,26 @@ static func is_far_emblem_active(gp: Dictionary) -> bool:
 	return max_s > 0 and stg >= max_s and ss == "intact"
 
 
+func _active_near_gp_kind(place_id: String) -> String:
+	var gp: Dictionary = _gp_by_place.get(place_id, {})
+	if gp.is_empty() or int(gp.get("stage", 0)) <= 0 or str(gp.get("standing_state", "unbuilt")) == "unbuilt":
+		return ""
+	return str(gp.get("kind", "")).strip_edges()
+
+
 ## Resolves the unified Style-G woodblock silhouette filename (`gp_<kind>.png`) for a built Great Project
 ## (`stage >= 1`, `standing_state != "unbuilt"`) on the near map. Returns `""` for Stage 0 / unbuilt sites
 ## (which draw their normal base settlement symbol only).
 func near_gp_symbol_key_for(place_id: String) -> String:
-	if not _gp_by_place.has(place_id):
-		return ""
-	var gp: Dictionary = _gp_by_place[place_id]
-	var stg: int = int(gp.get("stage", 0))
-	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	if stg <= 0 or ss == "unbuilt":
-		return ""
-	var kind: String = str(gp.get("kind", "")).strip_edges()
-	if kind == "":
-		return ""
-	return "gp_%s.png" % kind
+	var kind: String = _active_near_gp_kind(place_id)
+	return ("gp_%s.png" % kind) if kind != "" else ""
 
 
 ## Resolves and caches the near-map Style-G woodblock silhouette texture (`res://assets/map/symbols/gp_<kind>.png`)
 ## for [param place_id]. Returns `null` for Stage 0 / unbuilt sites (so the base settlement symbol draws instead).
 func near_gp_symbol_texture_for(place_id: String) -> Texture2D:
-	if not _gp_by_place.has(place_id):
-		return null
-	var gp: Dictionary = _gp_by_place[place_id]
-	var stg: int = int(gp.get("stage", 0))
-	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	if stg <= 0 or ss == "unbuilt":
-		return null
-	var kind: String = str(gp.get("kind", "")).strip_edges()
-	if kind == "":
-		return null
-	return far_emblem_texture_for(kind)
+	var kind: String = _active_near_gp_kind(place_id)
+	return far_emblem_texture_for(kind) if kind != "" else null
 
 
 ## Computes the near-map Style-G silhouette visual parameters for [param place_id] at zoom [param sc]:
@@ -3457,49 +2876,29 @@ func near_gp_symbol_texture_for(place_id: String) -> Texture2D:
 ## unpaid (weathered cool stone), and damaged (`~80%`, weathered sepia). Inactive (`active = false`) for Stage 0 / unbuilt.
 func near_gp_visual_for(place_id: String, sc: float = -1.0) -> Dictionary:
 	var inactive := {"active": false, "key": "", "tex": null, "side": 0.0, "scale_factor": 0.0, "modulate": Color.WHITE, "tier": "unbuilt"}
-	if not _gp_by_place.has(place_id):
-		return inactive
-	var gp: Dictionary = _gp_by_place[place_id]
-	var stg: int = int(gp.get("stage", 0))
-	var max_s: int = int(gp.get("max_stages", 0))
-	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	if stg <= 0 or ss == "unbuilt":
-		return inactive
-	var kind: String = str(gp.get("kind", "")).strip_edges()
+	var kind: String = _active_near_gp_kind(place_id)
 	if kind == "":
 		return inactive
 	var tex: Texture2D = far_emblem_texture_for(kind)
 	if tex == null:
 		return inactive
+	var gp: Dictionary = _gp_by_place[place_id]
+	var max_s: int = int(gp.get("max_stages", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
 	var use_sc: float = sc if sc > 0.0 else tile_scale()
-	var near_from: float = float(_zcfg.get("near_from_px", 6.6))
-	var zoom_t: float = clampf((use_sc - near_from) / 11.4, 0.0, 1.0)
-	var completed_px: float = lerpf(GP_NEAR_COMPLETED_MIN_PX, GP_NEAR_COMPLETED_MAX_PX, zoom_t)
-	var is_completed: bool = max_s > 0 and stg >= max_s
+	var completed_px: float = lerpf(GP_NEAR_COMPLETED_MIN_PX, GP_NEAR_COMPLETED_MAX_PX, clampf((use_sc - float(_zcfg.get("near_from_px", 6.6))) / 11.4, 0.0, 1.0))
+	var is_completed: bool = max_s > 0 and int(gp.get("stage", 0)) >= max_s
 	var scale_factor: float = 1.0
 	var mod: Color = GP_NEAR_COMPLETED_MODULATE
 	var tier: String = "completed"
 	if ss == "damaged":
-		scale_factor = GP_NEAR_DAMAGED_SCALE
-		mod = GP_NEAR_DAMAGED_MODULATE
-		tier = "damaged"
+		scale_factor = GP_NEAR_DAMAGED_SCALE; mod = GP_NEAR_DAMAGED_MODULATE; tier = "damaged"
 	elif ss == "unpaid":
-		scale_factor = 1.0 if is_completed else GP_NEAR_PARTIAL_SCALE
-		mod = GP_NEAR_UNPAID_MODULATE
-		tier = "unpaid"
+		scale_factor = 1.0 if is_completed else GP_NEAR_PARTIAL_SCALE; mod = GP_NEAR_UNPAID_MODULATE; tier = "unpaid"
 	elif not is_completed:
-		scale_factor = GP_NEAR_PARTIAL_SCALE
-		mod = GP_NEAR_PARTIAL_MODULATE
-		tier = "partial"
-	return {
-		"active": true,
-		"key": "gp_%s.png" % kind,
-		"tex": tex,
-		"side": completed_px * scale_factor,
-		"scale_factor": scale_factor,
-		"modulate": mod,
-		"tier": tier,
-	}
+		scale_factor = GP_NEAR_PARTIAL_SCALE; mod = GP_NEAR_PARTIAL_MODULATE; tier = "partial"
+	return {"active": true, "key": "gp_%s.png" % kind, "tex": tex, "side": completed_px * scale_factor,
+		"scale_factor": scale_factor, "modulate": mod, "tier": tier}
 
 
 ## Returns the borderless Style-G woodblock landmark texture (`res://assets/map/symbols/gp_<kind>.png`)
@@ -3614,16 +3013,8 @@ func _gp_emblem_texture_info(kind: String) -> Dictionary:
 	return {"tex": _gp_emblem_textures[kind], "missing_configured": false}
 
 
-## Loads a far-map woodblock symbol texture via `ResourceLoader`, falling back to `Image.load_from_file` when a
-## freshly-added PNG under `assets/map/symbols/` has not yet been imported in headless runs (matching `_place_symbol`).
 static func _load_gp_symbol_texture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	if FileAccess.file_exists(path):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-		if img != null and not img.is_empty():
-			return ImageTexture.create_from_image(img)
-	return null
+	return _load_image_texture(path)
 
 
 func _gp_display_names(gp: Dictionary) -> Dictionary:
@@ -3649,47 +3040,32 @@ func _gp_stage_readout(gp: Dictionary, include_refinement: bool) -> String:
 
 func _gp_tooltip_content(gp: Dictionary, place_rec: Dictionary = {}) -> Dictionary:
 	var names: Dictionary = _gp_display_names(gp)
-	var stage_txt: String = _gp_stage_readout(gp, true)
-	var hkind: String = str(gp.get("holder_kind", "unheld"))
 	var hname: String = str(gp.get("holder_name", "")).strip_edges()
-	var holder_disp: String = hname if hname != "" else _t("ui.hud.gp.holder_unheld")
-	var fact_bits: PackedStringArray = PackedStringArray([stage_txt, holder_disp])
+	var fact_bits := PackedStringArray([_gp_stage_readout(gp, true), hname if hname != "" else _t("ui.hud.gp.holder_unheld")])
 	if bool(gp.get("is_patron", false)):
 		fact_bits.append("[" + _t("ui.province.gp.patron.badge") + "]")
 	var pnk: String = str(gp.get("perk_name", ""))
 	var pdk: String = str(gp.get("perk_desc", ""))
-	var perk_title: String = _t(pnk) if pnk != "" else ""
-	var perk_desc: String = _t(pdk) if pdk != "" else ""
-	var summary_txt: String = ""
-	if perk_title != "" and perk_desc != "":
-		summary_txt = "%s — %s" % [perk_title, perk_desc]
-	elif perk_desc != "":
-		summary_txt = perk_desc
-	elif perk_title != "":
-		summary_txt = perk_title
+	var pt: String = _t(pnk) if pnk != "" else ""
+	var pd: String = _t(pdk) if pdk != "" else ""
+	var summary_txt: String = ("%s — %s" % [pt, pd]) if (pt != "" and pd != "") else (pd if pd != "" else pt)
 	var lines: Array = []
 	var place_nm: String = str(gp.get("place_name", place_rec.get("name", "")))
 	if place_nm != "":
 		lines.append(place_nm)
 	var ss: String = str(gp.get("standing_state", "unbuilt"))
-	var wp: String = str(gp.get("work_phase", "idle"))
 	if ss == "unpaid":
 		lines.append(_t("ui.hud.gp.unpaid_tooltip", {"unpaid": int(gp.get("unpaid_seasons", 0)), "ruin": GP_DEFAULT_RUIN_SEASONS}))
 	elif ss == "damaged":
 		lines.append(_t("ui.hud.gp.damaged_tooltip"))
+	var wp: String = str(gp.get("work_phase", "idle"))
 	if wp == "building":
 		lines.append("%s · %s" % [_t("gp.work.building"), _t("ui.hud.gp.building_short", {"seasons": maxi(1, int(gp.get("seasons_left", 1)))})])
 	elif wp == "funding":
 		lines.append(_t("gp.work.funding"))
-	var jump_lbl: String = _t("ui.hud.gp.jump_abode") if hkind == "player" else _t("ui.hud.gp.jump_works")
-	return {
-		"id": "gp_map:" + str(gp.get("place_id", "")),
-		"title": str(names.combined),
-		"fact": " · ".join(fact_bits),
-		"summary": summary_txt,
-		"lines": lines,
-		"footer_hint": jump_lbl,
-	}
+	return {"id": "gp_map:" + str(gp.get("place_id", "")), "title": str(names.combined), "fact": " · ".join(fact_bits),
+		"summary": summary_txt, "lines": lines,
+		"footer_hint": _t("ui.hud.gp.jump_abode") if str(gp.get("holder_kind", "unheld")) == "player" else _t("ui.hud.gp.jump_works")}
 
 
 func _gp_a11y_name(gp: Dictionary) -> String:

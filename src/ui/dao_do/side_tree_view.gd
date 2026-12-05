@@ -27,6 +27,7 @@ signal plan_changed()
 ## Emitted when the player clicks/hovers the graph so transient TooltipLayer hover tips close cleanly.
 signal graph_interacted()
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const BG_GROUND := Color("#090C14")
 const BG_GLOW := Color("#161E30")
 const BORDER_BRASS := Color("#C9A25A")
@@ -34,40 +35,16 @@ const LINK_LOCKED := Color("#5A4E3D")
 const LINK_OPEN := Color("#E3B860")
 const LINK_PLAN := Color("#9FD3FF")
 const CARD_BG := Color(0.11, 0.07, 0.05, 0.96)
-const CLASS_COLOURS := {
-	"root": Color("#F4F1EA"),
-	"minor": Color("#E8D9B5"),
-	"notable": Color("#E9C46A"),
-	"keystone": Color("#FF8A5C"),
-}
+const CLASS_COLOURS := {"root": Color("#F4F1EA"), "minor": Color("#E8D9B5"), "notable": Color("#E9C46A"), "keystone": Color("#FF8A5C")}
 const STAT_COLOUR := Color("#E8C678")
 const AFFINITY_COLOUR := Color("#7EC8A4")
 const HINT_COLOUR := Color("#D7C29E")
 const NOTE_COLOUR := Color("#C9B99A")
 const ERR_COLOUR := Color("#FF8A5C")
-
-const ELEMENT_COLOURS := {
-	"kim": Color("#E3C77A"),
-	"moc": Color("#5AC27E"),
-	"thuy": Color("#63A4E8"),
-	"hoa": Color("#E86A4A"),
-	"tho": Color("#C99B4E"),
-}
+const ELEMENT_COLOURS := {"kim": Color("#E3C77A"), "moc": Color("#5AC27E"), "thuy": Color("#63A4E8"), "hoa": Color("#E86A4A"), "tho": Color("#C99B4E")}
 ## Red-green colorblind Wood/Fire high-distinction Okabe-Ito swap (`dao-do-view.md`).
-const ELEMENT_COLOURS_CB := {
-	"kim": Color("#E3C77A"),
-	"moc": Color("#56B4E9"),
-	"thuy": Color("#4C79C8"),
-	"hoa": Color("#E69F00"),
-	"tho": Color("#C99B4E"),
-}
-const ELEMENT_NAMES := {
-	"kim": "Metal (Kim)",
-	"moc": "Wood (Mộc)",
-	"thuy": "Water (Thủy)",
-	"hoa": "Fire (Hỏa)",
-	"tho": "Earth (Thổ)",
-}
+const ELEMENT_COLOURS_CB := {"kim": Color("#E3C77A"), "moc": Color("#56B4E9"), "thuy": Color("#4C79C8"), "hoa": Color("#E69F00"), "tho": Color("#C99B4E")}
+const ELEMENT_NAMES := {"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)"}
 
 var compact: bool = false
 var reduced_motion: bool = false
@@ -112,183 +89,88 @@ func _init() -> void:
 
 
 func _build_layout() -> void:
-	# Left column: Switcher panel listing all cultivated techniques & tree-bearing items
 	_switcher_panel.name = "SideTreeSwitcher"
-	_switcher_panel.custom_minimum_size = Vector2(276, 0)
-	_switcher_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var sw_sb := StyleBoxFlat.new()
-	sw_sb.bg_color = Color("#1A100B")
-	sw_sb.border_color = Illustrated.BRASS_DIM
-	sw_sb.set_border_width_all(1)
-	sw_sb.set_corner_radius_all(3)
-	sw_sb.set_content_margin_all(10)
-	_switcher_panel.add_theme_stylebox_override(&"panel", sw_sb)
+	_W.ctl(_switcher_panel, {"min": Vector2(276, 0), "sfv": Control.SIZE_EXPAND_FILL, "sb": _W.sb(Color("#1A100B"), Illustrated.BRASS_DIM, 1, 3, 10.0, 10.0)})
 	add_child(_switcher_panel)
-
-	var sw_col := VBoxContainer.new()
-	sw_col.add_theme_constant_override("separation", 6)
-	sw_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_switcher_panel.add_child(sw_col)
-
-	var sw_top := HBoxContainer.new()
-	sw_col.add_child(sw_top)
+	var sw_col := _W.vbox(_switcher_panel, 6, "", false, true)
+	var sw_top := _W.hbox(sw_col)
 	_switcher_title.text = _t("ui.side_tree.side_trees")
 	_switcher_title.theme_type_variation = &"WoodHeading"
-	_switcher_title.add_theme_font_size_override("font_size", 16)
-	_switcher_title.add_theme_color_override("font_color", Illustrated.BONE)
-	_switcher_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_W.ctl(_switcher_title, {"fs": 16, "fc": Illustrated.BONE, "sfh": Control.SIZE_EXPAND_FILL})
 	sw_top.add_child(_switcher_title)
-	_switcher_count.add_theme_font_size_override("font_size", 15)
-	_switcher_count.add_theme_color_override("font_color", STAT_COLOUR)
+	_W.ctl(_switcher_count, {"fs": 15, "fc": STAT_COLOUR})
 	sw_top.add_child(_switcher_count)
-
 	_switcher_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
-	_switcher_sub.add_theme_font_size_override("font_size", 14)
-	_switcher_sub.add_theme_color_override("font_color", NOTE_COLOUR)
 	_switcher_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_switcher_sub, {"fs": 14, "fc": NOTE_COLOUR})
 	sw_col.add_child(_switcher_sub)
-
-	var sw_rule := ColorRect.new()
-	sw_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
-	sw_rule.custom_minimum_size = Vector2(0, 1)
-	sw_col.add_child(sw_rule)
-
-	var sw_scroll := ScrollContainer.new()
-	sw_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sw_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sw_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sw_col.add_child(sw_scroll)
-
+	_W.rule(sw_col, Color(Illustrated.BRASS_DIM, 0.55), 1.0)
+	var sw_scroll := _W.scroll(sw_col, "", ScrollContainer.SCROLL_MODE_DISABLED)
 	_switcher_list.name = "SideTreeList"
 	_switcher_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_switcher_list.add_theme_constant_override("separation", 6)
 	sw_scroll.add_child(_switcher_list)
 
-	# Right column: Tree header + Graph canvas + Bottom node inspector
-	var right := VBoxContainer.new()
-	right.name = "SideTreeBoard"
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	add_child(right)
-
-	var hdr_plate := PanelContainer.new()
-	hdr_plate.name = "SideTreeHeader"
-	var hdr_sb := StyleBoxFlat.new()
-	hdr_sb.bg_color = Color("#1E120C")
-	hdr_sb.border_color = Color(Illustrated.BRASS_DIM, 0.85)
-	hdr_sb.set_border_width_all(1)
-	hdr_sb.set_corner_radius_all(3)
-	hdr_sb.content_margin_left = 12.0
-	hdr_sb.content_margin_right = 12.0
-	hdr_sb.content_margin_top = 6.0
-	hdr_sb.content_margin_bottom = 6.0
-	hdr_plate.add_theme_stylebox_override(&"panel", hdr_sb)
-	right.add_child(hdr_plate)
-
-	var hdr_row := HBoxContainer.new()
-	hdr_row.add_theme_constant_override("separation", 12)
-	hdr_plate.add_child(hdr_row)
-	var hdr_left := VBoxContainer.new()
-	hdr_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr_left.add_theme_constant_override("separation", 2)
-	hdr_row.add_child(hdr_left)
-	_header_title.add_theme_font_size_override("font_size", 18)
-	_header_title.add_theme_color_override("font_color", Illustrated.BONE)
+	var right := _W.vbox(self, 8, "SideTreeBoard", true, true)
+	var hdr_row := _W.panel_hbox(right, _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, 12.0, 6.0), 12, "SideTreeHeader")
+	var hdr_left := _W.vbox(hdr_row, 2, "", true)
+	_W.ctl(_header_title, {"fs": 18, "fc": Illustrated.BONE})
 	hdr_left.add_child(_header_title)
-	_header_sub.add_theme_font_size_override("font_size", 14)
-	_header_sub.add_theme_color_override("font_color", NOTE_COLOUR)
+	_W.ctl(_header_sub, {"fs": 14, "fc": NOTE_COLOUR})
 	hdr_left.add_child(_header_sub)
-	_header_badge.add_theme_font_size_override("font_size", 16)
-	_header_badge.add_theme_color_override("font_color", STAT_COLOUR)
-	_header_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_W.ctl(_header_badge, {"fs": 16, "fc": STAT_COLOUR, "valign": VERTICAL_ALIGNMENT_CENTER})
 	hdr_row.add_child(_header_badge)
 
 	_graph = _SideTreeCanvas.new(self)
 	_graph.name = "SideTreeGraph"
-	_graph.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_graph.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_W.ctl(_graph, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	right.add_child(_graph)
 
 	_empty_label.name = "SideTreeEmpty"
 	_empty_label.text = _t("ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati")
-	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_empty_label.add_theme_font_size_override("font_size", 17)
-	_empty_label.add_theme_color_override("font_color", NOTE_COLOUR)
+	_W.ctl(_empty_label, {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "fs": 17, "fc": NOTE_COLOUR, "mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 	_empty_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_empty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_empty_label.visible = false
 	_graph.add_child(_empty_label)
 
-	# Bottom Node Detail Card (AccessKit LIVE_POLITE, >= 4.5:1 contrast)
 	_inspector.name = "SideTreeInspector"
 	_inspector.accessibility_live = AccessibilityServer.LIVE_POLITE
-	var insp_sb := StyleBoxFlat.new()
-	insp_sb.bg_color = CARD_BG
-	insp_sb.border_color = BORDER_BRASS
-	insp_sb.set_border_width_all(2)
-	insp_sb.set_corner_radius_all(3)
-	insp_sb.content_margin_left = 12.0
-	insp_sb.content_margin_right = 12.0
-	insp_sb.content_margin_top = 8.0
-	insp_sb.content_margin_bottom = 8.0
-	_inspector.add_theme_stylebox_override(&"panel", insp_sb)
+	_inspector.add_theme_stylebox_override(&"panel", _W.sb(CARD_BG, BORDER_BRASS, 2, 3, 12.0, 8.0))
 	right.add_child(_inspector)
-
-	var insp_row := HBoxContainer.new()
-	insp_row.add_theme_constant_override("separation", 16)
-	_inspector.add_child(insp_row)
-
-	var col_info := VBoxContainer.new()
-	col_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_info.add_theme_constant_override("separation", 2)
-	insp_row.add_child(col_info)
-	_insp_title.add_theme_font_size_override("font_size", 18)
+	var insp_row := _W.hbox(_inspector, 16)
+	var col_info := _W.vbox(insp_row, 2, "", true)
 	_insp_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_insp_title.add_theme_font_size_override("font_size", 18)
 	col_info.add_child(_insp_title)
-	_insp_meta.add_theme_font_size_override("font_size", 15)
-	_insp_meta.add_theme_color_override("font_color", AFFINITY_COLOUR)
+	_W.ctl(_insp_meta, {"fs": 15, "fc": AFFINITY_COLOUR})
 	col_info.add_child(_insp_meta)
-	_insp_desc.add_theme_font_size_override("font_size", 15)
-	_insp_desc.add_theme_color_override("font_color", NOTE_COLOUR)
 	_insp_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(_insp_desc, {"fs": 15, "fc": NOTE_COLOUR})
 	col_info.add_child(_insp_desc)
 
-	var vsep1 := VSeparator.new()
-	insp_row.add_child(vsep1)
-
+	insp_row.add_child(VSeparator.new())
 	_insp_mods.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_insp_mods.add_theme_constant_override("separation", 2)
 	insp_row.add_child(_insp_mods)
+	insp_row.add_child(VSeparator.new())
 
-	var vsep2 := VSeparator.new()
-	insp_row.add_child(vsep2)
-
-	var col_act := VBoxContainer.new()
+	var col_act := _W.vbox(insp_row, 6)
 	col_act.custom_minimum_size = Vector2(215, 0)
-	col_act.add_theme_constant_override("separation", 6)
-	insp_row.add_child(col_act)
-	_insp_status.add_theme_font_size_override("font_size", 15)
 	_insp_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_insp_status.add_theme_font_size_override("font_size", 15)
 	col_act.add_child(_insp_status)
 
-	var act_btns := HBoxContainer.new()
-	act_btns.add_theme_constant_override("separation", 8)
-	col_act.add_child(act_btns)
+	var act_btns := _W.hbox(col_act, 8)
 	_btn_add_rank.name = "SideTreeAddRank"
 	_btn_add_rank.text = _t("ui.side_tree.n_1_rank")
-	_btn_add_rank.custom_minimum_size = Vector2(96, 34)
+	_W.ctl(_btn_add_rank, {"min": Vector2(96, 34), "tip": {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")}})
 	_btn_add_rank.pressed.connect(func(): if _selected_node_id != "": plan_add_rank(_selected_node_id))
-	TooltipLayer.set_tip(_btn_add_rank, {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")})
 	act_btns.add_child(_btn_add_rank)
 
 	_btn_sub_rank.name = "SideTreeSubRank"
 	_btn_sub_rank.text = _t("ui.side_tree.n_1_planned")
-	_btn_sub_rank.custom_minimum_size = Vector2(104, 34)
+	_W.ctl(_btn_sub_rank, {"min": Vector2(104, 34), "tip": {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")}})
 	_btn_sub_rank.pressed.connect(func(): if _selected_node_id != "": plan_remove_rank(_selected_node_id))
-	TooltipLayer.set_tip(_btn_sub_rank, {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")})
 	act_btns.add_child(_btn_sub_rank)
 
 
@@ -645,55 +527,27 @@ func _tree_by_id(tid: String) -> Dictionary:
 
 
 func _rebuild_switcher() -> void:
-	for c in _switcher_list.get_children():
-		_switcher_list.remove_child(c)
-		c.queue_free()
+	_W.clear(_switcher_list)
 	_switcher_count.text = "(%d)" % _trees.size()
 	if _trees.is_empty():
-		var none := Label.new()
-		none.text = _t("ui.side_tree.no_cultivated_techniques_or_tree_bearing_ite")
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none.add_theme_font_size_override("font_size", 15)
-		none.add_theme_color_override("font_color", NOTE_COLOUR)
-		_switcher_list.add_child(none)
+		_W.wlbl(_switcher_list, _t("ui.side_tree.no_cultivated_techniques_or_tree_bearing_ite"), 15, NOTE_COLOUR)
 		return
 	for i in _trees.size():
 		var td: Dictionary = _trees[i] as Dictionary
 		var tid: String = str(td.get("tree_id", ""))
+		var tname: String = str(td.get("name", tid))
 		var is_sel: bool = (tid == _active_tree_id)
-		var spent: int = int(td.get("points_spent", 0))
-		var max_p: int = int(td.get("max_points", 0))
 		var planned_n: int = _plan.size() if _plan_tree_id == tid else 0
-		var btn := Button.new()
-		btn.name = "SideTreeBtn_%d" % i
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.custom_minimum_size = Vector2(0, 56)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var kind_tag: String = str(td.get("badge", "Technique" if str(td.get("kind", "")) == "technique" else "Item"))
-		var pts_tag: String = "%d/%d pts" % [spent, max_p] + ((" (+%d)" % planned_n) if planned_n > 0 else "")
-		btn.text = "%s\n%s · %s" % [str(td.get("name", tid)), kind_tag, pts_tag]
-		btn.add_theme_font_size_override("font_size", 14)
-		var bg_c: Color = Color("#342116") if is_sel else Color("#22150E")
-		var bd_c: Color = Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM
-		var sb := Illustrated.box(bg_c, bd_c, 2 if is_sel else 1, 0.0, 3)
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 6.0
-		sb.content_margin_bottom = 6.0
-		btn.add_theme_stylebox_override(&"normal", sb)
-		btn.add_theme_stylebox_override(&"hover", Illustrated.box(Color("#3D271A"), Illustrated.BRASS, 2 if is_sel else 1, 8.0, 3))
-		btn.add_theme_stylebox_override(&"pressed", sb)
-		btn.add_theme_color_override(&"font_color", Illustrated.BONE)
-		btn.add_theme_color_override(&"font_hover_color", Illustrated.BONE)
-		btn.accessibility_name = "%s, %s, %s" % [str(td.get("name", tid)), kind_tag, pts_tag]
-		TooltipLayer.set_tip(btn, {
-			"title": str(td.get("name", tid)),
-			"fact": "%s · %s" % [kind_tag, pts_tag],
-			"summary": str(td.get("subtitle", "")),
-		})
-		btn.pressed.connect(select_tree.bind(tid))
-		_switcher_list.add_child(btn)
+		var pts_tag: String = "%d/%d pts" % [int(td.get("points_spent", 0)), int(td.get("max_points", 0))] + ((" (+%d)" % planned_n) if planned_n > 0 else "")
+		var btn := _W.btn(_switcher_list, "%s\n%s · %s" % [tname, kind_tag, pts_tag], select_tree.bind(tid), "SideTreeBtn_%d" % i, &"", Vector2(0, 56), {
+			"title": tname, "fact": "%s · %s" % [kind_tag, pts_tag], "summary": str(td.get("subtitle", "")),
+		}, false, 14)
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_W.ctl(btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "a11y": "%s, %s, %s" % [tname, kind_tag, pts_tag]})
+		var sb := Illustrated.box(Color("#342116") if is_sel else Color("#22150E"), Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 0.0, 3)
+		sb.content_margin_left = 10.0; sb.content_margin_right = 10.0; sb.content_margin_top = 6.0; sb.content_margin_bottom = 6.0
+		_W.apply_btn_styles(btn, sb, Illustrated.box(Color("#3D271A"), Illustrated.BRASS, 2 if is_sel else 1, 8.0, 3), sb, null, false, {"c": Illustrated.BONE, "h": Illustrated.BONE})
 
 
 func _sync_header_and_inspector() -> void:
@@ -709,21 +563,17 @@ func _sync_header_and_inspector() -> void:
 	_inspector.visible = true
 	var tid: String = str(td.get("tree_id", ""))
 	var el: String = str(td.get("element", "kim"))
-	var el_lbl: String = str(ELEMENT_NAMES.get(el, el.capitalize()))
-	var spent: int = int(td.get("points_spent", 0))
-	var max_p: int = int(td.get("max_points", 0))
 	var pl_n: int = _plan.size() if _plan_tree_id == tid else 0
 	_header_title.text = "%s  —  %s" % [str(td.get("name", "")), str(td.get("template_title", ""))]
 	_header_sub.text = "%s  ·  %s" % [str(td.get("badge", "")), str(td.get("subtitle", ""))]
-	_header_badge.text = "%s  ·  %d/%d pts%s" % [el_lbl, spent, max_p, (" (+%d planned)" % pl_n) if pl_n > 0 else ""]
+	_header_badge.text = "%s  ·  %d/%d pts%s" % [str(ELEMENT_NAMES.get(el, el.capitalize())), int(td.get("points_spent", 0)), int(td.get("max_points", 0)), (" (+%d planned)" % pl_n) if pl_n > 0 else ""]
 	_header_badge.add_theme_color_override("font_color", _element_colour(el))
 
 	var inspect_id: String = _hovered_node_id if _hovered_node_id != "" else _selected_node_id
 	var nd: Dictionary = {}
 	for raw_n in Array(td.get("nodes", [])):
 		if str((raw_n as Dictionary).get("id", "")) == inspect_id:
-			nd = raw_n as Dictionary
-			break
+			nd = raw_n as Dictionary; break
 	if nd.is_empty():
 		return
 	var nid: String = str(nd.get("id", ""))
@@ -738,49 +588,25 @@ func _sync_header_and_inspector() -> void:
 	_insp_meta.text = "%s  ·  Rank %d / %d%s" % [kind_word, base_r, mr, ("  (Planned: %d/%d)" % [eff_r, mr]) if pl_r > 0 else ""]
 	_insp_desc.text = str(nd.get("desc", ""))
 
-	for ch in _insp_mods.get_children():
-		_insp_mods.remove_child(ch)
-		ch.queue_free()
+	_W.clear(_insp_mods)
 	var per_lines: Array = Array(nd.get("mod_lines_per_rank", []))
-	var hdr_m := Label.new()
-	hdr_m.text = _t("ui.side_tree.per_rank") if mr > 1 else _t("ui.side_tree.bonus")
-	hdr_m.add_theme_font_size_override("font_size", 14)
-	hdr_m.add_theme_color_override("font_color", HINT_COLOUR)
-	_insp_mods.add_child(hdr_m)
+	_W.lbl(_insp_mods, _t("ui.side_tree.per_rank") if mr > 1 else _t("ui.side_tree.bonus"), 14, HINT_COLOUR)
 	for line in per_lines:
-		var ml := Label.new()
-		ml.text = "  " + str(line)
-		ml.add_theme_font_size_override("font_size", 15)
-		ml.add_theme_color_override("font_color", STAT_COLOUR)
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_insp_mods.add_child(ml)
+		_W.wlbl(_insp_mods, "  " + str(line), 15, STAT_COLOUR)
 	var active_lines: Array = Array(nd.get("mod_lines_active", []))
 	if base_r > 0 and not active_lines.is_empty():
-		var act_l := Label.new()
-		act_l.text = _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))})
-		act_l.add_theme_font_size_override("font_size", 14)
-		act_l.add_theme_color_override("font_color", AFFINITY_COLOUR)
-		act_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_insp_mods.add_child(act_l)
+		_W.wlbl(_insp_mods, _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))}), 14, AFFINITY_COLOUR)
 
 	var check: Dictionary = _can_plan_node(td, nid)
 	var can_add: bool = not locked and bool(check.get("ok", false))
-	var can_sub: bool = not locked and pl_r > 0
 	_btn_add_rank.disabled = not can_add
-	_btn_sub_rank.disabled = not can_sub
-	if locked:
-		_insp_status.text = _t("ui.side_tree.locked_while_an_event_waits")
-		_insp_status.add_theme_color_override("font_color", ERR_COLOUR)
-	elif can_add:
-		_insp_status.text = _t("ui.side_tree.click_node_or_press_enter_1_rank_1_shared_pt")
-		_insp_status.add_theme_color_override("font_color", HINT_COLOUR)
-	elif eff_r >= mr:
-		_insp_status.text = _t("ui.side_tree.maximum_rank", {"p0": eff_r, "p1": mr})
-		_insp_status.add_theme_color_override("font_color", AFFINITY_COLOUR)
-	else:
-		_insp_status.text = "✗ " + str(check.get("reason", ""))
-		_insp_status.add_theme_color_override("font_color", ERR_COLOUR)
-
+	_btn_sub_rank.disabled = locked or pl_r <= 0
+	var st_col: Color = ERR_COLOUR
+	if locked: _insp_status.text = _t("ui.side_tree.locked_while_an_event_waits")
+	elif can_add: _insp_status.text = _t("ui.side_tree.click_node_or_press_enter_1_rank_1_shared_pt"); st_col = HINT_COLOUR
+	elif eff_r >= mr: _insp_status.text = _t("ui.side_tree.maximum_rank", {"p0": eff_r, "p1": mr}); st_col = AFFINITY_COLOUR
+	else: _insp_status.text = "✗ " + str(check.get("reason", ""))
+	_insp_status.add_theme_color_override("font_color", st_col)
 	_inspector.accessibility_name = "%s. %s. %s. %s" % [_insp_title.text, _insp_meta.text, ", ".join(PackedStringArray(per_lines)), _insp_status.text]
 
 
@@ -947,27 +773,17 @@ class _SideTreeCanvas extends Control:
 			if base_r > 0 or pl_r > 0:
 				draw_circle(sp, r + 5.0, Color(rim_c, 0.24))
 
-			if k == "root":
-				var pts := PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)])
+			if k in ["root", "keystone", "notable"]:
+				var pts := PackedVector2Array()
+				var n: int = 4 if k == "root" else (16 if k == "keystone" else 8)
+				var rot: float = -PI * 0.5 if k != "notable" else PI / 8.0
+				for si in n:
+					var ang: float = float(si) * TAU / float(n) + rot
+					var rad: float = (r if (si % 2 == 0) else r * 0.78) if k == "keystone" else r
+					pts.append(sp + Vector2(cos(ang), sin(ang)) * rad)
 				draw_colored_polygon(pts, fill_c)
-				draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), rim_c, 2.8)
-			elif k == "keystone":
-				var star := PackedVector2Array()
-				for si in 16:
-					var ang: float = float(si) * TAU / 16.0 - PI * 0.5
-					var rad: float = r if (si % 2 == 0) else r * 0.78
-					star.append(sp + Vector2(cos(ang), sin(ang)) * rad)
-				draw_colored_polygon(star, fill_c)
-				star.append(star[0])
-				draw_polyline(star, rim_c, 2.8)
-			elif k == "notable":
-				var oct := PackedVector2Array()
-				for oi in 8:
-					var ang: float = float(oi) * TAU / 8.0 + PI / 8.0
-					oct.append(sp + Vector2(cos(ang), sin(ang)) * r)
-				draw_colored_polygon(oct, fill_c)
-				oct.append(oct[0])
-				draw_polyline(oct, rim_c, 2.6)
+				pts.append(pts[0])
+				draw_polyline(pts, rim_c, 2.6 if k == "notable" else 2.8)
 			else:
 				draw_circle(sp, r, fill_c)
 				draw_arc(sp, r, 0.0, TAU, 28, rim_c, 2.4)

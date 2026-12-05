@@ -46,52 +46,39 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
+func _reset_lag(inited: bool) -> void:
+	lag_value = value
+	_lag_initialized = inited
+	_lag_hold_left = 0.0
+	_lag_draining = false
+	_lag_drain_elapsed = 0.0
+	_lag_drain_start = value
+
+
 ## Sets the readings and redraws. Updates the trailing damage-lag state when [member lag_enabled] is true.
 func set_reading(v: float, mx: float, res: float = 0.0) -> void:
 	var prev_value: float = value
 	value = maxf(0.0, v)
 	max_value = maxf(1.0, mx)
 	reserved = clampf(res, 0.0, max_value)
-	if lag_enabled:
-		if not _lag_initialized:
-			lag_value = value
-			_lag_initialized = true
-			_lag_hold_left = 0.0
-			_lag_draining = false
-			_lag_drain_elapsed = 0.0
-			_lag_drain_start = value
-		elif value >= lag_value:
-			lag_value = value
-			_lag_hold_left = 0.0
-			_lag_draining = false
-			_lag_drain_elapsed = 0.0
-			_lag_drain_start = value
-		elif value < prev_value:
-			lag_value = maxf(lag_value, prev_value)
-			_lag_hold_left = maxf(0.0, lag_hold_sec)
-			_lag_draining = false
-			_lag_drain_elapsed = 0.0
-			_lag_drain_start = lag_value
-		elif not _lag_draining and _lag_hold_left <= 0.0:
-			_lag_hold_left = maxf(0.0, lag_hold_sec)
-	else:
-		lag_value = value
-		_lag_initialized = false
-		_lag_hold_left = 0.0
+	if not lag_enabled:
+		_reset_lag(false)
+	elif not _lag_initialized or value >= lag_value:
+		_reset_lag(true)
+	elif value < prev_value:
+		lag_value = maxf(lag_value, prev_value)
+		_lag_hold_left = maxf(0.0, lag_hold_sec)
 		_lag_draining = false
 		_lag_drain_elapsed = 0.0
-		_lag_drain_start = value
+		_lag_drain_start = lag_value
+	elif not _lag_draining and _lag_hold_left <= 0.0:
+		_lag_hold_left = maxf(0.0, lag_hold_sec)
 	queue_redraw()
 
 
 ## Snaps the trailing damage-lag bar immediately to [member value] (used on load, seek/scrub jumps, or reset).
 func snap_lag() -> void:
-	lag_value = value
-	_lag_initialized = true
-	_lag_hold_left = 0.0
-	_lag_draining = false
-	_lag_drain_elapsed = 0.0
-	_lag_drain_start = value
+	_reset_lag(true)
 	queue_redraw()
 
 

@@ -261,65 +261,40 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 	var remaining: float = _remaining_sec()
 
 	if not playing_now:
-		_pending_pool = ""
-		_pending_sect_key = ""
+		_pending_pool = ""; _pending_sect_key = ""
 		_switch_pool_state(target_pool, sect_key)
 		if not _paused:
 			_start_next_track(_active_pool, _active_sect_key)
 		return {"pool": _active_pool, "action": "switch_immediate"}
 
-	if interrupts:
-		_pending_pool = target_pool
-		_pending_sect_key = sect_key
-		_begin_fade_out_to_pending()
-		return {"pool": target_pool, "action": "interrupt_fade"}
-
-	if remaining > long_sec:
-		_pending_pool = target_pool
-		_pending_sect_key = sect_key
-		_begin_fade_out_to_pending()
-		return {"pool": target_pool, "action": "long_fade"}
-
-	# Non-interrupting pool switch with <= long_remaining_sec left: let current track finish naturally.
 	_pending_pool = target_pool
 	_pending_sect_key = sect_key
+	if interrupts or remaining > long_sec:
+		_begin_fade_out_to_pending()
+		return {"pool": target_pool, "action": "interrupt_fade" if interrupts else "long_fade"}
 	return {"pool": target_pool, "action": "defer_until_end"}
 
 
 func _ensure_nodes() -> void:
 	if _player == null:
 		_player = AudioStreamPlayer.new()
-		_player.name = "MusicPlayer"
-		_player.bus = &"Music"
+		_player.name = "MusicPlayer"; _player.bus = &"Music"
 		_player.finished.connect(_on_track_finished)
 		add_child(_player)
 	if _gap_timer == null:
 		_gap_timer = Timer.new()
-		_gap_timer.name = "MusicGapTimer"
-		_gap_timer.one_shot = true
+		_gap_timer.name = "MusicGapTimer"; _gap_timer.one_shot = true
 		_gap_timer.timeout.connect(_on_gap_timeout)
 		add_child(_gap_timer)
 
 
 func _condition_matches(condition: String, ctx: Dictionary) -> bool:
-	match condition:
-		"always":
-			return true
-		"in_menu":
-			return bool(ctx.get("in_menu", false))
-		"special_event":
-			return bool(ctx.get("special_event", false))
-		"in_tribulation":
-			return bool(ctx.get("in_tribulation", false))
-		"in_calamity":
-			return bool(ctx.get("in_calamity", false))
-		"at_war":
-			return bool(ctx.get("at_war", false))
-		"sect_has_tracks":
-			var sk: String = str(ctx.get("sect_key", "")).strip_edges()
-			return sk != "" and _catalog != null and _catalog.has_sect_tracks(sk)
-		_:
-			return bool(ctx.get(condition, false))
+	if condition == "always":
+		return true
+	if condition == "sect_has_tracks":
+		var sk: String = str(ctx.get("sect_key", "")).strip_edges()
+		return sk != "" and _catalog != null and _catalog.has_sect_tracks(sk)
+	return bool(ctx.get(condition, false))
 
 
 func _switch_pool_state(new_pool: String, new_sect_key: String) -> void:
@@ -453,16 +428,7 @@ func _remaining_sec() -> float:
 
 
 func _weighted_pick_id(entries: Array[Dictionary]) -> String:
-	var total: float = 0.0
-	for e in entries:
-		total += maxf(0.01, float(e.get("weight", 1.0)))
-	var roll: float = _rng.randf() * total
-	var acc: float = 0.0
-	for e in entries:
-		acc += maxf(0.01, float(e.get("weight", 1.0)))
-		if roll <= acc:
-			return str(e.get("id", ""))
-	return str(entries[-1].get("id", ""))
+	return str(_weighted_pick_track(entries).get("id", ""))
 
 
 func _weighted_pick_track(tracks: Array[Dictionary]) -> Dictionary:

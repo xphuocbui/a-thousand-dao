@@ -213,19 +213,12 @@ static func format_qualitative_band(fo: Dictionary, loc_override: Loc = null) ->
 
 ## Formats a 5-tier Focus Risk Band (`none | low | medium | high | can_kill`) with non-colour-only glyph & tone.
 static func format_risk_band(band: String, loc_override: Loc = null) -> Dictionary:
-	var l: Loc = _resolve_loc(loc_override)
+	const SPECS := {"can_kill": ["✗", "cinnabar"], "high": ["◆", "cinnabar"], "medium": ["▲", "gilt"], "low": ["◇", "ink"], "none": ["○", "jade"]}
 	var key: String = band.strip_edges().to_lower()
-	match key:
-		"can_kill":
-			return {"key": "can_kill", "glyph": "✗", "label": _tr_key(l, "odds.risk.can_kill"), "tone": "cinnabar"}
-		"high":
-			return {"key": "high", "glyph": "◆", "label": _tr_key(l, "odds.risk.high"), "tone": "cinnabar"}
-		"medium":
-			return {"key": "medium", "glyph": "▲", "label": _tr_key(l, "odds.risk.medium"), "tone": "gilt"}
-		"low":
-			return {"key": "low", "glyph": "◇", "label": _tr_key(l, "odds.risk.low"), "tone": "ink"}
-		_:
-			return {"key": "none", "glyph": "○", "label": _tr_key(l, "odds.risk.none"), "tone": "jade"}
+	if not SPECS.has(key):
+		key = "none"
+	var sp: Array = SPECS[key]
+	return {"key": key, "glyph": sp[0], "label": _tr_key(_resolve_loc(loc_override), "odds.risk." + key), "tone": sp[1]}
 
 
 ## The number separators of the active locale profile (data-driven from l10n_config.json, zero 2-branch checks).
@@ -337,51 +330,29 @@ static func decompose_lt(
 			return "%s%s %s" % [sign_str, grouped, str(prof.plain_unit)]
 		return sign_str + grouped
 	if compact_z1:
-		var default_codes := ["L", "M", "H", "S"]
 		var codes: Array = Array(prof.compact_codes)
-		if codes.size() < 4:
-			codes = default_codes
+		if codes.size() < 4: codes = ["L", "M", "H", "S"]
 		var z1_k: String = str(prof.get("z1_k_suffix", "k"))
-		if z1_k.is_empty():
-			z1_k = "k"
+		if z1_k.is_empty(): z1_k = "k"
 		var um: int = maxi(0, d) if not show_sign else m
 		var zsign: String = "-" if (d < 0 and show_sign) else ("+" if (show_sign and d > 0) else "")
-		if um == 0:
-			return zsign + "0" + str(codes[0])
-		if um < 100:
-			return zsign + "%d%s" % [um, str(codes[0])]
-		if um < 1000:
-			return zsign + _fmt_tenths(um, 10, str(codes[1]), dec)
-		if um < 10000:
-			return zsign + "%d%s" % [um / 100, str(codes[1])]
-		if um < 100000:
-			return zsign + _fmt_tenths(um, 1000, str(codes[2]), dec)
-		if um < 1000000:
-			return zsign + "%d%s" % [um / 10000, str(codes[2])]
-		if um < 10000000:
-			return zsign + _fmt_tenths(um, 100000, str(codes[3]), dec)
-		if um < 1000000000:
-			return zsign + "%d%s" % [um / 1000000, str(codes[3])]
+		if um == 0: return zsign + "0" + str(codes[0])
+		if um < 100: return zsign + "%d%s" % [um, str(codes[0])]
+		if um < 1000: return zsign + _fmt_tenths(um, 10, str(codes[1]), dec)
+		if um < 10000: return zsign + "%d%s" % [um / 100, str(codes[1])]
+		if um < 100000: return zsign + _fmt_tenths(um, 1000, str(codes[2]), dec)
+		if um < 1000000: return zsign + "%d%s" % [um / 10000, str(codes[2])]
+		if um < 10000000: return zsign + _fmt_tenths(um, 100000, str(codes[3]), dec)
+		if um < 1000000000: return zsign + "%d%s" % [um / 1000000, str(codes[3])]
 		return zsign + "%d%s%s" % [um / 1000000000, z1_k, str(codes[3])]
-	var default_units := ["Lower", "Mid", "High", "Supreme"]
 	var units: Array = Array(prof.full_units)
-	if units.size() < 4:
-		units = default_units
+	if units.size() < 4: units = ["Lower", "Mid", "High", "Supreme"]
 	if m == 0:
 		return "0 " + str(units[0])
-	var segs: PackedStringArray = PackedStringArray()
-	var cuc: int = int(parts.cuc)
-	var thuong: int = int(parts.thuong)
-	var trung: int = int(parts.trung)
-	var ha: int = int(parts.ha)
-	if cuc > 0:
-		segs.append("%d %s" % [cuc, str(units[3])])
-	if thuong > 0:
-		segs.append("%d %s" % [thuong, str(units[2])])
-	if trung > 0:
-		segs.append("%d %s" % [trung, str(units[1])])
-	if ha > 0:
-		segs.append("%d %s" % [ha, str(units[0])])
+	var segs := PackedStringArray()
+	for pair in [[int(parts.cuc), 3], [int(parts.thuong), 2], [int(parts.trung), 1], [int(parts.ha), 0]]:
+		if pair[0] > 0:
+			segs.append("%d %s" % [pair[0], str(units[pair[1]])])
 	return sign_str + " ".join(segs)
 
 

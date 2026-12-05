@@ -34,6 +34,7 @@ signal tooltip_opened(source_id: String, content: Dictionary)
 ## A tooltip chain became locked (timer, middle-click, click, or Q/F2; retires `hint_tooltip_pin`).
 signal tooltip_locked(level_count: int)
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const META := &"tip"
 const WORD_META := &"tip_word"
 
@@ -131,6 +132,13 @@ static func parse_body(text: String) -> Array:
 	return out
 
 
+static func _l10n_field(l: Loc, table: String, key: String, field: String, rec: Dictionary, fallback: String) -> String:
+	if l == null:
+		return fallback
+	var v: String = l.resolve_data(table, key, field, rec, "en")
+	return v if (not v.is_empty() and not v.begins_with("[MISSING:")) else fallback
+
+
 ## Builds tooltip content for the authored term [param key] of [param terms] (ui_terms.json "terms"); {} when unknown.
 ## Resolves localized [code]title[/code], [code]fact[/code], [code]summary[/code], and [code]body[/code]
 ## via Tier-2 [code]ui_terms[/code] overlay when [param loc_ref] (or default [Loc]) is active.
@@ -139,26 +147,15 @@ static func term_content(terms: Dictionary, key: String, loc_ref: Loc = null) ->
 	if t.is_empty():
 		return {}
 	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
-	var title_s: String = str(t.get("title", key))
 	var fact_s: String = str(t.get("fact", ""))
-	var summary_s: String = str(t.get("summary", ""))
-	var body_s: String = str(t.get("body", ""))
-	if l != null:
-		var rt: String = l.resolve_data("ui_terms", key, "title", t, "en")
-		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
-			title_s = rt
-		var rs: String = l.resolve_data("ui_terms", key, "summary", t, "en")
-		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
-			summary_s = rs
-		var rb: String = l.resolve_data("ui_terms", key, "body", t, "en")
-		if not rb.is_empty() and not rb.begins_with("[MISSING:"):
-			body_s = rb
-		if not fact_s.is_empty():
-			var rf: String = l.resolve_data("ui_terms", key, "fact", t, "en")
-			if not rf.is_empty() and not rf.begins_with("[MISSING:"):
-				fact_s = rf
-	return {"id": key, "title": title_s, "fact": fact_s, "summary": summary_s,
-		"body": parse_body(body_s), "wiki": key}
+	return {
+		"id": key,
+		"title": _l10n_field(l, "ui_terms", key, "title", t, str(t.get("title", key))),
+		"fact": _l10n_field(l, "ui_terms", key, "fact", t, fact_s) if not fact_s.is_empty() else "",
+		"summary": _l10n_field(l, "ui_terms", key, "summary", t, str(t.get("summary", ""))),
+		"body": parse_body(_l10n_field(l, "ui_terms", key, "body", t, str(t.get("body", "")))),
+		"wiki": key,
+	}
 
 
 ## Builds tooltip content for a Combat Effect keyed strictly by its immutable canonical English key
@@ -167,16 +164,11 @@ static func effect_content(effect_key: String, base_rec: Dictionary = {}, loc_re
 	if effect_key.is_empty():
 		return {}
 	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
-	var title_s: String = effect_key
-	var summary_s: String = str(base_rec.get("rule", base_rec.get("summary", "")))
-	if l != null:
-		var rt: String = l.resolve_data("combat_effects", effect_key, "name", base_rec, "en")
-		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
-			title_s = rt
-		var rs: String = l.resolve_data("combat_effects", effect_key, "summary", base_rec, "en")
-		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
-			summary_s = rs
-	return {"id": effect_key, "title": title_s, "summary": summary_s}
+	return {
+		"id": effect_key,
+		"title": _l10n_field(l, "combat_effects", effect_key, "name", base_rec, effect_key),
+		"summary": _l10n_field(l, "combat_effects", effect_key, "summary", base_rec, str(base_rec.get("rule", base_rec.get("summary", "")))),
+	}
 
 
 ## Builds tooltip content for a trait record via the Tier-2 [code]traits[/code] overlay.
@@ -184,16 +176,11 @@ static func trait_content(trait_id: String, base_rec: Dictionary = {}, loc_ref: 
 	if trait_id.is_empty():
 		return {}
 	var l: Loc = loc_ref if loc_ref != null else HudReadouts.default_loc()
-	var title_s: String = str(base_rec.get("name", trait_id))
-	var summary_s: String = str(base_rec.get("summary", base_rec.get("meaning", "")))
-	if l != null:
-		var rt: String = l.resolve_data("traits", trait_id, "name", base_rec, "en")
-		if not rt.is_empty() and not rt.begins_with("[MISSING:"):
-			title_s = rt
-		var rs: String = l.resolve_data("traits", trait_id, "summary", base_rec, "en")
-		if not rs.is_empty() and not rs.begins_with("[MISSING:"):
-			summary_s = rs
-	return {"id": trait_id, "title": title_s, "summary": summary_s}
+	return {
+		"id": trait_id,
+		"title": _l10n_field(l, "traits", trait_id, "name", base_rec, str(base_rec.get("name", trait_id))),
+		"summary": _l10n_field(l, "traits", trait_id, "summary", base_rec, str(base_rec.get("summary", base_rec.get("meaning", "")))),
+	}
 
 
 func _init() -> void:
@@ -496,6 +483,32 @@ func _identity(i: int) -> String:
 	return "%s|%s" % [str(chain.levels[i].source), str(chain.levels[i].key)]
 
 
+func _make_card_shell(card_w: float, content_w: float, sep: int, a11y_name: String, a11y_desc: String) -> Array:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"TooltipPanel"
+	_W.ctl(panel, {"mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "min": Vector2(card_w, 0), "a11y": a11y_name})
+	panel.size.x = card_w
+	panel.accessibility_description = a11y_desc
+	var box := _W.vbox(panel, sep)
+	box.size.x = content_w
+	return [panel, box]
+
+
+func _make_body_scroll(panel: PanelContainer, box: VBoxContainer, content_w: float, inner_w: float, sep: int, set_inner_min: bool = false) -> VBoxContainer:
+	var body_scroll := _W.scroll(box, "BodyScroll", ScrollContainer.SCROLL_MODE_DISABLED, ScrollContainer.SCROLL_MODE_DISABLED, true, false)
+	body_scroll.follow_focus = true
+	body_scroll.custom_minimum_size = Vector2(content_w, 0)
+	body_scroll.size.x = content_w
+	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	var body_box := _W.vbox(body_scroll, sep, "BodyContent", true)
+	if set_inner_min:
+		body_box.custom_minimum_size = Vector2(inner_w, 0)
+	body_box.size.x = inner_w
+	panel.set_meta(&"body_scroll", body_scroll)
+	panel.set_meta(&"body_box", body_box)
+	return body_box
+
+
 func _build_view(i: int) -> Control:
 	var c: Dictionary = chain.levels[i].content
 	var item_card: Dictionary = c.get("item_card", {}) if c.get("item_card") is Dictionary else {}
@@ -506,35 +519,17 @@ func _build_view(i: int) -> Control:
 		return _build_fighter_card_view(c, fighter_card)
 	var content_w: float = maxf(120.0, _width - 24.0)
 	var inner_w: float = maxf(120.0, _width - 36.0)
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"TooltipPanel"   # the parchment card (art bible 7.10); plain when no theme is set
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.focus_mode = Control.FOCUS_ALL
-	panel.custom_minimum_size = Vector2(_width, 0)
-	panel.size.x = _width
-	panel.accessibility_name = str(c.get("title", ""))
-	panel.accessibility_description = str(c.get("summary", ""))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 5)
-	box.size.x = content_w
-	panel.add_child(box)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override(&"separation", 8)
+	var shell: Array = _make_card_shell(_width, content_w, 5, str(c.get("title", "")), str(c.get("summary", "")))
+	var panel: PanelContainer = shell[0]
+	var box: VBoxContainer = shell[1]
+	var head := _W.hbox(box, 8)
 	head.size.x = content_w
-	box.add_child(head)
-	var title := Label.new()
-	title.name = "TooltipTitle"
-	title.text = str(c.get("title", ""))
-	title.theme_type_variation = &"RowLabel"
-	title.add_theme_font_size_override(&"font_size", 16)
-	title.add_theme_color_override(&"font_color", Illustrated.INK)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := _W.wlbl(head, str(c.get("title", "")), 16, Illustrated.INK, &"RowLabel", "TooltipTitle", true)
 	title.size.x = content_w
-	head.add_child(title)
 	var lock_pill: PanelContainer = _make_lock_pill()
 	head.add_child(lock_pill)
 	panel.set_meta(&"lock_mark", lock_pill)
+
 	var fact_text: String = str(c.get("fact", ""))
 	var summary_text: String = str(c.get("summary", ""))
 	var body: Array = Array(c.get("body", []))
@@ -548,66 +543,29 @@ func _build_view(i: int) -> Control:
 		if fact_text == "" and str(bd_tip.get("fact", "")) != "":
 			fact_text = str(bd_tip.get("fact", ""))
 	if fact_text != "":
-		var fact_lbl := Label.new()
-		fact_lbl.name = "TooltipFact"
-		fact_lbl.text = fact_text
-		fact_lbl.theme_type_variation = &"RowLabel"
-		fact_lbl.add_theme_font_size_override(&"font_size", 14)
-		fact_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)   # warm dark sepia on parchment (>= 6.2:1)
-		fact_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var fact_lbl := _W.wlbl(box, fact_text, 14, Illustrated.GILT, &"RowLabel", "TooltipFact")
 		fact_lbl.custom_minimum_size = Vector2(content_w, 0)
 		fact_lbl.size.x = content_w
-		box.add_child(fact_lbl)
+
 	var wiki_key: String = str(c.get("wiki", ""))
 	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty()
-	var has_body_content: bool = has_scroll_body or wiki_key != ""
-	if has_body_content:
-		var divider := ColorRect.new()
-		divider.name = "HeaderDivider"
-		divider.color = Illustrated.BRASS_DIM   # #8A6D3B crisp 1px antique-brass hairline
-		divider.custom_minimum_size = Vector2(0, 1)
+	if has_scroll_body or wiki_key != "":
+		var divider := _W.rule(box, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
 		divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(divider)
 	var focusables: Array = []
 	var link_buttons: Array = []
 	if has_scroll_body:
-		var body_scroll := ScrollContainer.new()
-		body_scroll.name = "BodyScroll"
-		body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		body_scroll.follow_focus = true
-		body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body_scroll.custom_minimum_size = Vector2(content_w, 0)
-		body_scroll.size.x = content_w
-		body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-		box.add_child(body_scroll)
-		var body_box := VBoxContainer.new()
-		body_box.name = "BodyContent"
-		body_box.add_theme_constant_override(&"separation", 5)
-		body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body_box.size.x = inner_w
-		body_scroll.add_child(body_box)
-		panel.set_meta(&"body_scroll", body_scroll)
-		panel.set_meta(&"body_box", body_box)
+		var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5)
 		if summary_text != "":
-			var summary_lbl := Label.new()
-			summary_lbl.name = "TooltipSummary"
-			summary_lbl.text = summary_text
-			summary_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-			summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var summary_lbl := _W.wlbl(body_box, summary_text, 0, Illustrated.INK, &"", "TooltipSummary", true)
 			summary_lbl.custom_minimum_size = Vector2(inner_w, 0)
-			summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			summary_lbl.size.x = inner_w
-			body_box.add_child(summary_lbl)
 		if not body.is_empty():
-			var flow := HFlowContainer.new()
+			var flow := _W.hflow(body_box, 0)
 			flow.custom_minimum_size = Vector2(inner_w, 0)
 			flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			flow.size.x = inner_w
-			# No gap of its own: the spaces of the text are kept in the word labels, so punctuation hugs a highlighted word.
-			flow.add_theme_constant_override(&"h_separation", 0)
-			body_box.add_child(flow)
 			var wiki_level: bool = chain.is_wiki_level(i)
 			for seg in body:
 				if seg is Dictionary:
@@ -616,93 +574,46 @@ func _build_view(i: int) -> Control:
 					LinkStyle.apply(w, str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))), str(seg.get("variant", "")), "paper")
 					w.focus_mode = Control.FOCUS_ALL
 					w.set_meta(WORD_META, str(seg.get("key", "")))
-					w.accessibility_description = _t("ui.tooltip.opens_in_the_wiki") if wiki_level else _t("ui.tooltip.has_details_q")
+					w.accessibility_description = _t("ui.tooltip.opens_in_the_wiki" if wiki_level else "ui.tooltip.has_details_q")
 					w.pressed.connect(_press_word.bind(w, false))
 					flow.add_child(w)
 					focusables.append(w)
 					link_buttons.append(w)
 				else:
 					for word in _words_with_spaces(str(seg)):
-						var l := Label.new()
-						l.text = word
-						l.add_theme_color_override(&"font_color", Illustrated.INK)
-						flow.add_child(l)
+						_W.lbl(flow, word, 0, Illustrated.INK)
 		if not lines.is_empty():
 			if summary_text != "" or not body.is_empty():
-				var sub_div := ColorRect.new()
-				sub_div.name = "LinesDivider"
-				sub_div.color = Color(Illustrated.BRASS_DIM, 0.55)
-				sub_div.custom_minimum_size = Vector2(0, 1)
+				var sub_div := _W.rule(body_box, Color(Illustrated.BRASS_DIM, 0.55), 1.0, "LinesDivider")
 				sub_div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				sub_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				body_box.add_child(sub_div)
 			for line in lines:
-				var l := Label.new()
-				l.text = str(line)
-				l.add_theme_font_size_override(&"font_size", 14)
-				l.add_theme_color_override(&"font_color", Illustrated.INK)
-				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				var l := _W.wlbl(body_box, str(line), 14, Illustrated.INK, &"", "", true)
 				l.custom_minimum_size = Vector2(inner_w, 0)
-				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				l.size.x = inner_w
-				body_box.add_child(l)
 	if wiki_key != "":
-		var wiki := Button.new()
-		wiki.name = "WikiButton"
-		wiki.text = _t("ui.tooltip.open_in_wiki")
-		wiki.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # a wood plaque on the card (art bible 7.12)
-		wiki.pressed.connect(func(): wiki_requested.emit(wiki_key))
-		box.add_child(wiki)
+		var wiki := _W.btn(box, _t("ui.tooltip.open_in_wiki"), func(): wiki_requested.emit(wiki_key), "WikiButton")
+		wiki.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		focusables.append(wiki)
 	var footer_hint: String = str(c.get("footer_hint", ""))
 	if footer_hint != "":
-		var hint_row := HBoxContainer.new()
-		hint_row.name = "TooltipFooterHint"
-		hint_row.add_theme_constant_override(&"separation", 4)
-		var hint_lbl := Label.new()
-		hint_lbl.text = footer_hint
-		hint_lbl.add_theme_font_size_override(&"font_size", 14)
-		hint_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hint_row.add_child(hint_lbl)
-		box.add_child(hint_row)
-	# Tab and Shift+Tab move between the highlighted words and wrap around inside the tooltip.
+		var hint_row := _W.hbox(box, 4, "TooltipFooterHint")
+		_W.wlbl(hint_row, footer_hint, 14, Illustrated.GILT, &"", "", true)
 	panel.set_meta(&"_cached_links", link_buttons)
+	add_child(panel)
 	if not focusables.is_empty():
-		add_child(panel)
 		var first: Control = focusables[0]
 		var last: Control = focusables[-1]
 		last.focus_next = last.get_path_to(first)
 		first.focus_previous = first.get_path_to(last)
 		panel.focus_next = panel.get_path_to(first)
-		return panel
-	add_child(panel)
 	return panel
 
 
 func _make_lock_pill() -> PanelContainer:
-	var lock_pill := PanelContainer.new()
-	lock_pill.name = "LockBadge"
-	lock_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lock_sb := StyleBoxFlat.new()
-	lock_sb.bg_color = Color("#2A1A12")
-	lock_sb.border_color = Illustrated.BRASS
-	lock_sb.set_border_width_all(1)
-	lock_sb.set_corner_radius_all(3)
-	lock_sb.content_margin_left = 6.0
-	lock_sb.content_margin_right = 6.0
-	lock_sb.content_margin_top = 1.0
-	lock_sb.content_margin_bottom = 1.0
-	lock_pill.add_theme_stylebox_override(&"panel", lock_sb)
-	var mark := Label.new()
-	mark.name = "LockLabel"
-	mark.text = _t("ui.common.locked")
-	mark.add_theme_font_size_override(&"font_size", 14)
-	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
-	lock_pill.add_child(mark)
-	lock_pill.visible = false
+	var lock_pill := _W.panel(null, _W.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 1.0), "LockBadge")
+	_W.ctl(lock_pill, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
+	_W.lbl(lock_pill, _t("ui.common.locked"), 14, Illustrated.BONE, false, &"", "LockLabel")
 	return lock_pill
 
 
@@ -713,41 +624,13 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	var hdr: Dictionary = item_card.get("header", {}) if item_card.get("header") is Dictionary else {}
 	var icon_path: String = str(c.get("icon", hdr.get("icon", "")))
 	var icon_tex: Texture2D = Illustrated.tex(icon_path) if icon_path != "" else null
-	var show_placeholder: bool = hdr.has("icon") or c.has("icon")
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"TooltipPanel"
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.focus_mode = Control.FOCUS_ALL
-	panel.custom_minimum_size = Vector2(card_w, 0)
-	panel.size.x = card_w
-	panel.accessibility_name = str(hdr.get("name", c.get("title", "")))
-	panel.accessibility_description = str(hdr.get("subtitle", c.get("summary", "")))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 6)
-	box.size.x = content_w
-	panel.add_child(box)
+	var shell: Array = _make_card_shell(card_w, content_w, 6, str(hdr.get("name", c.get("title", ""))), str(hdr.get("subtitle", c.get("summary", ""))))
+	var panel: PanelContainer = shell[0]
+	var box: VBoxContainer = shell[1]
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
-	box.add_child(ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, show_placeholder))
-	var body_scroll := ScrollContainer.new()
-	body_scroll.name = "BodyScroll"
-	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_scroll.follow_focus = true
-	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_scroll.custom_minimum_size = Vector2(content_w, 0)
-	body_scroll.size.x = content_w
-	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_child(body_scroll)
-	var body_box := VBoxContainer.new()
-	body_box.name = "BodyContent"
-	body_box.add_theme_constant_override(&"separation", 5)
-	body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_box.custom_minimum_size = Vector2(inner_w, 0)
-	body_box.size.x = inner_w
-	body_scroll.add_child(body_box)
-	panel.set_meta(&"body_scroll", body_scroll)
-	panel.set_meta(&"body_box", body_box)
+	box.add_child(ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon")))
+	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
 	ItemCardView.populate_body(body_box, item_card, inner_w, false)
 	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
 	if footer != null:
@@ -759,46 +642,15 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Control:
 	var card_w: float = maxf(_width, FighterCardView.MIN_WIDTH)
 	var content_w: float = maxf(120.0, card_w - 24.0)
-	var portrait_tex: Texture2D = null
 	var pval: Variant = fighter_card.get("portrait", null)
-	if pval is Texture2D:
-		portrait_tex = pval as Texture2D
-	elif pval is Dictionary and not (pval as Dictionary).is_empty():
-		portrait_tex = PortraitPicker.texture_for(pval as Dictionary)
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"TooltipPanel"
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.focus_mode = Control.FOCUS_ALL
-	panel.custom_minimum_size = Vector2(card_w, 0)
-	panel.size.x = card_w
-	panel.accessibility_name = str(fighter_card.get("name", c.get("title", "")))
-	panel.accessibility_description = str(c.get("fact", fighter_card.get("realm", "")))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 6)
-	box.size.x = content_w
-	panel.add_child(box)
+	var portrait_tex: Texture2D = (pval as Texture2D) if pval is Texture2D else (PortraitPicker.texture_for(pval as Dictionary) if (pval is Dictionary and not (pval as Dictionary).is_empty()) else null)
+	var shell: Array = _make_card_shell(card_w, content_w, 6, str(fighter_card.get("name", c.get("title", ""))), str(c.get("fact", fighter_card.get("realm", ""))))
+	var panel: PanelContainer = shell[0]
+	var box: VBoxContainer = shell[1]
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
 	box.add_child(FighterCardView.build_header(fighter_card, content_w, portrait_tex, lock_pill, _loc()))
-	var body_scroll := ScrollContainer.new()
-	body_scroll.name = "BodyScroll"
-	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body_scroll.follow_focus = true
-	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_scroll.custom_minimum_size = Vector2(content_w, 0)
-	body_scroll.size.x = content_w
-	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_child(body_scroll)
-	var body_box := VBoxContainer.new()
-	body_box.name = "BodyContent"
-	body_box.add_theme_constant_override(&"separation", 6)
-	body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_box.custom_minimum_size = Vector2(content_w, 0)
-	body_box.size.x = content_w
-	body_scroll.add_child(body_box)
-	panel.set_meta(&"body_scroll", body_scroll)
-	panel.set_meta(&"body_box", body_box)
+	var body_box := _make_body_scroll(panel, box, content_w, content_w, 6, true)
 	FighterCardView.populate_body(body_box, fighter_card, content_w, _loc())
 	var footer: Control = FighterCardView.build_footer(fighter_card, content_w, _loc())
 	if footer != null:

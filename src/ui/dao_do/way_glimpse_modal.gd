@@ -30,6 +30,7 @@ signal way_chosen(way_id: String)
 ## Emitted when the player opens the Game Menu while a Way Glimpse offer is waiting.
 signal menu_requested()
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const COMPACT_H := 760.0
 const COMPACT_W := 1440.0
 const SAFE_VERT_RESERVE := 112.0
@@ -53,16 +54,8 @@ const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
 
 const ELEMENT_LABELS := {
-	"kim": "Metal (Kim)",
-	"moc": "Wood (Mộc)",
-	"thuy": "Water (Thủy)",
-	"hoa": "Fire (Hỏa)",
-	"tho": "Earth (Thổ)",
-	"bang": "Ice (Băng)",
-	"loi": "Thunder (Lôi)",
-	"phong": "Wind (Phong)",
-	"quang": "Light (Quang)",
-	"am": "Darkness (Ám)",
+	"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)",
+	"bang": "Ice (Băng)", "loi": "Thunder (Lôi)", "phong": "Wind (Phong)", "quang": "Light (Quang)", "am": "Darkness (Ám)",
 }
 
 var layout_w: float = 0.0
@@ -466,68 +459,46 @@ func _build_shell() -> void:
 	_root_box.add_theme_constant_override("separation", 7)
 	add_child(_root_box)
 
-	# Header row: Title + Realm/Count badge
-	var head_row := HBoxContainer.new()
-	head_row.name = "HeaderRow"
-	head_row.add_theme_constant_override("separation", 10)
-	_root_box.add_child(head_row)
-
+	var head_row := _W.hbox(_root_box, 10, "HeaderRow")
 	_title_lbl.name = "GlimpseTitle"
 	_title_lbl.theme_type_variation = &"TitleLabel"
-	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_row.add_child(_title_lbl)
 
 	_badge_plate.name = "GlimpseBadge"
-	_badge_plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_badge_plate.add_theme_stylebox_override(&"panel", Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3))
+	_W.ctl(_badge_plate, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)})
 	_badge_lbl.name = "GlimpseBadgeLabel"
-	_badge_lbl.add_theme_color_override("font_color", Illustrated.BONE)
-	_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_W.ctl(_badge_lbl, {"fc": Illustrated.BONE, "fs": 14})
 	_badge_plate.add_child(_badge_lbl)
 	head_row.add_child(_badge_plate)
 
-	# Advisor & shared-point context plate
 	_context_plate.name = "GlimpseContext"
 	_context_plate.add_theme_stylebox_override(&"panel", Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.85), 1, 7.0, 3))
 	_context_lbl.name = "GlimpseContextLabel"
 	_context_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_context_lbl.add_theme_color_override("font_color", Color("#F3E1BA"))
-	_context_lbl.add_theme_font_size_override("font_size", 14)
+	_W.ctl(_context_lbl, {"fc": Color("#F3E1BA"), "fs": 14})
 	_context_plate.add_child(_context_lbl)
 	_root_box.add_child(_context_plate)
 
-	# Reload-safe resume banner
 	_resume_banner.name = "GlimpseResumeBanner"
-	_resume_banner.add_theme_stylebox_override(&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3))
-	_resume_banner.visible = false
+	_W.ctl(_resume_banner, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3), "vis": false})
 	_resume_lbl.name = "GlimpseResumeLabel"
 	_resume_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_resume_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_resume_lbl.add_theme_color_override("font_color", Color("#F5E6C4"))
-	_resume_lbl.add_theme_font_size_override("font_size", 14)
 	_resume_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_W.ctl(_resume_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 14})
 	_resume_banner.add_child(_resume_lbl)
 	_root_box.add_child(_resume_banner)
 
 	_root_box.add_child(HSeparator.new())
-
-	# Scrollable 3-card Way grid
 	_scroll.name = "GlimpseCardScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_W.ctl(_scroll, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	_root_box.add_child(_scroll)
 
-	var pad := MarginContainer.new()
+	var pad := _W.margin(_scroll, 2, 6, 4, 4)
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_theme_constant_override("margin_left", 2)
-	pad.add_theme_constant_override("margin_right", 6)
-	pad.add_theme_constant_override("margin_top", 4)
-	pad.add_theme_constant_override("margin_bottom", 4)
-	_scroll.add_child(pad)
-
 	_grid.name = "WayOfferGrid"
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 10)
@@ -535,8 +506,6 @@ func _build_shell() -> void:
 	pad.add_child(_grid)
 
 	_root_box.add_child(HSeparator.new())
-
-	# Status + Assertive Error lines
 	_status_lbl.name = "GlimpseStatus"
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 14)
@@ -545,24 +514,16 @@ func _build_shell() -> void:
 
 	_error_lbl.name = "GlimpseError"
 	_error_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_error_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
-	_error_lbl.add_theme_font_size_override("font_size", 14)
 	_error_lbl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	_error_lbl.visible = false
+	_W.ctl(_error_lbl, {"fc": Illustrated.CINNABAR, "fs": 14, "vis": false})
 	_root_box.add_child(_error_lbl)
 
-	# Confirm-in-place inline bar (shown when Choose or Decline is armed)
 	_confirm_bar.name = "GlimpseConfirmBar"
-	_confirm_bar.add_theme_stylebox_override(&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3))
-	_confirm_bar.visible = false
-	var c_row := HBoxContainer.new()
-	c_row.add_theme_constant_override("separation", 10)
-	_confirm_bar.add_child(c_row)
+	_W.ctl(_confirm_bar, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 7.0, 3), "vis": false})
+	var c_row := _W.hbox(_confirm_bar, 10)
 	_confirm_lbl.name = "GlimpseConfirmLabel"
-	_confirm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_confirm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirm_lbl.add_theme_color_override("font_color", Color("#F5E6C4"))
-	_confirm_lbl.add_theme_font_size_override("font_size", 14)
+	_W.ctl(_confirm_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 14})
 	c_row.add_child(_confirm_lbl)
 	_confirm_yes_btn.name = "GlimpseConfirmYes"
 	_confirm_yes_btn.theme_type_variation = &"CommitButton"
@@ -576,22 +537,11 @@ func _build_shell() -> void:
 	c_row.add_child(_confirm_cancel_btn)
 	_root_box.add_child(_confirm_bar)
 
-	# Footer action bar
-	var foot := HBoxContainer.new()
-	foot.name = "GlimpseFooter"
-	foot.add_theme_constant_override("separation", 10)
-	_root_box.add_child(foot)
-
+	var foot := _W.hbox(_root_box, 10, "GlimpseFooter")
 	_menu_btn.name = "GlimpseGameMenuBtn"
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
-	_menu_btn.custom_minimum_size = Vector2(144, 36)
-	TooltipLayer.set_tip(_menu_btn, {
-		"title": _t("ui.perk.game_menu"),
-		"summary": _t("ui.way.glimpse.menu_tip"),
-	})
-	_menu_btn.pressed.connect(func():
-		if not busy:
-			menu_requested.emit())
+	_W.ctl(_menu_btn, {"min": Vector2(144, 36), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.way.glimpse.menu_tip")}})
+	_menu_btn.pressed.connect(func(): if not busy: menu_requested.emit())
 	foot.add_child(_menu_btn)
 
 	var sp := Control.new()
@@ -600,11 +550,7 @@ func _build_shell() -> void:
 
 	_decline_btn.name = "GlimpseDeclineBtn"
 	_decline_btn.text = _t("ui.way.glimpse.decline_btn")
-	_decline_btn.custom_minimum_size = Vector2(230, 36)
-	TooltipLayer.set_tip(_decline_btn, {
-		"title": _t("ui.way.glimpse.decline_btn"),
-		"summary": _t("ui.way.glimpse.decline_tip"),
-	})
+	_W.ctl(_decline_btn, {"min": Vector2(230, 36), "tip": {"title": _t("ui.way.glimpse.decline_btn"), "summary": _t("ui.way.glimpse.decline_tip")}})
 	_decline_btn.pressed.connect(func(): arm_decline())
 	foot.add_child(_decline_btn)
 
@@ -617,54 +563,41 @@ func _build_shell() -> void:
 
 
 func _rebuild() -> void:
-	for ch in _grid.get_children():
-		_grid.remove_child(ch)
-		ch.queue_free()
-	_cards.clear()
-	_card_order.clear()
-	_card_data.clear()
-
+	_W.clear(_grid)
+	_cards.clear(); _card_order.clear(); _card_data.clear()
 	var cards: Array = Array(_view.get("offer_cards", []))
-	var count: int = cards.size()
-	var unspent: int = int(_view.get("unspent_points", 0))
 	var cost: int = maxi(1, int(_view.get("node_cost", 2)))
 	var rlabel: String = str(_view.get("realm_label", "")).strip_edges()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
-
 	var is_avatar: bool = bool(_view.get("is_avatar", false))
-	_title_lbl.text = _t("ui.way.glimpse.avatar_title") if is_avatar else _t("ui.way.glimpse.title")
-	var av_badge_part: String = (_t("ui.way.avatar_badge") + " · ") if is_avatar else ""
-	_badge_lbl.text = av_badge_part + ("%s · " % rlabel if rlabel != "" else "") + _t("ui.way.glimpse.offered_count", {"count": count})
-	var who_prefix: String = ("%s · " % pname) if pname != "" else ""
-	var ctx_main: String = who_prefix + _t("ui.way.glimpse.context_line", {
-		"unspent": unspent,
-		"cost": cost,
-		"cap_pts": 10 * cost,
-	})
+	_title_lbl.text = _t("ui.way.glimpse.avatar_title" if is_avatar else "ui.way.glimpse.title")
+	_badge_lbl.text = ((_t("ui.way.avatar_badge") + " · ") if is_avatar else "") + ("%s · " % rlabel if rlabel != "" else "") + _t("ui.way.glimpse.offered_count", {"count": cards.size()})
+	var ctx_main: String = ("%s · " % pname if pname != "" else "") + _t("ui.way.glimpse.context_line", {"unspent": int(_view.get("unspent_points", 0)), "cost": cost, "cap_pts": 10 * cost})
 	_context_lbl.text = ("%s  %s" % [_t("ui.way.glimpse.avatar_notice"), ctx_main]) if is_avatar else ctx_main
-
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
 	_resume_lbl.text = _t("ui.way.glimpse.resumed_banner") if resumed else ""
-
-	_grid.columns = clampi(count, 1, 3)
+	_grid.columns = clampi(cards.size(), 1, 3)
 	for raw_c in cards:
-		if not (raw_c is Dictionary):
-			continue
-		var cd: Dictionary = raw_c as Dictionary
-		var wid: String = str(cd.get("id", ""))
-		if wid == "":
-			continue
-		_card_data[wid] = cd
-		var card: PanelContainer = _make_way_card(cd)
-		_grid.add_child(card)
-		_cards[wid] = card
-		_card_order.append(wid)
-
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			var wid: String = str(cd.get("id", ""))
+			if wid != "":
+				_card_data[wid] = cd
+				var card: PanelContainer = _make_way_card(cd)
+				_grid.add_child(card)
+				_cards[wid] = card
+				_card_order.append(wid)
 	_wire_card_focus()
 	_sync_card_styles()
 	_sync_controls()
 	accessibility_name = "%s (%s)" % [_title_lbl.text, _badge_lbl.text]
+
+
+static func _ign_wlbl(parent: Control, text: String, fs: int, col: Color, node_name: String = "", expand_h: bool = false, variation: StringName = &"") -> Label:
+	var l := _W.wlbl(parent, text, fs, col, variation, node_name, expand_h)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 func _make_way_card(cd: Dictionary) -> PanelContainer:
@@ -673,165 +606,56 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 	var wtitle: String = str(cd.get("title", ""))
 	var wgloss: String = str(cd.get("gloss", ""))
 	var wsum: String = str(cd.get("summary", ""))
-	var accent_c: Color = Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5"))
 	var req_s: String = _format_requirement_met(Dictionary(cd.get("req", {})))
-	var facets: Array = Array(cd.get("facets", []))
 	var capstones: Array = Array(cd.get("capstones", []))
 
 	var card := PanelContainer.new()
 	card.name = "WayOfferCard_" + wid
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.focus_mode = Control.FOCUS_ALL
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.set_meta(&"way_id", wid)
-	card.set_meta(&"way_name", wname)
-	card.set_meta(&"hovered", false)
+	_W.ctl(card, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP,
+		"tip": card_tooltip_content(wid), "a11y": "%s, %s. %s. %s. %s" % [wname, wtitle, wgloss, req_s, wsum]})
+	card.set_meta(&"way_id", wid); card.set_meta(&"way_name", wname); card.set_meta(&"hovered", false)
 
-	var col := VBoxContainer.new()
-	col.name = "CardCol"
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var col := _W.vbox(card, 3, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 3)
-	card.add_child(col)
+	_W.rule(col, Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5")), 4.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Top accent ribbon
-	var accent_bar := ColorRect.new()
-	accent_bar.color = accent_c
-	accent_bar.custom_minimum_size = Vector2(0, 4)
-	accent_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(accent_bar)
-
-	# Hán-Việt Way name + selected mark
-	var top_row := HBoxContainer.new()
+	var top_row := _W.hbox(col, 6)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_theme_constant_override("separation", 6)
-	col.add_child(top_row)
+	_ign_wlbl(top_row, wname, 18, Illustrated.INK, "CardName", true, &"HeadingLabel")
+	var sel_mark := _W.lbl(top_row, "✓", 18, Illustrated.CINNABAR, false, &"", "SelectedMark")
+	_W.ctl(sel_mark, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 
-	var name_lbl := Label.new()
-	name_lbl.name = "CardName"
-	name_lbl.text = wname
-	name_lbl.theme_type_variation = &"HeadingLabel"
-	name_lbl.add_theme_font_size_override("font_size", 18)
-	name_lbl.add_theme_color_override("font_color", Illustrated.INK)
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(name_lbl)
+	if wtitle != "": _ign_wlbl(col, wtitle, 15, Color("#5A3418"), "CardHieu")
+	if wgloss != "": _ign_wlbl(col, wgloss, 14, Color(Illustrated.INK, 0.85), "CardGloss")
 
-	var sel_mark := Label.new()
-	sel_mark.name = "SelectedMark"
-	sel_mark.text = "✓"
-	sel_mark.add_theme_color_override("font_color", Illustrated.CINNABAR)
-	sel_mark.add_theme_font_size_override("font_size", 18)
-	sel_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sel_mark.visible = false
-	top_row.add_child(sel_mark)
-
-	# Poetic hiệu title & English gloss
-	if wtitle != "":
-		var hieu_lbl := Label.new()
-		hieu_lbl.name = "CardHieu"
-		hieu_lbl.text = wtitle
-		hieu_lbl.add_theme_font_size_override("font_size", 15)
-		hieu_lbl.add_theme_color_override("font_color", Color("#5A3418"))
-		hieu_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hieu_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(hieu_lbl)
-
-	if wgloss != "":
-		var gloss_lbl := Label.new()
-		gloss_lbl.name = "CardGloss"
-		gloss_lbl.text = wgloss
-		gloss_lbl.add_theme_font_size_override("font_size", 14)
-		gloss_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
-		gloss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gloss_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(gloss_lbl)
-
-	# Requirement met pill
-	var req_pill := PanelContainer.new()
+	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 2))
 	req_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	req_pill.add_theme_stylebox_override(&"panel", Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 2))
-	var req_lbl := Label.new()
-	req_lbl.name = "CardRequirement"
-	req_lbl.text = req_s
-	req_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	req_lbl.add_theme_font_size_override("font_size", 13)
-	req_lbl.add_theme_color_override("font_color", Color("#E8D3A4"))
-	req_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	req_pill.add_child(req_lbl)
-	col.add_child(req_pill)
+	_ign_wlbl(req_pill, req_s, 13, Color("#E8D3A4"), "CardRequirement")
 
-	# One-line description
-	var desc_lbl := Label.new()
-	desc_lbl.name = "CardSummary"
-	desc_lbl.text = wsum
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desc_lbl.add_theme_font_size_override("font_size", 14)
-	desc_lbl.add_theme_color_override("font_color", Illustrated.INK)
-	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(desc_lbl)
-
-	var sep := ColorRect.new()
-	sep.color = Color(Illustrated.SEPIA, 0.45)
-	sep.custom_minimum_size = Vector2(0, 1)
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(sep)
-
-	# 5 Facets preview (compact wrapped block so all 5 facets + capstones fit cleanly at 720p with zero clipping)
-	var facets_hdr := Label.new()
-	facets_hdr.text = _t("ui.way.glimpse.five_facets")
-	facets_hdr.add_theme_font_size_override("font_size", 13)
-	facets_hdr.add_theme_color_override("font_color", Color("#5A3418"))
-	facets_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(facets_hdr)
+	_ign_wlbl(col, wsum, 14, Illustrated.INK, "CardSummary", true)
+	_W.rule(col, Color(Illustrated.SEPIA, 0.45), 1.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.lbl(col, _t("ui.way.glimpse.five_facets"), 13, Color("#5A3418")).mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var facet_parts := PackedStringArray()
-	for raw_f in facets:
-		if not (raw_f is Dictionary):
-			continue
-		var fd: Dictionary = raw_f as Dictionary
-		var fn: String = str(fd.get("name", ""))
-		var fg: String = str(fd.get("gloss", ""))
-		facet_parts.append("%s (%s)" % [fn, fg] if fg != "" else fn)
-	var facet_lbl := Label.new()
-	facet_lbl.name = "CardFacets"
-	facet_lbl.text = " · ".join(facet_parts)
-	facet_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	facet_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	facet_lbl.add_theme_font_size_override("font_size", 13)
-	facet_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.92))
-	facet_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(facet_lbl)
+	for raw_f in Array(cd.get("facets", [])):
+		if raw_f is Dictionary:
+			var fd: Dictionary = raw_f as Dictionary
+			var fn: String = str(fd.get("name", "")); var fg: String = str(fd.get("gloss", ""))
+			facet_parts.append("%s (%s)" % [fn, fg] if fg != "" else fn)
+	_ign_wlbl(col, " · ".join(facet_parts), 13, Color(Illustrated.INK, 0.92), "CardFacets", true)
 
-	# Capstones preview footer inside card
 	if not capstones.is_empty():
 		var cap_preview := PackedStringArray()
 		for raw_c in capstones.slice(0, 3):
 			cap_preview.append(str(raw_c))
-		var suffix: String = "…" if capstones.size() > 3 else ""
-		var cap_lbl := Label.new()
-		cap_lbl.name = "CardCapstones"
-		cap_lbl.text = _t("ui.way.glimpse.capstones_preview", {"count": capstones.size(), "names": ", ".join(cap_preview) + suffix})
-		cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cap_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		cap_lbl.add_theme_font_size_override("font_size", 13)
-		cap_lbl.add_theme_color_override("font_color", Color("#6B3B1A"))
-		cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(cap_lbl)
-
-	TooltipLayer.set_tip(card, card_tooltip_content(wid))
-	card.accessibility_name = "%s, %s. %s. %s. %s" % [wname, wtitle, wgloss, req_s, wsum]
+		var cap_lbl := _ign_wlbl(col, _t("ui.way.glimpse.capstones_preview", {"count": capstones.size(), "names": ", ".join(cap_preview) + ("…" if capstones.size() > 3 else "")}), 13, Color("#6B3B1A"), "CardCapstones")
+		_W.ctl(cap_lbl, {"sfv": Control.SIZE_EXPAND_FILL, "valign": VERTICAL_ALIGNMENT_BOTTOM})
 
 	card.gui_input.connect(_on_card_gui_input.bind(wid))
-	card.mouse_entered.connect(_on_card_hover.bind(wid, true))
-	card.mouse_exited.connect(_on_card_hover.bind(wid, false))
-	card.focus_entered.connect(_on_card_focus_changed.bind(wid, true))
-	card.focus_exited.connect(_on_card_focus_changed.bind(wid, false))
+	card.mouse_entered.connect(_on_card_state.bind(wid, &"hovered", true))
+	card.mouse_exited.connect(_on_card_state.bind(wid, &"hovered", false))
+	card.focus_entered.connect(_on_card_state.bind(wid, &"focused", true))
+	card.focus_exited.connect(_on_card_state.bind(wid, &"focused", false))
 	return card
 
 
@@ -884,17 +708,10 @@ func _on_card_gui_input(event: InputEvent, wid: String) -> void:
 			accept_event()
 
 
-func _on_card_hover(wid: String, on: bool) -> void:
+func _on_card_state(wid: String, meta_key: StringName, on: bool) -> void:
 	var card: PanelContainer = _cards.get(wid) as PanelContainer
 	if card != null:
-		card.set_meta(&"hovered", on)
-		_sync_card_styles()
-
-
-func _on_card_focus_changed(wid: String, focused: bool) -> void:
-	var card: PanelContainer = _cards.get(wid) as PanelContainer
-	if card != null:
-		card.set_meta(&"focused", focused)
+		card.set_meta(meta_key, on)
 		_sync_card_styles()
 
 
@@ -968,24 +785,11 @@ func _sync_controls() -> void:
 func _style_scrollbar(sb: ScrollBar) -> void:
 	if sb == null:
 		return
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLL_TRACK_BG
-	track.border_color = SCROLL_TRACK_BORDER
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(3)
-	sb.add_theme_stylebox_override(&"scroll", track)
-	var grab := StyleBoxFlat.new()
-	grab.bg_color = SCROLL_THUMB_BG
-	grab.border_color = SCROLL_THUMB_HI_BORDER
-	grab.set_border_width_all(1)
-	grab.set_corner_radius_all(3)
+	sb.add_theme_stylebox_override(&"scroll", _W.sb(SCROLL_TRACK_BG, SCROLL_TRACK_BORDER, 1, 3))
+	var grab := _W.sb(SCROLL_THUMB_BG, SCROLL_THUMB_HI_BORDER, 1, 3)
 	sb.add_theme_stylebox_override(&"grabber", grab)
-	var grab_hi := grab.duplicate() as StyleBoxFlat
-	grab_hi.bg_color = SCROLL_THUMB_HI
-	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
-	var grab_down := grab.duplicate() as StyleBoxFlat
-	grab_down.bg_color = SCROLL_THUMB_DOWN
-	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)
+	sb.add_theme_stylebox_override(&"grabber_highlight", _W.sb_dup(grab, SCROLL_THUMB_HI))
+	sb.add_theme_stylebox_override(&"grabber_pressed", _W.sb_dup(grab, SCROLL_THUMB_DOWN))
 
 
 func _on_viewport_resized() -> void:
@@ -999,5 +803,4 @@ func _refit_deferred() -> void:
 
 
 func _focus_now(c: Control) -> void:
-	if c != null and is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-		c.grab_focus()
+	_W.focus_now(c)

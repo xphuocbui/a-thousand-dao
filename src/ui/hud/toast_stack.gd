@@ -15,6 +15,7 @@ extends VBoxContainer
 ## - Uses dark-tile badge icon (`assets/icons/ui/achievement_earned.png` or `PlaceholderArt` stripes)
 ##   with strictly zero literal `★` glyphs or built-in Godot tooltips (`ADR-0005`).
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const MAX_TOASTS: int = 3
 const TOAST_SECONDS: float = 3.0
 const FADE_IN_SECONDS: float = 0.18
@@ -282,120 +283,58 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	var is_ach: bool = key == "toast.achievement.unlocked" or not badge.is_empty()
 	var bid: String = str(params.get("id", badge.get("id", "")))
 
-	var card := PanelContainer.new()
-	card.name = ("ToastCard_%s_%d" % [bid, seq]) if bid != "" else ("ToastCard_%d" % seq)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.custom_minimum_size = Vector2(card_width(), 0)
+	var sb := _W.sb(Color("#22150E", 0.96), Illustrated.BRASS, 2, 4, 12.0, 8.0, 6, Color(0.05, 0.03, 0.02, 0.55))
+	var card := _W.panel(null, sb, ("ToastCard_%s_%d" % [bid, seq]) if bid != "" else ("ToastCard_%d" % seq))
+	_W.ctl(card, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "min": Vector2(card_width(), 0)})
 	card.set_meta(&"toast_key", key)
 	if bid != "":
 		card.set_meta(&"achievement_id", bid)
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#22150E", 0.96)
-	sb.border_color = Illustrated.BRASS
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	sb.shadow_color = Color(0.05, 0.03, 0.02, 0.55)
-	sb.shadow_size = 6
-	card.add_theme_stylebox_override(&"panel", sb)
-
-	var row := HBoxContainer.new()
+	var row := _W.hbox(card, 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", 10)
-	card.add_child(row)
-
 	if is_ach:
 		row.add_child(_make_badge_icon(24.0))
-
-	var col := VBoxContainer.new()
+	var col := _W.vbox(row, 2, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override(&"separation", 2)
-	row.add_child(col)
 
-	var eyebrow := Label.new()
-	eyebrow.name = "ToastEyebrow"
+	var eyebrow := _W.lbl(col, _ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"), 12, Color("#E8C268"), false, &"", "ToastEyebrow")
 	eyebrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	eyebrow.text = _ui_text("toast.achievement.eyebrow") if is_ach else _ui_text("toast.generic.eyebrow")
-	eyebrow.add_theme_font_size_override(&"font_size", 12)
-	eyebrow.add_theme_color_override(&"font_color", Color("#E8C268"))
-	col.add_child(eyebrow)
 
 	var resolved_params: Dictionary = params.duplicate(true)
 	var desc_text: String = str(resolved_params.get("desc", badge.get("desc", ""))).strip_edges()
 	var desc_id: String = str(resolved_params.get("name_id", resolved_params.get("id", badge.get("id", "")))).strip_edges()
 	var desc_dom: String = str(resolved_params.get("name_domain", "meta_achievements" if is_ach else "")).strip_edges()
-	if desc_id != "" and desc_dom != "" and _loc() != null:
-		var resolved_name: String = _loc().resolve_data(desc_dom, desc_id, "name", {"name": str(resolved_params.get("name", badge.get("name", "")))}, "en")
-		if not resolved_name.is_empty() and not resolved_name.begins_with("[MISSING:"):
-			resolved_params["name"] = resolved_name
-		var resolved_desc: String = _loc().resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
-		if not resolved_desc.is_empty() and not resolved_desc.begins_with("[MISSING:"):
-			desc_text = resolved_desc
-			resolved_params["desc"] = resolved_desc
+	var l: Loc = _loc()
+	if desc_id != "" and desc_dom != "" and l != null:
+		var rn: String = l.resolve_data(desc_dom, desc_id, "name", {"name": str(resolved_params.get("name", badge.get("name", "")))}, "en")
+		if not rn.is_empty() and not rn.begins_with("[MISSING:"):
+			resolved_params["name"] = rn
+		var rd: String = l.resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
+		if not rd.is_empty() and not rd.begins_with("[MISSING:"):
+			desc_text = rd
+			resolved_params["desc"] = rd
 	var msg_text: String = _ui_text(key, resolved_params)
-	var title_l := Label.new()
-	title_l.name = "ToastMessage"
+	var title_l := _W.wlbl(col, msg_text, 16, Color("#F4EAD0"), &"", "ToastMessage", true)
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_l.text = msg_text
-	title_l.add_theme_font_size_override(&"font_size", 16)
-	title_l.add_theme_color_override(&"font_color", Color("#F4EAD0"))
-	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_l.accessibility_live = AccessibilityServer.LIVE_POLITE
-	col.add_child(title_l)
-
 	if desc_text != "":
-		var desc_l := Label.new()
-		desc_l.name = "ToastDesc"
+		var desc_l := _W.wlbl(col, desc_text, 13, Color("#D8C6A0"), &"", "ToastDesc", true)
 		desc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		desc_l.text = desc_text
-		desc_l.add_theme_font_size_override(&"font_size", 13)
-		desc_l.add_theme_color_override(&"font_color", Color("#D8C6A0"))
-		desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_l.max_lines_visible = 2
-		desc_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(desc_l)
-
 	card.accessibility_name = "%s: %s%s" % [eyebrow.text, msg_text, (" — " + desc_text) if desc_text != "" else ""]
 	return card
 
 
 static func _make_badge_icon(size_px: float) -> PanelContainer:
-	var frame := PanelContainer.new()
-	frame.name = "ToastBadgeIcon"
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frame.custom_minimum_size = Vector2(size_px + 4.0, size_px + 4.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = RosewoodTheme.ELEMENT_CHIP_BG   # #0B0D10 canonical dark tile backing
-	sb.border_color = Illustrated.BRASS
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(2.0)
-	frame.add_theme_stylebox_override(&"panel", sb)
-
-	var tr_rect := TextureRect.new()
-	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr_rect.custom_minimum_size = Vector2(size_px, size_px)
-	tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var frame := _W.panel(null, _W.sb(RosewoodTheme.ELEMENT_CHIP_BG, Illustrated.BRASS, 1, 3, 2.0, 2.0), "ToastBadgeIcon")
+	_W.ctl(frame, {"mf": Control.MOUSE_FILTER_IGNORE, "sfv": Control.SIZE_SHRINK_CENTER, "min": Vector2(size_px + 4.0, size_px + 4.0)})
 	var tex: Texture2D = Illustrated.tex(EARNED_ICON_PATH)
+	var tr_rect := _W.tex_rect(frame, tex if tex != null else PlaceholderArt.texture(), Vector2(size_px, size_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE, "BadgeTexture" if tex != null else "BadgePlaceholder")
+	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex != null:
-		tr_rect.name = "BadgeTexture"
-		tr_rect.texture = tex
-		tr_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
-		tr_rect.name = "BadgePlaceholder"
-		tr_rect.texture = PlaceholderArt.texture()
-		tr_rect.stretch_mode = TextureRect.STRETCH_TILE
 		frame.set_meta(&"placeholder", true)
-	frame.add_child(tr_rect)
 	return frame
 
 

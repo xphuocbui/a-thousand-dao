@@ -340,20 +340,17 @@ func _badge(font: Font, at: Vector2, text: String, bg: Color) -> void:
 	draw_string(font, at + Vector2(3, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1))
 
 
-## Compact geometric gold diamond pip for empowered slots (avoids OS color emoji).
-func _empowered_badge(at: Vector2) -> void:
-	var box := Rect2(at, Vector2(15.0, 15.0))
-	draw_rect(box, Color("#B87D18"))
-	draw_rect(box, Color("#1A100B"), false, 1.0)
+## Compact geometric diamond pip for empowered slots or utility talismans (avoids OS color emoji).
+func _draw_diamond_badge(at: Vector2, sz: float, bg: Color, edge: Color, fill: Color, r: float) -> void:
+	var box := Rect2(at, Vector2(sz, sz))
+	draw_rect(box, bg)
+	draw_rect(box, edge, false, 1.0)
 	var c: Vector2 = box.get_center()
-	var r: float = 4.5
-	var diamond := PackedVector2Array([
-		c + Vector2(0.0, -r),
-		c + Vector2(r, 0.0),
-		c + Vector2(0.0, r),
-		c + Vector2(-r, 0.0),
-	])
-	draw_colored_polygon(diamond, Color("#FFF6D6"))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -r), c + Vector2(r, 0.0), c + Vector2(0.0, r), c + Vector2(-r, 0.0)]), fill)
+
+
+func _empowered_badge(at: Vector2) -> void:
+	_draw_diamond_badge(at, 15.0, Color("#B87D18"), Color("#1A100B"), Color("#FFF6D6"), 4.5)
 
 
 func _chamfer(r: Rect2, c: Color) -> void:
@@ -379,9 +376,7 @@ func _draw_corner_numeral(font: Font, text: String, alpha: float = 1.0) -> void:
 	if font == null or text == "":
 		return
 	var fs: int = 11
-	var ts: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var max_w: float = maxf(16.0, size.x * 0.62)
-	var pw: float = minf(max_w, ts.x + 6.0)
+	var pw: float = minf(maxf(16.0, size.x * 0.62), font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0)
 	var ph: float = 14.0
 	var pr := Rect2(Vector2(maxf(1.0, size.x - pw - 1.0), maxf(1.0, size.y - ph - 1.0)), Vector2(pw, ph))
 	draw_rect(pr, Color(PLATE_BG.r, PLATE_BG.g, PLATE_BG.b, PLATE_BG.a * alpha))
@@ -402,45 +397,28 @@ func _stacked_bar_badge(at: Vector2) -> void:
 
 ## Diamond utility mark for `than_hanh` (`#B08D57` bronze utility grammar).
 func _utility_diamond_mark(at: Vector2) -> void:
-	var box := Rect2(at, Vector2(13.0, 13.0))
-	draw_rect(box, PLATE_BG)
-	draw_rect(box, THAN_HANH_COLOR, false, 1.0)
-	var c: Vector2 = box.get_center()
-	var r: float = 3.8
-	var pts := PackedVector2Array([
-		c + Vector2(0.0, -r),
-		c + Vector2(r, 0.0),
-		c + Vector2(0.0, r),
-		c + Vector2(-r, 0.0),
+	_draw_diamond_badge(at, 13.0, PLATE_BG, THAN_HANH_COLOR, THAN_HANH_COLOR, 3.8)
+
+
+func _draw_phu_bao_banner(cx: float, top_y: float, bw: float, bh: float, fill_a: float, alpha: float, max_cr: float, aa: bool) -> void:
+	var banner_col := Color(PB_BANNER_COLOR, 0.92 * alpha)
+	var crest_col := Color(PB_CREST_COLOR, 0.90 * alpha)
+	var banner := PackedVector2Array([
+		Vector2(cx - bw * 0.5, top_y), Vector2(cx + bw * 0.5, top_y),
+		Vector2(cx + bw * 0.5, top_y + bh * 0.78), Vector2(cx, top_y + bh), Vector2(cx - bw * 0.5, top_y + bh * 0.78),
 	])
-	draw_colored_polygon(pts, THAN_HANH_COLOR)
+	draw_colored_polygon(banner, Color(0.09, 0.08, 0.07, fill_a * alpha))
+	draw_polyline(PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]]), banner_col, 1.5, aa)
+	var crest_c := Vector2(cx, top_y + bh * 0.38)
+	var cr: float = minf(bw * 0.30, max_cr)
+	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
+	draw_line(crest_c + Vector2(-cr * 0.6, 0.0), crest_c + Vector2(cr * 0.6, 0.0), banner_col, 1.5)
+	draw_line(crest_c + Vector2(0.0, -cr * 0.6), crest_c + Vector2(0.0, cr * 0.6), banner_col, 1.5)
 
 
 ## Strictly interior-only monochrome hanging imperial-seal banner + embossed crest for Phù Bảo (ZERO cinnabar).
 func _draw_phu_bao_interior(inner: Rect2, alpha: float) -> void:
-	var banner_col := Color(PB_BANNER_COLOR, 0.92 * alpha)
-	var crest_col := Color(PB_CREST_COLOR, 0.90 * alpha)
-	var cx: float = inner.get_center().x
-	var bw: float = minf(inner.size.x * 0.42, 18.0)
-	var bh: float = minf(inner.size.y * 0.74, 30.0)
-	var top_y: float = inner.position.y + 2.0
-	# Monochrome hanging imperial-seal banner strictly inside inner rect.
-	var banner := PackedVector2Array([
-		Vector2(cx - bw * 0.5, top_y),
-		Vector2(cx + bw * 0.5, top_y),
-		Vector2(cx + bw * 0.5, top_y + bh * 0.78),
-		Vector2(cx, top_y + bh),
-		Vector2(cx - bw * 0.5, top_y + bh * 0.78),
-	])
-	draw_colored_polygon(banner, Color(0.09, 0.08, 0.07, 0.55 * alpha))
-	var outline := PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]])
-	draw_polyline(outline, banner_col, 1.5)
-	# Embossed seal crest in the upper banner interior.
-	var crest_c := Vector2(cx, top_y + bh * 0.38)
-	var cr: float = minf(bw * 0.30, 5.0)
-	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
-	draw_line(crest_c + Vector2(-cr * 0.6, 0.0), crest_c + Vector2(cr * 0.6, 0.0), banner_col, 1.5)
-	draw_line(crest_c + Vector2(0.0, -cr * 0.6), crest_c + Vector2(0.0, cr * 0.6), banner_col, 1.5)
+	_draw_phu_bao_banner(inner.get_center().x, inner.position.y + 2.0, minf(inner.size.x * 0.42, 18.0), minf(inner.size.y * 0.74, 30.0), 0.55, alpha, 5.0, false)
 
 
 ## Returns crisp opaque gilt (#5E4316, >= 4.5:1) for empty-slot dashes on light parchment while keeping dark-wood
@@ -458,23 +436,5 @@ func _empty_dash_color(recess_c: Color) -> Color:
 ## (zero cinnabar, zero protrusion outside radius [param r]).
 func _draw_phu_bao_node_interior(c: Vector2, r: float, alpha: float) -> void:
 	var inner_r: float = maxf(4.0, r - 2.0)
-	var bw: float = minf(inner_r * 0.84, 22.0)
 	var bh: float = minf(inner_r * 1.24, 34.0)
-	var top_y: float = c.y - bh * 0.5
-	var banner_col := Color(PB_BANNER_COLOR, 0.92 * alpha)
-	var crest_col := Color(PB_CREST_COLOR, 0.90 * alpha)
-	var banner := PackedVector2Array([
-		Vector2(c.x - bw * 0.5, top_y),
-		Vector2(c.x + bw * 0.5, top_y),
-		Vector2(c.x + bw * 0.5, top_y + bh * 0.78),
-		Vector2(c.x, top_y + bh),
-		Vector2(c.x - bw * 0.5, top_y + bh * 0.78),
-	])
-	draw_colored_polygon(banner, Color(0.09, 0.08, 0.07, 0.60 * alpha))
-	var outline := PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]])
-	draw_polyline(outline, banner_col, 1.5, true)
-	var crest_c := Vector2(c.x, top_y + bh * 0.38)
-	var cr: float = minf(bw * 0.30, 5.5)
-	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
-	draw_line(crest_c + Vector2(-cr * 0.6, 0.0), crest_c + Vector2(cr * 0.6, 0.0), banner_col, 1.5)
-	draw_line(crest_c + Vector2(0.0, -cr * 0.6), crest_c + Vector2(0.0, cr * 0.6), banner_col, 1.5)
+	_draw_phu_bao_banner(c.x, c.y - bh * 0.5, minf(inner_r * 0.84, 22.0), bh, 0.60, alpha, 5.5, true)

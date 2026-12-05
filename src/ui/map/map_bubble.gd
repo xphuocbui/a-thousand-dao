@@ -96,6 +96,15 @@ static func _evict_stale_circle_entries() -> void:
 	_circle_order = kept
 
 
+static func _cache_circle(key: Variant, val: Texture2D) -> Texture2D:
+	_evict_stale_circle_entries()
+	while _circle_cache.size() >= MAX_CIRCLE_CACHE and not _circle_order.is_empty():
+		_circle_cache.erase(_circle_order.pop_front())
+	_circle_cache[key] = val
+	_circle_order.append(key)
+	return val
+
+
 ## Builds and caches a circular-cropped RGBA ImageTexture from [param src] for the player medallion.
 static func _circular_portrait(src: Texture2D) -> Texture2D:
 	if src == null or not is_instance_valid(src):
@@ -109,45 +118,25 @@ static func _circular_portrait(src: Texture2D) -> Texture2D:
 		_circle_order.erase(key)
 	var raw: Image = src.get_image()
 	if raw == null or raw.is_empty():
-		_evict_stale_circle_entries()
-		while _circle_cache.size() >= MAX_CIRCLE_CACHE and not _circle_order.is_empty():
-			var old_k: Variant = _circle_order.pop_front()
-			_circle_cache.erase(old_k)
-		_circle_cache[key] = null
-		_circle_order.append(key)
-		return null
-	var w: int = raw.get_width()
-	var h: int = raw.get_height()
-	var side: int = mini(w, h)
-	var ox: int = (w - side) / 2
-	var oy: int = int(float(h - side) * 0.22)
+		return _cache_circle(key, null)
+	var w: int = raw.get_width(); var h: int = raw.get_height(); var side: int = mini(w, h)
 	var crop := Image.create(side, side, false, Image.FORMAT_RGBA8)
 	var rgba: Image = raw.duplicate()
 	if rgba.is_compressed():
 		rgba.decompress()
 	rgba.convert(Image.FORMAT_RGBA8)
-	crop.blit_rect(rgba, Rect2i(ox, oy, side, side), Vector2i.ZERO)
-	var out_side: int = 64
-	crop.resize(out_side, out_side, Image.INTERPOLATE_LANCZOS)
-	var center: float = (float(out_side) - 1.0) * 0.5
-	var rad: float = float(out_side) * 0.5 - 0.5
-	for y in out_side:
-		for x in out_side:
-			var d: float = Vector2(float(x) - center, float(y) - center).length()
-			if d >= rad + 0.75:
+	crop.blit_rect(rgba, Rect2i((w - side) / 2, int(float(h - side) * 0.22), side, side), Vector2i.ZERO)
+	crop.resize(64, 64, Image.INTERPOLATE_LANCZOS)
+	for y in 64:
+		for x in 64:
+			var d: float = Vector2(float(x) - 31.5, float(y) - 31.5).length()
+			if d >= 32.25:
 				crop.set_pixel(x, y, Color(0, 0, 0, 0))
-			elif d > rad - 0.75:
+			elif d > 30.75:
 				var c: Color = crop.get_pixel(x, y)
-				c.a *= clampf((rad + 0.75 - d) / 1.5, 0.0, 1.0)
+				c.a *= clampf((32.25 - d) / 1.5, 0.0, 1.0)
 				crop.set_pixel(x, y, c)
-	var out_tex: ImageTexture = ImageTexture.create_from_image(crop)
-	_evict_stale_circle_entries()
-	while _circle_cache.size() >= MAX_CIRCLE_CACHE and not _circle_order.is_empty():
-		var oldest: Variant = _circle_order.pop_front()
-		_circle_cache.erase(oldest)
-	_circle_cache[key] = out_tex
-	_circle_order.append(key)
-	return out_tex
+	return _cache_circle(key, ImageTexture.create_from_image(crop))
 
 
 func _draw() -> void:

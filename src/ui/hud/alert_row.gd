@@ -18,6 +18,7 @@ signal alert_activated(alert: Dictionary)
 ## Right-click, Delete key, or Gamepad X on a snoozable non-blocking alert icon.
 signal alert_snoozed(alert_id: String)
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const DEFAULT_ICON_W: float = 40.0
 const DEFAULT_ROW_H: float = 40.0
 const DEFAULT_GAP: float = 6.0
@@ -26,58 +27,15 @@ const DEFAULT_MAX_COMPACT: int = 4
 
 ## Rosewood & Brass WCAG >= 4.5:1 alert palettes (paired with distinct semantic glyphs — never colour alone).
 const GROUP_STYLE := {
-	"blocking": {
-		"bg": Color("#6B1214"),
-		"hover_bg": Color("#8A1A1C"),
-		"border": Color("#F0C86E"),
-		"fg": Color("#FFF6E6"),
-		"mark": "!",
-	},
-	"warning": {
-		"bg": Color("#3D2510"),
-		"hover_bg": Color("#543316"),
-		"border": Color("#E0A040"),
-		"fg": Color("#FFF1D0"),
-		"mark": "▲",
-	},
-	"opportunity": {
-		"bg": Color("#163526"),
-		"hover_bg": Color("#1E4A35"),
-		"border": Color("#7BC496"),
-		"fg": Color("#ECF9F0"),
-		"mark": "◆",
-	},
+	"blocking": {"bg": Color("#6B1214"), "hover_bg": Color("#8A1A1C"), "border": Color("#F0C86E"), "fg": Color("#FFF6E6"), "mark": "!"},
+	"warning": {"bg": Color("#3D2510"), "hover_bg": Color("#543316"), "border": Color("#E0A040"), "fg": Color("#FFF1D0"), "mark": "▲"},
+	"opportunity": {"bg": Color("#163526"), "hover_bg": Color("#1E4A35"), "border": Color("#7BC496"), "fg": Color("#ECF9F0"), "mark": "◆"},
 }
-
 const ICON_GLYPHS := {
-	"event": "!",
-	"alert_event": "!",
-	"mercy": "武",
-	"perk": "✦",
-	"succession": "嗣",
-	"lifespan": "壽",
-	"hourglass": "壽",
-	"health": "血",
-	"toxicity": "毒",
-	"heart_demon": "魔",
-	"breakthrough": "▲",
-	"field": "苗",
-	"alchemy": "鼎",
-	"cauldron": "鼎",
-	"abode": "洞",
-	"market_auction": "槌",
-	"auction_gavel": "槌",
-	"claim_box": "函",
-	"companion": "獸",
-	"beast_paw": "獸",
-	"formation": "陣",
-	"dao": "道",
-	"dao_do": "圖",
-	"tribulation": "雷",
-	"sect": "宗",
-	"quest": "卷",
-	"gear": "器",
-	"money": "◆",
+	"event": "!", "alert_event": "!", "mercy": "武", "perk": "✦", "succession": "嗣", "lifespan": "壽", "hourglass": "壽",
+	"health": "血", "toxicity": "毒", "heart_demon": "魔", "breakthrough": "▲", "field": "苗", "alchemy": "鼎", "cauldron": "鼎",
+	"abode": "洞", "market_auction": "槌", "auction_gavel": "槌", "claim_box": "函", "companion": "獸", "beast_paw": "獸",
+	"formation": "陣", "dao": "道", "dao_do": "圖", "tribulation": "雷", "sect": "宗", "quest": "卷", "gear": "器", "money": "◆",
 }
 
 ## Maximum alert icons shown in wide layout (ui_hud.json alerts_shown_max).
@@ -95,9 +53,9 @@ var reduced_motion_override: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
-var _hbox := HBoxContainer.new()
-var _live_assertive := Label.new()
-var _live_polite := Label.new()
+var _hbox: HBoxContainer = null
+var _live_assertive: Label = null
+var _live_polite: Label = null
 var _last_fold: Dictionary = {}
 var _buttons_by_id: Dictionary = {}
 var _visible_ids: Array[String] = []
@@ -126,55 +84,16 @@ func refresh_locale() -> void:
 
 func _init() -> void:
 	name = "Z1aAlertRow"
-	visible = false
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#1F130C", 0.94)
-	sb.border_color = Illustrated.BRASS
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
-	sb.shadow_color = Color(0.04, 0.02, 0.01, 0.55)
-	sb.shadow_size = 5
-	add_theme_stylebox_override(&"panel", sb)
-
-	_hbox.name = "AlertIcons"
-	_hbox.add_theme_constant_override(&"separation", int(alert_row_gap))
+	_W.ctl(self, {"vis": false, "mf": Control.MOUSE_FILTER_STOP, "sb": _W.sb(Color("#1F130C", 0.94), Illustrated.BRASS, 1, 4, 6.0, 3.0, 5, Color(0.04, 0.02, 0.01, 0.55))})
+	_hbox = _W.hbox(self, int(alert_row_gap), "AlertIcons")
 	_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(_hbox)
-
-	# Off-layout AccessKit live announcement nodes (Godot 4.7.1 AccessibilityServer.AccessibilityLiveMode).
 	var live_host := Control.new()
 	live_host.name = "AlertLiveHost"
-	live_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	live_host.custom_minimum_size = Vector2.ZERO
 	live_host.clip_contents = true
+	_W.ctl(live_host, {"mf": Control.MOUSE_FILTER_IGNORE, "min": Vector2.ZERO})
 	add_child(live_host)
-
-	_live_assertive.name = "AlertLiveAssertive"
-	_live_assertive.visible = true
-	_live_assertive.modulate.a = 0.0
-	_live_assertive.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_live_assertive.focus_mode = Control.FOCUS_NONE
-	_live_assertive.custom_minimum_size = Vector2(1.0, 1.0)
-	_live_assertive.size = Vector2(1.0, 1.0)
-	_live_assertive.position = Vector2(-10000.0, -10000.0)
-	_live_assertive.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	live_host.add_child(_live_assertive)
-
-	_live_polite.name = "AlertLivePolite"
-	_live_polite.visible = true
-	_live_polite.modulate.a = 0.0
-	_live_polite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_live_polite.focus_mode = Control.FOCUS_NONE
-	_live_polite.custom_minimum_size = Vector2(1.0, 1.0)
-	_live_polite.size = Vector2(1.0, 1.0)
-	_live_polite.position = Vector2(-10000.0, -10000.0)
-	_live_polite.accessibility_live = AccessibilityServer.LIVE_POLITE
-	live_host.add_child(_live_polite)
+	_live_assertive = _W.make_live_label(live_host, "AlertLiveAssertive", AccessibilityServer.LIVE_ASSERTIVE)
+	_live_polite = _W.make_live_label(live_host, "AlertLivePolite", AccessibilityServer.LIVE_POLITE)
 
 
 ## Applies `ui_hud.json` alert row knobs.
@@ -434,30 +353,11 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 
 static func _apply_chip_style(btn: Button, sty: Dictionary, bold_border: bool) -> void:
 	var bg: Color = sty.bg
-	var hbg: Color = sty.hover_bg
-	var border: Color = sty.border
-	var fg: Color = sty.fg
-	var bw: int = 2 if bold_border else 1
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	var sb_hov := sb.duplicate() as StyleBoxFlat
-	sb_hov.bg_color = hbg
-	sb_hov.border_color = Color("#FFF4D4")
-	var sb_prs := sb.duplicate() as StyleBoxFlat
-	sb_prs.bg_color = bg.darkened(0.15)
-	btn.add_theme_stylebox_override(&"normal", sb)
-	btn.add_theme_stylebox_override(&"hover", sb_hov)
+	var sb := _W.sb(bg, sty.border, 2 if bold_border else 1, 3, 6.0, 2.0)
+	var sb_hov := _W.sb_dup(sb, sty.hover_bg, Color("#FFF4D4"))
+	var sb_prs := _W.sb_dup(sb, bg.darkened(0.15))
+	_W.apply_btn_styles(btn, sb, sb_hov, sb_prs, null, false, {"c": sty.fg, "h": sty.fg, "f": sty.fg, "p": sty.fg})
 	btn.add_theme_stylebox_override(&"focus", sb_hov)
-	btn.add_theme_stylebox_override(&"pressed", sb_prs)
-	for ck in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
-		btn.add_theme_color_override(ck, fg)
 
 
 static func _alert_title(a: Dictionary, l: Loc = null) -> String:

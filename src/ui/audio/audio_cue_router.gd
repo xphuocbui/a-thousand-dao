@@ -68,26 +68,23 @@ func active_ambience_pool() -> String:
 
 ## Plays a gameplay SFX cue from the pre-allocated `&"SFX"` pool. Returns `false` silently if missing.
 func play_sfx(cue_id: String) -> bool:
-	if _catalog == null or cue_id == "":
-		return false
-	_ensure_pools()
-	var files: PackedStringArray = _catalog.sfx_cue_files(cue_id)
-	if files.is_empty():
-		return false
-	var meta: Dictionary = _catalog.sfx_cue_meta(cue_id)
-	return _play_from_pool(_sfx_pool, true, "sfx:" + cue_id, files, meta)
+	return _play_cue(true, cue_id)
 
 
 ## Plays a UI interaction cue from the pre-allocated `&"UI"` pool. Returns `false` silently if missing.
 func play_ui(cue_id: String) -> bool:
+	return _play_cue(false, cue_id)
+
+
+func _play_cue(is_sfx: bool, cue_id: String) -> bool:
 	if _catalog == null or cue_id == "":
 		return false
 	_ensure_pools()
-	var files: PackedStringArray = _catalog.ui_cue_files(cue_id)
+	var files: PackedStringArray = _catalog.sfx_cue_files(cue_id) if is_sfx else _catalog.ui_cue_files(cue_id)
 	if files.is_empty():
 		return false
-	var meta: Dictionary = _catalog.ui_cue_meta(cue_id)
-	return _play_from_pool(_ui_pool, false, "ui:" + cue_id, files, meta)
+	var meta: Dictionary = _catalog.sfx_cue_meta(cue_id) if is_sfx else _catalog.ui_cue_meta(cue_id)
+	return _play_from_pool(_sfx_pool if is_sfx else _ui_pool, is_sfx, ("sfx:" if is_sfx else "ui:") + cue_id, files, meta)
 
 
 ## Crossfades the A/B `&"Ambience"` players to [param pool_id] (or fades out if empty / no files).
@@ -153,6 +150,31 @@ func on_session_events(events: Array) -> Array[String]:
 	return cues
 
 
+const _OK_ACTION_CUES: Dictionary = {
+	"end_season": "turn_settle", "advance_season": "turn_settle", "end_turn": "turn_settle",
+	"refine": "craft_forge", "custom_forge": "craft_forge", "named_forge": "craft_forge",
+	"tier_raise": "craft_forge", "commission_tier_raise": "craft_forge", "temper_affixes": "craft_forge",
+	"elevate_grade": "craft_forge", "attune_natal": "craft_forge",
+	"craft_pill": "craft_pill", "brew": "craft_pill", "brew_pill": "craft_pill", "alchemy": "craft_pill",
+	"craft_talisman": "craft_talisman", "draw_talisman": "craft_talisman", "seal_phu_bao": "craft_talisman", "inscribe_talisman": "craft_talisman",
+	"auction": "auction_bid", "auction_bid": "auction_bid",
+	"tame": "beast_tame", "beast_tame": "beast_tame", "hatch": "beast_tame", "hatch_egg": "beast_tame",
+	"advance_beast": "beast_tame", "evolve_swarm": "beast_tame",
+}
+const _SIMPLE_EVENT_CUES: Dictionary = {
+	"tribulation_wave": "tribulation_wave", "tribulation_pass": "tribulation_pass", "tribulation_fail": "tribulation_fail",
+	"combat_hit": "combat_hit", "combat_crit": "combat_crit",
+	"refine": "craft_forge", "forge": "craft_forge", "craft_forge": "craft_forge",
+	"craft_pill": "craft_pill", "alchemy": "craft_pill", "pill_brewed": "craft_pill",
+	"craft_talisman": "craft_talisman", "talisman_drawn": "craft_talisman", "phu_bao_sealed": "craft_talisman",
+	"auction_won": "auction_won",
+	"tame": "beast_tame", "beast_tame": "beast_tame", "beast_tamed": "beast_tame",
+	"achievement": "achievement_unlock", "achievement_unlock": "achievement_unlock",
+	"event_open": "event_open", "pending_event": "event_open",
+	"end_season": "turn_settle", "advance_season": "turn_settle", "turn_settle": "turn_settle",
+}
+
+
 ## Pure deterministic cue resolver for an action name + pure-dict return payload.
 static func resolve_action_cues(action: String, res: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -163,11 +185,7 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 	if events_raw is Array:
 		for ec in resolve_event_cues(events_raw as Array):
 			_append_unique(out, seen, ec)
-
-	if act in ["end_season", "advance_season", "end_turn"]:
-		if ok:
-			_append_unique(out, seen, "turn_settle")
-	elif act == "breakthrough":
+	if act == "breakthrough":
 		if not seen.has("breakthrough_success") and not seen.has("breakthrough_fail") and not seen.has("tribulation_start"):
 			_append_unique(out, seen, "breakthrough_success" if ok else "breakthrough_fail")
 	elif act in ["tribulation", "start_tribulation"]:
@@ -175,22 +193,8 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 	elif act in ["combat", "fight", "spar", "practice_fight"]:
 		if not seen.has("combat_win") and not seen.has("combat_loss"):
 			_append_unique(out, seen, "combat_start")
-	elif act in ["refine", "custom_forge", "named_forge", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade", "attune_natal"]:
-		if ok:
-			_append_unique(out, seen, "craft_forge")
-	elif act in ["craft_pill", "brew", "brew_pill", "alchemy"]:
-		if ok:
-			_append_unique(out, seen, "craft_pill")
-	elif act in ["craft_talisman", "draw_talisman", "seal_phu_bao", "inscribe_talisman"]:
-		if ok:
-			_append_unique(out, seen, "craft_talisman")
-	elif act in ["auction", "auction_bid"]:
-		if ok:
-			_append_unique(out, seen, "auction_bid")
-	elif act in ["tame", "beast_tame", "hatch", "hatch_egg", "advance_beast", "evolve_swarm"]:
-		if ok:
-			_append_unique(out, seen, "beast_tame")
-
+	elif ok and _OK_ACTION_CUES.has(act):
+		_append_unique(out, seen, str(_OK_ACTION_CUES[act]))
 	var newly_raw: Variant = res.get("newly_earned_achievements", [])
 	if newly_raw is Array and not (newly_raw as Array).is_empty():
 		_append_unique(out, seen, "achievement_unlock")
@@ -206,6 +210,9 @@ static func resolve_event_cues(events: Array) -> Array[String]:
 			continue
 		var ev: Dictionary = raw_ev as Dictionary
 		var kind: String = str(ev.get("kind", "")).strip_edges().to_lower()
+		if _SIMPLE_EVENT_CUES.has(kind):
+			_append_unique(out, seen, str(_SIMPLE_EVENT_CUES[kind]))
+			continue
 		match kind:
 			"breakthrough":
 				var passed: bool = bool(ev.get("success", ev.get("ok", ev.get("passed", true))))
@@ -219,12 +226,6 @@ static func resolve_event_cues(events: Array) -> Array[String]:
 					_append_unique(out, seen, "tribulation_pass" if survived else "tribulation_fail")
 				else:
 					_append_unique(out, seen, "tribulation_start")
-			"tribulation_wave":
-				_append_unique(out, seen, "tribulation_wave")
-			"tribulation_pass":
-				_append_unique(out, seen, "tribulation_pass")
-			"tribulation_fail":
-				_append_unique(out, seen, "tribulation_fail")
 			"combat", "fight", "spar":
 				var outcome: String = str(ev.get("outcome", ev.get("result", ""))).to_lower()
 				if outcome in ["win", "won", "victory"] or (ev.has("won") and bool(ev.get("won", false))):
@@ -237,31 +238,8 @@ static func resolve_event_cues(events: Array) -> Array[String]:
 					_append_unique(out, seen, "combat_hit")
 				else:
 					_append_unique(out, seen, "combat_start")
-			"combat_hit":
-				_append_unique(out, seen, "combat_hit")
-			"combat_crit":
-				_append_unique(out, seen, "combat_crit")
-			"refine", "forge", "craft_forge":
-				_append_unique(out, seen, "craft_forge")
-			"craft_pill", "alchemy", "pill_brewed":
-				_append_unique(out, seen, "craft_pill")
-			"craft_talisman", "talisman_drawn", "phu_bao_sealed":
-				_append_unique(out, seen, "craft_talisman")
 			"auction", "auction_bid":
-				if bool(ev.get("won", false)) or str(ev.get("outcome", "")).to_lower() == "won":
-					_append_unique(out, seen, "auction_won")
-				else:
-					_append_unique(out, seen, "auction_bid")
-			"auction_won":
-				_append_unique(out, seen, "auction_won")
-			"tame", "beast_tame", "beast_tamed":
-				_append_unique(out, seen, "beast_tame")
-			"achievement", "achievement_unlock":
-				_append_unique(out, seen, "achievement_unlock")
-			"event_open", "pending_event":
-				_append_unique(out, seen, "event_open")
-			"end_season", "advance_season", "turn_settle":
-				_append_unique(out, seen, "turn_settle")
+				_append_unique(out, seen, "auction_won" if (bool(ev.get("won", false)) or str(ev.get("outcome", "")).to_lower() == "won") else "auction_bid")
 	return out
 
 
@@ -274,29 +252,22 @@ static func _append_unique(out: Array[String], seen: Dictionary, cue_id: String)
 func _ensure_pools() -> void:
 	if _pools_ready:
 		return
-	var sfx_size: int = maxi(1, int((_cfg.get("sfx", {}) as Dictionary).get("pool_size", DEFAULT_SFX_POOL_SIZE)))
-	var ui_size: int = maxi(1, int((_cfg.get("ui", {}) as Dictionary).get("pool_size", DEFAULT_UI_POOL_SIZE)))
-	for i in sfx_size:
-		var p := AudioStreamPlayer.new()
-		p.name = "SfxPlayer_%d" % i
-		p.bus = &"SFX"
-		add_child(p)
-		_sfx_pool.append(p)
-	for i in ui_size:
-		var p := AudioStreamPlayer.new()
-		p.name = "UiPlayer_%d" % i
-		p.bus = &"UI"
-		add_child(p)
-		_ui_pool.append(p)
-	for i in 2:
-		var p := AudioStreamPlayer.new()
-		p.name = "AmbiencePlayer_%d" % i
-		p.bus = &"Ambience"
-		p.volume_db = AudioBusController.MIN_DB
-		p.finished.connect(_on_ambience_finished.bind(i))
-		add_child(p)
-		_ambience_players.append(p)
+	_spawn_pool(_sfx_pool, maxi(1, int((_cfg.get("sfx", {}) as Dictionary).get("pool_size", DEFAULT_SFX_POOL_SIZE))), "SfxPlayer_%d", &"SFX")
+	_spawn_pool(_ui_pool, maxi(1, int((_cfg.get("ui", {}) as Dictionary).get("pool_size", DEFAULT_UI_POOL_SIZE))), "UiPlayer_%d", &"UI")
+	_spawn_pool(_ambience_players, 2, "AmbiencePlayer_%d", &"Ambience", true)
 	_pools_ready = true
+
+
+func _spawn_pool(target: Array[AudioStreamPlayer], count: int, name_fmt: String, bus_name: StringName, is_ambience: bool = false) -> void:
+	for i in count:
+		var p := AudioStreamPlayer.new()
+		p.name = name_fmt % i
+		p.bus = bus_name
+		if is_ambience:
+			p.volume_db = AudioBusController.MIN_DB
+			p.finished.connect(_on_ambience_finished.bind(i))
+		add_child(p)
+		target.append(p)
 
 
 func _play_from_pool(

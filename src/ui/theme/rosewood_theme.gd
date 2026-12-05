@@ -20,6 +20,7 @@ extends RefCounted
 ## for e in built.errors: push_warning(e)
 ## [/codeblock]
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const KIT_DEFAULT := "res://assets/ui/kit.json"
 const FOCUS_OUTER := Color("#E8D9B5")
 const FOCUS_INNER := Color("#1C120C")
@@ -59,53 +60,16 @@ const ELEMENT_HUES := {
 ## Red-green colourblind (Protanopia + Deuteranopia) swap palette for all 11 §7.5 element hues on #0B0D10.
 ## Separates Hỏa/Mộc/Thổ & variants cleanly while maintaining >= 4.0:1 WCAG SC 1.4.11 non-text contrast on #0B0D10.
 const ELEMENT_HUES_CB_RED_GREEN := {
-	"kim": Color("#FFFFFF"),
-	"moc": Color("#00B4D8"),
-	"thuy": Color("#3B6EF5"),
-	"hoa": Color("#FF8C00"),
-	"tho": Color("#D4A359"),
-	"bang": Color("#D6F8FF"),
-	"loi": Color("#F0E442"),
-	"phong": Color("#9AD0EC"),
-	"quang": Color("#FFFBE0"),
-	"am": Color("#9B59D0"),
-	"hon_don": Color("#E056B8"),
+	"kim": Color("#FFFFFF"), "moc": Color("#00B4D8"), "thuy": Color("#3B6EF5"), "hoa": Color("#FF8C00"), "tho": Color("#D4A359"),
+	"bang": Color("#D6F8FF"), "loi": Color("#F0E442"), "phong": Color("#9AD0EC"), "quang": Color("#FFFBE0"), "am": Color("#9B59D0"), "hon_don": Color("#E056B8"),
 }
 
 ## Canonical Art Bible §4 rarity ladder (Phàm..Thánh): regular-weight ink on #E3D4AE parchment (>= 5.5:1) + bar fills.
 const RARITY_WORDS := ["Phàm", "Hạ", "Trung", "Thượng", "Cực", "Thánh"]
-const RARITY_COLORS_PAPER := [
-	Color("#2B2118"),
-	Color("#14523B"),
-	Color("#1F4580"),
-	Color("#5E2A84"),
-	Color("#5E4316"),
-	Color("#7A1030"),
-]
-const RARITY_COLORS_PAPER_CB := [
-	Color("#2B2118"),
-	Color("#1B5A8C"),
-	Color("#2E3A87"),
-	Color("#6C2B8A"),
-	Color("#6E4600"),
-	Color("#8F2600"),
-]
-const RARITY_BAR_COLORS := [
-	Color("#6B5B4A"),
-	Color("#1F7A54"),
-	Color("#2A5DA8"),
-	Color("#7A3CA6"),
-	Color("#A67724"),
-	Color("#9B1B3B"),
-]
-const RARITY_BAR_COLORS_CB := [
-	Color("#63594E"),
-	Color("#2B7BBA"),
-	Color("#1F4580"),
-	Color("#8E44AD"),
-	Color("#D99B26"),
-	Color("#B34700"),
-]
+const RARITY_COLORS_PAPER := [Color("#2B2118"), Color("#14523B"), Color("#1F4580"), Color("#5E2A84"), Color("#5E4316"), Color("#7A1030")]
+const RARITY_COLORS_PAPER_CB := [Color("#2B2118"), Color("#1B5A8C"), Color("#2E3A87"), Color("#6C2B8A"), Color("#6E4600"), Color("#8F2600")]
+const RARITY_BAR_COLORS := [Color("#6B5B4A"), Color("#1F7A54"), Color("#2A5DA8"), Color("#7A3CA6"), Color("#A67724"), Color("#9B1B3B")]
+const RARITY_BAR_COLORS_CB := [Color("#63594E"), Color("#2B7BBA"), Color("#1F4580"), Color("#8E44AD"), Color("#D99B26"), Color("#B34700")]
 
 ## Semantic on-parchment polarity colours (normal jade/cinnabar vs Okabe-Ito red-green swap blue/vermilion).
 const SEMANTIC_GOOD_PAPER := Color("#14523B")
@@ -165,118 +129,79 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	var t := Theme.new()
 	t.default_font = body
 	t.default_font_size = size_of.call("body", 16)
-	# labels: ink on parchment by default; a "wood" theme (the HUD) is bone on wood
+	# labels
 	var text_col: Color = bone if surface == "wood" else ink
 	t.set_color(&"font_color", &"Label", text_col)
 	t.set_constant(&"line_spacing", &"Label", 0)
-	_variation(t, &"WoodLabel", &"Label")
-	t.set_color(&"font_color", &"WoodLabel", bone)
-	t.set_constant(&"line_spacing", &"WoodLabel", 0)
-	_variation(t, &"HeadingLabel", &"Label")
-	t.set_font(&"font", &"HeadingLabel", heading)
-	t.set_font_size(&"font_size", &"HeadingLabel", size_of.call("heading", 22))
-	t.set_constant(&"line_spacing", &"HeadingLabel", head_line_sp)
-	_variation(t, &"TitleLabel", &"Label")
-	t.set_font(&"font", &"TitleLabel", heading)
-	t.set_font_size(&"font_size", &"TitleLabel", size_of.call("title", 28))
-	t.set_constant(&"line_spacing", &"TitleLabel", title_line_sp)
-	_variation(t, &"WoodHeading", &"Label")
-	t.set_font(&"font", &"WoodHeading", heading)
-	t.set_font_size(&"font_size", &"WoodHeading", size_of.call("heading", 22))
-	t.set_color(&"font_color", &"WoodHeading", brass)
-	t.set_constant(&"line_spacing", &"WoodHeading", head_line_sp)
-	_variation(t, &"RowLabel", &"Label")
-	t.set_font(&"font", &"RowLabel", strong)
-	t.set_font_size(&"font_size", &"RowLabel", size_of.call("small", 14))
-	t.set_color(&"font_color", &"RowLabel", gilt)
-	t.set_constant(&"line_spacing", &"RowLabel", -1)
-	_variation(t, &"WoodRowLabel", &"Label")
-	t.set_font(&"font", &"WoodRowLabel", strong)
-	t.set_font_size(&"font_size", &"WoodRowLabel", size_of.call("small", 14))
-	t.set_color(&"font_color", &"WoodRowLabel", brass)
-	t.set_constant(&"line_spacing", &"WoodRowLabel", -1)
+	for lspec in [
+		[&"WoodLabel", null, 0, bone, 0],
+		[&"HeadingLabel", heading, size_of.call("heading", 22), null, head_line_sp],
+		[&"TitleLabel", heading, size_of.call("title", 28), null, title_line_sp],
+		[&"WoodHeading", heading, size_of.call("heading", 22), brass, head_line_sp],
+		[&"RowLabel", strong, size_of.call("small", 14), gilt, -1],
+		[&"WoodRowLabel", strong, size_of.call("small", 14), brass, -1],
+	]:
+		var lt: StringName = lspec[0]
+		_variation(t, lt, &"Label")
+		if lspec[1] != null: t.set_font(&"font", lt, lspec[1])
+		if int(lspec[2]) > 0: t.set_font_size(&"font_size", lt, int(lspec[2]))
+		if lspec[3] != null: t.set_color(&"font_color", lt, lspec[3])
+		t.set_constant(&"line_spacing", lt, int(lspec[4]))
 	t.set_color(&"default_color", &"RichTextLabel", text_col)
 	t.set_font(&"normal_font", &"RichTextLabel", body)
 	t.set_font(&"bold_font", &"RichTextLabel", strong)
 	t.set_font(&"italics_font", &"RichTextLabel", italics)
 	t.set_font(&"bold_italics_font", &"RichTextLabel", bold_italics)
-	# links: dark cinnabar on parchment (art bible Section 4), light cinnabar on wood, never pale white on paper
+
 	var link_col: Color = c.call("cinnabar_light", "#E88A78") if surface == "wood" else c.call("cinnabar", "#84191B")
 	var link_hover: Color = bone if surface == "wood" else ink
-	t.set_color(&"font_color", &"LinkButton", link_col)
-	t.set_color(&"font_hover_color", &"LinkButton", link_hover)
-	t.set_color(&"font_focus_color", &"LinkButton", link_hover)
-	t.set_color(&"font_pressed_color", &"LinkButton", link_col)
-	t.set_color(&"font_hover_pressed_color", &"LinkButton", link_hover)
-	t.set_color(&"font_disabled_color", &"LinkButton", Color(bone, 0.62) if surface == "wood" else Color("#4A3929"))
 	var ring: StyleBox = focus_ring(bone, FOCUS_INNER)
+	for lc in [[&"font_color", link_col], [&"font_hover_color", link_hover], [&"font_focus_color", link_hover], [&"font_pressed_color", link_col], [&"font_hover_pressed_color", link_hover], [&"font_disabled_color", Color(bone, 0.62) if surface == "wood" else Color("#4A3929")]]:
+		t.set_color(lc[0], &"LinkButton", lc[1])
 	t.set_stylebox(&"focus", &"LinkButton", ring)
+
 	# panels
-	var window: StyleBox = _frame(pieces.get("frame_window", {}), paper, errors, true)
-	t.set_stylebox(&"panel", &"WindowPanel", window)
-	_variation(t, &"WindowPanel", &"PanelContainer")
-	var board: StyleBox = _frame(pieces.get("frame_board", pieces.get("frame_window", {})), paper, errors, false)
-	t.set_stylebox(&"panel", &"BoardPanel", board)
-	_variation(t, &"BoardPanel", &"PanelContainer")
-	t.set_stylebox(&"panel", &"PaperPanel", _tiled(str(cfg.get("paper_texture", "")), paper, 8.0, errors))
-	_variation(t, &"PaperPanel", &"PanelContainer")
-	t.set_stylebox(&"panel", &"WoodPanel", _tiled(str(cfg.get("wood_texture", "")), wood, 6.0, errors))
-	_variation(t, &"WoodPanel", &"PanelContainer")
-	var section_sb := StyleBoxFlat.new()
-	section_sb.bg_color = PARCHMENT_RECESS if surface != "wood" else Color("#241710")
-	section_sb.border_color = SEPIA_LINE if surface != "wood" else Color("#8A6D3B")
-	section_sb.set_border_width_all(1)
-	section_sb.set_corner_radius_all(2)
-	section_sb.set_content_margin_all(8.0)
-	t.set_stylebox(&"panel", &"SectionPanel", section_sb)
-	_variation(t, &"SectionPanel", &"PanelContainer")
-	var card: StyleBox = _nine(pieces.get("card_tooltip", {}), paper, errors, 12.0)
-	t.set_stylebox(&"panel", &"TooltipPanel", card)
-	_variation(t, &"TooltipPanel", &"PanelContainer")
-	# buttons: one plaque, every state drawn by modulation; the toggled-on state reads as pressed with brass text
+	for pspec in [
+		[&"WindowPanel", _frame(pieces.get("frame_window", {}), paper, errors, true)],
+		[&"BoardPanel", _frame(pieces.get("frame_board", pieces.get("frame_window", {})), paper, errors, false)],
+		[&"PaperPanel", _tiled(str(cfg.get("paper_texture", "")), paper, 8.0, errors)],
+		[&"WoodPanel", _tiled(str(cfg.get("wood_texture", "")), wood, 6.0, errors)],
+		[&"SectionPanel", _W.sb(PARCHMENT_RECESS if surface != "wood" else Color("#241710"), SEPIA_LINE if surface != "wood" else Color("#8A6D3B"), 1, 2, 8.0, 8.0)],
+		[&"TooltipPanel", _nine(pieces.get("card_tooltip", {}), paper, errors, 12.0)],
+	]:
+		t.set_stylebox(&"panel", pspec[0], pspec[1])
+		_variation(t, pspec[0], &"PanelContainer")
+
+	# buttons
 	var st: Dictionary = cfg.get("states", {})
 	var mod := func(key: String, fallback: Array) -> Color:
 		var v: Array = st.get(key, fallback)
 		return Color(float(v[0]), float(v[1]), float(v[2]))
+	var off_paper := _W.sb(DISABLED_PAPER_BG, Color(SEPIA_LINE, 0.55), 1, 3, 6.0, 6.0)
 	for spec in [[&"Button", pieces.get("plaque_wood", {}), wood], [&"CommitButton", pieces.get("plaque_cinnabar", {}), c.call("cinnabar", "#84191B")]]:
 		var type: StringName = spec[0]
 		if type != &"Button":
 			_variation(t, type, &"Button")
 		var normal: StyleBox = _nine(spec[1], spec[2], errors, 6.0)
+		var prs: StyleBox = _modulated(normal, mod.call("pressed", [0.78, 0.74, 0.7]), 1)
 		t.set_stylebox(&"normal", type, normal)
 		t.set_stylebox(&"hover", type, _modulated(normal, mod.call("hover", [1.18, 1.14, 1.05]), 0))
-		t.set_stylebox(&"pressed", type, _modulated(normal, mod.call("pressed", [0.78, 0.74, 0.7]), 1))
-		t.set_stylebox(&"hover_pressed", type, _modulated(normal, mod.call("pressed", [0.78, 0.74, 0.7]), 1))
-		# disabled on parchment: a flat recessed parchment box with muted sepia hairline and readable dark sepia ink
-		# (>= 3.5:1 contrast, never washed-out tan-on-tan) so disabled actions stay clearly off yet legible; on wood
-		# (the HUD, over the map) the opaque dimmed plaque stays so the map never shows through
-		if surface != "wood":
-			var off := StyleBoxFlat.new()
-			off.bg_color = DISABLED_PAPER_BG
-			off.border_color = Color(SEPIA_LINE, 0.55)
-			off.set_border_width_all(1)
-			off.set_corner_radius_all(3)
-			off.set_content_margin_all(6.0)
-			t.set_stylebox(&"disabled", type, off)
-		else:
-			t.set_stylebox(&"disabled", type, _modulated(normal, mod.call("disabled", [0.55, 0.52, 0.5]), 0))
+		t.set_stylebox(&"pressed", type, prs)
+		t.set_stylebox(&"hover_pressed", type, prs)
+		t.set_stylebox(&"disabled", type, off_paper if surface != "wood" else _modulated(normal, mod.call("disabled", [0.55, 0.52, 0.5]), 0))
 		t.set_stylebox(&"focus", type, ring)
 		t.set_color(&"font_color", type, bone)
 		t.set_color(&"font_hover_color", type, bone.lightened(0.1))
 		t.set_color(&"font_focus_color", type, bone)
 		t.set_color(&"font_pressed_color", type, brass.lightened(0.15))
 		t.set_color(&"font_hover_pressed_color", type, brass.lightened(0.15))
-		# readable but plainly off: dark sepia ink on recessed parchment (~7.5:1), muted bone on dark wood
 		t.set_color(&"font_disabled_color", type, DISABLED_PAPER_INK if surface != "wood" else Color(bone, 0.62))
-	# the third button tier: a link to another window, drawn as text (no plaque), underlined in brass on hover
+
 	_variation(t, &"TextButton", &"Button")
 	var flat := StyleBoxEmpty.new()
 	flat.set_content_margin_all(4.0)
-	var under := StyleBoxFlat.new()
-	under.bg_color = Color(0, 0, 0, 0)
-	under.border_color = brass
+	var under := _W.sb(Color(0, 0, 0, 0), brass, 0, 0, 4.0, 4.0)
 	under.border_width_bottom = 2
-	under.set_content_margin_all(4.0)
 	for state in [&"normal", &"pressed", &"disabled"]:
 		t.set_stylebox(state, &"TextButton", flat)
 	t.set_stylebox(&"hover", &"TextButton", under)
@@ -288,26 +213,12 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_color(&"font_disabled_color", &"TextButton", Color("#5A4428") if surface != "wood" else Color(bone, 0.62))
 	for focus_type in [&"CheckButton", &"CheckBox", &"OptionButton", &"MenuButton", &"TextEdit", &"RichTextLabel"]:
 		t.set_stylebox(&"focus", focus_type, ring)
-	# CheckButton: crisp Rosewood & Brass toggle button with high-contrast unchecked pill track & distinct left bone knob
-	var cb_norm := StyleBoxFlat.new()
-	cb_norm.bg_color = Color("#24160E")
-	cb_norm.border_color = CHECK_OFF_BORDER
-	cb_norm.set_border_width_all(1)
-	cb_norm.set_corner_radius_all(4)
-	cb_norm.content_margin_left = 10.0
+
+	var cb_norm := _W.sb(Color("#24160E"), CHECK_OFF_BORDER, 1, 4, 10.0, 4.0)
 	cb_norm.content_margin_right = 8.0
-	cb_norm.content_margin_top = 4.0
-	cb_norm.content_margin_bottom = 4.0
-	var cb_hover := cb_norm.duplicate() as StyleBoxFlat
-	cb_hover.bg_color = Color("#342015")
-	cb_hover.border_color = CHECK_ON_BORDER
-	var cb_pressed := cb_norm.duplicate() as StyleBoxFlat
-	cb_pressed.bg_color = Color("#3A2416")
-	cb_pressed.border_color = brass
-	cb_pressed.set_border_width_all(2)
-	var cb_dis := cb_norm.duplicate() as StyleBoxFlat
-	cb_dis.bg_color = DISABLED_PAPER_BG if surface != "wood" else Color("#1D120C")
-	cb_dis.border_color = Color(SEPIA_LINE, 0.55) if surface != "wood" else Color(CHECK_OFF_BORDER, 0.45)
+	var cb_hover := _W.sb_dup(cb_norm, Color("#342015"), CHECK_ON_BORDER)
+	var cb_pressed := _W.sb_dup(cb_norm, Color("#3A2416"), brass, 2)
+	var cb_dis := _W.sb_dup(cb_norm, DISABLED_PAPER_BG if surface != "wood" else Color("#1D120C"), Color(SEPIA_LINE, 0.55) if surface != "wood" else Color(CHECK_OFF_BORDER, 0.45))
 	t.set_stylebox(&"normal", &"CheckButton", cb_norm)
 	t.set_stylebox(&"hover", &"CheckButton", cb_hover)
 	t.set_stylebox(&"pressed", &"CheckButton", cb_pressed)
@@ -326,22 +237,18 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_icon(&"checked_disabled", &"CheckButton", _check_button_icon(true, true))
 	t.set_stylebox(&"tab_focus", &"TabBar", ring)
 	t.set_stylebox(&"tab_focus", &"TabContainer", ring)
-	# default panels: on wood the HUD plates are the wood plaque with its rivets; on parchment a nested panel is plain
+
 	if surface == "wood":
 		var plate: StyleBox = _nine(pieces.get("plaque_wood", {}), wood, errors, 8.0)
-		plate.content_margin_left = 12.0
-		plate.content_margin_right = 12.0
-		plate.content_margin_top = 8.0
-		plate.content_margin_bottom = 8.0
+		plate.content_margin_left = 12.0; plate.content_margin_right = 12.0; plate.content_margin_top = 8.0; plate.content_margin_bottom = 8.0
 		t.set_stylebox(&"panel", &"PanelContainer", plate)
 	else:
-		var plain := StyleBoxEmpty.new()
-		t.set_stylebox(&"panel", &"PanelContainer", plain)
-	# bars, the timeline, separators, scroll bars
+		t.set_stylebox(&"panel", &"PanelContainer", StyleBoxEmpty.new())
+
+	# bars, separators, scroll bars
 	var trough: StyleBox = _nine(pieces.get("bar_trough", {}), wood, errors, 3.0)
 	t.set_stylebox(&"background", &"ProgressBar", trough)
-	var fill := StyleBoxFlat.new()   # progress (cultivation): brass, inside the trough's rim
-	fill.bg_color = brass.darkened(0.1)
+	var fill := _W.sb(brass.darkened(0.1))
 	fill.set_expand_margin_all(-3.0)
 	t.set_stylebox(&"fill", &"ProgressBar", fill)
 	t.set_color(&"font_color", &"ProgressBar", bone)
@@ -349,64 +256,28 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_constant(&"outline_size", &"ProgressBar", 3)
 	t.set_stylebox(&"trough", &"FightStatBar", trough)
 	t.set_stylebox(&"slider", &"HSlider", trough)
-	var grab := StyleBoxFlat.new()
-	grab.bg_color = brass
-	grab.set_content_margin_all(2)
+	var grab := _W.sb(brass, Color.TRANSPARENT, 0, 0, 2.0, 2.0)
 	t.set_stylebox(&"grabber_area", &"HSlider", grab)
 	t.set_stylebox(&"grabber_area_highlight", &"HSlider", grab)
 	var line := StyleBoxLine.new()
-	line.color = Color(brass, 0.6)
-	line.thickness = 2   # Godot 4.7 CanvasItem lines have no AA feather; widen 1 px -> 2 px
+	line.color = Color(brass, 0.6); line.thickness = 2
 	t.set_stylebox(&"separator", &"HSeparator", line)
-	# scrollbars: explicit content margins give Godot a crisp ~9-10 px brass thumb over a recessed wood/parchment track
-	var thumb_col := Color("#9E7C40")
-	var v_track := StyleBoxFlat.new()
-	v_track.bg_color = Color(0.08, 0.05, 0.03, 0.55) if surface == "wood" else Color(wood, 0.22)
-	v_track.border_color = Color(brass if surface == "wood" else gilt, 0.35)
-	v_track.set_border_width_all(1)
-	v_track.set_corner_radius_all(4)
-	v_track.content_margin_left = 4.0
-	v_track.content_margin_right = 4.0
-	v_track.content_margin_top = 2.0
-	v_track.content_margin_bottom = 2.0
-	var v_grab := StyleBoxFlat.new()
-	v_grab.bg_color = thumb_col
-	v_grab.border_color = brass
-	v_grab.set_border_width_all(1)
-	v_grab.set_corner_radius_all(3)
-	v_grab.set_content_margin_all(4.0)
-	var v_grab_hi := v_grab.duplicate() as StyleBoxFlat
-	v_grab_hi.bg_color = brass
-	v_grab_hi.border_color = Color("#E6C882")
-	var v_grab_down := v_grab.duplicate() as StyleBoxFlat
-	v_grab_down.bg_color = Color("#7D602E")
-	v_grab_down.border_color = brass
-	t.set_stylebox(&"scroll", &"VScrollBar", v_track)
-	t.set_stylebox(&"scroll_focus", &"VScrollBar", v_track)
-	t.set_stylebox(&"grabber", &"VScrollBar", v_grab)
-	t.set_stylebox(&"grabber_highlight", &"VScrollBar", v_grab_hi)
-	t.set_stylebox(&"grabber_pressed", &"VScrollBar", v_grab_down)
-	var h_track := v_track.duplicate() as StyleBoxFlat
-	h_track.content_margin_left = 2.0
-	h_track.content_margin_right = 2.0
-	h_track.content_margin_top = 4.0
-	h_track.content_margin_bottom = 4.0
-	t.set_stylebox(&"scroll", &"HScrollBar", h_track)
-	t.set_stylebox(&"scroll_focus", &"HScrollBar", h_track)
-	t.set_stylebox(&"grabber", &"HScrollBar", v_grab)
-	t.set_stylebox(&"grabber_highlight", &"HScrollBar", v_grab_hi)
-	t.set_stylebox(&"grabber_pressed", &"HScrollBar", v_grab_down)
-	# lists and text fields: subtly recessed parchment with a thin sepia hairline (parchment) or a dark recess (wood),
-	# ink or bone text, a cinnabar or brass selection band, the double focus ring (art bible 7.12)
-	var inset := StyleBoxFlat.new()
-	inset.bg_color = c.call("parchment_dark", "#D9C9A3") if surface != "wood" else c.call("recess", "#150D09")
-	inset.border_color = Color(SEPIA_LINE, 0.80) if surface != "wood" else Color(brass, 0.55)
-	inset.set_border_width_all(1)
-	inset.set_corner_radius_all(2)
-	inset.set_content_margin_all(6)
-	var picked := StyleBoxFlat.new()
-	picked.bg_color = Color(c.call("cinnabar", "#84191B"), 0.16) if surface != "wood" else Color(brass, 0.22)
-	picked.border_color = c.call("cinnabar", "#84191B") if surface != "wood" else brass
+
+	var v_track := _W.sb(Color(0.08, 0.05, 0.03, 0.55) if surface == "wood" else Color(wood, 0.22), Color(brass if surface == "wood" else gilt, 0.35), 1, 4, 4.0, 2.0)
+	var h_track := _W.sb(v_track.bg_color, v_track.border_color, 1, 4, 2.0, 4.0)
+	var v_grab := _W.sb(Color("#9E7C40"), brass, 1, 3, 4.0, 4.0)
+	var v_grab_hi := _W.sb_dup(v_grab, brass, Color("#E6C882"))
+	var v_grab_down := _W.sb_dup(v_grab, Color("#7D602E"), brass)
+	for sb_pair in [[&"VScrollBar", v_track], [&"HScrollBar", h_track]]:
+		var stype: StringName = sb_pair[0]
+		t.set_stylebox(&"scroll", stype, sb_pair[1])
+		t.set_stylebox(&"scroll_focus", stype, sb_pair[1])
+		t.set_stylebox(&"grabber", stype, v_grab)
+		t.set_stylebox(&"grabber_highlight", stype, v_grab_hi)
+		t.set_stylebox(&"grabber_pressed", stype, v_grab_down)
+
+	var inset := _W.sb(c.call("parchment_dark", "#D9C9A3") if surface != "wood" else c.call("recess", "#150D09"), Color(SEPIA_LINE, 0.80) if surface != "wood" else Color(brass, 0.55), 1, 2, 6.0, 6.0)
+	var picked := _W.sb(Color(c.call("cinnabar", "#84191B"), 0.16) if surface != "wood" else Color(brass, 0.22), c.call("cinnabar", "#84191B") if surface != "wood" else brass)
 	picked.border_width_left = 3
 	for type in [&"ItemList", &"Tree"]:
 		t.set_stylebox(&"panel", type, inset)
@@ -419,9 +290,7 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		t.set_color(&"font_selected_color", type, text_col)
 		t.set_color(&"font_hovered_color", type, text_col)
 		t.set_color(&"guide_color", type, Color(text_col, 0.12))
-	var hovered := StyleBoxFlat.new()
-	hovered.bg_color = Color(text_col, 0.06)
-	t.set_stylebox(&"hovered", &"ItemList", hovered)
+	t.set_stylebox(&"hovered", &"ItemList", _W.sb(Color(text_col, 0.06)))
 	t.set_stylebox(&"normal", &"LineEdit", inset)
 	t.set_stylebox(&"focus", &"LineEdit", ring)
 	t.set_stylebox(&"read_only", &"LineEdit", inset)
@@ -429,30 +298,18 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_color(&"font_placeholder_color", &"LineEdit", Color(gilt if surface != "wood" else brass, 0.85))
 	t.set_color(&"caret_color", &"LineEdit", text_col)
 	t.set_color(&"selection_color", &"LineEdit", Color(brass, 0.35))
-	# custom-drawn fight controls read these colours (art bible 7.1, 7.12)
+
 	t.set_color(&"edge", &"FightSlot", c.call("tile_edge", "#1A100B"))
-	# an empty slot is a recess in its surface: pressed-in parchment with a gilt dash on paper, a dark hole on wood
 	t.set_color(&"dash", &"FightSlot", Color(gilt, 0.7) if surface != "wood" else Color(brass, 0.75))
 	t.set_color(&"recess", &"FightSlot", c.call("parchment_recess", "#CDBA8E") if surface != "wood" else c.call("recess", "#150D09"))
 	t.set_color(&"ring_outer", &"FightSlot", bone)
 	t.set_color(&"ring_inner", &"FightSlot", FOCUS_INNER)
 	t.set_color(&"text", &"FightStatBar", bone)
-	# dropdown lists (OptionButton, MenuButton and context menus): a rosewood panel with a brass rim, bone text, a brass
-	# wash on the hovered item (weak-point review 2026-11-24 #13: they opened in the engine's grey)
-	var pop := StyleBoxFlat.new()
-	pop.bg_color = Color(wood, 0.97)
-	pop.border_color = brass
-	pop.set_border_width_all(2)
-	pop.set_corner_radius_all(3)
-	pop.set_content_margin_all(6.0)
-	t.set_stylebox(&"panel", &"PopupMenu", pop)
-	var pop_hover := StyleBoxFlat.new()
-	pop_hover.bg_color = Color(brass, 0.28)
-	pop_hover.set_corner_radius_all(2)
-	t.set_stylebox(&"hover", &"PopupMenu", pop_hover)
+
+	t.set_stylebox(&"panel", &"PopupMenu", _W.sb(Color(wood, 0.97), brass, 2, 3, 6.0, 6.0))
+	t.set_stylebox(&"hover", &"PopupMenu", _W.sb(Color(brass, 0.28), Color.TRANSPARENT, 0, 2))
 	var pop_sep := StyleBoxLine.new()
-	pop_sep.color = Color(brass, 0.5)
-	pop_sep.thickness = 1
+	pop_sep.color = Color(brass, 0.5); pop_sep.thickness = 1
 	t.set_stylebox(&"separator", &"PopupMenu", pop_sep)
 	t.set_color(&"font_color", &"PopupMenu", bone)
 	t.set_color(&"font_hover_color", &"PopupMenu", Color.WHITE)
@@ -462,17 +319,14 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_constant(&"v_separation", &"PopupMenu", 8)
 	t.set_constant(&"h_separation", &"PopupMenu", 8)
 	t.set_font_size(&"font_size", &"PopupMenu", size_of.call("body", 16))
-	# radio and check indicators: light antique-brass outline (>= 4.5:1 against rosewood) when unchecked, bright brass
-	# ring + warm bone center/checkmark when checked (never Godot's near-black default icons on dark wood)
-	var pop_unchecked: Color = POPUP_ICON_UNCHECKED
-	t.set_icon(&"radio_unchecked", &"PopupMenu", _popup_radio_icon(false, pop_unchecked, bone))
-	t.set_icon(&"radio_checked", &"PopupMenu", _popup_radio_icon(true, brass, bone))
-	t.set_icon(&"radio_unchecked_disabled", &"PopupMenu", _popup_radio_icon(false, Color(pop_unchecked, 0.55), Color(bone, 0.55)))
-	t.set_icon(&"radio_checked_disabled", &"PopupMenu", _popup_radio_icon(true, Color(brass, 0.55), Color(bone, 0.55)))
-	t.set_icon(&"unchecked", &"PopupMenu", _popup_check_icon(false, pop_unchecked, bone))
-	t.set_icon(&"checked", &"PopupMenu", _popup_check_icon(true, brass, bone))
-	t.set_icon(&"unchecked_disabled", &"PopupMenu", _popup_check_icon(false, Color(pop_unchecked, 0.55), Color(bone, 0.55)))
-	t.set_icon(&"checked_disabled", &"PopupMenu", _popup_check_icon(true, Color(brass, 0.55), Color(bone, 0.55)))
+	var pop_u: Color = POPUP_ICON_UNCHECKED
+	for ispec in [
+		[&"radio_unchecked", false, pop_u, bone, true], [&"radio_checked", true, brass, bone, true],
+		[&"radio_unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), true], [&"radio_checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), true],
+		[&"unchecked", false, pop_u, bone, false], [&"checked", true, brass, bone, false],
+		[&"unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), false], [&"checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), false],
+	]:
+		t.set_icon(ispec[0], &"PopupMenu", _popup_radio_icon(ispec[1], ispec[2], ispec[3]) if ispec[4] else _popup_check_icon(ispec[1], ispec[2], ispec[3]))
 	return {
 		"theme": t,
 		"errors": errors,
@@ -820,51 +674,20 @@ static func element_meta(elem_id: String, colourblind: bool = false, loc_overrid
 ## and #2B2118 iron-gall ink label. Honours [param colourblind] ("red_green") swap palette and [param loc_override].
 static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", colourblind: bool = false, loc_override: Loc = null) -> HBoxContainer:
 	var meta: Dictionary = element_meta(elem_id, colourblind, loc_override)
-	var hue: Color = meta.color as Color
-	var row_box := HBoxContainer.new()
-	row_box.name = "ElementChip_" + (elem_id if elem_id != "" else "none")
-	row_box.add_theme_constant_override(&"separation", 5)
+	var row_box := _W.hbox(null, 5, "ElementChip_" + (elem_id if elem_id != "" else "none"))
 	row_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row_box.set_meta(&"element_id", str(meta.id))
 	row_box.set_meta(&"element_shape", str(meta.shape))
 	row_box.set_meta(&"colourblind", colourblind)
-
-	var badge := PanelContainer.new()
-	badge.name = "ElementBacking"
+	var badge := _W.panel(row_box, _W.sb(ELEMENT_CHIP_BG, meta.color as Color, 2, 3, 2.0, 2.0), "ElementBacking")
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = ELEMENT_CHIP_BG   # strictly #0B0D10 (>= 3.08:1 across all 11 §7.5 hues)
-	sb.border_color = hue
-	sb.set_border_width_all(2)      # 2 px compensates for Godot 4.7 non-feathered 1 px lines
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	badge.add_theme_stylebox_override(&"panel", sb)
-
-	var icon := TextureRect.new()
-	icon.name = "ElementIcon"
-	icon.texture = element_icon_texture(str(meta.id), colourblind)
-	icon.custom_minimum_size = Vector2(18, 18)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var icon := _W.tex_rect(badge, element_icon_texture(str(meta.id), colourblind), Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ElementIcon")
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_child(icon)
-	row_box.add_child(badge)
-
 	var word_txt: String = str(meta.label) + ((" " + extra_text) if extra_text != "" else "")
 	row_box.accessibility_name = str(meta.get("a11y_label", str(meta.label))) + ((" " + extra_text) if extra_text != "" else "")
-
 	if show_word:
-		var lbl := Label.new()
-		lbl.name = "ElementWord"
-		lbl.text = word_txt
-		lbl.add_theme_color_override(&"font_color", Color("#2B2118"))
-		lbl.add_theme_font_size_override(&"font_size", 14)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_box.add_child(lbl)
+		_W.lbl(row_box, word_txt, 14, Color("#2B2118"), false, &"", "ElementWord").mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row_box
 
 

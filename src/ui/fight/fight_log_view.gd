@@ -8,12 +8,14 @@ extends ScrollContainer
 ## The player activated (clicked, or pressed Enter on) the line with [param id].
 signal line_activated(id: String)
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 const TIME_COLOR := Color("#6A5C4A")
 const RESULT_BG := Color("#E3D5B7", 0.72)
 const RESULT_BORDER := Color("#B08D57", 0.45)
 const RESULT_ACCENT := Color("#84191B")
 
-var _box := VBoxContainer.new()
+var _box: VBoxContainer = null
 var _rows: Array[Dictionary] = []
 var _ids: PackedStringArray = []
 var _texts: PackedStringArray = []
@@ -28,10 +30,8 @@ var _ring_color := Color(0.95, 0.8, 0.45)
 func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box.add_theme_constant_override("separation", 3)
+	_box = _W.vbox(self, 3, "", true)
 	_box.draw.connect(_draw_selection)
-	add_child(_box)
 	focus_entered.connect(_on_focus_changed)
 	focus_exited.connect(_on_focus_changed)
 
@@ -65,52 +65,26 @@ func set_lines(lines: Array) -> void:
 	var time_px: int = maxi(11, _font_px - 2)
 	while _rows.size() < lines.size():
 		var idx: int = _rows.size()
-		var wrap := MarginContainer.new()
-		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wrap.mouse_filter = Control.MOUSE_FILTER_PASS
-		wrap.add_theme_constant_override("margin_left", 2)
-		wrap.add_theme_constant_override("margin_right", 4)
-		wrap.add_theme_constant_override("margin_top", 2)
-		wrap.add_theme_constant_override("margin_bottom", 2)
-		var row := HBoxContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var wrap := _W.margin(_box, 2, 4, 2, 2)
+		_W.ctl(wrap, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_PASS})
+		var row := _W.hbox(wrap, 6, "", true)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.add_theme_constant_override("separation", 6)
-		wrap.add_child(row)
-		var time_lbl := Label.new()
-		time_lbl.name = "TimeCol"
-		time_lbl.custom_minimum_size = Vector2(36, 0)
-		time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		time_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		time_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		time_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
+		var time_lbl := _W.lbl(row, "", time_px, TIME_COLOR, false, &"", "TimeCol")
 		var t_pad := StyleBoxEmpty.new()
 		t_pad.content_margin_top = 2
 		time_lbl.add_theme_stylebox_override(&"normal", t_pad)
-		time_lbl.add_theme_font_size_override("font_size", time_px)
-		time_lbl.add_theme_color_override("font_color", TIME_COLOR)
-		row.add_child(time_lbl)
+		_W.ctl(time_lbl, {"min": Vector2(36, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT, "valign": VERTICAL_ALIGNMENT_TOP, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_PASS})
 		var bar := ColorRect.new()
 		bar.name = "SideAccent"
-		bar.custom_minimum_size = Vector2(2, 0)
-		bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		bar.mouse_filter = Control.MOUSE_FILTER_PASS
+		_W.ctl(bar, {"min": Vector2(2, 0), "sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_PASS})
 		row.add_child(bar)
-		var rtl := RichTextLabel.new()
-		rtl.name = "LineText"
-		rtl.bbcode_enabled = true
-		rtl.fit_content = true
-		rtl.scroll_active = false
+		var rtl := _W.rtl(row, "", null, _font_px, "LineText", true)
 		rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rtl.mouse_filter = Control.MOUSE_FILTER_PASS
 		rtl.selection_enabled = false
-		rtl.add_theme_font_size_override("normal_font_size", _font_px)
 		rtl.add_theme_font_size_override("bold_font_size", _font_px)
-		row.add_child(rtl)
 		for ctrl in [wrap, row, time_lbl, bar, rtl]:
 			(ctrl as Control).gui_input.connect(func(e: InputEvent): _on_row_input(idx, ctrl as Control, e))
-		_box.add_child(wrap)
 		_rows.append({"wrap": wrap, "row": row, "time_lbl": time_lbl, "bar": bar, "rtl": rtl})
 	_ids.resize(lines.size())
 	_texts.resize(lines.size())
@@ -124,42 +98,24 @@ func set_lines(lines: Array) -> void:
 			continue
 		var x: Dictionary = lines[i]
 		var plain: String = str(x.get("text", ""))
-		var col: Color = x.get("color", Color("#2B2118"))
 		var is_res: bool = bool(x.get("is_result", false))
-		var indent: bool = bool(x.get("indent", false))
 		var time_str: String = str(x.get("time", ""))
 		var bb: String = str(x.get("bbcode", ""))
 		var accent: Variant = x.get("side_accent", null)
-		wrap.add_theme_constant_override("margin_left", 16 if indent else (4 if is_res else 2))
-		wrap.add_theme_constant_override("margin_right", 6 if is_res else 4)
-		wrap.add_theme_constant_override("margin_top", 5 if is_res else 2)
-		wrap.add_theme_constant_override("margin_bottom", 5 if is_res else 2)
+		for side_m in [["margin_left", 16 if bool(x.get("indent", false)) else (4 if is_res else 2)], ["margin_right", 6 if is_res else 4], ["margin_top", 5 if is_res else 2], ["margin_bottom", 5 if is_res else 2]]:
+			wrap.add_theme_constant_override(side_m[0], side_m[1])
 		var time_lbl: Label = rd.time_lbl as Label
-		if time_str != "" and not is_res:
-			time_lbl.text = time_str
-			time_lbl.visible = true
-		else:
-			time_lbl.text = ""
-			time_lbl.visible = false
+		time_lbl.visible = time_str != "" and not is_res
+		time_lbl.text = time_str if time_lbl.visible else ""
 		var bar: ColorRect = rd.bar as ColorRect
-		if is_res:
-			bar.custom_minimum_size = Vector2(3, 0)
+		bar.visible = is_res or (accent is Color and (accent as Color).a > 0.01)
+		if bar.visible:
+			bar.custom_minimum_size = Vector2(3 if is_res else 2, 0)
 			bar.color = accent as Color if accent is Color else RESULT_ACCENT
-			bar.visible = true
-		elif accent is Color and (accent as Color).a > 0.01:
-			bar.custom_minimum_size = Vector2(2, 0)
-			bar.color = accent as Color
-			bar.visible = true
-		else:
-			bar.visible = false
 		var rtl: RichTextLabel = rd.rtl as RichTextLabel
-		rtl.add_theme_color_override("default_color", col)
-		if bb != "":
-			rtl.bbcode_enabled = true
-			rtl.text = bb
-		else:
-			rtl.bbcode_enabled = false
-			rtl.text = plain
+		rtl.add_theme_color_override("default_color", x.get("color", Color("#2B2118")))
+		rtl.bbcode_enabled = bb != ""
+		rtl.text = bb if bb != "" else plain
 		_ids[i] = str(x.get("id", ""))
 		_texts[i] = plain
 		_bgs[i] = x.get("bg", null)

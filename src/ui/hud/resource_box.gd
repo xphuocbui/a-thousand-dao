@@ -8,6 +8,8 @@ extends Button
 ## var box := ResourceBox.new("Linh thạch", "◆", 144)
 ## box.show_value("1,240", "▲ +30", "Linh thạch 1,240, up 30 this season")
 
+const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 ## The resource's name ("Linh thạch"), the start of the accessible name.
 var resource_name: String = ""
 ## The cultivation box's progress bar (null for other boxes).
@@ -27,73 +29,44 @@ var _icon_px: float = 32.0
 ## [param with_bar] adds a thin progress strip under the text (the cultivation box).
 func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar: bool = false) -> void:
 	resource_name = title
-	focus_mode = Control.FOCUS_ALL
 	clip_contents = true
-	custom_minimum_size = Vector2(width, 0)
+	_W.ctl(self, {"fm": Control.FOCUS_ALL, "min": Vector2(width, 0)})
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_row.offset_left = 6
-	_row.offset_right = -6
+	_row.offset_left = 6; _row.offset_right = -6
 	_row.add_theme_constant_override("separation", 5)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
 	_icon.text = icon
-	# A slot on the bar's carved strip, not a plaque: no frame of its own; a faint brass wash on hover; the theme's focus
-	# ring stays (hud.md Resource box).
 	for st: StringName in [&"normal", &"pressed", &"disabled"]:
 		add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	var wash := StyleBoxFlat.new()
-	wash.bg_color = Color(0.79, 0.64, 0.35, 0.12)
-	wash.set_corner_radius_all(3)
-	add_theme_stylebox_override(&"hover", wash)
-	_socket.visible = false
-	_socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_socket.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_socket.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_socket.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override(&"hover", _W.sb(Color(0.79, 0.64, 0.35, 0.12), Color.TRANSPARENT, 0, 3))
+	for tr in [_socket, _art]:
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.ctl(_socket, {"vis": false, "sfv": Control.SIZE_SHRINK_CENTER})
 	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_socket.add_child(_art)
 	_row.add_child(_socket)
-	_number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_number.clip_text = true
-	_change.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.ctl(_icon, {"valign": VERTICAL_ALIGNMENT_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	_row.add_child(_icon)
-	_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var text_col := VBoxContainer.new()   # the number, with the cultivation box's thin progress strip under it
-	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var text_col := _W.vbox(_row, 1, "", true)
 	text_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	text_col.add_theme_constant_override("separation", 1)
 	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.ctl(_number, {"sfh": Control.SIZE_EXPAND_FILL, "clip": true, "valign": VERTICAL_ALIGNMENT_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	text_col.add_child(_number)
-	_row.add_child(text_col)
 	if with_bar:
 		bar = ProgressBar.new()
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 5)   # 5 px with a brass rim: readable at 0 % too (weak-point review #8)
-		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar.focus_mode = Control.FOCUS_NONE
-		var trough := StyleBoxFlat.new()   # flat and thin: the theme's trough is taller than the strip
-		trough.bg_color = Color(0.08, 0.05, 0.03, 0.9)
-		trough.border_color = Color(0.62, 0.48, 0.25, 0.85)
-		trough.set_border_width_all(1)
-		trough.content_margin_top = 0
-		trough.content_margin_bottom = 0
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color(0.85, 0.68, 0.35)
+		_W.ctl(bar, {"min": Vector2(0, 5), "mf": Control.MOUSE_FILTER_IGNORE, "fm": Control.FOCUS_NONE})
+		var trough := _W.sb(Color(0.08, 0.05, 0.03, 0.9), Color(0.62, 0.48, 0.25, 0.85), 1)
+		trough.content_margin_top = 0; trough.content_margin_bottom = 0
 		bar.add_theme_stylebox_override(&"background", trough)
-		bar.add_theme_stylebox_override(&"fill", fill)
+		bar.add_theme_stylebox_override(&"fill", _W.sb(Color(0.85, 0.68, 0.35)))
 		text_col.add_child(bar)
-	_change.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_change.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_change.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_change.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.ctl(_change, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "valign": VERTICAL_ALIGNMENT_CENTER, "sfh": Control.SIZE_SHRINK_END, "mf": Control.MOUSE_FILTER_IGNORE})
 	_row.add_child(_change)
 
 

@@ -91,15 +91,10 @@ func music_pools() -> Dictionary:
 ## Returns discovered/configured track dictionaries for [param pool_id] (or for [param sect_key]
 ## when [param pool_id] is `"sect_theme"`).
 func tracks_for_pool(pool_id: String, sect_key: String = "") -> Array[Dictionary]:
+	var src: Variant = _sect_tracks.get(sect_key.strip_edges()) if pool_id == "sect_theme" else _pool_tracks.get(pool_id)
 	var out: Array[Dictionary] = []
-	if pool_id == "sect_theme":
-		var key: String = sect_key.strip_edges()
-		if key != "" and _sect_tracks.has(key):
-			for tr_dict in (_sect_tracks[key] as Array):
-				out.append((tr_dict as Dictionary).duplicate(true))
-		return out
-	if _pool_tracks.has(pool_id):
-		for tr_dict in (_pool_tracks[pool_id] as Array):
+	if src is Array:
+		for tr_dict in (src as Array):
 			out.append((tr_dict as Dictionary).duplicate(true))
 	return out
 
@@ -112,33 +107,35 @@ func has_sect_tracks(sect_key: String) -> bool:
 
 ## Returns sorted discovered ambience file paths for [param pool_id].
 func ambience_files(pool_id: String) -> PackedStringArray:
-	if _ambience_files.has(pool_id):
-		return (_ambience_files[pool_id] as PackedStringArray).duplicate()
-	return PackedStringArray()
+	return _dup_files(_ambience_files, pool_id)
 
 
 ## Returns sorted discovered SFX file paths for [param cue_id] (single file or subfolder variants).
 func sfx_cue_files(cue_id: String) -> PackedStringArray:
-	if _sfx_files.has(cue_id):
-		return (_sfx_files[cue_id] as PackedStringArray).duplicate()
-	return PackedStringArray()
+	return _dup_files(_sfx_files, cue_id)
 
 
 ## Returns metadata (`{volume_db, pitch_jitter}`) for SFX [param cue_id].
 func sfx_cue_meta(cue_id: String) -> Dictionary:
-	return (_sfx_meta.get(cue_id, {"volume_db": 0.0, "pitch_jitter": 0.0}) as Dictionary).duplicate(true)
+	return _dup_meta(_sfx_meta, cue_id)
 
 
 ## Returns sorted discovered UI file paths for [param cue_id] (single file or subfolder variants).
 func ui_cue_files(cue_id: String) -> PackedStringArray:
-	if _ui_files.has(cue_id):
-		return (_ui_files[cue_id] as PackedStringArray).duplicate()
-	return PackedStringArray()
+	return _dup_files(_ui_files, cue_id)
 
 
 ## Returns metadata (`{volume_db, pitch_jitter}`) for UI [param cue_id].
 func ui_cue_meta(cue_id: String) -> Dictionary:
-	return (_ui_meta.get(cue_id, {"volume_db": 0.0, "pitch_jitter": 0.0}) as Dictionary).duplicate(true)
+	return _dup_meta(_ui_meta, cue_id)
+
+
+static func _dup_files(map: Dictionary, key: String) -> PackedStringArray:
+	return (map[key] as PackedStringArray).duplicate() if map.has(key) else PackedStringArray()
+
+
+static func _dup_meta(map: Dictionary, key: String) -> Dictionary:
+	return (map.get(key, {"volume_db": 0.0, "pitch_jitter": 0.0}) as Dictionary).duplicate(true)
 
 
 ## Lazy-loads and caches an [AudioStream] for [param res_path]. Returns `null` silently if missing.
@@ -204,63 +201,46 @@ func _is_supported_audio_file(name: String) -> bool:
 	return false
 
 
-func _list_audio_files(folder: String) -> PackedStringArray:
-	var raw: PackedStringArray = PackedStringArray()
+func _call_lister(lister: Callable, folder: String, is_dirs: bool) -> PackedStringArray:
 	if folder == "":
-		return raw
-	if _file_lister.is_valid():
-		var res: Variant = _file_lister.call(folder)
-		if res is PackedStringArray:
-			raw = res
-		elif res is Array:
-			for item in (res as Array):
-				raw.append(str(item))
-	else:
-		raw = DirAccess.get_files_at(folder)
+		return PackedStringArray()
+	if not lister.is_valid():
+		return DirAccess.get_directories_at(folder) if is_dirs else DirAccess.get_files_at(folder)
+	var res: Variant = lister.call(folder)
+	if res is PackedStringArray:
+		return res
+	var raw := PackedStringArray()
+	if res is Array:
+		for item in (res as Array):
+			raw.append(str(item))
+	return raw
+
+
+func _list_audio_files(folder: String) -> PackedStringArray:
 	var seen: Dictionary = {}
 	var sorted_names: Array[String] = []
-	for entry in raw:
+	for entry in _call_lister(_file_lister, folder, false):
 		var name: String = str(entry).strip_edges()
-		if name == "":
-			continue
-		# In exported .pck files, Godot often lists `track.ogg.import` rather than `track.ogg`.
 		if name.ends_with(".import"):
 			name = name.left(name.length() - 7)
-		if not _is_supported_audio_file(name):
-			continue
-		if not seen.has(name):
+		if name != "" and _is_supported_audio_file(name) and not seen.has(name):
 			seen[name] = true
 			sorted_names.append(name)
 	sorted_names.sort()
-	var out: PackedStringArray = PackedStringArray()
+	var out := PackedStringArray()
 	for n in sorted_names:
 		out.append(folder.path_join(n))
 	return out
 
 
 func _list_subdirs(folder: String) -> PackedStringArray:
-	var raw: PackedStringArray = PackedStringArray()
-	if folder == "":
-		return raw
-	if _dir_lister.is_valid():
-		var res: Variant = _dir_lister.call(folder)
-		if res is PackedStringArray:
-			raw = res
-		elif res is Array:
-			for item in (res as Array):
-				raw.append(str(item))
-	else:
-		raw = DirAccess.get_directories_at(folder)
 	var sorted_dirs: Array[String] = []
-	for entry in raw:
+	for entry in _call_lister(_dir_lister, folder, true):
 		var dname: String = str(entry).strip_edges()
 		if dname != "" and not dname.begins_with("."):
 			sorted_dirs.append(dname)
 	sorted_dirs.sort()
-	var out: PackedStringArray = PackedStringArray()
-	for d in sorted_dirs:
-		out.append(d)
-	return out
+	return PackedStringArray(sorted_dirs)
 
 
 func _scan_music() -> void:
@@ -379,47 +359,33 @@ func _scan_cues(section: String, out_files: Dictionary, out_meta: Dictionary) ->
 			var key: String = str(cid)
 			cue_ids[key] = true
 			var raw_meta: Variant = (cues_raw as Dictionary)[cid]
-			if raw_meta is Dictionary:
-				out_meta[key] = {
-					"volume_db": float((raw_meta as Dictionary).get("volume_db", 0.0)),
-					"pitch_jitter": maxf(0.0, float((raw_meta as Dictionary).get("pitch_jitter", 0.0))),
-				}
-			else:
-				out_meta[key] = {"volume_db": 0.0, "pitch_jitter": 0.0}
-	# Collect direct single-file cues `<folder>/<cue_id>.<ext>`
-	var direct_by_stem: Dictionary = {}
+			out_meta[key] = {
+				"volume_db": float((raw_meta as Dictionary).get("volume_db", 0.0)),
+				"pitch_jitter": maxf(0.0, float((raw_meta as Dictionary).get("pitch_jitter", 0.0))),
+			} if raw_meta is Dictionary else {"volume_db": 0.0, "pitch_jitter": 0.0}
+	var by_cue: Dictionary = {}
 	for fp in _list_audio_files(folder):
 		var stem: String = fp.get_file().get_basename()
-		if not direct_by_stem.has(stem):
-			direct_by_stem[stem] = PackedStringArray()
-		var arr: PackedStringArray = direct_by_stem[stem]
-		arr.append(fp)
-		direct_by_stem[stem] = arr
+		var list: Array = by_cue.get(stem, [])
+		list.append(fp)
+		by_cue[stem] = list
 		cue_ids[stem] = true
-	# Collect subfolder multi-variant cues `<folder>/<cue_id>/*.<ext>`
-	var sub_by_cue: Dictionary = {}
 	for sub in _list_subdirs(folder):
 		var sfiles: PackedStringArray = _list_audio_files(folder.path_join(sub))
 		if not sfiles.is_empty():
-			sub_by_cue[sub] = sfiles
+			var list: Array = by_cue.get(sub, [])
+			for fp in sfiles:
+				list.append(fp)
+			by_cue[sub] = list
 			cue_ids[sub] = true
 	for cid in cue_ids:
 		var merged: Array[String] = []
 		var seen: Dictionary = {}
-		if direct_by_stem.has(cid):
-			for fp in (direct_by_stem[cid] as PackedStringArray):
-				if not seen.has(fp):
-					seen[fp] = true
-					merged.append(fp)
-		if sub_by_cue.has(cid):
-			for fp in (sub_by_cue[cid] as PackedStringArray):
-				if not seen.has(fp):
-					seen[fp] = true
-					merged.append(fp)
+		for fp in by_cue.get(cid, []):
+			if not seen.has(fp):
+				seen[fp] = true
+				merged.append(str(fp))
 		merged.sort()
-		var packed := PackedStringArray()
-		for m in merged:
-			packed.append(m)
-		out_files[cid] = packed
+		out_files[cid] = PackedStringArray(merged)
 		if not out_meta.has(cid):
 			out_meta[cid] = {"volume_db": 0.0, "pitch_jitter": 0.0}
