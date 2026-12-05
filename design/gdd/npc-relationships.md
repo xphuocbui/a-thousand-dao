@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05 (Acts I–VI "The Deep Weave" Living World Backfill: `2,396` authored starting ties [`855` cross-sect/external = `35.7%`, `50/50` active sects], emergent NPC-to-NPC tie evolution from `CastLifeEngine` [`60` scenarios incl. `24` Act VI `cl_dw_01..24`: `12` Act V-reactive, `6` multi-part sequel chains, `6` cross-gen arrival scenarios], and `12` 3-stage authored NPC-to-NPC `dao_lu` courtship arcs / `36` stages gated by `is_player_courting` + player intervention hooks `ev_a4_cl_01..08` & `ev_a6_cl_01..04`; earlier 2026-11-21 twelfth design-review revision)
+> **Last Updated**: 2026-12-05 (Acts I–VI "The Deep Weave" Living World Backfill + Task 8: `2,396` authored starting ties [`855` cross-sect/external = `35.7%`, `50/50` active sects], emergent NPC-to-NPC tie evolution from `CastLifeEngine` [`60` scenarios incl. `24` Act VI `cl_dw_01..24`: `12` Act V-reactive, `6` multi-part sequel chains, `6` cross-gen arrival scenarios], `12` 3-stage authored NPC-to-NPC `dao_lu` courtship arcs / `36` stages gated by `is_player_courting` + player intervention hooks `ev_a4_cl_01..08` & `ev_a6_cl_01..04`, and `16` post-`dao_lu` companion chapters [`story_dl_01..16`, `48` events, gated on `tie_kind: "dao_lu"`] + `16` couple-fame reactive dialogue lines [`wfl_121..136`]; earlier 2026-11-21 twelfth design-review revision)
 > **Last Verified**: 2026-11-20
 > **Implements Pillar**: Pillar 5 "A World That Remembers"; Pillar 4 "Every Season Counts"
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-20 — concern 1 (Pillar 4: free help calls and errands)
@@ -463,6 +463,7 @@ Added in Acts III–VI ("The Deep Weave") to weave all 50 active sects into one 
     - **Three-stage cadence (`12` arcs / `36` stages, expanded `8 → 12` in Act VI: `court_01_dusk_and_storm` .. `court_12_lunar_mirror_and_dipper_ink`, incl. `3` next-gen timed-arrival courtships `court_09..11` and cross-sect arc `court_12`):** Each arc progresses `Stage 1 (Spark) → Stage 2 (Trial) → Stage 3 (Vow / Parting)` with `min_seasons_since_prev = 12` (`3` years per gap, `>= 6` years across a full 3-stage arc) and continental cap `max_courtships_per_season = 1`. Branches respond to live `SectPolitics` war state (`requires_sect_war`) and `EventStore` `"world"` flags; `grant_dao_lu` pins `dao_lu` only if both actors are alive and neither holds any living `dao_lu`.
     - **Hard `is_player_courting` Guardrail:** `CastLifeEngine.is_player_courting(db, gd, npc_id, player_id, protected_flags, abs_season)` blocks **every** courtship stage (`1, 2, 3`) for an arc whenever either actor (a) holds a `dao_lu` pin with `player_id`, (b) has `attitude >= 35` (`PLAYER_COURT_ATTITUDE_THRESHOLD`), or (c) matches any arc `protected_romance_flags` or automatic claim flags (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`) in `"world"` or `player_id` scope.
     - **Player Intervention Hooks (`ev_a4_cl_01..08` + `ev_a6_cl_01..04` in `assets/data/events_hooks.json`):** Each of the `12` courtship arcs has a dedicated interactive hook letting the player bless, mediate, or contest the match (setting `"world"` flags that steer Stage 2/3 outcomes or claim protection), complemented by `ev_a4_cl_09..16` and `ev_a6_cl_05..12` for autonomous cast-life, expedition, war, bond, and world-era interventions.
+    - **Post-`dao_lu` Companion Chapters & Couple-Fame Reactivity (Task 8, 2026-12-05):** After forming a player `dao_lu` tie, **`16` post-`dao_lu` companion chapters (`story_dl_01..16`, `48` events in `assets/data/events_stories.json`, `#23` Rule 26)** — each strictly gated on `tie_kind: "dao_lu"` — follow the pair's shared trials and renown, paired with **`16` couple-fame reactive dialogue lines (`wfl_121..136` in `assets/data/npc_dialogue_lines.json` `world_flag_lines`, `#30` Rule 21)** so continental NPCs comment on the couple's joint deeds.
 
 ### States and Transitions
 
@@ -1372,13 +1373,15 @@ of their group.
   Act VI cross-act (`cl_dw_01..24`) scenarios fire, **THEN** resulting soft, debt, and pinned ties are written through
   canonical `Ties.*` APIs, pinned writes call `db.mark_hook_dirty`, and S8b updates any affected `tie` cultivation modifier
   rows in the same season.
-- **AC-NR-60** [Logic / Integration] Rule 19 (`courtship_arcs` & `is_player_courting` guard). **GIVEN** any of the `12`
+- **AC-NR-60** [Logic / Integration] Rule 19 (`courtship_arcs`, `is_player_courting` guard, & post-`dao_lu` continuity). **GIVEN** any of the `12`
   3-stage `courtship_arcs` (`36` stages total, incl. next-gen arrival arcs `court_09..11` and `court_12`; `min_seasons_since_prev = 12`),
   **WHEN** either actor has `dao_lu` with the player, `attitude >= 35`, or a protected/claimed romance flag
   (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`, or arc `protected_romance_flags`) in `"world"`
   or `player_id` scope, **THEN** all 3 courtship stages are blocked; **AND WHEN** unguarded, player intervention hooks
   `ev_a4_cl_01..08` & `ev_a6_cl_01..04` and live `SectPolitics` wars can steer Stage 2/3 branches cleanly into either
-  `dao_lu` vows or `parted` outcomes.
+  `dao_lu` vows or `parted` outcomes; **AND GIVEN** an active player `dao_lu` tie, the `16` post-`dao_lu` companion
+  chapters (`story_dl_01..16`, `48` events, strictly gated on `tie_kind: "dao_lu"`) and `16` couple-fame reactive lines
+  (`wfl_121..136`, `#30` Rule 21) unlock cleanly.
 
 ## Open Questions
 
