@@ -1260,6 +1260,224 @@ static func _attitudes(
 	return news
 
 
+static func _ensure_sect_politics_fields(s: Dictionary) -> void:
+	if not (s.get("attitude") is Dictionary):
+		s["attitude"] = {}
+	if not (s.get("grudge") is Dictionary):
+		s["grudge"] = {}
+	if not (s.get("relation") is Dictionary):
+		s["relation"] = {}
+	if not (s.get("truce") is Dictionary):
+		s["truce"] = {}
+	if not (s.get("wars") is Array):
+		s["wars"] = []
+
+
+static func _default_goal_threshold(gkind: String) -> int:
+	match gkind:
+		"compact_enforce":
+			return 36
+		"region":
+			return 75
+		"vassal", "rebellion":
+			return 48
+		_:
+			return 30
+
+
+## Updates bidirectional diplomatic state between [param sid_a] and [param sid_b].
+## Applies [param attitude_delta] (clamped to `[-100, 100]` and floored/capped to stay coherent
+## with explicit `"pact"` / `"feud"` transitions), adjusts canonical non-positive `grudge`
+## (`grudge_delta > 0` deepens grudge toward `-100.0`; `grudge_delta < 0` clears grudge toward
+## `0.0`), and updates `relation` / `truce` unless the pair is currently at `"war"`.
+static func set_diplomatic_state(
+	db: WorldDB,
+	sid_a: String,
+	sid_b: String,
+	rel: String,
+	attitude_delta: float = 0.0,
+	grudge_delta: float = 0.0,
+	truce_seasons: int = 0
+) -> bool:
+	if db == null or sid_a == "" or sid_b == "" or sid_a == sid_b:
+		return false
+	var sa: Dictionary = db.get_record("sects", sid_a)
+	var sb: Dictionary = db.get_record("sects", sid_b)
+	if sa.is_empty() or sb.is_empty():
+		return false
+	if str(sa.get("status", "active")) == "fallen" or str(sb.get("status", "active")) == "fallen":
+		return false
+	_ensure_sect_politics_fields(sa)
+	_ensure_sect_politics_fields(sb)
+
+	var clean_rel: String = rel.strip_edges()
+	var cur_rel_a: String = str((sa.relation as Dictionary).get(sid_b, "peace"))
+	var cur_rel_b: String = str((sb.relation as Dictionary).get(sid_a, "peace"))
+	var at_war: bool = (
+		cur_rel_a == "war"
+		or cur_rel_b == "war"
+		or (sa.wars as Array).has(sid_b)
+		or (sb.wars as Array).has(sid_a)
+	)
+
+	for pair in [[sa, sid_b], [sb, sid_a]]:
+		var srec: Dictionary = pair[0]
+		var other_id: String = pair[1]
+		var att: Dictionary = srec.attitude as Dictionary
+		var next_att: float = clampf(float(att.get(other_id, 0.0)) + attitude_delta, -100.0, 100.0)
+		if not at_war:
+			if clean_rel == "pact" and attitude_delta >= 0.0:
+				next_att = maxf(next_att, 45.0)
+			elif clean_rel == "feud" and attitude_delta <= 0.0:
+				next_att = minf(next_att, -45.0)
+		att[other_id] = next_att
+		if not is_zero_approx(grudge_delta):
+			var gr: Dictionary = srec.grudge as Dictionary
+			# Canonical SectPolitics grudge is non-positive (<= 0.0, lowering F7 target attitude).
+			gr[other_id] = clampf(float(gr.get(other_id, 0.0)) - grudge_delta, -100.0, 0.0)
+
+	if not at_war:
+		if clean_rel in ["peace", "pact", "feud", "truce"]:
+			_set_relation(sa, sb, clean_rel)
+			if clean_rel == "truce":
+				if truce_seasons > 0:
+					sa.truce[sid_b] = truce_seasons
+					sb.truce[sid_a] = truce_seasons
+			else:
+				if (sa.truce as Dictionary).has(sid_b):
+					sa.truce[sid_b] = 0
+				if (sb.truce as Dictionary).has(sid_a):
+					sb.truce[sid_a] = 0
+		elif truce_seasons > 0 and cur_rel_a == "truce" and cur_rel_b == "truce":
+			sa.truce[sid_b] = truce_seasons
+			sb.truce[sid_a] = truce_seasons
+
+	db.put("sects", sa)
+	db.put("sects", sb)
+	return true
+
+
+## Opens a scripted war between [param attacker_sid] and [param defender_sid], ensuring
+## `world:w_wars` exists, bumping mutual grudge and hostility, persisting both sects and the
+## war record, and returning the created war Dictionary (or `{}` if invalid or already at war).
+static func open_scripted_war(
+	db: WorldDB, attacker_sid: String, defender_sid: String, goal: Dictionary, year: int, season_i: int
+) -> Dictionary:
+	if db == null or attacker_sid == "" or defender_sid == "" or attacker_sid == defender_sid:
+		return {}
+	var sa: Dictionary = db.get_record("sects", attacker_sid)
+	var sd: Dictionary = db.get_record("sects", defender_sid)
+	if sa.is_empty() or sd.is_empty():
+		return {}
+	if str(sa.get("status", "active")) == "fallen" or str(sd.get("status", "active")) == "fallen":
+		return {}
+	_ensure_sect_politics_fields(sa)
+	_ensure_sect_politics_fields(sd)
+
+	var rec: Dictionary = db.get_record("world", WARS)
+	if rec.is_empty():
+		rec = {"id": WARS, "wars": [], "next": 1}
+	if not (rec.get("wars") is Array):
+		rec["wars"] = []
+	if not rec.has("next"):
+		rec["next"] = 1
+
+	for w in rec.wars as Array:
+		if w is Dictionary:
+			var wa: String = str((w as Dictionary).get("a", ""))
+			var wd: String = str((w as Dictionary).get("d", ""))
+			if (wa == attacker_sid and wd == defender_sid) or (wa == defender_sid and wd == attacker_sid):
+				return {}
+	if (
+		(sa.wars as Array).has(defender_sid)
+		or (sd.wars as Array).has(attacker_sid)
+		or str((sa.relation as Dictionary).get(defender_sid, "")) == "war"
+		or str((sd.relation as Dictionary).get(attacker_sid, "")) == "war"
+	):
+		return {}
+
+	var safe_goal: Dictionary = goal.duplicate(true) if not goal.is_empty() else {}
+	var gkind: String = str(safe_goal.get("kind", "")).strip_edges()
+	if gkind == "":
+		gkind = "border_clash"
+		safe_goal["kind"] = gkind
+	if str(safe_goal.get("id", "")).strip_edges() == "":
+		safe_goal["id"] = defender_sid
+	if str(safe_goal.get("name", "")).strip_edges() == "":
+		safe_goal["name"] = str(sd.get("name", defender_sid))
+	if int(safe_goal.get("threshold", 0)) <= 0:
+		safe_goal["threshold"] = _default_goal_threshold(gkind)
+
+	if (sa.truce as Dictionary).has(defender_sid):
+		sa.truce[defender_sid] = 0
+	if (sd.truce as Dictionary).has(attacker_sid):
+		sd.truce[attacker_sid] = 0
+
+	var war: Dictionary = _open_war(rec, sa, sd, safe_goal, year, season_i)
+	for pair in [[sa, defender_sid], [sd, attacker_sid]]:
+		var srec: Dictionary = pair[0]
+		var other_id: String = pair[1]
+		var gr: Dictionary = srec.grudge as Dictionary
+		gr[other_id] = clampf(float(gr.get(other_id, 0.0)) - 15.0, -100.0, 0.0)
+		var att: Dictionary = srec.attitude as Dictionary
+		att[other_id] = clampf(minf(float(att.get(other_id, 0.0)) - 15.0, -55.0), -100.0, 100.0)
+
+	db.put("world", rec)
+	db.put("sects", sa)
+	db.put("sects", sd)
+	return war
+
+
+## Closes any active war between [param sid_a] and [param sid_b] in `world:w_wars`, updates both
+## sects' `wars`/`relation`/`truce` cleanly, persists all records, and returns `true` if closed.
+static func close_scripted_war(
+	db: WorldDB, sid_a: String, sid_b: String, end_rel: String = "truce", truce_seasons: int = 16
+) -> bool:
+	if db == null or sid_a == "" or sid_b == "" or sid_a == sid_b:
+		return false
+	var wars_rec: Dictionary = db.get_record("world", WARS)
+	if wars_rec.is_empty() or not (wars_rec.get("wars") is Array):
+		return false
+
+	var matched: Array = []
+	var remaining: Array = []
+	for w in wars_rec.wars as Array:
+		if w is Dictionary:
+			var wa: String = str((w as Dictionary).get("a", ""))
+			var wd: String = str((w as Dictionary).get("d", ""))
+			if (wa == sid_a and wd == sid_b) or (wa == sid_b and wd == sid_a):
+				matched.append(w)
+				continue
+		remaining.append(w)
+	if matched.is_empty():
+		return false
+
+	var sa: Dictionary = db.get_record("sects", sid_a)
+	var sd: Dictionary = db.get_record("sects", sid_b)
+	if not sa.is_empty():
+		_ensure_sect_politics_fields(sa)
+	if not sd.is_empty():
+		_ensure_sect_politics_fields(sd)
+
+	var eff_rel: String = end_rel.strip_edges()
+	if not (eff_rel in ["peace", "pact", "feud", "truce"]):
+		eff_rel = "truce"
+	var eff_truce: int = maxi(0, truce_seasons) if eff_rel == "truce" else 0
+	for w in matched:
+		_end_war(db, w as Dictionary, sa, sd, eff_rel, eff_truce)
+	if eff_rel == "pact" and not sa.is_empty() and not sd.is_empty():
+		sa.attitude[sid_b] = maxf(float((sa.attitude as Dictionary).get(sid_b, 0.0)), 45.0)
+		sd.attitude[sid_a] = maxf(float((sd.attitude as Dictionary).get(sid_a, 0.0)), 45.0)
+
+	wars_rec["wars"] = remaining
+	db.put("world", wars_rec)
+	if not sa.is_empty():
+		db.put("sects", sa)
+	if not sd.is_empty():
+		db.put("sects", sd)
+	return true
+
+
 static func _set_relation(a: Dictionary, b: Dictionary, rel: String) -> void:
 	a.relation[str(b.id)] = rel
 	b.relation[str(a.id)] = rel
@@ -1604,7 +1822,7 @@ static func _resolve_wars(
 				and not (str(w.goal.kind) == "compact_enforce" and _is_compact_keeper(s))
 			):
 				_drop_level(gd, s, "military")
-		var thr: int = int(w.goal.threshold)
+		var thr: int = maxi(1, int(w.goal.get("threshold", 30)))
 		var lim_a: float = float(c.weariness_limit) + float(pa.get("weariness", 0.0))
 		var lim_d: float = float(c.weariness_limit) + float(pd.get("weariness", 0.0))
 		var tr_a: float = lim_a + float(pa.get("weariness_truce", 0.0))
@@ -1811,6 +2029,34 @@ static func _conclude(
 					[],
 					[],
 					{"war": w.id, "goal": w.goal, "compact_fine": fine_paid}
+				)
+			)
+		elif gkind == "border_clash":
+			var d_tr: float = maxf(0.0, float(d.get("treasury", 0.0)))
+			var fine_amt: float = clampf(d_tr * 0.05, 0.0, d_tr)
+			var fine_paid: float = (
+				money.transfer("sect:%s" % str(d.id), "sect:%s" % str(a.id), fine_amt, "border_indemnity")
+				if (fine_amt > 0.0 and money != null)
+				else 0.0
+			)
+			var bc_txt: String = (
+				(
+					"%s thắng %s trong xung đột biên cảnh, thu bồi thường %.0f linh thạch."
+					% [a.name, d.name, fine_paid]
+				)
+				if fine_paid > 0.0
+				else ("%s thắng %s trong xung đột biên cảnh." % [a.name, d.name])
+			)
+			news.append(
+				db.log_event(
+					year,
+					season_i,
+					"sect_war_won",
+					bc_txt,
+					[str(a.id), str(d.id)],
+					[],
+					[],
+					{"war": w.id, "goal": w.goal, "border_indemnity": fine_paid}
 				)
 			)
 		else:

@@ -5865,6 +5865,1240 @@
           }
         }
       ]
+    },
+    "ev_a5_geo_01": {
+      "title": "Verdant-Pine Dynastic Wedding Banquet",
+      "text": "At {place}, jade chimes and emerald lanterns fill the courtyard as Thúy Vi Sect and Tùng Đào Palace celebrate a dynastic marriage alliance. Envoys raise cups in toast, though a lone grey-robed guest slips quietly behind the western screen.",
+      "log": "{root} attended the Verdant-Pine dynastic wedding banquet at {place}.",
+      "choices": [
+        {
+          "label": "Raise a ceremonial toast to the bride and groom (Presence)",
+          "success": {
+            "text": "Your poised toast earns warm nods from both sect elders, strengthening ties between Thúy Vi Sect and Tùng Đào Palace."
+          },
+          "failure": {
+            "text": "Your toast lands a touch stiffly over the ceremonial chimes, though the hosts still bow politely."
+          }
+        },
+        {
+          "label": "Intercept the rival's hidden sabotage in secret (Soul)",
+          "success": {
+            "text": "You quietly snuff a spirit-disrupting talisman before the lamps can gutter, sparing both houses any scandal."
+          },
+          "failure": {
+            "text": "The shadowy figure slips down the dark colonnade before you can pin their sleeve."
+          }
+        },
+        {
+          "label": "Mingle with trade envoys along the outer veranda",
+          "success": {
+            "text": "Over light wine, merchant envoys share herb-route rumors and press a token purse of travel stones into your hand."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_02": {
+      "title": "Sunset-Sword and Phoenix-Flame Alliance Wedding",
+      "text": "Sunset banners of Lạc Hà Sect and scarlet phoenix silk of Phượng Minh Palace hang side by side at {place}. Cultivators pack the plaza to witness the ceasefire wedding while stiff-backed elders trade cool glances.",
+      "log": "{root} attended the Sunset-Sword and Phoenix-Flame wedding at {place}.",
+      "choices": [
+        {
+          "label": "Present a ceremonial gift to seal the ceasefire (Presence)",
+          "success": {
+            "text": "Your tasteful gift and gracious words draw shared smiles from both elders, cementing the newborn ceasefire."
+          },
+          "failure": {
+            "text": "Your gift is logged with formal courtesy, though both senior tables stay guarded."
+          }
+        },
+        {
+          "label": "Challenge an arrogant elder to a friendly wedding spar (Physique)",
+          "success": {
+            "text": "Three crisp, bloodless passes win thunderous applause across the courtyard; the elder sheaths his sword laughing in newfound respect."
+          },
+          "failure": {
+            "text": "The elder's seasoned sword-qi pushes you back half a step, though he still nods at your nerve."
+          }
+        },
+        {
+          "label": "Slip away from the crowd to explore the side pavilions",
+          "success": {
+            "text": "In a quiet rear garden, you come across an old carved map stele and steady your mind."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_03": {
+      "title": "Glacier and Moon-Pavilion Noble Union",
+      "text": "Soft snow drifts past frost lanterns at {place} for the noble union between Băng Tâm Pavilion and Hàm Nguyệt Manor. Conservative Glacier elders quietly spar over protocol with Moon-Pavilion stewards beside the ice steps.",
+      "log": "{root} attended the Glacier and Moon-Pavilion union at {place}.",
+      "choices": [
+        {
+          "label": "Mediate protocol between Glacier elders and Moon stewards (Dao Heart)",
+          "success": {
+            "text": "Your measured counsel honors both ancient custom and Moon-Pavilion grace, letting the rites proceed in calm harmony."
+          },
+          "failure": {
+            "text": "Both sides compromise stiffly on their own, keeping appearances intact before guests."
+          }
+        },
+        {
+          "label": "Perform a celebratory frost-moon sword dance (Comprehension)",
+          "success": {
+            "text": "Sword-light weaves falling snow into a bright lunar ring across the ice court; guests cheer as a fresh cadence clicks in your mind."
+          },
+          "failure": {
+            "text": "A sharp north gust clips your closing turn, though the hosts applaud your spirit."
+          }
+        },
+        {
+          "label": "Stand quietly by the gallery and witness the rites",
+          "success": {
+            "text": "From a carved pillar along the gallery, you glean old lore on the northern lineages."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_04": {
+      "title": "The Grand Century Alliance Wedding",
+      "text": "With continental trials looming, Thiên Xu Sect and Phượng Minh Palace co-host the Grand Century Wedding at {place}, drawing envoys from all seven Great Sects and the middle houses. Before the high altar, peace vows and post-war trade charters hang in the balance.",
+      "log": "{root} witnessed the Grand Century Alliance Wedding at {place}.",
+      "choices": [
+        {
+          "label": "Speak for continental peace before the high altar (Presence)",
+          "success": {
+            "text": "Your ringing address draws a chorus of assent beneath the altar, spreading your renown across the Great Sects."
+          },
+          "failure": {
+            "text": "The vast crowd swallows half your cadence, though envoys near the steps nod in approval."
+          }
+        },
+        {
+          "label": "Broker a post-war pill-trade charter among envoys (Comprehension)",
+          "success": {
+            "text": "Your balanced transit clauses win quick signatures, easing pill prices around Thiên Xu while earning a handsome broker's fee."
+          },
+          "failure": {
+            "text": "Several clauses are tabled for next quarter, leaving you only a modest scribe's stipend."
+          }
+        },
+        {
+          "label": "Observe the historic union quietly from the steps",
+          "success": {
+            "text": "Witnessing the continent's houses unite steadies your cultivation and leaves you with rare historical insight."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_05": {
+      "title": "Thunder-Sword Ridge Border Truce Envoy",
+      "text": "Along the ridge near {place}, scouts of Thính Vũ Tower and Phượng Minh Palace stand poised at dagger-point on the brink of war. A sealed truce dispatch needs a steady courier to cross the picket line before blades are drawn.",
+      "log": "{root} carried truce terms across the Thunder-Sword border near {place}.",
+      "choices": [
+        {
+          "label": "Carry the peace terms across before war erupts (Presence)",
+          "success": {
+            "text": "Your steady appeal persuades both vanguard captains to stand their banners down, buying precious breathing room on the ridge."
+          },
+          "failure": {
+            "text": "Both pickets hold their line in grim silence, though they let you withdraw unharmed."
+          }
+        },
+        {
+          "label": "Haul emergency supplies to the border guards (Physique)",
+          "success": {
+            "text": "You haul the supply wain clean up the steep pass, earning gratitude and coin from Phượng Minh's garrison."
+          },
+          "failure": {
+            "text": "Loose scree spills a supply crate down the gully, leaving you only modest porter's pay."
+          }
+        },
+        {
+          "label": "Scavenge loose spirit-ore along the flank scree",
+          "success": {
+            "text": "Along a deserted ravine, you gather shards of metallic spirit-ore left behind by earlier patrols."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_06": {
+      "title": "Southern Crucible and Verdant Frontier Stand-off",
+      "text": "Near {place}, disciples of Phần Vũ Hall and Trúc Thực Garden face off over a disputed herb slope beside the volcanic vents. Wounded vanguard scouts rest under the tree line while commanders weigh the order to strike.",
+      "log": "{root} stepped into the Crucible-Verdant stand-off near {place}.",
+      "choices": [
+        {
+          "label": "Broker a shared-herb harvesting truce (Dao Heart)",
+          "success": {
+            "text": "Both hall masters sign off on your seasonal harvest roster, pulling the border back from open blaze."
+          },
+          "failure": {
+            "text": "The pickets pull back half a li, though bitter mistrust still simmers."
+          }
+        },
+        {
+          "label": "Tend wounded vanguard scouts on both sides (Comprehension)",
+          "success": {
+            "text": "Balancing fire-scald and wood-qi cleanly pulls the scouts through crisis while sharpening your own cultivation."
+          },
+          "failure": {
+            "text": "Stubborn cinder-burns resist your qi, leaving you fatigued."
+          }
+        },
+        {
+          "label": "Slip past the picket line along a quiet side path",
+          "success": {
+            "text": "Beside a hidden brook, you pluck a bundle of wild wood-herbs and slip clear of the frontier."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_07": {
+      "title": "Northern Ice-Pine Vein Skirmish",
+      "text": "A newly exposed spirit-ore seam near {place} has sparked sharp clashes between Tùng Đào Palace and Băng Tâm Pavilion crews. Below the ridge, mortal villagers pack carts in haste to flee the fighting.",
+      "log": "{root} encountered the Northern Ice-Pine vein skirmish near {place}.",
+      "choices": [
+        {
+          "label": "Mediate a joint mining quota for both sects (Comprehension)",
+          "success": {
+            "text": "Your clear day-and-night extraction ledger brings both crews to the table, cooling northern ore prices."
+          },
+          "failure": {
+            "text": "Both foremen remain wary and refuse to sign the quota on the spot."
+          }
+        },
+        {
+          "label": "Escort fleeing mortal villagers to safety (Physique)",
+          "success": {
+            "text": "You clear rockfalls and guide every village cart safely to town; Băng Tâm commends your decency and your mind clears."
+          },
+          "failure": {
+            "text": "Icy ruts strain your footing as you steady the carts, though every villager reaches shelter."
+          }
+        },
+        {
+          "label": "Observe the clash from a high ridge and move on",
+          "success": {
+            "text": "You note the northern patrol routes and pick up reliable word along the road."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_08": {
+      "title": "Star-Pivot Compact Enforcement Campaign",
+      "text": "Enforcement banners of Thiên Xu Sect muster in force around {place} for a Compact peacekeeping march. The presiding envoy weighs how harshly to press sanctions before the vanguard rides out.",
+      "log": "{root} met the Star-Pivot Compact enforcement column at {place}.",
+      "choices": [
+        {
+          "label": "Advocate restraint to the enforcement envoy (Dao Heart)",
+          "success": {
+            "text": "Your principled plea convinces the envoy to narrow the punitive march, easing strain between Thiên Xu and Lạc Hà."
+          },
+          "failure": {
+            "text": "The envoy answers coolly and keeps the original muster schedule."
+          }
+        },
+        {
+          "label": "Test your blade in an honor duel with the vanguard captain (Physique)",
+          "success": {
+            "text": "A crisp ceremonial bout earns the enforcement corps' respect and sharpens your battle spirit."
+          },
+          "failure": {
+            "text": "The captain's disciplined array-strike forces you to yield a pace."
+          }
+        },
+        {
+          "label": "Stay neutral and record the muster banners",
+          "success": {
+            "text": "You note every banner and precedent in the Compact roll for later reckoning."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_09": {
+      "title": "Star-Pivot and Heaven-Treasure Ore Charter",
+      "text": "Outside the guildhall at {place}, a pioneer ore caravan backed by Thiên Xu Sect and Thiên Bảo Studio is seeking investors for a new trunk charter. Merchants crowd the steps debating vein purity and road risks.",
+      "log": "{root} weighed in on the Star-Pivot and Heaven-Treasure ore charter at {place}.",
+      "choices": [
+        {
+          "label": "Invest in the pioneer ore caravan (Fortune)",
+          "success": {
+            "text": "The pioneer convoy arrives ahead of schedule, stabilizing Thiên Bảo ore supply and paying you a handsome dividend."
+          },
+          "failure": {
+            "text": "Heavy rains delay the convoy, leaving only a thin fraction of your stake recovered."
+          }
+        },
+        {
+          "label": "Audit sample ore purity to build guild standing (Comprehension)",
+          "success": {
+            "text": "Your crisp purity audit is adopted by both Thiên Bảo Studio and Thiên Xu Sect as the new route benchmark."
+          },
+          "failure": {
+            "text": "Mixed slag veins skew your tally slightly, though the clerks thank you for trying."
+          }
+        },
+        {
+          "label": "Trade market rumors with the caravan drovers",
+          "success": {
+            "text": "Drovers share reliable word on shortages and bargains along the central roads."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_10": {
+      "title": "Eastern Herb and Southern Crucible Trade Fair",
+      "text": "Fragrant herb stalls and portable pill-braziers pack the square at {place} for the joint trade fair of Phượng Minh Palace and Thúy Vi Sect. Eastern herbalists and southern furnace-masters compare notes across crowded counters.",
+      "log": "{root} visited the Eastern Herb and Southern Crucible fair at {place}.",
+      "choices": [
+        {
+          "label": "Broker an alchemy formula exchange between the two sects (Comprehension)",
+          "success": {
+            "text": "By bridging yin-herb and yang-furnace ratios, you help Phượng Minh and Thúy Vi seal an annual alchemy pact."
+          },
+          "failure": {
+            "text": "Both houses guard their core formulas closely, sharing only minor common brews."
+          }
+        },
+        {
+          "label": "Barter for rare flame-herbs at the central booths (Presence)",
+          "success": {
+            "text": "Shrewd bargaining nets you a choice bundle of fire-element herbs plus a tidy coin margin."
+          },
+          "failure": {
+            "text": "The stallkeeper holds firm on steep rates, leaving your pouch untouched."
+          }
+        },
+        {
+          "label": "Sample new elixir draughts at the open tasting booth",
+          "success": {
+            "text": "A warm tester draught nudges your cultivation forward, though it leaves a faint trace of Pill Toxicity."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_11": {
+      "title": "Southern Sea Maritime Pact and Beast-Corridor",
+      "text": "White sails crowd the quay at {place} as Lạc Hà Sect and Bình Thủy Gate prepare a maritime pact securing trade lanes past sea-beast reefs. Sudden reef squalls rise just as the treaty barge casts off.",
+      "log": "{root} assisted with the Southern Sea maritime pact at {place}.",
+      "choices": [
+        {
+          "label": "Escort the treaty barge through the reef squalls (Physique)",
+          "success": {
+            "text": "Standing at the prow to cleave heavy swells, you bring the treaty barge safely across to thunderous cheers."
+          },
+          "failure": {
+            "text": "Salt spray drenches your robes, though the barge still makes harbor intact."
+          }
+        },
+        {
+          "label": "Chart a safe cove and reef channel with Soul sense (Soul)",
+          "success": {
+            "text": "Your chart pinpoints both a hidden sheltered cove and a clean channel, earning a generous fee from shipmasters."
+          },
+          "failure": {
+            "text": "Churning silt clouds your Soul sense half a li out, leaving the chart incomplete."
+          }
+        },
+        {
+          "label": "Watch the harbor fleet depart from the stone pier",
+          "success": {
+            "text": "Watching the tide turn settles your qi and brings fresh word of sea-lane schedules."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_12": {
+      "title": "Ice-and-Flame Stabilizer Trade Summit",
+      "text": "After decades of cool distance, envoys of Băng Tâm Pavilion and Phượng Minh Palace sit together at {place} to negotiate a cold-jade and flame-crucible trade pact. The hall hums with guarded expectation.",
+      "log": "{root} attended the Ice-and-Flame trade summit at {place}.",
+      "choices": [
+        {
+          "label": "Help seal the reconciliation trade pact (Presence)",
+          "success": {
+            "text": "Both delegations sign the Ice-and-Flame accord to warm applause, easing specialty prices and mending ties between the two Great Sects."
+          },
+          "failure": {
+            "text": "Talks pause at preliminary drafts with tariff schedules left for a second sitting."
+          }
+        },
+        {
+          "label": "Inspect the cold-jade crucibles on display (Comprehension)",
+          "success": {
+            "text": "Studying the water-cooled crucible arrays advances your cultivation and earns a sample of cold-jade material."
+          },
+          "failure": {
+            "text": "A sharp draft of frost leaks from the crucible rim, forcing you to pull back."
+          }
+        },
+        {
+          "label": "Listen quietly from the upper gallery",
+          "success": {
+            "text": "You piece together the century-old history binding the icy north and fiery south."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_13": {
+      "title": "Frost-and-Flame Ideological Dispute at the Teahouse",
+      "text": "Inside a neutral teahouse at {place}, young disciples of Băng Tâm Pavilion and Phượng Minh Palace argue fiercely over frost-purity versus flame-vigor. Both sides already rest their palms on sword hilts.",
+      "log": "{root} stepped into a Frost-and-Flame teahouse dispute at {place}.",
+      "choices": [
+        {
+          "label": "Cool tempers before a blood feud hardens (Dao Heart)",
+          "success": {
+            "text": "A calm reminder of how frost and flame temper one another brings both groups back to their seats over cooling tea."
+          },
+          "failure": {
+            "text": "Both tables slam coins down and stalk out in opposite directions."
+          }
+        },
+        {
+          "label": "Back one doctrine in sharp debate (Comprehension)",
+          "success": {
+            "text": "Your incisive argument wins over one faction and clarifies a subtle point of cultivation."
+          },
+          "failure": {
+            "text": "The debate boils over until the innkeeper ushers everyone out into the street."
+          }
+        },
+        {
+          "label": "Sip your tea quietly until the storm passes",
+          "success": {
+            "text": "Keeping calm amid raised voices steadies your spirit and lets you catch useful road rumors."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_14": {
+      "title": "Sword-and-Herb Heritage Feud",
+      "text": "At {place}, elders of Tầm Kiếm Hall and Thải Chi Valley confront one another over an heirloom jade token lost thirty years ago. Unbeknownst to either side, the missing seal sits half-buried in a curio tray down the lane.",
+      "log": "{root} crossed paths with the Sword-and-Herb heirloom feud at {place}.",
+      "choices": [
+        {
+          "label": "Recover and return the lost heirloom token to ease bitterness (Soul)",
+          "success": {
+            "text": "Returning the unbroken token clears three decades of suspicion between the sword hall and the herb valley."
+          },
+          "failure": {
+            "text": "The curio dealer's trays hold only cheap imitations, leaving the true token unfound."
+          }
+        },
+        {
+          "label": "Trade sword and herb insights with the elders (Comprehension)",
+          "success": {
+            "text": "Steering the elders onto old craft softens their anger into an absorbing exchange of insight."
+          },
+          "failure": {
+            "text": "Both elders remain locked on past wrongs, paying little heed to your remarks."
+          }
+        },
+        {
+          "label": "Bow out cleanly before blades leave their sheaths",
+          "success": {
+            "text": "You keep a steady heart and step well clear of another generation's grudge."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_15": {
+      "title": "Middle-Sect Tribute Dispute",
+      "text": "Inside the council hall at {place}, delegates from Củng Tinh Observatory and Chân Kim Pavilion protest Thiên Xu Sect's latest mineral tribute schedule. Envoys haggle sharply over every clause of the vassal compact.",
+      "log": "{root} witnessed the middle-sect tribute dispute at {place}.",
+      "choices": [
+        {
+          "label": "Counsel fair tribute terms to restore vassal loyalty (Dao Heart)",
+          "success": {
+            "text": "Your seasonal yield adjustment satisfies both sides, restoring vassal loyalty without squeezing the middle halls dry."
+          },
+          "failure": {
+            "text": "The delegates agree only to a one-season stay pending their sect heads' seal."
+          }
+        },
+        {
+          "label": "Sympathize openly with the middle-sect delegates (Presence)",
+          "success": {
+            "text": "Chân Kim Pavilion warmly appreciates your backing and awards you a retainer for guild counsel."
+          },
+          "failure": {
+            "text": "Wary of Great Sect ears, the delegates offer only polite nods."
+          }
+        },
+        {
+          "label": "Keep your own counsel and gauge the shifting balance",
+          "success": {
+            "text": "You pick up useful rumors on which middle halls control the key mineral veins."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_16": {
+      "title": "Charter of Middle-Sect Autonomy Assembly",
+      "text": "Banners of thirteen middle sects fly together above {place} as Phất Y Valley and Chân Kim Pavilion convene the Autonomy Charter Assembly. Watchers across the continent wait to see if the league can secure equal trade rights.",
+      "log": "{root} attended the Middle-Sect Autonomy Charter assembly at {place}.",
+      "choices": [
+        {
+          "label": "Stand witness to the Thirteen-Pavilion declaration (Dao Heart)",
+          "success": {
+            "text": "Your name is inscribed on the charter's witness roll; the assembly's resolve deepens your own cultivation."
+          },
+          "failure": {
+            "text": "The presidium's hall is packed, leaving you to sign only the outer guest ledger."
+          }
+        },
+        {
+          "label": "Lobby for open artifact trade routes under the charter (Presence)",
+          "success": {
+            "text": "Your open-lane artifact clause clears the assembly, easing Chân Kim trade rates and earning a generous stipend."
+          },
+          "failure": {
+            "text": "Cautious delegates defer the tariff vote, leaving you only travel expenses."
+          }
+        },
+        {
+          "label": "Step aside and watch the thirteen banners rise together",
+          "success": {
+            "text": "You record a turning point in continental politics as the middle sects step out of Great Sect shadow."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_01": {
+      "title": "Spring Fair Under the Ancient Pines",
+      "text": "Amid the Eastern Verdant Golden Age, the square near {place} glows with green lanterns and fresh medicinal fragrance. Tùng Đào Palace disciples tend stalls of affordable herbs while wandering cultivators debate the Dao beneath ancient pines.",
+      "log": "{root} attended the Eastern Verdant Golden Age spring fair at {place}.",
+      "choices": [
+        {
+          "label": "Sit in quiet meditation and draw in the surging wood qi (Dao Heart)",
+          "success": {
+            "text": "Your breath settles into rhythm with the thriving pine veins, clearing inner doubts and lifting your cultivation."
+          },
+          "failure": {
+            "text": "Laughter from the market breaks your focus slightly, though you still absorb a gentle measure of spring vitality."
+          }
+        },
+        {
+          "label": "Inspect rare roots with Thải Chi Valley apothecaries (Comprehension)",
+          "success": {
+            "text": "Spotting a century-old specimen tucked among common bundles, you secure a fine medicinal root at a fair price."
+          },
+          "failure": {
+            "text": "The apothecary smiles and shares a few pointers on leaf grading, handing back your spare change."
+          }
+        },
+        {
+          "label": "Stroll the peaceful lanes and continue on your journey",
+          "success": {
+            "text": "The calm prosperity of the Golden Age leaves your spirit light for many leagues ahead."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_02": {
+      "title": "Central Plains Golden-Era Grand Exchange",
+      "text": "To celebrate the Central Plains Golden Era, the market around {place} hosts its largest trade fair in a decade. True Gold Pavilion smiths and Thiên Xu talisman masters display gleaming spirit ores under crimson banners.",
+      "log": "{root} visited the Central Plains Golden-Era Exchange at {place}.",
+      "choices": [
+        {
+          "label": "Appraise spirit-vein ores at True Gold Pavilion's stall (Comprehension)",
+          "success": {
+            "text": "A sharp eye spots faint metal-grain inside an unpolished block, earning you a prized refining material."
+          },
+          "failure": {
+            "text": "The ore proves ordinary ironstone, though the smith commends your eye and pays a small finder's fee."
+          }
+        },
+        {
+          "label": "Assist Thiên Xu stewards keeping order at the talisman booths (Fortune)",
+          "success": {
+            "text": "The fair runs smoothly without a single dispute, and Pivot clerks reward your steady presence."
+          },
+          "failure": {
+            "text": "A minor haggling squabble keeps you busy half the afternoon before tempers cool."
+          }
+        },
+        {
+          "label": "Gather market news from passing caravans and depart",
+          "success": {
+            "text": "You note shifting regional ore and talisman routes across Jade Balance Mountain before setting out."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_03": {
+      "title": "Pledging Spirit Stones to the Celestial Ladder",
+      "text": "Outside {place}, Thiên Xu Sect masons are raising towering scaffolds for the Celestial Cloud Ladder. A master builder opens a patronage ledger so travelers may pledge spirit stones toward the star-watching plinths.",
+      "log": "{root} visited the Celestial Cloud Ladder worksite at {place}.",
+      "choices": [
+        {
+          "label": "Pledge 35 spirit stones toward the star-plinth masonry",
+          "success": {
+            "text": "Your name is carved onto the foundation stele; Thiên Xu stewards bow deeply in gratitude."
+          }
+        },
+        {
+          "label": "Check the array compass angles for the stonecutters (Comprehension)",
+          "success": {
+            "text": "You catch a hair-thin tilt on the eastern cornerstone, earning warm praise from the chief array master."
+          },
+          "failure": {
+            "text": "The plumb line drifts slightly in the wind, though the foreman still appreciates your help."
+          }
+        },
+        {
+          "label": "Admire the Grand Wonder blueprints from below and move on",
+          "success": {
+            "text": "The sheer ambition of the rising tower steadies your own resolve as you depart."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_04": {
+      "title": "Tending the Grand Alchemy Furnace Works",
+      "text": "Fragrant pine smoke rises above the casting yard near {place}, where Tùng Đào Palace is testing hearths for its Grand Alchemy Furnace. Alchemists tune flame vents while herb carts roll steadily through the gate.",
+      "log": "{root} assisted the Grand Alchemy Furnace works near {place}.",
+      "choices": [
+        {
+          "label": "Pledge 30 spirit stones and steady the furnace flame (Dao Heart)",
+          "success": {
+            "text": "The green-gold flame burns true for three full watches; grateful alchemists gift you a first-draw pill."
+          },
+          "failure": {
+            "text": "A gust shakes the draft slightly, yet your pledged stones still keep the hearth firing cleanly."
+          }
+        },
+        {
+          "label": "Survey soil beds around Tùng Gian City for herb terraces (Comprehension)",
+          "success": {
+            "text": "You identify a rich, mist-fed loam bank and receive a bundle of prime native herbs in thanks."
+          },
+          "failure": {
+            "text": "The test plot proves shallow, though surveying alongside elder botanists sharpens your insight."
+          }
+        },
+        {
+          "label": "Rest beneath the cedar eaves breathing the soothing aroma",
+          "success": {
+            "text": "Clean medicinal fragrance clears travel fatigue and calms your heart-demon murmurs."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_05": {
+      "title": "Inspecting the Southern Sea Breakwater",
+      "text": "Silver surf crashes against massive granite pilings along {place}, where Thúy Vi Sect is raising the Southern Sea Breakwater. The harbour master calls for passing cultivators to help brace the seawall before winter gales arrive.",
+      "log": "{root} inspected and aided the Southern Sea Breakwater at {place}.",
+      "choices": [
+        {
+          "label": "Pledge 40 spirit stones for granite seawall blocks",
+          "success": {
+            "text": "Fresh stone locks the outer reef before high tide; Thúy Vi rewards you with coastal refining materials."
+          }
+        },
+        {
+          "label": "Haul dressed stone into gaps between surging waves (Physique)",
+          "success": {
+            "text": "Heaving heavy blocks against the surf tempers your sinews while sealing the harbour wall."
+          },
+          "failure": {
+            "text": "A sudden swell grazes your ribs against the stone, though the piling holds firm."
+          }
+        },
+        {
+          "label": "Study the tidal gauges along the pier before departing",
+          "success": {
+            "text": "Salt wind clears your head as you watch the builders anchor the southern quay."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_06": {
+      "title": "Rain-Calling Ward Over the Parched West",
+      "text": "Blistering sun cracks the salt flats around {place} during the Great Western Drought. Oasis wells sit bone-dry while villagers queue for water and desert brokers hawk medicinal herbs at ruinous prices.",
+      "log": "{root} confronted the Great Western Drought near {place}.",
+      "choices": [
+        {
+          "label": "Cast a water-gathering ward to draw rain over dry fields (Soul)",
+          "success": {
+            "text": "Cool clouds gather and spill steady rain onto cracked terraces, reviving parched spirit veins."
+          },
+          "failure": {
+            "text": "Only a brief dawn mist forms, yet locals remember your selfless effort kindly."
+          }
+        },
+        {
+          "label": "Spend 30 spirit stones on relief grain and cooling medicine",
+          "success": {
+            "text": "Prompt relief wagons keep oasis households fed and bolster frontier loyalty."
+          }
+        },
+        {
+          "label": "Buy up scarce desert herbs to resell during the shortage (Fortune)",
+          "success": {
+            "text": "You turn the drought spike into a brisk profit while desert herb prices climb further."
+          },
+          "failure": {
+            "text": "Caravan rumors cool bidding just as you buy in, leaving you uneasy for little gain."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_07": {
+      "title": "Relief Caravan Through the Scorched-Earth Drought",
+      "text": "Dust devils swirl down the road into {place} amid the Three-Year Scorched-Earth Drought. A Nine-Heights Sect relief wagon sits with a snapped axle while riders scan the heat-haze before nightfall.",
+      "log": "{root} aided a drought relief caravan near {place}.",
+      "choices": [
+        {
+          "label": "Spend 35 spirit stones for a fresh wagon and guard the convoy",
+          "success": {
+            "text": "Relief stores reach the post intact; Pivot stewards gift you preserved mountain herbs in gratitude."
+          }
+        },
+        {
+          "label": "Probe the dry ravine with spirit sense for hidden aquifers (Dao Heart)",
+          "success": {
+            "text": "Clear springwater wells up from fractured slate, quenching the caravan and cooling the gorge."
+          },
+          "failure": {
+            "text": "Only a thin trickle surfaces from the baked stone, enough to wet dry canteens."
+          }
+        },
+        {
+          "label": "Buy cheap surplus stock from abandoned farms and depart (Comprehension)",
+          "success": {
+            "text": "You pick up undervalued stores before heading to wealthier markets."
+          },
+          "failure": {
+            "text": "Nothing worthwhile remains on the carts, leaving only a sour taste as you leave."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_08": {
+      "title": "Mediating the Spirit-Stone Levy Unrest",
+      "text": "Outside the tax hall in {place}, merchants and outer disciples crowd around sealed cargo crates to protest year-end spirit-stone surcharges. Enforcers grip their staves as tempers near a breaking point.",
+      "log": "{root} stepped into the Spirit-Stone Levy Unrest at {place}.",
+      "choices": [
+        {
+          "label": "Broker a fair winter tax abatement between both sides (Presence)",
+          "success": {
+            "text": "Your measured counsel wins a spring deferral, calming the square and restoring middle-sect loyalty."
+          },
+          "failure": {
+            "text": "The crowd disperses grumbling, though bloodshed is narrowly avoided."
+          }
+        },
+        {
+          "label": "Shield the supply wagons from hot-headed rioters (Physique)",
+          "success": {
+            "text": "You turn back the ringleaders without serious harm, earning a reward from Pivot clerks."
+          },
+          "failure": {
+            "text": "A stray quarterstaff clips your shoulder before the plaza clears."
+          }
+        },
+        {
+          "label": "Listen quietly in a nearby teahouse to learn who fuels the unrest",
+          "success": {
+            "text": "Overheard whispers reveal the grievance networks stirring Jade Balance Mountain."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_09": {
+      "title": "Ambush on Awakening-Insect Mountain Pass",
+      "text": "In a mist-choked gorge near {place}, an herb caravan stands blocked by armed border insurgents demanding toll inspection. Drawn blades and priming talismans glint along the cliffside.",
+      "log": "{root} encountered the Southwestern Border Upheaval near {place}.",
+      "choices": [
+        {
+          "label": "Drive back the raiders and clear the mountain road (Physique)",
+          "success": {
+            "text": "Your decisive strikes scatter the ambushers, winning Thính Vũ Tower's gratitude and salvaged gear."
+          },
+          "failure": {
+            "text": "Sharp skirmishing bruises your body before the insurgents melt back into the mist."
+          }
+        },
+        {
+          "label": "Parley with the local rebel elders for safe passage (Dao Heart)",
+          "success": {
+            "text": "Steady poise persuades the elders to lower their blades and spare Xuyên Lâm Gate's herb carts."
+          },
+          "failure": {
+            "text": "Talks stall at an impasse, leaving the pass closed for several days."
+          }
+        },
+        {
+          "label": "Slip quietly along a goat track above the barricade",
+          "success": {
+            "text": "You cross the ridge unseen before dusk settles over the gorge."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_10": {
+      "title": "Open Lecture on the Dipper-Handle Sword Art",
+      "text": "On the white-stone arena at {place}, Thiên Xu Sect disciples unveil a newly carved stele of the Dipper Handle Canon, inviting passing sword cultivators to study its seven-star footwork.",
+      "log": "{root} attended the Dipper-Handle Star-Sword seminar at {place}.",
+      "choices": [
+        {
+          "label": "Meditate on the seven-star sword turns carved on the stele (Comprehension)",
+          "success": {
+            "text": "The rotating Dipper geometry clicks into place within your mind, driving a brisk cultivation surge."
+          },
+          "failure": {
+            "text": "The seventh turn eludes you, though the opening stance still sharpens your fundamentals."
+          }
+        },
+        {
+          "label": "Step onto the mat to spar an inner disciple (Physique)",
+          "success": {
+            "text": "Thirty crisp exchanges refine your timing and earn respectful nods from Thiên Xu instructors."
+          },
+          "failure": {
+            "text": "A sharp sword-wind nicks your sleeve, yet hard practice leaves your reflexes keener."
+          }
+        },
+        {
+          "label": "Copy the public commentary onto bamboo slips and take your leave",
+          "success": {
+            "text": "Clean notes resolve a few lingering questions from your own recent training."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_11": {
+      "title": "Profound-Frost Demonstration at Jade Lake",
+      "text": "Across the frozen lakebed near {place}, Băng Tâm Pavilion disciples demonstrate the newly invented Frost Lotus Array Canon, weaving crystalline petals out of crisp mountain air.",
+      "log": "{root} observed the Frost Lotus Array demonstration near {place}.",
+      "choices": [
+        {
+          "label": "Attune your spirit sense to the frost-petal array lattice (Soul)",
+          "success": {
+            "text": "Pure chill scours away stray distractions, deepening your cultivation smoothly."
+          },
+          "failure": {
+            "text": "Piercing frost nips your focus, yet leaves your mind remarkably clear."
+          }
+        },
+        {
+          "label": "Request a courteous spar inside the frost ring (Dao Heart)",
+          "success": {
+            "text": "Standing firm amid swirling ice earns a calming pill from the presiding instructor."
+          },
+          "failure": {
+            "text": "Biting cold forces you out early, though you learn how frost wards anchor."
+          }
+        },
+        {
+          "label": "Warm your hands by a lakeside brazier and watch the snowfall",
+          "success": {
+            "text": "Quiet snowfall melts away months of road tension."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_12": {
+      "title": "Meditating Amid the Heaven-and-Earth Spirit Tide",
+      "text": "Five-colored spirit mist shimmers above {place} in the wake of Heaven and Earth's grand vein awakening. The very soil hums with ancient vitality—a once-in-a-century window for quiet cultivation.",
+      "log": "{root} meditated amidst the surging Heaven-and-Earth spirit tide at {place}.",
+      "choices": [
+        {
+          "label": "Circulate your breathing cycle in tune with the spirit tide (Dao Heart)",
+          "success": {
+            "text": "Rich Heaven-and-Earth qi floods your Dao Source cleanly, advancing your cultivation in leaps."
+          },
+          "failure": {
+            "text": "The sheer tide forces an early exhale, though you still retain a generous share."
+          }
+        },
+        {
+          "label": "Temper bones and meridians in the dense qi mist (Physique)",
+          "success": {
+            "text": "Your frame drinks in the radiant mist, and you spot a spirit-fed herb blooming beside your seat."
+          },
+          "failure": {
+            "text": "Turbulent qi bruises your chest slightly, yet leaves your sinews tougher than before."
+          }
+        },
+        {
+          "label": "Let the pure spirit breeze wash away travel weariness",
+          "success": {
+            "text": "Fresh Heaven-and-Earth vitality restores your stride effortlessly."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_01": {
+      "title": "Spirit-Beast Pilgrimage Through the Mist Pass",
+      "text": "As dusk settles near {place}, the forest floor hums beneath hundreds of spirit deer, white cranes, and mist-leopards marching in silent file toward the high shrines. Along the treeline, a band of poachers quietly strings snares for stragglers.",
+      "log": "{root} encountered the Spirit-Beast Pilgrimage near {place}.",
+      "choices": [
+        {
+          "label": "Guide the herd and drive off poachers (Soul Strength)",
+          "success": {
+            "text": "Your calm Spiritual Sense steers the beasts clear of snares; passing cranes drop a shimmering pinion as the sacred herd glides into the valley."
+          },
+          "failure": {
+            "text": "Startled hoofbeats scatter through the brush before you finish clearing the snares."
+          }
+        },
+        {
+          "label": "Capture a straggler beast brood at the rear (Physique)",
+          "success": {
+            "text": "You snatch a warm spirit-beast egg from the rear of the column, though alarmed bellows echo across the ridge behind you."
+          },
+          "failure": {
+            "text": "A rear-guard mist-leopard wheels back with a swipe of claws, forcing you empty-handed into cover."
+          }
+        },
+        {
+          "label": "Watch quietly from a boulder under moonlight",
+          "success": {
+            "text": "Sitting still in harmony with the living tide, you gather fresh spirit herbs sprouted in the herd's wake."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_02": {
+      "title": "Hunting Fresh Star-Iron Meteorite Shards",
+      "text": "A streak of silver-blue fire just tore across the sky near {place}, crashing into a stony hollow in a plume of sharp Metal vapor. Smiths from Quenched Stars Gate and freelance scavengers are already converging on the crater.",
+      "log": "{root} hunted fresh star-iron meteorite shards near {place}.",
+      "choices": [
+        {
+          "label": "Help Quenched Stars smiths survey and share the crater (Comprehension)",
+          "success": {
+            "text": "Your survey boundary prevents a brawl; the forge-warden rewards you with a refined celestial-iron billet and warm sect goodwill."
+          },
+          "failure": {
+            "text": "Shoving prospectors jostle your surveying rods before the markers hold."
+          }
+        },
+        {
+          "label": "Dive for the glowing core before others arrive (Luck)",
+          "success": {
+            "text": "You pry the blazing core loose and vanish into the mist before the wardens arrive, sparking rumors of crater hoarding."
+          },
+          "failure": {
+            "text": "A blast of white-hot Metal qi blisters your gauntlets and forces you back."
+          }
+        },
+        {
+          "label": "Gather cooled splinters scattered along the outer ridge",
+          "success": {
+            "text": "Avoiding the crowded crater, you pocket cooled star-iron splinters worth a tidy pouch of Spirit Stones."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_03": {
+      "title": "Entering the Grand Arts & Dao-Music Convocation",
+      "text": "Pavilion eaves at {place} are hung with ink scrolls, jade Go boards, and seven-string zithers for the Grand Arts & Dao-Music Convocation. Zither masters of Ten-Thousand Ravines and Phoenix-Call envoys invite passersby to offer a piece.",
+      "log": "{root} joined the Grand Arts & Dao-Music Convocation prelude at {place}.",
+      "choices": [
+        {
+          "label": "Harmonize northern and southern melodies (Presence)",
+          "success": {
+            "text": "Your bridging melody wins warm applause from both halls, leaving your Dao Heart calm and clear."
+          },
+          "failure": {
+            "text": "A missed beat jars the transition, though the hosts still offer tea graciously."
+          }
+        },
+        {
+          "label": "Challenge the top Go board in sharp rivalry (Comprehension)",
+          "success": {
+            "text": "A daring cut wins the match by half a stone, stirring sharp competitive pride around the high terrace."
+          },
+          "failure": {
+            "text": "Your opponent closes the corner ko cleanly, leaving you half a step behind."
+          }
+        },
+        {
+          "label": "Sip tea and listen peacefully from the veranda",
+          "success": {
+            "text": "An unhurried evening of zither music eases travel fatigue and earns you a keepsake calming talisman."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_04": {
+      "title": "Joining the Travelling Apothecary Crusade",
+      "text": "Outside {place}, herb-banners mark a field camp of the Travelling Apothecary Crusade treating seasonal miasma victims. A young alchemist sorts baskets of bitter roots while a merchant broker eyes the relief pill crates.",
+      "log": "{root} assisted the Travelling Apothecary Crusade camp at {place}.",
+      "choices": [
+        {
+          "label": "Tend the cauldrons and back the healer charter (Dao Heart)",
+          "success": {
+            "text": "Your steady aid gets relief decoctions out to hundreds of patients; the apothecaries press a Spring-Return Pill into your hand."
+          },
+          "failure": {
+            "text": "The field cauldron boils over, scorching one batch of bitter roots."
+          }
+        },
+        {
+          "label": "Strike a side-deal with the herb broker (Presence)",
+          "success": {
+            "text": "You secure aged spirit herbs at a steep discount, though camp healers glare as relief supplies dwindle."
+          },
+          "failure": {
+            "text": "Camp wardens chase the broker out before your deal closes."
+          }
+        },
+        {
+          "label": "Haul clean spring water and learn basic herb lore",
+          "success": {
+            "text": "An elder apothecary shares tips on clearing Pill Toxicity and gives you a bundle of medicinal leaves."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_05": {
+      "title": "Attending the Rogue Cultivators' Free Academy",
+      "text": "Wooden benches outside {place} are packed with plain-robed rogue cultivators debating hand-copied technique commentaries. A silver-bearded scholar invites you to weigh in on opening a shared library.",
+      "log": "{root} attended the Rogue Cultivators' Free Academy gathering at {place}.",
+      "choices": [
+        {
+          "label": "Endow transcription scrolls and back open access (Comprehension)",
+          "success": {
+            "text": "Your incisive commentary enters the academy's founding shelf, unlocking a fresh knot along your own Đạo Đồ."
+          },
+          "failure": {
+            "text": "Your notes prove rough, though your goodwill toward the academy is remembered."
+          }
+        },
+        {
+          "label": "Alert sect censors to audit the free scrolls (Presence)",
+          "success": {
+            "text": "Sect inspectors reward your tip with Spirit Stones, while rogue scholars sigh as disputed scrolls are boxed away."
+          },
+          "failure": {
+            "text": "Scholars Spirit-pack the shelves away before inspectors arrive."
+          }
+        },
+        {
+          "label": "Sit at the back and copy down notes quietly",
+          "success": {
+            "text": "The unpretentious lecture steadies your cultivation rhythm and yields a useful rumor."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_06": {
+      "title": "Competing in the Nine-Province Grand Alchemy Olympiad",
+      "text": "Fragrant herbal steam rises from dozens of bronze pill furnaces around {place} ahead of the Nine-Province Grand Alchemy Olympiad. Judges are calling entrants for the flame-control preliminary round.",
+      "log": "{root} entered the Grand Alchemy Olympiad trials at {place}.",
+      "choices": [
+        {
+          "label": "Refine a clean batch and publish the flame pacing (Comprehension)",
+          "success": {
+            "text": "A flawless Mind-Calming Pill wins judges' acclaim, and your open furnace pacing enters public circulation."
+          },
+          "failure": {
+            "text": "A sudden draft chars the edge of your pill batch, ending your run."
+          }
+        },
+        {
+          "label": "Probe rival furnaces and force an inspection dispute (Soul Strength)",
+          "success": {
+            "text": "Your accusation sparks a heated furnace dispute that halts the finals, letting you sell off hoarded herbs at a premium."
+          },
+          "failure": {
+            "text": "Without proof, stewards escort you straight off the furnace terrace."
+          }
+        },
+        {
+          "label": "Watch master alchemists and buy surplus trial herbs",
+          "success": {
+            "text": "Watching the masters sharpens your eye for herb quality and nets a bundle of fresh roots."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_07": {
+      "title": "Bargaining Inside the Phantom Night-Market",
+      "text": "At midnight outside {place}, black-cloth stalls lit by ghost-green lanterns emerge from the fog—the Phantom Night-Market has opened. Wood-masked peddlers whisper over chipped magic treasures, ancient talismans, and unsealed chests.",
+      "log": "{root} entered the Phantom Night-Market near {place}.",
+      "choices": [
+        {
+          "label": "Negotiate with market stewards to ban blood-tainted goods (Dao Heart)",
+          "success": {
+            "text": "The masked steward agrees to banish tainted relics and gifts you a clean ancient ward talisman in exchange."
+          },
+          "failure": {
+            "text": "The masked broker laughs softly and slips away into the river fog."
+          }
+        },
+        {
+          "label": "Haggle fiercely for an unmarked relic chest in the dark corner (Luck)",
+          "success": {
+            "text": "Inside lies an intact weathered artifact—though whispers of its dubious provenance soon ripple across trading halls."
+          },
+          "failure": {
+            "text": "Opening the clasp reveals nothing but ash-dusted decoy stones."
+          }
+        },
+        {
+          "label": "Browse rumor stalls and trade small curios",
+          "success": {
+            "text": "Among whispered bargains, you pick up a valuable trade lead and turn a modest profit."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_08": {
+      "title": "Boarding a Skiff to Mirror-Sea Mirage Island",
+      "text": "Off the pier at {place}, inverted rainbows shimmer across the sea as crystal cliffs of Mirror-Sea Mirage Island rise after sixty years beneath the waves. Duckweed-Water boatmen knock their oars, calling for passengers brave enough to cross.",
+      "log": "{root} sailed by skiff toward Mirror-Sea Mirage Island from {place}.",
+      "choices": [
+        {
+          "label": "Log the tidal currents cleanly for the island sea-chart (Comprehension)",
+          "success": {
+            "text": "Your current charts guide every skiff safely ashore, and you catch a clear Water-Dao reflection in the mirror tide."
+          },
+          "failure": {
+            "text": "Thick sea-fog blinds the compass needle, forcing the skiff back early."
+          }
+        },
+        {
+          "label": "Break away to pry a crystal mirror-pillar loose (Physique)",
+          "success": {
+            "text": "The prized mirror-jade pillar breaks free as ancient island wards crack and thunder across the bay."
+          },
+          "failure": {
+            "text": "A rebounding wave slams you back onto the wet gunwale."
+          }
+        },
+        {
+          "label": "Watch the rainbow mist from the prow and gather washed pearls",
+          "success": {
+            "text": "The serene mirage fills your chest with quiet wonder and leaves you a sea-ward talisman."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_09": {
+      "title": "Debating at the Great Dao-Synthesis Assembly",
+      "text": "On the stone terrace at {place}, delegates from the Great Sects hold a preliminary forum for the Great Dao-Synthesis Debate—one side championing strict array law, the other untamed five-element spontaneity.",
+      "log": "{root} debated at the Great Dao-Synthesis forum in {place}.",
+      "choices": [
+        {
+          "label": "Present a five-element synthesis bridging both camps (Comprehension)",
+          "success": {
+            "text": "Your balanced synthesis wins nods from both benches and opens a fresh insight along your Đạo Đồ."
+          },
+          "failure": {
+            "text": "Your argument falters under cross-questioning and earns only polite silence."
+          }
+        },
+        {
+          "label": "Back one faction fiercely and shatter rival theses (Dao Heart)",
+          "success": {
+            "text": "Your relentless logic drives rival speakers off the terrace, hardening doctrinal lines across the sects."
+          },
+          "failure": {
+            "text": "A sharp rebuttal turns the hall against you, rattling your focus."
+          }
+        },
+        {
+          "label": "Listen quietly from the back benches",
+          "success": {
+            "text": "Listening attentively clears two minor knots in your meditation."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_10": {
+      "title": "Tempering Under the Continental Tribulation Beacon",
+      "text": "From distant Lightning-Rift Peak, a golden-lightning pillar parts the storm clouds and bathes {place} in awesome radiance. The Heavenly Tribulation pressure bends the treetops yet carries startlingly pure Spiritual Qi.",
+      "log": "{root} stood beneath the Continental Tribulation Beacon at {place}.",
+      "choices": [
+        {
+          "label": "Meditate exposed to temper meridians in the glow (Physique)",
+          "success": {
+            "text": "Arcs of golden lightning purge impurities from your meridians, surging your Cultivation Base and burning away Heart Demons."
+          },
+          "failure": {
+            "text": "The thunder pressure slams you back beneath the eaves, shaking your Vitality."
+          }
+        },
+        {
+          "label": "Raise shelter wards and stockpile recovery pills (Soul Strength)",
+          "success": {
+            "text": "Your shelter wards shield younger disciples from shockwaves and earn you a reserve Blood-Qi Pill."
+          },
+          "failure": {
+            "text": "A thunderclap shatters your shelter seal, draining your spirit."
+          }
+        },
+        {
+          "label": "Close the shutters and meditate quietly indoors",
+          "success": {
+            "text": "Without risking the storm, you quietly absorb calm drifting qi through the shutters."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_11": {
+      "title": "Listening to the Midnight Sword Mound Resonance",
+      "text": "In the dead of night near {place}, every iron blade and flying sword in its scabbard begins to vibrate in harmony with a deep ringing chord rising from beneath the hills.",
+      "log": "{root} heard the Midnight Sword Mound resonance near {place}.",
+      "choices": [
+        {
+          "label": "Draw your blade to harmonize with the ancient chorus (Comprehension)",
+          "success": {
+            "text": "Your resonant strike unlocks a vivid flash of Sword-Dao insight and unites nearby sword-cultivators in shared awe."
+          },
+          "failure": {
+            "text": "The ancient chord numbs your wrist, forcing you to sheathe your blade."
+          }
+        },
+        {
+          "label": "Contest the prime resonance stone in a duel (Bold)",
+          "success": {
+            "text": "Claiming the prime stone, you unearth a keen relic blade beneath the bitter glare of rival swordsmen."
+          },
+          "failure": {
+            "text": "A rival's sword-qi deflects your lunge and forces you back off the ledge."
+          }
+        },
+        {
+          "label": "Leave your blade sheathed and absorb the Metal qi",
+          "success": {
+            "text": "Listening with a sheathed hilt sharpens your focus and adds a steady pulse of Cultivation Base."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_12": {
+      "title": "Releasing a Century Lantern Beneath Nine-Province Skies",
+      "text": "Across rooftops and wharves at {place}, thousands of Century Lanterns glow warm amber as the continent prepares to mark a full century of history. Neighbors pass brushes and ink to write wishes upon the paper sides.",
+      "log": "{root} released a Century Lantern at {place}.",
+      "choices": [
+        {
+          "label": "Inscribe a wish for realm-wide peace and lift the lantern (Dao Heart)",
+          "success": {
+            "text": "Your lantern climbs into the river of golden lights, washing Heart Demons clean as nearby cultivators bow in shared peace."
+          },
+          "failure": {
+            "text": "A night gust tilts the paper frame briefly before it catches the updraft."
+          }
+        },
+        {
+          "label": "Write fallen predecessors' names and float a quiet vigil lamp (Presence)",
+          "success": {
+            "text": "Bystanders join your silent vigil along the water's edge, earning deep respect from the local sect."
+          },
+          "failure": {
+            "text": "Swift ripples carry the floating lamp quickly past the stone bridge."
+          }
+        },
+        {
+          "label": "Accept a complimentary festival lantern and send it skyward",
+          "success": {
+            "text": "The warm festival glow lifts your spirits along with a small token blessing of Spirit Stones."
+          }
+        }
+      ]
     }
   }
 }

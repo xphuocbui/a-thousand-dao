@@ -3144,6 +3144,1352 @@
       ],
       "tones": [],
       "text": "{vocative_lead}trước thềm năm 1300 sóng gió, quán trà nhỏ của Nguyệt Thanh Trà bỗng thành chốn hẹn ước của nhiều đôi đạo lữ trẻ—ai cũng bảo một chén trà sương trăng uống chung đủ giữ lòng không đổi."
+    },
+    {
+      "id": "wfl_61_geo_war_1215",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1215_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "phuong_minh",
+        "xuyen_lam"
+      ],
+      "region_ids": [
+        15,
+        16,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trận binh đao năm 1215 trên đèo Lôi Kiếm giữa {sect} và lân bang tới nay vẫn để lại vết sẹo—mỗi lần sấm Kinh Trập nổi lên, người gác ải lại siết chặt chuôi kiếm."
+    },
+    {
+      "id": "wfl_62_geo_war_1234",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1234_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}cuộc đụng độ nam cương năm 1234 quanh sườn lửa Phần Vũ và rừng thuốc Trúc Thực suýt đốt trụi cả nửa vạt thảo dược—may mà thế trận sớm dừng lại trước khi mất trắng."
+    },
+    {
+      "id": "wfl_63_geo_war_1254",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1254_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        4,
+        5,
+        7
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau trận tranh mạch khoáng năm 1254 trên dải Băng Tùng, thợ mỏ phương bắc đi làm đều phải mang theo phù hiệu phân khu kẻo lại sinh va chạm."
+    },
+    {
+      "id": "wfl_64_geo_war_1278",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1278_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}chiến dịch chấp pháp Thiên Xu Ước năm 1278 đánh không chiếm đất mà thu nặng phạt ngân—từ đó về sau, các tông môn đều biết thanh gươm công ước không chỉ treo cho đẹp."
+    },
+    {
+      "id": "wfl_65_geo_war_1318",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1318_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}cơn binh biến năm 1318 làm tiêu hao không ít tinh nhuệ các lộ trước thềm đại triều—nhiều vị trưởng lão đến giờ vẫn tiếc giá ngày ấy nhường nhau một bước thì tốt biết mấy."
+    },
+    {
+      "id": "wfl_66_geo_pact_1210",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1210_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "thuy_vi",
+        "ho_lam",
+        "tuan_tung"
+      ],
+      "region_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ ngày ước lệ Tùng – Thúy năm 1210 được lập, tuần tiễu của {sect} dọc rừng bắc yên ả hẳn; khách đi đường không còn nơm nớp trước trạm kiểm tra hai ngả nữa."
+    },
+    {
+      "id": "wfl_67_geo_pact_1227",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1227_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        11,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}hiệp ước Tinh – Hà năm 1227 nối thông đường thủy từ Thiên Tuyền Nguyên xuống Ngư Ca Xuyên; thuyền chở đan dược và tinh thạch giờ qua lại suốt bốn mùa chẳng ngại."
+    },
+    {
+      "id": "wfl_68_geo_pact_1245",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1245_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "binh_thuy",
+        "lang_dao",
+        "nam_pho"
+      ],
+      "region_ids": [
+        10,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nhờ hải ước Nam Hải năm 1245 mà đèn hiệu của {sect} sáng suốt từ vịnh Thu Thủy ra tới Cô Vụ Đảo—thuyền buôn đi ngang hành lang linh thú cũng vững dạ hơn nhiều."
+    },
+    {
+      "id": "wfl_69_geo_pact_1296",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1296_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}ai ngờ Băng Tâm Các và Phượng Minh Cung lại ký được hòa ước bình ổn năm 1296 sau mấy trăm năm băng hỏa đối nghịch—giới tu hành khắp cõi nhắc mãi chuyện đó."
+    },
+    {
+      "id": "wfl_70_geo_pact_1338",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1338_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}từ hiệp ước đồng chia linh mạch năm 1338, các tông môn bớt tranh giành ranh giới để dồn sức khôi phục nguyên khí sau đại kiếp—nhờ thế mà bốn phương mới sớm hồi sinh."
+    },
+    {
+      "id": "wfl_71_geo_feud_1212",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1212_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "phuong_minh",
+        "da_quang"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}vụ tranh luận đạo lý Băng – Hỏa năm 1212 tuy chẳng thành đại chiến, nhưng đến nay đệ tử {sect} gặp người bên kia đường vẫn giữ nét mặt lạnh như băng tuyết."
+    },
+    {
+      "id": "wfl_72_geo_feud_1231",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1231_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        7,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}chuyện hiềm khích di vật năm 1231 giữa Tầm Kiếm Đường và Thải Chi Cốc nhắc người ta rằng một mảnh ngọc bội cũ đôi khi nặng hơn cả trăm hòm linh thạch."
+    },
+    {
+      "id": "wfl_73_geo_trade_1208",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1208_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "thien_bao",
+        "chan_kim"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}từ ngày hiến chương khoáng thạch năm 1208 mở tuyến, thương đội {sect} chở quặng tinh luyện đi khắp trung nguyên—nhiều phường rèn nhỏ cũng nhờ vậy mà phất lên."
+    },
+    {
+      "id": "wfl_74_geo_trade_1223",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1223_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        2,
+        5,
+        16,
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}hội chợ thảo dược và đan lò năm 1223 làm mối buôn từ Cửu Khúc Xuyên xuống tận Đan Huyệt Châu sôi động hẳn—{self} thấy giá thuốc tốt kỳ ấy dễ chịu hơn trước nhiều."
+    },
+    {
+      "id": "wfl_75_geo_trade_1249",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1249_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ thương ước chuông triều và muối linh năm 1249, bến thuyền Minh Loan Các với Vọng Triều Đường đêm nào cũng sáng đèn bốc hàng suốt vịnh tây nam."
+    },
+    {
+      "id": "wfl_76_geo_trade_1288",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1288_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}hội nghị bình ổn giá đan – khoáng năm 1288 giúp cả đại lục đỡ một phen chao đảo giữa thời biến động linh mạch; thương hội lớn nhỏ đều ghi công chuyến hòa đàm ấy."
+    },
+    {
+      "id": "wfl_77_geo_marriage_1217",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1217_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thuy_vi",
+        "tung_dao",
+        "tuan_tung",
+        "ho_lam"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}lễ liên hôn Thúy Vi – Tùng Đào năm 1217 thật rạng rỡ—đệ tử {sect} tới giờ vẫn nhắc khúc sáo ngọc và trăm mâm trà sen trên rừng tùng năm ấy."
+    },
+    {
+      "id": "wfl_78_geo_marriage_1237",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1237_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}cuộc hôn lễ Lạc Hà – Phượng Minh năm 1237 biến hai thế lực từng đối đầu thành thông gia—{you} đi qua các thành lớn vẫn thấy lụa ráng đỏ treo song song trước cửa hiệu."
+    },
+    {
+      "id": "wfl_79_geo_marriage_1262",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1262_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "ham_nguyet",
+        "ngao_tuyet"
+      ],
+      "region_ids": [
+        1,
+        5,
+        7,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}mối duyên Băng Tâm – Hàm Nguyệt năm 1262 gắn chặt các thế lực phương bắc dưới trăng tuyết; bên {sect} chúng {self} ai nấy đều lấy đó làm niềm kiêu hãnh."
+    },
+    {
+      "id": "wfl_80_geo_marriage_1324",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1324_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}Đại Hôn Thế Kỷ năm 1324 quy tụ đủ bảy đại tông cùng chư vị trung môn dưới một mái đài—nhờ mối dây thông gia ấy mà đại lục mới giữ nổi hàng ngũ trước sóng dữ."
+    },
+    {
+      "id": "wfl_81_geo_vassal_1240",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_vassal_1240_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cung_tinh",
+        "phan_vu",
+        "chan_kim",
+        "thien_xu",
+        "phuong_minh"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}sau kỳ thương nghị cống phẩm năm 1240, lề lối giữa đại tông và trung môn {sect} rạch ròi minh bạch hơn trước, đỡ hẳn những lời than phiền ngầm dưới sơn môn."
+    },
+    {
+      "id": "wfl_82_geo_vassal_1302",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_vassal_1302_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}từ Hiến Chương Tự Chủ năm 1302, các trung môn được ngồi ngang bàn thương ước chứ chẳng còn chỉ biết cúi đầu nhận chỉ—cục diện thiên hạ quả thực đã sang trang."
+    },
+    {
+      "id": "wfl_83_geo_feud_1264",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1264_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}vụ tranh chấp di tích Hồng Mai – Chu Sa năm 1264 suýt xé toạc hòa khí giữa Băng Tâm Các và Phượng Minh Cung; may nhờ có người đứng ra hòa giải kịp lúc."
+    },
+    {
+      "id": "wfl_84_geo_feud_1308",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1308_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_xu",
+        "nhan_tran",
+        "cung_tinh"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}hồ sơ trận Chiết Kích Nguyên năm 802 bất ngờ bị lật lại vào năm 1308 khiến {sect} một phen xôn xao—món nợ tám trăm năm hóa ra vẫn chưa hề nguội lạnh."
+    },
+    {
+      "id": "wfl_85_era_01_eastern_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_01_eastern_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau Đông Châu Thịnh Thế năm 1211, rừng tùng Thâm Tùng Hải xanh tốt lạ thường, dược thảo và đan dược phương đông cũng rẻ hẳn đi."
+    },
+    {
+      "id": "wfl_86_era_02_central_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_02_central_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ độ Trung Nguyên Hoàng Kim Kỷ năm 1247, phường bùa và lò rèn quanh Ngọc Hành Sơn làm ăn phát đạt, các trung môn cũng quy thuận Thiên Xu Tông hơn trước."
+    },
+    {
+      "id": "wfl_87_era_03_southern_sea_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_03_southern_sea_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Nam Hải Phồn Vinh Thịnh Thế năm 1310 khiến bến Ngư Ca Xuyên suốt ngày tấp nập thuyền buôn, giá linh thú và kỳ vật hạ xuống dễ thở hiếm có."
+    },
+    {
+      "id": "wfl_88_era_04_celestial_observatory",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_04_celestial_observatory_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nghe nói Thiên Xu Tông đang dựng Thiên Thê Quan Tinh Đài ở Tinh Hán Thành; thợ đá cả vùng đều đổ về cắt đá đón ánh sao."
+    },
+    {
+      "id": "wfl_89_era_05_grand_alchemy_furnace",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_05_grand_alchemy_furnace_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Tùng Đào Cung vừa khởi công kỳ quan luyện đan từ năm 1229, khói thuốc thơm ngát tỏa đi khắp dãy Thâm Tùng Hải."
+    },
+    {
+      "id": "wfl_90_era_06_southern_breakwater",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_06_southern_breakwater_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        3
+      ],
+      "tones": [],
+      "text": "{vocative_lead}công trình Nam Hải Cự Đê ở cảng Hàn Tân Thành của Thúy Vi Tông đã khởi công, tàu buôn duyên hải nay đỡ lo sóng dữ mùa đông."
+    },
+    {
+      "id": "wfl_91_era_07_spirit_gathering_array",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_07_spirit_gathering_array_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ khi Phượng Minh Cung đặt móng kỳ quan mới tại Đan Huyệt Châu năm 1292, cả phương nam đều bàn tán về linh quang rực sáng ngoài đảo."
+    },
+    {
+      "id": "wfl_92_era_08_western_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_08_western_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trận Tây Cương Đại Hạn năm 1216 làm ốc đảo Cô Yên Mạc khát khô nhiều mùa liền, giá dược thảo và đan dược phía tây tăng chóng mặt."
+    },
+    {
+      "id": "wfl_93_era_09_scorched_earth_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_09_scorched_earth_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6
+      ],
+      "tones": [],
+      "text": "{vocative_lead}cơn Xích Địa Tam Niên Hạn ở Dao Quang Lĩnh khiến suối cạn đồi khô, người qua đường đều phải dè sẻn từng bình nước."
+    },
+    {
+      "id": "wfl_94_era_10_scorching_wind_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_10_scorching_wind_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}gió nóng Viêm Phong Khô Mạch Hạn thổi qua Triêu Dương Nguyên năm 1320 làm ruộng dược héo rũ, đến giờ vẫn còn dấu vết khô cằn."
+    },
+    {
+      "id": "wfl_95_era_11_western_unrest",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_11_western_unrest_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}sau vụ Tây Biên Tán Tu Bạo Động quanh Dạ Quang Môn năm 1221, đoàn buôn qua sa mạc đều phải thuê thêm hộ vệ."
+    },
+    {
+      "id": "wfl_96_era_12_levy_unrest",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_12_levy_unrest_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}vụ Thuế Linh Thạch Dân Biến ở hành lang Ngọc Hành Sơn năm 1271 làm khối trung môn xôn xao bàn chuyện công bằng thuế cống."
+    },
+    {
+      "id": "wfl_97_era_13_southwestern_upheaval",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_13_southwestern_upheaval_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Ám Triều Biên Cảnh Bạo Loạn quanh Kinh Trập Sơn năm 1328 khiến việc vận chuyển thuốc men gần Xuyên Lâm Môn đắt đỏ hẳn lên."
+    },
+    {
+      "id": "wfl_98_era_14_star_sword_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_14_star_sword_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trưởng lão Thiện Thừa Củ bên Thiên Xu Tông vừa sáng chế Đẩu Bính Kinh; nghe đâu mấy vị đệ tử nội môn luyện xong kiếm khí sắc bén lạ thường."
+    },
+    {
+      "id": "wfl_99_era_15_verdant_alchemy_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_15_verdant_alchemy_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ ngày trưởng lão Hồ Tùng Nguyệt truyền ra Bách Thảo Bổ Kinh, đan sư Tùng Đào Cung luyện thuốc ít hao tổn linh lực hơn hẳn."
+    },
+    {
+      "id": "wfl_100_era_16_profound_frost_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_16_profound_frost_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7
+      ],
+      "tones": [],
+      "text": "{vocative_lead}các chủ Sở Ngọc Hồ vừa sáng chế Sương Liên Trận Kinh; đệ tử Băng Tâm Các nay ra tay là tuyết liên nở rộ giữ chặt trận thế."
+    },
+    {
+      "id": "wfl_101_era_17_crucible_flame_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_17_crucible_flame_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}cung chủ Hoa Triêu Dương lập nên Ngũ Đức Phượng Hoàng Kinh tại Đan Huyệt Châu, khiến lò luyện bảo của Phượng Minh Cung sáng rực cả bầu trời."
+    },
+    {
+      "id": "wfl_102_era_18_thien_dia_first_awakening",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_18_thien_dia_first_awakening_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau đợt Thiên Địa Linh Khí Phục Tô năm 1235, mộc khí miền đông và kim khí miền trung đều đậm đặc hơn trước một bậc."
+    },
+    {
+      "id": "wfl_103_era_19_thien_dia_second_turning",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_19_thien_dia_second_turning_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đợt Địa Mạch Biến Dị Bắc Tây Tinh Huy năm 1284 đã khiến thủy mạch Hàn Sương Châu và thổ mạch Cô Yên Mạc cùng thức tỉnh mạnh mẽ."
+    },
+    {
+      "id": "wfl_104_era_20_grand_spirit_tide",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_20_grand_spirit_tide_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4,
+        14,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Linh Triều Bách Niên năm 1340 đã mở ra thời đại linh khí dồi dào khắp ba miền—bậc hậu bối nay bước vào con đường tu hành thuận lợi hơn xưa nhiều lắm."
+    },
+    {
+      "id": "wfl_105_phen_01_beast_pilgrimage",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_01_beast_pilgrimage_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cuu_cao",
+        "bach_vu",
+        "muc_van",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        6,
+        11,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}hồi năm 1222 lúc Vạn Thú Triều Thánh kéo qua Hạc Tê Lâm và Thê Ngô Lĩnh, ngay cả người gác sơn môn cũng đứng lặng nhìn hàng ngàn linh thú đi qua trong bình yên."
+    },
+    {
+      "id": "wfl_106_phen_02_star_iron_shower",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_02_star_iron_shower_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thoi_tinh",
+        "chan_kim",
+        "thien_xu",
+        "thien_bao"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đêm mưa sao Tinh Vẫn Lạc Hải năm 1244 sáng rực cả bầu trời Ngọc Hành Sơn; tới giờ búa rèn ở {sect} vẫn còn ngân vang chất thép từ những mảnh sao ấy."
+    },
+    {
+      "id": "wfl_107_phen_03_sword_mound_resonance",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_03_sword_mound_resonance_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phat_y",
+        "tam_kiem",
+        "thien_xu",
+        "lac_ha"
+      ],
+      "region_ids": [
+        7,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nửa đêm thu năm 1274, khi dị tượng Cửu Thiên Kiếm Minh nổi lên từ Cổ Kiếm Trủng, thanh kiếm bên hông {self} tự rung lên suốt ba canh giờ chẳng dứt."
+    },
+    {
+      "id": "wfl_108_phen_04_crimson_lotus_tide",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_04_crimson_lotus_tide_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phan_vu",
+        "phuong_minh",
+        "hong_lo"
+      ],
+      "region_ids": [
+        2,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}triều chướng Hồng Liên Nghiệp Hỏa năm 1314 nhuộm đỏ cả vùng Đan Huyệt Châu; ai giữ không vững đạo tâm lúc ấy chỉ nhìn sương đỏ thôi đã thấy nóng ran lồng ngực."
+    },
+    {
+      "id": "wfl_109_phen_05_grand_arts_convocation",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_05_grand_arts_convocation_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "van_hac",
+        "nhan_van",
+        "thuy_vi",
+        "tung_dao"
+      ],
+      "region_ids": [
+        3,
+        4,
+        10,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau Thiên Hạ Cầm Kỳ Thi Họa Hội năm 1219 trên Minh Cầm Phong, người trong đạo mới thấy một khúc đàn hay đôi khi hòa giải được chuyện mà kiếm đao không làm nổi."
+    },
+    {
+      "id": "wfl_110_phen_06_apothecary_crusade",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_06_apothecary_crusade_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thai_chi",
+        "le_tuyen",
+        "yen_quang",
+        "tung_dao",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        5,
+        13,
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}chuyến Bách Dược Y Đạo Cứu Thế năm 1241 cứu sống bao nhiêu thôn trấn ven sông; nhờ mối giao ước thuốc men dạo ấy mà {you} đi đường xa bây giờ cũng dễ mua thảo dược hơn nhiều."
+    },
+    {
+      "id": "wfl_111_phen_07_rogue_free_academy",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_07_rogue_free_academy_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "van_khoi",
+        "nhan_van",
+        "thuy_vi"
+      ],
+      "region_ids": [
+        3,
+        10
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ ngày Vô Danh Tán Tu Thư Viện dựng lên ở Vân Khởi Quán năm 1269, kẻ không môn phái cũng có chỗ mượn sách đọc chú giải tầng công pháp mà chẳng bị xua đuổi."
+    },
+    {
+      "id": "wfl_112_phen_08_alchemy_olympiad",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_08_alchemy_olympiad_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "hoa_cai",
+        "hong_lo",
+        "thai_chi",
+        "yen_quang"
+      ],
+      "region_ids": [
+        2,
+        5,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}mùa hạ năm 1304, hương thuốc từ Cửu Châu Đấu Đan Đại Điển bay thơm tận ngoài cổng thành—đệ tử luyện đan {sect} đến nay vẫn lấy cuộc thi ấy làm thước đo tay nghề."
+    },
+    {
+      "id": "wfl_113_phen_09_phantom_night_market",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_09_phantom_night_market_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_bao",
+        "hong_dau",
+        "da_quang",
+        "lac_ha"
+      ],
+      "region_ids": [
+        8,
+        12,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}những đêm sương dày sau năm 1226, người ta vẫn nhắc chuyện Hắc Thị Quỷ Phiên khai môn ở {place}—ai khéo mắt thì đổi được cổ vật, kẻ tham quá lại rước họa vào thân."
+    },
+    {
+      "id": "wfl_114_phen_10_twin_mines_reversal",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_10_twin_mines_reversal_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "le_hoa",
+        "thinh_vu",
+        "chan_kim"
+      ],
+      "region_ids": [
+        7,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}vụ Song Mạch Linh Quáng Đảo Chiều năm 1259 nhắc mọi người rằng địa mạch cũng xoay vần như thời thế: mỏ ngọc bắc vừa lún xuống thì mỏ tử kim nam đã rực sáng."
+    },
+    {
+      "id": "wfl_115_phen_11_beast_tamers_compact",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_11_beast_tamers_compact_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cuu_cao",
+        "muc_van",
+        "bach_vu"
+      ],
+      "region_ids": [
+        6,
+        11,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nhờ Ngự Thú Tông Liên Minh năm 1286 giữa Cửu Cao Phái, Mục Vân Trang và Bách Vũ Các, hạc đưa tin và ngựa linh thảo nguyên giờ chạy thông suốt từ bắc xuống nam."
+    },
+    {
+      "id": "wfl_116_phen_12_anti_monopoly_charter",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_12_anti_monopoly_charter_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_bao",
+        "lang_dao",
+        "binh_thuy",
+        "minh_loan"
+      ],
+      "region_ids": [
+        10,
+        12,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ Hiến Chương Thương Hội Phá Độc Quyền năm 1331, giá hàng kỳ trân ở {place} niêm yết sáng rõ hơn nhiều, bớt hẳn cảnh đầu cơ ép giá tiểu tu sĩ."
+    },
+    {
+      "id": "wfl_117_phen_13_mirror_mirage_island",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_13_mirror_mirage_island_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "binh_thuy",
+        "vong_trieu",
+        "lac_ha"
+      ],
+      "region_ids": [
+        10,
+        11,
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đời người tu luyện mấy ai được tận mắt thấy Hải Thị Kính Đảo nổi lên năm 1232—chỉ một mùa hạ thôi mà vách đảo soi gương như phản chiếu cả kiếp người."
+    },
+    {
+      "id": "wfl_118_phen_14_dao_synthesis_debate",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_14_dao_synthesis_debate_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "tung_dao",
+        "lac_ha",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        4,
+        13,
+        14,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}sau kỳ Tân Đạo Thống Biện Luận năm 1281, đệ tử {sect} đọc sách bàn Đạo cởi mở hơn xưa—chẳng ai còn khăng khăng chỉ một lối tu là duy nhất nữa."
+    },
+    {
+      "id": "wfl_119_phen_15_tribulation_beacon",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_15_tribulation_beacon_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "thien_xu",
+        "coc_vu"
+      ],
+      "region_ids": [
+        15,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}cột Độ Kiếp Thần Quang năm 1316 rọi sáng từ Liệt Khuyết Phong tới tận trăm dặm; đêm ấy {self} đứng ngoài sân nhìn lên trời mà nghe khí huyết trong người cũng sôi lên theo tiếng sấm."
+    },
+    {
+      "id": "wfl_120_phen_16_century_lanterns",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_16_century_lanterns_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}đêm Hoa Đăng Bách Niên năm 1346 thật khiến lòng người lắng lại—hàng triệu ngọn đèn bay qua trời Cửu Châu như lời nhắc rằng dù môn phái đổi dời, đạo tâm vẫn hướng về một phương bình yên."
     }
   ],
   "bond_lines": [

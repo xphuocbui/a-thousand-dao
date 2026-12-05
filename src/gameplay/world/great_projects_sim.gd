@@ -601,6 +601,114 @@ static func _npc_kind_affinity_score(sect_specialty: String, place_kind: String,
 	return score
 
 
+## Opens a scripted Great Project funding work order at [param place_id] for [param kind]
+## without minting any spirit stones (`pool_lt = 0`), matching the exact canonical schema of
+## organic sect commissions so `plan_sect_allocation`, `pledge_player`, and `season_step`
+## advance it under strict MoneyLedger Formula H conservation.
+static func open_scripted_project(
+	gd: GameData,
+	db: WorldDB,
+	sect_id: String,
+	place_id: String,
+	kind: String,
+	year: int,
+	season_i: int
+) -> Dictionary:
+	if gd == null or db == null:
+		return {"ok": false, "reason": "no_game"}
+	var k: String = kind.strip_edges()
+	var pid: String = place_id.strip_edges()
+	var sid: String = sect_id.strip_edges()
+	if k == "" or not _Catalog.kinds(gd).has(k):
+		return {"ok": false, "reason": "unknown_kind"}
+	var n_k: int = _Catalog.stage_count(gd, k)
+	if n_k <= 0:
+		return {"ok": false, "reason": "unknown_kind"}
+	if pid == "":
+		return {"ok": false, "reason": "missing_place"}
+	var place: Dictionary = db.get_record("places", pid)
+	if place.is_empty():
+		return {"ok": false, "reason": "missing_place"}
+	if sid != "":
+		var s_chk: Dictionary = db.peek_record("sects", sid)
+		if not s_chk.is_empty() and str(s_chk.get("status", "active")) != "active":
+			return {"ok": false, "reason": "sect_inactive"}
+
+	var prov: Dictionary = _Catalog.resolve_province(db, place, null)
+	var vid: String = str(prov.get("id", place.get("province_id", "")))
+	if vid != "" and _Catalog.has_active_work_in_province(db, vid, pid):
+		return {"ok": false, "reason": "occupied_or_max"}
+
+	var rec: Dictionary = _Catalog.place_record(db, pid)
+	var cur_stage: int = 0
+	var founding: bool = true
+	if not rec.is_empty():
+		var cur_kind: String = str(rec.get("kind", ""))
+		if cur_kind != "" and cur_kind != k:
+			return {"ok": false, "reason": "occupied_or_max"}
+		if str(rec.get("work_phase", _Catalog.PHASE_IDLE)) != _Catalog.PHASE_IDLE:
+			return {"ok": false, "reason": "occupied_or_max"}
+		var cur_standing: String = str(rec.get("standing_state", _Catalog.STANDING_UNBUILT))
+		if cur_standing == _Catalog.STANDING_DAMAGED or cur_standing == _Catalog.STANDING_UNPAID:
+			return {"ok": false, "reason": "occupied_or_max"}
+		cur_stage = int(rec.get("stage", 0))
+		if cur_stage >= n_k:
+			return {"ok": false, "reason": "occupied_or_max"}
+		founding = cur_stage == 0 and cur_standing == _Catalog.STANDING_UNBUILT
+
+	var holder: String = _Catalog.gp_holder(db, place, prov, rec)
+	var free_lvl: int = _Catalog.free_level_for(gd, db, place, prov, rec)
+	if sid != "" and holder == "":
+		var srec: Dictionary = db.peek_record("sects", sid)
+		if not srec.is_empty():
+			free_lvl = _Catalog.free_level_from_institutions(_Catalog.institutions_level(gd, db, srec))
+
+	var next_stage: int = cur_stage + 1
+	var tc: int = _Catalog.stage_cost(gd, k, next_stage, free_lvl)
+	if tc <= 0:
+		return {"ok": false, "reason": "invalid_cost"}
+
+	var founder_sid: String = sid if sid != "" else (holder if _Catalog.holder_kind(holder) == "sect" else "")
+	if rec.is_empty():
+		rec = _Catalog.make_record(
+			pid,
+			int(place.get("continent_id", -1)),
+			vid,
+			k,
+			0,
+			{
+				"standing_state": _Catalog.STANDING_UNBUILT,
+				"work_phase": _Catalog.PHASE_FUNDING,
+				"work_mode": _Catalog.MODE_STAGE,
+				"target_cost": tc,
+				"pool_lt": 0,
+				"founder_sect_id": founder_sid,
+			}
+		)
+	else:
+		rec["kind"] = k
+		if founding:
+			rec["standing_state"] = _Catalog.STANDING_UNBUILT
+		if str(rec.get("founder_sect_id", "")) == "" and founder_sid != "":
+			rec["founder_sect_id"] = founder_sid
+		rec.erase("pending_npc_alloc")
+		_open_funding(rec, _Catalog.MODE_STAGE, tc)
+
+	db.put(_Catalog.TABLE, rec)
+	clear_sim_caches()
+	if founding:
+		_emit_chronicle_event(gd, db, rec, "great_project_founded", year, season_i, true)
+	return {
+		"ok": true,
+		"reason": "",
+		"place_id": pid,
+		"kind": k,
+		"target_stage": next_stage,
+		"target_cost": tc,
+		"founder_sect_id": str(rec.get("founder_sect_id", "")),
+	}
+
+
 ## Commits a player pledge of [param amount] spirit stones into the active `"funding"` pool at [param place_id].
 static func pledge_player(
 	gd: GameData,

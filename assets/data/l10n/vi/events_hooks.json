@@ -5865,6 +5865,1240 @@
           }
         }
       ]
+    },
+    "ev_a5_geo_01": {
+      "title": "Yến Tiệc Liên Hôn Thúy Vi – Tùng Đào",
+      "text": "Tại {place}, trống ngọc và đèn lồng xanh rợp sân khi Thúy Vi Tông cùng Tùng Đào Cung mở yến tiệc liên hôn kết nghĩa. Quan khách các lộ đang nâng chén chúc mừng, song một bóng áo xám lặng lẽ lách qua rèm trướng phía tây.",
+      "log": "{root} dự yến tiệc liên hôn Thúy Vi – Tùng Đào tại {place}.",
+      "choices": [
+        {
+          "label": "Nâng chén chúc phúc tân lang tân nương (Mị lực)",
+          "success": {
+            "text": "Lời chúc trang nhã của ngươi được hai vị trưởng lão gật đầu tán thưởng; giao hảo giữa Thúy Vi Tông và Tùng Đào Cung thêm gắn bó."
+          },
+          "failure": {
+            "text": "Lời chúc hơi lúng túng giữa tiếng nhạc lễ, nhưng chủ tiệc vẫn giữ phép đáp lễ."
+          }
+        },
+        {
+          "label": "Ám độ thần thức chặn tay kẻ định phá rối (Thần hồn)",
+          "success": {
+            "text": "Ngươi kịp hóa giải lá bùa nhiễu linh trước khi đèn tiệc tắt phụt, giữ trọn thể diện cho hai nhà mà không kinh động tân khách."
+          },
+          "failure": {
+            "text": "Bóng người lẩn mất vào hành lang tối trước khi ngươi kịp giữ lại."
+          }
+        },
+        {
+          "label": "Bắt chuyện cùng các sứ giả thương đoàn ngoài hiên",
+          "success": {
+            "text": "Bên tiệc rượu nhẹ, các thương sứ chia sẻ tin giá thảo dược và biếu ngươi chút lộ phí kết giao."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_02": {
+      "title": "Đại Lễ Kết Minh Lạc Hà – Phượng Minh",
+      "text": "Cờ ráng chiều của Lạc Hà Tông và lụa phượng đỏ của Phượng Minh Cung cùng treo dọc cổng {place}. Cuộc hôn lễ đình chiến này thu hút đông đảo tu sĩ tây nam tới chứng kiến, giữa lúc vài trưởng lão bảo thủ vẫn lườm nhau bên thềm.",
+      "log": "{root} dự lễ kết minh Lạc Hà – Phượng Minh tại {place}.",
+      "choices": [
+        {
+          "label": "Dâng lễ vật chúc hòa ước vững bền (Mị lực)",
+          "success": {
+            "text": "Lễ vật thanh nhã cùng lời chúc hòa hảo khiến trưởng lão hai tông cùng mỉm cười nâng chén, củng cố hòa ước vừa ký."
+          },
+          "failure": {
+            "text": "Lễ vật được thu nhận đúng nghi thức, nhưng không khí giữa hai bàn trưởng lão vẫn còn dè chừng."
+          }
+        },
+        {
+          "label": "Mời một vị trưởng lão ngạo khí luận kiếm mừng hỷ (Căn cốt)",
+          "success": {
+            "text": "Ba hiệp giao phong dứt khoát mà không thương tổn khiến toàn trường vỗ tay vang dội; vị trưởng lão bật cười thu kiếm nhận bằng hữu."
+          },
+          "failure": {
+            "text": "Đối phương đè ép nửa bước bằng kiếm khí lão luyện, nhưng vẫn khen ngươi gan dạ."
+          }
+        },
+        {
+          "label": "Lánh khỏi tiệc ồn ào để dạo xem các gian lầu cổ",
+          "success": {
+            "text": "Sau hậu viên tĩnh mịch, ngươi tình cờ thấy bia khắc địa đồ cổ và thư thái tâm thần."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_03": {
+      "title": "Hôn Lễ Băng Tâm – Hàm Nguyệt Phương Bắc",
+      "text": "Tuyết nhẹ rơi quanh đèn băng tại {place} nhân lễ kết duyên giữa Băng Tâm Các và Hàm Nguyệt Trang. Các trưởng lão Băng Tâm giữ lệ cổ lại đang tranh luận ngầm với chưởng sự Hàm Nguyệt về nghi thức giao bái.",
+      "log": "{root} dự hôn lễ Băng Tâm – Hàm Nguyệt tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra điều hòa nghi lễ giữa hai bên (Đạo tâm)",
+          "success": {
+            "text": "Lời phân trần hợp tình hợp lý giúp hai họ cùng giữ trọn cổ lệ lẫn tân nghi; hôn lễ diễn ra trang nghiêm trọn vẹn."
+          },
+          "failure": {
+            "text": "Hai bên tự nhượng bộ chiếu lệ, không để lộ bất hòa trước tân khách."
+          }
+        },
+        {
+          "label": "Diễn một khúc kiếm vũ tuyết nguyệt mừng hôn lễ (Ngộ tính)",
+          "success": {
+            "text": "Kiếm quang quyện tuyết rơi thành vòng trăng sáng rực giữa sân băng; tân khách trầm trồ, bản thân ngươi cũng ngộ thêm nhịp kiếm."
+          },
+          "failure": {
+            "text": "Gió bắc thổi lệch mũi kiếm đôi chút, nhưng tinh thần chúc mừng vẫn được ghi nhận."
+          }
+        },
+        {
+          "label": "Lặng lẽ đứng bên hàng hiên quan sát điển lễ",
+          "success": {
+            "text": "Ngươi ghi nhớ được vài tích xưa về nguồn cội liên minh phương bắc từ bia đá bên hiên."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_04": {
+      "title": "Đại Hôn Thế Kỷ Liên Minh Toàn Cõi",
+      "text": "Trước vận lớn toàn cõi, Thiên Xu Tông và Phượng Minh Cung đồng chủ trì Đại Hôn Thế Kỷ tại {place}, quy tụ sứ giả thất đại tông cùng chư vị trung môn. Dưới đài tế trời, lời thề đình chiến và thương ước hậu chiến đều đang chờ người lên tiếng.",
+      "log": "{root} chứng kiến Đại Hôn Thế Kỷ Liên Minh tại {place}.",
+      "choices": [
+        {
+          "label": "Đăng đàn phát biểu cổ vũ đại cục hòa bình (Mị lực)",
+          "success": {
+            "text": "Tiếng nói vang dội dưới đài tế khiến quần hùng đồng thanh hưởng ứng; uy tín của ngươi lan khắp các tông môn."
+          },
+          "failure": {
+            "text": "Sóng người quá đông khiến lời ngươi bị át bớt nửa chừng, song các sứ giả gần đài vẫn gật đầu."
+          }
+        },
+        {
+          "label": "Chấp bút nối mối thương ước đan dược hậu chiến (Ngộ tính)",
+          "success": {
+            "text": "Bản ước lệ thuế vận chuyển đan dược thông qua êm đẹp, giúp bình ổn giá thuốc quanh Thiên Xu và mang về phần thù lao hậu hĩnh."
+          },
+          "failure": {
+            "text": "Một vài điều khoản bị hoãn bàn kỳ sau, ngươi chỉ kịp thu ít thù lao chép án."
+          }
+        },
+        {
+          "label": "Chắp tay đứng nhìn cuộc hợp hôn lịch sử từ xa",
+          "success": {
+            "text": "Khí tượng hòa hợp của trăm nhà giúp đạo tâm ngươi thêm sáng tỏ và ghi nhớ một trang sử lớn."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_05": {
+      "title": "Sứ Giả Đình Chiến Đèo Lôi Kiếm",
+      "text": "Dọc ranh giới gần {place}, đội tuần tiễu của Thính Vũ Lâu và Phượng Minh Cung đang giằng co trước khi chiến hỏa bùng phát. Một bức hòa thư đóng ấn tạm thời cần người đủ uy tín mang qua chốt tiền tiêu.",
+      "log": "{root} nhận chuyển hòa thư tại ranh giới đèo Lôi Kiếm gần {place}.",
+      "choices": [
+        {
+          "label": "Mang hòa thư qua chốt trước giờ khai chiến (Mị lực)",
+          "success": {
+            "text": "Lời thuyết phục đanh thép của ngươi khiến hai tướng tiên phong tạm thu binh khí, kìm giữ được cơn bão máu trên đèo."
+          },
+          "failure": {
+            "text": "Hai bên vẫn gườm gườm giữ thế trận, song nể mặt ngươi cho rút lui bình yên."
+          }
+        },
+        {
+          "label": "Tiếp tế lương thảo cho đội phòng thủ biên ải (Căn cốt)",
+          "success": {
+            "text": "Ngươi vượt dốc đá chuyển trọn xe quân nhu tới trạm gác, nhận phần thù lao và lời cảm kích của Phượng Minh Cung."
+          },
+          "failure": {
+            "text": "Đá lở làm đổ mất một thùng vật tư, ngươi chỉ nhận được chút công khuân vác."
+          }
+        },
+        {
+          "label": "Nhặt nhạnh quặng linh kim rơi vãi bên sườn núi",
+          "success": {
+            "text": "Bên rìa khe đá vắng, ngươi nhặt được vài mảnh tinh thiết sót lại từ trận địa cũ."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_06": {
+      "title": "Thế Giằng Co Biên Giới Lò Nam – Rừng Xanh",
+      "text": "Quanh {place}, tu sĩ Phần Vũ Đường và Trúc Thực Viên đang đối đầu nhau vì vạt linh thảo ven sườn núi lửa. Thương binh tiền trạm nằm rải rác dưới tán rừng trong khi hai đội quân chờ lệnh tiến.",
+      "log": "{root} đứng giữa thế giằng co Phần Vũ – Trúc Thực tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra dàn xếp ước lệ chia sẻ vườn thuốc (Đạo tâm)",
+          "success": {
+            "text": "Bản đồ phân mùa hái thảo được cả hai đường chủ gật đầu chấp thuận, tạm dập tắt nguy cơ đốt rừng."
+          },
+          "failure": {
+            "text": "Đội tiền tiêu tạm lùi nửa dặm, nhưng khúc mắc vẫn chưa tan hẳn."
+          }
+        },
+        {
+          "label": "Chữa thương cho trinh sát hai phe tại trạm dã chiến (Ngộ tính)",
+          "success": {
+            "text": "Thủ pháp điều hòa hỏa độc và mộc khí nhuần nhuyễn giúp các thương binh qua cơn nguy kịch, tu vi ngươi cũng tinh tiến theo."
+          },
+          "failure": {
+            "text": "Vài vết bỏng hỏa linh bám dai hơn dự liệu khiến ngươi hao tổn chút tâm sức."
+          }
+        },
+        {
+          "label": "Men theo lối mòn tránh trạm gác để tiếp tục lên đường",
+          "success": {
+            "text": "Bên vệ suối khuất, ngươi hái được ít mộc thảo dại rồi lặng lẽ rời vùng giáp ranh."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_07": {
+      "title": "Xung Đột Mạch Khoáng Băng Tùng Phương Bắc",
+      "text": "Một mạch khoáng mới lộ thiên gần {place} khiến đội khai thác của Tùng Đào Cung và Băng Tâm Các xung đột dữ dội. Dân làng phàm tục dưới chân núi đang vội vã thu dọn hành lý tránh nạn.",
+      "log": "{root} chứng kiến xung đột mạch khoáng Băng Tùng gần {place}.",
+      "choices": [
+        {
+          "label": "Đề xuất hạn ngạch khai thác chung cho hai tông (Ngộ tính)",
+          "success": {
+            "text": "Bản phân khu ngày đêm rành mạch khiến hai bên hạ kiếm ngồi lại bàn chia quặng, giúp giá khoáng thạch phương bắc dịu xuống."
+          },
+          "failure": {
+            "text": "Các đốc công còn nghi kỵ lẫn nhau, chưa chịu ký ngay bản quota."
+          }
+        },
+        {
+          "label": "Hộ tống dân làng phàm tục rút khỏi vùng giao tranh (Căn cốt)",
+          "success": {
+            "text": "Ngươi dọn đá chắn đường và hộ tống đoàn xe dân thường về trấn an toàn; Băng Tâm Các tán dương nghĩa cử và lòng ngươi thanh thản."
+          },
+          "failure": {
+            "text": "Đoạn đường tuyết trơn khiến ngươi tốn sức giữ xe trượt, may mọi người đều bình an."
+          }
+        },
+        {
+          "label": "Đứng trên sườn cao quan sát thế cục rồi rút lui",
+          "success": {
+            "text": "Ngươi nắm bắt rõ hướng bố phòng của hai đại tông phía bắc."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_08": {
+      "title": "Chiến Dịch Chấp Pháp Thiên Xu Ước",
+      "text": "Cờ chấp pháp của Thiên Xu Tông tập kết đông đúc quanh {place} chuẩn bị chiến dịch răn đe các thế lực vi phạm công ước. Vị đặc sứ giữ ấn đang cân nhắc mức độ trấn áp trước giờ xuất binh.",
+      "log": "{root} tiếp xúc đoàn chấp pháp Thiên Xu Ước tại {place}.",
+      "choices": [
+        {
+          "label": "Khuyên đặc sứ giữ chừng mực, lấy uy đức phục người (Đạo tâm)",
+          "success": {
+            "text": "Lời can gián hợp đạo khiến đặc sứ thu hẹp phạm vi động binh, giúp Thiên Xu và Lạc Hà bớt căng thẳng."
+          },
+          "failure": {
+            "text": "Đặc sứ đáp lời lạnh nhạt, vẫn giữ nguyên lịch trình hành quân."
+          }
+        },
+        {
+          "label": "Thử kiếm cùng giáo đầu quân chấp pháp để tỏ thiện chí (Căn cốt)",
+          "success": {
+            "text": "Mấy chiêu phân thắng bại trong lễ nghi võ đạo giúp ngươi được quân chấp pháp kính trọng và ngộ thêm khí thế."
+          },
+          "failure": {
+            "text": "Đòn trận pháp hợp kích của đội chấp pháp ép ngươi phải thu chiêu."
+          }
+        },
+        {
+          "label": "Giữ thế trung lập và ghi chép phiên hiệu các đội quân",
+          "success": {
+            "text": "Ngươi ghi lại tường tận danh sách đội hình Thiên Xu Ước làm tư liệu lịch sử."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_09": {
+      "title": "Hiến Chương Khoáng Thạch Thiên Xu – Thiên Bảo",
+      "text": "Trước thương hội {place}, thương đoàn tiên phong liên kết giữa Thiên Xu Tông và Thiên Bảo Trai đang gọi vốn mở tuyến vận chuyển quặng mới. Khách thương tấp nập bàn tán về độ tinh khiết lẫn rủi ro dọc đường.",
+      "log": "{root} tham gia nghị sự hiến chương khoáng thạch Thiên Xu – Thiên Bảo tại {place}.",
+      "choices": [
+        {
+          "label": "Góp vốn vào thương đoàn tiên phong (Khí vận)",
+          "success": {
+            "text": "Chuyến xe đầu cập bến suôn sẻ, giúp nguồn quặng Thiên Bảo dồi dào hơn và mang về cho ngươi khoản cổ tức bội thu."
+          },
+          "failure": {
+            "text": "Mưa lớn làm trễ chuyến hàng, vốn góp vừa đủ hoàn trả chút ít sau chi phí."
+          }
+        },
+        {
+          "label": "Kiểm định độ thuần của lô quặng mẫu để lập uy tín (Ngộ tính)",
+          "success": {
+            "text": "Bảng giám định chuẩn xác của ngươi được cả Thiên Bảo Trai lẫn Thiên Xu Tông tin dùng làm tiêu chuẩn tuyến mới."
+          },
+          "failure": {
+            "text": "Vài mẫu quặng lẫn tạp khí khiến kết quả sai lệch nhẹ."
+          }
+        },
+        {
+          "label": "Nghe ngóng tin tức giá cả từ phu xe thương lộ",
+          "success": {
+            "text": "Ngươi thu được nhiều tin tức thực tế về nguồn hàng các vùng lân cận."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_10": {
+      "title": "Hội Chợ Thảo Dược Phương Đông – Lò Luyện Nam Cương",
+      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện khí sư nam cương đang so kè công thức mới.",
+      "log": "{root} dự hội giao thương thảo dược – đan lò tại {place}.",
+      "choices": [
+        {
+          "label": "Làm cầu nối trao đổi phương thuốc giữa hai tông (Ngộ tính)",
+          "success": {
+            "text": "Nhờ ngươi dung hòa dược tính âm dương, Phượng Minh và Thúy Vi ký kết bản trao đổi thường niên rất thuận lợi."
+          },
+          "failure": {
+            "text": "Hai bên vẫn giữ bí quyết hạch tâm, chỉ trao đổi vài đơn thuốc phổ thông."
+          }
+        },
+        {
+          "label": "Mặc cả trao đổi linh thảo quý hiếm tại gian hàng giữa (Mị lực)",
+          "success": {
+            "text": "Khẩu tài khéo léo giúp ngươi đổi được bó hỏa thảo tốt kèm chút linh thạch chênh lệch."
+          },
+          "failure": {
+            "text": "Chủ sạp giữ giá quá cứng, ngươi đành tay trắng rời gian hàng."
+          }
+        },
+        {
+          "label": "Nếm thử vài chén đan dịch mẫu ở quầy tự do",
+          "success": {
+            "text": "Chén dược tửu ấm bụng thúc đẩy kinh mạch vận chuyển đôi chút, dù dư vị hơi gắt đan độc."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_11": {
+      "title": "Hải Ước Nam Hải & Hành Lang Linh Thú",
+      "text": "Bến cảng {place} rợp buồm trắng khi Lạc Hà Tông và Bình Thủy Môn chuẩn bị ký hải ước mở hành lang tránh thú triều. Sóng gió ngoài đá ngầm đang nổi lên đúng lúc thuyền sứ giả chuẩn bị rời bến.",
+      "log": "{root} tham dự lễ ký hải ước Nam Hải tại {place}.",
+      "choices": [
+        {
+          "label": "Hộ tống thuyền sứ giả vượt vùng sóng dữ đá ngầm (Căn cốt)",
+          "success": {
+            "text": "Ngươi đứng mũi thuyền phá sóng giữ lái vững vàng; lễ ký trên đảo hoàn tất trọn vẹn giữa tiếng hò reo của thủy thủ."
+          },
+          "failure": {
+            "text": "Sóng bạc đánh ướt đẫm áo bào, may thuyền vẫn cập bến an toàn."
+          }
+        },
+        {
+          "label": "Phóng thần thức dò luồng lạch an toàn qua bãi ngầm (Thần hồn)",
+          "success": {
+            "text": "Hải đồ mới đánh dấu rõ một vũng kín ít người biết cùng rạn ngầm an toàn, được thương đội trả công hậu hĩnh."
+          },
+          "failure": {
+            "text": "Thủy triều đục làm tầm dò mờ đi nửa dặm, chỉ vẽ được đoạn luồng ngắn."
+          }
+        },
+        {
+          "label": "Đứng trên cầu cảng ngắm hạm đội thương thuyền ra khơi",
+          "success": {
+            "text": "Nhìn thủy triều lên xuống giúp ngươi thấm chút nhịp nước và nghe thêm tin tức hải lộ."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_12": {
+      "title": "Hội Nghị Thương Ước Băng – Hỏa Bình Ổn",
+      "text": "Sau nhiều thập niên lạnh nhạt, sứ giả Băng Tâm Các và Phượng Minh Cung lần đầu ngồi chung bàn tại {place} để bàn giao thương hàn ngọc – hỏa đỉnh. Không khí hội trường vừa trang trọng vừa ẩn chứa sự dè chừng.",
+      "log": "{root} dự hội nghị thương ước Băng – Hỏa tại {place}.",
+      "choices": [
+        {
+          "label": "Khéo léo điều phối lời mở đầu giúp hai phái ký hòa ước (Mị lực)",
+          "success": {
+            "text": "Bản ước chung Băng – Hỏa được thông qua trong tràng pháo tay vang dội, hạ nhiệt giá kỳ vật và hàn gắn quan hệ hai đại tông."
+          },
+          "failure": {
+            "text": "Cuộc họp kết thúc ở mức trao đổi văn bản sơ bộ, chưa chốt được điều khoản thuế."
+          }
+        },
+        {
+          "label": "Tham quan kiểm nghiệm lò hàn ngọc trưng bày bên sảnh (Ngộ tính)",
+          "success": {
+            "text": "Quan sát cơ chế dẫn thủy chế hỏa trong lò giúp tu vi ngươi khởi sắc, lại được tặng một khối hàn liệu làm mẫu."
+          },
+          "failure": {
+            "text": "Hàn khí từ vỏ lò thấm nhẹ vào tay áo khiến ngươi thu tay kịp lúc."
+          }
+        },
+        {
+          "label": "Ngồi hàng ghế phụ lắng nghe tranh luận thương lộ",
+          "success": {
+            "text": "Ngươi hiểu rõ hơn mạch ân oán trăm năm giữa phương bắc băng giá và nam phương lửa đỏ."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_13": {
+      "title": "Tranh Chấp Đạo Lý Băng – Hỏa Nơi Trà Quán",
+      "text": "Trong trà quán trung lập ở {place}, mấy đệ tử trẻ của Băng Tâm Các và Phượng Minh Cung đang lời qua tiếng lại gay gắt về đạo băng thanh và đạo hỏa liệt. Tay hai bên đã đặt lên chuôi kiếm ngay giữa sảnh.",
+      "log": "{root} gặp cuộc tranh chấp đạo lý Băng – Hỏa tại trà quán {place}.",
+      "choices": [
+        {
+          "label": "Khuyên giải đôi bên trước khi kết thành huyết cừu (Đạo tâm)",
+          "success": {
+            "text": "Vài câu điểm trúng chỗ chung của thủy hỏa tương tế khiến hai nhóm trẻ ngượng ngùng thu tay, cùng ngồi xuống uống hết tuần trà."
+          },
+          "failure": {
+            "text": "Đám đệ tử hậm hực bỏ tiền trà rồi tách hai ngả, chưa chịu bắt tay."
+          }
+        },
+        {
+          "label": "Góp lời biện luận bênh vực một nhánh đạo lý (Ngộ tính)",
+          "success": {
+            "text": "Lập luận sắc sảo của ngươi khiến phe được bênh vực tâm phục, đồng thời mở ra chút cảm ngộ mới."
+          },
+          "failure": {
+            "text": "Cuộc tranh luận càng thêm rối rắm, chủ quán vội mời cả bàn ra ngoài."
+          }
+        },
+        {
+          "label": "Lặng lẽ nhấp hết chén trà nóng rồi đứng dậy",
+          "success": {
+            "text": "Tĩnh tâm giữa tiếng ồn giúp tâm thần ngươi lắng dịu và nghe lỏm được chút tin đồn biên ải."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_14": {
+      "title": "Huyết Cừu Di Vật Kiếm Tông – Dược Cốc",
+      "text": "Tại {place}, trưởng lão Tầm Kiếm Đường và Thải Chi Cốc đang chất vấn nhau về một tín vật ngọc bội thất lạc từ ba mươi năm trước. Vật chứng tưởng đã mất hóa ra đang nằm trong khay đồ cổ nơi góc phố.",
+      "log": "{root} chạm trán vụ huyết cừu di vật giữa Tầm Kiếm và Thải Chi tại {place}.",
+      "choices": [
+        {
+          "label": "Tìm lại tín vật thất lạc trả về đúng chủ để hóa giải hiềm khích (Thần hồn)",
+          "success": {
+            "text": "Tín vật nguyên vẹn trở về tay hai nhà, cởi bỏ nỗi nghi kỵ kéo dài ba mươi năm giữa kiếm đường và dược cốc."
+          },
+          "failure": {
+            "text": "Đồ cổ bị chủ sạp trộn lẫn, ngươi tìm chưa đúng miếng ngọc thật."
+          }
+        },
+        {
+          "label": "Ngồi cùng hai vị trưởng lão trao đổi tâm đắc kiếm thuật và dược lý (Ngộ tính)",
+          "success": {
+            "text": "Nhờ ngươi gợi chuyện công phu cũ, cơn giận của hai vị trưởng lão lắng xuống thành cuộc đàm đạo thú vị."
+          },
+          "failure": {
+            "text": "Hai vị trưởng lão mải nhắc chuyện cũ không để tâm tới lời ngươi."
+          }
+        },
+        {
+          "label": "Chào phép rút lui trước khi hai bên rút kiếm",
+          "success": {
+            "text": "Ngươi giữ lòng thanh tĩnh và tránh xa vòng xoáy ân oán của hai nhà."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_15": {
+      "title": "Tranh Cãi Cống Phẩm Chư Hầu Trung Môn",
+      "text": "Tại nghị sảnh {place}, đại biểu Củng Tinh Quán và Chân Kim Các đang phản đối mức cống phẩm khoáng thạch mới của Thiên Xu Tông. Sứ giả hai bên căng thẳng từng chữ trong khế ước phụ thuộc.",
+      "log": "{root} dự buổi tranh cãi cống phẩm trung môn tại {place}.",
+      "choices": [
+        {
+          "label": "Khuyên đôi bên định mức công bằng để giữ hòa khí chủ – thuộc (Đạo tâm)",
+          "success": {
+            "text": "Điều khoản miễn giảm theo sản lượng mùa vụ được hai bên chấp thuận, giữ vững danh nghĩa đồng minh mà không ép quẫn trung môn."
+          },
+          "failure": {
+            "text": "Phái đoàn chỉ đồng ý gia hạn một mùa để trình lại tông chủ."
+          }
+        },
+        {
+          "label": "Bày tỏ sự đồng cảm và ủng hộ tiếng nói các trung môn (Mị lực)",
+          "success": {
+            "text": "Chân Kim Các hết sức trân trọng sự ủng hộ của ngươi và tặng phần thù lao giám định thương vụ."
+          },
+          "failure": {
+            "text": "Vài trưởng lão trung môn ngại đụng chạm đại tông nên chỉ gật đầu xã giao."
+          }
+        },
+        {
+          "label": "Giữ im lặng quan sát cán cân thế lực mới",
+          "success": {
+            "text": "Ngươi nắm được những tuyến cung ứng trọng yếu mà các trung môn đang nắm giữ."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_16": {
+      "title": "Đại Hội Hiến Chương Tự Chủ Trung Môn",
+      "text": "Cờ của mười ba trung môn đồng loạt dựng cao quanh {place} trong Đại Hội Hiến Chương Tự Chủ do Phất Y Cốc và Chân Kim Các khởi xướng. Giới tu hành toàn cõi dõi theo xem liên minh mới có đủ bản lĩnh giữ quyền thông thương bình đẳng hay không.",
+      "log": "{root} dự Đại Hội Hiến Chương Tự Chủ Trung Môn tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra làm chứng nhân cho bản tuyên ngôn Thập Tam Các (Đạo tâm)",
+          "success": {
+            "text": "Tên ngươi được khắc vào danh sách nhân chứng tự chủ; khí thế đoàn kết của các trung môn cũng khơi mở đạo tâm ngươi."
+          },
+          "failure": {
+            "text": "Đoàn chủ tọa kín lịch tiếp khách, ngươi chỉ kịp ký tên ở sảnh ngoài."
+          }
+        },
+        {
+          "label": "Vận động mở thông hành lang thương mại pháp khí tự do (Mị lực)",
+          "success": {
+            "text": "Điều khoản giảm thuế pháp khí qua trạm trung môn được thông qua, thúc đẩy giao thương Chân Kim và mang lại phần thưởng hậu hĩnh."
+          },
+          "failure": {
+            "text": "Phe bảo thủ trì hoãn bỏ phiếu sang kỳ sau, chỉ đủ bù lộ phí đi lại."
+          }
+        },
+        {
+          "label": "Lùi sang bên thềm nhìn mười ba lá cờ cùng tung bay",
+          "success": {
+            "text": "Ngươi ghi nhận trọn vẹn cột mốc chuyển mình của thế lực trung môn trên đại lục."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_01": {
+      "title": "Hội Xuân Thịnh Thế Dưới Tán Tùng Cổ",
+      "text": "Giữa thời Đông Châu Thịnh Thế, quảng trường gần {place} treo đầy đèn lồng xanh và hương linh thảo thanh mát. Đệ tử Tùng Đào Cung bày sạp trao đổi dược tài giá mềm, còn các tán tu tụ họp luận đạo dưới bóng tùng ngàn năm.",
+      "log": "{root} dự hội xuân Đông Châu Thịnh Thế tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi tĩnh tọa đón mạch mộc khí mùa xuân đang dâng tràn (Đạo tâm)",
+          "success": {
+            "text": "Hơi thở hòa nhịp cùng mạch tùng xanh, tâm cảnh lắng sâu khiến tu vi tăng tiến rõ rệt."
+          },
+          "failure": {
+            "text": "Tiếng cười nói hội chợ làm phân tâm đôi chút, nhưng ngươi vẫn thu được luồng sinh khí dễ chịu."
+          }
+        },
+        {
+          "label": "Trao đổi dược liệu quý cùng dược sư Thải Chi Cốc (Ngộ tính)",
+          "success": {
+            "text": "Nhờ nhận ra gốc thảo mộc trăm năm lẫn trong sạp, ngươi mua được nhành thuốc quý giá hời."
+          },
+          "failure": {
+            "text": "Dược sư chỉ mỉm cười giảng sơ qua cách phân biệt lá non, tặng ngươi vài đồng tiền lộ phí."
+          }
+        },
+        {
+          "label": "Dạo qua phố chợ ngắm cảnh thái bình rồi tiếp tục hành trình",
+          "success": {
+            "text": "Bầu không khí an hòa của thịnh thế giúp lòng ngươi nhẹ nhõm suốt chặng đường sau."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_02": {
+      "title": "Phiên Chợ Hoàng Kim Kỷ Trung Nguyên",
+      "text": "Nhân Trung Nguyên Hoàng Kim Kỷ, phường thị quanh {place} mở hội giao thương lớn nhất thập kỷ. Thợ rèn Chân Kim Các và phù sư Thiên Xu Tông trưng bày khoáng tinh óng ánh dưới mái hiên cờ đỏ.",
+      "log": "{root} tham dự phiên chợ Hoàng Kim Kỷ tại {place}.",
+      "choices": [
+        {
+          "label": "Thẩm định quặng tinh tại quầy Chân Kim Các tìm bảo tài (Ngộ tính)",
+          "success": {
+            "text": "Ánh mắt tinh tường giúp ngươi chọn trúng khối tinh thiết ẩn hoa văn kim mạch."
+          },
+          "failure": {
+            "text": "Khối quặng chỉ là sắt thường, nhưng chủ quầy vẫn khen ngươi hiểu nghề."
+          }
+        },
+        {
+          "label": "Giúp chấp sự Thiên Xu Tông giữ trật tự khu đổi bùa (Khí vận)",
+          "success": {
+            "text": "Phiên chợ diễn ra suôn sẻ không một vụ tranh chấp; nha kiểm định thưởng hậu hĩnh."
+          },
+          "failure": {
+            "text": "Một vụ cãi vã nhỏ khiến ngươi mất nửa buổi hòa giải mới yên."
+          }
+        },
+        {
+          "label": "Thu thập tin tức thị trường các môn phái rồi rời chợ",
+          "success": {
+            "text": "Ngươi ghi nhớ biến động giá khoáng thạch và phù lục trong vùng trước khi lên đường."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_03": {
+      "title": "Góp Sức Dựng Thiên Thê Quan Tinh Đài",
+      "text": "Ngoài cổng {place}, thợ đá Thiên Xu Tông đang dựng giàn giáo cao ngất chuẩn bị xây Thiên Thê Quan Tinh Đài. Đốc công mở sổ quyên góp linh thạch từ đồng đạo bốn phương để khắc trận văn đón sao sớm hơn dự định.",
+      "log": "{root} ghé thăm công trường Thiên Thê Quan Tinh Đài tại {place}.",
+      "choices": [
+        {
+          "label": "Quyên góp 35 linh thạch trợ giúp đúc bệ sao (Thiện tâm)",
+          "success": {
+            "text": "Tên ngươi được khắc lên bia công đức chân tháp; chấp sự Thiên Xu Tông cúi chào trân trọng."
+          }
+        },
+        {
+          "label": "Kiểm tra góc nghiêng la bàn trận pháp giúp thợ xây (Ngộ tính)",
+          "success": {
+            "text": "Ngươi chỉnh lại sai số ba phân ở trụ góc đông; trận sư trưởng khen ngợi không ngớt."
+          },
+          "failure": {
+            "text": "Trụ đá hơi lệch nhẹ nhưng thợ cả vẫn cảm ơn thiện ý góp sức của ngươi."
+          }
+        },
+        {
+          "label": "Đứng dưới chân đài ngắm bản vẽ kỳ quan rồi rời đi",
+          "success": {
+            "text": "Ngươi chiêm ngưỡng quy mô hùng vĩ của công trình mới rồi lặng lẽ lên đường."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_04": {
+      "title": "Công Trường Vạn Dược Đan Lô Tùng Đào Cung",
+      "text": "Khói tùng thơm ngát bốc lên từ sân đúc lớn gần {place}, nơi Tùng Đào Cung đang nhóm lò thử nghiệm cho Vạn Dược Đan Lô vĩ đại. Nhiều đan sư bận rộn điều lửa trong khi xe chở linh thảo nối đuôi vào cổng.",
+      "log": "{root} tham gia trợ lực công trường Vạn Dược Đan Lô tại {place}.",
+      "choices": [
+        {
+          "label": "Góp 30 linh thạch mua than linh và giữ lửa đan lô (Đạo tâm)",
+          "success": {
+            "text": "Ngọn lửa xanh cháy đều suốt ba canh giờ; Tùng Đào Cung tặng ngươi viên đan đầu lò."
+          },
+          "failure": {
+            "text": "Hơi nóng hơi tạt ra ngoài nhưng số linh thạch góp vào vẫn giúp lò giữ nhịp."
+          }
+        },
+        {
+          "label": "Khảo sát đất ruộng quanh Tùng Gian Thành tìm mạch thảo dược (Ngộ tính)",
+          "success": {
+            "text": "Ngươi chỉ ra dải đất ẩm màu mỡ, được đan sư tặng thêm thảo dược bản địa."
+          },
+          "failure": {
+            "text": "Mạch đất hơi cạn, nhưng ngươi học thêm được cách xem thổ nhưỡng trồng thuốc."
+          }
+        },
+        {
+          "label": "Nghỉ chân dưới hiên tùng hít thở hương thuốc rồi tiếp tục đi",
+          "success": {
+            "text": "Mùi thuốc thanh mát khiến thần thức ngươi tỉnh táo hẳn lên."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_05": {
+      "title": "Tuần Tra Công Trường Nam Hải Cự Đê",
+      "text": "Sóng bạc đập ầm ầm vào hàng cọc đá khổng lồ dọc bến {place}, nơi Thúy Vi Tông đang thi công Nam Hải Cự Đê. Đốc công bến cảng kêu gọi tu sĩ qua đường tiếp sức đóng cọc chắn sóng trước mùa gió chướng.",
+      "log": "{root} thị sát và trợ giúp công trường Nam Hải Cự Đê tại {place}.",
+      "choices": [
+        {
+          "label": "Góp 40 linh thạch mua đá hoa cương gia cố chân đê",
+          "success": {
+            "text": "Chân đê được đắp vững chắc trước triều cường; Thúy Vi Tông trọng thưởng vật liệu biển."
+          }
+        },
+        {
+          "label": "Dùng linh lực vác đá lấp khe hở giữa cơn thủy triều (Căn cốt)",
+          "success": {
+            "text": "Từng khối đá nặng được đặt khít khao giữa sóng dữ, rèn luyện gân cốt ngươi thêm dẻo dai."
+          },
+          "failure": {
+            "text": "Sóng lớn xô trượt một tảng đá, ngươi hơi trầy xước nhưng vẫn giữ được đoạn kè."
+          }
+        },
+        {
+          "label": "Đứng trên cầu cảng quan sát thước đo thủy triều rồi rời đi",
+          "success": {
+            "text": "Gió biển thổi tan mỏi mệt, giúp tâm trí ngươi thư thái dọc đường ven hải."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_06": {
+      "title": "Cứu Hạn Giữa Sa Mạc Tây Cương",
+      "text": "Nắng cháy làm mặt đất quanh {place} nứt toác từng vệt trắng muối. Giếng cổ cạn trơ đáy, dân làng xếp hàng chờ nước trong khi lái buôn sa mạc rao bán dược thảo với giá cắt cổ.",
+      "log": "{root} ứng phó Tây Cương Đại Hạn tại {place}.",
+      "choices": [
+        {
+          "label": "Lập đàn dẫn thủy khí ngưng sương xuống ruộng khô (Thần hồn)",
+          "success": {
+            "text": "Mây mỏng tụ lại đổ xuống trận mưa dịu mát, thấm ướt đất nứt và lắng dịu tâm ma."
+          },
+          "failure": {
+            "text": "Chỉ gom được lớp sương mỏng ban mai, nhưng bà con vẫn cảm kích tấm lòng ngươi."
+          }
+        },
+        {
+          "label": "Bỏ 30 linh thạch mua lương thảo và thuốc giải nhiệt phát chẩn",
+          "success": {
+            "text": "Đoàn xe cứu tế tới kịp lúc giúp Trấn Sa Đường giữ vững lòng dân qua mùa khô."
+          }
+        },
+        {
+          "label": "Thu mua dược thảo tồn kho bán lại kiếm lời (Khí vận)",
+          "success": {
+            "text": "Ngươi chớp thời cơ giá khan hiếm, thu về món lợi kha khá giữa cơn bão giá."
+          },
+          "failure": {
+            "text": "Giá chợ chợt chững lại khiến ngươi chỉ thu hồi được vốn liếng ít ỏi."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_07": {
+      "title": "Xe Tiếp Tế Qua Vùng Xích Địa Tam Niên Hạn",
+      "text": "Khói bụi cuộn mù trên con đường dẫn vào {place} giữa Xích Địa Tam Niên Hạn. Một đoàn xe chở nước và dược thảo của Cửu Cao Phái đang loay hoay sửa bánh gãy trước khi trời tối.",
+      "log": "{root} tiếp sức đoàn xe cứu hạn tại {place}.",
+      "choices": [
+        {
+          "label": "Góp 35 linh thạch thuê xe thay thế và hộ tống đoàn cứu trợ",
+          "success": {
+            "text": "Hàng cứu tế về trạm an toàn; chấp sự Thiên Xu Tông gửi biếu ngươi bó thảo dược quý."
+          }
+        },
+        {
+          "label": "Dùng thần thức dò tìm mạch nước ngầm dưới khe đá khô (Đạo tâm)",
+          "success": {
+            "text": "Mạch suối mát phun lên từ tầng đá sâu, giải cơn khát cho cả trạm nghỉ."
+          },
+          "failure": {
+            "text": "Đất đá quá khô nứt khiến nước rỉ ra ít ỏi, song vẫn giúp đoàn xe cầm cự."
+          }
+        },
+        {
+          "label": "Mua rẻ vật tư từ những hộ bỏ ruộng rồi rời đi (Ngộ tính)",
+          "success": {
+            "text": "Ngươi thu gom được ít hàng tồn giá thấp trước khi chuyển sang vùng khác."
+          },
+          "failure": {
+            "text": "Không tìm được món nào đáng giá nên ngươi sớm quay gót."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_08": {
+      "title": "Điều Giải Dân Biến Thuế Linh Thạch",
+      "text": "Trước cổng nha thu thuế tại {place}, đám đông thương nhân và đệ tử ngoại môn tụ tập phản đối khoản phụ thu cuối năm. Hai bên đang giằng co căng thẳng bên những sọt hàng bị niêm phong.",
+      "log": "{root} tham gia hòa giải dân biến thuế linh thạch tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra điều giải hai bên theo lệ công bằng (Mị lực)",
+          "success": {
+            "text": "Lời phân giải hợp tình hợp lý giúp nha thu thuế đồng ý hoãn phụ thu tới sang xuân."
+          },
+          "failure": {
+            "text": "Đám đông tạm giải tán trong ấm ức, nhưng không xảy ra xô xát đổ máu."
+          }
+        },
+        {
+          "label": "Bảo vệ đoàn xe chở lương thuế trước toán người quá khích (Căn cốt)",
+          "success": {
+            "text": "Ngươi đẩy lui kẻ kích động mà không gây thương vong; chấp sự Thiên Xu Tông thưởng hậu."
+          },
+          "failure": {
+            "text": "Đòn gậy sượt qua vai khiến ngươi mất chút khí huyết mới giữ được xe hàng."
+          }
+        },
+        {
+          "label": "Ngồi yên trong quán trà nghe ngóng đầu mối ẩn sau vụ náo loạn",
+          "success": {
+            "text": "Qua lời bàn tán bên chén trà, ngươi nắm được danh tính những kẻ giật dây vùng Ngọc Hành Sơn."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_09": {
+      "title": "Biến Động Trên Đèo Kinh Trập Sơn",
+      "text": "Dọc hẻm núi sương mù gần {place}, một đoàn thương buôn dược thảo bị toán nghĩa quân địa phương chặn lại đòi kiểm hóa. Không khí trên đèo đặc quánh mùi thép lạnh và bùa nổ.",
+      "log": "{root} xử lý vụ chặn đèo biên cảnh tây nam gần {place}.",
+      "choices": [
+        {
+          "label": "Ra tay đánh tan đám cướp trà trộn, mở đường cho thương đội (Căn cốt)",
+          "success": {
+            "text": "Đám kích động tháo chạy tán loạn; thương đội mở lối an toàn và tặng ngươi bảo tài phòng thân."
+          },
+          "failure": {
+            "text": "Đụng độ kịch liệt khiến ngươi hao tổn khí huyết trước khi toán chặn đường rút lui."
+          }
+        },
+        {
+          "label": "Thương lượng trực tiếp với đầu lĩnh địa phương giữ yên lối đèo (Đạo tâm)",
+          "success": {
+            "text": "Khí độ điềm tĩnh khiến đầu lĩnh hạ đao, hứa không quấy nhiễu xe thuốc Xuyên Lâm Môn nữa."
+          },
+          "failure": {
+            "text": "Thương lượng bất thành nên đèo vẫn phải đóng thêm vài ngày."
+          }
+        },
+        {
+          "label": "Men theo đường mòn sườn núi vòng qua chốt chặn trong im lặng",
+          "success": {
+            "text": "Ngươi lặng lẽ vượt đèo an toàn trước khi bóng tối buông xuống."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_10": {
+      "title": "Giảng Đàn Đẩu Bính Kiếm Ý Tại Trung Nguyên",
+      "text": "Trước võ đài đá trắng tại {place}, môn nhân Thiên Xu Tông dựng bia khắc đồ hình Đẩu Bính Kinh mới sáng chế, mở buổi luận kiếm công khai cho người hữu duyên quan sát kiếm lộ bảy sao.",
+      "log": "{root} dự giảng đàn Đẩu Bính Kinh tại {place}.",
+      "choices": [
+        {
+          "label": "Lĩnh hội đồ hình thất tinh chuyển động theo chu thiên (Ngộ tính)",
+          "success": {
+            "text": "Đường kiếm xoay như chuôi Bắc Đẩu lóe sáng trong thức hải, giúp tu vi tăng mạnh."
+          },
+          "failure": {
+            "text": "Biến hóa bảy sao còn hơi rối rắm, nhưng ngươi vẫn ghi nhớ được nhịp khởi kiếm."
+          }
+        },
+        {
+          "label": "Lên đài giao thủ vài chiêu thử nghiệm thân pháp (Căn cốt)",
+          "success": {
+            "text": "Sau ba mươi hiệp cọ xát, khí lực và độ nhạy kiếm chiêu của ngươi tiến bộ rõ rệt."
+          },
+          "failure": {
+            "text": "Bị kiếm khí làm xước nhẹ cổ tay nhưng đổi lại nhiều kinh nghiệm thực chiến."
+          }
+        },
+        {
+          "label": "Chép lại phần chú giải phổ thông lên thẻ trúc rồi cáo từ",
+          "success": {
+            "text": "Những ghi chú ngắn gọn giúp ngươi thông suốt thêm vài điểm nghi hoặc cũ."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_11": {
+      "title": "Diễn Trận Sương Liên Tại Bắc Phương",
+      "text": "Trên mặt hồ đóng băng gần {place}, các đệ tử Băng Tâm Các đang diễn luyện Sương Liên Trận Kinh mới sáng chế: từng cánh hoa băng kết tinh giữa không trung tỏa ra hàn ý thanh khiết.",
+      "log": "{root} quan sát diễn trận Sương Liên Trận Kinh tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa thần thức cảm ứng kết cấu hoa băng (Thần hồn)",
+          "success": {
+            "text": "Hàn khí tinh thuần quét sạch tạp niệm, giúp tu vi ngươi đột phá thêm một đoạn dài."
+          },
+          "failure": {
+            "text": "Luồng khí lạnh hơi buốt phế phủ nhưng vẫn giúp đầu óc ngươi sáng suốt hơn."
+          }
+        },
+        {
+          "label": "Xin giao đấu nhẹ để thử sức chống chịu hàn trận (Đạo tâm)",
+          "success": {
+            "text": "Giữa vòng sương lạnh, đạo tâm vững vàng giúp ngươi đứng trụ trọn vẹn và nhận đan tặng."
+          },
+          "failure": {
+            "text": "Hơi lạnh xuyên áo khiến ngươi lui bước sớm, nhưng vẫn học được cách hóa giải hàn khí."
+          }
+        },
+        {
+          "label": "Sưởi tay bên lò than ven bờ lặng lẽ ngắm tuyết rơi",
+          "success": {
+            "text": "Cảnh tuyết trắng yên bình xua tan mọi phiền muộn tích tụ bấy lâu."
+          }
+        }
+      ]
+    },
+    "ev_a5_era_12": {
+      "title": "Tĩnh Tọa Đón Triều Linh Khí Thiên Địa",
+      "text": "Linh khí thiên địa quanh {place} đang dâng trào như sương ngũ sắc sau đợt chuyển biến đại mạch. Mặt đất ấm áp ngân vang nhịp thở cổ xưa của núi sông—thời cơ nghìn năm có một để bế quan hấp thu.",
+      "log": "{root} tĩnh tọa đón triều linh khí thiên địa tại {place}.",
+      "choices": [
+        {
+          "label": "Vận chuyển chu thiên hòa nhịp cùng triều linh khí (Đạo tâm)",
+          "success": {
+            "text": "Linh khí tinh thuần cuồn cuộn đổ vào đạo nguyên, đẩy tu vi tiến vọt một bước lớn."
+          },
+          "failure": {
+            "text": "Luồng khí quá mạnh buộc ngươi phải thu công sớm, song vẫn tích lũy được phần lớn."
+          }
+        },
+        {
+          "label": "Dùng triều linh khí rèn giũa gân cốt và kinh lạc (Căn cốt)",
+          "success": {
+            "text": "Thân thể như được tắm trong suối ấm, gân xương rắn rỏi và linh lực dồi dào hẳn lên."
+          },
+          "failure": {
+            "text": "Sóng khí va đập làm tức ngực đôi chút, nhưng thân thể vẫn dẻo dai hơn trước."
+          }
+        },
+        {
+          "label": "Thả lỏng tâm thần để gió linh khí rửa sạch mệt mỏi đường xa",
+          "success": {
+            "text": "Cơ thể nhẹ bẫng giữa làn sương linh khí thanh khiết."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_01": {
+      "title": "Đêm Vạn Thú Hành Hương Qua Hẻm Núi",
+      "text": "Sương chiều vừa buông quanh {place}, đất rừng rung nhẹ dưới bước chân hàng trăm linh lộc, bạch hạc và báo sương đang nối đuôi nhau hướng về sơn mạch linh khí trong kỳ Vạn Thú Triều Thánh. Phía bìa rừng có vài toán thợ săn lén căng lưới bắt thú non.",
+      "log": "{root} gặp đoàn Vạn Thú Triều Thánh tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức dẫn đường và đuổi toán thợ săn (Thần hồn)",
+          "success": {
+            "text": "Luồng thần thức ôn hòa mở lối an toàn qua hẻm đá; bầy hạc thả xuống cọng lông linh trước khi bay khuất, và bầy thú kéo đi bình yên."
+          },
+          "failure": {
+            "text": "Bầy thú giật mình chạy tản mất, ngươi chỉ kịp gỡ vài chiếc bẫy thô."
+          }
+        },
+        {
+          "label": "Lén vây bắt một ổ thú non lạc đàn cuối hàng (Căn cốt)",
+          "success": {
+            "text": "Ngươi nhanh tay thu được một quả trứng linh thú quý còn ấm, song tiếng gầm báo động vang dội khắp sườn núi."
+          },
+          "failure": {
+            "text": "Một đầu sơn báo quay lại quất đuôi khiến ngươi lùi bước tay không."
+          }
+        },
+        {
+          "label": "Ngồi yên bên tảng đá ngắm đàn thú lướt qua dưới ánh trăng",
+          "success": {
+            "text": "Hơi thở an tĩnh hòa nhịp cùng bầy linh thú giúp ngươi nhặt được vài gốc linh thảo vừa nảy mầm theo dấu chân thú."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_02": {
+      "title": "Săn Mảnh Tinh Thiết Vừa Rơi Nóng Hổi",
+      "text": "Một vệt lửa xanh bạc vừa xé ngang bầu trời gần {place}, rơi rầm xuống khe núi tạo thành làn khói kim khí bốc nghi ngút. Đệ tử Thối Tinh Môn và nhiều tán tu đang đổ xô về phía hố sao rơi.",
+      "log": "{root} tìm kiếm mảnh sao tinh thiết gần {place}.",
+      "choices": [
+        {
+          "label": "Cùng thợ rèn Thối Tinh Môn lập ranh chia mảnh sao công bằng (Ngộ tính)",
+          "success": {
+            "text": "Bản vẽ chia hố sao rõ ràng tránh được ẩu đả; chưởng lò cảm tạ bằng một phôi tinh thiết rèn sẵn và mời giao hảo."
+          },
+          "failure": {
+            "text": "Đám đông xô đẩy làm lệch thước đo khiến việc phân chia dở dang."
+          }
+        },
+        {
+          "label": "Lao xuống hố nóng đoạt lõi tinh thiết trước khi người khác tới (Khí vận)",
+          "success": {
+            "text": "Ngươi chộp gọn khối tinh thiết rực sáng giữa tâm hố rồi lẩn mất vào sương đêm, để lại lời đồn về kẻ độc chiếm sao rơi."
+          },
+          "failure": {
+            "text": "Nhiệt khí hố sao bật ngược bỏng tay khiến ngươi phải buông mảnh quặng."
+          }
+        },
+        {
+          "label": "Nhặt dăm vụn tinh thiết văng rải rác ngoài vành núi",
+          "success": {
+            "text": "Không tranh đoạt nơi tâm hố, ngươi vẫn thu được một túi mảnh sắt sao nguội đủ bán lấy lộ phí."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_03": {
+      "title": "Thử Tiếng Đàn Tại Nhã Hội Cầm Kỳ Thi Họa",
+      "text": "Đình gỗ bên {place} treo đầy tranh thủy mặc, bàn cờ ngọc và những cây đàn bảy dây chuẩn bị cho Thiên Hạ Cầm Kỳ Thi Họa Hội. Các cầm sư Vạn Hác Viện và sứ giả Phượng Minh đang mời khách qua đường thử một khúc nhập tịch.",
+      "log": "{root} góp mặt tại tiền hội Cầm Kỳ Thi Họa ở {place}.",
+      "choices": [
+        {
+          "label": "Hòa âm nhẹ nhàng kết nối cầm khúc hai miền (Mị lực)",
+          "success": {
+            "text": "Tiếng hòa âm êm ái khiến cả hai chiếu đàn đồng thanh tán thưởng; đạo tâm ngươi cũng lắng dịu theo điệu nhạc."
+          },
+          "failure": {
+            "text": "Nhịp phách hơi chệch ở đoạn chuyển cung, nhưng chủ hội vẫn mỉm cười rót trà."
+          }
+        },
+        {
+          "label": "Thách đấu một ván cờ sắc bén trên chiếu cao (Ngộ tính)",
+          "success": {
+            "text": "Nước cờ cắt mạch táo bạo giúp ngươi thắng nửa quân, khiến các kỳ thủ bàn tán xôn xao đầy hiếu thắng."
+          },
+          "failure": {
+            "text": "Đối thủ thu gọn góc cờ khiến ngươi thua cuộc trong gang tấc."
+          }
+        },
+        {
+          "label": "Thưởng trà nghe khúc đàn chiều ngoài mái hiên",
+          "success": {
+            "text": "Chiều tàn bên tiếng đàn nhẹ nhàng xua tan mệt mỏi đường xa và mang lại lá phù bình tâm làm kỷ niệm."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_04": {
+      "title": "Đồng Hành Cùng Đoàn Bách Dược Y Đạo",
+      "text": "Ngoài cổng {place}, cờ chữ thập thảo dược của đoàn Bách Dược Y Đạo đang dựng trại phát chẩn giữa mùa chướng khí. Một vị đan sư trẻ loay hoay phân loại rễ thuốc trong khi lái buôn bên cạnh chực mua vét lô đan dược cứu trợ.",
+      "log": "{root} tham gia trại thuốc Bách Dược Y Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Phụ sắc thuốc và kết ước hộ tống đoàn thuốc bắc nam (Đạo tâm)",
+          "success": {
+            "text": "Đoàn thuốc vượt qua cơn khốn đốn kịp phát chẩn cho hàng trăm bệnh nhân; đan sư tặng ngươi một viên Hồi Xuân Đan quý."
+          },
+          "failure": {
+            "text": "Lửa lò hơi quá tay làm cháy mất một mẻ sắc thảo dược."
+          }
+        },
+        {
+          "label": "Mua sỉ lô thảo dược quý giá rẻ từ thương lái bên lề (Mị lực)",
+          "success": {
+            "text": "Ngươi ép giá được bó linh thảo trăm năm tuổi, nhưng các y tu quanh trại nhìn theo đầy bất mãn vì nguồn thuốc bị rút bớt."
+          },
+          "failure": {
+            "text": "Thương lái bị y tu đuổi khỏi trại trước khi kịp giao hàng."
+          }
+        },
+        {
+          "label": "Góp chút sức vận chuyển nước suối sạch và hỏi thăm dược tính",
+          "success": {
+            "text": "Vị y tu già chỉ cho ngươi vài mẹo giải đan độc và tặng một nắm lá thuốc mang theo phòng thân."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_05": {
+      "title": "Dự Giảng Đường Vô Danh Tán Tu Thư Viện",
+      "text": "Trước sân {place}, mấy dãy bàn gỗ mộc ken đặc tán tu mặc áo vải đang tranh luận sôi nổi quanh những bản chép tay chú giải công pháp. Một vị học giả râu bạc mời ngươi góp ý về việc mở kho sách chung.",
+      "log": "{root} tham gia buổi lập Vô Danh Tán Tu Thư Viện tại {place}.",
+      "choices": [
+        {
+          "label": "Góp vốn chép sách và bảo vệ quyền đọc tự do (Ngộ tính)",
+          "success": {
+            "text": "Chú giải sắc bén của ngươi được đưa vào tủ sách đầu tiên; ánh nhìn bỗng sáng ra một nút thắt trên Đạo Đồ."
+          },
+          "failure": {
+            "text": "Lập luận chưa đủ thuyết phục nhưng thiện chí góp sách vẫn được ghi nhận."
+          }
+        },
+        {
+          "label": "Báo mật cho giám sát tông môn tới kiểm tra thư viện (Mị lực)",
+          "success": {
+            "text": "Quan giám sát hài lòng thưởng ngươi linh thạch, song giới tán tu quanh thư viện lắc đầu thở dài trước cảnh kiểm duyệt."
+          },
+          "failure": {
+            "text": "Các học sĩ nhanh tay tản sách đi trước khi đội kiểm tra tới nơi."
+          }
+        },
+        {
+          "label": "Ngồi cuối lớp nghe giảng và ghi chép vài dòng tâm đắc",
+          "success": {
+            "text": "Buổi giảng mộc mạc giúp ngươi chỉnh đốn lại căn cơ tu hành và nghe thêm vài tin đồn cổ tích."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_06": {
+      "title": "Thử Lửa Tại Cửu Châu Đấu Đan Đại Điển",
+      "text": "Khói dược thơm lừng bốc lên từ hàng chục đan lô đồng đặt giữa quảng trường {place} trước thềm Cửu Châu Đấu Đan Đại Điển. Ban chủ khảo đang tuyển người tham dự vòng sơ khảo điều hòa hỏa hầu.",
+      "log": "{root} dự vòng đấu đan tại {place}.",
+      "choices": [
+        {
+          "label": "Trổ tài khống hỏa luyện thành đan sạch và chia sẻ đan phương (Ngộ tính)",
+          "success": {
+            "text": "Viên Tĩnh Tâm Đan tròn trịa không tỳ vết khiến ban giám khảo đồng loạt vỗ tay; công thức mới lập tức được chép phổ biến."
+          },
+          "failure": {
+            "text": "Mẻ đan hơi khét cạnh vì gió thổi bất ngờ, đành dừng ở vòng loại."
+          }
+        },
+        {
+          "label": "Vạch trần hoặc bày trò ép đối thủ dùng đá trợ hỏa (Thần hồn)",
+          "success": {
+            "text": "Trận cãi vã quanh hỏa thạch bùng nổ khiến giải đấu bị đình hoãn, nhưng ngươi kịp thu lời từ số thảo dược giữ tay."
+          },
+          "failure": {
+            "text": "Lời tố giác thiếu bằng chứng khiến ngươi bị mời khỏi khu vực lò."
+          }
+        },
+        {
+          "label": "Đứng ngoài xem cao thủ luyện đan và mua ít thuốc thừa giá rẻ",
+          "success": {
+            "text": "Ngươi học lỏm được cách lắng tâm trước khi dùng đan và mua được nắm linh thảo tươi giá hời."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_07": {
+      "title": "Mặc Cả Dưới Ánh Đèn Xanh Quỷ Phiên",
+      "text": "Nửa đêm gần {place}, dãy lều vải đen treo đèn lồng ma trơi bỗng mọc lên trong sương mù—Hắc Thị Quỷ Phiên đã mở. Người bán hàng đều đeo mặt nạ gỗ, bày đầy bảo khí sứt mẻ, cổ phù và hộp gỗ không rõ lai lịch.",
+      "log": "{root} bước vào Hắc Thị Quỷ Phiên gần {place}.",
+      "choices": [
+        {
+          "label": "Thương lượng cùng chưởng phiên loại bỏ hàng cấm huyết tế (Đạo tâm)",
+          "success": {
+            "text": "Chủ phiên đồng ý gạt bỏ đồ tà ám và đổi lại trao cho ngươi một lá phù hộ thân cổ chính tông."
+          },
+          "failure": {
+            "text": "Gã đeo mặt nạ cười nhạt rồi kéo mũ biến mất vào màn sương."
+          }
+        },
+        {
+          "label": "Mặc cả sâu mua đứt một rương cổ vật vô chủ trong góc tối (Khí vận)",
+          "success": {
+            "text": "Trong rương là một kiện pháp bảo phong trần còn nguyên linh văn, dù nguồn gốc mờ ám khiến giới buôn xôn xao."
+          },
+          "failure": {
+            "text": "Mở rương ra chỉ thấy toàn sỏi đá yểm bùa xám ngắt."
+          }
+        },
+        {
+          "label": "Dạo qua các sạp bán tin đồn và đổi chút lộ phí nhỏ",
+          "success": {
+            "text": "Trong tiếng thì thầm chợ đêm, ngươi thu được tin mật về các tuyến thương lộ và nhặt thêm vài linh thạch lẻ."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_08": {
+      "title": "Đáp Thuyền Nhỏ Ra Hải Thị Kính Đảo",
+      "text": "Ngoài bến {place}, mặt biển bỗng phản chiếu ánh cầu vồng ngược chiều khi vách đá thủy tinh của Hải Thị Kính Đảo nhô lên sau sáu mươi năm lặn mất. Thuyền phu Bình Thủy Môn đang gõ chèo hỏi ai dám theo sương ra đảo.",
+      "log": "{root} đáp thuyền ra Hải Thị Kính Đảo từ {place}.",
+      "choices": [
+        {
+          "label": "Ghi chép chuẩn xác luồng nước xoáy giúp vẽ hải đồ đảo kính (Ngộ tính)",
+          "success": {
+            "text": "Bản hải đồ thủy văn hoàn chỉnh giúp cả đoàn cập bờ an toàn; ngươi thoáng ngộ ra nét Thủy Đạo trong bóng gương mặt nước."
+          },
+          "failure": {
+            "text": "Sương biển đặc quánh che mờ la bàn khiến thuyền phải quay mũi sớm."
+          }
+        },
+        {
+          "label": "Chèo tách đoàn bẩy một khối ngọc gương cổ trước khi triều dâng (Thân thể)",
+          "success": {
+            "text": "Khối ngọc gương cực phẩm rời vách kèm tiếng rạn trận pháp vang dội khắp vịnh biển."
+          },
+          "failure": {
+            "text": "Sóng phản lực hất ngươi ngã xuống boong thuyền ướt sũng."
+          }
+        },
+        {
+          "label": "Ngồi mũi thuyền ngắm ánh cầu vồng và nhặt ngọc trai dạt bờ",
+          "success": {
+            "text": "Ánh sáng ảo ảnh trên mặt nước đem lại một lá phù hộ thân và chút cảm ngộ thanh tĩnh."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_09": {
+      "title": "Tranh Luận Tại Diễn Đàn Tân Đạo Thống",
+      "text": "Trên thạch đài {place}, học giả từ các đại tông đang mở cuộc biện luận tiền trạm cho Tân Đạo Thống Biện Luận—một bên nhấn mạnh quy củ trận đồ, bên kia đề cao linh cảm ngũ hành tự nhiên.",
+      "log": "{root} phát biểu tại diễn đàn Tân Đạo Thống ở {place}.",
+      "choices": [
+        {
+          "label": "Trình bày phép dung hợp ngũ hành làm cầu nối hai phe (Ngộ tính)",
+          "success": {
+            "text": "Luận điểm sắc sảo thuyết phục cả hai phái gật đầu; ngươi lĩnh hội thêm một điểm nhánh trên Đạo Đồ."
+          },
+          "failure": {
+            "text": "Lời biện giải còn non nớt khiến các trưởng lão chỉ lắc đầu bỏ qua."
+          }
+        },
+        {
+          "label": "Đứng hẳn về một phe công kích kịch liệt học thuyết đối phương (Đạo tâm)",
+          "success": {
+            "text": "Lời lẽ sắc lẹm áp đảo đối thủ trên đài nhưng cũng đào sâu ranh giới chia rẽ giữa hai trường phái."
+          },
+          "failure": {
+            "text": "Bị đối phương phản bác ngược giữa đám đông khiến đạo tâm dao động."
+          }
+        },
+        {
+          "label": "Lắng nghe các bậc tiền bối biện luận từ hàng ghế sau",
+          "success": {
+            "text": "Nghe tranh luận suốt buổi giúp ngươi gạn đục khơi trong, tăng tiến tu vi nhẹ nhàng."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_10": {
+      "title": "Tôi Luyện Dưới Cột Độ Kiếp Thần Quang",
+      "text": "Từ đỉnh Liệt Khuyết Phong xa xa, một cột hào quang vàng lôi xé mây rọi xuống khắp vùng quanh {place}. Áp lực thiên uy khiến cây cỏ rạp xuống, nhưng lại chứa luồng linh khí tinh thuần hiếm có.",
+      "log": "{root} đứng dưới ánh Độ Kiếp Thần Quang tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi trần giữa sân đón tia lôi kim tôi luyện kinh mạch (Căn cốt)",
+          "success": {
+            "text": "Tia lôi quang dịu nhẹ rửa sạch tạp chất trong kinh mạch, đẩy tu vi tiến vọt và xua tan tâm ma."
+          },
+          "failure": {
+            "text": "Lôi uy quá mạnh đánh bật ngươi lăn vào hành lang, khí huyết rúng động."
+          }
+        },
+        {
+          "label": "Dựng phù che chắn và gom đan dược dự phòng cho đồng đạo (Thần hồn)",
+          "success": {
+            "text": "Ngươi bảo vệ an toàn các tu sĩ trẻ khỏi dư chấn lôi quang và nhận được viên Huyết Khí Đan phòng thân."
+          },
+          "failure": {
+            "text": "Áp lực sét đánh rung vỡ lá bùa chắn khiến ngươi hao tổn tinh thần."
+          }
+        },
+        {
+          "label": "Khép cửa sổ tĩnh tọa điều tức tránh mũi nhọn thiên uy",
+          "success": {
+            "text": "Không mạo hiểm đón sét, ngươi vẫn hấp thu được dư khí trong lành len qua khe cửa."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_11": {
+      "title": "Lắng Nghe Cổ Kiếm Trủng Ngân Vang Nửa Đêm",
+      "text": "Đêm khuya thanh vắng gần {place}, mọi thanh kiếm sắt lẫn phi kiếm trong vỏ bỗng đồng loạt rung nhẹ như đáp lời một tiếng ngân sâu thẳm vọng ra từ lòng đất.",
+      "log": "{root} nghe tiếng Cửu Thiên Kiếm Minh tại {place}.",
+      "choices": [
+        {
+          "label": "Mở vỏ kiếm hòa nhịp cùng kiếm ý cổ nhân hai miền (Ngộ tính)",
+          "success": {
+            "text": "Tiếng kiếm hòa điệu mở ra một tia lĩnh ngộ Kiếm Đạo sắc bén, giúp các kiếm tu chung quanh hiểu ý nhau hơn."
+          },
+          "failure": {
+            "text": "Kiếm khí cổ quá sắc khiến cổ tay ngươi tê rần, đành tra kiếm vào vỏ."
+          }
+        },
+        {
+          "label": "Đạp đá giành vị trí tâm điểm kiếm âm với đối thủ (Can đảm)",
+          "success": {
+            "text": "Đoạt được phiến đá đầu nguồn, ngươi rút ra thanh cổ kiếm gỉ nhưng sắc bén giữa ánh nhìn hằn học của đối phương."
+          },
+          "failure": {
+            "text": "Kiếm khí đối thủ chặn mũi khiến ngươi mất đà lùi lại."
+          }
+        },
+        {
+          "label": "Giữ nguyên kiếm trong vỏ và tĩnh tâm cảm nhận kim khí",
+          "success": {
+            "text": "Nghe âm kiếm qua lớp vỏ gỗ giúp thần thức thêm tỉnh táo và tu vi tiến nhẹ."
+          }
+        }
+      ]
+    },
+    "ev_a5_phen_12": {
+      "title": "Thả Đèn Hoa Đăng Bách Niên Dưới Trời Cửu Châu",
+      "text": "Khắp mái ngói và bến nước {place}, hàng ngàn ngọn Hoa Đăng Bách Niên đang được thắp sáng chuẩn bị bay lên bầu trời đêm đánh dấu tròn một trăm năm kỷ nguyên. Người qua đường trao nhau bút mực để viết lời nguyện ước.",
+      "log": "{root} thả Hoa Đăng Bách Niên tại {place}.",
+      "choices": [
+        {
+          "label": "Viết lời cầu hòa bình giữa bảy đại tông và thả đèn lên cao (Đạo tâm)",
+          "success": {
+            "text": "Ngọn đèn bay cao hòa vào dải ngân hà hoa đăng; tâm ma tan biến hẳn và các tu sĩ quanh sân đồng loạt chắp tay đáp lễ."
+          },
+          "failure": {
+            "text": "Gió đêm thổi chao đảo khiến ngọn đèn bay chậm hơn, song ánh sáng vẫn rực rỡ."
+          }
+        },
+        {
+          "label": "Viết tên cố nhân đã khuất và lặng lẽ thả đèn trôi theo mặt nước (Mị lực)",
+          "success": {
+            "text": "Đoàn người đứng lặng tưởng niệm cùng ngươi bên bến nước; tấm lòng thành đem lại sự kính trọng của môn phái địa phương."
+          },
+          "failure": {
+            "text": "Dòng nước chảy xiết kéo chiếc đèn trôi khuất sau cầu đá."
+          }
+        },
+        {
+          "label": "Nhận một chiếc hoa đăng miễn phí từ trạm lễ và thả lên trời đêm",
+          "success": {
+            "text": "Ánh đèn ấm áp giữa đêm xuân mang lại niềm an yên và chút linh thạch chúc phúc từ hội chợ."
+          }
+        }
+      ]
     }
   }
 }

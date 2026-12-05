@@ -1,0 +1,3925 @@
+{
+  "schema_version": 1,
+  "pack_id": "act5_geopolitical_events",
+  "events": [
+    {
+      "id": "swe_geo_01_thunder_sword_ridge_war",
+      "year": 1215,
+      "season": 2,
+      "sect": "lac_ha",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_thunder_sword_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hòa Ước Lôi Kiếm Lĩnh: Lạc Hà Và Thính Vũ Bãi Binh",
+          "headline_en": "Thunder-Sword Ridge Accord: Sunset-Cloud and Listening-Rain Stand Down",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "relation": "truce",
+                "attitude_delta": 14
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": 14
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "good_kind": "ore",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_01_thunder_sword_truce"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-01-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thinh_vu"
+            ],
+            "place": 207,
+            "text_vi": "Thu năm 1215, trước nguy cơ xung đột biên giới dọc Trường Hà Mạch và Lôi Kiếm Lĩnh, sứ giả Lạc Hà Tông và Thính Vũ Lâu đã ký hòa ước đình chiến kịp thời, chia đều hạn ngạch khoáng mạch và mở tuyến giao thương linh khoáng.",
+            "text_en": "In autumn 1215, on the brink of a border clash across Long River Vein and Thunder-Sword Ridge, envoys of Sunset-Cloud Sect and Listening-Rain Tower sealed a timely truce, partitioning mining quotas and opening a stabilized spirit-ore corridor."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_thunder_sword_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Chiến Hỏa Lôi Kiếm Lĩnh: Lạc Hà Và Thính Vũ Khai Chiến",
+          "headline_en": "Thunder-Sword Ridge Escalation: Sunset-Cloud and Listening-Rain Clash in Force",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "lac_ha",
+                "defender": "thinh_vu",
+                "goal_kind": "border_clash",
+                "place": 207
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": -30
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "artifact",
+                "delta": 0.12,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thinh_vu",
+                "good_kind": "ore",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 207,
+                "d_density": -0.04,
+                "push": {
+                  "kim": 0.03
+                },
+                "cause": "Thunder-Sword Ridge border clash"
+              }
+            ],
+            "set_world_flags": [
+              "geo_01_thunder_sword_war",
+              "geo_01_thunder_sword_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-01-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thinh_vu"
+            ],
+            "place": 207,
+            "text_vi": "Thu năm 1215, tranh chấp Lôi Kiếm Lĩnh bùng phát thành chiến sự biên giới dữ dội giữa Lạc Hà Tông và Thính Vũ Lâu. Kiếm khí ráng chiều va chạm lôi pháp suốt dọc Trường Hà Mạch, làm sứt mẻ địa mạch và đẩy giá pháp khí hai miền tăng vọt.",
+            "text_en": "In autumn 1215, tensions along Thunder-Sword Ridge erupted into a fierce border clash between Sunset-Cloud Sect and Listening-Rain Tower. Sunset sword-auras collided with thunder techniques across Long River Vein, scarring the spirit vein and driving up artifact and ore prices."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_thunder_sword_brokered",
+            "ov_geo_thunder_sword_escalated"
+          ],
+          "headline_vi": "Tranh Chấp Lôi Kiếm Lĩnh: Xung Đột Biên Giới Lạc Hà — Thính Vũ",
+          "headline_en": "Thunder-Sword Ridge Border War: Sunset-Cloud and Listening-Rain Skirmish",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "lac_ha",
+                "defender": "thinh_vu",
+                "goal_kind": "border_clash",
+                "place": 207
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thinh_vu",
+                "delta": -22
+              }
+            ],
+            "set_world_flags": [
+              "geo_01_thunder_sword_war"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-01-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thinh_vu"
+            ],
+            "place": 207,
+            "text_vi": "Thu năm 1215, Lạc Hà Tông và Thính Vũ Lâu chính thức nổ ra chiến sự biên cảnh tại Lôi Kiếm Lĩnh vì quyền tuần tra mỏ lôi thiết giáp ranh Trường Hà Mạch, buộc các đội hộ tống hai tông phải giao chiến giành tiền tiêu.",
+            "text_en": "In autumn 1215, Sunset-Cloud Sect and Listening-Rain Tower entered a formal border clash along Thunder-Sword Ridge over patrol rights to lightning-iron seams near Long River Vein, pitting frontier detachments against one another."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_02_southern_crucible_clash",
+      "year": 1234,
+      "season": 1,
+      "sect": "phuong_minh",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_southern_crucible_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Minh Ước Dược Hỏa: Phượng Minh Và Thúy Vi Hòa Giải Nam Cương",
+          "headline_en": "Southern Crucible Truce: Phoenix-Call and Emerald-Haze Share the Flame Veins",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "thuy_vi",
+                "relation": "truce",
+                "attitude_delta": 15
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "thuy_vi",
+                "delta": 15
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "phuong_minh",
+                "b": "thuy_vi",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_02_southern_crucible_truce"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-02-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "thuy_vi"
+            ],
+            "place": 210,
+            "text_vi": "Hạ năm 1234, qua trung gian hòa giải tại Hỏa Ngọc Mạch, Phượng Minh Cung và Thúy Vi Tông ký hiệp ước đình chiến Nam Cương, dùng linh thảo Thúy Vi đổi hỏa ngọc Phượng Minh để đồng luyện bảo đan.",
+            "text_en": "In summer 1234, mediated arbitration at Fire Jade Vein brought Phoenix-Call Palace and Emerald-Haze Sect to a southern truce, pairing Emerald-Haze spirit herbs with Phoenix-Call fire-jade for joint pill-refining."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_southern_crucible_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Lửa Dược Nam Cương Bùng Cháy: Phượng Minh Đánh Thúy Vi",
+          "headline_en": "Southern Crucible Escalation: Phoenix-Call and Emerald-Haze Clash Over Fire Jade",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "phuong_minh",
+                "defender": "thuy_vi",
+                "goal_kind": "border_clash",
+                "place": 210
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "thuy_vi",
+                "delta": -28
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "pill",
+                "delta": 0.12,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thuy_vi",
+                "good_kind": "herb",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 210,
+                "d_density": -0.04,
+                "push": {
+                  "hoa": 0.03
+                },
+                "cause": "Southern Crucible border clash"
+              }
+            ],
+            "set_world_flags": [
+              "geo_02_southern_crucible_war",
+              "geo_02_southern_crucible_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-02-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "thuy_vi"
+            ],
+            "place": 210,
+            "text_vi": "Hạ năm 1234, xung đột dược lô tại Nam Cương bùng nổ thành chiến dịch biên giới quy mô giữa Phượng Minh Cung và Thúy Vi Tông. Hỏa trận thiêu rụi nhiều vườn linh thảo quanh Hỏa Ngọc Mạch khiến đan dược miền nam khan hiếm.",
+            "text_en": "In summer 1234, a crucible dispute on the southern frontier escalated into a bitter border clash between Phoenix-Call Palace and Emerald-Haze Sect. Flame arrays scorched herb terraces around Fire Jade Vein, tightening southern pill and herb supplies."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_southern_crucible_brokered",
+            "ov_geo_southern_crucible_escalated"
+          ],
+          "headline_vi": "Chiến Tranh Dược Hỏa Nam Cương: Phượng Minh — Thúy Vi Giao Tranh",
+          "headline_en": "Southern Crucible & Verdant Frontier Clash: Phoenix-Call vs. Emerald-Haze",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "phuong_minh",
+                "defender": "thuy_vi",
+                "goal_kind": "border_clash",
+                "place": 210
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "thuy_vi",
+                "delta": -20
+              }
+            ],
+            "set_world_flags": [
+              "geo_02_southern_crucible_war"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-02-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "thuy_vi"
+            ],
+            "place": 210,
+            "text_vi": "Hạ năm 1234, tranh chấp đường vận chuyển hỏa ngọc và linh thảo ở Nam Cương dẫn tới chiến tranh biên cảnh giữa Phượng Minh Cung và Thúy Vi Tông quanh khu vực Hỏa Ngọc Mạch.",
+            "text_en": "In summer 1234, competing claims over fire-jade and spirit-herb caravans sparked a border clash between Phoenix-Call Palace and Emerald-Haze Sect along Fire Jade Vein."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_03_northern_vein_war",
+      "year": 1254,
+      "season": 3,
+      "sect": "bang_tam",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_northern_vein_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Tùng Định Mạch: Băng Tâm Và Tùng Đào Ký Ước Đình Chiến",
+          "headline_en": "Northern Vein Settlement: Ice-Heart and Pine-Wave Freeze Border Hostilities",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "relation": "truce",
+                "attitude_delta": 15
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "delta": 15
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "good_kind": "special",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_03_northern_vein_truce"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-03-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "tung_dao"
+            ],
+            "place": 209,
+            "text_vi": "Đông năm 1254, đại biểu Băng Tâm Các và Tùng Đào Cung đạt thỏa thuận đình chiến ngay trên bờ Băng Phách Mạch, phân định ranh giới tuần tra và lập tuyến trao đổi kỳ trân băng tùng qua mùa giá rét.",
+            "text_en": "In winter 1254, envoys of Ice-Heart Pavilion and Pine-Wave Palace ratified a truce along Ice Soul Vein, fixing winter patrol lines and opening an exchange of rare northern curios."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_northern_vein_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Tùng Đại Chiến: Băng Phách Mạch Rúng Động Tuyết Bão",
+          "headline_en": "Northern Vein Escalation: Ice-Heart and Pine-Wave Clash Beneath Winter Storms",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "bang_tam",
+                "defender": "tung_dao",
+                "goal_kind": "border_clash",
+                "place": 209
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "delta": -30
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "ore",
+                "delta": 0.12,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "tung_dao",
+                "good_kind": "herb",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 209,
+                "d_density": -0.04,
+                "push": {
+                  "bang": 0.03
+                },
+                "cause": "Northern Vein frontier war"
+              }
+            ],
+            "set_world_flags": [
+              "geo_03_northern_vein_war",
+              "geo_03_northern_vein_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-03-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "tung_dao"
+            ],
+            "place": 209,
+            "text_vi": "Đông năm 1254, chiến dịch Băng Tùng Tranh Mạch bùng phát dữ dội giữa Băng Tâm Các và Tùng Đào Cung. Trận băng phong đối đầu kiếm trận rừng tùng làm Băng Phách Mạch nứt rạn khí thủy hàn và kéo dài mùa đông miền bắc.",
+            "text_en": "In winter 1254, the Northern Vein Frontier War erupted with fierce intensity between Ice-Heart Pavilion and Pine-Wave Palace. Glacial sealing arrays clashed with pine-sword formations along Ice Soul Vein, fracturing local spirit density."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_northern_vein_brokered",
+            "ov_geo_northern_vein_escalated"
+          ],
+          "headline_vi": "Băng Tùng Tranh Mạch: Chiến Sự Biên Giới Phương Bắc",
+          "headline_en": "Northern Vein Frontier War: Ice-Heart Pavilion vs. Pine-Wave Palace",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "bang_tam",
+                "defender": "tung_dao",
+                "goal_kind": "border_clash",
+                "place": 209
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "delta": -22
+              }
+            ],
+            "set_world_flags": [
+              "geo_03_northern_vein_war"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-03-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "tung_dao"
+            ],
+            "place": 209,
+            "text_vi": "Đông năm 1254, Băng Tâm Các phát động chiến sự biên giới chống Tùng Đào Cung nhằm giành quyền kiểm soát nhánh hàn mạch nối từ Băng Phách Mạch sang Lãnh Nguyệt Lâm.",
+            "text_en": "In winter 1254, Ice-Heart Pavilion launched a border clash against Pine-Wave Palace to contest control of the frost-vein branch linking Ice Soul Vein with Cold Moon Forest."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_04_star_pivot_compact_campaign",
+      "year": 1278,
+      "season": 0,
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_star_pivot_campaign_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hội Nghị Xu Trụ: Thiên Xu Và Thính Vũ Đình Chiến Tuân Ước",
+          "headline_en": "Pivot Pillar Truce: Heavenly Pivot and Listening-Rain Settle Compact Jurisdictions",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "relation": "truce",
+                "attitude_delta": 14
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": 14
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "good_kind": "talisman",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_04_star_pivot_truce"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-04-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thinh_vu"
+            ],
+            "place": 1481,
+            "text_vi": "Xuân năm 1278, trên đỉnh Xu Trụ Phong, đại diện Thiên Xu Tông và Thính Vũ Lâu chấp thuận điều khoản hòa giải chấp pháp, giữ nguyên thế lực biên ải và mở lại trao đổi phù lục lôi pháp.",
+            "text_en": "In spring 1278, atop Pivot Pillar Peak, delegates of Heavenly Pivot Sect and Listening-Rain Tower accepted mediated Compact arbitration, suspending border hostilities and resuming talisman trade."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_star_pivot_campaign_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Chiến Dịch Chấp Pháp Thiên Xu: Lôi Đình Phản Kháng Nơi Xu Trụ Phong",
+          "headline_en": "Star-Pivot Compact Campaign Escalates: Thunder Arrays Defy the Pivot",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "thien_xu",
+                "defender": "thinh_vu",
+                "goal_kind": "border_clash",
+                "place": 1481
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -28
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": 0.12,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thinh_vu",
+                "good_kind": "artifact",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 1481,
+                "d_density": -0.03,
+                "push": {
+                  "kim": 0.02
+                },
+                "cause": "Star-Pivot Compact border campaign"
+              }
+            ],
+            "set_world_flags": [
+              "geo_04_star_pivot_war",
+              "geo_04_star_pivot_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-04-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thinh_vu"
+            ],
+            "place": 1481,
+            "text_vi": "Xuân năm 1278, Thiên Xu Tông xuất quân chấp pháp nhằm răn đe Thính Vũ Lâu tại vùng giáp ranh Xu Trụ Phong. Đại trận Bắc Đẩu giao phong lôi kích kinh thiên, khiến cả vùng trung tâm đại lục chấn động.",
+            "text_en": "In spring 1278, Heavenly Pivot Sect marched in a Compact enforcement border clash against Listening-Rain Tower near Pivot Pillar Peak. Dipper star-arrays collided with thunder-ward formations, shaking central commerce."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_star_pivot_campaign_brokered",
+            "ov_geo_star_pivot_campaign_escalated"
+          ],
+          "headline_vi": "Thiên Xu Chấp Pháp Chi Chiến: Chiến Dịch Biên Ải Với Thính Vũ Lâu",
+          "headline_en": "Star-Pivot Compact Border Campaign: Heavenly Pivot vs. Listening-Rain",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "thien_xu",
+                "defender": "thinh_vu",
+                "goal_kind": "border_clash",
+                "place": 1481
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu",
+                "delta": -20
+              }
+            ],
+            "set_world_flags": [
+              "geo_04_star_pivot_war"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-04-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thinh_vu"
+            ],
+            "place": 1481,
+            "text_vi": "Xuân năm 1278, Thiên Xu Tông chính thức phát động chiến dịch chấp pháp biên giới đối với Thính Vũ Lâu quanh Xu Trụ Phong sau nhiều năm bất đồng về điều lệ minh ước.",
+            "text_en": "In spring 1278, Heavenly Pivot Sect opened a formal Compact enforcement border clash against Listening-Rain Tower along Pivot Pillar Peak after years of treaty disputes."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_05_flame_and_sword_campaign",
+      "year": 1318,
+      "season": 2,
+      "sect": "phuong_minh",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_flame_sword_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đình Chiến Đan Sơn: Phượng Minh Và Lạc Hà Ngừng Tranh Phong",
+          "headline_en": "Cinnabar Ridge Truce: Phoenix-Call and Sunset-Cloud Sheathe Their Blades",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "relation": "truce",
+                "attitude_delta": 16
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "delta": 16
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "good_kind": "artifact",
+                "delta": -0.11,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_05_flame_sword_truce"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-05-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 211,
+            "text_vi": "Thu năm 1318, trước nguy cơ chiến tranh toàn diện tại Đan Sơn Mạch, hai đại tông Phượng Minh Cung và Lạc Hà Tông đã ký kết đình chiến, chuyển cuộc tranh phong thành giao lưu rèn luyện pháp khí.",
+            "text_en": "In autumn 1318, poised on the brink of full-scale conflict at Cinnabar Mountain Vein, Phoenix-Call Palace and Sunset-Cloud Sect signed a border truce and channelled their rivalry into joint artifact-forging exchanges."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_flame_sword_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hỏa Kiếm Tranh Phong: Chiến Trường Đan Sơn Mạch Rực Lửa",
+          "headline_en": "Flame-and-Sword Supremacy Escalates: Cinnabar Mountain Vein Ablaze",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "phuong_minh",
+                "defender": "lac_ha",
+                "goal_kind": "border_clash",
+                "place": 211
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "delta": -32
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "artifact",
+                "delta": 0.14,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "lac_ha",
+                "good_kind": "pill",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 211,
+                "d_density": -0.04,
+                "push": {
+                  "hoa": 0.03
+                },
+                "cause": "Flame-and-Sword supremacy campaign"
+              }
+            ],
+            "set_world_flags": [
+              "geo_05_flame_sword_war",
+              "geo_05_flame_sword_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-05-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 211,
+            "text_vi": "Thu năm 1318, chiến dịch Hỏa Kiếm Tranh Phong bùng nổ dữ dội giữa Phượng Minh Cung và Lạc Hà Tông quanh Đan Sơn Mạch. Phượng hỏa rợp trời đối đầu vạn kiếm ráng chiều, để lại dấu vết cháy sém trên linh mạch phía nam.",
+            "text_en": "In autumn 1318, the Flame-and-Sword Supremacy Campaign erupted into fierce fighting between Phoenix-Call Palace and Sunset-Cloud Sect across Cinnabar Mountain Vein, pitting phoenix fire against sunset sword-arrays."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_flame_sword_brokered",
+            "ov_geo_flame_sword_escalated"
+          ],
+          "headline_vi": "Hỏa Kiếm Tranh Phong: Phượng Minh Và Lạc Hà Giao Chiến Biên Cảnh",
+          "headline_en": "Flame-and-Sword Supremacy Campaign: Phoenix-Call vs. Sunset-Cloud",
+          "mutations": {
+            "sect_war_start": [
+              {
+                "attacker": "phuong_minh",
+                "defender": "lac_ha",
+                "goal_kind": "border_clash",
+                "place": 211
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "delta": -24
+              }
+            ],
+            "set_world_flags": [
+              "geo_05_flame_sword_war"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-05-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 211,
+            "text_vi": "Thu năm 1318, Phượng Minh Cung và Lạc Hà Tông mở chiến dịch biên cảnh Hỏa Kiếm Tranh Phong tại Đan Sơn Mạch nhằm tranh đoạt thế thượng phong giữa hai đại tông nam tây.",
+            "text_en": "In autumn 1318, Phoenix-Call Palace and Sunset-Cloud Sect opened the Flame-and-Sword border clash at Cinnabar Mountain Vein to settle rival claims over southern-western hegemony."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_06_star_pine_compact",
+      "year": 1210,
+      "season": 0,
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_star_pine_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thiên Tùng Đại Minh Ước: Kết Nối Hộ Pháp Và Dược Mạch",
+          "headline_en": "Grand Star-Pivot & Pine-Wave Compact: Defense and Herb Exchange",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "relation": "pact",
+                "attitude_delta": 28
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": 28
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 5
+              }
+            ],
+            "set_world_flags": [
+              "geo_06_star_pine_pact",
+              "geo_06_star_pine_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-06-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "tung_dao"
+            ],
+            "place": 52,
+            "text_vi": "Xuân năm 1210, tại Thiên Quyền Thị, Thiên Xu Tông và Tùng Đào Cung ký kết Thiên Tùng Đồng Minh ở tầm cao mới, gắn kết hộ pháp trung tâm với nguồn linh thảo phương đông.",
+            "text_en": "In spring 1210, at Thiên Quyền Market, Heavenly Pivot Sect and Pine-Wave Palace ratified an elevated Star-Pivot & Pine-Wave Compact, uniting central Compact wards with eastern spirit-herb supplies."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_star_pine_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thiên Tùng Ước Lệch Nhịp: Giao Ước Giới Hạn Tại Thiên Quyền Thị",
+          "headline_en": "Strained Star-Pivot & Pine-Wave Talks: Limited Non-Aggression Only",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "relation": "peace",
+                "attitude_delta": 6
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": -6
+              }
+            ],
+            "set_world_flags": [
+              "geo_06_star_pine_strained"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-06-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "tung_dao"
+            ],
+            "place": 52,
+            "text_vi": "Xuân năm 1210, nghi kỵ về quyền thu thuế biên cảnh tại Thiên Quyền Thị khiến cuộc hội đàm Thiên Tùng chỉ đạt được cam kết bất xâm phạm lỏng lẻo thay vì liên minh phòng thủ toàn diện.",
+            "text_en": "In spring 1210, friction over border customs at Thiên Quyền Market narrowed the Star-Pivot & Pine-Wave talks to a cautious non-aggression understanding rather than a mutual defense pact."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_star_pine_brokered",
+            "ov_geo_star_pine_escalated"
+          ],
+          "headline_vi": "Thiên Tùng Đồng Minh: Liên Minh Phòng Thủ Trung Đông",
+          "headline_en": "Star-Pivot & Pine-Wave Compact: Mutual Defense Pact Sealed",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "relation": "pact",
+                "attitude_delta": 20
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": 20
+              }
+            ],
+            "set_world_flags": [
+              "geo_06_star_pine_pact"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-06-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "tung_dao"
+            ],
+            "place": 52,
+            "text_vi": "Xuân năm 1210, Thiên Xu Tông và Tùng Đào Cung chính thức thiết lập Thiên Tùng Đồng Minh tại Thiên Quyền Thị, cam kết hỗ trợ hộ sơn đại trận khi biên giới gặp biến cố.",
+            "text_en": "In spring 1210, Heavenly Pivot Sect and Pine-Wave Palace formally sealed the Star-Pivot & Pine-Wave Compact at Thiên Quyền Market, pledging mutual defense along their shared frontiers."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_07_northern_frost_sword_alliance",
+      "year": 1227,
+      "season": 3,
+      "sect": "bang_tam",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_northern_frost_sword_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Kiếm Bắc Minh: Liên Minh Toàn Diện Băng Tâm — Lạc Hà",
+          "headline_en": "Grand Northern Frost-and-Sword Alliance: Ice-Heart & Sunset-Cloud Unite",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "relation": "pact",
+                "attitude_delta": 26
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "delta": 26
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 5
+              }
+            ],
+            "set_world_flags": [
+              "geo_07_frost_sword_pact",
+              "geo_07_frost_sword_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-07-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "lac_ha"
+            ],
+            "place": 214,
+            "text_vi": "Đông năm 1227, tại Băng Tâm Các, Băng Tâm Các và Lạc Hà Tông ký kết Băng Kiếm Bắc Minh cùng hiệp ước trao đổi hàn thiết và kiếm liệu, nối liền tuyến phòng ngự tây bắc.",
+            "text_en": "In winter 1227, at Ice-Heart Pavilion, Ice-Heart Pavilion and Sunset-Cloud Sect sealed the Northern Frost-and-Sword Alliance alongside a cold-iron ore charter, securing the northwest."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_northern_frost_sword_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Kiếm Bất Đồng Thuế Quan: Liên Minh Bắc Phương Gặp Trở Ngại",
+          "headline_en": "Frost-and-Sword Customs Dispute Stalls the Northern Alliance",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "relation": "peace",
+                "attitude_delta": 4
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "bang_tam",
+                "good_kind": "ore",
+                "delta": 0.1,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_07_frost_sword_stalled"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-07-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "lac_ha"
+            ],
+            "place": 214,
+            "text_vi": "Đông năm 1227, bất đồng về thuế cảng sông và quyền khai thác hàn thiết khiến hội nghị Băng Kiếm Bắc Minh chỉ giữ được hòa khí bề mặt mà chưa ký được đồng minh phòng thủ.",
+            "text_en": "In winter 1227, disputes over river-port tariffs and cold-iron quotas stalled the Northern Frost-and-Sword summit, leaving Ice-Heart Pavilion and Sunset-Cloud Sect at cool peace without a pact."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_northern_frost_sword_brokered",
+            "ov_geo_northern_frost_sword_escalated"
+          ],
+          "headline_vi": "Băng Kiếm Bắc Minh: Băng Tâm Các Và Lạc Hà Tông Kết Minh",
+          "headline_en": "Northern Frost-and-Sword Alliance: Ice-Heart & Sunset-Cloud Pact",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "relation": "pact",
+                "attitude_delta": 18
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "lac_ha",
+                "delta": 18
+              }
+            ],
+            "set_world_flags": [
+              "geo_07_frost_sword_pact"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-07-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "lac_ha"
+            ],
+            "place": 214,
+            "text_vi": "Đông năm 1227, Băng Tâm Các và Lạc Hà Tông cùng nhau tuyên bố Băng Kiếm Bắc Minh, cam kết tương trợ kiếm trận và hàn trận trước mọi áp lực ngoại biên.",
+            "text_en": "In winter 1227, Ice-Heart Pavilion and Sunset-Cloud Sect proclaimed the Northern Frost-and-Sword Alliance, pledging mutual defense across the northern passes."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_08_verdant_tide_maritime_pact",
+      "year": 1245,
+      "season": 1,
+      "sect": "thuy_vi",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_verdant_tide_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đông Nam Mộc Thủy Minh: Liên Minh Hải Trình Thúy Vi — Tùng Đào",
+          "headline_en": "Grand Verdant-Tide Maritime Pact: Emerald-Haze & Pine-Wave Charter",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "relation": "pact",
+                "attitude_delta": 28
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": 28
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "good_kind": "herb",
+                "delta": -0.14,
+                "duration_seasons": 5
+              }
+            ],
+            "set_world_flags": [
+              "geo_08_verdant_tide_pact",
+              "geo_08_verdant_tide_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-08-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "tung_dao"
+            ],
+            "place": 30,
+            "text_vi": "Hạ năm 1245, tại cảng Yên Ba Thành, Thúy Vi Tông và Tùng Đào Cung lập Đông Nam Mộc Thủy Minh vững chắc, liên thông thủy lộ vận chuyển linh thảo khắp duyên hải đông nam.",
+            "text_en": "In summer 1245, at Misty Waves City, Emerald-Haze Sect and Pine-Wave Palace elevated the Verdant-Tide Maritime Pact, linking coastal shipping lanes for abundant eastern and southern spirit herbs."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_verdant_tide_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tranh Chấp Thủy Quan Yên Ba: Mộc Thủy Minh Ước Rạn Nứt",
+          "headline_en": "Misty Waves Toll Friction Strains the Verdant-Tide Maritime Talks",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "relation": "peace",
+                "attitude_delta": 5
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": -8
+              }
+            ],
+            "set_world_flags": [
+              "geo_08_verdant_tide_strained"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-08-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "tung_dao"
+            ],
+            "place": 30,
+            "text_vi": "Hạ năm 1245, mâu thuẫn thuế bến thuyền tại Yên Ba Thành khiến Thúy Vi Tông và Tùng Đào Cung gác lại minh ước phòng thủ biển, giữ quan hệ ở mức hòa bình dè chừng.",
+            "text_en": "In summer 1245, harbor toll disputes at Misty Waves City derailed the Verdant-Tide Maritime Pact, leaving Emerald-Haze Sect and Pine-Wave Palace in guarded peace."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_verdant_tide_brokered",
+            "ov_geo_verdant_tide_escalated"
+          ],
+          "headline_vi": "Đông Nam Mộc Thủy Minh: Thúy Vi Và Tùng Đào Ký Ước Liên Phòng",
+          "headline_en": "Verdant-Tide Maritime Pact: Emerald-Haze & Pine-Wave Mutual Defense",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "relation": "pact",
+                "attitude_delta": 20
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "tung_dao",
+                "delta": 20
+              }
+            ],
+            "set_world_flags": [
+              "geo_08_verdant_tide_pact"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-08-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "tung_dao"
+            ],
+            "place": 30,
+            "text_vi": "Hạ năm 1245, tại Yên Ba Thành, Thúy Vi Tông và Tùng Đào Cung ký Đông Nam Mộc Thủy Minh, bảo vệ các hải lộ và bến giao dịch giữa hai miền đông nam.",
+            "text_en": "In summer 1245, at Misty Waves City, Emerald-Haze Sect and Pine-Wave Palace sealed the Verdant-Tide Maritime Pact to safeguard southeastern sea lanes and coastal markets."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_09_four_pavilion_middle_pact",
+      "year": 1296,
+      "season": 2,
+      "sect": "thien_bao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_four_pavilion_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Trung Môn Tứ Các Đại Minh: Bốn Phái Trung Đẳng Đồng Tâm",
+          "headline_en": "Grand Four-Pavilion Middle-Sect Pact: Commerce and Mutual Defense",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 26
+              },
+              {
+                "a": "ham_nguyet",
+                "b": "lang_dao",
+                "relation": "pact",
+                "attitude_delta": 26
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "delta": 24
+              },
+              {
+                "a": "ham_nguyet",
+                "b": "lang_dao",
+                "delta": 24
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "good_kind": "talisman",
+                "delta": -0.12,
+                "duration_seasons": 5
+              }
+            ],
+            "set_world_flags": [
+              "geo_09_four_pavilion_pact",
+              "geo_09_four_pavilion_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-09-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "lang_dao"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1296, Thiên Bảo Trai, Bình Thủy Môn, Hàm Nguyệt Trang và Lãng Đào Môn đồng loạt ký Trung Môn Tứ Các Liên Minh và lập quỹ bảo hiểm thương lộ chung, nâng tầm tiếng nói của các tông môn trung đẳng.",
+            "text_en": "In autumn 1296, Heaven-Treasure Studio, Duckweed-Water Gate, Moon-Manor, and Wave-Washing Gate ratified the Four-Pavilion Middle-Sect Mutual Pact and established a shared talisman caravan guild."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_four_pavilion_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tứ Các Liên Minh Khập Khiễng: Sức Ép Tông Chủ Khiến Hai Phái Chùn Bước",
+          "headline_en": "Four-Pavilion Pact Split Under Suzerain Pressure",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 14
+              },
+              {
+                "a": "ham_nguyet",
+                "b": "lang_dao",
+                "relation": "peace",
+                "attitude_delta": -6
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": -6
+              },
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -6
+              }
+            ],
+            "set_world_flags": [
+              "geo_09_four_pavilion_split"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-09-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "lang_dao"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1296, do áp lực nghi kỵ từ các đại tông chủ quản, chỉ Thiên Bảo Trai và Bình Thủy Môn kết ước, còn Hàm Nguyệt Trang và Lãng Đào Môn tạm hoãn minh ước trong sự dè chừng.",
+            "text_en": "In autumn 1296, suzerain suspicion divided the Middle-Sect summit: Heaven-Treasure Studio and Duckweed-Water Gate sealed a bilateral pact while Moon-Manor and Wave-Washing Gate held back in cautious peace."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_four_pavilion_brokered",
+            "ov_geo_four_pavilion_escalated"
+          ],
+          "headline_vi": "Trung Môn Tứ Các Liên Minh: Bốn Phái Trung Đẳng Ký Ước Tương Trợ",
+          "headline_en": "Four-Pavilion Middle-Sect Mutual Pact: Coordinated Defense Covenant",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 18
+              },
+              {
+                "a": "ham_nguyet",
+                "b": "lang_dao",
+                "relation": "pact",
+                "attitude_delta": 18
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_bao",
+                "b": "binh_thuy",
+                "delta": 18
+              },
+              {
+                "a": "ham_nguyet",
+                "b": "lang_dao",
+                "delta": 18
+              }
+            ],
+            "set_world_flags": [
+              "geo_09_four_pavilion_pact"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-09-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "lang_dao"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1296, tại Thiên Bảo Trai, bốn tông môn trung đẳng gồm Thiên Bảo Trai, Bình Thủy Môn, Hàm Nguyệt Trang và Lãng Đào Môn kết thành liên minh tương trợ song đôi bảo vệ quyền lợi chung.",
+            "text_en": "In autumn 1296, at Heaven-Treasure Studio, four prominent Middle Sects—Heaven-Treasure, Duckweed-Water, Moon-Manor, and Wave-Washing—signed paired mutual-defense pacts."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_10_century_peace_compact",
+      "year": 1338,
+      "season": 0,
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_century_peace_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Bách Niên Thái Bình Đại Minh Ước: Toàn Đại Lục Ngừng Chiến Kết Giao",
+          "headline_en": "Grand Century Continental Peace Compact: Continent-Wide Ceasefire & Prosperity",
+          "mutations": {
+            "sect_war_end": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh"
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi"
+              },
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha"
+              },
+              {
+                "a": "thien_xu",
+                "b": "thinh_vu"
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "pact",
+                "attitude_delta": 30
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi",
+                "relation": "pact",
+                "attitude_delta": 28
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": 30
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi",
+                "delta": 28
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "good_kind": "special",
+                "delta": -0.16,
+                "duration_seasons": 6
+              }
+            ],
+            "set_world_flags": [
+              "geo_10_century_peace_pact",
+              "geo_10_century_peace_golden"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-10-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh",
+              "bang_tam",
+              "thuy_vi",
+              "lac_ha",
+              "thinh_vu"
+            ],
+            "place": 5,
+            "text_vi": "Xuân năm 1338, tại Thiên Xu Tông, đại hội chư tông ký kết Bách Niên Thái Bình Minh Ước toàn diện, chấm dứt mọi chiến sự tồn đọng giữa các đại tông và mở ra kỷ nguyên giao thương thịnh trị.",
+            "text_en": "In spring 1338, at Heavenly Pivot Sect, the great sects ratified the Grand Century Continental Peace Compact, ending lingering border wars and opening a continent-wide era of protected trade."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_century_peace_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thái Bình Minh Ước Miễn Cưỡng: Đình Chiến Trong Nghi Kỵ",
+          "headline_en": "Fragile Century Peace Compact: Ceasefire Signed Under Watchful Suspicion",
+          "mutations": {
+            "sect_war_end": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh"
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi"
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "truce",
+                "attitude_delta": 12
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi",
+                "relation": "pact",
+                "attitude_delta": 16
+              }
+            ],
+            "set_world_flags": [
+              "geo_10_century_peace_fragile"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-10-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh",
+              "bang_tam",
+              "thuy_vi"
+            ],
+            "place": 5,
+            "text_vi": "Xuân năm 1338, dù các mũi giao tranh chính thức khép lại theo hòa ước tại Thiên Xu Tông, Phượng Minh Cung và Thiên Xu chỉ dừng ở mức đình chiến có điều kiện thay vì đồng minh gắn bó.",
+            "text_en": "In spring 1338, though active border clashes ended at Heavenly Pivot Sect, lingering distrust kept Heavenly Pivot and Phoenix-Call at a conditional truce alongside the Ice-Heart and Emerald-Haze pact."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_century_peace_brokered",
+            "ov_geo_century_peace_escalated"
+          ],
+          "headline_vi": "Bách Niên Thái Bình Minh Ước: Chư Đại Tông Định Ước Bãi Binh",
+          "headline_en": "Century Continental Peace Compact: Great Sects End Wars and Seal Pacts",
+          "mutations": {
+            "sect_war_end": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh"
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi"
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "pact",
+                "attitude_delta": 22
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi",
+                "relation": "pact",
+                "attitude_delta": 22
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": 22
+              },
+              {
+                "a": "bang_tam",
+                "b": "thuy_vi",
+                "delta": 22
+              }
+            ],
+            "set_world_flags": [
+              "geo_10_century_peace_pact"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-10-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh",
+              "bang_tam",
+              "thuy_vi"
+            ],
+            "place": 5,
+            "text_vi": "Xuân năm 1338, Thiên Xu Tông, Phượng Minh Cung, Băng Tâm Các và Thúy Vi Tông cùng đặt ấn lên Bách Niên Thái Bình Minh Ước, khép lại các cuộc chiến biên ải và tái lập minh ước bắc nam.",
+            "text_en": "In spring 1338, Heavenly Pivot Sect, Phoenix-Call Palace, Ice-Heart Pavilion, and Emerald-Haze Sect sealed the Century Continental Peace Compact, closing active hostilities and restoring pacts across north and south."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_11_frost_and_flame_schism",
+      "year": 1212,
+      "season": 3,
+      "sect": "phuong_minh",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_frost_flame_schism_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Luận Đạo Hàn Hỏa: Tránh Được Án Huyết Thù Tại Hàn Diễm Khẩu",
+          "headline_en": "Frost-and-Flame Debate Contained: Philosophical Rift Stops Short of Feud",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "relation": "peace",
+                "attitude_delta": 10,
+                "grudge_delta": 6
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "delta": 8
+              }
+            ],
+            "set_world_flags": [
+              "geo_11_frost_flame_contained"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-11-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "bang_tam"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1212, cuộc tranh luận gay gắt giữa Phượng Minh Cung và Băng Tâm Các tại Hàn Diễm Khẩu được điều đình đúng lúc, giữ bất đồng ở phạm vi học thuật thay vì bùng thành huyết thù.",
+            "text_en": "In winter 1212, mediation at Cold Flame Vent kept the theological dispute between Phoenix-Call Palace and Ice-Heart Pavilion within scholarly debate, averting a formal blood feud."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_frost_flame_schism_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hàn Hỏa Bất Dung: Huyết Thù Nặng Nề Giữa Phượng Minh Và Băng Tâm",
+          "headline_en": "Frost-and-Flame Schism Deepens: Bitter Blood Feud Erupts at Cold Flame Vent",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "relation": "feud",
+                "grudge_delta": 36,
+                "attitude_delta": -32
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "delta": -32
+              }
+            ],
+            "place_scar": [
+              {
+                "place": 252,
+                "d_density": -0.03,
+                "push": {
+                  "hoa": 0.02,
+                  "bang": 0.02
+                },
+                "cause": "Frost-and-Flame schism clash"
+              }
+            ],
+            "set_world_flags": [
+              "geo_11_frost_flame_feud",
+              "geo_11_frost_flame_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-11-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "bang_tam"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1212, cuộc luận đạo tại Hàn Diễm Khẩu đổ vỡ thành xung đột đẫm máu, khắc sâu huyết thù Hàn Hỏa Bất Dung giữa Phượng Minh Cung và Băng Tâm Các suốt nhiều thập kỷ.",
+            "text_en": "In winter 1212, doctrinal talks at Cold Flame Vent shattered into violence, locking Phoenix-Call Palace and Ice-Heart Pavilion in an enduring blood feud for decades."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_frost_flame_schism_brokered",
+            "ov_geo_frost_flame_schism_escalated"
+          ],
+          "headline_vi": "Hàn Hỏa Bất Dung: Phượng Minh Và Băng Tâm Kết Oán Hệ Đạo",
+          "headline_en": "Frost-and-Flame Ideological Schism: Phoenix-Call and Ice-Heart Declare Feud",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "relation": "feud",
+                "grudge_delta": 28,
+                "attitude_delta": -25
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "phuong_minh",
+                "b": "bang_tam",
+                "delta": -25
+              }
+            ],
+            "set_world_flags": [
+              "geo_11_frost_flame_feud"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-11-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "phuong_minh",
+              "bang_tam"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1212, tranh chấp quyền dẫn mạch tại Hàn Diễm Khẩu biến thành cuộc ly giáo Hàn Hỏa Bất Dung, khiến Phượng Minh Cung và Băng Tâm Các chính thức kết oán cừu.",
+            "text_en": "In winter 1212, a doctrinal break over Cold Flame Vent escalated into the Frost-and-Flame Ideological Schism, opening a formal blood feud between Phoenix-Call Palace and Ice-Heart Pavilion."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_12_sword_and_herb_feud",
+      "year": 1231,
+      "season": 1,
+      "sect": "lac_ha",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_sword_herb_feud_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Trả Kiếm Đổi Thảo: Lạc Hà Và Thúy Vi Hóa Giải Cổ Oán",
+          "headline_en": "Sword-and-Herb Heritage Restitution: Sunset-Cloud and Emerald-Haze Reconcile",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "relation": "peace",
+                "attitude_delta": 10,
+                "grudge_delta": 4
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "delta": 10
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "good_kind": "herb",
+                "delta": -0.1,
+                "duration_seasons": 3
+              }
+            ],
+            "set_world_flags": [
+              "geo_12_sword_herb_resolved"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-12-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thuy_vi"
+            ],
+            "place": 558,
+            "text_vi": "Hạ năm 1231, nghi thức hoàn trả cổ vật tại Lạc Hà Tông giúp hai phái Lạc Hà và Thúy Vi hóa giải hiềm khích cướp dược năm xưa trước khi bùng phát thành huyết thù.",
+            "text_en": "In summer 1231, a mediated relic restitution at Sunset-Cloud Sect settled old accusations of stolen spirit herbs between Sunset-Cloud and Emerald-Haze before a feud could ignite."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_sword_herb_feud_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Cổ Kiếm Đoạt Dược Thành Thù: Lạc Hà Và Thúy Vi Cắt Đứt Giao Thương",
+          "headline_en": "Sword-and-Herb Heritage Feud Turns Bitter: Embargo and Blood Grudge",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "relation": "feud",
+                "grudge_delta": 34,
+                "attitude_delta": -28
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "delta": -28
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "herb",
+                "delta": 0.14,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thuy_vi",
+                "good_kind": "artifact",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_12_sword_herb_feud",
+              "geo_12_sword_herb_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-12-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thuy_vi"
+            ],
+            "place": 558,
+            "text_vi": "Hạ năm 1231, án cổ kiếm đoạt dược vỡ lở giữa Lạc Hà Tông và Thúy Vi Tông, kéo theo lệnh cấm vận đan thảo và huyết thù sâu sắc suốt dọc hành lang tây nam.",
+            "text_en": "In summer 1231, charges of raided herb vaults and seized heirlooms ignited a bitter blood feud between Sunset-Cloud Sect and Emerald-Haze Sect, triggering mutual trade embargoes."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_sword_herb_feud_brokered",
+            "ov_geo_sword_herb_feud_escalated"
+          ],
+          "headline_vi": "Cổ Kiếm Đoạt Dược Hiềm Khích: Huyết Thù Lạc Hà — Thúy Vi",
+          "headline_en": "Sword-and-Herb Heritage Feud: Sunset-Cloud and Emerald-Haze Split",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "relation": "feud",
+                "grudge_delta": 24,
+                "attitude_delta": -20
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thuy_vi",
+                "delta": -20
+              }
+            ],
+            "set_world_flags": [
+              "geo_12_sword_herb_feud"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-12-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "lac_ha",
+              "thuy_vi"
+            ],
+            "place": 558,
+            "text_vi": "Hạ năm 1231, tranh chấp di vật kiếm đạo và vườn cổ thảo biến thành hiềm khích huyết thù chính thức giữa Lạc Hà Tông và Thúy Vi Tông.",
+            "text_en": "In summer 1231, disputes over ancient sword relics and rare spirit-herb gardens hardened into a formal blood feud between Sunset-Cloud Sect and Emerald-Haze Sect."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_13_cauldron_and_thunder_rivalry",
+      "year": 1264,
+      "season": 2,
+      "sect": "tung_dao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_cauldron_thunder_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đan Lôi Đồng Thẩm: Tùng Đào Và Thính Vũ Chia Đỉnh Luyện Đan",
+          "headline_en": "Cauldron-and-Thunder Accord: Pine-Wave and Listening-Rain Co-Sponsor Assay",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "relation": "peace",
+                "attitude_delta": 12,
+                "grudge_delta": 5
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "delta": 12
+              }
+            ],
+            "set_world_flags": [
+              "geo_13_cauldron_thunder_peace"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-13-a",
+            "tier": "annal",
+            "kind": "tournament",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 2,
+            "text_vi": "Thu năm 1264, cuộc thi Đan Lôi Tranh Đỉnh tại Tùng Đào Cung được hòa giải thành kỳ hội đồng thẩm đan pháp, tránh cho Tùng Đào và Thính Vũ Lâu kết oán thù.",
+            "text_en": "In autumn 1264, diplomatic mediation turned the Cauldron-and-Thunder contest at Pine-Wave Palace into a joint alchemical assay, preventing a blood feud with Listening-Rain Tower."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_cauldron_thunder_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đỉnh Nổ Nơi Tùng Đào: Tùng Đào Và Thính Vũ Kết Oán Đan Lôi",
+          "headline_en": "Cauldron Shattered in Thunder: Bitter Rivalry Between Pine-Wave and Listening-Rain",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "relation": "feud",
+                "grudge_delta": 32,
+                "attitude_delta": -28
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "delta": -28
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "tung_dao",
+                "good_kind": "pill",
+                "delta": 0.14,
+                "duration_seasons": 4
+              },
+              {
+                "sect": "thinh_vu",
+                "good_kind": "talisman",
+                "delta": 0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_13_cauldron_thunder_feud",
+              "geo_13_cauldron_thunder_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-13-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 2,
+            "text_vi": "Thu năm 1264, nghi án lôi phù phá hủy đan đỉnh cổ tại Tùng Đào Cung khiến hai tông Tùng Đào và Thính Vũ Lâu kết huyết thù gay gắt, đẩy giá linh đan tăng mạnh.",
+            "text_en": "In autumn 1264, a sabotaged crucible incident at Pine-Wave Palace ignited a bitter blood feud between Pine-Wave Palace and Listening-Rain Tower, disrupting pill and talisman markets."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_cauldron_thunder_brokered",
+            "ov_geo_cauldron_thunder_escalated"
+          ],
+          "headline_vi": "Đan Lôi Tranh Đỉnh: Tùng Đào Và Thính Vũ Kết Thù",
+          "headline_en": "Cauldron-and-Thunder Alchemical Rivalry: Pine-Wave vs. Listening-Rain Feud",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "relation": "feud",
+                "grudge_delta": 24,
+                "attitude_delta": -20
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "thinh_vu",
+                "delta": -20
+              }
+            ],
+            "set_world_flags": [
+              "geo_13_cauldron_thunder_feud"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-13-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 2,
+            "text_vi": "Thu năm 1264, tranh chấp phương thức luyện chế lôi đan giữa Tùng Đào Cung và Thính Vũ Lâu biến thành hiềm khích Đan Lôi Tranh Đỉnh kéo dài.",
+            "text_en": "In autumn 1264, a dispute over thunder-tempered pill formulas hardened into a formal blood feud between Pine-Wave Palace and Listening-Rain Tower."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_14_star_and_phoenix_rivalry",
+      "year": 1308,
+      "season": 0,
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_star_phoenix_rivalry_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tinh Hỏa Phân Quyền: Thiên Xu Và Phượng Minh Giữ Hòa Khí",
+          "headline_en": "Star-and-Phoenix Hegemony Settlement: Jurisdiction Shared Peacefully",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "peace",
+                "attitude_delta": 12,
+                "grudge_delta": 4
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": 12
+              }
+            ],
+            "set_world_flags": [
+              "geo_14_star_phoenix_peace"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-14-a",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1308, các trưởng lão trung lập điều đình thành công sự phân định quyền hành giữa Thiên Xu Tông và Phượng Minh Cung tại Phượng Minh Cung, tránh cuộc đối đầu bá quyền.",
+            "text_en": "In spring 1308, neutral elders brokered a jurisdictional settlement at Phoenix-Call Palace, preventing open hegemony rivalry between Heavenly Pivot Sect and Phoenix-Call Palace."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_star_phoenix_rivalry_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tinh Hỏa Tranh Quyền Bùng Phát: Thiên Xu Và Phượng Minh Tuyệt Giao",
+          "headline_en": "Star-and-Phoenix Hegemony Feud Escalates: Envoys Recalled",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "feud",
+                "grudge_delta": 34,
+                "attitude_delta": -30
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": -30
+              }
+            ],
+            "set_world_flags": [
+              "geo_14_star_phoenix_feud",
+              "geo_14_star_phoenix_bitter"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-14-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1308, tranh chấp bá quyền Tinh Hỏa khiến Phượng Minh Cung trục xuất sứ giả Thiên Xu Tông, đẩy hai đại tông mạnh nhất trung nam vào thế huyết thù đối đầu.",
+            "text_en": "In spring 1308, the Star-and-Phoenix hegemony struggle led Phoenix-Call Palace to expel Heavenly Pivot envoys, plunging both dominant sects into a sharp blood feud."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_star_phoenix_rivalry_brokered",
+            "ov_geo_star_phoenix_rivalry_escalated"
+          ],
+          "headline_vi": "Tinh Hỏa Tranh Quyền: Căng Thẳng Bá Quyền Thiên Xu — Phượng Minh",
+          "headline_en": "Star-and-Phoenix Hegemony Rivalry: Heavenly Pivot and Phoenix-Call Declare Feud",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "relation": "feud",
+                "grudge_delta": 26,
+                "attitude_delta": -22
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": -22
+              }
+            ],
+            "set_world_flags": [
+              "geo_14_star_phoenix_feud"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-14-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "phuong_minh"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1308, mâu thuẫn về quyền chủ trì hội nghị đại lục khiến Thiên Xu Tông và Phượng Minh Cung bước vào thời kỳ Tinh Hỏa Tranh Quyền đầy hiềm khích.",
+            "text_en": "In spring 1308, rivalry over leadership of the continental assembly pushed Heavenly Pivot Sect and Phoenix-Call Palace into a formal blood feud."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_15_heaven_treasure_ore_charter",
+      "year": 1208,
+      "season": 0,
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_heaven_treasure_ore_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thiên Bảo Tinh Thạch Đại Ước: Khoáng Mạch Thông Thương Thuận Lợi",
+          "headline_en": "Elevated Star-Pivot & Heaven-Treasure Ore Charter: Deep Supply Boom",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "good_kind": "ore",
+                "delta": -0.16,
+                "duration_seasons": 6,
+                "set_pact": true
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "delta": 16
+              }
+            ],
+            "set_world_flags": [
+              "geo_15_ore_charter_active",
+              "geo_15_ore_charter_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-15-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thien_bao"
+            ],
+            "place": 169,
+            "text_vi": "Xuân năm 1208, nhờ dàn xếp thuế mỏ công bằng tại Xích Kim Khoáng, Thiên Xu Tông và Thiên Bảo Trai mở rộng Thiên Bảo Tinh Thạch Thương Ước kèm minh ước bảo hộ thương đội dài hạn.",
+            "text_en": "In spring 1208, fair assay terms at Red Gold Mine elevated the Star-Pivot & Heaven-Treasure Ore Charter into a six-season supply boom backed by a mutual protection pact."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_heaven_treasure_ore_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tranh Cãi Thuế Lộ Tinh Thạch: Thương Ước Thiên Bảo Thu Hẹp Quy Mô",
+          "headline_en": "Contested Tariff on the Ore Charter: Modest Supply, Tense Audits",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "good_kind": "ore",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "delta": -6
+              }
+            ],
+            "set_world_flags": [
+              "geo_15_ore_charter_contested"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-15-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thien_bao"
+            ],
+            "place": 169,
+            "text_vi": "Xuân năm 1208, tranh cãi về mức kiểm định khoáng thạch khiến Thiên Bảo Tinh Thạch Thương Ước giữa Thiên Xu Tông và Thiên Bảo Trai bị thu hẹp thời hạn và để lại nhiều nghi ngại.",
+            "text_en": "In spring 1208, assay tariff disputes trimmed the Star-Pivot & Heaven-Treasure Ore Charter to a narrow three-season arrangement amid cool diplomatic audits."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_heaven_treasure_ore_brokered",
+            "ov_geo_heaven_treasure_ore_escalated"
+          ],
+          "headline_vi": "Thiên Bảo Tinh Thạch Thương Ước: Khai Thông Mạch Khoáng Trung Tâm",
+          "headline_en": "Star-Pivot & Heaven-Treasure Ore Charter: Steady Spirit-Ore Corridor",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thien_xu",
+                "b": "thien_bao",
+                "delta": 10
+              }
+            ],
+            "set_world_flags": [
+              "geo_15_ore_charter_active"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-15-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_xu",
+              "thien_bao"
+            ],
+            "place": 169,
+            "text_vi": "Xuân năm 1208, Thiên Xu Tông và Thiên Bảo Trai ký Thiên Bảo Tinh Thạch Thương Ước tại Xích Kim Khoáng, ổn định nguồn linh khoáng phục vụ luyện trận và chế tác pháp khí.",
+            "text_en": "In spring 1208, Heavenly Pivot Sect and Heaven-Treasure Studio signed the Star-Pivot & Heaven-Treasure Ore Charter at Red Gold Mine, stabilizing regional spirit-ore supplies."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_16_eastern_herb_southern_crucible",
+      "year": 1223,
+      "season": 2,
+      "sect": "tung_dao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_herb_crucible_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Dược Hỏa Thông Thương Đại Lộ: Linh Thảo Và Đan Dược Dồi Dào",
+          "headline_en": "Expanded Eastern Herb & Southern Crucible Exchange: Bumper Alchemy Supply",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "herb",
+                "delta": -0.16,
+                "duration_seasons": 5,
+                "set_pact": true
+              },
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "pill",
+                "delta": -0.15,
+                "duration_seasons": 5
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "delta": 16
+              }
+            ],
+            "set_world_flags": [
+              "geo_16_herb_crucible_active",
+              "geo_16_herb_crucible_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-16-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "phuong_minh"
+            ],
+            "place": 46,
+            "text_vi": "Thu năm 1223, tại Tùng Hạ Thị, Tùng Đào Cung và Phượng Minh Cung mở rộng tuyến Dược Hỏa Thông Thương, giúp giá linh thảo và bảo đan khắp hai miền giảm nhẹ ổn định.",
+            "text_en": "In autumn 1223, at Pine-Beneath Market, Pine-Wave Palace and Phoenix-Call Palace expanded the Eastern Herb & Southern Crucible Exchange, lowering herb and pill scarcity across both regions."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_herb_crucible_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đấu Giá Cạnh Tranh Dược Hỏa: Thương Lộ Đông Nam Kém Nhịp",
+          "headline_en": "Contested Herb-and-Crucible Quotas Limit the Exchange",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "herb",
+                "delta": -0.08,
+                "duration_seasons": 3
+              },
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "pill",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "delta": -8
+              }
+            ],
+            "set_world_flags": [
+              "geo_16_herb_crucible_contested"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-16-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "phuong_minh"
+            ],
+            "place": 46,
+            "text_vi": "Thu năm 1223, tranh chấp định giá đan lô tại Tùng Hạ Thị khiến tuyến Dược Hỏa Thông Thương chỉ vận hành hạn chế trong ba mùa với tâm lý dè chừng giữa hai tông.",
+            "text_en": "In autumn 1223, pricing disputes at Pine-Beneath Market restricted the Eastern Herb & Southern Crucible Exchange to a cautious three-season trial."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_herb_crucible_brokered",
+            "ov_geo_herb_crucible_escalated"
+          ],
+          "headline_vi": "Dược Hỏa Thông Thương: Giao Lưu Linh Thảo Và Bảo Đan Đông Nam",
+          "headline_en": "Eastern Herb & Southern Crucible Exchange: Steady Alchemy Trade",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 4
+              },
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "good_kind": "pill",
+                "delta": -0.11,
+                "duration_seasons": 4
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "tung_dao",
+                "b": "phuong_minh",
+                "delta": 10
+              }
+            ],
+            "set_world_flags": [
+              "geo_16_herb_crucible_active"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-16-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "tung_dao",
+              "phuong_minh"
+            ],
+            "place": 46,
+            "text_vi": "Thu năm 1223, Tùng Đào Cung và Phượng Minh Cung thiết lập tuyến Dược Hỏa Thông Thương tại Tùng Hạ Thị, trao đổi linh thảo phương đông lấy đan dược hỏa lô phương nam.",
+            "text_en": "In autumn 1223, Pine-Wave Palace and Phoenix-Call Palace opened the Eastern Herb & Southern Crucible Exchange at Pine-Beneath Market, trading eastern spirit herbs for southern refined pills."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_17_southern_sea_beast_corridor",
+      "year": 1249,
+      "season": 1,
+      "sect": "thuy_vi",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_sea_beast_corridor_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Nam Hải Linh Thú Đại Lộ: Thúy Vi Và Bình Thủy Liên Kết Bền Chặt",
+          "headline_en": "Grand Southern Sea Spirit-Beast & Talisman Corridor: Pact & Trade Boom",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "beast",
+                "delta": -0.15,
+                "duration_seasons": 5,
+                "set_pact": true
+              },
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "talisman",
+                "delta": -0.15,
+                "duration_seasons": 5
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "delta": 16
+              }
+            ],
+            "set_world_flags": [
+              "geo_17_sea_corridor_active",
+              "geo_17_sea_corridor_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-17-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "binh_thuy"
+            ],
+            "place": 302,
+            "text_vi": "Hạ năm 1249, tại Bình Thủy Môn, Thúy Vi Tông và Bình Thủy Môn mở rộng Nam Hải Linh Thú Thương Lộ cùng hiệp ước hộ tống hải vận, giúp linh thú và thủy phù lưu thông dồi dào.",
+            "text_en": "In summer 1249, at Duckweed-Water Gate, Emerald-Haze Sect and Duckweed-Water Gate upgraded the Southern Sea Spirit-Beast & Talisman Corridor with escorted maritime convoys."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_sea_beast_corridor_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tranh Cãi Hải Quan Nam Hải: Thương Lộ Linh Thú Bị Thu Hẹp",
+          "headline_en": "Southern Sea Harbor Friction Narrows Spirit-Beast & Talisman Corridor",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "beast",
+                "delta": -0.08,
+                "duration_seasons": 3
+              },
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "talisman",
+                "delta": -0.08,
+                "duration_seasons": 3
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "delta": -6
+              }
+            ],
+            "set_world_flags": [
+              "geo_17_sea_corridor_contested"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-17-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "binh_thuy"
+            ],
+            "place": 302,
+            "text_vi": "Hạ năm 1249, bất đồng lệ phí bến thuyền tại Cô Vụ Đảo khiến Nam Hải Linh Thú Thương Lộ giữa Thúy Vi Tông và Bình Thủy Môn chỉ mở ở quy mô nhỏ trong ba mùa.",
+            "text_en": "In summer 1249, anchorage fee friction near Lone Duck Isle kept the Southern Sea Spirit-Beast & Talisman Corridor restricted to a modest three-season schedule."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_sea_beast_corridor_brokered",
+            "ov_geo_sea_beast_corridor_escalated"
+          ],
+          "headline_vi": "Nam Hải Linh Thú Thương Lộ: Thông Thương Thúy Vi — Bình Thủy",
+          "headline_en": "Southern Sea Spirit-Beast & Talisman Corridor: Steady Coastal Trade",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "beast",
+                "delta": -0.12,
+                "duration_seasons": 4
+              },
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "good_kind": "talisman",
+                "delta": -0.11,
+                "duration_seasons": 4
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "thuy_vi",
+                "b": "binh_thuy",
+                "delta": 10
+              }
+            ],
+            "set_world_flags": [
+              "geo_17_sea_corridor_active"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-17-c",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thuy_vi",
+              "binh_thuy"
+            ],
+            "place": 302,
+            "text_vi": "Hạ năm 1249, Thúy Vi Tông và Bình Thủy Môn khai thông Nam Hải Linh Thú Thương Lộ, điều tiết nguồn vật liệu linh thú và phù lục hàng hải khắp vùng biển nam.",
+            "text_en": "In summer 1249, Emerald-Haze Sect and Duckweed-Water Gate established the Southern Sea Spirit-Beast & Talisman Corridor, easing coastal access to spirit-beast materials and sea talismans."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_18_ice_and_flame_stabilizer_pact",
+      "year": 1288,
+      "season": 3,
+      "sect": "bang_tam",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_ice_flame_trade_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Hỏa Cứu Mạch Đại Ước: Xóa Trọn Mối Thù Năm 1212",
+          "headline_en": "Ice-and-Flame Stabilizer Grand Pact: Healing the 1212 Schism in Full",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "good_kind": "special",
+                "delta": -0.18,
+                "duration_seasons": 6,
+                "set_pact": true
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "relation": "pact",
+                "attitude_delta": 26,
+                "grudge_delta": -24
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "delta": 26
+              }
+            ],
+            "set_world_flags": [
+              "geo_18_ice_flame_healed",
+              "geo_18_ice_flame_grand"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-18-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "phuong_minh"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1288, tại Hàn Diễm Khẩu, Băng Tâm Các và Phượng Minh Cung đồng ký Băng Hỏa Cứu Mạch Thương Ước, dùng kỳ trân điều hòa mạch băng hỏa và xóa bỏ hoàn toàn mối ly giáo từ năm 1212.",
+            "text_en": "In winter 1288, at Cold Flame Vent, Ice-Heart Pavilion and Phoenix-Call Palace ratified the Ice-and-Flame Stabilizer Trade Partnership, pairing rare spirit curios to steady the vent and fully healing their 1212 schism."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_ice_flame_trade_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thương Ước Băng Hỏa Gập Ghềnh: Chỉ Đạt Đình Chiến Thực Dụng",
+          "headline_en": "Guarded Ice-and-Flame Trade Truce: Commerce Without Full Reconciliation",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "good_kind": "special",
+                "delta": -0.09,
+                "duration_seasons": 3,
+                "set_pact": false
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "relation": "truce",
+                "attitude_delta": 10,
+                "grudge_delta": -8
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "delta": 10
+              }
+            ],
+            "set_world_flags": [
+              "geo_18_ice_flame_truce_only"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-18-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "phuong_minh"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1288, dù chấp thuận trao đổi kỳ trân để giữ ổn định Hàn Diễm Khẩu, Băng Tâm Các và Phượng Minh Cung vẫn từ chối kết minh chính thức vì dấu tích thù hận năm 1212.",
+            "text_en": "In winter 1288, though both sects traded rare stabilizer curios to prevent Cold Flame Vent from destabilizing, old wounds from 1212 kept Ice-Heart Pavilion and Phoenix-Call Palace at a guarded truce."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_ice_flame_trade_brokered",
+            "ov_geo_ice_flame_trade_escalated"
+          ],
+          "headline_vi": "Băng Hỏa Cứu Mạch Thương Ước: Hòa Giải Mối Thù Năm 1212",
+          "headline_en": "Ice-and-Flame Stabilizer Trade Partnership: Pact Heals the 1212 Schism",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "good_kind": "special",
+                "delta": -0.14,
+                "duration_seasons": 5,
+                "set_pact": true
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "relation": "pact",
+                "attitude_delta": 20,
+                "grudge_delta": -18
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "phuong_minh",
+                "delta": 20
+              }
+            ],
+            "set_world_flags": [
+              "geo_18_ice_flame_healed"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-18-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "bang_tam",
+              "phuong_minh"
+            ],
+            "place": 252,
+            "text_vi": "Đông năm 1288, trước biến động địa mạch Hàn Diễm Khẩu, Băng Tâm Các và Phượng Minh Cung ký Băng Hỏa Cứu Mạch Thương Ước kèm minh ước đồng hành, khép lại hơn bảy mươi năm hiềm khích kể từ năm 1212.",
+            "text_en": "In winter 1288, facing instability at Cold Flame Vent, Ice-Heart Pavilion and Phoenix-Call Palace sealed the Ice-and-Flame Stabilizer Trade Partnership and mutual pact, healing seven decades of rift since 1212."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_19_verdant_pine_dynastic_wedding",
+      "year": 1217,
+      "season": 0,
+      "sect": "tung_dao",
+      "requires_alive": [
+        "dam_thanh_giang",
+        "huong_van_chu"
+      ],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_verdant_pine_wedding_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tùng Thúy Đại Hôn: Đàm Thanh Giang Và Hướng Vãn Chu Kết Thành Đạo Lữ",
+          "headline_en": "Grand Verdant-Pine Dynastic Wedding: Đàm Thanh Giang & Hướng Vãn Chu Wed in Harmony",
+          "mutations": {
+            "royal_marriage": {
+              "a": "dam_thanh_giang",
+              "b": "huong_van_chu",
+              "sect_a": "tung_dao",
+              "sect_b": "thuy_vi",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 36,
+              "respect_player_guardrail": true
+            },
+            "trade_partnership": [
+              {
+                "a": "tung_dao",
+                "b": "thuy_vi",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_19_verdant_pine_wedding",
+              "geo_19_verdant_pine_blessed"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-19-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "dam_thanh_giang",
+              "huong_van_chu"
+            ],
+            "sects": [
+              "tung_dao",
+              "thuy_vi"
+            ],
+            "place": 31,
+            "text_vi": "Xuân năm 1217, tại Hàn Tân Thành, đệ tử cuối của tông chủ Tùng Đào Cung là Đàm Thanh Giang cùng truyền nhân Hàn Tân Đường của Thúy Vi Tông là Hướng Vãn Chu thành lễ đạo lữ long trọng, chấm dứt mối hiềm khích cửa sông và mở tuyến thông thương linh thảo.",
+            "text_en": "In spring 1217, at Cold Ford City, Đàm Thanh Giang of Pine-Wave Palace and Hướng Vãn Chu of Emerald-Haze Sect wed as Dao Companions in an elevated ceremony, ending the old ford rivalry and sealing a pact and herb charter."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_verdant_pine_wedding_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tùng Thúy Hôn Ước Lạnh Nhạt: Sính Lễ Tranh Cãi Tại Hàn Tân Thành",
+          "headline_en": "Verdant-Pine Political Wedding Strained by Dowry Disputes",
+          "mutations": {
+            "royal_marriage": {
+              "a": "dam_thanh_giang",
+              "b": "huong_van_chu",
+              "sect_a": "tung_dao",
+              "sect_b": "thuy_vi",
+              "set_pact": false,
+              "end_war": true,
+              "attitude_delta": 18,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_19_verdant_pine_wedding",
+              "geo_19_verdant_pine_austere"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-19-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [
+              "dam_thanh_giang",
+              "huong_van_chu"
+            ],
+            "sects": [
+              "tung_dao",
+              "thuy_vi"
+            ],
+            "place": 31,
+            "text_vi": "Xuân năm 1217, lễ kết đạo lữ giữa Đàm Thanh Giang và Hướng Vãn Chu tại Hàn Tân Thành vẫn đủ sức ngăn giao tranh giữa Tùng Đào Cung và Thúy Vi Tông, song tranh cãi sính lễ khiến hai tông chưa ký được minh ước liên phòng.",
+            "text_en": "In spring 1217, dowry disputes at Cold Ford City chilled the political wedding between Đàm Thanh Giang and Hướng Vãn Chu; the union halted hostilities between Pine-Wave Palace and Emerald-Haze Sect without securing a full alliance."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_verdant_pine_wedding_brokered",
+            "ov_geo_verdant_pine_wedding_escalated"
+          ],
+          "headline_vi": "Tùng Thúy Liên Hôn: Đàm Thanh Giang — Hướng Vãn Chu Kết Duyên Đình Chiến",
+          "headline_en": "Verdant-Pine Dynastic Wedding: Đàm Thanh Giang & Hướng Vãn Chu Seal Pact",
+          "mutations": {
+            "royal_marriage": {
+              "a": "dam_thanh_giang",
+              "b": "huong_van_chu",
+              "sect_a": "tung_dao",
+              "sect_b": "thuy_vi",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 32,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_19_verdant_pine_wedding"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-19-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "dam_thanh_giang",
+              "huong_van_chu"
+            ],
+            "sects": [
+              "tung_dao",
+              "thuy_vi"
+            ],
+            "place": 31,
+            "text_vi": "Xuân năm 1217, tại Hàn Tân Thành, Tùng Đào Cung và Thúy Vi Tông long trọng cử hành Tùng Thúy Liên Hôn cho Đàm Thanh Giang và Hướng Vãn Chu, biến tri kỷ mùa đông thành minh ước hòa hảo giữa hai đại tông.",
+            "text_en": "In spring 1217, at Cold Ford City, Pine-Wave Palace and Emerald-Haze Sect celebrated the dynastic marriage of Đàm Thanh Giang and Hướng Vãn Chu as Dao Companions, sealing peace and a mutual pact."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_20_sunset_phoenix_alliance_marriage",
+      "year": 1237,
+      "season": 2,
+      "sect": "lac_ha",
+      "requires_alive": [
+        "lu_tan_chu",
+        "chuc_hieu_nghi"
+      ],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_sunset_phoenix_wedding_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Lạc Hà — Phượng Minh Đại Lễ: Lữ Tẫn Chu Và Chúc Hiểu Nghi Kết Đạo Lữ",
+          "headline_en": "Elevated Sunset-Sword & Phoenix-Flame Wedding: Lữ Tẫn Chu & Chúc Hiểu Nghi",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lu_tan_chu",
+              "b": "chuc_hieu_nghi",
+              "sect_a": "lac_ha",
+              "sect_b": "phuong_minh",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 34,
+              "respect_player_guardrail": true
+            },
+            "trade_partnership": [
+              {
+                "a": "lac_ha",
+                "b": "phuong_minh",
+                "good_kind": "pill",
+                "delta": -0.12,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_20_sunset_phoenix_wedding",
+              "geo_20_sunset_phoenix_blessed"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-20-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "lu_tan_chu",
+              "chuc_hieu_nghi"
+            ],
+            "sects": [
+              "lac_ha",
+              "phuong_minh"
+            ],
+            "place": 558,
+            "text_vi": "Thu năm 1237, tại Lạc Hà Tông, hôn lễ ngoại giao giữa Lữ Tẫn Chu và đệ tử thân truyền Chúc Hiểu Nghi của Phượng Minh Cung diễn ra rực rỡ, lập minh ước phòng thủ kèm tuyến giao thương đan dược.",
+            "text_en": "In autumn 1237, at Sunset-Cloud Sect, the diplomatic wedding of Lữ Tẫn Chu and Phoenix-Call disciple Chúc Hiểu Nghi united both houses in an elevated pact and stabilized pill trade."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_sunset_phoenix_wedding_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hôn Ước Chính Trị Căng Thẳng: Lạc Hà Và Phượng Minh Chỉ Tạm Đình Chiến",
+          "headline_en": "Tense Sunset-Sword & Phoenix-Flame Marriage Yields Fragile Ceasefire",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lu_tan_chu",
+              "b": "chuc_hieu_nghi",
+              "sect_a": "lac_ha",
+              "sect_b": "phuong_minh",
+              "set_pact": false,
+              "end_war": true,
+              "attitude_delta": 16,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_20_sunset_phoenix_wedding",
+              "geo_20_sunset_phoenix_tense"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-20-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [
+              "lu_tan_chu",
+              "chuc_hieu_nghi"
+            ],
+            "sects": [
+              "lac_ha",
+              "phuong_minh"
+            ],
+            "place": 558,
+            "text_vi": "Thu năm 1237, dù lễ kết đạo lữ giữa Lữ Tẫn Chu và Chúc Hiểu Nghi giúp chấm dứt xung đột biên giới Lạc Hà — Phượng Minh, nghi thức lạnh nhạt tại đại điện khiến hai tông chưa ký được đồng minh lâu dài.",
+            "text_en": "In autumn 1237, stiff protocol marked the political marriage of Lữ Tẫn Chu and Chúc Hiểu Nghi at Sunset-Cloud Sect; the match ended active fighting without forging a lasting pact."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_sunset_phoenix_wedding_brokered",
+            "ov_geo_sunset_phoenix_wedding_escalated"
+          ],
+          "headline_vi": "Lạc Hà — Phượng Minh Hôn Ước: Lữ Tẫn Chu Và Chúc Hiểu Nghi Thành Hôn",
+          "headline_en": "Sunset-Sword & Phoenix-Flame Alliance Marriage: Lữ Tẫn Chu & Chúc Hiểu Nghi",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lu_tan_chu",
+              "b": "chuc_hieu_nghi",
+              "sect_a": "lac_ha",
+              "sect_b": "phuong_minh",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 28,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_20_sunset_phoenix_wedding"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-20-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "lu_tan_chu",
+              "chuc_hieu_nghi"
+            ],
+            "sects": [
+              "lac_ha",
+              "phuong_minh"
+            ],
+            "place": 558,
+            "text_vi": "Thu năm 1237, Lạc Hà Tông và Phượng Minh Cung cử hành Lạc Hà — Phượng Minh Hôn Ước giữa Lữ Tẫn Chu và Chúc Hiểu Nghi, đặt dấu chấm hết cho căng thẳng biên ải và lập minh ước đồng minh.",
+            "text_en": "In autumn 1237, Sunset-Cloud Sect and Phoenix-Call Palace celebrated the alliance marriage of Lữ Tẫn Chu and Chúc Hiểu Nghi, ending frontier hostility and sealing a mutual pact."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_21_glacier_moon_noble_union",
+      "year": 1262,
+      "season": 1,
+      "sect": "bang_tam",
+      "requires_alive": [
+        "lieu_ngu_ca",
+        "lam_ham_suong"
+      ],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_glacier_moon_wedding_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Tâm — Hàm Nguyệt Hoa Chúc: Liên Kết Vinh Hiển Hai Dòng Băng Thủy",
+          "headline_en": "Glacier & Moon-Pavilion Noble Union: Liễu Ngư Ca & Lam Hàm Sương Wed with Honours",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lieu_ngu_ca",
+              "b": "lam_ham_suong",
+              "sect_a": "bang_tam",
+              "sect_b": "ham_nguyet",
+              "set_pact": true,
+              "end_war": false,
+              "attitude_delta": 34,
+              "respect_player_guardrail": true
+            },
+            "vassal_loyalty": [
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -6
+              }
+            ],
+            "set_world_flags": [
+              "geo_21_glacier_moon_wedding",
+              "geo_21_glacier_moon_blessed"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-21-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "lieu_ngu_ca",
+              "lam_ham_suong"
+            ],
+            "sects": [
+              "bang_tam",
+              "ham_nguyet"
+            ],
+            "place": 260,
+            "text_vi": "Hạ năm 1262, tại Hàm Nguyệt Trang, Liễu Ngư Ca của Băng Tâm Các và người kế vị Lam Hàm Sương của Hàm Nguyệt Trang thành lễ hoa chúc rạng rỡ, thắt chặt liên minh giữa đại tông phương bắc và trung môn.",
+            "text_en": "In summer 1262, at Moon-Manor, Ice-Heart scion Liễu Ngư Ca and Moon-Manor heir Lam Hàm Sương wed as Dao Companions in splendour, binding the northern Great Sect and prominent Middle Sect in a warm pact."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_glacier_moon_wedding_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tùng Đào Phản Đối Hôn Ước Hàm Nguyệt: Băng Tâm — Tùng Đào Thêm Hiềm Khích",
+          "headline_en": "Pine-Wave Resents the Glacier & Moon-Pavilion Marriage",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lieu_ngu_ca",
+              "b": "lam_ham_suong",
+              "sect_a": "bang_tam",
+              "sect_b": "ham_nguyet",
+              "set_pact": true,
+              "end_war": false,
+              "attitude_delta": 20,
+              "respect_player_guardrail": true
+            },
+            "sect_relations": [
+              {
+                "a": "bang_tam",
+                "b": "tung_dao",
+                "delta": -10
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -12
+              }
+            ],
+            "set_world_flags": [
+              "geo_21_glacier_moon_wedding",
+              "geo_21_glacier_moon_contested"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-21-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [
+              "lieu_ngu_ca",
+              "lam_ham_suong"
+            ],
+            "sects": [
+              "bang_tam",
+              "ham_nguyet",
+              "tung_dao"
+            ],
+            "place": 260,
+            "text_vi": "Hạ năm 1262, cuộc hôn phối giữa Liễu Ngư Ca và Lam Hàm Sương diễn ra trong ánh mắt dè chừng của Tùng Đào Cung, khiến quan hệ Tùng Đào — Băng Tâm nguội lạnh thêm và lòng trung thành của Hàm Nguyệt suy giảm.",
+            "text_en": "In summer 1262, the marriage of Liễu Ngư Ca and Lam Hàm Sương drew sharp suspicion from Pine-Wave Palace, cooling relations with Ice-Heart Pavilion and loosening Moon-Manor's vassal loyalty."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_glacier_moon_wedding_brokered",
+            "ov_geo_glacier_moon_wedding_escalated"
+          ],
+          "headline_vi": "Băng Tâm — Hàm Nguyệt Hoa Chúc: Liễu Ngư Ca Và Lam Hàm Sương Thành Hôn",
+          "headline_en": "Glacier & Moon-Pavilion Noble Union: Liễu Ngư Ca & Lam Hàm Sương Wed",
+          "mutations": {
+            "royal_marriage": {
+              "a": "lieu_ngu_ca",
+              "b": "lam_ham_suong",
+              "sect_a": "bang_tam",
+              "sect_b": "ham_nguyet",
+              "set_pact": true,
+              "end_war": false,
+              "attitude_delta": 30,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_21_glacier_moon_wedding"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-21-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "lieu_ngu_ca",
+              "lam_ham_suong"
+            ],
+            "sects": [
+              "bang_tam",
+              "ham_nguyet"
+            ],
+            "place": 260,
+            "text_vi": "Hạ năm 1262, Băng Tâm Các và Hàm Nguyệt Trang tổ chức lễ hoa chúc cho Liễu Ngư Ca và Lam Hàm Sương bên hồ trăng, thiết lập đồng minh gắn bó giữa hai môn phái.",
+            "text_en": "In summer 1262, Ice-Heart Pavilion and Moon-Manor held a noble wedding beside the moon pool for Liễu Ngư Ca and Lam Hàm Sương, forging a lasting mutual pact."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_22_grand_century_alliance_wedding",
+      "year": 1324,
+      "season": 0,
+      "sect": "phuong_minh",
+      "requires_alive": [
+        "trinh_hi_quang",
+        "hach_anh_ha"
+      ],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_century_wedding_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Bách Niên Quốc Hôn Thịnh Điển: Trình Hi Quang Và Hách Ánh Hà Định An Nam Tây",
+          "headline_en": "Grand Century Alliance Wedding: Trình Hi Quang & Hách Ánh Hà Crown Southern Peace",
+          "mutations": {
+            "royal_marriage": {
+              "a": "trinh_hi_quang",
+              "b": "hach_anh_ha",
+              "sect_a": "phuong_minh",
+              "sect_b": "lac_ha",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 38,
+              "respect_player_guardrail": true
+            },
+            "trade_partnership": [
+              {
+                "a": "phuong_minh",
+                "b": "lac_ha",
+                "good_kind": "artifact",
+                "delta": -0.14,
+                "duration_seasons": 5
+              }
+            ],
+            "set_world_flags": [
+              "geo_22_century_wedding",
+              "geo_22_century_wedding_golden"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-22-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "trinh_hi_quang",
+              "hach_anh_ha"
+            ],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1324, tại Phượng Minh Cung, hai vị đại đệ tử Kết Đan là Trình Hi Quang và Hách Ánh Hà kết lễ đạo lữ trong đại điển Bách Niên Quốc Hôn, khép hẳn chiến tranh Hỏa Kiếm và mở thông thương pháp khí.",
+            "text_en": "In spring 1324, at Phoenix-Call Palace, Core Formation chief disciples Trình Hi Quang and Hách Ánh Hà wed as Dao Companions in the Grand Century Alliance Wedding, ending the Flame-and-Sword war and opening artifact commerce."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_century_wedding_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Quốc Hôn Đình Chiến Trong Dè Chừng: Cựu Thù Chưa Tan Hết",
+          "headline_en": "Guarded Century Alliance Wedding: Truce and Pact Signed Amid Old Grievances",
+          "mutations": {
+            "royal_marriage": {
+              "a": "trinh_hi_quang",
+              "b": "hach_anh_ha",
+              "sect_a": "phuong_minh",
+              "sect_b": "lac_ha",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 22,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_22_century_wedding",
+              "geo_22_century_wedding_guarded"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-22-b",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [
+              "trinh_hi_quang",
+              "hach_anh_ha"
+            ],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1324, hôn lễ đình chiến giữa Trình Hi Quang và Hách Ánh Hà khép lại chiến sự Phượng Minh — Lạc Hà và lập lại đồng minh, nhưng không khí giữa các trưởng lão cựu chiến tuyến vẫn còn nặng nề.",
+            "text_en": "In spring 1324, the alliance wedding of Trình Hi Quang and Hách Ánh Hà halted the Phoenix-Call and Sunset-Cloud conflict and restored a formal pact, though veteran elders kept a wary distance."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_century_wedding_brokered",
+            "ov_geo_century_wedding_escalated"
+          ],
+          "headline_vi": "Bách Niên Quốc Hôn — Đình Chiến Đại Lễ: Trình Hi Quang & Hách Ánh Hà",
+          "headline_en": "Grand Century Alliance Wedding: Trình Hi Quang & Hách Ánh Hà Seal Peace",
+          "mutations": {
+            "royal_marriage": {
+              "a": "trinh_hi_quang",
+              "b": "hach_anh_ha",
+              "sect_a": "phuong_minh",
+              "sect_b": "lac_ha",
+              "set_pact": true,
+              "end_war": true,
+              "attitude_delta": 32,
+              "respect_player_guardrail": true
+            },
+            "set_world_flags": [
+              "geo_22_century_wedding"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-22-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [
+              "trinh_hi_quang",
+              "hach_anh_ha"
+            ],
+            "sects": [
+              "phuong_minh",
+              "lac_ha"
+            ],
+            "place": 449,
+            "text_vi": "Xuân năm 1324, Phượng Minh Cung và Lạc Hà Tông đồng tổ chức Bách Niên Quốc Hôn cho hai vị Kết Đan trụ cột Trình Hi Quang và Hách Ánh Hà, chính thức đình chiến và kết minh trăm năm.",
+            "text_en": "In spring 1324, Phoenix-Call Palace and Sunset-Cloud Sect celebrated the Grand Century Alliance Wedding of Core Formation pillars Trình Hi Quang and Hách Ánh Hà, ending their war and sealing a lasting pact."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_23_middle_sect_tribute_dispute",
+      "year": 1240,
+      "season": 2,
+      "sect": "thien_bao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_tribute_dispute_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Giảm Cống An Dân: Trung Môn Đồng Thuận Ở Lại Dưới Trướng Đại Tông",
+          "headline_en": "Reformed Tribute Charter: Middle-Sect Vassals Reaffirm Loyalty",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": 10
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": 10
+              },
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": 10
+              },
+              {
+                "sect": "xuyen_lam",
+                "lord": "thinh_vu",
+                "delta": 10
+              }
+            ],
+            "trade_partnership": [
+              {
+                "a": "thien_bao",
+                "b": "lac_ha",
+                "good_kind": "ore",
+                "delta": -0.1,
+                "duration_seasons": 4
+              }
+            ],
+            "set_world_flags": [
+              "geo_23_tribute_reformed"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-23-a",
+            "tier": "annal",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "xuyen_lam",
+              "lac_ha",
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1240, sau cuộc thương thảo công bằng tại Thiên Bảo Trai, các đại tông chấp thuận giảm mức cống phẩm mùa đông cho bốn phái trung đẳng lớn, giúp lòng trung thành của chư hầu tăng trở lại.",
+            "text_en": "In autumn 1240, mediated tribute talks at Heaven-Treasure Studio convinced suzerain Great Sects to ease winter levies on four key Middle-Sect vassals, lifting vassal loyalty across the continent."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_tribute_dispute_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Khủng Hoảng Cống Phẩm Trung Môn: Bốn Phái Chư Hầu Bất Mãn Sâu Sắc",
+          "headline_en": "Middle-Sect Tribute Crisis Escalates: Vassal Loyalty Plunges",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": -24
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": -24
+              },
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -24
+              },
+              {
+                "sect": "xuyen_lam",
+                "lord": "thinh_vu",
+                "delta": -24
+              }
+            ],
+            "sect_relations": [
+              {
+                "a": "lac_ha",
+                "b": "thien_bao",
+                "delta": -15
+              },
+              {
+                "a": "tung_dao",
+                "b": "ham_nguyet",
+                "delta": -15
+              }
+            ],
+            "set_world_flags": [
+              "geo_23_tribute_crisis",
+              "geo_23_tribute_defiant"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-23-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "xuyen_lam",
+              "lac_ha",
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1240, áp lực thu cống phẩm khắc nghiệt khiến Thiên Bảo Trai, Bình Thủy Môn, Hàm Nguyệt Trang và Xuyên Lâm Môn đồng loạt bất mãn, đẩy lòng trung thành xuống ngưỡng nguy hiểm.",
+            "text_en": "In autumn 1240, harsh tribute demands pushed Heaven-Treasure Studio, Duckweed-Water Gate, Moon-Manor, and Forest-Crossing Gate into acute defiance, slashing vassal loyalty toward their suzerains."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_tribute_dispute_brokered",
+            "ov_geo_tribute_dispute_escalated"
+          ],
+          "headline_vi": "Trung Môn Cống Phẩm Chi Tranh: Lòng Trung Thành Chư Hầu Lung Lay",
+          "headline_en": "Middle-Sect Tribute & Autonomy Dispute: Vassal Loyalty Erodes",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": -14
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": -14
+              },
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -14
+              },
+              {
+                "sect": "xuyen_lam",
+                "lord": "thinh_vu",
+                "delta": -14
+              }
+            ],
+            "set_world_flags": [
+              "geo_23_tribute_dispute"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-23-c",
+            "tier": "annal",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "thien_bao",
+              "binh_thuy",
+              "ham_nguyet",
+              "xuyen_lam",
+              "lac_ha",
+              "tung_dao",
+              "thinh_vu"
+            ],
+            "place": 20,
+            "text_vi": "Thu năm 1240, tranh chấp mức cống phẩm hằng năm nổ ra tại Thiên Bảo Trai, làm rạn nứt lòng trung thành của bốn tông môn trung đẳng chủ chốt đối với các đại tông chủ quản.",
+            "text_en": "In autumn 1240, disputes over annual tribute quotas erupted at Heaven-Treasure Studio, eroding the vassal loyalty of four major Middle Sects toward their suzerain houses."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_geo_24_charter_of_middle_sect_autonomy",
+      "year": 1302,
+      "season": 1,
+      "sect": "ham_nguyet",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "brokered",
+          "requires_flags": [
+            "ov_geo_autonomy_charter_brokered"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hiến Chương Tự Chủ Được Thừa Nhận: Trung Môn Và Đại Tông Đồng Hành",
+          "headline_en": "Chartered Middle-Sect Autonomy Accepted Peacefully Across Suzerains",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": 8
+              },
+              {
+                "sect": "lang_dao",
+                "lord": "tung_dao",
+                "delta": 8
+              },
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": 8
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": 8
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "ham_nguyet",
+                "b": "thien_bao",
+                "relation": "pact",
+                "attitude_delta": 22
+              },
+              {
+                "a": "lang_dao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 22
+              }
+            ],
+            "set_world_flags": [
+              "geo_24_autonomy_chartered",
+              "geo_24_autonomy_harmonized"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-24-a",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "ham_nguyet",
+              "lang_dao",
+              "thien_bao",
+              "binh_thuy"
+            ],
+            "place": 13,
+            "text_vi": "Hạ năm 1302, tại Lãng Đào Môn, các đại tông thừa nhận quyền tự chủ thương mại của chư hầu trong khuôn khổ Hiến Chương Trung Môn, vừa củng cố liên kết ngang giữa các phái trung đẳng vừa giữ vững nghĩa vụ tôn ti.",
+            "text_en": "In summer 1302, at Wave-Washing Gate, suzerain Great Sects recognized chartered commercial autonomy for Middle Sects, deepening horizontal pacts while stabilizing vassal loyalty."
+          }
+        },
+        {
+          "branch_id": "escalated",
+          "requires_flags": [
+            "ov_geo_autonomy_charter_escalated"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thập Tam Các Tuyên Thệ Tự Chủ: Khối Trung Môn Đòi Thoát Ly Cống Phẩm",
+          "headline_en": "Charter of Middle-Sect Autonomy Sparks Defiant Vassal Bloc",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -22
+              },
+              {
+                "sect": "lang_dao",
+                "lord": "tung_dao",
+                "delta": -22
+              },
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": -22
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": -22
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "ham_nguyet",
+                "b": "thien_bao",
+                "relation": "pact",
+                "attitude_delta": 24
+              },
+              {
+                "a": "lang_dao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 24
+              }
+            ],
+            "set_world_flags": [
+              "geo_24_autonomy_defiant"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-24-b",
+            "tier": "landmark",
+            "kind": "crisis",
+            "people": [],
+            "sects": [
+              "ham_nguyet",
+              "lang_dao",
+              "thien_bao",
+              "binh_thuy"
+            ],
+            "place": 13,
+            "text_vi": "Hạ năm 1302, tại Lãng Đào Môn, khối tông môn trung đẳng công bố Thập Tam Các Tuyên Thệ Tự Chủ với thái độ cứng rắn, liên kết chặt chẽ với nhau và cắt giảm mạnh sự phục tùng các đại tông.",
+            "text_en": "In summer 1302, at Wave-Washing Gate, a coalition of Middle Sects proclaimed the Charter of Middle-Sect Autonomy in open defiance, tightening horizontal pacts while slashing loyalty to their Great-Sect lords."
+          }
+        },
+        {
+          "branch_id": "default",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ov_geo_autonomy_charter_brokered",
+            "ov_geo_autonomy_charter_escalated"
+          ],
+          "headline_vi": "Thập Tam Các Tuyên Thệ Tự Chủ: Trung Môn Lập Liên Minh Tự Quản",
+          "headline_en": "Charter of Middle-Sect Autonomy: Vassals Forge Horizontal Pacts",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "sect": "ham_nguyet",
+                "lord": "tung_dao",
+                "delta": -12
+              },
+              {
+                "sect": "lang_dao",
+                "lord": "tung_dao",
+                "delta": -12
+              },
+              {
+                "sect": "thien_bao",
+                "lord": "lac_ha",
+                "delta": -12
+              },
+              {
+                "sect": "binh_thuy",
+                "lord": "lac_ha",
+                "delta": -12
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "ham_nguyet",
+                "b": "thien_bao",
+                "relation": "pact",
+                "attitude_delta": 18
+              },
+              {
+                "a": "lang_dao",
+                "b": "binh_thuy",
+                "relation": "pact",
+                "attitude_delta": 18
+              }
+            ],
+            "set_world_flags": [
+              "geo_24_autonomy_chartered"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-geo-24-c",
+            "tier": "landmark",
+            "kind": "omen",
+            "people": [],
+            "sects": [
+              "ham_nguyet",
+              "lang_dao",
+              "thien_bao",
+              "binh_thuy"
+            ],
+            "place": 13,
+            "text_vi": "Hạ năm 1302, các phái trung đẳng hội tụ tại Lãng Đào Môn công bố Thập Tam Các Tuyên Thệ Tự Chủ, kết thành minh ước ngang hàng nhằm giảm bớt lệ thuộc vào các đại tông.",
+            "text_en": "In summer 1302, Middle Sects convened at Wave-Washing Gate to proclaim the Charter of Middle-Sect Autonomy, forming horizontal pacts while asserting greater independence from Great-Sect suzerains."
+          }
+        }
+      ]
+    }
+  ]
+}

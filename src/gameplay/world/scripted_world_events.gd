@@ -5,10 +5,13 @@ extends RefCounted
 ## Evaluates timed character & world events deterministically during each seasonal tick,
 ## respects player agency via `EventStore` world-scope flags (`scope: "world"`), applies
 ## defensive upgrade-only mutations to living cast members (realm/stage, sect rank, home,
-## techniques, traits/coping, flavor gear, Dao awakening, ties, world flags) and systemic
-## world ripples (`sect_relations`, `market_shock`, `reveal_places`, `place_scar`), logs News &
-## Chronicle records, and persists fired/skipped outcomes in WorldDB (`world:w_scripted_events`)
-## so every save/load roundtrip and native-vs-GDScript tick remains 100% deterministic.
+## techniques, traits/coping, flavor gear, Dao awakening, ties, world flags), systemic world
+## ripples (`sect_relations`, `market_shock`, `reveal_places`, `place_scar`), geopolitical
+## mutations (`sect_diplomacy`, `sect_war_start`, `sect_war_end`, `trade_partnership`,
+## `royal_marriage`, `vassal_loyalty`), and macro world-era mutations (`region_qi_shift`,
+## `great_project_start`, `technique_dissemination`), logs News & Chronicle records, and persists
+## fired/skipped outcomes in WorldDB (`world:w_scripted_events`) so every save/load roundtrip and
+## native-vs-GDScript tick remains 100% deterministic.
 ##
 ## Usage:
 ## [codeblock]
@@ -16,6 +19,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _EventStore = preload("res://src/gameplay/events/event_store.gd")
+const _GreatProjectsSim = preload("res://src/gameplay/world/great_projects_sim.gd")
 
 ## DataRegistry key for the authored scripted world events file.
 const DATA_FILE := "world_scripted_events"
@@ -78,6 +82,7 @@ static func tick_season(
 		"cast_by_key": indices.cast_by_key,
 		"sect_by_key": indices.sect_by_key,
 		"place_by_cid": indices.place_by_cid,
+		"region_by_cid": indices.region_by_cid,
 		"authored_ranks": Dictionary(gd.world_gen().get("continent", {}).get("authored_rank", {})),
 	}
 	var logged_ids: Array = []
@@ -176,6 +181,13 @@ static func _index_str(db: WorldDB, table: String, field: String) -> Dictionary:
 
 
 static func _build_indices(db: WorldDB) -> Dictionary:
+	var cast_by_key := {}
+	for rec_v in db.table_view("people").values():
+		if rec_v is Dictionary:
+			var rec: Dictionary = rec_v as Dictionary
+			var kv: Variant = rec.get("cast_key", null)
+			if kv is String and not (kv as String).is_empty() and not cast_by_key.has(kv):
+				cast_by_key[kv] = str(rec.get("id", ""))
 	var place_by_cid := {}
 	for prec in db.all("places"):
 		var pd: Dictionary = prec as Dictionary
@@ -183,10 +195,18 @@ static func _build_indices(db: WorldDB) -> Dictionary:
 			var cid: int = int(pd["continent_id"])
 			if not place_by_cid.has(cid):
 				place_by_cid[cid] = str(pd.get("id", ""))
+	var region_by_cid := {}
+	for rrec in db.all("regions"):
+		var rd: Dictionary = rrec as Dictionary
+		if rd.has("continent_id") and rd["continent_id"] != null:
+			var rcid: int = int(rd["continent_id"])
+			if not region_by_cid.has(rcid):
+				region_by_cid[rcid] = str(rd.get("id", ""))
 	return {
-		"cast_by_key": _index_str(db, "people", "cast_key"),
+		"cast_by_key": cast_by_key,
 		"sect_by_key": _index_str(db, "sects", "key"),
-		"place_by_cid": place_by_cid
+		"place_by_cid": place_by_cid,
+		"region_by_cid": region_by_cid,
 	}
 
 
@@ -241,6 +261,7 @@ static func _apply_mutations(
 	var cast_by_key: Dictionary = ctx.cast_by_key as Dictionary
 	var sect_by_key: Dictionary = ctx.sect_by_key as Dictionary
 	var place_by_cid: Dictionary = ctx.place_by_cid as Dictionary
+	var region_by_cid: Dictionary = ctx.region_by_cid as Dictionary
 	var authored_ranks: Dictionary = ctx.authored_ranks as Dictionary
 	var mut: Dictionary = _dict(branch, "mutations")
 	var primary_ck: String = str(mut.get("person", ev.get("cast_key", ""))).strip_edges()
@@ -252,8 +273,29 @@ static func _apply_mutations(
 		"revealed_places": 0,
 		"scarred_places": 0,
 	}
+	var geopolitics := {
+		"diplomacy": 0,
+		"wars_started": 0,
+		"wars_ended": 0,
+		"trade_partnerships": 0,
+		"royal_marriages": 0,
+		"vassal_loyalty": 0,
+	}
+	var world_eras := {
+		"qi_shifted_places": 0,
+		"projects_started": 0,
+		"tech_disseminations": 0,
+		"tech_recipients": 0,
+	}
 	if mut.is_empty():
-		return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items, "ripples": ripples}
+		return {
+			"primary_ck": primary_ck,
+			"primary_pid": primary_pid,
+			"items": granted_items,
+			"ripples": ripples,
+			"geopolitics": geopolitics,
+			"world_eras": world_eras,
+		}
 
 	# 1. Person-scoped mutations (only when resolved person exists and is alive).
 	if primary_pid != "":
@@ -398,7 +440,43 @@ static func _apply_mutations(
 		db, gd, place_by_cid, _as_dict_list(mut.get("place_scar", null)), year, season, ev_id
 	)
 
-	return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items, "ripples": ripples}
+	# 5. Geopolitical mutations (zero RNG draws, strict MoneyLedger Formula H conservation).
+	geopolitics["diplomacy"] = _apply_sect_diplomacy(db, sect_by_key, _as_dict_list(mut.get("sect_diplomacy", null)))
+	geopolitics["wars_started"] = _apply_sect_war_start(
+		db, sect_by_key, _as_dict_list(mut.get("sect_war_start", null)), year, season
+	)
+	geopolitics["wars_ended"] = _apply_sect_war_end(db, sect_by_key, _as_dict_list(mut.get("sect_war_end", null)))
+	geopolitics["trade_partnerships"] = _apply_trade_partnerships(
+		db, gd, sect_by_key, _as_dict_list(mut.get("trade_partnership", null)), abs_season
+	)
+	geopolitics["royal_marriages"] = _apply_royal_marriages(
+		db, gd, cast_by_key, sect_by_key, _as_dict_list(mut.get("royal_marriage", null)), abs_season
+	)
+	geopolitics["vassal_loyalty"] = _apply_vassal_loyalty(
+		db, gd, sect_by_key, _as_dict_list(mut.get("vassal_loyalty", null))
+	)
+
+	# 6. Macro world-era mutations (zero RNG draws, strict MoneyLedger Formula H conservation).
+	world_eras["qi_shifted_places"] = _apply_region_qi_shifts(
+		db, gd, region_by_cid, _as_dict_list(mut.get("region_qi_shift", null)), year, season, ev_id
+	)
+	world_eras["projects_started"] = _apply_great_project_starts(
+		db, gd, sect_by_key, place_by_cid, _as_dict_list(mut.get("great_project_start", null)), year, season
+	)
+	var dissem_res: Dictionary = _apply_technique_dissemination(
+		db, gd, cast_by_key, sect_by_key, _as_dict_list(mut.get("technique_dissemination", null))
+	)
+	world_eras["tech_disseminations"] = int(dissem_res.get("disseminations", 0))
+	world_eras["tech_recipients"] = int(dissem_res.get("recipients", 0))
+
+	return {
+		"primary_ck": primary_ck,
+		"primary_pid": primary_pid,
+		"items": granted_items,
+		"ripples": ripples,
+		"geopolitics": geopolitics,
+		"world_eras": world_eras,
+	}
 
 
 static func _resolve_sect_id(db: WorldDB, sect_by_key: Dictionary, raw_val: Variant) -> String:
@@ -436,19 +514,56 @@ static func _apply_sect_relations(db: WorldDB, sect_by_key: Dictionary, entries:
 	return count
 
 
+static func _market_price_bounds(gd: GameData) -> Dictionary:
+	var eco_cfg: Dictionary = (
+		_dict(gd.file(WorldEconomy.FILE), "classes")
+		if (gd != null and gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
+		else {}
+	)
+	return {"p_min": _dict(eco_cfg, "p_min"), "p_max": _dict(eco_cfg, "p_max")}
+
+
+static func _apply_single_market_shock(
+	db: WorldDB,
+	p_min_map: Dictionary,
+	p_max_map: Dictionary,
+	sid: String,
+	good_kind: String,
+	delta: float,
+	dur: int,
+	abs_season: int
+) -> bool:
+	if sid == "":
+		return false
+	var mk: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(sid))
+	if mk.is_empty():
+		return false
+	var gk: String = good_kind if good_kind != "" else "herb"
+	var p_min: float = float(p_min_map.get(gk, 0.5))
+	var p_max: float = float(p_max_map.get(gk, 3.0))
+	for bucket_key in ["classes", "crafted"]:
+		var bucket: Dictionary = _dict(mk, bucket_key)
+		for cid in bucket:
+			if bucket[cid] is Dictionary:
+				var cl: Dictionary = bucket[cid] as Dictionary
+				if str(cid) == gk or str(cl.get("kind", "")) == gk:
+					cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+	var shocks: Array = _arr(mk, "event_shocks").duplicate(false)
+	shocks.append({"kind": gk, "delta": delta, "expires_season": abs_season + dur})
+	mk["event_shocks"] = shocks
+	db.put(WorldEconomy.TABLE, mk)
+	return true
+
+
 static func _apply_market_shocks(
 	db: WorldDB, gd: GameData, sect_by_key: Dictionary, entries: Array, abs_season: int
 ) -> int:
 	if entries.is_empty():
 		return 0
 	var count: int = 0
-	var eco_cfg: Dictionary = (
-		_dict(gd.file(WorldEconomy.FILE), "classes")
-		if (gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
-		else {}
-	)
-	var p_min_map: Dictionary = _dict(eco_cfg, "p_min")
-	var p_max_map: Dictionary = _dict(eco_cfg, "p_max")
+	var bounds: Dictionary = _market_price_bounds(gd)
+	var p_min_map: Dictionary = bounds.p_min as Dictionary
+	var p_max_map: Dictionary = bounds.p_max as Dictionary
 	for raw_e in entries:
 		if not (raw_e is Dictionary):
 			continue
@@ -456,27 +571,224 @@ static func _apply_market_shocks(
 		var sid: String = _resolve_sect_id(db, sect_by_key, entry.get("sect", ""))
 		if sid == "":
 			continue
-		var mk: Dictionary = db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(sid))
-		if mk.is_empty():
-			continue
 		var gk: String = str(entry.get("good_kind", entry.get("class_id", "herb"))).strip_edges()
-		if gk == "":
-			gk = "herb"
 		var delta: float = clampf(float(entry.get("delta", 0.15)), -0.6, 1.0)
 		var dur: int = clampi(int(entry.get("duration_seasons", 4)), 1, 24)
-		var p_min: float = float(p_min_map.get(gk, 0.5))
-		var p_max: float = float(p_max_map.get(gk, 3.0))
-		for bucket_key in ["classes", "crafted"]:
-			var bucket: Dictionary = _dict(mk, bucket_key)
-			for cid in bucket:
-				if bucket[cid] is Dictionary:
-					var cl: Dictionary = bucket[cid] as Dictionary
-					if str(cid) == gk or str(cl.get("kind", "")) == gk:
-						cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
-		var shocks: Array = _arr(mk, "event_shocks").duplicate(false)
-		shocks.append({"kind": gk, "delta": delta, "expires_season": abs_season + dur})
-		mk["event_shocks"] = shocks
-		db.put(WorldEconomy.TABLE, mk)
+		if _apply_single_market_shock(db, p_min_map, p_max_map, sid, gk, delta, dur, abs_season):
+			count += 1
+	return count
+
+
+static func _resolve_person_id(db: WorldDB, cast_by_key: Dictionary, raw_val: Variant) -> String:
+	var s: String = str(raw_val).strip_edges()
+	if s == "":
+		return ""
+	if cast_by_key.has(s):
+		return str(cast_by_key[s])
+	return s if db.has_record("people", s) else ""
+
+
+static func _find_active_player_id(db: WorldDB) -> String:
+	for rec_v in db.table_view("people").values():
+		if rec_v is Dictionary:
+			var rec: Dictionary = rec_v as Dictionary
+			if bool(rec.get("is_player", false)) and bool(rec.get("alive", true)):
+				return str(rec.get("id", ""))
+	return ""
+
+
+static func _has_living_dao_lu(db: WorldDB, pid: String) -> bool:
+	if pid == "":
+		return false
+	for rec in db.ties_of(pid):
+		var rd: Dictionary = rec as Dictionary
+		if not _dict(rd, "pin").has("dao_lu"):
+			continue
+		var a: String = str(rd.get("a", ""))
+		var other: String = str(rd.get("b", "")) if a == pid else a
+		if other != "" and bool(db.peek_record("people", other).get("alive", false)):
+			return true
+	return false
+
+
+static func _apply_sect_diplomacy(db: WorldDB, sect_by_key: Dictionary, entries: Array) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid_a: String = _resolve_sect_id(db, sect_by_key, entry.get("a", ""))
+		var sid_b: String = _resolve_sect_id(db, sect_by_key, entry.get("b", ""))
+		if sid_a == "" or sid_b == "" or sid_a == sid_b:
+			continue
+		if SectPolitics.set_diplomatic_state(
+			db,
+			sid_a,
+			sid_b,
+			_str(entry, "relation"),
+			float(entry.get("attitude_delta", 0.0)),
+			float(entry.get("grudge_delta", 0.0)),
+			int(entry.get("truce_seasons", 0))
+		):
+			count += 1
+	return count
+
+
+static func _apply_sect_war_start(
+	db: WorldDB, sect_by_key: Dictionary, entries: Array, year: int, season: int
+) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var attacker_sid: String = _resolve_sect_id(db, sect_by_key, entry.get("attacker", ""))
+		var defender_sid: String = _resolve_sect_id(db, sect_by_key, entry.get("defender", ""))
+		if attacker_sid == "" or defender_sid == "" or attacker_sid == defender_sid:
+			continue
+		var gkind: String = _str(entry, "goal_kind", "border_clash")
+		if gkind == "":
+			gkind = "border_clash"
+		var goal := {"kind": gkind, "id": defender_sid}
+		var gname: String = _str(entry, "goal_name")
+		if gname != "":
+			goal["name"] = gname
+		if entry.has("threshold") and int(entry.get("threshold", 0)) > 0:
+			goal["threshold"] = int(entry["threshold"])
+		if not SectPolitics.open_scripted_war(db, attacker_sid, defender_sid, goal, year, season).is_empty():
+			count += 1
+	return count
+
+
+static func _apply_sect_war_end(db: WorldDB, sect_by_key: Dictionary, entries: Array) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid_a: String = _resolve_sect_id(db, sect_by_key, entry.get("a", ""))
+		var sid_b: String = _resolve_sect_id(db, sect_by_key, entry.get("b", ""))
+		if sid_a == "" or sid_b == "" or sid_a == sid_b:
+			continue
+		var rel: String = _str(entry, "relation", "truce")
+		if rel == "":
+			rel = "truce"
+		var truce_s: int = int(entry.get("truce_seasons", 16))
+		if SectPolitics.close_scripted_war(db, sid_a, sid_b, rel, truce_s):
+			count += 1
+	return count
+
+
+static func _apply_trade_partnerships(
+	db: WorldDB, gd: GameData, sect_by_key: Dictionary, entries: Array, abs_season: int
+) -> int:
+	if entries.is_empty():
+		return 0
+	var count: int = 0
+	var bounds: Dictionary = _market_price_bounds(gd)
+	var p_min_map: Dictionary = bounds.p_min as Dictionary
+	var p_max_map: Dictionary = bounds.p_max as Dictionary
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid_a: String = _resolve_sect_id(db, sect_by_key, entry.get("a", ""))
+		var sid_b: String = _resolve_sect_id(db, sect_by_key, entry.get("b", ""))
+		if sid_a == "" or sid_b == "" or sid_a == sid_b:
+			continue
+		var att_delta: float = float(entry.get("attitude_delta", 18.0))
+		var set_pact: bool = bool(entry.get("set_pact", false))
+		if not SectPolitics.set_diplomatic_state(db, sid_a, sid_b, "pact" if set_pact else "", att_delta, 0.0, 0):
+			continue
+		var gk: String = str(entry.get("good_kind", entry.get("class_id", "herb"))).strip_edges()
+		var delta: float = clampf(float(entry.get("delta", -0.12)), -0.35, 0.35)
+		var dur: int = clampi(int(entry.get("duration_seasons", 6)), 1, 12)
+		_apply_single_market_shock(db, p_min_map, p_max_map, sid_a, gk, delta, dur, abs_season)
+		_apply_single_market_shock(db, p_min_map, p_max_map, sid_b, gk, delta, dur, abs_season)
+		count += 1
+	return count
+
+
+static func _apply_royal_marriages(
+	db: WorldDB, gd: GameData, cast_by_key: Dictionary, sect_by_key: Dictionary, entries: Array, abs_season: int
+) -> int:
+	if entries.is_empty():
+		return 0
+	var count: int = 0
+	var player_id: String = _find_active_player_id(db)
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var pid_a: String = _resolve_person_id(db, cast_by_key, entry.get("spouse_a", ""))
+		var pid_b: String = _resolve_person_id(db, cast_by_key, entry.get("spouse_b", ""))
+		var sid_a: String = _resolve_sect_id(db, sect_by_key, entry.get("sect_a", ""))
+		var sid_b: String = _resolve_sect_id(db, sect_by_key, entry.get("sect_b", ""))
+		if sid_a == "" and pid_a != "":
+			sid_a = str(db.peek_record("people", pid_a).get("sect_id", "")).strip_edges()
+		if sid_b == "" and pid_b != "":
+			sid_b = str(db.peek_record("people", pid_b).get("sect_id", "")).strip_edges()
+
+		var respect_guardrail: bool = bool(entry.get("respect_player_guardrail", true))
+		var married: bool = false
+		if pid_a != "" and pid_b != "" and pid_a != pid_b and Ties.enabled(gd):
+			var pa: Dictionary = db.peek_record("people", pid_a)
+			var pb: Dictionary = db.peek_record("people", pid_b)
+			var both_alive: bool = (
+				not pa.is_empty()
+				and not pb.is_empty()
+				and bool(pa.get("alive", false))
+				and bool(pb.get("alive", false))
+			)
+			if both_alive and not _has_living_dao_lu(db, pid_a) and not _has_living_dao_lu(db, pid_b):
+				var blocked: bool = respect_guardrail and (
+					CastLifeEngine.is_player_courting(db, gd, pid_a, player_id, [], abs_season)
+					or CastLifeEngine.is_player_courting(db, gd, pid_b, player_id, [], abs_season)
+				)
+				if not blocked:
+					var pin_res: Dictionary = Ties.add_pinned(gd, db, pid_a, pid_b, "dao_lu", abs_season, true)
+					married = bool(pin_res.get("ok", false))
+
+		var diplomatic_ok: bool = false
+		if sid_a != "" and sid_b != "" and sid_a != sid_b:
+			var set_pact: bool = bool(entry.get("set_pact", true))
+			var end_war: bool = bool(entry.get("end_war", true))
+			var att_delta: float = float(entry.get("attitude_delta", 25.0))
+			var truce_s: int = maxi(0, int(entry.get("truce_seasons", 16)))
+			var war_ended: bool = false
+			if end_war:
+				war_ended = SectPolitics.close_scripted_war(
+					db, sid_a, sid_b, "pact" if set_pact else "truce", truce_s
+				)
+			var target_rel: String = "pact" if set_pact else ("truce" if (war_ended and truce_s > 0) else "peace")
+			var target_truce: int = truce_s if target_rel == "truce" else 0
+			diplomatic_ok = SectPolitics.set_diplomatic_state(
+				db, sid_a, sid_b, target_rel, att_delta, -25.0, target_truce
+			)
+
+		if married or diplomatic_ok:
+			count += 1
+	return count
+
+
+static func _apply_vassal_loyalty(
+	db: WorldDB, gd: GameData, sect_by_key: Dictionary, entries: Array
+) -> int:
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid: String = _resolve_sect_id(db, sect_by_key, entry.get("vassal", entry.get("sect", "")))
+		if sid == "":
+			continue
+		var s: Dictionary = db.get_record("sects", sid)
+		if s.is_empty() or str(s.get("status", "active")) == "fallen":
+			continue
+		var loy: float = clampf(float(s.get("loyalty", 60.0)) + float(entry.get("delta", 0.0)), 0.0, 100.0)
+		s["loyalty"] = loy
+		s["loyalty_state"] = SectPolitics.loyalty_state(gd, loy)
+		db.put("sects", s)
 		count += 1
 	return count
 
@@ -519,6 +831,232 @@ static func _apply_place_scars(
 		):
 			count += 1
 	return count
+
+
+static func _place_major_tier(place: Dictionary) -> int:
+	var pk: String = str(place.get("kind", ""))
+	if pk == "great_seat" or pk == "sect_hq":
+		return 4
+	if pk == "minor_seat":
+		return 3
+	if pk == "city":
+		return 2
+	if pk == "town" or str(place.get("name", "")).strip_edges() != "":
+		return 1
+	return 0
+
+
+static func _region_match_set(db: WorldDB, region_by_cid: Dictionary, raw_val: Variant) -> Dictionary:
+	var match_ids := {}
+	if raw_val == null:
+		return match_ids
+	if typeof(raw_val) == TYPE_INT or typeof(raw_val) == TYPE_FLOAT:
+		var n: int = int(raw_val)
+		if region_by_cid.has(n):
+			match_ids[str(region_by_cid[n])] = true
+			return match_ids
+		var rn: String = "r%d" % n
+		if db.has_record("regions", rn):
+			match_ids[rn] = true
+			return match_ids
+		match_ids[str(n)] = true
+		match_ids[rn] = true
+		match_ids[Provinces.rid(n)] = true
+		return match_ids
+	var rs: String = str(raw_val).strip_edges()
+	if rs == "":
+		return match_ids
+	if db.has_record("regions", rs):
+		match_ids[rs] = true
+		return match_ids
+	if rs.is_valid_int():
+		var n: int = rs.to_int()
+		if region_by_cid.has(n):
+			match_ids[str(region_by_cid[n])] = true
+			return match_ids
+		var rn: String = "r%d" % n
+		if db.has_record("regions", rn):
+			match_ids[rn] = true
+			return match_ids
+		match_ids[rs] = true
+		match_ids[rn] = true
+		match_ids[Provinces.rid(n)] = true
+		return match_ids
+	match_ids[rs] = true
+	return match_ids
+
+
+static func _apply_region_qi_shifts(
+	db: WorldDB,
+	gd: GameData,
+	region_by_cid: Dictionary,
+	entries: Array,
+	year: int,
+	season: int,
+	ev_id: String
+) -> int:
+	if entries.is_empty():
+		return 0
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var raw_rid: Variant = entry.get("region_id", entry.get("region", null))
+		var match_ids: Dictionary = _region_match_set(db, region_by_cid, raw_rid)
+		if match_ids.is_empty():
+			continue
+		var d_density: float = clampf(float(entry.get("d_density", 0.0)), -0.15, 0.20)
+		var push: Dictionary = _dict(entry, "push")
+		if absf(d_density) < 1e-9 and push.is_empty():
+			continue
+		var max_places: int = clampi(int(entry.get("max_places", 5)), 1, 12)
+		var cause_s: String = _str(entry, "cause", ev_id)
+		if cause_s == "":
+			cause_s = ev_id
+		var candidates: Array = []
+		for p_v in db.all("places"):
+			if not (p_v is Dictionary):
+				continue
+			var p: Dictionary = p_v as Dictionary
+			var pid: String = str(p.get("id", ""))
+			if pid == "" or not p.has("density") or not (p.get("qi", null) is Dictionary):
+				continue
+			if not match_ids.has(str(p.get("region_id", ""))):
+				continue
+			candidates.append([float(p.get("density", 0.0)), _place_major_tier(p), pid])
+		candidates.sort_custom(
+			func(a: Array, b: Array) -> bool:
+				var da: float = float(a[0])
+				var db_d: float = float(b[0])
+				if absf(da - db_d) > 1e-6:
+					return da > db_d
+				var ta: int = int(a[1])
+				var tb: int = int(b[1])
+				if ta != tb:
+					return ta > tb
+				return str(a[2]) < str(b[2])
+		)
+		var limit: int = mini(max_places, candidates.size())
+		for i in limit:
+			var target_pid: String = str((candidates[i] as Array)[2])
+			if MapChange.scar(db, target_pid, d_density, push.duplicate(true), year, season, cause_s, gd):
+				count += 1
+	return count
+
+
+static func _apply_great_project_starts(
+	db: WorldDB,
+	gd: GameData,
+	sect_by_key: Dictionary,
+	place_by_cid: Dictionary,
+	entries: Array,
+	year: int,
+	season: int
+) -> int:
+	if entries.is_empty():
+		return 0
+	var count: int = 0
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var sid: String = _resolve_sect_id(db, sect_by_key, entry.get("sect", ""))
+		var pid: String = _resolve_place_id(db, place_by_cid, entry.get("place", entry.get("place_id", null)))
+		var gp_kind: String = _str(entry, "kind")
+		if pid == "" or gp_kind == "":
+			continue
+		var res: Dictionary = _GreatProjectsSim.open_scripted_project(gd, db, sid, pid, gp_kind, year, season)
+		if bool(res.get("ok", false)):
+			count += 1
+	return count
+
+
+static func _apply_technique_dissemination(
+	db: WorldDB, gd: GameData, cast_by_key: Dictionary, sect_by_key: Dictionary, entries: Array
+) -> Dictionary:
+	var disseminations: int = 0
+	var total_recipients: int = 0
+	if entries.is_empty():
+		return {"disseminations": 0, "recipients": 0}
+	for raw_e in entries:
+		if not (raw_e is Dictionary):
+			continue
+		var entry: Dictionary = raw_e as Dictionary
+		var tech_id: String = _str(entry, "tech_id")
+		if tech_id == "":
+			tech_id = _str(entry, "tech")
+		if tech_id == "":
+			continue
+		var tpl: Dictionary = gd.tech_template(tech_id)
+		if tpl.is_empty():
+			continue
+		var canonical_key: String = str(tpl.get("id", tech_id))
+		var layer: int = maxi(1, int(entry.get("layer", 2)))
+		var inventor_pid: String = _resolve_person_id(db, cast_by_key, entry.get("inventor", ""))
+		var sid: String = _resolve_sect_id(db, sect_by_key, entry.get("sect", ""))
+
+		var inventor_granted: bool = false
+		if inventor_pid != "":
+			var inv_rec: Dictionary = db.get_record("people", inventor_pid)
+			if not inv_rec.is_empty() and bool(inv_rec.get("alive", false)):
+				if sid == "":
+					sid = str(inv_rec.get("sect_id", "")).strip_edges()
+				if _apply_add_tech(db, gd, inv_rec, inventor_pid, {"tech": tech_id, "layer": layer}):
+					db.put("people", inv_rec)
+					db.mark_s2_dirty(inventor_pid)
+					db.mark_hook_dirty(inventor_pid)
+					BuildGenerator.erase_db_power_cache(db, inventor_pid)
+					inventor_granted = true
+
+		var max_recips: int = clampi(int(entry.get("recipients", 4)), 0, 8)
+		var recip_granted: int = 0
+		if sid != "" and max_recips > 0:
+			var candidates: Array = []
+			for rec_v in db.table_view("people").values():
+				if not (rec_v is Dictionary):
+					continue
+				var prec: Dictionary = rec_v as Dictionary
+				var pid: String = str(prec.get("id", ""))
+				if pid == "" or pid == inventor_pid:
+					continue
+				if (
+					not bool(prec.get("alive", false))
+					or bool(prec.get("is_player", false))
+					or bool(prec.get("is_beast", false))
+				):
+					continue
+				if str(prec.get("sect_id", "")) != sid:
+					continue
+				var techs: Dictionary = _dict(prec, "techniques")
+				if techs.has(tech_id) or techs.has(canonical_key):
+					continue
+				candidates.append([int(prec.get("realm_index", 0)), pid])
+			candidates.sort_custom(
+				func(a: Array, b: Array) -> bool:
+					var ra: int = int(a[0])
+					var rb: int = int(b[0])
+					if ra != rb:
+						return ra > rb
+					return str(a[1]) < str(b[1])
+			)
+			var disciple_layer: int = maxi(1, layer - 1)
+			var limit: int = mini(max_recips, candidates.size())
+			for i in limit:
+				var rpid: String = str((candidates[i] as Array)[1])
+				var rrec: Dictionary = db.get_record("people", rpid)
+				if rrec.is_empty() or not bool(rrec.get("alive", false)):
+					continue
+				if _apply_add_tech(db, gd, rrec, rpid, {"tech": tech_id, "layer": disciple_layer}):
+					db.put("people", rrec)
+					db.mark_s2_dirty(rpid)
+					BuildGenerator.erase_db_power_cache(db, rpid)
+					recip_granted += 1
+
+		if inventor_granted or recip_granted > 0:
+			disseminations += 1
+			total_recipients += recip_granted
+	return {"disseminations": disseminations, "recipients": total_recipients}
 
 
 static func _resolve_realm_index(gd: GameData, val: Variant) -> int:
@@ -768,6 +1306,16 @@ static func _emit_chronicle_and_news(
 	for rv in rd.values():
 		if int(rv) > 0:
 			data["ripples"] = rd.duplicate()
+			break
+	var gd_counts: Dictionary = _dict(mut_res, "geopolitics")
+	for gv in gd_counts.values():
+		if int(gv) > 0:
+			data["geopolitics"] = gd_counts.duplicate()
+			break
+	var era_counts: Dictionary = _dict(mut_res, "world_eras")
+	for ev_c in era_counts.values():
+		if int(ev_c) > 0:
+			data["world_eras"] = era_counts.duplicate()
 			break
 	return db.log_event(
 		int(ctx.year), int(ctx.season), kind, body_text, people_refs, place_refs, Array(mut_res.get("items", [])), data

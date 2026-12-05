@@ -3154,6 +3154,1352 @@
       ],
       "tones": [],
       "text": "{vocative_lead}on the eve of the turbulent 1300s, Nguyệt Thanh Trà's quiet tea-stall has turned into a favorite trysting spot—travelers swear a shared cup of moon-dew tea steadies any vow."
+    },
+    {
+      "id": "wfl_61_geo_war_1215",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1215_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "phuong_minh",
+        "xuyen_lam"
+      ],
+      "region_ids": [
+        15,
+        16,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1215 clash along Thunder-Sword Ridge between {sect} and its neighbors still lingers in memory—every spring thunder sends border sentries reaching for their hilts."
+    },
+    {
+      "id": "wfl_62_geo_war_1234",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1234_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1234 southern frontier clash between Phần Vũ's vents and Trúc Thực's herb slopes nearly scorched half the harvest before both banners drew back."
+    },
+    {
+      "id": "wfl_63_geo_war_1254",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1254_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        4,
+        5,
+        7
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the 1254 Ice-Pine vein clash, northern miners carry boundary tallies on every shift so no patrol mistakes a pickaxe for a raid."
+    },
+    {
+      "id": "wfl_64_geo_war_1278",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1278_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}Thiên Xu's 1278 Compact enforcement campaign seized no land yet exacted heavy fines—since then, every sect knows the Compact's blade is more than parchment."
+    },
+    {
+      "id": "wfl_65_geo_war_1318",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_war_1318_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1318 border war drained seasoned elders on every front just before the darker tides—many still sigh over what one step of restraint might have saved."
+    },
+    {
+      "id": "wfl_66_geo_pact_1210",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1210_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "thuy_vi",
+        "ho_lam",
+        "tuan_tung"
+      ],
+      "region_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the 1210 Pine-and-Emerald defense pact, {sect} patrols along the northern forests move in steady calm, sparing travelers endless border checkpoints."
+    },
+    {
+      "id": "wfl_67_geo_pact_1227",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1227_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        11,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1227 Star-and-River accord linked waterways from Thiên Tuyền Plain down to Ngư Ca River, keeping pill and stone barges running smoothly all four seasons."
+    },
+    {
+      "id": "wfl_68_geo_pact_1245",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1245_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "binh_thuy",
+        "lang_dao",
+        "nam_pho"
+      ],
+      "region_ids": [
+        10,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}thanks to the 1245 Southern Sea pact, beacon lanterns of {sect} stay lit from Autumn Water Bay out to Lone Duck Isle, guiding merchant hulls clear of sea-beast reefs."
+    },
+    {
+      "id": "wfl_69_geo_pact_1296",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1296_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}few ever dreamed Băng Tâm Pavilion and Phượng Minh Palace would sign their 1296 reconciliation pact after centuries of ice-and-flame frostiness—the whole continent still talks of it."
+    },
+    {
+      "id": "wfl_70_geo_pact_1338",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_pact_1338_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}since the 1338 shared-vein concordat, the sects have set aside border quarrels to rebuild after the turmoil, letting towns and markets recover twice as fast."
+    },
+    {
+      "id": "wfl_71_geo_feud_1212",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1212_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "phuong_minh",
+        "da_quang"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}that 1212 Frost-and-Flame doctrinal row never boiled into open war, yet disciples of {sect} still wear masks of winter ice whenever they cross paths on the road."
+    },
+    {
+      "id": "wfl_72_geo_feud_1231",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1231_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        7,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1231 heirloom feud between Tầm Kiếm Hall and Thải Chi Valley showed everyone that a single old jade token can weigh heavier than a hundred chests of Spirit Stones."
+    },
+    {
+      "id": "wfl_73_geo_trade_1208",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1208_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "thien_bao",
+        "chan_kim"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}ever since the 1208 ore charter opened the trunk road, {sect} caravans have kept refined ore flowing across the central plains, lifting smaller forge-guilds alongside them."
+    },
+    {
+      "id": "wfl_74_geo_trade_1223",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1223_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        2,
+        5,
+        16,
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1223 herb-and-crucible fair linked merchants from Nine-Bend River clear down to Vermilion Caves—I noticed quality medicine became far easier to afford afterward."
+    },
+    {
+      "id": "wfl_75_geo_trade_1249",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1249_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the 1249 tide-bell and spirit-salt charter, piers at Minh Loan Pavilion and Vọng Triều Hall stay lit all night unloading barges across the southwestern bays."
+    },
+    {
+      "id": "wfl_76_geo_trade_1288",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_trade_1288_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1288 pill-and-ore stabilizer summit spared the continent wild price swings during the leyline shifts; guilds great and small still credit that council."
+    },
+    {
+      "id": "wfl_77_geo_marriage_1217",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1217_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thuy_vi",
+        "tung_dao",
+        "tuan_tung",
+        "ho_lam"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}that 1217 Verdant-Pine wedding was a sight to behold—disciples of {sect} still speak fondly of the jade flutes and hundred lotus-tea tables beneath the pines."
+    },
+    {
+      "id": "wfl_78_geo_marriage_1237",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1237_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1237 Lạc Hà and Phượng Minh alliance wedding turned old rivals into kin by marriage—wherever you walk the great cities, sunset and phoenix banners still hang together."
+    },
+    {
+      "id": "wfl_79_geo_marriage_1262",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1262_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "ham_nguyet",
+        "ngao_tuyet"
+      ],
+      "region_ids": [
+        1,
+        5,
+        7,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1262 Glacier and Moon-Pavilion union bound the northern houses beneath moonlit snow; in {sect}, I hear elders speak of that bond with quiet pride."
+    },
+    {
+      "id": "wfl_80_geo_marriage_1324",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_marriage_1324_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1324 Grand Century Wedding brought all seven Great Sects and the middle houses beneath one altar—that kinship held our ranks together when darker tides surged."
+    },
+    {
+      "id": "wfl_81_geo_vassal_1240",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_vassal_1240_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cung_tinh",
+        "phan_vu",
+        "chan_kim",
+        "thien_xu",
+        "phuong_minh"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}after the 1240 tribute settlement, terms between the Great Sects and {sect} grew far clearer, quieting years of muffled grumbling beneath the mountain gates."
+    },
+    {
+      "id": "wfl_82_geo_vassal_1302",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_vassal_1302_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}since the 1302 Autonomy Charter, the middle sects sit as equal signatories at trade tables rather than silent vassals—the realm's order has truly turned a page."
+    },
+    {
+      "id": "wfl_83_geo_feud_1264",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1264_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1264 Red-Plum and Cinnabar-Vault reckoning nearly tore open old wounds between Băng Tâm Pavilion and Phượng Minh Palace before cooler heads stepped in."
+    },
+    {
+      "id": "wfl_84_geo_feud_1308",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "geo_feud_1308_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_xu",
+        "nhan_tran",
+        "cung_tinh"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}when the 802 Broken Halberds archives resurfaced in 1308, {sect} buzzed for months—an eight-hundred-year debt never truly cools in the dark."
+    },
+    {
+      "id": "wfl_85_era_01_eastern_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_01_eastern_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the Eastern Verdant Golden Age of 1211, Deep Pine Sea's woods have run thicker with life, keeping eastern herbs and pills plentiful."
+    },
+    {
+      "id": "wfl_86_era_02_central_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_02_central_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the Central Plains Golden Era of 1247, talisman workshops and forges around Jade Balance Mountain have boomed while vassal houses stood firmly behind Thiên Xu."
+    },
+    {
+      "id": "wfl_87_era_03_southern_sea_golden_age",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_03_southern_sea_golden_age_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the Southern Sea Golden Age of 1310 filled Fish-Song River with merchant sails, bringing spirit-beast and specialty prices down to rare lows."
+    },
+    {
+      "id": "wfl_88_era_04_celestial_observatory",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_04_celestial_observatory_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}word across the Central Plains says Thiên Xu Sect broke ground on the Celestial Cloud Ladder at Star-River City; stonecutters are flocking there from every quarry."
+    },
+    {
+      "id": "wfl_89_era_05_grand_alchemy_furnace",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_05_grand_alchemy_furnace_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Tùng Đào Palace broke ground on its great alchemy Grand Wonder back in 1229, and sweet medicinal smoke still drifts across Deep Pine Sea."
+    },
+    {
+      "id": "wfl_90_era_06_southern_breakwater",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_06_southern_breakwater_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        3
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Thúy Vi Sect's Southern Sea Breakwater at Cold-Ferry Harbour is underway, giving coastal trading junks safer shelter against winter gales."
+    },
+    {
+      "id": "wfl_91_era_07_spirit_gathering_array",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_07_spirit_gathering_array_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since Phượng Minh Palace commissioned its Grand Wonder on Cinnabar-Cavern Isle in 1292, southern travelers have marveled at the array light over the bay."
+    },
+    {
+      "id": "wfl_92_era_08_western_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_08_western_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the Great Western Drought of 1216 left Lonely Smoke Desert's oases parched for seasons, sending western herb and pill prices climbing steeply."
+    },
+    {
+      "id": "wfl_93_era_09_scorched_earth_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_09_scorched_earth_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6
+      ],
+      "tones": [],
+      "text": "{vocative_lead}that Three-Year Scorched-Earth Drought across Dao Quang Ridge dried out half the hill springs—travelers still ration water skins along the road."
+    },
+    {
+      "id": "wfl_94_era_10_scorching_wind_drought",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_10_scorching_wind_drought_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}when the Scorching-Wind Vein Drought swept Dawn-Sun Plain in 1320, southern herb terraces withered so badly that scars still linger."
+    },
+    {
+      "id": "wfl_95_era_11_western_unrest",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_11_western_unrest_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}after the Western Frontier Rogue-Cultivator Unrest around Dạ Quang Gate in 1221, desert caravans rarely travel without hired sword escorts."
+    },
+    {
+      "id": "wfl_96_era_12_levy_unrest",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_12_levy_unrest_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the Spirit-Stone Levy Unrest along Jade Balance Mountain in 1271 still has middle-sect elders debating fair tribute quotas."
+    },
+    {
+      "id": "wfl_97_era_13_southwestern_upheaval",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_13_southwestern_upheaval_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the Southwestern Border Upheaval flared on Awakening-Insect Mountain in 1328, herbs and wards near Xuyên Lâm Gate have cost far more."
+    },
+    {
+      "id": "wfl_98_era_14_star_sword_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_14_star_sword_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Elder Thiện Thừa Củ of Thiên Xu Sect invented the Dipper Handle Canon; word says his inner disciples wield star-sword strokes sharper than ever."
+    },
+    {
+      "id": "wfl_99_era_15_verdant_alchemy_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_15_verdant_alchemy_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since Elder Hồ Tùng Nguyệt taught the Hundred-Herb Mending Scripture, Tùng Đào Palace alchemists brew gentler pills with half the strain."
+    },
+    {
+      "id": "wfl_100_era_16_profound_frost_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_16_profound_frost_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Master Sở Ngọc Hồ invented the Frost Lotus Array Canon, and Băng Tâm Pavilion's disciples now lock down duels in blooming ice."
+    },
+    {
+      "id": "wfl_101_era_17_crucible_flame_invention",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_17_crucible_flame_invention_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Palace Master Hoa Triêu Dương forged the Five-Virtue Phoenix Canon on Cinnabar-Cavern Isle, turning Phượng Minh's artifact kilns brighter than dawn."
+    },
+    {
+      "id": "wfl_102_era_18_thien_dia_first_awakening",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_18_thien_dia_first_awakening_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}after the First Awakening of Heaven and Earth in 1235, eastern wood veins and central metal veins have both run noticeably richer."
+    },
+    {
+      "id": "wfl_103_era_19_thien_dia_second_turning",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_19_thien_dia_second_turning_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the Second Turning of Heaven and Earth in 1284, star-vein power has awakened deep water and earth qi across Cold-Frost Reach and Lonely Smoke Desert."
+    },
+    {
+      "id": "wfl_104_era_20_grand_spirit_tide",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "era_20_grand_spirit_tide_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        4,
+        14,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the Century Spirit-Tide of 1340 lifted eastern, central, and southern realms into a higher-qi epoch—young cultivators today walk a far richer world."
+    },
+    {
+      "id": "wfl_105_phen_01_beast_pilgrimage",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_01_beast_pilgrimage_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cuu_cao",
+        "bach_vu",
+        "muc_van",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        6,
+        11,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}when the 1222 Pilgrimage of Ten Thousand Spirit Beasts crossed Crane-Roost Forest and Phoenix-Roost Ridge, even our gate sentries stood still in awe watching the sacred herds pass in peace."
+    },
+    {
+      "id": "wfl_106_phen_02_star_iron_shower",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_02_star_iron_shower_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thoi_tinh",
+        "chan_kim",
+        "thien_xu",
+        "thien_bao"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1244 Star-Iron Meteorite Shower lit up Jade-Balance Mountains like midday—forges across {sect} still ring with steel drawn from those fallen shards."
+    },
+    {
+      "id": "wfl_107_phen_03_sword_mound_resonance",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_03_sword_mound_resonance_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phat_y",
+        "tam_kiem",
+        "thien_xu",
+        "lac_ha"
+      ],
+      "region_ids": [
+        7,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}on that autumn midnight in 1274 during the Ancient Sword Mound Resonance, the blade at my hip hummed softly for three whole watches."
+    },
+    {
+      "id": "wfl_108_phen_04_crimson_lotus_tide",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_04_crimson_lotus_tide_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phan_vu",
+        "phuong_minh",
+        "hong_lo"
+      ],
+      "region_ids": [
+        2,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1314 Crimson-Lotus Karma Miasma Tide stained all of Vermilion Caves Coast scarlet—anyone with an unsteady Dao Heart felt inner heat just watching the red mist rise."
+    },
+    {
+      "id": "wfl_109_phen_05_grand_arts_convocation",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_05_grand_arts_convocation_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "van_hac",
+        "nhan_van",
+        "thuy_vi",
+        "tung_dao"
+      ],
+      "region_ids": [
+        3,
+        4,
+        10,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the 1219 Grand Arts & Dao-Music Convocation at Sounding Zither Peak, people across {place} learned that one well-played zither air can mend what blades never could."
+    },
+    {
+      "id": "wfl_110_phen_06_apothecary_crusade",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_06_apothecary_crusade_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thai_chi",
+        "le_tuyen",
+        "yen_quang",
+        "tung_dao",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        5,
+        13,
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1241 Travelling Apothecary Crusade saved countless river towns—thanks to those herb charters, it is far easier for you to find clean medicine on the road today."
+    },
+    {
+      "id": "wfl_111_phen_07_rogue_free_academy",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_07_rogue_free_academy_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "van_khoi",
+        "nhan_van",
+        "thuy_vi"
+      ],
+      "region_ids": [
+        3,
+        10
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the Rogue Cultivators' Free Academy opened at Cloud-Rise Abbey in 1269, even wanderers without a sect crest can borrow commentaries on basic technique layers without being turned away."
+    },
+    {
+      "id": "wfl_112_phen_08_alchemy_olympiad",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_08_alchemy_olympiad_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "hoa_cai",
+        "hong_lo",
+        "thai_chi",
+        "yen_quang"
+      ],
+      "region_ids": [
+        2,
+        5,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}in summer 1304, medicinal fragrance from the Nine-Province Grand Alchemy Olympiad drifted clear beyond the city gates—alchemists of {sect} still measure their craft against that day."
+    },
+    {
+      "id": "wfl_113_phen_09_phantom_night_market",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_09_phantom_night_market_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_bao",
+        "hong_dau",
+        "da_quang",
+        "lac_ha"
+      ],
+      "region_ids": [
+        8,
+        12,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}on misty nights after 1226, travelers near {place} still whisper about the Phantom Night-Market—sharp eyes walked away with relics, while reckless greed bought only trouble."
+    },
+    {
+      "id": "wfl_114_phen_10_twin_mines_reversal",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_10_twin_mines_reversal_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "bang_tam",
+        "le_hoa",
+        "thinh_vu",
+        "chan_kim"
+      ],
+      "region_ids": [
+        7,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1259 Twin Spirit-Mine Reversal proved that leyline fortune shifts like the tides—just as northern jade seams sank, southern purple-gold veins burst wide open."
+    },
+    {
+      "id": "wfl_115_phen_11_beast_tamers_compact",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_11_beast_tamers_compact_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cuu_cao",
+        "muc_van",
+        "bach_vu"
+      ],
+      "region_ids": [
+        6,
+        11,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}thanks to the 1286 Spirit-Beast Tamers' Compact between Nine-Marsh, Cloud-Herders, and Hundred-Feathers, messenger cranes and spirit steeds now travel seamlessly from north to south."
+    },
+    {
+      "id": "wfl_116_phen_12_anti_monopoly_charter",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_12_anti_monopoly_charter_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "thien_bao",
+        "lang_dao",
+        "binh_thuy",
+        "minh_loan"
+      ],
+      "region_ids": [
+        10,
+        12,
+        13,
+        14
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the 1331 Anti-Monopoly Charter, specialty stalls around {place} post fair open tallies instead of squeezing lone travelers behind closed ledgers."
+    },
+    {
+      "id": "wfl_117_phen_13_mirror_mirage_island",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_13_mirror_mirage_island_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "binh_thuy",
+        "vong_trieu",
+        "lac_ha"
+      ],
+      "region_ids": [
+        10,
+        11,
+        17
+      ],
+      "tones": [],
+      "text": "{vocative_lead}few cultivators ever witness the Mirror-Sea Mirage Island surface as it did in 1232—for one shining summer, its crystal cliffs reflected the clouds like a living looking-glass."
+    },
+    {
+      "id": "wfl_118_phen_14_dao_synthesis_debate",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_14_dao_synthesis_debate_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "tung_dao",
+        "lac_ha",
+        "phuong_minh"
+      ],
+      "region_ids": [
+        4,
+        13,
+        14,
+        16
+      ],
+      "tones": [],
+      "text": "{vocative_lead}after the 1281 Great Dao-Synthesis Debate, scholars of {sect} read five-element commentaries with far wider minds, no longer insisting on a single rigid road."
+    },
+    {
+      "id": "wfl_119_phen_15_tribulation_beacon",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_15_tribulation_beacon_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "thien_xu",
+        "coc_vu"
+      ],
+      "region_ids": [
+        15,
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}the 1316 Continental Tribulation Beacon blazed a hundred leagues from Lightning-Rift Peak—I stood in the courtyard that night and felt my own Vitality stir with every roll of golden thunder."
+    },
+    {
+      "id": "wfl_120_phen_16_century_lanterns",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "phen_16_century_lanterns_fired"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}the 1346 Century Lanterns night stays with me still—a million golden lights drifting above the Nine Provinces, reminding every sect that peace remains worth keeping."
     }
   ],
   "bond_lines": [

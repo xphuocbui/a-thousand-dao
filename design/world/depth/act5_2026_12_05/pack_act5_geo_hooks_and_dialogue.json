@@ -1,0 +1,4307 @@
+{
+  "schema_version": 1,
+  "pack_id": "act5_geo_hooks_and_dialogue",
+  "geo_hooks": [
+    {
+      "id": "ev_a5_geo_01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1216
+          },
+          {
+            "type": "year_max",
+            "value": 1220
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Yến Tiệc Liên Hôn Thúy Vi – Tùng Đào",
+      "text": "Tại {place}, trống ngọc và đèn lồng xanh rợp sân khi Thúy Vi Tông cùng Tùng Đào Cung mở yến tiệc liên hôn kết nghĩa. Quan khách các lộ đang nâng chén chúc mừng, song một bóng áo xám lặng lẽ lách qua rèm trướng phía tây.",
+      "log": "{root} dự yến tiệc liên hôn Thúy Vi – Tùng Đào tại {place}.",
+      "choices": [
+        {
+          "label": "Nâng chén chúc phúc tân lang tân nương (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chúc trang nhã của ngươi được hai vị trưởng lão gật đầu tán thưởng; giao hảo giữa Thúy Vi Tông và Tùng Đào Cung thêm gắn bó.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thuy_vi",
+                "other_sect": "tung_dao",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_honored"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lời chúc hơi lúng túng giữa tiếng nhạc lễ, nhưng chủ tiệc vẫn giữ phép đáp lễ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ám độ thần thức chặn tay kẻ định phá rối (Thần hồn)",
+          "tags": [
+            "just",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi kịp hóa giải lá bùa nhiễu linh trước khi đèn tiệc tắt phụt, giữ trọn thể diện cho hai nhà mà không kinh động tân khách.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thuy_vi",
+                "other_sect": "tung_dao",
+                "amount": 8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_01_sabotage_foiled"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bóng người lẩn mất vào hành lang tối trước khi ngươi kịp giữ lại.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bắt chuyện cùng các sứ giả thương đoàn ngoài hiên",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Bên tiệc rượu nhẹ, các thương sứ chia sẻ tin giá thảo dược và biếu ngươi chút lộ phí kết giao.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_02",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "great_seat",
+        "sect_hall",
+        "city",
+        "town",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1236
+          },
+          {
+            "type": "year_max",
+            "value": 1240
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đại Lễ Kết Minh Lạc Hà – Phượng Minh",
+      "text": "Cờ ráng chiều của Lạc Hà Tông và lụa phượng đỏ của Phượng Minh Cung cùng treo dọc cổng {place}. Cuộc hôn lễ đình chiến này thu hút đông đảo tu sĩ tây nam tới chứng kiến, giữa lúc vài trưởng lão bảo thủ vẫn lườm nhau bên thềm.",
+      "log": "{root} dự lễ kết minh Lạc Hà – Phượng Minh tại {place}.",
+      "choices": [
+        {
+          "label": "Dâng lễ vật chúc hòa ước vững bền (Mị lực)",
+          "tags": [
+            "generous",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.12,
+                -0.06
+              ]
+            }
+          ],
+          "success": {
+            "text": "Lễ vật thanh nhã cùng lời chúc hòa hảo khiến trưởng lão hai tông cùng mỉm cười nâng chén, củng cố hòa ước vừa ký.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "lac_ha",
+                "other_sect": "phuong_minh",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_honored"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lễ vật được thu nhận đúng nghi thức, nhưng không khí giữa hai bàn trưởng lão vẫn còn dè chừng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mời một vị trưởng lão ngạo khí luận kiếm mừng hỷ (Căn cốt)",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ba hiệp giao phong dứt khoát mà không thương tổn khiến toàn trường vỗ tay vang dội; vị trưởng lão bật cười thu kiếm nhận bằng hữu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_02_sparred"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đối phương đè ép nửa bước bằng kiếm khí lão luyện, nhưng vẫn khen ngươi gan dạ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lánh khỏi tiệc ồn ào để dạo xem các gian lầu cổ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Sau hậu viên tĩnh mịch, ngươi tình cờ thấy bia khắc địa đồ cổ và thư thái tâm thần.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "hidden_site"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1260
+          },
+          {
+            "type": "year_max",
+            "value": 1266
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "2"
+              },
+              {
+                "type": "region_id",
+                "value": "3"
+              },
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "9"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hôn Lễ Băng Tâm – Hàm Nguyệt Phương Bắc",
+      "text": "Tuyết nhẹ rơi quanh đèn băng tại {place} nhân lễ kết duyên giữa Băng Tâm Các và Hàm Nguyệt Trang. Các trưởng lão Băng Tâm giữ lệ cổ lại đang tranh luận ngầm với chưởng sự Hàm Nguyệt về nghi thức giao bái.",
+      "log": "{root} dự hôn lễ Băng Tâm – Hàm Nguyệt tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra điều hòa nghi lễ giữa hai bên (Đạo tâm)",
+          "tags": [
+            "just",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Lời phân trần hợp tình hợp lý giúp hai họ cùng giữ trọn cổ lệ lẫn tân nghi; hôn lễ diễn ra trang nghiêm trọn vẹn.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "bang_tam",
+                "other_sect": "ham_nguyet",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_honored"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai bên tự nhượng bộ chiếu lệ, không để lộ bất hòa trước tân khách.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Diễn một khúc kiếm vũ tuyết nguyệt mừng hôn lễ (Ngộ tính)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Kiếm quang quyện tuyết rơi thành vòng trăng sáng rực giữa sân băng; tân khách trầm trồ, bản thân ngươi cũng ngộ thêm nhịp kiếm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "ham_nguyet",
+                "amount": 8
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_03_sword_dance"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió bắc thổi lệch mũi kiếm đôi chút, nhưng tinh thần chúc mừng vẫn được ghi nhận.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ đứng bên hàng hiên quan sát điển lễ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhớ được vài tích xưa về nguồn cội liên minh phương bắc từ bia đá bên hiên.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "history"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_04",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "market",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1322
+          },
+          {
+            "type": "year_max",
+            "value": 1328
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đại Hôn Thế Kỷ Liên Minh Toàn Cõi",
+      "text": "Trước vận lớn toàn cõi, Thiên Xu Tông và Phượng Minh Cung đồng chủ trì Đại Hôn Thế Kỷ tại {place}, quy tụ sứ giả thất đại tông cùng chư vị trung môn. Dưới đài tế trời, lời thề đình chiến và thương ước hậu chiến đều đang chờ người lên tiếng.",
+      "log": "{root} chứng kiến Đại Hôn Thế Kỷ Liên Minh tại {place}.",
+      "choices": [
+        {
+          "label": "Đăng đàn phát biểu cổ vũ đại cục hòa bình (Mị lực)",
+          "tags": [
+            "just",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng nói vang dội dưới đài tế khiến quần hùng đồng thanh hưởng ứng; uy tín của ngươi lan khắp các tông môn.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "thien_xu",
+                "other_sect": "phuong_minh",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_wedding_honored"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng người quá đông khiến lời ngươi bị át bớt nửa chừng, song các sứ giả gần đài vẫn gật đầu.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chấp bút nối mối thương ước đan dược hậu chiến (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Bản ước lệ thuế vận chuyển đan dược thông qua êm đẹp, giúp bình ổn giá thuốc quanh Thiên Xu và mang về phần thù lao hậu hĩnh.",
+            "effects": [
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": -0.15,
+                "duration_seasons": 4,
+                "sect": "thien_xu"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.14,
+                  0.25
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_trade_charter_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một vài điều khoản bị hoãn bàn kỳ sau, ngươi chỉ kịp thu ít thù lao chép án.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay đứng nhìn cuộc hợp hôn lịch sử từ xa",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khí tượng hòa hợp của trăm nhà giúp đạo tâm ngươi thêm sáng tỏ và ghi nhớ một trang sử lớn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "clue",
+                "kind": "history"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "town",
+        "gorge",
+        "peak",
+        "city",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1213
+          },
+          {
+            "type": "year_max",
+            "value": 1218
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sứ Giả Đình Chiến Đèo Lôi Kiếm",
+      "text": "Dọc ranh giới gần {place}, đội tuần tiễu của Thính Vũ Lâu và Phượng Minh Cung đang giằng co trước khi chiến hỏa bùng phát. Một bức hòa thư đóng ấn tạm thời cần người đủ uy tín mang qua chốt tiền tiêu.",
+      "log": "{root} nhận chuyển hòa thư tại ranh giới đèo Lôi Kiếm gần {place}.",
+      "choices": [
+        {
+          "label": "Mang hòa thư qua chốt trước giờ khai chiến (Mị lực)",
+          "tags": [
+            "just",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời thuyết phục đanh thép của ngươi khiến hai tướng tiên phong tạm thu binh khí, kìm giữ được cơn bão máu trên đèo.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_war_1215_mediated"
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "thinh_vu",
+                "other_sect": "phuong_minh",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thinh_vu",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai bên vẫn gườm gườm giữ thế trận, song nể mặt ngươi cho rút lui bình yên.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thinh_vu",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tiếp tế lương thảo cho đội phòng thủ biên ải (Căn cốt)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi vượt dốc đá chuyển trọn xe quân nhu tới trạm gác, nhận phần thù lao và lời cảm kích của Phượng Minh Cung.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá lở làm đổ mất một thùng vật tư, ngươi chỉ nhận được chút công khuân vác.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhặt nhạnh quặng linh kim rơi vãi bên sườn núi",
+          "tags": [
+            "cautious",
+            "greedy"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Bên rìa khe đá vắng, ngươi nhặt được vài mảnh tinh thiết sót lại từ trận địa cũ.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "kim",
+                "rarity_max": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_06",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "town",
+        "village",
+        "forest",
+        "gorge",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1232
+          },
+          {
+            "type": "year_max",
+            "value": 1237
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thế Giằng Co Biên Giới Lò Nam – Rừng Xanh",
+      "text": "Quanh {place}, tu sĩ Phần Vũ Đường và Trúc Thực Viên đang đối đầu nhau vì vạt linh thảo ven sườn núi lửa. Thương binh tiền trạm nằm rải rác dưới tán rừng trong khi hai đội quân chờ lệnh tiến.",
+      "log": "{root} đứng giữa thế giằng co Phần Vũ – Trúc Thực tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra dàn xếp ước lệ chia sẻ vườn thuốc (Đạo tâm)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Bản đồ phân mùa hái thảo được cả hai đường chủ gật đầu chấp thuận, tạm dập tắt nguy cơ đốt rừng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_war_1234_mediated"
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "phan_vu",
+                "other_sect": "truc_thuc",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "truc_thuc",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đội tiền tiêu tạm lùi nửa dặm, nhưng khúc mắc vẫn chưa tan hẳn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "truc_thuc",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chữa thương cho trinh sát hai phe tại trạm dã chiến (Ngộ tính)",
+          "tags": [
+            "merciful",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Thủ pháp điều hòa hỏa độc và mộc khí nhuần nhuyễn giúp các thương binh qua cơn nguy kịch, tu vi ngươi cũng tinh tiến theo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phan_vu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài vết bỏng hỏa linh bám dai hơn dự liệu khiến ngươi hao tổn chút tâm sức.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Men theo lối mòn tránh trạm gác để tiếp tục lên đường",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Bên vệ suối khuất, ngươi hái được ít mộc thảo dại rồi lặng lẽ rời vùng giáp ranh.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "moc",
+                "rarity_max": 2,
+                "age_range": [
+                  10,
+                  40
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_07",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "mine",
+        "forest",
+        "town",
+        "village",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1252
+          },
+          {
+            "type": "year_max",
+            "value": 1257
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Xung Đột Mạch Khoáng Băng Tùng Phương Bắc",
+      "text": "Một mạch khoáng mới lộ thiên gần {place} khiến đội khai thác của Tùng Đào Cung và Băng Tâm Các xung đột dữ dội. Dân làng phàm tục dưới chân núi đang vội vã thu dọn hành lý tránh nạn.",
+      "log": "{root} chứng kiến xung đột mạch khoáng Băng Tùng gần {place}.",
+      "choices": [
+        {
+          "label": "Đề xuất hạn ngạch khai thác chung cho hai tông (Ngộ tính)",
+          "tags": [
+            "just",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Bản phân khu ngày đêm rành mạch khiến hai bên hạ kiếm ngồi lại bàn chia quặng, giúp giá khoáng thạch phương bắc dịu xuống.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_war_1254_mediated"
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "tung_dao",
+                "other_sect": "bang_tam",
+                "amount": 10
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": -0.15,
+                "duration_seasons": 3,
+                "sect": "tung_dao"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Các đốc công còn nghi kỵ lẫn nhau, chưa chịu ký ngay bản quota.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hộ tống dân làng phàm tục rút khỏi vùng giao tranh (Căn cốt)",
+          "tags": [
+            "merciful",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi dọn đá chắn đường và hộ tống đoàn xe dân thường về trấn an toàn; Băng Tâm Các tán dương nghĩa cử và lòng ngươi thanh thản.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đoạn đường tuyết trơn khiến ngươi tốn sức giữ xe trượt, may mọi người đều bình an.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng trên sườn cao quan sát thế cục rồi rút lui",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nắm bắt rõ hướng bố phòng của hai đại tông phía bắc.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_08",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "town",
+        "market",
+        "great_seat",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1276
+          },
+          {
+            "type": "year_max",
+            "value": 1282
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chiến Dịch Chấp Pháp Thiên Xu Ước",
+      "text": "Cờ chấp pháp của Thiên Xu Tông tập kết đông đúc quanh {place} chuẩn bị chiến dịch răn đe các thế lực vi phạm công ước. Vị đặc sứ giữ ấn đang cân nhắc mức độ trấn áp trước giờ xuất binh.",
+      "log": "{root} tiếp xúc đoàn chấp pháp Thiên Xu Ước tại {place}.",
+      "choices": [
+        {
+          "label": "Khuyên đặc sứ giữ chừng mực, lấy uy đức phục người (Đạo tâm)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Lời can gián hợp đạo khiến đặc sứ thu hẹp phạm vi động binh, giúp Thiên Xu và Lạc Hà bớt căng thẳng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_war_1278_mediated"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 8
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "thien_xu",
+                "other_sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đặc sứ đáp lời lạnh nhạt, vẫn giữ nguyên lịch trình hành quân.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thử kiếm cùng giáo đầu quân chấp pháp để tỏ thiện chí (Căn cốt)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Mấy chiêu phân thắng bại trong lễ nghi võ đạo giúp ngươi được quân chấp pháp kính trọng và ngộ thêm khí thế.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đòn trận pháp hợp kích của đội chấp pháp ép ngươi phải thu chiêu.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ thế trung lập và ghi chép phiên hiệu các đội quân",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi lại tường tận danh sách đội hình Thiên Xu Ước làm tư liệu lịch sử.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "history"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_09",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "mine"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1207
+          },
+          {
+            "type": "year_max",
+            "value": 1213
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hiến Chương Khoáng Thạch Thiên Xu – Thiên Bảo",
+      "text": "Trước thương hội {place}, thương đoàn tiên phong liên kết giữa Thiên Xu Tông và Thiên Bảo Trai đang gọi vốn mở tuyến vận chuyển quặng mới. Khách thương tấp nập bàn tán về độ tinh khiết lẫn rủi ro dọc đường.",
+      "log": "{root} tham gia nghị sự hiến chương khoáng thạch Thiên Xu – Thiên Bảo tại {place}.",
+      "choices": [
+        {
+          "label": "Góp vốn vào thương đoàn tiên phong (Khí vận)",
+          "tags": [
+            "ambitious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 46
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.12,
+                -0.06
+              ]
+            }
+          ],
+          "success": {
+            "text": "Chuyến xe đầu cập bến suôn sẻ, giúp nguồn quặng Thiên Bảo dồi dào hơn và mang về cho ngươi khoản cổ tức bội thu.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.22,
+                  0.34
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "ore",
+                "delta": -0.2,
+                "duration_seasons": 4,
+                "sect": "thien_bao"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_trade_charter_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mưa lớn làm trễ chuyến hàng, vốn góp vừa đủ hoàn trả chút ít sau chi phí.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.03,
+                  0.06
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Kiểm định độ thuần của lô quặng mẫu để lập uy tín (Ngộ tính)",
+          "tags": [
+            "honest",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Bảng giám định chuẩn xác của ngươi được cả Thiên Bảo Trai lẫn Thiên Xu Tông tin dùng làm tiêu chuẩn tuyến mới.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_bao",
+                "amount": 8
+              },
+              {
+                "type": "sect_attitude",
+                "sect": "thien_xu",
+                "other_sect": "thien_bao",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài mẫu quặng lẫn tạp khí khiến kết quả sai lệch nhẹ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_bao",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nghe ngóng tin tức giá cả từ phu xe thương lộ",
+          "tags": [
+            "cautious",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu được nhiều tin tức thực tế về nguồn hàng các vùng lân cận.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_10",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1221
+          },
+          {
+            "type": "year_max",
+            "value": 1228
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hội Chợ Thảo Dược Phương Đông – Lò Luyện Nam Cương",
+      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện khí sư nam cương đang so kè công thức mới.",
+      "log": "{root} dự hội giao thương thảo dược – đan lò tại {place}.",
+      "choices": [
+        {
+          "label": "Làm cầu nối trao đổi phương thuốc giữa hai tông (Ngộ tính)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Nhờ ngươi dung hòa dược tính âm dương, Phượng Minh và Thúy Vi ký kết bản trao đổi thường niên rất thuận lợi.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "phuong_minh",
+                "other_sect": "thuy_vi",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_alliance_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai bên vẫn giữ bí quyết hạch tâm, chỉ trao đổi vài đơn thuốc phổ thông.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mặc cả trao đổi linh thảo quý hiếm tại gian hàng giữa (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Khẩu tài khéo léo giúp ngươi đổi được bó hỏa thảo tốt kèm chút linh thạch chênh lệch.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "hoa",
+                "rarity_max": 3,
+                "age_range": [
+                  15,
+                  40
+                ]
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chủ sạp giữ giá quá cứng, ngươi đành tay trắng rời gian hàng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nếm thử vài chén đan dịch mẫu ở quầy tự do",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chén dược tửu ấm bụng thúc đẩy kinh mạch vận chuyển đôi chút, dù dư vị hơi gắt đan độc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "dan_doc",
+                "amount": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_11",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "island",
+        "lake",
+        "town",
+        "city",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1244
+          },
+          {
+            "type": "year_max",
+            "value": 1252
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "10"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hải Ước Nam Hải & Hành Lang Linh Thú",
+      "text": "Bến cảng {place} rợp buồm trắng khi Lạc Hà Tông và Bình Thủy Môn chuẩn bị ký hải ước mở hành lang tránh thú triều. Sóng gió ngoài đá ngầm đang nổi lên đúng lúc thuyền sứ giả chuẩn bị rời bến.",
+      "log": "{root} tham dự lễ ký hải ước Nam Hải tại {place}.",
+      "choices": [
+        {
+          "label": "Hộ tống thuyền sứ giả vượt vùng sóng dữ đá ngầm (Căn cốt)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đứng mũi thuyền phá sóng giữ lái vững vàng; lễ ký trên đảo hoàn tất trọn vẹn giữa tiếng hò reo của thủy thủ.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "lac_ha",
+                "other_sect": "binh_thuy",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "binh_thuy",
+                "amount": 8
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_alliance_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng bạc đánh ướt đẫm áo bào, may thuyền vẫn cập bến an toàn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phóng thần thức dò luồng lạch an toàn qua bãi ngầm (Thần hồn)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Hải đồ mới đánh dấu rõ một vũng kín ít người biết cùng rạn ngầm an toàn, được thương đội trả công hậu hĩnh.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "hidden_site"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thủy triều đục làm tầm dò mờ đi nửa dặm, chỉ vẽ được đoạn luồng ngắn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng trên cầu cảng ngắm hạm đội thương thuyền ra khơi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn thủy triều lên xuống giúp ngươi thấm chút nhịp nước và nghe thêm tin tức hải lộ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_12",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "market",
+        "town",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1286
+          },
+          {
+            "type": "year_max",
+            "value": 1294
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hội Nghị Thương Ước Băng – Hỏa Bình Ổn",
+      "text": "Sau nhiều thập niên lạnh nhạt, sứ giả Băng Tâm Các và Phượng Minh Cung lần đầu ngồi chung bàn tại {place} để bàn giao thương hàn ngọc – hỏa đỉnh. Không khí hội trường vừa trang trọng vừa ẩn chứa sự dè chừng.",
+      "log": "{root} dự hội nghị thương ước Băng – Hỏa tại {place}.",
+      "choices": [
+        {
+          "label": "Khéo léo điều phối lời mở đầu giúp hai phái ký hòa ước (Mị lực)",
+          "tags": [
+            "social",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Bản ước chung Băng – Hỏa được thông qua trong tràng pháo tay vang dội, hạ nhiệt giá kỳ vật và hàn gắn quan hệ hai đại tông.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "bang_tam",
+                "other_sect": "phuong_minh",
+                "amount": 12
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "special",
+                "delta": -0.18,
+                "duration_seasons": 4,
+                "sect": "bang_tam"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_alliance_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cuộc họp kết thúc ở mức trao đổi văn bản sơ bộ, chưa chốt được điều khoản thuế.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tham quan kiểm nghiệm lò hàn ngọc trưng bày bên sảnh (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Quan sát cơ chế dẫn thủy chế hỏa trong lò giúp tu vi ngươi khởi sắc, lại được tặng một khối hàn liệu làm mẫu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí từ vỏ lò thấm nhẹ vào tay áo khiến ngươi thu tay kịp lúc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi hàng ghế phụ lắng nghe tranh luận thương lộ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hiểu rõ hơn mạch ân oán trăm năm giữa phương bắc băng giá và nam phương lửa đỏ.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "history"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_13",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "town",
+        "market",
+        "city",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1211
+          },
+          {
+            "type": "year_max",
+            "value": 1216
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tranh Chấp Đạo Lý Băng – Hỏa Nơi Trà Quán",
+      "text": "Trong trà quán trung lập ở {place}, mấy đệ tử trẻ của Băng Tâm Các và Phượng Minh Cung đang lời qua tiếng lại gay gắt về đạo băng thanh và đạo hỏa liệt. Tay hai bên đã đặt lên chuôi kiếm ngay giữa sảnh.",
+      "log": "{root} gặp cuộc tranh chấp đạo lý Băng – Hỏa tại trà quán {place}.",
+      "choices": [
+        {
+          "label": "Khuyên giải đôi bên trước khi kết thành huyết cừu (Đạo tâm)",
+          "tags": [
+            "merciful",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Vài câu điểm trúng chỗ chung của thủy hỏa tương tế khiến hai nhóm trẻ ngượng ngùng thu tay, cùng ngồi xuống uống hết tuần trà.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "bang_tam",
+                "other_sect": "phuong_minh",
+                "amount": 8
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_feud_cooled"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đám đệ tử hậm hực bỏ tiền trà rồi tách hai ngả, chưa chịu bắt tay.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Góp lời biện luận bênh vực một nhánh đạo lý (Ngộ tính)",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lập luận sắc sảo của ngươi khiến phe được bênh vực tâm phục, đồng thời mở ra chút cảm ngộ mới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cuộc tranh luận càng thêm rối rắm, chủ quán vội mời cả bàn ra ngoài.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ nhấp hết chén trà nóng rồi đứng dậy",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tĩnh tâm giữa tiếng ồn giúp tâm thần ngươi lắng dịu và nghe lỏm được chút tin đồn biên ải.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              },
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_14",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "town",
+        "city",
+        "minor_seat",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1229
+          },
+          {
+            "type": "year_max",
+            "value": 1235
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Huyết Cừu Di Vật Kiếm Tông – Dược Cốc",
+      "text": "Tại {place}, trưởng lão Tầm Kiếm Đường và Thải Chi Cốc đang chất vấn nhau về một tín vật ngọc bội thất lạc từ ba mươi năm trước. Vật chứng tưởng đã mất hóa ra đang nằm trong khay đồ cổ nơi góc phố.",
+      "log": "{root} chạm trán vụ huyết cừu di vật giữa Tầm Kiếm và Thải Chi tại {place}.",
+      "choices": [
+        {
+          "label": "Tìm lại tín vật thất lạc trả về đúng chủ để hóa giải hiềm khích (Thần hồn)",
+          "tags": [
+            "just",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Tín vật nguyên vẹn trở về tay hai nhà, cởi bỏ nỗi nghi kỵ kéo dài ba mươi năm giữa kiếm đường và dược cốc.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "tam_kiem",
+                "other_sect": "thai_chi",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "tam_kiem",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_feud_cooled"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đồ cổ bị chủ sạp trộn lẫn, ngươi tìm chưa đúng miếng ngọc thật.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "tam_kiem",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi cùng hai vị trưởng lão trao đổi tâm đắc kiếm thuật và dược lý (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Nhờ ngươi gợi chuyện công phu cũ, cơn giận của hai vị trưởng lão lắng xuống thành cuộc đàm đạo thú vị.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              },
+              {
+                "type": "clue",
+                "kind": "history"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai vị trưởng lão mải nhắc chuyện cũ không để tâm tới lời ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chào phép rút lui trước khi hai bên rút kiếm",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ lòng thanh tĩnh và tránh xa vòng xoáy ân oán của hai nhà.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_15",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "minor_seat",
+        "city",
+        "town",
+        "market"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1239
+          },
+          {
+            "type": "year_max",
+            "value": 1244
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Tranh Cãi Cống Phẩm Chư Hầu Trung Môn",
+      "text": "Tại nghị sảnh {place}, đại biểu Củng Tinh Quán và Chân Kim Các đang phản đối mức cống phẩm khoáng thạch mới của Thiên Xu Tông. Sứ giả hai bên căng thẳng từng chữ trong khế ước phụ thuộc.",
+      "log": "{root} dự buổi tranh cãi cống phẩm trung môn tại {place}.",
+      "choices": [
+        {
+          "label": "Khuyên đôi bên định mức công bằng để giữ hòa khí chủ – thuộc (Đạo tâm)",
+          "tags": [
+            "just",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Điều khoản miễn giảm theo sản lượng mùa vụ được hai bên chấp thuận, giữ vững danh nghĩa đồng minh mà không ép quẫn trung môn.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "cung_tinh",
+                "other_sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_vassal_reconciled"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phái đoàn chỉ đồng ý gia hạn một mùa để trình lại tông chủ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bày tỏ sự đồng cảm và ủng hộ tiếng nói các trung môn (Mị lực)",
+          "tags": [
+            "social",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Chân Kim Các hết sức trân trọng sự ủng hộ của ngươi và tặng phần thù lao giám định thương vụ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "chan_kim",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.2
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài trưởng lão trung môn ngại đụng chạm đại tông nên chỉ gật đầu xã giao.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "chan_kim",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ im lặng quan sát cán cân thế lực mới",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nắm được những tuyến cung ứng trọng yếu mà các trung môn đang nắm giữ.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a5_geo_16",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "city",
+        "market",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1300
+          },
+          {
+            "type": "year_max",
+            "value": 1306
+          },
+          {
+            "type": "realm_min",
+            "scope": "root",
+            "value": 1
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đại Hội Hiến Chương Tự Chủ Trung Môn",
+      "text": "Cờ của mười ba trung môn đồng loạt dựng cao quanh {place} trong Đại Hội Hiến Chương Tự Chủ do Phất Y Cốc và Chân Kim Các khởi xướng. Giới tu hành toàn cõi dõi theo xem liên minh mới có đủ bản lĩnh giữ quyền thông thương bình đẳng hay không.",
+      "log": "{root} dự Đại Hội Hiến Chương Tự Chủ Trung Môn tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra làm chứng nhân cho bản tuyên ngôn Thập Tam Các (Đạo tâm)",
+          "tags": [
+            "just",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Tên ngươi được khắc vào danh sách nhân chứng tự chủ; khí thế đoàn kết của các trung môn cũng khơi mở đạo tâm ngươi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phat_y",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_vassal_reconciled"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đoàn chủ tọa kín lịch tiếp khách, ngươi chỉ kịp ký tên ở sảnh ngoài.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "phat_y",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận động mở thông hành lang thương mại pháp khí tự do (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Điều khoản giảm thuế pháp khí qua trạm trung môn được thông qua, thúc đẩy giao thương Chân Kim và mang lại phần thưởng hậu hĩnh.",
+            "effects": [
+              {
+                "type": "market_shock",
+                "good_kind": "artifact",
+                "delta": -0.15,
+                "duration_seasons": 4,
+                "sect": "chan_kim"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_geo_trade_charter_backed"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phe bảo thủ trì hoãn bỏ phiếu sang kỳ sau, chỉ đủ bù lộ phí đi lại.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lùi sang bên thềm nhìn mười ba lá cờ cùng tung bay",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi nhận trọn vẹn cột mốc chuyển mình của thế lực trung môn trên đại lục.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "history"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "geo_hooks_en_l10n": {
+    "ev_a5_geo_01": {
+      "title": "Verdant-Pine Dynastic Wedding Banquet",
+      "text": "At {place}, jade chimes and emerald lanterns fill the courtyard as Thúy Vi Sect and Tùng Đào Palace celebrate a dynastic marriage alliance. Envoys raise cups in toast, though a lone grey-robed guest slips quietly behind the western screen.",
+      "log": "{root} attended the Verdant-Pine dynastic wedding banquet at {place}.",
+      "choices": [
+        {
+          "label": "Raise a ceremonial toast to the bride and groom (Presence)",
+          "success": {
+            "text": "Your poised toast earns warm nods from both sect elders, strengthening ties between Thúy Vi Sect and Tùng Đào Palace."
+          },
+          "failure": {
+            "text": "Your toast lands a touch stiffly over the ceremonial chimes, though the hosts still bow politely."
+          }
+        },
+        {
+          "label": "Intercept the rival's hidden sabotage in secret (Soul)",
+          "success": {
+            "text": "You quietly snuff a spirit-disrupting talisman before the lamps can gutter, sparing both houses any scandal."
+          },
+          "failure": {
+            "text": "The shadowy figure slips down the dark colonnade before you can pin their sleeve."
+          }
+        },
+        {
+          "label": "Mingle with trade envoys along the outer veranda",
+          "success": {
+            "text": "Over light wine, merchant envoys share herb-route rumors and press a token purse of travel stones into your hand."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_02": {
+      "title": "Sunset-Sword and Phoenix-Flame Alliance Wedding",
+      "text": "Sunset banners of Lạc Hà Sect and scarlet phoenix silk of Phượng Minh Palace hang side by side at {place}. Cultivators pack the plaza to witness the ceasefire wedding while stiff-backed elders trade cool glances.",
+      "log": "{root} attended the Sunset-Sword and Phoenix-Flame wedding at {place}.",
+      "choices": [
+        {
+          "label": "Present a ceremonial gift to seal the ceasefire (Presence)",
+          "success": {
+            "text": "Your tasteful gift and gracious words draw shared smiles from both elders, cementing the newborn ceasefire."
+          },
+          "failure": {
+            "text": "Your gift is logged with formal courtesy, though both senior tables stay guarded."
+          }
+        },
+        {
+          "label": "Challenge an arrogant elder to a friendly wedding spar (Physique)",
+          "success": {
+            "text": "Three crisp, bloodless passes win thunderous applause across the courtyard; the elder sheaths his sword laughing in newfound respect."
+          },
+          "failure": {
+            "text": "The elder's seasoned sword-qi pushes you back half a step, though he still nods at your nerve."
+          }
+        },
+        {
+          "label": "Slip away from the crowd to explore the side pavilions",
+          "success": {
+            "text": "In a quiet rear garden, you come across an old carved map stele and steady your mind."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_03": {
+      "title": "Glacier and Moon-Pavilion Noble Union",
+      "text": "Soft snow drifts past frost lanterns at {place} for the noble union between Băng Tâm Pavilion and Hàm Nguyệt Manor. Conservative Glacier elders quietly spar over protocol with Moon-Pavilion stewards beside the ice steps.",
+      "log": "{root} attended the Glacier and Moon-Pavilion union at {place}.",
+      "choices": [
+        {
+          "label": "Mediate protocol between Glacier elders and Moon stewards (Dao Heart)",
+          "success": {
+            "text": "Your measured counsel honors both ancient custom and Moon-Pavilion grace, letting the rites proceed in calm harmony."
+          },
+          "failure": {
+            "text": "Both sides compromise stiffly on their own, keeping appearances intact before guests."
+          }
+        },
+        {
+          "label": "Perform a celebratory frost-moon sword dance (Comprehension)",
+          "success": {
+            "text": "Sword-light weaves falling snow into a bright lunar ring across the ice court; guests cheer as a fresh cadence clicks in your mind."
+          },
+          "failure": {
+            "text": "A sharp north gust clips your closing turn, though the hosts applaud your spirit."
+          }
+        },
+        {
+          "label": "Stand quietly by the gallery and witness the rites",
+          "success": {
+            "text": "From a carved pillar along the gallery, you glean old lore on the northern lineages."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_04": {
+      "title": "The Grand Century Alliance Wedding",
+      "text": "With continental trials looming, Thiên Xu Sect and Phượng Minh Palace co-host the Grand Century Wedding at {place}, drawing envoys from all seven Great Sects and the middle houses. Before the high altar, peace vows and post-war trade charters hang in the balance.",
+      "log": "{root} witnessed the Grand Century Alliance Wedding at {place}.",
+      "choices": [
+        {
+          "label": "Speak for continental peace before the high altar (Presence)",
+          "success": {
+            "text": "Your ringing address draws a chorus of assent beneath the altar, spreading your renown across the Great Sects."
+          },
+          "failure": {
+            "text": "The vast crowd swallows half your cadence, though envoys near the steps nod in approval."
+          }
+        },
+        {
+          "label": "Broker a post-war pill-trade charter among envoys (Comprehension)",
+          "success": {
+            "text": "Your balanced transit clauses win quick signatures, easing pill prices around Thiên Xu while earning a handsome broker's fee."
+          },
+          "failure": {
+            "text": "Several clauses are tabled for next quarter, leaving you only a modest scribe's stipend."
+          }
+        },
+        {
+          "label": "Observe the historic union quietly from the steps",
+          "success": {
+            "text": "Witnessing the continent's houses unite steadies your cultivation and leaves you with rare historical insight."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_05": {
+      "title": "Thunder-Sword Ridge Border Truce Envoy",
+      "text": "Along the ridge near {place}, scouts of Thính Vũ Tower and Phượng Minh Palace stand poised at dagger-point on the brink of war. A sealed truce dispatch needs a steady courier to cross the picket line before blades are drawn.",
+      "log": "{root} carried truce terms across the Thunder-Sword border near {place}.",
+      "choices": [
+        {
+          "label": "Carry the peace terms across before war erupts (Presence)",
+          "success": {
+            "text": "Your steady appeal persuades both vanguard captains to stand their banners down, buying precious breathing room on the ridge."
+          },
+          "failure": {
+            "text": "Both pickets hold their line in grim silence, though they let you withdraw unharmed."
+          }
+        },
+        {
+          "label": "Haul emergency supplies to the border guards (Physique)",
+          "success": {
+            "text": "You haul the supply wain clean up the steep pass, earning gratitude and coin from Phượng Minh's garrison."
+          },
+          "failure": {
+            "text": "Loose scree spills a supply crate down the gully, leaving you only modest porter's pay."
+          }
+        },
+        {
+          "label": "Scavenge loose spirit-ore along the flank scree",
+          "success": {
+            "text": "Along a deserted ravine, you gather shards of metallic spirit-ore left behind by earlier patrols."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_06": {
+      "title": "Southern Crucible and Verdant Frontier Stand-off",
+      "text": "Near {place}, disciples of Phần Vũ Hall and Trúc Thực Garden face off over a disputed herb slope beside the volcanic vents. Wounded vanguard scouts rest under the tree line while commanders weigh the order to strike.",
+      "log": "{root} stepped into the Crucible-Verdant stand-off near {place}.",
+      "choices": [
+        {
+          "label": "Broker a shared-herb harvesting truce (Dao Heart)",
+          "success": {
+            "text": "Both hall masters sign off on your seasonal harvest roster, pulling the border back from open blaze."
+          },
+          "failure": {
+            "text": "The pickets pull back half a li, though bitter mistrust still simmers."
+          }
+        },
+        {
+          "label": "Tend wounded vanguard scouts on both sides (Comprehension)",
+          "success": {
+            "text": "Balancing fire-scald and wood-qi cleanly pulls the scouts through crisis while sharpening your own cultivation."
+          },
+          "failure": {
+            "text": "Stubborn cinder-burns resist your qi, leaving you fatigued."
+          }
+        },
+        {
+          "label": "Slip past the picket line along a quiet side path",
+          "success": {
+            "text": "Beside a hidden brook, you pluck a bundle of wild wood-herbs and slip clear of the frontier."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_07": {
+      "title": "Northern Ice-Pine Vein Skirmish",
+      "text": "A newly exposed spirit-ore seam near {place} has sparked sharp clashes between Tùng Đào Palace and Băng Tâm Pavilion crews. Below the ridge, mortal villagers pack carts in haste to flee the fighting.",
+      "log": "{root} encountered the Northern Ice-Pine vein skirmish near {place}.",
+      "choices": [
+        {
+          "label": "Mediate a joint mining quota for both sects (Comprehension)",
+          "success": {
+            "text": "Your clear day-and-night extraction ledger brings both crews to the table, cooling northern ore prices."
+          },
+          "failure": {
+            "text": "Both foremen remain wary and refuse to sign the quota on the spot."
+          }
+        },
+        {
+          "label": "Escort fleeing mortal villagers to safety (Physique)",
+          "success": {
+            "text": "You clear rockfalls and guide every village cart safely to town; Băng Tâm commends your decency and your mind clears."
+          },
+          "failure": {
+            "text": "Icy ruts strain your footing as you steady the carts, though every villager reaches shelter."
+          }
+        },
+        {
+          "label": "Observe the clash from a high ridge and move on",
+          "success": {
+            "text": "You note the northern patrol routes and pick up reliable word along the road."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_08": {
+      "title": "Star-Pivot Compact Enforcement Campaign",
+      "text": "Enforcement banners of Thiên Xu Sect muster in force around {place} for a Compact peacekeeping march. The presiding envoy weighs how harshly to press sanctions before the vanguard rides out.",
+      "log": "{root} met the Star-Pivot Compact enforcement column at {place}.",
+      "choices": [
+        {
+          "label": "Advocate restraint to the enforcement envoy (Dao Heart)",
+          "success": {
+            "text": "Your principled plea convinces the envoy to narrow the punitive march, easing strain between Thiên Xu and Lạc Hà."
+          },
+          "failure": {
+            "text": "The envoy answers coolly and keeps the original muster schedule."
+          }
+        },
+        {
+          "label": "Test your blade in an honor duel with the vanguard captain (Physique)",
+          "success": {
+            "text": "A crisp ceremonial bout earns the enforcement corps' respect and sharpens your battle spirit."
+          },
+          "failure": {
+            "text": "The captain's disciplined array-strike forces you to yield a pace."
+          }
+        },
+        {
+          "label": "Stay neutral and record the muster banners",
+          "success": {
+            "text": "You note every banner and precedent in the Compact roll for later reckoning."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_09": {
+      "title": "Star-Pivot and Heaven-Treasure Ore Charter",
+      "text": "Outside the guildhall at {place}, a pioneer ore caravan backed by Thiên Xu Sect and Thiên Bảo Studio is seeking investors for a new trunk charter. Merchants crowd the steps debating vein purity and road risks.",
+      "log": "{root} weighed in on the Star-Pivot and Heaven-Treasure ore charter at {place}.",
+      "choices": [
+        {
+          "label": "Invest in the pioneer ore caravan (Fortune)",
+          "success": {
+            "text": "The pioneer convoy arrives ahead of schedule, stabilizing Thiên Bảo ore supply and paying you a handsome dividend."
+          },
+          "failure": {
+            "text": "Heavy rains delay the convoy, leaving only a thin fraction of your stake recovered."
+          }
+        },
+        {
+          "label": "Audit sample ore purity to build guild standing (Comprehension)",
+          "success": {
+            "text": "Your crisp purity audit is adopted by both Thiên Bảo Studio and Thiên Xu Sect as the new route benchmark."
+          },
+          "failure": {
+            "text": "Mixed slag veins skew your tally slightly, though the clerks thank you for trying."
+          }
+        },
+        {
+          "label": "Trade market rumors with the caravan drovers",
+          "success": {
+            "text": "Drovers share reliable word on shortages and bargains along the central roads."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_10": {
+      "title": "Eastern Herb and Southern Crucible Trade Fair",
+      "text": "Fragrant herb stalls and portable pill-braziers pack the square at {place} for the joint trade fair of Phượng Minh Palace and Thúy Vi Sect. Eastern herbalists and southern furnace-masters compare notes across crowded counters.",
+      "log": "{root} visited the Eastern Herb and Southern Crucible fair at {place}.",
+      "choices": [
+        {
+          "label": "Broker an alchemy formula exchange between the two sects (Comprehension)",
+          "success": {
+            "text": "By bridging yin-herb and yang-furnace ratios, you help Phượng Minh and Thúy Vi seal an annual alchemy pact."
+          },
+          "failure": {
+            "text": "Both houses guard their core formulas closely, sharing only minor common brews."
+          }
+        },
+        {
+          "label": "Barter for rare flame-herbs at the central booths (Presence)",
+          "success": {
+            "text": "Shrewd bargaining nets you a choice bundle of fire-element herbs plus a tidy coin margin."
+          },
+          "failure": {
+            "text": "The stallkeeper holds firm on steep rates, leaving your pouch untouched."
+          }
+        },
+        {
+          "label": "Sample new elixir draughts at the open tasting booth",
+          "success": {
+            "text": "A warm tester draught nudges your cultivation forward, though it leaves a faint trace of Pill Toxicity."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_11": {
+      "title": "Southern Sea Maritime Pact and Beast-Corridor",
+      "text": "White sails crowd the quay at {place} as Lạc Hà Sect and Bình Thủy Gate prepare a maritime pact securing trade lanes past sea-beast reefs. Sudden reef squalls rise just as the treaty barge casts off.",
+      "log": "{root} assisted with the Southern Sea maritime pact at {place}.",
+      "choices": [
+        {
+          "label": "Escort the treaty barge through the reef squalls (Physique)",
+          "success": {
+            "text": "Standing at the prow to cleave heavy swells, you bring the treaty barge safely across to thunderous cheers."
+          },
+          "failure": {
+            "text": "Salt spray drenches your robes, though the barge still makes harbor intact."
+          }
+        },
+        {
+          "label": "Chart a safe cove and reef channel with Soul sense (Soul)",
+          "success": {
+            "text": "Your chart pinpoints both a hidden sheltered cove and a clean channel, earning a generous fee from shipmasters."
+          },
+          "failure": {
+            "text": "Churning silt clouds your Soul sense half a li out, leaving the chart incomplete."
+          }
+        },
+        {
+          "label": "Watch the harbor fleet depart from the stone pier",
+          "success": {
+            "text": "Watching the tide turn settles your qi and brings fresh word of sea-lane schedules."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_12": {
+      "title": "Ice-and-Flame Stabilizer Trade Summit",
+      "text": "After decades of cool distance, envoys of Băng Tâm Pavilion and Phượng Minh Palace sit together at {place} to negotiate a cold-jade and flame-crucible trade pact. The hall hums with guarded expectation.",
+      "log": "{root} attended the Ice-and-Flame trade summit at {place}.",
+      "choices": [
+        {
+          "label": "Help seal the reconciliation trade pact (Presence)",
+          "success": {
+            "text": "Both delegations sign the Ice-and-Flame accord to warm applause, easing specialty prices and mending ties between the two Great Sects."
+          },
+          "failure": {
+            "text": "Talks pause at preliminary drafts with tariff schedules left for a second sitting."
+          }
+        },
+        {
+          "label": "Inspect the cold-jade crucibles on display (Comprehension)",
+          "success": {
+            "text": "Studying the water-cooled crucible arrays advances your cultivation and earns a sample of cold-jade material."
+          },
+          "failure": {
+            "text": "A sharp draft of frost leaks from the crucible rim, forcing you to pull back."
+          }
+        },
+        {
+          "label": "Listen quietly from the upper gallery",
+          "success": {
+            "text": "You piece together the century-old history binding the icy north and fiery south."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_13": {
+      "title": "Frost-and-Flame Ideological Dispute at the Teahouse",
+      "text": "Inside a neutral teahouse at {place}, young disciples of Băng Tâm Pavilion and Phượng Minh Palace argue fiercely over frost-purity versus flame-vigor. Both sides already rest their palms on sword hilts.",
+      "log": "{root} stepped into a Frost-and-Flame teahouse dispute at {place}.",
+      "choices": [
+        {
+          "label": "Cool tempers before a blood feud hardens (Dao Heart)",
+          "success": {
+            "text": "A calm reminder of how frost and flame temper one another brings both groups back to their seats over cooling tea."
+          },
+          "failure": {
+            "text": "Both tables slam coins down and stalk out in opposite directions."
+          }
+        },
+        {
+          "label": "Back one doctrine in sharp debate (Comprehension)",
+          "success": {
+            "text": "Your incisive argument wins over one faction and clarifies a subtle point of cultivation."
+          },
+          "failure": {
+            "text": "The debate boils over until the innkeeper ushers everyone out into the street."
+          }
+        },
+        {
+          "label": "Sip your tea quietly until the storm passes",
+          "success": {
+            "text": "Keeping calm amid raised voices steadies your spirit and lets you catch useful road rumors."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_14": {
+      "title": "Sword-and-Herb Heritage Feud",
+      "text": "At {place}, elders of Tầm Kiếm Hall and Thải Chi Valley confront one another over an heirloom jade token lost thirty years ago. Unbeknownst to either side, the missing seal sits half-buried in a curio tray down the lane.",
+      "log": "{root} crossed paths with the Sword-and-Herb heirloom feud at {place}.",
+      "choices": [
+        {
+          "label": "Recover and return the lost heirloom token to ease bitterness (Soul)",
+          "success": {
+            "text": "Returning the unbroken token clears three decades of suspicion between the sword hall and the herb valley."
+          },
+          "failure": {
+            "text": "The curio dealer's trays hold only cheap imitations, leaving the true token unfound."
+          }
+        },
+        {
+          "label": "Trade sword and herb insights with the elders (Comprehension)",
+          "success": {
+            "text": "Steering the elders onto old craft softens their anger into an absorbing exchange of insight."
+          },
+          "failure": {
+            "text": "Both elders remain locked on past wrongs, paying little heed to your remarks."
+          }
+        },
+        {
+          "label": "Bow out cleanly before blades leave their sheaths",
+          "success": {
+            "text": "You keep a steady heart and step well clear of another generation's grudge."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_15": {
+      "title": "Middle-Sect Tribute Dispute",
+      "text": "Inside the council hall at {place}, delegates from Củng Tinh Observatory and Chân Kim Pavilion protest Thiên Xu Sect's latest mineral tribute schedule. Envoys haggle sharply over every clause of the vassal compact.",
+      "log": "{root} witnessed the middle-sect tribute dispute at {place}.",
+      "choices": [
+        {
+          "label": "Counsel fair tribute terms to restore vassal loyalty (Dao Heart)",
+          "success": {
+            "text": "Your seasonal yield adjustment satisfies both sides, restoring vassal loyalty without squeezing the middle halls dry."
+          },
+          "failure": {
+            "text": "The delegates agree only to a one-season stay pending their sect heads' seal."
+          }
+        },
+        {
+          "label": "Sympathize openly with the middle-sect delegates (Presence)",
+          "success": {
+            "text": "Chân Kim Pavilion warmly appreciates your backing and awards you a retainer for guild counsel."
+          },
+          "failure": {
+            "text": "Wary of Great Sect ears, the delegates offer only polite nods."
+          }
+        },
+        {
+          "label": "Keep your own counsel and gauge the shifting balance",
+          "success": {
+            "text": "You pick up useful rumors on which middle halls control the key mineral veins."
+          }
+        }
+      ]
+    },
+    "ev_a5_geo_16": {
+      "title": "Charter of Middle-Sect Autonomy Assembly",
+      "text": "Banners of thirteen middle sects fly together above {place} as Phất Y Valley and Chân Kim Pavilion convene the Autonomy Charter Assembly. Watchers across the continent wait to see if the league can secure equal trade rights.",
+      "log": "{root} attended the Middle-Sect Autonomy Charter assembly at {place}.",
+      "choices": [
+        {
+          "label": "Stand witness to the Thirteen-Pavilion declaration (Dao Heart)",
+          "success": {
+            "text": "Your name is inscribed on the charter's witness roll; the assembly's resolve deepens your own cultivation."
+          },
+          "failure": {
+            "text": "The presidium's hall is packed, leaving you to sign only the outer guest ledger."
+          }
+        },
+        {
+          "label": "Lobby for open artifact trade routes under the charter (Presence)",
+          "success": {
+            "text": "Your open-lane artifact clause clears the assembly, easing Chân Kim trade rates and earning a generous stipend."
+          },
+          "failure": {
+            "text": "Cautious delegates defer the tariff vote, leaving you only travel expenses."
+          }
+        },
+        {
+          "label": "Step aside and watch the thirteen banners rise together",
+          "success": {
+            "text": "You record a turning point in continental politics as the middle sects step out of Great Sect shadow."
+          }
+        }
+      ]
+    }
+  },
+  "geo_world_flag_lines": {
+    "vi": [
+      {
+        "id": "wfl_61_geo_war_1215",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1215_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thinh_vu",
+          "phuong_minh",
+          "xuyen_lam"
+        ],
+        "region_ids": [
+          15,
+          16,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}trận binh đao năm 1215 trên đèo Lôi Kiếm giữa {sect} và lân bang tới nay vẫn để lại vết sẹo—mỗi lần sấm Kinh Trập nổi lên, người gác ải lại siết chặt chuôi kiếm."
+      },
+      {
+        "id": "wfl_62_geo_war_1234",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1234_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          16,
+          18,
+          19,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}cuộc đụng độ nam cương năm 1234 quanh sườn lửa Phần Vũ và rừng thuốc Trúc Thực suýt đốt trụi cả nửa vạt thảo dược—may mà thế trận sớm dừng lại trước khi mất trắng."
+      },
+      {
+        "id": "wfl_63_geo_war_1254",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1254_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          1,
+          4,
+          5,
+          7
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ sau trận tranh mạch khoáng năm 1254 trên dải Băng Tùng, thợ mỏ phương bắc đi làm đều phải mang theo phù hiệu phân khu kẻo lại sinh va chạm."
+      },
+      {
+        "id": "wfl_64_geo_war_1278",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1278_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}chiến dịch chấp pháp Thiên Xu Ước năm 1278 đánh không chiếm đất mà thu nặng phạt ngân—từ đó về sau, các tông môn đều biết thanh gươm công ước không chỉ treo cho đẹp."
+      },
+      {
+        "id": "wfl_65_geo_war_1318",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1318_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}cơn binh biến năm 1318 làm tiêu hao không ít tinh nhuệ các lộ trước thềm đại triều—nhiều vị trưởng lão đến giờ vẫn tiếc giá ngày ấy nhường nhau một bước thì tốt biết mấy."
+      },
+      {
+        "id": "wfl_66_geo_pact_1210",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1210_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "tung_dao",
+          "thuy_vi",
+          "ho_lam",
+          "tuan_tung"
+        ],
+        "region_ids": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ ngày ước lệ Tùng – Thúy năm 1210 được lập, tuần tiễu của {sect} dọc rừng bắc yên ả hẳn; khách đi đường không còn nơm nớp trước trạm kiểm tra hai ngả nữa."
+      },
+      {
+        "id": "wfl_67_geo_pact_1227",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1227_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          5,
+          11,
+          13,
+          14
+        ],
+        "tones": [],
+        "text": "{vocative_lead}hiệp ước Tinh – Hà năm 1227 nối thông đường thủy từ Thiên Tuyền Nguyên xuống Ngư Ca Xuyên; thuyền chở đan dược và tinh thạch giờ qua lại suốt bốn mùa chẳng ngại."
+      },
+      {
+        "id": "wfl_68_geo_pact_1245",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1245_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "binh_thuy",
+          "lang_dao",
+          "nam_pho"
+        ],
+        "region_ids": [
+          10,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}nhờ hải ước Nam Hải năm 1245 mà đèn hiệu của {sect} sáng suốt từ vịnh Thu Thủy ra tới Cô Vụ Đảo—thuyền buôn đi ngang hành lang linh thú cũng vững dạ hơn nhiều."
+      },
+      {
+        "id": "wfl_69_geo_pact_1296",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1296_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}ai ngờ Băng Tâm Các và Phượng Minh Cung lại ký được hòa ước bình ổn năm 1296 sau mấy trăm năm băng hỏa đối nghịch—giới tu hành khắp cõi nhắc mãi chuyện đó."
+      },
+      {
+        "id": "wfl_70_geo_pact_1338",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1338_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}từ hiệp ước đồng chia linh mạch năm 1338, các tông môn bớt tranh giành ranh giới để dồn sức khôi phục nguyên khí sau đại kiếp—nhờ thế mà bốn phương mới sớm hồi sinh."
+      },
+      {
+        "id": "wfl_71_geo_feud_1212",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1212_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "phuong_minh",
+          "da_quang"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}vụ tranh luận đạo lý Băng – Hỏa năm 1212 tuy chẳng thành đại chiến, nhưng đến nay đệ tử {sect} gặp người bên kia đường vẫn giữ nét mặt lạnh như băng tuyết."
+      },
+      {
+        "id": "wfl_72_geo_feud_1231",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1231_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          5,
+          7,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}chuyện hiềm khích di vật năm 1231 giữa Tầm Kiếm Đường và Thải Chi Cốc nhắc người ta rằng một mảnh ngọc bội cũ đôi khi nặng hơn cả trăm hòm linh thạch."
+      },
+      {
+        "id": "wfl_73_geo_trade_1208",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1208_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "thien_bao",
+          "chan_kim"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}từ ngày hiến chương khoáng thạch năm 1208 mở tuyến, thương đội {sect} chở quặng tinh luyện đi khắp trung nguyên—nhiều phường rèn nhỏ cũng nhờ vậy mà phất lên."
+      },
+      {
+        "id": "wfl_74_geo_trade_1223",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1223_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          2,
+          5,
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}hội chợ thảo dược và đan lò năm 1223 làm mối buôn từ Cửu Khúc Xuyên xuống tận Đan Huyệt Châu sôi động hẳn—{self} thấy giá thuốc tốt kỳ ấy dễ chịu hơn trước nhiều."
+      },
+      {
+        "id": "wfl_75_geo_trade_1249",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1249_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}từ thương ước chuông triều và muối linh năm 1249, bến thuyền Minh Loan Các với Vọng Triều Đường đêm nào cũng sáng đèn bốc hàng suốt vịnh tây nam."
+      },
+      {
+        "id": "wfl_76_geo_trade_1288",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1288_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}hội nghị bình ổn giá đan – khoáng năm 1288 giúp cả đại lục đỡ một phen chao đảo giữa thời biến động linh mạch; thương hội lớn nhỏ đều ghi công chuyến hòa đàm ấy."
+      },
+      {
+        "id": "wfl_77_geo_marriage_1217",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1217_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thuy_vi",
+          "tung_dao",
+          "tuan_tung",
+          "ho_lam"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}lễ liên hôn Thúy Vi – Tùng Đào năm 1217 thật rạng rỡ—đệ tử {sect} tới giờ vẫn nhắc khúc sáo ngọc và trăm mâm trà sen trên rừng tùng năm ấy."
+      },
+      {
+        "id": "wfl_78_geo_marriage_1237",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1237_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}cuộc hôn lễ Lạc Hà – Phượng Minh năm 1237 biến hai thế lực từng đối đầu thành thông gia—{you} đi qua các thành lớn vẫn thấy lụa ráng đỏ treo song song trước cửa hiệu."
+      },
+      {
+        "id": "wfl_79_geo_marriage_1262",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1262_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "ham_nguyet",
+          "ngao_tuyet"
+        ],
+        "region_ids": [
+          1,
+          5,
+          7,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}mối duyên Băng Tâm – Hàm Nguyệt năm 1262 gắn chặt các thế lực phương bắc dưới trăng tuyết; bên {sect} chúng {self} ai nấy đều lấy đó làm niềm kiêu hãnh."
+      },
+      {
+        "id": "wfl_80_geo_marriage_1324",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1324_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}Đại Hôn Thế Kỷ năm 1324 quy tụ đủ bảy đại tông cùng chư vị trung môn dưới một mái đài—nhờ mối dây thông gia ấy mà đại lục mới giữ nổi hàng ngũ trước sóng dữ."
+      },
+      {
+        "id": "wfl_81_geo_vassal_1240",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_vassal_1240_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "cung_tinh",
+          "phan_vu",
+          "chan_kim",
+          "thien_xu",
+          "phuong_minh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}sau kỳ thương nghị cống phẩm năm 1240, lề lối giữa đại tông và trung môn {sect} rạch ròi minh bạch hơn trước, đỡ hẳn những lời than phiền ngầm dưới sơn môn."
+      },
+      {
+        "id": "wfl_82_geo_vassal_1302",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_vassal_1302_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}từ Hiến Chương Tự Chủ năm 1302, các trung môn được ngồi ngang bàn thương ước chứ chẳng còn chỉ biết cúi đầu nhận chỉ—cục diện thiên hạ quả thực đã sang trang."
+      },
+      {
+        "id": "wfl_83_geo_feud_1264",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1264_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}vụ tranh chấp di tích Hồng Mai – Chu Sa năm 1264 suýt xé toạc hòa khí giữa Băng Tâm Các và Phượng Minh Cung; may nhờ có người đứng ra hòa giải kịp lúc."
+      },
+      {
+        "id": "wfl_84_geo_feud_1308",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1308_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_xu",
+          "nhan_tran",
+          "cung_tinh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}hồ sơ trận Chiết Kích Nguyên năm 802 bất ngờ bị lật lại vào năm 1308 khiến {sect} một phen xôn xao—món nợ tám trăm năm hóa ra vẫn chưa hề nguội lạnh."
+      }
+    ],
+    "en": [
+      {
+        "id": "wfl_61_geo_war_1215",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1215_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thinh_vu",
+          "phuong_minh",
+          "xuyen_lam"
+        ],
+        "region_ids": [
+          15,
+          16,
+          19
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1215 clash along Thunder-Sword Ridge between {sect} and its neighbors still lingers in memory—every spring thunder sends border sentries reaching for their hilts."
+      },
+      {
+        "id": "wfl_62_geo_war_1234",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1234_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          16,
+          18,
+          19,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1234 southern frontier clash between Phần Vũ's vents and Trúc Thực's herb slopes nearly scorched half the harvest before both banners drew back."
+      },
+      {
+        "id": "wfl_63_geo_war_1254",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1254_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          1,
+          4,
+          5,
+          7
+        ],
+        "tones": [],
+        "text": "{vocative_lead}ever since the 1254 Ice-Pine vein clash, northern miners carry boundary tallies on every shift so no patrol mistakes a pickaxe for a raid."
+      },
+      {
+        "id": "wfl_64_geo_war_1278",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1278_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}Thiên Xu's 1278 Compact enforcement campaign seized no land yet exacted heavy fines—since then, every sect knows the Compact's blade is more than parchment."
+      },
+      {
+        "id": "wfl_65_geo_war_1318",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_war_1318_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1318 border war drained seasoned elders on every front just before the darker tides—many still sigh over what one step of restraint might have saved."
+      },
+      {
+        "id": "wfl_66_geo_pact_1210",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1210_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "tung_dao",
+          "thuy_vi",
+          "ho_lam",
+          "tuan_tung"
+        ],
+        "region_ids": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "tones": [],
+        "text": "{vocative_lead}since the 1210 Pine-and-Emerald defense pact, {sect} patrols along the northern forests move in steady calm, sparing travelers endless border checkpoints."
+      },
+      {
+        "id": "wfl_67_geo_pact_1227",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1227_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          5,
+          11,
+          13,
+          14
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1227 Star-and-River accord linked waterways from Thiên Tuyền Plain down to Ngư Ca River, keeping pill and stone barges running smoothly all four seasons."
+      },
+      {
+        "id": "wfl_68_geo_pact_1245",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1245_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "binh_thuy",
+          "lang_dao",
+          "nam_pho"
+        ],
+        "region_ids": [
+          10,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}thanks to the 1245 Southern Sea pact, beacon lanterns of {sect} stay lit from Autumn Water Bay out to Lone Duck Isle, guiding merchant hulls clear of sea-beast reefs."
+      },
+      {
+        "id": "wfl_69_geo_pact_1296",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1296_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}few ever dreamed Băng Tâm Pavilion and Phượng Minh Palace would sign their 1296 reconciliation pact after centuries of ice-and-flame frostiness—the whole continent still talks of it."
+      },
+      {
+        "id": "wfl_70_geo_pact_1338",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_pact_1338_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}since the 1338 shared-vein concordat, the sects have set aside border quarrels to rebuild after the turmoil, letting towns and markets recover twice as fast."
+      },
+      {
+        "id": "wfl_71_geo_feud_1212",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1212_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "phuong_minh",
+          "da_quang"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}that 1212 Frost-and-Flame doctrinal row never boiled into open war, yet disciples of {sect} still wear masks of winter ice whenever they cross paths on the road."
+      },
+      {
+        "id": "wfl_72_geo_feud_1231",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1231_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          5,
+          7,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1231 heirloom feud between Tầm Kiếm Hall and Thải Chi Valley showed everyone that a single old jade token can weigh heavier than a hundred chests of Spirit Stones."
+      },
+      {
+        "id": "wfl_73_geo_trade_1208",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1208_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thien_xu",
+          "thien_bao",
+          "chan_kim"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}ever since the 1208 ore charter opened the trunk road, {sect} caravans have kept refined ore flowing across the central plains, lifting smaller forge-guilds alongside them."
+      },
+      {
+        "id": "wfl_74_geo_trade_1223",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1223_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          2,
+          5,
+          16,
+          17,
+          20
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1223 herb-and-crucible fair linked merchants from Nine-Bend River clear down to Vermilion Caves—I noticed quality medicine became far easier to afford afterward."
+      },
+      {
+        "id": "wfl_75_geo_trade_1249",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1249_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "tones": [],
+        "text": "{vocative_lead}since the 1249 tide-bell and spirit-salt charter, piers at Minh Loan Pavilion and Vọng Triều Hall stay lit all night unloading barges across the southwestern bays."
+      },
+      {
+        "id": "wfl_76_geo_trade_1288",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_trade_1288_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1288 pill-and-ore stabilizer summit spared the continent wild price swings during the leyline shifts; guilds great and small still credit that council."
+      },
+      {
+        "id": "wfl_77_geo_marriage_1217",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1217_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "thuy_vi",
+          "tung_dao",
+          "tuan_tung",
+          "ho_lam"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}that 1217 Verdant-Pine wedding was a sight to behold—disciples of {sect} still speak fondly of the jade flutes and hundred lotus-tea tables beneath the pines."
+      },
+      {
+        "id": "wfl_78_geo_marriage_1237",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1237_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1237 Lạc Hà and Phượng Minh alliance wedding turned old rivals into kin by marriage—wherever you walk the great cities, sunset and phoenix banners still hang together."
+      },
+      {
+        "id": "wfl_79_geo_marriage_1262",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1262_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "bang_tam",
+          "ham_nguyet",
+          "ngao_tuyet"
+        ],
+        "region_ids": [
+          1,
+          5,
+          7,
+          9
+        ],
+        "tones": [],
+        "text": "{vocative_lead}the 1262 Glacier and Moon-Pavilion union bound the northern houses beneath moonlit snow; in {sect}, I hear elders speak of that bond with quiet pride."
+      },
+      {
+        "id": "wfl_80_geo_marriage_1324",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_marriage_1324_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1324 Grand Century Wedding brought all seven Great Sects and the middle houses beneath one altar—that kinship held our ranks together when darker tides surged."
+      },
+      {
+        "id": "wfl_81_geo_vassal_1240",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_vassal_1240_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "cung_tinh",
+          "phan_vu",
+          "chan_kim",
+          "thien_xu",
+          "phuong_minh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}after the 1240 tribute settlement, terms between the Great Sects and {sect} grew far clearer, quieting years of muffled grumbling beneath the mountain gates."
+      },
+      {
+        "id": "wfl_82_geo_vassal_1302",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_vassal_1302_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}since the 1302 Autonomy Charter, the middle sects sit as equal signatories at trade tables rather than silent vassals—the realm's order has truly turned a page."
+      },
+      {
+        "id": "wfl_83_geo_feud_1264",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1264_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}the 1264 Red-Plum and Cinnabar-Vault reckoning nearly tore open old wounds between Băng Tâm Pavilion and Phượng Minh Palace before cooler heads stepped in."
+      },
+      {
+        "id": "wfl_84_geo_feud_1308",
+        "verbs": [
+          "greet",
+          "news"
+        ],
+        "results": [
+          "accept"
+        ],
+        "requires_flags": [
+          "geo_feud_1308_fired"
+        ],
+        "forbidden_flags": [],
+        "sect_keys": [
+          "lac_ha",
+          "thien_xu",
+          "nhan_tran",
+          "cung_tinh"
+        ],
+        "region_ids": [],
+        "tones": [],
+        "text": "{vocative_lead}when the 802 Broken Halberds archives resurfaced in 1308, {sect} buzzed for months—an eight-hundred-year debt never truly cools in the dark."
+      }
+    ]
+  }
+}
