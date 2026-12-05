@@ -129,8 +129,8 @@ func test_validator_passes_with_zero_errors_and_zero_warnings_after_69_awakening
 	assert_eq(res.warnings, [], "EventDataValidator must report 0 warnings: %s" % str(res.warnings))
 
 	var stories_doc: Dictionary = gd.file("events_stories")
-	assert_eq(Array(stories_doc.get("stories", [])).size(), 112, "events_stories.json has 10 original + 69 awakening + 10 Dao lineage + 3 Thien Xu + 10 young seeds + 10 heroines = 112 stories")
-	assert_eq(Array(stories_doc.get("events", [])).size(), 199, "events_stories.json has 30 original + 69 awakening + 20 Dao lineage + 9 Thien Xu + 36 young seeds + 35 heroines = 199 events")
+	assert_eq(Array(stories_doc.get("stories", [])).size(), 134, "events_stories.json has 10 original + 69 awakening + 10 Dao lineage + 3 Thien Xu + 10 young seeds + 10 heroines + 12 romance sequels + 10 seed sequels = 134 stories")
+	assert_eq(Array(stories_doc.get("events", [])).size(), 273, "events_stories.json has 30 original + 69 awakening + 20 Dao lineage + 9 Thien Xu + 36 young seeds + 35 heroines + 40 romance sequels + 34 seed sequels = 273 events")
 
 
 func test_all_69_scripted_cast_dao_stories_match_spec_and_budgets() -> void:

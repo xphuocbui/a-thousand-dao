@@ -2,8 +2,8 @@
  "_doc": "Offline precomputed full-panel Power Rankings bases for every living authored cast member and authored spirit beast (design/gdd/power-rankings.md Core Rule 16a). Written by tools/design/ranking/export_cast_ratings.gd; do not edit by hand. Read by RatingService.worldgen().",
  "asset_digest": "c3f98ca4389156bd",
  "beast_count": 21,
- "cast_count": 1816,
- "count": 1837,
+ "cast_count": 1832,
+ "count": 1853,
  "data_version": "e98314b110fe8c6c",
  "entries": {
   "an_chieu_nguyet": {
@@ -58,13 +58,13 @@
    "base": 12852.8,
    "fights": 80,
    "realm": 1,
-   "sig": "1894645486"
+   "sig": "1087466414"
   },
   "an_thuy_vu": {
    "base": 12782.6,
    "fights": 80,
    "realm": 1,
-   "sig": "3045269764"
+   "sig": "2387263563"
   },
   "an_tieu_han": {
    "base": -9573.6,
@@ -1158,6 +1158,12 @@
    "realm": 0,
    "sig": "289886551"
   },
+  "chu_xich_thiet": {
+   "base": 34998.2,
+   "fights": 80,
+   "realm": 2,
+   "sig": "1911533067"
+  },
   "chuc_dan_sa": {
    "base": 9912.9,
    "fights": 80,
@@ -1468,7 +1474,7 @@
    "base": 15112.5,
    "fights": 64,
    "realm": 1,
-   "sig": "967982491"
+   "sig": "2983711391"
   },
   "cuc_xa_tien": {
    "base": -4960.1,
@@ -1559,6 +1565,12 @@
    "fights": 80,
    "realm": 0,
    "sig": "1183866433"
+  },
+  "dam_da_hoa": {
+   "base": 18373.1,
+   "fights": 64,
+   "realm": 1,
+   "sig": "2817627337"
   },
   "dam_kinh_nguyet": {
    "base": -5003.8,
@@ -1840,7 +1852,7 @@
    "base": 17457.3,
    "fights": 64,
    "realm": 1,
-   "sig": "1382817874"
+   "sig": "3676878590"
   },
   "diem_tu_to": {
    "base": 35023.5,
@@ -2266,7 +2278,7 @@
    "base": 20795.3,
    "fights": 64,
    "realm": 1,
-   "sig": "3043216104"
+   "sig": "3663595104"
   },
   "doan_tri_lung": {
    "base": -3710.0,
@@ -2879,6 +2891,12 @@
    "fights": 64,
    "realm": 0,
    "sig": "1988040721"
+  },
+  "ha_pho_lan": {
+   "base": 23865.6,
+   "fights": 64,
+   "realm": 1,
+   "sig": "3546930397"
   },
   "ha_que_hoa": {
    "base": -5534.0,
@@ -3618,6 +3636,12 @@
    "realm": 1,
    "sig": "2021638817"
   },
+  "hua_van_quang": {
+   "base": 29398.4,
+   "fights": 80,
+   "realm": 1,
+   "sig": "3082416108"
+  },
   "hung_da_linh": {
    "base": -6466.1,
    "fights": 80,
@@ -3850,7 +3874,7 @@
    "base": 37856.4,
    "fights": 64,
    "realm": 2,
-   "sig": "3635964074"
+   "sig": "2598919986"
   },
   "khau_ngan_linh": {
    "base": -11753.4,
@@ -4374,6 +4398,12 @@
    "realm": 2,
    "sig": "2649747853"
   },
+  "ky_ngao_mai": {
+   "base": 18736.6,
+   "fights": 64,
+   "realm": 1,
+   "sig": "459626444"
+  },
   "ky_that_lo": {
    "base": -10654.4,
    "fights": 80,
@@ -4590,6 +4620,12 @@
    "realm": 0,
    "sig": "3481101138"
   },
+  "lam_chieu_loan": {
+   "base": 24370.3,
+   "fights": 64,
+   "realm": 1,
+   "sig": "629514356"
+  },
   "lam_da_hac": {
    "base": 22475.3,
    "fights": 64,
@@ -4678,7 +4714,7 @@
    "base": 30873.3,
    "fights": 80,
    "realm": 2,
-   "sig": "3832127051"
+   "sig": "1741825203"
   },
   "lam_vu_mi": {
    "base": -9443.2,
@@ -5026,7 +5062,7 @@
    "base": 39735.5,
    "fights": 64,
    "realm": 2,
-   "sig": "4041851285"
+   "sig": "230830289"
   },
   "lo_hanh_nuong": {
    "base": -12771.9,
@@ -5400,6 +5436,12 @@
    "realm": 0,
    "sig": "2860154697"
   },
+  "luc_truy_van": {
+   "base": 29385.3,
+   "fights": 80,
+   "realm": 2,
+   "sig": "4123822490"
+  },
   "luc_uong_nhi": {
    "base": -7450.8,
    "fights": 80,
@@ -5459,6 +5501,12 @@
    "fights": 80,
    "realm": 1,
    "sig": "1643641937"
+  },
+  "luong_suong_tung": {
+   "base": 43746.9,
+   "fights": 64,
+   "realm": 2,
+   "sig": "1658950897"
   },
   "luong_tac_bang": {
    "base": 21488.5,
@@ -5700,6 +5748,12 @@
    "realm": 4,
    "sig": "2943311290"
   },
+  "mac_tam_phong": {
+   "base": 30253.1,
+   "fights": 80,
+   "realm": 2,
+   "sig": "875829305"
+  },
   "mac_than_nuong": {
    "base": -11727.1,
    "fights": 80,
@@ -5806,7 +5860,7 @@
    "base": 12444.0,
    "fights": 80,
    "realm": 1,
-   "sig": "1759868103"
+   "sig": "1936397407"
   },
   "mai_ngu_yen": {
    "base": -13735.8,
@@ -7948,7 +8002,7 @@
    "base": 20113.1,
    "fights": 64,
    "realm": 1,
-   "sig": "989187919"
+   "sig": "1195652423"
   },
   "quan_vu_thanh": {
    "base": 35634.1,
@@ -8184,6 +8238,12 @@
    "realm": 0,
    "sig": "1291655903"
   },
+  "so_cuu_tieu": {
+   "base": 33997.3,
+   "fights": 80,
+   "realm": 2,
+   "sig": "3211476647"
+  },
   "so_han_y": {
    "base": 18875.0,
    "fights": 64,
@@ -8368,13 +8428,13 @@
    "base": 19810.0,
    "fights": 64,
    "realm": 1,
-   "sig": "964061990"
+   "sig": "3210732801"
   },
   "ta_thanh_thuoc": {
    "base": 10937.9,
    "fights": 80,
    "realm": 1,
-   "sig": "1195966301"
+   "sig": "2071058286"
   },
   "ta_thuc_bao": {
    "base": -3586.9,
@@ -8399,6 +8459,12 @@
    "fights": 80,
    "realm": 1,
    "sig": "1221368350"
+  },
+  "ta_truc_quan": {
+   "base": 30357.5,
+   "fights": 80,
+   "realm": 1,
+   "sig": "3446288296"
   },
   "tac_ha_thang": {
    "base": -1544.7,
@@ -8452,7 +8518,7 @@
    "base": 17339.2,
    "fights": 64,
    "realm": 1,
-   "sig": "780338595"
+   "sig": "2061456248"
   },
   "tan_thu_quan": {
    "base": 16007.0,
@@ -9702,11 +9768,23 @@
    "realm": 1,
    "sig": "4141837944"
   },
+  "tong_hong_tu": {
+   "base": 35132.3,
+   "fights": 80,
+   "realm": 2,
+   "sig": "2325393053"
+  },
   "tong_loi_nhi": {
    "base": -5310.8,
    "fights": 64,
    "realm": 0,
    "sig": "594444280"
+  },
+  "tong_mac_tinh": {
+   "base": 18749.6,
+   "fights": 64,
+   "realm": 1,
+   "sig": "1896245365"
   },
   "tong_ngon_hoa": {
    "base": 12899.4,
@@ -9749,6 +9827,12 @@
    "fights": 64,
    "realm": 2,
    "sig": "1633136402"
+  },
+  "tong_thuy_vu": {
+   "base": 36007.1,
+   "fights": 80,
+   "realm": 2,
+   "sig": "935514553"
   },
   "tong_tiet_truc": {
    "base": -6857.7,
@@ -10378,7 +10462,7 @@
    "base": 40092.6,
    "fights": 64,
    "realm": 2,
-   "sig": "3949979147"
+   "sig": "1988351683"
   },
   "ung_han_thao": {
    "base": 925.6,
@@ -10462,7 +10546,7 @@
    "base": 24060.8,
    "fights": 64,
    "realm": 1,
-   "sig": "3485358766"
+   "sig": "1473652906"
   },
   "uong_tam_pham": {
    "base": 10741.2,
@@ -10571,6 +10655,12 @@
    "fights": 80,
    "realm": 1,
    "sig": "1334796809"
+  },
+  "van_thanh_le": {
+   "base": 37882.6,
+   "fights": 64,
+   "realm": 2,
+   "sig": "3390917320"
   },
   "van_thuy_dan": {
    "base": 5522.3,
@@ -10822,7 +10912,7 @@
    "base": 43588.0,
    "fights": 64,
    "realm": 2,
-   "sig": "2427219278"
+   "sig": "289007770"
   },
   "vu_nhat_tuyen": {
    "base": -4087.3,
@@ -10835,6 +10925,12 @@
    "fights": 64,
    "realm": 0,
    "sig": "39841023"
+  },
+  "vu_thanh_tuyen": {
+   "base": 40240.9,
+   "fights": 64,
+   "realm": 2,
+   "sig": "260187640"
   },
   "vu_tinh_giai": {
    "base": -9018.1,
