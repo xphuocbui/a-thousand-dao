@@ -30,101 +30,8 @@ const ELDER_AGE_MIN := 60
 ## Realm index at or above which senior speakers use high-realm self-address (bản tọa).
 const HIGH_REALM_INDEX := 3
 
-const _VI_CAP_FIRST := {
-	"a": "A",
-	"à": "À",
-	"á": "Á",
-	"ả": "Ả",
-	"ã": "Ã",
-	"ạ": "Ạ",
-	"ă": "Ă",
-	"ằ": "Ằ",
-	"ắ": "Ắ",
-	"ẳ": "Ẳ",
-	"ẵ": "Ẵ",
-	"ặ": "Ặ",
-	"â": "Â",
-	"ầ": "Ầ",
-	"ấ": "Ấ",
-	"ẩ": "Ẩ",
-	"ẫ": "Ẫ",
-	"ậ": "Ậ",
-	"b": "B",
-	"c": "C",
-	"d": "D",
-	"đ": "Đ",
-	"e": "E",
-	"è": "È",
-	"é": "É",
-	"ẻ": "Ẻ",
-	"ẽ": "Ẽ",
-	"ẹ": "Ẹ",
-	"ê": "Ê",
-	"ề": "Ề",
-	"ế": "Ế",
-	"ể": "Ể",
-	"ễ": "Ễ",
-	"ệ": "Ệ",
-	"f": "F",
-	"g": "G",
-	"h": "H",
-	"i": "I",
-	"ì": "Ì",
-	"í": "Í",
-	"ỉ": "Ỉ",
-	"ĩ": "Ĩ",
-	"ị": "Ị",
-	"j": "J",
-	"k": "K",
-	"l": "L",
-	"m": "M",
-	"n": "N",
-	"o": "O",
-	"ò": "Ò",
-	"ó": "Ó",
-	"ỏ": "Ỏ",
-	"õ": "Õ",
-	"ọ": "Ọ",
-	"ô": "Ô",
-	"ồ": "Ồ",
-	"ố": "Ố",
-	"ổ": "Ổ",
-	"ỗ": "Ỗ",
-	"ộ": "Ộ",
-	"ơ": "Ơ",
-	"ờ": "Ờ",
-	"ớ": "Ớ",
-	"ở": "Ở",
-	"ỡ": "Ỡ",
-	"ợ": "Ợ",
-	"p": "P",
-	"q": "Q",
-	"r": "R",
-	"s": "S",
-	"t": "T",
-	"u": "U",
-	"ù": "Ù",
-	"ú": "Ú",
-	"ủ": "Ủ",
-	"ũ": "Ũ",
-	"ụ": "Ụ",
-	"ư": "Ư",
-	"ừ": "Ừ",
-	"ứ": "Ứ",
-	"ử": "Ử",
-	"ữ": "Ữ",
-	"ự": "Ự",
-	"v": "V",
-	"w": "W",
-	"x": "X",
-	"y": "Y",
-	"ỳ": "Ỳ",
-	"ý": "Ý",
-	"ỷ": "Ỷ",
-	"ỹ": "Ỹ",
-	"ỵ": "Ỵ",
-	"z": "Z",
-}
+const _VI_LOW := "aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệfghiìíỉĩịjklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvwxyỳýỷỹỵz"
+const _VI_UP := "AÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬBCDĐEÈÉẺẼẸÊỀẾỂỄỆFGHIÌÍỈĨỊJKLMNOÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢPQRSTUÙÚỦŨỤƯỪỨỬỮỰVWXYỲÝỶỸỴZ"
 const _EN_VOCATIVE_DEFAULTS := {
 	"hostile_or_haughty": {"vocative": ""},
 	"master_to_disciple": {"vocative": "Đồ nhi"},
@@ -450,6 +357,8 @@ static func pick_line(
 			has_person_lines = true
 
 	# Living-world reactive dialogue (bond_lines & world_flag_lines) when live WorldDB context matches.
+	var try_bond: bool = false
+	var try_world: bool = false
 	if bool(locale_opts.get("reactive_context", true)) and db != null and result == "accept":
 		if verb_id == "greet":
 			var who_key_r: String = str(npc.get("id", cast_key))
@@ -462,35 +371,24 @@ static func pick_line(
 					== 1
 				)
 			)
-			if allow_reactive:
-				var bond_reply: Dictionary = pick_bond_reaction(
-					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
-				)
-				if not bond_reply.is_empty():
-					return bond_reply
-				var world_reply: Dictionary = pick_world_reaction(
-					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
-				)
-				if not world_reply.is_empty():
-					return world_reply
+			try_bond = allow_reactive
+			try_world = allow_reactive
 		elif verb_id == "about" and not has_person_lines:
-			if str(locale_opts.get("target_cast_key", "")).strip_edges() != "":
-				var about_bond: Dictionary = pick_bond_reaction(
-					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
-				)
-				if not about_bond.is_empty():
-					return about_bond
+			try_bond = str(locale_opts.get("target_cast_key", "")).strip_edges() != ""
 		elif verb_id == "news" and not has_person_lines:
-			var has_explicit_rumour: bool = (
-				(subs.has("rumour") and str(subs["rumour"]).strip_edges() != "")
-				or (subs.has("{rumour}") and str(subs["{rumour}"]).strip_edges() != "")
-			)
-			if not has_explicit_rumour:
-				var news_world: Dictionary = pick_world_reaction(
-					gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
-				)
-				if not news_world.is_empty():
-					return news_world
+			try_world = not _has_sub(subs, "rumour")
+	if try_bond:
+		var bond_reply: Dictionary = pick_bond_reaction(
+			gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+		)
+		if not bond_reply.is_empty():
+			return bond_reply
+	if try_world:
+		var world_reply: Dictionary = pick_world_reaction(
+			gd, db, npc, player, verb_id, result, subs, seed_val, season_idx, lines_doc, locale_opts
+		)
+		if not world_reply.is_empty():
+			return world_reply
 	if variants.is_empty():
 		var res_map: Dictionary = Dictionary(Dictionary(lines_doc.get("lines", {})).get(verb_id, {})).get(result, {})
 		for cand in [["%s:%s:%s" % [tone, band, seniority], 1], ["%s:%s" % [tone, band], 2], [band, 3], ["generic", 4]]:
@@ -518,21 +416,20 @@ static func pick_line(
 				)
 			)
 		)
-	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts)
-	for k in subs.keys():
-		var ks: String = str(k)
-		full_subs[ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")] = str(subs[k])
-	return {
-		"text": render(raw_text, full_subs),
-		"key": chosen_key,
-		"fallback_level": fallback_level,
-		"variant": variant_idx,
-		"tone": tone,
-		"seniority": seniority,
-		"band": band,
-		"forms": forms,
-		"locale": locale_code
-	}
+	return _build_reply(
+		gd,
+		db,
+		npc,
+		player,
+		lines_doc,
+		locale_opts,
+		raw_text,
+		subs,
+		chosen_key,
+		fallback_level,
+		variant_idx,
+		{"band": band, "tone": tone, "seniority": seniority, "forms": forms, "locale": locale_code}
+	)
 
 
 ## Selects and renders a deterministic world-flag-reactive dialogue line from
@@ -566,57 +463,37 @@ static func pick_world_reaction(
 
 	var matches: Array = []
 	for raw_e in raw_wfl as Array:
-		if not (raw_e is Dictionary):
-			continue
-		var ed: Dictionary = raw_e as Dictionary
-		var raw_text: String = str(ed.get("text", "")).strip_edges()
-		if raw_text == "":
-			continue
-		var verbs: Array = Array(ed.get("verbs", []))
-		if not verbs.is_empty() and not verbs.has(verb_id):
-			continue
-		var results: Array = Array(ed.get("results", []))
-		if not results.is_empty() and not results.has(result):
-			continue
-		if not _world_flags_match(
-			db, Array(ed.get("requires_flags", [])), Array(ed.get("forbidden_flags", [])), season_idx, true
+		if (
+			raw_e is Dictionary
+			and _entry_matches_common(
+				db, raw_e as Dictionary, verb_id, result, npc_sect_key, npc_reg_tokens, tone, season_idx, false, true
+			)
 		):
-			continue
-		var sect_keys: Array = Array(ed.get("sect_keys", []))
-		if not sect_keys.is_empty() and (npc_sect_key == "" or not sect_keys.has(npc_sect_key)):
-			continue
-		var reg_ids: Array = Array(ed.get("region_ids", []))
-		if not reg_ids.is_empty() and not _region_list_matches(reg_ids, npc_reg_tokens):
-			continue
-		var tones: Array = Array(ed.get("tones", []))
-		if not tones.is_empty() and not tones.has(tone):
-			continue
-		matches.append(ed)
+			matches.append(raw_e)
 
 	if matches.is_empty():
 		return {}
 
 	var who_key: String = str(npc.get("id", npc.get("cast_key", "")))
-	var nfc_key: String = TextNorm.to_nfc("wfl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result])
-	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var idx: int = RngUtils.keyed_index(
+		TextNorm.to_nfc("wfl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result]), matches.size()
+	)
 	var chosen: Dictionary = matches[idx] as Dictionary
-	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
-	if chosen_id == "":
-		chosen_id = str(idx)
+	var chosen_id: String = _entry_id(chosen, idx)
 
-	var reply: Dictionary = _render_authored_reply(
+	var reply: Dictionary = _build_reply(
 		gd,
 		db,
 		npc,
 		player,
 		lines_doc,
 		locale_opts,
-		tone,
 		str(chosen.get("text", "")),
 		subs,
 		"world_flag:" + chosen_id,
 		-1,
-		idx
+		idx,
+		{"tone": tone}
 	)
 	reply["source"] = "world_flag"
 	reply["reaction_id"] = chosen_id
@@ -680,36 +557,16 @@ static func pick_bond_reaction(
 		if not (raw_e is Dictionary):
 			continue
 		var ed: Dictionary = raw_e as Dictionary
-		var raw_text: String = str(ed.get("text", "")).strip_edges()
-		if raw_text == "":
-			continue
 		var target_ck: String = str(ed.get("target_cast_key", "")).strip_edges()
-		if target_ck == "" or target_ck == npc_cast_key:
-			continue
-		if filter_target_ck != "" and target_ck != filter_target_ck:
-			continue
-		if not tied_cast.has(target_ck):
-			continue
-		var verbs: Array = Array(ed.get("verbs", []))
-		if not verbs.is_empty() and not verbs.has(verb_id):
-			continue
-		var results: Array = Array(ed.get("results", []))
-		if not results.is_empty() and not results.has(result):
-			continue
-		var speaker_sects: Array = Array(ed.get("speaker_sect_keys", ed.get("sect_keys", [])))
-		if not speaker_sects.is_empty() and (npc_sect_key == "" or not speaker_sects.has(npc_sect_key)):
-			continue
-		var reg_ids: Array = Array(ed.get("region_ids", []))
-		if not reg_ids.is_empty() and not _region_list_matches(reg_ids, npc_reg_tokens):
-			continue
-		var tones: Array = Array(ed.get("tones", []))
-		if not tones.is_empty() and not tones.has(tone):
-			continue
-		var req_flags: Array = Array(ed.get("requires_flags", []))
-		var forb_flags: Array = Array(ed.get("forbidden_flags", []))
 		if (
-			(not req_flags.is_empty() or not forb_flags.is_empty())
-			and not _world_flags_match(db, req_flags, forb_flags, season_idx, false)
+			target_ck == ""
+			or target_ck == npc_cast_key
+			or (filter_target_ck != "" and target_ck != filter_target_ck)
+			or not tied_cast.has(target_ck)
+		):
+			continue
+		if not _entry_matches_common(
+			db, ed, verb_id, result, npc_sect_key, npc_reg_tokens, tone, season_idx, true, false
 		):
 			continue
 		var bundle: Dictionary = tied_cast[target_ck] as Dictionary
@@ -726,38 +583,33 @@ static func pick_bond_reaction(
 		return {}
 
 	var who_key: String = str(npc.get("id", npc_cast_key))
-	var nfc_key: String = TextNorm.to_nfc("bl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result])
-	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var idx: int = RngUtils.keyed_index(
+		TextNorm.to_nfc("bl|%d|%d|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result]), matches.size()
+	)
 	var picked: Dictionary = matches[idx] as Dictionary
 	var chosen: Dictionary = picked.entry as Dictionary
 	var target_person: Dictionary = picked.target_person as Dictionary
-	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
-	if chosen_id == "":
-		chosen_id = str(idx)
+	var chosen_id: String = _entry_id(chosen, idx)
 
 	var eff_subs: Dictionary = subs.duplicate(false)
-	var has_target: bool = (
-		(eff_subs.has("target") and str(eff_subs["target"]).strip_edges() != "")
-		or (eff_subs.has("{target}") and str(eff_subs["{target}"]).strip_edges() != "")
-	)
-	if not has_target:
+	if not _has_sub(eff_subs, "target"):
 		var t_name: String = str(target_person.get("name", "")).strip_edges()
 		if t_name != "":
 			eff_subs["{target}"] = t_name
 
-	var reply: Dictionary = _render_authored_reply(
+	var reply: Dictionary = _build_reply(
 		gd,
 		db,
 		npc,
 		player,
 		lines_doc,
 		locale_opts,
-		tone,
 		str(chosen.get("text", "")),
 		eff_subs,
 		"bond:" + chosen_id,
 		-1,
-		idx
+		idx,
+		{"tone": tone}
 	)
 	reply["source"] = "bond"
 	reply["reaction_id"] = chosen_id
@@ -800,21 +652,15 @@ static func pick_regional_rumour(
 			continue
 		var ed: Dictionary = raw_e as Dictionary
 		var rid_str: String = str(ed.get("id", "")).strip_edges()
-		if rid_str == "" or excl_set.has(rid_str):
-			continue
-		var txt: String = str(ed.get("text", "")).strip_edges()
-		if txt == "":
+		if rid_str == "" or excl_set.has(rid_str) or str(ed.get("text", "")).strip_edges() == "":
 			continue
 		var req_sect: String = str(ed.get("sect_key", "")).strip_edges()
-		var req_reg_raw: Variant = ed.get("region_id", null)
-		var req_reg: String = _norm_region_token(req_reg_raw)
-		var loc_match: bool = false
-		if req_sect != "" and npc_sect_key == req_sect:
-			loc_match = true
-		if req_reg != "" and npc_reg_tokens.has(req_reg):
-			loc_match = true
-		if req_sect == "" and (req_reg == "" or req_reg == "0"):
-			loc_match = true
+		var req_reg: String = _norm_region_token(ed.get("region_id", null))
+		var loc_match: bool = (
+			(req_sect != "" and npc_sect_key == req_sect)
+			or (req_reg != "" and npc_reg_tokens.has(req_reg))
+			or (req_sect == "" and (req_reg == "" or req_reg == "0"))
+		)
 		if not loc_match:
 			continue
 		if not _world_flags_match(
@@ -830,8 +676,9 @@ static func pick_regional_rumour(
 		return {}
 
 	var who_key: String = str(npc.get("id", npc.get("cast_key", "")))
-	var nfc_key: String = TextNorm.to_nfc("rr|%d|%d|%s|%d" % [seed_val, season_idx, who_key, exclude_ids.size()])
-	var idx: int = RngUtils.keyed_index(nfc_key, matches.size())
+	var idx: int = RngUtils.keyed_index(
+		TextNorm.to_nfc("rr|%d|%d|%s|%d" % [seed_val, season_idx, who_key, exclude_ids.size()]), matches.size()
+	)
 	var chosen: Dictionary = matches[idx] as Dictionary
 	var out_reg: Variant = chosen.get("region_id", 0)
 	if typeof(out_reg) == TYPE_FLOAT:
@@ -845,32 +692,95 @@ static func pick_regional_rumour(
 	}
 
 
-static func _render_authored_reply(
+static func _has_sub(subs: Dictionary, key: String) -> bool:
+	var braced: String = "{%s}" % key
+	return (
+		(subs.has(key) and str(subs[key]).strip_edges() != "")
+		or (subs.has(braced) and str(subs[braced]).strip_edges() != "")
+	)
+
+
+static func _entry_id(chosen: Dictionary, idx: int) -> String:
+	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
+	return chosen_id if chosen_id != "" else str(idx)
+
+
+static func _entry_matches_common(
+	db: WorldDB,
+	ed: Dictionary,
+	verb_id: String,
+	result: String,
+	npc_sect_key: String,
+	npc_reg_tokens: Dictionary,
+	tone: String,
+	season_idx: int,
+	use_speaker_sects: bool,
+	require_non_empty_flags: bool
+) -> bool:
+	if str(ed.get("text", "")).strip_edges() == "":
+		return false
+	var verbs: Array = Array(ed.get("verbs", []))
+	if not verbs.is_empty() and not verbs.has(verb_id):
+		return false
+	var results: Array = Array(ed.get("results", []))
+	if not results.is_empty() and not results.has(result):
+		return false
+	var sect_keys: Array = Array(
+		ed.get("speaker_sect_keys", ed.get("sect_keys", [])) if use_speaker_sects else ed.get("sect_keys", [])
+	)
+	if not sect_keys.is_empty() and (npc_sect_key == "" or not sect_keys.has(npc_sect_key)):
+		return false
+	var reg_ids: Array = Array(ed.get("region_ids", []))
+	if not reg_ids.is_empty() and not _region_list_matches(reg_ids, npc_reg_tokens):
+		return false
+	var tones: Array = Array(ed.get("tones", []))
+	if not tones.is_empty() and not tones.has(tone):
+		return false
+	return _world_flags_match(
+		db,
+		Array(ed.get("requires_flags", [])),
+		Array(ed.get("forbidden_flags", [])),
+		season_idx,
+		require_non_empty_flags
+	)
+
+
+static func _build_reply(
 	gd: GameData,
 	db: WorldDB,
 	npc: Dictionary,
 	player: Dictionary,
 	lines_doc: Dictionary,
 	locale_opts: Dictionary,
-	tone: String,
 	raw_text: String,
 	subs: Dictionary,
 	chosen_key: String,
 	fallback_level: int,
-	variant_idx: int
+	variant_idx: int,
+	ctx: Dictionary = {}
 ) -> Dictionary:
 	var mode: String = _address_mode(lines_doc, locale_opts)
 	var locale_code: String = str(
-		locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi"))
+		ctx.get("locale", locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi")))
 	)
-	var band: String = attitude_band(gd, int(npc.get("attitude", 0)))
-	var seniority: String = seniority_of(gd, db, npc, player)
-	var forms: Dictionary = address_forms(gd, db, npc, player, band, tone, seniority, lines_doc, locale_opts)
+	var tone: String = str(ctx.get("tone", ""))
+	if tone == "":
+		tone = tone_of(gd, npc, lines_doc)
+	var band: String = str(ctx.get("band", ""))
+	if band == "":
+		band = attitude_band(gd, int(npc.get("attitude", 0)))
+	var seniority: String = str(ctx.get("seniority", ""))
+	if seniority == "":
+		seniority = seniority_of(gd, db, npc, player)
+	var forms: Dictionary = (
+		ctx["forms"] as Dictionary
+		if ctx.has("forms")
+		else address_forms(gd, db, npc, player, band, tone, seniority, lines_doc, locale_opts)
+	)
 	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts)
 	for k in subs.keys():
 		var ks: String = str(k)
-		var tok: String = ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")
-		full_subs[tok] = str(subs[k])
+		full_subs[ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")] = str(subs[k])
 	return {
 		"text": render(raw_text, full_subs),
 		"key": chosen_key,
@@ -885,12 +795,8 @@ static func _render_authored_reply(
 
 
 static func _npc_sect_key(db: WorldDB, npc: Dictionary) -> String:
-	if db == null:
-		return ""
-	var sid: String = str(npc.get("sect_id", "")).strip_edges()
-	if sid == "":
-		return ""
-	return str(db.peek_record("sects", sid).get("key", "")).strip_edges()
+	var sid: String = str(npc.get("sect_id", "")).strip_edges() if db != null else ""
+	return str(db.peek_record("sects", sid).get("key", "")).strip_edges() if sid != "" else ""
 
 
 static func _norm_region_token(val: Variant) -> String:
@@ -1156,11 +1062,13 @@ static func _default_tokens(
 	}
 
 
+static func _cap_char(ch: String) -> String:
+	var pos: int = _VI_LOW.find(ch)
+	return _VI_UP.substr(pos, 1) if pos >= 0 else ch
+
+
 static func _capitalize_start(s: String) -> String:
-	if s.is_empty():
-		return s
-	var ch: String = s.substr(0, 1)
-	return (str(_VI_CAP_FIRST[ch]) + s.substr(1)) if _VI_CAP_FIRST.has(ch) else s
+	return s if s.is_empty() else (_cap_char(s.substr(0, 1)) + s.substr(1))
 
 
 static func _capitalize_sentence_boundaries(s: String) -> String:
@@ -1178,6 +1086,6 @@ static func _capitalize_sentence_boundaries(s: String) -> String:
 			target_idx = i + 3 if (chars[i + 2] == '"' and i + 3 < n) else i + 2
 		elif ch == ":" and i + 3 < n and chars[i + 1] == " " and chars[i + 2] == '"':
 			target_idx = i + 3
-		if target_idx >= 0 and _VI_CAP_FIRST.has(chars[target_idx]):
-			chars[target_idx] = str(_VI_CAP_FIRST[chars[target_idx]])
+		if target_idx >= 0:
+			chars[target_idx] = _cap_char(chars[target_idx])
 	return "".join(chars)

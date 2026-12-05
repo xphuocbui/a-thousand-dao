@@ -66,54 +66,42 @@ static func tick_season(
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var abs_season: int = year * spy + season
-	var seed_str: String = (
-		str(db.get_record("world", "w_meta").get("seed", "")) if db.has_record("world", "w_meta") else ""
-	)
 	var indices: Dictionary = _build_indices(db)
-	var cast_by_key: Dictionary = indices.cast_by_key
-	var sect_by_key: Dictionary = indices.sect_by_key
-	var place_by_cid: Dictionary = indices.place_by_cid
-	var authored_ranks: Dictionary = Dictionary(gd.world_gen().get("continent", {}).get("authored_rank", {}))
+	var ctx := {
+		"db": db,
+		"gd": gd,
+		"builds": builds,
+		"year": year,
+		"season": season,
+		"abs_season": abs_season,
+		"seed_str": str(db.get_record("world", "w_meta").get("seed", "")) if db.has_record("world", "w_meta") else "",
+		"cast_by_key": indices.cast_by_key,
+		"sect_by_key": indices.sect_by_key,
+		"place_by_cid": indices.place_by_cid,
+		"authored_ranks": Dictionary(gd.world_gen().get("continent", {}).get("authored_rank", {})),
+	}
 	var logged_ids: Array = []
 	var state_dirty: bool = false
 
 	for idx in due_indices:
 		var ev: Dictionary = events[idx] as Dictionary
-		var ev_id: String = str(ev.get("id", "")).strip_edges()
+		var ev_id: String = _str(ev, "id")
 		if ev_id == "" or fired.has(ev_id):
 			continue
-		if not _all_required_alive(db, cast_by_key, Array(ev.get("requires_alive", []))):
+		if not _all_required_alive(db, ctx.cast_by_key as Dictionary, _arr(ev, "requires_alive")):
 			fired[ev_id] = OUTCOME_SKIPPED_DEAD
 			state_dirty = true
 			continue
-		var branch: Dictionary = _select_branch(db, Array(ev.get("branches", [])), abs_season)
+		var branch: Dictionary = _select_branch(db, _arr(ev, "branches"), abs_season)
 		if branch.is_empty():
 			fired[ev_id] = OUTCOME_SKIPPED_NO_BRANCH
 			state_dirty = true
 			continue
-		var branch_id: String = str(branch.get("branch_id", "default")).strip_edges()
+		var branch_id: String = _str(branch, "branch_id", "default")
 		if branch_id == "":
 			branch_id = "default"
-		var mut_res: Dictionary = _apply_mutations(
-			db,
-			gd,
-			builds,
-			ev,
-			branch,
-			ev_id,
-			branch_id,
-			year,
-			season,
-			abs_season,
-			seed_str,
-			cast_by_key,
-			sect_by_key,
-			place_by_cid,
-			authored_ranks
-		)
-		var eid: String = _emit_chronicle_and_news(
-			db, ev, branch, ev_id, branch_id, year, season, cast_by_key, sect_by_key, place_by_cid, mut_res
-		)
+		var mut_res: Dictionary = _apply_mutations(ctx, ev, branch, ev_id, branch_id)
+		var eid: String = _emit_chronicle_and_news(ctx, ev, branch, ev_id, branch_id, mut_res)
 		if eid != "":
 			logged_ids.append(eid)
 			if news != null:
@@ -129,16 +117,12 @@ static func tick_season(
 ## Returns a copy of the persisted `{event_id: outcome}` map from [param db]
 ## (`branch_id`, [constant OUTCOME_SKIPPED_DEAD], or [constant OUTCOME_SKIPPED_NO_BRANCH]).
 static func fired_events(db: WorldDB) -> Dictionary:
-	var f_v: Variant = db.get_record("world", WORLD_STATE_ID).get("fired", null) if db != null else null
-	return (f_v as Dictionary).duplicate(true) if f_v is Dictionary else {}
+	return _dict(db.get_record("world", WORLD_STATE_ID), "fired").duplicate(true) if db != null else {}
 
 
 ## Returns true if [param event_id] has already fired or been skipped in [param db].
 static func is_event_fired(db: WorldDB, event_id: String) -> bool:
-	if db == null or event_id == "":
-		return false
-	var f_v: Variant = db.get_record("world", WORLD_STATE_ID).get("fired", null)
-	return f_v is Dictionary and (f_v as Dictionary).has(event_id)
+	return db != null and event_id != "" and _dict(db.get_record("world", WORLD_STATE_ID), "fired").has(event_id)
 
 
 ## Returns true when world-scope flag [param flag_name] is active in [param db] at [param abs_season].
@@ -162,11 +146,24 @@ static func clear_world_flag(db: WorldDB, flag_name: String) -> void:
 # --- Internal Helpers -----------------------------------------------------------------------------
 
 
+static func _dict(d: Dictionary, key: String) -> Dictionary:
+	var v: Variant = d.get(key, null)
+	return v as Dictionary if v is Dictionary else {}
+
+
+static func _arr(d: Dictionary, key: String) -> Array:
+	var v: Variant = d.get(key, null)
+	return v as Array if v is Array else []
+
+
+static func _str(d: Dictionary, key: String, fallback: String = "") -> String:
+	return str(d.get(key, fallback)).strip_edges()
+
+
 static func _resolve_events(gd: GameData, events_override: Variant) -> Array:
 	if events_override is Array:
 		return events_override as Array
-	var evs_v: Variant = gd.world_scripted_events().get("events", null) if gd != null else null
-	return evs_v as Array if evs_v is Array else []
+	return _arr(gd.world_scripted_events(), "events") if gd != null else []
 
 
 static func _index_str(db: WorldDB, table: String, field: String) -> Dictionary:
@@ -210,17 +207,13 @@ static func _select_branch(db: WorldDB, branches: Array, abs_season: int) -> Dic
 			continue
 		var br: Dictionary = br_v as Dictionary
 		var ok: bool = true
-		for rf_v in Array(br.get("requires_flags", [])):
-			var rf: String = str(rf_v).strip_edges()
-			if rf != "" and not has_world_flag(db, rf, abs_season):
-				ok = false
-				break
-		if not ok:
-			continue
-		for ff_v in Array(br.get("forbidden_flags", [])):
-			var ff: String = str(ff_v).strip_edges()
-			if ff != "" and has_world_flag(db, ff, abs_season):
-				ok = false
+		for spec in [[_arr(br, "requires_flags"), false], [_arr(br, "forbidden_flags"), true]]:
+			for f_v in spec[0] as Array:
+				var f: String = str(f_v).strip_edges()
+				if f != "" and has_world_flag(db, f, abs_season) == bool(spec[1]):
+					ok = false
+					break
+			if not ok:
 				break
 		if ok:
 			return br
@@ -236,24 +229,20 @@ static func _as_dict_list(v: Variant) -> Array:
 
 
 static func _apply_mutations(
-	db: WorldDB,
-	gd: GameData,
-	builds: BuildGenerator,
-	ev: Dictionary,
-	branch: Dictionary,
-	ev_id: String,
-	branch_id: String,
-	year: int,
-	season: int,
-	abs_season: int,
-	seed_str: String,
-	cast_by_key: Dictionary,
-	sect_by_key: Dictionary,
-	place_by_cid: Dictionary,
-	authored_ranks: Dictionary
+	ctx: Dictionary, ev: Dictionary, branch: Dictionary, ev_id: String, branch_id: String
 ) -> Dictionary:
-	var mut_v: Variant = branch.get("mutations", null)
-	var mut: Dictionary = mut_v as Dictionary if mut_v is Dictionary else {}
+	var db: WorldDB = ctx.db as WorldDB
+	var gd: GameData = ctx.gd as GameData
+	var builds: BuildGenerator = ctx.builds as BuildGenerator
+	var year: int = int(ctx.year)
+	var season: int = int(ctx.season)
+	var abs_season: int = int(ctx.abs_season)
+	var seed_str: String = str(ctx.seed_str)
+	var cast_by_key: Dictionary = ctx.cast_by_key as Dictionary
+	var sect_by_key: Dictionary = ctx.sect_by_key as Dictionary
+	var place_by_cid: Dictionary = ctx.place_by_cid as Dictionary
+	var authored_ranks: Dictionary = ctx.authored_ranks as Dictionary
+	var mut: Dictionary = _dict(branch, "mutations")
 	var primary_ck: String = str(mut.get("person", ev.get("cast_key", ""))).strip_edges()
 	var primary_pid: String = str(cast_by_key.get(primary_ck, "")) if primary_ck != "" else ""
 	var granted_items: Array = []
@@ -276,12 +265,8 @@ static func _apply_mutations(
 			var target_st: int = int(prec.get("stage", 0))
 			var new_lv: int = int(prec.get("level", 1))
 
-			var aw_v: Variant = mut.get("awaken_dao", null)
-			if (
-				aw_v is Dictionary
-				and not (aw_v as Dictionary).is_empty()
-				and _apply_awaken_dao(db, gd, prec, primary_pid, aw_v as Dictionary, year, season)
-			):
+			var aw: Dictionary = _dict(mut, "awaken_dao")
+			if not aw.is_empty() and _apply_awaken_dao(db, gd, prec, primary_pid, aw, year, season):
 				person_dirty = true
 
 			if mut.has("realm") and mut["realm"] != null:
@@ -309,7 +294,7 @@ static func _apply_mutations(
 							prec.erase("bt_fate")
 						person_dirty = true
 
-			var raw_rank: String = str(mut.get("rank", "")).strip_edges()
+			var raw_rank: String = _str(mut, "rank")
 			if raw_rank != "" and str(prec.get("sect_id", "")) != "":
 				prec["sect_rank"] = str(authored_ranks.get(raw_rank, raw_rank))
 				person_dirty = true
@@ -325,14 +310,10 @@ static func _apply_mutations(
 				if te is Dictionary and _apply_add_tech(db, gd, prec, primary_pid, te as Dictionary):
 					person_dirty = true
 
-			var traits_v: Variant = mut.get("grant_traits", null)
-			if (
-				traits_v is Array
-				and not (traits_v as Array).is_empty()
-				and _apply_grant_traits(db, gd, prec, traits_v as Array, abs_season)
-			):
+			var traits_arr: Array = _arr(mut, "grant_traits")
+			if not traits_arr.is_empty() and _apply_grant_traits(db, gd, prec, traits_arr, abs_season):
 				person_dirty = true
-			var coping_s: String = str(mut.get("set_coping", "")).strip_edges()
+			var coping_s: String = _str(mut, "set_coping")
 			if (
 				coping_s != ""
 				and gd.registry != null
@@ -376,22 +357,22 @@ static func _apply_mutations(
 					BuildGenerator.erase_db_power_cache(db, primary_pid)
 
 	# 2. Ties between living cast members (`ties_add`).
-	var ties_v: Variant = mut.get("ties_add", null)
-	if ties_v is Array and not (ties_v as Array).is_empty() and Ties.enabled(gd):
-		for t_raw in ties_v as Array:
+	if Ties.enabled(gd):
+		for t_raw in _arr(mut, "ties_add"):
 			if not (t_raw is Dictionary):
 				continue
 			var td: Dictionary = t_raw as Dictionary
-			var pid_a: String = str(cast_by_key.get(str(td.get("a", "")).strip_edges(), ""))
-			var pid_b: String = str(cast_by_key.get(str(td.get("b", "")).strip_edges(), ""))
-			if pid_a == "" or pid_b == "" or pid_a == pid_b:
-				continue
+			var pid_a: String = str(cast_by_key.get(_str(td, "a"), ""))
+			var pid_b: String = str(cast_by_key.get(_str(td, "b"), ""))
 			if (
-				not bool(db.peek_record("people", pid_a).get("alive", false))
+				pid_a == ""
+				or pid_b == ""
+				or pid_a == pid_b
+				or not bool(db.peek_record("people", pid_a).get("alive", false))
 				or not bool(db.peek_record("people", pid_b).get("alive", false))
 			):
 				continue
-			var tkind: String = str(td.get("kind", "friend")).strip_edges()
+			var tkind: String = _str(td, "kind", "friend")
 			var delta: int = int(td.get("delta", 20))
 			var cause := {"cause": {"kind": "scripted_event", "event": ev_id}}
 			if tkind == "debt":
@@ -402,31 +383,20 @@ static func _apply_mutations(
 				Ties.write_soft(gd, db, pid_a, pid_b, tkind, delta, abs_season, cause)
 
 	# 3. Persistent world flags (`set_world_flags` / optional `clear_world_flags`).
-	for wf_v in Array(mut.get("set_world_flags", [])):
+	for wf_v in _arr(mut, "set_world_flags"):
 		set_world_flag(db, str(wf_v).strip_edges(), true)
-	for cf_v in Array(mut.get("clear_world_flags", [])):
+	for cf_v in _arr(mut, "clear_world_flags"):
 		clear_world_flag(db, str(cf_v).strip_edges())
 
 	# 4. Systemic world-ripple mutations (zero RNG draws, strict MoneyLedger Formula H conservation).
-	# 4a. Bidirectional sect diplomatic attitude shifts (`sect_relations`).
-	var sr_v: Variant = mut.get("sect_relations", null)
-	if sr_v is Array and not (sr_v as Array).is_empty():
-		ripples["sect_relations"] = _apply_sect_relations(db, sect_by_key, sr_v as Array)
-
-	# 4b. Regional market price & event_shocks ripples (`market_shock`).
-	var ms_list: Array = _as_dict_list(mut.get("market_shock", null))
-	if not ms_list.is_empty():
-		ripples["market_shocks"] = _apply_market_shocks(db, gd, sect_by_key, ms_list, abs_season)
-
-	# 4c. Hidden place / secret realm discovery (`reveal_places`).
-	var rp_v: Variant = mut.get("reveal_places", null)
-	if rp_v is Array and not (rp_v as Array).is_empty():
-		ripples["revealed_places"] = _apply_reveal_places(db, place_by_cid, rp_v as Array)
-
-	# 4d. Qi density & element-share land scarring (`place_scar`).
-	var ps_list: Array = _as_dict_list(mut.get("place_scar", null))
-	if not ps_list.is_empty():
-		ripples["scarred_places"] = _apply_place_scars(db, gd, place_by_cid, ps_list, year, season, ev_id)
+	ripples["sect_relations"] = _apply_sect_relations(db, sect_by_key, _arr(mut, "sect_relations"))
+	ripples["market_shocks"] = _apply_market_shocks(
+		db, gd, sect_by_key, _as_dict_list(mut.get("market_shock", null)), abs_season
+	)
+	ripples["revealed_places"] = _apply_reveal_places(db, place_by_cid, _arr(mut, "reveal_places"))
+	ripples["scarred_places"] = _apply_place_scars(
+		db, gd, place_by_cid, _as_dict_list(mut.get("place_scar", null)), year, season, ev_id
+	)
 
 	return {"primary_ck": primary_ck, "primary_pid": primary_pid, "items": granted_items, "ripples": ripples}
 
@@ -455,14 +425,13 @@ static func _apply_sect_relations(db: WorldDB, sect_by_key: Dictionary, entries:
 		if sa.is_empty() or sb.is_empty():
 			continue
 		var delta: float = float(entry.get("delta", 0.0))
-		var att_a: Dictionary = Dictionary(sa.get("attitude", {})).duplicate(false)
-		att_a[sid_b] = clampf(float(att_a.get(sid_b, 0.0)) + delta, -100.0, 100.0)
-		sa["attitude"] = att_a
-		db.put("sects", sa)
-		var att_b: Dictionary = Dictionary(sb.get("attitude", {})).duplicate(false)
-		att_b[sid_a] = clampf(float(att_b.get(sid_a, 0.0)) + delta, -100.0, 100.0)
-		sb["attitude"] = att_b
-		db.put("sects", sb)
+		for pair in [[sa, sid_b], [sb, sid_a]]:
+			var srec: Dictionary = pair[0]
+			var other_id: String = pair[1]
+			var att: Dictionary = _dict(srec, "attitude").duplicate(false)
+			att[other_id] = clampf(float(att.get(other_id, 0.0)) + delta, -100.0, 100.0)
+			srec["attitude"] = att
+			db.put("sects", srec)
 		count += 1
 	return count
 
@@ -470,14 +439,16 @@ static func _apply_sect_relations(db: WorldDB, sect_by_key: Dictionary, entries:
 static func _apply_market_shocks(
 	db: WorldDB, gd: GameData, sect_by_key: Dictionary, entries: Array, abs_season: int
 ) -> int:
+	if entries.is_empty():
+		return 0
 	var count: int = 0
 	var eco_cfg: Dictionary = (
-		gd.file(WorldEconomy.FILE).get("classes", {})
+		_dict(gd.file(WorldEconomy.FILE), "classes")
 		if (gd.registry != null and gd.registry.has_file(WorldEconomy.FILE))
 		else {}
 	)
-	var p_min_map: Dictionary = Dictionary(eco_cfg.get("p_min", {}))
-	var p_max_map: Dictionary = Dictionary(eco_cfg.get("p_max", {}))
+	var p_min_map: Dictionary = _dict(eco_cfg, "p_min")
+	var p_max_map: Dictionary = _dict(eco_cfg, "p_max")
 	for raw_e in entries:
 		if not (raw_e is Dictionary):
 			continue
@@ -495,18 +466,14 @@ static func _apply_market_shocks(
 		var dur: int = clampi(int(entry.get("duration_seasons", 4)), 1, 24)
 		var p_min: float = float(p_min_map.get(gk, 0.5))
 		var p_max: float = float(p_max_map.get(gk, 3.0))
-		var classes: Dictionary = Dictionary(mk.get("classes", {}))
-		for cid in classes:
-			if str(cid) == gk or str(Dictionary(classes[cid]).get("kind", "")) == gk:
-				var cl: Dictionary = classes[cid]
-				cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
-		if mk.has("crafted") and mk["crafted"] is Dictionary:
-			var crafted: Dictionary = mk["crafted"] as Dictionary
-			for ccid in crafted:
-				if str(ccid) == gk or str(Dictionary(crafted[ccid]).get("kind", "")) == gk:
-					var ccl: Dictionary = crafted[ccid]
-					ccl["p"] = clampf(float(ccl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
-		var shocks: Array = Array(mk.get("event_shocks", [])).duplicate(false)
+		for bucket_key in ["classes", "crafted"]:
+			var bucket: Dictionary = _dict(mk, bucket_key)
+			for cid in bucket:
+				if bucket[cid] is Dictionary:
+					var cl: Dictionary = bucket[cid] as Dictionary
+					if str(cid) == gk or str(cl.get("kind", "")) == gk:
+						cl["p"] = clampf(float(cl.get("p", 1.0)) * (1.0 + delta), p_min, p_max)
+		var shocks: Array = _arr(mk, "event_shocks").duplicate(false)
 		shocks.append({"kind": gk, "delta": delta, "expires_season": abs_season + dur})
 		mk["event_shocks"] = shocks
 		db.put(WorldEconomy.TABLE, mk)
@@ -521,9 +488,7 @@ static func _apply_reveal_places(db: WorldDB, place_by_cid: Dictionary, entries:
 		if target_pl == "":
 			continue
 		var pl_rec: Dictionary = db.get_record("places", target_pl)
-		if pl_rec.is_empty():
-			continue
-		if bool(pl_rec.get("hidden", false)):
+		if not pl_rec.is_empty() and bool(pl_rec.get("hidden", false)):
 			pl_rec["hidden"] = false
 			db.put("places", pl_rec)
 			MapProduction.invalidate_settle_grid(db)
@@ -546,24 +511,22 @@ static func _apply_place_scars(
 		var sc_rec: Dictionary = db.get_record("places", sc_pl)
 		if sc_rec.is_empty() or not sc_rec.has("density"):
 			continue
-		var push_v: Variant = entry.get("push", {})
-		var push_d: Dictionary = push_v as Dictionary if push_v is Dictionary else {}
-		var cause_s: String = str(entry.get("cause", ev_id)).strip_edges()
+		var cause_s: String = _str(entry, "cause", ev_id)
 		if cause_s == "":
 			cause_s = ev_id
-		if MapChange.scar(db, sc_pl, float(entry.get("d_density", -0.05)), push_d, year, season, cause_s, gd):
+		if MapChange.scar(
+			db, sc_pl, float(entry.get("d_density", -0.05)), _dict(entry, "push"), year, season, cause_s, gd
+		):
 			count += 1
 	return count
 
 
 static func _resolve_realm_index(gd: GameData, val: Variant) -> int:
 	var n_realms: int = gd.realms().size()
-	if typeof(val) == TYPE_INT or typeof(val) == TYPE_FLOAT:
-		var idx: int = int(val)
-		return idx if (idx >= 0 and idx < n_realms) else -1
 	var s: String = str(val).strip_edges()
-	if s.is_valid_int():
-		var idx: int = int(s)
+	var is_num: bool = typeof(val) == TYPE_INT or typeof(val) == TYPE_FLOAT
+	if is_num or s.is_valid_int():
+		var idx: int = int(val) if is_num else int(s)
 		return idx if (idx >= 0 and idx < n_realms) else -1
 	return gd.realm_index(s)
 
@@ -586,8 +549,7 @@ static func _apply_add_tech(db: WorldDB, gd: GameData, prec: Dictionary, pid: St
 	var tpl: Dictionary = gd.tech_template(tech_id)
 	if tpl.is_empty():
 		return false
-	var techs_v: Variant = prec.get("techniques", null)
-	var techs: Dictionary = techs_v as Dictionary if techs_v is Dictionary else {}
+	var techs: Dictionary = _dict(prec, "techniques")
 	var manual: Dictionary = ItemFactory.new(gd).manual_from_template(tpl)
 	var key: String = str(manual.get("tech_id", tech_id))
 	var clamped_layer: int = clampi(
@@ -617,8 +579,9 @@ static func _apply_add_tech(db: WorldDB, gd: GameData, prec: Dictionary, pid: St
 		"origin"
 	]:
 		def[k] = manual.get(k)
-	if manual.has("effects") and manual.get("effects") is Array and not (manual.get("effects") as Array).is_empty():
-		def["effects"] = (manual.get("effects") as Array).duplicate(true)
+	var effects_arr: Array = _arr(manual, "effects")
+	if not effects_arr.is_empty():
+		def["effects"] = effects_arr.duplicate(true)
 	techs[key] = {"def": def, "layer": clamped_layer, "mastery": 0.0, "seal_seasons": 0}
 	prec["techniques"] = techs
 	return true
@@ -640,13 +603,11 @@ static func _apply_grant_traits(
 			continue
 		var kind: String = str(cat.kind.get(tid, ""))
 		if kind == "gained":
-			var nt_v: Variant = prec.get("npc_traits", null)
 			var already: bool = false
-			if nt_v is Dictionary:
-				for ge in Array((nt_v as Dictionary).get("gained", [])):
-					if ge is Dictionary and str((ge as Dictionary).get("id", "")) == tid:
-						already = true
-						break
+			for ge in _arr(_dict(prec, "npc_traits"), "gained"):
+				if ge is Dictionary and str((ge as Dictionary).get("id", "")) == tid:
+					already = true
+					break
 			if not already and NpcTraits.grant(gd, prec, tid, abs_season, "", db) != "refused":
 				changed = true
 		elif (
@@ -674,11 +635,11 @@ static func _apply_grant_gear(
 	var items := ItemFactory.new(gd)
 	var ri: int = int(prec.get("realm_index", 0))
 	var art: Dictionary = {}
-	var named_s: String = str(gear_d.get("named", "")).strip_edges()
+	var named_s: String = _str(gear_d, "named")
 	if named_s != "":
 		art = items.named_artifact(named_s, ri, db, year)
 	else:
-		var base_id: String = str(gear_d.get("base", "")).strip_edges()
+		var base_id: String = _str(gear_d, "base")
 		if base_id == "" or gd.artifact_base(base_id).is_empty():
 			return ""
 		var item_rng := RandomNumberGenerator.new()
@@ -686,8 +647,8 @@ static func _apply_grant_gear(
 		art = items.artifact(item_rng, ri, int(gear_d.get("grade", 1)), str(gear_d.get("element", "none")), base_id)
 	if art.is_empty():
 		return ""
-	var name_vi: String = str(gear_d.get("name_vi", "")).strip_edges()
-	var name_en: String = str(gear_d.get("name_en", "")).strip_edges()
+	var name_vi: String = _str(gear_d, "name_vi")
+	var name_en: String = _str(gear_d, "name_en")
 	if name_vi != "":
 		art["name"] = name_vi
 		art["name_vi"] = name_vi
@@ -701,7 +662,7 @@ static func _apply_grant_gear(
 static func _apply_awaken_dao(
 	db: WorldDB, gd: GameData, prec: Dictionary, pid: String, aw: Dictionary, year: int, season: int
 ) -> bool:
-	var live_way: String = DaoWay.resolve_live_way_id(gd, str(aw.get("way_id", "")).strip_edges(), "")
+	var live_way: String = DaoWay.resolve_live_way_id(gd, _str(aw, "way_id"), "")
 	if live_way == "":
 		return false
 	var wu: Array = Character.normalize_ways_unlocked(prec.get("ways_unlocked", []))
@@ -709,16 +670,16 @@ static func _apply_awaken_dao(
 	if added:
 		wu.append(live_way)
 	prec["ways_unlocked"] = wu
-	if str(prec.get("canonical_dao", "")).strip_edges() == "":
+	if _str(prec, "canonical_dao") == "":
 		prec["canonical_dao"] = live_way
-	var facet: String = str(aw.get("facet", "")).strip_edges()
+	var facet: String = _str(aw, "facet")
 	if facet != "":
 		prec["dao_facet"] = facet
-	if live_way == DaoWay.AVATAR_WAY_ID and str(prec.get("avatar_way_id", "")).strip_edges() == "":
+	if live_way == DaoWay.AVATAR_WAY_ID and _str(prec, "avatar_way_id") == "":
 		prec["avatar_way_id"] = live_way
-	var sd_v: Variant = prec.get("scripted_dao", null)
-	if sd_v is Dictionary and not (sd_v as Dictionary).is_empty():
-		var sd: Dictionary = (sd_v as Dictionary).duplicate(true)
+	var sd_raw: Dictionary = _dict(prec, "scripted_dao")
+	if not sd_raw.is_empty():
+		var sd: Dictionary = sd_raw.duplicate(true)
 		sd["awakened"] = true
 		prec["scripted_dao"] = sd
 	if added:
@@ -743,24 +704,17 @@ static func _add_unique_ref(refs: Array, seen: Dictionary, id: String) -> void:
 
 
 static func _emit_chronicle_and_news(
-	db: WorldDB,
-	ev: Dictionary,
-	branch: Dictionary,
-	ev_id: String,
-	branch_id: String,
-	year: int,
-	season: int,
-	cast_by_key: Dictionary,
-	sect_by_key: Dictionary,
-	place_by_cid: Dictionary,
-	mut_res: Dictionary
+	ctx: Dictionary, ev: Dictionary, branch: Dictionary, ev_id: String, branch_id: String, mut_res: Dictionary
 ) -> String:
-	var chron_v: Variant = branch.get("chronicle", null)
-	var chron: Dictionary = chron_v as Dictionary if chron_v is Dictionary else {}
-	var text_vi: String = str(chron.get("text_vi", "")).strip_edges()
-	var text_en: String = str(chron.get("text_en", "")).strip_edges()
-	var headline_vi: String = str(branch.get("headline_vi", "")).strip_edges()
-	var headline_en: String = str(branch.get("headline_en", "")).strip_edges()
+	var db: WorldDB = ctx.db as WorldDB
+	var cast_by_key: Dictionary = ctx.cast_by_key as Dictionary
+	var sect_by_key: Dictionary = ctx.sect_by_key as Dictionary
+	var place_by_cid: Dictionary = ctx.place_by_cid as Dictionary
+	var chron: Dictionary = _dict(branch, "chronicle")
+	var text_vi: String = _str(chron, "text_vi")
+	var text_en: String = _str(chron, "text_en")
+	var headline_vi: String = _str(branch, "headline_vi")
+	var headline_en: String = _str(branch, "headline_en")
 	if headline_vi == "" and text_vi != "":
 		headline_vi = _first_sentence(text_vi)
 	if headline_en == "" and text_en != "":
@@ -774,13 +728,13 @@ static func _emit_chronicle_and_news(
 		return ""
 	var people_refs: Array = []
 	var seen_refs := {}
-	for ck_v in Array(chron.get("people", [])):
+	for ck_v in _arr(chron, "people"):
 		_add_unique_ref(people_refs, seen_refs, str(cast_by_key.get(str(ck_v).strip_edges(), "")))
 	var primary_pid: String = str(mut_res.get("primary_pid", ""))
 	_add_unique_ref(people_refs, seen_refs, primary_pid)
-	for sk_v in Array(chron.get("sects", [])):
+	for sk_v in _arr(chron, "sects"):
 		_add_unique_ref(people_refs, seen_refs, str(sect_by_key.get(str(sk_v).strip_edges(), "")))
-	var ev_sect: String = str(ev.get("sect", "")).strip_edges()
+	var ev_sect: String = _str(ev, "sect")
 	if ev_sect != "":
 		_add_unique_ref(people_refs, seen_refs, str(sect_by_key.get(ev_sect, "")))
 	var place_refs: Array = []
@@ -792,12 +746,12 @@ static func _emit_chronicle_and_news(
 		var p_loc: String = str(db.peek_record("people", primary_pid).get("location_id", ""))
 		if p_loc != "":
 			place_refs.append(p_loc)
-	var kind: String = str(chron.get("kind", "scripted_world_event")).strip_edges()
+	var kind: String = _str(chron, "kind", "scripted_world_event")
 	if kind == "":
 		kind = "scripted_world_event"
 	var data := {
-		"id": str(chron.get("id", "SWE-%s-%s" % [ev_id, branch_id])).strip_edges(),
-		"tier": str(chron.get("tier", "annal")).strip_edges(),
+		"id": _str(chron, "id", "SWE-%s-%s" % [ev_id, branch_id]),
+		"tier": _str(chron, "tier", "annal"),
 		"authored": true,
 		"scripted": true,
 		"chronicle": true,
@@ -810,18 +764,14 @@ static func _emit_chronicle_and_news(
 		"headline_vi": headline_vi,
 		"headline_en": headline_en,
 	}
-	var ripples_v: Variant = mut_res.get("ripples", null)
-	if ripples_v is Dictionary:
-		var rd: Dictionary = ripples_v as Dictionary
-		var any_ripple: bool = (
-			int(rd.get("sect_relations", 0)) > 0
-			or int(rd.get("market_shocks", 0)) > 0
-			or int(rd.get("revealed_places", 0)) > 0
-			or int(rd.get("scarred_places", 0)) > 0
-		)
-		if any_ripple:
+	var rd: Dictionary = _dict(mut_res, "ripples")
+	for rv in rd.values():
+		if int(rv) > 0:
 			data["ripples"] = rd.duplicate()
-	return db.log_event(year, season, kind, body_text, people_refs, place_refs, Array(mut_res.get("items", [])), data)
+			break
+	return db.log_event(
+		int(ctx.year), int(ctx.season), kind, body_text, people_refs, place_refs, Array(mut_res.get("items", [])), data
+	)
 
 
 static func _first_sentence(text: String) -> String:
