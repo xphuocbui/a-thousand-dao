@@ -5229,7 +5229,11 @@
         20
       ],
       "tones": [],
-      "text": "{vocative_lead}gần đây từ Chu Tước Các tới tận các bến rượu nam phương đâu đâu cũng nhắc tiếng chuông Ngô Đồng ngân đôi đêm ấy—người ta bảo đạo lữ của Tô Cẩm Loan không chỉ sánh nổi ba nhịp Phượng Phiến mà còn khiến lửa Phượng Minh Cung ấm mà chẳng thiêu rụi lòng người."
+      "text": "{vocative_lead}mấy thư lại Tín Đường dạo này than mỏi tay: sổ tơ phượng của Tô Cẩm Loan khớp đến từng sợi, chẳng còn chỗ nào để Vưu đường chủ bắt lỗi. Nghe nói đêm chuông Ngô Đồng treo lại, nàng múa trọn khúc Phượng Thiều Thứ Bảy giữa thềm tro mà chẳng thèm xin phép ai, còn {you} thì đứng giữ nhịp ngay bên.",
+      "exclude_cast_keys": [
+        "to_cam_loan",
+        "vuu_cam_thu"
+      ]
     },
     {
       "id": "wfl_122_dl_ve_tinh_han",
@@ -5254,7 +5258,10 @@
         15
       ],
       "tones": [],
-      "text": "{vocative_lead}đêm nay lên bậc đá Bắc Thần Điện thấy ngọn đèn canh khuya của Vệ Tinh Hàn trưởng lão sáng ấm hơn trước nhiều—đệ tử trong tông đều kháo nhau từ ngày kết đạo lữ cùng {you}, thanh kiếm tinh quang lạnh lẽo ba trăm năm của nàng cuối cùng cũng có người chia nửa trời sao."
+      "text": "{vocative_lead}lão tuần sơn canh đêm trên Thái Nhất Phong kể rằng các bản phán quyết của Vệ Tinh Hàn trưởng lão vẫn chặt như cũ. Chỉ khác là canh tư dưới ghế đá giờ vang hai tiếng bước chân—một của nàng, một của {you}—và ống sáo ngọc thổi trọn khúc biên tái chứ chẳng bỏ dở giữa chừng như mấy trăm mùa trước.",
+      "exclude_cast_keys": [
+        "ve_tinh_han"
+      ]
     },
     {
       "id": "wfl_123_dl_tan_tuyet_cam",
@@ -5279,7 +5286,10 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}đêm bão tuyết trên Ngọc Hồ Sơn giờ chẳng còn lạnh lẽo như xưa nữa—đệ tử đi ngang hàn đình vẫn nghe tiếng thất huyền cầm của Tần Tuyết Cầm hòa cùng một hơi thở ấm, bảo rằng từ khi có đạo lữ, băng tâm không hóa đá mà lại càng trong."
+      "text": "{vocative_lead}qua hàn đình Ngọc Hồ Sơn đêm bão tuyết bây giờ chẳng còn nghe tiếng đàn lạnh cắt da như xưa nữa. Từ ngày Tần Tuyết Cầm soạn khúc Hàn Mai Ấm Huyền cùng {you}, bảy dây cầm luôn có một hơi ấm đáp nhịp—băng tâm không hóa đá mà lại càng trong.",
+      "exclude_cast_keys": [
+        "tan_tuyet_cam"
+      ]
     },
     {
       "id": "wfl_124_dl_hua_thanh_dao",
@@ -5305,7 +5315,10 @@
         5
       ],
       "tones": [],
-      "text": "{vocative_lead}người qua đường phía bắc Tùng Đào Cung ai cũng trầm trồ rễ linh mạch cháy xém ba trăm năm trước nay đã nở đầy hoa đào—đệ tử trong cung bảo từ ngày Thái thượng Hứa Thanh Đào có đạo lữ cùng chia gánh nặng, nụ cười của nàng chẳng còn giấu nét mệt mỏi nữa."
+      "text": "{vocative_lead}xuân này đi qua chân sườn bắc Tùng Đào Cung mà ngước lên sẽ thấy gốc linh mạch cháy xém năm xưa đã trổ hoa đào đỏ rực cả một triền. Cả cung còn truyền nhau rằng Hứa thái thượng giờ chịu uống cạn chén trà rồi mới quay về lò đan—có {you} ngồi đối diện, bà ấy chẳng còn vội nữa.",
+      "exclude_cast_keys": [
+        "hua_thanh_dao"
+      ]
     },
     {
       "id": "wfl_125_dl_tieu_lac_anh",
@@ -5331,7 +5344,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}đệ tử tuần sơn Lạc Hà Tông nay kể mãi trận Lạc Hà Song Ảnh Kiếm chiều hôm ấy—xưa nay Tiêu Lạc Anh chẳng bao giờ để ai đứng sát vai trái mình trong trận, vậy mà nay có {you} kề vai giữ nửa góc trời ráng đỏ, kiếm khí chỉ càng sắc bén gấp bội."
+      "text": "{vocative_lead}đám tuần sơn Xích Đới giờ đùa nhau rằng muốn tập Tả Kiên Lạc Hà Kiếm thì cứ đứng sang mạn phải—chỗ bên vai trái Tiêu sư tỷ đã có chủ rồi. Hỏi ai, nàng chỉ hất cằm về phía {you} rồi rút kiếm luyện tiếp, chẳng buồn giải thích nửa lời.",
+      "exclude_cast_keys": [
+        "tieu_lac_anh"
+      ]
     },
     {
       "id": "wfl_126_dl_tham_tich_vu",
@@ -5357,7 +5373,10 @@
         19
       ],
       "tones": [],
-      "text": "{vocative_lead}trà quán phương nam mấy mùa nay truyền tai nhau chuyện chiếc chuông đồng nhỏ không quả lắc trên tán dù trúc đốm của Thẩm Tịch Vũ nay có thêm một chiếc treo đôi—người Thính Vũ Lâu khẽ bảo từ ngày có {you} đi chung một tán dù, lưới mật báo chẳng còn lạnh lẽo vô tình như trước."
+      "text": "{vocative_lead}lần cuối Thẩm Tịch Vũ ghé bến kênh phía nam, trên nan chiếc dù trúc đốm của nàng có tới hai quả chuông đồng câm. Người Thính Vũ Lâu vẫn kín miệng như hũ nút, nhưng hễ trời đổ mưa lớn là thế nào cũng có kẻ hỏi thăm {you} trước cả khi hỏi tuyến thư.",
+      "exclude_cast_keys": [
+        "tham_tich_vu"
+      ]
     },
     {
       "id": "wfl_127_dl_bach_ngung_lo",
@@ -5382,7 +5401,11 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}đêm nào ngang qua hồ băng Hàn Giao Chử cũng thấy vòng băng ánh đèn ấm không tan gọi là Ngưng Lộ Hàm Ôn Trận—đệ tử Băng Tâm Các trầm trồ rằng từ khi Bạch Ngưng Lộ sánh vai cùng {you}, bàn tay trái từng run lạnh vì khắc trận của nàng giờ vững như đá ngọc."
+      "text": "{vocative_lead}đến cả chấp sự Đỗ Sương Nhi cũng phải lầm bầm thừa nhận vòng sương ôm hơi ấm trên hồ Hàn Giao Chử chưa nứt lấy một đường suốt mùa đông. Bà ấy vẫn chê lối khắc của Bạch Ngưng Lộ là tà môn, có điều chê xong lại sai đệ tử ngoại môn ra chép trận đồ mà nàng cùng {you} để lại.",
+      "exclude_cast_keys": [
+        "bach_ngung_lo",
+        "do_suong_nhi"
+      ]
     },
     {
       "id": "wfl_128_dl_tham_chieu_anh",
@@ -5407,7 +5430,11 @@
         15
       ],
       "tones": [],
-      "text": "{vocative_lead}học sĩ ở Bắc Thần Điện gần đây hay nhắc Chiếu Ảnh Song Hoàn Trận—họ bảo Thẩm Chiếu Ảnh không còn khép lòng lạnh lẽo như thuở mới bước lên đài nhật thực nữa, bởi bên cạnh nàng có {you} nhìn thẳng cả ánh sáng lẫn bóng tối mà chẳng hề né tránh."
+      "text": "{vocative_lead}Khương Trực Kiếm dạo này đi đâu cũng cằn nhằn rằng tranh luận luật tông với Thẩm Chiếu Ảnh chẳng còn thắng nổi ván nào. Học sĩ Bắc Thần Điện thì cười bảo Chiếu Ảnh Nhật Hoàn Trận soi rõ cả hai mặt sáng tối, mà nàng thì chẳng còn ngại ai thấy mặt tối của mình, nhất là khi {you} ngồi ngay bên bàn cờ.",
+      "exclude_cast_keys": [
+        "tham_chieu_anh",
+        "khuong_truc_kiem"
+      ]
     },
     {
       "id": "wfl_129_dl_do_thanh_tieu",
@@ -5433,7 +5460,10 @@
         5
       ],
       "tones": [],
-      "text": "{vocative_lead}đệ tử Đan Phòng Tùng Đào Cung giờ ai cũng chuộng Tùng Tiêu Hòa Đỉnh Phổ—họ bảo từ khi Đỗ Thanh Tiêu kết đạo lữ cùng {you}, tiếng sáo trúc điều hỏa của nàng chẳng còn phải lén thổi sau nhà kho nhựa thông nữa mà thành thanh âm êm lòng cả ngọn núi."
+      "text": "{vocative_lead}quản sự Đan Phòng Tùng Đào Cung đang đau đầu vì đệ tử mới đứa nào cũng đòi thổi tiêu bên lò theo Tùng Tiêu Hòa Đỉnh Phổ. Đỗ Thanh Tiêu dạy chẳng giấu nghề, chỉ dặn một câu: nghe khoảng lặng trước đã—câu ấy cả núi đều biết nàng học được từ những đêm ngồi cạnh {you}.",
+      "exclude_cast_keys": [
+        "do_thanh_tieu"
+      ]
     },
     {
       "id": "wfl_130_dl_trieu_xich_ha",
@@ -5459,7 +5489,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}từ bữa Thất Thức Xích Hà Kiếm vang danh trên võ đài Lạc Hà Tông, mấy nhà buôn ưa mặc cả chỗ cầu đá cũng phải nể mặt—ai cũng bảo Triệu Xích Hà cùng đạo lữ {you} đã giữ lại trọn vẹn xương sống kiếm khách của bản tông."
+      "text": "{vocative_lead}dạo này qua cầu đá Lạc Hà đừng dại mà mặc cả phí bảo tiêu. Từ hôm Triệu Xích Hà cùng {you} hợp xuất Thất Thức Xích Hà Kiếm chẻ ngọt ba trụ sắt, mấy lão chủ hàng nhìn thấy bóng nàng là tự cộng thêm hai thành tiền lộ, chẳng ai còn dám hỏi kiếm khách có mềm lòng hay không.",
+      "exclude_cast_keys": [
+        "trieu_xich_ha"
+      ]
     },
     {
       "id": "wfl_131_dl_vuong_kim_tri",
@@ -5484,7 +5517,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}dạo này mua bán ở Vật Hoa Thị ai nhìn thấy dấu Kim Tri Song Giám Ấn cũng yên tâm mở túi—khách thương bảo Vương Kim Tri vốn mắt tinh đọc thấu cốt tủy dưới lớp sơn son, nay có đạo lữ {you} đồng tâm giữ sổ thì chẳng phường gian thương nào lọt nổi qua mắt hai người."
+      "text": "{vocative_lead}có muốn bán hàng pha tạp ở Vật Hoa Thị thì né ngay bàn đóng Kim Tri Định Chân Ấn ra. Đám môi lái rủa thầm rằng Vương Kim Tri giờ chẳng thèm liếc quà biếu lấy một cái—hỏi vì sao thì nàng cười khẩy, bảo trong nhà giữ sẵn một món vô giá rồi, cả chợ ai cũng biết nàng ám chỉ {you}.",
+      "exclude_cast_keys": [
+        "vuong_kim_tri"
+      ]
     },
     {
       "id": "wfl_132_dl_ninh_da_dang",
@@ -5502,7 +5538,10 @@
       "sect_keys": [],
       "region_ids": [],
       "tones": [],
-      "text": "{vocative_lead}lái đò đêm qua khúc sông Thủy Khẩu giờ chẳng còn lo lạc bến—họ bảo hai ngọn Song Đăng Bình Độ gió mưa không tắt kia là do Ninh Dạ Đăng cùng đạo lữ {you} tự tay treo lên, để người tha hương nào cũng nhớ trên đời vẫn có một bếp lửa chờ mình."
+      "text": "{vocative_lead}đêm bão làm gãy cả cột buồm ngoài khúc quanh Thủy Khẩu, vậy mà hai ngọn Song Đăng Bình Độ vẫn sáng trọn tới hừng đông. Dân bến đò cười bảo Ninh Dạ Đăng giờ ngủ thẳng giấc chẳng cần buộc dây hài nữa, vì canh khuya đã có {you} ngồi giữ đèn thay.",
+      "exclude_cast_keys": [
+        "ninh_da_dang"
+      ]
     },
     {
       "id": "wfl_133_dl_to_ngan_tuyet",
@@ -5527,7 +5566,11 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}từ sau kỳ Sương Hoa Song Mạch Kiếm Đồ trên đỉnh Hồi Lộ Phong, đệ tử Băng Tâm Các xuống núi đo mạch tuyết ai cũng nhắc đôi trâm bạc của Tô Ngân Tuyết—họ bảo có đạo lữ {you} cùng dò từng đường băng nứt, kiếm ý sương hoa của nàng càng trong mà chẳng hề cô lạnh."
+      "text": "{vocative_lead}trên Ngọc Hồ Sơn có chuyện buồn cười lắm: Sở Hàn Y ngoài miệng chưa từng khen Tô Ngân Tuyết nửa chữ, nhưng cuộn Sương Hoa Định Mạch Đồ nàng vẽ cùng {you} thì Sở sư tỷ lén chép đủ ba bản cất rương. Đệ tử xuống núi giờ cứ thấy dấu trâm bạc trên đá là yên tâm bước tiếp.",
+      "exclude_cast_keys": [
+        "to_ngan_tuyet",
+        "so_han_y"
+      ]
     },
     {
       "id": "wfl_134_dl_chu_hoa_linh",
@@ -5553,7 +5596,11 @@
         20
       ],
       "tones": [],
-      "text": "{vocative_lead}thuyền tu sĩ đi biển nam đêm mưa giờ cứ thấy đốm lửa vàng trong veo trên bờ đá Dục Nhật Đảo là yên lòng—người Phượng Minh Cung bảo ngọn Minh Vũ Tịnh Hỏa Đăng ấy do Chu Hòa Linh cùng đạo lữ {you} nhóm lên, lửa phượng không thiêu người mà chỉ che chở kẻ hoạn nạn."
+      "text": "{vocative_lead}thuyền buôn biển nam giờ có câu truyền miệng: đêm giông cứ nhắm đốm Minh Vũ Tịnh Hỏa Đăng trên đá Dục Nhật Đảo mà bẻ lái. Đến Chúc Hiểu Nghi sư tỷ ở Phượng Minh Cung còn cười khoe rằng ngọn lửa Hòa Linh sư muội cùng {you} nhóm nóng đủ hong khô áo ướt mà chẳng sém nổi một sợi tóc.",
+      "exclude_cast_keys": [
+        "chu_hoa_linh",
+        "chuc_hieu_nghi"
+      ]
     },
     {
       "id": "wfl_135_dl_diep_hoang_ha",
@@ -5579,7 +5626,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}mỗi độ hoàng hôn nhuộm vàng bến Ngư Ca Xuyên, kiếm khách qua đường đều nhắc Vãn Hà Song Kiếm Hội—họ bảo Diệp Hoàng Hà vốn phóng khoáng không giấu nụ cười, nay có đạo lữ {you} cùng chạm chén giao kiếm thì cả bến sông rộn vang hào khí."
+      "text": "{vocative_lead}người ta cá cược nhau xem mỗi kỳ Vãn Hà Kiếm Hội bên bến Ngư Ca Xuyên vỡ bao nhiêu chén gốm, chứ chẳng ai cá Diệp Hoàng Hà thua kiếm. Chủ quán rượu bảo nàng vẫn cười to nhất, uống khỏe nhất—chỉ khác là từ ngày có {you} ngồi cạnh, nàng chịu quẳng tiền chén lên bàn trước khi kịp say.",
+      "exclude_cast_keys": [
+        "diep_hoang_ha"
+      ]
     },
     {
       "id": "wfl_136_dl_nguyet_thanh_tra",
@@ -5597,7 +5647,10 @@
       "sect_keys": [],
       "region_ids": [],
       "tones": [],
-      "text": "{vocative_lead}khách giang hồ đi ngang Lãnh Nguyệt Lâm gần Quy Điểu Trấn hay rỉ tai nhau về ngọn đèn trúc trước am Nguyệt Trà—họ bảo Nguyệt Thanh Trà cùng đạo lữ {you} pha một ấm trà sương trăng đủ làm dịu lòng cả những kiếm khách nóng nảy nhất giữa thời cuộc đổi dời."
+      "text": "{vocative_lead}nghe kể có gã kiếm khách nóng tính xông vào am trà Lãnh Nguyệt Lâm đòi gây sự, rốt cuộc ngồi cạn ba tuần trà rồi quên khuấy mình giận ai. Nguyệt Thanh Trà suốt buổi chẳng nói lấy một câu, chỉ nghiêng tai nghe nước sôi mắt cua, còn {you} thì rót chén cho hắn tự nhiên như khách quen.",
+      "exclude_cast_keys": [
+        "nguyet_thanh_tra"
+      ]
     }
   ],
   "bond_lines": [

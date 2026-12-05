@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic idempotent merger for Task 8 Story Structural Deepening (2026-12-05).
 
-Merges all 4 validated Task 8 packs in `design/world/depth/task8_2026_12_05/`:
+Merges all 5 validated Task 8 packs in `design/world/depth/task8_2026_12_05/`:
   1. `pack_task8_branching_epics_a.json` (T8-3: 6 Act III Ensemble Sagas expanded to 6 stages,
      28 `routing_flag_patches`, +12 new mid-story events + 12 EN L10n records)
   2. `pack_task8_branching_epics_b.json` (T8-4: 6 Act V World-Era Sagas expanded to 5-6 stages,
@@ -10,13 +10,15 @@ Merges all 4 validated Task 8 packs in `design/world/depth/task8_2026_12_05/`:
      +48 events, +64 VI/EN L10n records, +16 bilingual `world_flag_lines` `wfl_121..136`)
   4. `pack_task8_secret_choices.json` (T8-1: 50 conditional 4th choices on 50 existing events + EN L10n,
      plus cross-lane `story_stage` alignment on the 6 expanded Act III hub events `st_ens_*_2`)
+  5. `pack_task8_hardening.json` (reactive callbacks, `visible_when_locked` promotions with explicit
+     bilingual hints, `failure_bond_removals`, `choice_effect_patches`, and `base_event_text_patches`)
 
-Also enables Visible Special Branches (`visible_when_locked: true`) across ALL 90 Task 8
-conditional choices (50 T8-1 + 16 T8-2 + 12 T8-3 + 12 T8-4), attaches explicit bilingual
-`lock_hint_vi` & `lock_hint_en` (<= 120 chars, glossary-clean) to every choice whose
-`show_conditions` references `has_flag` or `person_alive` (20/20 choices), and runs an
-exhaustive Python DFS over all 12 expanded sagas + all 16 post-`dao_lu` chapters (+ all
-other stories touched by T8-1) to prove 0 dead ends / 0 soft-locks across every choice c0..c3.
+Also enables Visible Special Branches (`visible_when_locked: true`) across ALL Task 8 conditional
+choices + promoted callbacks, attaches explicit bilingual `lock_hint_vi` & `lock_hint_en`
+(<= 120 chars, glossary-clean, uniform `EventValidator._way_names` EN Way names, `count(':') == 1`)
+to every choice whose `show_conditions` references an opaque predicate, and runs an exhaustive
+choice-condition-aware Python DFS over all 12 expanded sagas + all 16 post-`dao_lu` chapters
+(+ all other stories touched by T8-1) to prove 0 dead ends / 0 soft-locks.
 
 Usage:
   python -I tools/design/world/merge_task8_2026_12_05.py --dry-run
@@ -42,8 +44,6 @@ L10N_EN_DIR = DATA_DIR / "l10n" / "en"
 EXPECTED_TOTAL_STORIES = 176
 EXPECTED_TOTAL_EVENTS = 443
 EXPECTED_TOTAL_WFL = 136
-EXPECTED_TASK8_CONDITIONAL_CHOICES = 90
-EXPECTED_EXPLICIT_LOCK_HINTS = 20
 
 BARE_HV_REALM_RE = re.compile(
     r"\b("
@@ -57,88 +57,165 @@ BARE_HV_REALM_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Explicit human-readable bilingual lock hints for all 20 Task 8 conditional choices
-# containing `has_flag` or `person_alive`, using canonical event/saga/cast names.
+# Explicit human-readable bilingual lock hints for every Task 8 conditional choice whose
+# `show_conditions` contain an opaque predicate (`has_flag`, `person_alive`, `var_cmp`, or a `not` other
+# than `not sect_at_war`; see `_needs_explicit_hint`), using canonical event/saga/cast names.
 EXPLICIT_LOCK_HINTS: dict[tuple[str, int], tuple[str, str]] = {
-    ("st_arr_05_b", 3): (
-        "Cần biến cố: Đông Châu Thịnh Thế",
-        "Requires event: Eastern Verdant Golden Age",
-    ),
-    ("st_ov_vkt_2", 3): (
-        "Cần biến cố: Trung Nguyên Hoàng Kim Kỷ",
-        "Requires event: Central Plains Golden Era",
-    ),
-    ("st_ov_dsn_2", 3): (
-        "Cần biến cố: Tây Cương Đại Hạn",
-        "Requires event: Western Drought",
-    ),
-    ("st_h2_htd_2", 3): (
-        "Cần biến cố: Xích Địa Tam Niên Hạn",
-        "Requires event: Three-Year Scorched-Earth Drought",
-    ),
-    ("st_h2_ttc_2", 3): (
-        "Cần biến cố: Tùng Thúy Đại Hôn",
-        "Requires event: Grand Verdant-Pine Dynastic Wedding",
-    ),
-    ("st_h2_tla_2", 3): (
-        "Cần biến cố: Lạc Hà — Phượng Minh Đại Lễ",
-        "Requires event: Sunset-Sword & Phoenix-Flame Wedding",
-    ),
-    ("st_ens_sv_2", 3): (
-        "Cần biến cố: Tinh Vẫn Lạc Hải",
-        "Requires event: Star-Iron Meteorite Shower",
-    ),
-    ("st_ens_sn_2", 3): (
-        "Cần biến cố: Hắc Thị Quỷ Phiên Khai Môn",
-        "Requires event: Opening of the Phantom Night-Market",
-    ),
-    ("st_ens_vb_2", 3): (
-        "Cần biến cố: Thiên Địa Linh Khí Phục Tô",
-        "Requires event: First Awakening of Heaven and Earth",
+    ("st_a5_04_b", 3): (
+        "Cần: biến cố Thiên Bảo Tinh Thạch Đại Ước",
+        "Requires: event — Thiên Xu – Thiên Bảo Ore Charter",
     ),
     ("st_a5_06_b", 3): (
-        "Cần biến cố: Sáng Chế Tân Kiếm Quyết",
-        "Requires event: Invention of the Dipper-Handle Star-Sword Art",
-    ),
-    ("st_a5_04_b", 3): (
-        "Cần biến cố: Thiên Bảo Tinh Thạch Đại Ước",
-        "Requires event: Star-Pivot & Heaven-Treasure Ore Charter",
-    ),
-    ("st_ov_cvc_2", 3): (
-        "Cần biến cố: Thiên Hạ Cầm Kỳ Thi Họa Hội",
-        "Requires event: Grand Arts & Dao-Music Convocation",
-    ),
-    ("st_ens_if_2b", 3): (
-        "Cần biến cố: Vạn Dược Đan Lô hoặc Di Tích Tro Phượng",
-        "Requires event: Grand Alchemy Furnace or Phoenix-Ash Ruin",
-    ),
-    ("st_ens_ea_2b", 3): (
-        "Cần biến cố: Thiên Thê Quan Tinh Đài hoặc Đạo: Tinh Đạo",
-        "Requires event: Celestial Cloud Ladder or Way: Star Dao",
-    ),
-    ("st_ens_tp_2a", 3): (
-        "Cần: Tông môn đang chiến tranh hoặc Thuế Linh Thạch Dân Biến",
-        "Requires: Sect at war or Spirit-Stone Levy Unrest",
-    ),
-    ("st_ens_tp_2b", 3): (
-        "Cần biến cố: Nam Hải Phồn Vinh Thịnh Thế hoặc Đạo: Thủy Đạo",
-        "Requires event: Southern Sea Golden Age or Way: Water Dao",
-    ),
-    ("st_ens_cp_2a", 3): (
-        "Cần cảnh giới: Nguyên Anh+ hoặc Thiên Địa Linh Khí Phục Tô",
-        "Requires realm: Nascent Soul+ or First Awakening of Heaven & Earth",
-    ),
-    ("st_ens_cp_2b", 3): (
-        "Cần nhân vật còn sống: Tô Ngân Tuyết, Tiêu Thiên Chỉ hoặc Chu Hòa Linh",
-        "Requires alive: Tô Ngân Tuyết, Tiêu Thiên Chỉ, or Chu Hòa Linh",
+        "Cần: biến cố Sáng Chế Tân Kiếm Quyết",
+        "Requires: event — Invention of the Dipper-Handle Star-Sword Art",
     ),
     ("st_a5_08_b1", 2): (
-        "Cần hoàn thành: Tây Cương Cầu Vũ, Hoa Chúc Ngầm Đao hoặc Tinh Vẫn Lạc Hải",
-        "Requires saga: Western Drought, Wedding Lanterns, or Star-Iron Crater",
+        "Cần: hoàn thành Tây Cương Cầu Vũ, Hoa Chúc Ngầm Đao hoặc Tinh Vẫn Lạc Hải",
+        "Requires: completed Western Drought, Wedding Lanterns, or Star-Iron Crater",
     ),
     ("st_a5_08_b2", 2): (
-        "Cần hoàn thành: Thiên Thê Quan Tinh hoặc Vô Danh Thư Viện",
-        "Requires saga: Celestial Ladder or Free Academy",
+        "Cần: hoàn thành Thiên Thê Quan Tinh hoặc Vô Danh Thư Viện",
+        "Requires: completed Celestial Ladder or Free Academy",
+    ),
+    ("st_arr_05_b", 3): (
+        "Cần: biến cố Đông Châu Thịnh Thế",
+        "Requires: event — Eastern Verdant Golden Age",
+    ),
+    ("st_dl_01_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_02_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_03_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_04_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_05_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_06_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_07_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_08_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_09_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_10_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_11_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_12_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_13_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_14_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_15_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_dl_16_c", 3): (
+        "Cần: đồng tâm cùng nàng ở cả hai chương trước",
+        "Requires: attunement with her in both earlier chapters",
+    ),
+    ("st_ens_al_2", 3): (
+        "Cần: Đạo Lữ với Tô Cẩm Loan, Tần Tuyết Cầm, Thẩm Chiếu Ảnh hoặc Tống Hồng Tụ",
+        "Requires: Dao Companion with Tô Cẩm Loan, Tần Tuyết Cầm, Thẩm Chiếu Ảnh, or Tống Hồng Tụ",
+    ),
+    ("st_ens_al_2a", 3): (
+        "Cần: Bằng Hữu hoặc Đạo Lữ với Tô Cẩm Loan, Tần Tuyết Cầm, Thẩm Chiếu Ảnh hay Tống Hồng Tụ",
+        "Requires: Friend or Dao Companion with Tô Cẩm Loan, Tần Tuyết Cầm, Thẩm Chiếu Ảnh, or Tống Hồng Tụ",
+    ),
+    ("st_ens_cp_2a", 3): (
+        "Cần: Nhật Thực Chi Dạ (hòa giải), Quang Đạo hoặc Âm Dương Đạo",
+        "Requires: Eclipse Altar harmonized, Radiance Dao, or Yin and Yang Dao",
+    ),
+    ("st_ens_cp_2b", 3): (
+        "Cần: Bằng Hữu hoặc Đạo Lữ với Tô Ngân Tuyết, Tiêu Thiên Chỉ hay Chu Hòa Linh",
+        "Requires: Friend or Dao Companion with Tô Ngân Tuyết, Tiêu Thiên Chỉ, or Chu Hòa Linh",
+    ),
+    ("st_ens_ea_2b", 3): (
+        "Cần: Tinh Đạo hoặc biến cố Thiên Thê Quan Tinh Đài",
+        "Requires: Stars Dao or event — Celestial Cloud Ladder",
+    ),
+    ("st_ens_if_2b", 3): (
+        "Cần: Băng Đạo hoặc biến cố Vạn Dược Đan Lô, Di Tích Tro Phượng",
+        "Requires: Ice Dao or event — Grand Alchemy Furnace, Phoenix-Ash Ruin",
+    ),
+    ("st_ens_pb_2", 3): (
+        "Cần: Kết Nghĩa với Thẩm Chiếu Ảnh, Triệu Xích Hà, Khương Trực Kiếm, Bạch Ngưng Lộ hoặc Tô Mộ Vân",
+        "Requires: Sworn Sibling with Thẩm Chiếu Ảnh, Triệu Xích Hà, Khương Trực Kiếm, Bạch Ngưng Lộ, or Tô Mộ Vân",
+    ),
+    ("st_ens_sn_2", 3): (
+        "Cần: Trà Đạo hoặc biến cố Hắc Thị Quỷ Phiên Khai Môn",
+        "Requires: Tea Ceremony Dao or event — Phantom Night-Market",
+    ),
+    ("st_ens_sv_2", 3): (
+        "Cần: Kim Đạo hoặc biến cố Tinh Vẫn Lạc Hải",
+        "Requires: Metal Dao or event — Star-Iron Meteorite Shower",
+    ),
+    ("st_ens_tp_2a", 3): (
+        "Cần: Tụ Bảo Đạo, tông môn đang chiến tranh hoặc Thuế Linh Thạch Dân Biến",
+        "Requires: Commerce & Hoards Dao, a sect at war, or Spirit-Stone Levy Unrest",
+    ),
+    ("st_ens_tp_2b", 3): (
+        "Cần: Thủy Đạo hoặc biến cố Nam Hải Phồn Vinh Thịnh Thế",
+        "Requires: Water Dao or event — Southern Sea Golden Age",
+    ),
+    ("st_ens_vb_2", 3): (
+        "Cần: Mộc Đạo hoặc biến cố Thiên Địa Linh Khí Phục Tô",
+        "Requires: Wood Dao or event — First Spirit-Vein Awakening",
+    ),
+    ("st_h2_htd_2", 3): (
+        "Cần: Thủy Đạo hoặc biến cố Xích Địa Tam Niên Hạn",
+        "Requires: Water Dao or event — Scorched-Earth Drought",
+    ),
+    ("st_h2_tla_2", 3): (
+        "Cần: nội môn đệ tử hoặc biến cố Lạc Hà — Phượng Minh Đại Lễ",
+        "Requires: Inner Disciple rank or event — Lạc Hà – Phượng Minh Wedding",
+    ),
+    ("st_h2_ttc_2", 3): (
+        "Cần: Cầm Đạo hoặc biến cố Tùng Thúy Đại Hôn",
+        "Requires: Music Dao or event — Tùng Thúy Dynastic Wedding",
+    ),
+    ("st_ov_cvc_2", 3): (
+        "Cần: Đan Đạo hoặc biến cố Thiên Hạ Cầm Kỳ Thi Họa Hội",
+        "Requires: Alchemy Dao or event — Grand Arts Convocation",
+    ),
+    ("st_ov_dsn_2", 3): (
+        "Cần: Y Đạo hoặc biến cố Tây Cương Đại Hạn",
+        "Requires: Medicine Dao or event — Western Drought",
+    ),
+    ("st_ov_vkt_2", 3): (
+        "Cần: Giám Thạch Đạo hoặc biến cố Trung Nguyên Hoàng Kim Kỷ",
+        "Requires: Ore-Appraisal Dao or event — Central Plains Golden Era",
     ),
 }
 
@@ -187,14 +264,16 @@ def _sanitize_obj_c2(obj: Any) -> Any:
     return obj
 
 
-def _check_en_bare_hv(obj: Any, label: str, errors: list[str]) -> None:
+def _check_en_bare_hv(obj: Any, label: str, errors: list[str], *, check_dao_word: bool = False) -> None:
     if isinstance(obj, str):
         m = BARE_HV_REALM_RE.search(obj)
         if m:
             errors.append(f"Bare HV realm {m.group(0)!r} in EN text at {label}")
+        if check_dao_word and "Đạo" in obj:
+            errors.append(f"Untranslated VI 'Đạo' in EN lock hint at {label}: {obj!r}")
     elif isinstance(obj, list):
         for i, item in enumerate(obj):
-            _check_en_bare_hv(item, f"{label}[{i}]", errors)
+            _check_en_bare_hv(item, f"{label}[{i}]", errors, check_dao_word=check_dao_word)
     elif isinstance(obj, dict):
         for k, v in obj.items():
             if k in (
@@ -211,7 +290,24 @@ def _check_en_bare_hv(obj: Any, label: str, errors: list[str]) -> None:
                 "tones",
             ):
                 continue
-            _check_en_bare_hv(v, f"{label}.{k}", errors)
+            _check_en_bare_hv(v, f"{label}.{k}", errors, check_dao_word=check_dao_word)
+
+
+def _validate_lock_hint(
+    eid: str, ci: int, h_vi: str, h_en: str, errors: list[str], *, label: str
+) -> None:
+    if not h_vi.strip() or not h_en.strip():
+        errors.append(f"{label}: empty lock_hint on {eid}.c{ci}")
+        return
+    if len(h_vi) > 120 or len(h_en) > 120:
+        errors.append(f"{label}: lock_hint > 120 chars on {eid}.c{ci}: vi={len(h_vi)} en={len(h_en)}")
+    if not h_vi.startswith("Cần: ") or h_vi.count(":") != 1:
+        errors.append(f"{label}: malformed lock_hint_vi prefix/colons on {eid}.c{ci}: {h_vi!r}")
+    if not h_en.startswith("Requires: ") or h_en.count(":") != 1:
+        errors.append(f"{label}: malformed lock_hint_en prefix/colons on {eid}.c{ci}: {h_en!r}")
+    if "Kim Đan" in h_vi or "Kim Dan" in h_vi:
+        errors.append(f"{label}: forbidden 'Kim Đan' in lock_hint_vi on {eid}.c{ci}")
+    _check_en_bare_hv(h_en, f"{label}.lock_hint_en.{eid}.c{ci}", errors, check_dao_word=True)
 
 
 def _normalize_story_or_event_l10n(
@@ -388,8 +484,44 @@ def _apply_routing_patch(
             errors.append(f"{label}: {eid} c{ci}.{bk} exceeds 3 effects (len={len(lst)}): {lst}")
 
 
+def _needs_explicit_hint(cond: Any) -> bool:
+    """Contract #4: opaque predicates need explicit bilingual lock hints."""
+    if not isinstance(cond, dict):
+        return False
+    t = str(cond.get("type", ""))
+    if t in ("has_flag", "person_alive", "var_cmp"):
+        return True
+    if t == "not":
+        sub = cond.get("item") or cond.get("cond") or {}
+        return not (isinstance(sub, dict) and str(sub.get("type", "")) == "sect_at_war")
+    return any(_needs_explicit_hint(s) for s in cond.get("items", []))
+
+
+def _clamp_var(bounds: dict[str, tuple[int, int]], name: str, value: int) -> int:
+    lo, hi = bounds.get(name, (-999999, 999999))
+    return max(lo, min(hi, value))
+
+
+def _has_story_predicate(cond: Any) -> bool:
+    if not isinstance(cond, dict):
+        return False
+    ctype = str(cond.get("type", ""))
+    if ctype in ("has_flag", "var_cmp"):
+        return str(cond.get("scope", "root")) == "story"
+    if ctype in ("all", "any"):
+        return any(_has_story_predicate(sub) for sub in cond.get("items", []))
+    if ctype == "not":
+        return _has_story_predicate(cond.get("item") or cond.get("cond") or {})
+    return False
+
+
 def _eval_story_cond(cond: dict[str, Any], story_flags: frozenset[str], story_vars: dict[str, int]) -> bool:
-    """Evaluate story-scoped stage conditions (`has_flag`, `var_cmp`, `all`, `any`, `not`)."""
+    """Evaluate story-scoped conditions (`has_flag`, `var_cmp`, `all`, `any`, `not`).
+
+    Non-story predicates (world/player flags, realm, way, sect_at_war, etc.) represent
+    external runtime state and are treated as satisfiable (True) so DFS explores all
+    reachable story branches while still strictly evaluating every story-scoped constraint.
+    """
     if not cond:
         return True
     ctype = str(cond.get("type", ""))
@@ -399,14 +531,16 @@ def _eval_story_cond(cond: dict[str, Any], story_flags: frozenset[str], story_va
         return any(_eval_story_cond(sub, story_flags, story_vars) for sub in cond.get("items", []))
     if ctype == "not":
         sub = cond.get("item") or cond.get("cond") or {}
+        if not _has_story_predicate(sub):
+            return True
         return not _eval_story_cond(sub, story_flags, story_vars)
     if ctype == "has_flag":
-        scope = str(cond.get("scope", "story"))
+        scope = str(cond.get("scope", "root"))
         if scope == "story":
             return str(cond.get("flag", "")) in story_flags
         return True  # world/player flags are external prerequisites, assumed reachable
     if ctype == "var_cmp":
-        scope = str(cond.get("scope", "story"))
+        scope = str(cond.get("scope", "root"))
         if scope != "story":
             return True
         var_name = str(cond.get("var", ""))
@@ -449,9 +583,11 @@ def _dfs_verify_story(
     stage_by_id = {str(st["id"]): st for st in stages}
     fail_flags = set(str(x) for x in story.get("fail_flags", []))
     init_vars: dict[str, int] = {}
+    var_bounds: dict[str, tuple[int, int]] = {}
     for k, v in story.get("variables", {}).items():
         if isinstance(v, dict):
-            init_vars[str(k)] = int(v.get("default", v.get("value", 0)))
+            init_vars[str(k)] = int(v.get("init", v.get("default", v.get("value", 0))))
+            var_bounds[str(k)] = (int(v.get("min", -999999)), int(v.get("max", 999999)))
         else:
             init_vars[str(k)] = int(v)
 
@@ -498,7 +634,12 @@ def _dfs_verify_story(
             issues.append(f"DFS[{sid}]: event {eid!r} has 0 choices")
             return
 
+        selectable_choices = 0
         for ci, ch in enumerate(choices):
+            ch_sc = ch.get("show_conditions", {})
+            if isinstance(ch_sc, dict) and ch_sc and not _eval_story_cond(ch_sc, sflags, svars):
+                continue
+            selectable_choices += 1
             chk_type = str(ch.get("check", {}).get("type", "none"))
             outcomes = ["success"]
             if chk_type != "none" and isinstance(ch.get("failure"), dict):
@@ -520,19 +661,22 @@ def _dfs_verify_story(
                         continue
                     ftype = str(fx.get("type", ""))
                     if ftype == "set_flag":
-                        if str(fx.get("scope", "story")) == "story":
+                        if str(fx.get("scope", "root")) == "story":
                             if bool(fx.get("value", True)):
                                 nflags.add(str(fx.get("flag", "")))
                             else:
                                 nflags.discard(str(fx.get("flag", "")))
+                    elif ftype == "clear_flag":
+                        if str(fx.get("scope", "root")) == "story":
+                            nflags.discard(str(fx.get("flag", "")))
                     elif ftype == "var_add":
-                        if str(fx.get("scope", "story")) == "story":
+                        if str(fx.get("scope", "root")) == "story":
                             vn = str(fx.get("var", ""))
-                            nvars[vn] = int(nvars.get(vn, 0)) + int(fx.get("amount", 0))
+                            nvars[vn] = _clamp_var(var_bounds, vn, int(nvars.get(vn, 0)) + int(fx.get("amount", 0)))
                     elif ftype == "var_set":
-                        if str(fx.get("scope", "story")) == "story":
+                        if str(fx.get("scope", "root")) == "story":
                             vn = str(fx.get("var", ""))
-                            nvars[vn] = int(fx.get("value", 0))
+                            nvars[vn] = _clamp_var(var_bounds, vn, int(fx.get("value", 0)))
                     elif ftype == "story_stage":
                         next_stage = str(fx.get("stage", ""))
                     elif ftype == "story_end":
@@ -565,6 +709,12 @@ def _dfs_verify_story(
                     continue
 
                 dfs(next_stage, frozenset(nflags), nvars, trail + [step_label])
+
+        if selectable_choices == 0:
+            issues.append(
+                f"DFS[{sid}]: DEAD-END/SOFT-LOCK at {stage_id}:{eid} — 0 selectable choices "
+                f"(flags={sorted(sflags)}, vars={svars}) via {' -> '.join(trail)}"
+            )
 
     dfs(str(stages[0]["id"]), frozenset(), init_vars, ["START"])
 
@@ -607,6 +757,7 @@ def run_merge(*, dry_run: bool) -> int:
     p2 = _load(PACK_DIR / "pack_task8_post_daolu_chapters.json")
     p3 = _load(PACK_DIR / "pack_task8_branching_epics_a.json")
     p4 = _load(PACK_DIR / "pack_task8_branching_epics_b.json")
+    ph = _load(PACK_DIR / "pack_task8_hardening.json")
 
     errors: list[str] = []
 
@@ -787,8 +938,158 @@ def run_merge(*, dry_run: bool) -> int:
         t8_1_stories_touched.add(sid)
 
     # -------------------------------------------------------------------------
+    # 3b. Hardening pack: failure bond removals, choice effect patches, base event text patches,
+    #     reactive callbacks (new/replaced choices), and promotions to Visible Special Branches.
+    # -------------------------------------------------------------------------
+    hard_fbr = 0
+    bond_fx_target = {"type": "var_add", "scope": "story", "var": "bond", "amount": 1}
+    for fbr in ph.get("failure_bond_removals", []):
+        eid = str(fbr["event_id"])
+        if eid not in event_idx:
+            errors.append(f"hardening failure_bond_removals: unknown event_id {eid!r}")
+            continue
+        ev = es["events"][event_idx[eid]]
+        choices = ev.get("choices", [])
+        for ci in fbr.get("choice_indices", []):
+            ci_i = int(ci)
+            if not (0 <= ci_i < len(choices)):
+                errors.append(f"hardening failure_bond_removals: {eid}.c{ci_i} out of range")
+                continue
+            fail_d = choices[ci_i].get("failure")
+            if isinstance(fail_d, dict) and isinstance(fail_d.get("effects"), list):
+                fail_d["effects"] = [fx for fx in fail_d["effects"] if fx != bond_fx_target]
+            hard_fbr += 1
+
+    hard_cep = 0
+    for cep in ph.get("choice_effect_patches", []):
+        eid = str(cep["event_id"])
+        ci = int(cep["choice_index"])
+        if eid not in event_idx:
+            errors.append(f"hardening choice_effect_patches: unknown event_id {eid!r}")
+            continue
+        choices = es["events"][event_idx[eid]].get("choices", [])
+        if not (0 <= ci < len(choices)):
+            errors.append(f"hardening choice_effect_patches: {eid}.c{ci} out of range")
+            continue
+        ch = choices[ci]
+        if "always" in cep:
+            ch["always"] = _sanitize_obj_c2(copy.deepcopy(cep["always"]))
+        if "success_effects" in cep:
+            ch.setdefault("success", {})["effects"] = _sanitize_obj_c2(copy.deepcopy(cep["success_effects"]))
+        if "failure_effects" in cep:
+            ch.setdefault("failure", {})["effects"] = _sanitize_obj_c2(copy.deepcopy(cep["failure_effects"]))
+        hard_cep += 1
+
+    hard_txt = 0
+    for tp in ph.get("base_event_text_patches", []):
+        eid = str(tp["event_id"])
+        field = str(tp["field"])
+        if eid not in event_idx:
+            errors.append(f"hardening base_event_text_patches: unknown event_id {eid!r}")
+            continue
+        ev = es["events"][event_idx[eid]]
+        en_rec = es_en["records"].get(eid)
+        if not isinstance(en_rec, dict):
+            errors.append(f"hardening base_event_text_patches: missing EN record {eid!r}")
+            continue
+
+        if field == "text":
+            ev["text"] = _sanitize_vi_c2(str(tp["vi"]))
+            es_vi["records"][eid] = _normalize_story_or_event_l10n(ev, keep_choices=True, sanitize_c2=True)
+            en_txt = str(tp["en"])
+            _check_en_bare_hv(en_txt, f"hardening.text.{eid}", errors)
+            en_rec["text"] = en_txt
+        elif field in ("choice_success_text", "choice_failure_text"):
+            ci = int(tp["choice_index"])
+            out_k = "success" if field == "choice_success_text" else "failure"
+            ev["choices"][ci].setdefault(out_k, {})["text"] = _sanitize_vi_c2(str(tp["vi"]))
+            es_vi["records"][eid] = _normalize_story_or_event_l10n(ev, keep_choices=True, sanitize_c2=True)
+            en_txt = str(tp["en"])
+            _check_en_bare_hv(en_txt, f"hardening.{field}.{eid}.c{ci}", errors)
+            en_rec["choices"][ci].setdefault(out_k, {})["text"] = en_txt
+        elif field == "choice_label_vi":
+            ci = int(tp["choice_index"])
+            ev["choices"][ci]["label"] = _sanitize_vi_c2(str(tp["vi"]))
+            es_vi["records"][eid] = _normalize_story_or_event_l10n(ev, keep_choices=True, sanitize_c2=True)
+        elif field == "text_en_replace":
+            old_s, new_s = str(tp["old"]), str(tp["new"])
+            cur = str(en_rec.get("text", ""))
+            if old_s in cur:
+                cur = cur.replace(old_s, new_s)
+                _check_en_bare_hv(cur, f"hardening.text_en_replace.{eid}", errors)
+                en_rec["text"] = cur
+            elif new_s not in cur:
+                errors.append(f"hardening text_en_replace: neither {old_s!r} nor {new_s!r} found in {eid}")
+        elif field in ("choice_success_text_en_replace", "choice_failure_text_en_replace"):
+            ci = int(tp["choice_index"])
+            out_k = "success" if field == "choice_success_text_en_replace" else "failure"
+            old_s, new_s = str(tp["old"]), str(tp["new"])
+            cur = str(en_rec["choices"][ci].get(out_k, {}).get("text", ""))
+            if old_s in cur:
+                cur = cur.replace(old_s, new_s)
+                _check_en_bare_hv(cur, f"hardening.{field}.{eid}.c{ci}", errors)
+                en_rec["choices"][ci].setdefault(out_k, {})["text"] = cur
+            elif new_s not in cur:
+                errors.append(f"hardening {field}: neither {old_s!r} nor {new_s!r} found in {eid}.c{ci}.{out_k}")
+        else:
+            errors.append(f"hardening base_event_text_patches: unknown field {field!r} on {eid!r}")
+            continue
+        hard_txt += 1
+
+    hard_cb = 0
+    for cbk in ph.get("callbacks", []):
+        eid = str(cbk["event_id"])
+        idx = int(cbk["index"])
+        if eid not in event_idx:
+            errors.append(f"hardening: unknown event_id {eid!r}")
+            continue
+        ev = es["events"][event_idx[eid]]
+        new_ch = _sanitize_obj_c2(copy.deepcopy(cbk["choice"]))
+        en_ch = _normalize_choice_en_l10n(copy.deepcopy(cbk["en_l10n"]))
+        _check_en_bare_hv(en_ch, f"hardening.en.{eid}.c{idx}", errors)
+        choices = ev.setdefault("choices", [])
+        if idx == len(choices):
+            choices.append(new_ch)
+        elif idx < len(choices):
+            choices[idx] = new_ch
+        else:
+            errors.append(f"hardening: index {idx} out of range on {eid!r}")
+            continue
+        es_vi["records"][eid] = _normalize_story_or_event_l10n(ev, keep_choices=True, sanitize_c2=True)
+        en_choices = es_en["records"].get(eid, {}).get("choices")
+        if not isinstance(en_choices, list):
+            errors.append(f"hardening: missing EN L10n choices on {eid!r}")
+            continue
+        if idx == len(en_choices):
+            en_choices.append(en_ch)
+        elif idx < len(en_choices):
+            en_choices[idx] = en_ch
+        else:
+            errors.append(f"hardening: EN index {idx} out of range on {eid!r}")
+            continue
+        hard_cb += 1
+
+    hard_pr = 0
+    for pr in ph.get("promotions", []):
+        eid = str(pr["event_id"])
+        idx = int(pr["index"])
+        if eid not in event_idx or idx >= len(es["events"][event_idx[eid]].get("choices", [])):
+            errors.append(f"hardening promotion: unknown choice {eid}.c{idx}")
+            continue
+        ch = es["events"][event_idx[eid]]["choices"][idx]
+        if not isinstance(ch.get("show_conditions"), dict) or not ch["show_conditions"]:
+            errors.append(f"hardening promotion: {eid}.c{idx} has no show_conditions")
+            continue
+        h_vi, h_en = str(pr["lock_hint_vi"]), str(pr["lock_hint_en"])
+        _validate_lock_hint(eid, idx, h_vi, h_en, errors, label="hardening promotion")
+        ch["visible_when_locked"] = True
+        ch["lock_hint_vi"] = h_vi
+        ch["lock_hint_en"] = h_en
+        hard_pr += 1
+
+    # -------------------------------------------------------------------------
     # 4. Enable Visible Special Branches (`visible_when_locked: true`) + Bilingual
-    #    `lock_hint_vi`/`lock_hint_en` across ALL 90 Task 8 Conditional Choices
+    #    `lock_hint_vi`/`lock_hint_en` across ALL Task 8 Conditional Choices
     # -------------------------------------------------------------------------
     t8_new_event_ids = (
         {str(e["id"]) for e in p2_events}
@@ -814,14 +1115,10 @@ def run_merge(*, dry_run: bool) -> int:
             vwl_count += 1
 
             cond_types = _collect_cond_types(sc)
-            needs_explicit = bool(cond_types & {"has_flag", "person_alive", "not"})
+            needs_explicit = _needs_explicit_hint(sc)
             if (eid, ci) in EXPLICIT_LOCK_HINTS:
                 h_vi, h_en = EXPLICIT_LOCK_HINTS[(eid, ci)]
-                if len(h_vi) > 120 or len(h_en) > 120:
-                    errors.append(f"lock_hint > 120 chars on {eid}.c{ci}: vi={len(h_vi)} en={len(h_en)}")
-                if "Kim Đan" in h_vi or "Kim Dan" in h_vi:
-                    errors.append(f"Forbidden 'Kim Đan' in lock_hint_vi on {eid}.c{ci}")
-                _check_en_bare_hv(h_en, f"lock_hint_en.{eid}.c{ci}", errors)
+                _validate_lock_hint(eid, ci, h_vi, h_en, errors, label="EXPLICIT_LOCK_HINTS")
                 ch["lock_hint_vi"] = h_vi
                 ch["lock_hint_en"] = h_en
                 explicit_hint_count += 1
@@ -831,14 +1128,6 @@ def run_merge(*, dry_run: bool) -> int:
                     f"Missing explicit lock_hint_vi/en for {eid}.c{ci} with cond types {sorted(cond_types)}: {sc}"
                 )
 
-    if vwl_count != EXPECTED_TASK8_CONDITIONAL_CHOICES:
-        errors.append(
-            f"Expected {EXPECTED_TASK8_CONDITIONAL_CHOICES} Task 8 visible_when_locked choices, got {vwl_count}"
-        )
-    if explicit_hint_count != EXPECTED_EXPLICIT_LOCK_HINTS:
-        errors.append(
-            f"Expected {EXPECTED_EXPLICIT_LOCK_HINTS} explicit lock_hint pairs, got {explicit_hint_count}"
-        )
     unused_hints = sorted(set(EXPLICIT_LOCK_HINTS.keys()) - used_hint_keys)
     if unused_hints:
         errors.append(f"Unused EXPLICIT_LOCK_HINTS keys: {unused_hints}")
@@ -941,12 +1230,36 @@ def run_merge(*, dry_run: bool) -> int:
         "wfl_en": len(ndl_en["world_flag_lines"]),
     }
 
+    total_live_vwl = sum(
+        1
+        for ev in es["events"]
+        for ch in ev.get("choices", [])
+        if bool(ch.get("visible_when_locked", False))
+    )
+    total_live_explicit = sum(
+        1
+        for ev in es["events"]
+        for ch in ev.get("choices", [])
+        if bool(ch.get("visible_when_locked", False))
+        and str(ch.get("lock_hint_vi", "")).strip() != ""
+        and str(ch.get("lock_hint_en", "")).strip() != ""
+    )
+
     print("=== TASK 8 (2026-12-05) STORY STRUCTURAL DEEPENING MERGE SUMMARY ===")
     for k in before:
         print(f"  {k}: {before[k]} -> {after[k]}")
     print(f"  expanded_sagas: {len(expanded_story_ids)} (6 Act III + 6 Act V)")
     print(f"  t8_1_injections: {len(t8_1_choice_coords)} (cross-lane hub alignments: {aligned_hubs}/6)")
-    print(f"  visible_when_locked: {vwl_count} (explicit bilingual lock_hints: {explicit_hint_count}/20)")
+    print(
+        f"  visible_when_locked: {total_live_vwl} live total "
+        f"(task8={vwl_count} [explicit={explicit_hint_count}], promotions={hard_pr}; "
+        f"total_explicit_hints={total_live_explicit})"
+    )
+    print(
+        f"  hardening: callbacks={hard_cb}, promotions={hard_pr}, "
+        f"failure_bond_removals={hard_fbr}, choice_effect_patches={hard_cep}, "
+        f"base_event_text_patches={hard_txt}"
+    )
     print(
         f"  DFS proof ({len(dfs_target_ids)} stories: 12 expanded sagas + 16 post-dao_lu): "
         f"stages_visited={dfs_total_stages}, transitions={dfs_total_transitions}, "
@@ -979,7 +1292,7 @@ def run_merge(*, dry_run: bool) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Merge all 4 Task 8 packs into live game data.")
+    parser = argparse.ArgumentParser(description="Merge all 5 Task 8 packs into live game data.")
     parser.add_argument("--dry-run", action="store_true", help="Validate and run DFS without writing files.")
     args = parser.parse_args()
     return run_merge(dry_run=args.dry_run)

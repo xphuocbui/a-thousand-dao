@@ -5239,7 +5239,11 @@
         20
       ],
       "tones": [],
-      "text": "{vocative_lead}from the Vermilion Pavilion down to the southern wine piers, everyone still talks of the night the old Wutong bell rang double—they say Tô Cẩm Loan's Dao Companion not only matches every turn of her Phoenix Fan, but turns Phượng Minh Cung's flame warm enough to shelter rather than scorch."
+      "text": "{vocative_lead}the clerks of the Hall of Trust complain their wrists ache these days: Tô Cẩm Loan's phoenix-silk ledgers now balance to the last thread, and Hall Mistress Vưu has nothing left to circle in red. They say the night the Wutong bell was rehung, she danced the whole Seventh Phoenix-Shao Movement on the ash-terrace without asking anyone's leave, and you kept the beat right beside her.",
+      "exclude_cast_keys": [
+        "to_cam_loan",
+        "vuu_cam_thu"
+      ]
     },
     {
       "id": "wfl_122_dl_ve_tinh_han",
@@ -5264,7 +5268,10 @@
         15
       ],
       "tones": [],
-      "text": "{vocative_lead}the midnight watch-lamp atop Bắc Thần Điện burns far warmer these nights—disciples across Thiên Xu Tông whisper that since taking you as Dao Companion, Elder Vệ Tinh Hàn's three-century starlight sword finally has someone sharing half the winter sky."
+      "text": "{vocative_lead}night watchmen on Thái Nhất Phong say Elder Vệ Tinh Hàn's rulings haven't softened a hair. The only change at the fourth watch is two sets of footsteps by the stone bench—hers and yours—and a jade reed-pipe that plays a frontier tune all the way through instead of breaking off halfway, as it did for three hundred seasons.",
+      "exclude_cast_keys": [
+        "ve_tinh_han"
+      ]
     },
     {
       "id": "wfl_123_dl_tan_tuyet_cam",
@@ -5289,7 +5296,10 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}blizzard nights atop Ngọc Hồ Sơn no longer feel half so forbidding—disciples passing the frost pavilion hear Tần Tuyết Cầm's seven-string zither answered by a warm second breath, whispering that since taking a Dao Companion, an icy heart grew clearer without turning to stone."
+      "text": "{vocative_lead}pass the frost pavilion on Ngọc Hồ Sơn in a blizzard now and the zither no longer cuts like raw ice. Since Tần Tuyết Cầm composed the Frost-Plum Warm-String Suite with you, her seven strings always draw a warm answering breath—her icy heart never turned to stone; it only grew clearer.",
+      "exclude_cast_keys": [
+        "tan_tuyet_cam"
+      ]
     },
     {
       "id": "wfl_124_dl_hua_thanh_dao",
@@ -5315,7 +5325,10 @@
         5
       ],
       "tones": [],
-      "text": "{vocative_lead}travelers past Tùng Đào Cung's northern ridge marvel at fresh peach blossoms crowning the root-vein scarred three centuries ago—disciples say since Grand Alchemist Hứa Thanh Đào found a Dao Companion to share her oath, her gentle smile no longer hides quiet exhaustion."
+      "text": "{vocative_lead}walk past Tùng Đào Cung's northern slope this spring and look up: the scorched spirit-root has burst red with peach blossoms across the whole bank. Word inside the palace is Grand Elder Hứa even finishes her tea before returning to the furnace now—with you across the table, she's stopped hurrying.",
+      "exclude_cast_keys": [
+        "hua_thanh_dao"
+      ]
     },
     {
       "id": "wfl_125_dl_tieu_lac_anh",
@@ -5341,7 +5354,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}patrol disciples of Lạc Hà Tông still rave about the Twin Sunset-Shadow Sword Art—Tiêu Lạc Anh never once let anyone stand at her left shoulder in formation before, yet with you guarding her blind side, her sunset edge cuts twice as bright."
+      "text": "{vocative_lead}the Crimson-Sash patrollers joke now that if you want to drill the Left-Shoulder Dusk Blade, take her right flank—Senior Sister Tiêu's left is spoken for. Ask why and she just tips her chin toward you and goes back to her forms, not a word wasted.",
+      "exclude_cast_keys": [
+        "tieu_lac_anh"
+      ]
     },
     {
       "id": "wfl_126_dl_tham_tich_vu",
@@ -5367,7 +5383,10 @@
         19
       ],
       "tones": [],
-      "text": "{vocative_lead}southern teahouses whisper lately that the silent clapperless bronze bell on Thẩm Tịch Vũ's spotted-bamboo umbrella now hangs beside a matching twin—Thính Vũ Lâu listeners say since she began sharing one umbrella with you, her rain-screen network feels far less lonely."
+      "text": "{vocative_lead}the last time Thẩm Tịch Vũ passed the southern canal, two silent bronze bells hung from her spotted-bamboo umbrella. Thính Vũ Lâu's couriers stay tight-lipped as sealed jars, yet whenever heavy rain rolls in, somebody always asks after you before they ask about the mail routes.",
+      "exclude_cast_keys": [
+        "tham_tich_vu"
+      ]
     },
     {
       "id": "wfl_127_dl_bach_ngung_lo",
@@ -5392,7 +5411,11 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}anyone crossing the frozen mere of Hàn Giao Chử sees that glowing frost-ring cradling lantern steam—Băng Tâm Các disciples marvel that since Bạch Ngưng Lộ paired with you, the left hand she once hid trembling in her sleeve now etches arrays steady as carved jade."
+      "text": "{vocative_lead}even Steward Đỗ Sương Nhi has muttered, under protest, that the warm-holding rime ring on Hàn Giao Chử hasn't cracked once all winter. She still calls Bạch Ngưng Lộ's carving heterodox, and then sends the outer-gate disciples off to copy the diagram she and you left behind.",
+      "exclude_cast_keys": [
+        "bach_ngung_lo",
+        "do_suong_nhi"
+      ]
     },
     {
       "id": "wfl_128_dl_tham_chieu_anh",
@@ -5417,7 +5440,11 @@
         15
       ],
       "tones": [],
-      "text": "{vocative_lead}scholars of Bắc Thần Điện speak warmly of the Twin-Ring Eclipse Mirror—they say Thẩm Chiếu Ảnh no longer seals herself behind cool distance as in her youth, having found in you someone who looks straight into both her daylight and her shadow without flinching."
+      "text": "{vocative_lead}Khương Trực Kiếm grumbles up and down the ridge that he can't win a single argument about sect law against Thẩm Chiếu Ảnh anymore. The scholars at Bắc Thần Điện just laugh: the Eclipse-Mirror Ring shows both faces, light and shade, and she no longer minds who sees her shadow, least of all with you at the Go board.",
+      "exclude_cast_keys": [
+        "tham_chieu_anh",
+        "khuong_truc_kiem"
+      ]
     },
     {
       "id": "wfl_129_dl_do_thanh_tieu",
@@ -5443,7 +5470,10 @@
         5
       ],
       "tones": [],
-      "text": "{vocative_lead}apprentices in Tùng Đào Cung's Pill Room all study the Pine-Flute Harmonized Furnace Score now—they say since Đỗ Thanh Tiêu took you as Dao Companion, she no longer hides behind the resin sheds to tune her soft flame, and her quiet pauses calm the whole mountain."
+      "text": "{vocative_lead}the Pill Room steward at Tùng Đào Cung is at his wits' end: every new apprentice wants to try flute-breathing at the furnace from the Pine-Flute Furnace Score. Đỗ Thanh Tiêu teaches it freely with one rule—listen to the pause first—and the whole mountain knows she learned it sitting beside you.",
+      "exclude_cast_keys": [
+        "do_thanh_tieu"
+      ]
     },
     {
       "id": "wfl_130_dl_trieu_xich_ha",
@@ -5469,7 +5499,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}since the Completed Seventh Crimson-Dusk Stance lit up Lạc Hà Tông's stone arena, even the sharpest caravan brokers speak with respect—everyone says Triệu Xích Hà and her Dao Companion kept the sect's true martial spine blazing bright."
+      "text": "{vocative_lead}don't bother haggling over escort fees at Lạc Hà's stone bridge these days. Ever since Triệu Xích Hà and you split three iron pillars with the Seventh Dusk-Sword Stance, the old merchants tack an extra two tenths onto the rate the instant they spot her—nobody's asking if she's gone soft.",
+      "exclude_cast_keys": [
+        "trieu_xich_ha"
+      ]
     },
     {
       "id": "wfl_131_dl_vuong_kim_tri",
@@ -5494,7 +5527,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}traders at Vật Hoa Thị relax the instant they spot the Twin Golden-Appraisal Seal—merchants say Vương Kim Tri already read true marrow beneath gilded lacquer, and with her Dao Companion sharing the ledger, no crooked broker dares slip a forgery past them."
+      "text": "{vocative_lead}if anyone's trying to pass off salted ore at Vật Hoa Thị, they steer clear of the Golden-Ink True-Seal desk. Brokers mutter that Vương Kim Tri won't even glance at a sweetener anymore; ask why and she smirks that she already keeps one unpriced piece at home—and the whole market knows she means you.",
+      "exclude_cast_keys": [
+        "vuong_kim_tri"
+      ]
     },
     {
       "id": "wfl_132_dl_ninh_da_dang",
@@ -5512,7 +5548,10 @@
       "sect_keys": [],
       "region_ids": [],
       "tones": [],
-      "text": "{vocative_lead}night ferrymen past the Thủy Khẩu bend never lose their bearings anymore—they say Ninh Dạ Đăng and her Dao Companion hung those weatherproof Twin Lanterns of Safe Crossing so every drifter remembers there is still a warm hearth waiting ashore."
+      "text": "{vocative_lead}even the gale that snapped a mast at the Thủy Khẩu bend couldn't put out the Twin Lanterns of Safe Crossing. Riverfolk smile that Ninh Dạ Đăng finally sleeps till dawn with both boots unlaced, because you take the late watch over the lamps.",
+      "exclude_cast_keys": [
+        "ninh_da_dang"
+      ]
     },
     {
       "id": "wfl_133_dl_to_ngan_tuyet",
@@ -5537,7 +5576,11 @@
         8
       ],
       "tones": [],
-      "text": "{vocative_lead}ever since the Twin-Vein Hoarfrost Sword-Chart above Hồi Lộ Phong, Băng Tâm Các surveyors talk fondly of Tô Ngân Tuyết's twin silver hairpins—they say with her Dao Companion tracing every glacier seam beside her, her hoarfrost blade rings bright without a hint of solitude."
+      "text": "{vocative_lead}there's a quiet joke going round Ngọc Hồ Sơn: Sở Hàn Y still hasn't spared Tô Ngân Tuyết one word of praise aloud, yet she's copied the Hoarfrost Vein-Chart you two drew three times for her own chest. Surveyors heading down-ridge now trust any rock bearing a pair of silver-pin marks.",
+      "exclude_cast_keys": [
+        "to_ngan_tuyet",
+        "so_han_y"
+      ]
     },
     {
       "id": "wfl_134_dl_chu_hoa_linh",
@@ -5563,7 +5606,11 @@
         20
       ],
       "tones": [],
-      "text": "{vocative_lead}southern mariners caught in night squalls breathe easy the moment they spot that clear golden ember on Dục Nhật Đảo—Phượng Minh Cung disciples say Chu Hòa Linh and her Dao Companion kindled that Shelter-Beacon to prove phoenix fire protects as fiercely as it burns."
+      "text": "{vocative_lead}southern merchant crews have a new saying: in a midnight squall, put your helm straight for the Luminous Plume Shelter-Beacon on Dục Nhật Đảo's black rocks. Even Senior Sister Chúc Hiểu Nghi grins when she talks of it—says the flame junior sister Hòa Linh and you lit dries a soaked coat without singeing a single hair.",
+      "exclude_cast_keys": [
+        "chu_hoa_linh",
+        "chuc_hieu_nghi"
+      ]
     },
     {
       "id": "wfl_135_dl_diep_hoang_ha",
@@ -5589,7 +5636,10 @@
         13
       ],
       "tones": [],
-      "text": "{vocative_lead}whenever sunset turns Ngư Ca Xuyên to molten gold, passing swordsmen raise a cup to the Twin Evening-Glow Blade Salutation—they say Diệp Hoàng Hà always carried an open smile, and with her Dao Companion matching cup for cup and stroke for stroke, the whole river sings."
+      "text": "{vocative_lead}people lay bets on how many clay cups get smashed at each Evening-Glow Sword Gathering on Ngư Ca Xuyên—nobody bothers betting against Diệp Hoàng Hà's blade. The tavern keeper says she still laughs loudest and drinks heaviest, only now, with you beside her, she drops cup-money on the counter before the wine wins.",
+      "exclude_cast_keys": [
+        "diep_hoang_ha"
+      ]
     },
     {
       "id": "wfl_136_dl_nguyet_thanh_tra",
@@ -5607,7 +5657,10 @@
       "sect_keys": [],
       "region_ids": [],
       "tones": [],
-      "text": "{vocative_lead}travelers passing Lãnh Nguyệt Lâm near Quy Điểu Trấn speak fondly of the bamboo lantern glowing outside the Moon-Tea stall—they say Nguyệt Thanh Trà and her Dao Companion brew a pot of moon-dew tea calm enough to quiet the fiercest swordsman in restless times."
+      "text": "{vocative_lead}a hot-tempered swordsman stormed into the tea hut in Lãnh Nguyệt Lâm looking for a fight and ended up sitting through three steepings, clean forgetting who he was angry at. Nguyệt Thanh Trà never spoke a word—just tilted her ear to the crab-eye boil while you poured for him like an old regular.",
+      "exclude_cast_keys": [
+        "nguyet_thanh_tra"
+      ]
     }
   ],
   "bond_lines": [

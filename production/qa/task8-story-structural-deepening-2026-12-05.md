@@ -8,13 +8,23 @@ Task 8 (`T8-FINAL`) merged all four validated Task 8 content packs into live gam
 
 ---
 
+## 0. Hardening Pass (2026-12-05, post-integration)
+
+A content-lane fix pass followed the first integration. Counts above describe the first run; the live totals after hardening are **`106`** Special-Branch choices with `visible_when_locked: true` (the original `90` plus the T8-2 vow/war-alternative choices, ten promoted callbacks, and the new gates) and **`36`** explicit bilingual lock hints (every opaque `has_flag` / `person_alive` / `var_cmp` / non-war `not` predicate). The merger now derives these counts instead of asserting constants.
+
+- **Packs edited:** `pack_task8_branching_epics_{a,b}`, `pack_task8_post_daolu_chapters`, `pack_task8_secret_choices`; new `pack_task8_hardening.json` (`callbacks`: 12 hidden reactive callbacks on `st_ens_*_{3a,3b}` reading the 24 mid-chapter flags plus 2 path-specific callbacks on `st_a5_08_c`; `promotions`: 10 callbacks promoted to visible special branches).
+- **Merger:** `_dfs_verify_story` reads `init` / `min` / `max` and handles `clear_flag`; opaque-predicate hint detection follows the contract; expected-count constants removed.
+- **Content:** `wfl_121..136` rewritten (no "đạo lữ {you}", unified EN POV, `exclude_cast_keys` for self-gossip); `story_dl_01_to_cam_loan`..`16` finales no longer let `dao_glimpse` lose to the failure branch, harmony now matters, rewards vary by archetype; Đới Tàm Nương anachronism fixed in `story_dl_16`; future-flag gates replaced with `any(flag, build/rank)`; ensemble ties use `tie_kind` + `cast_key`; `sect_at_war` branches have rogue-compatible alternatives; T8-1 tree-point injections carry a stat check (difficulty 40) and a soft failure; labels follow `Action (Stat)` with no `[Tag]` prefix.
+
+---
+
 ## 1. Engine & UI — Visible Special Branches (`visible_when_locked: true`)
 
 | Layer | File(s) | Capabilities Delivered |
 |---|---|---|
 | **Schema & Validator** | `src/gameplay/events/event_data_validator.gd`, `src/gameplay/events/event_validator.gd` | Validates `visible_when_locked: bool` and `lock_hint_vi`/`lock_hint_en` (`1..200` chars); auto-derives crisp VI/EN trigger descriptions for `player_has_way`, `tie_kind`, `sect_at_war`, `sect_id`, `sect_rank_min`, `realm_min`, `attitude_min`, `has_trait`, `all`, `any`; prioritizes explicit `lock_hint_vi`/`lock_hint_en` overrides so `CentreWindow` never shows a generic placeholder. |
 | **Template & Resolver** | `src/gameplay/events/event_template_source.gd`, `src/gameplay/events/event_resolver.gd`, `src/gameplay/events/event_engine.gd`, `src/gameplay/session/advisor.gd` | Preserves locked `visible_when_locked` choices for player events (`not npc_mode`), blocks resolution of locked choices, propagates `lock_reason_vi/en` & `unlock_reason_vi/en` cleanly through `Advisor` and `EventResolver`. |
-| **Event UI** | `src/ui/windows/centre_window.gd` + `assets/data/l10n/{vi,en}/ui.json` | Renders `✦ Special Branch` / `✦ Nhánh Đặc Biệt` visual badge, unlocked-reason subtitle/tooltip when satisfied, and locked disabled state with explicit localized requirement hint when unmet. |
+| **Event UI** | `src/ui/windows/centre_window.gd` + `assets/l10n/ui/{vi,en}.po` | Renders `✦ Special Branch` / `✦ Nhánh Đặc Biệt` visual badge, unlocked-reason subtitle/tooltip when satisfied, and locked disabled state with explicit localized requirement hint when unmet. |
 | **Automated Unit Coverage** | `tests/unit/events/special_branch_choices_test.gd` | `+1` unit / `+6` test cases covering `visible_when_locked` preservation, locked-choice refusal, bilingual requirement hints, and `CentreWindow` rendering. |
 
 ### Live Special-Branch Inventory (`90` Choices with `visible_when_locked: true`)
@@ -136,3 +146,58 @@ Expanded **`12`** flagship sagas (`6` Act III Ensemble Sagas to `6` stages each 
 - `assets/data/npc_dialogue_lines.json`: `325d4d1357595435061083d8fc844e6483e46aa3d9bec458d8299b48b8e6ac5b`
 - `assets/data/l10n/vi/npc_dialogue_lines.json`: `0db308f4c15e291a5fad83c9d9127253e21a84032610d70dee9d51a17292bea6`
 - `assets/data/l10n/en/npc_dialogue_lines.json`: `bfe7f6870f4f8d2f0c8ac2e9e8dfb393c3a488e91762c05254e2735550db04e9`
+
+---
+
+## 6. Post-Ship Hardening Rounds 1–3 & Visual QA Summary (2026-12-05)
+
+**Final Hardened Verdict:** **PASS — Engine Hardening, Sharded 6-Lane Content Polish, 1280×720 Visual QA, Full Suite (`2,829/2,829`, `0` Retries), GDD Sync & Fresh Windows Release Export 100% Verified (Uncommitted, Ready for Selective Commit).**
+
+### 6.1 Engine & UI Hardening (Rounds 1–3)
+
+- **Fail-Closed Stamping & Resolved-NPC Evaluation:**
+  - `EventTemplateSource.fill_template()` stamps private `_lock_stamped: true` (plus `locked: not cond_met` on `visible_when_locked: true` choices) using the NPC-bound environment; `EventValidator.normalize()` trusts `_lock_stamped` strictly when `not source.begins_with("llm")` and strips `_lock_stamped` on output. Without an authoritative stamp and without `env`, normalization fails closed (locking `visible_when_locked` choices and dropping unstamped non-`vwl` conditional choices). `EventDataValidator.validate_event_record()` rejects authored `locked` / `_lock_stamped` as runtime-only keys.
+  - `EventTemplateSource.env_for_filled()` and `EventEngine._env_with_bound_npc()` rebind `env.other` to `raw_ev.npc.id_resolved` across pulse (`_draw_pulse_now`), hook (`_fire_hook_now`), and `Narrator.generate_event()` paths.
+  - `EventConditions.evaluate()`: `person_alive` resolves `cast_key` first (returning `{}` when `db == null` instead of falling back to `env.other`); `tie_kind` accepts optional `cast_key`.
+- **Recursive Condition Describer & Data Contract #4:**
+  - `EventValidator._describe_cond_parts()` / `_cp()` generates both `lock_reason_{vi,en}` (`"Cần: ..."` / `"Requires: ..."`, prefixing every clause leaf in compound locked hints with `✓`/`✗` when `mark = true` and `env` is present) and bare `unlock_reason_{vi,en}` (`"Mở khóa nhờ: ..."` / `"Unlocked by: ..."`), indexing both `world_history.people` and `cast_life_events.timed_arrivals` in `_person_name_by_cast_key`, with canonical EN/VI Dao Way (`_way_names`) and category (`_way_category_names`: `arts` → `Nghệ Đạo`, `craft` → `Công Nghệ`, `element` → `Nguyên Tố`) names.
+  - `EventDataValidator` Contract #4 enforces non-empty dict `show_conditions` on `visible_when_locked: true`, paired `lock_hint_{vi,en}` `<= 120` chars (`MAX_LOCK_HINT_CHARS = 120`), mandatory explicit hints on opaque predicates (`_has_opaque_predicate`: `has_flag`, `person_alive`, `var_cmp`, non-`sect_at_war` `not`), and warns when `visible_when_locked` appears on an `npc_capable` event.
+- **Dialogue Self-Gossip Exclusion:** Added optional `exclude_cast_keys: Array[String]` on `world_flag_lines`, filtered in `DialogueVoice._entry_excludes_speaker()` / `pick_world_reaction()` (warn-once + fail-closed on malformed types) and CI-validated by `DialogueVoice.validate_exclude_cast_keys()` inside `InteractionValidator._validate_lines()` (also checking known cast keys), preventing spouses and named third-party NPCs from third-person self-gossip on `wfl_121..136`.
+- **Locked-Choice Short-Circuits & Modal Layout:**
+  - Short-circuited locked choices across `Advisor.event_choice_preview` (`mode: "locked"`, skipping talismans/odds/trial fights), `Advisor.actions` (omitting locked choices), `GameSession.toggle_utility_talisman` / `preview_event_choice` (`code: "locked"`), and Capability #20 hostile evasion (`EventEngine._draw_pulse_now` & `GameSession`).
+  - `CentreWindow` hides `AlwaysCost`, `OutcomeSummary`, and odds badges on locked cards, bounds the choice stack inside `ButtonsScroll` (`BUTTONS_MAX_VIEWPORT_FRACTION = 0.45`), and adds coalesced deferred `queue_fit_height()`, `refresh_focus_trap()`, and `clear_external_bars()`.
+- **Unit Coverage (`tests/unit/events/special_branch_choices_test.gd`):** Expanded across Rounds 1–3 to **`36/36` passing test cases** (`32/32` through Round 2 + `4` Round-3 regression cases covering `Narrator.generate_event` NPC-bound compound hints, `InteractionValidator` `exclude_cast_keys` type + known-key validation, `timed_arrivals` pre-spawn name lookup, `person_alive` `cast_key` with `db == null`, and `_cp_has_way` category `min_count` wording).
+- **3 Real UI Bugs Caught & Fixed During 1280×720 Visual Inspection:**
+  1. **`AlertRow` Z7 Modal Stacking Overlap (`src/ui/greybox/map_screen.gd`, `_position_alert_row`):** Dropped `_alert_row.z_index = 0` whenever `_dim.visible` or `_full.visible` is active so HUD alert pills never float over blocking Z7 Event Cards.
+  2. **Localized EN Stat Badges (`src/ui/windows/centre_window.gd`, `_stat_label`):** Localized stat check pill labels cleanly across VI & EN (e.g., `ngo_tinh` → `Comprehension`, `than_thuc` → `Divine Sense`, `dao_tam` → `Dao Heart`, `mi_luc` → `Presence`) instead of leaking Vietnamese stat names on EN cards.
+  3. **`AlwaysCost` Internal Plumbing Filter (`src/ui/windows/centre_window.gd`, `_format_always_costs`; `src/gameplay/session/game_query.gd`, `_summarize_choice_outcomes`):** Filtered internal narrative plumbing effects (`story_stage`, `story_end`, `set_flag`, `clear_flag`, `var_add`, `var_set`, etc.) out of player-facing `AlwaysCost` and `OutcomeSummary` lines while localizing visible resource/stat costs.
+
+### 6.2 Content Hardening (Rounds 1–3 — Sharded 6-Lane Editorial Polish)
+
+- **Sharded Editorial Polish:** Completed 6-lane hardening across all **`16`** post-`dao_lu` chapters (`story_dl_01..16`, active-only `harmony` variable), all **`16`** couple-fame reactive lines (`wfl_121..136`, `exclude_cast_keys` covering spouses + named third parties), all **`50`** T8-1 conditional 4th choices, all **`12`** expanded 5–6 stage epics (`bond >= 2` gates across expanded epics), and `10` Act V crossovers.
+- **Hardening Pack (`design/world/depth/task8_2026_12_05/pack_task8_hardening.json`):** **`26` reactive callbacks**, **`34` `visible_when_locked` promotions**, **`22` `failure_bond_removals`**, **`1` `choice_effect_patches`**, and **`11` `base_event_text_patches`**.
+- **Final Live Shipped Totals:** **`176` stories / `443` story events**, **`140` live `visible_when_locked` choices** (**`73` explicit bilingual hints** + **`67` auto-derived hints**), **`136` `world_flag_lines`**, **`0` byte diffs on Run 2** of `merge_task8_2026_12_05.py`.
+- **Choice-Condition-Aware DFS Proof (`28` stories):** **`119/119` stages visited**, **`2,210` transitions**, **`1,205` done paths**, **`0` dead ends / `0` soft-locks / `0` self-loops**.
+
+### 6.3 Final Hardened Verification Matrix
+
+| Gate | Scope / Artifact | Result | Key Metrics |
+|---|---|---|---|
+| **Merger & Choice-Condition-Aware DFS** | `python -I tools/design/world/merge_task8_2026_12_05.py` (×2) | **PASS** | `176` stories / `443` events / `136` `world_flag_lines` / `140` live `visible_when_locked` (`73` explicit + `67` auto; `26` callbacks, `34` promotions); `0` byte diffs on Run 2; DFS `119` stages / `2,210` transitions / `1,205` done paths / `0` dead ends |
+| **L10n Launch CI + Glossary + Font Check** | `python -I tools/l10n/run_l10n_ci.py` | **PASS** | **`0` violations** across UI & data overlays + Godot `font_check` |
+| **Compendium Verification** | `python -I tools/site/verify_site.py` | **PASS** | **`29/29 PASS`** |
+| **Full GdUnit4 Suite** | `python -I tools/run-tests-balanced.py --all --jobs 8` | **PASS** | **`2,829/2,829` cases (`356` units, `69` buckets, `0` failures, `0` retries)**, incl. `special_branch_choices_test.gd` (`36/36` live cases) |
+| **150-Year Acts I–VI Deep-Weave Probe** | `probe_act6_deep_weave_150y.gd` | **PASS** | `PROBE VERDICT: PASS` |
+| **60-Year 2-Seed Macro Balance** | `world_sim.gd` (seeds `101` & `202`, `60` years) | **PASS** | Both seeds `101` & `202` **PASS** (`d_scale_in_band = true`, `0` great-sect collapses) |
+| **Headless UI Crawler** | [ui-crawl-task8-hardening-2026-12-05.json](../../production/qa/evidence/task8-hardening-2026-12-05/ui-crawl-task8-hardening-2026-12-05.json) | **PASS** | **`632` screens visited**, **`0` runtime findings**, **`0` orphan delta** |
+| **1280×720 Visual QA Screenshots** | `production/qa/evidence/task8-hardening-2026-12-05/` | **PASS** | 4 retained captures inspected & verified: `centre_special_locked_vi.png`, `centre_special_locked_en.png`, `centre_special_unlocked_vi.png`, `centre_special_unlocked_en.png` |
+| **Fresh Windows Release Export & Dual Boot Smoke** | `build/windows/` (`TenThousandDaos.exe`, `TenThousandDaos.console.exe`, `TenThousandDaos.pck`) | **PASS** | Fresh export (`TenThousandDaos.exe` `109,212,160 B`, `TenThousandDaos.console.exe` `188,928 B`, `TenThousandDaos.pck` `2,306,030,790 B`, `2026-12-06 00:47`); both `.exe` & `.console.exe` boot-smoke **`exit 0`** |
+
+### 6.4 Final Hardened Merged File SHA-256 Fingerprints (Run 1 == Run 2)
+
+- `assets/data/events_stories.json`: `57d3369dcd890cac3122f1f34ec24177e5e3f5adcf33bed0959535abb1ac5336`
+- `assets/data/l10n/vi/events_stories.json`: `5f5a3275fa9d089df3db16142614223c906614c36606dc261770227ace79912e`
+- `assets/data/l10n/en/events_stories.json`: `f1528a5a67a81b9bc0d37f8354a9ff28a9fa51cc154253e6a565a524b03fe58c`
+- `assets/data/npc_dialogue_lines.json`: `483823bf4aef27969a6a86fe7af3cb0d6d9cc377c97d6c9eee38e9ca903838fc`
+- `assets/data/l10n/vi/npc_dialogue_lines.json`: `0001e2b3429feb6237a984932c0222262bcde7ed53491faf3cbfd6661674db60`
+- `assets/data/l10n/en/npc_dialogue_lines.json`: `8a808d94b53fb84b0a2682bfc98474a8a788200339267a248201209ed0530586`
