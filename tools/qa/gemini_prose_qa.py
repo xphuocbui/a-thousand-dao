@@ -54,8 +54,18 @@ if hasattr(sys.stderr, "reconfigure"):
 
 PROMPT_VERSION = "2026-12-05-v2"
 CACHE_SCHEMA_VERSION = 1
-DEFAULT_MODEL = "gemini-3.8-flash"
-MAX_OUTPUT_TOKENS = 16384  # Shared with thinking tokens on gemini-3.8-flash; prevents mid-JSON truncation
+DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_THINKING_LEVEL = "medium"
+DEFAULT_BATCH_TRANSPORT = "file"
+VALID_THINKING_LEVELS: tuple[str, ...] = ("minimal", "low", "medium", "high", "xhigh")
+THINKING_OUTPUT_MULTIPLIERS: dict[str, float] = {
+    "minimal": 1.0,
+    "low": 1.35,
+    "medium": 1.85,
+    "high": 2.5,
+    "xhigh": 3.5,
+}
+MAX_OUTPUT_TOKENS = 16384  # Shared with thinking tokens on Gemini 3.8/4 models; prevents mid-JSON truncation
 DEFAULT_OUT_DIR = "build/qa-prose"
 DEFAULT_MAX_USD = 15.0
 INLINE_BATCH_MAX_BYTES = 15 * 1024 * 1024  # Conservative margin under 20 MB API cap
@@ -82,14 +92,13 @@ DEFAULT_BATCH_SIZES = {
     "quests": 20,
 }
 
-# List pricing in USD per 1M tokens (Live). Batch API applies a 50% discount.
+# Verified Dec 2026 list pricing in USD per 1M tokens (Live). Batch API applies a 50% discount.
 MODEL_PRICING_LIVE_PER_1M: dict[str, tuple[float, float]] = {
-    "gemini-3.8-flash": (0.30, 2.50),
-    "gemini-4-carbon": (1.25, 10.00),
-    "gemini-2.5-flash": (0.30, 2.50),
-    "gemini-2.5-flash-lite": (0.10, 0.40),
-    "gemini-2.5-pro": (1.25, 10.00),
-    "gemini-2.0-flash": (0.10, 0.40),
+    "gemini-4-carbon": (4.00, 20.00),
+    "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-3.8-flash": (0.75, 3.75),  # intro through 2026-12-31; $1.50/$7.50 standard from 2027-01-01
+    "gemini-3.8-flash-lite": (0.25, 1.25),
+    "gemini-4-neon": (4.00, 20.00),  # conservative frontier fallback
 }
 
 VALID_SEVERITIES = ("P0", "P1", "P2")
@@ -211,19 +220,34 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_costs(
-    model: str, input_tokens: int, output_tokens: int
+    model: str,
+    input_tokens: int,
+    visible_output_tokens: int,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> dict[str, Any]:
     known = model in MODEL_PRICING_LIVE_PER_1M
     in_rate, out_rate = MODEL_PRICING_LIVE_PER_1M.get(
         model, MODEL_PRICING_LIVE_PER_1M[DEFAULT_MODEL]
     )
-    live_usd = (input_tokens * in_rate + output_tokens * out_rate) / 1_000_000.0
+    tl = thinking_level.strip().lower()
+    thinking_mult = THINKING_OUTPUT_MULTIPLIERS.get(
+        tl, THINKING_OUTPUT_MULTIPLIERS[DEFAULT_THINKING_LEVEL]
+    )
+    est_thinking_tokens = max(0, int(round(visible_output_tokens * (thinking_mult - 1.0))))
+    billed_output_tokens = visible_output_tokens + est_thinking_tokens
+
+    live_usd = (input_tokens * in_rate + billed_output_tokens * out_rate) / 1_000_000.0
     batch_usd = live_usd * 0.5
     return {
         "model": model,
+        "thinking_level": tl,
+        "thinking_output_multiplier": thinking_mult,
         "pricing_known": known,
         "live_rates_usd_per_1m": {"input": in_rate, "output": out_rate},
         "batch_rates_usd_per_1m": {"input": in_rate * 0.5, "output": out_rate * 0.5},
+        "est_visible_output_tokens": visible_output_tokens,
+        "est_thinking_tokens": est_thinking_tokens,
+        "est_billed_output_tokens": billed_output_tokens,
         "live_usd": round(live_usd, 6),
         "live_eur": round(live_usd * USD_TO_EUR, 6),
         "batch_usd": round(batch_usd, 6),
@@ -1468,7 +1492,13 @@ def build_plan(
     limit: int | None,
     batch_size_override: int | None,
     out_dir: Path,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> tuple[dict[str, Any], list[PlannedBatch]]:
+    thinking_level = thinking_level.strip().lower()
+    if thinking_level not in VALID_THINKING_LEVELS:
+        raise ValueError(
+            f"Unsupported thinking_level {thinking_level!r}; valid: {', '.join(VALID_THINKING_LEVELS)}"
+        )
     canon = CanonRegistry(repo_root)
     glossary_rules = load_glossary_rules(repo_root)
     glossary_hash = sha256_text(canonical_json(glossary_rules))
@@ -1625,6 +1655,8 @@ def build_plan(
     )
     total_payload_bytes = sum(len(b.prompt_text.encode("utf-8")) for b in planned_batches)
 
+    cost_est = estimate_costs(model, total_in, total_out, thinking_level=thinking_level)
+
     plan_doc: dict[str, Any] = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -1632,6 +1664,7 @@ def build_plan(
         "glossary_hash": glossary_hash,
         "mode": mode,
         "model": model,
+        "thinking_level": thinking_level,
         "scopes": scopes,
         "changed_only": changed_only,
         "limit": limit,
@@ -1646,8 +1679,10 @@ def build_plan(
             "explicit_cast_refs_resolved": total_exp_res,
             "explicit_canon_hit_rate_pct": overall_hit_rate,
             "est_input_tokens": total_in,
-            "est_output_tokens": total_out,
-            "cost_estimate": estimate_costs(model, total_in, total_out),
+            "est_visible_output_tokens": total_out,
+            "est_thinking_tokens": cost_est["est_thinking_tokens"],
+            "est_output_tokens": cost_est["est_billed_output_tokens"],
+            "cost_estimate": cost_est,
         },
         "scopes_detail": scope_stats,
         "batches": [
@@ -1677,7 +1712,11 @@ def print_plan_summary(plan: dict[str, Any], plan_path: Path) -> None:
     summ = plan["summary"]
     cost = summ["cost_estimate"]
     print("=== Gemini Prose & Canon QA Plan ===")
-    print(f"Model: {plan['model']} | Mode: {plan['mode']} | Changed-only: {plan['changed_only']} | Limit: {plan['limit']}")
+    print(
+        f"Model: {plan['model']} | Mode: {plan['mode']} | "
+        f"Thinking: {cost['thinking_level']} ({cost['thinking_output_multiplier']:.2f}x) | "
+        f"Changed-only: {plan['changed_only']} | Limit: {plan['limit']}"
+    )
     cr = plan["canon_registry"]
     print(
         f"Canon registry: {cr['people']} people + {cr['timed_arrivals']} timed arrivals + "
@@ -1708,8 +1747,10 @@ def print_plan_summary(plan: dict[str, Any], plan_path: Path) -> None:
     print("")
     print(
         f"Estimated tokens: input={summ['est_input_tokens']:,}, "
-        f"output~={summ['est_output_tokens']:,} "
-        f"(payload={summ['total_payload_bytes'] / (1024 * 1024):.2f} MB)"
+        f"visible output~={summ['est_visible_output_tokens']:,}, "
+        f"est. thinking~={summ['est_thinking_tokens']:,} "
+        f"(billed output~={summ['est_output_tokens']:,}; "
+        f"payload={summ['total_payload_bytes'] / (1024 * 1024):.2f} MB)"
     )
     note = "" if cost["pricing_known"] else " [fallback pricing]"
     print(
@@ -2064,7 +2105,9 @@ def _extract_response_text(resp: Any) -> str:
         if cands and isinstance(cands[0], dict):
             parts = ((cands[0].get("content") or {}).get("parts")) or []
             return "".join(
-                p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text")
+                p.get("text", "")
+                for p in parts
+                if isinstance(p, dict) and p.get("text") and not p.get("thought")
             )
         return ""
     try:
@@ -2076,7 +2119,11 @@ def _extract_response_text(resp: Any) -> str:
     if cands:
         content = getattr(cands[0], "content", None)
         parts = getattr(content, "parts", None) or []
-        return "".join(str(getattr(p, "text", "") or "") for p in parts)
+        return "".join(
+            str(getattr(p, "text", "") or "")
+            for p in parts
+            if not getattr(p, "thought", False)
+        )
     return ""
 
 
@@ -2112,6 +2159,47 @@ def _safe_job_filename(job_name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", job_name.strip())
 
 
+def _build_generate_content_config(
+    types: Any,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+) -> Any:
+    """Build a google-genai GenerateContentConfig with explicit ThinkingConfig."""
+    level_enum = types.ThinkingLevel[thinking_level.strip().upper()]
+    return types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=0.0,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        response_mime_type="application/json",
+        response_schema=FINDINGS_RESPONSE_SCHEMA,
+        thinking_config=types.ThinkingConfig(thinking_level=level_enum),
+    )
+
+
+def serialize_batch_request_line(
+    batch: PlannedBatch,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+    api_client: Any = None,
+) -> dict[str, Any]:
+    """Serialize one PlannedBatch to Gemini Batch JSONL wire format via google-genai."""
+    _, types = _import_genai()
+    from google.genai import _common, batches as bmod
+
+    gen_config = _build_generate_content_config(types, thinking_level)
+    req = types.InlinedRequest(
+        contents=batch.prompt_text,
+        metadata={"batch_id": batch.batch_id},
+        config=gen_config,
+    )
+    wire = bmod._InlinedRequest_to_mldev(api_client, req)
+    wire = _common.encode_unserializable_types(_common.convert_to_dict(wire))
+    gen_cfg = wire.get("request", {}).get("generationConfig")
+    if isinstance(gen_cfg, dict) and isinstance(gen_cfg.get("thinkingConfig"), dict):
+        tc = gen_cfg["thinkingConfig"]
+        if "thinking_level" in tc and "thinkingLevel" not in tc:
+            tc["thinkingLevel"] = tc.pop("thinking_level")
+    return {"key": batch.batch_id, "request": wire["request"]}
+
+
 def submit_batch_job(
     plan: dict[str, Any],
     batches: list[PlannedBatch],
@@ -2123,13 +2211,8 @@ def submit_batch_job(
     client = _make_client()
 
     model = plan["model"]
-    gen_config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
-        temperature=0.0,
-        max_output_tokens=MAX_OUTPUT_TOKENS,
-        response_mime_type="application/json",
-        response_schema=FINDINGS_RESPONSE_SCHEMA,
-    )
+    thinking_level = str(plan.get("thinking_level") or DEFAULT_THINKING_LEVEL)
+    gen_config = _build_generate_content_config(types, thinking_level)
 
     payload_bytes = plan["summary"]["total_payload_bytes"]
     use_file = transport == "file" or (
@@ -2140,20 +2223,15 @@ def submit_batch_job(
     batch_config = types.CreateBatchJobConfig(display_name=job_display)
 
     if use_file:
-        from google.genai import _common, batches as bmod
-
         jsonl_path = out_dir / "batch_requests.jsonl"
         jsonl_path.parent.mkdir(parents=True, exist_ok=True)
         with jsonl_path.open("w", encoding="utf-8") as fh:
             for b in batches:
-                req = types.InlinedRequest(
-                    contents=b.prompt_text,
-                    metadata={"batch_id": b.batch_id},
-                    config=gen_config,
+                line = serialize_batch_request_line(
+                    b,
+                    thinking_level=thinking_level,
+                    api_client=client._api_client,
                 )
-                wire = bmod._InlinedRequest_to_mldev(client._api_client, req)
-                wire = _common.encode_unserializable_types(_common.convert_to_dict(wire))
-                line = {"key": b.batch_id, "request": wire["request"]}
                 fh.write(json.dumps(line, ensure_ascii=False) + "\n")
 
         print(f"Uploading batch JSONL ({jsonl_path})...")
@@ -2196,6 +2274,7 @@ def submit_batch_job(
         "display_name": job_display,
         "state": job_state,
         "model": model,
+        "thinking_level": thinking_level,
         "mode": "batch",
         "transport": transport_used,
         "submitted_at": datetime.now(timezone.utc).isoformat(),
@@ -2234,13 +2313,8 @@ def run_live_sweep(
     client = _make_client()
 
     model = plan["model"]
-    gen_config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
-        temperature=0.0,
-        max_output_tokens=MAX_OUTPUT_TOKENS,
-        response_mime_type="application/json",
-        response_schema=FINDINGS_RESPONSE_SCHEMA,
-    )
+    thinking_level = str(plan.get("thinking_level") or DEFAULT_THINKING_LEVEL)
+    gen_config = _build_generate_content_config(types, thinking_level)
 
     batch_manifest = {
         b.batch_id: {
@@ -2480,6 +2554,7 @@ def cmd_plan_or_run(args: argparse.Namespace, is_run: bool) -> int:
         limit=args.limit,
         batch_size_override=args.batch_size,
         out_dir=out_dir,
+        thinking_level=args.thinking_level,
     )
     plan_path = out_dir / "plan.json"
     write_json(plan_path, plan)
@@ -2548,7 +2623,13 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument(
             "--model",
             default=DEFAULT_MODEL,
-            help=f"Gemini model ID (default: {DEFAULT_MODEL}; supports gemini-4-carbon).",
+            help=f"Gemini model ID (default: {DEFAULT_MODEL}; e.g. gemini-3.8-flash).",
+        )
+        p.add_argument(
+            "--thinking-level",
+            choices=VALID_THINKING_LEVELS,
+            default=DEFAULT_THINKING_LEVEL,
+            help=f"Gemini thinking level controlling thought tokens (default: {DEFAULT_THINKING_LEVEL}).",
         )
         p.add_argument(
             "--changed-only",
@@ -2597,8 +2678,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--batch-transport",
         choices=("auto", "inline", "file"),
-        default="auto",
-        help="Batch request transport: auto (inline <=15MB else JSONL upload), inline, or file.",
+        default=DEFAULT_BATCH_TRANSPORT,
+        help="Batch request transport: file (JSONL upload, default), auto (inline <=15MB else JSONL upload), or inline.",
     )
     p_run.add_argument(
         "--display-name",

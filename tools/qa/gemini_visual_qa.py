@@ -54,12 +54,21 @@ CACHE_SCHEMA_VERSION = 1
 
 DEFAULT_SRC = Path("production/qa/evidence")
 DEFAULT_OUT = Path("build/qa-visual")
-DEFAULT_MODEL = "gemini-3.8-flash"
+DEFAULT_MODEL = "gemini-4-hydrogen"
 DEFAULT_MAX_EDGE = 1280
-DEFAULT_UPLOAD_FORMAT = "png"
+DEFAULT_UPLOAD_FORMAT = "webp"
+DEFAULT_THINKING_LEVEL = "low"
+VALID_THINKING_LEVELS: tuple[str, ...] = ("minimal", "low", "medium", "high", "xhigh")
+THINKING_OUTPUT_MULTIPLIERS: dict[str, float] = {
+    "minimal": 1.0,
+    "low": 1.35,
+    "medium": 1.85,
+    "high": 2.5,
+    "xhigh": 3.5,
+}
 DEFAULT_EUR_PER_USD = 0.92
-# Thinking models (e.g. gemini-3.8-flash) share max_output_tokens across internal
-# thought tokens and the final JSON payload; 8192 prevents MAX_TOKENS JSON truncation.
+# Thinking models (e.g. gemini-4-hydrogen / gemini-3.8-flash) share max_output_tokens across
+# internal thought tokens and the final JSON payload; 8192 prevents MAX_TOKENS JSON truncation.
 DEFAULT_MAX_OUTPUT_TOKENS = 8192
 DEFAULT_EST_OUTPUT_TOKENS = 250
 MAX_FINDINGS_PER_SCREEN = 8
@@ -95,16 +104,14 @@ CATEGORY_LABELS: dict[str, str] = {
     "crop_or_alignment": "Crop / Alignment",
 }
 
-# Reference Live API pricing (USD per 1M tokens). Batch API is 50% off.
+# Verified Dec 2026 Live API pricing (USD per 1M tokens). Batch API is 50% off.
 # Unknown models fall back to DEFAULT_MODEL pricing with a warning in the plan.
 MODEL_PRICING_LIVE_USD_PER_1M: dict[str, tuple[float, float]] = {
-    "gemini-3.8-flash": (0.30, 2.50),
-    "gemini-3-flash-preview": (0.30, 2.50),
-    "gemini-2.5-flash": (0.30, 2.50),
-    "gemini-2.5-flash-lite": (0.10, 0.40),
-    "gemini-2.5-pro": (1.25, 10.00),
-    "gemini-3.5-pro": (1.25, 10.00),
-    "gemini-2.0-flash": (0.10, 0.40),
+    "gemini-4-carbon": (4.00, 20.00),
+    "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-3.8-flash": (0.75, 3.75),  # intro through 2026-12-31; $1.50/$7.50 standard from 2027-01-01
+    "gemini-3.8-flash-lite": (0.25, 1.25),
+    "gemini-4-neon": (4.00, 20.00),  # conservative frontier fallback
 }
 BATCH_DISCOUNT_MULTIPLIER = 0.50
 
@@ -666,7 +673,9 @@ def lookup_model_pricing(model: str) -> tuple[float, float, bool]:
     if clean in MODEL_PRICING_LIVE_USD_PER_1M:
         in_p, out_p = MODEL_PRICING_LIVE_USD_PER_1M[clean]
         return in_p, out_p, True
-    for known, prices in MODEL_PRICING_LIVE_USD_PER_1M.items():
+    for known, prices in sorted(
+        MODEL_PRICING_LIVE_USD_PER_1M.items(), key=lambda kv: -len(kv[0])
+    ):
         if clean.startswith(known):
             return prices[0], prices[1], True
     in_p, out_p = MODEL_PRICING_LIVE_USD_PER_1M[DEFAULT_MODEL]
@@ -685,8 +694,14 @@ def build_plan(
     changed_only: bool = False,
     limit: int | None = None,
     eur_per_usd: float = DEFAULT_EUR_PER_USD,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> tuple[dict[str, Any], list[ImageItem], list[AuditResult]]:
     """Inventory matching screenshots, check cache, and compute cost estimates with ZERO API calls."""
+    thinking_level = thinking_level.strip().lower()
+    if thinking_level not in VALID_THINKING_LEVELS:
+        raise ValueError(
+            f"Unsupported thinking_level {thinking_level!r}; valid: {', '.join(VALID_THINKING_LEVELS)}"
+        )
     discovered = discover_images(
         src=src,
         include_globs=include_globs,
@@ -755,7 +770,14 @@ def build_plan(
     total_img_tokens = sum(it.est_image_tokens for it in pending)
     total_prompt_tokens = sum(it.est_prompt_tokens for it in pending)
     total_input_tokens = total_img_tokens + total_prompt_tokens
-    total_output_tokens = sum(it.est_output_tokens for it in pending)
+    total_visible_output_tokens = sum(it.est_output_tokens for it in pending)
+    thinking_mult = THINKING_OUTPUT_MULTIPLIERS.get(
+        thinking_level, THINKING_OUTPUT_MULTIPLIERS[DEFAULT_THINKING_LEVEL]
+    )
+    total_thinking_tokens = max(
+        0, int(round(total_visible_output_tokens * (thinking_mult - 1.0)))
+    )
+    total_output_tokens = total_visible_output_tokens + total_thinking_tokens
 
     # Base64 expands binary by ~4/3 plus ~1.8 KB JSON framing per line.
     est_jsonl_bytes = sum(int(it.est_upload_bytes * 1.34) + 1800 for it in pending)
@@ -778,6 +800,8 @@ def build_plan(
         "out_dir": str(out_dir),
         "mode": mode,
         "model": model,
+        "thinking_level": thinking_level,
+        "thinking_output_multiplier": thinking_mult,
         "max_edge": max_edge,
         "upload_format": upload_format,
         "include_globs": include_globs or [],
@@ -794,6 +818,8 @@ def build_plan(
             "image_input_tokens": total_img_tokens,
             "text_input_tokens": total_prompt_tokens,
             "total_input_tokens": total_input_tokens,
+            "est_visible_output_tokens": total_visible_output_tokens,
+            "est_thinking_tokens": total_thinking_tokens,
             "est_output_tokens": total_output_tokens,
         },
         "payload": {
@@ -827,7 +853,11 @@ def print_plan_summary(plan_doc: dict[str, Any], plan_path: Path) -> None:
 
     print("=== Ten Thousand Daos — Gemini Visual QA Plan ===")
     print(f"Source        : {plan_doc['source']}")
-    print(f"Model / Mode  : {plan_doc['model']} ({plan_doc['mode']})")
+    print(
+        f"Model / Mode  : {plan_doc['model']} ({plan_doc['mode']}) | "
+        f"thinking={plan_doc.get('thinking_level', DEFAULT_THINKING_LEVEL)} "
+        f"({plan_doc.get('thinking_output_multiplier', 1.0):.2f}x)"
+    )
     print(f"Upload Resize : max-edge={plan_doc['max_edge']}px, format={plan_doc['upload_format']}")
     print(
         f"Screenshots   : {c['discovered']} discovered | "
@@ -840,7 +870,9 @@ def print_plan_summary(plan_doc: dict[str, Any], plan_path: Path) -> None:
     print(
         f"Est. Tokens   : {tok['total_input_tokens']:,} input "
         f"({tok['image_input_tokens']:,} image + {tok['text_input_tokens']:,} text) | "
-        f"{tok['est_output_tokens']:,} output"
+        f"{tok['est_visible_output_tokens']:,} visible output + "
+        f"{tok['est_thinking_tokens']:,} est. thinking = "
+        f"{tok['est_output_tokens']:,} billed output"
     )
     print(f"Est. JSONL    : ~{payload['est_jsonl_mb']:.2f} MB")
     if payload["exceeds_soft_warn_limit"]:
@@ -1151,6 +1183,7 @@ def build_batch_jsonl_line(
     orig_height: int,
     image_bytes: bytes,
     mime_type: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> dict[str, Any]:
     """Build one Gemini Developer API Batch JSONL request object.
 
@@ -1184,6 +1217,9 @@ def build_batch_jsonl_line(
                 "maxOutputTokens": DEFAULT_MAX_OUTPUT_TOKENS,
                 "responseMimeType": "application/json",
                 "responseJsonSchema": RESPONSE_JSON_SCHEMA,
+                "thinkingConfig": {
+                    "thinkingLevel": thinking_level.strip().upper(),
+                },
             },
         },
     }
@@ -1196,6 +1232,7 @@ def submit_batch_job(
     model: str,
     max_edge: int,
     upload_format: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> dict[str, Any]:
     """Write JSONL batch file, upload via Files API, submit Batch job, and save manifest."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1218,6 +1255,7 @@ def submit_batch_job(
                 orig_height=oh,
                 image_bytes=img_bytes,
                 mime_type=mime_type,
+                thinking_level=thinking_level,
             )
             fh.write(json.dumps(line_obj, ensure_ascii=False) + "\n")
             manifest_items[req_key] = {
@@ -1263,6 +1301,7 @@ def submit_batch_job(
         "job_name": batch_job.name,
         "display_name": display_name,
         "model": model,
+        "thinking_level": thinking_level,
         "state": str(batch_job.state),
         "uploaded_file_name": uploaded_file.name,
         "jsonl_path": str(jsonl_path),
@@ -1294,6 +1333,7 @@ def _audit_single_live(
     model: str,
     max_edge: int,
     upload_format: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
     max_retries: int = 3,
 ) -> AuditResult:
     """Execute one Live `generate_content` call with exponential backoff on transient errors."""
@@ -1313,6 +1353,9 @@ def _audit_single_live(
         max_output_tokens=DEFAULT_MAX_OUTPUT_TOKENS,
         response_mime_type="application/json",
         response_json_schema=RESPONSE_JSON_SCHEMA,
+        thinking_config=types.ThinkingConfig(
+            thinking_level=types.ThinkingLevel[thinking_level.strip().upper()],
+        ),
     )
 
     last_err = ""
@@ -1361,6 +1404,7 @@ def run_live_sweep(
     model: str,
     max_edge: int,
     upload_format: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
     concurrency: int = 4,
 ) -> list[AuditResult]:
     """Audit pending images immediately via the Live Gemini API and write all reports."""
@@ -1372,7 +1416,9 @@ def run_live_sweep(
     completed = 0
     if workers == 1:
         for item in pending:
-            res = _audit_single_live(client, types, item, model, max_edge, upload_format)
+            res = _audit_single_live(
+                client, types, item, model, max_edge, upload_format, thinking_level
+            )
             results.append(res)
             completed += 1
             print(f"  [{completed}/{len(pending)}] {res.verdict:7s} {res.max_severity:5s} {res.image_path}")
@@ -1380,7 +1426,14 @@ def run_live_sweep(
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             futs = {
                 pool.submit(
-                    _audit_single_live, client, types, item, model, max_edge, upload_format
+                    _audit_single_live,
+                    client,
+                    types,
+                    item,
+                    model,
+                    max_edge,
+                    upload_format,
+                    thinking_level,
                 ): item
                 for item in pending
             }
@@ -1404,6 +1457,7 @@ def run_live_sweep(
         metadata={
             "mode": "live",
             "model": model,
+            "thinking_level": thinking_level,
             "job_name": "",
             "prompt_version": PROMPT_VERSION,
         },
@@ -2480,6 +2534,7 @@ def handle_plan_or_run(args: argparse.Namespace, allow_execute: bool) -> int:
         changed_only=args.changed_only,
         limit=args.limit,
         eur_per_usd=args.eur_rate,
+        thinking_level=args.thinking_level,
     )
 
     plan_path = out_dir / "plan.json"
@@ -2528,6 +2583,7 @@ def handle_plan_or_run(args: argparse.Namespace, allow_execute: bool) -> int:
             model=args.model,
             max_edge=args.max_edge,
             upload_format=args.upload_format,
+            thinking_level=args.thinking_level,
         )
         return 0
 
@@ -2539,6 +2595,7 @@ def handle_plan_or_run(args: argparse.Namespace, allow_execute: bool) -> int:
             model=args.model,
             max_edge=args.max_edge,
             upload_format=args.upload_format,
+            thinking_level=args.thinking_level,
             concurrency=args.concurrency,
         )
         return 0
@@ -2628,7 +2685,13 @@ def _add_scan_arguments(parser: argparse.ArgumentParser, include_confirm: bool) 
     parser.add_argument(
         "--model",
         default=DEFAULT_MODEL,
-        help=f"Gemini model ID (default: {DEFAULT_MODEL}).",
+        help=f"Gemini model ID (default: {DEFAULT_MODEL}; e.g. gemini-3.8-flash).",
+    )
+    parser.add_argument(
+        "--thinking-level",
+        choices=VALID_THINKING_LEVELS,
+        default=DEFAULT_THINKING_LEVEL,
+        help=f"Gemini thinking level controlling thought tokens (default: {DEFAULT_THINKING_LEVEL}).",
     )
     parser.add_argument(
         "--max-edge",
@@ -2640,7 +2703,7 @@ def _add_scan_arguments(parser: argparse.ArgumentParser, include_confirm: bool) 
         "--upload-format",
         choices=("png", "webp"),
         default=DEFAULT_UPLOAD_FORMAT,
-        help="In-memory encoding for API upload (default: png for crisp diacritics; webp for smaller JSONL).",
+        help=f"In-memory encoding for API upload (default: {DEFAULT_UPLOAD_FORMAT} for compact JSONL; png for lossless).",
     )
     parser.add_argument(
         "--changed-only",

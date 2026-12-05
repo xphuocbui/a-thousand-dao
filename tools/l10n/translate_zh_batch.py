@@ -58,19 +58,28 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 DEFAULT_REPO_ROOT = SCRIPT_DIR.parents[1]
 
 SUPPORTED_LOCALES = ("zh_CN", "zh_TW")
-DEFAULT_MODEL = "gemini-4-carbon"
-DEFAULT_BATCH_SIZE = 40
+DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_BATCH_SIZE = 80
+DEFAULT_THINKING_LEVEL = "low"
+VALID_THINKING_LEVELS: tuple[str, ...] = ("minimal", "low", "medium", "high", "xhigh")
+THINKING_OUTPUT_MULTIPLIERS: dict[str, float] = {
+    "minimal": 1.0,
+    "low": 1.35,
+    "medium": 1.85,
+    "high": 2.5,
+    "xhigh": 3.5,
+}
 USD_TO_EUR = 0.92
 MAX_PROPER_NOUNS_PER_BATCH = 80
 
-# Estimated list rates in USD per 1,000,000 tokens (live_in, live_out).
+# Verified Dec 2026 list rates in USD per 1,000,000 tokens (live_in, live_out).
 # Gemini Batch API is 50% off Live API rates.
 MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
-    "gemini-4-carbon": (0.15, 0.60),
-    "gemini-3.8-flash": (0.15, 0.60),
-    "gemini-3.8-flash-lite": (0.075, 0.30),
-    "gemini-4-hydrogen": (0.30, 2.50),
-    "gemini-4-neon": (1.25, 10.00),
+    "gemini-4-carbon": (4.00, 20.00),
+    "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-3.8-flash": (0.75, 3.75),  # intro through 2026-12-31; $1.50/$7.50 standard from 2027-01-01
+    "gemini-3.8-flash-lite": (0.25, 1.25),
+    "gemini-4-neon": (4.00, 20.00),  # conservative frontier fallback
 }
 
 # Validation regexes aligned with tools/l10n/lint_strings.py and tools/l10n/run_l10n_ci.py
@@ -793,23 +802,39 @@ def estimate_output_tokens(items: list[TranslationItem]) -> int:
     return total
 
 
-def estimate_costs(model: str, input_tokens: int, output_tokens: int) -> dict[str, Any]:
-    """Computes estimated Live vs Batch (50%-off) USD and EUR costs."""
+def estimate_costs(
+    model: str,
+    input_tokens: int,
+    visible_output_tokens: int,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+) -> dict[str, Any]:
+    """Computes estimated Live vs Batch (50%-off) USD and EUR costs including thinking tokens."""
     known = model in MODEL_PRICING_USD_PER_1M
     live_in_rate, live_out_rate = MODEL_PRICING_USD_PER_1M.get(
         model, MODEL_PRICING_USD_PER_1M[DEFAULT_MODEL]
     )
+    tl = thinking_level.strip().lower()
+    thinking_mult = THINKING_OUTPUT_MULTIPLIERS.get(
+        tl, THINKING_OUTPUT_MULTIPLIERS[DEFAULT_THINKING_LEVEL]
+    )
+    est_thinking_tokens = max(0, int(round(visible_output_tokens * (thinking_mult - 1.0))))
+    billed_output_tokens = visible_output_tokens + est_thinking_tokens
+
     live_usd = (input_tokens / 1_000_000.0) * live_in_rate + (
-        output_tokens / 1_000_000.0
+        billed_output_tokens / 1_000_000.0
     ) * live_out_rate
     batch_usd = live_usd * 0.5
     return {
         "model": model,
+        "thinking_level": tl,
+        "thinking_output_multiplier": thinking_mult,
         "pricing_known": known,
         "rates_usd_per_1m_live": {"input": live_in_rate, "output": live_out_rate},
         "rates_usd_per_1m_batch": {"input": live_in_rate * 0.5, "output": live_out_rate * 0.5},
         "estimated_input_tokens": input_tokens,
-        "estimated_output_tokens": output_tokens,
+        "estimated_visible_output_tokens": visible_output_tokens,
+        "estimated_thinking_tokens": est_thinking_tokens,
+        "estimated_output_tokens": billed_output_tokens,
         "live_usd": round(live_usd, 4),
         "live_eur": round(live_usd * USD_TO_EUR, 4),
         "batch_usd": round(batch_usd, 4),
@@ -896,8 +921,14 @@ def build_requests_and_plan(
     batch_size: int,
     limit: int | None,
     changed_only: bool,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> dict[str, Any]:
     """Builds all translation items, applies cache/passthrough filters, and writes plan artifacts."""
+    thinking_level = thinking_level.strip().lower()
+    if thinking_level not in VALID_THINKING_LEVELS:
+        raise ValueError(
+            f"Unsupported thinking_level {thinking_level!r}; valid: {', '.join(VALID_THINKING_LEVELS)}"
+        )
     ssot = load_ssot(repo_root, locale)
     system_instruction = build_system_instruction(ssot, locale)
     sys_tokens = estimate_tokens(system_instruction)
@@ -973,6 +1004,9 @@ def build_requests_and_plan(
                     "generationConfig": {
                         "responseMimeType": "application/json",
                         "temperature": 0.1,
+                        "thinkingConfig": {
+                            "thinkingLevel": thinking_level.upper(),
+                        },
                     },
                 },
             }
@@ -1001,7 +1035,12 @@ def build_requests_and_plan(
                 }
             )
 
-    costs = estimate_costs(model, total_input_tokens, total_output_tokens)
+    costs = estimate_costs(
+        model,
+        total_input_tokens,
+        total_output_tokens,
+        thinking_level=thinking_level,
+    )
 
     out_dir.mkdir(parents=True, exist_ok=True)
     requests_path = out_dir / "requests.jsonl"
@@ -1021,6 +1060,7 @@ def build_requests_and_plan(
         "data_domains": data_domains,
         "mode": mode,
         "model": model,
+        "thinking_level": thinking_level,
         "batch_size": batch_size,
         "limit": limit,
         "changed_only": changed_only,
@@ -1040,6 +1080,7 @@ def build_requests_and_plan(
         "files": files or [],
         "mode": mode,
         "model": model,
+        "thinking_level": thinking_level,
         "batch_size": batch_size,
         "limit": limit,
         "changed_only": changed_only,
@@ -1079,7 +1120,10 @@ def print_plan_summary(plan: dict[str, Any], *, spent: bool = False) -> None:
     cost = plan["cost_estimate"]
     tag = "EXECUTING" if spent else "DRY-RUN (0 API calls)"
     print(f"=== translate_zh_batch [{tag}] ===")
-    print(f"Locale       : {plan['locale']} | Scope: {plan['scope']} | Mode: {plan['mode']} | Model: {plan['model']}")
+    print(
+        f"Locale       : {plan['locale']} | Scope: {plan['scope']} | Mode: {plan['mode']} | "
+        f"Model: {plan['model']} | Thinking: {cost['thinking_level']} ({cost['thinking_output_multiplier']:.2f}x)"
+    )
     print(f"Parse errors : {plan['parse_error_count']}")
     print(
         f"Entries      : total={c['total_entries']} (ui={c['ui_entries']}, data={c['data_entries']} across {c['data_overlay_files']} overlays)"
@@ -1094,7 +1138,10 @@ def print_plan_summary(plan: dict[str, Any], *, spent: bool = False) -> None:
         f"~{plan['ssot']['system_instruction_tokens']} sys tokens/req"
     )
     print(
-        f"Tokens (est) : input={cost['estimated_input_tokens']:,} | output={cost['estimated_output_tokens']:,}"
+        f"Tokens (est) : input={cost['estimated_input_tokens']:,} | "
+        f"visible output={cost['estimated_visible_output_tokens']:,} | "
+        f"est. thinking={cost['estimated_thinking_tokens']:,} "
+        f"(billed output={cost['estimated_output_tokens']:,})"
     )
     print(
         f"Batch cost   : ~${cost['batch_usd']:.4f} USD / ~€{cost['batch_eur']:.4f} EUR (50% off Live)"
@@ -1123,7 +1170,11 @@ def _extract_response_text(resp_obj: Any) -> str:
         cands = resp_obj.get("candidates") or []
         if cands and isinstance(cands[0], dict):
             parts = cands[0].get("content", {}).get("parts") or []
-            return "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict))
+            return "".join(
+                str(p.get("text", ""))
+                for p in parts
+                if isinstance(p, dict) and not p.get("thought")
+            )
         return str(resp_obj.get("text", ""))
     txt = getattr(resp_obj, "text", None)
     if isinstance(txt, str):
@@ -1132,8 +1183,20 @@ def _extract_response_text(resp_obj: Any) -> str:
     if cands:
         content = getattr(cands[0], "content", None)
         parts = getattr(content, "parts", None) or []
-        return "".join(str(getattr(p, "text", "") or "") for p in parts)
+        return "".join(
+            str(getattr(p, "text", "") or "")
+            for p in parts
+            if not getattr(p, "thought", False)
+        )
     return ""
+
+
+def _resolve_thinking_config(types: Any, req: dict[str, Any], fallback_level: str) -> Any:
+    """Builds a `google.genai.types.ThinkingConfig` from a request dict or fallback level."""
+    tc = (req.get("generationConfig") or {}).get("thinkingConfig") or {}
+    raw_level = tc.get("thinkingLevel") or tc.get("thinking_level") or fallback_level
+    level_enum = types.ThinkingLevel[str(raw_level).strip().upper()]
+    return types.ThinkingConfig(thinking_level=level_enum)
 
 
 def submit_batch_job(
@@ -1142,6 +1205,7 @@ def submit_batch_job(
     locale: str,
     *,
     inlined: bool = False,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
 ) -> dict[str, Any]:
     """Submits `<out>/requests.jsonl` to Gemini Batch API via file upload or `InlinedRequest`."""
     requests_path = out_dir / "requests.jsonl"
@@ -1168,6 +1232,7 @@ def submit_batch_job(
                         system_instruction=sys_text,
                         response_mime_type="application/json",
                         temperature=0.1,
+                        thinking_config=_resolve_thinking_config(types, req, thinking_level),
                     ),
                 )
             )
@@ -1193,6 +1258,7 @@ def submit_batch_job(
         "created_at": utc_now_iso(),
         "locale": locale,
         "model": model,
+        "thinking_level": thinking_level,
         "mode": "batch_inlined" if inlined else "batch_file",
         "job_name": getattr(job, "name", ""),
         "display_name": getattr(job, "display_name", display_name),
@@ -1205,7 +1271,11 @@ def submit_batch_job(
     return job_info
 
 
-def execute_live_requests(out_dir: pathlib.Path, model: str) -> pathlib.Path:
+def execute_live_requests(
+    out_dir: pathlib.Path,
+    model: str,
+    thinking_level: str = DEFAULT_THINKING_LEVEL,
+) -> pathlib.Path:
     """Executes requests sequentially via `client.models.generate_content`, resuming completed keys."""
     requests_path = out_dir / "requests.jsonl"
     responses_path = out_dir / "live_responses.jsonl"
@@ -1237,6 +1307,7 @@ def execute_live_requests(out_dir: pathlib.Path, model: str) -> pathlib.Path:
             req = obj["request"]
             sys_text = req["systemInstruction"]["parts"][0]["text"]
             usr_text = req["contents"][0]["parts"][0]["text"]
+            thinking_cfg = _resolve_thinking_config(types, req, thinking_level)
             print(f"[live {idx}/{len(raw_lines)}] {req_key} ...", flush=True)
 
             last_err = ""
@@ -1250,6 +1321,7 @@ def execute_live_requests(out_dir: pathlib.Path, model: str) -> pathlib.Path:
                             system_instruction=sys_text,
                             response_mime_type="application/json",
                             temperature=0.1,
+                            thinking_config=thinking_cfg,
                         ),
                     )
                     resp_text = _extract_response_text(resp)
@@ -1812,6 +1884,12 @@ def _add_plan_args(parser: argparse.ArgumentParser, *, allow_confirm: bool) -> N
         help=f"Gemini model ID (default: {DEFAULT_MODEL}; e.g. gemini-3.8-flash).",
     )
     parser.add_argument(
+        "--thinking-level",
+        choices=VALID_THINKING_LEVELS,
+        default=DEFAULT_THINKING_LEVEL,
+        help=f"Gemini thinking level controlling thought tokens (default: {DEFAULT_THINKING_LEVEL}).",
+    )
+    parser.add_argument(
         "--batch-size",
         type=int,
         default=DEFAULT_BATCH_SIZE,
@@ -1912,6 +1990,7 @@ def main(argv: list[str] | None = None) -> int:
             batch_size=args.batch_size,
             limit=args.limit,
             changed_only=args.changed_only,
+            thinking_level=args.thinking_level,
         )
 
         confirm = bool(getattr(args, "confirm_spend", False)) and args.command == "run"
@@ -1934,7 +2013,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if report["p0_error_count"] == 0 else 1
 
         if args.mode == "batch":
-            job_info = submit_batch_job(out_dir, args.model, args.locale, inlined=args.inlined)
+            job_info = submit_batch_job(
+                out_dir,
+                args.model,
+                args.locale,
+                inlined=args.inlined,
+                thinking_level=args.thinking_level,
+            )
             print(f"Submitted Batch job: {job_info['job_name']} (state={job_info['state']})")
             print(f"Check status : python -I tools/l10n/translate_zh_batch.py status --job {job_info['job_name']}")
             print(
@@ -1944,7 +2029,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         # Live mode: execute, then immediately validate and assemble
-        resp_path = execute_live_requests(out_dir, args.model)
+        resp_path = execute_live_requests(out_dir, args.model, thinking_level=args.thinking_level)
         report = collect_and_assemble(repo_root=repo_root, out_dir=out_dir, responses_path=resp_path)
         print(
             f"Live run complete: validated={report['validated_entries']}, "
