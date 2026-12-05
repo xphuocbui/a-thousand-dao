@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-29 (back-links from Approved #16, #18, #19, #20: Tier-1 clamped haggle & raw/ore exemption, Tier-2 Direct NPC Barter via Z6 `BarterWindow`, `bound: true` on `Ask for teaching` manuals, uniform trade/gift item guards, and Approved Dependencies/Cross-References)
+> **Last Updated**: 2026-12-05 (Acts I–IV Living World Backfill: `DialogueVoice` reactive `world_flag_lines` [60], `bond_lines` [24, with self-gossip guard], `regional_rumours` [40 across 20/20 regions], expanded bespoke `person_lines` [8 → 48], and `InteractionService._pull_news_item` 8-season continental `scripted: true` propagation + Step-4 organic regional rumours preserving `AC-NI-08`; earlier 2026-11-29 back-links from Approved #16, #18, #19, #20)
 > **Earlier**: 2026-11-22 (person window spec: rule 4 timed verbs tax the season's focus; the person card shows all traits); 2026-11-20 (NPC Relationships #46 designed: rule 11, loans, Dependencies, OQ 2 answered)
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: Pillar 5, A World That Remembers; Pillar 2, Every Number Is Bounded and Visible
@@ -204,6 +204,22 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
     (NPC Traits), their acts come from NPC events (Event Engine rule 19), and their bonds from #46. An NPC may still
     start an interaction with the player through an event (a person seeks you out to repay a loan, to thank you, to
     challenge you).
+
+### Living-World Reactive Dialogue & Organic Rumour Discovery (2026-12-05 — Acts I–IV Living World Backfill)
+
+Extended in Acts III–IV so everyday NPC conversation reflects live continental crises, player relationships with iconic cast members, and regional lore across all 20 regions without consuming a single `session.rng` draw (`0` draws; deterministic `RngUtils.keyed_index` over `TextNorm.to_nfc`) and without violating `vi` relational address or `en` `vocative_en` token rules (`#34` Rule 10, Formula F4).
+
+21. **`DialogueVoice` Living-World Extensions (`src/gameplay/interaction/dialogue_voice.gd`, `assets/data/npc_dialogue_lines.json` + `assets/data/l10n/{vi,en}/npc_dialogue_lines.json`):**
+    - **`world_flag_lines` (`60` bilingual VI/EN entries; `DialogueVoice.pick_world_reaction`):** Matches active `EventStore` `"world"` scope flags (`requires_flags` [must be non-empty] and `forbidden_flags`) alongside optional `verbs`, `results`, `sect_keys`, `region_ids`, and `tones` filters — reacting live to scripted continental crises (`ScriptedWorldEvents`), NPC courtships, and timed new-generation cast arrivals (`CastLifeEngine`). Returns `source = "world_flag"`, `fallback_level = -1`, `reaction_id`, and `0` `session.rng` draws.
+    - **`bond_lines` (`24` bilingual VI/EN entries; `DialogueVoice.pick_bond_reaction`):** Evaluates the player's active `Ties` (`dao_lu`, `friend`, `ket_nghia`, `rival`, `master`, `disciple`, `feud`, `enmity`, `debt`, `favour`) with canonical `target_cast_key` NPCs, filtered by `speaker_sect_keys`, `region_ids`, `tones`, `verbs`, `results`, and optional world flags. Enforces a hard **self-gossip guard** (`target_cast_key != npc.cast_key` so a speaker never gossips about their own bond with the player) and automatically injects `{target}` with the bonded character's display name (`source = "bond"`, `fallback_level = -1`).
+    - **`regional_rumours` (`40` bilingual VI/EN entries — `2` per region across all `20/20` continental regions; `DialogueVoice.pick_regional_rumour`):** Matches the speaker's `region_id` (or `sect_key`) and active `"world"` flags, skips IDs already in `exclude_ids`, and filters out any rumour whose linked `story_id` is already closed (`_is_story_closed`). Returns `{id, text, place_cid, story_id, region_id}`.
+    - **Expanded bespoke `person_lines` (`8 → 48` characters, full VI & EN parity):** Forty-eight iconic cast members hold bespoke `person:<cast_key>` lines (`fallback_level = 0`) across both VI relational and EN `vocative_en` overlays.
+    - **Selection interleaving in `DialogueVoice.pick_line`:** When `reactive_context` is active (`true` by default) and `result == "accept"`: `greet` surfaces matching `bond_lines` then `world_flag_lines` (interleaving 50/50 via `RngUtils.keyed_index("react_slot|...", 2)` when the speaker also has bespoke `person_lines`); `about` checks `pick_bond_reaction` when `locale_opts.target_cast_key` is provided and no `person_lines` apply; `news` falls back to `pick_world_reaction` when no explicit `rumour` token is passed and no `person_lines` apply.
+22. **`InteractionService._pull_news_item` Continental News & Organic Rumour Steps (`src/gameplay/interaction/interaction_service.gd`):**
+    - Steps 1 (unknown place) and 2 (explicit clue carried by the NPC) remain unchanged.
+    - **Step 3 — 8-Season Continental `scripted: true` News Propagation:** Extends WorldDB event lookup so events stamped `data.scripted == true` (from `ScriptedWorldEvents` and `CastLifeEngine`) propagate continent-wide for **`8` seasons** (`max_age = 8 if is_scripted else 4`), using locale-matched `headline_en` / `text_en` when `locale` starts with `"en"` (falling back to `headline_vi` / `ev.text`), and deduplicated per NPC in `npc["shared_news_events"]`.
+    - **Step 4 — Organic `regional_rumours` & Non-Hidden Landmark Reveal:** When Steps 1–3 have nothing left to share, `_pull_news_item` invokes `DialogueVoice.pick_regional_rumour(_gd, _db, npc, season_now, seen_rr, raw_lines_v, session.seed_value)`, appends the shared ID to `npc["shared_regional_rumours"]`, and when `place_cid > 0` calls `_reveal_place_by_cid(session, pcid)` to mark non-hidden places in `MapKnowledge` while strictly refusing to reveal `hidden: true` secret realms.
+    - **`AC-NI-08` Preservation:** Once Steps 1–4 (including all eligible `regional_rumours`) are exhausted, `_exec_news` returns `nothing_new`, spending **`0`** season interaction count and setting **`0`** cooldown.
 
 ### States and Transitions
 
@@ -654,6 +670,22 @@ screenshot; [Playtest].
 - **AC-NI-31** [Logic] Rule 9, Market `#20` OQ #2c (`Ask for teaching` manual anti-flip). **GIVEN** an accepted `Ask for
   teaching` lesson granting a technique manual copy, **THEN** the created manual copy is stamped `bound: true` and is
   refused by Market stalls, Pavilion Pawn, Direct NPC Barter, Auctions, and `Give a gift`.
+- **AC-NI-32** [Logic] Rule 21 (`DialogueVoice` world & bond reactivity, *2026-12-05 — Acts I–IV Living World Backfill*).
+  **GIVEN** active `EventStore` `"world"` flags and player `Ties` (`dao_lu`, `friend`, `ket_nghia`, `rival`) with a canonical
+  cast member, **WHEN** `DialogueVoice.pick_world_reaction` / `pick_bond_reaction` / `pick_line` runs across both `vi`
+  (relational) and `en` (`vocative_en`) overlays, **THEN** matching lines from `world_flag_lines` (`60`), `bond_lines` (`24`),
+  and bespoke `person_lines` (`48`) render with `0` leftover `{tokens}`, `0` `session.rng` draws, and the speaker never
+  triggers a `bond_lines` entry whose `target_cast_key` equals their own `cast_key` (self-gossip guard).
+- **AC-NI-33** [Integration] Rule 22 (`InteractionService._pull_news_item` 8-season continental news & Step-4 regional rumours,
+  *2026-12-05 — Acts I–IV Living World Backfill*). **GIVEN** an NPC in any of the `20/20` continental regions and a `scripted: true`
+  WorldDB event aged `6` seasons (`<= 8`), **WHEN** the player uses `news`, **THEN** Step 3 propagates the continental
+  headline (tracked in `shared_news_events`); once Steps 1–3 are exhausted, Step 4 delivers an unshared entry from
+  `regional_rumours` (`40`, `2`/region), records its ID in `shared_regional_rumours`, reveals non-hidden `place_cid` to
+  `MapKnowledge` without ever exposing `hidden: true` secret realms, and skips rumours linked to closed stories.
+- **AC-NI-34** [Integration] Rule 22 (`AC-NI-08` preservation after Step-4 exhaustion, *2026-12-05 — Acts I–IV Living World Backfill*).
+  **GIVEN** an NPC whose unknown places, clues, recent 4-season local / 8-season continental events, and eligible
+  `shared_regional_rumours` are all exhausted, **WHEN** the player uses `news`, **THEN** `_exec_news` returns `nothing_new`
+  and spends `0` per-season interaction count and `0` cooldown.
 
 ## Open Questions
 
