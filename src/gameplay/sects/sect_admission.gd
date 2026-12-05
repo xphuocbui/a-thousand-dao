@@ -18,15 +18,14 @@ const CORE_RANKS: Array[String] = ["noi_mon", "chan_truyen", "chap_su", "truong_
 
 
 ## Returns the "admission" config dictionary from sects_members.json.
-static func cfg(gd: GameData) -> Dictionary:
-	return gd.file("sects_members").get("admission", {})
+static func cfg(gd: GameData) -> Dictionary: return gd.file("sects_members").get("admission", {})
 
 
 ## Returns the canonical element and variant IDs of [param sect]'s lineage, in lineage order.
 ## Reads `lineage_elements` first (even when empty), then `lineage.elements`, then `leans` (normalizing English
 ## names via world_generation.json's continent.element_names), else `[]`.
 static func elements_of(gd: GameData, sect: Dictionary) -> Array:
-	var raw_list: Array = []
+	var raw_list: Array
 	if sect.has("lineage_elements"):
 		raw_list = Array(sect["lineage_elements"])
 	elif sect.get("lineage") is Dictionary and Dictionary(sect["lineage"]).has("elements"):
@@ -45,28 +44,17 @@ static func elements_of(gd: GameData, sect: Dictionary) -> Array:
 
 
 ## Returns true when [param sect] has no lineage elements (rule 20d: admits any root).
-static func is_no_lean(gd: GameData, sect: Dictionary) -> bool:
-	return elements_of(gd, sect).is_empty()
+static func is_no_lean(gd: GameData, sect: Dictionary) -> bool: return elements_of(gd, sect).is_empty()
 
 
 ## Returns the base element IDs of [param sect]'s lineage, preserving lineage order.
 static func base_elements_of(gd: GameData, sect: Dictionary) -> Array:
-	var out: Array = []
-	for id in elements_of(gd, sect):
-		var s: String = str(id)
-		if not gd.element(s).is_empty():
-			out.append(s)
-	return out
+	return elements_of(gd, sect).filter(func(id): return not gd.element(str(id)).is_empty())
 
 
 ## Returns the variant IDs of [param sect]'s lineage, preserving lineage order.
 static func variants_of(gd: GameData, sect: Dictionary) -> Array:
-	var out: Array = []
-	for id in elements_of(gd, sect):
-		var s: String = str(id)
-		if not gd.variant(s).is_empty():
-			out.append(s)
-	return out
+	return elements_of(gd, sect).filter(func(id): return not gd.variant(str(id)).is_empty())
 
 
 ## Returns the canonical accepted variant IDs of [param sect] (`accepted_variants`), preserving order.
@@ -86,9 +74,7 @@ static func accepted_variants_of(gd: GameData, sect: Dictionary) -> Array:
 
 ## Owned purity of element or variant [param id] on [param lc]; 0.0 when unowned (road purity alone never counts).
 static func owned_purity(lc: LinhCan, id: String) -> float:
-	if lc == null or id == "" or not lc.has(id):
-		return 0.0
-	return lc.purity(id)
+	return lc.purity(id) if (lc != null and id != "" and lc.has(id)) else 0.0
 
 
 ## F20 outer-disciple admission test: passes for a no-lean sect, or if any lineage base element has owned purity
@@ -105,12 +91,10 @@ static func admits_outer(gd: GameData, sect: Dictionary, lc: LinhCan) -> bool:
 		if not gd.element(s).is_empty():
 			if owned_purity(lc, s) >= min_p:
 				return true
-		elif not gd.variant(s).is_empty():
-			if lc.has(s) and lc.purity(s) > 0.0:
-				return true
+		elif not gd.variant(s).is_empty() and owned_purity(lc, s) > 0.0:
+			return true
 	for av in accepted_variants_of(gd, sect):
-		var avs: String = str(av)
-		if lc.has(avs) and lc.purity(avs) > 0.0:
+		if owned_purity(lc, str(av)) > 0.0:
 			return true
 	return false
 
@@ -120,8 +104,7 @@ static func admits_outer(gd: GameData, sect: Dictionary, lc: LinhCan) -> bool:
 ## requires `v1 >= var_min`. Also passes if [param lc] owns any variant in `accepted_variants_of` with
 ## `purity >= var_min`. Defaults `t` to `admit_core` when [param base_min] < 0.
 static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: float = -1.0, var_min: float = 1.0) -> bool:
-	var elems: Array = elements_of(gd, sect)
-	if elems.is_empty():
+	if elements_of(gd, sect).is_empty():
 		return true
 	if lc == null:
 		return false
@@ -130,17 +113,13 @@ static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: f
 	var bases: Array = base_elements_of(gd, sect)
 	var vars: Array = variants_of(gd, sect)
 	var b1: String = str(bases[0]) if not bases.is_empty() else ""
-	var passed: bool = false
+	var passed: bool
 	if vars.is_empty():
 		passed = b1 != "" and owned_purity(lc, b1) >= t
 	else:
 		var v1: String = str(vars[0])
 		var has_v1: bool = lc.has(v1) and lc.purity(v1) >= var_min
-		var conv: Array = Array(c.get("convergence_variants", []))
-		if conv.has(v1):
-			passed = (b1 != "" and owned_purity(lc, b1) >= t) or has_v1
-		else:
-			passed = has_v1
+		passed = ((b1 != "" and owned_purity(lc, b1) >= t) or has_v1) if Array(c.get("convergence_variants", [])).has(v1) else has_v1
 	if passed:
 		return true
 	for av in accepted_variants_of(gd, sect):
@@ -165,8 +144,6 @@ static func admits_for_rank(gd: GameData, sect: Dictionary, lc: LinhCan, rank: S
 		return admits_outer(gd, sect, lc)
 	if rank == "tong_chu":
 		return admits_head(gd, sect, lc)
-	if CORE_RANKS.has(rank):
-		return admits_core(gd, sect, lc)
 	return admits_core(gd, sect, lc)
 
 
@@ -179,9 +156,9 @@ static func refusal_reason(gd: GameData, sect: Dictionary, lc: LinhCan, rank: St
 	var bases: Array = base_elements_of(gd, sect)
 	var vars: Array = variants_of(gd, sect)
 	var acc_vars: Array = accepted_variants_of(gd, sect)
+	var parts := PackedStringArray()
 	if rank == "ngoai_mon":
 		var min_p: int = int(c.get("admit_min", 30))
-		var parts: PackedStringArray = []
 		for b in bases:
 			parts.append("%s %d" % [_english_name(gd, str(b)), min_p])
 		for v in vars:
@@ -189,25 +166,22 @@ static func refusal_reason(gd: GameData, sect: Dictionary, lc: LinhCan, rank: St
 		for av in acc_vars:
 			if not vars.has(av):
 				parts.append(_english_name(gd, str(av)))
-		return "root: needs %s" % " or ".join(parts)
-	var b1: String = str(bases[0]) if not bases.is_empty() else ""
-	var is_head: bool = rank == "tong_chu"
-	var req_p: int = int(c.get("head_min", 50)) if is_head else int(c.get("admit_core", 45))
-	var core_parts: PackedStringArray = []
-	if vars.is_empty():
-		if b1 != "":
-			core_parts.append("%s %d" % [_english_name(gd, b1), req_p])
 	else:
-		var v1: String = str(vars[0])
-		var v_text: String = "%s %d" % [_english_name(gd, v1), req_p] if is_head else _english_name(gd, v1)
-		var conv: Array = Array(c.get("convergence_variants", []))
-		if conv.has(v1) and b1 != "":
-			core_parts.append("%s %d" % [_english_name(gd, b1), req_p])
-		core_parts.append(v_text)
-	for av in acc_vars:
-		if vars.is_empty() or str(vars[0]) != str(av):
-			core_parts.append("%s %d" % [_english_name(gd, str(av)), req_p] if is_head else _english_name(gd, str(av)))
-	return "root: needs %s" % " or ".join(core_parts)
+		var b1: String = str(bases[0]) if not bases.is_empty() else ""
+		var is_head: bool = rank == "tong_chu"
+		var req_p: int = int(c.get("head_min", 50)) if is_head else int(c.get("admit_core", 45))
+		if vars.is_empty():
+			if b1 != "":
+				parts.append("%s %d" % [_english_name(gd, b1), req_p])
+		else:
+			var v1: String = str(vars[0])
+			if Array(c.get("convergence_variants", [])).has(v1) and b1 != "":
+				parts.append("%s %d" % [_english_name(gd, b1), req_p])
+			parts.append("%s %d" % [_english_name(gd, v1), req_p] if is_head else _english_name(gd, v1))
+		for av in acc_vars:
+			if vars.is_empty() or str(vars[0]) != str(av):
+				parts.append("%s %d" % [_english_name(gd, str(av)), req_p] if is_head else _english_name(gd, str(av)))
+	return "root: needs %s" % " or ".join(parts)
 
 
 ## Returns the thiên phú talent key a no-lean sect recruits by (`recruit_by.talent`), or `""` if unset.
@@ -241,15 +215,13 @@ static func candidate_q(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: 
 		if lc.has(vid):
 			var p: float = lc.purity(vid)
 			if not has_v or p > best_v:
-				best_v = p
-				has_v = true
+				best_v = p; has_v = true
 	if has_v:
 		return float(cfg(gd).get("variant_bonus", 100)) + best_v
 	var best_b: float = 0.0
 	for b in base_elements_of(gd, sect):
-		var bid: String = str(b)
-		if lc.has(bid):
-			best_b = maxf(best_b, lc.purity(bid))
+		if lc.has(str(b)):
+			best_b = maxf(best_b, lc.purity(str(b)))
 	return best_b
 
 
@@ -271,12 +243,9 @@ static func candidate_score(gd: GameData, sect: Dictionary, lc: LinhCan, thien_p
 ## Returns `{"admitted": {sect_id: [person...]}, "loose": [person...]}` partitioning [param pool].
 static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary, pool: Array, home_fn: Callable = Callable(), kin_fn: Callable = Callable()) -> Dictionary:
 	var n: int = pool.size()
-	var pids: Array[String] = []
-	var lcs: Array[LinhCan] = []
-	var tps: Array[Dictionary] = []
-	pids.resize(n)
-	lcs.resize(n)
-	tps.resize(n)
+	var pids: Array[String] = []; pids.resize(n)
+	var lcs: Array[LinhCan] = []; lcs.resize(n)
+	var tps: Array[Dictionary] = []; tps.resize(n)
 	for i in n:
 		var p: Variant = pool[i]
 		pids[i] = _person_id(p)
@@ -289,9 +258,8 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 	var home_bonus: float = float(c.get("home_bonus", 500))
 	var has_home: bool = home_fn.is_valid()
 	var has_kin: bool = kin_fn.is_valid()
-	var admitted: Dictionary = {}
-	var taken := PackedByteArray()
-	taken.resize(n)
+	var admitted := {}
+	var taken := PackedByteArray(); taken.resize(n)
 	for s in sects_in_order:
 		var sect: Dictionary = s
 		var sid: String = str(sect.get("id", sect.get("key", "")))
@@ -312,37 +280,33 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 				elif not gd.variant(es).is_empty():
 					vars.append(es)
 			for av in accepted_variants_of(gd, sect):
-				var avs: String = str(av)
-				if not vars.has(avs):
-					vars.append(avs)
+				if not vars.has(str(av)):
+					vars.append(str(av))
 		var talent: String = recruit_talent(sect) if no_lean else ""
 		var rec_kin: bool = recruit_kin(sect)
 		var cands: Array = []
 		for i in n:
 			if taken[i] == 1:
 				continue
-			var lc_i: LinhCan = lcs[i]
 			var q: float = 0.0
 			if no_lean:
 				q = float(tps[i].get(talent, 0.0)) if talent != "" else 0.0
 			else:
+				var lc_i: LinhCan = lcs[i]
 				if lc_i == null:
 					continue
 				var passed: bool = false
 				var has_v: bool = false
 				var best_v: float = 0.0
-				for v_id in vars:
-					var vs: String = v_id
+				for vs in vars:
 					if lc_i.has(vs):
 						var vp: float = lc_i.purity(vs)
 						if vp > 0.0:
 							passed = true
 						if not has_v or vp > best_v:
-							best_v = vp
-							has_v = true
+							best_v = vp; has_v = true
 				var best_b: float = 0.0
-				for b_id in bases:
-					var bs: String = b_id
+				for bs in bases:
 					if lc_i.has(bs):
 						var bp: float = lc_i.purity(bs)
 						if bp >= min_p:
@@ -352,21 +316,11 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 				if not passed:
 					continue
 				q = (var_bonus + best_v) if has_v else best_b
-			var sc: float = q
-			if rec_kin and has_kin and bool(kin_fn.call(sect, pool[i])):
-				sc += kin_bonus
-			if has_home and bool(home_fn.call(sect, pool[i])):
-				sc += home_bonus
+			var sc: float = q + (kin_bonus if (rec_kin and has_kin and bool(kin_fn.call(sect, pool[i]))) else 0.0) + (home_bonus if (has_home and bool(home_fn.call(sect, pool[i]))) else 0.0)
 			cands.append([i, sc, pids[i]])
 		if cands.size() > 1:
-			cands.sort_custom(func(a: Array, b: Array) -> bool:
-				var sa: float = float(a[1])
-				var sb: float = float(b[1])
-				if sa != sb:
-					return sa > sb
-				return str(a[2]) < str(b[2]))
-		var take_n: int = mini(want, cands.size())
-		for k in take_n:
+			cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]) if float(a[1]) != float(b[1]) else str(a[2]) < str(b[2]))
+		for k in mini(want, cands.size()):
 			var idx: int = int(cands[k][0])
 			taken[idx] = 1
 			picked.append(pool[idx])
@@ -405,36 +359,20 @@ static func _english_name(gd: GameData, id: String) -> String:
 	if not e.is_empty():
 		return str(e.get("name_en", e.get("name", id)))
 	var v: Dictionary = gd.variant(id)
-	if not v.is_empty():
-		return str(v.get("name_en", v.get("name", id)))
-	return id
+	return str(v.get("name_en", v.get("name", id))) if not v.is_empty() else id
 
 
 static func _person_id(p: Variant) -> String:
-	if p is Dictionary:
-		return str(p.get("id", ""))
-	if p is Object:
-		return str(p.get("id"))
-	return str(p)
+	return str(p.get("id", "")) if p is Dictionary else (str(p.get("id")) if p is Object else str(p))
 
 
 static func _person_lc(p: Variant) -> LinhCan:
-	var raw: Variant = null
-	if p is Dictionary:
-		raw = p.get("linh_can", null)
-	elif p is Object:
-		raw = p.get("linh_can")
+	var raw: Variant = p.get("linh_can", null) if p is Dictionary else (p.get("linh_can") if p is Object else null)
 	if raw is LinhCan:
 		return raw as LinhCan
-	if raw is Dictionary:
-		return LinhCan.from_dict(raw)
-	return LinhCan.new()
+	return LinhCan.from_dict(raw) if raw is Dictionary else LinhCan.new()
 
 
 static func _person_tp(p: Variant) -> Dictionary:
-	var raw: Variant = null
-	if p is Dictionary:
-		raw = p.get("thien_phu", {})
-	elif p is Object:
-		raw = p.get("thien_phu")
+	var raw: Variant = p.get("thien_phu", {}) if p is Dictionary else (p.get("thien_phu") if p is Object else null)
 	return raw if raw is Dictionary else {}

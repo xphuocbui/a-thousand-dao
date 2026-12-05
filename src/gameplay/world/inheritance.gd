@@ -13,6 +13,16 @@ extends RefCounted
 ## [/codeblock]
 
 
+static func _push_bucket(map: Dictionary, key: String, p: Dictionary) -> void:
+	if key == "":
+		return
+	var arr: Variant = map.get(key)
+	if arr == null:
+		map[key] = [p]
+	else:
+		(arr as Array).append(p)
+
+
 ## Builds a one-pass seasonal lookup index `{by_master: {mid: [p]}, by_sect: {sid: [p]}}` over [param living_list].
 ## Avoids scanning all 5,000+ living people on every NPC death in S2.
 static func season_index(living_list: Array) -> Dictionary:
@@ -21,21 +31,9 @@ static func season_index(living_list: Array) -> Dictionary:
 	for p in living_list:
 		if not bool(p.get("alive", false)):
 			continue
-		var mid: String = str(p.get("master_id", ""))
-		if mid != "":
-			var ml: Variant = by_master.get(mid)
-			if ml == null:
-				by_master[mid] = [p]
-			else:
-				(ml as Array).append(p)
+		_push_bucket(by_master, str(p.get("master_id", "")), p)
 		if not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
-			var sid: String = str(p.get("sect_id", ""))
-			if sid != "":
-				var sl: Variant = by_sect.get(sid)
-				if sl == null:
-					by_sect[sid] = [p]
-				else:
-					(sl as Array).append(p)
+			_push_bucket(by_sect, str(p.get("sect_id", "")), p)
 	return {"by_master": by_master, "by_sect": by_sect}
 
 
@@ -43,19 +41,11 @@ static func season_index(living_list: Array) -> Dictionary:
 static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
 	var dead_id: String = str(dead.id)
 	var best_disc: Dictionary = {}
-	if inh_idx is Dictionary:
-		var discs: Variant = ((inh_idx as Dictionary).by_master as Dictionary).get(dead_id)
-		if discs is Array:
-			for p in discs as Array:
-				if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id:
-					if best_disc.is_empty() or _stronger_than(p, best_disc):
-						best_disc = p
-	else:
-		var people: Array = living_list if living_list is Array else db.living()
-		for p in people:
-			if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id:
-				if best_disc.is_empty() or _stronger_than(p, best_disc):
-					best_disc = p
+	var candidates: Variant = ((inh_idx as Dictionary).by_master as Dictionary).get(dead_id) if inh_idx is Dictionary else (living_list if living_list is Array else db.living())
+	if candidates is Array:
+		for p in candidates as Array:
+			if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id and (best_disc.is_empty() or _stronger_than(p, best_disc)):
+				best_disc = p
 	if not best_disc.is_empty():
 		return str(best_disc.id)
 	var mid: String = str(dead.get("master_id", ""))
@@ -74,21 +64,13 @@ static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_l
 		return ""
 	var dead_id: String = str(dead.id)
 	var ladder: Array = gd.world_gen().sects.rank_ladder
-	var people: Array
-	if inh_idx is Dictionary:
-		var sl: Variant = ((inh_idx as Dictionary).by_sect as Dictionary).get(sid)
-		if sl == null:
-			return ""
-		people = sl as Array
-	else:
-		people = living_list if living_list is Array else db.living()
-	# Single-pass bucketed strongest by rank (the player is never picked: Sects & Missions rule 28).
-	var best_by_rank: Dictionary = {}
-	var best_any: Dictionary = {}
-	for p in people:
-		if not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
-			continue
-		if str(p.id) == dead_id or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+	var people: Variant = ((inh_idx as Dictionary).by_sect as Dictionary).get(sid) if inh_idx is Dictionary else (living_list if living_list is Array else db.living())
+	if not (people is Array):
+		return ""
+	var best_by_rank := {}
+	var best_any := {}
+	for p in people as Array:
+		if not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid or str(p.id) == dead_id or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
 			continue
 		if best_any.is_empty() or _stronger_than(p, best_any):
 			best_any = p
@@ -100,21 +82,17 @@ static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_l
 	var at: int = ladder.find(str(dead.get("sect_rank", "")))
 	if at < 0:
 		for i in range(ladder.size() - 1, -1, -1):
-			var rks: String = str(ladder[i])
-			if best_by_rank.has(rks):
-				return str(best_by_rank[rks].id)
+			if best_by_rank.has(str(ladder[i])):
+				return str(best_by_rank[str(ladder[i])].id)
 	else:
-		var r0: String = str(ladder[at])
-		if best_by_rank.has(r0):
-			return str(best_by_rank[r0].id)
+		if best_by_rank.has(str(ladder[at])):
+			return str(best_by_rank[str(ladder[at])].id)
 		for i in range(at + 1, ladder.size()):
-			var ri: String = str(ladder[i])
-			if best_by_rank.has(ri):
-				return str(best_by_rank[ri].id)
+			if best_by_rank.has(str(ladder[i])):
+				return str(best_by_rank[str(ladder[i])].id)
 		for i in range(at - 1, -1, -1):
-			var rj: String = str(ladder[i])
-			if best_by_rank.has(rj):
-				return str(best_by_rank[rj].id)
+			if best_by_rank.has(str(ladder[i])):
+				return str(best_by_rank[str(ladder[i])].id)
 	return str(best_any.id)
 
 
@@ -139,7 +117,6 @@ static func settle_sect_leader(gd: GameData, db: WorldDB, dead: Dictionary, livi
 	return heir
 
 
-## True when [param a] ranks strictly ahead of [param b] (higher realm, then higher stage, then earlier record id).
 static func _stronger_than(a: Dictionary, b: Dictionary) -> bool:
 	var ra: int = int(a.realm_index)
 	var rb: int = int(b.realm_index)
@@ -149,9 +126,4 @@ static func _stronger_than(a: Dictionary, b: Dictionary) -> bool:
 	var sb: int = int(b.get("stage", 0))
 	if sa != sb:
 		return sa > sb
-	return _num(a.id) < _num(b.id)
-
-
-## A record id's number ("p123" -> 123), so ties go to the earlier record.
-static func _num(record_id: Variant) -> int:
-	return str(record_id).substr(1).to_int()
+	return str(a.id).substr(1).to_int() < str(b.id).substr(1).to_int()

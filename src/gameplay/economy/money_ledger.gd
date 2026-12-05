@@ -29,7 +29,6 @@ const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd
 
 var db: WorldDB
 var player: Character
-# holder id -> [record, field]: the records are the World DB's own, so a cached slot stays live for this ledger's life
 var _slots: Dictionary = {}
 var _b: Dictionary = {}
 
@@ -48,9 +47,7 @@ func balance(holder: String) -> float:
 	if holder.begins_with("npc:") and db != null:
 		return db.peek_purse(holder.substr(4))
 	var at: Array = _slot(holder)
-	if at.is_empty():
-		return 0.0
-	return float(at[0].get(at[1], 0.0))
+	return 0.0 if at.is_empty() else float(at[0].get(at[1], 0.0))
 
 
 ## Moves up to [param amount] from [param from] to [param to] (never more than [param from] holds; whole stones when
@@ -60,50 +57,31 @@ func transfer(from: String, to: String, amount: float, cause: String = "") -> fl
 	if from == to:
 		return 0.0
 	var to_is_player: bool = (to == PLAYER)
-	var to_slot: Array
-	if to_is_player:
-		if player == null:
-			return 0.0
-	else:
-		to_slot = _slot(to)
-		if to_slot.is_empty():
-			return 0.0
+	var to_slot: Array = [] if to_is_player else _slot(to)
+	if (to_is_player and player == null) or (not to_is_player and to_slot.is_empty()):
+		return 0.0
 	var from_is_player: bool = (from == PLAYER)
-	var from_slot: Array
-	var have: float = 0.0
-	if from_is_player:
-		have = float(player.linh_thach) if player != null else 0.0
-	else:
-		from_slot = _slot(from)
-		if not from_slot.is_empty():
-			have = float((from_slot[0] as Dictionary).get(from_slot[1], 0.0))
+	var from_slot: Array = [] if from_is_player else _slot(from)
+	var have: float = (float(player.linh_thach) if player != null else 0.0) if from_is_player \
+			else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
 	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
 	if from_is_player or to_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
 	if from_is_player:
-		if player != null:
-			player.linh_thach -= int(n)
+		if player != null: player.linh_thach -= int(n)
 	else:
 		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	if to_is_player:
-		if player != null:
-			player.linh_thach += int(n)
+		if player != null: player.linh_thach += int(n)
 	else:
-		var to_rec: Dictionary = to_slot[0]
-		var to_key: Variant = to_slot[1]
-		to_rec[to_key] = float(to_rec.get(to_key, 0.0)) + n
+		(to_slot[0] as Dictionary)[to_slot[1]] = float((to_slot[0] as Dictionary).get(to_slot[1], 0.0)) + n
 	if to_is_player or from_is_player or cause != "":
 		var b: Dictionary = _books()
-		if to_is_player:
-			b["player_net"] = float(b.player_net) + n
-		elif from_is_player:
-			b["player_net"] = float(b.player_net) - n
-		if cause != "":
-			var moved: Dictionary = b.get("moved", {})
-			moved[cause] = float(moved.get(cause, 0.0)) + n
-			b["moved"] = moved
+		if to_is_player: b["player_net"] = float(b.player_net) + n
+		elif from_is_player: b["player_net"] = float(b.player_net) - n
+		_note(cause, n)
 	return n
 
 
@@ -117,15 +95,11 @@ func pay_out(from: String, pays: Array, cause: String) -> float:
 	var moved: float = 0.0
 	for e in pays:
 		var target: String = str(e[0])
-		if target == from:
-			continue
 		var n: float = minf(maxf(0.0, float(e[1])), left)
-		if n <= 0.0:
+		if target == from or n <= 0.0:
 			continue
 		var to: Array = _slot(target)
-		if to.is_empty():
-			continue
-		if is_same(to[0], at[0]) and to[1] == at[1]:
+		if to.is_empty() or (is_same(to[0], at[0]) and to[1] == at[1]):
 			continue
 		to[0][to[1]] = float(to[0].get(to[1], 0.0)) + n
 		left -= n
@@ -148,13 +122,36 @@ func collect_in(takes: Array, to: String, cause: String) -> float:
 			continue
 		var have: float = float(fr[0].get(fr[1], 0.0))
 		var n: float = minf(maxf(0.0, float(e[1])), have)
-		if n <= 0.0:
-			continue
-		fr[0][fr[1]] = have - n
-		moved += n
+		if n > 0.0:
+			fr[0][fr[1]] = have - n
+			moved += n
 	at[0][at[1]] = float(at[0].get(at[1], 0.0)) + moved
 	_note(cause, moved)
 	return moved
+
+
+func _npc_purse_cur(rec: Dictionary, sync_dirty: bool) -> float:
+	if sync_dirty:
+		var pid: String = str(rec.get("id", ""))
+		if pid != "":
+			return db.sync_and_get_purse(pid)
+	return float(rec.get("linh_thach", 0.0))
+
+
+func _debit_npc_batch(recs: Array, amounts: PackedFloat64Array) -> float:
+	var sync_dirty: bool = db != null and db.has_dirty_purses()
+	var total: float = 0.0
+	for i in recs.size():
+		var amt: float = amounts[i]
+		if amt <= 0.0:
+			continue
+		var rec: Dictionary = recs[i]
+		var have: float = _npc_purse_cur(rec, sync_dirty)
+		var n: float = minf(amt, have)
+		if n > 0.0:
+			rec["linh_thach"] = have - n
+			total += n
+	return total
 
 
 ## Record-direct batch payout from [param from] to NPC records [param recs] with matching [param amounts].
@@ -173,13 +170,7 @@ func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause:
 		var rec: Dictionary = recs[i]
 		if is_same(rec, at[0]) and at[1] == "linh_thach":
 			continue
-		var cur_lt: float
-		if sync_dirty:
-			var pid: String = str(rec.get("id", ""))
-			cur_lt = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
-		else:
-			cur_lt = float(rec.get("linh_thach", 0.0))
-		rec["linh_thach"] = cur_lt + n
+		rec["linh_thach"] = _npc_purse_cur(rec, sync_dirty) + n
 		left -= n
 		moved += n
 	at[0][at[1]] = left
@@ -193,24 +184,7 @@ func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause
 	var at: Array = _slot(to)
 	if at.is_empty():
 		return 0.0
-	var sync_dirty: bool = db != null and db.has_dirty_purses()
-	var moved: float = 0.0
-	for i in recs.size():
-		var amt: float = amounts[i]
-		if amt <= 0.0:
-			continue
-		var rec: Dictionary = recs[i]
-		var have: float
-		if sync_dirty:
-			var pid: String = str(rec.get("id", ""))
-			have = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
-		else:
-			have = float(rec.get("linh_thach", 0.0))
-		var n: float = minf(amt, have)
-		if n <= 0.0:
-			continue
-		rec["linh_thach"] = have - n
-		moved += n
+	var moved: float = _debit_npc_batch(recs, amounts)
 	at[0][at[1]] = float(at[0].get(at[1], 0.0)) + moved
 	_note(cause, moved)
 	return moved
@@ -218,27 +192,8 @@ func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause
 
 ## Record-direct batch burn from NPC records [param recs]. Identical books to [method burn_many].
 func burn_many_npcs(recs: Array, amounts: PackedFloat64Array, cause: String) -> float:
-	var sync_dirty: bool = db != null and db.has_dirty_purses()
-	var total: float = 0.0
-	for i in recs.size():
-		var amt: float = amounts[i]
-		if amt <= 0.0:
-			continue
-		var rec: Dictionary = recs[i]
-		var have: float
-		if sync_dirty:
-			var pid: String = str(rec.get("id", ""))
-			have = db.sync_and_get_purse(pid) if pid != "" else float(rec.get("linh_thach", 0.0))
-		else:
-			have = float(rec.get("linh_thach", 0.0))
-		var n: float = minf(amt, have)
-		if n <= 0.0:
-			continue
-		rec["linh_thach"] = have - n
-		total += n
-	if total > 0.0:
-		var b: Dictionary = _books()
-		b.burned[cause] = float(b.burned.get(cause, 0.0)) + total
+	var total: float = _debit_npc_batch(recs, amounts)
+	book_burned(cause, total)
 	return total
 
 
@@ -249,9 +204,7 @@ func book_npc_baskets_and_stones(pool: String, basket_moved: float, stones_burne
 		if not at.is_empty():
 			at[0][at[1]] = float(at[0].get(at[1], 0.0)) + basket_moved
 			_note("basket", basket_moved)
-	if stones_burned > 0.0:
-		var b: Dictionary = _books()
-		b.burned["stones"] = float(b.burned.get("stones", 0.0)) + stones_burned
+	book_burned("stones", stones_burned)
 
 
 ## Direct single-pass booking when caller already moved money from [param from] to NPCs.
@@ -283,26 +236,21 @@ func _note(cause: String, n: float) -> void:
 
 ## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; the only source of new money).
 func mint(to: String, amount: float, cause: String = "mine") -> float:
-	var n: float = maxf(0.0, amount)
 	var to_is_player: bool = (to == PLAYER)
-	if to_is_player:
-		n = floorf(n)
+	var n: float = floorf(maxf(0.0, amount)) if to_is_player else maxf(0.0, amount)
 	if n <= 0.0:
 		return 0.0
 	if to_is_player:
-		if player != null:
-			player.linh_thach += int(n)
+		if player != null: player.linh_thach += int(n)
 	else:
 		var at: Array = _slot(to)
 		if at.is_empty():
 			push_error("MoneyLedger: unknown holder %s" % to)
 			return 0.0
-		var rec: Dictionary = at[0]
-		var key: Variant = at[1]
-		rec[key] = float(rec.get(key, 0.0)) + n
+		at[0][at[1]] = float(at[0].get(at[1], 0.0)) + n
 	var b: Dictionary = _books()
 	b.minted[cause] = float(b.minted.get(cause, 0.0)) + n
-	if to_is_player:   # minted straight into the player's purse: it never enters M
+	if to_is_player:
 		b.player_net = float(b.player_net) + n
 	return n
 
@@ -310,22 +258,16 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 ## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
 	var from_is_player: bool = (from == PLAYER)
-	var from_slot: Array
-	var have: float = 0.0
-	if from_is_player:
-		have = float(player.linh_thach) if player != null else 0.0
-	else:
-		from_slot = _slot(from)
-		if not from_slot.is_empty():
-			have = float((from_slot[0] as Dictionary).get(from_slot[1], 0.0))
+	var from_slot: Array = [] if from_is_player else _slot(from)
+	var have: float = (float(player.linh_thach) if player != null else 0.0) if from_is_player \
+			else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
 	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
 	if from_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
 	if from_is_player:
-		if player != null:
-			player.linh_thach -= int(n)
+		if player != null: player.linh_thach -= int(n)
 	else:
 		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	var b: Dictionary = _books()
@@ -346,13 +288,10 @@ func burn_many(takes: Array, cause: String) -> float:
 			continue
 		var have: float = float(fr[0].get(fr[1], 0.0))
 		var n: float = minf(maxf(0.0, float(e[1])), have)
-		if n <= 0.0:
-			continue
-		fr[0][fr[1]] = have - n
-		total += n
-	if total > 0.0:
-		var b: Dictionary = _books()
-		b.burned[cause] = float(b.burned.get(cause, 0.0)) + total
+		if n > 0.0:
+			fr[0][fr[1]] = have - n
+			total += n
+	book_burned(cause, total)
 	return total
 
 
@@ -363,15 +302,13 @@ static func player_take(db: WorldDB, c: Character, from: String, amount: float, 
 		var n: int = int(round(amount))
 		c.linh_thach += n
 		return n
-	if from.ends_with(":"):   # no payer here (a place outside every market): nothing is paid
-		return 0
-	return int(MoneyLedger.new(db, c).transfer(from, PLAYER, amount, cause))
+	return 0 if from.ends_with(":") else int(MoneyLedger.new(db, c).transfer(from, PLAYER, amount, cause))
 
 
 ## The player pays [param amount] to [param to], or burns it when [param to] is "" (a sink: fees, works, fuel). The
 ## caller checks the purse first. Off the continent the money simply leaves. Returns what was paid.
 static func player_pay(db: WorldDB, c: Character, to: String, amount: float, cause: String) -> int:
-	if to.ends_with(":"):   # no payee here: the money is burned
+	if to.ends_with(":"):
 		to = ""
 	if db.count(WorldEconomy.TABLE) == 0 or to == "":
 		var n: int = mini(int(amount), c.linh_thach)
@@ -400,14 +337,9 @@ static func sum_living_purses_packed(purses: PackedFloat64Array, alive_mask: Pac
 			return s
 	var total: float = 0.0
 	var n: int = purses.size()
-	if not alive_mask.is_empty() and alive_mask.size() >= n:
-		for i in n:
-			if alive_mask[i] != 0:
-				var pv: float = purses[i]
-				if pv > -1e29:
-					total += pv
-	else:
-		for i in n:
+	var use_mask: bool = not alive_mask.is_empty() and alive_mask.size() >= n
+	for i in n:
+		if not use_mask or alive_mask[i] != 0:
 			var pv: float = purses[i]
 			if pv > -1e29:
 				total += pv
@@ -431,60 +363,34 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 		var pbuf: PackedFloat64Array = db.purse_buf_view()
 		var pdirty: PackedByteArray = db.purse_dirty_view()
 		var pdirty_n: int = pdirty.size()
-		var all_dirty_slots: bool = db.are_person_slots_ready() and pbuf.size() == pdirty_n and liv.size() > 0
-		if all_dirty_slots and _WorldSimBackend.is_native_available():
-			var sum_dirty_mask := PackedByteArray()
-			sum_dirty_mask.resize(pdirty_n)
-			sum_dirty_mask.fill(0)
-			for p: Dictionary in liv:
-				var al: Variant = p.get("alive")
-				if al != null and not bool(al):
+		var use_native: bool = db.are_person_slots_ready() and pbuf.size() == pdirty_n and liv.size() > 0 and _WorldSimBackend.is_native_available()
+		var sum_dirty_mask := PackedByteArray()
+		if use_native:
+			sum_dirty_mask.resize(pdirty_n); sum_dirty_mask.fill(0)
+		for p: Dictionary in liv:
+			var al: Variant = p.get("alive")
+			if (al != null and not bool(al)) or p.get("is_player"):
+				continue
+			var sl_v: Variant = pslot.get(p["id"])
+			if sl_v != null:
+				var sl: int = int(sl_v)
+				if sl < pdirty_n and pdirty[sl] == 1:
+					if use_native: sum_dirty_mask[sl] = 1
+					else: m += pbuf[sl]
 					continue
-				if p.get("is_player"):
-					continue
-				var sl_v: Variant = pslot.get(p["id"])
-				if sl_v != null:
-					var sl: int = int(sl_v)
-					if sl < pdirty_n and pdirty[sl] == 1:
-						sum_dirty_mask[sl] = 1
-						continue
-				var lt_c: Variant = p.get("linh_thach")
-				if lt_c != null:
-					m += float(lt_c)
+			var lt_c: Variant = p.get("linh_thach")
+			if lt_c != null:
+				m += float(lt_c)
+		if use_native:
 			m += sum_living_purses_packed(pbuf, sum_dirty_mask)
-		else:
-			for p: Dictionary in liv:
-				var al: Variant = p.get("alive")
-				if al != null and not bool(al):
-					continue
-				if p.get("is_player"):
-					continue
-				var sl_v: Variant = pslot.get(p["id"])
-				if sl_v != null:
-					var sl: int = int(sl_v)
-					if sl < pdirty_n and pdirty[sl] == 1:
-						m += pbuf[sl]
-						continue
-				var lt: Variant = p.get("linh_thach")
-				if lt != null:
-					m += float(lt)
 	else:
-		var liv: Array = db.living_raw()
-		if db.player_id() == "":
-			for p: Dictionary in liv:
-				var lt: Variant = p.get("linh_thach")
-				if lt != null:
-					var al: Variant = p.get("alive")
-					if al == true or al == null or bool(al):
-						m += float(lt)
-		else:
-			for p: Dictionary in liv:
-				var lt: Variant = p.get("linh_thach")
-				if lt != null:
-					if not p.get("is_player"):
-						var al: Variant = p.get("alive")
-						if al == true or al == null or bool(al):   # the player's own record is outside M
-							m += float(lt)
+		var check_player: bool = db.player_id() != ""
+		for p: Dictionary in db.living_raw():
+			var lt: Variant = p.get("linh_thach")
+			if lt != null and (not check_player or not p.get("is_player")):
+				var al: Variant = p.get("alive")
+				if al == true or al == null or bool(al):
+					m += float(lt)
 	for r: Dictionary in db.all(TABLE):
 		if r["id"] != BOOKS:
 			var bal_v: Variant = r.get("balance")
@@ -496,27 +402,29 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 ## Opens a season's books: notes M and clears the season's flows.
 func open_season(packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()) -> void:
 	var b: Dictionary = _books()
-	b.minted = {}
-	b.burned = {}
-	b.moved = {}
-	b.player_net = 0.0
+	b.minted = {}; b.burned = {}; b.moved = {}; b.player_net = 0.0
 	b.season_start_m = money_in_world(packed_purses, alive_mask)
+
+
+static func _dict_sum(d: Dictionary) -> float:
+	var t: float = 0.0
+	for k in d:
+		t += float(d[k])
+	return t
 
 
 ## The season so far: {m_start, m_now, minted, burned, player_net, gap}; gap = ΔM − (minted − burned − player_net),
 ## 0 when every movement went through the ledger.
 func season_check() -> Dictionary:
 	var b: Dictionary = _books()
-	var minted: float = 0.0
-	for k in b.minted:
-		minted += float(b.minted[k])
-	var burned: float = 0.0
-	for k in b.burned:
-		burned += float(b.burned[k])
+	var minted: float = _dict_sum(b.minted)
+	var burned: float = _dict_sum(b.burned)
 	var now: float = money_in_world()
-	return {"m_start": float(b.season_start_m), "m_now": now, "minted": minted, "burned": burned,
+	return {
+		"m_start": float(b.season_start_m), "m_now": now, "minted": minted, "burned": burned,
 		"player_net": float(b.player_net),
-		"gap": (now - float(b.season_start_m)) - (minted - burned - float(b.player_net))}
+		"gap": (now - float(b.season_start_m)) - (minted - burned - float(b.player_net)),
+	}
 
 
 ## Formula H conservation reconciliation for the current season (`AC-RE-07`): alias for [method season_check],
@@ -536,7 +444,6 @@ func _books() -> Dictionary:
 	return _b
 
 
-# [record, field] for a holder's balance, created on first use for pools and stashes; [] for an unknown holder.
 func _slot(holder: String) -> Array:
 	if db.has_dirty_purses() and holder.begins_with("npc:"):
 		db.sync_purse(holder.substr(4))
@@ -553,15 +460,12 @@ func _find_slot(holder: String) -> Array:
 	var i: int = holder.find(":")
 	if i < 0:
 		return []
-	var kind: String = holder.substr(0, i)
 	var rid: String = holder.substr(i + 1)
 	if rid == "":
 		return []
-	match kind:
-		"sect":
-			return [db.get_record("sects", rid), "treasury"] if db.has_record("sects", rid) else []
-		"npc":
-			return [db.get_record("people", rid), "linh_thach"] if db.has_record("people", rid) else []
+	match holder.substr(0, i):
+		"sect": return [db.get_record("sects", rid), "treasury"] if db.has_record("sects", rid) else []
+		"npc": return [db.get_record("people", rid), "linh_thach"] if db.has_record("people", rid) else []
 		"pool", "stash":
 			if not db.has_record(TABLE, holder):
 				db.put(TABLE, {"id": holder, "balance": 0.0})

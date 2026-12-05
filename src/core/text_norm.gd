@@ -1,17 +1,6 @@
 class_name TextNorm
 extends RefCounted
 ## Pure Foundation Unicode text normalization, Vietnamese diacritic folding, and safe save slot
-## stem utilities (ADR-0010 Decision 4, ADR-0011 Decision 1, localization.md Rule 13 & Formula F5).
-##
-## Stateless and thread-safe with zero dependencies on gameplay, UI, WorldDB, GameData, Node, or
-## Autoloads. Shared across Foundation, Gameplay, and Presentation without violating ADR-0006.
-##
-## Usage:
-## [codeblock]
-## var nfc: String = TextNorm.to_nfc("L\u0061\u0302m")          # "Lâm"
-## var key: String = TextNorm.fold("Trúc Cơ")                   # "truc co"
-## var stem: String = TextNorm.safe_slot_stem("  Lâm — Trúc Cơ #2!  ") # "lam_truc_co_2"
-## [/codeblock]
 
 ## Default maximum UTF-8 byte length for a normalized save slot filename stem (AC-SL-22).
 const DEFAULT_SLOT_MAX_BYTES: int = 64
@@ -90,46 +79,31 @@ const _COMPOSE: Dictionary = {
 
 # All 67 lowercase non-ASCII Vietnamese letters (66 accented vowels + đ) folded to ASCII base.
 const _VI_FOLD_MAP: Dictionary = {
-	"à": "a", "á": "a", "ạ": "a", "ả": "a", "ã": "a",
-	"â": "a", "ầ": "a", "ấ": "a", "ậ": "a", "ẩ": "a", "ẫ": "a",
-	"ă": "a", "ằ": "a", "ắ": "a", "ặ": "a", "ẳ": "a", "ẵ": "a",
-	"è": "e", "é": "e", "ẹ": "e", "ẻ": "e", "ẽ": "e",
-	"ê": "e", "ề": "e", "ế": "e", "ệ": "e", "ể": "e", "ễ": "e",
-	"ì": "i", "í": "i", "ị": "i", "ỉ": "i", "ĩ": "i",
-	"ò": "o", "ó": "o", "ọ": "o", "ỏ": "o", "õ": "o",
-	"ô": "o", "ồ": "o", "ố": "o", "ộ": "o", "ổ": "o", "ỗ": "o",
-	"ơ": "o", "ờ": "o", "ớ": "o", "ợ": "o", "ở": "o", "ỡ": "o",
-	"ù": "u", "ú": "u", "ụ": "u", "ủ": "u", "ũ": "u",
-	"ư": "u", "ừ": "u", "ứ": "u", "ự": "u", "ử": "u", "ữ": "u",
-	"ỳ": "y", "ý": "y", "ỵ": "y", "ỷ": "y", "ỹ": "y",
-	"đ": "d",
+	"à": "a", "á": "a", "ạ": "a", "ả": "a", "ã": "a", "â": "a", "ầ": "a", "ấ": "a", "ậ": "a", "ẩ": "a", "ẫ": "a",
+	"ă": "a", "ằ": "a", "ắ": "a", "ặ": "a", "ẳ": "a", "ẵ": "a", "è": "e", "é": "e", "ẹ": "e", "ẻ": "e", "ẽ": "e",
+	"ê": "e", "ề": "e", "ế": "e", "ệ": "e", "ể": "e", "ễ": "e", "ì": "i", "í": "i", "ị": "i", "ỉ": "i", "ĩ": "i",
+	"ò": "o", "ó": "o", "ọ": "o", "ỏ": "o", "õ": "o", "ô": "o", "ồ": "o", "ố": "o", "ộ": "o", "ổ": "o", "ỗ": "o",
+	"ơ": "o", "ờ": "o", "ớ": "o", "ợ": "o", "ở": "o", "ỡ": "o", "ù": "u", "ú": "u", "ụ": "u", "ủ": "u", "ũ": "u",
+	"ư": "u", "ừ": "u", "ứ": "u", "ự": "u", "ử": "u", "ữ": "u", "ỳ": "y", "ý": "y", "ỵ": "y", "ỷ": "y", "ỹ": "y", "đ": "d",
 }
 
 # 22 Windows DOS reserved device stems (case-insensitive before any ".").
 const _WINDOWS_RESERVED: Dictionary = {
-	"con": true, "prn": true, "aux": true, "nul": true,
-	"com1": true, "com2": true, "com3": true, "com4": true, "com5": true,
-	"com6": true, "com7": true, "com8": true, "com9": true,
-	"lpt1": true, "lpt2": true, "lpt3": true, "lpt4": true, "lpt5": true,
+	"con": true, "prn": true, "aux": true, "nul": true, "com1": true, "com2": true, "com3": true, "com4": true, "com5": true,
+	"com6": true, "com7": true, "com8": true, "com9": true, "lpt1": true, "lpt2": true, "lpt3": true, "lpt4": true, "lpt5": true,
 	"lpt6": true, "lpt7": true, "lpt8": true, "lpt9": true,
 }
 
-
 ## Canonicalizes decomposed UTF-8 NFD Vietnamese (and common Latin) combining sequences in
-## [param s] into Unicode NFC. Handles single-mark and two-mark combinations (circumflex, breve,
-## horn + grave, acute, tilde, hook above, dot below) in canonical or reversed combining order.
-## Idempotent; returns ASCII, already-NFC, and CJK strings unchanged via an O(n) fast path.
 static func to_nfc(s: String) -> String:
 	var n: int = s.length()
-	if n == 0:
-		return s
+	if n == 0: return s
 	var has_combining: bool = false
 	for i in n:
 		if _is_combining(s.unicode_at(i)):
 			has_combining = true
 			break
-	if not has_combining:
-		return s
+	if not has_combining: return s
 	var parts := PackedStringArray()
 	var i: int = 0
 	while i < n:
@@ -140,8 +114,7 @@ static func to_nfc(s: String) -> String:
 				orphan.append(_normalize_mark(s.unicode_at(i)))
 				i += 1
 			_sort_marks_by_ccc(orphan)
-			for m in orphan:
-				parts.append(String.chr(m))
+			for m in orphan: parts.append(String.chr(m))
 			continue
 		var start_idx: int = i
 		i += 1
@@ -159,31 +132,24 @@ static func to_nfc(s: String) -> String:
 		for m in marks:
 			var c: int = _ccc(m)
 			var key: int = (starter << 16) | m
-			if (last_ccc == 0 or last_ccc < c) and _COMPOSE.has(key):
-				starter = int(_COMPOSE[key])
+			if (last_ccc == 0 or last_ccc < c) and _COMPOSE.has(key): starter = int(_COMPOSE[key])
 			else:
 				uncomposed.append(m)
 				last_ccc = c
 		parts.append(String.chr(starter))
-		for m in uncomposed:
-			parts.append(String.chr(m))
+		for m in uncomposed: parts.append(String.chr(m))
 	return "".join(parts)
 
-
 ## Returns [param s] canonicalized to NFC, lowercased, with all 67 Vietnamese non-ASCII letters
-## folded to their ASCII base and any residual combining marks stripped. Uses an O(n) ASCII fast
-## path and matches [code]WorldDB.fold()[/code] on precomposed inputs.
 static func fold(s: String) -> String:
 	var n: int = s.length()
-	if n == 0:
-		return ""
+	if n == 0: return ""
 	var ascii_only: bool = true
 	for i in n:
 		if s.unicode_at(i) >= 0x80:
 			ascii_only = false
 			break
-	if ascii_only:
-		return s.to_lower()
+	if ascii_only: return s.to_lower()
 	var lower: String = to_nfc(s).to_lower()
 	var ln: int = lower.length()
 	var parts := PackedStringArray()
@@ -194,39 +160,23 @@ static func fold(s: String) -> String:
 		if cp < 0x80:
 			parts[out_len] = lower[i]
 			out_len += 1
-		elif _is_combining(cp):
-			continue
+		elif _is_combining(cp): continue
 		else:
 			var ch: String = lower[i]
 			parts[out_len] = str(_VI_FOLD_MAP.get(ch, ch))
 			out_len += 1
-	if out_len != ln:
-		parts.resize(out_len)
+	if out_len != ln: parts.resize(out_len)
 	return "".join(parts)
 
-
 ## Returns true if [param stem] (inspecting the portion before any [code]"."[/code],
-## case-insensitively) matches one of the 22 Windows DOS reserved device names
-## ([code]CON[/code], [code]PRN[/code], [code]AUX[/code], [code]NUL[/code],
-## [code]COM1[/code]–[code]COM9[/code], [code]LPT1[/code]–[code]LPT9[/code]).
 static func is_windows_reserved(stem: String) -> bool:
-	if stem.is_empty():
-		return false
+	if stem.is_empty(): return false
 	var head: String = stem.get_slice(".", 0).to_lower()
 	return _WINDOWS_RESERVED.has(head)
 
-
 ## Normalizes [param raw] into a safe, cross-platform ASCII save slot filename stem of at most
-## [code]maxi(16, max_bytes)[/code] UTF-8 bytes. Folds Vietnamese diacritics, strips ASCII control
-## characters, collapses non-[code][a-z0-9][/code] runs to a single [code]"_"[/code], disambiguates
-## non-ASCII inputs whose folded ASCII alnum is empty (e.g., CJK names) into deterministic
-## [code]"save_<8hex>"[/code] using 32-bit FNV-1a over [code]to_nfc(raw)[/code] (Owned Warning W9),
-## falls back empty/ASCII-punctuation/dot-only stems to [code]"save"[/code], truncates and trims
-## trailing [code]"_"[/code], and prefixes [code]"slot_"[/code] if the resulting stem is a Windows
-## reserved device name.
 static func safe_slot_stem(raw: String, max_bytes: int = DEFAULT_SLOT_MAX_BYTES) -> String:
 	return _safe_slot_stem_with_cap(raw, maxi(MIN_SLOT_MAX_BYTES, max_bytes))
-
 
 static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	var folded: String = fold(raw)
@@ -235,10 +185,8 @@ static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	var has_non_ascii: bool = false
 	for i in folded.length():
 		var cp: int = folded.unicode_at(i)
-		if cp <= 0x1F or cp == 0x7F:
-			continue
-		if cp >= 0x80:
-			has_non_ascii = true
+		if cp <= 0x1F or cp == 0x7F: continue
+		if cp >= 0x80: has_non_ascii = true
 		var is_alnum: bool = (cp >= 0x61 and cp <= 0x7A) or (cp >= 0x30 and cp <= 0x39)
 		if is_alnum:
 			parts.append(folded[i])
@@ -250,44 +198,31 @@ static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	while stem.ends_with("_"):
 		stem = stem.substr(0, stem.length() - 1)
 	if stem.is_empty() or stem == "." or stem == "..":
-		if has_non_ascii:
-			stem = "%s_%08x" % [DEFAULT_SLOT_STEM, _fnv1a_32_utf8(to_nfc(raw))]
-		else:
-			stem = DEFAULT_SLOT_STEM
-	if cap > 0 and stem.to_utf8_buffer().size() > cap:
-		stem = stem.substr(0, cap)
+		if has_non_ascii: stem = "%s_%08x" % [DEFAULT_SLOT_STEM, _fnv1a_32_utf8(to_nfc(raw))]
+		else: stem = DEFAULT_SLOT_STEM
+	if cap > 0 and stem.to_utf8_buffer().size() > cap: stem = stem.substr(0, cap)
 	while stem.ends_with("_"):
 		stem = stem.substr(0, stem.length() - 1)
-	if stem.is_empty() or stem == "." or stem == "..":
-		stem = DEFAULT_SLOT_STEM
-	if is_windows_reserved(stem):
-		stem = RESERVED_SLOT_PREFIX + stem
+	if stem.is_empty() or stem == "." or stem == "..": stem = DEFAULT_SLOT_STEM
+	if is_windows_reserved(stem): stem = RESERVED_SLOT_PREFIX + stem
 	return stem
-
 
 # Pure-GDScript 32-bit FNV-1a over UTF-8 bytes (matches RngUtils.stable_hash() with zero external imports).
 static func _fnv1a_32_utf8(s: String) -> int:
 	var h: int = 2166136261
-	for b in s.to_utf8_buffer():
-		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	for b in s.to_utf8_buffer(): h = ((h ^ b) * 16777619) & 0xFFFFFFFF
 	return h
-
 
 static func _is_combining(cp: int) -> bool:
 	return cp >= _COMB_START and cp <= _COMB_END and cp != _COMBINING_GRAPHEME_JOINER
 
-
 static func _normalize_mark(cp: int) -> int:
-	if cp == 0x0340:
-		return 0x0300
-	if cp == 0x0341:
-		return 0x0301
+	if cp == 0x0340: return 0x0300
+	if cp == 0x0341: return 0x0301
 	return cp
-
 
 static func _ccc(cp: int) -> int:
 	return int(_CCC_NON_230.get(cp, 230))
-
 
 # Stable in-place insertion sort of combining marks by Unicode Canonical Combining Class.
 static func _sort_marks_by_ccc(marks: Array[int]) -> void:

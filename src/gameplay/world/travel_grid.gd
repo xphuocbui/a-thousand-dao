@@ -43,35 +43,31 @@ var height: int = 0
 var _rules: Dictionary
 var _grid: ContinentGrid
 var _mode: PackedByteArray
-var _cost: PackedFloat32Array     # c_t per tile (seasons per tile at base speed = c_t / v_mode)
+var _cost: PackedFloat32Array
 var _danger: PackedByteArray
-var _hazard: PackedFloat32Array   # Formula E: sum_p w_p h[d_p] / sum_p w_p over the tile's land parts
+var _hazard: PackedFloat32Array
 var _elev: PackedInt32Array
 var _ground: AStarGrid2D
 var _air: AStarGrid2D
-var _unit: float = 1.0            # the cheapest seasons-per-tile: A* weights are dt / _unit, so they stay >= 1
-var _regions: Dictionary = {}     # continent region id -> {tiles: wilderness tiles, mean_cost: their mean c_t}
-var _ground_dist_cache: Dictionary = {}  # directed (idx_a << 30) | idx_b -> ground step count (-1 if no path)
+var _unit: float = 1.0
+var _regions: Dictionary = {}
+var _ground_dist_cache: Dictionary = {}
 
 
 static func _cache_key(gd: GameData) -> String:
 	var cont: Dictionary = gd.file(ContinentData.DATA_FILE)
-	var rules: Dictionary = gd.file(RULES_FILE)
-	var map_ver: String = str(cont.get("map_version", ""))
-	var grid_file: String = str(cont.get("grid_file", ""))
-	var qi_file: String = str(cont.get("qi_file", ""))
-	var legend_sha: String = JSON.stringify(cont.get("legend", {}).get("biome_ids", {}), "", true, true).sha256_text()
-	var rules_sha: String = JSON.stringify(rules, "", true, true).sha256_text()
 	var raw_places: Array = cont.get("places", [])
 	var place_coords := PackedInt32Array()
 	place_coords.resize(raw_places.size() * 2)
-	var pi: int = 0
-	for p in raw_places:
-		var t: Array = p.tile
-		place_coords[pi] = int(t[0])
-		place_coords[pi + 1] = int(t[1])
-		pi += 2
-	return "%s|%s|%s|%s|%d|%s" % [map_ver, grid_file, qi_file, legend_sha, hash(place_coords), rules_sha]
+	for idx in raw_places.size():
+		var t: Array = raw_places[idx].tile
+		place_coords[idx * 2] = int(t[0])
+		place_coords[idx * 2 + 1] = int(t[1])
+	return "%s|%s|%s|%s|%d|%s" % [
+		str(cont.get("map_version", "")), str(cont.get("grid_file", "")), str(cont.get("qi_file", "")),
+		JSON.stringify(cont.get("legend", {}).get("biome_ids", {}), "", true, true).sha256_text(),
+		hash(place_coords), JSON.stringify(gd.file(RULES_FILE), "", true, true).sha256_text(),
+	]
 
 
 ## The travel grid of [param gd]'s continent, built once and cached by content key (map/grid/travel rules);
@@ -83,8 +79,7 @@ static func of(gd: GameData) -> TravelGrid:
 	var tg := TravelGrid.new()
 	tg.build(gd)
 	if _cache_order.size() >= _MAX_CACHE_ENTRIES:
-		var oldest: String = _cache_order.pop_front()
-		_cache.erase(oldest)
+		_cache.erase(_cache_order.pop_front())
 	_cache[key] = tg
 	_cache_order.append(key)
 	return tg
@@ -93,6 +88,14 @@ static func of(gd: GameData) -> TravelGrid:
 ## Returns the minimum ground seasons-per-tile unit used to normalize A* edge weights.
 func min_tile_unit() -> float:
 	return _unit
+
+
+func _new_astar() -> AStarGrid2D:
+	var a := AStarGrid2D.new()
+	a.region = Rect2i(0, 0, width, height)
+	a.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+	a.update()
+	return a
 
 
 ## Populates this travel grid's terrain modes, tile costs, hazards, and A* graphs from [param gd].
@@ -105,185 +108,115 @@ func build(gd: GameData) -> void:
 	width = _grid.width
 	height = _grid.height
 	var n: int = width * height
-	_mode.resize(n)
-	_cost.resize(n)
-	_danger.resize(n)
-	_hazard.resize(n)
+	_mode.resize(n); _cost.resize(n); _danger.resize(n); _hazard.resize(n); _elev.resize(n)
 	var hz: Array = _rules.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2])
-	_elev.resize(n)
 	var bcost: Dictionary = _rules.biome_cost
-	var names: Dictionary = {}
 	var cont_data: Dictionary = gd.file(ContinentData.DATA_FILE)
+	var names := {}
 	var legend: Dictionary = cont_data.get("legend", {}).get("biome_ids", {})
 	for k in legend:
 		names[int(k)] = str(legend[k]).to_lower().replace(" ", "_")
 	var share_r: float = float(_rules.road_terrain_share)
 	var sp: Dictionary = _rules.speed
-	var sp_wild: float = float(sp.wilderness)
-	var sp_road: float = float(sp.road)
-	var sp_river_up: float = float(sp.river_up)
-	var sp_sea: float = float(sp.sea)
-	_unit = 1.0 / maxf(sp_sea, float(sp.river_down))
-	_ground = AStarGrid2D.new()
-	_ground.region = Rect2i(0, 0, width, height)
-	_ground.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS   # as the exported routes step (export_continent.py N8)
-	_ground.update()
+	var sp_lut := PackedFloat64Array([1.0, float(sp.wilderness), float(sp.road), float(sp.river_up), float(sp.sea)])
+	_unit = 1.0 / maxf(float(sp.sea), float(sp.river_down))
+	_ground = _new_astar()
 	var place_tile_idx := {}
 	for p in cont_data.get("places", []):
 		place_tile_idx[int(p.tile[1]) * width + int(p.tile[0])] = true
 
 	var has_qi: bool = _grid.has_qi()
-	var bio1_l: Dictionary = _grid.layer_info("BIO1")
-	var bio2_l: Dictionary = _grid.layer_info("BIO2")
-	var bio3_l: Dictionary = _grid.layer_info("BIO3")
-	var shr1_l: Dictionary = _grid.layer_info("SHR1")
-	var shr2_l: Dictionary = _grid.layer_info("SHR2")
-	var shr3_l: Dictionary = _grid.layer_info("SHR3")
+	var b_ls := [_grid.layer_info("BIO1"), _grid.layer_info("BIO2"), _grid.layer_info("BIO3")]
+	var s_ls := [_grid.layer_info("SHR1"), _grid.layer_info("SHR2"), _grid.layer_info("SHR3")]
+	var d_ls := [_grid.layer_info("DAN1"), _grid.layer_info("DAN2"), _grid.layer_info("DAN3")] if has_qi else []
 	var main_l: Dictionary = _grid.layer_info("MAIN")
 	var road_l: Dictionary = _grid.layer_info("ROAD")
 	var feat_l: Dictionary = _grid.layer_info("FEAT")
 	var elev_l: Dictionary = _grid.layer_info("ELEV")
 	var regn_l: Dictionary = _grid.layer_info("REGN")
-	var dan1_l: Dictionary = _grid.layer_info("DAN1") if has_qi else {}
-	var dan2_l: Dictionary = _grid.layer_info("DAN2") if has_qi else {}
-	var dan3_l: Dictionary = _grid.layer_info("DAN3") if has_qi else {}
-	var fast_u8: bool = (
-		int(bio1_l.bytes) == 1 and int(bio2_l.bytes) == 1 and int(bio3_l.bytes) == 1
-		and int(shr1_l.bytes) == 1 and int(shr2_l.bytes) == 1 and int(shr3_l.bytes) == 1
-		and int(main_l.bytes) == 1 and int(road_l.bytes) == 1
-		and (not has_qi or (int(dan1_l.bytes) == 1 and int(dan2_l.bytes) == 1 and int(dan3_l.bytes) == 1))
-	)
+	var fast_u8: bool = int(main_l.bytes) == 1 and int(road_l.bytes) == 1
+	for k in 3:
+		fast_u8 = fast_u8 and int(b_ls[k].bytes) == 1 and int(s_ls[k].bytes) == 1 and (not has_qi or int(d_ls[k].bytes) == 1)
+
+	var sea_id: int = ContinentGrid.SEA_ID
+	var lake_id: int = ContinentGrid.LAKE_ID
+	var road_lane: int = ContinentGrid.ROAD_LANE
+	var road_road: int = ContinentGrid.ROAD_ROAD
+	var road_trunk: int = ContinentGrid.ROAD_TRUNK
 
 	if fast_u8:
-		var bio1_d: PackedByteArray = bio1_l.data
-		var bio2_d: PackedByteArray = bio2_l.data
-		var bio3_d: PackedByteArray = bio3_l.data
-		var shr1_d: PackedByteArray = shr1_l.data
-		var shr2_d: PackedByteArray = shr2_l.data
-		var shr3_d: PackedByteArray = shr3_l.data
+		var bios: Array[PackedByteArray] = []
+		var shrs: Array[PackedByteArray] = []
+		var dans: Array[PackedByteArray] = []
+		for k in 3:
+			bios.append(b_ls[k].data)
+			shrs.append(s_ls[k].data)
+			if has_qi:
+				dans.append(d_ls[k].data)
 		var main_d: PackedByteArray = main_l.data
 		var road_d: PackedByteArray = road_l.data
 		var feat_d: PackedByteArray = feat_l.data
-		var feat_u8: bool = int(feat_l.bytes) == 1
 		var elev_d: PackedByteArray = elev_l.data
+		var regn_d: PackedByteArray = regn_l.data
+		var feat_u8: bool = int(feat_l.bytes) == 1
 		var elev_u8: bool = int(elev_l.bytes) == 1
 		var elev_signed: bool = bool(elev_l.signed)
-		var regn_d: PackedByteArray = regn_l.data
 		var regn_u8: bool = int(regn_l.bytes) == 1
 		var regn_signed: bool = bool(regn_l.signed)
-		var dan1_d: PackedByteArray = dan1_l.data if has_qi else PackedByteArray()
-		var dan2_d: PackedByteArray = dan2_l.data if has_qi else PackedByteArray()
-		var dan3_d: PackedByteArray = dan3_l.data if has_qi else PackedByteArray()
-
-		var biome_cost_lut := PackedFloat64Array()
-		biome_cost_lut.resize(256)
-		for b_id in range(256):
-			biome_cost_lut[b_id] = float(bcost.get(names.get(b_id, ""), 1.5))
-
+		var bcost_lut := PackedFloat64Array(); bcost_lut.resize(256)
+		var hz_lut := PackedFloat64Array(); hz_lut.resize(256)
 		var hz_max_idx: int = hz.size() - 1
 		var hz0: float = float(hz[0])
-		var hz_lut := PackedFloat64Array()
-		hz_lut.resize(256)
-		for d_val in range(256):
-			hz_lut[d_val] = float(hz[clampi(d_val - 1, 0, hz_max_idx)])
-
-		var reg_tiles := PackedInt32Array()
-		var reg_sums := PackedFloat64Array()
-		reg_tiles.resize(256)
-		reg_sums.resize(256)
-
-		var sea_id: int = ContinentGrid.SEA_ID
-		var lake_id: int = ContinentGrid.LAKE_ID
-		var road_lane: int = ContinentGrid.ROAD_LANE
-		var road_road: int = ContinentGrid.ROAD_ROAD
-		var road_trunk: int = ContinentGrid.ROAD_TRUNK
+		for idx_v in 256:
+			bcost_lut[idx_v] = float(bcost.get(names.get(idx_v, ""), 1.5))
+			hz_lut[idx_v] = float(hz[clampi(idx_v - 1, 0, hz_max_idx)])
+		var reg_tiles := PackedInt32Array(); reg_tiles.resize(256)
+		var reg_sums := PackedFloat64Array(); reg_sums.resize(256)
 		var i: int = 0
 		for y in height:
 			for x in width:
-				if elev_u8:
-					_elev[i] = elev_d[i]
-				elif elev_signed:
-					_elev[i] = elev_d.decode_s16(i << 1)
-				else:
-					_elev[i] = elev_d.decode_u16(i << 1)
-
+				_elev[i] = elev_d[i] if elev_u8 else (elev_d.decode_s16(i << 1) if elev_signed else elev_d.decode_u16(i << 1))
 				var w: float = 0.0
 				var cost_tot: float = 0.0
 				var dan_tot: float = 0.0
 				var haz_tot: float = 0.0
-
-				var b1: int = bio1_d[i]
-				var s1: int = shr1_d[i]
-				if s1 > 0 and b1 != sea_id and b1 != lake_id and b1 != 255:
-					var sf1: float = float(s1)
-					w += sf1
-					cost_tot += sf1 * biome_cost_lut[b1]
-					if has_qi:
-						var d1: int = dan1_d[i]
-						dan_tot += sf1 * float(d1)
-						haz_tot += sf1 * hz_lut[d1]
-
-				var b2: int = bio2_d[i]
-				var s2: int = shr2_d[i]
-				if s2 > 0 and b2 != sea_id and b2 != lake_id and b2 != 255:
-					var sf2: float = float(s2)
-					w += sf2
-					cost_tot += sf2 * biome_cost_lut[b2]
-					if has_qi:
-						var d2: int = dan2_d[i]
-						dan_tot += sf2 * float(d2)
-						haz_tot += sf2 * hz_lut[d2]
-
-				var b3: int = bio3_d[i]
-				var s3: int = shr3_d[i]
-				if s3 > 0 and b3 != sea_id and b3 != lake_id and b3 != 255:
-					var sf3: float = float(s3)
-					w += sf3
-					cost_tot += sf3 * biome_cost_lut[b3]
-					if has_qi:
-						var d3: int = dan3_d[i]
-						dan_tot += sf3 * float(d3)
-						haz_tot += sf3 * hz_lut[d3]
-
-				var c_wild: float
-				if w > 0.0:
-					c_wild = cost_tot / w
-					if has_qi:
-						_danger[i] = clampi(int(floor(dan_tot / w + 0.5)), 1, 4)
-						_hazard[i] = haz_tot / w
-					else:
-						_danger[i] = 1
-						_hazard[i] = hz0
+				for k in 3:
+					var bk: int = bios[k][i]
+					var sk: int = shrs[k][i]
+					if sk > 0 and bk != sea_id and bk != lake_id and bk != 255:
+						var sf: float = float(sk)
+						w += sf
+						cost_tot += sf * bcost_lut[bk]
+						if has_qi:
+							var dk: int = dans[k][i]
+							dan_tot += sf * float(dk)
+							haz_tot += sf * hz_lut[dk]
+				var c_wild: float = cost_tot / w if w > 0.0 else 0.0
+				if not has_qi:
+					_danger[i] = 1
+					_hazard[i] = hz0
+				elif w > 0.0:
+					_danger[i] = clampi(int(floor(dan_tot / w + 0.5)), 1, 4)
+					_hazard[i] = haz_tot / w
 				else:
-					c_wild = 0.0
-					if has_qi:
-						var d0: int = dan1_d[i]
-						_danger[i] = clampi(d0, 1, 4)
-						_hazard[i] = hz_lut[d0]
-					else:
-						_danger[i] = 1
-						_hazard[i] = hz0
-
+					var d0: int = dans[0][i]
+					_danger[i] = clampi(d0, 1, 4)
+					_hazard[i] = hz_lut[d0]
 				var road: int = road_d[i]
 				var main: int = main_d[i]
 				var mode: int = MODE_WILD
 				var c: float = c_wild
 				if road == road_lane:
-					mode = MODE_SEA
-					c = 1.0
+					mode = MODE_SEA; c = 1.0
 				elif road == road_road or road == road_trunk:
-					mode = MODE_ROAD
-					c = 1.0 + share_r * (c_wild - 1.0)
+					mode = MODE_ROAD; c = 1.0 + share_r * (c_wild - 1.0)
 				else:
 					var feat: int = feat_d[i] if feat_u8 else feat_d.decode_u16(i << 1)
 					if (feat & RIVER_BIT) != 0 or main == lake_id:
-						mode = MODE_RIVER   # boats on rivers and lakes (rule 9), so a lake place can be rowed to
-						c = 1.0
+						mode = MODE_RIVER; c = 1.0
 					elif main == sea_id or c_wild <= 0.0:
-						mode = MODE_NONE
-						if place_tile_idx.has(i):   # a lake or island place: its own tile can be stood on
-							mode = MODE_WILD
-							c = maxf(c_wild, 1.0)
+						mode = MODE_WILD if place_tile_idx.has(i) else MODE_NONE
+						c = maxf(c_wild, 1.0) if mode == MODE_WILD else c_wild
 				_mode[i] = mode
 				_cost[i] = c
 				if mode == MODE_WILD:
@@ -291,137 +224,88 @@ func build(gd: GameData) -> void:
 					if rid >= 0 and rid < 256:
 						reg_tiles[rid] += 1
 						reg_sums[rid] += c
-					elif _regions.has(rid):
-						var st: Dictionary = _regions[rid]
+					else:
+						var st: Dictionary = _regions.get(rid, {"tiles": 0, "sum": 0.0})
 						st["tiles"] = int(st["tiles"]) + 1
 						st["sum"] = float(st["sum"]) + c
-					else:
-						_regions[rid] = {"tiles": 1, "sum": c}
+						_regions[rid] = st
 				if mode == MODE_NONE:
 					_ground.set_point_solid(Vector2i(x, y), true)
 				else:
-					# plan rivers at the slower upstream speed; the trip's time is worked out exactly afterwards
-					var spd: float = sp_wild
-					if mode == MODE_ROAD:
-						spd = sp_road
-					elif mode == MODE_RIVER:
-						spd = sp_river_up
-					elif mode == MODE_SEA:
-						spd = sp_sea
-					_ground.set_point_weight_scale(Vector2i(x, y), c / spd / _unit)
+					_ground.set_point_weight_scale(Vector2i(x, y), c / sp_lut[mode] / _unit)
 				i += 1
-
-		for rid in range(256):
-			var cnt: int = reg_tiles[rid]
-			if cnt > 0:
-				_regions[rid] = {"tiles": cnt, "sum": reg_sums[rid]}
+		for rid in 256:
+			if reg_tiles[rid] > 0:
+				_regions[rid] = {"tiles": reg_tiles[rid], "sum": reg_sums[rid]}
 	else:
 		for y in height:
 			for x in width:
 				var i: int = y * width + x
 				_elev[i] = _grid.elevation_m(x, y)
-				_danger[i] = _tile_danger(x, y)
-				_hazard[i] = _tile_hazard(x, y, hz)
+				var stats: Array = _eval_tile_slow(x, y, hz, bcost, names, has_qi)
+				_danger[i] = int(stats[0])
+				_hazard[i] = float(stats[1])
+				var c_wild: float = float(stats[2])
 				var road: int = _grid.road(x, y)
 				var main: int = _grid.main_biome(x, y)
-				var c_wild: float = _wild_cost(x, y, bcost, names)
 				var mode: int = MODE_WILD
 				var c: float = c_wild
-				if road == ContinentGrid.ROAD_LANE:
-					mode = MODE_SEA
-					c = 1.0
-				elif road == ContinentGrid.ROAD_ROAD or road == ContinentGrid.ROAD_TRUNK:
-					mode = MODE_ROAD
-					c = 1.0 + share_r * (c_wild - 1.0)
-				elif _grid.features(x, y) & RIVER_BIT or main == ContinentGrid.LAKE_ID:
-					mode = MODE_RIVER   # boats on rivers and lakes (rule 9), so a lake place can be rowed to
-					c = 1.0
-				elif main == ContinentGrid.SEA_ID or c_wild <= 0.0:
-					mode = MODE_NONE
-					if place_tile_idx.has(i):   # a lake or island place: its own tile can be stood on
-						mode = MODE_WILD
-						c = maxf(c_wild, 1.0)
+				if road == road_lane:
+					mode = MODE_SEA; c = 1.0
+				elif road == road_road or road == road_trunk:
+					mode = MODE_ROAD; c = 1.0 + share_r * (c_wild - 1.0)
+				elif (_grid.features(x, y) & RIVER_BIT) != 0 or main == lake_id:
+					mode = MODE_RIVER; c = 1.0
+				elif main == sea_id or c_wild <= 0.0:
+					mode = MODE_WILD if place_tile_idx.has(i) else MODE_NONE
+					c = maxf(c_wild, 1.0) if mode == MODE_WILD else c_wild
 				_mode[i] = mode
 				_cost[i] = c
 				if mode == MODE_WILD:
 					var rid: int = _grid.region(x, y)
 					var st: Dictionary = _regions.get(rid, {"tiles": 0, "sum": 0.0})
-					st.tiles += 1
-					st.sum += c
+					st.tiles += 1; st.sum += c
 					_regions[rid] = st
 				if mode == MODE_NONE:
 					_ground.set_point_solid(Vector2i(x, y), true)
 				else:
-					# plan rivers at the slower upstream speed; the trip's time is worked out exactly afterwards
-					_ground.set_point_weight_scale(Vector2i(x, y), c / _speed(mode, false) / _unit)
-	_air = AStarGrid2D.new()
-	_air.region = Rect2i(0, 0, width, height)
-	_air.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	_air.update()
+					_ground.set_point_weight_scale(Vector2i(x, y), c / sp_lut[mode] / _unit)
+	_air = _new_astar()
 
 
-## The tile's danger over its land parts by share (Formula C tile_values), 1-4; the largest part for a water tile.
-func _tile_danger(x: int, y: int) -> int:
-	if not _grid.has_qi():
-		return 1
-	var tot: float = 0.0
+func _eval_tile_slow(x: int, y: int, hz: Array, bcost: Dictionary, names: Dictionary, has_qi: bool) -> Array:
 	var w: float = 0.0
+	var cost_tot: float = 0.0
+	var dan_tot: float = 0.0
+	var haz_tot: float = 0.0
+	var hz_max: int = hz.size() - 1
 	for k in 3:
 		var b: int = _grid.value("BIO%d" % (k + 1), x, y)
 		var s: float = float(_grid.value("SHR%d" % (k + 1), x, y))
 		if s <= 0.0 or b == ContinentGrid.SEA_ID or b == ContinentGrid.LAKE_ID or b == 255:
 			continue
-		tot += s * float(_grid.value("DAN%d" % (k + 1), x, y))
 		w += s
-	if w <= 0.0:
-		return clampi(_grid.value("DAN1", x, y), 1, 4)
-	return clampi(int(floor(tot / w + 0.5)), 1, 4)
-
-
-## Formula E's hazard of a tile: its land parts' h[d_p] weighted by share (AC-TM-149: parts at danger 1 and 3, 60/40,
-## give 0.37), the largest part's for a water tile.
-func _tile_hazard(x: int, y: int, hz: Array) -> float:
-	if not _grid.has_qi():
-		return float(hz[0])
-	var tot: float = 0.0
-	var w: float = 0.0
-	for k in 3:
-		var b: int = _grid.value("BIO%d" % (k + 1), x, y)
-		var s: float = float(_grid.value("SHR%d" % (k + 1), x, y))
-		if s <= 0.0 or b == ContinentGrid.SEA_ID or b == ContinentGrid.LAKE_ID or b == 255:
-			continue
-		tot += s * float(hz[clampi(_grid.value("DAN%d" % (k + 1), x, y) - 1, 0, hz.size() - 1)])
-		w += s
-	if w <= 0.0:
-		return float(hz[clampi(_grid.value("DAN1", x, y) - 1, 0, hz.size() - 1)])
-	return tot / w
-
-
-## c_wild of a tile: its land parts' biome costs weighted by share; 0 when it has no land part.
-func _wild_cost(x: int, y: int, bcost: Dictionary, names: Dictionary) -> float:
-	var tot: float = 0.0
-	var w: float = 0.0
-	for k in 3:
-		var b: int = _grid.value("BIO%d" % (k + 1), x, y)
-		var s: float = float(_grid.value("SHR%d" % (k + 1), x, y))
-		if s <= 0.0 or b == ContinentGrid.SEA_ID or b == ContinentGrid.LAKE_ID or b == 255:
-			continue
-		tot += s * float(bcost.get(names.get(b, ""), 1.5))
-		w += s
-	return tot / w if w > 0.0 else 0.0
+		cost_tot += s * float(bcost.get(names.get(b, ""), 1.5))
+		if has_qi:
+			var d: int = _grid.value("DAN%d" % (k + 1), x, y)
+			dan_tot += s * float(d)
+			haz_tot += s * float(hz[clampi(d - 1, 0, hz_max)])
+	var c_wild: float = cost_tot / w if w > 0.0 else 0.0
+	if not has_qi:
+		return [1, float(hz[0]), c_wild]
+	if w > 0.0:
+		return [clampi(int(floor(dan_tot / w + 0.5)), 1, 4), haz_tot / w, c_wild]
+	var d0: int = _grid.value("DAN1", x, y)
+	return [clampi(d0, 1, 4), float(hz[clampi(d0 - 1, 0, hz_max)]), 0.0]
 
 
 func _speed(mode: int, downstream: bool) -> float:
 	var sp: Dictionary = _rules.speed
 	match mode:
-		MODE_ROAD:
-			return float(sp.road)
-		MODE_SEA:
-			return float(sp.sea)
-		MODE_RIVER:
-			return float(sp.river_down) if downstream else float(sp.river_up)
-		_:
-			return float(sp.wilderness)
+		MODE_ROAD: return float(sp.road)
+		MODE_SEA: return float(sp.sea)
+		MODE_RIVER: return float(sp.river_down) if downstream else float(sp.river_up)
+		_: return float(sp.wilderness)
 
 
 ## A region's wilderness for Formula F's search: {tiles, mean_cost} (continent region id).
@@ -488,15 +372,8 @@ func trip(a: Vector2i, b: Vector2i, how: String = "ground", f: float = 1.0, fly_
 		var i: int = t.y * width + t.x
 		var step: float = 1.0 if (p.x == t.x or p.y == t.y) else sqrt(2.0)
 		var mode: int = _mode[i]
-		var dt: float
-		var name: String
-		if how == "flight":
-			dt = step / (fly_speed * f)
-			name = MODE_NAMES[5]
-		else:
-			var down: bool = _elev[i] < _elev[p.y * width + p.x]
-			dt = step * float(_cost[i]) / (_speed(mode, down) * f)
-			name = MODE_NAMES[mode]
+		var dt: float = step / (fly_speed * f) if how == "flight" else step * float(_cost[i]) / (_speed(mode, _elev[i] < _elev[p.y * width + p.x]) * f)
+		var name: String = MODE_NAMES[5] if how == "flight" else MODE_NAMES[mode]
 		total += dt
 		by_mode[name] = float(by_mode.get(name, 0.0)) + dt
 		steps.append({"tile": t, "mode": name, "dt": dt, "danger": int(_danger[i]), "hazard": float(_hazard[i])})
@@ -515,8 +392,7 @@ func stretches(trip_rec: Dictionary) -> Array:
 	for st in trip_rec.get("steps", []):
 		var dt: float = float(st.dt)
 		while dt > 0.0:
-			var room: float = float(cur.season + 1) - acc
-			var take: float = minf(dt, room)
+			var take: float = minf(dt, float(cur.season + 1) - acc)
 			var h: float = float(st.hazard) if st.has("hazard") else float(hz[clampi(int(st.danger) - 1, 0, hz.size() - 1)])
 			cur.sum += h * float(mf.get(str(st.mode), 1.0)) * take
 			var key: String = "%s|%d" % [st.mode, int(st.danger)]

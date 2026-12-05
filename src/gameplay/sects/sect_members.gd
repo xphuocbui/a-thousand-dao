@@ -26,13 +26,11 @@ var _db: WorldDB
 
 
 func _init(gd: GameData, db: WorldDB) -> void:
-	_gd = gd
-	_db = db
+	_gd = gd; _db = db
 
 
 ## sects_members.json.
-func config() -> Dictionary:
-	return _gd.file("sects_members")
+func config() -> Dictionary: return _gd.file("sects_members")
 
 
 ## The (sect, person) record, created at standing 0 and no contribution when absent.
@@ -58,8 +56,7 @@ func contribution(sect_id: String, person_id: String) -> int:
 
 
 ## F10's e for event [param kind] (sects_members.json standing_events).
-func event(kind: String) -> float:
-	return float(config().standing_events.get(kind, 0.0))
+func event(kind: String) -> float: return float(config().standing_events.get(kind, 0.0))
 
 
 ## F10: moves the standing by [param e]: a gain is smoothed by (1 - St / 100) while St >= 0, a fall is taken in
@@ -87,8 +84,7 @@ func recruit_line(sect: Dictionary) -> float:
 
 
 ## Whether the sect treats the person as hostile (standing at or below Quests' hostile_threshold).
-func hostile(sect_id: String, person_id: String) -> bool:
-	return standing(sect_id, person_id) <= float(config().hostile_threshold)
+func hostile(sect_id: String, person_id: String) -> bool: return standing(sect_id, person_id) <= float(config().hostile_threshold)
 
 
 ## Rule 20: whether [param c] may join [param sect] now: no sect yet, at the sect's seat, the realm floor, and standing at
@@ -96,8 +92,7 @@ func hostile(sect_id: String, person_id: String) -> bool:
 func can_join(c: Character, sect: Dictionary) -> Dictionary:
 	var reasons: Array = []
 	if sect.is_empty() or str(sect.get("status", "active")) != "active":
-		reasons.append("there is no such sect")
-		return {"ok": false, "reasons": reasons}
+		return {"ok": false, "reasons": ["there is no such sect"]}
 	if c.sect_id != "":
 		reasons.append("you already belong to a sect (leave it first)")
 	if c.location_id != str(sect.hq_place_id):
@@ -122,8 +117,7 @@ func join(c: Character, sect: Dictionary) -> void:
 
 
 ## How rank [param rank] is shown (sects_members.json rank_names; the id itself when unnamed).
-func rank_name(rank: String) -> String:
-	return str(config().get("rank_names", {}).get(rank, rank))
+func rank_name(rank: String) -> String: return str(config().get("rank_names", {}).get(rank, rank))
 
 
 ## The rank after [param rank] on the ladder, or "" at the top.
@@ -177,19 +171,19 @@ func leave(c: Character, desert: bool) -> Dictionary:
 	if c.sect_id == "":
 		return {"ok": false, "lines": ["You belong to no sect."]}
 	var sect: Dictionary = _db.get_record("sects", c.sect_id)
+	var sname: String = str(sect.get("name", c.sect_id))
 	var lines: Array = []
 	if desert:
 		var d: Dictionary = config().desertion
 		change_standing(c.sect_id, c.id, float(d.fall))
 		var rec: Dictionary = record(c.sect_id, c.id)
 		rec["standing"] = minf(float(rec.standing), float(d.ceiling))
-		lines.append("You desert %s. Its standing with you falls to %.0f: it now treats you as hostile." % [str(sect.get("name", c.sect_id)), float(rec.standing)])
+		lines.append("You desert %s. Its standing with you falls to %.0f: it now treats you as hostile." % [sname, float(rec.standing)])
 	else:
-		lines.append("You leave %s on good terms." % str(sect.get("name", c.sect_id)))
+		lines.append("You leave %s on good terms." % sname)
 	if not sect.is_empty():
 		(sect.members as Array).erase(c.id)
-	c.sect_id = ""
-	c.sect_rank = ""
+	c.sect_id = ""; c.sect_rank = ""
 	return {"ok": true, "lines": lines}
 
 
@@ -202,5 +196,4 @@ func mission_reward(c: Character, cash: int) -> Dictionary:
 	var gain: int = int(roundf(float(config().contribution_per_cash) * float(cash)))
 	var rec: Dictionary = record(c.sect_id, c.id)
 	rec["contribution"] = int(rec.contribution) + gain
-	var d: float = change_standing(c.sect_id, c.id, event("mission"))
-	return {"contribution": gain, "standing": d}
+	return {"contribution": gain, "standing": change_standing(c.sect_id, c.id, event("mission"))}

@@ -27,7 +27,7 @@ static func cfg(gd: GameData) -> Dictionary:
 
 ## Returns the work definition for [param id] (stripping any `:element` suffix), or `{}` if absent.
 static func work(gd: GameData, id: String) -> Dictionary:
-	return cfg(gd).get("works", {}).get(id.get_slice(":", 0), {})   # "qi_channel:hoa": a province's channel per element
+	return cfg(gd).get("works", {}).get(id.get_slice(":", 0), {})
 
 
 ## Formula J: the linh thach a level-[param level] work costs, its materials and its seasons. With [param free_level]
@@ -37,20 +37,22 @@ static func cost(gd: GameData, id: String, level: int, free_level: int = -1) -> 
 	var w: Dictionary = work(gd, id)
 	var seasons: int = int(w.get("seasons_per_level", 0)) * level if str(w.get("kind", "")) == "permanent" else 1
 	var sur: float = pow(float(cfg(gd).get("track_surcharge", 2.0)), float(maxi(0, level - free_level))) if free_level >= 0 else 1.0
-	return {"lt": int(round(float(w.get("cost_lt", 0)) * pow(float(w.get("cost_growth", 2.0)), float(level - 1)) * sur)),
-		"materials": int(w.get("materials_per_level", 0)) * level, "rarity_min": int(w.get("rarity_min", 0)), "seasons": maxi(seasons, 1)}
+	return {
+		"lt": int(round(float(w.get("cost_lt", 0)) * pow(float(w.get("cost_growth", 2.0)), float(level - 1)) * sur)),
+		"materials": int(w.get("materials_per_level", 0)) * level,
+		"rarity_min": int(w.get("rarity_min", 0)),
+		"seasons": maxi(seasons, 1),
+	}
 
 
 ## Formula B's density adds from layers 2 and 1 for [param c] at a place with [param qi]: {l2, l1, lines}.
 ## Pass [param db] and [param place_id] to include Great Project `tu_linh_dai_tran` (`ΔD2u`) and `linh_mach_cu` (`ΔD2p`).
-static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade: int = 0, l1u_arrays: float = 0.0, power_pct: float = 0.0, db: WorldDB = null, place_id: String = "") -> Dictionary:
-	var caps: Dictionary = cfg(gd).get("caps", {})
+static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade: int = 0, l1u_arrays: float = 0.0, _power_pct: float = 0.0, db: WorldDB = null, place_id: String = "") -> Dictionary:
 	var l2p: float = 0.0
 	var l2u: float = float(qi.get("prebuilt", 0.0))
 	var lines: Array = []
 	if l2u > 0.0:
 		lines.append("Layer 2: the ground's own works +%.2f" % l2u)
-	# World Generation rule 16a: a moved seat's founder's array, a permanent layer-2 work; a broken array reads 0
 	var arr: Dictionary = qi.get("seat_array", {})
 	if float(arr.get("density", 0.0)) > 0.0 and not bool(arr.get("broken", false)):
 		l2p += float(arr.density)
@@ -71,34 +73,27 @@ static func density(gd: GameData, qi: Dictionary, c: Character, residence_grade:
 			l2p += float(gp_d.d2p)
 			lines.append("Great Project: %s +%.3f" % [str(gp_d.label), float(gp_d.total)])
 	var l1p: float = 0.0
-	var l1u: float = 0.0
+	var l1u: float = l1u_arrays
 	var mine: Dictionary = qi.get("layer1", {}).get(c.id, {}) if c != null else {}
 	for id in mine:
 		var w: Dictionary = work(gd, str(id))
-		if str(w.get("stat", "")) != "density":
+		if str(w.get("stat", "")) != "density" or bool(mine[id].get("left", false)):
 			continue
-		# Cave Abode rule 9: a dormant work counts for nothing (no ceiling since 2026-11-24)
-		if bool(mine[id].get("left", false)):
-			continue   # Cave Abode rule 10: a left home's works count for nothing
 		var v: float = float(w.per_level) * float(CaveAbode.eff_level(gd, qi, c.id, "w:%s" % id, int(mine[id].level), 0))
 		if str(w.kind) == "permanent":
 			l1p += v
 		else:
 			l1u += v
-	l1u += l1u_arrays   # Travel & Map rule 32: the standing arrays (Tu Linh) are layer-1 upkept density
 	var furnish: float = 0.0
 	if residence_grade > 0:
 		furnish = float(cfg(gd).get("furnish_per_grade", 0.05)) * float(residence_grade)
 		lines.append("Layer 1: residence grade %d furnishing" % residence_grade)
-	var l2: float = l2p + l2u   # Travel & Map Formula B: layer 2 uncapped (user decision 2026-11-24)
-	var l1: float = l1p + l1u + furnish   # Travel & Map Formula B: layer 1 uncapped too (user decision 2026-11-24)
-	return {"l2": l2, "l1": l1, "lines": lines}
+	return {"l2": l2p + l2u, "l1": l1p + l1u + furnish, "lines": lines}
 
 
 ## Formula B's match gains from the share works of layers 2 and 1 for [param c] (each layer within its share and
 ## match caps). Pass [param db] and [param place_id] to include `linh_mach_cu` vein element share push `Δs_2`.
 static func match_gain(gd: GameData, qi: Dictionary, c: Character, db: WorldDB = null, place_id: String = "") -> float:
-	var caps: Dictionary = cfg(gd).get("caps", {})
 	var mcfg: Dictionary = gd.file(LandQi.DATA_FILE).get("match", {})
 	var k: float = float(mcfg.get("match_gain", 1.0))
 	var unowned: float = float(mcfg.get("match_unowned_rate", 0.5))
@@ -108,11 +103,9 @@ static func match_gain(gd: GameData, qi: Dictionary, c: Character, db: WorldDB =
 		var works: Dictionary = qi.get("layer2", {}) if layer == 2 else (qi.get("layer1", {}).get(c.id, {}) if c != null else {})
 		for id in works:
 			var w: Dictionary = work(gd, str(id))
-			if str(w.get("stat", "")) != "share":
+			if str(w.get("stat", "")) != "share" or (layer == 1 and bool(works[id].get("left", false))):
 				continue
 			var e: String = str(works[id].get("element", ""))
-			if layer == 1 and bool(works[id].get("left", false)):
-				continue
 			var lv: int = int(works[id].level) if layer == 2 else CaveAbode.eff_level(gd, qi, c.id, "w:%s" % id, int(works[id].level), 0)
 			pushes[e] = float(pushes.get(e, 0.0)) + float(w.per_level) * float(lv)
 		if layer == 2 and db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0:
@@ -120,34 +113,27 @@ static func match_gain(gd: GameData, qi: Dictionary, c: Character, db: WorldDB =
 			if float(gp_p.push) > 0.0 and str(gp_p.element) != "":
 				var ge: String = str(gp_p.element)
 				pushes[ge] = float(pushes.get(ge, 0.0)) + float(gp_p.push)
-		var cap_s: float = INF   # layers 2 and 1 uncapped (2026-11-24)
-		var sum: float = 0.0
 		for e in pushes:
 			var p: float = c.linh_can.purity(str(e))
 			if p <= 0.0:
 				continue
 			var owned: bool = c.linh_can.elements.has(str(e)) or c.linh_can.variants.has(str(e))
-			sum += k * (1.0 if owned else unowned) * p / 100.0 * minf(cap_s, float(pushes[e])) / 100.0
-		gain += sum
+			gain += k * (1.0 if owned else unowned) * p / 100.0 * float(pushes[e]) / 100.0
 	return gain
 
 
 ## A site's production from its works (Formula H's G_f - 1): permanent plus upkept, no caps (user decision 2026-11-24).
 static func production_gain(gd: GameData, qi: Dictionary) -> float:
-	var perm: float = 0.0
-	var up: float = 0.0
+	var tot: float = 0.0
 	for id in qi.get("layer2", {}):
 		var w: Dictionary = work(gd, str(id))
 		if str(w.get("stat", "")) == "production":
-			if str(w.kind) == "permanent":
-				perm += float(w.per_level) * float(qi.layer2[id].level)
-			else:
-				up += float(w.per_level) * float(qi.layer2[id].level)
-	return perm + up
+			tot += float(w.per_level) * float(qi.layer2[id].level)
+	return tot
 
 
 ## Whether [param c] may build layer-2 works at [param place]: they hold it (their own abode) or lead its holder.
-static func holds(db: WorldDB, c: Character, place: Dictionary) -> bool:
+static func holds(_db: WorldDB, c: Character, place: Dictionary) -> bool:
 	if str(place.get("owner_id", "")) == c.id:
 		return true
 	var holder: String = str(place.get("holder", place.get("sect_id", "")))
@@ -183,18 +169,16 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 			place.qi.layer1[c.id] = {}
 		store = place.qi.layer1[c.id]
 	var cur: int = int(store.get(id, {}).get("level", 0))
-	if int(w.get("max", 0)) > 0 and cur >= int(w.max):   # no work has a highest level since 2026-11-24 (data keeps none)
+	if int(w.get("max", 0)) > 0 and cur >= int(w.max):
 		return {"ok": false, "lines": ["%s is at its highest level (%d)." % [w.name, int(w.max)]]}
 	var lv: int = cur + 1
-	if layer == 1:   # Cave Abode rules 3 and 7: a free slot for a new work, and the level ceiling
+	if layer == 1:
 		var ok: Dictionary = CaveAbode.can_raise(gd, place.qi, c, "w:%s" % id, lv, 0)
 		if not bool(ok.ok):
 			return {"ok": false, "lines": ["Cannot build %s: %s." % [w.name, ok.reason]]}
-	var free: int = -1
-	if layer == 2 and str(place.get("owner_id", "")) != c.id and c.sect_id != "":   # a sect leader builds at the sect's price
-		free = SectWorks.free_level(gd, db, db.get_record("sects", c.sect_id), id)
+	var free: int = SectWorks.free_level(gd, db, db.get_record("sects", c.sect_id), id) if (layer == 2 and str(place.get("owner_id", "")) != c.id and c.sect_id != "") else -1
 	var price: Dictionary = cost(gd, id, lv, free)
-	if layer == 1:   # Cave Abode F3: the grade prices levels above its free level
+	if layer == 1:
 		var hr: Dictionary = CaveAbode.home_rec(place.qi, c.id)
 		if not hr.is_empty():
 			price["lt"] = int(round(float(price.lt) * CaveAbode.price_mult(gd, CaveAbode.grade_of(hr), lv)))
@@ -205,17 +189,13 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 	var mats: Array = db.items_of(c.id).filter(func(it):
 		if str(it.get("kind", "")) != "material" or str(it.get("template", "")) == "linh_thach_khoang":
 			return false
-		if bool(it.get("bound", false)) or bool(it.get("reserved", false)):
-			return false
-		if int(it.get("rarity", _rarity(gd, it))) < int(price.rarity_min):
+		if bool(it.get("bound", false)) or bool(it.get("reserved", false)) or int(it.get("rarity", _rarity(gd, it))) < int(price.rarity_min):
 			return false
 		var it_el: String = _element(gd, it)
 		if str(w.stat) == "share":
 			return it_el == element
 		if not mat_elems.is_empty() or not mat_rkinds.is_empty():
-			var el_ok: bool = not mat_elems.is_empty() and mat_elems.has(it_el)
-			var rk_ok: bool = not mat_rkinds.is_empty() and mat_rkinds.has(_resource_kind(gd, it))
-			return el_ok or rk_ok
+			return (not mat_elems.is_empty() and mat_elems.has(it_el)) or (not mat_rkinds.is_empty() and mat_rkinds.has(_resource_kind(gd, it)))
 		return true
 	)
 	var have: int = 0
@@ -244,10 +224,8 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 			db.remove("items", str(m.id))
 	if int(price.lt) > 0:
 		MoneyLedger.player_pay(db, c, "", int(price.lt), "burn_craft")
-	var entry: Dictionary = store.get(id, {})   # merged, so a work's other fields survive a raise
-	entry["level"] = lv
-	entry["unpaid"] = 0
-	entry["element"] = element
+	var entry: Dictionary = store.get(id, {})
+	entry["level"] = lv; entry["unpaid"] = 0; entry["element"] = element
 	store[id] = entry
 	if layer == 1:
 		CaveAbode.reconcile(gd, place.qi, c)
@@ -262,19 +240,15 @@ static func _rarity(gd: GameData, item: Dictionary) -> int:
 
 
 static func _element(gd: GameData, item: Dictionary) -> String:
-	if item.has("element"):
-		return str(item.get("element", ""))
-	return str(gd.material(str(item.get("template", ""))).get("element", ""))
+	return str(item.get("element", "")) if item.has("element") else str(gd.material(str(item.get("template", ""))).get("element", ""))
 
 
 static func _resource_kind(gd: GameData, item: Dictionary) -> String:
-	if item.has("resource_kind") and str(item.get("resource_kind", "")) != "":
+	if str(item.get("resource_kind", "")) != "":
 		return str(item.get("resource_kind", ""))
 	var tpl: String = str(item.get("template", ""))
-	var mat: Dictionary = gd.material(tpl)
-	if not mat.is_empty() and str(mat.get("resource_kind", "")) != "":
-		return str(mat.get("resource_kind", ""))
-	return str(gd.file(MapProduction.DATA_FILE).get("resource_kind", {}).get(tpl, "ore"))
+	var rk: String = str(gd.material(tpl).get("resource_kind", ""))
+	return rk if rk != "" else str(gd.file(MapProduction.DATA_FILE).get("resource_kind", {}).get(tpl, "ore"))
 
 
 ## Formula J upkeep for [param c]'s upkept works (layer 1 at home, layer 2 at places they hold) for one season,
@@ -290,23 +264,21 @@ static func upkeep(gd: GameData, db: WorldDB, c: Character) -> Array:
 		if qi.has("layer2") and holds(db, c, p):
 			sets.append([2, qi.layer2])
 		for pair in sets:
+			var layer: int = int(pair[0])
 			var works: Dictionary = pair[1]
 			for id in works.keys():
 				var w: Dictionary = work(gd, str(id))
 				if str(w.get("kind", "")) != "upkept" or str(works[id].get("by", "")) == ProvinceBuildings.BY:
-					continue   # a province building is billed to its province's payer (ProvinceBuildings), not here
+					continue
 				var lv_b: int = int(works[id].level)
-				if int(pair[0]) == 1:   # Cave Abode rule 9: a dormant work costs nothing and does not fade; one above
-					lv_b = CaveAbode.eff_level(gd, qi, c.id, "w:%s" % id, lv_b, 0)   # a dormant work is not billed
+				if layer == 1:
+					lv_b = CaveAbode.eff_level(gd, qi, c.id, "w:%s" % id, lv_b, 0)
 					if lv_b <= 0:
 						continue
-				var per: float = float(w.get("upkeep", 0))
-				if w.has("upkeep_site_frac") and p.has("site"):
-					per = float(w.upkeep_site_frac) * float(p.site.base_output)
-				var raw_bill: float = snappedf(per * float(lv_b) * ((1.0 - cut) if int(pair[0]) == 1 else 1.0), 0.000001)
+				var per: float = float(w.upkeep_site_frac) * float(p.site.base_output) if (w.has("upkeep_site_frac") and p.has("site")) else float(w.get("upkeep", 0))
+				var raw_bill: float = snappedf(per * float(lv_b) * ((1.0 - cut) if layer == 1 else 1.0), 0.000001)
 				var bill: int = maxi(1, int(ceil(raw_bill))) if raw_bill > 0.0 else 0
-				var left: bool = int(pair[0]) == 1 and bool(works[id].get("left", false))   # Cave Abode rule 10: a home
-				if not left and c.linh_thach >= bill:   # left behind is not billed: its upkept works fade
+				if not (layer == 1 and bool(works[id].get("left", false))) and c.linh_thach >= bill:
 					if bill > 0:
 						MoneyLedger.player_pay(db, c, "", bill, "burn_craft")
 					works[id]["unpaid"] = 0

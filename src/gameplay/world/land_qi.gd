@@ -20,6 +20,13 @@ const DATA_FILE := "world_map"
 const CONTINENT_FILE := "world_continent"
 
 
+static func _elem_q(lc: LinhCan, es: String, unowned: float) -> float:
+	var p: float = lc.purity(es)
+	if p <= 0.0:
+		return 0.0
+	return (1.0 if (lc.elements.has(es) or lc.variants.has(es)) else unowned) * p / 100.0
+
+
 ## Formula A's land match of [param c] on ground with [param qi] ({shares, variants}); 1.0 when qi is empty.
 ## Pass [param db] and [param place_id] to include Layer-2 Great Project element share push (`linh_mach_cu`).
 static func land_match(c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> Breakdown:
@@ -30,33 +37,25 @@ static func land_match(c: Character, gd: GameData, qi: Dictionary, db: WorldDB =
 	var cfg: Dictionary = gd.file(DATA_FILE).get("match", {})
 	var mu: Dictionary = gd.file(CONTINENT_FILE).get("mu", {})
 	var k: float = float(cfg.get("match_gain", 1.0))
-	var floor_v: float = float(cfg.get("match_land_min", 0.8))
 	var unowned: float = float(cfg.get("match_unowned_rate", 0.5))
-	var sum: float = 0.0
 	var shares: Dictionary = qi.get("shares", {})
 	var variants: Dictionary = qi.get("variants", {})
+	var sum: float = 0.0
 	for e in mu:
-		var p: float = c.linh_can.purity(str(e))
-		if p <= 0.0:
-			continue
-		var owned: bool = c.linh_can.elements.has(str(e)) or c.linh_can.variants.has(str(e))
-		var q: float = (1.0 if owned else unowned) * p / 100.0
-		var s: float = float(shares.get(e, variants.get(e, 0.0)))
-		sum += q * (s / 100.0 - float(mu[e]))
+		var q: float = _elem_q(c.linh_can, str(e), unowned)
+		if q > 0.0:
+			sum += q * (float(shares.get(e, variants.get(e, 0.0))) / 100.0 - float(mu[e]))
 	b.base("Land", 1.0)
 	b.add("Elements of the ground (Formula A)", k * sum)
-	b.clamp_to(floor_v, INF)
-	# Formula B, layer 3: an active blessed land or secret pushes shares (not renormalised), its gain capped at m3
+	b.clamp_to(float(cfg.get("match_land_min", 0.8)), INF)
 	var l3: float = 0.0
 	var cs3: float = float(cfg.get("share_cap_l3", 80))
 	var names: PackedStringArray = []
 	for item in active_layer3(qi):
 		for e in item.get("push", {}):
-			var p: float = c.linh_can.purity(str(e))
-			if p <= 0.0:
-				continue
-			var owned: bool = c.linh_can.elements.has(str(e)) or c.linh_can.variants.has(str(e))
-			l3 += k * (1.0 if owned else unowned) * p / 100.0 * minf(cs3, float(item.push[e])) / 100.0
+			var q: float = _elem_q(c.linh_can, str(e), unowned)
+			if q > 0.0:
+				l3 += k * q * minf(cs3, float(item.push[e])) / 100.0
 		names.append(str(item.name))
 	if l3 > 0.0:
 		b.add("Layer 3: %s (Formula B)" % ", ".join(names), minf(float(cfg.get("match_cap_l3", 0.3)), l3))
@@ -75,24 +74,16 @@ static func land_match_total(c: Character, gd: GameData, qi: Dictionary, db: Wor
 	var cfg: Dictionary = gd.file(DATA_FILE).get("match", {})
 	var mu: Dictionary = gd.file(CONTINENT_FILE).get("mu", {})
 	var k: float = float(cfg.get("match_gain", 1.0))
-	var floor_v: float = float(cfg.get("match_land_min", 0.8))
 	var unowned: float = float(cfg.get("match_unowned_rate", 0.5))
 	var lc: LinhCan = c.linh_can
-	var lc_el: Dictionary = lc.elements
-	var lc_var: Dictionary = lc.variants
-	var sum: float = 0.0
 	var shares: Dictionary = qi.get("shares", {})
 	var variants: Dictionary = qi.get("variants", {})
+	var sum: float = 0.0
 	for e in mu:
-		var es: String = str(e)
-		var p: float = lc.purity(es)
-		if p <= 0.0:
-			continue
-		var owned: bool = lc_el.has(es) or lc_var.has(es)
-		var q: float = (1.0 if owned else unowned) * p / 100.0
-		var s: float = float(shares.get(e, variants.get(e, 0.0)))
-		sum += q * (s / 100.0 - float(mu[e]))
-	var total: float = maxf(floor_v, 1.0 + k * sum)
+		var q: float = _elem_q(lc, str(e), unowned)
+		if q > 0.0:
+			sum += q * (float(shares.get(e, variants.get(e, 0.0))) / 100.0 - float(mu[e]))
+	var total: float = maxf(float(cfg.get("match_land_min", 0.8)), 1.0 + k * sum)
 	if qi.has("layer3"):
 		var l3: float = 0.0
 		var cs3: float = float(cfg.get("share_cap_l3", 80))
@@ -101,14 +92,10 @@ static func land_match_total(c: Character, gd: GameData, qi: Dictionary, db: Wor
 				continue
 			var push_v: Variant = item.get("push", null)
 			if push_v is Dictionary:
-				var push_d: Dictionary = push_v as Dictionary
-				for e in push_d:
-					var es: String = str(e)
-					var p: float = lc.purity(es)
-					if p <= 0.0:
-						continue
-					var owned: bool = lc_el.has(es) or lc_var.has(es)
-					l3 += k * (1.0 if owned else unowned) * p / 100.0 * minf(cs3, float(push_d[e])) / 100.0
+				for e in push_v as Dictionary:
+					var q: float = _elem_q(lc, str(e), unowned)
+					if q > 0.0:
+						l3 += k * q * minf(cs3, float((push_v as Dictionary)[e])) / 100.0
 		if l3 > 0.0:
 			total += minf(float(cfg.get("match_cap_l3", 0.3)), l3)
 	if qi.has("layer2") or qi.has("layer1") or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0):
@@ -123,32 +110,23 @@ static func land_match_total(c: Character, gd: GameData, qi: Dictionary, db: Wor
 static func prepare_match_context(c: Character, gd: GameData) -> Dictionary:
 	var cfg: Dictionary = gd.file(DATA_FILE).get("match", {})
 	var mu: Dictionary = gd.file(CONTINENT_FILE).get("mu", {})
-	var k: float = float(cfg.get("match_gain", 1.0))
-	var floor_v: float = float(cfg.get("match_land_min", 0.8))
 	var unowned: float = float(cfg.get("match_unowned_rate", 0.5))
-	var cs3: float = float(cfg.get("share_cap_l3", 80))
-	var mcap3: float = float(cfg.get("match_cap_l3", 0.3))
-	var stack_min: float = float(cfg.get("match_stack_min", 0.8))
-	var lc: LinhCan = c.linh_can
-	var lc_el: Dictionary = lc.elements
-	var lc_var: Dictionary = lc.variants
 	var elems := PackedStringArray()
 	var qs := PackedFloat64Array()
 	var mus := PackedFloat64Array()
-	var q_by_el: Dictionary = {}
+	var q_by_el := {}
 	for e in mu:
 		var es: String = str(e)
-		var p: float = lc.purity(es)
-		if p <= 0.0:
-			continue
-		var owned: bool = lc_el.has(es) or lc_var.has(es)
-		var q: float = (1.0 if owned else unowned) * p / 100.0
-		elems.append(es)
-		qs.append(q)
-		mus.append(float(mu[e]))
-		q_by_el[es] = q
+		var q: float = _elem_q(c.linh_can, es, unowned)
+		if q > 0.0:
+			elems.append(es)
+			qs.append(q)
+			mus.append(float(mu[e]))
+			q_by_el[es] = q
 	return {
-		"k": k, "floor_v": floor_v, "unowned": unowned, "cs3": cs3, "mcap3": mcap3, "stack_min": stack_min,
+		"k": float(cfg.get("match_gain", 1.0)), "floor_v": float(cfg.get("match_land_min", 0.8)),
+		"unowned": unowned, "cs3": float(cfg.get("share_cap_l3", 80)),
+		"mcap3": float(cfg.get("match_cap_l3", 0.3)), "stack_min": float(cfg.get("match_stack_min", 0.8)),
 		"elems": elems, "qs": qs, "mus": mus, "q_by_el": q_by_el,
 	}
 
@@ -166,8 +144,7 @@ static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi
 	var sum: float = 0.0
 	for i in elems.size():
 		var e: String = elems[i]
-		var s: float = float(shares[e]) if shares.has(e) else float(variants.get(e, 0.0))
-		sum += qs[i] * (s / 100.0 - mus[i])
+		sum += qs[i] * ((float(shares[e]) if shares.has(e) else float(variants.get(e, 0.0))) / 100.0 - mus[i])
 	var k: float = float(ctx.k)
 	var total: float = maxf(float(ctx.floor_v), 1.0 + k * sum)
 	if qi.has("layer3"):
@@ -181,18 +158,12 @@ static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi
 				continue
 			var push_v: Variant = item.get("push", null)
 			if push_v is Dictionary:
-				var push_d: Dictionary = push_v as Dictionary
-				for e in push_d:
+				for e in push_v as Dictionary:
 					var es: String = str(e)
 					var qv: Variant = q_by_el.get(es)
-					if qv != null:
-						l3 += k * float(qv) * minf(cs3, float(push_d[e])) / 100.0
-					else:
-						var p: float = lc.purity(es)
-						if p <= 0.0:
-							continue
-						var owned: bool = lc.elements.has(es) or lc.variants.has(es)
-						l3 += k * (1.0 if owned else unowned) * p / 100.0 * minf(cs3, float(push_d[e])) / 100.0
+					var q: float = float(qv) if qv != null else _elem_q(lc, es, unowned)
+					if q > 0.0:
+						l3 += k * q * minf(cs3, float((push_v as Dictionary)[e])) / 100.0
 		if l3 > 0.0:
 			total += minf(float(ctx.mcap3), l3)
 	if qi.has("layer2") or qi.has("layer1") or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0):
@@ -211,13 +182,14 @@ static func stacked_density(gd: GameData, c: Character, qi: Dictionary, d4: floa
 	var lines: Array = []
 	var l3: float = layer3_density(gd, qi) if not qi.is_empty() else 0.0
 	var grade: int = int(qi.get("residences", {}).get(c.id if c != null else "", {}).get("grade", 0))
-	var w: Dictionary = MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id) if (not qi.is_empty() or (db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0)) else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
+	var has_gp: bool = db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0
+	var w: Dictionary = MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id) if (not qi.is_empty() or has_gp) else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
 	var cap: float = INF
 	var cap_lift: float = 0.0
 	var cap_lift_label: String = ""
 	if bool(qi.get("settled", false)):
 		cap = float(MapWorks.cfg(gd).get("settled_density_cap", 1.8))
-		if db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0:
+		if has_gp:
 			var sl: Dictionary = GreatProjects.settled_cap_lift(gd, db, place_id)
 			if bool(sl.active):
 				cap_lift = float(sl.lift)
@@ -229,9 +201,8 @@ static func stacked_density(gd: GameData, c: Character, qi: Dictionary, d4: floa
 	if float(w.l2) > 0.0:
 		lines.append("layer 2 +%.2f" % float(w.l2))
 	for wl in Array(w.get("lines", [])):
-		var ws: String = str(wl)
-		if ws.begins_with("Great Project"):
-			lines.append(ws)
+		if str(wl).begins_with("Great Project"):
+			lines.append(str(wl))
 	if float(w.l1) > 0.0:
 		lines.append("layer 1 +%.2f" % float(w.l1))
 	if cap_lift > 0.0:

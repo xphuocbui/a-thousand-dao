@@ -55,49 +55,43 @@ static func effective_level(gd: GameData, db: WorldDB, sect: Dictionary, track: 
 	return level_of(gd, track, own + float(_cfg(gd).w_v) * vass)
 
 
+static func _free_minor(lvs: Dictionary) -> Dictionary:
+	var out := {}
+	for tr in TRACKS:
+		out[tr] = int(ceil(float(lvs.get(tr, 0)) * 0.5 - 1e-9))
+	return out
+
+
+static func _free_great(inv: Dictionary, vass: Array, c0: Dictionary, gm1: float, inv_lg: float, wv: float) -> Dictionary:
+	var out := {}
+	for i in 4:
+		var tr: String = TRACKS[i]
+		var t: float = log(1.0 + gm1 * maxf(0.0, float(inv.get(tr, 0.0)) + wv * float(vass[i])) / float(c0[tr])) * inv_lg
+		out[tr] = int(ceil(t * 0.5 - 1e-9))
+	return out
+
+
 ## F1/F2 batch helper: computes free_level = ceil(effective_level / 2) for all 4 tracks in ONE scan.
 static func free_levels_all(gd: GameData, db: WorldDB, sect: Dictionary) -> Dictionary:
-	var inv: Dictionary = sect.get("invested", {})
-	var lvs: Dictionary = sect.get("levels", {})
 	if str(sect.get("kind", "")) != "great":
-		return {
-			"holdings": int(ceil(float(lvs.get("holdings", 0)) * 0.5 - 1e-9)),
-			"institutions": int(ceil(float(lvs.get("institutions", 0)) * 0.5 - 1e-9)),
-			"military": int(ceil(float(lvs.get("military", 0)) * 0.5 - 1e-9)),
-			"trade": int(ceil(float(lvs.get("trade", 0)) * 0.5 - 1e-9)),
-		}
+		return _free_minor(sect.get("levels", {}))
 	var c: Dictionary = _cfg(gd)
 	var g: float = float(c.g)
-	var gm1: float = g - 1.0
-	var inv_lg: float = 1.0 / log(g)
-	var c0: Dictionary = c.c0
-	var wv: float = float(c.w_v)
 	var sid: String = str(sect.id)
-	var vh: float = 0.0; var vi: float = 0.0; var vm: float = 0.0; var vt: float = 0.0
+	var vass := [0.0, 0.0, 0.0, 0.0]
 	for s in db.all("sects"):
 		if str(s.get("lord_id", "")) == sid and str(s.get("status", "")) == "active":
 			var sinv: Dictionary = s.get("invested", {})
-			vh += float(sinv.get("holdings", 0.0))
-			vi += float(sinv.get("institutions", 0.0))
-			vm += float(sinv.get("military", 0.0))
-			vt += float(sinv.get("trade", 0.0))
-	var th: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("holdings", 0.0)) + wv * vh) / float(c0["holdings"])) * inv_lg
-	var ti: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("institutions", 0.0)) + wv * vi) / float(c0["institutions"])) * inv_lg
-	var tm: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("military", 0.0)) + wv * vm) / float(c0["military"])) * inv_lg
-	var tt: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("trade", 0.0)) + wv * vt) / float(c0["trade"])) * inv_lg
-	return {
-		"holdings": int(ceil(th * 0.5 - 1e-9)),
-		"institutions": int(ceil(ti * 0.5 - 1e-9)),
-		"military": int(ceil(tm * 0.5 - 1e-9)),
-		"trade": int(ceil(tt * 0.5 - 1e-9)),
-	}
+			for i in 4:
+				vass[i] = float(vass[i]) + float(sinv.get(TRACKS[i], 0.0))
+	return _free_great(sect.get("invested", {}), vass, c.c0, g - 1.0, 1.0 / log(g), float(c.w_v))
 
 
 ## F1/F2 world-wide batch helper: computes `free_levels_all` for EVERY active sect in ONE O(S) pass
 ## (eliminating the O(G x S) per-great-sect vassal scan inside WorldMoney._treasury_rule -> SectWorks.build_best).
 static func free_levels_by_sect(gd: GameData, db: WorldDB) -> Dictionary:
 	var all_sects: Array = db.all("sects")
-	var vass_by_lord: Dictionary = {}   # lord_id -> [vh, vi, vm, vt]
+	var vass_by_lord := {}
 	for s: Dictionary in all_sects:
 		if str(s.get("status", "")) != "active":
 			continue
@@ -105,60 +99,23 @@ static func free_levels_by_sect(gd: GameData, db: WorldDB) -> Dictionary:
 		if lid == "":
 			continue
 		var sinv: Dictionary = s.get("invested", {})
-		var acc_v: Variant = vass_by_lord.get(lid)
-		if acc_v == null:
-			vass_by_lord[lid] = [
-				float(sinv.get("holdings", 0.0)),
-				float(sinv.get("institutions", 0.0)),
-				float(sinv.get("military", 0.0)),
-				float(sinv.get("trade", 0.0)),
-			]
-		else:
-			var acc: Array = acc_v as Array
-			acc[0] = float(acc[0]) + float(sinv.get("holdings", 0.0))
-			acc[1] = float(acc[1]) + float(sinv.get("institutions", 0.0))
-			acc[2] = float(acc[2]) + float(sinv.get("military", 0.0))
-			acc[3] = float(acc[3]) + float(sinv.get("trade", 0.0))
+		var acc: Array = vass_by_lord.get(lid, [0.0, 0.0, 0.0, 0.0])
+		for i in 4:
+			acc[i] = float(acc[i]) + float(sinv.get(TRACKS[i], 0.0))
+		vass_by_lord[lid] = acc
 	var c: Dictionary = _cfg(gd)
 	var g: float = float(c.g)
 	var gm1: float = g - 1.0
 	var inv_lg: float = 1.0 / log(g)
 	var c0: Dictionary = c.c0
-	var c0_h: float = float(c0["holdings"])
-	var c0_i: float = float(c0["institutions"])
-	var c0_m: float = float(c0["military"])
-	var c0_t: float = float(c0["trade"])
 	var wv: float = float(c.w_v)
-	var out: Dictionary = {}
+	var zeros := [0.0, 0.0, 0.0, 0.0]
+	var out := {}
 	for s: Dictionary in all_sects:
 		if str(s.get("status", "")) != "active":
 			continue
 		var sid: String = str(s.id)
-		if str(s.get("kind", "")) != "great":
-			var lvs: Dictionary = s.get("levels", {})
-			out[sid] = {
-				"holdings": int(ceil(float(lvs.get("holdings", 0)) * 0.5 - 1e-9)),
-				"institutions": int(ceil(float(lvs.get("institutions", 0)) * 0.5 - 1e-9)),
-				"military": int(ceil(float(lvs.get("military", 0)) * 0.5 - 1e-9)),
-				"trade": int(ceil(float(lvs.get("trade", 0)) * 0.5 - 1e-9)),
-			}
-		else:
-			var inv: Dictionary = s.get("invested", {})
-			var vh: float = 0.0; var vi: float = 0.0; var vm: float = 0.0; var vt: float = 0.0
-			var va_v: Variant = vass_by_lord.get(sid)
-			if va_v is Array:
-				var va: Array = va_v as Array
-				vh = float(va[0]); vi = float(va[1]); vm = float(va[2]); vt = float(va[3])
-			var th: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("holdings", 0.0)) + wv * vh) / c0_h) * inv_lg
-			var ti: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("institutions", 0.0)) + wv * vi) / c0_i) * inv_lg
-			var tm: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("military", 0.0)) + wv * vm) / c0_m) * inv_lg
-			var tt: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("trade", 0.0)) + wv * vt) / c0_t) * inv_lg
-			out[sid] = {
-				"holdings": int(ceil(th * 0.5 - 1e-9)),
-				"institutions": int(ceil(ti * 0.5 - 1e-9)),
-				"military": int(ceil(tm * 0.5 - 1e-9)),
-				"trade": int(ceil(tt * 0.5 - 1e-9)),
-			}
+		out[sid] = _free_great(s.get("invested", {}), vass_by_lord.get(sid, zeros), c0, gm1, inv_lg, wv) if str(s.get("kind", "")) == "great" else _free_minor(s.get("levels", {}))
 	return out
 
 
@@ -183,16 +140,19 @@ static func upkeep(gd: GameData, sect: Dictionary) -> float:
 
 ## Once at world generation: each sect's investment is what its authored levels cost (F1), so the levels are its own.
 static func seed_investment(gd: GameData, db: WorldDB) -> void:
+	var u: float = float(_cfg(gd).u)
+	var def_dials: Dictionary = gd.file("sects_members").get("default_dials", {})
 	for s in db.all("sects"):
 		var inv := {}
+		var sp := {}
 		for tr in TRACKS:
-			inv[tr] = total_cost(gd, tr, float(s.get("levels", {}).get(tr, 0)))
+			var c_val: float = total_cost(gd, tr, float(s.get("levels", {}).get(tr, 0)))
+			inv[tr] = c_val
+			sp[tr] = u * c_val
 		s["invested"] = inv
-		s["spend"] = {}
-		for tr in TRACKS:   # last season's track spending (Regional Economy Formula C): upkeep at the start
-			s.spend[tr] = float(_cfg(gd).u) * float(inv[tr])
+		s["spend"] = sp
 		if not s.has("dials"):
-			s["dials"] = Dictionary(gd.file("sects_members").get("default_dials", {})).duplicate()
+			s["dials"] = def_dials.duplicate()
 
 
 ## F19: the track a season's investment goes to.
@@ -206,41 +166,38 @@ static func invest_track(gd: GameData, sect: Dictionary, first_track: String = "
 	var total: float = 0.0
 	for tr in TRACKS:
 		total += float(inv.get(tr, 0.0))
+	if total <= 0.0 and TRACKS.has(first_track):
+		return first_track
 	var war: int = int(sect.get("dials", {}).get("war_readiness", 2))
 	var mil: float = clampf(float(c.mix_military_base) + float(c.mix_military_step) * (war - 2), float(c.mix_military_min), float(c.mix_military_max))
 	var rest: Dictionary = c.mix_rest
 	var rest_sum: float = 0.0
 	for tr in rest:
 		rest_sum += float(rest[tr])
-	if total <= 0.0 and TRACKS.has(first_track):
-		return first_track
-	var best_d: float = -INF
-	var dd0: float = 0.0; var dd1: float = 0.0; var dd2: float = 0.0; var dd3: float = 0.0
 	var inv_rest: float = (1.0 - mil) / maxf(rest_sum, 1e-9)
-	var inv_tot: float = (1.0 / total) if total > 0.0 else 0.0
-	dd0 = inv_rest * float(rest.get("holdings", 0.0)) - float(inv.get("holdings", 0.0)) * inv_tot
-	dd1 = inv_rest * float(rest.get("institutions", 0.0)) - float(inv.get("institutions", 0.0)) * inv_tot
-	dd2 = mil - float(inv.get("military", 0.0)) * inv_tot
-	dd3 = inv_rest * float(rest.get("trade", 0.0)) - float(inv.get("trade", 0.0)) * inv_tot
-	best_d = maxf(maxf(dd0, dd1), maxf(dd2, dd3))
-	var bar_d: float = best_d - 1e-9
+	var inv_tot: float = 1.0 / total if total > 0.0 else 0.0
+	var dds := PackedFloat64Array([
+		inv_rest * float(rest.get("holdings", 0.0)) - float(inv.get("holdings", 0.0)) * inv_tot,
+		inv_rest * float(rest.get("institutions", 0.0)) - float(inv.get("institutions", 0.0)) * inv_tot,
+		mil - float(inv.get("military", 0.0)) * inv_tot,
+		inv_rest * float(rest.get("trade", 0.0)) - float(inv.get("trade", 0.0)) * inv_tot,
+	])
+	var bar_d: float = maxf(maxf(dds[0], dds[1]), maxf(dds[2], dds[3])) - 1e-9
 	var tied: Array = []
-	if dd0 >= bar_d: tied.append("holdings")
-	if dd1 >= bar_d: tied.append("institutions")
-	if dd2 >= bar_d: tied.append("military")
-	if dd3 >= bar_d: tied.append("trade")
+	for i in 4:
+		if dds[i] >= bar_d:
+			tied.append(TRACKS[i])
 	if tied.size() == 1:
 		return str(tied[0])
 	if tied.has(first_track):
 		return first_track
-	var best: String = str(tied[0])   # the cheapest next level among the tied tracks
+	var best: String = str(tied[0])
 	var best_c: float = INF
 	for tr in tied:
 		var lv: int = int(floor(level_of(gd, tr, float(inv.get(tr, 0.0)))))
 		var cost: float = total_cost(gd, tr, lv + 1) - total_cost(gd, tr, lv)
 		if cost < best_c - 1e-9:
-			best_c = cost
-			best = tr
+			best_c = cost; best = tr
 	return best
 
 
@@ -258,9 +215,8 @@ static func institutions_for_stock_and_board(gd: GameData, db: WorldDB, sect: Di
 static func capacity(gd: GameData, db: WorldDB, sect: Dictionary) -> int:
 	var c: Dictionary = _cfg(gd)
 	var base: float = float(c.cap_base.great if str(sect.get("kind", "")) == "great" else c.cap_base.minor)
-	var cap_mult: float = maxf(0.1, float(sect.get("capacity_mult", 1.0)))
 	var i_lv: float = effective_level(gd, db, sect, "institutions") if str(sect.get("kind", "")) == "great" else float(sect.get("levels", {}).get("institutions", 0))
-	return int(floor(base * cap_mult * (1.0 + float(c.i) * i_lv) + 1e-6))   # the inverse of F1 lands a hair under whole levels
+	return int(floor(base * maxf(0.1, float(sect.get("capacity_mult", 1.0))) * (1.0 + float(c.i) * i_lv) + 1e-6))
 
 
 ## One season of every active sect: upkeep (goods share in kind, cash share burned; two unpaid seasons drop a level),
@@ -277,21 +233,20 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 	var r_floor: float = float(c.r_floor)
 	var r_step: float = (float(c.r_ceil) - r_floor) / 4.0
 	var pay_by_state: Dictionary = c.pay_by_state
-	var out := {"upkeep_cash": 0.0, "tribute": 0.0}
 	var all_sects: Array = db.all("sects")
 	var upkeep_total: float = 0.0
 	for s in all_sects:
 		if str(s.get("status", "")) != "active" or not s.has("invested"):
 			continue
 		var inv: Dictionary = s.invested
-		var up: float = 0.0
-		var spend := {}
 		if mil_w_m1 > 0:
 			var hist: Array = s.get("mil_hist", [])
 			hist.push_front(float(s.get("spend", {}).get("military", 0.0)))
 			if hist.size() > mil_w_m1:
 				hist.resize(mil_w_m1)
 			s["mil_hist"] = hist
+		var up: float = 0.0
+		var spend := {}
 		for tr in TRACKS:
 			var sp_t: float = u_f * float(inv.get(tr, 0.0))
 			spend[tr] = sp_t
@@ -307,11 +262,9 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 		upkeep_total += paid
 		var trouble: Dictionary = s.get("track_trouble", {})
 		for tr in TRACKS:
-			var tv: int = int(trouble.get(tr, 0))
-			trouble[tr] = tv - 1 if tv > 0 else 0
+			trouble[tr] = maxi(0, int(trouble.get(tr, 0)) - 1)
 		var dropped: bool = false
-		var is_collapsing: bool = str(s.get("state", "")) == "collapsing" or int(s.get("strained_for", 0)) >= collapse_s
-		if paid + 1e-6 < cash_due or is_collapsing:
+		if paid + 1e-6 < cash_due or str(s.get("state", "")) == "collapsing" or int(s.get("strained_for", 0)) >= collapse_s:
 			var unp_n: int = int(s.get("unpaid", 0)) + 1
 			s["unpaid"] = unp_n
 			if unp_n >= unpaid_fall:
@@ -322,9 +275,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 					var iv: float = float(inv.get(tr, 0.0))
 					var lv_tr: int = int(floor(level_of(gd, tr, iv) + 1e-9))
 					if lv_tr > 0 and iv > top_v:
-						top_v = iv
-						top_lv = lv_tr
-						top = tr
+						top_v = iv; top_lv = lv_tr; top = tr
 				if top != "":
 					inv[top] = total_cost(gd, top, maxi(0, top_lv - 1))
 					trouble[top] = trouble_s
@@ -337,9 +288,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 			_refresh_levels(gd, s)
 	if upkeep_total > 0.0:
 		money.book_burned("upkeep", upkeep_total)
-	out.upkeep_cash = upkeep_total
 	var trib_total: float = 0.0
-	for v in all_sects:   # F4: tribute, vassal to lord, on the vassal's income before costs
+	for v in all_sects:
 		if str(v.get("status", "")) != "active":
 			continue
 		var lid: String = str(v.get("lord_id", ""))
@@ -348,10 +298,8 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 		var lord: Dictionary = db.get_record("sects", lid)
 		if lord.is_empty() or str(lord.get("status", "")) != "active":
 			continue
-		var tax: int = int(lord.get("dials", {}).get("tax", 2))
-		var rate: float = r_floor + r_step * float(tax)
-		var gross: float = float(v.get("gross_income", 0.0))
-		var due: float = rate * gross * float(pay_by_state.get(str(v.get("loyalty_state", "loyal")), 1.0))
+		var rate: float = r_floor + r_step * float(int(lord.get("dials", {}).get("tax", 2)))
+		var due: float = rate * float(v.get("gross_income", 0.0)) * float(pay_by_state.get(str(v.get("loyalty_state", "loyal")), 1.0))
 		var v_tr: float = float(v.get("treasury", 0.0))
 		var moved: float = minf(maxf(0.0, due), v_tr)
 		if moved > 0.0:
@@ -361,8 +309,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger) -> Dictionary:
 			trib_total += moved
 	if trib_total > 0.0:
 		money.book_moved("tribute", trib_total)
-	out.tribute = trib_total
-	return out
+	return {"upkeep_cash": upkeep_total, "tribute": trib_total}
 
 
 ## Trade Goods H's spend_Mil (Regional Economy C's spend_T for Military): the mean of the last `mil_window` committed
@@ -396,6 +343,26 @@ static func _refresh_levels(gd: GameData, sect: Dictionary) -> void:
 	sect["levels"] = lv
 
 
+static func _build_master_entry(gd: GameData, db: WorldDB, sect: Dictionary) -> Array:
+	var ladder: Array = gd.world_gen().sects.rank_ladder
+	var rank_w := {}
+	for ri in ladder.size():
+		rank_w[str(ladder[ri])] = 1.0 + float(ri)
+	var held := {}
+	var living_m: Array = []
+	for mid in sect.get("members", []):
+		var m: Dictionary = db.peek_record("people", str(mid))
+		if m.is_empty() or not bool(m.get("alive", true)):
+			continue
+		var mm: String = str(m.get("master_id", ""))
+		if mm != "":
+			held[mm] = int(held.get(mm, 0)) + 1
+		var mrl: int = int(m.get("realm_index", 0))
+		if mrl > 0:
+			living_m.append([str(m.id), mrl, float(rank_w.get(str(m.get("sect_rank", "")), 1.0))])
+	return [living_m, held]
+
+
 ## Rule 20a: the master [param sect] gives a newcomer of realm [param realm], or "" (user decision 2026-11-21). With
 ## chance master_share (World Generation rule 8's), a living member of a higher realm with fewer than disciples_max
 ## living disciples, weighted 1 + rank index. Disciples are counted among the sect's members (masters are given only
@@ -405,56 +372,27 @@ static func pick_master(gd: GameData, db: WorldDB, sect: Dictionary, realm: int,
 	if share <= 0.0 or rng.randf() >= share:
 		return ""
 	var cap: int = int(gd.file("sects_members").get("masters", {}).get("disciples_max", 0))
+	var entry: Array
 	if season_cache is Dictionary:
-		var cache: Dictionary = season_cache as Dictionary
 		var sid: String = str(sect.id)
-		var entry: Variant = cache.get(sid)
-		if entry == null:
-			var ladder: Array = gd.world_gen().sects.rank_ladder
-			var rank_w := {}
-			for ri in ladder.size():
-				rank_w[str(ladder[ri])] = 1.0 + float(ri)
-			var held := {}
-			var living_m: Array = []   # [id, realm_index, weight]
-			for mid in sect.get("members", []):
-				var m: Dictionary = db.peek_record("people", str(mid))
-				if m.is_empty() or not bool(m.get("alive", true)):
-					continue
-				var mm: String = str(m.get("master_id", ""))
-				if mm != "":
-					held[mm] = int(held.get(mm, 0)) + 1
-				var mrl: int = int(m.get("realm_index", 0))
-				if mrl > 0:
-					living_m.append([str(m.id), mrl, float(rank_w.get(str(m.get("sect_rank", "")), 1.0))])
-			entry = [living_m, held]
-			cache[sid] = entry
-		var lm: Array = (entry as Array)[0]
-		var held_c: Dictionary = (entry as Array)[1]
-		var w_c: Array = []
-		for row in lm:
-			if int(row[1]) > realm and int(held_c.get(row[0], 0)) < cap:
-				w_c.append({"id": row[0], "weight": row[2]})
-		if w_c.is_empty():
-			return ""
-		var picked_id: String = str(RngUtils.weighted_pick(rng, w_c).id)
-		held_c[picked_id] = int(held_c.get(picked_id, 0)) + 1
-		return picked_id
-	var ladder: Array = gd.world_gen().sects.rank_ladder
-	var members: Array = []
-	var held := {}
-	for mid in sect.get("members", []):
-		var m: Dictionary = db.peek_record("people", str(mid))
-		if m.is_empty() or not bool(m.get("alive", true)):
-			continue
-		members.append(m)
-		var mm: String = str(m.get("master_id", ""))
-		if mm != "":
-			held[mm] = int(held.get(mm, 0)) + 1
+		var hit: Variant = (season_cache as Dictionary).get(sid)
+		if hit == null:
+			hit = _build_master_entry(gd, db, sect)
+			(season_cache as Dictionary)[sid] = hit
+		entry = hit as Array
+	else:
+		entry = _build_master_entry(gd, db, sect)
+	var held: Dictionary = entry[1]
 	var w: Array = []
-	for m in members:
-		if int(m.get("realm_index", 0)) > realm and int(held.get(str(m.id), 0)) < cap:
-			w.append({"id": str(m.id), "weight": 1.0 + float(maxi(ladder.find(str(m.get("sect_rank", ""))), 0))})
-	return "" if w.is_empty() else str(RngUtils.weighted_pick(rng, w).id)
+	for row in entry[0] as Array:
+		if int(row[1]) > realm and int(held.get(row[0], 0)) < cap:
+			w.append({"id": row[0], "weight": row[2]})
+	if w.is_empty():
+		return ""
+	var picked_id: String = str(RngUtils.weighted_pick(rng, w).id)
+	if season_cache is Dictionary:
+		held[picked_id] = int(held.get(picked_id, 0)) + 1
+	return picked_id
 
 
 ## F17: Luyện Khí members a sect takes in this season.
@@ -464,5 +402,5 @@ static func intake(gd: GameData, db: WorldDB, sect: Dictionary, members: int) ->
 	if members >= target:
 		return 0
 	var rec: int = clampi(int(sect.get("dials", {}).get("recruitment", 2)), 0, 4)
-	var hall: float = 1.0 + float(ProvinceBuildings.kind(gd, "recruitment_hall").get("intake_per_level", 0.0)) * float(int(sect.get("halls", {}).get("recruitment_hall", 0)))   # provinces Stage 4
+	var hall: float = 1.0 + float(ProvinceBuildings.kind(gd, "recruitment_hall").get("intake_per_level", 0.0)) * float(int(sect.get("halls", {}).get("recruitment_hall", 0)))
 	return int(round(float(c.rec_k[rec]) * (target - members) * hall))

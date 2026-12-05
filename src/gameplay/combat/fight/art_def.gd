@@ -1,8 +1,6 @@
 class_name ArtDef
 extends RefCounted
 ## One slotted art as the fight engine reads it (ADR-0001; Combat GDD rule 13, Formulas A2, C, E). Read-only once
-## loaded: a [Fight] never writes to it. Slices 1-3 carry these fields;
-## [FighterProfileLoader] refuses art records that need a later slice (guards, steps, empowers).
 
 ## The art's id (the sim's art name).
 var id: StringName
@@ -31,11 +29,9 @@ var hp_cost: float = 0.0
 ## Share of the hit that passes ward shields (R2), capped by bypass_cap.
 var bypass: float = 0.0
 ## Conversion (Combat Damage Types): this share of each hit becomes [member convert_to] and meets that type's
-## defence; 0 for none.
 var convert_to: StringName = &""
 var convert_share: float = 0.0
 ## Element stacks granted on firing (buff, to self) and on hit (debuff, to the target): count and duration in
-## seconds; a duration of -1 lasts the fight (the sim's None). Count 0: none.
 var buff_n: float = 0.0
 var buff_dur: float = -1.0
 var debuff_n: float = 0.0
@@ -51,13 +47,11 @@ var soul_part: float = 0.0
 ## An escape art: its base chance e_art (Combat rule 10, Formulas I); 0 is not an escape art.
 var escape: float = 0.0
 ## A piece's movements (2026-11-26; Nine Shao): [{n, do (compiled actions), e (the pseudo Effect they run as)}];
-## at firing the movement numbered [member movement_counter] + 1 plays, if this art has it.
 var movements: Array = []
 var movement_counter: String = ""
 ## The pool it is paid from (Combat 11, R12): qi, tam_ma or than_thuc.
 var pool: StringName = &"qi"
 ## Formations rule 5: a diagram node's Modifier on this art, in points (0 outside a diagram): art speed added to the
-## side's art speed, and art cost (−20 = 20 % cheaper; Diagrams clamps it at compile to its data bound).
 var node_speed_pct: float = 0.0
 var node_cost_pct: float = 0.0
 ## Guards (Combat 13): conditions that must all hold for the art to fire.
@@ -70,7 +64,6 @@ var tags_s: Array = []
 ## The art's own context for scoped reads (the sim's art_ctx): dtype, element, tags, kind "art", art_id.
 var ctx: Dictionary = {}
 ## Multi-step arts and empowers (slice 5; Combat 13, Effects 6): the steps tried in order, and the empowers checked
-## on every firing.
 var steps: Array = []
 var empower: Array = []
 ## M1 Talismans (story-004): slotted combat talisman metadata (default neutral for non-talisman arts).
@@ -94,11 +87,9 @@ var talisman_cost_cd_mult: float = 1.0
 ## Track C R4: non-talisman free slot kind ("talisman", "artifact_active", "escape", "pill", "feint", "palm"); "" = normal slot.
 var free_slot_kind: String = ""
 
-
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.
 func copy() -> ArtDef:
 	var b := ArtDef.new()
 	for prop in get_property_list():
-		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			b.set(prop.name, get(prop.name))
+		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: b.set(prop.name, get(prop.name))
 	return b

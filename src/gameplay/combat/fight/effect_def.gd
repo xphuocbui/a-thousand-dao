@@ -1,9 +1,6 @@
 class_name EffectDef
 extends RefCounted
 ## One Effect record compiled for the fight engine (ADR-0001 decision 3; Effects GDD rules 5, 6, 8, 16): the sim's
-## record shape ({"id", "on", "filter", "if", "scale", "limit", "chance", "held", "do"}) read once at load into typed
-## parts, so the fight loop never parses JSON. Read-only once compiled. [EffectCompiler] builds and validates it.
-
 
 ## A readable (Effects rule 5), parsed once: which side it reads and what.
 class ReadDef extends RefCounted:
@@ -17,7 +14,6 @@ class ReadDef extends RefCounted:
 	var window_ms: int = 0
 	var what: String = ""
 
-
 ## A condition: a read compared with a value, or "any" of a list.
 class CondDef extends RefCounted:
 	## True for an "any" condition (an empty list never holds, as in the sim).
@@ -27,7 +23,6 @@ class CondDef extends RefCounted:
 	var op: String = ">="
 	var value: float = 0.0
 
-
 ## Scaling (Effects rule 8): the read divided by per, floored unless told not to, capped, at least 0.
 class ScaleDef extends RefCounted:
 	var read: ReadDef
@@ -35,7 +30,6 @@ class ScaleDef extends RefCounted:
 	var do_floor: bool = true
 	var has_cap: bool = false
 	var cap: float = 0.0
-
 
 ## One action: its verb and argument as given (the sim's {"verb": arg}).
 class ActionDef extends RefCounted:
@@ -45,7 +39,6 @@ class ActionDef extends RefCounted:
 	var then: Array = []
 	## A meter's failure actions, compiled (2026-11-26).
 	var otherwise: Array = []
-
 
 var id: String = ""
 ## The event it listens to, or "always".

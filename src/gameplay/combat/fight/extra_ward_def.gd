@@ -1,8 +1,6 @@
 class_name ExtraWardDef
 extends RefCounted
 ## An extra ward beside the main drain ward (Combat Defence & Healing rules 5-8), as the sim's ward dicts: numbers
-## already scaled by the build's ward strength and efficiency. Read-only once loaded; a fight keeps its up/down state
-## in [FighterState.WardState].
 
 enum Model { DRAIN, PER_HIT, RESERVED, CAST }
 

@@ -38,8 +38,7 @@ var found: Dictionary = {}
 ## Formula F's sight radius in tiles for divine sense [param ds].
 static func sight_radius(gd: GameData, ds: float) -> int:
 	var f: Dictionary = gd.file(RULES_FILE).get("search", {})
-	var r: float = float(f.get("r_k", 4.4)) * sqrt(maxf(ds, 0.0) / float(f.get("sense_ref", 135.0)))
-	return mini(int(f.get("r_max", 36)), int(round(r)))
+	return mini(int(f.get("r_max", 36)), int(round(float(f.get("r_k", 4.4)) * sqrt(maxf(ds, 0.0) / float(f.get("sense_ref", 135.0))))))
 
 
 ## Formula F's chance to notice something hidden at [param h] with divine sense [param ds]: DS / (DS + H).
@@ -59,16 +58,15 @@ static func start(gd: GameData, db: WorldDB, c: Character) -> MapKnowledge:
 	k._known.resize(k.width * k.height / 8 + 1)
 	k._crossed.resize(k.width * k.height / 8 + 1)
 	var home: Dictionary = db.get_record("places", c.home_id)
-	var region_cid: int = int(db.get_record("regions", str(home.get("region_id", ""))).get("continent_id", -1))
+	var home_rid: String = str(home.get("region_id", ""))
+	var region_cid: int = int(db.get_record("regions", home_rid).get("continent_id", -1))
 	for y in k.height:
 		for x in k.width:
 			if grid.road(x, y) == ContinentGrid.ROAD_TRUNK or (region_cid > 0 and grid.region(x, y) == region_cid):
 				k._bit_set(k._known, x, y)
 	var overview: Array = gd.file(RULES_FILE).get("overview_kinds", ["city", "great_seat", "minor_seat"])
 	for p in db.all("places"):
-		if bool(p.get("hidden", false)):
-			continue
-		if str(p.get("kind", "")) in overview or bool(p.get("famous", false)) or str(p.get("region_id", "")) == str(home.get("region_id", "")):
+		if not bool(p.get("hidden", false)) and (str(p.get("kind", "")) in overview or bool(p.get("famous", false)) or str(p.get("region_id", "")) == home_rid):
 			k.places[str(p.id)] = true
 	k.places[str(c.home_id)] = true
 	k.places[str(c.location_id)] = true
@@ -105,18 +103,11 @@ func reveal_path(db: WorldDB, tiles: Array, r: int) -> Array:
 
 
 ## Returns true if tile ([param x], [param y]) is revealed in the known bitmask.
-func knows_tile(x: int, y: int) -> bool:
-	return _bit_get(_known, x, y)
-
-
+func knows_tile(x: int, y: int) -> bool: return _bit_get(_known, x, y)
 ## Returns true if tile ([param x], [param y]) has been traversed in the crossed bitmask.
-func crossed_tile(x: int, y: int) -> bool:
-	return _bit_get(_crossed, x, y)
-
-
+func crossed_tile(x: int, y: int) -> bool: return _bit_get(_crossed, x, y)
 ## Returns true if place [param id] is known.
-func knows_place(id: String) -> bool:
-	return places.has(id)
+func knows_place(id: String) -> bool: return places.has(id)
 
 
 ## Counts the total number of revealed tiles in the known bitmask.
@@ -134,26 +125,30 @@ func _bit_set(bits: PackedByteArray, x: int, y: int) -> void:
 	if x < 0 or y < 0 or x >= width or y >= height:
 		return
 	var i: int = y * width + x
-	var byte_idx: int = i >> 3
-	if byte_idx < 0 or byte_idx >= bits.size():
-		return
-	bits[byte_idx] = bits[byte_idx] | (1 << (i & 7))
+	var bi: int = i >> 3
+	if bi >= 0 and bi < bits.size():
+		bits[bi] |= 1 << (i & 7)
 
 
 func _bit_get(bits: PackedByteArray, x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= width or y >= height or bits.is_empty():
 		return false
 	var i: int = y * width + x
-	var byte_idx: int = i >> 3
-	if byte_idx < 0 or byte_idx >= bits.size():
-		return false
-	return (bits[byte_idx] & (1 << (i & 7))) != 0
+	var bi: int = i >> 3
+	return bi >= 0 and bi < bits.size() and (bits[bi] & (1 << (i & 7))) != 0
 
 
 ## Serializes the map knowledge bitmasks, known places, clues, and found secrets to a save dictionary.
 func to_dict() -> Dictionary:
 	return {"w": width, "h": height, "known": Marshalls.raw_to_base64(_known), "crossed": Marshalls.raw_to_base64(_crossed),
 		"places": places.keys(), "clues": clues.duplicate(true), "found": found.duplicate(true)}
+
+
+static func _base64_pad(s: String) -> int:
+	var n: int = s.length()
+	if n == 0 or s.unicode_at(n - 1) != 61:
+		return 0
+	return 2 if (n >= 2 and s.unicode_at(n - 2) == 61) else 1
 
 
 ## Validates standard padded Base64 syntax before calling [method Marshalls.base64_to_raw],
@@ -164,30 +159,11 @@ static func is_valid_base64(s: String) -> bool:
 		return true
 	if (n & 3) != 0:
 		return false
-	var pad: int = 0
-	if s.unicode_at(n - 1) == 61:
-		pad = 1
-		if s.unicode_at(n - 2) == 61:
-			pad = 2
-	var limit: int = n - pad
-	for i in limit:
+	for i in n - _base64_pad(s):
 		var c: int = s.unicode_at(i)
-		var ok: bool = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 43 or c == 47
-		if not ok:
+		if not ((c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 43 or c == 47):
 			return false
 	return true
-
-
-static func _base64_decoded_len(s: String) -> int:
-	var n: int = s.length()
-	if n == 0:
-		return 0
-	var pad: int = 0
-	if s.unicode_at(n - 1) == 61:
-		pad = 1
-		if s.unicode_at(n - 2) == 61:
-			pad = 2
-	return (n >> 2) * 3 - pad
 
 
 ## Validates a serialized MapKnowledge dictionary without calling [method Marshalls.base64_to_raw].
@@ -198,10 +174,9 @@ static func validate_dict(d: Variant, max_w: int = DEFAULT_MAX_DIM, max_h: int =
 	var data: Dictionary = d
 	var cap_w: int = max_w if max_w > 0 else DEFAULT_MAX_DIM
 	var cap_h: int = max_h if max_h > 0 else DEFAULT_MAX_DIM
-	if data.has("w") and not DataRegistry.is_json_int(data["w"]):
-		return "MapKnowledge 'w' must be an exact integer."
-	if data.has("h") and not DataRegistry.is_json_int(data["h"]):
-		return "MapKnowledge 'h' must be an exact integer."
+	for dim_k in ["w", "h"]:
+		if data.has(dim_k) and not DataRegistry.is_json_int(data[dim_k]):
+			return "MapKnowledge '%s' must be an exact integer." % dim_k
 	var w: int = int(data.get("w", 0))
 	var h: int = int(data.get("h", 0))
 	if w < 0 or h < 0 or w > cap_w or h > cap_h:
@@ -216,13 +191,12 @@ static func validate_dict(d: Variant, max_w: int = DEFAULT_MAX_DIM, max_h: int =
 		var b64: String = str(data.get(field, ""))
 		if not is_valid_base64(b64):
 			return "MapKnowledge '%s' is not valid base64." % field
-		var dec_len: int = _base64_decoded_len(b64)
+		var dec_len: int = 0 if b64.is_empty() else (b64.length() >> 2) * 3 - _base64_pad(b64)
 		if dec_len < min_bytes or dec_len > max_bytes:
 			return "MapKnowledge '%s' byte length %d outside [%d, %d]." % [field, dec_len, min_bytes, max_bytes]
-	if data.has("places") and not (data["places"] is Array):
-		return "MapKnowledge 'places' must be an Array."
-	if data.has("clues") and not (data["clues"] is Array):
-		return "MapKnowledge 'clues' must be an Array."
+	for ak in ["places", "clues"]:
+		if data.has(ak) and not (data[ak] is Array):
+			return "MapKnowledge '%s' must be an Array." % ak
 	if data.has("found") and not (data["found"] is Dictionary):
 		return "MapKnowledge 'found' must be a Dictionary."
 	return ""
@@ -236,10 +210,10 @@ static func from_dict(d: Dictionary, max_w: int = DEFAULT_MAX_DIM, max_h: int = 
 	k.width = int(d.get("w", 0))
 	k.height = int(d.get("h", 0))
 	var min_bytes: int = 0 if k.width == 0 else ((k.width * k.height + 7) >> 3)
-	var known_b64: String = str(d.get("known", ""))
-	var crossed_b64: String = str(d.get("crossed", ""))
-	k._known = Marshalls.base64_to_raw(known_b64) if not known_b64.is_empty() else PackedByteArray()
-	k._crossed = Marshalls.base64_to_raw(crossed_b64) if not crossed_b64.is_empty() else PackedByteArray()
+	var kb: String = str(d.get("known", ""))
+	var cb: String = str(d.get("crossed", ""))
+	k._known = Marshalls.base64_to_raw(kb) if not kb.is_empty() else PackedByteArray()
+	k._crossed = Marshalls.base64_to_raw(cb) if not cb.is_empty() else PackedByteArray()
 	if k._known.size() < min_bytes or k._crossed.size() < min_bytes:
 		return null
 	for id in Array(d.get("places", [])):

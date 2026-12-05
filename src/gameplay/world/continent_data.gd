@@ -19,7 +19,7 @@ extends RefCounted
 const DATA_FILE := "world_continent"
 ## The kinds of place that are settlements (the reachability check of Travel & Map AC-TM-128 counts these).
 const SETTLED := ["great_seat", "minor_seat", "city", "market", "town", "sect_hall", "village", "mine"]
-const ROUTE_KINDS := ["road", "trunk", "lane", "track"]   # track: a provinces-v2 footpath (2026-11-24)
+const ROUTE_KINDS := ["road", "trunk", "lane", "track"]
 
 var grid: Vector2i = Vector2i.ZERO
 var km_per_tile: float = 0.0
@@ -37,7 +37,7 @@ var origins: Dictionary = {}
 var origin_homes: Dictionary = {}
 ## Problems found while loading; empty when the data is consistent.
 var errors: PackedStringArray = []
-var _adj: Dictionary = {}   # place id -> [{to, kind, tiles, km}]
+var _adj: Dictionary = {}
 
 
 ## The continent in the game's loaded data.
@@ -57,25 +57,19 @@ static func from_dict(src: Dictionary) -> ContinentData:
 	cd.grid = Vector2i(int(g[0]), int(g[1]))
 	cd.km_per_tile = float(d.get("km_per_tile", 0.0))
 	for r in d.get("regions", []):
-		r["id"] = int(r.id)
-		cd.regions[r.id] = r
+		r["id"] = int(r.id); cd.regions[r.id] = r
 	for s in d.get("great_sects", []):
 		cd.great_sects[str(s.key)] = s
 	for s in d.get("minor_sects", []):
 		cd.minor_sects[str(s.key)] = s
 	for p in d.get("places", []):
-		p["id"] = int(p.id)
-		p["region"] = int(p.region)
-		cd.places[p.id] = p
+		p["id"] = int(p.id); p["region"] = int(p.region); cd.places[p.id] = p
 	for rt in d.get("routes", []):
-		rt["a"] = int(rt.a)
-		rt["b"] = int(rt.b)
-		cd.routes.append(rt)
+		rt["a"] = int(rt.a); rt["b"] = int(rt.b); cd.routes.append(rt)
 		for end in [[rt.a, rt.b], [rt.b, rt.a]]:
 			if not cd._adj.has(end[0]):
 				cd._adj[end[0]] = []
-			cd._adj[end[0]].append({"to": end[1], "kind": str(rt.kind), "tiles": float(rt.tiles), "km": float(rt.km),
-				"cost": float(rt.get("cost", rt.tiles))})
+			cd._adj[end[0]].append({"to": end[1], "kind": str(rt.kind), "tiles": float(rt.tiles), "km": float(rt.km), "cost": float(rt.get("cost", rt.tiles))})
 	for id in d.get("arrays", []):
 		cd.arrays.append(int(id))
 	cd.origins = d.get("origins", {})
@@ -87,8 +81,7 @@ static func from_dict(src: Dictionary) -> ContinentData:
 
 
 ## The routes leaving place [param place_id]: [{to, kind, tiles, km, cost}] ([] for a place no route reaches).
-func neighbours(place_id: int) -> Array:
-	return _adj.get(place_id, [])
+func neighbours(place_id: int) -> Array: return _adj.get(place_id, [])
 
 
 ## Travel & Map Formula D for route [param route] (a route record or a [method neighbours] entry): its cost over the
@@ -96,8 +89,7 @@ func neighbours(place_id: int) -> Array:
 ## [param travel_speed_pct] but never below travel_speed_floor. In seasons.
 static func trip_seasons(route: Dictionary, travel: Dictionary, travel_speed_pct: float = 0.0) -> float:
 	var v: float = float(travel.speed.sea) if str(route.kind) == "lane" else float(travel.speed.road)
-	var f: float = maxf(float(travel.travel_speed_floor), 1.0 + travel_speed_pct / 100.0)
-	return float(route.get("cost", route.get("tiles", 0.0))) / (v * f)
+	return float(route.get("cost", route.get("tiles", 0.0))) / (v * maxf(float(travel.travel_speed_floor), 1.0 + travel_speed_pct / 100.0))
 
 
 ## Every place reachable from [param place_id] along routes (roads, trunk roads, sea lanes), itself included, as a
@@ -106,22 +98,18 @@ func reachable_from(place_id: int) -> Dictionary:
 	var seen := {place_id: true}
 	var todo: Array = [place_id]
 	while not todo.is_empty():
-		var x: int = todo.pop_back()
-		for r in neighbours(x):
+		for r in neighbours(todo.pop_back()):
 			if not seen.has(r.to):
-				seen[r.to] = true
-				todo.append(r.to)
+				seen[r.to] = true; todo.append(r.to)
 	return seen
 
 
 ## The ids of the places of the settled kinds.
-func settled_ids() -> Array:
-	return places.keys().filter(func(id): return SETTLED.has(str(places[id].kind)))
+func settled_ids() -> Array: return places.keys().filter(func(id): return SETTLED.has(str(places[id].kind)))
 
 
 ## Whether [param key] is a great or a minor sect's key.
-func is_sect(key: String) -> bool:
-	return great_sects.has(key) or minor_sects.has(key)
+func is_sect(key: String) -> bool: return great_sects.has(key) or minor_sects.has(key)
 
 
 func _validate() -> void:

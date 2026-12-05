@@ -1,12 +1,6 @@
 class_name FighterProfile
 extends RefCounted
 ## A compiled fighter (ADR-0001 decision 2): everything a [Fight] reads about one side. Shared and cached, so it is
-## read-only by contract: a [Fight] copies what it changes into its [FighterState] and never writes here (GDScript
-## has no immutable objects; the parity suite runs the same profiles twice to catch a slip).
-##
-## Field names and meanings follow the sim's [code]Build[/code] (tools/design/combat_sim/engine.py). Slices 1-3 carry
-## the timeline, damage, defence path, stacks, statuses and soul; the Effect slice adds Effects.
-
 
 ## A companion: a hit of its own on its own cooldown, one per source (Combat Formulas J, R31).
 class Companion extends RefCounted:
@@ -20,7 +14,6 @@ class Companion extends RefCounted:
 	var comp_name: String = ""
 	var comp_kind: String = ""
 	var count: int = 1
-
 
 var id: String = ""
 ## Realm index 0-4 (Qi Refining .. Nascent Soul).
@@ -70,19 +63,16 @@ var basic_speed_pct: float = 0.0
 var opening_haste_pct: float = 0.0
 var ward_bill_pct: float = 0.0
 ## Element stacks (Effects rule 9a): purity by element; stack effect and duration % keyed "<el>|<kind>" with "*"
-## for any. Keys are Strings.
 var purity: Dictionary = {}
 var stack_eff: Dictionary = {}
 var stack_dur: Dictionary = {}
 ## Buff stacks of an element that also count as others' ({"water": ["wood"]}: Water Begets Wood); Array[String] values.
 var stack_alias: Dictionary = {}
 ## The cleansing ward (Combat Defence & Healing): debuff stacks cleansed per pulse and the fee for each (share
-## of qi_max); a share of every debuff batch cleansed per pulse.
 var cleanse_pulse: int = 0
 var cleanse_cost: float = 0.0
 var cleanse_share: float = 0.0
 ## Soul (Combat 24, E2; R11, R12): divine sense, soul resistance, soul damage %, heart-demon pool (tam_ma),
-## Slowed Time resistance %.
 var divine_sense: float = 1.0
 var soul_res: float = 0.0
 var x_soul: float = 0.0
@@ -96,11 +86,8 @@ var alt_arts: Array[ArtDef] = []
 ## Track C R30: maximum ordinary art slots (0 = arts.size() fallback) for copy_foe_art empty-slot check.
 var max_art_slots: int = 0
 ## Formations rule 6: a diagram's feeds [from slot, to slot, ms]: when the art in the first slot fires, the second's
-## timer drops by the ms, never below cooldown_min and never raised. Empty with the default line.
 var feeds: Array = []
 ## Effects (slice 4a): the compiled records in order; self-counter definitions by id ({cap, decay_per_pulse,
-## each_for}); per stat key, the always-on mod entries [EffectDef, value, mod dict] in Effect and action order (the
-## order the sim sums them); per event, the Effects listening (held ones included) in order. Built by the loader.
 var effects: Array[EffectDef] = []
 var counter_def: Dictionary = {}
 ## A prepared pill, {element, grade, fail} (world-depth Stage 5, smoke only); empty: none.
@@ -126,7 +113,6 @@ var formation_standing: bool = false
 ## Optional realm base lifespan override in years (0.0 = read CombatConstants.realm_lifespan[realm], AC-EF-39).
 var base_lifespan: float = 0.0
 ## Stances and forms (R29) by id: {"mods": {key: value}, "suppress": [art ids], "start": bool}; the one it starts in
-## ("" none). Refusals of Down per fight (Effects rule 11).
 var states: Dictionary = {}
 var state_start: String = ""
 var refusals: int = 1

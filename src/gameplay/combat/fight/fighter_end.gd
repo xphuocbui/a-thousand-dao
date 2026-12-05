@@ -1,7 +1,6 @@
 class_name FighterEnd
 extends RefCounted
 ## One side's state when a fight ends (Combat AC-CB-06, ADR-0001 FightResult). Slice 1 fills the pools and tallies;
-## the wound grade comes with the Down step's later slice.
 
 enum Wound { NONE, GRAVE, MORTAL }
 

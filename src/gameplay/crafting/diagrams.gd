@@ -19,12 +19,19 @@ extends RefCounted
 ## [/codeblock]
 
 const FILE := "crafting_diagrams"
-
+const TEACH_FILE := "sects_teaching"
+const RANKS := ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
+const _RANK_ALIASES := {
+	"chap_su": "noi_mon", "chan_truyen": "noi_mon", "thai_thuong": "truong_lao", "retired_head": "truong_lao",
+	"war_marshal": "truong_lao", "former_officer": "truong_lao", "founder": "tong_chu", "last_head": "tong_chu",
+}
+static var _record_mutex: Mutex = Mutex.new()
+static var _record_cache: Dictionary = {}
+const _MAX_RECORD_CACHE: int = 64
 
 ## Returns the parsed `crafting_diagrams.json` configuration dictionary.
 static func cfg(gd: GameData) -> Dictionary:
 	return gd.file(FILE)
-
 
 ## Rule 7: the effective level, min(L, min(max_level, skill + 1) + 2 with the keystone Formation Within a Formation),
 ## never above the diagram's own [param own_max] (rule 1, user 2026-11-24).
@@ -32,50 +39,22 @@ static func level_eff(gd: GameData, level: int, skill: int, keystone: bool = fal
 	var cap: int = mini(int(cfg(gd).strength.max_level), skill + 1) + (2 if keystone else 0)
 	return maxi(1, mini(mini(level, cap), own_max))
 
-
-## Formations rule 8 (taught): sects_teaching.json, which formations each fixed sect teaches, the contribution cost by
-## grade, and the formation manuals' drop knobs (user 2026-11-24).
-const TEACH_FILE := "sects_teaching"
-const RANKS := ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
-const _RANK_ALIASES := {
-	"chap_su": "noi_mon",
-	"chan_truyen": "noi_mon",
-	"thai_thuong": "truong_lao",
-	"retired_head": "truong_lao",
-	"war_marshal": "truong_lao",
-	"former_officer": "truong_lao",
-	"founder": "tong_chu",
-	"last_head": "tong_chu",
-}
-## Thread-safe O(1) lookup + per-level static node-plan cache for `crafting_diagrams.json:diagrams`
-## keyed by `GameData` instance id (`is_same(instance_from_id(gid), gd)`, zero WeakRef leaks; m2-nb-005).
-static var _record_mutex: Mutex = Mutex.new()
-static var _record_cache: Dictionary = {}   # gid -> {"cfg": Dictionary, "diag_count": int, "by_id": Dictionary, "plans": Dictionary}
-const _MAX_RECORD_CACHE: int = 64
-
-
 ## Returns the parsed `sects_teaching.json` configuration dictionary.
 static func teaching(gd: GameData) -> Dictionary:
 	return gd.file(TEACH_FILE)
 
-
 ## The formations the fixed sect [param sect_key] teaches: [{id, rank}] ([] for a generated sect or none).
 static func taught_at(gd: GameData, sect_key: String) -> Array:
 	return Array(teaching(gd).get("sects", {}).get(sect_key, []))
-
 
 ## The contribution it costs to be taught a formation of [param grade].
 static func learn_cost(gd: GameData, grade: int) -> int:
 	var c: Array = teaching(gd).get("cost_contribution", [60, 200, 600, 1500, 4000])
 	return int(c[clampi(grade, 0, c.size() - 1)])
 
-
 ## Whether rank [param have] reaches rank [param need] (the sect ladder's order).
 static func rank_reaches(have: String, need: String) -> bool:
-	var h: String = str(_RANK_ALIASES.get(have, have))
-	var n: String = str(_RANK_ALIASES.get(need, need))
-	return RANKS.find(h) >= RANKS.find(n)
-
+	return RANKS.find(str(_RANK_ALIASES.get(have, have))) >= RANKS.find(str(_RANK_ALIASES.get(need, need)))
 
 ## A formation manual's formation for a finder of [param realm] ("" for none): any catalogue formation but the special
 ## ones, whose realm_min is at most realm + realm_ahead, weighted by grade (sects_teaching.json manual).
@@ -84,17 +63,18 @@ static func manual_pick(gd: GameData, rng: RandomNumberGenerator, realm: int) ->
 	var m: Dictionary = t.get("manual", {})
 	var special: Array = t.get("special", [])
 	var w: Array = m.get("grade_weight", [1.0])
+	var starter: String = str(cfg(gd).get("starter", ""))
+	var max_r: int = realm + int(m.get("realm_ahead", 1))
 	var ids: Array = []
 	var weights: Array = []
 	for d in Array(cfg(gd).get("diagrams", [])):
-		if special.has(str(d.id)) or int(d.get("realm_min", 0)) > realm + int(m.get("realm_ahead", 1)) or str(d.id) == str(cfg(gd).get("starter", "")):
+		var did: String = str(d.id)
+		if special.has(did) or int(d.get("realm_min", 0)) > max_r or did == starter:
 			continue
-		var wt: float = 1.0 if w.is_empty() else float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)])
-		ids.append(str(d.id))
-		weights.append(wt)
+		ids.append(did)
+		weights.append(1.0 if w.is_empty() else float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)]))
 	var idx: int = RngUtils.weighted_index(rng, weights)
 	return "" if idx < 0 else str(ids[idx])
-
 
 static func _gd_entry(gd: GameData) -> Dictionary:
 	if gd == null:
@@ -107,9 +87,7 @@ static func _gd_entry(gd: GameData) -> Dictionary:
 	var entry: Variant = _record_cache.get(gid, null)
 	if entry is Dictionary:
 		var ed: Dictionary = entry as Dictionary
-		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) \
-				and is_same(ed.get("cfg", null), c_dict) \
-				and int(ed.get("diag_count", -1)) == diag_count:
+		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and is_same(ed.get("cfg", null), c_dict) and int(ed.get("diag_count", -1)) == diag_count:
 			_record_mutex.unlock()
 			return ed
 	_record_mutex.unlock()
@@ -120,12 +98,7 @@ static func _gd_entry(gd: GameData) -> Dictionary:
 				var did: String = str((raw_d as Dictionary).get("id", ""))
 				if did != "" and not by_id.has(did):
 					by_id[did] = raw_d
-	var new_entry := {
-		"cfg": c_dict,
-		"diag_count": diag_count,
-		"by_id": by_id,
-		"plans": {},
-	}
+	var new_entry := {"cfg": c_dict, "diag_count": diag_count, "by_id": by_id, "plans": {}}
 	_record_mutex.lock()
 	if _record_cache.size() >= _MAX_RECORD_CACHE:
 		var dead: Array = []
@@ -140,11 +113,9 @@ static func _gd_entry(gd: GameData) -> Dictionary:
 	_record_mutex.unlock()
 	return new_entry
 
-
 static func _record_index(gd: GameData) -> Dictionary:
 	var ed: Dictionary = _gd_entry(gd)
 	return ed["by_id"] as Dictionary if ed.has("by_id") else {}
-
 
 ## The catalogue record of [param id] in O(1) ({} when unknown; the default line has no record).
 static func record_of(gd: GameData, id: String) -> Dictionary:
@@ -153,11 +124,9 @@ static func record_of(gd: GameData, id: String) -> Dictionary:
 	var hit: Variant = _record_index(gd).get(id, null)
 	return hit as Dictionary if hit is Dictionary else {}
 
-
 ## Rule 7 (amended 2026-11-24): whether a node or link [param entry] is open at [param level] (its unlock, 1 default).
 static func is_open(entry: Dictionary, level: int) -> bool:
 	return int(entry.get("unlock", 1)) <= level
-
 
 ## The number of nodes of [param diagram] open at [param level] (rule 3's N).
 static func open_count(diagram: Dictionary, level: int) -> int:
@@ -170,26 +139,21 @@ static func open_count(diagram: Dictionary, level: int) -> int:
 			cnt += 1
 	return cnt
 
-
 ## F1: diagram strength S = clamp(grade_mult[g] × level_growth^(L−1) × (1 + formation_power_pct / 100), S_min, S_max).
 static func strength(gd: GameData, grade: int, level: int, power_pct: float) -> float:
 	var st: Dictionary = cfg(gd).strength
 	var g: Array = st.grade_mult
-	var v: float = float(g[clampi(grade, 0, g.size() - 1)]) * pow(float(st.level_growth), level - 1) * (1.0 + power_pct / 100.0)
-	return clamp_s(gd, v)
-
+	return clamp_s(gd, float(g[clampi(grade, 0, g.size() - 1)]) * pow(float(st.level_growth), level - 1) * (1.0 + power_pct / 100.0))
 
 ## F1's clamp to [S_min, S_max].
 static func clamp_s(gd: GameData, v: float) -> float:
 	var st: Dictionary = cfg(gd).strength
 	return clampf(v, float(st.s_min), float(st.s_max))
 
-
 ## F1: an authored number on a node of [param polarity] at strength [param s] and share [param share]. A negative-
 ## polarity node (a drawback) is scaled by the share only; positive and conditioned nodes by S and the share.
 static func scaled(v: float, polarity: String, s: float, share: float) -> float:
 	return v * share if polarity == "-" else v * s * share
-
 
 ## Rule 9 and Combat rule 12: the share by situation (FightRequest.Situation), whether the diagram is laid,
 ## and whether the holder has diagram_always (a-formation-that-walks: full laid share in ambush or blind fights).
@@ -197,10 +161,7 @@ static func share_of(gd: GameData, situation: int, laid: bool, diagram_always: b
 	var sh: Dictionary = cfg(gd).share
 	if laid and (situation == FightRequest.Situation.FORESEEN or diagram_always):
 		return float(sh.laid)
-	if situation == FightRequest.Situation.BLIND:
-		return float(sh.blind)
-	return float(sh.carried)
-
+	return float(sh.blind) if situation == FightRequest.Situation.BLIND else float(sh.carried)
 
 ## F2: linh thạch to lay a diagram of [param n] nodes, grade [param grade], effective level [param level], for an
 ## owner of realm [param realm]: ceil(N × fuel_frac[g] × fuel_growth^(L−1) × linh_thach_max[realm] − 1e-6).
@@ -210,17 +171,14 @@ static func fuel(gd: GameData, n: int, grade: int, level: int, realm: int) -> in
 	var budget: float = float(gd.file("events_budgets").per_realm[str(gd.realm(clampi(realm, 0, gd.realms().size() - 1)).id)].linh_thach_max)
 	return int(ceil(float(n) * float(ff[clampi(grade, 0, ff.size() - 1)]) * pow(float(fu.fuel_growth), level - 1) * budget - 1e-6))
 
-
 ## F3: linh thạch to raise a diagram of [param grade] to level [param level], cost_lt[g] × cost_growth^(L−1).
 static func raise_cost(gd: GameData, grade: int, level: int) -> int:
 	var c: Dictionary = cfg(gd)
 	return int(round(float(c.cost_lt[clampi(grade, 0, c.cost_lt.size() - 1)]) * pow(float(c.cost_growth), level - 1)))
 
-
 ## F6: the share of maximum linh lực the diagram holds, reserve_share × (1 − min(efficiency, 50) / 100); never scaled.
 static func reserved(diagram: Dictionary, efficiency_pct: float) -> float:
 	return float(diagram.get("reserve_share", 0.0)) * (1.0 - minf(efficiency_pct, 50.0) / 100.0)
-
 
 ## Rules 3 and 9a: whether [param diagram] can be set with [param slot_count] art slots, beside [param other_reserved]
 ## (wards' effective reservations) under reserve_cap. {ok, reason}.
@@ -232,19 +190,13 @@ static func can_set(diagram: Dictionary, slot_count: int, other_reserved: float,
 		return {"ok": false, "reason": "its reservation would pass the cap of %.0f %%: drop a ward" % (reserve_cap * 100.0)}
 	return {"ok": true, "reason": ""}
 
-
 # --- F4: NPC fit and placement ----------------------------------------------------------------------------------
 
-## F4's m(art, n): 1 if the art's tags meet the node's scope (or the node has none).
 static func _matches(node: Dictionary, tags: Array) -> bool:
-	var scope: Array = node.get("rule", {}).get("scope", [])
-	if scope.is_empty():
-		return true
-	for t in scope:
+	for t in node.get("rule", {}).get("scope", []):
 		if not tags.has(str(t)):
 			return false
 	return true
-
 
 static func _build_plan(diagram: Dictionary, level: int) -> Dictionary:
 	var nodes_v: Variant = diagram.get("nodes", null)
@@ -268,38 +220,20 @@ static func _build_plan(diagram: Dictionary, level: int) -> Dictionary:
 		var scope_packed := PackedStringArray()
 		if rule_v is Dictionary:
 			var sc_v: Variant = (rule_v as Dictionary).get("scope", null)
-			if sc_v is Array:
+			if sc_v is Array and not (sc_v as Array).is_empty():
 				var sc_arr: Array = sc_v as Array
-				if not sc_arr.is_empty():
-					scope_packed.resize(sc_arr.size())
-					for si in sc_arr.size():
-						scope_packed[si] = str(sc_arr[si])
+				scope_packed.resize(sc_arr.size())
+				for si in sc_arr.size():
+					scope_packed[si] = str(sc_arr[si])
 			elif sc_v is PackedStringArray:
 				scope_packed = sc_v as PackedStringArray
-		# Insertion sort by (node_score DESC, node index ASC); i increases monotonically so ties stay in index order.
 		var ins: int = pos_indices.size()
-		pos_indices.append(i)
-		pos_scores.append(sc)
-		pos_scopes.append(scope_packed)
+		pos_indices.append(i); pos_scores.append(sc); pos_scopes.append(scope_packed)
 		while ins > 0 and sc > pos_scores[ins - 1]:
-			pos_indices[ins] = pos_indices[ins - 1]
-			pos_scores[ins] = pos_scores[ins - 1]
-			pos_scopes[ins] = pos_scopes[ins - 1]
+			pos_indices[ins] = pos_indices[ins - 1]; pos_scores[ins] = pos_scores[ins - 1]; pos_scopes[ins] = pos_scopes[ins - 1]
 			ins -= 1
-		pos_indices[ins] = i
-		pos_scores[ins] = sc
-		pos_scopes[ins] = scope_packed
-	return {
-		"rec": diagram,
-		"id": str(diagram.get("id", "")),
-		"node_count": n_nodes,
-		"open_count": open_cnt,
-		"pos_indices": pos_indices,
-		"pos_scores": pos_scores,
-		"pos_scopes": pos_scopes,
-		"max_fit": max_fit,
-	}
-
+		pos_indices[ins] = i; pos_scores[ins] = sc; pos_scopes[ins] = scope_packed
+	return {"rec": diagram, "id": str(diagram.get("id", "")), "node_count": n_nodes, "open_count": open_cnt, "pos_indices": pos_indices, "pos_scores": pos_scores, "pos_scopes": pos_scopes, "max_fit": max_fit}
 
 static func _plans_for_level(gd: GameData, level: int) -> Dictionary:
 	var ed: Dictionary = _gd_entry(gd)
@@ -324,25 +258,21 @@ static func _plans_for_level(gd: GameData, level: int) -> Dictionary:
 	_record_mutex.unlock()
 	return built
 
-
 ## Returns the cached static node plan for [param diagram] at [param level] under [param gd] (or builds one on the fly
 ## when [param diagram] is not the exact catalogue record instance).
 static func plan_for(gd: GameData, diagram: Dictionary, level: int) -> Dictionary:
 	if gd != null:
 		var did: String = str(diagram.get("id", ""))
 		if did != "":
-			var lv_plans: Dictionary = _plans_for_level(gd, level)
-			var hit_v: Variant = lv_plans.get(did, null)
+			var hit_v: Variant = _plans_for_level(gd, level).get(did, null)
 			if hit_v is Dictionary and is_same((hit_v as Dictionary)["rec"], diagram):
 				return hit_v as Dictionary
 	return _build_plan(diagram, level)
 
-
 static func _build_tag_masks(arts: Array) -> Dictionary:
 	var tag_mask: Dictionary = {}
 	for ai in arts.size():
-		var a_dict: Dictionary = arts[ai] as Dictionary
-		var tags_v: Variant = a_dict.get("tags", null)
+		var tags_v: Variant = (arts[ai] as Dictionary).get("tags", null)
 		if tags_v == null:
 			continue
 		var bit: int = 1 << ai
@@ -355,92 +285,72 @@ static func _build_tag_masks(arts: Array) -> Dictionary:
 				tag_mask[t] = int(tag_mask.get(t, 0)) | bit
 	return tag_mask
 
+static func _scope_cand(avail: int, scope: PackedStringArray, tag_mask: Dictionary) -> int:
+	var sn: int = scope.size()
+	if sn == 0:
+		return avail
+	if sn == 1:
+		return avail & int(tag_mask.get(scope[0], 0))
+	var cand: int = avail
+	for si in sn:
+		cand &= int(tag_mask.get(scope[si], 0))
+		if cand == 0:
+			break
+	return cand
 
 static func _eval_fit_bitmask(plan: Dictionary, all_mask: int, tag_mask: Dictionary) -> float:
 	if all_mask == 0:
 		return 0.0
 	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
-	var n_pos: int = pos_scores.size()
-	if n_pos == 0:
-		return 0.0
 	var pos_scopes: Array = plan["pos_scopes"] as Array
 	var avail: int = all_mask
 	var fit: float = 0.0
-	for k in n_pos:
+	for k in pos_scores.size():
 		if avail == 0:
 			break
-		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
-		var sn: int = scope.size()
-		var cand: int = avail
-		if sn == 1:
-			cand &= int(tag_mask.get(scope[0], 0))
-		elif sn > 1:
-			for si in sn:
-				cand &= int(tag_mask.get(scope[si], 0))
-				if cand == 0:
-					break
+		var cand: int = _scope_cand(avail, pos_scopes[k] as PackedStringArray, tag_mask)
 		if cand != 0:
 			avail &= ~(cand & -cand)
 			fit += pos_scores[k]
 	return fit
 
-
 static func _place_bitmask(plan: Dictionary, arts: Array, all_mask: int, tag_mask: Dictionary) -> Dictionary:
-	var placement: Array = []
-	placement.resize(int(plan["node_count"]))
-	placement.fill("")
+	var placement: Array = []; placement.resize(int(plan["node_count"])); placement.fill("")
 	if all_mask == 0:
 		return {"fit": 0.0, "placement": placement}
 	var pos_indices: PackedInt32Array = plan["pos_indices"] as PackedInt32Array
 	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
 	var pos_scopes: Array = plan["pos_scopes"] as Array
-	var n_pos: int = pos_scores.size()
 	var avail: int = all_mask
 	var fit: float = 0.0
-	for k in n_pos:
+	for k in pos_scores.size():
 		if avail == 0:
 			break
-		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
-		var sn: int = scope.size()
-		var cand: int = avail
-		if sn == 1:
-			cand &= int(tag_mask.get(scope[0], 0))
-		elif sn > 1:
-			for si in sn:
-				cand &= int(tag_mask.get(scope[si], 0))
-				if cand == 0:
-					break
+		var cand: int = _scope_cand(avail, pos_scopes[k] as PackedStringArray, tag_mask)
 		if cand != 0:
 			var low_bit: int = cand & -cand
 			avail &= ~low_bit
 			var ai: int = 0
 			var m: int = low_bit
 			while (m & 1) == 0:
-				m >>= 1
-				ai += 1
+				m >>= 1; ai += 1
 			placement[pos_indices[k]] = str((arts[ai] as Dictionary).id)
 			fit += pos_scores[k]
 	return {"fit": fit, "placement": placement}
 
-
 static func _place_general(plan: Dictionary, arts: Array) -> Dictionary:
-	var placement: Array = []
-	placement.resize(int(plan["node_count"]))
-	placement.fill("")
+	var placement: Array = []; placement.resize(int(plan["node_count"])); placement.fill("")
 	var n_arts: int = arts.size()
 	if n_arts == 0:
 		return {"fit": 0.0, "placement": placement}
 	var pos_indices: PackedInt32Array = plan["pos_indices"] as PackedInt32Array
 	var pos_scores: PackedFloat64Array = plan["pos_scores"] as PackedFloat64Array
 	var pos_scopes: Array = plan["pos_scopes"] as Array
-	var art_tags: Array = []
-	art_tags.resize(n_arts)
+	var art_tags: Array = []; art_tags.resize(n_arts)
 	for ai in n_arts:
 		var tv: Variant = (arts[ai] as Dictionary).get("tags", null)
 		art_tags[ai] = tv as Array if tv is Array else (Array(tv) if tv != null else [])
-	var used := PackedByteArray()
-	used.resize(n_arts)
-	used.fill(0)
+	var used := PackedByteArray(); used.resize(n_arts); used.fill(0)
 	var fit: float = 0.0
 	for k in pos_scores.size():
 		var scope: PackedStringArray = pos_scopes[k] as PackedStringArray
@@ -462,30 +372,21 @@ static func _place_general(plan: Dictionary, arts: Array) -> Dictionary:
 				break
 	return {"fit": fit, "placement": placement}
 
+static func _place_with_plan(plan: Dictionary, arts: Array) -> Dictionary:
+	var n_arts: int = arts.size()
+	if n_arts <= 62:
+		return _place_bitmask(plan, arts, (1 << n_arts) - 1 if n_arts > 0 else 0, _build_tag_masks(arts) if n_arts > 0 else {})
+	return _place_general(plan, arts)
 
 ## F4: places arts [param arts] ([{id, tags}], pool order) in [param diagram]'s nodes greedily (nodes by descending
 ## |node_score|, ties by index; each takes the unplaced art with the highest node_score × m, ties by pool order).
 ## Returns {fit, placement: [art id or "" per node]}.
 static func place(diagram: Dictionary, arts: Array, level: int = 99) -> Dictionary:
-	var plan: Dictionary = _build_plan(diagram, level)
-	var n_arts: int = arts.size()
-	if n_arts <= 62:
-		var all_mask: int = (1 << n_arts) - 1 if n_arts > 0 else 0
-		var tag_mask: Dictionary = _build_tag_masks(arts) if n_arts > 0 else {}
-		return _place_bitmask(plan, arts, all_mask, tag_mask)
-	return _place_general(plan, arts)
-
+	return _place_with_plan(_build_plan(diagram, level), arts)
 
 ## [method place] using [param gd]'s cached static node plan for catalogue diagrams (100% bit-identical to [method place]).
 static func place_for(gd: GameData, diagram: Dictionary, arts: Array, level: int = 99) -> Dictionary:
-	var plan: Dictionary = plan_for(gd, diagram, level)
-	var n_arts: int = arts.size()
-	if n_arts <= 62:
-		var all_mask: int = (1 << n_arts) - 1 if n_arts > 0 else 0
-		var tag_mask: Dictionary = _build_tag_masks(arts) if n_arts > 0 else {}
-		return _place_bitmask(plan, arts, all_mask, tag_mask)
-	return _place_general(plan, arts)
-
+	return _place_with_plan(plan_for(gd, diagram, level), arts)
 
 ## Rule 12 and F4: the diagram an NPC takes from [param allowed] for its arts: the highest fit, ties to fewer nodes
 ## then the lower id; none (the default line) when the best fit is at or below fit_min. {diagram, placement, fit}.
@@ -497,7 +398,6 @@ static func choose(gd: GameData, allowed: Array, arts: Array) -> Dictionary:
 	var use_mask: bool = n_arts <= 62
 	var all_mask: int = (1 << n_arts) - 1 if (use_mask and n_arts > 0) else 0
 	var tag_mask: Dictionary = _build_tag_masks(arts) if (use_mask and n_arts > 0) else {}
-
 	var has_best: bool = false
 	var best_d: Dictionary = {}
 	var best_plan: Dictionary = {}
@@ -505,16 +405,11 @@ static func choose(gd: GameData, allowed: Array, arts: Array) -> Dictionary:
 	var best_fit: float = -INF
 	var best_nd: int = 0
 	var best_id: String = ""
-
 	for raw_d in allowed:
 		var d: Dictionary = raw_d as Dictionary
 		var did: String = str(d.get("id", ""))
-		var plan: Dictionary
 		var hit_v: Variant = lv1_plans.get(did, null)
-		if hit_v is Dictionary and is_same((hit_v as Dictionary)["rec"], d):
-			plan = hit_v as Dictionary
-		else:
-			plan = _build_plan(d, 1)
+		var plan: Dictionary = hit_v as Dictionary if (hit_v is Dictionary and is_same((hit_v as Dictionary)["rec"], d)) else _build_plan(d, 1)
 		if has_best and float(plan["max_fit"]) < best_fit - 1e-6:
 			continue
 		var fit: float
@@ -523,28 +418,18 @@ static func choose(gd: GameData, allowed: Array, arts: Array) -> Dictionary:
 			fit = _eval_fit_bitmask(plan, all_mask, tag_mask)
 		else:
 			var r: Dictionary = _place_general(plan, arts)
-			fit = float(r.fit)
-			pl_opt = r.placement as Array
+			fit = float(r.fit); pl_opt = r.placement as Array
 		var nd: int = int(plan["node_count"])
-		var better: bool = not has_best or fit > best_fit + 1e-9
-		if not better and absf(fit - best_fit) <= 1e-9:
-			better = nd < best_nd or (nd == best_nd and did < best_id)
+		var better: bool = not has_best or fit > best_fit + 1e-9 or (absf(fit - best_fit) <= 1e-9 and (nd < best_nd or (nd == best_nd and did < best_id)))
 		if better:
-			has_best = true
-			best_d = d
-			best_plan = plan
-			best_fit = fit
-			best_nd = nd
-			best_id = did
+			has_best = true; best_d = d; best_plan = plan; best_fit = fit; best_nd = nd; best_id = did
 			if not use_mask:
 				best_placement = pl_opt
-
 	if not has_best or best_fit <= float(cfg(gd).fit_min):
 		return {"diagram": {}, "placement": [], "fit": 0.0}
 	if use_mask:
 		best_placement = _place_bitmask(best_plan, arts, all_mask, tag_mask)["placement"] as Array
 	return {"diagram": best_d, "placement": best_placement, "fit": best_fit}
-
 
 # --- Compiling into the loadout (Combat owns the fight; Formations owns the record) ------------------------------
 
@@ -561,25 +446,20 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 	var by_id := {}
 	for a in p.arts:
 		by_id[str(a.id)] = a
-	var node_art: Array = []   # node index -> ArtDef copy or null
+	var node_art: Array = []
 	var placed := {}
 	var pb_id: String = str(p.phu_bao.get("id", "")) if not p.phu_bao.is_empty() else ""
 	var pb_armed: bool = bool(p.phu_bao.get("armed", false)) if not p.phu_bao.is_empty() else false
 	var pb_node: int = -1
 	for ni in nodes.size():
-		var aid: String = str(placement[ni]) if ni < placement.size() else ""
-		if not is_open(nodes[ni], level):
-			aid = ""   # a closed node holds no art (rule 7)
+		var aid: String = (str(placement[ni]) if ni < placement.size() else "") if is_open(nodes[ni], level) else ""
 		if aid != "" and pb_id != "" and (aid == pb_id or aid == "phu_bao"):
-			# Unarmed Phù Bảo reads "empty" (talismans.md AC-TL-08); ARMED Phù Bảo occupies the node.
 			if pb_armed and int(p.phu_bao.get("uses_per_fight", 1)) > 0:
-				pb_node = ni
-				p.phu_bao["in_formation"] = true
+				pb_node = ni; p.phu_bao["in_formation"] = true
 			node_art.append(null)
 			continue
 		if aid != "" and by_id.has(aid) and not placed.has(aid):
 			var cand: ArtDef = by_id[aid]
-			# free_slots[talisman] sits outside the Combat Formation diagram; exhausted talisman reads "empty".
 			if cand.talisman_free_slot or (cand.is_talisman and cand.talisman_stock == 0):
 				node_art.append(null)
 				continue
@@ -588,9 +468,7 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 		else:
 			node_art.append(null)
 	var tags_of := func(i: int) -> Array:
-		if i == pb_node:
-			return Array(p.phu_bao.get("tags", []))
-		return [] if node_art[i] == null else Array(node_art[i].tags_s)
+		return Array(p.phu_bao.get("tags", [])) if i == pb_node else ([] if node_art[i] == null else Array(node_art[i].tags_s))
 	var adj := {}
 	for l in diagram.get("links", []):
 		if str(l.kind) == "adj" and is_open(l, level):
@@ -598,47 +476,26 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 				if not adj.has(pair[0]):
 					adj[pair[0]] = []
 				adj[pair[0]].append(pair[1])
+	var cost_min: float = float(cfg(gd).node_cost_min_pct)
 	for ni in nodes.size():
+		var is_pb: bool = (ni == pb_node)
+		var art: ArtDef = null if is_pb else node_art[ni]
+		if not is_pb and art == null:
+			continue
 		var node: Dictionary = nodes[ni]
 		var rule: Dictionary = node.get("rule", {})
 		var pol: String = str(node.get("polarity", "+"))
-		if ni == pb_node:
-			var pb_tags_a: Array = Array(p.phu_bao.get("tags", []))
-			match str(rule.get("type", "")):
-				"mod":
-					if _matches(node, pb_tags_a):
-						var vp: float = scaled(float(rule.value), pol, s, share)
-						_set_phu_bao_mod(p.phu_bao, str(rule.key), vp)
-						lines.append("node %d (%s %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.key), str(rule.key), vp])
-				"adj_mod":
-					var hit_pb: bool = false
-					for o_pb in adj.get(ni, []):
-						if Array(tags_of.call(o_pb)).has(str(rule.tag)):
-							hit_pb = true
-					if hit_pb:
-						var vp2: float = scaled(float(rule.value), pol, s, share)
-						_set_phu_bao_mod(p.phu_bao, str(rule.key), vp2)
-						lines.append("node %d (%s, beside %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.tag), str(rule.key), vp2])
-				"gate":
-					var ec_pb := EffectCompiler.new(CombatConstants.from_game_data(gd))
-					var g_pb: Array[EffectDef.CondDef] = ec_pb.compile_conds([rule.cond], "diagram %s node %d" % [diagram.get("id", ""), ni + 1], {})
-					var cur_g: Array[EffectDef.CondDef] = p.phu_bao_gate_conds.duplicate()
-					cur_g.append_array(g_pb)
-					p.phu_bao_gate_conds = cur_g
-					var raw_gc: Array = Array(p.phu_bao.get("gate_conds", [])).duplicate(true)
-					raw_gc.append((rule.cond as Dictionary).duplicate(true))
-					p.phu_bao["gate_conds"] = raw_gc
-					lines.append("node %d (gate): phu_bao fires only while %s %s %s" % [ni + 1, rule.cond.read, rule.cond.op, str(rule.cond.value)])
-			continue
-		var art: ArtDef = node_art[ni]
-		if art == null:
-			continue   # an empty node does nothing (Edge Cases)
 		match str(rule.get("type", "")):
 			"mod":
-				if _matches(node, Array(art.tags_s)):
+				var ntags: Array = Array(p.phu_bao.get("tags", [])) if is_pb else Array(art.tags_s)
+				if _matches(node, ntags):
 					var v: float = scaled(float(rule.value), pol, s, share)
-					_set_mod(art, str(rule.key), v, float(cfg(gd).node_cost_min_pct))
-					lines.append("node %d (%s %s): %s %+.1f%% on %s" % [ni + 1, pol, str(rule.key), str(rule.key), v, art.id])
+					if is_pb:
+						_set_phu_bao_mod(p.phu_bao, str(rule.key), v)
+						lines.append("node %d (%s %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.key), str(rule.key), v])
+					else:
+						_set_mod(art, str(rule.key), v, cost_min)
+						lines.append("node %d (%s %s): %s %+.1f%% on %s" % [ni + 1, pol, str(rule.key), str(rule.key), v, art.id])
 			"adj_mod":
 				var hit: bool = false
 				for o in adj.get(ni, []):
@@ -646,18 +503,23 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 						hit = true
 				if hit:
 					var v2: float = scaled(float(rule.value), pol, s, share)
-					_set_mod(art, str(rule.key), v2, float(cfg(gd).node_cost_min_pct))
-					lines.append("node %d (%s, beside %s): %s %+.1f%% on %s" % [ni + 1, pol, str(rule.tag), str(rule.key), v2, art.id])
+					if is_pb:
+						_set_phu_bao_mod(p.phu_bao, str(rule.key), v2)
+						lines.append("node %d (%s, beside %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.tag), str(rule.key), v2])
+					else:
+						_set_mod(art, str(rule.key), v2, cost_min)
+						lines.append("node %d (%s, beside %s): %s %+.1f%% on %s" % [ni + 1, pol, str(rule.tag), str(rule.key), v2, art.id])
 			"gate":
-				var ec := EffectCompiler.new(CombatConstants.from_game_data(gd))
-				var g: Array[EffectDef.CondDef] = ec.compile_conds([rule.cond], "diagram %s node %d" % [diagram.get("id", ""), ni + 1], {})
-				var guards: Array[EffectDef.CondDef] = art.guards.duplicate()
-				guards.append_array(g)
-				art.guards = guards
-				lines.append("node %d (gate): %s fires only while %s %s %s" % [ni + 1, art.id, rule.cond.read, rule.cond.op, str(rule.cond.value)])
-	# the new art order: the nodes' arts, then the plain slots in the player's order
+				var g: Array[EffectDef.CondDef] = EffectCompiler.new(CombatConstants.from_game_data(gd)).compile_conds([rule.cond], "diagram %s node %d" % [diagram.get("id", ""), ni + 1], {})
+				if is_pb:
+					var cur_g: Array[EffectDef.CondDef] = p.phu_bao_gate_conds.duplicate(); cur_g.append_array(g); p.phu_bao_gate_conds = cur_g
+					var raw_gc: Array = Array(p.phu_bao.get("gate_conds", [])).duplicate(true); raw_gc.append((rule.cond as Dictionary).duplicate(true)); p.phu_bao["gate_conds"] = raw_gc
+					lines.append("node %d (gate): phu_bao fires only while %s %s %s" % [ni + 1, rule.cond.read, rule.cond.op, str(rule.cond.value)])
+				else:
+					var guards: Array[EffectDef.CondDef] = art.guards.duplicate(); guards.append_array(g); art.guards = guards
+					lines.append("node %d (gate): %s fires only while %s %s %s" % [ni + 1, art.id, rule.cond.read, rule.cond.op, str(rule.cond.value)])
 	var arts: Array[ArtDef] = []
-	var node_slot := {}   # node index -> slot index in the new order
+	var node_slot := {}
 	for ni in nodes.size():
 		if node_art[ni] != null:
 			node_slot[ni] = arts.size()
@@ -670,10 +532,9 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 	for l in diagram.get("links", []):
 		if str(l.kind) != "feed" or not is_open(l, level):
 			continue
-		var fi: int = int(l.from) - 1
-		var ti: int = int(l.to) - 1
+		var fi: int = int(l.from) - 1; var ti: int = int(l.to) - 1
 		if not node_slot.has(fi) or not node_slot.has(ti):
-			continue   # an empty node feeds nothing and is fed nothing
+			continue
 		var secs: float = scaled(float(l.seconds), "+", s, share)
 		feeds.append([int(node_slot[fi]), int(node_slot[ti]), CombatConstants.ms(secs)])
 		lines.append("feed %d -> %d: %.2f s" % [fi + 1, ti + 1, secs])
@@ -685,58 +546,38 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 	lines.append("diagram %s: S %.2f, share %.0f%%" % [diagram.get("id", ""), s, share * 100.0])
 	return lines
 
-
 static func _set_mod(art: ArtDef, key: String, v: float, cost_min_pct: float = -50.0) -> void:
 	match key:
-		"art_speed_pct":
-			art.node_speed_pct += v
-		"art_cost_pct":   # F1's bounds; on source:talisman, negative-polarity +X% converts to cooldown mult (AC-TL-08)
+		"art_speed_pct": art.node_speed_pct += v
+		"art_cost_pct":
 			if art.is_talisman:
 				if v > 0.0:
 					art.talisman_cost_cd_mult *= 1.0 + v / 100.0
 			else:
 				art.node_cost_pct = maxf(cost_min_pct, art.node_cost_pct + v)
-		"damage_pct":
-			art.m_mult *= 1.0 + v / 100.0
+		"damage_pct": art.m_mult *= 1.0 + v / 100.0
 
-
-## Applies Formation node rules onto an ARMED Phù Bảo (talismans.md AC-TL-08):
-## - `+art_cost_pct` (v > 0) scales `ready_cd_ms = round_ms(ready_cd * (1 + v / 100))`
-## - negative `damage_pct` (v < 0) scales `neg_dmg_mult` floored at `0.50`
-## - positive `+damage_pct`, `±art_speed_pct`, and Feed links are ignored.
 static func _set_phu_bao_mod(pb: Dictionary, key: String, v: float) -> void:
 	match key:
 		"art_cost_pct":
 			if v > 0.0:
-				var base_cd: float = float(pb.get("ready_cd", 2.5))
-				var new_cd: float = base_cd * (1.0 + v / 100.0)
-				pb["ready_cd"] = new_cd
-				pb["ready_cd_ms"] = CombatConstants.ms(new_cd)
+				var new_cd: float = float(pb.get("ready_cd", 2.5)) * (1.0 + v / 100.0)
+				pb["ready_cd"] = new_cd; pb["ready_cd_ms"] = CombatConstants.ms(new_cd)
 		"damage_pct":
 			if v < 0.0:
-				var cur_m: float = float(pb.get("neg_dmg_mult", 1.0))
-				pb["neg_dmg_mult"] = maxf(0.50, cur_m * (1.0 + v / 100.0))
-		"art_speed_pct":
-			pass   # ARMED Phù Bảo ignores both +art_speed_pct and -art_speed_pct (AC-TL-08)
-
+				pb["neg_dmg_mult"] = maxf(0.50, float(pb.get("neg_dmg_mult", 1.0)) * (1.0 + v / 100.0))
 
 static func _copy(a: ArtDef) -> ArtDef:
 	var b := ArtDef.new()
 	for prop in a.get_property_list():
-		var nm: String = str(prop.name)
 		if (int(prop.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+			var nm: String = str(prop.name)
 			b.set(nm, a.get(nm))
 	return b
 
-
 ## True when [param c] is the player character (either on [member Character.is_player] or in [param db]).
 static func is_player_character(db: WorldDB, c: Character) -> bool:
-	if c == null:
-		return false
-	if c.is_player:
-		return true
-	return db != null and c.id != "" and bool(db.peek_record("people", c.id).get("is_player", false))
-
+	return c != null and (c.is_player or (db != null and c.id != "" and bool(db.peek_record("people", c.id).get("is_player", false))))
 
 ## True when [param preset] is still legally owned/known by [param c] (handles inline test `record` fixtures,
 ## crafted `item_id` ownership in [param db], and taught `id` membership in [member Character.known_diagrams]).
@@ -748,63 +589,37 @@ static func is_preset_owned(db: WorldDB, c: Character, preset: Dictionary) -> bo
 		return true
 	var item_id: String = str(preset.get("item_id", ""))
 	if item_id != "":
-		if db == null:
-			return false
-		var it: Dictionary = db.get_record("items", item_id)
-		if it.is_empty() or str(it.get("owner_id", "")) != c.id:
-			return false
-		if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
-			return false
-		return true
+		var it: Dictionary = db.get_record("items", item_id) if db != null else {}
+		return not it.is_empty() and str(it.get("owner_id", "")) == c.id and it.get("destroyed_year", null) == null
 	var did: String = str(preset.get("id", ""))
 	if did == "":
 		return false
-	if is_player_character(db, c):
-		return c.known_diagrams.any(func(k): return k is Dictionary and str((k as Dictionary).get("id", "")) == did)
-	return true
-
+	return c.known_diagrams.any(func(k): return k is Dictionary and str((k as Dictionary).get("id", "")) == did) if is_player_character(db, c) else true
 
 ## Returns the player's active Foreseen preset (with legacy fallback to [member Character.diagram] when both dual
 ## presets are empty on synthetic fixtures).
 static func player_foreseen_preset(c: Character) -> Dictionary:
-	if c == null:
-		return {}
-	if not c.diagram_preset_foreseen.is_empty():
-		return c.diagram_preset_foreseen
-	if c.diagram_preset_ambush.is_empty() and not c.diagram.is_empty():
-		return c.diagram
-	return {}
-
+	if c == null: return {}
+	if not c.diagram_preset_foreseen.is_empty(): return c.diagram_preset_foreseen
+	return c.diagram if (c.diagram_preset_ambush.is_empty() and not c.diagram.is_empty()) else {}
 
 ## Returns the player's active Ambush/Blind preset (with legacy fallback to [member Character.diagram] when both dual
 ## presets are empty on synthetic fixtures).
 static func player_ambush_preset(c: Character) -> Dictionary:
-	if c == null:
-		return {}
-	if not c.diagram_preset_ambush.is_empty():
-		return c.diagram_preset_ambush
-	if c.diagram_preset_foreseen.is_empty() and not c.diagram.is_empty():
-		return c.diagram
-	return {}
-
+	if c == null: return {}
+	if not c.diagram_preset_ambush.is_empty(): return c.diagram_preset_ambush
+	return c.diagram if (c.diagram_preset_foreseen.is_empty() and not c.diagram.is_empty()) else {}
 
 ## Resolves ordered `[preset_dict, allow_lay_bool]` candidates for [param c] in [param situation]
 ## (guidance-layer.md Rule 6, formations.md Rule 9 `diagram_always`, AC-GL-16).
-static func resolve_preset_candidates(
-	c: Character,
-	db: WorldDB,
-	situation: int,
-	diagram_always: bool = false,
-	preset_override: Dictionary = {}
-) -> Array:
+static func resolve_preset_candidates(c: Character, db: WorldDB, situation: int, diagram_always: bool = false, preset_override: Dictionary = {}) -> Array:
 	if c == null:
 		return []
 	if not preset_override.is_empty():
 		var has_rec: bool = preset_override.has("record") and preset_override.record is Dictionary and not (preset_override.record as Dictionary).is_empty()
 		if bool(preset_override.get("clear", false)) or (preset_override.has("id") and str(preset_override.get("id", "")) == "" and not has_rec):
 			return []
-		var ov_lay: bool = bool(preset_override.get("lay", true)) if (situation == FightRequest.Situation.FORESEEN or diagram_always) else false
-		return [[preset_override, ov_lay]]
+		return [[preset_override, bool(preset_override.get("lay", true)) if (situation == FightRequest.Situation.FORESEEN or diagram_always) else false]]
 	if not is_player_character(db, c):
 		return [] if c.diagram.is_empty() else [[c.diagram, bool(c.diagram.get("lay", true))]]
 	var pf: Dictionary = player_foreseen_preset(c)
@@ -813,13 +628,10 @@ static func resolve_preset_candidates(
 		return [] if pf.is_empty() else [[pf, bool(pf.get("lay", true))]]
 	if diagram_always:
 		var out: Array = []
-		if not pf.is_empty():
-			out.append([pf, bool(pf.get("lay", true))])
-		if not pa.is_empty():
-			out.append([pa, false])
+		if not pf.is_empty(): out.append([pf, bool(pf.get("lay", true))])
+		if not pa.is_empty(): out.append([pa, false])
 		return out
 	return [] if pa.is_empty() else [[pa, false]]
-
 
 ## Rules 3, 7-12: compiles [param c]'s diagram into fighter [param p] for a fight in [param situation]: for the player
 ## selects `diagram_preset_foreseen` in `FORESEEN` (or in `AMBUSH`/`BLIND` when `p.diagram_always` holds per Rule 9) and
@@ -829,7 +641,6 @@ static func resolve_preset_candidates(
 static func compile_for(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet, situation: int, slot_count: int, pending: Variant = null, preset_override: Dictionary = {}) -> Array:
 	return Array(compile_for_info(gd, db, c, p, sheet, situation, slot_count, pending, preset_override).lines)
 
-
 ## [method compile_for], telling what it did: {lines, applied (the diagram is in the loadout), laid, share, fuel, id}, so
 ## a screen shows the formation the fight really used (carried when the fuel was short, the default line when it
 ## could not be set).
@@ -838,21 +649,18 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 	if p == null or c == null:
 		return info
 	var skill: int = c.skill_level("tran_phap")
-	var npc: bool = str(c.id) != "" and not is_player_character(db, c)
-	if slot_count < 0:   # Combat Formulas A2: slots_by_realm + bonus_slots
+	if slot_count < 0:
 		var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 		slot_count = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
 	var eff: float = sheet.total("reserve_eff_pct") if sheet != null else 0.0
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
-	var candidates: Array = resolve_preset_candidates(c, db, situation, p.diagram_always, preset_override)
 	var fail_lines: Array = []
 	var chosen_record: Dictionary = {}
 	var chosen_placement: Array = []
 	var chosen_level: int = 1
 	var chosen_lay: bool = true
-	for cand in candidates:
+	for cand in resolve_preset_candidates(c, db, situation, p.diagram_always, preset_override):
 		var cand_set: Dictionary = cand[0]
-		var cand_lay: bool = bool(cand[1])
 		if not is_preset_owned(db, c, cand_set):
 			fail_lines.append("diagram %s not owned: the default line" % str(cand_set.get("id", "")))
 			continue
@@ -863,18 +671,12 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 			fail_lines.append("diagram %s unknown: the default line" % str(cand_set.get("id", "")))
 			continue
 		var lv_c: int = maxi(1, int(cand_set.get("level", 1)))
-		var l_eff_c: int = level_eff(gd, lv_c, skill, c.has_capability(15), int(rec_c.get("max_level", 99)))
-		var ok_c: Dictionary = can_set(rec_c, slot_count, p.reserved, eff, k.reserve_cap, l_eff_c)
+		var ok_c: Dictionary = can_set(rec_c, slot_count, p.reserved, eff, k.reserve_cap, level_eff(gd, lv_c, skill, c.has_capability(15), int(rec_c.get("max_level", 99))))
 		if not bool(ok_c.ok):
 			fail_lines.append("diagram %s not set (%s): the default line" % [rec_c.get("id", ""), ok_c.reason])
 			continue
-		chosen_record = rec_c
-		chosen_placement = Array(cand_set.get("placement", []))
-		chosen_level = lv_c
-		chosen_lay = cand_lay
+		chosen_record = rec_c; chosen_placement = Array(cand_set.get("placement", [])); chosen_level = lv_c; chosen_lay = bool(cand[1])
 		break
-	# Phase B4 (npc-builds.md Rule 9a, AC-NB-21): NPC diagrams are pre-selected & persisted on c.diagram during
-	# BuildGenerator/CastBuilds assembly (never scanning crafting_diagrams.json on every fight compilation).
 	if chosen_record.is_empty():
 		info.lines = fail_lines
 		return info
@@ -889,48 +691,40 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 		lines.append("laid: %d linh thạch burnt" % int(prep.fuel))
 	return {"lines": lines, "applied": true, "laid": bool(prep.laid), "share": float(prep.share), "fuel": int(prep.fuel), "id": str(chosen_record.get("id", ""))}
 
-
 ## A node rule in the player's words (the editor, the fight screen, tooltips): "+12% art speed (quick arts)",
 ## "+10% damage beside sword arts", "holds until your health <= 50%". [param s] scales a benefit's number (F1).
 static func rule_words(rule: Dictionary, polarity: String = "+", s: float = 1.0) -> String:
-	var key_words := {"damage_pct": "damage", "art_speed_pct": "art speed", "art_cost_pct": "art cost"}
+	const _KEY_WORDS := {"damage_pct": "damage", "art_speed_pct": "art speed", "art_cost_pct": "art cost"}
+	const _NAMES := {"hp_share": "health", "hp_missing_share": "health lost", "qi_share": "linh lực", "curses": "curses", "distinct_statuses": "statuses", "body_shield_share": "body shield", "since_hit": "seconds since you were hit", "buff_elements": "elemental buffs", "time": "the fight's time"}
 	match str(rule.get("type", "")):
 		"mod":
-			var v: float = scaled(float(rule.value), polarity, s, 1.0)
 			var sc: Array = Array(rule.get("scope", []))
-			return "%+.0f%% %s%s" % [v, key_words.get(str(rule.key), str(rule.key)), (" (%s arts)" % ", ".join(sc)) if not sc.is_empty() else ""]
+			return "%+.0f%% %s%s" % [scaled(float(rule.value), polarity, s, 1.0), _KEY_WORDS.get(str(rule.key), str(rule.key)), (" (%s arts)" % ", ".join(sc)) if not sc.is_empty() else ""]
 		"adj_mod":
-			return "%+.0f%% %s beside %s arts" % [scaled(float(rule.value), polarity, s, 1.0), key_words.get(str(rule.key), str(rule.key)), str(rule.tag)]
+			return "%+.0f%% %s beside %s arts" % [scaled(float(rule.value), polarity, s, 1.0), _KEY_WORDS.get(str(rule.key), str(rule.key)), str(rule.tag)]
 		"gate":
 			var c: Dictionary = rule.cond
 			var read: String = str(c.read)
-			var who: String = "your" if read.begins_with("own.") else ("the foe's" if read.begins_with("foe.") else "")
-			var what: String = read.get_slice(".", 1) if read.contains(".") and not read.begins_with("cycle.") else read
-			var names := {"hp_share": "health", "hp_missing_share": "health lost", "qi_share": "linh lực", "curses": "curses",
-				"distinct_statuses": "statuses", "body_shield_share": "body shield", "since_hit": "seconds since you were hit",
-				"buff_elements": "elemental buffs", "time": "the fight's time"}
 			var val: float = float(c.value)
-			# GDScript's % has no %g: a plain number with no trailing zeros (12 -> "12", 2.5 -> "2.5")
+			if read.begins_with("cycle."):
+				return "fires only on pulse %d of every %s" % [int(val), read.get_slice(".", 1)]
+			var who: String = "your" if read.begins_with("own.") else ("the foe's" if read.begins_with("foe.") else "")
+			var what: String = read.get_slice(".", 1) if read.contains(".") else read
 			var num: String = String.num(val, 2)
 			if num.contains("."):
 				num = num.rstrip("0").rstrip(".")
 			var shown: String = ("%.0f%%" % (val * 100.0)) if what.ends_with("_share") else (num + "s" if what == "time" else num)
-			if read.begins_with("cycle."):
-				return "fires only on pulse %d of every %s" % [int(val), read.get_slice(".", 1)]
-			return "holds until %s%s %s %s" % [(who + " ") if who != "" else "", names.get(what, what), str(c.op), shown]
+			return "holds until %s%s %s %s" % [(who + " ") if who != "" else "", _NAMES.get(what, what), str(c.op), shown]
 	return ""
-
 
 ## A read path's diagram (the character sheet, a practice fight, an event card's odds): compiles [param c]'s Set
 ## diagram into [param p] for a foreseen fight, laid by its preference, burning nothing. Returns the Breakdown lines.
 static func compile_read(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet) -> Array:
 	return compile_for(gd, db, c, p, sheet, FightRequest.Situation.FORESEEN, -1, [])
 
-
 ## [method compile_read] with what it did ([method compile_for_info]).
 static func compile_read_info(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet) -> Dictionary:
 	return compile_for_info(gd, db, c, p, sheet, FightRequest.Situation.FORESEEN, -1, [])
-
 
 ## Power Rankings (the build includes the diagram, 2026-11-24; Q4b AC-GL-16): resolves the player's
 ## `diagram_preset_foreseen` (or `c.diagram` for NPCs and pre-migration saves) for a rating panel's build file,
@@ -940,9 +734,7 @@ static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dicti
 	if c == null:
 		return {}
 	var set: Dictionary = player_foreseen_preset(c) if c.is_player else c.diagram
-	if set.is_empty():
-		return {}
-	if not is_preset_owned(null, c, set):
+	if set.is_empty() or not is_preset_owned(null, c, set):
 		return {}
 	var record: Dictionary = Dictionary(set.get("record", {}))
 	if record.is_empty() and str(set.get("id", "")) != "":
@@ -953,22 +745,18 @@ static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dicti
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
 	var is_laid: bool = bool(set.get("lay", true))
-	return {"record": record, "placement": Array(set.get("placement", [])), "level": l_eff, "slots": slots,
-		"s": strength(gd, int(record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0),
-		"share": share_of(gd, FightRequest.Situation.FORESEEN, is_laid),
-		"laid": is_laid,
-		"eff": sheet.total("reserve_eff_pct") if sheet != null else 0.0}
-
+	return {"record": record, "placement": Array(set.get("placement", [])), "level": l_eff, "slots": slots, "s": strength(gd, int(record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0), "share": share_of(gd, FightRequest.Situation.FORESEEN, is_laid), "laid": is_laid, "eff": sheet.total("reserve_eff_pct") if sheet != null else 0.0}
 
 ## Applies a [method panel_payload] to compiled profile [param p] (rule 3 and 9a checked against its own reservation).
 static func apply_payload(gd: GameData, p: FighterProfile, pay: Dictionary) -> void:
 	if pay.is_empty() or p == null:
 		return
-	var k: CombatConstants = CombatConstants.from_game_data(gd)
-	if bool(can_set(pay.record, int(pay.slots), p.reserved, float(pay.eff), k.reserve_cap, int(pay.level)).ok):
+	if bool(can_set(pay.record, int(pay.slots), p.reserved, float(pay.eff), CombatConstants.from_game_data(gd).reserve_cap, int(pay.level)).ok):
 		apply(gd, p, pay.record, Array(pay.placement), float(pay.s), float(pay.share), float(pay.eff), int(pay.level))
 		p.formation_standing = bool(pay.get("laid", float(pay.get("share", 0.0)) >= float(cfg(gd).share.laid) - 1e-6))
 
+static func _is_npc_in_db(db: WorldDB, c: Character) -> bool:
+	return str(c.id) != "" and db.has_record("people", c.id) and not bool(db.peek_record("people", c.id).get("is_player", false))
 
 ## Rule 9 and F2: prepares [param c]'s set diagram for a fight in [param situation]: in a foreseen fight (or any
 ## situation when [param diagram_always] holds, a-formation-that-walks) the owner lays it when [param lay] and the
@@ -978,20 +766,16 @@ static func prepare(gd: GameData, db: WorldDB, c: Character, diagram: Dictionary
 	if diagram.is_empty():
 		return {"laid": false, "share": 1.0, "fuel": 0}
 	var need: int = fuel(gd, open_count(diagram, level), int(diagram.get("grade", 0)), level, c.realm_index)
-	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.peek_record("people", c.id).get("is_player", false))
-	var purse: float = MoneyLedger.new(db).balance("npc:%s" % c.id) if npc else float(c.linh_thach)
-	var can_lay: bool = situation == FightRequest.Situation.FORESEEN or diagram_always
-	var laid: bool = lay and can_lay and purse >= float(need)
+	var purse: float = MoneyLedger.new(db).balance("npc:%s" % c.id) if _is_npc_in_db(db, c) else float(c.linh_thach)
+	var laid: bool = lay and (situation == FightRequest.Situation.FORESEEN or diagram_always) and purse >= float(need)
 	if laid and pay:
 		pay_fuel(db, c, need)
 	return {"laid": laid, "share": share_of(gd, situation, laid, diagram_always), "fuel": need if laid else 0}
 
-
 ## Rule 9: burns [param fuel] linh thạch of lay fuel as burn_formation (Formula H): an NPC from its own purse (rule 12),
 ## the player from the Character's.
 static func pay_fuel(db: WorldDB, c: Character, fuel_lt: int) -> void:
-	var npc: bool = str(c.id) != "" and db.has_record("people", c.id) and not bool(db.peek_record("people", c.id).get("is_player", false))
-	if npc:
+	if _is_npc_in_db(db, c):
 		MoneyLedger.new(db).burn("npc:%s" % c.id, fuel_lt, "formation")
 	else:
 		MoneyLedger.player_pay(db, c, "", fuel_lt, "formation")

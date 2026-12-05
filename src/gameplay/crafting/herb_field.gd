@@ -17,17 +17,12 @@ var _gd: GameData
 var _db: WorldDB
 var _items: ItemFactory
 
-
 func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
-	_gd = gd
-	_db = db
-	_items = items
-
+	_gd = gd; _db = db; _items = items
 
 ## Number of plots available to this character.
 func plot_count(c: Character, sheet: StatSheet) -> int:
 	return int(CharacterRules.field_plots(c, _gd, sheet).total)
-
 
 ## Herbs currently planted, as a Dictionary plot -> item record.
 func planted(c: Character) -> Dictionary:
@@ -37,7 +32,6 @@ func planted(c: Character) -> Dictionary:
 			out[int(item.plot)] = item
 	return out
 
-
 ## First free plot index, or -1.
 func free_plot(c: Character, sheet: StatSheet) -> int:
 	var used: Dictionary = planted(c)
@@ -46,11 +40,9 @@ func free_plot(c: Character, sheet: StatSheet) -> int:
 			return i
 	return -1
 
-
 ## True when [param plot] exceeds the character's current active plot count (Frozen/Locked, Spirit Herbs Rule 3).
 func is_plot_frozen(c: Character, sheet: StatSheet, plot: int) -> bool:
 	return plot < 0 or plot >= plot_count(c, sheet)
-
 
 ## Herb templates whose seeds can be bought at a realm: the five basic herbs at every realm, a multi-element herb
 ## only up to seed_rarity_by_realm (Spirit Herbs rule 5, herb element rework 2026-11-21).
@@ -61,21 +53,17 @@ func seed_catalog(realm_index: int = 0) -> Array:
 	var max_r: int = int(arr[clampi(realm_index, 0, arr.size() - 1)])
 	return _gd.herbs().filter(func(h): return ItemFactory.is_basic_herb(h) or int(h.rarity) <= max_r)
 
-
 ## W2 strict realm-rarity seed gate: returns true iff [param herb_id] exists and is either one of the
 ## five basic herbs or has rarity `<= seed_rarity_by_realm[realm_index]` (matching [method seed_catalog]). Read-only.
 func is_seed_allowed_at_realm(herb_id: String, realm_index: int) -> bool:
 	var t: Dictionary = _gd.herb(herb_id)
-	if t.is_empty():
-		return false
 	var arr: Array = Array(_gd.session().field.seed_rarity_by_realm)
-	if arr.is_empty():
+	if t.is_empty() or arr.is_empty():
 		return false
-	if ItemFactory.is_basic_herb(t):
-		return true
-	var max_r: int = int(arr[clampi(realm_index, 0, arr.size() - 1)])
-	return int(t.get("rarity", 99)) <= max_r
+	return ItemFactory.is_basic_herb(t) or int(t.get("rarity", 99)) <= int(arr[clampi(realm_index, 0, arr.size() - 1)])
 
+static func _place_destroyed(p: Dictionary) -> bool:
+	return bool(p.get("destroyed", false)) or p.get("destroyed_year", null) != null
 
 ## W2 open-home-market gate for seed purchases: returns `{ok, reason, message}` checking that the home
 ## market (the home place itself when `market == true`, or the home region's great-sect market for a
@@ -86,28 +74,21 @@ func home_market_access(c: Character, market_svc: Market = null) -> Dictionary:
 	var home: Dictionary = _db.get_record("places", c.home_id)
 	if home.is_empty():
 		return {"ok": false, "reason": "no_market", "message": "No home market is available for seed purchases."}
-	if bool(home.get("destroyed", false)) or (home.has("destroyed_year") and home.get("destroyed_year", null) != null):
+	if _place_destroyed(home):
 		return {"ok": false, "reason": "market_closed", "message": "Your home market has been destroyed."}
 	if bool(home.get("closed", false)):
 		return {"ok": false, "reason": "market_closed", "message": "Your home market is closed."}
-	var m_svc: Market = market_svc if market_svc != null else Market.new(_gd, _db, _items)
 	if bool(home.get("market", false)):
-		return m_svc.market_access_check(c.home_id, c.sect_id)
-	var is_abode: bool = str(home.get("kind", "")) == "abode" or str(home.get("type", "")) == "dong_phu"
-	if not is_abode:
+		return (market_svc if market_svc != null else Market.new(_gd, _db, _items)).market_access_check(c.home_id, c.sect_id)
+	if str(home.get("kind", "")) != "abode" and str(home.get("type", "")) != "dong_phu":
 		return {"ok": false, "reason": "no_market", "message": "Your home place has no open market for seed purchases."}
-	# Wilderness cave abode: seeds come from the region's open great-sect commons market (Spirit Herbs Rule 5).
 	if _db.count(WorldEconomy.TABLE) <= 0:
 		return {"ok": false, "reason": "no_market", "message": "No regional home market is available for seed purchases."}
-	var reg: Dictionary = _db.get_record("regions", str(home.get("region_id", "")))
-	var mid: String = WorldEconomy.market_of_region(_db, reg)
+	var mid: String = WorldEconomy.market_of_region(_db, _db.get_record("regions", str(home.get("region_id", ""))))
 	if mid == "":
 		return {"ok": false, "reason": "no_market", "message": "No open regional market serves your cave abode."}
-	var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, mid)
-	var m_sid: String = str(m_rec.get("sect_id", ""))
-	if m_sid == "":
-		return {"ok": false, "reason": "market_closed", "message": "Regional home market is closed."}
-	var sect: Dictionary = _db.get_record("sects", m_sid)
+	var m_sid: String = str(_db.get_record(WorldEconomy.TABLE, mid).get("sect_id", ""))
+	var sect: Dictionary = _db.get_record("sects", m_sid) if m_sid != "" else {}
 	if sect.is_empty() or str(sect.get("status", "active")) != "active":
 		return {"ok": false, "reason": "market_closed", "message": "Regional home market is closed."}
 	if int(sect.get("dials", {}).get("openness", 2)) <= 0 and (c.sect_id == "" or c.sect_id != m_sid):
@@ -115,10 +96,9 @@ func home_market_access(c: Character, market_svc: Market = null) -> Dictionary:
 	var hq_id: String = str(sect.get("hq_place_id", ""))
 	if hq_id != "":
 		var hq_p: Dictionary = _db.get_record("places", hq_id)
-		if bool(hq_p.get("destroyed", false)) or (hq_p.has("destroyed_year") and hq_p.get("destroyed_year", null) != null) or bool(hq_p.get("closed", false)):
+		if _place_destroyed(hq_p) or bool(hq_p.get("closed", false)):
 			return {"ok": false, "reason": "market_closed", "message": "Regional home market is closed."}
 	return {"ok": true, "reason": "", "message": ""}
-
 
 ## Buys a seed and plants it. Pass [param plot_override] >= 0 to target a specific free plot.
 ## Returns {ok, message, item_id, plot}.
@@ -137,13 +117,10 @@ func plant_seed(c: Character, sheet: StatSheet, herb_id: String, plot_override: 
 	var price: int = int(t.seed_price)
 	if c.linh_thach < price:
 		return {"ok": false, "message": "A %s seed costs %d linh thạch; you have %d." % [t.name, price, c.linh_thach]}
-	MoneyLedger.player_pay(_db, c, "pool:%s" % MoneyLedger.market_sect_of(_db, str(c.home_id)), price, "seeds")   # bought from the commons
+	MoneyLedger.player_pay(_db, c, "pool:%s" % MoneyLedger.market_sect_of(_db, str(c.home_id)), price, "seeds")
 	var item: Dictionary = _items.herb(herb_id, 0.0)
-	item["owner_id"] = c.id
-	item["plot"] = check.plot
-	var iid: String = _db.add("items", item)
-	return {"ok": true, "message": "Planted %s in plot %d (-%d linh thạch)." % [t.name, check.plot, price], "item_id": iid, "plot": int(check.plot)}
-
+	item["owner_id"] = c.id; item["plot"] = check.plot
+	return {"ok": true, "message": "Planted %s in plot %d (-%d linh thạch)." % [t.name, check.plot, price], "item_id": _db.add("items", item), "plot": int(check.plot)}
 
 ## Transplants an owned herb item into a free plot (keeps its age). Pass [param plot_override] >= 0 to target a specific free plot.
 func transplant(c: Character, sheet: StatSheet, item_id: String, plot_override: int = -1) -> Dictionary:
@@ -161,7 +138,6 @@ func transplant(c: Character, sheet: StatSheet, item_id: String, plot_override: 
 	item["plot"] = check.plot
 	return {"ok": true, "message": "Transplanted %s (%.1f năm) into plot %d." % [item.name, float(item.age), check.plot], "item_id": item_id, "plot": int(check.plot)}
 
-
 ## Harvests the herb in a plot into the inventory. Returns {ok, message, item_id}.
 func harvest(c: Character, plot: int) -> Dictionary:
 	var p: Dictionary = planted(c)
@@ -171,10 +147,9 @@ func harvest(c: Character, plot: int) -> Dictionary:
 		return {"ok": false, "message": "You must be at your động phủ to harvest."}
 	var item: Dictionary = p[plot]
 	item["plot"] = -1
-	if _db.count(WorldEconomy.TABLE) > 0:   # Regional Economy Formula G: a harvested herb is tagged with its home's market
+	if _db.count(WorldEconomy.TABLE) > 0:
 		item["origin_market"] = WorldEconomy.market_of_region(_db, _db.get_record("regions", str(_db.get_record("places", c.home_id).get("region_id", ""))))
 	return {"ok": true, "message": "Harvested %s." % _items.describe(item), "item_id": item.id}
-
 
 ## Ages every non-Frozen planted herb by [param seasons] (Spirit Herbs Rules 3 & 6). Returns the growth multiplier used.
 ## Holding Spirit Garden (`#6496`) grants each planted herb 1 extra season of growth once per growth cycle so it ripens
@@ -186,14 +161,12 @@ func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 	var home: Dictionary = _db.get_record("places", c.home_id)
 	var max_plots: int = plot_count(c, sheet)
 	var has_sg: bool = seasons > 0 and mult > 0.0 and BeastKeeper.has_spirit_garden(c, _gd, sheet)
-	# `linh_dien` Century Terrace Microclimate multiplies Δage directly by 1 + A_cap (< 1.10), never via hgp.
 	var gp_age_mult: float = float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
 	var pl: Dictionary = planted(c)
 	for plot_idx in pl.keys():
 		if int(plot_idx) < 0 or int(plot_idx) >= max_plots:
-			continue   # Frozen plot (plot >= plot_count) does not age (Spirit Herbs Rule 6)
+			continue
 		var item: Dictionary = pl[plot_idx]
-		# Travel & Map Formula G: growth at g_max x fit on the field's ground (x1 where the ground has no qi)
 		var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home, _db).growth))
 		var eff_years: float = years
 		if has_sg and fg > 0.0 and not bool(item.get("spirit_garden_applied", false)):
@@ -207,7 +180,6 @@ func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 				item["age"] = float(item.age) + years * rate
 	return mult
 
-
 ## Years until a planted herb reaches [param target_age] at the current growth rate and home climate fit.
 ## Reflects Spirit Garden's (`#6496`) 1-season faster ripening while uncredited.
 ## Returns `INF` when growth or fit_growth is zero or the plot is Frozen.
@@ -218,19 +190,13 @@ func years_until(c: Character, sheet: StatSheet, item: Dictionary, target_age: f
 	var plot_idx: int = int(item.get("plot", -1))
 	if plot_idx >= 0 and plot_idx >= plot_count(c, sheet):
 		return INF
-	var mult: float = maxf(0.0, CharacterRules.herb_growth(c, _gd, sheet).total)
-	var home: Dictionary = _db.get_record("places", c.home_id)
-	var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home, _db).growth))
-	var gp_age_mult: float = float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
-	var eff: float = mult * fg * gp_age_mult
+	var eff: float = maxf(0.0, CharacterRules.herb_growth(c, _gd, sheet).total) * maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), _db.get_record("places", c.home_id), _db).growth)) * float(GreatProjects.private_field_age_mult(_gd, _db, c, c.home_id).mult)
 	if eff <= 0.0:
 		return INF
 	var raw_years: float = rem / eff
 	if plot_idx >= 0 and not bool(item.get("spirit_garden_applied", false)) and BeastKeeper.has_spirit_garden(c, _gd, sheet):
-		var spy: int = maxi(1, int(_gd.cultivation_rules().seasons_per_year))
-		return maxf(0.0, raw_years - 1.0 / float(spy))
+		return maxf(0.0, raw_years - 1.0 / float(maxi(1, int(_gd.cultivation_rules().seasons_per_year))))
 	return raw_years
-
 
 func _can_work(c: Character, sheet: StatSheet, plot_override: int = -1) -> Dictionary:
 	if bool(_gd.session().field.must_be_home) and c.location_id != c.home_id and not c.has_capability(14):
@@ -243,6 +209,4 @@ func _can_work(c: Character, sheet: StatSheet, plot_override: int = -1) -> Dicti
 			return {"ok": false, "message": "Plot %d is already occupied." % plot_override}
 		return {"ok": true, "plot": plot_override}
 	var plot: int = free_plot(c, sheet)
-	if plot == -1:
-		return {"ok": false, "message": "All %d plots are in use." % plot_count(c, sheet)}
-	return {"ok": true, "plot": plot}
+	return {"ok": false, "message": "All %d plots are in use." % plot_count(c, sheet)} if plot == -1 else {"ok": true, "plot": plot}
