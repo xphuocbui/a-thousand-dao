@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "creatures_linh_thu",
+  "records": {
+    "crane_raptor": {
+      "name": "鹤鹰"
+    },
+    "spirit_bird": {
+      "name": "灵鸟"
+    },
+    "wolf_hound": {
+      "name": "狼犬"
+    },
+    "spirit_steed": {
+      "name": "灵马"
+    },
+    "sable_marten": {
+      "name": "貂鼠"
+    },
+    "lynx_tiger": {
+      "name": "豹虎"
+    },
+    "cattle_turtle": {
+      "name": "灵牛 / 玄龟"
+    },
+    "seal_aquatic": {
+      "name": "水兽"
+    }
+  }
+}

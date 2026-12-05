@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_herbs",
+  "records": {
+    "ngung_khi_thao": {
+      "name": "凝气草"
+    },
+    "thiet_tuyen_thao": {
+      "name": "铁线草"
+    },
+    "thanh_tam_lien": {
+      "name": "清心莲"
+    },
+    "hoa_linh_chi": {
+      "name": "火灵芝"
+    },
+    "hoang_tinh_sam": {
+      "name": "黄精参"
+    },
+    "xich_huyet_dang": {
+      "name": "赤血藤"
+    },
+    "bang_tam_thao": {
+      "name": "冰心草"
+    },
+    "kim_tuy_qua": {
+      "name": "金髓果"
+    },
+    "van_nien_moc_linh": {
+      "name": "万年木灵"
+    },
+    "anh_tam_lien": {
+      "name": "婴心莲"
+    },
+    "hoa_than_qua": {
+      "name": "化神果"
+    }
+  }
+}

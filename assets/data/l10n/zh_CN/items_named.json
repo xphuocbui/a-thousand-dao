@@ -1,0 +1,1996 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_named",
+  "records": {
+    "blade-edge-hiding-robe": {
+      "name": "藏刃道袍"
+    },
+    "blade-mirror-trace-sword": {
+      "name": "镜痕飞剑"
+    },
+    "blade-rain-calling-sword": {
+      "name": "唤雨飞剑"
+    },
+    "blade-sword-intent-jade": {
+      "name": "剑意佩"
+    },
+    "blade-sword-nest-flag": {
+      "name": "剑巢旗"
+    },
+    "blade-thousand-cut-sword": {
+      "name": "千斩回剑"
+    },
+    "blade-thread-edge-sword": {
+      "name": "丝刃飞剑"
+    },
+    "blade-tortoise-edge-armour": {
+      "name": "龟刃甲"
+    },
+    "blade-twin-edge-sword": {
+      "name": "双刃飞剑"
+    },
+    "blade-unbroken-edge-ring": {
+      "name": "不断刃戒"
+    },
+    "blade-whetted-ring": {
+      "name": "磨锋戒"
+    },
+    "body-bone-cleaver": {
+      "name": "劈骨斧"
+    },
+    "body-echo-skin-drum": {
+      "name": "响皮鼓"
+    },
+    "body-first-stand-pendant": {
+      "name": "先立佩"
+    },
+    "body-flesh-seal": {
+      "name": "不坏肉印"
+    },
+    "body-iron-gate-armour": {
+      "name": "铁门甲"
+    },
+    "body-iron-skin-ring": {
+      "name": "铁皮复戒"
+    },
+    "body-mountain-gate-shield": {
+      "name": "山门盾"
+    },
+    "body-mountain-hide-armour": {
+      "name": "山皮甲"
+    },
+    "body-mountain-splitting-axe": {
+      "name": "劈山斧"
+    },
+    "body-pledge-anchor": {
+      "name": "誓骨锚"
+    },
+    "body-stone-answer-ring": {
+      "name": "应石戒"
+    },
+    "body-stone-marrow-pendant": {
+      "name": "石髓佩"
+    },
+    "body-tempered-marrow-ring": {
+      "name": "炼髓戒"
+    },
+    "body-vajra-hide-armour": {
+      "name": "金刚皮甲"
+    },
+    "bt-black-backed-mirror": {
+      "name": "黑背镜"
+    },
+    "bt-clear-heart-mirror": {
+      "name": "冰心镜"
+    },
+    "bt-coast-wine-gourd": {
+      "name": "岸酒壶"
+    },
+    "bt-fisher-sword": {
+      "name": "渔剑"
+    },
+    "bt-frost-lotus-banner": {
+      "name": "霜莲旗"
+    },
+    "bt-frost-star-ring": {
+      "name": "霜星戒"
+    },
+    "bt-glacier-bastion-plate": {
+      "name": "冰壁垒甲"
+    },
+    "bt-glazed-frost-sword": {
+      "name": "琉璃霜剑"
+    },
+    "bt-ice-hole-blade": {
+      "name": "冰穴刀"
+    },
+    "bt-ice-knot-needle": {
+      "name": "冰结针"
+    },
+    "bt-ink-frost-robe": {
+      "name": "墨霜袍"
+    },
+    "bt-jade-vessel": {
+      "name": "冰心玉壶"
+    },
+    "bt-last-order-seal": {
+      "name": "遗命印"
+    },
+    "bt-locust-lid-shield": {
+      "name": "槐木盖"
+    },
+    "bt-locust-shade-seal": {
+      "name": "百八节印"
+    },
+    "bt-pavilion-frost-seal": {
+      "name": "冰心阁霜印"
+    },
+    "bt-plum-father-cape": {
+      "name": "傅青梅披风"
+    },
+    "bt-red-plum": {
+      "name": "红梅剑"
+    },
+    "bt-river-ice-gourd": {
+      "name": "江冰壶"
+    },
+    "bt-seal-oil-coat": {
+      "name": "海豹油甲"
+    },
+    "bt-snow-step-sword": {
+      "name": "雪步剑"
+    },
+    "bt-white-plum": {
+      "name": "白梅剑"
+    },
+    "bt-winter-robe": {
+      "name": "寒衣"
+    },
+    "bth-claw-king-shell": {
+      "name": "螯王盾"
+    },
+    "bth-crossing-lamp": {
+      "name": "渡头灯"
+    },
+    "bth-ferry-token-ring": {
+      "name": "渡牌戒"
+    },
+    "bth-following-wind-fan": {
+      "name": "顺风扇"
+    },
+    "bth-phieu-bong-tide-mirror": {
+      "name": "飘蓬潮镜"
+    },
+    "bth-shell-gatherer-robe": {
+      "name": "贝沙袍"
+    },
+    "bth-strait-crossing-coat": {
+      "name": "渡海袍"
+    },
+    "bvc-blue-luan-whistle": {
+      "name": "青鸾笛"
+    },
+    "bvc-moulted-feather-fan": {
+      "name": "蜕羽扇"
+    },
+    "bvc-ninety-nine-feather-fan": {
+      "name": "九十九羽扇"
+    },
+    "cc-crane-down-robe": {
+      "name": "鹤绒袍"
+    },
+    "cc-green-field-bell": {
+      "name": "青田铃"
+    },
+    "cc-winter-terrace-cloak": {
+      "name": "冬台氅"
+    },
+    "chc-first-weave-robe": {
+      "name": "初织袍"
+    },
+    "chc-red-cloud-shuttle": {
+      "name": "赤霞梭"
+    },
+    "chc-season-woven-robe": {
+      "name": "季织袍"
+    },
+    "ck-counterweight-coin": {
+      "name": "对重钱"
+    },
+    "ck-hallmark-seal": {
+      "name": "金印"
+    },
+    "ck-house-weight": {
+      "name": "阁斤"
+    },
+    "ck-hundred-fold-crucible": {
+      "name": "百炼炉"
+    },
+    "ck-refiner-robe": {
+      "name": "炼金袍"
+    },
+    "cl-captains-ring": {
+      "name": "失船主戒"
+    },
+    "cl-east-pillar-shield": {
+      "name": "东柱盾"
+    },
+    "cl-fathers-rope-knot": {
+      "name": "父绳结"
+    },
+    "cl-first-sheaf-bell": {
+      "name": "头禾钟"
+    },
+    "cl-flood-year-coat": {
+      "name": "洪年甲"
+    },
+    "cl-golden-reeling-needle": {
+      "name": "金抽针"
+    },
+    "cl-granary-seal": {
+      "name": "丰登仓印"
+    },
+    "cl-keystone-toll-seal": {
+      "name": "收桥印"
+    },
+    "cl-locust-dye-robe": {
+      "name": "槐染袍"
+    },
+    "cl-misty-wave-mirror": {
+      "name": "烟波镜"
+    },
+    "cl-mulberry-thimble": {
+      "name": "桑田顶"
+    },
+    "cl-old-locust-seal": {
+      "name": "老槐印"
+    },
+    "cl-returning-ink-pendant": {
+      "name": "归墨佩"
+    },
+    "cl-seed-store-gourd": {
+      "name": "藏种壶"
+    },
+    "cl-swallow-hall-fan": {
+      "name": "燕堂扇"
+    },
+    "cl-ta-hall-seal": {
+      "name": "谢堂印"
+    },
+    "cl-white-sand-robe": {
+      "name": "白沙袍"
+    },
+    "ct-armillary-ring": {
+      "name": "璇玑环"
+    },
+    "ct-dipper-array-flag": {
+      "name": "转斗阵旗"
+    },
+    "ct-ecliptic-flag": {
+      "name": "黄道旗"
+    },
+    "ct-prioress-robe": {
+      "name": "璇玑袍"
+    },
+    "ct-star-lake-mirror": {
+      "name": "星落镜"
+    },
+    "cv-abbess-rain-robe": {
+      "name": "祷雨袍"
+    },
+    "cv-rain-calling-banner": {
+      "name": "祷雨幡"
+    },
+    "cv-season-seal": {
+      "name": "节气印"
+    },
+    "cv-seed-rice-gourd": {
+      "name": "种米葫芦"
+    },
+    "dm-bitter-well-gourd": {
+      "name": "苦井葫芦"
+    },
+    "dm-black-wind-sabre": {
+      "name": "黑风刀"
+    },
+    "dm-blood-red-robe": {
+      "name": "血衣"
+    },
+    "dm-blood-seal": {
+      "name": "墨氏血印"
+    },
+    "dm-borrowed-wick-lamp": {
+      "name": "借芯灯"
+    },
+    "dm-cave-orchid-pendant": {
+      "name": "幽兰佩"
+    },
+    "dm-cracked-bell": {
+      "name": "铜山残钟"
+    },
+    "dm-ink-grinder-robe": {
+      "name": "磨墨袍"
+    },
+    "dm-ink-needle": {
+      "name": "取墨针"
+    },
+    "dm-karst-lamp": {
+      "name": "石洞灯"
+    },
+    "dm-pedlar-robe": {
+      "name": "行商袍"
+    },
+    "dm-sons-lamp": {
+      "name": "慈母灯"
+    },
+    "dq-felt-rider-coat": {
+      "name": "毡骑甲"
+    },
+    "dq-gamblers-ember-ring": {
+      "name": "赌火戒"
+    },
+    "dq-lost-silver-tally": {
+      "name": "失银牌"
+    },
+    "dq-night-glow-cup": {
+      "name": "夜光杯"
+    },
+    "dq-night-sabre": {
+      "name": "夜刀"
+    },
+    "dq-red-feather-sabre": {
+      "name": "赤翎刀"
+    },
+    "earth-boulder-ring-mail": {
+      "name": "巨石环甲"
+    },
+    "earth-boundary-flag": {
+      "name": "田主界旗"
+    },
+    "earth-clay-seal-ring": {
+      "name": "泥印戒"
+    },
+    "earth-deep-carrier-ring": {
+      "name": "深载戒"
+    },
+    "earth-dust-veil-robe": {
+      "name": "尘落道袍"
+    },
+    "earth-mountain-mooring-anchor": {
+      "name": "系山锚"
+    },
+    "earth-mountain-pressing-seal": {
+      "name": "压山印"
+    },
+    "earth-quarryman-pick": {
+      "name": "石工斧"
+    },
+    "earth-remembering-stone-pendant": {
+      "name": "石记佩"
+    },
+    "earth-slow-sand-needle": {
+      "name": "缓沙针"
+    },
+    "earth-stone-debt-necklace": {
+      "name": "石债链"
+    },
+    "earth-unmoving-gate-shield": {
+      "name": "不动门盾"
+    },
+    "fire-ashen-phoenix-fan": {
+      "name": "灰凤扇"
+    },
+    "fire-blood-kindling-ring": {
+      "name": "血引戒"
+    },
+    "fire-cinder-ring": {
+      "name": "火烬戒"
+    },
+    "fire-cinder-steel-mail": {
+      "name": "烬铁甲"
+    },
+    "fire-ember-fan": {
+      "name": "残风扇"
+    },
+    "fire-furnace-mouth-gourd": {
+      "name": "炉口葫芦"
+    },
+    "fire-hearth-ember-ring": {
+      "name": "养炉戒"
+    },
+    "fire-hearth-keeper-pendant": {
+      "name": "守炉佩"
+    },
+    "fire-long-ember-censer": {
+      "name": "长残香炉"
+    },
+    "fire-phoenix-plume-armour": {
+      "name": "凤羽甲"
+    },
+    "fire-red-sun-seal": {
+      "name": "红日印"
+    },
+    "fire-smouldering-robe": {
+      "name": "阴火道袍"
+    },
+    "fire-undying-ember-lantern": {
+      "name": "不灭残灯"
+    },
+    "force-chaos-ash-to-void-pendant": {
+      "name": "灰虚佩"
+    },
+    "force-chaos-drain-signet": {
+      "name": "吸气戒"
+    },
+    "force-chaos-foreclosure-seal": {
+      "name": "籍编印"
+    },
+    "force-chaos-hollow-bell": {
+      "name": "空钟"
+    },
+    "force-chaos-hollow-ring": {
+      "name": "空戒"
+    },
+    "force-chaos-hollow-robe": {
+      "name": "空衣"
+    },
+    "force-chaos-last-bargain-locket": {
+      "name": "绝契佩"
+    },
+    "force-chaos-ledger-branding-iron": {
+      "name": "废账烙铁"
+    },
+    "force-chaos-ledger-murmur-pendant": {
+      "name": "废声佩"
+    },
+    "force-chaos-ledger-seal": {
+      "name": "结算印"
+    },
+    "force-chaos-null-plate": {
+      "name": "虚甲"
+    },
+    "force-chaos-open-vein-ring": {
+      "name": "开脉戒"
+    },
+    "force-chaos-primordial-mirror": {
+      "name": "混元镜"
+    },
+    "force-chaos-shock-zither": {
+      "name": "震波琴"
+    },
+    "general-bulwark-shield": {
+      "name": "路程盾"
+    },
+    "general-five-phase-flag": {
+      "name": "五行旗"
+    },
+    "general-heaven-purchasing-coin": {
+      "name": "买天钱"
+    },
+    "general-hundred-patch-armour": {
+      "name": "百衲甲"
+    },
+    "general-long-road-robe": {
+      "name": "长路袍"
+    },
+    "general-mirror-of-second-seat": {
+      "name": "二座镜"
+    },
+    "general-pilgrim-sword": {
+      "name": "行香飞剑"
+    },
+    "general-seekers-pendant": {
+      "name": "寻道佩"
+    },
+    "general-stitchwind-needles": {
+      "name": "缝风针"
+    },
+    "general-talisman-bearer-ring": {
+      "name": "符使戒"
+    },
+    "general-waking-lantern": {
+      "name": "醒梦灯"
+    },
+    "general-wayfarer-ring": {
+      "name": "行旅戒"
+    },
+    "hc-canopy-furnace": {
+      "name": "华盖炉"
+    },
+    "hc-cinnabar-robe": {
+      "name": "朱砂袍"
+    },
+    "hc-fume-censer": {
+      "name": "封室炉"
+    },
+    "hc-nine-cycle-gourd": {
+      "name": "九转葫芦"
+    },
+    "hc-sulphur-fan": {
+      "name": "硫磺扇"
+    },
+    "hd-gracious-door-fan": {
+      "name": "雅门扇"
+    },
+    "hd-longing-gourd": {
+      "name": "相思葫芦"
+    },
+    "hd-phi-hong": {
+      "name": "飞红剑"
+    },
+    "hd-red-bean-robe": {
+      "name": "红豆袍"
+    },
+    "hd-second-cup-pot": {
+      "name": "第二杯壶"
+    },
+    "hd-toadwood-ring": {
+      "name": "蟾木戒"
+    },
+    "hd-trellis-needles": {
+      "name": "豆架针"
+    },
+    "hlm-asking-axe": {
+      "name": "问树斧"
+    },
+    "hlm-first-light-heart": {
+      "name": "初晓心木"
+    },
+    "hlm-lead-raft-banner": {
+      "name": "头筏旗"
+    },
+    "hlm-white-wax-robe": {
+      "name": "白蜡袍"
+    },
+    "hlo-coal-carrier-ring": {
+      "name": "担炭戒"
+    },
+    "hlo-first-snow-jacket": {
+      "name": "初雪甲"
+    },
+    "hlo-nine-year-ember": {
+      "name": "九年烬"
+    },
+    "hlo-snow-melt-gourd": {
+      "name": "雪水壶"
+    },
+    "hlo-steam-censer": {
+      "name": "蒸气炉"
+    },
+    "hlo-whale-road-spear": {
+      "name": "鲸路矛"
+    },
+    "hn-frost-lotus-pin": {
+      "name": "乔冰莲之冰莲簪"
+    },
+    "hn-moon-fish-lantern": {
+      "name": "月鱼灯"
+    },
+    "hn-nacre-robe": {
+      "name": "沉碧珍袍"
+    },
+    "hn-tuyet-loc-fist-pearl": {
+      "name": "雪鹿拳珠"
+    },
+    "hs-between-the-notes-flute": {
+      "name": "音间笛"
+    },
+    "hs-blazing-sun-fan": {
+      "name": "艳阳扇"
+    },
+    "hs-crane-bone-pendant": {
+      "name": "鹤骨佩"
+    },
+    "hs-fifth-month-plum": {
+      "name": "五月梅"
+    },
+    "hs-lone-crane": {
+      "name": "孤鹤"
+    },
+    "hs-mirror-of-seas-and-fields": {
+      "name": "沧桑镜"
+    },
+    "hs-north-wind-breath": {
+      "name": "朔气"
+    },
+    "hs-pool-bell": {
+      "name": "潭影钟"
+    },
+    "hs-purple-smoke-furnace": {
+      "name": "紫烟炉"
+    },
+    "hs-quy-khu-vase": {
+      "name": "归墟瓶"
+    },
+    "hs-scorched-robe": {
+      "name": "焦师袍"
+    },
+    "hs-threadbare-robe": {
+      "name": "褴褛袍"
+    },
+    "hs-unmoving-hour-bead": {
+      "name": "不动时珠"
+    },
+    "ht-dipper-talisman-seal": {
+      "name": "北斗符印"
+    },
+    "ht-rainfast-ink-gourd": {
+      "name": "不洗墨壶"
+    },
+    "ht-silver-candle": {
+      "name": "银烛灯"
+    },
+    "ice-black-ledger-mirror": {
+      "name": "玄账镜"
+    },
+    "ice-deep-freeze-ring": {
+      "name": "深冻戒"
+    },
+    "ice-glacier-plate": {
+      "name": "冰川甲"
+    },
+    "ice-hoarfrost-fan": {
+      "name": "霜扇"
+    },
+    "ice-hoarfrost-needle": {
+      "name": "霜针"
+    },
+    "ice-hoarfrost-tide-shield": {
+      "name": "霜潮盾"
+    },
+    "ice-moonrime-sword": {
+      "name": "月霜飞剑"
+    },
+    "ice-rimed-band": {
+      "name": "霜戒"
+    },
+    "ice-sleeping-marrow-pendant": {
+      "name": "眠髓佩"
+    },
+    "ice-stilled-thread-needle": {
+      "name": "停线针"
+    },
+    "ice-winter-toll-seal": {
+      "name": "冬算印"
+    },
+    "ld-ferry-master-oilskin": {
+      "name": "渡主油甲"
+    },
+    "ld-first-fleet-anchor": {
+      "name": "初舰锚"
+    },
+    "ld-last-white-sail": {
+      "name": "白帆旗"
+    },
+    "ld-nine-bend-toll-seal": {
+      "name": "九曲关印"
+    },
+    "lg-ice-hook": {
+      "name": "冰钩"
+    },
+    "lg-old-sitter-gourd": {
+      "name": "老坐壶"
+    },
+    "lg-river-bottom-stone": {
+      "name": "江底石"
+    },
+    "lg-sitting-robe": {
+      "name": "冰穴坐袍"
+    },
+    "lg-snow-cape": {
+      "name": "雪蓑"
+    },
+    "lh-bolt-ice-bell": {
+      "name": "凝雷钟"
+    },
+    "lh-cloud-bridge-flags": {
+      "name": "云桥旗"
+    },
+    "lh-cold-geese-sword": {
+      "name": "寒雁剑"
+    },
+    "lh-crane-shoal-seal": {
+      "name": "鹤汀印"
+    },
+    "lh-dao-sa-ferry-coat": {
+      "name": "淘沙渡衣"
+    },
+    "lh-dao-sa-nail-needles": {
+      "name": "淘沙钉针"
+    },
+    "lh-eight-marks-robe": {
+      "name": "八印使袍"
+    },
+    "lh-empty-frost-scabbard": {
+      "name": "青霜空鞘"
+    },
+    "lh-evening-glow-brush": {
+      "name": "晚霞笔"
+    },
+    "lh-evening-market-fan": {
+      "name": "晚市扇"
+    },
+    "lh-fathers-copper": {
+      "name": "父铜钱"
+    },
+    "lh-geese-hall-war-coat": {
+      "name": "雁堂战袍"
+    },
+    "lh-gorge-anchor-seal": {
+      "name": "峡锚印"
+    },
+    "lh-grey-felt-watch-coat": {
+      "name": "灰毡守袍"
+    },
+    "lh-grey-sisters-beads": {
+      "name": "灰尼珠"
+    },
+    "lh-grey-walk-sword": {
+      "name": "灰行剑"
+    },
+    "lh-last-ferry-anchor": {
+      "name": "末渡锚"
+    },
+    "lh-lone-duck-ring": {
+      "name": "孤鹜戒"
+    },
+    "lh-miasma-edge-veil": {
+      "name": "瘴边纱"
+    },
+    "lh-miasma-watch-lantern": {
+      "name": "守瘴灯"
+    },
+    "lh-miners-gate-coat": {
+      "name": "矿夫袍"
+    },
+    "lh-pear-branch-sword": {
+      "name": "梨枝剑"
+    },
+    "lh-red-maple-gourd": {
+      "name": "红枫葫芦"
+    },
+    "lh-ruin-warden-anchor": {
+      "name": "废城锚"
+    },
+    "lh-scribes-reed-brush": {
+      "name": "芦笔"
+    },
+    "lh-shell-coin-ring": {
+      "name": "贝钱戒"
+    },
+    "lh-snow-veil-robe": {
+      "name": "雪纱道袍"
+    },
+    "lh-stern-lamp": {
+      "name": "晚舟灯"
+    },
+    "lh-sunset-cloud-robe": {
+      "name": "落霞袍"
+    },
+    "lh-sunset-cloud-seal": {
+      "name": "落霞印"
+    },
+    "lh-thanh-suong": {
+      "name": "青霜剑"
+    },
+    "lh-treasury-wall-armour": {
+      "name": "库壁甲"
+    },
+    "lh-tu-dien": {
+      "name": "紫电剑"
+    },
+    "lh-van-gian-miner-lamp": {
+      "name": "云间矿灯"
+    },
+    "lh-vo-dinh-tally": {
+      "name": "无定筹"
+    },
+    "ln-bark-hide-vest": {
+      "name": "树皮甲"
+    },
+    "ln-ember-pendant": {
+      "name": "火烬佩"
+    },
+    "ln-frost-digger-coat": {
+      "name": "掘霜袍"
+    },
+    "ln-lock-breaker-seal": {
+      "name": "破锁印"
+    },
+    "ln-lynx-bone-axe": {
+      "name": "灵猫骨斧"
+    },
+    "ln-lynx-pelt-armour": {
+      "name": "灵猫皮甲"
+    },
+    "ln-old-bronze-lamp": {
+      "name": "古铜灯"
+    },
+    "ln-pine-felling-axe": {
+      "name": "伐松斧"
+    },
+    "ln-robber-ring": {
+      "name": "短尾寨环"
+    },
+    "ln-thawing-brazier": {
+      "name": "解冰炉"
+    },
+    "ls-arrow-scarred-armour": {
+      "name": "箭痕甲"
+    },
+    "ls-black-wind-hook": {
+      "name": "黑风钩"
+    },
+    "ls-door-shield": {
+      "name": "废门盾"
+    },
+    "ls-false-cloud-seal": {
+      "name": "伪云印"
+    },
+    "ls-ferry-anchor": {
+      "name": "渡石锚"
+    },
+    "ls-folded-map-robe": {
+      "name": "叠图袍"
+    },
+    "ls-miasma-veil-robe": {
+      "name": "瘴纱袍"
+    },
+    "ls-snare-wire-coins": {
+      "name": "猎索钱"
+    },
+    "ls-thu-am-goat-bell": {
+      "name": "树阴羊铃"
+    },
+    "ls-thunder-pendant": {
+      "name": "岭雷佩"
+    },
+    "ls-thuy-khau-stern-lamp": {
+      "name": "水口尾灯"
+    },
+    "ls-unlit-sail": {
+      "name": "无灯帆"
+    },
+    "ls-white-wind-hook": {
+      "name": "白风钩"
+    },
+    "ltp-cellar-leather": {
+      "name": "窖酒甲"
+    },
+    "ltp-cut-wine-cask": {
+      "name": "兑酒壶"
+    },
+    "ltp-hundred-jar-seal": {
+      "name": "百瓮印"
+    },
+    "ltp-red-dawn-robe": {
+      "name": "朝霞袍"
+    },
+    "ltp-sweet-dew-needles": {
+      "name": "甘露针"
+    },
+    "ltp-sweet-spring-cup": {
+      "name": "甘泉壶"
+    },
+    "metal-armoury-banner": {
+      "name": "兵器旗"
+    },
+    "metal-black-nail-needle": {
+      "name": "黑钉针"
+    },
+    "metal-blood-seasoned-whetstone": {
+      "name": "血浸磨石"
+    },
+    "metal-bronze-peal-bell": {
+      "name": "铜钟护"
+    },
+    "metal-clear-mind-jade": {
+      "name": "明心玉佩"
+    },
+    "metal-copper-sling-coin": {
+      "name": "铜钱镖"
+    },
+    "metal-earthbind-anchor": {
+      "name": "缚地锚"
+    },
+    "metal-giantfall-ring": {
+      "name": "屠巨戒"
+    },
+    "metal-heaven-minted-coin": {
+      "name": "天铸钱镖"
+    },
+    "metal-hundred-edge-flying-sword": {
+      "name": "百刃飞剑"
+    },
+    "metal-iron-temper-ring": {
+      "name": "铁淬戒"
+    },
+    "metal-ironwall-plate": {
+      "name": "铁壁甲"
+    },
+    "metal-ninth-bell-ring": {
+      "name": "九钟戒"
+    },
+    "metal-ring-of-returning-edge": {
+      "name": "锋回戒"
+    },
+    "metal-tortoise-scale-armour": {
+      "name": "龟鳞甲"
+    },
+    "metal-whetstone-jade-pendant": {
+      "name": "磨石玉佩"
+    },
+    "metal-woodsplitter-axe": {
+      "name": "劈木斧"
+    },
+    "mf-apricot-gourd": {
+      "name": "杏木壶"
+    },
+    "mf-azure-ring": {
+      "name": "青环"
+    },
+    "mf-carried-array-flag": {
+      "name": "携阵旗"
+    },
+    "mf-clinic-pendant": {
+      "name": "医馆玉"
+    },
+    "mf-fog-bell": {
+      "name": "烟波雾钟"
+    },
+    "mf-golden-valley-coin": {
+      "name": "金谷算钱"
+    },
+    "mf-golden-valley-seal": {
+      "name": "金谷账印"
+    },
+    "mf-green-pearl": {
+      "name": "绿珠"
+    },
+    "mf-hull-armour": {
+      "name": "船板甲"
+    },
+    "mf-listening-bronze-mirror": {
+      "name": "听金镜"
+    },
+    "mf-loom-of-letters-seal": {
+      "name": "文机印"
+    },
+    "mf-losing-hand-ring": {
+      "name": "输手环"
+    },
+    "mf-paid-shield": {
+      "name": "雇守盾"
+    },
+    "mf-peach-spring-painting": {
+      "name": "桃源图"
+    },
+    "mf-pigment-gourd": {
+      "name": "朱粉壶"
+    },
+    "mf-pledge-coin": {
+      "name": "什一钱"
+    },
+    "mf-scorched-cloud-seal": {
+      "name": "焦云印"
+    },
+    "mf-sea-crossing-anchor": {
+      "name": "济海锚"
+    },
+    "mf-second-spring-needles": {
+      "name": "回春针"
+    },
+    "mf-surety-jade": {
+      "name": "保证玉"
+    },
+    "mf-tu-house-ring": {
+      "name": "公秤环"
+    },
+    "mf-tu-house-robe": {
+      "name": "算房袍"
+    },
+    "mf-vault-robe": {
+      "name": "埋库袍"
+    },
+    "mf-vermilion-azure-censer": {
+      "name": "丹青炉"
+    },
+    "mf-way-out-knot": {
+      "name": "出路结"
+    },
+    "ml-answering-bell": {
+      "name": "应响铃"
+    },
+    "ml-jade-pendants": {
+      "name": "佩玉"
+    },
+    "ml-lam-ngoc-chip": {
+      "name": "蓝玉佩"
+    },
+    "ml-luan-bell": {
+      "name": "鸣鸾铃"
+    },
+    "ml-ringing-rite-robe": {
+      "name": "鸣礼袍"
+    },
+    "ml-winter-crack": {
+      "name": "冬裂钟"
+    },
+    "mv-cloud-herding-lance": {
+      "name": "牧云矛"
+    },
+    "mv-dap-van-bridle-ring": {
+      "name": "踏云辔环"
+    },
+    "mv-herder-felt-armour": {
+      "name": "牧毡甲"
+    },
+    "mv-ram-horn-pennant": {
+      "name": "羊角旗"
+    },
+    "mv-well-digger-plumb": {
+      "name": "井坠佩"
+    },
+    "mv-whirlwind-abbey-habit": {
+      "name": "扶摇道衣"
+    },
+    "ngt-han-mai-snow-cloak": {
+      "name": "寒梅雪袍"
+    },
+    "ngt-plum-in-snow-sword": {
+      "name": "雪中梅"
+    },
+    "ngt-thach-khau-tiger-hide": {
+      "name": "石口虎皮甲"
+    },
+    "nhat_nguyet_thuc_kinh": {
+      "name": "日月蚀镜"
+    },
+    "nhat_thuc_thien_quang_kiem": {
+      "name": "日蚀天光剑"
+    },
+    "np-dawn-cloud-brush": {
+      "name": "朝云笔"
+    },
+    "np-dusk-rain-seal": {
+      "name": "暮雨印"
+    },
+    "np-maple-scholar-robe": {
+      "name": "枫林儒袍"
+    },
+    "np-mulberry-hemp-robe": {
+      "name": "桑麻袍"
+    },
+    "np-painted-beam-banner": {
+      "name": "画栋旗"
+    },
+    "np-southern-cloud-seal": {
+      "name": "南浦云印"
+    },
+    "nt-breath-cloth": {
+      "name": "换息巾"
+    },
+    "nt-first-file-banner": {
+      "name": "头行旗"
+    },
+    "nt-lake-drum": {
+      "name": "落雁鼓"
+    },
+    "nt-point-felt-coat": {
+      "name": "行头毡甲"
+    },
+    "nt-point-sword": {
+      "name": "行头剑"
+    },
+    "nt-rear-guard-shield": {
+      "name": "后卫盾"
+    },
+    "nv-cloud-washing-brush": {
+      "name": "洗云笔"
+    },
+    "nv-mothers-portrait-brush": {
+      "name": "母画笔"
+    },
+    "nv-one-cloud-robe": {
+      "name": "一日一云袍"
+    },
+    "nv-plain-silk-scroll": {
+      "name": "素绢卷"
+    },
+    "nv-pool-house-mirror": {
+      "name": "影堂镜"
+    },
+    "nv-upside-down-sky-scroll": {
+      "name": "倒天卷"
+    },
+    "pm-ash-seat-censer": {
+      "name": "涅座香炉"
+    },
+    "pm-chrysanthemum-fan": {
+      "name": "菊扇"
+    },
+    "pm-cuc-vien-leather": {
+      "name": "菊园甲"
+    },
+    "pm-dan-huynh-pendant": {
+      "name": "丹荧玉佩"
+    },
+    "pm-dawn-call-pipe": {
+      "name": "朝鸣箫"
+    },
+    "pm-dawn-jade": {
+      "name": "曦光玉佩"
+    },
+    "pm-dawn-plume-fan": {
+      "name": "曦羽扇"
+    },
+    "pm-first-silk-robe": {
+      "name": "初丝袍"
+    },
+    "pm-five-colour-robe": {
+      "name": "五彩羽衣"
+    },
+    "pm-left-wing-fan": {
+      "name": "左翼扇"
+    },
+    "pm-morning-light-robe": {
+      "name": "晨光袍"
+    },
+    "pm-morning-sun-fan": {
+      "name": "朝阳扇"
+    },
+    "pm-nest-lattice-seal": {
+      "name": "巢网印"
+    },
+    "pm-nest-thread-banner": {
+      "name": "巢丝旗"
+    },
+    "pm-remnant-score-zither": {
+      "name": "残谱琴"
+    },
+    "pm-right-wing-fan": {
+      "name": "右翼扇"
+    },
+    "pm-righteous-hall-mail": {
+      "name": "义堂甲"
+    },
+    "pm-rites-drum": {
+      "name": "礼堂鼓"
+    },
+    "pm-score-archive-robe": {
+      "name": "谱藏袍"
+    },
+    "pm-siege-line-fan": {
+      "name": "围城扇"
+    },
+    "pm-tieu-thieu-quan": {
+      "name": "箫韶管"
+    },
+    "pm-tower-rain-chain-sword": {
+      "name": "雨链楼剑"
+    },
+    "pm-vent-ash-robe": {
+      "name": "火口灰袍"
+    },
+    "pm-virtue-hall-robe": {
+      "name": "德殿袍"
+    },
+    "pm-writ-bird-banner": {
+      "name": "传书旗"
+    },
+    "pm-wutong-leaf-robe": {
+      "name": "梧桐叶袍"
+    },
+    "pm-wutong-seal": {
+      "name": "梧桐印"
+    },
+    "pm-wutong-twig-ring": {
+      "name": "梧桐枝环"
+    },
+    "pvd-cinder-knuckle-ring": {
+      "name": "烬拳环"
+    },
+    "pvd-cradle-feather": {
+      "name": "红羽玉佩"
+    },
+    "pvd-moving-fire-hide": {
+      "name": "流火皮甲"
+    },
+    "pvd-sitting-stone-mail": {
+      "name": "坐石甲"
+    },
+    "pvd-weiqi-board-shield": {
+      "name": "棋盘盾"
+    },
+    "pvd-xich-ha-ky": {
+      "name": "赤霞旗"
+    },
+    "py-contract-blade": {
+      "name": "签契剑"
+    },
+    "py-contract-seal": {
+      "name": "谷契印"
+    },
+    "py-grey-sleeve": {
+      "name": "拂衣袍"
+    },
+    "py-sleeve-token": {
+      "name": "袖堂符"
+    },
+    "soul-song-seal-clear-mind-robe": {
+      "name": "清明袍"
+    },
+    "soul-song-seal-echoing-ring": {
+      "name": "回音戒"
+    },
+    "soul-song-seal-hushed-vigil-cuirass": {
+      "name": "静更甲"
+    },
+    "soul-song-seal-ledger-seal": {
+      "name": "录印"
+    },
+    "soul-song-seal-mourning-robe": {
+      "name": "丧衣"
+    },
+    "soul-song-seal-muffled-temple-bell": {
+      "name": "暗钟"
+    },
+    "soul-song-seal-ninth-vigil-heart-lamp": {
+      "name": "九更心灯"
+    },
+    "soul-song-seal-quiet-mind-ring": {
+      "name": "静心戒"
+    },
+    "soul-song-seal-rain-listening-zither": {
+      "name": "听雨琴"
+    },
+    "soul-song-seal-sandalwood-censer": {
+      "name": "檀香炉"
+    },
+    "soul-song-seal-seal-bearers-ring": {
+      "name": "执印戒"
+    },
+    "soul-song-seal-thousand-string-zither": {
+      "name": "千弦琴"
+    },
+    "soul-song-seal-toll-counting-needle": {
+      "name": "点钟针"
+    },
+    "soul-song-seal-waking-soul-jade": {
+      "name": "醒魂佩"
+    },
+    "st-cold-night-lantern": {
+      "name": "寒夜灯"
+    },
+    "st-hundred-wards-flag": {
+      "name": "百符旗"
+    },
+    "st-lantern-maker-brush": {
+      "name": "灯匠笔"
+    },
+    "ta-canglang-harpoon": {
+      "name": "沧浪叉"
+    },
+    "ta-goose-bone-beads": {
+      "name": "栖雁珠"
+    },
+    "ta-sworn-ice-ring": {
+      "name": "誓冰戒"
+    },
+    "ta-white-whale-coat": {
+      "name": "老牙鲸皮甲"
+    },
+    "tb-crucible-lid": {
+      "name": "冶炉盖盾"
+    },
+    "tb-furnace-apron": {
+      "name": "赤金炉甲"
+    },
+    "tb-grown-red-pearl": {
+      "name": "温养赤珠"
+    },
+    "tb-land-riches-seal": {
+      "name": "物华印"
+    },
+    "tb-red-gold-furnace-sword": {
+      "name": "赤金炉剑"
+    },
+    "tb-third-price-mirror": {
+      "name": "第三价镜"
+    },
+    "tc-cinder-censer": {
+      "name": "凌霄烬炉"
+    },
+    "tc-grain-rain-fan": {
+      "name": "谷雨扇"
+    },
+    "tc-purple-lingzhi-gourd": {
+      "name": "紫芝葫芦"
+    },
+    "tc-terrace-bell": {
+      "name": "芝田钟"
+    },
+    "td-bridge-cutter": {
+      "name": "断桥"
+    },
+    "td-broken-ice-flags": {
+      "name": "破冰旗"
+    },
+    "td-clear-sound-zither": {
+      "name": "清音琴"
+    },
+    "td-coiled-root-banner": {
+      "name": "盘根旗"
+    },
+    "td-drowned-abbey-habit": {
+      "name": "净水道衣"
+    },
+    "td-ferry-rope-needles": {
+      "name": "渡绳针"
+    },
+    "td-ferryman-gourd": {
+      "name": "渡家葫芦"
+    },
+    "td-ford-governor-coat": {
+      "name": "寒津守甲"
+    },
+    "td-ford-governor-lantern": {
+      "name": "寒津桥灯"
+    },
+    "td-ford-governor-seal": {
+      "name": "寒津守印"
+    },
+    "td-hall-of-voices-robe": {
+      "name": "声堂袍"
+    },
+    "td-keel-board-shield": {
+      "name": "龙骨盾"
+    },
+    "td-last-bridge-knot": {
+      "name": "末桥结"
+    },
+    "td-listening-robe": {
+      "name": "听晓袍"
+    },
+    "td-moon-lake-mirror": {
+      "name": "长湖月镜"
+    },
+    "td-nine-bend-ring": {
+      "name": "九曲环"
+    },
+    "td-pine-heart-censer": {
+      "name": "松心炉"
+    },
+    "td-pine-needle-tuning-pendant": {
+      "name": "松针调佩"
+    },
+    "td-pine-rain-fan": {
+      "name": "松雨扇"
+    },
+    "td-pine-wave-seal": {
+      "name": "松涛印"
+    },
+    "td-quy-dieu-pearl": {
+      "name": "归鸟珠佩"
+    },
+    "td-startled-goose-pin": {
+      "name": "惊鸿簪"
+    },
+    "td-still-water-lamp": {
+      "name": "静水灯"
+    },
+    "td-twelfth-song-robe": {
+      "name": "十二曲袍"
+    },
+    "td-wandering-dragon-sash": {
+      "name": "游龙绦"
+    },
+    "td-ward-song-seal": {
+      "name": "护歌印"
+    },
+    "td-white-wolf-fang": {
+      "name": "白狼王牙"
+    },
+    "tht-coal-black-apron": {
+      "name": "黑炭围"
+    },
+    "tht-quench-robe": {
+      "name": "淬铁袍"
+    },
+    "tht-river-tongs": {
+      "name": "河钳"
+    },
+    "tht-star-brand": {
+      "name": "星烙铁"
+    },
+    "tht-three-years-tax": {
+      "name": "三年税"
+    },
+    "thunder-forked-light-sword": {
+      "name": "分光雷剑"
+    },
+    "thunder-heartbeat-of-heaven-drum": {
+      "name": "天心雷鼓"
+    },
+    "thunder-lightning-step-charm": {
+      "name": "雷步佩"
+    },
+    "thunder-ninth-tribulation-seal": {
+      "name": "九劫雷印"
+    },
+    "thunder-peal-heart-pendant": {
+      "name": "雷心佩"
+    },
+    "thunder-spark-needle": {
+      "name": "雷星针"
+    },
+    "thunder-static-band": {
+      "name": "静电戒"
+    },
+    "thunder-stormcaller-drum": {
+      "name": "呼雷鼓"
+    },
+    "thunder-stormcloud-armour": {
+      "name": "云雷甲"
+    },
+    "thunder-stormveil-robe": {
+      "name": "雷幕袍"
+    },
+    "thunder-thunderclap-bell": {
+      "name": "雷鸣钟"
+    },
+    "thunder-tribulation-rod": {
+      "name": "渡劫雷杖"
+    },
+    "thunder-winnings-band": {
+      "name": "雷胜戒"
+    },
+    "tk-asking-blade": {
+      "name": "问锋"
+    },
+    "tk-evening-sword": {
+      "name": "暮剑"
+    },
+    "tk-map-coat": {
+      "name": "猎图袍"
+    },
+    "tp-autumn-grave-bell": {
+      "name": "秋坟钟"
+    },
+    "tp-barred-door-robe": {
+      "name": "闭门袍"
+    },
+    "tp-grave-drum": {
+      "name": "坟鼓"
+    },
+    "tp-lined-winter-robe": {
+      "name": "衬冬袍"
+    },
+    "tp-nine-graves-zither": {
+      "name": "九坟琴"
+    },
+    "tp-resentment-jade-seal": {
+      "name": "恨璧印"
+    },
+    "ts-caravan-shield": {
+      "name": "商队盾"
+    },
+    "ts-lone-smoke-sabre": {
+      "name": "孤烟刀"
+    },
+    "ts-quench-hammer": {
+      "name": "淬金锤"
+    },
+    "ttg-caravan-bell": {
+      "name": "狼夜驼铃"
+    },
+    "ttg-three-nights-coat": {
+      "name": "三夜巡袍"
+    },
+    "ttg-wolf-winter-bow": {
+      "name": "狼冬弓"
+    },
+    "ttv-fisher-oilskin": {
+      "name": "渔油袍"
+    },
+    "ttv-flood-terrace-fan": {
+      "name": "水田扇"
+    },
+    "ttv-flowering-bell": {
+      "name": "开花钟"
+    },
+    "ttv-rain-measure-gourd": {
+      "name": "量雨葫芦"
+    },
+    "ttv-seed-picker-ring": {
+      "name": "采种指环"
+    },
+    "ttv-seed-warming-censer": {
+      "name": "温种炉"
+    },
+    "tv-charcoal-clamp-robe": {
+      "name": "炭窑袍"
+    },
+    "tv-cliff-bark-shield": {
+      "name": "崖松皮"
+    },
+    "tv-cove-wind-fan": {
+      "name": "湾风扇"
+    },
+    "tv-dong-lam-spear": {
+      "name": "守岸矛"
+    },
+    "tv-emerald-haze-seal": {
+      "name": "翠微印"
+    },
+    "tv-empty-green-robe": {
+      "name": "空翠衣"
+    },
+    "tv-founders-seed-gourd": {
+      "name": "祖师种葫"
+    },
+    "tv-foundling-cloth": {
+      "name": "弃儿布"
+    },
+    "tv-green-furnace": {
+      "name": "青炉"
+    },
+    "tv-green-moss-mirror": {
+      "name": "青苔镜"
+    },
+    "tv-hundred-herb-gourd": {
+      "name": "百草葫"
+    },
+    "tv-lime-kiln-jacket": {
+      "name": "石灰甲"
+    },
+    "tv-lone-cypress-banner": {
+      "name": "孤柏旗"
+    },
+    "tv-metal-wind-coat": {
+      "name": "金风甲"
+    },
+    "tv-polygala-needle": {
+      "name": "远志针"
+    },
+    "tv-poria-gourd": {
+      "name": "茯苓葫"
+    },
+    "tv-pulse-needle": {
+      "name": "切脉针"
+    },
+    "tv-punt-pole": {
+      "name": "晚舟篙"
+    },
+    "tv-quay-lamp": {
+      "name": "寒津灯"
+    },
+    "tv-ridge-jade-buckler": {
+      "name": "岭玉盾"
+    },
+    "tv-root-splitting-axe": {
+      "name": "破石根斧"
+    },
+    "tv-salt-chest-lock": {
+      "name": "盐箱锁"
+    },
+    "tv-salt-crust-robe": {
+      "name": "盐甲袍"
+    },
+    "tv-salt-marsh-cape": {
+      "name": "盐泽蓑衣"
+    },
+    "tv-weeping-willow-robe": {
+      "name": "垂柳袍"
+    },
+    "tv-well-field-seal": {
+      "name": "井田印"
+    },
+    "tv-white-cloud-whisk": {
+      "name": "白云拂尘"
+    },
+    "tv-winter-quay-coat": {
+      "name": "冬岸甲"
+    },
+    "tvl-amethyst-rod": {
+      "name": "紫晶雷杖"
+    },
+    "tvl-apricot-rain-sword": {
+      "name": "杏雨剑"
+    },
+    "tvl-charcoal-sword": {
+      "name": "炭剑"
+    },
+    "tvl-cone-ash-ring": {
+      "name": "山灰戒"
+    },
+    "tvl-eaves-listening-bell": {
+      "name": "听檐铃"
+    },
+    "tvl-echo-hall-mirror": {
+      "name": "回音镜"
+    },
+    "tvl-founders-rain-chain": {
+      "name": "祖师雨链"
+    },
+    "tvl-gate-drumstick": {
+      "name": "启雷鼓槌"
+    },
+    "tvl-glass-flying-sword": {
+      "name": "琉璃飞剑"
+    },
+    "tvl-glass-thread-robe": {
+      "name": "琉璃丝袍"
+    },
+    "tvl-gold-sand-sword": {
+      "name": "沙金剑"
+    },
+    "tvl-innkeeper-robe": {
+      "name": "客店灰袍"
+    },
+    "tvl-iron-rain-bell": {
+      "name": "铁雨钟"
+    },
+    "tvl-kinh-dien-mail": {
+      "name": "惊电甲"
+    },
+    "tvl-market-night-bell": {
+      "name": "市夜钟"
+    },
+    "tvl-miners-drum": {
+      "name": "紫晶矿鼓"
+    },
+    "tvl-night-far-gone": {
+      "name": "夜阑剑"
+    },
+    "tvl-night-market-abacus": {
+      "name": "夜市算盘"
+    },
+    "tvl-night-rain-seal": {
+      "name": "夜雨令印"
+    },
+    "tvl-peach-lightning-sword": {
+      "name": "桃木雷剑"
+    },
+    "tvl-snuffing-shears": {
+      "name": "魂库剪"
+    },
+    "tvl-soul-vault-lamp": {
+      "name": "魂库灯"
+    },
+    "tvl-storm-forge-hammer": {
+      "name": "雷炉锤"
+    },
+    "tvl-truce-jade": {
+      "name": "和约玉佩"
+    },
+    "tvl-tuong-phi-tan": {
+      "name": "湘妃伞"
+    },
+    "tvl-umbrella-bearer-sword": {
+      "name": "执伞剑"
+    },
+    "tvl-vein-keeper-brand": {
+      "name": "守脉烙铁"
+    },
+    "tvl-washers-leather": {
+      "name": "淘沙甲"
+    },
+    "tx-archive-key": {
+      "name": "藏约钥"
+    },
+    "tx-archive-robe": {
+      "name": "藏约袍"
+    },
+    "tx-bac-than-an": {
+      "name": "北辰印"
+    },
+    "tx-breaker-scale-coat": {
+      "name": "破军鳞甲"
+    },
+    "tx-bridge-court-jade": {
+      "name": "桥亭玉佩"
+    },
+    "tx-bridge-court-robe": {
+      "name": "桥亭袍"
+    },
+    "tx-compact-inkstone": {
+      "name": "北辰砚"
+    },
+    "tx-copyist-robe": {
+      "name": "抄录袖袍"
+    },
+    "tx-copyist-seal": {
+      "name": "抄录印"
+    },
+    "tx-dao-quang-war-flag": {
+      "name": "摇光战旗"
+    },
+    "tx-dawn-charioteer": {
+      "name": "曦和剑"
+    },
+    "tx-dawn-flag": {
+      "name": "曦光旗"
+    },
+    "tx-envoy-jade-tally": {
+      "name": "使节玉符"
+    },
+    "tx-envoy-robe": {
+      "name": "使臣袍"
+    },
+    "tx-heavenly-weight": {
+      "name": "天权石"
+    },
+    "tx-hidden-string-zither": {
+      "name": "藏弦琴"
+    },
+    "tx-iron-horse-banner": {
+      "name": "铁马旗"
+    },
+    "tx-iron-horse-tally": {
+      "name": "铁马符"
+    },
+    "tx-level-of-the-seat": {
+      "name": "准平佩"
+    },
+    "tx-marshal-spear": {
+      "name": "第七行枪"
+    },
+    "tx-miasma-root-charm": {
+      "name": "瘴根佩"
+    },
+    "tx-needle-fan": {
+      "name": "七针扇"
+    },
+    "tx-pha-quan-spear": {
+      "name": "破军枪"
+    },
+    "tx-plumb-line-sword": {
+      "name": "准绳剑"
+    },
+    "tx-seven-star-flag": {
+      "name": "七星阵旗"
+    },
+    "tx-seventh-star-drum": {
+      "name": "摇光战鼓"
+    },
+    "tx-square-and-compass": {
+      "name": "规矩旗"
+    },
+    "tx-steward-armour": {
+      "name": "管事甲"
+    },
+    "tx-touchstone": {
+      "name": "试金石"
+    },
+    "tx-waiting-stone": {
+      "name": "待石佩"
+    },
+    "va-bobtail-axe": {
+      "name": "短尾斧"
+    },
+    "va-milestone-flag": {
+      "name": "里碑旗"
+    },
+    "va-mist-lock-lantern": {
+      "name": "锁雾灯"
+    },
+    "vh-held-rest-beads": {
+      "name": "停音念珠"
+    },
+    "vh-ravine-wind-robe": {
+      "name": "壑风袍"
+    },
+    "vh-stringless-zither": {
+      "name": "琴匠无弦琴"
+    },
+    "vh-tung-phong-cam": {
+      "name": "松风琴"
+    },
+    "vk-cloud-mother-mirror": {
+      "name": "云母镜"
+    },
+    "vk-empty-hall-bell": {
+      "name": "空堂铃"
+    },
+    "vk-hundred-echo-seal": {
+      "name": "百响印"
+    },
+    "vk-mica-reader-robe": {
+      "name": "云母读袍"
+    },
+    "vk-rising-cloud-robe": {
+      "name": "云起袍"
+    },
+    "vk-thoi-censer": {
+      "name": "空山香炉"
+    },
+    "vl-casters-apron": {
+      "name": "铸铃袍"
+    },
+    "vl-clear-bell": {
+      "name": "清铃"
+    },
+    "vl-last-blue-lamp": {
+      "name": "青灯"
+    },
+    "vl-root-line-banner": {
+      "name": "根线旗"
+    },
+    "vtd-breakwater-seal": {
+      "name": "破浪印"
+    },
+    "vtd-jetty-stone": {
+      "name": "石矶玉佩"
+    },
+    "vtd-kim-sa-seal": {
+      "name": "金沙印"
+    },
+    "vtd-pearl-diver-robe": {
+      "name": "珠泪袍"
+    },
+    "vtd-sea-wall-shield": {
+      "name": "海堤盾"
+    },
+    "vtd-unsleeping-lamp": {
+      "name": "不眠灯"
+    },
+    "water-brimming-shield": {
+      "name": "满盾"
+    },
+    "water-dew-needle": {
+      "name": "露针"
+    },
+    "water-dewdrop-ring": {
+      "name": "露珠戒"
+    },
+    "water-drowned-anchor": {
+      "name": "沉海锚"
+    },
+    "water-mirror-of-the-drowned-moon": {
+      "name": "溺月镜"
+    },
+    "water-moon-well-pendant": {
+      "name": "井月佩"
+    },
+    "water-nine-fathom-seal": {
+      "name": "九寻渊印"
+    },
+    "water-owed-water-pendant": {
+      "name": "欠水佩"
+    },
+    "water-returning-tide-ring": {
+      "name": "回潮戒"
+    },
+    "water-slack-tide-ring": {
+      "name": "缓潮戒"
+    },
+    "water-spring-censer": {
+      "name": "地泉香炉"
+    },
+    "water-still-pool-gourd": {
+      "name": "静池葫芦"
+    },
+    "water-tide-bell": {
+      "name": "潮钟"
+    },
+    "water-undertow-mail": {
+      "name": "暗流甲"
+    },
+    "wind-cloud-veil-robe": {
+      "name": "云纱道袍"
+    },
+    "wind-cloud-walker-mantle": {
+      "name": "腾云袍"
+    },
+    "wind-four-winds-banner": {
+      "name": "四方风旗"
+    },
+    "wind-gale-feather-fan": {
+      "name": "风羽扇"
+    },
+    "wind-gale-step-ring": {
+      "name": "风步戒"
+    },
+    "wind-heron-fan": {
+      "name": "九风鹭扇"
+    },
+    "wind-hollow-echo-ring": {
+      "name": "空响戒"
+    },
+    "wind-scatter-gale-pendant": {
+      "name": "散风佩"
+    },
+    "wind-slipstream-ring": {
+      "name": "风流戒"
+    },
+    "wind-slow-hour-needle": {
+      "name": "迟时针"
+    },
+    "wind-swallow-tail-pendant": {
+      "name": "燕尾佩"
+    },
+    "wind-windbreak-shield": {
+      "name": "隔风盾"
+    },
+    "wood-bramble-needle": {
+      "name": "荆棘针"
+    },
+    "wood-cycle-seal": {
+      "name": "青环印"
+    },
+    "wood-grave-silk-robe": {
+      "name": "墓丝袍"
+    },
+    "wood-heartwood-bulwark": {
+      "name": "心木盾"
+    },
+    "wood-heartwood-hatchet": {
+      "name": "心木斧"
+    },
+    "wood-ironbark-cuirass": {
+      "name": "铁皮甲"
+    },
+    "wood-moss-ledger-robe": {
+      "name": "苔籍袍"
+    },
+    "wood-packmate-collar": {
+      "name": "伴兽圈"
+    },
+    "wood-sap-heart-pendant": {
+      "name": "液心佩"
+    },
+    "wood-slow-garden-ring": {
+      "name": "缓园戒"
+    },
+    "wood-sprout-ring": {
+      "name": "萌芽戒"
+    },
+    "wood-thorn-seeding-ring": {
+      "name": "种棘戒"
+    },
+    "wood-thousand-roots-banner": {
+      "name": "万根旗"
+    },
+    "wood-venom-drinker-pendant": {
+      "name": "饮毒佩"
+    },
+    "xl-bamboo-staff": {
+      "name": "竹杖"
+    },
+    "xl-guide-lamp": {
+      "name": "引路灯"
+    },
+    "xl-pass-pendant": {
+      "name": "关隘玉佩"
+    },
+    "xl-road-mother-jade": {
+      "name": "路母玉佩"
+    },
+    "xl-salt-carrier-jacket": {
+      "name": "背盐甲"
+    },
+    "xl-straw-cape": {
+      "name": "一蓑衣"
+    },
+    "yq-camellia-seed-pendant": {
+      "name": "山茶佩"
+    },
+    "yq-cold-furnace": {
+      "name": "冷炉"
+    },
+    "yq-dusk-field-robe": {
+      "name": "暮田袍"
+    },
+    "yq-evening-glow-furnace": {
+      "name": "暮光炉"
+    },
+    "yq-last-light-gourd": {
+      "name": "残光葫芦"
+    },
+    "yq-purple-haze-gourd": {
+      "name": "紫烟葫芦"
+    }
+  }
+}

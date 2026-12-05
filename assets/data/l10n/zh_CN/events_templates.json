@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "events_templates",
+  "records": {
+    "lao_gia_ban_thao": {
+      "title": "售药老者",
+      "text": "在{place}集市一角，一位名叫{npc}的老者摆着几株陈旧的灵草。他眯起眼打量着你：“此草积聚灵气多年，只卖有缘之人。”",
+      "log": "{root}在{place}遇见售卖灵草的老者{npc}。"
+    },
+    "cuop_tu_chan_duong": {
+      "title": "劫修拦路",
+      "text": "途经{place}时，{npc}（{npc_realm}）自林中走出，剑光一闪：“留下储物袋，饶你不死。”",
+      "log": "{root}在{place}附近遭劫修{npc}拦路。"
+    },
+    "linh_thao_hoang_da": {
+      "title": "野生灵草",
+      "text": "在{place}的石壁之间，你嗅到一股浓郁的灵气。一株灵草隐于青苔之后，不知已生长了多少岁月。",
+      "log": "{root}在{place}发现了野生灵草。"
+    },
+    "dong_phu_co": {
+      "title": "古旧洞府",
+      "text": "一座残破不堪的阵法掩映着{place}的洞口。洞内隐约透出某位无名前辈遗留至今的禁制微光。",
+      "log": "{root}探查了{place}附近的一座古旧洞府。"
+    },
+    "yeu_thu": {
+      "title": "妖兽现踪",
+      "text": "{place}大地震颤。一头妖兽（{npc_realm}）仰天咆哮，赤红双目死死盯着你。",
+      "log": "{root}在{place}遭遇妖兽。"
+    },
+    "don_ngo": {
+      "title": "顿悟",
+      "text": "{place}山风拂过，云聚又散。刹那之间，一道灵光如晴空霹雳般在你脑海中骤然亮起。",
+      "log": "{root}于{place}山水之间心生顿悟。"
+    },
+    "dong_mon_nho_giup": {
+      "title": "同门求助",
+      "text": "{sect}的同门{npc}（{npc_realm}）面露窘色地找到你：“师兄，我手头缺些灵石为师父采买药材，不知能否帮衬一二？”",
+      "log": "同门{npc}在{place}向{root}求助。"
+    },
+    "bi_canh_mo": {
+      "title": "秘境开启",
+      "text": "{place}入口震动，五色霞光喷涌而出。众多修士蜂拥而至，其中{npc}（{npc_realm}）正把守着最深处的通道。",
+      "log": "{root}在{place}目睹秘境开启，并与{npc}照面。"
+    },
+    "dau_gia_nho": {
+      "title": "小型拍卖会",
+      "text": "{place}正举办一场小型拍卖会。压轴之物是一件落满灰尘的法器，无人问津。",
+      "log": "{root}在{place}顺路参加了一场小型拍卖会。"
+    },
+    "tam_ma_xam_nhap": {
+      "title": "心魔侵袭",
+      "text": "夜半时分，你猛然惊醒。黑暗之中，另一个你正含笑伫立，低语着那些你早已想遗忘的往事。",
+      "log": "夜深人静时，心魔侵扰了{root}。"
+    },
+    "co_nhan": {
+      "title": "偶遇故人",
+      "text": "{npc}（{npc_realm}）正坐在{place}饮茶。传闻此人曾{npc_history}。两人目光恰好相接。",
+      "log": "{root}在{place}偶遇故人{npc}。"
+    },
+    "thuong_nhan_bi_nan": {
+      "title": "落难行商",
+      "text": "{place}附近的路旁，行商{npc}奄奄一息地倒在破碎的车驾边。货物散落一地，无人看守。",
+      "log": "{root}在{place}附近撞见落难的行商{npc}。"
+    },
+    "linh_can_qua_chin": {
+      "title": "灵根果成熟",
+      "text": "{place}深处，一株古树仅结出一枚莹润如玉的果实——千年方熟的灵根果。树根之下，{npc}正盘踞守护。",
+      "log": "{root}在{place}深处撞见成熟的灵根果。"
+    },
+    "co_duyen_chi_diem": {
+      "title": "机缘：前辈指点",
+      "text": "['那夜在{place}，你听见峰顶传来笛声。一名灰衣老者端坐巨石之上，望向你的目光仿佛等候已久：“你的瓶颈，老夫看清了。”', '在{place}畔微咸的雾气中，一名手持拂尘的老道停下脚步，端详着你经脉中滞涩的气息：“心气已圆满，关隘却未开，且让贫道点拨几句。”', '在{place}幽静的茶馆角落，一位隐姓埋名的前辈放下茶盏，轻叩桌面点出你修为滞碍之处：“破境之道，并非只凭蛮力。”']",
+      "log": "{root}在{place}得隐世前辈指点破境之法。"
+    },
+    "co_duyen_linh_duoc": {
+      "title": "机缘：灵药自至",
+      "text": "['一只小巧灵兽引着你穿过{place}附近的山涧。树荫之下，恰是你此次突破所缺的那味灵药，年份正好。', '{place}夜雨初歇，一缕清冽药香随风将你引至潮湿石窟。翠绿青苔之间，正生长着你苦寻多时的那株灵草。', '循着{place}边缘微弱的灵气脉络，你发现了一片荒废自上古的药田。沙土之中，恰好残留着一株年份充足的灵药。']",
+      "log": "{root}在{place}附近得遇机缘，寻获破境灵药。"
+    },
+    "co_duyen_di_dan": {
+      "title": "机缘：遗留丹药",
+      "text": "['在{place}附近一座坍塌的洞府中，百年尘灰之间仍有一只玉瓶完好封存。瓶签所书，正是你破境所需的丹药之名。', '踏过{place}附近一座旧丹堂废墟时，你的神识触及残破丹炉后的一处暗格。其内端正放着一瓶封印完好的灵丹。', '在{place}周遭的暗礁边缘，巨浪冲出一只刻有封存符文的玉盒。拂去泥沙，瓶身上赫然写着你期盼已久的破境灵丹之名。']",
+      "log": "{root}在{place}附近的洞府中寻获遗留的丹药玉瓶。"
+    },
+    "co_duyen_ngo_dao": {
+      "title": "机缘：化神悟道",
+      "text": "['伫立于{place}翻涌的云海之前，你丹田内的元婴忽与天地共鸣。天地交融的刹那，一缕化神道韵悄然浮现。', '在{place}那块被人遗忘的残破古碑前，模糊的刻痕忽在你神识中亮起。静谧云层之间，元婴与天地的界限骤然掀开一角。', '璀璨星夜笼罩着{place}大地，周身灵气凝滞片刻，旋即随星辰韵律流转。原本遥不可及的化神道基，如今距你仅差一念澄明。']",
+      "log": "{root}在{place}感悟化神道基。"
+    },
+    "co_dong_phu": {
+      "title": "古洞府",
+      "text": "{place}石壁之后藏着一座古洞府，壁上刻有前所未见的经脉图形。",
+      "log": "{root}在{place}的洞府中发现了古旧图形。"
+    },
+    "thien_co_chi_hinh": {
+      "title": "天机之形",
+      "text": "一场奇异梦境：你体内的气流自行勾勒出一幅无人曾命名的图形。",
+      "log": "{root}在修行中梦睹天机图形。"
+    },
+    "dao_an_co_vat": {
+      "title": "道图古玉",
+      "text": "{place}的一堆废料之中，一枚刻有古老道纹的玉片在你触碰时散发出温润微光。",
+      "log": "{root}在{place}发现了一枚刻有道纹的古玉片。"
+    },
+    "loan_collection": {
+      "title": "债主上门讨要灵石",
+      "text": "{npc}（{npc_realm}）在{place}拦在你面前，面色冰寒：“当年的灵石早已逾期。今日你是打算归还，还是想赖账？”",
+      "log": "{npc}在{place}找上{root}，讨要所欠灵石。"
+    },
+    "provoke_duel": {
+      "title": "生死决斗",
+      "text": "挑衅之言激怒了{npc}（{npc_realm}），凛冽杀气瞬间弥漫{place}。对方已亮出兵刃，只等你出列迎战。",
+      "log": "{root}与{npc}在{place}展开生死决斗。"
+    },
+    "threat_ambush": {
+      "title": "骤然反击",
+      "text": "{npc}（{npc_realm}）不肯屈服于威逼之言，当即在{place}暴起出手！",
+      "log": "{npc}在{place}向{root}发动了突袭反击。"
+    },
+    "on_talk_mac_quy_khu_first": {
+      "title": "归墟畔的老者",
+      "text": "{npc}（{npc_realm}）端坐于{place}的滔天巨浪前，目光似看穿了千年兴衰：“老夫每年只答一问。自外海而来的后辈，你想问什么？”",
+      "log": "{root}在{place}首次向莫归墟问道。"
+    },
+    "on_talk_thoi_khinh_hong_retreat": {
+      "title": "静室前问心",
+      "text": "{npc}（{npc_realm}）在{place}放下茶盏，直视着你的双眸：“急于求成的修行者，往往倒在关隘之前。你且说说，你为何踏上仙途？”",
+      "log": "{root}在{place}静室前听崔轻鸿问心。"
+    },
+    "on_talk_so_ngoc_ho_vessel": {
+      "title": "冰心照影",
+      "text": "{npc}（{npc_realm}）周身清冽的寒气，令{place}四下静谧如镜。她轻声问道：“百宗纷乱之中，你能守住几分静气？”",
+      "log": "{root}在{place}凛冽寒气中拜见楚玉壶。"
+    },
+    "on_talk_phan_vat_hoa_ledger": {
+      "title": "天宝斋金账",
+      "text": "{npc}（{npc_realm}）合上玉册，在{place}含笑看着你：“新客登门，在谈大买卖之前，我向来喜欢先试试眼力。依你之见，修真界中何物最能保值？”",
+      "log": "{root}在{place}与潘物华论及信义与商道。"
+    },
+    "on_talk_spared_rival": {
+      "title": "昔日不杀之恩",
+      "text": "在{place}与你重逢，{npc}（{npc_realm}）驻足良久，随即拱手低头道：“昔日一战，你手下留情饶我性命。此恩我至今未忘。”",
+      "log": "{root}在{place}重逢了昔日曾饶其一命的{npc}。"
+    },
+    "tien_kiep_co_nhan": {
+      "title": "前世故人",
+      "text": "在{place}，{npc}（{npc_realm}）忽然驻足凝视你良久，眼中闪过一丝讶色：“道友的神态……真像我多年前结识的一位故人。”",
+      "log": "前世故人{npc}在{place}认出了{root}熟悉的神态。"
+    },
+    "tien_kiep_cuu_thu": {
+      "title": "来自前世的猜疑目光",
+      "text": "在{place}的人流中，{npc}（{npc_realm}）突然拦在你面前，声音冷沉：“你的手法与气息，带着当年曾与我结怨之人的影子。你与那人究竟有何渊源？”",
+      "log": "{npc}在{place}对{root}的前世气息心生猜疑。"
+    },
+    "tien_kiep_di_vat": {
+      "title": "旧世余音",
+      "text": "途经{place}时，{npc}（{npc_realm}）听见你的声音不禁一怔，怅然提起当年一位已故修士。“那习惯与口气，真叫人怀念。”",
+      "log": "{npc}在{place}因{root}的前世余韵而神思怅惘。"
+    },
+    "ev_dao_glimpse_natural_pulse": {
+      "title": "天地交感：悟道之机",
+      "text": "在{place}调息并观览山川之际，周身流转的灵气忽然与天地同频共振。长年修行中散落的诸多意念骤然在识海中连成一幅澄明画卷——大道的门扉正于你眼前悄然开启。",
+      "log": "{root}在{place}感应天地道韵，触及悟道门槛。"
+    }
+  }
+}

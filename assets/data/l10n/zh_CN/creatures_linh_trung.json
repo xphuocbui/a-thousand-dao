@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "creatures_linh_trung",
+  "records": {
+    "thiet_khai": {
+      "name": "铁铠甲虫"
+    },
+    "han_tam": {
+      "name": "寒蚕"
+    },
+    "huyet_sat": {
+      "name": "血煞蚋"
+    },
+    "xich_diem": {
+      "name": "赤焰蛾"
+    },
+    "loi_cham": {
+      "name": "雷针蜂"
+    },
+    "thon_linh": {
+      "name": "吞灵蝉"
+    },
+    "bich_doc": {
+      "name": "碧毒虫"
+    },
+    "u_anh": {
+      "name": "幽影蝶"
+    }
+  }
+}

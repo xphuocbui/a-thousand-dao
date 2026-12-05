@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_treasures",
+  "records": {
+    "linh_can_qua": {
+      "name": "灵根果",
+      "desc": "千年一熟的奇果，服之可凝结出新的灵根。"
+    },
+    "dao_an": {
+      "name": "道印",
+      "desc": "道印之钥：消耗一枚即可开启道图上的一处隐藏道纹簇。"
+    },
+    "dao_slip": {
+      "name": "道简",
+      "desc": "铭刻着大道残意的玉简；参悟后可指引本境界的悟道方向，或加深已掌握的大道。"
+    }
+  }
+}

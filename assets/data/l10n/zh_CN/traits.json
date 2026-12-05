@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "traits",
+  "records": {
+    "brave": {
+      "name": "勇猛",
+      "summary": "勇猛（性格特质）。"
+    },
+    "cautious": {
+      "name": "谨慎",
+      "summary": "谨慎（性格特质）。"
+    },
+    "calm": {
+      "name": "沉静",
+      "summary": "沉静（性格特质）。"
+    },
+    "wrathful": {
+      "name": "暴躁",
+      "summary": "暴躁（性格特质）。"
+    },
+    "content": {
+      "name": "安分",
+      "summary": "安分（性格特质）。"
+    },
+    "ambitious": {
+      "name": "野心",
+      "summary": "野心（性格特质）。"
+    },
+    "diligent": {
+      "name": "勤勉",
+      "summary": "勤勉（性格特质）。"
+    },
+    "lazy": {
+      "name": "懒散",
+      "summary": "懒散（性格特质）。"
+    },
+    "forgiving": {
+      "name": "宽容",
+      "summary": "宽容（性格特质）。"
+    },
+    "vengeful": {
+      "name": "记仇",
+      "summary": "记仇（性格特质）。"
+    },
+    "generous": {
+      "name": "慷慨",
+      "summary": "慷慨（性格特质）。"
+    },
+    "greedy": {
+      "name": "贪婪",
+      "summary": "贪婪（性格特质）。"
+    },
+    "gregarious": {
+      "name": "豪爽",
+      "summary": "豪爽（性格特质）。"
+    },
+    "reclusive": {
+      "name": "隐逸",
+      "summary": "隐逸（性格特质）。"
+    },
+    "honest": {
+      "name": "诚实",
+      "summary": "诚实（性格特质）。"
+    },
+    "deceitful": {
+      "name": "狡诈",
+      "summary": "狡诈（性格特质）。"
+    },
+    "humble": {
+      "name": "谦逊",
+      "summary": "谦逊（性格特质）。"
+    },
+    "arrogant": {
+      "name": "傲慢",
+      "summary": "傲慢（性格特质）。"
+    },
+    "just": {
+      "name": "公正",
+      "summary": "公正（性格特质）。"
+    },
+    "arbitrary": {
+      "name": "专断",
+      "summary": "专断（性格特质）。"
+    },
+    "patient": {
+      "name": "坚忍",
+      "summary": "坚忍（性格特质）。"
+    },
+    "impatient": {
+      "name": "急躁",
+      "summary": "急躁（性格特质）。"
+    },
+    "temperate": {
+      "name": "节制",
+      "summary": "节制（性格特质）。"
+    },
+    "indulgent": {
+      "name": "纵情",
+      "summary": "纵情（性格特质）。"
+    },
+    "trusting": {
+      "name": "轻信",
+      "summary": "轻信（性格特质）。"
+    },
+    "paranoid": {
+      "name": "多疑",
+      "summary": "多疑（性格特质）。"
+    },
+    "devout": {
+      "name": "虔诚",
+      "summary": "虔诚（性格特质）。"
+    },
+    "pragmatic": {
+      "name": "务实",
+      "summary": "务实（性格特质）。"
+    },
+    "stubborn": {
+      "name": "固执",
+      "summary": "固执（性格特质）。"
+    },
+    "fickle": {
+      "name": "善变",
+      "summary": "善变（性格特质）。"
+    },
+    "compassionate": {
+      "name": "慈悲",
+      "summary": "慈悲（性格特质）。"
+    },
+    "callous": {
+      "name": "冷漠",
+      "summary": "冷漠（性格特质）。"
+    },
+    "cruel": {
+      "name": "残忍",
+      "summary": "残忍（性格特质）。"
+    },
+    "warlike": {
+      "name": "好战",
+      "summary": "好战（性格特质）。"
+    },
+    "peaceable": {
+      "name": "温和",
+      "summary": "温和（性格特质）。"
+    },
+    "loyal": {
+      "name": "忠诚",
+      "summary": "忠诚（性格特质）。"
+    },
+    "faithless": {
+      "name": "薄情",
+      "summary": "薄情（性格特质）。"
+    },
+    "strategist": {
+      "name": "兵家",
+      "summary": "兵家（志业特质）。"
+    },
+    "steward": {
+      "name": "掌柜",
+      "summary": "掌柜（志业特质）。"
+    },
+    "diplomat": {
+      "name": "说客",
+      "summary": "说客（志业特质）。"
+    },
+    "merchant": {
+      "name": "商贾",
+      "summary": "商贾，志业特质。"
+    },
+    "teacher": {
+      "name": "传道者",
+      "summary": "传道者，志业特质。"
+    },
+    "schemer": {
+      "name": "谋士",
+      "summary": "谋士，志业特质。"
+    },
+    "alchemist": {
+      "name": "丹师",
+      "summary": "丹师，志业特质。"
+    },
+    "refiner": {
+      "name": "炼器师",
+      "summary": "炼器师，志业特质。"
+    },
+    "formation_master": {
+      "name": "阵师",
+      "summary": "阵师，志业特质。"
+    },
+    "talisman_maker": {
+      "name": "符师",
+      "summary": "符师，志业特质。"
+    },
+    "beast_tamer": {
+      "name": "御兽师",
+      "summary": "御兽师，志业特质。"
+    },
+    "herbalist": {
+      "name": "灵植师",
+      "summary": "灵植师，志业特质。"
+    },
+    "duelist": {
+      "name": "斗士",
+      "summary": "斗士，志业特质。"
+    },
+    "wanderer": {
+      "name": "游侠",
+      "summary": "游侠，志业特质。"
+    },
+    "spirit_eyed": {
+      "name": "灵眼",
+      "summary": "灵眼，命格特质。"
+    },
+    "hollow_souled": {
+      "name": "魂缺",
+      "summary": "魂缺，命格特质。"
+    },
+    "pure_hearted": {
+      "name": "赤子心",
+      "summary": "赤子心，命格特质。"
+    },
+    "demon_seeded": {
+      "name": "魔种",
+      "summary": "魔种，命格特质。"
+    },
+    "scarred": {
+      "name": "战伤",
+      "summary": "战伤，后天特质。"
+    },
+    "battle_hardened": {
+      "name": "百战",
+      "summary": "百战，后天特质。"
+    },
+    "shaken": {
+      "name": "惊魂",
+      "summary": "惊魂，后天特质。"
+    },
+    "renowned": {
+      "name": "成名",
+      "summary": "成名，后天特质。"
+    },
+    "disgraced": {
+      "name": "污名",
+      "summary": "污名，后天特质。"
+    },
+    "humbled": {
+      "name": "屈服",
+      "summary": "屈服，后天特质。"
+    },
+    "embittered": {
+      "name": "怨恨",
+      "summary": "怨恨，后天特质。"
+    },
+    "grudge": {
+      "name": "仇恨",
+      "summary": "仇恨，后天特质。"
+    },
+    "lovestruck": {
+      "name": "痴情",
+      "summary": "痴情，后天特质。"
+    },
+    "grieving": {
+      "name": "哀伤",
+      "summary": "哀伤，后天特质。"
+    },
+    "sworn_sibling": {
+      "name": "结义",
+      "summary": "结义，后天特质。"
+    },
+    "life_debt": {
+      "name": "救命之恩",
+      "summary": "救命之恩，后天特质。"
+    },
+    "hunted": {
+      "name": "遭追杀",
+      "summary": "遭追杀，后天特质。"
+    },
+    "enlightened": {
+      "name": "顿悟",
+      "summary": "顿悟，后天特质。"
+    },
+    "oath_bound": {
+      "name": "立誓",
+      "summary": "立誓，后天特质。"
+    },
+    "demon_tainted": {
+      "name": "染魔",
+      "summary": "染魔，后天特质。"
+    },
+    "sect_raised": {
+      "name": "宗门养育",
+      "summary": "自幼被收入门墙，视宗门为唯一归宿。"
+    },
+    "clan_heir": {
+      "name": "世家子",
+      "summary": "生于修仙世家，早享资源，亦常负家族重任。"
+    },
+    "mortal_noble": {
+      "name": "凡尘贵族",
+      "summary": "出身王侯官宦之家，熟稔朝堂礼法、田租与仆役之事。"
+    },
+    "scholar_family": {
+      "name": "书香门第",
+      "summary": "长于诗书科举之家，通晓古篆旧文。"
+    },
+    "street_orphan": {
+      "name": "街头孤儿",
+      "summary": "独自在市井暗巷求生，从不轻信他人，亦不漏过分毫动静。"
+    },
+    "village_born": {
+      "name": "村野出身",
+      "summary": "出身农渔人家，朴实坚韧，亲近水土。"
+    },
+    "merchant_child": {
+      "name": "商贾之子",
+      "summary": "自幼在柜台后长大，睡梦中亦在拨算账目。"
+    },
+    "temple_raised": {
+      "name": "寺院养育",
+      "summary": "自幼长于寺院庙宇，斋戒仪轨早已融于本能。"
+    },
+    "wild_raised": {
+      "name": "山野出身",
+      "summary": "由猎户或山兽在荒野抚养长大，先识兽迹，后识文字。"
+    },
+    "war_orphan": {
+      "name": "战乱孤儿",
+      "summary": "战乱孤儿"
+    },
+    "servant_born": {
+      "name": "奴仆出身",
+      "summary": "奴仆出身"
+    },
+    "hermit_taught": {
+      "name": "隐士传人",
+      "summary": "隐士传人"
+    },
+    "quick_minded": {
+      "name": "聪慧 / 慧根 / 天才",
+      "summary": "聪慧 / 慧根 / 天才",
+      "tier_names": [
+        "聪慧",
+        "慧根",
+        "天才"
+      ]
+    },
+    "slow_witted": {
+      "name": "迟钝 / 愚昧 / 愚钝",
+      "summary": "迟钝 / 愚昧 / 愚钝",
+      "tier_names": [
+        "迟钝",
+        "愚昧",
+        "愚钝"
+      ]
+    },
+    "sturdy_frame": {
+      "name": "壮健 / 强壮 / 铁骨",
+      "summary": "壮健 / 强壮 / 铁骨",
+      "tier_names": [
+        "壮健",
+        "强壮",
+        "铁骨"
+      ]
+    },
+    "frail_frame": {
+      "name": "虚弱 / 病弱 / 废骨",
+      "summary": "虚弱 / 病弱 / 废骨",
+      "tier_names": [
+        "虚弱",
+        "病弱",
+        "废骨"
+      ]
+    },
+    "keen_soul": {
+      "name": "灵敏 / 深魂 / 海魂",
+      "summary": "灵敏 / 深魂 / 海魂",
+      "tier_names": [
+        "灵敏",
+        "深魂",
+        "海魂"
+      ]
+    },
+    "thin_soul": {
+      "name": "魂薄 / 魂迷 / 魂空",
+      "summary": "魂薄 / 魂迷 / 魂空",
+      "tier_names": [
+        "魂薄",
+        "魂迷",
+        "魂空"
+      ]
+    },
+    "comely": {
+      "name": "清秀 / 美貌 / 倾城",
+      "summary": "清秀 / 美貌 / 倾城",
+      "tier_names": [
+        "清秀",
+        "美貌",
+        "倾城"
+      ]
+    },
+    "homely": {
+      "name": "寻常 / 丑陋 / 疤面",
+      "summary": "寻常 / 丑陋 / 疤面",
+      "tier_names": [
+        "寻常",
+        "丑陋",
+        "疤面"
+      ]
+    },
+    "lucky": {
+      "name": "有福 / 福厚 / 命贵",
+      "summary": "有福 / 福厚 / 命贵",
+      "tier_names": [
+        "有福",
+        "福厚",
+        "命贵"
+      ]
+    },
+    "unlucky": {
+      "name": "薄福 / 命苦 / 星煞",
+      "summary": "薄福 / 命苦 / 星煞",
+      "tier_names": [
+        "薄福",
+        "命苦",
+        "星煞"
+      ]
+    },
+    "steady_heart": {
+      "name": "心定 / 心坚 / 道心",
+      "summary": "心定 / 心坚 / 道心",
+      "tier_names": [
+        "心定",
+        "心坚",
+        "道心"
+      ]
+    },
+    "restless_heart": {
+      "name": "心乱 / 心摇 / 心裂",
+      "summary": "心乱 / 心摇 / 心裂",
+      "tier_names": [
+        "心乱",
+        "心摇",
+        "心裂"
+      ]
+    },
+    "sword_heart": {
+      "name": "剑心",
+      "summary": "剑心"
+    },
+    "pill_fed": {
+      "name": "丹药堆砌",
+      "summary": "丹药堆砌"
+    },
+    "perfect_foundation": {
+      "name": "完美道基",
+      "summary": "完美道基"
+    },
+    "flawed_foundation": {
+      "name": "道基有瑕",
+      "summary": "道基有瑕"
+    },
+    "body_tempered": {
+      "name": "炼体",
+      "summary": "炼体"
+    },
+    "formation_mind": {
+      "name": "阵心",
+      "summary": "阵心"
+    },
+    "beast_bonded": {
+      "name": "兽契",
+      "summary": "兽契"
+    },
+    "frost_veined": {
+      "name": "冰脉",
+      "summary": "寒冰入脉，触之冰冷，不易流血，亦难对人热络。"
+    },
+    "fire_tempered": {
+      "name": "火炼",
+      "summary": "体内火气旺盛：性子急，脉搏快，出手更快。"
+    },
+    "thunder_struck": {
+      "name": "雷击",
+      "summary": "曾遭雷击或渡劫余波而不死，体内至今仍有雷音嗡鸣。"
+    },
+    "poison_proof": {
+      "name": "百毒不侵",
+      "summary": "多年来以毒养身，练就百毒不侵之体，亦善用毒。"
+    },
+    "deviation_survivor": {
+      "name": "走火余生",
+      "summary": "曾历走火入魔而不死，深知生死边缘的滋味。"
+    },
+    "heart_demon_victor": {
+      "name": "斩心魔",
+      "summary": "突破时斩灭心魔，旁人崩溃之处仍能镇定自若。"
+    },
+    "long_seclusion": {
+      "name": "长年闭关",
+      "summary": "闭关苦修数十年，修为深厚，却不谙世事，言行略显生疏。"
+    },
+    "dual_cultivator": {
+      "name": "双修",
+      "summary": "与道侣双修，彼此修为相辅相成。"
+    },
+    "demonic_path": {
+      "name": "魔道",
+      "summary": "以血、魂或掠夺灵气修行；进境极快，却终生遭人追杀。"
+    },
+    "buddhist_path": {
+      "name": "佛修",
+      "summary": "持戒守誓、积德修行；平日难动怒，一旦动怒则雷霆万钧。"
+    },
+    "tribulation_survivor": {
+      "name": "渡劫余生",
+      "summary": "直面天雷而不死（或跨过大关，或于败劫中幸存）。"
+    },
+    "bloodline_awakened": {
+      "name": "血脉觉醒",
+      "summary": "先祖的灵兽或仙神血脉在体内苏醒。"
+    },
+    "reborn_soul": {
+      "name": "转世",
+      "summary": "身负前世记忆（此界轮回转世）；偶有陌生神色自眼中流露。"
+    },
+    "pure_root_devotee": {
+      "name": "单系专修",
+      "summary": "专修单一灵根，摒弃其余诸法。"
+    },
+    "array_bound": {
+      "name": "阵契",
+      "summary": "与宗门大阵立契为守阵之人；阵中极强，离阵则弱。"
+    },
+    "pill_master_tongue": {
+      "name": "尝丹舌",
+      "summary": "舌尖可辨丹药瑕疵，生平服丹无数。"
+    },
+    "forge_scarred": {
+      "name": "炉炼伤",
+      "summary": "双手经千锤百炼而留疤，能感知刀剑纹理。"
+    },
+    "tea_master": {
+      "name": "茶人",
+      "summary": "恪守茶道，灵茶可宁心静气。"
+    },
+    "poet": {
+      "name": "诗人",
+      "summary": "善作诗词，其诗名往往比本人走得更远。"
+    },
+    "calligrapher": {
+      "name": "书家",
+      "summary": "笔锋藏意，绘制符箓得心应手。"
+    },
+    "qin_player": {
+      "name": "琴师",
+      "summary": "善抚古琴，琴音可稳固或扰乱灵气。"
+    },
+    "go_player": {
+      "name": "棋手",
+      "summary": "善弈围棋，于政局亦能算至十步之外。"
+    },
+    "collector": {
+      "name": "藏家",
+      "summary": "酷爱收集奇珍、秘籍或古玩，愿以人情相换。"
+    },
+    "gambler": {
+      "name": "赌徒",
+      "summary": "好赌灵石、比斗与天命。"
+    },
+    "hunter": {
+      "name": "猎人",
+      "summary": "以猎杀灵兽为乐，亦取其材料。"
+    },
+    "gardener": {
+      "name": "园丁",
+      "summary": "悉心照料灵草，常与草木轻语。"
+    },
+    "drinker": {
+      "name": "酒徒",
+      "summary": "贪恋灵酒，往往不知节制。"
+    },
+    "chronicler": {
+      "name": "史家",
+      "summary": "记录天下大事，熟知各派渊源。"
+    },
+    "duel_seeker": {
+      "name": "挑战狂",
+      "summary": "四处游历挑战强者，胜败皆喜。"
+    },
+    "teacher_at_heart": {
+      "name": "好为人师",
+      "summary": "见良才美玉便忍不住想指点一番。"
+    },
+    "pilgrim": {
+      "name": "行者",
+      "summary": "行遍圣山古迹，从不久留。"
+    },
+    "old_wound": {
+      "name": "旧伤",
+      "summary": "未能彻底愈合的旧伤，每逢阴雨便隐隐作痛。"
+    },
+    "cracked_dantian": {
+      "name": "丹田裂",
+      "summary": "丹田受损，灵力不断外泄。"
+    },
+    "meridian_scar": {
+      "name": "经脉损",
+      "summary": "因走火或敌法所伤，经脉受损，施展功法迟滞。"
+    },
+    "lingering_poison": {
+      "name": "余毒",
+      "summary": "无人能解的余毒，每逢寒冬便会发作。"
+    },
+    "cold_toxin": {
+      "name": "寒毒",
+      "summary": "寒气入体（多因修炼冰系功法失败所致）。"
+    },
+    "fire_poison": {
+      "name": "火毒",
+      "summary": "丹火或炉火反噬入体，令人燥热易怒。"
+    },
+    "soul_wound": {
+      "name": "神魂损",
+      "summary": "神魂受创，常有健忘、幻视之症。"
+    },
+    "maimed": {
+      "name": "残缺",
+      "summary": "缺臂、断腿或失明，如今战法已与常人不同。"
+    },
+    "blind": {
+      "name": "盲眼",
+      "summary": "双目失明，以神识代眼视物。"
+    },
+    "waning_years": {
+      "name": "寿元将尽",
+      "summary": "寿元将近，急于突破或留下传承。"
+    },
+    "drowns_in_wine": {
+      "name": "借酒消愁",
+      "summary": "以酒浇愁，借醉消解悲痛或失败。"
+    },
+    "buried_in_seclusion": {
+      "name": "避世闭关",
+      "summary": "闭门不出，拒绝尘世以逃避现实。"
+    },
+    "rage_flares": {
+      "name": "怒火攻心",
+      "summary": "以发泄怒火应对，一言不合便欲决斗。"
+    },
+    "obsessive_training": {
+      "name": "苦修狂人",
+      "summary": "以近乎自虐的苦修麻痹自己，直至遍体鳞伤。"
+    },
+    "cold_detachment": {
+      "name": "心如止水",
+      "summary": "以麻木无情应对一切，旁人皆有所察。"
+    },
+    "vengeance_vow": {
+      "name": "立誓复仇",
+      "summary": "为复仇而活，以此支撑余生。"
+    },
+    "faith_found": {
+      "name": "皈依",
+      "summary": "投身寺庙戒律，借信仰寻求慰藉。"
+    },
+    "hoarding": {
+      "name": "囤积癖",
+      "summary": "疯狂积攒灵石与丹药，以防可能降临的灾祸。"
+    }
+  }
+}

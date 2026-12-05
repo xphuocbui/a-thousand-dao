@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_recipes",
+  "records": {
+    "tu_khi_dan": {
+      "name": "聚气丹",
+      "desc": "聚气之丹，可精进炼气修为。"
+    },
+    "thanh_doc_dan": {
+      "name": "清毒丹",
+      "desc": "涤荡体内积累的丹毒。"
+    },
+    "hoi_xuan_dan": {
+      "name": "回春丹",
+      "desc": "恢复气血，疗愈伤势。"
+    },
+    "hoang_long_dan": {
+      "name": "黄龙丹",
+      "desc": "筑基期修炼丹药，有助精进修为。"
+    },
+    "tinh_tam_dan": {
+      "name": "静心丹",
+      "desc": "宁心定神，平复心魔，稳固道心。"
+    },
+    "truc_co_dan": {
+      "name": "筑基丹",
+      "desc": "突破筑基境的关键丹药。"
+    },
+    "huyet_khi_dan": {
+      "name": "血气丹",
+      "desc": "滋养气血，永久强化根骨（一生限服三次）。"
+    },
+    "ngung_nguyen_dan": {
+      "name": "凝元丹",
+      "desc": "突破结丹境的关键丹药。"
+    },
+    "tay_tuy_dan": {
+      "name": "洗髓丹",
+      "desc": "伐毛洗髓，提纯最弱灵根（一生限服三次）。"
+    },
+    "dien_tho_dan": {
+      "name": "延寿丹",
+      "desc": "延年益寿，可增寿元十五载（一生限服两次）。"
+    },
+    "hoa_anh_dan": {
+      "name": "化婴丹",
+      "desc": "突破元婴境的关键丹药。"
+    },
+    "hoa_than_dan": {
+      "name": "化神丹",
+      "desc": "突破化神境的关键丹药。"
+    }
+  }
+}

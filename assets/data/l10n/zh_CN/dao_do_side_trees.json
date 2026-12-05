@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "dao_do_side_trees",
+  "records": {
+    "tech_kim": {
+      "title": "庚金脉",
+      "subtitle": "功法副树 · 金与剑道"
+    },
+    "tech_moc": {
+      "title": "青木脉",
+      "subtitle": "功法副树 · 生机与长寿"
+    },
+    "tech_thuy": {
+      "title": "玄水脉",
+      "subtitle": "功法副树 · 灵力与护盾"
+    },
+    "tech_hoa": {
+      "title": "赤焰脉",
+      "subtitle": "功法副树 · 炎爆与丹道"
+    },
+    "tech_tho": {
+      "title": "厚土脉",
+      "subtitle": "功法副树 · 防御与阵法"
+    },
+    "tech_body": {
+      "title": "金身脉",
+      "subtitle": "炼体副树 · 肉身与护体"
+    },
+    "tech_general": {
+      "title": "混元脉",
+      "subtitle": "功法副树 · 均衡与悟道"
+    },
+    "item_blade": {
+      "title": "飞剑器灵",
+      "subtitle": "法宝副树 · 剑气与锋芒"
+    },
+    "item_defence": {
+      "title": "护甲器灵",
+      "subtitle": "法宝副树 · 甲胄与护盾"
+    },
+    "item_vessel": {
+      "title": "宝器灵脉",
+      "subtitle": "法宝副树 · 灵脉与法器"
+    }
+  }
+}

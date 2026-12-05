@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "meta_achievements",
+  "records": {
+    "realms_roots": {
+      "name": "境界与灵根"
+    },
+    "cat.realms_roots": {
+      "name": "境界与灵根"
+    },
+    "crafts_abode": {
+      "name": "道艺与洞府"
+    },
+    "cat.crafts_abode": {
+      "name": "道艺与洞府"
+    },
+    "combat_rankings": {
+      "name": "战斗、天劫与排行榜"
+    },
+    "cat.combat_rankings": {
+      "name": "战斗、天劫与排行榜"
+    },
+    "world_ties": {
+      "name": "世界、宗门、委托与因缘"
+    },
+    "cat.world_ties": {
+      "name": "世界、宗门、委托与因缘"
+    },
+    "dao_do_builds": {
+      "name": "道图与构筑"
+    },
+    "cat.dao_do_builds": {
+      "name": "道图与构筑"
+    },
+    "one_life_prestige": {
+      "name": "一生荣誉"
+    },
+    "cat.one_life_prestige": {
+      "name": "一生荣誉"
+    },
+    "truc_co": {
+      "name": "筑基成功",
+      "desc": "突破至筑基境界。"
+    },
+    "ket_dan": {
+      "name": "结丹成道",
+      "desc": "突破至结丹境界。"
+    },
+    "nguyen_anh": {
+      "name": "元婴出世",
+      "desc": "突破至元婴境界。"
+    },
+    "hoa_than": {
+      "name": "化神登顶",
+      "desc": "突破至化神境界。"
+    },
+    "thieu_nien_truc_co": {
+      "name": "少年筑基",
+      "desc": "在45岁前突破至筑基境界。"
+    },
+    "ngu_hanh_ket_dan": {
+      "name": "五行圆满",
+      "desc": "以齐备五行灵根突破至结丹境界。"
+    },
+    "truong_tho": {
+      "name": "长寿",
+      "desc": "活到300岁。"
+    },
+    "song_di_can": {
+      "name": "双异灵根",
+      "desc": "同时拥有两种变异灵根。"
+    },
+    "di_linh_can": {
+      "name": "三异灵根",
+      "desc": "同时拥有三种变异灵根。"
+    },
+    "thay_can": {
+      "name": "易根换骨",
+      "desc": "使用奇珍改变自身灵根。"
+    },
+    "ngu_can_hoa_than": {
+      "name": "五品化神",
+      "desc": "在不同世中分别以各品阶灵根（1至5系）突破至化神境界。"
+    },
+    "dan_su": {
+      "name": "丹师",
+      "desc": "丹道达到6级。"
+    },
+    "luyen_khi_su": {
+      "name": "炼宝师",
+      "desc": "器道达到5级。"
+    },
+    "phu_su": {
+      "name": "符师",
+      "desc": "符箓达到5级。"
+    },
+    "tran_dao": {
+      "name": "阵道大师",
+      "desc": "将一座洞府护阵或战阵图提升至5级。"
+    },
+    "ngu_thu": {
+      "name": "御兽师",
+      "desc": "驯服并饲养一只灵兽。"
+    },
+    "ban_menh_phap_bao": {
+      "name": "本命法宝",
+      "desc": "成功祭炼一件本命法宝。"
+    },
+    "than_bao_xuat_lo": {
+      "name": "神宝出炉",
+      "desc": "成功炼制或升阶一件4阶神宝。"
+    },
+    "phu_bao_phong_an": {
+      "name": "符宝封印",
+      "desc": "成功封印一张符宝。"
+    },
+    "linh_trung_dan": {
+      "name": "御虫师",
+      "desc": "培育并拥有一群灵虫。"
+    },
+    "huyet_khe_ban_menh": {
+      "name": "血契本命",
+      "desc": "与一只灵兽缔结本命血契。"
+    },
+    "thien_phu_ngu_giai": {
+      "name": "五阶洞府",
+      "desc": "拥有或升级一座五阶洞府。"
+    },
+    "vuot_cap_chien_thang": {
+      "name": "越阶逆战",
+      "desc": "在实战中击败至少高出自己一个大境界的对手。"
+    },
+    "do_kiep_thanh_cong": {
+      "name": "渡劫成功",
+      "desc": "成功渡过一次天劫。"
+    },
+    "van_dinh_thap_cuong": {
+      "name": "问鼎十强",
+      "desc": "在已定榜的情况下进入问鼎榜前十。"
+    },
+    "van_dinh_de_nhat": {
+      "name": "天下第一",
+      "desc": "在已定榜的情况下登上问鼎榜第一。"
+    },
+    "tan_tu_ket_dan": {
+      "name": "散修结丹",
+      "desc": "从未加入任何宗门而突破至结丹境界。"
+    },
+    "tong_chu_chi_vi": {
+      "name": "一宗之主",
+      "desc": "成为宗主或自行开宗立派。"
+    },
+    "dau_gia_doat_bao": {
+      "name": "拍卖夺宝",
+      "desc": "在大宗拍卖会中竞拍获胜一次。"
+    },
+    "truyen_thuyet_ky_duyen": {
+      "name": "传说留名",
+      "desc": "完成一项传奇级委托。"
+    },
+    "ke_thua_tam_dai": {
+      "name": "三世传承",
+      "desc": "在同一次继承历程中达成三代天定修士。"
+    },
+    "hong_tran_huu_ban": {
+      "name": "红尘有伴",
+      "desc": "结为道侣或收授亲传弟子。"
+    },
+    "khai_mo_dao_an": {
+      "name": "刻启道印",
+      "desc": "在道图上刻启任意一枚核心道印。"
+    },
+    "pha_cua_hon_don": {
+      "name": "破门混沌",
+      "desc": "在道图上开启一枚非起始位置的混沌封印道纹。"
+    },
+    "bach_van_dao_do": {
+      "name": "百纹道图",
+      "desc": "在一世修行中于道图上铭刻100枚道纹。"
+    },
+    "bo_phap_bao_hoan_chinh": {
+      "name": "套装法宝",
+      "desc": "装备一整套多件式法宝套装。"
+    },
+    "one_life_truc_co": {
+      "name": "一生筑基",
+      "desc": "在完整的一生模式旅程中达到筑基期。"
+    },
+    "one_life_ket_dan": {
+      "name": "一生结丹",
+      "desc": "在完整的一生模式旅程中达到结丹期。"
+    },
+    "one_life_nguyen_anh": {
+      "name": "一生元婴",
+      "desc": "在完整的一生模式旅程中达到元婴期。"
+    },
+    "one_life_hoa_than": {
+      "name": "一生化神",
+      "desc": "在开启天劫的完整一生模式旅程中达到化神期。"
+    }
+  }
+}

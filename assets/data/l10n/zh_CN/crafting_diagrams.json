@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "crafting_diagrams",
+  "records": {
+    "truong_xa": {
+      "name": "长蛇阵"
+    },
+    "luong_nghi": {
+      "name": "两仪阵"
+    },
+    "tam_tai": {
+      "name": "三才阵"
+    },
+    "quy_giap": {
+      "name": "龟甲阵"
+    },
+    "tu_tuong": {
+      "name": "四象阵"
+    },
+    "ngu_hanh": {
+      "name": "五行阵"
+    },
+    "nhat_nguyet": {
+      "name": "日月阵"
+    },
+    "boi_thuy": {
+      "name": "背水阵"
+    },
+    "me_hon": {
+      "name": "迷魂阵"
+    },
+    "song_long": {
+      "name": "双龙戏珠阵"
+    },
+    "that_tinh": {
+      "name": "北斗七星阵"
+    },
+    "bat_quai": {
+      "name": "八卦阵"
+    },
+    "ba_hoa": {
+      "name": "三花聚顶阵"
+    },
+    "phong_hoa_luan": {
+      "name": "风火轮阵"
+    },
+    "thanh_phong_kiem": {
+      "name": "清风剑阵"
+    },
+    "hoi_xuan": {
+      "name": "回春阵"
+    },
+    "loi_dinh": {
+      "name": "雷霆一击阵"
+    },
+    "tho_bich": {
+      "name": "土遁壁阵"
+    },
+    "tu_mon": {
+      "name": "四门阵"
+    },
+    "thuy_liem": {
+      "name": "水帘阵"
+    },
+    "hoa_long_quyen": {
+      "name": "火龙卷阵"
+    },
+    "bang_phong": {
+      "name": "冰封万里阵"
+    },
+    "khon_tien_vong": {
+      "name": "困仙网阵"
+    },
+    "hac_sat": {
+      "name": "黑煞阴风阵"
+    },
+    "kim_chung": {
+      "name": "金钟罩阵"
+    },
+    "lien_hoa": {
+      "name": "莲花座阵"
+    },
+    "cam_am": {
+      "name": "七弦琴音阵"
+    },
+    "pha_quan": {
+      "name": "破军阵"
+    },
+    "nguyet_anh": {
+      "name": "月影阵"
+    },
+    "van_kiem": {
+      "name": "万剑归宗阵"
+    },
+    "cuu_cung": {
+      "name": "九宫阵"
+    },
+    "thien_la": {
+      "name": "天罗地网阵"
+    },
+    "huyet_hai": {
+      "name": "血海阵"
+    },
+    "tinh_ha": {
+      "name": "星河阵"
+    },
+    "phong_loi": {
+      "name": "风雷阵"
+    },
+    "kim_cuong": {
+      "name": "金刚伏魔阵"
+    },
+    "bach_quy": {
+      "name": "百鬼夜行阵"
+    },
+    "doc_long": {
+      "name": "毒龙钻阵"
+    },
+    "con_bang": {
+      "name": "鲲鹏阵"
+    },
+    "luc_hop": {
+      "name": "六合阵"
+    },
+    "thap_phuong": {
+      "name": "十方俱灭阵"
+    },
+    "thai_cuc_vo_cuc": {
+      "name": "太极无极阵"
+    },
+    "van_thu": {
+      "name": "万兽朝宗阵"
+    },
+    "ky_mon": {
+      "name": "奇门遁甲阵"
+    },
+    "lo_luyen": {
+      "name": "天地洪炉阵"
+    },
+    "chu_thien": {
+      "name": "周天星斗大阵"
+    },
+    "tu_thien_kiem": {
+      "name": "四天剑阵"
+    },
+    "hon_don": {
+      "name": "混沌阵"
+    },
+    "luan_hoi": {
+      "name": "轮回阵"
+    },
+    "van_tuong": {
+      "name": "万象归一阵"
+    }
+  }
+}

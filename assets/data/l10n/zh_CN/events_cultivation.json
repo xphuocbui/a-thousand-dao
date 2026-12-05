@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "events_cultivation",
+  "records": {
+    "ev_dao_glimpse_insight": {
+      "title": "悟道顷刻",
+      "text": "静坐感应天地灵气之际，一丝道韵骤然在识海中闪现。原本散乱的脉理豁然贯通成形，显现出数条康庄大道，供你择一道作为根基。",
+      "log": "{root}感悟天地道韵，触及了道的门槛。"
+    }
+  }
+}

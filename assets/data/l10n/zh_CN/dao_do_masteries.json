@@ -1,0 +1,444 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "dao_do_masteries",
+  "records": {
+    "fire_cluster_amp": {
+      "name": "烈火汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；火系招式攻击+8%。"
+    },
+    "fire_burn_surge": {
+      "name": "焚火增层",
+      "desc": "每当对敌施加火系减益层数时，额外附加1层火系减益。"
+    },
+    "fire_resist_pen": {
+      "name": "赤焰穿抗",
+      "desc": "火属性伤害抗性穿透+100点。"
+    },
+    "fire_burn_potency": {
+      "name": "炉炎刻骨",
+      "desc": "火系减益层数效果+32%。"
+    },
+    "fire_haste_ignition": {
+      "name": "火势疾发",
+      "desc": "火系出招速度+14%；火系减益层数持续时间+25%。"
+    },
+    "group:fire_offense": {
+      "name": "火道精通"
+    },
+    "water_cluster_amp": {
+      "name": "玄水汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；水系招式攻击+8%。"
+    },
+    "water_frost_surge": {
+      "name": "寒霜增层",
+      "desc": "每当对敌施加冰系减益层数时，额外附加1层冰系减益。"
+    },
+    "water_cold_pen": {
+      "name": "冰魄穿抗",
+      "desc": "寒属性伤害抗性穿透+100点。"
+    },
+    "water_ice_potency": {
+      "name": "永冻寒威",
+      "desc": "冰系减益层数效果+32%；冰系减益层数持续时间+25%。"
+    },
+    "water_tide_flow": {
+      "name": "潮汐流转",
+      "desc": "水系增益层数效果+30%；水系招式灵力消耗降低10%。"
+    },
+    "group:water_ice": {
+      "name": "水冰精通"
+    },
+    "wood_cluster_amp": {
+      "name": "青木汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；木系招式攻击+8%。"
+    },
+    "wood_poison_surge": {
+      "name": "毒藤增层",
+      "desc": "每当对敌施加木系减益层数时，额外附加1层木系减益。"
+    },
+    "wood_venom_potency": {
+      "name": "百毒渗髓",
+      "desc": "木系减益层数效果+32%；木系减益层数持续时间+25%。"
+    },
+    "wood_gale_stride": {
+      "name": "清风疾步",
+      "desc": "风系出招速度+14%；风系增益层数效果+28%。"
+    },
+    "wood_living_bough": {
+      "name": "生机不息",
+      "desc": "木系增益层数效果+32%；恢复效果+14%。"
+    },
+    "group:wood_wind": {
+      "name": "木风精通"
+    },
+    "earth_cluster_amp": {
+      "name": "厚土汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；土系招式攻击+8%。"
+    },
+    "earth_quaking_surge": {
+      "name": "地震沉压",
+      "desc": "每当对敌施加土系减益层数时，额外附加1层土系减益。"
+    },
+    "earth_stone_bulwark": {
+      "name": "磐石固守",
+      "desc": "土系增益层数效果+32%；防御+6%。"
+    },
+    "earth_crushing_weight": {
+      "name": "重岳压阵",
+      "desc": "土系招式攻击+16%；命中时使敌方护盾灵力消耗+15%。"
+    },
+    "earth_slow_grasp": {
+      "name": "沉土缚足",
+      "desc": "土系减益层数效果+30%；土系减益层数持续时间+30%。"
+    },
+    "group:earth_weight": {
+      "name": "土岳精通"
+    },
+    "metal_cluster_amp": {
+      "name": "庚金汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；金系招式攻击+8%。"
+    },
+    "metal_extra_slot": {
+      "name": "御宝增位",
+      "desc": "副法宝装备栏位+1。"
+    },
+    "metal_artifact_power": {
+      "name": "法宝威灵",
+      "desc": "法宝威力+9%。"
+    },
+    "metal_sword_edge": {
+      "name": "剑意凌厉",
+      "desc": "剑招攻击+14%；剑招出招速度+12%。"
+    },
+    "metal_forge_craft": {
+      "name": "百炼宝器",
+      "desc": "炼宝成功率+5%；炼宝升品几率+8。"
+    },
+    "group:metal_blade": {
+      "name": "金器精通"
+    },
+    "variant_cluster_amp": {
+      "name": "异元汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；混沌伤害攻击+8%。"
+    },
+    "variant_thunder_surge": {
+      "name": "九雷增层",
+      "desc": "每当对敌施加雷系减益层数时，额外附加1层雷系减益。"
+    },
+    "variant_lightning_pen": {
+      "name": "雷霆穿抗",
+      "desc": "雷属性伤害抗性穿透+100点。"
+    },
+    "variant_light_radiance": {
+      "name": "光明判决",
+      "desc": "光属性伤害攻击+16%；光属性伤害抗性穿透+60点。"
+    },
+    "variant_dark_chaos": {
+      "name": "暗魂混沌",
+      "desc": "暗系减益层数效果+32%；混沌伤害抗性穿透+60点。"
+    },
+    "group:variant_chaos": {
+      "name": "异元精通"
+    },
+    "crit_cluster_amp": {
+      "name": "暴击汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；暴击率+5%。"
+    },
+    "crit_devastation": {
+      "name": "绝命暴击",
+      "desc": "暴击伤害+40%。"
+    },
+    "crit_sure_strike": {
+      "name": "百发百中",
+      "desc": "暴击率+12%；命中+16%。"
+    },
+    "crit_spirit_return": {
+      "name": "暴击回灵",
+      "desc": "每次暴击时恢复1.25%灵力。"
+    },
+    "crit_weakpoint_pierce": {
+      "name": "破甲穿隙",
+      "desc": "穿透+10%；暴击率+6%。"
+    },
+    "group:crit_precision": {
+      "name": "暴击精通"
+    },
+    "tempo_cluster_amp": {
+      "name": "施法汇聚",
+      "desc": "本簇内所有已开启道纹的效果+25%；出招速度+6%。"
+    },
+    "tempo_frugal_arts": {
+      "name": "节灵施法",
+      "desc": "招式灵力消耗降低14%。"
+    },
+    "tempo_reservation": {
+      "name": "保留精妙",
+      "desc": "+14%灵力保留效率。"
+    },
+    "tempo_rapid_casting": {
+      "name": "连环出招",
+      "desc": "+16%出招速度。"
+    },
+    "tempo_basic_flow": {
+      "name": "基本流转",
+      "desc": "+26%普攻速度；命中时恢复+0.30%灵力。"
+    },
+    "group:art_tempo": {
+      "name": "施法精通"
+    },
+    "pen_cluster_amp": {
+      "name": "破防汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+30点全系抗性穿透。"
+    },
+    "pen_all_resist": {
+      "name": "万法穿抗",
+      "desc": "+85点全系抗性穿透。"
+    },
+    "pen_physical_rend": {
+      "name": "破甲断罡",
+      "desc": "+110点物理伤害抗性穿透。"
+    },
+    "pen_realm_pierce": {
+      "name": "越境穿破",
+      "desc": "对境界压制与护卫的穿透+12%。"
+    },
+    "pen_ward_crusher": {
+      "name": "克破护盾",
+      "desc": "命中时使敌方护盾的灵力消耗+22%；+5%穿透。"
+    },
+    "group:penetration": {
+      "name": "破防精通"
+    },
+    "ailment_cluster_amp": {
+      "name": "咒法汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+8%咒术效果。"
+    },
+    "ailment_curse_potency": {
+      "name": "咒术深骨",
+      "desc": "+24%咒术效果。"
+    },
+    "ailment_long_affliction": {
+      "name": "长久困厄",
+      "desc": "+25%负面状态持续时间。"
+    },
+    "ailment_stack_linger": {
+      "name": "印记难消",
+      "desc": "+36%五行效果层数持续时间。"
+    },
+    "ailment_curse_tempo": {
+      "name": "速咒节灵",
+      "desc": "咒术灵力消耗降低12%；+14%咒术出招速度。"
+    },
+    "group:ailment_curse": {
+      "name": "状态咒法精通"
+    },
+    "vitality_cluster_amp": {
+      "name": "气血汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+6%气血。"
+    },
+    "vitality_blood_sea": {
+      "name": "气血如海",
+      "desc": "+15%气血。"
+    },
+    "vitality_steady_regen": {
+      "name": "生机不绝",
+      "desc": "每息恢复+1.0%气血。"
+    },
+    "vitality_mending_surge": {
+      "name": "回春养体",
+      "desc": "+24%气血恢复增幅；+14%受治疗效果。"
+    },
+    "vitality_blood_leech": {
+      "name": "吸血养元",
+      "desc": "+3.0%气血吸取；+10%治疗效果。"
+    },
+    "group:vitality_regen": {
+      "name": "气血生机精通"
+    },
+    "linhluc_cluster_amp": {
+      "name": "灵海汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+5%灵力。"
+    },
+    "linhluc_deep_pool": {
+      "name": "灵海浩瀚",
+      "desc": "+12%灵力。"
+    },
+    "linhluc_spring": {
+      "name": "灵泉不竭",
+      "desc": "每息恢复+0.50%灵力。"
+    },
+    "linhluc_circulation": {
+      "name": "周天流转",
+      "desc": "+14%灵力恢复增幅；招式灵力消耗降低6%。"
+    },
+    "linhluc_siphon": {
+      "name": "吸灵补元",
+      "desc": "+4.5%灵力吸取；命中时恢复+0.20%灵力。"
+    },
+    "group:linh_luc_flow": {
+      "name": "灵力流转精通"
+    },
+    "guard_cluster_amp": {
+      "name": "镇守汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+4%防御。"
+    },
+    "guard_body_shield": {
+      "name": "护体罡气",
+      "desc": "+18%护体罡气。"
+    },
+    "guard_ward_mastery": {
+      "name": "护盾精炼",
+      "desc": "+10%护盾效率；+20%主动护盾持续时间。"
+    },
+    "guard_all_resist": {
+      "name": "五行抗御",
+      "desc": "+180点全系抗性。"
+    },
+    "guard_solid_block": {
+      "name": "坚守格挡",
+      "desc": "+22格挡值；+7%防御。"
+    },
+    "group:guard_ward": {
+      "name": "护盾镇守精通"
+    },
+    "evasion_cluster_amp": {
+      "name": "身法汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+2.5%闪避。"
+    },
+    "evasion_phantom_step": {
+      "name": "幻影身法",
+      "desc": "+6.5%闪避。"
+    },
+    "evasion_shadow_veil": {
+      "name": "隐息藏形",
+      "desc": "+6.5隐匿；+6%脱身几率。"
+    },
+    "evasion_wind_escape": {
+      "name": "遁法脱身",
+      "desc": "+11%脱身几率；+2.5%闪避。"
+    },
+    "evasion_horizon_stride": {
+      "name": "缩地游行",
+      "desc": "+30%游历速度；+3.0隐匿。"
+    },
+    "group:evasion_shadow": {
+      "name": "身法隐遁精通"
+    },
+    "soul_cluster_amp": {
+      "name": "神魂汇聚",
+      "desc": "此星群内已点亮的所有道纹效果+25%；+3.5%神识。"
+    },
+    "soul_divine_sense": {
+      "name": "神识浩然",
+      "desc": "+9%神识。"
+    },
+    "soul_unshaken_heart": {
+      "name": "道心不动",
+      "desc": "+14%神魂抗性；+6%心魔抗性。"
+    },
+    "soul_spirit_lance": {
+      "name": "神念斩魂",
+      "desc": "+12神魂伤害倍率。"
+    },
+    "soul_clear_mind": {
+      "name": "清明镇邪",
+      "desc": "+22%状态抗性；+18%行动延迟抗性。"
+    },
+    "group:soul_mind": {
+      "name": "神魂道心精通"
+    },
+    "companion_cluster_amp": {
+      "name": "灵兽汇聚",
+      "desc": "+25%本簇所有已点亮道纹效果；+8%灵兽威力。"
+    },
+    "companion_extra_slot": {
+      "name": "御兽扩栏",
+      "desc": "+1灵兽栏位；+8灵兽驯服率。"
+    },
+    "companion_ferocity": {
+      "name": "灵兽凶威",
+      "desc": "+22%灵兽威力。"
+    },
+    "companion_endurance": {
+      "name": "灵兽刚健",
+      "desc": "+30%灵兽气血与耐力。"
+    },
+    "companion_swarm_command": {
+      "name": "虫群同步",
+      "desc": "+25%虫群统御上限；+18%灵兽速度。"
+    },
+    "group:companion": {
+      "name": "灵兽虫群精通"
+    },
+    "craft_cluster_amp": {
+      "name": "百艺汇聚",
+      "desc": "+25%本簇所有已点亮道纹效果；+4%阵法威力。"
+    },
+    "craft_formation_master": {
+      "name": "大阵威力",
+      "desc": "+10%阵法威力；+0.08灵气浓度。"
+    },
+    "craft_pill_purity": {
+      "name": "灵丹净化",
+      "desc": "+9%丹药效果；+6%丹毒抗性；每季+0.80丹毒消散。"
+    },
+    "craft_bountiful_furnace": {
+      "name": "丹炉丰收",
+      "desc": "每炉成丹+1枚；+4%炼丹成功率。"
+    },
+    "craft_talisman_arsenal": {
+      "name": "符箓充足",
+      "desc": "+2战斗符箓备存；+15%符箓威力；+8符箓留存。"
+    },
+    "group:formation_alchemy": {
+      "name": "阵丹百艺精通"
+    },
+    "cult_cluster_amp": {
+      "name": "修行汇聚",
+      "desc": "+25%本簇所有已点亮道纹效果；+2%修炼速度。"
+    },
+    "cult_swift_meditation": {
+      "name": "静心速进",
+      "desc": "+6%修炼速度。"
+    },
+    "cult_ascension_step": {
+      "name": "破境延寿",
+      "desc": "+2.0%突破几率；+3.5%寿元。"
+    },
+    "cult_destiny_bounty": {
+      "name": "机缘丰厚",
+      "desc": "+28%机缘触发频率；+15%任务收益。"
+    },
+    "cult_spirit_garden": {
+      "name": "灵田繁盛",
+      "desc": "+2块灵田；+12%灵草生长速度。"
+    },
+    "group:cult_breakthrough": {
+      "name": "修行机缘精通"
+    },
+    "talent_cluster_amp": {
+      "name": "天赋汇聚",
+      "desc": "+25%本簇所有已点亮道纹效果；+1.0悟性。"
+    },
+    "talent_five_harmony": {
+      "name": "五才调和",
+      "desc": "神魂、根骨、悟性、道心与气运五项天赋各+2.0。"
+    },
+    "talent_body_soul": {
+      "name": "身魂双修",
+      "desc": "+3.5根骨；+3.5神魂。"
+    },
+    "talent_insight_heart": {
+      "name": "悟道明心",
+      "desc": "+2.5悟性；+3.5道心。"
+    },
+    "talent_fortune_presence": {
+      "name": "气运魅力",
+      "desc": "+2.5气运；+8.0魅力。"
+    },
+    "group:cult_talents": {
+      "name": "天赋精通"
+    }
+  }
+}

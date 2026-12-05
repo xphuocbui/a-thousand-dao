@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "character_elements",
+  "records": {
+    "kim": {
+      "name": "金",
+      "role_desc": "提升任务报酬与炼宝能力。"
+    },
+    "moc": {
+      "name": "木",
+      "role_desc": "灵田中的灵草生长更快。"
+    },
+    "thuy": {
+      "name": "水",
+      "role_desc": "丹毒消散更快，并减少画符消耗。"
+    },
+    "hoa": {
+      "name": "火",
+      "role_desc": "提升炼丹成功率与丹药品质。"
+    },
+    "tho": {
+      "name": "土",
+      "role_desc": "扩充灵田地块，并降低阵法维持费用。"
+    },
+    "phong": {
+      "name": "风",
+      "desc": "远行：漫漫长路缩于足下。"
+    },
+    "huyet": {
+      "name": "血",
+      "desc": "气血：血脉强韧，难以枯竭。"
+    },
+    "hu_khong": {
+      "name": "虚空",
+      "desc": "秘境与机缘自会寻至你足下。"
+    },
+    "loi": {
+      "name": "雷",
+      "desc": "杀伐：雷霆刚猛，易引天劫。"
+    },
+    "am": {
+      "name": "暗",
+      "desc": "隐匿：步履无声，难被窥探。"
+    },
+    "hon_don": {
+      "name": "混沌",
+      "desc": "混沌初开：万法相融，开启太古道纹之径。"
+    },
+    "quang": {
+      "name": "光",
+      "desc": "照耀：破除幻术与邪念。"
+    },
+    "bang": {
+      "name": "冰",
+      "desc": "清静：心魔平息，神思冰清。"
+    },
+    "tier_1": {
+      "name": "天灵根（单系）"
+    },
+    "tier_2": {
+      "name": "双灵根"
+    },
+    "tier_3": {
+      "name": "三灵根"
+    },
+    "tier_4": {
+      "name": "四灵根"
+    },
+    "tier_5": {
+      "name": "五行杂灵根"
+    }
+  }
+}
