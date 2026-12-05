@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the gdUnit4 suites in parallel and exits 0 only when every one passes. The serial runner (tools/run-tests.sh)
 # stays for the smoke session.
-#   JOBS=10 tools/run-tests-parallel.sh                 every *_test.gd its own Godot process, slowest first
+#   JOBS=8 tools/run-tests-parallel.sh                 every *_test.gd its own Godot process, slowest first
 #   ONLY="tests/unit/session tests/unit/ui" JOBS=6 tools/run-tests-parallel.sh   a subset (folders or files)
 #   SPLIT=0 tools/run-tests-parallel.sh                 the old way: one process per folder (tests/unit/<dir>, ...)
 # Balance (2026-11-26, user: "some finished too early and some took too long"): one process per test FILE, started
@@ -12,7 +12,11 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GODOT_CONSOLE="${GODOT_CONSOLE:-/c/Godot/Godot_v4.7.1-stable_win64_console.exe}"
-JOBS="${JOBS:-10}"   # user 2026-11-26: 8-10 workers now that the files are balanced
+JOBS="${JOBS:-8}"   # user ruling 2026-12-05: max 8 workers
+if [ "$JOBS" -gt 8 ]; then
+  echo "Notice: clamping JOBS=$JOBS to maximum 8." >&2
+  JOBS=8
+fi
 SPLIT="${SPLIT:-1}"
 TIMES="$ROOT/reports/test-times.tsv"
 cd "$ROOT"

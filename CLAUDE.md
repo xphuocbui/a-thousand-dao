@@ -68,7 +68,7 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 
 @.claude/docs/coding-standards.md
 
-- **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 10`) instead of raw `GdUnitCmdTool.gd`; see `.claude/rules/test-runner.md`.
+- **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 8`, max 8 jobs) instead of raw `GdUnitCmdTool.gd`; see `.claude/rules/test-runner.md`.
 
 ## Context Management
 
