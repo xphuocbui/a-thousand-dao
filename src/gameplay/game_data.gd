@@ -472,6 +472,13 @@ func names() -> Dictionary:
 	return file("world_names")
 
 
+## world_scripted_events.json content, or {} when absent (graceful fallback for isolated test fixtures).
+func world_scripted_events() -> Dictionary:
+	if registry == null or not registry.has_file("world_scripted_events"):
+		return {}
+	return file("world_scripted_events")
+
+
 ## Archetype by id.
 func archetype(archetype_id: String) -> Dictionary:
 	return _dict(_archetypes, archetype_id)

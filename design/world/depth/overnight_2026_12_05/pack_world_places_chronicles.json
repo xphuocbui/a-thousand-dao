@@ -1,0 +1,1327 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_world_places_chronicles",
+  "lane": "W1C",
+  "created": "2026-12-05",
+  "macro_regions": {
+    "northwest": {
+      "name_en": "Northwest — Cape of Snow and Fire & Ridges of the Blue Peaks",
+      "name_vi": "Tây Bắc — Tuyết Hỏa Giác & Thanh Loan Lĩnh",
+      "holder": "thuy_vi",
+      "continent_regions": [
+        2,
+        3
+      ],
+      "place_ids": [
+        "1063",
+        "1080",
+        "1036",
+        "1105",
+        "1148",
+        "1154"
+      ]
+    },
+    "north": {
+      "name_en": "North — Cold Moon, Pine Sea & Nine-Bend River",
+      "name_vi": "Phương Bắc — Lãnh Nguyệt Lâm, Thâm Tùng Hải & Cửu Khúc Xuyên",
+      "holder": "tung_dao",
+      "continent_regions": [
+        1,
+        4,
+        5
+      ],
+      "place_ids": [
+        "948",
+        "934",
+        "376",
+        "1209",
+        "1229",
+        "1259"
+      ]
+    },
+    "northeast": {
+      "name_en": "Northeast — Jade Vessel, Lone Smoke & Cold Frost",
+      "name_vi": "Đông Bắc — Ngọc Hồ Sơn, Cô Yên Mạc & Hàn Sương Châu",
+      "holder": "bang_tam",
+      "continent_regions": [
+        7,
+        8,
+        9
+      ],
+      "place_ids": [
+        "1362",
+        "252",
+        "1401",
+        "1412",
+        "361",
+        "1427"
+      ]
+    },
+    "west": {
+      "name_en": "West & Isle — Cô Vụ Isle, Endless Plain, Autumn Bay & Fishermen's Songs",
+      "name_vi": "Phương Tây & Hải Đảo — Cô Vụ Đảo, Trường Thiên Nguyên, Thu Thủy Loan & Ngư Ca Xuyên",
+      "holder": "lac_ha",
+      "continent_regions": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "place_ids": [
+        "49",
+        "364",
+        "367",
+        "312",
+        "51",
+        "547"
+      ]
+    },
+    "central": {
+      "name_en": "Central Heart — Jade Light, Heavenly Wheel & Jade Balance",
+      "name_vi": "Trung Tâm — Dao Quang Lĩnh, Thiên Tuyền Nguyên & Ngọc Hành Sơn",
+      "holder": "thien_xu",
+      "continent_regions": [
+        6,
+        14,
+        15
+      ],
+      "place_ids": [
+        "1328",
+        "1334",
+        "52",
+        "561",
+        "427",
+        "654"
+      ]
+    },
+    "south": {
+      "name_en": "South & Southeast — Phoenix Ridge, Morning Sun, Banana Rain, Waking Thunder & Vermilion Coast",
+      "name_vi": "Phương Nam & Đông Nam — Thê Ngô Lĩnh, Triêu Dương Nguyên, Tiêu Vũ Lâm, Kinh Trập Sơn & Đan Huyệt Châu",
+      "holders": [
+        "phuong_minh",
+        "thinh_vu"
+      ],
+      "continent_regions": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "place_ids": [
+        "53",
+        "337",
+        "372",
+        "54",
+        "440",
+        "253"
+      ]
+    }
+  },
+  "place_lore_expansions": {
+    "1063": {
+      "name": "Vụ Ẩn Môn",
+      "look": "Low grey-slate halls sit deep in the coastal forest east of the river, half-erased by a circle of tall standing stones that breathe out a cool emerald mist. At dawn the mist clings knee-high to the mossy flags, and only the faint clack of wooden wind-tallies betrays where the gate stands.",
+      "lore": "Vụ Ẩn Môn is a neutral minor sect of formation masters sworn to Thúy Vi Tông, founded in 1050 by an elder who mastered the Haze Walk on the Emerald Ridge and came down to turn mist into shelter. Every spring its disciples walk the cape roads planting stone fog-pegs that confuse bandits while guiding salt-carters home by bell-echo. In late autumn, when cold sea-squalls meet warm mountain air, the outer standing stones ring softly by themselves—rumour says a deeper pre-sect array lies beneath their roots, answering only to Thúy Vi's jade tokens.",
+      "new": true
+    },
+    "1080": {
+      "name": "Lưu Hỏa Khẩu",
+      "look": "High on a stark volcanic cone above the snowline, a jagged black fissure glows ember-orange against drifting sleet. A slow tongue of molten rock creeps down the cinder slope, crusting into glassy obsidian ribs that hiss whenever melting snow touches the rim.",
+      "lore": "Rich Fire qi surges from Lưu Hỏa Khẩu, drawing Hồng Lô Cốc's alchemists whenever their coastal furnaces need fresh volcanic flame without braving the offshore archipelago. They pack glowing cinders into ash-lined clay jars and seal them with damp sea-clay, though elders warn no jar may be opened until the frost settles back over the crater lip. Winter hunters swear that on moonless nights, blue sparks rise alongside the orange glare—an old whisper claims a dormant subterranean vein links this vent to the cape's sea-caves, coveted quietly by rogue fire cultivators.",
+      "new": true
+    },
+    "1036": {
+      "name": "Bích Tân Trấn",
+      "look": "A timber-palisaded port of weathered cedar roofs hugs a sheltered river mouth, where broad log rafts lie lashed six abreast along stone pilings. Even in midwinter, pitch-smoke curls above the sawmills and resin lamps burn yellow through coastal fog.",
+      "lore": "Bích Tân Trấn floats down great fir and ironwood trunks from the cape's northern woods, binding them into sea-going rafts for Thúy Vi Tông's shipwrights and Hồng Lô Cốc's furnace-yards. Harbour masters here still reckon wharf-dues in seasoned timber planks as readily as spirit stones, and every raft-captain nails a copper ward-nail from Vụ Ẩn Môn into the bow log. When the spring thaw swells the tide, old rivermen listen for hollow knocking beneath the pilings—said to be sunken logs from ancient pre-sect shipyards stirring in the silt.",
+      "new": true
+    },
+    "1105": {
+      "name": "Hộ Lâm Đường",
+      "look": "On a moss-blanketed rise overlooking the timber trails, dark-beam halls shelter beneath an ancient oak whose crown carries a high plank watch-deck. Bundles of bitter root and resin-cakes dry under broad eaves that drip steadily after mountain rain.",
+      "lore": "Hộ Lâm Đường is a righteous minor sect of forest wardens sworn to Thúy Vi Tông, established in 910 after the Cold Ford coast returned to the sect's fold. Its disciples patrol the timberlines with ash-wood staves, keeping charcoal burners out of spirit-wood groves and escorting herb trains down to Cổ Dịch Trấn. In deep summer, when cicadas fall silent before a gale, wardens check the mossy boundary stones on the ridge—for rumours persist that Tùng Đào Cung's northern scouts still remember paths lost for centuries.",
+      "new": true
+    },
+    "1148": {
+      "name": "Tuyến Thiên Hạp",
+      "look": "Sheer pale limestone cliffs pinch together so tightly that the sky overhead narrows to a bright silver ribbon. Damp ferns cling to crevices high above the wet cobble floor, and every footstep echoes three times down the cold stone slot.",
+      "lore": "Tuyến Thiên Hạp offers lime-burners and herb porters a perilous shortcut through the karst barrier toward the eastern coast, lit by direct sun only for a brief breath at high noon. Mountain cultivators prize that noon shaft for refining pure Yin-cold herbs at the exact moment shadow and light meet on the stream stones. Local elders warn travellers never to speak aloud inside the gorge in autumn mist, claiming old carved pillar-grooves near the base belong to a vanished abbey older than Thúy Vi Tông itself.",
+      "new": true
+    },
+    "1154": {
+      "name": "Tĩnh Tuyết Tự",
+      "look": "Half-buried in wind-packed snowdrifts above the northern shore, low granite halls crouch behind a row of flat meditation boulders worn hollow at their centres. Frost crystals chime softly along collapsed lintels whenever sea wind sweeps off the bay.",
+      "lore": "Monks who sought absolute stillness sat through blizzards on these stones until the last elder passed away in 455 with no successor, leaving Tĩnh Tuyết Tự to the wind and snow. Though no sect claims the ruin today, quiet Thúy Vi elders and wandering body cultivators still trek up in midwinter to test their inner breath against the sea-gale. A persistent shore-legend insists that under the central boulder lies an untouched stone scroll on frost-breathing—yet anyone who tries to pry the rock finds their limbs numbed before dawn.",
+      "new": true
+    },
+    "948": {
+      "name": "Sương Tùng Các",
+      "look": "On a frost-rimmed knoll amid towering black pines, a three-roofed timber pavilion hangs hundreds of oiled birch-bark lanterns from every crooked bough. At twilight the painted talisman glyphs glow amber through drifting needles and cold pine-smoke.",
+      "lore": "Sương Tùng Các is a minor sect of talisman makers sworn to Tùng Đào Cung, founded in 1060 and famed for grinding pine-soot ink that stays crisp even in sleet. Lake villagers buy their ward-lanterns before the first freeze to keep winter beasts and frost-spirits away from granaries and sheepfolds. When solstice fog blankets Lãnh Nguyệt Lâm, apprentices watch the oldest bough outside the pavilion—if a lantern flame turns indigo without wind, elders send swift word upriver to Hàm Nguyệt Trang.",
+      "new": true
+    },
+    "934": {
+      "name": "Nguyệt Tân Trấn",
+      "look": "Tarred river barges line stone stairs below a cedar-palisaded town where pine-resin braziers stand every ten paces along the quay. By moonlight the black hulls slip silently across the dark current while day-crews stack cured timber and pearl crates.",
+      "lore": "Nguyệt Tân Trấn serves as the nocturnal hinge between the pearl waters of Hạo Nguyệt Hồ and the inland timber roads, taking ferry dues for Hàm Nguyệt Trang and Tùng Đào Cung. Because heavy barge traffic crowds the river narrows by daylight, seasoned pilots cast off only under moonrise, guiding flat hulls by reed-flute signals across submerged shoals. Old boatmen whisper of nights when the winter river stays oddly warm and a silver reflection lingers on the water even under cloud—an omen they link to deep shifts under the long lake.",
+      "new": true
+    },
+    "376": {
+      "name": "Tuần Tùng Đường",
+      "look": "Crowning a pine ridge above the trunk road, a long timber hall bristles with watchtowers at either gable, iron-shod staves stacked beneath the eaves and cured wolf pelts nailed to the gateposts. Brass horn-calls roll down the valley whenever a caravan cresting the pass sights trouble.",
+      "lore": "Founded in 1191 after starving wolf packs trailed merchant trains right to the gates of Tùng Hạ Thị, Tuần Tùng Đường is a young minor sect of road wardens sworn to Tùng Đào Cung. Its body cultivators drill daily with long staves and horn bows among the trunks, earning coin and salt-bricks by escorting herb carts and pilgrims through the deep pine sea. Though barely a decade old, its scouts already know every charcoal-burner's path—and whisper that rogue cultivators from the north sometimes slip past the ridge wearing traders' wool.",
+      "new": true
+    },
+    "1209": {
+      "name": "Thúy Ba Mạch",
+      "look": "Endless waves of close-set green pines roll across rounded hills, rustling like an inland sea whenever northern winds sweep off the ridges. Mossy stone markers half-swallowed by pine roots trace an ancient watercourse along the valley floor.",
+      "lore": "A rich Wood spirit vein pulses beneath Thúy Ba Mạch, coaxing pine sap into fragrant amber resin that Tùng Đào Cung's spell cultivators gather in early spring. Disciples sit cross-legged in the needle-beds at dawn, matching their breathing to the swell and ebb of wind through the canopy. Lãng Đào Môn's ferry captains, who hold landing rights along the nearby river bend, say that digging near the buried sluice stones reveals older chisel-marks predating Tùng Đào's charter—a quiet relic from the river's earliest water-tamers.",
+      "new": true
+    },
+    "1229": {
+      "name": "Hoành Độ Thôn",
+      "look": "On a muddy shelf above the Nine-Bend River, a thick hemp hawser stretches taut from timber capstans to guide a wide flat ferry across the brown current. Ox-carts and herb-baskets queue patiently beneath willow-shaded tea stalls waiting for the bell.",
+      "lore": "Hoành Độ Thôn lives by the rope-ferry that joins the northern pine roads across Cửu Khúc Xuyên, paying a toll-share to Lãng Đào Môn in exchange for stout hemp cables and river-ward charms. Between crossings, villagers net silver carp and dry bitter roots on bamboo hurdles for Thải Chi Cốc's orphan sheds upriver. Old ferrymen still keep an unspoken custom from a century-old riverbank vow: any lone child carrying a dried lingzhi or a Lãng Đào oar-tag crosses free, no questions asked.",
+      "new": true
+    },
+    "1259": {
+      "name": "Đoạn Vân Viện",
+      "look": "High on a sheer river-cliff, fractured beams and half-collapsed stone galleries dangle over empty air where an entire cliffside wing sheared away. Wild mountain camellias root inside the shattered meditation alcoves, blooming red against grey rock.",
+      "lore": "Đoạn Vân Viện was once a small sect of cliff-carving cultivators who hollowed their scriptures straight into living stone, until the great earthquake of 1134 tore half the cliff face into the gorge and sent the survivors fleeing to Tùng Đào Cung. Boatmen passing below at dusk swear faint chisel-taps still echo down the rock when river mist rises to the broken lintels. Treasure-seekers who climb the crumbling ledges find only empty stone niches, though elders mutter that the last abbot sealed a hidden alcove behind the sheared eastern pillar.",
+      "new": true
+    },
+    "1362": {
+      "name": "Băng Trụ Phong",
+      "look": "Out of a flat white expanse of wind-scoured glacier rises a lone spire of translucent blue ice, streaked with frozen snow-ribbons like a drawn sword. Around its base, hundreds of faint sword-notches score the glassy ice in neat vertical rows.",
+      "lore": "Băng Trụ Phong gathers pure, piercing Water qi that turns even a warm breath into frost before it leaves the lips. Băng Tâm Các sends outer novices down from the snow peaks to meditate at its foot through a full winter night; those who endure until sunrise earn the right to carve a single notch into the pillar's base. In bitter seasons before a vein-shift, ice-watches report deep metallic ringing inside the spire—a sign elders watch closely ever since Băng Tâm's frontier claim at Tinh Tủy Mạch was turned aside.",
+      "new": true
+    },
+    "252": {
+      "name": "Hàn Diễm Khẩu",
+      "look": "High in the frozen ranges, a jagged fissure in blue glacier-ice breathes pale sapphire flames that lick across snowbanks without melting a single drift. Scorched black glass rims the crater mouth, while downwind snowfields lie dusted in pale yellow sulphur.",
+      "lore": "Fire qi runs deep beneath Băng Tâm Các's glaciers, venting at Hàn Diễm Khẩu as cold blue flame prized by alchemists whose crucibles would shatter under ordinary frost-shock. Centuries ago, the sect's founder and her successors bound the rim with frost-jade seals so no disciple could forge weapons in that eerie heat—only life-preserving furnaces may borrow a spark. Since Chúc Long Sơn rumbled beneath the ice, Lê Hoa Am's white-robed nuns keep silent vigil beside the crater lip, watching whether the blue flame warms toward red.",
+      "special": false
+    },
+    "1401": {
+      "name": "Phí Sa Thang",
+      "look": "Amid red dunes and salt-crusted gravel, steaming spring water wells into a shallow limestone basin ringed by white mineral shelves and stacked cairns of clay water-jars. Camel bells clink softly beside low tamarisks at dusk as desert riders cool their leather flasks.",
+      "lore": "Hot Fire qi rises with the bubbling water of Phí Sa Thang, turning a barren stretch of Cô Yên Mạc into a vital oasis where caravans pause to cool drinking water in porous jars before the deep crossing. Băng Tâm Các's desert wardens maintain the stone cairns, while Dạ Quang Môn's patrol riders—who once raided these very pools—now water their desert mounts under grudging truce. At midsummer sunset, when steam turns copper-red, Băng Tâm sword novices sit waist-deep in the hot pool to temper their Ice Heart against scorching heat.",
+      "new": true
+    },
+    "1412": {
+      "name": "Lãnh Hương Các",
+      "look": "Beneath untended pines on the desert's edge, fallen slate tiles litter a mossy courtyard where twisted wild plum trees bloom fiercely in late winter. Half-sunken gate pillars still bear faint chisel-marks shaped like five-petal blossoms.",
+      "lore": "Lãnh Hương Các was a proud minor sect of plum-blossom sword cultivators founded in 600, until every last disciple rode out in 724 to break the siege of Cô Thành and none returned. Only centuries later did Băng Tâm Các gather the fallen school's remaining frost-plum records under its Plum Sword Hall, where its last living survivor still keeps watch. Caravan guards claim that in the season of late frost, petals drift across the ruined courtyard even when the trees stand bare, and sword-qi hums faintly under the collapsed hearth.",
+      "new": true
+    },
+    "361": {
+      "name": "Lãnh Giang Phái",
+      "look": "Sturdy spruce-log halls perch along a frozen estuary bank where dark river water meets sea-ice. Throughout winter, neat lines of chopped ice-holes stretch straight across the channel, each guarded by a motionless cultivator wrapped in seal-hide.",
+      "lore": "Founded in 1140 by the fishers of Liên Giang, Lãnh Giang Phái revives the harsh ice-hole cultivation of vanished Hàn Giang Môn under a strict licence from Băng Tâm Các. Because that licence reserves true Ice arts to the Pavilion alone, its disciples train strictly in cold Water arts, dipping bare palms into black winter currents until their pulse slows to the tide. After every rich catch, a silent elder still sets a fresh winter salmon upon Hàn Giang's buried stone gate, honouring a lineage older than their lord's flag.",
+      "new": true
+    },
+    "1427": {
+      "name": "Đoạn Băng Nhai",
+      "look": "A jagged cliff of grey slate crowned by towering walls of blue-veined ancient ice looms above empty tundra. Deep vertical crevasses split the face wide enough for a cloaked walker to slip inside out of the wind.",
+      "lore": "Water qi pools thickly inside the shaded fissures of Đoạn Băng Nhai, drawing solitary ice-cultivators who brave falling blocks during the treacherous spring thaw. Hunters from the frost coast pitch camp miles back from the talus slope, swearing the cliff groans like an iron gate whenever warm southern winds brush the tundra. A local tale says a seam of translucent frost-jade lies exposed inside the deepest split for three days each midwinter, guarded only by sudden gusts that freeze oil lamps solid.",
+      "new": true
+    },
+    "49": {
+      "name": "Tương Phùng Thị",
+      "look": "Moored below Bình Thủy Môn's cliff headland, scores of flat-decked riverboats and sea-junks lash side by side into a swaying timber raft that rises and falls with every tide. Faded green cloth awnings ripple above plank walkways like floating duckweed across the strait.",
+      "lore": "Tương Phùng Thị grew up beside the strait crossing in 525 and has never kept a fixed street map: boats untie at dawn, new hulls moor by noon, and yesterday's tea-stall may drift three piers seaward by nightfall. Strait ferries depart from its outer hulls toward both Cô Vụ Đảo's mist-shrouded coves and the mainland ports, carrying Lạc Hà Tông's herbs, pearl-shells, and homesick wanderers. A quiet custom binds every berth-master under the Strangers' Hall oath: anyone searching for a lost kinsman may leave a carved wooden tally on the central mast, and no lantern there is ever extinguished before sunrise.",
+      "special": false,
+      "levels": [
+        "A stone quay with warehouses anchors the raft, and the boats spread into two lashed arms.",
+        "A covered market hall stands on piles over the water, and the raft rings it in a wide floating crescent."
+      ],
+      "projects": [
+        "quay warehouses"
+      ]
+    },
+    "364": {
+      "name": "Nhàn Vân Quán",
+      "look": "Grey-tiled galleries open onto wind-combed steppe grass above the strait coast, their walls hung with hundreds of long silk cloud-scrolls that billow softly in salt air. A shallow mirror-pool in the central courtyard catches every drifting gull and mist-bank off the sea.",
+      "lore": "Painters drawn to Cô Vụ Đảo by the stillness of Đàm Ảnh Thành founded Nhàn Vân Quán in 905 under Lạc Hà Tông, turning qi-charged ink into an art of illusion and concealment. No novice is given a brush for spell-work until they paint the courtyard pool so faithfully that a passing sea-heron dips its wings to land on the silk. Since a grim winter tragedy when an apprentice trapped her own likeness in ink, the abbey strictly forbids painting any living face—yet rumours say certain veiled scrolls locked in the north gallery depict hidden coves along the mist island's reefs.",
+      "new": true
+    },
+    "367": {
+      "name": "Nhạn Trận Môn",
+      "look": "Inside a low rammed-earth perimeter on the windswept plain, a vast parade ground lies inlaid with white river-stones tracing the sharp wedge of migrating wild geese. Weapon racks stand oiled under open sheds while banner-poles creak toward the sea.",
+      "lore": "Nhạn Trận Môn was forged in 806 by Lạc Hà Tông's surviving soldiers from the disaster on Chiết Kích Nguyên, bound by a bitter vow never again to fight in scattered disorder. Every spring its instructors drill both outer disciples and mortal plain-levies in goose-wedge formations, teaching shields and polearms to pivot on a single drumbeat. At the western edge of the yard stands a row of empty burial cairns beside the founder's tomb—still waiting, elders say, for comrades whose banners never came back across the plain.",
+      "new": true
+    },
+    "312": {
+      "name": "Hoa Ổ Viện",
+      "look": "Charred foundation stones and a collapsed stone archway stand above dark steppe grass near the bay, ringed by gnarled old peach trees that split the flagstones with thick roots. Each late spring, pink blossoms fall like snow across scorched lintels.",
+      "lore": "Hoa Ổ Viện was once the grafting orchard of Lạc Anh Phái, built in 280 to tend spirit-peach groves until the bitter 618 war between Lạc Hà Tông and Thính Vũ Lâu burned both halls and orchards to ash. Neither great sect rebuilt the ruin, leaving the twisted trees to run wild over sunken root-cellars and cracked irrigation channels. Wandering herbalists who camp among the blossoms swear that on rare windless evenings, faint flute notes drift from the dry well—and old southern charts hint that a sealed stone grafting-manual still lies beneath the courtyard roots.",
+      "new": true
+    },
+    "51": {
+      "name": "Hạc Đinh Thị",
+      "look": "Where the western river fans out into braided sandbars below Lạc Hà's hills, bamboo-awning market stalls crowd onto dozens of islets linked by creaking plank causeways. Tall white cranes wade unperturbed through the shallows between rice-barges and pill-booths.",
+      "lore": "Hạc Đinh Thị has traded since 320 in river fish, Lạc Hà Tông's spirit pills, and the crisp cinnabar talismans of Nam Phố Đường, growing into the liveliest river market of Ngư Ca Xuyên. Stallholders never shoo away a crane—a bird standing beside an awning is prized as an omen of a golden season—and autumn brings the famed islet talisman-contest where young Tô Mộ Vân stunned veteran scribes at fourteen in 1190. Beneath the friendly barter, keen-eyed stewards of Thiên Bảo Trai and Lạc Hà's treasury still watch every silver-weight after old disputes over Mục Vân Trang's fair-tallies.",
+      "special": false,
+      "levels": [
+        "More islets are joined; a timber market hall on piles stands at the centre of the causeways, and a ferry landing serves the sect road.",
+        "The causeways become a raised stone walk on low arches across the whole shoal, with a two-roof market tower at its heart; the cranes still stand below."
+      ]
+    },
+    "547": {
+      "name": "U Lan Cốc",
+      "look": "Damp grey karst cliffs close around a shaded gorge floor where wild blue-lipped orchids cling to wet limestone ledges far above a clear trickle. Mist lingers until mid-afternoon, keeping the air cool and sharp with crushed moss.",
+      "lore": "U Lan Cốc shelters rare shade-orchids that wither in open sunlight, drawing nimble herbalists who climb bamboo ladders up the slick walls while lime-burners honour an old pact never to quarry its stone. Yên Quang Các's alchemists prize these petals for soothing mind-calming decoctions, though disciples may harvest only three blooms from any single ledge. In autumn, locals point to faint white petals that sometimes open out of season near the upper cleft—remembering an old omen recorded by Lạc Hà's founder centuries ago.",
+      "new": true
+    },
+    "1328": {
+      "name": "Họa Tinh Đường",
+      "look": "In a quiet clearing of tall northern firs, a low black-timber hall hangs long strips of heavy hemp paper painted with the seven stars of the Northern Dipper to dry in the breeze. Bowls of glistening pine-soot ink stand along stone benches under the eaves.",
+      "lore": "Họa Tinh Đường is a minor sect of talisman makers founded in 910 and sworn to Thiên Xu Tông, celebrated across the heartland for star-ink ground from Mặc Yên soot and bound with boiled pine resin. Because its glyphs never bleed in sleet or monsoon, mountain couriers and Compact marshals buy its travel-wards by the bundle before crossing border passes. Apprentices say that on clear winter nights, freshly hung talismans briefly catch faint starlight from Dao Quang's ridge—an old sign that Thiên Xu's distant star-arrays are humming.",
+      "new": true
+    },
+    "1334": {
+      "name": "Thanh Đằng Mạch",
+      "look": "Green spirit-vines thick as a wrestler's arm coil up a sheltered hillside, bursting into pale yellow blossoms even in late autumn frost. Along the sunny margin of the slope, whitewashed wooden beehives sit in tidy tiers humming with golden bees.",
+      "lore": "A vigorous Wood spirit vein rises beneath Thanh Đằng Mạch, mending lopped vines overnight and drawing Mật Phong's beekeepers to harvest sweet, qi-laced nectar each summer. Thiên Xu Tông's stewards forbid clearing the root-crown, letting inner disciples gather only trimmed runners for binding formation frames and medicine baskets. Older beekeepers say the deepest vines wind around an ancient sunken boundary stone—rumoured to mark where wild forest spirits yielded the ridge to early settlers long before the Compact.",
+      "new": true
+    },
+    "52": {
+      "name": "Thiên Quyền Thị",
+      "look": "At the foot of the Pivot's mountain, a broad square of dressed grey flagstones centres on a towering ironwood gantry supporting a bronze steelyard beam as long as a river barge. Carved stone weight-vaults flank the north arcade, guarded day and night by iron-armoured wardens.",
+      "lore": "Thiên Quyền Thị opened beside Thiên Xu Tông in 200 as the continent's court of honest measure, where every major bulk sale of spirit ore, cinnabar, and herbs is weighed in public view. Each spring, the sect's master weights are carried from the locked vault to test every merchant's balance; a trader caught with shaved brass is barred from the market until the next spring audit. Since 510, when Chief Judge Hề Văn Ước received the first Compact weight here, the square has also hosted great ten-year gatherings and quiet diplomatic reckonings beneath the silent gaze of the bronze beam.",
+      "special": false,
+      "levels": [
+        "A second gantry and a covered arcade of money-changers' stalls ring the square, and a stone weights hall with bronze doors stands on its north side.",
+        "The market is walled and gated in stone, with a drum tower over the gantries and a long caravan yard on the road toward Thạch Kiều Thành."
+      ]
+    },
+    "561": {
+      "name": "Địa Hỏa Mạch",
+      "look": "Cracked red-ochre badlands steam softly into the chill plain air, crusted along shallow crevices with bright yellow sulphur crystals. Ground pebbles feel unmistakably warm through thick boot-soles even under winter frost.",
+      "lore": "An active Fire spirit vein breathes up through Địa Hỏa Mạch, keeping Lưu Hoàng's sulphur-evaporating pans thawed right through the coldest months of Thiên Tuyền Nguyên. Loose cultivators and visiting smiths camp along the warm rim to dry herbs and temper copper tallies, though Thiên Xu Tông bars deep excavation near the fault-crack. Old miners whisper of buried bronze flue-pipes discovered centuries ago beneath the red clay—relics of an unrecorded forge sealed shut by the Pivot's elders lest the shifting Fire vein crack the heartland roads.",
+      "new": true
+    },
+    "427": {
+      "name": "Chân Kim Các",
+      "look": "In a clearings-edge compound beside the ore road, a two-storey granite pavilion rings with hammer-taps from morning to dusk, its courtyard stacked with clay crucibles and bronze-bound assay doors. Blue charcoal-smoke rises cleanly above slag-heaps dusted with copper-green.",
+      "lore": "Chân Kim Các was founded in 980 beside Song Kiều's public scales by ore-assayers sworn to Thiên Xu Tông, earning the right for its stamped ingots to pass Thiên Quyền Thị without re-weighing. After a sharp Pivot scale-audit exposed shaved assay bars and forced the pavilion to recast its master dies under Dipper-stamped weights, its smiths doubled down on spotless purity and strict apprenticeship. Every ten years, refiners and young metal-cultivators still gather in its outer yard to test blade-alloys and spirit-ingots under the watchful eye of Thiên Bảo Trai's merchants.",
+      "new": true
+    },
+    "654": {
+      "name": "Thiết Môn Bảo",
+      "look": "Straddling a narrow mountain pass along the old ore trail, a squat grey-stone stockade stands empty, its heavy wrought-iron gate swung wide on rusted hinges. Mountain wind whistles through arrow-slits stuffed with dry grass by passing goatherds.",
+      "lore": "Mine-bosses built Thiết Môn Bảo in 140 to levy private tolls on every mule-load of iron coming out of Ngọc Hành Sơn, holding the pass with rough mercenaries for nearly a century. Once Thiên Xu Tông's assayers opened honest public scales at Song Kiều in 235, carters deserted the old trail overnight and the bosses abandoned the fort to lichen and rain. Today, loose cultivators shelter inside its gatehouse during hailstorms, and some claim a sealed cellar under the watchtower still hides unstamped early star-iron bars left behind in the flight.",
+      "new": true
+    },
+    "53": {
+      "name": "Thiều Âm Thị",
+      "look": "At the foot of Phượng Minh Cung's vermilion ridges, bamboo-roofed market stalls crowd a clear river lined with plumed groves, where curtains of drying bamboo flutes click and sigh in every breeze. A red-lacquered music stage rises on stone piers right over the current.",
+      "lore": "Thiều Âm Thị was opened in 485 when Phượng Minh's founder cleared the southern ridges, growing into the great instrument and ritual-score market of the south. Makers here cure bamboo over spiced embers to craft flutes, chimes, and lacquered war-drums sought by temples across five regions, while cautious elders have asked every street player to name their teacher since an eerie unattributed tune silenced the ridge-birds in 1195. Rumour links that strange melody to fragments of fallen Cửu Thiều Cung's forbidden nine-pipe scores still circulating quietly among back-alley stalls.",
+      "special": false,
+      "levels": [
+        "A covered market hall of bamboo and a second stage on the far bank join the lanes, with a footbridge between them.",
+        "The market is walled with a red gate tower, a drum tower and an instrument-makers' guild hall, and a stone landing takes the river boats."
+      ]
+    },
+    "337": {
+      "name": "Vọng Triều Đường",
+      "look": "Facing the eastern gulf beside the charred pilings of old Châu Lệ, a walled compound of grey sea-stone raises a tall octagonal lantern tower above salt-bleached grass. Each dusk a bright oil-beacon flares to life across the tide-flats, visible miles out to sea.",
+      "lore": "Survivors of the southern pirate raids founded Vọng Triều Đường in 790 under Phượng Minh Cung, swearing no port on this coast would ever burn unwarned again. Its disciples weave sea-ward formations into coastal breakwaters and patrol the shoals in shallow galleys, keeping watch against both rogue fleets and sudden autumn typhoons. When sea-fog rolls thick off the gulf, elders still check the base of the beacon-tower for dark storm-coral washed ashore—whispered to carry stray fragments of sunken pirate sea-charts.",
+      "new": true
+    },
+    "372": {
+      "name": "Vũ Linh Đường",
+      "look": "On a rain-slicked hill above Thu Trì Thành, a long low hall hangs hundreds of small cast-bronze bells from deep timber eaves, each tuned to a different rainfall weight. In a southern squall the whole roof sings in layered chimes that carry down to the city walls.",
+      "lore": "Vũ Linh Đường was founded in 930 by a bell-founder who cast rain-chains for Thính Vũ Lâu, creating a minor sect of formation makers devoted to warning arrays. Its disciples string sensitive bronze-bell lines along Thu Trì's gates and mountain passes, able to tell by pitch alone whether a storm, a spirit beast, or a stranger's step triggered the outer wire. Though sworn loyally to the Tower, its younger smiths quietly trade brass fittings with southern caravan towns and murmur about an old silent bell kept locked in the cellar since the Night Rain Edict.",
+      "new": true
+    },
+    "54": {
+      "name": "Hạnh Hoa Thị",
+      "look": "Narrow cobbled lanes wind between tall grey-tile houses below Thính Vũ Lâu's southern road, roofed every spring in pink-and-white petals from woven baskets of apricot blossom hung under every eave. Behind the market stalls, dense apricot orchards crowd down to a mist-hung river landing.",
+      "lore": "Hạnh Hoa Thị grew up in 700 as the flower-and-medicine market of the rain forests, famous since 1020 as the birthplace of Giả Hồi Xuân, the wandering healer who mended maladies three great sects gave up for lost. After warm spring rains, the scent of bruised blossoms mingles with simmering bitter roots as patients queue beside flower-buyers under the eaves. Even Thính Vũ's grim enforcers lower their hoods when passing through its lanes, mindful of a quiet truce that keeps the healer-quarter neutral ground for wounded cultivators of every path.",
+      "special": false,
+      "levels": [
+        "A covered flower hall at the market gate and a stone quay on the river.",
+        "A second walled quarter of healers and herb sellers; the apricot grove is walled as a market garden."
+      ]
+    },
+    "440": {
+      "name": "Lôi Trúc Lâm",
+      "look": "Dense ranks of thick-walled dark bamboo crowd a humid coastal hollow, their leaves glistening with static dew even before thunderheads gather offshore. Split culms along the grove edge show faint violet scorch-lines running along their inner nodes.",
+      "lore": "Lôi Trúc Lâm awakens at the first crack of spring thunder, shooting up tender jade stalks laced with natural Thunder qi that locals dig for delicate stews while older blackened stems go to Thính Vũ Lâu's smiths for weapon-quenching rods. Cốc Vũ Quán's rain-callers patrol the outer ditch to stop rogue cultivators from harvesting whole root-clumps during summer gales. Since the great storm of 1048, elders whisper that the grove's thunder-pulse has slowly drifted eastward toward Thần Cổ Phong—a silent clue long before the Tower moved its halls.",
+      "new": true
+    },
+    "253": {
+      "name": "Chúc Dung Khẩu",
+      "look": "On the eastern shore of Đan Huyệt Châu, a black basalt cone opens in a wide jagged lip shaped like a roaring mouth, where orange lava pools and spills through a notch to hiss in white steam against wet sea-rock.",
+      "lore": "Chúc Dung Khẩu is the fiercest Fire-vein vent on the continent, watched closely by Phượng Minh Cung's ash-wardens and grand elders since the Nest Array was spun from its lip in 592. Fire cultivators descend the scorched rim to temper their arts in moving magma, knowing one misstep of breath turns marrow to ash—yet legends still tell of Chức Hà Các's weavers sneaking down for single strands of fire-silk spun in its updrafts. Coastal fishers watch its smoke-plumes daily: when the vent cools grey instead of glowing, elders brace for tremors shifting beneath the southern coast.",
+      "special": false
+    }
+  },
+  "historical_chronicles": [
+    {
+      "id": "N-era-01",
+      "tier": "annal",
+      "year": 792,
+      "kind": "oath",
+      "people": [
+        "phung_yen_ha",
+        "tong_toa_van"
+      ],
+      "sects": [
+        "thuy_vi",
+        "van_khoi"
+      ],
+      "place": 10,
+      "region": 3,
+      "text": "Phùng Yên Hà và Tống Tọa Vân gặp nhau trên đài gỗ Vân Khởi Quán giữa biển mây và lập thệ bên suối khuất: sương trận của Vân Khởi sẽ che chở con đường phía đông cho Thúy Vi Tông, đổi lại Thúy Vi đời đời giữ nguyên đạo viện Không Sơn Viện không xâm phạm.",
+      "text_vi": "Phùng Yên Hà và Tống Tọa Vân gặp nhau trên đài gỗ Vân Khởi Quán giữa biển mây và lập thệ bên suối khuất: sương trận của Vân Khởi sẽ che chở con đường phía đông cho Thúy Vi Tông, đổi lại Thúy Vi đời đời giữ nguyên đạo viện Không Sơn Viện không xâm phạm.",
+      "text_en": "Phùng Yên Hà and Tống Tọa Vân meet on Vân Khởi Quán's wooden cliff platform above the clouds and swear an oath by the hidden stream: the abbey's mist-arrays will shelter Thúy Vi Tông's eastern ridge road so long as Thúy Vi leaves old Không Sơn Viện untouched forever.",
+      "l10n_en": {
+        "text": "Phùng Yên Hà and Tống Tọa Vân meet on Vân Khởi Quán's wooden cliff platform above the clouds and swear an oath by the hidden stream: the abbey's mist-arrays will shelter Thúy Vi Tông's eastern ridge road so long as Thúy Vi leaves old Không Sơn Viện untouched forever."
+      },
+      "l10n_vi": {
+        "text": "Phùng Yên Hà và Tống Tọa Vân gặp nhau trên đài gỗ Vân Khởi Quán giữa biển mây và lập thệ bên suối khuất: sương trận của Vân Khởi sẽ che chở con đường phía đông cho Thúy Vi Tông, đổi lại Thúy Vi đời đời giữ nguyên đạo viện Không Sơn Viện không xâm phạm."
+      }
+    },
+    {
+      "id": "N-era-02",
+      "tier": "annal",
+      "year": 818,
+      "kind": "discovery",
+      "people": [
+        "he_tung_ba",
+        "uong_lien_chu"
+      ],
+      "sects": [
+        "tung_dao",
+        "lang_dao"
+      ],
+      "place": 1209,
+      "region": 4,
+      "text": "Khi khảo sát dòng thủy mộc sau mùa lụt lớn, Hề Tùng Ba của Tùng Đào Cung cùng chưởng môn Lãng Đào Môn Uông Liên Chu phát hiện linh mạch Thúy Ba Mạch vừa dịch chuyển làm rễ thông cổ tách lộ những phiến đá cống khắc văn tự cổ hơn cả ngày lập Tùng Đào.",
+      "text_vi": "Khi khảo sát dòng thủy mộc sau mùa lụt lớn, Hề Tùng Ba của Tùng Đào Cung cùng chưởng môn Lãng Đào Môn Uông Liên Chu phát hiện linh mạch Thúy Ba Mạch vừa dịch chuyển làm rễ thông cổ tách lộ những phiến đá cống khắc văn tự cổ hơn cả ngày lập Tùng Đào.",
+      "text_en": "Surveying spring runoff after heavy floods, Tùng Đào Cung's Hề Tùng Ba and Lãng Đào Môn founder Uông Liên Chu trace a sudden shift in Thúy Ba Mạch's Wood vein where ancient pine roots split open buried sluice-stones carved older than Tùng Đào's founding charter.",
+      "l10n_en": {
+        "text": "Surveying spring runoff after heavy floods, Tùng Đào Cung's Hề Tùng Ba and Lãng Đào Môn founder Uông Liên Chu trace a sudden shift in Thúy Ba Mạch's Wood vein where ancient pine roots split open buried sluice-stones carved older than Tùng Đào's founding charter."
+      },
+      "l10n_vi": {
+        "text": "Khi khảo sát dòng thủy mộc sau mùa lụt lớn, Hề Tùng Ba của Tùng Đào Cung cùng chưởng môn Lãng Đào Môn Uông Liên Chu phát hiện linh mạch Thúy Ba Mạch vừa dịch chuyển làm rễ thông cổ tách lộ những phiến đá cống khắc văn tự cổ hơn cả ngày lập Tùng Đào."
+      }
+    },
+    {
+      "id": "N-era-03",
+      "tier": "landmark",
+      "year": 842,
+      "kind": "seal_laid",
+      "people": [
+        "tan_ngung_suong",
+        "co_lang_suong"
+      ],
+      "sects": [
+        "bang_tam"
+      ],
+      "place": 252,
+      "region": 7,
+      "text": "Khi lửa lam ở Hàn Diễm Khẩu bùng cao bất thường giữa mùa đông, Tần Ngưng Sương cùng đệ tử Cố Lăng Sương đóng ba cây trâm băng ngọc quanh miệng khe và lập thệ: đệ tử Băng Tâm Các tuyệt đối không được mượn thứ lửa dưới băng ấy để rèn binh khí sát phạt.",
+      "text_vi": "Khi lửa lam ở Hàn Diễm Khẩu bùng cao bất thường giữa mùa đông, Tần Ngưng Sương cùng đệ tử Cố Lăng Sương đóng ba cây trâm băng ngọc quanh miệng khe và lập thệ: đệ tử Băng Tâm Các tuyệt đối không được mượn thứ lửa dưới băng ấy để rèn binh khí sát phạt.",
+      "text_en": "When pale blue flames flare abnormally high from Hàn Diễm Khẩu in midwinter, Tần Ngưng Sương and her disciple Cố Lăng Sương drive three frost-jade pins around the glacier lip and seal a vow forbidding any Băng Tâm Các disciple from forging weapons in that under-ice fire.",
+      "l10n_en": {
+        "text": "When pale blue flames flare abnormally high from Hàn Diễm Khẩu in midwinter, Tần Ngưng Sương and her disciple Cố Lăng Sương drive three frost-jade pins around the glacier lip and seal a vow forbidding any Băng Tâm Các disciple from forging weapons in that under-ice fire."
+      },
+      "l10n_vi": {
+        "text": "Khi lửa lam ở Hàn Diễm Khẩu bùng cao bất thường giữa mùa đông, Tần Ngưng Sương cùng đệ tử Cố Lăng Sương đóng ba cây trâm băng ngọc quanh miệng khe và lập thệ: đệ tử Băng Tâm Các tuyệt đối không được mượn thứ lửa dưới băng ấy để rèn binh khí sát phạt."
+      }
+    },
+    {
+      "id": "N-era-04",
+      "tier": "annal",
+      "year": 878,
+      "kind": "discovery",
+      "people": [
+        "do_tinh_ha",
+        "loi_vo_danh"
+      ],
+      "sects": [
+        "thien_xu"
+      ],
+      "place": 561,
+      "region": 14,
+      "text": "Trong chuyến tuần tra vùng đất cằn sau loạn Phá Quân, Đỗ Tinh Hà và Lôi Vô Danh phát hiện những ống khói đồng sụp đổ thuộc một lò rèn cổ chưa từng chép sử bên dưới Địa Hỏa Mạch; Đỗ Tinh Hà âm thầm niêm kín tầng dưới kẻo hỏa mạch dịch chuyển làm rạn đường trung tâm.",
+      "text_vi": "Trong chuyến tuần tra vùng đất cằn sau loạn Phá Quân, Đỗ Tinh Hà và Lôi Vô Danh phát hiện những ống khói đồng sụp đổ thuộc một lò rèn cổ chưa từng chép sử bên dưới Địa Hỏa Mạch; Đỗ Tinh Hà âm thầm niêm kín tầng dưới kẻo hỏa mạch dịch chuyển làm rạn đường trung tâm.",
+      "text_en": "Patrolling the southern badlands after the Phá Quân rebellion, Đỗ Tinh Hà and veteran Lôi Vô Danh uncover collapsed bronze flue-pipes of an unrecorded ancient forge beneath Địa Hỏa Mạch; Đỗ Tinh Hà quietly seals the lower shaft lest the shifting Fire vein crack the heartland roads.",
+      "l10n_en": {
+        "text": "Patrolling the southern badlands after the Phá Quân rebellion, Đỗ Tinh Hà and veteran Lôi Vô Danh uncover collapsed bronze flue-pipes of an unrecorded ancient forge beneath Địa Hỏa Mạch; Đỗ Tinh Hà quietly seals the lower shaft lest the shifting Fire vein crack the heartland roads."
+      },
+      "l10n_vi": {
+        "text": "Trong chuyến tuần tra vùng đất cằn sau loạn Phá Quân, Đỗ Tinh Hà và Lôi Vô Danh phát hiện những ống khói đồng sụp đổ thuộc một lò rèn cổ chưa từng chép sử bên dưới Địa Hỏa Mạch; Đỗ Tinh Hà âm thầm niêm kín tầng dưới kẻo hỏa mạch dịch chuyển làm rạn đường trung tâm."
+      }
+    },
+    {
+      "id": "N-era-05",
+      "tier": "annal",
+      "year": 912,
+      "kind": "omen",
+      "people": [
+        "nhan_co_vu",
+        "ung_thien_kim"
+      ],
+      "sects": [
+        "lac_ha",
+        "thien_bao"
+      ],
+      "place": 547,
+      "region": 13,
+      "text": "Đêm trận địa chấn xẻ vách đá Ngư Ca Xuyên, lan rừng trong U Lan Cốc đồng loạt nở hoa trắng muốt giữa cuối thu; Nhan Cô Vụ và các chủ Thiên Bảo Trai Ung Thiên Kim ghi lại điềm Bạch Lan, dự cảm sơn môn Lạc Hà sẽ có ngày dời sâu về tây nam.",
+      "text_vi": "Đêm trận địa chấn xẻ vách đá Ngư Ca Xuyên, lan rừng trong U Lan Cốc đồng loạt nở hoa trắng muốt giữa cuối thu; Nhan Cô Vụ và các chủ Thiên Bảo Trai Ung Thiên Kim ghi lại điềm Bạch Lan, dự cảm sơn môn Lạc Hà sẽ có ngày dời sâu về tây nam.",
+      "text_en": "On the night an earthquake fractures the karst cliffs of Ngư Ca Xuyên, wild orchids inside U Lan Cốc bloom pure white in late autumn; Nhan Cô Vụ and Thiên Bảo Trai's mistress Ung Thiên Kim record it as the White-Orchid Omen foretelling Lạc Hà's eventual western seat move.",
+      "l10n_en": {
+        "text": "On the night an earthquake fractures the karst cliffs of Ngư Ca Xuyên, wild orchids inside U Lan Cốc bloom pure white in late autumn; Nhan Cô Vụ and Thiên Bảo Trai's mistress Ung Thiên Kim record it as the White-Orchid Omen foretelling Lạc Hà's eventual western seat move."
+      },
+      "l10n_vi": {
+        "text": "Đêm trận địa chấn xẻ vách đá Ngư Ca Xuyên, lan rừng trong U Lan Cốc đồng loạt nở hoa trắng muốt giữa cuối thu; Nhan Cô Vụ và các chủ Thiên Bảo Trai Ung Thiên Kim ghi lại điềm Bạch Lan, dự cảm sơn môn Lạc Hà sẽ có ngày dời sâu về tây nam."
+      }
+    },
+    {
+      "id": "N-era-06",
+      "tier": "annal",
+      "year": 936,
+      "kind": "discovery",
+      "people": [
+        "ngo_the_dong",
+        "he_binh_hoa"
+      ],
+      "sects": [
+        "phuong_minh"
+      ],
+      "place": 724,
+      "region": 16,
+      "text": "Khi khai thác đá nền dưới phế tích Kích Khánh Đường, trưởng lão Hề Bính Hỏa đào trúng một mật thất cổ chứa chín chiếc khánh đá nứt của Cửu Thiều Cung; Ngô Thê Đồng hạ lệnh giữ nguyên không được đập vỡ, nhắc rằng dư âm cổ cung vẫn đáp lời hỏa khí.",
+      "text_vi": "Khi khai thác đá nền dưới phế tích Kích Khánh Đường, trưởng lão Hề Bính Hỏa đào trúng một mật thất cổ chứa chín chiếc khánh đá nứt của Cửu Thiều Cung; Ngô Thê Đồng hạ lệnh giữ nguyên không được đập vỡ, nhắc rằng dư âm cổ cung vẫn đáp lời hỏa khí.",
+      "text_en": "Quarrying foundation stone beneath ruined Kích Khánh Đường, elder Hề Bính Hỏa breaks into a sealed vault holding nine cracked stone chimes of fallen Cửu Thiều Cung; Ngô Thê Đồng orders them preserved unbroken, warning that the old palace's echo still answers fire.",
+      "l10n_en": {
+        "text": "Quarrying foundation stone beneath ruined Kích Khánh Đường, elder Hề Bính Hỏa breaks into a sealed vault holding nine cracked stone chimes of fallen Cửu Thiều Cung; Ngô Thê Đồng orders them preserved unbroken, warning that the old palace's echo still answers fire."
+      },
+      "l10n_vi": {
+        "text": "Khi khai thác đá nền dưới phế tích Kích Khánh Đường, trưởng lão Hề Bính Hỏa đào trúng một mật thất cổ chứa chín chiếc khánh đá nứt của Cửu Thiều Cung; Ngô Thê Đồng hạ lệnh giữ nguyên không được đập vỡ, nhắc rằng dư âm cổ cung vẫn đáp lời hỏa khí."
+      }
+    },
+    {
+      "id": "N-era-07",
+      "tier": "landmark",
+      "year": 960,
+      "kind": "pact",
+      "people": [
+        "do_tinh_ha",
+        "he_van_uoc"
+      ],
+      "sects": [
+        "thien_xu",
+        "tung_dao",
+        "lac_ha",
+        "bang_tam",
+        "thuy_vi",
+        "phuong_minh",
+        "thinh_vu"
+      ],
+      "place": 52,
+      "region": 14,
+      "text": "Để chuyển hóa tranh chấp linh mạch giữa lớp tu sĩ trẻ thành cuộc tỷ thí công khai dưới Bắc Thần Ước, Đỗ Tinh Hà và Chánh Phán Hề Văn Ước cùng bảy đại tông môn định lệ mở Thập Phương Tân Tú Đại Hội tại Thiên Quyền Thị, cứ mười năm hội tụ một lần vào năm tròn chục.",
+      "text_vi": "Để chuyển hóa tranh chấp linh mạch giữa lớp tu sĩ trẻ thành cuộc tỷ thí công khai dưới Bắc Thần Ước, Đỗ Tinh Hà và Chánh Phán Hề Văn Ước cùng bảy đại tông môn định lệ mở Thập Phương Tân Tú Đại Hội tại Thiên Quyền Thị, cứ mười năm hội tụ một lần vào năm tròn chục.",
+      "text_en": "To turn bitter spirit-vein feuds among young cultivators into open-scale contests under the North Star Compact, Đỗ Tinh Hà and Chief Judge Hề Văn Ước join the seven great sects at Thiên Quyền Thị to institute the decennial Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội), held every ten years on the decade mark.",
+      "l10n_en": {
+        "text": "To turn bitter spirit-vein feuds among young cultivators into open-scale contests under the North Star Compact, Đỗ Tinh Hà and Chief Judge Hề Văn Ước join the seven great sects at Thiên Quyền Thị to institute the decennial Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội), held every ten years on the decade mark."
+      },
+      "l10n_vi": {
+        "text": "Để chuyển hóa tranh chấp linh mạch giữa lớp tu sĩ trẻ thành cuộc tỷ thí công khai dưới Bắc Thần Ước, Đỗ Tinh Hà và Chánh Phán Hề Văn Ước cùng bảy đại tông môn định lệ mở Thập Phương Tân Tú Đại Hội tại Thiên Quyền Thị, cứ mười năm hội tụ một lần vào năm tròn chục."
+      }
+    },
+    {
+      "id": "N-era-08",
+      "tier": "annal",
+      "year": 980,
+      "kind": "festival",
+      "people": [
+        "ung_thien_kim",
+        "tram_tich_duong",
+        "hang_thien_nhai"
+      ],
+      "sects": [
+        "thien_bao",
+        "lac_ha",
+        "binh_thuy"
+      ],
+      "place": 50,
+      "region": 12,
+      "text": "Đăng cai kỳ Thập Phương Tân Tú Đại Hội thứ ba tại Vật Hoa Thị, Ung Thiên Kim của Thiên Bảo Trai trích một khối linh khoáng vô giá làm giải cho tân tú dám vượt eo biển dưới đèn Bình Thủy Môn, kết giao lời hứa đón tiếp trăm năm giữa thương hội tây bộ và bến đò hải đảo.",
+      "text_vi": "Đăng cai kỳ Thập Phương Tân Tú Đại Hội thứ ba tại Vật Hoa Thị, Ung Thiên Kim của Thiên Bảo Trai trích một khối linh khoáng vô giá làm giải cho tân tú dám vượt eo biển dưới đèn Bình Thủy Môn, kết giao lời hứa đón tiếp trăm năm giữa thương hội tây bộ và bến đò hải đảo.",
+      "text_en": "Hosting the third Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) at Vật Hoa Thị, Thiên Bảo Trai's Ung Thiên Kim sets aside an unpriced spirit-ore plaque for any young victor crossing the strait beneath Bình Thủy Môn's lantern, binding the western market and island ferries in a century-old hospitality pledge.",
+      "l10n_en": {
+        "text": "Hosting the third Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) at Vật Hoa Thị, Thiên Bảo Trai's Ung Thiên Kim sets aside an unpriced spirit-ore plaque for any young victor crossing the strait beneath Bình Thủy Môn's lantern, binding the western market and island ferries in a century-old hospitality pledge."
+      },
+      "l10n_vi": {
+        "text": "Đăng cai kỳ Thập Phương Tân Tú Đại Hội thứ ba tại Vật Hoa Thị, Ung Thiên Kim của Thiên Bảo Trai trích một khối linh khoáng vô giá làm giải cho tân tú dám vượt eo biển dưới đèn Bình Thủy Môn, kết giao lời hứa đón tiếp trăm năm giữa thương hội tây bộ và bến đò hải đảo."
+      }
+    },
+    {
+      "id": "N-era-09",
+      "tier": "annal",
+      "year": 998,
+      "kind": "omen",
+      "people": [
+        "kieu_bang_lien",
+        "dam_tung_lai"
+      ],
+      "sects": [
+        "ham_nguyet",
+        "tung_dao"
+      ],
+      "place": 934,
+      "region": 1,
+      "text": "Đêm đông chí năm 998, mọi ngọn đèn bến đò ở Nguyệt Tân Trấn đồng loạt ngả sắc xanh chàm trong khi dòng nước nối ra Hạo Nguyệt Hồ ấm lên suốt ba đêm; Kiều Băng Liên và Đàm Tùng Lại cùng chép vào hồ sử một biến chuyển ngầm của thủy mạch đáy hồ.",
+      "text_vi": "Đêm đông chí năm 998, mọi ngọn đèn bến đò ở Nguyệt Tân Trấn đồng loạt ngả sắc xanh chàm trong khi dòng nước nối ra Hạo Nguyệt Hồ ấm lên suốt ba đêm; Kiều Băng Liên và Đàm Tùng Lại cùng chép vào hồ sử một biến chuyển ngầm của thủy mạch đáy hồ.",
+      "text_en": "On the winter solstice of 998, every mooring lantern along Nguyệt Tân Trấn's quay shifts to pale indigo while the current flowing out of Hạo Nguyệt Hồ runs warm for three nights; Kiều Băng Liên and Đàm Tùng Lại record a silent shift in the deep lake's Water spirit vein.",
+      "l10n_en": {
+        "text": "On the winter solstice of 998, every mooring lantern along Nguyệt Tân Trấn's quay shifts to pale indigo while the current flowing out of Hạo Nguyệt Hồ runs warm for three nights; Kiều Băng Liên and Đàm Tùng Lại record a silent shift in the deep lake's Water spirit vein."
+      },
+      "l10n_vi": {
+        "text": "Đêm đông chí năm 998, mọi ngọn đèn bến đò ở Nguyệt Tân Trấn đồng loạt ngả sắc xanh chàm trong khi dòng nước nối ra Hạo Nguyệt Hồ ấm lên suốt ba đêm; Kiều Băng Liên và Đàm Tùng Lại cùng chép vào hồ sử một biến chuyển ngầm của thủy mạch đáy hồ."
+      }
+    },
+    {
+      "id": "N-era-10",
+      "tier": "annal",
+      "year": 1015,
+      "kind": "oath",
+      "people": [
+        "nghiem_linh_chi",
+        "giang_cuu_khuc"
+      ],
+      "sects": [
+        "thai_chi",
+        "lang_dao"
+      ],
+      "place": 1229,
+      "region": 5,
+      "text": "Sau trận lụt khiến nhiều trẻ mồ côi kẹt lại các bến sông Cửu Khúc, cốc chủ trẻ Thải Chi Cốc Nghiêm Linh Chi và thuyền chủ Lãng Đào Môn Giang Cửu Khúc lập ước thầm tại Hoành Độ Thôn: phà dây sẽ chở trẻ mồ côi ngược dòng lên ruộng thuốc miễn phí, bất kể đại tông môn giao tranh.",
+      "text_vi": "Sau trận lụt khiến nhiều trẻ mồ côi kẹt lại các bến sông Cửu Khúc, cốc chủ trẻ Thải Chi Cốc Nghiêm Linh Chi và thuyền chủ Lãng Đào Môn Giang Cửu Khúc lập ước thầm tại Hoành Độ Thôn: phà dây sẽ chở trẻ mồ côi ngược dòng lên ruộng thuốc miễn phí, bất kể đại tông môn giao tranh.",
+      "text_en": "After river floods strand orphans across the Nine-Bend landings, young valley-mistress Nghiêm Linh Chi of Thải Chi Cốc and ferry master Giang Cửu Khúc of Lãng Đào Môn swear a quiet pact at Hoành Độ Thôn: rope-ferries will carry river orphans upriver to the herb beds toll-free, no matter what feud divides the great sects.",
+      "l10n_en": {
+        "text": "After river floods strand orphans across the Nine-Bend landings, young valley-mistress Nghiêm Linh Chi of Thải Chi Cốc and ferry master Giang Cửu Khúc of Lãng Đào Môn swear a quiet pact at Hoành Độ Thôn: rope-ferries will carry river orphans upriver to the herb beds toll-free, no matter what feud divides the great sects."
+      },
+      "l10n_vi": {
+        "text": "Sau trận lụt khiến nhiều trẻ mồ côi kẹt lại các bến sông Cửu Khúc, cốc chủ trẻ Thải Chi Cốc Nghiêm Linh Chi và thuyền chủ Lãng Đào Môn Giang Cửu Khúc lập ước thầm tại Hoành Độ Thôn: phà dây sẽ chở trẻ mồ côi ngược dòng lên ruộng thuốc miễn phí, bất kể đại tông môn giao tranh."
+      }
+    },
+    {
+      "id": "N-era-11",
+      "tier": "landmark",
+      "year": 1048,
+      "kind": "omen",
+      "people": [
+        "manh_da_vu",
+        "co_da_lan"
+      ],
+      "sects": [
+        "thinh_vu"
+      ],
+      "place": 440,
+      "region": 19,
+      "text": "Hai năm sau phán quyết Kinh Lôi mạch, sét tím không mưa bất ngờ bổ dọc mọi khóm trúc già trong Lôi Trúc Lâm; Mạnh Dạ Vũ và Cố Dạ Lan thu thập những đốt trúc cháy xém làm bằng chứng cho thấy lôi mạch dãy núi đang âm thầm chuyển hướng đông về Thần Cổ Phong.",
+      "text_vi": "Hai năm sau phán quyết Kinh Lôi mạch, sét tím không mưa bất ngờ bổ dọc mọi khóm trúc già trong Lôi Trúc Lâm; Mạnh Dạ Vũ và Cố Dạ Lan thu thập những đốt trúc cháy xém làm bằng chứng cho thấy lôi mạch dãy núi đang âm thầm chuyển hướng đông về Thần Cổ Phong.",
+      "text_en": "Two years after the Kinh Lôi spirit-vein judgement, dry violet lightning splits every old bamboo clump inside Lôi Trúc Lâm without a drop of rain; Mạnh Dạ Vũ and Cố Dạ Lan gather the scorched nodes as proof that the range's Thunder vein is drifting eastward toward Thần Cổ Phong.",
+      "l10n_en": {
+        "text": "Two years after the Kinh Lôi spirit-vein judgement, dry violet lightning splits every old bamboo clump inside Lôi Trúc Lâm without a drop of rain; Mạnh Dạ Vũ and Cố Dạ Lan gather the scorched nodes as proof that the range's Thunder vein is drifting eastward toward Thần Cổ Phong."
+      },
+      "l10n_vi": {
+        "text": "Hai năm sau phán quyết Kinh Lôi mạch, sét tím không mưa bất ngờ bổ dọc mọi khóm trúc già trong Lôi Trúc Lâm; Mạnh Dạ Vũ và Cố Dạ Lan thu thập những đốt trúc cháy xém làm bằng chứng cho thấy lôi mạch dãy núi đang âm thầm chuyển hướng đông về Thần Cổ Phong."
+      }
+    },
+    {
+      "id": "N-era-12",
+      "tier": "landmark",
+      "year": 1070,
+      "kind": "oath",
+      "people": [
+        "so_ngoc_ho",
+        "pho_am_huong"
+      ],
+      "sects": [
+        "bang_tam"
+      ],
+      "place": 1412,
+      "region": 8,
+      "text": "Giữa rừng mai hoang của phế tích Lãnh Hương Các, các chủ Sở Ngọc Hồ cùng người sống sót cuối cùng Phó Ám Hương đào được tấm kiếm bài niêm băng từ trận Cô Thành năm 724 và lặp lại lời thề trăm năm giữ trọn kiếm mạch hàn mai trong Băng Tâm Các.",
+      "text_vi": "Giữa rừng mai hoang của phế tích Lãnh Hương Các, các chủ Sở Ngọc Hồ cùng người sống sót cuối cùng Phó Ám Hương đào được tấm kiếm bài niêm băng từ trận Cô Thành năm 724 và lặp lại lời thề trăm năm giữ trọn kiếm mạch hàn mai trong Băng Tâm Các.",
+      "text_en": "Amid the feral plum groves of ruined Lãnh Hương Các, Băng Tâm Các head Sở Ngọc Hồ and last survivor Phó Ám Hương unearth a frost-sealed sword plaque from the 724 siege of Cô Thành and renew the century-old vow to preserve the fallen school's plum-blossom sword lineage.",
+      "l10n_en": {
+        "text": "Amid the feral plum groves of ruined Lãnh Hương Các, Băng Tâm Các head Sở Ngọc Hồ and last survivor Phó Ám Hương unearth a frost-sealed sword plaque from the 724 siege of Cô Thành and renew the century-old vow to preserve the fallen school's plum-blossom sword lineage."
+      },
+      "l10n_vi": {
+        "text": "Giữa rừng mai hoang của phế tích Lãnh Hương Các, các chủ Sở Ngọc Hồ cùng người sống sót cuối cùng Phó Ám Hương đào được tấm kiếm bài niêm băng từ trận Cô Thành năm 724 và lặp lại lời thề trăm năm giữ trọn kiếm mạch hàn mai trong Băng Tâm Các."
+      }
+    },
+    {
+      "id": "N-era-13",
+      "tier": "annal",
+      "year": 1100,
+      "kind": "festival",
+      "people": [
+        "thoi_khinh_hong",
+        "dam_tung_lai",
+        "kieu_nguyet_chau",
+        "quan_hoai_son"
+      ],
+      "sects": [
+        "tung_dao",
+        "ham_nguyet",
+        "thien_xu"
+      ],
+      "place": 2,
+      "region": 4,
+      "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1100 dưới hành lang thông Tùng Đào Cung, nữ tu trẻ Kiều Nguyệt Châu của Hàm Nguyệt Trang thắng trọn vòng tỷ thí thủy đạo trước sự chứng kiến của lão tổ Thôi Khinh Hồng và Quản Hoài Sơn, giành chiếc sáo ngọc hộ châu cho hồ dài.",
+      "text_vi": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1100 dưới hành lang thông Tùng Đào Cung, nữ tu trẻ Kiều Nguyệt Châu của Hàm Nguyệt Trang thắng trọn vòng tỷ thí thủy đạo trước sự chứng kiến của lão tổ Thôi Khinh Hồng và Quản Hoài Sơn, giành chiếc sáo ngọc hộ châu cho hồ dài.",
+      "text_en": "At the 1100 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) beneath Tùng Đào Cung's pine gallery, young Kiều Nguyệt Châu of Hàm Nguyệt Trang sweeps the Water-path bouts before retired elder Thôi Khinh Hồng and Thiên Xu's Quản Hoài Sơn, winning the jade flute-tally for the long lake's pearl beds.",
+      "l10n_en": {
+        "text": "At the 1100 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) beneath Tùng Đào Cung's pine gallery, young Kiều Nguyệt Châu of Hàm Nguyệt Trang sweeps the Water-path bouts before retired elder Thôi Khinh Hồng and Thiên Xu's Quản Hoài Sơn, winning the jade flute-tally for the long lake's pearl beds."
+      },
+      "l10n_vi": {
+        "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1100 dưới hành lang thông Tùng Đào Cung, nữ tu trẻ Kiều Nguyệt Châu của Hàm Nguyệt Trang thắng trọn vòng tỷ thí thủy đạo trước sự chứng kiến của lão tổ Thôi Khinh Hồng và Quản Hoài Sơn, giành chiếc sáo ngọc hộ châu cho hồ dài."
+      }
+    },
+    {
+      "id": "N-era-14",
+      "tier": "annal",
+      "year": 1124,
+      "kind": "discovery",
+      "people": [
+        "ngu_lam_son",
+        "cu_thuy_bach",
+        "kha_thuy_cung"
+      ],
+      "sects": [
+        "thuy_vi",
+        "van_khoi"
+      ],
+      "place": 1148,
+      "region": 3,
+      "text": "Nước băng tan mùa xuân xói lộ đáy Tuyến Thiên Hạp, giúp giám viện Vân Khởi Quán Kha Thủy Cùng và tông chủ Thúy Vi Ngu Lam Sơn phát hiện những trụ đá khắc rãnh cổ trận thuộc Không Sơn Viện trước năm 500; Cù Thúy Bách bèn đặt lệ khóa hẻm mỗi mùa đông để ngăn kẻ săn bảo vật.",
+      "text_vi": "Nước băng tan mùa xuân xói lộ đáy Tuyến Thiên Hạp, giúp giám viện Vân Khởi Quán Kha Thủy Cùng và tông chủ Thúy Vi Ngu Lam Sơn phát hiện những trụ đá khắc rãnh cổ trận thuộc Không Sơn Viện trước năm 500; Cù Thúy Bách bèn đặt lệ khóa hẻm mỗi mùa đông để ngăn kẻ săn bảo vật.",
+      "text_en": "Spring meltwater scours the floor of Tuyến Thiên Hạp, revealing to Vân Khởi Quán prior Kha Thủy Cùng and Thúy Vi head Ngu Lam Sơn carved karst pillars bearing dormant array-grooves of pre-500 Không Sơn Viện; Cù Thúy Bách orders the gorge barred each winter against treasure-hunters.",
+      "l10n_en": {
+        "text": "Spring meltwater scours the floor of Tuyến Thiên Hạp, revealing to Vân Khởi Quán prior Kha Thủy Cùng and Thúy Vi head Ngu Lam Sơn carved karst pillars bearing dormant array-grooves of pre-500 Không Sơn Viện; Cù Thúy Bách orders the gorge barred each winter against treasure-hunters."
+      },
+      "l10n_vi": {
+        "text": "Nước băng tan mùa xuân xói lộ đáy Tuyến Thiên Hạp, giúp giám viện Vân Khởi Quán Kha Thủy Cùng và tông chủ Thúy Vi Ngu Lam Sơn phát hiện những trụ đá khắc rãnh cổ trận thuộc Không Sơn Viện trước năm 500; Cù Thúy Bách bèn đặt lệ khóa hẻm mỗi mùa đông để ngăn kẻ săn bảo vật."
+      }
+    },
+    {
+      "id": "N-era-15",
+      "tier": "landmark",
+      "year": 1145,
+      "kind": "natural",
+      "people": [
+        "nhiep_tan_sa",
+        "hoa_trieu_duong"
+      ],
+      "sects": [
+        "phuong_minh"
+      ],
+      "place": 253,
+      "region": 20,
+      "text": "Miệng núi lửa Chúc Dung Khẩu nguội xám suốt bốn mươi chín ngày trong lúc hỏa khí dưới lòng đất dồn ngược vào nội địa hướng Hỏa Ti Trấn; đại trưởng lão Nhiếp Tẫn Sa đưa tông chủ Hoa Triêu Dương lên vành núi nghe mạch lửa đổi dòng, gieo mầm cho cuộc thiên đô năm 1162.",
+      "text_vi": "Miệng núi lửa Chúc Dung Khẩu nguội xám suốt bốn mươi chín ngày trong lúc hỏa khí dưới lòng đất dồn ngược vào nội địa hướng Hỏa Ti Trấn; đại trưởng lão Nhiếp Tẫn Sa đưa tông chủ Hoa Triêu Dương lên vành núi nghe mạch lửa đổi dòng, gieo mầm cho cuộc thiên đô năm 1162.",
+      "text_en": "Chúc Dung Khẩu's crater cools to dull ash for forty-nine days while subterranean Fire qi surges inland toward Hỏa Ti Trấn; grand elder Nhiếp Tẫn Sa leads sect head Hoa Triêu Dương to the rim to read the shifting Fire vein, planting the decision behind Phượng Minh's 1162 seat move.",
+      "l10n_en": {
+        "text": "Chúc Dung Khẩu's crater cools to dull ash for forty-nine days while subterranean Fire qi surges inland toward Hỏa Ti Trấn; grand elder Nhiếp Tẫn Sa leads sect head Hoa Triêu Dương to the rim to read the shifting Fire vein, planting the decision behind Phượng Minh's 1162 seat move."
+      },
+      "l10n_vi": {
+        "text": "Miệng núi lửa Chúc Dung Khẩu nguội xám suốt bốn mươi chín ngày trong lúc hỏa khí dưới lòng đất dồn ngược vào nội địa hướng Hỏa Ti Trấn; đại trưởng lão Nhiếp Tẫn Sa đưa tông chủ Hoa Triêu Dương lên vành núi nghe mạch lửa đổi dòng, gieo mầm cho cuộc thiên đô năm 1162."
+      }
+    },
+    {
+      "id": "N-era-16",
+      "tier": "annal",
+      "year": 1164,
+      "kind": "oath",
+      "people": [
+        "bui_phieu_binh",
+        "luong_bach_tan",
+        "to_van_chieu"
+      ],
+      "sects": [
+        "binh_thuy",
+        "lac_ha"
+      ],
+      "place": 49,
+      "region": 10,
+      "text": "Đứng trên bè hàng Tương Phùng Thị giữa màn sương biển dày đặc, môn chủ Bình Thủy Môn Bùi Phiêu Bình, đại trưởng lão Lương Bạch Tần và tông chủ Lạc Hà Tô Vãn Chiếu cùng tái lập Thệ Eo Biển, hứa giữ đèn xanh chợ nổi sáng suốt đêm dẫn đường cho mọi tu sĩ lạc bến phương tây.",
+      "text_vi": "Đứng trên bè hàng Tương Phùng Thị giữa màn sương biển dày đặc, môn chủ Bình Thủy Môn Bùi Phiêu Bình, đại trưởng lão Lương Bạch Tần và tông chủ Lạc Hà Tô Vãn Chiếu cùng tái lập Thệ Eo Biển, hứa giữ đèn xanh chợ nổi sáng suốt đêm dẫn đường cho mọi tu sĩ lạc bến phương tây.",
+      "text_en": "Standing on the lashed market rafts of Tương Phùng Thị in heavy sea-fog, Bình Thủy Môn head Bùi Phiêu Bình, elder Lương Bạch Tần, and Lạc Hà head Tô Vãn Chiếu renew the Strait Oath, pledging that the floating market's green lanterns will guide any stranded western cultivator home regardless of sect feuds.",
+      "l10n_en": {
+        "text": "Standing on the lashed market rafts of Tương Phùng Thị in heavy sea-fog, Bình Thủy Môn head Bùi Phiêu Bình, elder Lương Bạch Tần, and Lạc Hà head Tô Vãn Chiếu renew the Strait Oath, pledging that the floating market's green lanterns will guide any stranded western cultivator home regardless of sect feuds."
+      },
+      "l10n_vi": {
+        "text": "Đứng trên bè hàng Tương Phùng Thị giữa màn sương biển dày đặc, môn chủ Bình Thủy Môn Bùi Phiêu Bình, đại trưởng lão Lương Bạch Tần và tông chủ Lạc Hà Tô Vãn Chiếu cùng tái lập Thệ Eo Biển, hứa giữ đèn xanh chợ nổi sáng suốt đêm dẫn đường cho mọi tu sĩ lạc bến phương tây."
+      }
+    },
+    {
+      "id": "N-era-17",
+      "tier": "landmark",
+      "year": 1182,
+      "kind": "omen",
+      "people": [
+        "so_ngoc_ho",
+        "tham_han_giang",
+        "doan_ngoc_hanh"
+      ],
+      "sects": [
+        "bang_tam",
+        "thien_xu"
+      ],
+      "place": 1362,
+      "region": 7,
+      "text": "Ba vết nứt dọc bên trong khối băng xanh của Băng Trụ Phong đồng loạt ngân vang như chuông đồng đúng đêm Tinh Tủy Mạch rung động ngoài biên ải; Doãn Ngọc Hành phái sứ lên bắc quan sát trong lúc Sở Ngọc Hồ và Thẩm Hàn Giang chuẩn bị sớ đòi mạch trước Bắc Thần.",
+      "text_vi": "Ba vết nứt dọc bên trong khối băng xanh của Băng Trụ Phong đồng loạt ngân vang như chuông đồng đúng đêm Tinh Tủy Mạch rung động ngoài biên ải; Doãn Ngọc Hành phái sứ lên bắc quan sát trong lúc Sở Ngọc Hồ và Thẩm Hàn Giang chuẩn bị sớ đòi mạch trước Bắc Thần.",
+      "text_en": "Three deep vertical fractures inside the blue ice of Băng Trụ Phong chime like struck bronze on the same night Tinh Tủy Mạch pulses along the frontier; Doãn Ngọc Hành dispatches observers north while Sở Ngọc Hồ and Thẩm Hàn Giang prepare Băng Tâm's formal claim before the Pivot.",
+      "l10n_en": {
+        "text": "Three deep vertical fractures inside the blue ice of Băng Trụ Phong chime like struck bronze on the same night Tinh Tủy Mạch pulses along the frontier; Doãn Ngọc Hành dispatches observers north while Sở Ngọc Hồ and Thẩm Hàn Giang prepare Băng Tâm's formal claim before the Pivot."
+      },
+      "l10n_vi": {
+        "text": "Ba vết nứt dọc bên trong khối băng xanh của Băng Trụ Phong đồng loạt ngân vang như chuông đồng đúng đêm Tinh Tủy Mạch rung động ngoài biên ải; Doãn Ngọc Hành phái sứ lên bắc quan sát trong lúc Sở Ngọc Hồ và Thẩm Hàn Giang chuẩn bị sớ đòi mạch trước Bắc Thần."
+      }
+    },
+    {
+      "id": "N-era-18",
+      "tier": "annal",
+      "year": 1190,
+      "kind": "festival",
+      "people": [
+        "doan_ngoc_hanh",
+        "phan_vat_hoa",
+        "to_mo_van",
+        "quan_vu_thanh"
+      ],
+      "sects": [
+        "thien_xu",
+        "lac_ha",
+        "thien_bao",
+        "thinh_vu"
+      ],
+      "place": 427,
+      "region": 15,
+      "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1190 mở cạnh sân luyện kim Chân Kim Các, Doãn Ngọc Hành và Phan Vật Hoa chủ trì lễ thử phôi và tỷ thí tân tú; cô bé mười bốn tuổi Tô Mộ Vân theo đoàn Lạc Hà lập tức gây chú ý trước Quan Vũ Thanh, hẹn lại mười năm sau ở kỳ hội năm 1200.",
+      "text_vi": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1190 mở cạnh sân luyện kim Chân Kim Các, Doãn Ngọc Hành và Phan Vật Hoa chủ trì lễ thử phôi và tỷ thí tân tú; cô bé mười bốn tuổi Tô Mộ Vân theo đoàn Lạc Hà lập tức gây chú ý trước Quan Vũ Thanh, hẹn lại mười năm sau ở kỳ hội năm 1200.",
+      "text_en": "At the 1190 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) hosted beside Chân Kim Các's assay yards, Doãn Ngọc Hành and Phan Vật Hoa preside over ingot-tests and youth bouts; fourteen-year-old Tô Mộ Vân of Lạc Hà draws the keen gaze of southern envoy Quan Vũ Thanh, leaving an unspoken decade-pledge for the Year 1200 Assembly.",
+      "l10n_en": {
+        "text": "At the 1190 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) hosted beside Chân Kim Các's assay yards, Doãn Ngọc Hành and Phan Vật Hoa preside over ingot-tests and youth bouts; fourteen-year-old Tô Mộ Vân of Lạc Hà draws the keen gaze of southern envoy Quan Vũ Thanh, leaving an unspoken decade-pledge for the Year 1200 Assembly."
+      },
+      "l10n_vi": {
+        "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1190 mở cạnh sân luyện kim Chân Kim Các, Doãn Ngọc Hành và Phan Vật Hoa chủ trì lễ thử phôi và tỷ thí tân tú; cô bé mười bốn tuổi Tô Mộ Vân theo đoàn Lạc Hà lập tức gây chú ý trước Quan Vũ Thanh, hẹn lại mười năm sau ở kỳ hội năm 1200."
+      }
+    }
+  ],
+  "l10n": {
+    "en": {
+      "world_place_lore": {
+        "schema_version": 1,
+        "locale": "en",
+        "domain": "world_place_lore",
+        "records": {
+          "1063": {
+            "name": "Vụ Ẩn Môn",
+            "look": "Low grey-slate halls sit deep in the coastal forest east of the river, half-erased by a circle of tall standing stones that breathe out a cool emerald mist. At dawn the mist clings knee-high to the mossy flags, and only the faint clack of wooden wind-tallies betrays where the gate stands.",
+            "lore": "Vụ Ẩn Môn is a neutral minor sect of formation masters sworn to Thúy Vi Tông, founded in 1050 by an elder who mastered the Haze Walk on the Emerald Ridge and came down to turn mist into shelter. Every spring its disciples walk the cape roads planting stone fog-pegs that confuse bandits while guiding salt-carters home by bell-echo. In late autumn, when cold sea-squalls meet warm mountain air, the outer standing stones ring softly by themselves—rumour says a deeper pre-sect array lies beneath their roots, answering only to Thúy Vi's jade tokens."
+          },
+          "1080": {
+            "name": "Lưu Hỏa Khẩu",
+            "look": "High on a stark volcanic cone above the snowline, a jagged black fissure glows ember-orange against drifting sleet. A slow tongue of molten rock creeps down the cinder slope, crusting into glassy obsidian ribs that hiss whenever melting snow touches the rim.",
+            "lore": "Rich Fire qi surges from Lưu Hỏa Khẩu, drawing Hồng Lô Cốc's alchemists whenever their coastal furnaces need fresh volcanic flame without braving the offshore archipelago. They pack glowing cinders into ash-lined clay jars and seal them with damp sea-clay, though elders warn no jar may be opened until the frost settles back over the crater lip. Winter hunters swear that on moonless nights, blue sparks rise alongside the orange glare—an old whisper claims a dormant subterranean vein links this vent to the cape's sea-caves, coveted quietly by rogue fire cultivators."
+          },
+          "1036": {
+            "name": "Bích Tân Trấn",
+            "look": "A timber-palisaded port of weathered cedar roofs hugs a sheltered river mouth, where broad log rafts lie lashed six abreast along stone pilings. Even in midwinter, pitch-smoke curls above the sawmills and resin lamps burn yellow through coastal fog.",
+            "lore": "Bích Tân Trấn floats down great fir and ironwood trunks from the cape's northern woods, binding them into sea-going rafts for Thúy Vi Tông's shipwrights and Hồng Lô Cốc's furnace-yards. Harbour masters here still reckon wharf-dues in seasoned timber planks as readily as spirit stones, and every raft-captain nails a copper ward-nail from Vụ Ẩn Môn into the bow log. When the spring thaw swells the tide, old rivermen listen for hollow knocking beneath the pilings—said to be sunken logs from ancient pre-sect shipyards stirring in the silt."
+          },
+          "1105": {
+            "name": "Hộ Lâm Đường",
+            "look": "On a moss-blanketed rise overlooking the timber trails, dark-beam halls shelter beneath an ancient oak whose crown carries a high plank watch-deck. Bundles of bitter root and resin-cakes dry under broad eaves that drip steadily after mountain rain.",
+            "lore": "Hộ Lâm Đường is a righteous minor sect of forest wardens sworn to Thúy Vi Tông, established in 910 after the Cold Ford coast returned to the sect's fold. Its disciples patrol the timberlines with ash-wood staves, keeping charcoal burners out of spirit-wood groves and escorting herb trains down to Cổ Dịch Trấn. In deep summer, when cicadas fall silent before a gale, wardens check the mossy boundary stones on the ridge—for rumours persist that Tùng Đào Cung's northern scouts still remember paths lost for centuries."
+          },
+          "1148": {
+            "name": "Tuyến Thiên Hạp",
+            "look": "Sheer pale limestone cliffs pinch together so tightly that the sky overhead narrows to a bright silver ribbon. Damp ferns cling to crevices high above the wet cobble floor, and every footstep echoes three times down the cold stone slot.",
+            "lore": "Tuyến Thiên Hạp offers lime-burners and herb porters a perilous shortcut through the karst barrier toward the eastern coast, lit by direct sun only for a brief breath at high noon. Mountain cultivators prize that noon shaft for refining pure Yin-cold herbs at the exact moment shadow and light meet on the stream stones. Local elders warn travellers never to speak aloud inside the gorge in autumn mist, claiming old carved pillar-grooves near the base belong to a vanished abbey older than Thúy Vi Tông itself."
+          },
+          "1154": {
+            "name": "Tĩnh Tuyết Tự",
+            "look": "Half-buried in wind-packed snowdrifts above the northern shore, low granite halls crouch behind a row of flat meditation boulders worn hollow at their centres. Frost crystals chime softly along collapsed lintels whenever sea wind sweeps off the bay.",
+            "lore": "Monks who sought absolute stillness sat through blizzards on these stones until the last elder passed away in 455 with no successor, leaving Tĩnh Tuyết Tự to the wind and snow. Though no sect claims the ruin today, quiet Thúy Vi elders and wandering body cultivators still trek up in midwinter to test their inner breath against the sea-gale. A persistent shore-legend insists that under the central boulder lies an untouched stone scroll on frost-breathing—yet anyone who tries to pry the rock finds their limbs numbed before dawn."
+          },
+          "948": {
+            "name": "Sương Tùng Các",
+            "look": "On a frost-rimmed knoll amid towering black pines, a three-roofed timber pavilion hangs hundreds of oiled birch-bark lanterns from every crooked bough. At twilight the painted talisman glyphs glow amber through drifting needles and cold pine-smoke.",
+            "lore": "Sương Tùng Các is a minor sect of talisman makers sworn to Tùng Đào Cung, founded in 1060 and famed for grinding pine-soot ink that stays crisp even in sleet. Lake villagers buy their ward-lanterns before the first freeze to keep winter beasts and frost-spirits away from granaries and sheepfolds. When solstice fog blankets Lãnh Nguyệt Lâm, apprentices watch the oldest bough outside the pavilion—if a lantern flame turns indigo without wind, elders send swift word upriver to Hàm Nguyệt Trang."
+          },
+          "934": {
+            "name": "Nguyệt Tân Trấn",
+            "look": "Tarred river barges line stone stairs below a cedar-palisaded town where pine-resin braziers stand every ten paces along the quay. By moonlight the black hulls slip silently across the dark current while day-crews stack cured timber and pearl crates.",
+            "lore": "Nguyệt Tân Trấn serves as the nocturnal hinge between the pearl waters of Hạo Nguyệt Hồ and the inland timber roads, taking ferry dues for Hàm Nguyệt Trang and Tùng Đào Cung. Because heavy barge traffic crowds the river narrows by daylight, seasoned pilots cast off only under moonrise, guiding flat hulls by reed-flute signals across submerged shoals. Old boatmen whisper of nights when the winter river stays oddly warm and a silver reflection lingers on the water even under cloud—an omen they link to deep shifts under the long lake."
+          },
+          "376": {
+            "name": "Tuần Tùng Đường",
+            "look": "Crowning a pine ridge above the trunk road, a long timber hall bristles with watchtowers at either gable, iron-shod staves stacked beneath the eaves and cured wolf pelts nailed to the gateposts. Brass horn-calls roll down the valley whenever a caravan cresting the pass sights trouble.",
+            "lore": "Founded in 1191 after starving wolf packs trailed merchant trains right to the gates of Tùng Hạ Thị, Tuần Tùng Đường is a young minor sect of road wardens sworn to Tùng Đào Cung. Its body cultivators drill daily with long staves and horn bows among the trunks, earning coin and salt-bricks by escorting herb carts and pilgrims through the deep pine sea. Though barely a decade old, its scouts already know every charcoal-burner's path—and whisper that rogue cultivators from the north sometimes slip past the ridge wearing traders' wool."
+          },
+          "1209": {
+            "name": "Thúy Ba Mạch",
+            "look": "Endless waves of close-set green pines roll across rounded hills, rustling like an inland sea whenever northern winds sweep off the ridges. Mossy stone markers half-swallowed by pine roots trace an ancient watercourse along the valley floor.",
+            "lore": "A rich Wood spirit vein pulses beneath Thúy Ba Mạch, coaxing pine sap into fragrant amber resin that Tùng Đào Cung's spell cultivators gather in early spring. Disciples sit cross-legged in the needle-beds at dawn, matching their breathing to the swell and ebb of wind through the canopy. Lãng Đào Môn's ferry captains, who hold landing rights along the nearby river bend, say that digging near the buried sluice stones reveals older chisel-marks predating Tùng Đào's charter—a quiet relic from the river's earliest water-tamers."
+          },
+          "1229": {
+            "name": "Hoành Độ Thôn",
+            "look": "On a muddy shelf above the Nine-Bend River, a thick hemp hawser stretches taut from timber capstans to guide a wide flat ferry across the brown current. Ox-carts and herb-baskets queue patiently beneath willow-shaded tea stalls waiting for the bell.",
+            "lore": "Hoành Độ Thôn lives by the rope-ferry that joins the northern pine roads across Cửu Khúc Xuyên, paying a toll-share to Lãng Đào Môn in exchange for stout hemp cables and river-ward charms. Between crossings, villagers net silver carp and dry bitter roots on bamboo hurdles for Thải Chi Cốc's orphan sheds upriver. Old ferrymen still keep an unspoken custom from a century-old riverbank vow: any lone child carrying a dried lingzhi or a Lãng Đào oar-tag crosses free, no questions asked."
+          },
+          "1259": {
+            "name": "Đoạn Vân Viện",
+            "look": "High on a sheer river-cliff, fractured beams and half-collapsed stone galleries dangle over empty air where an entire cliffside wing sheared away. Wild mountain camellias root inside the shattered meditation alcoves, blooming red against grey rock.",
+            "lore": "Đoạn Vân Viện was once a small sect of cliff-carving cultivators who hollowed their scriptures straight into living stone, until the great earthquake of 1134 tore half the cliff face into the gorge and sent the survivors fleeing to Tùng Đào Cung. Boatmen passing below at dusk swear faint chisel-taps still echo down the rock when river mist rises to the broken lintels. Treasure-seekers who climb the crumbling ledges find only empty stone niches, though elders mutter that the last abbot sealed a hidden alcove behind the sheared eastern pillar."
+          },
+          "1362": {
+            "name": "Băng Trụ Phong",
+            "look": "Out of a flat white expanse of wind-scoured glacier rises a lone spire of translucent blue ice, streaked with frozen snow-ribbons like a drawn sword. Around its base, hundreds of faint sword-notches score the glassy ice in neat vertical rows.",
+            "lore": "Băng Trụ Phong gathers pure, piercing Water qi that turns even a warm breath into frost before it leaves the lips. Băng Tâm Các sends outer novices down from the snow peaks to meditate at its foot through a full winter night; those who endure until sunrise earn the right to carve a single notch into the pillar's base. In bitter seasons before a vein-shift, ice-watches report deep metallic ringing inside the spire—a sign elders watch closely ever since Băng Tâm's frontier claim at Tinh Tủy Mạch was turned aside."
+          },
+          "252": {
+            "name": "Hàn Diễm Khẩu",
+            "look": "High in the frozen ranges, a jagged fissure in blue glacier-ice breathes pale sapphire flames that lick across snowbanks without melting a single drift. Scorched black glass rims the crater mouth, while downwind snowfields lie dusted in pale yellow sulphur.",
+            "lore": "Fire qi runs deep beneath Băng Tâm Các's glaciers, venting at Hàn Diễm Khẩu as cold blue flame prized by alchemists whose crucibles would shatter under ordinary frost-shock. Centuries ago, the sect's founder and her successors bound the rim with frost-jade seals so no disciple could forge weapons in that eerie heat—only life-preserving furnaces may borrow a spark. Since Chúc Long Sơn rumbled beneath the ice, Lê Hoa Am's white-robed nuns keep silent vigil beside the crater lip, watching whether the blue flame warms toward red."
+          },
+          "1401": {
+            "name": "Phí Sa Thang",
+            "look": "Amid red dunes and salt-crusted gravel, steaming spring water wells into a shallow limestone basin ringed by white mineral shelves and stacked cairns of clay water-jars. Camel bells clink softly beside low tamarisks at dusk as desert riders cool their leather flasks.",
+            "lore": "Hot Fire qi rises with the bubbling water of Phí Sa Thang, turning a barren stretch of Cô Yên Mạc into a vital oasis where caravans pause to cool drinking water in porous jars before the deep crossing. Băng Tâm Các's desert wardens maintain the stone cairns, while Dạ Quang Môn's patrol riders—who once raided these very pools—now water their desert mounts under grudging truce. At midsummer sunset, when steam turns copper-red, Băng Tâm sword novices sit waist-deep in the hot pool to temper their Ice Heart against scorching heat."
+          },
+          "1412": {
+            "name": "Lãnh Hương Các",
+            "look": "Beneath untended pines on the desert's edge, fallen slate tiles litter a mossy courtyard where twisted wild plum trees bloom fiercely in late winter. Half-sunken gate pillars still bear faint chisel-marks shaped like five-petal blossoms.",
+            "lore": "Lãnh Hương Các was a proud minor sect of plum-blossom sword cultivators founded in 600, until every last disciple rode out in 724 to break the siege of Cô Thành and none returned. Only centuries later did Băng Tâm Các gather the fallen school's remaining frost-plum records under its Plum Sword Hall, where its last living survivor still keeps watch. Caravan guards claim that in the season of late frost, petals drift across the ruined courtyard even when the trees stand bare, and sword-qi hums faintly under the collapsed hearth."
+          },
+          "361": {
+            "name": "Lãnh Giang Phái",
+            "look": "Sturdy spruce-log halls perch along a frozen estuary bank where dark river water meets sea-ice. Throughout winter, neat lines of chopped ice-holes stretch straight across the channel, each guarded by a motionless cultivator wrapped in seal-hide.",
+            "lore": "Founded in 1140 by the fishers of Liên Giang, Lãnh Giang Phái revives the harsh ice-hole cultivation of vanished Hàn Giang Môn under a strict licence from Băng Tâm Các. Because that licence reserves true Ice arts to the Pavilion alone, its disciples train strictly in cold Water arts, dipping bare palms into black winter currents until their pulse slows to the tide. After every rich catch, a silent elder still sets a fresh winter salmon upon Hàn Giang's buried stone gate, honouring a lineage older than their lord's flag."
+          },
+          "1427": {
+            "name": "Đoạn Băng Nhai",
+            "look": "A jagged cliff of grey slate crowned by towering walls of blue-veined ancient ice looms above empty tundra. Deep vertical crevasses split the face wide enough for a cloaked walker to slip inside out of the wind.",
+            "lore": "Water qi pools thickly inside the shaded fissures of Đoạn Băng Nhai, drawing solitary ice-cultivators who brave falling blocks during the treacherous spring thaw. Hunters from the frost coast pitch camp miles back from the talus slope, swearing the cliff groans like an iron gate whenever warm southern winds brush the tundra. A local tale says a seam of translucent frost-jade lies exposed inside the deepest split for three days each midwinter, guarded only by sudden gusts that freeze oil lamps solid."
+          },
+          "49": {
+            "name": "Tương Phùng Thị",
+            "look": "Moored below Bình Thủy Môn's cliff headland, scores of flat-decked riverboats and sea-junks lash side by side into a swaying timber raft that rises and falls with every tide. Faded green cloth awnings ripple above plank walkways like floating duckweed across the strait.",
+            "lore": "Tương Phùng Thị grew up beside the strait crossing in 525 and has never kept a fixed street map: boats untie at dawn, new hulls moor by noon, and yesterday's tea-stall may drift three piers seaward by nightfall. Strait ferries depart from its outer hulls toward both Cô Vụ Đảo's mist-shrouded coves and the mainland ports, carrying Lạc Hà Tông's herbs, pearl-shells, and homesick wanderers. A quiet custom binds every berth-master under the Strangers' Hall oath: anyone searching for a lost kinsman may leave a carved wooden tally on the central mast, and no lantern there is ever extinguished before sunrise."
+          },
+          "364": {
+            "name": "Nhàn Vân Quán",
+            "look": "Grey-tiled galleries open onto wind-combed steppe grass above the strait coast, their walls hung with hundreds of long silk cloud-scrolls that billow softly in salt air. A shallow mirror-pool in the central courtyard catches every drifting gull and mist-bank off the sea.",
+            "lore": "Painters drawn to Cô Vụ Đảo by the stillness of Đàm Ảnh Thành founded Nhàn Vân Quán in 905 under Lạc Hà Tông, turning qi-charged ink into an art of illusion and concealment. No novice is given a brush for spell-work until they paint the courtyard pool so faithfully that a passing sea-heron dips its wings to land on the silk. Since a grim winter tragedy when an apprentice trapped her own likeness in ink, the abbey strictly forbids painting any living face—yet rumours say certain veiled scrolls locked in the north gallery depict hidden coves along the mist island's reefs."
+          },
+          "367": {
+            "name": "Nhạn Trận Môn",
+            "look": "Inside a low rammed-earth perimeter on the windswept plain, a vast parade ground lies inlaid with white river-stones tracing the sharp wedge of migrating wild geese. Weapon racks stand oiled under open sheds while banner-poles creak toward the sea.",
+            "lore": "Nhạn Trận Môn was forged in 806 by Lạc Hà Tông's surviving soldiers from the disaster on Chiết Kích Nguyên, bound by a bitter vow never again to fight in scattered disorder. Every spring its instructors drill both outer disciples and mortal plain-levies in goose-wedge formations, teaching shields and polearms to pivot on a single drumbeat. At the western edge of the yard stands a row of empty burial cairns beside the founder's tomb—still waiting, elders say, for comrades whose banners never came back across the plain."
+          },
+          "312": {
+            "name": "Hoa Ổ Viện",
+            "look": "Charred foundation stones and a collapsed stone archway stand above dark steppe grass near the bay, ringed by gnarled old peach trees that split the flagstones with thick roots. Each late spring, pink blossoms fall like snow across scorched lintels.",
+            "lore": "Hoa Ổ Viện was once the grafting orchard of Lạc Anh Phái, built in 280 to tend spirit-peach groves until the bitter 618 war between Lạc Hà Tông and Thính Vũ Lâu burned both halls and orchards to ash. Neither great sect rebuilt the ruin, leaving the twisted trees to run wild over sunken root-cellars and cracked irrigation channels. Wandering herbalists who camp among the blossoms swear that on rare windless evenings, faint flute notes drift from the dry well—and old southern charts hint that a sealed stone grafting-manual still lies beneath the courtyard roots."
+          },
+          "51": {
+            "name": "Hạc Đinh Thị",
+            "look": "Where the western river fans out into braided sandbars below Lạc Hà's hills, bamboo-awning market stalls crowd onto dozens of islets linked by creaking plank causeways. Tall white cranes wade unperturbed through the shallows between rice-barges and pill-booths.",
+            "lore": "Hạc Đinh Thị has traded since 320 in river fish, Lạc Hà Tông's spirit pills, and the crisp cinnabar talismans of Nam Phố Đường, growing into the liveliest river market of Ngư Ca Xuyên. Stallholders never shoo away a crane—a bird standing beside an awning is prized as an omen of a golden season—and autumn brings the famed islet talisman-contest where young Tô Mộ Vân stunned veteran scribes at fourteen in 1190. Beneath the friendly barter, keen-eyed stewards of Thiên Bảo Trai and Lạc Hà's treasury still watch every silver-weight after old disputes over Mục Vân Trang's fair-tallies."
+          },
+          "547": {
+            "name": "U Lan Cốc",
+            "look": "Damp grey karst cliffs close around a shaded gorge floor where wild blue-lipped orchids cling to wet limestone ledges far above a clear trickle. Mist lingers until mid-afternoon, keeping the air cool and sharp with crushed moss.",
+            "lore": "U Lan Cốc shelters rare shade-orchids that wither in open sunlight, drawing nimble herbalists who climb bamboo ladders up the slick walls while lime-burners honour an old pact never to quarry its stone. Yên Quang Các's alchemists prize these petals for soothing mind-calming decoctions, though disciples may harvest only three blooms from any single ledge. In autumn, locals point to faint white petals that sometimes open out of season near the upper cleft—remembering an old omen recorded by Lạc Hà's founder centuries ago."
+          },
+          "1328": {
+            "name": "Họa Tinh Đường",
+            "look": "In a quiet clearing of tall northern firs, a low black-timber hall hangs long strips of heavy hemp paper painted with the seven stars of the Northern Dipper to dry in the breeze. Bowls of glistening pine-soot ink stand along stone benches under the eaves.",
+            "lore": "Họa Tinh Đường is a minor sect of talisman makers founded in 910 and sworn to Thiên Xu Tông, celebrated across the heartland for star-ink ground from Mặc Yên soot and bound with boiled pine resin. Because its glyphs never bleed in sleet or monsoon, mountain couriers and Compact marshals buy its travel-wards by the bundle before crossing border passes. Apprentices say that on clear winter nights, freshly hung talismans briefly catch faint starlight from Dao Quang's ridge—an old sign that Thiên Xu's distant star-arrays are humming."
+          },
+          "1334": {
+            "name": "Thanh Đằng Mạch",
+            "look": "Green spirit-vines thick as a wrestler's arm coil up a sheltered hillside, bursting into pale yellow blossoms even in late autumn frost. Along the sunny margin of the slope, whitewashed wooden beehives sit in tidy tiers humming with golden bees.",
+            "lore": "A vigorous Wood spirit vein rises beneath Thanh Đằng Mạch, mending lopped vines overnight and drawing Mật Phong's beekeepers to harvest sweet, qi-laced nectar each summer. Thiên Xu Tông's stewards forbid clearing the root-crown, letting inner disciples gather only trimmed runners for binding formation frames and medicine baskets. Older beekeepers say the deepest vines wind around an ancient sunken boundary stone—rumoured to mark where wild forest spirits yielded the ridge to early settlers long before the Compact."
+          },
+          "52": {
+            "name": "Thiên Quyền Thị",
+            "look": "At the foot of the Pivot's mountain, a broad square of dressed grey flagstones centres on a towering ironwood gantry supporting a bronze steelyard beam as long as a river barge. Carved stone weight-vaults flank the north arcade, guarded day and night by iron-armoured wardens.",
+            "lore": "Thiên Quyền Thị opened beside Thiên Xu Tông in 200 as the continent's court of honest measure, where every major bulk sale of spirit ore, cinnabar, and herbs is weighed in public view. Each spring, the sect's master weights are carried from the locked vault to test every merchant's balance; a trader caught with shaved brass is barred from the market until the next spring audit. Since 510, when Chief Judge Hề Văn Ước received the first Compact weight here, the square has also hosted great ten-year gatherings and quiet diplomatic reckonings beneath the silent gaze of the bronze beam."
+          },
+          "561": {
+            "name": "Địa Hỏa Mạch",
+            "look": "Cracked red-ochre badlands steam softly into the chill plain air, crusted along shallow crevices with bright yellow sulphur crystals. Ground pebbles feel unmistakably warm through thick boot-soles even under winter frost.",
+            "lore": "An active Fire spirit vein breathes up through Địa Hỏa Mạch, keeping Lưu Hoàng's sulphur-evaporating pans thawed right through the coldest months of Thiên Tuyền Nguyên. Loose cultivators and visiting smiths camp along the warm rim to dry herbs and temper copper tallies, though Thiên Xu Tông bars deep excavation near the fault-crack. Old miners whisper of buried bronze flue-pipes discovered centuries ago beneath the red clay—relics of an unrecorded forge sealed shut by the Pivot's elders lest the shifting Fire vein crack the heartland roads."
+          },
+          "427": {
+            "name": "Chân Kim Các",
+            "look": "In a clearings-edge compound beside the ore road, a two-storey granite pavilion rings with hammer-taps from morning to dusk, its courtyard stacked with clay crucibles and bronze-bound assay doors. Blue charcoal-smoke rises cleanly above slag-heaps dusted with copper-green.",
+            "lore": "Chân Kim Các was founded in 980 beside Song Kiều's public scales by ore-assayers sworn to Thiên Xu Tông, earning the right for its stamped ingots to pass Thiên Quyền Thị without re-weighing. After a sharp Pivot scale-audit exposed shaved assay bars and forced the pavilion to recast its master dies under Dipper-stamped weights, its smiths doubled down on spotless purity and strict apprenticeship. Every ten years, refiners and young metal-cultivators still gather in its outer yard to test blade-alloys and spirit-ingots under the watchful eye of Thiên Bảo Trai's merchants."
+          },
+          "654": {
+            "name": "Thiết Môn Bảo",
+            "look": "Straddling a narrow mountain pass along the old ore trail, a squat grey-stone stockade stands empty, its heavy wrought-iron gate swung wide on rusted hinges. Mountain wind whistles through arrow-slits stuffed with dry grass by passing goatherds.",
+            "lore": "Mine-bosses built Thiết Môn Bảo in 140 to levy private tolls on every mule-load of iron coming out of Ngọc Hành Sơn, holding the pass with rough mercenaries for nearly a century. Once Thiên Xu Tông's assayers opened honest public scales at Song Kiều in 235, carters deserted the old trail overnight and the bosses abandoned the fort to lichen and rain. Today, loose cultivators shelter inside its gatehouse during hailstorms, and some claim a sealed cellar under the watchtower still hides unstamped early star-iron bars left behind in the flight."
+          },
+          "53": {
+            "name": "Thiều Âm Thị",
+            "look": "At the foot of Phượng Minh Cung's vermilion ridges, bamboo-roofed market stalls crowd a clear river lined with plumed groves, where curtains of drying bamboo flutes click and sigh in every breeze. A red-lacquered music stage rises on stone piers right over the current.",
+            "lore": "Thiều Âm Thị was opened in 485 when Phượng Minh's founder cleared the southern ridges, growing into the great instrument and ritual-score market of the south. Makers here cure bamboo over spiced embers to craft flutes, chimes, and lacquered war-drums sought by temples across five regions, while cautious elders have asked every street player to name their teacher since an eerie unattributed tune silenced the ridge-birds in 1195. Rumour links that strange melody to fragments of fallen Cửu Thiều Cung's forbidden nine-pipe scores still circulating quietly among back-alley stalls."
+          },
+          "337": {
+            "name": "Vọng Triều Đường",
+            "look": "Facing the eastern gulf beside the charred pilings of old Châu Lệ, a walled compound of grey sea-stone raises a tall octagonal lantern tower above salt-bleached grass. Each dusk a bright oil-beacon flares to life across the tide-flats, visible miles out to sea.",
+            "lore": "Survivors of the southern pirate raids founded Vọng Triều Đường in 790 under Phượng Minh Cung, swearing no port on this coast would ever burn unwarned again. Its disciples weave sea-ward formations into coastal breakwaters and patrol the shoals in shallow galleys, keeping watch against both rogue fleets and sudden autumn typhoons. When sea-fog rolls thick off the gulf, elders still check the base of the beacon-tower for dark storm-coral washed ashore—whispered to carry stray fragments of sunken pirate sea-charts."
+          },
+          "372": {
+            "name": "Vũ Linh Đường",
+            "look": "On a rain-slicked hill above Thu Trì Thành, a long low hall hangs hundreds of small cast-bronze bells from deep timber eaves, each tuned to a different rainfall weight. In a southern squall the whole roof sings in layered chimes that carry down to the city walls.",
+            "lore": "Vũ Linh Đường was founded in 930 by a bell-founder who cast rain-chains for Thính Vũ Lâu, creating a minor sect of formation makers devoted to warning arrays. Its disciples string sensitive bronze-bell lines along Thu Trì's gates and mountain passes, able to tell by pitch alone whether a storm, a spirit beast, or a stranger's step triggered the outer wire. Though sworn loyally to the Tower, its younger smiths quietly trade brass fittings with southern caravan towns and murmur about an old silent bell kept locked in the cellar since the Night Rain Edict."
+          },
+          "54": {
+            "name": "Hạnh Hoa Thị",
+            "look": "Narrow cobbled lanes wind between tall grey-tile houses below Thính Vũ Lâu's southern road, roofed every spring in pink-and-white petals from woven baskets of apricot blossom hung under every eave. Behind the market stalls, dense apricot orchards crowd down to a mist-hung river landing.",
+            "lore": "Hạnh Hoa Thị grew up in 700 as the flower-and-medicine market of the rain forests, famous since 1020 as the birthplace of Giả Hồi Xuân, the wandering healer who mended maladies three great sects gave up for lost. After warm spring rains, the scent of bruised blossoms mingles with simmering bitter roots as patients queue beside flower-buyers under the eaves. Even Thính Vũ's grim enforcers lower their hoods when passing through its lanes, mindful of a quiet truce that keeps the healer-quarter neutral ground for wounded cultivators of every path."
+          },
+          "440": {
+            "name": "Lôi Trúc Lâm",
+            "look": "Dense ranks of thick-walled dark bamboo crowd a humid coastal hollow, their leaves glistening with static dew even before thunderheads gather offshore. Split culms along the grove edge show faint violet scorch-lines running along their inner nodes.",
+            "lore": "Lôi Trúc Lâm awakens at the first crack of spring thunder, shooting up tender jade stalks laced with natural Thunder qi that locals dig for delicate stews while older blackened stems go to Thính Vũ Lâu's smiths for weapon-quenching rods. Cốc Vũ Quán's rain-callers patrol the outer ditch to stop rogue cultivators from harvesting whole root-clumps during summer gales. Since the great storm of 1048, elders whisper that the grove's thunder-pulse has slowly drifted eastward toward Thần Cổ Phong—a silent clue long before the Tower moved its halls."
+          },
+          "253": {
+            "name": "Chúc Dung Khẩu",
+            "look": "On the eastern shore of Đan Huyệt Châu, a black basalt cone opens in a wide jagged lip shaped like a roaring mouth, where orange lava pools and spills through a notch to hiss in white steam against wet sea-rock.",
+            "lore": "Chúc Dung Khẩu is the fiercest Fire-vein vent on the continent, watched closely by Phượng Minh Cung's ash-wardens and grand elders since the Nest Array was spun from its lip in 592. Fire cultivators descend the scorched rim to temper their arts in moving magma, knowing one misstep of breath turns marrow to ash—yet legends still tell of Chức Hà Các's weavers sneaking down for single strands of fire-silk spun in its updrafts. Coastal fishers watch its smoke-plumes daily: when the vent cools grey instead of glowing, elders brace for tremors shifting beneath the southern coast."
+          }
+        }
+      },
+      "world_history": {
+        "schema_version": 1,
+        "locale": "en",
+        "domain": "world_history",
+        "records": {
+          "N-era-01": {
+            "text": "Phùng Yên Hà and Tống Tọa Vân meet on Vân Khởi Quán's wooden cliff platform above the clouds and swear an oath by the hidden stream: the abbey's mist-arrays will shelter Thúy Vi Tông's eastern ridge road so long as Thúy Vi leaves old Không Sơn Viện untouched forever."
+          },
+          "N-era-02": {
+            "text": "Surveying spring runoff after heavy floods, Tùng Đào Cung's Hề Tùng Ba and Lãng Đào Môn founder Uông Liên Chu trace a sudden shift in Thúy Ba Mạch's Wood vein where ancient pine roots split open buried sluice-stones carved older than Tùng Đào's founding charter."
+          },
+          "N-era-03": {
+            "text": "When pale blue flames flare abnormally high from Hàn Diễm Khẩu in midwinter, Tần Ngưng Sương and her disciple Cố Lăng Sương drive three frost-jade pins around the glacier lip and seal a vow forbidding any Băng Tâm Các disciple from forging weapons in that under-ice fire."
+          },
+          "N-era-04": {
+            "text": "Patrolling the southern badlands after the Phá Quân rebellion, Đỗ Tinh Hà and veteran Lôi Vô Danh uncover collapsed bronze flue-pipes of an unrecorded ancient forge beneath Địa Hỏa Mạch; Đỗ Tinh Hà quietly seals the lower shaft lest the shifting Fire vein crack the heartland roads."
+          },
+          "N-era-05": {
+            "text": "On the night an earthquake fractures the karst cliffs of Ngư Ca Xuyên, wild orchids inside U Lan Cốc bloom pure white in late autumn; Nhan Cô Vụ and Thiên Bảo Trai's mistress Ung Thiên Kim record it as the White-Orchid Omen foretelling Lạc Hà's eventual western seat move."
+          },
+          "N-era-06": {
+            "text": "Quarrying foundation stone beneath ruined Kích Khánh Đường, elder Hề Bính Hỏa breaks into a sealed vault holding nine cracked stone chimes of fallen Cửu Thiều Cung; Ngô Thê Đồng orders them preserved unbroken, warning that the old palace's echo still answers fire."
+          },
+          "N-era-07": {
+            "text": "To turn bitter spirit-vein feuds among young cultivators into open-scale contests under the North Star Compact, Đỗ Tinh Hà and Chief Judge Hề Văn Ước join the seven great sects at Thiên Quyền Thị to institute the decennial Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội), held every ten years on the decade mark."
+          },
+          "N-era-08": {
+            "text": "Hosting the third Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) at Vật Hoa Thị, Thiên Bảo Trai's Ung Thiên Kim sets aside an unpriced spirit-ore plaque for any young victor crossing the strait beneath Bình Thủy Môn's lantern, binding the western market and island ferries in a century-old hospitality pledge."
+          },
+          "N-era-09": {
+            "text": "On the winter solstice of 998, every mooring lantern along Nguyệt Tân Trấn's quay shifts to pale indigo while the current flowing out of Hạo Nguyệt Hồ runs warm for three nights; Kiều Băng Liên and Đàm Tùng Lại record a silent shift in the deep lake's Water spirit vein."
+          },
+          "N-era-10": {
+            "text": "After river floods strand orphans across the Nine-Bend landings, young valley-mistress Nghiêm Linh Chi of Thải Chi Cốc and ferry master Giang Cửu Khúc of Lãng Đào Môn swear a quiet pact at Hoành Độ Thôn: rope-ferries will carry river orphans upriver to the herb beds toll-free, no matter what feud divides the great sects."
+          },
+          "N-era-11": {
+            "text": "Two years after the Kinh Lôi spirit-vein judgement, dry violet lightning splits every old bamboo clump inside Lôi Trúc Lâm without a drop of rain; Mạnh Dạ Vũ and Cố Dạ Lan gather the scorched nodes as proof that the range's Thunder vein is drifting eastward toward Thần Cổ Phong."
+          },
+          "N-era-12": {
+            "text": "Amid the feral plum groves of ruined Lãnh Hương Các, Băng Tâm Các head Sở Ngọc Hồ and last survivor Phó Ám Hương unearth a frost-sealed sword plaque from the 724 siege of Cô Thành and renew the century-old vow to preserve the fallen school's plum-blossom sword lineage."
+          },
+          "N-era-13": {
+            "text": "At the 1100 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) beneath Tùng Đào Cung's pine gallery, young Kiều Nguyệt Châu of Hàm Nguyệt Trang sweeps the Water-path bouts before retired elder Thôi Khinh Hồng and Thiên Xu's Quản Hoài Sơn, winning the jade flute-tally for the long lake's pearl beds."
+          },
+          "N-era-14": {
+            "text": "Spring meltwater scours the floor of Tuyến Thiên Hạp, revealing to Vân Khởi Quán prior Kha Thủy Cùng and Thúy Vi head Ngu Lam Sơn carved karst pillars bearing dormant array-grooves of pre-500 Không Sơn Viện; Cù Thúy Bách orders the gorge barred each winter against treasure-hunters."
+          },
+          "N-era-15": {
+            "text": "Chúc Dung Khẩu's crater cools to dull ash for forty-nine days while subterranean Fire qi surges inland toward Hỏa Ti Trấn; grand elder Nhiếp Tẫn Sa leads sect head Hoa Triêu Dương to the rim to read the shifting Fire vein, planting the decision behind Phượng Minh's 1162 seat move."
+          },
+          "N-era-16": {
+            "text": "Standing on the lashed market rafts of Tương Phùng Thị in heavy sea-fog, Bình Thủy Môn head Bùi Phiêu Bình, elder Lương Bạch Tần, and Lạc Hà head Tô Vãn Chiếu renew the Strait Oath, pledging that the floating market's green lanterns will guide any stranded western cultivator home regardless of sect feuds."
+          },
+          "N-era-17": {
+            "text": "Three deep vertical fractures inside the blue ice of Băng Trụ Phong chime like struck bronze on the same night Tinh Tủy Mạch pulses along the frontier; Doãn Ngọc Hành dispatches observers north while Sở Ngọc Hồ and Thẩm Hàn Giang prepare Băng Tâm's formal claim before the Pivot."
+          },
+          "N-era-18": {
+            "text": "At the 1190 Ten Directions Prodigy Assembly (Thập Phương Tân Tú Đại Hội) hosted beside Chân Kim Các's assay yards, Doãn Ngọc Hành and Phan Vật Hoa preside over ingot-tests and youth bouts; fourteen-year-old Tô Mộ Vân of Lạc Hà draws the keen gaze of southern envoy Quan Vũ Thanh, leaving an unspoken decade-pledge for the Year 1200 Assembly."
+          }
+        }
+      }
+    },
+    "vi": {
+      "world_place_lore": {
+        "schema_version": 1,
+        "locale": "vi",
+        "domain": "world_place_lore",
+        "records": {
+          "1063": {
+            "name": "Vụ Ẩn Môn",
+            "look": "Những dãy điện lợp ngói đá xám nằm nép sâu trong rừng ven biển phía đông con sông, gần như khuất hẳn sau vòng thạch trụ cao tỏa ra làn sương lục mát lạnh. Lúc rạng đông, sương quấn ngang gối trên bậc đá rêu, chỉ còn tiếng thẻ gỗ khẽ va trong gió báo hiệu lối vào sơn môn.",
+            "lore": "Vụ Ẩn Môn là một tiểu tông môn trung lập chuyên về trận pháp quy phục Thúy Vi Tông, được khai lập năm 1050 bởi một vị trưởng lão từng tinh thông Vụ Bộ trên Thanh Loan Lĩnh rồi xuống núi biến sương mù thành tấm bình phong hộ lộ. Mỗi độ xuân về, đệ tử trong môn lại men theo các tuyến đường mũi đất cắm cọc đá dẫn sương để đánh lạc hướng phỉ tặc mà vẫn dẫn đường cho phu muối về nhà bằng tiếng chuông vọng. Sang cuối thu, khi gió biển lạnh gặp khí núi ấm, vòng thạch trụ ngoài cổng tự ngân lên khe khẽ—lời đồn rằng bên dưới rễ đá còn ẩn một cổ trận trước thời tông môn, chỉ đáp lời lệnh bài ngọc của Thúy Vi."
+          },
+          "1080": {
+            "name": "Lưu Hỏa Khẩu",
+            "look": "Trên sườn nón núi lửa trơ trụi vượt quá giới tuyến tuyết, một khe nứt đen kịt rực ánh cam giữa màn mưa tuyết bay. Dòng nham thạch chậm rãi trườn xuống dốc tro xỉ, đông lại thành những sống đá hắc diện bóng loáng xèo xèo mỗi khi tuyết tan chạm vào miệng khe.",
+            "lore": "Hỏa khí nồng đậm tuôn ra từ Lưu Hỏa Khẩu, kéo các đan sư của Hồng Lô Cốc lên lấy lửa mới cho lò đan mỗi khi không tiện vượt biển ra quần đảo núi lửa. Họ ủ than hồng trong vò đất lót tro rồi niêm bằng bùn biển ẩm, nhưng trưởng lão dặn không được mở nắp khi sương giá chưa phủ lại miệng hố. Thợ săn mùa đông thề rằng vào những đêm không trăng, tia lửa lam bùng lên xen lẫn ánh cam—lời truyền miệng kể một linh mạch ngầm đang ngủ yên nối miệng hố này với các hang biển mũi đất, khiến nhiều tán tu hỏa đạo âm thầm dòm ngó."
+          },
+          "1036": {
+            "name": "Bích Tân Trấn",
+            "look": "Một trấn cảng dựng rào gỗ với những mái tuyết tùng sẫm màu nép bên cửa sông kín gió, nơi những bè gỗ lớn buộc sáu lớp dọc theo cọc đá. Ngay cả giữa đông, khói nhựa thông vẫn cuộn lên trên các xưởng xẻ và đèn dầu nhựa thông cháy vàng trong sương biển.",
+            "lore": "Bích Tân Trấn xuôi những thân thông và thiết mộc lớn từ rừng bắc mũi đất, kết thành bè vượt biển cung cấp cho thợ đóng thuyền của Thúy Vi Tông và sân lò của Hồng Lô Cốc. Quan bến nơi đây vẫn quen thu thuế bến bằng ván gỗ lâu năm chẳng kém gì linh thạch, và mỗi chủ bè đều đóng một chiếc đinh đồng hộ thân của Vụ Ẩn Môn vào khúc gỗ mũi bè. Khi tuyết tan đầu xuân dâng thủy triều, phu sông già thường áp tai nghe tiếng gõ rỗng dưới chân cọc—tương truyền là gỗ chìm từ những xưởng tàu cổ xưa động mình trong lớp bùn."
+          },
+          "1105": {
+            "name": "Hộ Lâm Đường",
+            "look": "Trên gò đất phủ rêu nhìn xuống những lối mòn lâm trường, các dãy điện gỗ sẫm nép dưới tán sồi cổ thụ mang một đài gác ván cao trên chạc cây. Từng bó rễ đắng và bánh nhựa thông phơi dưới mái hiên rộng nhỏ giọt rả rích sau những cơn mưa núi.",
+            "lore": "Hộ Lâm Đường là một tiểu tông môn chính đạo gồm các sơn tuần quy phục Thúy Vi Tông, dựng lên năm 910 sau khi bờ Hàn Tân trở về tay bản tông. Đệ tử trong đường cầm trượng gỗ tần bì tuần tra bìa rừng, ngăn thợ đốt than xâm phạm rừng linh mộc và hộ tống đoàn chở dược liệu xuống Cổ Dịch Trấn. Vào giữa hạ, khi ve rừng bỗng im bặt trước cơn giông, sơn tuần lại ra kiểm tra những bia ranh phủ rêu trên sống núi—vì vẫn có lời đồn thám tử phương bắc của Tùng Đào Cung còn nhớ những lối mòn đã khuất bóng hàng trăm năm."
+          },
+          "1148": {
+            "name": "Tuyến Thiên Hạp",
+            "look": "Hai vách đá vôi trắng dựng đứng ép sát vào nhau đến mức bầu trời trên đỉnh chỉ còn là một dải bạc mảnh. Dương xỉ ẩm bám đầy các khe đá tít trên cao phía trên nền cuội ướt, và mỗi bước chân dội lại ba lần dọc theo khe núi lạnh lẽo.",
+            "lore": "Tuyến Thiên Hạp là lối tắt hiểm trở xuyên qua dãy đá vôi ra bờ biển đông cho thợ nung vôi và phu gùi thuốc, cả ngày chỉ đón được đúng một nhịp nắng thẳng đứng vào giữa trưa. Tu sĩ vùng núi quý khoảnh khắc nắng ngọ ấy để luyện các vị thuốc âm hàn ngay lúc bóng tối và ánh sáng giao nhau trên đá suối. Bô lão trong vùng dặn lữ khách chớ cất tiếng lớn trong hẻm vào mùa sương thu, vì những rãnh khắc cổ trên chân cột đá tương truyền thuộc về một đạo quán mất tích có trước cả Thúy Vi Tông."
+          },
+          "1154": {
+            "name": "Tĩnh Tuyết Tự",
+            "look": "Nửa thân vùi trong những đụn tuyết bị gió nén chặt bên bờ biển bắc, những gian điện đá hoa cương thấp lè tè nép sau hàng tảng đá tọa thiền lõm sâu ở giữa. Tinh thể sương giá khẽ leng keng dọc xà ngang đổ nát mỗi khi gió biển thổi quét từ vịnh vào.",
+            "lore": "Các tăng nhân cầu tịch tĩnh từng ngồi xuyên bão tuyết trên những phiến đá này cho đến khi vị trưởng lão cuối cùng viên tịch năm 455 mà không có đệ tử nối truyền, bỏ lại Tĩnh Tuyết Tự cho gió tuyết. Dù nay chẳng tông môn nào chiếm giữ phế tích, các trưởng lão trầm mặc của Thúy Vi cùng những thể tu lãng du vẫn lặn lội lên đây giữa đông để thử nội tức trước gió biển. Truyền thuyết ven bờ kể rằng dưới tảng đá chính giữa vẫn giấu một quyển thạch kinh về thuật thở sương giá—nhưng bất kỳ ai toan bẩy đá đều thấy tay chân tê cóng trước lúc bình minh."
+          },
+          "948": {
+            "name": "Sương Tùng Các",
+            "look": "Trên gò đất viền sương giá giữa rừng thông đen cao vút, một tòa các gỗ ba tầng mái treo hàng trăm chiếc đèn vỏ bạch dương tẩm dầu dọc theo mọi cành cây uốn lượn. Lúc chạng vạng, nét bùa vẽ trên lồng đèn hắt ánh hổ phách xuyên qua lớp lá kim và làn khói thông lạnh.",
+            "lore": "Sương Tùng Các là một tiểu tông môn chế phù quy phục Tùng Đào Cung, lập năm 1060, nổi tiếng với loại mực muội thông giữ nét sắc ngay cả trong mưa tuyết. Dân làng ven hồ thường mua đèn hộ trạch trước đợt băng đầu mùa để đuổi dã thú mùa đông và sương linh khỏi kho thóc, chuồng cừu. Khi sương đông chí phủ kín Lãnh Nguyệt Lâm, môn đồ lại dõi theo cành thông già nhất trước các—nếu ngọn đèn bỗng chuyển sắc chàm dù trời lặng gió, trưởng lão liền cho người cấp báo xuôi hồ về Hàm Nguyệt Trang."
+          },
+          "934": {
+            "name": "Nguyệt Tân Trấn",
+            "look": "Những chiếc sà lan quét hắc ín neo dọc bậc đá dưới một thị trấn rào gỗ tuyết tùng, nơi các chậu than nhựa thông đặt cách mười bước một chiếc dọc bến. Dưới ánh trăng, những thân thuyền đen lướt êm qua dòng nước thẫm trong lúc kíp thợ ban ngày chất gỗ xẻ và hòm ngọc trai.",
+            "lore": "Nguyệt Tân Trấn là điểm trung chuyển về đêm nối vùng nước nuôi trai của Hạo Nguyệt Hồ với các tuyến đường gỗ nội địa, thay Hàm Nguyệt Trang và Tùng Đào Cung thu lệ phí đò. Vì thuyền bè chen chúc qua eo sông ban ngày, các tay lái lão luyện chỉ nhổ neo khi trăng lên, dẫn thuyền đáy bằng qua bãi cạn bằng tín hiệu sáo sậy. Phu thuyền già vẫn kể về những đêm dòng sông mùa đông bỗng ấm lạ thường và mặt nước giữ lại bóng bạc dù trời đầy mây—điềm báo mà họ gắn với sự dịch chuyển sâu dưới đáy hồ dài."
+          },
+          "376": {
+            "name": "Tuần Tùng Đường",
+            "look": "Ngự trên sống đồi thông phía trên quan đạo, một tòa điện gỗ dài dựng tháp canh ở hai đầu hồi, gậy bịt sắt dựng thành hàng dưới mái hiên và da sói thuộc đóng trên trụ cổng. Tiếng tù và đồng vang vọng khắp thung lũng mỗi khi một đoàn thương buôn vượt đèo báo động.",
+            "lore": "Lập năm 1191 sau khi đàn sói đói bám theo đoàn buôn tới tận cửa Tùng Hạ Thị, Tuần Tùng Đường là một tiểu tông môn tuần lộ còn trẻ quy phục Tùng Đào Cung. Các thể tu ở đây ngày ngày luyện trường côn và cung sừng giữa rừng thông, nhận tiền đồng và gạch muối để hộ tống xe thuốc cùng khách hành hương băng qua biển thông sâu. Dù mới lập chưa đầy một thập kỷ, thám tử của đường đã thuộc mọi lối mòn thợ đốt than—và rỉ tai nhau rằng đôi khi có tán tu phương bắc khoác áo lông thương nhân lén lút men qua sống núi."
+          },
+          "1209": {
+            "name": "Thúy Ba Mạch",
+            "look": "Những lớp thông xanh mọc dày như sóng cuộn trải dài qua các triền đồi thoai thoải, rì rào tựa biển cả mỗi khi gió bắc từ dãy núi thổi xuống. Những cột mốc đá phủ rêu bị rễ thông nuốt nửa thân vạch theo một dòng chảy cổ dọc đáy thung lũng.",
+            "lore": "Một linh mạch hệ Mộc dồi dào đập nhịp bên dưới Thúy Ba Mạch, đẩy nhựa thông kết thành thứ hổ phách thơm ngát mà pháp tu của Tùng Đào Cung thu hái mỗi đầu xuân. Đệ tử ngồi xếp bằng trên thảm lá kim lúc rạng đông, điều tức theo từng đợt gió dâng hạ qua tán lá. Các thuyền trưởng của Lãng Đào Môn giữ quyền cập bến ở khúc sông gần đó kể rằng đào gần những phiến đá cống chìm vẫn thấy dấu đục cổ hơn cả hiến chương Tùng Đào—di tích lặng lẽ của những người trị thủy đầu tiên."
+          },
+          "1229": {
+            "name": "Hoành Độ Thôn",
+            "look": "Trên bãi đất bùn cao bên sông Cửu Khúc, một sợi dây thừng gai lớn căng thẳng từ tời gỗ để kéo chiếc phà đáy bằng rộng ngang dòng nước phù sa. Xe bò và sọt thuốc xếp hàng nhẫn nại dưới những quán trà rợp bóng liễu chờ tiếng chuông sang sông.",
+            "lore": "Hoành Độ Thôn sống nhờ chuyến phà kéo dây nối các con đường rừng thông phương bắc qua sông Cửu Khúc, chia phần lệ phí cho Lãng Đào Môn để đổi lấy dây gai bền chắc và bùa hộ thủy. Giữa các chuyến đò, dân làng quăng chài bắt cá chép bạc và phơi rễ đắng trên phên tre cho trại trẻ mồ côi của Thải Chi Cốc ở thượng nguồn. Phu phà già vẫn giữ một lệ ngầm từ lời thề ven sông trăm năm trước: bất kỳ đứa trẻ đơn độc nào mang theo nấm linh chi khô hoặc thẻ chèo của Lãng Đào đều được qua phà không mất tiền."
+          },
+          "1259": {
+            "name": "Đoạn Vân Viện",
+            "look": "Tít trên vách đá dựng đứng bên sông, những thanh xà gãy và hành lang đá sập nửa treo lơ lửng giữa khoảng không nơi cả một dãy điện bên vách đã bị xé toạc. Sơn trà dại bám rễ trong những hốc thiền vỡ nát, nở hoa đỏ thắm trên nền đá xám.",
+            "lore": "Đoạn Vân Viện từng là một tiểu tông môn gồm những tu sĩ tạc kinh thẳng vào vách đá sống, cho đến trận động đất lớn năm 1134 xé nửa mặt vách xuống hẻm vực khiến những người sống sót phải chạy sang Tùng Đào Cung. Thuyền chài đi qua bên dưới lúc chạng vạng thề rằng vẫn nghe tiếng đục đá khẽ vọng xuống khi sương sông dâng tới những xà cửa gãy. Kẻ tìm bảo vật trèo lên các gờ đá mục chỉ thấy toàn hốc rỗng, dù trưởng lão lẩm bẩm rằng vị viện chủ cuối cùng đã niêm một mật thất sau cây cột phía đông bị xẻ."
+          },
+          "1362": {
+            "name": "Băng Trụ Phong",
+            "look": "Giữa bình nguyên băng phẳng lặng bị gió bào nhẵn, một cột băng xanh trong suốt vươn thẳng lên trời, vằn những dải tuyết đông cứng tựa thanh kiếm tuốt vỏ. Quanh chân cột, hàng trăm vết khắc kiếm mờ hằn thành những hàng dọc ngay ngắn trên mặt băng như kính.",
+            "lore": "Băng Trụ Phong tụ thủy khí thuần khiết và sắc lạnh đến mức hơi thở ấm vừa rời môi đã hóa sương. Băng Tâm Các thường phái đệ tử ngoại môn từ các đỉnh tuyết xuống ngồi thiền dưới chân cột suốt một đêm đông; ai trụ vững đến bình minh mới được khắc một vạch vào chân trụ. Vào những mùa khắc nghiệt trước mỗi đợt biến động linh mạch, toán tuần băng báo lại tiếng ngân trầm như kim loại vang lên từ lõi cột—một dấu hiệu được các trưởng lão theo dõi sát sao từ sau khi Băng Tâm bị gạt đơn đòi Tinh Tủy Mạch."
+          },
+          "252": {
+            "name": "Hàn Diễm Khẩu",
+            "look": "Tít trên dãy núi băng, một khe nứt lởm chởm giữa lớp băng xanh thở ra những ngọn lửa lam nhạt liếm qua đụn tuyết mà chẳng làm tan lấy một nắm. Thủy tinh đen cháy xém viền quanh miệng khe, còn những cánh đồng tuyết xuôi gió phủ một lớp lưu huỳnh vàng nhạt.",
+            "lore": "Hỏa khí chảy sâu bên dưới tầng băng của Băng Tâm Các, thoát ra ở Hàn Diễm Khẩu thành ngọn lửa lam lạnh được các luyện đan sư quý chuộng cho những lò đan dễ nứt vỡ vì sốc hàn. Nhiều thế kỷ trước, tổ sư bản các cùng truyền nhân đã đóng ấn băng ngọc quanh miệng khe, cấm đệ tử dùng thứ lửa lạ này rèn binh khí—chỉ lò luyện đan giữ mạng mới được mượn một tia lửa. Từ sau khi Chúc Long Sơn rền vang dưới lớp băng, các ni cô áo trắng của Lê Hoa Am lặng lẽ canh giữ bên miệng khe, dõi xem ngọn lửa lam có ngả dần sang sắc đỏ hay không."
+          },
+          "1401": {
+            "name": "Phí Sa Thang",
+            "look": "Giữa những cồn cát đỏ và sỏi đóng vảy muối, mạch nước nóng sục lên một bồn đá vôi nông có viền khoáng trắng và những ụ vò đất nung xếp chồng. Tiếng lục lạc lạc đà leng keng khẽ bên bụi liễu cát lúc hoàng hôn khi kỵ sĩ sa mạc làm nguội bình da.",
+            "lore": "Hỏa khí nóng rực dâng cùng dòng nước sủi tăm của Phí Sa Thang, biến một dải hoang vu ở Cô Yên Mạc thành ốc đảo sinh tồn nơi thương đoàn dừng chân làm mát nước uống trong vò xốp trước chặng băng sa mạc. Toán tuần sa mạc của Băng Tâm Các giữ gìn các ụ đá chứa nước, còn kỵ binh tuần tra của Dạ Quang Môn—từng một thời cướp phá chính những vũng nước này—nay cho ngựa uống nước dưới lệnh đình chiến miễn cưỡng. Lúc hoàng hôn giữa hạ, khi hơi nước nhuộm sắc đồng đỏ, đệ tử kiếm tu của Băng Tâm lại ngâm mình ngang thắt lưng trong hồ nóng để tôi luyện Băng Tâm trước nhiệt khí."
+          },
+          "1412": {
+            "name": "Lãnh Hương Các",
+            "look": "Dưới những tán thông hoang nơi rìa sa mạc, ngói đá vỡ rải rác khắp sân rêu, nơi những gốc mai rừng vặn vẹo nở hoa dữ dội vào cuối đông. Hai trụ cổng lún nửa thân vẫn hằn mờ vết đục hình hoa năm cánh.",
+            "lore": "Lãnh Hương Các từng là một tiểu tông môn kiếm tu hàn mai kiêu hãnh lập năm 600, cho đến năm 724 khi toàn bộ môn đồ thúc ngựa đi phá vây Cô Thành và không một ai trở về. Phải nhiều thế kỷ sau, Băng Tâm Các mới thu thập phần kiếm phổ hàn mai còn sót lại về Mai Kiếm Đường, nơi người sống sót cuối cùng vẫn lặng lẽ trông coi. Lính hộ tống thương đoàn kể rằng vào tiết sương muộn, cánh hoa vẫn bay qua sân phế tích dù cành cây trơ trụi, và kiếm khí khẽ ngân dưới nền bếp sập."
+          },
+          "361": {
+            "name": "Lãnh Giang Phái",
+            "look": "Những tòa điện gỗ vân sam vững chãi đậu dọc bờ cửa sông đóng băng nơi dòng nước thẫm gặp băng biển. Suốt mùa đông, những hàng hố băng đục ngay ngắn kéo thẳng ngang luồng nước, bên mỗi hố là một tu sĩ khoác da hải cẩu ngồi bất động.",
+            "lore": "Do ngư dân Liên Giang dựng lên năm 1140, Lãnh Giang Phái khôi phục pháp môn tu luyện bên hố băng khắc nghiệt của Hàn Giang Môn năm xưa theo giấy phép nghiêm ngặt của Băng Tâm Các. Vì giấy phép ấy giữ độc quyền Băng pháp cho bản các, đệ tử ở đây chỉ tu Thủy pháp lạnh, nhúng tay trần xuống dòng nước đen mùa đông cho tới khi mạch đập chậm theo con nước. Sau mỗi mẻ cá lớn, một trưởng lão lặng lẽ vẫn đặt một con cá hồi đông tươi lên cổng đá chôn vùi của Hàn Giang, tưởng nhớ một dòng truyền thừa còn xưa hơn lá cờ của chủ tông."
+          },
+          "1427": {
+            "name": "Đoạn Băng Nhai",
+            "look": "Một vách đá phiến xám lởm chởm đội những bức tường băng cổ vân xanh sừng sững trên vùng đài nguyên trống trải. Những khe nứt dọc sâu hoắm xẻ mặt vách đủ rộng để một người khoác áo choàng lách vào tránh gió.",
+            "lore": "Thủy khí tụ dày đặc trong các khe khuất nắng của Đoạn Băng Nhai, thu hút những tu sĩ băng hệ độc hành bất chấp băng lở vào tiết tan tuyết hiểm trở. Thợ săn từ bờ biển lạnh luôn dựng trại cách xa chân dốc đá dăm hàng dặm, thề rằng vách đá rên rỉ như cổng sắt mỗi khi gió nam ấm lướt qua đài nguyên. Chuyện dân gian kể rằng một mạch băng ngọc trong suốt lộ ra trong khe sâu nhất suốt ba ngày giữa đông, chỉ được canh giữ bởi những cơn gió giật làm đông cứng cả dầu đèn."
+          },
+          "49": {
+            "name": "Tương Phùng Thị",
+            "look": "Neo ngay dưới mũi đá của Bình Thủy Môn, hàng chục thuyền sông đáy bằng và thuyền buồm biển buộc sát mạn nhau thành một bè gỗ bồng bềnh theo từng con nước triều. Những tấm bạt vải xanh phai màu phất phơ trên cầu ván như bèo tấm trôi ngang eo biển.",
+            "lore": "Tương Phùng Thị mọc lên bên bến vượt eo biển từ năm 525 và chưa từng có một bản đồ phố chợ cố định: sáng có thuyền tháo dây rời bến, trưa lại có mạn mới áp vào, quán trà hôm qua đến tối có thể đã trôi ra ba nhịp cầu về phía biển. Đò vượt eo xuất phát từ vòng thuyền ngoài cùng đi khắp các vịnh phủ sương của Cô Vụ Đảo lẫn cảng đất liền, chở dược liệu của Lạc Hà Tông, vỏ trai ngọc và những kẻ lữ thứ nhớ nhà. Một lệ cũ ràng buộc mọi chủ bến theo lời thề Khách Tương Đường: ai đi tìm thân nhân thất lạc đều có thể treo thẻ gỗ khắc tên lên cột buồm giữa chợ, và ngọn đèn nơi ấy chẳng bao giờ tắt trước rạng đông."
+          },
+          "364": {
+            "name": "Nhàn Vân Quán",
+            "look": "Những hành lang ngói xám mở thẳng ra thảm cỏ thảo nguyên chải gió trên bờ eo biển, dọc tường treo hàng trăm bức trướng lụa vẽ mây khẽ phập phồng trong gió mặn. Một hồ gương nông giữa sân chính thu trọn từng cánh hải âu và dải sương mù từ biển trôi vào.",
+            "lore": "Những họa sư bị vẻ tĩnh lặng của Đàm Ảnh Thành níu chân tới Cô Vụ Đảo đã lập Nhàn Vân Quán năm 905 dưới trướng Lạc Hà Tông, biến mực thấm linh khí thành đạo thuật huyễn ảnh và ẩn tung. Chưa môn đồ nào được cầm bút luyện pháp khi chưa vẽ được mặt hồ giữa sân giống đến mức diệc biển bay ngang phải sà cánh định đáp lên lụa. Từ sau bi kịch mùa đông nọ khi một đệ tử tự nhốt bóng mình vào tranh, đạo quán nghiêm cấm vẽ mặt người sống—thế nhưng lời đồn vẫn bảo vài bức cuộn phủ màn khóa trong hành lang bắc có vẽ những vũng vịnh ẩn giữa rạn đá ngầm của hòn đảo sương."
+          },
+          "367": {
+            "name": "Nhạn Trận Môn",
+            "look": "Bên trong vòng tường đất nện thấp trên vùng đồng bằng lộng gió, một thao trường rộng khảm những hàng đá cuội trắng vẽ hình mũi nhọn của đàn nhạn di cư. Giá binh khí lau dầu xếp ngay ngắn dưới mái hiên mở trong lúc cột cờ kẽo kẹt hướng ra biển.",
+            "lore": "Nhạn Trận Môn được lập năm 806 bởi những binh sĩ sống sót của Lạc Hà Tông sau thảm bại ở Chiết Kích Nguyên, gắn với lời thề cay đắng sẽ không bao giờ giao chiến trong đội hình tán loạn nữa. Mỗi độ xuân về, giáo đầu nơi đây lại rèn cả đệ tử ngoại môn lẫn dân binh đồng bằng theo trận thế cánh nhạn, dạy khiên và trường kích xoay chuyển chỉ theo một nhịp trống. Ở rìa tây thao trường vẫn còn hàng mộ đá trống cạnh mộ tổ sư—các trưởng lão bảo chúng vẫn chờ những đồng đội có lá cờ chưa từng trở về qua đồng bằng."
+          },
+          "312": {
+            "name": "Hoa Ổ Viện",
+            "look": "Những phiến đá nền cháy sém cùng một cổng vòm đá sập đứng trơ giữa bãi cỏ thảo nguyên sẫm gần vịnh, vây quanh bởi những gốc đào cổ thụ vặn xoắn tách toạc cả phiến lát sân. Mỗi cuối xuân, cánh hoa hồng lại rơi như tuyết phủ lên những xà cửa ám khói.",
+            "lore": "Hoa Ổ Viện từng là vườn chiết cành của Lạc Anh Phái, dựng năm 280 để chăm các rừng linh đào cho đến cuộc chiến khốc liệt năm 618 giữa Lạc Hà Tông và Thính Vũ Lâu thiêu rụi cả điện đường lẫn vườn cây thành tro. Chẳng đại tông môn nào dựng lại phế tích này, bỏ mặc những thân cây già mọc hoang trên hầm rễ sụt lún và mương tưới nứt nẻ. Các dược sư lãng du dựng trại giữa mùa hoa thề rằng vào những buổi tối lặng gió hiếm hoi, tiếng sáo mơ hồ vẫn vọng lên từ giếng cạn—và hải đồ cũ phương nam hé lộ một cuốn thạch phổ ghép linh thụ vẫn nằm dưới rễ cây giữa sân."
+          },
+          "51": {
+            "name": "Hạc Đinh Thị",
+            "look": "Nơi dòng sông phương tây tỏa ra thành những bãi cát bồi dưới chân đồi Lạc Hà, hàng trăm sạp chợ lợp cót tre chen chúc trên hàng chục cù lao nối nhau bằng cầu ván kẽo kẹt. Cò trắng cao cẳng thản nhiên lội giữa vùng nước nông xen giữa thuyền gạo và quầy đan dược.",
+            "lore": "Hạc Đinh Thị đã buôn bán cá sông, linh đan của Lạc Hà Tông và bùa chu sa sắc nét của Nam Phố Đường từ năm 320, trở thành phường thị trên sông nhộn nhịp nhất Ngư Ca Xuyên. Chủ sạp chẳng bao giờ xua đuổi cò hạc—chim đậu cạnh mái hiên nào được coi là điềm báo một mùa bội thu—và mỗi độ thu về cù lao lớn nhất lại mở hội thi vẽ phù, nơi cô bé Tô Mộ Vân năm mười bốn tuổi từng làm sững sờ các phù sư kỳ cựu vào năm 1190. Dưới vẻ tấp nập thuận mua vừa bán, các chưởng quỹ tinh mắt của Thiên Bảo Trai và khố phòng Lạc Hà vẫn dõi theo từng quả cân bạc sau những vụ tranh cãi cũ quanh sổ cược hội ngựa Mục Vân Trang."
+          },
+          "547": {
+            "name": "U Lan Cốc",
+            "look": "Những vách đá vôi xám ẩm ướt khép chặt quanh đáy hẻm râm mát, nơi lan rừng môi biếc bám đầy các gờ đá ướt tít trên cao dòng suối nhỏ trong vắt. Sương mù quấn quýt đến tận quá trưa, giữ cho không khí mát rượi mùi rêu nghiền.",
+            "lore": "U Lan Cốc che chở những giống lan ưa bóng hiếm thấy héo ngay dưới nắng gắt, kéo các hái thuốc khéo léo bắc thang tre leo vách trơn trong khi thợ nung vôi vẫn giữ lệ cũ không đụng tới đá nơi đây. Đan sư của Yên Quang Các quý cánh lan này để luyện nước sắc tĩnh tâm, nhưng đệ tử chỉ được hái tối đa ba đóa trên mỗi gờ đá. Sang thu, dân địa phương hay chỉ những đóa lan trắng muốt thỉnh thoảng nở trái mùa gần khe đá trên cao—nhắc lại một điềm báo cổ từng được tổ sư Lạc Hà ghi chép hàng trăm năm trước."
+          },
+          "1328": {
+            "name": "Họa Tinh Đường",
+            "look": "Giữa một khoảng rừng linh sam phương bắc cao vút, tòa điện gỗ đen thấp treo những dải giấy gai dày vẽ bảy ngôi sao Bắc Đẩu phơi trong gió. Từng bát mực muội Mặc Yên bóng loáng xếp dọc băng đá dưới mái hiên.",
+            "lore": "Họa Tinh Đường là một tiểu tông môn chế phù lập năm 910 quy phục Thiên Xu Tông, nổi tiếng khắp vùng trung tâm nhờ thứ tinh mực nghiền từ muội Mặc Yên hãm nhựa thông đun kỹ. Nhờ nét bùa không bao giờ nhòe trong mưa bão hay tuyết ướt, lính chạy trạm và tuần sứ Bắc Thần Ước luôn mua bùa hộ lộ theo bó trước khi vượt đèo biên giới. Môn đồ kể rằng vào những đêm đông quang mây, dải bùa mới treo khẽ bắt ánh sao từ sống núi Dao Quang—dấu hiệu xưa nay cho thấy các đại trận tinh tú của Thiên Xu đang vận chuyển."
+          },
+          "1334": {
+            "name": "Thanh Đằng Mạch",
+            "look": "Những dây leo linh mộc to bằng bắp tay lực sĩ quấn chặt một sườn đồi khuất gió, trổ hoa vàng nhạt ngay cả trong sương giá cuối thu. Dọc rìa dốc đón nắng, những thùng ong gỗ quét vôi trắng xếp thành từng tầng ngay ngắn rì rầm tiếng ong vàng.",
+            "lore": "Một linh mạch hệ Mộc dồi dào trỗi lên bên dưới Thanh Đằng Mạch, khiến dây leo bị chặt mọc liền lại chỉ sau một đêm và thu hút thợ nuôi ong Mật Phong tới thu thứ mật thơm đượm linh khí mỗi độ hè. Chấp sự của Thiên Xu Tông cấm đào gốc rễ, chỉ cho đệ tử nội môn cắt những nhánh vươn để bện khung trận và giỏ thuốc. Thợ ong già bảo lớp dây sâu nhất quấn quanh một bia ranh cổ chìm dưới đất—tương truyền đánh dấu nơi sơn linh thuở xưa nhường lại sườn núi cho dân khai khẩn từ trước cả Bắc Thần Ước."
+          },
+          "52": {
+            "name": "Thiên Quyền Thị",
+            "look": "Dưới chân ngọn núi của Thiên Xu Tông, một quảng trường rộng lát đá xanh đẽo vuông vức lấy tâm là giàn gỗ thiết mộc sừng sững treo chiếc đòn cân đồng dài tựa thuyền sông. Dãy khố đá khắc hoa văn giữ quả cân mẫu đứng dọc hành lang bắc, có vệ sĩ giáp sắt canh giữ ngày đêm.",
+            "lore": "Thiên Quyền Thị mở bên cạnh Thiên Xu Tông từ năm 200 như pháp đình đo lường công minh của cả đại lục, nơi mọi thương vụ lớn về linh khoáng, chu sa và dược thảo đều phải cân công khai trước bàn dân. Mỗi độ xuân về, bộ quả cân chuẩn của tông môn lại được rước từ khố khóa ra kiểm định từng bàn cân thương hội; kẻ nào bị bắt gặp gọt bớt đồng liền bị cấm cửa chợ tới kỳ kiểm xuân năm sau. Từ năm 510 khi Chánh Phán Hề Văn Ước nhận quả cân đầu tiên của Bắc Thần Ước tại đây, quảng trường này cũng trở thành nơi diễn ra những kỳ đại hội mười năm và những cuộc tính sổ ngoại giao lặng lẽ dưới bóng đòn cân đồng."
+          },
+          "561": {
+            "name": "Địa Hỏa Mạch",
+            "look": "Vùng đất cằn đỏ nứt nẻ phả hơi ấm dịu vào làn không khí se lạnh của bình nguyên, dọc những kẽ nứt nông đóng vảy tinh thể lưu huỳnh vàng rực. Đá sỏi trên mặt đất vẫn truyền hơi ấm rõ rệt qua đế giày dày ngay cả giữa sương muối mùa đông.",
+            "lore": "Một linh mạch hệ Hỏa đang hoạt động thở lên qua Địa Hỏa Mạch, giúp các chảo cô lưu huỳnh của Lưu Hoàng không bao giờ đóng băng suốt những tháng rét nhất trên Thiên Tuyền Nguyên. Tán tu cùng thợ rèn vãng lai thường dựng trại bên rìa đất ấm để sấy thuốc và tôi thẻ đồng, nhưng Thiên Xu Tông cấm đào sâu gần khe đứt gãy. Thợ mỏ già rỉ tai nhau về những ống khói đồng chôn vùi từng được phát hiện từ nhiều thế kỷ trước dưới lớp đất sét đỏ—di tích một lò rèn không tên trong sử sách đã bị trưởng lão Thiên Xu niêm kín kẻo hỏa mạch dịch chuyển làm nứt quan đạo trung tâm."
+          },
+          "427": {
+            "name": "Chân Kim Các",
+            "look": "Trong khuôn viên bên bìa rừng cạnh con đường chở quặng, một tòa các đá hoa cương hai tầng rộn tiếng búa gõ từ sáng tới chiều, sân chất đầy nồi nấu kim loại bằng đất nung và cửa bọc đồng khắc dấu kiểm định. Khói than xanh bay thẳng lên trên những đống xỉ lấm tấm sắc xanh đồng.",
+            "lore": "Chân Kim Các do các thợ giám định linh khoáng lập năm 980 cạnh bàn cân công khai ở Song Kiều, quy phục Thiên Xu Tông và giành được đặc quyền thỏi kim loại đóng dấu của các được thông qua ở Thiên Quyền Thị không cần cân lại. Sau một cuộc thanh tra gắt gao của Thiên Xu phanh phui những thỏi bạc bị gọt thiếu và buộc các phải đúc lại khuôn mẫu theo quả cân đóng ấn Bắc Đẩu, thợ rèn nơi đây càng siết chặt chuẩn tinh luyện và kỷ luật truyền nghề. Cứ mười năm một lần, thợ luyện khí và tu sĩ kim đạo trẻ vẫn tụ về sân ngoài thử hợp kim đao kiếm và phôi linh kim dưới con mắt soi xét của thương hội Thiên Bảo Trai."
+          },
+          "654": {
+            "name": "Thiết Môn Bảo",
+            "look": "Chắn ngang một con đèo hẹp dọc đường quặng cổ, một đồn đá xám thấp lè tè đứng trơ trọi với cánh cổng sắt rèn nặng nề mở toang trên bản lề rỉ sét. Gió núi rít qua những lỗ châu mai bị người chăn dê nhét đầy cỏ khô.",
+            "lore": "Các chủ mỏ dựng Thiết Môn Bảo năm 140 để tự đặt trạm thu thuế trên từng chuyến la thồ sắt từ Ngọc Hành Sơn ra, dùng lính đánh thuê giữ đèo gần một thế kỷ. Ngay khi các giám định sư của Thiên Xu Tông mở bàn cân công bằng ở Song Kiều năm 235, phu xe lập tức bỏ hẳn lối cũ chỉ sau một đêm khiến đám chủ mỏ đành vứt lại đồn cho rêu mưa. Ngày nay tán tu hay vào trú mưa đá trong vọng gác cổng, và có người bảo dưới tầng hầm bịt kín của tháp canh vẫn giấu những thỏi tinh thiết cổ chưa đóng dấu bị bỏ lại lúc tháo chạy."
+          },
+          "53": {
+            "name": "Thiều Âm Thị",
+            "look": "Dưới chân dãy núi son của Phượng Minh Cung, những gian hàng mái tre chen dọc bờ sông trong vắt rợp bóng trúc, nơi từng rèm ống sáo phơi khô khẽ chạm nhau lách tách và rì rào trong gió. Một thủy đình ca nhạc sơn son dựng trên trụ đá vươn thẳng ra giữa dòng.",
+            "lore": "Thiều Âm Thị được mở năm 485 khi tổ sư Phượng Minh phát quang dãy núi nam, lớn dần thành khu chợ nhạc cụ và nhạc phổ tế lễ lớn nhất phương nam. Thợ nơi đây hun trúc trên than hương liệu để chế sáo, khánh và trống trận sơn mài được đền miếu năm vùng tìm mua, nhưng các trưởng lão thận trọng đã buộc mọi nghệ nhân dạo phải khai tên sư phụ từ sau khi một khúc nhạc vô danh làm bầy chim trên núi im bặt năm 1195. Lời đồn gắn khúc điệu kỳ lạ ấy với những mảnh nhạc phổ chín ống thất truyền của Cửu Thiều Cung năm xưa vẫn âm thầm truyền tay sau các sạp hẻm nhỏ."
+          },
+          "337": {
+            "name": "Vọng Triều Đường",
+            "look": "Nhìn ra vịnh đông ngay cạnh những cọc bến cháy đen của Châu Lệ xưa, một khu điện đá biển xám có tường bao dựng ngọn tháp đèn bát giác cao vút giữa bãi cỏ bạc muối. Mỗi lúc hoàng hôn, ngọn hải đăng dầu sáng rực bùng lên qua bãi triều, nhìn rõ từ ngoài khơi xa hàng dặm.",
+            "lore": "Những người sống sót sau nạn hải tặc phương nam lập Vọng Triều Đường năm 790 dưới trướng Phượng Minh Cung, thề rằng chẳng còn bến cảng nào trên bờ biển này phải cháy trong bất ngờ nữa. Đệ tử của đường đan hộ hải trận vào các đê chắn sóng và dùng thuyền đáy cạn tuần tra bãi ngầm, canh chừng cả tàn dư hải phỉ lẫn bão thu bất chợt. Khi sương biển dày đặc từ vịnh tràn vào, trưởng lão vẫn ra kiểm chân tháp đèn tìm những mảnh san hô bão đen trôi dạt—tương truyền đôi khi kẹp theo mảnh hải đồ chìm của hải tặc xưa."
+          },
+          "372": {
+            "name": "Vũ Linh Đường",
+            "look": "Trên ngọn đồi ướt mưa phía trên Thu Trì Thành, một tòa điện dài thấp treo hàng trăm chiếc chuông đồng nhỏ dưới mái hiên sâu, mỗi chiếc chỉnh âm theo một độ nặng giọt mưa khác nhau. Giữa cơn giông phương nam, cả mái điện ngân lên thành hợp âm vang tận tường thành dưới chân núi.",
+            "lore": "Vũ Linh Đường do một nghệ nhân từng đúc xích mưa cho Thính Vũ Lâu lập năm 930, trở thành tiểu tông môn trận pháp chuyên về cảnh giới trận. Đệ tử trong đường giăng dây chuông đồng nhạy cảm dọc cửa thành Thu Trì và các con đèo, chỉ nghe cao độ là biết gió bão, linh thú hay bước chân người lạ vừa chạm vòng ngoài. Dù trung thành với Thính Vũ Lâu, các thợ trẻ vẫn lén đổi phụ kiện đồng với thương trấn phương nam và rỉ tai nhau về một chiếc chuông câm cổ khóa dưới hầm từ thời Dạ Vũ Lệnh."
+          },
+          "54": {
+            "name": "Hạnh Hoa Thị",
+            "look": "Những con ngõ lát cuội hẹp uốn lượn giữa dãy nhà ngói xám cao dưới con đường nam dẫn lên Thính Vũ Lâu, mỗi độ xuân về phủ kín cánh hoa hồng trắng từ những sọt hạnh hoa treo dưới mọi mái hiên. Phía sau các sạp chợ, những vườn mai hạnh rậm rạp nối xuống bến sông mù sương.",
+            "lore": "Hạnh Hoa Thị hình thành năm 700 như chợ hoa và dược liệu của rừng mưa, nổi danh từ năm 1020 là quê hương của Giả Hồi Xuân—vị thần y chữa khỏi những chứng bệnh mà đan sư ba đại tông môn phải bó tay. Sau mỗi cơn mưa xuân ấm, hương hoa dập quyện với mùi thuốc sắc đắng ngắt khi bệnh nhân xếp hàng cạnh người mua hoa dưới mái hiên. Ngay cả chấp pháp lạnh lùng của Thính Vũ Lâu cũng hạ mũ trùm khi đi qua các ngõ chợ, tôn trọng một thỏa ước ngầm giữ khu y quán làm vùng trung lập cho tu sĩ bị thương thuộc mọi đạo lộ."
+          },
+          "440": {
+            "name": "Lôi Trúc Lâm",
+            "look": "Những rặng trúc thân dày sẫm màu mọc chen chúc trong một vùng trũng ẩm ven biển, lá lấp lánh sương tĩnh điện ngay cả trước khi mây giông kéo từ khơi vào. Những thân trúc chẻ dọc rìa rừng lộ đường cháy xém tím nhạt chạy suốt các đốt bên trong.",
+            "lore": "Lôi Trúc Lâm thức giấc ngay tiếng sấm đầu xuân, đâm những măng ngọc non ngậm lôi khí tự nhiên mà dân bản địa đào làm món ăn quý còn thân già hóa đen được bán cho thợ rèn Thính Vũ Lâu làm thanh tôi binh khí. Pháp sư gọi mưa của Cốc Vũ Quán canh giữ mương ngoài để ngăn tán tu đào trộm cả khóm rễ trong bão hạ. Từ sau cơn giông lớn năm 1048, trưởng lão truyền tai nhau rằng mạch lôi của rừng trúc đang dịch dần sang phía đông hướng về Thần Cổ Phong—một dấu hiệu âm thầm có từ rất lâu trước khi Thính Vũ dời điện."
+          },
+          "253": {
+            "name": "Chúc Dung Khẩu",
+            "look": "Trên bờ biển phía đông Đan Huyệt Châu, một nón đá bazan đen mở ra vành miệng rộng lởm chởm tựa cái miệng đang gầm, nơi nham thạch cam cuộn trào rồi tràn qua một vết khuyết rít khói trắng khi chạm đá biển ướt.",
+            "lore": "Chúc Dung Khẩu là miệng hỏa mạch hung hiểm nhất đại lục, được tuần hỏa và đại trưởng lão Phượng Minh Cung canh chừng sát sao từ khi Tổ Trận được giăng từ miệng núi vào năm 592. Tu sĩ hỏa đạo men theo vành tro cháy xuống tôi luyện pháp môn giữa dòng nham chuyển động, hiểu rõ chỉ một nhịp thở lầm là tủy xương hóa tro—thế nhưng lời đồn vẫn kể thợ dệt của Chức Hà Các hay lén xuống nhặt từng sợi hỏa ti kết trong luồng khí bốc lên. Ngư dân ven biển ngày nào cũng ngóng cột khói: mỗi khi miệng núi nguội xám thay vì rực hồng, trưởng lão lại chuẩn bị đón chấn động dịch chuyển dưới bờ biển nam."
+          }
+        }
+      },
+      "world_history": {
+        "schema_version": 1,
+        "locale": "vi",
+        "domain": "world_history",
+        "records": {
+          "N-era-01": {
+            "text": "Phùng Yên Hà và Tống Tọa Vân gặp nhau trên đài gỗ Vân Khởi Quán giữa biển mây và lập thệ bên suối khuất: sương trận của Vân Khởi sẽ che chở con đường phía đông cho Thúy Vi Tông, đổi lại Thúy Vi đời đời giữ nguyên đạo viện Không Sơn Viện không xâm phạm."
+          },
+          "N-era-02": {
+            "text": "Khi khảo sát dòng thủy mộc sau mùa lụt lớn, Hề Tùng Ba của Tùng Đào Cung cùng chưởng môn Lãng Đào Môn Uông Liên Chu phát hiện linh mạch Thúy Ba Mạch vừa dịch chuyển làm rễ thông cổ tách lộ những phiến đá cống khắc văn tự cổ hơn cả ngày lập Tùng Đào."
+          },
+          "N-era-03": {
+            "text": "Khi lửa lam ở Hàn Diễm Khẩu bùng cao bất thường giữa mùa đông, Tần Ngưng Sương cùng đệ tử Cố Lăng Sương đóng ba cây trâm băng ngọc quanh miệng khe và lập thệ: đệ tử Băng Tâm Các tuyệt đối không được mượn thứ lửa dưới băng ấy để rèn binh khí sát phạt."
+          },
+          "N-era-04": {
+            "text": "Trong chuyến tuần tra vùng đất cằn sau loạn Phá Quân, Đỗ Tinh Hà và Lôi Vô Danh phát hiện những ống khói đồng sụp đổ thuộc một lò rèn cổ chưa từng chép sử bên dưới Địa Hỏa Mạch; Đỗ Tinh Hà âm thầm niêm kín tầng dưới kẻo hỏa mạch dịch chuyển làm rạn đường trung tâm."
+          },
+          "N-era-05": {
+            "text": "Đêm trận địa chấn xẻ vách đá Ngư Ca Xuyên, lan rừng trong U Lan Cốc đồng loạt nở hoa trắng muốt giữa cuối thu; Nhan Cô Vụ và các chủ Thiên Bảo Trai Ung Thiên Kim ghi lại điềm Bạch Lan, dự cảm sơn môn Lạc Hà sẽ có ngày dời sâu về tây nam."
+          },
+          "N-era-06": {
+            "text": "Khi khai thác đá nền dưới phế tích Kích Khánh Đường, trưởng lão Hề Bính Hỏa đào trúng một mật thất cổ chứa chín chiếc khánh đá nứt của Cửu Thiều Cung; Ngô Thê Đồng hạ lệnh giữ nguyên không được đập vỡ, nhắc rằng dư âm cổ cung vẫn đáp lời hỏa khí."
+          },
+          "N-era-07": {
+            "text": "Để chuyển hóa tranh chấp linh mạch giữa lớp tu sĩ trẻ thành cuộc tỷ thí công khai dưới Bắc Thần Ước, Đỗ Tinh Hà và Chánh Phán Hề Văn Ước cùng bảy đại tông môn định lệ mở Thập Phương Tân Tú Đại Hội tại Thiên Quyền Thị, cứ mười năm hội tụ một lần vào năm tròn chục."
+          },
+          "N-era-08": {
+            "text": "Đăng cai kỳ Thập Phương Tân Tú Đại Hội thứ ba tại Vật Hoa Thị, Ung Thiên Kim của Thiên Bảo Trai trích một khối linh khoáng vô giá làm giải cho tân tú dám vượt eo biển dưới đèn Bình Thủy Môn, kết giao lời hứa đón tiếp trăm năm giữa thương hội tây bộ và bến đò hải đảo."
+          },
+          "N-era-09": {
+            "text": "Đêm đông chí năm 998, mọi ngọn đèn bến đò ở Nguyệt Tân Trấn đồng loạt ngả sắc xanh chàm trong khi dòng nước nối ra Hạo Nguyệt Hồ ấm lên suốt ba đêm; Kiều Băng Liên và Đàm Tùng Lại cùng chép vào hồ sử một biến chuyển ngầm của thủy mạch đáy hồ."
+          },
+          "N-era-10": {
+            "text": "Sau trận lụt khiến nhiều trẻ mồ côi kẹt lại các bến sông Cửu Khúc, cốc chủ trẻ Thải Chi Cốc Nghiêm Linh Chi và thuyền chủ Lãng Đào Môn Giang Cửu Khúc lập ước thầm tại Hoành Độ Thôn: phà dây sẽ chở trẻ mồ côi ngược dòng lên ruộng thuốc miễn phí, bất kể đại tông môn giao tranh."
+          },
+          "N-era-11": {
+            "text": "Hai năm sau phán quyết Kinh Lôi mạch, sét tím không mưa bất ngờ bổ dọc mọi khóm trúc già trong Lôi Trúc Lâm; Mạnh Dạ Vũ và Cố Dạ Lan thu thập những đốt trúc cháy xém làm bằng chứng cho thấy lôi mạch dãy núi đang âm thầm chuyển hướng đông về Thần Cổ Phong."
+          },
+          "N-era-12": {
+            "text": "Giữa rừng mai hoang của phế tích Lãnh Hương Các, các chủ Sở Ngọc Hồ cùng người sống sót cuối cùng Phó Ám Hương đào được tấm kiếm bài niêm băng từ trận Cô Thành năm 724 và lặp lại lời thề trăm năm giữ trọn kiếm mạch hàn mai trong Băng Tâm Các."
+          },
+          "N-era-13": {
+            "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1100 dưới hành lang thông Tùng Đào Cung, nữ tu trẻ Kiều Nguyệt Châu của Hàm Nguyệt Trang thắng trọn vòng tỷ thí thủy đạo trước sự chứng kiến của lão tổ Thôi Khinh Hồng và Quản Hoài Sơn, giành chiếc sáo ngọc hộ châu cho hồ dài."
+          },
+          "N-era-14": {
+            "text": "Nước băng tan mùa xuân xói lộ đáy Tuyến Thiên Hạp, giúp giám viện Vân Khởi Quán Kha Thủy Cùng và tông chủ Thúy Vi Ngu Lam Sơn phát hiện những trụ đá khắc rãnh cổ trận thuộc Không Sơn Viện trước năm 500; Cù Thúy Bách bèn đặt lệ khóa hẻm mỗi mùa đông để ngăn kẻ săn bảo vật."
+          },
+          "N-era-15": {
+            "text": "Miệng núi lửa Chúc Dung Khẩu nguội xám suốt bốn mươi chín ngày trong lúc hỏa khí dưới lòng đất dồn ngược vào nội địa hướng Hỏa Ti Trấn; đại trưởng lão Nhiếp Tẫn Sa đưa tông chủ Hoa Triêu Dương lên vành núi nghe mạch lửa đổi dòng, gieo mầm cho cuộc thiên đô năm 1162."
+          },
+          "N-era-16": {
+            "text": "Đứng trên bè hàng Tương Phùng Thị giữa màn sương biển dày đặc, môn chủ Bình Thủy Môn Bùi Phiêu Bình, đại trưởng lão Lương Bạch Tần và tông chủ Lạc Hà Tô Vãn Chiếu cùng tái lập Thệ Eo Biển, hứa giữ đèn xanh chợ nổi sáng suốt đêm dẫn đường cho mọi tu sĩ lạc bến phương tây."
+          },
+          "N-era-17": {
+            "text": "Ba vết nứt dọc bên trong khối băng xanh của Băng Trụ Phong đồng loạt ngân vang như chuông đồng đúng đêm Tinh Tủy Mạch rung động ngoài biên ải; Doãn Ngọc Hành phái sứ lên bắc quan sát trong lúc Sở Ngọc Hồ và Thẩm Hàn Giang chuẩn bị sớ đòi mạch trước Bắc Thần."
+          },
+          "N-era-18": {
+            "text": "Tại kỳ Thập Phương Tân Tú Đại Hội năm 1190 mở cạnh sân luyện kim Chân Kim Các, Doãn Ngọc Hành và Phan Vật Hoa chủ trì lễ thử phôi và tỷ thí tân tú; cô bé mười bốn tuổi Tô Mộ Vân theo đoàn Lạc Hà lập tức gây chú ý trước Quan Vũ Thanh, hẹn lại mười năm sau ở kỳ hội năm 1200."
+          }
+        }
+      }
+    }
+  }
+}

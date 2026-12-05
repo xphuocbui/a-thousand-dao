@@ -1,0 +1,2883 @@
+{
+  "schema_version": 1,
+  "pack": "heroines",
+  "heroines": [
+    {
+      "person": {
+        "key": "to_cam_loan",
+        "name": "Tô Cẩm Loan",
+        "name_han": "蘇錦鸞",
+        "gloss": "Brocade Luan-Bird — phoenix-kin of crimson silk and measured song",
+        "sex": "F",
+        "born": 1082,
+        "alive": true,
+        "sect": "phuong_minh",
+        "rank": "chan_truyen",
+        "role": "Senior True Disciple and Envoy-Mistress of the Vermilion Pavilion; bridges the volcanic court of Phượng Minh Cung and the old Wutong Court",
+        "realm": "ket_dan",
+        "stage": 1,
+        "home": 449,
+        "birthplace": 53,
+        "traits": {
+          "personality": [
+            "Brave",
+            "Honest",
+            "Gregarious"
+          ],
+          "calling": "Diplomat",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "merchant_child",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 1
+            }
+          ],
+          "path": [
+            "fire_tempered"
+          ],
+          "lifestyle": "qin_player",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Slender, radiant, and poised like a court dancer in vermilion and dawn-orange silk, with bright amber-brown eyes quick to catch a joke or a feint, raven hair coiled high beneath a slim gold flame-crest and paired red-jade phoenix pins, and faint ember-soot stains hidden along the inside of her right wrist beneath her embroidered cuffs.",
+        "wants": "To keep the old Wutong Court's Shao music alive beside the volcanic palace's ambition — and to meet a peer who can match three turns of her Phoenix Fan without flattering her or asking her to dim her flame.",
+        "secret": "She secretly siphons surplus phoenix-silk commissions to repair the Wutong Court's cracked ritual bells behind Hall of Trust Elder Vưu Cẩm Thư's public ledger — and dances an unapproved, wilder Seventh Movement of the Shao alone on the ash-terrace at midnight because the palace's polite choreography feels too tight around her fire."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "hoa": 74,
+            "moc": 58
+          },
+          "variants": {}
+        },
+        "archetype": "phap_tu",
+        "stage": 1,
+        "main": {
+          "tech": "five-virtue-phoenix-canon",
+          "layer": 8
+        },
+        "aux": [
+          {
+            "tech": "morning-sun-feather-fan",
+            "layer": 9
+          },
+          {
+            "tech": "shao-remnant-score",
+            "layer": 6
+          }
+        ],
+        "gear": [
+          {
+            "base": "phien",
+            "grade": 3,
+            "element": "hoa"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "hoa"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 3,
+            "element": "moc"
+          }
+        ],
+        "skills": {},
+        "thien_phu": {
+          "ngo_tinh": 76,
+          "can_cot": 64,
+          "than_hon": 72,
+          "khi_van": 68,
+          "dao_tam": 74,
+          "mi_luc": 86
+        },
+        "tree": {
+          "start": "hoa",
+          "targets": [
+            2493,
+            2463,
+            2494,
+            2506,
+            2579,
+            6151
+          ]
+        },
+        "note": "Dances the Phoenix Fan on the Shao beat: sweeps overlapping ribbons of flame and wood-spark, testing every challenger until one can keep her cadence.",
+        "canonical_dao": "vu_dance",
+        "dao_facet": "Tiết Tấu (Rhythm) / Uyển Chuyển (Grace)",
+        "ways_unlocked": [
+          "vu_dance"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "to_cam_loan",
+          "b": "lien_thieu_nghi",
+          "kind": "friend",
+          "s": 55,
+          "note": "Hall of Rites Elder Liên Thiều Nghi taught her the Shao's cadence at the Wutong Court when Cẩm Loan was a flute-seller's daughter from Thiều Âm Thị; Cẩm Loan carries bamboo score-slips quietly between the old court and the volcanic palace."
+        },
+        {
+          "a": "to_cam_loan",
+          "b": "thich_hong_linh",
+          "kind": "rival",
+          "s": 40,
+          "note": "Fan Master Thích Hồng Linh insists Cẩm Loan's court-dance turns waste half a breath in a real fight; Cẩm Loan retorts that Hồng Linh's charred sleeves prove raw fire lacks rhythm — yet neither misses the other's sparring days."
+        },
+        {
+          "a": "to_cam_loan",
+          "b": "vuu_cam_thu",
+          "kind": "debt",
+          "s": 35,
+          "note": "Hall of Trust Elder Vưu Cẩm Thư quietly balanced a three-hundred-stone silk ledger discrepancy when Cẩm Loan funded the Wutong Court bell repairs, holding that silent favour in reserve for palace politics."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Refuses rehearsed flattery from her market-born upbringing; invites a promising player to match three beats of her feather-fan dance on the volcanic stair without yielding ground or softening their counter-stroke.",
+        "trust_threshold": "Only after the player proves discreet about the Wutong Court bell-repair ledger and meets her without court pretension does she show her soot-stained inner wrist and invite them to the midnight Seventh Movement rehearsal.",
+        "dao_lu_hook": "Will never enter a Dao Companion bond for sect alliance or flattery; seeks an equal whose pace answers her Rainbow Robe cadence beat for beat so the final turn ends on a shared breath rather than a solo bow."
+      },
+      "portraits": {
+        "base": {
+          "key": "to_cam_loan",
+          "phase": "base",
+          "sex": "f",
+          "age": 26,
+          "dress": "x:phuong_minh",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At twilight on a red-stone terrace of Phượng Minh Cung above the distant ember-glow of Chúc Dung Khẩu, she pauses mid-turn with a half-opened vermilion feather fan angled near her collarbone, bright amber-brown eyes teasingly measuring whether the viewer can keep her rhythm.",
+          "subject": "The moment: pausing mid-turn on a warm red-stone palace terrace at dusk with translucent dawn-gold silk ribbons still drifting from her elbows, she holds a half-opened vermilion-and-gold feather fan lightly beside her collarbone and meets the viewer's gaze with lively, poised challenge. Face: a strikingly beautiful, luminous East Asian woman's face appearing twenty-six, graceful oval jaw, warm ivory skin touched with golden twilight, expressive bright amber-brown eyes with a lively teasing glint, arched ink-black brows, refined straight nose, and full warm lips curved in an unforced half-smile that sees straight through flattery. Hair: long glossy raven-black hair piled high in an intricate court-dancer's coiffure crowned with a slender openwork gold flame-shaped crest and paired red-jade phoenix hairpins with fine gold filigree pendants, two soft loose locks framing her neck. Body: slender, lithe, poised mid-pivot with a dancer's effortless balance and upright carriage. Clothing: a Core Formation true disciple's splendid layered Phượng Minh court silk — flowing vermilion and dawn-orange silk robes over pale gold inner collars, wide trailing sleeves and crossed hems richly embroidered in spun gold thread with soaring phoenix feathers and curling flame-scrolls, a long translucent rainbow-gold dance ribbon looping gracefully over her forearms; a broad woven gold sash clasped with a carved crimson-jade luan-bird pendant. Hands and objects (fan and faint wrist-soot detail): graceful agile fingers; her right hand holds a refined half-opened folding spirit-fan of layered crimson-gold phoenix feathers ribs-up near her collarbone, while a subtle smudge of dark volcanic ash-soot is faintly visible on the pale skin of her inner right wrist just peeking from the wide gold-trimmed cuff; her left hand rests poised on the red-jade sash clasp. Power: a radiant Core Formation aura of swirling phoenix-gold Fire sparks and delicate pale-jade Wood-qi motes traces rhythmic, dance-like arcs around her trailing sleeves and fan-rim. Background: blurred red-lacquered palace eaves, golden-brown pagoda roofs, and distant twilight wisps of glowing volcanic mist rising toward Chúc Dung Khẩu. Light: warm amber-crimson dusk light from the upper left igniting the gold phoenix embroidery and her bright amber eyes, soft warm lantern-glow catching the crimson feather fan from below. Expression: warm, vibrant, playfully perceptive and quietly defiant — the captivating gaze of a woman who offers friendship freely, tests rivals sharply, and gives her heart only to an equal."
+        }
+      },
+      "l10n_en": {
+        "name": "Tô Cẩm Loan",
+        "gloss": "Brocade Luan-Bird — phoenix-kin of crimson silk and measured song",
+        "role": "Senior True Disciple and Envoy-Mistress of the Vermilion Pavilion; bridges the volcanic court of Phượng Minh Cung and the old Wutong Court",
+        "appearance": "Slender, radiant, and poised like a court dancer in vermilion and dawn-orange silk, with bright amber-brown eyes quick to catch a joke or a feint, raven hair coiled high beneath a slim gold flame-crest and paired red-jade phoenix pins, and faint ember-soot stains hidden along the inside of her right wrist beneath her embroidered cuffs.",
+        "wants": "To keep the old Wutong Court's Shao music alive beside the volcanic palace's ambition — and to meet a peer who can match three turns of her Phoenix Fan without flattering her or asking her to dim her flame.",
+        "secret": "She secretly siphons surplus phoenix-silk commissions to repair the Wutong Court's cracked ritual bells behind Hall of Trust Elder Vưu Cẩm Thư's public ledger — and dances an unapproved, wilder Seventh Movement of the Shao alone on the ash-terrace at midnight because the palace's polite choreography feels too tight around her fire."
+      },
+      "l10n_vi": {
+        "name": "Tô Cẩm Loan",
+        "gloss": "Chim Loan khoác gấm — dòng phượng hỏa trong lụa đỏ và nhịp nhạc chuẩn mực",
+        "role": "Thứ tịch chân truyền kiêm Chưởng sứ Chu Tước Các; cầu nối giữa tân cung núi lửa Phượng Minh Cung và cổ đình Ngô Đồng Đình",
+        "appearance": "Thon thả, rực rỡ và uyển chuyển như vũ sư triều đình trong áo lụa đỏ son pha cam rạng đông, đôi mắt nâu hổ phách tinh nhanh bắt trọn từng lời đùa lẫn chiêu hư, tóc đen vấn cao cài kim quan hình ngọn lửa cùng đôi trâm phượng ngọc đỏ, bên trong cổ tay phải ẩn vết muội tro mảnh dưới lớp tay áo thêu kim tuyến.",
+        "wants": "Giữ cho nhã nhạc Thiều Âm nơi Ngô Đồng Đình còn ngân vang song hành cùng tham vọng của tân cung núi lửa — và gặp một người ngang tầm có thể tiếp trọn ba nhịp Phượng Phiến mà không nịnh nọt hay đòi nàng thu bớt ngọn lửa của mình.",
+        "secret": "Nàng âm thầm trích phần dư từ thương vụ tơ phượng để tu sửa chuông lễ rạn nứt tại Ngô Đồng Đình sau lưng sổ sách công khai của trưởng lão Tín Đường Vưu Cẩm Thư — và nửa đêm vẫn một mình múa khúc Thiều Âm thứ bảy phóng khoáng ngoài thềm tro vì vũ phổ khuôn phép trong cung quá chật hẹp so với ngọn lửa của nàng."
+      }
+    },
+    {
+      "person": {
+        "key": "ve_tinh_han",
+        "name": "Vệ Tinh Hàn",
+        "name_han": "衛星寒",
+        "gloss": "Star-Frost Sentinel — bright dipper light holding winter law steady",
+        "sex": "F",
+        "born": 860,
+        "alive": true,
+        "sect": "thien_xu",
+        "rank": "truong_lao",
+        "role": "Radiant Starlight-and-Law Sword-Scribe of Bắc Thần Điện; drafts Compact decrees by starlight and adjudicates cross-sect sword duels under Từ Nhật Minh's eclipse watch",
+        "realm": "nguyen_anh",
+        "stage": 1,
+        "home": 5,
+        "birthplace": 40,
+        "master": "tu_nhat_minh",
+        "traits": {
+          "personality": [
+            "Calm",
+            "Just",
+            "Cautious"
+          ],
+          "calling": "Strategist",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "scholar_family",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "keen_soul",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "sword_heart"
+          ],
+          "lifestyle": "calligrapher",
+          "health": [],
+          "coping": "cold_detachment"
+        },
+        "tier": "S",
+        "appearance": "Tall, porcelain-pale, and luminously composed in obsidian-and-bronze Bắc Thần Điện elder silk, with clear star-bright amber-grey eyes that weigh a speaker's intent before a word finishes, raven hair threaded with two silver strands beneath a seven-star silver-gold circlet, and a faint star-shaped silver ink-callus along the side of her right middle finger.",
+        "wants": "To keep Thiên Xu Tông's Compact law clear as starlight rather than buried beneath secretive mountain politics — and to meet one person who sees past her unbending Sword-Scribe mantle to the quiet woman keeping lonely night watches.",
+        "secret": "Once a season she climbs Thái Nhất Phong at midnight to leave warm pine-nut cakes on Quản Hoài Sơn's stone bench and plays slow frontier melodies on a pocket jade reed-pipe, terrified that admitting how deeply three centuries of imperial duty have hollowed her nights would cast doubt on Bắc Thần Điện's judgment."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "kim": 82,
+            "tho": 58
+          },
+          "variants": {
+            "quang": 78
+          }
+        },
+        "archetype": "kiem_tu",
+        "stage": 1,
+        "main": {
+          "tech": "heavenly-pivot-true-canon",
+          "layer": 12
+        },
+        "aux": [
+          {
+            "tech": "tinh_quang_xu_kinh",
+            "layer": 9
+          },
+          {
+            "tech": "drawn-out-edge-canon",
+            "layer": 10
+          }
+        ],
+        "gear": [
+          {
+            "base": "phi_kiem",
+            "grade": 4,
+            "element": "quang"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 4,
+            "element": "kim"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 4,
+            "element": "kim"
+          }
+        ],
+        "skills": {
+          "tran_phap": 6
+        },
+        "thien_phu": {
+          "ngo_tinh": 84,
+          "can_cot": 68,
+          "than_hon": 82,
+          "khi_van": 74,
+          "dao_tam": 88,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "quang",
+          "targets": [
+            817,
+            819,
+            827,
+            8994,
+            8995,
+            6706,
+            6723
+          ]
+        },
+        "note": "Draws clean starlight sword-lines out of Bắc Thần Điện's decrees: weighs every feint first, then cuts through shadow with unhurried Light-Metal precision.",
+        "canonical_dao": "tinh",
+        "dao_facet": "Tinh Quang (Starlight)",
+        "ways_unlocked": [
+          "tinh"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "ve_tinh_han",
+          "b": "tu_nhat_minh",
+          "kind": "master",
+          "s": 70,
+          "note": "Grand Arbiter Từ Nhật Minh took Vệ Tinh Hàn into Bắc Thần Điện after her scholar clan perished on the northern road; he trusts her bright starlight edge to check his own umbral shadows."
+        },
+        {
+          "a": "ve_tinh_han",
+          "b": "quan_hoai_son",
+          "kind": "friend",
+          "s": 55,
+          "note": "She climbs Thái Nhất Phong each season with warm pine-nut cakes for old Grand Elder Quản Hoài Sơn, who remembers her as a stiff-backed girl learning law strokes beside the tomb steles."
+        },
+        {
+          "a": "ve_tinh_han",
+          "b": "doan_ngoc_hanh",
+          "kind": "rival",
+          "s": 35,
+          "note": "Respects Sect Head Doãn Ngọc Hành's steady hand on the Pivot, yet clashes quietly with him whenever he seals an unjust treaty in darkness instead of bringing it into open starlight."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Measures every challenger's sword-intent like an unedited legal brief; challenges an ambitious cultivator to hold three clean exchanges without hiding behind cheap feints.",
+        "trust_threshold": "Only after someone keeps her midnight company beside the Bắc Thần Điện inkstone without fishing for a sect verdict does she unclasp her formal scribe's sleeve and share warm tea from Tinh Hán Thành.",
+        "dao_lu_hook": "Refuses political matches for Thiên Xu prestige; seeks a peer brave enough to argue law and blade with her openly by day and share unguarded quiet beside her when the Dipper turns low."
+      },
+      "portraits": {
+        "base": {
+          "key": "ve_tinh_han",
+          "phase": "base",
+          "sex": "f",
+          "age": 34,
+          "dress": "x:thien_xu",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At deep midnight on the high starlit terrace of Bắc Thần Điện, the Nascent Soul Sword-Scribe turns from a dark stone balustrade with her radiant silver-gold flying sword hovering upright behind her shoulder, cool starlight catching the quiet longing behind her sovereign poise.",
+          "subject": "The moment: standing poised on the high starlit stone terrace of Bắc Thần Điện at midnight, she lifts one slender hand in a calm sword-scribe seal while a luminous silver-and-pale-gold flying sword hovers upright beside her right shoulder, meeting the viewer's gaze with luminous, unhurried dignity. Face: an aristocratic, exquisitely sculpted East Asian oval face appearing thirty-four, translucent porcelain skin, high delicate cheekbones, straight fine brows, a slender nose, calm composed rose-tinted lips, and remarkable clear amber-grey eyes bright with reflected starlight yet softened by quiet solitude. Hair: waist-long glossy ink-black hair touched subtly at both temples with two fine silver threads, coiled high beneath an ornate openwork silver-and-pale-gold seven-star Dipper crown fastened with a slender white-jade hairpin, two soft dark locks framing her jaw. Body: tall, graceful, straight-backed as an unsheathed blade, carrying effortless Nascent Soul stillness. Clothing: a Thiên Xu Tông grand elder's magnificent layered spirit-silk — flowing obsidian-black brocade over-robe with a high standing collar draped over deep bronze and pale earth-gold silk, three crisp crossed collars richly embroidered in spun gold thread with the seven Northern Dipper stars and mountain ridges, wide trailing sleeves falling in luminous folds; a broad dark-gold sash bearing a heavy carved yellow-jade arbiter seal, a black seven-knot cord, and a bright silver star pinned cleanly at the collar. Hands and objects: long graceful hands with a tiny silver-ink callus faintly visible on the side of her right middle finger; her left hand holds a rolled blank cream-silk edict tied with gold cord (completely uninscribed, no writing or characters), while her right hand raises two fingers beside her slender hovering silver-gold starlight sword. Power: a refined, radiant Nascent Soul aura of pale golden-white Light qi and crisp silver-white Metal motes circles her hovering blade and crown like drifting constellations. Background: blurred dark-stone eaves of Bắc Thần Điện, distant northern mountain ridges, and a vast midnight sky veiled in drifting silver mist. Light: clear silvery starlight from above and upper left glinting across her Dipper crown, amber-grey eyes, and hovering sword, balanced by faint warm bronze lantern-glow from the sanctum behind. Expression: dignified, coolly radiant, incisive yet quietly wistful — the rare gaze of a law-keeper who longs for one equal who does not fear her clear light."
+        }
+      },
+      "l10n_en": {
+        "name": "Vệ Tinh Hàn",
+        "gloss": "Star-Frost Sentinel — bright dipper light holding winter law steady",
+        "role": "Radiant Starlight-and-Law Sword-Scribe of Bắc Thần Điện; drafts Compact decrees by starlight and adjudicates cross-sect sword duels under Từ Nhật Minh's eclipse watch",
+        "appearance": "Tall, porcelain-pale, and luminously composed in obsidian-and-bronze Bắc Thần Điện elder silk, with clear star-bright amber-grey eyes that weigh a speaker's intent before a word finishes, raven hair threaded with two silver strands beneath a seven-star silver-gold circlet, and a faint star-shaped silver ink-callus along the side of her right middle finger.",
+        "wants": "To keep Thiên Xu Tông's Compact law clear as starlight rather than buried beneath secretive mountain politics — and to meet one person who sees past her unbending Sword-Scribe mantle to the quiet woman keeping lonely night watches.",
+        "secret": "Once a season she climbs Thái Nhất Phong at midnight to leave warm pine-nut cakes on Quản Hoài Sơn's stone bench and plays slow frontier melodies on a pocket jade reed-pipe, terrified that admitting how deeply three centuries of imperial duty have hollowed her nights would cast doubt on Bắc Thần Điện's judgment."
+      },
+      "l10n_vi": {
+        "name": "Vệ Tinh Hàn",
+        "gloss": "Sao Hàn Trấn Thủ — ánh Bắc Đẩu sáng trong giữ vững phép tắc mùa đông",
+        "role": "Kiếm Bút Tinh Quang của Bắc Thần Điện; thảo sắc lệnh Minh Ước dưới ánh sao và phân xử các trận luận kiếm liên tông dưới mắt nhìn nhật thực của Từ Nhật Minh",
+        "appearance": "Cao ráo, trắng trong như ngọc lạnh và đoan trang rạng rỡ trong pháp bào huyền thiết pha đồng sẫm của trưởng lão Bắc Thần Điện, đôi mắt xám hổ phách sáng như sao soi thấu lòng người trước khi dứt lời, mái tóc đen điểm hai sợi bạc vấn cao dưới kim quan thất tinh bằng bạc pha vàng, bên cạnh ngón giữa tay phải còn vết chai mảnh ánh bạc do nhiều thế kỷ cầm bút kiếm.",
+        "wants": "Giữ cho luật lệ Minh Ước của Thiên Xu Tông minh bạch như ánh sao thay vì chìm vào mưu tính thâm sơn — và gặp được một người nhìn thấu lớp áo Kiếm Bút nghiêm cẩn để thấy nỗi cô độc suốt những canh đêm dài.",
+        "secret": "Mỗi quý một lần lúc nửa đêm, nàng lén lên Thái Nhất Phong đặt bánh thông ấm trên thềm đá cho thái thượng trưởng lão Quản Hoài Sơn rồi thổi vài khúc biên tái bằng ống sáo ngọc bỏ túi, sợ rằng nếu để lộ nỗi trống trải sau ba trăm năm giữ luật, uy tín Bắc Thần Điện sẽ bị nghi ngờ."
+      }
+    },
+    {
+      "person": {
+        "key": "tan_tuyet_cam",
+        "name": "Tần Tuyết Cầm",
+        "name_han": "秦雪琴",
+        "gloss": "Snow Zither — cold lacquer cradling seven warm strings beneath the glacier",
+        "sex": "F",
+        "born": 1078,
+        "alive": true,
+        "sect": "bang_tam",
+        "rank": "chan_truyen",
+        "role": "Frost-Plum Zither-Keeper & Glacier Envoy of Băng Tâm Các; oversees northern pass truces and guards the Pavilion's acoustic frost-resonance halls",
+        "realm": "ket_dan",
+        "stage": 1,
+        "home": 214,
+        "birthplace": 36,
+        "master": "so_ngoc_ho",
+        "traits": {
+          "personality": [
+            "Calm",
+            "Honest",
+            "Patient"
+          ],
+          "calling": "Diplomat",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "scholar_family",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "steady_heart",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "frost_veined"
+          ],
+          "lifestyle": "qin_player",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Graceful and serene in snow-white silk beneath translucent ice-blue gauze embroidered with pale winter plum petals, with clear ink-black eyes holding dry amusement, long raven hair coiled with a carved white-jade plum-blossom pin, and thin pale calluses across the fingertips of both hands from forty winters on frost-tempered strings.",
+        "wants": "To prove that Băng Tâm Các's music can steady trembling mountain veins and rival envoys without turning every heart in the Pavilion to dead glacier stone.",
+        "secret": "Whenever blizzard winds seal the mountain passes after midnight, she loosens the freezing-talisman on her lower soundboard and plays forbidden warm-tuned southern folk ballads gifted by her river-port mother, keeping a clay flask of spiced ginger wine from Viên Chước hidden inside her zither case."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 78
+          },
+          "variants": {
+            "bang": 76
+          }
+        },
+        "archetype": "phap_tu",
+        "stage": 1,
+        "main": {
+          "tech": "jade-vessel-ice-heart-canon",
+          "layer": 10
+        },
+        "aux": [
+          {
+            "tech": "snow-plum-sword",
+            "layer": 8
+          },
+          {
+            "tech": "falling-plum-flute-canon",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "cam",
+            "grade": 3,
+            "element": "bang"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "bang"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 3,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "tran_phap": 4
+        },
+        "thien_phu": {
+          "ngo_tinh": 78,
+          "can_cot": 60,
+          "than_hon": 80,
+          "khi_van": 68,
+          "dao_tam": 76,
+          "mi_luc": 85
+        },
+        "tree": {
+          "start": "bang",
+          "targets": [
+            759,
+            765,
+            768,
+            9001,
+            5226,
+            5227
+          ]
+        },
+        "note": "Anchors the battlefield with crystal-clear Ice-Zither chords that slow rash chargers before a seven-string frost chord shatters their stance.",
+        "canonical_dao": "cam",
+        "dao_facet": "Cầm (The Zither)",
+        "ways_unlocked": [
+          "cam"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "tan_tuyet_cam",
+          "b": "so_ngoc_ho",
+          "kind": "master",
+          "s": 60,
+          "note": "Sect Head Sở Ngọc Hồ values Tần Tuyết Cầm's poised voice at winter pass parleys, even when Tuyết Cầm slips dry jokes past the stiffest northern elders."
+        },
+        {
+          "a": "tan_tuyet_cam",
+          "b": "pho_am_huong",
+          "kind": "friend",
+          "s": 50,
+          "note": "Old Plum Sword Hall Master Phó Ám Hương often sits silent outside her veranda while she tunes winter plum melodies, sharing rare pre-exile Lãnh Hương Các scores."
+        },
+        {
+          "a": "tan_tuyet_cam",
+          "b": "vien_chuoc",
+          "kind": "rival",
+          "s": 40,
+          "note": "She trades dry midnight banter with Fire-root guest alchemist Viên Chước whenever he brings spiced wine up to Hàn Giao Chử, secretly covering his chimney smoke during Pavilion inspections."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Greets hot-blooded duelists with serene glacier courtesy and a single razor-sharp zither chord that exposes wasted footwork, smiling dryly at their surprise.",
+        "trust_threshold": "Only when snow seals the eaves and a companion listens quietly without asking her to perform grand Pavilion anthems does she untie the frost-seal on her warm lower strings.",
+        "dao_lu_hook": "Wants no solemn statue beside her on the glacier; seeks a partner who answers her dry midnight wit in kind and stays warm enough to hear the human pulse beneath her frost."
+      },
+      "portraits": {
+        "base": {
+          "key": "tan_tuyet_cam",
+          "phase": "base",
+          "sex": "f",
+          "age": 28,
+          "dress": "x:bang_tam",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "Inside a snow-hushed celadon pavilion of Băng Tâm Các at winter twilight, she rests slender string-calloused fingertips lightly across a frost-lacquered seven-string zither, dark eyes sparkling with quiet midnight wit beneath a serene glacier composure.",
+          "subject": "The moment: seated gracefully beside a carved white-stone rail in a snow-dusted pavilion of Băng Tâm Các at twilight, she rests her fingertips gently across the seven shimmering strings of a pale frost-lacquered guqin zither and glances up at the viewer with serene poise and a subtle hint of dry amusement. Face: a finely sculpted, luminous East Asian woman's face appearing twenty-eight, clear porcelain skin touched softly by evening chill, fine dark arched brows, expressive ink-black eyes alive with quiet midnight wit, delicate straight nose, and softly curved poised lips holding back an understated smile. Hair: long silky midnight hair swept halfway up into an elegant loop pinned with a slender carved white-jade winter-plum hairpin and pale silver dewdrop filigree, soft dark strands drifting gently over one shoulder. Body: slender, poised, relaxed upright carriage like a willow holding snow. Clothing: a Core Formation true disciple's exquisite layered Băng Tâm silk — flowing snow-white spirit-silk inner robes with three crisp crossed collars edged in pale glacier-blue, draped beneath a drifting translucent ice-blue gauze over-robe embroidered finely along the wide sleeves with silver winter-plum branches and snowflakes; a shimmering frost-silk sash bearing a carved white-jade Pavilion seal. Hands and objects: slender pale hands with faint string-calluses along the fingertips; resting across her knees and the stone rail lies a sleek white-and-pale-blue frost-lacquered seven-string zither inlaid with subtle mother-of-pearl plum blossoms (purely ornamental, no writing). Power: delicate, musical ripples of pale sapphire-blue Ice qi and drifting crystalline frost-petals lift gently from the zither strings and swirl softly around her cuffs. Background: blurred snow-laden winter plum boughs, pale white celadon eaves of Băng Tâm Các, and falling evening snow glowing gently in twilight mist. Light: cool silver-blue dusk light from the upper left catching her white-jade plum pin and crystalline qi ripples, with a soft warm amber hearth-lantern hint glowing discreetly from a doorway behind her. Expression: serene, poised, quietly witty and secretly warm — the captivating look of a glacier musician waiting to see who hears the warmth hidden inside her winter song."
+        }
+      },
+      "l10n_en": {
+        "name": "Tần Tuyết Cầm",
+        "gloss": "Snow Zither — cold lacquer cradling seven warm strings beneath the glacier",
+        "role": "Frost-Plum Zither-Keeper & Glacier Envoy of Băng Tâm Các; oversees northern pass truces and guards the Pavilion's acoustic frost-resonance halls",
+        "appearance": "Graceful and serene in snow-white silk beneath translucent ice-blue gauze embroidered with pale winter plum petals, with clear ink-black eyes holding dry amusement, long raven hair coiled with a carved white-jade plum-blossom pin, and thin pale calluses across the fingertips of both hands from forty winters on frost-tempered strings.",
+        "wants": "To prove that Băng Tâm Các's music can steady trembling mountain veins and rival envoys without turning every heart in the Pavilion to dead glacier stone.",
+        "secret": "Whenever blizzard winds seal the mountain passes after midnight, she loosens the freezing-talisman on her lower soundboard and plays forbidden warm-tuned southern folk ballads gifted by her river-port mother, keeping a clay flask of spiced ginger wine from Viên Chước hidden inside her zither case."
+      },
+      "l10n_vi": {
+        "name": "Tần Tuyết Cầm",
+        "gloss": "Tuyết Cầm — sơn lạnh ôm bảy dây ấm giữa lòng băng sơn",
+        "role": "Chưởng Cầm Mai Tuyết kiêm Băng Sứ của Băng Tâm Các; điều đình cửa ải tuyết phương bắc và trông giữ các điện cộng hưởng hàn âm trong các",
+        "appearance": "Thanh tao, điềm tĩnh trong lụa trắng tuyết phủ lớp sa xanh băng thêu hoa mai đông nhạt, đôi mắt đen trong vắt ẩn nét dí dỏm trầm lặng, mái tóc đen dài vấn trâm ngọc trắng chạm mai, đầu ngón tay cả hai bàn tay đều có vết chai mảnh từ bốn mươi mùa đông gảy dây hàn thiết.",
+        "wants": "Chứng minh cầm âm của Băng Tâm Các có thể giữ yên địa mạch rung chuyển lẫn sứ giả đối địch mà không cần đóng băng trái tim mỗi đệ tử thành đá lạnh.",
+        "secret": "Mỗi khi bão tuyết khóa kín cửa ải sau nửa đêm, nàng lại tháo bùa hàn dưới đáy đàn để gảy những khúc dân ca phương nam ấm áp do người mẹ miền cảng sông truyền lại, còn giấu kín một nậm rượu gừng cay của Viên Chước ngay trong hộp đàn."
+      }
+    },
+    {
+      "person": {
+        "key": "hua_thanh_dao",
+        "name": "Hứa Thanh Đào",
+        "name_han": "許青桃",
+        "gloss": "Green Peach-Bough — spring sap turning ancient bark to blossom",
+        "sex": "F",
+        "born": 835,
+        "alive": true,
+        "sect": "tung_dao",
+        "rank": "thai_thuong",
+        "role": "Ageless Pine-Elixir & Peach-Blossom Grand Alchemist of Tùng Đào Cung; tends the ancient Spirit-Peach Cloister while seeking a cure for a withered mountain spirit-vein",
+        "realm": "nguyen_anh",
+        "stage": 1,
+        "home": 2,
+        "birthplace": 63,
+        "master": "dam_tung_lai",
+        "traits": {
+          "personality": [
+            "Compassionate",
+            "Patient",
+            "Generous"
+          ],
+          "calling": "Alchemist",
+          "fate_given": [],
+          "gained": [
+            "Oath-bound",
+            "Renowned"
+          ],
+          "upbringing": "village_born",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "steady_heart",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "pill_master_tongue"
+          ],
+          "lifestyle": "gardener",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "S",
+        "appearance": "Ageless and warmly radiant at a glance of thirty-one, with luminous honey-ivory skin, soft moss-hazel eyes crinkling easily with amused kindness, dark hair braided loosely with fresh peach-blossom sprigs and a carved green-pine jade hairpin, and faint evergreen sap-stains tucked neatly along the hem of her wide pine-green silk sleeves.",
+        "wants": "To coax full spring life back into the scarred root-veins along Tùng Đào Cung's northern border before her own three-hundred-year oath expires — and to share peach-blossom tea with someone unhurried enough to watch one seed sprout.",
+        "secret": "Three hundred years ago she swore an unrecorded blood-vow beside the dying root of a scarred border spirit-vein after an early furnace error blistered its sap; every elixir she distills without rest feeds one drop of her own Nascent Soul wood-essence back into that hidden root."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "moc": 86,
+            "thuy": 72
+          },
+          "variants": {}
+        },
+        "archetype": "dan_su",
+        "stage": 1,
+        "main": {
+          "tech": "pine-wave-true-canon",
+          "layer": 13
+        },
+        "aux": [
+          {
+            "tech": "pine-rain-canon",
+            "layer": 10
+          },
+          {
+            "tech": "shang-mountain-lingzhi-canon",
+            "layer": 10
+          }
+        ],
+        "gear": [
+          {
+            "base": "huong_lo",
+            "grade": 4,
+            "element": "moc"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 4,
+            "element": "moc"
+          },
+          {
+            "base": "nhan",
+            "grade": 4,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "dan_dao": 9
+        },
+        "thien_phu": {
+          "ngo_tinh": 86,
+          "can_cot": 72,
+          "than_hon": 84,
+          "khi_van": 78,
+          "dao_tam": 84,
+          "mi_luc": 88
+        },
+        "tree": {
+          "start": "moc",
+          "targets": [
+            788,
+            790,
+            792,
+            6299,
+            6300,
+            6343,
+            9002
+          ]
+        },
+        "note": "Wears down any foe through endless Wood-Water renewal: blooms restorative spirit-mist and pine-sap wards while slow poison-cleansing elixirs outlast burst attackers.",
+        "canonical_dao": "tao_hoa",
+        "dao_facet": "Sinh Cơ (Spark of Life)",
+        "ways_unlocked": [
+          "tao_hoa"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "hua_thanh_dao",
+          "b": "dam_tung_lai",
+          "kind": "friend",
+          "s": 65,
+          "note": "Sect Head Đàm Tùng Lại has leaned on Hứa Thanh Đào's calm counsel since before he took the seat in 900; she alone knows how heavily the loss of the Cold Ford weighs on his sleep."
+        },
+        {
+          "a": "hua_thanh_dao",
+          "b": "bo_hanh_lam",
+          "kind": "friend",
+          "s": 55,
+          "note": "Pill Room Master Bồ Hạnh Lâm brings tricky furnace ratios to her peach cloister whenever two hundred memorized recipes fail to reconcile a stubborn root."
+        },
+        {
+          "a": "hua_thanh_dao",
+          "b": "vi_thanh_am",
+          "kind": "friend",
+          "s": 50,
+          "note": "Leaves candied peach petals and calm sleep-sachets on young heir Vi Thanh Âm's desk whenever palace elders push the twelfth-layer canon too hard."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Refuses to treat alchemy as meek housekeeping; challenges boastful youths to keep pace with her nine-turn elixir condensation or gather living mist-dew at dawn without bruising a single petal.",
+        "trust_threshold": "Only when someone brings pure spring water without asking for longevity pills and notices the slight tiredness behind her amused smile does she lead them to the scarred mountain spirit-vein.",
+        "dao_lu_hook": "Has watched centuries bloom and fade around her cloister; seeks a steady partner whose devotion grows like old pine rings — patient enough to heal what is withered beside her."
+      },
+      "portraits": {
+        "base": {
+          "key": "hua_thanh_dao",
+          "phase": "base",
+          "sex": "f",
+          "age": 31,
+          "dress": "x:tung_dao",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "Beneath ancient flowering peach trees overhanging a pine-misted terrace of Tùng Đào Cung at morning, the ageless Grand Alchemist cradles a glowing jade-and-bronze elixir censer as pale pink blossoms and emerald Wood-qi mist drift around her sleeves.",
+          "subject": "The moment: standing gracefully beneath ancient gnarled pine and flowering peach boughs on a misty morning terrace of Tùng Đào Cung, she cradles a warm jade-and-bronze spirit censer in her palms and greets the viewer with gentle, knowing amusement. Face: a luminously ageless, warm East Asian woman's face appearing thirty-one, smooth honey-ivory skin, soft expressive moss-hazel eyes crinkling gently with unhurried kindness, delicately arched dark brows, straight gentle nose, and warm softly smiling lips holding three centuries of quiet patience. Hair: long lustrous dark-brown-black hair braided loosely along one side and coiled softly at the crown, tucked with fresh pale-pink peach blossoms and a carved deep-green pine-jade hairpin. Body: graceful, unhurried, softly poised with the natural ease of living forest growth. Clothing: a Tùng Đào Cung grand elder's splendid layered spirit-silk — flowing deep pine-green silk over-robe draped above cream and pale-peach inner robes with three crossed collars intricately embroidered in pale-gold and jade thread with sweeping pine needles and peach blossoms, wide flowing sleeves edged with faint natural pine-sap sheen along the cuff; a needle-green silk sash hung with a luminous green-jade elder seal and tiny medicine-gourd charm. Hands and objects: warm graceful hands cradling a refined carved jade-and-bronze lotus elixir censer whose perforated lid emits curls of fragrant pale-emerald and rose-gold mist (purely ornamental patterns, no text). Power: a serene, abundant Nascent Soul aura of vibrant emerald Wood qi and drifting pale-blue Water-dew motes weaves gently through the falling peach petals around her shoulders. Background: blurred ancient dark-green pines, blossoming pink peach branches, and mossy temple eaves of Tùng Đào Cung dissolving into sunlit mountain mist. Light: soft golden-emerald morning spirit-light from the upper left illuminating the translucent peach petals and her warm eyes, gentle sunlit rim along her pine-green silk. Expression: gentle, amused, deeply compassionate yet carrying a quiet ancient vow beneath her effortless warmth."
+        }
+      },
+      "l10n_en": {
+        "name": "Hứa Thanh Đào",
+        "gloss": "Green Peach-Bough — spring sap turning ancient bark to blossom",
+        "role": "Ageless Pine-Elixir & Peach-Blossom Grand Alchemist of Tùng Đào Cung; tends the ancient Spirit-Peach Cloister while seeking a cure for a withered mountain spirit-vein",
+        "appearance": "Ageless and warmly radiant at a glance of thirty-one, with luminous honey-ivory skin, soft moss-hazel eyes crinkling easily with amused kindness, dark hair braided loosely with fresh peach-blossom sprigs and a carved green-pine jade hairpin, and faint evergreen sap-stains tucked neatly along the hem of her wide pine-green silk sleeves.",
+        "wants": "To coax full spring life back into the scarred root-veins along Tùng Đào Cung's northern border before her own three-hundred-year oath expires — and to share peach-blossom tea with someone unhurried enough to watch one seed sprout.",
+        "secret": "Three hundred years ago she swore an unrecorded blood-vow beside the dying root of a scarred border spirit-vein after an early furnace error blistered its sap; every elixir she distills without rest feeds one drop of her own Nascent Soul wood-essence back into that hidden root."
+      },
+      "l10n_vi": {
+        "name": "Hứa Thanh Đào",
+        "gloss": "Cành Đào Xanh — nhựa xuân hóa vỏ cổ thụ thành hoa nở",
+        "role": "Đại Đan Sư Tùng Đào bất lão của Tùng Đào Cung; trông coi Cổ Viện Linh Đào trong khi âm thầm tìm phương thuốc hồi sinh một linh mạch núi khô héo",
+        "appearance": "Trẻ trung rạng rỡ như mới ba mươi mốt tuổi dù trải qua trăm năm, làn da ngà mật ấm áp, đôi mắt nâu rêu dịu dàng hay cong lên nét cười khoan hậu, tóc đen nhánh tết lỏng điểm vài nhành hoa đào tươi cùng trâm ngọc tùng xanh, nơi gấu tay áo lụa xanh tùng rộng còn vương vệt nhựa cây thanh khiết.",
+        "wants": "Đánh thức sinh cơ cho đoạn linh mạch mang sẹo dọc biên ải phía bắc Tùng Đào Cung trước khi lời thề ba trăm năm cạn hạn — và cùng một người đủ kiên nhẫn thưởng trà hoa đào ngắm một hạt mầm nảy chồi.",
+        "secret": "Ba trăm năm trước nàng từng lập huyết thệ không ghi sổ bên gốc linh mạch bị thương vì một lần sai lửa lò; từ đó mỗi mẻ linh đan luyện thành đều âm thầm chắt một giọt mộc nguyên Nguyên Anh của chính nàng trả lại vào mạch ngầm ấy."
+      }
+    },
+    {
+      "person": {
+        "key": "tieu_lac_anh",
+        "name": "Tiêu Lạc Anh",
+        "name_han": "蕭落英",
+        "gloss": "Falling Sunset Petals — swift crimson blade across the evening clouds",
+        "sex": "F",
+        "born": 1092,
+        "alive": true,
+        "sect": "lac_ha",
+        "rank": "chan_truyen",
+        "role": "Sunset-Edge Sword Duelist & Pavilion Strategist of Lạc Hà Tông; commands the mountain seat's Crimson-Sash flying patrol and drills border champions",
+        "realm": "ket_dan",
+        "stage": 2,
+        "home": 558,
+        "birthplace": 72,
+        "master": "canh_truong_thien",
+        "traits": {
+          "personality": [
+            "Brave",
+            "Arrogant",
+            "Honest"
+          ],
+          "calling": "Duelist",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "sect_raised",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "sword_heart"
+          ],
+          "lifestyle": "duel_seeker",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Striking, athletic, and vivid as evening clouds in dusk-violet and sunset-crimson silk bound tightly with a bold scarlet sash, with bright fearless phoenix-tail eyes, sleek raven hair swept into a high martial ponytail pinned with a gold cloud-crest, and a narrow faint blade-nick across her left collarbone left unhidden by her collar.",
+        "wants": "To keep Lạc Hà Tông's sword edge razor-keen after the move up the mountain so merchant prosperity never turns the sect soft — and to trade honest full-force strokes with an opponent who never pulls a blow.",
+        "secret": "She secretly fears she relies too much on reckless forward momentum to mask a childhood injury along her lower meridian from the old Cô Vụ Đảo sea-raids, and refuses to let anyone stand directly at her left shoulder in formation unless she trusts them with her life."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "hoa": 76,
+            "kim": 66,
+            "tho": 52
+          },
+          "variants": {}
+        },
+        "archetype": "kiem_tu",
+        "stage": 2,
+        "main": {
+          "tech": "sunset-cloud-canon",
+          "layer": 10
+        },
+        "aux": [
+          {
+            "tech": "hundred-blades-canon",
+            "layer": 8
+          },
+          {
+            "tech": "long-sky-one-colour",
+            "layer": 8
+          }
+        ],
+        "gear": [
+          {
+            "base": "phi_kiem",
+            "grade": 3,
+            "element": "hoa"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "hoa"
+          },
+          {
+            "base": "nhan",
+            "grade": 3,
+            "element": "kim"
+          }
+        ],
+        "skills": {
+          "tran_phap": 3
+        },
+        "thien_phu": {
+          "ngo_tinh": 78,
+          "can_cot": 74,
+          "than_hon": 70,
+          "khi_van": 72,
+          "dao_tam": 78,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "hoa",
+          "targets": [
+            695,
+            700,
+            8998,
+            2219,
+            2494,
+            2511
+          ]
+        },
+        "note": "Explodes across the sparring terrace in cascading Sunset-Edge sword arcs, breaking hesitant guards before they can settle into defense.",
+        "canonical_dao": "kiem",
+        "dao_facet": "Kiếm Ý (Sword Intent)",
+        "ways_unlocked": [
+          "kiem"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "tieu_lac_anh",
+          "b": "canh_truong_thien",
+          "kind": "master",
+          "s": 65,
+          "note": "Old War Elder Cảnh Trường Thiên tempered Tiêu Lạc Anh in the Geese Hall drills; she still stands straighter than anyone at Lạc Hà whenever he inspects her sword-line."
+        },
+        {
+          "a": "tieu_lac_anh",
+          "b": "to_van_chieu",
+          "kind": "friend",
+          "s": 50,
+          "note": "Sect Head Tô Vãn Chiếu trusts Lạc Anh's bold patrols to guard the mountain trails while merchant caravans climb Vân Kiều Trận, teasing her about torn crimson sashes."
+        },
+        {
+          "a": "tieu_lac_anh",
+          "b": "hach_anh_ha",
+          "kind": "rival",
+          "s": 45,
+          "note": "First Disciple Hách Ánh Hà prefers polite vassal diplomacy while Lạc Anh settles arguments with drawn steel; every time Ánh Hà returns from tour they spar until sunset."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Cannot stand polite bows without steel behind them; draws her crimson-tasseled flying sword on sight of a worthy challenger and demands they strike back without holding half a breath.",
+        "trust_threshold": "Only an opponent who meets her storm head-on, refuses to step back, and catches her slight hesitation on the third left-side pivot earns an invitation to drink sunset-peach wine on the ridge.",
+        "dao_lu_hook": "Wants no gilded cage or meek admirer; seeks a fierce blade-companion who fights shoulder-to-shoulder at her blind left flank and laughs with her as the evening clouds catch fire."
+      },
+      "portraits": {
+        "base": {
+          "key": "tieu_lac_anh",
+          "phase": "base",
+          "sex": "f",
+          "age": 26,
+          "dress": "x:lac_ha",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "High on a wind-swept cliff terrace of Lạc Hà Tông as the western sky blazes crimson and violet, the Sunset-Edge Sword Duelist levels her burning gold-hilted sword with her bold crimson sash flying behind her, bright fierce eyes daring the viewer to strike back.",
+          "subject": "The moment: standing fearless on an open mountain cliff terrace at blazing sunset, wind whipping her crimson sash and dark hair aside, she rests her hand on a drawn crimson-gold flying sword angled across her hip and challenges the viewer with proud, sparkling intensity. Face: a bold, radiant, finely boned East Asian woman's face appearing twenty-six, sun-kissed warm ivory skin, high cheekbones, sharp fearless dark phoenix-tail eyes, slanted decisive brows, straight proud nose, and full expressive lips parted in a daring half-smile. Hair: long glossy raven-black hair gathered high in a sweeping martial half-ponytail crowned with a sleek gold sunset-cloud clasp and two slim red-bronze hairpins, loose wind-tossed strands whipping across her cheek. Body: lithe, athletic, razor-balanced in a duelist's open stance, collarbone catching dusk light where a faint pale hairline blade-nick peeks just above her inner collar. Clothing: a Core Formation sword duelist's splendid Lạc Hà layered spirit-silk — a tailored dusk-violet brocade jacket with wide cut-back sleeves shading into glowing sunset crimson-orange along the flowing lower robes, three crossed collars edged cleanly in spun gold cloud-scrolls, bound securely at the waist with a broad bold crimson silk sash hung with a red-gold sword-talisman ring. Hands and objects: agile firm hands; her right hand grips the ornate bronze-and-gold hilt of a slim gleaming spirit sword whose blade reflects sunset flame, while a fiery crimson-gold silk tassel streams cleanly from its pommel (completely plain blade, no writing or characters). Power: a vibrant Core Formation aura of blazing sunset-orange Fire qi and razor-sharp pale-gold Metal sparks streaks outward from her blade edge and swirling sash. Background: blurred towering red-gold mountain cliffs of Lạc Hà Tông, distant drifting cloud-bridges, and a dramatic twilight sky lit crimson and violet. Light: brilliant warm crimson-gold sunset light from the upper left igniting her blade, gold hair clasp, and fierce bright eyes, cool violet twilight rim along her back shoulder. Expression: bold, proud, fearless and exhilarating — the unmistakable smile of a woman who only respects those who never flinch."
+        }
+      },
+      "l10n_en": {
+        "name": "Tiêu Lạc Anh",
+        "gloss": "Falling Sunset Petals — swift crimson blade across the evening clouds",
+        "role": "Sunset-Edge Sword Duelist & Pavilion Strategist of Lạc Hà Tông; commands the mountain seat's Crimson-Sash flying patrol and drills border champions",
+        "appearance": "Striking, athletic, and vivid as evening clouds in dusk-violet and sunset-crimson silk bound tightly with a bold scarlet sash, with bright fearless phoenix-tail eyes, sleek raven hair swept into a high martial ponytail pinned with a gold cloud-crest, and a narrow faint blade-nick across her left collarbone left unhidden by her collar.",
+        "wants": "To keep Lạc Hà Tông's sword edge razor-keen after the move up the mountain so merchant prosperity never turns the sect soft — and to trade honest full-force strokes with an opponent who never pulls a blow.",
+        "secret": "She secretly fears she relies too much on reckless forward momentum to mask a childhood injury along her lower meridian from the old Cô Vụ Đảo sea-raids, and refuses to let anyone stand directly at her left shoulder in formation unless she trusts them with her life."
+      },
+      "l10n_vi": {
+        "name": "Tiêu Lạc Anh",
+        "gloss": "Cánh Hoa Ráng Chiều — đường kiếm đỏ thắm lướt qua mây hoàng hôn",
+        "role": "Kiếm Khách Ráng Chiều kiêm Sách Lược Các của Lạc Hà Tông; thống lĩnh đội tuần tiễu Dải Đỏ nơi sơn môn mới và rèn giũa các đệ tử biên trấn",
+        "appearance": "Sắc sảo, khỏe khoắn và rực rỡ như ráng chiều trong lụa tím hoàng hôn pha đỏ son thắt gọn bằng dải lụa đỏ thắm nổi bật, đôi mắt phượng sáng rực không biết sợ, mái tóc đen mượt buộc cao kiểu võ giả cài trâm mây vàng, nơi xương quai xanh bên trái vẫn để lộ một vết sẹo kiếm mảnh nhạt màu.",
+        "wants": "Giữ cho mũi kiếm Lạc Hà Tông sắc bén sau ngày dời núi để sự giàu sang thương buôn không làm môn hạ mềm yếu — và được giao phong sòng phẳng hết sức với một đối thủ không bao giờ nương tay.",
+        "secret": "Nàng thầm lo mình quá ỷ vào thế tiến công liều lĩnh để che giấu vết thương kinh mạch thuở nhỏ từ trận hải tặc Cô Vụ Đảo xưa, và tuyệt đối không để bất kỳ ai đứng sát phía vai trái mình trong trận thế nếu chưa phó thác sinh tử."
+      }
+    },
+    {
+      "person": {
+        "key": "tham_tich_vu",
+        "name": "Thẩm Tịch Vũ",
+        "name_han": "沈寂雨",
+        "gloss": "Hushed Rain — silver eaves-dropper listening behind a bamboo umbrella",
+        "sex": "F",
+        "born": 1086,
+        "alive": true,
+        "sect": "thinh_vu",
+        "rank": "truong_lao",
+        "role": "Enigmatic Rain-Screen Intelligence Mistress of Thính Vũ Lâu; runs southern inn cipher networks from behind a spotted-bamboo oiled umbrella",
+        "realm": "ket_dan",
+        "stage": 1,
+        "home": 874,
+        "birthplace": 42,
+        "master": "nhiep_vo_thanh",
+        "traits": {
+          "personality": [
+            "Cautious",
+            "Calm",
+            "Loyal"
+          ],
+          "calling": "Schemer",
+          "fate_given": [],
+          "gained": [
+            "Oath-bound"
+          ],
+          "upbringing": "war_orphan",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "array_bound"
+          ],
+          "lifestyle": "chronicler",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Slender, coolly alluring, and veiled in mist-grey and midnight-black rain-silk under a spotted-bamboo oiled umbrella, with silken low-toned poise, long narrow night-dark eyes that miss nothing, jet hair pinned neatly with twin silver raindrop pins, and a tiny clapperless bronze rain-bell hanging silently from her umbrella rib.",
+        "wants": "To weave Thính Vũ Lâu's intelligence network tight enough that no hidden raid ever catches the powerless unaware again — while keeping her remaining kin safe outside the Tower's harsh Night Rain Edict.",
+        "secret": "Her true clan was shattered decades ago in border purges before Nhiếp Vô Thanh took her in; she maintains a secret second ledger hidden inside hollow bamboo umbrella ribs, funneling warning notes and silver coin to her ruined family's surviving grandchildren in Thu Trì Thành."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 76
+          },
+          "variants": {
+            "am": 64
+          }
+        },
+        "archetype": "phap_tu",
+        "stage": 1,
+        "main": {
+          "tech": "thunder-in-the-rain-canon",
+          "layer": 9
+        },
+        "aux": [
+          {
+            "tech": "listening-rain-sutra",
+            "layer": 8
+          },
+          {
+            "tech": "am_anh_bi_thuat",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "cham",
+            "grade": 3,
+            "element": "am"
+          },
+          {
+            "base": "chuong",
+            "grade": 3,
+            "element": "thuy"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "tran_phap": 5
+        },
+        "thien_phu": {
+          "ngo_tinh": 84,
+          "can_cot": 58,
+          "than_hon": 80,
+          "khi_van": 66,
+          "dao_tam": 78,
+          "mi_luc": 86
+        },
+        "tree": {
+          "start": "thuy",
+          "targets": [
+            740,
+            744,
+            748,
+            9003,
+            5390,
+            5456
+          ]
+        },
+        "note": "Reads every opponent's tempo through rain-screen wards, deflecting openings with umbrella-concealed needles before striking from shadow.",
+        "canonical_dao": "tan_parasol",
+        "dao_facet": "Khai Tán (Open Canopy)",
+        "ways_unlocked": [
+          "tan_parasol"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "tham_tich_vu",
+          "b": "nhiep_vo_thanh",
+          "kind": "master",
+          "s": 60,
+          "note": "Hall of Echoes Mistress Nhiếp Vô Thanh raised Thẩm Tịch Vũ to sort truth from tavern gossip, though even Vô Thanh has never inspected the hollow bamboo ribs of Tịch Vũ's favorite umbrella."
+        },
+        {
+          "a": "tham_tich_vu",
+          "b": "manh_luu_ly",
+          "kind": "rival",
+          "s": 40,
+          "note": "Mạnh Lưu Ly's fierce ambition keeps Tịch Vũ wary; the two exchange silken smiles in the rain corridors while each silently weighs what the other knows."
+        },
+        {
+          "a": "tham_tich_vu",
+          "b": "hua_thanh_diem",
+          "kind": "friend",
+          "s": 50,
+          "note": "Envoy Hứa Thanh Diêm discreetly passes sealed inn-letters from Thu Trì Thành into Tịch Vũ's hand whenever she returns from southern circuits."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Answers blunt intimidation with a silken murmur and a sudden half-turn of her oiled-paper umbrella that leaves eavesdroppers questioning what they actually heard.",
+        "trust_threshold": "Only after a companion passes an unspoken loyalty test — keeping a family survivor safe without asking for payment or Tower secrets — does she tilt the umbrella back to show her unguarded eyes.",
+        "dao_lu_hook": "Trusts words last and deeds first; seeks a partner sharp enough to walk the rain-shadow beside her without betraying the vulnerable people she shields."
+      },
+      "portraits": {
+        "base": {
+          "key": "tham_tich_vu",
+          "phase": "base",
+          "sex": "f",
+          "age": 27,
+          "dress": "x:thinh_vu",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "On a lantern-slick rain bridge beneath the dark eaves of Thính Vũ Lâu at dusk, she tilts back a sleek black-and-silver oiled-paper umbrella just enough to meet the viewer's eyes with silken enigmatic poise, a tiny clapperless bronze rain-bell hanging still from one rib.",
+          "subject": "The moment: standing poised on a wet dark-stone courtyard bridge in falling evening rain, she tilts a tilted spotted-bamboo oiled-paper umbrella gracefully over one shoulder and gazes out from beneath its shadow with enigmatic, silken composure. Face: a delicately alluring, refined East Asian woman's face appearing twenty-seven, cool moon-pale skin, fine level brows, long narrow velvety-dark eyes veiled in quiet watchfulness, small straight nose, and softly painted plum-rose lips curved in a faint unreadable half-smile. Hair: glossy jet-black hair swept sleekly into an intricate low chignon pinned with paired silver raindrop needles and a thin black jade hair-stick, a single damp dark tendril resting along her pale neck. Body: slender, willow-graceful, shoulders calm and motionless beneath falling rain. Clothing: a Core Formation intelligence mistress's refined Thính Vũ silk — sleek charcoal-grey and midnight-black layered robes beneath a flowing translucent black oiled-silk rain mantle whose wide sleeves shimmer softly with silver rain-thread embroidery along three high crossed collars; a narrow black-and-silver sash carrying a small dark-iron Tower pass seal. Hands and objects: slender pale hands; her right hand holds the polished spotted-bamboo handle of a sleek dark-slate oiled-paper umbrella — a tiny clapperless bronze rain-bell hangs silently from its lower rib — while her left fingers conceal a hairline silver shadow-needle tucked gracefully along her sleeve edge (umbrella canopy completely plain without writing). Power: subtle, hypnotic Core Formation wisps of dark-violet Shadow qi and silver-blue Water-rain droplets circle softly beneath the umbrella rim, deflecting falling rain in quiet arcs. Background: blurred black-tiled eaves of Thính Vũ Lâu, falling silver rain streaks, and distant pale-amber inn lanterns glowing through mist. Light: cool silver twilight from the upper left glinting along her wet umbrella rim and silver hairpins, soft amber lantern bounce warming one cheekbone. Expression: silken, enigmatic, watchful and fiercely protective beneath serene shadow — the gaze of a woman whose loyalty runs far deeper than her velvet voice."
+        }
+      },
+      "l10n_en": {
+        "name": "Thẩm Tịch Vũ",
+        "gloss": "Hushed Rain — silver eaves-dropper listening behind a bamboo umbrella",
+        "role": "Enigmatic Rain-Screen Intelligence Mistress of Thính Vũ Lâu; runs southern inn cipher networks from behind a spotted-bamboo oiled umbrella",
+        "appearance": "Slender, coolly alluring, and veiled in mist-grey and midnight-black rain-silk under a spotted-bamboo oiled umbrella, with silken low-toned poise, long narrow night-dark eyes that miss nothing, jet hair pinned neatly with twin silver raindrop pins, and a tiny clapperless bronze rain-bell hanging silently from her umbrella rib.",
+        "wants": "To weave Thính Vũ Lâu's intelligence network tight enough that no hidden raid ever catches the powerless unaware again — while keeping her remaining kin safe outside the Tower's harsh Night Rain Edict.",
+        "secret": "Her true clan was shattered decades ago in border purges before Nhiếp Vô Thanh took her in; she maintains a secret second ledger hidden inside hollow bamboo umbrella ribs, funneling warning notes and silver coin to her ruined family's surviving grandchildren in Thu Trì Thành."
+      },
+      "l10n_vi": {
+        "name": "Thẩm Tịch Vũ",
+        "gloss": "Mưa Tĩnh Mịch — người nghe tin ẩn mình sau tán ô trúc đốm",
+        "role": "Mật Sứ Màn Mưa bí ẩn của Thính Vũ Lâu; điều hành mạng lưới ám hiệu nơi các quán trọ phương nam sau chiếc ô giấy dầu cán trúc đốm",
+        "appearance": "Mảnh mai, quyến rũ lạnh lùng và ẩn hiện trong lụa mưa xám sương pha đen mực dưới tán ô giấy dầu cán trúc đốm, phong thái trầm nhẹ như tơ, đôi mắt đen dài tinh tường không bỏ sót dấu vết nào, tóc đen mượt vấn gọn bằng đôi trâm bạc giọt mưa, từ nan ô treo lặng lẽ một chiếc chuông mưa đồng nhỏ không lưỡi.",
+        "wants": "Dệt mạng lưới tình báo của Thính Vũ Lâu đủ chặt để không một cuộc tập kích ngầm nào kịp đánh úp kẻ yếu — đồng thời giữ cho huyết mạch còn sót lại của gia tộc được bình an ngoài vòng Mệnh Lệnh Mưa Đêm khắc nghiệt.",
+        "secret": "Gia tộc thật của nàng từng tan tác trong cuộc thanh trừng biên giới nhiều thập kỷ trước khi Nhiếp Vô Thanh thu nhận; nàng giấu một cuốn sổ mật thứ hai trong rỗng nan trúc của chiếc ô, lén gửi tin báo nguy và ngân lượng cho con cháu sống sót tại Thu Trì Thành."
+      }
+    },
+    {
+      "person": {
+        "key": "lam_thuy_uyen",
+        "name": "Lâm Thúy Uyển",
+        "name_han": "林翠婉",
+        "gloss": "Jade-Orchid Grace — emerald canopy guiding wild wings and mountain beasts",
+        "sex": "F",
+        "born": 1095,
+        "alive": true,
+        "sect": "thuy_vi",
+        "rank": "chan_truyen",
+        "role": "Jade-Orchid Spirit Beast Sovereign of Thúy Vi Tông; raises mist-leopards and emerald mountain cranes while guarding the inner beast sanctuaries",
+        "realm": "ket_dan",
+        "stage": 1,
+        "home": 1110,
+        "birthplace": 1,
+        "master": "cu_thuy_bach",
+        "traits": {
+          "personality": [
+            "Honest",
+            "Brave",
+            "Stubborn"
+          ],
+          "calling": "Beast tamer",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "wild_raised",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "keen_soul",
+              "tier": 1
+            }
+          ],
+          "path": [
+            "beast_bonded"
+          ],
+          "lifestyle": "hunter",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Radiant, supple, and mountain-graceful in flowing emerald-and-jade spirit-silk patterned with silver-veined orchids, with bright clear forest-amber eyes, glossy dark chestnut-black hair looped high with a carved jade-orchid hairpin and tiny silver beast-bell, and pale claw-scar threads across her forearm beneath her sleeve.",
+        "wants": "To keep Thúy Vi Tông's wild spirit-beast packs free from forced pill-collar enslavement — and to meet someone whose scent makes her notoriously wary mist-leopard step closer instead of baring teeth.",
+        "secret": "She secretly loosens or alters the obedience-seals on wounded wild spirit beasts brought to the sect's lower cages, letting recovered cubs slip back into Thanh Loan Lĩnh's mist valleys while telling the Furnace Hall they vanished in mountain fog."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "moc": 78
+          },
+          "variants": {
+            "phong": 68
+          }
+        },
+        "archetype": "linh_thuc_su",
+        "stage": 1,
+        "main": {
+          "tech": "emerald-haze-canon",
+          "layer": 9
+        },
+        "aux": [
+          {
+            "tech": "haze-walk",
+            "layer": 8
+          },
+          {
+            "tech": "crane-bond-rite",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "chuong",
+            "grade": 3,
+            "element": "moc"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 3,
+            "element": "moc"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "phong"
+          }
+        ],
+        "skills": {
+          "linh_thuc": 6
+        },
+        "thien_phu": {
+          "ngo_tinh": 76,
+          "can_cot": 72,
+          "than_hon": 78,
+          "khi_van": 74,
+          "dao_tam": 74,
+          "mi_luc": 85
+        },
+        "tree": {
+          "start": "moc",
+          "targets": [
+            788,
+            790,
+            6299,
+            6300,
+            6103,
+            9002
+          ]
+        },
+        "note": "Rides wind-mists alongside spirit-beast packs, calling emerald-haze gusts and silver-bell bonds that outflank static formations.",
+        "canonical_dao": "thu",
+        "dao_facet": "Linh Khế (Spirit Bond)",
+        "ways_unlocked": [
+          "thu"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "lam_thuy_uyen",
+          "b": "cu_thuy_bach",
+          "kind": "master",
+          "s": 60,
+          "note": "Grand Elder Cù Thúy Bách taught her the old ridge-calls on the Cliff Hall pines before Ngu Lam Sơn brought the sect down into the valley."
+        },
+        {
+          "a": "lam_thuy_uyen",
+          "b": "lo_da_huong",
+          "kind": "friend",
+          "s": 55,
+          "note": "Visits Ngân Điêu Đài every spring to exchange silver-marten breeding pairs and pine-resin salves with yard keeper Lô Dã Hương."
+        },
+        {
+          "a": "lam_thuy_uyen",
+          "b": "thieu_thanh_dai",
+          "kind": "rival",
+          "s": 35,
+          "note": "Argues briskly with heir Thiệu Thanh Đài whenever wild beasts trample outer herb plots, though both stand shoulder-to-shoulder if mountain bandits threaten either valley."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Flatters no one and ignores sect pedigrees; judges every newcomer first by how wild spirit beasts react to their breath and steadiness, daring braggarts to keep pace with her ridge-stride.",
+        "trust_threshold": "Only after a visitor helps tend an untamed spirit beast without drawing a restraint seal — and proves clean-hearted under her emerald crane's gaze — does she share her secret sanctuary trail.",
+        "dao_lu_hook": "Refuses calculated alliances; seeks an honest, sun-clear partner whom her wild beasts accept at once and who walks beside her beneath open mountain canopies."
+      },
+      "portraits": {
+        "base": {
+          "key": "lam_thuy_uyen",
+          "phase": "base",
+          "sex": "f",
+          "age": 25,
+          "dress": "x:thuy_vi",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "On a sunlit emerald mountain outcrop of Thúy Vi Tông veiled in drifting valley haze, the Jade-Orchid Spirit Beast Sovereign lifts a small carved green-jade beast-bell beside a perched emerald-plumed mountain crane, watching the viewer with candid appraising warmth.",
+          "subject": "The moment: standing poised on a mossy sunlit cliff ledge overlooking misty emerald forest ridges of Thúy Vi Tông, she raises a small carved jade-and-silver spirit beast-bell lightly beside her cheek while a slender pale-emerald mountain crane perches calmly behind her shoulder, watching the viewer with candid, spirited warmth. Face: a vibrant, naturally radiant East Asian woman's face appearing twenty-five, clear warm ivory skin kissed lightly by mountain sun, bright expressive forest-amber eyes full of instinct and honesty, clean arched dark brows, straight delicate nose, and an unforced candid half-smile. Hair: thick lustrous dark-brown-black hair braided smoothly along the crown and tumbling half-loose down her back, fastened with an intricate carved emerald-jade orchid hairpin hung with a tiny silver chime. Body: supple, tall, mountain-lithe with effortless athletic grace. Clothing: a Core Formation beast sovereign's splendid Thúy Vi silk — flowing layered emerald-green and sage-jade spirit-silk robes over pale spring-green inner collars embroidered in pale-gold thread with curling orchid vines and mountain cloud-scrolls, sleeves neatly gathered at the forearms with braided jade-and-gold cuffs; a woven green-silk sash bearing a carved jade spirit-beast crest. Hands and objects: nimble, steady hands; her right hand lifts a small antique jade-and-bronze beast-calling bell on a braided emerald cord, while her left wrist rests lightly against an ornate pale-jade animal talisman hanging at her sash (purely natural vine patterns, no writing). Power: vivid Core Formation wisps of fresh emerald Wood qi and drifting pale-cyan Wind-haze motes swirl playfully around the bell and the perched crane's emerald wingtips. Background: blurred mossy karst spires, towering emerald mountain forests, and sunlit valley mist drifting below Thúy Vi Tông. Light: warm golden-emerald afternoon sunlight from the upper left catching her amber eyes, jade orchid hairpin, and the iridescent crane feathers, cool misty rim along her shoulder. Expression: candid, vibrant, proud and keenly perceptive — the gaze of a beast-sovereign who trusts instinct over fine speeches."
+        }
+      },
+      "l10n_en": {
+        "name": "Lâm Thúy Uyển",
+        "gloss": "Jade-Orchid Grace — emerald canopy guiding wild wings and mountain beasts",
+        "role": "Jade-Orchid Spirit Beast Sovereign of Thúy Vi Tông; raises mist-leopards and emerald mountain cranes while guarding the inner beast sanctuaries",
+        "appearance": "Radiant, supple, and mountain-graceful in flowing emerald-and-jade spirit-silk patterned with silver-veined orchids, with bright clear forest-amber eyes, glossy dark chestnut-black hair looped high with a carved jade-orchid hairpin and tiny silver beast-bell, and pale claw-scar threads across her forearm beneath her sleeve.",
+        "wants": "To keep Thúy Vi Tông's wild spirit-beast packs free from forced pill-collar enslavement — and to meet someone whose scent makes her notoriously wary mist-leopard step closer instead of baring teeth.",
+        "secret": "She secretly loosens or alters the obedience-seals on wounded wild spirit beasts brought to the sect's lower cages, letting recovered cubs slip back into Thanh Loan Lĩnh's mist valleys while telling the Furnace Hall they vanished in mountain fog."
+      },
+      "l10n_vi": {
+        "name": "Lâm Thúy Uyển",
+        "gloss": "Lan Biếc Thanh Nhã — tán ngọc dẫn lối linh thú và hạc núi hoang dã",
+        "role": "Ngự Thú Sư Thúy Lan của Thúy Vi Tông; nuôi dưỡng báo sương và thanh hạc núi cao đồng thời trấn giữ thung lũng linh thú nội môn",
+        "appearance": "Rạng rỡ, uyển chuyển và thanh thoát giữa núi rừng trong lụa xanh ngọc bích thêu lan chỉ bạc, đôi mắt hổ phách rừng xanh trong veo tinh anh, mái tóc nâu đen óng ả búi nửa đầu cài trâm ngọc lan xanh kèm chuông bạc nhỏ, dưới cổ tay áo còn vương vài vết sẹo vuốt thú nhạt màu.",
+        "wants": "Giữ cho bầy linh thú của Thúy Vi Tông không bị xiềng xích bằng đan hoàn cưỡng ép — và gặp được một người mang khí tức khiến con báo sương đa nghi nhất của nàng tự bước lại gần thay vì nhe nanh.",
+        "secret": "Nàng âm thầm nới lỏng hoặc sửa ấn chế ngự trên những linh thú bị thương đưa về lồng hạ viện, thả các con non đã lành lặn trở về khe sương Thanh Loan Lĩnh rồi báo với Lô Đường rằng chúng đã lạc mất giữa sương núi."
+      }
+    },
+    {
+      "person": {
+        "key": "ngu_tich_nguyet",
+        "name": "Ngu Tịch Nguyệt",
+        "name_han": "虞惜月",
+        "gloss": "Cherished Moon-Hush — silver mirror holding starlight and quiet tides",
+        "sex": "F",
+        "born": 1104,
+        "alive": true,
+        "sect": "ham_nguyet",
+        "rank": "truong_lao",
+        "role": "Moon-Pavilion Astronomer & Silver-Mirror Mistress of Hàm Nguyệt Trang; calculates nocturnal tide-arrays over Hạo Nguyệt Hồ that turn ambushes in a single breath",
+        "realm": "ket_dan",
+        "stage": 0,
+        "home": 260,
+        "birthplace": 8,
+        "master": "kieu_nguyet_chau",
+        "traits": {
+          "personality": [
+            "Calm",
+            "Cautious",
+            "Forgiving"
+          ],
+          "calling": "Formation master",
+          "fate_given": [
+            "Spirit-eyed"
+          ],
+          "gained": [],
+          "upbringing": "sect_raised",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "array_bound"
+          ],
+          "lifestyle": "go_player",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Ethereal, dreamy, and moon-pale in evening-blue and pearl-silver silk draped with a soft white sealskin collar, with luminous silver-dark eyes that often drift upward toward faint twilight stars before snapping razor-sharp onto the array board, long black hair bound with pearl-beaded silver pins, and a polished palm-sized silver moon-mirror carried at her ribboned wrist.",
+        "wants": "To chart the shifting underground moon-tide links beneath Hạo Nguyệt Hồ so Hàm Nguyệt Trang stays indispensable to Tùng Đào Cung without surrendering its quiet independence.",
+        "secret": "Her Spirit-eyed sight lets her notice hairline cracks forming in the pearl-bed tide arrays months before elder diviners admit it; at night she secretly recalculates the array nodes in silver dust on her pavilion roof, worried her mistress Kiều Nguyệt Châu will force an overly risky expansion before the veins stabilize."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 76
+          },
+          "variants": {
+            "quang": 62
+          }
+        },
+        "archetype": "tran_su",
+        "stage": 0,
+        "main": {
+          "tech": "moon-holding-scripture",
+          "layer": 9
+        },
+        "aux": [
+          {
+            "tech": "still-water-mirror-canon",
+            "layer": 8
+          },
+          {
+            "tech": "star-lake-mirror",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "kinh",
+            "grade": 3,
+            "element": "quang"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 3,
+            "element": "thuy"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "tran_phap": 6
+        },
+        "thien_phu": {
+          "ngo_tinh": 86,
+          "can_cot": 56,
+          "than_hon": 82,
+          "khi_van": 70,
+          "dao_tam": 74,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "thuy",
+          "targets": [
+            744,
+            748,
+            750,
+            9003,
+            5390,
+            5456
+          ]
+        },
+        "note": "Reads the arc of incoming blows in her silver moon-mirror and pivots Water-Light array nodes in a single breath to turn defeat into encirclement.",
+        "canonical_dao": "thai_am",
+        "dao_facet": "Nguyệt Quang (Moonlight)",
+        "ways_unlocked": [
+          "thai_am"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "ngu_tich_nguyet",
+          "b": "kieu_nguyet_chau",
+          "kind": "master",
+          "s": 60,
+          "note": "Mistress Kiều Nguyệt Châu relies on Tịch Nguyệt's star-tide calculations to time every pearl harvest and secret false-moon projection over the lake."
+        },
+        {
+          "a": "ngu_tich_nguyet",
+          "b": "lam_ham_suong",
+          "kind": "friend",
+          "s": 55,
+          "note": "Often sits with chosen heir Lam Hàm Sương on the stone pier after dusk, offering quiet advice on weathering senior lineage skepticism."
+        },
+        {
+          "a": "ngu_tich_nguyet",
+          "b": "muc_tiem_uyen",
+          "kind": "friend",
+          "s": 45,
+          "note": "Pool Keeper Mục Tiềm Uyên trusts her alone to adjust the false-moon mirrors when thick autumn fog settles across Hạo Nguyệt Hồ."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Seems half-lost in stargazing until a challenger steps onto a flawed array tile, then reverses the entire skirmish with one flick of her silver mirror and a quiet, apologetic smile.",
+        "trust_threshold": "Only when someone notices the sleepless star-dust smudges on her sleeve and sits quietly beside her rooftop calculations without rushing her answers does she hand them her spare silver lens.",
+        "dao_lu_hook": "Needs no noisy courtier; longs for an attentive partner who shares silent midnight lake-watches and catches her hand when her thoughts drift too far into the stars."
+      },
+      "portraits": {
+        "base": {
+          "key": "ngu_tich_nguyet",
+          "phase": "base",
+          "sex": "f",
+          "age": 24,
+          "dress": "x:ham_nguyet",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "On a moonlit lake pier of Hàm Nguyệt Trang above still silver water, the Moon-Pavilion Astronomer tilts a polished silver mirror-disc to catch starlight, her dreamy luminous eyes suddenly razor-clear as faint lunar array rings turn in the mist.",
+          "subject": "The moment: standing gracefully on a quiet pale-stone water pier above Hạo Nguyệt Hồ under bright moonlight, she tilts a round polished silver spirit-mirror lightly in her palms and gazes at the viewer with dreamy yet startlingly incisive calm. Face: a delicate, luminous, moon-pale East Asian woman's face appearing twenty-four, soft oval chin, translucent ivory skin, fine crescent brows, large serene dark-silver eyes holding both dreamy distance and star-sharp clarity, small straight nose, and soft rose-tinted lips. Hair: long silky blue-black hair gathered half-up in graceful loops adorned with strings of luminous lake pearls and twin silver crescent hairpins, loose wisps floating lightly in night mist. Body: slender, delicate, poised lightly as moonlit water. Clothing: a Core Formation astronomer's exquisite Hàm Nguyệt silk — flowing layered evening-blue and pearl-silver spirit-silk robes with three crossed collars stitched finely with silver moon-phases and rippling waves, draped with a soft pale silver-grey sealskin shoulder wrap; an evening-blue silk sash threaded with small round white pearls and a carved crescent-jade seal. Hands and objects: delicate pale hands; a strand of glowing lake pearls wraps neatly around her left wrist while both hands cradle a palm-sized antique silver-and-crystal moon mirror carved around its rim with concentric geometric lunar phases (purely geometric arcs, no writing or text). Power: a serene Core Formation aura of luminous pale-silver Light qi and translucent blue Water-tide rings orbits silently around the mirror and across the lake mist beneath her hem. Background: blurred still dark mirror-water of Hạo Nguyệt Hồ reflecting stars, distant lantern-lit moon pavilions, and drifting pearl-white night fog. Light: cool luminous moonlight from above and upper left sparkling off her silver mirror, pearl hairpins, and bright reflective eyes, soft water-bounce glow from below. Expression: dreamy, tranquil, luminously observant — the enchanting gaze of a stargazer who sees the turning point of a battle three breaths before anyone moves."
+        }
+      },
+      "l10n_en": {
+        "name": "Ngu Tịch Nguyệt",
+        "gloss": "Cherished Moon-Hush — silver mirror holding starlight and quiet tides",
+        "role": "Moon-Pavilion Astronomer & Silver-Mirror Mistress of Hàm Nguyệt Trang; calculates nocturnal tide-arrays over Hạo Nguyệt Hồ that turn ambushes in a single breath",
+        "appearance": "Ethereal, dreamy, and moon-pale in evening-blue and pearl-silver silk draped with a soft white sealskin collar, with luminous silver-dark eyes that often drift upward toward faint twilight stars before snapping razor-sharp onto the array board, long black hair bound with pearl-beaded silver pins, and a polished palm-sized silver moon-mirror carried at her ribboned wrist.",
+        "wants": "To chart the shifting underground moon-tide links beneath Hạo Nguyệt Hồ so Hàm Nguyệt Trang stays indispensable to Tùng Đào Cung without surrendering its quiet independence.",
+        "secret": "Her Spirit-eyed sight lets her notice hairline cracks forming in the pearl-bed tide arrays months before elder diviners admit it; at night she secretly recalculates the array nodes in silver dust on her pavilion roof, worried her mistress Kiều Nguyệt Châu will force an overly risky expansion before the veins stabilize."
+      },
+      "l10n_vi": {
+        "name": "Ngu Tịch Nguyệt",
+        "gloss": "Trăng Tĩnh Lặng — gương bạc giữ ánh sao và thủy triều êm",
+        "role": "Tinh Tượng Sư kiêm Chưởng Kính của Hàm Nguyệt Trang; tính toán thủy triều trận ban đêm trên Hạo Nguyệt Hồ giúp đảo ngược thế trận chỉ trong một nhịp thở",
+        "appearance": "Thanh thoát, mộng mị và trắng dịu như ánh trăng trong lụa xanh đêm pha bạc ngọc trai phủ khăn lông hải cẩu trắng mịn, đôi mắt đen ánh bạc thường mơ màng ngước nhìn sao trời trước khi chợt sắc lạnh trên bàn trận, tóc đen dài cài chuỗi trâm bạc đính ngọc trai, cổ tay buộc dải lụa giữ chiếc nguyệt kính bạc nhỏ.",
+        "wants": "Đo vẽ trọn vẹn các mạch thủy triều ngầm dưới đáy Hạo Nguyệt Hồ để Hàm Nguyệt Trang vẫn giữ được vị thế thiết yếu với Tùng Đào Cung mà không đánh mất sự tự chủ tĩnh lặng.",
+        "secret": "Thiên nhãn của nàng sớm nhìn ra những vết rạn mảnh nơi trận đáy hồ trân châu trước các trưởng lão bói toán nhiều tháng; ban đêm nàng vẫn lén dùng bụi bạc tính lại mắt trận trên mái các, lo tông chủ Kiều Nguyệt Châu sẽ mở rộng đàn trận quá vội khi linh mạch chưa ổn định."
+      }
+    },
+    {
+      "person": {
+        "key": "kim_ngoc_khe",
+        "name": "Kim Ngọc Khê",
+        "name_han": "金玉溪",
+        "gloss": "Golden-Jade Brook — clear-ringing abacus measuring heart as keenly as ore",
+        "sex": "F",
+        "born": 1162,
+        "alive": true,
+        "sect": "thien_bao",
+        "rank": "noi_mon",
+        "role": "Sharp-witted Golden-Abacus Auctioneer & Relic Appraiser of Thiên Bảo Trai at Vật Hoa Thị; spots forged spirit-jade in a heartbeat and brokers rare consignments",
+        "realm": "truc_co",
+        "stage": 2,
+        "home": 50,
+        "birthplace": 132,
+        "master": "phan_vat_hoa",
+        "traits": {
+          "personality": [
+            "Gregarious",
+            "Generous",
+            "Calm"
+          ],
+          "calling": "Merchant",
+          "fate_given": [],
+          "gained": [],
+          "upbringing": "village_born",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "perfect_foundation"
+          ],
+          "lifestyle": "collector",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Lively, polished, and disarmingly charming in sleek grey-silver and red-gold Thiên Bảo silk, with sparkling golden-hazel eyes, a quick mischievous dimple beside her left cheek when she spots a rigged bid, glossy black hair pinned with twin red-gold abacus-bead hairpins, and a palm-sized brass-and-jade abacus hung from her sash.",
+        "wants": "To build an honest appraisal hall inside Vật Hoa Thị where mountain folk are never cheated out of ancestral relics by slick auction syndicates.",
+        "secret": "Using quiet side-commissions earned from detecting high-realm forgeries, she secretly outbids predatory pawn-brokers on foreclosed village heirlooms and returns them anonymously to poor families along Khê Thanh Thôn."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "kim": 62,
+            "tho": 58
+          },
+          "variants": {}
+        },
+        "archetype": "phap_tu",
+        "stage": 2,
+        "main": {
+          "tech": "heaven-treasure-refining-canon",
+          "layer": 5
+        },
+        "aux": [
+          {
+            "tech": "appraisers-eye",
+            "layer": 5
+          },
+          {
+            "tech": "market-scale-breath",
+            "layer": 4
+          }
+        ],
+        "gear": [
+          {
+            "base": "an",
+            "grade": 2,
+            "element": "kim"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 2,
+            "element": "tho"
+          }
+        ],
+        "skills": {
+          "luyen_khi": 4
+        },
+        "thien_phu": {
+          "ngo_tinh": 80,
+          "can_cot": 60,
+          "than_hon": 72,
+          "khi_van": 82,
+          "dao_tam": 72,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "tho",
+          "targets": [
+            707,
+            713,
+            715,
+            3432
+          ]
+        },
+        "note": "Counters brute force with razor appraisal timing: reads flaws in rival artifacts and flips golden abacus seals at the exact moment their ward thins.",
+        "canonical_dao": "giam_thach",
+        "dao_facet": "Quan Mạch (Read the Vein)",
+        "ways_unlocked": [],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "kim_ngoc_khe",
+          "b": "phan_vat_hoa",
+          "kind": "master",
+          "s": 55,
+          "note": "Mistress Phan Vật Hoa quietly passes questionable high-tier consignments to Ngọc Khê's desk first, amused by how swiftly the brook-born girl spots fake spirit-vein polish."
+        },
+        {
+          "a": "kim_ngoc_khe",
+          "b": "phong_tu_gia",
+          "kind": "friend",
+          "s": 60,
+          "note": "Fellow floor appraiser Phòng Tứ Giá shares late-night noodle bowls with Ngọc Khê after seasonal auctions, splitting tips on incoming treasure lots."
+        },
+        {
+          "a": "kim_ngoc_khe",
+          "b": "tien_ngu_phan",
+          "kind": "rival",
+          "s": 35,
+          "note": "Auction Steward Tiền Ngũ Phân resents how often Ngọc Khê halts his high-interest surety seizures on technicalities — and suspects she buys back peasant heirlooms under false names."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Greets high-and-mighty cultivators with sparkling playful banter and a crisp flick of her golden abacus beads, immediately spotting whether their prized blade is borrowed or earned.",
+        "trust_threshold": "Only after a companion quietly helps return a pawned heirloom without expecting a finder's fee does she drop her auctioneer's patter and trust them with her private ledger.",
+        "dao_lu_hook": "Knows the price of everything in Vật Hoa Thị except loyalty; seeks a candid partner whose heart rings true gold under scrutiny and who laughs at her crooked private bids."
+      },
+      "portraits": {
+        "base": {
+          "key": "kim_ngoc_khe",
+          "phase": "base",
+          "sex": "f",
+          "age": 23,
+          "dress": "x:thien_bao",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "Beside the warm brass-lit appraisal counter of Thiên Bảo Trai in Vật Hoa Thị, twenty-three and quick-eyed, she flicks a jade bead across a sleek red-gold abacus while flashing a playful, razor-sharp smile.",
+          "subject": "The moment: leaning lightly beside a polished dark-wood auction counter in warm lantern glow, she flicks a single bead on a small red-gold and pale-jade abacus held near her chest and flashes the viewer a playful, razor-sharp smile. Face (carry these anchors to prime): a bright, vivacious East Asian young woman's face of twenty-three with warm ivory skin, expressive golden-hazel eyes sparkling with quick wit, neat arched dark brows, a lively straight nose, and curved teasing lips accented by a charming tiny dimple at the outer corner of her LEFT cheek. Hair (abacus-bead pins are her lifelong motif): glossy jet-black hair swept neatly up into a crisp agile half-chignon fastened with twin slim red-gold hairpins strung with tiny movable pale-jade abacus beads, two playful dark locks framing her temples. Body: slender, agile, poised forward with lively commercial assurance. Clothing: a Foundation Establishment appraiser's crisp Thiên Bảo silk — well-cut dove-grey silk layered robes with two crossed collars edged cleanly in bright red-gold thread, neat wide sleeves lined in charcoal-silver, and a tailored red-gold-and-grey sash hung with an ivory appraisal seal and carved jade pendant. Hands and objects: nimble slender hands; her right hand holds a refined palm-sized dark-brass and pale-jade abacus tilted smoothly at chest height while her left fingertip flicks one gleaming jade counter bead (purely smooth frame, no writing or numerals). Power: subtle, crisp Foundation Establishment wisps of pale-amber Earth qi and sharp silver-gold Metal glint trace cleanly around the abacus beads. Background: blurred warm brass-lit display shelves of Vật Hoa Thị's auction hall, velvet-lined relic trays, and soft evening crowd haze. Light: warm golden-amber lantern light from the upper left catching her golden-hazel eyes, left-cheek dimple, and red-gold collar thread, subtle cool silver rim on her hair. Expression: playful, witty, disarmingly sharp and warm-hearted — the captivating look of an appraiser who already knows what your secret is worth."
+        },
+        "p1_prime": {
+          "key": "kim_ngoc_khe__p1",
+          "phase": "p1_prime",
+          "sex": "f",
+          "age": 32,
+          "dress": "x:thien_bao",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At thirty-two on the upper balcony of Thiên Bảo Trai's grand pavilion, now a composed Core Formation Treasure-Master, she floats an ornate luminous golden-jade abacus ring between poised palms while retaining her mischievous left-cheek dimple and heirloom bead pins.",
+          "subject": "The moment: standing poised on the carved upper gallery balcony overlooking Thiên Bảo Trai's grand auction floor at night, she floats a luminous red-gold and pale-jade appraisal seal above her left palm and meets the viewer's gaze with seasoned, sparkling poise. Face (same facial anchors matured to thirty-two): the same vivacious oval East Asian face now matured into poised thirty-two-year-old elegance; luminous warm ivory skin, keen golden-hazel eyes deeper with seasoned authority, arched dark brows, straight nose, and the exact same charming tiny dimple at the outer corner of her LEFT cheek beneath a confident half-smile. Hair (heirloom motif evolved): long lustrous jet-black hair coiled high in an immaculate Core Formation chignon crowned with an intricate openwork red-gold filigree comb, with her original twin red-gold and pale-jade abacus-bead hairpins faithfully tucked right beside it. Body: slender, upright, carrying poised Core Formation command without losing her agile spark. Clothing: a Core Formation senior master's splendid Thiên Bảo spirit-silk — rich dove-grey and shimmering silver-charcoal brocade robes beneath a flowing sheer smoke-grey gauze mantle, three crisp crossed collars richly embroidered in red-gold thread with geometric coin-and-mountain scrolls, wide trailing sleeves; a broad woven red-gold sash bearing a heavy carved pale-jade Thiên Bảo master seal. Hands and objects (evolved abacus motif): poised graceful hands; hovering cleanly above her open left palm sits an exquisite, glowing miniature red-gold and jade circular abacus-seal ringed by softly turning golden beads (purely geometric, no writing or numerals), while her right hand rests lightly on her jade sash pendant. Power: a radiant, crisp Core Formation aura of gleaming silver-gold Metal qi and warm amber Earth dust orbits smoothly around the floating abacus-seal and her embroidered cuffs. Background: blurred grand lantern-lit auction rotunda below, warm brass balconies, and drifting golden dust motes. Light: rich golden-amber lantern glow from below and upper left igniting her golden-hazel eyes, red-gold embroidery, and floating beads, crisp silver rim along her silk mantle. Expression: poised, playfully incisive, generously commanding — a seasoned treasure-mistress who weighs emperors and pedlars by the exact same honest scale."
+        }
+      },
+      "l10n_en": {
+        "name": "Kim Ngọc Khê",
+        "gloss": "Golden-Jade Brook — clear-ringing abacus measuring heart as keenly as ore",
+        "role": "Sharp-witted Golden-Abacus Auctioneer & Relic Appraiser of Thiên Bảo Trai at Vật Hoa Thị; spots forged spirit-jade in a heartbeat and brokers rare consignments",
+        "appearance": "Lively, polished, and disarmingly charming in sleek grey-silver and red-gold Thiên Bảo silk, with sparkling golden-hazel eyes, a quick mischievous dimple beside her left cheek when she spots a rigged bid, glossy black hair pinned with twin red-gold abacus-bead hairpins, and a palm-sized brass-and-jade abacus hung from her sash.",
+        "wants": "To build an honest appraisal hall inside Vật Hoa Thị where mountain folk are never cheated out of ancestral relics by slick auction syndicates.",
+        "secret": "Using quiet side-commissions earned from detecting high-realm forgeries, she secretly outbids predatory pawn-brokers on foreclosed village heirlooms and returns them anonymously to poor families along Khê Thanh Thôn."
+      },
+      "l10n_vi": {
+        "name": "Kim Ngọc Khê",
+        "gloss": "Suối Vàng Ngọc — bàn tính vang thanh đo lòng người tinh tường chẳng kém ngọc quặng",
+        "role": "Chưởng Chùy Bàn Tính Vàng kiêm Giám Bảo Sư của Thiên Bảo Trai tại Vật Hoa Thị; nhận ra ngọc giả chỉ trong chớp mắt và môi giới kỳ trân hiếm có",
+        "appearance": "Hoạt bát, tinh tế và duyên dáng khó cưỡng trong lụa xám bạc viền chỉ vàng đỏ của Thiên Bảo Trai, đôi mắt nâu hổ phách ánh vàng lanh lợi, má trái lúm đồng tiền tinh nghịch mỗi khi bắt bài giá ảo, tóc đen óng cài đôi trâm hạt bàn tính vàng đỏ và bên hông đeo chiếc bàn tính đồng ngọc nhỏ.",
+        "wants": "Dựng một sảnh giám định công tâm ngay giữa Vật Hoa Thị để dân sơn cước không còn bị các phường đấu giá xảo quyệt ép mất gia bảo tổ tiên.",
+        "secret": "Nhờ khoản hoa hồng lặng lẽ kiếm được từ việc vạch trần cổ vật giả cao cấp, nàng âm thầm đấu giá thắng lại các bảo vật gia truyền bị siết nợ rồi gửi trả vô danh cho các hộ nghèo ở Khê Thanh Thôn."
+      }
+    },
+    {
+      "person": {
+        "key": "hua_thai_diep",
+        "name": "Hứa Thải Điệp",
+        "name_han": "許采蝶",
+        "gloss": "Gathered-Butterfly — luminous healer tending misty terraces and fragile wings",
+        "sex": "F",
+        "born": 1166,
+        "alive": true,
+        "sect": "thai_chi",
+        "rank": "noi_mon",
+        "role": "Misty-Valley Healer & Spirit-Butterfly Keeper of Thải Chi Cốc; tends wounded travellers on the lower herb terraces alongside toxin-sensing spirit butterflies",
+        "realm": "truc_co",
+        "stage": 2,
+        "home": 12,
+        "birthplace": 136,
+        "master": "nghiem_linh_chi",
+        "traits": {
+          "personality": [
+            "Compassionate",
+            "Brave",
+            "Diligent"
+          ],
+          "calling": "Herbalist",
+          "fate_given": [],
+          "gained": [],
+          "upbringing": "village_born",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "steady_heart",
+              "tier": 1
+            }
+          ],
+          "path": [
+            "pill_fed"
+          ],
+          "lifestyle": "gardener",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Luminous, soft-spoken, and warm as misty morning sun in cream-and-moss Thải Chi healer robes, with gentle deep-amber eyes, a tiny pale butterfly-shaped beauty mark just below her left collarbone, chestnut-black hair pinned with a carved pale-jade butterfly comb, and a purple-brown medicine gourd hung cleanly beside her herb apron.",
+        "wants": "To breed frost-and-miasma-hardy spirit butterflies capable of guiding wounded travellers safely through Cửu Khúc Xuyên's fogs before venom settles into their meridians.",
+        "secret": "Whenever arrogant sect enforcers demand priority pills ahead of dying village patients in the sick-houses, she quietly substitutes harmless bitter tonic for their vanity elixirs and stands unarmed across the terrace gate until every wounded labourer is treated first."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "moc": 62,
+            "thuy": 54
+          },
+          "variants": {}
+        },
+        "archetype": "dan_su",
+        "stage": 2,
+        "main": {
+          "tech": "shang-mountain-lingzhi-canon",
+          "layer": 5
+        },
+        "aux": [
+          {
+            "tech": "hundred-herbs-tasting",
+            "layer": 5
+          },
+          {
+            "tech": "lingzhi-pickers-song",
+            "layer": 4
+          }
+        ],
+        "gear": [
+          {
+            "base": "ho_lo",
+            "grade": 2,
+            "element": "moc"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 2,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "dan_dao": 5
+        },
+        "thien_phu": {
+          "ngo_tinh": 78,
+          "can_cot": 64,
+          "than_hon": 74,
+          "khi_van": 72,
+          "dao_tam": 78,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "moc",
+          "targets": [
+            780,
+            788,
+            792,
+            6299
+          ]
+        },
+        "note": "Sustains allies and turns venom aside with lingzhi-dew gourds and spirit-butterfly pollen, refusing to yield a single step when guarding her sick-house patients.",
+        "canonical_dao": "y_med",
+        "dao_facet": "Vọng Chẩn (Pulse Diagnosis)",
+        "ways_unlocked": [],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "hua_thai_diep",
+          "b": "nghiem_linh_chi",
+          "kind": "master",
+          "s": 60,
+          "note": "Valley-Mistress Nghiêm Linh Chi often lets Thải Điệp tend the quiet border sick-houses alone, trusting her calm hands even when high-tempered guests arrive wounded."
+        },
+        {
+          "a": "hua_thai_diep",
+          "b": "phung_luc_ngac",
+          "kind": "friend",
+          "s": 50,
+          "note": "Valley Alchemist Phùng Lục Ngạc depends on Thải Điệp's dawn-dew herb bundles and spirit-butterfly pollen tests to keep delicate furnace batches free of rot."
+        },
+        {
+          "a": "hua_thai_diep",
+          "b": "lu_niem_ha",
+          "kind": "friend",
+          "s": 55,
+          "note": "Shares warm herb-soup and quiet twilight stories on the Bối Dược terraces with true disciple Lữ Niệm Hà whenever river refugees climb up from Đào Sa."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Seems all sunlit gentleness until someone mistreats a patient or crushes an herb bed — then blocks the terrace gate unblinking with quiet steel no threat can budge.",
+        "trust_threshold": "Only after a companion carries fresh mountain water through a downpour or stays up tending a feverish stranger without seeking credit does she let her spirit butterflies rest on their shoulder.",
+        "dao_lu_hook": "Wants no grand conqueror who leaves bruises behind; seeks a warm-hearted equal gentle enough to hold fragile wings and fierce enough to stand beside her at the sick-house gate."
+      },
+      "portraits": {
+        "base": {
+          "key": "hua_thai_diep",
+          "phase": "base",
+          "sex": "f",
+          "age": 22,
+          "dress": "x:thai_chi",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "On a dew-bright misty herb terrace of Thải Chi Cốc at dawn, twenty-two and luminously gentle, she extends one herb-scented fingertip as a glowing jade-winged spirit butterfly alights softly beside her medicine gourd.",
+          "subject": "The moment: standing on a terraced misty herb ridge of Thải Chi Cốc at morning light, she holds out her graceful right hand so a delicate translucent pale-jade spirit butterfly rests on her fingertip, looking warmly toward the viewer with serene compassion and quiet resolve. Face (carry these anchors to prime): a soft, luminously warm East Asian young woman's face of twenty-two with clear rose-ivory skin, gentle expressive deep-amber eyes glowing with quiet strength, soft curved dark brows, a small delicate nose, and warm reassuring lips. Hair (butterfly hairpin is her lifelong motif): long silky dark-chestnut hair swept gently half-up and fastened with a carved pale-jade and silver spirit-butterfly hairpin, loose soft locks curling naturally near her cheeks. Body: slender, balanced, warmly upright in effortless healer poise. Clothing: a Foundation Establishment valley healer's neat Thải Chi dress — a cream-linen and pale-moss layered silk robe with two crisp crossed collars edged in jade-green leaf stitching, wide sleeves tied back lightly at the forearm over a clean cream herb-apron, a woven rope-and-jade sash holding a small glossy purple-brown medicine gourd and a folded lotus-leaf fan. Hands and objects: slender clean hands with faint herb-green tint at the fingertips; a tiny pale crescent-butterfly birthmark sits subtly near her left collarbone just above the inner collar; perched delicately on her raised right index finger is a luminous jade-and-gold spirit butterfly. Power: gentle Foundation Establishment wisps of spring-emerald Wood qi and pale-blue morning dew motes drift softly around the butterfly's wings and her medicine gourd. Background: blurred lush terraced lingzhi beds, misty green valley ridges of Thải Chi Cốc, and drifting silver morning fog. Light: warm sunlit morning mist from the upper left illuminating the translucent butterfly wings, her gentle amber eyes, and jade hairpin. Expression: luminously compassionate, unhurried, and unexpectedly steadfast — the warm gaze of a healer who yields to no bully when protecting her patients."
+        },
+        "p1_prime": {
+          "key": "hua_thai_diep__p1",
+          "phase": "p1_prime",
+          "sex": "f",
+          "age": 31,
+          "dress": "x:thai_chi",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At thirty-one above the sunlit cloud-terraces of Thải Chi Cốc, now a radiant Core Formation Spirit-Healer Elder, she guides three orbiting translucent spirit-butterflies above an open carved jade-and-lacquer medicine gourd while keeping her heirloom butterfly hairpin and quiet steel.",
+          "subject": "The moment: standing serene above the sunlit cloud-veiled herb terraces of Thải Chi Cốc at dawn, she cradles a luminous jade-rimmed medicine gourd in her left palm while three translucent emerald-gold spirit butterflies circle gently around her raised right fingertips, meeting the viewer's gaze with luminous grace and steadfast strength. Face (same facial anchors matured to thirty-one): the same warm, finely balanced East Asian woman's face matured to radiant thirty-one-year-old composure; smooth sunlit ivory skin, expressive deep-amber eyes shining with deeper wisdom and quiet protective steel, soft curved brows, straight delicate nose, and serene warm lips. Hair (heirloom butterfly motif evolved): long lustrous dark-chestnut hair gathered high in a graceful Core Formation crown-coil adorned with a delicate openwork jade-and-silver lotus comb, with her original carved pale-jade spirit-butterfly hairpin faithfully tucked prominently on the left side. Body: slender, tall-poised, carrying calm unshakable Core Formation serenity. Clothing: a Core Formation valley master's splendid layered Thải Chi spirit-silk — flowing misty-emerald and cream-ivory silk robes draped beneath a drifting translucent spring-green gauze mantle, three crisp crossed collars richly embroidered in silver and pale gold with lingzhi fronds and soaring butterflies, wide flowing sleeves; a woven jade-silk sash bearing a carved lingzhi elder seal, with the tiny pale butterfly birthmark still faintly visible near her left collarbone. Hands and objects: poised pale hands; her left palm supports a refined glowing jade-inlaid antique purple-brown spirit medicine gourd (completely smooth lacquer, no writing), while three radiant spirit-butterflies flutter delicately off her raised right hand. Power: a lush, serene Core Formation aura of vibrant emerald Wood qi and drifting silver-blue Water-healing dew blooms softly outward in protective rings around her sleeves. Background: blurred sweeping misty herb terraces, flowering valley pines, and golden sunrise clouds spilling across Thải Chi Cốc. Light: radiant warm dawn sunlight from the upper left catching the translucent butterfly wings, her deep-amber eyes, and jade embroidery, cool misty dew-rim along her mantle. Expression: luminously gentle, deeply steady, quietly unyielding — the grace of a Core Formation healer who shelters every fragile life under her wing."
+        }
+      },
+      "l10n_en": {
+        "name": "Hứa Thải Điệp",
+        "gloss": "Gathered-Butterfly — luminous healer tending misty terraces and fragile wings",
+        "role": "Misty-Valley Healer & Spirit-Butterfly Keeper of Thải Chi Cốc; tends wounded travellers on the lower herb terraces alongside toxin-sensing spirit butterflies",
+        "appearance": "Luminous, soft-spoken, and warm as misty morning sun in cream-and-moss Thải Chi healer robes, with gentle deep-amber eyes, a tiny pale butterfly-shaped beauty mark just below her left collarbone, chestnut-black hair pinned with a carved pale-jade butterfly comb, and a purple-brown medicine gourd hung cleanly beside her herb apron.",
+        "wants": "To breed frost-and-miasma-hardy spirit butterflies capable of guiding wounded travellers safely through Cửu Khúc Xuyên's fogs before venom settles into their meridians.",
+        "secret": "Whenever arrogant sect enforcers demand priority pills ahead of dying village patients in the sick-houses, she quietly substitutes harmless bitter tonic for their vanity elixirs and stands unarmed across the terrace gate until every wounded labourer is treated first."
+      },
+      "l10n_vi": {
+        "name": "Hứa Thải Điệp",
+        "gloss": "Thải Điệp — y sư dịu sáng chăm ruộng sương và những cánh bướm mỏng manh",
+        "role": "Y Sư Thung Lũng Sương kiêm Người Nuôi Linh Điệp của Thải Chi Cốc; cứu chữa lữ khách bị thương nơi ruộng dược hạ viện cùng bầy linh điệp dò độc",
+        "appearance": "Tươi sáng dịu dàng như nắng sớm xuyên sương trong y phục thầy thuốc màu kem pha xanh rêu của Thải Chi Cốc, đôi mắt nâu hổ phách trầm ấm, dưới xương quai xanh bên trái có một nốt son nhạt hình cánh bướm nhỏ, tóc nâu đen óng cài lược ngọc bướm chạm khắc, bên hông tạp dề dược đeo gọn chiếc hồ lô thuốc nâu tím.",
+        "wants": "Thuần dưỡng giống linh điệp chịu được sương giá lẫn chướng khí để dẫn đường cho lữ khách trọng thương thoát khỏi màn sương Cửu Khúc Xuyên trước khi độc thấm vào kinh mạch.",
+        "secret": "Mỗi khi sứ giả các tông môn lớn cậy thế đòi giành linh đan trước những bệnh nhân thôn quê hấp hối trong bệnh xá, nàng âm thầm tráo thuốc bổ đắng vô hại cho chúng rồi tay không đứng chắn cổng thềm cho đến khi từng người thợ bị thương được cứu chữa xong trước."
+      }
+    },
+    {
+      "person": {
+        "key": "ha_trieu_dao",
+        "name": "Hạ Triều Dao",
+        "name_han": "夏潮瑤",
+        "gloss": "Summer Tide-Jasper — lightning-tipped pearl spear laughing into typhoons",
+        "sex": "F",
+        "born": 1108,
+        "alive": true,
+        "sect": "lang_dao",
+        "rank": "chan_truyen",
+        "role": "Sea-Storm Pearl-Spear Captain of Lãng Đào Môn; escorts river-mouth convoys through typhoon shoals and challenges rival skippers across nine bends",
+        "realm": "ket_dan",
+        "stage": 0,
+        "home": 13,
+        "birthplace": 47,
+        "master": "thuong_bach_pham",
+        "traits": {
+          "personality": [
+            "Brave",
+            "Gregarious",
+            "Impatient"
+          ],
+          "calling": "Duelist",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "village_born",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "sturdy_frame",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "thunder_struck"
+          ],
+          "lifestyle": "duel_seeker",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Sun-warmed, athletic, and exhilarating in deep sea-green and indigo Lãng Đào storm-silk pinned high at the hems, with bright fearless sea-dark eyes and wind-tousled raven hair braided around a glowing sea-pearl hairpin, bare forearms braced by silver wave-cuffs and her lightning-edged pearl spear slung ready across one shoulder.",
+        "wants": "To chart a safe storm-run passage past the outer typhoon shoals so Lãng Đào Môn's skiffs can outrun great-sect tolls — and to find a sparring partner bold enough to race her cutter under black storm-clouds.",
+        "secret": "Beneath her fearless typhoon laugh, she still wakes listening for drowned oars after losing her younger brother's fishing skiff on the eighth bend at age fourteen; she never leaves a drifting raft behind in any storm, even when sect orders demand haste."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 74
+          },
+          "variants": {
+            "loi": 64
+          }
+        },
+        "archetype": "kiem_tu",
+        "stage": 0,
+        "main": {
+          "tech": "washing-waves-canon",
+          "layer": 9
+        },
+        "aux": [
+          {
+            "tech": "nine-bends-art",
+            "layer": 8
+          },
+          {
+            "tech": "whale-road-harpoon",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "loi_truong",
+            "grade": 3,
+            "element": "loi"
+          },
+          {
+            "base": "thuan",
+            "grade": 3,
+            "element": "thuy"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "thuy"
+          }
+        ],
+        "skills": {
+          "tran_phap": 3
+        },
+        "thien_phu": {
+          "ngo_tinh": 74,
+          "can_cot": 78,
+          "than_hon": 70,
+          "khi_van": 78,
+          "dao_tam": 76,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "thuy",
+          "targets": [
+            740,
+            744,
+            750,
+            9003,
+            9004,
+            5493
+          ]
+        },
+        "note": "Charges across spray-slick decks with storm-surge speed, pinning evasive foes under crackling Water-Lightning spear thrusts.",
+        "canonical_dao": "thuong",
+        "dao_facet": "Xung Phong (Charge)",
+        "ways_unlocked": [
+          "thuong"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "ha_trieu_dao",
+          "b": "thuong_bach_pham",
+          "kind": "master",
+          "s": 65,
+          "note": "Mistress of the Boats Thương Bạch Phàm dragged Triều Dao onto the dry-dock timber after her family's skiff sank, teaching her to read storm hulls before she could form Qi."
+        },
+        {
+          "a": "ha_trieu_dao",
+          "b": "giang_hoi_lan",
+          "kind": "rival",
+          "s": 45,
+          "note": "Ferry Master's heir Giang Hồi Lan and Triều Dao wager barrels of Đào Sa plum-gin on every spring tide race between the landing and the ninth bend."
+        },
+        {
+          "a": "ha_trieu_dao",
+          "b": "uc_lang_hoa",
+          "kind": "friend",
+          "s": 55,
+          "note": "Helmswoman Úc Lãng Hoa shares secret shoal depth-tallies and salted ginger tea with Triều Dao whenever river fog keeps both fleets tied to the dock."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Laughs straight into breaking waves and challenges stiff-collared mainland cultivators to hold their footing on a pitching skiff deck or outrace her through white-water shoals.",
+        "trust_threshold": "Only after someone stands watch with her through a squall to haul up an abandoned river raft without complaining of salt-soaked silk does she admit the storm memory behind her reckless grin.",
+        "dao_lu_hook": "Refuses calm harbour cages; seeks a fearless equal who laughs beside her in typhoon spray, matches her spear-tempo, and anchors her heart when the gale drops."
+      },
+      "portraits": {
+        "base": {
+          "key": "ha_trieu_dao",
+          "phase": "base",
+          "sex": "f",
+          "age": 25,
+          "dress": "x:lang_dao",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At the spray-lashed prow of a fast cutter skiff beneath purple-grey typhoon clouds, the Sea-Storm Pearl-Spear Captain braces one bare foot on the wet timber and flashes a fearless, sun-warmed laugh, crackling sea-lightning coiling along her pearl-headed spear.",
+          "subject": "The moment: standing fearless on the spray-wet timber prow of a fast river-sea skiff beneath churning storm clouds, she grips a crackling sea-pearl spear diagonally across her shoulder and flashes the viewer a bold, exhilarating laugh. Face: a vibrant, sun-kissed East Asian woman's face appearing twenty-five, healthy golden-warm skin flecked lightly with sea spray, bright laughing dark eyes gleaming with daredevil joy, strong arched dark brows, straight nose, and wide candid smiling lips. Hair: thick wind-whipped raven hair braided tightly along one temple and swept into a high storm-proof tail fastened with a glowing white sea-pearl and silver hairpin, salty loose strands flying in sea wind. Body: athletic, lithe, broad-shouldered enough for storm oars, planted effortlessly against the pitching deck. Clothing: a Core Formation sea captain's dashing Lãng Đào attire — a deep river-green oiled-silk storm coat belted open over layered sea-indigo and white silk inner robes with crossed silver wave-embroidered collars, sleeves rolled briskly to mid-forearm with silver wave-cuff bracers; a wide sea-blue-and-brown sash knotted at the hip holding a string of luminous tide-pearls; wet salt-kissed bare feet or light deck sandals. Hands and objects: strong agile hands; her right hand grips the dark-ironwood shaft of a gleaming silver-steel spear set just below its head with an orb-sized luminescent sea-pearl, crimson-and-indigo silk streamer whipping cleanly from the collar ring (smooth shaft, no writing). Power: a thrilling Core Formation aura of churning deep-sea Water spray and snapping violet-white Lightning arcs coils vividly around the pearl spearhead and lifts sea-mist off her shoulders. Background: blurred white-capped storm swells, pitching cutter rigging, and dark typhoon clouds parted by a slit of bright horizon light. Light: dramatic high-contrast storm light — cool silver-blue lightning flash from the right against warm golden sunlight breaking from the upper left across her laughing face and sea-pearl spearhead. Expression: radiant, fearless, joyfully defiant — the magnetic grin of a mariner who dares the storm and anyone watching to keep pace."
+        }
+      },
+      "l10n_en": {
+        "name": "Hạ Triều Dao",
+        "gloss": "Summer Tide-Jasper — lightning-tipped pearl spear laughing into typhoons",
+        "role": "Sea-Storm Pearl-Spear Captain of Lãng Đào Môn; escorts river-mouth convoys through typhoon shoals and challenges rival skippers across nine bends",
+        "appearance": "Sun-warmed, athletic, and exhilarating in deep sea-green and indigo Lãng Đào storm-silk pinned high at the hems, with bright fearless sea-dark eyes and wind-tousled raven hair braided around a glowing sea-pearl hairpin, bare forearms braced by silver wave-cuffs and her lightning-edged pearl spear slung ready across one shoulder.",
+        "wants": "To chart a safe storm-run passage past the outer typhoon shoals so Lãng Đào Môn's skiffs can outrun great-sect tolls — and to find a sparring partner bold enough to race her cutter under black storm-clouds.",
+        "secret": "Beneath her fearless typhoon laugh, she still wakes listening for drowned oars after losing her younger brother's fishing skiff on the eighth bend at age fourteen; she never leaves a drifting raft behind in any storm, even when sect orders demand haste."
+      },
+      "l10n_vi": {
+        "name": "Hạ Triều Dao",
+        "gloss": "Triều Ngọc Mùa Hạ — mũi thương trân châu ánh sét cười vang giữa bão tố",
+        "role": "Thuyền Trưởng Trân Châu Thương của Lãng Đào Môn; hộ tống thương thuyền cửa sông vượt bãi cạn mùa bão và thách đấu các lái thuyền khắp chín khúc sông",
+        "appearance": "Nắng gió khỏe khoắn, rạng ngời sức sống trong trang phục bão màu xanh sông thẫm pha chàm biển của Lãng Đào Môn xắn gọn gấu áo, đôi mắt đen ánh biển không chút sợ hãi, mái tóc đen tung bay trong gió tết gọn quanh trâm ngọc trai biển sáng dịu, cẳng tay để trần đeo vòng bạc chạm sóng và cây thương đầu ngọc ánh sét vắt ngang vai.",
+        "wants": "Vẽ thông tuyến vượt bão qua bãi đá ngầm ngoài khơi để thuyền Lãng Đào Môn thoát khỏi trạm thuế các đại tông — và tìm được một đối thủ đủ gan đua thuyền cùng nàng dưới tầng mây đen cuồng phong.",
+        "secret": "Ẩn sau tiếng cười sảng khoái giữa bão giông, nàng vẫn giật mình nghe tiếng mái chèo chìm nước kể từ ngày mất chiếc thuyền câu của em trai ở khúc sông thứ tám năm mười bốn tuổi; dù lệnh tông môn hối thúc đến đâu, nàng cũng không bao giờ bỏ mặc một chiếc bè trôi dạt giữa giông tố."
+      }
+    },
+    {
+      "person": {
+        "key": "lieu_binh_lan",
+        "name": "Liễu Bình Lan",
+        "name_han": "柳萍瀾",
+        "gloss": "Willow Duckweed-Ripple — quiet lotus-ferry blade reflecting falling rain",
+        "sex": "F",
+        "born": 1164,
+        "alive": true,
+        "sect": "binh_thuy",
+        "rank": "noi_mon",
+        "role": "Tranquil Lotus-Ferry Water-Blade Guardian of Bình Thủy Môn; escorts twilight passenger skiffs across the misty strait and keeps peace along the lotus docks",
+        "realm": "truc_co",
+        "stage": 2,
+        "home": 302,
+        "birthplace": 49,
+        "master": "luong_bach_tan",
+        "traits": {
+          "personality": [
+            "Calm",
+            "Just",
+            "Peaceable"
+          ],
+          "calling": "Duelist",
+          "fate_given": [],
+          "gained": [],
+          "upbringing": "village_born",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "steady_heart",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "sword_heart"
+          ],
+          "lifestyle": "qin_player",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Tranquil, slender, and mirror-still in lotus-white and pale duckweed-green Bình Thủy silk, with clear dark lake-blue eyes that reflect lantern light without flinching, glossy black hair coiled low with a slender silver lotus-bud hairpin, and a narrow water-tempered straight blade tucked seamlessly inside her pale-green sash.",
+        "wants": "To keep the Tương Phùng Thị ferry lanes safe from strait pirates and toll-bullies so ordinary travellers cross the water in peace.",
+        "secret": "She secretly practices an old, sharper counter-current sword stance learned from a dying rogue mariner during her youth, keeping its lethal third ripple hidden because peaceful Bình Thủy Môn frowns on aggressive killing strikes."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 62,
+            "moc": 52
+          },
+          "variants": {}
+        },
+        "archetype": "kiem_tu",
+        "stage": 2,
+        "main": {
+          "tech": "still-moon-tide-scripture",
+          "layer": 5
+        },
+        "aux": [
+          {
+            "tech": "returning-wake-verse",
+            "layer": 5
+          },
+          {
+            "tech": "water-ends-primer",
+            "layer": 4
+          }
+        ],
+        "gear": [
+          {
+            "base": "phi_kiem",
+            "grade": 2,
+            "element": "thuy"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 2,
+            "element": "thuy"
+          }
+        ],
+        "skills": {},
+        "thien_phu": {
+          "ngo_tinh": 78,
+          "can_cot": 64,
+          "than_hon": 76,
+          "khi_van": 68,
+          "dao_tam": 80,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "thuy",
+          "targets": [
+            740,
+            744,
+            748,
+            5390
+          ]
+        },
+        "note": "Waits in mirror-still balance until an attacker disturbs the water-surface, then counters with one seamless returning-wake sword arc.",
+        "canonical_dao": "bich_thuy",
+        "dao_facet": "Minh Kính (Jade Mirror)",
+        "ways_unlocked": [],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "lieu_binh_lan",
+          "b": "luong_bach_tan",
+          "kind": "master",
+          "s": 60,
+          "note": "First Elder Lương Bạch Tần values Bình Lan's quiet vigilance along the Tide Hall docks, leaving the twilight strait watch in her steady hands."
+        },
+        {
+          "a": "lieu_binh_lan",
+          "b": "ong_te_do",
+          "kind": "friend",
+          "s": 55,
+          "note": "Guards Crossing Master Ông Tế Độ's evening ferries between Tương Phùng Thị and Nhạn Thanh Thành whenever autumn mist brings river-raiders."
+        },
+        {
+          "a": "lieu_binh_lan",
+          "b": "kieu_vong_hai",
+          "kind": "friend",
+          "s": 50,
+          "note": "Quietly repairs hull-wards for widowed coast-trader captain Kiều Vọng Hải and listens silently whenever Vọng Hải remembers the lost voyage of 1187."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Never shouts across a dock; silences swaggering troublemakers by stepping onto a single drifting lotus-pad and turning their blade aside with one mirror-still ripple.",
+        "trust_threshold": "Only after a companion crosses a rain-darkened canal beside her in unhurried silence without filling the hush with empty boasts does she draw her blade slowly to show its hidden third ripple.",
+        "dao_lu_hook": "Wants no turbulent conquest; seeks a clear-hearted equal whose presence settles beside hers like rain-quiet water, unafraid of depth or stillness."
+      },
+      "portraits": {
+        "base": {
+          "key": "lieu_binh_lan",
+          "phase": "base",
+          "sex": "f",
+          "age": 23,
+          "dress": "x:binh_thuy",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At twilight beside a rain-dimpled lotus canal of Bình Thủy Môn, twenty-three and mirror-still, she rests one pale hand on the hilt of her water-clear blade while stepping lightly near drifting lantern reflections.",
+          "subject": "The moment: standing tranquil as still canal water on the wet timber edge of a lotus ferry dock at dusk, she rests her left fingertips lightly on the hilt of a slim pale-silver spirit sword and meets the viewer's gaze with serene, quiet depth. Face (carry these anchors to prime): a refined, tranquil East Asian young woman's face of twenty-three with smooth moon-clear ivory skin, calm dark lake-blue eyes reflecting faint dusk light without a tremor, straight delicate brows, slim straight nose, and soft serene lips. Hair (the silver lotus-bud pin is her lifelong motif): long silky blue-black hair gathered low in a neat, unhurried nape knot fastened with a slender carved silver lotus-bud hairpin, two clean dark locks framing her jaw. Body: slender, serene, balanced in effortless canal-guardian stillness. Clothing: a Foundation Establishment water-guardian's clean Bình Thủy robe — flowing lotus-white sailcloth-silk layered over pale duckweed-green under-robes with two crisp crossed collars edged cleanly in subtle water-ripple silver thread, narrow practical sleeves, and a braided duckweed-green cord belt tied neatly around a pale jade ferry-pass pendant. Hands and objects: slender steady hands; her left hand rests lightly on the white-jade pommel of a narrow sheathed straight sword in pale sea-green lacquer (completely plain scabbard, no writing), while a small dry lotus seed-pod hangs unobtrusively from her belt cord. Power: faint, serene Foundation Establishment wisps of clear azure Water qi trace thin mirror-like ripples around the sword guard and across the damp planks at her hem. Background: blurred rain-dimpled canal water strewn with pale lotus leaves, moored wooden ferry prows, and distant warm dock lanterns melting into soft evening mist. Light: cool silver-blue dusk light from the upper left glinting on her silver lotus hairpin and calm lake-blue eyes, soft warm amber lantern reflection shimmering up from the water below. Expression: tranquil, attentive, gracefully unshakeable — the quiet gaze of a guardian whose stillness holds an unseen blade."
+        },
+        "p1_prime": {
+          "key": "lieu_binh_lan__p1",
+          "phase": "p1_prime",
+          "sex": "f",
+          "age": 32,
+          "dress": "x:binh_thuy",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At thirty-two on a misty strait pier of Bình Thủy Môn, now a serene Core Formation Water-Blade Elder, she floats her translucent ripple-clear blade horizontally above calm canal water while her heirloom silver lotus-bud pin gleams beside a pale-jade water crown.",
+          "subject": "The moment: standing gracefully above mirror-calm twilight strait waters on a stone ferry pier of Bình Thủy Môn, she lifts two poised fingers to guide a gleaming water-clear flying sword hovering horizontally above the ripples, meeting the viewer's gaze with fathomless serenity. Face (same facial anchors matured to thirty-two): the same finely balanced, tranquil East Asian woman's face matured to graceful thirty-two-year-old composure; smooth luminous ivory skin, clear dark lake-blue eyes deep and unclouded as mountain pools, calm straight brows, slim nose, and poised serene lips. Hair (heirloom lotus-bud motif evolved): long lustrous blue-black hair swept gracefully half-up into a polished Core Formation chignon adorned with a delicate pale-jade water-crest circlet, while her original slender silver lotus-bud hairpin remains clearly pinned at the lower left side of the knot. Body: tall-poised, slender, effortlessly balanced like a lotus rising above deep currents. Clothing: a Core Formation guardian elder's exquisite Bình Thủy spirit-silk — trailing robes of luminous lotus-white spirit-silk draped beneath a flowing translucent sea-mist and duckweed-green gauze over-robe, three crisp crossed collars richly embroidered in silver and pale-jade thread with serene concentric ripples and lotus leaves, wide flowing sleeves; a braided duckweed-green silk sash bearing a carved sea-jade Bình Thủy elder seal. Hands and objects: immaculate steady hands; her right hand lifts two calm fingers in a water-sword seal while her unsheathed razor-slim crystal-clear Water-Sword hovers weightlessly at waist height, reflecting moonlight along its spotless mirror steel (no writing or runes). Power: a crisp, luminous Core Formation aura of glassy azure Water qi and drifting silver rain-motes ripples outward in concentric mirror-rings behind her shoulders and hovering blade. Background: blurred misty strait waters, drifting white lotus lanterns far across the canal, and pale mountain silhouettes under twilight fog. Light: ethereal silver twilight from the upper left catching her silver lotus hairpin, pale-jade circlet, and mirror-clear sword edge, soft lotus-lantern reflection glowing across the ripples below. Expression: serene, lucid, quietly formidable — the gaze of a Core Formation blade-keeper whose tranquil surface hides the depth of an entire sea."
+        }
+      },
+      "l10n_en": {
+        "name": "Liễu Bình Lan",
+        "gloss": "Willow Duckweed-Ripple — quiet lotus-ferry blade reflecting falling rain",
+        "role": "Tranquil Lotus-Ferry Water-Blade Guardian of Bình Thủy Môn; escorts twilight passenger skiffs across the misty strait and keeps peace along the lotus docks",
+        "appearance": "Tranquil, slender, and mirror-still in lotus-white and pale duckweed-green Bình Thủy silk, with clear dark lake-blue eyes that reflect lantern light without flinching, glossy black hair coiled low with a slender silver lotus-bud hairpin, and a narrow water-tempered straight blade tucked seamlessly inside her pale-green sash.",
+        "wants": "To keep the Tương Phùng Thị ferry lanes safe from strait pirates and toll-bullies so ordinary travellers cross the water in peace.",
+        "secret": "She secretly practices an old, sharper counter-current sword stance learned from a dying rogue mariner during her youth, keeping its lethal third ripple hidden because peaceful Bình Thủy Môn frowns on aggressive killing strikes."
+      },
+      "l10n_vi": {
+        "name": "Liễu Bình Lan",
+        "gloss": "Liễu Bình Lan — lưỡi kiếm bến sen tĩnh lặng soi bóng mưa rơi",
+        "role": "Hộ Đò Thủy Kiếm của Bình Thủy Môn; hộ tống thuyền khách lúc chạng vạng qua eo biển sương mù và giữ yên bình dọc các bến sen",
+        "appearance": "Tĩnh lặng, thanh mảnh và phẳng lặng như mặt gương trong lụa trắng sen pha xanh bèo nhạt của Bình Thủy Môn, đôi mắt xanh hồ thẫm trong veo soi ánh đèn lồng không chút gợn sóng, tóc đen óng búi thấp cài trâm bạc nụ sen thanh mảnh, bên hông dải lưng xanh nhạt giắt gọn thanh kiếm thẳng tôi thủy sắc lạnh.",
+        "wants": "Giữ cho tuyến đò Tương Phùng Thị bình yên trước thủy tặc eo biển và bọn ức hiếp thu thuế để khách lữ hành bình thường qua sông được an toàn.",
+        "secret": "Nàng âm thầm rèn một thế kiếm phản lưu sắc bén hơn hẳn môn quy, học được từ một thủy thủ tán tu lúc hấp hối thời niên thiếu, luôn giấu kín gợn sóng thứ ba chí mạng vì Bình Thủy Môn chuộng hòa khí không ưa sát chiêu."
+      }
+    },
+    {
+      "person": {
+        "key": "mac_van_thu",
+        "name": "Mạc Vân Thư",
+        "name_han": "莫雲舒",
+        "gloss": "Unfurling Cloud-Scroll — ink-stained brush lifting cranes from mountain mist",
+        "sex": "F",
+        "born": 1102,
+        "alive": true,
+        "sect": "van_khoi",
+        "rank": "truong_lao",
+        "role": "Cloud-Crane Talisman Painter of Vân Khởi Quán; inks weather-ward banners for mountain caravans and paints playful flying-crane talismans onto tavern fans",
+        "realm": "ket_dan",
+        "stage": 0,
+        "home": 10,
+        "birthplace": 58,
+        "master": "tong_toa_van",
+        "traits": {
+          "personality": [
+            "Gregarious",
+            "Content",
+            "Honest"
+          ],
+          "calling": "Talisman maker",
+          "fate_given": [],
+          "gained": [],
+          "upbringing": "scholar_family",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "formation_mind"
+          ],
+          "lifestyle": "calligrapher",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Breezy, expressive, and gracefully untamed in cloud-grey and moon-white Vân Khởi silk scattered with glittering mica dust, with bright mirthful dark-ink eyes, raven hair pinned haphazardly with an ink-dipped white crane feather and jade pin, and permanent charcoal-blue ink smudges along the inner cuff of her right sleeve.",
+        "wants": "To lift Vân Khởi Quán's talisman craft down from lonely hermit peaks into every mountain tavern and schoolhouse so common travellers walk beneath gentle clouds instead of fearing the mist.",
+        "secret": "When high-born patrons pay handsomely for rigid battle-wards, she slips half their mica-ink fee into unsigned paper crane charms tucked inside Bách Diệp Trấn school-children's satchels — and secretly painted an irreverent caricature of Abbot Tống Tọa Vân napping under a pine on the back of her favorite tavern fan."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "tho": 68
+          },
+          "variants": {
+            "phong": 74
+          }
+        },
+        "archetype": "tran_su",
+        "stage": 0,
+        "main": {
+          "tech": "sitting-cloud-canon",
+          "layer": 9
+        },
+        "aux": [
+          {
+            "tech": "cloud-mother-seal",
+            "layer": 8
+          },
+          {
+            "tech": "living-scroll-art",
+            "layer": 7
+          }
+        ],
+        "gear": [
+          {
+            "base": "phien",
+            "grade": 3,
+            "element": "phong"
+          },
+          {
+            "base": "ngoc_boi",
+            "grade": 3,
+            "element": "tho"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 3,
+            "element": "phong"
+          }
+        ],
+        "skills": {
+          "phu_luc": 7
+        },
+        "thien_phu": {
+          "ngo_tinh": 84,
+          "can_cot": 58,
+          "than_hon": 78,
+          "khi_van": 76,
+          "dao_tam": 74,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "phong",
+          "targets": [
+            797,
+            801,
+            806,
+            808,
+            5361,
+            5585
+          ]
+        },
+        "note": "Flicks ink-born crane talismans off a painted tavern fan, riding Wind-Earth gusts that turn heavy charges into stumbling dust.",
+        "canonical_dao": "mac_ink",
+        "dao_facet": "Phù Lục (Talisman Script)",
+        "ways_unlocked": [
+          "mac_ink"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "mac_van_thu",
+          "b": "tong_toa_van",
+          "kind": "master",
+          "s": 60,
+          "note": "Abbot Tống Tọa Vân rarely speaks a whole sentence in a month, yet he leaves fresh sheets of Vân Mẫu mica paper beside Vân Thư's brush whenever her playful inks thin."
+        },
+        {
+          "a": "mac_van_thu",
+          "b": "lanh_xuan_gian",
+          "kind": "friend",
+          "s": 55,
+          "note": "Mica Keeper Lãnh Xuân Giản grumbles over every pinch of silver-dust Vân Thư wastes on tavern fans, yet saves the cleanest crystal flakes for her inkstone."
+        },
+        {
+          "a": "mac_van_thu",
+          "b": "trang_thanh_tuyen",
+          "kind": "friend",
+          "s": 50,
+          "note": "Walks down to Bách Diệp Trấn each autumn to gift painted weather-crane fans to Schoolmistress Trang Thanh Tuyền's youngest students."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Refuses stiff scholar airs; offers intrigued strangers a painted crane fan with an ironic wink and dares them to catch the paper bird before it folds into wind-qi.",
+        "trust_threshold": "Only after a companion shares mountain tavern tea without wiping away the mica-dust on her ink-stained table does she flip open her favorite fan and confess what she painted on the reverse side.",
+        "dao_lu_hook": "Cannot breathe inside solemn rules; seeks a warm-humored equal who appreciates ink-stained sleeves, shares quiet road laughter, and lets clouds drift where they will."
+      },
+      "portraits": {
+        "base": {
+          "key": "mac_van_thu",
+          "phase": "base",
+          "sex": "f",
+          "age": 26,
+          "dress": "x:van_khoi",
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "On a sunlit misty stone veranda of Vân Khởi Quán, sleeves dusted with mica and ink, she holds up a bamboo brush beside an open paper fan painted with soaring misty cranes, laughing warmly as one glowing ink-crane lifts off the silk.",
+          "subject": "The moment: leaning lightly against a stone veranda balustrade of Vân Khởi Quán with mountain mist curling beneath the eaves, she holds an open painted folding fan in one hand and lifts a fine bamboo talisman brush in the other, smiling with breezy, humorous warmth as a luminous ink-and-wind crane lifts gently off the fan's face. Face: a bright, expressive, charmingly playful East Asian woman's face appearing twenty-six, clear ivory skin, lively dark-ink eyes brimming with wry humor, fine expressive brows, straight nose, and curved smiling lips. Hair: long glossy ink-black hair swept loosely up in a casual scholar-nun chignon pinned carelessly with a slim white crane feather and a pale cloud-jade pin, a few lively wisps tumbling down her cheek. Body: slender, relaxed, leaning lightly with breezy artistic ease. Clothing: a Core Formation talisman painter's luminous Vân Khởi robe — flowing layered cloud-grey and moon-white silk robes scattered subtly with fine shimmering mica flakes that catch light like frost-glitter, three crisp crossed collars edged in slate-blue cloud patterns, wide sleeves visibly smudged along the inner right cuff with real indigo-black pine-soot ink; a woven grey-and-ochre sash bearing a carved cloud-jade seal. Hands and objects: agile ink-tinted fingers; her left hand displays a sleek bamboo-ribbed white paper folding fan adorned with purely visual brush-painted soaring misty cranes (no writing or calligraphy characters), while her right hand poises a slim lacquered calligraphy brush dipped in glowing silver-grey mica ink. Power: playful Core Formation wisps of pale-cyan Wind qi and warm ochre-gold Earth motes curl gracefully off the brush tip and swirl around the translucent spirit-crane lifting above the fan. Background: blurred mossy stone roofs of Vân Khởi Quán, distant pine ridges, and sunlit mountain clouds rolling through Thanh Loan Lĩnh. Light: bright airy morning spirit-light from the upper left sparkling off the mica-flecked silk, her bright ink-dark eyes, and the translucent wing-tips of the spirit-crane. Expression: breezy, warm, wryly amused and unpretentiously captivating — the gaze of a painter who turns solemn mountain magic into joy."
+        }
+      },
+      "l10n_en": {
+        "name": "Mạc Vân Thư",
+        "gloss": "Unfurling Cloud-Scroll — ink-stained brush lifting cranes from mountain mist",
+        "role": "Cloud-Crane Talisman Painter of Vân Khởi Quán; inks weather-ward banners for mountain caravans and paints playful flying-crane talismans onto tavern fans",
+        "appearance": "Breezy, expressive, and gracefully untamed in cloud-grey and moon-white Vân Khởi silk scattered with glittering mica dust, with bright mirthful dark-ink eyes, raven hair pinned haphazardly with an ink-dipped white crane feather and jade pin, and permanent charcoal-blue ink smudges along the inner cuff of her right sleeve.",
+        "wants": "To lift Vân Khởi Quán's talisman craft down from lonely hermit peaks into every mountain tavern and schoolhouse so common travellers walk beneath gentle clouds instead of fearing the mist.",
+        "secret": "When high-born patrons pay handsomely for rigid battle-wards, she slips half their mica-ink fee into unsigned paper crane charms tucked inside Bách Diệp Trấn school-children's satchels — and secretly painted an irreverent caricature of Abbot Tống Tọa Vân napping under a pine on the back of her favorite tavern fan."
+      },
+      "l10n_vi": {
+        "name": "Mạc Vân Thư",
+        "gloss": "Áng Mây Mở Cuốn — nét bút vấy mực nâng cánh hạc bay ra từ sương núi",
+        "role": "Họa Phù Sư Vân Hạc của Vân Khởi Quán; vẽ cờ bùa tránh giông cho đoàn buôn đường núi và phóng bút vẽ phù hạc bay lên quạt khách quán",
+        "appearance": "Phóng khoáng, linh hoạt và duyên dáng tự nhiên trong lụa xám mây pha trắng trăng của Vân Khởi Quán rắc bụi vân mẫu lấp lánh, đôi mắt mực đen ánh cười hóm hỉnh, mái tóc đen cài hờ một chiếc lông hạc trắng nhúng mực cùng trâm ngọc mây, bên trong cổ tay áo phải luôn vương vệt mực than xanh khó tẩy.",
+        "wants": "Đưa nghệ thuật vẽ phù của Vân Khởi Quán rời khỏi đỉnh núi cô tịch để xuống tận từng quán trọ đường đèo và trường học thôn quê, giúp khách bộ hành đi dưới tầng mây hiền thay vì nơm nớp sợ sương mù.",
+        "secret": "Mỗi khi khách quyền quý trả hậu hĩnh để thỉnh hộ thân phù cứng nhắc, nàng lại trích nửa số bụi mực vân mẫu gấp thành hạc giấy vô danh nhét vào cặp sách học trò ở Bách Diệp Trấn — và lén vẽ bức hí họa quán chủ Tống Tọa Vân ngủ gật dưới gốc tùng ở mặt sau chiếc quạt quán rượu yêu thích nhất."
+      }
+    },
+    {
+      "person": {
+        "key": "lang_hong_tieu",
+        "name": "Lăng Hồng Tiêu",
+        "name_han": "凌紅霄",
+        "gloss": "Soaring Crimson Vault — wild sunset sword sweeping above three regions",
+        "sex": "F",
+        "born": 890,
+        "alive": true,
+        "sect": "",
+        "rank": "",
+        "role": "Legendary Wandering Crimson-Cloud Sword Beauty; feared by sect bullies across three regions yet quietly fond of roadside plum wine and honest rookies",
+        "realm": "nguyen_anh",
+        "stage": 0,
+        "home": 328,
+        "birthplace": 66,
+        "traits": {
+          "personality": [
+            "Brave",
+            "Generous",
+            "Fickle"
+          ],
+          "calling": "Wanderer",
+          "fate_given": [],
+          "gained": [
+            "Renowned"
+          ],
+          "upbringing": "street_orphan",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 3
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "sword_heart"
+          ],
+          "lifestyle": "drinker",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "S",
+        "appearance": "Dazzling, untamed, and effortlessly commanding at a glance of twenty-nine in billowing crimson-and-ivory silk unbound by any sect badge, with laughing dark-wine eyes, long raven hair tied carelessly with a fluttering red-silk ribbon and antique jade pin, a lacquered plum-wine gourd slung at her sash, and a slender red-scabbarded sword riding light as wind at her back.",
+        "wants": "To drink through every famous mountain spring under heaven without bowing to any patriarch's seal — and to leave bullies three regions wide thinking twice before taxing a helpless rookie.",
+        "secret": "Three centuries ago she walked away from a dying minor lineage's bloodline feud after refusing to execute captive apprentices; she still visits lonely roadside shrines each autumn to pour out three bowls of plum wine for fellow orphans who never survived to reach Foundation Establishment."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "hoa": 84
+          },
+          "variants": {
+            "phong": 78
+          }
+        },
+        "archetype": "kiem_tu",
+        "stage": 0,
+        "main": {
+          "tech": "thien_hoa",
+          "layer": 13
+        },
+        "aux": [
+          {
+            "tech": "afterimage-sword-canon",
+            "layer": 11
+          },
+          {
+            "tech": "contract-sword-canon",
+            "layer": 9
+          }
+        ],
+        "gear": [
+          {
+            "base": "phi_kiem",
+            "grade": 4,
+            "element": "hoa"
+          },
+          {
+            "base": "ho_lo",
+            "grade": 4,
+            "element": "hoa"
+          },
+          {
+            "base": "dao_bao",
+            "grade": 4,
+            "element": "phong"
+          }
+        ],
+        "skills": {},
+        "thien_phu": {
+          "ngo_tinh": 84,
+          "can_cot": 76,
+          "than_hon": 80,
+          "khi_van": 82,
+          "dao_tam": 82,
+          "mi_luc": 92
+        },
+        "tree": {
+          "start": "hoa",
+          "targets": [
+            693,
+            695,
+            700,
+            8998,
+            2219,
+            2494,
+            2511
+          ]
+        },
+        "note": "Blurs through duels in gale-borne crimson afterimages, slicing proud sect arrays open before laughing over a freshly uncorked plum-wine gourd.",
+        "canonical_dao": "tieu_ngao",
+        "dao_facet": "Tiếu Tán (Laughing Off Malice)",
+        "ways_unlocked": [
+          "tieu_ngao"
+        ],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "lang_hong_tieu",
+          "b": "tu_khong_hac_nien",
+          "kind": "rival",
+          "s": 50,
+          "note": "Fellow wandering Nascent Soul legend Tư Không Hạc Niên refuses to teach anyone, yet every ten years meets Hồng Tiêu on a tavern roof outside Tống Khách Thị to split plum wine and knock off half the tiles with sword-qi."
+        },
+        {
+          "a": "lang_hong_tieu",
+          "b": "khuyet_van_ha",
+          "kind": "friend",
+          "s": 55,
+          "note": "Trades rare cliff-blossom herbs for hermit alchemist Khuyết Vãn Hà's fragrant peach-hot-spring plum vintage whenever she rests at Đào Hoa Thang."
+        },
+        {
+          "a": "lang_hong_tieu",
+          "b": "do_liet_co",
+          "kind": "rival",
+          "s": 40,
+          "note": "Once sheared two bandit banners clean off the gateposts of Thạch Môn Trại when Đồ Liệt Cơ's riders tried taxing a caravan of young village pilgrims."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Mocks puffed-up sect heirs by tossing her empty wine gourd into the air and drawing three crimson afterimages before it lands, inviting any honest rookie to share the second cup if they stay standing.",
+        "trust_threshold": "Only after a companion drinks roadside plum wine with her beside a nameless stone shrine without asking her pedigree or begging for high-realm favours does she reveal the quiet grief behind her laugh.",
+        "dao_lu_hook": "Bound to no sect and bought by no crown; seeks an untamed equal who wanders fast, fights clean, and shares the same crooked roadside sunset with her across centuries."
+      },
+      "portraits": {
+        "base": {
+          "key": "lang_hong_tieu",
+          "phase": "base",
+          "sex": "f",
+          "age": 29,
+          "dress": null,
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "Perched effortlessly on the weathered red-tiled ridge of a roadside mountain pavilion above steaming peach springs, the legendary Wandering Crimson-Cloud Sword Beauty lifts a glossy lacquered plum-wine gourd with a dazzling untamed smile as crimson fire-wind sword-qi coils around her hovering blade.",
+          "subject": "The moment: lounging effortlessly upon a high weathered pavilion ridge above misty hot-spring blossoms at dusk, one knee raised gracefully, she tilts a lacquered crimson plum-wine gourd lightly near her shoulder while a radiant flame-red spirit sword hovers behind her back, dazzling the viewer with an untamed, intoxicating smile. Face: an unforgettable, breathtaking East Asian woman's face appearing twenty-nine, luminous sun-warmed porcelain skin, laughing dark-wine eyes sparkling with fearless mischief, sleek arched brows, straight refined nose, and full rose-crimson lips curved in a candid, teasing grin. Hair: cascading waist-long glossy raven-black hair left half-unbound to whip freely in mountain wind, caught back on one side with a flowing scarlet silk ribbon and a single antique white-jade hairpin. Body: tall, lithe, supple and uninhibited, exuding effortless Nascent Soul power without a trace of sect stiffness. Clothing: the magnificent, untamed spirit-silk of a transcendent wandering beauty with no sect insignia — flowing billowing robes of ivory-cream silk layered beneath an open scarlet-crimson and sunset-gold cloud-gauze mantle, crossed collars edged softly with flame-silk embroidery, wide sleeves caught casually at the wrists with thin gold cords; a crimson silk waist-sash holding a small uninscribed jade pendant and wine-gourd tassel. Hands and objects: graceful poised hands; her right hand lifts a gleaming dark-crimson lacquered plum-wine gourd uncorked at her collarbone, while her left hand rests casually on her knee with two fingers extended toward the sleek red-scabbarded spirit sword hovering upright behind her shoulder (spotless lacquer and blade, no writing). Power: an awe-inspiring, exhilarating Nascent Soul aura of swirling crimson-gold Fire petals and translucent Wind-gale ribbons curling playfully around her sleeves and floating sword. Background: blurred blooming pink peach trees, drifting white hot-spring steam, and distant mountain ridges fading into vibrant twilight clouds. Light: rich golden-crimson dusk light from the upper left catching her laughing dark-wine eyes, fluttering scarlet ribbon, and glowing wine gourd, soft silver-mist rim light behind. Expression: dazzling, untamed, warmly mischievous and utterly fearless — the captivating gaze of a legend who walks free under heaven."
+        }
+      },
+      "l10n_en": {
+        "name": "Lăng Hồng Tiêu",
+        "gloss": "Soaring Crimson Vault — wild sunset sword sweeping above three regions",
+        "role": "Legendary Wandering Crimson-Cloud Sword Beauty; feared by sect bullies across three regions yet quietly fond of roadside plum wine and honest rookies",
+        "appearance": "Dazzling, untamed, and effortlessly commanding at a glance of twenty-nine in billowing crimson-and-ivory silk unbound by any sect badge, with laughing dark-wine eyes, long raven hair tied carelessly with a fluttering red-silk ribbon and antique jade pin, a lacquered plum-wine gourd slung at her sash, and a slender red-scabbarded sword riding light as wind at her back.",
+        "wants": "To drink through every famous mountain spring under heaven without bowing to any patriarch's seal — and to leave bullies three regions wide thinking twice before taxing a helpless rookie.",
+        "secret": "Three centuries ago she walked away from a dying minor lineage's bloodline feud after refusing to execute captive apprentices; she still visits lonely roadside shrines each autumn to pour out three bowls of plum wine for fellow orphans who never survived to reach Foundation Establishment."
+      },
+      "l10n_vi": {
+        "name": "Lăng Hồng Tiêu",
+        "gloss": "Hồng Tiêu Vút Cao — đường kiếm mây đỏ tung hoành ba cõi",
+        "role": "Hồng Vân Kiếm Mỹ Nhân lang bạt lừng danh; khiến kẻ ỷ thế ba vùng khiếp sợ nhưng lại thầm mến rượu mơ quán ven đường cùng những tân tu chân thật",
+        "appearance": "Rực rỡ, phóng khoáng và uy nghi tự nhiên như mới hai mươi chín tuổi trong tà lụa đỏ thắm pha trắng ngà không mang ấn ký bất kỳ tông môn nào, đôi mắt nâu rượu thẫm ánh cười tinh nghịch, mái tóc đen dài buông lơi buộc hờ bằng dải lụa đỏ bay gió và trâm ngọc cổ, bên hông đeo bầu rượu mơ sơn mài và sau lưng lơ lửng thanh kiếm vỏ đỏ nhẹ tựa làn gió.",
+        "wants": "Uống cạn danh tửu bên mọi suối tiên dưới gầm trời mà chẳng phải cúi đầu trước ấn triện tông chủ nào — và khiến lũ ỷ mạnh hiếp yếu khắp ba vùng phải chùn tay trước khi đánh thuế một tân tu tay trắng.",
+        "secret": "Ba trăm năm trước nàng bỏ đi khỏi cuộc huyết thù của một chi phái suy tàn vì từ chối chém giết đám đệ tử bị bắt; mỗi độ thu sang nàng vẫn ghé những miếu nhỏ ven đường rót ba chén rượu mơ cho những đứa trẻ mồ côi cùng thời chưa từng sống sót đến cảnh giới Trúc Cơ."
+      }
+    },
+    {
+      "person": {
+        "key": "yen_thinh_dang",
+        "name": "Yến Thính Đăng",
+        "name_han": "燕聽燈",
+        "gloss": "Swallow Listening to the Lantern — twilight fortune-teller drifting on river-boats",
+        "sex": "F",
+        "born": 1165,
+        "alive": true,
+        "sect": "",
+        "rank": "",
+        "role": "Enchanting Lantern-Boat Fortune-Teller & Rare-Relic Broker; drifts between river markets in a covered black-lacquer skiff trading veiled secrets for true stories",
+        "realm": "truc_co",
+        "stage": 2,
+        "home": 49,
+        "birthplace": 51,
+        "traits": {
+          "personality": [
+            "Cautious",
+            "Calm",
+            "Pragmatic"
+          ],
+          "calling": "Merchant",
+          "fate_given": [
+            "Spirit-eyed"
+          ],
+          "gained": [],
+          "upbringing": "merchant_child",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "quick_minded",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "array_bound"
+          ],
+          "lifestyle": "chronicler",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Enchanting, twilight-soft, and mysterious in deep indigo-and-amber silk aboard her covered lantern skiff, with knowing twilight-amber eyes beneath arched brows, a tiny silver crescent earring gleaming in her left ear, midnight hair pinned with an amber-glass hairpin, and antique brass fortune-coins strung smoothly through her slender fingers.",
+        "wants": "To gather the scattered fragments of an ancient pre-Compact river-chart buried across three canal markets — and to hear one completely unvarnished human confession not bought with spirit stones.",
+        "secret": "She never takes coin for her truest prophecies: she trades veiled relic leads only for real, unguarded memories from her clients because her Spirit-eyed gift gradually dulls unless anchored by honest mortal feeling."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "thuy": 60
+          },
+          "variants": {
+            "am": 54,
+            "quang": 46
+          }
+        },
+        "archetype": "phap_tu",
+        "stage": 2,
+        "main": {
+          "tech": "lamp-ward-seal-canon",
+          "layer": 5
+        },
+        "aux": [
+          {
+            "tech": "last-lamp-vigil",
+            "layer": 5
+          },
+          {
+            "tech": "tide-reading-gaze",
+            "layer": 4
+          }
+        ],
+        "gear": [
+          {
+            "base": "dang",
+            "grade": 2,
+            "element": "quang"
+          },
+          {
+            "base": "kinh",
+            "grade": 2,
+            "element": "am"
+          }
+        ],
+        "skills": {
+          "phu_luc": 4
+        },
+        "thien_phu": {
+          "ngo_tinh": 82,
+          "can_cot": 56,
+          "than_hon": 80,
+          "khi_van": 78,
+          "dao_tam": 74,
+          "mi_luc": 88
+        },
+        "tree": {
+          "start": "thuy",
+          "targets": [
+            744,
+            748,
+            750,
+            5456
+          ]
+        },
+        "note": "Weaves twilight lantern-wards and half-veiled omens across canal skirmishes, turning pursuers back onto their own misplaced steps.",
+        "canonical_dao": "chiem_omen",
+        "dao_facet": "Cát Quái (Auspicious Hexagram)",
+        "ways_unlocked": [],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "yen_thinh_dang",
+          "b": "hoang_phu_duyen",
+          "kind": "friend",
+          "s": 55,
+          "note": "Broker Hoàng Phủ Duyên sends lonely travellers down to Yến Thính Đăng's lantern boat at Tương Phùng Thị whenever a match or missing heirloom needs more than ledger ink."
+        },
+        {
+          "a": "yen_thinh_dang",
+          "b": "ham_tan_chung",
+          "kind": "rival",
+          "s": 40,
+          "note": "Refuses outright to let Hạnh Hoa Thị soul-pedlar Hám Tàn Chung step onto her skiff planks, mocking his grim bottled trade whenever their lanterns cross on foggy river nights."
+        },
+        {
+          "a": "yen_thinh_dang",
+          "b": "cu_boi_ngan",
+          "kind": "friend",
+          "s": 50,
+          "note": "Shares warm jasmine tea and rare old mint-coins with Bình Thủy Môn purser Cù Bối Ngân while waiting out late ferry tolls at Tương Phùng Thị."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Refuses to name a price in spirit stones; greets proud buyers with an enchanting twilight smile and asks what true secret they are brave enough to trade for a glimpse of tomorrow.",
+        "trust_threshold": "Only after a visitor tells her an unembellished, unguarded truth about their own heart without trying to outsmart her omens does she extinguish the outer paper screen and invite them inside the skiff.",
+        "dao_lu_hook": "Has heard a thousand rehearsed lies by lantern light; seeks one steady, candid soul whose true story she wants to stay beside long past the last river ferry."
+      },
+      "portraits": {
+        "base": {
+          "key": "yen_thinh_dang",
+          "phase": "base",
+          "sex": "f",
+          "age": 22,
+          "dress": null,
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At blue twilight beneath the arched bamboo awning of her black-lacquer lantern skiff at Tương Phùng Thị, twenty-two and enchantingly mysterious, she raises a warm amber paper spirit-lantern near her shoulder while three antique brass divination coins balance across her fingertips.",
+          "subject": "The moment: seated gracefully beneath the curved awning of a black-lacquered river lantern-boat at twilight, she lifts a glowing warm-amber paper lantern lightly beside her shoulder and offers the viewer a mysterious, knowing half-smile. Face (carry these anchors to prime): an enchanting, delicately sculpted East Asian young woman's face of twenty-two with warm pearl-ivory skin, long expressive twilight-amber eyes holding veiled amusement, fine curved dark brows, slim straight nose, and softly parted rose-amber lips; a tiny gleaming silver crescent earring sparkles cleanly in her LEFT ear. Hair (amber-glass pin and silver crescent earring are her lifelong motifs): long glossy midnight-black hair coiled loosely at the nape and pinned with a translucent honey-amber glass hairpin hung with a silk tassel, soft dark locks framing her neck. Body: slender, supple, poised lightly with alluring twilight ease. Clothing: the graceful wandering silk of a rogue lantern fortune-teller with no sect emblem — layered deep midnight-indigo and twilight-violet silk robes over warm amber-gold inner crossed collars, wide flowing gauze sleeves trimmed quietly with faint silver star-dots; a dark indigo-and-gold sash hung with a small carved smoky-jade coin-pouch. Hands and objects: slender pale hands; her right hand holds the slim bamboo handle of an antique hexagonal amber-paper spirit lantern glowing warm gold (completely blank paper panes, no writing or symbols), while her left palm balances three weathered round square-holed brass fortune-coins. Power: subtle, dreamy Foundation Establishment wisps of warm golden-amber Light qi and translucent dark-violet Shadow motes curl gently around the lantern flame and drifting river fog. Background: blurred dark canal water glittering with distant market-boat lanterns at Tương Phùng Thị under blue evening mist. Light: warm golden-amber lantern light illuminating her knowing eyes, silver left crescent earring, and amber hairpin from below, balanced by cool indigo twilight from the upper left. Expression: enchanting, playful, veiled in gentle mystery — the smile of a river oracle waiting for one honest story."
+        },
+        "p1_prime": {
+          "key": "yen_thinh_dang__p1",
+          "phase": "p1_prime",
+          "sex": "f",
+          "age": 31,
+          "dress": null,
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At thirty-one standing on the open prow of her drifting river-pavilion barge under star-mist, now a luminous Core Formation Oracle-Broker, she floats twin radiant amber-and-silver spirit lanterns above a spinning bronze celestial coin-mirror while keeping her left silver crescent earring and amber-glass pin.",
+          "subject": "The moment: standing poised on the carved prow of a midnight river pavilion barge beneath misty stars, she rests one hand lightly above a floating antique bronze-and-jade divination mirror while twin warm spirit-lanterns drift silently beside her shoulders, meeting the viewer's gaze with luminous, poised mystery. Face (same facial anchors matured to thirty-one): the same enchanting East Asian woman's face matured to radiant thirty-one-year-old poise; translucent pearl-ivory skin, expressive twilight-amber eyes glowing deeper with quiet clairvoyance, sleek arched brows, delicate straight nose, and softly curved knowing lips; the exact same tiny silver crescent earring gleaming cleanly in her LEFT ear. Hair (heirloom amber pin evolved): long silky midnight-black hair swept gracefully high into a Core Formation half-crown fastened with a delicate openwork silver star-comb alongside her original honey-amber glass hairpin with its silk tassel. Body: slender, upright, poised effortlessly above gently swaying river water. Clothing: a Core Formation wandering oracle's splendid unaligned spirit-silk — flowing deep twilight-indigo brocade robes layered over warm amber-gold crossed collars and draped beneath a billowing translucent star-violet gauze mantle embroidered softly with subtle silver water-ripples and constellations; a rich indigo-and-gold sash bearing a smoky-jade heirloom medallion. Hands and objects (evolved lantern & coin motif): graceful steady hands; floating horizontally above her upturned left palm turns an ornate antique dark-bronze divination disc inlaid with three concentric pale-amber rings (purely geometric circles, no text or numerals), while twin translucent amber-gold spirit lanterns float softly beside her shoulders. Power: a mesmerizing Core Formation aura of twined golden Light-motes and dark-violet Shadow-mist weaves harmoniously around the floating bronze disc and her gauze sleeves. Background: blurred mist-draped river channel, distant lantern-lit market arches melting into deep twilight fog, and faint star reflections across dark water. Light: luminous warm golden lantern light glowing against cool silvery twilight from the upper left, catching her twilight-amber eyes, silver crescent earring, and amber-glass hairpin. Expression: luminously serene, playfully perceptive, enchantingly unguarded for the one who knows her true heart — an oracle who traded secrets for a life worth staying for."
+        }
+      },
+      "l10n_en": {
+        "name": "Yến Thính Đăng",
+        "gloss": "Swallow Listening to the Lantern — twilight fortune-teller drifting on river-boats",
+        "role": "Enchanting Lantern-Boat Fortune-Teller & Rare-Relic Broker; drifts between river markets in a covered black-lacquer skiff trading veiled secrets for true stories",
+        "appearance": "Enchanting, twilight-soft, and mysterious in deep indigo-and-amber silk aboard her covered lantern skiff, with knowing twilight-amber eyes beneath arched brows, a tiny silver crescent earring gleaming in her left ear, midnight hair pinned with an amber-glass hairpin, and antique brass fortune-coins strung smoothly through her slender fingers.",
+        "wants": "To gather the scattered fragments of an ancient pre-Compact river-chart buried across three canal markets — and to hear one completely unvarnished human confession not bought with spirit stones.",
+        "secret": "She never takes coin for her truest prophecies: she trades veiled relic leads only for real, unguarded memories from her clients because her Spirit-eyed gift gradually dulls unless anchored by honest mortal feeling."
+      },
+      "l10n_vi": {
+        "name": "Yến Thính Đăng",
+        "gloss": "Chim Yến Nghe Đèn — nữ bốc sư thuyền đèn lững lờ giữa hoàng hôn sông nước",
+        "role": "Nữ Bốc Sư Thuyền Đèn kiêm Môi Giới Cổ Vật quyến rũ; dong chiếc thuyền mui đen sơn mài qua các bến chợ sông, đổi tin mật lấy những câu chuyện thật lòng",
+        "appearance": "Mê hoặc, dịu dàng như ánh chạng vạng và đầy bí ẩn trong tà lụa chàm thẫm pha vàng hổ phách trên khoang thuyền đèn, đôi mắt nâu hoàng hôn tinh tường dưới hàng mày cong thanh tú, tai trái đeo khuyên bạc trăng khuyết nhỏ ánh sáng, tóc đen như mực cài trâm thủy tinh hổ phách, giữa các ngón tay mảnh xoay tròn những đồng tiền đồng cổ.",
+        "wants": "Góp nhặt trọn vẹn các mảnh hải đồ sông cổ có từ trước Minh Ước đang thất lạc khắp ba chợ kênh — và được nghe một lời tự thú chân thành không pha chút giả dối nào của lòng người.",
+        "secret": "Nàng chưa từng lấy tiền cho những quẻ bói chân thực nhất: nàng chỉ đổi manh mối bảo vật lấy ký ức thật sự không phòng bị của khách ghé thuyền, bởi thiên nhãn của nàng sẽ dần phai mờ nếu không được neo giữ bằng tình cảm trần thế chân thật."
+      }
+    },
+    {
+      "person": {
+        "key": "ly_hong_sa",
+        "name": "Lý Hồng Sa",
+        "name_han": "李紅紗",
+        "gloss": "Crimson-Gauze Sand-Rider — oasis scout defending desert wells with sun-warmed laugh",
+        "sex": "F",
+        "born": 1161,
+        "alive": true,
+        "sect": "",
+        "rank": "",
+        "role": "Fierce Desert-Oasis Beast-Tamer & Crimson-Scarf Scout; guards camel caravans and sweet-water wells across Cô Yên Mạc alongside her tame desert lynx and sand-falcons",
+        "realm": "truc_co",
+        "stage": 2,
+        "home": 1418,
+        "birthplace": 35,
+        "traits": {
+          "personality": [
+            "Brave",
+            "Honest",
+            "Gregarious"
+          ],
+          "calling": "Beast tamer",
+          "fate_given": [],
+          "gained": [
+            "Battle-hardened"
+          ],
+          "upbringing": "wild_raised",
+          "talent": [
+            {
+              "id": "comely",
+              "tier": 2
+            },
+            {
+              "id": "sturdy_frame",
+              "tier": 2
+            }
+          ],
+          "path": [
+            "beast_bonded"
+          ],
+          "lifestyle": "hunter",
+          "health": [],
+          "coping": ""
+        },
+        "tier": "A",
+        "appearance": "Sun-warmed, athletic, and vivid against bleached desert dunes in ochre-sand silk wrapped with a flowing crimson desert scarf, with sparkling sun-gold hazel eyes, thick dark hair braided tight with copper beads and a desert-lynx tooth clasp, a bronze beast-taming bell at her hip, and an easy, candid laugh.",
+        "wants": "To keep the sweet-water oasis wells between Trường Vân Thành and Đà Linh Trấn open to honest herders and caravans instead of choked by sand-bandit tolls.",
+        "secret": "She secretly maps hidden underground rainwater cisterns left by fallen Cô Thành elders and shares their locations only with starving desert families when winter sandstorms bury the regular trade roads."
+      },
+      "cast_build": {
+        "root": {
+          "elements": {
+            "hoa": 60,
+            "tho": 56
+          },
+          "variants": {}
+        },
+        "archetype": "linh_thuc_su",
+        "stage": 2,
+        "main": {
+          "tech": "sand-holding-sabre-canon",
+          "layer": 5
+        },
+        "aux": [
+          {
+            "tech": "sand-wall-primer",
+            "layer": 5
+          },
+          {
+            "tech": "herd-call",
+            "layer": 4
+          }
+        ],
+        "gear": [
+          {
+            "base": "chuong",
+            "grade": 2,
+            "element": "hoa"
+          },
+          {
+            "base": "ho_lo",
+            "grade": 2,
+            "element": "tho"
+          }
+        ],
+        "skills": {
+          "linh_thuc": 4
+        },
+        "thien_phu": {
+          "ngo_tinh": 72,
+          "can_cot": 78,
+          "than_hon": 70,
+          "khi_van": 76,
+          "dao_tam": 76,
+          "mi_luc": 84
+        },
+        "tree": {
+          "start": "hoa",
+          "targets": [
+            693,
+            695,
+            696,
+            700
+          ]
+        },
+        "note": "Turns swirling dune grit into blinding Fire-Earth cover while coordinating swift desert beast flanks to break ambushes around oasis wells.",
+        "canonical_dao": "thu",
+        "dao_facet": "Bầy (The Pack)",
+        "ways_unlocked": [],
+        "roll_dao_way": false
+      },
+      "ties": [
+        {
+          "a": "ly_hong_sa",
+          "b": "ho_dien_linh",
+          "kind": "friend",
+          "s": 60,
+          "note": "Camel-train master Hô Diên Linh pays Lý Hồng Sa in salt-blocks, dried apricots, and clean blades to scout bandit ridges ahead of his Đà Linh Trấn caravans."
+        },
+        {
+          "a": "ly_hong_sa",
+          "b": "on_sa_ngoc",
+          "kind": "friend",
+          "s": 50,
+          "note": "Trades desert-well charts and steppe gossip with Desert Pavilion elder Ôn Sa Ngọc at Cựu Các whenever winter sands shift the old cairns."
+        },
+        {
+          "a": "ly_hong_sa",
+          "b": "do_liet_co",
+          "kind": "rival",
+          "s": 40,
+          "note": "Chased two of Đồ Liệt Cơ's black-wind outriders out of Khổ Thủy Trì oasis at spearpoint and now uses their torn red banner as her saddlecloth."
+        }
+      ],
+      "romance_hooks": {
+        "rivalry_spark": "Has zero patience for dainty complaints about sand or heat; tosses a leather water-skin at soft mainland visitors and challenges them to outride her across two dune crests before sundown.",
+        "trust_threshold": "Only after a companion shares their last ration of sweet well-water with her wounded desert lynx or guards an oasis well through a dry night does she pull down her crimson scarf and trust them with her hidden cistern maps.",
+        "dao_lu_hook": "Despises gilded cages and timid promises; seeks a sun-honest partner strong enough to ride through sandstorms shoulder-to-shoulder and share her candid laugh beside a desert campfire."
+      },
+      "portraits": {
+        "base": {
+          "key": "ly_hong_sa",
+          "phase": "base",
+          "sex": "f",
+          "age": 24,
+          "dress": null,
+          "style": "xianxia",
+          "memorial": false,
+          "imagined": "At golden desert sunset beside the palm-and-stone rim of a sweet-water oasis in Cô Yên Mạc, her crimson silk scarf lowered from her chin, she rests one hand on a tame spotted desert lynx beside her shoulder and greets the viewer with a radiant, sun-warmed laugh.",
+          "subject": "The moment: standing beside the stone rim of a clear desert oasis pool beneath warm golden-orange dusk sky, a vivid crimson silk scarf draped loosely around her neck and shoulders, she rests one sun-tanned hand lightly beside a sleek tufted-eared desert lynx perched calmly on a rock behind her and meets the viewer's gaze with a candid, sun-warmed laugh. Face: a striking, healthy, sun-warmed East Asian young woman's face of twenty-four with glowing warm olive-gold skin, bright expressive amber-hazel eyes full of candid life, clean dark brows, straight proud nose, and wide sunlit smiling lips. Hair: thick glossy dark-brown-black hair woven into two practical desert braids wrapped neatly at the crown with tiny hammered copper beads and a carved pale bone lynx-tooth clasp, loose sun-caught strands framing her cheeks. Body: athletic, toned, supple and poised with effortless desert-scout stamina. Clothing: the vibrant practical xianxia travelling dress of an unaligned desert beast-tamer — a tailored ochre-sand and rust-terracotta layered silk riding tunic over warm cream under-collars, wide sleeves bound neatly above the forearms with worn brown-leather and brass wrist-guards; a vivid flowing crimson silk desert scarf looped cleanly round her neck with long tails drifting in warm breeze; a broad leather-and-ochre sash holding a heavy desert water-gourd and small hammered bronze beast-bell. Hands and objects: firm, agile sun-tanned hands; her left hand holds a polished brass-studded leather falconer's leash coiled neatly beside the small antique bronze bell at her hip, while her right rests affectionately near the spotted desert lynx's shoulder (completely uninscribed gear, no writing). Power: crisp Foundation Establishment wisps of warm sunset-red Fire qi and golden Earth sand-motes swirl lightly around her crimson scarf and copper hair beads. Background: blurred clear turquoise oasis spring lined with desert reeds, weathered sandstone rocks, and sweeping golden dunes of Cô Yên Mạc fading into warm dusk haze. Light: rich golden desert sunset light from the upper left igniting her crimson scarf, sun-gold hazel eyes, and the lynx's tufted ears, cool evening blue rim along the sandstone behind. Expression: candid, fearless, sun-warmed and vibrantly alive — the open laugh of an oasis guardian who welcomes honest friends and drives bandits into the dunes."
+        }
+      },
+      "l10n_en": {
+        "name": "Lý Hồng Sa",
+        "gloss": "Crimson-Gauze Sand-Rider — oasis scout defending desert wells with sun-warmed laugh",
+        "role": "Fierce Desert-Oasis Beast-Tamer & Crimson-Scarf Scout; guards camel caravans and sweet-water wells across Cô Yên Mạc alongside her tame desert lynx and sand-falcons",
+        "appearance": "Sun-warmed, athletic, and vivid against bleached desert dunes in ochre-sand silk wrapped with a flowing crimson desert scarf, with sparkling sun-gold hazel eyes, thick dark hair braided tight with copper beads and a desert-lynx tooth clasp, a bronze beast-taming bell at her hip, and an easy, candid laugh.",
+        "wants": "To keep the sweet-water oasis wells between Trường Vân Thành and Đà Linh Trấn open to honest herders and caravans instead of choked by sand-bandit tolls.",
+        "secret": "She secretly maps hidden underground rainwater cisterns left by fallen Cô Thành elders and shares their locations only with starving desert families when winter sandstorms bury the regular trade roads."
+      },
+      "l10n_vi": {
+        "name": "Lý Hồng Sa",
+        "gloss": "Khăn Đỏ Cưỡi Cát — trinh sát ốc đảo bảo vệ giếng ngọt giữa tiếng cười rạng nắng",
+        "role": "Ngự Thú Sư Ốc Đảo kiêm Trinh Sát Khăn Đỏ kiêu dũng; hộ tống đoàn lạc đà và giữ các giếng nước ngọt khắp Cô Yên Mạc cùng con linh miêu sa mạc và chim cắt cát",
+        "appearance": "Rám nắng khỏe khoắn và rực rỡ giữa nền cồn cát trắng trong áo lụa vàng cát quấn dải khăn sa mạc đỏ thắm bay gió, đôi mắt nâu hổ phách ánh nắng rạng ngời, mái tóc đen dày tết gọn cài hạt đồng nhỏ cùng móc răng linh miêu sa mạc, bên hông treo chuông đồng gọi thú và nở nụ cười chân thành phóng khoáng.",
+        "wants": "Giữ cho các giếng nước ngọt ốc đảo giữa Trường Vân Thành và Đà Linh Trấn luôn mở cửa đón dân du mục và đoàn buôn lương thiện thay vì bị bọn phỉ cát thu thuế chặn đường.",
+        "secret": "Nàng âm thầm vẽ bản đồ các bể chứa nước mưa ngầm do trưởng lão Cô Thành để lại rồi chỉ chia sẻ vị trí cho những gia đình sa mạc đói khát mỗi khi bão cát mùa đông vùi lấp đường buôn chính."
+      }
+    }
+  ]
+}

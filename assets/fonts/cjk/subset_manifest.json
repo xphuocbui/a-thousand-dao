@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "name_han_entries": 5821,
-    "name_han_codepoints": 1496,
-    "data_cjk_codepoints": 1577,
+    "name_han_entries": 5853,
+    "name_han_codepoints": 1498,
+    "data_cjk_codepoints": 1579,
     "ui_cjk_codepoints": 51,
-    "l10n_cjk_codepoints": 1489
+    "l10n_cjk_codepoints": 1491
   },
   "file": "noto_serif_cjk_subset.otf",
   "source": "NotoSerifCJKtc-Regular.otf",
   "license": "OFL-1.1",
-  "codepoint_count": 1611,
-  "glyph_count_covered": 1611,
-  "size_bytes": 1446984,
+  "codepoint_count": 1613,
+  "glyph_count_covered": 1613,
+  "size_bytes": 1448132,
   "budget_bytes": 4194304,
-  "sha256": "2972da9be20c5e16aaf3475816bca960cd2bbe453035317d264acb43f05571b6"
+  "sha256": "40fc9627d6ed32f13fa986dd4ce05266d1b09f45d6d2eb3c2acaffca26946ab0"
 }

@@ -1,0 +1,583 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "world_scripted_events",
+  "records": {
+    "SWE-free-1204-dps-a": {
+      "text": "Đông năm 1204, hầm đá sâu dưới Trận Thạch Khoáng bất ngờ sập dầm giữa ca khai thác. Nhờ kinh nghiệm tôi luyện thân thể được bằng hữu chỉ điểm trước đó, Đinh Phá Sơn dùng hai vai đỡ trọn khối hoa cương ngàn cân suốt hai canh giờ cho đến khi Ân Tạc Vân đưa hết thợ mỏ thoát ra, tu vi Trúc Cơ lập tức bước lên hậu đoạn và vang danh khắp giới tán tu.",
+      "headline": "Chống Trụ Hầm Mỏ Trận Thạch"
+    },
+    "SWE-free-1204-dps-b": {
+      "text": "Đông năm 1204, sườn mỏ Trận Thạch Khoáng sụp lở đúng lúc áp lực cạnh tranh giữa các toán khai khoáng lên cao. Không đợi viện binh, Đinh Phá Sơn một mình tung quyền chấn nát hai tảng đá chắn cửa hầm, lấy máu thịt Trúc Cơ mở đường sống cho toán thợ rồi nghênh mặt khiêu chiến Thạch Liên Hoàn.",
+      "headline": "Đập Đá Ngang Lưng Đèo"
+    },
+    "SWE-free-1204-dps-c": {
+      "text": "Cuối đông năm 1204, đường hầm tây Trận Thạch Khoáng sập dầm giữa đêm tuyết. Đinh Phá Sơn cắn răng gồng vai chống đá suốt canh ba để Ân Tạc Vân kịp dựng cột gỗ thay thế; dù vai trái mang thêm vết sẹo sâu, cốt cách Trúc Cơ của chàng từ đó vững như bàn thạch.",
+      "headline": "Đêm Hầm Sập Nơi Trận Thạch"
+    },
+    "SWE-lang_dao-1205-a": {
+      "text": "Hạ năm 1205, một cơn lốc dữ bất ngờ chặn ngang cửa sông Cửu Khúc Xuyên làm ba thuyền hàng mắc cạn. Nhờ giữ vững tiết tấu điều tức trước khi ra chiêu, Phàn Kinh Đào tụ lôi triều vào một nhát đao bổ đôi bức tường gió bão, thuận thế đột phá Trúc Cơ trước ánh mắt tán thưởng của trưởng lão Thương Bạch Phàm.",
+      "headline": "Chém Tan Mây Bão Cửa Cửu Khúc"
+    },
+    "SWE-lang_dao-1205-b": {
+      "text": "Hạ năm 1205 tại bến Đào Sa Thị, giữa lúc bão mùa ập xuống cửa sông, Phàn Kinh Đào lao thẳng vào tâm xoáy nước để vượt mặt thành tích của Giang Hồi Lan. Chàng vừa cứu ba chiếc thuyền hàng vừa gượng ép linh khí bước vào Trúc Cơ, để lại một đường lôi quang dài trên mặt sông đục.",
+      "headline": "Thử Đao Giữa Sóng Dữ Đào Sa"
+    },
+    "SWE-lang_dao-1205-c": {
+      "text": "Giữa mùa hạ năm 1205, cơn bão đầu mùa đánh dạt thuyền buôn ngoài cửa Lãng Đào Môn. Phàn Kinh Đào cùng Bồ Tẩy Sa giữ dây neo suốt nửa đêm rồi vung một đao mang theo tia sét chẻ sóng cứu thuyền, nhân đà kinh mạch khai thông mà bước lên Trúc Cơ.",
+      "headline": "Một Đao Mở Lối Giữa Cơn Dông"
+    },
+    "SWE-lac_ha-1205-a": {
+      "text": "Thu năm 1205, khi toán tuần tra đường tây gặp phục kích giữa hoàng hôn, Triệu Xích Hà lần đầu thi triển thức thứ bảy của Xích Hà Kiếm phổ đã thất truyền bấy lâu. Ánh kiếm ráng chiều cắt gọn vòng vây khiến các trưởng lão thương vụ của Lạc Hà Tông không còn dám xem nhẹ kiếm tu Nhạn Đường, đưa nàng thuận lợi tiến vào Trúc Cơ.",
+      "headline": "Thức Thứ Bảy Xích Hà Hiện Thế"
+    },
+    "SWE-lac_ha-1205-b": {
+      "text": "Thu năm 1205, giữa trận đánh chặn sơn tặc trên quan đạo phía tây, Triệu Xích Hà dứt khoát tung thức kiếm thứ bảy vừa ghép lại, chém gãy binh khí đối thủ ngay trước mặt Hình Lạc Nhạn để đoạt công đầu và tiến thẳng vào Trúc Cơ.",
+      "headline": "Kiếm Quang Ráng Chiều So Mũi Nhọn"
+    },
+    "SWE-lac_ha-1205-c": {
+      "text": "Thu năm 1205, sau nhiều tháng cùng Tô Mộ Vân chép lại tàn phổ cũ nơi Nhạn Đường, Triệu Xích Hà đẩy lui một toán cướp đường tây bằng thức kiếm ráng chiều thứ bảy và bước vào cảnh giới Trúc Cơ.",
+      "headline": "Ánh Kiếm Ráng Đỏ Nơi Nhạn Đường"
+    },
+    "SWE-lac_ha-1205-htp-a": {
+      "text": "Đông năm 1205, giữa trận bão tuyết phong tỏa cửa ải phía tây, Hàn Truy Phong giữ trọn lộ trình hộ tống cứu viện cho Tăng Vân Tiêu, thanh toán sòng phẳng món nợ cũ của huynh trưởng. Khi hai mảnh mũi thương gãy năm xưa nhập lại dưới luồng phong linh khí, chàng bước thẳng vào Trúc Cơ và được đón về nội môn Lạc Hà Tông.",
+      "headline": "Hợp Nhất Mũi Thương Giữa Bão Tuyết Tây Quan"
+    },
+    "SWE-lac_ha-1205-htp-b": {
+      "text": "Đông năm 1205, Hàn Truy Phong liều mạng vượt bão tuyết một mình để lập công chuộc nợ cho huynh trưởng tại Cựu Hà Viện, mũi thương gió xoáy xuyên tan đội phục kích và ép chàng phá quan Trúc Cơ ngay trên yên ngựa.",
+      "headline": "Mũi Thương Phá Tuyết Trả Nợ Cũ"
+    },
+    "SWE-lac_ha-1205-htp-c": {
+      "text": "Đông năm 1205, nhờ Lữ Tẫn Chu tiếp tế lương thảo giữa bão tuyết, Hàn Truy Phong hoàn thành chuyến áp tải sinh tử ngoài cửa ải tây, thanh toán hết nợ cũ rồi thuận lợi đột phá Trúc Cơ vào nội môn Lạc Hà Tông.",
+      "headline": "Trả Trọn Nợ Tuyết Nơi Tây Quan"
+    },
+    "SWE-arc-1206-tan-tu-a": {
+      "text": "Xuân năm 1206, Thập Phương Tân Tú Đại Hội lần thứ nhất khai mạc tại Thiên Quyền Thị giữa sự chứng kiến của các đại tông môn. Thẩm Chiếu Ảnh dùng kính nhật thực hóa giải kiếm khí ráng chiều của Triệu Xích Hà trong ba mươi chiêu bất phân thắng bại, còn Khương Trực Kiếm và Phàn Kinh Đào giao phong vang dội khiến cả đại hội ghi nhận một thế hệ thiếu niên xuất chúng sắp trỗi dậy.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Nhất: Song Ảnh Chiếu Đàn"
+    },
+    "SWE-arc-1206-tan-tu-b": {
+      "text": "Xuân năm 1206, tại Thập Phương Tân Tú Đại Hội ở Thiên Quyền Thị, kiếm thế sắc bén của Triệu Xích Hà liên tiếp áp đảo khán đài, buộc Thẩm Chiếu Ảnh phải mở trọn kính ảnh mới giữ được thế cân bằng, trong khi Phàn Kinh Đào và Khương Trực Kiếm so kè bất phân cao thấp, khơi mào cuộc đua tranh gay gắt của cả một thập kỷ.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Nhất: Kiếm Khí Xích Hà Tranh Phong"
+    },
+    "SWE-arc-1206-tan-tu-c": {
+      "text": "Xuân năm 1206, Thập Phương Tân Tú Đại Hội lần đầu quy tụ anh tài trẻ khắp đại lục về Thiên Quyền Thị. Bốn gương mặt trẻ gồm Thẩm Chiếu Ảnh, Triệu Xích Hà, Khương Trực Kiếm và Phàn Kinh Đào lần lượt tỏa sáng trên lôi đài, để lại dấu ấn đầu tiên cho thế hệ tu sĩ sinh thập niên 1180.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Nhất Tại Thiên Quyền Thị"
+    },
+    "SWE-thien_bao-1206-a": {
+      "text": "Thu năm 1206, ngay giữa phiên đấu giá lớn ở Vật Hoa Thị, Vương Kim Tri dùng thẻ kim mặc riêng vạch trần văn khế mỏ xích kim giả mạo, cứu Thiên Bảo Trai khỏi một vụ thất thoát lớn. Tông chủ Phan Vật Hoa lập tức trao chìa khóa nội khố và chứng kiến nàng bước thẳng vào cảnh giới Trúc Cơ.",
+      "headline": "Kim Mặc Phá Án Giả Mạo Trên Đài Vật Hoa"
+    },
+    "SWE-thien_bao-1206-b": {
+      "text": "Thu năm 1206 tại Vật Hoa Thị, Vương Kim Tri công khai bóc trần tờ khế giả ngay khi Tiền Ngũ Phân định cho gõ búa thông qua, khiến cả sảnh đấu giá chấn động. Giữa tiếng bàn tán, nàng vận Kim Thổ linh khí dồn nén bấy lâu đột phá Trúc Cơ.",
+      "headline": "Đập Vỡ Khế Ước Giả Trước Mặt Tiền Ngũ Phân"
+    },
+    "SWE-thien_bao-1206-c": {
+      "text": "Thu năm 1206, cùng Ân Toán Châu đối chiếu sổ cái suốt đêm trước giờ mở sàn Vật Hoa Thị, Vương Kim Tri kịp chặn một bản khế mỏ giả trước khi giao dịch hoàn tất và mượn linh cơ thanh minh ấy bước vào cảnh giới Trúc Cơ.",
+      "headline": "Giữ Vững Chữ Tín Trên Sàn Vật Hoa Thị"
+    },
+    "SWE-bang_tam-1206-a": {
+      "text": "Đông năm 1206, đệ tử mười sáu tuổi năm xưa của Hàn Giao Chử là Bạch Ngưng Lộ tiến vào Trúc Cơ ngay trong địa thất Băng Tâm Các. Dưới sự chỉ điểm cuối đời của đại trưởng lão Tiết Hàn Mai, nàng dùng trận văn Ngưng Sương khóa êm ba nút mạch đang ấm lên của Ngọc Hồ Trận, được cất nhắc vào nội môn và chuyển lên sơn môn chính.",
+      "headline": "Ngưng Sương Khóa Mạch Ấm Tại Băng Tâm Các"
+    },
+    "SWE-bang_tam-1206-b": {
+      "text": "Đông năm 1206, Bạch Ngưng Lộ độc tọa giữa bão tuyết trên Băng Bích Nhai suốt bảy đêm rồi đột phá Trúc Cơ với hàn khí sắc lạnh hiếm thấy. Thái thượng trưởng lão Cố Lăng Sương từ nơi bế quan ném xuống một mảnh hàn ngọc làm lễ tán thưởng, nhưng đồng môn đều nói ánh mắt nàng kể từ đó lạnh như mặt gương không soi bóng người.",
+      "headline": "Bảy Đêm Bão Tuyết Trên Băng Bích Nhai"
+    },
+    "SWE-bang_tam-1206-c": {
+      "text": "Sau khi tự mình ngồi thêm một mùa đông thử thách trên Hàn Giao Chử dưới sự trông coi của Đỗ Sương Nhi, Bạch Ngưng Lộ lặng lẽ đột phá Trúc Cơ vào cuối năm 1206 và bước lên nội môn Băng Tâm Các, mang theo cuốn sổ trận văn luôn khóa kín bằng phù băng.",
+      "headline": "Âm Thầm Tiến Vào Nội Môn Từ Hàn Giao Chử"
+    },
+    "SWE-thien_xu-1207-ktk-a": {
+      "text": "Hạ năm 1207, Khương Trực Kiếm chủ trì phiên điều tra tranh chấp cầu thuế tại Song Kiều Trấn. Dù các thế gia địa phương tung bạc hối lộ lẫn đe dọa, chàng vẫn giữ nguyên thước đo công bằng như lời Thạch Quyền Phong dạy, khiến trưởng lão Ngụy Thiết Luật gật đầu trao thanh Đạo Quang Chấp Pháp Kiếm và đón chàng vào nội môn Trúc Cơ.",
+      "headline": "Phiên Án Cầu Song Kiều Không Lệch Một Phân"
+    },
+    "SWE-thien_xu-1207-ktk-b": {
+      "text": "Hạ năm 1207, không đợi viện quân từ tông môn, Khương Trực Kiếm một kiếm chặt đứt xích sắt thu thuế trái phép ở Song Kiều Trấn rồi bắt trói kẻ cầm đầu thế gia. Kiếm tâm cứng cỏi giúp chàng cưỡng ép phá quan Trúc Cơ ngay trên mặt cầu đá.",
+      "headline": "Chém Dây Thuế Lậu Ở Song Kiều Trấn"
+    },
+    "SWE-thien_xu-1207-ktk-c": {
+      "text": "Hạ năm 1207, dưới sự bảo chứng của Chử Bình Quân, Khương Trực Kiếm hoàn tất bản án cầu thuế Song Kiều Trấn mà không khuất phục trước thế gia, được cất nhắc vào nội môn Thiên Xu Tông ở cảnh giới Trúc Cơ.",
+      "headline": "Giữ Phép Nước Ở Song Kiều Trấn"
+    },
+    "SWE-phuong_minh-1207-a": {
+      "text": "Hạ năm 1207, khe hỏa mạch bên dưới ngoại môn Phượng Minh Cung bất ngờ dâng trào. Nhờ được khích lệ tinh luyện hợp kim đồng núi lửa đúng lúc, Lạc Đồng Minh gióng vang quả chuông mới đúc báo động toàn sơn môn kịp sơ tán trước luồng khí nóng, được trưởng lão khố phòng công khai tha thứ và thăng nhập nội môn Trúc Cơ.",
+      "headline": "Tiếng Chuông Đồng Cứu Ngoại Môn Trước Hỏa Mạch"
+    },
+    "SWE-phuong_minh-1207-b": {
+      "text": "Hạ năm 1207, khi cột hỏa khí bùng lên sát khu lò rèn, Lạc Đồng Minh không lùi bước mà đẩy thẳng chuông đồng vào miệng khí đang phun để chứng tỏ hỏa hậu vượt trội Du Diễm Ca. Sóng âm cộng hưởng hỏa diễm đẩy chàng bước vào Trúc Cơ giữa làn tro đỏ.",
+      "headline": "Một Hồi Chuông Dằn Ngọn Lửa Phun"
+    },
+    "SWE-phuong_minh-1207-c": {
+      "text": "Hạ năm 1207, Lạc Đồng Minh cùng Mao Khải Đán phát hiện hỏa mạch bất ổn sớm nửa khắc, gióng chuông đồng giúp đệ tử ngoại môn rút an toàn rồi nương hỏa khí tinh thuần tiến lên Trúc Cơ nội môn.",
+      "headline": "Chuông Báo Hiểm Dưới Chân Phượng Minh Cung"
+    },
+    "SWE-thien_xu-1207-tca-a": {
+      "text": "Thu năm 1207, khi biên cảnh Thiên Xu bị tà trận quấy nhiễu, Thẩm Chiếu Ảnh dưới ánh mắt theo dõi của Từ Nhật Minh và Chu Tinh Khu đã khai mở góc phản chiếu Ám khí ẩn trong Nhật Kính Trận Bắc Thần Điện mà vẫn giữ vẹn lòng nhân hậu. Tu vi Trúc Cơ của nàng tiến thẳng lên hậu kỳ.",
+      "headline": "Mở Góc Ám Trong Nhật Kính Trận Bắc Thần Điện"
+    },
+    "SWE-thien_xu-1207-tca-b": {
+      "text": "Thu năm 1207, giữa cuộc tranh luận gay gắt với Doãn Hi Hòa về quy chuẩn Bắc Thần Điện, Thẩm Chiếu Ảnh lạnh lùng xoay mặt kính dẫn luồng Ám khí khóa chặt trận nhãn biên cương, dập tắt mọi lời nghi kỵ bằng thực lực Trúc Cơ hậu kỳ sắc bén.",
+      "headline": "Ánh Kính Nửa Tối Áp Đảo Bắc Thần Điện"
+    },
+    "SWE-thien_xu-1207-tca-c": {
+      "text": "Thu năm 1207, sau nhiều đêm đối chiếu bóng Thất Tinh cùng Chu Tinh Khu trên sân đài Bắc Thần Điện, Thẩm Chiếu Ảnh lặng lẽ hoàn thiện góc phản chiếu ám ảnh trong Nhật Kính Trận và đưa tu vi Trúc Cơ lên tầm vững vàng.",
+      "headline": "Góc Bóng Nhỏ Bên Thềm Nhật Quỹ"
+    },
+    "SWE-tung_dao-1208-a": {
+      "text": "Xuân năm 1208, một mẻ linh thảo quý trong Đan Phòng Tùng Đào Cung bỗng dưng bạo phát linh khí sắp nổ lò. Đỗ Thanh Tiêu thổi khúc trúc tiêu điều hòa luồng gió qua bảy lỗ thông hơi, giữ trọn cả mẻ đan không hao tổn một viên, được Bồ Hạnh Lâm trao bí lục riêng và chứng kiến nàng bước vào Trúc Cơ.",
+      "headline": "Tiếng Tiêu Trúc Giữ Êm Lò Đan Nổ Lửa"
+    },
+    "SWE-tung_dao-1208-b": {
+      "text": "Xuân năm 1208, không chờ chấp sự kịp tắt lửa, Đỗ Thanh Tiêu một mình đón sóng nhiệt trước lò đan rạn nứt, ép nhịp sáo xuyên thẳng vào lõi dược để giữ nguyên phẩm cấp linh đan và dùng phản chấn ấy đột phá Trúc Cơ.",
+      "headline": "Khúc Tiêu Lạnh Nén Lửa Giữ Lò Đan"
+    },
+    "SWE-tung_dao-1208-c": {
+      "text": "Xuân năm 1208, Đỗ Thanh Tiêu cùng Đàm Thanh Giang kịp điều tiết hơi lò khi mẻ thảo dược Tùng Đào Cung nổi sóng, giữ được phần lớn dược tính rồi lặng lẽ bước vào cảnh giới Trúc Cơ.",
+      "headline": "Giữ Mẻ Đan Xuân Nơi Tùng Đào Cung"
+    },
+    "SWE-thinh_vu-1208-a": {
+      "text": "Thu năm 1208, chỉ nhờ tiếng mưa dội qua dây đàn ở quán trọ phương nam, Chương Vũ Cầm phát hiện dấu vết ấn tín sứ giả giả mạo. Nàng bí mật báo tin giải cứu những người vô tội trước khi trình lên Thính Âm Đường, được sư phụ Nhiếp Vô Thanh khen ngợi và bước vào Trúc Cơ.",
+      "headline": "Dây Đàn Giữa Mưa Vạch Mặt Ấn Sứ Giả"
+    },
+    "SWE-thinh_vu-1208-b": {
+      "text": "Thu năm 1208, Chương Vũ Cầm dùng phi châm khóa kín cửa lầu mưa ngay giữa cuộc đối đầu với Đàm Vãn Chung, tự tay bắt sống kẻ mang ấn giả để chứng minh bản lĩnh Thính Vũ Lâu và đột phá Trúc Cơ.",
+      "headline": "Mũi Châm Điểm Huyệt Phá Điệp Vụ Mưa Đêm"
+    },
+    "SWE-thinh_vu-1208-c": {
+      "text": "Thu năm 1208, Chương Vũ Cầm dựa vào âm vang giọt mưa trên mái ngói phát hiện một tờ ấn sứ giả giả mạo rồi bàn giao cho Ung Thính Thiền xử lý gọn ghẽ, nhân đó bước lên Trúc Cơ.",
+      "headline": "Nghe Mưa Tìm Dấu Ấn Giả"
+    },
+    "SWE-ham_nguyet-1208-a": {
+      "text": "Đông năm 1208, Dư Nguyệt Giám đem hải đồ kính vỏ sò bí mật tính ra hiện tượng đảo ngược tầng nước lạnh hiếm gặp trên Hạo Nguyệt Hồ, kịp cứu Lam Hàm Sương cùng toàn bộ bãi ấp linh ngư thoát nạn băng đen. Mục Tiềm Uyên đích thân hộ pháp cho nàng tiến vào Trúc Cơ.",
+      "headline": "Kính Vỏ Sò Đoán Trước Đợt Đảo Thủy Hạo Nguyệt Hồ"
+    },
+    "SWE-ham_nguyet-1208-b": {
+      "text": "Đông năm 1208, giữa lúc Viên Tiềm Nhi bám theo lịch cũ của Hàm Nguyệt Trang, Dư Nguyệt Giám dựng kính nghịch dòng nước lạnh giữa đêm đông để tự chứng minh dự đoán đảo thủy là thật, đồng thời đẩy tu vi bước vào Trúc Cơ.",
+      "headline": "Bác Bỏ Chiêm Tinh Cũ Giữa Đêm Hồ Đóng Băng"
+    },
+    "SWE-ham_nguyet-1208-c": {
+      "text": "Đông năm 1208, Dư Nguyệt Giám cảnh báo sớm đợt băng đen trên Hạo Nguyệt Hồ giúp Lam Hàm Sương kịp thu lưới giống linh ngư, rồi lặng lẽ đột phá Trúc Cơ dưới ánh trăng lạnh.",
+      "headline": "Ánh Kính Đêm Đông Trên Bến Hàm Nguyệt"
+    },
+    "SWE-thuy_vi-1209-a": {
+      "text": "Xuân năm 1209, sau trận lở đất đe dọa vùng ruộng bậc thang dưới chân Thúy Vi Tông, chú chồn bạc được Sầm Mạn Đằng cứu sống dẫn nàng tìm thấy một mạch Thúy Đằng ngầm dưới lớp đá sạt. Nguồn sinh khí dồi dào cứu cả vùng khỏi nạn đói và đưa nàng tiến thẳng vào nội môn Trúc Cơ.",
+      "headline": "Chồn Bạc Tìm Mạch Thúy Đằng Cứu Thung Lũng Hạ"
+    },
+    "SWE-thuy_vi-1209-b": {
+      "text": "Xuân năm 1209, Sầm Mạn Đằng dẫn đàn linh thú xẻ đất tìm mạch Thúy Đằng trước khi Quyền Tiểu Mạch kịp rào khu núi lở, dùng sức sống rừng thẳm ép tu vi nhảy vọt lên Trúc Cơ nội môn.",
+      "headline": "Đoạt Mạch Rừng Giữa Khe Núi Sạt"
+    },
+    "SWE-thuy_vi-1209-c": {
+      "text": "Xuân năm 1209, nhờ Khổng Đương Quy hỗ trợ khai thông khe suối bị vùi, Sầm Mạn Đằng cùng chú chồn bạc tìm lại được nhánh linh đằng sống dưới đất lở và thuận thế bước vào nội môn Trúc Cơ.",
+      "headline": "Chồi Xanh Nơi Chân Núi Thúy Vi"
+    },
+    "SWE-thien_bao-1209-knk-a": {
+      "text": "Thu năm 1209, ở tuổi bốn mươi bảy, Kim Ngọc Khê giữa lầu giám bảo Thiên Bảo Trai hóa giải thành công một chuỗi khế đất chèn ép dân làng rồi ngộ ra Giám Thạch Đạo (Quan Mạch), ngưng tụ Kết Đan thanh khiết. Nàng chính thức nhận vị chân truyền dưới trướng Phan Vật Hoa.",
+      "headline": "Kim Ngọc Khê Kết Đan Ôn Dưỡng Bảo Khí"
+    },
+    "SWE-thien_bao-1209-knk-b": {
+      "text": "Thu năm 1209 tại Vật Hoa Thị, Kim Ngọc Khê dùng một nhát bóc tách tinh thạch chấn động cả phiên đấu giá, đập tan nghi ngờ của Tiền Ngũ Phân để khai mở Giám Thạch Đạo (Trảm Ngọc) và ngưng tụ Kết Đan sắc bén.",
+      "headline": "Trảm Ngọc Kết Đan Giữa Sàn Đấu Giá Vật Hoa"
+    },
+    "SWE-thien_bao-1209-knk-c": {
+      "text": "Thu năm 1209, sau nhiều năm âm thầm phân thạch giám bảo bên cạnh Phòng Tứ Giá tại Vật Hoa Thị, Kim Ngọc Khê tích lũy đủ linh cơ để ngộ Giám Thạch Đạo (Phân Thạch) và đột phá Kết Đan, trở thành chân truyền Thiên Bảo Trai.",
+      "headline": "Kim Ngọc Khê Tiến Vào Kết Đan"
+    },
+    "SWE-free-1209-ndd-a": {
+      "text": "Đông năm 1209, sương mù dày đặc phủ kín bến Thủy Khẩu Thôn giữa lúc đạo tặc phục kích đoàn buôn và đệ tử bị thương. Ninh Dạ Đăng nâng đèn gấp bóng mở lối lặng thầm qua bãi lau, cứu toàn bộ đoàn người an toàn và kết thành lưới liên lạc giữa những người chèo đò đêm khi bước vào Trúc Cơ.",
+      "headline": "Ngọn Đăng Bóng Đêm Dẫn Đường Qua Sương Mù Sông Ngư Ca"
+    },
+    "SWE-free-1209-ndd-b": {
+      "text": "Đông năm 1209, nhận ra kẻ chỉ điểm phục kích có liên hệ với tay chân của Đoan Mộc Thính gần Thiều Âm Thị, Ninh Dạ Đăng chủ động đảo ngược ánh đèn kéo bọn cướp vào bãi lầy sương mù, một mình đoạt lại hàng hóa và bước vào Trúc Cơ.",
+      "headline": "Đèn Tắt Giữa Sương Vạch Trần Phục Binh"
+    },
+    "SWE-free-1209-ndd-c": {
+      "text": "Đông năm 1209, Ninh Dạ Đăng cùng Yến Hồi Độ chèo đò suốt đêm sương mù đưa đoàn lữ khách thoát khỏi bãi phục kích ven sông Ngư Ca Xuyên, sau đêm thức trắng ấy nàng thuận lợi bước lên Trúc Cơ.",
+      "headline": "Ánh Đèn Đưa Đò Đêm Đông Thủy Khẩu"
+    },
+    "SWE-thai_chi-1210-a": {
+      "text": "Xuân năm 1210, mưa dầm kéo theo dịch thối rễ đe dọa toàn bộ ruộng linh chi hạ tầng của Thải Chi Cốc. Diệp Sương Ngải thả đàn sương nga nuôi kín bấy lâu hút sạch ẩm độc trên từng tán nấm, khiến tông chủ Nghiêm Linh Chi khâm phục phép cộng sinh hàn sương và chứng kiến nàng tiến vào Trúc Cơ.",
+      "headline": "Đàn Sương Nga Dập Dịch Thối Rễ Ở Thải Chi Cốc"
+    },
+    "SWE-thai_chi-1210-b": {
+      "text": "Xuân năm 1210, khi lò sấy thảo dược của Nghiêm Bạc Hà bất lực trước cơn thối ẩm, Diệp Sương Ngải lạnh lùng mở túi sương nga bao phủ trọn khu ruộng hạ tầng chỉ trong một đêm, chứng minh hiệu quả áp đảo rồi bước thẳng vào Trúc Cơ.",
+      "headline": "Sương Nga Lấn Át Dược Điền Cũ"
+    },
+    "SWE-thai_chi-1210-c": {
+      "text": "Xuân năm 1210, Diệp Sương Ngải cùng Lữ Niệm Hà dùng đàn sương nga chặn đứng bệnh thối rễ ở hạ tầng Thải Chi Cốc và lặng lẽ tiến vào cảnh giới Trúc Cơ.",
+      "headline": "Giữ Vườn Linh Chi Dưới Sương Xuân"
+    },
+    "SWE-van_khoi-1210-a": {
+      "text": "Thu năm 1210, một trận sạt núi bất ngờ bịt kín đường về Vân Khởi Quán khiến nhiều đệ tử mới mắc kẹt trong sương mù. Cù Vân Đồ mở tấm đồ hình vân mạch tự vẽ dẫn cả đoàn luồn qua khe mây an toàn, nhận cái gật đầu trầm lặng của sư phụ Kha Thủy Cùng và bước vào Trúc Cơ.",
+      "headline": "Đồ Hình Vân Mạch Dẫn Đệ Tử Thoát Lở Đá"
+    },
+    "SWE-van_khoi-1210-b": {
+      "text": "Thu năm 1210 gần Vân Mẫu Khoáng, không chờ nhóm hộ tống của Vân Khởi Quán mở đường, Cù Vân Đồ một mình tung phù phá gió sạt núi để tự mình chứng minh bản đồ phương vị chính xác hơn sách cổ và tiến vào Trúc Cơ.",
+      "headline": "Xé Mây Mở Lối Ở Vân Mẫu Khoáng"
+    },
+    "SWE-van_khoi-1210-c": {
+      "text": "Thu năm 1210, Cù Vân Đồ cùng Trình Vân Phiến men theo khe mây tự vẽ đưa nhóm đệ tử lạc đường về lại Vân Khởi Quán bình an và đột phá Trúc Cơ vào cuối thu.",
+      "headline": "Theo Dấu Mây Vượt Núi Sạt Thanh Loan"
+    },
+    "SWE-thai_chi-1212-htd-a": {
+      "text": "Xuân năm 1212, ở tuổi bốn mươi sáu, Hứa Thải Điệp sau khi giữ vững y quán cho dân làng trước đợt dịch mùa xuân đã ngộ ra Y Đạo (Hồi Xuân), ngưng tụ Kết Đan xanh biếc tỏa hương thảo mộc. Nghiêm Linh Chi trao vị chân truyền và giao nàng trông coi Y Đường Thải Chi Cốc.",
+      "headline": "Hứa Thải Điệp Chứng Ngộ Y Đạo Thành Tựu Kết Đan"
+    },
+    "SWE-thai_chi-1212-htd-b": {
+      "text": "Xuân năm 1212, giữa trận tranh cãi nảy lửa với những kẻ chấp pháp đòi ưu tiên đan dược trước bệnh nhân nguy kịch, Hứa Thải Điệp lấy bản thân thử giải độc phương mới rồi bước thẳng vào Kết Đan với Y Đạo (Khử Độc), buộc cả sơn môn phải nể phục.",
+      "headline": "Khử Độc Kết Đan Phá Quy Tắc Cửa Quyền"
+    },
+    "SWE-thai_chi-1212-htd-c": {
+      "text": "Xuân năm 1212, Hứa Thải Điệp cùng Lữ Niệm Hà cứu chữa suốt mùa dịch đầu năm ở Thải Chi Cốc, thấu triệt Y Đạo (Vọng Chẩn) và lặng lẽ ngưng tụ Kết Đan, lên hàng chân truyền.",
+      "headline": "Hứa Thải Điệp Thành Tựu Kết Đan Tại Thải Chi Cốc"
+    },
+    "SWE-arc-1213-glacier-a": {
+      "text": "Thu năm 1213, đợt Hàn Triều cực lớn quét qua Ngọc Hồ Sơn và Lãnh Nguyệt Lâm, làm mạch Hàn Diễm Khẩu va chạm dữ dội với nước hồ Hạo Nguyệt. Bạch Ngưng Lộ dùng trận sương sống dẫn nhiệt dịu êm, phối hợp cùng thủy kính tinh bàn của Dư Nguyệt Giám và cầm âm điều hòa của Tần Tuyết Cầm, giữ trọn bình an cho cả Băng Tâm Các lẫn Hàm Nguyệt Trang.",
+      "headline": "Hàn Triều Bắc Vực: Sương Sống Và Kính Nguyệt Giữ Yên Mạch Băng"
+    },
+    "SWE-arc-1213-glacier-b": {
+      "text": "Thu năm 1213, khi Hàn Triều ập xuống biên bắc, Bạch Ngưng Lộ chủ trương đánh ấn thuần băng khóa cứng khe Hàn Diễm Khẩu để ngăn biến động, làm sóng phản chấn tràn tới tận Hàm Nguyệt Trang khiến Dư Nguyệt Giám phải căng mình mở kính chắn thủy triều và Tần Tuyết Cầm gấp rút gảy đàn giữ bình tĩnh toàn sơn môn.",
+      "headline": "Hàn Triều Bắc Vực: Phong Tỏa Băng Sơn Bằng Thuần Hàn"
+    },
+    "SWE-arc-1213-glacier-c": {
+      "text": "Thu năm 1213, một đợt Hàn Triều dị thường tràn từ cực bắc qua Băng Tâm Các và Hàm Nguyệt Trang. Tần Tuyết Cầm giữ nhịp trận âm trên đèo tuyết trong khi hai đệ tử trẻ Bạch Ngưng Lộ và Dư Nguyệt Giám chung tay dò mạch hàn giữ vững cửa bắc.",
+      "headline": "Hàn Triều Bắc Vực Năm 1213 Quét Qua Băng Tâm Và Hàm Nguyệt"
+    },
+    "SWE-binh_thuy-1214-lbl-a": {
+      "text": "Hạ năm 1214, ở tuổi năm mươi, Liễu Bình Lan trước mặt sư phụ Lương Bạch Tần hòa hợp trọn vẹn thế kiếm nghịch lưu giấu kín năm xưa với thủy tâm Bình Thủy Môn, chứng ngộ Bích Thủy Đạo (Minh Kính) và ngưng tụ Kết Đan trong trẻo trên sóng Cô Vụ Đảo.",
+      "headline": "Liễu Bình Lan Kết Đan Tại Bình Thủy Môn: Minh Kính Phản Triều"
+    },
+    "SWE-binh_thuy-1214-lbl-b": {
+      "text": "Hạ năm 1214, khi hải khấu xâm nhập vùng biển Cô Vụ Đảo, Liễu Bình Lan không giữ thế thủ hiền hòa thường lệ mà rút thẳng thức kiếm nghịch lưu chém tan đầu sóng, ngộ ra Bích Thủy Đạo (Hồi Lan) và ép thành Kết Đan giữa trận chiến.",
+      "headline": "Kiếm Nghịch Lưu Phá Sóng Kết Đan"
+    },
+    "SWE-binh_thuy-1214-lbl-c": {
+      "text": "Hạ năm 1214, Liễu Bình Lan cùng Ông Tế Độ tuần tra ven hải cảng Cô Vụ Đảo bình yên, thấu ngộ Bích Thủy Đạo (Thanh Lưu) rồi lặng lẽ ngưng tụ Kết Đan, bước lên hàng chân truyền Bình Thủy Môn.",
+      "headline": "Liễu Bình Lan Thành Tựu Kết Đan Tại Cô Vụ Đảo"
+    },
+    "SWE-phuong_minh-1215-tcl-a": {
+      "text": "Thu năm 1215, không còn giấu mình lúc nửa đêm, Tô Cẩm Loan công khai múa trọn khúc Thiều Âm thứ bảy phóng khoáng trên thềm đỏ Phượng Minh Cung hòa cùng tiếng chuông cổ Ngô Đồng Đình mới tu sửa. Cả Liên Thiều Nghi lẫn Vưu Cẩm Thư đều đứng dậy vỗ nhịp tán thưởng khi nàng tiến thẳng tới Kết Đan viên mãn và bước lên hàng trưởng lão.",
+      "headline": "Khúc Thứ Bảy Thiều Âm Rực Cháy Trên Thềm Đỏ Phượng Minh"
+    },
+    "SWE-phuong_minh-1215-tcl-b": {
+      "text": "Thu năm 1215, trước lời chê vũ phổ rườm rà của Thích Hồng Linh, Tô Cẩm Loan lấy khúc Thiều Âm thứ bảy làm chiêu thức thực chiến, quạt lụa tung dải lửa đánh bật thế áp sát trong ba nhịp giao phong để bước lên Kết Đan đỉnh phong và hàng trưởng lão.",
+      "headline": "Ba Nhịp Phượng Phiến Đọ Lửa Trên Bậc Đá Đỏ"
+    },
+    "SWE-phuong_minh-1215-tcl-c": {
+      "text": "Thu năm 1215, Tô Cẩm Loan đem khúc Thiều Âm thứ bảy biểu diễn trong lễ tế chuông cổ tại Ngô Đồng Đình dưới sự chứng kiến của Liên Thiều Nghi, hợp nhất phượng hỏa với cổ nhạc và tiến lên Kết Đan hậu kỳ cùng vị trí trưởng lão Phượng Minh Cung.",
+      "headline": "Chuông Cổ Ngô Đồng Hòa Nhịp Khúc Thứ Bảy"
+    },
+    "SWE-free-1216-ytd-a": {
+      "text": "Đông năm 1216, ở tuổi năm mươi mốt, Yến Thính Đăng trao quẻ thật cuối cùng đổi lấy một ký ức không che giấu giữa đêm tuyết Tương Phùng Thị. Ngọn đèn trong tay nàng bỗng bừng sáng quẻ chuyển cát hung, giúp nàng ngộ ra Chiêm Bốc Đạo (Chuyển Quái) và ngưng tụ Kết Đan.",
+      "headline": "Yến Thính Đăng Chuyển Quái Kết Đan Giữa Chợ Tương Phùng"
+    },
+    "SWE-free-1216-ytd-b": {
+      "text": "Đông năm 1216 tại Hạnh Hoa Thị, khi Hám Tàn Chung giăng bẫy truy đoạt cổ đồ từ quẻ bói của nàng, Yến Thính Đăng cười nhạt xoay ngược quẻ dữ trả về chủ cũ, mở ra Chiêm Bốc Đạo (Hung Quái) và tiến thẳng vào Kết Đan.",
+      "headline": "Định Hung Quái Phá Bẫy Hám Tàn Chung"
+    },
+    "SWE-free-1216-ytd-c": {
+      "text": "Đông năm 1216, bên sạp đèn khuya ở Tương Phùng Thị cùng Cù Bối Ngân giữ lệ chợ yên ả, Yến Thính Đăng đọc trọn một vòng lục hào và ngộ Chiêm Bốc Đạo (Tiên Tri), lặng lẽ bước vào cảnh giới Kết Đan.",
+      "headline": "Ánh Đèn Bói Quẻ Thành Tựu Kết Đan Tại Tương Phùng Thị"
+    },
+    "SWE-free-1218-dps-a": {
+      "text": "Thu năm 1218, ở tuổi ba mươi bảy, không cần bí điển đại tông, Đinh Phá Sơn cùng Lâm Dã Hạc tôi luyện xương cốt giữa lòng đá Thiên Tuyền Nguyên. Da đá và cốt kim dung hợp thành một, giúp chàng chứng ngộ Thể Đạo (Ngọc Tủy) và ngưng tụ Kết Đan bất hoại.",
+      "headline": "Đinh Phá Sơn Luyện Thành Kết Đan Sơn Tủy Không Dựa Tông Môn"
+    },
+    "SWE-free-1218-dps-b": {
+      "text": "Thu năm 1218 ngoài khu Tử Kim Khoáng, Đinh Phá Sơn hẹn tỷ thí trực diện với trưởng lão Thạch Liên Hoàn. Trước những đòn trọng kích như búa tạ, chàng ngộ Thể Đạo (Thiết Cốt), lấy thân thịt ép thành Kết Đan và đánh hòa thế ngang ngửa với bậc tiền bối.",
+      "headline": "Quyền Không Bổ Đá Vượt Mặt Thạch Liên Hoàn"
+    },
+    "SWE-free-1218-dps-c": {
+      "text": "Thu năm 1218, giữa những chuyến hộ tống thợ đá vùng Tùng Hạ Thị cùng Lâm Dã Hạc, Đinh Phá Sơn tích tụ cốt lực tròn đầy, ngộ ra Thể Đạo (Đồng Bì) và bước vào Kết Đan trở thành chỗ dựa của dân phu tán tu.",
+      "headline": "Tán Tu Đinh Phá Sơn Thành Tựu Kết Đan"
+    },
+    "SWE-arc-1219-phoenix-a": {
+      "text": "Hạ năm 1219, tro núi lửa dưới Chúc Dung Khẩu bất ngờ dạt sang hai bên để lộ một cổ điện Phượng Tro vùi sâu ngàn năm. Tô Cẩm Loan dùng nhịp Thiều Âm dẫn hòa âm thanh chuông đồng của Lạc Đồng Minh, còn Hạ Triều Dao giữ mũi thương trấn cửa biển tro, đưa đoàn tu sĩ phương nam thu trọn bảo điển cổ mà không đánh thức cơn địa chấn.",
+      "headline": "Di Tích Tro Phượng Chúc Dung Khẩu Mở Cửa Trong Nhịp Thiều Âm"
+    },
+    "SWE-arc-1219-phoenix-b": {
+      "text": "Hạ năm 1219, khi cổ điện Tro Phượng hé mở tại Chúc Dung Khẩu, tiếng chuông đồng hỏa mạch của Lạc Đồng Minh đánh tan lớp ấn thạch niêm phong cửa hầm. Tô Cẩm Loan phất quạt dẫn đường, còn Hạ Triều Dao phá tan luồng tro xoáy bảo vệ cho đoàn đệ tử hai tông thu hoạch nhiều tinh thiết cổ.",
+      "headline": "Chuông Đồng Đan Thạch Phá Ấn Di Tích Chúc Dung Khẩu"
+    },
+    "SWE-arc-1219-phoenix-c": {
+      "text": "Hạ năm 1219, miệng núi lửa Chúc Dung Khẩu bùng nhẹ rồi mở ra di tích Tro Phượng cổ xưa. Tô Cẩm Loan, Lạc Đồng Minh của Phượng Minh Cung và Hạ Triều Dao từ Lãng Đào Môn cùng tiến vào thăm dò tàn điện giữa sóng nhiệt cuồn cuộn.",
+      "headline": "Cổ Điện Tro Phượng Hé Mở Tại Chúc Dung Khẩu"
+    },
+    "SWE-lang_dao-1220-a": {
+      "text": "Hạ năm 1220, ở tuổi ba mươi tám ngoài cửa biển Cửu Khúc, Phàn Kinh Đào điều khiển sóng nước mang theo tia sét tím cuồn cuộn mà không làm cháy xém một tấc ván thuyền nào. Chàng ngộ Đao Đạo (Đao Ý), ngưng tụ Kết Đan Lôi Triều và nhận vị chân truyền Lãng Đào Môn.",
+      "headline": "Phàn Kinh Đào Kết Đan Lôi Triều Không Sém Gỗ Thuyền"
+    },
+    "SWE-lang_dao-1220-b": {
+      "text": "Hạ năm 1220 ngoài bến Đào Sa Thị, Phàn Kinh Đào chủ động nghênh đón cơn bão biển để tỉ thí vượt cấp trước mặt Giang Hồi Lan. Một đường đao hoành tảo cắt ngang sóng dữ giúp chàng ngộ Đao Đạo (Hoành Tảo) và ngưng tụ Kết Đan.",
+      "headline": "Hoành Tảo Đao Phá Sóng Vượt Giang Hồi Lan"
+    },
+    "SWE-lang_dao-1220-c": {
+      "text": "Hạ năm 1220, sau nhiều mùa canh giữ thủy đạo Cửu Khúc Xuyên cùng Bồ Tẩy Sa, Phàn Kinh Đào lắng đọng đao khí giữa sóng triều và ngộ Đao Đạo (Trọng Đao), bước lên Kết Đan chân truyền Lãng Đào Môn.",
+      "headline": "Phàn Kinh Đào Thành Tựu Kết Đan Nơi Cửu Khúc Xuyên"
+    },
+    "SWE-lac_ha-1220-htp-a": {
+      "text": "Thu năm 1220, ở tuổi ba mươi tám giữa cánh đồng gió bắc ngoài Lạc Hà Tông, Hàn Truy Phong thu lại sự liều lĩnh thuở thiếu thời thành từng vòng cuồng phong có tiết chế. Chàng chứng ngộ Thương Đạo (Xung Phong), ngưng tụ Kết Đan và được phong chân truyền.",
+      "headline": "Hàn Truy Phong Kết Đan Giữa Thảo Nguyên Gió Tây"
+    },
+    "SWE-lac_ha-1220-htp-b": {
+      "text": "Thu năm 1220 trên bãi luyện Cựu Hà Viện, Hàn Truy Phong một thương đâm xuyên vòng bảo hộ của Tăng Vân Tiêu trong cuộc tỷ thí sòng phẳng, ngay tại chỗ ngộ ra Thương Đạo (Xuyên Thấu) và bước vào Kết Đan.",
+      "headline": "Xuyên Thấu Thương Đánh Bại Gió Xoáy Cửa Tây"
+    },
+    "SWE-lac_ha-1220-htp-c": {
+      "text": "Thu năm 1220, sau nhiều năm rong ruổi tuần tiễu dưới trướng Thường Thủ Hà, Hàn Truy Phong đúc kết được tầm thương dài vươn khắp gió đồng và ngộ Thương Đạo (Trường Thương), ngưng tụ Kết Đan chân truyền.",
+      "headline": "Hàn Truy Phong Tiến Vào Kết Đan Nơi Biên Ải Tây"
+    },
+    "SWE-thien_bao-1221-a": {
+      "text": "Xuân năm 1221, ở tuổi ba mươi tám tại Thiên Bảo Trai, Vương Kim Tri biến ấn giám bảo thành phù khóa trực tiếp cắt đứt linh liên của pháp bảo đối địch. Nàng ngộ Tụ Bảo Đạo (Bảo Khí), ngưng tụ Kết Đan Kim Thổ chói lọi và bước lên hàng chân truyền.",
+      "headline": "Vương Kim Tri Kết Đan Tụ Bảo: Cửu Ấn Khóa Hồn Pháp Bảo"
+    },
+    "SWE-thien_bao-1221-b": {
+      "text": "Xuân năm 1221, trên đại sảnh Vật Hoa Thị, Vương Kim Tri dùng một đạo ấn khóa chặt ba món cổ bảo do Tiền Ngũ Phân đưa ra thẩm định, ngộ Tụ Bảo Đạo (Thương Đạo) và ép thành Kết Đan ngay giữa phiên giao dịch lớn nhất năm.",
+      "headline": "Thương Đạo Kết Đan Áp Chế Cả Chợ Vật Hoa"
+    },
+    "SWE-thien_bao-1221-c": {
+      "text": "Xuân năm 1221, sau nhiều năm quản lý mật khố cho Phan Vật Hoa tại Thiên Bảo Trai, Vương Kim Tri ngộ Tụ Bảo Đạo (Kim Giáp) và ngưng tụ Kết Đan vững vàng, chính thức nhận vị chân truyền.",
+      "headline": "Vương Kim Tri Bước Vào Kết Đan Chân Truyền"
+    },
+    "SWE-lac_ha-1221-a": {
+      "text": "Thu năm 1221, ở tuổi ba mươi tám trên đỉnh Lạc Hà Tông lúc tà dương rực đỏ, Triệu Xích Hà dung hợp Hỏa linh khí hoàng hôn làm sắc bén thêm Kim kiếm chứ không thiêu đốt chính mình. Nàng ngộ Kiếm Đạo (Kiếm Ý), ngưng tụ Kết Đan Xích Hà và lên hàng chân truyền.",
+      "headline": "Triệu Xích Hà Kết Đan: Lửa Hoàng Hôn Tôi Sắc Kiếm"
+    },
+    "SWE-lac_ha-1221-b": {
+      "text": "Thu năm 1221, trong trận luận kiếm quyết định ngôi vị chân truyền trước mặt Cảnh Trường Thiên, Triệu Xích Hà chém tan kiếm ảnh của Hình Lạc Nhạn bằng một đường Xích Hà thuần túy, ngộ Kiếm Đạo (Kiếm Tâm) và bước thẳng vào Kết Đan.",
+      "headline": "Kiếm Tâm Chém Đứt Tranh Chấp Nhạn Đường"
+    },
+    "SWE-lac_ha-1221-c": {
+      "text": "Thu năm 1221, dưới sự điểm phá của Cảnh Trường Thiên trên kiếm đài Lạc Hà Tông, Triệu Xích Hà ngộ Kiếm Đạo (Phi Kiếm) giữa ráng chiều thu và bước vào cảnh giới Kết Đan chân truyền.",
+      "headline": "Triệu Xích Hà Thành Tựu Kết Đan Tại Lạc Hà Tông"
+    },
+    "SWE-bang_tam-1222-a": {
+      "text": "Xuân năm 1222, Bạch Ngưng Lộ ở tuổi ba mươi tám ngưng tụ Kết Đan ngay trên miệng Hàn Diễm Khẩu, chứng ngộ Sương Đạo (Ngưng Sương) và luyện thành pháp bảo Ngưng Lộ Bảo Châm. Khi nàng trở về Băng Tâm Các nhận vị chân truyền, Sở Ngọc Hồ đích thân giao quyền chăm giữ một nửa Ngọc Hồ Trận — chấm dứt mối lo rạn mạch âm ỉ suốt nhiều thập kỷ.",
+      "headline": "Truyền Nhân Ngọc Hồ Trận Kết Đan Trên Hàn Diễm Khẩu"
+    },
+    "SWE-bang_tam-1222-b": {
+      "text": "Xuân năm 1222, sau sáu năm bế quan tại Băng Phách Mạch, Bạch Ngưng Lộ phá quan Kết Đan, khai mở Sương Đạo (Băng Khuynh) và rút ra thanh Sương Bích Kiếm. Nàng được phong chân truyền kiêm trấn thủ linh mạch Băng Phách, vang danh là lưỡi băng sắc nhất Bắc Vực — nhưng mối họa ấm ngầm dưới Ngọc Hồ Trận vẫn chưa tìm được người hóa giải.",
+      "headline": "Lưỡi Băng Sương Bích Kiếm Trấn Thủ Băng Phách Mạch"
+    },
+    "SWE-bang_tam-1222-c": {
+      "text": "Xuân năm 1222, chọn rời xa ánh nhìn nặng nề nơi đỉnh băng chính, Bạch Ngưng Lộ âm thầm Kết Đan tại Cựu Các giữa biên sa mạc dưới trướng trưởng lão Ôn Sa Ngọc. Nàng ngộ ra Sương Đạo (Sương Giá) giữa đêm lạnh cát đỏ, đúc thành Sa Sương Ngọc Ấn và giữ một con đường riêng ít ai chạm tới.",
+      "headline": "Hạt Sương Lạnh Nơi Cựu Các Sa Mạc"
+    },
+    "SWE-thien_xu-1223-tca-a": {
+      "text": "Xuân năm 1223, ở tuổi ba mươi chín trên Tinh Đài Bắc Thần Điện, Thẩm Chiếu Ảnh dung hợp trọn vẹn vầng sáng nhật quang với bóng râm Bắc Đẩu mà không tách rời hơi ấm nhân gian. Nàng chứng ngộ Nhật Thực Đạo (Nhật Quán), ngưng tụ Kết Đan song ảnh và bước lên hàng chân truyền dưới mắt Từ Nhật Minh.",
+      "headline": "Thẩm Chiếu Ảnh Thành Tựu Kết Đan Song Ảnh Quang Ám"
+    },
+    "SWE-thien_xu-1223-tca-b": {
+      "text": "Xuân năm 1223, giữa cuộc khảo hạch khắt khe do dòng Tông chủ cùng Doãn Hi Hòa sắp đặt, Thẩm Chiếu Ảnh thi triển vòng kính nuốt gọn quang ảnh đối phương, ngộ Nhật Thực Đạo (Thiên Cẩu) và bước thẳng vào Kết Đan chân truyền.",
+      "headline": "Thiên Cẩu Nuốt Bóng: Kết Đan Chấn Động Bắc Thần Điện"
+    },
+    "SWE-thien_xu-1223-tca-c": {
+      "text": "Xuân năm 1223, sau nhiều năm lặng lẽ đo bóng sao cùng Chu Tinh Khu tại Bắc Thần Điện, Thẩm Chiếu Ảnh ngộ Nhật Thực Đạo (Hoàn Quang) và bước vào Kết Đan chân truyền.",
+      "headline": "Thẩm Chiếu Ảnh Thành Tựu Kết Đan Tại Bắc Thần Điện"
+    },
+    "SWE-phuong_minh-1223-a": {
+      "text": "Hạ năm 1223, ở tuổi bốn mươi giữa địa nhiệt trắng xóa của Đan Thạch Khoáng, Lạc Đồng Minh hòa tiếng đồng rung với ngọn lửa Phượng Lô tinh thuần, chứng ngộ Chung Đạo (Vạn Chung) và ngưng tụ Kết Đan, trở thành chân truyền khí tu của Phượng Minh Cung.",
+      "headline": "Lạc Đồng Minh Đúc Chuông Kết Đan Trong Lò Nhiệt Đan Thạch"
+    },
+    "SWE-phuong_minh-1223-b": {
+      "text": "Hạ năm 1223 tại lò đúc Phượng Minh Cung, Lạc Đồng Minh gõ chuông chấn sóng âm dập tắt ngọn hỏa diễm của Du Diễm Ca trong một nhịp, ngộ Chung Đạo (Chấn Âm) và bước thẳng vào Kết Đan chân truyền.",
+      "headline": "Tiếng Chùy Chấn Âm Át Lửa Du Diễm Ca"
+    },
+    "SWE-phuong_minh-1223-c": {
+      "text": "Hạ năm 1223, dưới sự giám hộ của trưởng lão Kế Chu Sa tại Đan Thạch Khoáng, Lạc Đồng Minh hoàn thành mẻ đồng chuông thứ chín và ngộ Chung Đạo (Kim Tráo), tiến vào Kết Đan chân truyền.",
+      "headline": "Lạc Đồng Minh Thành Tựu Kết Đan Tại Đan Thạch Khoáng"
+    },
+    "SWE-thinh_vu-1224-a": {
+      "text": "Xuân năm 1224, ở tuổi bốn mươi dưới mái hiên mưa Thính Vũ Lâu, Chương Vũ Cầm biến âm hưởng dây cầm thành trận châm gió mưa vô hình mà không làm tổn thương người vô can. Nàng ngộ Châm Đạo (Dẫn Tuyến), ngưng tụ Kết Đan êm ả và nhận vị chân truyền.",
+      "headline": "Chương Vũ Cầm Kết Đan Tĩnh Vũ: Cầm Âm Hóa Châm Vô Hình"
+    },
+    "SWE-thinh_vu-1224-b": {
+      "text": "Xuân năm 1224 trong trận khảo nghiệm nội bộ tại Thính Vũ Lâu, Chương Vũ Cầm phóng châm nương tiếng sấm khóa kín mọi đường né của Đàm Vãn Chung, ngộ Châm Đạo (Phi Châm) và tiến thẳng lên Kết Đan.",
+      "headline": "Phi Châm Xuyên Mưa Định Thắng Bại Thính Vũ Lâu"
+    },
+    "SWE-thinh_vu-1224-c": {
+      "text": "Xuân năm 1224, dưới sự chứng giám của Nhiếp Vô Thanh tại Thính Âm Đường, Chương Vũ Cầm ngộ Châm Đạo (Tế Châm) qua từng giọt mưa xuân và ngưng tụ Kết Đan chân truyền.",
+      "headline": "Chương Vũ Cầm Thành Tựu Kết Đan Tại Thính Vũ Lâu"
+    },
+    "SWE-thien_xu-1224-ktk-a": {
+      "text": "Thu năm 1224, ở tuổi bốn mươi mốt trên đỉnh Thạch Quyền Phong, sau nhiều năm tranh luận cùng Thẩm Chiếu Ảnh và giữ lệ dưới trướng Ngụy Thiết Luật, Khương Trực Kiếm ngộ ra luật pháp không chỉ là lưỡi thép cứng mà còn phải cân nhắc cả lòng từ. Chàng chứng ngộ Kỷ Luật Đạo (Kiểm Thúc) và đúc thành Kết Đan chân truyền.",
+      "headline": "Khương Trực Kiếm Kết Đan: Luật Thép Biết Cân Cả Lòng Nhân"
+    },
+    "SWE-thien_xu-1224-ktk-b": {
+      "text": "Thu năm 1224 trước bậc thềm Đạo Quang Đường, Khương Trực Kiếm tự mình xử phạt một chấp sự quyền quý vi phạm quân lệnh trước ánh nhìn của Lục Tiên Phong, ngộ Kỷ Luật Đạo (Bất Động) và bước thẳng vào Kết Đan.",
+      "headline": "Thép Thẳng Không Cong Định Luật Đạo Quang Đường"
+    },
+    "SWE-thien_xu-1224-ktk-c": {
+      "text": "Thu năm 1224, giữ trọn phiên gác biên cương dưới trướng Ngụy Thiết Luật suốt hai thập kỷ, Khương Trực Kiếm ngộ Kỷ Luật Đạo (Thủ Tiết) và ngưng tụ Kết Đan chân truyền Thiên Xu Tông.",
+      "headline": "Khương Trực Kiếm Thành Tựu Kết Đan Tại Thạch Quyền Phong"
+    },
+    "SWE-free-1224-lht-a": {
+      "text": "Thu năm 1224 trên vách đá Thạch Môn Trại vùng biên giới tây, Lăng Hồng Tiêu rút kiếm ứng chiến lời thách đấu trăm năm giữa ánh mây đỏ. Thay vì hạ sát hậu nhân cựu thù, nàng chỉ chém rơi bầu rượu rồi xoay người uống cạn cùng Khuyết Vãn Hà, tâm cảnh Tiếu Ngạo Đạo thông suốt đẩy tu vi Nguyên Anh tiến lên hậu kỳ.",
+      "headline": "Kiếm Quang Hồng Tiêu Buông Bỏ Huyết Thù Nơi Biên Cương Tây"
+    },
+    "SWE-free-1224-lht-b": {
+      "text": "Thu năm 1224 tại Thạch Môn Trại, trước sự chứng kiến của Tư Không Hạc Niên, Lăng Hồng Tiêu cười vang giữa trận kiếm quang đè bẹp Đồ Liệt Cơ trong mười ba chiêu, khẳng định uy danh Nguyên Anh hậu kỳ bất kham ở biên cương phía tây.",
+      "headline": "Một Kiếm Đè Mây Đỏ Đánh Bại Đồ Liệt Cơ"
+    },
+    "SWE-free-1224-lht-c": {
+      "text": "Thu năm 1224, ngoài vùng biên ải Tống Khách Thị, Lăng Hồng Tiêu giao đấu một trận long trời lở đất cùng Tư Không Hạc Niên rồi cùng cười lớn uống cạn một vò rượu mạnh, Nguyên Anh tu vi nhờ thế tiến thêm một bước dài.",
+      "headline": "Trận Kiếm Hồng Tiêu Ngoài Chợ Tống Khách"
+    },
+    "SWE-tung_dao-1225-a": {
+      "text": "Xuân năm 1225, ở tuổi bốn mươi trong viện Hoa Đào của Tùng Đào Cung, Đỗ Thanh Tiêu hợp nhất hơi thở luyện đan với âm thanh sáo trúc, chứng ngộ Đan Đạo (Đan Lô) và ngưng tụ Kết Đan Tùng Lộ tỏa hương thanh khiết dưới lời chúc mừng của Hứa Thanh Đào và Bồ Hạnh Lâm.",
+      "headline": "Đỗ Thanh Tiêu Kết Đan Tùng Lộ: Tiếng Tiêu Hòa Hơi Dược"
+    },
+    "SWE-tung_dao-1225-b": {
+      "text": "Xuân năm 1225, trước hội đồng Đan Đường Tùng Đào Cung, Đỗ Thanh Tiêu dùng tiếng tiêu ép thành một lò Hàn Đan thượng phẩm vượt trội thành phẩm của Tuyên Bích Hà, ngộ Đan Đạo (Hàn Đan) và bước thẳng vào Kết Đan chân truyền.",
+      "headline": "Cửu Chuyển Hàn Đan Định Ngôi Chân Truyền Dược Đường"
+    },
+    "SWE-tung_dao-1225-c": {
+      "text": "Xuân năm 1225, cùng Đàm Thanh Giang chăm sóc rừng tùng linh thảo suốt mùa xuân, Đỗ Thanh Tiêu ngộ Đan Đạo (Linh Điền) và ngưng tụ Kết Đan vững chãi, bước lên hàng chân truyền Tùng Đào Cung.",
+      "headline": "Đỗ Thanh Tiêu Thành Tựu Kết Đan Tại Tùng Đào Cung"
+    },
+    "SWE-ham_nguyet-1225-a": {
+      "text": "Thu năm 1225, ở tuổi bốn mươi mốt giữa đêm trăng thu soi xuống Hạo Nguyệt Hồ, Dư Nguyệt Giám hợp nhất ánh sao Quang hệ cùng dòng nước tĩnh Thủy hệ thành một mặt kính trong suốt không tì vết. Nàng ngộ Kính Đạo (Tâm Kính) và ngưng tụ Kết Đan chân truyền Hàm Nguyệt Trang.",
+      "headline": "Dư Nguyệt Giám Kết Đan Thủy Nguyệt: Quang Thủy Hợp Nhất Kính"
+    },
+    "SWE-ham_nguyet-1225-b": {
+      "text": "Thu năm 1225 trên mặt Hạo Nguyệt Hồ, Dư Nguyệt Giám dùng mặt kính phản ngược trọn vẹn kiếm khí của Viên Tiềm Nhi trong cuộc tỷ thí trước trang chủ, ngộ Kính Đạo (Phản Chiếu) và bước thẳng vào Kết Đan.",
+      "headline": "Ảo Ảnh Thủy Nguyệt Khóa Chặt Mặt Hồ Thu"
+    },
+    "SWE-ham_nguyet-1225-c": {
+      "text": "Thu năm 1225, cùng Lam Hàm Sương dựng lại trận bảo vệ trại ngư châu dưới đáy hồ, Dư Nguyệt Giám ngộ Kính Đạo (Kính Diện) và ngưng tụ Kết Đan chân truyền.",
+      "headline": "Dư Nguyệt Giám Thành Tựu Kết Đan Tại Hàm Nguyệt Trang"
+    },
+    "SWE-arc-1226-tan-tu-a": {
+      "text": "Xuân năm 1226, tròn hai mươi năm sau lần hội đầu tiên, Thập Phương Tân Tú Đại Hội lần thứ hai trở thành cuộc tranh hùng Kết Đan đỉnh cao tại Thiên Quyền Thị. Khương Trực Kiếm và Phàn Kinh Đào giao đấu năm mươi hiệp rồi chắp tay kính trọng lẫn nhau, còn Thẩm Chiếu Ảnh, Bạch Ngưng Lộ và Triệu Xích Hà đồng loạt chứng minh thế hệ năm 1180 đã trở thành trụ cột mới của đại lục.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Hai: Đỉnh Cao Kết Đan Tranh Hùng"
+    },
+    "SWE-arc-1226-tan-tu-b": {
+      "text": "Xuân năm 1226 tại Thiên Quyền Thị, Phàn Kinh Đào vung đao Lôi Triều chẻ đôi trận bàn đá xanh giữa lôi đài, buộc Khương Trực Kiếm phải dốc trọn Kiếm Ý Đạo Quang mới cản nổi dư chấn. Các trận quyết đấu khốc liệt của kỳ đại hội này làm rúng động cả bảy đại tông.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Hai: Lôi Triều Chấn Vỡ Đài Đá"
+    },
+    "SWE-arc-1226-tan-tu-c": {
+      "text": "Xuân năm 1226, Thập Phương Tân Tú Đại Hội lần thứ hai diễn ra tại Thiên Quyền Thị. Những thiếu niên hai mươi năm trước nay đều đã ngưng tụ Kết Đan, đưa tên tuổi mình trở thành thước đo cho hậu bối khắp đại lục.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Hai: Thế Hệ Kết Đan Hội Tụ"
+    },
+    "SWE-thuy_vi-1227-a": {
+      "text": "Hạ năm 1227, ở tuổi bốn mươi hai trên sườn rừng Thanh Loan Lĩnh, mỗi bước chân của Sầm Mạn Đằng đều đánh thức chồi non linh thảo trong khi linh thú núi rừng đồng loạt đáp tiếng sáo. Nàng chứng ngộ Huyền Thú Đạo (Thú Hồn), ngưng tụ Kết Đan tràn đầy sinh khí và trở thành chân truyền Thúy Vi Tông.",
+      "headline": "Sầm Mạn Đằng Kết Đan Rừng Sống: Bước Chân Nở Hoa Linh Thảo"
+    },
+    "SWE-thuy_vi-1227-b": {
+      "text": "Hạ năm 1227, trước sự khiêu khích của Quyền Tiểu Mạch trong đại lễ thuần thú, Sầm Mạn Đằng phóng thích uy áp cổ thú khiến bầy linh thú hung hãn nhất cùng phủ phục, ngộ Huyền Thú Đạo (Uy Áp) và ngưng tụ Kết Đan.",
+      "headline": "Uy Áp Thú Vương Định Ngôi Chân Truyền Thúy Vi"
+    },
+    "SWE-thuy_vi-1227-c": {
+      "text": "Hạ năm 1227, theo chân Lô Dã Hương đi khắp núi rừng Thanh Loan Lĩnh dưỡng hộ các bầy thú hoang, Sầm Mạn Đằng ngộ Huyền Thú Đạo (Hoang Dã) và ngưng tụ Kết Đan chân truyền.",
+      "headline": "Sầm Mạn Đằng Thành Tựu Kết Đan Tại Thanh Loan Lĩnh"
+    },
+    "SWE-thai_chi-1228-a": {
+      "text": "Xuân năm 1228, ở tuổi bốn mươi ba giữa làn sương mát Thải Chi Cốc, Diệp Sương Ngải ngưng tụ Kết Đan Thanh Lộ giữa vầng mây sương nga cánh trắng vừa biết giữ tươi linh thảo quý vừa chữa lành thương tích. Nàng ngộ Trùng Đạo (Giáp Xác) và nhận vị chân truyền.",
+      "headline": "Diệp Sương Ngải Kết Đan Thanh Lộ: Bầy Nga Cứu Thương Dưỡng Thảo"
+    },
+    "SWE-thai_chi-1228-b": {
+      "text": "Xuân năm 1228, khi độc chướng rừng sâu lan vào dược cốc, Diệp Sương Ngải dẫn bầy nga hóa giải sạch chướng khí trước khi Nghiêm Bạc Hà kịp điều chế xong thuốc giải, ngộ Trùng Đạo (Cổ Độc) và ngưng tụ Kết Đan.",
+      "headline": "Đàn Sương Nga Phá Hủ Thực Định Vị Chân Truyền"
+    },
+    "SWE-thai_chi-1228-c": {
+      "text": "Xuân năm 1228, dưới sự chỉ dạy của Nghiêm Linh Chi, Diệp Sương Ngải hoàn chỉnh phép dưỡng trùng hộ thảo trong Cốc Vũ, ngộ Trùng Đạo (Nghĩ Trùng) và ngưng tụ Kết Đan chân truyền.",
+      "headline": "Diệp Sương Ngải Thành Tựu Kết Đan Tại Thải Chi Cốc"
+    },
+    "SWE-van_khoi-1229-a": {
+      "text": "Xuân năm 1229, ở tuổi bốn mươi lăm trên đỉnh Vân Khởi Quán, Cù Vân Đồ vừa cất bước liền đọc thấu địa mạch tám phương trong chớp mắt, phù chú tự mở giữa tầng mây. Chàng ngộ Phương Vị Đạo (Bát Phương), ngưng tụ Kết Đan thanh dật và lên hàng chân truyền.",
+      "headline": "Cù Vân Đồ Kết Đan Phương Vị: Nhìn Mây Đọc Mạch Núi Sông"
+    },
+    "SWE-van_khoi-1229-b": {
+      "text": "Xuân năm 1229 tại mê trận cổ gần Vân Mẫu Khoáng, Cù Vân Đồ không dò từng bước mà lướt thẳng qua ba tầng sương mù bằng phù dịch chuyển, vượt mặt Trình Vân Phiến để ngộ Phương Vị Đạo (Thời Không) và bước vào Kết Đan.",
+      "headline": "Thời Không Bộ Phá Mê Trận Vân Mẫu"
+    },
+    "SWE-van_khoi-1229-c": {
+      "text": "Xuân năm 1229, hoàn thành bộ địa đồ vân mạch đầu tiên dưới sự hướng dẫn của Kha Thủy Cùng, Cù Vân Đồ ngộ Phương Vị Đạo (Định Vị) và ngưng tụ Kết Đan chân truyền Vân Khởi Quán.",
+      "headline": "Cù Vân Đồ Thành Tựu Kết Đan Nơi Vân Khởi Quán"
+    },
+    "SWE-free-1230-ndd-a": {
+      "text": "Thu năm 1230, ở tuổi bốn mươi sáu trên bến đò đêm Thủy Khẩu Thôn, ngọn lửa tối trong lồng đèn của Ninh Dạ Đăng bỗng soi rõ mọi lời dối trá lẫn cạm bẫy ven sông mà vẫn che chở êm ái cho lữ khách mệt mỏi. Nàng ngộ Tâm Đăng Đạo (Cứu Nạn) và ngưng tụ Kết Đan.",
+      "headline": "Ninh Dạ Đăng Kết Đan Tâm Đăng: Đèn Bóng Tối Soi Dối Gian"
+    },
+    "SWE-free-1230-ndd-b": {
+      "text": "Thu năm 1230 gần bến Thiều Âm Thị, Ninh Dạ Đăng lật ngửa ánh đèn soi rọi thẳng âm mưu phong tỏa bến đò của Đoan Mộc Thính, ngộ Tâm Đăng Đạo (Phản Chiếu) và ép thành Kết Đan ngay trên mũi thuyền.",
+      "headline": "Ánh Đèn Phản Chiếu Đánh Tan Quỷ Kế Đường Sông"
+    },
+    "SWE-free-1230-ndd-c": {
+      "text": "Thu năm 1230, sau nhiều năm giữ ngọn đèn bến đò cùng Yến Hồi Độ qua bao mùa lũ, Ninh Dạ Đăng ngộ Tâm Đăng Đạo (Minh Đăng) và lặng lẽ ngưng tụ Kết Đan giữa vùng nước Đông Trung.",
+      "headline": "Ngọn Tâm Đăng Kết Đan Trên Bến Sông Đêm"
+    },
+    "SWE-arc-1231-stele-a": {
+      "text": "Thu năm 1231, hàng loạt bia kiếm cổ dọc hành lang Ngư Ca Xuyên và Kinh Trập Sơn bất ngờ ngân vang giữa cơn mưa thu. Triệu Xích Hà cùng Tiêu Lạc Anh vận kiếm ý ráng chiều dẫn khí, Hàn Truy Phong giữ trạm tiền tiêu, còn Thẩm Tịch Vũ và Chương Vũ Cầm dùng tán và dây đàn mưa đón trọn âm ba cổ bia, biến nguy cơ xung đột thành một minh ước kiếm vũ hiếm có giữa Lạc Hà Tông và Thính Vũ Lâu.",
+      "headline": "Cộng Hưởng Bia Kiếm Vũ Phương Tây: Lạc Hà Và Thính Vũ Đồng Minh"
+    },
+    "SWE-arc-1231-stele-b": {
+      "text": "Thu năm 1231, khi cổ bia phương tây phát ra kiếm minh chấn động, Chương Vũ Cầm và Thẩm Tịch Vũ lập tức dựng màn mưa châm khóa kín đầu mối bên Kinh Trập Sơn để ngăn kiếm tu Lạc Hà độc chiếm bí truyền, dẫn đến cuộc so tài đỉnh cao giữa hai tông môn trước mặt Tiêu Lạc Anh và Hàn Truy Phong.",
+      "headline": "Cộng Hưởng Bia Kiếm Vũ Phương Tây: Kiếm Sắc So Âm Mưa"
+    },
+    "SWE-arc-1231-stele-c": {
+      "text": "Thu năm 1231, các tấm bia kiếm cổ nối liền Lạc Hà Tông và Thính Vũ Lâu cùng ngân vang suốt ba đêm mưa thu. Triệu Xích Hà, Hàn Truy Phong và Tiêu Lạc Anh cùng Thẩm Tịch Vũ, Chương Vũ Cầm chia nhau ghi chép kiếm văn cổ trước khi dư âm lắng xuống.",
+      "headline": "Bia Kiếm Vũ Phương Tây Cộng Hưởng Giữa Mùa Thu 1231"
+    },
+    "SWE-arc-1236-bloom-a": {
+      "text": "Xuân năm 1236, linh mạch cổ nối liền Thâm Tùng Hải, Thanh Loan Lĩnh và Thải Chi Cốc đồng loạt nở hoa kỳ lạ sau nhiều thế kỷ khô héo. Hứa Thanh Đào cùng Đỗ Thanh Tiêu dẫn nước suối tinh khiết tưới rễ cổ, Sầm Mạn Đằng dẫn mạch thảm đằng xanh, còn Diệp Sương Ngải thả đàn sương nga thụ phấn, chữa lành trọn vẹn vết thương mạch rừng phương đông.",
+      "headline": "Xuân Hoa Linh Mạch Phương Đông Nở Rộ: Hồi Sinh Mạch Tùng Đào"
+    },
+    "SWE-arc-1236-bloom-b": {
+      "text": "Xuân năm 1236, giữa đợt nở hoa trăm năm dọc rừng phương đông, Sầm Mạn Đằng triệu tập đàn linh thú bảo vệ toàn bộ thung lũng Thanh Loan Lĩnh và Thải Chi Cốc khỏi kẻ trộm thảo dược, giúp Hứa Thanh Đào, Đỗ Thanh Tiêu và Diệp Sương Ngải thu hái được nhiều hạt giống quý cho thế hệ sau.",
+      "headline": "Xuân Hoa Linh Mạch Phương Đông: Bầy Linh Thú Đón Mùa Hoa Trăm Năm"
+    },
+    "SWE-arc-1236-bloom-c": {
+      "text": "Xuân năm 1236, linh mạch cổ phương đông đồng loạt trổ hoa suốt ba tuần trăng. Thái thượng Hứa Thanh Đào cùng ba vị chân truyền Đỗ Thanh Tiêu, Sầm Mạn Đằng và Diệp Sương Ngải hội ngộ tại ranh giới ba tông để điều hòa khí mạch và chia sẻ dược phương.",
+      "headline": "Kỳ Hoa Linh Mạch Nở Khắp Ba Tông Phương Đông"
+    },
+    "SWE-arc-1242-eclipse-a": {
+      "text": "Đông năm 1242, thiên tượng Nhật Thực Chi Dạ phủ bóng tối giữa ban ngày khắp đại lục, khiến tà khí khắp các cửa ải đồng loạt xao động. Tại Thiên Xu Tông, Từ Nhật Minh mở đại trận Bắc Thần Điện cùng Vệ Tinh Hàn vạch kiếm tuyến tinh quang, Thẩm Chiếu Ảnh điều hòa vành sáng nhật thực ở trung tâm, còn Ninh Dạ Đăng thắp sáng ngọn U Đăng nối mạch ngoài đồng bằng giúp nhân gian qua đêm tối bình an.",
+      "headline": "Nhật Thực Chi Dạ: Bắc Thần Điện Giữ Sáng Giữa Trời Tối Toàn Cõi"
+    },
+    "SWE-arc-1242-eclipse-b": {
+      "text": "Đông năm 1242, khi Nhật Thực Chi Dạ kéo xuống bất ngờ trên đại lục, mạng lưới đò đêm của Ninh Dạ Đăng thắp lên hàng trăm điểm đèn dẫn đường dọc trung châu phối hợp với ánh sao chỉ hướng từ Thiên Xu Tông của Từ Nhật Minh, Vệ Tinh Hàn và Thẩm Chiếu Ảnh.",
+      "headline": "Nhật Thực Chi Dạ: Ngọn U Đăng Canh Giữ Đồng Bằng Dưới Bầu Trời Đen"
+    },
+    "SWE-arc-1242-eclipse-c": {
+      "text": "Đông năm 1242, bầu trời đại lục chìm vào Nhật Thực Chi Dạ suốt hai canh giờ. Từ Nhật Minh, Vệ Tinh Hàn và Thẩm Chiếu Ảnh trấn giữ Thất Tinh Trận trên đỉnh Thiên Xu Tông, trong khi tán tu Ninh Dạ Đăng nâng đèn U Minh bảo vệ các bến đò giữa đồng bằng.",
+      "headline": "Thiên Tượng Nhật Thực Chi Dạ Năm 1242 Chiếu Xuống Thiên Xu Tông"
+    },
+    "SWE-arc-1246-tan-tu-a": {
+      "text": "Xuân năm 1246, tròn bốn mươi năm sau buổi ra mắt đầu tiên, thế hệ Kết Đan viên mãn năm xưa nay ngồi trên ghế chủ khảo tại Thập Phương Tân Tú Đại Hội lần thứ ba ở Thiên Quyền Thị. Vương Kim Tri lập chuẩn giám bảo cho phần thưởng đại hội, Cù Vân Đồ vẽ lại toàn đồ trận đài, còn Thẩm Chiếu Ảnh và Khương Trực Kiếm trao kiếm lệnh cho lứa tân tú trẻ tuổi mới bước vào tu đạo.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Ba: Trao Ngọn Đuốc Cho Hậu Bối"
+    },
+    "SWE-arc-1246-tan-tu-b": {
+      "text": "Xuân năm 1246 tại Thiên Quyền Thị, Cù Vân Đồ đem bộ Vân Mạch đồ hình hoàn chỉnh trao cho các thí sinh trẻ trong Thập Phương Tân Tú Đại Hội lần thứ ba, cùng Vương Kim Tri và Đỗ Thanh Tiêu khích lệ hậu bối không lặp lại vết xe đổ cố chấp của tiền nhân.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Ba: Bản Đồ Bát Phương Mở Lối Mới"
+    },
+    "SWE-arc-1246-tan-tu-c": {
+      "text": "Xuân năm 1246, Thập Phương Tân Tú Đại Hội lần thứ ba khép lại tại Thiên Quyền Thị trong không khí trang nghiêm khi thế hệ tu sĩ thập niên 1180 chính thức lùi về vị trí trưởng bối dẫn dắt lứa trẻ kế tiếp.",
+      "headline": "Thập Phương Tân Tú Đại Hội Lần Thứ Ba: Chuyển Giao Thế Hệ"
+    },
+    "SWE-arc-1258-na-north-a": {
+      "text": "Đông năm 1258, trên đỉnh Băng Bích Nhai phủ ánh sao phương bắc, Bạch Ngưng Lộ ở tuổi bảy mươi tư vượt qua lôi kiếp thành tựu Nguyên Anh, quanh vai xoay tròn bảy viên cầu sương trong suốt ôm trọn tia lửa ấm nguyên vẹn giữa băng ngàn năm. Nàng lập Minh Ước Sương Sống bảo toàn các linh mạch mong manh phương bắc trước sự chứng kiến của Đinh Phá Sơn, Dư Nguyệt Giám và Tần Tuyết Cầm.",
+      "headline": "Bạch Ngưng Lộ Độ Kiếp Nguyên Anh Trên Băng Bích Nhai: Minh Ước Sương Sống"
+    },
+    "SWE-arc-1258-na-north-b": {
+      "text": "Đông năm 1258, tiếng sét lôi kiếp chấn động Băng Bích Nhai khi Bạch Ngưng Lộ dùng thuần băng tuyệt đối chém tan kiếp vân để chứng vị Nguyên Anh trưởng lão. Tán tu Đinh Phá Sơn từ chân núi ngước nhìn vầng sáng băng lạnh thấu trời mà không khỏi bái phục ý chí bất khuất của vị đại năng Băng Tâm Các.",
+      "headline": "Bạch Ngưng Lộ Thành Tựu Nguyên Anh: Độc Tôn Băng Bích Nhai"
+    },
+    "SWE-arc-1258-na-north-c": {
+      "text": "Đông năm 1258, Bạch Ngưng Lộ trở về đỉnh Băng Bích Nhai vượt qua Nguyên Anh lôi kiếp trước sự chứng kiến của Dư Nguyệt Giám và Đinh Phá Sơn, chính thức đặt dấu mốc thế hệ năm 1180 bước vào hàng đại năng đỉnh cao phương bắc.",
+      "headline": "Bạch Ngưng Lộ Chứng Đạo Nguyên Anh Tại Băng Bích Nhai"
+    },
+    "SWE-arc-1268-na-pivot-a": {
+      "text": "Xuân năm 1268, ở tuổi tám mươi tư trên Tinh Đài Thiên Xu Tông, Thẩm Chiếu Ảnh tách mở vầng nhật thực sống giữa hai bàn tay để bước lên Nguyên Anh, nhận chức Giám Sát Nhật Thực của Trung Xu mà không tự khóa mình vào cô tịch. Cùng mùa xuân ấy, Triệu Xích Hà, Đinh Phá Sơn, Ninh Dạ Đăng và Bạch Ngưng Lộ hội ngộ dưới ánh sao Thiên Xu, khép lại sáu mươi năm trưởng thành bằng một thế hệ Nguyên Anh định hình kỷ nguyên mới.",
+      "headline": "Thẩm Chiếu Ảnh Chứng Đạo Nguyên Anh: Hội Tụ Đại Năng Thập Phương"
+    },
+    "SWE-arc-1268-na-pivot-b": {
+      "text": "Xuân năm 1268 tại Thiên Xu Tông, Thẩm Chiếu Ảnh lạnh lùng dùng mặt kính hắc ngọc thu trọn lôi kiếp thành tựu Nguyên Anh trưởng lão. Triệu Xích Hà, Đinh Phá Sơn và Ninh Dạ Đăng cùng chứng kiến thời khắc quyền uy mới xác lập trên đỉnh Trung Xu.",
+      "headline": "Thẩm Chiếu Ảnh Độ Kiếp Nguyên Anh: Kính Tối Trấn Thiên Xu"
+    },
+    "SWE-arc-1268-na-pivot-c": {
+      "text": "Xuân năm 1268, Thẩm Chiếu Ảnh vượt qua Nguyên Anh lôi kiếp trên Tinh Đài Thiên Xu Tông. Những hào kiệt cùng thế hệ như Triệu Xích Hà, Đinh Phá Sơn và Ninh Dạ Đăng đều gửi lễ chúc mừng, đánh dấu bước chuyển giao toàn diện của đại lục sang thế hệ đại năng mới.",
+      "headline": "Thẩm Chiếu Ảnh Thành Tựu Nguyên Anh Tại Thiên Xu Tông"
+    }
+  }
+}

@@ -1164,6 +1164,2309 @@
       "title": "Trùng Khắc Giới Bi — Mạch Bắc An Định",
       "text": "Bình minh hắt ánh vàng lên tấm Giới Bi đã sáng lại phù văn tại {place}. Khuất Định Cương đóng nắp hộp thước đo đồng, còn Dương Minh Chính và Biện Chấn Lôi gật đầu ghi nhận công sức của ngươi trong đêm tuần mạch. Trước khi chia tay, {other} mời ngươi chọn một phần lễ tạ xứng đáng.",
       "log": "{root} hoàn tất việc trùng khắc Giới Bi cùng {other} tại {place}."
+    },
+    "story_seed_bach_ngung_lo": {
+      "name": "Sương Trên Khe Ấm",
+      "log_done": "{player} đã chứng kiến bước ngoặt đạo tâm của Bạch Ngưng Lộ tại Băng Tâm Các.",
+      "log_failed": "Duyên gặp gỡ giữa {player} và Bạch Ngưng Lộ bên bờ băng Hàn Giao Chử khép lại sớm.",
+      "log_timeout": "Mùa đông qua đi, dấu vết khe hơi ấm trên Hàn Giao Chử đã đóng băng kín."
+    },
+    "st_bnl_1": {
+      "title": "Chén Sương Bên Khe Hơi Ấm",
+      "text": "Chạng vạng trên sống băng phía nam {place}, ngươi bắt gặp {other} ({other_realm}) đang quỳ bên một khe nứt mảnh rỉ hơi ấm từ nhánh phụ Hàn Diễm Khẩu. Trước mặt thiếu nữ mười sáu tuổi là chiếc chén sứ thanh nứt miệng; đầu kim sắt trong tay nàng khẽ khứa từng lớp sương trắng bọc lấy làn khói nóng thay vì dập tắt nó. Nghe tiếng bước chân, nàng khựng lại, vội giấu bàn tay trái đang run vào tay áo trắng viền xanh băng.",
+      "log": "{root} bắt gặp {other} lén luyện trận văn ngưng sương bên khe hơi ấm tại {place}.",
+      "choices": [
+        {
+          "label": "Cúi nhìn nét trận trên chén sứ thay vì quở trách (Ngộ tính)",
+          "success": {
+            "text": "Ngươi nhận ra các lớp sương mỏng đang khóa hơi nóng vào lõi chén như nút trận thu nhỏ. {other} mở to đôi mắt xám bạc, lần đầu có người hiểu nàng không hề làm bẩn băng căn; nàng khẽ hẹn gặp ngươi vào đêm Thử Sương đông chí."
+          },
+          "failure": {
+            "text": "Các mắt trận li ti vượt quá tầm mắt ngươi, nhưng thái độ điềm tĩnh không phán xét khiến {other} bớt căng thẳng. Nàng thu chén sứ vào tay áo rồi dè dặt mời ngươi ghé xem đêm Thử Sương sắp tới."
+          }
+        },
+        {
+          "label": "Nhắc nàng hơi lửa nhánh mạch dễ gây tẩu hỏa, hẹn kiểm tra định lực (Đạo tâm)",
+          "success": {
+            "text": "Lời khuyên nghiêm cẩn mà không hống hách khiến {other} đứng thẳng vai đáp lễ. Nàng thừa nhận mình vẫn run tay khi chạm hơi ấm, và hẹn sẽ chứng minh băng tâm vững vàng trong đêm Thử Sương đông chí."
+          },
+          "failure": {
+            "text": "{other} mím chặt môi, nét bướng bỉnh thoáng hiện dưới vết sẹo mảnh nơi đuôi mày trái, song nàng vẫn lạnh giọng hẹn ngươi đến chứng kiến đêm Thử Sương trên mặt hồ đóng băng."
+          }
+        },
+        {
+          "label": "Lùi bước qua sống băng, giữ kín bí mật cho thiếu nữ ngoại môn",
+          "success": {
+            "text": "Ngươi không nói một lời, xoay người rời khỏi khe hơi ấm. Phía sau chỉ còn tiếng kim sắt chạm nhẹ vào thành chén sứ và ánh nhìn biết ơn lặng lẽ của {other}."
+          }
+        }
+      ]
+    },
+    "st_bnl_2": {
+      "title": "Đêm Thử Sương Trên Hàn Giao Chử",
+      "text": "Đêm đông chí, chấp sự Đỗ Sương Nhi chủ trì kỳ Thử Sương trên mặt hồ đóng băng tại {place}, còn đại trưởng lão Tiết Hàn Mai lặng lẽ đứng nhìn từ thềm đá xa. Giữa canh ba, mạch nhiệt ngầm chợt rung chuyển dưới lớp băng dày; một luồng hơi nóng bất ngờ xé rạn vòng băng ngay dưới tọa cụ của {other}. Gương mặt nàng tái nhợt, kinh mạch chực vỡ nhịp giữa hai ngả: ép băng cứng đè tắt hay gói kín luồng nhiệt vào vỏ sương sống.",
+      "log": "{root} chứng kiến địa mạch rung động giữa đêm Thử Sương của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Truyền sợi thần thức dẫn nàng khóa luồng nhiệt trong đài sương sống (Thần hồn)",
+          "success": {
+            "text": "Thần thức ngươi giữ vững ba nút ngoài để {other} khép trọn sáu lớp sương mỏng. Luồng hơi nóng lập tức bị gói thành một đóa sen sương trong suốt phát sáng dịu quanh tọa cụ; trên thềm đá cao, đôi mắt già nua của Tiết Hàn Mai chợt sáng lên."
+          },
+          "failure": {
+            "text": "Vỏ sương nứt một vệt mảnh khiến khí huyết ngươi chấn động, nhưng luồng nhiệt đã bị kiềm hẳn trước khi phá nhịp đan điền của {other}. Tiếng chuông mãn canh vang lên đúng lúc nàng mở mắt nhìn ngươi đầy quyết ý."
+          }
+        },
+        {
+          "label": "Đánh nhịp hàn ấn cắt đứt mạch nhiệt, giữ nàng trong thuần băng tĩnh tịch (Đạo tâm)",
+          "success": {
+            "text": "Một đạo hàn ý sắc lạnh từ tay ngươi cắt phăng kẽ nứt, khóa mặt hồ phẳng lặng như gương đồng. {other} thu liễm toàn bộ dao động, ngồi bất động như tượng ngọc cho đến tiếng chuông cuối cùng, đạt hạng nhất kỳ Thử Sương."
+          },
+          "failure": {
+            "text": "Hàn khí phản phệ làm cổ tay ngươi tê buốt, song mặt băng dưới chân {other} vẫn đủ vững để nàng cắn răng giữ trọn thế thuần băng vượt ải."
+          }
+        },
+        {
+          "label": "Thu tay đứng ngoài để trưởng bối Băng Tâm Các tự ra mặt cứu nguy",
+          "success": {
+            "text": "Chấp sự Đỗ Sương Nhi kịp phất cờ băng che chở cho {other} bình an, nhưng kỳ Thử Sương của nàng bị tính chưa trọn vẹn và phải đợi thêm một mùa đông nữa."
+          }
+        }
+      ]
+    },
+    "st_bnl_3a": {
+      "title": "Giọt Sương Gói Lửa",
+      "text": "Bình minh sau đêm đông chí trên cây cầu đá phủ sương dẫn lên Băng Tâm Các, {other} đứng đợi ngươi với chiếc chén sứ thanh nứt miệng đặt ngay ngắn trên lan can. Nàng kể đại trưởng lão Tiết Hàn Mai vừa gọi nàng lên thăm một nút trận đang ấm dần dưới Ngọc Hồ Trận — nơi thuần hàn khó vá nổi nhưng pháp sương gói nhiệt lại có thể giữ nhịp. Bàn tay trái của nàng đặt lộ ngoài tay áo, không còn run nữa.",
+      "log": "{root} cùng {other} khép lại duyên ngộ Ngưng Sương tại thềm băng Băng Tâm Các.",
+      "choices": [
+        {
+          "label": "Rót chén trà tùng còn ấm, bảo nàng không cần hóa đá để giữ băng (Mị lực)",
+          "success": {
+            "text": "Lần đầu tiên sau bốn năm ở ngoại môn, {other} nhấp một ngụm trà khi hơi nóng vẫn còn bốc trên vành chén. Nàng buộc một sợi chỉ sương vào chuôi kim, ghi tên ngươi như bằng hữu hiếm hoi của đời tu hành; tâm cảnh ngươi cũng trở nên sáng trong lạ thường."
+          },
+          "failure": {
+            "text": "{other} vẫn đợi chén trà nguội quá nửa mới khẽ nhấp, song nét cười hiếm hoi trên môi nàng thật hơn mọi lời cảm tạ. Cuộc trò chuyện sớm mai giúp cả hai thêm vững đạo tâm."
+          }
+        },
+        {
+          "label": "Cùng nàng đối chiếu trận đồ Ngưng Sương khắc trên phiến băng (Ngộ tính)",
+          "success": {
+            "text": "Từng đường kim chồng lớp sương mở ra cách điều khí mới mẻ trong thức hải ngươi. Tin ngươi trợ giúp đệ tử nội môn mới cũng nhanh chóng truyền tới tai trưởng lão Băng Tâm Các."
+          },
+          "failure": {
+            "text": "Vài nút trận tinh vi còn vượt quá sở học hiện tại, nhưng buổi luận đạo giữa sương sớm vẫn giúp tu vi ngươi tinh tiến và kéo gần khoảng cách với {other}."
+          }
+        },
+        {
+          "label": "Nhận mảnh tinh băng khắc lá dương xỉ làm kỷ niệm rồi chúc nàng thuận lộ",
+          "success": {
+            "text": "{other} đặt vào tay ngươi một khối linh tài băng chất kết tinh từ đêm Thử Sương rồi chắp tay tiễn biệt, ánh mắt kiên định hướng về các điện băng trên đỉnh núi."
+          }
+        }
+      ]
+    },
+    "st_bnl_3b": {
+      "title": "Tấm Gương Không Gợn Sóng",
+      "text": "Sáng sớm trên bậc thềm đá trắng của Băng Tâm Các, {other} đã đổi sang nội môn bạch y, đứng thẳng tắp như một mũi băng vừa rèn. Chiếc chén sứ thanh nứt miệng năm xưa bị nàng bỏ lại bên bờ hồ đóng băng. Nàng hành lễ đầy khuôn phép, cảm tạ một đạo hàn ấn đêm qua của ngươi, rồi hỏi khẽ liệu cắt bỏ mọi vướng bận có thật sự là con đường duy nhất để lên tới đỉnh cao.",
+      "log": "{root} từ biệt {other} khi nàng bước vào nội môn Băng Tâm Các với tâm thế thuần băng.",
+      "choices": [
+        {
+          "label": "Khẳng định sự sắc lạnh của Băng Tâm và hẹn tái đấu nơi Kết Đan (Đạo tâm)",
+          "success": {
+            "text": "Tia sáng sắc bén bừng lên trong đôi mắt xám bạc của {other}. Nàng không còn chút rụt rè của thiếu nữ ngoại môn, gật đầu nhận lời hẹn tỷ thí nơi cảnh giới Kết Đan — từ nay xem ngươi là đối thủ đáng gờm nhất trên đường đạo."
+          },
+          "failure": {
+            "text": "{other} khẽ nghiêng đầu lạnh nhạt đáp rằng đường đạo dài xa, kẻ nào chậm nhịp tự khắc bị bỏ lại — song ánh nhìn của nàng đã khắc chặt bóng dáng ngươi vào lòng."
+          }
+        },
+        {
+          "label": "Trao trả chiếc chén sứ thanh ngươi nhặt bên bờ hồ như lời nhắc cội nguồn",
+          "success": {
+            "text": "{other} lặng nhìn vết nứt trên thành chén hồi lâu trước khi cẩn thận giấu nó vào sâu trong tay áo sương. Nàng không nói lời thừa, chỉ cúi sâu ghi nhận một phần ân tình khó trả."
+          }
+        },
+        {
+          "label": "Nhận phần tạ lễ của Băng Tâm Các rồi chắp tay từ biệt",
+          "success": {
+            "text": "Chấp sự thay mặt sơn môn trao phần linh thạch thù lao; {other} đứng lặng trên bậc đá nhìn ngươi khuất dần trong sương tuyết."
+          }
+        }
+      ]
+    },
+    "story_seed_tham_chieu_anh": {
+      "name": "Nhật Thực Nơi Đài Bắc Thần",
+      "log_done": "{player} đã chứng kiến Thẩm Chiếu Ảnh giữ trọn lằn ranh Quang Ám trên đài Bắc Thần Điện.",
+      "log_failed": "Cuộc gặp giữa {player} và Thẩm Chiếu Ảnh bên nhật quỹ Bắc Thần Điện khép lại sớm.",
+      "log_timeout": "Bóng sao Bắc Đẩu xoay mùa, kỳ thử nghiệm nhật thực của Thẩm Chiếu Ảnh đã qua."
+    },
+    "st_ov_tca_1": {
+      "title": "Mảnh Đồng Đen Sau Giờ Giới Nghiêm",
+      "text": "Sau giờ giới nghiêm trên sân nhật quỹ Bắc Thần Điện tại {place}, ánh sao lạnh soi rõ dáng {other} ({other_realm}) trong bộ đạo bào xám đá. Nàng nghiêng tấm kính đồng đen bạch ngọc đo bóng Bắc Đẩu do trưởng lão Chu Tinh Khu cho phép, nhưng từ trong tay áo lại rơi ra một mảnh đồng cháy sém mang khí tức Ám nhạt. Đốm vàng hổ phách nơi tròng mắt trái khẽ dao động khi nàng nhìn ngươi.",
+      "log": "{root} bắt gặp mảnh đồng mang khí tức Ám của {other} trên sân nhật quỹ tại {place}.",
+      "choices": [
+        {
+          "label": "Nhặt mảnh đồng trao lại, hỏi thẳng về luồng Ám khí năm nhật vầng (Ngộ tính)",
+          "success": {
+            "text": "Ánh nhìn không hề né tránh của ngươi khiến {other} ngẩn ra đôi chút. Nàng thừa nhận năm 1196 đã nuốt một tia Ám khí để che cho vườn quả dưới chân núi, và hẹn ngươi dự buổi thí trận nhật thực sắp tới."
+          },
+          "failure": {
+            "text": "Nàng mím môi thu vội mảnh đồng vào tay áo, song nhận ra ngươi không hề kinh hãi trước bóng tối nên vẫn gật đầu hẹn ngươi ngày thí trận."
+          }
+        },
+        {
+          "label": "Chỉ ra góc lệch của mắt trận Quang Ám và thử định lực nàng (Đạo tâm)",
+          "success": {
+            "text": "{other} chắp tay đáp lễ đầy nghiêm cẩn: lời nhận xét thẳng thắn của ngươi chạm đúng mối lo lớn nhất của nàng trước ánh mắt dò xét của Doãn Hi Hòa. Nàng mời ngươi làm người chứng kiến trong buổi thí trận."
+          },
+          "failure": {
+            "text": "Gương mặt {other} lạnh đi đôi phần dưới nốt ruồi trăng non bên má phải, nhưng nàng vẫn giữ lễ hẹn ngươi trở lại khi nhật quỹ chuyển bóng."
+          }
+        },
+        {
+          "label": "Quay lưng rời thềm đá để nàng tự giữ bí mật với tinh đồ",
+          "success": {
+            "text": "Ngươi lặng lẽ xuống bậc đá. Phía sau chỉ còn tiếng chiếc trâm nhật thực hai vòng khẽ chạm gió đêm trên đài Bắc Thần."
+          }
+        }
+      ]
+    },
+    "st_ov_tca_2": {
+      "title": "Thí Trận Nhật Nguyệt Song Kính",
+      "text": "Giữa buổi thí trận trên đài cao tại {place}, ánh mắt lạnh lùng của Doãn Hi Hòa cùng bậc thềm vắng lặng phía đình bế quan của Thái thượng Từ Nhật Minh cùng dồn về vòng kính xoay. Bảy tấm kính Bắc Đẩu bất ngờ cộng hưởng quá mức: luồng Quang rực cháy và sợi Ám trong kinh mạch {other} giằng xé dữ dội, đe dọa rạn nứt căn cơ Trúc Cơ ngay trước mặt đồng môn.",
+      "log": "{root} đối mặt nguy cơ rạn nứt kinh mạch trong thí trận Quang Ám của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức ôn hòa nối nhịp sáng tối để giữ ấm đạo tâm nàng (Thần hồn)",
+          "success": {
+            "text": "Thần thức ngươi không cưỡng ép mà nhẹ nhàng dẫn tia Ám hòa vào vành ngoài nhật quang. Mặt kính đồng lập tức ổn định như nhật thực tròn vành; giữa khán đài, Chu Tinh Khu khẽ vuốt râu mỉm cười."
+          },
+          "failure": {
+            "text": "Kinh mạch ngươi nhói lên vì dư chấn Quang Ám, nhưng vành kính vẫn kịp khép nhịp trước khi Doãn Hi Hòa kịp lên tiếng quở trách {other}."
+          }
+        },
+        {
+          "label": "Đánh một đạo linh áp sắc lạnh ép nàng tự khóa hai cực bằng chính Đạo tâm (Đạo tâm)",
+          "success": {
+            "text": "Áp lực sắc như gươm của ngươi buộc {other} dứt bỏ mọi do dự. Nàng nghiến răng kéo cả Quang lẫn Ám vào trục tĩnh tại, khiến mặt kính lạnh buốt soi rõ từng đường sao giữa ban ngày."
+          },
+          "failure": {
+            "text": "Đòn ép khí làm vai ngươi tê buốt, song ngạo khí trỗi dậy kịp giúp {other} tự khóa chặt vòng kính không lệch nửa tấc."
+          }
+        },
+        {
+          "label": "Lùi khỏi vòng trận, để trưởng lão Bắc Thần Điện tự định đoạt",
+          "success": {
+            "text": "Chu Tinh Khu kịp phất tay thu hồi bảy tấm kính; {other} cúi đầu nhận lời khiển trách nhẹ mà không ngoái nhìn lại."
+          }
+        }
+      ]
+    },
+    "st_ov_tca_3a": {
+      "title": "Vành Sáng Không Lạnh Lẽo",
+      "text": "Bình minh trên hành lang đá vắng tại {place}, {other} đặt mảnh đồng cháy đen lên lan can giữa nắng sớm. Nàng khẽ kể rằng ngay cả khi Thái thượng Từ Nhật Minh gửi lời khen từ đình bế quan, nàng vẫn sợ một ngày mình sẽ đóng cửa lòng như ông — cho tới khi có người không né tránh bóng tối của nàng. Đốm hổ phách trong mắt trái nàng ánh lên dịu dàng hiếm thấy.",
+      "log": "{root} cùng {other} khép lại duyên ngộ Nhật Thực trong sự tin cậy ấm áp tại {place}.",
+      "choices": [
+        {
+          "label": "Bảo nàng bóng tối chỉ làm vành sáng thêm rõ, như người giữ lòng ấm giữa luật nghiêm (Mị lực)",
+          "success": {
+            "text": "{other} khẽ mỉm cười, lần đầu gỡ mảnh đồng đen bỏ vào túi gấm bên thắt lưng thay vì giấu trong tay áo. Nàng ghi tên ngươi vào tâm khảm như người bạn đồng hành chân thành nhất; tâm cảnh ngươi cũng thêm sáng rõ."
+          },
+          "failure": {
+            "text": "Nàng chỉ khẽ gật đầu, nhưng hơi ấm nơi đầu ngón tay khi chạm chén trà buổi sớm nói thay mọi lời cảm kích."
+          }
+        },
+        {
+          "label": "Cùng nàng đối chiếu đồ hình Nhật Thực Đạo trên đá tảng (Ngộ tính)",
+          "success": {
+            "text": "Cách ghép hai vòng sáng tối của {other} mở ra tia linh quang mới trong thức hải ngươi, gợi mở mạch cảm ứng về Nhật Thực Đạo."
+          },
+          "failure": {
+            "text": "Vài góc khúc xạ còn thâm sâu, song buổi luận trận sáng sớm vẫn giúp tu vi ngươi tiến thêm một bước vững chắc."
+          }
+        },
+        {
+          "label": "Nhận lễ tạ từ Bắc Thần Điện rồi chúc nàng vững bước trên đài cao",
+          "success": {
+            "text": "{other} chắp tay tiễn biệt bên thềm nhật quỹ, tặng ngươi một mảnh linh tài Quang chất làm kỷ niệm."
+          }
+        }
+      ]
+    },
+    "st_ov_tca_3b": {
+      "title": "Lằn Ranh Tĩnh Lặng Trên Đài Cao",
+      "text": "Dưới ánh sao lạnh lúc rạng đông tại {place}, {other} đứng thẳng bên tấm kính đồng đen đã soi rõ từng đường sao không chút gợn sóng. Nàng cảm tạ đạo linh áp đêm qua đã ép nàng vượt qua giới hạn, rồi xoay mặt kính về phía ngươi: liệu người có đủ bản lĩnh đứng ở phía bên kia lằn ranh nhật thực để so tài lần nữa khi bước vào Kết Đan hay chăng.",
+      "log": "{root} cùng {other} kết thành mối đối thủ kính trọng tại Bắc Thần Điện ở {place}.",
+      "choices": [
+        {
+          "label": "Nhận lời ước hẹn tỷ thí ở Kết Đan, không nhường một phân Quang Ám (Đạo tâm)",
+          "success": {
+            "text": "Đốm vàng trong mắt {other} lóe sáng sắc bén. Nàng thu kính vào tay áo, khắc tên ngươi làm đối thủ ngang hàng trên con đường Thất Tinh Thiên Xu."
+          },
+          "failure": {
+            "text": "{other} khẽ gật đầu lạnh nhạt, song ánh mắt nàng đã ghi chặt khí thế của ngươi vào lòng."
+          }
+        },
+        {
+          "label": "Nhắc nàng chớ đánh mất lý do năm xưa từng che chở vườn quả dưới núi",
+          "success": {
+            "text": "{other} khựng lại nửa nhịp thở trước khi cúi sâu đáp lễ. Nàng không nói nhiều, chỉ lặng lẽ ghi nhận một phần ân tình và danh tiếng tại Thiên Xu Tông."
+          }
+        },
+        {
+          "label": "Nhận phần bổng lộc của Bắc Thần Điện rồi xuống núi",
+          "success": {
+            "text": "Chấp sự trao túi linh thạch thù lao; {other} đứng lặng bên nhật quỹ tiễn ngươi khuất sau biển mây."
+          }
+        }
+      ]
+    },
+    "story_seed_do_thanh_tieu": {
+      "name": "Khúc Tiêu Giải Độc Rừng Tùng",
+      "log_done": "{player} đã cùng Đỗ Thanh Tiêu luyện thành thuốc giải cứu rặng thông xanh tại Tùng Đào Cung.",
+      "log_failed": "Chuyện luyện đan giữa rừng thông cùng Đỗ Thanh Tiêu khép lại dang dở.",
+      "log_timeout": "Sương tùng tan đi, đợt sâu bệnh dưới chân Tùng Đào Cung đã qua mùa."
+    },
+    "st_ov_dtt_1": {
+      "title": "Lò Đất Nung Sau Kho Nhựa Thông",
+      "text": "Nửa đêm sau dãy kho nhựa thông ở {place}, mùi lá thông đắng thoảng lên bên một chiếc lò đất nung nhỏ. Thiếu nữ mười lăm tuổi {other} ({other_realm}) đang thổi nhẹ ống trúc tiêu điều hỏa hầu để nấu thử nước giải độc; đầu ngón tay nàng vương sắc lục nhạt. Thấy ngươi, nàng giật mình suýt đánh rơi hồ lô thuốc, rồi vội thì thầm rằng một thứ tà chướng đang làm héo rặng tùng dưới chân núi trước bình minh.",
+      "log": "{root} bắt gặp {other} đang thử thuốc giải độc bên lò đất nung tại {place}.",
+      "choices": [
+        {
+          "label": "Lắng nghe nhịp thở giữa những quãng lặng tiếng tiêu và phụ nàng nhặt lá giải độc (Ngộ tính)",
+          "success": {
+            "text": "Ngươi nhận ra chính quãng lặng giữa hai hơi tiêu mới là lúc hỏa hầu lắng đọng tinh chất. Đôi mắt ánh rêu của {other} sáng lên ngạc nhiên — nàng vội hẹn ngươi vào gian lò phụ Dược Phòng trước canh tư."
+          },
+          "failure": {
+            "text": "Ngươi chọn nhầm vài lá thông héo, nhưng sự kiên nhẫn lắng nghe khiến {other} bớt căng thẳng và nhờ ngươi canh gió giúp nàng ở lò phụ."
+          }
+        },
+        {
+          "label": "Nhắc nàng dược lực lò nhỏ khó kịp cứu cả rừng cây, đề nghị vào thẳng Dược Phòng (Đạo tâm)",
+          "success": {
+            "text": "Chấm sẹo chu sa bên khóe môi phải {other} khẽ động; nàng gật đầu quả quyết, chấp nhận đánh cược mượn lò phụ của Đàm Thanh Giang dù Bồ Hạnh Lâm nghiêm cấm."
+          },
+          "failure": {
+            "text": "{other} cắn môi vì bị chê lò nhỏ, nhưng vì rặng tùng sắp héo nên vẫn kéo ngươi về phía Dược Phòng."
+          }
+        },
+        {
+          "label": "Rút lui khỏi kho nhựa thông để khỏi liên lụy chuyện lén nhóm lò",
+          "success": {
+            "text": "Ngươi lặng lẽ khuất sau thân thông cổ; phía sau chỉ còn tiếng tiêu nhỏ dần trong sương đêm."
+          }
+        }
+      ]
+    },
+    "st_ov_dtt_2": {
+      "title": "Nhịp Tiêu Giữa Cơn Sôi Dược Đỉnh",
+      "text": "Trong gian lò thứ hai tại {place}, nồi nước thuốc giải độc bỗng sủi bọt sẫm khi nhựa thông héo gặp hỏa mạch địa hạ. Bồ Hạnh Lâm không có ở Dược Phòng, còn Đàm Thanh Giang chỉ kịp để lại một vò sương tùng cuối cùng. Cửa lò rung bần bật: chỉ sai nửa nhịp thở là cả mẻ thuốc hóa độc khói tràn xuống thung lũng.",
+      "log": "{root} cùng {other} khống chế lò đan giải độc sắp bùng nổ tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa Thủy khí giữ êm quãng lặng cho tiếng tiêu của nàng dẫn hỏa (Thần hồn)",
+          "success": {
+            "text": "Mỗi khi ống trúc tiêu ngắt hơi, một làn sương mát từ tay ngươi lại bọc trọn thành lò. Bọt độc xẹp xuống, chắt ra ba bầu thuốc giải trong vắt hương thông sớm."
+          },
+          "failure": {
+            "text": "Hơi nóng làm bỏng rát cổ tay ngươi, song nhịp tiêu của {other} vẫn kịp giữ phần lớn thuốc giải không bị cháy khét."
+          }
+        },
+        {
+          "label": "Mở mạnh cửa gió ép hỏa thế cực hạn, thách nàng bắt kịp nhịp luyện cấp tốc (Căn cốt)",
+          "success": {
+            "text": "Ngọn lửa bùng cao khiến gian lò sáng rực, nhưng {other} không hề nao núng: nàng đổi ngay sang âm cao dồn dập, ép trọn độc chất bốc hơi sạch trong một lần rút lửa."
+          },
+          "failure": {
+            "text": "Khói độc táp vào ngực khiến ngươi ho khan, nhưng tinh thần không chịu thua giúp {other} gồng mình ép thành công mẻ thuốc."
+          }
+        },
+        {
+          "label": "Đóng van dập lửa bỏ lò, chạy đi tìm Tuyên Bích Hà xin cứu viện",
+          "success": {
+            "text": "Tuyên Bích Hà kịp tới phong tỏa gian lò, nhưng phần rặng tùng dưới sườn núi đã héo úa gần hết trước khi kịp nấu mẻ mới."
+          }
+        }
+      ]
+    },
+    "st_ov_dtt_3": {
+      "title": "Sương Mai Dưới Rặng Thông Xanh",
+      "text": "Sáng sớm dưới tán thông vừa hồi sắc xanh tại {place}, {other} cẩn thận cất bình thuốc giải dư bên chiếc trâm quả thông ngọc bích. Nàng bảo chính Bồ Hạnh Lâm khi về cũng chỉ nhìn vệt tro mà khẽ gật đầu không nói lời nào. Thiếu nữ mười lăm tuổi đặt xuống thềm đá hai chén sương trà ấm và nhìn ngươi chờ đợi.",
+      "log": "{root} cùng {other} khép lại kỳ luyện thuốc cứu rừng tùng tại {place}.",
+      "choices": [
+        {
+          "label": "Nghe nàng thổi trọn một khúc tĩnh tâm, hứa sẽ tìm dược liệu phụ nàng chữa hàn chứng cho trưởng lão (Mị lực)",
+          "success": {
+            "text": "{other} mỉm cười thật khẽ bên chấm sẹo chu sa; nàng thổi một khúc tiêu dịu dàng chỉ dành cho người nghe thấy cả khoảng lặng, rồi trao ngươi viên Thanh Độc Đan tinh khiết."
+          },
+          "failure": {
+            "text": "Tiếng tiêu hơi ngập ngừng vì ngượng, song {other} vẫn trân trọng trao ngươi bó dược thảo quý và ghi tên ngươi làm tri âm hiếm có."
+          }
+        },
+        {
+          "label": "Hẹn nàng tỷ thí hỏa hầu và công hiệu đan dược khi cùng bước lên Trúc Cơ (Ngộ tính)",
+          "success": {
+            "text": "Ánh mắt hiền hòa của {other} chợt bừng lên nét bướng bỉnh đáng mến. Nàng nhận lời hẹn đọ tài Đan Đạo ở cảnh giới mới, đồng thời chia cho ngươi phần tâm đắc tu luyện."
+          },
+          "failure": {
+            "text": "{other} khẽ gật đầu cất ống tiêu, quyết không để ngươi bỏ xa trong những lò thuốc sắp tới."
+          }
+        },
+        {
+          "label": "Nhận phần tạ lễ của Tùng Đào Cung rồi chúc nàng giữ trọn tay nghề",
+          "success": {
+            "text": "Tuyên Bích Hà thay mặt Dược Phòng ghi nhận công lao của ngươi; {other} cúi chào tiễn biệt dưới bóng thông xanh."
+          }
+        }
+      ]
+    },
+    "story_seed_trieu_xich_ha": {
+      "name": "Kiếm Ráng Chiều Bên Cầu Núi",
+      "log_done": "{player} đã chứng kiến Triệu Xích Hà dựng lại Lạc Hà Thức Thứ Bảy trên vách đá hoàng hôn.",
+      "log_failed": "Buổi luận kiếm dưới chân cầu núi cùng Triệu Xích Hà đã dừng lại giữa chừng.",
+      "log_timeout": "Lá phong đỏ rụng hết mùa, bãi lò rèn cũ ở Lạc Hà Tông lại chìm vào sương lạnh."
+    },
+    "st_ov_txh_1": {
+      "title": "Lá Phong Đỏ Trên Bãi Lò Hoang",
+      "text": "Hoàng hôn nhuộm đỏ bãi lò rèn bỏ hoang dưới chân cầu núi tại {place}, nơi vứt lăn lóc những bia sắt gỉ từ thời chiến. Thiếu nữ mười bảy tuổi {other} ({other_realm}) vung kiếm chém gọn từng chiếc lá phong trước khi chạm mặt nước để luyện lại Lạc Hà Thức Thứ Bảy thất truyền, còn thiếu niên Hàn Truy Phong dựa cột đá ném sỏi thử nhịp của nàng. Vết sẹo bỏng nhỏ dưới gò má phải nàng lóe sáng theo ánh kiếm.",
+      "log": "{root} bắt gặp {other} và Hàn Truy Phong lén luyện kiếm cổ trên bãi lò hoang tại {place}.",
+      "choices": [
+        {
+          "label": "Ném ba viên đá nối nhịp cùng Hàn Truy Phong rồi chỉ ra điểm gãy của đường kiếm (Ngộ tính)",
+          "success": {
+            "text": "Đôi mắt hổ phách của {other} rực sáng khi đường kiếm thứ bảy vừa khéo chẻ đôi viên sỏi lẫn lá phong. Hàn Truy Phong huýt sáo tán thưởng, còn {other} hẹn ngươi ngày mai tỷ thí trên vách đá hoàng hôn."
+          },
+          "failure": {
+            "text": "Đường kiếm chém hụt một viên sỏi, nhưng {other} khoái chí trước người không e ngại thế kiếm ráng chiều và hẹn ngươi lên vách đá ngày mai."
+          }
+        },
+        {
+          "label": "Khuyên nàng đừng để phòng sổ sách cướp mất khí phách Nhạn Đường (Đạo tâm)",
+          "success": {
+            "text": "{other} siết chặt chuôi kiếm đồng đỏ, gật đầu dứt khoát như tìm được đồng đạo cùng chí hướng, hẹn ngươi ngày mai chứng kiến mũi kiếm mới trên vách đá."
+          },
+          "failure": {
+            "text": "{other} hừ nhẹ bảo lời suông chẳng đọ nổi một kiếm thật, rồi ném cho ngươi lời hẹn trên vách đá hoàng hôn."
+          }
+        },
+        {
+          "label": "Rút lui khỏi gầm cầu đá, giữ kín chỗ tập kiếm của hai thiếu niên",
+          "success": {
+            "text": "Ngươi lặng lẽ rời bãi lò cũ; Hàn Truy Phong liếc thấy bóng lưng ngươi bèn khẽ giơ tay chào thay lời cảm tạ."
+          }
+        }
+      ]
+    },
+    "st_ov_txh_2": {
+      "title": "Tỷ Thí Trên Vách Đá Hoàng Hôn",
+      "text": "Chạng vạng trên vách đá lộng gió tại {place}, Hình Lạc Nhạn cùng vài chấp sự phòng sổ sách đứng khoanh tay quan sát, còn Hàn Truy Phong cầm ngọn phong thương đứng giữ rìa vực làm trọng tài bất đắc dĩ. {other} rút kiếm vung thế Lạc Hà Thức Thứ Bảy, lửa đỏ quyện kim quang bùng cháy quá mức khiến kình phong chực hất nàng khỏi mép đá.",
+      "log": "{root} đối diện thế kiếm rực cháy của {other} trên vách đá hoàng hôn tại {place}.",
+      "choices": [
+        {
+          "label": "Sóng vai đón trọn thế kiếm không hề nhường đao, dẫn luồng lửa tụ về một mũi (Căn cốt)",
+          "success": {
+            "text": "Hai mũi khí chạm nhau tóe lửa rực trời! Không một chút nhún nhường giả tạo của ngươi giúp {other} tìm được điểm tựa, chém phăng làn gió xoáy và thu kiếm đứng vững giữa tiếng hò reo của Hàn Truy Phong."
+          },
+          "failure": {
+            "text": "Tay áo ngươi cháy sém một mảng, nhưng cú đỡ sòng phẳng ấy vẫn kịp giữ {other} vững chân hoàn tất trọn thế kiếm thứ bảy."
+          }
+        },
+        {
+          "label": "Ép thẳng vào sơ hở hỏa khí tán loạn, buộc nàng tự thu kiếm giữa lằn ranh sinh tử (Đạo tâm)",
+          "success": {
+            "text": "Kiếm thế lạnh lẽo của ngươi chặn đứng mọi đường lui. Bị dồn tới sát mép vực, {other} thét vang ép ngọn lửa ráng chiều co gọn thành một đường chỉ đỏ sắc lẹm, tự mình phá giải sơ hở trước mắt Hình Lạc Nhạn."
+          },
+          "failure": {
+            "text": "Kình lực phản chấn làm hổ khẩu ngươi rớm máu, song lửa giận chiến ý giúp {other} thu kiếm đúng một tấc trước vách đá."
+          }
+        },
+        {
+          "label": "Thu kiếm lùi khỏi mép vực để Hàn Truy Phong gạt ngang thương cứu nguy",
+          "success": {
+            "text": "Hàn Truy Phong kịp vung cán thương gạt thế kiếm đang loạn của {other}; các chấp sự sổ sách lắc đầu bỏ đi, để lại nàng đứng lặng trên vách đá."
+          }
+        }
+      ]
+    },
+    "st_ov_txh_3a": {
+      "title": "Hạt Dẻ Rang Trên Bậc Cầu Đá",
+      "text": "Đêm xuống trên bậc cầu đá tại {place}, Hàn Truy Phong nháy mắt rồi ôm ngọn phong thương chuồn trước, để lại túi hạt dẻ rang nóng hổi cạnh {other}. Nàng tháo chiếc trâm chắn kiếm đồng đỏ vuốt lại mái tóc đen, kể rằng trưởng lão Cảnh Trường Thiên vừa âm thầm gật đầu từ xa. Trước mặt ngươi, thiếu nữ ráng chiều chẳng còn chút phòng bị nào.",
+      "log": "{root} cùng {other} kết tình tri kỷ ấm áp bên cầu đá Lạc Hà Tông tại {place}.",
+      "choices": [
+        {
+          "label": "Chia nửa túi hạt dẻ, bảo nàng trên đời vẫn có người dám đứng sóng vai giữa ngọn lửa (Mị lực)",
+          "success": {
+            "text": "Đôi má {other} ửng hồng hơn cả ráng chiều; nàng cụng nắm tay vào vai ngươi, hẹn từ nay bất kể gió bão phương tây hay sương mù nam địa cũng có nhau kề vai."
+          },
+          "failure": {
+            "text": "{other} bật cười giấu ngượng, dúi nốt phần hạt dẻ ấm vào tay áo ngươi rồi nhìn ra biển mây đỏ rực."
+          }
+        },
+        {
+          "label": "Cùng nàng diễn lại nét chuyển khí của Lạc Hà Thức Thứ Bảy dưới trăng (Ngộ tính)",
+          "success": {
+            "text": "Ánh lửa quyện thép trong kiếm chiêu của {other} khơi thông mạch Kiếm Đạo trong ngươi."
+          },
+          "failure": {
+            "text": "Mũi kiếm vẫn còn vài chỗ gắt, nhưng buổi luyện đêm giúp tu vi ngươi thêm tinh thuần."
+          }
+        },
+        {
+          "label": "Nhận mảnh tinh thiết làm kỷ niệm rồi cáo từ xuống núi",
+          "success": {
+            "text": "{other} ném cho ngươi thỏi tinh thiết nung lửa đỏ rồi vẫy tay tiễn bước trên cầu đá."
+          }
+        }
+      ]
+    },
+    "st_ov_txh_3b": {
+      "title": "Tia Lửa Nung Thép Nơi Mép Vực",
+      "text": "Bình minh hắt ánh vàng lên vách đá tại {place}; {other} vừa mài lại lưỡi kiếm ráng chiều không còn chút khí tạp. Nàng chỉ mũi kiếm thẳng về phía ngươi: nhờ một chiêu bức bách đêm qua mà nàng mới gọt sạch phần lửa thừa trong thức thứ bảy, và từ nay sẽ coi ngươi là ngọn núi phải vượt qua trên con đường Kiếm Đạo.",
+      "log": "{root} và {other} lập ước hẹn đối thủ Kiếm Đạo tại Lạc Hà Tông ở {place}.",
+      "choices": [
+        {
+          "label": "Nhận lời ước hẹn luận kiếm nơi Kết Đan, không cho phép nàng chùng tay (Đạo tâm)",
+          "success": {
+            "text": "Khí thế sắc bén từ hai phía làm lá phong trên cành rung rinh. {other} cười vang thu kiếm vào vỏ, ghi nhận ngươi là đối thủ số một."
+          },
+          "failure": {
+            "text": "{other} hất cằm đầy kiêu hãnh, hẹn ngày tái ngộ để phân thắng bại thật sự."
+          }
+        },
+        {
+          "label": "Nhắc Cảnh Trường Thiên đang đợi nàng giữ thể diện cho Nhạn Đường",
+          "success": {
+            "text": "{other} thu liễm nụ cười ngạo nghễ, cúi đầu nhận một phần ân tình và mở lời khen ngợi ngươi trước mặt Hàn Truy Phong."
+          }
+        },
+        {
+          "label": "Nhận túi linh thạch thưởng đấu của Lạc Hà rồi rời cầu núi",
+          "success": {
+            "text": "Hàn Truy Phong ném cho ngươi túi linh thạch theo lệ tỷ thí, còn {other} vung kiếm chào tạm biệt từ đỉnh dốc."
+          }
+        }
+      ]
+    },
+    "story_seed_chuong_vu_cam": {
+      "name": "Tiếng Bước Chân Trong Hiên Mưa",
+      "log_done": "{player} cùng Chương Vũ Cầm vạch trần cuốn sổ mật giả trong đình ngập nước tại Thính Vũ Lâu.",
+      "log_failed": "Cuộc điều tra trong mưa cùng Chương Vũ Cầm khép lại sớm.",
+      "log_timeout": "Mùa mưa Kinh Trập Sơn ngớt hạt, dấu vết cuốn sổ giả bên hồ ngập nước đã phai."
+    },
+    "st_ov_cvc_1": {
+      "title": "Cuốn Sổ Giả Dưới Bể Nước Ngập",
+      "text": "Mưa bụi giăng kín đình thủy tạ ngập nước ở {place}. Thiếu nữ mười sáu tuổi {other} ({other_realm}) khẽ gảy một dây đàn cổ cầm, ánh mắt tím đá nhìn xuống bậc đá ướt — nơi một kẻ nghe lén vừa vội rút lui, đánh rơi cuốn sổ mật đóng dấu giả. Nốt ruồi nhỏ dưới tai trái nàng khẽ ẩn dưới tóc ướt khi nàng hỏi xem bước chân ngươi vừa đến có giấu điều gì không.",
+      "log": "{root} gặp {other} bên cuốn sổ giả đánh rơi trong đình ngập nước tại {place}.",
+      "choices": [
+        {
+          "label": "Bước tới ngay thẳng không thu liễm nhịp tim, cùng nàng soi dấu mực giả trên sổ (Mị lực)",
+          "success": {
+            "text": "{other} lắng nghe nhịp bước hoàn toàn chân thành của ngươi mà thoáng ngạc nhiên. Nàng kéo cuốn sổ khỏi mặt nước, chỉ ra dấu triện giả nhắm vu oan một đoàn buôn vô tội ở Bình Dã, rồi hẹn ngươi cùng đối chứng tại Hồi Âm Đường."
+          },
+          "failure": {
+            "text": "Ngươi hơi căng thẳng trước ánh nhìn dò xét, song thái độ thẳng thắn vẫn đủ khiến {other} tin tưởng hẹn ngươi tới Hồi Âm Đường."
+          }
+        },
+        {
+          "label": "Đoán ngay hướng rút của kẻ nghe lén qua độ rung mặt nước (Thần hồn)",
+          "success": {
+            "text": "Gợn nước quanh cột đình mách rõ kẻ trốn đi đã vòng về kho sách cũ. {other} khẽ nhướng mày kính nể nhãn lực ngươi và mời ngươi cùng vạch mặt kẻ chủ mưu."
+          },
+          "failure": {
+            "text": "Tiếng mưa át bớt gợn sóng, nhưng sự cảnh giác của ngươi vẫn khiến {other} hẹn cùng đối chiếu sổ sách đêm nay."
+          }
+        },
+        {
+          "label": "Rút lui khỏi hiên mưa, mặc Hồi Âm Đường tự xử lý nội vụ",
+          "success": {
+            "text": "Ngươi xoay bước rời đình thủy tạ; phía sau chỉ còn tiếng dây cầm ngân nhẹ trong màn mưa xám."
+          }
+        }
+      ]
+    },
+    "st_ov_cvc_2": {
+      "title": "Phiên Đối Chất Dưới Mái Hồi Âm",
+      "text": "Dưới mái hiên đá đen của Hồi Âm Đường tại {place}, đường chủ Nhiếp Vô Thanh bước chân trần trên sỏi ướt để thử phản ứng của {other}, còn Đàm Vãn Chung đứng bên liếc nhìn đầy dò xét. Cuốn sổ giả vừa khớp nhắc lại vụ án nhà buôn Bình Dã năm xưa — đúng vụ mà {other} từng giấu ba cây thủy châm dưới ngựa đàn để cứu người vô tội.",
+      "log": "{root} cùng {other} đối diện cuộc tra vấn ngầm của Nhiếp Vô Thanh tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra làm chứng dấu mực giả của kẻ nội gián mà không để lộ bí mật ống trúc (Mị lực)",
+          "success": {
+            "text": "Lời chứng mạch lạc của ngươi hướng trọn mũi dùi vào tên chấp sự làm giả sổ sách, để mặc quá khứ Bình Dã yên ngủ trong màn mưa. Nhiếp Vô Thanh thu sỏi gật đầu, còn {other} thở phào nhẹ nhõm."
+          },
+          "failure": {
+            "text": "Đàm Vãn Chung gặng hỏi vặn vài câu khiến ngươi hao tổn tâm thần, song chứng cứ sổ giả vẫn đủ giúp {other} đứng vững."
+          }
+        },
+        {
+          "label": "Thúc nàng dùng tiếng thủy châm chỉ thẳng âm mưu trước toàn đường, không nể nang ai (Ngộ tính)",
+          "success": {
+            "text": "{other} bừng lên nét lạnh lùng sắc bén. Nàng búng nhẹ dây cầm phóng ra một đạo thủy châm cắt đứt ống mực của tên nội gián đang lẩn giữa hàng lang, khiến cả Hồi Âm Đường phải kiêng nể."
+          },
+          "failure": {
+            "text": "Áp lực âm thanh khiến ngươi chấn động khí huyết, nhưng chính đòn quyết liệt ấy giúp {other} rũ bỏ mọi do dự."
+          }
+        },
+        {
+          "label": "Giữ im lặng bước khỏi hành lang trước khi Nhiếp Vô Thanh điểm danh",
+          "success": {
+            "text": "Ngươi lặng lẽ rút lui khỏi Hồi Âm Đường; {other} tự mình gánh cuộc chất vấn trong cơn mưa nặng hạt."
+          }
+        }
+      ]
+    },
+    "st_ov_cvc_3": {
+      "title": "Khúc Cầm Tĩnh Trên Hiên Dưới",
+      "text": "Cơn mưa về khuya trên hiên dưới tại {place} bỗng dịu hẳn; từ xa vọng lại tiếng bước chân hoàn toàn trong trẻo của chân truyền mù bẩm sinh Ung Thính Thiền. {other} đặt cây cổ cầm lên đầu gối, đưa cho ngươi xem ống trúc giấu ba cây thủy châm năm xưa rồi khẽ hỏi liệu một người nghe thấu mọi lời nói dối có đáng được tin cậy không.",
+      "log": "{root} cùng {other} khép lại duyên ngộ Thính Âm dưới hiên mưa tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi nghe khúc cầm không lời, nói rằng lòng thương người không khiến nàng thành gián điệp vô tình (Mị lực)",
+          "success": {
+            "text": "Nét lạnh lẽo quanh mắt {other} tan đi hẳn. Nàng khẽ gảy một khúc mưa êm và tặng ngươi lá Ẩn Thân Phù tự tay niêm, xem ngươi là người hiếm hoi nàng không cần đề phòng."
+          },
+          "failure": {
+            "text": "{other} khép nhẹ dây đàn, nét cười kín đáo nơi khóe môi nói rõ nàng đã cởi mở lòng mình với ngươi."
+          }
+        },
+        {
+          "label": "Thách nàng một ván đọ thần thức giữa tiếng mưa: xem kim ai nhanh hơn bước chân ai (Thần hồn)",
+          "success": {
+            "text": "Ba giọt mưa rơi chưa chạm mái ngói đã bị thủy châm của {other} và thần thức ngươi cùng bắt trọn. Nàng thu móng gảy cầm bạc, công nhận ngươi là đối thủ xứng tầm trên Châm Đạo."
+          },
+          "failure": {
+            "text": "Thủy châm của nàng nhanh hơn nửa nhịp, song ánh mắt tím đá của {other} lóe sáng ý chí tranh tài lâu dài."
+          }
+        },
+        {
+          "label": "Nhận phần tạ lễ của Thính Vũ Lâu rồi bước vào màn mưa xuống núi",
+          "success": {
+            "text": "Quản sự trao ngươi phần thù lao của lâu; {other} đứng dưới mái hiên gảy một tiếng chuông đồng tiễn biệt."
+          }
+        }
+      ]
+    },
+    "story_seed_sam_man_dang": {
+      "name": "Bầy Thú Nhỏ Giữa Rừng Thúy Vi",
+      "log_done": "{player} đã cùng Sầm Mạn Đằng bảo vệ linh thú non trước đám thợ săn nơi rừng Thúy Vi.",
+      "log_failed": "Cuộc gặp gỡ nơi rừng trúc Thúy Vi với Sầm Mạn Đằng khép lại sớm.",
+      "log_timeout": "Sương rừng Thanh Loan Lĩnh phủ kín lối mòn, đàn linh thú non đã theo Sầm Mạn Đằng dời ổ."
+    },
+    "st_ov_smd_1": {
+      "title": "Gốc Dâu Rỗng Sau Bách Thảo Viện",
+      "text": "Phía sau Bách Thảo Viện tại {place}, thiếu nữ mười lăm tuổi {other} ({other_realm}) ngồi vắt vẻo trên cành thông rêu ôm một chú chồn tuyết nhỏ bị tật chân và một chú linh thú sơ sinh lông xanh ngọc. Nàng cau mày chỉ vết xước gai ngang sống mũi về phía đám thợ săn tông môn mang bẫy sắt đang lần theo dấu hương thạch lan lên sườn núi.",
+      "log": "{root} gặp {other} đang che giấu linh thú non khỏi đám thợ săn gần {place}.",
+      "choices": [
+        {
+          "label": "Cất gọn khí giới, dùng Mộc khí dịu nhẹ giúp nàng xóa mùi linh thú khỏi rễ cây (Thần hồn)",
+          "success": {
+            "text": "Thấy ngươi không mang bẫy sắt hay sát ý, chú chồn tuyết lập tức rúc vào cổ tay ngươi. {other} cười rạng rỡ như nắng sớm, kéo ngươi vào khe rêu đón đầu đám thợ săn."
+          },
+          "failure": {
+            "text": "Mùi thạch lan vẫn thoảng nhẹ trong gió, song tấm lòng không ngại bùn đất của ngươi đã khiến {other} tin cậy hẹn cùng chặn đường đám thợ săn."
+          }
+        },
+        {
+          "label": "Bảo nàng chỉ giữ mỗi bầy thú trốn mãi chẳng bằng khiến kẻ săn phải khiếp sợ (Căn cốt)",
+          "success": {
+            "text": "Đôi mắt nâu vàng của {other} lóe sáng ngang tàng: nàng buộc chặt dây leo vào cổ tay, đồng ý cùng ngươi bày thế phục kích chặn đứng đám thợ săn ngay trên sườn rừng."
+          },
+          "failure": {
+            "text": "{other} hất cằm bảo bầy thú của nàng chẳng hề yếu ớt, rồi nhảy phắt qua cành rêu rủ ngươi ra đón mặt kẻ thù."
+          }
+        },
+        {
+          "label": "Lùi bước khỏi Bách Thảo Viện, để quản sự Ngân Điêu Đài tự giải quyết",
+          "success": {
+            "text": "Ngươi lặng lẽ quay về lối đá; chú chồn tuyết khẽ rít một tiếng rồi biến mất cùng {other} vào màn sương xanh."
+          }
+        }
+      ]
+    },
+    "st_ov_smd_2": {
+      "title": "Vòng Vây Bẫy Sắt Trên Sườn Tuyết Tùng",
+      "text": "Trong sương mù đặc quánh ở {place}, ba gã thợ săn ngoại tông giăng lưới bẫy sắt chặn kín lối mòn hòng bắt sống con linh thú ngọc bích. {other} đứng chắn trước gốc cây, dây mạn đằng xanh biếc quấn quanh cánh tay run lên vì căng thẳng giữa hai lựa chọn: mở lối thoát bình an hay xua bầy thú lao vào cắn xé.",
+      "log": "{root} sát cánh cùng {other} đối đầu đám thợ săn bẫy sắt trên sườn rừng tại {place}.",
+      "choices": [
+        {
+          "label": "Tung phù hộ thân che chở bầy thú, dẫn dây mạn đằng trói gọn bẫy sắt không đổ máu (Thần hồn)",
+          "success": {
+            "text": "Dây mạn đằng thuận theo thần thức ngươi trỗi dậy từ mặt đất, khóa chặt kìm sắt và hất đám thợ săn lăn nhào xuống dốc trong sương mù mà chẳng làm chú thú non sây sát nửa sợi lông."
+          },
+          "failure": {
+            "text": "Một chiếc móc sắt quệt rách tay áo khiến vai ngươi rướm máu, nhưng đám thợ săn vẫn hoảng loạn tháo chạy khi dây leo khép vòng."
+          }
+        },
+        {
+          "label": "Xông thẳng đập tan lưới sắt, ép nàng đốc thúc bầy thú phản kích quyết liệt (Căn cốt)",
+          "success": {
+            "text": "Một cú đánh của ngươi bẻ gãy khung bẫy đầu tiên; {other} cất tiếng huýt dài triệu hồi chồn tuyết lẫn dây gai húc văng cả nhóm thợ săn ra khỏi địa giới Thúy Vi."
+          },
+          "failure": {
+            "text": "Ngươi lãnh trọn một đòn côn sắt vào sườn, song chiến ý hoang dã đã giúp {other} đánh tan vòng vây."
+          }
+        },
+        {
+          "label": "Bắn pháo hiệu gọi tuần sơn Ngân Điêu Đài tới giải vây",
+          "success": {
+            "text": "Lô Dã Hương kịp đưa tuần sơn tới bắt giữ đám thợ săn, song {other} bị phạt cấm túc vì giấu thú lạ và không còn gặp lại ngươi nữa."
+          }
+        }
+      ]
+    },
+    "st_ov_smd_3a": {
+      "title": "Ổ Rêu Nắng Ấm Trên Cành Thông",
+      "text": "Nắng sớm xuyên qua tán tuyết tùng tại {place}; chú linh thú ngọc bích cuộn tròn ngủ say bên cạnh con chồn tuyết cụt chân của {other}. Nàng ngồi đung đưa đôi chân trần trên cành cây, kể rằng chính Lô Dã Hương và Khổng Đương Quy đã lặng lẽ làm ngơ để đàn thú nhỏ yên ổn lớn lên — rồi dúi vào tay ngươi nhánh thạch lan quý mà chú chồn vừa đánh hơi được.",
+      "log": "{root} cùng {other} chia sẻ khoảnh khắc bình yên bên đàn linh thú tại {place}.",
+      "choices": [
+        {
+          "label": "Vuốt nhẹ đầu chồn tuyết, hẹn cùng nàng đi qua những cánh rừng chẳng có bẫy sắt (Mị lực)",
+          "success": {
+            "text": "{other} bật cười giòn tan khiến hai sợi râu chồn trên trâm ngọc khẽ rung; nàng tháo một đốt dây leo xanh tươi buộc vào cổ tay ngươi làm dấu ước bằng hữu suốt đời."
+          },
+          "failure": {
+            "text": "Nàng hơi đỏ mặt nhảy xuống gốc rêu, nhưng vẫn cẩn thận gói gốc thạch lan trao cho ngươi giữ lấy duyên rừng."
+          }
+        },
+        {
+          "label": "Quan sát cách nàng truyền Mộc khí kết khế ước không cưỡng ép với linh thú (Ngộ tính)",
+          "success": {
+            "text": "Cảm ứng sống động giữa người và thú dưới tán tuyết tùng mở ra cho ngươi một tia linh quang về Huyền Thú Đạo."
+          },
+          "failure": {
+            "text": "Đàn thú chạy nhảy làm đứt mạch quan sát, nhưng buổi sáng trên cành thông vẫn giúp tu vi ngươi tươi mới hẳn."
+          }
+        },
+        {
+          "label": "Nhận gốc thạch lan kỷ niệm rồi chúc bầy thú sớm trưởng thành",
+          "success": {
+            "text": "{other} vẫy tay trên cành cây cao khi ngươi rẽ sương rời Bách Thảo Viện."
+          }
+        }
+      ]
+    },
+    "st_ov_smd_3b": {
+      "title": "Dây Gai Hoang Dã Trên Đỉnh Thanh Loan",
+      "text": "Gió sớm quất mạnh qua vách đá Thanh Loan Lĩnh tại {place}; {other} đứng thẳng trên tảng rêu với hai vòng dây mạn đằng sắc lạnh quấn gọn quanh cổ tay, còn chú linh thú ngọc bích gầm gừ đầy kiêu hãnh bên gót chân. Nàng nhếch môi nhìn ngươi: trận đánh đêm qua chứng minh bầy thú hoang chẳng yếu hơn bất cứ môn đồ nào.",
+      "log": "{root} cùng {other} kết ước hẹn tranh tài Ngự Thú nơi rừng núi {place}.",
+      "choices": [
+        {
+          "label": "Hẹn ngày so tài xem công pháp chính tông hay linh thú hoang dã thắng thế (Đạo tâm)",
+          "success": {
+            "text": "Ánh mắt nâu vàng của {other} rực cháy chiến ý; nàng huýt sáo một tiếng lảnh lót, hẹn ngày cùng ngươi tranh cao thấp giữa núi rừng."
+          },
+          "failure": {
+            "text": "{other} cười khẩy thu dây leo, mắt vẫn giữ chặt bóng dáng ngươi như con mồi đáng gờm."
+          }
+        },
+        {
+          "label": "Nhắc nàng Quyền Tiểu Mạch vẫn lén bỏ thêm hạt giống tốt vào hồ lô cho nàng",
+          "success": {
+            "text": "{other} gãi đầu cười ngượng, nhận ra sơn môn vẫn còn nhiều tấm lòng ấm áp và trân trọng gửi lời cảm tạ ngươi."
+          }
+        },
+        {
+          "label": "Nhận khối linh mộc rơi từ thân cây cổ rồi xuôi dốc xuống núi",
+          "success": {
+            "text": "{other} ném cho ngươi mẩu linh tài Mộc chất rồi xoay người nhảy mất vào tán thông xanh."
+          }
+        }
+      ]
+    },
+    "story_seed_du_nguyet_giam": {
+      "name": "Bóng Trăng Lệch Trên Hạo Nguyệt Hồ",
+      "log_done": "{player} cùng Dư Nguyệt Giám bắt giữ tà linh soi gương và ổn định thủy triều trăng nước ở Hàm Nguyệt Trang.",
+      "log_failed": "Đêm canh sao bên đài giả nguyệt cùng Dư Nguyệt Giám khép lại sớm.",
+      "log_timeout": "Mùa trăng Hạo Nguyệt Hồ đổi tuần, vệt sao lệch trên mặt nước đã tan."
+    },
+    "st_ov_dng_1": {
+      "title": "Khay Dầu Đồng Trên Đài Trăng Giả",
+      "text": "Nửa đêm trên đài trăng giả bên bờ hồ tại {place}, ánh sao lạnh soi rõ đôi mắt xanh bạc trong vắt của thiếu nữ mười sáu tuổi {other} ({other_realm}) cùng chấm bớt trắng ngọc nơi khóe mắt phải. Dưới khay dầu đồng, nàng đang lén lấy ra mấy mảnh vỏ trai mài bóng vẽ tinh đồ lệch về phương tây — thì bất ngờ một bóng gương mờ ảo trồi lên từ mặt nước, hút cạn quang hoa mặt kính.",
+      "log": "{root} cùng {other} phát hiện tà linh hút nguyệt khí trên đài trăng giả tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng tinh đồ vỏ trai của nàng chiếu lại góc sao lệch để khóa hướng tà linh (Ngộ tính)",
+          "success": {
+            "text": "{other} tròn mắt ngạc nhiên khi thấy ngươi tin ngay tinh đồ vỏ trai trái với thủy lậu cổ của trang. Vệt sáng bạc lập tức chỉ rõ bóng tà linh đang lẩn về phía lồng ngọc trai của Lam Hàm Sương."
+          },
+          "failure": {
+            "text": "Vệt sao phản chiếu hơi nhòe, nhưng lòng tin của ngươi khiến {other} vội kéo ngươi chạy về phía bến lồng ngọc."
+          }
+        },
+        {
+          "label": "Phóng thần thức đánh thẳng vào bóng nước trước khi nó kịp tan (Thần hồn)",
+          "success": {
+            "text": "Tà linh rít lên một tiếng vỡ kính và để lại vệt nước lạnh dẫn thẳng ra cầu tàu ngoài hồ; {other} khẽ gật đầu hẹn ngươi cùng truy đuổi."
+          },
+          "failure": {
+            "text": "Bóng gương kịp lặn sâu xuống nước, nhưng {other} đã kịp bắt được hướng thủy triều lệch và gọi ngươi ra cầu tàu."
+          }
+        },
+        {
+          "label": "Thu tay đứng ngoài để trưởng lão Mục Tiềm Uyên tự xử lý mặt hồ",
+          "success": {
+            "text": "Ngươi rời khỏi đài trăng giả, để mặc ánh phản chiếu lặng lẽ trôi trên Hạo Nguyệt Hồ."
+          }
+        }
+      ]
+    },
+    "st_ov_dng_2": {
+      "title": "Lồng Trăng Soi Bóng Trên Bến Đá",
+      "text": "Trên cầu tàu đá trắng giữa Hạo Nguyệt Hồ tại {place}, tà linh soi gương đã gom đủ nguyệt khí kết thành ba vòng thủy triều ngược, chực làm đóng băng đàn linh ngư của Lam Hàm Sương. {other} giơ chiếc gương bạc nhỏ, giữa hai cách: chỉnh lại thấu kính khúc xạ đón sao bắc đẩu để vây kín, hay dốc toàn lực đập tan ảo ảnh.",
+      "log": "{root} cùng {other} chặn đứng tà linh soi gương trên cầu tàu đá tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng nàng giữ vững ba tấm kính bạc theo nhịp sao lệch để phong ấn tà linh (Ngộ tính)",
+          "success": {
+            "text": "Ba luồng ánh sao giao hội giữa mặt nước tĩnh lặng, gom trọn tà linh vào chiếc đĩa vỏ trai không vỡ một giọt thủy triều. Viên Tiềm Nhi đứng trên bờ lặng lẽ nhìn đầy kinh ngạc."
+          },
+          "failure": {
+            "text": "Ánh phản chiếu chói lòa làm mắt ngươi cay xè, nhưng vòng kính vẫn kịp khép kín giữ yên mặt hồ cho Hàm Nguyệt Trang."
+          }
+        },
+        {
+          "label": "Chặt đứt vòng sóng ngược bằng một đòn dứt khoát, đòi nàng chứng minh trận kính dưới thực chiến (Đạo tâm)",
+          "success": {
+            "text": "Sóng nước nổ tung dưới áp lực của ngươi; không hề nao núng, {other} xoay ngược chiếc trâm tinh bàn bắt gọn mảnh linh quang cuối cùng vào gương bạc khiến tà linh tan thành sương."
+          },
+          "failure": {
+            "text": "Hàn khí mặt hồ thấm buốt vào chân ngươi, song sức ép quyết liệt đã buộc {other} thi triển trọn vẹn Kính Đạo."
+          }
+        },
+        {
+          "label": "Rút về bờ, để Mục Tiềm Uyên phất đèn trăng thu dọn mặt hồ",
+          "success": {
+            "text": "Mục Tiềm Uyên kịp thắp đèn trăng ép tà linh lặn sâu, nhưng đợt ngọc trai mùa đông bị thất thu phân nửa."
+          }
+        }
+      ]
+    },
+    "st_ov_dng_3": {
+      "title": "Tinh Đồ Vỏ Trai Dưới Trăng Tĩnh",
+      "text": "Mặt hồ tại {place} phẳng lặng như gương đồng sau canh tư. {other} đặt đĩa vỏ trai khắc tinh đồ vào tay ngươi: nàng kể chính Lam Hàm Sương từng khuyến khích nàng tìm lối đi mới ngoài băng căn cũ kỹ, và hiếm khi có một đêm canh sao mà người bên cạnh chỉ đặt câu hỏi chân thật chứ chẳng đòi đáp án vội vàng.",
+      "log": "{root} cùng {other} khép lại đêm canh sao bên Hạo Nguyệt Hồ tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng nàng ngắm sao trời soi bóng nước, hẹn ngày đọc trọn tinh đồ phương bắc (Mị lực)",
+          "success": {
+            "text": "Ánh trăng in đôi bóng trên mặt nước. {other} khẽ cười — nét dịu dàng hiếm có làm chấm trắng ngọc nơi khóe mắt phải ánh lên ấm áp — rồi trao ngươi mảnh tinh vật Quang chất."
+          },
+          "failure": {
+            "text": "{other} thu khẽ đĩa vỏ trai vào tay áo, ánh mắt xanh bạc vẫn lưu lại nét tin cậy sâu sắc dành cho ngươi."
+          }
+        },
+        {
+          "label": "Soi lại góc khúc xạ Thủy Nguyệt Kính và hẹn nàng đọ trận ở Kết Đan (Ngộ tính)",
+          "success": {
+            "text": "Tia sáng từ chiếc gương bạc khúc xạ qua ngón tay ngươi, gợi mở linh quang về Kính Đạo."
+          },
+          "failure": {
+            "text": "Ánh gương hơi chệch nhịp, song {other} mỉm cười nhận lời hẹn so tài dưới vầng trăng năm sau."
+          }
+        },
+        {
+          "label": "Nhận lễ tạ của Hàm Nguyệt Trang rồi chắp tay từ biệt bờ hồ",
+          "success": {
+            "text": "Mục Tiềm Uyên ghi nhận công lao của ngươi đối với trang; {other} nghiêng mình tiễn bước dưới bóng liễu."
+          }
+        }
+      ]
+    },
+    "story_seed_vuong_kim_tri": {
+      "name": "Kim Mặc Phù Nơi Sàn Đấu Giá",
+      "log_done": "{player} đã cùng Vương Kim Tri phanh phui vụ giám định gian lận tại Thiên Bảo Trai.",
+      "log_failed": "Cuộc điều tra sổ ngầm tại Thiên Bảo Trai cùng Vương Kim Tri dừng lại sớm.",
+      "log_timeout": "Phiên đấu giá theo mùa tại Vật Hoa Thị đã khép màn, dấu ấn kim mặc phù bị xóa sạch."
+    },
+    "st_ov_vkt_1": {
+      "title": "Dấu Sáp Phù Mảnh Sau Quầy Giám Bảo",
+      "text": "Dưới ánh đèn đồng trong phòng giám bảo tại {place}, thiếu nữ mười bảy tuổi {other} ({other_realm}) khẽ gõ cán bút phù nạm vàng lên một thỏi khoáng xích kim bị tráo lõi chì. Nốt ruồi nâu vàng dưới gò má trái càng làm nụ cười tinh ranh của nàng thêm sắc: dưới lớp sáp niêm phong lô hàng của Tiền Ngũ Phân là nét kim mặc phù cực mảnh do chính nàng lén chấm để truy vết.",
+      "log": "{root} khám phá sổ ngầm chấm kim mặc phù của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức kiểm định lõi thỏi khoáng, khẳng định không bán đứng lòng tin của nàng (Thần hồn)",
+          "success": {
+            "text": "Tiếng ngân đục của lõi chì vang rõ qua thần thức ngươi. Đôi mắt hổ phách của {other} ánh lên vẻ hài lòng hiếm có: nàng mời ngươi làm nhân chứng trong phiên đấu giá ngày mai."
+          },
+          "failure": {
+            "text": "Ngươi suýt bỏ sót lớp mạ xích kim dày, nhưng sự chân thành không hề mặc cả khiến {other} mời ngươi dự phiên đấu giá."
+          }
+        },
+        {
+          "label": "Nhắc nàng chứng cứ ngầm chỉ có giá khi dám đặt thẳng lên cân công khai (Ngộ tính)",
+          "success": {
+            "text": "{other} xoay nhẹ ba hạt bàn tính trên trâm tóc, cười khẽ tán đồng và hẹn ngươi cùng đón xem ván cờ ngày mai trước mặt Phan Vật Hoa."
+          },
+          "failure": {
+            "text": "{other} khép nhẹ cuốn sổ nhỏ, ánh mắt sắc sảo hẹn ngươi ngày mai tự mình tới sàn đấu giá mà xem."
+          }
+        },
+        {
+          "label": "Đặt kính lúp xuống bàn rồi rời phòng giám bảo, tránh dính vào tranh chấp kho báu",
+          "success": {
+            "text": "Ngươi chắp tay cáo lui; {other} khẽ nhún vai quay lại với bàn cân đồng."
+          }
+        }
+      ]
+    },
+    "st_ov_vkt_2": {
+      "title": "Ván Cân Lệch Trên Sàn Vật Hoa Thị",
+      "text": "Giữa đại sảnh đèn lồng rực rỡ tại {place}, Tiền Ngũ Phân tươi cười nâng khay khế ước mỏ xích kim giả lên mời khách ra giá ngay dưới mắt chủ trai Phan Vật Hoa. {other} đứng bên bục cân, tay cầm nét kim mặc phù chuẩn bị phá niêm phong — nhưng nếu chỉ mình nàng lên tiếng, đám môi giới sẽ đồng loạt ép giá dập tắt mọi bằng chứng.",
+      "log": "{root} bước vào cuộc đối đầu vạch trần hàng giả cùng {other} trên sàn đấu giá tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng ra làm chứng không nhận một đồng lót tay, phụ nàng kích hoạt kim mặc phù vạch trần lõi giả (Mị lực)",
+          "success": {
+            "text": "Ánh vàng từ kim mặc phù bùng lên dọc nét ấn giả, phơi bày nguyên thỏi chì trước toàn sảnh! Phan Vật Hoa lạnh lùng đập quạt thu hồi thẻ của Tiền Ngũ Phân, còn {other} nhìn ngươi đầy cảm kích."
+          },
+          "failure": {
+            "text": "Đám môi giới hò hét làm ngươi mất ít lễ phí giữ chỗ, song nét phù vẫn kịp sáng rực phanh phui lô hàng giả."
+          }
+        },
+        {
+          "label": "Hét giá đối đầu ép Tiền Ngũ Phân tự sơ hở, buộc Kim Tri định giá bằng Đạo tâm chứ không vì lợi (Ngộ tính)",
+          "success": {
+            "text": "Đòn đấu giá đảo chiều chớp nhoáng khiến Tiền Ngũ Phân luống cuống lộ chân tướng! {other} chớp ngay thời cơ đóng ấn Tụ Bảo khóa chặt lô hàng giả, ánh mắt sắc sảo sáng rực."
+          },
+          "failure": {
+            "text": "Ngươi phải bỏ ra chút linh thạch áp sàn để giữ nhịp, nhưng áp lực tàn khốc ấy đã rèn cho {other} bản lĩnh vượt xa bàn tính thường."
+          }
+        },
+        {
+          "label": "Lặng lẽ rút khỏi đại sảnh trước khi tiếng chuông đấu giá vang lên",
+          "success": {
+            "text": "Ngươi rời khỏi đám đông ồn ào; {other} đành tự xoay xở giữ lại sổ sách nơi hậu đường."
+          }
+        }
+      ]
+    },
+    "st_ov_vkt_3a": {
+      "title": "Chén Trà Hoa Nhài Ngoài Bàn Tính",
+      "text": "Đêm xuống trong tiểu sảnh yên tĩnh tại {place}, Ân Toán Châu vừa đặt ấm trà hoa nhài nóng hổi rồi khẽ khép cửa ra ngoài. {other} cất chiếc bàn tính sang một bên, cầm chiếc chìa khóa kho bảo Phan Vật Hoa vừa giao mà bảo rằng từ năm mười một tuổi chuộc thân khỏi hiệu cầm đồ tới nay, đây là lần đầu nàng gặp một người không thể định giá bằng vàng bạc.",
+      "log": "{root} cùng {other} khép lại duyên ngộ Thiên Bảo Trai bằng sự tin cậy chân thành tại {place}.",
+      "choices": [
+        {
+          "label": "Cụng chén trà thay rượu, hẹn cùng giữ một cõi đạo tâm không bán rẻ cho thế tục (Mị lực)",
+          "success": {
+            "text": "{other} cười khẽ, tháo một đồng kim ấn tặng ngươi kèm lá Kim Cương Phù phòng thân; từ nay kho báu Thiên Bảo Trai luôn rộng cửa đón ngươi như tri kỷ."
+          },
+          "failure": {
+            "text": "{other} nâng chén trà, ánh mắt hổ phách dịu đi hẳn khi khẽ ghi nhận một tấm lòng chẳng thể mua bán."
+          }
+        },
+        {
+          "label": "Nghiên cứu nét phù khóa bảo vật trong Kim Mặc Giám Bảo của nàng (Ngộ tính)",
+          "success": {
+            "text": "Cách khóa linh khí của kim mặc phù gợi mở cho ngươi linh cảm sâu sắc về Tụ Bảo Đạo."
+          },
+          "failure": {
+            "text": "Nét phù tinh xảo vẫn còn cần nhiều ngày luyện tập, song buổi trà đêm vẫn giúp ngươi tiến cảnh."
+          }
+        },
+        {
+          "label": "Nhận phần hoa hồng hậu hĩnh của Phan Vật Hoa rồi cáo từ",
+          "success": {
+            "text": "Ân Toán Châu đếm đủ linh thạch trao tay ngươi; {other} đứng tiễn bên khung cửa ánh vàng."
+          }
+        }
+      ]
+    },
+    "st_ov_vkt_3b": {
+      "title": "Sổ Vàng Khép Lại Trên Bao Lơn Cao",
+      "text": "Trên bao lơn nhìn xuống quảng trường Vật Hoa Thị tại {place}, {other} khép gọn cuốn sổ mạ vàng. Nàng nheo mắt cười sắc sảo: canh bạc đấu giá đêm qua cho thấy ngươi nhìn người chuẩn chẳng kém gì nàng giám định cổ bảo — và một ngày nào đó ở Kết Đan, nàng muốn tự tay cân đo xem bản lĩnh của ngươi đáng giá bao nhiêu.",
+      "log": "{root} và {other} kết thành mối đối thủ tài trí tại Thiên Bảo Trai ở {place}.",
+      "choices": [
+        {
+          "label": "Nhận lời hẹn đọ mắt tinh anh và bản lĩnh nơi Kết Đan (Đạo tâm)",
+          "success": {
+            "text": "{other} gõ nhẹ trâm bàn tính, ánh mắt hổ phách đầy thích thú trước đối thủ không chịu thua thiệt."
+          },
+          "failure": {
+            "text": "{other} khẽ cười khẩy đầy hào hứng, hứa sẽ giữ sẵn một chỗ cao trên sàn đấu giá đợi ngươi."
+          }
+        },
+        {
+          "label": "Khuyên nàng giữ phần thật tâm vượt lên trên những phép tính lời lỗ",
+          "success": {
+            "text": "{other} khựng lại đôi chút rồi gật đầu nhận một phần ân tình, đồng thời ghi công ngươi với Thiên Bảo Trai."
+          }
+        },
+        {
+          "label": "Nhận túi linh thạch thù lao rồi xuống lầu hòa vào chợ đêm",
+          "success": {
+            "text": "Tiếng bàn tính lách tách khép lại giao dịch sòng phẳng giữa hai bên."
+          }
+        }
+      ]
+    },
+    "story_seed_diep_suong_ngai": {
+      "name": "Mật Đêm Trên Ruộng Linh Chi",
+      "log_done": "{player} đã cùng Diệp Sương Ngải che chở đàn ngài sương và thu hái mật đêm cứu bệnh xá Thải Chi Cốc.",
+      "log_failed": "Đêm thu hái mật thảo giữa sương mù Thải Chi Cốc khép lại sớm.",
+      "log_timeout": "Nắng lên xua tan sương sớm, mùa hoa linh chi nở đêm ở Thải Chi Cốc đã tàn."
+    },
+    "st_ov_dsn_1": {
+      "title": "Ngài Sương Trên Thửa Thuốc Đêm",
+      "text": "Gần canh năm trên những thửa linh chi ẩm sương tại {place}, thiếu nữ mười lăm tuổi {other} ({other_realm}) khẽ đưa ngón cái cho một chú ngài sương xanh băng phát sáng đậu lên. Nàng nhỏ giọng nhờ ngươi giúp che gió cho đàn ngài non hút mật hoa linh chi nở đêm trước khi Nghiêm Bạc Hà đi tuần ngang qua — mẻ mật này sẽ cứu kịp mấy bệnh nhân sốt rét dưới bệnh xá.",
+      "log": "{root} gặp {other} đang lén thu hái mật đêm cùng ngài sương tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng tay áo chắn gió sương, cùng nàng nhẹ nhàng dẫn đàn ngài đậu lên tai nấm (Mị lực)",
+          "success": {
+            "text": "Đàn ngài sương không hề sợ hơi thở ấm áp của ngươi. Những đốm tàn nhang nhạt trên sống mũi {other} khẽ ửng khi nàng gật đầu cảm ơn, vội dẫn ngươi sang thửa sâu trong thung lũng."
+          },
+          "failure": {
+            "text": "Một chú ngài hơi giật mình bay lượn vòng, nhưng tấm lòng nhẹ nhàng của ngươi vẫn khiến {other} tin cậy dẫn đường."
+          }
+        },
+        {
+          "label": "Quét thần thức canh chừng đèn tuần của Nghiêm Bạc Hà trên lối đá (Thần hồn)",
+          "success": {
+            "text": "Ngươi sớm phát hiện bóng đèn tuần ở khúc quanh và ra hiệu cho {other} lánh sang thửa sương sâu đúng lúc."
+          },
+          "failure": {
+            "text": "Ánh đèn tuần lướt sát rìa ruộng thuốc khiến cả hai nín thở, rồi cũng kịp rút xuống thửa dưới an toàn."
+          }
+        },
+        {
+          "label": "Rời khỏi thửa linh chi trước khi người gác ruộng tới gần",
+          "success": {
+            "text": "Ngươi lặng lẽ xuống dốc; chú ngài sương khép cánh thu gọn ánh sáng trên đầu ngón tay {other}."
+          }
+        }
+      ]
+    },
+    "st_ov_dsn_2": {
+      "title": "Gió Chướng Trong Thung Lũng Sương",
+      "text": "Trời gần sáng, một luồng chướng khí ẩm thối bất ngờ tràn từ khe đá xuống thửa thuốc sâu tại {place}, chực làm dập tắt ánh sáng của đàn ngài sương lẫn héo rũ số mật linh chi vừa nhú. Đôi mắt xanh xám của {other} lo lắng tột độ: dừng tay thu đàn về sẽ mất sạch thuốc cứu người, còn giữ lại lại sợ tổn thương bầy ngài non.",
+      "log": "{root} cùng {other} bảo vệ đàn ngài sương giữa luồng chướng khí tại {place}.",
+      "choices": [
+        {
+          "label": "Kết màn linh lực chắn trọn luồng chướng khí để nàng bình tĩnh thu đủ mật thảo (Thần hồn)",
+          "success": {
+            "text": "Lá chắn linh khí êm dịu đẩy lùi luồng chướng khí đục ngầu. Bầy ngài sương lấp lánh bay lượn quanh đầu ngươi rồi hạ cánh gọn gàng vào bầu thuốc của {other}."
+          },
+          "failure": {
+            "text": "Chướng khí thấm vào kinh mạch khiến ngươi hơi choáng, song bình mật thảo và bầy ngài đều được giữ trọn."
+          }
+        },
+        {
+          "label": "Thúc nàng điều khiển đàn ngài sương tự thổi hàn khí xua tan chướng độc bằng ý chí cứng rắn (Đạo tâm)",
+          "success": {
+            "text": "Vẻ nhút nhát thường ngày biến mất; {other} nâng chiếc trâm ngài ngọc băng phát ra một hồi rung nhẹ, dẫn cả đàn ngài vỗ cánh kết thành vòng sương lạnh đóng băng sạch luồng chướng khí."
+          },
+          "failure": {
+            "text": "Hàn khí dội ngược làm tay ngươi buốt giá, nhưng thử thách khắc nghiệt đã giúp {other} nắm trọn uy lực của đàn ngài sương."
+          }
+        },
+        {
+          "label": "Khuyên nàng bỏ mẻ mật, nhanh chân rút lên khu nhà ấm của Lữ Niệm Hà",
+          "success": {
+            "text": "Cả hai thoát khỏi luồng chướng khí an toàn, nhưng thửa mật đêm bị hủy sạch trước giờ hái."
+          }
+        }
+      ]
+    },
+    "st_ov_dsn_3": {
+      "title": "Trước Cửa Bệnh Xá Sớm Mai",
+      "text": "Nắng sớm chan hòa ngoài hiên bệnh xá tại {place}, nơi Lữ Niệm Hà vừa nhận bình mật mới để pha thuốc hạ sốt cho nạn dân ven sông. {other} bước ra bậc cửa, nhẹ giọng kể chuyện chiếc kén ngài sương năm nào nhặt được trong cổ áo một nạn dân hấp hối — rồi mỉm cười nhìn ngươi chẳng hề ngại hơi ẩm hay mùi thuốc đắng.",
+      "log": "{root} cùng {other} khép lại đêm cứu dược thảo nơi bệnh xá Thải Chi Cốc tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi bên bậc thềm uống chén thuốc đắng thanh tâm và hẹn cùng nàng giữ yên bệnh xá (Mị lực)",
+          "success": {
+            "text": "{other} khẽ cười dịu dàng, đặt vào tay ngươi một viên Hồi Xuân Đan vừa luyện xong và hứa bất kể khi nào ngươi mang thương tích trở về, nơi này luôn giữ phần thuốc ấm cho ngươi."
+          },
+          "failure": {
+            "text": "Chén thuốc hơi đắng nhưng lòng người ấm áp; {other} lặng lẽ ghi tên ngươi vào danh sách bằng hữu thân cận."
+          }
+        },
+        {
+          "label": "Tìm hiểu phép kết hợp hàn khí linh trùng giữ tươi dược thảo của nàng (Ngộ tính)",
+          "success": {
+            "text": "Chút hàn khí dịu nhẹ từ đôi cánh ngài sương phủ lên tai linh chi gợi cho ngươi tia cảm ngộ về Trùng Đạo."
+          },
+          "failure": {
+            "text": "{other} gật đầu nhận lời hẹn sau này cùng so tài ngự trùng và dưỡng dược ở Trúc Cơ."
+          }
+        },
+        {
+          "label": "Nhận lễ tạ của Thải Chi Cốc rồi rời thung lũng sương xanh",
+          "success": {
+            "text": "Cốc chủ Nghiêm Linh Chi gửi lời khen ngợi ngươi; {other} cùng chú ngài sương vẫy tiễn nơi đầu cầu đá."
+          }
+        }
+      ]
+    },
+    "story_seed_ninh_da_dang": {
+      "name": "Ánh Đèn Bến Đò Mù Sương",
+      "log_done": "{player} đã cùng Ninh Dạ Đăng dẫn những chuyến đò lạc lối vượt qua bến sương mù tại Thủy Khẩu.",
+      "log_failed": "Cuộc đồng hành đêm sương bên bến đò Thủy Khẩu cùng Ninh Dạ Đăng khép lại sớm.",
+      "log_timeout": "Sương sông Ngư Ca Xuyên tan dần theo mùa, ngọn đèn đò của Ninh Dạ Đăng đã xuôi bến khác."
+    },
+    "st_ov_ndd_1": {
+      "title": "Bát Mì Nóng Bên Bến Thủy Khẩu",
+      "text": "Sương đêm đặc quánh trùm lên ván gỗ ẩm tại {place}. Thiếu nữ mười sáu tuổi {other} ({other_realm}) mặc áo lữ khách vá khéo, treo chiếc đèn đồng xỉn màu tỏa ánh lửa vàng ấm cạnh nốt ruồi lệ mờ dưới mắt trái. Vừa đẩy sang cho ngươi bát mì nóng đổi lời bói bóng sông, nàng bỗng hạ thấp giọng: ngoài khúc quanh mù sương có ba chiếc đò dân lạc hướng đang bị trạm thu thuế lẫn sương ma vây kín.",
+      "log": "{root} gặp cô nhi bói đèn {other} bên bến đò mù sương tại {place}.",
+      "choices": [
+        {
+          "label": "Húp gọn bát mì nóng, đứng dậy cầm mái chèo bảo đêm nay có người cùng nàng giữ đèn (Mị lực)",
+          "success": {
+            "text": "Đôi mắt đen của {other} lóe sáng ánh lửa ấm. Nàng cười rạng rỡ cất chiếc trâm đèn bạc lại cho chắc rồi nhảy phắt lên mũi đò đợi ngươi gỡ dây neo."
+          },
+          "failure": {
+            "text": "{other} hơi bất ngờ trước lòng hào hiệp ấy, khẽ gật đầu ném cho ngươi chiếc áo tơi đi sương và dẫn xuống bến."
+          }
+        },
+        {
+          "label": "Đọc vị hướng sương ma tụ khí qua ngọn đèn dầu tàu đắm của nàng (Ngộ tính)",
+          "success": {
+            "text": "Nhãn lực sắc bén của ngươi khiến {other} huýt khẽ đầy nể phục: nàng nhận ra ngay ngươi không phải khách qua đường tầm thường và rủ ngươi cùng chèo thuyền vào khúc sương."
+          },
+          "failure": {
+            "text": "Ngọn đèn chao đảo trong gió sông, song {other} vẫn vui vẻ nhận thêm một tay chèo cứng cáp xuống đò."
+          }
+        },
+        {
+          "label": "Trả mấy đồng linh thạch tiền mì rồi ở lại bến trọ tránh sương đêm",
+          "success": {
+            "text": "Ngươi đặt vài đồng lẻ lên bàn gỗ; {other} mỉm cười vẫy tay rồi một mình đẩy sào vào làn sương trắng."
+          }
+        }
+      ]
+    },
+    "st_ov_ndd_2": {
+      "title": "Khúc Sông Ma Ám Nửa Đêm",
+      "text": "Giữa lòng sông mù mịt tại {place}, hơi lạnh u ám từ bầy thủy quỷ lẫn bóng đèn tuần của thuyền thu thuế ép sát ba chiếc đò dân đang run rẩy. Ngọn đèn đồng của {other} cháy ổn định giữa vòng Ám khí nàng tự gấp lại che thuyền — nhưng một mình nàng không thể vừa giữ bóng tối che mắt tuần đò, vừa xua tan âm khí vây quanh.",
+      "log": "{root} cùng {other} đưa đoàn đò vượt qua khúc sông ma ám giữa đêm tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng sát bên ánh đèn nàng, truyền hơi ấm linh lực nối bóng tối dẫn cả ba đò cập bến bình an (Thần hồn)",
+          "success": {
+            "text": "Ánh lửa hổ phách và bóng tối lụa là quyện vào nhau như vòng tay vô hình, đưa ba chiếc đò lướt êm qua mũi thuyền tuần tra lẫn sương ma mà không tắt nửa tia sáng. Nụ cười rạng rỡ của {other} trong đêm tối ấm hơn cả bếp lửa."
+          },
+          "failure": {
+            "text": "Âm khí sông lạnh buốt thấu xương, nhưng ngươi vẫn đứng vững bên mũi đò giữ ấm cho ánh đèn của {other} suốt chặng vượt bến."
+          }
+        },
+        {
+          "label": "Một mình lao mũi đò rẽ thẳng qua đám sương ma, ép nàng bắt kịp nhịp tốc độ không nương tựa (Căn cốt)",
+          "success": {
+            "text": "Tiếng sào rẽ sóng của ngươi làm bầy sương ma tán loạn; không chịu thua, {other} vung đèn phóng chuỗi lửa xanh dẫn toàn bộ thuyền dân phóng thẳng theo luồng nước mở ra."
+          },
+          "failure": {
+            "text": "Sóng đêm hất ngươi va vào mạn gỗ, song khí phách chẳng nhường bước đã đánh thức bản lĩnh thật của {other}."
+          }
+        },
+        {
+          "label": "Đánh thuyền cập bãi lau sậy gần nhất chờ sương tan",
+          "success": {
+            "text": "Các lái đò đành neo thuyền ẩn trong bãi sậy cho tới rạng sáng; {other} lặng lẽ thu đèn, chuyện vượt bến đành khép lại."
+          }
+        }
+      ]
+    },
+    "st_ov_ndd_3a": {
+      "title": "Bếp Lửa Sáng Tháo Dây Hài",
+      "text": "Rạng sáng bên mái hiên của lão lái đò Yến Hồi Độ tại {place}, bếp than hồng nổ lách tách xua tan sương lạnh. Lần đầu tiên sau bao năm lang bạt, {other} khẽ tháo đôi hài thắt dây, mở đáy đèn đồng cho ngươi xem ba mảnh thẻ đò cháy dở của những gia đình nàng từng cứu — ánh mắt đen long lanh tia vàng ấm áp hỏi liệu con đường trước mặt còn có chỗ cho hai người cùng bước.",
+      "log": "{root} cùng {other} kết duyên đồng hành sâu sắc bên bếp lửa bến đò tại {place}.",
+      "choices": [
+        {
+          "label": "Khoác thêm áo ấm lên vai nàng, hứa dù đi tới đâu cũng chừa cho nàng một bếp lửa bình yên (Mị lực)",
+          "success": {
+            "text": "Nốt ruồi lệ dưới mắt trái {other} ánh lên vẻ dịu dàng chưa từng có. Nàng tựa khẽ vào vai ngươi bên bếp than hồng, trao lời ước hẹn gắn bó bền lâu hơn mọi chức vị tông môn; tâm cảnh ngươi thanh tĩnh lạ thường."
+          },
+          "failure": {
+            "text": "{other} khẽ mỉm cười níu góc áo ngươi, bảo chỉ cần có câu nói ấy là đủ ấm qua cả mùa đông trên sông."
+          }
+        },
+        {
+          "label": "Lắng nghe cách nàng gửi ánh lửa nhỏ trong bóng tối trên mặt nước (Thần hồn)",
+          "success": {
+            "text": "Ngọn đèn nhỏ cháy bền giữa màn đêm mở ra trong thức hải ngươi tia cảm ngộ về Tâm Đăng Đạo."
+          },
+          "failure": {
+            "text": "Hơi sương sáng còn vương, song những lời chỉ dẫn chân thành của {other} giúp tu vi ngươi thêm vững."
+          }
+        },
+        {
+          "label": "Nhận lá Thần Hành Phù nàng tặng rồi hẹn ngày tái ngộ bên bến sông",
+          "success": {
+            "text": "{other} thắt lại dây hài, nhét lá phù vào tay ngươi rồi cười vẫy tiễn biệt bên cầu ván."
+          }
+        }
+      ]
+    },
+    "st_ov_ndd_3b": {
+      "title": "Ngọn Đèn Lẻ Giữa Sương Tang",
+      "text": "Sương sớm bắt đầu tan dọc bờ lau tại {place}. {other} đứng thẳng trên mũi đò gỗ, thắt chặt dây hài và nhấc cao chiếc đèn đồng xỉn màu với nụ cười tinh quái chẳng chịu khuất phục. Nàng bảo đêm qua ngươi rẽ sóng nhanh thật đấy — nhưng bến sông dài lắm, đừng tưởng tán tu không tông môn thì dễ bị bỏ lại sau lưng.",
+      "log": "{root} cùng {other} kết thành cặp đối thủ phóng khoáng chốn giang hồ tại {place}.",
+      "choices": [
+        {
+          "label": "Hẹn ngày tái ngộ giữa sương sông xem đèn ai soi xa hơn đường ai đi (Đạo tâm)",
+          "success": {
+            "text": "{other} cười vang khua sào đẩy thuyền ra dòng nước xiết, khắc tên ngươi làm đối thủ ngang tài suốt dặm dài Trung Nguyên – Đông Vực."
+          },
+          "failure": {
+            "text": "{other} nháy mắt đầy thách thức, giương ngọn đèn đồng rồi khuất vào màn sương trắng."
+          }
+        },
+        {
+          "label": "Ném cho nàng túi lương khô đường xa, dặn đừng liều mạng một mình mãi",
+          "success": {
+            "text": "{other} chụp gọn túi lương khô, khẽ dịu giọng nói một lời cảm ơn thật lòng rồi chèo thuyền xuôi dòng."
+          }
+        },
+        {
+          "label": "Nhận lá Thần Hành Phù đổi lễ rồi rời bến Thủy Khẩu",
+          "success": {
+            "text": "Đèn đồng lắc nhẹ thay lời từ biệt; ngươi quay bước trở lại đường quan lộ."
+          }
+        }
+      ]
+    },
+    "story_her_to_cam_loan": {
+      "name": "Khúc Thiều Đêm Tro",
+      "log_done": "{player} cùng Tô Cẩm Loan khép lại điệu Phượng Phiến trên thềm tro Phượng Minh Cung.",
+      "log_failed": "Duyên gặp gỡ giữa {player} và Tô Cẩm Loan dưới bóng Chu Tước Các khép lại sớm.",
+      "log_timeout": "Tro núi Chúc Dung lắng xuống, lời hẹn cùng Tô Cẩm Loan trôi qua theo năm tháng."
+    },
+    "st_tcl_1": {
+      "title": "Ba Nhịp Phượng Phiến Trên Thềm Đá Đỏ",
+      "text": "Chạng vạng trên thềm đá đỏ của {place}, ánh lửa xa từ Chúc Dung Khẩu hắt lên tà lụa đỏ son. {other} ({other_realm}) xoay nửa vòng người, khép hờ cây Phượng Phiến lông đỏ viền vàng bên xương quai xanh. Đôi mắt nâu hổ phách tinh nhanh của nàng nhìn thấu mọi lời tán tụng sáo rỗng, thách ngươi tiếp trọn ba nhịp quạt mà không nương tay.",
+      "log": "{root} tiếp chiêu Phượng Phiến của {other} trên thềm đá đỏ tại {place}.",
+      "choices": [
+        {
+          "label": "Bước theo nhịp trống Thiều Âm, không nhường nửa bước (Căn cốt)",
+          "success": {
+            "text": "Ba vòng lụa lửa quét ngang mặt đá đều bị ngươi đón gọn đúng phách. {other} bật cười rạng rỡ, cất quạt hẹn ngươi ghé thăm cổ đình Ngô Đồng Đình."
+          },
+          "failure": {
+            "text": "Hơi nóng từ mép quạt làm tay áo ngươi chao nhẹ ở nhịp thứ ba, nhưng {other} vẫn khen ngươi không nói lời nịnh bợ và hẹn tái ngộ."
+          }
+        },
+        {
+          "label": "Chỉ thẳng chỗ hở giữa nhịp xoay và đường lửa (Ngộ tính)",
+          "success": {
+            "text": "Nụ cười thử thách trên môi {other} dịu hẳn xuống: hiếm ai nhìn ra nàng cố ý nén lửa theo vũ phổ cung đình. Nàng khẽ gật đầu hẹn gặp lại."
+          },
+          "failure": {
+            "text": "Nàng khẽ lắc quạt cười rằng ngươi còn chậm nửa hơi, song vẫn ghi nhớ ánh nhìn thẳng thắn không giả tạo của ngươi."
+          }
+        },
+        {
+          "label": "Chắp tay khen vài câu lễ phép rồi nhường đường rời thềm",
+          "success": {
+            "text": "{other} chỉ khẽ nhếch môi đáp lễ bằng nụ cười xã giao hoàn hảo, rồi quay gót khuất sau rèm lụa đỏ."
+          }
+        }
+      ]
+    },
+    "st_tcl_2": {
+      "title": "Sổ Tơ Phượng Nơi Ngô Đồng Đình",
+      "text": "Lần theo thư tín của {other} tại {place}, ngươi bắt gặp nàng đang kiểm lại chiếc chuông đồng cổ nứt và xấp sổ tơ phượng thiếu hụt ba trăm thạch. Nàng khẽ thú nhận đã âm thầm trích phần dư thương vụ nhờ trưởng lão Vưu Cẩm Thư cân đối hộ để tu sửa lễ khí Ngô Đồng Đình cho sư phụ Liên Thiều Nghi — trong khi quạt sư Thích Hồng Linh ngoài sân lại chực chờ bắt lỗi nàng.",
+      "log": "{root} phát hiện bí mật sổ tơ phượng sửa chuông lễ của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Giữ kín sổ sách, dùng thần thức dò giúp vết rạn thân chuông (Thần hồn)",
+          "success": {
+            "text": "Thần thức ngươi chỉ đúng hai đường rạn ngầm trong lòng chuông cổ để thợ đúc hàn kín. {other} khẽ thở phào, hẹn ngươi nửa đêm lên thềm tro vắng."
+          },
+          "failure": {
+            "text": "Độ ngân của chuông còn hơi đục, nhưng sự kín miệng của ngươi khiến {other} tin tưởng, hẹn gặp riêng lúc nửa đêm trên thềm tro."
+          }
+        },
+        {
+          "label": "Khuyên nàng bước ra thềm cung đối chất thẳng với Thích Hồng Linh (Đạo tâm)",
+          "success": {
+            "text": "Ánh mắt {other} bừng sáng: nàng khóa gọn sổ sách, quyết không giấu ngọn lửa mình thêm nữa mà hẹn quyết đấu công khai trên Chu Tước Đài."
+          },
+          "failure": {
+            "text": "Nàng hơi nhíu mày trước lời thúc thẳng thắn của ngươi, nhưng rồi gật đầu chấp nhận bước ra thềm sáng để ngươi làm chứng."
+          }
+        },
+        {
+          "label": "Thu tay đứng ngoài chuyện sổ sách nội bộ Phượng Minh Cung",
+          "success": {
+            "text": "{other} lặng lẽ gấp sổ tơ vào tay áo; từ hôm sau cánh cửa Ngô Đồng Đình khép kín với khách ngoài."
+          }
+        }
+      ]
+    },
+    "st_tcl_3a": {
+      "title": "Khúc Thiều Thứ Bảy Dưới Sao Tro",
+      "text": "Nửa đêm trên thềm tro vắng vẻ nhìn xuống {place}, không còn nghi lễ gò bó, {other} ({other_realm}) vén nhẹ cổ tay áo thêu kim tuyến, để lộ vệt muội tro mảnh trên cổ tay phải. Nàng mở quạt bước vào khúc Thiều Âm thứ bảy phóng khoáng tự do, ánh mắt vừa rực lửa vừa dịu dàng hỏi ngươi có dám theo trọn điệu múa này hay không.",
+      "log": "{root} cùng {other} đồng vũ khúc Thiều Âm thứ bảy dưới sao đêm tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa nhịp trọn vẹn để vòng xoay cuối dừng trên cùng một hơi thở (Mị lực)",
+          "success": {
+            "text": "Dải lụa cầu vồng quấn nhẹ qua cổ tay cả hai khi tiếng chuông Ngô Đồng Đình ngân xa dưới thung lũng. {other} cười khẽ, đặt trọn niềm tin đồng hành vào tay ngươi."
+          },
+          "failure": {
+            "text": "Bước xoay cuối hơi lệch nửa nhịp giữa tro ấm, song {other} vẫn nắm cổ tay ngươi giữ lại nhịp cười chân thật hiếm thấy."
+          }
+        },
+        {
+          "label": "Cảm ứng nhịp hỏa mộc tương sinh ẩn trong khúc múa cổ (Ngộ tính)",
+          "success": {
+            "text": "Tia lửa phượng và sinh khí cổ mộc xoay thành vòng sáng rực quanh thềm đá. {other} tặng ngươi khối tinh tài hỏa hệ kết tụ từ tro núi."
+          },
+          "failure": {
+            "text": "Vài nhịp chuyển hỏa khí vẫn quá nhanh so với tầm mắt ngươi, nhưng lời giảng giải tận tình của {other} giúp tu vi ngươi tiến thêm một bậc."
+          }
+        },
+        {
+          "label": "Nhận dải ngọc chim loan kỷ niệm rồi giữ kín đêm múa dưới sao",
+          "success": {
+            "text": "{other} tháo ngọc bội chim loan đỏ bên hông trao cho ngươi, ánh mắt lấp lánh dưới trời sao tro."
+          }
+        }
+      ]
+    },
+    "st_tcl_3b": {
+      "title": "Lửa Phượng Không Nhường Nửa Nhịp",
+      "text": "Dưới nắng mai trên Chu Tước Đài tại {place}, trước ánh nhìn xét nét của Thích Hồng Linh, {other} ({other_realm}) mở tung Phượng Phiến. Nàng khẳng định nhã nhạc Ngô Đồng Đình không hề làm chậm đường lửa của mình, rồi quay sang ra hiệu mời ngươi làm đối thủ ngang hàng cho trận thử lửa này.",
+      "log": "{root} và {other} giao đấu sòng phẳng trên Chu Tước Đài tại {place}.",
+      "choices": [
+        {
+          "label": "Đón trọn thế lửa năm đức mà không lùi nửa tấc (Căn cốt)",
+          "success": {
+            "text": "Tiếng quạt va chạm vang như tiếng chuông đồng ngân. {other} thu chiêu đầy sảng khoái, ghi tên ngươi làm kỳ phùng địch thủ hiếm có."
+          },
+          "failure": {
+            "text": "Ngọn lửa phượng đẩy ngươi lùi ba bước trên bậc đá, song khí thế bất khuất của ngươi vẫn khiến cả thềm cung phải nể trọng."
+          }
+        },
+        {
+          "label": "Gọi đúng phách trống buộc Thích Hồng Linh phải gật đầu thừa nhận (Đạo tâm)",
+          "success": {
+            "text": "Nhịp trống của ngươi khóa chặt khe hở khiến Thích Hồng Linh cũng không bắt bẻ nổi. {other} cười vang, hẹn ngày tái đấu."
+          },
+          "failure": {
+            "text": "Lời biện giải chưa đủ sắc để át tiếng xì xào, nhưng {other} vẫn trân trọng người dám đứng cùng mình trước cung quy."
+          }
+        },
+        {
+          "label": "Nhận lễ tạ từ Phượng Minh Cung và hẹn gặp lại trên đường đạo",
+          "success": {
+            "text": "Chấp sự Chu Tước Các trao phần thù lao, còn {other} phất quạt tiễn biệt với ánh nhìn rực lửa."
+          }
+        }
+      ]
+    },
+    "story_her_ve_tinh_han": {
+      "name": "Kiếm Bút Bắc Thần",
+      "log_done": "{player} cùng Vệ Tinh Hàn giữ vững ánh sao công minh nơi Bắc Thần Điện.",
+      "log_failed": "Duyên gặp gỡ giữa {player} và Vệ Tinh Hàn dưới ánh Bắc Đẩu khép lại sớm.",
+      "log_timeout": "Sao Bắc Đẩu xoay vần qua nhiều mùa, sắc lệnh Bắc Thần Điện đã khép hồ sơ."
+    },
+    "st_vth_1": {
+      "title": "Ba Chiêu Kiếm Luật Dưới Ánh Sao",
+      "text": "Đêm khuya trên bậc đá Bắc Thần Điện tại {place}, thanh phi kiếm bạc pha vàng nhạt lơ lửng ngay sau vai {other} ({other_realm}). Đôi mắt xám hổ phách sáng như sao soi thẳng vào ý niệm của ngươi tựa đang duyệt một bản tấu chưa chỉnh sửa. Nàng nâng hai ngón tay, thách ngươi giữ vững ba đường công thủ trong sáng không dùng hư chiêu lắt léo.",
+      "log": "{root} luận kiếm ba chiêu cùng {other} trước Bắc Thần Điện tại {place}.",
+      "choices": [
+        {
+          "label": "Giữ đường chiêu thẳng thắn minh bạch như ánh sao (Đạo tâm)",
+          "success": {
+            "text": "Ba tia tinh quang lướt qua mà không chút tà niệm. {other} khẽ thu kiếm ấn, đánh giá ngươi thẳng thắn hơn hẳn đám sứ giả hay quanh co."
+          },
+          "failure": {
+            "text": "Tia tinh quang cuối ép ngươi lùi một bước, song {other} vẫn hài lòng vì ngươi không dùng mánh khóe và hẹn gặp lại."
+          }
+        },
+        {
+          "label": "Đọc đúng tiết tấu luật kiếm trước khi mũi kiếm hạ xuống (Ngộ tính)",
+          "success": {
+            "text": "Ánh mắt {other} khẽ dao động: ít ai hiểu được từng nét kiếm của nàng đều là một điều khoản Minh Ước. Nàng gật đầu hẹn lần gặp sau."
+          },
+          "failure": {
+            "text": "Đường kiếm tinh quang nhanh hơn tính toán của ngươi, nhưng {other} vẫn ghi nhận ánh mắt không hề nao núng của ngươi."
+          }
+        },
+        {
+          "label": "Thu kiếm thi lễ đúng mực rồi rời bậc đá Bắc Thần",
+          "success": {
+            "text": "{other} chắp tay đáp lễ chuẩn xác không chê vào đâu được, rồi quay lưng trở vào điện tối."
+          }
+        }
+      ]
+    },
+    "st_vth_2": {
+      "title": "Sắc Lệnh Niêm Kín Và Bánh Thông Khuya",
+      "text": "Đêm trăng khuất gần {place}, ngươi bắt gặp {other} đứng lặng trước một bản hiệp ước biên thùy do tông chủ Doãn Ngọc Hành đóng ấn trong bóng tối — điều khoản mập mờ đủ đẩy một chi phái nhỏ vào thế oan ức. Bên tay áo nàng còn gói giấy dầu đựng bánh thông ấm định mang lên Thái Nhất Phong thăm thái thượng trưởng lão Quản Hoài Sơn.",
+      "log": "{root} chạm tới nỗi băn khoăn kín đáo của {other} bên án thư tại {place}.",
+      "choices": [
+        {
+          "label": "Im lặng hộ tống nàng lên Thái Nhất Phong mà không dò hỏi phán quyết (Thần hồn)",
+          "success": {
+            "text": "Dưới rặng tùng Thái Nhất Phong, ngươi chỉ lặng lẽ giữ gió cho ngọn đèn đá. Khi trở về, {other} hẹn ngươi lên Đài Quan Tinh Bắc Thần."
+          },
+          "failure": {
+            "text": "Gió núi lạnh buốt làm bước chân hơi chùng, nhưng sự tĩnh lặng không đòi hỏi của ngươi khiến {other} mở lòng hẹn gặp trên Đài Quan Tinh."
+          }
+        },
+        {
+          "label": "Khuyên nàng mang điều khoản mập mờ ra ánh sáng giữa ban ngày (Đạo tâm)",
+          "success": {
+            "text": "Vết chai bạc trên ngón giữa tay phải của {other} khẽ siết lại bên cán bút: nàng quyết định đem bản án ra đối chất công khai trước tông môn."
+          },
+          "failure": {
+            "text": "Nàng lạnh giọng nhắc rằng giữ luật Bắc Thần không đơn giản như lời nói, song vẫn chấp nhận lời hẹn đối luận công khai cùng ngươi."
+          }
+        },
+        {
+          "label": "Giữ khoảng cách trước chuyện nội vụ Bắc Thần Điện",
+          "success": {
+            "text": "{other} khóa hộp gỗ đựng sắc lệnh rồi lặng lẽ bước vào màn đêm hướng về Thái Nhất Phong."
+          }
+        }
+      ]
+    },
+    "st_vth_3a": {
+      "title": "Trà Ấm Đài Quan Tinh",
+      "text": "Canh tư trên Đài Quan Tinh cao vút của {place}, chòm Bắc Đẩu nghiêng mình qua mái đồng. {other} ({other_realm}) tháo bỏ đai tay áo trang trọng của Kiếm Bút, rót cho ngươi chén trà ấm mang từ Tinh Hán Thành rồi khẽ nâng ống sáo ngọc bỏ túi. Lần đầu tiên sau ba trăm năm giữ luật, dáng đứng thẳng như kiếm của nàng dịu xuống thành sự thanh thản.",
+      "log": "{root} cùng {other} thưởng trà nghe sáo ngọc trên Đài Quan Tinh tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi lặng bên lan can đá, chia sẻ nỗi cô độc của người giữ luật (Mị lực)",
+          "success": {
+            "text": "Khúc biên tái chậm rãi tan vào sương sao; {other} khẽ nghiêng đầu nói có một người không sợ ánh sáng rõ ràng của nàng thật khó tìm biết bao."
+          },
+          "failure": {
+            "text": "Gió đêm hơi lạnh khiến cuộc trò chuyện ngắn ngủi, song {other} vẫn giữ chén trà ấm cho đến giọt cuối và ghi tên ngươi làm tri kỷ."
+          }
+        },
+        {
+          "label": "Đối chiếu tinh đồ Bắc Đẩu cùng vết sáng kiếm ý quanh đài (Ngộ tính)",
+          "success": {
+            "text": "Từng điểm tinh quang nối thành mạch sáng thanh khiết trong thức hải ngươi, đồng thời giúp {other} chỉnh lại một điều khoản Minh Ước."
+          },
+          "failure": {
+            "text": "Vài chòm sao xa còn mờ sương, nhưng buổi luận đạo đêm khuya vẫn giúp cả hai thêm vững tâm cảnh."
+          }
+        },
+        {
+          "label": "Nhận mảnh tinh thiết khắc thất tinh làm kỷ vật rồi cáo từ trước bình minh",
+          "success": {
+            "text": "{other} đặt vào tay ngươi khối tinh tài quang kim lấp lánh rồi thu ống sáo ngọc vào tay áo."
+          }
+        }
+      ]
+    },
+    "st_vth_3b": {
+      "title": "Minh Ước Trước Ánh Sao Ban Ngày",
+      "text": "Sớm mai trước hàng cột đá tại {place}, {other} ({other_realm}) đặt bản thảo chỉnh sửa điều khoản biên thùy ngay dưới ánh nắng trong suốt, buộc các trưởng lão Bắc Thần Điện phải xét xử công khai. Xong việc, nàng quay sang ngươi với ánh mắt sắc sảo mà rạng rỡ, mời ngươi từ nay làm đối thủ luận kiếm lẫn tranh biện.",
+      "log": "{root} cùng {other} lập ước tranh biện và luận kiếm công khai tại {place}.",
+      "choices": [
+        {
+          "label": "Đáp lời hẹn ước, nâng kiếm giữ ranh giới công minh không khoan nhượng (Đạo tâm)",
+          "success": {
+            "text": "Phi kiếm bạc-vàng của {other} ngân vang một tiếng trong trẻo, ghi nhận ngươi như đối thủ xứng tầm nhất giữa ánh sao ban ngày."
+          },
+          "failure": {
+            "text": "Uy áp Nguyên Anh của nàng khiến không khí nặng trĩu, song ngươi vẫn đứng thẳng nhận lời hẹn tái đấu."
+          }
+        },
+        {
+          "label": "Nêu một phản biện sắc bén khiến nàng khẽ nhướng mày tán thưởng (Ngộ tính)",
+          "success": {
+            "text": "Khóe môi {other} thoáng cong nhẹ hiếm thấy; nàng công nhận phép biện luận của ngươi và đề nghị Thiên Xu Tông ghi công."
+          },
+          "failure": {
+            "text": "Nàng bác lại từng điểm một, nhưng vẫn khen tinh thần dám chất vấn công khai của ngươi."
+          }
+        },
+        {
+          "label": "Nhận ngân quỹ công chứng của Bắc Thần Điện rồi hành lễ từ biệt",
+          "success": {
+            "text": "Chấp sự Bắc Thần Điện trao túi linh thạch tạ lễ; {other} đứng thẳng như kiếm nhìn ngươi rời thềm đá."
+          }
+        }
+      ]
+    },
+    "story_her_tan_tuyet_cam": {
+      "name": "Huyền Ấm Đêm Tuyết",
+      "log_done": "{player} lắng nghe trọn vẹn khúc cầm ấm dưới lớp tuyết Băng Tâm Các cùng Tần Tuyết Cầm.",
+      "log_failed": "Duyên gặp gỡ giữa {player} và Tần Tuyết Cầm trong đình tuyết Băng Tâm Các khép lại sớm.",
+      "log_timeout": "Bão tuyết tan trên cửa ải, tiếng đàn đêm ấy lặng vào lòng băng."
+    },
+    "st_ttc_1": {
+      "title": "Tiếng Cầm Băng Giữa Đình Tuyết",
+      "text": "Gió tuyết bịt kín hiên ngọc thanh của {place}. {other} ({other_realm}) ngồi sau cây thất huyền cầm sơn trắng lạnh, đầu ngón tay hằn vết chai mỏng khẽ búng một tiếng. Một luồng hàn âm sắc bén dội thẳng tới mặt đất thử xem bước chân ngươi có vững trước khi ánh mắt đen trong vắt của nàng khẽ ánh lên nét cười dí dỏm.",
+      "log": "{root} đáp lại tiếng cầm thử lòng của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng yên nghe trọn dư âm băng mà không rút binh khí (Thần hồn)",
+          "success": {
+            "text": "Hàn âm tan nhẹ quanh vạt áo ngươi không làm nghiêng nửa bước. {other} khẽ nhướng mày, mời ngươi ngồi lại chờ cơn bão tuyết qua ải."
+          },
+          "failure": {
+            "text": "Đầu gối ngươi hơi cứng lại trước hàn khí, nhưng thái độ điềm tĩnh vẫn khiến {other} gật đầu cho ngươi trú chân dưới hiên tuyết."
+          }
+        },
+        {
+          "label": "Đáp lại bằng một câu đùa khô khốc đúng nhịp cầm vừa dứt (Mị lực)",
+          "success": {
+            "text": "Khóe môi {other} thoáng cong: lâu lắm rồi mới có khách không diễn bộ mặt đá lạnh trong Băng Tâm Các. Nàng giữ ngươi ở lại dùng trà."
+          },
+          "failure": {
+            "text": "Câu đáp của ngươi hơi vụng, nhưng {other} vẫn bật cười khẽ vì sự chân thật khác hẳn đám sứ giả cứng nhắc."
+          }
+        },
+        {
+          "label": "Chắp tay xin phép rời đình trước khi bão tuyết khóa lối xuống núi",
+          "success": {
+            "text": "{other} khẽ gật đầu tiễn khách, tiếp tục gảy những khúc băng âm chuẩn mực giữa tiếng gió rít."
+          }
+        }
+      ]
+    },
+    "st_ttc_2": {
+      "title": "Bùa Hàn Nứt Nhịp Và Hộp Đàn Giấu Rượu",
+      "text": "Canh ba bão tuyết bít lối {place}, ngươi tình cờ thấy {other} tháo lá bùa hàn dưới đáy đàn — để lộ một vết nứt mảnh trên bản cộng hưởng băng ngọc và nậm rượu gừng cay của Viên Chước giấu kín bên trong. Nàng trầm ngâm bảo chỉ muốn đánh vài khúc dân ca phương nam ấm áp của mẹ mình mà không làm hỏng cây đàn trấn ải.",
+      "log": "{root} phát hiện bí mật dây ấm và vết nứt đáy đàn của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Giúp nàng ghép lại khớp ngọc nứt bằng linh khí ôn hòa (Ngộ tính)",
+          "success": {
+            "text": "Hai mảnh gỗ ngọc băng khít lại không còn tạp âm. {other} mở nắp hộp đàn, mời ngươi ở lại nghe khúc hát thật sự lúc canh khuya."
+          },
+          "failure": {
+            "text": "Vết ghép hơi thô nhưng đủ giữ tiếng đàn khỏi rè; {other} khẽ cảm ơn và hẹn ngươi cùng thưởng khúc cầm đêm tuyết."
+          }
+        },
+        {
+          "label": "Thử thách nàng chứng minh bản lĩnh trên bảy dây thuần hàn trước đã (Đạo tâm)",
+          "success": {
+            "text": "Đôi mắt {other} sáng rực tinh thần: nàng gài lại bùa hàn, hẹn sáng mai lên thềm mai tuyết trước mặt trưởng bối Phó Ám Hương để so cầm kiếm."
+          },
+          "failure": {
+            "text": "Nàng khẽ mím môi đáp lại lời thách thức lạnh lẽo của ngươi, hẹn gặp trên thềm mai vào sáng mai."
+          }
+        },
+        {
+          "label": "Đặt nậm rượu về chỗ cũ và giữ yên tĩnh cho hiên đàn",
+          "success": {
+            "text": "{other} lặng lẽ đóng nắp hộp đàn; tiếng gió tuyết ngoài hiên nuốt trọn mọi thanh âm còn lại."
+          }
+        }
+      ]
+    },
+    "st_ttc_3a": {
+      "title": "Bảy Dây Ấm Bên Đèn Tuyết",
+      "text": "Ánh đèn lồng ấm hắt qua khung cửa gỗ của {place} khi tuyết rơi dày ngoài mái ngói. {other} ({other_realm}) rót hai chén rượu gừng cay, không đòi ngươi khen ngợi âm luật cao siêu, chỉ lặng lẽ gảy trọn khúc dân ca sông nước phương nam — từng nốt đàn ấm áp như có mạch sống đập dưới lớp băng nghìn năm.",
+      "log": "{root} uống rượu gừng nghe trọn khúc đàn ấm của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng nàng nâng chén giữ ấm tâm ý giữa đêm đông (Mị lực)",
+          "success": {
+            "text": "Hương gừng cay và tiếng đàn hòa vào hơi thở an yên. {other} khẽ cười bảo từ nay giữa băng sơn đã có một người nghe hiểu nhịp tim trong khúc nhạc của nàng."
+          },
+          "failure": {
+            "text": "Chén rượu hơi nồng khiến ngươi cay mắt, nhưng {other} vẫn bật cười dịu dàng và coi ngươi như tri âm hiếm có."
+          }
+        },
+        {
+          "label": "Cảm ngộ quy luật âm dương hòa hợp giữa dây ấm và đàn băng (Ngộ tính)",
+          "success": {
+            "text": "Âm ba bảy dây thấm thẳng vào thức hải, gột sạch tạp niệm và nâng cao độ tinh thuần của linh lực trong ngươi."
+          },
+          "failure": {
+            "text": "Vài đoạn chuyển cung còn tinh vi khó nắm hết, song tâm cảnh ngươi vẫn sáng trong hơn hẳn."
+          }
+        },
+        {
+          "label": "Nhận viên hàn tinh ngọc mai từ hộp đàn làm tín vật bình an",
+          "success": {
+            "text": "{other} đặt vào tay ngươi khối tinh băng tạc cành mai đông rồi cài lại trâm ngọc trắng trên tóc."
+          }
+        }
+      ]
+    },
+    "st_ttc_3b": {
+      "title": "Đối Đáp Cầm Kiếm Trên Thềm Mai",
+      "text": "Bình minh trong vắt trên thềm mai tuyết của {place}, trưởng bối Phó Ám Hương đứng lặng nơi hành lang xa dõi theo. {other} ({other_realm}) lướt tay qua bảy dây hàn thiết, dùng cầm âm dựng thành lưới sương sắc bén hướng về phía ngươi, đôi mắt ánh lên nét thách thức điềm tĩnh của bậc chân truyền.",
+      "log": "{root} đối chiêu cầm kiếm cùng {other} trên thềm mai tại {place}.",
+      "choices": [
+        {
+          "label": "Phá lưới cầm âm bằng một nhịp bước chuẩn xác không thừa lực (Ngộ tính)",
+          "success": {
+            "text": "Tiếng dây cuối vang lên giòn tan giữa sân tuyết. Phó Ám Hương gật đầu hài lòng, còn {other} mỉm cười hẹn ngươi làm đối thủ dài lâu."
+          },
+          "failure": {
+            "text": "Lưới sương khẽ siết cổ tay ngươi, nhưng {other} vẫn thu dây khen ngươi giữ trọn tiết tấu."
+          }
+        },
+        {
+          "label": "Giữ vững định lực trước bảy tầng hàn khúc liên hoàn (Đạo tâm)",
+          "success": {
+            "text": "Bảy đợt sóng băng tan ngay trước mũi giày ngươi; Băng Tâm Các ghi nhận danh tiếng người ngoài hiếm hoi chịu nổi cầm trận chân truyền."
+          },
+          "failure": {
+            "text": "Hơi lạnh khiến vai ngươi tê buốt, song {other} vẫn giữ lễ tôn trọng một đối thủ không hề chùn bước."
+          }
+        },
+        {
+          "label": "Nhận phần tạ lễ của Băng Tâm Các rồi hẹn ngày tái ngộ",
+          "success": {
+            "text": "Chấp sự trao túi linh thạch Băng Tâm Các, còn {other} gảy nhẹ một tiếng tiễn bước ngươi xuống núi."
+          }
+        }
+      ]
+    },
+    "story_her_hua_thanh_dao": {
+      "name": "Ước Thệ Ba Trăm Năm",
+      "log_done": "{player} cùng Hứa Thanh Đào đánh thức sinh cơ cho gốc linh đào ba trăm năm tại Tùng Đào Cung.",
+      "log_failed": "Duyên gặp gỡ giữa {player} và Hứa Thanh Đào nơi Cổ Viện Linh Đào khép lại sớm.",
+      "log_timeout": "Cánh hoa đào rụng qua nhiều mùa xuân, lời thề nơi gốc cổ thụ vẫn lặng im."
+    },
+    "st_htd_1": {
+      "title": "Sương Sớm Trong Viện Linh Đào",
+      "text": "Sương mai còn đọng trên tán đào cổ thụ tại {place}. {other} ({other_realm}) nâng chiếc lư hương đồng khảm ngọc bích, đôi mắt nâu rêu dịu dàng cong lên nét cười ý nhị. Nàng bảo kẻ trẻ tuổi hay khoe khoang lò đan rất nhiều, nhưng hiếm ai gom nổi một giọt sương sống lúc bình minh mà không làm dập một cánh hoa đào.",
+      "log": "{root} nhận phép thử hái sương mai cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức nâng từng giọt sương mai khỏi cánh đào tươi (Thần hồn)",
+          "success": {
+            "text": "Giọt sương trong vắt đậu gọn vào chén ngọc không làm rụng một nhụy hoa. {other} khẽ khen sự kiên nhẫn hiếm thấy và mời ngươi ghé thăm lò đan cũ."
+          },
+          "failure": {
+            "text": "Một cánh đào rơi nhẹ theo giọt sương cuối, song {other} vẫn mỉm cười vì ngươi không hề vội vã và hẹn gặp lại."
+          }
+        },
+        {
+          "label": "Theo kịp nhịp ngưng đan chín lượt bên lư hương đồng (Ngộ tính)",
+          "success": {
+            "text": "Hương thuốc lan dịu khắp hiên tùng không chút khói đục. {other} gật đầu hài lòng, mở lời nhờ ngươi giúp một mẻ thuốc khó vào ngày tới."
+          },
+          "failure": {
+            "text": "Lửa lò hơi dao động ở lượt thứ bảy, nhưng {other} vẫn khen ngộ tính sáng sủa của ngươi và hẹn buổi luyện tiếp theo."
+          }
+        },
+        {
+          "label": "Chắp tay xin phép rời Cổ Viện, không dám quấy rầy đại đan sư",
+          "success": {
+            "text": "{other} khẽ phất tay tiễn biệt dịu dàng giữa làn cánh hoa rơi."
+          }
+        }
+      ]
+    },
+    "st_htd_2": {
+      "title": "Mạch Rễ Mang Sẹo Đêm Luyện Đan",
+      "text": "Đêm muộn nơi khe núi biên bắc gần {place}, ngươi mang nước suối trong đến mà chẳng hề hỏi xin đan trường thọ — và bắt gặp {other} đứng bên một gốc linh mạch mang sẹo cháy đen. Nàng khẽ kể ba trăm năm trước từng sai lửa lò làm bỏng rễ mạch này giữa lúc cùng cố hữu Đàm Tùng Lại giữ biên ải; từ đó mỗi mẻ thuốc nàng đều chắt mộc nguyên trả nợ sinh cơ cho đất.",
+      "log": "{root} hợp sức cùng {other} luyện mẻ linh dịch vá mạch rễ ba trăm năm tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng vững giữ lửa suốt ba canh giờ để mộc nguyên ngấm sâu vào rễ (Căn cốt)",
+          "success": {
+            "text": "Hơi thuốc xanh ngọc thấm êm vào vết sẹo đen cổ thụ, không cần rút thêm sinh lực của {other}. Nàng khẽ nhìn nét mệt mỏi tan dần nơi khóe mắt, hẹn ngươi uống trà hoa đào khi trời sáng."
+          },
+          "failure": {
+            "text": "Sức nóng phản dội làm khí huyết ngươi hao hụt nhẹ, song mẻ thuốc vẫn thành công giữ mạch rễ hồi sinh trước bình minh."
+          }
+        },
+        {
+          "label": "Nhắc nàng rằng trả nợ quá khứ không đồng nghĩa tự thiêu mòn đạo tâm (Đạo tâm)",
+          "success": {
+            "text": "Lời nói thẳng thắn mà ấm áp chạm trúng chỗ sâu kín suốt ba trăm năm. {other} lặng người hồi lâu rồi mỉm cười thật sự."
+          },
+          "failure": {
+            "text": "Nàng khẽ lắc đầu bảo lời thề cũ khó buông trong một đêm, nhưng vẫn ghi lòng sự quan tâm chân thành của ngươi."
+          }
+        },
+        {
+          "label": "Đặt bình nước suối lại bên gốc đào rồi lặng lẽ rút lui",
+          "success": {
+            "text": "{other} khẽ cúi đầu cảm tạ rồi một mình tiếp tục canh lò đến tàn đêm."
+          }
+        }
+      ]
+    },
+    "st_htd_3": {
+      "title": "Chén Trà Hoa Đào Dưới Tán Tùng",
+      "text": "Nắng sớm xuyên qua rặng tùng cổ thụ tại {place}; ngay trên thân rễ mang sẹo năm xưa vừa nhú ra một chồi non xanh mơn mởn. {other} ({other_realm}) pha ấm trà hoa đào thơm dịu, gấu tay áo vẫn vương nhựa cây thanh khiết, mỉm cười bảo hiếm khi gặp một người đủ kiên nhẫn ngồi ngắm cùng nàng một hạt mầm nảy chồi.",
+      "log": "{root} cùng {other} ngắm chồi đào non nở bên tách trà sớm tại {place}.",
+      "choices": [
+        {
+          "label": "Ngồi xuống thưởng trọn tuần trà, hứa cùng nàng đi qua nhiều mùa hoa nữa (Mị lực)",
+          "success": {
+            "text": "Hương trà đào quyện cùng sinh cơ tạo hóa khiến tâm thần sáng trong. {other} cài một nhành đào tươi vào tay áo ngươi như lời hẹn lâu dài."
+          },
+          "failure": {
+            "text": "Vài câu nói còn ngập ngừng, nhưng {other} vẫn giữ chén trà ấm và coi ngươi là người bạn đồng hành tin cậy."
+          }
+        },
+        {
+          "label": "Hẹn ngày tái ngộ tranh tài chín lượt luyện đan cùng đại đan sư (Ngộ tính)",
+          "success": {
+            "text": "{other} bật cười sảng khoái trước chí khí không chịu thua kém ấy, gật đầu nhận lời hẹn tỷ thí đan đạo ở cảnh giới sau."
+          },
+          "failure": {
+            "text": "Nàng khẽ trêu ngươi còn cần thêm trăm mùa thu hái thảo dược, nhưng vẫn vui vẻ ghi nhận lời thách đấu."
+          }
+        },
+        {
+          "label": "Nhận gốc linh thảo sinh cơ nảy mầm từ rễ cổ thụ rồi cáo từ",
+          "success": {
+            "text": "{other} gói cẩn thận gốc linh thảo mộc hệ trao cho ngươi, chúc đường tu hành xanh tốt như cành tùng."
+          }
+        }
+      ]
+    },
+    "story_her_tieu_lac_anh": {
+      "name": "Kiếm Ý Hoàng Hôn",
+      "log_done": "{player} cùng Tiêu Lạc Anh phá tan phục kích và định ước kiếm ý dưới ráng chiều Lạc Hà Tông.",
+      "log_failed": "Cuộc tỷ thí giữa {player} và Tiêu Lạc Anh trên vách núi Lạc Hà Tông khép lại sớm.",
+      "log_timeout": "Mây hoàng hôn tan sau đỉnh núi, tiếng kiếm Lạc Hà Tông đã lắng xuống."
+    },
+    "st_tla_1": {
+      "title": "Ba Đường Kiếm Không Nương Tay",
+      "text": "Trên sân đá lộng gió của {place}, dải lụa đỏ thắm sau lưng {other} ({other_realm}) phần phật giữa ráng chiều tím đỏ. Nàng rút thanh kiếm chuôi vàng, ánh mắt phượng rực lửa chán ghét mọi lời khách sáo mềm mỏng, quát lớn đòi ngươi đánh trả hết sức trong ba chiêu.",
+      "log": "{root} đấu kiếm sòng phẳng cùng {other} trên sân đá hoàng hôn tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng vững và nhìn ra khựng nhẹ ở nhịp xoay trái thứ ba (Ngộ tính)",
+          "success": {
+            "text": "Mũi chiêu ngươi gạt đúng nhịp xoay bên trái khiến {other} khựng lại nửa giây, vết sẹo mảnh nơi quai xanh trái lộ rõ dưới nắng chiều. Nàng hạ kiếm, bảo ngươi theo đội tuần tiễu sáng mai."
+          },
+          "failure": {
+            "text": "Kiếm khí sượt qua vai áo làm ngươi chao đảo, song mắt ngươi vẫn bắt kịp dấu hiệu xoay trái ấy khiến {other} trầm ngâm hẹn ngày mai."
+          }
+        },
+        {
+          "label": "Đọ thế trực diện hết lực không lùi nửa bước (Căn cốt)",
+          "success": {
+            "text": "Hai luồng kiếm khí va nhau tung bụi đá đỏ. {other} cười vang sảng khoái vì rốt cuộc gặp người không nương tay, hẹn ngươi cùng đi tuần đèo ngày mai."
+          },
+          "failure": {
+            "text": "Cánh tay ngươi tê rần trước thế kiếm cuồng bạo của nàng, nhưng khí phách không chịu khuất vẫn khiến {other} gật đầu hẹn mai gặp lại."
+          }
+        },
+        {
+          "label": "Chắp tay xin lui, không muốn giao phong giữa giờ hoàng hôn",
+          "success": {
+            "text": "{other} hừ nhẹ rồi tra kiếm vào vỏ, không ngoái nhìn lại kẻ thiếu khí phách."
+          }
+        }
+      ]
+    },
+    "st_tla_2": {
+      "title": "Phục Kích Dọc Đường Núi Lạc Hà",
+      "text": "Sáng hôm sau dọc lối mòn dốc đá gần {place}, đội hộ tống thương đoàn bị đám sát thủ đối địch bắn ám tiễn khóa chặt sườn núi. {other} xông lên mở đường máu, nhưng ba mũi nỏ độc bất ngờ bắn thẳng vào góc chết bên vai trái — nơi vết thương kinh mạch thuở nhỏ ở Cô Vụ Đảo khiến nàng khó xoay kịp.",
+      "log": "{root} sát cánh cùng {other} phá vòng phục kích trên đèo gần {place}.",
+      "choices": [
+        {
+          "label": "Lao thẳng vào chắn bên vai trái nàng và phản kích dứt khoát (Đạo tâm)",
+          "success": {
+            "text": "Ngươi gạt phăng ba mũi tiễn ngay sát vai trái {other} rồi cùng nàng chém vỡ trận phục kích. Nàng đứng thở dốc, không hề đẩy ngươi ra khỏi vị trí ấy."
+          },
+          "failure": {
+            "text": "Một mảnh tên sượt qua cánh tay ngươi, nhưng sườn trái của {other} được giữ nguyên vẹn đến khi bọn phục kích tháo chạy."
+          }
+        },
+        {
+          "label": "Xé toạc cánh quân bên sườn bằng thế công bão táp (Căn cốt)",
+          "success": {
+            "text": "Tiếng kiếm ráng chiều của {other} và đòn áp sát của ngươi quét sạch hẻm núi trong chớp mắt. Cả hai đứng giữa bãi đá cười vang dưới nắng sớm."
+          },
+          "failure": {
+            "text": "Sức lực tiêu hao không nhỏ khi phá vây, song bọn đánh lén đã bỏ chạy tan tác trước thế kiếm song hành của hai người."
+          }
+        },
+        {
+          "label": "Ưu tiên hộ tống xe hàng rút lui, để {other} tự phá vây",
+          "success": {
+            "text": "{other} một mình chém tan vòng vây nhưng áo rách một đường bên vai trái; nàng thu kiếm lạnh nhạt đi thẳng về sơn môn."
+          }
+        }
+      ]
+    },
+    "st_tla_3a": {
+      "title": "Rượu Đào Hoàng Hôn Trên Sống Núi",
+      "text": "Chiều muộn trên sống núi cao nhìn xuống {place}, bầu trời lại cháy rực màu ráng đỏ. {other} ({other_realm}) mở hai bình rượu đào hoàng hôn, chủ động đứng sát ngay bên vai phải ngươi — trao cho ngươi vị trí bên sườn trái vốn chưa từng để ai chạm tới, cười khẽ bảo từ nay không cần giấu vết thương xưa nữa.",
+      "log": "{root} cùng {other} uống rượu ráng chiều bên sống núi {place}.",
+      "choices": [
+        {
+          "label": "Nâng bình rượu hứa luôn giữ trọn sườn trái cho nàng (Mị lực)",
+          "success": {
+            "text": "{other} cụng bình thật mạnh, ánh mắt rực rỡ như mây chiều: từ nay dù Lạc Hà Tông phồn hoa đến đâu, nàng vẫn có một đồng bạn kề vai chiến đấu."
+          },
+          "failure": {
+            "text": "Gió núi thổi mạnh làm rượu sánh ra tay, nhưng tiếng cười sảng khoái của {other} kéo khoảng cách giữa hai người lại thật gần."
+          }
+        },
+        {
+          "label": "Chỉ nàng cách điều chỉnh bước xoay để bù lại đoạn kinh mạch cũ (Ngộ tính)",
+          "success": {
+            "text": "Đường chuyển chân mới khiến kiếm thế của {other} vừa sắc vừa không còn hở sườn. Tông chủ Tô Vãn Chiếu trên lầu xa thấy vậy cũng mỉm cười ghi công."
+          },
+          "failure": {
+            "text": "Thói quen cũ nhiều năm khó sửa hết ngay, song gợi ý của ngươi giúp cả hai hiểu sâu hơn về kiếm lý."
+          }
+        },
+        {
+          "label": "Nhận dải tua kiếm đỏ vàng làm kỷ vật bình an rồi cụng chén",
+          "success": {
+            "text": "{other} tháo dải tua kiếm ráng đỏ buộc vào chuôi binh khí của ngươi rồi uống cạn chén rượu chiều."
+          }
+        }
+      ]
+    },
+    "st_tla_3b": {
+      "title": "Hẹn Kiếm Dưới Mây Đỏ",
+      "text": "Trước cổng đá Lạc Hà Tông tại {place}, lão trưởng lão Cảnh Trường Thiên gật đầu hài lòng khi đội tuần tiễu trở về nguyên vẹn. {other} ({other_realm}) lau sạch lưỡi kiếm, ném cho ngươi một bình rượu và tuyên bố từ nay mỗi lần ngươi tiến cảnh, nàng đều muốn thử xem đường kiếm của ai sắc hơn.",
+      "log": "{root} lập ước tỷ thí kiếm đạo lâu dài cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Nhận lời hẹn, hẹn ngày phân cao thấp không giữ nửa phân lực (Căn cốt)",
+          "success": {
+            "text": "Kiếm ý hai người giao nhau giữa không trung làm lá phong bay tán loạn. {other} cười rạng rỡ, ghi tên ngươi lên đầu bảng đối thủ."
+          },
+          "failure": {
+            "text": "Dư chấn kiếm khí khiến tay hơi run, nhưng lời thách đấu đầy khí phách đã gắn chặt duyên kiếm giữa hai người."
+          }
+        },
+        {
+          "label": "Tán thưởng kỷ luật quân doanh của Cảnh Trường Thiên cùng nàng (Đạo tâm)",
+          "success": {
+            "text": "Cảnh Trường Thiên khen ngươi biết trọng thực chiến hơn phù hoa, thưởng công hộ tống cho cả hai."
+          },
+          "failure": {
+            "text": "Lão trưởng lão chỉ gật nhẹ, nhưng {other} đã ghi nhớ người đồng đạo hiểu giá trị của lưỡi kiếm thật sự."
+          }
+        },
+        {
+          "label": "Nhận phần thưởng tuần tra từ Lạc Hà Tông và hẹn ngày tái đấu",
+          "success": {
+            "text": "Quân nhu Lạc Hà trao túi linh thạch công lao; {other} vẫy tay hẹn ngày gặp lại trên đỉnh núi."
+          }
+        }
+      ]
+    },
+    "story_her_tham_tich_vu": {
+      "name": "Màn Mưa Che Mật Tín",
+      "log_done": "{player} giữ trọn mật tín và nhận được lòng tin hiếm hoi từ Thẩm Tịch Vũ.",
+      "log_failed": "Cuộc gặp gỡ dưới màn mưa giữa {player} và Thẩm Tịch Vũ khép lại sớm.",
+      "log_timeout": "Mưa Thính Vũ Lâu dứt hạt, chiếc ô trúc đốm đã khuất bóng khỏi dãy trọ."
+    },
+    "st_ttv_1": {
+      "title": "Tiếng Chuông Không Lưỡi Dưới Tán Ô",
+      "text": "Mưa chiều phủ ướt mái hiên dịch quán gần {place}. Sau tán ô giấy dầu cán trúc đốm, {other} ({other_realm}) khẽ xoay nửa vòng tay cầm, làm chiếc chuông mưa đồng không lưỡi treo trên nan ô lắc nhẹ mà chẳng phát ra nửa tiếng. Giọng nàng trầm nhẹ như tơ, thử xem tai mắt ngươi phân biệt được bao nhiêu phần thực hư giữa tin đồn quán trọ.",
+      "log": "{root} đối đáp cùng {other} sau màn mưa quán trọ tại {place}.",
+      "choices": [
+        {
+          "label": "Nhận ra ám hiệu chuyển trạm ẩn trong nhịp xoay tán ô (Ngộ tính)",
+          "success": {
+            "text": "Đôi mắt đen dài sau tán ô khẽ sáng lên: ngươi đọc đúng dấu hiệu mà không hề nói toạc ra trước khách quán. Nàng khẽ hẹn ngươi nơi cầu đá lúc mưa khuya."
+          },
+          "failure": {
+            "text": "Ý nghĩa nửa sau của ám hiệu hơi mờ, nhưng việc ngươi không gặng hỏi ồn ào khiến {other} ghi nhận và hẹn gặp riêng."
+          }
+        },
+        {
+          "label": "Cảm ứng sợi kim ẩn nơi cổ tay áo nàng mà vẫn giữ sắc mặt bình thản (Thần hồn)",
+          "success": {
+            "text": "Không khí quanh bàn trà tĩnh như mặt nước; {other} thu sợi kim bạc vào tay áo lụa xám, đánh giá ngươi có thần thức vững vàng đáng tin."
+          },
+          "failure": {
+            "text": "Áp lực âm hàn làm sống lưng ngươi khẽ lạnh, nhưng sự điềm tĩnh vẫn giúp ngươi qua mắt nàng đến hẹn kế tiếp."
+          }
+        },
+        {
+          "label": "Uống cạn chén trà nguội rồi rời quán, không xen vào mạng lưới Thính Vũ Lâu",
+          "success": {
+            "text": "{other} khẽ nghiêng tán ô che khuất nửa gương mặt, để mặc tiếng mưa xóa dấu chân ngươi."
+          }
+        }
+      ]
+    },
+    "st_ttv_2": {
+      "title": "Nan Trúc Rỗng Và Mật Tín Thu Trì",
+      "text": "Đêm mưa tại {place}, ánh mắt dò xét của Mạnh Lưu Ly vừa quét qua hành lang Thính Vũ Lâu thì ngươi phát hiện trong nan trúc rỗng của chiếc ô thuộc về {other} giấu một cuộn sổ mật thứ hai cùng ngân lượng gửi về cho con cháu gia tộc bị diệt của nàng ở Thu Trì Thành. Nếu lộ ra trước Mệnh Lệnh Mưa Đêm, cả nàng lẫn những đứa trẻ ấy đều gặp họa.",
+      "log": "{root} giúp {other} giữ kín bí mật nan trúc rỗng giữa lúc truy xét tại {place}.",
+      "choices": [
+        {
+          "label": "Đánh lạc hướng đội tuần tra mà không đòi bất kỳ bí mật hay thù lao nào (Đạo tâm)",
+          "success": {
+            "text": "Đoàn tuần tra của Mạnh Lưu Ly rẽ sang dãy nhà kho trống. {other} siết chặt cán trúc, ánh mắt lộ vẻ kinh ngạc pha cảm kích sâu sắc, hẹn gặp trên cầu đá trước bình minh."
+          },
+          "failure": {
+            "text": "Ngươi suýt bị nghi ngờ khi đứng chắn góc hành lang, nhưng túi mật tín gửi Thu Trì Thành vẫn thoát qua an toàn."
+          }
+        },
+        {
+          "label": "Dùng lời lẽ khéo léo bọc lót cho hồ sơ dịch trạm của Hứa Thanh Diêm (Mị lực)",
+          "success": {
+            "text": "Chứng từ quán trọ hoàn toàn hợp lệ khiến đội kiểm tra bỏ qua. {other} khẽ gật đầu, mời ngươi đến chiếc cầu đá ngoài màn mưa."
+          },
+          "failure": {
+            "text": "Vài câu đối đáp hơi căng thẳng, song mạng lưới thư tín của {other} vẫn giữ được nguyên vẹn đến buổi hẹn cuối."
+          }
+        },
+        {
+          "label": "Lui vào bóng tối trước khi đội kiểm tra áp sát",
+          "success": {
+            "text": "{other} tự mình xoay tán ô khuất dạng trong màn mưa, mang theo nỗi cảnh giác nặng nề hơn trước."
+          }
+        }
+      ]
+    },
+    "st_ttv_3": {
+      "title": "Nghiêng Tán Ô Trên Cầu Mưa",
+      "text": "Lúc rạng đông còn đọng sương trên cầu đá bắc qua dòng kênh của {place}, ánh đèn lồng vàng nhạt soi bóng nước. {other} ({other_realm}) lần đầu tiên nghiêng hẳn tán ô giấy dầu ra sau vai, để lộ trọn vẹn đôi mắt đen tĩnh lặng không chút phòng bị, khe khẽ bảo ngươi là người hiếm hoi giữ lời bằng hành động chứ không bằng lời hứa.",
+      "log": "{root} và {other} kết giao sâu sắc dưới tán ô trên cầu mưa tại {place}.",
+      "choices": [
+        {
+          "label": "Bước chung dưới tán ô, hứa che chở gia tộc nàng khi sóng gió (Đạo tâm)",
+          "success": {
+            "text": "Hơi mưa lạnh dừng lại ngoài vòng linh khí thanh tĩnh của tán ô. {other} chạm nhẹ ngón tay vào cổ tay ngươi, trao trọn niềm tin sống còn."
+          },
+          "failure": {
+            "text": "Giọng nói dưới màn mưa hơi khẽ, song chiếc chuông đồng nhỏ vẫn ngân thầm trong lòng hai người một mối giao kết bền chặt."
+          }
+        },
+        {
+          "label": "Hẹn cùng nàng đọ trí đọc thấu tin mật khắp Thính Vũ Lâu (Ngộ tính)",
+          "success": {
+            "text": "Nụ cười hiếm hoi ánh lên nét sắc sảo: {other} gật đầu chấp nhận một đối thủ đủ tinh tường đi chung trong bóng mưa."
+          },
+          "failure": {
+            "text": "Nàng cười nhẹ rằng muốn thắng mắt nàng còn dài, nhưng vẫn ghi nhận lời thách đấu sòng phẳng."
+          }
+        },
+        {
+          "label": "Nhận túi tiền công áp giải thư mật rồi giữ trọn lời hứa im lặng",
+          "success": {
+            "text": "{other} đặt vào tay ngươi túi linh thạch gọn nhẹ rồi lặng lẽ khép tán ô bước vào sương sớm."
+          }
+        }
+      ]
+    },
+    "story_her_lam_thuy_uyen": {
+      "name": "Thú Ngữ Bích Lâm",
+      "log_done": "{player} vượt qua phép thử của bầy linh thú và bước cùng Lâm Thúy Uyển nơi rừng ngọc Thúy Vi.",
+      "log_failed": "Cuộc gặp gỡ giữa {player} và Lâm Thúy Uyển bên rừng Thúy Vi Tông khép lại sớm.",
+      "log_timeout": "Sương rừng Thanh Loan Lĩnh phủ kín lối mòn, dấu thú năm nào đã nhạt phai."
+    },
+    "st_ltu_1": {
+      "title": "Ánh Mắt Báo Sương Giữa Rừng Ngọc",
+      "text": "Trên mỏm đá rêu xanh của {place}, con thanh hạc đậu yên sau vai {other} ({other_realm}), còn con báo sương hung hãn nhất bầy lại rình sát dưới bụi lan rừng, gầm gừ kiểm tra hơi thở kẻ lạ. {other} không màng gia thế hay lễ nghi, chỉ nâng chiếc chuông thú ngọc xanh thách ngươi giữ bình tĩnh mà không rút ấn khống thú.",
+      "log": "{root} đối mặt bầy linh thú của {other} trên sườn núi {place}.",
+      "choices": [
+        {
+          "label": "Thu liễm sát khí, giữ nhịp thở hòa cùng gió rừng (Thần hồn)",
+          "success": {
+            "text": "Con báo sương khựng lại, khẽ khịt mũi tiến lên ngửi tay áo ngươi rồi nằm rạp xuống cỏ. Đôi mắt hổ phách của {other} bừng sáng thích thú, hẹn ngươi đi tuần khe sương."
+          },
+          "failure": {
+            "text": "Con báo vẫn giữ khoảng cách ba bước, nhưng tiếng gầm đã dịu xuống; {other} khen ngươi không hề rút ấn ép thú và hẹn gặp lại."
+          }
+        },
+        {
+          "label": "Theo kịp bước nhảy vách đá của nàng không tụt nửa bước (Khí vận)",
+          "success": {
+            "text": "Ngươi đáp gọn xuống phiến đá bên cạnh nàng mà không làm gãy một nhành lan. {other} cười vang sảng khoái, rủ ngươi mai đi thăm thung lũng nội môn."
+          },
+          "failure": {
+            "text": "Gót giày trượt nhẹ trên rêu ướt, song sự gan lì vẫn khiến {other} gật đầu hẹn ngày mai."
+          }
+        },
+        {
+          "label": "Lùi bước khỏi bầy linh thú để tránh khuấy động khu bảo hộ",
+          "success": {
+            "text": "{other} gật nhẹ đầu chào khách biết điều rồi quay lưng dẫn thanh hạc vào sương núi."
+          }
+        }
+      ]
+    },
+    "st_ltu_2": {
+      "title": "Linh Lộc Bị Thương Và Bọn Săn Trộm",
+      "text": "Sâu trong tán rừng gần {place}, tiếng chuông bạc báo động vang lên: một con linh lộc hoang dã trúng tên gục bên khe suối, còn bọn buôn thú đeo đan hoàn xiềng xích đang ép tới. {other} vừa băng bó cho con thú vừa khẽ tiết lộ nàng vẫn âm thầm nới ấn thả các con non khỏe mạnh trở về núi thay vì nộp hết cho Lô Đường.",
+      "log": "{root} cùng {other} cứu linh lộc bị thương và đánh đuổi bọn săn trộm gần {place}.",
+      "choices": [
+        {
+          "label": "Chặn đứng bọn săn trộm ngoài cửa khe để nàng rảnh tay chữa thú (Căn cốt)",
+          "success": {
+            "text": "Bọn buôn thú vứt lại lưới sắt tháo chạy tán loạn. Con linh lộc đứng dậy dụi đầu vào lòng bàn tay {other}; nàng nhìn ngươi đầy tin cậy và dẫn lối vào thung lũng bí mật."
+          },
+          "failure": {
+            "text": "Vai ngươi trúng một vết chém nhẹ, nhưng bọn săn trộm đã bị đẩy lùi hoàn toàn trước khi đụng tới con thú."
+          }
+        },
+        {
+          "label": "Tháo gọn bẫy độc và sửa ấn linh thảo cho linh lộc hồi phục (Ngộ tính)",
+          "success": {
+            "text": "Hơi độc tan sạch chỉ trong nửa tuần hương, con linh lộc thở đều trở lại. {other} khẽ mỉm cười, mời ngươi đến nơi ẩn cư bí mật của bầy thú."
+          },
+          "failure": {
+            "text": "Một chiếc gai bẫy sượt qua ngón tay, nhưng linh lộc vẫn qua cơn nguy kịch dưới tay hai người."
+          }
+        },
+        {
+          "label": "Báo tin cho đội tuần tra Thúy Vi Tông đến xử lý rồi rút lui",
+          "success": {
+            "text": "{other} vội vã xóa dấu vết ấn nới lỏng trước khi chấp sự tới nơi, ánh mắt đầy tiếc nuối nhưng đành giữ khoảng cách."
+          }
+        }
+      ]
+    },
+    "st_ltu_3": {
+      "title": "Đường Mòn Thung Lũng Thúy Lan",
+      "text": "Dưới nắng vàng xuyên tán lá tại {place}, thanh hạc rỉa cánh bên bờ suối trong còn con báo sương nằm ngoan ngoãn bên gấu váy lụa xanh ngọc. {other} ({other_realm}) rung nhẹ chiếc chuông ngọc, chỉ cho ngươi con đường mòn bí mật chỉ có bầy thú hoang và những người lòng ngay thẳng mới được phép đặt chân.",
+      "log": "{root} bước cùng {other} trên đường mòn bảo hộ bí mật tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng nàng lập ước bảo vệ bầy thú tự do dưới tán rừng Thúy Vi (Mị lực)",
+          "success": {
+            "text": "Thanh hạc cất tiếng hót trong vắt giữa sương xanh; {other} buộc một sợi dây ngọc chuông nhỏ vào cổ tay ngươi như dấu ấn đồng hành chân thành."
+          },
+          "failure": {
+            "text": "Con báo sương khẽ cọ đầu vào đầu gối ngươi; {other} cười rạng rỡ đón nhận tình bằng hữu thẳng thắn này."
+          }
+        },
+        {
+          "label": "Thách nàng một cuộc đua tốc độ qua ba đỉnh sương cùng bầy hạc (Căn cốt)",
+          "success": {
+            "text": "Tiếng gió và chuông bạc hòa nhịp khắp ba ngọn núi; {other} cười vang công nhận ngươi là đối thủ duy nhất theo kịp bước rừng của nàng."
+          },
+          "failure": {
+            "text": "Đỉnh cuối nàng bỏ lại ngươi nửa thân người, nhưng vẫn quay lại vỗ vai hẹn ngày chạy tiếp."
+          }
+        },
+        {
+          "label": "Nhận linh tài phong mộc do bầy thú nhặt về từ khe núi làm kỷ niệm",
+          "success": {
+            "text": "{other} đưa cho ngươi khối linh mộc xanh ngát tỏa hương lan rừng rồi vẫy tay tiễn bước."
+          }
+        }
+      ]
+    },
+    "story_her_ngu_tich_nguyet": {
+      "name": "Kính Nguyệt Định Tinh",
+      "log_done": "{player} cùng Ngu Tịch Nguyệt hiệu chỉnh thủy triều trận trên mái Hàm Nguyệt Trang.",
+      "log_failed": "Cuộc gặp gỡ dưới trăng giữa {player} và Ngu Tịch Nguyệt trên bến đá khép lại sớm.",
+      "log_timeout": "Sương đêm Hạo Nguyệt Hồ tan dần, bóng gương bạc trên mái các đã khép lại."
+    },
+    "st_ntn_1": {
+      "title": "Gạch Trận Lệch Trên Bến Trăng",
+      "text": "Trên cầu đá trắng vươn ra mặt hồ tĩnh lặng của {place}, {other} ({other_realm}) khoác khăn lông trắng mịn, đôi mắt bạc mơ màng ngước nhìn chòm sao xa. Thế nhưng ngay khi mũi giày ngươi sắp chạm vào phiến gạch đá đặt lệch nửa tấc, chiếc nguyệt kính bạc trên tay nàng khẽ xoay một góc — phản chiếu vòng trận thủy quang sẵn sàng khóa kín bốn phía.",
+      "log": "{root} nhận ra mắt trận của {other} trên bến đá trăng tại {place}.",
+      "choices": [
+        {
+          "label": "Dừng mũi chân đúng lằn sóng ánh trăng, chỉ nhẹ góc nghiêng của kính (Ngộ tính)",
+          "success": {
+            "text": "{other} khẽ chớp hàng mi, nụ cười dịu dàng pha nét ngạc nhiên thoáng qua môi: ít ai kịp thấy chuyển động của nguyệt kính trước khi bị trận khóa. Nàng mời ngươi tối mai lên mái các."
+          },
+          "failure": {
+            "text": "Vòng nước lóe sáng nhẹ dưới chân ngươi rồi tan ngay; {other} mỉm cười xin lỗi và khen phản ứng nhanh nhạy rồi hẹn gặp tối mai."
+          }
+        },
+        {
+          "label": "Đáp bằng thần thức tĩnh như mặt hồ để trận không khởi phát (Thần hồn)",
+          "success": {
+            "text": "Mặt hồ giữ nguyên vẻ phẳng lặng như gương đồng; {other} thu kính về lòng bàn tay, ánh mắt bạc sáng rõ hơn hẳn khi mời ngươi lên gác ngắm sao."
+          },
+          "failure": {
+            "text": "Vài gợn sóng nhỏ lan dưới chân cầu, song {other} vẫn vui lòng đón người khách biết giữ yên tĩnh giữa đêm hồ."
+          }
+        },
+        {
+          "label": "Thu bước lùi về bờ hồ, tránh làm xao động trận pháp Hàm Nguyệt Trang",
+          "success": {
+            "text": "{other} khẽ gật đầu tiễn khách rồi lại ngước nhìn dòng sao trôi trên mặt nước."
+          }
+        }
+      ]
+    },
+    "st_ntn_2": {
+      "title": "Bụi Bạc Hiệu Chỉnh Trận Nhật Thực",
+      "text": "Trên mái ngói phủ bụi bạc của {place} giữa đêm có điềm nhật thực, ngươi thấy vết bụi sao lấm tấm trên gấu tay áo và gương mặt thiếu ngủ của {other}. Nhờ thiên nhãn, nàng sớm phát hiện các vết rạn mảnh nơi trận đáy hồ trân châu, nhưng lại lo trang chủ Kiều Nguyệt Châu sẽ mở rộng đàn trận quá vội trước khi mạch ngầm ổn định.",
+      "log": "{root} phụ {other} tính lại mắt trận thủy triều bằng bụi bạc trên mái các {place}.",
+      "choices": [
+        {
+          "label": "Không giục giã, lặng lẽ rải bụi bạc cân bằng tám nút rạn phụ nàng (Ngộ tính)",
+          "success": {
+            "text": "Ba vòng thủy triều ảo trên mái ngói khớp khít hoàn mỹ trước giờ nhật thực. {other} thở ra nhẹ nhõm, đưa cho ngươi chiếc thấu kính bạc dự phòng của nàng."
+          },
+          "failure": {
+            "text": "Hai nút ngoài còn hơi lệch nhịp sóng, song bản đồ mới đã đủ thuyết phục Kiều Nguyệt Châu hoãn mở rộng trận."
+          }
+        },
+        {
+          "label": "Khuyên nàng dùng bản tính này giữ thế tự chủ cho Hàm Nguyệt (Đạo tâm)",
+          "success": {
+            "text": "Nét mơ màng trên gương mặt {other} nhường chỗ cho sự sáng suốt kiên định. Nàng cảm ơn sự thẳng thắn của ngươi và hẹn đêm mai ngắm sao trên mái."
+          },
+          "failure": {
+            "text": "Nàng khẽ thở dài bảo chuyện thâm cung khó nói hết một lời, nhưng vẫn ghi nhận bản tính đã cứu vãn kịp nguy cơ."
+          }
+        },
+        {
+          "label": "Trả lại bút bạc và xin lui xuống khỏi mái các trước giờ đổi gác",
+          "success": {
+            "text": "{other} thu gọn bụi bạc vào hộp ngọc rồi tiếp tục ngồi một mình giữa ánh trăng lạnh."
+          }
+        }
+      ]
+    },
+    "st_ntn_3": {
+      "title": "Thấu Kính Bạc Dưới Đêm Hạo Nguyệt",
+      "text": "Điềm nhật thực đã qua êm thấm trên mặt hồ {place}; từng dải sương ngọc trai trôi lững lờ dưới mái các. {other} ({other_realm}) khẽ tựa vai gần lan can, ngón tay xoay chiếc nguyệt kính bạc phản chiếu trăng tròn, mỉm cười bảo khi tâm trí trôi quá xa theo những vì sao, thật may mắn có một bàn tay kịp giữ nàng lại bên nhân gian.",
+      "log": "{root} cùng {other} ngắm trăng và trao đổi huyền cơ Thái Âm tại {place}.",
+      "choices": [
+        {
+          "label": "Nắm nhẹ cổ tay buộc dây lụa của nàng, cùng giữ nhịp canh đêm tĩnh lặng (Mị lực)",
+          "success": {
+            "text": "Ánh trăng và mặt kính phản chiếu gương mặt hai người không chút gợn sóng. {other} khẽ tựa lại gần hơn, gửi gắm niềm tin dịu dàng nhất đời mình."
+          },
+          "failure": {
+            "text": "Đêm sương hơi lạnh, nhưng cái nắm tay ấm áp đã kéo {other} khỏi khoảng trời cô tịch bấy lâu."
+          }
+        },
+        {
+          "label": "Đặt cược xem ai dự đoán đúng biến động thủy triều mùa tới qua kính (Ngộ tính)",
+          "success": {
+            "text": "{other} bật cười trong trẻo hiếm thấy, giơ thấu kính bạc nhận lời thách đấu của người bạn đồng đạo tinh tường nhất Hàm Nguyệt Trang."
+          },
+          "failure": {
+            "text": "Nàng khẽ nhắc thủy triều hồ biến ảo khôn lường, song vẫn thích thú nhận lời so tài."
+          }
+        },
+        {
+          "label": "Nhận viên ngọc trai ánh trăng do Hàm Nguyệt Trang tặng rồi cáo từ",
+          "success": {
+            "text": "{other} gỡ một hạt minh châu ánh bạc bên đai lưng đặt vào tay ngươi, ánh mắt dịu dàng tiễn bước."
+          }
+        }
+      ]
+    },
+    "story_her_kim_ngoc_khe": {
+      "name": "Bàn Tính Vàng & Di Vật Thất Lạc",
+      "log_done": "{player} cùng Kim Ngọc Khê phá đường dây đấu giá gian lận và trả lại gia bảo cho dân thôn.",
+      "log_failed": "Chuyện đấu giá bảo vật giữa {player} và Kim Ngọc Khê tại Vật Hoa Thị khép lại sớm.",
+      "log_timeout": "Phiên chợ Vật Hoa Thị đã mãn mùa, dấu vết sạp hàng cũ bị dẹp gọn."
+    },
+    "st_knk_1": {
+      "title": "Hạt Ngọc Giả Trên Sàn Vật Hoa Thị",
+      "text": "Dưới ánh đèn đồng ấm áp của Thiên Bảo Trai tại {place}, {other} ({other_realm}) tựa nhẹ bên quầy gỗ tối màu, tay gảy một hạt ngọc trên chiếc bàn tính vàng đỏ nhỏ. Lúm đồng tiền bên má trái nàng chợt lúm sâu tinh nghịch khi bắt gặp một món linh ngọc giả được chấp sự Tiền Ngũ Phân bày bán giá cao, liếc mắt thử xem ngươi có nhìn thấu được trò gian hay không.",
+      "log": "{root} cùng {other} bắt bài món cổ vật giả trên sàn đấu giá {place}.",
+      "choices": [
+        {
+          "label": "Chỉ đúng đường vân linh mạch bị nhuộm giả dưới đáy khối ngọc (Ngộ tính)",
+          "success": {
+            "text": "{other} nháy mắt khen ngươi tinh tường chẳng kém giám bảo sư lão luyện, lẳng lặng kéo ngươi sang hành lang sau bàn chuyện những món gia bảo bị siết nợ."
+          },
+          "failure": {
+            "text": "Ngươi đọc nhầm một vết rạn nhỏ, song {other} vẫn mỉm cười vì ngươi dám vạch trần giá ảo và rủ ngươi bàn chuyện kín sau quầy."
+          }
+        },
+        {
+          "label": "Hô giá giả vờ đầy tự tin buộc kẻ gài bẫy tự lộ sơ hở (Mị lực)",
+          "success": {
+            "text": "Đám cò mồi hoảng hốt rút lui khỏi sạp. {other} cười khẽ che miệng, hẹn ngươi tối nay hợp sức điều tra sổ cầm cố của Tiền Ngũ Phân."
+          },
+          "failure": {
+            "text": "Tiền Ngũ Phân nhăn mặt thu lại khối ngọc; {other} khẽ vỗ vai khen ngươi lanh lợi rồi hẹn gặp lại."
+          }
+        },
+        {
+          "label": "Giữ im lặng xem đấu giá rồi rời sảnh lớn",
+          "success": {
+            "text": "{other} gảy nốt hàng bàn tính rồi quay sang tiếp vị khách khác giữa tiếng rao hàng."
+          }
+        }
+      ]
+    },
+    "st_knk_2": {
+      "title": "Phá Vây Phường Đấu Giá Gian Lận",
+      "text": "Đêm khuya tại bến kho sau {place}, y sư Hứa Thải Điệp từ Thải Chi Cốc lặng lẽ mang theo ấn chứng của một lão nông bị thương ở Khê Thanh Thôn, tố cáo Tiền Ngũ Phân câu kết bọn cho vay nặng lãi cướp gia bảo tổ tiên. Ngoài kênh sương mù, hộ đò Liễu Bình Lan của Bình Thủy Môn đã án kiếm chặn sẵn đường thủy để bọn buôn lậu không thể tẩu tán rương bảo vật.",
+      "log": "{root} hợp lực cùng {other}, Hứa Thải Điệp và Liễu Bình Lan phá đường dây cướp gia bảo tại {place}.",
+      "choices": [
+        {
+          "label": "Đối chiếu sổ cầm cố giả trước mặt trưởng lão Phan Vật Hoa (Ngộ tính)",
+          "success": {
+            "text": "Từng trang sổ giả bị bóc trần; Liễu Bình Lan ép thuyền buôn lậu cập bến trao trả đủ ba rương gia bảo. {other} rạng rỡ mời ngươi cùng đi trả đồ về Khê Thanh Thôn."
+          },
+          "failure": {
+            "text": "Vài trang sổ bị xé mất góc, nhưng chứng nhân của Hứa Thải Điệp đủ khóa tay bọn gian thương để mai mang đồ trả về thôn."
+          }
+        },
+        {
+          "label": "Đánh lạc hướng tay chân Tiền Ngũ Phân để mua đứt toàn bộ lô hàng (Mị lực)",
+          "success": {
+            "text": "Một câu nói khéo ép Tiền Ngũ Phân phải nhả toàn bộ giấy cầm đồ với giá gốc. {other} hẹn ngươi lên lầu cao Thiên Bảo Trai so tài giám định."
+          },
+          "failure": {
+            "text": "Tay chân hắn kịp tẩu tán một ít bạc lẻ, nhưng toàn bộ rương gia bảo đã nằm gọn trong tay hai người."
+          }
+        },
+        {
+          "label": "Giao chứng cứ cho vệ binh phường thị rồi rút khỏi bến kho",
+          "success": {
+            "text": "Lũ buôn lậu đánh hơi thấy vệ binh liền vứt đồ tháo chạy; {other} đành tự mình thu xếp trả nợ cho các hộ dân."
+          }
+        }
+      ]
+    },
+    "st_knk_3a": {
+      "title": "Trả Di Vật Về Khê Thanh Thôn",
+      "text": "Hoàng hôn buông xuống con đường quê dẫn từ {place} về Khê Thanh Thôn. Sau khi lặng lẽ đặt lại từng chiếc trâm bạc và ngọc bội tổ truyền trước cửa những mái nhà nghèo mà không để lại tên tuổi, {other} ({other_realm}) kéo ngươi ngồi xuống quán mì khuya ven đường, mở cuốn sổ riêng chia sẻ giấc mơ dựng một sảnh giám định công tâm.",
+      "log": "{root} cùng {other} trả lại gia bảo vô danh cho dân Khê Thanh Thôn.",
+      "choices": [
+        {
+          "label": "Cạn bát mì nóng và hứa giúp nàng giữ vững cân công tâm ở Vật Hoa Thị (Mị lực)",
+          "success": {
+            "text": "Lúm đồng tiền bên má trái {other} sáng lên dưới ánh đèn dầu quán mì. Nàng khẽ cười bảo giá cả ở Vật Hoa Thị nàng biết hết, duy chỉ tấm lòng thật thà là vô giá."
+          },
+          "failure": {
+            "text": "Nước dùng mì hơi cay khiến hai người bật cười giữa đêm quê, kết thành tình bằng hữu không tính toán."
+          }
+        },
+        {
+          "label": "Cùng nàng kiểm lại dấu ấn cổ trên từng món gia bảo đã thu hồi (Ngộ tính)",
+          "success": {
+            "text": "Nhờ mắt giám bảo của nàng, ngươi hiểu thêm cách nhận biết linh tài kim thổ lẫn công pháp cổ."
+          },
+          "failure": {
+            "text": "Vài hoa văn mờ theo năm tháng, song buổi luận bảo vẫn giúp ngươi mở mang tầm mắt."
+          }
+        },
+        {
+          "label": "Nhận túi tiền hoa hồng sạch từ Thiên Bảo Trai rồi tiễn nàng về thành",
+          "success": {
+            "text": "{other} chia sòng phẳng phần thưởng phá vụ án giả mạo rồi vẫy tay hẹn ngày gặp lại."
+          }
+        }
+      ]
+    },
+    "st_knk_3b": {
+      "title": "Đọ Nhịp Bàn Tính Trên Lầu Cao",
+      "text": "Trên hành lang tầng hai Thiên Bảo Trai nhìn xuống biển đèn {place}, Phan Vật Hoa và Phòng Tứ Giá vừa ghi nhận công lao vạch trần đường dây giả mạo. {other} ({other_realm}) xoay nhẹ vòng bàn tính vàng ngọc lơ lửng, thách ngươi từ nay thi nhau xem ai định giá chuẩn xác cả bảo vật lẫn lòng người hơn.",
+      "log": "{root} và {other} nhận lời thi thố giám bảo trên lầu cao {place}.",
+      "choices": [
+        {
+          "label": "Gảy ba hạt ngọc định giá chuẩn xác một phôi linh khí bí ẩn (Ngộ tính)",
+          "success": {
+            "text": "Tiếng hạt ngọc gõ giòn tan; {other} tròn mắt thích thú, công nhận ngươi là đối thủ duy nhất dám đọ bàn tính vàng với nàng."
+          },
+          "failure": {
+            "text": "Ngươi lệch giá mất một phần mười, nhưng {other} vẫn cười tươi nhận kèo so tài ở phiên đấu giá mùa sau."
+          }
+        },
+        {
+          "label": "Đáp lời thách đấu bằng một vụ giao kèo công bằng có lợi cho cả hai bên (Mị lực)",
+          "success": {
+            "text": "Thiên Bảo Trai ghi nhận tên ngươi vào danh sách khách quý giám định, còn {other} nháy mắt hẹn ngày gặp lại."
+          },
+          "failure": {
+            "text": "Điều khoản còn cần chỉnh đôi chút, nhưng cả hai đều hào hứng trước cuộc đấu trí sắp tới."
+          }
+        },
+        {
+          "label": "Nhận lễ tạ của Thiên Bảo Trai và hẹn gặp ở phiên đấu giá sau",
+          "success": {
+            "text": "Phòng Tứ Giá trao túi linh thạch thù lao, còn {other} nâng bàn tính chào tiễn khách."
+          }
+        }
+      ]
+    },
+    "story_her_lang_hong_tieu": {
+      "name": "Rượu Mận Hồng Tiêu",
+      "log_done": "{player} cạn chén rượu mơ cùng Lăng Hồng Tiêu trước miếu ven đường và luận đạo ngang hàng.",
+      "log_failed": "Cuộc tương ngộ giữa {player} và Lăng Hồng Tiêu tại tửu quán biên ải khép lại sớm.",
+      "log_timeout": "Gió đỏ cuốn qua quán trọ biên ải, bóng hồng vân đã phiêu bạt phương xa."
+    },
+    "st_lht_1": {
+      "title": "Chén Rượu Mận Quán Biên Ải",
+      "text": "Tửu quán ven đường gần {place} đang râm ran tin đồn từ thuyền đèn của Yến Thính Đăng và trinh sát sa mạc Lý Hồng Sa. Giữa xà gỗ trên cao, {other} ({other_realm}) trong tà lụa đỏ thắm không mang huy hiệu tông môn nào bất ngờ tung bầu rượu mơ sơn mài lên không, rút ba tàn ảnh kiếm đỏ rực rồi cười thách bất cứ ai giữ được chén rượu thứ hai trước khi bầu rơi xuống bàn.",
+      "log": "{root} đón chén rượu mơ giữa tàn ảnh kiếm của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Đứng vững giữa kiếm phong và bắt gọn chén rượu không đổ một giọt (Căn cốt)",
+          "success": {
+            "text": "Bầu rượu đáp gọn vào tay {other} đúng lúc ngươi nâng chén sứ nguyên vẹn. Nàng cười vang vỗ đùi khen hay, mời ngươi đồng hành qua đèo biên giới."
+          },
+          "failure": {
+            "text": "Kiếm phong làm chén rượu sánh mất một ngụm, nhưng việc ngươi không hề chớp mắt vẫn khiến {other} thích thú rủ đi cùng một đoạn."
+          }
+        },
+        {
+          "label": "Đón đường gió trước khi tàn ảnh thứ ba kịp khép vòng (Khí vận)",
+          "success": {
+            "text": "Tóc mai {other} bay nhẹ khi ngươi xuất hiện đúng cạnh bầu rượu rơi. Nàng nhướng mày hứng thú, rót đầy chén mời ngươi cùng lên đường."
+          },
+          "failure": {
+            "text": "Gió kiếm quét rách nhẹ góc áo, song thân pháp liều lĩnh ấy vẫn khiến vị nữ kiếm tiên gật đầu."
+          }
+        },
+        {
+          "label": "Chắp tay nhường bàn rượu cho các bậc tiền bối rồi rút lui",
+          "success": {
+            "text": "{other} nhún vai uống cạn một mình rồi biến mất qua khung cửa sổ lộng gió."
+          }
+        }
+      ]
+    },
+    "st_lht_2": {
+      "title": "Vòng Vây Thợ Săn Tiền Thưởng",
+      "text": "Giữa hẻm đá hoàng hôn gần {place}, một toán thợ săn tiền thưởng do dư đảng Đồ Liệt Cơ thuê bất ngờ giăng lưới khóa đường hòng ép ngươi làm con tin đòi lợi lộc từ {other}. Giữa bụi cát và mũi đao vây kín, {other} chỉ khoanh tay tựa vách đá nhấm rượu mơ, chờ xem ngươi có đủ gan tự đứng thẳng mà không cúi đầu cầu xin thế lực lớn.",
+      "log": "{root} tự phá vòng vây thợ săn tiền thưởng bên cạnh {other} gần {place}.",
+      "choices": [
+        {
+          "label": "Cười thẳng mặt bọn vây hãm và mở đường máu bằng ý chí không khuất phục (Đạo tâm)",
+          "success": {
+            "text": "Mũi đao dẫn đầu gãy gập; thấy khí thế ngươi không hề nao núng, {other} mới vung tay áo cuốn bay lưới vây rồi dẫn ngươi tới một ngôi miếu đá nhỏ ven đường."
+          },
+          "failure": {
+            "text": "Ngươi dính một vết thương ngoài da khi phá lưới, nhưng thái độ không cầu xin giúp ngươi nhận được nụ cười tán thưởng của {other}."
+          }
+        },
+        {
+          "label": "Lợi dụng khe đá hẹp phản đòn hạ gục tên đầu sỏ (Căn cốt)",
+          "success": {
+            "text": "Tên cầm đầu gục xuống trước khi kịp ra lệnh; cả bọn tán loạn bỏ chạy. {other} huýt sáo khen gọn tay, rủ ngươi ghé miếu cổ phía trước nghỉ chân."
+          },
+          "failure": {
+            "text": "Trận đánh tay đôi tiêu hao khá nhiều khí lực, song vòng vây đã tan sạch trước khi trời sập tối."
+          }
+        },
+        {
+          "label": "Quăng túi linh thạch chuộc thân rồi lặng lẽ rút lui",
+          "success": {
+            "text": "{other} lắc đầu thất vọng, vung một đường kiếm đuổi bọn thợ săn rồi một mình cưỡi gió đi mất."
+          }
+        }
+      ]
+    },
+    "st_lht_3": {
+      "title": "Ba Chén Rượu Trước Miếu Không Tên",
+      "text": "Trước ngôi miếu đá không tên phủ lá thu gần {place}, {other} ({other_realm}) lặng lẽ rót ba chén rượu mơ đặt xuống đất. Nàng khẽ kể ba trăm năm trước mình từng bỏ khỏi cuộc huyết thù chi phái vì từ chối giết đám đệ tử bị bắt — và mỗi độ thu sang vẫn rót rượu nhớ những đứa trẻ mồ côi thuở ấy chưa từng sống sót đến Trúc Cơ. Giờ đây, ánh mắt nâu rượu thẫm của nàng nhìn ngươi như người đồng đạo ngang hàng.",
+      "log": "{root} cùng {other} rót rượu trước miếu đá không tên và luận đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Cụng chén cùng nàng dưới ánh tà dương và hẹn đồng hành qua ba cõi (Mị lực)",
+          "success": {
+            "text": "Gió thu thổi tung dải lụa đỏ buộc tóc {other}; nàng cười rực rỡ mà chân thật hơn bao giờ hết, hứa sẽ luôn giữ chỗ bên cạnh trên con đường không trói buộc."
+          },
+          "failure": {
+            "text": "Rượu mơ cay nồng nơi đầu lưỡi, nhưng nỗi lòng ba trăm năm được sẻ chia khiến {other} coi ngươi là người thân hiếm có."
+          }
+        },
+        {
+          "label": "Đặt kèo đánh bay nửa mái ngói quán rượu như Tư Không Hạc Niên từng hẹn (Đạo tâm)",
+          "success": {
+            "text": "{other} cười vang sảng khoái đến rung cả lá thu quanh miếu, vỗ vai nhận lời hẹn ngày so kiếm ngang tầm trên nóc tửu quán."
+          },
+          "failure": {
+            "text": "Nàng trêu mái ngói của ngươi e còn phải tu thêm vài tầng mới chịu nổi gió kiếm, nhưng vẫn hào hứng ghi kèo."
+          }
+        },
+        {
+          "label": "Lắng nghe tâm sự Tiếu Ngạo không vướng bụi trần và giữ chén rượu tiễn biệt",
+          "success": {
+            "text": "Nỗi ưu tư trong lòng tan biến như mây đỏ cuối trời; {other} ném tặng ngươi một khối linh tài hỏa phong rồi cưỡi gió đi xa."
+          }
+        }
+      ]
     }
   }
 }

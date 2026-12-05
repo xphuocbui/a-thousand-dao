@@ -710,14 +710,14 @@ func test_session_apply_ended_guard_query_l10n_pure_peek_and_ratings() -> void:
 	var sig_m2: String = rs.build_sig(p_rec)
 	assert_true(sig_m2 != sig_m1, "build_sig changes when mastery_id changes")
 
-	# cast_ratings.json 1,769/1,769 digest validity under shipped npc_use: true.
+	# cast_ratings.json 1,837/1,837 digest validity under shipped npc_use: true.
 	var shipped := GameData.load_from("res://assets/data")
 	assert_true(DaoDoMastery.npc_use(shipped), "shipped dao_do_masteries.json has npc_use: true")
 	assert_true(RatingService.cast_asset_files(shipped).has(DaoDoMastery.DATA_FILE), "cast_asset_files includes dao_do_masteries while npc_use == true")
 	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "cast_ratings.json asset_digest matches shipped data under npc_use: true")
-	assert_eq(int(pre.get("count", 0)), 1805, "cast_ratings.json count == 1,805")
-	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1805, "cast_ratings.json has 1,805/1,805 entries")
+	assert_eq(int(pre.get("count", 0)), 1837, "cast_ratings.json count == 1,837")
+	assert_eq((pre.get("entries", {}) as Dictionary).size(), 1837, "cast_ratings.json has 1,837/1,837 entries")
 
 	# Verify toggling npc_use -> false in a cloned GameData excludes dao_do_masteries and changes cast_asset_digest.
 	var files_off: Dictionary = shipped.registry.files().duplicate()

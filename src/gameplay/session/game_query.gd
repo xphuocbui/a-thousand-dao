@@ -1642,6 +1642,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 				"id": pid, "cast": str(p.get("cast_key", "")),
 				"sex": "f" if str(src.get("gender", "male")) == "female" else "m",
 				"look": look, "dress": dress, "tier": "high" if ri >= 2 else "low", "alive": true,
+				"realm": ri, "age": int(age_v),
 			},
 		}
 		sort_tuples.append([r, n_v, age_v, pid.length(), pid, row])
@@ -3310,7 +3311,8 @@ static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Di
 	if not sect.is_empty():
 		dress = str(sect.get("key", "")) if str(sect.get("kind", "")) == "great" else "minor_" + str(sect.get("alignment", "trung"))
 	return {"id": str(p.get("id", "")), "cast": str(p.get("cast_key", "")), "sex": "f" if str(p.get("gender", "male")) == "female" else "m",
-		"look": look, "dress": dress, "tier": "high" if ri >= 2 else "low", "alive": bool(p.get("alive", true))}
+		"look": look, "dress": dress, "tier": "high" if ri >= 2 else "low", "alive": bool(p.get("alive", true)),
+		"realm": ri, "age": int(p.get("age", 16))}
 
 
 static func _shown(s: GameSession, p: Dictionary) -> bool:

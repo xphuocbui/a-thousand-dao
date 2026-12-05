@@ -1,0 +1,1321 @@
+{
+  "young_seed": {
+    "person": {
+      "key": "ly_tuyet_ngan",
+      "name": "Lý Tuyết Ngân",
+      "name_han": "李雪銀",
+      "gloss": "Snow Silver — pale frost-silver light on winter reeds",
+      "sex": "F",
+      "born": 1184,
+      "alive": true,
+      "sect": "bang_tam",
+      "rank": "noi_mon",
+      "role": "Youngest inner-gate array apprentice under Tiết Hàn Mai; tends the lower frost-water conduits of the Jade Vessel Array",
+      "realm": "luyen_khi",
+      "stage": 2,
+      "home": 214,
+      "birthplace": 1346,
+      "master": "tiet_han_mai",
+      "traits": {
+        "personality": [
+          "Diligent",
+          "Cautious",
+          "Stubborn"
+        ],
+        "calling": "Formation master",
+        "fate_given": [],
+        "gained": [],
+        "upbringing": "village_born",
+        "talent": [
+          {
+            "id": "keen_soul",
+            "tier": 3
+          },
+          {
+            "id": "steady_heart",
+            "tier": 2
+          }
+        ],
+        "path": [
+          "frost_veined",
+          "array_bound"
+        ],
+        "lifestyle": "calligrapher",
+        "health": [],
+        "coping": "cold_detachment"
+      },
+      "tier": "A",
+      "appearance": "Slight and narrow-wristed, with ice-pale skin chapped only at the left thumb where she tests array stone temperatures bare-handed, and a faint silver-pale crescent mole beneath her outer left eye. She wears the undyed white silk and pale-blue inner sash neatly pinned so no cuff drags in frost-slush, with a crooked silver-inlaid ice-reed hairpin carved by her seal-hunter father tucked behind her left ear.",
+      "wants": "To map and shore up the weakening outer nodes of the Jade Vessel Array before Tiết Hàn Mai runs out of years — and to earn a quiet nod from Sở Hàn Y proving a fisher's daughter from Băng Khổng Thôn belongs beside the Keeper's line.",
+      "secret": "When she presses her bare left thumb to the foundation stone beneath Ngọc Hồ Sơn, she can hear the deep volcanic tremor of Chúc Long Sơn humming through the array; since the winter of 1199 she has been secretly drawing off threads of excess heat into scrap slate talismans at night so Tiết Hàn Mai will not burn away her last lifespan plugging the seam alone. Her flaw is prideful self-reliance: she hides the hairline heat-blisters inside her left sleeve rather than admit fear or ask the seat elders for help."
+    },
+    "cast_builds": {
+      "root": {
+        "elements": {
+          "thuy": 76,
+          "tho": 40
+        },
+        "variants": {
+          "bang": 68
+        }
+      },
+      "archetype": "tran_su",
+      "stage": 2,
+      "main": {
+        "tech": "clear-frost-breath",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "frost-lotus-array-canon",
+          "layer": 2
+        }
+      ],
+      "gear": [
+        {
+          "base": "phi_kiem",
+          "grade": 1,
+          "element": "thuy"
+        },
+        {
+          "base": "kinh",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ],
+      "skills": {
+        "tran_phap": 4
+      },
+      "thien_phu": {
+        "ngo_tinh": 78,
+        "can_cot": 54,
+        "than_hon": 80,
+        "khi_van": 62,
+        "dao_tam": 74,
+        "mi_luc": 58
+      },
+      "tree": {
+        "start": "bang",
+        "targets": [
+          765,
+          768,
+          5227
+        ]
+      },
+      "canonical_dao": "tran_array",
+      "dao_facet": "Hộ Trận (Ward Arrays)",
+      "ways_unlocked": [],
+      "roll_dao_way": false,
+      "scripted_dao": {
+        "way_id": "tran_array",
+        "alpha_way_id": "bang",
+        "facet": "Hộ Trận (Ward Arrays)",
+        "trigger": "on_kd_late_or_na"
+      },
+      "note": "Sixteen-year-old array prodigy: layers clear-frost breathing with early frost-lotus node wards and a plain water-element mirror."
+    },
+    "ties": [
+      {
+        "a": "ly_tuyet_ngan",
+        "b": "tiet_han_mai",
+        "kind": "friend",
+        "s": 65
+      },
+      {
+        "a": "ly_tuyet_ngan",
+        "b": "van_tuyet_khanh",
+        "kind": "rival",
+        "s": 45
+      },
+      {
+        "a": "ly_tuyet_ngan",
+        "b": "so_han_y",
+        "kind": "friend",
+        "s": 35
+      }
+    ],
+    "portraits": {
+      "p0_youth": {
+        "key": "ly_tuyet_ngan",
+        "phase": "p0_youth",
+        "realm": "luyen_khi",
+        "sex": "f",
+        "age": 16,
+        "memorial": null,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "imagined": "At dusk beside an icy drainage conduit beneath Băng Tâm Các, sixteen and guarded, she holds a roughly scratched grey slate array-disc in her chapped left palm and presses her bare thumb to test its warmth.",
+        "subject": "The moment: standing in a dim blue-stone conduit corridor at dusk, she holds up a small round grey slate array-disc with her bare left thumb pressed against its edge and turns a guarded, watchful gaze toward the viewer. Face: a narrow oval East Asian girl's face of sixteen with pale porcelain skin, high delicate cheekbones, clear dark-slate grey eyes steady beyond her years, a straight slim nose, a small composed closed mouth, and a faint tiny silver-pale crescent mole just beneath the outer corner of her LEFT eye; cheeks slightly chapped by glacier wind. Hair: long straight ink-black hair drawn half up into a neat loop at the back of her crown, fastened crookedly behind her LEFT ear with a simple carved silver-inlaid ice-reed hairpin, two fine loose strands framing her temples. Body: slight, slender, narrow-wristed, posture straight and taut against the cold. Clothing: an inner-gate apprentice's simple graceful layered white silk robe with two crisp crossed collars edged in ice blue, the left wide sleeve pinned neatly at the forearm so no cuff drags in frost-slush, a plain pale-blue inner-disciple sash knotted cleanly with a small white jade bead, no embroidery yet except faint frost-fern stitching at the inner wrist. Hands and objects (continuity anchors): narrow pale hands, the tip of her bare left thumb faintly reddened and chapped with tiny hairline frost-and-slate marks; she cradles a palm-sized rough grey slate disc incised with purely geometric concentric array grooves (no writing or letters), while a short plain white-scabbarded sword hangs at her hip. Power: faint, disciplined wisps of pale blue water qi and tiny silver frost motes rise lazily off the slate disc and curl around her bare thumb. Background: damp pale-blue stone conduit arches disappearing into cold mist with a faint distant glow of stored array stones along the floor. Light: cool silvery-blue spirit-light from below and the upper left, catching the silver-inlaid reed hairpin and the mole beneath her left eye. Expression: cautious, diligent, stubbornly self-reliant, eyes calm and unyielding as winter ice."
+      },
+      "p1_prime": {
+        "key": "ly_tuyet_ngan",
+        "phase": "p1_prime",
+        "realm": "ket_dan",
+        "sex": "f",
+        "age": 38,
+        "memorial": null,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "imagined": "At thirty-eight in the deep Jade Vessel Array chamber, now a composed Kết Đan elder, she raises a luminous carved frost-jade seal disc in her left hand as crisp ward lines shimmer through the mist.",
+        "subject": "The moment: standing serene and authoritative inside the deep vaulted chamber of the Jade Vessel Array, she lifts a glowing frost-jade ward disc above her left palm and meets the viewer's gaze with seasoned, quiet resolve. Face: the same narrow oval East Asian face now matured into poised thirty-eight-year-old composure; smooth ice-pale skin, high cheekbones, clear dark-slate grey eyes deeper and steadier with decades of vigil, straight slim nose, calm unhurried lips, and the same tiny silver-pale crescent mole beneath her outer LEFT eye. Hair: glossy ink-black hair swept cleanly into a structured high chignon, pinned on the LEFT side by the same heirloom silver-inlaid ice-reed hairpin now re-bound with a slender frost-silk cord beside a minimal silver-and-white-jade elder comb. Body: slender, upright, carrying the stillness and balanced poise of a seasoned formation master. Clothing: a Kết Đan array keeper's refined layered silk, three crisp crossed collars of white silk and ice blue beneath a translucent pale-blue frost-gauze outer robe that drapes like frozen mist; wide sleeves embroidered precisely along the cuffs with silver snowflakes and array-lattice ferns; a shimmering frost-silk sash hung with a heavy white jade elder seal and silver tassels. Hands and objects (evolved continuity): slender steady hands, a faint pale-silver callous and hairline frost-vein trace still visible along her bare left thumb; hovering an inch above her left palm sits a polished pale frost-jade array seal carved with geometric interlocking rings and no text, while a fine water-silver mirror hangs at her sash. Power: a crisp, disciplined Kết Đan aura of luminous ice-blue qi and fine silver-white geometric array threads rotating slowly around the jade disc and her shoulders. Background: the dim vaulted chamber of Ngọc Hồ Trận with blurred carved ice-stone pillars and soft pulsing blue node lights fading into mist. Light: cool sapphire-and-silver spirit-light from the floating disc illuminating her calm eyes and silver reed hairpin, subtle warm subterranean amber hint far below. Expression: cautious, patient, quietly commanding, the steady gaze of an elder who carries the mountain's weight without speaking of it."
+      },
+      "p2_transcendent": {
+        "key": "ly_tuyet_ngan",
+        "phase": "p2_transcendent",
+        "realm": "nguyen_anh",
+        "sex": "f",
+        "age": 95,
+        "memorial": null,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "imagined": "At ninety-five on the high glacier terrace of Băng Bích Nhai, a transcendent Nguyên Anh Grand Elder, she holds a suspended crystalline Jade Vessel Mandala in stillness while mountain snow turns silently around her.",
+        "subject": "The moment: standing tranquil as an ancient ice peak on the high glacier terrace of Băng Bích Nhai at dawn, she suspends a luminous crystalline array mandala between her fingertips and gazes calmly across at the viewer. Face: ageless, timelessly refined East Asian features preserving the narrow oval face, high cheekbones, straight slim nose, serene closed mouth, and piercing clear dark-slate grey eyes holding a century of mountain stillness, the faint tiny silver-pale crescent mole still resting beneath her outer LEFT eye. Hair: long luminous black hair streaked delicately with pure silver at the temples, drawn high beneath an ornate white-jade and filigree-silver array crown, with the heirloom silver-inlaid ice-reed hairpin unmistakably mounted on the LEFT side as its anchor pin. Body: tall, spare, ethereally upright, untouched by mortal haste. Clothing: a Grand Array Matriarch's majestic layered spirit-silk, flowing undyed snow-white silk under a sweeping translucent ice-blue gauze outer mantle embroidered at the high crossed collars and wide trailing sleeves with intricate silver frost-lotus and eight-fold array geometry; a luminous frost-silk sash bearing a carved white-jade Vessel arbiter seal. Hands and objects (culminated motif): poised pale hands with the faint silver frost-line still marking her left thumb; turning silently above her left fingertips floats an intricate miniature crystalline Jade Vessel array lattice of concentric ice-jade rings and light-threads (purely geometric, no writing). Power: an imposing, tranquil Nguyên Anh aura of pure pale-sapphire frost qi and drifting silver star-motes forming a quiet halo behind her shoulders, snow crystals suspended motionless in the air around her hem. Background: blurred sheer blue glacier spires and distant sunlit cloud seas of Ngọc Hồ Sơn dissolving into radiant morning mist. Light: ethereal dawn moonlight and crisp high-glacier silver light catching her silvered temples, white-jade crown, and the heirloom ice-reed pin. Expression: serene, transcendent, beyond pride or fear, eyes clear as deep lake ice watching over the mountain."
+      }
+    }
+  },
+  "heroine": {
+    "person": {
+      "key": "diep_cam_loan",
+      "name": "Diệp Cẩm Loan",
+      "name_han": "葉錦鸞",
+      "gloss": "Brocade Simurgh — the court bird whose flight keeps order in silk and fire",
+      "sex": "F",
+      "born": 1112,
+      "alive": true,
+      "sect": "phuong_minh",
+      "rank": "chan_truyen",
+      "role": "Envoy-Choreographer of the Hall of Rites and keeper of the southern silk tallies at Phượng Minh Cung",
+      "realm": "ket_dan",
+      "stage": 1,
+      "home": 449,
+      "birthplace": 53,
+      "master": "lien_thieu_nghi",
+      "traits": {
+        "personality": [
+          "Gregarious",
+          "Brave",
+          "Honest"
+        ],
+        "calling": "Diplomat",
+        "fate_given": [],
+        "gained": [
+          "Renowned"
+        ],
+        "upbringing": "merchant_child",
+        "talent": [
+          {
+            "id": "comely",
+            "tier": 2
+          },
+          {
+            "id": "quick_minded",
+            "tier": 2
+          }
+        ],
+        "path": [
+          "fire_tempered"
+        ],
+        "lifestyle": "qin_player",
+        "health": [],
+        "coping": ""
+      },
+      "tier": "A",
+      "appearance": "Tall and gracefully poised, with sun-warmed ivory skin, expressive dark-amber eyes that crinkle slightly before she speaks, and a candid, unhurried smile that refuses to flatter. She wears layered vermilion-and-cream silk robes of Phượng Minh Cung with a gilded simurgh-feather hairpin holding half her glossy black hair loose down her back and a folded crimson-and-gold feather fan tucked cleanly at her sash.",
+      "wants": "To keep Phượng Minh Cung's granaries, music rites, and southern sea lanes strong without surrendering the palace's dignity to the Ash Seat's burn-first pride — and to meet an equal who neither bows to her sect's name nor mistakes her warmth for softness.",
+      "secret": "She has seen the fire-silk threads of the Nest Array beneath Hỏa Ti Trấn fraying faster than Tang Kế Ti admits, and for three years has quietly traded away her own private spirit-stone stipend through Thiều Âm Thị merchants to purchase cold-forged jade stabilizers from northern caravans — commerce the Hall of Righteousness would brand treasonous if exposed."
+    },
+    "cast_builds": {
+      "root": {
+        "elements": {
+          "hoa": 74,
+          "moc": 56
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "five-virtue-phoenix-canon",
+        "layer": 7
+      },
+      "aux": [
+        {
+          "tech": "morning-sun-feather-fan",
+          "layer": 8
+        },
+        {
+          "tech": "shao-remnant-score",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "moc"
+        },
+        {
+          "base": "nhan",
+          "grade": 3,
+          "element": "hoa"
+        }
+      ],
+      "skills": {},
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 64,
+        "than_hon": 74,
+        "khi_van": 68,
+        "dao_tam": 72,
+        "mi_luc": 84
+      },
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2504,
+          2579,
+          2922
+        ]
+      },
+      "canonical_dao": "hoa_lac",
+      "dao_facet": "Hữu Ý (Petals with Intent)",
+      "ways_unlocked": [
+        "hoa_lac"
+      ],
+      "roll_dao_way": false,
+      "note": "Agile mid-Core Formation spell-dancer: weaves Falling Petals intent with crimson feather-fan bursts and Shao chord phrasing."
+    },
+    "dao_way": "hoa_lac",
+    "ties": [
+      {
+        "a": "diep_cam_loan",
+        "b": "lien_thieu_nghi",
+        "kind": "friend",
+        "s": 70
+      },
+      {
+        "a": "diep_cam_loan",
+        "b": "chuc_hieu_nghi",
+        "kind": "friend",
+        "s": 55
+      },
+      {
+        "a": "diep_cam_loan",
+        "b": "su_niem_huynh",
+        "kind": "friend",
+        "s": 45
+      },
+      {
+        "a": "diep_cam_loan",
+        "b": "tang_ke_ti",
+        "kind": "rival",
+        "s": 40
+      }
+    ],
+    "portrait": {
+      "key": "diep_cam_loan",
+      "sex": "f",
+      "age": 34,
+      "memorial": false,
+      "dress": "x:phuong_minh",
+      "style": "xianxia",
+      "imagined": "On the high red-lacquered gallery of Phượng Minh Cung above Hỏa Ti Trấn at dusk, she snaps her crimson-and-gold feather fan half shut over a merchant's jade tally and meets the viewer with a bright, challenging smile.",
+      "subject": "The moment: leaning lightly against a red-lacquered terrace rail above Hỏa Ti Trấn at twilight, she snaps a crimson-and-gold feather fan half shut in her right hand while shielding a pale cold-jade tally piece in her left palm, and looks straight at the viewer with warm, sharp amusement. Face: a striking, expressive East Asian woman's face appearing in her mid-thirties; sun-warmed smooth ivory skin, high graceful cheekbones, lively dark-amber eyes that crinkle subtly with wit and candor, neatly arched brows, a straight refined nose, and a warm, confident mouth curving into an unforced half-smile that keeps its own counsel. Hair: long lustrous ink-black hair swept half up and pinned with an ornate gilded simurgh-feather hairpin trailing a thin vermilion silk tassel, the rest falling cleanly over one shoulder. Body: tall, lithe, poised with a court dancer's natural grace and easy command of space. Clothing: a Phượng Minh Cung true-disciple's splendid layered silk, three crossed collars of cream, flame-gold, and deep vermilion beneath a flowing crimson-and-rose silk outer robe embroidered at the wide cuffs and hem with golden phoenix feathers and drifting falling petals; a deep-vermilion brocade sash hung with a luminous red-jade pendant and a slender silk music-tally cord. Hands and objects: graceful slender hands; her right hand holds a half-folded crimson-and-gold feather fan raised near her shoulder, while her left hand casually closes around a smooth piece of pale northern cold-jade (completely uninscribed, no writing). Power: a vibrant, poised Kết Đan aura of warm ember-gold fire qi and drifting luminous rose-pink petal motes swirling softly around the fan edge and her shoulders. Background: the blurred red-lacquered eaves of Phượng Minh Cung overlooking black volcanic terraces threaded with faint glowing fire-silk lines in twilight mist. Light: warm golden-amber dusk light from the upper left catching her amber eyes and gilded hairpin, cool violet twilight rim along her crimson sleeve. Expression: gregarious, brave, honestly appraising — warm without softness, challenging the viewer to match her stride."
+    },
+    "romance_and_rivalry_hooks": {
+      "internal_tension": "Torn between her genuine pride in Phượng Minh Cung's music, granaries, and benevolent order versus her secret knowledge that the Nest Array is decaying and her elders' pride forbids buying northern cold-jade fixes.",
+      "agency_and_warmth": "Never waits to be rescued; negotiates directly, spars playfully in fan-and-chord duels, and calls out hypocrisy — including the player's — with crisp humor.",
+      "rivalry_hook": "Crosses paths with the player over northern caravan bids at Thiều Âm Thị or during a formal Hall of Rites exchange; respects opponents who beat her cleanly or refuse to use dirty leverage.",
+      "trust_and_dao_lu_hook": "When the player keeps her northern cold-jade trade confidential or helps stabilize a frayed Nest Array tether without claiming credit over her, her formal palace poise drops into candid companionship, opening the path toward a peer-to-peer dao_lu bond built on mutual candor rather than deference."
+    }
+  },
+  "story": {
+    "id": "story_seed_ly_tuyet_ngan_frost_crack",
+    "name": "Mạch Ấm Dưới Ngọc Hồ",
+    "priority": false,
+    "once_per_world": true,
+    "npc_capable": false,
+    "budget_mult": 2.0,
+    "items_max": 2,
+    "timeout_seasons": 24,
+    "start": {
+      "mode": "hook",
+      "hook": "on_arrive",
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "person_alive",
+            "cast_key": "ly_tuyet_ngan",
+            "value": true
+          },
+          {
+            "type": "place_owner",
+            "value": "bang_tam"
+          }
+        ]
+      }
+    },
+    "scopes": {
+      "other": {
+        "mode": "cast_key",
+        "key": "ly_tuyet_ngan"
+      },
+      "sect": {
+        "mode": "named_key",
+        "key": "bang_tam"
+      }
+    },
+    "variables": {
+      "clues": {
+        "init": 0,
+        "min": 0,
+        "max": 4
+      },
+      "bond": {
+        "init": 0,
+        "min": 0,
+        "max": 4
+      }
+    },
+    "stages": [
+      {
+        "id": "s1_frost_watch",
+        "event_id": "st_ltn_1_slate_seam",
+        "conditions": {}
+      },
+      {
+        "id": "s2_node_crack",
+        "event_id": "st_ltn_2_volcano_pulse",
+        "conditions": {
+          "type": "var_cmp",
+          "scope": "story",
+          "var": "clues",
+          "op": ">=",
+          "value": 1
+        }
+      },
+      {
+        "id": "s3_shared_vessel",
+        "event_id": "st_ltn_3a_jade_accord",
+        "conditions": {
+          "type": "any",
+          "items": [
+            {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "ltn.shared_seal_ally"
+            },
+            {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "ltn.debt_owed_stone"
+            }
+          ]
+        },
+        "end": "done"
+      },
+      {
+        "id": "s3_cold_seal",
+        "event_id": "st_ltn_3b_silent_distance",
+        "conditions": {
+          "type": "has_flag",
+          "scope": "world",
+          "flag": "ltn.forced_elder_report"
+        },
+        "end": "done"
+      }
+    ],
+    "fail_flags": [
+      "story_seed_ly_tuyet_ngan_frost_crack.abandoned"
+    ],
+    "required_living_scopes": [
+      "other"
+    ],
+    "on_scope_death": {
+      "other": "fail"
+    },
+    "log_done": "{player} chạm tới mạch ẩn dưới Ngọc Hồ Trận cùng {other}.",
+    "log_failed": "Duyên gặp gỡ giữa {player} và {other} bên rãnh băng Băng Tâm Các dừng lại giữa chừng.",
+    "log_timeout": "Vết rạn dưới rãnh băng Ngọc Hồ khép lại trong im lặng trước khi {player} kịp quay về."
+  },
+  "story_events": [
+    {
+      "id": "st_ltn_1_slate_seam",
+      "kind": "story",
+      "story_id": "story_seed_ly_tuyet_ngan_frost_crack",
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_tuyet_ngan"
+      },
+      "title": "Phiến đá ấm sau rãnh băng",
+      "text": "Lúc chạng vạng bên rãnh dẫn hàn thủy ở {place}, ngươi chợt bắt gặp {other} ({other_realm}) đang quỳ một gối giấu mấy mảnh bùa đá phiến sau khe đá. Đầu ngón tay cái trái để trần của thiếu nữ ửng đỏ vì hơi ấm trái mùa rỉ ra từ mạch núi bên dưới Ngọc Hồ Trận, nhưng nàng vẫn cắn chặt môi không gọi một tiếng nào.",
+      "log": "{root} bắt gặp {other} lén hút hơi ấm dưới rãnh băng tại {place}.",
+      "choices": [
+        {
+          "label": "Lặng lẽ xem nét khắc trên đá phiến để lần ra mạch nhiệt (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận ra các rãnh khắc thô ấy mô phỏng đúng mắt trận ngoài của Ngọc Hồ Trận; {other} khẽ giật mình nhưng thấy ngươi không hô hoán bèn gật đầu thừa nhận.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "clues",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_node_crack"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá phiến vỡ nát trong tay trước khi ngươi đọc trọn nét khắc, song mùi lưu huỳnh thoảng qua đủ chứng minh lời đồn về hỏa mạch dưới băng là thật.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "clues",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_node_crack"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trấn dịu cổ tay nàng bằng chân khí mát rồi hỏi thẳng nguyên do (Đạo tâm)",
+          "tags": [
+            "honest",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Giữ tay áo không run trước hơi lạnh đối đáp, {other} nhìn ngươi hồi lâu rồi khẽ nói: trưởng lão Tiết Hàn Mai không còn nhiều năm tuổi thọ, nàng chỉ muốn gánh bớt một mắt trận.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "clues",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_node_crack"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} rụt tay vào tay áo, đáp khô khốc rằng đệ tử Băng Tâm Các tự lo lấy mắt trận của mình — nhưng ánh mắt nàng thoáng dịu đi đôi phần.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "clues",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_node_crack"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bước lùi vào màn sương, không xen vào bí mật nội môn Băng Tâm Các",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu ánh nhìn lại, để mặc tiếng nước rỉ trong bóng tối cho chính người trong các tự định đoạt.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_seed_ly_tuyet_ngan_frost_crack.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_ltn_2_volcano_pulse",
+      "kind": "story",
+      "story_id": "story_seed_ly_tuyet_ngan_frost_crack",
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_tuyet_ngan"
+      },
+      "title": "Nhịp rung dưới tầng băng thứ ba",
+      "text": "Ba đêm sau tại {place}, lòng đất Chúc Long Sơn khẽ chuyển mình khiến vòng băng phụ của Ngọc Hồ Trận nứt một đường mảnh bằng sợi tóc. Đúng lúc các trưởng lão đều đang hội ở chính điện, {other} đứng một mình giữa làn hơi ấm bốc lên, không dám đốt lửa truyền tin vì cấm lệ của các.",
+      "log": "{root} cùng {other} đối mặt vết nứt nhỏ dưới Ngọc Hồ Trận tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa thần hồn dẫn băng khí cùng nàng khóa lại mắt trận đang rung (Thần hồn)",
+          "tags": [
+            "loyal",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Hai luồng thần thức bắt nhịp chuẩn xác từng khắc; vết nứt khép lại trong tiếng băng kết giòn tan, để lại trên phiến đá một dấu ấn kép không lời.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.shared_seal_ally"
+              },
+              {
+                "type": "tie_add",
+                "npc": "event_npc",
+                "kind": "friend",
+                "delta": 20
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shared_vessel"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Luồng khí dội ngược làm cả hai tê buốt kinh mạch, nhưng vừa đủ giữ mắt trận không vỡ toác trước khi hơi nóng lắng xuống.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.shared_seal_ally"
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shared_vessel"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bỏ 35 linh thạch mua hàn ngọc tán lực để nàng tự tay đóng trận",
+          "tags": [
+            "generous",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -35,
+              "source": "stash"
+            }
+          ],
+          "success": {
+            "text": "Viên hàn ngọc hút gọn luồng nhiệt dư; {other} siết chặt mảnh ngọc còn lại trong tay áo, ghi nhớ món nợ ân tình này.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.debt_owed_stone"
+              },
+              {
+                "type": "tie_add",
+                "npc": "event_npc",
+                "kind": "debt",
+                "delta": 25
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shared_vessel"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ép cứng vết nứt bằng hàn lực rồi buộc nàng bẩm báo ngay lên trưởng lão (Căn cốt)",
+          "tags": [
+            "just",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Vết nứt bị áp chết dưới tầng băng dày, nhưng ánh mắt {other} lạnh hẳn đi: nàng hiểu sự ngay thẳng của ngươi cũng là lời phủ nhận năng lực của nàng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.forced_elder_report"
+              },
+              {
+                "type": "tie_add",
+                "npc": "event_npc",
+                "kind": "rival",
+                "delta": 15
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_cold_seal"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Băng lực thô bạo làm mép đá rạn thêm một đường nhỏ trước khi tắt hẳn; {other} không nói một lời, tự mình thu hết mảnh vỡ chuẩn bị lên điện chịu phạt.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.forced_elder_report"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_cold_seal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ rút lui khỏi rãnh trận, không gánh họa ngầm",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không muốn dính líu tới hỏa mạch dưới băng nên quay bước rời khỏi đường hầm.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_seed_ly_tuyet_ngan_frost_crack.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_ltn_3a_jade_accord",
+      "kind": "story",
+      "story_id": "story_seed_ly_tuyet_ngan_frost_crack",
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_tuyet_ngan"
+      },
+      "title": "Ước hẹn bình minh trên băng đài",
+      "text": "Trước bình minh trên hiên đá gần {place}, {other} ({other_realm}) đứng chờ bên lan can tuyết, cây trâm lau băng khảm bạc cài gọn sau tai trái. Nhờ mắt trận được giữ yên đúng lúc, Tiết Hàn Mai đã cho phép nàng chép trọn đồ phổ ngoài của Ngọc Hồ Trận.",
+      "log": "{root} cùng {other} kết thành ước hẹn bên băng đài tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng nàng đối chiếu đường vân hộ trận để ngộ thêm chân ý",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn cách {other} vẽ nét trận không một đường thừa, tâm cảnh ngươi lắng lại như mặt hồ đóng băng; tu vi và đạo đồ cùng mở ra một tia sáng mới.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.mentor_accord"
+              },
+              {
+                "type": "tu_vi",
+                "amount": 120
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận khối hàn tinh khoáng nàng giữ riêng làm tín vật tương phùng",
+          "tags": [
+            "pragmatic",
+            "generous"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} trao khối tinh khoáng lạnh buốt từ mạch Băng Khổng Thôn và hẹn ngày nàng Trúc Cơ sẽ lại mời ngươi luận trận.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.mentor_accord"
+              },
+              {
+                "type": "material",
+                "rarity_max": 3,
+                "element": "thuy"
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_ltn_3b_silent_distance",
+      "kind": "story",
+      "story_id": "story_seed_ly_tuyet_ngan_frost_crack",
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_tuyet_ngan"
+      },
+      "title": "Khoảng lặng sau tấm đồng niêm phong",
+      "text": "Ngoài hành lang phủ sương ở {place}, rãnh trận dưới đất đã bị các trưởng lão đóng nẹp đồng nặng trịch. {other} đứng thẳng lưng, giấu kín ngón tay cái trái trong tay áo trắng; nàng thi lễ đúng mực Băng Tâm Các, cảm tạ ngươi đã ép chuyện ra ánh sáng — dù ánh mắt không còn chút ấm áp nào.",
+      "log": "{root} chứng kiến {other} thu mình sau khi mắt trận bị nẹp đồng phong tỏa tại {place}.",
+      "choices": [
+        {
+          "label": "Thẳng thắn khuyên nàng đừng tự dồn mình vào đường cùng vì lòng tự tôn (Đạo tâm)",
+          "tags": [
+            "honest",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "{other} im lặng hồi lâu rồi khẽ đáp rằng lời ngươi đúng, nhưng từ nay đường nàng đi phải do tự tay nàng giữ; oán khí lắng thành sự kiêng nể lạnh lùng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.guarded_pride"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Câu nói vừa dứt, {other} chỉ khẽ gật đầu đúng lễ nghi rồi quay lưng bước vào màn tuyết dày đặc.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.guarded_pride"
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận lại phần lễ vật bồi tạ đúng quy củ và rời bước",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận túi linh thạch tạ lễ từ Băng Tâm Các; từ đó về sau, {other} tự nhủ sẽ không bao giờ mượn đến tay người ngoài thêm một lần nào nữa.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ltn.guarded_pride"
+              },
+              {
+                "type": "linh_thach",
+                "amount": 60,
+                "source": "sect"
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "scripted_world_events": [
+    {
+      "id": "swe_ltn_1206_foundation_frost",
+      "year": 1206,
+      "season": 3,
+      "tier": "annal",
+      "kind": "breakthrough",
+      "people": [
+        "ly_tuyet_ngan",
+        "tiet_han_mai"
+      ],
+      "sects": [
+        "bang_tam"
+      ],
+      "place": 214,
+      "branches": [
+        {
+          "branch_id": "harmonized_foundation",
+          "requires_flags": [
+            "ltn.mentor_accord"
+          ],
+          "forbidden_flags": [
+            "ltn.guarded_pride"
+          ],
+          "effects": {
+            "person": "ly_tuyet_ngan",
+            "realm": "truc_co",
+            "stage": 0,
+            "grant_traits": [
+              "perfect_foundation"
+            ],
+            "grant_artifact": {
+              "name": "Băng Tiết Hộ Trận Ấn",
+              "name_en": "Frost-Reed Ward Seal",
+              "base": "an",
+              "grade": 2,
+              "element": "bang"
+            },
+            "relocate_place": 214,
+            "set_world_flags": [
+              "ltn.truc_co_perfect_1206"
+            ],
+            "newsworthy": true
+          },
+          "text_vi": "Đông chí năm 1206, dưới sự chứng kiến của trưởng lão Tiết Hàn Mai tại Ngọc Hồ Sơn, đệ tử nội môn Lý Tuyết Ngân dẫn tĩnh thủy quy băng mà thành Trúc Cơ thượng phẩm, dung hợp mạch nhiệt ẩn dưới Ngọc Hồ Trận vào ấn hộ trận Băng Tiết mới đúc.",
+          "text_en": "At the winter solstice of 1206 on Ngọc Hồ Mountain, under elder Tiết Hàn Mai's watch, inner disciple Lý Tuyết Ngân guides still water into crystal frost to achieve a flawless Foundation Establishment, folding the subtle heat beneath the Jade Vessel Array into a newly forged Frost-Reed Ward Seal."
+        },
+        {
+          "branch_id": "solitary_scarred_foundation",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ltn.mentor_accord"
+          ],
+          "effects": {
+            "person": "ly_tuyet_ngan",
+            "realm": "truc_co",
+            "stage": 0,
+            "grant_traits": [
+              "meridian_scar"
+            ],
+            "relocate_place": 209,
+            "set_world_flags": [
+              "ltn.truc_co_scarred_1206"
+            ],
+            "newsworthy": true
+          },
+          "text_vi": "Đông chí năm 1206, Lý Tuyết Ngân một mình cưỡng ép xung quan trong cơn bão tuyết để bước vào Trúc Cơ, kinh mạch tay trái bị hàn khí phản phệ lưu lại vết sẹo ngầm; ngay mùa xuân sau nàng xin chuyển lên trấn giữ Băng Phách Mạch trong cô tịch.",
+          "text_en": "At the winter solstice of 1206, Lý Tuyết Ngân forces her Foundation breakthrough alone through a howling blizzard; frost recoil scars her left meridian, and by the following spring she requests reassignment to keep solitary watch over the Ice Soul Vein."
+        }
+      ]
+    },
+    {
+      "id": "swe_ltn_1222_vessel_heir",
+      "year": 1222,
+      "season": 0,
+      "tier": "landmark",
+      "kind": "breakthrough",
+      "people": [
+        "ly_tuyet_ngan",
+        "so_ngoc_ho",
+        "van_tuyet_khanh"
+      ],
+      "sects": [
+        "bang_tam"
+      ],
+      "place": 214,
+      "branches": [
+        {
+          "branch_id": "vessel_guardian_ascension",
+          "requires_flags": [
+            "ltn.truc_co_perfect_1206"
+          ],
+          "forbidden_flags": [
+            "ltn.guarded_pride"
+          ],
+          "effects": {
+            "person": "ly_tuyet_ngan",
+            "realm": "ket_dan",
+            "stage": 0,
+            "rank": "truong_lao",
+            "awaken_dao_way": "tran_array",
+            "relocate_place": 214,
+            "set_world_flags": [
+              "ltn.vessel_guardian_1222"
+            ],
+            "newsworthy": true
+          },
+          "text_vi": "Mùa xuân năm 1222, Lý Tuyết Ngân ngưng tụ Kim Đan thanh khiết tại Băng Tâm Các, thức tỉnh Trận Đạo và chính thức tiếp nhận trọng trách trưởng lão giữ Ngọc Hồ Trận thay cho vị sư phụ đã bế quan lâu năm; thiệp mời luận trận của các được gửi đi khắp phương bắc, nhắc riêng tên cố nhân năm 1200.",
+          "text_en": "In the spring of 1222, Lý Tuyết Ngân condenses a crystalline Golden Core at Băng Tâm Các, awakens the Way of Arrays, and formally assumes the elder's seat guarding the Jade Vessel Array in place of her secluded master; the Pavilion's array-debate invitations travel across the north, bearing a quiet postscript for an old companion from the year 1200."
+        },
+        {
+          "branch_id": "solitary_cliff_watcher",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "ltn.truc_co_perfect_1206"
+          ],
+          "effects": {
+            "person": "ly_tuyet_ngan",
+            "realm": "ket_dan",
+            "stage": 0,
+            "rank": "chan_truyen",
+            "awaken_dao_way": "bang",
+            "grant_artifact": {
+              "name": "Cô Tích Hàn Lệnh",
+              "name_en": "Solitary Frost Tally",
+              "base": "phu",
+              "grade": 3,
+              "element": "bang"
+            },
+            "relocate_place": 1393,
+            "set_world_flags": [
+              "ltn.solitary_seal_1222"
+            ],
+            "newsworthy": true
+          },
+          "text_vi": "Mùa xuân năm 1222, giữa một đợt địa chấn nhẹ dưới chân Chúc Long Sơn, Lý Tuyết Ngân kết thành Hàn Đan sắc lạnh và thức tỉnh Băng Đạo; nàng không nhận chức vụ tại chính điện mà dời động phủ lên Băng Bích Nhai, rèn Cô Tích Hàn Lệnh để độc lập trấn giữ tầng băng sâu không tiếp khách ngoài.",
+          "text_en": "In the spring of 1222, amidst a subtle tremor beneath Chúc Long Mountain, Lý Tuyết Ngân forms a razor-cold Golden Core and awakens the Way of Ice; declining a hall post at the main seat, she relocates her abode to Ice Wall Cliff and forges the Solitary Frost Tally to guard the deep glacier alone against all outsiders."
+        }
+      ]
+    }
+  ],
+  "l10n_en": {
+    "world_history": {
+      "person.ly_tuyet_ngan": {
+        "name": "Lý Tuyết Ngân",
+        "name_han": "李雪銀",
+        "gloss": "Snow Silver — pale frost-silver light on winter reeds",
+        "role": "Youngest inner-gate array apprentice under Tiết Hàn Mai; tends the lower frost-water conduits of the Jade Vessel Array",
+        "appearance": "Slight and narrow-wristed, with ice-pale skin chapped only at the left thumb where she tests array stone temperatures bare-handed, and a faint silver-pale crescent mole beneath her outer left eye. She wears the undyed white silk and pale-blue inner sash neatly pinned so no cuff drags in frost-slush, with a crooked silver-inlaid ice-reed hairpin carved by her seal-hunter father tucked behind her left ear.",
+        "wants": "To map and shore up the weakening outer nodes of the Jade Vessel Array before Tiết Hàn Mai runs out of years — and to earn a quiet nod from Sở Hàn Y proving a fisher's daughter from Băng Khổng Thôn belongs beside the Keeper's line.",
+        "secret": "When she presses her bare left thumb to the foundation stone beneath Ngọc Hồ Sơn, she can hear the deep volcanic tremor of Chúc Long Sơn humming through the array; since the winter of 1199 she has been secretly drawing off threads of excess heat into scrap slate talismans at night so Tiết Hàn Mai will not burn away her last lifespan plugging the seam alone. Her flaw is prideful self-reliance: she hides the hairline heat-blisters inside her left sleeve rather than admit fear or ask the seat elders for help."
+      },
+      "person.diep_cam_loan": {
+        "name": "Diệp Cẩm Loan",
+        "name_han": "葉錦鸞",
+        "gloss": "Brocade Simurgh — the court bird whose flight keeps order in silk and fire",
+        "role": "Envoy-Choreographer of the Hall of Rites and keeper of the southern silk tallies at Phượng Minh Cung",
+        "appearance": "Tall and gracefully poised, with sun-warmed ivory skin, expressive dark-amber eyes that crinkle slightly before she speaks, and a candid, unhurried smile that refuses to flatter. She wears layered vermilion-and-cream silk robes of Phượng Minh Cung with a gilded simurgh-feather hairpin holding half her glossy black hair loose down her back and a folded crimson-and-gold feather fan tucked cleanly at her sash.",
+        "wants": "To keep Phượng Minh Cung's granaries, music rites, and southern sea lanes strong without surrendering the palace's dignity to the Ash Seat's burn-first pride — and to meet an equal who neither bows to her sect's name nor mistakes her warmth for softness.",
+        "secret": "She has seen the fire-silk threads of the Nest Array beneath Hỏa Ti Trấn fraying faster than Tang Kế Ti admits, and for three years has quietly traded away her own private spirit-stone stipend through Thiều Âm Thị merchants to purchase cold-forged jade stabilizers from northern caravans — commerce the Hall of Righteousness would brand treasonous if exposed."
+      },
+      "swe_ltn_1206_foundation_frost.harmonized_foundation": {
+        "text": "At the winter solstice of 1206 on Ngọc Hồ Mountain, under elder Tiết Hàn Mai's watch, inner disciple Lý Tuyết Ngân guides still water into crystal frost to achieve a flawless Foundation Establishment, folding the subtle heat beneath the Jade Vessel Array into a newly forged Frost-Reed Ward Seal."
+      },
+      "swe_ltn_1206_foundation_frost.solitary_scarred_foundation": {
+        "text": "At the winter solstice of 1206, Lý Tuyết Ngân forces her Foundation breakthrough alone through a howling blizzard; frost recoil scars her left meridian, and by the following spring she requests reassignment to keep solitary watch over the Ice Soul Vein."
+      },
+      "swe_ltn_1222_vessel_heir.vessel_guardian_ascension": {
+        "text": "In the spring of 1222, Lý Tuyết Ngân condenses a crystalline Golden Core at Băng Tâm Các, awakens the Way of Arrays, and formally assumes the elder's seat guarding the Jade Vessel Array in place of her secluded master; the Pavilion's array-debate invitations travel across the north, bearing a quiet postscript for an old companion from the year 1200."
+      },
+      "swe_ltn_1222_vessel_heir.solitary_cliff_watcher": {
+        "text": "In the spring of 1222, amidst a subtle tremor beneath Chúc Long Mountain, Lý Tuyết Ngân forms a razor-cold Golden Core and awakens the Way of Ice; declining a hall post at the main seat, she relocates her abode to Ice Wall Cliff and forges the Solitary Frost Tally to guard the deep glacier alone against all outsiders."
+      }
+    },
+    "events_stories": {
+      "story_seed_ly_tuyet_ngan_frost_crack": {
+        "name": "The Warm Seam Beneath Ngọc Hồ",
+        "log_done": "{player} uncovered and settled the hidden seam beneath the Jade Vessel Array alongside {other}.",
+        "log_failed": "{player}'s path parted from {other} beside the ice conduits of Băng Tâm Các.",
+        "log_timeout": "The hairline seam beneath Ngọc Hồ's ice conduits closed in silence before {player} returned."
+      },
+      "st_ltn_1_slate_seam": {
+        "title": "A Warm Slate Behind the Frost Drain",
+        "text": "At dusk beside the cold-water conduit at {place}, you catch {other} ({other_realm}) kneeling on one knee to hide several slate talismans behind a stone seam. Her bare left thumb is flushed red from unseasonable warmth seeping up beneath the Jade Vessel Array, yet she bites her lip and calls for no one.",
+        "log": "{root} found {other} secretly drawing off stray warmth beneath the frost drain at {place}.",
+        "choices": [
+          {
+            "label": "Trace the heat vein from the carved slate grooves (Comprehension)",
+            "success": "You recognize the rough grooves as a scale sketch of the Jade Vessel Array's outer nodes; {other} flinches, then nods silently when you raise no alarm.",
+            "failure": "The slate cracks in your fingers before you finish reading it, though the faint sulfur scent confirms the rumors of fire beneath the ice."
+          },
+          {
+            "label": "Soothe her wrist with cool qi and ask why she works alone (Dao Heart)",
+            "success": "Steadying her sleeve against the chill, {other} studies your eyes before admitting that elder Tiết Hàn Mai has few years left, and she only meant to shoulder one node.",
+            "failure": "{other} pulls her wrist back into her sleeve, answering curtly that Pavilion disciples tend their own arrays — though the tightness around her eyes softens."
+          },
+          {
+            "label": "Step back into the mist and leave Băng Tâm Các's inner secrets alone",
+            "success": "You avert your gaze, leaving the murmur of thawing water in the dark to those who wear the white robe."
+          }
+        ]
+      },
+      "st_ltn_2_volcano_pulse": {
+        "title": "Tremor Under the Third Ice Ring",
+        "text": "Three nights later at {place}, Chúc Long Mountain shifts subtly beneath the glacier, splitting a hair-thin crack along an auxiliary ring of the Jade Vessel Array. With the elders gathered in the main hall, {other} stands alone over rising steam, unable to light a signal flame under Pavilion taboo.",
+        "log": "{root} and {other} confronted the hair-thin fracture beneath the Jade Vessel Array at {place}.",
+        "choices": [
+          {
+            "label": "Lock the trembling node together with frost-qi (Spiritual Sense)",
+            "success": "Your two currents lock in clean cadence; the fracture snaps shut in crisp frost, leaving a quiet twin mark upon the foundation stone.",
+            "failure": "Backlash numbs both your meridians, yet buys just enough stillness for the seam to hold until the heat subsides."
+          },
+          {
+            "label": "Spend 35 Spirit Stones on a cold-jade sink so she can seal the node herself",
+            "success": "The cold-jade drinks the excess heat clean; {other} clasps the remaining shard inside her sleeve, remembering the debt."
+          },
+          {
+            "label": "Clamp the seam with frost and force an elder report (Physique)",
+            "success": "Thick ice smothers the seam, yet {other}'s gaze turns distant: she knows your blunt honesty was also a verdict on her insufficiency.",
+            "failure": "Rough frost widens a chip along the stone rim before the leak stills; {other} gathers the splinters in silence to face the hall's judgment."
+          },
+          {
+            "label": "Withdraw quietly from the conduit and avoid the subterranean peril",
+            "success": "Unwilling to meddle with the fire vein beneath the glacier, you turn back into the cold corridor."
+          }
+        ]
+      },
+      "st_ltn_3a_jade_accord": {
+        "title": "Dawn Accord on the Ice Terrace",
+        "text": "Before sunrise on the stone terrace near {place}, {other} ({other_realm}) waits beside the snow rail with her silver-inlaid ice-reed hairpin tucked neatly behind her left ear. With the outer node stabilized, elder Tiết Hàn Mai has granted her leave to copy the outer array diagrams.",
+        "log": "{root} sealed a quiet accord with {other} on the dawn terrace at {place}.",
+        "choices": [
+          {
+            "label": "Compare ward geometry with her until dawn to sharpen your own comprehension",
+            "success": "Watching {other} trace each array line without a wasted stroke stills your mind like frozen lake-water; your cultivation and Dao path brighten together."
+          },
+          {
+            "label": "Accept the frost-crystal ore she kept aside as a token of future meeting",
+            "success": "{other} presses a chilled ore crystal from Ice-Hole Village into your palm and promises an array match when she reaches Foundation Establishment."
+          }
+        ]
+      },
+      "st_ltn_3b_silent_distance": {
+        "title": "Silence Behind the Bronze Clamps",
+        "text": "In the mist-chilled corridor at {place}, heavy bronze braces now pin the conduit floor shut. {other} stands straight-backed with her left thumb hidden inside her white sleeve; she bows with flawless Pavilion courtesy to thank you for forcing the fault into the open — though no warmth remains in her eyes.",
+        "log": "{root} watched {other} draw inward after the bronze clamps sealed the seam at {place}.",
+        "choices": [
+          {
+            "label": "Advise her candidly not to trap herself behind solitary pride (Dao Heart)",
+            "success": "{other} stays silent a long breath before conceding your words are fair — yet from this day on, the road she walks must be held by her own hand alone.",
+            "failure": "Before your last word fades, {other} inclines her head in rigid etiquette and walks out into the driving snow."
+          },
+          {
+            "label": "Accept the Pavilion's formal compensation and take your leave",
+            "success": "You accept the sealed pouch of Spirit Stones in proper form; thereafter, {other} vows never to lean on an outsider's hand again."
+          }
+        ]
+      }
+    }
+  },
+  "l10n_vi": {
+    "world_history": {
+      "person.ly_tuyet_ngan": {
+        "name": "Lý Tuyết Ngân",
+        "name_han": "李雪銀",
+        "gloss": "Tuyết Ngân — ánh bạc tuyết lạnh trên lau sậy mùa đông",
+        "role": "Đệ tử nội môn trẻ nhất học trận pháp dưới trướng Tiết Hàn Mai; trông coi các rãnh dẫn hàn thủy tầng dưới của Ngọc Hồ Trận",
+        "appearance": "Dáng người mảnh, cổ tay nhỏ, da trắng lạnh như băng chỉ hơi nứt nẻ ở đầu ngón tay cái trái vì hay chạm đá trận bằng tay trần, dưới đuôi mắt trái có một nốt ruồi nhỏ nhạt màu trăng khuyết. Nàng mặc áo lụa trắng không nhuộm và dải lưng xanh nhạt của đệ tử nội môn, ống tay trái ghim gọn để khỏi quệt vào bùn băng, sau tai trái cài hơi nghiêng cây trâm lau băng khảm bạc do người cha thợ săn hải cẩu đẽo tặng.",
+        "wants": "Đo vẽ và gia cố các mắt trận ngoài đang yếu dần của Ngọc Hồ Trận trước khi Tiết Hàn Mai cạn kiệt thọ nguyên — và nhận được một cái gật đầu lặng lẽ của Sở Hàn Y chứng tỏ con gái làng chài Băng Khổng Thôn xứng đứng cạnh dòng chính của Các.",
+        "secret": "Mỗi khi áp ngón cái trái trần vào đá nền dưới Ngọc Hồ Sơn, nàng nghe được tiếng rền ngầm của Chúc Long Sơn vọng qua thân trận; từ mùa đông năm 1199 nàng lén rút từng sợi nhiệt dư vào các phiến bùa đá vụn ban đêm để Tiết Hàn Mai không phải đốt cạn những năm cuối đời vá trận một mình. Điểm yếu của nàng là lòng tự trọng cố chấp: nàng giấu kín vết rộp nóng mảnh như sợi chỉ trong tay áo trái chứ nhất quyết không mở lời cầu viện các trưởng lão."
+      },
+      "person.diep_cam_loan": {
+        "name": "Diệp Cẩm Loan",
+        "name_han": "葉錦鸞",
+        "gloss": "Cẩm Loan — chim loan dệt gấm giữ nhịp lễ nhạc giữa lụa và lửa",
+        "role": "Sứ giả kiêm chưởng lễ của Lễ Đường và người giữ sổ lụa phương nam tại Phượng Minh Cung",
+        "appearance": "Cao ráo và uyển chuyển, làn da ngà ấm nắng, đôi mắt hổ phách ánh lên nét tinh anh hơi nheo lại trước khi cất lời cùng nụ cười điềm tĩnh không nịnh bợ. Nàng khoác y phục lụa chu sa xen kem nhiều lớp của Phượng Minh Cung, một nửa mái tóc đen óng thả dọc lưng được cài bằng trâm lông chim loan mạ vàng, bên hông giắt chiếc quạt lông đỏ viền vàng gấp gọn.",
+        "wants": "Giữ vững kho lương, lễ nhạc và các tuyến biển phương nam của Phượng Minh Cung mà không phải cúi đầu trước kiêu ngạo hiếu chiến của Tro Tọa — và gặp được một người ngang hàng không quỳ gối trước danh tiếng tông môn cũng chẳng nhầm sự ấm áp của nàng thành mềm yếu.",
+        "secret": "Nàng đã nhận ra các sợi hỏa ti của Phượng Sào Trận dưới Hỏa Ti Trấn đang sờn nhanh hơn lời Tang Kế Ti thừa nhận, và suốt ba năm nay âm thầm lấy bổng lộc linh thạch riêng mua hàn ngọc ổn định trận từ các đoàn buôn phương bắc qua chợ Thiều Âm Thị — điều mà Nghĩa Đường sẽ khép vào tội thông thương với phương bắc nếu bị phanh phui."
+      },
+      "swe_ltn_1206_foundation_frost.harmonized_foundation": {
+        "text": "Đông chí năm 1206, dưới sự chứng kiến của trưởng lão Tiết Hàn Mai tại Ngọc Hồ Sơn, đệ tử nội môn Lý Tuyết Ngân dẫn tĩnh thủy quy băng mà thành Trúc Cơ thượng phẩm, dung hợp mạch nhiệt ẩn dưới Ngọc Hồ Trận vào ấn hộ trận Băng Tiết mới đúc."
+      },
+      "swe_ltn_1206_foundation_frost.solitary_scarred_foundation": {
+        "text": "Đông chí năm 1206, Lý Tuyết Ngân một mình cưỡng ép xung quan trong cơn bão tuyết để bước vào Trúc Cơ, kinh mạch tay trái bị hàn khí phản phệ lưu lại vết sẹo ngầm; ngay mùa xuân sau nàng xin chuyển lên trấn giữ Băng Phách Mạch trong cô tịch."
+      },
+      "swe_ltn_1222_vessel_heir.vessel_guardian_ascension": {
+        "text": "Mùa xuân năm 1222, Lý Tuyết Ngân ngưng tụ Kim Đan thanh khiết tại Băng Tâm Các, thức tỉnh Trận Đạo và chính thức tiếp nhận trọng trách trưởng lão giữ Ngọc Hồ Trận thay cho vị sư phụ đã bế quan lâu năm; thiệp mời luận trận của các được gửi đi khắp phương bắc, nhắc riêng tên cố nhân năm 1200."
+      },
+      "swe_ltn_1222_vessel_heir.solitary_cliff_watcher": {
+        "text": "Mùa xuân năm 1222, giữa một đợt địa chấn nhẹ dưới chân Chúc Long Sơn, Lý Tuyết Ngân kết thành Hàn Đan sắc lạnh và thức tỉnh Băng Đạo; nàng không nhận chức vụ tại chính điện mà dời động phủ lên Băng Bích Nhai, rèn Cô Tích Hàn Lệnh để độc lập trấn giữ tầng băng sâu không tiếp khách ngoài."
+      }
+    },
+    "events_stories": {
+      "story_seed_ly_tuyet_ngan_frost_crack": {
+        "name": "Mạch Ấm Dưới Ngọc Hồ",
+        "log_done": "{player} chạm tới mạch ẩn dưới Ngọc Hồ Trận cùng {other}.",
+        "log_failed": "Duyên gặp gỡ giữa {player} và {other} bên rãnh băng Băng Tâm Các dừng lại giữa chừng.",
+        "log_timeout": "Vết rạn dưới rãnh băng Ngọc Hồ khép lại trong im lặng trước khi {player} kịp quay về."
+      },
+      "st_ltn_1_slate_seam": {
+        "title": "Phiến đá ấm sau rãnh băng",
+        "text": "Lúc chạng vạng bên rãnh dẫn hàn thủy ở {place}, ngươi chợt bắt gặp {other} ({other_realm}) đang quỳ một gối giấu mấy mảnh bùa đá phiến sau khe đá. Đầu ngón tay cái trái để trần của thiếu nữ ửng đỏ vì hơi ấm trái mùa rỉ ra từ mạch núi bên dưới Ngọc Hồ Trận, nhưng nàng vẫn cắn chặt môi không gọi một tiếng nào.",
+        "log": "{root} bắt gặp {other} lén hút hơi ấm dưới rãnh băng tại {place}.",
+        "choices": [
+          {
+            "label": "Lặng lẽ xem nét khắc trên đá phiến để lần ra mạch nhiệt (Ngộ tính)",
+            "success": "Ngươi nhận ra các rãnh khắc thô ấy mô phỏng đúng mắt trận ngoài của Ngọc Hồ Trận; {other} khẽ giật mình nhưng thấy ngươi không hô hoán bèn gật đầu thừa nhận.",
+            "failure": "Đá phiến vỡ nát trong tay trước khi ngươi đọc trọn nét khắc, song mùi lưu huỳnh thoảng qua đủ chứng minh lời đồn về hỏa mạch dưới băng là thật."
+          },
+          {
+            "label": "Trấn dịu cổ tay nàng bằng chân khí mát rồi hỏi thẳng nguyên do (Đạo tâm)",
+            "success": "Giữ tay áo không run trước hơi lạnh đối đáp, {other} nhìn ngươi hồi lâu rồi khẽ nói: trưởng lão Tiết Hàn Mai không còn nhiều năm tuổi thọ, nàng chỉ muốn gánh bớt một mắt trận.",
+            "failure": "{other} rụt tay vào tay áo, đáp khô khốc rằng đệ tử Băng Tâm Các tự lo lấy mắt trận của mình — nhưng ánh mắt nàng thoáng dịu đi đôi phần."
+          },
+          {
+            "label": "Bước lùi vào màn sương, không xen vào bí mật nội môn Băng Tâm Các",
+            "success": "Ngươi thu ánh nhìn lại, để mặc tiếng nước rỉ trong bóng tối cho chính người trong các tự định đoạt."
+          }
+        ]
+      },
+      "st_ltn_2_volcano_pulse": {
+        "title": "Nhịp rung dưới tầng băng thứ ba",
+        "text": "Ba đêm sau tại {place}, lòng đất Chúc Long Sơn khẽ chuyển mình khiến vòng băng phụ của Ngọc Hồ Trận nứt một đường mảnh bằng sợi tóc. Đúng lúc các trưởng lão đều đang hội ở chính điện, {other} đứng một mình giữa làn hơi ấm bốc lên, không dám đốt lửa truyền tin vì cấm lệ của các.",
+        "log": "{root} cùng {other} đối mặt vết nứt nhỏ dưới Ngọc Hồ Trận tại {place}.",
+        "choices": [
+          {
+            "label": "Hòa thần hồn dẫn băng khí cùng nàng khóa lại mắt trận đang rung (Thần hồn)",
+            "success": "Hai luồng thần thức bắt nhịp chuẩn xác từng khắc; vết nứt khép lại trong tiếng băng kết giòn tan, để lại trên phiến đá một dấu ấn kép không lời.",
+            "failure": "Luồng khí dội ngược làm cả hai tê buốt kinh mạch, nhưng vừa đủ giữ mắt trận không vỡ toác trước khi hơi nóng lắng xuống."
+          },
+          {
+            "label": "Bỏ 35 linh thạch mua hàn ngọc tán lực để nàng tự tay đóng trận",
+            "success": "Viên hàn ngọc hút gọn luồng nhiệt dư; {other} siết chặt mảnh ngọc còn lại trong tay áo, ghi nhớ món nợ ân tình này."
+          },
+          {
+            "label": "Ép cứng vết nứt bằng hàn lực rồi buộc nàng bẩm báo ngay lên trưởng lão (Căn cốt)",
+            "success": "Vết nứt bị áp chết dưới tầng băng dày, nhưng ánh mắt {other} lạnh hẳn đi: nàng hiểu sự ngay thẳng của ngươi cũng là lời phủ nhận năng lực của nàng.",
+            "failure": "Băng lực thô bạo làm mép đá rạn thêm một đường nhỏ trước khi tắt hẳn; {other} không nói một lời, tự mình thu hết mảnh vỡ chuẩn bị lên điện chịu phạt."
+          },
+          {
+            "label": "Lặng lẽ rút lui khỏi rãnh trận, không gánh họa ngầm",
+            "success": "Ngươi không muốn dính líu tới hỏa mạch dưới băng nên quay bước rời khỏi đường hầm."
+          }
+        ]
+      },
+      "st_ltn_3a_jade_accord": {
+        "title": "Ước hẹn bình minh trên băng đài",
+        "text": "Trước bình minh trên hiên đá gần {place}, {other} ({other_realm}) đứng chờ bên lan can tuyết, cây trâm lau băng khảm bạc cài gọn sau tai trái. Nhờ mắt trận được giữ yên đúng lúc, Tiết Hàn Mai đã cho phép nàng chép trọn đồ phổ ngoài của Ngọc Hồ Trận.",
+        "log": "{root} cùng {other} kết thành ước hẹn bên băng đài tại {place}.",
+        "choices": [
+          {
+            "label": "Cùng nàng đối chiếu đường vân hộ trận để ngộ thêm chân ý",
+            "success": "Nhìn cách {other} vẽ nét trận không một đường thừa, tâm cảnh ngươi lắng lại như mặt hồ đóng băng; tu vi và đạo đồ cùng mở ra một tia sáng mới."
+          },
+          {
+            "label": "Nhận khối hàn tinh khoáng nàng giữ riêng làm tín vật tương phùng",
+            "success": "{other} trao khối tinh khoáng lạnh buốt từ mạch Băng Khổng Thôn và hẹn ngày nàng Trúc Cơ sẽ lại mời ngươi luận trận."
+          }
+        ]
+      },
+      "st_ltn_3b_silent_distance": {
+        "title": "Khoảng lặng sau tấm đồng niêm phong",
+        "text": "Ngoài hành lang phủ sương ở {place}, rãnh trận dưới đất đã bị các trưởng lão đóng nẹp đồng nặng trịch. {other} đứng thẳng lưng, giấu kín ngón tay cái trái trong tay áo trắng; nàng thi lễ đúng mực Băng Tâm Các, cảm tạ ngươi đã ép chuyện ra ánh sáng — dù ánh mắt không còn chút ấm áp nào.",
+        "log": "{root} chứng kiến {other} thu mình sau khi mắt trận bị nẹp đồng phong tỏa tại {place}.",
+        "choices": [
+          {
+            "label": "Thẳng thắn khuyên nàng đừng tự dồn mình vào đường cùng vì lòng tự tôn (Đạo tâm)",
+            "success": "{other} im lặng hồi lâu rồi khẽ đáp rằng lời ngươi đúng, nhưng từ nay đường nàng đi phải do tự tay nàng giữ; oán khí lắng thành sự kiêng nể lạnh lùng.",
+            "failure": "Câu nói vừa dứt, {other} chỉ khẽ gật đầu đúng lễ nghi rồi quay lưng bước vào màn tuyết dày đặc."
+          },
+          {
+            "label": "Nhận lại phần lễ vật bồi tạ đúng quy củ và rời bước",
+            "success": "Ngươi nhận túi linh thạch tạ lễ từ Băng Tâm Các; từ đó về sau, {other} tự nhủ sẽ không bao giờ mượn đến tay người ngoài thêm một lần nào nữa."
+          }
+        ]
+      }
+    }
+  }
+}

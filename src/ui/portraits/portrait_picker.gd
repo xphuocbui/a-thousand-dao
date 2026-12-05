@@ -15,6 +15,19 @@ static var _index: Dictionary = {}
 static var _cache: Dictionary = {}
 
 
+## Returns the life-phase portrait stage (0 = youth/base, 1 = prime/Core, 2 = transcendent/elder)
+## for portrait fields [param f] (from [method GameQuery.portrait_of]).
+static func phase_for(f: Dictionary) -> int:
+	var realm: int = int(f.get("realm", 0))
+	var age: int = int(f.get("age", 16))
+	var look: String = str(f.get("look", "youth"))
+	if realm >= 3 or (realm >= 2 and look == "elder") or age >= 85:
+		return 2
+	if realm >= 2 or age >= 32 or (look != "youth" and realm >= 1):
+		return 1
+	return 0
+
+
 ## The portrait key ("cast/<key>" or "type/<key>") for [param f] (GameQuery.portrait_of), or "" when none is installed.
 static func key_for(f: Dictionary) -> String:
 	_load_index()
@@ -22,7 +35,13 @@ static func key_for(f: Dictionary) -> String:
 		return ""
 	var cast: String = str(f.get("cast", ""))
 	if cast != "":   # a named character never wears a generic face: no painting yet means the placeholder (ui-code.md)
-		return ("cast/" + cast) if Array(_index.get("cast", [])).has(cast) else ""
+		var cast_arr: Array = Array(_index.get("cast", []))
+		var ph: int = phase_for(f)
+		if ph >= 2 and cast_arr.has(cast + "__p2"):
+			return "cast/" + cast + "__p2"
+		if ph >= 1 and cast_arr.has(cast + "__p1"):
+			return "cast/" + cast + "__p1"
+		return ("cast/" + cast) if cast_arr.has(cast) else ""
 	var types: Array = Array(_index.get("type", []))
 	var sex: String = str(f.get("sex", "m"))
 	for prefix in ["%s_%s_%s_%s_" % [sex, f.get("look", "prime"), f.get("dress", "loose"), f.get("tier", "low")],

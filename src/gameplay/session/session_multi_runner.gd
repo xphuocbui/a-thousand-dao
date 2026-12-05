@@ -1238,6 +1238,44 @@ static func _multi_continue_retreat_until_ripe(s: Object) -> Dictionary:
 		s._multi_run["chunk_elapsed"] = 0
 		s._multi_run["planned_seasons"] = elapsed_now + next_chunk
 		s._multi_run["digest_event_ids"] = []
+	elif int(s._multi_run.get("chunk_elapsed", 0)) >= int(s._multi_run.get("cap_seasons", 200)):
+		# A boundary pause (e.g. blocking_event) fired on the exact cap_seasons boundary: emit the
+		# cap_reached pause cleanly in 0 extra seasons instead of overshooting cap_seasons by 1.
+		var cap_s: int = int(s._multi_run.get("cap_seasons", 200))
+		var digest_cap: Dictionary = _compile_seclusion_digest(s, Array(s._multi_run.get("digest_event_ids", []))) if elapsed_now >= 2 else {}
+		var planned_cap: int = int(s._multi_run.get("planned_seasons", elapsed_now))
+		s._multi_run["paused"] = true
+		s._multi_run["stop_reason"] = "done"
+		s._multi_run["done_reason"] = "cap_reached"
+		var had_bulk_cap: bool = (s._bulk_left > 0) or s._bulk_overshoot
+		if had_bulk_cap and s._rating_batch != null and not s.life_over and s.ratings_on():
+			s._rating_batch.cancel()
+			s._rating_batch.finish()
+			s._rating_batch = null
+			s._bulk_end()
+			s._start_ratings()
+		else:
+			s._bulk_end()
+		s._bump_state_revision()
+		return {
+			"ok": true,
+			"code": "",
+			"reason": "",
+			"done": false,
+			"paused": true,
+			"stop_reason": "done",
+			"done_reason": "cap_reached",
+			"elapsed_seasons": elapsed_now,
+			"seasons_elapsed": elapsed_now,
+			"years_elapsed": s.player.age - start_age,
+			"planned_seasons": planned_cap,
+			"seasons_spent": 0,
+			"ripe_recipe_id": rid,
+			"ripe_herbs": [],
+			"digest": digest_cap,
+			"events": [],
+			"lines": ["Seclusion chunk cap reached (%d seasons); press Continue to resume waiting." % cap_s],
+		}
 	s._multi_run["paused"] = false
 	s._multi_run["stop_reason"] = ""
 	s._multi_run["done_reason"] = ""

@@ -1,0 +1,4747 @@
+{
+  "schema_version": 1,
+  "pack_id": "overnight_2026_12_05_hooks_world_romance",
+  "target_file": "assets/data/events_hooks.json",
+  "templates": [
+    {
+      "id": "ev_ov_w01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "season_of_year",
+            "value": 0
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sạp phù lục chợ đèn đầu xuân",
+      "text": "Chợ đèn đầu xuân tại {place} treo kín đèn lồng giấy dó; dưới góc mái hiên, một gã bán phù lục bày la liệt phù Thanh Tâm mới vẽ, nhưng nét chu sa ở góc ấn lại thoảng mùi mực tạp lẫn bột đá.",
+      "log": "{root} ghé sạp phù lục giữa chợ đèn đầu xuân tại {place}.",
+      "choices": [
+        {
+          "label": "Quét thần thức soi nét chu sa (Thần hồn)",
+          "tags": [
+            "just",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chỉ ra ngay lá phù giả lẫn trong khay; chủ sạp vội nhún nhường, biếu một đạo Thanh Tâm Phù thật cùng ít linh thạch để giữ thể diện.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh đèn lồng lập lòe khiến mắt hoa; tên buôn láu cá nhanh tay tráo hàng khiến ngươi mất oan ít linh thạch.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "amount": -12,
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua rẻ xấp phù lỗi về lọc lại mực linh (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 42
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -10,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Ngươi tách được phần chu sa tinh khiết và rút ra vài biến thể phù văn khá khéo.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 2
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Giấy phù pha bột đá vụn bở ngay khi chạm linh lực, chỉ thêm bực mình.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dạo ngắm đèn xuân rồi rời sạp",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hòa vào dòng người ngắm hoa đăng đầu năm, lòng nhẹ nhõm thanh thản.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w02",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "glacier",
+              "tundra"
+            ]
+          },
+          {
+            "type": "travel_mode",
+            "value": [
+              "wilderness",
+              "search",
+              "road",
+              "any"
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Khe băng phun sương kết tinh linh thạch",
+      "text": "Giữa vùng băng nguyên gần {place}, một khe nứt sâu dưới tầng băng cổ bất chợt phụt lên cột hơi trắng ấm; quanh miệng khe đọng đầy tinh thể hàn ngọc lấp lánh dưới gió Bắc.",
+      "log": "{root} bắt gặp khe băng phun sương kết tinh gần {place}.",
+      "choices": [
+        {
+          "label": "Canh nhịp hơi sương tắt để đục lấy hàn tinh (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nín thở len sát vách băng, gỡ trọn khối linh tài hệ Thủy còn giữ nguyên hàn khí.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 3
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Luồng hơi nóng lạnh giao tranh phụt ra sớm khiến vai ngươi bỏng rát vì hàn chướng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi bên rìa khe điều hòa thủy hỏa trong kinh mạch (Đạo tâm)",
+          "tags": [
+            "devout",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Làn sương ấm lạnh tuần hoàn qua đan điền giúp tâm cảnh lắng trong và tu vi tiến thêm một bước.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió tuyết tạt ngang làm nhịp thở đứt quãng, ngươi đành thu công sớm.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vòng qua miệng khe, tiếp tục hành trình",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ vững bước chân trên lớp băng dày và rời khỏi vùng khe nứt an toàn.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "volcano",
+        "lava_vent",
+        "peak",
+        "great_seat",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "any",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "volcano",
+              "high_mountain"
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "16"
+          },
+          {
+            "type": "region_id",
+            "value": "20"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Lễ xướng chuông Phượng trên thềm tro núi lửa",
+      "text": "Trên bậc đá tro ấm của {place}, môn đồ phương Nam gióng lên từng hồi chuông đồng hình chim phượng giữa làn khói đỏ hoàng hôn; âm vang trầm ấm gột sạch bụi trần quanh triền núi.",
+      "log": "{root} dự buổi xướng chuông Phượng trên thềm tro tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa nhịp thở theo chín hồi chuông cổ (Đạo tâm)",
+          "tags": [
+            "devout",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng chuông ngân thẳng vào thức hải, đốt tan tạp niệm và bồi đắp chân nguyên.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi nóng địa hỏa dâng lên khiến nhịp thở lệch pha, đầu óc hơi choáng váng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dâng nhúm hương tro và hỏi thăm tin tức các đài lửa (Mị lực)",
+          "tags": [
+            "social",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Chấp sự coi thềm vui vẻ nhận lễ, chia sẻ thêm vài tin đồn hữu ích quanh dãy núi lửa.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 6
+              },
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Môn đồ bận giữ nghi thức nên chỉ gật đầu đáp lễ qua loa.",
+            "effects": []
+          }
+        },
+        {
+          "label": "Chắp tay lắng nghe hết hồi chuông rồi lùi bước",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Dư âm chuông đồng còn vương trên vạt áo khi ngươi rời khỏi thềm đá.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w04",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "any",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "jungle",
+              "karst",
+              "bamboo_forest"
+            ]
+          },
+          {
+            "type": "region_id",
+            "value": "18"
+          },
+          {
+            "type": "region_id",
+            "value": "19"
+          },
+          {
+            "type": "region_id",
+            "value": "3"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thiền định trước kiếm bia đẫm mưa phương Tây",
+      "text": "Giữa cơn mưa phùn rả rích tại {place}, một tấm bia đá đen sừng sững hằn sâu hàng chục nét kiếm sắc lẹm; từng giọt nước mưa trượt theo rãnh kiếm như diễn lại một thức chiêu cổ xưa.",
+      "log": "{root} dừng bước tham ngộ kiếm bia trong mưa tại {place}.",
+      "choices": [
+        {
+          "label": "Lần theo đường nước chảy để lĩnh ngộ kiếm thế (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ba nét kiếm giao nhau chợt sáng rõ trong tâm trí, mở thông một đoạn vận khí còn vướng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm ý còn sót trên mặt đá phản xung ngược lại làm kinh mạch rát buốt.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắm mắt nghe tiếng mưa gõ đá để lắng tâm (Đạo tâm)",
+          "tags": [
+            "devout",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 42
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng mưa đều đặn cuốn trôi mọi bồn chồn, để lại một khoảng tâm tĩnh hiếm có.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí ẩm thấm lạnh qua áo bào khiến ngươi phải đứng dậy vận khí sưởi ấm.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trú mưa dưới tán tùng rồi rời đi",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ nguyên rêu phong trên mặt bia và lên đường khi mưa ngớt.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w05",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "temperate_forest",
+              "bamboo_forest",
+              "highland",
+              "karst"
+            ]
+          },
+          {
+            "type": "season_of_year",
+            "value": [
+              0,
+              1
+            ]
+          },
+          {
+            "type": "travel_mode",
+            "value": [
+              "wilderness",
+              "search",
+              "road",
+              "any"
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thung lũng sương mù nở linh thảo và kẻ tranh hái",
+      "text": "Nắng sớm xuyên qua màn sương dày gần {place}, rọi sáng một khóm linh thảo vừa bung nhụy bên khe suối; nhưng phía bên kia bụi trúc đã có một tán tu giữ giỏ thuốc giương mắt đề phòng.",
+      "log": "{root} chạm mặt kẻ tranh hái linh thảo trong thung lũng sương gần {place}.",
+      "choices": [
+        {
+          "label": "Đề nghị chia đôi rễ và hạt giống để đôi bên cùng lợi (Mị lực)",
+          "tags": [
+            "social",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Tán tu kia thấy ngươi hiểu quy củ sơn dã liền thu đao, nhường phần gốc linh thảo cho ngươi.",
+            "effects": [
+              {
+                "type": "herb",
+                "rarity_max": 3,
+                "age_range": [
+                  15,
+                  40
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đối phương vẫn ôm khư khư gốc chính, chỉ ném lại ít linh thạch coi như tiền giữ kín miệng.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tung thân lướt gió hái trước khi sương dày che lối (Khí vận)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhanh hơn nửa nhịp, gọn gàng thu trọn khóm linh thảo hệ Mộc trước ánh nhìn ngỡ ngàng của đối phương.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "moc",
+                "rarity_max": 3,
+                "age_range": [
+                  20,
+                  45
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gai độc ven suối quẹt rách tay áo, ngươi đành lùi lại bỏ lỡ khóm thuốc.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay nhường lối rồi tiếp tục đi",
+          "tags": [
+            "cautious",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không tranh một gốc cỏ dại, bước chân ngươi càng thêm nhẹ nhàng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w06",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "island"
+      ],
+      "conditions": {
+        "type": "any",
+        "items": [
+          {
+            "type": "region_id",
+            "value": "10"
+          },
+          {
+            "type": "region_id",
+            "value": "12"
+          },
+          {
+            "type": "region_id",
+            "value": "13"
+          },
+          {
+            "type": "region_id",
+            "value": "20"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Phiên đấu giá đêm bến triều vớt ngọc hải thú",
+      "text": "Ánh đuốc dầu cá rọi sáng bến đá tại {place}; đoàn thuyền săn biển vừa vớt được một mẻ trân châu hải thú còn vương mùi mặn và thủy khí nhạt, thu hút đông đảo tu sĩ trả giá.",
+      "log": "{root} ghé phiên đấu giá ngọc hải thú bên bến triều tại {place}.",
+      "choices": [
+        {
+          "label": "Trả giá mua viên ngọc phủ rêu biển ẩn linh khí (Thần hồn)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -25,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Rửa sạch lớp vỏ muối, lõi ngọc hệ Thủy sáng rực tinh thuần và còn truyền lại một tia linh lực mát lành.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 3
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vỏ ngọc dày mà nhân lại rỗng, ngươi chỉ bán lại vỏ trai vớt vát được chút vốn.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ],
+                "source": "commons"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giúp chủ bến phân hạng mẻ ngọc lấy tiền công (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Mắt nhìn chuẩn xác giúp chủ bến bán được giá hời; ông ta hậu tạ linh thạch và kể thêm tin tức vùng biển.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "clue",
+                "kind": "rumour"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi nhầm hạt muối kết tinh với ngọc sống, mất mặt rút lui khỏi sạp.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nghe sóng triều vỗ bờ một lát rồi quay về",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Gió biển thổi tan hơi nóng chợ đêm, lòng ngươi phẳng lặng như mặt vịnh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w07",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "desert",
+              "salt_flats",
+              "badlands"
+            ]
+          },
+          {
+            "type": "travel_mode",
+            "value": [
+              "wilderness",
+              "search",
+              "road",
+              "any"
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ốc đảo ảo ảnh và tấm bia tu luyện chôn dưới cát",
+      "text": "Giữa trưa nắng gắt trên sa mạc gần {place}, mặt nước lấp lánh bên rặng lau khô bỗng chao đảo như ảo ảnh, để lộ góc đỉnh của một tấm cổ bia lấp nửa dưới đụn cát trắng.",
+      "log": "{root} phát hiện cổ bia lộ thiên bên ốc đảo ảo ảnh gần {place}.",
+      "choices": [
+        {
+          "label": "Đào lớp cát nóng lật xem trọn mặt bia (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Dưới chân bia có mạch sa tinh hệ Thổ kết tụ lâu năm cùng khẩu quyết thổ nạp chống nắng hạn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.26
+                ]
+              },
+              {
+                "type": "material",
+                "element": "tho",
+                "rarity_max": 3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cát lún sụp bất ngờ khiến ngươi tốn nhiều khí huyết mới thoát ra khỏi hố nóng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 18
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng từ bóng râm giải đọc các nét cổ tự (Ngộ tính)",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Những ký tự bị gió cát mài mòn dần nối lại thành đoạn tâm pháp hành khí mạch lạc.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi nóng bốc lên làm nét chữ nhòe nhoẹt, ngươi chẳng đọc trọn câu nào.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Múc đầy bầu nước ở mạch suối thật rồi đi tiếp",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giải khát kịp lúc và giữ sức băng qua dải cát dài phía trước.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w08",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "has_sect",
+        "scope": "root",
+        "value": true
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Đám đệ tử trẻ so chiêu nơi sân võ tông môn",
+      "text": "Vừa bước qua cổng sân đá tại {place}, ngươi thấy mấy đệ tử trẻ đang hào hứng so chiêu bằng mộc kiếm; bước chân họ còn vội vàng nên linh lực tán loạn ở nửa chiêu cuối.",
+      "log": "{root} dừng chân chỉ điểm đệ tử trẻ luyện võ tại {place}.",
+      "choices": [
+        {
+          "label": "Chỉ rõ chỗ hở ở bước chuyển trọng tâm (Ngộ tính)",
+          "tags": [
+            "generous",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Mấy tiểu bối thử lại lập tức thấy chiêu thức tròn trịa hơn hẳn, đồng loạt chắp tay bái tạ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lời giảng hơi cao siêu khiến bọn trẻ gật gù mà chưa lĩnh hội hết.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cầm mộc kiếm xuống sân thị phạm ba chiêu (Căn cốt)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Đường kiếm dứt khoát làm chấp sự trực ban tấm tắc khen ngợi, trích kho tông thưởng thêm ít linh thạch.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 12
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ],
+                "source": "sect"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đỡ vội một cú quét ngang làm cổ tay hơi ê ẩm, song không khí sân tập thêm sôi nổi.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "sect_standing",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mỉm cười khích lệ rồi nhường sân cho chấp sự",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi gật đầu tán thưởng tinh thần chăm chỉ của các đệ tử trẻ trước khi rời đi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w09",
+      "kind": "hook",
+      "hook": "on_season_start",
+      "npc_capable": false,
+      "weight": 9,
+      "cooldown_seasons": 14,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "season_of_year",
+        "value": [
+          1,
+          2
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Điềm nhật thực giữa năm làm xôn xao giới tu sĩ",
+      "text": "Giữa ban ngày quang đãng tại {place}, vầng thái dương bỗng bị một bóng đen đồng thau gặm khuyết; linh khí đất trời chững lại khiến nhiều tu sĩ xung quanh thấp thỏm bàn tán chuyện hung cát.",
+      "log": "{root} chứng kiến điềm nhật thực giữa năm tại {place}.",
+      "choices": [
+        {
+          "label": "Tĩnh tọa giữ nhịp thở cân bằng âm dương (Đạo tâm)",
+          "tags": [
+            "devout",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Khoảnh khắc nhật nguyệt giao nhau mở ra một tia minh ngộ, cuốn sạch mù mờ trong tâm cảnh.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bóng tối đè nặng bầu trời kéo theo nỗi bất an âm ỉ khó dứt.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trấn an tu sĩ quanh vùng và thắp sáng đèn hộ viện (Mị lực)",
+          "tags": [
+            "social",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Lời nói điềm tĩnh của ngươi giúp đám đông hết hoảng loạn; hương chủ địa phương cảm kích gửi lễ hậu tạ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tin đồn vẫn rì rầm khắp ngõ nhỏ suốt nửa buổi chiều.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khép cửa sổ chờ qua thời khắc thiên tượng",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ngồi uống trà lặng lẽ cho đến khi nắng vàng trở lại trên mái ngói.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w10",
+      "kind": "hook",
+      "hook": "on_travel_stretch",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "biome",
+            "value": [
+              "lake",
+              "bamboo_forest",
+              "temperate_forest",
+              "karst"
+            ]
+          },
+          {
+            "type": "travel_mode",
+            "value": [
+              "road",
+              "wilderness",
+              "search",
+              "any"
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Thuyền trà du phương luận đạo giữa dòng sông núi",
+      "text": "Trên khúc sông xanh gần {place}, một chiếc thuyền nan lợp mái cói khẽ ghé bờ; lão chủ thuyền đang quạt lò đất nấu nước suối, mời khách qua sông lên uống chén trà và luận vài câu Đạo lý.",
+      "log": "{root} gặp thuyền trà du phương luận đạo trên sông gần {place}.",
+      "choices": [
+        {
+          "label": "Bước lên thuyền bàn chuyện tĩnh trong động (Ngộ tính)",
+          "tags": [
+            "social",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ba tuần trà trôi qua theo nhịp mái chèo, lời đối đáp sắc sảo giúp kinh mạch ngươi thông thoáng hẳn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chủ thuyền cười hiền trước sự nóng vội của ngươi, nhắc một câu chậm lại rồi tiễn lên bờ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đổi mười lăm linh thạch lấy gói trà núi an thần",
+          "tags": [
+            "pragmatic",
+            "generous"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -15,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Lão chủ thuyền gói thêm một viên Tĩnh Tâm Đan tặng khách tri âm.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "tinh_tam_dan"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vẫy tay chào từ bến đá rồi theo đường bộ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Con thuyền khuất dần sau màn sương nước, còn ngươi giữ nhịp bước đều trên lối núi.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w11",
+      "kind": "hook",
+      "hook": "on_discover",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "gorge",
+        "ruin",
+        "abode",
+        "spirit_vein",
+        "lake",
+        "forest",
+        "peak",
+        "any"
+      ],
+      "conditions": {
+        "type": "season_of_year",
+        "value": [
+          2,
+          3
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cây cầu đá cổ khắc trận đồ còn dang dở",
+      "text": "Bắc qua khe suối cổ tại {place} là một cây cầu đá xanh; trên lan can khắc sáu mắt trận tinh xảo nối liền thành cung tròn, duy chỉ mắt trận thứ bảy ở chính giữa bị đục trơ để trống.",
+      "log": "{root} phát hiện trận đồ dang dở trên cầu đá cổ tại {place}.",
+      "choices": [
+        {
+          "label": "Truyền linh lực nối nốt mắt trận thứ bảy (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Cung trận khép kín phát sáng dịu; một lá An Thần Phù cổ từ hốc cầu tự động bật ra trước mặt ngươi.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "an_than"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mạch trận lệch nhịp phản ngược một tia sét nhỏ làm lòng bàn tay rát bỏng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gạt rêu soi kỹ ký hiệu bản đồ khắc dưới vòm cầu (Thần hồn)",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chép lại tọa độ một kho đá cũ và nhặt được vài mảnh linh thạch giấu trong khe gạch.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ],
+                "source": "stash"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rêu mốc ăn mòn quá sâu khiến nét khắc nát vụn ngay khi chạm tay.",
+            "effects": []
+          }
+        },
+        {
+          "label": "Bước thẳng qua phiến đá giữa cầu, tránh chạm lan can",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đi qua cầu bình yên vô sự, không đánh động tàn trận cổ xưa.",
+            "effects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_w12",
+      "kind": "hook",
+      "hook": "on_breakthrough",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "stage_min",
+        "scope": "root",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dư âm phá cảnh thu hút đồng đạo đến chúc rượu",
+      "text": "Linh triều sau lần đột phá vừa lắng xuống quanh {place}, mấy tu sĩ lân cận cảm nhận được khí tượng mới mẻ liền mang bình rượu nhẹ ghé cửa chúc mừng và hỏi thăm tâm đắc.",
+      "log": "Đồng đạo quanh {place} tìm đến chúc mừng {root} phá cảnh.",
+      "choices": [
+        {
+          "label": "Châm rượu tùng cùng mọi người bàn chuyện phá cảnh (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Lời trao đổi cởi mở giúp ngươi nhìn ra thêm hai điểm tinh tế để củng cố tầng tu vi mới.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cuộc trò chuyện rôm rả tốn nửa buổi chiều, dẫu vậy không khí vẫn rất hòa nhã.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chi hai mươi linh thạch mở tiệc nhỏ khoản đãi khách khứa",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -20,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Tiệc nhỏ ấm cúng lan truyền danh tiếng hào sảng của ngươi khắp vùng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 12
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay cảm tạ rồi xin phép tĩnh tu củng cố căn cơ",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khách khứa hiểu ý mỉm cười cáo từ, để ngươi yên tĩnh điều tức.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r01",
+      "kind": "hook",
+      "hook": "on_talk",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "abode",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 15
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Trà đêm trên mái hiên cùng {other}",
+      "text": "Gió đêm thổi qua mái ngói {place}; {other} đặt ấm trà thanh trên lan can đá, ánh mắt thoáng vẻ mỏi mệt khi khẽ nhắc đến những gánh nặng tông môn và áp lực tu hành bấy lâu.",
+      "log": "{root} cùng {other} uống trà đêm tâm sự trên mái hiên tại {place}.",
+      "choices": [
+        {
+          "label": "Lắng nghe chân thành và kể lại nỗi trăn trở của riêng mình (Đạo tâm)",
+          "tags": [
+            "honest",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Sự đồng cảm thầm lặng kéo hai người lại gần nhau hơn; {other} khẽ cười bảo từ lâu chưa nói chuyện nhẹ lòng đến thế.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 14,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một khoảng lặng ngượng ngập thoáng qua dưới ánh trăng, nhưng chén trà vẫn đủ ấm.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 4,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Góp ý cách gỡ rối công vụ và sắp xếp lịch tu luyện (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Mấy lời mạch lạc của ngươi giúp {other} sáng mắt ra, thuận tiện bàn thêm một đoạn tâm đắc.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              },
+              {
+                "type": "sect_standing",
+                "amount": 6
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} thở dài bảo quy củ tông môn khó xoay chuyển như vậy, song vẫn cảm ơn thiện ý.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 2,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rót nốt tuần trà cuối rồi chúc ngủ ngon",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cả hai lặng lẽ ngắm trăng tàn một chốc trước khi trở về phòng riêng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 4,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r02",
+      "kind": "hook",
+      "hook": "interaction",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 5
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Kèo tỷ thí ba chiêu đầy ngẫu hứng với {other}",
+      "text": "Giữa khoảng sân vắng tại {place}, {other} khẽ xoay vỏ kiếm trên tay, mắt ánh lên ý cười khi rủ ngươi giao đấu đúng ba chiêu điểm tới là dừng.",
+      "log": "{root} và {other} mở kèo tỷ thí ba chiêu tại {place}.",
+      "choices": [
+        {
+          "label": "Đón chiêu đầu bằng thân pháp thu liễm chuẩn xác (Căn cốt)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ba chiêu qua mau như gió thoảng; {other} thu thế khen hay, ánh mắt đầy vẻ thưởng thức.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 15,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kình phong sượt qua vai khiến ngươi lùi nửa bước, đổi lại cả hai bật cười sảng khoái.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "relationship",
+                "amount": 6,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cược mười lăm linh thạch xem ai nhìn thấu biến chiêu ba (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -15,
+              "source": "other_purse"
+            }
+          ],
+          "success": {
+            "text": "Ngươi chặn đúng mũi chiêu thứ ba trong gang tấc, thu về phần thưởng cược cùng tiếng cười giòn của {other}.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "other_purse"
+              },
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} đổi góc cổ tay quá khéo khiến ngươi thua kèo trong tiếng trêu ghẹo nhẹ nhàng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cáo từ kèo cược, chỉ chắp tay luận miệng vài câu",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} gật đầu thu kiếm vào vỏ, hẹn dịp khác tâm trạng thư thái sẽ đấu sau.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 3,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "forest",
+        "peak",
+        "gorge",
+        "village",
+        "ruin",
+        "abode"
+      ],
+      "conditions": {
+        "type": "season_of_year",
+        "value": [
+          0,
+          1
+        ]
+      },
+      "npc": {
+        "mode": "known"
+      },
+      "title": "Cùng {other} trú cơn mưa linh bất chợt",
+      "text": "Mây giông kéo tới bất ngờ quanh {place}, trút xuống trận mưa linh dày hạt; dưới mái hiên đá rêu phong, ngươi bắt gặp {other} cũng đang giũ nước trên vạt áo.",
+      "log": "{root} cùng {other} trú cơn mưa linh dưới mái hiên tại {place}.",
+      "choices": [
+        {
+          "label": "Nhóm đống lửa khô pha ấm trà nóng sưởi ấm (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 42
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh lửa bập bùng sưởi ấm khoảng hiên nhỏ; câu chuyện giữa tiếng mưa khiến cả hai thêm thân thiết.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 14,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 18,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Củi ướt bốc khói cay mắt khiến cả hai vừa ho vừa bật cười dưới mái hiên.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 6,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi tựa lưng nhau hấp thu tinh hoa cơn mưa linh (Thần hồn)",
+          "tags": [
+            "diligent",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Linh khí hai người hòa nhịp nhẹ nhàng giữa màn mưa, cùng thu về một đợt tu vi trong trẻo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.22
+                ]
+              },
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió lùa lạnh buốt làm nhịp khí hơi chệch, ngươi phải thu thần sớm.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "relationship",
+                "amount": 3,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chờ mưa tạnh hẳn rồi chào tạm biệt",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cơn mưa qua nhanh để lại cầu vồng mờ trên tán cây khi hai người chia tay.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 2,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r04",
+      "kind": "hook",
+      "hook": "on_talk",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 20
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Cùng {other} hàn gắn chiếc trâm ngọc sứt mẻ",
+      "text": "Bên bàn đá ở {place}, {other} cẩn thận đặt ra một chiếc trâm ngọc cũ bị rạn mảnh ở chuôi, ngượng ngùng hỏi liệu ngươi có thể giúp giữ tay để gắn lại cho khéo.",
+      "log": "{root} giúp {other} hàn gắn chiếc trâm ngọc rạn tại {place}.",
+      "choices": [
+        {
+          "label": "Vận thần thức dẫn tia linh kim hàn khít vết nứt (Thần hồn)",
+          "tags": [
+            "diligent",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Đường kim mảnh như tơ nối liền mảnh ngọc không tì vết; {other} nâng niu chiếc trâm, ánh mắt dịu hẳn lại.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 16,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vết nối hơi lệch nửa sợi tóc, dù vậy {other} vẫn mỉm cười cảm ơn sự tận tâm của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 5,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua nhựa thông luyện khí ở tiệm thuốc về cùng gắn (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 40
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -15,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Nhựa ấm gắn chặt phần chuôi ngọc; tiện tay {other} còn tặng lại ngươi một đạo Thanh Tâm Phù mới vẽ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 14,
+                "npc": "event_npc"
+              },
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nhựa dính đầy đầu ngón tay khiến cả hai loay hoay gỡ mãi mới xong.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm",
+          "tags": [
+            "cautious",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} gói lại chiếc trâm vào khăn lụa, cảm ơn lời chỉ dẫn chu đáo của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 4,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "city",
+        "market"
+      ],
+      "conditions": {
+        "type": "has_sect",
+        "scope": "root",
+        "value": true
+      },
+      "npc": {
+        "mode": "sect_mate"
+      },
+      "title": "Đứng ra bênh vực {other} trước lời gièm pha",
+      "text": "Trong đại sảnh {place}, một chấp sự cao ngạo lớn tiếng trách mắng {other} làm thất thoát sổ sách linh thảo, dù chứng cứ chỉ là lời đồn vô căn cứ.",
+      "log": "{root} đứng ra bảo vệ danh dự của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Dẫn chứng đối chiếu sổ kho vạch rõ chỗ sai (Ngộ tính)",
+          "tags": [
+            "just",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Từng con số rành mạch khiến gã chấp sự cứng họng lùi bước; {other} nhìn ngươi đầy cảm kích.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 18,
+                "npc": "event_npc"
+              },
+              {
+                "type": "sect_standing",
+                "amount": 8
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sổ sách thiếu mất một trang khiến gã chấp sự lấp liếm cho qua, nhưng {other} nhớ mãi việc ngươi lên tiếng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              },
+              {
+                "type": "sect_standing",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Sánh vai đứng cạnh {other} không lùi trước uy áp (Đạo tâm)",
+          "tags": [
+            "loyal",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Khí thế điềm tĩnh của ngươi khiến kẻ cậy quyền tự thấy chùn bước trước mặt đông người.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "sect_standing",
+                "amount": 4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Uy áp cảnh giới cao hơn ép lồng ngực ngươi nhói đau, song {other} nắm chặt tay áo ngươi đầy trân trọng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              },
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khéo léo kéo {other} rời khỏi sảnh tránh va chạm trực diện",
+          "tags": [
+            "cautious",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ra ngoài hành lang thoáng gió, {other} thở phào cảm ơn ngươi đã kịp ngăn cơn giận.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 6,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r06",
+      "kind": "hook",
+      "hook": "on_season_start",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "city",
+        "market",
+        "town",
+        "village",
+        "great_seat",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "season_of_year",
+        "value": [
+          0,
+          2
+        ]
+      },
+      "npc": {
+        "mode": "known"
+      },
+      "title": "Trao đổi tín vật mùa lễ hội cùng {other}",
+      "text": "Phố hội tại {place} rợp sắc cờ hoa; {other} đứng bên sạp mực hương và túi thảo dược, cười hỏi ngươi có muốn đổi một món vật nhỏ làm kỷ niệm đổi mùa hay không.",
+      "log": "{root} và {other} trao đổi tín vật mùa lễ hội tại {place}.",
+      "choices": [
+        {
+          "label": "Chọn nhành thảo hương trao đổi lấy bùa bình an (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "{other} buộc cẩn thận túi thơm vào thắt lưng rồi trao lại ngươi một đạo Thần Hành Phù tự vẽ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 15,
+                "npc": "event_npc"
+              },
+              {
+                "type": "talisman",
+                "talisman": "than_hanh"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 18,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Món quà trao tay giản dị mà vui vẻ, {other} còn dúi thêm ít linh thạch mừng mùa mới.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ],
+                "source": "other_purse"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chi mười tám linh thạch mua đôi túi thơm gỗ đàn hương",
+          "tags": [
+            "generous",
+            "honest"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -18,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Mỗi người giữ một chiếc túi thơm cùng mùi gỗ trầm dịu nhẹ, tâm tình phơi phới.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 16,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng dạo một vòng chợ hội rồi chúc bình an",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không cần lễ vật cầu kỳ, tiếng cười dọc dãy đèn lồng đã đủ ấm lòng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 5,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r07",
+      "kind": "hook",
+      "hook": "on_talk",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 25
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Dạo bước dưới ánh đèn khuya cùng {other}",
+      "text": "Sau một kỳ thử thách mệt nhọc, con đường đá quanh {place} chìm vào tĩnh lặng nửa đêm; {other} xách chiếc đèn giấy ấm, đi chậm lại ngang bước chân ngươi.",
+      "log": "{root} cùng {other} dạo bước dưới đèn khuya tại {place}.",
+      "choices": [
+        {
+          "label": "Cùng đi chậm rãi, để gió đêm xua tan mệt mỏi (Đạo tâm)",
+          "tags": [
+            "humble",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 42
+          },
+          "always": [],
+          "success": {
+            "text": "Không cần nhiều lời, bước chân song hành giữa đêm khuya gột rửa sạch tạp niệm cả hai.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 16,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -8
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh đèn khuya hắt bóng dài trên lối đá, nỗi mệt nhọc cũng dịu bớt phân nửa.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua gói thuốc an dưỡng trao tận tay cho {other}",
+          "tags": [
+            "generous",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -12,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "{other} ngạc nhiên nhận lấy gói dược liệu còn ấm, nhẹ nhàng cảm ơn sự chu đáo hiếm thấy.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 18,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tiễn {other} về tới cổng viện rồi cáo biệt",
+          "tags": [
+            "cautious",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} ngoái đầu vẫy đèn chào trước khi khép cánh cổng gỗ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 6,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r08",
+      "kind": "hook",
+      "hook": "interaction",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 15
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Hợp tấu tiêu cầm luận Đạo cùng {other}",
+      "text": "Bên đình hóng gió ở {place}, {other} đặt cây đàn cổ lên gối, khẽ gảy một khúc thanh âm rồi liếc nhìn cây sáo trúc bên hông ngươi như muốn mời cùng hợp tấu.",
+      "log": "{root} và {other} hợp tấu tiêu cầm luận Đạo tại {place}.",
+      "choices": [
+        {
+          "label": "Đưa sáo trúc lên môi hòa nhịp hơi thở theo tiếng đàn (Thần hồn)",
+          "tags": [
+            "social",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng sáo và dây đàn quyện vào nhau vang xa trên sườn núi, kéo linh khí xung quanh cùng rung động.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.24
+                ]
+              },
+              {
+                "type": "relationship",
+                "amount": 15,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một nốt cao bị hụt hơi khiến cả hai cùng bật cười, bản nhạc đành chuyển sang khúc vui nhộn hơn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 6,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.04,
+                  0.08
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bàn về quy luật ngũ hành ẩn trong tiết tấu âm luật (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Những liên hệ tinh tế giữa cung thương và kinh mạch làm {other} nghe say sưa gật đầu.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              },
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mỗi người hiểu một nẻo, tuy chưa thống nhất nhưng cuộc trò chuyện vẫn rất rôm rả.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 4,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắm mắt lắng nghe trọn bản đàn cổ",
+          "tags": [
+            "humble",
+            "devout"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Khúc nhạc dứt, lòng ngươi thanh thản như mặt nước không gợn sóng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "relationship",
+                "amount": 5,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r09",
+      "kind": "hook",
+      "hook": "on_season_start",
+      "npc_capable": false,
+      "weight": 9,
+      "cooldown_seasons": 14,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 0
+      },
+      "npc": {
+        "mode": "known"
+      },
+      "title": "Chăm sóc {other} bị kinh mạch phản phệ sau lần phá cảnh",
+      "text": "Nghe tin {other} tại {place} vừa xung kích bình cảnh thất bại khiến linh lực nghịch chuyển, ngươi vội ghé phòng tĩnh tu thì thấy đối phương sắc mặt trắng bệch đang gượng nén cơn đau.",
+      "log": "{root} chăm sóc {other} vượt qua cơn phản phệ tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức dẫn luồng thanh khí xoa dịu kinh mạch (Thần hồn)",
+          "tags": [
+            "merciful",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Luồng khí loạn dần xuôi dòng; {other} khẽ nắm cổ tay ngươi cảm tạ vì đã kịp giữ vững căn cơ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kình lực phản xung làm khí huyết ngươi hao tổn đôi chút, song sắc mặt {other} đã hồng hào lại.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              },
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mua dược thảo sắc chén thuốc an thần cho {other} (Ngộ tính)",
+          "tags": [
+            "generous",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 40
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -20,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Canh thuốc đượm hương thanh khiết giúp {other} ngủ yên một giấc sâu, tâm tình ngươi cũng nhẹ nhõm.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 18,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thuốc hơi đắng khét, nhưng {other} vẫn uống cạn không bỏ sót giọt nào.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi canh ngoài cửa phòng tới khi hơi thở {other} ổn định",
+          "tags": [
+            "cautious",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Sáng hôm sau mở cửa thấy ngươi vẫn ngồi chờ, {other} không giấu nổi vẻ xúc động.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r10",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town"
+      ],
+      "npc": {
+        "mode": "known"
+      },
+      "title": "Đấu khẩu vui vẻ cùng {other} trong cuộc thi thẩm bảo",
+      "text": "Giữa phường thị ồn ã tại {place}, {other} ghé vai trêu ngươi rằng mắt nhìn cổ vật của ngươi chưa chắc sắc bằng mình, rồi chỉ tay về phía sạp đồ cũ bày đầy đá thô.",
+      "log": "{root} cùng {other} trêu đùa thi thẩm bảo ngoài chợ tại {place}.",
+      "choices": [
+        {
+          "label": "Chọn khối quặng gỉ sét đặt cược xem ai đoán trúng lõi (Ngộ tính)",
+          "tags": [
+            "bold",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Bổ lớp vỏ gỉ ra quả nhiên lộ lõi linh kim sáng choang; {other} thua phục lăn, nhường phần thưởng cho ngươi.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.26
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              },
+              {
+                "type": "material",
+                "rarity_max": 2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bên trong chỉ là đá cuội sông bình thường khiến {other} cười nghiêng ngả suốt cả con phố.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khéo miệng xin chủ sạp mở cho xem khay thuốc quý phía sau (Mị lực)",
+          "tags": [
+            "social",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Chủ sạp mến duyên hai người liền bán rẻ một gốc linh thảo tươi mới hái.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 14,
+                "npc": "event_npc"
+              },
+              {
+                "type": "herb",
+                "rarity_max": 2,
+                "age_range": [
+                  8,
+                  25
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ông chủ phẩy tay đuổi hai kẻ lắm lời ra khỏi sạp trong tiếng cười giòn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 5,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bỏ qua sạp cũ, rủ {other} ăn xiên táo đường bên cổng chợ",
+          "tags": [
+            "humble",
+            "generous"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vị ngọt thanh giữa buổi chợ chiều khiến cả hai quên sạch chuyện thắng thua.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 5,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r11",
+      "kind": "hook",
+      "hook": "interaction",
+      "npc_capable": false,
+      "weight": 10,
+      "cooldown_seasons": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "attitude_min",
+        "scope": "other",
+        "value": 10
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Tựa lưng cùng {other} phá vòng mai phục tán tu",
+      "text": "Tiếng ám tiễn rít gió xé tan bụi rậm gần {place}; một toán tán tu gian xảo bất ngờ quây chặt lối mòn, buộc ngươi và {other} lập tức tựa lưng vào nhau giữ trận thế.",
+      "log": "{root} cùng {other} tựa lưng phá vòng vây phục kích gần {place}.",
+      "choices": [
+        {
+          "label": "Che chắn sườn yếu cho {other} rồi đánh bật tên cầm đầu (Căn cốt)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Đòn phối hợp ăn ý đánh tan toán cướp trong chớp mắt; {other} thu chiến lợi phẩm chia sòng phẳng cùng ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ],
+                "source": "victim"
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cánh tay ngươi bị chém sượt một đường trước khi cả hai ép lui được đám phục kích.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 18
+              },
+              {
+                "type": "relationship",
+                "amount": 14,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ném phù mù che mắt địch để mở đường rút nhanh (Khí vận)",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Làn khói dày đặc nuốt trọn tầm nhìn bọn cướp, hai người rút gọn vào hẻm đá an toàn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió tạt khói tan hơi sớm khiến cả hai dính vài vết xước nhẹ khi thoát thân.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ra hiệu {other} rút trước theo lối nam, tự mình tung mồi nhử",
+          "tags": [
+            "loyal",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đợi {other} thoát vòng vây, ngươi cũng dứt khỏi bọn cướp và hội ngộ nơi đầu dốc.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
+              },
+              {
+                "type": "relationship",
+                "amount": 10,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_ov_r12",
+      "kind": "hook",
+      "hook": "on_talk",
+      "npc_capable": false,
+      "weight": 12,
+      "cooldown_seasons": 16,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "attitude_min",
+            "scope": "other",
+            "value": 45
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "tie_kind",
+              "value": "dao_lu"
+            }
+          }
+        ]
+      },
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Lời ước dưới mưa hoa anh đào cùng {other}",
+      "text": "Cánh hoa rơi lả tả xuống bậc thềm đá tại {place}; {other} dừng lời, lặng nhìn dải lụa buộc tóc khẽ bay trước khi hỏi ngươi liệu đường Đạo dài dằng dặc phía trước có nguyện sánh bước cùng nhau.",
+      "log": "{root} và {other} trao lời thề gắn bó dưới mưa hoa tại {place}.",
+      "choices": [
+        {
+          "label": "Buộc dải lụa lên cành hoa, kết lời thề đạo lữ (Đạo tâm)",
+          "tags": [
+            "devout",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 42
+          },
+          "always": [],
+          "success": {
+            "text": "Bốn mắt nhìn nhau không cần phô trương; từ hôm nay trở đi, đường tiên tuy dài đã có người chung bước đạo lữ.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "dao_lu",
+                "holder": "npc",
+                "delta": 30,
+                "npc": "event_npc",
+                "authored": true
+              },
+              {
+                "type": "relationship",
+                "amount": 24,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -10
+              }
+            ]
+          },
+          "failure": {
+            "text": "Giây phút ngập ngừng khiến lời ước dừng ở nửa câu, song cả hai đều hiểu tâm ý đối phương.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "relationship",
+                "amount": 12,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rót đôi chén trà hoa, trước hết kết nghĩa tri kỷ đồng hành (Mị lực)",
+          "tags": [
+            "honest",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 38
+          },
+          "always": [],
+          "success": {
+            "text": "{other} nâng chén khẽ chạm miệng ly của ngươi, hẹn làm tri kỷ đồng hành qua mọi chặng gian nan.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              },
+              {
+                "type": "relationship",
+                "amount": 16,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nụ cười nhẹ dưới tán hoa giữ lại mối giao tình ấm áp mà không gò bó.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 8,
+                "npc": "event_npc"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đón một cánh hoa rơi trong im lặng, giữ lòng thanh thản",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cả hai lặng lẽ ngắm trận mưa hoa tan dần trong gió, để duyên phận tùy tự nhiên.",
+            "effects": [
+              {
+                "type": "relationship",
+                "amount": 4,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "l10n_en": {
+    "schema_version": 1,
+    "locale": "en",
+    "domain": "events_hooks",
+    "records": {
+      "ev_ov_w01": {
+        "title": "Spring Lantern-Market Talisman Stall",
+        "text": "Paper lanterns line the spring market at {place}; under a corner eave, a peddler spreads trays of freshly brushed Peace-of-Mind Talismans, yet the vermilion seal lines smell faintly of ink cut with crushed stone.",
+        "log": "{root} inspected a talisman stall at the spring lantern market in {place}.",
+        "choices": [
+          {
+            "label": "Scan the vermilion seal lines with Divine Sense (Soul Strength)",
+            "success": {
+              "text": "You point out the forged sheets mixed into the tray; the nervous vendor bows low, offering a genuine Peace-of-Mind Talisman and spirit stones to save face."
+            },
+            "failure": {
+              "text": "Flickering lantern light blurs the brushwork; the slick peddler swaps trays and leaves you short a few spirit stones."
+            }
+          },
+          {
+            "label": "Buy the flawed batch cheap to refine its spirit ink (Comprehension)",
+            "success": {
+              "text": "You separate the pure cinnabar essence and tease out several clever rune variations along the way."
+            },
+            "failure": {
+              "text": "The stone-diluted paper crumbles the moment qi touches it, leaving only mild frustration."
+            }
+          },
+          {
+            "label": "Stroll past the spring lanterns and leave the stall",
+            "success": {
+              "text": "You drift into the festive crowd beneath the lanterns with a light, unhurried heart."
+            }
+          }
+        ]
+      },
+      "ev_ov_w02": {
+        "title": "Glacier Steam-Fissure Crystal Harvest",
+        "text": "Across the frozen expanse near {place}, a deep crack in ancient glacial ice suddenly vents a column of warm white steam; glittering cold-jade crystals rim the fissure mouth under the northern wind.",
+        "log": "{root} encountered a steaming glacial fissure near {place}.",
+        "choices": [
+          {
+            "label": "Time the steam lull to chisel out frost crystals (Physique)",
+            "success": {
+              "text": "Holding your breath against the ice wall, you pry free a crisp Water-attuned crystal with its cold essence intact."
+            },
+            "failure": {
+              "text": "Clashing hot and cold gusts erupt early, scorching your shoulder with biting frost-vapor."
+            }
+          },
+          {
+            "label": "Sit beside the rim to balance water and fire qi (Dao Heart)",
+            "success": {
+              "text": "Warm and icy mist cycles smoothly through your meridians, clearing stray thoughts and nudging your cultivation forward."
+            },
+            "failure": {
+              "text": "A sudden snow-squall breaks your breathing rhythm, forcing you to end the session early."
+            }
+          },
+          {
+            "label": "Skirt the fissure rim and continue your journey",
+            "success": {
+              "text": "You keep steady footing across the thick ice shelf and leave the fissure behind safely."
+            }
+          }
+        ]
+      },
+      "ev_ov_w03": {
+        "title": "Volcanic Ash-Terrace Phoenix-Bell Recital",
+        "text": "Upon the warm volcanic ash terraces of {place}, southern disciples strike a series of bronze phoenix bells through crimson dusk smoke; each deep chime settles the mountain dust and stills the air.",
+        "log": "{root} attended a phoenix-bell recital on the ash terrace at {place}.",
+        "choices": [
+          {
+            "label": "Match your breath to the nine bronze bell chimes (Dao Heart)",
+            "success": {
+              "text": "The ringing echoes cleanly through your mind-sea, burning away distraction and refining your true qi."
+            },
+            "failure": {
+              "text": "Rising geothermal heat throws off your cadence, leaving your head briefly dizzy."
+            }
+          },
+          {
+            "label": "Offer incense ash and trade news with the terrace acolytes (Presence)",
+            "success": {
+              "text": "The terrace steward gladly accepts the courtesy and shares fresh rumors drifting down from the volcanic ridges."
+            },
+            "failure": {
+              "text": "Busy maintaining the ritual cadence, the disciples only nod politely in return."
+            }
+          },
+          {
+            "label": "Bow until the final chime fades and take your leave",
+            "success": {
+              "text": "Faint bronze echoes cling to your sleeves as you descend the ash steps."
+            }
+          }
+        ]
+      },
+      "ev_ov_w04": {
+        "title": "Rain-Slick Sword-Stele Meditation",
+        "text": "Through steady western drizzle at {place}, a tall black stone stele stands etched with dozens of keen sword-cuts; rainwater courses down each groove as if replaying an ancient blade form.",
+        "log": "{root} meditated before a rain-slick sword stele at {place}.",
+        "choices": [
+          {
+            "label": "Trace the rain channels to grasp the sword intent (Comprehension)",
+            "success": {
+              "text": "Three intersecting cuts suddenly click in your mind, smoothing out a stubborn kink in your qi circulation."
+            },
+            "failure": {
+              "text": "Lingering sword intent on the stone lashes back, leaving your meridians stinging cold."
+            }
+          },
+          {
+            "label": "Close your eyes and let the steady rain quiet your mind (Dao Heart)",
+            "success": {
+              "text": "Rhythmic raindrops wash away restlessness, leaving a rare pocket of clear stillness."
+            },
+            "failure": {
+              "text": "Damp chill seeps through your robes, forcing you to rise and circulate qi for warmth."
+            }
+          },
+          {
+            "label": "Shelter briefly under the pines and move on",
+            "success": {
+              "text": "You leave the moss-covered stele undisturbed and set off once the squall eases."
+            }
+          }
+        ]
+      },
+      "ev_ov_w05": {
+        "title": "Mist-Valley Spirit-Herb Bloom and Rival Gatherer",
+        "text": "Morning sun pierces thick mist near {place}, lighting up a freshly opened spirit herb beside a stream; across the bamboo thicket, a wandering herbalist grips a basket and watches you warily.",
+        "log": "{root} faced a rival gatherer over a spirit-herb bloom near {place}.",
+        "choices": [
+          {
+            "label": "Propose splitting root and seed-pod cleanly (Presence)",
+            "success": {
+              "text": "Seeing you respect wild-gathering etiquette, the herbalist sheathes his knife and yields the prime root."
+            },
+            "failure": {
+              "text": "The gatherer keeps the main stalk anyway, tossing a few spirit stones your way to keep the peace."
+            }
+          },
+          {
+            "label": "Dash through the mist to pluck it first (Fortune)",
+            "success": {
+              "text": "Half a breath faster, you uproot the Wood-attuned spirit herb cleanly before your rival's stunned eyes."
+            },
+            "failure": {
+              "text": "Venomous creek-brambles tear your sleeve, forcing you to pull back empty-handed."
+            }
+          },
+          {
+            "label": "Cup your hands, yield the hollow, and walk on",
+            "success": {
+              "text": "Refusing to fight over a single wild stalk leaves your steps lighter than before."
+            }
+          }
+        ]
+      },
+      "ev_ov_w06": {
+        "title": "Tide-Market Night Auction of Sea-Beast Pearls",
+        "text": "Fish-oil torches brighten the stone pier at {place}; returning sea-hunters display a fresh haul of sea-beast pearls reeking of salt brine and faint water qi, drawing a lively crowd of bidders.",
+        "log": "{root} attended a tide-market night auction of sea-beast pearls at {place}.",
+        "choices": [
+          {
+            "label": "Bid on a kelp-crusted pearl pulsing with hidden qi (Soul Strength)",
+            "success": {
+              "text": "Scrubbed free of sea salt, the Water-attuned pearl gleams brilliantly and yields a cool thread of pure qi."
+            },
+            "failure": {
+              "text": "Thick nacre hides a hollow core; selling off the shell recovers only a sliver of your stones."
+            }
+          },
+          {
+            "label": "Appraise the auction trays for a finder's fee (Comprehension)",
+            "success": {
+              "text": "Your sharp eye fetches the pier master top price; grateful, he pays spirit stones and shares coastal rumors."
+            },
+            "failure": {
+              "text": "You mistake a salt-glazed pebble for living pearl and slip quietly back from the stand."
+            }
+          },
+          {
+            "label": "Listen to the night tide along the pier and depart",
+            "success": {
+              "text": "Sea breeze cools the market bustle, leaving your mind as calm as the harbor water."
+            }
+          }
+        ]
+      },
+      "ev_ov_w07": {
+        "title": "Oasis Mirage Ruin and Buried Cultivation Stele",
+        "text": "Under blistering noon heat across the dunes near {place}, shimmering water beside dry reeds wavers like a mirage, revealing the corner of an ancient stele half-buried in white sand.",
+        "log": "{root} uncovered a buried cultivation stele by an oasis mirage near {place}.",
+        "choices": [
+          {
+            "label": "Dig through hot sand to expose the full stele (Physique)",
+            "success": {
+              "text": "Beneath the plinth rests a vein of Earth-attuned sand crystal alongside a breathing verse for arid travel."
+            },
+            "failure": {
+              "text": "Loose dunes collapse around your boots, draining hard-won vitality before you scramble clear."
+            }
+          },
+          {
+            "label": "Read the weathered glyphs from the shade of scrub brush (Comprehension)",
+            "success": {
+              "text": "Wind-worn strokes link together in your mind into a coherent passage of qi circulation."
+            },
+            "failure": {
+              "text": "Rising heat waves blur every line until not a single verse makes sense."
+            }
+          },
+          {
+            "label": "Refill your waterskin at the true spring and move on",
+            "success": {
+              "text": "You quench your thirst in time and save your strength for the long dunes ahead."
+            }
+          }
+        ]
+      },
+      "ev_ov_w08": {
+        "title": "Sect Courtyard Prodigies Sparring",
+        "text": "Stepping onto the stone courtyard of {place}, you spot young disciples trading eager blows with wooden swords; their footwork rushes ahead of their breath, scattering qi on every closing strike.",
+        "log": "{root} paused to offer sparring pointers to young disciples at {place}.",
+        "choices": [
+          {
+            "label": "Point out the flaw in their weight-shifting footwork (Comprehension)",
+            "success": {
+              "text": "Trying it again, the youths land far steadier stances and bow together in earnest gratitude."
+            },
+            "failure": {
+              "text": "Your explanation runs a bit too abstract; the youths nod politely without quite grasping it."
+            }
+          },
+          {
+            "label": "Take up a wooden blade to demonstrate three forms (Physique)",
+            "success": {
+              "text": "Your crisp swordwork wins praise from the duty steward, who grants extra spirit stones from sect stores."
+            },
+            "failure": {
+              "text": "Parrying a wild sweep jars your wrist slightly, though the courtyard cheers your lively bout."
+            }
+          },
+          {
+            "label": "Offer an encouraging smile and leave judgment to the stewards",
+            "success": {
+              "text": "You nod in approval at their diligence before heading on your way."
+            }
+          }
+        ]
+      },
+      "ev_ov_w09": {
+        "title": "Mid-Year Eclipse Sky Omen",
+        "text": "Across a clear midday sky at {place}, a bronze shadow slowly bites into the sun; ambient qi stalls in midair while nearby cultivators whisper anxiously about auspicious and ill omens.",
+        "log": "{root} witnessed a mid-year eclipse omen at {place}.",
+        "choices": [
+          {
+            "label": "Meditate steadily to balance yin and yang within (Dao Heart)",
+            "success": {
+              "text": "As sun and moon cross paths, a flash of clarity scatters lingering clouds from your mind."
+            },
+            "failure": {
+              "text": "The heavy shadow overhead leaves an uneasy gloom tugging at your focus."
+            }
+          },
+          {
+            "label": "Calm anxious juniors and light the ward lanterns (Presence)",
+            "success": {
+              "text": "Your steady voice quells the panic; grateful local stewards send over a modest gift of spirit stones."
+            },
+            "failure": {
+              "text": "Nervous rumors keep buzzing down the alleys all afternoon regardless."
+            }
+          },
+          {
+            "label": "Shut the window and wait quietly for sunlight to return",
+            "success": {
+              "text": "You sip tea in calm silence until warm golden rays sweep back across the tiles."
+            }
+          }
+        ]
+      },
+      "ev_ov_w10": {
+        "title": "Wandering Tea-Boat Dao Debate on the River",
+        "text": "Along the emerald river bend near {place}, a thatch-roofed skiff glides to the bank; an old boatman fans a clay stove of spring water and invites travelers aboard for tea and a brief Dao debate.",
+        "log": "{root} shared a tea-boat Dao debate on the river near {place}.",
+        "choices": [
+          {
+            "label": "Step aboard to debate stillness within motion (Comprehension)",
+            "success": {
+              "text": "Three steepings pass to the rhythm of the oar, sharp exchanges clearing stagnant breath from your channels."
+            },
+            "failure": {
+              "text": "The boatman chuckles gently at your haste, advising patience before setting you back ashore."
+            }
+          },
+          {
+            "label": "Trade fifteen spirit stones for a tin of cliff-tea",
+            "success": {
+              "text": "Pleased by a kindred spirit, the old boatman slips a Quiet-Heart Pill in alongside the leaves."
+            }
+          },
+          {
+            "label": "Wave from the ferry landing and take the mountain road",
+            "success": {
+              "text": "The skiff drifts into river mist as you keep a steady stride up the bank."
+            }
+          }
+        ]
+      },
+      "ev_ov_w11": {
+        "title": "Ancient Stone Bridge with Unfinished Array",
+        "text": "Spanning an old ravine at {place} sits a blue-stone bridge; six finely carved array nodes link in a clean arc along its balustrade, while the seventh central socket stands chiseled hollow.",
+        "log": "{root} discovered an unfinished array carved into an old bridge at {place}.",
+        "choices": [
+          {
+            "label": "Channel qi to complete the seventh array node (Comprehension)",
+            "success": {
+              "text": "The sealed arc hums softly; a hidden compartment clicks open, revealing an ancient Tranquil-Soul Talisman."
+            },
+            "failure": {
+              "text": "Misaligned array lines snap back with a tiny spark that blisters your palm."
+            }
+          },
+          {
+            "label": "Brush moss from the arch to copy old seal marks (Soul Strength)",
+            "success": {
+              "text": "You record coordinates to an old cache and pry loose a few spirit stones wedged beneath the masonry."
+            },
+            "failure": {
+              "text": "Rot and dampness have eaten too deep; the worn stone crumbles at your touch."
+            }
+          },
+          {
+            "label": "Walk down the bare center flagstones without touching the rail",
+            "success": {
+              "text": "You cross the bridge safely without waking its dormant ancient wards."
+            }
+          }
+        ]
+      },
+      "ev_ov_w12": {
+        "title": "Post-Breakthrough Resonance Draws Curious Peers",
+        "text": "As the qi tide from your breakthrough settles around {place}, nearby cultivators sense the fresh aura and arrive with small wine jugs to toast your ascent and trade insights.",
+        "log": "Fellow cultivators around {place} gathered to toast {root}'s breakthrough.",
+        "choices": [
+          {
+            "label": "Share pine wine and trade bottleneck insights (Presence)",
+            "success": {
+              "text": "Candid conversation reveals two subtle ways to anchor your newly opened realm."
+            },
+            "failure": {
+              "text": "Lively chatter eats up half an afternoon, though everyone parts in high spirits."
+            }
+          },
+          {
+            "label": "Spend twenty spirit stones to host a modest courtyard toast",
+            "success": {
+              "text": "Your warm hospitality wins goodwill and spreads word of your generosity across the region."
+            }
+          },
+          {
+            "label": "Thank them politely and withdraw to consolidate your realm",
+            "success": {
+              "text": "Your visitors smile in understanding and take their leave, giving you quiet space to breathe."
+            }
+          }
+        ]
+      },
+      "ev_ov_r01": {
+        "title": "Moonlit Rooftop Tea with {other}",
+        "text": "Night breeze drifts over the tiled eaves of {place}; {other} sets a pot of pale tea on the parapet, eyes momentarily weary while speaking softly of sect duties and quiet burdens.",
+        "log": "{root} shared moonlit rooftop tea and candid words with {other} at {place}.",
+        "choices": [
+          {
+            "label": "Listen earnestly and share a burden of your own (Dao Heart)",
+            "success": {
+              "text": "Quiet empathy draws you closer; {other} smiles softly, admitting it has been ages since a talk felt so light."
+            },
+            "failure": {
+              "text": "An awkward silence drifts beneath the moonlight, though the tea remains warm enough."
+            }
+          },
+          {
+            "label": "Offer practical advice on untangling sect duties (Comprehension)",
+            "success": {
+              "text": "Your clear suggestions brighten {other}'s face and spark a helpful exchange on cultivation pacing."
+            },
+            "failure": {
+              "text": "{other} sighs that sect rules seldom bend so neatly, yet still thanks you for caring."
+            }
+          },
+          {
+            "label": "Pour one final cup and wish {other} goodnight",
+            "success": {
+              "text": "You watch the waning moon together for a quiet beat before returning to your rooms."
+            }
+          }
+        ]
+      },
+      "ev_ov_r02": {
+        "title": "Playful Three-Move Sparring Wager with {other}",
+        "text": "In a quiet courtyard at {place}, {other} spins a sheathed sword between two fingers, eyes bright with mischief while challenging you to a brisk three-move bout—touch-only, no harm done.",
+        "log": "{root} accepted a playful three-move sparring wager with {other} at {place}.",
+        "choices": [
+          {
+            "label": "Meet the opening flourish with crisp, restrained qi (Physique)",
+            "success": {
+              "text": "Three exchanges flash past like wind; {other} lowers the scabbard with undisguised admiration."
+            },
+            "failure": {
+              "text": "A grazing gust pushes you half a step back, leaving both of you laughing heartily."
+            }
+          },
+          {
+            "label": "Wager fifteen spirit stones on reading the third feint (Comprehension)",
+            "success": {
+              "text": "You check the third strike by a hair's breadth, claiming the wager amid {other}'s bright laughter."
+            },
+            "failure": {
+              "text": "{other} twists the wrist at the last instant, pocketing the wager with a teasing bow."
+            }
+          },
+          {
+            "label": "Decline the wager and trade polite salutes instead",
+            "success": {
+              "text": "{other} nods and sheaths the hilt cleanly, saving the bout for a livelier day."
+            }
+          }
+        ]
+      },
+      "ev_ov_r03": {
+        "title": "Sharing Shelter from a Spirit-Rain Squall with {other}",
+        "text": "Thunderheads roll suddenly over {place}, unleashing thick spirit rain; ducking beneath a mossy stone eave, you find {other} already shaking droplets from damp sleeves.",
+        "log": "{root} shared shelter with {other} during a sudden spirit-rain squall at {place}.",
+        "choices": [
+          {
+            "label": "Kindle dry wood and brew warm tea for both (Presence)",
+            "success": {
+              "text": "Crackling embers warm the narrow eave; unhurried talk over rain turns acquaintances into close friends."
+            },
+            "failure": {
+              "text": "Damp kindling sends up eye-stinging smoke, leaving both of you coughing and laughing together."
+            }
+          },
+          {
+            "label": "Sit back-to-back and refine the rain's ambient qi (Soul Strength)",
+            "success": {
+              "text": "Your qi rhythms fall cleanly into step beneath the downpour, yielding a clear surge of cultivation."
+            },
+            "failure": {
+              "text": "A chilly gust breaks your concentration, forcing you to end the meditation early."
+            }
+          },
+          {
+            "label": "Wait out the cloudburst quietly before parting ways",
+            "success": {
+              "text": "The squall clears into a faint rainbow above the canopy as you bid each other safe travels."
+            }
+          }
+        ]
+      },
+      "ev_ov_r04": {
+        "title": "Mending a Chipped Jade Hairpin with {other}",
+        "text": "Beside a stone bench at {place}, {other} carefully lays out an old jade hairpin cracked along its stem, asking a little shyly if you might steady the piece while mending it.",
+        "log": "{root} helped {other} repair a chipped jade hairpin at {place}.",
+        "choices": [
+          {
+            "label": "Guide fine spirit-gold qi into the hairline crack (Soul Strength)",
+            "success": {
+              "text": "A hair-thin seam seals the jade flawlessly; {other} cradles the hairpin with unmistakably warm eyes."
+            },
+            "failure": {
+              "text": "The seam sets a fraction off-line, yet {other} still smiles warmly at your earnest care."
+            }
+          },
+          {
+            "label": "Buy sealing resin from an apothecary to mend it (Comprehension)",
+            "success": {
+              "text": "Warm resin binds the stem tight; in return, {other} tucks a freshly drawn Peace-of-Mind Talisman into your sleeve."
+            },
+            "failure": {
+              "text": "Sticky resin coats both pairs of fingers, keeping you laughing while prying yourselves free."
+            }
+          },
+          {
+            "label": "Recommend a skilled town artisan and keep {other} company",
+            "success": {
+              "text": "{other} wraps the jade pin in silk and thanks you warmly for the thoughtful advice."
+            }
+          }
+        ]
+      },
+      "ev_ov_r05": {
+        "title": "Defending {other}'s Honor Against Slander",
+        "text": "In the main hall of {place}, an arrogant steward loudly accuses {other} of misplacing spirit-herb ledgers, waving baseless rumors in front of watching disciples.",
+        "log": "{root} stepped up to defend {other}'s honor at {place}.",
+        "choices": [
+          {
+            "label": "Cite storehouse records calmly to expose the lie (Comprehension)",
+            "success": {
+              "text": "Crisp figures silence the blustering steward on the spot; {other} looks at you with deep gratitude."
+            },
+            "failure": {
+              "text": "A missing ledger page lets the steward wriggle free, yet {other} never forgets you spoke up."
+            }
+          },
+          {
+            "label": "Stand shoulder-to-shoulder against the elder's pressure (Dao Heart)",
+            "success": {
+              "text": "Your unyielding calm makes the bully falter before the gathered crowd."
+            },
+            "failure": {
+              "text": "Superior pressure aches in your chest, yet {other} grips your sleeve with quiet fierceness."
+            }
+          },
+          {
+            "label": "Guide {other} smoothly out of the hall before tempers flare",
+            "success": {
+              "text": "Out in the breezy corridor, {other} exhales and thanks you for keeping a level head."
+            }
+          }
+        ]
+      },
+      "ev_ov_r06": {
+        "title": "Festival Token Exchange with {other}",
+        "text": "Festival banners flutter along the lanes of {place}; pausing by a stall of fragrant ink and herb sachets, {other} smiles and asks if you wish to swap small seasonal keepsakes.",
+        "log": "{root} exchanged seasonal festival tokens with {other} at {place}.",
+        "choices": [
+          {
+            "label": "Offer an herb pouch in return for a travel talisman (Presence)",
+            "success": {
+              "text": "{other} ties the sachet neatly to a sash and presses a hand-drawn Swift-Step Talisman into your palm."
+            },
+            "failure": {
+              "text": "The modest swap stays cheerful, and {other} insists on slipping in a few lucky spirit stones."
+            }
+          },
+          {
+            "label": "Buy matching sandalwood sachets for eighteen spirit stones",
+            "success": {
+              "text": "You each keep one sandalwood pouch, its gentle scent lifting both spirits through the season."
+            }
+          },
+          {
+            "label": "Stroll down the festive lane and wish {other} well",
+            "success": {
+              "text": "No fancy gifts are needed—shared laughter under the lanterns is warmth enough."
+            }
+          }
+        ]
+      },
+      "ev_ov_r07": {
+        "title": "Quiet Midnight Lantern Walk with {other}",
+        "text": "After a grueling trial, the stone paths around {place} lie hushed under midnight stars; carrying a warm paper lantern, {other} slows to match your stride.",
+        "log": "{root} shared a quiet midnight lantern walk with {other} at {place}.",
+        "choices": [
+          {
+            "label": "Walk unhurriedly and let night air ease both minds (Dao Heart)",
+            "success": {
+              "text": "Few words are needed; pacing side by side through the still night washes away every stray worry."
+            },
+            "failure": {
+              "text": "Long lantern shadows stretch over the cobbles, softening half the day's fatigue."
+            }
+          },
+          {
+            "label": "Buy a warm packet of soothing herbs for {other}",
+            "success": {
+              "text": "{other} accepts the still-warm parcel in surprise, visibly touched by the quiet thoughtfulness."
+            }
+          },
+          {
+            "label": "See {other} safely to the courtyard gate and bid goodnight",
+            "success": {
+              "text": "{other} lifts the lantern in a parting wave before stepping inside."
+            }
+          }
+        ]
+      },
+      "ev_ov_r08": {
+        "title": "Bamboo Flute and Zither Duet with {other}",
+        "text": "At a breezy pavilion in {place}, {other} rests a dark-wood zither across one knee, plucks a clear opening chord, and glances toward the bamboo flute at your belt.",
+        "log": "{root} and {other} shared a flute-and-zither duet at {place}.",
+        "choices": [
+          {
+            "label": "Raise your flute and weave your breath into the melody (Soul Strength)",
+            "success": {
+              "text": "Flute and zither intertwine across the ridge, drawing ambient qi into graceful resonance."
+            },
+            "failure": {
+              "text": "One stray breath cracks a high note, turning the solemn tune into shared laughter."
+            }
+          },
+          {
+            "label": "Discuss five-element harmony hidden in the notes (Comprehension)",
+            "success": {
+              "text": "Your insights linking musical tones to meridian flow keep {other} nodding in delight."
+            },
+            "failure": {
+              "text": "Your theories diverge amicably, yet the banter leaves both in bright spirits."
+            }
+          },
+          {
+            "label": "Close your eyes and simply listen to the zither piece",
+            "success": {
+              "text": "When the last chord fades, your mind sits as still as unrippled water."
+            }
+          }
+        ]
+      },
+      "ev_ov_r09": {
+        "title": "Tending {other}'s Breakthrough Backlash",
+        "text": "Hearing that {other} suffered a qi backlash during a failed breakthrough at {place}, you hurry to the quiet chamber and find your peer pale-faced, fighting down erratic meridian pain.",
+        "log": "{root} tended {other} through a meridian backlash at {place}.",
+        "choices": [
+          {
+            "label": "Guide soothing qi gently through tangled channels (Soul Strength)",
+            "success": {
+              "text": "Rebellious qi settles into flow; {other} catches your wrist gratefully as color returns to their cheeks."
+            },
+            "failure": {
+              "text": "Stray backlash drains some of your vitality, yet {other}'s breathing evens out safely."
+            }
+          },
+          {
+            "label": "Buy herbs and brew a calming decoction for {other} (Comprehension)",
+            "success": {
+              "text": "The fragrant herbal brew lulls {other} into deep, restorative sleep and lifts the weight off your chest."
+            },
+            "failure": {
+              "text": "The brew turns out bitter, yet {other} drinks every drop without a single complaint."
+            }
+          },
+          {
+            "label": "Keep silent watch outside until {other}'s breath steadies",
+            "success": {
+              "text": "Opening the door at dawn to find you still on guard leaves {other} visibly moved."
+            }
+          }
+        ]
+      },
+      "ev_ov_r10": {
+        "title": "Playful Market Appraisal Contest with {other}",
+        "text": "Amid the lively stalls of {place}, {other} bumps your shoulder with a teasing grin, wagering your eye for hidden relics is no match for theirs beside a pile of rough market stones.",
+        "log": "{root} and {other} held a playful appraisal contest at the {place} market.",
+        "choices": [
+          {
+            "label": "Pick a rusted ore lump and bet on its inner core (Comprehension)",
+            "success": {
+              "text": "Cracking off the rust reveals gleaming spirit-metal; {other} concedes defeat and lets you keep the prize."
+            },
+            "failure": {
+              "text": "Inside lies an ordinary river pebble, sending {other} into peals of laughter down the street."
+            }
+          },
+          {
+            "label": "Charm the stallkeeper into showing the back-shelf herb tray (Presence)",
+            "success": {
+              "text": "Taken with your cheerful banter, the vendor parts with a fresh spirit herb at a bargain."
+            },
+            "failure": {
+              "text": "Laughing, the old vendor waves both chatterboxes away from his counter."
+            }
+          },
+          {
+            "label": "Skip the bet and share candied hawthorns by the gate",
+            "success": {
+              "text": "Sweet, tart treats in the afternoon sun make winning or losing completely beside the point."
+            }
+          }
+        ]
+      },
+      "ev_ov_r11": {
+        "title": "Back-to-Back Against a Rogue Ambush with {other}",
+        "text": "Whistling bolts shred the brush along the path near {place}; a band of rogue cultivators springs an ambush, forcing you and {other} instantly back-to-back in defense.",
+        "log": "{root} and {other} stood back-to-back against a rogue ambush near {place}.",
+        "choices": [
+          {
+            "label": "Cover {other}'s blind flank and break the leader's guard (Physique)",
+            "success": {
+              "text": "Seamless teamwork scatters the brigands in moments; {other} splits the recovered spoils fairly with you."
+            },
+            "failure": {
+              "text": "A blade nicks your forearm before the two of you drive the ambushers back into the woods."
+            }
+          },
+          {
+            "label": "Toss a blinding smoke talisman to cover a swift retreat (Fortune)",
+            "success": {
+              "text": "Thick smoke swallows the trail, letting you both slip cleanly into a sheltered cleft."
+            },
+            "failure": {
+              "text": "Crosswinds thin the smoke early, leaving both of you with minor scrapes during the escape."
+            }
+          },
+          {
+            "label": "Signal {other} to break south while you draw pursuit",
+            "success": {
+              "text": "Once {other} clears the encirclement, you shake the brigands and reunite at the ridge trail."
+            }
+          }
+        ]
+      },
+      "ev_ov_r12": {
+        "title": "Unspoken Oath Beneath Falling Blossoms with {other}",
+        "text": "Pale petals drift across the stone steps of {place}; {other} falls quiet, watching a loose hair-ribbon flutter in the breeze before softly asking if you would walk the long Dao road together.",
+        "log": "{root} and {other} shared a quiet vow beneath falling blossoms at {place}.",
+        "choices": [
+          {
+            "label": "Tie a silk ribbon to the bough and pledge as Dao Companions (Dao Heart)",
+            "success": {
+              "text": "No grand ceremony is needed; meeting each other's gaze seals an unspoken Dao Companion vow for the years ahead."
+            },
+            "failure": {
+              "text": "Shy hesitation leaves the pledge half-spoken, yet both hearts already know where they stand."
+            }
+          },
+          {
+            "label": "Pour twin blossom teas and swear steadfast friendship first (Presence)",
+            "success": {
+              "text": "{other} clinks cups gently with yours, pledging to stand beside you as a trusted comrade through every storm."
+            },
+            "failure": {
+              "text": "A soft smile beneath the petals keeps your bond warm without rushing tomorrow."
+            }
+          },
+          {
+            "label": "Catch a falling petal in silence and let fate unfold naturally",
+            "success": {
+              "text": "You watch the blossom shower drift away in quiet peace, leaving tomorrow unspoken."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "l10n_vi": {
+    "schema_version": 1,
+    "locale": "vi",
+    "domain": "events_hooks",
+    "records": {
+      "ev_ov_w01": {
+        "title": "Sạp phù lục chợ đèn đầu xuân",
+        "text": "Chợ đèn đầu xuân tại {place} treo kín đèn lồng giấy dó; dưới góc mái hiên, một gã bán phù lục bày la liệt phù Thanh Tâm mới vẽ, nhưng nét chu sa ở góc ấn lại thoảng mùi mực tạp lẫn bột đá.",
+        "log": "{root} ghé sạp phù lục giữa chợ đèn đầu xuân tại {place}.",
+        "choices": [
+          {
+            "label": "Quét thần thức soi nét chu sa (Thần hồn)",
+            "success": {
+              "text": "Ngươi chỉ ra ngay lá phù giả lẫn trong khay; chủ sạp vội nhún nhường, biếu một đạo Thanh Tâm Phù thật cùng ít linh thạch để giữ thể diện."
+            },
+            "failure": {
+              "text": "Ánh đèn lồng lập lòe khiến mắt hoa; tên buôn láu cá nhanh tay tráo hàng khiến ngươi mất oan ít linh thạch."
+            }
+          },
+          {
+            "label": "Mua rẻ xấp phù lỗi về lọc lại mực linh (Ngộ tính)",
+            "success": {
+              "text": "Ngươi tách được phần chu sa tinh khiết và rút ra vài biến thể phù văn khá khéo."
+            },
+            "failure": {
+              "text": "Giấy phù pha bột đá vụn bở ngay khi chạm linh lực, chỉ thêm bực mình."
+            }
+          },
+          {
+            "label": "Dạo ngắm đèn xuân rồi rời sạp",
+            "success": {
+              "text": "Ngươi hòa vào dòng người ngắm hoa đăng đầu năm, lòng nhẹ nhõm thanh thản."
+            }
+          }
+        ]
+      },
+      "ev_ov_w02": {
+        "title": "Khe băng phun sương kết tinh linh thạch",
+        "text": "Giữa vùng băng nguyên gần {place}, một khe nứt sâu dưới tầng băng cổ bất chợt phụt lên cột hơi trắng ấm; quanh miệng khe đọng đầy tinh thể hàn ngọc lấp lánh dưới gió Bắc.",
+        "log": "{root} bắt gặp khe băng phun sương kết tinh gần {place}.",
+        "choices": [
+          {
+            "label": "Canh nhịp hơi sương tắt để đục lấy hàn tinh (Căn cốt)",
+            "success": {
+              "text": "Ngươi nín thở len sát vách băng, gỡ trọn khối linh tài hệ Thủy còn giữ nguyên hàn khí."
+            },
+            "failure": {
+              "text": "Luồng hơi nóng lạnh giao tranh phụt ra sớm khiến vai ngươi bỏng rát vì hàn chướng."
+            }
+          },
+          {
+            "label": "Ngồi bên rìa khe điều hòa thủy hỏa trong kinh mạch (Đạo tâm)",
+            "success": {
+              "text": "Làn sương ấm lạnh tuần hoàn qua đan điền giúp tâm cảnh lắng trong và tu vi tiến thêm một bước."
+            },
+            "failure": {
+              "text": "Gió tuyết tạt ngang làm nhịp thở đứt quãng, ngươi đành thu công sớm."
+            }
+          },
+          {
+            "label": "Vòng qua miệng khe, tiếp tục hành trình",
+            "success": {
+              "text": "Ngươi giữ vững bước chân trên lớp băng dày và rời khỏi vùng khe nứt an toàn."
+            }
+          }
+        ]
+      },
+      "ev_ov_w03": {
+        "title": "Lễ xướng chuông Phượng trên thềm tro núi lửa",
+        "text": "Trên bậc đá tro ấm của {place}, môn đồ phương Nam gióng lên từng hồi chuông đồng hình chim phượng giữa làn khói đỏ hoàng hôn; âm vang trầm ấm gột sạch bụi trần quanh triền núi.",
+        "log": "{root} dự buổi xướng chuông Phượng trên thềm tro tại {place}.",
+        "choices": [
+          {
+            "label": "Hòa nhịp thở theo chín hồi chuông cổ (Đạo tâm)",
+            "success": {
+              "text": "Tiếng chuông ngân thẳng vào thức hải, đốt tan tạp niệm và bồi đắp chân nguyên."
+            },
+            "failure": {
+              "text": "Hơi nóng địa hỏa dâng lên khiến nhịp thở lệch pha, đầu óc hơi choáng váng."
+            }
+          },
+          {
+            "label": "Dâng nhúm hương tro và hỏi thăm tin tức các đài lửa (Mị lực)",
+            "success": {
+              "text": "Chấp sự coi thềm vui vẻ nhận lễ, chia sẻ thêm vài tin đồn hữu ích quanh dãy núi lửa."
+            },
+            "failure": {
+              "text": "Môn đồ bận giữ nghi thức nên chỉ gật đầu đáp lễ qua loa."
+            }
+          },
+          {
+            "label": "Chắp tay lắng nghe hết hồi chuông rồi lùi bước",
+            "success": {
+              "text": "Dư âm chuông đồng còn vương trên vạt áo khi ngươi rời khỏi thềm đá."
+            }
+          }
+        ]
+      },
+      "ev_ov_w04": {
+        "title": "Thiền định trước kiếm bia đẫm mưa phương Tây",
+        "text": "Giữa cơn mưa phùn rả rích tại {place}, một tấm bia đá đen sừng sững hằn sâu hàng chục nét kiếm sắc lẹm; từng giọt nước mưa trượt theo rãnh kiếm như diễn lại một thức chiêu cổ xưa.",
+        "log": "{root} dừng bước tham ngộ kiếm bia trong mưa tại {place}.",
+        "choices": [
+          {
+            "label": "Lần theo đường nước chảy để lĩnh ngộ kiếm thế (Ngộ tính)",
+            "success": {
+              "text": "Ba nét kiếm giao nhau chợt sáng rõ trong tâm trí, mở thông một đoạn vận khí còn vướng."
+            },
+            "failure": {
+              "text": "Kiếm ý còn sót trên mặt đá phản xung ngược lại làm kinh mạch rát buốt."
+            }
+          },
+          {
+            "label": "Nhắm mắt nghe tiếng mưa gõ đá để lắng tâm (Đạo tâm)",
+            "success": {
+              "text": "Tiếng mưa đều đặn cuốn trôi mọi bồn chồn, để lại một khoảng tâm tĩnh hiếm có."
+            },
+            "failure": {
+              "text": "Khí ẩm thấm lạnh qua áo bào khiến ngươi phải đứng dậy vận khí sưởi ấm."
+            }
+          },
+          {
+            "label": "Trú mưa dưới tán tùng rồi rời đi",
+            "success": {
+              "text": "Ngươi giữ nguyên rêu phong trên mặt bia và lên đường khi mưa ngớt."
+            }
+          }
+        ]
+      },
+      "ev_ov_w05": {
+        "title": "Thung lũng sương mù nở linh thảo và kẻ tranh hái",
+        "text": "Nắng sớm xuyên qua màn sương dày gần {place}, rọi sáng một khóm linh thảo vừa bung nhụy bên khe suối; nhưng phía bên kia bụi trúc đã có một tán tu giữ giỏ thuốc giương mắt đề phòng.",
+        "log": "{root} chạm mặt kẻ tranh hái linh thảo trong thung lũng sương gần {place}.",
+        "choices": [
+          {
+            "label": "Đề nghị chia đôi rễ và hạt giống để đôi bên cùng lợi (Mị lực)",
+            "success": {
+              "text": "Tán tu kia thấy ngươi hiểu quy củ sơn dã liền thu đao, nhường phần gốc linh thảo cho ngươi."
+            },
+            "failure": {
+              "text": "Đối phương vẫn ôm khư khư gốc chính, chỉ ném lại ít linh thạch coi như tiền giữ kín miệng."
+            }
+          },
+          {
+            "label": "Tung thân lướt gió hái trước khi sương dày che lối (Khí vận)",
+            "success": {
+              "text": "Ngươi nhanh hơn nửa nhịp, gọn gàng thu trọn khóm linh thảo hệ Mộc trước ánh nhìn ngỡ ngàng của đối phương."
+            },
+            "failure": {
+              "text": "Gai độc ven suối quẹt rách tay áo, ngươi đành lùi lại bỏ lỡ khóm thuốc."
+            }
+          },
+          {
+            "label": "Chắp tay nhường lối rồi tiếp tục đi",
+            "success": {
+              "text": "Không tranh một gốc cỏ dại, bước chân ngươi càng thêm nhẹ nhàng."
+            }
+          }
+        ]
+      },
+      "ev_ov_w06": {
+        "title": "Phiên đấu giá đêm bến triều vớt ngọc hải thú",
+        "text": "Ánh đuốc dầu cá rọi sáng bến đá tại {place}; đoàn thuyền săn biển vừa vớt được một mẻ trân châu hải thú còn vương mùi mặn và thủy khí nhạt, thu hút đông đảo tu sĩ trả giá.",
+        "log": "{root} ghé phiên đấu giá ngọc hải thú bên bến triều tại {place}.",
+        "choices": [
+          {
+            "label": "Trả giá mua viên ngọc phủ rêu biển ẩn linh khí (Thần hồn)",
+            "success": {
+              "text": "Rửa sạch lớp vỏ muối, lõi ngọc hệ Thủy sáng rực tinh thuần và còn truyền lại một tia linh lực mát lành."
+            },
+            "failure": {
+              "text": "Vỏ ngọc dày mà nhân lại rỗng, ngươi chỉ bán lại vỏ trai vớt vát được chút vốn."
+            }
+          },
+          {
+            "label": "Giúp chủ bến phân hạng mẻ ngọc lấy tiền công (Ngộ tính)",
+            "success": {
+              "text": "Mắt nhìn chuẩn xác giúp chủ bến bán được giá hời; ông ta hậu tạ linh thạch và kể thêm tin tức vùng biển."
+            },
+            "failure": {
+              "text": "Ngươi nhầm hạt muối kết tinh với ngọc sống, mất mặt rút lui khỏi sạp."
+            }
+          },
+          {
+            "label": "Nghe sóng triều vỗ bờ một lát rồi quay về",
+            "success": {
+              "text": "Gió biển thổi tan hơi nóng chợ đêm, lòng ngươi phẳng lặng như mặt vịnh."
+            }
+          }
+        ]
+      },
+      "ev_ov_w07": {
+        "title": "Ốc đảo ảo ảnh và tấm bia tu luyện chôn dưới cát",
+        "text": "Giữa trưa nắng gắt trên sa mạc gần {place}, mặt nước lấp lánh bên rặng lau khô bỗng chao đảo như ảo ảnh, để lộ góc đỉnh của một tấm cổ bia lấp nửa dưới đụn cát trắng.",
+        "log": "{root} phát hiện cổ bia lộ thiên bên ốc đảo ảo ảnh gần {place}.",
+        "choices": [
+          {
+            "label": "Đào lớp cát nóng lật xem trọn mặt bia (Căn cốt)",
+            "success": {
+              "text": "Dưới chân bia có mạch sa tinh hệ Thổ kết tụ lâu năm cùng khẩu quyết thổ nạp chống nắng hạn."
+            },
+            "failure": {
+              "text": "Cát lún sụp bất ngờ khiến ngươi tốn nhiều khí huyết mới thoát ra khỏi hố nóng."
+            }
+          },
+          {
+            "label": "Đứng từ bóng râm giải đọc các nét cổ tự (Ngộ tính)",
+            "success": {
+              "text": "Những ký tự bị gió cát mài mòn dần nối lại thành đoạn tâm pháp hành khí mạch lạc."
+            },
+            "failure": {
+              "text": "Hơi nóng bốc lên làm nét chữ nhòe nhoẹt, ngươi chẳng đọc trọn câu nào."
+            }
+          },
+          {
+            "label": "Múc đầy bầu nước ở mạch suối thật rồi đi tiếp",
+            "success": {
+              "text": "Ngươi giải khát kịp lúc và giữ sức băng qua dải cát dài phía trước."
+            }
+          }
+        ]
+      },
+      "ev_ov_w08": {
+        "title": "Đám đệ tử trẻ so chiêu nơi sân võ tông môn",
+        "text": "Vừa bước qua cổng sân đá tại {place}, ngươi thấy mấy đệ tử trẻ đang hào hứng so chiêu bằng mộc kiếm; bước chân họ còn vội vàng nên linh lực tán loạn ở nửa chiêu cuối.",
+        "log": "{root} dừng chân chỉ điểm đệ tử trẻ luyện võ tại {place}.",
+        "choices": [
+          {
+            "label": "Chỉ rõ chỗ hở ở bước chuyển trọng tâm (Ngộ tính)",
+            "success": {
+              "text": "Mấy tiểu bối thử lại lập tức thấy chiêu thức tròn trịa hơn hẳn, đồng loạt chắp tay bái tạ."
+            },
+            "failure": {
+              "text": "Lời giảng hơi cao siêu khiến bọn trẻ gật gù mà chưa lĩnh hội hết."
+            }
+          },
+          {
+            "label": "Cầm mộc kiếm xuống sân thị phạm ba chiêu (Căn cốt)",
+            "success": {
+              "text": "Đường kiếm dứt khoát làm chấp sự trực ban tấm tắc khen ngợi, trích kho tông thưởng thêm ít linh thạch."
+            },
+            "failure": {
+              "text": "Đỡ vội một cú quét ngang làm cổ tay hơi ê ẩm, song không khí sân tập thêm sôi nổi."
+            }
+          },
+          {
+            "label": "Mỉm cười khích lệ rồi nhường sân cho chấp sự",
+            "success": {
+              "text": "Ngươi gật đầu tán thưởng tinh thần chăm chỉ của các đệ tử trẻ trước khi rời đi."
+            }
+          }
+        ]
+      },
+      "ev_ov_w09": {
+        "title": "Điềm nhật thực giữa năm làm xôn xao giới tu sĩ",
+        "text": "Giữa ban ngày quang đãng tại {place}, vầng thái dương bỗng bị một bóng đen đồng thau gặm khuyết; linh khí đất trời chững lại khiến nhiều tu sĩ xung quanh thấp thỏm bàn tán chuyện hung cát.",
+        "log": "{root} chứng kiến điềm nhật thực giữa năm tại {place}.",
+        "choices": [
+          {
+            "label": "Tĩnh tọa giữ nhịp thở cân bằng âm dương (Đạo tâm)",
+            "success": {
+              "text": "Khoảnh khắc nhật nguyệt giao nhau mở ra một tia minh ngộ, cuốn sạch mù mờ trong tâm cảnh."
+            },
+            "failure": {
+              "text": "Bóng tối đè nặng bầu trời kéo theo nỗi bất an âm ỉ khó dứt."
+            }
+          },
+          {
+            "label": "Trấn an tu sĩ quanh vùng và thắp sáng đèn hộ viện (Mị lực)",
+            "success": {
+              "text": "Lời nói điềm tĩnh của ngươi giúp đám đông hết hoảng loạn; hương chủ địa phương cảm kích gửi lễ hậu tạ."
+            },
+            "failure": {
+              "text": "Tin đồn vẫn rì rầm khắp ngõ nhỏ suốt nửa buổi chiều."
+            }
+          },
+          {
+            "label": "Khép cửa sổ chờ qua thời khắc thiên tượng",
+            "success": {
+              "text": "Ngươi ngồi uống trà lặng lẽ cho đến khi nắng vàng trở lại trên mái ngói."
+            }
+          }
+        ]
+      },
+      "ev_ov_w10": {
+        "title": "Thuyền trà du phương luận đạo giữa dòng sông núi",
+        "text": "Trên khúc sông xanh gần {place}, một chiếc thuyền nan lợp mái cói khẽ ghé bờ; lão chủ thuyền đang quạt lò đất nấu nước suối, mời khách qua sông lên uống chén trà và luận vài câu Đạo lý.",
+        "log": "{root} gặp thuyền trà du phương luận đạo trên sông gần {place}.",
+        "choices": [
+          {
+            "label": "Bước lên thuyền bàn chuyện tĩnh trong động (Ngộ tính)",
+            "success": {
+              "text": "Ba tuần trà trôi qua theo nhịp mái chèo, lời đối đáp sắc sảo giúp kinh mạch ngươi thông thoáng hẳn."
+            },
+            "failure": {
+              "text": "Chủ thuyền cười hiền trước sự nóng vội của ngươi, nhắc một câu chậm lại rồi tiễn lên bờ."
+            }
+          },
+          {
+            "label": "Đổi mười lăm linh thạch lấy gói trà núi an thần",
+            "success": {
+              "text": "Lão chủ thuyền gói thêm một viên Tĩnh Tâm Đan tặng khách tri âm."
+            }
+          },
+          {
+            "label": "Vẫy tay chào từ bến đá rồi theo đường bộ",
+            "success": {
+              "text": "Con thuyền khuất dần sau màn sương nước, còn ngươi giữ nhịp bước đều trên lối núi."
+            }
+          }
+        ]
+      },
+      "ev_ov_w11": {
+        "title": "Cây cầu đá cổ khắc trận đồ còn dang dở",
+        "text": "Bắc qua khe suối cổ tại {place} là một cây cầu đá xanh; trên lan can khắc sáu mắt trận tinh xảo nối liền thành cung tròn, duy chỉ mắt trận thứ bảy ở chính giữa bị đục trơ để trống.",
+        "log": "{root} phát hiện trận đồ dang dở trên cầu đá cổ tại {place}.",
+        "choices": [
+          {
+            "label": "Truyền linh lực nối nốt mắt trận thứ bảy (Ngộ tính)",
+            "success": {
+              "text": "Cung trận khép kín phát sáng dịu; một lá An Thần Phù cổ từ hốc cầu tự động bật ra trước mặt ngươi."
+            },
+            "failure": {
+              "text": "Mạch trận lệch nhịp phản ngược một tia sét nhỏ làm lòng bàn tay rát bỏng."
+            }
+          },
+          {
+            "label": "Gạt rêu soi kỹ ký hiệu bản đồ khắc dưới vòm cầu (Thần hồn)",
+            "success": {
+              "text": "Ngươi chép lại tọa độ một kho đá cũ và nhặt được vài mảnh linh thạch giấu trong khe gạch."
+            },
+            "failure": {
+              "text": "Rêu mốc ăn mòn quá sâu khiến nét khắc nát vụn ngay khi chạm tay."
+            }
+          },
+          {
+            "label": "Bước thẳng qua phiến đá giữa cầu, tránh chạm lan can",
+            "success": {
+              "text": "Ngươi đi qua cầu bình yên vô sự, không đánh động tàn trận cổ xưa."
+            }
+          }
+        ]
+      },
+      "ev_ov_w12": {
+        "title": "Dư âm phá cảnh thu hút đồng đạo đến chúc rượu",
+        "text": "Linh triều sau lần đột phá vừa lắng xuống quanh {place}, mấy tu sĩ lân cận cảm nhận được khí tượng mới mẻ liền mang bình rượu nhẹ ghé cửa chúc mừng và hỏi thăm tâm đắc.",
+        "log": "Đồng đạo quanh {place} tìm đến chúc mừng {root} phá cảnh.",
+        "choices": [
+          {
+            "label": "Châm rượu tùng cùng mọi người bàn chuyện phá cảnh (Mị lực)",
+            "success": {
+              "text": "Lời trao đổi cởi mở giúp ngươi nhìn ra thêm hai điểm tinh tế để củng cố tầng tu vi mới."
+            },
+            "failure": {
+              "text": "Cuộc trò chuyện rôm rả tốn nửa buổi chiều, dẫu vậy không khí vẫn rất hòa nhã."
+            }
+          },
+          {
+            "label": "Chi hai mươi linh thạch mở tiệc nhỏ khoản đãi khách khứa",
+            "success": {
+              "text": "Tiệc nhỏ ấm cúng lan truyền danh tiếng hào sảng của ngươi khắp vùng."
+            }
+          },
+          {
+            "label": "Chắp tay cảm tạ rồi xin phép tĩnh tu củng cố căn cơ",
+            "success": {
+              "text": "Khách khứa hiểu ý mỉm cười cáo từ, để ngươi yên tĩnh điều tức."
+            }
+          }
+        ]
+      },
+      "ev_ov_r01": {
+        "title": "Trà đêm trên mái hiên cùng {other}",
+        "text": "Gió đêm thổi qua mái ngói {place}; {other} đặt ấm trà thanh trên lan can đá, ánh mắt thoáng vẻ mỏi mệt khi khẽ nhắc đến những gánh nặng tông môn và áp lực tu hành bấy lâu.",
+        "log": "{root} cùng {other} uống trà đêm tâm sự trên mái hiên tại {place}.",
+        "choices": [
+          {
+            "label": "Lắng nghe chân thành và kể lại nỗi trăn trở của riêng mình (Đạo tâm)",
+            "success": {
+              "text": "Sự đồng cảm thầm lặng kéo hai người lại gần nhau hơn; {other} khẽ cười bảo từ lâu chưa nói chuyện nhẹ lòng đến thế."
+            },
+            "failure": {
+              "text": "Một khoảng lặng ngượng ngập thoáng qua dưới ánh trăng, nhưng chén trà vẫn đủ ấm."
+            }
+          },
+          {
+            "label": "Góp ý cách gỡ rối công vụ và sắp xếp lịch tu luyện (Ngộ tính)",
+            "success": {
+              "text": "Mấy lời mạch lạc của ngươi giúp {other} sáng mắt ra, thuận tiện bàn thêm một đoạn tâm đắc."
+            },
+            "failure": {
+              "text": "{other} thở dài bảo quy củ tông môn khó xoay chuyển như vậy, song vẫn cảm ơn thiện ý."
+            }
+          },
+          {
+            "label": "Rót nốt tuần trà cuối rồi chúc ngủ ngon",
+            "success": {
+              "text": "Cả hai lặng lẽ ngắm trăng tàn một chốc trước khi trở về phòng riêng."
+            }
+          }
+        ]
+      },
+      "ev_ov_r02": {
+        "title": "Kèo tỷ thí ba chiêu đầy ngẫu hứng với {other}",
+        "text": "Giữa khoảng sân vắng tại {place}, {other} khẽ xoay vỏ kiếm trên tay, mắt ánh lên ý cười khi rủ ngươi giao đấu đúng ba chiêu điểm tới là dừng.",
+        "log": "{root} và {other} mở kèo tỷ thí ba chiêu tại {place}.",
+        "choices": [
+          {
+            "label": "Đón chiêu đầu bằng thân pháp thu liễm chuẩn xác (Căn cốt)",
+            "success": {
+              "text": "Ba chiêu qua mau như gió thoảng; {other} thu thế khen hay, ánh mắt đầy vẻ thưởng thức."
+            },
+            "failure": {
+              "text": "Kình phong sượt qua vai khiến ngươi lùi nửa bước, đổi lại cả hai bật cười sảng khoái."
+            }
+          },
+          {
+            "label": "Cược mười lăm linh thạch xem ai nhìn thấu biến chiêu ba (Ngộ tính)",
+            "success": {
+              "text": "Ngươi chặn đúng mũi chiêu thứ ba trong gang tấc, thu về phần thưởng cược cùng tiếng cười giòn của {other}."
+            },
+            "failure": {
+              "text": "{other} đổi góc cổ tay quá khéo khiến ngươi thua kèo trong tiếng trêu ghẹo nhẹ nhàng."
+            }
+          },
+          {
+            "label": "Cáo từ kèo cược, chỉ chắp tay luận miệng vài câu",
+            "success": {
+              "text": "{other} gật đầu thu kiếm vào vỏ, hẹn dịp khác tâm trạng thư thái sẽ đấu sau."
+            }
+          }
+        ]
+      },
+      "ev_ov_r03": {
+        "title": "Cùng {other} trú cơn mưa linh bất chợt",
+        "text": "Mây giông kéo tới bất ngờ quanh {place}, trút xuống trận mưa linh dày hạt; dưới mái hiên đá rêu phong, ngươi bắt gặp {other} cũng đang giũ nước trên vạt áo.",
+        "log": "{root} cùng {other} trú cơn mưa linh dưới mái hiên tại {place}.",
+        "choices": [
+          {
+            "label": "Nhóm đống lửa khô pha ấm trà nóng sưởi ấm (Mị lực)",
+            "success": {
+              "text": "Ánh lửa bập bùng sưởi ấm khoảng hiên nhỏ; câu chuyện giữa tiếng mưa khiến cả hai thêm thân thiết."
+            },
+            "failure": {
+              "text": "Củi ướt bốc khói cay mắt khiến cả hai vừa ho vừa bật cười dưới mái hiên."
+            }
+          },
+          {
+            "label": "Ngồi tựa lưng nhau hấp thu tinh hoa cơn mưa linh (Thần hồn)",
+            "success": {
+              "text": "Linh khí hai người hòa nhịp nhẹ nhàng giữa màn mưa, cùng thu về một đợt tu vi trong trẻo."
+            },
+            "failure": {
+              "text": "Gió lùa lạnh buốt làm nhịp khí hơi chệch, ngươi phải thu thần sớm."
+            }
+          },
+          {
+            "label": "Chờ mưa tạnh hẳn rồi chào tạm biệt",
+            "success": {
+              "text": "Cơn mưa qua nhanh để lại cầu vồng mờ trên tán cây khi hai người chia tay."
+            }
+          }
+        ]
+      },
+      "ev_ov_r04": {
+        "title": "Cùng {other} hàn gắn chiếc trâm ngọc sứt mẻ",
+        "text": "Bên bàn đá ở {place}, {other} cẩn thận đặt ra một chiếc trâm ngọc cũ bị rạn mảnh ở chuôi, ngượng ngùng hỏi liệu ngươi có thể giúp giữ tay để gắn lại cho khéo.",
+        "log": "{root} giúp {other} hàn gắn chiếc trâm ngọc rạn tại {place}.",
+        "choices": [
+          {
+            "label": "Vận thần thức dẫn tia linh kim hàn khít vết nứt (Thần hồn)",
+            "success": {
+              "text": "Đường kim mảnh như tơ nối liền mảnh ngọc không tì vết; {other} nâng niu chiếc trâm, ánh mắt dịu hẳn lại."
+            },
+            "failure": {
+              "text": "Vết nối hơi lệch nửa sợi tóc, dù vậy {other} vẫn mỉm cười cảm ơn sự tận tâm của ngươi."
+            }
+          },
+          {
+            "label": "Mua nhựa thông luyện khí ở tiệm thuốc về cùng gắn (Ngộ tính)",
+            "success": {
+              "text": "Nhựa ấm gắn chặt phần chuôi ngọc; tiện tay {other} còn tặng lại ngươi một đạo Thanh Tâm Phù mới vẽ."
+            },
+            "failure": {
+              "text": "Nhựa dính đầy đầu ngón tay khiến cả hai loay hoay gỡ mãi mới xong."
+            }
+          },
+          {
+            "label": "Chỉ tiệm ngọc khéo tay trong thành rồi ngồi trò chuyện thêm",
+            "success": {
+              "text": "{other} gói lại chiếc trâm vào khăn lụa, cảm ơn lời chỉ dẫn chu đáo của ngươi."
+            }
+          }
+        ]
+      },
+      "ev_ov_r05": {
+        "title": "Đứng ra bênh vực {other} trước lời gièm pha",
+        "text": "Trong đại sảnh {place}, một chấp sự cao ngạo lớn tiếng trách mắng {other} làm thất thoát sổ sách linh thảo, dù chứng cứ chỉ là lời đồn vô căn cứ.",
+        "log": "{root} đứng ra bảo vệ danh dự của {other} tại {place}.",
+        "choices": [
+          {
+            "label": "Dẫn chứng đối chiếu sổ kho vạch rõ chỗ sai (Ngộ tính)",
+            "success": {
+              "text": "Từng con số rành mạch khiến gã chấp sự cứng họng lùi bước; {other} nhìn ngươi đầy cảm kích."
+            },
+            "failure": {
+              "text": "Sổ sách thiếu mất một trang khiến gã chấp sự lấp liếm cho qua, nhưng {other} nhớ mãi việc ngươi lên tiếng."
+            }
+          },
+          {
+            "label": "Sánh vai đứng cạnh {other} không lùi trước uy áp (Đạo tâm)",
+            "success": {
+              "text": "Khí thế điềm tĩnh của ngươi khiến kẻ cậy quyền tự thấy chùn bước trước mặt đông người."
+            },
+            "failure": {
+              "text": "Uy áp cảnh giới cao hơn ép lồng ngực ngươi nhói đau, song {other} nắm chặt tay áo ngươi đầy trân trọng."
+            }
+          },
+          {
+            "label": "Khéo léo kéo {other} rời khỏi sảnh tránh va chạm trực diện",
+            "success": {
+              "text": "Ra ngoài hành lang thoáng gió, {other} thở phào cảm ơn ngươi đã kịp ngăn cơn giận."
+            }
+          }
+        ]
+      },
+      "ev_ov_r06": {
+        "title": "Trao đổi tín vật mùa lễ hội cùng {other}",
+        "text": "Phố hội tại {place} rợp sắc cờ hoa; {other} đứng bên sạp mực hương và túi thảo dược, cười hỏi ngươi có muốn đổi một món vật nhỏ làm kỷ niệm đổi mùa hay không.",
+        "log": "{root} và {other} trao đổi tín vật mùa lễ hội tại {place}.",
+        "choices": [
+          {
+            "label": "Chọn nhành thảo hương trao đổi lấy bùa bình an (Mị lực)",
+            "success": {
+              "text": "{other} buộc cẩn thận túi thơm vào thắt lưng rồi trao lại ngươi một đạo Thần Hành Phù tự vẽ."
+            },
+            "failure": {
+              "text": "Món quà trao tay giản dị mà vui vẻ, {other} còn dúi thêm ít linh thạch mừng mùa mới."
+            }
+          },
+          {
+            "label": "Chi mười tám linh thạch mua đôi túi thơm gỗ đàn hương",
+            "success": {
+              "text": "Mỗi người giữ một chiếc túi thơm cùng mùi gỗ trầm dịu nhẹ, tâm tình phơi phới."
+            }
+          },
+          {
+            "label": "Cùng dạo một vòng chợ hội rồi chúc bình an",
+            "success": {
+              "text": "Không cần lễ vật cầu kỳ, tiếng cười dọc dãy đèn lồng đã đủ ấm lòng."
+            }
+          }
+        ]
+      },
+      "ev_ov_r07": {
+        "title": "Dạo bước dưới ánh đèn khuya cùng {other}",
+        "text": "Sau một kỳ thử thách mệt nhọc, con đường đá quanh {place} chìm vào tĩnh lặng nửa đêm; {other} xách chiếc đèn giấy ấm, đi chậm lại ngang bước chân ngươi.",
+        "log": "{root} cùng {other} dạo bước dưới đèn khuya tại {place}.",
+        "choices": [
+          {
+            "label": "Cùng đi chậm rãi, để gió đêm xua tan mệt mỏi (Đạo tâm)",
+            "success": {
+              "text": "Không cần nhiều lời, bước chân song hành giữa đêm khuya gột rửa sạch tạp niệm cả hai."
+            },
+            "failure": {
+              "text": "Ánh đèn khuya hắt bóng dài trên lối đá, nỗi mệt nhọc cũng dịu bớt phân nửa."
+            }
+          },
+          {
+            "label": "Mua gói thuốc an dưỡng trao tận tay cho {other}",
+            "success": {
+              "text": "{other} ngạc nhiên nhận lấy gói dược liệu còn ấm, nhẹ nhàng cảm ơn sự chu đáo hiếm thấy."
+            }
+          },
+          {
+            "label": "Tiễn {other} về tới cổng viện rồi cáo biệt",
+            "success": {
+              "text": "{other} ngoái đầu vẫy đèn chào trước khi khép cánh cổng gỗ."
+            }
+          }
+        ]
+      },
+      "ev_ov_r08": {
+        "title": "Hợp tấu tiêu cầm luận Đạo cùng {other}",
+        "text": "Bên đình hóng gió ở {place}, {other} đặt cây đàn cổ lên gối, khẽ gảy một khúc thanh âm rồi liếc nhìn cây sáo trúc bên hông ngươi như muốn mời cùng hợp tấu.",
+        "log": "{root} và {other} hợp tấu tiêu cầm luận Đạo tại {place}.",
+        "choices": [
+          {
+            "label": "Đưa sáo trúc lên môi hòa nhịp hơi thở theo tiếng đàn (Thần hồn)",
+            "success": {
+              "text": "Tiếng sáo và dây đàn quyện vào nhau vang xa trên sườn núi, kéo linh khí xung quanh cùng rung động."
+            },
+            "failure": {
+              "text": "Một nốt cao bị hụt hơi khiến cả hai cùng bật cười, bản nhạc đành chuyển sang khúc vui nhộn hơn."
+            }
+          },
+          {
+            "label": "Bàn về quy luật ngũ hành ẩn trong tiết tấu âm luật (Ngộ tính)",
+            "success": {
+              "text": "Những liên hệ tinh tế giữa cung thương và kinh mạch làm {other} nghe say sưa gật đầu."
+            },
+            "failure": {
+              "text": "Mỗi người hiểu một nẻo, tuy chưa thống nhất nhưng cuộc trò chuyện vẫn rất rôm rả."
+            }
+          },
+          {
+            "label": "Nhắm mắt lắng nghe trọn bản đàn cổ",
+            "success": {
+              "text": "Khúc nhạc dứt, lòng ngươi thanh thản như mặt nước không gợn sóng."
+            }
+          }
+        ]
+      },
+      "ev_ov_r09": {
+        "title": "Chăm sóc {other} bị kinh mạch phản phệ sau lần phá cảnh",
+        "text": "Nghe tin {other} tại {place} vừa xung kích bình cảnh thất bại khiến linh lực nghịch chuyển, ngươi vội ghé phòng tĩnh tu thì thấy đối phương sắc mặt trắng bệch đang gượng nén cơn đau.",
+        "log": "{root} chăm sóc {other} vượt qua cơn phản phệ tại {place}.",
+        "choices": [
+          {
+            "label": "Dùng thần thức dẫn luồng thanh khí xoa dịu kinh mạch (Thần hồn)",
+            "success": {
+              "text": "Luồng khí loạn dần xuôi dòng; {other} khẽ nắm cổ tay ngươi cảm tạ vì đã kịp giữ vững căn cơ."
+            },
+            "failure": {
+              "text": "Kình lực phản xung làm khí huyết ngươi hao tổn đôi chút, song sắc mặt {other} đã hồng hào lại."
+            }
+          },
+          {
+            "label": "Mua dược thảo sắc chén thuốc an thần cho {other} (Ngộ tính)",
+            "success": {
+              "text": "Canh thuốc đượm hương thanh khiết giúp {other} ngủ yên một giấc sâu, tâm tình ngươi cũng nhẹ nhõm."
+            },
+            "failure": {
+              "text": "Thuốc hơi đắng khét, nhưng {other} vẫn uống cạn không bỏ sót giọt nào."
+            }
+          },
+          {
+            "label": "Ngồi canh ngoài cửa phòng tới khi hơi thở {other} ổn định",
+            "success": {
+              "text": "Sáng hôm sau mở cửa thấy ngươi vẫn ngồi chờ, {other} không giấu nổi vẻ xúc động."
+            }
+          }
+        ]
+      },
+      "ev_ov_r10": {
+        "title": "Đấu khẩu vui vẻ cùng {other} trong cuộc thi thẩm bảo",
+        "text": "Giữa phường thị ồn ã tại {place}, {other} ghé vai trêu ngươi rằng mắt nhìn cổ vật của ngươi chưa chắc sắc bằng mình, rồi chỉ tay về phía sạp đồ cũ bày đầy đá thô.",
+        "log": "{root} cùng {other} trêu đùa thi thẩm bảo ngoài chợ tại {place}.",
+        "choices": [
+          {
+            "label": "Chọn khối quặng gỉ sét đặt cược xem ai đoán trúng lõi (Ngộ tính)",
+            "success": {
+              "text": "Bổ lớp vỏ gỉ ra quả nhiên lộ lõi linh kim sáng choang; {other} thua phục lăn, nhường phần thưởng cho ngươi."
+            },
+            "failure": {
+              "text": "Bên trong chỉ là đá cuội sông bình thường khiến {other} cười nghiêng ngả suốt cả con phố."
+            }
+          },
+          {
+            "label": "Khéo miệng xin chủ sạp mở cho xem khay thuốc quý phía sau (Mị lực)",
+            "success": {
+              "text": "Chủ sạp mến duyên hai người liền bán rẻ một gốc linh thảo tươi mới hái."
+            },
+            "failure": {
+              "text": "Ông chủ phẩy tay đuổi hai kẻ lắm lời ra khỏi sạp trong tiếng cười giòn."
+            }
+          },
+          {
+            "label": "Bỏ qua sạp cũ, rủ {other} ăn xiên táo đường bên cổng chợ",
+            "success": {
+              "text": "Vị ngọt thanh giữa buổi chợ chiều khiến cả hai quên sạch chuyện thắng thua."
+            }
+          }
+        ]
+      },
+      "ev_ov_r11": {
+        "title": "Tựa lưng cùng {other} phá vòng mai phục tán tu",
+        "text": "Tiếng ám tiễn rít gió xé tan bụi rậm gần {place}; một toán tán tu gian xảo bất ngờ quây chặt lối mòn, buộc ngươi và {other} lập tức tựa lưng vào nhau giữ trận thế.",
+        "log": "{root} cùng {other} tựa lưng phá vòng vây phục kích gần {place}.",
+        "choices": [
+          {
+            "label": "Che chắn sườn yếu cho {other} rồi đánh bật tên cầm đầu (Căn cốt)",
+            "success": {
+              "text": "Đòn phối hợp ăn ý đánh tan toán cướp trong chớp mắt; {other} thu chiến lợi phẩm chia sòng phẳng cùng ngươi."
+            },
+            "failure": {
+              "text": "Cánh tay ngươi bị chém sượt một đường trước khi cả hai ép lui được đám phục kích."
+            }
+          },
+          {
+            "label": "Ném phù mù che mắt địch để mở đường rút nhanh (Khí vận)",
+            "success": {
+              "text": "Làn khói dày đặc nuốt trọn tầm nhìn bọn cướp, hai người rút gọn vào hẻm đá an toàn."
+            },
+            "failure": {
+              "text": "Gió tạt khói tan hơi sớm khiến cả hai dính vài vết xước nhẹ khi thoát thân."
+            }
+          },
+          {
+            "label": "Ra hiệu {other} rút trước theo lối nam, tự mình tung mồi nhử",
+            "success": {
+              "text": "Đợi {other} thoát vòng vây, ngươi cũng dứt khỏi bọn cướp và hội ngộ nơi đầu dốc."
+            }
+          }
+        ]
+      },
+      "ev_ov_r12": {
+        "title": "Lời ước dưới mưa hoa anh đào cùng {other}",
+        "text": "Cánh hoa rơi lả tả xuống bậc thềm đá tại {place}; {other} dừng lời, lặng nhìn dải lụa buộc tóc khẽ bay trước khi hỏi ngươi liệu đường Đạo dài dằng dặc phía trước có nguyện sánh bước cùng nhau.",
+        "log": "{root} và {other} trao lời thề gắn bó dưới mưa hoa tại {place}.",
+        "choices": [
+          {
+            "label": "Buộc dải lụa lên cành hoa, kết lời thề đạo lữ (Đạo tâm)",
+            "success": {
+              "text": "Bốn mắt nhìn nhau không cần phô trương; từ hôm nay trở đi, đường tiên tuy dài đã có người chung bước đạo lữ."
+            },
+            "failure": {
+              "text": "Giây phút ngập ngừng khiến lời ước dừng ở nửa câu, song cả hai đều hiểu tâm ý đối phương."
+            }
+          },
+          {
+            "label": "Rót đôi chén trà hoa, trước hết kết nghĩa tri kỷ đồng hành (Mị lực)",
+            "success": {
+              "text": "{other} nâng chén khẽ chạm miệng ly của ngươi, hẹn làm tri kỷ đồng hành qua mọi chặng gian nan."
+            },
+            "failure": {
+              "text": "Nụ cười nhẹ dưới tán hoa giữ lại mối giao tình ấm áp mà không gò bó."
+            }
+          },
+          {
+            "label": "Đón một cánh hoa rơi trong im lặng, giữ lòng thanh thản",
+            "success": {
+              "text": "Cả hai lặng lẽ ngắm trận mưa hoa tan dần trong gió, để duyên phận tùy tự nhiên."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

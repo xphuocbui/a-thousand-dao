@@ -1977,6 +1977,1110 @@
       "title": "The Dao Quang Thunder Writ on the Border Road",
       "text": "Along the high mountain road near {place}, copper lightning-rings crackle through low mist as Enforcement Elder Biện Chấn Lôi of Dao Quang Hall sweeps past at the head of a grey-sleeved escort, carrying a wax-sealed thunder writ to halt a border skirmish before steel is drawn.",
       "log": "{root} encountered Enforcement Elder Biện Chấn Lôi carrying a thunder writ along the road near {place}."
+    },
+    "ev_ov_w01": {
+      "title": "Spring Lantern-Market Talisman Stall",
+      "text": "Paper lanterns line the spring market at {place}; under a corner eave, a peddler spreads trays of freshly brushed Peace-of-Mind Talismans, yet the vermilion seal lines smell faintly of ink cut with crushed stone.",
+      "log": "{root} inspected a talisman stall at the spring lantern market in {place}.",
+      "choices": [
+        {
+          "label": "Scan the vermilion seal lines with Divine Sense (Soul Strength)",
+          "success": {
+            "text": "You point out the forged sheets mixed into the tray; the nervous vendor bows low, offering a genuine Peace-of-Mind Talisman and spirit stones to save face."
+          },
+          "failure": {
+            "text": "Flickering lantern light blurs the brushwork; the slick peddler swaps trays and leaves you short a few spirit stones."
+          }
+        },
+        {
+          "label": "Buy the flawed batch cheap to refine its spirit ink (Comprehension)",
+          "success": {
+            "text": "You separate the pure cinnabar essence and tease out several clever rune variations along the way."
+          },
+          "failure": {
+            "text": "The stone-diluted paper crumbles the moment qi touches it, leaving only mild frustration."
+          }
+        },
+        {
+          "label": "Stroll past the spring lanterns and leave the stall",
+          "success": {
+            "text": "You drift into the festive crowd beneath the lanterns with a light, unhurried heart."
+          }
+        }
+      ]
+    },
+    "ev_ov_w02": {
+      "title": "Glacier Steam-Fissure Crystal Harvest",
+      "text": "Across the frozen expanse near {place}, a deep crack in ancient glacial ice suddenly vents a column of warm white steam; glittering cold-jade crystals rim the fissure mouth under the northern wind.",
+      "log": "{root} encountered a steaming glacial fissure near {place}.",
+      "choices": [
+        {
+          "label": "Time the steam lull to chisel out frost crystals (Physique)",
+          "success": {
+            "text": "Holding your breath against the ice wall, you pry free a crisp Water-attuned crystal with its cold essence intact."
+          },
+          "failure": {
+            "text": "Clashing hot and cold gusts erupt early, scorching your shoulder with biting frost-vapor."
+          }
+        },
+        {
+          "label": "Sit beside the rim to balance water and fire qi (Dao Heart)",
+          "success": {
+            "text": "Warm and icy mist cycles smoothly through your meridians, clearing stray thoughts and nudging your cultivation forward."
+          },
+          "failure": {
+            "text": "A sudden snow-squall breaks your breathing rhythm, forcing you to end the session early."
+          }
+        },
+        {
+          "label": "Skirt the fissure rim and continue your journey",
+          "success": {
+            "text": "You keep steady footing across the thick ice shelf and leave the fissure behind safely."
+          }
+        }
+      ]
+    },
+    "ev_ov_w03": {
+      "title": "Volcanic Ash-Terrace Phoenix-Bell Recital",
+      "text": "Upon the warm volcanic ash terraces of {place}, southern disciples strike a series of bronze phoenix bells through crimson dusk smoke; each deep chime settles the mountain dust and stills the air.",
+      "log": "{root} attended a phoenix-bell recital on the ash terrace at {place}.",
+      "choices": [
+        {
+          "label": "Match your breath to the nine bronze bell chimes (Dao Heart)",
+          "success": {
+            "text": "The ringing echoes cleanly through your mind-sea, burning away distraction and refining your true qi."
+          },
+          "failure": {
+            "text": "Rising geothermal heat throws off your cadence, leaving your head briefly dizzy."
+          }
+        },
+        {
+          "label": "Offer incense ash and trade news with the terrace acolytes (Presence)",
+          "success": {
+            "text": "The terrace steward gladly accepts the courtesy and shares fresh rumors drifting down from the volcanic ridges."
+          },
+          "failure": {
+            "text": "Busy maintaining the ritual cadence, the disciples only nod politely in return."
+          }
+        },
+        {
+          "label": "Bow until the final chime fades and take your leave",
+          "success": {
+            "text": "Faint bronze echoes cling to your sleeves as you descend the ash steps."
+          }
+        }
+      ]
+    },
+    "ev_ov_w04": {
+      "title": "Rain-Slick Sword-Stele Meditation",
+      "text": "Through steady western drizzle at {place}, a tall black stone stele stands etched with dozens of keen sword-cuts; rainwater courses down each groove as if replaying an ancient blade form.",
+      "log": "{root} meditated before a rain-slick sword stele at {place}.",
+      "choices": [
+        {
+          "label": "Trace the rain channels to grasp the sword intent (Comprehension)",
+          "success": {
+            "text": "Three intersecting cuts suddenly click in your mind, smoothing out a stubborn kink in your qi circulation."
+          },
+          "failure": {
+            "text": "Lingering sword intent on the stone lashes back, leaving your meridians stinging cold."
+          }
+        },
+        {
+          "label": "Close your eyes and let the steady rain quiet your mind (Dao Heart)",
+          "success": {
+            "text": "Rhythmic raindrops wash away restlessness, leaving a rare pocket of clear stillness."
+          },
+          "failure": {
+            "text": "Damp chill seeps through your robes, forcing you to rise and circulate qi for warmth."
+          }
+        },
+        {
+          "label": "Shelter briefly under the pines and move on",
+          "success": {
+            "text": "You leave the moss-covered stele undisturbed and set off once the squall eases."
+          }
+        }
+      ]
+    },
+    "ev_ov_w05": {
+      "title": "Mist-Valley Spirit-Herb Bloom and Rival Gatherer",
+      "text": "Morning sun pierces thick mist near {place}, lighting up a freshly opened spirit herb beside a stream; across the bamboo thicket, a wandering herbalist grips a basket and watches you warily.",
+      "log": "{root} faced a rival gatherer over a spirit-herb bloom near {place}.",
+      "choices": [
+        {
+          "label": "Propose splitting root and seed-pod cleanly (Presence)",
+          "success": {
+            "text": "Seeing you respect wild-gathering etiquette, the herbalist sheathes his knife and yields the prime root."
+          },
+          "failure": {
+            "text": "The gatherer keeps the main stalk anyway, tossing a few spirit stones your way to keep the peace."
+          }
+        },
+        {
+          "label": "Dash through the mist to pluck it first (Fortune)",
+          "success": {
+            "text": "Half a breath faster, you uproot the Wood-attuned spirit herb cleanly before your rival's stunned eyes."
+          },
+          "failure": {
+            "text": "Venomous creek-brambles tear your sleeve, forcing you to pull back empty-handed."
+          }
+        },
+        {
+          "label": "Cup your hands, yield the hollow, and walk on",
+          "success": {
+            "text": "Refusing to fight over a single wild stalk leaves your steps lighter than before."
+          }
+        }
+      ]
+    },
+    "ev_ov_w06": {
+      "title": "Tide-Market Night Auction of Sea-Beast Pearls",
+      "text": "Fish-oil torches brighten the stone pier at {place}; returning sea-hunters display a fresh haul of sea-beast pearls reeking of salt brine and faint water qi, drawing a lively crowd of bidders.",
+      "log": "{root} attended a tide-market night auction of sea-beast pearls at {place}.",
+      "choices": [
+        {
+          "label": "Bid on a kelp-crusted pearl pulsing with hidden qi (Soul Strength)",
+          "success": {
+            "text": "Scrubbed free of sea salt, the Water-attuned pearl gleams brilliantly and yields a cool thread of pure qi."
+          },
+          "failure": {
+            "text": "Thick nacre hides a hollow core; selling off the shell recovers only a sliver of your stones."
+          }
+        },
+        {
+          "label": "Appraise the auction trays for a finder's fee (Comprehension)",
+          "success": {
+            "text": "Your sharp eye fetches the pier master top price; grateful, he pays spirit stones and shares coastal rumors."
+          },
+          "failure": {
+            "text": "You mistake a salt-glazed pebble for living pearl and slip quietly back from the stand."
+          }
+        },
+        {
+          "label": "Listen to the night tide along the pier and depart",
+          "success": {
+            "text": "Sea breeze cools the market bustle, leaving your mind as calm as the harbor water."
+          }
+        }
+      ]
+    },
+    "ev_ov_w07": {
+      "title": "Oasis Mirage Ruin and Buried Cultivation Stele",
+      "text": "Under blistering noon heat across the dunes near {place}, shimmering water beside dry reeds wavers like a mirage, revealing the corner of an ancient stele half-buried in white sand.",
+      "log": "{root} uncovered a buried cultivation stele by an oasis mirage near {place}.",
+      "choices": [
+        {
+          "label": "Dig through hot sand to expose the full stele (Physique)",
+          "success": {
+            "text": "Beneath the plinth rests a vein of Earth-attuned sand crystal alongside a breathing verse for arid travel."
+          },
+          "failure": {
+            "text": "Loose dunes collapse around your boots, draining hard-won vitality before you scramble clear."
+          }
+        },
+        {
+          "label": "Read the weathered glyphs from the shade of scrub brush (Comprehension)",
+          "success": {
+            "text": "Wind-worn strokes link together in your mind into a coherent passage of qi circulation."
+          },
+          "failure": {
+            "text": "Rising heat waves blur every line until not a single verse makes sense."
+          }
+        },
+        {
+          "label": "Refill your waterskin at the true spring and move on",
+          "success": {
+            "text": "You quench your thirst in time and save your strength for the long dunes ahead."
+          }
+        }
+      ]
+    },
+    "ev_ov_w08": {
+      "title": "Sect Courtyard Prodigies Sparring",
+      "text": "Stepping onto the stone courtyard of {place}, you spot young disciples trading eager blows with wooden swords; their footwork rushes ahead of their breath, scattering qi on every closing strike.",
+      "log": "{root} paused to offer sparring pointers to young disciples at {place}.",
+      "choices": [
+        {
+          "label": "Point out the flaw in their weight-shifting footwork (Comprehension)",
+          "success": {
+            "text": "Trying it again, the youths land far steadier stances and bow together in earnest gratitude."
+          },
+          "failure": {
+            "text": "Your explanation runs a bit too abstract; the youths nod politely without quite grasping it."
+          }
+        },
+        {
+          "label": "Take up a wooden blade to demonstrate three forms (Physique)",
+          "success": {
+            "text": "Your crisp swordwork wins praise from the duty steward, who grants extra spirit stones from sect stores."
+          },
+          "failure": {
+            "text": "Parrying a wild sweep jars your wrist slightly, though the courtyard cheers your lively bout."
+          }
+        },
+        {
+          "label": "Offer an encouraging smile and leave judgment to the stewards",
+          "success": {
+            "text": "You nod in approval at their diligence before heading on your way."
+          }
+        }
+      ]
+    },
+    "ev_ov_w09": {
+      "title": "Mid-Year Eclipse Sky Omen",
+      "text": "Across a clear midday sky at {place}, a bronze shadow slowly bites into the sun; ambient qi stalls in midair while nearby cultivators whisper anxiously about auspicious and ill omens.",
+      "log": "{root} witnessed a mid-year eclipse omen at {place}.",
+      "choices": [
+        {
+          "label": "Meditate steadily to balance yin and yang within (Dao Heart)",
+          "success": {
+            "text": "As sun and moon cross paths, a flash of clarity scatters lingering clouds from your mind."
+          },
+          "failure": {
+            "text": "The heavy shadow overhead leaves an uneasy gloom tugging at your focus."
+          }
+        },
+        {
+          "label": "Calm anxious juniors and light the ward lanterns (Presence)",
+          "success": {
+            "text": "Your steady voice quells the panic; grateful local stewards send over a modest gift of spirit stones."
+          },
+          "failure": {
+            "text": "Nervous rumors keep buzzing down the alleys all afternoon regardless."
+          }
+        },
+        {
+          "label": "Shut the window and wait quietly for sunlight to return",
+          "success": {
+            "text": "You sip tea in calm silence until warm golden rays sweep back across the tiles."
+          }
+        }
+      ]
+    },
+    "ev_ov_w10": {
+      "title": "Wandering Tea-Boat Dao Debate on the River",
+      "text": "Along the emerald river bend near {place}, a thatch-roofed skiff glides to the bank; an old boatman fans a clay stove of spring water and invites travelers aboard for tea and a brief Dao debate.",
+      "log": "{root} shared a tea-boat Dao debate on the river near {place}.",
+      "choices": [
+        {
+          "label": "Step aboard to debate stillness within motion (Comprehension)",
+          "success": {
+            "text": "Three steepings pass to the rhythm of the oar, sharp exchanges clearing stagnant breath from your channels."
+          },
+          "failure": {
+            "text": "The boatman chuckles gently at your haste, advising patience before setting you back ashore."
+          }
+        },
+        {
+          "label": "Trade fifteen spirit stones for a tin of cliff-tea",
+          "success": {
+            "text": "Pleased by a kindred spirit, the old boatman slips a Quiet-Heart Pill in alongside the leaves."
+          }
+        },
+        {
+          "label": "Wave from the ferry landing and take the mountain road",
+          "success": {
+            "text": "The skiff drifts into river mist as you keep a steady stride up the bank."
+          }
+        }
+      ]
+    },
+    "ev_ov_w11": {
+      "title": "Ancient Stone Bridge with Unfinished Array",
+      "text": "Spanning an old ravine at {place} sits a blue-stone bridge; six finely carved array nodes link in a clean arc along its balustrade, while the seventh central socket stands chiseled hollow.",
+      "log": "{root} discovered an unfinished array carved into an old bridge at {place}.",
+      "choices": [
+        {
+          "label": "Channel qi to complete the seventh array node (Comprehension)",
+          "success": {
+            "text": "The sealed arc hums softly; a hidden compartment clicks open, revealing an ancient Tranquil-Soul Talisman."
+          },
+          "failure": {
+            "text": "Misaligned array lines snap back with a tiny spark that blisters your palm."
+          }
+        },
+        {
+          "label": "Brush moss from the arch to copy old seal marks (Soul Strength)",
+          "success": {
+            "text": "You record coordinates to an old cache and pry loose a few spirit stones wedged beneath the masonry."
+          },
+          "failure": {
+            "text": "Rot and dampness have eaten too deep; the worn stone crumbles at your touch."
+          }
+        },
+        {
+          "label": "Walk down the bare center flagstones without touching the rail",
+          "success": {
+            "text": "You cross the bridge safely without waking its dormant ancient wards."
+          }
+        }
+      ]
+    },
+    "ev_ov_w12": {
+      "title": "Post-Breakthrough Resonance Draws Curious Peers",
+      "text": "As the qi tide from your breakthrough settles around {place}, nearby cultivators sense the fresh aura and arrive with small wine jugs to toast your ascent and trade insights.",
+      "log": "Fellow cultivators around {place} gathered to toast {root}'s breakthrough.",
+      "choices": [
+        {
+          "label": "Share pine wine and trade bottleneck insights (Presence)",
+          "success": {
+            "text": "Candid conversation reveals two subtle ways to anchor your newly opened realm."
+          },
+          "failure": {
+            "text": "Lively chatter eats up half an afternoon, though everyone parts in high spirits."
+          }
+        },
+        {
+          "label": "Spend twenty spirit stones to host a modest courtyard toast",
+          "success": {
+            "text": "Your warm hospitality wins goodwill and spreads word of your generosity across the region."
+          }
+        },
+        {
+          "label": "Thank them politely and withdraw to consolidate your realm",
+          "success": {
+            "text": "Your visitors smile in understanding and take their leave, giving you quiet space to breathe."
+          }
+        }
+      ]
+    },
+    "ev_ov_r01": {
+      "title": "Moonlit Rooftop Tea with {other}",
+      "text": "Night breeze drifts over the tiled eaves of {place}; {other} sets a pot of pale tea on the parapet, eyes momentarily weary while speaking softly of sect duties and quiet burdens.",
+      "log": "{root} shared moonlit rooftop tea and candid words with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Listen earnestly and share a burden of your own (Dao Heart)",
+          "success": {
+            "text": "Quiet empathy draws you closer; {other} smiles softly, admitting it has been ages since a talk felt so light."
+          },
+          "failure": {
+            "text": "An awkward silence drifts beneath the moonlight, though the tea remains warm enough."
+          }
+        },
+        {
+          "label": "Offer practical advice on untangling sect duties (Comprehension)",
+          "success": {
+            "text": "Your clear suggestions brighten {other}'s face and spark a helpful exchange on cultivation pacing."
+          },
+          "failure": {
+            "text": "{other} sighs that sect rules seldom bend so neatly, yet still thanks you for caring."
+          }
+        },
+        {
+          "label": "Pour one final cup and wish {other} goodnight",
+          "success": {
+            "text": "You watch the waning moon together for a quiet beat before returning to your rooms."
+          }
+        }
+      ]
+    },
+    "ev_ov_r02": {
+      "title": "Playful Three-Move Sparring Wager with {other}",
+      "text": "In a quiet courtyard at {place}, {other} spins a sheathed sword between two fingers, eyes bright with mischief while challenging you to a brisk three-move bout—touch-only, no harm done.",
+      "log": "{root} accepted a playful three-move sparring wager with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Meet the opening flourish with crisp, restrained qi (Physique)",
+          "success": {
+            "text": "Three exchanges flash past like wind; {other} lowers the scabbard with undisguised admiration."
+          },
+          "failure": {
+            "text": "A grazing gust pushes you half a step back, leaving both of you laughing heartily."
+          }
+        },
+        {
+          "label": "Wager fifteen spirit stones on reading the third feint (Comprehension)",
+          "success": {
+            "text": "You check the third strike by a hair's breadth, claiming the wager amid {other}'s bright laughter."
+          },
+          "failure": {
+            "text": "{other} twists the wrist at the last instant, pocketing the wager with a teasing bow."
+          }
+        },
+        {
+          "label": "Decline the wager and trade polite salutes instead",
+          "success": {
+            "text": "{other} nods and sheaths the hilt cleanly, saving the bout for a livelier day."
+          }
+        }
+      ]
+    },
+    "ev_ov_r03": {
+      "title": "Sharing Shelter from a Spirit-Rain Squall with {other}",
+      "text": "Thunderheads roll suddenly over {place}, unleashing thick spirit rain; ducking beneath a mossy stone eave, you find {other} already shaking droplets from damp sleeves.",
+      "log": "{root} shared shelter with {other} during a sudden spirit-rain squall at {place}.",
+      "choices": [
+        {
+          "label": "Kindle dry wood and brew warm tea for both (Presence)",
+          "success": {
+            "text": "Crackling embers warm the narrow eave; unhurried talk over rain turns acquaintances into close friends."
+          },
+          "failure": {
+            "text": "Damp kindling sends up eye-stinging smoke, leaving both of you coughing and laughing together."
+          }
+        },
+        {
+          "label": "Sit back-to-back and refine the rain's ambient qi (Soul Strength)",
+          "success": {
+            "text": "Your qi rhythms fall cleanly into step beneath the downpour, yielding a clear surge of cultivation."
+          },
+          "failure": {
+            "text": "A chilly gust breaks your concentration, forcing you to end the meditation early."
+          }
+        },
+        {
+          "label": "Wait out the cloudburst quietly before parting ways",
+          "success": {
+            "text": "The squall clears into a faint rainbow above the canopy as you bid each other safe travels."
+          }
+        }
+      ]
+    },
+    "ev_ov_r04": {
+      "title": "Mending a Chipped Jade Hairpin with {other}",
+      "text": "Beside a stone bench at {place}, {other} carefully lays out an old jade hairpin cracked along its stem, asking a little shyly if you might steady the piece while mending it.",
+      "log": "{root} helped {other} repair a chipped jade hairpin at {place}.",
+      "choices": [
+        {
+          "label": "Guide fine spirit-gold qi into the hairline crack (Soul Strength)",
+          "success": {
+            "text": "A hair-thin seam seals the jade flawlessly; {other} cradles the hairpin with unmistakably warm eyes."
+          },
+          "failure": {
+            "text": "The seam sets a fraction off-line, yet {other} still smiles warmly at your earnest care."
+          }
+        },
+        {
+          "label": "Buy sealing resin from an apothecary to mend it (Comprehension)",
+          "success": {
+            "text": "Warm resin binds the stem tight; in return, {other} tucks a freshly drawn Peace-of-Mind Talisman into your sleeve."
+          },
+          "failure": {
+            "text": "Sticky resin coats both pairs of fingers, keeping you laughing while prying yourselves free."
+          }
+        },
+        {
+          "label": "Recommend a skilled town artisan and keep {other} company",
+          "success": {
+            "text": "{other} wraps the jade pin in silk and thanks you warmly for the thoughtful advice."
+          }
+        }
+      ]
+    },
+    "ev_ov_r05": {
+      "title": "Defending {other}'s Honor Against Slander",
+      "text": "In the main hall of {place}, an arrogant steward loudly accuses {other} of misplacing spirit-herb ledgers, waving baseless rumors in front of watching disciples.",
+      "log": "{root} stepped up to defend {other}'s honor at {place}.",
+      "choices": [
+        {
+          "label": "Cite storehouse records calmly to expose the lie (Comprehension)",
+          "success": {
+            "text": "Crisp figures silence the blustering steward on the spot; {other} looks at you with deep gratitude."
+          },
+          "failure": {
+            "text": "A missing ledger page lets the steward wriggle free, yet {other} never forgets you spoke up."
+          }
+        },
+        {
+          "label": "Stand shoulder-to-shoulder against the elder's pressure (Dao Heart)",
+          "success": {
+            "text": "Your unyielding calm makes the bully falter before the gathered crowd."
+          },
+          "failure": {
+            "text": "Superior pressure aches in your chest, yet {other} grips your sleeve with quiet fierceness."
+          }
+        },
+        {
+          "label": "Guide {other} smoothly out of the hall before tempers flare",
+          "success": {
+            "text": "Out in the breezy corridor, {other} exhales and thanks you for keeping a level head."
+          }
+        }
+      ]
+    },
+    "ev_ov_r06": {
+      "title": "Festival Token Exchange with {other}",
+      "text": "Festival banners flutter along the lanes of {place}; pausing by a stall of fragrant ink and herb sachets, {other} smiles and asks if you wish to swap small seasonal keepsakes.",
+      "log": "{root} exchanged seasonal festival tokens with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Offer an herb pouch in return for a travel talisman (Presence)",
+          "success": {
+            "text": "{other} ties the sachet neatly to a sash and presses a hand-drawn Swift-Step Talisman into your palm."
+          },
+          "failure": {
+            "text": "The modest swap stays cheerful, and {other} insists on slipping in a few lucky spirit stones."
+          }
+        },
+        {
+          "label": "Buy matching sandalwood sachets for eighteen spirit stones",
+          "success": {
+            "text": "You each keep one sandalwood pouch, its gentle scent lifting both spirits through the season."
+          }
+        },
+        {
+          "label": "Stroll down the festive lane and wish {other} well",
+          "success": {
+            "text": "No fancy gifts are needed—shared laughter under the lanterns is warmth enough."
+          }
+        }
+      ]
+    },
+    "ev_ov_r07": {
+      "title": "Quiet Midnight Lantern Walk with {other}",
+      "text": "After a grueling trial, the stone paths around {place} lie hushed under midnight stars; carrying a warm paper lantern, {other} slows to match your stride.",
+      "log": "{root} shared a quiet midnight lantern walk with {other} at {place}.",
+      "choices": [
+        {
+          "label": "Walk unhurriedly and let night air ease both minds (Dao Heart)",
+          "success": {
+            "text": "Few words are needed; pacing side by side through the still night washes away every stray worry."
+          },
+          "failure": {
+            "text": "Long lantern shadows stretch over the cobbles, softening half the day's fatigue."
+          }
+        },
+        {
+          "label": "Buy a warm packet of soothing herbs for {other}",
+          "success": {
+            "text": "{other} accepts the still-warm parcel in surprise, visibly touched by the quiet thoughtfulness."
+          }
+        },
+        {
+          "label": "See {other} safely to the courtyard gate and bid goodnight",
+          "success": {
+            "text": "{other} lifts the lantern in a parting wave before stepping inside."
+          }
+        }
+      ]
+    },
+    "ev_ov_r08": {
+      "title": "Bamboo Flute and Zither Duet with {other}",
+      "text": "At a breezy pavilion in {place}, {other} rests a dark-wood zither across one knee, plucks a clear opening chord, and glances toward the bamboo flute at your belt.",
+      "log": "{root} and {other} shared a flute-and-zither duet at {place}.",
+      "choices": [
+        {
+          "label": "Raise your flute and weave your breath into the melody (Soul Strength)",
+          "success": {
+            "text": "Flute and zither intertwine across the ridge, drawing ambient qi into graceful resonance."
+          },
+          "failure": {
+            "text": "One stray breath cracks a high note, turning the solemn tune into shared laughter."
+          }
+        },
+        {
+          "label": "Discuss five-element harmony hidden in the notes (Comprehension)",
+          "success": {
+            "text": "Your insights linking musical tones to meridian flow keep {other} nodding in delight."
+          },
+          "failure": {
+            "text": "Your theories diverge amicably, yet the banter leaves both in bright spirits."
+          }
+        },
+        {
+          "label": "Close your eyes and simply listen to the zither piece",
+          "success": {
+            "text": "When the last chord fades, your mind sits as still as unrippled water."
+          }
+        }
+      ]
+    },
+    "ev_ov_r09": {
+      "title": "Tending {other}'s Breakthrough Backlash",
+      "text": "Hearing that {other} suffered a qi backlash during a failed breakthrough at {place}, you hurry to the quiet chamber and find your peer pale-faced, fighting down erratic meridian pain.",
+      "log": "{root} tended {other} through a meridian backlash at {place}.",
+      "choices": [
+        {
+          "label": "Guide soothing qi gently through tangled channels (Soul Strength)",
+          "success": {
+            "text": "Rebellious qi settles into flow; {other} catches your wrist gratefully as color returns to their cheeks."
+          },
+          "failure": {
+            "text": "Stray backlash drains some of your vitality, yet {other}'s breathing evens out safely."
+          }
+        },
+        {
+          "label": "Buy herbs and brew a calming decoction for {other} (Comprehension)",
+          "success": {
+            "text": "The fragrant herbal brew lulls {other} into deep, restorative sleep and lifts the weight off your chest."
+          },
+          "failure": {
+            "text": "The brew turns out bitter, yet {other} drinks every drop without a single complaint."
+          }
+        },
+        {
+          "label": "Keep silent watch outside until {other}'s breath steadies",
+          "success": {
+            "text": "Opening the door at dawn to find you still on guard leaves {other} visibly moved."
+          }
+        }
+      ]
+    },
+    "ev_ov_r10": {
+      "title": "Playful Market Appraisal Contest with {other}",
+      "text": "Amid the lively stalls of {place}, {other} bumps your shoulder with a teasing grin, wagering your eye for hidden relics is no match for theirs beside a pile of rough market stones.",
+      "log": "{root} and {other} held a playful appraisal contest at the {place} market.",
+      "choices": [
+        {
+          "label": "Pick a rusted ore lump and bet on its inner core (Comprehension)",
+          "success": {
+            "text": "Cracking off the rust reveals gleaming spirit-metal; {other} concedes defeat and lets you keep the prize."
+          },
+          "failure": {
+            "text": "Inside lies an ordinary river pebble, sending {other} into peals of laughter down the street."
+          }
+        },
+        {
+          "label": "Charm the stallkeeper into showing the back-shelf herb tray (Presence)",
+          "success": {
+            "text": "Taken with your cheerful banter, the vendor parts with a fresh spirit herb at a bargain."
+          },
+          "failure": {
+            "text": "Laughing, the old vendor waves both chatterboxes away from his counter."
+          }
+        },
+        {
+          "label": "Skip the bet and share candied hawthorns by the gate",
+          "success": {
+            "text": "Sweet, tart treats in the afternoon sun make winning or losing completely beside the point."
+          }
+        }
+      ]
+    },
+    "ev_ov_r11": {
+      "title": "Back-to-Back Against a Rogue Ambush with {other}",
+      "text": "Whistling bolts shred the brush along the path near {place}; a band of rogue cultivators springs an ambush, forcing you and {other} instantly back-to-back in defense.",
+      "log": "{root} and {other} stood back-to-back against a rogue ambush near {place}.",
+      "choices": [
+        {
+          "label": "Cover {other}'s blind flank and break the leader's guard (Physique)",
+          "success": {
+            "text": "Seamless teamwork scatters the brigands in moments; {other} splits the recovered spoils fairly with you."
+          },
+          "failure": {
+            "text": "A blade nicks your forearm before the two of you drive the ambushers back into the woods."
+          }
+        },
+        {
+          "label": "Toss a blinding smoke talisman to cover a swift retreat (Fortune)",
+          "success": {
+            "text": "Thick smoke swallows the trail, letting you both slip cleanly into a sheltered cleft."
+          },
+          "failure": {
+            "text": "Crosswinds thin the smoke early, leaving both of you with minor scrapes during the escape."
+          }
+        },
+        {
+          "label": "Signal {other} to break south while you draw pursuit",
+          "success": {
+            "text": "Once {other} clears the encirclement, you shake the brigands and reunite at the ridge trail."
+          }
+        }
+      ]
+    },
+    "ev_ov_r12": {
+      "title": "Unspoken Oath Beneath Falling Blossoms with {other}",
+      "text": "Pale petals drift across the stone steps of {place}; {other} falls quiet, watching a loose hair-ribbon flutter in the breeze before softly asking if you would walk the long Dao road together.",
+      "log": "{root} and {other} shared a quiet vow beneath falling blossoms at {place}.",
+      "choices": [
+        {
+          "label": "Tie a silk ribbon to the bough and pledge as Dao Companions (Dao Heart)",
+          "success": {
+            "text": "No grand ceremony is needed; meeting each other's gaze seals an unspoken Dao Companion vow for the years ahead."
+          },
+          "failure": {
+            "text": "Shy hesitation leaves the pledge half-spoken, yet both hearts already know where they stand."
+          }
+        },
+        {
+          "label": "Pour twin blossom teas and swear steadfast friendship first (Presence)",
+          "success": {
+            "text": "{other} clinks cups gently with yours, pledging to stand beside you as a trusted comrade through every storm."
+          },
+          "failure": {
+            "text": "A soft smile beneath the petals keeps your bond warm without rushing tomorrow."
+          }
+        },
+        {
+          "label": "Catch a falling petal in silence and let fate unfold naturally",
+          "success": {
+            "text": "You watch the blossom shower drift away in quiet peace, leaving tomorrow unspoken."
+          }
+        }
+      ]
+    },
+    "ev_seed_khuong_truc_kiem": {
+      "title": "Iron Bar Beside the Level Beam",
+      "text": "Frost clings to the timber Level Beam at {place}. Broad-shouldered {other} ({other_realm}) sets Elder Ngụy Thiết Luật's blunt iron bar beside a filed brass grain-weight, the horizontal notch scar across his nose tight with quiet doubt: did shaving a crooked bailiff's measure years ago to save a starving child stain his Sword Heart, as his debates with Thẩm Chiếu Ảnh keep probing?",
+      "log": "{root} found {other} weighing steel and law beside the Level Beam at {place}.",
+      "choices": [
+        {
+          "label": "Tell him law exists to shield the living, and an upright heart needs no rigid excuse (Dao Heart)",
+          "success": {
+            "text": "For the first time in three winters, {other}'s granite-stiff shoulders ease. He hoists his blunt iron bar with a formal bow, taking your candor to heart as a true friend."
+          },
+          "failure": {
+            "text": "{other} nods slowly; stern as ever, the steel-dark gaze eases its self-reproach."
+          }
+        },
+        {
+          "label": "Test his iron stance head-on and warn that one exception bends the whole beam (Physique)",
+          "success": {
+            "text": "Steel rings cold against steel! {other} squares his jaw beneath his iron hair-bead, swearing neither Sword Heart nor statute will bend an inch, and claims you as a rival."
+          },
+          "failure": {
+            "text": "His iron bar numbs your forearm, and the unsparing clash hardens {other}'s unyielding resolve."
+          }
+        },
+        {
+          "label": "Salute the watchman and pass the Level Beam quietly",
+          "success": {
+            "text": "{other} returns a crisp salute and resumes his dawn watch in the mountain wind."
+          }
+        }
+      ]
+    },
+    "ev_seed_han_truy_phong": {
+      "title": "Broken Spearhead Beneath the Saddle",
+      "text": "Outside wind-swept Old River Courtyard at {place}, lean {other} ({other_realm}) cinches his saddle-straps for a dangerous double-pay caravan escort to clear Caravan Master Tăng Vân Tiêu's silver tally. Wrapped in oilcloth beneath his saddle sits his late brother's shattered iron spearhead, while the split-lip nick on his left lower lip lifts in reckless bravado.",
+      "log": "{root} met {other} saddling up for a risky caravan escort at {place}.",
+      "choices": [
+        {
+          "label": "Ride a stretch beside him and remind him his brother died so he might truly live (Presence)",
+          "success": {
+            "text": "The reckless grin fades from {other}'s face for a quiet heartbeat. Tying the oilcloth fast, he admits no one saw past his swagger before and shares road coin as a true brother-in-arms."
+          },
+          "failure": {
+            "text": "{other} laughs sheepishly, promising to watch his back a little closer so he can buy you steppe liquor later."
+          }
+        },
+        {
+          "label": "Outrun him across the gusty pass and mock a spear fast only through recklessness (Physique)",
+          "success": {
+            "text": "Steppe gusts howl past your ears! Beaten to the crest by half a length, {other} lets out a wild laugh and swears to outride you once his gale-spear matures."
+          },
+          "failure": {
+            "text": "Gravel wind stings your eyes and slows you half a pace, firing {other}'s competitive pride to a blaze."
+          }
+        },
+        {
+          "label": "Wish the caravan safe passage and return to the road",
+          "success": {
+            "text": "{other} salutes with his ash spear shaft and gallops out into the golden grass."
+          }
+        }
+      ]
+    },
+    "ev_seed_lac_dong_minh": {
+      "title": "Bronze Ingots in the Cold Ash-Pit",
+      "text": "Beside a glowing red-stone side hearth below Phượng Minh Cung at {place}, broad-shouldered {other} ({other_realm}) — permanent forge soot smudging his right temple — argues bellows draft with a passing clerk. Beneath the cold ash-pit behind him lie bronze-iron ingots he melted from Wutong Court scrap chimes to test an alarm bell for Outer Steward Mao Khải Đán.",
+      "log": "{root} met {other} beside a soot-streaked bronze-bell forge at {place}.",
+      "choices": [
+        {
+          "label": "Help tune his bellows draft and praise honest hammer-marks over palace bows (Comprehension)",
+          "success": {
+            "text": "The test chime rings clean and true through the volcanic haze! {other} laughs heartily, claps your shoulder, and gifts you a refined Fire-attuned bronze ingot."
+          },
+          "failure": {
+            "text": "Furnace heat flushes your face, yet your blunt respect for honest craft makes {other} a fast friend."
+          }
+        },
+        {
+          "label": "Strike the test bell with raw qi to expose every hairline flaw and dare a truer cast (Physique)",
+          "success": {
+            "text": "A hairline crack buzzes across the rim! Startled only a second, {other}'s eyes flash with craftsman's pride — seizing his tongs, he vows to forge an unbreakable bell worthy of your strike."
+          },
+          "failure": {
+            "text": "Bell-shock rings through your ears, firing {other}'s stubborn artisan pride to surpass your standard."
+          }
+        },
+        {
+          "label": "Step away from the side hearth before the treasury clerk returns",
+          "success": {
+            "text": "{other} kicks ash neatly over the pit and nods you safely down the steps."
+          }
+        }
+      ]
+    },
+    "ev_seed_phan_kinh_dao": {
+      "title": "Lightning Sparks at the Wooden Prow",
+      "text": "Squall swells crash against the prow of a Lãng Đào cutter at {place}. Barefoot on wet timber, eighteen-year-old {other} ({other_realm}) shoulders a heavy iron saber, the gaff-hook scar at his right brow taut as stray violet Thunder sparks hiss down the steel — the hidden root he conceals from ferry clerks wary of volatile Thunder atop wooden hulls.",
+      "log": "{root} witnessed {other} drilling Thunder-charged wave strokes on a storm prow at {place}.",
+      "choices": [
+        {
+          "label": "Steady the rigging and show him how to ground stray Thunder into the wake safely (Comprehension)",
+          "success": {
+            "text": "Violet sparks race cleanly down the fuller and discharge into the surf without scorching a single plank! {other} laughs loud and marks you a trusted storm-mate."
+          },
+          "failure": {
+            "text": "Salt spray stings your eyes, yet keeping his Thunder root quiet earns {other}'s lasting gratitude."
+          }
+        },
+        {
+          "label": "Meet his Storm-Tide Saber edge-to-edge on rolling planks and dare him to tame the squall (Physique)",
+          "success": {
+            "text": "Clashing steel drowns out the thunderclap! Grinning wildly through the rain, {other} ranks you a true storm-rival beside Giang Hồi Lan himself."
+          },
+          "failure": {
+            "text": "Storm-shock numbs your shoulder, yet fierce battle hunger ignites in {other}'s stormy eyes."
+          }
+        },
+        {
+          "label": "Let the deckhands batten the canvas and step ashore",
+          "success": {
+            "text": "{other} slides his saber into its sharkskin scabbard and waves you safely ashore."
+          }
+        }
+      ]
+    },
+    "ev_seed_cu_van_do": {
+      "title": "Mica Ink Pointing Below Ground",
+      "text": "Perched on a misty limestone spire near {place}, sixteen-year-old {other} ({other_realm}) — pale mica dusting his abbey knees — grinds survey ink beside an unmarked linen scroll. Beside the tiny ink-dot at his left nostril, his brow furrows as he hides the humming turquoise tunnel beneath Vân Mẫu Khoáng off sect maps so Thúy Vi miners cannot break it open.",
+      "log": "{root} met {other} quietly charting a hidden cloud-vein at {place}.",
+      "choices": [
+        {
+          "label": "Walk a cloud-ridge stretch with him and help seal the hidden vein from prying eyes (Soul Strength)",
+          "success": {
+            "text": "Wind-light seal strokes blend into the limestone, shielding the ancient tunnel cleanly. {other} beams and presses a hand-brushed Swift-Step Talisman into your sleeve."
+          },
+          "failure": {
+            "text": "Slick limestone slows your stride, yet sharing the open cloud trail builds natural camaraderie."
+          }
+        },
+        {
+          "label": "Race his cloud-steps up the spire and argue strength defends better than hiding (Comprehension)",
+          "success": {
+            "text": "Both of you skim sheer crags like mountain wind! {other} laughs at the sharp truth in your challenge, vowing to race you to the high Empty Mountain peaks one day."
+          },
+          "failure": {
+            "text": "A ridge updraft checks your footing, yet the sharp challenge lights quiet ambition in {other}."
+          }
+        },
+        {
+          "label": "Nod to the young cartographer and descend the mountain steps",
+          "success": {
+            "text": "{other} rolls up his linen scroll neatly and waves from the morning mist."
+          }
+        }
+      ]
+    },
+    "ev_seed_dinh_pha_son": {
+      "title": "Hemp-Wrapped Fists Under the Quarry Falls",
+      "text": "At dusk beside a freezing quarry waterfall at {place}, nineteen-year-old sectless body-cultivator {other} ({other_realm}) binds wet coarse hemp around bruised knuckles. The horizontal chisel-scar on his left cheekbone marks quiet stubbornness: at fourteen he drank bitter cold mineral marrow inside a collapsed shaft before greedy overseers could seize it over injured miners' families.",
+      "log": "{root} encountered sectless body prodigy {other} tempering fists beneath the quarry falls at {place}.",
+      "choices": [
+        {
+          "label": "Sit beside the spillway after his set, share a Blood-Qi Pill, and listen honestly (Presence)",
+          "success": {
+            "text": "{other} stills for a beat at a cultivator who treats quarry folk as equals. Accepting the pill in scarred hands, he rumbles a quiet oath to stand by you whenever injustice strikes."
+          },
+          "failure": {
+            "text": "The taciturn youth gives only one solid nod, granite-dark eyes warming with rare respect."
+          }
+        },
+        {
+          "label": "Step beneath the waterfall and trade unsparing blows against his bare granite guard (Physique)",
+          "success": {
+            "text": "Three bone-rattling exchanges scatter waterfall spray across the granite! Wiping his lip with a gruff grin, {other} names you the fiercest rival he has ever tested."
+          },
+          "failure": {
+            "text": "His stone-tempered guard bruises your knuckles, yet the honest bout wins {other}'s fierce rivalry."
+          }
+        },
+        {
+          "label": "Nod respectfully and leave the quarry youth to finish his evening drills",
+          "success": {
+            "text": "{other} returns a quiet nod and steps back under the thundering white falls."
+          }
+        }
+      ]
+    },
+    "ev_her_ha_trieu_dao": {
+      "title": "Pearl Spear in the Storm Jetty",
+      "text": "Typhoon spray lashes the timber jetty of {place}. {other} ({other_realm}) plants bare feet on a pitching cutter prow, silver wave-cuffs on her forearms and a lightning-edged pearl spear slung across one shoulder. She laughs a dare at stiff mainland robes—just as a torn fishing raft drifts helplessly toward the jagged shoals.",
+      "log": "{root} encountered {other} amid storm swells at {place}.",
+      "choices": [
+        {
+          "label": "Plunge into the surf beside her to haul the drifting raft ashore (Physique)",
+          "success": {
+            "text": "Salt-soaked without a single complaint, you drag the fishermen ashore; {other}'s daredevil grin softens into deep gratitude as she confides the storm memory of her drowned brother."
+          },
+          "failure": {
+            "text": "Surf scrapes your forearm, yet the raft reaches shore safely and {other} honors a comrade who leaves no one adrift."
+          }
+        },
+        {
+          "label": "Race her cutter through the white-water typhoon shoals (Fortune)",
+          "success": {
+            "text": "Both prows slice white water beneath rolling thunder. {other} whistles in sheer delight and hails you the fiercest rival on nine bends."
+          },
+          "failure": {
+            "text": "Her cutter pulls half a hull ahead, yet your storm grit earns a promised rematch."
+          }
+        },
+        {
+          "label": "Secure the dock mooring ropes and share salted ginger tea",
+          "success": {
+            "text": "{other} clinks a mug of hot ginger tea in hearty salute before vaulting back aboard."
+          }
+        }
+      ]
+    },
+    "ev_her_hua_thai_diep": {
+      "title": "Spirit Butterflies at the Sick-House Gate",
+      "text": "Morning mist drifts across the lower herb terraces at {place}. {other} ({other_realm}) wears cream-and-moss healer robes with a purple-brown medicine gourd at her apron, standing unarmed across the sick-house gate against bullying sect enforcers demanding priority pills ahead of injured labourers, while glowing jade spirit-butterflies hover at her fingertips.",
+      "log": "{root} stood beside {other} at the sick-house gate in {place}.",
+      "choices": [
+        {
+          "label": "Stand beside her at the gate and carry pure water for patients (Dao Heart)",
+          "success": {
+            "text": "The bullies back down before your quiet, unyielding stance. Once every labourer is treated, a jade spirit butterfly alights softly on your shoulder in {other}'s rare trust."
+          },
+          "failure": {
+            "text": "Your arms ache after watching through the night, yet {other} offers a warm, steadfast smile of gratitude."
+          }
+        },
+        {
+          "label": "Match her spirit-butterflies in a misty toxin-herb diagnosis (Comprehension)",
+          "success": {
+            "text": "You identify two herbs countering Cửu Khúc Xuyên's miasma. {other}'s deep-amber eyes brighten as she welcomes an equal herbal rival."
+          },
+          "failure": {
+            "text": "Her butterflies locate the herb half a breath sooner, yet {other} gladly invites a future trial."
+          }
+        },
+        {
+          "label": "Leave clean bandages on the terrace rail and step quietly aside",
+          "success": {
+            "text": "{other} inclines her head in gentle thanks, and soothing herbal mist clears lingering pill residue."
+          }
+        }
+      ]
+    },
+    "ev_her_lieu_binh_lan": {
+      "title": "Lotus-Ferry Blade in Misty Waters",
+      "text": "Fine twilight rain dimples the lotus canal at {place}. {other} ({other_realm}), serene in lotus-white and duckweed-green silk, steps lightly onto a single drifting lotus pad and turns aside a toll-bully's blade with one mirror-still water ripple, her silver lotus-bud hairpin catching dusk lantern light.",
+      "log": "{root} encountered {other} keeping peace at the lotus ferry in {place}.",
+      "choices": [
+        {
+          "label": "Cross the rain-darkened canal beside her in unhurried silence (Soul Strength)",
+          "success": {
+            "text": "Through the misty crossing you never fill the hush with empty boasts. Reaching dock, {other} draws her blade slightly to show the hidden third ripple she keeps secret."
+          },
+          "failure": {
+            "text": "Canal mist chills your shoulders, yet your quiet steadiness earns {other}'s trust along the docks."
+          }
+        },
+        {
+          "label": "Spot the hidden counter-current stance behind her stillness (Comprehension)",
+          "success": {
+            "text": "{other}'s calm lake-blue eyes glint in surprise; she grants a brief, measured water-blade exchange above the ripples."
+          },
+          "failure": {
+            "text": "A single ripple rings your misstep, yet {other} nods and agrees to cross blades again on the strait."
+          }
+        },
+        {
+          "label": "Thank the ferry guardian calmly and watch the lotus lanterns",
+          "success": {
+            "text": "{other} bows serenely; mirror-still waters quiet any restlessness in your heart."
+          }
+        }
+      ]
+    },
+    "ev_her_mac_van_thu": {
+      "title": "Ink-Cranes From a Tavern Fan",
+      "text": "At a mountain roadside tavern below {place}, {other} ({other_realm}) leans back in mica-flecked cloud-grey silk with charcoal-blue ink smudges along her right cuff. With a wry wink, she flicks her bamboo brush across a white folding fan—and a luminous ink-and-wind crane lifts off the paper in mid-laughter.",
+      "log": "{root} met {other} painting wind-crane talismans at a mountain tavern near {place}.",
+      "choices": [
+        {
+          "label": "Share tea at her ink-stained table and keep her fan-sketch secret (Presence)",
+          "success": {
+            "text": "{other} laughs brightly, flips open her favorite fan to show the irreverent sketch of Abbot Tống Tọa Vân napping under a pine, and gifts you glittering mica material."
+          },
+          "failure": {
+            "text": "A blot of ink catches your sleeve, setting both of you laughing; {other} cherishes your easy warmth."
+          }
+        },
+        {
+          "label": "Catch the ink-crane mid-flight before it folds into wind-qi (Comprehension)",
+          "success": {
+            "text": "Your fingers catch the paper crane still humming with qi; {other} winks in praise and pledges a friendly talisman rivalry."
+          },
+          "failure": {
+            "text": "The crane slips past your shoulder into cool wind, yet {other} cheerfully promises another match."
+          }
+        },
+        {
+          "label": "Accept a weather-ward paper crane charm for the mountain road",
+          "success": {
+            "text": "{other} folds a swift paper crane into your sleeve to keep mountain storms at bay."
+          }
+        }
+      ]
+    },
+    "ev_her_yen_thinh_dang": {
+      "title": "Twilight Lantern Boat of Honest Tales",
+      "text": "Blue twilight settles over the canal wharf at {place}. Beneath her black-lacquer skiff awning, {other} ({other_realm}) lifts a warm amber paper lantern near her shoulder, a tiny silver crescent earring glinting at her left ear. Three antique brass fortune-coins spin through her fingers—refusing spirit stones, she asks what true, unvarnished memory you dare trade for a glimpse of tomorrow.",
+      "log": "{root} stepped aboard {other}'s lantern skiff at {place}.",
+      "choices": [
+        {
+          "label": "Tell an unvarnished, honest truth from your own Dao path (Dao Heart)",
+          "success": {
+            "text": "{other}'s Spirit-eyed gaze softens at genuine human candor; she parts the outer paper screen to invite you inside and shares a rare cultivation lead."
+          },
+          "failure": {
+            "text": "Your confession is brief, yet its unvarnished honesty stays with {other} long past the ferry."
+          }
+        },
+        {
+          "label": "Read the three brass coins back to test her twilight omens (Comprehension)",
+          "success": {
+            "text": "{other} raises an amused brow with a mysterious smile, praising a sharp eye no riddle can fool, and shares a broker's coin cut."
+          },
+          "failure": {
+            "text": "One coin flips counter to your reading, yet {other} gladly books another omen wager."
+          }
+        },
+        {
+          "label": "Share warm jasmine tea by the skiff prow and step ashore",
+          "success": {
+            "text": "{other} lifts her warm lantern in quiet farewell as river mist settles your spirit."
+          }
+        }
+      ]
+    },
+    "ev_her_ly_hong_sa": {
+      "title": "Crimson Scarf at the Oasis Well",
+      "text": "Golden desert dusk warms the dunes near {place}. Beside the stone rim of a sweet-water oasis pool, {other} ({other_realm}) pulls down her vivid crimson desert scarf, resting one sun-tanned hand beside her lightly wounded spotted desert lynx while tossing a leather water-skin to see if soft travellers can endure Cô Yên Mạc.",
+      "log": "{root} met {other} guarding a desert oasis well near {place}.",
+      "choices": [
+        {
+          "label": "Share sweet water with her wounded lynx and guard the well overnight (Physique)",
+          "success": {
+            "text": "Her desert lynx settles calmly beside your boots. {other} laughs with sunlit warmth and unrolls her hidden map of underground rainwater cisterns."
+          },
+          "failure": {
+            "text": "Desert night winds bite cold, yet sharing your last sweet water earns {other}'s candid trust."
+          }
+        },
+        {
+          "label": "Accept her challenge to outride her across two dune crests by dusk (Fortune)",
+          "success": {
+            "text": "Golden sand flies beneath your heels; reaching the second crest abreast at last light, {other} claps your shoulder and hails a worthy desert rival."
+          },
+          "failure": {
+            "text": "She beats you by a few paces knowing the dunes, yet tosses a water-skin in respect."
+          }
+        },
+        {
+          "label": "Help water the caravan camels and mark the safe trail cairn",
+          "success": {
+            "text": "{other} waves her crimson scarf in thanks as oasis shade steadies your breath."
+          }
+        }
+      ]
     }
   }
 }

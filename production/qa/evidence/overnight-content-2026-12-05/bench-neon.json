@@ -1,0 +1,1674 @@
+{
+  "young_seed": {
+    "person": {
+      "key": "bach_ngung_lo",
+      "name": "Bạch Ngưng Lộ",
+      "name_han": "白凝露",
+      "gloss": "White Congealed Dew — frost gathered on the cusp of warmth",
+      "sex": "F",
+      "born": 1184,
+      "alive": true,
+      "sect": "bang_tam",
+      "rank": "ngoai_mon",
+      "role": "Sixteen-year-old Ice-root prodigy of the outer gate at Hàn Giao Chử; etches frost-lattice formation diagrams on lake ice",
+      "realm": "luyen_khi",
+      "stage": 2,
+      "home": 239,
+      "birthplace": 66,
+      "traits": {
+        "personality": [
+          "Diligent",
+          "Cautious",
+          "Stubborn"
+        ],
+        "calling": "Formation master",
+        "fate_given": [],
+        "gained": [],
+        "upbringing": "village_born",
+        "talent": [
+          {
+            "id": "quick_minded",
+            "tier": 2
+          },
+          {
+            "id": "keen_soul",
+            "tier": 1
+          }
+        ],
+        "path": [
+          "frost_veined"
+        ],
+        "lifestyle": "calligrapher",
+        "health": [],
+        "coping": "obsessive_training"
+      },
+      "tier": "B",
+      "appearance": "Slight and straight-backed at sixteen, with translucent pale skin, silver-grey eyes, a tiny pale chisel-nick at the outer edge of her left eyebrow, and midnight hair pinned with a chipped white-jade dewdrop hairpin; she tucks her left hand into her sleeve whenever it trembles from long hours tracing fractures on the frozen lake.",
+      "wants": "To pass the winter solstice Frost Test cleanly enough to earn First Elder Tiết Hàn Mai's instruction — and, secretly, to be told once that she does not have to freeze away every trace of warmth to hold the Pavilion's arrays together.",
+      "secret": "Three nights a month she slips to a hairline steam-crack on the south ridge of Hàn Giao Chử where a side-vein of Cold Flame Vent leaks upward; using a cracked celadon tea-bowl, she freezes living steam layer by layer to learn how rime can seal heat instead of fleeing it, terrified Đỗ Sương Nhi or Viên Chước will report her for tainting her Ice root."
+    },
+    "cast_build": {
+      "root": {
+        "elements": {
+          "thuy": 76
+        },
+        "variants": {
+          "bang": 72
+        }
+      },
+      "archetype": "tran_su",
+      "stage": 2,
+      "main": {
+        "tech": "winter-toll-canon",
+        "layer": 3
+      },
+      "aux": [
+        {
+          "tech": "clear-frost-breath",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "cham",
+          "grade": 1,
+          "element": "bang"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 1,
+          "element": "thuy"
+        }
+      ],
+      "skills": {
+        "tran_phap": 3
+      },
+      "thien_phu": {
+        "ngo_tinh": 78,
+        "can_cot": 58,
+        "than_hon": 74,
+        "khi_van": 64,
+        "dao_tam": 62,
+        "mi_luc": 60
+      },
+      "tree": {
+        "start": "bang",
+        "targets": [
+          765,
+          768,
+          5227
+        ]
+      },
+      "note": "A sixteen-year-old rime-prodigy at the outer gate: etches frost-lattice needles on lake ice and quietly studies how cold seals living heat.",
+      "canonical_dao": "suong",
+      "dao_facet": "Ngưng Sương (Condensed Rime)",
+      "ways_unlocked": [],
+      "roll_dao_way": false
+    },
+    "ties": [
+      {
+        "a": "bach_ngung_lo",
+        "b": "do_suong_nhi",
+        "kind": "friend",
+        "s": 45,
+        "note": "Outer Gate Steward Đỗ Sương Nhi leaves a mug of warm barley tea outside Ngưng Lộ's door after solstice drills; Ngưng Lộ waits until frost rims the lip before drinking, yet keeps every chipped cup."
+      },
+      {
+        "a": "bach_ngung_lo",
+        "b": "tiet_han_mai",
+        "kind": "debt",
+        "s": 35,
+        "note": "First Elder Tiết Hàn Mai once paused on the ice causeway to straighten a single crooked node in Ngưng Lộ's chalk lattice without speaking a word; Ngưng Lộ carries that quiet correction as an unpaid vow."
+      },
+      {
+        "a": "bach_ngung_lo",
+        "b": "ho_tieu_dam",
+        "kind": "rival",
+        "s": 30,
+        "note": "Hồ Tiểu Đàm has failed the Frost Test twice and resents how effortlessly the sixteen-year-old stills the lake rim, while Ngưng Lộ secretly envies Tiểu Đàm's unguarded warmth."
+      }
+    ],
+    "portraits": {
+      "p0_youth": {
+        "key": "bach_ngung_lo",
+        "phase": "p0_youth",
+        "realm_label": "Qi Refining (Age 16)",
+        "sex": "f",
+        "age": 16,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "memorial": false,
+        "imagined": "At twilight beside a steaming hairline crack in the pressure-ice of Hàn Giao Chử, the sixteen-year-old outer disciple cradles a cracked celadon tea-bowl crusted in crystalline rime, startled mid-sketch with her iron etching needle lifted and her chin set against the cold.",
+        "subject": "The moment: standing beside a jagged pressure-ridge of blue-black lake ice at dusk where a faint thread of pale steam rises from a fissure behind her, she holds a small cracked celadon tea-bowl near her chest and glances sharply at the viewer with guarded determination. Face (carry these facial anchors across every life phase): a youthful, finely-boned East Asian oval face of sixteen with translucent pale porcelain skin and a faint wind-cold blush high on the cheekbones, dark almond eyes with cool silver-grey irises catching frost-light, fine straight dark brows with a tiny pale crescent chisel-nick scar at the outer edge of her LEFT eyebrow, a small straight nose, and earnest lips pressed firmly together. Hair (the dewdrop hairpin is her lifelong motif): long straight midnight-black hair drawn half-up at the crown and fastened with a plain, slightly chipped white-jade hairpin carved as a single hanging dewdrop on a slender silver frost-fern sprig, loose dark locks stirred by lake wind. Body: slight, straight-backed, still growing, left shoulder tilted slightly inward as if shielding her hands from the wind. Clothing: an outer-gate disciple's crisp layered white silk robe with three crossed collars edged cleanly in pale ice-blue, wide sleeves embroidered lightly at the cuffs with fine silver frost-ferns and tied neatly back at the wrists with pale blue silk cord, a simple frost-silk sash bearing an outer-gate white jade disc. Hands and objects: slender cold-reddened fingers; her left hand cradles a small cracked celadon tea-bowl crusted along the rim with gleaming crystalline frost-needles, while her right hand holds a slender frost-tipped iron formation etching needle upright beside the bowl. Power: delicate, thread-thin wisps of pale silver-blue Qi Refining hoarfrost coil neatly along the iron needle and freeze tiny drifting mist-beads along the tea-bowl's rim. Background: blurred black rock and coiled blue pressure-ice of Hàn Giao Chử fading into misty twilight tundra and a faint breath of rising steam. Light: cool silver-blue winter twilight from the upper left glinting on her silver-grey eyes and ice-crusted bowl, a faint warm amber bounce rising far below from the fissure mist. Expression: guarded, earnest, fiercely disciplined, trying to project elder-like stillness while youthful vulnerability flickers in her watchful eyes."
+      },
+      "p1_prime": {
+        "key": "bach_ngung_lo",
+        "phase": "p1_prime",
+        "realm_label": "Core Formation (Age 38)",
+        "sex": "f",
+        "age": 38,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "memorial": false,
+        "imagined": "On a frosted white-stone terrace of Băng Tâm Các above the blue glacier, now a composed Core Formation true disciple of thirty-eight, she suspends a pale-jade array needle at the heart of a floating ring of five translucent rime-mirrors, her original chipped dewdrop hairpin still worn beside a silver fern comb.",
+        "subject": "The moment: standing poised on a high frosted terrace of Băng Tâm Các at crisp dawn, she floats a luminous pale-jade formation needle above her open left palm while five translucent geometric rime-mirrors orbit silently around her wrist, meeting the viewer's gaze with clear, unhurried authority. Face (same bone structure and left-brow scar matured to prime): a striking, refined oval East Asian woman's face in her late thirties with porcelain-pale skin, sharper poised cheekbones, cool luminous silver-grey irises beneath calm level dark brows — the same tiny pale crescent chisel-nick scar still visible cleanly at the outer edge of her LEFT eyebrow — a straight delicate nose, and composed, faintly warm closed lips. Hair (motif evolved, original pin preserved): long lustrous midnight-black hair dressed high in an elegant half-crown chignon pinned with a finely wrought openwork silver frost-fern comb studded with pale ice-crystal beads, with her original weathered white-jade dewdrop hairpin tucked faithfully beside it as an heirloom anchor. Body: tall, graceful, straight-backed, completely at ease in the glacier wind. Clothing: a Core Formation senior disciple's flowing layered white spirit-silk beneath a drifting translucent ice-blue gauze over-robe, three crossed collars edged in deep frost-blue and stitched in silver thread with intricate snowflakes and frost-ferns, wide trailing sleeves falling cleanly without tie-cords; a shimmering frost-silk sash hung with a carved white-jade Pavilion array seal. Hands and objects: calm, steady, un-trembling pale hands; her right hand forms a clean two-finger formation seal while a slender pale-jade and silver Core Formation array needle hovers vertically above her cupped left palm, ringed by five tiny floating hexagonal rime-mirrors (purely geometric crystal facets, no text or glyphs). Power: a crisp, luminous Core Formation aura of condensed silver-blue hoarfrost and glittering crystalline dust orbits her sleeves, refracting pale dawn light like cut glass. Background: blurred white celadon eaves of Băng Tâm Các rising over blue glacier ice and drifting morning mist. Light: clear pearlescent dawn light from the upper left illuminating her silver-grey eyes, crystal fern comb, and orbiting rime-mirrors, cool glacier-blue rim light along her gauze over-robe. Expression: serene, incisive, quietly warm beneath immaculate frost — a master who no longer fears heat because she knows how to hold it in crystal."
+      },
+      "p2_transcendent": {
+        "key": "bach_ngung_lo",
+        "phase": "p2_transcendent",
+        "realm_label": "Nascent Soul (Age 95)",
+        "sex": "f",
+        "age": 95,
+        "dress": "x:bang_tam",
+        "style": "xianxia",
+        "memorial": false,
+        "imagined": "High on the starlit ice-curtain crest of Băng Bích Nhai at ninety-five, ageless in Nascent Soul majesty with crystalline silver threading her black temples, she guides an orbiting ring of frost-dew spheres that each hold a tiny living spark of golden warmth intact within clear glacier ice.",
+        "subject": "The moment: standing serene and transcendent on the frozen cliff-terrace of Băng Bích Nhai beneath a vast northern twilight sky, she raises two slender fingers to guide a halo of floating crystalline dew-spheres and looks toward the viewer with fathomless, compassionate stillness. Face (same features and left-brow scar rendered ageless): an ethereal, ageless East Asian grand-elder's face of noble porcelain pallor and refined oval contours, luminous silver-grey eyes gleaming like clear winter stars with fine silver-frosted lashes, level dark-silver brows still bearing the faint pale crescent chisel-nick scar at the outer edge of her LEFT eyebrow, straight narrow nose, and serene lips touched with the faintest quiet compassion. Hair (motif perfected, original pin still carried): waist-long ink-black hair streaked gracefully at both temples with gleaming frost-silver strands, swept high beneath a delicate openwork silver-and-ice-crystal frost-fern diadem hung with tiny translucent dewdrop prisms, while her original plain chipped white-jade dewdrop hairpin remains visibly pinned at the left side of the coil. Body: tall, weightless, upright, surrounded by the hushed gravity of a Nascent Soul patriarch. Clothing: a grand elder's magnificent layered spirit-silk — trailing robes of luminous snow-white silk beneath an ethereal floor-sweeping mantle of translucent moon-blue frost gauze that dissolves at the hems into drifting mist, three crossed collars richly embroidered in spun silver with fern-fronds and geometric rime-stars, wide billowing sleeves; a lustrous frost-silk sash bearing a radiant white-jade Sovereign Array Seal. Hands and objects: immaculate pale hands; her poised right hand lifted gracefully at shoulder height with two fingers extended, guiding seven orbiting palm-sized spheres of crystal-clear ice-dew suspended around her shoulders — inside the clear crystal core of each sphere glows a tiny, intact thread of pale golden-amber warmth sealed harmoniously within frost (purely natural crystal light, no symbols or letters). Power: a vast, awe-inspiring Nascent Soul aura of shimmering silver-blue Hoarfrost qi, drifting crystalline petals, and hushed glacial mist radiating outward in concentric rings of frozen light. Background: blurred towering curtains of sheer glacier ice on Băng Bích Nhai opening onto a deep northern twilight sea and pale drifting star-motes. Light: ethereal silver moonlight from above and upper left catching her crystal diadem and frost-streaked temples, balanced by soft golden-amber points gleaming from inside the orbiting ice-dew spheres. Expression: transcendent, lucid, gently merciful and utterly unshakeable — the gaze of a sage who learned that the highest frost exists to preserve life across the centuries."
+      }
+    }
+  },
+  "heroine": {
+    "person": {
+      "key": "to_cam_loan",
+      "name": "Tô Cẩm Loan",
+      "name_han": "蘇錦鸞",
+      "gloss": "Brocade Luan-Bird — phoenix-kin of crimson silk and measured song",
+      "sex": "F",
+      "born": 1082,
+      "alive": true,
+      "sect": "phuong_minh",
+      "rank": "chan_truyen",
+      "role": "Senior True Disciple and Envoy-Mistress of the Vermilion Pavilion; bridges the volcanic court of Phượng Minh Cung and the old Wutong Court",
+      "realm": "ket_dan",
+      "stage": 1,
+      "home": 449,
+      "birthplace": 53,
+      "traits": {
+        "personality": [
+          "Brave",
+          "Honest",
+          "Gregarious"
+        ],
+        "calling": "Diplomat",
+        "fate_given": [],
+        "gained": [
+          "Renowned"
+        ],
+        "upbringing": "merchant_child",
+        "talent": [
+          {
+            "id": "comely",
+            "tier": 2
+          },
+          {
+            "id": "quick_minded",
+            "tier": 1
+          }
+        ],
+        "path": [
+          "fire_tempered"
+        ],
+        "lifestyle": "qin_player",
+        "health": [],
+        "coping": ""
+      },
+      "tier": "A",
+      "appearance": "Slender, radiant, and poised like a court dancer in vermilion and dawn-orange silk, with bright amber-brown eyes quick to catch a joke or a feint, raven hair coiled high beneath a slim gold flame-crest and paired red-jade phoenix pins, and faint ember-soot stains hidden along the inside of her right wrist beneath her embroidered cuffs.",
+      "wants": "To keep the old Wutong Court's Shao music alive beside the volcanic palace's ambition — and to meet a peer who can match three turns of her Phoenix Fan without flattering her or asking her to dim her flame.",
+      "secret": "She secretly siphons surplus phoenix-silk commissions to repair the Wutong Court's cracked ritual bells behind Hall of Trust Elder Vưu Cẩm Thư's public ledger — and dances an unapproved, wilder Seventh Movement of the Shao alone on the ash-terrace at midnight because the palace's polite choreography feels too tight around her fire."
+    },
+    "cast_build": {
+      "root": {
+        "elements": {
+          "hoa": 74,
+          "moc": 58
+        },
+        "variants": {}
+      },
+      "archetype": "phap_tu",
+      "stage": 1,
+      "main": {
+        "tech": "five-virtue-phoenix-canon",
+        "layer": 8
+      },
+      "aux": [
+        {
+          "tech": "morning-sun-feather-fan",
+          "layer": 9
+        },
+        {
+          "tech": "shao-remnant-score",
+          "layer": 6
+        }
+      ],
+      "gear": [
+        {
+          "base": "phien",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "dao_bao",
+          "grade": 3,
+          "element": "hoa"
+        },
+        {
+          "base": "ngoc_boi",
+          "grade": 3,
+          "element": "moc"
+        }
+      ],
+      "skills": {},
+      "thien_phu": {
+        "ngo_tinh": 76,
+        "can_cot": 64,
+        "than_hon": 72,
+        "khi_van": 68,
+        "dao_tam": 74,
+        "mi_luc": 86
+      },
+      "tree": {
+        "start": "hoa",
+        "targets": [
+          2493,
+          2463,
+          2494,
+          2506,
+          2579,
+          6151
+        ]
+      },
+      "note": "Dances the Phoenix Fan on the Shao beat: sweeps overlapping ribbons of flame and wood-spark, testing every challenger until one can keep her cadence.",
+      "canonical_dao": "vu_dance",
+      "dao_facet": "Tiết Tấu (Rhythm) / Uyển Chuyển (Grace)",
+      "ways_unlocked": [
+        "vu_dance"
+      ],
+      "roll_dao_way": false
+    },
+    "ties": [
+      {
+        "a": "to_cam_loan",
+        "b": "lien_thieu_nghi",
+        "kind": "friend",
+        "s": 55,
+        "note": "Hall of Rites Elder Liên Thiều Nghi taught her the Shao's cadence at the Wutong Court when Cẩm Loan was a flute-seller's daughter from Thiều Âm Thị; Cẩm Loan carries bamboo score-slips quietly between the old court and the volcanic palace."
+      },
+      {
+        "a": "to_cam_loan",
+        "b": "thich_hong_linh",
+        "kind": "rival",
+        "s": 40,
+        "note": "Fan Master Thích Hồng Linh insists Cẩm Loan's court-dance turns waste half a breath in a real fight; Cẩm Loan retorts that Hồng Linh's charred sleeves prove raw fire lacks rhythm — yet neither misses the other's sparring days."
+      },
+      {
+        "a": "to_cam_loan",
+        "b": "vuu_cam_thu",
+        "kind": "debt",
+        "s": 35,
+        "note": "Hall of Trust Elder Vưu Cẩm Thư quietly balanced a three-hundred-stone silk ledger discrepancy when Cẩm Loan funded the Wutong Court bell repairs, holding that silent favour in reserve for palace politics."
+      }
+    ],
+    "romance_hooks": {
+      "rivalry_spark": "Refuses rehearsed flattery from her market-born upbringing; invites a promising player to match three beats of her feather-fan dance on the volcanic stair without yielding ground or softening their counter-stroke.",
+      "trust_threshold": "Only after the player proves discreet about the Wutong Court bell-repair ledger and meets her without court pretension does she show her soot-stained inner wrist and invite them to the midnight Seventh Movement rehearsal.",
+      "dao_lu_hook": "Will never enter a Dao Companion bond for sect alliance or flattery; seeks an equal whose pace answers her Rainbow Robe cadence beat for beat so the final turn ends on a shared breath rather than a solo bow."
+    },
+    "portrait": {
+      "key": "to_cam_loan",
+      "sex": "f",
+      "age": 26,
+      "dress": "x:phuong_minh",
+      "style": "xianxia",
+      "memorial": false,
+      "imagined": "At twilight on a red-stone terrace of Phượng Minh Cung above the distant ember-glow of Chúc Dung Khẩu, she pauses mid-turn with a half-opened vermilion feather fan angled near her collarbone, bright amber-brown eyes teasingly measuring whether the viewer can keep her rhythm.",
+      "subject": "The moment: pausing mid-turn on a warm red-stone palace terrace at dusk with translucent dawn-gold silk ribbons still drifting from her elbows, she holds a half-opened vermilion-and-gold feather fan lightly beside her collarbone and meets the viewer's gaze with lively, poised challenge. Face: a strikingly beautiful, luminous East Asian woman's face appearing twenty-six, graceful oval jaw, warm ivory skin touched with golden twilight, expressive bright amber-brown eyes with a lively teasing glint, arched ink-black brows, refined straight nose, and full warm lips curved in an unforced half-smile that sees straight through flattery. Hair: long glossy raven-black hair piled high in an intricate court-dancer's coiffure crowned with a slender openwork gold flame-shaped crest and paired red-jade phoenix hairpins with fine gold filigree pendants, two soft loose locks framing her neck. Body: slender, lithe, poised mid-pivot with a dancer's effortless balance and upright carriage. Clothing: a Core Formation true disciple's splendid layered Phượng Minh court silk — flowing vermilion and dawn-orange silk robes over pale gold inner collars, wide trailing sleeves and crossed hems richly embroidered in spun gold thread with soaring phoenix feathers and curling flame-scrolls, a long translucent rainbow-gold dance ribbon looping gracefully over her forearms; a broad woven gold sash clasped with a carved crimson-jade luan-bird pendant. Hands and objects (fan and faint wrist-soot detail): graceful agile fingers; her right hand holds a refined half-opened folding spirit-fan of layered crimson-gold phoenix feathers ribs-up near her collarbone, while a subtle smudge of dark volcanic ash-soot is faintly visible on the pale skin of her inner right wrist just peeking from the wide gold-trimmed cuff; her left hand rests poised on the red-jade sash clasp. Power: a radiant Core Formation aura of swirling phoenix-gold Fire sparks and delicate pale-jade Wood-qi motes traces rhythmic, dance-like arcs around her trailing sleeves and fan-rim. Background: blurred red-lacquered palace eaves, golden-brown pagoda roofs, and distant twilight wisps of glowing volcanic mist rising toward Chúc Dung Khẩu. Light: warm amber-crimson dusk light from the upper left igniting the gold phoenix embroidery and her bright amber eyes, soft warm lantern-glow catching the crimson feather fan from below. Expression: warm, vibrant, playfully perceptive and quietly defiant — the captivating gaze of a woman who offers friendship freely, tests rivals sharply, and gives her heart only to an equal."
+    }
+  },
+  "story": {
+    "id": "story_seed_bach_ngung_lo",
+    "name": "Sương Trên Khe Ấm",
+    "priority": false,
+    "once_per_world": true,
+    "npc_capable": false,
+    "budget_mult": 2.5,
+    "items_max": 3,
+    "timeout_seasons": 24,
+    "start": {
+      "mode": "hook",
+      "hook": "on_arrive",
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "place_owner",
+                "value": "bang_tam"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              }
+            ]
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "bach_ngung_lo",
+            "value": true
+          }
+        ]
+      }
+    },
+    "scopes": {
+      "other": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "place": {
+        "mode": "named_continent_id",
+        "id": 239
+      }
+    },
+    "variables": {
+      "bond": {
+        "init": 0,
+        "min": 0,
+        "max": 5
+      },
+      "path_lean": {
+        "init": 0,
+        "min": -3,
+        "max": 3
+      }
+    },
+    "stages": [
+      {
+        "id": "s1_fissure",
+        "event_id": "st_bnl_1",
+        "conditions": {}
+      },
+      {
+        "id": "s2_trial",
+        "event_id": "st_bnl_2",
+        "conditions": {
+          "type": "var_cmp",
+          "scope": "story",
+          "var": "bond",
+          "op": ">=",
+          "value": 1
+        }
+      },
+      {
+        "id": "s3_living_rime",
+        "event_id": "st_bnl_3a",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "bnl_path_living_rime"
+            },
+            {
+              "type": "var_cmp",
+              "scope": "story",
+              "var": "bond",
+              "op": ">=",
+              "value": 1
+            }
+          ]
+        },
+        "end": "done"
+      },
+      {
+        "id": "s3_pure_ice",
+        "event_id": "st_bnl_3b",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "bnl_path_pure_ice"
+            },
+            {
+              "type": "var_cmp",
+              "scope": "story",
+              "var": "bond",
+              "op": ">=",
+              "value": 1
+            }
+          ]
+        },
+        "end": "done"
+      }
+    ],
+    "fail_flags": [
+      "story_seed_bach_ngung_lo.abandoned"
+    ],
+    "required_living_scopes": [
+      "other"
+    ],
+    "on_scope_death": {
+      "other": ""
+    },
+    "log_done": "{player} đã chứng kiến bước ngoặt đạo tâm của Bạch Ngưng Lộ tại Băng Tâm Các.",
+    "log_failed": "Duyên gặp gỡ giữa {player} và Bạch Ngưng Lộ bên bờ băng Hàn Giao Chử khép lại sớm.",
+    "log_timeout": "Mùa đông qua đi, dấu vết khe hơi ấm trên Hàn Giao Chử đã đóng băng kín."
+  },
+  "story_events": [
+    {
+      "id": "st_bnl_1",
+      "kind": "story",
+      "story_id": "story_seed_bach_ngung_lo",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Chén Sương Bên Khe Hơi Ấm",
+      "text": "Chạng vạng trên sống băng phía nam {place}, ngươi bắt gặp {other} ({other_realm}) đang quỳ bên một khe nứt mảnh rỉ hơi ấm từ nhánh phụ Hàn Diễm Khẩu. Trước mặt thiếu nữ mười sáu tuổi là chiếc chén sứ thanh nứt miệng; đầu kim sắt trong tay nàng khẽ khứa từng lớp sương trắng bọc lấy làn khói nóng thay vì dập tắt nó. Nghe tiếng bước chân, nàng khựng lại, vội giấu bàn tay trái đang run vào tay áo trắng viền xanh băng.",
+      "log": "{root} bắt gặp {other} lén luyện trận văn ngưng sương bên khe hơi ấm tại {place}.",
+      "choices": [
+        {
+          "label": "Cúi nhìn nét trận trên chén sứ thay vì quở trách (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nhận ra các lớp sương mỏng đang khóa hơi nóng vào lõi chén như nút trận thu nhỏ. {other} mở to đôi mắt xám bạc, lần đầu có người hiểu nàng không hề làm bẩn băng căn; nàng khẽ hẹn gặp ngươi vào đêm Thử Sương đông chí.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "path_lean",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_trial"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Các mắt trận li ti vượt quá tầm mắt ngươi, nhưng thái độ điềm tĩnh không phán xét khiến {other} bớt căng thẳng. Nàng thu chén sứ vào tay áo rồi dè dặt mời ngươi ghé xem đêm Thử Sương sắp tới.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_trial"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắc nàng hơi lửa nhánh mạch dễ gây tẩu hỏa, hẹn kiểm tra định lực (Đạo tâm)",
+          "tags": [
+            "cautious",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khuyên nghiêm cẩn mà không hống hách khiến {other} đứng thẳng vai đáp lễ. Nàng thừa nhận mình vẫn run tay khi chạm hơi ấm, và hẹn sẽ chứng minh băng tâm vững vàng trong đêm Thử Sương đông chí.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "path_lean",
+                "amount": -1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_trial"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} mím chặt môi, nét bướng bỉnh thoáng hiện dưới vết sẹo mảnh nơi đuôi mày trái, song nàng vẫn lạnh giọng hẹn ngươi đến chứng kiến đêm Thử Sương trên mặt hồ đóng băng.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_trial"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lùi bước qua sống băng, giữ kín bí mật cho thiếu nữ ngoại môn",
+          "tags": [
+            "cautious",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi không nói một lời, xoay người rời khỏi khe hơi ấm. Phía sau chỉ còn tiếng kim sắt chạm nhẹ vào thành chén sứ và ánh nhìn biết ơn lặng lẽ của {other}.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_seed_bach_ngung_lo.abandoned"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_bnl_2",
+      "kind": "story",
+      "story_id": "story_seed_bach_ngung_lo",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Đêm Thử Sương Trên Hàn Giao Chử",
+      "text": "Đêm đông chí, chấp sự Đỗ Sương Nhi chủ trì kỳ Thử Sương trên mặt hồ đóng băng tại {place}, còn đại trưởng lão Tiết Hàn Mai lặng lẽ đứng nhìn từ thềm đá xa. Giữa canh ba, mạch nhiệt ngầm chợt rung chuyển dưới lớp băng dày; một luồng hơi nóng bất ngờ xé rạn vòng băng ngay dưới tọa cụ của {other}. Gương mặt nàng tái nhợt, kinh mạch chực vỡ nhịp giữa hai ngả: ép băng cứng đè tắt hay gói kín luồng nhiệt vào vỏ sương sống.",
+      "log": "{root} chứng kiến địa mạch rung động giữa đêm Thử Sương của {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Truyền sợi thần thức dẫn nàng khóa luồng nhiệt trong đài sương sống (Thần hồn)",
+          "tags": [
+            "bold",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Thần thức ngươi giữ vững ba nút ngoài để {other} khép trọn sáu lớp sương mỏng. Luồng hơi nóng lập tức bị gói thành một đóa sen sương trong suốt phát sáng dịu quanh tọa cụ; trên thềm đá cao, đôi mắt già nua của Tiết Hàn Mai chợt sáng lên.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "bnl_path_living_rime",
+                "value": true
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_living_rime"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vỏ sương nứt một vệt mảnh khiến khí huyết ngươi chấn động, nhưng luồng nhiệt đã bị kiềm hẳn trước khi phá nhịp đan điền của {other}. Tiếng chuông mãn canh vang lên đúng lúc nàng mở mắt nhìn ngươi đầy quyết ý.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "bnl_path_living_rime",
+                "value": true
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_living_rime"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đánh nhịp hàn ấn cắt đứt mạch nhiệt, giữ nàng trong thuần băng tĩnh tịch (Đạo tâm)",
+          "tags": [
+            "just",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Một đạo hàn ý sắc lạnh từ tay ngươi cắt phăng kẽ nứt, khóa mặt hồ phẳng lặng như gương đồng. {other} thu liễm toàn bộ dao động, ngồi bất động như tượng ngọc cho đến tiếng chuông cuối cùng, đạt hạng nhất kỳ Thử Sương.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "bnl_path_pure_ice",
+                "value": true
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_pure_ice"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí phản phệ làm cổ tay ngươi tê buốt, song mặt băng dưới chân {other} vẫn đủ vững để nàng cắn răng giữ trọn thế thuần băng vượt ải.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "bnl_path_pure_ice",
+                "value": true
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_pure_ice"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu tay đứng ngoài để trưởng bối Băng Tâm Các tự ra mặt cứu nguy",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chấp sự Đỗ Sương Nhi kịp phất cờ băng che chở cho {other} bình an, nhưng kỳ Thử Sương của nàng bị tính chưa trọn vẹn và phải đợi thêm một mùa đông nữa.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "bnl_path_unassisted",
+                "value": true
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_bnl_3a",
+      "kind": "story",
+      "story_id": "story_seed_bach_ngung_lo",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Giọt Sương Gói Lửa",
+      "text": "Bình minh sau đêm đông chí trên cây cầu đá phủ sương dẫn lên Băng Tâm Các, {other} đứng đợi ngươi với chiếc chén sứ thanh nứt miệng đặt ngay ngắn trên lan can. Nàng kể đại trưởng lão Tiết Hàn Mai vừa gọi nàng lên thăm một nút trận đang ấm dần dưới Ngọc Hồ Trận — nơi thuần hàn khó vá nổi nhưng pháp sương gói nhiệt lại có thể giữ nhịp. Bàn tay trái của nàng đặt lộ ngoài tay áo, không còn run nữa.",
+      "log": "{root} cùng {other} khép lại duyên ngộ Ngưng Sương tại thềm băng Băng Tâm Các.",
+      "choices": [
+        {
+          "label": "Rót chén trà tùng còn ấm, bảo nàng không cần hóa đá để giữ băng (Mị lực)",
+          "tags": [
+            "merciful",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lần đầu tiên sau bốn năm ở ngoại môn, {other} nhấp một ngụm trà khi hơi nóng vẫn còn bốc trên vành chén. Nàng buộc một sợi chỉ sương vào chuôi kim, ghi tên ngươi như bằng hữu hiếm hoi của đời tu hành; tâm cảnh ngươi cũng trở nên sáng trong lạ thường.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 30,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -8
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} vẫn đợi chén trà nguội quá nửa mới khẽ nhấp, song nét cười hiếm hoi trên môi nàng thật hơn mọi lời cảm tạ. Cuộc trò chuyện sớm mai giúp cả hai thêm vững đạo tâm.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng nàng đối chiếu trận đồ Ngưng Sương khắc trên phiến băng (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Từng đường kim chồng lớp sương mở ra cách điều khí mới mẻ trong thức hải ngươi. Tin ngươi trợ giúp đệ tử nội môn mới cũng nhanh chóng truyền tới tai trưởng lão Băng Tâm Các.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.25,
+                  0.38
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 10
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài nút trận tinh vi còn vượt quá sở học hiện tại, nhưng buổi luận đạo giữa sương sớm vẫn giúp tu vi ngươi tinh tiến và kéo gần khoảng cách với {other}.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.15,
+                  0.24
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận mảnh tinh băng khắc lá dương xỉ làm kỷ niệm rồi chúc nàng thuận lộ",
+          "tags": [
+            "humble",
+            "generous"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} đặt vào tay ngươi một khối linh tài băng chất kết tinh từ đêm Thử Sương rồi chắp tay tiễn biệt, ánh mắt kiên định hướng về các điện băng trên đỉnh núi.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3,
+                "element": "bang"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_bnl_3b",
+      "kind": "story",
+      "story_id": "story_seed_bach_ngung_lo",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Tấm Gương Không Gợn Sóng",
+      "text": "Sáng sớm trên bậc thềm đá trắng của Băng Tâm Các, {other} đã đổi sang nội môn bạch y, đứng thẳng tắp như một mũi băng vừa rèn. Chiếc chén sứ thanh nứt miệng năm xưa bị nàng bỏ lại bên bờ hồ đóng băng. Nàng hành lễ đầy khuôn phép, cảm tạ một đạo hàn ấn đêm qua của ngươi, rồi hỏi khẽ liệu cắt bỏ mọi vướng bận có thật sự là con đường duy nhất để lên tới đỉnh cao.",
+      "log": "{root} từ biệt {other} khi nàng bước vào nội môn Băng Tâm Các với tâm thế thuần băng.",
+      "choices": [
+        {
+          "label": "Khẳng định sự sắc lạnh của Băng Tâm và hẹn tái đấu nơi Kết Đan (Đạo tâm)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Tia sáng sắc bén bừng lên trong đôi mắt xám bạc của {other}. Nàng không còn chút rụt rè của thiếu nữ ngoại môn, gật đầu nhận lời hẹn tỷ thí nơi cảnh giới Kết Đan — từ nay xem ngươi là đối thủ đáng gờm nhất trên đường đạo.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "rival",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.24,
+                  0.36
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} khẽ nghiêng đầu lạnh nhạt đáp rằng đường đạo dài xa, kẻ nào chậm nhịp tự khắc bị bỏ lại — song ánh nhìn của nàng đã khắc chặt bóng dáng ngươi vào lòng.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "rival",
+                "holder": "npc",
+                "delta": 15,
+                "npc": "event_npc"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trao trả chiếc chén sứ thanh ngươi nhặt bên bờ hồ như lời nhắc cội nguồn",
+          "tags": [
+            "honest",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} lặng nhìn vết nứt trên thành chén hồi lâu trước khi cẩn thận giấu nó vào sâu trong tay áo sương. Nàng không nói lời thừa, chỉ cúi sâu ghi nhận một phần ân tình khó trả.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "debt",
+                "holder": "npc",
+                "delta": 25,
+                "npc": "event_npc"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận phần tạ lễ của Băng Tâm Các rồi chắp tay từ biệt",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chấp sự thay mặt sơn môn trao phần linh thạch thù lao; {other} đứng lặng trên bậc đá nhìn ngươi khuất dần trong sương tuyết.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.2,
+                  0.35
+                ],
+                "source": "sect"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "scripted_world_events": [
+    {
+      "id": "swe_bnl_1206_truc_co",
+      "year": 1206,
+      "season": 3,
+      "cast_key": "bach_ngung_lo",
+      "sect": "bang_tam",
+      "requires_alive": [
+        "bach_ngung_lo"
+      ],
+      "branches": [
+        {
+          "branch_id": "living_rime",
+          "requires_flags": [
+            "bnl_path_living_rime"
+          ],
+          "forbidden_flags": [],
+          "mutations": {
+            "realm": "truc_co",
+            "stage": 0,
+            "rank": "noi_mon",
+            "home": 214,
+            "add_tech": {
+              "tech": "frost-lotus-array-canon",
+              "layer": 2
+            },
+            "grant_gear": {
+              "base": "cham",
+              "grade": 2,
+              "element": "bang",
+              "name_vi": "Ngưng Sương Trận Châm",
+              "name_en": "Condensed-Rime Array Needle"
+            },
+            "set_world_flags": [
+              "bnl_truc_co_living_rime"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1206-a",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "tiet_han_mai"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 214,
+            "text_vi": "Đông năm 1206, đệ tử mười sáu tuổi năm xưa của Hàn Giao Chử là Bạch Ngưng Lộ tiến vào Trúc Cơ ngay trong địa thất Băng Tâm Các. Dưới sự chỉ điểm cuối đời của đại trưởng lão Tiết Hàn Mai, nàng dùng trận văn Ngưng Sương khóa êm ba nút mạch đang ấm lên của Ngọc Hồ Trận, được cất nhắc vào nội môn và chuyển lên sơn môn chính.",
+            "text_en": "In winter 1206, Bạch Ngưng Lộ — once the sixteen-year-old prodigy of Hàn Giao Chử — reaches Foundation Establishment inside the subterranean chambers of Băng Tâm Các. Guided in her final winters by First Elder Tiết Hàn Mai, she seals three warming nodes of the Jade Vessel Array with her Living-Rime lattice, ascending to the Inner Gate at the glacier seat."
+          }
+        },
+        {
+          "branch_id": "pure_ice",
+          "requires_flags": [
+            "bnl_path_pure_ice"
+          ],
+          "forbidden_flags": [],
+          "mutations": {
+            "realm": "truc_co",
+            "stage": 0,
+            "rank": "noi_mon",
+            "home": 214,
+            "add_tech": {
+              "tech": "jade-vessel-ice-heart-canon",
+              "layer": 2
+            },
+            "set_coping": "cold_detachment",
+            "grant_gear": {
+              "base": "phi_kiem",
+              "grade": 2,
+              "element": "bang",
+              "name_vi": "Tĩnh Kính Hàn Kiếm",
+              "name_en": "Still-Mirror Frost Sword"
+            },
+            "set_world_flags": [
+              "bnl_truc_co_pure_ice"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1206-b",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "co_lang_suong"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 1393,
+            "text_vi": "Đông năm 1206, Bạch Ngưng Lộ độc tọa giữa bão tuyết trên Băng Bích Nhai suốt bảy đêm rồi đột phá Trúc Cơ với hàn khí sắc lạnh hiếm thấy. Thái thượng trưởng lão Cố Lăng Sương từ nơi bế quan ném xuống một mảnh hàn ngọc làm lễ tán thưởng, nhưng đồng môn đều nói ánh mắt nàng kể từ đó lạnh như mặt gương không soi bóng người.",
+            "text_en": "In winter 1206, Bạch Ngưng Lộ sits alone through seven nights of blizzard atop Ice Wall Cliff and breaks through to Foundation Establishment with cutting, crystalline stillness. From seclusion, Grand Elder Cố Lăng Sương drops a sliver of frost-jade in quiet approval, though fellow disciples whisper that Ngưng Lộ's gaze now holds no warmth for anyone."
+          }
+        },
+        {
+          "branch_id": "default_solo",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "bnl_path_living_rime",
+            "bnl_path_pure_ice"
+          ],
+          "mutations": {
+            "realm": "truc_co",
+            "stage": 0,
+            "rank": "noi_mon",
+            "home": 214,
+            "add_tech": {
+              "tech": "snow-plum-sword",
+              "layer": 2
+            },
+            "set_world_flags": [
+              "bnl_truc_co_solo"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1206-c",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "do_suong_nhi"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 239,
+            "text_vi": "Sau khi tự mình ngồi thêm một mùa đông thử thách trên Hàn Giao Chử dưới sự trông coi của Đỗ Sương Nhi, Bạch Ngưng Lộ lặng lẽ đột phá Trúc Cơ vào cuối năm 1206 và bước lên nội môn Băng Tâm Các, mang theo cuốn sổ trận văn luôn khóa kín bằng phù băng.",
+            "text_en": "After enduring an extra winter alone on Hàn Giao Chử under Đỗ Sương Nhi's quiet watch, Bạch Ngưng Lộ silently breaks through to Foundation Establishment in late 1206 and ascends to the Inner Gate of Băng Tâm Các, keeping her frost-sealed formation notebook closed to every eye."
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_bnl_1222_ket_dan",
+      "year": 1222,
+      "season": 0,
+      "cast_key": "bach_ngung_lo",
+      "sect": "bang_tam",
+      "requires_alive": [
+        "bach_ngung_lo"
+      ],
+      "branches": [
+        {
+          "branch_id": "rime_keeper",
+          "requires_flags": [
+            "bnl_path_living_rime",
+            "bnl_truc_co_living_rime"
+          ],
+          "forbidden_flags": [],
+          "mutations": {
+            "realm": "ket_dan",
+            "stage": 0,
+            "rank": "chan_truyen",
+            "home": 214,
+            "portrait_phase": "p1_prime",
+            "awaken_dao": {
+              "way_id": "suong",
+              "facet": "Ngưng Sương (Condensed Rime)"
+            },
+            "grant_gear": {
+              "base": "cham",
+              "grade": 3,
+              "element": "bang",
+              "name_vi": "Ngưng Lộ Bảo Châm",
+              "name_en": "Condensed-Dew Treasure Needle"
+            },
+            "set_world_flags": [
+              "jade_vessel_array_stabilized",
+              "bnl_ket_dan_rime_keeper"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1222-a",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "so_ngoc_ho"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 252,
+            "text_vi": "Xuân năm 1222, Bạch Ngưng Lộ ở tuổi ba mươi tám kết thành Kim Đan ngay trên miệng Hàn Diễm Khẩu, chứng ngộ Sương Đạo (Ngưng Sương) và luyện thành pháp bảo Ngưng Lộ Bảo Châm. Khi nàng trở về Băng Tâm Các nhận vị chân truyền, Sở Ngọc Hồ đích thân giao quyền chăm giữ một nửa Ngọc Hồ Trận — chấm dứt mối lo rạn mạch âm ỉ suốt nhiều thập kỷ.",
+            "text_en": "In spring 1222, at age thirty-eight, Bạch Ngưng Lộ condenses her Golden Core directly above Cold Flame Vent, awakening the Way of Hoarfrost (Condensed Rime) and forging the Condensed-Dew Treasure Needle. Upon her return to Băng Tâm Các as a True Disciple, Sect Head Sở Ngọc Hồ entrusts half of the Jade Vessel Array to her keeping, steadying the weakening veins for a century to come."
+          }
+        },
+        {
+          "branch_id": "frost_warden",
+          "requires_flags": [
+            "bnl_path_pure_ice",
+            "bnl_truc_co_pure_ice"
+          ],
+          "forbidden_flags": [],
+          "mutations": {
+            "realm": "ket_dan",
+            "stage": 0,
+            "rank": "chan_truyen",
+            "home": 209,
+            "portrait_phase": "p1_prime",
+            "awaken_dao": {
+              "way_id": "suong",
+              "facet": "Băng Khuynh (Brittle Shatter)"
+            },
+            "grant_gear": {
+              "base": "phi_kiem",
+              "grade": 3,
+              "element": "bang",
+              "name_vi": "Sương Bích Kiếm",
+              "name_en": "Frost-Cliff Sword"
+            },
+            "set_world_flags": [
+              "bnl_ket_dan_frost_warden"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1222-b",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "kha_tinh_ba"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 209,
+            "text_vi": "Xuân năm 1222, sau sáu năm bế quan tại Băng Phách Mạch, Bạch Ngưng Lộ phá quan Kết Đan, khai mở Sương Đạo (Băng Khuynh) và rút ra thanh Sương Bích Kiếm. Nàng được phong chân truyền kiêm trấn thủ linh mạch Băng Phách, vang danh là lưỡi băng sắc nhất Bắc Vực — nhưng mối họa ấm ngầm dưới Ngọc Hồ Trận vẫn chưa tìm được người hóa giải.",
+            "text_en": "In spring 1222, after six years of seclusion within the Vein of the Ice Soul, Bạch Ngưng Lộ emerges at Core Formation, awakening the Way of Hoarfrost (Brittle Shatter) with the Frost-Cliff Sword in hand. Named True Disciple and warden of Băng Phách Mạch, she is hailed across the frozen north as the Pavilion's sharpest blade — yet the hidden warming beneath the Jade Vessel Array remains unmended."
+          }
+        },
+        {
+          "branch_id": "desert_exile",
+          "requires_flags": [],
+          "forbidden_flags": [
+            "bnl_path_living_rime",
+            "bnl_path_pure_ice"
+          ],
+          "mutations": {
+            "realm": "ket_dan",
+            "stage": 0,
+            "rank": "chan_truyen",
+            "home": 3,
+            "portrait_phase": "p1_prime",
+            "awaken_dao": {
+              "way_id": "suong",
+              "facet": "Sương Giá (Hoarfrost Chill)"
+            },
+            "grant_gear": {
+              "base": "an",
+              "grade": 3,
+              "element": "bang",
+              "name_vi": "Sa Sương Ngọc Ấn",
+              "name_en": "Desert-Rime Jade Seal"
+            },
+            "set_world_flags": [
+              "bnl_ket_dan_desert_exile"
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-bang_tam-1222-c",
+            "tier": "annal",
+            "kind": "breakthrough",
+            "people": [
+              "bach_ngung_lo",
+              "on_sa_ngoc"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": 3,
+            "text_vi": "Xuân năm 1222, chọn rời xa ánh nhìn nặng nề nơi đỉnh băng chính, Bạch Ngưng Lộ âm thầm Kết Đan tại Cựu Các giữa biên sa mạc dưới trướng trưởng lão Ôn Sa Ngọc. Nàng ngộ ra Sương Đạo (Sương Giá) giữa đêm lạnh cát đỏ, đúc thành Sa Sương Ngọc Ấn và giữ một con đường riêng ít ai chạm tới.",
+            "text_en": "In spring 1222, having distanced herself from the heavy expectations of the glacier summit, Bạch Ngưng Lộ quietly attains Core Formation at the old Desert Pavilion under Elder Ôn Sa Ngọc's wing. Awakening the Way of Hoarfrost (Hoarfrost Chill) amid freezing desert nights, she carves the Desert-Rime Jade Seal and walks a solitary course of her own."
+          }
+        }
+      ]
+    }
+  ],
+  "l10n_en": {
+    "world_history": {
+      "bach_ngung_lo": {
+        "name": "Bạch Ngưng Lộ",
+        "gloss": "White Congealed Dew — frost gathered on the cusp of warmth",
+        "role": "Sixteen-year-old Ice-root prodigy of the Outer Gate at Hàn Giao Chử; etches frost-lattice formation diagrams onto lake ice",
+        "appearance": "Slight and straight-backed at sixteen, with translucent pale skin, silver-grey eyes, a tiny pale chisel-nick at the outer edge of her left eyebrow, and midnight hair pinned with a chipped white-jade dewdrop hairpin; she tucks her left hand into her sleeve whenever it trembles from long hours tracing fractures on the frozen lake.",
+        "wants": "To pass the winter solstice Frost Test cleanly enough to earn First Elder Tiết Hàn Mai's instruction — and, secretly, to be told once that she does not have to freeze away every trace of warmth to hold the Pavilion's arrays together.",
+        "secret": "Three nights a month she slips to a hairline steam-crack on the south ridge of Hàn Giao Chử where a side-vein of Cold Flame Vent leaks upward; using a cracked celadon tea-bowl, she freezes living steam layer by layer to learn how rime can seal heat instead of fleeing it, terrified Đỗ Sương Nhi or Viên Chước will report her for tainting her Ice root."
+      },
+      "to_cam_loan": {
+        "name": "Tô Cẩm Loan",
+        "gloss": "Brocade Luan-Bird — phoenix-kin of crimson silk and measured song",
+        "role": "Senior True Disciple and Envoy-Mistress of the Vermilion Pavilion; bridges the volcanic court of Phượng Minh Cung and the old Wutong Court",
+        "appearance": "Slender, radiant, and poised like a court dancer in vermilion and dawn-orange silk, with bright amber-brown eyes quick to catch a joke or a feint, raven hair coiled high beneath a slim gold flame-crest and paired red-jade phoenix pins, and faint ember-soot stains hidden along the inside of her right wrist beneath her embroidered cuffs.",
+        "wants": "To keep the old Wutong Court's Shao music alive beside the volcanic palace's ambition — and to meet a peer who can match three turns of her Phoenix Fan without flattering her or asking her to dim her flame.",
+        "secret": "She secretly siphons surplus phoenix-silk commissions to repair the Wutong Court's cracked ritual bells behind Hall of Trust Elder Vưu Cẩm Thư's public ledger — and dances an unapproved, wilder Seventh Movement of the Shao alone on the ash-terrace at midnight because the palace's polite choreography feels too tight around her fire."
+      },
+      "SWE-bang_tam-1206-a": {
+        "text": "In winter 1206, Bạch Ngưng Lộ — once the sixteen-year-old prodigy of Hàn Giao Chử — reaches Foundation Establishment inside the subterranean chambers of Băng Tâm Các. Guided in her final winters by First Elder Tiết Hàn Mai, she seals three warming nodes of the Jade Vessel Array with her Living-Rime lattice, ascending to the Inner Gate at the glacier seat."
+      },
+      "SWE-bang_tam-1206-b": {
+        "text": "In winter 1206, Bạch Ngưng Lộ sits alone through seven nights of blizzard atop Ice Wall Cliff and breaks through to Foundation Establishment with cutting, crystalline stillness. From seclusion, Grand Elder Cố Lăng Sương drops a sliver of frost-jade in quiet approval, though fellow disciples whisper that Ngưng Lộ's gaze now holds no warmth for anyone."
+      },
+      "SWE-bang_tam-1206-c": {
+        "text": "After enduring an extra winter alone on Hàn Giao Chử under Đỗ Sương Nhi's quiet watch, Bạch Ngưng Lộ silently breaks through to Foundation Establishment in late 1206 and ascends to the Inner Gate of Băng Tâm Các, keeping her frost-sealed formation notebook closed to every eye."
+      },
+      "SWE-bang_tam-1222-a": {
+        "text": "In spring 1222, at age thirty-eight, Bạch Ngưng Lộ condenses her Golden Core directly above Cold Flame Vent, awakening the Way of Hoarfrost (Condensed Rime) and forging the Condensed-Dew Treasure Needle. Upon her return to Băng Tâm Các as a True Disciple, Sect Head Sở Ngọc Hồ entrusts half of the Jade Vessel Array to her keeping, steadying the weakening veins for a century to come."
+      },
+      "SWE-bang_tam-1222-b": {
+        "text": "In spring 1222, after six years of seclusion within the Vein of the Ice Soul, Bạch Ngưng Lộ emerges at Core Formation, awakening the Way of Hoarfrost (Brittle Shatter) with the Frost-Cliff Sword in hand. Named True Disciple and warden of Băng Phách Mạch, she is hailed across the frozen north as the Pavilion's sharpest blade — yet the hidden warming beneath the Jade Vessel Array remains unmended."
+      },
+      "SWE-bang_tam-1222-c": {
+        "text": "In spring 1222, having distanced herself from the heavy expectations of the glacier summit, Bạch Ngưng Lộ quietly attains Core Formation at the old Desert Pavilion under Elder Ôn Sa Ngọc's wing. Awakening the Way of Hoarfrost (Hoarfrost Chill) amid freezing desert nights, she carves the Desert-Rime Jade Seal and walks a solitary course of her own."
+      }
+    },
+    "events_stories": {
+      "story_seed_bach_ngung_lo": {
+        "name": "Rime Over the Warm Fissure",
+        "log_done": "{player} witnessed the turning point of Bạch Ngưng Lộ's Dao Heart at Băng Tâm Các.",
+        "log_failed": "The encounter between {player} and Bạch Ngưng Lộ along the frozen shore of Hàn Giao Chử ended early.",
+        "log_timeout": "Winter passed, and the warm steam-crack along Hàn Giao Chử froze shut."
+      },
+      "st_bnl_1": {
+        "title": "The Frost-Cup by the Warm Fissure",
+        "text": "At twilight along the southern pressure-ridge of {place}, you come upon {other} ({other_realm}) kneeling beside a hairline fissure leaking faint steam from a side-vein of Cold Flame Vent. Before the sixteen-year-old sits a cracked celadon tea-bowl; her iron etching needle scores delicate layers of white rime around the rising vapour instead of snuffing it out. At your footstep she freezes, tucking her trembling left hand swiftly inside her ice-trimmed white sleeve.",
+        "log": "{root} discovered {other} quietly etching rime-sealing patterns beside a warm fissure at {place}.",
+        "choices": [
+          {
+            "label": "Inspect the lattice etched on her bowl instead of scolding her (Comprehension)",
+            "success_text": "You see at once that the layered rime locks rising heat inside the porcelain like a miniature array node. {other}'s silver-grey eyes widen — for the first time someone sees she is not tainting her Ice root — and she quietly asks you to watch the solstice Frost Test.",
+            "failure_text": "The hairline lattice eludes your grasp, yet your calm, unjudging gaze eases her stiffness. She tucks the cracked tea-bowl into her sleeve and cautiously invites you to attend the coming Frost Test."
+          },
+          {
+            "label": "Warn her that vent-heat risks qi deviation and offer to test her stillness (Dao Heart)",
+            "success_text": "Your sober, uncondescending caution straightens {other}'s shoulders. She admits her left hand still trembles near living heat, and promises to prove her Ice Heart steady on Frost Test night.",
+            "failure_text": "{other} presses her lips tight, a stubborn spark flashing beneath the tiny scar at her left brow, yet she coolly invites you to witness her composure on the frozen lake at solstice."
+          },
+          {
+            "label": "Step back over the ice ridge and leave her secret undisturbed",
+            "success_text": "Without a word, you turn back across the pressure-ice. Behind you remains only the faint click of an iron needle against celadon and {other}'s silent, grateful gaze."
+          }
+        ]
+      },
+      "st_bnl_2": {
+        "title": "Frost Test Night on Hàn Giao Chử",
+        "text": "On winter solstice night, Outer Gate Steward Đỗ Sương Nhi presides over the Frost Test on the frozen lake at {place}, while aged First Elder Tiết Hàn Mai watches silently from a distant stone terrace. Past midnight, the buried warm vein shudders beneath the glacier; a sudden plume of subterranean heat fractures the ice ring right beneath {other}'s cushion. Pale and straining, her meridians teeter between crushing the heat with sheer cold or wrapping it inside a shell of living rime.",
+        "log": "{root} witnessed a subterranean tremor strike during {other}'s Frost Test at {place}.",
+        "choices": [
+          {
+            "label": "Thread Divine Sense to help her seal the tremor in living rime (Soul Strength)",
+            "success_text": "Your Divine Sense anchors three outer nodes while {other} closes six concentric layers of rime. The steam locks into a softly glowing lotus of translucent frost around her cushion; on the high terrace, Tiết Hàn Mai's aged eyes suddenly brighten.",
+            "failure_text": "The outer rim of the frost-shell cracks, jolting your vitality, yet the heat is contained before it can shatter {other}'s dantian rhythm. The closing bell tolls just as she opens her eyes and meets yours with fierce clarity."
+          },
+          {
+            "label": "Strike a sharp frost-seal to sever the heat and anchor pure stillness (Dao Heart)",
+            "success_text": "A razor-cold seal from your palm slams the fissure shut, freezing the lake flat as polished bronze. {other} stills every tremor and sits motionless as carved jade until the final bell, taking first place in the Frost Test.",
+            "failure_text": "The cold backlash numbs your wrist to the bone, yet the ice-plate beneath {other} holds firm long enough for her to grit her teeth and finish the test in unbroken stillness."
+          },
+          {
+            "label": "Hold back and let the Pavilion's own elders intervene",
+            "success_text": "Steward Đỗ Sương Nhi sweeps her frost banner across the ring in time to shield {other} from harm, though her solstice test is ruled incomplete and deferred another winter."
+          }
+        ]
+      },
+      "st_bnl_3a": {
+        "title": "Dewdrop Wrapping the Ember",
+        "text": "At dawn after the solstice on the frosted stone bridge climbing toward Băng Tâm Các, {other} waits beside her cracked celadon tea-bowl set neatly on the parapet. She tells you First Elder Tiết Hàn Mai just summoned her to inspect a warming node beneath the Jade Vessel Array — a flaw pure cold could never mend, yet living rime might hold steady. Her left hand rests openly outside her sleeve, no longer trembling.",
+        "log": "{root} and {other} brought their Condensed-Rime encounter to a close on the glacier bridge.",
+        "choices": [
+          {
+            "label": "Pour warm pine tea and tell her she need not turn to stone to keep the ice (Presence)",
+            "success_text": "For the first time in four years at the Outer Gate, {other} sips while steam still curls above the rim. She ties a frost-silk thread around her needle and names you a rare friend on the Dao; your own mind clears like winter air.",
+            "failure_text": "{other} still lets the cup cool halfway before sipping, yet the small smile crossing her face rings truer than any formal bow. The morning talk steadies both your hearts and cultivation."
+          },
+          {
+            "label": "Compare her living-rime formation diagrams etched on the ice-slate (Comprehension)",
+            "success_text": "Tracing her layered frost-sealing strokes opens a fresh circulation rhythm inside your sea of consciousness. Word of your aid to the Pavilion's newest inner prodigy soon reaches the elders.",
+            "failure_text": "Several delicate array nodes remain beyond your current reach, yet the dawn exchange sharpens your cultivation and deepens {other}'s trust."
+          },
+          {
+            "label": "Accept her frost-fern crystal keepsake and wish her well in the Inner Gate",
+            "success_text": "{other} places a clear chunk of condensed ice material crystallized during the solstice night into your palm, then bows once and turns with steady steps toward the white halls above."
+          }
+        ]
+      },
+      "st_bnl_3b": {
+        "title": "The Unrippled Mirror",
+        "text": "At early light on the white stone steps of Băng Tâm Các, {other} already wears the crisp white silk of the Inner Gate, straight as a newly drawn icicle. Her cracked celadon bowl was left behind on the frozen shore. She offers a faultless bow of thanks for your frost-seal last night, then asks quietly whether cutting away every attachment is truly the only road to the summit.",
+        "log": "{root} parted ways with {other} as she entered the Inner Gate of Băng Tâm Các in pure frost stillness.",
+        "choices": [
+          {
+            "label": "Affirm the Ice Heart's severity and challenge her to meet at Core Formation (Dao Heart)",
+            "success_text": "A keen, crystalline spark answers in {other}'s silver-grey eyes. Every trace of outer-gate hesitation vanishes as she accepts your challenge for a future clash at Core Formation, marking you her foremost rival on the Dao.",
+            "failure_text": "{other} inclines her head coolly, remarking that the Dao road is long and whoever slows is left behind — yet her gaze fixes your silhouette firmly in memory."
+          },
+          {
+            "label": "Return the cracked celadon bowl you gathered from the shore to remind her of her roots",
+            "success_text": "{other} stares at the hairline crack along the porcelain rim for a long breath before slipping the bowl deep inside her frost-silk sleeve. Without wasted words, she bows low in quiet debt."
+          },
+          {
+            "label": "Accept the Pavilion's formal stipend and take your leave cleanly",
+            "success_text": "A sect steward delivers a pouch of spirit stones in formal gratitude; {other} stands silent on the white steps watching you vanish into the drifting snow."
+          }
+        ]
+      }
+    },
+    "scripted_world_events": {
+      "swe_bnl_1206_truc_co": {
+        "title": "Bạch Ngưng Lộ Ascends to Foundation Establishment (Year 1206)",
+        "branches": {
+          "living_rime": {
+            "headline": "Rime Seals the Warm Vein at Băng Tâm Các",
+            "summary": "Guided by dying First Elder Tiết Hàn Mai, Bạch Ngưng Lộ reaches Foundation Establishment and stabilizes three warming nodes of the Jade Vessel Array."
+          },
+          "pure_ice": {
+            "headline": "Seven Nights on Ice Wall Cliff",
+            "summary": "Bạch Ngưng Lộ breaks through to Foundation Establishment alone in a blizzard on Ice Wall Cliff, earning Grand Elder Cố Lăng Sương's frost-jade token."
+          },
+          "default_solo": {
+            "headline": "A Quiet Ascension from Hàn Giao Chử",
+            "summary": "After an extra winter at the Outer Gate, Bạch Ngưng Lộ silently reaches Foundation Establishment and enters the Inner Gate with her notebooks sealed."
+          }
+        }
+      },
+      "swe_bnl_1222_ket_dan": {
+        "title": "Bạch Ngưng Lộ Forms Her Golden Core (Year 1222)",
+        "branches": {
+          "rime_keeper": {
+            "headline": "Heir to the Jade Vessel Array",
+            "summary": "At thirty-eight, Bạch Ngưng Lộ attains Core Formation above Cold Flame Vent, awakens Condensed Rime, and steadies Băng Tâm Các's great array."
+          },
+          "frost_warden": {
+            "headline": "The Frost-Cliff Blade of Băng Phách Mạch",
+            "summary": "Emerging from six years of seclusion at Core Formation, Bạch Ngưng Lộ awakens Brittle Shatter and takes command of the Ice Soul vein."
+          },
+          "desert_exile": {
+            "headline": "Hoarfrost Over the Red Sands",
+            "summary": "Far from the glacier seat's expectations, Bạch Ngưng Lộ quietly forms her Core at the old Desert Pavilion under Elder Ôn Sa Ngọc."
+          }
+        }
+      }
+    }
+  },
+  "l10n_vi": {
+    "world_history": {
+      "bach_ngung_lo": {
+        "name": "Bạch Ngưng Lộ",
+        "gloss": "Hạt sương trắng ngưng kết nơi lằn ranh giữa lạnh và ấm",
+        "role": "Thiên tài Băng linh căn mười sáu tuổi tại ngoại môn Hàn Giao Chử; chuyên khắc trận văn ngưng sương trên mặt hồ băng",
+        "appearance": "Dáng người mảnh khảnh, lưng thẳng tắp ở tuổi mười sáu, da trắng trong như sứ lạnh, đôi mắt xám bạc, một vết sẹo nhỏ hình trăng khuyết do đục băng nơi đuôi mày trái và mái tóc đen dài cài cây trâm ngọc trắng hình giọt sương hơi sứt cạnh; nàng luôn giấu bàn tay trái vào tay áo mỗi khi nó run lên sau nhiều canh giờ dò vết nứt trên hồ đóng băng.",
+        "wants": "Vượt qua kỳ Thử Sương đông chí thật trong trẻo để lọt vào mắt xanh của đại trưởng lão Tiết Hàn Mai — và sâu kín hơn, được nghe một lần rằng nàng không cần phải đóng băng mọi hơi ấm trong lòng mới giữ nổi đại trận sơn môn.",
+        "secret": "Mỗi tháng ba đêm, nàng lén xuống khe hơi ấm ở sống băng phía nam Hàn Giao Chử — nơi nhánh phụ Hàn Diễm Khẩu rỉ nhiệt — dùng chiếc chén sứ thanh nứt miệng ngưng từng lớp sương mỏng để tập gói nhiệt sống thay vì trốn chạy nó, luôn nơm nớp sợ Đỗ Sương Nhi hay Viên Chước bắt gặp rồi báo trưởng lão rằng nàng làm vẩn băng căn."
+      },
+      "to_cam_loan": {
+        "name": "Tô Cẩm Loan",
+        "gloss": "Chim Loan khoác gấm — dòng phượng hỏa trong lụa đỏ và nhịp nhạc chuẩn mực",
+        "role": "Thứ tịch chân truyền kiêm Chưởng sứ Chu Tước Các; cầu nối giữa tân cung núi lửa Phượng Minh Cung và cổ đình Ngô Đồng Đình",
+        "appearance": "Thon thả, rực rỡ và uyển chuyển như vũ sư triều đình trong áo lụa đỏ son pha cam rạng đông, đôi mắt nâu hổ phách tinh nhanh bắt trọn từng lời đùa lẫn chiêu hư, tóc đen vấn cao cài kim quan hình ngọn lửa cùng đôi trâm phượng ngọc đỏ, bên trong cổ tay phải ẩn vết muội tro mảnh dưới lớp tay áo thêu kim tuyến.",
+        "wants": "Giữ cho nhã nhạc Thiều Âm nơi Ngô Đồng Đình còn ngân vang song hành cùng tham vọng của tân cung núi lửa — và gặp một người ngang tầm có thể tiếp trọn ba nhịp Phượng Phiến mà không nịnh nọt hay đòi nàng thu bớt ngọn lửa của mình.",
+        "secret": "Nàng âm thầm trích phần dư từ thương vụ tơ phượng để tu sửa chuông lễ rạn nứt tại Ngô Đồng Đình sau lưng sổ sách công khai của trưởng lão Tín Đường Vưu Cẩm Thư — và nửa đêm vẫn một mình múa khúc Thiều Âm thứ bảy phóng khoáng ngoài thềm tro vì vũ phổ khuôn phép trong cung quá chật hẹp so với ngọn lửa của nàng."
+      },
+      "SWE-bang_tam-1206-a": {
+        "text": "Đông năm 1206, đệ tử mười sáu tuổi năm xưa của Hàn Giao Chử là Bạch Ngưng Lộ tiến vào Trúc Cơ ngay trong địa thất Băng Tâm Các. Dưới sự chỉ điểm cuối đời của đại trưởng lão Tiết Hàn Mai, nàng dùng trận văn Ngưng Sương khóa êm ba nút mạch đang ấm lên của Ngọc Hồ Trận, được cất nhắc vào nội môn và chuyển lên sơn môn chính."
+      },
+      "SWE-bang_tam-1206-b": {
+        "text": "Đông năm 1206, Bạch Ngưng Lộ độc tọa giữa bão tuyết trên Băng Bích Nhai suốt bảy đêm rồi đột phá Trúc Cơ với hàn khí sắc lạnh hiếm thấy. Thái thượng trưởng lão Cố Lăng Sương từ nơi bế quan ném xuống một mảnh hàn ngọc làm lễ tán thưởng, nhưng đồng môn đều nói ánh mắt nàng kể từ đó lạnh như mặt gương không soi bóng người."
+      },
+      "SWE-bang_tam-1206-c": {
+        "text": "Sau khi tự mình ngồi thêm một mùa đông thử thách trên Hàn Giao Chử dưới sự trông coi của Đỗ Sương Nhi, Bạch Ngưng Lộ lặng lẽ đột phá Trúc Cơ vào cuối năm 1206 và bước lên nội môn Băng Tâm Các, mang theo cuốn sổ trận văn luôn khóa kín bằng phù băng."
+      },
+      "SWE-bang_tam-1222-a": {
+        "text": "Xuân năm 1222, Bạch Ngưng Lộ ở tuổi ba mươi tám kết thành Kim Đan ngay trên miệng Hàn Diễm Khẩu, chứng ngộ Sương Đạo (Ngưng Sương) và luyện thành pháp bảo Ngưng Lộ Bảo Châm. Khi nàng trở về Băng Tâm Các nhận vị chân truyền, Sở Ngọc Hồ đích thân giao quyền chăm giữ một nửa Ngọc Hồ Trận — chấm dứt mối lo rạn mạch âm ỉ suốt nhiều thập kỷ."
+      },
+      "SWE-bang_tam-1222-b": {
+        "text": "Xuân năm 1222, sau sáu năm bế quan tại Băng Phách Mạch, Bạch Ngưng Lộ phá quan Kết Đan, khai mở Sương Đạo (Băng Khuynh) và rút ra thanh Sương Bích Kiếm. Nàng được phong chân truyền kiêm trấn thủ linh mạch Băng Phách, vang danh là lưỡi băng sắc nhất Bắc Vực — nhưng mối họa ấm ngầm dưới Ngọc Hồ Trận vẫn chưa tìm được người hóa giải."
+      },
+      "SWE-bang_tam-1222-c": {
+        "text": "Xuân năm 1222, chọn rời xa ánh nhìn nặng nề nơi đỉnh băng chính, Bạch Ngưng Lộ âm thầm Kết Đan tại Cựu Các giữa biên sa mạc dưới trướng trưởng lão Ôn Sa Ngọc. Nàng ngộ ra Sương Đạo (Sương Giá) giữa đêm lạnh cát đỏ, đúc thành Sa Sương Ngọc Ấn và giữ một con đường riêng ít ai chạm tới."
+      }
+    },
+    "events_stories": {
+      "story_seed_bach_ngung_lo": {
+        "name": "Sương Trên Khe Ấm",
+        "log_done": "{player} đã chứng kiến bước ngoặt đạo tâm của Bạch Ngưng Lộ tại Băng Tâm Các.",
+        "log_failed": "Duyên gặp gỡ giữa {player} và Bạch Ngưng Lộ bên bờ băng Hàn Giao Chử khép lại sớm.",
+        "log_timeout": "Mùa đông qua đi, dấu vết khe hơi ấm trên Hàn Giao Chử đã đóng băng kín."
+      },
+      "st_bnl_1": {
+        "title": "Chén Sương Bên Khe Hơi Ấm",
+        "text": "Chạng vạng trên sống băng phía nam {place}, ngươi bắt gặp {other} ({other_realm}) đang quỳ bên một khe nứt mảnh rỉ hơi ấm từ nhánh phụ Hàn Diễm Khẩu. Trước mặt thiếu nữ mười sáu tuổi là chiếc chén sứ thanh nứt miệng; đầu kim sắt trong tay nàng khẽ khứa từng lớp sương trắng bọc lấy làn khói nóng thay vì dập tắt nó. Nghe tiếng bước chân, nàng khựng lại, vội giấu bàn tay trái đang run vào tay áo trắng viền xanh băng.",
+        "log": "{root} bắt gặp {other} lén luyện trận văn ngưng sương bên khe hơi ấm tại {place}.",
+        "choices": [
+          {
+            "label": "Cúi nhìn nét trận trên chén sứ thay vì quở trách (Ngộ tính)",
+            "success_text": "Ngươi nhận ra các lớp sương mỏng đang khóa hơi nóng vào lõi chén như nút trận thu nhỏ. {other} mở to đôi mắt xám bạc, lần đầu có người hiểu nàng không hề làm bẩn băng căn; nàng khẽ hẹn gặp ngươi vào đêm Thử Sương đông chí.",
+            "failure_text": "Các mắt trận li ti vượt quá tầm mắt ngươi, nhưng thái độ điềm tĩnh không phán xét khiến {other} bớt căng thẳng. Nàng thu chén sứ vào tay áo rồi dè dặt mời ngươi ghé xem đêm Thử Sương sắp tới."
+          },
+          {
+            "label": "Nhắc nàng hơi lửa nhánh mạch dễ gây tẩu hỏa, hẹn kiểm tra định lực (Đạo tâm)",
+            "success_text": "Lời khuyên nghiêm cẩn mà không hống hách khiến {other} đứng thẳng vai đáp lễ. Nàng thừa nhận mình vẫn run tay khi chạm hơi ấm, và hẹn sẽ chứng minh băng tâm vững vàng trong đêm Thử Sương đông chí.",
+            "failure_text": "{other} mím chặt môi, nét bướng bỉnh thoáng hiện dưới vết sẹo mảnh nơi đuôi mày trái, song nàng vẫn lạnh giọng hẹn ngươi đến chứng kiến đêm Thử Sương trên mặt hồ đóng băng."
+          },
+          {
+            "label": "Lùi bước qua sống băng, giữ kín bí mật cho thiếu nữ ngoại môn",
+            "success_text": "Ngươi không nói một lời, xoay người rời khỏi khe hơi ấm. Phía sau chỉ còn tiếng kim sắt chạm nhẹ vào thành chén sứ và ánh nhìn biết ơn lặng lẽ của {other}."
+          }
+        ]
+      },
+      "st_bnl_2": {
+        "title": "Đêm Thử Sương Trên Hàn Giao Chử",
+        "text": "Đêm đông chí, chấp sự Đỗ Sương Nhi chủ trì kỳ Thử Sương trên mặt hồ đóng băng tại {place}, còn đại trưởng lão Tiết Hàn Mai lặng lẽ đứng nhìn từ thềm đá xa. Giữa canh ba, mạch nhiệt ngầm chợt rung chuyển dưới lớp băng dày; một luồng hơi nóng bất ngờ xé rạn vòng băng ngay dưới tọa cụ của {other}. Gương mặt nàng tái nhợt, kinh mạch chực vỡ nhịp giữa hai ngả: ép băng cứng đè tắt hay gói kín luồng nhiệt vào vỏ sương sống.",
+        "log": "{root} chứng kiến địa mạch rung động giữa đêm Thử Sương của {other} tại {place}.",
+        "choices": [
+          {
+            "label": "Truyền sợi thần thức dẫn nàng khóa luồng nhiệt trong đài sương sống (Thần hồn)",
+            "success_text": "Thần thức ngươi giữ vững ba nút ngoài để {other} khép trọn sáu lớp sương mỏng. Luồng hơi nóng lập tức bị gói thành một đóa sen sương trong suốt phát sáng dịu quanh tọa cụ; trên thềm đá cao, đôi mắt già nua của Tiết Hàn Mai chợt sáng lên.",
+            "failure_text": "Vỏ sương nứt một vệt mảnh khiến khí huyết ngươi chấn động, nhưng luồng nhiệt đã bị kiềm hẳn trước khi phá nhịp đan điền của {other}. Tiếng chuông mãn canh vang lên đúng lúc nàng mở mắt nhìn ngươi đầy quyết ý."
+          },
+          {
+            "label": "Đánh nhịp hàn ấn cắt đứt mạch nhiệt, giữ nàng trong thuần băng tĩnh tịch (Đạo tâm)",
+            "success_text": "Một đạo hàn ý sắc lạnh từ tay ngươi cắt phăng kẽ nứt, khóa mặt hồ phẳng lặng như gương đồng. {other} thu liễm toàn bộ dao động, ngồi bất động như tượng ngọc cho đến tiếng chuông cuối cùng, đạt hạng nhất kỳ Thử Sương.",
+            "failure_text": "Hàn khí phản phệ làm cổ tay ngươi tê buốt, song mặt băng dưới chân {other} vẫn đủ vững để nàng cắn răng giữ trọn thế thuần băng vượt ải."
+          },
+          {
+            "label": "Thu tay đứng ngoài để trưởng bối Băng Tâm Các tự ra mặt cứu nguy",
+            "success_text": "Chấp sự Đỗ Sương Nhi kịp phất cờ băng che chở cho {other} bình an, nhưng kỳ Thử Sương của nàng bị tính chưa trọn vẹn và phải đợi thêm một mùa đông nữa."
+          }
+        ]
+      },
+      "st_bnl_3a": {
+        "title": "Giọt Sương Gói Lửa",
+        "text": "Bình minh sau đêm đông chí trên cây cầu đá phủ sương dẫn lên Băng Tâm Các, {other} đứng đợi ngươi với chiếc chén sứ thanh nứt miệng đặt ngay ngắn trên lan can. Nàng kể đại trưởng lão Tiết Hàn Mai vừa gọi nàng lên thăm một nút trận đang ấm dần dưới Ngọc Hồ Trận — nơi thuần hàn khó vá nổi nhưng pháp sương gói nhiệt lại có thể giữ nhịp. Bàn tay trái của nàng đặt lộ ngoài tay áo, không còn run nữa.",
+        "log": "{root} cùng {other} khép lại duyên ngộ Ngưng Sương tại thềm băng Băng Tâm Các.",
+        "choices": [
+          {
+            "label": "Rót chén trà tùng còn ấm, bảo nàng không cần hóa đá để giữ băng (Mị lực)",
+            "success_text": "Lần đầu tiên sau bốn năm ở ngoại môn, {other} nhấp một ngụm trà khi hơi nóng vẫn còn bốc trên vành chén. Nàng buộc một sợi chỉ sương vào chuôi kim, ghi tên ngươi như bằng hữu hiếm hoi của đời tu hành; tâm cảnh ngươi cũng trở nên sáng trong lạ thường.",
+            "failure_text": "{other} vẫn đợi chén trà nguội quá nửa mới khẽ nhấp, song nét cười hiếm hoi trên môi nàng thật hơn mọi lời cảm tạ. Cuộc trò chuyện sớm mai giúp cả hai thêm vững đạo tâm."
+          },
+          {
+            "label": "Cùng nàng đối chiếu trận đồ Ngưng Sương khắc trên phiến băng (Ngộ tính)",
+            "success_text": "Từng đường kim chồng lớp sương mở ra cách điều khí mới mẻ trong thức hải ngươi. Tin ngươi trợ giúp đệ tử nội môn mới cũng nhanh chóng truyền tới tai trưởng lão Băng Tâm Các.",
+            "failure_text": "Vài nút trận tinh vi còn vượt quá sở học hiện tại, nhưng buổi luận đạo giữa sương sớm vẫn giúp tu vi ngươi tinh tiến và kéo gần khoảng cách với {other}."
+          },
+          {
+            "label": "Nhận mảnh tinh băng khắc lá dương xỉ làm kỷ niệm rồi chúc nàng thuận lộ",
+            "success_text": "{other} đặt vào tay ngươi một khối linh tài băng chất kết tinh từ đêm Thử Sương rồi chắp tay tiễn biệt, ánh mắt kiên định hướng về các điện băng trên đỉnh núi."
+          }
+        ]
+      },
+      "st_bnl_3b": {
+        "title": "Tấm Gương Không Gợn Sóng",
+        "text": "Sáng sớm trên bậc thềm đá trắng của Băng Tâm Các, {other} đã đổi sang nội môn bạch y, đứng thẳng tắp như một mũi băng vừa rèn. Chiếc chén sứ thanh nứt miệng năm xưa bị nàng bỏ lại bên bờ hồ đóng băng. Nàng hành lễ đầy khuôn phép, cảm tạ một đạo hàn ấn đêm qua của ngươi, rồi hỏi khẽ liệu cắt bỏ mọi vướng bận có thật sự là con đường duy nhất để lên tới đỉnh cao.",
+        "log": "{root} từ biệt {other} khi nàng bước vào nội môn Băng Tâm Các với tâm thế thuần băng.",
+        "choices": [
+          {
+            "label": "Khẳng định sự sắc lạnh của Băng Tâm và hẹn tái đấu nơi Kết Đan (Đạo tâm)",
+            "success_text": "Tia sáng sắc bén bừng lên trong đôi mắt xám bạc của {other}. Nàng không còn chút rụt rè của thiếu nữ ngoại môn, gật đầu nhận lời hẹn tỷ thí nơi cảnh giới Kết Đan — từ nay xem ngươi là đối thủ đáng gờm nhất trên đường đạo.",
+            "failure_text": "{other} khẽ nghiêng đầu lạnh nhạt đáp rằng đường đạo dài xa, kẻ nào chậm nhịp tự khắc bị bỏ lại — song ánh nhìn của nàng đã khắc chặt bóng dáng ngươi vào lòng."
+          },
+          {
+            "label": "Trao trả chiếc chén sứ thanh ngươi nhặt bên bờ hồ như lời nhắc cội nguồn",
+            "success_text": "{other} lặng nhìn vết nứt trên thành chén hồi lâu trước khi cẩn thận giấu nó vào sâu trong tay áo sương. Nàng không nói lời thừa, chỉ cúi sâu ghi nhận một phần ân tình khó trả."
+          },
+          {
+            "label": "Nhận phần tạ lễ của Băng Tâm Các rồi chắp tay từ biệt",
+            "success_text": "Chấp sự thay mặt sơn môn trao phần linh thạch thù lao; {other} đứng lặng trên bậc đá nhìn ngươi khuất dần trong sương tuyết."
+          }
+        ]
+      }
+    },
+    "scripted_world_events": {
+      "swe_bnl_1206_truc_co": {
+        "title": "Bạch Ngưng Lộ Tiến Vào Trúc Cơ (Năm 1206)",
+        "branches": {
+          "living_rime": {
+            "headline": "Ngưng Sương Khóa Mạch Ấm Nơi Băng Tâm Các",
+            "summary": "Dưới sự chỉ điểm cuối đời của đại trưởng lão Tiết Hàn Mai, Bạch Ngưng Lộ đột phá Trúc Cơ và khóa êm ba nút ấm của Ngọc Hồ Trận."
+          },
+          "pure_ice": {
+            "headline": "Bảy Đêm Bão Tuyết Trên Băng Bích Nhai",
+            "summary": "Bạch Ngưng Lộ độc tọa đột phá Trúc Cơ giữa bão tuyết Băng Bích Nhai, được Thái thượng trưởng lão Cố Lăng Sương ban mảnh hàn ngọc."
+          },
+          "default_solo": {
+            "headline": "Lặng Lẽ Bước Khỏi Hàn Giao Chử",
+            "summary": "Sau thêm một mùa đông ở ngoại môn, Bạch Ngưng Lộ âm thầm đột phá Trúc Cơ và lên nội môn với cuốn sổ trận văn luôn khóa kín."
+          }
+        }
+      },
+      "swe_bnl_1222_ket_dan": {
+        "title": "Bạch Ngưng Lộ Kết Thành Kim Đan (Năm 1222)",
+        "branches": {
+          "rime_keeper": {
+            "headline": "Người Kế Thừa Ngọc Hồ Trận",
+            "summary": "Ở tuổi ba mươi tám, Bạch Ngưng Lộ Kết Đan trên miệng Hàn Diễm Khẩu, ngộ Sương Đạo (Ngưng Sương) và giữ yên đại trận hộ sơn."
+          },
+          "frost_warden": {
+            "headline": "Lưỡi Kiếm Sương Bích Nơi Băng Phách Mạch",
+            "summary": "Phá quan Kết Đan sau sáu năm bế quan, Bạch Ngưng Lộ khai mở Sương Đạo (Băng Khuynh) và đảm nhận trọng trách trấn giữ Băng Phách Mạch."
+          },
+          "desert_exile": {
+            "headline": "Sương Lạnh Giữa Biên Cát Đỏ",
+            "summary": "Rời xa áp lực đỉnh băng chính, Bạch Ngưng Lộ âm thầm Kết Đan tại Cựu Các dưới trướng trưởng lão Ôn Sa Ngọc."
+          }
+        }
+      }
+    }
+  }
+}

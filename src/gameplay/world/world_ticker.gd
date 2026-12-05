@@ -13,6 +13,7 @@ extends RefCounted
 
 const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
 const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
+const _ScriptedWorldEvents = preload("res://src/gameplay/world/scripted_world_events.gd")
 const _WorldSimBackend = preload("res://src/gameplay/world/world_sim_backend.gd")
 
 const _Demographics = preload("res://src/gameplay/world/world_ticker_demographics.gd")
@@ -1027,6 +1028,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var ev_ids: Array = event_engine.run_npc_season(rng, year, season, game_seed, player_id)
 		news.append_array(ev_ids)
 		s8_events.append_array(ev_ids)
+	var swe_ids: Array = _ScriptedWorldEvents.tick_season(_db, _gd, rng, year, season, news, _builds)
+	if not swe_ids.is_empty():
+		s8_events.append_array(swe_ids)
 	if not s8_events.is_empty():
 		var s8_seen := {}
 		var tree_ref: DaoDoTree = _builds.dao_do_tree() if _builds != null else null

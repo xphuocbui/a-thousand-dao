@@ -578,18 +578,34 @@ func test_ac3_bottleneck_retreat_with_cap12_cap7_warmup_and_zero_auto_harvest() 
 	assert_true(bool(beg.ok), "multi_begin succeeded")
 	var age0: float = c.age
 	var st1: Dictionary = s.multi_step()
-	assert_true(bool(st1.ok) and not bool(st1.done) and not bool(st1.paused), "season 1 did not stop on already-at-bottleneck")
+	assert_true(bool(st1.ok) and not bool(st1.done), "season 1 did not stop on already-at-bottleneck")
 	assert_near(c.age - age0, 0.25, 1e-6, "Season-1 warm-up ages 1.0x (0.25y) even with Cap #7")
+	if bool(st1.get("paused", false)) and str(st1.get("stop_reason", "")) == "blocking_event":
+		if s.has_pending_event(): s.choose(0)
+		if s.has_pending_mercy(): s.choose_mercy(false)
+		st1 = s.multi_continue()
 
 	var age1: float = c.age
 	var st2: Dictionary = s.multi_step()
-	assert_true(bool(st2.ok) and not bool(st2.done) and not bool(st2.paused))
+	assert_true(bool(st2.ok) and not bool(st2.done))
 	assert_near(c.age - age1, 0.25 * 0.75, 1e-6, "Season 2+ applies Cap #7 0.75x aging (0.1875y)")
+	if bool(st2.get("paused", false)) and str(st2.get("stop_reason", "")) == "blocking_event":
+		if s.has_pending_event(): s.choose(0)
+		if s.has_pending_mercy(): s.choose_mercy(false)
+		st2 = s.multi_continue()
 
 	var st3: Dictionary = s.multi_step()
-	assert_true(bool(st3.ok) and not bool(st3.done) and not bool(st3.paused))
+	assert_true(bool(st3.ok) and not bool(st3.done))
+	if bool(st3.get("paused", false)) and str(st3.get("stop_reason", "")) == "blocking_event":
+		if s.has_pending_event(): s.choose(0)
+		if s.has_pending_mercy(): s.choose_mercy(false)
+		st3 = s.multi_continue()
 
 	var st4: Dictionary = s.multi_step()
+	if bool(st4.get("paused", false)) and str(st4.get("stop_reason", "")) == "blocking_event":
+		if s.has_pending_event(): s.choose(0)
+		if s.has_pending_mercy(): s.choose_mercy(false)
+		st4 = s.multi_continue()
 	assert_true(bool(st4.ok) and bool(st4.done), "completes at exact season K = 4")
 	assert_eq(str(st4.stop_reason), "done")
 	assert_eq(str(st4.done_reason), "recipe_ripe")

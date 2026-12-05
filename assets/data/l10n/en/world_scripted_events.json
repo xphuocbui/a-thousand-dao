@@ -1,0 +1,583 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "world_scripted_events",
+  "records": {
+    "SWE-free-1204-dps-a": {
+      "text": "In winter 1204, a deep granite gallery beneath Array-Stone Mine gave way mid-shift. Drawing on body-tempering pacing honed alongside trusted allies, Đinh Phá Sơn braced the falling lintel on bare shoulders for two watches until Ân Tạc Vân evacuated every quarryman, advancing his Foundation Establishment cultivation to late stage and earning renown among independent cultivators.",
+      "headline": "Holding the Collapsing Granite Gallery at Array-Stone Mine"
+    },
+    "SWE-free-1204-dps-b": {
+      "text": "In winter 1204, a gallery collapse at Array-Stone Mine struck amid fierce rivalry between mining crews. Refusing to wait for outside rescue, Đinh Phá Sơn shattered two sealing boulders bare-handed, forced open an escape tunnel for the trapped miners, and forged his battered frame into late-stage Foundation Establishment as a direct answer to Thạch Liên Hoàn.",
+      "headline": "Shattering the Falling Lintels Alone"
+    },
+    "SWE-free-1204-dps-c": {
+      "text": "In late winter 1204, the western gallery of Array-Stone Mine collapsed under snow-melt weight. Đinh Phá Sơn held the stone beam upright until Ân Tạc Vân wedged fresh timber props beneath it; though his left shoulder kept a deep scar, his Foundation Establishment frame hardened like bedrock.",
+      "headline": "Night of the Mine Collapse at Array-Stone"
+    },
+    "SWE-lang_dao-1205-a": {
+      "text": "In summer 1205, a sudden hurricane squall-wall slammed across Nine Bends Estuary, stranding three river barges. Steadying his breath before drawing, Phàn Kinh Đào gathered storm-tide Qi into a single lightning-edged saber arc that split the gale wall clean in two, breaking through to Foundation Establishment under Elder Thương Bạch Phàm's approving gaze.",
+      "headline": "Cleaving the Rogue Squall at Nine Bends Estuary"
+    },
+    "SWE-lang_dao-1205-b": {
+      "text": "In summer 1205 off Đào Sa Market, as summer typhoons hammered the estuary, Phàn Kinh Đào plunged straight into the storm vortex to outpace Giang Hồi Lan. Pulling three river barges clear through brute will, he forced his breakthrough to Foundation Establishment in a streak of thunder-lit spray.",
+      "headline": "Testing the Saber Amid Storm-Tossed Waters"
+    },
+    "SWE-lang_dao-1205-c": {
+      "text": "In mid-summer 1205, an early squall drove merchant barges onto the shoals outside Lãng Đào Gate. Phàn Kinh Đào and Bồ Tẩy Sa held the anchor lines half the night before he split the storm wall with a thunder-charged stroke, riding the surge into Foundation Establishment.",
+      "headline": "One Saber Stroke Through the Estuary Gale"
+    },
+    "SWE-lac_ha-1205-a": {
+      "text": "In autumn 1205, when a western-road patrol fell into ambush at dusk, Triệu Xích Hà unveiled the reconstructed Seventh Dusk-Sword Stance. Her sunset-lit blade broke the encirclement cleanly, forcing Lạc Hà Sect's merchant elders to respect Geese Hall steel once more as she stepped into Foundation Establishment.",
+      "headline": "The Seventh Dusk-Sword Stance Unveiled on the Western Road"
+    },
+    "SWE-lac_ha-1205-b": {
+      "text": "In autumn 1205, during a western-road border skirmish, Triệu Xích Hà unleashed her newly pieced Seventh Dusk-Sword Stance, shearing through enemy blades before Hình Lạc Nhạn's eyes to claim first merit and break through to Foundation Establishment.",
+      "headline": "Crimson Dusk Steel Clashes for Primacy"
+    },
+    "SWE-lac_ha-1205-c": {
+      "text": "In autumn 1205, after months spent copying remnants of old Geese Hall scrolls beside Tô Mộ Vân, Triệu Xích Hà drove back western-road raiders with the Seventh Dusk-Sword Stance and attained Foundation Establishment.",
+      "headline": "A Crimson Blade Rises in Geese Hall"
+    },
+    "SWE-lac_ha-1205-htp-a": {
+      "text": "In winter 1205, amid a blinding blizzard sealing the western pass, Hàn Truy Phong rode the courier line to relieve Tăng Vân Tiêu's column and cleared his brother's old debt in full. As the two halves of his family's broken spearhead fused in tempest wind Qi, he reached Foundation Establishment and entered Lạc Hà Sect's Inner Gate.",
+      "headline": "Reuniting the Broken Spearhead in the Western Pass Blizzard"
+    },
+    "SWE-lac_ha-1205-htp-b": {
+      "text": "In winter 1205, Hàn Truy Phong charged solo through the blizzard pass from Old River Hall to settle his brother's debt on his own terms, punching his wind-lance straight through an ambush line and breaking into Foundation Establishment in the saddle.",
+      "headline": "Breaking the Debt Through the Blizzard Pass"
+    },
+    "SWE-lac_ha-1205-htp-c": {
+      "text": "In winter 1205, with Lữ Tẫn Chu keeping the supply post lit through the blizzard, Hàn Truy Phong completed the perilous western escort, paid off his brother's debt, and ascended to Foundation Establishment within Lạc Hà's Inner Gate.",
+      "headline": "Settling the Winter Debt at the Western Gate"
+    },
+    "SWE-arc-1206-tan-tu-a": {
+      "text": "In spring 1206, the first decennial Ten-Directions Rising Stars Assembly opened at Thiên Quyền Market before envoys of the great sects. Thẩm Chiếu Ảnh answered Triệu Xích Hà's crimson dusk sword with poised solar-and-shade mirror arrays to a thirty-exchange draw, while Khương Trực Kiếm and Phàn Kinh Đào traded ringing steel and storm-tide saber blows — announcing the arrival of a rare rising generation.",
+      "headline": "First Ten-Directions Rising Stars Assembly: Eclipse and Crimson Dusk Shine"
+    },
+    "SWE-arc-1206-tan-tu-b": {
+      "text": "In spring 1206, at the first Ten-Directions Rising Stars Assembly in Thiên Quyền Market, Triệu Xích Hà's fierce crimson-dusk edge swept the western brackets until Thẩm Chiếu Ảnh unveiled her full eclipse mirror to hold the draw, while Phàn Kinh Đào and Khương Trực Kiếm clashed blade for blade, igniting a decade-long rivalry among the continent's youths.",
+      "headline": "First Ten-Directions Rising Stars Assembly: Crimson Dusk Claims the Stage"
+    },
+    "SWE-arc-1206-tan-tu-c": {
+      "text": "In spring 1206, the first Ten-Directions Rising Stars Assembly gathered young prodigies from across the continent at Thiên Quyền Market. Four rising figures — Thẩm Chiếu Ảnh, Triệu Xích Hà, Khương Trực Kiếm, and Phàn Kinh Đào — stood out on the sparring stages, marking the first public debut of the 1180s generation.",
+      "headline": "First Ten-Directions Rising Stars Assembly at Thiên Quyền Market"
+    },
+    "SWE-thien_bao-1206-a": {
+      "text": "In autumn 1206, on the main auction stage of Vật Hoa Market, Vương Kim Tri used her hidden golden-ink tally to expose a forged red-gold mine contract, sparing Thiên Bảo Hall a massive loss. Sect Head Phan Vật Hoa entrusted her with an inner vault key as she stepped cleanly into Foundation Establishment.",
+      "headline": "Golden-Ink Tally Exposes a Forged Mine Deed at Vật Hoa Market"
+    },
+    "SWE-thien_bao-1206-b": {
+      "text": "In autumn 1206 at Vật Hoa Market, Vương Kim Tri publicly shattered a counterfeit mine deed just as Tiền Ngũ Phân raised the auction gavel, stunning the crowded floor. Riding the sharp clarity of the moment, she condensed her Metal-Earth Qi into Foundation Establishment.",
+      "headline": "Crushing a Counterfeit Auction Lot Before Tiền Ngũ Phân"
+    },
+    "SWE-thien_bao-1206-c": {
+      "text": "In autumn 1206, after cross-checking ledgers with Ân Toán Châu on the eve of the Vật Hoa Market auction, Vương Kim Tri halted a counterfeit mine contract before settlement and rode that moment of clarity into Foundation Establishment.",
+      "headline": "Holding True Measure on the Vật Hoa Stage"
+    },
+    "SWE-bang_tam-1206-a": {
+      "text": "In winter 1206, Bạch Ngưng Lộ — once the sixteen-year-old prodigy of Hàn Giao Chử — reaches Foundation Establishment inside the subterranean chambers of Băng Tâm Các. Guided in her final winters by First Elder Tiết Hàn Mai, she seals three warming nodes of the Jade Vessel Array with her Living-Rime lattice, ascending to the Inner Gate at the glacier seat.",
+      "headline": "Rime Seals the Warm Vein at Băng Tâm Các"
+    },
+    "SWE-bang_tam-1206-b": {
+      "text": "In winter 1206, Bạch Ngưng Lộ sits alone through seven nights of blizzard atop Ice Wall Cliff and breaks through to Foundation Establishment with cutting, crystalline stillness. From seclusion, Grand Elder Cố Lăng Sương drops a sliver of frost-jade in quiet approval, though fellow disciples whisper that Ngưng Lộ's gaze now holds no warmth for anyone.",
+      "headline": "Seven Nights on Ice Wall Cliff"
+    },
+    "SWE-bang_tam-1206-c": {
+      "text": "After enduring an extra winter alone on Hàn Giao Chử under Đỗ Sương Nhi's quiet watch, Bạch Ngưng Lộ silently breaks through to Foundation Establishment in late 1206 and ascends to the Inner Gate of Băng Tâm Các, keeping her frost-sealed formation notebook closed to every eye.",
+      "headline": "A Quiet Ascension from Hàn Giao Chử"
+    },
+    "SWE-thien_xu-1207-ktk-a": {
+      "text": "In summer 1207, Khương Trực Kiếm presided over a disputed toll-bridge inquest at Song Kiều Town. Refusing both wealthy clan bribes and quiet threats, he weighed every measure by the iron rule of Stone Fist Peak, earning a formal Dao Quang enforcement sword from Elder Ngụy Thiết Luật as he stepped into Foundation Establishment in the Inner Gate.",
+      "headline": "The Unbent Toll-Bridge Inquest at Song Kiều Town"
+    },
+    "SWE-thien_xu-1207-ktk-b": {
+      "text": "In summer 1207, refusing to wait for sect reinforcements, Khương Trực Kiếm sliced through an unlawful clan toll-chain at Song Kiều Town in one stroke and bound the ringleaders, forcing his uncompromising Sword Heart into Foundation Establishment right on the bridge flags.",
+      "headline": "Severing the Toll Chains at Song Kiều Town"
+    },
+    "SWE-thien_xu-1207-ktk-c": {
+      "text": "In summer 1207, backed by Chử Bình Quân's quiet testimony, Khương Trực Kiếm closed the Song Kiều toll-bridge inquest without yielding to clan pressure, rising into Thiên Xu Sect's Inner Gate at Foundation Establishment.",
+      "headline": "Upholding Law at Song Kiều Town"
+    },
+    "SWE-phuong_minh-1207-a": {
+      "text": "In summer 1207, a magma vent beneath Phượng Minh Palace's Outer Gate surged without warning. Having finished tempering his volcanic-bronze alloy just in time, Lạc Đồng Minh struck his newly cast bell to evacuate every outer disciple before the flare struck — winning open forgiveness from the treasury elders and promotion to the Inner Gate at Foundation Establishment.",
+      "headline": "The Volcanic-Bronze Bell Saves the Outer Gate Before Eruption"
+    },
+    "SWE-phuong_minh-1207-b": {
+      "text": "In summer 1207, as a flare column erupted beside the forge terraces, Lạc Đồng Minh held his ground and drove his bronze bell directly against the blast to prove his temper surpassed Du Diễm Ca's, riding the resonant shockwave into Foundation Establishment.",
+      "headline": "Ringing Down a Vent Flare Before Du Diễm Ca"
+    },
+    "SWE-phuong_minh-1207-c": {
+      "text": "In summer 1207, Lạc Đồng Minh and Mao Khải Đán spotted an unstable magma vent half a watch early, ringing the bronze alarm bell to evacuate the Outer Gate before stepping into Foundation Establishment.",
+      "headline": "Alarm Bell Beneath Phượng Minh Palace"
+    },
+    "SWE-thien_xu-1207-tca-a": {
+      "text": "In autumn 1207, during a northern border array crisis, Thẩm Chiếu Ảnh unlocked the hidden Umbral counter-angle inside Bắc Thần Hall's solar mirror array under Từ Nhật Minh and Chu Tinh Khu's watch, earning formal recognition without sacrificing her humane warmth as her Foundation Establishment cultivation surged to late stage.",
+      "headline": "Unlocking the Umbral Counter-Angle in Bắc Thần Hall's Solar Array"
+    },
+    "SWE-thien_xu-1207-tca-b": {
+      "text": "In autumn 1207, amid sharp political friction with Doãn Hi Hòa over Bắc Thần Hall orthodoxy, Thẩm Chiếu Ảnh rotated her mirror array coldly to lock the border nodes in Umbral stillness, silencing doubters through sheer late-Foundation mastery.",
+      "headline": "Half-Eclipsed Mirror Silence Over Bắc Thần Hall"
+    },
+    "SWE-thien_xu-1207-tca-c": {
+      "text": "In autumn 1207, after quiet nights measuring Dipper shadows beside Chu Tinh Khu on Bắc Thần Hall's terrace, Thẩm Chiếu Ảnh stabilized the solar mirror array's shadow angle and rose cleanly to late Foundation Establishment.",
+      "headline": "A Quiet Shadow Angle by the Sundial Terrace"
+    },
+    "SWE-tung_dao-1208-a": {
+      "text": "In spring 1208, a rare spirit-herb batch inside Tùng Đào Palace's Pill Room threatened to detonate mid-refinement. Đỗ Thanh Tiêu paced the furnace vents with her bamboo flute until the surging qi settled intact, winning Elder Bồ Hạnh Lâm's private recipe scroll as she entered Foundation Establishment.",
+      "headline": "Bamboo Flute Cadence Calms a Rupturing Elixir Furnace"
+    },
+    "SWE-tung_dao-1208-b": {
+      "text": "In spring 1208, refusing to let the furnace vents be doused in panic, Đỗ Thanh Tiêu stepped into the heat front alone and drove her flute-borne qi straight into the elixir core, preserving the batch and breaking through to Foundation Establishment from the recoil.",
+      "headline": "Forcing Down Furnace Pressure Through Sheer Breath"
+    },
+    "SWE-tung_dao-1208-c": {
+      "text": "In spring 1208, Đỗ Thanh Tiêu and Đàm Thanh Giang steadied the venting chimneys during a dangerous Pill Room surge at Tùng Đào Palace, saving most of the spring batch before entering Foundation Establishment.",
+      "headline": "Preserving the Spring Batch at Tùng Đào Palace"
+    },
+    "SWE-thinh_vu-1208-a": {
+      "text": "In autumn 1208, reading raindrop vibration across her zither strings in a southern inn, Chương Vũ Cầm uncovered a forged envoy seal. Choosing carefully whom to warn before reporting to the Hall of Echoes, she spared innocent couriers and rose into Foundation Establishment with Master Nhiếp Vô Thanh's quiet nod.",
+      "headline": "Rain-String Resonance Uncovers a Forged Envoy Seal"
+    },
+    "SWE-thinh_vu-1208-b": {
+      "text": "In autumn 1208, Chương Vũ Cầm sealed a rain-lashed inn with flying needles ahead of Đàm Vãn Chung, capturing the bearer of a forged envoy seal single-handedly and breaking into Foundation Establishment.",
+      "headline": "Rain-Needle Precision Exposes the Spy Ring"
+    },
+    "SWE-thinh_vu-1208-c": {
+      "text": "In autumn 1208, Chương Vũ Cầm traced a forged envoy seal by rain-echo alone and passed the lead cleanly to Ung Thính Thiền before advancing into Foundation Establishment.",
+      "headline": "Listening to Rain Over a Forged Seal"
+    },
+    "SWE-ham_nguyet-1208-a": {
+      "text": "In winter 1208, Dư Nguyệt Giám used her private shell-mirror star charts to predict a rare winter lake inversion on Hạo Nguyệt Lake, saving Lam Hàm Sương and the spirit-fish hatcheries from black ice. Master Mục Tiềm Uyên stood watch as she entered Foundation Establishment.",
+      "headline": "Shell-Mirror Charts Foresee the Winter Inversion on Hạo Nguyệt Lake"
+    },
+    "SWE-ham_nguyet-1208-b": {
+      "text": "In winter 1208, while Viên Tiềm Nhi clung to old sect almanacs, Dư Nguyệt Giám raised her mirror arrays directly against the freezing current to prove her inversion forecast right, driving her cultivation into Foundation Establishment.",
+      "headline": "Overruling Elder Charts Above the Black-Ice Shoals"
+    },
+    "SWE-ham_nguyet-1208-c": {
+      "text": "In winter 1208, Dư Nguyệt Giám warned Lam Hàm Sương ahead of a black-ice surge on Hạo Nguyệt Lake, saving the spirit-fish nets before quietly ascending to Foundation Establishment.",
+      "headline": "Winter Mirror Watch Over Hàm Nguyệt Pier"
+    },
+    "SWE-thuy_vi-1209-a": {
+      "text": "In spring 1209, after a landslide buried Thúy Vi Sect's lower terraces, the silver marten Sầm Mạn Đằng had once rescued led her to a hidden emerald spirit-vine vein beneath the rubble. The surging vitality saved the terraces from famine and carried her into the Inner Gate at Foundation Establishment.",
+      "headline": "Silver Marten Uncovers an Emerald Spirit-Vine Vein"
+    },
+    "SWE-thuy_vi-1209-b": {
+      "text": "In spring 1209, Sầm Mạn Đằng drove her wild beast-kin through the landslide before Quyền Tiểu Mạch could cordon off the slope, tapping the buried emerald vein directly to leap into Inner Gate Foundation Establishment.",
+      "headline": "Claiming the Buried Root-Vein Ahead of Rivals"
+    },
+    "SWE-thuy_vi-1209-c": {
+      "text": "In spring 1209, aided by Khổng Đương Quy in clearing blocked mountain streams, Sầm Mạn Đằng and her silver marten uncovered a living spirit-vine vein beneath the slide and stepped into Foundation Establishment.",
+      "headline": "Fresh Sprouts Beneath Thúy Vi's Slides"
+    },
+    "SWE-thien_bao-1209-knk-a": {
+      "text": "In autumn 1209, at age forty-seven, Kim Ngọc Khê quietly bought out and annulled a chain of predatory village foreclosures before awakening the Way of Stone Appraisal (Read the Vein) inside Thiên Bảo Hall, condensing a lucid Golden Core as Phan Vật Hoa elevated her to True Disciple.",
+      "headline": "Kim Ngọc Khê Condenses Her Golden Core at Thiên Bảo Hall"
+    },
+    "SWE-thien_bao-1209-knk-b": {
+      "text": "In autumn 1209 at Vật Hoa Market, Kim Ngọc Khê cleaved a sealed spirit-jade core cleanly in one test to silence Tiền Ngũ Phân's doubts, awakening the Way of Stone Appraisal (Cleave the Jade) and forming a razor-sharp Golden Core.",
+      "headline": "Cleave the Jade: Core Formation on the Auction Floor"
+    },
+    "SWE-thien_bao-1209-knk-c": {
+      "text": "In autumn 1209, after years of quiet jade appraisal alongside Phòng Tứ Giá at Vật Hoa Market, Kim Ngọc Khê awakened the Way of Stone Appraisal (Split the Seam) and attained Core Formation as a True Disciple of Thiên Bảo Hall.",
+      "headline": "Kim Ngọc Khê Attains Core Formation"
+    },
+    "SWE-free-1209-ndd-a": {
+      "text": "In winter 1209, thick river fog pinned a merchant caravan and wounded disciples inside a riverbank ambush near Thủy Khẩu Village. Raising shadow-folded lantern light, Ninh Dạ Đăng guided every soul clear through the reeds, turning loose ferrymen into a quiet mutual-aid network as she attained Foundation Establishment.",
+      "headline": "The Shadow Lantern Guides Stranded Caravans Through River Fog"
+    },
+    "SWE-free-1209-ndd-b": {
+      "text": "In winter 1209, sensing informants tied to Đoan Mộc Thính near Thiều Âm Market, Ninh Dạ Đăng inverted her lantern mirage to lure raiders straight into tidal mudflats, reclaiming the convoy's goods and stepping into Foundation Establishment.",
+      "headline": "Extinguishing the Fog Ambush at Thiều Âm Market"
+    },
+    "SWE-free-1209-ndd-c": {
+      "text": "In winter 1209, Ninh Dạ Đăng and Yến Hồi Độ rowed through blinding river fog all night to slip travelers past a riverbank ambush, stepping into Foundation Establishment by dawn.",
+      "headline": "Lantern Light Across the Winter Ferry"
+    },
+    "SWE-thai_chi-1210-a": {
+      "text": "In spring 1210, spring rains sparked a sudden damp-rot blight across Thải Chi Valley's lower lingzhi terraces. Diệp Sương Ngải released her frost-moth colony to draw toxic dampness off every mushroom cap, proving the worth of cold-mist symbiosis to Sect Head Nghiêm Linh Chi as she ascended to Foundation Establishment.",
+      "headline": "Frost-Moth Symbiosis Halts the Damp-Rot Plague at Thải Chi Valley"
+    },
+    "SWE-thai_chi-1210-b": {
+      "text": "In spring 1210, when Nghiêm Bạc Hà's drying kilns failed against creeping damp-rot, Diệp Sương Ngải coldly loosed her frost-moths over the lower terraces overnight, silencing skeptics with overnight recovery and stepping into Foundation Establishment.",
+      "headline": "Frost-Moths Outpace Traditional Drying Kilns"
+    },
+    "SWE-thai_chi-1210-c": {
+      "text": "In spring 1210, Diệp Sương Ngải worked beside Lữ Niệm Hà to halt damp-rot on the lower terraces with her frost-moth brood, entering Foundation Establishment quietly as the valley recovered.",
+      "headline": "Saving the Lower Lingzhi Terraces Under Spring Mist"
+    },
+    "SWE-van_khoi-1210-a": {
+      "text": "In autumn 1210, a sudden rockslide sealed the mountain approach to Vân Khởi Abbey, trapping a band of novices in blinding mist. Cù Vân Đồ unfolded his private cloud-vein chart to guide every novice safely through shifting wind-folds, earning Master Kha Thủy Cùng's quiet nod as he reached Foundation Establishment.",
+      "headline": "Cloud-Vein Charts Guide Novices Clear of a Mountain Rockslide"
+    },
+    "SWE-van_khoi-1210-b": {
+      "text": "In autumn 1210 near Cloud-Mother Mine, refusing to wait for sect pioneers, Cù Vân Đồ loosed wind talismans across the slide-face alone to prove his live terrain charts outperformed dusty abbey maps, advancing straight into Foundation Establishment.",
+      "headline": "Carving an Uncharted Path Above Cloud-Mother Mine"
+    },
+    "SWE-van_khoi-1210-c": {
+      "text": "In autumn 1210, Cù Vân Đồ and Trình Vân Phiến traced cloud-folds back to Vân Khởi Abbey with the lost novices in tow, stepping into Foundation Establishment before winter.",
+      "headline": "Following Cloud Lines Past the Thanh Loan Slide"
+    },
+    "SWE-thai_chi-1212-htd-a": {
+      "text": "In spring 1212, at age forty-six, Hứa Thải Điệp defended the village sick-houses through a spring fever outbreak and awakened the Way of Medicine (Spring Renewal), forming a verdant Golden Core fragrant with herbs as Nghiêm Linh Chi named her True Disciple of Thải Chi Valley.",
+      "headline": "Hứa Thải Điệp Awakens the Way of Medicine at Core Formation"
+    },
+    "SWE-thai_chi-1212-htd-b": {
+      "text": "In spring 1212, clashing openly with arrogant enforcers who demanded priority elixirs over dying villagers, Hứa Thải Điệp tested a raw antidote on herself to save her ward and broke into Core Formation on the Way of Medicine (Antidote Cleanse).",
+      "headline": "Antidote Cleanse: Core Formation Against Privilege"
+    },
+    "SWE-thai_chi-1212-htd-c": {
+      "text": "In spring 1212, tending patients alongside Lữ Niệm Hà through the early spring sickness, Hứa Thải Điệp awakened the Way of Medicine (Pulse Diagnosis) and attained Core Formation as a True Disciple.",
+      "headline": "Hứa Thải Điệp Reaches Core Formation in Thải Chi Valley"
+    },
+    "SWE-arc-1213-glacier-a": {
+      "text": "In autumn 1213, a ferocious Glacier Cold-Tide swept across Jade Vessel Mountain and Cold Moon Forest, driving Cold Flame Vent into violent collision with Hạo Nguyệt Lake's currents. Bạch Ngưng Lộ buffered the heat surges with living-rime lattices alongside Dư Nguyệt Giám's lunar mirrors and Tần Tuyết Cầm's seven-string resonance, sparing both Băng Tâm Các and Hàm Nguyệt Manor from fracture.",
+      "headline": "Northern Glacier Cold-Tide: Living Rime and Moon Mirrors Steady the Ice Veins"
+    },
+    "SWE-arc-1213-glacier-b": {
+      "text": "In autumn 1213, as the Glacier Cold-Tide hammered the north, Bạch Ngưng Lộ slammed pure-ice seals down across Cold Flame Vent to lock the fault solid. The resulting backlash jarred Hạo Nguyệt Lake, forcing Dư Nguyệt Giám to brace mirror wards while Tần Tuyết Cầm steadied trembling mountain halls with zither chords.",
+      "headline": "Northern Glacier Cold-Tide: Sealing the Glacial Fault in Sheer Frost"
+    },
+    "SWE-arc-1213-glacier-c": {
+      "text": "In autumn 1213, an anomalous Glacier Cold-Tide swept across Băng Tâm Các and Hàm Nguyệt Manor. Tần Tuyết Cầm anchored the mountain passes with acoustic frost wards while young prodigies Bạch Ngưng Lộ and Dư Nguyệt Giám joined forces to map and steady the northern veins.",
+      "headline": "The 1213 Northern Glacier Cold-Tide Strikes Băng Tâm and Hàm Nguyệt"
+    },
+    "SWE-binh_thuy-1214-lbl-a": {
+      "text": "In summer 1214, at age fifty, Liễu Bình Lan reconciled her secret counter-current mariner's sword stance with Bình Thủy Gate's tranquil waters before Master Lương Bạch Tần, awakening the Way of Emerald Water (Jade Mirror) and forming a crystal-clear Golden Core over Lone Mist Island.",
+      "headline": "Liễu Bình Lan Condenses Her Golden Core: Jade Mirror Above Calm Waters"
+    },
+    "SWE-binh_thuy-1214-lbl-b": {
+      "text": "In summer 1214, when sea raiders struck Lone Mist Island, Liễu Bình Lan cast aside serene defensive poise and unleashed her lethal counter-current sword stance mid-battle, awakening the Way of Emerald Water (Rippling Splash) to forge her Golden Core.",
+      "headline": "Counter-Current Steel Breaks Into Core Formation"
+    },
+    "SWE-binh_thuy-1214-lbl-c": {
+      "text": "In summer 1214, after quiet sea patrols alongside Ông Tế Độ off Lone Mist Island, Liễu Bình Lan awakened the Way of Emerald Water (Clear Current) and reached Core Formation as a True Disciple of Bình Thủy Gate.",
+      "headline": "Liễu Bình Lan Attains Core Formation at Bình Thủy Gate"
+    },
+    "SWE-phuong_minh-1215-tcl-a": {
+      "text": "In autumn 1215, stepping out of midnight secrecy, Tô Cẩm Loan performed her untamed Seventh Movement of the Shao openly on Phượng Minh Palace's crimson terrace to the ring of the Wutong Court's newly mended bells. Both Liên Thiều Nghi and Vưu Cẩm Thư rose in applause as she reached Peak Core Formation and ascended to the rank of Elder.",
+      "headline": "Tô Cẩm Loan Unveils the Seventh Shao Movement at Phượng Minh Palace"
+    },
+    "SWE-phuong_minh-1215-tcl-b": {
+      "text": "In autumn 1215, answering Thích Hồng Linh's taunt that court-dance turns waste breath, Tô Cẩm Loan turned the Seventh Movement of the Shao into live combat fire, sweeping three blazing turns across the volcanic stair to claim Peak Core Formation and Elder rank.",
+      "headline": "Three Turns of the Phoenix Fan Against Thích Hồng Linh"
+    },
+    "SWE-phuong_minh-1215-tcl-c": {
+      "text": "In autumn 1215, Tô Cẩm Loan unveiled the Seventh Movement of the Shao during the restored bell rite at the Wutong Court before Liên Thiều Nghi, uniting phoenix flame with ancient cadence to reach Peak Core Formation and Elder standing.",
+      "headline": "Wutong Bells Answer the Seventh Movement"
+    },
+    "SWE-free-1216-ytd-a": {
+      "text": "In winter 1216, at age fifty-one, Yến Thính Đăng traded her truest omen lead for an unguarded memory on a snow-quiet night in Tương Phùng Market. Her lantern flared clear as she awakened the Way of Divination (Turning the Hexagram) and condensed her Golden Core.",
+      "headline": "Yến Thính Đăng Turns the Hexagram at Core Formation"
+    },
+    "SWE-free-1216-ytd-b": {
+      "text": "In winter 1216 at Apricot Blossom Market, when Hám Tàn Chung sprang a trap to seize relic leads from her readings, Yến Thính Đăng flipped the ill omen back onto its sender, awakening the Way of Divination (Inauspicious Omen) as she stepped into Core Formation.",
+      "headline": "Inauspicious Omen Pierces Hám Tàn Chung's Trap"
+    },
+    "SWE-free-1216-ytd-c": {
+      "text": "In winter 1216, beside her late lantern stall at Tương Phùng Market with Cù Bối Ngân keeping the pier watch, Yến Thính Đăng completed a full hexagram cycle, awakened the Way of Divination (Foresight), and entered Core Formation.",
+      "headline": "Yến Thính Đăng Attains Core Formation at Tương Phùng Market"
+    },
+    "SWE-free-1218-dps-a": {
+      "text": "In autumn 1218, at age thirty-seven, without relying on any great-sect scripture, Đinh Phá Sơn tempered stone skin and metallic bone alongside Lâm Dã Hạc in the quarries of Thiên Tuyền Plain. Awakening the Way of Body Tempering (Jade Marrow), he forged an indestructible Mountain-Marrow Golden Core.",
+      "headline": "Đinh Phá Sơn Tempers a Mountain-Marrow Golden Core"
+    },
+    "SWE-free-1218-dps-b": {
+      "text": "In autumn 1218 outside Purple-Gold Mine, Đinh Phá Sơn met Elder Thạch Liên Hoàn blow for blow in open sparring. Under hammering impact, he awakened the Way of Body Tempering (Iron Bones) and forged his Golden Core mid-duel to fight the elder to a standstill.",
+      "headline": "Bare Hands Split Bedrock Against Thạch Liên Hoàn"
+    },
+    "SWE-free-1218-dps-c": {
+      "text": "In autumn 1218, escorting quarry teams near Tùng Hạ Market with Lâm Dã Hạc, Đinh Phá Sơn awakened the Way of Body Tempering (Bronze Skin) and formed his Golden Core as a stalwart protector of unsected laborers.",
+      "headline": "Unsected Titan Đinh Phá Sơn Attains Core Formation"
+    },
+    "SWE-arc-1219-phoenix-a": {
+      "text": "In summer 1219, volcanic ash shifted beneath Chúc Dung Vent to uncover an ancient Phoenix-Ash Sanctum. Tô Cẩm Loan paced the vent currents with Shao cadence beside Lạc Đồng Minh's bronze bell resonance while Hạ Triều Dao held the outer ash-gate with her spear, allowing southern expeditions to recover ancient relics without triggering an eruption.",
+      "headline": "Phoenix-Ash Ruin Opens to Shao Cadence at Chúc Dung Vent"
+    },
+    "SWE-arc-1219-phoenix-b": {
+      "text": "In summer 1219, as the Phoenix-Ash Sanctum opened at Chúc Dung Vent, Lạc Đồng Minh struck his volcanic-bronze bell to shatter the sealing stone crust. Tô Cẩm Loan cleared the inner embers with her fan while Hạ Triều Dao broke the ash-squalls outside, securing rare ancient spirit-ores for both southern sects.",
+      "headline": "Volcanic-Bronze Bell Resonates Open the Chúc Dung Ash Sanctum"
+    },
+    "SWE-arc-1219-phoenix-c": {
+      "text": "In summer 1219, volcanic shifting around Chúc Dung Vent uncovered an ancient Phoenix-Ash Sanctum. Tô Cẩm Loan and Lạc Đồng Minh of Phượng Minh Palace met Lãng Đào Gate's Hạ Triều Dao amid swirling ember-currents as southern factions explored the ruined vaults.",
+      "headline": "Ancient Phoenix-Ash Sanctum Opens at Chúc Dung Vent"
+    },
+    "SWE-lang_dao-1220-a": {
+      "text": "In summer 1220, at age thirty-eight off the Nine Bends estuary, Phàn Kinh Đào wove violet thunder into rising river billows without scorching a single timber plank. Awakening the Way of the Saber (Saber Intent), he forged a crackling Storm-Tide Golden Core as a True Disciple of Lãng Đào Gate.",
+      "headline": "Phàn Kinh Đào Forms a Storm-Tide Golden Core at Lãng Đào Gate"
+    },
+    "SWE-lang_dao-1220-b": {
+      "text": "In summer 1220 off Đào Sa Market, Phàn Kinh Đào rode straight into a seasonal squall to settle matters with Giang Hồi Lan, cleaving the wave-crest with a sweeping arc that awakened the Way of the Saber (Sweeping Cut) into Core Formation.",
+      "headline": "Sweeping Storm-Saber Outpaces Giang Hồi Lan"
+    },
+    "SWE-lang_dao-1220-c": {
+      "text": "In summer 1220, after years patrolling the Nine Bends waterways beside Bồ Tẩy Sa, Phàn Kinh Đào settled his tempest edge, awakened the Way of the Saber (Heavy Saber), and reached Core Formation as a True Disciple.",
+      "headline": "Phàn Kinh Đào Reaches Core Formation at Nine Bends River"
+    },
+    "SWE-lac_ha-1220-htp-a": {
+      "text": "In autumn 1220, at age thirty-eight out in the open steppe winds beyond Lạc Hà Sect, Hàn Truy Phong tempered his youthful recklessness into controlled tempest sweeps. Awakening the Way of the Spear (Charge), he condensed his Golden Core and rose to True Disciple.",
+      "headline": "Hàn Truy Phong Condenses His Golden Core in the Steppe Wind"
+    },
+    "SWE-lac_ha-1220-htp-b": {
+      "text": "In autumn 1220 on the Old River Hall sparring grounds, Hàn Truy Phong drove one clean spear-thrust through Tăng Vân Tiêu's guard in open contest, awakening the Way of the Spear (Piercing) into Core Formation.",
+      "headline": "Piercing Lance Breaks the Western Gale"
+    },
+    "SWE-lac_ha-1220-htp-c": {
+      "text": "In autumn 1220, after years riding western courier patrols under Thường Thủ Hà, Hàn Truy Phong awakened the Way of the Spear (Reach) in the steppe wind and attained Core Formation as a True Disciple.",
+      "headline": "Hàn Truy Phong Reaches Core Formation on the Western Border"
+    },
+    "SWE-thien_bao-1221-a": {
+      "text": "In spring 1221, at age thirty-eight inside Thiên Bảo Hall, Vương Kim Tri turned appraisal stamps into binding talismans capable of locking rival spirit treasures mid-clash. Awakening the Way of Gathering Treasures (Treasure Resonance), she forged a gleaming Metal-Earth Golden Core as a True Disciple.",
+      "headline": "Vương Kim Tri Forms a Golden-Ink Appraisal Core at Thiên Bảo Hall"
+    },
+    "SWE-thien_bao-1221-b": {
+      "text": "In spring 1221, on the grand floor of Vật Hoa Market, Vương Kim Tri locked three contested relics presented by Tiền Ngũ Phân with a single binding stamp, awakening the Way of Gathering Treasures (Merchant Leverage) to condense her Golden Core in full view of the guild.",
+      "headline": "Merchant Leverage: Core Formation Dominates Vật Hoa Market"
+    },
+    "SWE-thien_bao-1221-c": {
+      "text": "In spring 1221, after years guarding Phan Vật Hoa's vaults at Thiên Bảo Hall, Vương Kim Tri awakened the Way of Gathering Treasures (Gilded Ward) and attained Core Formation as a True Disciple.",
+      "headline": "Vương Kim Tri Reaches Core Formation at Thiên Bảo Hall"
+    },
+    "SWE-lac_ha-1221-a": {
+      "text": "In autumn 1221, at age thirty-eight under ablaze western skies above Lạc Hà Sect, Triệu Xích Hà tempered sunset Flame to sharpen her Metal edge rather than consume it. Awakening the Way of the Sword (Sword Intent), she forged a radiant Golden Core as a True Disciple.",
+      "headline": "Triệu Xích Hà Forges a Sunset-Metal Golden Core"
+    },
+    "SWE-lac_ha-1221-b": {
+      "text": "In autumn 1221, in the True Disciple trial duel before Cảnh Trường Thiên, Triệu Xích Hà sheared through Hình Lạc Nhạn's sword-phantoms with one blazing sunset stroke, awakening the Way of the Sword (Sword Heart) into Core Formation.",
+      "headline": "Sword Heart Settles the Geese Hall Rivalry"
+    },
+    "SWE-lac_ha-1221-c": {
+      "text": "In autumn 1221, guided by Cảnh Trường Thiên atop Lạc Hà Sect's sword terrace, Triệu Xích Hà awakened the Way of the Sword (Flying Swords) at sunset and reached Core Formation as a True Disciple.",
+      "headline": "Triệu Xích Hà Reaches Core Formation at Lạc Hà Sect"
+    },
+    "SWE-bang_tam-1222-a": {
+      "text": "In spring 1222, at age thirty-eight, Bạch Ngưng Lộ condenses her Golden Core directly above Cold Flame Vent, awakening the Way of Hoarfrost (Condensed Rime) and forging the Condensed-Dew Treasure Needle. Upon her return to Băng Tâm Các as a True Disciple, Sect Head Sở Ngọc Hồ entrusts half of the Jade Vessel Array to her keeping, steadying the weakening veins for a century to come.",
+      "headline": "Heir to the Jade Vessel Array Forms Her Golden Core"
+    },
+    "SWE-bang_tam-1222-b": {
+      "text": "In spring 1222, after six years of seclusion within the Vein of the Ice Soul, Bạch Ngưng Lộ emerges at Core Formation, awakening the Way of Hoarfrost (Brittle Shatter) with the Frost-Cliff Sword in hand. Named True Disciple and warden of Băng Phách Mạch, she is hailed across the frozen north as the Pavilion's sharpest blade — yet the hidden warming beneath the Jade Vessel Array remains unmended.",
+      "headline": "The Frost-Cliff Blade of Ice Soul Vein"
+    },
+    "SWE-bang_tam-1222-c": {
+      "text": "In spring 1222, having distanced herself from the heavy expectations of the glacier summit, Bạch Ngưng Lộ quietly attains Core Formation at the old Desert Pavilion under Elder Ôn Sa Ngọc's wing. Awakening the Way of Hoarfrost (Hoarfrost Chill) amid freezing desert nights, she carves the Desert-Rime Jade Seal and walks a solitary course of her own.",
+      "headline": "Hoarfrost Over the Red Sands"
+    },
+    "SWE-thien_xu-1223-tca-a": {
+      "text": "In spring 1223, at age thirty-nine upon Bắc Thần Hall's Star Terrace, Thẩm Chiếu Ảnh reconciled Solar Corona and Umbral Veil without severing humane warmth. Awakening the Way of the Eclipse (Corona Halo), she condensed a dual Golden Core and rose to True Disciple beneath Từ Nhật Minh's watch.",
+      "headline": "Thẩm Chiếu Ảnh Condenses a Dual Light-and-Shade Golden Core"
+    },
+    "SWE-thien_xu-1223-tca-b": {
+      "text": "In spring 1223, during a severe Sect Head-line examination pressed by Doãn Hi Hòa, Thẩm Chiếu Ảnh spun twin eclipse rings to swallow rival light coldly, awakening the Way of the Eclipse (Celestial Hound Devour) as she attained Core Formation.",
+      "headline": "Celestial Hound Devour: Eclipse Core Formation Shakes Bắc Thần Hall"
+    },
+    "SWE-thien_xu-1223-tca-c": {
+      "text": "In spring 1223, after quiet years charting star-shadows beside Chu Tinh Khu at Bắc Thần Hall, Thẩm Chiếu Ảnh awakened the Way of the Eclipse (Returning Radiance) and entered Core Formation.",
+      "headline": "Thẩm Chiếu Ảnh Reaches Core Formation at Bắc Thần Hall"
+    },
+    "SWE-phuong_minh-1223-a": {
+      "text": "In summer 1223, at age forty inside the white-hot vents of Cinnabar-Stone Mine, Lạc Đồng Minh fused metallic shockwaves with white-hot phoenix flame. Awakening the Way of the Bell (Thousand-Bell Echo), he condensed a ringing Golden Core as a True Disciple artificer.",
+      "headline": "Lạc Đồng Minh Forges a Phoenix-Bronze Golden Core at Đan Thạch Mine"
+    },
+    "SWE-phuong_minh-1223-b": {
+      "text": "In summer 1223 on the Phượng Minh foundry terrace, Lạc Đồng Minh struck a concussive bell wave that snuffed Du Diễm Ca's flame crest in one ring, awakening the Way of the Bell (Concussion Ring) into Core Formation.",
+      "headline": "Bell-Strike Shockwave Quiets Du Diễm Ca's Flame"
+    },
+    "SWE-phuong_minh-1223-c": {
+      "text": "In summer 1223, overseen by Elder Kế Chu Sa at Cinnabar-Stone Mine, Lạc Đồng Minh completed his ninth volcanic bronze casting, awakened the Way of the Bell (Golden Canopy), and entered Core Formation.",
+      "headline": "Lạc Đồng Minh Reaches Core Formation at Đan Thạch Mine"
+    },
+    "SWE-thinh_vu-1224-a": {
+      "text": "In spring 1224, at age forty beneath the rain-eaves of Thính Vũ Hall, Chương Vũ Cầm wove zither harmonics into wind-borne needle arrays that spare the innocent. Awakening the Way of the Needle (Spirit Threading), she condensed a tranquil Golden Core as a True Disciple.",
+      "headline": "Chương Vũ Cầm Condenses a Rain-Acoustic Golden Core"
+    },
+    "SWE-thinh_vu-1224-b": {
+      "text": "In spring 1224 during an inner-hall trial at Thính Vũ Hall, Chương Vũ Cầm loosed thunder-masked needles that pinned every step of Đàm Vãn Chung's footwork, awakening the Way of the Needle (Flying Needle) into Core Formation.",
+      "headline": "Flying Needles Through the Rain Settle Thính Vũ's Rivalry"
+    },
+    "SWE-thinh_vu-1224-c": {
+      "text": "In spring 1224, before Nhiếp Vô Thanh in the Hall of Echoes, Chương Vũ Cầm awakened the Way of the Needle (Hair-Fine Needle) by spring rain-echo and entered Core Formation.",
+      "headline": "Chương Vũ Cầm Reaches Core Formation at Thính Vũ Hall"
+    },
+    "SWE-thien_xu-1224-ktk-a": {
+      "text": "In autumn 1224, at age forty-one atop Stone Fist Peak, after years debating sect law beside Thẩm Chiếu Ảnh under Ngụy Thiết Luật's stern gaze, Khương Trực Kiếm realized true law must weigh mercy alongside severity. Awakening the Way of Discipline (Self-Restraint), he forged a Metal-Earth Golden Core as a True Disciple.",
+      "headline": "Khương Trực Kiếm Tempers a Mercy-Balanced Metal-Earth Golden Core"
+    },
+    "SWE-thien_xu-1224-ktk-b": {
+      "text": "In autumn 1224 on the steps of Dao Quang Hall, Khương Trực Kiếm enforced sect law against a well-connected officer before Lục Tiên Phong's eyes, awakening the Way of Discipline (Unshaken Stance) straight into Core Formation.",
+      "headline": "Unshaken Stance Establishes Law at Dao Quang Hall"
+    },
+    "SWE-thien_xu-1224-ktk-c": {
+      "text": "In autumn 1224, after two decades holding boundary watches under Ngụy Thiết Luật, Khương Trực Kiếm awakened the Way of Discipline (Steadfast Vigil) and reached Core Formation as a True Disciple.",
+      "headline": "Khương Trực Kiếm Reaches Core Formation on Stone Fist Peak"
+    },
+    "SWE-free-1224-lht-a": {
+      "text": "In autumn 1224 atop the border cliffs of Stone Gate Camp under crimson autumn clouds, Lăng Hồng Tiêu answered a century-old challenge with one playful sweep of steel. Sparing the captive heirs of her old lineage feud, she drank beside Khuyết Vãn Hà beneath the dusk sky as her Way of Carefree Defiance surged to late Nascent Soul.",
+      "headline": "Crimson Cloud Duel Ends an Ancient Border Feud"
+    },
+    "SWE-free-1224-lht-b": {
+      "text": "In autumn 1224 at Stone Gate Camp, before Tư Không Hạc Niên's watchful eyes, Lăng Hồng Tiêu laughed through crimson cloud-light and overwhelmed Đồ Liệt Cơ in thirteen exchanges, cementing her late Nascent Soul renown across the western marches.",
+      "headline": "Crimson Cloud Blade Breaks Đồ Liệt Cơ on the Western Border"
+    },
+    "SWE-free-1224-lht-c": {
+      "text": "In autumn 1224 outside Tống Khách Market on the border road, Lăng Hồng Tiêu fought Tư Không Hạc Niên to an exhilarating draw under crimson clouds before sharing a jar of strong wine, advancing her Nascent Soul cultivation to late stage.",
+      "headline": "Crimson Cloud Clash Beyond Tống Khách Market"
+    },
+    "SWE-tung_dao-1225-a": {
+      "text": "In spring 1225, at age forty within Tùng Đào Palace's Peach Cloister, Đỗ Thanh Tiêu merged alchemy breath with sonic qi from her bamboo flute. Awakening the Way of Alchemy (The Furnace), she condensed a fragrant Pine-Dew Golden Core under Hứa Thanh Đào and Bồ Hạnh Lâm's praise.",
+      "headline": "Đỗ Thanh Tiêu Forms a Pine-Dew Golden Core at Tùng Đào Palace"
+    },
+    "SWE-tung_dao-1225-b": {
+      "text": "In spring 1225, before Tùng Đào Palace's Pill Room council, Đỗ Thanh Tiêu drove her sonic breath to condense a superior Cold Pill furnace batch ahead of Tuyên Bích Hà, awakening the Way of Alchemy (Cold Pill) into Core Formation.",
+      "headline": "Cold Pill Mastery Claims True Disciple Rank"
+    },
+    "SWE-tung_dao-1225-c": {
+      "text": "In spring 1225, tending the pine spirit-fields beside Đàm Thanh Giang, Đỗ Thanh Tiêu awakened the Way of Alchemy (Spirit Fields) and reached Core Formation as a True Disciple.",
+      "headline": "Đỗ Thanh Tiêu Attains Core Formation at Tùng Đào Palace"
+    },
+    "SWE-ham_nguyet-1225-a": {
+      "text": "In autumn 1225, at age forty-one beneath the autumn moon over Hạo Nguyệt Lake, Dư Nguyệt Giám fused stellar Light and still Water into one flawless crystal lens. Awakening the Way of the Mirror (Still Heart Mirror), she condensed a luminous Golden Core as a True Disciple.",
+      "headline": "Dư Nguyệt Giám Condenses a Moon-Mirror Golden Core at Hạo Nguyệt Lake"
+    },
+    "SWE-ham_nguyet-1225-b": {
+      "text": "In autumn 1225 on Hạo Nguyệt Lake, Dư Nguyệt Giám rebounded Viên Tiềm Nhi's full strike back through her crystal mirror before the manor elders, awakening the Way of the Mirror (Crit Rebound) into Core Formation.",
+      "headline": "Mirage Mirror Reflection Outmatches Viên Tiềm Nhi"
+    },
+    "SWE-ham_nguyet-1225-c": {
+      "text": "In autumn 1225, rebuilding the pearl-bed tide wards alongside Lam Hàm Sương, Dư Nguyệt Giám awakened the Way of the Mirror (Mirror Face) and reached Core Formation.",
+      "headline": "Dư Nguyệt Giám Reaches Core Formation at Hàm Nguyệt Manor"
+    },
+    "SWE-arc-1226-tan-tu-a": {
+      "text": "In spring 1226, twenty years after their debut, the second Ten-Directions Rising Stars Assembly became a grand Core Formation showcase at Thiên Quyền Market. Khương Trực Kiếm and Phàn Kinh Đào fought fifty ringing exchanges before saluting as equals, while Thẩm Chiếu Ảnh, Bạch Ngưng Lộ, and Triệu Xích Hà proved the 1180s generation now stood as the continent's rising pillars.",
+      "headline": "Second Ten-Directions Rising Stars Assembly: Prime Core Formation Clash"
+    },
+    "SWE-arc-1226-tan-tu-b": {
+      "text": "In spring 1226 at Thiên Quyền Market, Phàn Kinh Đào's Storm-Tide Saber split the blue-stone tournament plinth clean across, forcing Khương Trực Kiếm to unleash full Dao Quang law steel to contain the shockwave — a fierce clash echoed across all seven great sects.",
+      "headline": "Second Ten-Directions Rising Stars Assembly: Storm-Tide Splits the Arena"
+    },
+    "SWE-arc-1226-tan-tu-c": {
+      "text": "In spring 1226, the second Ten-Directions Rising Stars Assembly convened at Thiên Quyền Market. The youths who debuted twenty years prior returned as established Core Formation masters, setting the benchmark for a new generation across the continent.",
+      "headline": "Second Ten-Directions Rising Stars Assembly: The Golden Core Generation"
+    },
+    "SWE-thuy_vi-1227-a": {
+      "text": "In summer 1227, at age forty-two along Thanh Loan Ridge, spirit herbs sprouted from Sầm Mạn Đằng's footsteps while ridge beasts answered her whistle in unison. Awakening the Way of Mystic Beasts (Beast-Soul Awakening), she condensed a lush Golden Core as a True Disciple.",
+      "headline": "Sầm Mạn Đằng Forms a Living-Forest Golden Core at Thúy Vi Sect"
+    },
+    "SWE-thuy_vi-1227-b": {
+      "text": "In summer 1227, challenged by Quyền Tiểu Mạch during the beast-taming trials, Sầm Mạn Đằng loosed ancestral beast-pressure that bowed the fiercest ridge beasts at once, awakening the Way of Mystic Beasts (Primal Dominance) into Core Formation.",
+      "headline": "Primal Dominance Proves Sầm Mạn Đằng's Core Formation"
+    },
+    "SWE-thuy_vi-1227-c": {
+      "text": "In summer 1227, tending wild beast herds across Thanh Loan Ridge beside Lô Dã Hương, Sầm Mạn Đằng awakened the Way of Mystic Beasts (Untamed Wilds) and reached Core Formation.",
+      "headline": "Sầm Mạn Đằng Reaches Core Formation on Thanh Loan Ridge"
+    },
+    "SWE-thai_chi-1228-a": {
+      "text": "In spring 1228, at age forty-three amid the cool mist of Thải Chi Valley, Diệp Sương Ngải condensed a Verdant-Dew Golden Core encircled by frost-winged spirit moths that heal wounds and preserve rare herbs. Awakening the Way of the Swarm (Living Carapace), she rose to True Disciple.",
+      "headline": "Diệp Sương Ngải Forms a Verdant-Dew Golden Core at Thải Chi Valley"
+    },
+    "SWE-thai_chi-1228-b": {
+      "text": "In spring 1228, when deep-forest miasma crept into the herb terraces, Diệp Sương Ngải deployed her moth brood to neutralize the toxin before Nghiêm Bạc Hà's cauldron even boiled, awakening the Way of the Swarm (Venomous Hive) into Core Formation.",
+      "headline": "Swarm Carapace Outperforms Rival Alchemy at Thải Chi Valley"
+    },
+    "SWE-thai_chi-1228-c": {
+      "text": "In spring 1228, guided by Nghiêm Linh Chi through the Grain Rain harvest, Diệp Sương Ngải awakened the Way of the Swarm (Swarming Brood) and reached Core Formation as a True Disciple.",
+      "headline": "Diệp Sương Ngải Reaches Core Formation in Thải Chi Valley"
+    },
+    "SWE-van_khoi-1229-a": {
+      "text": "In spring 1229, at age forty-five atop Vân Khởi Abbey, Cù Vân Đồ's footsteps read terrain ley-lines at a glance as talismans unfolded mid-stride. Awakening the Way of Bearings (Eight Bearings), he condensed an airy Golden Core as a True Disciple.",
+      "headline": "Cù Vân Đồ Forms a Cloud-Compass Golden Core at Vân Khởi Abbey"
+    },
+    "SWE-van_khoi-1229-b": {
+      "text": "In spring 1229 inside the ancient mist labyrinth near Cloud-Mother Mine, Cù Vân Đồ blinked clean across three layers of illusion ahead of Trình Vân Phiến, awakening the Way of Bearings (Blink Step) into Core Formation.",
+      "headline": "Blink Step Breaks the Cloud-Mother Mist Labyrinth"
+    },
+    "SWE-van_khoi-1229-c": {
+      "text": "In spring 1229, completing his first continental cloud-vein atlas under Kha Thủy Cùng, Cù Vân Đồ awakened the Way of Bearings (Fixed Axis) and attained Core Formation.",
+      "headline": "Cù Vân Đồ Reaches Core Formation at Vân Khởi Abbey"
+    },
+    "SWE-free-1230-ndd-a": {
+      "text": "In autumn 1230, at age forty-six on the night ferry piers of Thủy Khẩu Village, Ninh Dạ Đăng's dark flame exposed hidden river ambushes while sheltering weary travelers intact. Awakening the Way of the Heart-Lamp (Clutch Lantern Ward), she condensed an Umbral-Lantern Golden Core.",
+      "headline": "Ninh Dạ Đăng Condenses an Umbral-Lantern Golden Core"
+    },
+    "SWE-free-1230-ndd-b": {
+      "text": "In autumn 1230 near Thiều Âm Market's river landing, Ninh Dạ Đăng inverted her lantern glare to lay bare Đoan Mộc Thính's blockade plot in full view of the guild piers, awakening the Way of the Heart-Lamp (Lantern Radiance) into Core Formation.",
+      "headline": "Shadow Lantern Radiance Unmasks Đoan Mộc Thính"
+    },
+    "SWE-free-1230-ndd-c": {
+      "text": "In autumn 1230, after decades tending river crossings beside Yến Hồi Độ, Ninh Dạ Đăng awakened the Way of the Heart-Lamp (Bright Inner Lamp) and reached Core Formation along the eastern waters.",
+      "headline": "Ninh Dạ Đăng Attains Core Formation on the Night Ferry"
+    },
+    "SWE-arc-1231-stele-a": {
+      "text": "In autumn 1231, ancient sword steles spanning Ngư Ca River and Kinh Trập Mountains resonated simultaneously in autumn rain. Triệu Xích Hà and Tiêu Lạc Anh steadied the western steel pulse with sunset sword intent while Hàn Truy Phong held the frontier line, and Thẩm Tịch Vũ joined Chương Vũ Cầm to catch the stele echoes in parasol-and-rain harmonies — turning an ominous tremor into a lasting western accord between Lạc Hà and Thính Vũ.",
+      "headline": "Western Sword-Rain Stele Resonance: Lạc Hà and Thính Vũ Harmonize"
+    },
+    "SWE-arc-1231-stele-b": {
+      "text": "In autumn 1231, as ancient western steles sang through storm clouds, Chương Vũ Cầm and Thẩm Tịch Vũ raised an acoustic rain-needle perimeter across Kinh Trập Mountains to stop Lạc Hà sword-masters from claiming the resonance alone, sparking fierce cross-sect trials beside Tiêu Lạc Anh and Hàn Truy Phong.",
+      "headline": "Western Sword-Rain Stele Resonance: Needles Measure Sunset Steel"
+    },
+    "SWE-arc-1231-stele-c": {
+      "text": "In autumn 1231, ancient sword steles linking Lạc Hà Sect and Thính Vũ Hall resonated through three nights of autumn rain. Triệu Xích Hà, Hàn Truy Phong, and Tiêu Lạc Anh worked alongside Thẩm Tịch Vũ and Chương Vũ Cầm to record the archaic sword-traces before the echo faded.",
+      "headline": "Western Sword-Rain Stele Resonance Echoes Across Lạc Hà and Thính Vũ"
+    },
+    "SWE-arc-1236-bloom-a": {
+      "text": "In spring 1236, ancient spirit veins linking the Deep Sea of Pines, Thanh Loan Ridge, and Thải Chi Valley burst into simultaneous bloom. Hứa Thanh Đào and Đỗ Thanh Tiêu guided pure spring essence into the long-scarred pine roots while Sầm Mạn Đằng wove living emerald vines and Diệp Sương Ngải loosed frost-moths to pollinate every blossom, healing the eastern forest veins.",
+      "headline": "Eastern Spirit-Vein Bloom: Ancient Herb Valleys Reawaken Together"
+    },
+    "SWE-arc-1236-bloom-b": {
+      "text": "In spring 1236, during a once-in-a-century spirit-vein bloom across the eastern ranges, Sầm Mạn Đằng rallied mountain beast herds to shield Thanh Loan Ridge and Thải Chi Valley from poachers, allowing Hứa Thanh Đào, Đỗ Thanh Tiêu, and Diệp Sương Ngải to harvest rare seeds intact.",
+      "headline": "Eastern Spirit-Vein Bloom: Forest Beasts Guard the Century Blossom"
+    },
+    "SWE-arc-1236-bloom-c": {
+      "text": "In spring 1236, eastern spirit veins burst into three weeks of rare bloom. Grand Elder Hứa Thanh Đào met True Disciples Đỗ Thanh Tiêu, Sầm Mạn Đằng, and Diệp Sương Ngải where the three eastern valleys touch to balance the surging Wood Qi and exchange herbcraft.",
+      "headline": "Eastern Ancient Herb Valley and Spirit-Vein Bloom of 1236"
+    },
+    "SWE-arc-1242-eclipse-a": {
+      "text": "In winter 1242, the Night of the Solar Eclipse cast noon darkness across the continent, stirring restless shadows along every border pass. At Thiên Xu Sect, Từ Nhật Minh opened Bắc Thần Hall's great array alongside Vệ Tinh Hàn's starlight sword-lines while Thẩm Chiếu Ảnh balanced the corona rim at the center and Ninh Dạ Đăng lit shadow-lantern relays across the river plains to guide travelers safely through the omen.",
+      "headline": "Night of the Solar Eclipse: Bắc Thần Hall Holds Balance Across the Realm"
+    },
+    "SWE-arc-1242-eclipse-b": {
+      "text": "In winter 1242, when the Solar Eclipse plunged midday skies into darkness, Ninh Dạ Đăng's ferry network lit hundreds of guiding lanterns across the central plains in silent concert with the Dipper arrays held atop Thiên Xu Sect by Từ Nhật Minh, Vệ Tinh Hàn, and Thẩm Chiếu Ảnh.",
+      "headline": "Night of the Solar Eclipse: Shadow Lanterns Guard the Darkened Plains"
+    },
+    "SWE-arc-1242-eclipse-c": {
+      "text": "In winter 1242, the continent fell beneath a two-watch Solar Eclipse Omen. Từ Nhật Minh, Vệ Tinh Hàn, and Thẩm Chiếu Ảnh held the Dipper arrays steady atop Thiên Xu Sect while unsected lantern-keeper Ninh Dạ Đăng guarded river crossings across the darkened plains.",
+      "headline": "Night of the Solar Eclipse Omen Centers on Thiên Xu Sect"
+    },
+    "SWE-arc-1246-tan-tu-a": {
+      "text": "In spring 1246, forty years after their own debut, the once-young prodigies now sat as senior arbiters at the third Ten-Directions Rising Stars Assembly in Thiên Quyền Market. Vương Kim Tri set the continental standard for tournament treasures, Cù Vân Đồ mapped the new arena arrays, and Thẩm Chiếu Ảnh joined Khương Trực Kiếm in passing the ceremonial sword-tally to a fresh generation of youths.",
+      "headline": "Third Ten-Directions Rising Stars Assembly: Passing the Torch"
+    },
+    "SWE-arc-1246-tan-tu-b": {
+      "text": "In spring 1246 at Thiên Quyền Market, Cù Vân Đồ presented his completed continental cloud-vein atlas to the young competitors of the third Rising Stars Assembly, standing alongside Vương Kim Tri and Đỗ Thanh Tiêu to pass the torch cleanly to the next era.",
+      "headline": "Third Ten-Directions Rising Stars Assembly: Cloud-Charts Guide New Youths"
+    },
+    "SWE-arc-1246-tan-tu-c": {
+      "text": "In spring 1246, the third Ten-Directions Rising Stars Assembly concluded at Thiên Quyền Market as the 1180s generation formally stepped back into mentor seats to pass the torch to new contenders.",
+      "headline": "Third Ten-Directions Rising Stars Assembly: Passing the Torch"
+    },
+    "SWE-arc-1258-na-north-a": {
+      "text": "In winter 1258, high on starlit Ice Wall Cliff at age seventy-four, Bạch Ngưng Lộ ascended to Nascent Soul majesty as seven crystal dew-spheres orbited her shoulders — each sealing a living spark of golden warmth intact inside clear glacier ice. Before Đinh Phá Sơn, Dư Nguyệt Giám, and Tần Tuyết Cầm, she forged the Living Rime Covenant to preserve fragile northern spirit veins rather than freezing them dead.",
+      "headline": "Bạch Ngưng Lộ Ascends to Nascent Soul: The Living Rime Covenant"
+    },
+    "SWE-arc-1258-na-north-b": {
+      "text": "In winter 1258, thunder shook Ice Wall Cliff as Bạch Ngưng Lộ clove the tribulation clouds with absolute frost to claim Nascent Soul Elderhood. Even unsected titan Đinh Phá Sơn looked up from the northern ridges in awe of Băng Tâm Các's unyielding glacier sovereign.",
+      "headline": "Bạch Ngưng Lộ Ascends to Nascent Soul in Unyielding Glacier Stillness"
+    },
+    "SWE-arc-1258-na-north-c": {
+      "text": "In winter 1258, Bạch Ngưng Lộ returned atop Ice Wall Cliff to pass her Nascent Soul tribulation before Dư Nguyệt Giám and Đinh Phá Sơn, marking the 1180s generation's ascent into the continent's highest rank.",
+      "headline": "Bạch Ngưng Lộ Ascends to Nascent Soul Atop Ice Wall Cliff"
+    },
+    "SWE-arc-1268-na-pivot-a": {
+      "text": "In spring 1268, at age eighty-four atop Thiên Xu Sect's star-vault terrace, Thẩm Chiếu Ảnh parted a living eclipse halo between raised hands to ascend as Nascent Soul Eclipse Arbiter of the Pivot without retreating into cold seclusion. That same spring, Triệu Xích Hà, Đinh Phá Sơn, Ninh Dạ Đăng, and Bạch Ngưng Lộ converged beneath the Dipper stars — crowning six decades of growth as a new Nascent Soul era took shape.",
+      "headline": "Thẩm Chiếu Ảnh Ascends to Nascent Soul: Grand Convergence of the Pivot"
+    },
+    "SWE-arc-1268-na-pivot-b": {
+      "text": "In spring 1268 at Thiên Xu Sect, Thẩm Chiếu Ảnh drew tribulation lightning straight into her obsidian eclipse disc to claim Nascent Soul Elderhood, watched from below by Triệu Xích Hà, Đinh Phá Sơn, and Ninh Dạ Đăng as a formidable new authority took the Pivot.",
+      "headline": "Thẩm Chiếu Ảnh Ascends to Nascent Soul Beneath the Darkened Crown"
+    },
+    "SWE-arc-1268-na-pivot-c": {
+      "text": "In spring 1268, Thẩm Chiếu Ảnh passed her Nascent Soul tribulation atop Thiên Xu Sect's star terrace. Peers of the same generation — Triệu Xích Hà, Đinh Phá Sơn, and Ninh Dạ Đăng — sent congratulations as the continent entered the era of a newly matured generation.",
+      "headline": "Thẩm Chiếu Ảnh Ascends to Nascent Soul at Thiên Xu Sect"
+    }
+  }
+}

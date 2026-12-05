@@ -214,9 +214,12 @@ func test_lifetime_2000_year_tier_mix_and_lasting_gain_cap_ac_qs_139() -> void:
 	var boons_granted: int = 0
 	var total_offers: int = 1000   # 2,000 years * 4 seasons/yr / 8 seasons per offer
 
+	# Use a cast-count-independent actor salt so adding authored cast in world_history.json
+	# does not shift the fixed binomial(1000, 0.02) sample into a random tail.
+	const PROBE_ACTOR_ID := "p_ac_qs_139"
 	for idx in range(total_offers):
 		var season_idx: int = idx * 8
-		var r: RandomNumberGenerator = _QuestGenerator.offer_rng(8102, s.player.id, season_idx, 0, "life_139")
+		var r: RandomNumberGenerator = _QuestGenerator.offer_rng(8102, PROBE_ACTOR_ID, season_idx, 0, "life_139")
 		var tier: String = _QuestGenerator.draw_tier(s.gd, r, s.player.realm_index, ["errand", "ordinary", "major", "legendary"], "person")
 		counts[tier] = int(counts.get(tier, 0)) + 1
 
