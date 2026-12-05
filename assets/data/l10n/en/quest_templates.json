@@ -590,7 +590,7 @@
           ]
         },
         {
-          "title": "Return the signed contract",
+          "title": "Return the signed contract to {place}",
           "text": [
             "Bring the sealed agreement back to {offerer} at {place}."
           ]

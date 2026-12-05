@@ -308,7 +308,7 @@
       ],
       "stages": [
         {
-          "title": "Nhận bản vẽ luyện khí",
+          "title": "Nhận bản vẽ luyện bảo",
           "text": [
             "Xem kỹ thông số và thuộc tính mà {offerer} cần."
           ]
@@ -316,7 +316,7 @@
         {
           "title": "Rèn pháp khí",
           "text": [
-            "Tụ hỏa luyện khí cho đến khi linh văn thành hình."
+            "Tụ hỏa luyện bảo cho đến khi linh văn thành hình."
           ]
         },
         {
@@ -1777,7 +1777,7 @@
       ]
     },
     "qt_a6_08_beast_migration_watch": {
-      "name": "Hộ tống bầy linh thú di cư qua thung lũng phàm nhân",
+      "name": "Hộ tống bầy linh thú di cư qua thung lũng phàm nhân gần {target_place}",
       "stake_text": "Mùa Vạn Thú Triều Thánh sắp đi ngang đồng ruộng phàm nhân gần {target_place}, dễ gây dẫm nát mùa màng và xung đột.",
       "offer_text": [
         "{offerer} ủy thác ngươi lập phù dẫn hướng và canh giữ hành lang an toàn suốt mùa di cư ở {target_place}."
@@ -1843,7 +1843,7 @@
       ]
     },
     "qt_a6_10_war_prisoner_exchange": {
-      "name": "Làm trung gian trao đổi tù binh giữa hai chiến tuyến",
+      "name": "Làm trung gian trao đổi tù binh giữa hai chiến tuyến tại {target_place}",
       "stake_text": "Sau đợt giao tranh quanh {place}, hai bên đều giữ tù binh nhưng chẳng ai chịu bước trước ra bàn đàm phán.",
       "offer_text": [
         "{offerer} trao ngươi tín phù trung lập để thu xếp cuộc trao trả tù binh kín đáo tại {target_place}."

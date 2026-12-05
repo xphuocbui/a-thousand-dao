@@ -909,7 +909,7 @@
     },
     "st_dao_awaken_bao_te_hai": {
       "title": "Four-Hundred-Year Chart and Unmapped Reefs",
-      "text": "Far out on the deep blue waters beyond {place}, Diêm Hải Tảo has finally unrolled his father's four-hundred-year-old Southern Sea chart. Ever since 1190, when he built three deep-keeled, copper-sheathed hulls for Kim Vạn Lý, stubborn shipwright {other} guessed the chart's secret yet kept quiet just so he could take the tiller himself — sailing the first Yên Ba ship to reach the southern archipelago and return since the Cô Phàm disaster of 705. As roaring reefs loom ahead of the prow, every timber shaped by his blood and sweat falls into rhythm with the vast sea.",
+      "text": "Far out on the deep blue waters beyond {place}, Diêm Hải Tảo has finally unrolled her father's four-hundred-year-old Southern Sea chart. Ever since 1190, when he built three deep-keeled, copper-sheathed hulls for Kim Vạn Lý, stubborn shipwright {other} guessed the chart's secret yet kept quiet just so he could take the tiller himself — sailing the first Yên Ba ship to reach the southern archipelago and return since the Cô Phàm disaster of 705. As roaring reefs loom ahead of the prow, every timber shaped by his blood and sweat falls into rhythm with the vast sea.",
       "log": "{root} watched {other} steer the copper-sheathed vessel across the reefs off {place}."
     },
     "st_dao_awaken_ho_te_xuyen": {
@@ -1575,7 +1575,7 @@
     },
     "st_ov_txh_2": {
       "title": "Cliffside Duel at Sunset",
-      "text": "At blazing dusk on the wind-scoured cliff of {place}, rival Hình Lạc Nhạn and counting-house clerks watch with folded arms while senior brother Tô Mộ Vân looks on quietly from the bridge rail and Hàn Truy Phong plants his wind-spear at the precipice. {other} draws into the Seventh Dusk-Sword Stance, yet excess Fire-Metal flare erupts like an untamed rain of blades, threatening to blow her balance right over the drop.",
+      "text": "At blazing dusk on the wind-scoured cliff of {place}, rival Hình Lạc Nhạn and counting-house clerks watch with folded arms while senior sister Tô Mộ Vân looks on quietly from the bridge rail and Hàn Truy Phong plants his wind-spear at the precipice. {other} draws into the Seventh Dusk-Sword Stance, yet excess Fire-Metal flare erupts like an untamed rain of blades, threatening to blow her balance right over the drop.",
       "log": "{root} stepped into {other}'s blazing cliffside trial at {place}.",
       "choices": [
         {
@@ -2069,7 +2069,7 @@
         {
           "label": "[Central Golden Age] Quote the new assay register to expose the fake deed",
           "success": {
-            "text": "From the lantern-lit gallery of Vật Hoa Thị, you recite the updated assay numbers issued during the Central Golden Age—proving Tiền Ngũ Phân's red-gold mine deed carries a seal retired last season. The colluding brokers fall silent before they can shout down the floor; Pavilion Head Phan Vật Hoa folds his fan with an approving nod while {other} lifts her gold-ink brush in gratitude."
+            "text": "From the lantern-lit gallery of Vật Hoa Thị, you recite the updated assay numbers issued during the Central Golden Age—proving Tiền Ngũ Phân's red-gold mine deed carries a seal retired last season. The colluding brokers fall silent before they can shout down the floor; Pavilion Head Phan Vật Hoa folds her fan with an approving nod while {other} lifts her gold-ink brush in gratitude."
           }
         }
       ]
@@ -3615,7 +3615,7 @@
     },
     "st_h2_tcl_2": {
       "title": "Tang Kế Ti's Ledger Audit",
-      "text": "Next morning inside Vermilion Pavilion at {place}, Nest Array Elder Tang Kế Ti seals the fire-silk vault without warning. With conservative elders already scrutinizing North-South frost-jade shipments linking Tần Tuyết Cầm's Băng Tâm Các to the volcanic kilns, he accuses {other} of siphoning phoenix-silk commissions to repair Ngô Đồng Đình's old bells—the exact discrepancy Hall of Trust Elder Vưu Cẩm Thư once quietly balanced. First Elder Vu Ngô Đồng and Rites Elder Liên Thiều Nghi listen in silence while rival Thích Hồng Linh folds her arms. {other} looks straight to you, the one witness who knows how those ancient bells just saved the Nest Array.",
+      "text": "Next morning inside Vermilion Pavilion at {place}, Nest Array Elder Tang Kế Ti seals the fire-silk vault without warning. With conservative elders already scrutinizing North-South frost-jade shipments linking Tần Tuyết Cầm's Băng Tâm Các to the volcanic kilns, she accuses {other} of siphoning phoenix-silk commissions to repair Ngô Đồng Đình's old bells—the exact discrepancy Hall of Trust Elder Vưu Cẩm Thư once quietly balanced. First Elder Vu Ngô Đồng and Rites Elder Liên Thiều Nghi listen in silence while rival Thích Hồng Linh folds her arms. {other} looks straight to you, the one witness who knows how those ancient bells just saved the Nest Array.",
       "log": "{root} stood beside {other} during Tang Kế Ti's audit at {place}.",
       "choices": [
         {
@@ -5512,7 +5512,7 @@
     },
     "st_s2_cvc_2": {
       "title": "Seven Water-Needles Over the Zither",
-      "text": "Inside the cedar-scented sealed study of {place}, Đàm Vãn Chung's listeners have finally tracked down an old Nhiếp Vô Thanh dossier tied to the Pingye merchant family — nursing the same suspicion he carried twenty years ago under Echo Hall's eaves. Out beneath the rain-slick stone bridge, a surviving witness of that household is seconds from being exposed by acoustic probes. Poising slender fingers above her seven zither strings where the old bamboo needle-tube still hides beneath the bridge, {other} looks to you to mask or sever the eavesdropping line.",
+      "text": "Inside the cedar-scented sealed study of {place}, Đàm Vãn Chung's listeners have finally tracked down an old Nhiếp Vô Thanh dossier tied to the Pingye merchant family — nursing the same suspicion she carried twenty years ago under Echo Hall's eaves. Out beneath the rain-slick stone bridge, a surviving witness of that household is seconds from being exposed by acoustic probes. Poising slender fingers above her seven zither strings where the old bamboo needle-tube still hides beneath the bridge, {other} looks to you to mask or sever the eavesdropping line.",
       "log": "{root} helped {other} protect the innocent witness from Đàm Vãn Chung inside Rain-Needle Court at {place}.",
       "choices": [
         {
@@ -5894,7 +5894,7 @@
     },
     "st_s2_vkt_3": {
       "title": "The Treasure Beyond Appraisal",
-      "text": "In the quiet back parlor of {place}, Clerk Ân Toán Châu sets down a steaming pot of jasmine tea and slips out the door just as he did twenty years ago. Fragrant steam curls beside Thiên Bảo Hall's gilded scales; on one brass pan {other} ({other_realm}) places her chipped eleven-year-old freedom tally, leaving the other bare. Laying down her abacus-brush hairpin, the amber mole beneath her left cheek warm in lamplight, she smiles softly: \"After pricing ten thousand wonders for Mistress Phan, tell me — is there one promise you will lay in that empty pan without bargaining a single stone?\"",
+      "text": "In the quiet back parlor of {place}, Clerk Ân Toán Châu sets down a steaming pot of jasmine tea and slips out the door just as she did twenty years ago. Fragrant steam curls beside Thiên Bảo Hall's gilded scales; on one brass pan {other} ({other_realm}) places her chipped eleven-year-old freedom tally, leaving the other bare. Laying down her abacus-brush hairpin, the amber mole beneath her left cheek warm in lamplight, she smiles softly: \"After pricing ten thousand wonders for Mistress Phan, tell me — is there one promise you will lay in that empty pan without bargaining a single stone?\"",
       "log": "{root} and {other} settled an unpriced promise beside jasmine tea and gilded scales at {place}.",
       "choices": [
         {
@@ -9859,7 +9859,7 @@
     },
     "st_ens_cp_2a": {
       "title": "Vigil in the Hall of Remembered Names",
-      "text": "As the deep spirit-vein settles beneath {place}'s summit hall, the six Core Formation and Nascent Soul pillars walk softly into the Hall of Remembered Names, where black slate records fifty years of fallen seniors, old rivals, and nameless ferrymen. Triệu Xích Hà lays a dried autumn maple leaf beneath a master's tablet, the brash edge of youth long tempered; Bạch Ngưng Lộ lights a warm frost-wick candle; Đỗ Thanh Tiêu breathes three slow notes on his jade flute; and Ninh Dạ Đăng pats her dented bronze lantern in silence. Beside {other} ({other_realm}), Tô Cẩm Loan folds her fan as all six wait for your vigil words before the Compact stele is carved.",
+      "text": "As the deep spirit-vein settles beneath {place}'s summit hall, the six Core Formation and Nascent Soul pillars walk softly into the Hall of Remembered Names, where black slate records fifty years of fallen seniors, old rivals, and nameless ferrymen. Triệu Xích Hà lays a dried autumn maple leaf beneath a master's tablet, the brash edge of youth long tempered; Bạch Ngưng Lộ lights a warm frost-wick candle; Đỗ Thanh Tiêu breathes three slow notes on her jade flute; and Ninh Dạ Đăng pats her dented bronze lantern in silence. Beside {other} ({other_realm}), Tô Cẩm Loan folds her fan as all six wait for your vigil words before the Compact stele is carved.",
       "log": "{root} and the six veteran pillars held a candlelit vigil in {place}'s Hall of Remembered Names.",
       "choices": [
         {

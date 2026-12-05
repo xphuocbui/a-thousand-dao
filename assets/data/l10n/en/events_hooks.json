@@ -1754,7 +1754,7 @@
       "log": "{root} attuned to the hushed waters of the Way of Deep Quietude at {place}."
     },
     "ev_dao_trial_tien_whip": {
-      "title": "Serpent Vines Coiling a Secret-Realm Pillar",
+      "title": "Serpent Vines Coiling a Secret-Domain Pillar",
       "text": "Deep inside the Secret Domain at {place}, violet vines lash out like living serpents, curling around every drifting leaf to snare and yank it back in a blink. That supple yet inescapable arc embodies the Way of the Spirit Whip.",
       "log": "{root} encountered serpent-like vines of the Way of the Spirit Whip in {place}."
     },
@@ -7053,7 +7053,7 @@
           }
         },
         {
-          "label": "Contest the prime resonance stone in a duel (Bold)",
+          "label": "Contest the prime resonance stone in a duel (Physique)",
           "success": {
             "text": "Claiming the prime stone, you unearth a keen relic blade beneath the bitter glare of rival swordsmen."
           },

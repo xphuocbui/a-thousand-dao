@@ -1150,7 +1150,7 @@
     },
     "ev_dao_trial_dinh_tripod": {
       "title": "Tam Túc Thanh Đồng Đỉnh giữa điện cổ",
-      "text": "Giữa sân đá nứt nẻ tại {place}, một chiếc đỉnh đồng ba chân cao quá đầu người đứng sừng sững không nghiêng lệch. Trên thân đỉnh khắc đồ hình sơn nhạc và dấu tro tàn của ngọn lửa luyện khí xa xưa.",
+      "text": "Giữa sân đá nứt nẻ tại {place}, một chiếc đỉnh đồng ba chân cao quá đầu người đứng sừng sững không nghiêng lệch. Trên thân đỉnh khắc đồ hình sơn nhạc và dấu tro tàn của ngọn lửa luyện bảo xa xưa.",
       "log": "{root} chiêm ngưỡng cổ đỉnh của Đỉnh Đạo tại {place}."
     },
     "ev_dao_trial_do_the": {
@@ -2026,7 +2026,7 @@
         {
           "label": "Ngồi bên rìa khe điều hòa thủy hỏa trong kinh mạch (Đạo tâm)",
           "success": {
-            "text": "Làn sương ấm lạnh tuần hoàn qua đan điền giúp tâm cảnh lắng trong và tu vi tiến thêm một bước."
+            "text": "Làn sương ấm lạnh tuần hoàn qua kinh mạch giúp tâm cảnh lắng trong và tu vi tiến thêm một bước."
           },
           "failure": {
             "text": "Gió tuyết tạt ngang làm nhịp thở đứt quãng, ngươi đành thu công sớm."
@@ -2452,7 +2452,7 @@
           }
         },
         {
-          "label": "Mua nhựa thông luyện khí ở tiệm thuốc về cùng gắn (Ngộ tính)",
+          "label": "Mua nhựa thông luyện bảo ở tiệm thuốc về cùng gắn (Ngộ tính)",
           "success": {
             "text": "Nhựa ấm gắn chặt phần chuôi ngọc; tiện tay {other} còn tặng lại ngươi một đạo Thanh Tâm Phù mới vẽ."
           },
@@ -4616,7 +4616,7 @@
           }
         },
         {
-          "label": "Lặn vào ngách đá thu tinh tro phượng luyện khí (Thần hồn)",
+          "label": "Lặn vào ngách đá thu tinh tro phượng luyện bảo (Thần hồn)",
           "success": {
             "text": "Ngươi vớt được nhúm tro lửa ngưng kết và giác ngộ thêm chút đạo ý hỏa diễm."
           },
@@ -4680,7 +4680,7 @@
         {
           "label": "Thu lấy mảnh ngọc âm hàn rơi bên chân bia (Thần hồn)",
           "success": {
-            "text": "Mảnh ngọc cổ còn lưu nguyên linh chất âm hàn, rất hợp để luyện khí."
+            "text": "Mảnh ngọc cổ còn lưu nguyên linh chất âm hàn, rất hợp để luyện bảo."
           },
           "failure": {
             "text": "Mảnh ngọc hóa bụi ngay khi vừa chạm tay, còn làm sụp thêm mô đất cổ."
@@ -4802,7 +4802,7 @@
           }
         },
         {
-          "label": "Đốn nhanh phần lõi gỗ biến dị đem bán cho xưởng luyện khí (Căn cốt)",
+          "label": "Đốn nhanh phần lõi gỗ biến dị đem bán cho xưởng luyện bảo (Căn cốt)",
           "success": {
             "text": "Ngươi xẻ được đoạn linh mộc cứng như sắt và bán lại với giá cao."
           },
@@ -6147,7 +6147,7 @@
     },
     "ev_a5_geo_10": {
       "title": "Hội Chợ Thảo Dược Phương Đông – Lò Luyện Nam Cương",
-      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện khí sư nam cương đang so kè công thức mới.",
+      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện bảo sư nam cương đang so kè công thức mới.",
       "log": "{root} dự hội giao thương thảo dược – đan lò tại {place}.",
       "choices": [
         {
@@ -6519,7 +6519,7 @@
         {
           "label": "Lập đàn dẫn thủy khí ngưng sương xuống ruộng khô (Thần hồn)",
           "success": {
-            "text": "Mây mỏng tụ lại đổ xuống trận mưa dịu mát, thấm ướt đất nứt và lắng dịu tâm ma."
+            "text": "Mây mỏng tụ lại đổ xuống trận mưa dịu mát, thấm ướt đất nứt và khơi lại linh mạch khô cằn."
           },
           "failure": {
             "text": "Chỉ gom được lớp sương mỏng ban mai, nhưng bà con vẫn cảm kích tấm lòng ngươi."
@@ -7053,7 +7053,7 @@
           }
         },
         {
-          "label": "Đạp đá giành vị trí tâm điểm kiếm âm với đối thủ (Can đảm)",
+          "label": "Đạp đá giành vị trí tâm điểm kiếm âm với đối thủ (Căn cốt)",
           "success": {
             "text": "Đoạt được phiến đá đầu nguồn, ngươi rút ra thanh cổ kiếm gỉ nhưng sắc bén giữa ánh nhìn hằn học của đối phương."
           },
@@ -7391,7 +7391,7 @@
             "text": "Lời chỉ điểm chuẩn xác giúp mẻ thuốc hóa thanh trong vắt; vị lão dược sư biếu ngươi viên Thanh Độc Đan và giúp tẩy bớt đan độc trong người."
           },
           "failure": {
-            "text": "Hơi khói nồng làm ngươi hơi sặc mùi thuốc, song vẫn thu được chút kinh nghiệm phối dược."
+            "text": "Hơi khói đắng làm ngươi sặc mùi thuốc, để lại chút đan độc trong người."
           }
         },
         {

@@ -1055,7 +1055,7 @@
     "han_truy_phong": {
       "greet": {
         "first_meeting": [
-          "Ha ha, gió ải tây thổi bay cả mũ mà {you} vẫn đứng vững thế kia! {self} là Hàn Truy Phong ở Cựu Hà Viện—có chuyến hộ tống nào khó cứ gọi {self} một tiếng!"
+          "Ha ha, gió ải tây thổi bay cả mũ mà {you} vẫn đứng vững thế kia! {self} là Hàn Truy Phong ở Cựu Hà Viện—có chuyến hộ tống nào khó rời {place} cứ gọi {self} một tiếng!"
         ],
         "accept": [
           "Món nợ thương đội của anh trai {self}, {self} sẽ trả sạch không thiếu một đồng xu nào! Hôm nay gặp {you} ở {place}, để {self} mời {you} một chén rượu mạnh lấy hên nhé?",
@@ -1371,7 +1371,7 @@
       "news": {
         "accept": [
           "Tay môi giới từ Thạch Kiều Thành sáng nay ghé chân núi trao đổi hàng có kể: {rumour}. Giá linh thảo ngoài chợ sắp biến động nữa rồi.",
-          "{vocative_lead}trên vườn dược ngoại môn lúc {self} tưới nước, mấy người chuyển phân bón có nhắc tới: {rumour}. {you} liệu đường tính toán sớm đi nhé."
+          "{vocative_lead}trên vườn dược ngoại môn lúc {self} tưới nước, mấy người chuyển phân bón đi ngang {place} có nhắc tới: {rumour}. {you} liệu đường tính toán sớm đi nhé."
         ]
       }
     },
@@ -5911,7 +5911,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}đệ tử Dược Đường đều quý {you} lây từ {target}—mỗi lần {you} tới chơi, đệ ấy lại thổi sáo trúc êm hẳn khiến lửa lò chẳng dám bùng bậy."
+      "text": "{vocative_lead}đệ tử Dược Đường đều quý {you} lây từ {target}—mỗi lần {you} tới chơi, muội ấy lại thổi sáo trúc êm hẳn khiến lửa lò chẳng dám bùng bậy."
     },
     {
       "id": "bl_19_ninh_da_dang_friend",
@@ -6641,7 +6641,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}ngựa đuổi mây của {target} trưởng lão phi nhanh nhất cả thảo nguyên Mục Vân Trang, xưa nay chẳng ai theo kịp dây cương—chỉ có đạo lữ là {you} mới chạy sóng đôi được với người!"
+      "text": "{vocative_lead}ngựa đuổi mây của {target} sư tỷ phi nhanh nhất cả thảo nguyên Mục Vân Trang, xưa nay chẳng ai theo kịp dây cương—chỉ có đạo lữ là {you} mới chạy sóng đôi được với tỷ ấy!"
     },
     {
       "id": "bl_60_mac_tam_phong_rival",
@@ -7489,7 +7489,7 @@
       "story_id": "story_ens_century_promise",
       "requires_flags": [],
       "forbidden_flags": [],
-      "text": "bên bàn cân công bằng của Chân Kim Các ở Song Kiều, các lão luyện khí kháo nhau bậc tiền bối nhiều tông sắp tụ hội khắc bia đá cho một tân ước trăm năm"
+      "text": "bên bàn cân công bằng của Chân Kim Các ở Song Kiều, các lão luyện bảo kháo nhau bậc tiền bối nhiều tông sắp tụ hội khắc bia đá cho một tân ước trăm năm"
     },
     {
       "id": "rr_a6_r15_02",

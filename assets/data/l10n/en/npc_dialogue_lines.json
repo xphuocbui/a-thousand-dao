@@ -1557,7 +1557,7 @@
         ],
         "accept": [
           "Ancient glacier seals shield our shrine, yet frost must never freeze compassion for cold-jade miners. {vocative_lead}take this cup of warm ginger tea against the chill.",
-          "Though elders keep formal distance along the ridge toward Tầm Kiếm Đường, quiet hands still leave whetstones and salves for winter rescues. Meeting you today is welcome warmth."
+          "Though elders keep formal distance along the ridge toward Tầm Kiếm Đường, quiet hands still leave whetstones and salves for winter rescues. Meeting you at {place} today is welcome warmth."
         ]
       },
       "news": {
@@ -2955,7 +2955,7 @@
       "sect_keys": [],
       "region_ids": [],
       "tones": [],
-      "text": "{vocative_lead}Thẩm Chiếu Ảnh of Thiên Xu Sect has condensed a dual light-and-shade Golden Core; the whole realm wonders how those eclipse-mirror hands will weigh future compacts."
+      "text": "{vocative_lead}Thẩm Chiếu Ảnh of Thiên Xu Sect has attained a dual light-and-shade Core Formation; the whole realm wonders how those eclipse-mirror hands will weigh future compacts."
     },
     {
       "id": "wfl_20_lht_crimson_duel",
@@ -4926,7 +4926,7 @@
         16
       ],
       "tones": [],
-      "text": "{vocative_lead}ever since the 1219 Grand Arts & Dao-Music Convocation at Sounding Zither Peak, people across {place} learned that one well-played zither air can mend what blades never could."
+      "text": "{vocative_lead}ever since the 1219 Grand Arts & Dao-Music Convocation at Sounding Zither Peak, people of the Dao learned that one well-played zither air can mend what blades never could."
     },
     {
       "id": "wfl_110_phen_06_apothecary_crusade",
@@ -5921,7 +5921,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}everyone at the Pill Room likes you for {target}'s sake—whenever you visit, his bamboo flute calms down and even the furnace flames behave."
+      "text": "{vocative_lead}everyone at the Pill Room likes you for {target}'s sake—whenever you visit, her bamboo flute calms down and even the furnace flames behave."
     },
     {
       "id": "bl_19_ninh_da_dang_friend",
@@ -6651,7 +6651,7 @@
       "results": [
         "accept"
       ],
-      "text": "{vocative_lead}elder {target}'s cloud-maned steeds outrun every wind across Mục Vân Trang—never before has anyone kept pace beside her on open grass until you became her Dao Companion!"
+      "text": "{vocative_lead}{target}'s cloud-maned steeds outrun every wind across Mục Vân Trang—never before has anyone kept pace beside her on open grass until you became her Dao Companion!"
     },
     {
       "id": "bl_60_mac_tam_phong_rival",
