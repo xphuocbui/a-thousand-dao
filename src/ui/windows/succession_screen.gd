@@ -23,17 +23,19 @@ const DEFAULT_BASE_PERKS := 3
 const DEFAULT_TOTAL_PERKS := 8
 const UNAFFORDABLE_ALPHA := 0.55
 
-var _selected_kind: String = ""          # "heir" | "rebirth_origin" | "rebirth_lineage_sect" | "rebirth_lineage_clan"
-var _selected_id: String = ""            # heir_id or origin_id
+var _selected_kind: String = ""  # "heir" | "rebirth_origin" | "rebirth_lineage_sect" | "rebirth_lineage_clan"
+var _selected_id: String = ""  # heir_id or origin_id
 var _rebirth_name: String = "Tái Sinh"
 var _rebirth_gender: String = "male"
 var _rebirth_birth_mode: String = "thien_dinh"
 var _perk_extra: int = 0
 var _armed_end: bool = false
 
+
 ## Window kind identifier for FullScreenHost routing (`"succession"`).
 func kind() -> String:
 	return "succession"
+
 
 ## Refreshes localized succession headers, heir cards, and rebirth controls in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -42,33 +44,41 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Localized title for the Continue-mode Succession screen.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.succession.succession_luan_hoi_ke_thua")
+
 
 ## Preferred parchment column width (`900` compact, `1440` widescreen).
 func column_width() -> int:
 	return 900 if compact else 1440
 
+
 ## The active choice kind ("heir", "rebirth_origin", "rebirth_lineage_sect", "rebirth_lineage_clan", or "").
 func selected_kind() -> String:
 	return _selected_kind
+
 
 ## The active heir id or origin id ("" for lineage or no selection).
 func selected_id() -> String:
 	return _selected_id
 
+
 ## Total karma available at this succession (earned + carried).
 func karma_total() -> int:
 	return maxi(0, int(view.get("karma", 0)))
+
 
 ## Karma earned by the life that just ended.
 func karma_earned() -> int:
 	return maxi(0, int(view.get("karma_earned", 0)))
 
+
 ## Karma carried over from earlier successions of this playthrough.
 func karma_carried() -> int:
 	return maxi(0, karma_total() - karma_earned())
+
 
 ## Base karma cost of the currently selected heir or lineage option (0 for free origin / Luyện Khí heir).
 func base_cost() -> int:
@@ -79,12 +89,14 @@ func base_cost() -> int:
 		return maxi(0, int(Dictionary(view.get("lineage", {})).get("cost", 3)))
 	return 0
 
+
 ## Effective birth mode of the selected successor (Rule 5: heir keeps dead life's mode; reborn chooses it).
 func effective_birth_mode() -> String:
 	if _selected_kind == "heir":
 		var bm: String = str(view.get("birth_mode", "thien_dinh"))
 		return bm if bm != "" else "thien_dinh"
 	return _rebirth_birth_mode
+
 
 ## Unheld destiny perk count for the currently selected successor.
 func current_unheld_perks() -> int:
@@ -99,6 +111,7 @@ func current_unheld_perks() -> int:
 		return maxi(0, int(view.unheld_perks))
 	return maxi(0, total_p)
 
+
 ## Maximum valid `perk_extra` for the current selection (Formula B, AC-CK-09, AC-CK-17).
 func max_perk_extra() -> int:
 	if effective_birth_mode() != "thien_dinh":
@@ -108,13 +121,16 @@ func max_perk_extra() -> int:
 	var cap_pool: int = maxi(0, current_unheld_perks() - DEFAULT_BASE_PERKS)
 	return maxi(0, mini(mini(cap_data, cap_karma), cap_pool))
 
+
 ## Current selected extra destiny perk options (`0..max_perk_extra()`).
 func perk_extra() -> int:
 	return clampi(_perk_extra, 0, max_perk_extra())
 
+
 ## Total karma cost of the current selection (`base_cost() + perk_extra()`).
 func total_cost() -> int:
 	return base_cost() + perk_extra()
+
 
 ## Selects affordable heir [param heir_id]. Returns false if not found or unaffordable.
 func select_heir(heir_id: String) -> bool:
@@ -128,6 +144,7 @@ func select_heir(heir_id: String) -> bool:
 	_rebuild()
 	return true
 
+
 ## Selects a free rebirth origin [param origin_id]. Returns false if unknown.
 func select_rebirth_origin(origin_id: String) -> bool:
 	if not _has_origin(origin_id):
@@ -138,6 +155,7 @@ func select_rebirth_origin(origin_id: String) -> bool:
 	_perk_extra = clampi(_perk_extra, 0, max_perk_extra())
 	_rebuild()
 	return true
+
 
 ## Selects a paid lineage rebirth ([param lineage_kind] is `"sect"` or `"clan"`). Returns false if unavailable/unaffordable.
 func select_rebirth_lineage(lineage_kind: String) -> bool:
@@ -163,16 +181,19 @@ func select_rebirth_lineage(lineage_kind: String) -> bool:
 	_rebuild()
 	return true
 
+
 ## Sets extra destiny perk options clamped to `0..max_perk_extra()`.
 func set_perk_extra(n: int) -> void:
 	_perk_extra = clampi(n, 0, max_perk_extra())
 	_rebuild()
+
 
 ## Sets rebirth birth mode (`"thien_dinh"` or `"tu_dinh"`).
 func set_rebirth_birth_mode(mode: String) -> void:
 	_rebirth_birth_mode = "tu_dinh" if mode == "tu_dinh" else "thien_dinh"
 	_perk_extra = clampi(_perk_extra, 0, max_perk_extra())
 	_rebuild()
+
 
 ## Emits the selected heir or rebirth succession signal and [signal GameWindow.action_requested].
 func confirm_selection() -> bool:
@@ -210,6 +231,7 @@ func confirm_selection() -> bool:
 	action_requested.emit("succeed_rebirth", [ropts])
 	return true
 
+
 ## Cancels an armed "End this playthrough" confirm on Esc (FullScreenHost convention).
 func cancel_inline() -> bool:
 	if _armed_end:
@@ -217,6 +239,7 @@ func cancel_inline() -> bool:
 		_rebuild()
 		return true
 	return false
+
 
 ## Renders the succession screen from [param v], resetting stale selections when the payload changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
@@ -231,6 +254,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 			_rebirth_birth_mode = "thien_dinh"
 	super.show_view(v, section, is_locked)
 
+
 ## Resets selected heir/rebirth choices and rebirth form fields when switching sessions.
 func reset_session() -> void:
 	_selected_kind = ""
@@ -242,10 +266,12 @@ func reset_session() -> void:
 	_armed_end = false
 	super.reset_session()
 
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -268,23 +294,52 @@ func _build() -> void:
 	_build_perk_extra_section(g)
 	_build_action_bar()
 
+
 func _build_sticky_header() -> void:
 	var k_total: int = karma_total()
 	var k_earn: int = karma_earned()
 	var k_carry: int = karma_carried()
 	var spent: int = total_cost()
 	var rem: int = maxi(0, k_total - spent)
-	var kh := _UI.wlbl(header, _t("ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele", {"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}), 0, null, &"HeadingLabel", "KarmaSummary")
-	TooltipLayer.set_tip(kh, {"title": _t("ui.succession.karma_nghiep_duyen"), "fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}), "summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")})
+	var kh := _UI.wlbl(
+		header,
+		_t(
+			"ui.succession.karma_nghiep_duyen_d_earned_d_carried_d_sele",
+			{"p0": k_total, "p1": k_earn, "p2": k_carry, "p3": spent, "p4": rem}
+		),
+		0,
+		null,
+		&"HeadingLabel",
+		"KarmaSummary"
+	)
+	TooltipLayer.set_tip(
+		kh,
+		{
+			"title": _t("ui.succession.karma_nghiep_duyen"),
+			"fact": _t("ui.succession.total_earned_carried", {"p0": k_total, "p1": k_earn, "p2": k_carry}),
+			"summary": _t("ui.succession.karma_belongs_to_this_continue_playthrough_o")
+		}
+	)
+
 
 func _build_epitaph_and_karma(parent: Control, v: Dictionary) -> void:
 	var box: VBoxContainer = section_in(parent, "epitaph", _t("ui.succession.epitaph_scroll_bia_mo"))
 	box.get_parent().name = "EpitaphScroll"
 	var ep_text: String = str(v.get("epitaph", "")).strip_edges()
-	_UI.wlbl(box, ep_text if ep_text != "" else _t("ui.succession.a_cultivator_s_flame_dims_yet_the_world_reme"), 0, Illustrated.INK, &"", "EpitaphText")
+	_UI.wlbl(
+		box,
+		ep_text if ep_text != "" else _t("ui.succession.a_cultivator_s_flame_dims_yet_the_world_reme"),
+		0,
+		Illustrated.INK,
+		&"",
+		"EpitaphText"
+	)
+
 
 func _build_heirs_section(parent: Control, heirs: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "heirs", _t("ui.succession.heirs_ke_thua_candidates", {"p0": heirs.size()}))
+	var box: VBoxContainer = section_in(
+		parent, "heirs", _t("ui.succession.heirs_ke_thua_candidates", {"p0": heirs.size()})
+	)
 	box.get_parent().name = "HeirsPanel"
 	if heirs.is_empty():
 		var none := line(_t("ui.succession.no_living_children_or_disciples_are_eligible"), box)
@@ -310,7 +365,16 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		card.set_meta(&"heir_id", hid)
 		card.set_meta(&"affordable", affordable)
 		card.set_meta(&"heir_cost", cost)
-		card.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else (Illustrated.BRASS if affordable else Illustrated.BRASS_DIM), 3 if is_sel else (2 if affordable else 1), 8.0, 2))
+		card.add_theme_stylebox_override(
+			"panel",
+			Illustrated.box(
+				Illustrated.PAPER if is_sel else Illustrated.PAPER_TILE,
+				Illustrated.CINNABAR if is_sel else (Illustrated.BRASS if affordable else Illustrated.BRASS_DIM),
+				3 if is_sel else (2 if affordable else 1),
+				8.0,
+				2
+			)
+		)
 		if not affordable:
 			card.modulate = Color(0.78, 0.78, 0.78, UNAFFORDABLE_ALPHA)
 		var row_box := _UI.hbox(card, 10)
@@ -322,15 +386,63 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		var info := _UI.vbox(row_box, 2, "", true)
 		var head_row := _UI.hbox(info, 8)
 		_UI.wlbl(head_row, "%s (%s)" % [hname, rel], 0, null, &"HeadingLabel", "", true)
-		var cost_l := _UI.lbl(head_row, _t("ui.succession.free_0_karma") if cost == 0 else _t("ui.succession.cost_karma", {"p0": cost}), 0, Illustrated.CINNABAR if not affordable else Illustrated.GILT, false, &"RowLabel", "HeirCost_" + hid)
-		_UI.wlbl(info, _t("ui.succession.s_age_d_s_s", {"p0": realm_lbl, "p1": age_n, "p2": sect_name if sect_name != "" else _t("ui.succession.loose_cultivator"), "p3": place_name if place_name != "" else _t("ui.succession.unknown_place")}), 0, null, &"", "HeirDetails_" + hid)
+		var cost_l := _UI.lbl(
+			head_row,
+			_t("ui.succession.free_0_karma") if cost == 0 else _t("ui.succession.cost_karma", {"p0": cost}),
+			0,
+			Illustrated.CINNABAR if not affordable else Illustrated.GILT,
+			false,
+			&"RowLabel",
+			"HeirCost_" + hid
+		)
+		_UI.wlbl(
+			info,
+			_t(
+				"ui.succession.s_age_d_s_s",
+				{
+					"p0": realm_lbl,
+					"p1": age_n,
+					"p2": sect_name if sect_name != "" else _t("ui.succession.loose_cultivator"),
+					"p3": place_name if place_name != "" else _t("ui.succession.unknown_place")
+				}
+			),
+			0,
+			null,
+			&"",
+			"HeirDetails_" + hid
+		)
 		var ties_text: String = _format_notable_ties(Array(h.get("notable_ties", [])))
-		_UI.wlbl(info, _t("ui.succession.notable_ties", {"p0": (ties_text if ties_text != "" else _t("ui.auction.none"))}), 0, null, &"RowLabel", "HeirTies_" + hid)
+		_UI.wlbl(
+			info,
+			_t("ui.succession.notable_ties", {"p0": ties_text if ties_text != "" else _t("ui.auction.none")}),
+			0,
+			null,
+			&"RowLabel",
+			"HeirTies_" + hid
+		)
 		var held_p: Array = Array(h.get("perks", []))
 		if not held_p.is_empty() or h.has("unheld_perks"):
-			var unheld_h: int = int(h.get("unheld_perks", maxi(0, int(view.get("total_perks", DEFAULT_TOTAL_PERKS)) - held_p.size())))
-			_UI.wlbl(info, _t("ui.succession.destiny_perks_held_unheld_in_pool", {"p0": held_p.size(), "p1": unheld_h}), 0, null, &"RowLabel", "HeirPerks_" + hid)
-		var btn := _UI.btn(null, "", Callable(), "SelectHeir_" + hid, &"CommitButton" if is_sel else &"", Vector2.ZERO, null, locked or not affordable)
+			var unheld_h: int = int(
+				h.get("unheld_perks", maxi(0, int(view.get("total_perks", DEFAULT_TOTAL_PERKS)) - held_p.size()))
+			)
+			_UI.wlbl(
+				info,
+				_t("ui.succession.destiny_perks_held_unheld_in_pool", {"p0": held_p.size(), "p1": unheld_h}),
+				0,
+				null,
+				&"RowLabel",
+				"HeirPerks_" + hid
+			)
+		var btn := _UI.btn(
+			null,
+			"",
+			Callable(),
+			"SelectHeir_" + hid,
+			&"CommitButton" if is_sel else &"",
+			Vector2.ZERO,
+			null,
+			locked or not affordable
+		)
 		if is_sel:
 			btn.text = _t("ui.succession.selected")
 		elif not affordable:
@@ -339,20 +451,43 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 			btn.text = _t("ui.succession.choose_heir")
 		btn.accessibility_name = "%s, %s, %s, %s" % [hname, rel, realm_lbl, cost_l.text]
 		if not affordable:
-			TooltipLayer.set_tip(btn, {"title": hname, "fact": cost_l.text, "summary": _t("ui.succession.not_enough_karma_costs_karma_you_have", {"p0": cost, "p1": karma_total()})})
+			TooltipLayer.set_tip(
+				btn,
+				{
+					"title": hname,
+					"fact": cost_l.text,
+					"summary":
+					_t("ui.succession.not_enough_karma_costs_karma_you_have", {"p0": cost, "p1": karma_total()})
+				}
+			)
 		else:
-			TooltipLayer.set_tip(btn, {"title": hname, "fact": "%s · %s" % [realm_lbl, cost_l.text], "summary": _t("ui.succession.continue_immediately_as_at", {"p0": hname, "p1": rel, "p2": place_name})})
+			TooltipLayer.set_tip(
+				btn,
+				{
+					"title": hname,
+					"fact": "%s · %s" % [realm_lbl, cost_l.text],
+					"summary":
+					_t("ui.succession.continue_immediately_as_at", {"p0": hname, "p1": rel, "p2": place_name})
+				}
+			)
 		btn.pressed.connect(func(): select_heir(hid))
 		info.add_child(btn)
 		card.accessibility_name = "%s, %s, %s, age %d, %s" % [hname, rel, realm_lbl, age_n, cost_l.text]
 		box.add_child(card)
+
 
 func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var years: int = int(v.get("rebirth_years", 16))
 	var seasons: int = int(v.get("rebirth_seasons", 64))
 	var box: VBoxContainer = section_in(parent, "rebirth", _t("ui.succession.rebirth_chuyen_the_years", {"p0": years}))
 	box.get_parent().name = "RebirthPanel"
-	var desc := _UI.wlbl(box, _t("ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}), 0, null, &"RowLabel")
+	var desc := _UI.wlbl(
+		box,
+		_t("ui.succession.the_same_world_advances_years_seasons_while", {"p0": years, "p1": seasons}),
+		0,
+		null,
+		&"RowLabel"
+	)
 
 	# Name, gender, birth mode controls for rebirth
 	var id_row := _UI.hbox(box, 6)
@@ -365,18 +500,48 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	id_row.add_child(name_ed)
 	for g_pair in [["male", _t("ui.succession.male")], ["female", _t("ui.succession.female")]]:
 		var gid: String = str(g_pair[0])
-		var gb := _UI.btn(id_row, str(g_pair[1]), Callable(), "RebirthGender_" + gid, &"CommitButton" if _rebirth_gender == gid else &"TextButton")
+		var gb := _UI.btn(
+			id_row,
+			str(g_pair[1]),
+			Callable(),
+			"RebirthGender_" + gid,
+			&"CommitButton" if _rebirth_gender == gid else &"TextButton"
+		)
 		gb.accessibility_name = _t("ui.succession.gender", {"p0": str(g_pair[1])})
-		gb.pressed.connect(func():
-			_rebirth_gender = gid
-			_rebuild()
+		gb.pressed.connect(
+			func():
+				_rebirth_gender = gid
+				_rebuild()
 		)
 	var bm_row := _UI.hbox(box, 6)
 	_UI.lbl(bm_row, _t("ui.succession.birth_mode"), 0, null, false, &"RowLabel")
-	for bm_pair in [["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]]:
+	for bm_pair in [
+		["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]
+	]:
 		var bmid: String = str(bm_pair[0])
-		var bmb := _UI.btn(bm_row, str(bm_pair[1]), Callable(), "BirthMode_" + bmid, &"CommitButton" if _rebirth_birth_mode == bmid else &"TextButton")
-		_UI.ctl(bmb, {"a11y": _t("ui.succession.rebirth_birth_mode", {"p0": str(bm_pair[1])}), "tip": {"title": str(bm_pair[1]), "summary": _t("ui.succession.writes_to_the_codex_earns_karma_and_rolls_3") if bmid == "thien_dinh" else _t("ui.succession.custom_stats_and_free_perk_pick_earns_0_karm")}})
+		var bmb := _UI.btn(
+			bm_row,
+			str(bm_pair[1]),
+			Callable(),
+			"BirthMode_" + bmid,
+			&"CommitButton" if _rebirth_birth_mode == bmid else &"TextButton"
+		)
+		_UI.ctl(
+			bmb,
+			{
+				"a11y": _t("ui.succession.rebirth_birth_mode", {"p0": str(bm_pair[1])}),
+				"tip":
+				{
+					"title": str(bm_pair[1]),
+					"summary":
+					(
+						_t("ui.succession.writes_to_the_codex_earns_karma_and_rolls_3")
+						if bmid == "thien_dinh"
+						else _t("ui.succession.custom_stats_and_free_perk_pick_earns_0_karm")
+					)
+				}
+			}
+		)
 		bmb.pressed.connect(func(): set_rebirth_birth_mode(bmid))
 
 	# Free origins
@@ -386,7 +551,11 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		origins = [
 			{"id": "tan_tu", "name": "Tán tu", "desc": "Loose cultivator — free, poor, no sect obligations."},
 			{"id": "tong_mon", "name": "Đệ tử tông môn", "desc": "Outer disciple of a sect — stipend and missions."},
-			{"id": "gia_toc", "name": "Con cháu gia tộc", "desc": "Minor clan heir — more stones and a growing herb field."},
+			{
+				"id": "gia_toc",
+				"name": "Con cháu gia tộc",
+				"desc": "Minor clan heir — more stones and a growing herb field."
+			},
 		]
 	for raw_o in origins:
 		if not (raw_o is Dictionary):
@@ -396,16 +565,38 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		var oname: String = str(o.get("name", oid))
 		var odesc: String = str(o.get("desc", ""))
 		var is_sel: bool = _selected_kind == "rebirth_origin" and _selected_id == oid
-		var ob := _UI.btn(box, "%s%s — %s  [%s]" % [("✓ " if is_sel else ""), oname, odesc, _t("ui.succession.free_badge")], func(): select_rebirth_origin(oid), "Origin_" + oid, &"CommitButton" if is_sel else &"", Vector2.ZERO, {"title": oname, "fact": _t("ui.succession.free_0_karma"), "summary": odesc}, locked)
+		var ob := _UI.btn(
+			box,
+			"%s%s — %s  [%s]" % ["✓ " if is_sel else "", oname, odesc, _t("ui.succession.free_badge")],
+			func(): select_rebirth_origin(oid),
+			"Origin_" + oid,
+			&"CommitButton" if is_sel else &"",
+			Vector2.ZERO,
+			{"title": oname, "fact": _t("ui.succession.free_0_karma"), "summary": odesc},
+			locked
+		)
 		ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_UI.ctl(ob, {"sfh": Control.SIZE_EXPAND_FILL, "a11y": _t("ui.succession.free_origin_a11y", {"name": oname, "desc": odesc})})
+		_UI.ctl(
+			ob,
+			{
+				"sfh": Control.SIZE_EXPAND_FILL,
+				"a11y": _t("ui.succession.free_origin_a11y", {"name": oname, "desc": odesc})
+			}
+		)
 
 	# Lineage rebirth (sect / clan) with survival badge and karma cost
 	var lin: Dictionary = Dictionary(v.get("lineage", {}))
 	var lin_cost: int = int(lin.get("cost", 3))
 	var lin_afford: bool = bool(lin.get("affordable", karma_total() >= lin_cost)) and karma_total() >= lin_cost
-	_UI.lbl(box, _t("ui.succession.lineage_rebirth_huyet_mach_tong_mon_karma", {"p0": lin_cost}), 0, null, false, &"RowLabel")
+	_UI.lbl(
+		box,
+		_t("ui.succession.lineage_rebirth_huyet_mach_tong_mon_karma", {"p0": lin_cost}),
+		0,
+		null,
+		false,
+		&"RowLabel"
+	)
 	var lbox := _UI.vbox(box, 6, "LineageBox")
 
 	# Sect lineage row
@@ -426,13 +617,36 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 		sect_badge.text = _t("ui.succession.sect_fallen_a_diet")
 		sect_badge.add_theme_color_override("font_color", Illustrated.CINNABAR)
 	sect_row.add_child(sect_badge)
-	var sect_btn := _UI.btn(sect_row, "", Callable(), "LineageSect", &"CommitButton" if sect_sel else &"", Vector2.ZERO, null, locked or not sect_ok)
+	var sect_btn := _UI.btn(
+		sect_row,
+		"",
+		Callable(),
+		"LineageSect",
+		&"CommitButton" if sect_sel else &"",
+		Vector2.ZERO,
+		null,
+		locked or not sect_ok
+	)
 	_UI.ctl(sect_btn, {"sfh": Control.SIZE_EXPAND_FILL, "align": HORIZONTAL_ALIGNMENT_LEFT})
 	sect_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var sect_title: String = sect_name if sect_name != "" else _t("ui.succession.dead_life_s_sect")
-	sect_btn.text = "%s%s (%d karma)" % [("✓ " if sect_sel else ""), _t("ui.succession.outer_disciple_of", {"p0": sect_title}), lin_cost]
+	sect_btn.text = (
+		"%s%s (%d karma)"
+		% ["✓ " if sect_sel else "", _t("ui.succession.outer_disciple_of", {"p0": sect_title}), lin_cost]
+	)
 	sect_btn.accessibility_name = "%s, %s, %d karma" % [sect_btn.text, sect_badge.text, lin_cost]
-	TooltipLayer.set_tip(sect_btn, {"title": _t("ui.succession.sect_lineage_rebirth"), "fact": "%s · %d karma" % [sect_badge.text, lin_cost], "summary": _t("ui.succession.begin_as_an_outer_disciple_of_if_the_sect_fa", {"p0": sect_title, "p1": years, "p2": lin_cost})})
+	TooltipLayer.set_tip(
+		sect_btn,
+		{
+			"title": _t("ui.succession.sect_lineage_rebirth"),
+			"fact": "%s · %d karma" % [sect_badge.text, lin_cost],
+			"summary":
+			_t(
+				"ui.succession.begin_as_an_outer_disciple_of_if_the_sect_fa",
+				{"p0": sect_title, "p1": years, "p2": lin_cost}
+			)
+		}
+	)
 	sect_btn.pressed.connect(func(): select_rebirth_lineage("sect"))
 
 	# Clan lineage row
@@ -441,15 +655,44 @@ func _build_rebirth_section(parent: Control, v: Dictionary) -> void:
 	var clan_ok: bool = clan_avail and lin_afford
 	var clan_sel: bool = _selected_kind == "rebirth_lineage_clan"
 	var clan_row := _UI.hbox(lbox, 8, "LineageClanRow")
-	var clan_badge := _UI.lbl(clan_row, _t("ui.succession.clan_active_ton_tai") if clan_avail else _t("ui.succession.clan_unavailable"), 0, Color("#2E6B3E") if clan_avail else Illustrated.CINNABAR, false, &"RowLabel", "LineageClanBadge")
-	var clan_btn := _UI.btn(clan_row, "", Callable(), "LineageClan", &"CommitButton" if clan_sel else &"", Vector2.ZERO, null, locked or not clan_ok)
+	var clan_badge := _UI.lbl(
+		clan_row,
+		_t("ui.succession.clan_active_ton_tai") if clan_avail else _t("ui.succession.clan_unavailable"),
+		0,
+		Color("#2E6B3E") if clan_avail else Illustrated.CINNABAR,
+		false,
+		&"RowLabel",
+		"LineageClanBadge"
+	)
+	var clan_btn := _UI.btn(
+		clan_row,
+		"",
+		Callable(),
+		"LineageClan",
+		&"CommitButton" if clan_sel else &"",
+		Vector2.ZERO,
+		null,
+		locked or not clan_ok
+	)
 	_UI.ctl(clan_btn, {"sfh": Control.SIZE_EXPAND_FILL, "align": HORIZONTAL_ALIGNMENT_LEFT})
 	clan_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var clan_label: String = (_t("ui.succession.clan", {"p0": clan_surname})) if clan_surname != "" else _t("ui.succession.dead_life_s_clan")
-	clan_btn.text = "%s%s (%d karma)" % [("✓ " if clan_sel else ""), _t("ui.succession.born_into", {"p0": clan_label}), lin_cost]
+	var clan_label: String = (
+		(_t("ui.succession.clan", {"p0": clan_surname})) if clan_surname != "" else _t("ui.succession.dead_life_s_clan")
+	)
+	clan_btn.text = (
+		"%s%s (%d karma)" % ["✓ " if clan_sel else "", _t("ui.succession.born_into", {"p0": clan_label}), lin_cost]
+	)
 	clan_btn.accessibility_name = "%s, %s, %d karma" % [clan_btn.text, clan_badge.text, lin_cost]
-	TooltipLayer.set_tip(clan_btn, {"title": _t("ui.succession.clan_lineage_rebirth"), "fact": "%s · %d karma" % [clan_badge.text, lin_cost], "summary": _t("ui.succession.begin_in_your_predecessor_s_clan_region_refu")})
+	TooltipLayer.set_tip(
+		clan_btn,
+		{
+			"title": _t("ui.succession.clan_lineage_rebirth"),
+			"fact": "%s · %d karma" % [clan_badge.text, lin_cost],
+			"summary": _t("ui.succession.begin_in_your_predecessor_s_clan_region_refu")
+		}
+	)
 	clan_btn.pressed.connect(func(): select_rebirth_lineage("clan"))
+
 
 func _build_perk_extra_section(parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "perks", _t("ui.succession.destiny_perk_options_thien_menh"))
@@ -467,20 +710,54 @@ func _build_perk_extra_section(parent: Control) -> void:
 		info.text = _t("ui.succession.all_remaining_unheld_destiny_perks_will_be_o", {"p0": unheld})
 	else:
 		var shown_opts: int = mini(unheld, DEFAULT_BASE_PERKS + cur_ex)
-		info.text = _t("ui.succession.roll_d_destiny_perk_options_3_base_d_extra_a", {"p0": shown_opts, "p1": cur_ex, "p2": unheld, "p3": max_ex})
+		info.text = _t(
+			"ui.succession.roll_d_destiny_perk_options_3_base_d_extra_a",
+			{"p0": shown_opts, "p1": cur_ex, "p2": unheld, "p3": max_ex}
+		)
 	box.add_child(info)
 	var ctrl_row := _UI.hbox(box, 8)
-	var minus := _UI.btn(ctrl_row, "−", func(): set_perk_extra(cur_ex - 1), "PerkExtraMinus", &"", Vector2.ZERO, _t("ui.succession.remove_1_extra_destiny_perk_option_refunds_1"), locked or cur_ex <= 0 or bm != "thien_dinh")
+	var minus := _UI.btn(
+		ctrl_row,
+		"−",
+		func(): set_perk_extra(cur_ex - 1),
+		"PerkExtraMinus",
+		&"",
+		Vector2.ZERO,
+		_t("ui.succession.remove_1_extra_destiny_perk_option_refunds_1"),
+		locked or cur_ex <= 0 or bm != "thien_dinh"
+	)
 	minus.accessibility_name = _t("ui.succession.decrease_extra_destiny_perk_options")
-	_UI.lbl(ctrl_row, _t("ui.succession.extra_options", {"p0": cur_ex, "p1": max_ex}), 0, null, false, &"HeadingLabel", "PerkExtraValue")
-	var plus := _UI.btn(ctrl_row, "+", func(): set_perk_extra(cur_ex + 1), "PerkExtraPlus", &"", Vector2.ZERO, _t("ui.succession.spend_1_karma_for_1_extra_destiny_perk_optio", {"p0": max_ex}), locked or cur_ex >= max_ex or bm != "thien_dinh")
+	_UI.lbl(
+		ctrl_row,
+		_t("ui.succession.extra_options", {"p0": cur_ex, "p1": max_ex}),
+		0,
+		null,
+		false,
+		&"HeadingLabel",
+		"PerkExtraValue"
+	)
+	var plus := _UI.btn(
+		ctrl_row,
+		"+",
+		func(): set_perk_extra(cur_ex + 1),
+		"PerkExtraPlus",
+		&"",
+		Vector2.ZERO,
+		_t("ui.succession.spend_1_karma_for_1_extra_destiny_perk_optio", {"p0": max_ex}),
+		locked or cur_ex >= max_ex or bm != "thien_dinh"
+	)
 	plus.accessibility_name = _t("ui.succession.increase_extra_destiny_perk_options")
 
+
 func _build_action_bar() -> void:
-	var confirm := _UI.btn(null, "", Callable(), "ConfirmSuccession", &"CommitButton", Vector2.ZERO, null, locked or _selected_kind == "")
+	var confirm := _UI.btn(
+		null, "", Callable(), "ConfirmSuccession", &"CommitButton", Vector2.ZERO, null, locked or _selected_kind == ""
+	)
 	if _selected_kind == "heir":
 		var h: Dictionary = _find_heir(_selected_id)
-		confirm.text = _t("ui.succession.continue_as_karma", {"p0": str(h.get("name", _selected_id)), "p1": total_cost()})
+		confirm.text = _t(
+			"ui.succession.continue_as_karma", {"p0": str(h.get("name", _selected_id)), "p1": total_cost()}
+		)
 	elif _selected_kind == "rebirth_origin":
 		confirm.text = _t("ui.succession.begin_rebirth_karma", {"p0": total_cost()})
 	elif _selected_kind == "rebirth_lineage_sect":
@@ -490,34 +767,66 @@ func _build_action_bar() -> void:
 	else:
 		confirm.text = _t("ui.succession.select_an_heir_or_rebirth_option")
 	confirm.accessibility_name = confirm.text
-	TooltipLayer.set_tip(confirm, {"title": confirm.text, "summary": _t("ui.succession.spend_karma_remaining_and_begin_the_next_lif", {"p0": total_cost(), "p1": maxi(0, karma_total() - total_cost())})})
+	TooltipLayer.set_tip(
+		confirm,
+		{
+			"title": confirm.text,
+			"summary":
+			_t(
+				"ui.succession.spend_karma_remaining_and_begin_the_next_lif",
+				{"p0": total_cost(), "p1": maxi(0, karma_total() - total_cost())}
+			)
+		}
+	)
 	confirm.pressed.connect(func(): confirm_selection())
 	bar.add_child(confirm)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
 	if _armed_end:
-		var ask := _UI.btn(bar, _t("ui.succession.confirm_end_this_playthrough"), Callable(), "ConfirmEndPlaythrough", &"", Vector2.ZERO, _t("ui.succession.marks_this_continue_playthrough_ended_your_c"), locked)
+		var ask := _UI.btn(
+			bar,
+			_t("ui.succession.confirm_end_this_playthrough"),
+			Callable(),
+			"ConfirmEndPlaythrough",
+			&"",
+			Vector2.ZERO,
+			_t("ui.succession.marks_this_continue_playthrough_ended_your_c"),
+			locked
+		)
 		ask.accessibility_name = _t("ui.succession.confirm_ending_this_playthrough_permanently")
-		ask.pressed.connect(func():
-			_armed_end = false
-			end_playthrough_chosen.emit()
-			action_requested.emit("end_playthrough", [])
+		ask.pressed.connect(
+			func():
+				_armed_end = false
+				end_playthrough_chosen.emit()
+				action_requested.emit("end_playthrough", [])
 		)
 		var cancel := _UI.btn(bar, "", Callable(), "CancelEndPlaythrough")
 		cancel.text = _t("ui.dao_do.cancel")
 		cancel.accessibility_name = _t("ui.succession.cancel_ending_this_playthrough")
-		cancel.pressed.connect(func():
-			_armed_end = false
-			_rebuild()
+		cancel.pressed.connect(
+			func():
+				_armed_end = false
+				_rebuild()
 		)
 	else:
-		var end_btn := _UI.btn(bar, _t("ui.succession.end_this_playthrough"), Callable(), "EndPlaythrough", &"", Vector2.ZERO, _t("ui.succession.close_this_continue_playthrough_instead_of_c"), locked)
-		end_btn.accessibility_name = _t("ui.succession.end_this_playthrough")
-		end_btn.pressed.connect(func():
-			_armed_end = true
-			_rebuild()
+		var end_btn := _UI.btn(
+			bar,
+			_t("ui.succession.end_this_playthrough"),
+			Callable(),
+			"EndPlaythrough",
+			&"",
+			Vector2.ZERO,
+			_t("ui.succession.close_this_continue_playthrough_instead_of_c"),
+			locked
 		)
+		end_btn.accessibility_name = _t("ui.succession.end_this_playthrough")
+		end_btn.pressed.connect(
+			func():
+				_armed_end = true
+				_rebuild()
+		)
+
 
 func _find_heir(heir_id: String) -> Dictionary:
 	for raw in Array(view.get("heirs", [])):
@@ -525,11 +834,13 @@ func _find_heir(heir_id: String) -> Dictionary:
 			return raw
 	return {}
 
+
 func _is_heir_affordable(h: Dictionary) -> bool:
 	var cost: int = maxi(0, int(h.get("cost", 0)))
 	if bool(h.get("greyed", false)):
 		return false
 	return bool(h.get("affordable", cost <= karma_total())) and cost <= karma_total()
+
 
 func _has_origin(origin_id: String) -> bool:
 	var origins: Array = Array(view.get("origins", []))
@@ -539,6 +850,7 @@ func _has_origin(origin_id: String) -> bool:
 		if o is Dictionary and str(o.get("id", "")) == origin_id:
 			return true
 	return false
+
 
 static func _format_notable_ties(ties: Array) -> String:
 	var parts: PackedStringArray = PackedStringArray()

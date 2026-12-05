@@ -29,41 +29,164 @@ const ELDER_AGE_MIN := 60
 const HIGH_REALM_INDEX := 3
 
 const _VI_CAP_FIRST := {
-	"a": "A", "à": "À", "á": "Á", "ả": "Ả", "ã": "Ã", "ạ": "Ạ", "ă": "Ă", "ằ": "Ằ", "ắ": "Ắ", "ẳ": "Ẳ", "ẵ": "Ẵ", "ặ": "Ặ",
-	"â": "Â", "ầ": "Ầ", "ấ": "Ấ", "ẩ": "Ẩ", "ẫ": "Ẫ", "ậ": "Ậ", "b": "B", "c": "C", "d": "D", "đ": "Đ",
-	"e": "E", "è": "È", "é": "É", "ẻ": "Ẻ", "ẽ": "Ẽ", "ẹ": "Ẹ", "ê": "Ê", "ề": "Ề", "ế": "Ế", "ể": "Ể", "ễ": "Ễ", "ệ": "Ệ",
-	"f": "F", "g": "G", "h": "H", "i": "I", "ì": "Ì", "í": "Í", "ỉ": "Ỉ", "ĩ": "Ĩ", "ị": "Ị", "j": "J", "k": "K", "l": "L", "m": "M", "n": "N",
-	"o": "O", "ò": "Ò", "ó": "Ó", "ỏ": "Ỏ", "õ": "Õ", "ọ": "Ọ", "ô": "Ô", "ồ": "Ồ", "ố": "Ố", "ổ": "Ổ", "ỗ": "Ỗ", "ộ": "Ộ",
-	"ơ": "Ơ", "ờ": "Ờ", "ớ": "Ớ", "ở": "Ở", "ỡ": "Ỡ", "ợ": "Ợ", "p": "P", "q": "Q", "r": "R", "s": "S", "t": "T",
-	"u": "U", "ù": "Ù", "ú": "Ú", "ủ": "Ủ", "ũ": "Ũ", "ụ": "Ụ", "ư": "Ư", "ừ": "Ừ", "ứ": "Ứ", "ử": "Ử", "ữ": "Ữ", "ự": "Ự",
-	"v": "V", "w": "W", "x": "X", "y": "Y", "ỳ": "Ỳ", "ý": "Ý", "ỷ": "Ỷ", "ỹ": "Ỹ", "ỵ": "Ỵ", "z": "Z",
+	"a": "A",
+	"à": "À",
+	"á": "Á",
+	"ả": "Ả",
+	"ã": "Ã",
+	"ạ": "Ạ",
+	"ă": "Ă",
+	"ằ": "Ằ",
+	"ắ": "Ắ",
+	"ẳ": "Ẳ",
+	"ẵ": "Ẵ",
+	"ặ": "Ặ",
+	"â": "Â",
+	"ầ": "Ầ",
+	"ấ": "Ấ",
+	"ẩ": "Ẩ",
+	"ẫ": "Ẫ",
+	"ậ": "Ậ",
+	"b": "B",
+	"c": "C",
+	"d": "D",
+	"đ": "Đ",
+	"e": "E",
+	"è": "È",
+	"é": "É",
+	"ẻ": "Ẻ",
+	"ẽ": "Ẽ",
+	"ẹ": "Ẹ",
+	"ê": "Ê",
+	"ề": "Ề",
+	"ế": "Ế",
+	"ể": "Ể",
+	"ễ": "Ễ",
+	"ệ": "Ệ",
+	"f": "F",
+	"g": "G",
+	"h": "H",
+	"i": "I",
+	"ì": "Ì",
+	"í": "Í",
+	"ỉ": "Ỉ",
+	"ĩ": "Ĩ",
+	"ị": "Ị",
+	"j": "J",
+	"k": "K",
+	"l": "L",
+	"m": "M",
+	"n": "N",
+	"o": "O",
+	"ò": "Ò",
+	"ó": "Ó",
+	"ỏ": "Ỏ",
+	"õ": "Õ",
+	"ọ": "Ọ",
+	"ô": "Ô",
+	"ồ": "Ồ",
+	"ố": "Ố",
+	"ổ": "Ổ",
+	"ỗ": "Ỗ",
+	"ộ": "Ộ",
+	"ơ": "Ơ",
+	"ờ": "Ờ",
+	"ớ": "Ớ",
+	"ở": "Ở",
+	"ỡ": "Ỡ",
+	"ợ": "Ợ",
+	"p": "P",
+	"q": "Q",
+	"r": "R",
+	"s": "S",
+	"t": "T",
+	"u": "U",
+	"ù": "Ù",
+	"ú": "Ú",
+	"ủ": "Ủ",
+	"ũ": "Ũ",
+	"ụ": "Ụ",
+	"ư": "Ư",
+	"ừ": "Ừ",
+	"ứ": "Ứ",
+	"ử": "Ử",
+	"ữ": "Ữ",
+	"ự": "Ự",
+	"v": "V",
+	"w": "W",
+	"x": "X",
+	"y": "Y",
+	"ỳ": "Ỳ",
+	"ý": "Ý",
+	"ỷ": "Ỷ",
+	"ỹ": "Ỹ",
+	"ỵ": "Ỵ",
+	"z": "Z",
 }
 const _EN_VOCATIVE_DEFAULTS := {
-	"hostile_or_haughty": {"vocative": ""}, "master_to_disciple": {"vocative": "Đồ nhi"}, "disciple_to_master": {"vocative": "Sư phụ"},
-	"dao_lu": {"vocative": "Đạo lữ"}, "ket_nghia_senior": {"vocative_m": "Hiền đệ", "vocative_f": "Hiền muội"},
-	"ket_nghia_junior": {"vocative_m": "Huynh trưởng", "vocative_f": "Tỷ tỷ"}, "same_sect_senior": {"vocative_m": "Sư đệ", "vocative_f": "Sư muội"},
-	"same_sect_junior": {"vocative_m": "Sư huynh", "vocative_f": "Sư tỷ"}, "same_sect_peer": {"vocative": "Đồng môn"},
-	"senior": {"vocative": "Tiểu hữu"}, "junior": {"vocative": "Tiền bối"}, "peer": {"vocative": "Đạo hữu"},
+	"hostile_or_haughty": {"vocative": ""},
+	"master_to_disciple": {"vocative": "Đồ nhi"},
+	"disciple_to_master": {"vocative": "Sư phụ"},
+	"dao_lu": {"vocative": "Đạo lữ"},
+	"ket_nghia_senior": {"vocative_m": "Hiền đệ", "vocative_f": "Hiền muội"},
+	"ket_nghia_junior": {"vocative_m": "Huynh trưởng", "vocative_f": "Tỷ tỷ"},
+	"same_sect_senior": {"vocative_m": "Sư đệ", "vocative_f": "Sư muội"},
+	"same_sect_junior": {"vocative_m": "Sư huynh", "vocative_f": "Sư tỷ"},
+	"same_sect_peer": {"vocative": "Đồng môn"},
+	"senior": {"vocative": "Tiểu hữu"},
+	"junior": {"vocative": "Tiền bối"},
+	"peer": {"vocative": "Đạo hữu"},
 }
 const _REL_PLAIN := {
-	"hostile_or_haughty": ["ngươi", "ta"], "master_to_disciple": ["đồ nhi", "vi sư"], "disciple_to_master": ["sư phụ", "đồ nhi"],
-	"dao_lu": ["đạo lữ", "ta"], "same_sect_peer": ["đồng môn", "tại hạ"], "junior": ["tiền bối", "vãn bối"], "peer": ["đạo hữu", "tại hạ"],
+	"hostile_or_haughty": ["ngươi", "ta"],
+	"master_to_disciple": ["đồ nhi", "vi sư"],
+	"disciple_to_master": ["sư phụ", "đồ nhi"],
+	"dao_lu": ["đạo lữ", "ta"],
+	"same_sect_peer": ["đồng môn", "tại hạ"],
+	"junior": ["tiền bối", "vãn bối"],
+	"peer": ["đạo hữu", "tại hạ"],
 }
 const _REL_GENDERED := {
-	"ket_nghia_senior": ["hiền đệ", "vi huynh"], "ket_nghia_junior": ["huynh trưởng", "tiểu đệ"],
-	"same_sect_senior": ["sư đệ", "sư huynh"], "same_sect_junior": ["sư huynh", "sư đệ"],
+	"ket_nghia_senior": ["hiền đệ", "vi huynh"],
+	"ket_nghia_junior": ["huynh trưởng", "tiểu đệ"],
+	"same_sect_senior": ["sư đệ", "sư huynh"],
+	"same_sect_junior": ["sư huynh", "sư đệ"],
 }
 const _VI_DEFAULT_TOKENS := {
-	"history": "lặng lẽ tu hành", "place": "nơi này", "sect": "tán tu", "you": "đạo hữu", "self": "tại hạ",
-	"vocative": "đạo hữu", "npc": "Đối phương", "player": "Tu sĩ", "realm": "Luyện Khí",
-	"rumour": "một vài tin tức gần đây", "target": "người ấy", "item": "món đồ này", "amount": "0", "lesson": "một đoạn tâm đắc",
+	"history": "lặng lẽ tu hành",
+	"place": "nơi này",
+	"sect": "tán tu",
+	"you": "đạo hữu",
+	"self": "tại hạ",
+	"vocative": "đạo hữu",
+	"npc": "Đối phương",
+	"player": "Tu sĩ",
+	"realm": "Luyện Khí",
+	"rumour": "một vài tin tức gần đây",
+	"target": "người ấy",
+	"item": "món đồ này",
+	"amount": "0",
+	"lesson": "một đoạn tâm đắc",
 }
 const _EN_DEFAULT_TOKENS := {
-	"history": "cultivating in quiet seclusion", "place": "this place", "sect": "a rogue cultivator", "you": "you", "self": "I",
-	"vocative": "Đạo hữu", "npc": "The other party", "player": "Cultivator", "realm": "Qi Refining",
-	"rumour": "a few recent rumours", "target": "that person", "item": "this item", "amount": "0", "lesson": "a passage of cultivation insight",
+	"history": "cultivating in quiet seclusion",
+	"place": "this place",
+	"sect": "a rogue cultivator",
+	"you": "you",
+	"self": "I",
+	"vocative": "Đạo hữu",
+	"npc": "The other party",
+	"player": "Cultivator",
+	"realm": "Qi Refining",
+	"rumour": "a few recent rumours",
+	"target": "that person",
+	"item": "this item",
+	"amount": "0",
+	"lesson": "a passage of cultivation insight",
 }
-const _EN_REALM_FALLBACK := ["Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"]
+const _EN_REALM_FALLBACK := [
+	"Qi Refining", "Foundation Establishment", "Core Formation", "Nascent Soul", "Deity Transformation"
+]
 
 static var _token_re: RegEx = null
 
@@ -71,7 +194,11 @@ static var _token_re: RegEx = null
 ## Returns the attitude band name ("hostile", "cold", "neutral", "warm", "friendly", or "close")
 ## for integer [param attitude] using [code]npc_interactions.json["knobs"]["attitude_bands"][/code].
 static func attitude_band(gd: GameData, attitude: int) -> String:
-	var bands: Array = Array(Dictionary(gd.file(INTERACTIONS_FILE).get("knobs", {})).get("attitude_bands", [])) if (gd != null and gd.registry.has_file(INTERACTIONS_FILE)) else []
+	var bands: Array = (
+		Array(Dictionary(gd.file(INTERACTIONS_FILE).get("knobs", {})).get("attitude_bands", []))
+		if (gd != null and gd.registry.has_file(INTERACTIONS_FILE))
+		else []
+	)
 	if bands.is_empty():
 		bands = [[-100, "hostile"], [-29, "cold"], [-9, "neutral"], [10, "warm"], [30, "friendly"], [60, "close"]]
 	var chosen: String = str(bands[0][1])
@@ -94,17 +221,20 @@ static func tone_of(gd: GameData, npc: Dictionary, raw_lines: Variant = null) ->
 	var held_set := {}
 	for h in held_raw:
 		var low: String = str(h).strip_edges().to_lower()
-		if low != "": held_set[low] = true
+		if low != "":
+			held_set[low] = true
 	if gd != null and gd.registry.has_file(NpcTraits.FILE):
 		for entry in Array(gd.file(NpcTraits.FILE).get("personality", [])):
-			if not (entry is Dictionary): continue
+			if not (entry is Dictionary):
+				continue
 			var tid: String = str(entry.get("id", "")).to_lower()
 			var tname: String = str(entry.get("name", "")).to_lower()
 			if ((tid != "" and held_set.has(tid)) or (tname != "" and held_set.has(tname))) and tone_map.has(tid):
 				return str(tone_map[tid])
 	for h in held_raw:
 		var low: String = str(h).strip_edges().to_lower()
-		if tone_map.has(low): return str(tone_map[low])
+		if tone_map.has(low):
+			return str(tone_map[low])
 	return DEFAULT_TONE
 
 
@@ -114,8 +244,10 @@ static func seniority_of(gd: GameData, db: WorldDB, npc: Dictionary, player: Dic
 	var npc_id: String = str(npc.get("id", ""))
 	var player_id: String = str(player.get("id", ""))
 	if db != null and npc_id != "" and player_id != "":
-		if Ties.master_of(db, player_id) == npc_id: return "senior"
-		if Ties.master_of(db, npc_id) == player_id: return "junior"
+		if Ties.master_of(db, player_id) == npc_id:
+			return "senior"
+		if Ties.master_of(db, npc_id) == player_id:
+			return "junior"
 	var npc_sect: String = str(npc.get("sect_id", ""))
 	if npc_sect != "" and npc_sect == str(player.get("sect_id", "")):
 		var ladder: Array = _rank_ladder(gd)
@@ -130,17 +262,25 @@ static func seniority_of(gd: GameData, db: WorldDB, npc: Dictionary, player: Dic
 ## Resolves the canonical 12-row precedence ID (Formula F4, invariant across all locales):
 ## hostile_or_haughty, master_to_disciple, disciple_to_master, dao_lu, ket_nghia_senior,
 ## ket_nghia_junior, same_sect_senior, same_sect_junior, same_sect_peer, senior, junior, peer.
-static func address_row_id(db: WorldDB, npc: Dictionary, player: Dictionary, band: String, tone: String, seniority: String) -> String:
+static func address_row_id(
+	db: WorldDB, npc: Dictionary, player: Dictionary, band: String, tone: String, seniority: String
+) -> String:
 	if band == "hostile":
 		return "hostile_or_haughty"
 	var npc_id: String = str(npc.get("id", ""))
 	var player_id: String = str(player.get("id", ""))
 	if db != null and npc_id != "" and player_id != "":
-		if Ties.master_of(db, player_id) == npc_id: return "master_to_disciple"
-		if Ties.master_of(db, npc_id) == player_id: return "disciple_to_master"
-		if Ties.has_pin(db, npc_id, player_id, "dao_lu"): return "dao_lu"
+		if Ties.master_of(db, player_id) == npc_id:
+			return "master_to_disciple"
+		if Ties.master_of(db, npc_id) == player_id:
+			return "disciple_to_master"
+		if Ties.has_pin(db, npc_id, player_id, "dao_lu"):
+			return "dao_lu"
 		if Ties.has_pin(db, npc_id, player_id, "ket_nghia"):
-			var elder: bool = seniority == "senior" or (seniority == "peer" and float(npc.get("age", 0)) >= float(player.get("age", 0)))
+			var elder: bool = (
+				seniority == "senior"
+				or (seniority == "peer" and float(npc.get("age", 0)) >= float(player.get("age", 0)))
+			)
 			return "ket_nghia_senior" if elder else "ket_nghia_junior"
 	if tone == "haughty" and seniority != "junior" and band != "close":
 		return "hostile_or_haughty"
@@ -154,7 +294,17 @@ static func address_row_id(db: WorldDB, npc: Dictionary, player: Dictionary, ban
 ## rule across relational ([code]vi[/code], [code]zh_CN[/code], [code]zh_TW[/code]) and
 ## vocative-separated ([code]en[/code]) modes (GDD Rule 17, #34 Rule 10 & Formula F4, AC-NI-24, AC-L10N-13).
 ## Returns [code]{you, self, vocative, vocative_lead, row, address_mode}[/code].
-static func address_forms(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary, band: String, tone: String, seniority: String, raw_lines: Variant = null, locale_opts: Dictionary = {}) -> Dictionary:
+static func address_forms(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	band: String,
+	tone: String,
+	seniority: String,
+	raw_lines: Variant = null,
+	locale_opts: Dictionary = {}
+) -> Dictionary:
 	var lines_doc: Dictionary = _lines_doc(gd, raw_lines)
 	var tbl: Dictionary = Dictionary(lines_doc.get("address_table", {}))
 	var mode: String = _address_mode(lines_doc, locale_opts)
@@ -166,8 +316,14 @@ static func address_forms(gd: GameData, db: WorldDB, npc: Dictionary, player: Di
 		var def_entry: Dictionary = Dictionary(_EN_VOCATIVE_DEFAULTS.get(row_id, {"vocative": "Đạo hữu"}))
 		var vk: String = ("vocative_f" if player_female else "vocative_m") if _REL_GENDERED.has(row_id) else "vocative"
 		var voc: String = str(entry.get(vk, entry.get("vocative", def_entry.get(vk, ""))))
-		return {"you": str(entry.get("you", "you")), "self": str(entry.get("self", "I")), "vocative": voc,
-			"vocative_lead": (voc + ", ") if not voc.is_empty() else "", "row": row_id, "address_mode": mode}
+		return {
+			"you": str(entry.get("you", "you")),
+			"self": str(entry.get("self", "I")),
+			"vocative": voc,
+			"vocative_lead": (voc + ", ") if not voc.is_empty() else "",
+			"row": row_id,
+			"address_mode": mode
+		}
 	var pair: Dictionary
 	if _REL_GENDERED.has(row_id):
 		var gdef: Array = _REL_GENDERED[row_id]
@@ -206,9 +362,16 @@ static func render(template_text: String, subs: Dictionary) -> String:
 	var norm_subs := {}
 	for k in subs.keys():
 		var ks: String = str(k)
-		var bare: String = ks.substr(1, ks.length() - 2) if (ks.begins_with("{") and ks.ends_with("}") and ks.length() >= 2) else ks
+		var bare: String = (
+			ks.substr(1, ks.length() - 2) if (ks.begins_with("{") and ks.ends_with("}") and ks.length() >= 2) else ks
+		)
 		norm_subs[bare] = str(subs[k])
-	var starts_with_addr: bool = template_text.begins_with("{you}") or template_text.begins_with("{self}") or template_text.begins_with("{vocative}") or template_text.begins_with("{vocative_lead}")
+	var starts_with_addr: bool = (
+		template_text.begins_with("{you}")
+		or template_text.begins_with("{self}")
+		or template_text.begins_with("{vocative}")
+		or template_text.begins_with("{vocative_lead}")
+	)
 	var matches: Array[RegExMatch] = _get_token_re().search_all(template_text)
 	var out: String = template_text
 	if not matches.is_empty():
@@ -216,16 +379,21 @@ static func render(template_text: String, subs: Dictionary) -> String:
 		var cursor: int = 0
 		for m in matches:
 			var s_idx: int = m.get_start()
-			if s_idx > cursor: parts.append(template_text.substr(cursor, s_idx - cursor))
+			if s_idx > cursor:
+				parts.append(template_text.substr(cursor, s_idx - cursor))
 			var tok_name: String = m.get_string(1)
 			parts.append(str(norm_subs[tok_name]) if norm_subs.has(tok_name) else m.get_string(0))
 			cursor = m.get_end()
-		if cursor < template_text.length(): parts.append(template_text.substr(cursor))
+		if cursor < template_text.length():
+			parts.append(template_text.substr(cursor))
 		out = "".join(parts)
-	if out.begins_with(", "): out = out.substr(2)
-	while out.contains("  "): out = out.replace("  ", " ")
-	out = out.replace(", .", ".").replace(", ?", "?").replace(", !", "!").replace("\", \"", "\"")
-	if starts_with_addr and not out.is_empty(): out = _capitalize_start(out)
+	if out.begins_with(", "):
+		out = out.substr(2)
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	out = out.replace(", .", ".").replace(", ?", "?").replace(", !", "!").replace('", "', '"')
+	if starts_with_addr and not out.is_empty():
+		out = _capitalize_start(out)
 	return _capitalize_sentence_boundaries(out)
 
 
@@ -241,10 +409,24 @@ static func render(template_text: String, subs: Dictionary) -> String:
 ## - [code]history_resolver[/code]: Callable(event_rec: Dictionary) -> String
 ## - [code]realm_resolver[/code]: Callable(realm_index: int, stage: int) -> String
 ## Returns [code]{text, key, fallback_level, variant, tone, seniority, band, forms, locale}[/code].
-static func pick_line(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary, verb_id: String, result: String, subs: Dictionary = {}, seed_val: int = 0, season_idx: int = 0, raw_lines: Variant = null, locale_opts: Dictionary = {}) -> Dictionary:
+static func pick_line(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	verb_id: String,
+	result: String,
+	subs: Dictionary = {},
+	seed_val: int = 0,
+	season_idx: int = 0,
+	raw_lines: Variant = null,
+	locale_opts: Dictionary = {}
+) -> Dictionary:
 	var lines_doc: Dictionary = _lines_doc(gd, raw_lines)
 	var mode: String = _address_mode(lines_doc, locale_opts)
-	var locale_code: String = str(locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi")))
+	var locale_code: String = str(
+		locale_opts.get("locale", lines_doc.get("locale", "en" if mode == "vocative_en" else "vi"))
+	)
 	var band: String = attitude_band(gd, int(npc.get("attitude", 0)))
 	var tone: String = tone_of(gd, npc, lines_doc)
 	var seniority: String = seniority_of(gd, db, npc, player)
@@ -254,30 +436,56 @@ static func pick_line(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictio
 	var fallback_level: int = 4
 	var cast_key: String = str(npc.get("cast_key", ""))
 	if cast_key != "":
-		var p_res: Variant = Dictionary(Dictionary(Dictionary(lines_doc.get("person_lines", {})).get(cast_key, {})).get(verb_id, {})).get(result, [])
+		var p_res: Variant = (
+			Dictionary(Dictionary(Dictionary(lines_doc.get("person_lines", {})).get(cast_key, {})).get(verb_id, {}))
+			. get(result, [])
+		)
 		if typeof(p_res) == TYPE_ARRAY and not (p_res as Array).is_empty():
-			variants = p_res as Array; chosen_key = "person:%s" % cast_key; fallback_level = 0
+			variants = p_res as Array
+			chosen_key = "person:%s" % cast_key
+			fallback_level = 0
 	if variants.is_empty():
 		var res_map: Dictionary = Dictionary(Dictionary(lines_doc.get("lines", {})).get(verb_id, {})).get(result, {})
 		for cand in [["%s:%s:%s" % [tone, band, seniority], 1], ["%s:%s" % [tone, band], 2], [band, 3], ["generic", 4]]:
 			var arr: Variant = res_map.get(str(cand[0]), [])
 			if typeof(arr) == TYPE_ARRAY and not (arr as Array).is_empty():
-				variants = arr as Array; chosen_key = str(cand[0]); fallback_level = int(cand[1]); break
+				variants = arr as Array
+				chosen_key = str(cand[0])
+				fallback_level = int(cand[1])
+				break
 	var raw_text: String
 	var variant_idx: int = 0
 	if not variants.is_empty():
-		var nfc_key: String = TextNorm.to_nfc("%d|%d|%s|%s|%s|%s" % [seed_val, season_idx, str(npc.get("id", cast_key)), verb_id, result, chosen_key])
+		var nfc_key: String = TextNorm.to_nfc(
+			"%d|%d|%s|%s|%s|%s" % [seed_val, season_idx, str(npc.get("id", cast_key)), verb_id, result, chosen_key]
+		)
 		variant_idx = RngUtils.keyed_index(nfc_key, variants.size())
 		raw_text = str(variants[variant_idx])
 	else:
 		chosen_key = "fallback_empty"
-		raw_text = str(locale_opts.get("fallback_empty", lines_doc.get("fallback_empty", "{npc} gives a quiet nod." if mode == "vocative_en" else "{npc} khẽ gật đầu.")))
+		raw_text = str(
+			locale_opts.get(
+				"fallback_empty",
+				lines_doc.get(
+					"fallback_empty", "{npc} gives a quiet nod." if mode == "vocative_en" else "{npc} khẽ gật đầu."
+				)
+			)
+		)
 	var full_subs: Dictionary = _default_tokens(gd, db, npc, player, forms, lines_doc, locale_opts)
 	for k in subs.keys():
 		var ks: String = str(k)
 		full_subs[ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{" + ks + "}")] = str(subs[k])
-	return {"text": render(raw_text, full_subs), "key": chosen_key, "fallback_level": fallback_level, "variant": variant_idx,
-		"tone": tone, "seniority": seniority, "band": band, "forms": forms, "locale": locale_code}
+	return {
+		"text": render(raw_text, full_subs),
+		"key": chosen_key,
+		"fallback_level": fallback_level,
+		"variant": variant_idx,
+		"tone": tone,
+		"seniority": seniority,
+		"band": band,
+		"forms": forms,
+		"locale": locale_code
+	}
 
 
 static func _get_token_re() -> RegEx:
@@ -289,20 +497,23 @@ static func _get_token_re() -> RegEx:
 
 static func _address_mode(lines_doc: Dictionary, locale_opts: Dictionary) -> String:
 	var explicit: String = str(locale_opts.get("address_mode", "")).strip_edges()
-	if not explicit.is_empty(): return explicit
+	if not explicit.is_empty():
+		return explicit
 	var doc_mode: String = str(lines_doc.get("address_mode", "")).strip_edges()
 	return doc_mode if not doc_mode.is_empty() else "relational"
 
 
 static func _lines_doc(gd: GameData, raw_lines: Variant) -> Dictionary:
-	if raw_lines is Dictionary: return raw_lines as Dictionary
+	if raw_lines is Dictionary:
+		return raw_lines as Dictionary
 	return gd.file(LINES_FILE) if (gd != null and gd.registry.has_file(LINES_FILE)) else {}
 
 
 static func _rank_ladder(gd: GameData) -> Array:
 	if gd != null and gd.registry.has_file("world_generation"):
 		var ladder: Array = Array(Dictionary(gd.file("world_generation").get("sects", {})).get("rank_ladder", []))
-		if not ladder.is_empty(): return ladder
+		if not ladder.is_empty():
+			return ladder
 	return ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
 
 
@@ -316,21 +527,33 @@ static func _plain_pair(entry: Variant, default_you: String, default_self: Strin
 	return {"you": str(d.get("you", default_you)), "self": str(d.get("self", default_self))}
 
 
-static func _gendered_pair(entry: Dictionary, player_female: bool, npc_female: bool, default_you: String, default_self: String) -> Dictionary:
+static func _gendered_pair(
+	entry: Dictionary, player_female: bool, npc_female: bool, default_you: String, default_self: String
+) -> Dictionary:
 	return {
 		"you": str(entry.get("you_f" if player_female else "you_m", entry.get("you", default_you))),
 		"self": str(entry.get("self_f" if npc_female else "self_m", entry.get("self", default_self))),
 	}
 
 
-static func _default_tokens(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary, forms: Dictionary, lines_doc: Dictionary = {}, locale_opts: Dictionary = {}) -> Dictionary:
+static func _default_tokens(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	player: Dictionary,
+	forms: Dictionary,
+	lines_doc: Dictionary = {},
+	locale_opts: Dictionary = {}
+) -> Dictionary:
 	var mode: String = _address_mode(lines_doc, locale_opts)
 	var base_defaults: Dictionary = _EN_DEFAULT_TOKENS if mode == "vocative_en" else _VI_DEFAULT_TOKENS
 	var doc_defaults: Dictionary = Dictionary(lines_doc.get("default_tokens", {}))
 	var opt_defaults: Dictionary = Dictionary(locale_opts.get("default_tokens", {}))
 	var def_for := func(k: String) -> String:
-		if opt_defaults.has(k) and not str(opt_defaults[k]).is_empty(): return str(opt_defaults[k])
-		if doc_defaults.has(k) and not str(doc_defaults[k]).is_empty(): return str(doc_defaults[k])
+		if opt_defaults.has(k) and not str(opt_defaults[k]).is_empty():
+			return str(opt_defaults[k])
+		if doc_defaults.has(k) and not str(doc_defaults[k]).is_empty():
+			return str(doc_defaults[k])
 		return str(base_defaults.get(k, ""))
 	var r_idx: int = int(npc.get("realm_index", 0))
 	var r_stage: int = int(npc.get("stage", 0))
@@ -339,58 +562,87 @@ static func _default_tokens(gd: GameData, db: WorldDB, npc: Dictionary, player: 
 	if realm_resolver is Callable and (realm_resolver as Callable).is_valid():
 		realm_str = str((realm_resolver as Callable).call(r_idx, r_stage))
 	elif mode == "vocative_en":
-		if gd != null and r_idx >= 0 and r_idx < gd.realms().size(): realm_str = str(gd.realm(r_idx).get("name_en", ""))
+		if gd != null and r_idx >= 0 and r_idx < gd.realms().size():
+			realm_str = str(gd.realm(r_idx).get("name_en", ""))
 		if realm_str.is_empty():
-			if r_idx >= 0 and r_idx < _EN_REALM_FALLBACK.size(): realm_str = str(_EN_REALM_FALLBACK[r_idx])
-			elif gd != null and r_idx >= 0 and r_idx < gd.realms().size(): realm_str = str(gd.realm(r_idx).get("name", ""))
+			if r_idx >= 0 and r_idx < _EN_REALM_FALLBACK.size():
+				realm_str = str(_EN_REALM_FALLBACK[r_idx])
+			elif gd != null and r_idx >= 0 and r_idx < gd.realms().size():
+				realm_str = str(gd.realm(r_idx).get("name", ""))
 	elif gd != null and not gd.realms().is_empty():
 		realm_str = gd.realm_label(r_idx, r_stage)
-	if realm_str.is_empty(): realm_str = def_for.call("realm")
-	var place_name: String = ""; var sect_name: String = ""; var history_line: String = def_for.call("history")
+	if realm_str.is_empty():
+		realm_str = def_for.call("realm")
+	var place_name: String = ""
+	var sect_name: String = ""
+	var history_line: String = def_for.call("history")
 	var hist_resolver: Variant = locale_opts.get("history_resolver", Callable())
 	if db != null:
 		var loc_id: String = str(npc.get("location_id", player.get("location_id", "")))
-		if loc_id != "": place_name = str(db.get_record("places", loc_id).get("name", ""))
+		if loc_id != "":
+			place_name = str(db.get_record("places", loc_id).get("name", ""))
 		var sid: String = str(npc.get("sect_id", ""))
-		if sid != "": sect_name = str(db.get_record("sects", sid).get("name", ""))
+		if sid != "":
+			sect_name = str(db.get_record("sects", sid).get("name", ""))
 		var nid: String = str(npc.get("id", ""))
 		if nid != "":
 			var evs: Array = db.events_of(nid)
 			if not evs.is_empty():
 				var last_ev: Dictionary = evs[-1]
-				var raw_h: String = str((hist_resolver as Callable).call(last_ev) if (hist_resolver is Callable and (hist_resolver as Callable).is_valid()) else last_ev.get("text", "")).strip_edges()
-				if not raw_h.is_empty(): history_line = raw_h.trim_suffix(".")
+				var raw_h: String = (
+					str(
+						(
+							(hist_resolver as Callable).call(last_ev)
+							if (hist_resolver is Callable and (hist_resolver as Callable).is_valid())
+							else last_ev.get("text", "")
+						)
+					)
+					. strip_edges()
+				)
+				if not raw_h.is_empty():
+					history_line = raw_h.trim_suffix(".")
 	var npc_name: String = str(npc.get("name", "")).strip_edges()
 	var player_name: String = str(player.get("name", "")).strip_edges()
 	return {
-		"{you}": str(forms.get("you", def_for.call("you"))), "{self}": str(forms.get("self", def_for.call("self"))),
-		"{vocative}": str(forms.get("vocative", def_for.call("vocative"))), "{vocative_lead}": str(forms.get("vocative_lead", "")),
+		"{you}": str(forms.get("you", def_for.call("you"))),
+		"{self}": str(forms.get("self", def_for.call("self"))),
+		"{vocative}": str(forms.get("vocative", def_for.call("vocative"))),
+		"{vocative_lead}": str(forms.get("vocative_lead", "")),
 		"{npc}": npc_name if not npc_name.is_empty() else def_for.call("npc"),
 		"{player}": player_name if not player_name.is_empty() else def_for.call("player"),
-		"{realm}": realm_str, "{place}": place_name if not place_name.is_empty() else def_for.call("place"),
-		"{sect}": sect_name if not sect_name.is_empty() else def_for.call("sect"), "{history}": history_line,
-		"{rumour}": def_for.call("rumour"), "{target}": def_for.call("target"), "{item}": def_for.call("item"),
-		"{amount}": def_for.call("amount"), "{lesson}": def_for.call("lesson"),
+		"{realm}": realm_str,
+		"{place}": place_name if not place_name.is_empty() else def_for.call("place"),
+		"{sect}": sect_name if not sect_name.is_empty() else def_for.call("sect"),
+		"{history}": history_line,
+		"{rumour}": def_for.call("rumour"),
+		"{target}": def_for.call("target"),
+		"{item}": def_for.call("item"),
+		"{amount}": def_for.call("amount"),
+		"{lesson}": def_for.call("lesson"),
 	}
 
 
 static func _capitalize_start(s: String) -> String:
-	if s.is_empty(): return s
+	if s.is_empty():
+		return s
 	var ch: String = s.substr(0, 1)
 	return (str(_VI_CAP_FIRST[ch]) + s.substr(1)) if _VI_CAP_FIRST.has(ch) else s
 
 
 static func _capitalize_sentence_boundaries(s: String) -> String:
-	if s.length() < 3: return s
+	if s.length() < 3:
+		return s
 	var n: int = s.length()
-	var chars := PackedStringArray(); chars.resize(n)
-	for i in n: chars[i] = s.substr(i, 1)
+	var chars := PackedStringArray()
+	chars.resize(n)
+	for i in n:
+		chars[i] = s.substr(i, 1)
 	for i in n:
 		var ch: String = chars[i]
 		var target_idx: int = -1
 		if (ch == "." or ch == "?" or ch == "!") and i + 2 < n and chars[i + 1] == " ":
-			target_idx = i + 3 if (chars[i + 2] == "\"" and i + 3 < n) else i + 2
-		elif ch == ":" and i + 3 < n and chars[i + 1] == " " and chars[i + 2] == "\"":
+			target_idx = i + 3 if (chars[i + 2] == '"' and i + 3 < n) else i + 2
+		elif ch == ":" and i + 3 < n and chars[i + 1] == " " and chars[i + 2] == '"':
 			target_idx = i + 3
 		if target_idx >= 0 and _VI_CAP_FIRST.has(chars[target_idx]):
 			chars[target_idx] = str(_VI_CAP_FIRST[chars[target_idx]])

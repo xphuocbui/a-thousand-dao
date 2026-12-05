@@ -10,9 +10,11 @@ extends PanelContainer
 ## `target_window`/`target_subject`, and allows per-season snooze of non-blocking alerts via right-click,
 ## `Delete` key, or Gamepad `X`. Registers 100% of tooltips through `TooltipLayer.set_tip()` (ADR-0005).
 
+
 ## Left-click or Enter/Space on an alert icon (routes to target_window / target_subject).
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal alert_activated(alert: Dictionary)
 ## Right-click, Delete key, or Gamepad X on a snoozable non-blocking alert icon.
@@ -27,15 +29,60 @@ const DEFAULT_MAX_COMPACT: int = 4
 
 ## Rosewood & Brass WCAG >= 4.5:1 alert palettes (paired with distinct semantic glyphs — never colour alone).
 const GROUP_STYLE := {
-	"blocking": {"bg": Color("#6B1214"), "hover_bg": Color("#8A1A1C"), "border": Color("#F0C86E"), "fg": Color("#FFF6E6"), "mark": "!"},
-	"warning": {"bg": Color("#3D2510"), "hover_bg": Color("#543316"), "border": Color("#E0A040"), "fg": Color("#FFF1D0"), "mark": "▲"},
-	"opportunity": {"bg": Color("#163526"), "hover_bg": Color("#1E4A35"), "border": Color("#7BC496"), "fg": Color("#ECF9F0"), "mark": "◆"},
+	"blocking":
+	{
+		"bg": Color("#6B1214"),
+		"hover_bg": Color("#8A1A1C"),
+		"border": Color("#F0C86E"),
+		"fg": Color("#FFF6E6"),
+		"mark": "!"
+	},
+	"warning":
+	{
+		"bg": Color("#3D2510"),
+		"hover_bg": Color("#543316"),
+		"border": Color("#E0A040"),
+		"fg": Color("#FFF1D0"),
+		"mark": "▲"
+	},
+	"opportunity":
+	{
+		"bg": Color("#163526"),
+		"hover_bg": Color("#1E4A35"),
+		"border": Color("#7BC496"),
+		"fg": Color("#ECF9F0"),
+		"mark": "◆"
+	},
 }
 const ICON_GLYPHS := {
-	"event": "!", "alert_event": "!", "mercy": "武", "perk": "✦", "succession": "嗣", "lifespan": "壽", "hourglass": "壽",
-	"health": "血", "toxicity": "毒", "heart_demon": "魔", "breakthrough": "▲", "field": "苗", "alchemy": "鼎", "cauldron": "鼎",
-	"abode": "洞", "market_auction": "槌", "auction_gavel": "槌", "claim_box": "函", "companion": "獸", "beast_paw": "獸",
-	"formation": "陣", "dao": "道", "dao_do": "圖", "tribulation": "雷", "sect": "宗", "quest": "卷", "gear": "器", "money": "◆",
+	"event": "!",
+	"alert_event": "!",
+	"mercy": "武",
+	"perk": "✦",
+	"succession": "嗣",
+	"lifespan": "壽",
+	"hourglass": "壽",
+	"health": "血",
+	"toxicity": "毒",
+	"heart_demon": "魔",
+	"breakthrough": "▲",
+	"field": "苗",
+	"alchemy": "鼎",
+	"cauldron": "鼎",
+	"abode": "洞",
+	"market_auction": "槌",
+	"auction_gavel": "槌",
+	"claim_box": "函",
+	"companion": "獸",
+	"beast_paw": "獸",
+	"formation": "陣",
+	"dao": "道",
+	"dao_do": "圖",
+	"tribulation": "雷",
+	"sect": "宗",
+	"quest": "卷",
+	"gear": "器",
+	"money": "◆",
 }
 
 ## Maximum alert icons shown in wide layout (ui_hud.json alerts_shown_max).
@@ -84,7 +131,14 @@ func refresh_locale() -> void:
 
 func _init() -> void:
 	name = "Z1aAlertRow"
-	_W.ctl(self, {"vis": false, "mf": Control.MOUSE_FILTER_STOP, "sb": _W.sb(Color("#1F130C", 0.94), Illustrated.BRASS, 1, 4, 6.0, 3.0, 5, Color(0.04, 0.02, 0.01, 0.55))})
+	_W.ctl(
+		self,
+		{
+			"vis": false,
+			"mf": Control.MOUSE_FILTER_STOP,
+			"sb": _W.sb(Color("#1F130C", 0.94), Illustrated.BRASS, 1, 4, 6.0, 3.0, 5, Color(0.04, 0.02, 0.01, 0.55))
+		}
+	)
 	_hbox = _W.hbox(self, int(alert_row_gap), "AlertIcons")
 	_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	var live_host := Control.new()
@@ -132,12 +186,19 @@ func show_alerts(
 
 	var filtered: Array = filter_visible_alerts(raw_alerts, snoozed_ids, muted_kinds)
 	var eff_w: float = maxf(0.0, available_width - 12.0)
-	var slot_cap: int = Advisor.z1a_slot_cap(eff_w, compact, {
-		"alerts_shown_max": alerts_shown_max,
-		"alerts_shown_max_compact": alerts_shown_max_compact,
-		"alert_icon_w": alert_icon_w,
-		"alert_row_gap": alert_row_gap,
-	})
+	var slot_cap: int = (
+		Advisor
+		. z1a_slot_cap(
+			eff_w,
+			compact,
+			{
+				"alerts_shown_max": alerts_shown_max,
+				"alerts_shown_max_compact": alerts_shown_max_compact,
+				"alert_icon_w": alert_icon_w,
+				"alert_row_gap": alert_row_gap,
+			}
+		)
+	)
 	var fold: Dictionary = Advisor.fold_z1a_alerts(filtered, slot_cap)
 	_last_fold = fold.duplicate(true)
 
@@ -299,24 +360,26 @@ func _make_alert_button(a: Dictionary) -> Button:
 
 	var a_copy: Dictionary = a.duplicate(true)
 	btn.pressed.connect(func(): alert_activated.emit(a_copy))
-	btn.gui_input.connect(func(ev: InputEvent):
-		if not snoozable:
-			return
-		if ev is InputEventMouseButton:
-			var mb := ev as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
-				alert_snoozed.emit(aid)
-				btn.accept_event()
-		elif ev is InputEventKey:
-			var ke := ev as InputEventKey
-			if ke.pressed and not ke.echo and (ke.keycode == KEY_DELETE or ke.physical_keycode == KEY_DELETE):
-				alert_snoozed.emit(aid)
-				btn.accept_event()
-		elif ev is InputEventJoypadButton:
-			var jb := ev as InputEventJoypadButton
-			if jb.pressed and jb.button_index == JOY_BUTTON_X:
-				alert_snoozed.emit(aid)
-				btn.accept_event())
+	btn.gui_input.connect(
+		func(ev: InputEvent):
+			if not snoozable:
+				return
+			if ev is InputEventMouseButton:
+				var mb := ev as InputEventMouseButton
+				if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+					alert_snoozed.emit(aid)
+					btn.accept_event()
+			elif ev is InputEventKey:
+				var ke := ev as InputEventKey
+				if ke.pressed and not ke.echo and (ke.keycode == KEY_DELETE or ke.physical_keycode == KEY_DELETE):
+					alert_snoozed.emit(aid)
+					btn.accept_event()
+			elif ev is InputEventJoypadButton:
+				var jb := ev as InputEventJoypadButton
+				if jb.pressed and jb.button_index == JOY_BUTTON_X:
+					alert_snoozed.emit(aid)
+					btn.accept_event()
+	)
 	return btn
 
 
@@ -336,14 +399,29 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 		if raw_a is Dictionary:
 			var a: Dictionary = raw_a as Dictionary
 			lines.append("• [%s] %s" % [str(a.get("severity", "")).to_upper(), str(a.get("text", _alert_title(a)))])
-	var title_txt: String = _t("ui.alert_row.more_blocking_alerts", {"p0": hidden_alerts.size()}) if is_blocking else _t("ui.alert_row.more_alerts", {"p0": hidden_alerts.size()})
-	TooltipLayer.set_tip(btn, {
-		"id": "z1a_overflow:" + ("blocking" if is_blocking else "non_blocking"),
-		"title": title_txt,
-		"fact": _t("ui.alert_row.click_to_open_the_first_folded_alert"),
-		"summary": _t("ui.alert_row.blocking_alerts_are_never_hidden") if is_blocking else _t("ui.alert_row.folded_to_stay_within_the_hud_alert_budget"),
-		"lines": lines,
-	})
+	var title_txt: String = (
+		_t("ui.alert_row.more_blocking_alerts", {"p0": hidden_alerts.size()})
+		if is_blocking
+		else _t("ui.alert_row.more_alerts", {"p0": hidden_alerts.size()})
+	)
+	(
+		TooltipLayer
+		. set_tip(
+			btn,
+			{
+				"id": "z1a_overflow:" + ("blocking" if is_blocking else "non_blocking"),
+				"title": title_txt,
+				"fact": _t("ui.alert_row.click_to_open_the_first_folded_alert"),
+				"summary":
+				(
+					_t("ui.alert_row.blocking_alerts_are_never_hidden")
+					if is_blocking
+					else _t("ui.alert_row.folded_to_stay_within_the_hud_alert_budget")
+				),
+				"lines": lines,
+			}
+		)
+	)
 	btn.accessibility_name = "%s: %s" % [title_txt, "; ".join(lines)]
 	if not hidden_alerts.is_empty() and hidden_alerts[0] is Dictionary:
 		var first_copy: Dictionary = (hidden_alerts[0] as Dictionary).duplicate(true)
@@ -385,6 +463,6 @@ static func _alert_body(a: Dictionary, l: Loc, fallback: String) -> String:
 
 static func _safe_name(raw: String) -> String:
 	var out: String = raw.strip_edges()
-	for ch in [":", "/", "@", ".", "\"", "%", " "]:
+	for ch in [":", "/", "@", ".", '"', "%", " "]:
 		out = out.replace(ch, "_")
 	return out if out != "" else "item"

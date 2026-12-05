@@ -28,17 +28,29 @@ static var _last_gd_id: int = 0
 static var _last_cfg: Dictionary = {}
 static var _last_frozen: bool = false
 
-static func _cfg_matches(d: Dictionary, reg: DataRegistry, art_v: Variant, attr_v: Variant, realms_v: Variant, cap_v: Variant) -> bool:
-	return is_same(d.reg, reg) and is_same(d.art_file, art_v) \
-		and is_same(d.get("attr_file", null), attr_v) \
-		and is_same(d.get("realms_file", null), realms_v) \
+
+static func _cfg_matches(
+	d: Dictionary, reg: DataRegistry, art_v: Variant, attr_v: Variant, realms_v: Variant, cap_v: Variant
+) -> bool:
+	return (
+		is_same(d.reg, reg)
+		and is_same(d.art_file, art_v)
+		and is_same(d.get("attr_file", null), attr_v)
+		and is_same(d.get("realms_file", null), realms_v)
 		and is_same(d.get("cap_file", null), cap_v)
+	)
+
 
 static func _cfg(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
 	var is_frz: bool = gd.is_frozen()
 	_cfg_mutex.lock()
-	if gid == _last_gd_id and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and not _last_cfg.is_empty():
+	if (
+		gid == _last_gd_id
+		and is_instance_id_valid(gid)
+		and is_same(instance_from_id(gid), gd)
+		and not _last_cfg.is_empty()
+	):
 		if _last_frozen and is_frz:
 			var fast_frz: Dictionary = _last_cfg
 			_cfg_mutex.unlock()
@@ -46,8 +58,12 @@ static func _cfg(gd: GameData) -> Dictionary:
 		var reg_f: DataRegistry = gd.registry
 		var art_c: Variant = gd.artifacts_file() if (reg_f != null and reg_f.has_file("items_artifacts")) else null
 		var attr_c: Variant = gd.attributes() if (reg_f != null and reg_f.has_file("character_attributes")) else null
-		var realms_c: Variant = gd.file("cultivation_realms") if (reg_f != null and reg_f.has_file("cultivation_realms")) else null
-		var cap_c: Variant = gd.file("dao_do_capabilities") if (reg_f != null and reg_f.has_file("dao_do_capabilities")) else null
+		var realms_c: Variant = (
+			gd.file("cultivation_realms") if (reg_f != null and reg_f.has_file("cultivation_realms")) else null
+		)
+		var cap_c: Variant = (
+			gd.file("dao_do_capabilities") if (reg_f != null and reg_f.has_file("dao_do_capabilities")) else null
+		)
 		if _cfg_matches(_last_cfg, reg_f, art_c, attr_c, realms_c, cap_c):
 			_last_frozen = is_frz
 			var fast: Dictionary = _last_cfg
@@ -56,10 +72,19 @@ static func _cfg(gd: GameData) -> Dictionary:
 	var reg: DataRegistry = gd.registry
 	var art_v: Variant = gd.artifacts_file() if (reg != null and reg.has_file("items_artifacts")) else null
 	var attr_v: Variant = gd.attributes() if (reg != null and reg.has_file("character_attributes")) else null
-	var realms_v: Variant = gd.file("cultivation_realms") if (reg != null and reg.has_file("cultivation_realms")) else null
-	var cap_v: Variant = gd.file("dao_do_capabilities") if (reg != null and reg.has_file("dao_do_capabilities")) else null
+	var realms_v: Variant = (
+		gd.file("cultivation_realms") if (reg != null and reg.has_file("cultivation_realms")) else null
+	)
+	var cap_v: Variant = (
+		gd.file("dao_do_capabilities") if (reg != null and reg.has_file("dao_do_capabilities")) else null
+	)
 	var hit: Variant = _cfg_cache.get(gid)
-	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) and _cfg_matches(hit as Dictionary, reg, art_v, attr_v, realms_v, cap_v):
+	if (
+		hit is Dictionary
+		and is_instance_id_valid(gid)
+		and is_same(instance_from_id(gid), gd)
+		and _cfg_matches(hit as Dictionary, reg, art_v, attr_v, realms_v, cap_v)
+	):
 		_last_gd_id = gid
 		_last_cfg = hit as Dictionary
 		_last_frozen = is_frz
@@ -127,12 +152,23 @@ static func _cfg(gd: GameData) -> Dictionary:
 				cap3_slots = int(Dictionary(cd.get("params", {})).get("slots", 0))
 
 	var out := {
-		"reg": reg, "art_file": art_v, "attr_file": attr_v, "realms_file": realms_v, "cap_file": cap_v,
-		"eq": eq, "slot_names": slot_names, "slot_caps": slot_caps, "slot_index": slot_index,
-		"slot_role_sets": slot_role_sets, "base_slot_mask": base_slot_mask, "base_fit_slots": base_fit_slots,
-		"realm_tt_mult": realm_tt_mult, "per_point": float(Dictionary(attr_f.get("derived", {})).get("than_thuc_per_than_hon", 1.0)),
+		"reg": reg,
+		"art_file": art_v,
+		"attr_file": attr_v,
+		"realms_file": realms_v,
+		"cap_file": cap_v,
+		"eq": eq,
+		"slot_names": slot_names,
+		"slot_caps": slot_caps,
+		"slot_index": slot_index,
+		"slot_role_sets": slot_role_sets,
+		"base_slot_mask": base_slot_mask,
+		"base_fit_slots": base_fit_slots,
+		"realm_tt_mult": realm_tt_mult,
+		"per_point": float(Dictionary(attr_f.get("derived", {})).get("than_thuc_per_than_hon", 1.0)),
 		"stage_power_step": float(Dictionary(realms_f.get("ladder", {})).get("stage_power_step", 0.0)),
-		"cap2_slots": cap2_slots, "cap3_slots": cap3_slots,
+		"cap2_slots": cap2_slots,
+		"cap3_slots": cap3_slots,
 	}
 	_cfg_mutex.lock()
 	if _cfg_cache.size() >= 16:
@@ -151,11 +187,13 @@ static func _cfg(gd: GameData) -> Dictionary:
 	_cfg_mutex.unlock()
 	return out
 
+
 static func _custom_roles_fit(roles_arr: Array, rset: Dictionary) -> bool:
 	for r in roles_arr:
 		if rset.has(str(r)):
 			return true
 	return false
+
 
 static func _extra_limit_numeric(c: Character, cfg: Dictionary, sheet: StatSheet, base_pct: float = 0.0) -> int:
 	var eq: Dictionary = cfg.eq
@@ -179,18 +217,22 @@ static func _extra_limit_numeric(c: Character, cfg: Dictionary, sheet: StatSheet
 			n += int(cfg.cap3_slots)
 	return maxi(n, 0)
 
+
 ## The roles a piece has: a named or rolled record's own `roles`, else its base's. A piece with no base has none,
 ## so it fits only an extra slot.
 static func roles(gd: GameData, art: Dictionary) -> Array:
 	return art.roles if art.has("roles") else gd.artifact_base(str(art.get("base", ""))).get("roles", [])
 
+
 ## The base slot names, in the order an unpinned piece tries them.
 static func base_slot_names(gd: GameData) -> Array:
 	return gd.artifacts_file().equip.base_slots.keys()
 
+
 ## How many pieces a base slot holds (2 for rings).
 static func base_slot_size(gd: GameData, slot: String) -> int:
 	return int(gd.artifacts_file().equip.base_slots.get(slot, 0))
+
 
 ## Total base slot capacity summed across all configured base slots (data-driven, 5 by default:
 ## 1 weapon, 1 armour, 2 rings, 1 necklace; Item Database rule 11, npc-builds.md Formula F1).
@@ -199,6 +241,7 @@ static func base_capacity(gd: GameData) -> int:
 	for slot in base_slot_names(gd):
 		total += base_slot_size(gd, str(slot))
 	return total
+
 
 ## Total uncapped Rule 11 runtime equip capacity for [param c] (player and NPC alike;
 ## `base_capacity(gd) + extra_limit`, never capped by `world_generation.json:npc_builds.artifacts_max`;
@@ -210,6 +253,7 @@ static func runtime_capacity(c: Character, gd: GameData, db: WorldDB, sheet: Sta
 		extra_cap = mini(extra_cap, 1)
 	return base_capacity(gd) + extra_cap
 
+
 ## Whether a piece may sit in [param slot]: an extra slot takes any piece, a base slot only a fitting role.
 static func fits(gd: GameData, art: Dictionary, slot: String) -> bool:
 	if slot == EXTRA:
@@ -220,14 +264,21 @@ static func fits(gd: GameData, art: Dictionary, slot: String) -> bool:
 			return true
 	return false
 
+
 ## The realm's reference thần thức, ds_ref[r] (Combat Defence & Healing Formulas D): the reference talent × thần thức
 ## per point × the realm's thần thức multiplier (45 / 135 / 450 / 1,350 / 4,500).
 static func sense_ref(c: Character, gd: GameData) -> float:
-	return float(gd.artifacts_file().equip.sense_ref_talent) * float(gd.attributes().derived.than_thuc_per_than_hon) * float(gd.realm(c.realm_index).than_thuc_mult)
+	return (
+		float(gd.artifacts_file().equip.sense_ref_talent)
+		* float(gd.attributes().derived.than_thuc_per_than_hon)
+		* float(gd.realm(c.realm_index).than_thuc_mult)
+	)
+
 
 ## The thần thức one further extra slot takes: artifact_slot_sense_step × ds_ref[r].
 static func sense_step(c: Character, gd: GameData) -> float:
 	return float(gd.artifacts_file().equip.artifact_slot_sense_step) * sense_ref(c, gd)
+
 
 ## Thần thức as the slot count reads it: the sheet's, less any `than_thuc_pct` worn pieces put on the sheet, plus
 ## [param base_pct] (the `than_thuc_pct` of pieces in base slots).
@@ -238,6 +289,7 @@ static func slot_than_thuc(c: Character, gd: GameData, sheet: StatSheet, base_pc
 		return 0.0
 	var pct: float = sheet.total_except_kind("than_thuc_pct", StatSheet.KIND_ITEM) + base_pct
 	return ds / on_sheet * maxf(0.0, 1.0 + pct / 100.0)
+
 
 ## Extra slots: by realm, plus one per full sense step of thần thức (no cap), plus `artifact_slots` on [param sheet]
 ## (the sheet never carries the stat from worn pieces; see [method assign]), plus Capability #2 unconditionally and
@@ -256,11 +308,13 @@ static func extra_limit(c: Character, gd: GameData, sheet: StatSheet, base_pct: 
 		n += int(gd.capability(3).params.get("slots", 0))
 	return maxi(n, 0)
 
+
 static func _push_extra(pool: Array, item_id: Variant, natal_id: String) -> void:
 	if natal_id != "" and str(item_id) == natal_id:
 		pool.push_front(item_id)
 	else:
 		pool.append(item_id)
+
 
 ## Places every equipped piece. Pinned base pieces go first, then the rest in equip order; base-slot pieces may add
 ## `artifact_slots` and `than_thuc_pct` toward the count, extra pieces never do, and extra pieces past the count are
@@ -307,7 +361,14 @@ static func assign(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) ->
 		elif slot_of.get(item_id, "") == EXTRA:
 			_push_extra(extra_pool, item_id, c.natal_item_id)
 	var limit: int = maxi(0, extra_limit(c, gd, sheet, base_pct) + bonus)
-	return {"slot_of": slot_of, "base": base, "extra": extra_pool.slice(0, limit), "unslotted": extra_pool.slice(limit), "limit": limit}
+	return {
+		"slot_of": slot_of,
+		"base": base,
+		"extra": extra_pool.slice(0, limit),
+		"unslotted": extra_pool.slice(limit),
+		"limit": limit
+	}
+
 
 ## Fast numeric-only slot assignment with 100% parity to [method assign]: caches `base_slots`/`slot_roles`
 ## per [GameData], avoids [method CharacterRules.than_thuc] `Breakdown.new()` allocations, and sums base-slot
@@ -316,7 +377,10 @@ static func assign(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) ->
 static func assign_numeric(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
 	return assign_numeric_with_arts(c, gd, db, sheet, null)
 
-static func _pick_free_base_slot(art: Dictionary, free: PackedInt32Array, n_slots: int, slot_role_sets: Array, base_fit_slots: Dictionary) -> int:
+
+static func _pick_free_base_slot(
+	art: Dictionary, free: PackedInt32Array, n_slots: int, slot_role_sets: Array, base_fit_slots: Dictionary
+) -> int:
 	if art.has("roles"):
 		var r_arr: Array = art.roles as Array
 		for si in n_slots:
@@ -333,6 +397,7 @@ static func _pick_free_base_slot(art: Dictionary, free: PackedInt32Array, n_slot
 					free[si] -= 1
 					return si
 	return -1
+
 
 static func _base_slot_bonuses(art: Dictionary) -> Vector2:
 	var acc := Vector2.ZERO
@@ -352,19 +417,40 @@ static func _base_slot_bonuses(art: Dictionary) -> Vector2:
 						acc.y += float(d.value)
 	return acc
 
-static func _finish_numeric_assign(c: Character, cfg: Dictionary, sheet: StatSheet, slot_of: Dictionary, base: Array, extra_pool: Array, bonus: int, base_pct: float) -> Dictionary:
+
+static func _finish_numeric_assign(
+	c: Character,
+	cfg: Dictionary,
+	sheet: StatSheet,
+	slot_of: Dictionary,
+	base: Array,
+	extra_pool: Array,
+	bonus: int,
+	base_pct: float
+) -> Dictionary:
 	var limit: int = maxi(0, _extra_limit_numeric(c, cfg, sheet, base_pct) + bonus)
 	if extra_pool.size() <= limit:
 		return {"slot_of": slot_of, "base": base, "extra": extra_pool, "unslotted": [], "limit": limit}
-	return {"slot_of": slot_of, "base": base, "extra": extra_pool.slice(0, limit), "unslotted": extra_pool.slice(limit), "limit": limit}
+	return {
+		"slot_of": slot_of,
+		"base": base,
+		"extra": extra_pool.slice(0, limit),
+		"unslotted": extra_pool.slice(limit),
+		"limit": limit
+	}
+
 
 ## Same as [method assign_numeric], optionally populating [param out_arts_by_id] (`item_id -> item Dictionary`)
 ## so callers (`CombatPower` / `StatSheet`) avoid redundant [method WorldDB.get_record] lookups.
-static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, out_arts_by_id: Variant) -> Dictionary:
+static func assign_numeric_with_arts(
+	c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, out_arts_by_id: Variant
+) -> Dictionary:
 	var cfg: Dictionary = _cfg(gd)
 	var eq_ids: Array = c.equipped
 	if eq_ids.is_empty() or db == null:
-		return {"slot_of": {}, "base": [], "extra": [], "unslotted": [], "limit": _extra_limit_numeric(c, cfg, sheet, 0.0)}
+		return {
+			"slot_of": {}, "base": [], "extra": [], "unslotted": [], "limit": _extra_limit_numeric(c, cfg, sheet, 0.0)
+		}
 	var slot_names: PackedStringArray = cfg.slot_names
 	var n_slots: int = slot_names.size()
 	var free := (cfg.slot_caps as PackedInt32Array).duplicate()
@@ -412,7 +498,9 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 				arts_out[item_id] = art
 	var n_valid: int = valid_ids.size()
 	if n_valid == 0:
-		return {"slot_of": {}, "base": [], "extra": [], "unslotted": [], "limit": _extra_limit_numeric(c, cfg, sheet, 0.0)}
+		return {
+			"slot_of": {}, "base": [], "extra": [], "unslotted": [], "limit": _extra_limit_numeric(c, cfg, sheet, 0.0)
+		}
 	var assigned := PackedInt32Array()
 	assigned.resize(n_valid)
 	assigned.fill(-2)
@@ -468,17 +556,30 @@ static func assign_numeric_with_arts(c: Character, gd: GameData, db: WorldDB, sh
 			_push_extra(extra_pool, item_id, natal_id)
 	return _finish_numeric_assign(c, cfg, sheet, slot_of, base, extra_pool, bonus, base_pct)
 
+
 ## The slot a new piece would take: [param wanted] if it fits and is free, else (when [param wanted] is empty) the
 ## first fitting free base slot, then an extra slot. When [param respect_single_artifact] is true, caps extra slots
 ## at 1 whenever [param sheet] carries the `single_artifact` keystone (used by NPC runtime equipping; npc-builds.md
 ## Rule 4d). Returns "" when nothing fits.
-static func slot_for(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, art: Dictionary, wanted: String = "", respect_single_artifact: bool = false) -> String:
+static func slot_for(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet,
+	art: Dictionary,
+	wanted: String = "",
+	respect_single_artifact: bool = false
+) -> String:
 	var a: Dictionary = assign(c, gd, db, sheet)
 	var used: Dictionary = {}
 	for item_id in a.base:
 		var s: String = a.slot_of[item_id]
 		used[s] = int(used.get(s, 0)) + 1
-	var extra_cap: int = mini(int(a.limit), 1) if (respect_single_artifact and sheet != null and sheet.has_flag("single_artifact")) else int(a.limit)
+	var extra_cap: int = (
+		mini(int(a.limit), 1)
+		if (respect_single_artifact and sheet != null and sheet.has_flag("single_artifact"))
+		else int(a.limit)
+	)
 	var extra_free: bool = a.extra.size() + a.unslotted.size() < extra_cap
 	if wanted != "":
 		if wanted == EXTRA:
@@ -490,6 +591,7 @@ static func slot_for(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, 
 		if int(used.get(slot, 0)) < base_slot_size(gd, slot) and fits(gd, art, slot):
 			return slot
 	return EXTRA if extra_free else ""
+
 
 ## The thần thức at which the next extra slot opens (for the equip panel and the Advisor).
 static func next_slot_than_thuc(c: Character, gd: GameData, sheet: StatSheet) -> float:

@@ -43,8 +43,8 @@ var compact: bool = false
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
-var _active: Array[Dictionary] = []   # [{record, node, elapsed, duration}], index 0 = newest on top
-var _deferred_queue: Array[Dictionary] = []   # FIFO queue held during fight/tribulation/menu
+var _active: Array[Dictionary] = []  # [{record, node, elapsed, duration}], index 0 = newest on top
+var _deferred_queue: Array[Dictionary] = []  # FIFO queue held during fight/tribulation/menu
 var _deferred_mode: bool = false
 var _seq: int = 0
 
@@ -79,7 +79,9 @@ func refresh_locale() -> void:
 		var old_node: PanelContainer = item.get("node") as PanelContainer
 		_seq += 1
 		var new_card: PanelContainer = _build_card(rec, _seq)
-		new_card.modulate.a = _alpha_for(float(item.get("elapsed", 0.0)), maxf(0.01, float(item.get("duration", toast_seconds))), reduce_anim)
+		new_card.modulate.a = _alpha_for(
+			float(item.get("elapsed", 0.0)), maxf(0.01, float(item.get("duration", toast_seconds))), reduce_anim
+		)
 		add_child(new_card)
 		move_child(new_card, i)
 		_free_card(old_node)
@@ -103,16 +105,19 @@ func push_achievement(badge: Dictionary) -> void:
 	var bid: String = str(badge.get("id", ""))
 	var bname: String = str(badge.get("name", bid))
 	var bdesc: String = str(badge.get("desc", ""))
-	push_toast({
-		"key": "toast.achievement.unlocked",
-		"params": {
-			"id": bid,
-			"name": bname,
-			"desc": bdesc,
-			"name_domain": "meta_achievements",
-		},
-		"badge": badge.duplicate(true),
-	})
+	push_toast(
+		{
+			"key": "toast.achievement.unlocked",
+			"params":
+			{
+				"id": bid,
+				"name": bname,
+				"desc": bdesc,
+				"name_domain": "meta_achievements",
+			},
+			"badge": badge.duplicate(true),
+		}
+	)
 
 
 ## Enables or disables deferred mode (fight / tribulation / game menu per hud.md:747).
@@ -260,15 +265,21 @@ func _show_record(rec: Dictionary) -> void:
 	_seq += 1
 	var card: PanelContainer = _build_card(rec, _seq)
 	add_child(card)
-	move_child(card, 0)   # newest always on top (hud.md:731)
+	move_child(card, 0)  # newest always on top (hud.md:731)
 	var reduce_anim: bool = is_reduced_motion()
 	card.modulate.a = 1.0 if reduce_anim else 0.0
-	_active.insert(0, {
-		"record": rec.duplicate(true),
-		"node": card,
-		"elapsed": 0.0,
-		"duration": maxf(0.1, toast_seconds),
-	})
+	(
+		_active
+		. insert(
+			0,
+			{
+				"record": rec.duplicate(true),
+				"node": card,
+				"elapsed": 0.0,
+				"duration": maxf(0.1, toast_seconds),
+			}
+		)
+	)
 	var cap: int = maxi(1, max_visible)
 	while _active.size() > cap:
 		var evicted: Dictionary = _active.pop_back()
@@ -285,7 +296,9 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 
 	var sb := _W.sb(Color("#22150E", 0.96), Illustrated.BRASS, 2, 4, 12.0, 8.0, 6, Color(0.05, 0.03, 0.02, 0.55))
 	var card := _W.panel(null, sb, ("ToastCard_%s_%d" % [bid, seq]) if bid != "" else ("ToastCard_%d" % seq))
-	_W.ctl(card, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "min": Vector2(card_width(), 0)})
+	_W.ctl(
+		card, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "min": Vector2(card_width(), 0)}
+	)
 	card.set_meta(&"toast_key", key)
 	if bid != "":
 		card.set_meta(&"achievement_id", bid)
@@ -297,16 +310,28 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 	var col := _W.vbox(row, 2, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var eyebrow := _W.lbl(col, _ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"), 12, Color("#E8C268"), false, &"", "ToastEyebrow")
+	var eyebrow := _W.lbl(
+		col,
+		_ui_text("toast.achievement.eyebrow" if is_ach else "toast.generic.eyebrow"),
+		12,
+		Color("#E8C268"),
+		false,
+		&"",
+		"ToastEyebrow"
+	)
 	eyebrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var resolved_params: Dictionary = params.duplicate(true)
 	var desc_text: String = str(resolved_params.get("desc", badge.get("desc", ""))).strip_edges()
-	var desc_id: String = str(resolved_params.get("name_id", resolved_params.get("id", badge.get("id", "")))).strip_edges()
+	var desc_id: String = (
+		str(resolved_params.get("name_id", resolved_params.get("id", badge.get("id", "")))).strip_edges()
+	)
 	var desc_dom: String = str(resolved_params.get("name_domain", "meta_achievements" if is_ach else "")).strip_edges()
 	var l: Loc = _loc()
 	if desc_id != "" and desc_dom != "" and l != null:
-		var rn: String = l.resolve_data(desc_dom, desc_id, "name", {"name": str(resolved_params.get("name", badge.get("name", "")))}, "en")
+		var rn: String = l.resolve_data(
+			desc_dom, desc_id, "name", {"name": str(resolved_params.get("name", badge.get("name", "")))}, "en"
+		)
 		if not rn.is_empty() and not rn.begins_with("[MISSING:"):
 			resolved_params["name"] = rn
 		var rd: String = l.resolve_data(desc_dom, desc_id, "desc", {"desc": desc_text}, "en")
@@ -326,10 +351,25 @@ func _build_card(rec: Dictionary, seq: int) -> PanelContainer:
 
 
 static func _make_badge_icon(size_px: float) -> PanelContainer:
-	var frame := _W.panel(null, _W.sb(RosewoodTheme.ELEMENT_CHIP_BG, Illustrated.BRASS, 1, 3, 2.0, 2.0), "ToastBadgeIcon")
-	_W.ctl(frame, {"mf": Control.MOUSE_FILTER_IGNORE, "sfv": Control.SIZE_SHRINK_CENTER, "min": Vector2(size_px + 4.0, size_px + 4.0)})
+	var frame := _W.panel(
+		null, _W.sb(RosewoodTheme.ELEMENT_CHIP_BG, Illustrated.BRASS, 1, 3, 2.0, 2.0), "ToastBadgeIcon"
+	)
+	_W.ctl(
+		frame,
+		{
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"min": Vector2(size_px + 4.0, size_px + 4.0)
+		}
+	)
 	var tex: Texture2D = Illustrated.tex(EARNED_ICON_PATH)
-	var tr_rect := _W.tex_rect(frame, tex if tex != null else PlaceholderArt.texture(), Vector2(size_px, size_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE, "BadgeTexture" if tex != null else "BadgePlaceholder")
+	var tr_rect := _W.tex_rect(
+		frame,
+		tex if tex != null else PlaceholderArt.texture(),
+		Vector2(size_px, size_px),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if tex != null else TextureRect.STRETCH_TILE,
+		"BadgeTexture" if tex != null else "BadgePlaceholder"
+	)
 	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex != null:
 		tr_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

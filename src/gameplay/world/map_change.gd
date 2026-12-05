@@ -15,7 +15,6 @@ extends RefCounted
 ## MapChange.transfer(db, region_id, sect_id, year, season, "the War of the Frost Coast")
 ## [/codeblock]
 
-
 ## Canonical cause code for territory conquest transfers (replaces hardcoded display text).
 const CAUSE_CONQUEST := "conquest"
 ## Legacy Vietnamese cause string retained strictly for saved-data compatibility.
@@ -35,7 +34,11 @@ static func is_conquest_cause(cause: String) -> bool:
 
 ## The season count since year 0 (reads `seasons_per_year` when [param gd] is supplied, else 4).
 static func abs_season(year: int, season: int, gd: GameData = null) -> int:
-	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if (gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms")) else 4
+	var spy: int = (
+		maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+		if (gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"))
+		else 4
+	)
 	return year * spy + season
 
 
@@ -47,8 +50,12 @@ static func realm_state(place: Dictionary, t: int, game_seed: String) -> Diction
 	var every: int = maxi(1, int(cy.get("every_seasons", 120)))
 	var phase: int = posmod(t + RngUtils.keyed_index("%s:cycle:%s" % [game_seed, str(place.name)], every), every)
 	var open_n: int = int(cy.get("open_seasons", 4))
-	return {"cycled": true, "open": phase < open_n, "next_open_in": 0 if phase < open_n else every - phase,
-		"closes_in": open_n - phase if phase < open_n else 0}
+	return {
+		"cycled": true,
+		"open": phase < open_n,
+		"next_open_in": 0 if phase < open_n else every - phase,
+		"closes_in": open_n - phase if phase < open_n else 0
+	}
 
 
 static func _ensure_evictor_registered() -> void:
@@ -60,7 +67,10 @@ static func _ensure_evictor_registered() -> void:
 ## Evicts cached secret-realm cycle rows for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
 	if db_id != 0 and _cycle_db_id == db_id:
-		_cycle_db_id = 0; _cycle_n_places = -1; _cycle_seed = ""; _cycle_rows = []
+		_cycle_db_id = 0
+		_cycle_n_places = -1
+		_cycle_seed = ""
+		_cycle_rows = []
 
 
 ## One season of change: secret realms open, close and are rumoured. Returns the news lines.
@@ -69,8 +79,13 @@ static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> 
 	var t: int = abs_season(year, season_i)
 	var db_id: int = db.get_instance_id()
 	var n_places: int = db.count("places")
-	if _cycle_db_id != db_id or _cycle_n_places != n_places or _cycle_seed != game_seed \
-			or not is_instance_id_valid(_cycle_db_id) or not is_same(instance_from_id(_cycle_db_id), db):
+	if (
+		_cycle_db_id != db_id
+		or _cycle_n_places != n_places
+		or _cycle_seed != game_seed
+		or not is_instance_id_valid(_cycle_db_id)
+		or not is_same(instance_from_id(_cycle_db_id), db)
+	):
 		var rows: Array = []
 		for p in db.all("places"):
 			var cy_v: Variant = p.get("cycle", null)
@@ -80,9 +95,14 @@ static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> 
 			var empty: bool = cy.is_empty()
 			var every: int = 1 if empty else maxi(1, int(cy.get("every_seasons", 120)))
 			var offset: int = 0 if empty else RngUtils.keyed_index("%s:cycle:%s" % [game_seed, str(p.name)], every)
-			rows.append([p, empty, every, offset, 1 if empty else int(cy.get("open_seasons", 4)), int(cy.get("rumour_lead", 4))])
+			rows.append(
+				[p, empty, every, offset, 1 if empty else int(cy.get("open_seasons", 4)), int(cy.get("rumour_lead", 4))]
+			)
 		_ensure_evictor_registered()
-		_cycle_rows = rows; _cycle_db_id = db_id; _cycle_n_places = n_places; _cycle_seed = game_seed
+		_cycle_rows = rows
+		_cycle_db_id = db_id
+		_cycle_n_places = n_places
+		_cycle_seed = game_seed
 	for row in _cycle_rows:
 		var p: Dictionary = row[0]
 		var is_open: bool = true
@@ -111,7 +131,9 @@ static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> 
 
 ## Moves a place or a region (by World DB id) to the sect [param sect_id] and records it (rule 26). A region moves
 ## its places with it. Returns false for an unknown id.
-static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int, season_i: int, cause: String, gd: GameData = null) -> bool:
+static func transfer(
+	db: WorldDB, target_id: String, sect_id: String, year: int, season_i: int, cause: String, gd: GameData = null
+) -> bool:
 	ProvinceBuildings.invalidate_bills(db)
 	var table: String = db.table_of(target_id)
 	if table != "places" and table != "regions":
@@ -124,11 +146,23 @@ static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int,
 	var places: Array = [target_id] if table == "places" else Array(rec.get("places", []))
 	for pid in places:
 		var p: Dictionary = db.get_record("places", str(pid))
-		p["holder"] = sect_id; p["territory"] = sect_id
+		p["holder"] = sect_id
+		p["territory"] = sect_id
 	WorldSimBackend.invalidate_geo_cache(db)
 	GreatProjects.on_holder_changed(gd, db, target_id, before, sect_id, is_conquest_cause(cause), year, season_i)
-	db.log_event(year, season_i, "territory_change", "%s về tay %s (%s)." % [rec.get("name", target_id), db.get_record("sects", sect_id).get("name", sect_id), cause],
-		[sect_id] + ([before] if before != "" else []), places.map(func(x): return str(x)), [], {"from": before, "to": sect_id, "cause": cause})
+	db.log_event(
+		year,
+		season_i,
+		"territory_change",
+		(
+			"%s về tay %s (%s)."
+			% [rec.get("name", target_id), db.get_record("sects", sect_id).get("name", sect_id), cause]
+		),
+		[sect_id] + ([before] if before != "" else []),
+		places.map(func(x): return str(x)),
+		[],
+		{"from": before, "to": sect_id, "cause": cause}
+	)
 	return true
 
 
@@ -136,15 +170,34 @@ static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int,
 ## points to its shares (renormalised to 100), for good; the change is stored on the place and recorded.
 ## Pass [param gd] (or default null) to apply `tinh_that` battle-scar density loss reduction `H_red(E, scar_c)`
 ## and read scar clamps from `world_generation.json:scar`.
-static func scar(db: WorldDB, place_id: String, d_density: float, push: Dictionary, year: int, season_i: int, cause: String, gd: GameData = null) -> bool:
+static func scar(
+	db: WorldDB,
+	place_id: String,
+	d_density: float,
+	push: Dictionary,
+	year: int,
+	season_i: int,
+	cause: String,
+	gd: GameData = null
+) -> bool:
 	var p: Dictionary = db.get_record("places", place_id)
 	if p.is_empty() or not p.has("qi"):
 		return false
-	var scar_cfg: Dictionary = gd.world_gen().get("scar", {}) if (gd != null and gd.registry != null and gd.registry.has_file("world_generation")) else {}
+	var scar_cfg: Dictionary = (
+		gd.world_gen().get("scar", {})
+		if (gd != null and gd.registry != null and gd.registry.has_file("world_generation"))
+		else {}
+	)
 	var eff_d: float = d_density
 	if eff_d < 0.0 and db.count(GreatProjects.TABLE) > 0:
-		eff_d *= GreatProjects.scar_mult(gd, db, place_id) if gd != null else _scar_mult_default(db, place_id, float(scar_cfg.get("default_scar_c", 0.40)))
-	p["density"] = clampf(float(p.density) + eff_d, float(scar_cfg.get("density_min", 0.3)), float(scar_cfg.get("density_max", 2.4)))
+		eff_d *= (
+			GreatProjects.scar_mult(gd, db, place_id)
+			if gd != null
+			else _scar_mult_default(db, place_id, float(scar_cfg.get("default_scar_c", 0.40)))
+		)
+	p["density"] = clampf(
+		float(p.density) + eff_d, float(scar_cfg.get("density_min", 0.3)), float(scar_cfg.get("density_max", 2.4))
+	)
 	var sh: Dictionary = p.qi.get("shares", {})
 	for e in push:
 		sh[e] = maxf(0.0, float(sh.get(e, 0.0)) + float(push[e]))
@@ -156,9 +209,20 @@ static func scar(db: WorldDB, place_id: String, d_density: float, push: Dictiona
 			sh[e] = float(sh[e]) * 100.0 / tot
 	p["scars"] = Array(p.get("scars", [])) + [{"year": year, "density": eff_d, "push": push, "cause": cause}]
 	if p.has("site"):
-		p.site["scar"] = clampf(float(p.site.get("scar", 1.0)) * (1.0 + eff_d), 0.0, float(scar_cfg.get("site_scar_max", 1.5)))
+		p.site["scar"] = clampf(
+			float(p.site.get("scar", 1.0)) * (1.0 + eff_d), 0.0, float(scar_cfg.get("site_scar_max", 1.5))
+		)
 	TalentPlace.invalidate_place_q(db, place_id)
-	db.log_event(year, season_i, "scar", "Đất ở %s đổi khác sau %s." % [p.name, cause], [], [place_id], [], {"density": eff_d, "push": push})
+	db.log_event(
+		year,
+		season_i,
+		"scar",
+		"Đất ở %s đổi khác sau %s." % [p.name, cause],
+		[],
+		[place_id],
+		[],
+		{"density": eff_d, "push": push}
+	)
 	return true
 
 
@@ -169,5 +233,9 @@ static func _scar_mult_default(db: WorldDB, place_id: String, scar_c: float = 0.
 	var s_eff: int = GreatProjects.effective_stage(rec)
 	if s_eff <= 0:
 		return 1.0
-	var r_eff: int = maxi(0, int(rec.get("refinement", 0))) if (str(rec.get("standing_state", "")) == GreatProjects.STANDING_INTACT and s_eff >= 2) else 0
+	var r_eff: int = (
+		maxi(0, int(rec.get("refinement", 0)))
+		if (str(rec.get("standing_state", "")) == GreatProjects.STANDING_INTACT and s_eff >= 2)
+		else 0
+	)
 	return GreatProjects.h_red(float(s_eff) + log(1.0 + float(r_eff)), scar_c)

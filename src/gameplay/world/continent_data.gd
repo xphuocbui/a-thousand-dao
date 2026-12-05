@@ -57,19 +57,32 @@ static func from_dict(src: Dictionary) -> ContinentData:
 	cd.grid = Vector2i(int(g[0]), int(g[1]))
 	cd.km_per_tile = float(d.get("km_per_tile", 0.0))
 	for r in d.get("regions", []):
-		r["id"] = int(r.id); cd.regions[r.id] = r
+		r["id"] = int(r.id)
+		cd.regions[r.id] = r
 	for s in d.get("great_sects", []):
 		cd.great_sects[str(s.key)] = s
 	for s in d.get("minor_sects", []):
 		cd.minor_sects[str(s.key)] = s
 	for p in d.get("places", []):
-		p["id"] = int(p.id); p["region"] = int(p.region); cd.places[p.id] = p
+		p["id"] = int(p.id)
+		p["region"] = int(p.region)
+		cd.places[p.id] = p
 	for rt in d.get("routes", []):
-		rt["a"] = int(rt.a); rt["b"] = int(rt.b); cd.routes.append(rt)
+		rt["a"] = int(rt.a)
+		rt["b"] = int(rt.b)
+		cd.routes.append(rt)
 		for end in [[rt.a, rt.b], [rt.b, rt.a]]:
 			if not cd._adj.has(end[0]):
 				cd._adj[end[0]] = []
-			cd._adj[end[0]].append({"to": end[1], "kind": str(rt.kind), "tiles": float(rt.tiles), "km": float(rt.km), "cost": float(rt.get("cost", rt.tiles))})
+			cd._adj[end[0]].append(
+				{
+					"to": end[1],
+					"kind": str(rt.kind),
+					"tiles": float(rt.tiles),
+					"km": float(rt.km),
+					"cost": float(rt.get("cost", rt.tiles))
+				}
+			)
 	for id in d.get("arrays", []):
 		cd.arrays.append(int(id))
 	cd.origins = d.get("origins", {})
@@ -81,7 +94,8 @@ static func from_dict(src: Dictionary) -> ContinentData:
 
 
 ## The routes leaving place [param place_id]: [{to, kind, tiles, km, cost}] ([] for a place no route reaches).
-func neighbours(place_id: int) -> Array: return _adj.get(place_id, [])
+func neighbours(place_id: int) -> Array:
+	return _adj.get(place_id, [])
 
 
 ## Travel & Map Formula D for route [param route] (a route record or a [method neighbours] entry): its cost over the
@@ -89,7 +103,10 @@ func neighbours(place_id: int) -> Array: return _adj.get(place_id, [])
 ## [param travel_speed_pct] but never below travel_speed_floor. In seasons.
 static func trip_seasons(route: Dictionary, travel: Dictionary, travel_speed_pct: float = 0.0) -> float:
 	var v: float = float(travel.speed.sea) if str(route.kind) == "lane" else float(travel.speed.road)
-	return float(route.get("cost", route.get("tiles", 0.0))) / (v * maxf(float(travel.travel_speed_floor), 1.0 + travel_speed_pct / 100.0))
+	return (
+		float(route.get("cost", route.get("tiles", 0.0)))
+		/ (v * maxf(float(travel.travel_speed_floor), 1.0 + travel_speed_pct / 100.0))
+	)
 
 
 ## Every place reachable from [param place_id] along routes (roads, trunk roads, sea lanes), itself included, as a
@@ -100,16 +117,19 @@ func reachable_from(place_id: int) -> Dictionary:
 	while not todo.is_empty():
 		for r in neighbours(todo.pop_back()):
 			if not seen.has(r.to):
-				seen[r.to] = true; todo.append(r.to)
+				seen[r.to] = true
+				todo.append(r.to)
 	return seen
 
 
 ## The ids of the places of the settled kinds.
-func settled_ids() -> Array: return places.keys().filter(func(id): return SETTLED.has(str(places[id].kind)))
+func settled_ids() -> Array:
+	return places.keys().filter(func(id): return SETTLED.has(str(places[id].kind)))
 
 
 ## Whether [param key] is a great or a minor sect's key.
-func is_sect(key: String) -> bool: return great_sects.has(key) or minor_sects.has(key)
+func is_sect(key: String) -> bool:
+	return great_sects.has(key) or minor_sects.has(key)
 
 
 func _validate() -> void:
@@ -125,7 +145,9 @@ func _validate() -> void:
 			if not regions.has(int(rid)):
 				errors.append("great sect %s: region %s does not exist" % [key, str(rid)])
 			elif str(regions[int(rid)].holder) != key:
-				errors.append("great sect %s claims region %s, held by %s" % [key, str(rid), str(regions[int(rid)].holder)])
+				errors.append(
+					"great sect %s claims region %s, held by %s" % [key, str(rid), str(regions[int(rid)].holder)]
+				)
 		_check_seat(key, s, "great_seat")
 	for key in minor_sects:
 		var s: Dictionary = minor_sects[key]
@@ -144,7 +166,9 @@ func _validate() -> void:
 		if str(p.get("holder", "")) != "" and not is_sect(str(p.holder)):
 			errors.append("place %d (%s): holder %s is not a sect" % [id, str(p.name), str(p.holder)])
 		if not great_sects.has(str(p.get("territory", ""))):
-			errors.append("place %d (%s): territory %s is not a great sect" % [id, str(p.name), str(p.get("territory", ""))])
+			errors.append(
+				"place %d (%s): territory %s is not a great sect" % [id, str(p.name), str(p.get("territory", ""))]
+			)
 	for rt in routes:
 		if not places.has(rt.a) or not places.has(rt.b):
 			errors.append("route %d-%d: a place does not exist" % [rt.a, rt.b])
@@ -169,4 +193,6 @@ func _check_seat(key: String, s: Dictionary, kind: String) -> void:
 		return
 	var seat: Dictionary = places[int(s.seat)]
 	if str(seat.kind) != kind or str(seat.get("key", "")) != key:
-		errors.append("%s %s: seat %d is a %s of %s" % [kind, key, int(s.seat), str(seat.kind), str(seat.get("key", ""))])
+		errors.append(
+			"%s %s: seat %d is a %s of %s" % [kind, key, int(s.seat), str(seat.kind), str(seat.get("key", ""))]
+		)

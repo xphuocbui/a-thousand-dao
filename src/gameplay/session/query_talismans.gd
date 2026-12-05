@@ -7,19 +7,56 @@ extends RefCounted
 const _QCommon := preload("res://src/gameplay/session/query_common.gd")
 
 const _TALISMAN_MATERIAL_HINT_IDS := [
-	"yeu_dan", "han_ngoc", "xich_dong", "linh_moc_tam",
-	"huyen_hoang_thach", "dia_hoa_tinh", "loi_kich_moc", "tu_kim_sa",
+	"yeu_dan",
+	"han_ngoc",
+	"xich_dong",
+	"linh_moc_tam",
+	"huyen_hoang_thach",
+	"dia_hoa_tinh",
+	"loi_kich_moc",
+	"tu_kim_sa",
 ]
 
 const _TALISMAN_MATERIAL_HINTS_META := {
-	"yeu_dan": {"eligible_tiers": [1, 2], "sourcing_hint": "Demon-beast hunts, wild encounters, and regional markets (R2 beast core)."},
-	"han_ngoc": {"eligible_tiers": [1, 2], "sourcing_hint": "Cold mountain veins, alpine biomes, and northern markets (R2 Water ore)."},
-	"xich_dong": {"eligible_tiers": [1, 2], "sourcing_hint": "Volcanic foothills, highland mines, and trade markets (R2 Fire ore)."},
-	"linh_moc_tam": {"eligible_tiers": [2, 3], "sourcing_hint": "Ancient spirit forests, wood-rich wilds, and major city markets (R3 Wood)."},
-	"huyen_hoang_thach": {"eligible_tiers": [2, 3], "sourcing_hint": "Deep earth quarries, karst ridges, and sect/city markets (R3 Earth ore)."},
-	"dia_hoa_tinh": {"eligible_tiers": [2, 3], "sourcing_hint": "Lava vents, volcanic rifts, and specialty trade goods routes (R3 Fire)."},
-	"loi_kich_moc": {"eligible_tiers": [3, 4], "sourcing_hint": "Storm-struck peaks, high-tier expeditions, and auction/sect vaults (R4; excluded from 6,000 LT standard shelves)."},
-	"tu_kim_sa": {"eligible_tiers": [3, 4], "sourcing_hint": "Salt flats and desert ore veins, secret realms, and auctions (R4; excluded from 6,000 LT standard shelves)."},
+	"yeu_dan":
+	{
+		"eligible_tiers": [1, 2],
+		"sourcing_hint": "Demon-beast hunts, wild encounters, and regional markets (R2 beast core)."
+	},
+	"han_ngoc":
+	{
+		"eligible_tiers": [1, 2],
+		"sourcing_hint": "Cold mountain veins, alpine biomes, and northern markets (R2 Water ore)."
+	},
+	"xich_dong":
+	{"eligible_tiers": [1, 2], "sourcing_hint": "Volcanic foothills, highland mines, and trade markets (R2 Fire ore)."},
+	"linh_moc_tam":
+	{
+		"eligible_tiers": [2, 3],
+		"sourcing_hint": "Ancient spirit forests, wood-rich wilds, and major city markets (R3 Wood)."
+	},
+	"huyen_hoang_thach":
+	{
+		"eligible_tiers": [2, 3],
+		"sourcing_hint": "Deep earth quarries, karst ridges, and sect/city markets (R3 Earth ore)."
+	},
+	"dia_hoa_tinh":
+	{
+		"eligible_tiers": [2, 3],
+		"sourcing_hint": "Lava vents, volcanic rifts, and specialty trade goods routes (R3 Fire)."
+	},
+	"loi_kich_moc":
+	{
+		"eligible_tiers": [3, 4],
+		"sourcing_hint":
+		"Storm-struck peaks, high-tier expeditions, and auction/sect vaults (R4; excluded from 6,000 LT standard shelves)."
+	},
+	"tu_kim_sa":
+	{
+		"eligible_tiers": [3, 4],
+		"sourcing_hint":
+		"Salt flats and desert ore veins, secret realms, and auctions (R4; excluded from 6,000 LT standard shelves)."
+	},
 }
 
 const _SEALING_STOP_TRIGGERS := [
@@ -44,7 +81,11 @@ static func _cache_get(s: Object, slot: String, key: Array) -> Variant:
 
 
 static func _has_pb_pattern(c: Character, tier: int) -> bool:
-	return c.has_talisman_pattern("phu_bao_t%d" % tier) or c.has_talisman_pattern("pb_t%d" % tier) or c.has_talisman_pattern("phu_bao")
+	return (
+		c.has_talisman_pattern("phu_bao_t%d" % tier)
+		or c.has_talisman_pattern("pb_t%d" % tier)
+		or c.has_talisman_pattern("phu_bao")
+	)
 
 
 static func _talisman_cache_key(s: Object, extra: Array = []) -> Array:
@@ -53,18 +94,39 @@ static func _talisman_cache_key(s: Object, extra: Array = []) -> Array:
 	var sj_sig: String = ""
 	if sj is Dictionary:
 		var sjd: Dictionary = sj as Dictionary
-		sj_sig = "%d:%s:%d/%d:%d" % [int(sjd.get("tier", 0)), str(sjd.get("sealed_art_id", "")),
-			int(sjd.get("seasons_done", 0)), int(sjd.get("seasons_total", 0)), int(sjd.get("reserved_ink", 0))]
+		sj_sig = (
+			"%d:%s:%d/%d:%d"
+			% [
+				int(sjd.get("tier", 0)),
+				str(sjd.get("sealed_art_id", "")),
+				int(sjd.get("seasons_done", 0)),
+				int(sjd.get("seasons_total", 0)),
+				int(sjd.get("reserved_ink", 0))
+			]
+		)
 	var key: Array = [
-		s.state_revision, s.year, s.season_index(), int(roundf(s.season_time_used * 1000.0)),
-		str(s.pending_blocker().get("kind", "none")), c.location_id if c != null else "",
-		c.realm_index if c != null else 0, c.skill_level("phu_luc") if c != null else 0,
-		c.known_talisman_patterns.size() if c != null else 0, c.slotted_talismans.size() if c != null else 0,
+		s.state_revision,
+		s.year,
+		s.season_index(),
+		int(roundf(s.season_time_used * 1000.0)),
+		str(s.pending_blocker().get("kind", "none")),
+		c.location_id if c != null else "",
+		c.realm_index if c != null else 0,
+		c.skill_level("phu_luc") if c != null else 0,
+		c.known_talisman_patterns.size() if c != null else 0,
+		c.slotted_talismans.size() if c != null else 0,
 		str(c.slotted_phu_bao.get("item_id", "")) if (c != null and c.slotted_phu_bao is Dictionary) else "",
-		c.linh_thach if c != null else 0, c.sealing_exhaustion_seasons if c != null else 0, sj_sig,
-		not s._multi_run.is_empty(), s._multi_stop_latched, s._fight_prep_talismans.hash(),
-		s._fight_prep_choices.hash(), c.prep_choice_presets.hash() if c != null else 0,
-		s._travel_talisman_toggles.hash(), s._event_talisman_toggles.hash(), str(s._breakthrough_pha_canh_override),
+		c.linh_thach if c != null else 0,
+		c.sealing_exhaustion_seasons if c != null else 0,
+		sj_sig,
+		not s._multi_run.is_empty(),
+		s._multi_stop_latched,
+		s._fight_prep_talismans.hash(),
+		s._fight_prep_choices.hash(),
+		c.prep_choice_presets.hash() if c != null else 0,
+		s._travel_talisman_toggles.hash(),
+		s._event_talisman_toggles.hash(),
+		str(s._breakthrough_pha_canh_override),
 	]
 	key.append_array(extra)
 	return key
@@ -94,36 +156,59 @@ static func _talisman_venue_info(s: Object) -> Dictionary:
 					altar_state = "left"
 				elif raw_altar_lv > 0 and altar_state == "none":
 					altar_state = "open"
-				if raw_altar_lv > 0 and c.location_id == c.home_id and altar_eff < raw_altar_lv and altar_state == "open":
+				if (
+					raw_altar_lv > 0
+					and c.location_id == c.home_id
+					and altar_eff < raw_altar_lv
+					and altar_state == "open"
+				):
 					altar_state = "damaged"
 	var hall_bonus: float = Talismans.seat_hall_talisman_success(gd, db, c, sh)
 	var altar_bonus: float = float(altar_eff) * float(cfg.get("altar_success_per_level", 4.0))
 	var altar_ink_pct: float = float(altar_eff) * float(cfg.get("altar_ink_cut_per_level", 0.03)) * 100.0
-	var altar_yield_p: float = float(altar_eff) / (float(altar_eff) + float(cfg.get("altar_yield_k", 10.0))) if altar_eff > 0 else 0.0
+	var altar_yield_p: float = (
+		float(altar_eff) / (float(altar_eff) + float(cfg.get("altar_yield_k", 10.0))) if altar_eff > 0 else 0.0
+	)
 
 	var venue_kind: String = "portable"
 	var venue_label: String = "Portable Brush (No Facility)"
 	var non_stack_note: String = ""
 	if altar_eff > 0 and altar_bonus >= hall_bonus:
 		venue_kind = "altar"
-		venue_label = "Home Spirit-Brush Altar L%d (+%.0f%% success, -%.0f%% ink)" % [altar_eff, altar_bonus, altar_ink_pct]
+		venue_label = (
+			"Home Spirit-Brush Altar L%d (+%.0f%% success, -%.0f%% ink)" % [altar_eff, altar_bonus, altar_ink_pct]
+		)
 		if hall_bonus > 0.0:
-			non_stack_note = "Home Altar and Sect Hall do not stack; using stronger Home Altar (+%.0f%% vs +%.0f%%)." % [altar_bonus, hall_bonus]
+			non_stack_note = (
+				"Home Altar and Sect Hall do not stack; using stronger Home Altar (+%.0f%% vs +%.0f%%)."
+				% [altar_bonus, hall_bonus]
+			)
 	elif hall_bonus > 0.0:
 		venue_kind = "hall"
 		venue_label = "Sect Talisman Hall (+%.0f%% success)" % hall_bonus
 		if altar_eff > 0:
-			non_stack_note = "Home Altar and Sect Hall do not stack; using stronger Sect Hall (+%.0f%% vs +%.0f%%)." % [hall_bonus, altar_bonus]
+			non_stack_note = (
+				"Home Altar and Sect Hall do not stack; using stronger Sect Hall (+%.0f%% vs +%.0f%%)."
+				% [hall_bonus, altar_bonus]
+			)
 	elif raw_altar_lv > 0 and c.location_id != c.home_id:
 		venue_label = "Portable Brush (Home Altar L%d is at your abode)" % raw_altar_lv
 	elif raw_altar_lv > 0 and altar_eff == 0:
 		venue_label = "Portable Brush (Home Altar %s)" % altar_state
 
 	return {
-		"kind": venue_kind, "label": venue_label, "home_altar_level": raw_altar_lv, "altar_level_eff": altar_eff,
-		"altar_state": altar_state, "altar_bonus_pct": altar_bonus, "altar_ink_cut_pct": altar_ink_pct,
-		"altar_yield_chance": altar_yield_p, "hall_bonus_pct": hall_bonus, "non_stacking_note": non_stack_note,
-		"location_id": loc_id, "location_name": str(db.get_record("places", loc_id).get("name", loc_id)),
+		"kind": venue_kind,
+		"label": venue_label,
+		"home_altar_level": raw_altar_lv,
+		"altar_level_eff": altar_eff,
+		"altar_state": altar_state,
+		"altar_bonus_pct": altar_bonus,
+		"altar_ink_cut_pct": altar_ink_pct,
+		"altar_yield_chance": altar_yield_p,
+		"hall_bonus_pct": hall_bonus,
+		"non_stacking_note": non_stack_note,
+		"location_id": loc_id,
+		"location_name": str(db.get_record("places", loc_id).get("name", loc_id)),
 	}
 
 
@@ -134,21 +219,50 @@ static func _talisman_payload_summary(d: Dictionary, eff_tier: int, gd: GameData
 			var aspec: Dictionary = Dictionary(d.get("art_spec", {}))
 			match str(aspec.get("kind", "attack")):
 				"attack":
-					return "0-Qi Fire Strike (c=%.1f, T%d anchor, %.1fs CD)" % [float(aspec.get("c_art", 2.6)), eff_tier, float(aspec.get("cooldown", 3.0))]
+					return (
+						"0-Qi Fire Strike (c=%.1f, T%d anchor, %.1fs CD)"
+						% [float(aspec.get("c_art", 2.6)), eff_tier, float(aspec.get("cooldown", 3.0))]
+					)
 				"cast_ward":
-					return "0-Qi Shield Ward (S=%.1f W4_tal, %.0fs duration, T%d anchor)" % [float(aspec.get("s_tal", 4.5)), float(aspec.get("duration", 4.0)), eff_tier]
+					return (
+						"0-Qi Shield Ward (S=%.1f W4_tal, %.0fs duration, T%d anchor)"
+						% [float(aspec.get("s_tal", 4.5)), float(aspec.get("duration", 4.0)), eff_tier]
+					)
 				"cleanse":
-					return "0-Qi Cleanse (%d curse + %d%% debuffs, fixed)" % [int(aspec.get("cleanse_curses", 1)), int(roundf(float(aspec.get("cleanse_share", 0.5)) * 100.0))]
+					return (
+						"0-Qi Cleanse (%d curse + %d%% debuffs, fixed)"
+						% [
+							int(aspec.get("cleanse_curses", 1)),
+							int(roundf(float(aspec.get("cleanse_share", 0.5)) * 100.0))
+						]
+					)
 		"fight_prep":
 			var fp: Dictionary = Dictionary(d.get("fight_payload", {}))
 			var base_arr: Array = Array(cfg.get("prep_base_pts", [12, 16, 20, 25, 30]))
-			var eff_pts: float = float(base_arr[clampi(eff_tier, 0, base_arr.size() - 1)]) * maxf(0.5, 1.0 + tp_pct / 100.0)
-			return "Fight-Start Opt-In: +%.1f%% %s (%s)" % [eff_pts, str(fp.get("target_layer", "L4")), ", ".join(PackedStringArray(Array(fp.get("scope", []))))]
+			var eff_pts: float = (
+				float(base_arr[clampi(eff_tier, 0, base_arr.size() - 1)]) * maxf(0.5, 1.0 + tp_pct / 100.0)
+			)
+			return (
+				"Fight-Start Opt-In: +%.1f%% %s (%s)"
+				% [eff_pts, str(fp.get("target_layer", "L4")), ", ".join(PackedStringArray(Array(fp.get("scope", []))))]
+			)
 		"world_utility":
 			match str(d.get("id", "")):
-				"than_hanh": return "Dual-Use: +%d Flee on Event OR 0-Qi Combat Escape (e=0.55)" % int(cfg.get("than_hanh_event_bonus", 20))
-				"an_than": return "+%d Stealth on Event OR 0.50x Travel Hazard (first %d seasons)" % [int(cfg.get("an_than_stealth_bonus", 25)), int(cfg.get("conceal_max_seasons", 3))]
-				"suc_dia": return "+%d%% Non-Teleport Travel Speed (up to %.1f seasons)" % [int(cfg.get("suc_dia_travel_speed_pct", 100)), float(cfg.get("suc_dia_max_seasons", 2.0))]
+				"than_hanh":
+					return (
+						"Dual-Use: +%d Flee on Event OR 0-Qi Combat Escape (e=0.55)"
+						% int(cfg.get("than_hanh_event_bonus", 20))
+					)
+				"an_than":
+					return (
+						"+%d Stealth on Event OR 0.50x Travel Hazard (first %d seasons)"
+						% [int(cfg.get("an_than_stealth_bonus", 25)), int(cfg.get("conceal_max_seasons", 3))]
+					)
+				"suc_dia":
+					return (
+						"+%d%% Non-Teleport Travel Speed (up to %.1f seasons)"
+						% [int(cfg.get("suc_dia_travel_speed_pct", 100)), float(cfg.get("suc_dia_max_seasons", 2.0))]
+					)
 		"breakthrough":
 			return "+%d pp Pill Breakthrough Chance (1 per realm step; default ON first try)" % int(d.get("value", 5))
 	return str(d.get("desc", ""))
@@ -192,19 +306,40 @@ static func _talisman_material_rows(s: Object) -> Array:
 			elem_s = str(elems[0]) if not elems.is_empty() else ""
 			raw_r = int(hdef.get("rarity", 1))
 			base_v = maxi(1, items_f.value_of(it))
-		rows.append({
-			"id": str(it.get("id", "")), "template": tpl, "name": str(it.get("name", tpl)), "kind": kind,
-			"element": elem_s, "element_name": gd.element_name(elem_s) if elem_s != "" else "", "elements": elems.duplicate(),
-			"rarity": raw_r, "item_rarity": ItemRarity.of(gd, it), "base_value": base_v, "value": base_v,
-			"qty": qty, "origin_market": str(it.get("origin_market", "")), "resource_kind": rk,
-			"is_forbidden": is_forbidden, "ineligible_reason": "forbidden_material" if is_forbidden else "",
-			"icon_path": _QCommon.item_icon(it, icon_cache),
-		})
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if bool(a.is_forbidden) != bool(b.is_forbidden): return not bool(a.is_forbidden)
-		if int(a.rarity) != int(b.rarity): return int(a.rarity) < int(b.rarity)
-		if int(a.base_value) != int(b.base_value): return int(a.base_value) < int(b.base_value)
-		return str(a.id) < str(b.id))
+		(
+			rows
+			. append(
+				{
+					"id": str(it.get("id", "")),
+					"template": tpl,
+					"name": str(it.get("name", tpl)),
+					"kind": kind,
+					"element": elem_s,
+					"element_name": gd.element_name(elem_s) if elem_s != "" else "",
+					"elements": elems.duplicate(),
+					"rarity": raw_r,
+					"item_rarity": ItemRarity.of(gd, it),
+					"base_value": base_v,
+					"value": base_v,
+					"qty": qty,
+					"origin_market": str(it.get("origin_market", "")),
+					"resource_kind": rk,
+					"is_forbidden": is_forbidden,
+					"ineligible_reason": "forbidden_material" if is_forbidden else "",
+					"icon_path": _QCommon.item_icon(it, icon_cache),
+				}
+			)
+		)
+	rows.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if bool(a.is_forbidden) != bool(b.is_forbidden):
+				return not bool(a.is_forbidden)
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) < int(b.rarity)
+			if int(a.base_value) != int(b.base_value):
+				return int(a.base_value) < int(b.base_value)
+			return str(a.id) < str(b.id)
+	)
 	return rows
 
 
@@ -221,14 +356,19 @@ static func _talisman_origin_markets(db: WorldDB, picked_materials: Array, picke
 			var rec: Dictionary = db.get_record("items", iid) if iid != "" else {}
 			var om: String = str(rec.get("origin_market", d.get("origin_market", "")))
 			if om != "" and not seen.has(om):
-				seen[om] = true; out.append(om)
+				seen[om] = true
+				out.append(om)
 	return out
 
 
 static func _talisman_known_arts_partition(s: Object) -> Dictionary:
 	var c: Character = s.player
 	var gd: GameData = s.gd
-	var lib_arts: Dictionary = Dictionary(gd.file("combat_library").get("arts", {})) if (gd != null and gd.registry != null and gd.registry.has_file("combat_library")) else {}
+	var lib_arts: Dictionary = (
+		Dictionary(gd.file("combat_library").get("arts", {}))
+		if (gd != null and gd.registry != null and gd.registry.has_file("combat_library"))
+		else {}
+	)
 	var pb_cfg: Dictionary = gd.file(Talismans.CONFIG_FILE).get("phu_bao", {})
 	var c_base: float = float(pb_cfg.get("c_pb_base", 2.8))
 	var c_slope: float = float(pb_cfg.get("c_pb_slope", 0.25))
@@ -254,7 +394,11 @@ static func _talisman_known_arts_partition(s: Object) -> Dictionary:
 				if layer < int(abd.get("unlock_layer", 1)) or aid == "" or seen_ids.has(aid):
 					continue
 				seen_ids[aid] = true
-				var art_def: Dictionary = (lib_arts[aid] as Dictionary).duplicate(true) if (lib_arts.has(aid) and lib_arts[aid] is Dictionary) else abd.duplicate(true)
+				var art_def: Dictionary = (
+					(lib_arts[aid] as Dictionary).duplicate(true)
+					if (lib_arts.has(aid) and lib_arts[aid] is Dictionary)
+					else abd.duplicate(true)
+				)
 				if str(art_def.get("id", "")) == "":
 					art_def["id"] = aid
 				var art_name: String = str(art_def.get("name", abd.get("name", aid)))
@@ -262,21 +406,44 @@ static func _talisman_known_arts_partition(s: Object) -> Dictionary:
 				var sealed_el: String = Talismans.art_sealed_element(gd, art_def)
 				var c_art: float = float(art_def.get("c_art", art_def.get("c", 0.0)))
 				if bool(chk.ok):
-					whitelisted.append({
-						"id": aid, "name": art_name, "element": sealed_el,
-						"element_name": gd.element_name(sealed_el) if sealed_el != "" else "Elementless",
-						"c_art": c_art, "c_pb": clampf(c_base + c_slope * c_art, c_min, c_max),
-						"technique_id": str(tk), "technique_name": tech_name,
-					})
+					(
+						whitelisted
+						. append(
+							{
+								"id": aid,
+								"name": art_name,
+								"element": sealed_el,
+								"element_name": gd.element_name(sealed_el) if sealed_el != "" else "Elementless",
+								"c_art": c_art,
+								"c_pb": clampf(c_base + c_slope * c_art, c_min, c_max),
+								"technique_id": str(tk),
+								"technique_name": tech_name,
+							}
+						)
+					)
 				else:
-					excluded.append({
-						"id": aid, "name": art_name, "element": sealed_el,
-						"reason_key": str(chk.get("reason_key", "")),
-						"reason": str(chk.get("reason", "Not eligible for Phù Bảo sealing.")),
-						"technique_id": str(tk), "technique_name": tech_name,
-					})
-	whitelisted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return float(a.c_art) > float(b.c_art) if not is_equal_approx(float(a.c_art), float(b.c_art)) else str(a.id) < str(b.id))
+					(
+						excluded
+						. append(
+							{
+								"id": aid,
+								"name": art_name,
+								"element": sealed_el,
+								"reason_key": str(chk.get("reason_key", "")),
+								"reason": str(chk.get("reason", "Not eligible for Phù Bảo sealing.")),
+								"technique_id": str(tk),
+								"technique_name": tech_name,
+							}
+						)
+					)
+	whitelisted.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return (
+				float(a.c_art) > float(b.c_art)
+				if not is_equal_approx(float(a.c_art), float(b.c_art))
+				else str(a.id) < str(b.id)
+			)
+	)
 	excluded.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
 	return {"whitelisted": whitelisted, "excluded": excluded}
 
@@ -308,7 +475,9 @@ static func talismans(s: Object) -> Dictionary:
 	var fy: Dictionary = _QCommon.season_focus_yield(s)
 	var blk: Dictionary = s.pending_blocker().duplicate(true)
 	var look_only: bool = str(blk.get("kind", "none")) != "none"
-	var life_ended: bool = s.playthrough_status in [KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED] or not c.alive
+	var life_ended: bool = (
+		s.playthrough_status in [KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED] or not c.alive
+	)
 
 	var bag_patterns: Dictionary = {}
 	for raw_it in db.items_of(c.id):
@@ -317,7 +486,11 @@ static func talismans(s: Object) -> Dictionary:
 		var it: Dictionary = raw_it as Dictionary
 		var pid: String = str(it.get("pattern_id", it.get("template", "")))
 		if pid != "" and not bag_patterns.has(pid):
-			bag_patterns[pid] = {"item_id": str(it.get("id", "")), "qty": maxi(1, int(it.get("qty", 1))), "name": str(it.get("name", pid))}
+			bag_patterns[pid] = {
+				"item_id": str(it.get("id", "")),
+				"qty": maxi(1, int(it.get("qty", 1))),
+				"name": str(it.get("name", pid))
+			}
 
 	var templates_out: Array = []
 	var pattern_entries: Array = []
@@ -339,43 +512,88 @@ static func talismans(s: Object) -> Dictionary:
 			for t_idx in range(r_cnt):
 				var qt: int = Talismans.owned_talisman_qty(db, c.id, tid, t_idx)
 				if qt > 0:
-					owned_by_tier[t_idx] = qt; owned_total += qt
+					owned_by_tier[t_idx] = qt
+					owned_total += qt
 		var req_pat: bool = bool(d.get("requires_pattern", false))
 		var pat_known: bool = (not req_pat) or c.has_talisman_pattern(tid)
 		var min_lv: int = int(d.get("min_level", 0))
-		var lock_reason: String = "Requires learning pattern first." if (req_pat and not pat_known) else (
-			"Requires Way of Talismans L%d." % min_lv if cur_lv < min_lv else (
-			"Requires %s realm." % str(gd.realm(fixed_t).get("name", "Realm %d" % fixed_t)) if (is_fixed and fixed_t > c.realm_index) else ""))
+		var lock_reason: String = (
+			"Requires learning pattern first."
+			if (req_pat and not pat_known)
+			else (
+				"Requires Way of Talismans L%d." % min_lv
+				if cur_lv < min_lv
+				else (
+					"Requires %s realm." % str(gd.realm(fixed_t).get("name", "Realm %d" % fixed_t))
+					if (is_fixed and fixed_t > c.realm_index)
+					else ""
+				)
+			)
+		)
 		var elem_s: String = str(d.get("element", ""))
-		templates_out.append({
-			"id": tid, "name": str(d.get("name", tid)), "name_en": str(d.get("name_en", d.get("name", tid))),
-			"category": str(d.get("category", "slotted_combat")), "use": str(d.get("use", "")),
-			"dual_use_combat": bool(d.get("dual_use_combat", false)), "element": elem_s,
-			"element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
-			"tier_mode": str(d.get("tier_mode", "scaled")), "fixed_tier": fixed_t, "min_level": min_lv,
-			"tier_min_levels": min_lv_by_tier.duplicate(), "requires_pattern": req_pat, "pattern_known": pat_known,
-			"pattern_in_bag_id": str(bag_patterns.get(tid, {}).get("item_id", "")),
-			"difficulty": int(d.get("difficulty", 45)), "yield_base": int(d.get("yield_base", 1)),
-			"allow_bonus_yield": bool(d.get("allow_bonus_yield", true)), "base_value": int(d.get("base_value", 4)),
-			"market_shelved": bool(d.get("market_shelved", true)), "desc": str(d.get("desc", "")),
-			"owned_total": owned_total, "owned_by_tier": owned_by_tier,
-			"default_tier": fixed_t if is_fixed else clampi(c.realm_index, 0, max_realm),
-			"max_tier": fixed_t if is_fixed else mini(max_realm, c.realm_index),
-			"unlocked": lock_reason == "", "lock_reason": lock_reason,
-			"icon_path": _QCommon.item_icon({"kind": "talisman", "template": tid}, icon_cache),
-			"art_spec": Dictionary(d.get("art_spec", {})).duplicate(true),
-			"fight_payload": Dictionary(d.get("fight_payload", {})).duplicate(true),
-			"utility_spec": Dictionary(d.get("utility_spec", {})).duplicate(true),
-		})
+		(
+			templates_out
+			. append(
+				{
+					"id": tid,
+					"name": str(d.get("name", tid)),
+					"name_en": str(d.get("name_en", d.get("name", tid))),
+					"category": str(d.get("category", "slotted_combat")),
+					"use": str(d.get("use", "")),
+					"dual_use_combat": bool(d.get("dual_use_combat", false)),
+					"element": elem_s,
+					"element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
+					"tier_mode": str(d.get("tier_mode", "scaled")),
+					"fixed_tier": fixed_t,
+					"min_level": min_lv,
+					"tier_min_levels": min_lv_by_tier.duplicate(),
+					"requires_pattern": req_pat,
+					"pattern_known": pat_known,
+					"pattern_in_bag_id": str(bag_patterns.get(tid, {}).get("item_id", "")),
+					"difficulty": int(d.get("difficulty", 45)),
+					"yield_base": int(d.get("yield_base", 1)),
+					"allow_bonus_yield": bool(d.get("allow_bonus_yield", true)),
+					"base_value": int(d.get("base_value", 4)),
+					"market_shelved": bool(d.get("market_shelved", true)),
+					"desc": str(d.get("desc", "")),
+					"owned_total": owned_total,
+					"owned_by_tier": owned_by_tier,
+					"default_tier": fixed_t if is_fixed else clampi(c.realm_index, 0, max_realm),
+					"max_tier": fixed_t if is_fixed else mini(max_realm, c.realm_index),
+					"unlocked": lock_reason == "",
+					"lock_reason": lock_reason,
+					"icon_path": _QCommon.item_icon({"kind": "talisman", "template": tid}, icon_cache),
+					"art_spec": Dictionary(d.get("art_spec", {})).duplicate(true),
+					"fight_payload": Dictionary(d.get("fight_payload", {})).duplicate(true),
+					"utility_spec": Dictionary(d.get("utility_spec", {})).duplicate(true),
+				}
+			)
+		)
 		if req_pat:
 			var bag_info: Dictionary = Dictionary(bag_patterns.get(tid, {}))
-			pattern_entries.append({
-				"id": tid, "name": "%s Pattern" % str(d.get("name", tid)), "kind": "slip", "target_id": tid,
-				"tier": fixed_t if is_fixed else 0, "rarity": clampi((fixed_t if is_fixed else 2) + 1, 1, 6),
-				"status": "known" if c.has_talisman_pattern(tid) else ("in_bag" if not bag_info.is_empty() else "codex_only"),
-				"item_id": str(bag_info.get("item_id", "")), "qty": int(bag_info.get("qty", 0)),
-				"desc": str(d.get("desc", "")), "sourcing_hint": "Sect pavilions, high-tier auctions, and ruin vaults.",
-			})
+			(
+				pattern_entries
+				. append(
+					{
+						"id": tid,
+						"name": "%s Pattern" % str(d.get("name", tid)),
+						"kind": "slip",
+						"target_id": tid,
+						"tier": fixed_t if is_fixed else 0,
+						"rarity": clampi((fixed_t if is_fixed else 2) + 1, 1, 6),
+						"status":
+						(
+							"known"
+							if c.has_talisman_pattern(tid)
+							else ("in_bag" if not bag_info.is_empty() else "codex_only")
+						),
+						"item_id": str(bag_info.get("item_id", "")),
+						"qty": int(bag_info.get("qty", 0)),
+						"desc": str(d.get("desc", "")),
+						"sourcing_hint": "Sect pavilions, high-tier auctions, and ruin vaults.",
+					}
+				)
+			)
 
 	var pb_rarities: Array = Array(cfg.get("phu_bao_pattern_rarities", [4, 5, 6]))
 	var pb_tier_names := {2: "Core Formation (T2)", 3: "Nascent Soul (T3)", 4: "Deity Transformation (T4)"}
@@ -383,16 +601,28 @@ static func talismans(s: Object) -> Dictionary:
 		var idx: int = t_pb - 2
 		var pid_pb: String = "phu_bao_t%d" % t_pb
 		var bag_pb: Dictionary = Dictionary(bag_patterns.get(pid_pb, bag_patterns.get("pb_t%d" % t_pb, {})))
-		var pb_lbl: String = "%s (T%d)" % [str(gd.realm(t_pb).get("name_en", gd.realm(t_pb).get("name", "T%d" % t_pb))), t_pb]
-		pattern_entries.append({
-			"id": pid_pb, "name": "Talisman Treasure Seal Pattern — %s" % str(pb_tier_names.get(t_pb, pb_lbl)),
-			"kind": "phu_bao", "target_id": pid_pb, "tier": t_pb,
-			"rarity": int(pb_rarities[idx]) if idx < pb_rarities.size() else (t_pb + 2),
-			"status": "known" if _has_pb_pattern(c, t_pb) else ("in_bag" if not bag_pb.is_empty() else "codex_only"),
-			"item_id": str(bag_pb.get("item_id", "")), "qty": int(bag_pb.get("qty", 0)),
-			"desc": "Unlocks sealing a direct-hit combat art into a 3-charge Tier %d Talisman Treasure." % t_pb,
-			"sourcing_hint": "Sect Talisman Hall vaults, grand auctions, and Core Formation+ ruins.",
-		})
+		var pb_lbl: String = (
+			"%s (T%d)" % [str(gd.realm(t_pb).get("name_en", gd.realm(t_pb).get("name", "T%d" % t_pb))), t_pb]
+		)
+		(
+			pattern_entries
+			. append(
+				{
+					"id": pid_pb,
+					"name": "Talisman Treasure Seal Pattern — %s" % str(pb_tier_names.get(t_pb, pb_lbl)),
+					"kind": "phu_bao",
+					"target_id": pid_pb,
+					"tier": t_pb,
+					"rarity": int(pb_rarities[idx]) if idx < pb_rarities.size() else (t_pb + 2),
+					"status":
+					"known" if _has_pb_pattern(c, t_pb) else ("in_bag" if not bag_pb.is_empty() else "codex_only"),
+					"item_id": str(bag_pb.get("item_id", "")),
+					"qty": int(bag_pb.get("qty", 0)),
+					"desc": "Unlocks sealing a direct-hit combat art into a 3-charge Tier %d Talisman Treasure." % t_pb,
+					"sourcing_hint": "Sect Talisman Hall vaults, grand auctions, and Core Formation+ ruins.",
+				}
+			)
+		)
 
 	var known_pat_count: int = 0
 	for pe in pattern_entries:
@@ -400,32 +630,57 @@ static func talismans(s: Object) -> Dictionary:
 			known_pat_count += 1
 
 	var out := {
-		"realm_count": r_cnt, "max_realm": max_realm, "venue": _talisman_venue_info(s),
-		"skill": {"id": skill_id, "level": cur_lv, "max_level": int(cfg.get("max_level", 9)),
+		"realm_count": r_cnt,
+		"max_realm": max_realm,
+		"venue": _talisman_venue_info(s),
+		"skill":
+		{
+			"id": skill_id,
+			"level": cur_lv,
+			"max_level": int(cfg.get("max_level", 9)),
 			"xp": int(floor(float((sk_rec as Dictionary).get("xp", 0.0)))) if sk_rec is Dictionary else 0,
-			"next_xp": xp_per, "xp_per_level": xp_per},
-		"stats": {"than_hon": sh.effective("than_hon", c), "thuy_purity": c.linh_can.purity("thuy") if c.linh_can != null else 0.0,
-			"khi_van": sh.effective("khi_van", c), "talisman_power_pct": sh.total("talisman_power_pct"),
-			"has_calligrapher": s.talismans.has_calligrapher(c) if s.talismans != null else false},
+			"next_xp": xp_per,
+			"xp_per_level": xp_per
+		},
+		"stats":
+		{
+			"than_hon": sh.effective("than_hon", c),
+			"thuy_purity": c.linh_can.purity("thuy") if c.linh_can != null else 0.0,
+			"khi_van": sh.effective("khi_van", c),
+			"talisman_power_pct": sh.total("talisman_power_pct"),
+			"has_calligrapher": s.talismans.has_calligrapher(c) if s.talismans != null else false
+		},
 		"exhaustion_seasons": c.sealing_exhaustion_seasons,
 		"exhaustion_penalty_pct": int(pb_cfg.get("exhaustion_cultivation_speed_pct", -30)),
-		"focus_yield_share": float(fy.remaining), "focus_yield_pct": int(fy.pct),
+		"focus_yield_share": float(fy.remaining),
+		"focus_yield_pct": int(fy.pct),
 		"focus_low": float(fy.remaining) + 1e-6 < Talismans.FOCUS_TIME_REQUIRED,
-		"stones": c.linh_thach, "realm_index": c.realm_index,
+		"stones": c.linh_thach,
+		"realm_index": c.realm_index,
 		"realm_name": str(gd.realm(c.realm_index).get("name", "Realm %d" % c.realm_index)),
-		"age": c.age, "lifespan": CultivationRules.lifespan(c, gd, sh).total,
-		"year": s.year, "season_index": s.season_index(), "blocker": blk, "look_only": look_only,
-		"read_only": look_only or life_ended, "sealing_job": sealing_job(s), "templates": templates_out,
+		"age": c.age,
+		"lifespan": CultivationRules.lifespan(c, gd, sh).total,
+		"year": s.year,
+		"season_index": s.season_index(),
+		"blocker": blk,
+		"look_only": look_only,
+		"read_only": look_only or life_ended,
+		"sealing_job": sealing_job(s),
+		"templates": templates_out,
 		"patterns": {"known_count": known_pat_count, "total_count": pattern_entries.size(), "entries": pattern_entries},
-		"materials": _talisman_material_rows(s), "pouch": talisman_pouch(s),
-		"material_hints": talisman_material_hints(s), "r4_shelf_cap_lt": 6000,
+		"materials": _talisman_material_rows(s),
+		"pouch": talisman_pouch(s),
+		"material_hints": talisman_material_hints(s),
+		"r4_shelf_cap_lt": 6000,
 	}
 	s.cache_put("talismans:root", {"key": key, "data": out})
 	return out.duplicate(true)
 
 
 static func _collect_preview_opts(s: Object, req: Dictionary, extra_keys: Array) -> Dictionary:
-	var opts: Dictionary = {"season_time_used": s.season_time_used, "look_only": str(s.pending_blocker().get("kind", "none")) != "none"}
+	var opts: Dictionary = {
+		"season_time_used": s.season_time_used, "look_only": str(s.pending_blocker().get("kind", "none")) != "none"
+	}
 	var explicit: bool = false
 	for k in _INPUT_KEYS + extra_keys:
 		if req.has(k):
@@ -476,31 +731,62 @@ static func talisman_preview(s: Object, req: Dictionary) -> Dictionary:
 		for w in raw_warns:
 			var ws: String = str(w).to_lower()
 			if ws.find("origin") != -1 or ws.find("mixed") != -1:
-				origin_split_warn = true; break
+				origin_split_warn = true
+				break
 	var v_req: int = int(pv.get("v_req", 0))
 	var elem_s: String = str(d.get("element", ""))
 
 	var out := {
-		"ok": bool(pv.get("ok", false)), "code": str(pv.get("code", "")), "reason": str(pv.get("reason", "")),
-		"template_id": template_id, "template_name": str(d.get("name", template_id)), "tier": eff_tier,
-		"min_rarity": min_r, "element": elem_s, "element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
-		"requires_catalyst": elem_s != "", "smart_default_used": not bool(co.explicit),
-		"success_pct": float(pv.get("success_pct", 0.0)), "p_draw": float(pv.get("p_draw", 0.0)),
-		"success_breakdown": (pv.get("success_breakdown", null) as Breakdown).to_dict() if pv.get("success_breakdown", null) is Breakdown else {},
-		"ink": ink_req, "ink_fail_refund": int(floor(float(ink_req) * float(cfg.get("calligrapher_fail_refund", 0.5)))) if callig else 0,
-		"ink_breakdown": (pv.get("ink_breakdown", null) as Breakdown).to_dict() if pv.get("ink_breakdown", null) is Breakdown else {},
-		"stones_before": c.linh_thach, "stones_after": maxi(0, c.linh_thach - ink_req),
-		"materials": picked_mats, "catalyst": picked_cat, "v_struct": int(pv.get("v_struct", 0)), "v_req": v_req,
-		"v_cat": int(pv.get("v_cat", 0)), "v_cat_req": maxi(1, int(ceil(0.20 * float(v_req) - 1e-6))) if (elem_s != "" and v_req > 0) else 0,
-		"surplus_lt": int(pv.get("surplus", 0)), "origin_market": str(pv.get("origin_market", "")),
-		"origin_markets": origin_markets, "origin_split_warn": origin_split_warn, "r4_shelf_cap_warn": min_r >= 4,
-		"focus_low_warn": float(fy.remaining) + 1e-6 < Talismans.FOCUS_TIME_REQUIRED, "focus_yield_pct": int(fy.pct),
-		"yield_base": int(pv.get("yield_base", 0)), "allow_bonus_yield": bool(pv.get("allow_bonus_yield", true)),
-		"expected_yield": float(pv.get("expected_yield", 0.0)), "altar_level_eff": int(pv.get("altar_level_eff", 0)),
-		"p_altar": float(pv.get("p_altar", 0.0)), "p_crit": float(pv.get("p_crit", 0.0)), "calligrapher": callig,
+		"ok": bool(pv.get("ok", false)),
+		"code": str(pv.get("code", "")),
+		"reason": str(pv.get("reason", "")),
+		"template_id": template_id,
+		"template_name": str(d.get("name", template_id)),
+		"tier": eff_tier,
+		"min_rarity": min_r,
+		"element": elem_s,
+		"element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
+		"requires_catalyst": elem_s != "",
+		"smart_default_used": not bool(co.explicit),
+		"success_pct": float(pv.get("success_pct", 0.0)),
+		"p_draw": float(pv.get("p_draw", 0.0)),
+		"success_breakdown":
+		(
+			(pv.get("success_breakdown", null) as Breakdown).to_dict()
+			if pv.get("success_breakdown", null) is Breakdown
+			else {}
+		),
+		"ink": ink_req,
+		"ink_fail_refund":
+		int(floor(float(ink_req) * float(cfg.get("calligrapher_fail_refund", 0.5)))) if callig else 0,
+		"ink_breakdown":
+		(pv.get("ink_breakdown", null) as Breakdown).to_dict() if pv.get("ink_breakdown", null) is Breakdown else {},
+		"stones_before": c.linh_thach,
+		"stones_after": maxi(0, c.linh_thach - ink_req),
+		"materials": picked_mats,
+		"catalyst": picked_cat,
+		"v_struct": int(pv.get("v_struct", 0)),
+		"v_req": v_req,
+		"v_cat": int(pv.get("v_cat", 0)),
+		"v_cat_req": maxi(1, int(ceil(0.20 * float(v_req) - 1e-6))) if (elem_s != "" and v_req > 0) else 0,
+		"surplus_lt": int(pv.get("surplus", 0)),
+		"origin_market": str(pv.get("origin_market", "")),
+		"origin_markets": origin_markets,
+		"origin_split_warn": origin_split_warn,
+		"r4_shelf_cap_warn": min_r >= 4,
+		"focus_low_warn": float(fy.remaining) + 1e-6 < Talismans.FOCUS_TIME_REQUIRED,
+		"focus_yield_pct": int(fy.pct),
+		"yield_base": int(pv.get("yield_base", 0)),
+		"allow_bonus_yield": bool(pv.get("allow_bonus_yield", true)),
+		"expected_yield": float(pv.get("expected_yield", 0.0)),
+		"altar_level_eff": int(pv.get("altar_level_eff", 0)),
+		"p_altar": float(pv.get("p_altar", 0.0)),
+		"p_crit": float(pv.get("p_crit", 0.0)),
+		"calligrapher": callig,
 		"xp_success": s.talismans.xp_for_draw(d, eff_tier, true, cur_lv, false) if not d.is_empty() else 0,
 		"xp_fail": s.talismans.xp_for_draw(d, eff_tier, false, cur_lv, false) if not d.is_empty() else 0,
-		"payload_summary": _talisman_payload_summary(d, eff_tier, gd, sh.total("talisman_power_pct")) if not d.is_empty() else "",
+		"payload_summary":
+		_talisman_payload_summary(d, eff_tier, gd, sh.total("talisman_power_pct")) if not d.is_empty() else "",
 		"warnings": raw_warns,
 	}
 	s.cache_put(cache_slot, {"key": key, "data": out})
@@ -551,8 +837,15 @@ static func phu_bao_seal_preview(s: Object, req: Dictionary = {}) -> Dictionary:
 	var art_def: Dictionary = Dictionary(s.talismans.resolve_known_art(c, art_id, co.opts).get("art_def", {}))
 	var sealed_el: String = str(pv.get("sealed_element", ""))
 	var l4_pts: int = int(pv.get("sealed_l4_pts", 0))
-	var synth_item := {"id": "preview_phu_bao", "is_phu_bao": true, "tier": eff_tier,
-		"charges": int(pb_cfg.get("charges", 3)), "sealed_art_id": art_id, "sealed_element": sealed_el, "sealed_l4_pts": l4_pts}
+	var synth_item := {
+		"id": "preview_phu_bao",
+		"is_phu_bao": true,
+		"tier": eff_tier,
+		"charges": int(pb_cfg.get("charges", 3)),
+		"sealed_art_id": art_id,
+		"sealed_element": sealed_el,
+		"sealed_l4_pts": l4_pts
+	}
 	var spec_own: Dictionary = Talismans.compile_phu_bao_spec(synth_item, c, sh, gd, {"sealed_art_def": art_def})
 	var gap_rows: Array = []
 	for g_val in [0, 1, 2]:
@@ -560,13 +853,20 @@ static func phu_bao_seal_preview(s: Object, req: Dictionary = {}) -> Dictionary:
 		mock_w.realm_index = maxi(0, eff_tier - g_val)
 		mock_w.skills[s.talismans.skill()] = {"level": cur_lv, "xp": 0.0}
 		var gspec: Dictionary = Talismans.compile_phu_bao_spec(synth_item, mock_w, sh, gd, {"sealed_art_def": art_def})
-		gap_rows.append({
-			"gap": g_val, "wielder_realm_index": mock_w.realm_index,
-			"wielder_realm_name": str(gd.realm(mock_w.realm_index).get("name", "Realm %d" % mock_w.realm_index)),
-			"windup_s": float(gspec.get("windup_ms", 0)) / 1000.0,
-			"qi_share_pct": float(gspec.get("qi_share", 0.0)) * 100.0,
-			"blood_ratio_pct": float(gspec.get("blood_ratio", 0.50)) * 100.0,
-		})
+		(
+			gap_rows
+			. append(
+				{
+					"gap": g_val,
+					"wielder_realm_index": mock_w.realm_index,
+					"wielder_realm_name":
+					str(gd.realm(mock_w.realm_index).get("name", "Realm %d" % mock_w.realm_index)),
+					"windup_s": float(gspec.get("windup_ms", 0)) / 1000.0,
+					"qi_share_pct": float(gspec.get("qi_share", 0.0)) * 100.0,
+					"blood_ratio_pct": float(gspec.get("blood_ratio", 0.50)) * 100.0,
+				}
+			)
+		)
 
 	var seasons_req: int = int(pv.get("seasons", 2))
 	var ink_pb: int = int(pv.get("ink", 0))
@@ -575,41 +875,81 @@ static func phu_bao_seal_preview(s: Object, req: Dictionary = {}) -> Dictionary:
 	var v_req_pb: int = int(pv.get("v_req", 0))
 
 	var out := {
-		"ok": bool(pv.get("ok", false)), "code": str(pv.get("code", "")), "reason": str(pv.get("reason", "")),
+		"ok": bool(pv.get("ok", false)),
+		"code": str(pv.get("code", "")),
+		"reason": str(pv.get("reason", "")),
 		"unlocked": realm_ok,
-		"gates": {
-			"realm_ok": realm_ok, "realm_current": c.realm_index, "realm_required": min_realm,
-			"realm_label": "Core Formation or higher (%s)" % str(gd.realm(min_realm).get("name", "Realm %d" % min_realm)),
-			"skill_ok": cur_lv >= min_pb_lv, "skill_tier_ok": cur_lv >= req_lv, "skill_current": cur_lv,
-			"skill_required": min_pb_lv, "skill_tier_required": req_lv, "pattern_any_ok": has_any_pb_pat,
-			"pattern_tier_ok": _has_pb_pattern(c, eff_tier), "exhaustion_ok": c.sealing_exhaustion_seasons == 0,
-			"exhaustion_seasons": c.sealing_exhaustion_seasons, "no_active_job": c.sealing_job == null,
+		"gates":
+		{
+			"realm_ok": realm_ok,
+			"realm_current": c.realm_index,
+			"realm_required": min_realm,
+			"realm_label":
+			"Core Formation or higher (%s)" % str(gd.realm(min_realm).get("name", "Realm %d" % min_realm)),
+			"skill_ok": cur_lv >= min_pb_lv,
+			"skill_tier_ok": cur_lv >= req_lv,
+			"skill_current": cur_lv,
+			"skill_required": min_pb_lv,
+			"skill_tier_required": req_lv,
+			"pattern_any_ok": has_any_pb_pat,
+			"pattern_tier_ok": _has_pb_pattern(c, eff_tier),
+			"exhaustion_ok": c.sealing_exhaustion_seasons == 0,
+			"exhaustion_seasons": c.sealing_exhaustion_seasons,
+			"no_active_job": c.sealing_job == null,
 		},
-		"tier": eff_tier, "min_rarity": min_r, "sealed_art_id": art_id,
-		"sealed_art_name": str(art_def.get("name", art_id)), "sealed_element": sealed_el,
+		"tier": eff_tier,
+		"min_rarity": min_r,
+		"sealed_art_id": art_id,
+		"sealed_art_name": str(art_def.get("name", art_id)),
+		"sealed_element": sealed_el,
 		"sealed_element_name": gd.element_name(sealed_el) if sealed_el != "" else "Elementless",
-		"pattern_id": str(pv.get("pattern_id", "")), "seasons": seasons_req, "ink": ink_pb,
-		"v_req": v_req_pb, "v_struct": int(pv.get("v_struct", 0)), "v_cat": int(pv.get("v_cat", 0)),
+		"pattern_id": str(pv.get("pattern_id", "")),
+		"seasons": seasons_req,
+		"ink": ink_pb,
+		"v_req": v_req_pb,
+		"v_struct": int(pv.get("v_struct", 0)),
+		"v_cat": int(pv.get("v_cat", 0)),
 		"v_cat_req": maxi(1, int(ceil(0.20 * float(v_req_pb) - 1e-6))) if sealed_el != "" else 0,
-		"surplus_lt": int(pv.get("surplus", 0)), "materials": picked_mats, "catalyst": picked_cat,
-		"smart_default_used": not bool(co.explicit), "origin_market": str(pv.get("origin_market", "")),
-		"origin_markets": origin_markets, "origin_split_warn": origin_markets.size() >= 2, "r4_shelf_cap_warn": min_r >= 4,
-		"focus_low_warn": float(fy.remaining) + 1e-6 < Talismans.FOCUS_TIME_REQUIRED, "focus_yield_pct": int(fy.pct),
-		"success_pct": float(pv.get("success_pct", 0.0)), "p_draw": float(pv.get("p_draw", 0.0)),
-		"success_breakdown": (pv.get("success_breakdown", null) as Breakdown).to_dict() if pv.get("success_breakdown", null) is Breakdown else {},
-		"c_pb": float(spec_own.get("c_pb", 3.0)), "m_pb": float(spec_own.get("M_pb", 45.0)), "sealed_l4_pts": l4_pts,
-		"charges": int(pb_cfg.get("charges", 3)), "uses_per_fight": int(pb_cfg.get("uses_per_fight", 1)),
+		"surplus_lt": int(pv.get("surplus", 0)),
+		"materials": picked_mats,
+		"catalyst": picked_cat,
+		"smart_default_used": not bool(co.explicit),
+		"origin_market": str(pv.get("origin_market", "")),
+		"origin_markets": origin_markets,
+		"origin_split_warn": origin_markets.size() >= 2,
+		"r4_shelf_cap_warn": min_r >= 4,
+		"focus_low_warn": float(fy.remaining) + 1e-6 < Talismans.FOCUS_TIME_REQUIRED,
+		"focus_yield_pct": int(fy.pct),
+		"success_pct": float(pv.get("success_pct", 0.0)),
+		"p_draw": float(pv.get("p_draw", 0.0)),
+		"success_breakdown":
+		(
+			(pv.get("success_breakdown", null) as Breakdown).to_dict()
+			if pv.get("success_breakdown", null) is Breakdown
+			else {}
+		),
+		"c_pb": float(spec_own.get("c_pb", 3.0)),
+		"m_pb": float(spec_own.get("M_pb", 45.0)),
+		"sealed_l4_pts": l4_pts,
+		"charges": int(pb_cfg.get("charges", 3)),
+		"uses_per_fight": int(pb_cfg.get("uses_per_fight", 1)),
 		"v_q0": int(pv.get("v_q0", 0)),
 		"xp_success": s.talismans.xp_for_draw({}, eff_tier, true, cur_lv, true),
 		"xp_fail": s.talismans.xp_for_draw({}, eff_tier, false, cur_lv, true),
-		"exhaustion_success": int(pv.get("exhaustion_success", 4)), "exhaustion_fail": int(pv.get("exhaustion_fail", 2)),
+		"exhaustion_success": int(pv.get("exhaustion_success", 4)),
+		"exhaustion_fail": int(pv.get("exhaustion_fail", 2)),
 		"exhaustion_penalty_pct": int(pb_cfg.get("exhaustion_cultivation_speed_pct", -30)),
-		"stones_before": c.linh_thach, "stones_after": maxi(0, c.linh_thach - ink_pb),
-		"age_before": c.age, "age_after": c.age + float(seasons_req) / 4.0,
-		"lifespan_before": life_total, "lifespan_after": life_total,
+		"stones_before": c.linh_thach,
+		"stones_after": maxi(0, c.linh_thach - ink_pb),
+		"age_before": c.age,
+		"age_after": c.age + float(seasons_req) / 4.0,
+		"lifespan_before": life_total,
+		"lifespan_after": life_total,
 		"ends_year": s.year + int(floor(float(s.season_index() + seasons_req) / 4.0)),
-		"gap_risk_table": gap_rows, "stop_triggers": Array(_SEALING_STOP_TRIGGERS).duplicate(),
-		"whitelisted_arts": whitelisted, "excluded_arts": Array(arts_part.excluded),
+		"gap_risk_table": gap_rows,
+		"stop_triggers": Array(_SEALING_STOP_TRIGGERS).duplicate(),
+		"whitelisted_arts": whitelisted,
+		"excluded_arts": Array(arts_part.excluded),
 		"warnings": Array(pv.get("warnings", [])).duplicate(true),
 	}
 	s.cache_put(cache_slot, {"key": key, "data": out})
@@ -637,20 +977,39 @@ static func sealing_job(s: Object) -> Variant:
 	for raw_id in Array(raw.get("reserved_items", [])):
 		var iid: String = str(raw_id)
 		var rec: Dictionary = db.get_record("items", iid) if db != null else {}
-		item_details.append({"id": iid, "name": str(rec.get("name", iid)), "qty": int(rec.get("qty", 1)),
-			"rarity": ItemRarity.of(gd, rec) if (gd != null and not rec.is_empty()) else 1})
+		item_details.append(
+			{
+				"id": iid,
+				"name": str(rec.get("name", iid)),
+				"qty": int(rec.get("qty", 1)),
+				"rarity": ItemRarity.of(gd, rec) if (gd != null and not rec.is_empty()) else 1
+			}
+		)
 	var multi_run: Dictionary = s._multi_run if s._multi_run is Dictionary else {}
 	var multi_attached: bool = (not multi_run.is_empty()) and str(multi_run.get("kind", "")) == "seal_phu_bao"
 	var unblocked: bool = str(s.pending_blocker().get("kind", "none")) == "none"
-	raw.merge({
-		"total_seasons": total_s, "elapsed_seasons": done_s, "current_season_num": mini(total_s, done_s + 1),
-		"remaining_seasons": maxi(0, total_s - done_s), "sealed_art_name": art_name,
-		"sealed_element_name": gd.element_name(sealed_el) if (gd != null and sealed_el != "") else "Elementless",
-		"reserved_item_details": item_details, "multi_attached": multi_attached,
-		"paused": (not multi_attached) or bool(multi_run.get("paused", false)),
-		"stop_latched": s._multi_stop_latched, "stop_reason": str(multi_run.get("stop_reason", "")),
-		"can_continue": unblocked and done_s < total_s, "can_cancel": unblocked,
-	}, true)
+	(
+		raw
+		. merge(
+			{
+				"total_seasons": total_s,
+				"elapsed_seasons": done_s,
+				"current_season_num": mini(total_s, done_s + 1),
+				"remaining_seasons": maxi(0, total_s - done_s),
+				"sealed_art_name": art_name,
+				"sealed_element_name":
+				gd.element_name(sealed_el) if (gd != null and sealed_el != "") else "Elementless",
+				"reserved_item_details": item_details,
+				"multi_attached": multi_attached,
+				"paused": (not multi_attached) or bool(multi_run.get("paused", false)),
+				"stop_latched": s._multi_stop_latched,
+				"stop_reason": str(multi_run.get("stop_reason", "")),
+				"can_continue": unblocked and done_s < total_s,
+				"can_cancel": unblocked,
+			},
+			true
+		)
+	)
 	return raw.duplicate(true)
 
 
@@ -682,14 +1041,25 @@ static func talisman_material_hints(s: Object) -> Array:
 		var meta: Dictionary = Dictionary(_TALISMAN_MATERIAL_HINTS_META.get(mid, {}))
 		var elem_s: String = str(mdef.get("element", ""))
 		var rar: int = int(mdef.get("rarity", 2))
-		out.append({
-			"id": mid, "name": str(mdef.get("name", mid)), "rarity": rar, "element": elem_s,
-			"element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
-			"base_value": int(mdef.get("base_value", 0)), "resource_kind": str(mdef.get("resource_kind", "")),
-			"owned_qty": int(owned_by_tpl.get(mid, 0)), "eligible_tiers": Array(meta.get("eligible_tiers", [])).duplicate(),
-			"sourcing_hint": str(meta.get("sourcing_hint", "")), "r4_shelf_excluded": rar >= 4,
-			"forbidden_note": "linh_thach_khoang is always excluded from talisman crafting.",
-		})
+		(
+			out
+			. append(
+				{
+					"id": mid,
+					"name": str(mdef.get("name", mid)),
+					"rarity": rar,
+					"element": elem_s,
+					"element_name": gd.element_name(elem_s) if elem_s != "" else "Elementless",
+					"base_value": int(mdef.get("base_value", 0)),
+					"resource_kind": str(mdef.get("resource_kind", "")),
+					"owned_qty": int(owned_by_tpl.get(mid, 0)),
+					"eligible_tiers": Array(meta.get("eligible_tiers", [])).duplicate(),
+					"sourcing_hint": str(meta.get("sourcing_hint", "")),
+					"r4_shelf_excluded": rar >= 4,
+					"forbidden_note": "linh_thach_khoang is always excluded from talisman crafting.",
+				}
+			)
+		)
 	s.cache_put("talisman_material_hints", {"key": key, "data": out})
 	return out.duplicate(true)
 
@@ -721,11 +1091,20 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 		var tpl: String = str(st.get("template", ""))
 		var tdef: Dictionary = Talismans.def_of(gd, tpl)
 		var qty: int = Talismans.owned_talisman_qty(db, c.id, tpl, int(st.get("tier", 0)))
-		st.merge({
-			"name": str(tdef.get("name", tpl)), "owned_qty": qty, "uses_per_fight": mini(qty, stock_cap),
-			"category": str(tdef.get("category", "slotted_combat")), "element": str(tdef.get("element", "")),
-			"icon_path": _QCommon.item_icon({"kind": "talisman", "template": tpl}, icon_cache),
-		}, true)
+		(
+			st
+			. merge(
+				{
+					"name": str(tdef.get("name", tpl)),
+					"owned_qty": qty,
+					"uses_per_fight": mini(qty, stock_cap),
+					"category": str(tdef.get("category", "slotted_combat")),
+					"element": str(tdef.get("element", "")),
+					"icon_path": _QCommon.item_icon({"kind": "talisman", "template": tpl}, icon_cache),
+				},
+				true
+			)
+		)
 		slotted_combat.append(st)
 
 	var pb_out: Dictionary = {}
@@ -739,13 +1118,19 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 			var spec: Dictionary = Talismans.compile_phu_bao_spec(pb_rec, c, sh, gd, {"phu_bao_armed": armed})
 			var pb_tier: int = int(pb_rec.get("tier", 2))
 			pb_out = {
-				"item_id": pb_id, "name": str(pb_rec.get("name", "Talisman Treasure")), "tier": pb_tier,
-				"charges": run_pb_charges, "max_charges": int(pb_rec.get("max_charges", 3)),
-				"sealed_art_id": str(pb_rec.get("sealed_art_id", "")), "sealed_element": str(pb_rec.get("sealed_element", "")),
-				"gap": maxi(0, pb_tier - c.realm_index), "windup_s": float(spec.get("windup_ms", 0)) / 1000.0,
+				"item_id": pb_id,
+				"name": str(pb_rec.get("name", "Talisman Treasure")),
+				"tier": pb_tier,
+				"charges": run_pb_charges,
+				"max_charges": int(pb_rec.get("max_charges", 3)),
+				"sealed_art_id": str(pb_rec.get("sealed_art_id", "")),
+				"sealed_element": str(pb_rec.get("sealed_element", "")),
+				"gap": maxi(0, pb_tier - c.realm_index),
+				"windup_s": float(spec.get("windup_ms", 0)) / 1000.0,
 				"qi_share_pct": float(spec.get("qi_share", 0.0)) * 100.0,
 				"blood_ratio_pct": float(spec.get("blood_ratio", 0.50)) * 100.0,
-				"blind_auto_arm": bool(pb_rec.get("blind_auto_arm", true)), "safety_latch_armed": armed,
+				"blind_auto_arm": bool(pb_rec.get("blind_auto_arm", true)),
+				"safety_latch_armed": armed,
 				"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])).duplicate(true),
 				"icon_path": _QCommon.item_icon(pb_rec, icon_cache),
 			}
@@ -763,21 +1148,47 @@ static func talisman_pouch(s: Object, prep_choices_fn: Callable = Callable()) ->
 			for t_idx in range(r_cnt_fp):
 				var q: int = Talismans.owned_talisman_qty(db, c.id, tid, t_idx)
 				if q > 0:
-					held_prep.append({"template": tid, "name": str(d.get("name", tid)), "use": str(d.get("use", "")), "tier": t_idx, "qty": q})
+					held_prep.append(
+						{
+							"template": tid,
+							"name": str(d.get("name", tid)),
+							"use": str(d.get("use", "")),
+							"tier": t_idx,
+							"qty": q
+						}
+					)
 		elif cat in ["world_utility", "breakthrough"]:
 			var qu: int = Talismans.owned_talisman_qty(db, c.id, tid)
 			if qu > 0:
-				held_util.append({"template": tid, "name": str(d.get("name", tid)), "category": cat, "use": str(d.get("use", "")), "qty": qu})
+				held_util.append(
+					{
+						"template": tid,
+						"name": str(d.get("name", tid)),
+						"category": cat,
+						"use": str(d.get("use", "")),
+						"qty": qu
+					}
+				)
 
 	var out := {
-		"slotted_combat": slotted_combat, "slot_cap": slot_cap,
-		"free_slots_talisman": maxi(0, slot_cap - slotted_combat.size()), "fight_stock_cap": stock_cap,
-		"slotted_phu_bao": pb_out, "run_pb_charges": run_pb_charges, "held_prep": held_prep, "held_utilities": held_util,
+		"slotted_combat": slotted_combat,
+		"slot_cap": slot_cap,
+		"free_slots_talisman": maxi(0, slot_cap - slotted_combat.size()),
+		"fight_stock_cap": stock_cap,
+		"slotted_phu_bao": pb_out,
+		"run_pb_charges": run_pb_charges,
+		"held_prep": held_prep,
+		"held_utilities": held_util,
 		"breakthrough_used_this_step": c.talisman_used_this_breakthrough,
 		"fight_prep": s._fight_prep_talismans.duplicate(true),
-		"dao_prep_choices": prep_choices_fn.call(s, "foreseen") if prep_choices_fn.is_valid() else {"situation": "foreseen", "choices": []},
-		"utility_toggles": {"breakthrough_override": s._breakthrough_pha_canh_override,
-			"event": s._event_talisman_toggles.duplicate(true), "travel": s._travel_talisman_toggles.duplicate(true)},
+		"dao_prep_choices":
+		prep_choices_fn.call(s, "foreseen") if prep_choices_fn.is_valid() else {"situation": "foreseen", "choices": []},
+		"utility_toggles":
+		{
+			"breakthrough_override": s._breakthrough_pha_canh_override,
+			"event": s._event_talisman_toggles.duplicate(true),
+			"travel": s._travel_talisman_toggles.duplicate(true)
+		},
 		"has_slotted_shield_ward": s._player_has_slotted_shield_ward(),
 	}
 	s.cache_put("talisman_pouch", {"key": key, "data": out})

@@ -7,56 +7,74 @@ const DEFAULT_QUARANTINE_MAX_BYTES: int = 67108864
 ## Chunk size (`64 KiB`) used by [method quarantine_corrupt] when rename fails and fallback copy runs.
 const QUARANTINE_CHUNK_BYTES: int = 65536
 
+
 ## Default filesystem delegate wrapping Godot's [FileAccess], [DirAccess], [ProjectSettings], and [Time].
-class DefaultFileOps extends RefCounted:
+class DefaultFileOps:
+	extends RefCounted
+
 	## Globalizes a Godot virtual path (`user://`, `res://`) to an absolute OS path.
 	func globalize_path(path: String) -> String:
 		return ProjectSettings.globalize_path(path)
+
 	## True if [param abs_path] exists on disk as a directory.
 	func dir_exists(abs_path: String) -> bool:
 		return DirAccess.dir_exists_absolute(abs_path)
+
 	## True if [param path] exists on disk as a regular file.
 	func file_exists(path: String) -> bool:
 		return FileAccess.file_exists(path)
+
 	## Recursively creates directory [param abs_path]. Returns [constant OK] or a Godot [enum Error].
 	func make_dir_recursive(abs_path: String) -> int:
 		return DirAccess.make_dir_recursive_absolute(abs_path)
+
 	## Lists filenames directly inside directory [param abs_path].
 	func get_files_at(abs_path: String) -> PackedStringArray:
 		return DirAccess.get_files_at(abs_path)
+
 	## Removes file at [param abs_path]. Returns [constant OK] or a Godot [enum Error].
 	func remove(abs_path: String) -> int:
 		return DirAccess.remove_absolute(abs_path)
+
 	## Renames [param abs_from] to [param abs_to]. Returns [constant OK] or a Godot [enum Error].
 	func rename(abs_from: String, abs_to: String) -> int:
 		return DirAccess.rename_absolute(abs_from, abs_to)
+
 	## Opens [param abs_path] for reading. Returns a [FileAccess]-compatible handle or null.
 	func open_read(abs_path: String) -> Variant:
 		return FileAccess.open(abs_path, FileAccess.READ)
+
 	## Opens [param abs_path] for writing. Returns a [FileAccess]-compatible handle or null.
 	func open_write(abs_path: String) -> Variant:
 		return FileAccess.open(abs_path, FileAccess.WRITE)
+
 	## Returns the last [method FileAccess.get_open_error].
 	func get_open_error() -> int:
 		return FileAccess.get_open_error()
+
 	## Returns current Unix timestamp in whole seconds (used for corrupt quarantine filenames).
 	func unix_time() -> int:
 		return int(Time.get_unix_time_from_system())
+
 
 ## Returns [param file_ops] if non-null, otherwise a fresh [DefaultFileOps] instance.
 static func resolve_ops(file_ops: RefCounted = null) -> RefCounted:
 	return file_ops if file_ops != null else DefaultFileOps.new()
 
+
 ## Writes [param payload] to [param dst] using the Windows-safe `<dst>.swap` backup-swap protocol.
 static func write_text(dst: String, payload: String, file_ops: RefCounted = null) -> int:
-	if dst == "": return ERR_INVALID_PARAMETER
+	if dst == "":
+		return ERR_INVALID_PARAMETER
 	var ops: RefCounted = resolve_ops(file_ops)
 	var abs_dst: String = ops.globalize_path(dst)
-	if ops.dir_exists(abs_dst): return ERR_FILE_CANT_WRITE
+	if ops.dir_exists(abs_dst):
+		return ERR_FILE_CANT_WRITE
 	var parent_dir: String = abs_dst.get_base_dir()
 	if parent_dir != "" and not ops.dir_exists(parent_dir):
 		var mk_err: int = ops.make_dir_recursive(parent_dir)
-		if mk_err != OK and not ops.dir_exists(parent_dir): return mk_err
+		if mk_err != OK and not ops.dir_exists(parent_dir):
+			return mk_err
 	var abs_tmp: String = abs_dst + ".tmp"
 	var abs_swap: String = abs_dst + ".swap"
 	# Step 2: Stage full payload to <dst>.tmp.
@@ -68,13 +86,15 @@ static func write_text(dst: String, payload: String, file_ops: RefCounted = null
 	var stage_err: int = OK
 	if not wrote:
 		stage_err = f.get_error()
-		if stage_err == OK: stage_err = ERR_FILE_CANT_WRITE
+		if stage_err == OK:
+			stage_err = ERR_FILE_CANT_WRITE
 	else:
 		f.flush()
 		stage_err = f.get_error()
 	f.close()
 	if stage_err != OK:
-		if ops.file_exists(abs_tmp): ops.remove(abs_tmp)
+		if ops.file_exists(abs_tmp):
+			ops.remove(abs_tmp)
 		return stage_err
 	# Step 3: Backup existing <dst> -> <dst>.swap.
 	var had_dst: bool = ops.file_exists(abs_dst)
@@ -82,27 +102,34 @@ static func write_text(dst: String, payload: String, file_ops: RefCounted = null
 		if ops.file_exists(abs_swap):
 			var rm_swap_err: int = ops.remove(abs_swap)
 			if rm_swap_err != OK:
-				if ops.file_exists(abs_tmp): ops.remove(abs_tmp)
+				if ops.file_exists(abs_tmp):
+					ops.remove(abs_tmp)
 				return rm_swap_err
 		var bak_err: int = ops.rename(abs_dst, abs_swap)
 		if bak_err != OK:
-			if ops.file_exists(abs_tmp): ops.remove(abs_tmp)
+			if ops.file_exists(abs_tmp):
+				ops.remove(abs_tmp)
 			return bak_err
 	# Step 4: Commit <dst>.tmp -> <dst> (zero double-deletion invariant).
 	var commit_err: int = ops.rename(abs_tmp, abs_dst)
 	if commit_err == OK:
-		if ops.file_exists(abs_swap): ops.remove(abs_swap)
+		if ops.file_exists(abs_swap):
+			ops.remove(abs_swap)
 		return OK
 	# NEVER delete abs_tmp after abs_dst moved to abs_swap; attempt best-effort restore.
-	if had_dst and ops.file_exists(abs_swap) and not ops.file_exists(abs_dst): ops.rename(abs_swap, abs_dst)
+	if had_dst and ops.file_exists(abs_swap) and not ops.file_exists(abs_dst):
+		ops.rename(abs_swap, abs_dst)
 	return commit_err
+
 
 ## Reads UTF-8 text from [param dst] with directory-path refusal, orphan `<dst>.swap` recovery,
 static func read_text(dst: String, file_ops: RefCounted = null, max_bytes: int = -1) -> Dictionary:
-	if dst == "": return {"status": "missing", "path": "", "text": "", "recovered_from_swap": false}
+	if dst == "":
+		return {"status": "missing", "path": "", "text": "", "recovered_from_swap": false}
 	var ops: RefCounted = resolve_ops(file_ops)
 	var abs_dst: String = ops.globalize_path(dst)
-	if ops.dir_exists(abs_dst): return {"status": "is_dir", "path": abs_dst, "text": "", "recovered_from_swap": false}
+	if ops.dir_exists(abs_dst):
+		return {"status": "is_dir", "path": abs_dst, "text": "", "recovered_from_swap": false}
 	var read_path: String = abs_dst
 	var recovered: bool = false
 	if not ops.file_exists(abs_dst):
@@ -110,27 +137,38 @@ static func read_text(dst: String, file_ops: RefCounted = null, max_bytes: int =
 		if ops.file_exists(abs_swap):
 			var restore_err: int = ops.rename(abs_swap, abs_dst)
 			recovered = true
-			if restore_err == OK and ops.file_exists(abs_dst): read_path = abs_dst
-			else: read_path = abs_swap
-		else: return {"status": "missing", "path": abs_dst, "text": "", "recovered_from_swap": false}
+			if restore_err == OK and ops.file_exists(abs_dst):
+				read_path = abs_dst
+			else:
+				read_path = abs_swap
+		else:
+			return {"status": "missing", "path": abs_dst, "text": "", "recovered_from_swap": false}
 	var f: Variant = ops.open_read(read_path)
-	if f == null: return {"status": "open_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+	if f == null:
+		return {"status": "open_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
 	if max_bytes >= 0 and f.get_length() > max_bytes:
 		f.close()
 		return {"status": "too_large", "path": read_path, "text": "", "recovered_from_swap": recovered}
 	var text: String = f.get_as_text()
 	var read_err: int = f.get_error()
 	f.close()
-	if read_err != OK and read_err != ERR_FILE_EOF: return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
+	if read_err != OK and read_err != ERR_FILE_EOF:
+		return {"status": "read_error", "path": read_path, "text": "", "recovered_from_swap": recovered}
 	return {"status": "ok", "path": read_path, "text": text, "recovered_from_swap": recovered}
 
+
 ## Quarantines a corrupt regular file at [param dst] (or [param src_abs] if recovered from `.swap`
-static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefCounted = null, max_bytes: int = DEFAULT_QUARANTINE_MAX_BYTES) -> String:
-	if dst == "": return ""
+static func quarantine_corrupt(
+	dst: String, src_abs: String = "", file_ops: RefCounted = null, max_bytes: int = DEFAULT_QUARANTINE_MAX_BYTES
+) -> String:
+	if dst == "":
+		return ""
 	var ops: RefCounted = resolve_ops(file_ops)
 	var abs_src: String = src_abs if src_abs != "" else ops.globalize_path(dst)
-	if ops.dir_exists(abs_src): return ""
-	if not ops.file_exists(abs_src): return ""
+	if ops.dir_exists(abs_src):
+		return ""
+	if not ops.file_exists(abs_src):
+		return ""
 	var ts: int = ops.unix_time()
 	var bak: String = "%s.corrupt.%d.bak" % [dst, ts]
 	var abs_bak: String = ops.globalize_path(bak)
@@ -143,7 +181,8 @@ static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefC
 	if not moved:
 		var cap: int = max_bytes if max_bytes >= 0 else DEFAULT_QUARANTINE_MAX_BYTES
 		var rf: Variant = ops.open_read(abs_src)
-		if rf == null: return ""
+		if rf == null:
+			return ""
 		var file_len: int = int(rf.get_length())
 		if file_len < 0 or file_len > cap:
 			rf.close()
@@ -161,7 +200,8 @@ static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefC
 			if rerr != OK and rerr != ERR_FILE_EOF:
 				copy_ok = false
 				break
-			if chunk.is_empty(): break
+			if chunk.is_empty():
+				break
 			if total_copied + chunk.size() > cap:
 				copy_ok = false
 				break
@@ -175,10 +215,12 @@ static func quarantine_corrupt(dst: String, src_abs: String = "", file_ops: RefC
 		rf.close()
 		if copy_ok:
 			wf.flush()
-			if wf.get_error() != OK: copy_ok = false
+			if wf.get_error() != OK:
+				copy_ok = false
 		wf.close()
 		if copy_ok:
 			moved = true
 			ops.remove(abs_src)
-		elif ops.file_exists(abs_bak): ops.remove(abs_bak)
+		elif ops.file_exists(abs_bak):
+			ops.remove(abs_bak)
 	return bak if moved else ""

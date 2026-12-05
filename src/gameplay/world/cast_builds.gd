@@ -36,7 +36,21 @@ static func leftover_focus(gd: GameData, c: Character, start_id: String) -> Arra
 ## Builds the person [param p] (a world_history people row) with build [param b] into [param db] under id
 ## [param pid], at [param location] in sect [param sect_id] with [param rank], using [param game_seed] only for
 ## isolated per-life peak-stage fate rolls (`<seed>:cast_fate:<key>`). Returns the Character.
-static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory, builds: BuildGenerator, p: Dictionary, b: Dictionary, pid: String, sect_id: String, rank: String, location: String, year: int, game_seed: String = "") -> Character:
+static func make(
+	gd: GameData,
+	tree: DaoDoTree,
+	db: WorldDB,
+	items: ItemFactory,
+	builds: BuildGenerator,
+	p: Dictionary,
+	b: Dictionary,
+	pid: String,
+	sect_id: String,
+	rank: String,
+	location: String,
+	year: int,
+	game_seed: String = ""
+) -> Character:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash("cast_build:" + str(p.key))
 	var c := Character.new()
@@ -122,7 +136,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		if b.has("ways_unlocked") or p.has("ways_unlocked"):
 			var resolved_wu: Array = []
 			var seen_wu := {}
-			for wid_v in Character.normalize_ways_unlocked(b["ways_unlocked"] if b.has("ways_unlocked") else p["ways_unlocked"]):
+			for wid_v in Character.normalize_ways_unlocked(
+				b["ways_unlocked"] if b.has("ways_unlocked") else p["ways_unlocked"]
+			):
 				var live_id: String = DaoWay.resolve_live_way_id(gd, str(wid_v), fallback_alpha)
 				if live_id != "" and not seen_wu.has(live_id):
 					seen_wu[live_id] = true
@@ -133,7 +149,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 					resolved_wu = [live_canon]
 			c.ways_unlocked = resolved_wu
 			if not c.ways_unlocked.is_empty():
-				DaoWay.log_npc_way_fact(db, gd, c.id, c.name, c.location_id, c.realm_index, str(c.ways_unlocked[0]), year, 0)
+				DaoWay.log_npc_way_fact(
+					db, gd, c.id, c.name, c.location_id, c.realm_index, str(c.ways_unlocked[0]), year, 0
+				)
 		elif c.realm_index >= 2 and c.scripted_dao.is_empty() and bool(b.get("roll_dao_way", true)):
 			DaoWay.npc_roll_way(c, gd, db, "cast", null, year, 0)
 	var tb: Dictionary = b.get("tree", {})
@@ -159,7 +177,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	var base_names: Array = base_slots.keys()
 	var by_realm: Array = eq_cfg.extra_slots_by_realm
 	var realm_extra: int = int(by_realm[clampi(c.realm_index, 0, by_realm.size() - 1)])
-	var no_neg_slots: bool = not bool(BuildGenerator.gd_slot_risks(gd)["has_neg"]) and BuildGenerator.tree_slot_flags(tree)[1].is_empty()
+	var no_neg_slots: bool = (
+		not bool(BuildGenerator.gd_slot_risks(gd)["has_neg"]) and BuildGenerator.tree_slot_flags(tree)[1].is_empty()
+	)
 	var extra_used: int = 0
 	var used_base := {}
 	var pre_sheet: StatSheet = null
@@ -174,7 +194,10 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		var slot: String = ""
 		for bslot in base_names:
 			var bsn: String = str(bslot)
-			if int(used_base.get(bsn, 0)) < int(base_slots[bslot]) and BuildGenerator.art_fits_base_slot(gd, slot_roles, art, bsn):
+			if (
+				int(used_base.get(bsn, 0)) < int(base_slots[bslot])
+				and BuildGenerator.art_fits_base_slot(gd, slot_roles, art, bsn)
+			):
 				slot = bsn
 				used_base[bsn] = int(used_base.get(bsn, 0)) + 1
 				break
@@ -199,7 +222,11 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		c.skills[str(sk)] = {"level": int(b.skills[sk]), "xp": 0.0}
 	var calling_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator.default_calling_skills())
 	var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
-	var floor_lv: int = clampi(int(nb_cfg.get("skill_level_base", 1)) + c.realm_index, lv_min, maxi(lv_min, int(nb_cfg.get("skill_level_max", 9))))
+	var floor_lv: int = clampi(
+		int(nb_cfg.get("skill_level_base", 1)) + c.realm_index,
+		lv_min,
+		maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
+	)
 	var call_sk: String = str(calling_map.get(str(c.npc_traits.get("calling", "")), ""))
 	if call_sk != "" and c.skill_level(call_sk) < floor_lv:
 		c.skills[call_sk] = {"level": floor_lv, "xp": 0.0}
@@ -210,7 +237,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	if authored_diag is Dictionary and not (authored_diag as Dictionary).is_empty():
 		c.diagram = (authored_diag as Dictionary).duplicate(true)
 	elif gd.registry != null and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false)):
-		post_sheet = pre_sheet.clone_and_apply_items(c, gd, db) if pre_sheet != null else StatSheet.build_combat(c, gd, db, tree)
+		post_sheet = (
+			pre_sheet.clone_and_apply_items(c, gd, db) if pre_sheet != null else StatSheet.build_combat(c, gd, db, tree)
+		)
 		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db, post_sheet, tree)
 	BuildGenerator.populate_talisman_pouch(c, gd, db, items, game_seed, false)
 	var fresh: Dictionary = c.to_dict()
@@ -226,7 +255,9 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	return c
 
 
-static func _make_gear_item(gd: GameData, db: WorldDB, items: ItemFactory, rng: RandomNumberGenerator, c: Character, g: Variant, year: int) -> Dictionary:
+static func _make_gear_item(
+	gd: GameData, db: WorldDB, items: ItemFactory, rng: RandomNumberGenerator, c: Character, g: Variant, year: int
+) -> Dictionary:
 	if not (g is Dictionary):
 		return {}
 	var gd_entry: Dictionary = g as Dictionary
@@ -236,7 +267,13 @@ static func _make_gear_item(gd: GameData, db: WorldDB, items: ItemFactory, rng: 
 			return {}
 		art = items.named_artifact(str(gd_entry.named), c.realm_index, db, year)
 	else:
-		art = items.artifact(rng, c.realm_index, int(gd_entry.get("grade", 1)), str(gd_entry.get("element", "none")), str(gd_entry.get("base", "")))
+		art = items.artifact(
+			rng,
+			c.realm_index,
+			int(gd_entry.get("grade", 1)),
+			str(gd_entry.get("element", "none")),
+			str(gd_entry.get("base", ""))
+		)
 	return {} if (art.is_empty() or BuildGenerator.is_record_npc_forbidden(gd, art)) else art
 
 
@@ -251,7 +288,12 @@ static func _templates(gd: GameData) -> Dictionary:
 	var key: int = gd.get_instance_id()
 	var cp_file: Dictionary = gd.cong_phap_file()
 	var hit: Variant = _tpl_cache.get(key, null)
-	if hit is Dictionary and is_instance_id_valid(key) and is_same(instance_from_id(key), gd) and is_same((hit as Dictionary).get("src", null), cp_file):
+	if (
+		hit is Dictionary
+		and is_instance_id_valid(key)
+		and is_same(instance_from_id(key), gd)
+		and is_same((hit as Dictionary).get("src", null), cp_file)
+	):
 		return (hit as Dictionary)["by_id"]
 	var by_id := {}
 	for t in cp_file.get("templates", []):
@@ -268,7 +310,9 @@ static func _templates(gd: GameData) -> Dictionary:
 	return by_id
 
 
-static func _learn(gd: GameData, db: WorldDB, items: ItemFactory, c: Character, tech_id: String, layer: int, is_main: bool) -> String:
+static func _learn(
+	gd: GameData, db: WorldDB, items: ItemFactory, c: Character, tech_id: String, layer: int, is_main: bool
+) -> String:
 	if tech_id == "":
 		return ""
 	var t: Dictionary = _templates(gd).get(tech_id, {})

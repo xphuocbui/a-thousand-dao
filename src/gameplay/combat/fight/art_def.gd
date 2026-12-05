@@ -87,9 +87,11 @@ var talisman_cost_cd_mult: float = 1.0
 ## Track C R4: non-talisman free slot kind ("talisman", "artifact_active", "escape", "pill", "feint", "palm"); "" = normal slot.
 var free_slot_kind: String = ""
 
+
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.
 func copy() -> ArtDef:
 	var b := ArtDef.new()
 	for prop in get_property_list():
-		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE: b.set(prop.name, get(prop.name))
+		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			b.set(prop.name, get(prop.name))
 	return b

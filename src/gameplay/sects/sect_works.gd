@@ -23,11 +23,13 @@ static var _prov_prod_cache: Dictionary = {}
 static var _under_payer_cache: Dictionary = {}
 
 
-static func _cfg(gd: GameData) -> Dictionary: return MapWorks.cfg(gd).get("sects", {})
+static func _cfg(gd: GameData) -> Dictionary:
+	return MapWorks.cfg(gd).get("sects", {})
 
 
 ## Sects F2: the highest layer-2 work level the sect builds at Travel & Map's price (Holdings).
-static func work_max(gd: GameData, db: WorldDB, sect: Dictionary) -> int: return _free(gd, db, sect, "holdings")
+static func work_max(gd: GameData, db: WorldDB, sect: Dictionary) -> int:
+	return _free(gd, db, sect, "holdings")
 
 
 ## Sects F2 (user decision 2026-11-24: prices, not caps): the free level of [param id]'s track, ⌈T / 2⌉ (a province
@@ -35,11 +37,17 @@ static func work_max(gd: GameData, db: WorldDB, sect: Dictionary) -> int: return
 static func free_level(gd: GameData, db: WorldDB, sect: Dictionary, id: String) -> int:
 	if sect.is_empty():
 		return -1
-	return _free(gd, db, sect, str(ProvinceBuildings.kind(gd, id).get("track", MapWorks.work(gd, id).get("track", "holdings"))))
+	return _free(
+		gd, db, sect, str(ProvinceBuildings.kind(gd, id).get("track", MapWorks.work(gd, id).get("track", "holdings")))
+	)
 
 
 static func _free(gd: GameData, db: WorldDB, sect: Dictionary, track: String) -> int:
-	var t: float = SectEconomy.effective_level(gd, db, sect, track) if str(sect.get("kind", "")) == "great" else float(sect.get("levels", {}).get(track, 0))
+	var t: float = (
+		SectEconomy.effective_level(gd, db, sect, track)
+		if str(sect.get("kind", "")) == "great"
+		else float(sect.get("levels", {}).get(track, 0))
+	)
 	return int(ceil(t / 2.0 - 1e-9))
 
 
@@ -65,18 +73,24 @@ static func _under_by_payer(db: WorldDB, under_map: Dictionary, vid_to_payer: Di
 ## Evicts cached payer and province production caches for [param db].
 static func invalidate_cache(db: WorldDB) -> void:
 	var db_id: int = db.get_instance_id()
-	_payer_prod_cache.erase(db_id); _prod_cands_cache.erase(db_id); _prov_prod_cache.erase(db_id)
+	_payer_prod_cache.erase(db_id)
+	_prod_cands_cache.erase(db_id)
+	_prov_prod_cache.erase(db_id)
 
 
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
-	_payer_prod_cache.erase(db_id); _prod_cands_cache.erase(db_id); _prov_prod_cache.erase(db_id); _under_payer_cache.erase(db_id)
+	_payer_prod_cache.erase(db_id)
+	_prod_cands_cache.erase(db_id)
+	_prov_prod_cache.erase(db_id)
+	_under_payer_cache.erase(db_id)
 
 
 ## Evicts cached production candidate lists for [param db].
 static func invalidate_prod_cands(db: WorldDB) -> void:
 	var db_id: int = db.get_instance_id()
-	_prod_cands_cache.erase(db_id); _prov_prod_cache.erase(db_id)
+	_prod_cands_cache.erase(db_id)
+	_prov_prod_cache.erase(db_id)
 
 
 static func _cand_before(a: Dictionary, b: Dictionary) -> bool:
@@ -109,7 +123,26 @@ static func _group_buildings(v: Dictionary, empty_dict: Dictionary) -> Array:
 	return [standing, by_kind]
 
 
-static func _eval_infra_cands(gd: GameData, db: WorldDB, sect: Dictionary, free_by_track: Dictionary, v: Dictionary, vid: String, standing: int, v_slots: int, v_water: bool, by_kind: Dictionary, infra_kinds: Array, acc_share: float, repair_frac: float, track_surcharge: float, out: Array, filter_cost: bool, max_cost: float, best_box: Array) -> void:
+static func _eval_infra_cands(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	free_by_track: Dictionary,
+	v: Dictionary,
+	vid: String,
+	standing: int,
+	v_slots: int,
+	v_water: bool,
+	by_kind: Dictionary,
+	infra_kinds: Array,
+	acc_share: float,
+	repair_frac: float,
+	track_surcharge: float,
+	out: Array,
+	filter_cost: bool,
+	max_cost: float,
+	best_box: Array
+) -> void:
 	var v_pv_sum: float = float(v.get("production_total", -1.0))
 	if v_pv_sum < 0.0:
 		v_pv_sum = 0.0
@@ -124,10 +157,42 @@ static func _eval_infra_cands(gd: GameData, db: WorldDB, sect: Dictionary, free_
 	for ie in infra_kinds:
 		var val: float = v_pv_sum * minf(gap_acc, float(ie[1]) * inv_usage) * acc_share
 		if val > 0.0:
-			_eval_candidate(gd, db, sect, free_by_track, vid, standing, v_slots, v_water, by_kind, ie[0], val, ie[2], float(ie[3]), float(ie[4]), bool(ie[5]), repair_frac, track_surcharge, out, filter_cost, max_cost, best_box)
+			_eval_candidate(
+				gd,
+				db,
+				sect,
+				free_by_track,
+				vid,
+				standing,
+				v_slots,
+				v_water,
+				by_kind,
+				ie[0],
+				val,
+				ie[2],
+				float(ie[3]),
+				float(ie[4]),
+				bool(ie[5]),
+				repair_frac,
+				track_surcharge,
+				out,
+				filter_cost,
+				max_cost,
+				best_box
+			)
 
 
-static func _build_prov_prod_cands(gd: GameData, db: WorldDB, sect: Dictionary, free_by_track: Dictionary, entry: Array, empty_dict: Dictionary, repair_frac: float, track_surcharge: float, best_box: Array) -> Array:
+static func _build_prov_prod_cands(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	free_by_track: Dictionary,
+	entry: Array,
+	empty_dict: Dictionary,
+	repair_frac: float,
+	track_surcharge: float,
+	best_box: Array
+) -> Array:
 	var v: Dictionary = entry[0]
 	var grp: Array = _group_buildings(v, empty_dict)
 	var standing: int = int(grp[0])
@@ -138,7 +203,29 @@ static func _build_prov_prod_cands(gd: GameData, db: WorldDB, sect: Dictionary, 
 		var v_water: bool = bool(entry[2])
 		for pp in entry[3] as Array:
 			var pe: Array = pp[0]
-			_eval_candidate(gd, db, sect, free_by_track, entry[1], standing, v_slots, v_water, by_kind, pe[0], float(pp[1]), pe[4], float(pe[5]), float(pe[6]), bool(pe[7]), repair_frac, track_surcharge, vc_new, false, INF, best_box)
+			_eval_candidate(
+				gd,
+				db,
+				sect,
+				free_by_track,
+				entry[1],
+				standing,
+				v_slots,
+				v_water,
+				by_kind,
+				pe[0],
+				float(pp[1]),
+				pe[4],
+				float(pe[5]),
+				float(pe[6]),
+				bool(pe[7]),
+				repair_frac,
+				track_surcharge,
+				vc_new,
+				false,
+				INF,
+				best_box
+			)
 	return vc_new
 
 
@@ -209,7 +296,18 @@ static func _parsed_kinds(gd: GameData) -> Dictionary:
 		if w_stat == "production":
 			var acts: String = str(kd.get("acts", "province"))
 			if acts == "all_sites" or acts == "sites":
-				prod.append([ks, acts == "all_sites", Array(kd.get("sites", [])), float(w.per_level), track, base_cost, growth, needs_water])
+				prod.append(
+					[
+						ks,
+						acts == "all_sites",
+						Array(kd.get("sites", [])),
+						float(w.per_level),
+						track,
+						base_cost,
+						growth,
+						needs_water
+					]
+				)
 		elif w_stat == "density":
 			seat.append([ks, true, float(w.per_level) * dens_vpm, track, base_cost, growth, needs_water])
 		elif kd.has("infra"):
@@ -217,7 +315,9 @@ static func _parsed_kinds(gd: GameData) -> Dictionary:
 		elif kd.has("value_per_member"):
 			seat.append([ks, false, float(kd.value_per_member), track, base_cost, growth, needs_water])
 	var out := {
-		"prod": prod, "seat": seat, "infra": infra,
+		"prod": prod,
+		"seat": seat,
+		"infra": infra,
 		"repair_frac": float(pb_cfg.get("repair_frac", 0.5)),
 		"track_surcharge": float(mw_cfg.get("track_surcharge", 2.0)),
 		"acc_share": float(sw_cfg.get("access_value_share", 0.3)),
@@ -229,7 +329,17 @@ static func _parsed_kinds(gd: GameData) -> Dictionary:
 ## The candidate building levels for [param sect] (Provinces rule 9): in the provinces it pays for, each live kind's next
 ## level (its lowest standing instance, or a new one in a free slot), at its track's price, with no highest level:
 ## [{province, building (id or ""), kind, level, cost, value, score}], best value per linh thach first.
-static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt: int = -1, payer_provs: Variant = null, max_cost: float = INF, out_best: Variant = null, max_pick: int = -1, free_by_track_opt: Variant = null) -> Array:
+static func candidates(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	members_opt: int = -1,
+	payer_provs: Variant = null,
+	max_cost: float = INF,
+	out_best: Variant = null,
+	max_pick: int = -1,
+	free_by_track_opt: Variant = null
+) -> Array:
 	var sid: String = str(sect.id)
 	var seat: String = str(sect.get("hq_place_id", ""))
 	var seat_vid: String = str(db.get_record("places", seat).get("province_id", "")) if seat != "" else ""
@@ -246,7 +356,11 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 	var repair_frac: float = float(pk.repair_frac)
 	var track_surcharge: float = float(pk.track_surcharge)
 	var acc_share: float = float(pk.acc_share)
-	var free_by_track: Dictionary = free_by_track_opt as Dictionary if (free_by_track_opt is Dictionary and not (free_by_track_opt as Dictionary).is_empty()) else SectEconomy.free_levels_all(gd, db, sect)
+	var free_by_track: Dictionary = (
+		free_by_track_opt as Dictionary
+		if (free_by_track_opt is Dictionary and not (free_by_track_opt as Dictionary).is_empty())
+		else SectEconomy.free_levels_all(gd, db, sect)
+	)
 	var empty_dict := {}
 	var best_box: Array = [-1.0, "", "", null]
 	var filter_cost: bool = max_cost < INF
@@ -258,7 +372,16 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 		var vid_to_payer: Dictionary = pcache.vid_to_payer
 		var db_id: int = db.get_instance_id()
 		var p_bver: int = ProvinceBuildings.payer_bstats_version(db, sid)
-		var fsig: int = ((int(free_by_track["holdings"]) * 64 + int(free_by_track["institutions"])) * 64 + int(free_by_track["military"])) * 64 + int(free_by_track["trade"])
+		var fsig: int = (
+			(
+				(
+					(int(free_by_track["holdings"]) * 64 + int(free_by_track["institutions"])) * 64
+					+ int(free_by_track["military"])
+				)
+				* 64
+			)
+			+ int(free_by_track["trade"])
+		)
 		var pc_map: Dictionary = _prod_cands_cache.get(db_id, {})
 		if not _prod_cands_cache.has(db_id):
 			_prod_cands_cache[db_id] = pc_map
@@ -281,7 +404,9 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 					if v_hit is Array and int((v_hit as Array)[0]) == v_ver and int((v_hit as Array)[1]) == fsig:
 						continue
 					changed_vids[vid] = true
-					var vc_new: Array = _build_prov_prod_cands(gd, db, sect, free_by_track, entry, empty_dict, repair_frac, track_surcharge, best_box)
+					var vc_new: Array = _build_prov_prod_cands(
+						gd, db, sect, free_by_track, entry, empty_dict, repair_frac, track_surcharge, best_box
+					)
 					vpc[vid] = [v_ver, fsig, vc_new]
 					if not vc_new.is_empty():
 						added_cands.append_array(vc_new)
@@ -306,7 +431,9 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 					if v_hit is Array and int((v_hit as Array)[0]) == v_ver and int((v_hit as Array)[1]) == fsig:
 						vc_arr = (v_hit as Array)[2]
 					else:
-						vc_arr = _build_prov_prod_cands(gd, db, sect, free_by_track, entry, empty_dict, repair_frac, track_surcharge, best_box)
+						vc_arr = _build_prov_prod_cands(
+							gd, db, sect, free_by_track, entry, empty_dict, repair_frac, track_surcharge, best_box
+						)
 						vpc[vid] = [v_ver, fsig, vc_arr]
 					if not vc_arr.is_empty():
 						prod_cands.append_array(vc_arr)
@@ -315,7 +442,10 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 			pc_map[sid] = [p_bver, fsig, prod_cands]
 		if not prod_cands.is_empty():
 			var top_p: Dictionary = prod_cands[0]
-			best_box[0] = float(top_p.score); best_box[1] = str(top_p.province); best_box[2] = str(top_p.kind); best_box[3] = top_p
+			best_box[0] = float(top_p.score)
+			best_box[1] = str(top_p.province)
+			best_box[2] = str(top_p.kind)
+			best_box[3] = top_p
 		var extra_cands: Array = []
 		var seat_checked_infra: bool = false
 		if seat_vid != "" and str(vid_to_payer.get(seat_vid, "")) == sid:
@@ -333,9 +463,50 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 						for se in seat_kinds:
 							var val: float = float(se[2]) * float(members)
 							if val > 0.0:
-								_eval_candidate(gd, db, sect, free_by_track, seat_vid, standing_s, v_slots_s, v_water_s, by_kind_s, se[0], val, se[3], float(se[4]), float(se[5]), bool(se[6]), repair_frac, track_surcharge, extra_cands, filter_cost, max_cost, best_box)
+								_eval_candidate(
+									gd,
+									db,
+									sect,
+									free_by_track,
+									seat_vid,
+									standing_s,
+									v_slots_s,
+									v_water_s,
+									by_kind_s,
+									se[0],
+									val,
+									se[3],
+									float(se[4]),
+									float(se[5]),
+									bool(se[6]),
+									repair_frac,
+									track_surcharge,
+									extra_cands,
+									filter_cost,
+									max_cost,
+									best_box
+								)
 					if need_infra_s:
-						_eval_infra_cands(gd, db, sect, free_by_track, sv_r, seat_vid, standing_s, v_slots_s, v_water_s, by_kind_s, infra_kinds, acc_share, repair_frac, track_surcharge, extra_cands, filter_cost, max_cost, best_box)
+						_eval_infra_cands(
+							gd,
+							db,
+							sect,
+							free_by_track,
+							sv_r,
+							seat_vid,
+							standing_s,
+							v_slots_s,
+							v_water_s,
+							by_kind_s,
+							infra_kinds,
+							acc_share,
+							repair_frac,
+							track_surcharge,
+							extra_cands,
+							filter_cost,
+							max_cost,
+							best_box
+						)
 		for uv_v in _under_by_payer(db, under_map, vid_to_payer).get(sid, []):
 			var uv: Dictionary = uv_v as Dictionary
 			var u_vid: String = str(uv.id)
@@ -347,7 +518,26 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 			var v_slots_u: int = int(uv.get("slots", 0))
 			if standing_u < v_slots_u or not by_kind_u.is_empty():
 				var v_water_u: bool = bool(uv.get("coast", false)) or int(uv.get("river_tiles", 0)) > 0
-				_eval_infra_cands(gd, db, sect, free_by_track, uv, u_vid, standing_u, v_slots_u, v_water_u, by_kind_u, infra_kinds, acc_share, repair_frac, track_surcharge, extra_cands, filter_cost, max_cost, best_box)
+				_eval_infra_cands(
+					gd,
+					db,
+					sect,
+					free_by_track,
+					uv,
+					u_vid,
+					standing_u,
+					v_slots_u,
+					v_water_u,
+					by_kind_u,
+					infra_kinds,
+					acc_share,
+					repair_frac,
+					track_surcharge,
+					extra_cands,
+					filter_cost,
+					max_cost,
+					best_box
+				)
 		if out_best is Array and best_box[3] != null:
 			(out_best as Array).append(best_box[3])
 		if extra_cands.size() > 1:
@@ -369,13 +559,17 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 		var site_val_all: float
 		var sv_entry: Variant = cached_svs.get(vid)
 		if sv_entry is Array:
-			site_val_all = float((sv_entry as Array)[0]); site_val_by_pkind = (sv_entry as Array)[1]
+			site_val_all = float((sv_entry as Array)[0])
+			site_val_by_pkind = (sv_entry as Array)[1]
 		else:
-			site_val_by_pkind = {}; site_val_all = 0.0
+			site_val_by_pkind = {}
+			site_val_all = 0.0
 			for plid in v.places:
 				var pl: Dictionary = db.get_record("places", str(plid))
 				if pl.has("site") and pl.has("qi"):
-					var sv: float = float(pl.site.get("base_output", 0.0)) * float(units.get(str(pl.site.get("resource", "")), 1))
+					var sv: float = (
+						float(pl.site.get("base_output", 0.0)) * float(units.get(str(pl.site.get("resource", "")), 1))
+					)
 					site_val_all += sv
 					var plk: String = str(pl.get("kind", ""))
 					site_val_by_pkind[plk] = float(site_val_by_pkind.get(plk, 0.0)) + sv
@@ -397,14 +591,77 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 						sv_sum += float(site_val_by_pkind.get(str(sk), 0.0))
 				var val: float = sv_sum * float(pe[3])
 				if val > 0.0:
-					_eval_candidate(gd, db, sect, free_by_track, vid, standing, v_slots, v_water, by_kind, pe[0], val, pe[4], float(pe[5]), float(pe[6]), bool(pe[7]), repair_frac, track_surcharge, out, filter_cost, max_cost, best_box)
+					_eval_candidate(
+						gd,
+						db,
+						sect,
+						free_by_track,
+						vid,
+						standing,
+						v_slots,
+						v_water,
+						by_kind,
+						pe[0],
+						val,
+						pe[4],
+						float(pe[5]),
+						float(pe[6]),
+						bool(pe[7]),
+						repair_frac,
+						track_surcharge,
+						out,
+						filter_cost,
+						max_cost,
+						best_box
+					)
 		if own_seat and members > 0:
 			for se in seat_kinds:
 				var val: float = float(se[2]) * float(members)
 				if val > 0.0:
-					_eval_candidate(gd, db, sect, free_by_track, vid, standing, v_slots, v_water, by_kind, se[0], val, se[3], float(se[4]), float(se[5]), bool(se[6]), repair_frac, track_surcharge, out, filter_cost, max_cost, best_box)
+					_eval_candidate(
+						gd,
+						db,
+						sect,
+						free_by_track,
+						vid,
+						standing,
+						v_slots,
+						v_water,
+						by_kind,
+						se[0],
+						val,
+						se[3],
+						float(se[4]),
+						float(se[5]),
+						bool(se[6]),
+						repair_frac,
+						track_surcharge,
+						out,
+						filter_cost,
+						max_cost,
+						best_box
+					)
 		if need_infra:
-			_eval_infra_cands(gd, db, sect, free_by_track, v, vid, standing, v_slots, v_water, by_kind, infra_kinds, acc_share, repair_frac, track_surcharge, out, filter_cost, max_cost, best_box)
+			_eval_infra_cands(
+				gd,
+				db,
+				sect,
+				free_by_track,
+				v,
+				vid,
+				standing,
+				v_slots,
+				v_water,
+				by_kind,
+				infra_kinds,
+				acc_share,
+				repair_frac,
+				track_surcharge,
+				out,
+				filter_cost,
+				max_cost,
+				best_box
+			)
 	if out_best is Array and best_box[3] != null:
 		(out_best as Array).append(best_box[3])
 	if out.size() > 1:
@@ -414,29 +671,38 @@ static func candidates(gd: GameData, db: WorldDB, sect: Dictionary, members_opt:
 
 static func _merge_sorted_cands(a: Array, b: Array, max_cost: float = INF, max_pick: int = -1) -> Array:
 	if max_cost >= INF and max_pick <= 0:
-		if b.is_empty(): return a
-		if a.is_empty(): return b
+		if b.is_empty():
+			return a
+		if a.is_empty():
+			return b
 	var res: Array = []
-	var ia: int = 0; var ib: int = 0
-	var na: int = a.size(); var nb: int = b.size()
+	var ia: int = 0
+	var ib: int = 0
+	var na: int = a.size()
+	var nb: int = b.size()
 	var rem_b: float = max_cost
 	var filt: bool = max_cost < INF
 	var lim: bool = max_pick > 0
 	while ia < na and ib < nb:
 		var ca: Dictionary = a[ia]
 		if filt and float(ca.cost) > rem_b:
-			ia += 1; continue
+			ia += 1
+			continue
 		var cb: Dictionary = b[ib]
 		if filt and float(cb.cost) > rem_b:
-			ib += 1; continue
+			ib += 1
+			continue
 		var take_a: bool = _cand_before(ca, cb)
 		var picked: Dictionary = ca if take_a else cb
-		if take_a: ia += 1
-		else: ib += 1
+		if take_a:
+			ia += 1
+		else:
+			ib += 1
 		res.append(picked)
 		if filt and lim:
 			rem_b -= float(picked.cost)
-			if res.size() >= max_pick: return res
+			if res.size() >= max_pick:
+				return res
 	for rest in [[a, ia, na], [b, ib, nb]]:
 		var arr: Array = rest[0]
 		for i in range(int(rest[1]), int(rest[2])):
@@ -445,7 +711,8 @@ static func _merge_sorted_cands(a: Array, b: Array, max_cost: float = INF, max_p
 				res.append(c)
 				if filt and lim:
 					rem_b -= float(c.cost)
-					if res.size() >= max_pick: return res
+					if res.size() >= max_pick:
+						return res
 	return res
 
 
@@ -457,16 +724,54 @@ static func _better_cand(sc: float, vid: String, k: String, best_box: Array) -> 
 	return vid < bvid if vid != bvid else k < str(best_box[2])
 
 
-static func _record_cand(d: Dictionary, sc: float, vid: String, k: String, cost: float, out: Array, filter_cost: bool, max_cost: float, best_box: Array) -> void:
+static func _record_cand(
+	d: Dictionary,
+	sc: float,
+	vid: String,
+	k: String,
+	cost: float,
+	out: Array,
+	filter_cost: bool,
+	max_cost: float,
+	best_box: Array
+) -> void:
 	if not filter_cost or cost <= max_cost:
 		out.append(d)
 		if filter_cost and _better_cand(sc, vid, k, best_box):
-			best_box[0] = sc; best_box[1] = vid; best_box[2] = k; best_box[3] = d
+			best_box[0] = sc
+			best_box[1] = vid
+			best_box[2] = k
+			best_box[3] = d
 	elif _better_cand(sc, vid, k, best_box):
-		best_box[0] = sc; best_box[1] = vid; best_box[2] = k; best_box[3] = d
+		best_box[0] = sc
+		best_box[1] = vid
+		best_box[2] = k
+		best_box[3] = d
 
 
-static func _eval_candidate(gd: GameData, db: WorldDB, sect: Dictionary, free_by_track: Dictionary, vid: String, standing: int, v_slots: int, v_water: bool, by_kind: Dictionary, k: String, val: float, track: String, base_cost: float, growth: float, needs_water: bool, repair_frac: float, track_surcharge: float, out: Array, filter_cost: bool = false, max_cost: float = INF, best_box: Array = []) -> void:
+static func _eval_candidate(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	free_by_track: Dictionary,
+	vid: String,
+	standing: int,
+	v_slots: int,
+	v_water: bool,
+	by_kind: Dictionary,
+	k: String,
+	val: float,
+	track: String,
+	base_cost: float,
+	growth: float,
+	needs_water: bool,
+	repair_frac: float,
+	track_surcharge: float,
+	out: Array,
+	filter_cost: bool = false,
+	max_cost: float = INF,
+	best_box: Array = []
+) -> void:
 	var mine_v: Variant = by_kind.get(k)
 	var ruined_b: Dictionary = {}
 	var lowest_b: Dictionary = {}
@@ -482,7 +787,9 @@ static func _eval_candidate(gd: GameData, db: WorldDB, sect: Dictionary, free_by
 			var blv: int = int(b.level)
 			var bid_s: String = str(b.id)
 			if blv < lowest_lv or (blv == lowest_lv and bid_s < lowest_id):
-				lowest_lv = blv; lowest_id = bid_s; lowest_b = b
+				lowest_lv = blv
+				lowest_id = bid_s
+				lowest_b = b
 	var flv_v: Variant = free_by_track.get(track)
 	var flv: int = int(flv_v) if flv_v != null else _free(gd, db, sect, track)
 	if flv_v == null:
@@ -508,7 +815,17 @@ static func _eval_candidate(gd: GameData, db: WorldDB, sect: Dictionary, free_by
 ## Spends up to [param budget] of the Holdings investment on the best building levels (whole levels only; the budget not
 ## spent raises the Holdings level as before). A level is paid now and built over its build seasons. Returns what this
 ## season's budget paid.
-static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: float, year: int = 0, season_i: int = 0, members_opt: int = -1, payer_provs: Variant = null, free_by_track_opt: Variant = null) -> float:
+static func build_best(
+	gd: GameData,
+	db: WorldDB,
+	sect: Dictionary,
+	budget: float,
+	year: int = 0,
+	season_i: int = 0,
+	members_opt: int = -1,
+	payer_provs: Variant = null,
+	free_by_track_opt: Variant = null
+) -> float:
 	if payer_provs is Array and (payer_provs as Array).is_empty():
 		return 0.0
 	var sw_cfg: Dictionary = _cfg(gd)
@@ -517,11 +834,17 @@ static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: floa
 	if budget + saved <= 0.0:
 		return 0.0
 	var best_arr: Array = []
-	var cands: Array = candidates(gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds, free_by_track_opt)
+	var cands: Array = candidates(
+		gd, db, sect, members_opt, payer_provs, budget + saved, best_arr, max_builds, free_by_track_opt
+	)
 	if not best_arr.is_empty():
 		var best: Dictionary = best_arr[0]
 		var c0: float = float(best.cost)
-		if c0 > budget + saved and c0 <= budget * float(sw_cfg.get("save_seasons_max", 0)) and c0 / maxf(float(best.value), 1e-9) <= float(sw_cfg.get("save_payback_max", 0)):
+		if (
+			c0 > budget + saved
+			and c0 <= budget * float(sw_cfg.get("save_seasons_max", 0))
+			and c0 / maxf(float(best.value), 1e-9) <= float(sw_cfg.get("save_payback_max", 0))
+		):
 			sect["works_saving"] = saved + budget
 			sect["works_spent"] = float(sect.get("works_spent", 0.0)) + budget
 			return budget
@@ -537,8 +860,24 @@ static func build_best(gd: GameData, db: WorldDB, sect: Dictionary, budget: floa
 		spent += float(cand.cost)
 		built += 1
 		if bool(sw_cfg.get("log_builds", true)):
-			db.log_event(year, season_i, "sect_works", "%s xây %s cấp %d tại %s." % [sect.name, str(ProvinceBuildings.kind(gd, str(cand.kind)).get("name_vi", cand.kind)), int(cand.level), str(v.get("name", v.id))],
-				[str(sect.id)], [], [], {"work": cand.kind, "level": cand.level, "province": cand.province})
+			db.log_event(
+				year,
+				season_i,
+				"sect_works",
+				(
+					"%s xây %s cấp %d tại %s."
+					% [
+						sect.name,
+						str(ProvinceBuildings.kind(gd, str(cand.kind)).get("name_vi", cand.kind)),
+						int(cand.level),
+						str(v.get("name", v.id))
+					]
+				),
+				[str(sect.id)],
+				[],
+				[],
+				{"work": cand.kind, "level": cand.level, "province": cand.province}
+			)
 	var used_saved: float = minf(saved, spent)
 	sect["works_saving"] = saved - used_saved
 	sect["works_spent"] = float(sect.get("works_spent", 0.0)) + spent - used_saved
@@ -560,12 +899,17 @@ static func place_order(gd: GameData, db: WorldDB, cand: Dictionary, funded_by: 
 	else:
 		for b in v.buildings:
 			if str(b.id) == str(cand.building):
-				b["target"] = int(cand.level); b["state"] = "building"; b["left"] = seasons; b["unpaid"] = 0
+				b["target"] = int(cand.level)
+				b["state"] = "building"
+				b["left"] = seasons
+				b["unpaid"] = 0
 				if funded_by != "":
 					b["funded_by"] = funded_by
 				if bool(cand.get("repair", false)):
 					b["level"] = 0
-	ProvinceBuildings.on_province_buildings_changed(gd, db, v, ProvinceBuildings.kind(gd, str(cand.kind)).has("value_per_member"))
+	ProvinceBuildings.on_province_buildings_changed(
+		gd, db, v, ProvinceBuildings.kind(gd, str(cand.kind)).has("value_per_member")
+	)
 	return v
 
 
@@ -594,7 +938,11 @@ static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_p
 		for k in cached.provs:
 			(out_provs_by_payer as Dictionary)[k] = cached.provs[k]
 	var totals_by_payer: Dictionary = cached.totals
-	var gp_bills_by_sect: Dictionary = GreatProjects.upkeep_bills_by_sect(gd, db, gf) if (gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE)) else {}
+	var gp_bills_by_sect: Dictionary = (
+		GreatProjects.upkeep_bills_by_sect(gd, db, gf)
+		if (gd.registry != null and gd.registry.has_file(GreatProjects.DATA_FILE))
+		else {}
+	)
 	var tot_pb_burned: float = 0.0
 	var tot_gp_burned: float = 0.0
 	for s in db.all("sects"):
@@ -608,7 +956,8 @@ static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_p
 		var gp_due: int = 0
 		var gp_kind_due: int = 0
 		for gr in gp_rows:
-			gp_due += int((gr as Array)[1]); gp_kind_due += int((gr as Array)[3])
+			gp_due += int((gr as Array)[1])
+			gp_kind_due += int((gr as Array)[3])
 		var total_due: float = pb_due + float(gp_due)
 		s["works_due"] = total_due
 		if total_due <= 0.0:
@@ -621,13 +970,17 @@ static func upkeep(gd: GameData, db: WorldDB, money: MoneyLedger, out_provs_by_p
 		tot_pb_burned += pb_paid
 		var pb_full: bool = pb_due <= 0.0 or pb_paid + 1e-6 >= pb_cash
 		if pb_due > 0.0 and (not pb_full or any_unp):
-			ProvinceBuildings.settle_rows(ProvinceBuildings.payer_bill_rows(gd, db, sid), pb_paid / maxf(pb_cash, 1e-9), db, gd, sid)
+			ProvinceBuildings.settle_rows(
+				ProvinceBuildings.payer_bill_rows(gd, db, sid), pb_paid / maxf(pb_cash, 1e-9), db, gd, sid
+			)
 		var gp_paid: int = 0
 		for gr in gp_rows:
 			var rec: Dictionary = (gr as Array)[0]
 			var gp_cash_i: int = int((gr as Array)[2])
 			if pb_full and tr + 1e-9 >= float(gp_cash_i):
-				tr = maxf(0.0, tr - float(gp_cash_i)); gp_paid += gp_cash_i; rec["pending_upkeep"] = 1
+				tr = maxf(0.0, tr - float(gp_cash_i))
+				gp_paid += gp_cash_i
+				rec["pending_upkeep"] = 1
 			else:
 				rec["pending_upkeep"] = -1
 		tot_gp_burned += float(gp_paid)

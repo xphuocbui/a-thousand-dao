@@ -11,15 +11,19 @@ const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal back_requested
 ## The screen's window asked for a session command.
@@ -49,12 +53,13 @@ var _backdrop: ColorRect = null
 var _syncing_width: bool = false
 
 const BACKDROP := Color("#1A0F0A")
-const TOP_BAR_BOTTOM := 72.0   # Z1 top bar (BAR_TOP 16 + bar_h 56): flush below it with zero map bleed
+const TOP_BAR_BOTTOM := 72.0  # Z1 top bar (BAR_TOP 16 + bar_h 56): flush below it with zero map bleed
+
 
 func _init() -> void:
 	visible = false
 	clip_contents = true
-	theme_type_variation = &"WoodPanel"   # opaque: the map and the other zones are hidden behind it (hud.md full screens)
+	theme_type_variation = &"WoodPanel"  # opaque: the map and the other zones are hidden behind it (hud.md full screens)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := _UI.sb(BACKDROP, Illustrated.BRASS_DIM)
 	bg.border_width_top = 1
@@ -90,6 +95,7 @@ func _init() -> void:
 	centre.move_child(_column, 1)
 	resized.connect(_on_host_resized)
 
+
 ## Adds the full screen [param w] under its kind.
 func register(w: GameWindow) -> void:
 	_screens[w.kind()] = w
@@ -107,6 +113,7 @@ func register(w: GameWindow) -> void:
 	if w.has_signal("leave_decided") and not w.is_connected("leave_decided", _on_leave_decided):
 		w.connect("leave_decided", _on_leave_decided)
 
+
 ## Injects [param l] onto this host and every registered full screen.
 func set_loc(l: Loc) -> void:
 	loc = l
@@ -115,6 +122,7 @@ func set_loc(l: Loc) -> void:
 		if w != null:
 			w.loc = l
 	_refresh_chrome_locale()
+
 
 ## Refreshes chrome and the active full screen in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -135,13 +143,16 @@ func refresh_locale() -> void:
 		_restore_scroll.call_deferred(_current, y)
 		sync_title()
 
+
 func _restore_scroll(w: GameWindow, y: int) -> void:
 	if is_instance_valid(w) and is_instance_valid(w.scroll):
 		w.scroll.scroll_vertical = y
 
+
 func _refresh_chrome_locale() -> void:
 	_back.text = "← " + _t("ui.fullhost.back_to_map")
 	_UI.ctl(_back, {"a11y": _t("ui.fullhost.back_to_the_map"), "tip": _t("ui.fight.back_to_the_map_esc")})
+
 
 ## Refreshes the full-screen header title from the active screen.
 func sync_title() -> void:
@@ -150,17 +161,21 @@ func sync_title() -> void:
 	_title.text = _current.window_title(_current.view)
 	accessibility_name = _title.text
 
+
 ## The screen registered under [param kind] (null when none).
 func window(kind: String) -> GameWindow:
 	return _screens.get(kind)
+
 
 ## True when the host has a screen of [param kind].
 func has_kind(kind: String) -> bool:
 	return _screens.has(kind)
 
+
 func _ready() -> void:
 	_apply_full_bleed()
 	_sync_backdrop()
+
 
 func _exit_tree() -> void:
 	if _backdrop != null and is_instance_valid(_backdrop):
@@ -168,15 +183,18 @@ func _exit_tree() -> void:
 		_backdrop.queue_free()
 	_backdrop = null
 
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if visible:
 			_apply_full_bleed()
 		_sync_backdrop()
 
+
 ## The opaque full-viewport backdrop behind Z1 (covers y = 0..H, x = 0..W so no map sliver leaks on any edge).
 func backdrop() -> ColorRect:
 	return _backdrop
+
 
 ## Anchors this host edge-to-edge horizontally and to the bottom, and flush below Z1 at the top, while the sibling
 ## backdrop extends opaque #1A0F0A all the way to y = 0 behind Z1 so zero blue map sea leaks on any of the 4 edges.
@@ -189,12 +207,15 @@ func _apply_full_bleed() -> void:
 		if offset_top > TOP_BAR_BOTTOM:
 			offset_top = TOP_BAR_BOTTOM
 
+
 func _sync_backdrop() -> void:
 	if not visible:
 		if _backdrop != null and is_instance_valid(_backdrop):
 			_backdrop.visible = false
 		return
-	var host_parent: Node = backdrop_parent if (backdrop_parent != null and is_instance_valid(backdrop_parent)) else get_parent()
+	var host_parent: Node = (
+		backdrop_parent if (backdrop_parent != null and is_instance_valid(backdrop_parent)) else get_parent()
+	)
 	if host_parent == null:
 		return
 	if not host_parent.is_node_ready():
@@ -225,6 +246,7 @@ func _sync_backdrop() -> void:
 			host_parent.move_child(_backdrop, target_idx - 1)
 	_backdrop.visible = true
 
+
 ## Opens screen [param kind] about [param subject]. Returns false when it could not be read.
 func open(kind: String, subject: String = "", section: String = "") -> bool:
 	if not _screens.has(kind):
@@ -241,12 +263,14 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	_current.focus_later(f if f != null else _back)
 	return true
 
+
 ## Shows screen [param kind] from a view given directly (the fixture shots: nothing is read).
 func open_view(kind: String, v: Dictionary) -> void:
 	_apply_full_bleed()
 	_show(kind, v, "")
 	visible = true
 	_sync_backdrop()
+
 
 ## Re-reads the shown screen (after a job).
 func refresh() -> void:
@@ -258,14 +282,17 @@ func refresh() -> void:
 		_show(_current.kind(), v, "")
 		_restore_scroll.call_deferred(_current, y)
 
+
 ## The shown screen (null when closed).
 func current() -> GameWindow:
 	return _current if visible else null
+
 
 ## Shows [param lines] in the screen's reply strip.
 func show_reply(lines: Array) -> void:
 	if _current != null:
 		_current.show_reply(lines)
+
 
 ## Esc: an armed confirm or open chooser first, then back. Returns true when it handled it.
 func escape() -> bool:
@@ -276,6 +303,7 @@ func escape() -> bool:
 	request_back()
 	return true
 
+
 ## Back to the map; a screen with uncommitted edits asks first (hud.md: keep, discard or cancel).
 func request_back() -> void:
 	if _current != null and _current.has_method("ask_leave") and _current.call("ask_leave"):
@@ -284,13 +312,16 @@ func request_back() -> void:
 		return
 	back_requested.emit()
 
+
 func _on_leave_decided(go: bool) -> void:
 	if go:
 		back_requested.emit()
 
+
 ## Hides the full-screen host immediately without firing back-navigation prompts.
 func close_screen() -> void:
 	visible = false
+
 
 ## Clears active full-screen state and resets every registered full screen on Load / New Game.
 func reset_session() -> void:
@@ -306,9 +337,11 @@ func reset_session() -> void:
 			w.visible = false
 			w.reset_session()
 
+
 func _on_host_resized() -> void:
 	if visible and not _syncing_width:
 		sync_width()
+
 
 ## Recomputes column width clamping and compact layout across registered full screens on resize.
 func sync_width(compact_width: float = 1500.0) -> void:
@@ -339,6 +372,7 @@ func sync_width(compact_width: float = 1500.0) -> void:
 		_apply_full_bleed()
 	_syncing_width = false
 
+
 func _apply_column_width(w: GameWindow) -> void:
 	if w == null:
 		return
@@ -353,6 +387,7 @@ func _apply_column_width(w: GameWindow) -> void:
 	for pad in _column.get_parent().get_children():
 		if pad != _column:
 			(pad as Control).visible = not w.full_width()
+
 
 func _show(kind: String, v: Dictionary, section: String) -> void:
 	for k in _screens:

@@ -43,7 +43,9 @@ func _on_focus_changed() -> void:
 
 func _draw() -> void:
 	if has_focus() and _ids.find(_sel_id) < 0:
-		draw_rect(Rect2(Vector2(1.0, 1.0), Vector2(maxf(2.0, size.x - 2.0), maxf(2.0, size.y - 2.0))), _ring_color, false, 2.0)
+		draw_rect(
+			Rect2(Vector2(1.0, 1.0), Vector2(maxf(2.0, size.x - 2.0), maxf(2.0, size.y - 2.0))), _ring_color, false, 2.0
+		)
 
 
 ## Sets the list's look from ui_hud.json fight_screen "log" (font_px, sel_color, ring_color).
@@ -73,7 +75,16 @@ func set_lines(lines: Array) -> void:
 		var t_pad := StyleBoxEmpty.new()
 		t_pad.content_margin_top = 2
 		time_lbl.add_theme_stylebox_override(&"normal", t_pad)
-		_W.ctl(time_lbl, {"min": Vector2(36, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT, "valign": VERTICAL_ALIGNMENT_TOP, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_PASS})
+		_W.ctl(
+			time_lbl,
+			{
+				"min": Vector2(36, 0),
+				"halign": HORIZONTAL_ALIGNMENT_RIGHT,
+				"valign": VERTICAL_ALIGNMENT_TOP,
+				"sfv": Control.SIZE_SHRINK_BEGIN,
+				"mf": Control.MOUSE_FILTER_PASS
+			}
+		)
 		var bar := ColorRect.new()
 		bar.name = "SideAccent"
 		_W.ctl(bar, {"min": Vector2(2, 0), "sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_PASS})
@@ -102,7 +113,12 @@ func set_lines(lines: Array) -> void:
 		var time_str: String = str(x.get("time", ""))
 		var bb: String = str(x.get("bbcode", ""))
 		var accent: Variant = x.get("side_accent", null)
-		for side_m in [["margin_left", 16 if bool(x.get("indent", false)) else (4 if is_res else 2)], ["margin_right", 6 if is_res else 4], ["margin_top", 5 if is_res else 2], ["margin_bottom", 5 if is_res else 2]]:
+		for side_m in [
+			["margin_left", 16 if bool(x.get("indent", false)) else (4 if is_res else 2)],
+			["margin_right", 6 if is_res else 4],
+			["margin_top", 5 if is_res else 2],
+			["margin_bottom", 5 if is_res else 2]
+		]:
 			wrap.add_theme_constant_override(side_m[0], side_m[1])
 		var time_lbl: Label = rd.time_lbl as Label
 		time_lbl.visible = time_str != "" and not is_res
@@ -167,7 +183,12 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _on_row_input(i: int, src: Control, event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and i < _ids.size():
+	if (
+		event is InputEventMouseButton
+		and event.pressed
+		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+		and i < _ids.size()
+	):
 		grab_focus()
 		select_id(_ids[i])
 		line_activated.emit(_ids[i])

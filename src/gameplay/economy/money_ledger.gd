@@ -56,31 +56,38 @@ func balance(holder: String) -> float:
 func transfer(from: String, to: String, amount: float, cause: String = "") -> float:
 	if from == to:
 		return 0.0
-	var to_is_player: bool = (to == PLAYER)
+	var to_is_player: bool = to == PLAYER
 	var to_slot: Array = [] if to_is_player else _slot(to)
 	if (to_is_player and player == null) or (not to_is_player and to_slot.is_empty()):
 		return 0.0
-	var from_is_player: bool = (from == PLAYER)
+	var from_is_player: bool = from == PLAYER
 	var from_slot: Array = [] if from_is_player else _slot(from)
-	var have: float = (float(player.linh_thach) if player != null else 0.0) if from_is_player \
-			else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
+	var have: float = (
+		(float(player.linh_thach) if player != null else 0.0)
+		if from_is_player
+		else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
+	)
 	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
 	if from_is_player or to_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
 	if from_is_player:
-		if player != null: player.linh_thach -= int(n)
+		if player != null:
+			player.linh_thach -= int(n)
 	else:
 		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	if to_is_player:
-		if player != null: player.linh_thach += int(n)
+		if player != null:
+			player.linh_thach += int(n)
 	else:
 		(to_slot[0] as Dictionary)[to_slot[1]] = float((to_slot[0] as Dictionary).get(to_slot[1], 0.0)) + n
 	if to_is_player or from_is_player or cause != "":
 		var b: Dictionary = _books()
-		if to_is_player: b["player_net"] = float(b.player_net) + n
-		elif from_is_player: b["player_net"] = float(b.player_net) - n
+		if to_is_player:
+			b["player_net"] = float(b.player_net) + n
+		elif from_is_player:
+			b["player_net"] = float(b.player_net) - n
 		_note(cause, n)
 	return n
 
@@ -236,12 +243,13 @@ func _note(cause: String, n: float) -> void:
 
 ## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; the only source of new money).
 func mint(to: String, amount: float, cause: String = "mine") -> float:
-	var to_is_player: bool = (to == PLAYER)
+	var to_is_player: bool = to == PLAYER
 	var n: float = floorf(maxf(0.0, amount)) if to_is_player else maxf(0.0, amount)
 	if n <= 0.0:
 		return 0.0
 	if to_is_player:
-		if player != null: player.linh_thach += int(n)
+		if player != null:
+			player.linh_thach += int(n)
 	else:
 		var at: Array = _slot(to)
 		if at.is_empty():
@@ -257,17 +265,21 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 
 ## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
-	var from_is_player: bool = (from == PLAYER)
+	var from_is_player: bool = from == PLAYER
 	var from_slot: Array = [] if from_is_player else _slot(from)
-	var have: float = (float(player.linh_thach) if player != null else 0.0) if from_is_player \
-			else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
+	var have: float = (
+		(float(player.linh_thach) if player != null else 0.0)
+		if from_is_player
+		else (float((from_slot[0] as Dictionary).get(from_slot[1], 0.0)) if not from_slot.is_empty() else 0.0)
+	)
 	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
 	if from_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
 	if from_is_player:
-		if player != null: player.linh_thach -= int(n)
+		if player != null:
+			player.linh_thach -= int(n)
 	else:
 		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	var b: Dictionary = _books()
@@ -328,7 +340,9 @@ static func market_sect_of(db: WorldDB, place_id: String) -> String:
 
 ## Sums living non-sentinel purses from a packed buffer via native [code]WorldSimCore.sum_living_purses[/code]
 ## when available, falling back to exact GDScript summation.
-static func sum_living_purses_packed(purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray()) -> float:
+static func sum_living_purses_packed(
+	purses: PackedFloat64Array, alive_mask: PackedByteArray = PackedByteArray()
+) -> float:
 	if purses.is_empty():
 		return 0.0
 	if _WorldSimBackend.is_native_available():
@@ -349,7 +363,9 @@ static func sum_living_purses_packed(purses: PackedFloat64Array, alive_mask: Pac
 ## M: the money in the world, every holder but the player (Formula H).
 ## When [param packed_purses] is supplied as a verified, up-to-date living non-player purse buffer (matching
 ## [param alive_mask] if provided), delegates NPC purse summation to C++ [method WorldSimBackend.sum_living_purses].
-func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()) -> float:
+func money_in_world(
+	packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()
+) -> float:
 	var m: float = 0.0
 	for s: Dictionary in db.all("sects"):
 		var tr_v: Variant = s.get("treasury")
@@ -363,10 +379,16 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 		var pbuf: PackedFloat64Array = db.purse_buf_view()
 		var pdirty: PackedByteArray = db.purse_dirty_view()
 		var pdirty_n: int = pdirty.size()
-		var use_native: bool = db.are_person_slots_ready() and pbuf.size() == pdirty_n and liv.size() > 0 and _WorldSimBackend.is_native_available()
+		var use_native: bool = (
+			db.are_person_slots_ready()
+			and pbuf.size() == pdirty_n
+			and liv.size() > 0
+			and _WorldSimBackend.is_native_available()
+		)
 		var sum_dirty_mask := PackedByteArray()
 		if use_native:
-			sum_dirty_mask.resize(pdirty_n); sum_dirty_mask.fill(0)
+			sum_dirty_mask.resize(pdirty_n)
+			sum_dirty_mask.fill(0)
 		for p: Dictionary in liv:
 			var al: Variant = p.get("alive")
 			if (al != null and not bool(al)) or p.get("is_player"):
@@ -375,8 +397,10 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 			if sl_v != null:
 				var sl: int = int(sl_v)
 				if sl < pdirty_n and pdirty[sl] == 1:
-					if use_native: sum_dirty_mask[sl] = 1
-					else: m += pbuf[sl]
+					if use_native:
+						sum_dirty_mask[sl] = 1
+					else:
+						m += pbuf[sl]
 					continue
 			var lt_c: Variant = p.get("linh_thach")
 			if lt_c != null:
@@ -400,9 +424,14 @@ func money_in_world(packed_purses: PackedFloat64Array = PackedFloat64Array(), al
 
 
 ## Opens a season's books: notes M and clears the season's flows.
-func open_season(packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()) -> void:
+func open_season(
+	packed_purses: PackedFloat64Array = PackedFloat64Array(), alive_mask: PackedByteArray = PackedByteArray()
+) -> void:
 	var b: Dictionary = _books()
-	b.minted = {}; b.burned = {}; b.moved = {}; b.player_net = 0.0
+	b.minted = {}
+	b.burned = {}
+	b.moved = {}
+	b.player_net = 0.0
 	b.season_start_m = money_in_world(packed_purses, alive_mask)
 
 
@@ -421,7 +450,10 @@ func season_check() -> Dictionary:
 	var burned: float = _dict_sum(b.burned)
 	var now: float = money_in_world()
 	return {
-		"m_start": float(b.season_start_m), "m_now": now, "minted": minted, "burned": burned,
+		"m_start": float(b.season_start_m),
+		"m_now": now,
+		"minted": minted,
+		"burned": burned,
 		"player_net": float(b.player_net),
 		"gap": (now - float(b.season_start_m)) - (minted - burned - float(b.player_net)),
 	}
@@ -464,8 +496,10 @@ func _find_slot(holder: String) -> Array:
 	if rid == "":
 		return []
 	match holder.substr(0, i):
-		"sect": return [db.get_record("sects", rid), "treasury"] if db.has_record("sects", rid) else []
-		"npc": return [db.get_record("people", rid), "linh_thach"] if db.has_record("people", rid) else []
+		"sect":
+			return [db.get_record("sects", rid), "treasury"] if db.has_record("sects", rid) else []
+		"npc":
+			return [db.get_record("people", rid), "linh_thach"] if db.has_record("people", rid) else []
 		"pool", "stash":
 			if not db.has_record(TABLE, holder):
 				db.put(TABLE, {"id": holder, "balance": 0.0})

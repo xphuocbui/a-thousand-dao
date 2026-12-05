@@ -63,18 +63,31 @@ static func rumour(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumber
 		return ""
 	var slot: String = str(pool[rng.randi_range(0, pool.size() - 1)])
 	var qr: Array = cfg.get("rumour_quality", [0.5, 1.0])
-	k.clues.append({"slot": slot, "kind": "rumour", "region": region_id,
-		"quality": snappedf(rng.randf_range(float(qr[0]), float(qr[1])), 0.01), "false": not here.has(slot)})
-	return "  A rumour: somewhere in %s lies %s. ('clues', then 'search' in that region)" % [
-		str(db.get_record("regions", region_id).get("name", "")), _kind_words(str(led[slot].get("kind", "")))]
+	k.clues.append(
+		{
+			"slot": slot,
+			"kind": "rumour",
+			"region": region_id,
+			"quality": snappedf(rng.randf_range(float(qr[0]), float(qr[1])), 0.01),
+			"false": not here.has(slot)
+		}
+	)
+	return (
+		"  A rumour: somewhere in %s lies %s. ('clues', then 'search' in that region)"
+		% [str(db.get_record("regions", region_id).get("name", "")), _kind_words(str(led[slot].get("kind", "")))]
+	)
 
 
 static func _kind_words(kind: String) -> String:
 	match kind:
-		"secret_realm": return "the gate of a secret realm"
-		"ruin": return "the ruins of a vanished sect"
-		"abode": return "a dead cultivator's cave abode"
-		"blessed_small", "blessed_large": return "a blessed land"
+		"secret_realm":
+			return "the gate of a secret realm"
+		"ruin":
+			return "the ruins of a vanished sect"
+		"abode":
+			return "a dead cultivator's cave abode"
+		"blessed_small", "blessed_large":
+			return "a blessed land"
 	return "something hidden"
 
 
@@ -86,7 +99,11 @@ static func effective_detect(gd: GameData, ds: float, h: float, co_duyen_pct: fl
 	if p_detect <= 0.0:
 		return 0.0
 	var cd_cfg: Dictionary = Dictionary(gd.file("character_edges").get("co_duyen", {})) if gd != null else {}
-	var m_disc: float = clampf(1.0 + float(cd_cfg.get("discovery_scale", 0.5)) * maxf(0.0, co_duyen_pct) / 100.0, 1.0, float(cd_cfg.get("discovery_mult_max", 2.0)))
+	var m_disc: float = clampf(
+		1.0 + float(cd_cfg.get("discovery_scale", 0.5)) * maxf(0.0, co_duyen_pct) / 100.0,
+		1.0,
+		float(cd_cfg.get("discovery_mult_max", 2.0))
+	)
 	if m_disc <= 1.0:
 		return p_detect
 	return minf(maxf(p_detect, float(cd_cfg.get("detect_chance_cap", 0.99))), p_detect * m_disc)
@@ -94,45 +111,108 @@ static func effective_detect(gd: GameData, ds: float, h: float, co_duyen_pct: fl
 
 ## Formula F's search chance for a season with [param clue], divine sense [param ds], speed factor [param f],
 ## region wilderness tiles [param region_tiles], mean tile cost [param c_area], and optional [param co_duyen_pct].
-static func search_chance(gd: GameData, clue: Dictionary, ds: float, h: float, f: float, region_tiles: int, c_area: float, co_duyen_pct: float = 0.0) -> float:
+static func search_chance(
+	gd: GameData,
+	clue: Dictionary,
+	ds: float,
+	h: float,
+	f: float,
+	region_tiles: int,
+	c_area: float,
+	co_duyen_pct: float = 0.0
+) -> float:
 	if bool(clue.get("false", false)):
 		return 0.0
 	var cfg: Dictionary = _cfg(gd)
 	var area: float
 	match str(clue.kind):
-		"jade_slip": area = float(cfg.get("jade_slip_area", 400))
-		"map": return 1.0
-		_: area = maxf(1.0, float(region_tiles) * float(cfg.get("rumour_area_share", 0.2)))
+		"jade_slip":
+			area = float(cfg.get("jade_slip_area", 400))
+		"map":
+			return 1.0
+		_:
+			area = maxf(1.0, float(region_tiles) * float(cfg.get("rumour_area_share", 0.2)))
 	var v: float = float(gd.file(RULES_FILE).speed.wilderness) * f
-	return 1.0 - exp(-float(clue.get("quality", 1.0)) * (v / maxf(c_area, 0.1)) * float(2 * MapKnowledge.sight_radius(gd, ds) + 1) * effective_detect(gd, ds, h, co_duyen_pct) / area)
+	return (
+		1.0
+		- exp(
+			(
+				-float(clue.get("quality", 1.0))
+				* (v / maxf(c_area, 0.1))
+				* float(2 * MapKnowledge.sight_radius(gd, ds) + 1)
+				* effective_detect(gd, ds, h, co_duyen_pct)
+				/ area
+			)
+		)
+	)
 
 
 ## A season of searching in [param region_id] with every clue held for it. Returns {lines, found: [slot]}.
-static func search(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumberGenerator, c: Character, ds: float, f: float, region_id: String, year: int, season: int, co_duyen_pct: float = 0.0) -> Dictionary:
+static func search(
+	gd: GameData,
+	db: WorldDB,
+	k: MapKnowledge,
+	rng: RandomNumberGenerator,
+	c: Character,
+	ds: float,
+	f: float,
+	region_id: String,
+	year: int,
+	season: int,
+	co_duyen_pct: float = 0.0
+) -> Dictionary:
 	var led: Dictionary = ledger(db)
 	var lines: Array = []
 	var found: Array = []
 	var clues: Array = k.clues.filter(func(x): return str(x.region) == region_id and not k.found.has(str(x.slot)))
 	var region: Dictionary = db.get_record("regions", region_id)
 	if clues.is_empty():
-		return {"lines": ["You hold no clue for %s; you search the wilds and find nothing you were looking for." % region.get("name", "")], "found": []}
+		return {
+			"lines":
+			[
+				(
+					"You hold no clue for %s; you search the wilds and find nothing you were looking for."
+					% region.get("name", "")
+				)
+			],
+			"found": []
+		}
 	var stats: Dictionary = TravelGrid.of(gd).region_stats(int(region.get("continent_id", 0)))
 	for clue in clues:
 		var roll: Dictionary = led.get(str(clue.slot), {})
 		var h: float = float(db.get_record("places", str(roll.get("place_id", ""))).get("hidden_h", 1000.0))
 		var p: float = search_chance(gd, clue, ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct)
-		var shown: float = search_chance(gd, clue.merged({"false": false}, true), ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct)
+		var shown: float = search_chance(
+			gd, clue.merged({"false": false}, true), ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct
+		)
 		if RngUtils.chance(rng, p):
 			lines.append_array(discover(gd, db, k, c, str(clue.slot), year, season, "search"))
 			found.append(str(clue.slot))
 		else:
-			lines.append("  You search for %s in %s, without luck (%.1f%% a season)." % [_kind_words(str(roll.get("kind", ""))), region.get("name", ""), shown * 100.0])
+			lines.append(
+				(
+					"  You search for %s in %s, without luck (%.1f%% a season)."
+					% [_kind_words(str(roll.get("kind", ""))), region.get("name", ""), shown * 100.0]
+				)
+			)
 	return {"lines": lines, "found": found}
 
 
 ## Rolls p_detect for every hidden place and tile secret whose tile is on [param tiles] (rule 30; flying over a tile
 ## counts at fly_detect_mult). Returns the lines of what was found.
-static func check_path(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumberGenerator, c: Character, ds: float, tiles: Array, flying: bool, year: int, season: int, co_duyen_pct: float = 0.0) -> Array:
+static func check_path(
+	gd: GameData,
+	db: WorldDB,
+	k: MapKnowledge,
+	rng: RandomNumberGenerator,
+	c: Character,
+	ds: float,
+	tiles: Array,
+	flying: bool,
+	year: int,
+	season: int,
+	co_duyen_pct: float = 0.0
+) -> Array:
 	var cfg: Dictionary = _cfg(gd)
 	var on := {}
 	for t in tiles:
@@ -145,9 +225,17 @@ static func check_path(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNu
 		var roll: Dictionary = led[slot]
 		if not roll.has("tile") or not on.has(Vector2i(int(roll.tile[0]), int(roll.tile[1]))):
 			continue
-		var sure: bool = k.clues.any(func(x): return str(x.slot) == str(slot) and str(x.kind) == "map" and not bool(x.get("false", false)))
-		var h: float = float(db.get_record("places", str(roll.get("place_id", ""))).get("hidden_h", float(cfg.get("secret_hidden", {}).get(str(roll.get("kind", "")), 300.0))))
-		var p: float = effective_detect(gd, ds, h, co_duyen_pct) * (float(cfg.get("fly_detect_mult", 0.5)) if flying else 1.0)
+		var sure: bool = k.clues.any(
+			func(x): return str(x.slot) == str(slot) and str(x.kind) == "map" and not bool(x.get("false", false))
+		)
+		var h: float = float(
+			db.get_record("places", str(roll.get("place_id", ""))).get(
+				"hidden_h", float(cfg.get("secret_hidden", {}).get(str(roll.get("kind", "")), 300.0))
+			)
+		)
+		var p: float = (
+			effective_detect(gd, ds, h, co_duyen_pct) * (float(cfg.get("fly_detect_mult", 0.5)) if flying else 1.0)
+		)
 		if sure or RngUtils.chance(rng, p):
 			lines.append_array(discover(gd, db, k, c, str(slot), year, season, "map" if sure else "passing"))
 	return lines
@@ -155,7 +243,9 @@ static func check_path(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNu
 
 ## Records a find (rule 17, 30): the slot joins the finder's knowledge, a hidden place joins their map and the World
 ## Database's log, a found blessed land's layer 3 turns on for everyone there, and a secret pays what it holds.
-static func discover(gd: GameData, db: WorldDB, k: MapKnowledge, c: Character, slot: String, year: int, season: int, how: String) -> Array:
+static func discover(
+	gd: GameData, db: WorldDB, k: MapKnowledge, c: Character, slot: String, year: int, season: int, how: String
+) -> Array:
 	var roll: Dictionary = ledger(db).get(slot, {})
 	k.found[slot] = {"year": year, "how": how}
 	var lines: Array = []
@@ -173,14 +263,43 @@ static func discover(gd: GameData, db: WorldDB, k: MapKnowledge, c: Character, s
 				if activated:
 					TalentPlace.invalidate_place_q(db, str(p.get("id", "")))
 		WorldTicker.invalidate_settled_cache(db)
-		db.log_event(year, season, "discovery", "%s tìm thấy %s." % [c.name, place.name], [c.id], [str(place.id)], [], {"slot": slot, "how": how})
-		lines.append("  !!! You find %s (%s). It is on your map now." % [place.name, _kind_words(str(roll.get("kind", "")))])
+		db.log_event(
+			year,
+			season,
+			"discovery",
+			"%s tìm thấy %s." % [c.name, place.name],
+			[c.id],
+			[str(place.id)],
+			[],
+			{"slot": slot, "how": how}
+		)
+		lines.append(
+			"  !!! You find %s (%s). It is on your map now." % [place.name, _kind_words(str(roll.get("kind", "")))]
+		)
 	else:
-		db.log_event(year, season, "secret_found", "%s tìm thấy một bí mật nhỏ." % c.name, [c.id], [], [], {"slot": slot, "kind": str(roll.get("kind", "")), "tile": roll.get("tile", [])})
-		lines.append("  !!! You find a %s here (tile %s). It is yours to know." % [str(roll.get("kind", "secret")), str(roll.get("tile", []))])
+		db.log_event(
+			year,
+			season,
+			"secret_found",
+			"%s tìm thấy một bí mật nhỏ." % c.name,
+			[c.id],
+			[],
+			[],
+			{"slot": slot, "kind": str(roll.get("kind", "")), "tile": roll.get("tile", [])}
+		)
+		lines.append(
+			(
+				"  !!! You find a %s here (tile %s). It is yours to know."
+				% [str(roll.get("kind", "secret")), str(roll.get("tile", []))]
+			)
+		)
 		var pay: Dictionary = _cfg(gd).get("secret_pay", {}).get(str(roll.get("kind", "")), {})
 		if pay.has("linh_thach_frac"):
-			var lt: int = int(round(float(gd.realm_budget(c.realm_index).get("linh_thach_max", 0)) * float(pay.linh_thach_frac)))
-			lt = MoneyLedger.player_take(db, c, "stash:%s" % MoneyLedger.market_sect_of(db, str(c.location_id)), lt, "found")
+			var lt: int = int(
+				round(float(gd.realm_budget(c.realm_index).get("linh_thach_max", 0)) * float(pay.linh_thach_frac))
+			)
+			lt = MoneyLedger.player_take(
+				db, c, "stash:%s" % MoneyLedger.market_sect_of(db, str(c.location_id)), lt, "found"
+			)
 			lines.append("  The cache holds %d linh thạch." % lt)
 	return lines

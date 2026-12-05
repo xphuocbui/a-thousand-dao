@@ -9,10 +9,30 @@ signal event_logged(event_id: String)
 const _TextNorm := preload("res://src/core/text_norm.gd")
 
 ## Table names mapped to their single-character id prefixes.
-const TABLES := {"people": "p", "sects": "s", "places": "l", "regions": "r", "items": "i", "events": "e", "ratings": "q",
-	"standing": "y", "world": "w", "money": "m", "markets": "k", "ties": "t", "provinces": "v",
-	"event_flags": "f", "event_followups": "u", "event_stories": "a", "event_meta": "g",
-	"quests": "d", "quest_boards": "b", "quest_meta": "h", "auctions": "c", "great_projects": "x"}
+const TABLES := {
+	"people": "p",
+	"sects": "s",
+	"places": "l",
+	"regions": "r",
+	"items": "i",
+	"events": "e",
+	"ratings": "q",
+	"standing": "y",
+	"world": "w",
+	"money": "m",
+	"markets": "k",
+	"ties": "t",
+	"provinces": "v",
+	"event_flags": "f",
+	"event_followups": "u",
+	"event_stories": "a",
+	"event_meta": "g",
+	"quests": "d",
+	"quest_boards": "b",
+	"quest_meta": "h",
+	"auctions": "c",
+	"great_projects": "x"
+}
 
 var _tables: Dictionary = {}
 var _next_id: Dictionary = {}
@@ -150,6 +170,7 @@ var _s2_ctx_pe_rich_w: float = 0.0
 var _s2_ctx_pe_bless_w: float = 0.0
 var _s2_tmp_f: float = 0.0
 
+
 ## Builds dense slot indices and deferred purse buffers over the `people` table when not yet active.
 func ensure_person_slots() -> void:
 	if _slots_on:
@@ -177,6 +198,7 @@ func ensure_person_slots() -> void:
 	_slots_in_table_order = true
 	_slots_on = true
 
+
 ## Flushes any deferred `linh_thach` balance for person [param pid] back onto their record.
 func sync_purse(pid: String) -> void:
 	if not _any_purse_dirty:
@@ -191,6 +213,7 @@ func sync_purse(pid: String) -> void:
 			(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
 		_purse_dirty[sl] = 0
 
+
 ## Flushes all deferred `linh_thach` balances across every dirty person slot.
 func flush_all_purses() -> void:
 	if not _any_purse_dirty:
@@ -203,9 +226,11 @@ func flush_all_purses() -> void:
 			_purse_dirty[sl] = 0
 	_any_purse_dirty = false
 
+
 ## True when at least one person slot may hold a deferred `linh_thach` balance in `_purse_buf`.
 func has_dirty_purses() -> bool:
 	return _any_purse_dirty
+
 
 func _read_purse(pid: String, do_sync: bool) -> float:
 	if pid == "":
@@ -229,37 +254,46 @@ func _read_purse(pid: String, do_sync: bool) -> float:
 			return float((rec as Dictionary).get("linh_thach", 0.0))
 	return 0.0
 
+
 ## Pure read-only lookup of person [param pid]'s live `linh_thach` balance without mutating dirty flags.
 func peek_purse(pid: String) -> float:
 	return _read_purse(pid, false)
+
 
 ## Syncs any deferred dirty purse for [param pid] back onto its `people` record and returns the balance.
 func sync_and_get_purse(pid: String) -> float:
 	return _read_purse(pid, true)
 
+
 ## True when persistent person slot tables (`_person_slot`, `_slot_recs`, `_slot_ids`) are built.
 func are_person_slots_ready() -> bool:
 	return _slots_on
+
 
 ## Read-only reference to the `person_id -> slot_index` map (zero allocation).
 func person_slots_view() -> Dictionary:
 	return _person_slot
 
+
 ## Read-only reference to the slot-indexed `people` record array (zero allocation).
 func slot_records_view() -> Array:
 	return _slot_recs
+
 
 ## Read-only view of slot-indexed `people` record IDs (COW refcount share).
 func slot_ids_view() -> PackedStringArray:
 	return _slot_ids
 
+
 ## Read-only view of deferred purse balances aligned to person slots (COW refcount share).
 func purse_buf_view() -> PackedFloat64Array:
 	return _purse_buf
 
+
 ## Read-only view of per-slot dirty flags for [method purse_buf_view] (COW refcount share).
 func purse_dirty_view() -> PackedByteArray:
 	return _purse_dirty
+
 
 ## Flushes deferred [member _s2_age] onto person [param pid]'s Dictionary in O(1) when dirty.
 func sync_age(pid: String) -> void:
@@ -269,6 +303,7 @@ func sync_age(pid: String) -> void:
 	if sl_v != null:
 		sync_age_slot(int(sl_v))
 
+
 ## Flushes deferred [member _s2_age] onto slot [param sl]'s Dictionary in O(1) when dirty.
 func sync_age_slot(sl: int) -> void:
 	if _any_age_dirty and sl >= 0 and sl < _s2_age_dirty.size() and _s2_age_dirty[sl] == 1:
@@ -276,6 +311,7 @@ func sync_age_slot(sl: int) -> void:
 		if rec is Dictionary:
 			(rec as Dictionary)["age"] = _s2_age[sl]
 		_s2_age_dirty[sl] = 0
+
 
 ## Flushes all deferred [member _s2_age] entries back onto person Dictionaries.
 func flush_all_ages() -> void:
@@ -289,13 +325,16 @@ func flush_all_ages() -> void:
 			_s2_age_dirty[sl] = 0
 	_any_age_dirty = false
 
+
 ## True when any People Sim SoA slot has an unflushed deferred age in `_s2_age`.
 func has_dirty_ages() -> bool:
 	return _any_age_dirty
 
+
 ## Returns the SoA `age` stored at slot [param sl] (`0.0` if out of bounds).
 func get_s2_age_slot(sl: int) -> float:
 	return _s2_age[sl] if (sl >= 0 and sl < _s2_age.size()) else 0.0
+
 
 ## Marks person [param pid]'s People Sim SoA slot dirty so the next [method ensure_people_soa] resyncs it.
 func mark_s2_dirty(pid: String) -> void:
@@ -305,11 +344,13 @@ func mark_s2_dirty(pid: String) -> void:
 	if sl_v != null:
 		mark_s2_dirty_slot(int(sl_v))
 
+
 ## Marks People Sim SoA slot [param sl] dirty (deduplicated via [member _s2_dirty]).
 func mark_s2_dirty_slot(sl: int) -> void:
 	if _s2_soa_ready and sl >= 0 and sl < _s2_dirty.size() and _s2_dirty[sl] == 0:
 		_s2_dirty[sl] = 1
 		_s2_dirty_queue.append(sl)
+
 
 ## Updates [member _s2_tie_cult_pct] in place in O(1) when only `tie_rows` changed.
 func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
@@ -321,11 +362,13 @@ func set_s2_tie_cult_pct(pid: String, pct: float) -> void:
 		if sl >= 0 and sl < _s2_tie_cult_pct.size():
 			_s2_tie_cult_pct[sl] = pct
 
+
 ## Forces a full People Sim SoA rebuild on the next [method ensure_people_soa].
 func invalidate_people_soa() -> void:
 	flush_all_ages()
 	_s2_soa_ready = false
 	_living_slots_ok = false
+
 
 ## Returns active living person slot indices in exact [member _living] insertion order.
 func ensure_living_slots() -> PackedInt32Array:
@@ -344,9 +387,11 @@ func ensure_living_slots() -> PackedInt32Array:
 	_living_slots_ok = true
 	return _living_slots
 
+
 ## True when the People Sim SoA has been built at least once.
 func is_people_soa_ready() -> bool:
 	return _s2_soa_ready
+
 
 ## True when the People Sim SoA is ready and matches [param gd], [param cur_player_id], and table sizes.
 func is_people_soa_current(gd: GameData, cur_player_id: Variant = null) -> bool:
@@ -354,39 +399,73 @@ func is_people_soa_current(gd: GameData, cur_player_id: Variant = null) -> bool:
 		return false
 	if cur_player_id != null and _s2_player_id != str(cur_player_id):
 		return false
-	return _s2_age.size() == _slot_recs.size() and _s2_last_counts[0] == _tables.places.size() \
-		and _s2_last_counts[1] == _tables.sects.size() and _s2_last_counts[2] == _tables.regions.size()
+	return (
+		_s2_age.size() == _slot_recs.size()
+		and _s2_last_counts[0] == _tables.places.size()
+		and _s2_last_counts[1] == _tables.sects.size()
+		and _s2_last_counts[2] == _tables.regions.size()
+	)
+
 
 ## Read-only view of active living person slot indices (COW refcount share).
 func living_slots_view() -> PackedInt32Array:
 	return _living_slots
 
+
 ## Read-only reference to the SoA `place_id -> place_idx` mapping (zero allocation).
 func s2_place_to_idx_view() -> Dictionary:
 	return _s2_ctx_place_to_idx
+
 
 ## Read-only reference to the SoA `sect_id -> sect_idx` mapping (zero allocation).
 func s2_sid_to_idx_view() -> Dictionary:
 	return _s2_ctx_sid_to_idx
 
+
 ## Populates the 7 People Sim SoA input arrays required by [method TalentPlace.recompute] on [param params].
 func fill_talent_place_soa_params(params: Dictionary) -> void:
-	params["living_slots"] = _living_slots; params["flags"] = _s2_flags; params["n_eff"] = _s2_n_eff
-	params["realm"] = _s2_realm; params["stage"] = _s2_stage; params["sect_idx"] = _s2_sect_idx; params["place_idx"] = _s2_place_idx
+	params["living_slots"] = _living_slots
+	params["flags"] = _s2_flags
+	params["n_eff"] = _s2_n_eff
+	params["realm"] = _s2_realm
+	params["stage"] = _s2_stage
+	params["sect_idx"] = _s2_sect_idx
+	params["place_idx"] = _s2_place_idx
+
 
 ## Populates all 20 People Sim SoA column views required by `WorldSimBackend.step_people_season` on [param params].
 func fill_people_tick_soa_params(params: Dictionary) -> void:
-	params["age"] = _s2_age; params["flags"] = _s2_flags; params["realm"] = _s2_realm; params["stage"] = _s2_stage
-	params["n_eff"] = _s2_n_eff; params["sect_idx"] = _s2_sect_idx; params["place_idx"] = _s2_place_idx; params["reg_idx"] = _s2_reg_idx
-	params["owner_slot"] = _s2_owner_slot; params["parent_slot"] = _s2_parent_slot
-	params["lifespan_bonus"] = _s2_lifespan_bonus; params["perk_life_mult"] = _s2_perk_life_mult
-	params["min_trait_expire"] = _s2_min_trait_expire; params["tie_cult_pct"] = _s2_tie_cult_pct
-	params["prov_sb_mult"] = _s2_prov_sb_mult; params["bt_fate_realm"] = _s2_bt_fate_realm
-	params["bt_fate_ok"] = _s2_bt_fate_ok; params["authored_fate"] = _s2_authored_fate
-	params["edge_score_base"] = _s2_edge_score_base; params["cap_p_step_add"] = _s2_cap_p_step_add
+	params["age"] = _s2_age
+	params["flags"] = _s2_flags
+	params["realm"] = _s2_realm
+	params["stage"] = _s2_stage
+	params["n_eff"] = _s2_n_eff
+	params["sect_idx"] = _s2_sect_idx
+	params["place_idx"] = _s2_place_idx
+	params["reg_idx"] = _s2_reg_idx
+	params["owner_slot"] = _s2_owner_slot
+	params["parent_slot"] = _s2_parent_slot
+	params["lifespan_bonus"] = _s2_lifespan_bonus
+	params["perk_life_mult"] = _s2_perk_life_mult
+	params["min_trait_expire"] = _s2_min_trait_expire
+	params["tie_cult_pct"] = _s2_tie_cult_pct
+	params["prov_sb_mult"] = _s2_prov_sb_mult
+	params["bt_fate_realm"] = _s2_bt_fate_realm
+	params["bt_fate_ok"] = _s2_bt_fate_ok
+	params["authored_fate"] = _s2_authored_fate
+	params["edge_score_base"] = _s2_edge_score_base
+	params["cap_p_step_add"] = _s2_cap_p_step_add
+
 
 ## Commits Kernel 5 `step_people_season` output columns onto `WorldDB` and marks `_s2_age_dirty` in place.
-func commit_s2_step_result(res: Dictionary, living_slots_snap: PackedInt32Array, seg_start: int, seg_end_excl: int, single_fast: bool, out_soa_recs: Array) -> void:
+func commit_s2_step_result(
+	res: Dictionary,
+	living_slots_snap: PackedInt32Array,
+	seg_start: int,
+	seg_end_excl: int,
+	single_fast: bool,
+	out_soa_recs: Array
+) -> void:
 	_s2_age = res.age as PackedFloat64Array
 	_s2_flags = res.flags as PackedByteArray
 	_s2_realm = res.realm as PackedInt32Array
@@ -412,16 +491,25 @@ func commit_s2_step_result(res: Dictionary, living_slots_snap: PackedInt32Array,
 		for sl in arr as PackedInt32Array:
 			_s2_age_dirty[sl] = 1
 			any_aged = true
-	if seg_soa_slot.size() + seg_beast_slots.size() + seg_death_slots.size() + seg_orphan_slots.size() < seg_end_excl - seg_start:
+	if (
+		seg_soa_slot.size() + seg_beast_slots.size() + seg_death_slots.size() + seg_orphan_slots.size()
+		< seg_end_excl - seg_start
+	):
 		for li in range(seg_start, seg_end_excl):
 			var sl_w: int = living_slots_snap[li]
 			if _s2_age_dirty[sl_w] == 0:
 				var fl_w: int = _s2_flags[sl_w]
-				if (fl_w & S2_FLAG_ALIVE) != 0 and (fl_w & S2_FLAG_IS_PLAYER) == 0 and (fl_w & S2_FLAG_IS_BEAST) != 0 and _s2_owner_slot[sl_w] == -1:
+				if (
+					(fl_w & S2_FLAG_ALIVE) != 0
+					and (fl_w & S2_FLAG_IS_PLAYER) == 0
+					and (fl_w & S2_FLAG_IS_BEAST) != 0
+					and _s2_owner_slot[sl_w] == -1
+				):
 					_s2_age_dirty[sl_w] = 1
 					any_aged = true
 	if any_aged:
 		_any_age_dirty = true
+
 
 ## Refreshes `_s2_prov_sb_mult` in place from [param soa_slots] and matching [param soa_recs].
 func refresh_s2_prov_sb_from_soa(soa_slots: PackedInt32Array, soa_recs: Array) -> void:
@@ -431,6 +519,7 @@ func refresh_s2_prov_sb_from_soa(soa_slots: PackedInt32Array, soa_recs: Array) -
 		if usl >= 0 and usl < n_psb:
 			var up: Dictionary = soa_recs[k]
 			_s2_prov_sb_mult[usl] = (1.0 + float(up.get("prov", 0.0))) * (1.0 + float(up.get("stone_boost", 0.0)))
+
 
 ## Refreshes `_s2_prov_sb_mult` in place from flushed `_econ_recs` entries.
 func refresh_s2_prov_sb_from_econ() -> void:
@@ -442,6 +531,7 @@ func refresh_s2_prov_sb_from_econ() -> void:
 		var fsl: int = _econ_slots[fi] if has_slots else int(_person_slot.get(fp.id, -1))
 		if fsl >= 0 and fsl < n_sl:
 			_s2_prov_sb_mult[fsl] = (1.0 + float(fp.get("prov", 0.0))) * (1.0 + float(fp.get("stone_boost", 0.0)))
+
 
 func _flush_s2_dirty_queue(cur_pl_id: String, sects_tbl: Dictionary, people_tbl: Dictionary, pslot: Dictionary) -> void:
 	var qn: int = _s2_dirty_queue.size()
@@ -456,6 +546,7 @@ func _flush_s2_dirty_queue(cur_pl_id: String, sects_tbl: Dictionary, people_tbl:
 			_s2_dirty_syncs += 1
 	_s2_dirty_queue.resize(0)
 
+
 static func _index_keys_map(tbl: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	var i: int = 0
@@ -463,6 +554,7 @@ static func _index_keys_map(tbl: Dictionary) -> Dictionary:
 		out[k if k is String else str(k)] = i
 		i += 1
 	return out
+
 
 ## Ensures the persistent People Sim SoA is populated and synced for the current world state.
 func ensure_people_soa(ctx: Dictionary = {}) -> void:
@@ -476,8 +568,15 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	var n_se: int = sects_tbl.size()
 	var n_rg: int = regs_tbl.size()
 	var pslot: Dictionary = _person_slot
-	if ctx.is_empty() and _s2_soa_ready and _s2_age.size() == _slot_recs.size() and _s2_player_id == cur_pl_id \
-			and _s2_last_counts[0] == n_pl and _s2_last_counts[1] == n_se and _s2_last_counts[2] == n_rg:
+	if (
+		ctx.is_empty()
+		and _s2_soa_ready
+		and _s2_age.size() == _slot_recs.size()
+		and _s2_player_id == cur_pl_id
+		and _s2_last_counts[0] == n_pl
+		and _s2_last_counts[1] == n_se
+		and _s2_last_counts[2] == n_rg
+	):
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
 		ensure_living_slots()
 		return
@@ -489,22 +588,41 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 	if gd != null and _s2_gd_id != cur_gd_id:
 		_load_s2_gd_luts(gd)
 		lut_changed = true
-	if ctx.has("r_count"): _s2_ctx_r_count = int(ctx["r_count"])
-	if ctx.has("n_cap"): _s2_ctx_n_cap = int(ctx["n_cap"])
-	if ctx.has("innate_vars"): _s2_ctx_innate_vars = ctx["innate_vars"] as Dictionary
-	if ctx.has("perk_life_pct"): _s2_ctx_perk_life_pct = ctx["perk_life_pct"] as Dictionary
-	if ctx.has("perk_valid"): _s2_ctx_perk_valid = ctx["perk_valid"] as Dictionary
-	if ctx.has("cap_p_step_add"): _s2_ctx_cap_p_step_add = ctx["cap_p_step_add"] as Dictionary
-	if ctx.has("pe_sr_from"): _s2_ctx_pe_sr_from = float(ctx["pe_sr_from"])
-	if ctx.has("pe_sr_span"): _s2_ctx_pe_sr_span = float(ctx["pe_sr_span"])
-	if ctx.has("pe_sr_w"): _s2_ctx_pe_sr_w = float(ctx["pe_sr_w"])
-	if ctx.has("pe_sr_pv"): _s2_ctx_pe_sr_pv = float(ctx["pe_sr_pv"])
-	if ctx.has("pe_sr_vm"): _s2_ctx_pe_sr_vm = float(ctx["pe_sr_vm"])
-	if ctx.has("pe_sect_rank"): _s2_ctx_pe_sect_rank = ctx["pe_sect_rank"] as Dictionary
-	if ctx.has("pe_rich_w"): _s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
-	if ctx.has("pe_bless_w"): _s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
-	var geo_changed: bool = not _s2_soa_ready or _s2_geo_sig != eff_sig \
-		or _s2_last_counts[0] != n_pl or _s2_last_counts[1] != n_se or _s2_last_counts[2] != n_rg
+	if ctx.has("r_count"):
+		_s2_ctx_r_count = int(ctx["r_count"])
+	if ctx.has("n_cap"):
+		_s2_ctx_n_cap = int(ctx["n_cap"])
+	if ctx.has("innate_vars"):
+		_s2_ctx_innate_vars = ctx["innate_vars"] as Dictionary
+	if ctx.has("perk_life_pct"):
+		_s2_ctx_perk_life_pct = ctx["perk_life_pct"] as Dictionary
+	if ctx.has("perk_valid"):
+		_s2_ctx_perk_valid = ctx["perk_valid"] as Dictionary
+	if ctx.has("cap_p_step_add"):
+		_s2_ctx_cap_p_step_add = ctx["cap_p_step_add"] as Dictionary
+	if ctx.has("pe_sr_from"):
+		_s2_ctx_pe_sr_from = float(ctx["pe_sr_from"])
+	if ctx.has("pe_sr_span"):
+		_s2_ctx_pe_sr_span = float(ctx["pe_sr_span"])
+	if ctx.has("pe_sr_w"):
+		_s2_ctx_pe_sr_w = float(ctx["pe_sr_w"])
+	if ctx.has("pe_sr_pv"):
+		_s2_ctx_pe_sr_pv = float(ctx["pe_sr_pv"])
+	if ctx.has("pe_sr_vm"):
+		_s2_ctx_pe_sr_vm = float(ctx["pe_sr_vm"])
+	if ctx.has("pe_sect_rank"):
+		_s2_ctx_pe_sect_rank = ctx["pe_sect_rank"] as Dictionary
+	if ctx.has("pe_rich_w"):
+		_s2_ctx_pe_rich_w = float(ctx["pe_rich_w"])
+	if ctx.has("pe_bless_w"):
+		_s2_ctx_pe_bless_w = float(ctx["pe_bless_w"])
+	var geo_changed: bool = (
+		not _s2_soa_ready
+		or _s2_geo_sig != eff_sig
+		or _s2_last_counts[0] != n_pl
+		or _s2_last_counts[1] != n_se
+		or _s2_last_counts[2] != n_rg
+	)
 	if ctx.has("sid_to_idx"):
 		_s2_ctx_sid_to_idx = ctx["sid_to_idx"] as Dictionary
 	elif geo_changed:
@@ -544,7 +662,13 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 				pi2r[idx_m] = int(_s2_ctx_place_ridx.get(pk_m, -1))
 		_s2_ctx_place_idx_to_ridx = pi2r
 	var n_slots: int = _slot_recs.size()
-	if not _s2_soa_ready or _s2_geo_sig != eff_sig or _s2_player_id != cur_pl_id or lut_changed or _s2_age.size() != n_slots:
+	if (
+		not _s2_soa_ready
+		or _s2_geo_sig != eff_sig
+		or _s2_player_id != cur_pl_id
+		or lut_changed
+		or _s2_age.size() != n_slots
+	):
 		if _any_age_dirty:
 			flush_all_ages()
 		_resize_s2_columns(n_slots)
@@ -555,12 +679,15 @@ func ensure_people_soa(ctx: Dictionary = {}) -> void:
 		_s2_geo_sig = eff_sig
 		_s2_player_id = cur_pl_id
 		_s2_gd_id = cur_gd_id
-		_s2_last_counts[0] = n_pl; _s2_last_counts[1] = n_se; _s2_last_counts[2] = n_rg
+		_s2_last_counts[0] = n_pl
+		_s2_last_counts[1] = n_se
+		_s2_last_counts[2] = n_rg
 		_s2_soa_ready = true
 		_s2_full_builds += 1
 	else:
 		_flush_s2_dirty_queue(cur_pl_id, sects_tbl, people_tbl, pslot)
 	ensure_living_slots()
+
 
 func _load_s2_gd_luts(gd: GameData) -> void:
 	var r_arr: Array = gd.realms()
@@ -572,8 +699,14 @@ func _load_s2_gd_luts(gd: GameData) -> void:
 		if vdef is Dictionary and str((vdef as Dictionary).get("origin", "")) == "innate":
 			ivars[str((vdef as Dictionary).get("id", ""))] = true
 	_s2_ctx_innate_vars = ivars
-	_s2_ctx_pe_sr_from = 0.0; _s2_ctx_pe_sr_span = 0.0; _s2_ctx_pe_sr_w = 0.0; _s2_ctx_pe_sr_pv = 0.0
-	_s2_ctx_pe_sr_vm = 0.0; _s2_ctx_pe_sect_rank = {}; _s2_ctx_pe_rich_w = 0.0; _s2_ctx_pe_bless_w = 0.0
+	_s2_ctx_pe_sr_from = 0.0
+	_s2_ctx_pe_sr_span = 0.0
+	_s2_ctx_pe_sr_w = 0.0
+	_s2_ctx_pe_sr_pv = 0.0
+	_s2_ctx_pe_sr_vm = 0.0
+	_s2_ctx_pe_sect_rank = {}
+	_s2_ctx_pe_rich_w = 0.0
+	_s2_ctx_pe_bless_w = 0.0
 	var plife: Dictionary = {}
 	var pval: Dictionary = {}
 	if gd.registry.has_file("character_edges"):
@@ -619,22 +752,57 @@ func _load_s2_gd_luts(gd: GameData) -> void:
 					cadd[int(cd.get("id", 0))] = float((fx_v as Dictionary).value)
 	_s2_ctx_cap_p_step_add = cadd
 
+
 func _resize_s2_columns(n: int) -> void:
-	_s2_age.resize(n); _s2_age_dirty.resize(n); _s2_flags.resize(n); _s2_realm.resize(n); _s2_stage.resize(n)
-	_s2_n_eff.resize(n); _s2_sect_idx.resize(n); _s2_place_idx.resize(n); _s2_reg_idx.resize(n)
-	_s2_owner_slot.resize(n); _s2_parent_slot.resize(n); _s2_lifespan_bonus.resize(n); _s2_perk_life_mult.resize(n)
-	_s2_min_trait_expire.resize(n); _s2_tie_cult_pct.resize(n); _s2_prov_sb_mult.resize(n)
-	_s2_bt_fate_realm.resize(n); _s2_bt_fate_ok.resize(n); _s2_authored_fate.resize(n)
-	_s2_edge_score_base.resize(n); _s2_cap_p_step_add.resize(n); _s2_dirty.resize(n)
+	_s2_age.resize(n)
+	_s2_age_dirty.resize(n)
+	_s2_flags.resize(n)
+	_s2_realm.resize(n)
+	_s2_stage.resize(n)
+	_s2_n_eff.resize(n)
+	_s2_sect_idx.resize(n)
+	_s2_place_idx.resize(n)
+	_s2_reg_idx.resize(n)
+	_s2_owner_slot.resize(n)
+	_s2_parent_slot.resize(n)
+	_s2_lifespan_bonus.resize(n)
+	_s2_perk_life_mult.resize(n)
+	_s2_min_trait_expire.resize(n)
+	_s2_tie_cult_pct.resize(n)
+	_s2_prov_sb_mult.resize(n)
+	_s2_bt_fate_realm.resize(n)
+	_s2_bt_fate_ok.resize(n)
+	_s2_authored_fate.resize(n)
+	_s2_edge_score_base.resize(n)
+	_s2_cap_p_step_add.resize(n)
+	_s2_dirty.resize(n)
+
 
 func _append_s2_slot(nsl: int) -> void:
-	_s2_age.append(0.0); _s2_age_dirty.append(0); _s2_flags.append(0); _s2_realm.append(0); _s2_stage.append(0)
-	_s2_n_eff.append(-1); _s2_sect_idx.append(-1); _s2_place_idx.append(-1); _s2_reg_idx.append(-1)
-	_s2_owner_slot.append(-1); _s2_parent_slot.append(-1); _s2_lifespan_bonus.append(0.0)
-	_s2_perk_life_mult.append(1.0); _s2_min_trait_expire.append(S2_NO_EXPIRE); _s2_tie_cult_pct.append(0.0)
-	_s2_prov_sb_mult.append(1.0); _s2_bt_fate_realm.append(-1); _s2_bt_fate_ok.append(0)
-	_s2_authored_fate.append(0); _s2_edge_score_base.append(0.0); _s2_cap_p_step_add.append(0.0)
-	_s2_dirty.append(1); _s2_dirty_queue.append(nsl)
+	_s2_age.append(0.0)
+	_s2_age_dirty.append(0)
+	_s2_flags.append(0)
+	_s2_realm.append(0)
+	_s2_stage.append(0)
+	_s2_n_eff.append(-1)
+	_s2_sect_idx.append(-1)
+	_s2_place_idx.append(-1)
+	_s2_reg_idx.append(-1)
+	_s2_owner_slot.append(-1)
+	_s2_parent_slot.append(-1)
+	_s2_lifespan_bonus.append(0.0)
+	_s2_perk_life_mult.append(1.0)
+	_s2_min_trait_expire.append(S2_NO_EXPIRE)
+	_s2_tie_cult_pct.append(0.0)
+	_s2_prov_sb_mult.append(1.0)
+	_s2_bt_fate_realm.append(-1)
+	_s2_bt_fate_ok.append(0)
+	_s2_authored_fate.append(0)
+	_s2_edge_score_base.append(0.0)
+	_s2_cap_p_step_add.append(0.0)
+	_s2_dirty.append(1)
+	_s2_dirty_queue.append(nsl)
+
 
 static func _s2_parse_traits(nt: Dictionary) -> Vector2i:
 	var waning: int = 0
@@ -663,6 +831,7 @@ static func _s2_parse_traits(nt: Dictionary) -> Vector2i:
 				min_exp = ec
 	return Vector2i(waning, min_exp)
 
+
 static func _s2_tie_cult_sum(tr_arr: Array) -> float:
 	var tie_pct: float = 0.0
 	for r in tr_arr:
@@ -672,6 +841,7 @@ static func _s2_tie_cult_sum(tr_arr: Array) -> float:
 				tie_pct += float(tv_v)
 	return tie_pct
 
+
 static func _s2_authored_fate_mask(p: Dictionary, rc_af: int) -> int:
 	var af_mask: int = 0
 	for ri_af in rc_af:
@@ -680,7 +850,18 @@ static func _s2_authored_fate_mask(p: Dictionary, rc_af: int) -> int:
 			af_mask |= (2 if bool(af_v) else 1) << (ri_af * 2)
 	return af_mask
 
-func _s2_eval_linh_can(lc: Dictionary, innate_vars: Dictionary, has_innate_vars: bool, pe_sr_from: float, pe_sr_span: float, pe_sr_w: float, pe_sr_pv: float, pe_sr_vm: float, n_cap: int) -> int:
+
+func _s2_eval_linh_can(
+	lc: Dictionary,
+	innate_vars: Dictionary,
+	has_innate_vars: bool,
+	pe_sr_from: float,
+	pe_sr_span: float,
+	pe_sr_w: float,
+	pe_sr_pv: float,
+	pe_sr_vm: float,
+	n_cap: int
+) -> int:
 	var n_eff: int = 0
 	var score_add: float = 0.0
 	var els_v: Variant = lc.get("elements")
@@ -709,7 +890,16 @@ func _s2_eval_linh_can(lc: Dictionary, innate_vars: Dictionary, has_innate_vars:
 	_s2_tmp_f = score_add
 	return n_cap if n_eff > n_cap else n_eff
 
-func _s2_eval_perks(pks_arr: Array, is_beast: bool, perk_life_pct: Dictionary, has_perk_life: bool, perk_valid: Dictionary, has_perk_valid: bool, pe_bless_w: float) -> float:
+
+func _s2_eval_perks(
+	pks_arr: Array,
+	is_beast: bool,
+	perk_life_pct: Dictionary,
+	has_perk_life: bool,
+	perk_valid: Dictionary,
+	has_perk_valid: bool,
+	pe_bless_w: float
+) -> float:
 	var life_pct: float = 0.0
 	var score_add: float = 0.0
 	var check_life: bool = not is_beast and has_perk_life
@@ -724,6 +914,7 @@ func _s2_eval_perks(pks_arr: Array, is_beast: bool, perk_life_pct: Dictionary, h
 	_s2_tmp_f = score_add
 	return life_pct
 
+
 static func _s2_eval_caps(caps_arr: Array, cap_p_step_add: Dictionary) -> float:
 	var cap_add: float = 0.0
 	for raw_c in caps_arr:
@@ -731,6 +922,7 @@ static func _s2_eval_caps(caps_arr: Array, cap_p_step_add: Dictionary) -> float:
 		if cv != null:
 			cap_add += float(cv)
 	return cap_add
+
 
 func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary, pslot: Dictionary) -> void:
 	var sect_leader_set: Dictionary = {}
@@ -743,31 +935,61 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 				sect_leader_set[lid_s] = true
 				sect_leader_by_sid[sk if sk is String else str(sk)] = lid_s
 	var has_sect_leaders: bool = not sect_leader_set.is_empty()
-	_s2_sect_idx.fill(-1); _s2_place_idx.fill(-1); _s2_reg_idx.fill(-1); _s2_owner_slot.fill(-1)
-	_s2_parent_slot.fill(-1); _s2_lifespan_bonus.fill(0.0); _s2_perk_life_mult.fill(1.0)
-	_s2_min_trait_expire.fill(S2_NO_EXPIRE); _s2_tie_cult_pct.fill(0.0); _s2_prov_sb_mult.fill(1.0)
-	_s2_bt_fate_realm.fill(-1); _s2_bt_fate_ok.fill(0); _s2_authored_fate.fill(0); _s2_cap_p_step_add.fill(0.0)
+	_s2_sect_idx.fill(-1)
+	_s2_place_idx.fill(-1)
+	_s2_reg_idx.fill(-1)
+	_s2_owner_slot.fill(-1)
+	_s2_parent_slot.fill(-1)
+	_s2_lifespan_bonus.fill(0.0)
+	_s2_perk_life_mult.fill(1.0)
+	_s2_min_trait_expire.fill(S2_NO_EXPIRE)
+	_s2_tie_cult_pct.fill(0.0)
+	_s2_prov_sb_mult.fill(1.0)
+	_s2_bt_fate_realm.fill(-1)
+	_s2_bt_fate_ok.fill(0)
+	_s2_authored_fate.fill(0)
+	_s2_cap_p_step_add.fill(0.0)
 	# Move PackedArrays to refcount-1 locals so writes never trigger COW duplication.
-	var s2_age: PackedFloat64Array = _s2_age; _s2_age = PackedFloat64Array()
-	var s2_flags: PackedByteArray = _s2_flags; _s2_flags = PackedByteArray()
-	var s2_realm: PackedInt32Array = _s2_realm; _s2_realm = PackedInt32Array()
-	var s2_stage: PackedInt32Array = _s2_stage; _s2_stage = PackedInt32Array()
-	var s2_n_eff: PackedInt32Array = _s2_n_eff; _s2_n_eff = PackedInt32Array()
-	var s2_sect_idx: PackedInt32Array = _s2_sect_idx; _s2_sect_idx = PackedInt32Array()
-	var s2_place_idx: PackedInt32Array = _s2_place_idx; _s2_place_idx = PackedInt32Array()
-	var s2_reg_idx: PackedInt32Array = _s2_reg_idx; _s2_reg_idx = PackedInt32Array()
-	var s2_owner_slot: PackedInt32Array = _s2_owner_slot; _s2_owner_slot = PackedInt32Array()
-	var s2_parent_slot: PackedInt32Array = _s2_parent_slot; _s2_parent_slot = PackedInt32Array()
-	var s2_lifespan_bonus: PackedFloat64Array = _s2_lifespan_bonus; _s2_lifespan_bonus = PackedFloat64Array()
-	var s2_perk_life_mult: PackedFloat64Array = _s2_perk_life_mult; _s2_perk_life_mult = PackedFloat64Array()
-	var s2_min_trait_expire: PackedInt32Array = _s2_min_trait_expire; _s2_min_trait_expire = PackedInt32Array()
-	var s2_tie_cult_pct: PackedFloat64Array = _s2_tie_cult_pct; _s2_tie_cult_pct = PackedFloat64Array()
-	var s2_prov_sb_mult: PackedFloat64Array = _s2_prov_sb_mult; _s2_prov_sb_mult = PackedFloat64Array()
-	var s2_bt_fate_realm: PackedInt32Array = _s2_bt_fate_realm; _s2_bt_fate_realm = PackedInt32Array()
-	var s2_bt_fate_ok: PackedByteArray = _s2_bt_fate_ok; _s2_bt_fate_ok = PackedByteArray()
-	var s2_authored_fate: PackedInt32Array = _s2_authored_fate; _s2_authored_fate = PackedInt32Array()
-	var s2_edge_score_base: PackedFloat64Array = _s2_edge_score_base; _s2_edge_score_base = PackedFloat64Array()
-	var s2_cap_p_step_add: PackedFloat64Array = _s2_cap_p_step_add; _s2_cap_p_step_add = PackedFloat64Array()
+	var s2_age: PackedFloat64Array = _s2_age
+	_s2_age = PackedFloat64Array()
+	var s2_flags: PackedByteArray = _s2_flags
+	_s2_flags = PackedByteArray()
+	var s2_realm: PackedInt32Array = _s2_realm
+	_s2_realm = PackedInt32Array()
+	var s2_stage: PackedInt32Array = _s2_stage
+	_s2_stage = PackedInt32Array()
+	var s2_n_eff: PackedInt32Array = _s2_n_eff
+	_s2_n_eff = PackedInt32Array()
+	var s2_sect_idx: PackedInt32Array = _s2_sect_idx
+	_s2_sect_idx = PackedInt32Array()
+	var s2_place_idx: PackedInt32Array = _s2_place_idx
+	_s2_place_idx = PackedInt32Array()
+	var s2_reg_idx: PackedInt32Array = _s2_reg_idx
+	_s2_reg_idx = PackedInt32Array()
+	var s2_owner_slot: PackedInt32Array = _s2_owner_slot
+	_s2_owner_slot = PackedInt32Array()
+	var s2_parent_slot: PackedInt32Array = _s2_parent_slot
+	_s2_parent_slot = PackedInt32Array()
+	var s2_lifespan_bonus: PackedFloat64Array = _s2_lifespan_bonus
+	_s2_lifespan_bonus = PackedFloat64Array()
+	var s2_perk_life_mult: PackedFloat64Array = _s2_perk_life_mult
+	_s2_perk_life_mult = PackedFloat64Array()
+	var s2_min_trait_expire: PackedInt32Array = _s2_min_trait_expire
+	_s2_min_trait_expire = PackedInt32Array()
+	var s2_tie_cult_pct: PackedFloat64Array = _s2_tie_cult_pct
+	_s2_tie_cult_pct = PackedFloat64Array()
+	var s2_prov_sb_mult: PackedFloat64Array = _s2_prov_sb_mult
+	_s2_prov_sb_mult = PackedFloat64Array()
+	var s2_bt_fate_realm: PackedInt32Array = _s2_bt_fate_realm
+	_s2_bt_fate_realm = PackedInt32Array()
+	var s2_bt_fate_ok: PackedByteArray = _s2_bt_fate_ok
+	_s2_bt_fate_ok = PackedByteArray()
+	var s2_authored_fate: PackedInt32Array = _s2_authored_fate
+	_s2_authored_fate = PackedInt32Array()
+	var s2_edge_score_base: PackedFloat64Array = _s2_edge_score_base
+	_s2_edge_score_base = PackedFloat64Array()
+	var s2_cap_p_step_add: PackedFloat64Array = _s2_cap_p_step_add
+	_s2_cap_p_step_add = PackedFloat64Array()
 	var slot_recs: Array = _slot_recs
 	var slot_ids: PackedStringArray = _slot_ids
 	var sid_to_idx: Dictionary = _s2_ctx_sid_to_idx
@@ -785,12 +1007,19 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 	var has_perk_valid: bool = not perk_valid.is_empty()
 	var cap_p_step_add: Dictionary = _s2_ctx_cap_p_step_add
 	var has_cap_add: bool = not cap_p_step_add.is_empty()
-	var pe_sr_from: float = _s2_ctx_pe_sr_from; var pe_sr_span: float = _s2_ctx_pe_sr_span
-	var pe_sr_w: float = _s2_ctx_pe_sr_w; var pe_sr_pv: float = _s2_ctx_pe_sr_pv; var pe_sr_vm: float = _s2_ctx_pe_sr_vm
-	var pe_sect_rank: Dictionary = _s2_ctx_pe_sect_rank; var has_sect_rank: bool = not pe_sect_rank.is_empty()
-	var pe_rich_w: float = _s2_ctx_pe_rich_w; var pe_bless_w: float = _s2_ctx_pe_bless_w
-	var living_dict: Dictionary = _living; var living_ok: bool = _living_ok
-	var pl_id_cur: String = _player_id; var pl_id_ok: bool = _player_id_ok
+	var pe_sr_from: float = _s2_ctx_pe_sr_from
+	var pe_sr_span: float = _s2_ctx_pe_sr_span
+	var pe_sr_w: float = _s2_ctx_pe_sr_w
+	var pe_sr_pv: float = _s2_ctx_pe_sr_pv
+	var pe_sr_vm: float = _s2_ctx_pe_sr_vm
+	var pe_sect_rank: Dictionary = _s2_ctx_pe_sect_rank
+	var has_sect_rank: bool = not pe_sect_rank.is_empty()
+	var pe_rich_w: float = _s2_ctx_pe_rich_w
+	var pe_bless_w: float = _s2_ctx_pe_bless_w
+	var living_dict: Dictionary = _living
+	var living_ok: bool = _living_ok
+	var pl_id_cur: String = _player_id
+	var pl_id_ok: bool = _player_id_ok
 	var direct_liv_slots: bool = _slots_in_table_order
 	var liv_slots := PackedInt32Array()
 	if direct_liv_slots:
@@ -799,8 +1028,15 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 	for sl in n_slots:
 		var rec_v: Variant = slot_recs[sl]
 		if not (rec_v is Dictionary) or (rec_v as Dictionary).is_empty():
-			s2_age[sl] = 0.0; s2_flags[sl] = 0; s2_realm[sl] = 0; s2_stage[sl] = 0
-			s2_n_eff[sl] = -1; s2_sect_idx[sl] = -1; s2_place_idx[sl] = -1; s2_reg_idx[sl] = -1; s2_edge_score_base[sl] = 0.0
+			s2_age[sl] = 0.0
+			s2_flags[sl] = 0
+			s2_realm[sl] = 0
+			s2_stage[sl] = 0
+			s2_n_eff[sl] = -1
+			s2_sect_idx[sl] = -1
+			s2_place_idx[sl] = -1
+			s2_reg_idx[sl] = -1
+			s2_edge_score_base[sl] = 0.0
 			continue
 		var p: Dictionary = rec_v as Dictionary
 		var pid: String = slot_ids[sl]
@@ -816,7 +1052,8 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			living_dict.erase(pid)
 		if is_pl and alive:
 			if pl_id_cur != pid:
-				pl_id_cur = pid; pl_id_ok = true
+				pl_id_cur = pid
+				pl_id_ok = true
 		elif pl_id_cur == pid:
 			pl_id_cur = ""
 		var age_v: Variant = p.get("age")
@@ -846,12 +1083,18 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 						s2_reg_idx[sl] = pi2r[pidx]
 					else:
 						var ri_v: Variant = place_ridx.get(loc_id)
-						if ri_v != null: s2_reg_idx[sl] = int(ri_v)
+						if ri_v != null:
+							s2_reg_idx[sl] = int(ri_v)
 				else:
 					var ri_v2: Variant = place_ridx.get(loc_id)
-					if ri_v2 != null: s2_reg_idx[sl] = int(ri_v2)
-		var fl: int = (S2_FLAG_ALIVE if alive else 0) | (S2_FLAG_IS_PLAYER if is_pl else 0) \
-			| (S2_FLAG_IS_BEAST if is_beast else 0) | (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+					if ri_v2 != null:
+						s2_reg_idx[sl] = int(ri_v2)
+		var fl: int = (
+			(S2_FLAG_ALIVE if alive else 0)
+			| (S2_FLAG_IS_PLAYER if is_pl else 0)
+			| (S2_FLAG_IS_BEAST if is_beast else 0)
+			| (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+		)
 		if has_sect_leaders and sid_p != "" and pid in sect_leader_set and sect_leader_by_sid.get(sid_p) == pid:
 			fl |= S2_FLAG_IS_SECT_LEADER
 		if ("attitude" in p and p["attitude"]) or ("met_player" in p and p["met_player"]):
@@ -874,7 +1117,9 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 					s2_owner_slot[sl] = S2_OWNER_PLAYER
 				else:
 					var osl_v: Variant = pslot.get(oid)
-					s2_owner_slot[sl] = int(osl_v) if (osl_v != null and slot_recs[int(osl_v)] != null) else S2_OWNER_MISSING
+					s2_owner_slot[sl] = (
+						int(osl_v) if (osl_v != null and slot_recs[int(osl_v)] != null) else S2_OWNER_MISSING
+					)
 		if "parent_id" in p:
 			var par_v: Variant = p["parent_id"]
 			if par_v is String and not (par_v as String).is_empty():
@@ -883,12 +1128,14 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 					s2_parent_slot[sl] = int(psl_v)
 		if "lifespan_bonus" in p and p["lifespan_bonus"] != null:
 			var lb_f: float = float(p["lifespan_bonus"])
-			if lb_f != 0.0: s2_lifespan_bonus[sl] = lb_f
+			if lb_f != 0.0:
+				s2_lifespan_bonus[sl] = lb_f
 		if "tie_rows" in p:
 			var tr_v: Variant = p["tie_rows"]
 			if tr_v is Array and not (tr_v as Array).is_empty():
 				var tie_pct: float = _s2_tie_cult_sum(tr_v as Array)
-				if tie_pct != 0.0: s2_tie_cult_pct[sl] = tie_pct
+				if tie_pct != 0.0:
+					s2_tie_cult_pct[sl] = tie_pct
 		if "prov" in p or "stone_boost" in p:
 			var pv_f: float = float(p["prov"]) if ("prov" in p and p["prov"] != null) else 0.0
 			var sb_f: float = float(p["stone_boost"]) if ("stone_boost" in p and p["stone_boost"] != null) else 0.0
@@ -902,11 +1149,22 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			s2_bt_fate_ok[sl] = 1 if (fd.get("ok") != null and bool(fd["ok"])) else 0
 		if not is_beast and "fates" in p:
 			var af_mask: int = _s2_authored_fate_mask(p, rc_af)
-			if af_mask != 0: s2_authored_fate[sl] = af_mask
+			if af_mask != 0:
+				s2_authored_fate[sl] = af_mask
 		var score_total: float = 0.0
 		var lc_v: Variant = p.get("linh_can")
 		if lc_v is Dictionary:
-			s2_n_eff[sl] = _s2_eval_linh_can(lc_v as Dictionary, innate_vars, has_innate_vars, pe_sr_from, pe_sr_span, pe_sr_w, pe_sr_pv, pe_sr_vm, n_cap)
+			s2_n_eff[sl] = _s2_eval_linh_can(
+				lc_v as Dictionary,
+				innate_vars,
+				has_innate_vars,
+				pe_sr_from,
+				pe_sr_span,
+				pe_sr_w,
+				pe_sr_pv,
+				pe_sr_vm,
+				n_cap
+			)
 			score_total += _s2_tmp_f
 		else:
 			s2_n_eff[sl] = 0
@@ -914,28 +1172,46 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 			var rank_v: Variant = p.get("sect_rank")
 			if rank_v != null:
 				var rw: Variant = pe_sect_rank.get(rank_v if rank_v is String else str(rank_v))
-				if rw != null: score_total += float(rw)
+				if rw != null:
+					score_total += float(rw)
 		if p.get("background") == "rich_family":
 			score_total += pe_rich_w
 		if "perks" in p:
 			var pks_v: Variant = p["perks"]
 			if pks_v is Array and not (pks_v as Array).is_empty():
-				var life_pct: float = _s2_eval_perks(pks_v as Array, is_beast, perk_life_pct, has_perk_life, perk_valid, has_perk_valid, pe_bless_w)
+				var life_pct: float = _s2_eval_perks(
+					pks_v as Array, is_beast, perk_life_pct, has_perk_life, perk_valid, has_perk_valid, pe_bless_w
+				)
 				score_total += _s2_tmp_f
-				if life_pct != 0.0: s2_perk_life_mult[sl] = maxf(0.0, 1.0 + life_pct / 100.0)
+				if life_pct != 0.0:
+					s2_perk_life_mult[sl] = maxf(0.0, 1.0 + life_pct / 100.0)
 		s2_edge_score_base[sl] = score_total
 		if has_cap_add and "capabilities" in p:
 			var caps_v: Variant = p["capabilities"]
 			if caps_v is Array and not (caps_v as Array).is_empty():
 				var cap_add: float = _s2_eval_caps(caps_v as Array, cap_p_step_add)
-				if cap_add != 0.0: s2_cap_p_step_add[sl] = cap_add
-	_s2_age = s2_age; _s2_flags = s2_flags; _s2_realm = s2_realm; _s2_stage = s2_stage; _s2_n_eff = s2_n_eff
-	_s2_sect_idx = s2_sect_idx; _s2_place_idx = s2_place_idx; _s2_reg_idx = s2_reg_idx
-	_s2_owner_slot = s2_owner_slot; _s2_parent_slot = s2_parent_slot
-	_s2_lifespan_bonus = s2_lifespan_bonus; _s2_perk_life_mult = s2_perk_life_mult
-	_s2_min_trait_expire = s2_min_trait_expire; _s2_tie_cult_pct = s2_tie_cult_pct
-	_s2_prov_sb_mult = s2_prov_sb_mult; _s2_bt_fate_realm = s2_bt_fate_realm; _s2_bt_fate_ok = s2_bt_fate_ok
-	_s2_authored_fate = s2_authored_fate; _s2_edge_score_base = s2_edge_score_base; _s2_cap_p_step_add = s2_cap_p_step_add
+				if cap_add != 0.0:
+					s2_cap_p_step_add[sl] = cap_add
+	_s2_age = s2_age
+	_s2_flags = s2_flags
+	_s2_realm = s2_realm
+	_s2_stage = s2_stage
+	_s2_n_eff = s2_n_eff
+	_s2_sect_idx = s2_sect_idx
+	_s2_place_idx = s2_place_idx
+	_s2_reg_idx = s2_reg_idx
+	_s2_owner_slot = s2_owner_slot
+	_s2_parent_slot = s2_parent_slot
+	_s2_lifespan_bonus = s2_lifespan_bonus
+	_s2_perk_life_mult = s2_perk_life_mult
+	_s2_min_trait_expire = s2_min_trait_expire
+	_s2_tie_cult_pct = s2_tie_cult_pct
+	_s2_prov_sb_mult = s2_prov_sb_mult
+	_s2_bt_fate_realm = s2_bt_fate_realm
+	_s2_bt_fate_ok = s2_bt_fate_ok
+	_s2_authored_fate = s2_authored_fate
+	_s2_edge_score_base = s2_edge_score_base
+	_s2_cap_p_step_add = s2_cap_p_step_add
 	if living_ok and living_dict.size() != liv_n:
 		living_ok = false
 	_living_ok = living_ok
@@ -948,15 +1224,33 @@ func _build_all_s2_slots(n_slots: int, cur_pl_id: String, sects_tbl: Dictionary,
 	_player_id = pl_id_cur
 	_player_id_ok = pl_id_ok
 
-func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl: Dictionary, pslot: Dictionary) -> void:
+
+func _sync_s2_slot(
+	sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl: Dictionary, pslot: Dictionary
+) -> void:
 	var rec_v: Variant = _slot_recs[sl]
 	if not (rec_v is Dictionary) or (rec_v as Dictionary).is_empty():
-		_s2_age[sl] = 0.0; _s2_age_dirty[sl] = 0; _s2_flags[sl] = 0; _s2_realm[sl] = 0; _s2_stage[sl] = 0
-		_s2_n_eff[sl] = -1; _s2_sect_idx[sl] = -1; _s2_place_idx[sl] = -1; _s2_reg_idx[sl] = -1
-		_s2_owner_slot[sl] = -1; _s2_parent_slot[sl] = -1; _s2_lifespan_bonus[sl] = 0.0
-		_s2_perk_life_mult[sl] = 1.0; _s2_min_trait_expire[sl] = S2_NO_EXPIRE; _s2_tie_cult_pct[sl] = 0.0
-		_s2_prov_sb_mult[sl] = 1.0; _s2_bt_fate_realm[sl] = -1; _s2_bt_fate_ok[sl] = 0
-		_s2_authored_fate[sl] = 0; _s2_edge_score_base[sl] = 0.0; _s2_cap_p_step_add[sl] = 0.0
+		_s2_age[sl] = 0.0
+		_s2_age_dirty[sl] = 0
+		_s2_flags[sl] = 0
+		_s2_realm[sl] = 0
+		_s2_stage[sl] = 0
+		_s2_n_eff[sl] = -1
+		_s2_sect_idx[sl] = -1
+		_s2_place_idx[sl] = -1
+		_s2_reg_idx[sl] = -1
+		_s2_owner_slot[sl] = -1
+		_s2_parent_slot[sl] = -1
+		_s2_lifespan_bonus[sl] = 0.0
+		_s2_perk_life_mult[sl] = 1.0
+		_s2_min_trait_expire[sl] = S2_NO_EXPIRE
+		_s2_tie_cult_pct[sl] = 0.0
+		_s2_prov_sb_mult[sl] = 1.0
+		_s2_bt_fate_realm[sl] = -1
+		_s2_bt_fate_ok[sl] = 0
+		_s2_authored_fate[sl] = 0
+		_s2_edge_score_base[sl] = 0.0
+		_s2_cap_p_step_add[sl] = 0.0
 		return
 	var p: Dictionary = rec_v as Dictionary
 	var pid: String = _slot_ids[sl] if sl < _slot_ids.size() else ""
@@ -969,12 +1263,15 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 	if _living_ok and pid != "":
 		if alive:
 			if not (pid in _living):
-				_living_ok = false; _living_slots_ok = false
+				_living_ok = false
+				_living_slots_ok = false
 		elif pid in _living:
-			_living.erase(pid); _living_slots_ok = false
+			_living.erase(pid)
+			_living_slots_ok = false
 	if is_pl and alive:
 		if _player_id != pid:
-			_player_id = pid; _player_id_ok = true
+			_player_id = pid
+			_player_id_ok = true
 	elif _player_id == pid:
 		_player_id = ""
 	if _s2_age_dirty[sl] == 0:
@@ -991,11 +1288,20 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 	if loc_id != "":
 		var pidx: int = int(_s2_ctx_place_to_idx.get(loc_id, -1))
 		_s2_place_idx[sl] = pidx
-		_s2_reg_idx[sl] = _s2_ctx_place_idx_to_ridx[pidx] if (pidx >= 0 and pidx < _s2_ctx_place_idx_to_ridx.size()) else int(_s2_ctx_place_ridx.get(loc_id, -1))
+		_s2_reg_idx[sl] = (
+			_s2_ctx_place_idx_to_ridx[pidx]
+			if (pidx >= 0 and pidx < _s2_ctx_place_idx_to_ridx.size())
+			else int(_s2_ctx_place_ridx.get(loc_id, -1))
+		)
 	else:
-		_s2_place_idx[sl] = -1; _s2_reg_idx[sl] = -1
-	var fl: int = (S2_FLAG_ALIVE if alive else 0) | (S2_FLAG_IS_PLAYER if is_pl else 0) \
-		| (S2_FLAG_IS_BEAST if is_beast else 0) | (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+		_s2_place_idx[sl] = -1
+		_s2_reg_idx[sl] = -1
+	var fl: int = (
+		(S2_FLAG_ALIVE if alive else 0)
+		| (S2_FLAG_IS_PLAYER if is_pl else 0)
+		| (S2_FLAG_IS_BEAST if is_beast else 0)
+		| (S2_FLAG_IS_CAST if ("cast_key" in p) else 0)
+	)
 	if sid_p != "":
 		var srec_v: Variant = sects_tbl.get(sid_p)
 		if srec_v is Dictionary and _str_field(srec_v as Dictionary, "leader_id") == pid:
@@ -1008,7 +1314,8 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 	var nt_v: Variant = p.get("npc_traits")
 	if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
 		var ti: Vector2i = _s2_parse_traits(nt_v as Dictionary)
-		fl |= ti.x; min_exp = ti.y
+		fl |= ti.x
+		min_exp = ti.y
 	_s2_flags[sl] = fl
 	_s2_min_trait_expire[sl] = min_exp
 	var owner_sl: int = -1
@@ -1028,11 +1335,16 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 		var par_v: Variant = p["parent_id"]
 		if par_v is String and not (par_v as String).is_empty() and (par_v as String) in people_tbl:
 			var psl_v: Variant = pslot.get(par_v)
-			if psl_v != null: par_sl = int(psl_v)
+			if psl_v != null:
+				par_sl = int(psl_v)
 	_s2_parent_slot[sl] = par_sl
-	_s2_lifespan_bonus[sl] = float(p["lifespan_bonus"]) if ("lifespan_bonus" in p and p["lifespan_bonus"] != null) else 0.0
+	_s2_lifespan_bonus[sl] = (
+		float(p["lifespan_bonus"]) if ("lifespan_bonus" in p and p["lifespan_bonus"] != null) else 0.0
+	)
 	var tr_v: Variant = p.get("tie_rows")
-	_s2_tie_cult_pct[sl] = _s2_tie_cult_sum(tr_v as Array) if (tr_v is Array and not (tr_v as Array).is_empty()) else 0.0
+	_s2_tie_cult_pct[sl] = (
+		_s2_tie_cult_sum(tr_v as Array) if (tr_v is Array and not (tr_v as Array).is_empty()) else 0.0
+	)
 	var pv_f: float = float(p["prov"]) if ("prov" in p and p["prov"] != null) else 0.0
 	var sb_f: float = float(p["stone_boost"]) if ("stone_boost" in p and p["stone_boost"] != null) else 0.0
 	_s2_prov_sb_mult[sl] = (1.0 + pv_f) * (1.0 + sb_f)
@@ -1043,12 +1355,25 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 		_s2_bt_fate_realm[sl] = -1 if fr_v == null else int(fr_v)
 		_s2_bt_fate_ok[sl] = 1 if (fd.get("ok") != null and bool(fd["ok"])) else 0
 	else:
-		_s2_bt_fate_realm[sl] = -1; _s2_bt_fate_ok[sl] = 0
-	_s2_authored_fate[sl] = _s2_authored_fate_mask(p, mini(maxi(_s2_ctx_r_count, 5), 15)) if (not is_beast and "fates" in p) else 0
+		_s2_bt_fate_realm[sl] = -1
+		_s2_bt_fate_ok[sl] = 0
+	_s2_authored_fate[sl] = (
+		_s2_authored_fate_mask(p, mini(maxi(_s2_ctx_r_count, 5), 15)) if (not is_beast and "fates" in p) else 0
+	)
 	var score_total: float = 0.0
 	var lc_v: Variant = p.get("linh_can")
 	if lc_v is Dictionary:
-		_s2_n_eff[sl] = _s2_eval_linh_can(lc_v as Dictionary, _s2_ctx_innate_vars, not _s2_ctx_innate_vars.is_empty(), _s2_ctx_pe_sr_from, _s2_ctx_pe_sr_span, _s2_ctx_pe_sr_w, _s2_ctx_pe_sr_pv, _s2_ctx_pe_sr_vm, _s2_ctx_n_cap)
+		_s2_n_eff[sl] = _s2_eval_linh_can(
+			lc_v as Dictionary,
+			_s2_ctx_innate_vars,
+			not _s2_ctx_innate_vars.is_empty(),
+			_s2_ctx_pe_sr_from,
+			_s2_ctx_pe_sr_span,
+			_s2_ctx_pe_sr_w,
+			_s2_ctx_pe_sr_pv,
+			_s2_ctx_pe_sr_vm,
+			_s2_ctx_n_cap
+		)
 		score_total += _s2_tmp_f
 	else:
 		_s2_n_eff[sl] = 0
@@ -1056,19 +1381,34 @@ func _sync_s2_slot(sl: int, cur_pl_id: String, sects_tbl: Dictionary, people_tbl
 		var rank_v: Variant = p.get("sect_rank")
 		if rank_v != null:
 			var rw: Variant = _s2_ctx_pe_sect_rank.get(rank_v if rank_v is String else str(rank_v))
-			if rw != null: score_total += float(rw)
+			if rw != null:
+				score_total += float(rw)
 	if p.get("background") == "rich_family":
 		score_total += _s2_ctx_pe_rich_w
 	var life_mult: float = 1.0
 	var pks_v: Variant = p.get("perks")
 	if pks_v is Array and not (pks_v as Array).is_empty():
-		var life_pct: float = _s2_eval_perks(pks_v as Array, is_beast, _s2_ctx_perk_life_pct, not _s2_ctx_perk_life_pct.is_empty(), _s2_ctx_perk_valid, not _s2_ctx_perk_valid.is_empty(), _s2_ctx_pe_bless_w)
+		var life_pct: float = _s2_eval_perks(
+			pks_v as Array,
+			is_beast,
+			_s2_ctx_perk_life_pct,
+			not _s2_ctx_perk_life_pct.is_empty(),
+			_s2_ctx_perk_valid,
+			not _s2_ctx_perk_valid.is_empty(),
+			_s2_ctx_pe_bless_w
+		)
 		score_total += _s2_tmp_f
-		if life_pct != 0.0: life_mult = maxf(0.0, 1.0 + life_pct / 100.0)
+		if life_pct != 0.0:
+			life_mult = maxf(0.0, 1.0 + life_pct / 100.0)
 	_s2_perk_life_mult[sl] = life_mult
 	_s2_edge_score_base[sl] = score_total
 	var caps_v: Variant = p.get("capabilities")
-	_s2_cap_p_step_add[sl] = _s2_eval_caps(caps_v as Array, _s2_ctx_cap_p_step_add) if (not _s2_ctx_cap_p_step_add.is_empty() and caps_v is Array and not (caps_v as Array).is_empty()) else 0.0
+	_s2_cap_p_step_add[sl] = (
+		_s2_eval_caps(caps_v as Array, _s2_ctx_cap_p_step_add)
+		if (not _s2_ctx_cap_p_step_add.is_empty() and caps_v is Array and not (caps_v as Array).is_empty())
+		else 0.0
+	)
+
 
 func _note_sect_leader_dirty(sid: String, record: Dictionary) -> void:
 	if not _s2_soa_ready:
@@ -1076,13 +1416,23 @@ func _note_sect_leader_dirty(sid: String, record: Dictionary) -> void:
 	var old_v: Variant = _tables.sects.get(sid)
 	if old_v is Dictionary:
 		var old_lid: String = _str_field(old_v as Dictionary, "leader_id")
-		if old_lid != "": mark_s2_dirty(old_lid)
+		if old_lid != "":
+			mark_s2_dirty(old_lid)
 	var new_lid: String = _str_field(record, "leader_id")
-	if new_lid != "": mark_s2_dirty(new_lid)
+	if new_lid != "":
+		mark_s2_dirty(new_lid)
+
 
 ## Stores deferred per-person economy multiplier buffers (`prov` / `stone_boost`) for lazy flushing.
-func set_econ_cache(recs: Array, mult: PackedFloat64Array, prov_max: float, slots: PackedInt32Array = PackedInt32Array()) -> void:
-	_econ_recs = recs; _econ_mult = mult; _econ_slots = slots; _econ_prov_max = prov_max; _econ_dirty = true
+func set_econ_cache(
+	recs: Array, mult: PackedFloat64Array, prov_max: float, slots: PackedInt32Array = PackedInt32Array()
+) -> void:
+	_econ_recs = recs
+	_econ_mult = mult
+	_econ_slots = slots
+	_econ_prov_max = prov_max
+	_econ_dirty = true
+
 
 static func _write_econ_one(p: Dictionary, m: float, pmax: float, one_p_pmax: float, inv_one_p_pmax: float) -> void:
 	if m < 0.0:
@@ -1096,6 +1446,7 @@ static func _write_econ_one(p: Dictionary, m: float, pmax: float, one_p_pmax: fl
 		p["prov"] = pv if pv > 1e-12 else 0.0
 		p["stone_boost"] = 0.0
 
+
 ## Flushes deferred `prov` and `stone_boost` onto a single person record (O(log N) via person slot).
 func flush_econ_for(rid: String) -> void:
 	var n: int = _econ_recs.size()
@@ -1107,7 +1458,8 @@ func flush_econ_for(rid: String) -> void:
 	var sl_v: Variant = _person_slot.get(rid)
 	if sl_v != null and _econ_slots.size() == n:
 		var sl: int = int(sl_v)
-		var lo: int = 0; var hi: int = n - 1
+		var lo: int = 0
+		var hi: int = n - 1
 		while lo <= hi:
 			var mid: int = (lo + hi) >> 1
 			var mv: int = _econ_slots[mid]
@@ -1127,6 +1479,7 @@ func flush_econ_for(rid: String) -> void:
 			_write_econ_one(p, _econ_mult[i], pmax, one_p, inv_p)
 			return
 
+
 ## Flushes all deferred `prov` and `stone_boost` values onto person records and clears the dirty flag.
 func flush_econ_fields() -> void:
 	if not _econ_dirty:
@@ -1138,63 +1491,84 @@ func flush_econ_fields() -> void:
 		_write_econ_one(_econ_recs[i], _econ_mult[i], pmax, one_p, inv_p)
 	_econ_dirty = false
 
+
 ## True when deferred economy multipliers (`_econ_recs` / `_econ_mult`) have not yet been flushed.
 func is_econ_dirty() -> bool:
 	return _econ_dirty
+
 
 ## Clears the deferred economy multiplier dirty flag without flushing `_econ_mult` back to dicts.
 func clear_econ_dirty() -> void:
 	_econ_dirty = false
 
+
 ## Detaches the cached `_econ_mult` buffer (dropping refcount before reusing caller scratch buffers).
 func clear_econ_mult() -> void:
 	_econ_mult = PackedFloat64Array()
+
 
 ## Read-only reference to the deferred economy multiplier record array (zero allocation).
 func econ_recs_view() -> Array:
 	return _econ_recs
 
+
 ## Read-only view of deferred economy multipliers aligned to [method econ_recs_view].
 func econ_mult_view() -> PackedFloat64Array:
 	return _econ_mult
 
+
 ## Read-only view of person slot indices aligned to [method econ_recs_view].
 func econ_slots_view() -> PackedInt32Array:
 	return _econ_slots
+
 
 func _init() -> void:
 	for t in TABLES.keys():
 		_tables[t] = {}
 		_next_id[t] = 1
 
+
 static var _cache_evictor_mutex: Mutex = Mutex.new()
 static var _cache_evictors: Dictionary = {}
 static var _flush_hook_mutex: Mutex = Mutex.new()
 static var _flush_hooks: Dictionary = {}
 
+
 ## Registers a thread-safe pre-serialization flush callback [param fn] under [param key].
 static func register_flush_hook(key: StringName, fn: Callable) -> void:
 	if key == &"" or not fn.is_valid():
 		return
-	_flush_hook_mutex.lock(); _flush_hooks[key] = fn; _flush_hook_mutex.unlock()
+	_flush_hook_mutex.lock()
+	_flush_hooks[key] = fn
+	_flush_hook_mutex.unlock()
+
 
 ## Unregisters a previously registered pre-serialization flush callback [param key].
 static func unregister_flush_hook(key: StringName) -> void:
 	if key == &"":
 		return
-	_flush_hook_mutex.lock(); _flush_hooks.erase(key); _flush_hook_mutex.unlock()
+	_flush_hook_mutex.lock()
+	_flush_hooks.erase(key)
+	_flush_hook_mutex.unlock()
+
 
 ## Registers a thread-safe per-WorldDB cache eviction callback [param fn] under [param key].
 static func register_cache_evictor(key: StringName, fn: Callable) -> void:
 	if key == &"" or not fn.is_valid():
 		return
-	_cache_evictor_mutex.lock(); _cache_evictors[key] = fn; _cache_evictor_mutex.unlock()
+	_cache_evictor_mutex.lock()
+	_cache_evictors[key] = fn
+	_cache_evictor_mutex.unlock()
+
 
 ## Unregisters a previously registered cache evictor [param key].
 static func unregister_cache_evictor(key: StringName) -> void:
 	if key == &"":
 		return
-	_cache_evictor_mutex.lock(); _cache_evictors.erase(key); _cache_evictor_mutex.unlock()
+	_cache_evictor_mutex.lock()
+	_cache_evictors.erase(key)
+	_cache_evictor_mutex.unlock()
+
 
 ## Evicts all registered static per-WorldDB caches keyed by [param db_id].
 static func evict_all_caches(db_id: int) -> void:
@@ -1206,6 +1580,7 @@ static func evict_all_caches(db_id: int) -> void:
 	for fn_v in fns:
 		if fn_v is Callable and (fn_v as Callable).is_valid():
 			(fn_v as Callable).call(db_id)
+
 
 ## Reserves and returns the next canonical record id for [param table] without inserting a stub row.
 func reserve_id(table: String) -> String:
@@ -1221,6 +1596,7 @@ func reserve_id(table: String) -> String:
 	_next_id[table] = nid + 1
 	return rid
 
+
 func _note_write(table: String, rid: String, record: Dictionary) -> void:
 	if table == "people":
 		_note_person(rid, record)
@@ -1231,13 +1607,16 @@ func _note_write(table: String, rid: String, record: Dictionary) -> void:
 			_ix_drop(rid)
 			_ix_set(rid, _str_field(record, "owner_id"))
 		if _lost_on:
-			if bool(record.get("lost", false)): _lost_ix[rid] = true
-			else: _lost_ix.erase(rid)
+			if bool(record.get("lost", false)):
+				_lost_ix[rid] = true
+			else:
+				_lost_ix.erase(rid)
 		if _named_on:
 			_named_drop(rid)
 			_named_set(rid, _str_field(record, "named"))
 	elif table == "ties":
 		_note_tie_write(rid, record)
+
 
 ## Inserts a record, assigning an id unless the record already has one. Returns the id (or "" on invalid table).
 func add(table: String, record: Dictionary) -> String:
@@ -1255,6 +1634,7 @@ func add(table: String, record: Dictionary) -> String:
 	record_added.emit(table, rid)
 	return rid
 
+
 ## Replaces a record (same id). Fails closed if the table is unknown or record lacks a non-empty id.
 func put(table: String, record: Dictionary) -> void:
 	if not TABLES.has(table):
@@ -1268,82 +1648,116 @@ func put(table: String, record: Dictionary) -> void:
 	_note_write(table, rid, record)
 	_tables[table][rid] = record
 
+
 func _note_person(rid: String, record: Dictionary) -> void:
 	if _slots_on:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v == null:
 			var nsl: int = _slot_recs.size()
 			_person_slot[rid] = nsl
-			_slot_recs.append(record); _slot_ids.append(rid); _purse_buf.append(0.0); _purse_dirty.append(0)
-			if _s2_soa_ready: _append_s2_slot(nsl)
+			_slot_recs.append(record)
+			_slot_ids.append(rid)
+			_purse_buf.append(0.0)
+			_purse_dirty.append(0)
+			if _s2_soa_ready:
+				_append_s2_slot(nsl)
 		else:
 			var sl: int = int(sl_v)
-			if _slot_recs[sl] == null: _slots_in_table_order = false
+			if _slot_recs[sl] == null:
+				_slots_in_table_order = false
 			if _s2_soa_ready and sl < _s2_age_dirty.size() and _s2_age_dirty[sl] == 1:
-				if is_same(_slot_recs[sl], record): record["age"] = _s2_age[sl]
+				if is_same(_slot_recs[sl], record):
+					record["age"] = _s2_age[sl]
 				_s2_age_dirty[sl] = 0
-			_slot_recs[sl] = record; _slot_ids[sl] = rid; _purse_dirty[sl] = 0
-			if _s2_soa_ready: mark_s2_dirty_slot(sl)
+			_slot_recs[sl] = record
+			_slot_ids[sl] = rid
+			_purse_dirty[sl] = 0
+			if _s2_soa_ready:
+				mark_s2_dirty_slot(sl)
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
 	var alive: bool = bool(record.get("alive", true))
 	var is_pl: bool = bool(record.get("is_player", false))
 	if _inh_on:
-		if alive: _inh_update_person(rid, record, is_pl)
-		else: _inh_drop_person(rid)
+		if alive:
+			_inh_update_person(rid, record, is_pl)
+		else:
+			_inh_drop_person(rid)
 	if _dead_ix_on:
 		if is_pl:
-			_dead_players[rid] = true; _dead_uncompacted.erase(rid)
+			_dead_players[rid] = true
+			_dead_uncompacted.erase(rid)
 		elif not alive and not bool(record.get("compacted", false)):
 			_dead_uncompacted[rid] = true
 		else:
 			_dead_uncompacted.erase(rid)
 	if _colony_ix_on:
 		_colony_dirty_ids.erase(rid)
-		if alive and _has_colonies(record): _colony_holder_ids[rid] = true
-		else: _colony_holder_ids.erase(rid)
+		if alive and _has_colonies(record):
+			_colony_holder_ids[rid] = true
+		else:
+			_colony_holder_ids.erase(rid)
 	if is_pl and alive:
-		_player_id = rid; _player_id_ok = true
+		_player_id = rid
+		_player_id_ok = true
 	elif _player_id == rid:
 		_player_id = ""
 	if not _living_ok:
 		_living_slots_ok = false
 		return
 	if _living.has(rid):
-		if alive: _living[rid] = record
-		else: _living.erase(rid); _living_slots_ok = false
+		if alive:
+			_living[rid] = record
+		else:
+			_living.erase(rid)
+			_living_slots_ok = false
 	elif _tables.people.has(rid):
-		if alive: _living_ok = false; _living_slots_ok = false
+		if alive:
+			_living_ok = false
+			_living_slots_ok = false
 	elif alive:
 		_living[rid] = record
 		if _living_slots_ok:
-			if _slots_on and _person_slot.has(rid): _living_slots.append(int(_person_slot[rid]))
-			else: _living_slots_ok = false
+			if _slots_on and _person_slot.has(rid):
+				_living_slots.append(int(_person_slot[rid]))
+			else:
+				_living_slots_ok = false
+
 
 ## Removes [param rid] from the live-people index immediately when a record is marked dead in place.
 func mark_dead(rid: String) -> void:
-	sync_age(rid); flush_econ_for(rid)
-	_living.erase(rid); _living_slots_ok = false
+	sync_age(rid)
+	flush_econ_for(rid)
+	_living.erase(rid)
+	_living_slots_ok = false
 	if _s2_soa_ready:
 		var sl_v: Variant = _person_slot.get(rid)
 		if sl_v != null:
 			var sl: int = int(sl_v)
-			if sl >= 0 and sl < _s2_flags.size(): _s2_flags[sl] &= ~S2_FLAG_ALIVE
+			if sl >= 0 and sl < _s2_flags.size():
+				_s2_flags[sl] &= ~S2_FLAG_ALIVE
 			mark_s2_dirty_slot(sl)
-	if _inh_on: _inh_drop_person(rid)
-	if _player_id == rid: _player_id = ""
+	if _inh_on:
+		_inh_drop_person(rid)
+	if _player_id == rid:
+		_player_id = ""
 	if _dead_ix_on:
 		var r: Variant = _tables.people.get(rid, null)
 		if r is Dictionary:
 			var rd: Dictionary = r as Dictionary
-			if bool(rd.get("is_player", false)): _dead_players[rid] = true
-			elif not bool(rd.get("compacted", false)): _dead_uncompacted[rid] = true
+			if bool(rd.get("is_player", false)):
+				_dead_players[rid] = true
+			elif not bool(rd.get("compacted", false)):
+				_dead_uncompacted[rid] = true
 	if _colony_ix_on:
-		_colony_holder_ids.erase(rid); _colony_dirty_ids.erase(rid)
+		_colony_holder_ids.erase(rid)
+		_colony_dirty_ids.erase(rid)
+
 
 static func _has_colonies(rec: Dictionary) -> bool:
 	var cols_v: Variant = rec.get("insect_colonies", null)
 	return cols_v is Array and not (cols_v as Array).is_empty()
+
 
 ## Updates the lazy living colony-holder index for person [param pid].
 func note_colony_holder(pid: String, has_colonies: bool) -> void:
@@ -1356,16 +1770,19 @@ func note_colony_holder(pid: String, has_colonies: bool) -> void:
 	else:
 		_colony_holder_ids.erase(pid)
 
+
 ## Returns living person records with non-empty `insect_colonies` in O(k + dirty).
 func living_colony_holders() -> Array:
 	var people_tbl: Dictionary = _tables.people
 	if not _colony_ix_on:
-		_colony_holder_ids = {}; _colony_dirty_ids = {}
+		_colony_holder_ids = {}
+		_colony_dirty_ids = {}
 		for raw_p in living_raw():
 			var p: Dictionary = raw_p as Dictionary
 			if "insect_colonies" in p and _has_colonies(p) and (p.get("alive") == null or bool(p["alive"])):
 				var pid: String = _str_field(p, "id")
-				if pid != "": _colony_holder_ids[pid] = true
+				if pid != "":
+					_colony_holder_ids[pid] = true
 		_colony_ix_on = true
 	elif not _colony_dirty_ids.is_empty():
 		for raw_pid in _colony_dirty_ids:
@@ -1391,36 +1808,45 @@ func living_colony_holders() -> Array:
 		_colony_holder_ids.erase(pid)
 	return out
 
+
 ## Ensures the lazy dead-uncompacted and player-life indexes are built.
 func ensure_dead_index() -> void:
 	if _dead_ix_on:
 		return
-	_dead_uncompacted = {}; _dead_players = {}
+	_dead_uncompacted = {}
+	_dead_players = {}
 	var people_tbl: Dictionary = _tables.people
 	for key in people_tbl:
 		var r: Variant = people_tbl[key]
 		if not (r is Dictionary):
 			continue
 		var rd: Dictionary = r as Dictionary
-		if bool(rd.get("is_player", false)): _dead_players[str(key)] = true
-		elif not bool(rd.get("alive", true)) and not bool(rd.get("compacted", false)): _dead_uncompacted[str(key)] = true
+		if bool(rd.get("is_player", false)):
+			_dead_players[str(key)] = true
+		elif not bool(rd.get("alive", true)) and not bool(rd.get("compacted", false)):
+			_dead_uncompacted[str(key)] = true
 	_dead_ix_on = true
+
 
 ## True when the lazy dead-uncompacted and dead-player index has been built.
 func is_dead_index_ready() -> bool:
 	return _dead_ix_on
 
+
 ## Read-only reference to the uncompacted dead NPC id set `{pid: true}` (zero allocation).
 func dead_uncompacted_view() -> Dictionary:
 	return _dead_uncompacted
+
 
 ## Removes stale/non-compactable entry [param pid] from `_dead_uncompacted`.
 func erase_dead_uncompacted(pid: String) -> void:
 	_dead_uncompacted.erase(pid)
 
+
 ## Read-only reference to the recorded player-life id set `{pid: true}` (zero allocation).
 func dead_players_view() -> Dictionary:
 	return _dead_players
+
 
 ## Returns the id of the living player record in O(1), or "".
 func player_id() -> String:
@@ -1428,20 +1854,30 @@ func player_id() -> String:
 		_player_id = ""
 		for key in _tables.people:
 			var r: Variant = _tables.people[key]
-			if r is Dictionary and bool((r as Dictionary).get("is_player", false)) and bool((r as Dictionary).get("alive", true)):
+			if (
+				r is Dictionary
+				and bool((r as Dictionary).get("is_player", false))
+				and bool((r as Dictionary).get("alive", true))
+			):
 				_player_id = str(key)
 				break
 		_player_id_ok = true
 	elif _player_id != "":
 		var pr: Variant = _tables.people.get(_player_id, null)
-		if not (pr is Dictionary) or not bool((pr as Dictionary).get("is_player", false)) or not bool((pr as Dictionary).get("alive", true)):
+		if (
+			not (pr is Dictionary)
+			or not bool((pr as Dictionary).get("is_player", false))
+			or not bool((pr as Dictionary).get("alive", true))
+		):
 			_player_id = ""
 	return _player_id
+
 
 ## Fast C++ snapshot of the living index values without per-entry GDScript overhead.
 func living_raw() -> Array:
 	if not _living_ok:
-		_living = {}; _player_id = ""
+		_living = {}
+		_player_id = ""
 		for key in _tables.people:
 			var r: Variant = _tables.people[key]
 			if r is Dictionary and bool((r as Dictionary).get("alive", true)):
@@ -1449,8 +1885,11 @@ func living_raw() -> Array:
 				_living[skey] = r
 				if _player_id == "" and bool((r as Dictionary).get("is_player", false)):
 					_player_id = skey
-		_living_ok = true; _player_id_ok = true; _living_slots_ok = false
+		_living_ok = true
+		_player_id_ok = true
+		_living_slots_ok = false
 	return _living.values()
+
 
 ## The living people in the people table's insertion order (fresh Array each call).
 func living() -> Array:
@@ -1464,30 +1903,37 @@ func living() -> Array:
 		return vals
 	for rid in dead:
 		_living.erase(rid)
-		if _s2_soa_ready: mark_s2_dirty(str(rid))
+		if _s2_soa_ready:
+			mark_s2_dirty(str(rid))
 	_living_slots_ok = false
 	return _living.values()
+
 
 ## True when the `_living` index (`{pid: rec}`) is currently valid without requiring a rebuild.
 func is_living_index_ready() -> bool:
 	return _living_ok
 
+
 ## Read-only reference to the `{id: rec}` living people map (zero allocation).
 func living_table_view() -> Dictionary:
 	return _living
 
+
 ## Number of entries currently tracked in `_living` (zero allocation).
 func living_count() -> int:
 	return _living.size()
+
 
 ## Read-only reference to the raw backing Dictionary for [param table], or `{}` if unknown.
 func table_view(table: String) -> Dictionary:
 	var tbl: Variant = _tables.get(table)
 	return tbl as Dictionary if tbl is Dictionary else {}
 
+
 ## Returns the next sequential id counter currently stored for [param table] without incrementing it.
 func next_id_of(table: String) -> int:
 	return int(_next_id.get(table, 0))
+
 
 func _fetch_record(table: String, record_id: String, mark_dirty: bool) -> Dictionary:
 	var tbl: Variant = _tables.get(table)
@@ -1501,23 +1947,29 @@ func _fetch_record(table: String, record_id: String, mark_dirty: bool) -> Dictio
 					var sl_v: Variant = _person_slot.get(record_id)
 					if sl_v != null:
 						var sl: int = int(sl_v)
-						if _any_age_dirty: sync_age_slot(sl)
-						if mark_dirty and _s2_soa_ready: mark_s2_dirty_slot(sl)
+						if _any_age_dirty:
+							sync_age_slot(sl)
+						if mark_dirty and _s2_soa_ready:
+							mark_s2_dirty_slot(sl)
 			return rec as Dictionary
 	return {}
+
 
 ## Record by id, or an empty Dictionary.
 func get_record(table: String, record_id: String) -> Dictionary:
 	return _fetch_record(table, record_id, true)
 
+
 ## Read-only record lookup by id, or an empty Dictionary (flushes deferred age without dirtying SoA/colony).
 func peek_record(table: String, record_id: String) -> Dictionary:
 	return _fetch_record(table, record_id, false)
+
 
 ## True if the table has this id.
 func has_record(table: String, record_id: String) -> bool:
 	var tbl: Variant = _tables.get(table)
 	return tbl is Dictionary and (tbl as Dictionary).has(record_id)
+
 
 ## Finds the table an id belongs to by its prefix ("" if unknown).
 func table_of(record_id: String) -> String:
@@ -1527,34 +1979,43 @@ func table_of(record_id: String) -> String:
 			return t
 	return ""
 
+
 ## Any record by id regardless of table.
 func lookup(record_id: String) -> Dictionary:
 	var t: String = table_of(record_id)
 	return {} if t == "" else get_record(t, record_id)
 
+
 ## All records of a table, in insertion order.
 func all(table: String) -> Array:
-	if table == "people": flush_all_ages()
+	if table == "people":
+		flush_all_ages()
 	var tbl: Variant = _tables.get(table)
 	return (tbl as Dictionary).values() if tbl is Dictionary else []
+
 
 ## Number of records in a table.
 func count(table: String) -> int:
 	var tbl: Variant = _tables.get(table)
 	return (tbl as Dictionary).size() if tbl is Dictionary else 0
 
+
 ## Records for which [param predicate] returns true.
 func find(table: String, predicate: Callable) -> Array:
-	if table == "people": flush_all_ages()
+	if table == "people":
+		flush_all_ages()
 	var out: Array = []
 	for r in _tables.get(table, {}).values():
-		if predicate.call(r): out.append(r)
+		if predicate.call(r):
+			out.append(r)
 	return out
+
 
 ## Case-insensitive name search across a table (matches with or without diacritics stripped).
 func search(table: String, text: String) -> Array:
 	var needle: String = fold(text)
 	return find(table, func(r): return fold(_str_field(r, "name")).contains(needle) or _str_field(r, "id") == text)
+
 
 ## Removes a record (items consumed, etc.). Fails closed on unknown tables.
 func remove(table: String, record_id: String) -> void:
@@ -1562,107 +2023,152 @@ func remove(table: String, record_id: String) -> void:
 		push_error("WorldDB.remove: unknown table %s" % table)
 		return
 	if table == "items":
-		if _ix_on: _ix_drop(record_id); _ord.erase(record_id)
-		if _lost_on: _lost_ix.erase(record_id)
-		if _named_on: _named_drop(record_id)
+		if _ix_on:
+			_ix_drop(record_id)
+			_ord.erase(record_id)
+		if _lost_on:
+			_lost_ix.erase(record_id)
+		if _named_on:
+			_named_drop(record_id)
 	elif table == "sects":
 		if _s2_soa_ready:
 			var old_s: Variant = _tables.sects.get(record_id)
 			if old_s is Dictionary:
 				var old_lid: String = _str_field(old_s as Dictionary, "leader_id")
-				if old_lid != "": mark_s2_dirty(old_lid)
+				if old_lid != "":
+					mark_s2_dirty(old_lid)
 	elif table == "ties":
 		_note_tie_remove(record_id)
 	elif table == "events":
 		_unindex_event(record_id)
 	_tables[table].erase(record_id)
 	if table == "people":
-		_living.erase(record_id); _living_slots_ok = false
+		_living.erase(record_id)
+		_living_slots_ok = false
 		if _slots_on:
 			var sl_v: Variant = _person_slot.get(record_id)
 			if sl_v != null:
 				var sl: int = int(sl_v)
 				_slot_recs[sl] = null
-				if sl < _slot_ids.size(): _slot_ids[sl] = ""
-				if sl < _purse_dirty.size(): _purse_dirty[sl] = 0
+				if sl < _slot_ids.size():
+					_slot_ids[sl] = ""
+				if sl < _purse_dirty.size():
+					_purse_dirty[sl] = 0
 				if _s2_soa_ready and sl < _s2_flags.size():
-					_s2_age_dirty[sl] = 0; _s2_flags[sl] = 0; mark_s2_dirty_slot(sl)
-		if _inh_on: _inh_drop_person(record_id)
-		if _player_id == record_id: _player_id = ""
-		if _dead_ix_on: _dead_uncompacted.erase(record_id); _dead_players.erase(record_id)
-		if _colony_ix_on: _colony_holder_ids.erase(record_id); _colony_dirty_ids.erase(record_id)
-		if _kids_on: _kids_drop(record_id)
+					_s2_age_dirty[sl] = 0
+					_s2_flags[sl] = 0
+					mark_s2_dirty_slot(sl)
+		if _inh_on:
+			_inh_drop_person(record_id)
+		if _player_id == record_id:
+			_player_id = ""
+		if _dead_ix_on:
+			_dead_uncompacted.erase(record_id)
+			_dead_players.erase(record_id)
+		if _colony_ix_on:
+			_colony_holder_ids.erase(record_id)
+			_colony_dirty_ids.erase(record_id)
+		if _kids_on:
+			_kids_drop(record_id)
+
 
 # --- Items ------------------------------------------------------------------------
 
+
 ## Items owned by an entity id, in table order (bounded to at most one rebuild retry).
 func items_of(owner_id: String) -> Array:
-	if not _ix_on: _build_owner_index()
+	if not _ix_on:
+		_build_owner_index()
 	for _attempt in 2:
 		var ids: Array = Dictionary(_owner_ix.get(owner_id, {})).keys()
 		if ids.size() > 1:
 			ids.sort_custom(func(a, b): return int(_ord.get(a, 0)) < int(_ord.get(b, 0)))
-		var out: Array = []; var stale: bool = false; var seen: Dictionary = {}
+		var out: Array = []
+		var stale: bool = false
+		var seen: Dictionary = {}
 		for iid in ids:
 			var sid: String = str(iid)
-			if seen.has(sid): continue
+			if seen.has(sid):
+				continue
 			seen[sid] = true
 			var r: Dictionary = get_record("items", sid)
 			if r.is_empty() or _str_field(r, "owner_id") != owner_id:
-				stale = true; break
+				stale = true
+				break
 			out.append(r)
-		if not stale: return out
-		if _attempt == 0: _build_owner_index()
+		if not stale:
+			return out
+		if _attempt == 0:
+			_build_owner_index()
 	return []
 
+
 func _build_owner_index() -> void:
-	_owner_ix = {}; _item_owner_of = {}; _claim_by_person = {}; _ord = {}; _ord_next = 0
+	_owner_ix = {}
+	_item_owner_of = {}
+	_claim_by_person = {}
+	_ord = {}
+	_ord_next = 0
 	for key in _tables.items:
 		var r: Variant = _tables.items[key]
-		if not (r is Dictionary): continue
+		if not (r is Dictionary):
+			continue
 		var rid: String = str(key)
-		_ord[rid] = _ord_next; _ord_next += 1
+		_ord[rid] = _ord_next
+		_ord_next += 1
 		_ix_set(rid, _str_field(r as Dictionary, "owner_id"))
 	_ix_on = true
 
+
 ## True when [param person_id] owns at least one item in any Claim Box bucket (O(1)).
 func has_claim_items(person_id: String) -> bool:
-	if person_id == "": return false
-	if not _ix_on: _build_owner_index()
+	if person_id == "":
+		return false
+	if not _ix_on:
+		_build_owner_index()
 	return _claim_by_person.has(person_id)
+
 
 ## True when the lazy item owner/order/claim secondary index is built.
 func is_owner_index_ready() -> bool:
 	return _ix_on
 
+
 ## Read-only reference to `_owner_ix` (`{owner_id: {item_id: true}}`, zero allocation).
 func owner_index_view() -> Dictionary:
 	return _owner_ix
+
 
 ## Read-only reference to `_ord` (`{item_id: insertion_order}`, zero allocation).
 func item_order_view() -> Dictionary:
 	return _ord
 
+
 ## Read-only reference to `_claim_by_person` (`{person_id: {claim_owner_key: true}}`).
 func claim_by_person_view() -> Dictionary:
 	return _claim_by_person
+
 
 ## Read-only reference to the `{claim_owner_key: true}` bucket map for [param person_id], or `{}`.
 func claim_buckets_of(person_id: String) -> Dictionary:
 	var buckets: Variant = _claim_by_person.get(person_id)
 	return buckets as Dictionary if buckets is Dictionary else {}
 
+
 ## Sets stored item [param item]'s owner to [param owner_id] and keeps the owner index in step.
 func set_owner(item: Dictionary, owner_id: String) -> void:
 	var iid: String = _str_field(item, "id")
 	if _ix_on and iid != "":
 		_ix_drop(iid)
-		if _tables.items.has(iid): _ix_set(iid, owner_id)
+		if _tables.items.has(iid):
+			_ix_set(iid, owner_id)
 	item["owner_id"] = owner_id
+
 
 func _ix_set(item_id: String, owner: String) -> void:
 	if not _ord.has(item_id):
-		_ord[item_id] = _ord_next; _ord_next += 1
+		_ord[item_id] = _ord_next
+		_ord_next += 1
 	if not _owner_ix.has(owner):
 		_owner_ix[owner] = {}
 		if owner.begins_with("claim:"):
@@ -1671,10 +2177,13 @@ func _ix_set(item_id: String, owner: String) -> void:
 				var cpid: String = owner.substr(lc + 1)
 				if cpid != "":
 					var cb: Variant = _claim_by_person.get(cpid)
-					if cb == null: _claim_by_person[cpid] = {owner: true}
-					else: (cb as Dictionary)[owner] = true
+					if cb == null:
+						_claim_by_person[cpid] = {owner: true}
+					else:
+						(cb as Dictionary)[owner] = true
 	_owner_ix[owner][item_id] = true
 	_item_owner_of[item_id] = owner
+
 
 func _ix_drop(item_id: String) -> void:
 	var prev_owner: String = ""
@@ -1683,7 +2192,8 @@ func _ix_drop(item_id: String) -> void:
 		_item_owner_of.erase(item_id)
 	else:
 		var old: Dictionary = get_record("items", item_id)
-		if old.is_empty(): return
+		if old.is_empty():
+			return
 		prev_owner = _str_field(old, "owner_id")
 	if _owner_ix.has(prev_owner):
 		_owner_ix[prev_owner].erase(item_id)
@@ -1696,55 +2206,76 @@ func _ix_drop(item_id: String) -> void:
 					var cb: Variant = _claim_by_person.get(cpid)
 					if cb is Dictionary:
 						(cb as Dictionary).erase(prev_owner)
-						if (cb as Dictionary).is_empty(): _claim_by_person.erase(cpid)
+						if (cb as Dictionary).is_empty():
+							_claim_by_person.erase(cpid)
+
 
 ## All item records carrying `named == named_id`, read from the lazy named-item index.
 func named_items(named_id: String) -> Array:
-	if named_id == "": return []
-	if not _named_on: _build_named_index()
+	if named_id == "":
+		return []
+	if not _named_on:
+		_build_named_index()
 	var items_tbl: Dictionary = _tables.items
 	for _attempt in 2:
 		var bucket_v: Variant = _named_ix.get(named_id)
-		if not (bucket_v is Dictionary): return []
-		var out: Array = []; var stale: bool = false
-		for raw_iid in (bucket_v as Dictionary):
+		if not (bucket_v is Dictionary):
+			return []
+		var out: Array = []
+		var stale: bool = false
+		for raw_iid in bucket_v as Dictionary:
 			var r: Variant = items_tbl.get(str(raw_iid))
 			if not (r is Dictionary) or _str_field(r as Dictionary, "named") != named_id:
-				stale = true; break
+				stale = true
+				break
 			out.append(r)
-		if not stale: return out
-		if _attempt == 0: _build_named_index()
+		if not stale:
+			return out
+		if _attempt == 0:
+			_build_named_index()
 	return []
+
 
 ## True when at least one stored item record carries `named == named_id` (O(1) via lazy index).
 func has_named_item(named_id: String) -> bool:
-	if named_id == "": return false
-	if not _named_on: _build_named_index()
+	if named_id == "":
+		return false
+	if not _named_on:
+		_build_named_index()
 	var bucket_v: Variant = _named_ix.get(named_id)
-	if not (bucket_v is Dictionary): return false
+	if not (bucket_v is Dictionary):
+		return false
 	var items_tbl: Dictionary = _tables.items
-	for raw_iid in (bucket_v as Dictionary):
+	for raw_iid in bucket_v as Dictionary:
 		var r: Variant = items_tbl.get(str(raw_iid))
 		if r is Dictionary and _str_field(r as Dictionary, "named") == named_id:
 			return true
 	return not named_items(named_id).is_empty()
 
+
 func _build_named_index() -> void:
-	_named_ix = {}; _item_named_of = {}
+	_named_ix = {}
+	_item_named_of = {}
 	var items_tbl: Dictionary = _tables.items
 	for key in items_tbl:
 		var r: Variant = items_tbl[key]
 		if r is Dictionary:
 			var nid: String = _str_field(r as Dictionary, "named")
-			if nid != "": _named_set(str(key), nid)
+			if nid != "":
+				_named_set(str(key), nid)
 	_named_on = true
 
+
 func _named_set(item_id: String, named_id: String) -> void:
-	if named_id == "": return
+	if named_id == "":
+		return
 	var bucket: Variant = _named_ix.get(named_id)
-	if bucket == null: _named_ix[named_id] = {item_id: true}
-	else: (bucket as Dictionary)[item_id] = true
+	if bucket == null:
+		_named_ix[named_id] = {item_id: true}
+	else:
+		(bucket as Dictionary)[item_id] = true
 	_item_named_of[item_id] = named_id
+
 
 func _named_drop(item_id: String) -> void:
 	var prev_named: String = ""
@@ -1753,51 +2284,69 @@ func _named_drop(item_id: String) -> void:
 		_item_named_of.erase(item_id)
 	else:
 		var old: Dictionary = get_record("items", item_id)
-		if old.is_empty(): return
+		if old.is_empty():
+			return
 		prev_named = _str_field(old, "named")
 	if prev_named != "":
 		var bucket: Variant = _named_ix.get(prev_named)
 		if bucket is Dictionary:
 			(bucket as Dictionary).erase(item_id)
-			if (bucket as Dictionary).is_empty(): _named_ix.erase(prev_named)
+			if (bucket as Dictionary).is_empty():
+				_named_ix.erase(prev_named)
+
 
 ## Returns the lazy persistent inheritance index `{by_master, by_sect}` maintained in O(1).
 func inheritance_index(living_list: Variant = null) -> Dictionary:
 	if not _inh_on:
-		_inh_by_master = {}; _inh_by_sect = {}; _inh_master_of = {}; _inh_sect_of = {}; _inh_m_pos = {}; _inh_s_pos = {}
+		_inh_by_master = {}
+		_inh_by_sect = {}
+		_inh_master_of = {}
+		_inh_sect_of = {}
+		_inh_m_pos = {}
+		_inh_s_pos = {}
 		var src: Array = living_list as Array if living_list is Array else living_raw()
 		for raw_p in src:
 			if raw_p is Dictionary and bool((raw_p as Dictionary).get("alive", true)):
 				var p: Dictionary = raw_p as Dictionary
 				var rid: String = _str_field(p, "id")
-				if rid != "": _inh_update_person(rid, p, bool(p.get("is_player", false)))
+				if rid != "":
+					_inh_update_person(rid, p, bool(p.get("is_player", false)))
 		_inh_on = true
 	return {"by_master": _inh_by_master, "by_sect": _inh_by_sect}
+
 
 ## True when the lazy inheritance index (`_inh_by_master`, `_inh_by_sect`) has been built.
 func is_inheritance_index_ready() -> bool:
 	return _inh_on
 
+
 ## Read-only reference to `_inh_by_sect` (`{sect_id: Array[person_rec]}`, zero allocation).
 func inheritance_by_sect_view() -> Dictionary:
 	return _inh_by_sect
 
+
 ## Updates the lazy inheritance sect bucket for [param rec] after an in-place `sect_id` change.
 func note_inh_sect(rec: Dictionary) -> void:
-	if rec.is_empty(): return
+	if rec.is_empty():
+		return
 	var rid: String = _str_field(rec, "id")
-	if rid != "" and _s2_soa_ready: mark_s2_dirty(rid)
+	if rid != "" and _s2_soa_ready:
+		mark_s2_dirty(rid)
 	if _inh_on and rid != "" and bool(rec.get("alive", true)):
 		_inh_update_person(rid, rec, bool(rec.get("is_player", false)))
 
-static func _inh_set_bucket(by_map: Dictionary, key_of: Dictionary, pos_map: Dictionary, rid: String, rec: Dictionary, new_key: String) -> void:
+
+static func _inh_set_bucket(
+	by_map: Dictionary, key_of: Dictionary, pos_map: Dictionary, rid: String, rec: Dictionary, new_key: String
+) -> void:
 	var old_v: Variant = key_of.get(rid)
 	var old_key: String = str(old_v) if old_v != null else ""
 	if old_key == new_key:
 		if new_key != "" and pos_map.has(rid):
 			var arr_same: Array = by_map[new_key]
 			var pos_same: int = int(pos_map[rid])
-			if pos_same >= 0 and pos_same < arr_same.size(): arr_same[pos_same] = rec
+			if pos_same >= 0 and pos_same < arr_same.size():
+				arr_same[pos_same] = rec
 		return
 	if old_key != "":
 		var old_arr_v: Variant = by_map.get(old_key)
@@ -1811,46 +2360,65 @@ static func _inh_set_bucket(by_map: Dictionary, key_of: Dictionary, pos_map: Dic
 					old_arr[pos] = moved
 					pos_map[_str_field(moved, "id")] = pos
 				old_arr.pop_back()
-				if old_arr.is_empty(): by_map.erase(old_key)
-		key_of.erase(rid); pos_map.erase(rid)
+				if old_arr.is_empty():
+					by_map.erase(old_key)
+		key_of.erase(rid)
+		pos_map.erase(rid)
 	if new_key != "":
 		var arr_v: Variant = by_map.get(new_key)
 		var arr: Array = arr_v as Array if arr_v is Array else []
-		if not (arr_v is Array): by_map[new_key] = arr
+		if not (arr_v is Array):
+			by_map[new_key] = arr
 		pos_map[rid] = arr.size()
 		arr.append(rec)
 		key_of[rid] = new_key
+
 
 func _inh_update_person(rid: String, rec: Dictionary, is_pl: bool) -> void:
 	_inh_set_bucket(_inh_by_master, _inh_master_of, _inh_m_pos, rid, rec, _str_field(rec, "master_id"))
 	var new_sid: String = "" if (is_pl or bool(rec.get("is_beast", false))) else _str_field(rec, "sect_id")
 	_inh_set_bucket(_inh_by_sect, _inh_sect_of, _inh_s_pos, rid, rec, new_sid)
 
+
 func _inh_drop_person(rid: String) -> void:
-	if _inh_master_of.has(rid): _inh_set_bucket(_inh_by_master, _inh_master_of, _inh_m_pos, rid, {}, "")
-	if _inh_sect_of.has(rid): _inh_set_bucket(_inh_by_sect, _inh_sect_of, _inh_s_pos, rid, {}, "")
+	if _inh_master_of.has(rid):
+		_inh_set_bucket(_inh_by_master, _inh_master_of, _inh_m_pos, rid, {}, "")
+	if _inh_sect_of.has(rid):
+		_inh_set_bucket(_inh_by_sect, _inh_sect_of, _inh_s_pos, rid, {}, "")
+
 
 ## Marks [param item] as Lost (or not Lost) and keeps the lazy Lost-item index in step.
 func mark_lost(item: Dictionary, is_lost: bool = true) -> void:
 	var iid: String = _str_field(item, "id")
 	if is_lost:
 		item["lost"] = true
-		if _lost_on and iid != "" and _tables.items.has(iid): _lost_ix[iid] = true
+		if _lost_on and iid != "" and _tables.items.has(iid):
+			_lost_ix[iid] = true
 	else:
-		item.erase("lost"); item.erase("lost_since")
-		if _lost_on and iid != "": _lost_ix.erase(iid)
+		item.erase("lost")
+		item.erase("lost_since")
+		if _lost_on and iid != "":
+			_lost_ix.erase(iid)
+
 
 ## All currently Lost item records (`lost == true`), read from the lazy Lost-item index.
 func lost_items() -> Array:
-	if not _lost_on: _build_lost_index()
-	var out: Array = []; var stale: Array = []; var items_tbl: Dictionary = _tables.items
+	if not _lost_on:
+		_build_lost_index()
+	var out: Array = []
+	var stale: Array = []
+	var items_tbl: Dictionary = _tables.items
 	for raw_id in _lost_ix:
 		var iid: String = str(raw_id)
 		var r: Variant = items_tbl.get(iid, null)
-		if r is Dictionary and bool((r as Dictionary).get("lost", false)): out.append(r)
-		else: stale.append(iid)
-	for iid in stale: _lost_ix.erase(iid)
+		if r is Dictionary and bool((r as Dictionary).get("lost", false)):
+			out.append(r)
+		else:
+			stale.append(iid)
+	for iid in stale:
+		_lost_ix.erase(iid)
 	return out
+
 
 func _build_lost_index() -> void:
 	_lost_ix = {}
@@ -1861,17 +2429,22 @@ func _build_lost_index() -> void:
 			_lost_ix[key if key is String else str(key)] = true
 	_lost_on = true
 
+
 ## True when the lazy lost-items index (`_lost_ix`) has been built.
 func is_lost_index_ready() -> bool:
 	return _lost_on
 
+
 ## Sets an item's owner (transfer). Returns false if the item is missing.
 func give_item(item_id: String, owner_id: String) -> bool:
 	var item: Dictionary = get_record("items", item_id)
-	if item.is_empty(): return false
+	if item.is_empty():
+		return false
 	set_owner(item, owner_id)
-	if table_of(owner_id) != "places": mark_lost(item, false)
+	if table_of(owner_id) != "places":
+		mark_lost(item, false)
 	return true
+
 
 ## Moves a dead person's items to killer, heir, or Lost at [param place_id]; clears `equipped`.
 func items_on_death(person_id: String, place_id: String, killer_id: String = "", heir_id: String = "") -> Array:
@@ -1885,8 +2458,10 @@ func items_on_death(person_id: String, place_id: String, killer_id: String = "",
 		moved.append(_str_field(item, "id"))
 	var person: Dictionary = get_record("people", person_id)
 	if not person.is_empty():
-		person["equipped"] = []; person["equip_slots"] = {}
+		person["equipped"] = []
+		person["equip_slots"] = {}
 	return moved
+
 
 ## Releases every surviving Spirit Beast listed under a dying NPC's `beasts` array back to the wilds.
 func release_npc_beasts(dead_npc: Dictionary) -> void:
@@ -1899,58 +2474,78 @@ func release_npc_beasts(dead_npc: Dictionary) -> void:
 		var brec: Dictionary = get_record("people", bid)
 		if not brec.is_empty() and _str_field(brec, "owner_id") == pid_s:
 			sync_purse(bid)
-			brec["owner_id"] = ""; brec["is_natal"] = false; brec["bond_years"] = 0.0
+			brec["owner_id"] = ""
+			brec["is_natal"] = false
+			brec["bond_years"] = 0.0
 			put("people", brec)
 	dead_npc["beasts"] = []
 
+
 # --- Ties -------------------------------------------------------------------------
+
 
 ## NPC Relationships: the tie records person [param person_id] is part of, in record-id order.
 func ties_of(person_id: String) -> Array:
-	if not _tie_on: _build_tie_index()
+	if not _tie_on:
+		_build_tie_index()
 	var ids: Array = Dictionary(_tie_ix.get(person_id, {})).keys()
 	if ids.size() > 1:
-		ids.sort_custom(func(x, y):
-			var sx: String = str(x); var sy: String = str(y)
-			var nx: int = int(sx.substr(1)) if sx.length() > 1 and sx.substr(1).is_valid_int() else 0
-			var ny: int = int(sy.substr(1)) if sy.length() > 1 and sy.substr(1).is_valid_int() else 0
-			return nx < ny if nx != ny else sx < sy)
+		ids.sort_custom(
+			func(x, y):
+				var sx: String = str(x)
+				var sy: String = str(y)
+				var nx: int = int(sx.substr(1)) if sx.length() > 1 and sx.substr(1).is_valid_int() else 0
+				var ny: int = int(sy.substr(1)) if sy.length() > 1 and sy.substr(1).is_valid_int() else 0
+				return nx < ny if nx != ny else sx < sy
+		)
 	var out: Array = []
 	for rid in ids:
 		var rec: Dictionary = get_record("ties", str(rid))
-		if not rec.is_empty(): out.append(rec)
+		if not rec.is_empty():
+			out.append(rec)
 	return out
+
 
 ## True when the lazy ties index (`_tie_ix`, `_tie_pair`, `_tie_hook`) has been built.
 func is_tie_index_ready() -> bool:
 	return _tie_on
 
+
 ## Read-only reference to `_tie_ix` (`{person_id: {tie_id: true}}`, zero allocation).
 func tie_index_view() -> Dictionary:
 	return _tie_ix
 
+
 func _ties_from_map(person_id: String, src: Dictionary) -> Array:
-	if not _tie_on: _build_tie_index()
+	if not _tie_on:
+		_build_tie_index()
 	var bucket: Variant = _tie_ix.get(person_id, null)
-	if bucket == null: return []
+	if bucket == null:
+		return []
 	var out: Array = []
-	for rid in (bucket as Dictionary):
+	for rid in bucket as Dictionary:
 		var rec: Variant = src.get(rid, null)
-		if rec is Dictionary: out.append(rec)
+		if rec is Dictionary:
+			out.append(rec)
 	return out
+
 
 ## [method ties_of] in no set order (faster for order-independent passes).
 func ties_of_any(person_id: String) -> Array:
 	return _ties_from_map(person_id, _tables.ties)
 
+
 ## Hook ties (`su_do` or `dao_lu`) involving [param person_id] in no set order.
 func hook_ties_of(person_id: String) -> Array:
 	return _ties_from_map(person_id, _tie_hook)
 
+
 ## The living people whose parent is [param parent_id].
 func children_of(parent_id: String) -> Array:
-	if not _kids_on: _build_kids_index()
-	var out: Array = []; var people_tbl: Dictionary = _tables.people
+	if not _kids_on:
+		_build_kids_index()
+	var out: Array = []
+	var people_tbl: Dictionary = _tables.people
 	for k in _kids_ix.get(parent_id, []):
 		var cid: String = str(k)
 		var p_v: Variant = people_tbl.get(cid)
@@ -1958,105 +2553,150 @@ func children_of(parent_id: String) -> Array:
 			out.append(cid)
 	return out
 
+
 ## True when the lazy children index (`_kids_ix`) has been built.
 func is_kids_index_ready() -> bool:
 	return _kids_on
+
 
 ## Read-only reference to `_kids_ix` (`{parent_id: Array[child_id]}`, zero allocation).
 func kids_index_view() -> Dictionary:
 	return _kids_ix
 
+
 ## Families.link: [param child_id] is now [param parent_id]'s child.
 func note_child(parent_id: String, child_id: String) -> void:
-	if child_id == "": return
-	if _s2_soa_ready: mark_s2_dirty(child_id)
-	if _kids_on: _kids_set(child_id, parent_id)
+	if child_id == "":
+		return
+	if _s2_soa_ready:
+		mark_s2_dirty(child_id)
+	if _kids_on:
+		_kids_set(child_id, parent_id)
+
 
 func _build_kids_index() -> void:
-	_kids_ix = {}; _parent_of = {}
+	_kids_ix = {}
+	_parent_of = {}
 	for key in _tables.get("people", {}):
 		var p: Variant = _tables.people[key]
-		if not (p is Dictionary): continue
+		if not (p is Dictionary):
+			continue
 		var par: String = _str_field(p as Dictionary, "parent_id")
 		if par != "":
 			var cid: String = str(key)
-			if not _kids_ix.has(par): _kids_ix[par] = []
-			_kids_ix[par].append(cid); _parent_of[cid] = par
+			if not _kids_ix.has(par):
+				_kids_ix[par] = []
+			_kids_ix[par].append(cid)
+			_parent_of[cid] = par
 	_kids_on = true
+
 
 func _kids_set(child_id: String, parent_id: String) -> void:
 	if _parent_of.has(child_id) and str(_parent_of[child_id]) != parent_id:
 		_kids_drop(child_id)
 	if parent_id != "":
-		if not _kids_ix.has(parent_id): _kids_ix[parent_id] = []
-		if not Array(_kids_ix[parent_id]).has(child_id): _kids_ix[parent_id].append(child_id)
+		if not _kids_ix.has(parent_id):
+			_kids_ix[parent_id] = []
+		if not Array(_kids_ix[parent_id]).has(child_id):
+			_kids_ix[parent_id].append(child_id)
 		_parent_of[child_id] = parent_id
 
+
 func _kids_drop(child_id: String) -> void:
-	if not _parent_of.has(child_id): return
+	if not _parent_of.has(child_id):
+		return
 	var old_parent: String = str(_parent_of[child_id])
 	_parent_of.erase(child_id)
 	if _kids_ix.has(old_parent):
 		var bucket: Array = _kids_ix[old_parent]
 		bucket.erase(child_id)
-		if bucket.is_empty(): _kids_ix.erase(old_parent)
+		if bucket.is_empty():
+			_kids_ix.erase(old_parent)
+
 
 ## Spring S11 upkeep: removes dead/missing child ids from `_kids_ix` / `_parent_of` and drops empty buckets.
 func sweep_dead_kids_index() -> int:
-	if not _kids_on or _kids_ix.is_empty(): return 0
-	var people_tbl: Dictionary = _tables.people; var drop_parents: Array = []
+	if not _kids_on or _kids_ix.is_empty():
+		return 0
+	var people_tbl: Dictionary = _tables.people
+	var drop_parents: Array = []
 	for raw_par in _kids_ix:
-		var kept: Array = []; var changed: bool = false
+		var kept: Array = []
+		var changed: bool = false
 		for raw_cid in _kids_ix[raw_par]:
 			var cid: String = str(raw_cid)
 			var crec: Variant = people_tbl.get(cid, null)
-			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)): kept.append(cid)
-			else: changed = true; _parent_of.erase(cid)
-		if kept.is_empty(): drop_parents.append(raw_par)
-		elif changed: _kids_ix[raw_par] = kept
-	for raw_par in drop_parents: _kids_ix.erase(raw_par)
+			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
+				kept.append(cid)
+			else:
+				changed = true
+				_parent_of.erase(cid)
+		if kept.is_empty():
+			drop_parents.append(raw_par)
+		elif changed:
+			_kids_ix[raw_par] = kept
+	for raw_par in drop_parents:
+		_kids_ix.erase(raw_par)
 	return drop_parents.size()
+
 
 ## The tie record between [param a] and [param b], or an empty Dictionary.
 func tie_between(a: String, b: String) -> Dictionary:
-	if not _tie_on: _build_tie_index()
+	if not _tie_on:
+		_build_tie_index()
 	var rid: String = str(_tie_pair.get(tie_key(a, b), ""))
 	return {} if rid == "" else get_record("ties", rid)
 
+
 ## The hook index: tie records holding sư đồ or đạo lữ.
 func hook_ties() -> Array:
-	if not _tie_on: _build_tie_index()
+	if not _tie_on:
+		_build_tie_index()
 	return _tie_hook.values()
+
 
 ## The pair key of a tie record: the two ids, the lower first.
 static func tie_key(a: String, b: String) -> String:
 	return "%s|%s" % ([a, b] if a < b else [b, a])
 
+
 ## Marks [param pid]'s master and đạo lữ rows for an incremental hook recompute.
 func mark_hook_dirty(pid: String) -> void:
-	if pid != "": _hook_dirty[pid] = true
+	if pid != "":
+		_hook_dirty[pid] = true
+
 
 ## Returns people marked since the last call and clears the marks.
 func take_hook_dirty() -> Array:
-	var out: Array = _hook_dirty.keys(); _hook_dirty = {}
+	var out: Array = _hook_dirty.keys()
+	_hook_dirty = {}
 	return out
+
 
 static func _is_hook_tie(r: Dictionary) -> bool:
 	var pin: Variant = r.get("pin", null)
 	return pin is Dictionary and ((pin as Dictionary).has("su_do") or (pin as Dictionary).has("dao_lu"))
 
+
 func _mark_hook_endpoints(a: String, b: String) -> void:
-	if a != "": _hook_dirty[a] = true
-	if b != "": _hook_dirty[b] = true
+	if a != "":
+		_hook_dirty[a] = true
+	if b != "":
+		_hook_dirty[b] = true
+
 
 func _su_do_disciple(record: Dictionary) -> PackedStringArray:
 	var pin_v: Variant = record.get("pin", null)
-	if not (pin_v is Dictionary) or not (pin_v as Dictionary).has("su_do"): return PackedStringArray()
+	if not (pin_v is Dictionary) or not (pin_v as Dictionary).has("su_do"):
+		return PackedStringArray()
 	var mid_s: String = str((pin_v as Dictionary)["su_do"])
-	if mid_s == "": return PackedStringArray()
-	var ta: String = _str_field(record, "a"); var tb: String = _str_field(record, "b")
+	if mid_s == "":
+		return PackedStringArray()
+	var ta: String = _str_field(record, "a")
+	var tb: String = _str_field(record, "b")
 	var disc_id: String = tb if ta == mid_s else (ta if tb == mid_s else "")
 	return PackedStringArray([mid_s, disc_id]) if disc_id != "" else PackedStringArray()
+
 
 func _note_tie_write(rid: String, record: Dictionary) -> void:
 	if _inh_on:
@@ -2066,18 +2706,24 @@ func _note_tie_write(rid: String, record: Dictionary) -> void:
 			if drec is Dictionary and bool((drec as Dictionary).get("alive", true)):
 				_inh_set_bucket(_inh_by_master, _inh_master_of, _inh_m_pos, sd[1], drec as Dictionary, sd[0])
 	if _tie_on:
-		_tie_drop(rid, true); _tie_set(rid, record, true)
+		_tie_drop(rid, true)
+		_tie_set(rid, record, true)
 		return
 	if _tie_meta.has(rid):
 		var prev: Array = _tie_meta[rid]
-		if bool(prev[2]): _mark_hook_endpoints(str(prev[0]), str(prev[1]))
+		if bool(prev[2]):
+			_mark_hook_endpoints(str(prev[0]), str(prev[1]))
 	else:
 		var old: Dictionary = get_record("ties", rid)
-		if not old.is_empty() and _is_hook_tie(old): _mark_hook_endpoints(_str_field(old, "a"), _str_field(old, "b"))
-	var a: String = _str_field(record, "a"); var b: String = _str_field(record, "b")
+		if not old.is_empty() and _is_hook_tie(old):
+			_mark_hook_endpoints(_str_field(old, "a"), _str_field(old, "b"))
+	var a: String = _str_field(record, "a")
+	var b: String = _str_field(record, "b")
 	var is_hook: bool = _is_hook_tie(record)
-	if is_hook: _mark_hook_endpoints(a, b)
+	if is_hook:
+		_mark_hook_endpoints(a, b)
 	_tie_meta[rid] = [a, b, is_hook]
+
 
 func _note_tie_remove(rid: String) -> void:
 	if _inh_on:
@@ -2087,60 +2733,100 @@ func _note_tie_remove(rid: String) -> void:
 			if sd.size() == 2 and str(_inh_master_of.get(sd[1], "")) == sd[0]:
 				_inh_set_bucket(_inh_by_master, _inh_master_of, _inh_m_pos, sd[1], {}, "")
 	if _tie_on:
-		_tie_drop(rid, true); return
+		_tie_drop(rid, true)
+		return
 	if _tie_meta.has(rid):
 		var prev: Array = _tie_meta[rid]
-		if bool(prev[2]): _mark_hook_endpoints(str(prev[0]), str(prev[1]))
-		_tie_meta.erase(rid); return
+		if bool(prev[2]):
+			_mark_hook_endpoints(str(prev[0]), str(prev[1]))
+		_tie_meta.erase(rid)
+		return
 	var old: Dictionary = get_record("ties", rid)
-	if not old.is_empty() and _is_hook_tie(old): _mark_hook_endpoints(_str_field(old, "a"), _str_field(old, "b"))
+	if not old.is_empty() and _is_hook_tie(old):
+		_mark_hook_endpoints(_str_field(old, "a"), _str_field(old, "b"))
+
 
 func _build_tie_index() -> void:
-	_tie_ix = {}; _tie_pair = {}; _tie_hook = {}; _tie_meta = {}
+	_tie_ix = {}
+	_tie_pair = {}
+	_tie_hook = {}
+	_tie_meta = {}
 	for key in _tables.ties:
 		var r: Variant = _tables.ties[key]
-		if r is Dictionary: _tie_set(str(key), r as Dictionary, false)
+		if r is Dictionary:
+			_tie_set(str(key), r as Dictionary, false)
 	_tie_on = true
 
+
 func _tie_set(rid: String, r: Dictionary, mark_dirty: bool = true) -> void:
-	var a: String = _str_field(r, "a"); var b: String = _str_field(r, "b")
+	var a: String = _str_field(r, "a")
+	var b: String = _str_field(r, "b")
 	for pid in [a, b]:
-		if pid == "": continue
-		if not _tie_ix.has(pid): _tie_ix[pid] = {}
+		if pid == "":
+			continue
+		if not _tie_ix.has(pid):
+			_tie_ix[pid] = {}
 		_tie_ix[pid][rid] = true
-	if a != "" or b != "": _tie_pair[tie_key(a, b)] = rid
+	if a != "" or b != "":
+		_tie_pair[tie_key(a, b)] = rid
 	var is_hook: bool = _is_hook_tie(r)
 	if is_hook:
 		_tie_hook[rid] = r
-		if mark_dirty: _mark_hook_endpoints(a, b)
+		if mark_dirty:
+			_mark_hook_endpoints(a, b)
 	_tie_meta[rid] = [a, b, is_hook]
 
+
 func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
-	var oa: String = ""; var ob: String = ""; var was_hook: bool = false
+	var oa: String = ""
+	var ob: String = ""
+	var was_hook: bool = false
 	if _tie_meta.has(rid):
 		var prev: Array = _tie_meta[rid]
-		oa = str(prev[0]); ob = str(prev[1]); was_hook = bool(prev[2])
+		oa = str(prev[0])
+		ob = str(prev[1])
+		was_hook = bool(prev[2])
 		_tie_meta.erase(rid)
 	else:
 		var old: Dictionary = get_record("ties", rid)
-		if old.is_empty(): return
-		oa = _str_field(old, "a"); ob = _str_field(old, "b"); was_hook = _tie_hook.has(rid)
+		if old.is_empty():
+			return
+		oa = _str_field(old, "a")
+		ob = _str_field(old, "b")
+		was_hook = _tie_hook.has(rid)
 	for pid in [oa, ob]:
 		if pid != "" and _tie_ix.has(pid):
 			_tie_ix[pid].erase(rid)
-			if Dictionary(_tie_ix[pid]).is_empty(): _tie_ix.erase(pid)
+			if Dictionary(_tie_ix[pid]).is_empty():
+				_tie_ix.erase(pid)
 	if oa != "" or ob != "":
 		var pk: String = tie_key(oa, ob)
-		if str(_tie_pair.get(pk, "")) == rid: _tie_pair.erase(pk)
-	if was_hook and mark_dirty: _mark_hook_endpoints(oa, ob)
+		if str(_tie_pair.get(pk, "")) == rid:
+			_tie_pair.erase(pk)
+	if was_hook and mark_dirty:
+		_mark_hook_endpoints(oa, ob)
 	_tie_hook.erase(rid)
+
 
 # --- Events -----------------------------------------------------------------------
 
+
 ## Appends a history/story event and indexes it by every unique non-empty participant, place and item.
-func log_event(year: int, season: int, type: String, text: String, people: Array, places: Array, items: Array, data: Dictionary = {}) -> String:
+func log_event(
+	year: int,
+	season: int,
+	type: String,
+	text: String,
+	people: Array,
+	places: Array,
+	items: Array,
+	data: Dictionary = {}
+) -> String:
 	var rec := {
-		"year": year, "season": season, "type": type, "text": text,
+		"year": year,
+		"season": season,
+		"type": type,
+		"text": text,
 		"people": [] if people.is_empty() else people.duplicate(true),
 		"places": [] if places.is_empty() else places.duplicate(true),
 		"items": [] if items.is_empty() else items.duplicate(true),
@@ -2151,37 +2837,48 @@ func log_event(year: int, season: int, type: String, text: String, people: Array
 	event_logged.emit(eid)
 	return eid
 
+
 ## True when at least one stored event mentions [param entity_id] (O(1), zero allocations).
 func has_events(entity_id: String) -> bool:
 	var bucket: Variant = _event_index.get(entity_id, null)
 	return bucket is Array and not (bucket as Array).is_empty()
 
+
 ## Read-only reference to `_event_index` (`{entity_id: Array[event_id]}`, zero allocation).
 func event_index_view() -> Dictionary:
 	return _event_index
+
 
 ## Events mentioning an entity, oldest first.
 func events_of(entity_id: String) -> Array:
 	var out: Array = []
 	for eid in _event_index.get(entity_id, []):
 		var e: Dictionary = get_record("events", str(eid))
-		if not e.is_empty(): out.append(e)
+		if not e.is_empty():
+			out.append(e)
 	return out
+
 
 ## The most recent [param n] events overall.
 func recent_events(n: int) -> Array:
 	var all_events: Array = all("events")
 	return all_events.slice(maxi(0, all_events.size() - n))
 
+
 ## Removes matching event records and cleans all tombstones from `_event_index`. Returns pruned count.
 func prune_events(event_ids: Array) -> int:
-	if event_ids.is_empty(): return 0
+	if event_ids.is_empty():
+		return 0
 	var events_tbl: Dictionary = _tables.events
-	var pruned_set: Dictionary = {}; var affected_entities: Dictionary = {}; var pruned_count: int = 0
+	var pruned_set: Dictionary = {}
+	var affected_entities: Dictionary = {}
+	var pruned_count: int = 0
 	for raw_id in event_ids:
-		if raw_id == null: continue
+		if raw_id == null:
+			continue
 		var eid: String = str(raw_id)
-		if eid == "" or pruned_set.has(eid) or not events_tbl.has(eid): continue
+		if eid == "" or pruned_set.has(eid) or not events_tbl.has(eid):
+			continue
 		var ev: Variant = events_tbl[eid]
 		if ev is Dictionary:
 			for field in ["people", "places", "items"]:
@@ -2190,32 +2887,47 @@ func prune_events(event_ids: Array) -> int:
 					for r in refs:
 						if r != null:
 							var ref_s: String = str(r)
-							if ref_s != "": affected_entities[ref_s] = true
-		events_tbl.erase(eid); pruned_set[eid] = true; pruned_count += 1
-	if pruned_count == 0: return 0
+							if ref_s != "":
+								affected_entities[ref_s] = true
+		events_tbl.erase(eid)
+		pruned_set[eid] = true
+		pruned_count += 1
+	if pruned_count == 0:
+		return 0
 	for ent_id in affected_entities:
-		if not _event_index.has(ent_id): continue
+		if not _event_index.has(ent_id):
+			continue
 		var kept: Array = []
 		for raw_eid in _event_index[ent_id]:
 			var bid: String = str(raw_eid)
-			if not pruned_set.has(bid) and events_tbl.has(bid): kept.append(bid)
-		if kept.is_empty(): _event_index.erase(ent_id)
-		else: _event_index[ent_id] = kept
+			if not pruned_set.has(bid) and events_tbl.has(bid):
+				kept.append(bid)
+		if kept.is_empty():
+			_event_index.erase(ent_id)
+		else:
+			_event_index[ent_id] = kept
 	return pruned_count
+
 
 # --- Serialization ----------------------------------------------------------------
 
+
 ## Whole database as a JSON-safe Dictionary (`copy_tables = false` avoids peak RAM duplication on disk save).
 func to_dict(copy_tables: bool = true) -> Dictionary:
-	flush_econ_fields(); flush_all_purses(); flush_all_ages(); Provinces.flush_values(self)
+	flush_econ_fields()
+	flush_all_purses()
+	flush_all_ages()
+	Provinces.flush_values(self)
 	_flush_hook_mutex.lock()
 	var flush_fns: Array = _flush_hooks.values()
 	_flush_hook_mutex.unlock()
 	for fn_v in flush_fns:
-		if fn_v is Callable and (fn_v as Callable).is_valid(): (fn_v as Callable).call(self)
+		if fn_v is Callable and (fn_v as Callable).is_valid():
+			(fn_v as Callable).call(self)
 	if not copy_tables:
 		return {"tables": _tables, "next_id": _next_id}
 	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
+
 
 ## Restores from [method to_dict] output, validates records unless [param skip_validation], and rebuilds indexes.
 static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: bool = false) -> WorldDB:
@@ -2227,11 +2939,13 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 		var raw_tables: Dictionary = raw_tables_v
 		for t in TABLES.keys():
 			if not raw_tables.has(t):
-				db._tables[t] = {}; continue
+				db._tables[t] = {}
+				continue
 			var raw_tbl_v: Variant = raw_tables[t]
 			if not (raw_tbl_v is Dictionary):
 				push_error("WorldDB.from_dict: table '%s' must be a Dictionary" % t)
-				db._tables[t] = {}; continue
+				db._tables[t] = {}
+				continue
 			var raw_tbl: Dictionary = raw_tbl_v
 			var has_invalid_rec: bool = false
 			if not skip_validation:
@@ -2260,34 +2974,62 @@ static func from_dict(d: Dictionary, copy_tables: bool = true, skip_validation: 
 			db._tie_meta[str(key)] = [_str_field(td, "a"), _str_field(td, "b"), true]
 	for key in db._tables.events:
 		var ev: Variant = db._tables.events[key]
-		if not (ev is Dictionary): continue
+		if not (ev is Dictionary):
+			continue
 		var ed: Dictionary = ev
-		db._index_event_refs(str(key), ed.get("people", []) if ed.get("people", null) is Array else [],
+		db._index_event_refs(
+			str(key),
+			ed.get("people", []) if ed.get("people", null) is Array else [],
 			ed.get("places", []) if ed.get("places", null) is Array else [],
-			ed.get("items", []) if ed.get("items", null) is Array else [])
+			ed.get("items", []) if ed.get("items", null) is Array else []
+		)
 	for key in db._tables.auctions:
-		if db._tables.auctions[key] is Dictionary: _normalize_auction_record(db._tables.auctions[key] as Dictionary)
+		if db._tables.auctions[key] is Dictionary:
+			_normalize_auction_record(db._tables.auctions[key] as Dictionary)
 	for key in db._tables.great_projects:
-		if db._tables.great_projects[key] is Dictionary: _normalize_great_project_record(db._tables.great_projects[key] as Dictionary, str(key))
+		if db._tables.great_projects[key] is Dictionary:
+			_normalize_great_project_record(db._tables.great_projects[key] as Dictionary, str(key))
 	for key in db._tables.people:
 		if db._tables.people[key] is Dictionary:
 			var person: Dictionary = db._tables.people[key] as Dictionary
-			_normalize_person_gp_fields(person); _normalize_person_int_fields(person)
+			_normalize_person_gp_fields(person)
+			_normalize_person_int_fields(person)
 	return db
 
+
 const _GREAT_PROJECT_INT_FIELDS: Array[String] = [
-	"continent_id", "stage", "refinement", "damaged_stage", "target_cost",
-	"pool_lt", "player_pledged_stage", "seasons_left", "unpaid_seasons", "completed_year",
+	"continent_id",
+	"stage",
+	"refinement",
+	"damaged_stage",
+	"target_cost",
+	"pool_lt",
+	"player_pledged_stage",
+	"seasons_left",
+	"unpaid_seasons",
+	"completed_year",
 ]
 const _AUCTION_INT_FIELDS: Array[String] = [
-	"fire_season", "announce_season", "settled_season", "reserve", "reserved_listing_fee", "hammer",
-	"v_appraised", "listing_fee", "year", "season",
+	"fire_season",
+	"announce_season",
+	"settled_season",
+	"reserve",
+	"reserved_listing_fee",
+	"hammer",
+	"v_appraised",
+	"listing_fee",
+	"year",
+	"season",
 ]
 
+
 static func _coerce_int(v: Variant, fallback: int) -> int:
-	if typeof(v) in [TYPE_INT, TYPE_FLOAT]: return int(v)
-	if v is String and (v as String).is_valid_int(): return (v as String).to_int()
+	if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+		return int(v)
+	if v is String and (v as String).is_valid_int():
+		return (v as String).to_int()
 	return fallback
+
 
 static func _coerce_int_dict(raw_v: Variant, clamp_zero: bool) -> Dictionary:
 	var out: Dictionary = {}
@@ -2299,32 +3041,42 @@ static func _coerce_int_dict(raw_v: Variant, clamp_zero: bool) -> Dictionary:
 				out[ks] = maxi(0, int(val)) if clamp_zero else int(val)
 	return out
 
+
 static func _coerce_float_arr_to_int(arr: Array) -> void:
 	for i in range(arr.size()):
-		if typeof(arr[i]) == TYPE_FLOAT: arr[i] = int(arr[i])
+		if typeof(arr[i]) == TYPE_FLOAT:
+			arr[i] = int(arr[i])
+
 
 static func _normalize_great_project_record(rec: Dictionary, table_key: String) -> void:
 	var pid: String = str(rec.get("place_id", rec.get("id", table_key)))
-	rec["id"] = pid; rec["place_id"] = pid
+	rec["id"] = pid
+	rec["place_id"] = pid
 	for k in _GREAT_PROJECT_INT_FIELDS:
 		if rec.has(k):
 			var v: Variant = rec[k]
-			if typeof(v) in [TYPE_INT, TYPE_FLOAT]: rec[k] = int(v)
-			elif v is String and (v as String).is_valid_int(): rec[k] = (v as String).to_int()
+			if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+				rec[k] = int(v)
+			elif v is String and (v as String).is_valid_int():
+				rec[k] = (v as String).to_int()
 		else:
 			rec[k] = -1 if k == "continent_id" else 0
 	var clean_patrons: Dictionary = {}
 	var raw_patrons: Variant = rec.get("patron_ids", null)
 	if raw_patrons is Dictionary:
 		for pk in (raw_patrons as Dictionary).keys():
-			if bool((raw_patrons as Dictionary)[pk]): clean_patrons[str(pk)] = true
+			if bool((raw_patrons as Dictionary)[pk]):
+				clean_patrons[str(pk)] = true
 	rec["patron_ids"] = clean_patrons
 	rec["pledges_total"] = _coerce_int_dict(rec.get("pledges_total", null), true)
 	for opt_k in ["pending_npc_alloc", "pending_upkeep"]:
 		if rec.has(opt_k):
 			var oi: int = _coerce_int(rec[opt_k], 0)
-			if oi == 0: rec.erase(opt_k)
-			else: rec[opt_k] = oi
+			if oi == 0:
+				rec.erase(opt_k)
+			else:
+				rec[opt_k] = oi
+
 
 static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 	var is_living_player: bool = bool(rec.get("is_player", false)) and bool(rec.get("alive", true))
@@ -2335,8 +3087,11 @@ static func _normalize_person_gp_fields(rec: Dictionary) -> void:
 	rec["gp_st_raw_used"] = _coerce_int_dict(rec.get("gp_st_raw_used", null), true)
 	if rec.has("gp_access_toggles"):
 		var clean_t: Dictionary = _coerce_int_dict(rec.get("gp_access_toggles", null), false)
-		if clean_t.is_empty(): rec.erase("gp_access_toggles")
-		else: rec["gp_access_toggles"] = clean_t
+		if clean_t.is_empty():
+			rec.erase("gp_access_toggles")
+		else:
+			rec["gp_access_toggles"] = clean_t
+
 
 static func _normalize_person_int_fields(rec: Dictionary) -> void:
 	for k in ["capabilities", "tree_nodes"]:
@@ -2345,73 +3100,99 @@ static func _normalize_person_int_fields(rec: Dictionary) -> void:
 	if rec.has("way_nodes_open") and rec["way_nodes_open"] is Dictionary:
 		var wno_d: Dictionary = rec["way_nodes_open"] as Dictionary
 		for wk in wno_d.keys():
-			if wno_d[wk] is Array: _coerce_float_arr_to_int(wno_d[wk] as Array)
+			if wno_d[wk] is Array:
+				_coerce_float_arr_to_int(wno_d[wk] as Array)
+
 
 static func _coerce_num_fields(d: Dictionary, fields: Array[String]) -> void:
 	for k in fields:
 		if d.has(k) and typeof(d[k]) in [TYPE_INT, TYPE_FLOAT]:
 			d[k] = int(d[k])
 
+
 static func _normalize_auction_record(rec: Dictionary) -> void:
 	_coerce_num_fields(rec, _AUCTION_INT_FIELDS)
 	var lots_v: Variant = rec.get("lots", null)
 	if lots_v is Array:
-		for raw_lot in (lots_v as Array):
-			if raw_lot is Dictionary: _coerce_num_fields(raw_lot as Dictionary, _AUCTION_INT_FIELDS)
+		for raw_lot in lots_v as Array:
+			if raw_lot is Dictionary:
+				_coerce_num_fields(raw_lot as Dictionary, _AUCTION_INT_FIELDS)
+
 
 func _index_event_refs(event_id: String, people: Array, places: Array, items: Array) -> void:
-	if event_id == "": return
+	if event_id == "":
+		return
 	var seen: Dictionary = {}
 	for arr in [people, places, items]:
 		for raw_ref in arr:
-			if raw_ref == null: continue
+			if raw_ref == null:
+				continue
 			var ref: String = str(raw_ref)
-			if ref == "" or seen.has(ref): continue
+			if ref == "" or seen.has(ref):
+				continue
 			seen[ref] = true
 			_index_event(ref, event_id)
 
+
 func _index_event(entity_id: String, event_id: String) -> void:
-	if entity_id == "" or event_id == "": return
-	if not _event_index.has(entity_id): _event_index[entity_id] = []
+	if entity_id == "" or event_id == "":
+		return
+	if not _event_index.has(entity_id):
+		_event_index[entity_id] = []
 	var bucket: Array = _event_index[entity_id]
-	if bucket.is_empty() or str(bucket[bucket.size() - 1]) != event_id: bucket.append(event_id)
+	if bucket.is_empty() or str(bucket[bucket.size() - 1]) != event_id:
+		bucket.append(event_id)
+
 
 func _unindex_event(event_id: String) -> void:
 	var ev: Dictionary = get_record("events", event_id)
-	if ev.is_empty(): return
+	if ev.is_empty():
+		return
 	var seen: Dictionary = {}
 	for field in ["people", "places", "items"]:
 		var refs: Variant = ev.get(field, null)
-		if not (refs is Array): continue
+		if not (refs is Array):
+			continue
 		for raw_ref in refs:
-			if raw_ref == null: continue
+			if raw_ref == null:
+				continue
 			var ref: String = str(raw_ref)
-			if ref == "" or seen.has(ref): continue
+			if ref == "" or seen.has(ref):
+				continue
 			seen[ref] = true
 			if _event_index.has(ref):
 				var bucket: Array = _event_index[ref]
 				bucket.erase(event_id)
-				if bucket.is_empty(): _event_index.erase(ref)
+				if bucket.is_empty():
+					_event_index.erase(ref)
+
 
 func _bump_next_id(table: String, rid: String) -> void:
 	var pref: String = str(TABLES.get(table, ""))
-	if pref == "" or not rid.begins_with(pref): return
+	if pref == "" or not rid.begins_with(pref):
+		return
 	var suffix: String = rid.substr(pref.length())
 	if _is_canonical_id_num(suffix):
 		var n: int = suffix.to_int()
-		if n >= int(_next_id.get(table, 1)): _next_id[table] = n + 1
+		if n >= int(_next_id.get(table, 1)):
+			_next_id[table] = n + 1
+
 
 static func _is_canonical_id_num(s: String) -> bool:
 	var n: int = s.length()
-	if n == 0 or n > 15 or (n > 1 and s.unicode_at(0) == 48): return false
+	if n == 0 or n > 15 or (n > 1 and s.unicode_at(0) == 48):
+		return false
 	for i in n:
 		var c: int = s.unicode_at(i)
-		if c < 48 or c > 57: return false
+		if c < 48 or c > 57:
+			return false
 	return true
+
 
 static func _str_field(d: Dictionary, key: String) -> String:
 	var v: Variant = d.get(key, null)
 	return "" if v == null else str(v)
+
 
 ## Lower-case text with Vietnamese diacritics removed, for forgiving search.
 static func fold(text: String) -> String:

@@ -29,7 +29,9 @@ static func _elem_q(lc: LinhCan, es: String, unowned: float) -> float:
 
 ## Formula A's land match of [param c] on ground with [param qi] ({shares, variants}); 1.0 when qi is empty.
 ## Pass [param db] and [param place_id] to include Layer-2 Great Project element share push (`linh_mach_cu`).
-static func land_match(c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> Breakdown:
+static func land_match(
+	c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = ""
+) -> Breakdown:
 	var b := Breakdown.new("Land match")
 	if qi.is_empty() or not qi.has("shares"):
 		b.base("No land qi here", 1.0)
@@ -68,7 +70,9 @@ static func land_match(c: Character, gd: GameData, qi: Dictionary, db: WorldDB =
 
 ## Numeric fast path for Formula A + B land match of [param c] on ground with [param qi] (zero Breakdown or string
 ## allocations; exact float parity with [method land_match].total).
-static func land_match_total(c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> float:
+static func land_match_total(
+	c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = ""
+) -> float:
 	if qi.is_empty() or not qi.has("shares"):
 		return 1.0
 	var cfg: Dictionary = gd.file(DATA_FILE).get("match", {})
@@ -124,16 +128,24 @@ static func prepare_match_context(c: Character, gd: GameData) -> Dictionary:
 			mus.append(float(mu[e]))
 			q_by_el[es] = q
 	return {
-		"k": float(cfg.get("match_gain", 1.0)), "floor_v": float(cfg.get("match_land_min", 0.8)),
-		"unowned": unowned, "cs3": float(cfg.get("share_cap_l3", 80)),
-		"mcap3": float(cfg.get("match_cap_l3", 0.3)), "stack_min": float(cfg.get("match_stack_min", 0.8)),
-		"elems": elems, "qs": qs, "mus": mus, "q_by_el": q_by_el,
+		"k": float(cfg.get("match_gain", 1.0)),
+		"floor_v": float(cfg.get("match_land_min", 0.8)),
+		"unowned": unowned,
+		"cs3": float(cfg.get("share_cap_l3", 80)),
+		"mcap3": float(cfg.get("match_cap_l3", 0.3)),
+		"stack_min": float(cfg.get("match_stack_min", 0.8)),
+		"elems": elems,
+		"qs": qs,
+		"mus": mus,
+		"q_by_el": q_by_el,
 	}
 
 
 ## Batch fast path for [method land_match_total] using a precomputed [method prepare_match_context] dictionary.
 ## Pass [param db] and [param place_id] to include Layer-2 Great Project element share push (`linh_mach_cu`).
-static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = "") -> float:
+static func land_match_total_ctx(
+	ctx: Dictionary, c: Character, gd: GameData, qi: Dictionary, db: WorldDB = null, place_id: String = ""
+) -> float:
 	if qi.is_empty() or not qi.has("shares"):
 		return 1.0
 	var shares: Dictionary = qi.get("shares", {})
@@ -178,12 +190,26 @@ static func land_match_total_ctx(ctx: Dictionary, c: Character, gd: GameData, qi
 ## 2026-11-24: D_cap removed) except on settled ground (a settlement, not a sect seat), settled_density_cap. {total, lines}.
 ## Pass [param db] and [param place_id] to include Great Project `tu_linh_dai_tran` (`ΔD2u` + `settled_density_cap` lift)
 ## and `linh_mach_cu` (`ΔD2p`).
-static func stacked_density(gd: GameData, c: Character, qi: Dictionary, d4: float, density_bonus: float, l1u_arrays: float = 0.0, power_pct: float = 0.0, db: WorldDB = null, place_id: String = "") -> Dictionary:
+static func stacked_density(
+	gd: GameData,
+	c: Character,
+	qi: Dictionary,
+	d4: float,
+	density_bonus: float,
+	l1u_arrays: float = 0.0,
+	power_pct: float = 0.0,
+	db: WorldDB = null,
+	place_id: String = ""
+) -> Dictionary:
 	var lines: Array = []
 	var l3: float = layer3_density(gd, qi) if not qi.is_empty() else 0.0
 	var grade: int = int(qi.get("residences", {}).get(c.id if c != null else "", {}).get("grade", 0))
 	var has_gp: bool = db != null and place_id != "" and db.count(GreatProjects.TABLE) > 0
-	var w: Dictionary = MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id) if (not qi.is_empty() or has_gp) else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
+	var w: Dictionary = (
+		MapWorks.density(gd, qi, c, grade, l1u_arrays, power_pct, db, place_id)
+		if (not qi.is_empty() or has_gp)
+		else {"l2": 0.0, "l1": l1u_arrays, "lines": []}
+	)
 	var cap: float = INF
 	var cap_lift: float = 0.0
 	var cap_lift_label: String = ""

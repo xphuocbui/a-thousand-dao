@@ -14,15 +14,19 @@ const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal action_requested(kind: String, action: String, args: Array)
 ## A window asked to update a presentation setting (e.g. spirit_stone_format).
@@ -50,8 +54,8 @@ var widths: Dictionary = {}
 ## The width share for kinds not in [member widths] (ui_windows.json panel_share).
 var default_share: float = 0.33
 
-var _windows: Dictionary = {}   # kind -> GameWindow
-var _history: Array = []        # [{kind, subject, section}]
+var _windows: Dictionary = {}  # kind -> GameWindow
+var _history: Array = []  # [{kind, subject, section}]
 var _at: int = -1
 var _opener: Control = null
 var _back := Button.new()
@@ -59,6 +63,7 @@ var _fwd := Button.new()
 var _title := Label.new()
 var _close := Button.new()
 var _holder := MarginContainer.new()
+
 
 func _init() -> void:
 	visible = false
@@ -90,10 +95,12 @@ func _init() -> void:
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_holder)
 
+
 ## Styles header chrome icon buttons (<, >, ×) as uniform carved rosewood and antique-brass buttons in all states,
 ## including disabled, so history arrows match the close button instead of fading into pale rectangles on parchment.
 static func _style_chrome_button(b: Button) -> void:
 	_UI.style_chrome_btn(b)
+
 
 ## Adds window [param w] under its kind.
 func register(w: GameWindow) -> void:
@@ -111,9 +118,13 @@ func register(w: GameWindow) -> void:
 	if w.has_signal("setting_changed"):
 		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
 	if w.has_signal("preferred_width_changed"):
-		w.connect("preferred_width_changed", func():
-			if visible and current() == w:
-				_apply_window_width(w))
+		w.connect(
+			"preferred_width_changed",
+			func():
+				if visible and current() == w:
+					_apply_window_width(w)
+		)
+
 
 ## Injects [param l] onto this host and every registered [GameWindow].
 func set_loc(l: Loc) -> void:
@@ -123,6 +134,7 @@ func set_loc(l: Loc) -> void:
 		if w != null:
 			w.loc = l
 	_refresh_chrome_locale()
+
 
 ## Refreshes host chrome and the mounted window in place on [signal Loc.locale_changed]
 ## without emitting [signal shown] or incrementing onboarding open counters.
@@ -149,10 +161,12 @@ func refresh_locale() -> void:
 			w.refresh_locale()
 		sync_title()
 
+
 func _refresh_chrome_locale() -> void:
 	_UI.ctl(_back, {"a11y": _t("ui.menu.back"), "tip": _t("ui.host.back_alt")})
 	_UI.ctl(_fwd, {"a11y": _t("ui.host.forward"), "tip": _t("ui.host.forward_alt")})
 	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
+
 
 ## Refreshes the frame title from the currently shown window (e.g. after switching a sub-tab).
 func sync_title() -> void:
@@ -162,13 +176,16 @@ func sync_title() -> void:
 	_title.text = w.window_title(w.view)
 	accessibility_name = _title.text
 
+
 ## True when the host has a window of [param kind].
 func has_kind(kind: String) -> bool:
 	return _windows.has(kind)
 
+
 ## The window of [param kind] (null when none).
 func window(kind: String) -> GameWindow:
 	return _windows.get(kind)
+
 
 ## Opens window [param kind] about [param subject], scrolled to [param section]; [param opener] gets focus back on
 ## close (kept from the first open while the host stays open). Returns false when it could not be read.
@@ -197,6 +214,7 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 		(_windows[kind] as GameWindow).focus_later(f)
 	return true
 
+
 ## Opens window [param kind] with a prepared view dictionary [param v] (for display-only screenshot fixtures).
 func open_view(kind: String, v: Dictionary, section: String = "", opener: Control = null) -> bool:
 	if not _windows.has(kind) or v.is_empty():
@@ -221,6 +239,7 @@ func open_view(kind: String, v: Dictionary, section: String = "", opener: Contro
 	shown.emit(kind, "")
 	return true
 
+
 ## Re-reads and rebuilds the current window in place (after a job); keeps its scroll position.
 func refresh() -> void:
 	if not visible or _at < 0:
@@ -231,6 +250,7 @@ func refresh() -> void:
 	if _show(str(e.kind), str(e.subject), "", true):
 		_restore_scroll.call_deferred(w, y)
 
+
 ## Steps back in the history.
 func back() -> void:
 	if _at > 0:
@@ -239,6 +259,7 @@ func back() -> void:
 		_at -= 1
 		_step()
 
+
 ## Steps forward in the history.
 func forward() -> void:
 	if _at < _history.size() - 1:
@@ -246,6 +267,7 @@ func forward() -> void:
 		navigating_away.emit(str(prev_e.kind), str(prev_e.subject))
 		_at += 1
 		_step()
+
 
 ## Closes the host and returns focus to the opener.
 func close_panel() -> void:
@@ -256,6 +278,7 @@ func close_panel() -> void:
 		_opener.grab_focus()
 	_opener = null
 	closed.emit()
+
 
 ## Clears navigation history, opener focus target, and all cached window views on Load / New Game.
 func reset_session() -> void:
@@ -275,27 +298,33 @@ func reset_session() -> void:
 	if was_open:
 		closed.emit()
 
+
 ## The shown window's kind ("" when closed).
 func current_kind() -> String:
 	return str(_history[_at].kind) if visible and _at >= 0 else ""
+
 
 ## The shown window (null when closed).
 func current() -> GameWindow:
 	return _windows.get(current_kind())
 
+
 ## The history as [{kind, subject, section}] and the current index (for tests).
 func history() -> Dictionary:
 	return {"entries": _history.duplicate(true), "at": _at}
 
+
 ## True when [param c] is the host or inside it.
 func owns(c: Control) -> bool:
 	return c != null and (c == self or is_ancestor_of(c))
+
 
 ## Shows [param lines] in the current window's reply strip.
 func show_reply(lines: Array) -> void:
 	var w: GameWindow = current()
 	if w != null:
 		w.show_reply(lines)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not (event is InputEventKey or event is InputEventMouseButton) or not event.is_pressed():
@@ -321,6 +350,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		get_viewport().set_input_as_handled()
 
+
 func _step() -> void:
 	var e: Dictionary = _history[_at]
 	if not _show(str(e.kind), str(e.subject), str(e.section)):
@@ -338,6 +368,7 @@ func _step() -> void:
 	if f != null:
 		current().focus_later(f)
 
+
 func _show(kind: String, subject: String, section: String, is_refresh: bool = false) -> bool:
 	var v: Dictionary = reader.call(kind, subject)
 	if v.is_empty():
@@ -354,11 +385,13 @@ func _show(kind: String, subject: String, section: String, is_refresh: bool = fa
 	shown.emit(kind, subject)
 	return true
 
+
 ## Recomputes [member anchor_right] for the active window (called on viewport resize or when a side wing toggles).
 func sync_width() -> void:
 	var w: GameWindow = current()
 	if w != null:
 		_apply_window_width(w)
+
 
 func _apply_window_width(w: GameWindow) -> void:
 	if w == null:
@@ -386,9 +419,11 @@ func _apply_window_width(w: GameWindow) -> void:
 		if w.is_inside_tree():
 			w.call_deferred("sync_exterior_chrome")
 
+
 func _sync_arrows() -> void:
 	_back.disabled = _at <= 0
 	_fwd.disabled = _at >= _history.size() - 1
+
 
 func _restore_scroll(w: GameWindow, y: int) -> void:
 	if is_instance_valid(w) and is_instance_valid(w.scroll):

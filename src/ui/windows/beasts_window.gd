@@ -63,8 +63,8 @@ var _selected_beast_id: String = ""
 var _selected_colony_id: String = ""
 var _editing_nickname_for: String = ""
 var _nickname_input: LineEdit = null
-var _armed_confirm: Dictionary = {}     # {key, action, args, title, text, commit_label, spends_season}
-var _cull_chooser_for: String = ""      # colony_id with open Cull inline chooser
+var _armed_confirm: Dictionary = {}  # {key, action, args, title, text, commit_label, spends_season}
+var _cull_chooser_for: String = ""  # colony_id with open Cull inline chooser
 var _cull_keep_count: int = 1
 var _busy: bool = false
 var _busy_since_ms: int = -1
@@ -73,7 +73,7 @@ var _busy_banner: PanelContainer = null
 var _refusal_text: String = ""
 var _refusal_until_ms: int = 0
 var _refusal_banner: PanelContainer = null
-var _local_modal: PanelContainer = null # fallback Z7 Natal Decision modal when no external Z7 host handles it
+var _local_modal: PanelContainer = null  # fallback Z7 Natal Decision modal when no external Z7 host handles it
 var _local_modal_spec: Dictionary = {}
 var _local_modal_opener: Control = null
 var _first_focus_ctl: Control = null
@@ -82,6 +82,7 @@ var _family_portrait_paths: Dictionary = {}
 var _insect_icon_paths: Dictionary = {}
 var _art_catalogues_loaded: bool = false
 
+
 func _init() -> void:
 	super._init()
 	name = "BeastsWindow"
@@ -89,9 +90,11 @@ func _init() -> void:
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
 
+
 ## Window kind identifier for WindowHost routing (`"beasts"`).
 func kind() -> String:
 	return "beasts"
+
 
 ## Refreshes localized companion headers, tabs, and rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -102,9 +105,11 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Localized title for the Companions (Spirit Beasts & Spirit Insects) window.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.fight.companions") if is_compact_layout() else _t("ui.beasts.companions_spirit_beasts_spirit_insects")
+
 
 ## True when compact single-column vertical fold (`<= 1500 px`, e.g. 1280×720) is active.
 func is_compact_layout() -> bool:
@@ -116,21 +121,26 @@ func is_compact_layout() -> bool:
 	var thresh: float = float(cfg.get("compact_width", COMPACT_WIDTH))
 	return vw > 0.0 and vw <= thresh
 
+
 ## True when Reduced Motion is active via setting OR Godot 4.7.1 tri-state OS query (`== 1`).
 func is_reduced_motion() -> bool:
 	return _UI.is_reduced_motion(reduced_motion, os_reduce_animation_probe)
+
 
 ## Central motion duration resolver: returns 0.0 under Reduced Motion.
 func motion_duration(normal_sec: float) -> float:
 	return 0.0 if is_reduced_motion() else maxf(0.0, normal_sec)
 
+
 ## Current active tab key ("beasts" | "insects").
 func current_tab() -> String:
 	return _tab
 
+
 ## Last `_build()` execution duration in milliseconds (for performance assertions).
 func last_build_ms() -> float:
 	return float(_last_build_usec) / 1000.0
+
 
 ## Switches active tab ("beasts" | "insects"), clearing inline confirm/chooser state.
 func set_tab(tab_key: String) -> void:
@@ -143,6 +153,7 @@ func set_tab(tab_key: String) -> void:
 	_editing_nickname_for = ""
 	_rebuild_in_place()
 	tab_selected.emit(_tab)
+
 
 ## Selects a specific companion (`target_kind`: "beast" | "colony") and switches to its tab.
 func select_companion(target_kind: String, target_id: String) -> void:
@@ -157,6 +168,7 @@ func select_companion(target_kind: String, target_id: String) -> void:
 	_editing_nickname_for = ""
 	_rebuild_in_place()
 
+
 ## Marks the window busy while an off-thread BackgroundCall runs. Shows `"The world turns…"` after 300 ms.
 func set_busy(on: bool, elapsed_ms_override: int = -1) -> void:
 	_busy = on
@@ -166,13 +178,25 @@ func set_busy(on: bool, elapsed_ms_override: int = -1) -> void:
 	else:
 		if _busy_since_ms < 0:
 			_busy_since_ms = Time.get_ticks_msec()
-		_busy_notice_shown = elapsed_ms_override >= RESOLVE_NOTICE_DELAY_MS if elapsed_ms_override >= 0 else (Time.get_ticks_msec() - _busy_since_ms) >= RESOLVE_NOTICE_DELAY_MS
+		_busy_notice_shown = (
+			elapsed_ms_override >= RESOLVE_NOTICE_DELAY_MS
+			if elapsed_ms_override >= 0
+			else (Time.get_ticks_msec() - _busy_since_ms) >= RESOLVE_NOTICE_DELAY_MS
+		)
 	if not view.is_empty():
 		_rebuild_in_place()
 
+
 ## True while the busy banner `"The world turns…"` is visible (>= 300 ms into a BackgroundCall).
 func shows_busy_notice() -> bool:
-	return _busy and _busy_notice_shown and _busy_banner != null and is_instance_valid(_busy_banner) and _busy_banner.visible
+	return (
+		_busy
+		and _busy_notice_shown
+		and _busy_banner != null
+		and is_instance_valid(_busy_banner)
+		and _busy_banner.visible
+	)
+
 
 ## Shows an action refusal in B4 Reply strip (LIVE_ASSERTIVE) and a 2000 ms Refusal note banner.
 func show_refusal(msg: String) -> void:
@@ -188,13 +212,21 @@ func show_refusal(msg: String) -> void:
 	elif not view.is_empty():
 		_rebuild_in_place()
 
+
 ## Returns the currently open fallback Z7 Natal Decision modal (or null).
 func local_decision_modal() -> PanelContainer:
 	return _local_modal if (_local_modal != null and is_instance_valid(_local_modal) and _local_modal.visible) else null
 
+
 ## True when any inline state (nickname edit, local Natal modal, inline confirm, inline chooser) is active.
 func has_inline_state() -> bool:
-	return _editing_nickname_for != "" or local_decision_modal() != null or not _armed_confirm.is_empty() or _cull_chooser_for != ""
+	return (
+		_editing_nickname_for != ""
+		or local_decision_modal() != null
+		or not _armed_confirm.is_empty()
+		or _cull_chooser_for != ""
+	)
+
 
 ## EscRouter unwind inside BeastsWindow (one step per press):
 ## 1. Active text/IME nickname edit -> blur & revert
@@ -202,7 +234,10 @@ func has_inline_state() -> bool:
 ## 3. Open inline confirm / Cull chooser -> disarm & collapse
 func cancel_inline() -> bool:
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
-	if _editing_nickname_for != "" or (owner_ctl != null and (owner_ctl is LineEdit or owner_ctl is TextEdit) and is_ancestor_of(owner_ctl)):
+	if (
+		_editing_nickname_for != ""
+		or (owner_ctl != null and (owner_ctl is LineEdit or owner_ctl is TextEdit) and is_ancestor_of(owner_ctl))
+	):
 		_editing_nickname_for = ""
 		if owner_ctl != null and owner_ctl is LineEdit:
 			owner_ctl.release_focus()
@@ -220,6 +255,7 @@ func cancel_inline() -> bool:
 		_rebuild_in_place()
 		return true
 	return false
+
 
 ## Clears cross-session companion tab, selection, local modal, inline confirm/cull, and busy state on Load / New Game.
 func reset_session() -> void:
@@ -252,6 +288,7 @@ func reset_session() -> void:
 	_art_catalogues_loaded = false
 	super.reset_session()
 
+
 ## Renders the companions view from [param v], switching to the requested Beasts or Insects tab.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if section == TAB_INSECTS or section == "insects" or section == "colonies":
@@ -273,11 +310,13 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_editing_nickname_for = ""
 	super.show_view(v, section if section != TAB_BEASTS and section != TAB_INSECTS else "", is_locked)
 
+
 ## Returns the initial focus control (active tab button or base default).
 func first_focus() -> Control:
 	if _first_focus_ctl != null and is_instance_valid(_first_focus_ctl):
 		return _first_focus_ctl
 	return super.first_focus()
+
 
 func _process(_delta: float) -> void:
 	if _busy and not _busy_notice_shown and _busy_since_ms >= 0:
@@ -291,10 +330,12 @@ func _process(_delta: float) -> void:
 		if _refusal_banner != null and is_instance_valid(_refusal_banner):
 			_refusal_banner.visible = false
 
+
 func _gui_input(event: InputEvent) -> void:
 	# Right-click inside BeastsWindow is an explicit safe no-op (prevents accidental toggles/dismissals).
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -308,12 +349,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	super._unhandled_input(event)
 
+
 func _rebuild_in_place() -> void:
 	var y: int = scroll.scroll_vertical
 	var sy: int = _side_scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred(&"scroll_vertical", y)
 	_side_scroll.set_deferred(&"scroll_vertical", sy)
+
 
 func _build() -> void:
 	var t0: int = Time.get_ticks_usec()
@@ -331,7 +374,9 @@ func _build() -> void:
 	var life_over: bool = bool(guard.get("life_over", false))
 	var read_only_life: bool = life_over or pt_status == "succession" or pt_status == "ended"
 	var look_only: bool = locked or bool(guard.get("look_only", false)) or read_only_life
-	var focus_low: bool = bool(guard.get("focus_low", false)) or float(guard.get("focus_yield_share", 1.0)) + 1e-6 < 0.50
+	var focus_low: bool = (
+		bool(guard.get("focus_low", false)) or float(guard.get("focus_yield_share", 1.0)) + 1e-6 < 0.50
+	)
 	_build_b2_header(v, is_comp, pt_status, life_over, look_only, focus_low)
 
 	# Stale dead-beast history view (beasts-window.md §6, Open Question 4)
@@ -352,7 +397,9 @@ func _build() -> void:
 		var unified_g: VBoxContainer = Illustrated.ground(body, 5)
 		unified_g.name = "CompactColumn"
 		if _tab == TAB_INSECTS:
-			_build_b2b_swarm_budget(Dictionary(v.get("swarm_budget", {})), Dictionary(v.get("breakdowns", {})), unified_g)
+			_build_b2b_swarm_budget(
+				Dictionary(v.get("swarm_budget", {})), Dictionary(v.get("breakdowns", {})), unified_g
+			)
 		roster_parent = unified_g
 		detail_parent = unified_g
 	else:
@@ -369,9 +416,13 @@ func _build() -> void:
 	_build_b5_bar(v)
 	_last_build_usec = Time.get_ticks_usec() - t0
 
+
 # --- B2 Sticky Header ------------------------------------------------------------------------------------------------
 
-func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over: bool, look_only: bool, focus_low: bool) -> void:
+
+func _build_b2_header(
+	v: Dictionary, is_comp: bool, pt_status: String, life_over: bool, look_only: bool, focus_low: bool
+) -> void:
 	var cap: Dictionary = Dictionary(v.get("capacity", {}))
 	var mastery: Dictionary = Dictionary(v.get("mastery", {}))
 	var vit: Dictionary = Dictionary(v.get("vitality", {}))
@@ -388,30 +439,84 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 
 	# Transient 2000 ms Refusal Note banner (LIVE_ASSERTIVE)
 	_refusal_banner = _UI.panel(header, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "RefusalNote")
-	var rl := _UI.wlbl(_refusal_banner, ("[!] " + _refusal_text) if _refusal_text != "" else "", 0, Illustrated.BONE, &"", "RefusalLabel")
+	var rl := _UI.wlbl(
+		_refusal_banner,
+		("[!] " + _refusal_text) if _refusal_text != "" else "",
+		0,
+		Illustrated.BONE,
+		&"",
+		"RefusalLabel"
+	)
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_refusal_banner.visible = _refusal_text != ""
 
 	# Read-only / Look-only / Low-focus banners
 	if pt_status == "succession":
-		header.add_child(_context_banner("SuccessionBanner", _t("ui.beasts.companions_held_for_succession_read_only"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
+		header.add_child(
+			_context_banner(
+				"SuccessionBanner",
+				_t("ui.beasts.companions_held_for_succession_read_only"),
+				PILL_WOOD,
+				AccessibilityServer.LIVE_OFF
+			)
+		)
 	elif pt_status == "ended" or life_over:
-		header.add_child(_context_banner("EndedBanner", _t("ui.beasts.life_ended_read_only"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
+		header.add_child(
+			_context_banner(
+				"EndedBanner", _t("ui.beasts.life_ended_read_only"), PILL_WOOD, AccessibilityServer.LIVE_OFF
+			)
+		)
 	elif look_only:
-		header.add_child(_context_banner("LookOnlyBanner", _t("ui.beasts.locked_locked_while_an_event_waits_look_only"), PILL_WOOD, AccessibilityServer.LIVE_OFF))
+		header.add_child(
+			_context_banner(
+				"LookOnlyBanner",
+				_t("ui.beasts.locked_locked_while_an_event_waits_look_only"),
+				PILL_WOOD,
+				AccessibilityServer.LIVE_OFF
+			)
+		)
 	elif focus_low:
-		header.add_child(_context_banner("FocusLowBanner", _t("ui.beasts.season_focus_50_1_season_actions_disabled"), PILL_GILT, AccessibilityServer.LIVE_OFF))
+		header.add_child(
+			_context_banner(
+				"FocusLowBanner",
+				_t("ui.beasts.season_focus_50_1_season_actions_disabled"),
+				PILL_GILT,
+				AccessibilityServer.LIVE_OFF
+			)
+		)
 
 	# Summary strip (HFlowContainer: Ngự Thú Lv, Beast Pen status + Fading warning, Mount + Breakdown #7)
 	var sum_flow := _UI.hflow(header, 10, 4, "SummaryStrip")
-	var lv_lbl := _UI.lbl(sum_flow, _t("ui.beasts.ngu_thu_lv", {"p0": int(mastery.get("level", 0)), "p1": ("%.0f" % (float(mastery.get("xp", 0.0)))), "p2": ("%.0f" % (float(mastery.get("xp_req", 100.0))))}), 0, null, false, &"", "MasterySummary")
+	var lv_lbl := _UI.lbl(
+		sum_flow,
+		_t(
+			"ui.beasts.ngu_thu_lv",
+			{
+				"p0": int(mastery.get("level", 0)),
+				"p1": "%.0f" % (float(mastery.get("xp", 0.0))),
+				"p2": "%.0f" % (float(mastery.get("xp_req", 100.0)))
+			}
+		),
+		0,
+		null,
+		false,
+		&"",
+		"MasterySummary"
+	)
 	lv_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	TooltipLayer.set_tip(lv_lbl, {
-		"id": "beasts_mastery",
-		"title": _t("ui.beasts.beast_taming_mastery_ngu_thu"),
-		"fact": _t("ui.beasts.level", {"p0": int(mastery.get("level", 0)), "p1": int(mastery.get("max_level", 9))}),
-		"summary": _t("ui.beasts.raises_taming_odds_beast_growth_colony_slots"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			lv_lbl,
+			{
+				"id": "beasts_mastery",
+				"title": _t("ui.beasts.beast_taming_mastery_ngu_thu"),
+				"fact":
+				_t("ui.beasts.level", {"p0": int(mastery.get("level", 0)), "p1": int(mastery.get("max_level", 9))}),
+				"summary": _t("ui.beasts.raises_taming_odds_beast_growth_colony_slots"),
+			}
+		)
+	)
 
 	# Beast Pen status + Fading warning
 	var pstate: String = str(pen.get("state", "none"))
@@ -419,7 +524,18 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	if pstate == "fading":
 		var fpill: PanelContainer = make_state_pill(_t("ui.beasts.beast_pen_fading"), "cinnabar", "!")
 		fpill.name = "PenFadingPill"
-		_UI.ctl(fpill, {"fm": Control.FOCUS_ALL, "tip": {"id": "beasts_pen_fading", "title": _t("ui.beasts.beast_pen_fading_2"), "summary": _t("ui.beasts.renew_beast_pen_upkeep_in_abode_before_losin")}})
+		_UI.ctl(
+			fpill,
+			{
+				"fm": Control.FOCUS_ALL,
+				"tip":
+				{
+					"id": "beasts_pen_fading",
+					"title": _t("ui.beasts.beast_pen_fading_2"),
+					"summary": _t("ui.beasts.renew_beast_pen_upkeep_in_abode_before_losin")
+				}
+			}
+		)
 		sum_flow.add_child(fpill)
 		_UI.link(sum_flow, _t("ui.beasts.renew_in_abode"), func(): open_requested.emit("abode", "", ""), "PenAbodeLink")
 	else:
@@ -433,7 +549,19 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 			"dormant":
 				ptext = _t("ui.beasts.beast_pen_dormant_lv", {"p0": plv})
 		pen_btn.text = ptext
-		_UI.ctl(pen_btn, {"sfv": Control.SIZE_SHRINK_CENTER, "tip": {"id": "beasts_pen_status", "title": _t("ui.beasts.spirit_beast_pen_insect_garden_linh_thu_vien"), "fact": ptext, "summary": _t("ui.beasts.active_beast_pen_grants_1_colony_slot_dorman")}})
+		_UI.ctl(
+			pen_btn,
+			{
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"tip":
+				{
+					"id": "beasts_pen_status",
+					"title": _t("ui.beasts.spirit_beast_pen_insect_garden_linh_thu_vien"),
+					"fact": ptext,
+					"summary": _t("ui.beasts.active_beast_pen_grants_1_colony_slot_dorman")
+				}
+			}
+		)
 		pen_btn.pressed.connect(func(): open_requested.emit("abode", "", ""))
 		sum_flow.add_child(pen_btn)
 
@@ -442,12 +570,29 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var m_name: String = str(mnt.get("active_name", ""))
 	var m_fb_name: String = str(mnt.get("fallback_name", ""))
 	var m_fb_pct: int = int(mnt.get("fallback_pct", 0))
-	var mnt_lbl := _UI.lbl(null, (_t("ui.beasts.mount", {"p0": m_pct, "p1": m_name})) if m_pct > 0 else _t("ui.beasts.mount_none_0"), 0, null, false, &"", "MountSummary")
+	var mnt_lbl := _UI.lbl(
+		null,
+		(_t("ui.beasts.mount", {"p0": m_pct, "p1": m_name})) if m_pct > 0 else _t("ui.beasts.mount_none_0"),
+		0,
+		null,
+		false,
+		&"",
+		"MountSummary"
+	)
 	_UI.ctl(mnt_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
 	var mnt_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("mount", {})), _loc())
 	if m_fb_name != "":
 		mnt_lines.append(_t("ui.beasts.fallback_mount", {"p0": m_fb_name, "p1": m_fb_pct}))
-	TooltipLayer.set_tip(mnt_lbl, {"id": "beasts_mount_bd", "title": _t("ui.beasts.mount_travel_bonus"), "fact": "+%d%%" % m_pct, "summary": _t("ui.beasts.best_active_loyal_uninjured_spirit_beast_wit"), "lines": mnt_lines})
+	TooltipLayer.set_tip(
+		mnt_lbl,
+		{
+			"id": "beasts_mount_bd",
+			"title": _t("ui.beasts.mount_travel_bonus"),
+			"fact": "+%d%%" % m_pct,
+			"summary": _t("ui.beasts.best_active_loyal_uninjured_spirit_beast_wit"),
+			"lines": mnt_lines
+		}
+	)
 	sum_flow.add_child(mnt_lbl)
 
 	# 4 Summary Icon Tiles (single crisp 4-col row in both wide & compact so 720p leaves generous room for roster/detail)
@@ -455,37 +600,91 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	tiles.name = "SummaryTiles"
 	var b_used: int = int(cap.get("beast_used", 0))
 	var b_tot: int = int(cap.get("beast_total", 1))
-	var b_note: String = _t("ui.beasts.over_cap") if bool(cap.get("over_beast_cap", false)) else (_t("ui.beasts.full") if b_used >= b_tot else "")
-	var t_beasts: PanelContainer = _summary_tile(_t("ui.beasts.beast_slots"), "%d / %d" % [b_used, b_tot], b_note, is_comp)
+	var b_note: String = (
+		_t("ui.beasts.over_cap")
+		if bool(cap.get("over_beast_cap", false))
+		else (_t("ui.beasts.full") if b_used >= b_tot else "")
+	)
+	var t_beasts: PanelContainer = _summary_tile(
+		_t("ui.beasts.beast_slots"), "%d / %d" % [b_used, b_tot], b_note, is_comp
+	)
 	t_beasts.name = "TileBeastSlots"
 	var b_cap_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("capacity", {})), _loc())
 	if bool(cap.get("has_spirit_garden", false)):
 		b_cap_lines.append(_t("ui.beasts.spirit_garden_active_ceiling_1_spirit_beast"))
-	TooltipLayer.set_tip(t_beasts, {"id": "bd_capacity_beasts", "title": _t("ui.beasts.spirit_beast_capacity"), "fact": "%d / %d" % [b_used, b_tot], "lines": b_cap_lines})
+	TooltipLayer.set_tip(
+		t_beasts,
+		{
+			"id": "bd_capacity_beasts",
+			"title": _t("ui.beasts.spirit_beast_capacity"),
+			"fact": "%d / %d" % [b_used, b_tot],
+			"lines": b_cap_lines
+		}
+	)
 	tiles.add_child(t_beasts)
 	var c_used: int = int(cap.get("colony_used", 0))
 	var c_tot: int = int(cap.get("colony_total", 1))
-	var c_note: String = _t("ui.beasts.over_cap") if bool(cap.get("over_colony_cap", false)) else (_t("ui.beasts.full") if c_used >= c_tot else "")
-	var t_cols: PanelContainer = _summary_tile(_t("ui.beasts.colony_slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp)
+	var c_note: String = (
+		_t("ui.beasts.over_cap")
+		if bool(cap.get("over_colony_cap", false))
+		else (_t("ui.beasts.full") if c_used >= c_tot else "")
+	)
+	var t_cols: PanelContainer = _summary_tile(
+		_t("ui.beasts.colony_slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp
+	)
 	t_cols.name = "TileColonySlots"
-	TooltipLayer.set_tip(t_cols, {"id": "bd_capacity_colonies", "title": _t("ui.beasts.spirit_insect_colony_capacity"), "fact": "%d / %d" % [c_used, c_tot], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("colony_capacity", {})), _loc())})
+	TooltipLayer.set_tip(
+		t_cols,
+		{
+			"id": "bd_capacity_colonies",
+			"title": _t("ui.beasts.spirit_insect_colony_capacity"),
+			"fact": "%d / %d" % [c_used, c_tot],
+			"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("colony_capacity", {})), _loc())
+		}
+	)
 	tiles.add_child(t_cols)
 	var s_load: int = int(sb_d.get("total_load", 0))
 	var s_bud: int = maxi(1, int(sb_d.get("budget", 1)))
 	var s_over: bool = bool(sb_d.get("overloaded", false))
-	var t_swarm: PanelContainer = _summary_tile(_t("ui.beasts.swarm_load"), "%s / %s" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))], _t("ui.beasts.overload") if s_over else "", is_comp)
+	var t_swarm: PanelContainer = _summary_tile(
+		_t("ui.beasts.swarm_load"),
+		"%s / %s" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))],
+		_t("ui.beasts.overload") if s_over else "",
+		is_comp
+	)
 	t_swarm.name = "TileSwarmLoad"
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})), _loc())
 	sw_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_load", {})), _loc()))
-	TooltipLayer.set_tip(t_swarm, {"id": "bd_swarm_budget", "title": _t("ui.beasts.swarm_control_budget_b_swarm_load"), "fact": "%s / %s Load" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))], "lines": sw_lines})
+	TooltipLayer.set_tip(
+		t_swarm,
+		{
+			"id": "bd_swarm_budget",
+			"title": _t("ui.beasts.swarm_control_budget_b_swarm_load"),
+			"fact": "%s / %s Load" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))],
+			"lines": sw_lines
+		}
+	)
 	tiles.add_child(t_swarm)
 	var vit_pct: float = float(vit.get("pct", 0.0))
 	var v_mit: float = float(vit.get("v_mit", 1.0))
-	var t_vit: PanelContainer = _summary_tile(_t("ui.char.vital_short.khi_huyet") if is_comp else _t("ui.beasts.companion_vitality_endurance"), "%+.0f%%" % vit_pct, _t("ui.beasts.v_mit", {"p0": ("%.2f" % (v_mit))}), is_comp)
+	var t_vit: PanelContainer = _summary_tile(
+		_t("ui.char.vital_short.khi_huyet") if is_comp else _t("ui.beasts.companion_vitality_endurance"),
+		"%+.0f%%" % vit_pct,
+		_t("ui.beasts.v_mit", {"p0": "%.2f" % (v_mit)}),
+		is_comp
+	)
 	t_vit.name = "TileVitality"
 	var vit_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("vitality", {})), _loc())
 	vit_lines.append(_t("ui.beasts.scales_post_fight_injury_attrition_unfed_loy"))
-	TooltipLayer.set_tip(t_vit, {"id": "bd_vitality", "title": _t("ui.beasts.companion_vitality_endurance_companion_healt"), "fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit], "lines": vit_lines})
+	TooltipLayer.set_tip(
+		t_vit,
+		{
+			"id": "bd_vitality",
+			"title": _t("ui.beasts.companion_vitality_endurance_companion_healt"),
+			"fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit],
+			"lines": vit_lines
+		}
+	)
 	tiles.add_child(t_vit)
 
 	# Mode Constraint Banner (Cap #16 / Cap #17 / Spirit Garden)
@@ -497,35 +696,72 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	if bool(cap.get("has_spirit_garden", false)):
 		mode_msgs.append(_t("ui.beasts.spirit_garden_active_spirit_beast_slot_ceili"))
 	if not mode_msgs.is_empty():
-		var mbox := _UI.panel(header, Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS, 1, 6.0, 2), "ModeConstraintBanner")
+		var mbox := _UI.panel(
+			header, Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS, 1, 6.0, 2), "ModeConstraintBanner"
+		)
 		var ml := _UI.wlbl(mbox, "  ·  ".join(mode_msgs), 14)
-		TooltipLayer.set_tip(mbox, {"id": "beasts_mode_banner", "title": _t("ui.beasts.active_companion_keystones"), "summary": ml.text})
+		TooltipLayer.set_tip(
+			mbox, {"id": "beasts_mode_banner", "title": _t("ui.beasts.active_companion_keystones"), "summary": ml.text}
+		)
 
 	# Tab Bar
 	var tab_row := _UI.hflow(header, 8, 4, "TabBar")
-	var tb1 := _make_tab_button("TabBeasts", _t("ui.beasts.spirit_beasts", {"p0": b_used, "p1": b_tot}), _tab == TAB_BEASTS, _t("ui.beasts.spirit_beasts_of", {"p0": b_used, "p1": b_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_BEASTS else ""}))
+	var tb1 := _make_tab_button(
+		"TabBeasts",
+		_t("ui.beasts.spirit_beasts", {"p0": b_used, "p1": b_tot}),
+		_tab == TAB_BEASTS,
+		_t(
+			"ui.beasts.spirit_beasts_of",
+			{"p0": b_used, "p1": b_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_BEASTS else ""}
+		)
+	)
 	tb1.pressed.connect(func(): set_tab(TAB_BEASTS))
 	tab_row.add_child(tb1)
-	var tb2 := _make_tab_button("TabInsects", _t("ui.beasts.spirit_insects", {"p0": c_used, "p1": c_tot}), _tab == TAB_INSECTS, _t("ui.beasts.spirit_insects_of", {"p0": c_used, "p1": c_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_INSECTS else ""}))
+	var tb2 := _make_tab_button(
+		"TabInsects",
+		_t("ui.beasts.spirit_insects", {"p0": c_used, "p1": c_tot}),
+		_tab == TAB_INSECTS,
+		_t(
+			"ui.beasts.spirit_insects_of",
+			{"p0": c_used, "p1": c_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_INSECTS else ""}
+		)
+	)
 	tb2.pressed.connect(func(): set_tab(TAB_INSECTS))
 	tab_row.add_child(tb2)
 
 	# Step 13b Total Seasonal Feed Summary pill with Breakdown #5 on right of tab bar
 	var tot_feed: int = int(v.get("total_seasonal_feed_lt", 0))
-	var feed_btn := _UI.btn(tab_row, _t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))}), Callable(), "TotalFeedBreakdownBtn", &"TextButton")
+	var feed_btn := _UI.btn(
+		tab_row,
+		_t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))}),
+		Callable(),
+		"TotalFeedBreakdownBtn",
+		&"TextButton"
+	)
 	var feed_lines: Array = [_t("ui.beasts.step_13b_payment_order_1_natal_spirit_beast")]
 	feed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc()))
-	TooltipLayer.set_tip(feed_btn, {
-		"id": "bd_total_feed",
-		"title": _t("ui.beasts.seasonal_companion_upkeep_f4_f5"),
-		"fact": _t("ui.beasts.linh_thach_season_feed_cut", {"p0": HudReadouts.stones_text(float(tot_feed)), "p1": ("%.1f" % (float(v.get("feed_cut_pct", 0.0))))}),
-		"lines": feed_lines,
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			feed_btn,
+			{
+				"id": "bd_total_feed",
+				"title": _t("ui.beasts.seasonal_companion_upkeep_f4_f5"),
+				"fact":
+				_t(
+					"ui.beasts.linh_thach_season_feed_cut",
+					{"p0": HudReadouts.stones_text(float(tot_feed)), "p1": "%.1f" % (float(v.get("feed_cut_pct", 0.0)))}
+				),
+				"lines": feed_lines,
+			}
+		)
+	)
 	_first_focus_ctl = tb1 if _tab == TAB_BEASTS else tb2
 
 	# B2b Swarm Control Budget Bar (Tab 2: sticky header in wide mode; top of scrollable body in compact mode)
 	if _tab == TAB_INSECTS and not is_comp:
 		_build_b2b_swarm_budget(sb_d, bds, header)
+
 
 static func _summary_tile(label_s: String, value_s: String, note_s: String, is_comp: bool) -> PanelContainer:
 	if not is_comp:
@@ -536,32 +772,79 @@ static func _summary_tile(label_s: String, value_s: String, note_s: String, is_c
 	sb.content_margin_bottom = 3.0
 	_UI.ctl(tile, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL})
 	var col := _UI.vbox(tile, 1)
-	_UI.ctl(_UI.lbl(col, label_s, 11, null, false, &"RowLabel"), {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS})
+	_UI.ctl(
+		_UI.lbl(col, label_s, 11, null, false, &"RowLabel"), {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS}
+	)
 	var vr := _UI.hbox(col, 4)
 	_UI.lbl(vr, value_s, 13, null, false, &"HeadingLabel")
 	if note_s != "":
-		var nl := _UI.lbl(vr, note_s, 11, Illustrated.CINNABAR if note_s.contains("OVERLOAD") or note_s.contains("Over") else Color(Illustrated.INK, 0.78), false, &"", "", true)
+		var nl := _UI.lbl(
+			vr,
+			note_s,
+			11,
+			(
+				Illustrated.CINNABAR
+				if note_s.contains("OVERLOAD") or note_s.contains("Over")
+				else Color(Illustrated.INK, 0.78)
+			),
+			false,
+			&"",
+			"",
+			true
+		)
 		nl.clip_text = true
 	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + note_s) if note_s != "" else ""]
 	return tile
+
 
 func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: Control = null) -> void:
 	var budget: int = maxi(1, int(sb_d.get("budget", 1)))
 	var load_v: int = int(sb_d.get("total_load", 0))
 	var over: bool = bool(sb_d.get("overloaded", false))
 	var pct: float = (float(load_v) / float(budget)) * 100.0
-	var strip := _UI.panel(null, Illustrated.recess(Illustrated.PAPER, PILL_CINNABAR if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2), "SwarmBudgetStrip")
+	var strip := _UI.panel(
+		null,
+		Illustrated.recess(
+			Illustrated.PAPER, PILL_CINNABAR if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2
+		),
+		"SwarmBudgetStrip"
+	)
 	_UI.ctl(strip, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	(target_parent if target_parent != null else header).add_child(strip)
 	var col := _UI.vbox(strip, 4)
 	var top := _UI.hflow(col, 8)
-	_UI.lbl(top, _t("ui.beasts.swarm_control_budget_load", {"p0": HudReadouts.stones_text(float(load_v)), "p1": HudReadouts.stones_text(float(budget)), "p2": ("%.0f" % (pct))}), 0, null, false, &"RowLabel", "SwarmBudgetLabel")
-	var bar: ProgressBar = Illustrated.gauge(clampf(float(load_v) / float(budget), 0.0, 1.0), PILL_CINNABAR if over else PILL_JADE, 12.0)
+	_UI.lbl(
+		top,
+		_t(
+			"ui.beasts.swarm_control_budget_load",
+			{
+				"p0": HudReadouts.stones_text(float(load_v)),
+				"p1": HudReadouts.stones_text(float(budget)),
+				"p2": "%.0f" % (pct)
+			}
+		),
+		0,
+		null,
+		false,
+		&"RowLabel",
+		"SwarmBudgetLabel"
+	)
+	var bar: ProgressBar = Illustrated.gauge(
+		clampf(float(load_v) / float(budget), 0.0, 1.0), PILL_CINNABAR if over else PILL_JADE, 12.0
+	)
 	bar.name = "SwarmBudgetBar"
 	col.add_child(bar)
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})), _loc())
 	sw_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_load", {})), _loc()))
-	TooltipLayer.set_tip(strip, {"id": "b2b_swarm_budget_bd", "title": _t("ui.beasts.swarm_control_budget_b_swarm_load"), "fact": "%d / %d Load (%.0f%%)" % [load_v, budget, pct], "lines": sw_lines})
+	TooltipLayer.set_tip(
+		strip,
+		{
+			"id": "b2b_swarm_budget_bd",
+			"title": _t("ui.beasts.swarm_control_budget_b_swarm_load"),
+			"fact": "%d / %d Load (%.0f%%)" % [load_v, budget, pct],
+			"lines": sw_lines
+		}
+	)
 	if over:
 		var ob := _UI.panel(null, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "OverloadBanner")
 		var trim_parts: PackedStringArray = []
@@ -569,22 +852,70 @@ func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: C
 			if raw_tr is Dictionary:
 				var trd: Dictionary = raw_tr as Dictionary
 				var ztag: String = " [Zeroed (below Min)]" if bool(trd.get("zeroed_stump", false)) else ""
-				trim_parts.append("%s %d → %d%s" % [str(trd.get("name", trd.get("colony_id", ""))), int(trd.get("n_deploy", 0)), int(trd.get("n_eff", 0)), ztag])
-		var ol := _UI.wlbl(ob, _t("ui.beasts.overload_d_d_load_d_excess_s", {"p0": load_v, "p1": budget, "p2": maxi(0, load_v - budget), "p3": ("; ".join(trim_parts)) if not trim_parts.is_empty() else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")}), 0, Illustrated.BONE, &"", "OverloadLabel")
+				trim_parts.append(
+					(
+						"%s %d → %d%s"
+						% [
+							str(trd.get("name", trd.get("colony_id", ""))),
+							int(trd.get("n_deploy", 0)),
+							int(trd.get("n_eff", 0)),
+							ztag
+						]
+					)
+				)
+		var ol := _UI.wlbl(
+			ob,
+			_t(
+				"ui.beasts.overload_d_d_load_d_excess_s",
+				{
+					"p0": load_v,
+					"p1": budget,
+					"p2": maxi(0, load_v - budget),
+					"p3":
+					(
+						("; ".join(trim_parts))
+						if not trim_parts.is_empty()
+						else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")
+					)
+				}
+			),
+			0,
+			Illustrated.BONE,
+			&"",
+			"OverloadLabel"
+		)
 		ol.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 		col.add_child(ob)
 
+
 # --- Tab 1: Spirit Beasts --------------------------------------------------------------------------------------------
 
-func _build_tab_beasts(v: Dictionary, roster_parent: VBoxContainer, detail_parent: VBoxContainer, is_comp: bool, look_only: bool, focus_low: bool, read_only_life: bool) -> void:
+
+func _build_tab_beasts(
+	v: Dictionary,
+	roster_parent: VBoxContainer,
+	detail_parent: VBoxContainer,
+	is_comp: bool,
+	look_only: bool,
+	focus_low: bool,
+	read_only_life: bool
+) -> void:
 	var beasts: Array = Array(v.get("beasts", []))
 	if beasts.is_empty():
 		var emp: VBoxContainer = section_in(detail_parent, "beasts_empty", _t("ui.beasts.spirit_beasts_linh_thu"))
 		var msg: Label = line(_t("ui.beasts.you_have_no_spirit_beasts_yet_tame_a_defeate"), emp)
 		msg.name = "EmptyBeastsNotice"
 		var brow := _UI.hflow(emp, 8)
-		var inv_b := _UI.btn(brow, _t("ui.beasts.open_inventory"), func(): open_requested.emit("inventory", "", ""), "EmptyOpenInventory", &"CommitButton")
-		_UI.btn(brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex")
+		var inv_b := _UI.btn(
+			brow,
+			_t("ui.beasts.open_inventory"),
+			func(): open_requested.emit("inventory", "", ""),
+			"EmptyOpenInventory",
+			&"CommitButton"
+		)
+		_UI.btn(
+			brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex"
+		)
 		_first_focus_ctl = inv_b
 		return
 
@@ -603,7 +934,9 @@ func _build_tab_beasts(v: Dictionary, roster_parent: VBoxContainer, detail_paren
 		_selected_beast_id = str(picked.get("id", ""))
 
 	# B3 Roster List
-	var roster_inset: VBoxContainer = Illustrated.inset(roster_parent, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()}))
+	var roster_inset: VBoxContainer = Illustrated.inset(
+		roster_parent, _t("ui.beasts.spirit_beasts_roster", {"p0": beasts.size()})
+	)
 	roster_inset.name = "BeastsRoster"
 	for raw_b in beasts:
 		if raw_b is Dictionary:
@@ -611,6 +944,7 @@ func _build_tab_beasts(v: Dictionary, roster_parent: VBoxContainer, detail_paren
 
 	# B6 Selected Beast Detail (inside GameWindow.body -> native section jumps via section_in)
 	_build_beast_detail(v, picked, detail_parent, is_comp, has_any_natal, look_only, focus_low, read_only_life)
+
 
 func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	var bid: String = str(b.get("id", ""))
@@ -627,21 +961,55 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	var hatch_this: bool = bool(b.get("hatched_this_season", false))
 	var is_pinned: bool = bool(pinned_ids.get(bid, false))
 	var card := _UI.panel(parent, null, "BeastCard_" + bid)
-	_UI.ctl(card, {"sb": Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
+	_UI.ctl(
+		card,
+		{
+			"sb":
+			Illustrated.box(
+				Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE,
+				Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM,
+				2 if is_sel else 1,
+				6.0,
+				3
+			),
+			"sfh": Control.SIZE_EXPAND_FILL
+		}
+	)
 	var vbox := _UI.vbox(card, 4)
 	var top := _UI.hbox(vbox, 8)
-	var thumb: Control = _make_companion_art(resolve_beast_portrait_path(b), Vector2(48, 48), _t("ui.map.no_portrait_yet"))
+	var thumb: Control = _make_companion_art(
+		resolve_beast_portrait_path(b), Vector2(48, 48), _t("ui.map.no_portrait_yet")
+	)
 	thumb.name = "BeastThumb_" + bid
 	top.add_child(thumb)
 	var info := _UI.vbox(top, 2, "", true)
 	var sel_btn := _UI.btn(info, ("● " if is_sel else "○ ") + disp, Callable(), "SelectBeast_" + bid, &"TextButton")
-	_UI.ctl(sel_btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS})
-	sel_btn.accessibility_name = "%s, %s%s, Loyalty %d, %s" % [disp, _t("ui.beasts.natal_spirit_beast") if is_natal else "", str(b.get("stage_label", "")), int(b.get("loyalty", 0)), _t("ui.beasts.active_in_combat") if is_active else _t("ui.map.benched")]
-	sel_btn.pressed.connect(func():
-		_selected_beast_id = bid
-		_armed_confirm = {}
-		_editing_nickname_for = ""
-		_rebuild_in_place())
+	_UI.ctl(
+		sel_btn,
+		{
+			"align": HORIZONTAL_ALIGNMENT_LEFT,
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"clip": true,
+			"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS
+		}
+	)
+	sel_btn.accessibility_name = (
+		"%s, %s%s, Loyalty %d, %s"
+		% [
+			disp,
+			_t("ui.beasts.natal_spirit_beast") if is_natal else "",
+			str(b.get("stage_label", "")),
+			int(b.get("loyalty", 0)),
+			_t("ui.beasts.active_in_combat") if is_active else _t("ui.map.benched")
+		]
+	)
+	sel_btn.pressed.connect(
+		func():
+			_selected_beast_id = bid
+			_armed_confirm = {}
+			_editing_nickname_for = ""
+			_rebuild_in_place()
+	)
 	var pills := _UI.hflow(info, 4, 3)
 	if is_natal:
 		pills.add_child(make_state_pill(_t("ui.barter.natal"), "lapis", "✦"))
@@ -660,26 +1028,75 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	if not Array(b.get("pack_resonance_with", [])).is_empty():
 		pills.add_child(make_state_pill(_t("ui.beasts.pack_res"), "jade", "◈"))
 	var sub := Label.new()
-	sub.text = "%s · %s %d · %s" % [str(b.get("stage_label", "")), _t("ui.map.loyalty"), int(b.get("loyalty", 0)), _t("ui.beasts.upkeep_waived") if hatch_this else (_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))]
+	sub.text = (
+		"%s · %s %d · %s"
+		% [
+			str(b.get("stage_label", "")),
+			_t("ui.map.loyalty"),
+			int(b.get("loyalty", 0)),
+			_t("ui.beasts.upkeep_waived") if hatch_this else (_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))
+		]
+	)
 	sub.add_theme_font_size_override(&"font_size", 13)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(sub)
 	var actions := _UI.hflow(vbox, 6, 4)
-	var tog := _UI.btn(null, _t("ui.beasts.active") if is_active else _t("ui.beasts.benched"), Callable(), "BeastActiveToggle_" + bid, &"", Vector2.ZERO, null, look_only or _busy)
+	var tog := _UI.btn(
+		null,
+		_t("ui.beasts.active") if is_active else _t("ui.beasts.benched"),
+		Callable(),
+		"BeastActiveToggle_" + bid,
+		&"",
+		Vector2.ZERO,
+		null,
+		look_only or _busy
+	)
 	var tog_why: String = _lock_reason(look_only)
 	if tog_why != "":
 		TooltipLayer.set_tip(tog, {"title": tog.text, "summary": tog_why})
 	elif dis:
-		TooltipLayer.set_tip(tog, {"title": tog.text, "summary": _t("ui.beasts.compiled_as_0_until_loyalty", {"p0": int(b.get("loyalty_min", 30))})})
+		TooltipLayer.set_tip(
+			tog,
+			{
+				"title": tog.text,
+				"summary": _t("ui.beasts.compiled_as_0_until_loyalty", {"p0": int(b.get("loyalty_min", 30))})
+			}
+		)
 	else:
-		TooltipLayer.set_tip(tog, {"title": _t("ui.beasts.combat_deployment"), "summary": _t("ui.beasts.toggle_active_benched_in_combat_0_seasons")})
+		TooltipLayer.set_tip(
+			tog,
+			{
+				"title": _t("ui.beasts.combat_deployment"),
+				"summary": _t("ui.beasts.toggle_active_benched_in_combat_0_seasons")
+			}
+		)
 	tog.pressed.connect(func(): action_requested.emit("toggle_beast_active", [bid, not is_active]))
 	actions.add_child(tog)
-	var pin := _UI.btn(actions, "", func(): pin_requested.emit(bid, not is_pinned), "BeastPin_" + bid, &"", Vector2.ZERO, _t("ui.beasts.pin_or_unpin_this_spirit_beast_in_the_hud_ou"))
+	var pin := _UI.btn(
+		actions,
+		"",
+		func(): pin_requested.emit(bid, not is_pinned),
+		"BeastPin_" + bid,
+		&"",
+		Vector2.ZERO,
+		_t("ui.beasts.pin_or_unpin_this_spirit_beast_in_the_hud_ou")
+	)
 	pin.text = _t("ui.beasts.pin") if is_pinned else _t("ui.beasts.pin_2")
-	pin.accessibility_name = _t("ui.beasts.unpin_s_from_outliner" if is_pinned else "ui.beasts.pin_s_to_outliner", {"p0": disp})
+	pin.accessibility_name = _t(
+		"ui.beasts.unpin_s_from_outliner" if is_pinned else "ui.beasts.pin_s_to_outliner", {"p0": disp}
+	)
 
-func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is_comp: bool, has_any_natal: bool, look_only: bool, focus_low: bool, read_only_life: bool) -> void:
+
+func _build_beast_detail(
+	v: Dictionary,
+	b: Dictionary,
+	parent: VBoxContainer,
+	is_comp: bool,
+	has_any_natal: bool,
+	look_only: bool,
+	focus_low: bool,
+	read_only_life: bool
+) -> void:
 	var bid: String = str(b.get("id", ""))
 	var disp: String = str(b.get("display_name", b.get("name", bid)))
 	var bname: String = str(b.get("name", bid))
@@ -702,7 +1119,9 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	portrait.name = "BeastDetailPortrait"
 	top.add_child(portrait)
 	var id_col := _UI.vbox(top, 4, "", true)
-	_UI.wlbl(id_col, disp + ((" (%s)" % bname) if disp != bname else ""), 0, null, &"HeadingLabel", "BeastDetailName", true)
+	_UI.wlbl(
+		id_col, disp + ((" (%s)" % bname) if disp != bname else ""), 0, null, &"HeadingLabel", "BeastDetailName", true
+	)
 	var hrow := _UI.hflow(id_col, 6, 4)
 	if is_natal:
 		hrow.add_child(make_state_pill(_t("ui.barter.natal"), "lapis", "✦"))
@@ -725,18 +1144,33 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 			le.text_submitted.connect(func(txt: String): _submit_nickname(bid, txt))
 			erow.add_child(le)
 			_nickname_input = le
-			_UI.btn(erow, _t("ui.beasts.save"), func(): _submit_nickname(bid, le.text), "SaveNicknameBtn", &"CommitButton")
+			_UI.btn(
+				erow, _t("ui.beasts.save"), func(): _submit_nickname(bid, le.text), "SaveNicknameBtn", &"CommitButton"
+			)
 			var can_b := _UI.btn(erow, _t("ui.dao_do.cancel"), Callable(), "CancelNicknameBtn")
-			can_b.pressed.connect(func():
-				_editing_nickname_for = ""
-				_rebuild_in_place())
+			can_b.pressed.connect(
+				func():
+					_editing_nickname_for = ""
+					_rebuild_in_place()
+			)
 			focus_later(le)
 		else:
-			var edit_b := _UI.btn(id_col, _t("ui.beasts.edit_name"), Callable(), "EditNicknameBtn", &"", Vector2.ZERO, null, look_only or _busy)
+			var edit_b := _UI.btn(
+				id_col,
+				_t("ui.beasts.edit_name"),
+				Callable(),
+				"EditNicknameBtn",
+				&"",
+				Vector2.ZERO,
+				null,
+				look_only or _busy
+			)
 			edit_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			edit_b.pressed.connect(func():
-				_editing_nickname_for = bid
-				_rebuild_in_place())
+			edit_b.pressed.connect(
+				func():
+					_editing_nickname_for = bid
+					_rebuild_in_place()
+			)
 	var meta_flow := _UI.hflow(id_col, 8, 4)
 	var fam_l := _UI.lbl(meta_flow, "%s (%s)" % [str(b.get("family_name", "")), str(b.get("species", ""))])
 	fam_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -753,9 +1187,33 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	var tv: float = float(b.get("tu_vi", 0.0))
 	var tv_req: float = maxf(1.0, float(b.get("tu_vi_req", 100.0)))
 	var tv_gain: float = float(b.get("tu_vi_gain", 0.0))
-	var stage_lbl := _UI.wlbl(prog_sec, "%s (Stage %d/3) · Tu vi %.1f / %.0f (%s)" % [str(b.get("stage_label", "")), st_i, tv, tv_req, _t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain)], 0, null, &"", "BeastStageLabel")
+	var stage_lbl := _UI.wlbl(
+		prog_sec,
+		(
+			"%s (Stage %d/3) · Tu vi %.1f / %.0f (%s)"
+			% [
+				str(b.get("stage_label", "")),
+				st_i,
+				tv,
+				tv_req,
+				_t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain)
+			]
+		),
+		0,
+		null,
+		&"",
+		"BeastStageLabel"
+	)
 	_UI.ctl(stage_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
-	TooltipLayer.set_tip(stage_lbl, {"id": "bd_beast_growth:" + bid, "title": _t("ui.beasts.seasonal_beast_growth"), "fact": "+%.1f tu vi / season" % tv_gain, "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("growth", {})), _loc())})
+	TooltipLayer.set_tip(
+		stage_lbl,
+		{
+			"id": "bd_beast_growth:" + bid,
+			"title": _t("ui.beasts.seasonal_beast_growth"),
+			"fact": "+%.1f tu vi / season" % tv_gain,
+			"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("growth", {})), _loc())
+		}
+	)
 	prog_sec.add_child(Illustrated.gauge(1.0 if st_i >= 3 else clampf(tv / tv_req, 0.0, 1.0), Illustrated.BRASS, 12.0))
 
 	# Lifespan with #6E4600 amber + hourglass at <= 10%
@@ -765,7 +1223,15 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	var life_warn: bool = bool(b.get("lifespan_warn", false))
 	var age_row := _UI.hbox(prog_sec, 8, "BeastLifespanRow")
 	_UI.ctl(age_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
-	var age_lbl := _UI.lbl(null, _t("ui.beasts.age_y_y_left", {"p0": ("%.0f" % (age_v)), "p1": ("%.0f" % (life_v)), "p2": ("%.0f" % (left_y))}), 0, null, false, &"", "BeastLifespanLabel")
+	var age_lbl := _UI.lbl(
+		null,
+		_t("ui.beasts.age_y_y_left", {"p0": "%.0f" % (age_v), "p1": "%.0f" % (life_v), "p2": "%.0f" % (left_y)}),
+		0,
+		null,
+		false,
+		&"",
+		"BeastLifespanLabel"
+	)
 	if life_warn:
 		age_lbl.add_theme_color_override(&"font_color", LIFESPAN_AMBER)
 	_UI.ctl(age_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
@@ -773,15 +1239,47 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	age_row.add_child(age_lbl)
 	if life_warn:
 		age_row.add_child(make_state_pill(_t("ui.beasts.near_end_of_lifespan"), "gilt", "▲"))
-	TooltipLayer.set_tip(age_row, {"id": "bd_beast_life:" + bid, "title": _t("ui.beasts.beast_lifespan_tho_nguyen"), "fact": "%.0f / %.0f y" % [age_v, life_v], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("lifespan", {})), _loc())})
+	TooltipLayer.set_tip(
+		age_row,
+		{
+			"id": "bd_beast_life:" + bid,
+			"title": _t("ui.beasts.beast_lifespan_tho_nguyen"),
+			"fact": "%.0f / %.0f y" % [age_v, life_v],
+			"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("lifespan", {})), _loc())
+		}
+	)
 	if life_warn and is_natal:
 		_UI.wlbl(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), 0, Illustrated.CINNABAR)
 
 	# Loyalty bar + ticks (30 / 60) + floors (50 Natal / 30 Cap #16) + non-Natal 0 wild-return warning
-	_UI.wlbl(prog_sec, _t("ui.beasts.loyalty_d_100_min_deploy_d_s_floor_d", {"p0": loy, "p1": loy_min, "p2": _t("ui.beasts.n_1_realm_2") if is_cross else _t("ui.beasts.same_realm"), "p3": loy_fl}), 0, null, &"", "BeastLoyaltyLabel")
-	prog_sec.add_child(Illustrated.gauge(clampf(float(loy) / 100.0, 0.0, 1.0), PILL_CINNABAR if loy < loy_min else PILL_JADE, 12.0))
+	_UI.wlbl(
+		prog_sec,
+		_t(
+			"ui.beasts.loyalty_d_100_min_deploy_d_s_floor_d",
+			{
+				"p0": loy,
+				"p1": loy_min,
+				"p2": _t("ui.beasts.n_1_realm_2") if is_cross else _t("ui.beasts.same_realm"),
+				"p3": loy_fl
+			}
+		),
+		0,
+		null,
+		&"",
+		"BeastLoyaltyLabel"
+	)
+	prog_sec.add_child(
+		Illustrated.gauge(clampf(float(loy) / 100.0, 0.0, 1.0), PILL_CINNABAR if loy < loy_min else PILL_JADE, 12.0)
+	)
 	if not is_natal and loy_fl == 0:
-		_UI.wlbl(prog_sec, _t("ui.beasts.at_loyalty_0_a_non_natal_spirit_beast_breaks"), 13, Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER, &"", "NonNatalZeroWarning")
+		_UI.wlbl(
+			prog_sec,
+			_t("ui.beasts.at_loyalty_0_a_non_natal_spirit_beast_breaks"),
+			13,
+			Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER,
+			&"",
+			"NonNatalZeroWarning"
+		)
 	if inj_s > 0:
 		var inj_txt: String = _t("ui.beasts.injured_season_s_30_combat_share_hook_scale", {"p0": inj_s})
 		if inj_this:
@@ -791,13 +1289,31 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	# Section 3: Blood-Soul Contract, Combat & Seasonal Upkeep (Breakdowns #4 & #5)
 	var comb_sec: VBoxContainer = section_in(parent, "beast_combat", _t("ui.beasts.contract_combat_upkeep"))
 	if is_natal:
-		row(_t("ui.beasts.blood_soul_contract"), _t("ui.beasts.bond_y_power_speed_5_years", {"p0": ("%.1f" % (float(b.get("bond_years", 0.0)))), "p1": ("%.1f" % (float(b.get("natal_bond_pct", 0.0))))}), null, comb_sec)
+		row(
+			_t("ui.beasts.blood_soul_contract"),
+			_t(
+				"ui.beasts.bond_y_power_speed_5_years",
+				{"p0": "%.1f" % (float(b.get("bond_years", 0.0))), "p1": "%.1f" % (float(b.get("natal_bond_pct", 0.0)))}
+			),
+			null,
+			comb_sec
+		)
 	var cprev: Dictionary = Dictionary(b.get("combat_preview", {}))
 	var c_val: float = float(cprev.get("c_comp", 0.0))
 	var cd_ms: int = int(roundf(float(cprev.get("cd", 1.0)) * 1000.0))
 	var hscale: float = float(cprev.get("hook_scale", 1.0))
-	var comb_tip := {"id": "bd_beast_combat:" + bid, "title": _t("ui.beasts.beast_combat_contribution_f3"), "fact": "c = %.2f · %d ms · Hook ×%.2f" % [c_val, cd_ms, hscale], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())}
-	row(_t("ui.beasts.combat_synergy"), _t("ui.beasts.share_cadence_ms_hook", {"p0": ("%.2f" % (c_val)), "p1": cd_ms, "p2": ("%.2f" % (hscale))}), comb_tip, comb_sec)
+	var comb_tip := {
+		"id": "bd_beast_combat:" + bid,
+		"title": _t("ui.beasts.beast_combat_contribution_f3"),
+		"fact": "c = %.2f · %d ms · Hook ×%.2f" % [c_val, cd_ms, hscale],
+		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())
+	}
+	row(
+		_t("ui.beasts.combat_synergy"),
+		_t("ui.beasts.share_cadence_ms_hook", {"p0": "%.2f" % (c_val), "p1": cd_ms, "p2": "%.2f" % (hscale)}),
+		comb_tip,
+		comb_sec
+	)
 	if bool(b.get("cross_realm_active_capped", false)):
 		_UI.wlbl(comb_sec, _t("ui.beasts.cross_realm_active_cap_at_most_1_active_1_re"), 0, Illustrated.CINNABAR)
 	var pres: Array = Array(b.get("pack_resonance_with", []))
@@ -810,14 +1326,24 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	# Seasonal Upkeep (Breakdown #5)
 	var feed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
 	feed_lines.append(_t("ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"))
-	var feed_tip := {"id": "bd_beast_feed:" + bid, "title": _t("ui.beasts.seasonal_beast_upkeep_f4"), "fact": _t("ui.beasts.linh_thach_season", {"p0": int(b.get("feed_bill", 0))}), "lines": feed_lines}
+	var feed_tip := {
+		"id": "bd_beast_feed:" + bid,
+		"title": _t("ui.beasts.seasonal_beast_upkeep_f4"),
+		"fact": _t("ui.beasts.linh_thach_season", {"p0": int(b.get("feed_bill", 0))}),
+		"lines": feed_lines
+	}
 	if hatch_this:
 		var wrow := _UI.hflow(comb_sec, 6, -1, "BeastUpkeepWaivedRow")
 		var wp: PanelContainer = make_state_pill(_t("ui.beasts.upkeep_waived_this_season_newly_hatched"), "jade", "✓")
 		TooltipLayer.set_tip(wp, feed_tip)
 		wrow.add_child(wp)
 	else:
-		row(_t("ui.beasts.seasonal_upkeep"), _t("ui.beasts.linh_thach_season", {"p0": HudReadouts.stones_text(float(b.get("feed_bill", 0)))}), feed_tip, comb_sec)
+		row(
+			_t("ui.beasts.seasonal_upkeep"),
+			_t("ui.beasts.linh_thach_season", {"p0": HudReadouts.stones_text(float(b.get("feed_bill", 0)))}),
+			feed_tip,
+			comb_sec
+		)
 
 	# Section 4: Beast Actions
 	var act_sec: VBoxContainer = section_in(parent, "beast_actions", _t("ui.beasts.actions"))
@@ -825,15 +1351,32 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 
 	# [Advance Realm…]
 	var adv_why: String = _advance_disabled_reason(b, look_only, focus_low)
-	var adv_btn := _UI.btn(null, _t("ui.beasts.advance_realm"), Callable(), "AdvanceBeastBtn", &"", Vector2.ZERO, null, adv_why != "")
+	var adv_btn := _UI.btn(
+		null, _t("ui.beasts.advance_realm"), Callable(), "AdvanceBeastBtn", &"", Vector2.ZERO, null, adv_why != ""
+	)
 	if adv_why != "":
 		TooltipLayer.set_tip(adv_btn, {"id": "adv_dis:" + bid, "title": adv_btn.text, "summary": adv_why})
 		adv_btn.accessibility_name = "%s, locked: %s" % [adv_btn.text, adv_why]
 	else:
 		var adv_bd: Dictionary = Dictionary(bds.get("advance_odds", {}))
-		var adv_lines: Array = [_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}), _t("ui.beasts.requires_1_beast_material_resource_kind_beas")]
+		var adv_lines: Array = [
+			_t(
+				"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel",
+				{"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}
+			),
+			_t("ui.beasts.requires_1_beast_material_resource_kind_beas")
+		]
 		adv_lines.append_array(_RefiningWindow.format_breakdown_steps(adv_bd, _loc()))
-		TooltipLayer.set_tip(adv_btn, {"id": "adv_pre:" + bid, "title": _t("ui.beasts.advance_realm_thu_ot_pha"), "fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(adv_bd.get("total", 0.0)) * 100.0)))}), "lines": adv_lines})
+		TooltipLayer.set_tip(
+			adv_btn,
+			{
+				"id": "adv_pre:" + bid,
+				"title": _t("ui.beasts.advance_realm_thu_ot_pha"),
+				"fact":
+				_t("ui.beasts.spends_1_season_odds", {"p0": "%.1f" % (float(adv_bd.get("total", 0.0)) * 100.0)}),
+				"lines": adv_lines
+			}
+		)
 		adv_btn.accessibility_name = adv_btn.text
 	adv_btn.pressed.connect(func(): material_picker_requested.emit("beast", bid))
 	act_flow.add_child(adv_btn)
@@ -843,30 +1386,65 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 		var nat_btn := _UI.btn(act_flow, _t("ui.beasts.peaceful_unbind_release"), Callable(), "NatalUnbindReleaseBtn")
 		var nwhy: String = _lock_reason(look_only)
 		nat_btn.disabled = nwhy != ""
-		TooltipLayer.set_tip(nat_btn, {"id": "nat_unbind_tip:" + bid, "title": _t("ui.beasts.natal_contract_release_options"), "summary": nwhy if nwhy != "" else _t("ui.beasts.compare_1_season_peaceful_unbind_5_heart_dem")})
-		nat_btn.pressed.connect(func(): _open_natal_decision({
-			"kind": "natal_unbind_release",
-			"beast_id": bid,
-			"beast_name": disp,
-			"focus_low": focus_low,
-			"locked": look_only,
-		}, nat_btn))
+		TooltipLayer.set_tip(
+			nat_btn,
+			{
+				"id": "nat_unbind_tip:" + bid,
+				"title": _t("ui.beasts.natal_contract_release_options"),
+				"summary": nwhy if nwhy != "" else _t("ui.beasts.compare_1_season_peaceful_unbind_5_heart_dem")
+			}
+		)
+		nat_btn.pressed.connect(
+			func():
+				_open_natal_decision(
+					{
+						"kind": "natal_unbind_release",
+						"beast_id": bid,
+						"beast_name": disp,
+						"focus_low": focus_low,
+						"locked": look_only,
+					},
+					nat_btn
+				)
+		)
 	else:
 		var bind_why: String = _bind_natal_disabled_reason(b, has_any_natal, look_only, focus_low)
-		var bind_btn := _UI.btn(act_flow, _t("ui.beasts.bind_natal_beast"), Callable(), "BindNatalBtn", &"", Vector2.ZERO, null, bind_why != "")
-		TooltipLayer.set_tip(bind_btn, {
-			"id": "bind_nat_tip:" + bid,
-			"title": _t("ui.beasts.bind_natal_spirit_beast_huyet_khe"),
-			"fact": _t("ui.beasts.spends_1_season") if bind_why == "" else "",
-			"summary": bind_why if bind_why != "" else _t("ui.beasts.lifelong_1_slot_bond_unlocks_1_realm_ceiling"),
-		})
-		bind_btn.pressed.connect(func(): _open_natal_decision({
-			"kind": "bind_natal",
-			"beast_id": bid,
-			"beast_name": disp,
-			"focus_low": focus_low,
-			"locked": look_only,
-		}, bind_btn))
+		var bind_btn := _UI.btn(
+			act_flow,
+			_t("ui.beasts.bind_natal_beast"),
+			Callable(),
+			"BindNatalBtn",
+			&"",
+			Vector2.ZERO,
+			null,
+			bind_why != ""
+		)
+		(
+			TooltipLayer
+			. set_tip(
+				bind_btn,
+				{
+					"id": "bind_nat_tip:" + bid,
+					"title": _t("ui.beasts.bind_natal_spirit_beast_huyet_khe"),
+					"fact": _t("ui.beasts.spends_1_season") if bind_why == "" else "",
+					"summary":
+					bind_why if bind_why != "" else _t("ui.beasts.lifelong_1_slot_bond_unlocks_1_realm_ceiling"),
+				}
+			)
+		)
+		bind_btn.pressed.connect(
+			func():
+				_open_natal_decision(
+					{
+						"kind": "bind_natal",
+						"beast_id": bid,
+						"beast_name": disp,
+						"focus_low": focus_low,
+						"locked": look_only,
+					},
+					bind_btn
+				)
+		)
 
 	# [Tend (X LT)…] — enabled strictly on injured_seasons > 0 OR loyalty < 70
 	var tend_cost: int = int(b.get("tend_cost", 0))
@@ -876,15 +1454,41 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 		tend_why = _t("ui.beasts.requires_50_season_focus_remaining")
 	elif tend_why == "" and not tend_en:
 		tend_why = _t("ui.beasts.beast_is_already_healthy_and_loyal")
-	var tend_btn := _UI.btn(null, _t("ui.beasts.tend_lt", {"p0": tend_cost}), Callable(), "TendBeastBtn", &"", Vector2.ZERO, null, tend_why != "")
+	var tend_btn := _UI.btn(
+		null,
+		_t("ui.beasts.tend_lt", {"p0": tend_cost}),
+		Callable(),
+		"TendBeastBtn",
+		&"",
+		Vector2.ZERO,
+		null,
+		tend_why != ""
+	)
 	if tend_why != "":
 		TooltipLayer.set_tip(tend_btn, {"id": "tend_dis:" + bid, "title": tend_btn.text, "summary": tend_why})
 		tend_btn.accessibility_name = "%s, locked: %s" % [tend_btn.text, tend_why]
 	else:
-		TooltipLayer.set_tip(tend_btn, {"id": "tend_pre:" + bid, "title": _t("ui.beasts.tend_spirit_beast"), "fact": _t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost}), "summary": _t("ui.beasts.clears_injury_and_restores_15_loyalty")})
-	tend_btn.pressed.connect(func():
-		_armed_confirm = {"key": "tend:" + bid, "action": "tend_beast", "args": [bid], "text": _t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost}), "commit_label": _t("ui.beasts.tend_beast"), "spends_season": true}
-		_rebuild_in_place())
+		TooltipLayer.set_tip(
+			tend_btn,
+			{
+				"id": "tend_pre:" + bid,
+				"title": _t("ui.beasts.tend_spirit_beast"),
+				"fact": _t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost}),
+				"summary": _t("ui.beasts.clears_injury_and_restores_15_loyalty")
+			}
+		)
+	tend_btn.pressed.connect(
+		func():
+			_armed_confirm = {
+				"key": "tend:" + bid,
+				"action": "tend_beast",
+				"args": [bid],
+				"text": _t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost}),
+				"commit_label": _t("ui.beasts.tend_beast"),
+				"spends_season": true
+			}
+			_rebuild_in_place()
+	)
 	act_flow.add_child(tend_btn)
 
 	# [Release…] (non-Natal only; Confirm in place)
@@ -892,24 +1496,58 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 		var rel_btn := _UI.btn(act_flow, _t("ui.beasts.release"), Callable(), "ReleaseBeastBtn")
 		var rwhy: String = _lock_reason(look_only)
 		rel_btn.disabled = rwhy != ""
-		TooltipLayer.set_tip(rel_btn, {"id": "rel_tip:" + bid, "title": _t("ui.beasts.release_spirit_beast"), "summary": rwhy if rwhy != "" else _t("ui.beasts.irreversibly_releases_this_non_natal_spirit")})
-		rel_btn.pressed.connect(func():
-			_armed_confirm = {"key": "release:" + bid, "action": "release_beast", "args": [bid, false], "text": _t("ui.beasts.release_to_the_wilds_irreversible_0_heart_de", {"p0": disp}), "commit_label": _t("ui.beasts.release_beast"), "spends_season": false}
-			_rebuild_in_place())
+		TooltipLayer.set_tip(
+			rel_btn,
+			{
+				"id": "rel_tip:" + bid,
+				"title": _t("ui.beasts.release_spirit_beast"),
+				"summary": rwhy if rwhy != "" else _t("ui.beasts.irreversibly_releases_this_non_natal_spirit")
+			}
+		)
+		rel_btn.pressed.connect(
+			func():
+				_armed_confirm = {
+					"key": "release:" + bid,
+					"action": "release_beast",
+					"args": [bid, false],
+					"text": _t("ui.beasts.release_to_the_wilds_irreversible_0_heart_de", {"p0": disp}),
+					"commit_label": _t("ui.beasts.release_beast"),
+					"spends_season": false
+				}
+				_rebuild_in_place()
+		)
 	if not _armed_confirm.is_empty() and (str(_armed_confirm.get("key", "")).ends_with(":" + bid)):
 		_build_inline_confirm(act_sec)
 
+
 # --- Tab 2: Spirit Insects -------------------------------------------------------------------------------------------
 
-func _build_tab_insects(v: Dictionary, roster_parent: VBoxContainer, detail_parent: VBoxContainer, _is_comp: bool, look_only: bool, focus_low: bool, _read_only_life: bool) -> void:
+
+func _build_tab_insects(
+	v: Dictionary,
+	roster_parent: VBoxContainer,
+	detail_parent: VBoxContainer,
+	_is_comp: bool,
+	look_only: bool,
+	focus_low: bool,
+	_read_only_life: bool
+) -> void:
 	var colonies: Array = Array(v.get("colonies", []))
 	if colonies.is_empty():
 		var emp: VBoxContainer = section_in(detail_parent, "insects_empty", _t("ui.beasts.spirit_insects_linh_trung"))
 		var msg: Label = line(_t("ui.beasts.you_tend_no_spirit_insect_colonies_yet_hatch"), emp)
 		msg.name = "EmptyColoniesNotice"
 		var brow := _UI.hflow(emp, 8)
-		var inv_b := _UI.btn(brow, _t("ui.beasts.open_inventory"), func(): open_requested.emit("inventory", "", ""), "EmptyOpenInventory", &"CommitButton")
-		_UI.btn(brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex")
+		var inv_b := _UI.btn(
+			brow,
+			_t("ui.beasts.open_inventory"),
+			func(): open_requested.emit("inventory", "", ""),
+			"EmptyOpenInventory",
+			&"CommitButton"
+		)
+		_UI.btn(
+			brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex"
+		)
 		_first_focus_ctl = inv_b
 		return
 	var picked: Dictionary = {}
@@ -922,7 +1560,9 @@ func _build_tab_insects(v: Dictionary, roster_parent: VBoxContainer, detail_pare
 		_selected_colony_id = str(picked.get("id", ""))
 
 	# B3 Colony Priority Roster
-	var roster_inset: VBoxContainer = Illustrated.inset(roster_parent, _t("ui.beasts.colony_priority_roster", {"p0": colonies.size()}))
+	var roster_inset: VBoxContainer = Illustrated.inset(
+		roster_parent, _t("ui.beasts.colony_priority_roster", {"p0": colonies.size()})
+	)
 	roster_inset.name = "ColoniesRoster"
 	for i in colonies.size():
 		if colonies[i] is Dictionary:
@@ -930,6 +1570,7 @@ func _build_tab_insects(v: Dictionary, roster_parent: VBoxContainer, detail_pare
 
 	# B6 Selected Colony Detail
 	_build_colony_detail(v, picked, detail_parent, look_only, focus_low)
+
 
 func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_only: bool) -> void:
 	var cid: String = str(c.get("id", ""))
@@ -944,20 +1585,58 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 	var pres: bool = bool(c.get("pack_resonance", false))
 	var hlock: bool = bool(c.get("heirloom_locked", false))
 	var card := _UI.panel(parent, null, "ColonyRow_" + cid)
-	_UI.ctl(card, {"sb": Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
+	_UI.ctl(
+		card,
+		{
+			"sb":
+			Illustrated.box(
+				Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE,
+				Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM,
+				2 if is_sel else 1,
+				6.0,
+				3
+			),
+			"sfh": Control.SIZE_EXPAND_FILL
+		}
+	)
 	var vbox := _UI.vbox(card, 4)
 	var top := _UI.hbox(vbox, 6)
-	var thumb: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(40, 40), _t("ui.beasts.no_illustration_yet"))
+	var thumb: Control = _make_companion_art(
+		resolve_insect_icon_path(c), Vector2(40, 40), _t("ui.beasts.no_illustration_yet")
+	)
 	thumb.name = "ColonyThumb_" + cid
 	top.add_child(thumb)
 	var info := _UI.vbox(top, 2, "", true)
-	var sel_btn := _UI.btn(info, "%s #%d %s · T%d" % ["●" if is_sel else "○", idx + 1, cname, tier], Callable(), "SelectColony_" + cid, &"TextButton", Vector2.ZERO, {"title": cname, "fact": _t("ui.beasts.priority_tier", {"p0": idx + 1, "p1": tier})})
-	_UI.ctl(sel_btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "a11y": "Priority %d, %s, Tier %d, %d insects, %s mode, deploying %d, load %d" % [idx + 1, cname, tier, cnt, mode, dep, ld]})
-	sel_btn.pressed.connect(func():
-		_selected_colony_id = cid
-		_armed_confirm = {}
-		_cull_chooser_for = ""
-		_rebuild_in_place())
+	var sel_btn := _UI.btn(
+		info,
+		"%s #%d %s · T%d" % ["●" if is_sel else "○", idx + 1, cname, tier],
+		Callable(),
+		"SelectColony_" + cid,
+		&"TextButton",
+		Vector2.ZERO,
+		{"title": cname, "fact": _t("ui.beasts.priority_tier", {"p0": idx + 1, "p1": tier})}
+	)
+	_UI.ctl(
+		sel_btn,
+		{
+			"align": HORIZONTAL_ALIGNMENT_LEFT,
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"clip": true,
+			"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"a11y":
+			(
+				"Priority %d, %s, Tier %d, %d insects, %s mode, deploying %d, load %d"
+				% [idx + 1, cname, tier, cnt, mode, dep, ld]
+			)
+		}
+	)
+	sel_btn.pressed.connect(
+		func():
+			_selected_colony_id = cid
+			_armed_confirm = {}
+			_cull_chooser_for = ""
+			_rebuild_in_place()
+	)
 	var pills := _UI.hflow(info, 4, 3)
 	if sov:
 		pills.add_child(make_state_pill(_t("ui.beasts.sovereign"), "lapis", "✦"))
@@ -965,17 +1644,42 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 		pills.add_child(make_state_pill(_t("ui.beasts.pack_res"), "jade", "◈"))
 	if hlock:
 		pills.add_child(make_state_pill(_t("ui.beasts.heirloom"), "wood", "◈"))
-	pills.add_child(make_state_pill(mode.capitalize(), "gilt" if mode == "breed" else ("jade" if mode == "maintain" else "wood"), ""))
+	pills.add_child(
+		make_state_pill(
+			mode.capitalize(), "gilt" if mode == "breed" else ("jade" if mode == "maintain" else "wood"), ""
+		)
+	)
 	var bot := _UI.hbox(vbox, 6)
 	_UI.wlbl(bot, _t("ui.beasts.count_deploy_load", {"p0": cnt, "p1": dep, "p2": ld}), 13, null, &"", "", true)
 
 	# Drag-free [↑] / [↓] priority reorder buttons
-	var up_b := _UI.btn(bot, "↑", func(): action_requested.emit("reorder_colony", [cid, -1]), "ColonyUp_" + cid, &"", Vector2(32, 32), _t("ui.beasts.raise_priority_trimmed_later_on_swarm_overlo"), idx <= 0 or look_only or _busy)
+	var up_b := _UI.btn(
+		bot,
+		"↑",
+		func(): action_requested.emit("reorder_colony", [cid, -1]),
+		"ColonyUp_" + cid,
+		&"",
+		Vector2(32, 32),
+		_t("ui.beasts.raise_priority_trimmed_later_on_swarm_overlo"),
+		idx <= 0 or look_only or _busy
+	)
 	up_b.accessibility_name = _t("ui.beasts.move_higher_in_priority", {"p0": cname})
-	var dn_b := _UI.btn(bot, "↓", func(): action_requested.emit("reorder_colony", [cid, 1]), "ColonyDown_" + cid, &"", Vector2(32, 32), _t("ui.beasts.lower_priority_trimmed_earlier_on_swarm_over"), idx >= total - 1 or look_only or _busy)
+	var dn_b := _UI.btn(
+		bot,
+		"↓",
+		func(): action_requested.emit("reorder_colony", [cid, 1]),
+		"ColonyDown_" + cid,
+		&"",
+		Vector2(32, 32),
+		_t("ui.beasts.lower_priority_trimmed_earlier_on_swarm_over"),
+		idx >= total - 1 or look_only or _busy
+	)
 	dn_b.accessibility_name = _t("ui.beasts.move_lower_in_priority", {"p0": cname})
 
-func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, look_only: bool, focus_low: bool) -> void:
+
+func _build_colony_detail(
+	v: Dictionary, c: Dictionary, parent: VBoxContainer, look_only: bool, focus_low: bool
+) -> void:
 	var cid: String = str(c.get("id", ""))
 	var cname: String = str(c.get("name", cid))
 	var tier: int = int(c.get("tier", 0))
@@ -1006,11 +1710,21 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	# Section 1: Colony Header
 	var id_sec: VBoxContainer = section_in(parent, "colony_identity", _t("ui.beasts.selected_colony"))
 	var top := _UI.hbox(id_sec, 10)
-	var icon_ctl: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(48, 48), _t("ui.beasts.no_illustration_yet"))
+	var icon_ctl: Control = _make_companion_art(
+		resolve_insect_icon_path(c), Vector2(48, 48), _t("ui.beasts.no_illustration_yet")
+	)
 	icon_ctl.name = "ColonyDetailIcon"
 	top.add_child(icon_ctl)
 	var hcol := _UI.vbox(top, 3, "", true)
-	_UI.wlbl(hcol, "%s · Tier %d (%s)" % [cname, tier, str(c.get("tier_realm_name", ""))], 0, null, &"HeadingLabel", "ColonyDetailName", true)
+	_UI.wlbl(
+		hcol,
+		"%s · Tier %d (%s)" % [cname, tier, str(c.get("tier_realm_name", ""))],
+		0,
+		null,
+		&"HeadingLabel",
+		"ColonyDetailName",
+		true
+	)
 	var title_flow := _UI.hflow(hcol, 6, 4)
 	if sov:
 		title_flow.add_child(make_state_pill(_t("ui.beasts.sovereign"), "lapis", "✦"))
@@ -1023,19 +1737,44 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	if cel != "":
 		sub_flow.add_child(RosewoodTheme.make_element_chip(cel, true, "", colourblind, _loc()))
 	var evo_min: int = int(c.get("evolve_min_count", 0))
-	var cnt_l := _UI.lbl(sub_flow, _t("ui.beasts.count", {"p0": cnt, "p1": (_t("ui.beasts.max_tier_t4") if tier >= 4 else _t("ui.beasts.next_evolve", {"p0": cnt, "p1": evo_min}))}))
+	var cnt_l := _UI.lbl(
+		sub_flow,
+		_t(
+			"ui.beasts.count",
+			{
+				"p0": cnt,
+				"p1":
+				_t("ui.beasts.max_tier_t4") if tier >= 4 else _t("ui.beasts.next_evolve", {"p0": cnt, "p1": evo_min})
+			}
+		)
+	)
 	cnt_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# Section 2: Sub-row A — Care & Upkeep (HFlowContainer wrap, 0 horizontal scroll)
 	var care_sec: VBoxContainer = section_in(parent, "colony_care", _t("ui.beasts.care_upkeep"))
 	if hlock:
-		_UI.wlbl(care_sec, _t("ui.beasts.locked_heirloom_dormant_requires_or_higher_e", {"p0": (hreq if hreq != "" else _t("ui.beasts.higher_realm"))}), 0, Illustrated.CINNABAR, &"", "HeirloomLockedNotice")
+		_UI.wlbl(
+			care_sec,
+			_t(
+				"ui.beasts.locked_heirloom_dormant_requires_or_higher_e",
+				{"p0": hreq if hreq != "" else _t("ui.beasts.higher_realm")}
+			),
+			0,
+			Illustrated.CINNABAR,
+			&"",
+			"HeirloomLockedNotice"
+		)
 	var mode_flow := _UI.hflow(care_sec, 6, 4, "CareModeRow")
 	var mlbl := _UI.lbl(mode_flow, _t("ui.beasts.care_mode"))
 	mlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for m_key in ["breed", "maintain", "dormant"]:
-		var mb := _UI.btn(null, _t_dyn(m_key.capitalize()) + (" [Locked]" if (m_key == "dormant" and prepaid > 0) else ""), Callable(), "ModeBtn_" + m_key)
-		_UI.ctl(mb, {"toggle": true, "pressed": (mode == m_key)})
+		var mb := _UI.btn(
+			null,
+			_t_dyn(m_key.capitalize()) + (" [Locked]" if (m_key == "dormant" and prepaid > 0) else ""),
+			Callable(),
+			"ModeBtn_" + m_key
+		)
+		_UI.ctl(mb, {"toggle": true, "pressed": mode == m_key})
 		var mwhy: String = _lock_reason(look_only)
 		if mwhy == "" and hlock and m_key != "dormant":
 			mwhy = _t("ui.beasts.heirloom_dormant_requires_or_higher", {"p0": hreq})
@@ -1045,30 +1784,49 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		if mwhy != "":
 			TooltipLayer.set_tip(mb, {"id": "mode_dis:" + cid + ":" + m_key, "title": mb.text, "summary": mwhy})
 		elif mode == "dormant" and m_key != "dormant":
-			TooltipLayer.set_tip(mb, {
-				"id": "wake_pre:" + cid + ":" + m_key,
-				"title": _t("ui.beasts.wake_colony", {"p0": m_key.capitalize()}),
-				"fact": _t("ui.beasts.upfront_fee_linh_thach_craft_fuel", {"p0": m_feed}),
-				"summary": _t("ui.beasts.burns_maintain_feed_immediately_and_locks_re"),
-			})
+			(
+				TooltipLayer
+				. set_tip(
+					mb,
+					{
+						"id": "wake_pre:" + cid + ":" + m_key,
+						"title": _t("ui.beasts.wake_colony", {"p0": m_key.capitalize()}),
+						"fact": _t("ui.beasts.upfront_fee_linh_thach_craft_fuel", {"p0": m_feed}),
+						"summary": _t("ui.beasts.burns_maintain_feed_immediately_and_locks_re"),
+					}
+				)
+			)
 		else:
-			TooltipLayer.set_tip(mb, {"id": "mode_tip:" + cid + ":" + m_key, "title": _t("ui.beasts.care_mode_2", {"p0": m_key.capitalize()}), "summary": _t("ui.beasts.switch_seasonal_colony_care_mode_0_seasons")})
-		var target_m: String = m_key
-		mb.pressed.connect(func():
-			if mode == target_m:
-				return
-			if mode == "dormant" and target_m != "dormant":
-				_armed_confirm = {
-					"key": "wake:" + cid,
-					"action": "set_colony_mode",
-					"args": [cid, target_m, true],
-					"text": _t("ui.beasts.wake_into_mode_burns_linh_thach_now_craft_fu", {"p0": cname, "p1": target_m.capitalize(), "p2": m_feed}),
-					"commit_label": _t("ui.beasts.wake_colony_2"),
-					"spends_season": false,
+			TooltipLayer.set_tip(
+				mb,
+				{
+					"id": "mode_tip:" + cid + ":" + m_key,
+					"title": _t("ui.beasts.care_mode_2", {"p0": m_key.capitalize()}),
+					"summary": _t("ui.beasts.switch_seasonal_colony_care_mode_0_seasons")
 				}
-				_rebuild_in_place()
-			else:
-				action_requested.emit("set_colony_mode", [cid, target_m, false]))
+			)
+		var target_m: String = m_key
+		mb.pressed.connect(
+			func():
+				if mode == target_m:
+					return
+				if mode == "dormant" and target_m != "dormant":
+					_armed_confirm = {
+						"key": "wake:" + cid,
+						"action": "set_colony_mode",
+						"args": [cid, target_m, true],
+						"text":
+						_t(
+							"ui.beasts.wake_into_mode_burns_linh_thach_now_craft_fu",
+							{"p0": cname, "p1": target_m.capitalize(), "p2": m_feed}
+						),
+						"commit_label": _t("ui.beasts.wake_colony_2"),
+						"spends_season": false,
+					}
+					_rebuild_in_place()
+				else:
+					action_requested.emit("set_colony_mode", [cid, target_m, false])
+		)
 		mode_flow.add_child(mb)
 
 	# Dormancy status
@@ -1076,7 +1834,21 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		var dorm_s: int = int(c.get("dormant_seasons", 0))
 		var dorm_g: int = int(c.get("dormant_grace_seasons", 8))
 		var prot: bool = bool(c.get("dormant_protected_by_pen", false))
-		_UI.wlbl(care_sec, _t("ui.beasts.dormant_seasons", {"p0": dorm_s, "p1": dorm_g, "p2": _t("ui.beasts.protected_by_beast_pen") if prot else _t("ui.beasts.decay_5_season_after_grace")}), 14, null, &"", "DormantStatusLabel")
+		_UI.wlbl(
+			care_sec,
+			_t(
+				"ui.beasts.dormant_seasons",
+				{
+					"p0": dorm_s,
+					"p1": dorm_g,
+					"p2": _t("ui.beasts.protected_by_beast_pen") if prot else _t("ui.beasts.decay_5_season_after_grace")
+				}
+			),
+			14,
+			null,
+			&"",
+			"DormantStatusLabel"
+		)
 
 	# Breed target + diet_credit + Stone Substitute (3.5x)
 	var tune_flow := _UI.hflow(care_sec, 10, 6, "CareTuneFlow")
@@ -1092,16 +1864,33 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	bt_spin.custom_minimum_size = Vector2(96, 32)
 	if bt_spin.get_line_edit() != null:
 		bt_spin.get_line_edit().context_menu_enabled = false
-	bt_spin.value_changed.connect(func(val: float): action_requested.emit("set_colony_breed_target", [cid, int(roundf(val))]))
+	bt_spin.value_changed.connect(
+		func(val: float): action_requested.emit("set_colony_breed_target", [cid, int(roundf(val))])
+	)
 	tune_flow.add_child(bt_spin)
-	var dc_lbl := _UI.lbl(tune_flow, _t("ui.beasts.diet_credit", {"p0": ("%.0f" % (d_cred)), "p1": ("%.0f" % (d_cap))}), 0, null, false, &"", "DietCreditLabel")
+	var dc_lbl := _UI.lbl(
+		tune_flow,
+		_t("ui.beasts.diet_credit", {"p0": "%.0f" % (d_cred), "p1": "%.0f" % (d_cap)}),
+		0,
+		null,
+		false,
+		&"",
+		"DietCreditLabel"
+	)
 	dc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sub_cb := CheckBox.new()
 	sub_cb.name = "StoneSubCheck_" + cid
 	sub_cb.text = _t("ui.beasts.stone_substitute_3_5")
 	sub_cb.button_pressed = s_sub
 	sub_cb.disabled = look_only or _busy
-	TooltipLayer.set_tip(sub_cb, {"id": "stone_sub:" + cid, "title": _t("ui.beasts.stone_substitute_3_5"), "summary": _t("ui.beasts.when_breed_mode_elemental_diet_materials_fal")})
+	TooltipLayer.set_tip(
+		sub_cb,
+		{
+			"id": "stone_sub:" + cid,
+			"title": _t("ui.beasts.stone_substitute_3_5"),
+			"summary": _t("ui.beasts.when_breed_mode_elemental_diet_materials_fal")
+		}
+	)
 	sub_cb.toggled.connect(func(on: bool): action_requested.emit("set_colony_stone_substitute", [cid, on]))
 	tune_flow.add_child(sub_cb)
 
@@ -1110,9 +1899,16 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	_UI.ctl(cov_flow, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	var cfeed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
 	cfeed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("diet", {})), _loc()))
-	var cfeed_tip := {"id": "bd_col_feed:" + cid, "title": _t("ui.beasts.colony_seasonal_upkeep_diet_f5"), "fact": _t("ui.beasts.lt_diet", {"p0": f_bill, "p1": v_diet}), "lines": cfeed_lines}
+	var cfeed_tip := {
+		"id": "bd_col_feed:" + cid,
+		"title": _t("ui.beasts.colony_seasonal_upkeep_diet_f5"),
+		"fact": _t("ui.beasts.lt_diet", {"p0": f_bill, "p1": v_diet}),
+		"lines": cfeed_lines
+	}
 	if waived:
-		var wp: PanelContainer = make_state_pill(_t("ui.beasts.upkeep_waived_this_season_newly_hatched_evol"), "jade", "✓")
+		var wp: PanelContainer = make_state_pill(
+			_t("ui.beasts.upkeep_waived_this_season_newly_hatched_evol"), "jade", "✓"
+		)
 		wp.name = "ColonyWaivedPill"
 		TooltipLayer.set_tip(wp, cfeed_tip)
 		cov_flow.add_child(wp)
@@ -1130,7 +1926,14 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		cov_flow.add_child(make_state_pill(_t("ui.beasts.covered_lt_diet", {"p0": f_bill, "p1": v_diet}), "jade", "✓"))
 	TooltipLayer.set_tip(cov_flow, cfeed_tip)
 	if rare_skip > 0:
-		_UI.wlbl(care_sec, _t("ui.beasts.skipped_rare_aged_item_s_auto_feed_guard_act", {"p0": rare_skip}), 0, LIFESPAN_AMBER, &"", "RareHerbSkipWarning")
+		_UI.wlbl(
+			care_sec,
+			_t("ui.beasts.skipped_rare_aged_item_s_auto_feed_guard_act", {"p0": rare_skip}),
+			0,
+			LIFESPAN_AMBER,
+			&"",
+			"RareHerbSkipWarning"
+		)
 	if not _armed_confirm.is_empty() and str(_armed_confirm.get("key", "")) == "wake:" + cid:
 		_build_inline_confirm(care_sec)
 
@@ -1145,7 +1948,14 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	slider.step = 1
 	slider.value = dep
 	slider.editable = not dep_disabled
-	_UI.ctl(slider, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.beasts.deploy_count_for_of", {"p0": cname, "p1": dep, "p2": cnt})})
+	_UI.ctl(
+		slider,
+		{
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"a11y": _t("ui.beasts.deploy_count_for_of", {"p0": cname, "p1": dep, "p2": cnt})
+		}
+	)
 	line1.add_child(slider)
 	var dep_spin := SpinBox.new()
 	dep_spin.name = "DeploySpin_" + cid
@@ -1159,22 +1969,26 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		dep_spin.get_line_edit().context_menu_enabled = false
 	line1.add_child(dep_spin)
 	var syncing_dep := [false]
-	slider.value_changed.connect(func(val: float):
-		if syncing_dep[0]:
-			return
-		syncing_dep[0] = true
-		var nv: int = int(roundf(val))
-		dep_spin.set_value_no_signal(float(nv))
-		syncing_dep[0] = false
-		action_requested.emit("set_colony_deploy", [cid, nv]))
-	dep_spin.value_changed.connect(func(val: float):
-		if syncing_dep[0]:
-			return
-		syncing_dep[0] = true
-		var nv: int = int(roundf(val))
-		slider.set_value_no_signal(float(nv))
-		syncing_dep[0] = false
-		action_requested.emit("set_colony_deploy", [cid, nv]))
+	slider.value_changed.connect(
+		func(val: float):
+			if syncing_dep[0]:
+				return
+			syncing_dep[0] = true
+			var nv: int = int(roundf(val))
+			dep_spin.set_value_no_signal(float(nv))
+			syncing_dep[0] = false
+			action_requested.emit("set_colony_deploy", [cid, nv])
+	)
+	dep_spin.value_changed.connect(
+		func(val: float):
+			if syncing_dep[0]:
+				return
+			syncing_dep[0] = true
+			var nv: int = int(roundf(val))
+			slider.set_value_no_signal(float(nv))
+			syncing_dep[0] = false
+			action_requested.emit("set_colony_deploy", [cid, nv])
+	)
 
 	# Line 2: 5 Preset Chips (0 / Min / 50% / Max Fit / All)
 	var presets := _UI.hflow(dep_sec, 6, 4, "DeployPresets_" + cid)
@@ -1187,7 +2001,9 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		["All", _t("ui.beasts.all", {"p0": cnt}), cnt],
 	]
 	for ps in preset_specs:
-		var pb := _UI.btn(presets, str(ps[1]), Callable(), "Preset_%s_%s" % [str(ps[0]), cid], &"", Vector2.ZERO, null, dep_disabled)
+		var pb := _UI.btn(
+			presets, str(ps[1]), Callable(), "Preset_%s_%s" % [str(ps[0]), cid], &"", Vector2.ZERO, null, dep_disabled
+		)
 		var pv: int = int(ps[2])
 		pb.pressed.connect(func(): action_requested.emit("set_colony_deploy", [cid, pv]))
 
@@ -1200,10 +2016,40 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	var p_scale: float = float(c.get("payload_scale", 0.0))
 	var comb_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())
 	comb_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("load", {})), _loc()))
-	var col_comb_tip := {"id": "bd_col_combat:" + cid, "title": _t("ui.beasts.swarm_combat_load_breakdown_f5"), "fact": _t("ui.beasts.swarm_share_split_load", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": int(c.get("load", 0))}), "lines": comb_lines}
-	row(_t("ui.beasts.swarm_share_combat"), _t("ui.beasts.swarm_share_split_c_ms_payload", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": ("%.2f" % (c_val)), "p3": cd_ms, "p4": ("%.2f" % (p_scale))}), col_comb_tip, dep_sec)
+	var col_comb_tip := {
+		"id": "bd_col_combat:" + cid,
+		"title": _t("ui.beasts.swarm_combat_load_breakdown_f5"),
+		"fact":
+		_t(
+			"ui.beasts.swarm_share_split_load",
+			{"p0": "%.0f" % (share_pct), "p1": "%.2f" % (split_m), "p2": int(c.get("load", 0))}
+		),
+		"lines": comb_lines
+	}
+	row(
+		_t("ui.beasts.swarm_share_combat"),
+		_t(
+			"ui.beasts.swarm_share_split_c_ms_payload",
+			{
+				"p0": "%.0f" % (share_pct),
+				"p1": "%.2f" % (split_m),
+				"p2": "%.2f" % (c_val),
+				"p3": cd_ms,
+				"p4": "%.2f" % (p_scale)
+			}
+		),
+		col_comb_tip,
+		dep_sec
+	)
 	if dep > 0 and dep < n_dep_min:
-		_UI.wlbl(dep_sec, _t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min}), 0, Illustrated.CINNABAR, &"", "PayloadSuppressedWarning")
+		_UI.wlbl(
+			dep_sec,
+			_t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min}),
+			0,
+			Illustrated.CINNABAR,
+			&"",
+			"PayloadSuppressedWarning"
+		)
 
 	# Section 4: Sub-row C — Colony Actions
 	var act_sec: VBoxContainer = section_in(parent, "colony_actions", _t("ui.beasts.colony_actions"))
@@ -1211,15 +2057,34 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 
 	# [Devouring Evolution…]
 	var ev_why: String = _evolve_disabled_reason(c, look_only, focus_low)
-	var ev_btn := _UI.btn(null, _t("ui.beasts.devouring_evolution"), Callable(), "EvolveSwarmBtn", &"", Vector2.ZERO, null, ev_why != "")
+	var ev_btn := _UI.btn(
+		null, _t("ui.beasts.devouring_evolution"), Callable(), "EvolveSwarmBtn", &"", Vector2.ZERO, null, ev_why != ""
+	)
 	if ev_why != "":
 		TooltipLayer.set_tip(ev_btn, {"id": "evo_dis:" + cid, "title": ev_btn.text, "summary": ev_why})
 		ev_btn.accessibility_name = "%s, locked: %s" % [ev_btn.text, ev_why]
 	else:
 		var ev_bd: Dictionary = Dictionary(bds.get("evolve_odds", {}))
-		var ev_lines: Array = [_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v", {"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))), "p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))}), _t("ui.beasts.survivors_0_20_on_success_0_60_on_failure")]
+		var ev_lines: Array = [
+			_t(
+				"ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v",
+				{
+					"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))),
+					"p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))
+				}
+			),
+			_t("ui.beasts.survivors_0_20_on_success_0_60_on_failure")
+		]
 		ev_lines.append_array(_RefiningWindow.format_breakdown_steps(ev_bd, _loc()))
-		TooltipLayer.set_tip(ev_btn, {"id": "evo_pre:" + cid, "title": _t("ui.beasts.devouring_evolution_thon_phe_tien_hoa"), "fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(ev_bd.get("total", 0.0)) * 100.0)))}), "lines": ev_lines})
+		TooltipLayer.set_tip(
+			ev_btn,
+			{
+				"id": "evo_pre:" + cid,
+				"title": _t("ui.beasts.devouring_evolution_thon_phe_tien_hoa"),
+				"fact": _t("ui.beasts.spends_1_season_odds", {"p0": "%.1f" % (float(ev_bd.get("total", 0.0)) * 100.0)}),
+				"lines": ev_lines
+			}
+		)
 	ev_btn.pressed.connect(func(): material_picker_requested.emit("colony", cid))
 	act_flow.add_child(ev_btn)
 
@@ -1227,31 +2092,71 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	var cull_why: String = _lock_reason(look_only)
 	if cull_why == "" and cnt <= 1:
 		cull_why = _t("ui.beasts.cannot_cull_a_colony_below_1_insect_use_disb")
-	var cull_btn := _UI.btn(act_flow, _t("ui.beasts.cull"), Callable(), "CullColonyBtn", &"", Vector2.ZERO, {"id": "cull_tip:" + cid, "title": _t("ui.beasts.cull_surplus_insects"), "summary": cull_why if cull_why != "" else _t("ui.beasts.reduce_colony_count_to_lower_upkeep_0_stones")}, cull_why != "")
-	cull_btn.pressed.connect(func():
-		_cull_chooser_for = cid
-		_cull_keep_count = maxi(1, int(floor(float(cnt) * 0.5)))
-		_armed_confirm = {}
-		_rebuild_in_place())
+	var cull_btn := _UI.btn(
+		act_flow,
+		_t("ui.beasts.cull"),
+		Callable(),
+		"CullColonyBtn",
+		&"",
+		Vector2.ZERO,
+		{
+			"id": "cull_tip:" + cid,
+			"title": _t("ui.beasts.cull_surplus_insects"),
+			"summary": cull_why if cull_why != "" else _t("ui.beasts.reduce_colony_count_to_lower_upkeep_0_stones")
+		},
+		cull_why != ""
+	)
+	cull_btn.pressed.connect(
+		func():
+			_cull_chooser_for = cid
+			_cull_keep_count = maxi(1, int(floor(float(cnt) * 0.5)))
+			_armed_confirm = {}
+			_rebuild_in_place()
+	)
 
 	# [Disband…] — Confirm in place (0 refund)
 	var dis_btn := _UI.btn(act_flow, _t("ui.beasts.disband"), Callable(), "DisbandColonyBtn")
 	var dwhy: String = _lock_reason(look_only)
 	dis_btn.disabled = dwhy != ""
-	TooltipLayer.set_tip(dis_btn, {"id": "disband_tip:" + cid, "title": _t("ui.beasts.disband_colony"), "summary": dwhy if dwhy != "" else _t("ui.beasts.irreversibly_disbands_the_colony_0_stones_0")})
-	dis_btn.pressed.connect(func():
-		_cull_chooser_for = ""
-		_armed_confirm = {"key": "disband:" + cid, "action": "disband_colony", "args": [cid], "text": _t("ui.beasts.disband_insects_irreversible_0_stones_0_mate", {"p0": cname, "p1": cnt}), "commit_label": _t("ui.beasts.disband_colony"), "spends_season": false}
-		_rebuild_in_place())
+	TooltipLayer.set_tip(
+		dis_btn,
+		{
+			"id": "disband_tip:" + cid,
+			"title": _t("ui.beasts.disband_colony"),
+			"summary": dwhy if dwhy != "" else _t("ui.beasts.irreversibly_disbands_the_colony_0_stones_0")
+		}
+	)
+	dis_btn.pressed.connect(
+		func():
+			_cull_chooser_for = ""
+			_armed_confirm = {
+				"key": "disband:" + cid,
+				"action": "disband_colony",
+				"args": [cid],
+				"text": _t("ui.beasts.disband_insects_irreversible_0_stones_0_mate", {"p0": cname, "p1": cnt}),
+				"commit_label": _t("ui.beasts.disband_colony"),
+				"spends_season": false
+			}
+			_rebuild_in_place()
+	)
 
 	# [Pin to Outliner]
-	_UI.btn(act_flow, _t("ui.beasts.pinned") if is_pinned else _t("ui.beasts.pin_to_outliner"), func(): pin_requested.emit(pin_key, not is_pinned), "ColonyPinBtn_" + cid, &"", Vector2.ZERO, _t("ui.beasts.pin_or_unpin_this_colony_in_the_hud_outliner"))
+	_UI.btn(
+		act_flow,
+		_t("ui.beasts.pinned") if is_pinned else _t("ui.beasts.pin_to_outliner"),
+		func(): pin_requested.emit(pin_key, not is_pinned),
+		"ColonyPinBtn_" + cid,
+		&"",
+		Vector2.ZERO,
+		_t("ui.beasts.pin_or_unpin_this_colony_in_the_hud_outliner")
+	)
 
 	# Cull Inline Chooser
 	if _cull_chooser_for == cid and cnt > 1:
 		_build_cull_chooser(c, act_sec)
 	if not _armed_confirm.is_empty() and (str(_armed_confirm.get("key", "")) in ["cull:" + cid, "disband:" + cid]):
 		_build_inline_confirm(act_sec)
+
 
 func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 	var cid: String = str(c.get("id", ""))
@@ -1275,23 +2180,41 @@ func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 		sp.get_line_edit().context_menu_enabled = false
 	sp.value_changed.connect(func(v: float): _cull_keep_count = int(roundf(v)))
 	row1.add_child(sp)
-	for pr in [[_t("ui.beasts.n_25"), maxi(1, int(floor(float(cnt) * 0.25)))], [_t("ui.beasts.n_50"), maxi(1, int(floor(float(cnt) * 0.50)))], [_t("ui.beasts.keep_min"), n_min]]:
+	for pr in [
+		[_t("ui.beasts.n_25"), maxi(1, int(floor(float(cnt) * 0.25)))],
+		[_t("ui.beasts.n_50"), maxi(1, int(floor(float(cnt) * 0.50)))],
+		[_t("ui.beasts.keep_min"), n_min]
+	]:
 		var pb := _UI.btn(row1, str(pr[0]))
 		var target_k: int = clampi(int(pr[1]), 1, cnt - 1)
-		pb.pressed.connect(func():
-			_cull_keep_count = target_k
-			sp.value = float(target_k))
+		pb.pressed.connect(
+			func():
+				_cull_keep_count = target_k
+				sp.value = float(target_k)
+		)
 	var row2 := _UI.hbox(col, 8)
 	var nxt := _UI.btn(row2, _t("ui.beasts.next"), Callable(), "CullNextBtn", &"CommitButton")
-	nxt.pressed.connect(func():
-		var keep: int = clampi(_cull_keep_count, 1, cnt - 1)
-		_cull_chooser_for = ""
-		_armed_confirm = {"key": "cull:" + cid, "action": "cull_colony", "args": [cid, keep], "text": _t("ui.beasts.cull_from_to_0_stones_0_materials_refunded", {"p0": cname, "p1": cnt, "p2": keep}), "commit_label": _t("ui.beasts.cull_colony"), "spends_season": false}
-		_rebuild_in_place())
+	nxt.pressed.connect(
+		func():
+			var keep: int = clampi(_cull_keep_count, 1, cnt - 1)
+			_cull_chooser_for = ""
+			_armed_confirm = {
+				"key": "cull:" + cid,
+				"action": "cull_colony",
+				"args": [cid, keep],
+				"text":
+				_t("ui.beasts.cull_from_to_0_stones_0_materials_refunded", {"p0": cname, "p1": cnt, "p2": keep}),
+				"commit_label": _t("ui.beasts.cull_colony"),
+				"spends_season": false
+			}
+			_rebuild_in_place()
+	)
 	var can := _UI.btn(row2, _t("ui.dao_do.cancel"), cancel_inline, "CullCancelBtn")
 	focus_later(can)
 
+
 # --- Inline Confirm & Local Fallback Z7 Natal Decision Modal ---------------------------------------------------------
+
 
 func _build_inline_confirm(parent: Control) -> void:
 	var box := _UI.panel(parent, null, "InlineConfirmBox")
@@ -1303,13 +2226,22 @@ func _build_inline_confirm(parent: Control) -> void:
 	var brow := _UI.hbox(col, 8)
 	var cancel := _UI.btn(brow, "", cancel_inline, "InlineConfirmCancel")
 	cancel.text = _t("ui.dao_do.cancel")
-	var ok := _UI.btn(brow, str(_armed_confirm.get("commit_label", _t("ui.dao_do.confirm"))), Callable(), "InlineConfirmCommit", &"CommitButton")
+	var ok := _UI.btn(
+		brow,
+		str(_armed_confirm.get("commit_label", _t("ui.dao_do.confirm"))),
+		Callable(),
+		"InlineConfirmCommit",
+		&"CommitButton"
+	)
 	var act_name: String = str(_armed_confirm.get("action", ""))
 	var act_args: Array = Array(_armed_confirm.get("args", [])).duplicate()
-	ok.pressed.connect(func():
-		_armed_confirm = {}
-		action_requested.emit(act_name, act_args))
+	ok.pressed.connect(
+		func():
+			_armed_confirm = {}
+			action_requested.emit(act_name, act_args)
+	)
 	focus_later(cancel)
+
 
 func _open_natal_decision(spec: Dictionary, opener: Control) -> void:
 	if natal_decision_requested.get_connections().size() > 0:
@@ -1332,6 +2264,7 @@ func _open_natal_decision(spec: Dictionary, opener: Control) -> void:
 	if cancel_ctl != null:
 		focus_later(cancel_ctl)
 
+
 func _close_local_modal() -> void:
 	if _local_modal != null and is_instance_valid(_local_modal):
 		_local_modal.queue_free()
@@ -1341,9 +2274,12 @@ func _close_local_modal() -> void:
 		focus_later(_local_modal_opener)
 	_local_modal_opener = null
 
+
 ## Builds a reusable Z7 Natal Decision Window (`bind_natal` or `natal_unbind_release`) with
 ## initial focus on `[Cancel]`, zero timeout, `"Spends 1 season"` banner, and cinnabar action-named commit button(s).
-static func build_natal_decision_modal(spec: Dictionary, on_commit: Callable, on_cancel: Callable, loc_override: Loc = null) -> PanelContainer:
+static func build_natal_decision_modal(
+	spec: Dictionary, on_commit: Callable, on_cancel: Callable, loc_override: Loc = null
+) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var tr_k := func(key: String, params: Dictionary = {}) -> String: return l.t(key, params) if l != null else key
 	var modal := _UI.panel(null, null, "NatalDecisionModal")
@@ -1362,26 +2298,71 @@ static func build_natal_decision_modal(spec: Dictionary, on_commit: Callable, on
 	if kind_s == "bind_natal":
 		title.text = tr_k.call("ui.beasts.bind_natal_spirit_beast_huyet_khe_2", {"p0": bname})
 		body_l.text = tr_k.call("ui.beasts.spends_1_season_lifelong_1_slot_natal_commit")
-		var ok := _UI.btn(null, tr_k.call("ui.beasts.bind_natal_beast_2"), Callable(), "NatalModalBindCommit", &"CommitButton", Vector2(180, 44), null, focus_low)
+		var ok := _UI.btn(
+			null,
+			tr_k.call("ui.beasts.bind_natal_beast_2"),
+			Callable(),
+			"NatalModalBindCommit",
+			&"CommitButton",
+			Vector2(180, 44),
+			null,
+			focus_low
+		)
 		if focus_low:
-			TooltipLayer.set_tip(ok, {"title": ok.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")})
+			TooltipLayer.set_tip(
+				ok, {"title": ok.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")}
+			)
 		ok.pressed.connect(func(): on_commit.call("bind_natal_beast", [bid]))
 		foot.add_child(ok)
 	else:
 		title.text = tr_k.call("ui.beasts.natal_spirit_beast_release", {"p0": bname})
 		body_l.text = tr_k.call("ui.beasts.choose_how_to_end_your_blood_soul_contract_w", {"p0": bname})
-		var peaceful := _UI.btn(null, tr_k.call("ui.beasts.peaceful_unbind"), Callable(), "NatalModalPeacefulBtn", &"CommitButton", Vector2(170, 44), null, focus_low)
+		var peaceful := _UI.btn(
+			null,
+			tr_k.call("ui.beasts.peaceful_unbind"),
+			Callable(),
+			"NatalModalPeacefulBtn",
+			&"CommitButton",
+			Vector2(170, 44),
+			null,
+			focus_low
+		)
 		if focus_low:
-			TooltipLayer.set_tip(peaceful, {"title": peaceful.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")})
+			TooltipLayer.set_tip(
+				peaceful, {"title": peaceful.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")}
+			)
 		else:
-			TooltipLayer.set_tip(peaceful, {"title": peaceful.text, "fact": tr_k.call("ui.beasts.spends_1_season_5_heart_demon_0_tu_vi_loss"), "summary": tr_k.call("ui.beasts.gently_dissolves_the_blood_soul_contract_whi")})
+			TooltipLayer.set_tip(
+				peaceful,
+				{
+					"title": peaceful.text,
+					"fact": tr_k.call("ui.beasts.spends_1_season_5_heart_demon_0_tu_vi_loss"),
+					"summary": tr_k.call("ui.beasts.gently_dissolves_the_blood_soul_contract_whi")
+				}
+			)
 		peaceful.pressed.connect(func(): on_commit.call("unbind_natal_beast", [bid]))
 		foot.add_child(peaceful)
-		var sever := _UI.btn(foot, tr_k.call("ui.beasts.sever_release"), func(): on_commit.call("release_beast", [bid, true]), "NatalModalSeverBtn", &"CommitButton", Vector2(170, 44))
-		TooltipLayer.set_tip(sever, {"title": sever.text, "fact": tr_k.call("ui.beasts.n_0_seasons_15_heart_demon_10_current_bar_tu"), "summary": tr_k.call("ui.beasts.violently_severs_the_contract_and_releases_t")})
+		var sever := _UI.btn(
+			foot,
+			tr_k.call("ui.beasts.sever_release"),
+			func(): on_commit.call("release_beast", [bid, true]),
+			"NatalModalSeverBtn",
+			&"CommitButton",
+			Vector2(170, 44)
+		)
+		TooltipLayer.set_tip(
+			sever,
+			{
+				"title": sever.text,
+				"fact": tr_k.call("ui.beasts.n_0_seasons_15_heart_demon_10_current_bar_tu"),
+				"summary": tr_k.call("ui.beasts.violently_severs_the_contract_and_releases_t")
+			}
+		)
 	return modal
 
+
 # --- Dead Beast Notice & B5 Pinned Action Bar ------------------------------------------------------------------------
+
 
 func _build_dead_beast_notice(v: Dictionary) -> void:
 	var g: VBoxContainer = Illustrated.ground(body, 8)
@@ -1389,8 +2370,15 @@ func _build_dead_beast_notice(v: Dictionary) -> void:
 	var bname: String = str(v.get("name", v.get("id", _t("ui.beasts.this_spirit_beast"))))
 	var l: Label = line(_t("ui.beasts.this_spirit_beast_has_passed_away_its_memory", {"p0": bname}), box)
 	l.name = "DeadBeastNotice"
-	var cod_b := _UI.btn(box, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "DeadBeastCodexBtn", &"CommitButton")
+	var cod_b := _UI.btn(
+		box,
+		_t("ui.beasts.codex_beasts"),
+		func(): open_requested.emit("codex", "beasts", ""),
+		"DeadBeastCodexBtn",
+		&"CommitButton"
+	)
 	_first_focus_ctl = cod_b
+
 
 func _build_b5_bar(_v: Dictionary) -> void:
 	bar_open(_t("ui.map.character"), "character")
@@ -1398,7 +2386,9 @@ func _build_b5_bar(_v: Dictionary) -> void:
 	bar_open(_t("ui.abode.abode"), "abode")
 	bar_open(_t("ui.beasts.codex_beasts_2"), "codex", "beasts")
 
+
 # --- Helpers ---------------------------------------------------------------------------------------------------------
+
 
 ## Builds a dark-tinted WCAG-compliant State Pill on parchment (bone #E8D9B5 16 px text).
 static func make_state_pill(text: String, tone: String = "wood", glyph: String = "") -> PanelContainer:
@@ -1423,6 +2413,7 @@ static func make_state_pill(text: String, tone: String = "wood", glyph: String =
 	_UI.lbl(pill, (glyph + " " + text) if glyph != "" else text, 16, Illustrated.BONE, false, &"", "StatePillLabel")
 	return pill
 
+
 func _ensure_art_catalogues() -> void:
 	if _art_catalogues_loaded:
 		return
@@ -1433,7 +2424,7 @@ func _ensure_art_catalogues() -> void:
 		if parsed_b is Dictionary:
 			var fams: Variant = (parsed_b as Dictionary).get("beast_families", {})
 			if fams is Dictionary:
-				for fid in (fams as Dictionary):
+				for fid in fams as Dictionary:
 					var fdef: Variant = (fams as Dictionary)[fid]
 					if fdef is Dictionary:
 						var fp: String = str((fdef as Dictionary).get("portrait_path", ""))
@@ -1445,12 +2436,13 @@ func _ensure_art_catalogues() -> void:
 		if parsed_i is Dictionary:
 			var sps: Variant = (parsed_i as Dictionary).get("species", {})
 			if sps is Dictionary:
-				for sid in (sps as Dictionary):
+				for sid in sps as Dictionary:
 					var sdef: Variant = (sps as Dictionary)[sid]
 					if sdef is Dictionary:
 						var ip: String = str((sdef as Dictionary).get("icon_path", ""))
 						if ip != "":
 							_insect_icon_paths[str(sid)] = ip
+
 
 ## Resolves the best painted portrait path for Spirit Beast row [param b]:
 ## explicit `portrait_path` -> authored cast portrait (`res://assets/portraits/cast/<key>.webp`) ->
@@ -1478,6 +2470,7 @@ func resolve_beast_portrait_path(b: Dictionary) -> String:
 			return fam_p
 	return ""
 
+
 ## Resolves the painted species icon path for Spirit Insect colony row [param c]:
 ## explicit `icon_path` -> canonical `species[species_id].icon_path`
 ## (`creatures_linh_trung.json`) -> direct `res://assets/icons/insects/<species_id>.png`
@@ -1499,6 +2492,7 @@ func resolve_insect_icon_path(c: Dictionary) -> String:
 			return direct_p
 	return ""
 
+
 ## Renders a dark #1E2227 tile (1 px warm-ink shadow, NO outer glow) with strictly locked
 ## [param size_px] dimensions; uses [PlaceholderArt.texture] if unpainted/missing so thumbnails
 ## never expand horizontally past their box. Tall portraits (h > w) are top-anchored aspect-filled
@@ -1510,7 +2504,16 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 	var frame := PanelContainer.new()
 	_UI.ctl(frame, {"min": size_px, "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_BEGIN})
 	frame.clip_contents = true
-	var sb := _UI.sb(DARK_TILE_BG, Color("#FF00FF") if is_ph else Illustrated.BRASS_DIM, 1, 3, 2.0, -1.0, 1, Color(WARM_INK_SHADOW, 0.45))
+	var sb := _UI.sb(
+		DARK_TILE_BG,
+		Color("#FF00FF") if is_ph else Illustrated.BRASS_DIM,
+		1,
+		3,
+		2.0,
+		-1.0,
+		1,
+		Color(WARM_INK_SHADOW, 0.45)
+	)
 	frame.add_theme_stylebox_override(&"panel", sb)
 	var inner := Vector2(maxf(16.0, size_px.x - 6.0), maxf(16.0, size_px.y - 6.0))
 	var r := TextureRect.new()
@@ -1546,7 +2549,10 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 	frame.add_child(r)
 	if is_ph and size_px.x >= 80.0:
 		var badge := PanelContainer.new()
-		_UI.ctl(badge, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "sfv": Control.SIZE_SHRINK_END})
+		_UI.ctl(
+			badge,
+			{"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "sfv": Control.SIZE_SHRINK_END}
+		)
 		var bsb := _UI.sb(Color(0.06, 0.05, 0.04, 0.86), Color.TRANSPARENT, 0, 2, 4.0, 1.0)
 		badge.add_theme_stylebox_override(&"panel", bsb)
 		var bl := _UI.lbl(badge, what if what.length() <= 16 else "PLACEHOLDER", 10, Color("#FF99FF"))
@@ -1554,23 +2560,46 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 		frame.add_child(badge)
 	return frame
 
+
 static func _plate_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var sb := _UI.sb(bg, border, 1, 3, 10.0, 4.0)
 	return sb
 
-static func _context_banner(node_name: String, text: String, bg: Color, live_mode: AccessibilityServer.AccessibilityLiveMode) -> PanelContainer:
+
+static func _context_banner(
+	node_name: String, text: String, bg: Color, live_mode: AccessibilityServer.AccessibilityLiveMode
+) -> PanelContainer:
 	var p := _UI.panel(null, _plate_style(bg, Illustrated.BRASS), node_name)
 	var l := _UI.wlbl(p, text, 0, Illustrated.BONE)
 	l.accessibility_live = live_mode
 	return p
 
+
 static func _make_tab_button(node_name: String, text: String, active: bool, acc: String) -> Button:
 	var b := _UI.btn(null, text, Callable(), node_name)
 	_UI.ctl(b, {"toggle": true, "pressed": active, "a11y": acc})
-	var sb := _UI.sb(Color("#3A2416") if active else Color("#24160F"), Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65), 2 if active else 1, 3, 12.0, 6.0)
+	var sb := _UI.sb(
+		Color("#3A2416") if active else Color("#24160F"),
+		Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65),
+		2 if active else 1,
+		3,
+		12.0,
+		6.0
+	)
 	var hov := _UI.sb_dup(sb, Color("#4A2E1B"), Color("#E6C882"))
-	_UI.apply_btn_styles(b, sb, hov, sb, null, false, {"c": Color("#F6E2B3") if active else Illustrated.BONE, "p": Color("#F6E2B3"), "h": Color("#FFF0CC")}, 0, hov)
+	_UI.apply_btn_styles(
+		b,
+		sb,
+		hov,
+		sb,
+		null,
+		false,
+		{"c": Color("#F6E2B3") if active else Illustrated.BONE, "p": Color("#F6E2B3"), "h": Color("#FFF0CC")},
+		0,
+		hov
+	)
 	return b
+
 
 func _submit_nickname(bid: String, raw: String) -> void:
 	var trimmed: String = raw.strip_edges()
@@ -1579,6 +2608,7 @@ func _submit_nickname(bid: String, raw: String) -> void:
 		nfc = nfc.left(24)
 	_editing_nickname_for = ""
 	action_requested.emit("rename_beast", [bid, nfc])
+
 
 func _lock_reason(look_only: bool) -> String:
 	if _busy:
@@ -1592,6 +2622,7 @@ func _lock_reason(look_only: bool) -> String:
 		return _t("ui.beasts.locked_while_an_event_waits_look_only")
 	return ""
 
+
 func _advance_disabled_reason(b: Dictionary, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
 	if why != "":
@@ -1600,12 +2631,18 @@ func _advance_disabled_reason(b: Dictionary, look_only: bool, focus_low: bool) -
 		return _t("ui.beasts.requires_50_season_focus_remaining")
 	var code: String = str(b.get("advance_blocked_reason", ""))
 	match code:
-		"max_realm": return _t("ui.beasts.already_at_maximum_realm_deity_transformatio")
-		"beast_injured": return _t("ui.beasts.treat_the_beast_s_injury_before_attempting_a")
-		"stage_not_peak": return _t("ui.beasts.needs_stage_3_ai_vien_man_before_advancing_r")
-		"realm_cap": return _t("ui.beasts.bind_as_natal_beast_or_unlock_beast_soul_uni")
-		"cross_realm_beast_cap_reached": return _t("ui.beasts.you_already_own_a_1_realm_spirit_beast_max_1")
+		"max_realm":
+			return _t("ui.beasts.already_at_maximum_realm_deity_transformatio")
+		"beast_injured":
+			return _t("ui.beasts.treat_the_beast_s_injury_before_attempting_a")
+		"stage_not_peak":
+			return _t("ui.beasts.needs_stage_3_ai_vien_man_before_advancing_r")
+		"realm_cap":
+			return _t("ui.beasts.bind_as_natal_beast_or_unlock_beast_soul_uni")
+		"cross_realm_beast_cap_reached":
+			return _t("ui.beasts.you_already_own_a_1_realm_spirit_beast_max_1")
 	return code
+
 
 func _bind_natal_disabled_reason(b: Dictionary, has_any_natal: bool, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
@@ -1619,6 +2656,7 @@ func _bind_natal_disabled_reason(b: Dictionary, has_any_natal: bool, look_only: 
 		return _t("ui.beasts.requires_loyalty_70_to_bind_as_natal_spirit")
 	return ""
 
+
 func _evolve_disabled_reason(c: Dictionary, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
 	if why != "":
@@ -1627,14 +2665,23 @@ func _evolve_disabled_reason(c: Dictionary, look_only: bool, focus_low: bool) ->
 		return _t("ui.beasts.requires_50_season_focus_remaining")
 	var code: String = str(c.get("evolve_blocked_reason", ""))
 	match code:
-		"heirloom_locked": return _t("ui.beasts.heirloom_dormant_requires_or_higher", {"p0": str(c.get("heirloom_req_realm_name", _t("ui.beasts.higher_realm")))})
-		"colony_dormant": return _t("ui.beasts.wake_colony_before_attempting_devouring_evol")
+		"heirloom_locked":
+			return _t(
+				"ui.beasts.heirloom_dormant_requires_or_higher",
+				{"p0": str(c.get("heirloom_req_realm_name", _t("ui.beasts.higher_realm")))}
+			)
+		"colony_dormant":
+			return _t("ui.beasts.wake_colony_before_attempting_devouring_evol")
 		"tier_cap":
 			if int(c.get("tier", 0)) >= 4:
 				return _t("ui.beasts.already_at_maximum_tier_tier_4")
 			return _t("ui.beasts.advance_your_own_realm_before_evolving_this")
-		"count_too_low": return _t("ui.beasts.requires_at_least_insects_to_attempt_devouri", {"p0": int(c.get("evolve_min_count", 100))})
+		"count_too_low":
+			return _t(
+				"ui.beasts.requires_at_least_insects_to_attempt_devouri", {"p0": int(c.get("evolve_min_count", 100))}
+			)
 	return code
+
 
 static func _compute_max_fit_deploy(v: Dictionary, c: Dictionary) -> int:
 	var sb_d: Dictionary = Dictionary(v.get("swarm_budget", {}))
@@ -1647,217 +2694,951 @@ static func _compute_max_fit_deploy(v: Dictionary, c: Dictionary) -> int:
 	var fit: int = int(floor(float(rem_budget) / eul + 1e-9))
 	return clampi(fit, 0, maxi(1, int(c.get("count", 1))))
 
+
 # --- Display-only Fixtures for Run-and-Observe Screenshots (AC-4, AC-BW-02/05/08) ------------------------------------
+
 
 ## Populated display-only view (4 Spirit Beasts + 4 Insect Colonies, incl. unpainted authored Natal Mount beast,
 ## Injured beast with injured_this_season, Peak Stage 3 beast, Overloaded deploy, Dormant & heirloom_locked colonies).
 static func sample_view() -> Dictionary:
 	return {
-		"capacity": {"beast_used": 4, "beast_total": 4, "colony_used": 4, "colony_total": 4, "over_beast_cap": false, "over_colony_cap": false, "has_spirit_garden": false, "has_cap16": false, "has_cap17": false},
-		"swarm_budget": {"budget": 459, "total_load": 520, "raw_total_load": 520, "post_trim_load": 459, "overloaded": true, "trims": [{"colony_id": "col_2", "species_id": "han_tam", "name": "Hàn Tằm (Frost-Silk Worm)", "n_deploy": 80, "n_eff": 0, "zeroed_stump": true, "load_before": 120, "load_after": 0}]},
+		"capacity":
+		{
+			"beast_used": 4,
+			"beast_total": 4,
+			"colony_used": 4,
+			"colony_total": 4,
+			"over_beast_cap": false,
+			"over_colony_cap": false,
+			"has_spirit_garden": false,
+			"has_cap16": false,
+			"has_cap17": false
+		},
+		"swarm_budget":
+		{
+			"budget": 459,
+			"total_load": 520,
+			"raw_total_load": 520,
+			"post_trim_load": 459,
+			"overloaded": true,
+			"trims":
+			[
+				{
+					"colony_id": "col_2",
+					"species_id": "han_tam",
+					"name": "Hàn Tằm (Frost-Silk Worm)",
+					"n_deploy": 80,
+					"n_eff": 0,
+					"zeroed_stump": true,
+					"load_before": 120,
+					"load_after": 0
+				}
+			]
+		},
 		"mastery": {"skill_id": "ngu_thu", "level": 4, "xp": 65.0, "xp_req": 100.0, "max_level": 9},
 		"vitality": {"pct": 20.0, "v_mit": 0.833},
 		"pen": {"state": "home", "level": 3, "pen_eff_here": 3, "has_active_pen": true, "unpaid": 0},
-		"mount": {"active_id": "b_hanvu", "active_name": "Hàn Vũ", "bonus_pct": 35, "fallback_id": "b_thanhvan", "fallback_name": "Thanh Vân Hạc", "fallback_pct": 25},
-		"guard": {"look_only": false, "event_waiting": false, "focus_yield_share": 1.0, "focus_low": false, "playthrough_status": "active", "life_over": false},
+		"mount":
+		{
+			"active_id": "b_hanvu",
+			"active_name": "Hàn Vũ",
+			"bonus_pct": 35,
+			"fallback_id": "b_thanhvan",
+			"fallback_name": "Thanh Vân Hạc",
+			"fallback_pct": 25
+		},
+		"guard":
+		{
+			"look_only": false,
+			"event_waiting": false,
+			"focus_yield_share": 1.0,
+			"focus_low": false,
+			"playthrough_status": "active",
+			"life_over": false
+		},
 		"total_seasonal_feed_lt": 214,
 		"feed_cut_pct": 23.0,
-		"beasts": [
+		"beasts":
+		[
 			{
-				"id": "b_hanvu", "key": "han_vu", "codex_key": "han_vu", "dead": false, "is_authored": true,
-				"name": "Hàn Vũ", "nickname": "", "display_name": "Hàn Vũ",
-				"family_id": "crane_raptor", "family_name": "Hạc Ưng (Crane & Raptor)", "species": "Hàn Vũ Hạc",
-				"element": "phong", "dtype": "phys", "tags": ["crane", "bird", "mount"],
-				"realm_index": 2, "realm_name": "Kết Đan", "stage": 1, "stage_label": "Kết Đan Trung kỳ",
-				"tu_vi": 64.0, "tu_vi_req": 100.0, "tu_vi_gain": 14.8,
-				"age": 598.0, "beast_lifespan": 650.0, "lifespan_warn": true,
-				"loyalty": 82, "loyalty_min": 60, "loyalty_floor": 50, "disobedient": false,
-				"is_natal": true, "bond_years": 16.0, "natal_bond_pct": 20.0,
-				"injured_seasons": 0, "injured_this_season": false, "hatched_this_season": false,
-				"active_in_combat": true, "is_cross_realm": true, "cross_realm_active_capped": false,
-				"pack_resonance_with": ["col_1"], "feed_bill": 116, "tend_cost": 58, "tend_enabled": false,
-				"advance_ready": false, "advance_blocked_reason": "stage_not_peak", "advance_insight_pp": 0.0, "advance_fuel": 0,
+				"id": "b_hanvu",
+				"key": "han_vu",
+				"codex_key": "han_vu",
+				"dead": false,
+				"is_authored": true,
+				"name": "Hàn Vũ",
+				"nickname": "",
+				"display_name": "Hàn Vũ",
+				"family_id": "crane_raptor",
+				"family_name": "Hạc Ưng (Crane & Raptor)",
+				"species": "Hàn Vũ Hạc",
+				"element": "phong",
+				"dtype": "phys",
+				"tags": ["crane", "bird", "mount"],
+				"realm_index": 2,
+				"realm_name": "Kết Đan",
+				"stage": 1,
+				"stage_label": "Kết Đan Trung kỳ",
+				"tu_vi": 64.0,
+				"tu_vi_req": 100.0,
+				"tu_vi_gain": 14.8,
+				"age": 598.0,
+				"beast_lifespan": 650.0,
+				"lifespan_warn": true,
+				"loyalty": 82,
+				"loyalty_min": 60,
+				"loyalty_floor": 50,
+				"disobedient": false,
+				"is_natal": true,
+				"bond_years": 16.0,
+				"natal_bond_pct": 20.0,
+				"injured_seasons": 0,
+				"injured_this_season": false,
+				"hatched_this_season": false,
+				"active_in_combat": true,
+				"is_cross_realm": true,
+				"cross_realm_active_capped": false,
+				"pack_resonance_with": ["col_1"],
+				"feed_bill": 116,
+				"tend_cost": 58,
+				"tend_enabled": false,
+				"advance_ready": false,
+				"advance_blocked_reason": "stage_not_peak",
+				"advance_insight_pp": 0.0,
+				"advance_fuel": 0,
 				"combat_preview": {"compiled": true, "c_comp": 1.09, "cd": 0.758, "dtype": "phys", "hook_scale": 1.58},
 				"portrait_path": "",
-				"breakdowns": {
-					"combat": {"label": "Beast combat share", "total": 1.09, "steps": [{"label": "Base share", "op": "=", "value": 0.35, "after": 0.35}, {"label": "Realm ratio", "op": "x", "value": 2.51, "after": 0.88}, {"label": "Natal bond", "op": "x", "value": 1.20, "after": 1.09, "pct": 20.0}]},
-					"feed": {"label": "Beast feed", "total": 116.0, "steps": [{"label": "Base Kết Đan", "op": "=", "value": 75.0, "after": 75.0}, {"label": "+1 realm ×2", "op": "x", "value": 2.0, "after": 150.0}, {"label": "Feed cut", "op": "x", "value": 0.77, "after": 116.0, "pct": -23.0}]},
-					"growth": {"label": "Beast growth", "total": 14.8, "steps": [{"label": "Base", "op": "=", "value": 10.0, "after": 10.0}, {"label": "Skill + Pen + Vitality", "op": "x", "value": 1.48, "after": 14.8, "pct": 48.0}]},
-					"lifespan": {"label": "Lifespan", "total": 650.0, "steps": [{"label": "Kết Đan beast_lifespan", "op": "=", "value": 650.0, "after": 650.0}]},
-					"advance_odds": {"label": "Advancement odds", "total": 0.55, "steps": [{"label": "Base", "op": "=", "value": 0.55, "after": 0.55}]},
+				"breakdowns":
+				{
+					"combat":
+					{
+						"label": "Beast combat share",
+						"total": 1.09,
+						"steps":
+						[
+							{"label": "Base share", "op": "=", "value": 0.35, "after": 0.35},
+							{"label": "Realm ratio", "op": "x", "value": 2.51, "after": 0.88},
+							{"label": "Natal bond", "op": "x", "value": 1.20, "after": 1.09, "pct": 20.0}
+						]
+					},
+					"feed":
+					{
+						"label": "Beast feed",
+						"total": 116.0,
+						"steps":
+						[
+							{"label": "Base Kết Đan", "op": "=", "value": 75.0, "after": 75.0},
+							{"label": "+1 realm ×2", "op": "x", "value": 2.0, "after": 150.0},
+							{"label": "Feed cut", "op": "x", "value": 0.77, "after": 116.0, "pct": -23.0}
+						]
+					},
+					"growth":
+					{
+						"label": "Beast growth",
+						"total": 14.8,
+						"steps":
+						[
+							{"label": "Base", "op": "=", "value": 10.0, "after": 10.0},
+							{"label": "Skill + Pen + Vitality", "op": "x", "value": 1.48, "after": 14.8, "pct": 48.0}
+						]
+					},
+					"lifespan":
+					{
+						"label": "Lifespan",
+						"total": 650.0,
+						"steps": [{"label": "Kết Đan beast_lifespan", "op": "=", "value": 650.0, "after": 650.0}]
+					},
+					"advance_odds":
+					{
+						"label": "Advancement odds",
+						"total": 0.55,
+						"steps": [{"label": "Base", "op": "=", "value": 0.55, "after": 0.55}]
+					},
 				},
 			},
 			{
-				"id": "b_batphe", "key": "", "codex_key": "family:wolf_hound", "dead": false, "is_authored": false,
-				"name": "U Lang (Shadow Wolf)", "nickname": "Bất Phệ", "display_name": "Bất Phệ",
-				"family_id": "wolf_hound", "family_name": "Lang Khuyển", "species": "U Lang",
-				"element": "am", "dtype": "chaos", "tags": ["wolf", "predator"],
-				"realm_index": 0, "realm_name": "Luyện Khí", "stage": 3, "stage_label": "Luyện Khí Đại viên mãn",
-				"tu_vi": 100.0, "tu_vi_req": 100.0, "tu_vi_gain": 12.0,
-				"age": 34.0, "beast_lifespan": 150.0, "lifespan_warn": false,
-				"loyalty": 55, "loyalty_min": 30, "loyalty_floor": 0, "disobedient": false,
-				"is_natal": false, "bond_years": 0.0, "natal_bond_pct": 0.0,
-				"injured_seasons": 2, "injured_this_season": true, "hatched_this_season": false,
-				"active_in_combat": false, "is_cross_realm": false, "cross_realm_active_capped": false,
-				"pack_resonance_with": [], "feed_bill": 2, "tend_cost": 5, "tend_enabled": true,
-				"advance_ready": false, "advance_blocked_reason": "beast_injured", "advance_insight_pp": 15.0, "advance_fuel": 80,
+				"id": "b_batphe",
+				"key": "",
+				"codex_key": "family:wolf_hound",
+				"dead": false,
+				"is_authored": false,
+				"name": "U Lang (Shadow Wolf)",
+				"nickname": "Bất Phệ",
+				"display_name": "Bất Phệ",
+				"family_id": "wolf_hound",
+				"family_name": "Lang Khuyển",
+				"species": "U Lang",
+				"element": "am",
+				"dtype": "chaos",
+				"tags": ["wolf", "predator"],
+				"realm_index": 0,
+				"realm_name": "Luyện Khí",
+				"stage": 3,
+				"stage_label": "Luyện Khí Đại viên mãn",
+				"tu_vi": 100.0,
+				"tu_vi_req": 100.0,
+				"tu_vi_gain": 12.0,
+				"age": 34.0,
+				"beast_lifespan": 150.0,
+				"lifespan_warn": false,
+				"loyalty": 55,
+				"loyalty_min": 30,
+				"loyalty_floor": 0,
+				"disobedient": false,
+				"is_natal": false,
+				"bond_years": 0.0,
+				"natal_bond_pct": 0.0,
+				"injured_seasons": 2,
+				"injured_this_season": true,
+				"hatched_this_season": false,
+				"active_in_combat": false,
+				"is_cross_realm": false,
+				"cross_realm_active_capped": false,
+				"pack_resonance_with": [],
+				"feed_bill": 2,
+				"tend_cost": 5,
+				"tend_enabled": true,
+				"advance_ready": false,
+				"advance_blocked_reason": "beast_injured",
+				"advance_insight_pp": 15.0,
+				"advance_fuel": 80,
 				"combat_preview": {"compiled": false, "c_comp": 0.25, "cd": 1.0, "dtype": "chaos", "hook_scale": 0.70},
 				"portrait_path": "",
-				"breakdowns": {"combat": {"total": 0.25, "steps": []}, "feed": {"total": 2.0, "steps": []}, "growth": {"total": 12.0, "steps": []}, "lifespan": {"total": 150.0, "steps": []}, "advance_odds": {"total": 0.65, "steps": []}},
-			},
-			{
-				"id": "b_thanhvan", "key": "", "codex_key": "family:crane_raptor", "dead": false, "is_authored": false,
-				"name": "Thanh Vân Hạc", "nickname": "", "display_name": "Thanh Vân Hạc",
-				"family_id": "crane_raptor", "family_name": "Hạc Ưng", "species": "Thanh Vân Hạc",
-				"element": "kim", "dtype": "phys", "tags": ["crane", "mount"],
-				"realm_index": 0, "realm_name": "Luyện Khí", "stage": 3, "stage_label": "Luyện Khí Đại viên mãn",
-				"tu_vi": 100.0, "tu_vi_req": 100.0, "tu_vi_gain": 13.5,
-				"age": 18.0, "beast_lifespan": 150.0, "lifespan_warn": false,
-				"loyalty": 88, "loyalty_min": 30, "loyalty_floor": 0, "disobedient": false,
-				"is_natal": false, "bond_years": 0.0, "natal_bond_pct": 0.0,
-				"injured_seasons": 0, "injured_this_season": false, "hatched_this_season": false,
-				"active_in_combat": true, "is_cross_realm": false, "cross_realm_active_capped": false,
-				"pack_resonance_with": [], "feed_bill": 2, "tend_cost": 4, "tend_enabled": false,
-				"advance_ready": true, "advance_blocked_reason": "", "advance_insight_pp": 0.0, "advance_fuel": 80,
-				"combat_preview": {"compiled": true, "c_comp": 0.42, "cd": 0.92, "dtype": "phys", "hook_scale": 1.0},
-				"portrait_path": "",
-				"breakdowns": {"combat": {"total": 0.42, "steps": []}, "feed": {"total": 2.0, "steps": []}, "growth": {"total": 13.5, "steps": []}, "lifespan": {"total": 150.0, "steps": []}, "advance_odds": {"total": 0.72, "steps": [{"label": "Base Trúc Cơ", "op": "=", "value": 0.55, "after": 0.55}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.71}]}},
-			},
-			{
-				"id": "b_hatch", "key": "", "codex_key": "family:turtle_drake", "dead": false, "is_authored": false,
-				"name": "Huyền Quy Ấu Thú", "nickname": "", "display_name": "Huyền Quy Ấu Thú",
-				"family_id": "turtle_drake", "family_name": "Quy Giao", "species": "Huyền Quy",
-				"element": "thuy", "dtype": "cold", "tags": ["turtle"],
-				"realm_index": 0, "realm_name": "Luyện Khí", "stage": 0, "stage_label": "Luyện Khí Sơ kỳ",
-				"tu_vi": 0.0, "tu_vi_req": 100.0, "tu_vi_gain": 13.0,
-				"age": 1.0, "beast_lifespan": 150.0, "lifespan_warn": false,
-				"loyalty": 85, "loyalty_min": 30, "loyalty_floor": 0, "disobedient": false,
-				"is_natal": false, "bond_years": 0.0, "natal_bond_pct": 0.0,
-				"injured_seasons": 0, "injured_this_season": false, "hatched_this_season": true,
-				"active_in_combat": false, "is_cross_realm": false, "cross_realm_active_capped": false,
-				"pack_resonance_with": [], "feed_bill": 2, "tend_cost": 4, "tend_enabled": false,
-				"advance_ready": false, "advance_blocked_reason": "stage_not_peak", "advance_insight_pp": 0.0, "advance_fuel": 0,
-				"combat_preview": {"compiled": false, "c_comp": 0.35, "cd": 1.0, "dtype": "cold", "hook_scale": 1.0},
-				"portrait_path": "",
-				"breakdowns": {"combat": {"total": 0.35, "steps": []}, "feed": {"total": 2.0, "steps": []}, "growth": {"total": 13.0, "steps": []}, "lifespan": {"total": 150.0, "steps": []}, "advance_odds": {"total": 0.55, "steps": []}},
-			},
-		],
-		"colonies": [
-			{
-				"id": "col_1", "species_id": "thiet_khai", "codex_key": "insect:thiet_khai",
-				"priority_index": 0, "name": "Thiết Khải Giáp Trùng (Iron-Shell Beetle)", "name_en": "Iron-Shell Beetle",
-				"element": "kim", "dtype": "phys", "tier": 2, "tier_realm_name": "Kết Đan",
-				"count": 620, "mode": "breed", "deploy_count": 160, "n_eff": 160, "load": 400, "eff_unit_load": 2.5,
-				"n_ref": 300, "n_deploy_min": 30, "payload_active": true, "colony_split_mult": 1.0, "payload_split_mult": 1.0,
-				"payload_scale": 1.97, "swarm_share_pct": 100.0,
-				"combat_preview": {"compiled": true, "c_comp": 0.97, "cd": 0.77, "dtype": "phys", "payload_scale": 1.97, "payload_active": true},
-				"effects_summary": ["metal_debuff", "qi_burn"], "breed_target": 750, "diet_credit": 14.0, "diet_credit_cap": 196.0,
-				"stone_substitute": false, "sovereign": true, "pack_resonance": true, "pack_resonance_with": ["b_hanvu"],
-				"evolve_insight_pp": 10.0, "dormant_seasons": 0, "dormant_grace_seasons": 8, "dormant_protected_by_pen": true,
-				"prepaid_feed_lt": 0, "hatched_this_season": false, "evolved_this_season": false,
-				"heirloom_locked": false, "heirloom_req_realm": 0, "heirloom_req_realm_name": "",
-				"feed_bill": 57, "maintain_feed": 28, "v_diet_season": 98, "g_breed": 0.14, "coverage_state": "covered",
-				"rare_aged_skipped_count": 2, "evolve_ready": true, "evolve_blocked_reason": "", "evolve_min_count": 600,
-				"v_evolve": 1100, "evolve_fuel": 1540, "icon_path": "",
-				"breakdowns": {
-					"combat": {"label": "Swarm combat share", "total": 0.97, "steps": [{"label": "Base swarm share", "op": "=", "value": 0.45, "after": 0.45}, {"label": "Swarm Sovereign", "op": "x", "value": 1.15, "after": 0.97}]},
-					"feed": {"label": "Swarm feed", "total": 57.0, "steps": [{"label": "Base T2", "op": "=", "value": 57.0, "after": 57.0}]},
-					"diet": {"label": "Seasonal diet", "total": 98.0, "steps": [{"label": "Base V_diet", "op": "=", "value": 98.0, "after": 98.0}]},
-					"load": {"label": "Colony load", "total": 400.0, "steps": [{"label": "160 × 2.50 unit_load", "op": "=", "value": 400.0, "after": 400.0}]},
-					"evolve_odds": {"label": "Devouring Evolution odds", "total": 0.684, "steps": [{"label": "Base T3", "op": "=", "value": 0.45, "after": 0.45}, {"label": "Ngự Thú + Insight", "op": "+", "value": 0.234, "after": 0.684}]},
+				"breakdowns":
+				{
+					"combat": {"total": 0.25, "steps": []},
+					"feed": {"total": 2.0, "steps": []},
+					"growth": {"total": 12.0, "steps": []},
+					"lifespan": {"total": 150.0, "steps": []},
+					"advance_odds": {"total": 0.65, "steps": []}
 				},
 			},
 			{
-				"id": "col_2", "species_id": "han_tam", "codex_key": "insect:han_tam",
-				"priority_index": 1, "name": "Hàn Tằm (Frost-Silk Worm)", "name_en": "Frost-Silk Worm",
-				"element": "thuy", "dtype": "cold", "tier": 1, "tier_realm_name": "Trúc Cơ",
-				"count": 180, "mode": "maintain", "deploy_count": 80, "n_eff": 0, "load": 120, "eff_unit_load": 1.5,
-				"n_ref": 120, "n_deploy_min": 12, "payload_active": false, "colony_split_mult": 0.85, "payload_split_mult": 0.85,
-				"payload_scale": 0.0, "swarm_share_pct": 0.0,
-				"combat_preview": {"compiled": false, "c_comp": 0.0, "cd": 1.0, "dtype": "cold", "payload_scale": 0.0, "payload_active": false},
-				"effects_summary": ["chill"], "breed_target": 0, "diet_credit": 0.0, "diet_credit_cap": 80.0,
-				"stone_substitute": false, "sovereign": false, "pack_resonance": false, "pack_resonance_with": [],
-				"evolve_insight_pp": 0.0, "dormant_seasons": 0, "dormant_grace_seasons": 8, "dormant_protected_by_pen": true,
-				"prepaid_feed_lt": 12, "hatched_this_season": false, "evolved_this_season": false,
-				"heirloom_locked": false, "heirloom_req_realm": 0, "heirloom_req_realm_name": "",
-				"feed_bill": 18, "maintain_feed": 12, "v_diet_season": 40, "g_breed": 0.14, "coverage_state": "covered",
-				"rare_aged_skipped_count": 0, "evolve_ready": false, "evolve_blocked_reason": "count_too_low", "evolve_min_count": 250,
-				"v_evolve": 320, "evolve_fuel": 420, "icon_path": "",
-				"breakdowns": {"combat": {"total": 0.0, "steps": []}, "feed": {"total": 12.0, "steps": []}, "diet": {"total": 40.0, "steps": []}, "load": {"total": 120.0, "steps": []}, "evolve_odds": {"total": 0.55, "steps": []}},
+				"id": "b_thanhvan",
+				"key": "",
+				"codex_key": "family:crane_raptor",
+				"dead": false,
+				"is_authored": false,
+				"name": "Thanh Vân Hạc",
+				"nickname": "",
+				"display_name": "Thanh Vân Hạc",
+				"family_id": "crane_raptor",
+				"family_name": "Hạc Ưng",
+				"species": "Thanh Vân Hạc",
+				"element": "kim",
+				"dtype": "phys",
+				"tags": ["crane", "mount"],
+				"realm_index": 0,
+				"realm_name": "Luyện Khí",
+				"stage": 3,
+				"stage_label": "Luyện Khí Đại viên mãn",
+				"tu_vi": 100.0,
+				"tu_vi_req": 100.0,
+				"tu_vi_gain": 13.5,
+				"age": 18.0,
+				"beast_lifespan": 150.0,
+				"lifespan_warn": false,
+				"loyalty": 88,
+				"loyalty_min": 30,
+				"loyalty_floor": 0,
+				"disobedient": false,
+				"is_natal": false,
+				"bond_years": 0.0,
+				"natal_bond_pct": 0.0,
+				"injured_seasons": 0,
+				"injured_this_season": false,
+				"hatched_this_season": false,
+				"active_in_combat": true,
+				"is_cross_realm": false,
+				"cross_realm_active_capped": false,
+				"pack_resonance_with": [],
+				"feed_bill": 2,
+				"tend_cost": 4,
+				"tend_enabled": false,
+				"advance_ready": true,
+				"advance_blocked_reason": "",
+				"advance_insight_pp": 0.0,
+				"advance_fuel": 80,
+				"combat_preview": {"compiled": true, "c_comp": 0.42, "cd": 0.92, "dtype": "phys", "hook_scale": 1.0},
+				"portrait_path": "",
+				"breakdowns":
+				{
+					"combat": {"total": 0.42, "steps": []},
+					"feed": {"total": 2.0, "steps": []},
+					"growth": {"total": 13.5, "steps": []},
+					"lifespan": {"total": 150.0, "steps": []},
+					"advance_odds":
+					{
+						"total": 0.72,
+						"steps":
+						[
+							{"label": "Base Trúc Cơ", "op": "=", "value": 0.55, "after": 0.55},
+							{"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.71}
+						]
+					}
+				},
 			},
 			{
-				"id": "col_3", "species_id": "xich_diem", "codex_key": "insect:xich_diem",
-				"priority_index": 2, "name": "Xích Diệm Nga (Ember-Wing Moth)", "name_en": "Ember-Wing Moth",
-				"element": "hoa", "dtype": "fire", "tier": 0, "tier_realm_name": "Luyện Khí",
-				"count": 40, "mode": "dormant", "deploy_count": 0, "n_eff": 0, "load": 0, "eff_unit_load": 1.0,
-				"n_ref": 50, "n_deploy_min": 5, "payload_active": false, "colony_split_mult": 1.0, "payload_split_mult": 1.0,
-				"payload_scale": 0.0, "swarm_share_pct": 0.0,
-				"combat_preview": {"compiled": false, "c_comp": 0.0, "cd": 1.0, "dtype": "fire", "payload_scale": 0.0, "payload_active": false},
-				"effects_summary": ["burn"], "breed_target": 0, "diet_credit": 0.0, "diet_credit_cap": 40.0,
-				"stone_substitute": false, "sovereign": false, "pack_resonance": false, "pack_resonance_with": [],
-				"evolve_insight_pp": 0.0, "dormant_seasons": 3, "dormant_grace_seasons": 8, "dormant_protected_by_pen": true,
-				"prepaid_feed_lt": 0, "hatched_this_season": false, "evolved_this_season": false,
-				"heirloom_locked": false, "heirloom_req_realm": 0, "heirloom_req_realm_name": "",
-				"feed_bill": 6, "maintain_feed": 4, "v_diet_season": 20, "g_breed": 0.14, "coverage_state": "dormant",
-				"rare_aged_skipped_count": 0, "evolve_ready": false, "evolve_blocked_reason": "colony_dormant", "evolve_min_count": 100,
-				"v_evolve": 100, "evolve_fuel": 120, "icon_path": "",
-				"breakdowns": {"combat": {"total": 0.0, "steps": []}, "feed": {"total": 0.0, "steps": []}, "diet": {"total": 20.0, "steps": []}, "load": {"total": 0.0, "steps": []}, "evolve_odds": {"total": 0.60, "steps": []}},
-			},
-			{
-				"id": "col_4", "species_id": "loi_cham", "codex_key": "insect:loi_cham",
-				"priority_index": 3, "name": "Lôi Châm Phong (Thunder-Needle Hornet)", "name_en": "Thunder-Needle Hornet",
-				"element": "loi", "dtype": "lightning", "tier": 3, "tier_realm_name": "Nguyên Anh",
-				"count": 210, "mode": "dormant", "deploy_count": 0, "n_eff": 0, "load": 0, "eff_unit_load": 4.0,
-				"n_ref": 750, "n_deploy_min": 75, "payload_active": false, "colony_split_mult": 1.0, "payload_split_mult": 1.0,
-				"payload_scale": 0.0, "swarm_share_pct": 0.0,
-				"combat_preview": {"compiled": false, "c_comp": 0.0, "cd": 1.0, "dtype": "lightning", "payload_scale": 0.0, "payload_active": false},
-				"effects_summary": ["thunder_debuff"], "breed_target": 0, "diet_credit": 0.0, "diet_credit_cap": 400.0,
-				"stone_substitute": false, "sovereign": true, "pack_resonance": false, "pack_resonance_with": [],
-				"evolve_insight_pp": 0.0, "dormant_seasons": 0, "dormant_grace_seasons": 8, "dormant_protected_by_pen": true,
-				"prepaid_feed_lt": 0, "hatched_this_season": false, "evolved_this_season": false,
-				"heirloom_locked": true, "heirloom_req_realm": 2, "heirloom_req_realm_name": "Kết Đan",
-				"feed_bill": 180, "maintain_feed": 90, "v_diet_season": 220, "g_breed": 0.14, "coverage_state": "dormant",
-				"rare_aged_skipped_count": 0, "evolve_ready": false, "evolve_blocked_reason": "heirloom_locked", "evolve_min_count": 1500,
-				"v_evolve": 3800, "evolve_fuel": 4200, "icon_path": "",
-				"breakdowns": {"combat": {"total": 0.0, "steps": []}, "feed": {"total": 0.0, "steps": []}, "diet": {"total": 220.0, "steps": []}, "load": {"total": 0.0, "steps": []}, "evolve_odds": {"total": 0.40, "steps": []}},
+				"id": "b_hatch",
+				"key": "",
+				"codex_key": "family:turtle_drake",
+				"dead": false,
+				"is_authored": false,
+				"name": "Huyền Quy Ấu Thú",
+				"nickname": "",
+				"display_name": "Huyền Quy Ấu Thú",
+				"family_id": "turtle_drake",
+				"family_name": "Quy Giao",
+				"species": "Huyền Quy",
+				"element": "thuy",
+				"dtype": "cold",
+				"tags": ["turtle"],
+				"realm_index": 0,
+				"realm_name": "Luyện Khí",
+				"stage": 0,
+				"stage_label": "Luyện Khí Sơ kỳ",
+				"tu_vi": 0.0,
+				"tu_vi_req": 100.0,
+				"tu_vi_gain": 13.0,
+				"age": 1.0,
+				"beast_lifespan": 150.0,
+				"lifespan_warn": false,
+				"loyalty": 85,
+				"loyalty_min": 30,
+				"loyalty_floor": 0,
+				"disobedient": false,
+				"is_natal": false,
+				"bond_years": 0.0,
+				"natal_bond_pct": 0.0,
+				"injured_seasons": 0,
+				"injured_this_season": false,
+				"hatched_this_season": true,
+				"active_in_combat": false,
+				"is_cross_realm": false,
+				"cross_realm_active_capped": false,
+				"pack_resonance_with": [],
+				"feed_bill": 2,
+				"tend_cost": 4,
+				"tend_enabled": false,
+				"advance_ready": false,
+				"advance_blocked_reason": "stage_not_peak",
+				"advance_insight_pp": 0.0,
+				"advance_fuel": 0,
+				"combat_preview": {"compiled": false, "c_comp": 0.35, "cd": 1.0, "dtype": "cold", "hook_scale": 1.0},
+				"portrait_path": "",
+				"breakdowns":
+				{
+					"combat": {"total": 0.35, "steps": []},
+					"feed": {"total": 2.0, "steps": []},
+					"growth": {"total": 13.0, "steps": []},
+					"lifespan": {"total": 150.0, "steps": []},
+					"advance_odds": {"total": 0.55, "steps": []}
+				},
 			},
 		],
-		"breakdowns": {
-			"capacity": {"label": "Spirit Beast slots", "total": 4.0, "steps": [{"label": "Base", "op": "=", "value": 1.0, "after": 1.0}, {"label": "Thần Hồn", "op": "+", "value": 2.0, "after": 3.0}, {"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}]},
-			"colony_capacity": {"label": "Colony slots", "total": 4.0, "steps": [{"label": "Base", "op": "=", "value": 1.0, "after": 1.0}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 1.0, "after": 2.0}, {"label": "Active Beast Pen", "op": "+", "value": 1.0, "after": 3.0}, {"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}]},
-			"swarm_budget": {"label": "Swarm budget (B_swarm)", "total": 459.0, "steps": [{"label": "Thần Thức base", "op": "=", "value": 310.0, "after": 310.0}, {"label": "Ngự Thú Lv 4 (+48%)", "op": "x", "value": 1.48, "after": 459.0, "pct": 48.0}]},
-			"swarm_load": {"label": "Deployed load", "total": 520.0, "steps": [{"label": "Thiết Khải Giáp Trùng (×160)", "op": "+", "value": 400.0, "after": 400.0}, {"label": "Hàn Tằm (×80)", "op": "+", "value": 120.0, "after": 520.0}]},
-			"f2_odds": {"label": "Wild tame odds", "total": 0.42, "steps": [{"label": "Base", "op": "=", "value": 0.15, "after": 0.15}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 0.20, "after": 0.35}, {"label": "Thần Hồn", "op": "+", "value": 0.07, "after": 0.42}]},
-			"combat": {"label": "Active companion combat", "total": 2.48, "steps": [{"label": "Hàn Vũ", "op": "+", "value": 1.09, "after": 1.09}, {"label": "Thanh Vân Hạc", "op": "+", "value": 0.42, "after": 1.51}, {"label": "Thiết Khải Giáp Trùng", "op": "+", "value": 0.97, "after": 2.48}]},
-			"feed": {"label": "Seasonal companion feed", "total": 214.0, "steps": [{"label": "Hàn Vũ (Natal)", "op": "+", "value": 116.0, "after": 116.0}, {"label": "Bất Phệ (Beast)", "op": "+", "value": 2.0, "after": 118.0}, {"label": "Thiết Khải Giáp Trùng (breed)", "op": "+", "value": 57.0, "after": 175.0}, {"label": "Hàn Tằm (maintain)", "op": "+", "value": 12.0, "after": 187.0}]},
-			"vitality": {"label": "Companion Vitality", "total": 20.0, "steps": [{"label": "companion_health_pct", "op": "=", "value": 20.0, "after": 20.0}, {"label": "V_mit", "op": "x", "value": 0.833, "after": 16.66}]},
-			"mount": {"label": "Mount bonus", "total": 35.0, "steps": [{"label": "Hàn Vũ (Kết Đan)", "op": "=", "value": 35.0, "after": 35.0}]},
+		"colonies":
+		[
+			{
+				"id": "col_1",
+				"species_id": "thiet_khai",
+				"codex_key": "insect:thiet_khai",
+				"priority_index": 0,
+				"name": "Thiết Khải Giáp Trùng (Iron-Shell Beetle)",
+				"name_en": "Iron-Shell Beetle",
+				"element": "kim",
+				"dtype": "phys",
+				"tier": 2,
+				"tier_realm_name": "Kết Đan",
+				"count": 620,
+				"mode": "breed",
+				"deploy_count": 160,
+				"n_eff": 160,
+				"load": 400,
+				"eff_unit_load": 2.5,
+				"n_ref": 300,
+				"n_deploy_min": 30,
+				"payload_active": true,
+				"colony_split_mult": 1.0,
+				"payload_split_mult": 1.0,
+				"payload_scale": 1.97,
+				"swarm_share_pct": 100.0,
+				"combat_preview":
+				{
+					"compiled": true,
+					"c_comp": 0.97,
+					"cd": 0.77,
+					"dtype": "phys",
+					"payload_scale": 1.97,
+					"payload_active": true
+				},
+				"effects_summary": ["metal_debuff", "qi_burn"],
+				"breed_target": 750,
+				"diet_credit": 14.0,
+				"diet_credit_cap": 196.0,
+				"stone_substitute": false,
+				"sovereign": true,
+				"pack_resonance": true,
+				"pack_resonance_with": ["b_hanvu"],
+				"evolve_insight_pp": 10.0,
+				"dormant_seasons": 0,
+				"dormant_grace_seasons": 8,
+				"dormant_protected_by_pen": true,
+				"prepaid_feed_lt": 0,
+				"hatched_this_season": false,
+				"evolved_this_season": false,
+				"heirloom_locked": false,
+				"heirloom_req_realm": 0,
+				"heirloom_req_realm_name": "",
+				"feed_bill": 57,
+				"maintain_feed": 28,
+				"v_diet_season": 98,
+				"g_breed": 0.14,
+				"coverage_state": "covered",
+				"rare_aged_skipped_count": 2,
+				"evolve_ready": true,
+				"evolve_blocked_reason": "",
+				"evolve_min_count": 600,
+				"v_evolve": 1100,
+				"evolve_fuel": 1540,
+				"icon_path": "",
+				"breakdowns":
+				{
+					"combat":
+					{
+						"label": "Swarm combat share",
+						"total": 0.97,
+						"steps":
+						[
+							{"label": "Base swarm share", "op": "=", "value": 0.45, "after": 0.45},
+							{"label": "Swarm Sovereign", "op": "x", "value": 1.15, "after": 0.97}
+						]
+					},
+					"feed":
+					{
+						"label": "Swarm feed",
+						"total": 57.0,
+						"steps": [{"label": "Base T2", "op": "=", "value": 57.0, "after": 57.0}]
+					},
+					"diet":
+					{
+						"label": "Seasonal diet",
+						"total": 98.0,
+						"steps": [{"label": "Base V_diet", "op": "=", "value": 98.0, "after": 98.0}]
+					},
+					"load":
+					{
+						"label": "Colony load",
+						"total": 400.0,
+						"steps": [{"label": "160 × 2.50 unit_load", "op": "=", "value": 400.0, "after": 400.0}]
+					},
+					"evolve_odds":
+					{
+						"label": "Devouring Evolution odds",
+						"total": 0.684,
+						"steps":
+						[
+							{"label": "Base T3", "op": "=", "value": 0.45, "after": 0.45},
+							{"label": "Ngự Thú + Insight", "op": "+", "value": 0.234, "after": 0.684}
+						]
+					},
+				},
+			},
+			{
+				"id": "col_2",
+				"species_id": "han_tam",
+				"codex_key": "insect:han_tam",
+				"priority_index": 1,
+				"name": "Hàn Tằm (Frost-Silk Worm)",
+				"name_en": "Frost-Silk Worm",
+				"element": "thuy",
+				"dtype": "cold",
+				"tier": 1,
+				"tier_realm_name": "Trúc Cơ",
+				"count": 180,
+				"mode": "maintain",
+				"deploy_count": 80,
+				"n_eff": 0,
+				"load": 120,
+				"eff_unit_load": 1.5,
+				"n_ref": 120,
+				"n_deploy_min": 12,
+				"payload_active": false,
+				"colony_split_mult": 0.85,
+				"payload_split_mult": 0.85,
+				"payload_scale": 0.0,
+				"swarm_share_pct": 0.0,
+				"combat_preview":
+				{
+					"compiled": false,
+					"c_comp": 0.0,
+					"cd": 1.0,
+					"dtype": "cold",
+					"payload_scale": 0.0,
+					"payload_active": false
+				},
+				"effects_summary": ["chill"],
+				"breed_target": 0,
+				"diet_credit": 0.0,
+				"diet_credit_cap": 80.0,
+				"stone_substitute": false,
+				"sovereign": false,
+				"pack_resonance": false,
+				"pack_resonance_with": [],
+				"evolve_insight_pp": 0.0,
+				"dormant_seasons": 0,
+				"dormant_grace_seasons": 8,
+				"dormant_protected_by_pen": true,
+				"prepaid_feed_lt": 12,
+				"hatched_this_season": false,
+				"evolved_this_season": false,
+				"heirloom_locked": false,
+				"heirloom_req_realm": 0,
+				"heirloom_req_realm_name": "",
+				"feed_bill": 18,
+				"maintain_feed": 12,
+				"v_diet_season": 40,
+				"g_breed": 0.14,
+				"coverage_state": "covered",
+				"rare_aged_skipped_count": 0,
+				"evolve_ready": false,
+				"evolve_blocked_reason": "count_too_low",
+				"evolve_min_count": 250,
+				"v_evolve": 320,
+				"evolve_fuel": 420,
+				"icon_path": "",
+				"breakdowns":
+				{
+					"combat": {"total": 0.0, "steps": []},
+					"feed": {"total": 12.0, "steps": []},
+					"diet": {"total": 40.0, "steps": []},
+					"load": {"total": 120.0, "steps": []},
+					"evolve_odds": {"total": 0.55, "steps": []}
+				},
+			},
+			{
+				"id": "col_3",
+				"species_id": "xich_diem",
+				"codex_key": "insect:xich_diem",
+				"priority_index": 2,
+				"name": "Xích Diệm Nga (Ember-Wing Moth)",
+				"name_en": "Ember-Wing Moth",
+				"element": "hoa",
+				"dtype": "fire",
+				"tier": 0,
+				"tier_realm_name": "Luyện Khí",
+				"count": 40,
+				"mode": "dormant",
+				"deploy_count": 0,
+				"n_eff": 0,
+				"load": 0,
+				"eff_unit_load": 1.0,
+				"n_ref": 50,
+				"n_deploy_min": 5,
+				"payload_active": false,
+				"colony_split_mult": 1.0,
+				"payload_split_mult": 1.0,
+				"payload_scale": 0.0,
+				"swarm_share_pct": 0.0,
+				"combat_preview":
+				{
+					"compiled": false,
+					"c_comp": 0.0,
+					"cd": 1.0,
+					"dtype": "fire",
+					"payload_scale": 0.0,
+					"payload_active": false
+				},
+				"effects_summary": ["burn"],
+				"breed_target": 0,
+				"diet_credit": 0.0,
+				"diet_credit_cap": 40.0,
+				"stone_substitute": false,
+				"sovereign": false,
+				"pack_resonance": false,
+				"pack_resonance_with": [],
+				"evolve_insight_pp": 0.0,
+				"dormant_seasons": 3,
+				"dormant_grace_seasons": 8,
+				"dormant_protected_by_pen": true,
+				"prepaid_feed_lt": 0,
+				"hatched_this_season": false,
+				"evolved_this_season": false,
+				"heirloom_locked": false,
+				"heirloom_req_realm": 0,
+				"heirloom_req_realm_name": "",
+				"feed_bill": 6,
+				"maintain_feed": 4,
+				"v_diet_season": 20,
+				"g_breed": 0.14,
+				"coverage_state": "dormant",
+				"rare_aged_skipped_count": 0,
+				"evolve_ready": false,
+				"evolve_blocked_reason": "colony_dormant",
+				"evolve_min_count": 100,
+				"v_evolve": 100,
+				"evolve_fuel": 120,
+				"icon_path": "",
+				"breakdowns":
+				{
+					"combat": {"total": 0.0, "steps": []},
+					"feed": {"total": 0.0, "steps": []},
+					"diet": {"total": 20.0, "steps": []},
+					"load": {"total": 0.0, "steps": []},
+					"evolve_odds": {"total": 0.60, "steps": []}
+				},
+			},
+			{
+				"id": "col_4",
+				"species_id": "loi_cham",
+				"codex_key": "insect:loi_cham",
+				"priority_index": 3,
+				"name": "Lôi Châm Phong (Thunder-Needle Hornet)",
+				"name_en": "Thunder-Needle Hornet",
+				"element": "loi",
+				"dtype": "lightning",
+				"tier": 3,
+				"tier_realm_name": "Nguyên Anh",
+				"count": 210,
+				"mode": "dormant",
+				"deploy_count": 0,
+				"n_eff": 0,
+				"load": 0,
+				"eff_unit_load": 4.0,
+				"n_ref": 750,
+				"n_deploy_min": 75,
+				"payload_active": false,
+				"colony_split_mult": 1.0,
+				"payload_split_mult": 1.0,
+				"payload_scale": 0.0,
+				"swarm_share_pct": 0.0,
+				"combat_preview":
+				{
+					"compiled": false,
+					"c_comp": 0.0,
+					"cd": 1.0,
+					"dtype": "lightning",
+					"payload_scale": 0.0,
+					"payload_active": false
+				},
+				"effects_summary": ["thunder_debuff"],
+				"breed_target": 0,
+				"diet_credit": 0.0,
+				"diet_credit_cap": 400.0,
+				"stone_substitute": false,
+				"sovereign": true,
+				"pack_resonance": false,
+				"pack_resonance_with": [],
+				"evolve_insight_pp": 0.0,
+				"dormant_seasons": 0,
+				"dormant_grace_seasons": 8,
+				"dormant_protected_by_pen": true,
+				"prepaid_feed_lt": 0,
+				"hatched_this_season": false,
+				"evolved_this_season": false,
+				"heirloom_locked": true,
+				"heirloom_req_realm": 2,
+				"heirloom_req_realm_name": "Kết Đan",
+				"feed_bill": 180,
+				"maintain_feed": 90,
+				"v_diet_season": 220,
+				"g_breed": 0.14,
+				"coverage_state": "dormant",
+				"rare_aged_skipped_count": 0,
+				"evolve_ready": false,
+				"evolve_blocked_reason": "heirloom_locked",
+				"evolve_min_count": 1500,
+				"v_evolve": 3800,
+				"evolve_fuel": 4200,
+				"icon_path": "",
+				"breakdowns":
+				{
+					"combat": {"total": 0.0, "steps": []},
+					"feed": {"total": 0.0, "steps": []},
+					"diet": {"total": 220.0, "steps": []},
+					"load": {"total": 0.0, "steps": []},
+					"evolve_odds": {"total": 0.40, "steps": []}
+				},
+			},
+		],
+		"breakdowns":
+		{
+			"capacity":
+			{
+				"label": "Spirit Beast slots",
+				"total": 4.0,
+				"steps":
+				[
+					{"label": "Base", "op": "=", "value": 1.0, "after": 1.0},
+					{"label": "Thần Hồn", "op": "+", "value": 2.0, "after": 3.0},
+					{"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}
+				]
+			},
+			"colony_capacity":
+			{
+				"label": "Colony slots",
+				"total": 4.0,
+				"steps":
+				[
+					{"label": "Base", "op": "=", "value": 1.0, "after": 1.0},
+					{"label": "Ngự Thú Lv 4", "op": "+", "value": 1.0, "after": 2.0},
+					{"label": "Active Beast Pen", "op": "+", "value": 1.0, "after": 3.0},
+					{"label": "Đạo Đồ", "op": "+", "value": 1.0, "after": 4.0}
+				]
+			},
+			"swarm_budget":
+			{
+				"label": "Swarm budget (B_swarm)",
+				"total": 459.0,
+				"steps":
+				[
+					{"label": "Thần Thức base", "op": "=", "value": 310.0, "after": 310.0},
+					{"label": "Ngự Thú Lv 4 (+48%)", "op": "x", "value": 1.48, "after": 459.0, "pct": 48.0}
+				]
+			},
+			"swarm_load":
+			{
+				"label": "Deployed load",
+				"total": 520.0,
+				"steps":
+				[
+					{"label": "Thiết Khải Giáp Trùng (×160)", "op": "+", "value": 400.0, "after": 400.0},
+					{"label": "Hàn Tằm (×80)", "op": "+", "value": 120.0, "after": 520.0}
+				]
+			},
+			"f2_odds":
+			{
+				"label": "Wild tame odds",
+				"total": 0.42,
+				"steps":
+				[
+					{"label": "Base", "op": "=", "value": 0.15, "after": 0.15},
+					{"label": "Ngự Thú Lv 4", "op": "+", "value": 0.20, "after": 0.35},
+					{"label": "Thần Hồn", "op": "+", "value": 0.07, "after": 0.42}
+				]
+			},
+			"combat":
+			{
+				"label": "Active companion combat",
+				"total": 2.48,
+				"steps":
+				[
+					{"label": "Hàn Vũ", "op": "+", "value": 1.09, "after": 1.09},
+					{"label": "Thanh Vân Hạc", "op": "+", "value": 0.42, "after": 1.51},
+					{"label": "Thiết Khải Giáp Trùng", "op": "+", "value": 0.97, "after": 2.48}
+				]
+			},
+			"feed":
+			{
+				"label": "Seasonal companion feed",
+				"total": 214.0,
+				"steps":
+				[
+					{"label": "Hàn Vũ (Natal)", "op": "+", "value": 116.0, "after": 116.0},
+					{"label": "Bất Phệ (Beast)", "op": "+", "value": 2.0, "after": 118.0},
+					{"label": "Thiết Khải Giáp Trùng (breed)", "op": "+", "value": 57.0, "after": 175.0},
+					{"label": "Hàn Tằm (maintain)", "op": "+", "value": 12.0, "after": 187.0}
+				]
+			},
+			"vitality":
+			{
+				"label": "Companion Vitality",
+				"total": 20.0,
+				"steps":
+				[
+					{"label": "companion_health_pct", "op": "=", "value": 20.0, "after": 20.0},
+					{"label": "V_mit", "op": "x", "value": 0.833, "after": 16.66}
+				]
+			},
+			"mount":
+			{
+				"label": "Mount bonus",
+				"total": 35.0,
+				"steps": [{"label": "Hàn Vũ (Kết Đan)", "op": "=", "value": 35.0, "after": 35.0}]
+			},
 		},
 	}
+
 
 ## Populated display-only Z7 Material Picker view for screenshot evidence (AC-4, AC-BW-08).
 static func sample_material_picker_view(target_kind: String = "colony") -> Dictionary:
 	if target_kind == "beast":
 		return {
-			"ok": true, "target_kind": "beast", "target_id": "b_thanhvan",
-			"target_value": 240, "min_rarity": 3, "needs_beast_catalyst": true, "fuel_lt": 280,
-			"odds_breakdown": {"label": "Beast Advancement Odds", "total": 0.72, "steps": [{"label": "Base Trúc Cơ", "op": "=", "value": 0.55, "after": 0.55}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.71}]},
-			"preview_success_count": 1, "preview_fail_count": 1, "p_sovereign": 0.0, "already_sovereign": false,
-			"items": [
-				{"id": "m_yeudan", "template": "yeu_dan_r3", "name": "Tam Giai Yêu Đan", "kind": "material", "element": "kim", "resource_kind": "beast", "rarity": 3, "item_rarity": 3, "credit_value": 140, "herb_credit": 0, "held_value": 140, "qty": 2, "age": 0.0, "is_beast_catalyst": true, "eligible": true, "ineligible_reason": ""},
-				{"id": "m_tukim", "template": "tu_kim_sa", "name": "Tử Kim Sa", "kind": "material", "element": "kim", "resource_kind": "ore", "rarity": 4, "item_rarity": 5, "credit_value": 180, "herb_credit": 0, "held_value": 180, "qty": 3, "age": 0.0, "is_beast_catalyst": false, "eligible": true, "ineligible_reason": ""},
-				{"id": "m_tinhthiet", "template": "tinh_thiet", "name": "Tinh Thiết", "kind": "material", "element": "kim", "resource_kind": "ore", "rarity": 1, "item_rarity": 2, "credit_value": 20, "herb_credit": 0, "held_value": 20, "qty": 8, "age": 0.0, "is_beast_catalyst": false, "eligible": false, "ineligible_reason": "low_rarity"},
+			"ok": true,
+			"target_kind": "beast",
+			"target_id": "b_thanhvan",
+			"target_value": 240,
+			"min_rarity": 3,
+			"needs_beast_catalyst": true,
+			"fuel_lt": 280,
+			"odds_breakdown":
+			{
+				"label": "Beast Advancement Odds",
+				"total": 0.72,
+				"steps":
+				[
+					{"label": "Base Trúc Cơ", "op": "=", "value": 0.55, "after": 0.55},
+					{"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.71}
+				]
+			},
+			"preview_success_count": 1,
+			"preview_fail_count": 1,
+			"p_sovereign": 0.0,
+			"already_sovereign": false,
+			"items":
+			[
+				{
+					"id": "m_yeudan",
+					"template": "yeu_dan_r3",
+					"name": "Tam Giai Yêu Đan",
+					"kind": "material",
+					"element": "kim",
+					"resource_kind": "beast",
+					"rarity": 3,
+					"item_rarity": 3,
+					"credit_value": 140,
+					"herb_credit": 0,
+					"held_value": 140,
+					"qty": 2,
+					"age": 0.0,
+					"is_beast_catalyst": true,
+					"eligible": true,
+					"ineligible_reason": ""
+				},
+				{
+					"id": "m_tukim",
+					"template": "tu_kim_sa",
+					"name": "Tử Kim Sa",
+					"kind": "material",
+					"element": "kim",
+					"resource_kind": "ore",
+					"rarity": 4,
+					"item_rarity": 5,
+					"credit_value": 180,
+					"herb_credit": 0,
+					"held_value": 180,
+					"qty": 3,
+					"age": 0.0,
+					"is_beast_catalyst": false,
+					"eligible": true,
+					"ineligible_reason": ""
+				},
+				{
+					"id": "m_tinhthiet",
+					"template": "tinh_thiet",
+					"name": "Tinh Thiết",
+					"kind": "material",
+					"element": "kim",
+					"resource_kind": "ore",
+					"rarity": 1,
+					"item_rarity": 2,
+					"credit_value": 20,
+					"herb_credit": 0,
+					"held_value": 20,
+					"qty": 8,
+					"age": 0.0,
+					"is_beast_catalyst": false,
+					"eligible": false,
+					"ineligible_reason": "low_rarity"
+				},
 			],
 		}
 	return {
-		"ok": true, "target_kind": "colony", "target_id": "col_1", "current_count": 620,
-		"target_value": 320, "min_rarity": 3, "needs_beast_catalyst": false, "fuel_lt": 1540,
-		"odds_breakdown": {"label": "Devouring Evolution Odds (F2)", "total": 0.684, "steps": [{"label": "Base T2→T3", "op": "=", "value": 0.45, "after": 0.45}, {"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.61}, {"label": "Pity Insight (+10 pp)", "op": "+", "value": 0.074, "after": 0.684}]},
-		"preview_success_count": 124, "preview_fail_count": 372, "p_sovereign": 0.25, "already_sovereign": true,
-		"items": [
-			{"id": "m_tukim", "template": "tu_kim_sa", "name": "Tử Kim Sa", "kind": "material", "element": "kim", "resource_kind": "ore", "rarity": 4, "item_rarity": 5, "credit_value": 180, "herb_credit": 0, "held_value": 180, "qty": 3, "age": 0.0, "is_beast_catalyst": false, "eligible": true, "ineligible_reason": ""},
-			{"id": "h_kimchi", "template": "kim_linh_chi", "name": "Kim Linh Chi", "kind": "herb", "element": "kim", "resource_kind": "", "rarity": 3, "item_rarity": 3, "credit_value": 45, "herb_credit": 45, "held_value": 90, "qty": 4, "age": 25.0, "is_beast_catalyst": false, "eligible": true, "ineligible_reason": ""},
-			{"id": "m_tinhthiet", "template": "tinh_thiet", "name": "Tinh Thiết", "kind": "material", "element": "kim", "resource_kind": "ore", "rarity": 1, "item_rarity": 2, "credit_value": 20, "herb_credit": 0, "held_value": 20, "qty": 8, "age": 0.0, "is_beast_catalyst": false, "eligible": false, "ineligible_reason": "low_rarity"},
-			{"id": "h_xichhuyet", "template": "xich_huyet_dang", "name": "Xích Huyết Đằng", "kind": "herb", "element": "hoa", "resource_kind": "", "rarity": 3, "item_rarity": 3, "credit_value": 22, "herb_credit": 22, "held_value": 22, "qty": 2, "age": 10.0, "is_beast_catalyst": false, "eligible": false, "ineligible_reason": "diet_mismatch"},
+		"ok": true,
+		"target_kind": "colony",
+		"target_id": "col_1",
+		"current_count": 620,
+		"target_value": 320,
+		"min_rarity": 3,
+		"needs_beast_catalyst": false,
+		"fuel_lt": 1540,
+		"odds_breakdown":
+		{
+			"label": "Devouring Evolution Odds (F2)",
+			"total": 0.684,
+			"steps":
+			[
+				{"label": "Base T2→T3", "op": "=", "value": 0.45, "after": 0.45},
+				{"label": "Ngự Thú Lv 4", "op": "+", "value": 0.16, "after": 0.61},
+				{"label": "Pity Insight (+10 pp)", "op": "+", "value": 0.074, "after": 0.684}
+			]
+		},
+		"preview_success_count": 124,
+		"preview_fail_count": 372,
+		"p_sovereign": 0.25,
+		"already_sovereign": true,
+		"items":
+		[
+			{
+				"id": "m_tukim",
+				"template": "tu_kim_sa",
+				"name": "Tử Kim Sa",
+				"kind": "material",
+				"element": "kim",
+				"resource_kind": "ore",
+				"rarity": 4,
+				"item_rarity": 5,
+				"credit_value": 180,
+				"herb_credit": 0,
+				"held_value": 180,
+				"qty": 3,
+				"age": 0.0,
+				"is_beast_catalyst": false,
+				"eligible": true,
+				"ineligible_reason": ""
+			},
+			{
+				"id": "h_kimchi",
+				"template": "kim_linh_chi",
+				"name": "Kim Linh Chi",
+				"kind": "herb",
+				"element": "kim",
+				"resource_kind": "",
+				"rarity": 3,
+				"item_rarity": 3,
+				"credit_value": 45,
+				"herb_credit": 45,
+				"held_value": 90,
+				"qty": 4,
+				"age": 25.0,
+				"is_beast_catalyst": false,
+				"eligible": true,
+				"ineligible_reason": ""
+			},
+			{
+				"id": "m_tinhthiet",
+				"template": "tinh_thiet",
+				"name": "Tinh Thiết",
+				"kind": "material",
+				"element": "kim",
+				"resource_kind": "ore",
+				"rarity": 1,
+				"item_rarity": 2,
+				"credit_value": 20,
+				"herb_credit": 0,
+				"held_value": 20,
+				"qty": 8,
+				"age": 0.0,
+				"is_beast_catalyst": false,
+				"eligible": false,
+				"ineligible_reason": "low_rarity"
+			},
+			{
+				"id": "h_xichhuyet",
+				"template": "xich_huyet_dang",
+				"name": "Xích Huyết Đằng",
+				"kind": "herb",
+				"element": "hoa",
+				"resource_kind": "",
+				"rarity": 3,
+				"item_rarity": 3,
+				"credit_value": 22,
+				"herb_credit": 22,
+				"held_value": 22,
+				"qty": 2,
+				"age": 10.0,
+				"is_beast_catalyst": false,
+				"eligible": false,
+				"ineligible_reason": "diet_mismatch"
+			},
 		],
 	}

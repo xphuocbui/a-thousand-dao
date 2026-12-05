@@ -21,16 +21,19 @@ var _s2: _S2
 var player: Character = null:
 	set(v):
 		player = v
-		if _demographics != null: _demographics.player = v
+		if _demographics != null:
+			_demographics.player = v
 ## Power Rankings (rule 11): when set and enabled, a duel uses Ratings instead of power.
 var ratings: RatingService:
 	set(v):
 		ratings = v
-		if _demographics != null: _demographics.ratings = v
+		if _demographics != null:
+			_demographics.ratings = v
 var event_engine: _EventEngine:
 	set(v):
 		event_engine = v
-		if event_engine != null and _db != null and _gd != null: _warm_event_engine_caches()
+		if event_engine != null and _db != null and _gd != null:
+			_warm_event_engine_caches()
 ## The last season's money flows by kind (WorldMoney.season), for the harness and the economy probe.
 var last_money: Dictionary = {}
 ## Optional per-step timing sink (Dictionary of step_key -> microseconds).
@@ -61,203 +64,362 @@ var _geo_place_ridx: Dictionary = {}
 ## Cached per-WorldDB settled-place distribution for intake weighting.
 static var _settled_cache: Dictionary = _Demographics.settled_cache
 
+
 ## Evicts all cached per-WorldDB entries for [param db_id].
-static func evict_db_cache(db_id: int) -> void: _settled_cache.erase(db_id)
+static func evict_db_cache(db_id: int) -> void:
+	_settled_cache.erase(db_id)
+
 
 ## Invalidates the cached settled-place distribution for [param db] (e.g. when a place is revealed).
 static func invalidate_settled_cache(db: WorldDB) -> void:
-	if db != null: _settled_cache.erase(db.get_instance_id())
+	if db != null:
+		_settled_cache.erase(db.get_instance_id())
+
 
 ## Pre-warms pure read-only WorldDB indices, People Sim SoA, baked native geography, and static lookup caches.
 static func warm_world_caches(gd: GameData, db: WorldDB) -> void:
-	if gd == null or db == null: return
+	if gd == null or db == null:
+		return
 	var has_reg: bool = gd.registry != null
-	var n_people: int = db.count("people"); var n_places: int = db.count("places")
+	var n_people: int = db.count("people")
+	var n_places: int = db.count("places")
 	if db.count("items") > 0:
-		if not db.is_lost_index_ready(): db.lost_items()
-		if not db.is_owner_index_ready(): db.items_of("__warm__")
+		if not db.is_lost_index_ready():
+			db.lost_items()
+		if not db.is_owner_index_ready():
+			db.items_of("__warm__")
 	if n_people > 0:
-		if not db.is_kids_index_ready(): db.children_of("__warm__")
-		if not db.is_dead_index_ready(): db.ensure_dead_index()
-		if not db.is_inheritance_index_ready(): db.inheritance_index()
+		if not db.is_kids_index_ready():
+			db.children_of("__warm__")
+		if not db.is_dead_index_ready():
+			db.ensure_dead_index()
+		if not db.is_inheritance_index_ready():
+			db.inheritance_index()
 	if _WorldSimBackend.is_native_available() and n_people > 0 and has_reg and not gd.realms().is_empty():
 		var cur_pl_id: String = db.player_id()
-		if not db.is_people_soa_current(gd, cur_pl_id): db.ensure_people_soa({"gd": gd, "player_id": cur_pl_id})
+		if not db.is_people_soa_current(gd, cur_pl_id):
+			db.ensure_people_soa({"gd": gd, "player_id": cur_pl_id})
 		if n_places > 0 and gd.registry.has_file("world_generation") and gd.registry.has_file("character_attributes"):
 			TalentPlace.place_q_packed(gd, db, TalentPlace.season_ctx(gd, db, null).q_cache)
-	if _WorldSimBackend.is_native_available() and db.count(Provinces.TABLE) > 0 and db.has_record("world", "w_meta") \
-			and has_reg and gd.registry.has_file(MapProduction.DATA_FILE) and gd.registry.has_file(Provinces.FILE):
+	if (
+		_WorldSimBackend.is_native_available()
+		and db.count(Provinces.TABLE) > 0
+		and db.has_record("world", "w_meta")
+		and has_reg
+		and gd.registry.has_file(MapProduction.DATA_FILE)
+		and gd.registry.has_file(Provinces.FILE)
+	):
 		var geo_bundle: Dictionary = _WorldSimBackend.pack_world_geo_cached(gd, db)
-		if not geo_bundle.is_empty(): MapProduction._prepare_native_geo_meta(gd, geo_bundle)
-	if db.count(Provinces.TABLE) > 0 and has_reg and gd.registry.has_file(ProvinceBuildings.FILE) and gd.registry.has_file(MapProduction.DATA_FILE):
-		ProvinceBuildings.cached_bldg_stats(gd, db); ProvinceBuildings.cached_world_totals(gd, db)
+		if not geo_bundle.is_empty():
+			MapProduction._prepare_native_geo_meta(gd, geo_bundle)
+	if (
+		db.count(Provinces.TABLE) > 0
+		and has_reg
+		and gd.registry.has_file(ProvinceBuildings.FILE)
+		and gd.registry.has_file(MapProduction.DATA_FILE)
+	):
+		ProvinceBuildings.cached_bldg_stats(gd, db)
+		ProvinceBuildings.cached_world_totals(gd, db)
 	if has_reg and gd.registry.has_file(GreatProjects.DATA_FILE) and gd.registry.has_file(ContinentData.DATA_FILE):
 		GreatProjects._geo_index(gd)
 	if n_places > 0:
 		_MarketAuctions._ensure_place_cache(db)
 		if db.count("regions") > 0 and has_reg and gd.registry.has_file(MapProduction.DATA_FILE):
-			WorldMoney._mine_places(db); WorldMoney._site_places_soa(gd, db)
-	if has_reg and gd.registry.has_file("items_recipes") and gd.registry.has_file("crafting_refining") and gd.registry.has_file(Talismans.CONFIG_FILE):
+			WorldMoney._mine_places(db)
+			WorldMoney._site_places_soa(gd, db)
+	if (
+		has_reg
+		and gd.registry.has_file("items_recipes")
+		and gd.registry.has_file("crafting_refining")
+		and gd.registry.has_file(Talismans.CONFIG_FILE)
+	):
 		CraftEconomy._recipe_meta(gd)
 
+
 func _ensure_geo_cache() -> void:
-	var cur_db_id: int = _db.get_instance_id(); var cur_n_places: int = _db.count("places")
-	var cur_n_sects: int = _db.count("sects"); var cur_n_regions: int = _db.count("regions")
-	if _geo_db_id == cur_db_id and _geo_n_places == cur_n_places and _geo_n_sects == cur_n_sects and _geo_n_regions == cur_n_regions:
+	var cur_db_id: int = _db.get_instance_id()
+	var cur_n_places: int = _db.count("places")
+	var cur_n_sects: int = _db.count("sects")
+	var cur_n_regions: int = _db.count("regions")
+	if (
+		_geo_db_id == cur_db_id
+		and _geo_n_places == cur_n_places
+		and _geo_n_sects == cur_n_sects
+		and _geo_n_regions == cur_n_regions
+	):
 		return
 	_geo_place_region = WorldEconomy.place_region_map(_db)
-	_geo_sect_ids = PackedStringArray(); _geo_sid_to_idx = {}
+	_geo_sect_ids = PackedStringArray()
+	_geo_sid_to_idx = {}
 	for s_rec in _db.all("sects"):
-		var sid_k: String = str(s_rec.id); _geo_sid_to_idx[sid_k] = _geo_sect_ids.size(); _geo_sect_ids.append(sid_k)
-	_geo_reg_ids = PackedStringArray(); _geo_rid_to_idx = {}
+		var sid_k: String = str(s_rec.id)
+		_geo_sid_to_idx[sid_k] = _geo_sect_ids.size()
+		_geo_sect_ids.append(sid_k)
+	_geo_reg_ids = PackedStringArray()
+	_geo_rid_to_idx = {}
 	for r_rec in _db.all("regions"):
-		var rid_k: String = str(r_rec.id); _geo_rid_to_idx[rid_k] = _geo_reg_ids.size(); _geo_reg_ids.append(rid_k)
+		var rid_k: String = str(r_rec.id)
+		_geo_rid_to_idx[rid_k] = _geo_reg_ids.size()
+		_geo_reg_ids.append(rid_k)
 	_geo_place_ridx = {}
-	for pl_k in _geo_place_region: _geo_place_ridx[pl_k] = int(_geo_rid_to_idx.get(_geo_place_region[pl_k], -1))
-	_geo_db_id = cur_db_id; _geo_n_places = cur_n_places; _geo_n_sects = cur_n_sects; _geo_n_regions = cur_n_regions
+	for pl_k in _geo_place_region:
+		_geo_place_ridx[pl_k] = int(_geo_rid_to_idx.get(_geo_place_region[pl_k], -1))
+	_geo_db_id = cur_db_id
+	_geo_n_places = cur_n_places
+	_geo_n_sects = cur_n_sects
+	_geo_n_regions = cur_n_regions
+
 
 func _warm_event_engine_caches() -> void:
-	if event_engine == null or _db == null or _gd == null or _db.count("people") <= 256: return
+	if event_engine == null or _db == null or _gd == null or _db.count("people") <= 256:
+		return
 	event_engine._sync_npc_people_index()
-	if event_engine._templates != null and _gd.registry != null and _gd.registry.has_file("events_templates") and _gd.registry.has_file("events_hooks"):
+	if (
+		event_engine._templates != null
+		and _gd.registry != null
+		and _gd.registry.has_file("events_templates")
+		and _gd.registry.has_file("events_hooks")
+	):
 		event_engine._templates.npc_capable_templates()
 	if _gd.registry != null and _gd.registry.has_file(NpcTraits.FILE) and _gd.registry.has_file("character_edges"):
 		_EventEngine._ensure_co_duyen_cache(_gd)
 
+
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
-	_gd = gd; _db = db; _builds = builds
+	_gd = gd
+	_db = db
+	_builds = builds
 	_demographics = _Demographics.new(gd, db, builds)
-	_demographics.player = player; _demographics.ratings = ratings
+	_demographics.player = player
+	_demographics.ratings = ratings
 	_s2 = _S2.new(gd, db, builds, _demographics)
 	if _gd != null and _db != null and _db.count("people") > 256:
 		warm_world_caches(_gd, _db)
 		var has_reg: bool = _gd.registry != null
-		if has_reg and _gd.registry.has_file("world_generation") and _gd.registry.has_file("character_edges") \
-				and _gd.registry.has_file("dao_do_capabilities") and _gd.registry.has_file(ProvinceBuildings.FILE):
+		if (
+			has_reg
+			and _gd.registry.has_file("world_generation")
+			and _gd.registry.has_file("character_edges")
+			and _gd.registry.has_file("dao_do_capabilities")
+			and _gd.registry.has_file(ProvinceBuildings.FILE)
+		):
 			_s2.ensure_s2_luts()
 		if _db.count("places") > 0:
 			_ensure_geo_cache()
-			if has_reg and _gd.registry.has_file("world_generation"): _demographics.settled_places()
+			if has_reg and _gd.registry.has_file("world_generation"):
+				_demographics.settled_places()
+
 
 func _place_q_cached(place_id: String, tp_q_cache: Dictionary) -> float:
 	var qv: Variant = tp_q_cache.get(place_id)
-	if qv != null: return float(qv)
+	if qv != null:
+		return float(qv)
 	var qf: float = 1.0
 	if place_id != "" and _db.has_record("places", place_id):
-		var spl: Dictionary = _db.get_record("places", place_id); var d4: float = float(spl.get("density", 1.0))
+		var spl: Dictionary = _db.get_record("places", place_id)
+		var d4: float = float(spl.get("density", 1.0))
 		var qi_v: Variant = spl.get("qi", null)
-		qf = float(LandQi.stacked_density(_gd, null, qi_v as Dictionary, d4, 0.0).total) if (qi_v is Dictionary and not (qi_v as Dictionary).is_empty()) else d4
+		qf = (
+			float(LandQi.stacked_density(_gd, null, qi_v as Dictionary, d4, 0.0).total)
+			if (qi_v is Dictionary and not (qi_v as Dictionary).is_empty())
+			else d4
+		)
 	tp_q_cache[place_id] = qf
 	return qf
 
-static func _dec_death_counts(dp: Dictionary, max_realm_idx: int, place_region: Dictionary, heads_by_region: Dictionary, nonplayer_heads_by_region: Dictionary, region_pop_count: Dictionary, sect_realm_counts: Dictionary) -> void:
+
+static func _dec_death_counts(
+	dp: Dictionary,
+	max_realm_idx: int,
+	place_region: Dictionary,
+	heads_by_region: Dictionary,
+	nonplayer_heads_by_region: Dictionary,
+	region_pop_count: Dictionary,
+	sect_realm_counts: Dictionary
+) -> void:
 	var drl: int = clampi(int(dp.get("realm_index", 0)), 0, max_realm_idx)
 	var drid: String = str(place_region.get(str(dp.get("location_id", "")), ""))
 	if drid != "":
 		var dhr: Variant = heads_by_region.get(drid)
-		if dhr is Array: (dhr as Array)[drl] = maxi(0, int((dhr as Array)[drl]) - 1)
+		if dhr is Array:
+			(dhr as Array)[drl] = maxi(0, int((dhr as Array)[drl]) - 1)
 		var dnhr: Variant = nonplayer_heads_by_region.get(drid)
-		if dnhr is Array: (dnhr as Array)[drl] = maxi(0, int((dnhr as Array)[drl]) - 1)
+		if dnhr is Array:
+			(dnhr as Array)[drl] = maxi(0, int((dnhr as Array)[drl]) - 1)
 		region_pop_count[drid] = maxi(0, int(region_pop_count.get(drid, 0)) - 1)
 	var dsid: String = str(dp.get("sect_id", ""))
 	if dsid != "":
 		var dsc: Variant = sect_realm_counts.get(dsid)
-		if dsc is Array: (dsc as Array)[drl] = maxi(0, int((dsc as Array)[drl]) - 1)
+		if dsc is Array:
+			(dsc as Array)[drl] = maxi(0, int((dsc as Array)[drl]) - 1)
+
 
 ## Advances the world by one season in canonical ADR-0014 S1-S11 order on the single caller thread.
 ## Returns the ids of events logged.
 func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
-	var do_prof: bool = profile_us is Dictionary; var prof: Dictionary = profile_us if do_prof else {}
-	var do_trace: bool = trace_steps is Array; var trace: Array = trace_steps if do_trace else []
-	var t_total0: int = Time.get_ticks_usec() if do_prof else 0; var t0: int = t_total0
+	var do_prof: bool = profile_us is Dictionary
+	var prof: Dictionary = profile_us if do_prof else {}
+	var do_trace: bool = trace_steps is Array
+	var trace: Array = trace_steps if do_trace else []
+	var t_total0: int = Time.get_ticks_usec() if do_prof else 0
+	var t0: int = t_total0
 
 	# --- S1: Clock & MoneyLedger open ---
-	var cfg: Dictionary = _gd.world_gen().tick; var texts: Dictionary = _gd.world_gen().history.texts
+	var cfg: Dictionary = _gd.world_gen().tick
+	var texts: Dictionary = _gd.world_gen().history.texts
 	var season_years: float = 1.0 / float(_gd.cultivation_rules().seasons_per_year)
-	var news: Array = []; var abs_season: int = MapChange.abs_season(year, season, _gd)
+	var news: Array = []
+	var abs_season: int = MapChange.abs_season(year, season, _gd)
 	Ties.set_now(_db, abs_season)
 	var money: MoneyLedger = null
-	if _db.count(WorldEconomy.TABLE) > 0: money = MoneyLedger.new(_db, player); money.open_season()
+	if _db.count(WorldEconomy.TABLE) > 0:
+		money = MoneyLedger.new(_db, player)
+		money.open_season()
 	var has_meta: bool = _db.has_record("world", "w_meta")
 	var seed_str: String = str(_db.get_record("world", "w_meta").get("seed", "")) if has_meta else ""
-	var player_id: String = _db.player_id(); var met_set: Dictionary = {}
+	var player_id: String = _db.player_id()
+	var met_set: Dictionary = {}
 	if player_id != "":
 		var ml_v: Variant = _db.peek_record("people", player_id).get("met_list", null)
 		if ml_v is Array:
-			for mid in ml_v as Array: met_set[str(mid)] = true
+			for mid in ml_v as Array:
+				met_set[str(mid)] = true
 	_demographics.begin_tick(player_id, met_set)
-	if do_trace: trace.append("S1")
-	if do_prof: prof["S1"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S1")
+	if do_prof:
+		prof["S1"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S2: Spring lost-item decay & TalentPlace recompute, then People pass ---
 	var use_native_s2: bool = _WorldSimBackend.is_native_available()
 	var living_list: Array = [] if use_native_s2 else _db.living_raw()
 	if season == 0:
 		for item in ItemRarity.decay_lost(_gd, _db, year):
-			news.append(_demographics.log_event(year, season, "tick_item_decay", texts, {"item": str(item.get("name", item.id)), "place": str(item.owner_id)}))
+			news.append(
+				_demographics.log_event(
+					year,
+					season,
+					"tick_item_decay",
+					texts,
+					{"item": str(item.get("name", item.id)), "place": str(item.owner_id)}
+				)
+			)
 	var tp_ctx: Dictionary = {}
 	if season == 0:
 		tp_ctx = TalentPlace.season_ctx(_gd, _db, null)
-		if use_native_s2: tp_ctx["use_soa_living"] = true; TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, null, tp_ctx)
-		else: TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
-	if do_trace: trace.append("S2_spring")
-	if do_prof: prof["S2_spring"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if use_native_s2:
+			tp_ctx["use_soa_living"] = true
+			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, null, tp_ctx)
+		else:
+			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
+	if do_trace:
+		trace.append("S2_spring")
+	if do_prof:
+		prof["S2_spring"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	_s2.ensure_s2_luts()
-	var cultivators: int = 0; var has_traits_file: bool = _gd.registry.has_file(NpcTraits.FILE)
-	var waning_share: float = float(NpcTraits.catalogue(_gd).file.get("roll_v2", {}).get("waning_share", 0.10)) if has_traits_file else 0.10
-	var realm_count: int = _s2.realm_lifespans.size(); var r_count: int = maxi(1, realm_count)
-	var stage_chance_by_realm := PackedFloat64Array(); stage_chance_by_realm.resize(r_count)
+	var cultivators: int = 0
+	var has_traits_file: bool = _gd.registry.has_file(NpcTraits.FILE)
+	var waning_share: float = (
+		float(NpcTraits.catalogue(_gd).file.get("roll_v2", {}).get("waning_share", 0.10)) if has_traits_file else 0.10
+	)
+	var realm_count: int = _s2.realm_lifespans.size()
+	var r_count: int = maxi(1, realm_count)
+	var stage_chance_by_realm := PackedFloat64Array()
+	stage_chance_by_realm.resize(r_count)
 	var raw_ns: Variant = cfg.get("npc_cultivation_seasons_per_stage", 14)
-	if raw_ns == null: raw_ns = 14
+	if raw_ns == null:
+		raw_ns = 14
 	if raw_ns is Array:
 		var ns_arr: Array = raw_ns as Array
-		if ns_arr.is_empty(): stage_chance_by_realm.fill(1.0 / 14.0)
+		if ns_arr.is_empty():
+			stage_chance_by_realm.fill(1.0 / 14.0)
 		else:
 			var last_ns_i: int = ns_arr.size() - 1
-			for rl in r_count: stage_chance_by_realm[rl] = 1.0 / maxf(1.0, float(ns_arr[mini(rl, last_ns_i)]))
+			for rl in r_count:
+				stage_chance_by_realm[rl] = 1.0 / maxf(1.0, float(ns_arr[mini(rl, last_ns_i)]))
 	else:
 		stage_chance_by_realm.fill(1.0 / maxf(1.0, float(raw_ns)))
 	var stage_chance: float = stage_chance_by_realm[0]
-	var realm_lifespans: PackedFloat64Array = _s2.realm_lifespans; var beast_lifespans: PackedFloat64Array = _s2.beast_lifespans
-	var realm_max_stages: PackedInt32Array = _s2.realm_max_stages; var realm_names: PackedStringArray = _s2.realm_names
-	var stage_first_lv: PackedInt32Array = _s2.stage_first_lv; var perk_life_pct: Dictionary = _s2.perk_life_pct
-	var has_perk_life: bool = not perk_life_pct.is_empty(); var waning_touches_slots: bool = _s2.waning_touches_slots
+	var realm_lifespans: PackedFloat64Array = _s2.realm_lifespans
+	var beast_lifespans: PackedFloat64Array = _s2.beast_lifespans
+	var realm_max_stages: PackedInt32Array = _s2.realm_max_stages
+	var realm_names: PackedStringArray = _s2.realm_names
+	var stage_first_lv: PackedInt32Array = _s2.stage_first_lv
+	var perk_life_pct: Dictionary = _s2.perk_life_pct
+	var has_perk_life: bool = not perk_life_pct.is_empty()
+	var waning_touches_slots: bool = _s2.waning_touches_slots
 	var fated_bt_p: float = float(ProgressionEdges.config(_gd).npc.fated_breakthrough_per_season)
 	var update_power: bool = ratings == null or not ratings.enabled()
-	if tp_ctx.is_empty(): tp_ctx = TalentPlace.season_ctx(_gd, _db, null)
+	if tp_ctx.is_empty():
+		tp_ctx = TalentPlace.season_ctx(_gd, _db, null)
 	if not bool(tp_ctx.has_means):
-		if use_native_s2: tp_ctx["use_soa_living"] = true; TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, null, tp_ctx)
-		else: TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
-	var tp_gamma: float = float(tp_ctx.gamma); var tp_mean_raw: float = float(tp_ctx.mean_raw)
-	var tp_inv_mean_raw: float = float(tp_ctx.inv_mean_raw); var tp_inv_mean_s: float = float(tp_ctx.inv_mean_s)
-	var tp_is_sqrt: bool = bool(tp_ctx.is_sqrt); var tp_m_lo: float = float(tp_ctx.m_lo); var tp_m_hi: float = float(tp_ctx.m_hi)
-	var tp_curve_lut: PackedFloat64Array = tp_ctx.curve_lut; var tp_r_count: int = int(tp_ctx.r_count)
-	var tp_stage_stride: int = int(tp_ctx.get("stage_stride", 4)); var tp_n_cap: int = int(tp_ctx.n_cap)
-	var max_realm_idx: int = r_count - 1; var stage_stride: int = _s2.stage_stride
-	var tp_innate_vars: Dictionary = tp_ctx.innate_vars; var tp_n_eff_slots: PackedInt32Array = tp_ctx.n_eff_slots
-	var tp_n_eff_sz: int = tp_n_eff_slots.size(); var tp_ne_dirty: bool = false
-	var tp_q_cache: Dictionary = tp_ctx.q_cache; var tp_use_formula: bool = tp_gamma > 0.0 and tp_mean_raw > 0.0
+		if use_native_s2:
+			tp_ctx["use_soa_living"] = true
+			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, null, tp_ctx)
+		else:
+			TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
+	var tp_gamma: float = float(tp_ctx.gamma)
+	var tp_mean_raw: float = float(tp_ctx.mean_raw)
+	var tp_inv_mean_raw: float = float(tp_ctx.inv_mean_raw)
+	var tp_inv_mean_s: float = float(tp_ctx.inv_mean_s)
+	var tp_is_sqrt: bool = bool(tp_ctx.is_sqrt)
+	var tp_m_lo: float = float(tp_ctx.m_lo)
+	var tp_m_hi: float = float(tp_ctx.m_hi)
+	var tp_curve_lut: PackedFloat64Array = tp_ctx.curve_lut
+	var tp_r_count: int = int(tp_ctx.r_count)
+	var tp_stage_stride: int = int(tp_ctx.get("stage_stride", 4))
+	var tp_n_cap: int = int(tp_ctx.n_cap)
+	var max_realm_idx: int = r_count - 1
+	var stage_stride: int = _s2.stage_stride
+	var tp_innate_vars: Dictionary = tp_ctx.innate_vars
+	var tp_n_eff_slots: PackedInt32Array = tp_ctx.n_eff_slots
+	var tp_n_eff_sz: int = tp_n_eff_slots.size()
+	var tp_ne_dirty: bool = false
+	var tp_q_cache: Dictionary = tp_ctx.q_cache
+	var tp_use_formula: bool = tp_gamma > 0.0 and tp_mean_raw > 0.0
 
 	_ensure_geo_cache()
-	var cur_n_places: int = _geo_n_places; var cur_n_sects: int = _geo_n_sects; var cur_n_regions: int = _geo_n_regions
-	var place_region: Dictionary = _geo_place_region; var soa_sect_ids: PackedStringArray = _geo_sect_ids
-	var soa_sid_to_idx: Dictionary = _geo_sid_to_idx; var soa_reg_ids: PackedStringArray = _geo_reg_ids
-	var soa_rid_to_idx: Dictionary = _geo_rid_to_idx; var place_ridx: Dictionary = _geo_place_ridx
-	var heads_by_region: Dictionary = {}; var nonplayer_heads_by_region: Dictionary = {}
-	var region_pop_count: Dictionary = {}; var sect_realm_counts: Dictionary = {}
-	var n_regs: int = soa_reg_ids.size(); var n_sects: int = soa_sect_ids.size()
-	var reg_heads_flat := PackedInt32Array(); var reg_np_heads_flat := PackedInt32Array()
-	var reg_pop_flat := PackedInt32Array(); var sect_heads_flat := PackedInt32Array()
+	var cur_n_places: int = _geo_n_places
+	var cur_n_sects: int = _geo_n_sects
+	var cur_n_regions: int = _geo_n_regions
+	var place_region: Dictionary = _geo_place_region
+	var soa_sect_ids: PackedStringArray = _geo_sect_ids
+	var soa_sid_to_idx: Dictionary = _geo_sid_to_idx
+	var soa_reg_ids: PackedStringArray = _geo_reg_ids
+	var soa_rid_to_idx: Dictionary = _geo_rid_to_idx
+	var place_ridx: Dictionary = _geo_place_ridx
+	var heads_by_region: Dictionary = {}
+	var nonplayer_heads_by_region: Dictionary = {}
+	var region_pop_count: Dictionary = {}
+	var sect_realm_counts: Dictionary = {}
+	var n_regs: int = soa_reg_ids.size()
+	var n_sects: int = soa_sect_ids.size()
+	var reg_heads_flat := PackedInt32Array()
+	var reg_np_heads_flat := PackedInt32Array()
+	var reg_pop_flat := PackedInt32Array()
+	var sect_heads_flat := PackedInt32Array()
 
 	_db.ensure_person_slots()
 	var pslot_map: Dictionary = _db.person_slots_view()
-	var soa_recs: Array = []; var soa_rl := PackedInt32Array(); var soa_sect := PackedInt32Array()
-	var soa_reg := PackedInt32Array(); var soa_s5 := PackedInt32Array(); var soa_r5 := PackedInt32Array()
-	var soa_slot := PackedInt32Array(); var soa_loose_recs: Array = []; var s6_npc_beasts: Array = []
-	var fam_cfg_s2: Dictionary = Families.cfg(_gd); var fam_share_s2: float = float(fam_cfg_s2.get("birth_share", 0.0))
-	var fam_min_age_s2: float = 16.0 + float(fam_cfg_s2.get("parent_age_gap", 18)); var fam_cap_s2: int = int(fam_cfg_s2.get("children_max", 3))
-	var s4_fam_kids: Dictionary = {}; var s4_fam_eligible: Array = []; var inh_idx: Variant = null
+	var soa_recs: Array = []
+	var soa_rl := PackedInt32Array()
+	var soa_sect := PackedInt32Array()
+	var soa_reg := PackedInt32Array()
+	var soa_s5 := PackedInt32Array()
+	var soa_r5 := PackedInt32Array()
+	var soa_slot := PackedInt32Array()
+	var soa_loose_recs: Array = []
+	var s6_npc_beasts: Array = []
+	var fam_cfg_s2: Dictionary = Families.cfg(_gd)
+	var fam_share_s2: float = float(fam_cfg_s2.get("birth_share", 0.0))
+	var fam_min_age_s2: float = 16.0 + float(fam_cfg_s2.get("parent_age_gap", 18))
+	var fam_cap_s2: int = int(fam_cfg_s2.get("children_max", 3))
+	var s4_fam_kids: Dictionary = {}
+	var s4_fam_eligible: Array = []
+	var inh_idx: Variant = null
 	var econ_dirty_s2: bool = _db.is_econ_dirty()
 	var econ_recs: Array = _db.econ_recs_view() if econ_dirty_s2 else []
 	var econ_mults: PackedFloat64Array = _db.econ_mult_view() if econ_dirty_s2 else PackedFloat64Array()
@@ -265,78 +427,156 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var has_econ_soa: bool = econ_dirty_s2 and econ_n > 0 and econ_recs.size() == econ_mults.size()
 	var tree_ref_s2: DaoDoTree = _builds.dao_do_tree() if _builds != null else null
 
-	var ran_native_s2: bool = false; var nat_s2: Dictionary = {}; var soa_has_deaths: bool = false
+	var ran_native_s2: bool = false
+	var nat_s2: Dictionary = {}
+	var soa_has_deaths: bool = false
 	if use_native_s2:
 		nat_s2 = _s2.run_s2_people_native(
-			rng, year, season, abs_season, season_years, stage_chance, stage_chance_by_realm, waning_share, fated_bt_p,
-			tp_ctx, tp_use_formula, tp_gamma, tp_inv_mean_raw, tp_inv_mean_s, tp_m_lo, tp_m_hi,
-			tp_curve_lut, tp_q_cache, has_traits_file, waning_touches_slots, update_power,
-			seed_str, player_id, texts, news, money, cur_n_places, cur_n_sects, cur_n_regions, n_sects, n_regs, soa_sect_ids,
-			has_econ_soa, econ_recs, econ_mults, econ_n, pslot_map, fam_share_s2, fam_min_age_s2, tree_ref_s2)
+			rng,
+			year,
+			season,
+			abs_season,
+			season_years,
+			stage_chance,
+			stage_chance_by_realm,
+			waning_share,
+			fated_bt_p,
+			tp_ctx,
+			tp_use_formula,
+			tp_gamma,
+			tp_inv_mean_raw,
+			tp_inv_mean_s,
+			tp_m_lo,
+			tp_m_hi,
+			tp_curve_lut,
+			tp_q_cache,
+			has_traits_file,
+			waning_touches_slots,
+			update_power,
+			seed_str,
+			player_id,
+			texts,
+			news,
+			money,
+			cur_n_places,
+			cur_n_sects,
+			cur_n_regions,
+			n_sects,
+			n_regs,
+			soa_sect_ids,
+			has_econ_soa,
+			econ_recs,
+			econ_mults,
+			econ_n,
+			pslot_map,
+			fam_share_s2,
+			fam_min_age_s2,
+			tree_ref_s2
+		)
 		if bool(nat_s2.get("ok", false)):
-			ran_native_s2 = true; cultivators = int(nat_s2.cultivators)
-			soa_recs = nat_s2.soa_recs as Array; soa_rl = nat_s2.soa_rl as PackedInt32Array
-			soa_sect = nat_s2.soa_sect as PackedInt32Array; soa_reg = nat_s2.soa_reg as PackedInt32Array
-			soa_s5 = nat_s2.soa_s5 as PackedInt32Array; soa_r5 = nat_s2.soa_r5 as PackedInt32Array
-			soa_slot = nat_s2.soa_slot as PackedInt32Array; soa_loose_recs = nat_s2.soa_loose_recs as Array
-			s6_npc_beasts = nat_s2.s6_npc_beasts as Array; s4_fam_kids = nat_s2.s4_fam_kids as Dictionary
-			s4_fam_eligible = nat_s2.s4_fam_eligible as Array; reg_heads_flat = nat_s2.reg_heads_flat as PackedInt32Array
-			reg_np_heads_flat = nat_s2.reg_np_heads_flat as PackedInt32Array; reg_pop_flat = nat_s2.reg_pop_flat as PackedInt32Array
-			sect_heads_flat = nat_s2.sect_heads_flat as PackedInt32Array; inh_idx = nat_s2.inh_idx
+			ran_native_s2 = true
+			cultivators = int(nat_s2.cultivators)
+			soa_recs = nat_s2.soa_recs as Array
+			soa_rl = nat_s2.soa_rl as PackedInt32Array
+			soa_sect = nat_s2.soa_sect as PackedInt32Array
+			soa_reg = nat_s2.soa_reg as PackedInt32Array
+			soa_s5 = nat_s2.soa_s5 as PackedInt32Array
+			soa_r5 = nat_s2.soa_r5 as PackedInt32Array
+			soa_slot = nat_s2.soa_slot as PackedInt32Array
+			soa_loose_recs = nat_s2.soa_loose_recs as Array
+			s6_npc_beasts = nat_s2.s6_npc_beasts as Array
+			s4_fam_kids = nat_s2.s4_fam_kids as Dictionary
+			s4_fam_eligible = nat_s2.s4_fam_eligible as Array
+			reg_heads_flat = nat_s2.reg_heads_flat as PackedInt32Array
+			reg_np_heads_flat = nat_s2.reg_np_heads_flat as PackedInt32Array
+			reg_pop_flat = nat_s2.reg_pop_flat as PackedInt32Array
+			sect_heads_flat = nat_s2.sect_heads_flat as PackedInt32Array
+			inh_idx = nat_s2.inh_idx
 
 	if not ran_native_s2:
 		var soa_n: int = 0
 		if use_native_s2 and str(nat_s2.get("error", "")) == "s2_native_segment_failed":
 			_db.flush_all_ages()
-			var slot_recs_r: Array = _db.slot_records_view(); var snap_r: PackedInt32Array = nat_s2.living_slots_snap as PackedInt32Array
+			var slot_recs_r: Array = _db.slot_records_view()
+			var snap_r: PackedInt32Array = nat_s2.living_slots_snap as PackedInt32Array
 			living_list = []
 			for idx_r in range(int(nat_s2.resume_idx), snap_r.size()):
 				var sl_r: int = snap_r[idx_r]
-				if sl_r >= 0 and sl_r < slot_recs_r.size() and slot_recs_r[sl_r] is Dictionary: living_list.append(slot_recs_r[sl_r])
-			cultivators = int(nat_s2.cultivators); inh_idx = nat_s2.inh_idx; soa_has_deaths = true; has_econ_soa = false
+				if sl_r >= 0 and sl_r < slot_recs_r.size() and slot_recs_r[sl_r] is Dictionary:
+					living_list.append(slot_recs_r[sl_r])
+			cultivators = int(nat_s2.cultivators)
+			inh_idx = nat_s2.inh_idx
+			soa_has_deaths = true
+			has_econ_soa = false
 			reg_heads_flat = (nat_s2.reg_heads_flat as PackedInt32Array).duplicate()
 			reg_np_heads_flat = (nat_s2.reg_np_heads_flat as PackedInt32Array).duplicate()
 			reg_pop_flat = (nat_s2.reg_pop_flat as PackedInt32Array).duplicate()
 			sect_heads_flat = (nat_s2.sect_heads_flat as PackedInt32Array).duplicate()
-			soa_slot = (nat_s2.soa_slot as PackedInt32Array).duplicate(); soa_rl = (nat_s2.soa_rl as PackedInt32Array).duplicate()
-			soa_sect = (nat_s2.soa_sect as PackedInt32Array).duplicate(); soa_reg = (nat_s2.soa_reg as PackedInt32Array).duplicate()
-			soa_s5 = (nat_s2.soa_s5 as PackedInt32Array).duplicate(); soa_r5 = (nat_s2.soa_r5 as PackedInt32Array).duplicate()
-			soa_n = soa_slot.size(); soa_recs.resize(soa_n)
-			for k in soa_n: soa_recs[k] = slot_recs_r[soa_slot[k]]
-			for sl_l in (nat_s2.acc_loose_slots as PackedInt32Array): soa_loose_recs.append(slot_recs_r[sl_l])
-			for sl_b in (nat_s2.acc_beast_slots as PackedInt32Array): s6_npc_beasts.append(slot_recs_r[sl_b])
+			soa_slot = (nat_s2.soa_slot as PackedInt32Array).duplicate()
+			soa_rl = (nat_s2.soa_rl as PackedInt32Array).duplicate()
+			soa_sect = (nat_s2.soa_sect as PackedInt32Array).duplicate()
+			soa_reg = (nat_s2.soa_reg as PackedInt32Array).duplicate()
+			soa_s5 = (nat_s2.soa_s5 as PackedInt32Array).duplicate()
+			soa_r5 = (nat_s2.soa_r5 as PackedInt32Array).duplicate()
+			soa_n = soa_slot.size()
+			soa_recs.resize(soa_n)
+			for k in soa_n:
+				soa_recs[k] = slot_recs_r[soa_slot[k]]
+			for sl_l in nat_s2.acc_loose_slots as PackedInt32Array:
+				soa_loose_recs.append(slot_recs_r[sl_l])
+			for sl_b in nat_s2.acc_beast_slots as PackedInt32Array:
+				s6_npc_beasts.append(slot_recs_r[sl_b])
 			if fam_share_s2 > 0.0:
-				for sl_e in (nat_s2.acc_fam_elig as PackedInt32Array): s4_fam_eligible.append(slot_recs_r[sl_e])
-				var fc_arr: PackedInt32Array = nat_s2.acc_fam_child as PackedInt32Array; var fp_arr: PackedInt32Array = nat_s2.acc_fam_parent as PackedInt32Array
+				for sl_e in nat_s2.acc_fam_elig as PackedInt32Array:
+					s4_fam_eligible.append(slot_recs_r[sl_e])
+				var fc_arr: PackedInt32Array = nat_s2.acc_fam_child as PackedInt32Array
+				var fp_arr: PackedInt32Array = nat_s2.acc_fam_parent as PackedInt32Array
 				for k in fc_arr.size():
-					var c_rec: Variant = slot_recs_r[fc_arr[k]]; var p_rec: Variant = slot_recs_r[fp_arr[k]]
+					var c_rec: Variant = slot_recs_r[fc_arr[k]]
+					var p_rec: Variant = slot_recs_r[fp_arr[k]]
 					if c_rec is Dictionary and p_rec is Dictionary:
-						var par_id: String = str((p_rec as Dictionary)["id"]); var child_id: String = str((c_rec as Dictionary)["id"])
+						var par_id: String = str((p_rec as Dictionary)["id"])
+						var child_id: String = str((c_rec as Dictionary)["id"])
 						var klist: Variant = s4_fam_kids.get(par_id)
-						if klist == null: s4_fam_kids[par_id] = [child_id]
-						else: (klist as Array).append(child_id)
+						if klist == null:
+							s4_fam_kids[par_id] = [child_id]
+						else:
+							(klist as Array).append(child_id)
 		elif use_native_s2:
 			living_list = _db.living_raw()
 		var sect_seat_q: Dictionary
-		if tp_ctx.has("sect_seat_q"): sect_seat_q = tp_ctx.sect_seat_q as Dictionary
+		if tp_ctx.has("sect_seat_q"):
+			sect_seat_q = tp_ctx.sect_seat_q as Dictionary
 		else:
 			sect_seat_q = {}
 			for sid_ss in tp_ctx.sect_seat:
 				var qf: float = _place_q_cached(str(tp_ctx.sect_seat[sid_ss]), tp_q_cache)
 				sect_seat_q[sid_ss] = qf if qf > 0.1 else 0.1
-		reg_heads_flat.resize(n_regs * r_count); reg_np_heads_flat.resize(n_regs * r_count)
-		reg_pop_flat.resize(n_regs); sect_heads_flat.resize(n_sects * r_count)
+		reg_heads_flat.resize(n_regs * r_count)
+		reg_np_heads_flat.resize(n_regs * r_count)
+		reg_pop_flat.resize(n_regs)
+		sect_heads_flat.resize(n_sects * r_count)
 		var cap_soa: int = soa_n + living_list.size()
-		soa_recs.resize(cap_soa); soa_rl.resize(cap_soa); soa_sect.resize(cap_soa); soa_reg.resize(cap_soa)
-		soa_s5.resize(cap_soa); soa_r5.resize(cap_soa); soa_slot.resize(cap_soa)
-		var econ_i: int = 0; var sect_seat_q_arr := PackedFloat64Array(); sect_seat_q_arr.resize(n_sects); sect_seat_q_arr.fill(-1.0)
+		soa_recs.resize(cap_soa)
+		soa_rl.resize(cap_soa)
+		soa_sect.resize(cap_soa)
+		soa_reg.resize(cap_soa)
+		soa_s5.resize(cap_soa)
+		soa_r5.resize(cap_soa)
+		soa_slot.resize(cap_soa)
+		var econ_i: int = 0
+		var sect_seat_q_arr := PackedFloat64Array()
+		sect_seat_q_arr.resize(n_sects)
+		sect_seat_q_arr.fill(-1.0)
 		for si_q in n_sects:
 			var qv_s: Variant = sect_seat_q.get(soa_sect_ids[si_q])
-			if qv_s != null: sect_seat_q_arr[si_q] = float(qv_s)
+			if qv_s != null:
+				sect_seat_q_arr[si_q] = float(qv_s)
 		var sect_med_bonus := {}
 		for raw_p in living_list:
 			var p: Dictionary = raw_p as Dictionary
-			if not p.get("alive", false): continue
+			if not p.get("alive", false):
+				continue
 			var is_beast: bool = p.get("is_beast", false)
 			if p.get("is_player", false):
 				if not is_beast:
@@ -345,284 +585,603 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 						reg_heads_flat[p_ridx * r_count + clampi(int(p.get("realm_index", 0)), 0, max_realm_idx)] += 1
 						reg_pop_flat[p_ridx] += 1
 				continue
-			if is_beast and player_id != "" and str(p.get("owner_id", "")) == player_id: continue
+			if is_beast and player_id != "" and str(p.get("owner_id", "")) == player_id:
+				continue
 			var econ_mult: float = 1.0
 			if has_econ_soa and not is_beast:
-				while econ_i < econ_n and not (econ_recs[econ_i] as Dictionary)["alive"]: econ_i += 1
+				while econ_i < econ_n and not (econ_recs[econ_i] as Dictionary)["alive"]:
+					econ_i += 1
 				if econ_i < econ_n and is_same(econ_recs[econ_i], p):
-					var em_v: float = econ_mults[econ_i]; econ_i += 1
-					econ_mult = em_v if em_v >= 0.0 else (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
+					var em_v: float = econ_mults[econ_i]
+					econ_i += 1
+					econ_mult = (
+						em_v
+						if em_v >= 0.0
+						else (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
+					)
 				else:
 					econ_mult = (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
-			var new_age: float = float(p["age"]) + season_years; p["age"] = new_age
+			var new_age: float = float(p["age"]) + season_years
+			p["age"] = new_age
 			var nt_v: Variant = p.get("npc_traits")
 			var has_nt: bool = nt_v is Dictionary and not (nt_v as Dictionary).is_empty()
 			var nt: Dictionary = nt_v as Dictionary if has_nt else _EMPTY_DICT
 			if has_nt:
-				var need_fade: bool = false; var gained_v: Variant = nt.get("gained")
+				var need_fade: bool = false
+				var gained_v: Variant = nt.get("gained")
 				if gained_v is Array:
 					for ge in gained_v as Array:
-						if int((ge as Dictionary).get("expires", 0)) <= abs_season: need_fade = true; break
+						if int((ge as Dictionary).get("expires", 0)) <= abs_season:
+							need_fade = true
+							break
 				if not need_fade:
 					var cop: Variant = nt.get("coping")
 					if cop is Dictionary and not (cop as Dictionary).is_empty():
 						var cd: Dictionary = cop as Dictionary
-						if not cd.get("hardened", false) and cd.has("expires") and int(cd["expires"]) <= abs_season: need_fade = true
-				if need_fade: NpcTraits.fade(p, abs_season, _gd, _db)
-			var pid_v: Variant = p["id"]; var pid_s: String = pid_v if pid_v is String else str(pid_v)
-			var realm_index: int = int(p["realm_index"]); var stage: int = int(p.get("stage", 0))
+						if not cd.get("hardened", false) and cd.has("expires") and int(cd["expires"]) <= abs_season:
+							need_fade = true
+				if need_fade:
+					NpcTraits.fade(p, abs_season, _gd, _db)
+			var pid_v: Variant = p["id"]
+			var pid_s: String = pid_v if pid_v is String else str(pid_v)
+			var realm_index: int = int(p["realm_index"])
+			var stage: int = int(p.get("stage", 0))
 			var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
 			var lb_v: Variant = p.get("lifespan_bonus")
-			var lifespan: float = base_life if (lb_v == null or float(lb_v) == 0.0) else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, float(lb_v)))
+			var lifespan: float = (
+				base_life
+				if (lb_v == null or float(lb_v) == 0.0)
+				else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, float(lb_v)))
+			)
 			if has_perk_life and not is_beast:
 				var pk_v: Variant = p.get("perks")
 				if pk_v is Array and not (pk_v as Array).is_empty():
 					var life_pct: float = 0.0
 					for raw_pk in pk_v as Array:
 						var lpv: Variant = perk_life_pct.get(raw_pk)
-						if lpv != null: life_pct += float(lpv)
-					if life_pct != 0.0: lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
+						if lpv != null:
+							life_pct += float(lpv)
+					if life_pct != 0.0:
+						lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
 			if new_age >= lifespan:
-				if inh_idx == null: inh_idx = _db.inheritance_index(living_list)
+				if inh_idx == null:
+					inh_idx = _db.inheritance_index(living_list)
 				news.append_array(old_age_death(p, year, season, living_list, inh_idx, money))
 				continue
 			if not is_beast and has_traits_file:
 				var should_wane: bool = (lifespan - new_age) <= waning_share * lifespan + 1e-6
 				var raw_h: Variant = nt.get("health")
-				var has_waning: bool = ((raw_h as Array).has("waning_years") if raw_h is Array else ((raw_h as String) == "waning_years" if raw_h is String else false))
-				if should_wane != has_waning and NpcTraits.update_waning(_gd, p, new_age, lifespan) and waning_touches_slots and realm_index >= 2 and str(p.get("natal_item_id", "")) != "":
+				var has_waning: bool = (
+					(raw_h as Array).has("waning_years")
+					if raw_h is Array
+					else ((raw_h as String) == "waning_years" if raw_h is String else false)
+				)
+				if (
+					should_wane != has_waning
+					and NpcTraits.update_waning(_gd, p, new_age, lifespan)
+					and waning_touches_slots
+					and realm_index >= 2
+					and str(p.get("natal_item_id", "")) != ""
+				):
 					BuildGenerator.sync_natal_pause(_db, _gd, tree_ref_s2, pid_s, abs_season)
 			var beast_owner_rec: Dictionary = _EMPTY_DICT
-			if not is_beast: cultivators += 1
+			if not is_beast:
+				cultivators += 1
 			else:
 				var b_oid: String = str(p.get("owner_id", ""))
-				if b_oid == "": continue
+				if b_oid == "":
+					continue
 				beast_owner_rec = _db.peek_record("people", b_oid)
 				if beast_owner_rec.is_empty() or not bool(beast_owner_rec.get("alive", false)):
-					p["owner_id"] = ""; p["is_natal"] = false; p["bond_years"] = 0.0; _db.put("people", p); continue
-			var sid_v: Variant = p.get("sect_id"); var sid_p: String = sid_v if sid_v is String else ("" if sid_v == null else str(sid_v))
-			var loc_v: Variant = p.get("location_id"); var loc_id: String = loc_v if loc_v is String else ("" if loc_v == null else str(loc_v))
+					p["owner_id"] = ""
+					p["is_natal"] = false
+					p["bond_years"] = 0.0
+					_db.put("people", p)
+					continue
+			var sid_v: Variant = p.get("sect_id")
+			var sid_p: String = sid_v if sid_v is String else ("" if sid_v == null else str(sid_v))
+			var loc_v: Variant = p.get("location_id")
+			var loc_id: String = loc_v if loc_v is String else ("" if loc_v == null else str(loc_v))
 			var s_idx: int = int(soa_sid_to_idx.get(sid_p, -1)) if sid_p != "" else -1
 			var p_slot: int = int(pslot_map.get(pid_s, -1))
 			if stage < realm_max_stages[realm_index]:
-				var tie_pct: float = 0.0; var tr_v: Variant = p.get("tie_rows")
+				var tie_pct: float = 0.0
+				var tr_v: Variant = p.get("tie_rows")
 				if tr_v is Array:
 					for r in tr_v as Array:
-						if (r as Dictionary).get("stat") == "cultivation_speed_pct": tie_pct += float((r as Dictionary).get("value", 0.0))
+						if (r as Dictionary).get("stat") == "cultivation_speed_pct":
+							tie_pct += float((r as Dictionary).get("value", 0.0))
 				var tp_mult: float = 1.0
 				if not is_beast:
-					if not tp_use_formula: tp_mult = tp_inv_mean_s
+					if not tp_use_formula:
+						tp_mult = tp_inv_mean_s
 					else:
 						var n_eff: int = tp_n_eff_slots[p_slot] if (p_slot >= 0 and p_slot < tp_n_eff_sz) else -1
 						if n_eff < 0:
-							n_eff = 0; var lc_v: Variant = p.get("linh_can")
+							n_eff = 0
+							var lc_v: Variant = p.get("linh_can")
 							if lc_v is Dictionary:
 								var els_v: Variant = (lc_v as Dictionary).get("elements")
-								if els_v is Dictionary: n_eff = (els_v as Dictionary).size()
+								if els_v is Dictionary:
+									n_eff = (els_v as Dictionary).size()
 								var vars_v: Variant = (lc_v as Dictionary).get("variants")
 								if vars_v is Dictionary:
-									for vv in (vars_v as Dictionary):
-										if tp_innate_vars.has(str(vv)): n_eff += 1
+									for vv in vars_v as Dictionary:
+										if tp_innate_vars.has(str(vv)):
+											n_eff += 1
 							n_eff = mini(n_eff, tp_n_cap)
-							if p_slot >= 0 and p_slot < tp_n_eff_sz: tp_n_eff_slots[p_slot] = n_eff; tp_ne_dirty = true
-						var root_f: float = tp_curve_lut[(n_eff * tp_r_count + realm_index) * tp_stage_stride + clampi(stage, 0, tp_stage_stride - 1)]
+							if p_slot >= 0 and p_slot < tp_n_eff_sz:
+								tp_n_eff_slots[p_slot] = n_eff
+								tp_ne_dirty = true
+						var root_f: float = tp_curve_lut[
+							(n_eff * tp_r_count + realm_index) * tp_stage_stride + clampi(stage, 0, tp_stage_stride - 1)
+						]
 						var ssq_f: float = sect_seat_q_arr[s_idx] if s_idx >= 0 else -1.0
 						var q_clamped: float = ssq_f if ssq_f >= 0.0 else maxf(_place_q_cached(loc_id, tp_q_cache), 0.1)
 						var ratio_tp: float = maxf(root_f * q_clamped, 1e-9) * tp_inv_mean_raw
-						tp_mult = clampf(sqrt(ratio_tp) if tp_is_sqrt else pow(ratio_tp, tp_gamma), tp_m_lo, tp_m_hi) * tp_inv_mean_s
+						tp_mult = (
+							clampf(sqrt(ratio_tp) if tp_is_sqrt else pow(ratio_tp, tp_gamma), tp_m_lo, tp_m_hi)
+							* tp_inv_mean_s
+						)
 				var p_stage: float = minf(stage_chance_by_realm[clampi(realm_index, 0, r_count - 1)] * tp_mult, 1.0)
-				var em_v: float = econ_mult if (has_econ_soa and not is_beast) else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
+				var em_v: float = (
+					econ_mult
+					if (has_econ_soa and not is_beast)
+					else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
+				)
 				if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
-					if not p.has("level_peak"): p["level_peak"] = int(p.get("level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)]))
-					var next_st: int = stage + 1; p["stage"] = next_st
+					if not p.has("level_peak"):
+						p["level_peak"] = int(
+							p.get(
+								"level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)]
+							)
+						)
+					var next_st: int = stage + 1
+					p["stage"] = next_st
 					p["level"] = stage_first_lv[realm_index * stage_stride + clampi(next_st, 0, stage_stride - 1)]
-					if is_beast: _builds.refresh_power(pid_s)
-					else: _builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
-			elif realm_index < (mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1) if is_beast else (realm_count - 1)):
-				var fate_v: Variant = p.get("bt_fate"); var fate: Dictionary
+					if is_beast:
+						_builds.refresh_power(pid_s)
+					else:
+						_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
+			elif (
+				realm_index
+				< (
+					mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1)
+					if is_beast
+					else (realm_count - 1)
+				)
+			):
+				var fate_v: Variant = p.get("bt_fate")
+				var fate: Dictionary
 				if fate_v is Dictionary and int((fate_v as Dictionary).get("realm", -1)) == realm_index:
 					fate = fate_v as Dictionary
 				else:
 					var authored: Variant = null if is_beast else ProgressionEdges.authored_fate(p, realm_index)
-					fate = {"realm": realm_index, "ok": bool(authored), "authored": true} if authored != null else {"realm": realm_index, "ok": rng.randf() < _s2.npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus)}
+					fate = (
+						{"realm": realm_index, "ok": bool(authored), "authored": true}
+						if authored != null
+						else {
+							"realm": realm_index,
+							"ok": rng.randf() < _s2.npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus)
+						}
+					)
 					p["bt_fate"] = fate
 				if bool(fate.ok) and rng.randf() < fated_bt_p:
-					if not p.has("level_peak"): p["level_peak"] = int(p.get("level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)]))
-					realm_index += 1; p["realm_index"] = realm_index; _db.mark_hook_dirty(pid_s)
-					p["stage"] = 0; p["level"] = stage_first_lv[realm_index * stage_stride]
-					if is_beast: _builds.refresh_power(pid_s)
-					else: _builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
-					news.append(_demographics.log_event(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}))
-			if is_beast: s6_npc_beasts.append(p)
+					if not p.has("level_peak"):
+						p["level_peak"] = int(
+							p.get(
+								"level", stage_first_lv[realm_index * stage_stride + clampi(stage, 0, stage_stride - 1)]
+							)
+						)
+					realm_index += 1
+					p["realm_index"] = realm_index
+					_db.mark_hook_dirty(pid_s)
+					p["stage"] = 0
+					p["level"] = stage_first_lv[realm_index * stage_stride]
+					if is_beast:
+						_builds.refresh_power(pid_s)
+					else:
+						_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
+					news.append(
+						_demographics.log_event(
+							year,
+							season,
+							"tick_breakthrough",
+							texts,
+							{"a": pid_s, "realm": realm_names[realm_index], "realm_index": realm_index}
+						)
+					)
+			if is_beast:
+				s6_npc_beasts.append(p)
 			else:
-				var final_rl: int = clampi(realm_index, 0, max_realm_idx); var r_idx: int = int(place_ridx.get(loc_id, -1)); var r5_v: int = -1
+				var final_rl: int = clampi(realm_index, 0, max_realm_idx)
+				var r_idx: int = int(place_ridx.get(loc_id, -1))
+				var r5_v: int = -1
 				if r_idx >= 0:
-					r5_v = r_idx * r_count + final_rl; reg_heads_flat[r5_v] += 1; reg_np_heads_flat[r5_v] += 1; reg_pop_flat[r_idx] += 1
+					r5_v = r_idx * r_count + final_rl
+					reg_heads_flat[r5_v] += 1
+					reg_np_heads_flat[r5_v] += 1
+					reg_pop_flat[r_idx] += 1
 				var s5_v: int = 0
 				if s_idx >= 0:
-					var sb_i: int = s_idx * r_count + final_rl; sect_heads_flat[sb_i] += 1; s5_v = sb_i + 1
-				else: soa_loose_recs.append(p)
-				soa_recs[soa_n] = p; soa_rl[soa_n] = final_rl; soa_sect[soa_n] = s_idx; soa_reg[soa_n] = r_idx
-				soa_s5[soa_n] = s5_v; soa_r5[soa_n] = r5_v; soa_slot[soa_n] = p_slot; soa_n += 1
+					var sb_i: int = s_idx * r_count + final_rl
+					sect_heads_flat[sb_i] += 1
+					s5_v = sb_i + 1
+				else:
+					soa_loose_recs.append(p)
+				soa_recs[soa_n] = p
+				soa_rl[soa_n] = final_rl
+				soa_sect[soa_n] = s_idx
+				soa_reg[soa_n] = r_idx
+				soa_s5[soa_n] = s5_v
+				soa_r5[soa_n] = r5_v
+				soa_slot[soa_n] = p_slot
+				soa_n += 1
 				if fam_share_s2 > 0.0:
 					var par_v_s2: Variant = p.get("parent_id")
 					if par_v_s2 is String and not (par_v_s2 as String).is_empty():
-						var par_s2: String = par_v_s2 as String; var klist_s2: Variant = s4_fam_kids.get(par_s2)
-						if klist_s2 == null: s4_fam_kids[par_s2] = [pid_s]
-						else: (klist_s2 as Array).append(pid_s)
-					if new_age >= fam_min_age_s2 and not p.has("cast_key"): s4_fam_eligible.append(p)
-		if tp_ne_dirty: TalentPlace.commit_n_eff_slots(_db, tp_n_eff_slots)
-		soa_recs.resize(soa_n); soa_rl.resize(soa_n); soa_sect.resize(soa_n); soa_reg.resize(soa_n)
-		soa_s5.resize(soa_n); soa_r5.resize(soa_n); soa_slot.resize(soa_n)
+						var par_s2: String = par_v_s2 as String
+						var klist_s2: Variant = s4_fam_kids.get(par_s2)
+						if klist_s2 == null:
+							s4_fam_kids[par_s2] = [pid_s]
+						else:
+							(klist_s2 as Array).append(pid_s)
+					if new_age >= fam_min_age_s2 and not p.has("cast_key"):
+						s4_fam_eligible.append(p)
+		if tp_ne_dirty:
+			TalentPlace.commit_n_eff_slots(_db, tp_n_eff_slots)
+		soa_recs.resize(soa_n)
+		soa_rl.resize(soa_n)
+		soa_sect.resize(soa_n)
+		soa_reg.resize(soa_n)
+		soa_s5.resize(soa_n)
+		soa_r5.resize(soa_n)
+		soa_slot.resize(soa_n)
 	for ri in n_regs:
 		var rp_cnt: int = reg_pop_flat[ri]
 		if rp_cnt > 0:
-			var rid_s: String = soa_reg_ids[ri]; var br_off: int = ri * r_count; region_pop_count[rid_s] = rp_cnt
-			var h_arr: Array = []; h_arr.resize(r_count); var np_arr: Array = []; np_arr.resize(r_count); var np_sum: int = 0
+			var rid_s: String = soa_reg_ids[ri]
+			var br_off: int = ri * r_count
+			region_pop_count[rid_s] = rp_cnt
+			var h_arr: Array = []
+			h_arr.resize(r_count)
+			var np_arr: Array = []
+			np_arr.resize(r_count)
+			var np_sum: int = 0
 			for rl in r_count:
-				h_arr[rl] = reg_heads_flat[br_off + rl]; var npv: int = reg_np_heads_flat[br_off + rl]; np_arr[rl] = npv; np_sum += npv
+				h_arr[rl] = reg_heads_flat[br_off + rl]
+				var npv: int = reg_np_heads_flat[br_off + rl]
+				np_arr[rl] = npv
+				np_sum += npv
 			heads_by_region[rid_s] = h_arr
-			if np_sum > 0: nonplayer_heads_by_region[rid_s] = np_arr
+			if np_sum > 0:
+				nonplayer_heads_by_region[rid_s] = np_arr
 	for si in n_sects:
-		var bs_off: int = si * r_count; var sc_arr: Array = []; sc_arr.resize(r_count); var sc_sum: int = 0
-		for rl in r_count: var cv: int = sect_heads_flat[bs_off + rl]; sc_arr[rl] = cv; sc_sum += cv
-		if sc_sum > 0: sect_realm_counts[soa_sect_ids[si]] = sc_arr
-	if do_trace: trace.append("S2_people")
-	if do_prof: prof["S2_people"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		var bs_off: int = si * r_count
+		var sc_arr: Array = []
+		sc_arr.resize(r_count)
+		var sc_sum: int = 0
+		for rl in r_count:
+			var cv: int = sect_heads_flat[bs_off + rl]
+			sc_arr[rl] = cv
+			sc_sum += cv
+		if sc_sum > 0:
+			sect_realm_counts[soa_sect_ids[si]] = sc_arr
+	if do_trace:
+		trace.append("S2_people")
+	if do_prof:
+		prof["S2_people"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S3: Sects season tick ---
 	if has_meta and money != null:
 		news.append_array(SectPolitics.season(_gd, _db, money, year, season, seed_str, sect_realm_counts))
 		cultivators = maxi(0, cultivators - SectPolitics.last_war_deaths)
-		if SectPolitics.last_war_deaths > 0: soa_has_deaths = true
+		if SectPolitics.last_war_deaths > 0:
+			soa_has_deaths = true
 		for dp in SectPolitics.last_war_dead_recs:
 			_demographics.release_npc_beasts(dp)
-			_dec_death_counts(dp, max_realm_idx, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts)
+			_dec_death_counts(
+				dp,
+				max_realm_idx,
+				place_region,
+				heads_by_region,
+				nonplayer_heads_by_region,
+				region_pop_count,
+				sect_realm_counts
+			)
 		if not SectPolitics.last_founded_founders.is_empty():
-			soa_sect_ids = soa_sect_ids.duplicate(); soa_sid_to_idx = soa_sid_to_idx.duplicate(); _geo_n_sects = -1
+			soa_sect_ids = soa_sect_ids.duplicate()
+			soa_sid_to_idx = soa_sid_to_idx.duplicate()
+			_geo_n_sects = -1
 		for fp in SectPolitics.last_founded_founders:
-			_db.note_inh_sect(fp); var fsid: String = str(fp.get("sect_id", ""))
+			_db.note_inh_sect(fp)
+			var fsid: String = str(fp.get("sect_id", ""))
 			if fsid != "":
 				var fsi: int = int(soa_sid_to_idx.get(fsid, -1))
-				if fsi < 0: fsi = soa_sect_ids.size(); soa_sid_to_idx[fsid] = fsi; soa_sect_ids.append(fsid)
+				if fsi < 0:
+					fsi = soa_sect_ids.size()
+					soa_sid_to_idx[fsid] = fsi
+					soa_sect_ids.append(fsid)
 				for idx_i in soa_recs.size():
-					if is_same(soa_recs[idx_i], fp): soa_sect[idx_i] = fsi; soa_s5[idx_i] = fsi * r_count + soa_rl[idx_i] + 1; break
+					if is_same(soa_recs[idx_i], fp):
+						soa_sect[idx_i] = fsi
+						soa_s5[idx_i] = fsi * r_count + soa_rl[idx_i] + 1
+						break
 				var frl: int = clampi(int(fp.get("realm_index", 0)), 0, max_realm_idx)
 				var fsc: Variant = sect_realm_counts.get(fsid)
-				if fsc == null: fsc = []; (fsc as Array).resize(r_count); (fsc as Array).fill(0); sect_realm_counts[fsid] = fsc
+				if fsc == null:
+					fsc = []
+					(fsc as Array).resize(r_count)
+					(fsc as Array).fill(0)
+					sect_realm_counts[fsid] = fsc
 				(fsc as Array)[frl] = int((fsc as Array)[frl]) + 1
-	if do_trace: trace.append("S3_sects")
-	if do_prof: prof["S3_sects"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S3_sects")
+	if do_prof:
+		prof["S3_sects"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S4: Intake & Sect Admission ---
 	var prebuilt_fam: Dictionary = {}
 	if fam_share_s2 > 0.0 and not soa_has_deaths:
 		if not (player_id != "" and str(_db.peek_record("people", player_id).get("parent_id", "")) != ""):
-			prebuilt_fam = {"kids": s4_fam_kids, "eligible": s4_fam_eligible, "min_age": fam_min_age_s2, "cap": fam_cap_s2}
-	if fam_share_s2 > 0.0 and prebuilt_fam.is_empty() and _db.has_dirty_ages(): _db.flush_all_ages()
-	var s4_born: Array = _demographics.intake(rng, cultivators, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts, soa_recs, prebuilt_fam)
+			prebuilt_fam = {
+				"kids": s4_fam_kids, "eligible": s4_fam_eligible, "min_age": fam_min_age_s2, "cap": fam_cap_s2
+			}
+	if fam_share_s2 > 0.0 and prebuilt_fam.is_empty() and _db.has_dirty_ages():
+		_db.flush_all_ages()
+	var s4_born: Array = _demographics.intake(
+		rng,
+		cultivators,
+		place_region,
+		heads_by_region,
+		nonplayer_heads_by_region,
+		region_pop_count,
+		sect_realm_counts,
+		soa_recs,
+		prebuilt_fam
+	)
 	for rec_b in s4_born:
 		var brl: int = clampi(int(rec_b.get("realm_index", 0)), 0, max_realm_idx)
 		var bsid: String = str(rec_b.get("sect_id", ""))
 		var bsi: int = int(soa_sid_to_idx.get(bsid, -1)) if bsid != "" else -1
 		var bri: int = int(soa_rid_to_idx.get(str(place_region.get(str(rec_b.get("location_id", "")), "")), -1))
-		soa_recs.append(rec_b); soa_rl.append(brl); soa_sect.append(bsi); soa_reg.append(bri)
-		soa_s5.append((bsi * r_count + brl + 1) if bsi >= 0 else 0); soa_r5.append((bri * r_count + brl) if bri >= 0 else -1)
+		soa_recs.append(rec_b)
+		soa_rl.append(brl)
+		soa_sect.append(bsi)
+		soa_reg.append(bri)
+		soa_s5.append((bsi * r_count + brl + 1) if bsi >= 0 else 0)
+		soa_r5.append((bri * r_count + brl) if bri >= 0 else -1)
 		soa_slot.append(int(pslot_map.get(rec_b.id, -1)))
-		if bsi < 0: soa_loose_recs.append(rec_b)
-	if do_trace: trace.append("S4_admission")
-	if do_prof: prof["S4_admission"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if bsi < 0:
+			soa_loose_recs.append(rec_b)
+	if do_trace:
+		trace.append("S4_admission")
+	if do_prof:
+		prof["S4_admission"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S4b: Wild beast refill (reserved trace/prof slot per AC-LW-19) ---
-	if do_trace: trace.append("S4b_beasts")
-	if do_prof: prof["S4b_beasts"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S4b_beasts")
+	if do_prof:
+		prof["S4b_beasts"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S5: Rare world duel ---
 	if rng.randf() < float(cfg.event_chance_per_season):
-		var fighters: Array = soa_recs if not soa_has_deaths else _db.living_raw().filter(func(x): return bool(x.get("alive", false)) and not bool(x.get("is_player", false)) and not bool(x.get("is_beast", false)))
+		var fighters: Array = (
+			soa_recs
+			if not soa_has_deaths
+			else _db.living_raw().filter(
+				func(x):
+					return (
+						bool(x.get("alive", false))
+						and not bool(x.get("is_player", false))
+						and not bool(x.get("is_beast", false))
+					))
+		)
 		if fighters.size() >= 2:
-			var ia: int = rng.randi_range(0, fighters.size() - 1); var ib: int = rng.randi_range(0, fighters.size() - 2)
-			if ib >= ia: ib += 1
-			var a: Dictionary = fighters[ia]; var b: Dictionary = fighters[ib]
-			var duel: Dictionary; var gap: float = INF
+			var ia: int = rng.randi_range(0, fighters.size() - 1)
+			var ib: int = rng.randi_range(0, fighters.size() - 2)
+			if ib >= ia:
+				ib += 1
+			var a: Dictionary = fighters[ia]
+			var b: Dictionary = fighters[ib]
+			var duel: Dictionary
+			var gap: float = INF
 			if ratings != null and ratings.enabled():
 				duel = ratings.world_fight(a, b, rng)
 				gap = absf(ratings.rating_of(str(a.id)) - ratings.rating_of(str(b.id)))
 			else:
-				duel = CombatPower.duel(float(a.get("power", 1.0)), float(b.get("power", 1.0)), float(a.thien_phu.get("khi_van", 50)), float(b.thien_phu.get("khi_van", 50)), _gd, rng)
-			var winner: Dictionary = a if duel.win else b; var loser: Dictionary = b if duel.win else a
-			if duel_is_underdog(winner, loser): _demographics.grant(loser, "humbled", year, season)
-			var place: String = str(a.location_id) if str(a.location_id) != "" else str(RngUtils.pick(rng, _db.all("places")).id)
-			news.append(_demographics.log_event(year, season, "tick_duel", texts, {"a": a.id, "b": b.id, "winner": winner.id, "place": place}))
+				duel = CombatPower.duel(
+					float(a.get("power", 1.0)),
+					float(b.get("power", 1.0)),
+					float(a.thien_phu.get("khi_van", 50)),
+					float(b.thien_phu.get("khi_van", 50)),
+					_gd,
+					rng
+				)
+			var winner: Dictionary = a if duel.win else b
+			var loser: Dictionary = b if duel.win else a
+			if duel_is_underdog(winner, loser):
+				_demographics.grant(loser, "humbled", year, season)
+			var place: String = (
+				str(a.location_id) if str(a.location_id) != "" else str(RngUtils.pick(rng, _db.all("places")).id)
+			)
+			news.append(
+				_demographics.log_event(
+					year, season, "tick_duel", texts, {"a": a.id, "b": b.id, "winner": winner.id, "place": place}
+				)
+			)
 			var kp: float = duel_kill_chance(winner, loser, cfg)
 			if kp > 0.0 and not bool(loser.get("is_player", false)) and rng.randf() < kp:
 				soa_has_deaths = true
-				news.append_array(npc_death(loser, year, season, "Tử trận", "duel", str(winner.id), "tick_duel_kill", {"a": winner.id, "b": loser.id, "place": place}, null, inh_idx))
-				_dec_death_counts(loser, max_realm_idx, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts)
+				news.append_array(
+					npc_death(
+						loser,
+						year,
+						season,
+						"Tử trận",
+						"duel",
+						str(winner.id),
+						"tick_duel_kill",
+						{"a": winner.id, "b": loser.id, "place": place},
+						null,
+						inh_idx
+					)
+				)
+				_dec_death_counts(
+					loser,
+					max_realm_idx,
+					place_region,
+					heads_by_region,
+					nonplayer_heads_by_region,
+					region_pop_count,
+					sect_realm_counts
+				)
 			if gap == INF:
-				var pa: float = float(a.get("power", 1.0)); var pb: float = float(b.get("power", 1.0))
+				var pa: float = float(a.get("power", 1.0))
+				var pb: float = float(b.get("power", 1.0))
 				gap = 0.0 if minf(pa, pb) >= float(Ties.cfg(_gd).get("rival_power_ratio", 2.0)) * maxf(pa, pb) else INF
 			if Ties.enabled(_gd) and gap <= float(Ties.cfg(_gd).rival_gap):
-				TieTick.enqueue(_db, {"kind": "soft", "holder": str(a.id), "other": str(b.id), "sk": "rival",
-					"delta": int(Ties.cfg(_gd).delta.close_fight_rival), "cause": {"kind": "fight", "event": str(news[-1])}})
-	if do_trace: trace.append("S5_duels")
-	if do_prof: prof["S5_duels"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+				TieTick.enqueue(
+					_db,
+					{
+						"kind": "soft",
+						"holder": str(a.id),
+						"other": str(b.id),
+						"sk": "rival",
+						"delta": int(Ties.cfg(_gd).delta.close_fight_rival),
+						"cause": {"kind": "fight", "event": str(news[-1])}
+					}
+				)
+	if do_trace:
+		trace.append("S5_duels")
+	if do_prof:
+		prof["S5_duels"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S6: MapProduction -> Provinces -> CaveAbode -> BeastKeeper -> MapChange ---
 	if has_meta:
 		MapProduction.season(_gd, _db, season == 0, true, region_pop_count, true)
-		if do_trace: trace.append("S6_map_prod")
-		if do_prof: prof["S6_map_prod"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append("S6_map_prod")
+		if do_prof:
+			prof["S6_map_prod"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
 		Provinces.season(_gd, _db, season, year, true)
-		if do_trace: trace.append("S6_provinces")
-		if do_prof: prof["S6_provinces"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
-		if money != null: CaveAbode.npc_season(_gd, _db, money, seed_str, abs_season, soa_loose_recs)
-		if do_trace: trace.append("S6_abode")
-		if do_prof: prof["S6_abode"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
-		if money != null: BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
-		if do_trace: trace.append("S6_beasts")
-		if do_prof: prof["S6_beasts"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append("S6_provinces")
+		if do_prof:
+			prof["S6_provinces"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
+		if money != null:
+			CaveAbode.npc_season(_gd, _db, money, seed_str, abs_season, soa_loose_recs)
+		if do_trace:
+			trace.append("S6_abode")
+		if do_prof:
+			prof["S6_abode"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
+		if money != null:
+			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
+		if do_trace:
+			trace.append("S6_beasts")
+		if do_prof:
+			prof["S6_beasts"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
 		news.append_array(MapChange.season(_db, year, season, seed_str))
-		if do_trace: trace.append("S6_map_change")
-		if do_prof: prof["S6_map_change"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append("S6_map_change")
+		if do_prof:
+			prof["S6_map_change"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
 	else:
-		if do_trace: trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode"])
-		if do_prof: prof["S6_map_prod"] = 0; prof["S6_provinces"] = 0; prof["S6_abode"] = 0; t0 = Time.get_ticks_usec()
-		if money != null: BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
-		if do_trace: trace.append_array(["S6_beasts", "S6_map_change"])
-		if do_prof: prof["S6_beasts"] = Time.get_ticks_usec() - t0; prof["S6_map_change"] = 0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode"])
+		if do_prof:
+			prof["S6_map_prod"] = 0
+			prof["S6_provinces"] = 0
+			prof["S6_abode"] = 0
+			t0 = Time.get_ticks_usec()
+		if money != null:
+			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
+		if do_trace:
+			trace.append_array(["S6_beasts", "S6_map_change"])
+		if do_prof:
+			prof["S6_beasts"] = Time.get_ticks_usec() - t0
+			prof["S6_map_change"] = 0
+			t0 = Time.get_ticks_usec()
 
 	# --- S7: Regional Economy & Money ---
 	if has_meta and money != null:
 		WorldEconomy._sync_regions(_db)
 		var shared_econ_idx: Dictionary = WorldEconomy.build_market_index(_db, heads_by_region, sect_realm_counts)
-		shared_econ_idx.merge({"regions_synced": true, "nonplayer_heads_by_region": nonplayer_heads_by_region,
-			"soa_recs": soa_recs, "soa_rl": soa_rl, "soa_sect": soa_sect, "soa_reg": soa_reg, "soa_s5": soa_s5,
-			"soa_r5": soa_r5, "soa_slot": soa_slot, "soa_sect_ids": soa_sect_ids, "soa_reg_ids": soa_reg_ids,
-			"soa_sid_to_idx": soa_sid_to_idx, "soa_has_deaths": soa_has_deaths, "use_econ_soa": true,
-			"prov_econ_cache": Provinces.last_econ_cache(_db)}, true)
+		shared_econ_idx.merge(
+			{
+				"regions_synced": true,
+				"nonplayer_heads_by_region": nonplayer_heads_by_region,
+				"soa_recs": soa_recs,
+				"soa_rl": soa_rl,
+				"soa_sect": soa_sect,
+				"soa_reg": soa_reg,
+				"soa_s5": soa_s5,
+				"soa_r5": soa_r5,
+				"soa_slot": soa_slot,
+				"soa_sect_ids": soa_sect_ids,
+				"soa_reg_ids": soa_reg_ids,
+				"soa_sid_to_idx": soa_sid_to_idx,
+				"soa_has_deaths": soa_has_deaths,
+				"use_econ_soa": true,
+				"prov_econ_cache": Provinces.last_econ_cache(_db)
+			},
+			true
+		)
 		WorldEconomy.season(_gd, _db, money, shared_econ_idx)
-		if do_trace: trace.append("S7_economy")
-		if do_prof: prof["S7_economy"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append("S7_economy")
+		if do_prof:
+			prof["S7_economy"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
 		last_money = WorldMoney.season(_gd, _db, money, year, season, shared_econ_idx)
 		if _db.is_people_soa_ready():
-			if _db.is_econ_dirty(): _s2.s2_saw_econ_dirty = true
-			else: _s2.s2_saw_econ_dirty = false; _db.refresh_s2_prov_sb_from_soa(soa_slot, soa_recs)
+			if _db.is_econ_dirty():
+				_s2.s2_saw_econ_dirty = true
+			else:
+				_s2.s2_saw_econ_dirty = false
+				_db.refresh_s2_prov_sb_from_soa(soa_slot, soa_recs)
 			if bool(shared_econ_idx.get("has_deserted", false)):
 				var des_si: Dictionary = {}
 				for sid_d in shared_econ_idx.get("deserted_sects", {}):
 					var si_d: int = int(soa_sid_to_idx.get(str(sid_d), -1))
-					if si_d >= 0: des_si[si_d] = true
+					if si_d >= 0:
+						des_si[si_d] = true
 				for k in soa_slot.size():
-					if soa_rl[k] == 0 and des_si.has(soa_sect[k]) and str((soa_recs[k] as Dictionary).get("sect_id", "")) == "":
+					if (
+						soa_rl[k] == 0
+						and des_si.has(soa_sect[k])
+						and str((soa_recs[k] as Dictionary).get("sect_id", "")) == ""
+					):
 						_db.mark_s2_dirty_slot(soa_slot[k])
 		var auc_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
-		news.append_array(_MarketAuctions.tick_world_season(_gd, _db, money, year, season, auc_seed, player_id, _builds, shared_econ_idx))
-		if do_trace: trace.append("S7_money")
-		if do_prof: prof["S7_money"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+		news.append_array(
+			_MarketAuctions.tick_world_season(
+				_gd, _db, money, year, season, auc_seed, player_id, _builds, shared_econ_idx
+			)
+		)
+		if do_trace:
+			trace.append("S7_money")
+		if do_prof:
+			prof["S7_money"] = Time.get_ticks_usec() - t0
+			t0 = Time.get_ticks_usec()
 	else:
-		if do_trace: trace.append_array(["S7_economy", "S7_money"])
-		if do_prof: prof["S7_economy"] = 0; prof["S7_money"] = 0; t0 = Time.get_ticks_usec()
+		if do_trace:
+			trace.append_array(["S7_economy", "S7_money"])
+		if do_prof:
+			prof["S7_economy"] = 0
+			prof["S7_money"] = 0
+			t0 = Time.get_ticks_usec()
 
 	# --- S8: NPC Interaction housekeeping & EventEngine off-screen NPC season ---
 	var s8_events: Array = InteractionService.tick_world_season(_gd, _db, abs_season, year, season, player_id)
@@ -631,99 +1190,323 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var seed_for_ev: String = seed_str if seed_str != "" else "0"
 		var game_seed: int = int(seed_for_ev) if seed_for_ev.is_valid_int() else int(RngUtils.stable_hash(seed_for_ev))
 		var ev_ids: Array = event_engine.run_npc_season(rng, year, season, game_seed, player_id)
-		news.append_array(ev_ids); s8_events.append_array(ev_ids)
+		news.append_array(ev_ids)
+		s8_events.append_array(ev_ids)
 	var swe_ids: Array = _ScriptedWorldEvents.tick_season(_db, _gd, rng, year, season, news, _builds)
-	if not swe_ids.is_empty(): s8_events.append_array(swe_ids)
+	if not swe_ids.is_empty():
+		s8_events.append_array(swe_ids)
 	if not s8_events.is_empty():
-		var s8_seen := {}; var tree_ref: DaoDoTree = _builds.dao_do_tree() if _builds != null else null
+		var s8_seen := {}
+		var tree_ref: DaoDoTree = _builds.dao_do_tree() if _builds != null else null
 		for raw_eid in s8_events:
-			var ev_ppl_v: Variant = _db.get_record("events", raw_eid if raw_eid is String else str(raw_eid)).get("people")
+			var ev_ppl_v: Variant = _db.get_record("events", raw_eid if raw_eid is String else str(raw_eid)).get(
+				"people"
+			)
 			if ev_ppl_v is Array:
 				for raw_pid in ev_ppl_v as Array:
 					var spid: String = raw_pid if raw_pid is String else str(raw_pid)
-					if spid == "" or s8_seen.has(spid): continue
+					if spid == "" or s8_seen.has(spid):
+						continue
 					s8_seen[spid] = true
 					var prec: Dictionary = _db.peek_record("people", spid)
 					if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
 						BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
-	if do_trace: trace.append("S8_interact_events")
-	if do_prof: prof["S8_interact_events"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S8_interact_events")
+	if do_prof:
+		prof["S8_interact_events"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S8b: NPC Relationships ---
 	news.append_array(TieTick.run(_gd, _db, abs_season))
-	if do_trace: trace.append("S8b_ties")
-	if do_prof: prof["S8b_ties"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S8b_ties")
+	if do_prof:
+		prof["S8b_ties"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S9 / S10 ---
-	if do_trace: trace.append("S9_traits")
-	if do_prof: prof["S9_traits"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
-	if do_trace: trace.append("S10_news")
-	if do_prof: prof["S10_news"] = Time.get_ticks_usec() - t0; t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S9_traits")
+	if do_prof:
+		prof["S9_traits"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
+	if do_trace:
+		trace.append("S10_news")
+	if do_prof:
+		prof["S10_news"] = Time.get_ticks_usec() - t0
+		t0 = Time.get_ticks_usec()
 
 	# --- S11: Spring-only dead-stranger compaction, log/auction pruning, and _kids_ix sweep ---
-	last_pruned_events = 0; last_compacted_people = 0; last_pruned_auctions = 0
+	last_pruned_events = 0
+	last_compacted_people = 0
+	last_pruned_auctions = 0
 	if season == 0:
 		var s11_ctx := {}
-		last_compacted_people = _Pruning.compact_dead_strangers(_db, year, player_id, int(cfg.get("retain_full_years", 10)), _demographics.tick_met_set, past_ties, protected_person_ids, s11_ctx)
-		last_pruned_events = _Pruning.prune_old_events(_db, year, player_id, int(cfg.get("news_keep_years", 50)), _demographics.tick_met_set, past_ties, protected_person_ids, s11_ctx)
+		last_compacted_people = _Pruning.compact_dead_strangers(
+			_db,
+			year,
+			player_id,
+			int(cfg.get("retain_full_years", 10)),
+			_demographics.tick_met_set,
+			past_ties,
+			protected_person_ids,
+			s11_ctx
+		)
+		last_pruned_events = _Pruning.prune_old_events(
+			_db,
+			year,
+			player_id,
+			int(cfg.get("news_keep_years", 50)),
+			_demographics.tick_met_set,
+			past_ties,
+			protected_person_ids,
+			s11_ctx
+		)
 		last_pruned_auctions = _Pruning.prune_old_auctions(_gd, _db, abs_season)
 		_db.sweep_dead_kids_index()
-	if do_trace: trace.append("S11_prune")
-	if do_prof: prof["S11_prune"] = Time.get_ticks_usec() - t0; prof["TOTAL"] = Time.get_ticks_usec() - t_total0
+	if do_trace:
+		trace.append("S11_prune")
+	if do_prof:
+		prof["S11_prune"] = Time.get_ticks_usec() - t0
+		prof["TOTAL"] = Time.get_ticks_usec() - t_total0
 	_demographics.end_tick()
 	return news
 
+
 ## Returns true if [param winner] is weaker than [param loser] (`defeated_by_lesser` -> `"humbled"` trait).
 func duel_is_underdog(winner: Dictionary, loser: Dictionary) -> bool:
-	if ratings != null and ratings.enabled(): return ratings.rating_of(str(winner.id)) < ratings.rating_of(str(loser.id))
+	if ratings != null and ratings.enabled():
+		return ratings.rating_of(str(winner.id)) < ratings.rating_of(str(loser.id))
 	return float(winner.get("power", 0.0)) < float(loser.get("power", 0.0))
+
 
 ## Computes the world-duel kill probability for [param winner] defeating [param loser].
 func duel_kill_chance(winner: Dictionary, loser: Dictionary, cfg: Dictionary = {}) -> float:
 	var tick_cfg: Dictionary = cfg if not cfg.is_empty() else _gd.world_gen().tick
-	var base_p: float = float(tick_cfg.get("duel_kill_p", 0.0)); var max_p: float = float(tick_cfg.get("duel_kill_p_max", 0.25))
-	if base_p <= 0.0: return 0.0
+	var base_p: float = float(tick_cfg.get("duel_kill_p", 0.0))
+	var max_p: float = float(tick_cfg.get("duel_kill_p_max", 0.25))
+	if base_p <= 0.0:
+		return 0.0
 	if ratings != null and ratings.enabled():
 		var delta_r: float = ratings.rating_of(str(winner.id)) - ratings.rating_of(str(loser.id))
-		return minf(base_p * pow(10.0, clampf(delta_r / maxf(float(tick_cfg.get("elo_kill_scale", 800.0)), 1e-6), -2.0, 2.0)), max_p)
+		return minf(
+			base_p * pow(10.0, clampf(delta_r / maxf(float(tick_cfg.get("elo_kill_scale", 800.0)), 1e-6), -2.0, 2.0)),
+			max_p
+		)
 	return minf(base_p * float(winner.get("power", 1.0)) / maxf(float(loser.get("power", 1.0)), 1.0), max_p)
+
 
 ## The cultivation_speed_pct an NPC record's tie rows give (0 for most people).
 static func tie_cult_pct(p: Dictionary) -> float:
 	var v: float = 0.0
 	for r in p.get("tie_rows", []):
-		if str(r.get("stat", "")) == "cultivation_speed_pct": v += float(r.get("value", 0.0))
+		if str(r.get("stat", "")) == "cultivation_speed_pct":
+			v += float(r.get("value", 0.0))
 	return v
+
 
 ## Advances the living world by [param count] seasons without a player. Returns `{year, season, news}`.
 func advance_seasons(rng: RandomNumberGenerator, start_year: int, start_season: int, count: int) -> Dictionary:
 	var spy: int = maxi(1, int(_gd.cultivation_rules().seasons_per_year))
-	var y: int = start_year; var s: int = start_season; var news: Array = []
+	var y: int = start_year
+	var s: int = start_season
+	var news: Array = []
 	for _i in maxi(0, count):
 		s += 1
-		if s >= spy: s = 0; y += 1
+		if s >= spy:
+			s = 0
+			y += 1
 		news.append_array(tick(rng, y, s))
 	return {"year": y, "season": s, "news": news}
 
+
 ## An NPC dies of old age: delegates to [WorldTickerDemographics].
-func old_age_death(p: Dictionary, year: int, season: int, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null) -> Array: return _demographics.old_age_death(p, year, season, living_list, inh_idx, money_opt)
+func old_age_death(
+	p: Dictionary,
+	year: int,
+	season: int,
+	living_list: Variant = null,
+	inh_idx: Variant = null,
+	money_opt: MoneyLedger = null
+) -> Array:
+	return _demographics.old_age_death(p, year, season, living_list, inh_idx, money_opt)
+
+
 ## An NPC dies of [param cause_key]: delegates to [WorldTickerDemographics].
-func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: String, killer: String, text_id: String, args: Dictionary, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null) -> Array: return _demographics.npc_death(p, year, season, cause, cause_key, killer, text_id, args, living_list, inh_idx, money_opt)
+func npc_death(
+	p: Dictionary,
+	year: int,
+	season: int,
+	cause: String,
+	cause_key: String,
+	killer: String,
+	text_id: String,
+	args: Dictionary,
+	living_list: Variant = null,
+	inh_idx: Variant = null,
+	money_opt: MoneyLedger = null
+) -> Array:
+	return _demographics.npc_death(
+		p, year, season, cause, cause_key, killer, text_id, args, living_list, inh_idx, money_opt
+	)
+
+
 ## Public entry for sect leader succession when a player or NPC sect leader dies (Tick rule 9).
-func settle_sect_leader(dead: Dictionary) -> String: return _demographics.settle_sect_leader(dead)
+func settle_sect_leader(dead: Dictionary) -> String:
+	return _demographics.settle_sect_leader(dead)
+
+
 ## Public entry for bereaving close living ties of [param dead] before S8b removes the dead's ties.
-func bereave_close_ties(dead: Dictionary, year: int, season: int) -> void: _demographics.bereave_close_ties(dead, year, season)
+func bereave_close_ties(dead: Dictionary, year: int, season: int) -> void:
+	_demographics.bereave_close_ties(dead, year, season)
+
+
 ## Living World Tick Formulas D: splits [param pool_size] across [param sects] given per-sect demands.
-static func allocate_claims(sects: Array, demands: Dictionary, pool_size: int) -> Dictionary: return _Demographics.allocate_claims(sects, demands, pool_size)
+static func allocate_claims(sects: Array, demands: Dictionary, pool_size: int) -> Dictionary:
+	return _Demographics.allocate_claims(sects, demands, pool_size)
+
+
 ## One new Qi Refining cultivator, age 16.
-func new_cultivator(rng: RandomNumberGenerator, parent: Dictionary = {}, idx: Dictionary = {}) -> void: _demographics.new_cultivator(rng, parent, idx)
-func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Dictionary = {}, heads_by_region: Dictionary = {}, nonplayer_heads_by_region: Dictionary = {}, region_pop_count: Dictionary = {}, sect_realm_counts: Dictionary = {}, living_opt: Array = [], prebuilt_fam: Dictionary = {}) -> Array: return _demographics.intake(rng, cultivators, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts, living_opt, prebuilt_fam)
-func _prune_old_auctions(abs_season: int) -> int: return _Pruning.prune_old_auctions(_gd, _db, abs_season)
-func _ensure_s2_luts() -> void: _s2.ensure_s2_luts()
-func _settled_places() -> Dictionary: return _demographics.settled_places()
-func _is_home_ground(sect: Dictionary, person: Dictionary) -> bool: return _demographics.is_home_ground(sect, person)
-func _is_sect_kin(sect: Dictionary, person: Dictionary) -> bool: return _demographics.is_sect_kin(sect, person)
-func _log(year: int, season: int, type: String, texts: Dictionary, refs: Dictionary) -> String: return _demographics.log_event(year, season, type, texts, refs)
-func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String: return _demographics.succeed_leader(dead, living_list, inh_idx)
-func _run_s2_people_native(rng: RandomNumberGenerator, year: int, season: int, abs_season: int, season_years: float, stage_chance: float, stage_chance_by_realm: PackedFloat64Array, waning_share: float, fated_bt_p: float, tp_ctx: Dictionary, tp_use_formula: bool, tp_gamma: float, tp_inv_mean_raw: float, tp_inv_mean_s: float, tp_m_lo: float, tp_m_hi: float, tp_curve_lut: PackedFloat64Array, tp_q_cache: Dictionary, has_traits_file: bool, waning_touches_slots: bool, update_power: bool, seed_str: String, player_id: String, texts: Dictionary, news: Array, money: MoneyLedger, cur_n_places: int, cur_n_sects: int, cur_n_regions: int, n_sects: int, n_regs: int, soa_sect_ids: PackedStringArray, has_econ_soa: bool, econ_recs: Array, econ_mults: PackedFloat64Array, econ_n: int, pslot_map: Dictionary, fam_share_s2: float, fam_min_age_s2: float, tree_ref_s2: DaoDoTree, batch_runner: Callable = Callable()) -> Dictionary:
-	return _s2.run_s2_people_native(rng, year, season, abs_season, season_years, stage_chance, stage_chance_by_realm, waning_share, fated_bt_p, tp_ctx, tp_use_formula, tp_gamma, tp_inv_mean_raw, tp_inv_mean_s, tp_m_lo, tp_m_hi, tp_curve_lut, tp_q_cache, has_traits_file, waning_touches_slots, update_power, seed_str, player_id, texts, news, money, cur_n_places, cur_n_sects, cur_n_regions, n_sects, n_regs, soa_sect_ids, has_econ_soa, econ_recs, econ_mults, econ_n, pslot_map, fam_share_s2, fam_min_age_s2, tree_ref_s2, batch_runner)
+func new_cultivator(rng: RandomNumberGenerator, parent: Dictionary = {}, idx: Dictionary = {}) -> void:
+	_demographics.new_cultivator(rng, parent, idx)
+
+
+func _intake(
+	rng: RandomNumberGenerator,
+	cultivators: int,
+	place_region: Dictionary = {},
+	heads_by_region: Dictionary = {},
+	nonplayer_heads_by_region: Dictionary = {},
+	region_pop_count: Dictionary = {},
+	sect_realm_counts: Dictionary = {},
+	living_opt: Array = [],
+	prebuilt_fam: Dictionary = {}
+) -> Array:
+	return _demographics.intake(
+		rng,
+		cultivators,
+		place_region,
+		heads_by_region,
+		nonplayer_heads_by_region,
+		region_pop_count,
+		sect_realm_counts,
+		living_opt,
+		prebuilt_fam
+	)
+
+
+func _prune_old_auctions(abs_season: int) -> int:
+	return _Pruning.prune_old_auctions(_gd, _db, abs_season)
+
+
+func _ensure_s2_luts() -> void:
+	_s2.ensure_s2_luts()
+
+
+func _settled_places() -> Dictionary:
+	return _demographics.settled_places()
+
+
+func _is_home_ground(sect: Dictionary, person: Dictionary) -> bool:
+	return _demographics.is_home_ground(sect, person)
+
+
+func _is_sect_kin(sect: Dictionary, person: Dictionary) -> bool:
+	return _demographics.is_sect_kin(sect, person)
+
+
+func _log(year: int, season: int, type: String, texts: Dictionary, refs: Dictionary) -> String:
+	return _demographics.log_event(year, season, type, texts, refs)
+
+
+func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+	return _demographics.succeed_leader(dead, living_list, inh_idx)
+
+
+func _run_s2_people_native(
+	rng: RandomNumberGenerator,
+	year: int,
+	season: int,
+	abs_season: int,
+	season_years: float,
+	stage_chance: float,
+	stage_chance_by_realm: PackedFloat64Array,
+	waning_share: float,
+	fated_bt_p: float,
+	tp_ctx: Dictionary,
+	tp_use_formula: bool,
+	tp_gamma: float,
+	tp_inv_mean_raw: float,
+	tp_inv_mean_s: float,
+	tp_m_lo: float,
+	tp_m_hi: float,
+	tp_curve_lut: PackedFloat64Array,
+	tp_q_cache: Dictionary,
+	has_traits_file: bool,
+	waning_touches_slots: bool,
+	update_power: bool,
+	seed_str: String,
+	player_id: String,
+	texts: Dictionary,
+	news: Array,
+	money: MoneyLedger,
+	cur_n_places: int,
+	cur_n_sects: int,
+	cur_n_regions: int,
+	n_sects: int,
+	n_regs: int,
+	soa_sect_ids: PackedStringArray,
+	has_econ_soa: bool,
+	econ_recs: Array,
+	econ_mults: PackedFloat64Array,
+	econ_n: int,
+	pslot_map: Dictionary,
+	fam_share_s2: float,
+	fam_min_age_s2: float,
+	tree_ref_s2: DaoDoTree,
+	batch_runner: Callable = Callable()
+) -> Dictionary:
+	return _s2.run_s2_people_native(
+		rng,
+		year,
+		season,
+		abs_season,
+		season_years,
+		stage_chance,
+		stage_chance_by_realm,
+		waning_share,
+		fated_bt_p,
+		tp_ctx,
+		tp_use_formula,
+		tp_gamma,
+		tp_inv_mean_raw,
+		tp_inv_mean_s,
+		tp_m_lo,
+		tp_m_hi,
+		tp_curve_lut,
+		tp_q_cache,
+		has_traits_file,
+		waning_touches_slots,
+		update_power,
+		seed_str,
+		player_id,
+		texts,
+		news,
+		money,
+		cur_n_places,
+		cur_n_sects,
+		cur_n_regions,
+		n_sects,
+		n_regs,
+		soa_sect_ids,
+		has_econ_soa,
+		econ_recs,
+		econ_mults,
+		econ_n,
+		pslot_map,
+		fam_share_s2,
+		fam_min_age_s2,
+		tree_ref_s2,
+		batch_runner
+	)

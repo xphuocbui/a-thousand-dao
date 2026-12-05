@@ -21,11 +21,19 @@ const VAULT_PREFIX := "vault:"
 const LEAK_WORLD_RECORD := "w_manual_leaks"
 
 const _CATEGORY_ORDER: Array[String] = [
-	"artifact", "artifact_blueprint", "diagram_manual", "talisman_pattern", "storage", "beast_egg", "insect_brood",
+	"artifact",
+	"artifact_blueprint",
+	"diagram_manual",
+	"talisman_pattern",
+	"storage",
+	"beast_egg",
+	"insect_brood",
 ]
 const _WARN_FLAG_MAP := {
-	"natal_treasure": "confirm_natal", "unique_item": "confirm_unique",
-	"pool_shortfall": "confirm_shortfall", "forbidden_leak": "confirm_forbidden_leak",
+	"natal_treasure": "confirm_natal",
+	"unique_item": "confirm_unique",
+	"pool_shortfall": "confirm_shortfall",
+	"forbidden_leak": "confirm_forbidden_leak",
 }
 
 static var _pool_cache: Dictionary = {}
@@ -64,7 +72,12 @@ static func _helper_items(gd: GameData, items_opt: ItemFactory = null) -> ItemFa
 static func _helper_market(gd: GameData, db: WorldDB, items: ItemFactory, mkt_opt: Market = null) -> Market:
 	if mkt_opt != null:
 		return mkt_opt
-	if _cached_mkt != null and is_same(_cached_mkt._gd, gd) and is_same(_cached_mkt._db, db) and is_same(_cached_mkt._items, items):
+	if (
+		_cached_mkt != null
+		and is_same(_cached_mkt._gd, gd)
+		and is_same(_cached_mkt._db, db)
+		and is_same(_cached_mkt._items, items)
+	):
 		return _cached_mkt
 	_ensure_evictor_registered()
 	_cached_mkt = Market.new(gd, db, items)
@@ -136,11 +149,15 @@ static func vault_items_fifo(db: WorldDB, place_id: String) -> Array:
 	for it in db.items_of(vault_owner(place_id)):
 		if not _is_destroyed(it):
 			out.append(it)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var sa: int = int(a.get("vault_seq", 0)); var sb: int = int(b.get("vault_seq", 0))
-		if sa != sb: return sa < sb
-		var ya: int = int(a.get("pawned_year", 0)); var yb: int = int(b.get("pawned_year", 0))
-		return ya < yb if ya != yb else str(a.get("id", "")) < str(b.get("id", ""))
+	out.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var sa: int = int(a.get("vault_seq", 0))
+			var sb: int = int(b.get("vault_seq", 0))
+			if sa != sb:
+				return sa < sb
+			var ya: int = int(a.get("pawned_year", 0))
+			var yb: int = int(b.get("pawned_year", 0))
+			return ya < yb if ya != yb else str(a.get("id", "")) < str(b.get("id", ""))
 	)
 	return out
 
@@ -148,10 +165,18 @@ static func vault_items_fifo(db: WorldDB, place_id: String) -> Array:
 ## True iff [param item] is rolled `T2 grade <= 1` (*Phàm/Hạ*) junk excluded from Showcase and vaults
 ## (market.md Rule 10, AC-MK-12b). Eligible for Pawn and Barter only.
 static func is_t2_low_grade_junk(gd: GameData, item: Dictionary) -> bool:
-	if item.is_empty() or str(item.get("kind", "")) != "artifact" or bool(item.get("unique", false)) or str(item.get("named", "")) != "":
+	if (
+		item.is_empty()
+		or str(item.get("kind", "")) != "artifact"
+		or bool(item.get("unique", false))
+		or str(item.get("named", "")) != ""
+	):
 		return false
 	var sc_cfg: Dictionary = showcase_config(gd)
-	return int(item.get("tier", 0)) == int(sc_cfg.get("t2_junk_tier", 2)) and int(item.get("grade", 0)) <= int(sc_cfg.get("t2_junk_max_grade", 1))
+	return (
+		int(item.get("tier", 0)) == int(sc_cfg.get("t2_junk_tier", 2))
+		and int(item.get("grade", 0)) <= int(sc_cfg.get("t2_junk_max_grade", 1))
+	)
 
 
 ## Resolves the destination settlement id for FIFO vault forwarding from [param place_id]:
@@ -172,7 +197,10 @@ static func resolve_vault_destination(gd: GameData, db: WorldDB, place_id: Strin
 			var prim_id: String = str(m.get("primary_market_place_id", ""))
 			if prim_id == "":
 				prim_id = _peek_primary_market_place(gd, db, m)
-			if prim_id != "" and max_showcase_slots_for_kind(gd, str(db.get_record("places", prim_id).get("kind", ""))) > 0:
+			if (
+				prim_id != ""
+				and max_showcase_slots_for_kind(gd, str(db.get_record("places", prim_id).get("kind", ""))) > 0
+			):
 				return prim_id
 			var best_m: String = _pick_best_vault_place_in_market(gd, db, m)
 			if best_m != "":
@@ -188,7 +216,8 @@ static func resolve_vault_destination(gd: GameData, db: WorldDB, place_id: Strin
 		var rk: int = 2 if pk == "great_seat" else (1 if pk == "city" else 0)
 		var pid: String = str(p.get("id", ""))
 		if rk > 0 and (best_id == "" or rk > best_rank or (rk == best_rank and pid < best_id)):
-			best_id = pid; best_rank = rk
+			best_id = pid
+			best_rank = rk
 	return best_id if best_id != "" else place_id
 
 
@@ -198,16 +227,28 @@ static func resolve_vault_destination(gd: GameData, db: WorldDB, place_id: Strin
 static func pawn_pool_status(gd: GameData, db: WorldDB, place_id: String) -> Dictionary:
 	if db == null or db.count(WorldEconomy.TABLE) == 0:
 		return {
-			"on_continent": false, "market_id": "", "sect_id": "", "pool_id": "",
-			"pool_balance": -1.0, "pool_start_of_season": -1.0,
-			"pawn_season_cap": -1, "pawn_paid_season": 0, "pawn_cap_remaining": -1,
+			"on_continent": false,
+			"market_id": "",
+			"sect_id": "",
+			"pool_id": "",
+			"pool_balance": -1.0,
+			"pool_start_of_season": -1.0,
+			"pawn_season_cap": -1,
+			"pawn_paid_season": 0,
+			"pawn_cap_remaining": -1,
 		}
 	var sect_id: String = MoneyLedger.market_sect_of(db, place_id)
 	if sect_id == "":
 		return {
-			"on_continent": true, "market_id": "", "sect_id": "", "pool_id": "",
-			"pool_balance": 0.0, "pool_start_of_season": 0.0,
-			"pawn_season_cap": 0, "pawn_paid_season": 0, "pawn_cap_remaining": 0,
+			"on_continent": true,
+			"market_id": "",
+			"sect_id": "",
+			"pool_id": "",
+			"pool_balance": 0.0,
+			"pool_start_of_season": 0.0,
+			"pawn_season_cap": 0,
+			"pawn_paid_season": 0,
+			"pawn_cap_remaining": 0,
 		}
 	var mid: String = WorldEconomy.market_id(sect_id)
 	var m: Dictionary = db.get_record(WorldEconomy.TABLE, mid)
@@ -218,18 +259,32 @@ static func pawn_pool_status(gd: GameData, db: WorldDB, place_id: String) -> Dic
 	var pl_v: Variant = m.get("player", null)
 	var paid_so_far: int = int((pl_v as Dictionary).get("pawn_paid_season", 0)) if pl_v is Dictionary else 0
 	return {
-		"on_continent": true, "market_id": mid, "sect_id": sect_id, "pool_id": pool_id,
-		"pool_balance": peek_pool_balance(db, pool_id), "pool_start_of_season": pool_start,
-		"pawn_season_cap": season_cap, "pawn_paid_season": paid_so_far,
+		"on_continent": true,
+		"market_id": mid,
+		"sect_id": sect_id,
+		"pool_id": pool_id,
+		"pool_balance": peek_pool_balance(db, pool_id),
+		"pool_start_of_season": pool_start,
+		"pawn_season_cap": season_cap,
+		"pawn_paid_season": paid_so_far,
 		"pawn_cap_remaining": maxi(0, season_cap - paid_so_far),
 	}
 
 
-static func _pawn_quote_fail(reason: String, code: String, msg: String, v_app: int = 0, offer_raw: int = 0, extra: Dictionary = {}) -> Dictionary:
+static func _pawn_quote_fail(
+	reason: String, code: String, msg: String, v_app: int = 0, offer_raw: int = 0, extra: Dictionary = {}
+) -> Dictionary:
 	var out := {
-		"ok": false, "reason": reason, "code": code, "message": msg,
-		"v_appraised": v_app, "offer_raw": offer_raw, "capped_offer": 0,
-		"is_capped": false, "shortfall": 0, "warnings": [],
+		"ok": false,
+		"reason": reason,
+		"code": code,
+		"message": msg,
+		"v_appraised": v_app,
+		"offer_raw": offer_raw,
+		"capped_offer": 0,
+		"is_capped": false,
+		"shortfall": 0,
+		"warnings": [],
 	}
 	for k in extra:
 		out[k] = extra[k]
@@ -239,7 +294,15 @@ static func _pawn_quote_fail(reason: String, code: String, msg: String, v_app: i
 ## Pure read-only quote for pawning one unit of [param item_id] at [param place_id] (zero DB/RNG mutations).
 ## Handles all outbound guards, Tier-2 eligibility, *Phù Bảo* F4 delegation, outside-territory *chân truyền*
 ## `0.825x`/`0.55x`, seasonal `25%` pool cap, off-continent direct payout, and confirmation warning list.
-static func pawn_quote(gd: GameData, db: WorldDB, c: Character, place_id: String, item_id: String, mkt_opt: Market = null, items_opt: ItemFactory = null) -> Dictionary:
+static func pawn_quote(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	place_id: String,
+	item_id: String,
+	mkt_opt: Market = null,
+	items_opt: ItemFactory = null
+) -> Dictionary:
 	var items: ItemFactory = _helper_items(gd, items_opt)
 	var mkt: Market = _helper_market(gd, db, items, mkt_opt)
 	var vchk: Dictionary = mkt.validate_outbound_item(c, place_id, item_id, true)
@@ -253,20 +316,35 @@ static func pawn_quote(gd: GameData, db: WorldDB, c: Character, place_id: String
 	if bool(item.get("is_phu_bao", false)):
 		var pbq: Dictionary = _pure_phu_bao_quote(gd, db, c, mkt, items, item, place_id)
 		var pb_warns: Array[String] = []
-		if bool(vchk.get("is_natal", false)): pb_warns.append("natal_treasure")
-		if bool(pbq.get("is_capped", false)): pb_warns.append("pool_shortfall")
+		if bool(vchk.get("is_natal", false)):
+			pb_warns.append("natal_treasure")
+		if bool(pbq.get("is_capped", false)):
+			pb_warns.append("pool_shortfall")
 		return {
-			"ok": bool(pbq.ok), "reason": str(pbq.get("reason", "")), "code": str(pbq.get("reason", "")),
-			"message": str(pbq.get("message", "")), "is_phu_bao": true, "branch": int(pbq.get("branch", 0)),
-			"v_appraised": int(pbq.get("value_of", 0)), "offer_raw": int(pbq.get("offer_raw", 0)),
-			"capped_offer": int(pbq.get("capped_offer", 0)), "pool_avail": int(pbq.get("pool_avail", 0)),
-			"is_capped": bool(pbq.get("is_capped", false)), "shortfall": int(pbq.get("shortfall", 0)),
-			"slip_eff": float(pbq.get("slip_eff", 1.0)), "is_natal": bool(vchk.get("is_natal", false)),
-			"natal_seasons": int(vchk.get("natal_seasons", 0)), "is_unique": false,
-			"is_forbidden_outside": false, "will_split": false, "warnings": pb_warns,
+			"ok": bool(pbq.ok),
+			"reason": str(pbq.get("reason", "")),
+			"code": str(pbq.get("reason", "")),
+			"message": str(pbq.get("message", "")),
+			"is_phu_bao": true,
+			"branch": int(pbq.get("branch", 0)),
+			"v_appraised": int(pbq.get("value_of", 0)),
+			"offer_raw": int(pbq.get("offer_raw", 0)),
+			"capped_offer": int(pbq.get("capped_offer", 0)),
+			"pool_avail": int(pbq.get("pool_avail", 0)),
+			"is_capped": bool(pbq.get("is_capped", false)),
+			"shortfall": int(pbq.get("shortfall", 0)),
+			"slip_eff": float(pbq.get("slip_eff", 1.0)),
+			"is_natal": bool(vchk.get("is_natal", false)),
+			"natal_seasons": int(vchk.get("natal_seasons", 0)),
+			"is_unique": false,
+			"is_forbidden_outside": false,
+			"will_split": false,
+			"warnings": pb_warns,
 		}
 
-	var is_forbidden_outside: bool = str(item.get("sect_owner_id", "")) != "" and not mkt.is_forbidden_manual_here(item, place_id)
+	var is_forbidden_outside: bool = (
+		str(item.get("sect_owner_id", "")) != "" and not mkt.is_forbidden_manual_here(item, place_id)
+	)
 	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
 	var offer_raw: int = _MarketAppraisal.pawn_offer_raw(gd, item, is_forbidden_outside)
 	var is_uniq: bool = _is_unique_item(gd, items, item)
@@ -281,43 +359,93 @@ static func pawn_quote(gd: GameData, db: WorldDB, c: Character, place_id: String
 	var shortfall: int = 0
 	if on_cont:
 		if str(pstat.sect_id) == "":
-			return _pawn_quote_fail("no_regional_market", "no_regional_market", "No regional Pavilion Desk operates here.", v_app, offer_raw)
+			return _pawn_quote_fail(
+				"no_regional_market", "no_regional_market", "No regional Pavilion Desk operates here.", v_app, offer_raw
+			)
 		pool_avail = int(floorf(float(pstat.pool_balance)))
 		var cap_rem: int = int(pstat.pawn_cap_remaining)
 		payout = mini(mini(pool_avail, cap_rem), offer_raw)
 		if payout < 1:
 			var rsn: String = "pawn_cap_exhausted" if cap_rem < 1 else "pool_empty"
-			var msg: String = "This market's seasonal Pavilion Pawn allowance is exhausted." if rsn == "pawn_cap_exhausted" else "The traders here have no spirit stones left this season."
-			return _pawn_quote_fail(rsn, rsn, msg, v_app, offer_raw, {
-				"is_phu_bao": false, "pool_avail": pool_avail,
-				"pawn_season_cap": int(pstat.pawn_season_cap), "pawn_paid_season": int(pstat.pawn_paid_season),
-				"pawn_cap_remaining": cap_rem, "is_capped": true, "shortfall": offer_raw, "slip_eff": 1.0,
-				"is_natal": is_nat, "natal_seasons": nat_seasons, "is_unique": is_uniq,
-				"is_forbidden_outside": is_forbidden_outside, "will_split": will_split,
-			})
+			var msg: String = (
+				"This market's seasonal Pavilion Pawn allowance is exhausted."
+				if rsn == "pawn_cap_exhausted"
+				else "The traders here have no spirit stones left this season."
+			)
+			return _pawn_quote_fail(
+				rsn,
+				rsn,
+				msg,
+				v_app,
+				offer_raw,
+				{
+					"is_phu_bao": false,
+					"pool_avail": pool_avail,
+					"pawn_season_cap": int(pstat.pawn_season_cap),
+					"pawn_paid_season": int(pstat.pawn_paid_season),
+					"pawn_cap_remaining": cap_rem,
+					"is_capped": true,
+					"shortfall": offer_raw,
+					"slip_eff": 1.0,
+					"is_natal": is_nat,
+					"natal_seasons": nat_seasons,
+					"is_unique": is_uniq,
+					"is_forbidden_outside": is_forbidden_outside,
+					"will_split": will_split,
+				}
+			)
 		is_capped = payout < offer_raw
 		shortfall = maxi(0, offer_raw - payout)
 
 	var warns: Array[String] = []
-	if is_nat: warns.append("natal_treasure")
-	if is_uniq: warns.append("unique_item")
-	if is_capped: warns.append("pool_shortfall")
-	if is_forbidden_outside: warns.append("forbidden_leak")
+	if is_nat:
+		warns.append("natal_treasure")
+	if is_uniq:
+		warns.append("unique_item")
+	if is_capped:
+		warns.append("pool_shortfall")
+	if is_forbidden_outside:
+		warns.append("forbidden_leak")
 	return {
-		"ok": true, "reason": "", "code": "", "message": "", "is_phu_bao": false,
-		"on_continent": on_cont, "market_id": str(pstat.market_id), "sect_id": str(pstat.sect_id),
-		"pool_id": str(pstat.pool_id), "v_appraised": v_app, "offer_raw": offer_raw,
-		"capped_offer": payout, "pool_avail": pool_avail,
-		"pawn_season_cap": int(pstat.pawn_season_cap), "pawn_paid_season": int(pstat.pawn_paid_season),
-		"pawn_cap_remaining": int(pstat.pawn_cap_remaining), "is_capped": is_capped, "shortfall": shortfall,
-		"slip_eff": 1.0, "is_natal": is_nat, "natal_seasons": nat_seasons, "is_unique": is_uniq,
-		"is_forbidden_outside": is_forbidden_outside, "will_split": will_split, "warnings": warns,
+		"ok": true,
+		"reason": "",
+		"code": "",
+		"message": "",
+		"is_phu_bao": false,
+		"on_continent": on_cont,
+		"market_id": str(pstat.market_id),
+		"sect_id": str(pstat.sect_id),
+		"pool_id": str(pstat.pool_id),
+		"v_appraised": v_app,
+		"offer_raw": offer_raw,
+		"capped_offer": payout,
+		"pool_avail": pool_avail,
+		"pawn_season_cap": int(pstat.pawn_season_cap),
+		"pawn_paid_season": int(pstat.pawn_paid_season),
+		"pawn_cap_remaining": int(pstat.pawn_cap_remaining),
+		"is_capped": is_capped,
+		"shortfall": shortfall,
+		"slip_eff": 1.0,
+		"is_natal": is_nat,
+		"natal_seasons": nat_seasons,
+		"is_unique": is_uniq,
+		"is_forbidden_outside": is_forbidden_outside,
+		"will_split": will_split,
+		"warnings": warns,
 	}
 
 
 ## Structured [Breakdown] for pawning one unit of [param item_id] at [param place_id] (ADR-0013, F6).
 ## Strictly read-only (zero DB or RNG mutations).
-static func pawn_breakdown(gd: GameData, db: WorldDB, c: Character, place_id: String, item_id: String, mkt_opt: Market = null, items_opt: ItemFactory = null) -> Breakdown:
+static func pawn_breakdown(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	place_id: String,
+	item_id: String,
+	mkt_opt: Market = null,
+	items_opt: ItemFactory = null
+) -> Breakdown:
 	var item: Dictionary = db.get_record("items", item_id) if db != null else {}
 	var is_pb: bool = bool(item.get("is_phu_bao", false))
 	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id, mkt_opt, items_opt)
@@ -336,13 +464,22 @@ static func pawn_breakdown(gd: GameData, db: WorldDB, c: Character, place_id: St
 		var app_cfg: Dictionary = _MarketAppraisal.config(gd)
 		b.base("Appraised value (V_appraised)", float(v_app))
 		b.mul("Pavilion Pawn rate", float(app_cfg.get("pawn_rate", 0.55)))
-		if bool(q.get("is_forbidden_outside", false)) and not bool(item.get("shelf_origin", false)) and not bool(item.get("market_bought", false)):
+		if (
+			bool(q.get("is_forbidden_outside", false))
+			and not bool(item.get("shelf_origin", false))
+			and not bool(item.get("market_bought", false))
+		):
 			b.mul("Outside-territory black-market bonus", float(app_cfg.get("pawn_forbidden_mult", 1.5)))
 	var offer_raw: int = int(q.get("offer_raw", 0))
 	if absf(float(offer_raw) - b.total) > 1e-9:
 		b.add("Rounding (floor)", float(offer_raw) - b.total)
 	if bool(q.get("is_capped", false)):
-		b.clamp_to(-INF, float(int(q.get("capped_offer", 0))), "Pool liquidity cap" if is_pb else "Seasonal Pawn / pool liquidity cap", "ceil")
+		b.clamp_to(
+			-INF,
+			float(int(q.get("capped_offer", 0))),
+			"Pool liquidity cap" if is_pb else "Seasonal Pawn / pool liquidity cap",
+			"ceil"
+		)
 	return b
 
 
@@ -366,7 +503,16 @@ static func showcase_price_breakdown(gd: GameData, item: Dictionary) -> Breakdow
 ## - Absorbs outside-territory `chân truyền` manuals (`destroyed_year = year`, F16 leak) and `T2 g <= 1` junk
 ##   without placing them on Showcase or vaults; routes all other Tier-2 pawns to `"showcase:<place_id>"`
 ##   (if open) or FIFO `"vault:<dest_place_id>"`.
-static func pawn_item(gd: GameData, db: WorldDB, c: Character, place_id: String, item_id: String, year: int, confirmed_flags: Dictionary = {}, season: int = 0) -> Dictionary:
+static func pawn_item(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	place_id: String,
+	item_id: String,
+	year: int,
+	confirmed_flags: Dictionary = {},
+	season: int = 0
+) -> Dictionary:
 	var items: ItemFactory = _helper_items(gd)
 	var mkt: Market = _helper_market(gd, db, items)
 	var q: Dictionary = pawn_quote(gd, db, c, place_id, item_id, mkt, items)
@@ -377,7 +523,8 @@ static func pawn_item(gd: GameData, db: WorldDB, c: Character, place_id: String,
 	if bool(q.get("is_phu_bao", false)):
 		var pb_opts: Dictionary = confirmed_flags.duplicate()
 		if bool(confirmed_flags.get("confirmed", false)) or bool(confirmed_flags.get("confirm_all", false)):
-			pb_opts["confirm_shortfall"] = true; pb_opts["confirm_natal"] = true
+			pb_opts["confirm_shortfall"] = true
+			pb_opts["confirm_natal"] = true
 		return mkt.sell_phu_bao_collector(c, place_id, item_id, pb_opts)
 
 	var warnings: Array = Array(q.get("warnings", []))
@@ -391,15 +538,31 @@ static func pawn_item(gd: GameData, db: WorldDB, c: Character, place_id: String,
 		if not missing.is_empty():
 			var iname_c: String = str(db.get_record("items", item_id).get("name", item_id))
 			var msg_parts: PackedStringArray = []
-			if missing.has("natal_treasure"): msg_parts.append("break your Natal Treasure bond (%d seasons)" % int(q.get("natal_seasons", 0)))
-			if missing.has("unique_item"): msg_parts.append("pawn unique treasure %s" % iname_c)
-			if missing.has("pool_shortfall"): msg_parts.append("accept capped payout %d of %d linh thạch (forfeit %d)" % [int(q.capped_offer), int(q.offer_raw), int(q.shortfall)])
-			if missing.has("forbidden_leak"): msg_parts.append("risk -40 sect standing if leak is discovered (F16)")
+			if missing.has("natal_treasure"):
+				msg_parts.append("break your Natal Treasure bond (%d seasons)" % int(q.get("natal_seasons", 0)))
+			if missing.has("unique_item"):
+				msg_parts.append("pawn unique treasure %s" % iname_c)
+			if missing.has("pool_shortfall"):
+				msg_parts.append(
+					(
+						"accept capped payout %d of %d linh thạch (forfeit %d)"
+						% [int(q.capped_offer), int(q.offer_raw), int(q.shortfall)]
+					)
+				)
+			if missing.has("forbidden_leak"):
+				msg_parts.append("risk -40 sect standing if leak is discovered (F16)")
 			return {
-				"ok": false, "needs_confirm": true, "reason": missing[0], "code": missing[0],
-				"warnings": warnings.duplicate(), "missing_confirmations": missing,
-				"v_appraised": int(q.v_appraised), "offer_raw": int(q.offer_raw),
-				"capped_offer": int(q.capped_offer), "shortfall": int(q.shortfall), "paid": 0,
+				"ok": false,
+				"needs_confirm": true,
+				"reason": missing[0],
+				"code": missing[0],
+				"warnings": warnings.duplicate(),
+				"missing_confirmations": missing,
+				"v_appraised": int(q.v_appraised),
+				"offer_raw": int(q.offer_raw),
+				"capped_offer": int(q.capped_offer),
+				"shortfall": int(q.shortfall),
+				"paid": 0,
 				"message": "Confirm Pavilion Pawn: %s." % "; ".join(msg_parts),
 			}
 
@@ -436,27 +599,47 @@ static func pawn_item(gd: GameData, db: WorldDB, c: Character, place_id: String,
 			leak_id = arm_manual_leak(gd, db, owner_sect_id, c.id, "", place_id, unit_id, iname, year, season, "pawn")
 	else:
 		var max_slots: int = max_showcase_slots_for_kind(gd, str(db.get_record("places", place_id).get("kind", "")))
-		unit_item["pavilion_source"] = "pawned"; unit_item["pawned_year"] = year; unit_item["pawned_from"] = place_id
+		unit_item["pavilion_source"] = "pawned"
+		unit_item["pawned_year"] = year
+		unit_item["pawned_from"] = place_id
 		if max_slots > 0 and showcase_items(db, place_id).size() < max_slots:
 			unit_item["showcase_year"] = year
 			db.set_owner(unit_item, showcase_owner(place_id))
-			dest_bucket = "showcase"; dest_place_id = place_id
+			dest_bucket = "showcase"
+			dest_place_id = place_id
 		else:
 			dest_place_id = place_id if max_slots > 0 else resolve_vault_destination(gd, db, place_id)
 			unit_item["vault_seq"] = _next_vault_seq_for(db, dest_place_id)
 			db.set_owner(unit_item, vault_owner(dest_place_id))
 			dest_bucket = "vault"
 
-	var sync_events: Array = Array(Talismans.sync_slotted_loadout(db, c, [unit_id]).get("events", [])) if str(unit_item.get("kind", "")) == "talisman" else []
+	var sync_events: Array = (
+		Array(Talismans.sync_slotted_loadout(db, c, [unit_id]).get("events", []))
+		if str(unit_item.get("kind", "")) == "talisman"
+		else []
+	)
 	return {
-		"ok": true, "reason": "", "code": "", "paid": paid,
-		"v_appraised": int(q.v_appraised), "offer_raw": int(q.offer_raw), "capped_offer": payout,
-		"capped": bool(q.is_capped), "shortfall": int(q.shortfall),
-		"item_id": unit_id, "source_item_id": item_id, "split": was_split,
-		"dest_bucket": dest_bucket, "dest_place_id": dest_place_id,
-		"forbidden_outside": is_forbidden_outside, "leak_armed": leak_id != "", "leak_id": leak_id,
-		"pawn_season_cap": int(q.pawn_season_cap), "pawn_paid_season": new_pawn_paid_season,
-		"sync_events": sync_events, "message": "Pawned %s at Vạn Bảo Lâu for %d linh thạch." % [iname, paid],
+		"ok": true,
+		"reason": "",
+		"code": "",
+		"paid": paid,
+		"v_appraised": int(q.v_appraised),
+		"offer_raw": int(q.offer_raw),
+		"capped_offer": payout,
+		"capped": bool(q.is_capped),
+		"shortfall": int(q.shortfall),
+		"item_id": unit_id,
+		"source_item_id": item_id,
+		"split": was_split,
+		"dest_bucket": dest_bucket,
+		"dest_place_id": dest_place_id,
+		"forbidden_outside": is_forbidden_outside,
+		"leak_armed": leak_id != "",
+		"leak_id": leak_id,
+		"pawn_season_cap": int(q.pawn_season_cap),
+		"pawn_paid_season": new_pawn_paid_season,
+		"sync_events": sync_events,
+		"message": "Pawned %s at Vạn Bảo Lâu for %d linh thạch." % [iname, paid],
 	}
 
 
@@ -473,7 +656,9 @@ static func _buy_fail(rsn: String, msg: String, extra: Dictionary = {}) -> Dicti
 ## Routes `100%` of payment to `"pool:<market_sect>"` via `MoneyLedger` (`gap == 0`), increments
 ## `turnover_player`, enforces `AC-TG-45` cargo cap atomically, and stamps `origin_market`
 ## (plus `market_bought: true` on `cong_phap`).
-static func buy_showcase(gd: GameData, db: WorldDB, c: Character, place_id: String, item_id: String, confirmed: Variant = true) -> Dictionary:
+static func buy_showcase(
+	gd: GameData, db: WorldDB, c: Character, place_id: String, item_id: String, confirmed: Variant = true
+) -> Dictionary:
 	var items: ItemFactory = _helper_items(gd)
 	var mkt: Market = _helper_market(gd, db, items)
 	var acc: Dictionary = mkt.market_access_check(place_id, c.sect_id)
@@ -487,11 +672,22 @@ static func buy_showcase(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
 	var price: int = _MarketAppraisal.showcase_buy_price(gd, item)
 	var iname: String = str(item.get("name", item_id))
-	var is_confirmed: bool = bool((confirmed as Dictionary).get("confirmed", (confirmed as Dictionary).get("confirm_showcase", true))) if confirmed is Dictionary else bool(confirmed)
+	var is_confirmed: bool = (
+		bool((confirmed as Dictionary).get("confirmed", (confirmed as Dictionary).get("confirm_showcase", true)))
+		if confirmed is Dictionary
+		else bool(confirmed)
+	)
 	if not is_confirmed:
-		return _buy_fail("showcase_confirm_required", "Confirm buying %s from Vạn Bảo Lâu Showcase for %d linh thạch?" % [iname, price], {
-			"needs_confirm": true, "v_appraised": v_app, "price": price, "pawn_offer_raw": _MarketAppraisal.pawn_offer_raw(gd, item),
-		})
+		return _buy_fail(
+			"showcase_confirm_required",
+			"Confirm buying %s from Vạn Bảo Lâu Showcase for %d linh thạch?" % [iname, price],
+			{
+				"needs_confirm": true,
+				"v_appraised": v_app,
+				"price": price,
+				"pawn_offer_raw": _MarketAppraisal.pawn_offer_raw(gd, item),
+			}
+		)
 	var add_w: int = Market.item_weight_unit(gd, item)
 	if add_w > 0 and Market.cargo_weight(gd, db, c.id) + add_w > Market.cargo_capacity(gd, db, c.id):
 		return _buy_fail("cargo_full", "Not enough carry capacity for %s." % iname)
@@ -504,7 +700,9 @@ static func buy_showcase(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 			return _buy_fail("no_regional_market", "No regional Pavilion Desk operates here.")
 		origin_mid = WorldEconomy.market_id(sect_id)
 		var m_rec: Dictionary = db.get_record(WorldEconomy.TABLE, origin_mid)
-		var moved: int = int(MoneyLedger.new(db, c).transfer(MoneyLedger.PLAYER, "pool:%s" % sect_id, float(price), "showcase_buy"))
+		var moved: int = int(
+			MoneyLedger.new(db, c).transfer(MoneyLedger.PLAYER, "pool:%s" % sect_id, float(price), "showcase_buy")
+		)
 		if moved < price:
 			return _buy_fail("insufficient_stones", "Could not settle %d linh thạch." % price)
 		m_rec["turnover_player"] = float(m_rec.get("turnover_player", 0.0)) + float(moved)
@@ -523,8 +721,13 @@ static func buy_showcase(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 		item.erase("id")
 		bought_id = mkt.add_or_merge(c, item)
 	return {
-		"ok": true, "reason": "", "code": "", "item_id": bought_id, "price": price,
-		"v_appraised": v_app, "origin_market": origin_mid,
+		"ok": true,
+		"reason": "",
+		"code": "",
+		"item_id": bought_id,
+		"price": price,
+		"v_appraised": v_app,
+		"origin_market": origin_mid,
 		"message": "Bought %s from Vạn Bảo Lâu Showcase for %d linh thạch." % [iname, price],
 	}
 
@@ -557,7 +760,9 @@ static func expire_showcase_and_vault(db: WorldDB, place_id: String, year: int, 
 ##   into open slots up to the rolled target slot count, and fills remaining open slots with bounded
 ##   auto-curated curiosities (`0` `grade >= 3`, `0` unique/named, `0` `max_uses` pills, `0` `T2 g <= 1` junk).
 ## Returns the current Showcase item array at [param place_id].
-static func refresh_showcase(gd: GameData, db: WorldDB, place_id: String, year: int, game_seed: int, force: bool = false) -> Array:
+static func refresh_showcase(
+	gd: GameData, db: WorldDB, place_id: String, year: int, game_seed: int, force: bool = false
+) -> Array:
 	if gd == null or db == null or place_id == "":
 		return []
 	var place: Dictionary = db.get_record("places", place_id)
@@ -580,7 +785,11 @@ static func refresh_showcase(gd: GameData, db: WorldDB, place_id: String, year: 
 	srng.seed = RngUtils.stable_hash("mkt_showcase:%d:%s:%d" % [game_seed, place_id, year])
 	var kind_slots: Dictionary = slots_map[pkind] as Dictionary
 	var counts: Array = Array(kind_slots.get("counts", []))
-	var target_slots: int = int(counts[clampi(_roll_weighted_index(srng, Array(kind_slots.get("weights", []))), 0, counts.size() - 1)]) if not counts.is_empty() else 0
+	var target_slots: int = (
+		int(counts[clampi(_roll_weighted_index(srng, Array(kind_slots.get("weights", []))), 0, counts.size() - 1)])
+		if not counts.is_empty()
+		else 0
+	)
 	var cur_count: int = showcase_items(db, place_id).size()
 	if cur_count < target_slots:
 		for vit in vault_items_fifo(db, place_id):
@@ -593,19 +802,28 @@ static func refresh_showcase(gd: GameData, db: WorldDB, place_id: String, year: 
 	if open_slots > 0:
 		var items: ItemFactory = _helper_items(gd)
 		var pools: Dictionary = _static_showcase_pools(gd, items)
-		var cat_weights_cfg: Dictionary = sc_cfg.get("category_weights", {}) as Dictionary if sc_cfg.get("category_weights", null) is Dictionary else {}
+		var cat_weights_cfg: Dictionary = (
+			sc_cfg.get("category_weights", {}) as Dictionary
+			if sc_cfg.get("category_weights", null) is Dictionary
+			else {}
+		)
 		var active_cats: Array[String] = []
 		var active_weights: Array = []
 		for cat in _CATEGORY_ORDER:
 			var w: float = float(cat_weights_cfg.get(cat, 0.0))
 			if w > 0.0 and _category_has_candidates(cat, pools):
-				active_cats.append(cat); active_weights.append(w)
+				active_cats.append(cat)
+				active_weights.append(w)
 		if not active_cats.is_empty():
 			for _i in open_slots:
-				var chosen_cat: String = active_cats[clampi(_roll_weighted_index(srng, active_weights), 0, active_cats.size() - 1)]
+				var chosen_cat: String = active_cats[clampi(
+					_roll_weighted_index(srng, active_weights), 0, active_cats.size() - 1
+				)]
 				var generated: Dictionary = _spawn_showcase_item(gd, items, srng, pkind, chosen_cat, sc_cfg, pools)
 				if not generated.is_empty():
-					generated["owner_id"] = owner_id; generated["pavilion_source"] = "auto"; generated["showcase_year"] = year
+					generated["owner_id"] = owner_id
+					generated["pavilion_source"] = "auto"
+					generated["showcase_year"] = year
 					db.add("items", generated)
 	place["showcase_year"] = year
 	return showcase_items(db, place_id)
@@ -613,10 +831,23 @@ static func refresh_showcase(gd: GameData, db: WorldDB, place_id: String, year: 
 
 # --- Sects F16 Forbidden Manual Leak Discovery ------------------------------------
 
+
 ## Arms a `sects.md` Rule 23a / Formula F16 seasonal leak discovery record in `WorldDB`
 ## after an outside-territory outbound transfer (Pawn, Barter, or Auction) of a `sect_owner_id != ""`
 ## forbidden manual. Persists automatically across Save/Load. Returns the new leak id.
-static func arm_manual_leak(gd: GameData, db: WorldDB, owner_sect_id: String, seller_id: String, holder_id: String, place_id: String, item_id: String, item_name: String, year: int, season: int = 0, channel: String = "pawn") -> String:
+static func arm_manual_leak(
+	gd: GameData,
+	db: WorldDB,
+	owner_sect_id: String,
+	seller_id: String,
+	holder_id: String,
+	place_id: String,
+	item_id: String,
+	item_name: String,
+	year: int,
+	season: int = 0,
+	channel: String = "pawn"
+) -> String:
 	if db == null or owner_sect_id == "" or seller_id == "":
 		return ""
 	var rec: Dictionary
@@ -629,13 +860,26 @@ static func arm_manual_leak(gd: GameData, db: WorldDB, owner_sect_id: String, se
 	rec["next_seq"] = seq
 	var lid: String = "leak_%d" % seq
 	var leaks: Array = rec.get("leaks", []) as Array if rec.get("leaks", null) is Array else []
-	leaks.append({
-		"id": lid, "owner_sect_id": owner_sect_id, "seller_id": seller_id, "holder_id": holder_id,
-		"place_id": place_id, "item_id": item_id, "item_name": item_name, "channel": channel,
-		"dist": _distance_to_sect_seat(db, place_id, owner_sect_id),
-		"seasons_remaining": maxi(1, int(leak_config(gd).get("trail_seasons", 20))),
-		"armed_year": year, "armed_season": season, "discovered": false,
-	})
+	(
+		leaks
+		. append(
+			{
+				"id": lid,
+				"owner_sect_id": owner_sect_id,
+				"seller_id": seller_id,
+				"holder_id": holder_id,
+				"place_id": place_id,
+				"item_id": item_id,
+				"item_name": item_name,
+				"channel": channel,
+				"dist": _distance_to_sect_seat(db, place_id, owner_sect_id),
+				"seasons_remaining": maxi(1, int(leak_config(gd).get("trail_seasons", 20))),
+				"armed_year": year,
+				"armed_season": season,
+				"discovered": false,
+			}
+		)
+	)
 	rec["leaks"] = leaks
 	return lid
 
@@ -646,7 +890,11 @@ static func active_manual_leaks(db: WorldDB) -> Array:
 		return []
 	var out: Array = []
 	for lv in Array(db.get_record("world", LEAK_WORLD_RECORD).get("leaks", [])):
-		if lv is Dictionary and not bool((lv as Dictionary).get("discovered", false)) and int((lv as Dictionary).get("seasons_remaining", 0)) > 0:
+		if (
+			lv is Dictionary
+			and not bool((lv as Dictionary).get("discovered", false))
+			and int((lv as Dictionary).get("seasons_remaining", 0)) > 0
+		):
 			out.append((lv as Dictionary).duplicate(true))
 	return out
 
@@ -662,7 +910,10 @@ static func leak_discovery_chance(gd: GameData, db: WorldDB, leak: Dictionary) -
 		if srec.is_empty() or str(srec.get("status", "active")) != "active":
 			return 0.0
 		m_owner = float(srec.get("levels", {}).get("military", 0.0))
-	var df: float = maxf(float(lcfg.get("min_dist_factor", 0.1)), 1.0 - maxf(0.0, float(leak.get("dist", 0.0))) / maxf(1.0, float(lcfg.get("d_reach", 200.0))))
+	var df: float = maxf(
+		float(lcfg.get("min_dist_factor", 0.1)),
+		1.0 - maxf(0.0, float(leak.get("dist", 0.0))) / maxf(1.0, float(lcfg.get("d_reach", 200.0)))
+	)
 	return clampf(float(lcfg.get("p0", 0.15)) * (1.0 + float(lcfg.get("military_step", 0.1)) * m_owner) * df, 0.0, 1.0)
 
 
@@ -693,26 +944,52 @@ static func tick_manual_leaks(gd: GameData, db: WorldDB, year: int, season: int,
 		var lrng := RandomNumberGenerator.new()
 		lrng.seed = RngUtils.stable_hash("sect_leak:%d:%s:%d:%d" % [game_seed, str(ld.get("id", "")), year, season])
 		if RngUtils.chance(lrng, p):
-			ld["discovered"] = true; ld["discovered_year"] = year; ld["discovered_season"] = season
+			ld["discovered"] = true
+			ld["discovered_year"] = year
+			ld["discovered_season"] = season
 			var sid: String = str(ld.get("owner_sect_id", ""))
 			var seller_id: String = str(ld.get("seller_id", ""))
 			var holder_id: String = str(ld.get("holder_id", ""))
-			if sid != "" and seller_id != "": sm.change_standing(sid, seller_id, penalty)
-			if sid != "" and holder_id != "" and holder_id != seller_id: sm.change_standing(sid, holder_id, penalty)
+			if sid != "" and seller_id != "":
+				sm.change_standing(sid, seller_id, penalty)
+			if sid != "" and holder_id != "" and holder_id != seller_id:
+				sm.change_standing(sid, holder_id, penalty)
 			var sname: String = str(db.get_record("sects", sid).get("name", sid))
 			var iname: String = str(ld.get("item_name", ld.get("item_id", "")))
-			news.append(db.add("events", {
-				"year": year, "season": season, "kind": "manual_leak_discovered", "news": true,
-				"sect": sid, "seller": seller_id, "holder": holder_id,
-				"place": str(ld.get("place_id", "")), "item": str(ld.get("item_id", "")),
-				"text": "%s discovered the leak of its forbidden manual %s (standing %.0f)." % [sname, iname, penalty],
-				"text_key": "news.manual_leak_discovered",
-				"text_params": {"sect": sname, "manual": iname, "penalty": int(penalty)},
-			}))
+			(
+				news
+				. append(
+					(
+						db
+						. add(
+							"events",
+							{
+								"year": year,
+								"season": season,
+								"kind": "manual_leak_discovered",
+								"news": true,
+								"sect": sid,
+								"seller": seller_id,
+								"holder": holder_id,
+								"place": str(ld.get("place_id", "")),
+								"item": str(ld.get("item_id", "")),
+								"text":
+								(
+									"%s discovered the leak of its forbidden manual %s (standing %.0f)."
+									% [sname, iname, penalty]
+								),
+								"text_key": "news.manual_leak_discovered",
+								"text_params": {"sect": sname, "manual": iname, "penalty": int(penalty)},
+							}
+						)
+					)
+				)
+			)
 	return news
 
 
 # --- Internal Helpers -------------------------------------------------------------
+
 
 static func _is_destroyed(item: Dictionary) -> bool:
 	if item.is_empty() or not item.has("destroyed_year"):
@@ -775,7 +1052,11 @@ static func _static_showcase_pools(gd: GameData, items: ItemFactory) -> Dictiona
 		for n_v in Array(gd.file("items_named").get("named", [])):
 			if n_v is Dictionary:
 				var nid: String = str((n_v as Dictionary).get("id", ""))
-				if nid != "" and int((n_v as Dictionary).get("grade", -1)) == bp_grade and items.is_craftable_named(nid):
+				if (
+					nid != ""
+					and int((n_v as Dictionary).get("grade", -1)) == bp_grade
+					and items.is_craftable_named(nid)
+				):
 					bp_pool.append(nid)
 		bp_pool.sort()
 	var dm_pool: Array[String] = []
@@ -794,10 +1075,19 @@ static func _static_showcase_pools(gd: GameData, items: ItemFactory) -> Dictiona
 				continue
 			var td: Dictionary = t_v as Dictionary
 			var tid: String = str(td.get("id", ""))
-			if tid == "" or tid == "pha_canh" or bool(td.get("is_phu_bao", false)) \
-					or not bool(td.get("market_shelved", true)) or not bool(td.get("requires_pattern", false)):
+			if (
+				tid == ""
+				or tid == "pha_canh"
+				or bool(td.get("is_phu_bao", false))
+				or not bool(td.get("market_shelved", true))
+				or not bool(td.get("requires_pattern", false))
+			):
 				continue
-			var t_hint: int = clampi(int(td.get("fixed_tier", 1)), 0, 4) if (str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null) else 1
+			var t_hint: int = (
+				clampi(int(td.get("fixed_tier", 1)), 0, 4)
+				if (str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null)
+				else 1
+			)
 			if clampi(t_hint + 1, 2, 5) == pat_rarity:
 				pat_pool.append({"id": tid, "tier_hint": t_hint, "is_pb": false})
 		var pb_rarities: Array = Array(t_file.get("phu_bao_pattern_rarities", [4, 5, 6]))
@@ -806,7 +1096,9 @@ static func _static_showcase_pools(gd: GameData, items: ItemFactory) -> Dictiona
 				pat_pool.append({"id": "phu_bao_t%d" % (2 + pi), "tier_hint": 2 + pi, "is_pb": true})
 		pat_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
 	var pools := {
-		"artifact_blueprint": bp_pool, "diagram_manual": dm_pool, "talisman_pattern": pat_pool,
+		"artifact_blueprint": bp_pool,
+		"diagram_manual": dm_pool,
+		"talisman_pattern": pat_pool,
 		"beast_egg": _sorted_dict_keys(gd, "creatures_linh_thu", "beast_families"),
 		"insect_brood": _sorted_dict_keys(gd, "creatures_linh_trung", "species"),
 	}
@@ -818,36 +1110,65 @@ static func _category_has_candidates(cat: String, pools: Dictionary) -> bool:
 	return cat == "artifact" or cat == "storage" or (pools.has(cat) and not Array(pools[cat]).is_empty())
 
 
-static func _spawn_showcase_item(_gd: GameData, items: ItemFactory, srng: RandomNumberGenerator, place_kind: String, category: String, sc_cfg: Dictionary, pools: Dictionary) -> Dictionary:
+static func _spawn_showcase_item(
+	_gd: GameData,
+	items: ItemFactory,
+	srng: RandomNumberGenerator,
+	place_kind: String,
+	category: String,
+	sc_cfg: Dictionary,
+	pools: Dictionary
+) -> Dictionary:
 	var pool: Array = Array(pools.get(category, []))
 	match category:
 		"artifact":
-			var atw_all: Dictionary = sc_cfg.get("artifact_tier_weights", {}) as Dictionary if sc_cfg.get("artifact_tier_weights", null) is Dictionary else {}
+			var atw_all: Dictionary = (
+				sc_cfg.get("artifact_tier_weights", {}) as Dictionary
+				if sc_cfg.get("artifact_tier_weights", null) is Dictionary
+				else {}
+			)
 			var atw_kind: Dictionary = atw_all.get(place_kind, atw_all.get("city", {"2": 80, "3": 20})) as Dictionary
 			var tiers: Array[int] = []
 			var t_weights: Array = []
 			var tkeys: Array = atw_kind.keys()
 			tkeys.sort()
 			for tk in tkeys:
-				var ti: int = int(str(tk)); var tw: float = float(atw_kind[tk])
+				var ti: int = int(str(tk))
+				var tw: float = float(atw_kind[tk])
 				if ti >= 2 and tw > 0.0:
-					tiers.append(ti); t_weights.append(tw)
-			var rolled_tier: int = tiers[clampi(_roll_weighted_index(srng, t_weights), 0, tiers.size() - 1)] if not tiers.is_empty() else 2
+					tiers.append(ti)
+					t_weights.append(tw)
+			var rolled_tier: int = (
+				tiers[clampi(_roll_weighted_index(srng, t_weights), 0, tiers.size() - 1)] if not tiers.is_empty() else 2
+			)
 			return items.artifact(srng, rolled_tier, clampi(int(sc_cfg.get("artifact_grade", 2)), 2, 2))
 		"artifact_blueprint":
 			return {} if pool.is_empty() else items.artifact_blueprint(str(RngUtils.pick(srng, pool)), 1)
 		"diagram_manual":
 			return {} if pool.is_empty() else items.diagram_manual(str(RngUtils.pick(srng, pool)))
 		"talisman_pattern":
-			if pool.is_empty(): return {}
+			if pool.is_empty():
+				return {}
 			var pick_p: Dictionary = RngUtils.pick(srng, pool) as Dictionary
 			return items.talisman_pattern(str(pick_p.id), int(pick_p.tier_hint), bool(pick_p.is_pb))
 		"storage":
 			return items.storage(clampi(int(sc_cfg.get("storage_rarity", 3)), 3, 6))
 		"beast_egg":
-			return {} if pool.is_empty() else items.beast_egg(str(RngUtils.pick(srng, pool)), clampi(int(sc_cfg.get("beast_egg_rarity", 3)), 3, 5))
+			return (
+				{}
+				if pool.is_empty()
+				else items.beast_egg(
+					str(RngUtils.pick(srng, pool)), clampi(int(sc_cfg.get("beast_egg_rarity", 3)), 3, 5)
+				)
+			)
 		"insect_brood":
-			return {} if pool.is_empty() else items.insect_brood(str(RngUtils.pick(srng, pool)), clampi(int(sc_cfg.get("insect_brood_tier", 1)), 1, 4))
+			return (
+				{}
+				if pool.is_empty()
+				else items.insect_brood(
+					str(RngUtils.pick(srng, pool)), clampi(int(sc_cfg.get("insect_brood_tier", 1)), 1, 4)
+				)
+			)
 	return {}
 
 
@@ -873,7 +1194,10 @@ static func _pick_best_vault_place_in_market(_gd: GameData, db: WorldDB, m: Dict
 					candidates.append(p_rec)
 	if candidates.is_empty():
 		for p in db.all("places"):
-			if bool(p.get("market", false)) and WorldEconomy.market_of_region(db, db.get_record("regions", str(p.get("region_id", "")))) == mid:
+			if (
+				bool(p.get("market", false))
+				and WorldEconomy.market_of_region(db, db.get_record("regions", str(p.get("region_id", "")))) == mid
+			):
 				candidates.append(p)
 	var best_id: String = ""
 	var best_rank: int = -1
@@ -890,9 +1214,23 @@ static func _pick_best_vault_place_in_market(_gd: GameData, db: WorldDB, m: Dict
 			var dx: float = float((tile_v as Array)[0]) - hx
 			var dy: float = float((tile_v as Array)[1]) - hy
 			dist_sq = dx * dx + dy * dy
-		if best_id == "" or rk > best_rank or (rk == best_rank and (dist_sq < best_dist_sq - 1e-9 \
-				or (((is_inf(dist_sq) and is_inf(best_dist_sq)) or absf(dist_sq - best_dist_sq) <= 1e-9) and pid < best_id))):
-			best_id = pid; best_rank = rk; best_dist_sq = dist_sq
+		if (
+			best_id == ""
+			or rk > best_rank
+			or (
+				rk == best_rank
+				and (
+					dist_sq < best_dist_sq - 1e-9
+					or (
+						((is_inf(dist_sq) and is_inf(best_dist_sq)) or absf(dist_sq - best_dist_sq) <= 1e-9)
+						and pid < best_id
+					)
+				)
+			)
+		):
+			best_id = pid
+			best_rank = rk
+			best_dist_sq = dist_sq
 	return best_id
 
 
@@ -907,15 +1245,35 @@ static func _distance_to_sect_seat(db: WorldDB, place_id: String, sect_id: Strin
 	return 0.0
 
 
-static func _pb_res(ok: bool, reason: String, branch: int, v_pb: int, slip_eff: float = 1.0, offer_raw: int = 0, capped: int = 0, pool_avail: int = 0, is_capped: bool = false, shortfall: int = 0) -> Dictionary:
+static func _pb_res(
+	ok: bool,
+	reason: String,
+	branch: int,
+	v_pb: int,
+	slip_eff: float = 1.0,
+	offer_raw: int = 0,
+	capped: int = 0,
+	pool_avail: int = 0,
+	is_capped: bool = false,
+	shortfall: int = 0
+) -> Dictionary:
 	return {
-		"ok": ok, "reason": reason, "branch": branch, "value_of": v_pb, "slip_eff": slip_eff,
-		"offer_raw": offer_raw, "capped_offer": capped, "pool_avail": pool_avail,
-		"is_capped": is_capped, "shortfall": shortfall,
+		"ok": ok,
+		"reason": reason,
+		"branch": branch,
+		"value_of": v_pb,
+		"slip_eff": slip_eff,
+		"offer_raw": offer_raw,
+		"capped_offer": capped,
+		"pool_avail": pool_avail,
+		"is_capped": is_capped,
+		"shortfall": shortfall,
 	}
 
 
-static func _pure_phu_bao_quote(gd: GameData, db: WorldDB, c: Character, mkt: Market, items: ItemFactory, item: Dictionary, place_id: String) -> Dictionary:
+static func _pure_phu_bao_quote(
+	gd: GameData, db: WorldDB, c: Character, mkt: Market, items: ItemFactory, item: Dictionary, place_id: String
+) -> Dictionary:
 	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
 	var ratio: float = float(cfg.get("shop", {}).get("phu_bao_collector_ratio", cfg.get("shop", {}).get("sr_fin", 0.6)))
 	if int(item.get("charges", 0)) <= 0:
@@ -951,10 +1309,23 @@ static func _pure_phu_bao_quote(gd: GameData, db: WorldDB, c: Character, mkt: Ma
 			if not pr.is_empty() and (bool(pr.get("market", false)) or w_map.has(pk_r)):
 				tot_w += float(w_map.get(pk_r, 1.0))
 		var q_sold: float = float(m.get("player", {}).get("sold_at", {}).get(eff_pid, {}).get("talisman4", 0.0))
-		slip_eff = EconomyRules.slip_read_only(cfg, "talisman", q_sold, maxf(1.0, d_t4 * w_p / maxf(1.0, tot_w if tot_w > 0.0 else w_p)))
+		slip_eff = EconomyRules.slip_read_only(
+			cfg, "talisman", q_sold, maxf(1.0, d_t4 * w_p / maxf(1.0, tot_w if tot_w > 0.0 else w_p))
+		)
 	var offer_raw: int = maxi(1, int(floor(float(v_pb) * ratio * slip_eff)))
 	var pool_avail: int = int(floorf(peek_pool_balance(db, "pool:%s" % sect_id)))
 	if pool_avail < 1:
 		return _pb_res(false, "pool_empty", 3, v_pb, slip_eff, offer_raw, 0, 0, true, offer_raw)
 	var capped_offer: int = mini(pool_avail, offer_raw)
-	return _pb_res(true, "", 3, v_pb, slip_eff, offer_raw, capped_offer, pool_avail, capped_offer < offer_raw, maxi(0, offer_raw - capped_offer))
+	return _pb_res(
+		true,
+		"",
+		3,
+		v_pb,
+		slip_eff,
+		offer_raw,
+		capped_offer,
+		pool_avail,
+		capped_offer < offer_raw,
+		maxi(0, offer_raw - capped_offer)
+	)

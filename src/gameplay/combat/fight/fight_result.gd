@@ -31,11 +31,16 @@ var life_costs: Dictionary = {"A": 0.0, "B": 0.0}
 ## Track C R30 (Ngọc Đạo store_seen_art): last foe art id observed firing per side (keys "A" and "B").
 var last_seen_foe_art_id: Dictionary = {"A": "", "B": ""}
 
+
 ## The sim's win code: "A", "B", "draw" (both down) or "time" (the limit).
 func win_code() -> String:
-	if timed_out: return "time"
-	if ending == Ending.FLIGHT: return "flight"
+	if timed_out:
+		return "time"
+	if ending == Ending.FLIGHT:
+		return "flight"
 	match winner:
-		Winner.A: return "A"
-		Winner.B: return "B"
+		Winner.A:
+			return "A"
+		Winner.B:
+			return "B"
 	return "draw"

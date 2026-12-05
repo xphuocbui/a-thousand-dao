@@ -29,8 +29,8 @@ var _pending_pool: String = ""
 var _pending_sect_key: String = ""
 var _current_track: Dictionary = {}
 var _excluded_after_switch_id: String = ""
-var _pool_history: Dictionary = {}       # pool_id -> Array[String] of recent track IDs
-var _disabled_pools: Dictionary = {}     # pool_id -> true
+var _pool_history: Dictionary = {}  # pool_id -> Array[String] of recent track IDs
+var _disabled_pools: Dictionary = {}  # pool_id -> true
 var _last_ctx: Dictionary = {}
 var _paused: bool = false
 var _fading_out: bool = false
@@ -244,7 +244,9 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 		_active_sect_key = ""
 		return {"pool": "", "action": "idle"}
 
-	var same_pool: bool = (target_pool == _active_pool) and (target_pool != "sect_theme" or sect_key == _active_sect_key)
+	var same_pool: bool = (
+		(target_pool == _active_pool) and (target_pool != "sect_theme" or sect_key == _active_sect_key)
+	)
 	if same_pool:
 		_pending_pool = ""
 		_pending_sect_key = ""
@@ -261,7 +263,8 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 	var remaining: float = _remaining_sec()
 
 	if not playing_now:
-		_pending_pool = ""; _pending_sect_key = ""
+		_pending_pool = ""
+		_pending_sect_key = ""
 		_switch_pool_state(target_pool, sect_key)
 		if not _paused:
 			_start_next_track(_active_pool, _active_sect_key)
@@ -278,12 +281,14 @@ func evaluate_context(ctx: Dictionary) -> Dictionary:
 func _ensure_nodes() -> void:
 	if _player == null:
 		_player = AudioStreamPlayer.new()
-		_player.name = "MusicPlayer"; _player.bus = &"Music"
+		_player.name = "MusicPlayer"
+		_player.bus = &"Music"
 		_player.finished.connect(_on_track_finished)
 		add_child(_player)
 	if _gap_timer == null:
 		_gap_timer = Timer.new()
-		_gap_timer.name = "MusicGapTimer"; _gap_timer.one_shot = true
+		_gap_timer.name = "MusicGapTimer"
+		_gap_timer.one_shot = true
 		_gap_timer.timeout.connect(_on_gap_timeout)
 		add_child(_gap_timer)
 

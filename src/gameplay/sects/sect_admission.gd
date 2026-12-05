@@ -18,7 +18,8 @@ const CORE_RANKS: Array[String] = ["noi_mon", "chan_truyen", "chap_su", "truong_
 
 
 ## Returns the "admission" config dictionary from sects_members.json.
-static func cfg(gd: GameData) -> Dictionary: return gd.file("sects_members").get("admission", {})
+static func cfg(gd: GameData) -> Dictionary:
+	return gd.file("sects_members").get("admission", {})
 
 
 ## Returns the canonical element and variant IDs of [param sect]'s lineage, in lineage order.
@@ -44,7 +45,8 @@ static func elements_of(gd: GameData, sect: Dictionary) -> Array:
 
 
 ## Returns true when [param sect] has no lineage elements (rule 20d: admits any root).
-static func is_no_lean(gd: GameData, sect: Dictionary) -> bool: return elements_of(gd, sect).is_empty()
+static func is_no_lean(gd: GameData, sect: Dictionary) -> bool:
+	return elements_of(gd, sect).is_empty()
 
 
 ## Returns the base element IDs of [param sect]'s lineage, preserving lineage order.
@@ -103,7 +105,9 @@ static func admits_outer(gd: GameData, sect: Dictionary, lc: LinhCan) -> bool:
 ## `b1 >= t`; for a convergence-variant lineage requires `b1 >= t` or `v1 >= var_min`; for other variant lineages
 ## requires `v1 >= var_min`. Also passes if [param lc] owns any variant in `accepted_variants_of` with
 ## `purity >= var_min`. Defaults `t` to `admit_core` when [param base_min] < 0.
-static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: float = -1.0, var_min: float = 1.0) -> bool:
+static func admits_core(
+	gd: GameData, sect: Dictionary, lc: LinhCan, base_min: float = -1.0, var_min: float = 1.0
+) -> bool:
 	if elements_of(gd, sect).is_empty():
 		return true
 	if lc == null:
@@ -119,7 +123,11 @@ static func admits_core(gd: GameData, sect: Dictionary, lc: LinhCan, base_min: f
 	else:
 		var v1: String = str(vars[0])
 		var has_v1: bool = lc.has(v1) and lc.purity(v1) >= var_min
-		passed = ((b1 != "" and owned_purity(lc, b1) >= t) or has_v1) if Array(c.get("convergence_variants", [])).has(v1) else has_v1
+		passed = (
+			((b1 != "" and owned_purity(lc, b1) >= t) or has_v1)
+			if Array(c.get("convergence_variants", [])).has(v1)
+			else has_v1
+		)
 	if passed:
 		return true
 	for av in accepted_variants_of(gd, sect):
@@ -215,7 +223,8 @@ static func candidate_q(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: 
 		if lc.has(vid):
 			var p: float = lc.purity(vid)
 			if not has_v or p > best_v:
-				best_v = p; has_v = true
+				best_v = p
+				has_v = true
 	if has_v:
 		return float(cfg(gd).get("variant_bonus", 100)) + best_v
 	var best_b: float = 0.0
@@ -227,7 +236,9 @@ static func candidate_q(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: 
 
 ## F21 candidate intake score: `kin_bonus * kin + home_bonus * home + q`, where `kin` applies only if [param sect]
 ## recruits by kin.
-static func candidate_score(gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: Dictionary, is_kin: bool, is_home: bool) -> float:
+static func candidate_score(
+	gd: GameData, sect: Dictionary, lc: LinhCan, thien_phu: Dictionary, is_kin: bool, is_home: bool
+) -> float:
 	var c: Dictionary = cfg(gd)
 	var total: float = candidate_q(gd, sect, lc, thien_phu)
 	if is_kin and recruit_kin(sect):
@@ -241,11 +252,21 @@ static func candidate_score(gd: GameData, sect: Dictionary, lc: LinhCan, thien_p
 ## members who pass `admits_outer`, ordered by descending `candidate_score` with ties broken by ascending `str(p.id)`.
 ## Optional [param home_fn] and [param kin_fn] are called as `(sect, person) -> bool`.
 ## Returns `{"admitted": {sect_id: [person...]}, "loose": [person...]}` partitioning [param pool].
-static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary, pool: Array, home_fn: Callable = Callable(), kin_fn: Callable = Callable()) -> Dictionary:
+static func fill_claims(
+	gd: GameData,
+	sects_in_order: Array,
+	claims: Dictionary,
+	pool: Array,
+	home_fn: Callable = Callable(),
+	kin_fn: Callable = Callable()
+) -> Dictionary:
 	var n: int = pool.size()
-	var pids: Array[String] = []; pids.resize(n)
-	var lcs: Array[LinhCan] = []; lcs.resize(n)
-	var tps: Array[Dictionary] = []; tps.resize(n)
+	var pids: Array[String] = []
+	pids.resize(n)
+	var lcs: Array[LinhCan] = []
+	lcs.resize(n)
+	var tps: Array[Dictionary] = []
+	tps.resize(n)
 	for i in n:
 		var p: Variant = pool[i]
 		pids[i] = _person_id(p)
@@ -259,7 +280,8 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 	var has_home: bool = home_fn.is_valid()
 	var has_kin: bool = kin_fn.is_valid()
 	var admitted := {}
-	var taken := PackedByteArray(); taken.resize(n)
+	var taken := PackedByteArray()
+	taken.resize(n)
 	for s in sects_in_order:
 		var sect: Dictionary = s
 		var sid: String = str(sect.get("id", sect.get("key", "")))
@@ -304,7 +326,8 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 						if vp > 0.0:
 							passed = true
 						if not has_v or vp > best_v:
-							best_v = vp; has_v = true
+							best_v = vp
+							has_v = true
 				var best_b: float = 0.0
 				for bs in bases:
 					if lc_i.has(bs):
@@ -316,10 +339,17 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 				if not passed:
 					continue
 				q = (var_bonus + best_v) if has_v else best_b
-			var sc: float = q + (kin_bonus if (rec_kin and has_kin and bool(kin_fn.call(sect, pool[i]))) else 0.0) + (home_bonus if (has_home and bool(home_fn.call(sect, pool[i]))) else 0.0)
+			var sc: float = (
+				q
+				+ (kin_bonus if (rec_kin and has_kin and bool(kin_fn.call(sect, pool[i]))) else 0.0)
+				+ (home_bonus if (has_home and bool(home_fn.call(sect, pool[i]))) else 0.0)
+			)
 			cands.append([i, sc, pids[i]])
 		if cands.size() > 1:
-			cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]) if float(a[1]) != float(b[1]) else str(a[2]) < str(b[2]))
+			cands.sort_custom(
+				func(a: Array, b: Array) -> bool:
+					return float(a[1]) > float(b[1]) if float(a[1]) != float(b[1]) else str(a[2]) < str(b[2])
+			)
 		for k in mini(want, cands.size()):
 			var idx: int = int(cands[k][0])
 			taken[idx] = 1

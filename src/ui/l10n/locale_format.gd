@@ -17,7 +17,8 @@ const _DEFAULT_PROFILE: Dictionary = {
 	"native_name": "English",
 	"sep_thou": ",",
 	"sep_dec": ".",
-	"short_tiers": [
+	"short_tiers":
+	[
 		{"min": 1000000, "div": 1000000, "decimals": 1, "suffix": "M"},
 		{"min": 100000, "div": 1000, "decimals": 0, "suffix": "k"},
 	],
@@ -125,6 +126,7 @@ func current_profile(locale_override: String = "") -> Dictionary:
 
 # --- Numbers ------------------------------------------------------------------
 
+
 ## Formats an integer with the active locale's thousands separator ([code]sep_thou[/code]).
 func format_int(n: int) -> String:
 	var p: Dictionary = _profile()
@@ -202,6 +204,7 @@ func format_short_number(x: float) -> String:
 
 # --- Spirit Stone Denomination (Market #20 Formula F5) -----------------------
 
+
 ## Lossless 100x spirit-stone decomposition (1 Cực = 100 Thượng = 10,000 Trung = 1,000,000 Hạ).
 ## Balances floor ([code]is_delta == false[/code]); signed deltas truncate toward zero
 ## ([code]is_delta == true[/code]). Presentation only — never mutates stored balances.
@@ -270,7 +273,12 @@ func decompose_lt(val: float, mode: String = "graded", is_delta: bool = false) -
 			if m == 0:
 				return "0 " + str(units[0])
 			var segs := PackedStringArray()
-			for entry in [[int(parts["cuc"]), 3, true], [int(parts["thuong"]), 2, false], [int(parts["trung"]), 1, false], [int(parts["ha"]), 0, false]]:
+			for entry in [
+				[int(parts["cuc"]), 3, true],
+				[int(parts["thuong"]), 2, false],
+				[int(parts["trung"]), 1, false],
+				[int(parts["ha"]), 0, false]
+			]:
 				var v: int = int(entry[0])
 				if v > 0:
 					segs.append("%s %s" % [format_int(v) if bool(entry[2]) else str(v), str(units[int(entry[1])])])
@@ -278,6 +286,7 @@ func decompose_lt(val: float, mode: String = "graded", is_delta: bool = false) -
 
 
 # --- Ordinals & Calendar ------------------------------------------------------
+
 
 ## Formats a rank ordinal using [code]locale_profiles[L].ordinal_mode[/code] with grouped thousands.
 ## Returns [code]"—"[/code] (U+2014) for any [param n] <= 0 across all locales.
@@ -306,7 +315,12 @@ func season_name(season_idx: int) -> String:
 
 ## Formats a Thiên Nguyên calendar date using [code]date_format[/code] / [code]date_compact_format[/code].
 func format_date(year: int, season_idx: int, compact: bool = false) -> String:
-	var tpl: String = str(_profile().get("date_compact_format" if compact else "date_format", "{year}, {season}" if compact else "Year {year}, {season}"))
+	var tpl: String = str(
+		_profile().get(
+			"date_compact_format" if compact else "date_format",
+			"{year}, {season}" if compact else "Year {year}, {season}"
+		)
+	)
 	return _replace_tokens_once(tpl, {"year": str(year), "season": season_name(season_idx)})
 
 
@@ -325,6 +339,7 @@ func lifespan_text(age: float, lifespan: float) -> String:
 
 
 # --- Breakdown Formatting (ADR-0013 OQ-2) ------------------------------------
+
 
 ## Formats one structured [code]Breakdown.to_dict().steps[/code] entry using locale-aware numbers
 ## without calling [code]Breakdown._fmt()[/code]. Preserves [code]lo[/code], [code]hi[/code],
@@ -376,7 +391,11 @@ func _format_step_core(step: Dictionary, is_pct: bool) -> Dictionary:
 		value_text = pct_text
 		var loc: Object = _get_loc()
 		if loc != null and loc.call("has_key", "ui.talisman.sealing_exhaustion_step"):
-			line_text = str(loc.call("t", "ui.talisman.sealing_exhaustion_step", {"pct": pct_text, "seasons": format_int(seasons_left)}))
+			line_text = str(
+				loc.call(
+					"t", "ui.talisman.sealing_exhaustion_step", {"pct": pct_text, "seasons": format_int(seasons_left)}
+				)
+			)
 		else:
 			resolved_label = _loc_t("ui.talisman.sealing_exhaustion", raw_lbl)
 			line_text = "%s (%s, %d)" % [resolved_label, pct_text, seasons_left]
@@ -408,7 +427,11 @@ func _format_step_core(step: Dictionary, is_pct: bool) -> Dictionary:
 				else:
 					pct_text = format_pct(val, 2 if (absf(val) > 0.0 and absf(val) < 0.05) else 1, true)
 					value_text = pct_text
-					line_text = ("%s (%s) → %s" % [resolved_label, pct_text, after_text]) if step.has("after") else ("%s: %s" % [resolved_label, pct_text])
+					line_text = (
+						("%s (%s) → %s" % [resolved_label, pct_text, after_text])
+						if step.has("after")
+						else ("%s: %s" % [resolved_label, pct_text])
+					)
 			"clamp":
 				if bound_kind.is_empty():
 					bound_kind = "range"
@@ -420,12 +443,20 @@ func _format_step_core(step: Dictionary, is_pct: bool) -> Dictionary:
 				value_text = after_text if is_pct else _format_compact_float(val)
 				line_text = "%s → %s" % [resolved_label, after_text]
 	var out: Dictionary = {
-		"op": op, "label": resolved_label, "value_text": value_text, "after_text": after_text,
-		"pct_text": pct_text, "bound_kind": bound_kind, "clamped_side": str(step.get("clamped_side", "")), "text": line_text,
+		"op": op,
+		"label": resolved_label,
+		"value_text": value_text,
+		"after_text": after_text,
+		"pct_text": pct_text,
+		"bound_kind": bound_kind,
+		"clamped_side": str(step.get("clamped_side", "")),
+		"text": line_text,
 	}
 	for bk in ["lo", "hi"]:
 		if step.has(bk):
-			out[bk + "_text"] = format_decimal(float(step[bk]) * 100.0, 1) if is_pct else _format_compact_float(float(step[bk]))
+			out[bk + "_text"] = (
+				format_decimal(float(step[bk]) * 100.0, 1) if is_pct else _format_compact_float(float(step[bk]))
+			)
 	return out
 
 
@@ -433,11 +464,14 @@ func _format_pct_clamp_label(step: Dictionary) -> String:
 	if step.has("lo") and step.has("hi"):
 		var lo_s: String = format_decimal(float(step["lo"]) * 100.0, 1)
 		var hi_s: String = format_decimal(float(step["hi"]) * 100.0, 1)
-		return _loc_t("ui.char.breakthrough.clamped_range", "Clamped [%s..%s%%]" % [lo_s, hi_s], {"lo": lo_s, "hi": hi_s})
+		return _loc_t(
+			"ui.char.breakthrough.clamped_range", "Clamped [%s..%s%%]" % [lo_s, hi_s], {"lo": lo_s, "hi": hi_s}
+		)
 	return _loc_t("ui.char.breakthrough.clamped", "Clamped")
 
 
 # --- Relocated GameData Display Helpers (ADR-0010 / ADR-0012 #1 OQ #4) -------
+
 
 ## Returns the localized display name of a modifier/talent stat key.
 func stat_name(stat_id: String) -> String:
@@ -488,7 +522,10 @@ func format_mod(stat_id: String, value: float) -> String:
 			return "%s %s" % [format_pct(value, dec, true), nm]
 		"years":
 			var sv: String = format_signed(value, dec)
-			var y_fb: String = "%s %s" % [_replace_tokens_once(str(_profile().get("years_left_format", "{years} y")), {"years": sv}), nm]
+			var y_fb: String = (
+				"%s %s"
+				% [_replace_tokens_once(str(_profile().get("years_left_format", "{years} y")), {"years": sv}), nm]
+			)
 			return _loc_t("fmt.mod.years", y_fb, {"value": sv, "stat": nm})
 	return "%s %s" % [format_signed(value, dec), nm]
 
@@ -601,6 +638,7 @@ func element_display(element_id: String, context: String = "tight_hud") -> Strin
 
 # --- Internal Helpers ---------------------------------------------------------
 
+
 func _effective_locale(locale_override: String = "") -> String:
 	var code: String = locale_override if not locale_override.is_empty() else _active_locale
 	if code == _PSEUDO_LOCALE:
@@ -634,7 +672,9 @@ func _group_dot_str(abs_str: String) -> String:
 	var dot_idx: int = abs_str.find(".")
 	if dot_idx < 0:
 		return _group_digits(abs_str, sep_thou)
-	return _group_digits(abs_str.substr(0, dot_idx), sep_thou) + str(p.get("sep_dec", ".")) + abs_str.substr(dot_idx + 1)
+	return (
+		_group_digits(abs_str.substr(0, dot_idx), sep_thou) + str(p.get("sep_dec", ".")) + abs_str.substr(dot_idx + 1)
+	)
 
 
 func _maybe_pseudo(s: String) -> String:

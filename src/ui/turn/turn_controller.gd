@@ -72,7 +72,6 @@ var fallback_note: String = ""
 ## Remaining season focus yield percentage (100 when untouched; lowered by timed NPC interactions per GDD Rule 4).
 var focus_yield_pct: int = 100
 
-
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
@@ -189,11 +188,19 @@ func reminder_tooltip() -> Dictionary:
 ## yield is below 50% (`time-and-turn.md` Rule 9 Group 3) or `pending_blocker().kind != "none"`.
 func can_do(focus_kind: String) -> Dictionary:
 	if resolving:
-		return {"ok": false, "code": "resolving", "reason": _t("ui.turn.season_resolving", {}, "The season is resolving.")}
+		return {
+			"ok": false, "code": "resolving", "reason": _t("ui.turn.season_resolving", {}, "The season is resolving.")
+		}
 	if multi_run_active:
-		return {"ok": false, "code": "multi_run_active", "reason": _t("ui.turn.multi_run_active", {}, "A multi-season action is running.")}
+		return {
+			"ok": false,
+			"code": "multi_run_active",
+			"reason": _t("ui.turn.multi_run_active", {}, "A multi-season action is running.")
+		}
 	if _session_is_life_over():
-		return {"ok": false, "code": "life_over", "reason": _t("ui.turn.life_ended_sentence", {}, "This life has ended.")}
+		return {
+			"ok": false, "code": "life_over", "reason": _t("ui.turn.life_ended_sentence", {}, "This life has ended.")
+		}
 	var blk: Dictionary = _session_pending_blocker()
 	var bkind: String = str(blk.get("kind", "none"))
 	if bkind != "" and bkind != "none":
@@ -207,7 +214,12 @@ func can_do(focus_kind: String) -> Dictionary:
 			return {
 				"ok": false,
 				"code": "focus_low",
-				"reason": _t("ui.turn.requires_50_pct_season", {"pct": eff_pct}, "Requires at least 50% of the season remaining (currently {pct}%)"),
+				"reason":
+				_t(
+					"ui.turn.requires_50_pct_season",
+					{"pct": eff_pct},
+					"Requires at least 50% of the season remaining (currently {pct}%)"
+				),
 			}
 	return {"ok": true, "code": "", "reason": ""}
 
@@ -267,20 +279,40 @@ func button_label() -> String:
 ## The focus as the selector shows it, including remaining yield when timed interactions taxed the season.
 func focus_label() -> String:
 	var base: String = _base_focus_label()
-	return _t("ui.turn.focus_with_yield", {"focus": base, "yield": focus_yield_note()}, "{focus} ({yield})") if focus_yield_pct < 100 else base
+	return (
+		_t("ui.turn.focus_with_yield", {"focus": base, "yield": focus_yield_note()}, "{focus} ({yield})")
+		if focus_yield_pct < 100
+		else base
+	)
 
 
 func _base_focus_label() -> String:
 	match focus:
-		FOCUS_TRAVEL: return _t("ui.turn.travel_to", {"place": destination_name}, "Travel to {place}")
-		FOCUS_EXPLORE: return _t("ui.turn.explore", {}, "Explore")
-		FOCUS_MISSION: return _t("ui.turn.mission", {}, "Mission")
+		FOCUS_TRAVEL:
+			return _t("ui.turn.travel_to", {"place": destination_name}, "Travel to {place}")
+		FOCUS_EXPLORE:
+			return _t("ui.turn.explore", {}, "Explore")
+		FOCUS_MISSION:
+			return _t("ui.turn.mission", {}, "Mission")
 		FOCUS_DRAW_TALISMAN:
-			var nm: String = draw_talisman_label if draw_talisman_label != "" else str(draw_talisman_params.get("template_id", _t("ui.common.talisman", {}, "Talisman")))
+			var nm: String = (
+				draw_talisman_label
+				if draw_talisman_label != ""
+				else str(draw_talisman_params.get("template_id", _t("ui.common.talisman", {}, "Talisman")))
+			)
 			return _t("ui.turn.draw_talisman", {"name": nm}, "Draw {name}")
-		FOCUS_CLOSED_DOOR: return _t("ui.turn.closed_door_years", {"years": closed_door_years}, "Closed door ({years}y)")
+		FOCUS_CLOSED_DOOR:
+			return _t("ui.turn.closed_door_years", {"years": closed_door_years}, "Closed door ({years}y)")
 		FOCUS_RETREAT_UNTIL_RIPE:
-			return _t("ui.turn.retreat_until_ripe_recipe", {"recipe": retreat_recipe_label}, "Retreat until ripe ({recipe})") if retreat_recipe_label != "" else _t("ui.turn.retreat_until_ripe", {}, "Retreat until ripe")
+			return (
+				_t(
+					"ui.turn.retreat_until_ripe_recipe",
+					{"recipe": retreat_recipe_label},
+					"Retreat until ripe ({recipe})"
+				)
+				if retreat_recipe_label != ""
+				else _t("ui.turn.retreat_until_ripe", {}, "Retreat until ripe")
+			)
 	return _t("ui.turn.cultivate", {}, "Cultivate")
 
 
@@ -301,7 +333,9 @@ func gate() -> Dictionary:
 		if chk[0]:
 			return {"ok": false, "blocker": chk[1], "reason": _t(chk[2], {}, chk[3])}
 	if _session_is_life_over():
-		return {"ok": false, "blocker": "life_over", "reason": _t("ui.turn.life_ended_sentence", {}, "This life has ended.")}
+		return {
+			"ok": false, "blocker": "life_over", "reason": _t("ui.turn.life_ended_sentence", {}, "This life has ended.")
+		}
 	var blk: Dictionary = _session_pending_blocker()
 	var bkind: String = str(blk.get("kind", "none"))
 	if bkind != "" and bkind != "none":
@@ -312,21 +346,37 @@ func gate() -> Dictionary:
 				"perk_pick": ["ui.turn.choose_perk_first", "Choose a Destiny Perk first."],
 				"mercy": ["ui.turn.mercy_decision_waiting", "A mercy decision is waiting for your answer."],
 			}
-			var fr: Array = FALLBACK_REASONS.get(bkind, ["ui.turn.event_waiting_answer", "An event is waiting for your answer."])
+			var fr: Array = FALLBACK_REASONS.get(
+				bkind, ["ui.turn.event_waiting_answer", "An event is waiting for your answer."]
+			)
 			breason = _t(fr[0], {}, fr[1])
 		return {"ok": false, "blocker": bkind, "reason": breason}
 	if check_focus_reason != "":
-		return {"ok": false, "blocker": "check_focus", "reason": _t("ui.turn.check_focus_reason", {"reason": check_focus_reason}, "Check focus: {reason}")}
+		return {
+			"ok": false,
+			"blocker": "check_focus",
+			"reason": _t("ui.turn.check_focus_reason", {"reason": check_focus_reason}, "Check focus: {reason}")
+		}
 	if checking_preview:
-		return {"ok": false, "blocker": "checking_preview", "reason": _t("ui.turn.checking_focus", {}, "Checking focus…")}
+		return {
+			"ok": false, "blocker": "checking_preview", "reason": _t("ui.turn.checking_focus", {}, "Checking focus…")
+		}
 	if focus == FOCUS_TRAVEL and destination_id == "":
-		return {"ok": false, "blocker": "can_do", "reason": _t("ui.turn.pick_destination", {}, "Pick a destination on the map.")}
+		return {
+			"ok": false,
+			"blocker": "can_do",
+			"reason": _t("ui.turn.pick_destination", {}, "Pick a destination on the map.")
+		}
 	if focus == FOCUS_DRAW_TALISMAN:
 		var dt_chk: Dictionary = can_do(FOCUS_DRAW_TALISMAN)
 		if not bool(dt_chk.ok):
 			return {"ok": false, "blocker": "can_do", "reason": str(dt_chk.reason)}
 		if str(draw_talisman_params.get("template_id", draw_talisman_params.get("talisman_id", ""))) == "":
-			return {"ok": false, "blocker": "can_do", "reason": _t("ui.turn.pick_talisman_design", {}, "Pick a talisman design first.")}
+			return {
+				"ok": false,
+				"blocker": "can_do",
+				"reason": _t("ui.turn.pick_talisman_design", {}, "Pick a talisman design first.")
+			}
 	if focus_can_do_reason != "":
 		return {"ok": false, "blocker": "can_do", "reason": focus_can_do_reason}
 	return {"ok": true, "blocker": "none", "reason": ""}
@@ -350,9 +400,17 @@ func _session_pending_blocker() -> Dictionary:
 		if raw is Dictionary:
 			return raw as Dictionary
 	if _session.has_pending_event():
-		return {"kind": "event", "title": "", "reason": _t("ui.turn.event_waiting_answer", {}, "An event is waiting for your answer.")}
+		return {
+			"kind": "event",
+			"title": "",
+			"reason": _t("ui.turn.event_waiting_answer", {}, "An event is waiting for your answer.")
+		}
 	if target.has_method(&"has_pending_mercy") and bool(target.call(&"has_pending_mercy")):
-		return {"kind": "mercy", "title": "", "reason": _t("ui.turn.mercy_decision_waiting", {}, "A mercy decision is waiting for your answer.")}
+		return {
+			"kind": "mercy",
+			"title": "",
+			"reason": _t("ui.turn.mercy_decision_waiting", {}, "A mercy decision is waiting for your answer.")
+		}
 	return {"kind": "none", "title": "", "reason": ""}
 
 
@@ -383,7 +441,7 @@ func end_turn() -> Dictionary:
 ## [param here_id] is the player's place after the turn (the screen reads it with GameQuery: the controller reads no
 ## session state of its own, ADR-0006 decision 4).
 func after_turn(result: Dictionary, here_id: String) -> void:
-	fallback_note = ""   # a note is shown for the turn that made it, not carried into the next one
+	fallback_note = ""  # a note is shown for the turn that made it, not carried into the next one
 	var ok: bool = bool(result.get("ok", false))
 	if ok:
 		focus_yield_pct = 100
@@ -393,16 +451,28 @@ func after_turn(result: Dictionary, here_id: String) -> void:
 		if not ok:
 			var label: String = _base_focus_label()
 			choose_cultivate()
-			fallback_note = _t("ui.turn.fallback_could_not_do", {"focus": label}, "{focus}: could not be done. Focus back to Cultivate.")
+			fallback_note = _t(
+				"ui.turn.fallback_could_not_do",
+				{"focus": label},
+				"{focus}: could not be done. Focus back to Cultivate."
+			)
 		return
 	var arrived: bool = here_id == destination_id
 	if arrived or not ok:
 		var old: String = destination_name
 		choose_cultivate()
 		if arrived:
-			fallback_note = _t("ui.turn.fallback_travel_arrived", {"place": old}, "Travel to {place}: you arrived. Focus back to Cultivate.")
+			fallback_note = _t(
+				"ui.turn.fallback_travel_arrived",
+				{"place": old},
+				"Travel to {place}: you arrived. Focus back to Cultivate."
+			)
 		else:
-			fallback_note = _t("ui.turn.fallback_travel_failed", {"place": old}, "Travel to {place}: the journey could not start. Focus back to Cultivate.")
+			fallback_note = _t(
+				"ui.turn.fallback_travel_failed",
+				{"place": old},
+				"Travel to {place}: the journey could not start. Focus back to Cultivate."
+			)
 
 
 static var _token_re: RegEx = null

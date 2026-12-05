@@ -27,19 +27,28 @@ const EFFECT_BG := Color("#DFCCA4")
 const EFFECT_BORDER := Color("#8B4326")
 const GRANT_BG := Color("#D6C59E")
 
+
 static func _t(key: String, params: Dictionary = {}, loc_override: Loc = null) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	return l.t(key, params)
 
+
 static func _slot_label(slot_raw: String, loc_override: Loc = null) -> String:
 	match slot_raw:
-		"weapon": return _t("ui.item_card.slot.weapon", {}, loc_override)
-		"armour": return _t("ui.item_card.slot.armour", {}, loc_override)
-		"ring": return _t("ui.item_card.slot.ring", {}, loc_override)
-		"necklace": return _t("ui.item_card.slot.necklace", {}, loc_override)
-		"extra": return _t("ui.item_card.slot.extra", {}, loc_override)
-		"unslotted": return _t("ui.item_card.slot.unslotted", {}, loc_override)
+		"weapon":
+			return _t("ui.item_card.slot.weapon", {}, loc_override)
+		"armour":
+			return _t("ui.item_card.slot.armour", {}, loc_override)
+		"ring":
+			return _t("ui.item_card.slot.ring", {}, loc_override)
+		"necklace":
+			return _t("ui.item_card.slot.necklace", {}, loc_override)
+		"extra":
+			return _t("ui.item_card.slot.extra", {}, loc_override)
+		"unslotted":
+			return _t("ui.item_card.slot.unslotted", {}, loc_override)
 	return slot_raw.capitalize()
+
 
 ## Builds the dark rosewood rarity-washed BG3 hero header banner: left column holds the
 ## rarity-coloured title ([code]TooltipTitle[/code]), subtitle, status flag pills, and large
@@ -93,7 +102,9 @@ static func build_header(
 	var icon_px: float = (56.0 if compact else 72.0) if resolved_tex != null else 0.0
 	var has_right_col: bool = resolved_tex != null or lock_pill != null
 	var right_w: float = maxf(icon_px, 64.0 if lock_pill != null else 0.0) if has_right_col else 0.0
-	var chrome_x: float = pad_x * 2.0 + (10.0 if double_trim else 4.0) + (right_w + float(gap) if has_right_col else 0.0)
+	var chrome_x: float = (
+		pad_x * 2.0 + (10.0 if double_trim else 4.0) + (right_w + float(gap) if has_right_col else 0.0)
+	)
 	var text_w: float = maxf(100.0, width - chrome_x) if width > 0.0 else 0.0
 	var hrow := _UI.hbox(content_parent, gap, "", true)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,7 +112,9 @@ static func build_header(
 	# Left column: Item Name -> Subtitle -> Status Flag Pills -> BG3 Hero Stat Callout
 	var col := _UI.vbox(hrow, 2 if compact else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := _UI.wlbl(null, str(hdr.get("name", "")), 15 if compact else 16, title_col, &"RowLabel", "TooltipTitle", true)
+	var title := _UI.wlbl(
+		null, str(hdr.get("name", "")), 15 if compact else 16, title_col, &"RowLabel", "TooltipTitle", true
+	)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if text_w > 0.0:
 		title.custom_minimum_size = Vector2(text_w, 0.0)
@@ -127,7 +140,12 @@ static func build_header(
 				has_natal_flag = true
 				break
 	if hdr_is_natal and not has_natal_flag:
-		flags.push_front({"label": _t("ui.item_card.natal_paused") if hdr_natal_paused else _t("ui.item_card.natal_active"), "tone": "natal_paused" if hdr_natal_paused else "natal_active"})
+		flags.push_front(
+			{
+				"label": _t("ui.item_card.natal_paused") if hdr_natal_paused else _t("ui.item_card.natal_active"),
+				"tone": "natal_paused" if hdr_natal_paused else "natal_active"
+			}
+		)
 	if not flags.is_empty():
 		var flow := _UI.hflow(null, 4, 3, "ItemCardFlags")
 		_UI.ctl(flow, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
@@ -154,7 +172,9 @@ static func build_header(
 			hbox.custom_minimum_size = Vector2(text_w, 0.0)
 			hbox.size.x = text_w
 		if is_jewellery_focus:
-			var jf := _make_label(_t("ui.item_card.jewellery_modifier_focus"), HERO_DETAIL_BONE, 11 if compact else 12, text_w, false)
+			var jf := _make_label(
+				_t("ui.item_card.jewellery_modifier_focus"), HERO_DETAIL_BONE, 11 if compact else 12, text_w, false
+			)
 			jf.name = "HeroFocusNote"
 			hbox.add_child(jf)
 		else:
@@ -189,13 +209,24 @@ static func build_header(
 	# Right column: optional LockBadge tucked above the 72x72 (56x56 compact) painted artwork frame
 	if has_right_col:
 		var right_col := _UI.vbox(hrow, 4, "ItemCardHeaderRight")
-		_UI.ctl(right_col, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
+		_UI.ctl(
+			right_col,
+			{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
 		if lock_pill != null:
 			_UI.ctl(lock_pill, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN})
 			right_col.add_child(lock_pill)
 		if resolved_tex != null:
 			var frame := _UI.panel(null, Illustrated.box(ICON_BG, rarity_col, 2, 2.0, 3), "ItemCardIconFrame")
-			_UI.ctl(frame, {"min": Vector2(icon_px, icon_px), "sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
+			_UI.ctl(
+				frame,
+				{
+					"min": Vector2(icon_px, icon_px),
+					"sfh": Control.SIZE_SHRINK_END,
+					"sfv": Control.SIZE_SHRINK_BEGIN,
+					"mf": Control.MOUSE_FILTER_IGNORE
+				}
+			)
 			var ic := TextureRect.new()
 			ic.name = "ItemCardIcon"
 			ic.texture = resolved_tex
@@ -209,6 +240,7 @@ static func build_header(
 				frame.set_meta(&"placeholder", true)
 			right_col.add_child(frame)
 	return outer
+
 
 ## Builds the pinned BG3 bottom metadata bar ([code]ItemCardFooter[/code]) showing slot fit /
 ## stack quantity on the left and formatted spirit-stone value in gilt on the right.
@@ -234,15 +266,31 @@ static func build_footer(card: Dictionary, width: float, compact: bool = false) 
 	outer.add_theme_stylebox_override(&"panel", sb)
 	var row := _UI.hbox(outer, 8, "", true)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_UI.ctl(_UI.wlbl(row, left_txt, 11 if compact else 12, SEPIA_MUTED, &"", "ItemCardFooterLeft", true), {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_UI.ctl(
+		_UI.wlbl(row, left_txt, 11 if compact else 12, SEPIA_MUTED, &"", "ItemCardFooterLeft", true),
+		{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
 	if right_txt != "":
-		var right_lbl := _UI.lbl(row, right_txt, 12 if compact else 13, Illustrated.GILT, false, &"RowLabel", "ItemCardFooterRight")
-		_UI.ctl(right_lbl, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		var right_lbl := _UI.lbl(
+			row, right_txt, 12 if compact else 13, Illustrated.GILT, false, &"RowLabel", "ItemCardFooterRight"
+		)
+		_UI.ctl(
+			right_lbl,
+			{
+				"halign": HORIZONTAL_ALIGNMENT_RIGHT,
+				"sfh": Control.SIZE_SHRINK_END,
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"mf": Control.MOUSE_FILTER_IGNORE
+			}
+		)
 	return outer
+
 
 ## Builds a standalone comparison strip for [param compare] (from [code]card.compare[/code]).
 ## Used directly by [InventoryWindow] above action buttons and by [method populate_body].
-static func build_compare(compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false) -> VBoxContainer:
+static func build_compare(
+	compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false
+) -> VBoxContainer:
 	var sec := _UI.vbox(null, 2 if compact else 3, "CompareSection", true)
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
@@ -251,7 +299,11 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 	var slot_raw: String = str(compare.get("against_slot", ""))
 	var slot_lbl: String = _slot_label(slot_raw) if slot_raw != "" else ""
 	var against_name: String = str(compare.get("against_name", ""))
-	var head_txt: String = _t("ui.item_card.vs_equipped_slot", {"slot": slot_lbl, "name": against_name}) if slot_lbl != "" else _t("ui.item_card.vs_equipped", {"name": against_name})
+	var head_txt: String = (
+		_t("ui.item_card.vs_equipped_slot", {"slot": slot_lbl, "name": against_name})
+		if slot_lbl != ""
+		else _t("ui.item_card.vs_equipped", {"name": against_name})
+	)
 	var hl := _make_label(head_txt, SEPIA_MUTED, 11 if compact else 12, width, false)
 	hl.name = "CompareHeader"
 	sec.add_child(hl)
@@ -288,6 +340,7 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 		_UI.ctl(item_lbl, {"fs": fs, "fc": col, "mf": Control.MOUSE_FILTER_IGNORE})
 		flow.add_child(item_lbl)
 	return sec
+
 
 ## Populates [param body_box] with the segmented PoE2-style card sections separated by
 ## crisp 2 px antique-brass dividers: Comparison (unless [param include_compare] is false),
@@ -363,7 +416,10 @@ static func populate_body(
 			var mtxt: String = str(md.get("text", ""))
 			var rtxt: String = str(md.get("range_text", ""))
 			if rtxt != "":
-				var bb: String = "[color=#1B3F7B]%s[/color]  [color=#6B5237][font_size=%d]%s[/font_size][/color]" % [_esc(mtxt), rfs, _esc(rtxt)]
+				var bb: String = (
+					"[color=#1B3F7B]%s[/color]  [color=#6B5237][font_size=%d]%s[/font_size][/color]"
+					% [_esc(mtxt), rfs, _esc(rtxt)]
+				)
 				var rl: RichTextLabel = _make_rich_line(bb, mfs, width)
 				rl.name = "ModifierLine"
 				msec.add_child(rl)
@@ -436,16 +492,20 @@ static func populate_body(
 			body_box.add_child(nsec)
 			sections += 1
 
+
 # --- Internal builders -------------------------------------------------------------------------
+
 
 static func _make_divider() -> ColorRect:
 	var div := _UI.rule(null, Color(Illustrated.BRASS_DIM, 0.62), 2.0, "SectionDivider")
 	return div
 
+
 static func _make_heading(text: String, col: Color, width: float) -> Label:
 	var h := _make_label(text, col, 11, width, true)
 	h.name = "SectionHeading"
 	return h
+
 
 static func _make_label(text: String, col: Color, font_size: int, width: float, bold: bool) -> Label:
 	var l := _UI.lbl(null, text)
@@ -459,7 +519,10 @@ static func _make_label(text: String, col: Color, font_size: int, width: float, 
 		l.size.x = width
 	return l
 
-static func _make_rich_line(bbcode: String, font_size: int, width: float, default_col: Color = Illustrated.INK) -> RichTextLabel:
+
+static func _make_rich_line(
+	bbcode: String, font_size: int, width: float, default_col: Color = Illustrated.INK
+) -> RichTextLabel:
 	var rtl := _UI.rtl(null, bbcode, default_col, font_size, "", true)
 	rtl.selection_enabled = false
 	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -472,6 +535,7 @@ static func _make_rich_line(bbcode: String, font_size: int, width: float, defaul
 		rtl.custom_minimum_size = Vector2(width, 0.0)
 		rtl.size.x = width
 	return rtl
+
 
 static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> PanelContainer:
 	var bg := Color("#2B1E15")
@@ -499,7 +563,7 @@ static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> 
 			border = Color("#5A9CE0")
 			fg = Color("#D0E8FF")
 		"natal_active":
-			bg = Color(0.043, 0.051, 0.063, 0.92)   # #0B0D10 Art Bible §7.6 (>14:1 contrast)
+			bg = Color(0.043, 0.051, 0.063, 0.92)  # #0B0D10 Art Bible §7.6 (>14:1 contrast)
 			border = Illustrated.BRASS
 			fg = Color("#F4F1E8")
 		"natal_paused":
@@ -524,6 +588,7 @@ static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> 
 			fg = Color("#CFC2AB")
 	return _make_pill(label_text.to_upper(), bg, border, fg, 11)
 
+
 ## Shared Phù Bảo charge pips row (`● ● ○` + `2/3` numeral) strictly for detail panes (`InventoryWindow` Selected pane,
 ## `CharacterWindow` CombatTab Guard & Phù Bảo Inspector, and tooltips) — NEVER used on 116×132 cards or 32–50 px Combat tiles.
 static func make_phu_bao_pips_row(charges: int, max_charges: int, compact: bool = false) -> HBoxContainer:
@@ -534,11 +599,28 @@ static func make_phu_bao_pips_row(charges: int, max_charges: int, compact: bool 
 	var pips_parts: PackedStringArray = PackedStringArray()
 	for i in cap:
 		pips_parts.append("●" if i < cur else "○")
-	var pips_lbl := _UI.lbl(row, " ".join(pips_parts), 14 if compact else 16, Illustrated.GILT if cur > 0 else CINNABAR_BAD, false, &"", "PhuBaoPipsGlyphs")
+	var pips_lbl := _UI.lbl(
+		row,
+		" ".join(pips_parts),
+		14 if compact else 16,
+		Illustrated.GILT if cur > 0 else CINNABAR_BAD,
+		false,
+		&"",
+		"PhuBaoPipsGlyphs"
+	)
 	pips_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var num_lbl := _UI.lbl(row, "%d/%d" % [cur, cap], 13 if compact else 15, Illustrated.INK if cur > 0 else CINNABAR_BAD, false, &"RowLabel", "PhuBaoPipsCount")
+	var num_lbl := _UI.lbl(
+		row,
+		"%d/%d" % [cur, cap],
+		13 if compact else 15,
+		Illustrated.INK if cur > 0 else CINNABAR_BAD,
+		false,
+		&"RowLabel",
+		"PhuBaoPipsCount"
+	)
 	num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row
+
 
 ## Exact cross-screen talisman role badge (never prints "used automatically"; design/ux/talisman-screen.md §5.7).
 static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}, loc_override: Loc = null) -> String:
@@ -582,11 +664,25 @@ static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}, loc
 		return _t("ui.item_card.role.unslotted_combat_tab", {}, loc_override)
 	return _t("ui.item_card.role.world_utility", {}, loc_override)
 
+
 ## Canonical Art Bible §7.6 top-left Bản Mệnh micro-badge plate (#0B0D10 85% alpha, 1 px #1E2227 border, #F4F1E8 text,
 ## >= 11 px font, occupying <= 30% of tile width). Shared by InventoryWindow, RefiningWindow, and CharacterWindow.
 static func make_natal_tile_badge(paused: bool, _compact: bool = false, loc_override: Loc = null) -> PanelContainer:
 	var plate := _UI.panel(null, null, "NatalBadgePlate")
-	_UI.ctl(plate, {"mf": Control.MOUSE_FILTER_IGNORE, "sfv": Control.SIZE_SHRINK_BEGIN, "sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.item_card.natal_a11y_paused", {}, loc_override) if paused else _t("ui.item_card.natal_a11y_active", {}, loc_override)})
+	_UI.ctl(
+		plate,
+		{
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"sfv": Control.SIZE_SHRINK_BEGIN,
+			"sfh": Control.SIZE_SHRINK_BEGIN,
+			"a11y":
+			(
+				_t("ui.item_card.natal_a11y_paused", {}, loc_override)
+				if paused
+				else _t("ui.item_card.natal_a11y_active", {}, loc_override)
+			)
+		}
+	)
 	plate.set_meta(&"natal_paused", paused)
 	var sb := _UI.sb(Color(0.043, 0.051, 0.063, 0.85), Color("#1E2227"), 1, 2, 3.0, 1.0)
 	plate.add_theme_stylebox_override(&"panel", sb)
@@ -594,13 +690,20 @@ static func make_natal_tile_badge(paused: bool, _compact: bool = false, loc_over
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return plate
 
+
 static func _make_pill(text: String, bg: Color, border: Color, fg: Color, font_size: int) -> PanelContainer:
 	return _UI.pill(text, bg, border, fg, font_size, 5.0, 1.0)
+
 
 static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> PanelContainer:
 	var gid: String = str(g.get("id", "")).strip_edges()
 	var gkind: String = str(g.get("kind", "art"))
-	var card := _UI.panel(null, Illustrated.recess(GRANT_BG, Color(Illustrated.SEPIA, 0.55), 1, 5.0 if compact else 6.0, 2), "ItemCardGrant_%s" % (gid if gid != "" else gkind), true)
+	var card := _UI.panel(
+		null,
+		Illustrated.recess(GRANT_BG, Color(Illustrated.SEPIA, 0.55), 1, 5.0 if compact else 6.0, 2),
+		"ItemCardGrant_%s" % (gid if gid != "" else gkind),
+		true
+	)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g_icon_path: String = str(g.get("icon", ""))
 	var g_tex: Texture2D = Illustrated.tex(g_icon_path) if g_icon_path != "" else null
@@ -611,7 +714,15 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 		var hrow := _UI.hbox(card, 6, "", true)
 		hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ifr := _UI.panel(hrow, Illustrated.box(ICON_BG, Illustrated.BRASS_DIM, 1, 1.0, 2), "GrantIconFrame")
-		_UI.ctl(ifr, {"min": Vector2(28.0, 28.0), "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
+		_UI.ctl(
+			ifr,
+			{
+				"min": Vector2(28.0, 28.0),
+				"sfh": Control.SIZE_SHRINK_BEGIN,
+				"sfv": Control.SIZE_SHRINK_BEGIN,
+				"mf": Control.MOUSE_FILTER_IGNORE
+			}
+		)
 		var ic := TextureRect.new()
 		ic.name = "GrantArtIcon"
 		ic.texture = g_tex
@@ -658,8 +769,14 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 		col.add_child(_make_label(rule_s, Illustrated.INK, 12 if compact else 13, text_w, false))
 	return card
 
+
 static func _make_effect_card(ef: Dictionary, inner_w: float, compact: bool) -> PanelContainer:
-	var card := _UI.panel(null, Illustrated.recess(EFFECT_BG, Color(EFFECT_BORDER, 0.65), 1, 5.0 if compact else 6.0, 2), "EffectCard", true)
+	var card := _UI.panel(
+		null,
+		Illustrated.recess(EFFECT_BG, Color(EFFECT_BORDER, 0.65), 1, 5.0 if compact else 6.0, 2),
+		"EffectCard",
+		true
+	)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := _UI.vbox(card, 2 if compact else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -671,9 +788,13 @@ static func _make_effect_card(ef: Dictionary, inner_w: float, compact: bool) -> 
 		col.add_child(_make_label(erule, Illustrated.INK, 12 if compact else 13, inner_w, false))
 	var ecloses: String = str(ef.get("closes", ""))
 	if ecloses != "":
-		var bb: String = "[b][color=#84191B]%s[/color][/b] [color=#84191B]%s[/color]" % [_esc(_t("ui.item_card.trade_off")), _esc(ecloses)]
+		var bb: String = (
+			"[b][color=#84191B]%s[/color][/b] [color=#84191B]%s[/color]"
+			% [_esc(_t("ui.item_card.trade_off")), _esc(ecloses)]
+		)
 		col.add_child(_make_rich_line(bb, 12, inner_w))
 	return card
+
 
 static func _make_set_section(set_info: Dictionary, width: float, compact: bool) -> VBoxContainer:
 	var sec := _UI.vbox(null, 3, "SetSection", true)
@@ -718,18 +839,35 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 			var text_col: Color = Illustrated.INK if active else Color(Illustrated.INK, 0.52)
 			var prefix: String = _t("ui.item_card.set_pieces", {"n": req_p})
 			if lines.size() == 1 and ef_name == "":
-				var bb := "[b][color=%s]%s[/color][/b] [color=%s]%s[/color]" % [_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(str(lines[0]))]
+				var bb := (
+					"[b][color=%s]%s[/color][/b] [color=%s]%s[/color]"
+					% [_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(str(lines[0]))]
+				)
 				bbox.add_child(_make_rich_line(bb, bfs, width))
 			elif lines.is_empty() and ef_name != "":
-				var ef_txt: String = _t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}) if ef_rule != "" else _t("ui.item_card.set_effect", {"name": ef_name})
-				var bb := "[b][color=%s]%s[/color][/b] [color=%s]%s[/color]" % [_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(ef_txt)]
+				var ef_txt: String = (
+					_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule})
+					if ef_rule != ""
+					else _t("ui.item_card.set_effect", {"name": ef_name})
+				)
+				var bb := (
+					"[b][color=%s]%s[/color][/b] [color=%s]%s[/color]"
+					% [_hex(prefix_col), _esc(prefix), _hex(text_col), _esc(ef_txt)]
+				)
 				bbox.add_child(_make_rich_line(bb, bfs, width))
 			else:
 				bbox.add_child(_make_label(prefix, prefix_col, bfs, width, active))
 				for ln in lines:
 					bbox.add_child(_make_label("  " + str(ln), text_col, bfs, width, false))
 				if ef_name != "":
-					var ef_txt: String = "  " + (_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}) if ef_rule != "" else _t("ui.item_card.set_effect", {"name": ef_name}))
+					var ef_txt: String = (
+						"  "
+						+ (
+							_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule})
+							if ef_rule != ""
+							else _t("ui.item_card.set_effect", {"name": ef_name})
+						)
+					)
 					bbox.add_child(_make_label(ef_txt, text_col, bfs, width, false))
 		sec.add_child(bbox)
 	var story: String = str(set_info.get("story", ""))
@@ -739,11 +877,14 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 		sec.add_child(sl)
 	return sec
 
+
 static func _esc(text: String) -> String:
 	return text.replace("[", "[lb]")
 
+
 static func _hex(c: Color) -> String:
 	return "#" + c.to_html(true)
+
 
 static func _fmt_num(v: float) -> String:
 	if absf(v - roundf(v)) <= 1e-4:

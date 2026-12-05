@@ -18,12 +18,17 @@ const ACTION_WORLD_PROFILE := "world_profile"
 
 const _RatingWorker := preload("res://src/gameplay/combat/ranking/rating_worker.gd")
 
+
 ## Decides startup mode from [param user_args] ([method OS.get_cmdline_user_args]) and [param env_worker]
 static func resolve_action(user_args: PackedStringArray, env_worker: String) -> String:
-	if user_args.has(RatingWorkerPool.WORKER_FLAG): return ACTION_WORKER
-	if env_worker == "1": return ACTION_ABORT_NESTED
-	if user_args.has(WORLD_PROFILE_FLAG): return ACTION_WORLD_PROFILE
+	if user_args.has(RatingWorkerPool.WORKER_FLAG):
+		return ACTION_WORKER
+	if env_worker == "1":
+		return ACTION_ABORT_NESTED
+	if user_args.has(WORLD_PROFILE_FLAG):
+		return ACTION_WORLD_PROFILE
 	return ACTION_GAME
+
 
 func _ready() -> void:
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
@@ -34,7 +39,12 @@ func _ready() -> void:
 		get_tree().quit(code)
 		return
 	if action == ACTION_ABORT_NESTED:
-		push_error("AppBootstrap: refused to boot %s while %s=1 without %s" % [MAIN_GAME_SCENE, RatingWorkerPool.WORKER_ENV_VAR, RatingWorkerPool.WORKER_FLAG])
+		push_error(
+			(
+				"AppBootstrap: refused to boot %s while %s=1 without %s"
+				% [MAIN_GAME_SCENE, RatingWorkerPool.WORKER_ENV_VAR, RatingWorkerPool.WORKER_FLAG]
+			)
+		)
 		get_tree().quit(EXIT_NESTED_WORKER)
 		return
 	if action == ACTION_WORLD_PROFILE:
@@ -47,6 +57,7 @@ func _ready() -> void:
 		get_tree().quit(code)
 		return
 	_launch_game.call_deferred()
+
 
 func _launch_game() -> void:
 	var err: int = get_tree().change_scene_to_file(MAIN_GAME_SCENE)

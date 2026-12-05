@@ -21,8 +21,21 @@ const ROAD_TRUNK := 2
 const ROAD_LANE := 3
 
 ## The qi layers' element tags (tools/design/map/land_qi.py): the five base elements are S layers, the variants V.
-const QI_TAGS := {"moc": "MO", "hoa": "HO", "tho": "TH", "kim": "KI", "thuy": "TY", "phong": "PH", "huyet": "HU",
-	"hu_khong": "HK", "loi": "LO", "am": "AM", "hon_don": "HD", "quang": "QU", "bang": "BA"}
+const QI_TAGS := {
+	"moc": "MO",
+	"hoa": "HO",
+	"tho": "TH",
+	"kim": "KI",
+	"thuy": "TY",
+	"phong": "PH",
+	"huyet": "HU",
+	"hu_khong": "HK",
+	"loi": "LO",
+	"am": "AM",
+	"hon_don": "HD",
+	"quang": "QU",
+	"bang": "BA"
+}
 ## Biome ids of the water parts (world_continent.json legend).
 const LAKE_ID := 17
 const SEA_ID := 18
@@ -79,11 +92,13 @@ func load_qi(path: String) -> bool:
 
 
 ## Whether the land-qi layers are loaded.
-func has_qi() -> bool: return _layers.has("DEN1")
+func has_qi() -> bool:
+	return _layers.has("DEN1")
 
 
 ## Returns the raw layer descriptor `{bytes, signed, data}` for [param tag], or `{}` when absent.
-func layer_info(tag: String) -> Dictionary: return _layers.get(tag, {}) as Dictionary
+func layer_info(tag: String) -> Dictionary:
+	return _layers.get(tag, {}) as Dictionary
 
 
 ## The qi of part [param k] (0-2, largest first) of tile ([param x], [param y]): {shares: {el: 0-100}, variants:
@@ -101,7 +116,12 @@ func part_qi(x: int, y: int, k: int) -> Dictionary:
 			var v: float = value("V%d%s" % [k + 1, QI_TAGS[e]], x, y) / 100.0
 			if v > 0.0:
 				variants[e] = v
-	return {"shares": shares, "variants": variants, "density": value("DEN%d" % (k + 1), x, y) / 1000.0, "danger": value("DAN%d" % (k + 1), x, y)}
+	return {
+		"shares": shares,
+		"variants": variants,
+		"density": value("DEN%d" % (k + 1), x, y) / 1000.0,
+		"danger": value("DAN%d" % (k + 1), x, y)
+	}
 
 
 ## Formula C tile_values: the tile's qi over its land parts, weighted by share (lake and sea parts are left out; a
@@ -170,7 +190,11 @@ func _parse_file(path: String) -> Dictionary:
 		if (nb != 1 and nb != 2) or raw_len != want_len:
 			errors.append("%s: layer %s has raw_len %d, wanted %d" % [path, tag, raw_len, want_len])
 			return {"ok": false}
-		var data: PackedByteArray = buf.slice(at, at + comp_len).decompress(raw_len, FileAccess.COMPRESSION_DEFLATE) if raw_len > 0 else PackedByteArray()
+		var data: PackedByteArray = (
+			buf.slice(at, at + comp_len).decompress(raw_len, FileAccess.COMPRESSION_DEFLATE)
+			if raw_len > 0
+			else PackedByteArray()
+		)
 		at += comp_len
 		if data.size() != raw_len:
 			errors.append("%s: layer %s has %d bytes, wanted %d" % [path, tag, data.size(), want_len])
@@ -221,18 +245,40 @@ func biome_mix(x: int, y: int) -> Array:
 
 
 ## The tile's main biome id (sea when sea covers half of it or more).
-func main_biome(x: int, y: int) -> int: return value("MAIN", x, y)
+func main_biome(x: int, y: int) -> int:
+	return value("MAIN", x, y)
+
+
 ## A biome's name (the legend's id; "" when unknown).
-func biome_name(id: int) -> String: return str(_biome_names.get(id, ""))
+func biome_name(id: int) -> String:
+	return str(_biome_names.get(id, ""))
+
+
 ## Elevation in metres (below 0 under the sea).
-func elevation_m(x: int, y: int) -> int: return value("ELEV", x, y)
+func elevation_m(x: int, y: int) -> int:
+	return value("ELEV", x, y)
+
+
 ## Annual mean temperature in degrees C.
-func temperature_c(x: int, y: int) -> float: return float(value("TEMP", x, y)) / 2.0 - 50.0
+func temperature_c(x: int, y: int) -> float:
+	return float(value("TEMP", x, y)) / 2.0 - 50.0
+
+
 ## Annual rainfall in mm.
-func rainfall_mm(x: int, y: int) -> int: return value("RAIN", x, y)
+func rainfall_mm(x: int, y: int) -> int:
+	return value("RAIN", x, y)
+
+
 ## The tile's feature bits (world_continent.json legend.feature_bits).
-func features(x: int, y: int) -> int: return value("FEAT", x, y)
+func features(x: int, y: int) -> int:
+	return value("FEAT", x, y)
+
+
 ## ROAD_NONE, ROAD_ROAD, ROAD_TRUNK or ROAD_LANE.
-func road(x: int, y: int) -> int: return value("ROAD", x, y)
+func road(x: int, y: int) -> int:
+	return value("ROAD", x, y)
+
+
 ## The tile's region id (0 for sea).
-func region(x: int, y: int) -> int: return value("REGN", x, y)
+func region(x: int, y: int) -> int:
+	return value("REGN", x, y)

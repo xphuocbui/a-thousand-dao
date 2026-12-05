@@ -15,8 +15,8 @@ var resource_name: String = ""
 ## The cultivation box's progress bar (null for other boxes).
 var bar: ProgressBar = null
 
-var _icon := Label.new()            # the glyph stand-in, shown until set_art gives the painted icon
-var _socket := TextureRect.new()    # the brass socket (art bible 7.13), holding the medallion icon
+var _icon := Label.new()  # the glyph stand-in, shown until set_art gives the painted icon
+var _socket := TextureRect.new()  # the brass socket (art bible 7.13), holding the medallion icon
 var _art := TextureRect.new()
 var _number := Label.new()
 var _change := Label.new()
@@ -32,7 +32,8 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	clip_contents = true
 	_W.ctl(self, {"fm": Control.FOCUS_ALL, "min": Vector2(width, 0)})
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_row.offset_left = 6; _row.offset_right = -6
+	_row.offset_left = 6
+	_row.offset_right = -6
 	_row.add_theme_constant_override("separation", 5)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
@@ -54,19 +55,36 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	var text_col := _W.vbox(_row, 1, "", true)
 	text_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_W.ctl(_number, {"sfh": Control.SIZE_EXPAND_FILL, "clip": true, "valign": VERTICAL_ALIGNMENT_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_W.ctl(
+		_number,
+		{
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"clip": true,
+			"valign": VERTICAL_ALIGNMENT_CENTER,
+			"mf": Control.MOUSE_FILTER_IGNORE
+		}
+	)
 	text_col.add_child(_number)
 	if with_bar:
 		bar = ProgressBar.new()
 		bar.show_percentage = false
 		_W.ctl(bar, {"min": Vector2(0, 5), "mf": Control.MOUSE_FILTER_IGNORE, "fm": Control.FOCUS_NONE})
 		var trough := _W.sb(Color(0.08, 0.05, 0.03, 0.9), Color(0.62, 0.48, 0.25, 0.85), 1)
-		trough.content_margin_top = 0; trough.content_margin_bottom = 0
+		trough.content_margin_top = 0
+		trough.content_margin_bottom = 0
 		bar.add_theme_stylebox_override(&"background", trough)
 		bar.add_theme_stylebox_override(&"fill", _W.sb(Color(0.85, 0.68, 0.35)))
 		text_col.add_child(bar)
 	_change.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_W.ctl(_change, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "valign": VERTICAL_ALIGNMENT_CENTER, "sfh": Control.SIZE_SHRINK_END, "mf": Control.MOUSE_FILTER_IGNORE})
+	_W.ctl(
+		_change,
+		{
+			"halign": HORIZONTAL_ALIGNMENT_RIGHT,
+			"valign": VERTICAL_ALIGNMENT_CENTER,
+			"sfh": Control.SIZE_SHRINK_END,
+			"mf": Control.MOUSE_FILTER_IGNORE
+		}
+	)
 	_row.add_child(_change)
 
 

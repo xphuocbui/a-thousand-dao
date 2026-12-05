@@ -29,12 +29,18 @@ const _PSEUDO_OPEN: String = "««"
 const _PSEUDO_CLOSE: String = "»»"
 const _PSEUDO_PAD_CYCLE: String = "ậệộựđ "
 const _PSEUDO_CHAR_MAP: Dictionary = {
-	"a": "ậ", "A": "Ậ",
-	"e": "ệ", "E": "Ệ",
-	"i": "ỉ", "I": "Ỉ",
-	"o": "ộ", "O": "Ộ",
-	"u": "ự", "U": "Ự",
-	"d": "đ", "D": "Đ",
+	"a": "ậ",
+	"A": "Ậ",
+	"e": "ệ",
+	"E": "Ệ",
+	"i": "ỉ",
+	"I": "Ỉ",
+	"o": "ộ",
+	"O": "Ộ",
+	"u": "ự",
+	"U": "Ự",
+	"d": "đ",
+	"D": "Đ",
 }
 
 ## Profile-driven locale formatting service bound to this [Loc] instance.
@@ -50,10 +56,10 @@ var _active_locale: String = "en"
 var _domain: TranslationDomain = null
 var _catalog_dir: String = DEFAULT_CATALOG_DIR
 var _overlay_root: String = DEFAULT_OVERLAY_ROOT
-var _catalogs: Dictionary = {}        # locale_code -> Translation
+var _catalogs: Dictionary = {}  # locale_code -> Translation
 var _attempted_catalogs: Dictionary = {}  # locale_code -> true
-var _overlay_cache: Dictionary = {}   # locale_code -> { domain -> records_dict }
-var _overlay_doc_cache: Dictionary = {} # locale_code -> { domain -> full_doc_dict }
+var _overlay_cache: Dictionary = {}  # locale_code -> { domain -> records_dict }
+var _overlay_doc_cache: Dictionary = {}  # locale_code -> { domain -> full_doc_dict }
 var _warned_missing: Dictionary = {}  # sentinel -> true
 var _token_re: RegEx = null
 var _pseudo_re: RegEx = null
@@ -65,7 +71,13 @@ static var _fallback_realm_ids: PackedStringArray = PackedStringArray()
 ## Pass an isolated [code]TranslationDomain.new()[/code] in unit tests for zero global
 ## [TranslationServer] pollution; omit [param domain] in gameplay UI to use the dedicated
 ## [code]&"game_ui"[/code] domain.
-func _init(l10n_cfg: Dictionary = {}, domain: TranslationDomain = null, catalog_dir: String = DEFAULT_CATALOG_DIR, overlay_root: String = DEFAULT_OVERLAY_ROOT, gd: GameData = null) -> void:
+func _init(
+	l10n_cfg: Dictionary = {},
+	domain: TranslationDomain = null,
+	catalog_dir: String = DEFAULT_CATALOG_DIR,
+	overlay_root: String = DEFAULT_OVERLAY_ROOT,
+	gd: GameData = null
+) -> void:
 	_gd = gd
 	_cfg = l10n_cfg
 	var raw_profiles: Variant = l10n_cfg.get("locale_profiles", {})
@@ -90,7 +102,12 @@ func _init(l10n_cfg: Dictionary = {}, domain: TranslationDomain = null, catalog_
 	_token_re = RegEx.new()
 	_token_re.compile("\\{([A-Za-z0-9_]+)\\}")
 	_pseudo_re = RegEx.new()
-	_pseudo_re.compile("(\\{[A-Za-z0-9_]+\\}|\\[\\[[^\\[\\]\\|\\n]+\\]\\]|\\[\\[[^\\[\\]\\|\\n]+\\||\\]\\]|\\[/?[A-Za-z][^\\[\\]\\n]*\\])")
+	(
+		_pseudo_re
+		. compile(
+			"(\\{[A-Za-z0-9_]+\\}|\\[\\[[^\\[\\]\\|\\n]+\\]\\]|\\[\\[[^\\[\\]\\|\\n]+\\||\\]\\]|\\[/?[A-Za-z][^\\[\\]\\n]*\\])"
+		)
+	)
 	_active_locale = _default_fallback
 	fmt = LocaleFormat.new(_cfg, self, gd)
 	fmt.set_locale(_active_locale)
@@ -135,7 +152,11 @@ func catalog_for(locale_code: String) -> Translation:
 func register_catalog(tr_res: Translation, locale_code: String = "") -> void:
 	if tr_res == null:
 		return
-	var code: String = locale_code if not locale_code.is_empty() else (tr_res.locale if not tr_res.locale.is_empty() else _default_fallback)
+	var code: String = (
+		locale_code
+		if not locale_code.is_empty()
+		else (tr_res.locale if not tr_res.locale.is_empty() else _default_fallback)
+	)
 	if tr_res.locale.is_empty():
 		tr_res.locale = code
 	if _catalogs.get(code) is Translation:
@@ -156,6 +177,7 @@ func is_strict_missing_markers() -> bool:
 
 
 const _MAX_CACHED_OVERLAY_LOCALES: int = 4
+
 
 ## Clears the lazy Tier-2 overlay caches (normally retained per locale across [method set_locale]
 ## switches to avoid re-parsing large JSON overlays such as [code]world_history.json[/code]).
@@ -199,7 +221,7 @@ func has_key(key: String, ctx: String = "") -> bool:
 	var backing: String = _backing_locale()
 	var k_sn := StringName(key)
 	var ctx_sn := StringName(ctx)
-	for code in ([backing] if backing == _default_fallback else [backing, _default_fallback]):
+	for code in [backing] if backing == _default_fallback else [backing, _default_fallback]:
 		var tr_cat: Translation = _catalogs.get(code) as Translation
 		if tr_cat != null and tr_cat.get_message(k_sn, ctx_sn) != &"":
 			return true
@@ -235,8 +257,10 @@ func _finalize_ui_tpl(tpl: String, params: Dictionary) -> String:
 ## 4. [code]Overlay[default_fallback][domain][record_id][field][/code]
 ## 5. [code]base_rec[field][/code] ONLY when [code]not strict_missing_markers[/code]
 ## 6. [code]"[MISSING:<domain>.<record_id>.<field>]"[/code]
-func resolve_data(domain: String, record_id: String, field: String, base_rec: Dictionary = {}, base_locale: String = "vi") -> String:
-	var is_pseudo: bool = (_active_locale == PSEUDO_LOCALE)
+func resolve_data(
+	domain: String, record_id: String, field: String, base_rec: Dictionary = {}, base_locale: String = "vi"
+) -> String:
+	var is_pseudo: bool = _active_locale == PSEUDO_LOCALE
 	var l_eff: String = "en" if is_pseudo else _active_locale
 	var hit: String = _lookup_overlay_field(l_eff, domain, record_id, field)
 	if hit.is_empty():
@@ -383,7 +407,7 @@ func dialogue_locale_opts(chronicle_param_resolver: Callable = Callable()) -> Di
 ## retained fallback strings cleanly with zero errors.
 func render_quest(quest_rec: Dictionary, resolver: Callable = Callable()) -> Dictionary:
 	var out: Dictionary = quest_rec.duplicate(true)
-	var is_pseudo: bool = (_active_locale == PSEUDO_LOCALE)
+	var is_pseudo: bool = _active_locale == PSEUDO_LOCALE
 	var backing: String = _backing_locale()
 	var plan_ref: Dictionary = out["plan"] as Dictionary if out.get("plan") is Dictionary else {}
 	var raw_offer_idx: Variant = out.get("offer_variant_idx", plan_ref.get("offer_variant_idx", 0))
@@ -419,7 +443,9 @@ func render_quest(quest_rec: Dictionary, resolver: Callable = Callable()) -> Dic
 	var ov_offers_v: Variant = tpl_ov.get("offer_text", [])
 	if ov_offers_v is Array and not (ov_offers_v as Array).is_empty():
 		var ov_offers: Array = ov_offers_v as Array
-		var of_rendered: String = _render_tpl(_non_empty_str(ov_offers[clampi(offer_idx, 0, ov_offers.size() - 1)]), subs, is_pseudo)
+		var of_rendered: String = _render_tpl(
+			_non_empty_str(ov_offers[clampi(offer_idx, 0, ov_offers.size() - 1)]), subs, is_pseudo
+		)
 		if not of_rendered.is_empty():
 			out["offer_text"] = [of_rendered] if out.get("offer_text") is Array else of_rendered
 			if not plan_ref.is_empty():
@@ -434,7 +460,13 @@ func render_quest(quest_rec: Dictionary, resolver: Callable = Callable()) -> Dic
 		if out.get("stage_1") is Dictionary and not (out["stage_1"] as Dictionary).is_empty():
 			_apply_single_quest_stage(out["stage_1"] as Dictionary, ov_stages, 0, subs, is_pseudo)
 		if out.get("current_stage") is Dictionary and not (out["current_stage"] as Dictionary).is_empty():
-			_apply_single_quest_stage(out["current_stage"] as Dictionary, ov_stages, clampi(int(out.get("stage", 1)) - 1, 0, ov_stages.size() - 1), subs, is_pseudo)
+			_apply_single_quest_stage(
+				out["current_stage"] as Dictionary,
+				ov_stages,
+				clampi(int(out.get("stage", 1)) - 1, 0, ov_stages.size() - 1),
+				subs,
+				is_pseudo
+			)
 	return out
 
 
@@ -455,7 +487,9 @@ func render_chronicle(event_rec: Dictionary, resolver: Callable = Callable()) ->
 	var text_key: String = str(event_rec.get("text_key", data_d.get("text_key", ""))).strip_edges()
 	if not text_key.is_empty():
 		var raw_params_v: Variant = event_rec.get("text_params", data_d.get("text_params", {}))
-		var params: Dictionary = _enrich_chronicle_params(raw_params_v as Dictionary if raw_params_v is Dictionary else {}, resolver)
+		var params: Dictionary = _enrich_chronicle_params(
+			raw_params_v as Dictionary if raw_params_v is Dictionary else {}, resolver
+		)
 		var tpl: String = _try_ui_template(text_key, "")
 		if tpl.is_empty():
 			var backing: String = _backing_locale()
@@ -487,6 +521,7 @@ func _lookup_world_gen_text(locale_code: String, text_key: String) -> String:
 
 
 # --- Internal Helpers ---------------------------------------------------------
+
 
 func _backing_locale() -> String:
 	return "en" if _active_locale == PSEUDO_LOCALE else _active_locale
@@ -523,7 +558,7 @@ func _try_ui_template(key: String, ctx: String) -> String:
 	var backing: String = _backing_locale()
 	var k_sn := StringName(key)
 	var ctx_sn := StringName(ctx)
-	for code in ([backing] if backing == _default_fallback else [backing, _default_fallback]):
+	for code in [backing] if backing == _default_fallback else [backing, _default_fallback]:
 		_ensure_catalog_loaded(code)
 		var tr_cat: Translation = _catalogs.get(code) as Translation
 		if tr_cat != null:
@@ -550,7 +585,7 @@ func _resolve_ui_plural_template(key: String, plural_key: String, n: Variant, ct
 	var pk_sn := StringName(plural_key)
 	var ctx_sn := StringName(ctx)
 	var backing_n: int = 1 if plural_index(backing, n) == 0 else 2
-	for code in ([backing] if backing == _default_fallback else [backing, _default_fallback]):
+	for code in [backing] if backing == _default_fallback else [backing, _default_fallback]:
 		_ensure_catalog_loaded(code)
 		var tr_cat: Translation = _catalogs.get(code) as Translation
 		if tr_cat != null:
@@ -661,7 +696,7 @@ func _realm_display_name(realm_idx: int) -> String:
 func _build_quest_subs(quest_rec: Dictionary, resolver: Callable) -> Dictionary:
 	var subs: Dictionary = {}
 	if quest_rec.get("params") is Dictionary:
-		for k in (quest_rec["params"] as Dictionary):
+		for k in quest_rec["params"] as Dictionary:
 			subs[str(k)] = (quest_rec["params"] as Dictionary)[k]
 	var offerer_nm: String = str(quest_rec.get("offerer_name", ""))
 	var place_nm: String = str(quest_rec.get("place_name", ""))
@@ -684,11 +719,13 @@ func _build_quest_subs(quest_rec: Dictionary, resolver: Callable) -> Dictionary:
 	if resolver.is_valid():
 		var resolved_v: Variant = resolver.call(quest_rec)
 		if resolved_v is Dictionary:
-			for k in (resolved_v as Dictionary):
+			for k in resolved_v as Dictionary:
 				var v_str: String = str((resolved_v as Dictionary)[k])
 				if not v_str.is_empty():
 					subs[str(k)] = v_str
-	var fallback_person: String = _lookup_overlay_field(_backing_locale(), "npc_dialogue_lines", "default_tokens", "target")
+	var fallback_person: String = _lookup_overlay_field(
+		_backing_locale(), "npc_dialogue_lines", "default_tokens", "target"
+	)
 	if fallback_person.is_empty():
 		fallback_person = "that person"
 	for req_slot in ["offerer", "place", "target_person", "target_place", "adversary", "sect"]:
@@ -706,7 +743,9 @@ func _apply_quest_stages(stages_arr: Array, ov_stages: Array, subs: Dictionary, 
 			_apply_single_quest_stage(stages_arr[i] as Dictionary, ov_stages, i, subs, is_pseudo)
 
 
-func _apply_single_quest_stage(st: Dictionary, ov_stages: Array, stage_idx: int, subs: Dictionary, is_pseudo: bool) -> void:
+func _apply_single_quest_stage(
+	st: Dictionary, ov_stages: Array, stage_idx: int, subs: Dictionary, is_pseudo: bool
+) -> void:
 	var raw_tv: Variant = st.get("text_variant_idx", 0)
 	var tv_idx: int = int(raw_tv) if (raw_tv is int or raw_tv is float) else 0
 	if st.has("text_variant_idx"):
@@ -720,7 +759,9 @@ func _apply_single_quest_stage(st: Dictionary, ov_stages: Array, stage_idx: int,
 	var ov_texts_v: Variant = ov_st.get("text", [])
 	if ov_texts_v is Array and not (ov_texts_v as Array).is_empty():
 		var ov_texts: Array = ov_texts_v as Array
-		var rendered_body: String = _render_tpl(_non_empty_str(ov_texts[clampi(tv_idx, 0, ov_texts.size() - 1)]), subs, is_pseudo)
+		var rendered_body: String = _render_tpl(
+			_non_empty_str(ov_texts[clampi(tv_idx, 0, ov_texts.size() - 1)]), subs, is_pseudo
+		)
 		if not rendered_body.is_empty():
 			st["text_rendered"] = rendered_body
 			if st.has("description"):
@@ -733,7 +774,18 @@ func _apply_single_quest_stage(st: Dictionary, ov_stages: Array, stage_idx: int,
 
 func _enrich_chronicle_params(raw_params: Dictionary, resolver: Callable) -> Dictionary:
 	var params: Dictionary = raw_params.duplicate(true)
-	for int_k in ["year", "season", "realm_index", "waves", "wave", "choice_index", "stage", "max_stages", "refinement", "continent_id"]:
+	for int_k in [
+		"year",
+		"season",
+		"realm_index",
+		"waves",
+		"wave",
+		"choice_index",
+		"stage",
+		"max_stages",
+		"refinement",
+		"continent_id"
+	]:
 		if params.has(int_k) and (params[int_k] is int or params[int_k] is float):
 			params[int_k] = int(params[int_k])
 	if not str(params.get("kind", "")).is_empty():

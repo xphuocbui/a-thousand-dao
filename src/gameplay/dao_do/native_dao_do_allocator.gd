@@ -12,9 +12,11 @@ static var _core: RefCounted = null
 static var _graph_cache: Dictionary = {}
 static var _config_cache: Dictionary = {}
 
+
 ## Returns true when the native [code]DaoDoAllocator[/code] GDExtension class is registered in [ClassDB].
 static func is_available() -> bool:
 	return ClassDB.class_exists(&"DaoDoAllocator")
+
 
 ## Lazily instantiates and returns the shared [code]DaoDoAllocator[/code] handle, or [code]null[/code] if unavailable.
 static func get_allocator() -> RefCounted:
@@ -27,10 +29,12 @@ static func get_allocator() -> RefCounted:
 		_mutex.unlock()
 		return null
 	var inst: Object = ClassDB.instantiate(&"DaoDoAllocator")
-	if inst is RefCounted: _core = inst as RefCounted
+	if inst is RefCounted:
+		_core = inst as RefCounted
 	var out: RefCounted = _core
 	_mutex.unlock()
 	return out
+
 
 ## Clears cached packed graphs, packed configs, and the shared allocator handle (for test isolation / leak checks).
 static func clear_caches() -> void:
@@ -40,11 +44,14 @@ static func clear_caches() -> void:
 	_core = null
 	_mutex.unlock()
 
+
 ## Returns the cached packed native graph for [param tree], packing it once on first use.
 static func pack_graph_cached(tree: DaoDoTree) -> RefCounted:
-	if tree == null: return null
+	if tree == null:
+		return null
 	var core: RefCounted = get_allocator()
-	if core == null: return null
+	if core == null:
+		return null
 	var tid: int = tree.get_instance_id()
 	var n_nodes: int = tree.nodes.size()
 	var n_starts: int = tree.starts.size()
@@ -54,8 +61,14 @@ static func pack_graph_cached(tree: DaoDoTree) -> RefCounted:
 	var existing: Variant = _graph_cache.get(tid, null)
 	if existing is Dictionary:
 		var ed: Dictionary = existing as Dictionary
-		if is_instance_id_valid(tid) and is_same(instance_from_id(tid), tree) \
-				and int(ed.get("node_count", -1)) == n_nodes and int(ed.get("start_count", -1)) == n_starts and str(ed.get("baseline", "")) == base and (small_edges < 0 or int(ed.get("edge_count", -1)) == small_edges):
+		if (
+			is_instance_id_valid(tid)
+			and is_same(instance_from_id(tid), tree)
+			and int(ed.get("node_count", -1)) == n_nodes
+			and int(ed.get("start_count", -1)) == n_starts
+			and str(ed.get("baseline", "")) == base
+			and (small_edges < 0 or int(ed.get("edge_count", -1)) == small_edges)
+		):
 			var hit: RefCounted = ed.get("handle") as RefCounted
 			_mutex.unlock()
 			return hit
@@ -63,23 +76,30 @@ static func pack_graph_cached(tree: DaoDoTree) -> RefCounted:
 	var desc: Dictionary = _build_graph_desc(tree)
 	var edge_count: int = (desc["adj_raw_dsts"] as PackedInt32Array).size()
 	var handle_v: Variant = core.call(&"pack_graph", desc)
-	if not (handle_v is RefCounted): return null
+	if not (handle_v is RefCounted):
+		return null
 	var handle: RefCounted = handle_v as RefCounted
 	var err: String = str(handle.call(&"get_error"))
 	if err != "":
 		push_error("NativeDaoDoAllocator: pack_graph failed: %s" % err)
 		return null
 	_mutex.lock()
-	if _graph_cache.size() >= _MAX_CACHE_ENTRIES: _prune_dead_ids(_graph_cache)
-	_graph_cache[tid] = {"handle": handle, "node_count": n_nodes, "start_count": n_starts, "baseline": base, "edge_count": edge_count}
+	if _graph_cache.size() >= _MAX_CACHE_ENTRIES:
+		_prune_dead_ids(_graph_cache)
+	_graph_cache[tid] = {
+		"handle": handle, "node_count": n_nodes, "start_count": n_starts, "baseline": base, "edge_count": edge_count
+	}
 	_mutex.unlock()
 	return handle
 
+
 ## Returns the cached packed native config for [param gd], repacking automatically if any underlying file dictionary changed.
 static func pack_config_cached(gd: GameData) -> RefCounted:
-	if gd == null: return null
+	if gd == null:
+		return null
 	var core: RefCounted = get_allocator()
-	if core == null: return null
+	if core == null:
+		return null
 	var gid: int = gd.get_instance_id()
 	var wg: Dictionary = gd.file("world_generation")
 	var dt: Dictionary = gd.file("dao_do_tree")
@@ -91,89 +111,157 @@ static func pack_config_cached(gd: GameData) -> RefCounted:
 	var existing: Variant = _config_cache.get(gid, null)
 	if existing is Dictionary:
 		var ed: Dictionary = existing as Dictionary
-		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) \
-				and is_same(ed.get("wg", null), wg) and is_same(ed.get("dt", null), dt) and is_same(ed.get("ce", null), ce) and is_same(ed.get("ca", null), ca) and is_same(ed.get("dc", null), dc) and is_same(ed.get("fx", null), fx):
+		if (
+			is_instance_id_valid(gid)
+			and is_same(instance_from_id(gid), gd)
+			and is_same(ed.get("wg", null), wg)
+			and is_same(ed.get("dt", null), dt)
+			and is_same(ed.get("ce", null), ce)
+			and is_same(ed.get("ca", null), ca)
+			and is_same(ed.get("dc", null), dc)
+			and is_same(ed.get("fx", null), fx)
+		):
 			var hit: RefCounted = ed.get("handle") as RefCounted
 			_mutex.unlock()
 			return hit
 	_mutex.unlock()
 	var desc: Dictionary = _build_config_desc(wg, dt, ce, ca, dc, fx)
 	var handle_v: Variant = core.call(&"pack_config", desc)
-	if not (handle_v is RefCounted): return null
+	if not (handle_v is RefCounted):
+		return null
 	var handle: RefCounted = handle_v as RefCounted
 	var err: String = str(handle.call(&"get_error"))
 	if err != "":
 		push_error("NativeDaoDoAllocator: pack_config failed: %s" % err)
 		return null
 	_mutex.lock()
-	if _config_cache.size() >= _MAX_CACHE_ENTRIES: _prune_dead_ids(_config_cache)
+	if _config_cache.size() >= _MAX_CACHE_ENTRIES:
+		_prune_dead_ids(_config_cache)
 	_config_cache[gid] = {"handle": handle, "wg": wg, "dt": dt, "ce": ce, "ca": ca, "dc": dc, "fx": fx}
 	_mutex.unlock()
 	return handle
 
+
 ## Executes the native Đạo Đồ greedy frontier allocator for [param c] and applies all mutations in place.
-static func allocate(gd: GameData, tree: DaoDoTree, c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dictionary = {}, budget_ms_override: float = NAN) -> bool:
-	if gd == null or tree == null or c == null or rng == null: return false
+static func allocate(
+	gd: GameData,
+	tree: DaoDoTree,
+	c: Character,
+	rng: RandomNumberGenerator,
+	focus: Array,
+	stats: Dictionary = {},
+	budget_ms_override: float = NAN
+) -> bool:
+	if gd == null or tree == null or c == null or rng == null:
+		return false
 	var core: RefCounted = get_allocator()
-	if core == null: return false
+	if core == null:
+		return false
 	var ngraph: RefCounted = pack_graph_cached(tree)
-	if ngraph == null: return false
+	if ngraph == null:
+		return false
 	var ncfg: RefCounted = pack_config_cached(gd)
-	if ncfg == null: return false
+	if ncfg == null:
+		return false
 	var initial_open := PackedInt32Array()
 	var n_open: int = c.tree_nodes.size()
 	initial_open.resize(n_open)
-	for i in n_open: initial_open[i] = int(c.tree_nodes[i])
+	for i in n_open:
+		initial_open[i] = int(c.tree_nodes[i])
 	var initial_caps := PackedInt32Array()
 	var n_caps: int = c.capabilities.size()
 	initial_caps.resize(n_caps)
-	for i in n_caps: initial_caps[i] = int(c.capabilities[i])
+	for i in n_caps:
+		initial_caps[i] = int(c.capabilities[i])
 	var focus_arr := PackedStringArray()
 	for f in focus:
-		if f is String or f is StringName: focus_arr.append(String(f))
-	var res_v: Variant = core.call(&"allocate", ngraph, ncfg, initial_open, c.tree_points, c.realm_index,
-			initial_caps, c.linh_can.elements, c.linh_can.variants, c.linh_can.road, focus_arr, rng,
-			budget_ms_override)
-	if not (res_v is Dictionary): return false
+		if f is String or f is StringName:
+			focus_arr.append(String(f))
+	var res_v: Variant = core.call(
+		&"allocate",
+		ngraph,
+		ncfg,
+		initial_open,
+		c.tree_points,
+		c.realm_index,
+		initial_caps,
+		c.linh_can.elements,
+		c.linh_can.variants,
+		c.linh_can.road,
+		focus_arr,
+		rng,
+		budget_ms_override
+	)
+	if not (res_v is Dictionary):
+		return false
 	var res: Dictionary = res_v as Dictionary
-	if not res.has("opened"): return false
+	if not res.has("opened"):
+		return false
 	var opened: PackedInt32Array = res["opened"]
-	for nid in opened: c.tree_nodes.append(nid)
+	for nid in opened:
+		c.tree_nodes.append(nid)
 	c.tree_points -= opened.size()
 	var road_final: Dictionary = res["road_final"]
 	if not road_final.is_empty():
 		var lc_road: Dictionary = c.linh_can.road
-		for k in road_final: lc_road[k] = float(road_final[k])
+		for k in road_final:
+			lc_road[k] = float(road_final[k])
 		c.linh_can.recompute_derived(gd)
 	var new_caps: PackedInt32Array = res["new_caps"]
-	for cap_id in new_caps: c.grant_capability(cap_id)
+	for cap_id in new_caps:
+		c.grant_capability(cap_id)
 	stats["pushes"] = int(res["pushes"])
 	stats["pops"] = int(res["pops"])
 	stats["scans"] = 0
 	stats["budget_exceeded"] = bool(res["budget_exceeded"])
 	return true
 
+
 ## Executes the native Đạo Đồ greedy frontier allocator directly on a WorldDB person record [param rec]
-static func allocate_record(rec: Dictionary, gd: GameData, rng: RandomNumberGenerator, focus: Array, stats: Dictionary = {}, tree_override: DaoDoTree = null, budget_ms_override: float = NAN) -> bool:
-	if rec.is_empty() or gd == null or rng == null: return false
+static func allocate_record(
+	rec: Dictionary,
+	gd: GameData,
+	rng: RandomNumberGenerator,
+	focus: Array,
+	stats: Dictionary = {},
+	tree_override: DaoDoTree = null,
+	budget_ms_override: float = NAN
+) -> bool:
+	if rec.is_empty() or gd == null or rng == null:
+		return false
 	var tree: DaoDoTree = tree_override if tree_override != null else DaoDoTree.load_map(gd)
-	if tree == null: return false
+	if tree == null:
+		return false
 	var core: RefCounted = get_allocator()
-	if core == null: return false
+	if core == null:
+		return false
 	var ngraph: RefCounted = pack_graph_cached(tree)
-	if ngraph == null: return false
+	if ngraph == null:
+		return false
 	var ncfg: RefCounted = pack_config_cached(gd)
-	if ncfg == null: return false
+	if ncfg == null:
+		return false
 	var focus_arr := PackedStringArray()
 	for f in focus:
-		if f is String or f is StringName: focus_arr.append(String(f))
+		if f is String or f is StringName:
+			focus_arr.append(String(f))
 	return allocate_record_packed(core, ngraph, ncfg, rec, gd, rng, focus_arr, stats, budget_ms_override)
 
+
 ## Fast pre-packed entry point for [BuildGenerator.on_stage_up] when `core`, `ngraph`, `ncfg`, and `focus_arr`
-static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: RefCounted, rec: Dictionary,
-		gd: GameData, rng: RandomNumberGenerator, focus_arr: PackedStringArray,
-		stats: Dictionary = {}, budget_ms_override: float = NAN) -> bool:
-	if core == null or ngraph == null or ncfg == null or rec.is_empty() or gd == null or rng == null: return false
+static func allocate_record_packed(
+	core: RefCounted,
+	ngraph: RefCounted,
+	ncfg: RefCounted,
+	rec: Dictionary,
+	gd: GameData,
+	rng: RandomNumberGenerator,
+	focus_arr: PackedStringArray,
+	stats: Dictionary = {},
+	budget_ms_override: float = NAN
+) -> bool:
+	if core == null or ngraph == null or ncfg == null or rec.is_empty() or gd == null or rng == null:
+		return false
 	var tn_v: Variant = rec.get("tree_nodes", null)
 	var tn_arr: Array = tn_v as Array if tn_v is Array else []
 	var initial_open: PackedInt32Array = PackedInt32Array(tn_arr) if not tn_arr.is_empty() else PackedInt32Array()
@@ -190,15 +278,32 @@ static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: R
 	var lc_road: Dictionary = road_v as Dictionary if road_v is Dictionary else {}
 	var tree_points: int = int(rec.get("tree_points", 0))
 	var realm_index: int = int(rec.get("realm_index", 0))
-	var res_v: Variant = core.call(&"allocate", ngraph, ncfg, initial_open, tree_points, realm_index, initial_caps, lc_elements, lc_variants, lc_road, focus_arr, rng, budget_ms_override)
-	if not (res_v is Dictionary): return false
+	var res_v: Variant = core.call(
+		&"allocate",
+		ngraph,
+		ncfg,
+		initial_open,
+		tree_points,
+		realm_index,
+		initial_caps,
+		lc_elements,
+		lc_variants,
+		lc_road,
+		focus_arr,
+		rng,
+		budget_ms_override
+	)
+	if not (res_v is Dictionary):
+		return false
 	var res: Dictionary = res_v as Dictionary
-	if not res.has("opened"): return false
+	if not res.has("opened"):
+		return false
 	var opened: PackedInt32Array = res["opened"]
 	if not (tn_v is Array):
 		tn_arr = []
 		rec["tree_nodes"] = tn_arr
-	for nid in opened: tn_arr.append(nid)
+	for nid in opened:
+		tn_arr.append(nid)
 	rec["tree_points"] = tree_points - opened.size()
 	var road_final: Dictionary = res["road_final"]
 	if not road_final.is_empty():
@@ -211,7 +316,8 @@ static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: R
 		elif not (road_v is Dictionary):
 			lc_road = {}
 			lc["road"] = lc_road
-		for k in road_final: lc_road[k] = float(road_final[k])
+		for k in road_final:
+			lc_road[k] = float(road_final[k])
 		if not lc_variants.is_empty():
 			var tmp_lc := LinhCan.new()
 			tmp_lc.elements = lc_elements
@@ -224,26 +330,34 @@ static func allocate_record_packed(core: RefCounted, ngraph: RefCounted, ncfg: R
 			cap_arr = []
 			rec["capabilities"] = cap_arr
 		for cap_id in new_caps:
-			if not cap_arr.has(cap_id): cap_arr.append(cap_id)
+			if not cap_arr.has(cap_id):
+				cap_arr.append(cap_id)
 	stats["pushes"] = int(res["pushes"])
 	stats["pops"] = int(res["pops"])
 	stats["scans"] = 0
 	stats["budget_exceeded"] = bool(res["budget_exceeded"])
 	return true
 
+
 static func _count_edges(tree: DaoDoTree) -> int:
 	var total: int = 0
 	for nid in tree.nodes:
 		var links: Variant = (tree.nodes[nid] as Dictionary).get("links")
-		if links is Array: total += (links as Array).size()
+		if links is Array:
+			total += (links as Array).size()
 	return total
+
 
 static func _prune_dead_ids(cache: Dictionary) -> void:
 	var dead: Array = []
 	for k in cache:
-		if not is_instance_id_valid(int(k)): dead.append(k)
-	for k in dead: cache.erase(k)
-	if cache.size() >= _MAX_CACHE_ENTRIES: cache.clear()
+		if not is_instance_id_valid(int(k)):
+			dead.append(k)
+	for k in dead:
+		cache.erase(k)
+	if cache.size() >= _MAX_CACHE_ENTRIES:
+		cache.clear()
+
 
 static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 	var n: int = tree.nodes.size()
@@ -276,7 +390,8 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 		node_ids[idx] = int(raw_id_v)
 		var kstr: String = str(nd.get("kind", ""))
 		var kb: Variant = _KIND_TO_BYTE.get(kstr)
-		if kb != null: kind_idx[idx] = int(kb)
+		if kb != null:
+			kind_idx[idx] = int(kb)
 		else:
 			kind_idx[idx] = 255
 			custom_kinds[idx] = kstr
@@ -284,7 +399,8 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 		area_id_offsets[idx] = area_id_strs.size()
 		var aids: Variant = nd.get("area_ids")
 		if aids is Array:
-			for aid in aids as Array: area_id_strs.append(str(aid))
+			for aid in aids as Array:
+				area_id_strs.append(str(aid))
 		gated[idx] = 1 if bool(nd.get("gated", false)) else 0
 		caps[idx] = int(nd.get("cap", 0)) if nd.has("cap") else 0
 		if nd.has("effect"):
@@ -295,7 +411,8 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 		adj_offsets[idx] = adj_raw_dsts.size()
 		var links: Variant = nd.get("links")
 		if links is Array:
-			for nb in links as Array: adj_raw_dsts.append(int(nb))
+			for nb in links as Array:
+				adj_raw_dsts.append(int(nb))
 		grant_offsets[idx] = grant_keys.size()
 		if nd.has("grants"):
 			var gr: Variant = nd["grants"]
@@ -309,13 +426,27 @@ static func _build_graph_desc(tree: DaoDoTree) -> Dictionary:
 	adj_offsets[n] = adj_raw_dsts.size()
 	grant_offsets[n] = grant_keys.size()
 	return {
-		"node_ids": node_ids, "kind_idx": kind_idx, "custom_kinds": custom_kinds, "area_kinds": area_kinds,
-		"area_id_offsets": area_id_offsets, "area_id_strs": area_id_strs, "gated": gated, "caps": caps, "effect_nodes": effect_nodes,
-		"effect_strs": effect_strs, "adj_offsets": adj_offsets, "adj_raw_dsts": adj_raw_dsts, "grant_offsets": grant_offsets,
-		"grant_keys": grant_keys, "grant_weights": grant_weights,
+		"node_ids": node_ids,
+		"kind_idx": kind_idx,
+		"custom_kinds": custom_kinds,
+		"area_kinds": area_kinds,
+		"area_id_offsets": area_id_offsets,
+		"area_id_strs": area_id_strs,
+		"gated": gated,
+		"caps": caps,
+		"effect_nodes": effect_nodes,
+		"effect_strs": effect_strs,
+		"adj_offsets": adj_offsets,
+		"adj_raw_dsts": adj_raw_dsts,
+		"grant_offsets": grant_offsets,
+		"grant_keys": grant_keys,
+		"grant_weights": grant_weights,
 	}
 
-static func _build_config_desc(wg: Dictionary, dt: Dictionary, ce: Dictionary, ca: Dictionary, dc: Dictionary, fx: Dictionary) -> Dictionary:
+
+static func _build_config_desc(
+	wg: Dictionary, dt: Dictionary, ce: Dictionary, ca: Dictionary, dc: Dictionary, fx: Dictionary
+) -> Dictionary:
 	var nb_v: Variant = wg.get("npc_builds")
 	var nb: Dictionary = nb_v as Dictionary if nb_v is Dictionary else {}
 	var ks_v: Variant = nb.get("tree_kind_scores")
@@ -327,18 +458,23 @@ static func _build_config_desc(wg: Dictionary, dt: Dictionary, ce: Dictionary, c
 	var cycle := PackedStringArray()
 	var cyc_v: Variant = ce.get("cycle")
 	if cyc_v is Array:
-		for e in cyc_v as Array: cycle.append(str(e))
+		for e in cyc_v as Array:
+			cycle.append(str(e))
 	var variants: Array = []
 	var vars_v: Variant = ce.get("variants")
 	if vars_v is Array:
 		for v in vars_v as Array:
-			if not (v is Dictionary): continue
+			if not (v is Dictionary):
+				continue
 			var vd: Dictionary = v as Dictionary
 			var req := PackedStringArray()
 			var req_v: Variant = vd.get("requires")
 			if req_v is Array:
-				for r in req_v as Array: req.append(str(r))
-			variants.append({"id": str(vd.get("id", "")), "is_innate": str(vd.get("origin", "")) == "innate", "requires": req})
+				for r in req_v as Array:
+					req.append(str(r))
+			variants.append(
+				{"id": str(vd.get("id", "")), "is_innate": str(vd.get("origin", "")) == "innate", "requires": req}
+			)
 	var vp_v: Variant = lc_cfg.get("variant_parents")
 	var variant_parents: Dictionary = vp_v as Dictionary if vp_v is Dictionary else {}
 	var caps_v: Variant = dc.get("capabilities")
@@ -346,12 +482,20 @@ static func _build_config_desc(wg: Dictionary, dt: Dictionary, ce: Dictionary, c
 	var effs_v: Variant = fx.get("effects")
 	var effs: Dictionary = effs_v as Dictionary if effs_v is Dictionary else {}
 	return {
-		"kind_scores": kind_scores, "focus_weight": float(nb.get("tree_focus_weight", 2.0)),
-		"score_jitter": float(nb.get("tree_score_jitter", 0.5)), "alloc_budget_ms": float(nb.get("tree_alloc_budget_ms", 50.0)),
-		"alloc_max_pops": maxi(0, int(nb.get("tree_alloc_max_pops", 2000))), "cap_realm_min": int(dt.get("cap_realm_min", 2)),
-		"road_purity": float(dt.get("road_purity", 0.5)), "chaos_gate_purity": float(dt.get("chaos_gate_purity", 30.0)),
+		"kind_scores": kind_scores,
+		"focus_weight": float(nb.get("tree_focus_weight", 2.0)),
+		"score_jitter": float(nb.get("tree_score_jitter", 0.5)),
+		"alloc_budget_ms": float(nb.get("tree_alloc_budget_ms", 50.0)),
+		"alloc_max_pops": maxi(0, int(nb.get("tree_alloc_max_pops", 2000))),
+		"cap_realm_min": int(dt.get("cap_realm_min", 2)),
+		"road_purity": float(dt.get("road_purity", 0.5)),
+		"chaos_gate_purity": float(dt.get("chaos_gate_purity", 30.0)),
 		"tree_scale_base": float(el_fx.get("tree_scale_base", 0.5)),
 		"absent_element_tree_scale": float(el_fx.get("absent_element_tree_scale", 0.25)),
-		"variant_purity_factor": float(lc_cfg.get("variant_purity_factor", 0.8)), "element_cycle": cycle, "variants": variants,
-		"variant_parents": variant_parents, "capabilities": caps, "combat_effects": effs,
+		"variant_purity_factor": float(lc_cfg.get("variant_purity_factor", 0.8)),
+		"element_cycle": cycle,
+		"variants": variants,
+		"variant_parents": variant_parents,
+		"capabilities": caps,
+		"combat_effects": effs,
 	}

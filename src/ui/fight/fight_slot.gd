@@ -83,7 +83,11 @@ func set_selected(on: bool) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not clickable:
 		return
-	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if (
+		event is InputEventMouseButton
+		and event.pressed
+		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+	):
 		grab_focus()
 		slot_activated.emit()
 		accept_event()
@@ -91,7 +95,14 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kc: Key = (event as InputEventKey).keycode
 		var pkc: Key = (event as InputEventKey).physical_keycode
-		if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE or pkc == KEY_ENTER or pkc == KEY_KP_ENTER or pkc == KEY_SPACE:
+		if (
+			kc == KEY_ENTER
+			or kc == KEY_KP_ENTER
+			or kc == KEY_SPACE
+			or pkc == KEY_ENTER
+			or pkc == KEY_KP_ENTER
+			or pkc == KEY_SPACE
+		):
 			slot_activated.emit()
 			accept_event()
 			return
@@ -102,10 +113,10 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	if frame == "node":   # on a formation node (the fight screen's B2 board): round, the cooldown as a ring sweeping round
+	if frame == "node":  # on a formation node (the fight screen's B2 board): round, the cooldown as a ring sweeping round
 		_draw_node()
 		return
-	if frame == "empty" or unarmed or exhausted or (icon == null and talisman_kind == ""):   # an empty / unarmed / exhausted slot: dark recess with dashed line (art bible 7.12)
+	if frame == "empty" or unarmed or exhausted or (icon == null and talisman_kind == ""):  # an empty / unarmed / exhausted slot: dark recess with dashed line (art bible 7.12)
 		var recess_c: Color = _col(&"recess", Color(0.1, 0.11, 0.13))
 		draw_rect(r, recess_c)
 		# pressed in: a shadow along the top and left inner edges, a light along the bottom and right
@@ -123,7 +134,7 @@ func _draw() -> void:
 		if has_focus():
 			_ring(r)
 		return
-	draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0, 0, 0, 0.45))   # the 1 px warm-ink contact shadow (7.1)
+	draw_rect(Rect2(r.position + Vector2(1, 1), r.size), Color(0, 0, 0, 0.45))  # the 1 px warm-ink contact shadow (7.1)
 	if icon != null:
 		draw_texture_rect(icon, r.grow(-2), false)
 	else:
@@ -183,7 +194,12 @@ func _draw() -> void:
 		if talisman_kind != "":
 			_draw_corner_numeral(font, badge, 1.0)
 		else:
-			_badge(font, Vector2(size.x - 6 - font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, size.y - 18), badge, Color(0.15, 0.15, 0.18))
+			_badge(
+				font,
+				Vector2(size.x - 6 - font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, size.y - 18),
+				badge,
+				Color(0.15, 0.15, 0.18)
+			)
 
 
 # A slot on a formation node: painted art at 100% full brightness inside the ring, a crisp ivory-gold perimeter
@@ -201,9 +217,15 @@ func _draw_node() -> void:
 			FormationBoard.draw_circle_icon(self, icon, c, art_r, Color(1.0, 1.0, 1.0, 0.35))
 		if talisman_kind == "phu_bao":
 			_draw_phu_bao_node_interior(c, art_r, 0.35)
-		var dash_col: Color = Color(PB_CREST_COLOR, 0.65) if talisman_kind == "phu_bao" else (
-			Color(KIM_CUONG_COLOR, 0.55) if talisman_kind == "kim_cuong" else (
-			Color(THAN_HANH_COLOR, 0.55) if talisman_kind != "" else Color(0.6, 0.56, 0.5, 0.75)))
+		var dash_col: Color = (
+			Color(PB_CREST_COLOR, 0.65)
+			if talisman_kind == "phu_bao"
+			else (
+				Color(KIM_CUONG_COLOR, 0.55)
+				if talisman_kind == "kim_cuong"
+				else (Color(THAN_HANH_COLOR, 0.55) if talisman_kind != "" else Color(0.6, 0.56, 0.5, 0.75))
+			)
+		)
 		for k in 12:
 			draw_arc(c, rad - 1.0, TAU * k / 12.0, TAU * (k + 0.55) / 12.0, 4, dash_col, 2.0, true)
 		var dim_num: String = corner_numeral if corner_numeral != "" else badge
@@ -311,14 +333,16 @@ func _draw_qi_shortfall_badge(at: Vector2) -> void:
 	draw_rect(box, Color(0.043, 0.051, 0.063, 0.94))
 	draw_rect(box, UNAFFORDABLE_RING, false, 1.0)
 	var cx: float = box.position.x + 7.0
-	var drop := PackedVector2Array([
-		Vector2(cx, box.position.y + 2.2),
-		Vector2(cx + 3.4, box.position.y + 7.6),
-		Vector2(cx + 2.6, box.position.y + 10.6),
-		Vector2(cx, box.position.y + 11.6),
-		Vector2(cx - 2.6, box.position.y + 10.6),
-		Vector2(cx - 3.4, box.position.y + 7.6),
-	])
+	var drop := PackedVector2Array(
+		[
+			Vector2(cx, box.position.y + 2.2),
+			Vector2(cx + 3.4, box.position.y + 7.6),
+			Vector2(cx + 2.6, box.position.y + 10.6),
+			Vector2(cx, box.position.y + 11.6),
+			Vector2(cx - 2.6, box.position.y + 10.6),
+			Vector2(cx - 3.4, box.position.y + 7.6),
+		]
+	)
 	draw_colored_polygon(drop, QI_DROP_FILL)
 	draw_circle(Vector2(cx - 1.1, box.position.y + 7.4), 1.1, QI_DROP_GLINT)
 
@@ -346,7 +370,9 @@ func _draw_diamond_badge(at: Vector2, sz: float, bg: Color, edge: Color, fill: C
 	draw_rect(box, bg)
 	draw_rect(box, edge, false, 1.0)
 	var c: Vector2 = box.get_center()
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -r), c + Vector2(r, 0.0), c + Vector2(0.0, r), c + Vector2(-r, 0.0)]), fill)
+	draw_colored_polygon(
+		PackedVector2Array([c + Vector2(0.0, -r), c + Vector2(r, 0.0), c + Vector2(0.0, r), c + Vector2(-r, 0.0)]), fill
+	)
 
 
 func _empowered_badge(at: Vector2) -> void:
@@ -355,9 +381,19 @@ func _empowered_badge(at: Vector2) -> void:
 
 func _chamfer(r: Rect2, c: Color) -> void:
 	var k: float = 6.0
-	var p := PackedVector2Array([r.position + Vector2(k, 0), Vector2(r.end.x - k, r.position.y), Vector2(r.end.x, r.position.y + k),
-		Vector2(r.end.x, r.end.y - k), Vector2(r.end.x - k, r.end.y), Vector2(r.position.x + k, r.end.y),
-		Vector2(r.position.x, r.end.y - k), Vector2(r.position.x, r.position.y + k), r.position + Vector2(k, 0)])
+	var p := PackedVector2Array(
+		[
+			r.position + Vector2(k, 0),
+			Vector2(r.end.x - k, r.position.y),
+			Vector2(r.end.x, r.position.y + k),
+			Vector2(r.end.x, r.end.y - k),
+			Vector2(r.end.x - k, r.end.y),
+			Vector2(r.position.x + k, r.end.y),
+			Vector2(r.position.x, r.end.y - k),
+			Vector2(r.position.x, r.position.y + k),
+			r.position + Vector2(k, 0)
+		]
+	)
 	draw_polyline(p, c, 1.5)
 
 
@@ -376,13 +412,17 @@ func _draw_corner_numeral(font: Font, text: String, alpha: float = 1.0) -> void:
 	if font == null or text == "":
 		return
 	var fs: int = 11
-	var pw: float = minf(maxf(16.0, size.x * 0.62), font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0)
+	var pw: float = minf(
+		maxf(16.0, size.x * 0.62), font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0
+	)
 	var ph: float = 14.0
 	var pr := Rect2(Vector2(maxf(1.0, size.x - pw - 1.0), maxf(1.0, size.y - ph - 1.0)), Vector2(pw, ph))
 	draw_rect(pr, Color(PLATE_BG.r, PLATE_BG.g, PLATE_BG.b, PLATE_BG.a * alpha))
 	draw_rect(pr, Color(PLATE_EDGE.r, PLATE_EDGE.g, PLATE_EDGE.b, alpha), false, 1.0)
 	var ty: float = pr.position.y + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	draw_string(font, Vector2(pr.position.x + 3.0, ty), text, HORIZONTAL_ALIGNMENT_LEFT, pw - 4.0, fs, Color(PLATE_TEXT, alpha))
+	draw_string(
+		font, Vector2(pr.position.x + 3.0, ty), text, HORIZONTAL_ALIGNMENT_LEFT, pw - 4.0, fs, Color(PLATE_TEXT, alpha)
+	)
 
 
 ## Stacked-bar shield badge for `kim_cuong` (`#BFB39A` Ward grammar).
@@ -400,15 +440,24 @@ func _utility_diamond_mark(at: Vector2) -> void:
 	_draw_diamond_badge(at, 13.0, PLATE_BG, THAN_HANH_COLOR, THAN_HANH_COLOR, 3.8)
 
 
-func _draw_phu_bao_banner(cx: float, top_y: float, bw: float, bh: float, fill_a: float, alpha: float, max_cr: float, aa: bool) -> void:
+func _draw_phu_bao_banner(
+	cx: float, top_y: float, bw: float, bh: float, fill_a: float, alpha: float, max_cr: float, aa: bool
+) -> void:
 	var banner_col := Color(PB_BANNER_COLOR, 0.92 * alpha)
 	var crest_col := Color(PB_CREST_COLOR, 0.90 * alpha)
-	var banner := PackedVector2Array([
-		Vector2(cx - bw * 0.5, top_y), Vector2(cx + bw * 0.5, top_y),
-		Vector2(cx + bw * 0.5, top_y + bh * 0.78), Vector2(cx, top_y + bh), Vector2(cx - bw * 0.5, top_y + bh * 0.78),
-	])
+	var banner := PackedVector2Array(
+		[
+			Vector2(cx - bw * 0.5, top_y),
+			Vector2(cx + bw * 0.5, top_y),
+			Vector2(cx + bw * 0.5, top_y + bh * 0.78),
+			Vector2(cx, top_y + bh),
+			Vector2(cx - bw * 0.5, top_y + bh * 0.78),
+		]
+	)
 	draw_colored_polygon(banner, Color(0.09, 0.08, 0.07, fill_a * alpha))
-	draw_polyline(PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]]), banner_col, 1.5, aa)
+	draw_polyline(
+		PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]]), banner_col, 1.5, aa
+	)
 	var crest_c := Vector2(cx, top_y + bh * 0.38)
 	var cr: float = minf(bw * 0.30, max_cr)
 	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
@@ -418,7 +467,16 @@ func _draw_phu_bao_banner(cx: float, top_y: float, bw: float, bh: float, fill_a:
 
 ## Strictly interior-only monochrome hanging imperial-seal banner + embossed crest for Phù Bảo (ZERO cinnabar).
 func _draw_phu_bao_interior(inner: Rect2, alpha: float) -> void:
-	_draw_phu_bao_banner(inner.get_center().x, inner.position.y + 2.0, minf(inner.size.x * 0.42, 18.0), minf(inner.size.y * 0.74, 30.0), 0.55, alpha, 5.0, false)
+	_draw_phu_bao_banner(
+		inner.get_center().x,
+		inner.position.y + 2.0,
+		minf(inner.size.x * 0.42, 18.0),
+		minf(inner.size.y * 0.74, 30.0),
+		0.55,
+		alpha,
+		5.0,
+		false
+	)
 
 
 ## Returns crisp opaque gilt (#5E4316, >= 4.5:1) for empty-slot dashes on light parchment while keeping dark-wood

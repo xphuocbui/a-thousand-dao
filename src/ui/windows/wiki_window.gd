@@ -12,29 +12,39 @@ extends GameWindow
 
 var _search := LineEdit.new()
 var _count := Label.new()
-var _entry_rows: Array = []   # [Control, folded text] on the index
-var _pane: Control = null     # the right pane the index or the article builds into
-var _nav_buttons: Dictionary = {}   # category id -> Button in Contents
-var _active_cat: String = ""        # currently selected/visible category in Contents
+var _entry_rows: Array = []  # [Control, folded text] on the index
+var _pane: Control = null  # the right pane the index or the article builds into
+var _nav_buttons: Dictionary = {}  # category id -> Button in Contents
+var _active_cat: String = ""  # currently selected/visible category in Contents
+
 
 func _update_scroll_cue() -> void:
 	# Visible brass scrollbars cleanly carry overflow without bottom fade caret artifacts.
 	_more.visible = false
 
+
 ## Window kind identifier for WindowHost routing (`"wiki"`).
 func kind() -> String:
 	return "wiki"
+
 
 ## Localized title for the Wiki index or current entry page.
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("index", false)) or bool(v.get("unknown", false)) or bool(v.get("gone", false)):
 		return _t("ui.map.wiki")
-	return _t("ui.map.wiki") + ": " + str(v.get("title", "")) + ((" (" + str(v.name_vi) + ")") if str(v.get("name_vi", "")) != "" else "")
+	return (
+		_t("ui.map.wiki")
+		+ ": "
+		+ str(v.get("title", ""))
+		+ ((" (" + str(v.name_vi) + ")") if str(v.get("name_vi", "")) != "" else "")
+	)
+
 
 func _detach_keepers() -> void:
 	for c in [_search, _count]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
+
 
 ## Refreshes localized wiki search chrome, contents pane, and index/article in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -53,6 +63,7 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Clears cached wiki entries, category buttons, active category, and search query on session reset.
 func reset_session() -> void:
 	_entry_rows.clear()
@@ -63,9 +74,11 @@ func reset_session() -> void:
 		_search.text = ""
 	super.reset_session()
 
+
 ## Returns the search bar on the Wiki index view, or falls back to the base focus target.
 func first_focus() -> Control:
 	return _search if bool(view.get("index", false)) else super.first_focus()
+
 
 ## Renders the Wiki index or entry view from [param v] for category/section [param section].
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
@@ -80,6 +93,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 			_active_cat = str(_heading_order[0])
 		_refresh_nav_highlight()
 
+
 func _build() -> void:
 	var v: Dictionary = view
 	_entry_rows.clear()
@@ -89,7 +103,7 @@ func _build() -> void:
 		return
 	var right: VBoxContainer = Illustrated.ground(body)
 	var nav: Array = Array(v.get("categories", v.get("nav", [])))
-	if not compact and not nav.is_empty():   # the Contents pinned on the left, scrolling on its own
+	if not compact and not nav.is_empty():  # the Contents pinned on the left, scrolling on its own
 		use_side(270, true)
 		_build_nav(Illustrated.ground(side), nav, v)
 	_pane = right
@@ -104,6 +118,7 @@ func _build() -> void:
 	var pad_bottom := Control.new()
 	_UI.ctl(pad_bottom, {"min": Vector2(0, 8), "mf": Control.MOUSE_FILTER_IGNORE})
 	body.add_child(pad_bottom)
+
 
 func _build_index(v: Dictionary) -> void:
 	_search.placeholder_text = _t("ui.wiki.search_the_wiki_ctrl_f")
@@ -120,13 +135,24 @@ func _build_index(v: Dictionary) -> void:
 		for e in entries:
 			var cell := _UI.hbox(flow, 6)
 			if str(e.get("icon", "")) != "":
-				_UI.tex_rect(cell, PlaceholderArt.texture() if str(e.icon) == "placeholder" else Illustrated.tex(str(e.icon)), Vector2(32, 32))
-			var b := _link(str(e.title) + ((" (" + str(e.name_vi) + ")") if str(e.get("name_vi", "")) != "" else ""), str(e.key), cell)
+				_UI.tex_rect(
+					cell,
+					PlaceholderArt.texture() if str(e.icon) == "placeholder" else Illustrated.tex(str(e.icon)),
+					Vector2(32, 32)
+				)
+			var b := _link(
+				str(e.title) + ((" (" + str(e.name_vi) + ")") if str(e.get("name_vi", "")) != "" else ""),
+				str(e.key),
+				cell
+			)
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if str(e.get("summary", "")) != "":
 				TooltipLayer.set_tip(b, {"title": str(e.title), "summary": str(e.summary)})
-			_entry_rows.append([cell, TextNorm.fold(str(e.title) + " " + str(e.get("name_vi", "")) + " " + str(e.get("summary", "")))])
+			_entry_rows.append(
+				[cell, TextNorm.fold(str(e.title) + " " + str(e.get("name_vi", "")) + " " + str(e.get("summary", "")))]
+			)
 	_on_search(_search.text)
+
 
 # The Contents pane: each category as a text button; the current entry's category open with its entries, the
 # current one marked, and the active/selected category clearly highlighted.
@@ -144,7 +170,13 @@ func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 		var mine: bool = entries.any(func(e): return str(e.get("key", "")) == cur)
 		if mine:
 			_active_cat = cid
-		var b := _UI.btn(null, ("▾ " if mine else "") + "%s (%d)" % [_t_dyn(str(cat.title)), entries.size()], Callable(), "Nav_" + cid, &"TextButton")
+		var b := _UI.btn(
+			null,
+			("▾ " if mine else "") + "%s (%d)" % [_t_dyn(str(cat.title)), entries.size()],
+			Callable(),
+			"Nav_" + cid,
+			&"TextButton"
+		)
 		_UI.ctl(b, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 		if index:
 			b.accessibility_name = _t("ui.wiki.go_to_the_section", {"p0": _t_dyn(str(cat.title))})
@@ -158,21 +190,24 @@ func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 			for e in entries:
 				if str(e.key) == cur:
 					_UI.lbl(box, "    ▸ " + str(e.title), 0, Illustrated.CINNABAR, false, &"RowLabel")
-				else:   # indented by a margin, not spaces (spaces would be underlined with the link)
+				else:  # indented by a margin, not spaces (spaces would be underlined with the link)
 					var m := MarginContainer.new()
 					m.add_theme_constant_override("margin_left", 18)
 					box.add_child(m)
 					_link(str(e.title), str(e.key), m).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_refresh_nav_highlight()
 
+
 ## The active/selected category id in Contents (for tests).
 func active_category() -> String:
 	return _active_cat
+
 
 func _select_category(cid: String) -> void:
 	_active_cat = cid
 	_refresh_nav_highlight()
 	jump_to(cid)
+
 
 func _on_scroll_changed(_val: float) -> void:
 	if not bool(view.get("index", false)) or _heading_order.is_empty():
@@ -183,6 +218,7 @@ func _on_scroll_changed(_val: float) -> void:
 		if cid != _active_cat:
 			_active_cat = cid
 			_refresh_nav_highlight()
+
 
 func _refresh_nav_highlight() -> void:
 	for cid in _nav_buttons:
@@ -208,11 +244,18 @@ func _refresh_nav_highlight() -> void:
 			b.remove_theme_color_override(&"font_color")
 			b.remove_theme_color_override(&"font_hover_color")
 
+
 func _build_entry(v: Dictionary) -> void:
 	_pane = Illustrated.inset(_pane, _t_dyn(str(v.get("category", ""))))
 	_pane.get_parent().name = "Article"
-	if str(v.get("icon", "")) != "":   # the entry's own art, large (a trait medallion, an item icon)
-		var pic := _UI.tex_rect(header, PlaceholderArt.texture() if str(v.icon) == "placeholder" else Illustrated.tex(str(v.icon)), Vector2(112, 112), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "EntryArt")
+	if str(v.get("icon", "")) != "":  # the entry's own art, large (a trait medallion, an item icon)
+		var pic := _UI.tex_rect(
+			header,
+			PlaceholderArt.texture() if str(v.icon) == "placeholder" else Illustrated.tex(str(v.icon)),
+			Vector2(112, 112),
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+			"EntryArt"
+		)
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if str(v.get("summary", "")) != "":
 		var s := _UI.wlbl(header, str(v.summary))
@@ -230,7 +273,7 @@ func _build_entry(v: Dictionary) -> void:
 		rt.focus_mode = Control.FOCUS_ALL
 		rt.accessibility_name = rt.get_parsed_text()
 		_pane.add_child(rt)
-		for seg in segs:   # the highlighted words again as focusable links, for keyboard and screen readers
+		for seg in segs:  # the highlighted words again as focusable links, for keyboard and screen readers
 			if seg is Dictionary:
 				_link("→ " + str(seg.text), str(seg.key))
 	for f in Array(v.get("facts", [])):
@@ -238,6 +281,7 @@ func _build_entry(v: Dictionary) -> void:
 	for l in Array(v.get("links", [])):
 		_link(str(l.title), str(l.key))
 	_link(_t("ui.wiki.index"), "")
+
 
 func _link(text: String, key: String, parent: Control = null) -> LinkButton:
 	var b := _UI.link(null, text)
@@ -247,24 +291,33 @@ func _link(text: String, key: String, parent: Control = null) -> LinkButton:
 	(parent if parent != null else (_pane if _pane != null else body)).add_child(b)
 	return b
 
+
 func _on_search(text: String) -> void:
 	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
 	for r in _entry_rows:
 		var m: bool = q == "" or str(r[1]).contains(q)
-		(r[0] as Control).modulate.a = 1.0 if m else 0.4   # Searchable list: matches stay, the rest are dimmed in place
+		(r[0] as Control).modulate.a = 1.0 if m else 0.4  # Searchable list: matches stay, the rest are dimmed in place
 		hit += 1 if m else 0
 	_count.text = "" if q == "" else _t("ui.codex.matches", {"p0": hit})
 	_count.visible = _count.text != ""
 
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F and _search.is_inside_tree():
+		if (
+			ke.is_pressed()
+			and not ke.is_echo()
+			and ke.ctrl_pressed
+			and ke.physical_keycode == KEY_F
+			and _search.is_inside_tree()
+		):
 			_search.grab_focus()
 			get_viewport().set_input_as_handled()
 			return
 	super._unhandled_input(event)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:

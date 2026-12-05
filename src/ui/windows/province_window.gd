@@ -12,13 +12,17 @@ extends GameWindow
 
 const SECTIONS := ["overview", "places", "economy", "works", "modifiers"]
 ## Painted medallion icons for the four header stat tiles.
-const STAT_ICONS := {"population": "res://assets/icons/ui/prov_pop.png", "development": "res://assets/icons/ui/prov_dev.png", "access": "res://assets/icons/ui/prov_access.png"}
+const STAT_ICONS := {
+	"population": "res://assets/icons/ui/prov_pop.png",
+	"development": "res://assets/icons/ui/prov_dev.png",
+	"access": "res://assets/icons/ui/prov_access.png"
+}
 
 ## Signals emitted for Great Projects cross-screen navigation, live-map focus, & EU4 slide-out wing resizing.
-signal open_abode_monument_requested()
+signal open_abode_monument_requested
 signal great_project_camera_jump(place_id: String)
 signal great_project_card_focused(place_id: String)
-signal preferred_width_changed()
+signal preferred_width_changed
 signal works_wing_toggled(is_open: bool)
 
 const _ELEMENT_LABELS := {"kim": "Kim", "moc": "Mộc", "thuy": "Thủy", "hoa": "Hỏa", "tho": "Thổ"}
@@ -44,17 +48,18 @@ var _gp_active_index: int = 0
 var _selected_building_key: String = ""
 var _build_picker_open: bool = false
 var _picture: Control = null
-var _texts: Dictionary = {}          # section key -> its RichTextLabel (when built as BBCode)
+var _texts: Dictionary = {}  # section key -> its RichTextLabel (when built as BBCode)
 var _section_boxes: Dictionary = {}  # section key -> its inset VBoxContainer
-var _tab_buttons: Dictionary = {}    # section key -> its sticky jump Button
+var _tab_buttons: Dictionary = {}  # section key -> its sticky jump Button
 var _gp_card_headings: Dictionary = {}  # place_id -> focusable Great Project card heading Control
-var _gp_trigger_btns: Dictionary = {}   # return-focus key -> Control
-var _pledge_open_for: String = ""       # place_id whose inline Pledge Stepper is expanded
-var _pledge_amounts: Dictionary = {}    # place_id -> int current stepper amount
-var _commission_open_for: String = ""   # place_id whose inline Commission Kind Picker is expanded
-var _armed: Dictionary = {}             # {key, action, args, text, confirm_label, return_key}
+var _gp_trigger_btns: Dictionary = {}  # return-focus key -> Control
+var _pledge_open_for: String = ""  # place_id whose inline Pledge Stepper is expanded
+var _pledge_amounts: Dictionary = {}  # place_id -> int current stepper amount
+var _commission_open_for: String = ""  # place_id whose inline Commission Kind Picker is expanded
+var _armed: Dictionary = {}  # {key, action, args, text, confirm_label, return_key}
 var _last_province_id: int = -999999
 var _pending_focus_place_id: String = ""
+
 
 func _init() -> void:
 	super._init()
@@ -115,6 +120,7 @@ func _init() -> void:
 	_wing_overlay.add_child(_wing_toggle)
 	set_notify_transform(true)
 
+
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_ENTER_TREE:
@@ -132,6 +138,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_RESIZED, NOTIFICATION_TRANSFORM_CHANGED:
 			_position_wing_toggle()
 
+
 func _exterior_frame_control() -> Control:
 	var n: Node = get_parent()
 	while n != null:
@@ -139,6 +146,7 @@ func _exterior_frame_control() -> Control:
 			return n as Control
 		n = n.get_parent()
 	return self
+
 
 func _bind_exterior_frame() -> void:
 	var target: Control = _exterior_frame_control()
@@ -149,10 +157,16 @@ func _bind_exterior_frame() -> void:
 	if _bound_frame != null and not _bound_frame.item_rect_changed.is_connected(_position_wing_toggle):
 		_bound_frame.item_rect_changed.connect(_position_wing_toggle)
 
+
 func _unbind_exterior_frame() -> void:
-	if _bound_frame != null and is_instance_valid(_bound_frame) and _bound_frame.item_rect_changed.is_connected(_position_wing_toggle):
+	if (
+		_bound_frame != null
+		and is_instance_valid(_bound_frame)
+		and _bound_frame.item_rect_changed.is_connected(_position_wing_toggle)
+	):
 		_bound_frame.item_rect_changed.disconnect(_position_wing_toggle)
 	_bound_frame = null
+
 
 func _should_show_wing_toggle() -> bool:
 	if not is_inside_tree() or not is_visible_in_tree():
@@ -161,10 +175,12 @@ func _should_show_wing_toggle() -> bool:
 		return false
 	return not _is_stacked_wing()
 
+
 ## Repositions and syncs visibility of the exterior right-edge Works Wing pull-tab (called by [WindowHost] on width sync).
 func sync_exterior_chrome() -> void:
 	_bind_exterior_frame()
 	_position_wing_toggle()
+
 
 func _position_wing_toggle() -> void:
 	if _positioning_toggle:
@@ -179,10 +195,13 @@ func _position_wing_toggle() -> void:
 		var target_x: float = frame_rect.end.x - 2.0
 		var avail_top: float = minf(48.0, maxf(0.0, frame_rect.size.y - tab_sz.y))
 		var avail_bot: float = maxf(avail_top, frame_rect.size.y - tab_sz.y - 16.0)
-		var target_y: float = frame_rect.position.y + clampf(frame_rect.size.y * 0.40 - tab_sz.y * 0.5, avail_top, avail_bot)
+		var target_y: float = (
+			frame_rect.position.y + clampf(frame_rect.size.y * 0.40 - tab_sz.y * 0.5, avail_top, avail_bot)
+		)
 		_wing_toggle.size = tab_sz
 		_wing_toggle.global_position = Vector2(target_x, target_y)
 	_positioning_toggle = false
+
 
 static func _art_path_exists(path: String) -> bool:
 	if path == "":
@@ -194,6 +213,7 @@ static func _art_path_exists(path: String) -> bool:
 		return false
 	var dir := DirAccess.open(abs_p.get_base_dir())
 	return dir != null and dir.file_exists(abs_p.get_file())
+
 
 static func _load_art_texture(path: String) -> Texture2D:
 	if path == "":
@@ -215,13 +235,16 @@ static func _load_art_texture(path: String) -> Texture2D:
 	_art_tex_cache[path] = tex
 	return tex
 
+
 ## Resolves the painted building icon path for [param kind] (empty when blank).
 static func building_icon_path(kind: String) -> String:
 	return ("res://assets/icons/buildings/%s.png" % kind) if kind != "" else ""
 
+
 ## Loads the painted 128x128 building icon for [param kind] via ResourceLoader (with unimported-PNG headless fallback).
 static func building_icon_texture(kind: String) -> Texture2D:
 	return _load_art_texture(building_icon_path(kind))
+
 
 ## Resolves the backgroundless 128x128 trade-good icon path for [param good_id], falling back to the
 ## [param fallback_class] summary icon when [param good_id] is blank.
@@ -231,6 +254,7 @@ static func trade_good_icon_path(good_id: String, fallback_class: String = "") -
 	if fallback_class != "":
 		return "res://assets/icons/trade_goods/class_%s.png" % fallback_class
 	return ""
+
 
 ## Loads the backgroundless 128x128 trade-good icon via ResourceLoader (with unimported-PNG headless fallback),
 ## trying [param good_id] first and falling back to [code]class_<fallback_class>.png[/code].
@@ -242,6 +266,7 @@ static func trade_good_icon_texture(good_id: String, fallback_class: String = ""
 	if fallback_class != "":
 		return _load_art_texture("res://assets/icons/trade_goods/class_%s.png" % fallback_class)
 	return null
+
 
 ## Resolves the stage-reactive panoramic banner path for a Great Project (falls back to <kind>.png).
 static func great_project_banner_path(kind: String, stage: int, standing_state: String = "intact") -> String:
@@ -256,17 +281,21 @@ static func great_project_banner_path(kind: String, stage: int, standing_state: 
 		return fallback_path
 	return ""
 
+
 ## Loads the stage-reactive panoramic Great Project banner via ResourceLoader (with unimported-PNG headless fallback).
 static func great_project_banner_texture(kind: String, stage: int, standing_state: String = "intact") -> Texture2D:
 	return _load_art_texture(great_project_banner_path(kind, stage, standing_state))
+
 
 ## True when the EU4 Buildings & Great Projects side wing is currently expanded.
 func is_works_wing_open() -> bool:
 	return _works_wing_open
 
+
 ## Returns the slide-out Works Wing container (for tests and layout inspection).
 func works_wing() -> PanelContainer:
 	return _wing_panel
+
 
 ## Desired layout pixel width reported to [WindowHost] so toggling the side wing resizes cleanly without clipping.
 func desired_width_px(viewport_w: float) -> float:
@@ -280,11 +309,13 @@ func desired_width_px(viewport_w: float) -> float:
 		return 392.0
 	return 408.0
 
+
 func _is_stacked_wing() -> bool:
 	var vp_w: float = layout_w
 	if vp_w <= 0.0 and is_inside_tree():
 		vp_w = get_viewport_rect().size.x
 	return vp_w >= 480.0 and vp_w < _NARROW_STACK_WIDTH
+
 
 ## Opens or closes the EU4 Buildings & Great Projects slide-out wing and notifies [WindowHost] to resize.
 func set_works_wing_open(open_now: bool) -> void:
@@ -307,6 +338,7 @@ func set_works_wing_open(open_now: bool) -> void:
 	if is_inside_tree():
 		_position_wing_toggle.call_deferred()
 
+
 ## Selects the Great Project at [param place_id] inside the Works Wing banner (for multi-project provinces).
 func select_great_project(place_id: String) -> void:
 	if place_id == "":
@@ -319,6 +351,7 @@ func select_great_project(place_id: String) -> void:
 				_rebuild_in_place()
 			return
 
+
 func _sync_wing_chrome() -> void:
 	var stacked: bool = _is_stacked_wing()
 	_eu4_row.add_theme_constant_override("separation", 4 if compact else 6)
@@ -329,7 +362,13 @@ func _sync_wing_chrome() -> void:
 	_wing_toggle.text = "◀" if _works_wing_open else "▶"
 	var works_lbl: String = _t("ui.province.works")
 	_wing_toggle.accessibility_name = "%s %s" % [works_lbl, _wing_toggle.text]
-	TooltipLayer.set_tip(_wing_toggle, {"title": "%s & %s" % [_t("ui.province.buildings"), _t("ui.province.gp.section_title")], "summary": _t("ui.province.jump_to", {"p0": works_lbl})})
+	TooltipLayer.set_tip(
+		_wing_toggle,
+		{
+			"title": "%s & %s" % [_t("ui.province.buildings"), _t("ui.province.gp.section_title")],
+			"summary": _t("ui.province.jump_to", {"p0": works_lbl})
+		}
+	)
 	if _tab_buttons.has("works"):
 		var wb: Button = _tab_buttons["works"] as Button
 		if is_instance_valid(wb):
@@ -337,6 +376,7 @@ func _sync_wing_chrome() -> void:
 	_position_wing_toggle()
 	if is_inside_tree():
 		_position_wing_toggle.call_deferred()
+
 
 static func _style_hinge_button(b: Button, is_compact: bool) -> void:
 	b.custom_minimum_size = Vector2(28 if is_compact else 30, 84 if is_compact else 104)
@@ -358,13 +398,16 @@ static func _style_hinge_button(b: Button, is_compact: bool) -> void:
 	b.add_theme_color_override(&"font_pressed_color", Color("#FFF5D6"))
 	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF5D6"))
 
+
 ## The armed Cancel-first confirm's action ("" when none), for tests and EscRouter.
 func armed() -> String:
 	return str(_armed.get("action", ""))
 
+
 ## True when any inline drawer (Pledge Stepper, Commission Kind Picker, or Visual Build Picker) is expanded.
 func has_open_drawer() -> bool:
 	return _pledge_open_for != "" or _commission_open_for != "" or _build_picker_open
+
 
 ## Opens the EU4 Works Wing (or scrolls to stacked Works on narrow viewports) and focuses the matching Great Project
 ## when [param focus_place_id] is provided (far-map emblem & Chronicle deep-link arrival).
@@ -386,6 +429,7 @@ func scroll_to_works(focus_place_id: String = "") -> void:
 				if is_instance_valid(target) and target.is_inside_tree():
 					target.grab_focus()
 
+
 ## Runs the 6-step ProvinceWindow EscRouter unwind:
 ## 1. Blur/cancel focused Pledge SpinBox or active IME (leaving stepper open).
 ## 2. Close top TooltipLayer level (when [param tooltip_layer] is supplied).
@@ -401,6 +445,7 @@ func handle_escape(tooltip_layer: TooltipLayer = null) -> bool:
 		tooltip_layer.close_top()
 		return true
 	return cancel_inline()
+
 
 ## Disarms an armed Cancel-first Confirm in place first, then collapses any open inline chooser/stepper,
 ## then closes the open Works Wing. Returns true when one layer was unwound without closing ProvinceWindow.
@@ -438,6 +483,7 @@ func cancel_inline() -> bool:
 		return true
 	return false
 
+
 func _focus_trigger_key(ret_key: String) -> void:
 	if ret_key == "" or not _gp_trigger_btns.has(ret_key):
 		return
@@ -445,12 +491,14 @@ func _focus_trigger_key(ret_key: String) -> void:
 	if is_instance_valid(ctl):
 		focus_later(ctl)
 
+
 func _rebuild_in_place() -> void:
 	var y: int = scroll.scroll_vertical
 	var wy: int = _wing_scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
 	_wing_scroll.set_deferred("scroll_vertical", wy)
+
 
 ## Clears cross-session Works wing widgets, inline pickers, pledge/commission/armed state on Load / New Game.
 func reset_session() -> void:
@@ -476,6 +524,7 @@ func reset_session() -> void:
 	_pending_focus_place_id = ""
 	super.reset_session()
 
+
 ## Renders the province panel from [param v], resetting Great Project pledge state when the province changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var pid_num: int = int(v.get("id", -1))
@@ -493,6 +542,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 	_sync_wing_chrome()
 
+
 ## Refreshes localized province headers, section tabs, and Works Wing chrome in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	if not view.is_empty():
@@ -504,93 +554,144 @@ func refresh_locale() -> void:
 		super.refresh_locale()
 		_sync_wing_chrome()
 
+
 static func _section_label(key: String, loc: Loc) -> String:
 	if loc == null:
 		return key.capitalize()
 	match key:
-		"overview": return loc.t("ui.province.section.overview")
-		"places": return loc.t("ui.province.section.places")
-		"economy": return loc.t("ui.province.section.economy")
-		"works": return loc.t("ui.province.works")
-		"modifiers": return loc.t("ui.province.section.modifiers")
+		"overview":
+			return loc.t("ui.province.section.overview")
+		"places":
+			return loc.t("ui.province.section.places")
+		"economy":
+			return loc.t("ui.province.section.economy")
+		"works":
+			return loc.t("ui.province.works")
+		"modifiers":
+			return loc.t("ui.province.section.modifiers")
 	return key.capitalize()
+
 
 static func _kind_label(kind_key: String, loc: Loc, fallback_key: String = "") -> String:
 	if loc == null:
 		return fallback_key if fallback_key != "" else kind_key.capitalize()
 	match kind_key:
-		"great_seat": return loc.t("ui.province.kind.great_seat")
-		"minor_seat": return loc.t("ui.province.kind.minor_seat")
-		"city": return loc.t("ui.province.kind.city")
-		"town": return loc.t("ui.province.kind.town")
-		"sect_hall": return loc.t("ui.province.kind.sect_hall")
-		"market": return loc.t("ui.province.kind.market")
-		"village": return loc.t("ui.province.kind.village")
-		"mine": return loc.t("ui.province.kind.mine")
-		"ruin": return loc.t("ui.province.kind.ruin")
-		"peak": return loc.t("ui.province.kind.peak")
-		"spirit_vein": return loc.t("ui.province.kind.spirit_vein")
-		"hot_spring": return loc.t("ui.province.kind.hot_spring")
-		"lake": return loc.t("ui.province.kind.lake")
-		"forest": return loc.t("ui.province.kind.forest")
-		"beast_lair": return loc.t("ui.province.kind.beast_lair")
-		"gorge": return loc.t("ui.province.kind.gorge")
-		"volcano": return loc.t("ui.province.kind.volcano")
-		"lava_vent": return loc.t("ui.province.kind.lava_vent")
-		"lightning_wood": return loc.t("ui.province.kind.lightning_wood")
-		"island": return loc.t("ui.province.kind.island")
+		"great_seat":
+			return loc.t("ui.province.kind.great_seat")
+		"minor_seat":
+			return loc.t("ui.province.kind.minor_seat")
+		"city":
+			return loc.t("ui.province.kind.city")
+		"town":
+			return loc.t("ui.province.kind.town")
+		"sect_hall":
+			return loc.t("ui.province.kind.sect_hall")
+		"market":
+			return loc.t("ui.province.kind.market")
+		"village":
+			return loc.t("ui.province.kind.village")
+		"mine":
+			return loc.t("ui.province.kind.mine")
+		"ruin":
+			return loc.t("ui.province.kind.ruin")
+		"peak":
+			return loc.t("ui.province.kind.peak")
+		"spirit_vein":
+			return loc.t("ui.province.kind.spirit_vein")
+		"hot_spring":
+			return loc.t("ui.province.kind.hot_spring")
+		"lake":
+			return loc.t("ui.province.kind.lake")
+		"forest":
+			return loc.t("ui.province.kind.forest")
+		"beast_lair":
+			return loc.t("ui.province.kind.beast_lair")
+		"gorge":
+			return loc.t("ui.province.kind.gorge")
+		"volcano":
+			return loc.t("ui.province.kind.volcano")
+		"lava_vent":
+			return loc.t("ui.province.kind.lava_vent")
+		"lightning_wood":
+			return loc.t("ui.province.kind.lightning_wood")
+		"island":
+			return loc.t("ui.province.kind.island")
 	if fallback_key != "":
 		return loc.t(fallback_key)
 	return kind_key.capitalize()
+
 
 static func _state_label(state_key: String, loc: Loc) -> String:
 	if loc == null:
 		return state_key.capitalize()
 	match state_key:
-		"normal": return loc.t("ui.province.state.normal")
-		"under_connected": return loc.t("ui.province.state.under_connected")
-		"struck": return loc.t("ui.province.state.struck")
-		"war_touched": return loc.t("ui.province.state.war_touched")
+		"normal":
+			return loc.t("ui.province.state.normal")
+		"under_connected":
+			return loc.t("ui.province.state.under_connected")
+		"struck":
+			return loc.t("ui.province.state.struck")
+		"war_touched":
+			return loc.t("ui.province.state.war_touched")
 	return HudReadouts.t_dyn(state_key, loc)
+
 
 static func _good_kind_label(kind_key: String, loc: Loc) -> String:
 	if loc == null:
 		return kind_key.capitalize()
 	match kind_key:
-		"herb": return loc.t("ui.province.good_kind.herb")
-		"ore": return loc.t("ui.province.good_kind.ore")
-		"beast": return loc.t("ui.province.good_kind.beast")
-		"special": return loc.t("ui.province.good_kind.special")
+		"herb":
+			return loc.t("ui.province.good_kind.herb")
+		"ore":
+			return loc.t("ui.province.good_kind.ore")
+		"beast":
+			return loc.t("ui.province.good_kind.beast")
+		"special":
+			return loc.t("ui.province.good_kind.special")
 	return HudReadouts.t_dyn(kind_key, loc)
+
 
 func _gp_work_label(wp: String) -> String:
 	match wp:
-		"building": return _t("gp.work.building")
-		"funding": return _t("gp.work.funding")
-		"idle": return _t("gp.work.idle")
-		"refinement": return _t("gp.work.refinement")
-		"repair": return _t("gp.work.repair")
-		"stage": return _t("gp.work.stage")
+		"building":
+			return _t("gp.work.building")
+		"funding":
+			return _t("gp.work.funding")
+		"idle":
+			return _t("gp.work.idle")
+		"refinement":
+			return _t("gp.work.refinement")
+		"repair":
+			return _t("gp.work.repair")
+		"stage":
+			return _t("gp.work.stage")
 	return _t_dyn(wp)
+
 
 func _gp_maintenance_label(m: String) -> String:
 	match m:
-		"permanent": return _t("gp.maintenance.permanent")
-		"upkept": return _t("gp.maintenance.upkept")
+		"permanent":
+			return _t("gp.maintenance.permanent")
+		"upkept":
+			return _t("gp.maintenance.upkept")
 	return _t_dyn(m)
+
 
 ## Window kind identifier for WindowHost routing (`"provinces"`).
 func kind() -> String:
 	return "provinces"
+
 
 ## Localized title for the province panel (or fallback unnamed-land label).
 func window_title(v: Dictionary) -> String:
 	var name: String = str(v.get("name", ""))
 	return name if name != "" else _t("ui.province.unnamed_land")
 
+
 ## Whether the picture is the missing-art placeholder (no painting for this province; tests).
 func shows_placeholder() -> bool:
 	return _picture != null and _picture.get_children().any(func(c): return bool(c.get_meta("placeholder", false)))
+
 
 ## The text of section [param key] without markup (tests).
 func section_text(key: String) -> String:
@@ -602,9 +703,16 @@ func section_text(key: String) -> String:
 	var t: RichTextLabel = _texts.get(key)
 	return t.get_parsed_text() if t != null else ""
 
+
 static func _collect_text(node: Node, out: Array, skip_first_heading: bool = false) -> void:
 	for c in node.get_children():
-		if skip_first_heading and c is Label and (c as Label).theme_type_variation == &"RowLabel" and out.is_empty() and c.get_index() == 0:
+		if (
+			skip_first_heading
+			and c is Label
+			and (c as Label).theme_type_variation == &"RowLabel"
+			and out.is_empty()
+			and c.get_index() == 0
+		):
 			continue
 		if c is RichTextLabel:
 			var txt: String = (c as RichTextLabel).get_parsed_text().strip_edges()
@@ -625,6 +733,7 @@ static func _collect_text(node: Node, out: Array, skip_first_heading: bool = fal
 		else:
 			_collect_text(c, out, false)
 
+
 ## Opens the Works wing if needed on non-stacked layouts and scrolls to section [param key].
 func jump_to(key: String) -> void:
 	if key == "works" and not _is_stacked_wing():
@@ -634,7 +743,9 @@ func jump_to(key: String) -> void:
 		if is_instance_valid(b):
 			var is_sel: bool = str(k) == key
 			b.button_pressed = is_sel
-			b.accessibility_name = (_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if is_sel else "")
+			b.accessibility_name = (
+				(_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if is_sel else "")
+			)
 	if key == "works" and not _is_stacked_wing():
 		_wing_scroll.scroll_vertical = 0
 		var wh: Control = _headings.get("works") as Control
@@ -642,6 +753,7 @@ func jump_to(key: String) -> void:
 			wh.grab_focus()
 		return
 	super.jump_to(key)
+
 
 func _build() -> void:
 	_texts.clear()
@@ -664,7 +776,9 @@ func _build() -> void:
 	header.add_child(_build_section_tabs())
 	var g: VBoxContainer = Illustrated.ground(body, 4 if compact else 8)
 	if compact and g.get_parent() is PanelContainer:
-		(g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3))
+		(g.get_parent() as PanelContainer).add_theme_stylebox_override(
+			"panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 4.0, 3)
+		)
 	var stacked: bool = _is_stacked_wing()
 	for key in SECTIONS:
 		if key == "works" and not stacked:
@@ -694,10 +808,15 @@ func _build() -> void:
 				_build_bbcode_section(v, key, box)
 	_sync_wing_chrome()
 
+
 func _build_banner(v: Dictionary) -> void:
 	var han: String = str(v.get("name_han", ""))
 	var gloss: String = str(v.get("gloss", ""))
-	var kind_s: String = _t("ui.province.wilderness") if str(v.get("kind", "")) == "wilderness" else _kind_label(str(v.get("seat_kind", "")), _loc(), "ui.province.kind.settlement")
+	var kind_s: String = (
+		_t("ui.province.wilderness")
+		if str(v.get("kind", "")) == "wilderness"
+		else _kind_label(str(v.get("seat_kind", "")), _loc(), "ui.province.kind.settlement")
+	)
 	var bits: Array = [kind_s]
 	if str(v.get("region_name", "")) != "":
 		bits.append(_t("ui.province.in", {"p0": str(v.region_name)}))
@@ -724,8 +843,18 @@ func _build_banner(v: Dictionary) -> void:
 	plate.add_theme_stylebox_override("panel", psb)
 	var pc := _UI.vbox(plate, 0 if compact else 1)
 	if han != "" or gloss != "":
-		_UI.wlbl(pc, han + ("  ·  " + gloss if gloss != "" else ""), 13 if compact else 15, Color("#F6EAD0"), &"WoodLabel", "BannerHan", true)
-	var sub := _UI.lbl(null, sub_text, 11 if compact else 13, Color(Illustrated.BONE, 0.88), false, &"WoodLabel", "BannerSub")
+		_UI.wlbl(
+			pc,
+			han + ("  ·  " + gloss if gloss != "" else ""),
+			13 if compact else 15,
+			Color("#F6EAD0"),
+			&"WoodLabel",
+			"BannerHan",
+			true
+		)
+	var sub := _UI.lbl(
+		null, sub_text, 11 if compact else 13, Color(Illustrated.BONE, 0.88), false, &"WoodLabel", "BannerSub"
+	)
 	if compact:
 		sub.add_theme_constant_override("line_spacing", -1)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -748,25 +877,41 @@ func _build_banner(v: Dictionary) -> void:
 	_picture.add_theme_stylebox_override("panel", fsb)
 	group.add_child(_picture)
 
+
 func _build_section_tabs() -> HBoxContainer:
 	var row := _UI.hbox(null, 2 if compact else 4, "SectionTabs")
 	for i in SECTIONS.size():
 		var key: String = str(SECTIONS[i])
-		var b := _UI.btn(null, _section_label(key, _loc()), Callable(), "Tab_" + key, &"", Vector2.ZERO, null, false, 12 if compact else 14)
+		var b := _UI.btn(
+			null,
+			_section_label(key, _loc()),
+			Callable(),
+			"Tab_" + key,
+			&"",
+			Vector2.ZERO,
+			null,
+			false,
+			12 if compact else 14
+		)
 		_UI.ctl(b, {"toggle": true, "pressed": i == 0, "sfh": Control.SIZE_EXPAND_FILL})
 		if compact:
 			b.custom_minimum_size = Vector2(0, 24)
 		b.clip_text = false
-		b.accessibility_name = (_t("ui.province.jump_to", {"p0": b.text})) + ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
+		b.accessibility_name = (
+			(_t("ui.province.jump_to", {"p0": b.text}))
+			+ ((", " + _t("ui.dao_do.selected")) if b.button_pressed else "")
+		)
 		_style_tab_button(b, compact)
 		b.pressed.connect(jump_to.bind(key))
 		row.add_child(b)
 		_tab_buttons[key] = b
 	return row
 
+
 ## Styles a section jump tab so the active section shows a crisp 2 px antique-brass (#C9A25A) border and lit wood fill.
 static func _style_tab_button(b: Button, is_compact: bool = false) -> void:
 	_UI.style_tab_toggle(b, is_compact)
+
 
 func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> void:
 	var t := _UI.rtl(box, "\n".join(section_lines(v, key, _loc())), Illustrated.INK, 14 if compact else 15, "", true)
@@ -774,15 +919,26 @@ func _build_bbcode_section(v: Dictionary, key: String, box: VBoxContainer) -> vo
 	t.meta_clicked.connect(_on_link)
 	_texts[key] = t
 
+
 func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 	var places: Array = Array(v.get("places", []))
 	if places.is_empty():
-		_UI.wlbl(box, _t("ui.province.no_named_places_recorded_in_this_province"), 13 if compact else 14, Color(Illustrated.INK, 0.78), &"", "", true)
+		_UI.wlbl(
+			box,
+			_t("ui.province.no_named_places_recorded_in_this_province"),
+			13 if compact else 14,
+			Color(Illustrated.INK, 0.78),
+			&"",
+			"",
+			true
+		)
 		return
 	var ids: Dictionary = v.get("place_ids", {})
 	for p in places:
 		var card := PanelContainer.new()
-		var csb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0 if compact else 6.0, 2)
+		var csb := Illustrated.recess(
+			Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0 if compact else 6.0, 2
+		)
 		if compact:
 			csb.content_margin_top = 4.0
 			csb.content_margin_bottom = 4.0
@@ -814,7 +970,9 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 		else:
 			var nl := _UI.lbl(title_flow, title_s, 14 if compact else 15, Illustrated.INK)
 			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var kl := _UI.lbl(title_flow, "— " + kind_s, 12 if compact else 13, Color(Illustrated.INK, 0.78), false, &"RowLabel")
+		var kl := _UI.lbl(
+			title_flow, "— " + kind_s, 12 if compact else 13, Color(Illustrated.INK, 0.78), false, &"RowLabel"
+		)
 		kl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if bool(p.get("new", false)):
 			var new_b := _badge(_t("ui.province.new"), Illustrated.CINNABAR, Illustrated.BONE, compact)
@@ -830,6 +988,7 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 		if pid_resolved != "":
 			_build_place_perk_banner(v, pid_resolved, col)
 
+
 func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	var st: Dictionary = v.get("stats", {})
 	var prod: Dictionary = st.get("production", {})
@@ -840,7 +999,9 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	var market_id: String = str(v.get("market_id", ""))
 	var main_item_id: String = str(st.get("main_good_item", ""))
 	if str(v.get("kind", "")) == "wilderness":
-		box.add_child(_build_economy_header(_t("ui.province.output_gathered_by_its_neighbours"), market_id, main_item_id, body_fs))
+		box.add_child(
+			_build_economy_header(_t("ui.province.output_gathered_by_its_neighbours"), market_id, main_item_id, body_fs)
+		)
 		var own_goods: Array = Array(st.get("own_goods", []))
 		var by_cls: Dictionary = Dictionary(st.get("goods_by_class", {}))
 		var class_totals: Dictionary = own.duplicate()
@@ -850,7 +1011,9 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 					var og: Dictionary = raw_og as Dictionary
 					var gc: String = str(og.get("good_class", ""))
 					if gc != "":
-						class_totals[gc] = float(class_totals.get(gc, 0.0)) + float(og.get("value", og.get("own_value", 0.0)))
+						class_totals[gc] = (
+							float(class_totals.get(gc, 0.0)) + float(og.get("value", og.get("own_value", 0.0)))
+						)
 		if class_totals.is_empty():
 			_UI.lbl(box, _t("ui.province.no_recorded_output"), body_fs, Color(Illustrated.INK, 0.78))
 		else:
@@ -870,10 +1033,18 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 			box.add_child(sep)
 			_UI.lbl(box, _t("ui.province.passed_on_to"), body_fs, null, false, &"RowLabel")
 			for t in to:
-				var pcol := _UI.panel_vbox(box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.55), 1, card_pad, 2), 2 if compact else 3, "", true)
+				var pcol := _UI.panel_vbox(
+					box,
+					Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.55), 1, card_pad, 2),
+					2 if compact else 3,
+					"",
+					true
+				)
 				var who: String = str(t.get("name", "")) if str(t.get("name", "")) != "" else str(t.get("province", ""))
 				var share_f: float = float(t.get("share", 0.0))
-				_UI.wlbl(pcol, "%s  %d %%" % [who, int(round(share_f * 100.0))], body_fs, Illustrated.INK, &"", "", true)
+				_UI.wlbl(
+					pcol, "%s  %d %%" % [who, int(round(share_f * 100.0))], body_fs, Illustrated.INK, &"", "", true
+				)
 				pcol.add_child(Illustrated.gauge(share_f, Illustrated.BRASS, 5.0 if compact else 6.0))
 		return
 	box.add_child(_build_economy_header(_t("ui.province.production_a_season"), market_id, main_item_id, body_fs))
@@ -890,7 +1061,9 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 			var cval: float = float(prod[ck])
 			var from_wild: float = cval - float(own.get(ck, 0.0))
 			var cgoods: Array = _class_goods_for(ck, prod_goods, by_cls, false)
-			box.add_child(_build_class_production_card(ck, cval, max_prod, from_wild, cgoods, card_pad, body_fs, sub_fs))
+			box.add_child(
+				_build_class_production_card(ck, cval, max_prod, from_wild, cgoods, card_pad, body_fs, sub_fs)
+			)
 	var sec_items: Array = Array(st.get("secondary_good_items", []))
 	var sec_classes: Array = Array(st.get("secondary_goods", []))
 	if not sec_items.is_empty() or not sec_classes.is_empty():
@@ -900,36 +1073,81 @@ func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
 	sep.custom_minimum_size = Vector2(0, 1)
 	box.add_child(sep)
 	_UI.lbl(box, _t("ui.province.market_access"), body_fs, null, false, &"RowLabel")
-	var mcol := _UI.panel_vbox(box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2), 2 if compact else 3, "", true)
-	_UI.wlbl(mcol, _t("ui.province.infrastructure_against_usage", {"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}), body_fs, Illustrated.INK, &"", "", true)
+	var mcol := _UI.panel_vbox(
+		box,
+		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2),
+		2 if compact else 3,
+		"",
+		true
+	)
+	_UI.wlbl(
+		mcol,
+		_t(
+			"ui.province.infrastructure_against_usage",
+			{"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}
+		),
+		body_fs,
+		Illustrated.INK,
+		&"",
+		"",
+		true
+	)
 	if int(st.get("infra_old", 0)) > 0:
-		_UI.wlbl(mcol, _t("ui.province.of_which_old_roads_and_porters", {"p0": int(st.infra_old)}), sub_fs, Color(Illustrated.INK, 0.78), &"", "", true)
+		_UI.wlbl(
+			mcol,
+			_t("ui.province.of_which_old_roads_and_porters", {"p0": int(st.infra_old)}),
+			sub_fs,
+			Color(Illustrated.INK, 0.78),
+			&"",
+			"",
+			true
+		)
 	var acc: Variant = st.get("access", null)
 	if acc != null:
 		var acc_f: float = clampf(float(acc), 0.0, 1.0)
-		var fill_c: Color = Color("#2E6B5E") if acc_f >= 0.8 else (Illustrated.BRASS if acc_f >= 0.5 else Illustrated.CINNABAR)
+		var fill_c: Color = (
+			Color("#2E6B5E") if acc_f >= 0.8 else (Illustrated.BRASS if acc_f >= 0.5 else Illustrated.CINNABAR)
+		)
 		mcol.add_child(Illustrated.gauge(acc_f, fill_c, 6.0 if compact else 8.0))
+
 
 func _build_economy_header(title_text: String, market_id: String, main_item_id: String, body_fs: int) -> HBoxContainer:
 	var row := _UI.hbox(null, 6, "EconomyHeaderRow", true)
 	var hdr := _UI.wlbl(row, title_text, body_fs, null, &"RowLabel", "EconomyHeading", true)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var econ_btn := _UI.btn(row, _t("ui.economy.title_world") + " ›", func(): open_requested.emit("economy", market_id, main_item_id), "OpenWorldEconomyBtn", &"", Vector2(0, 32), {"title": _t("ui.economy.title_world"), "summary": _t("ui.province.world_economy_tip")}, false, 11 if compact else 12)
-	_UI.ctl(econ_btn, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.economy.title_world")})
+	var econ_btn := _UI.btn(
+		row,
+		_t("ui.economy.title_world") + " ›",
+		func(): open_requested.emit("economy", market_id, main_item_id),
+		"OpenWorldEconomyBtn",
+		&"",
+		Vector2(0, 32),
+		{"title": _t("ui.economy.title_world"), "summary": _t("ui.province.world_economy_tip")},
+		false,
+		11 if compact else 12
+	)
+	_UI.ctl(
+		econ_btn,
+		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.economy.title_world")}
+	)
 	_style_compact_brass_button(econ_btn)
 	return row
+
 
 static func _sorted_class_keys(totals: Dictionary) -> Array[String]:
 	var keys: Array[String] = []
 	for k in totals:
 		keys.append(str(k))
-	keys.sort_custom(func(a: String, b: String) -> bool:
-		var va: float = float(totals.get(a, 0.0))
-		var vb: float = float(totals.get(b, 0.0))
-		if not is_equal_approx(va, vb):
-			return va > vb
-		return a < b)
+	keys.sort_custom(
+		func(a: String, b: String) -> bool:
+			var va: float = float(totals.get(a, 0.0))
+			var vb: float = float(totals.get(b, 0.0))
+			if not is_equal_approx(va, vb):
+				return va > vb
+			return a < b
+	)
 	return keys
+
 
 static func _class_goods_for(class_id: String, flat_goods: Array, by_cls: Dictionary, prefer_flat: bool) -> Array:
 	if not prefer_flat and by_cls.has(class_id):
@@ -946,6 +1164,7 @@ static func _class_goods_for(class_id: String, flat_goods: Array, by_cls: Dictio
 		return Array(by_cls[class_id])
 	return []
 
+
 func _build_class_production_card(
 	class_id: String,
 	class_val: float,
@@ -956,28 +1175,47 @@ func _build_class_production_card(
 	body_fs: int,
 	sub_fs: int
 ) -> PanelContainer:
-	var card := _UI.panel(null, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2), "ClassProdCard_" + class_id, true)
+	var card := _UI.panel(
+		null,
+		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, card_pad, 2),
+		"ClassProdCard_" + class_id,
+		true
+	)
 	var col := _UI.vbox(card, 2 if compact else 3)
 	var row := _UI.hbox(col, 6 if compact else 8, "ClassHeader_" + class_id)
 	var cls_tex: Texture2D = trade_good_icon_texture("", class_id)
 	if cls_tex != null:
 		var cls_px: float = 24.0 if compact else 28.0
-		_UI.ctl(_UI.tex_rect(row, cls_tex, Vector2(cls_px, cls_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ClassIcon_" + class_id), {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+		_UI.ctl(
+			_UI.tex_rect(
+				row, cls_tex, Vector2(cls_px, cls_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ClassIcon_" + class_id
+			),
+			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
 	var gl := _UI.wlbl(row, good_name(class_id), body_fs, Illustrated.INK, &"", "", true)
 	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_UI.ctl(_UI.lbl(row, "%s LT" % _fmt_int(int(round(class_val))), body_fs, Color("#6E4600"), false, &"RowLabel"), {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.ctl(
+		_UI.lbl(row, "%s LT" % _fmt_int(int(round(class_val))), body_fs, Color("#6E4600"), false, &"RowLabel"),
+		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER}
+	)
 	var share: float = clampf(class_val / maxf(1.0, max_class_val), 0.0, 1.0)
 	var gauge: ProgressBar = Illustrated.gauge(share, Illustrated.BRASS, 4.0 if compact else 5.0)
 	gauge.name = "ClassShareGauge_" + class_id
 	col.add_child(gauge)
 	if from_wild > 0.5:
-		_UI.wlbl(col, _t("ui.province.from_the_wilds", {"p0": _fmt_int(int(round(from_wild)))}), sub_fs, Color(Illustrated.INK, 0.78))
+		_UI.wlbl(
+			col,
+			_t("ui.province.from_the_wilds", {"p0": _fmt_int(int(round(from_wild)))}),
+			sub_fs,
+			Color(Illustrated.INK, 0.78)
+		)
 	if not class_goods.is_empty():
 		var glist := _UI.vbox(col, 2 if compact else 3, "ClassGoodsList_" + class_id, true)
 		for raw_g in class_goods:
 			if raw_g is Dictionary:
 				glist.add_child(_build_trade_good_row(raw_g as Dictionary, sub_fs))
 	return card
+
 
 func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	var gid: String = str(g.get("id", ""))
@@ -995,7 +1233,9 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	_UI.ctl(btn, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	_style_trade_good_row_btn(btn)
 	var val_fmt: String = _fmt_int(int(round(gval)))
-	btn.accessibility_name = "%s · %s LT%s" % [gname, val_fmt, (" · " + _t("ui.province.specialty_pill") if is_spec else "")]
+	btn.accessibility_name = (
+		"%s · %s LT%s" % [gname, val_fmt, " · " + _t("ui.province.specialty_pill") if is_spec else ""]
+	)
 	var tip: Dictionary = _trade_good_tooltip(g)
 	TooltipLayer.set_tip(btn, tip)
 	btn.pressed.connect(func(): open_requested.emit("economy", "good:" + gid, ""))
@@ -1003,8 +1243,19 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	var row := _UI.hbox(pad, 5 if compact else 6, "", true)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if gtex != null:
-		_UI.ctl(_UI.tex_rect(row, gtex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GoodIcon"), {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-	_UI.ctl(_UI.lbl(row, gname, sub_fs, Illustrated.INK, false, &"", "GoodName", true), {"sfv": Control.SIZE_SHRINK_CENTER, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "mf": Control.MOUSE_FILTER_IGNORE})
+		_UI.ctl(
+			_UI.tex_rect(row, gtex, Vector2(22, 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "GoodIcon"),
+			{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+		)
+	_UI.ctl(
+		_UI.lbl(row, gname, sub_fs, Illustrated.INK, false, &"", "GoodName", true),
+		{
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"clip": true,
+			"overrun": TextServer.OVERRUN_TRIM_ELLIPSIS,
+			"mf": Control.MOUSE_FILTER_IGNORE
+		}
+	)
 	if is_spec:
 		var sp := _make_specialty_pill(compact)
 		sp.name = "SpecialtyBadge"
@@ -1012,8 +1263,12 @@ func _build_trade_good_row(g: Dictionary, sub_fs: int) -> PanelContainer:
 	var out_s: String = "%s LT" % val_fmt
 	if units_est >= 0.5:
 		out_s += " (≈%s)" % _fmt_int(int(round(units_est)))
-	_UI.ctl(_UI.lbl(row, out_s, 11 if compact else 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"), {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	_UI.ctl(
+		_UI.lbl(row, out_s, 11 if compact else 12, Color("#6E4600"), false, &"RowLabel", "GoodOutput"),
+		{"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+	)
 	return wrap
+
 
 func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBoxContainer, sub_fs: int) -> void:
 	var wrap := _UI.vbox(box, 3, "SecondaryGoodsSection", true)
@@ -1045,9 +1300,16 @@ func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBo
 			var crow := _UI.hbox(cpad, 4)
 			crow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if stex != null:
-				var cic := _UI.tex_rect(crow, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChipIcon")
+				var cic := _UI.tex_rect(
+					crow, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChipIcon"
+				)
 				_UI.ctl(cic, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
-			var cl := _UI.lbl(crow, ("✦ " + sname) if is_spec else sname, 11 if compact else 12, Illustrated.CINNABAR if is_spec else Illustrated.INK)
+			var cl := _UI.lbl(
+				crow,
+				("✦ " + sname) if is_spec else sname,
+				11 if compact else 12,
+				Illustrated.CINNABAR if is_spec else Illustrated.INK
+			)
 			_UI.ctl(cl, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 			flow.add_child(chip)
 	else:
@@ -1063,16 +1325,21 @@ func _build_secondary_goods_strip(sec_items: Array, sec_classes: Array, box: VBo
 			chip.add_theme_stylebox_override(&"panel", csb)
 			var crow := _UI.hbox(chip, 4)
 			if stex != null:
-				_UI.ctl(_UI.tex_rect(crow, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChipIcon"), {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+				_UI.ctl(
+					_UI.tex_rect(crow, stex, Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ChipIcon"),
+					{"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE}
+				)
 			var cl := _UI.lbl(crow, good_name(sc), 11 if compact else 12, Illustrated.INK)
 			cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			flow.add_child(chip)
+
 
 static func _style_trade_good_row_btn(b: Button) -> void:
 	var norm := _UI.sb(Color("#EDE2C4"), Color(Illustrated.BRASS_DIM, 0.45), 1, 3)
 	var hov := _UI.sb_dup(norm, Color("#F5EBD0"), Color("#6E4600"))
 	var prs := _UI.sb_dup(norm, Color("#E1D2AA"), Color("#6E4600"))
 	_UI.apply_btn_styles(b, norm, hov, prs)
+
 
 func _make_specialty_pill(is_compact: bool) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -1082,6 +1349,7 @@ func _make_specialty_pill(is_compact: bool) -> PanelContainer:
 	var l := _UI.lbl(p, _t("ui.province.specialty_pill"), 10 if is_compact else 11, Illustrated.CINNABAR)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
 
 func _trade_good_tooltip(g: Dictionary) -> Dictionary:
 	var gname: String = str(g.get("name", g.get("id", "")))
@@ -1106,15 +1374,30 @@ func _trade_good_tooltip(g: Dictionary) -> Dictionary:
 			re_bits.append(_t("ui.province.good_element", {"p0": elem_lbl}))
 		lines.append(" · ".join(re_bits))
 	if wild_v > 0.5:
-		lines.append(_t("ui.province.good_own_and_wilds", {"p0": _fmt_int(int(round(own_v))), "p1": _fmt_int(int(round(wild_v)))}))
+		lines.append(
+			_t(
+				"ui.province.good_own_and_wilds",
+				{"p0": _fmt_int(int(round(own_v))), "p1": _fmt_int(int(round(wild_v)))}
+			)
+		)
 	elif own_v > 0.0:
 		lines.append(_t("ui.province.good_own_output_season", {"p0": _fmt_int(int(round(own_v)))}))
 	if is_spec:
 		lines.append(_t("ui.province.good_regional_specialty_desc"))
 	lines.append(_t("ui.province.good_inspect_world_tip"))
 	var gval_fmt: String = _fmt_int(int(round(gval)))
-	var fact_s: String = _t("ui.province.good_output_season_units", {"p0": gval_fmt, "p1": _fmt_int(int(round(units_est)))}) if units_est >= 0.5 else _t("ui.province.good_output_season", {"p0": gval_fmt})
-	return {"title": gname + (" ✦" if is_spec else ""), "fact": fact_s if gval > 0.0 else good_name(gclass), "summary": good_name(gclass) if gclass != "" else gname, "lines": lines}
+	var fact_s: String = (
+		_t("ui.province.good_output_season_units", {"p0": gval_fmt, "p1": _fmt_int(int(round(units_est)))})
+		if units_est >= 0.5
+		else _t("ui.province.good_output_season", {"p0": gval_fmt})
+	)
+	return {
+		"title": gname + (" ✦" if is_spec else ""),
+		"fact": fact_s if gval > 0.0 else good_name(gclass),
+		"summary": good_name(gclass) if gclass != "" else gname,
+		"lines": lines
+	}
+
 
 ## Collapses identical duplicate building entries (same kind, name, level, state, target) into grouped rows in
 ## first-seen order: [{item: Dictionary, count: int}, ...].
@@ -1123,7 +1406,16 @@ static func group_buildings(buildings: Array) -> Array:
 	var index_by_key: Dictionary = {}
 	for raw in buildings:
 		var it: Dictionary = raw if raw is Dictionary else {}
-		var gk: String = "%s|%s|%d|%s|%d" % [str(it.get("kind", "")), str(it.get("name", it.get("kind", ""))), int(it.get("level", 1)), str(it.get("state", "active")), int(it.get("target", 0))]
+		var gk: String = (
+			"%s|%s|%d|%s|%d"
+			% [
+				str(it.get("kind", "")),
+				str(it.get("name", it.get("kind", ""))),
+				int(it.get("level", 1)),
+				str(it.get("state", "active")),
+				int(it.get("target", 0))
+			]
+		)
 		if index_by_key.has(gk):
 			var pos: int = int(index_by_key[gk])
 			groups[pos]["count"] = int(groups[pos]["count"]) + 1
@@ -1132,18 +1424,36 @@ static func group_buildings(buildings: Array) -> Array:
 			groups.append({"item": it, "count": 1})
 	return groups
 
+
 ## Builds the EU4-style Buildings & Great Projects wing (3 stacked sections: Great Projects, 4-col Buildings,
 ## and 2x3 Province Values) inside [param box]. Registers the "works" heading for [method section_keys].
 func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	# Wing heading bar (registers "works" in section_keys() and gives a crisp EU4 brass title + close button)
 	var wh_row := _UI.hbox(box, 6, "WorksWingHeader")
-	var wh := _UI.lbl(wh_row, ("%s & %s" % [_t("ui.province.buildings"), _t("ui.province.works")]).to_upper(), 12 if compact else 13, Illustrated.BRASS, false, &"RowLabel", "WorksWingTitle", true)
+	var wh := _UI.lbl(
+		wh_row,
+		("%s & %s" % [_t("ui.province.buildings"), _t("ui.province.works")]).to_upper(),
+		12 if compact else 13,
+		Illustrated.BRASS,
+		false,
+		&"RowLabel",
+		"WorksWingTitle",
+		true
+	)
 	_UI.ctl(wh, {"fm": Control.FOCUS_ALL, "a11y": _t("ui.province.works")})
 	if not _headings.has("works"):
 		_headings["works"] = wh
 		_heading_order.append("works")
 	if not _is_stacked_wing():
-		var close_w := _UI.btn(wh_row, "◀", func(): set_works_wing_open(false), "WorksWingCloseBtn", &"", Vector2(24, 24), {"title": _t("ui.province.works"), "summary": _t("ui.focus.close_esc")})
+		var close_w := _UI.btn(
+			wh_row,
+			"◀",
+			func(): set_works_wing_open(false),
+			"WorksWingCloseBtn",
+			&"",
+			Vector2(24, 24),
+			{"title": _t("ui.province.works"), "summary": _t("ui.focus.close_esc")}
+		)
 		close_w.accessibility_name = _t("ui.focus.close")
 		_style_compact_brass_button(close_w)
 	var wing_rule := ColorRect.new()
@@ -1160,12 +1470,22 @@ func _build_works_wing(v: Dictionary, box: VBoxContainer) -> void:
 	# Section C (Bottom): 2x3 Compact Province Values Stat Grid
 	_build_province_values_section(v, box)
 
+
 static func _style_compact_brass_button(b: Button) -> void:
 	var norm := _UI.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 5.0, 2.0)
 	var hov := _UI.sb_dup(norm, Color("#3D2619"), Color("#F0CF78"))
 	var prs := _UI.sb_dup(norm, Color("#1C110B"))
 	var dis := _UI.sb_dup(norm, Color("#21150F"), Color(Illustrated.SEPIA, 0.7))
-	_UI.apply_btn_styles(b, norm, hov, prs, dis, true, {"c": Illustrated.BONE, "h": Color("#FFF3D0"), "p": Illustrated.BRASS, "d": Color("#9E8E72")})
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		dis,
+		true,
+		{"c": Illustrated.BONE, "h": Color("#FFF3D0"), "p": Illustrated.BRASS, "d": Color("#9E8E72")}
+	)
+
 
 func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 	var st: Dictionary = v.get("stats", {})
@@ -1187,7 +1507,16 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 
 	# Header: BUILDINGS + used / slots + optional OverCap badge
 	var hdr_row := _UI.hbox(col, 6, "BuildingsHeader")
-	var hdr := _UI.lbl(hdr_row, "%s  %d / %d" % [_t("ui.province.buildings").to_upper(), b.size(), slots], body_fs, null, false, &"RowLabel", "BuildingsCount", true)
+	var hdr := _UI.lbl(
+		hdr_row,
+		"%s  %d / %d" % [_t("ui.province.buildings").to_upper(), b.size(), slots],
+		body_fs,
+		null,
+		false,
+		&"RowLabel",
+		"BuildingsCount",
+		true
+	)
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if over_cap:
 		var severe: bool = slots <= 0 or b.size() >= slots * 2
@@ -1195,7 +1524,14 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 		hdr.add_theme_color_override(&"font_color", over_col)
 		var over_badge := _badge(_t("ui.province.over_cap"), over_col, Illustrated.BONE, compact)
 		over_badge.name = "OverCapBadge"
-		TooltipLayer.set_tip(over_badge, {"title": _t("ui.province.buildings_over_cap"), "fact": "%d / %d (+%d)" % [b.size(), slots, b.size() - slots], "summary": _t("ui.province.this_province_holds_more_buildings_than_its")})
+		TooltipLayer.set_tip(
+			over_badge,
+			{
+				"title": _t("ui.province.buildings_over_cap"),
+				"fact": "%d / %d (+%d)" % [b.size(), slots, b.size() - slots],
+				"summary": _t("ui.province.this_province_holds_more_buildings_than_its")
+			}
+		)
 		hdr_row.add_child(over_badge)
 
 	# 4-Column EU4 Illustrated Building Slot Grid
@@ -1207,7 +1543,9 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 		var entry: Dictionary = grouped[gi]
 		var it: Dictionary = entry["item"]
 		var count: int = int(entry["count"])
-		var bkey: String = "%s|%d|%s|%d" % [str(it.get("kind", "")), int(it.get("level", 1)), str(it.get("state", "active")), gi]
+		var bkey: String = (
+			"%s|%d|%s|%d" % [str(it.get("kind", "")), int(it.get("level", 1)), str(it.get("state", "active")), gi]
+		)
 		var is_sel: bool = _selected_building_key == bkey
 		if is_sel:
 			selected_entry = {"entry": entry, "key": bkey, "index": gi}
@@ -1236,9 +1574,23 @@ func _build_buildings_section(v: Dictionary, box: VBoxContainer) -> void:
 		_build_visual_build_picker(v, orders, col)
 	elif not orders.is_empty():
 		_build_fund_orders_strip(v, orders, col, selected_kind)
-	_UI.wlbl(col, _t("ui.province.road_tiles_river_tiles", {"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))}), sub_fs, Color(Illustrated.INK, 0.78), &"RowLabel", "WorksRoadRiverNote", true)
+	_UI.wlbl(
+		col,
+		_t(
+			"ui.province.road_tiles_river_tiles",
+			{"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))}
+		),
+		sub_fs,
+		Color(Illustrated.INK, 0.78),
+		&"RowLabel",
+		"WorksRoadRiverNote",
+		true
+	)
 
-func _make_building_tile(it: Dictionary, count: int, gi: int, bkey: String, is_sel: bool, tile_px: int, orders_by_kind: Dictionary) -> PanelContainer:
+
+func _make_building_tile(
+	it: Dictionary, count: int, gi: int, bkey: String, is_sel: bool, tile_px: int, orders_by_kind: Dictionary
+) -> PanelContainer:
 	var bkind: String = str(it.get("kind", ""))
 	var bname: String = _t_dyn(str(it.get("name", bkind)))
 	var lv: int = int(it.get("level", 1))
@@ -1281,10 +1633,12 @@ func _make_building_tile(it: Dictionary, count: int, gi: int, bkey: String, is_s
 	var hov_sb := _UI.sb(Color(0.95, 0.85, 0.62, 0.14))
 	_UI.apply_btn_styles(hit, empty_sb, hov_sb, hov_sb)
 	hit.accessibility_name = "%s · %s" % [bname, _t("ui.abode.level", {"p0": lv})]
-	hit.pressed.connect(func():
-		_selected_building_key = "" if _selected_building_key == bkey else bkey
-		_build_picker_open = false
-		_rebuild_in_place())
+	hit.pressed.connect(
+		func():
+			_selected_building_key = "" if _selected_building_key == bkey else bkey
+			_build_picker_open = false
+			_rebuild_in_place()
+	)
 
 	# Painted 128x128 building icon (strict ResourceLoader; clean tinted fallback if missing)
 	var icon_tex: Texture2D = building_icon_texture(bkind)
@@ -1367,12 +1721,26 @@ func _make_building_tile(it: Dictionary, count: int, gi: int, bkey: String, is_s
 		tip_lines.append(st_plain)
 	if orders_by_kind.has(bkind):
 		var od: Dictionary = orders_by_kind[bkind] as Dictionary
-		var owhat: String = _t("ui.province.repair_level_d" if bool(od.get("repair", false)) else "ui.province.level_d", {"p0": int(od.get("level", 1))})
-		tip_lines.append("%s: %s (%s)" % [_t("ui.province.fund"), owhat, _t("ui.province.linh_thach", {"p0": int(od.get("cost", 0))})])
-	var tip_dict := {"title": bname + ((" ×%d" % count) if count > 1 else ""), "fact": "Lv %d" % lv, "summary": st_plain if st_plain != "" else _t("ui.province.buildings"), "lines": tip_lines}
+		var owhat: String = _t(
+			"ui.province.repair_level_d" if bool(od.get("repair", false)) else "ui.province.level_d",
+			{"p0": int(od.get("level", 1))}
+		)
+		tip_lines.append(
+			(
+				"%s: %s (%s)"
+				% [_t("ui.province.fund"), owhat, _t("ui.province.linh_thach", {"p0": int(od.get("cost", 0))})]
+			)
+		)
+	var tip_dict := {
+		"title": bname + ((" ×%d" % count) if count > 1 else ""),
+		"fact": "Lv %d" % lv,
+		"summary": st_plain if st_plain != "" else _t("ui.province.buildings"),
+		"lines": tip_lines
+	}
 	TooltipLayer.set_tip(tile, tip_dict)
 	TooltipLayer.set_tip(hit, tip_dict)
 	return tile
+
 
 func _make_empty_slot_tile(ei: int, tile_px: int) -> PanelContainer:
 	var tile := _UI.panel(null, null, "EmptySlotTile_%d" % ei, true)
@@ -1392,14 +1760,17 @@ func _make_empty_slot_tile(ei: int, tile_px: int) -> PanelContainer:
 	var etip := {"title": _t("ui.province.empty_slot"), "summary": _t("ui.province.fund_for_your_sect")}
 	TooltipLayer.set_tip(btn, etip)
 	TooltipLayer.set_tip(tile, etip)
-	btn.pressed.connect(func():
-		_build_picker_open = not _build_picker_open
-		_selected_building_key = ""
-		_rebuild_in_place())
+	btn.pressed.connect(
+		func():
+			_build_picker_open = not _build_picker_open
+			_selected_building_key = ""
+			_rebuild_in_place()
+	)
 	if ei == 0:
 		_gp_trigger_btns["empty_slot"] = btn
 	tile.add_child(btn)
 	return tile
+
 
 func _make_locked_slot_tile(li: int, req_dev: int, tile_px: int) -> PanelContainer:
 	var tile := _UI.panel(null, null, "LockedSlotTile_%d" % li, true)
@@ -1408,16 +1779,38 @@ func _make_locked_slot_tile(li: int, req_dev: int, tile_px: int) -> PanelContain
 	tile.add_theme_stylebox_override(&"panel", tsb)
 	var col := _UI.vbox(tile, 2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var lock_ic := _UI.tex_rect(col, Illustrated.tex("res://assets/icons/ui/status_lock.png"), Vector2(18 if compact else 22, 18 if compact else 22), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "LockedSlotIcon")
+	var lock_ic := _UI.tex_rect(
+		col,
+		Illustrated.tex("res://assets/icons/ui/status_lock.png"),
+		Vector2(18 if compact else 22, 18 if compact else 22),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"LockedSlotIcon"
+	)
 	lock_ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lock_ic.modulate = Color(Illustrated.BRASS_DIM, 0.72)
 	lock_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var req_lbl := _UI.lbl(col, "%s %d" % [_t("ui.province.dev"), req_dev], 10, Color(Illustrated.BONE, 0.55), false, &"", "LockedSlotReq")
+	var req_lbl := _UI.lbl(
+		col, "%s %d" % [_t("ui.province.dev"), req_dev], 10, Color(Illustrated.BONE, 0.55), false, &"", "LockedSlotReq"
+	)
 	req_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_UI.ctl(tile, {"a11y": "%s (%s %d)" % [_t("ui.common.locked"), _t("ui.province.development"), req_dev], "tip": {"title": _t("ui.common.locked"), "fact": "%s %d" % [_t("ui.province.development"), req_dev], "summary": _t("ui.province.built_levels_plus_population_units_a_display")}})
+	_UI.ctl(
+		tile,
+		{
+			"a11y": "%s (%s %d)" % [_t("ui.common.locked"), _t("ui.province.development"), req_dev],
+			"tip":
+			{
+				"title": _t("ui.common.locked"),
+				"fact": "%s %d" % [_t("ui.province.development"), req_dev],
+				"summary": _t("ui.province.built_levels_plus_population_units_a_display")
+			}
+		}
+	)
 	return tile
 
-func _build_selected_building_strip(v: Dictionary, entry: Dictionary, orders_by_kind: Dictionary, parent: Control) -> void:
+
+func _build_selected_building_strip(
+	v: Dictionary, entry: Dictionary, orders_by_kind: Dictionary, parent: Control
+) -> void:
 	var it: Dictionary = entry["item"]
 	var count: int = int(entry["count"])
 	var bkind: String = str(it.get("kind", ""))
@@ -1426,19 +1819,35 @@ func _build_selected_building_strip(v: Dictionary, entry: Dictionary, orders_by_
 	var state_s: String = str(it.get("state", "active"))
 	var body_fs: int = 12 if compact else 13
 	var sub_fs: int = 11 if compact else 12
-	var scol := _UI.panel_vbox(parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 4, "BuildingActionStrip", true)
+	var scol := _UI.panel_vbox(
+		parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 4, "BuildingActionStrip", true
+	)
 	var top := _UI.hbox(scol, 6)
 	var ic := TextureRect.new()
-	ic.texture = building_icon_texture(bkind) if building_icon_texture(bkind) != null else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	ic.texture = (
+		building_icon_texture(bkind)
+		if building_icon_texture(bkind) != null
+		else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_UI.ctl(ic, {"min": Vector2(28, 28), "sfv": Control.SIZE_SHRINK_CENTER})
 	top.add_child(ic)
 	var info := _UI.vbox(top, 1, "", true)
 	var nm_row := _UI.hbox(info, 5)
-	var nm := _UI.lbl(nm_row, bname + ((" ×%d" % count) if count > 1 else ""), body_fs, Illustrated.INK, false, &"", "BuildingName")
+	var nm := _UI.lbl(
+		nm_row, bname + ((" ×%d" % count) if count > 1 else ""), body_fs, Illustrated.INK, false, &"", "BuildingName"
+	)
 	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_UI.lbl(info, "%s  %s" % [_t("ui.abode.level", {"p0": lv}), level_pips(lv)], sub_fs, Illustrated.GILT, false, &"", "BuildingPips")
+	_UI.lbl(
+		info,
+		"%s  %s" % [_t("ui.abode.level", {"p0": lv}), level_pips(lv)],
+		sub_fs,
+		Illustrated.GILT,
+		false,
+		&"",
+		"BuildingPips"
+	)
 	if state_s != "active":
 		var st_lbl: String = _state_plain(it)
 		var bg: Color = Illustrated.CINNABAR if state_s in ["ruined", "unpaid"] else Color("#5E4316")
@@ -1446,29 +1855,49 @@ func _build_selected_building_strip(v: Dictionary, entry: Dictionary, orders_by_
 		badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		scol.add_child(badge)
 	if state_s == "active" and bkind == "talisman_hall":
-		var open_ts := _UI.btn(scol, _t("ui.abode.open_talisman_workshop"), func(): open_requested.emit("talismans", "tab:0|return:map", ""), "OpenTalismanWorkshop_talisman_hall", &"TextButton", Vector2.ZERO, {"title": _t("ui.abode.talisman_workshop"), "summary": _t("ui.province.open_the_talisman_workshop_tab_1_with_this_t")})
-		_UI.ctl(open_ts, {"sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.province.open_talisman_workshop_from_talisman_hall")})
+		var open_ts := _UI.btn(
+			scol,
+			_t("ui.abode.open_talisman_workshop"),
+			func(): open_requested.emit("talismans", "tab:0|return:map", ""),
+			"OpenTalismanWorkshop_talisman_hall",
+			&"TextButton",
+			Vector2.ZERO,
+			{
+				"title": _t("ui.abode.talisman_workshop"),
+				"summary": _t("ui.province.open_the_talisman_workshop_tab_1_with_this_t")
+			}
+		)
+		_UI.ctl(
+			open_ts,
+			{"sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.province.open_talisman_workshop_from_talisman_hall")}
+		)
 	if orders_by_kind.has(bkind):
 		var od: Dictionary = orders_by_kind[bkind] as Dictionary
 		_build_fund_order_row(v, od, scol, "SelectedFund_")
 
+
 func _build_visual_build_picker(v: Dictionary, orders: Array, parent: Control) -> void:
 	var sub_fs: int = 11 if compact else 12
-	var pcol := _UI.panel_vbox(parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 5, "VisualBuildPicker", true)
+	var pcol := _UI.panel_vbox(
+		parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0, 3), 5, "VisualBuildPicker", true
+	)
 	var phdr := _UI.hbox(pcol, 6)
 	_UI.lbl(phdr, _t("ui.province.fund_for_your_sect"), 12 if compact else 13, null, false, &"RowLabel", "", true)
 	var pclose := _UI.btn(phdr, "×", Callable(), "CloseBuildPickerBtn", &"", Vector2(24, 24))
 	pclose.accessibility_name = _t("ui.common.dismiss")
 	_style_compact_brass_button(pclose)
-	pclose.pressed.connect(func():
-		_build_picker_open = false
-		_rebuild_in_place())
+	pclose.pressed.connect(
+		func():
+			_build_picker_open = false
+			_rebuild_in_place()
+	)
 	if orders.is_empty():
 		_UI.lbl(pcol, _t("ui.province.empty_slot"), sub_fs, Color(Illustrated.INK, 0.78))
 		return
 	for o in orders:
 		if o is Dictionary:
 			_build_fund_order_row(v, o as Dictionary, pcol, "Fund_")
+
 
 func _build_fund_orders_strip(v: Dictionary, orders: Array, parent: Control, skip_kind: String = "") -> void:
 	var visible_orders: Array = []
@@ -1481,27 +1910,45 @@ func _build_fund_orders_strip(v: Dictionary, orders: Array, parent: Control, ski
 	sep.color = Color(Illustrated.BRASS_DIM, 0.45)
 	sep.custom_minimum_size = Vector2(0, 1)
 	parent.add_child(sep)
-	_UI.lbl(parent, _t("ui.province.fund_for_your_sect"), 12 if compact else 13, null, false, &"RowLabel", "FundOrdersHeading")
+	_UI.lbl(
+		parent,
+		_t("ui.province.fund_for_your_sect"),
+		12 if compact else 13,
+		null,
+		false,
+		&"RowLabel",
+		"FundOrdersHeading"
+	)
 	for o in visible_orders:
 		_build_fund_order_row(v, o as Dictionary, parent, "Fund_")
+
 
 func _build_fund_order_row(v: Dictionary, o: Dictionary, parent: Control, btn_prefix: String) -> void:
 	var body_fs: int = 12 if compact else 13
 	var sub_fs: int = 11 if compact else 12
 	var okind: String = str(o.get("kind", ""))
 	var ocard := PanelContainer.new()
-	var osb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.7), 1, 4.0 if compact else 5.0, 2)
+	var osb := Illustrated.recess(
+		Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.7), 1, 4.0 if compact else 5.0, 2
+	)
 	_UI.ctl(ocard, {"sb": osb, "sfh": Control.SIZE_EXPAND_FILL})
 	parent.add_child(ocard)
 	var orow := _UI.hbox(ocard, 6)
 	var oic := TextureRect.new()
-	oic.texture = building_icon_texture(okind) if building_icon_texture(okind) != null else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	oic.texture = (
+		building_icon_texture(okind)
+		if building_icon_texture(okind) != null
+		else Illustrated.tex("res://assets/icons/ui/win_provinces.png")
+	)
 	oic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	oic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_UI.ctl(oic, {"min": Vector2(28, 28), "sfv": Control.SIZE_SHRINK_CENTER})
 	orow.add_child(oic)
 	var info := _UI.vbox(orow, 1, "", true)
-	var what: String = _t("ui.province.repair_level_d" if bool(o.get("repair", false)) else "ui.province.level_d", {"p0": int(o.get("level", 1))})
+	var what: String = _t(
+		"ui.province.repair_level_d" if bool(o.get("repair", false)) else "ui.province.level_d",
+		{"p0": int(o.get("level", 1))}
+	)
 	var price: String = _t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
 	var title := _UI.wlbl(info, "%s, %s" % [_t_dyn(str(o.get("name", okind))), what], body_fs, Illustrated.INK)
 	_UI.lbl(info, price, sub_fs, Illustrated.GILT, false, &"RowLabel")
@@ -1511,25 +1958,52 @@ func _build_fund_order_row(v: Dictionary, o: Dictionary, parent: Control, btn_pr
 		var fwrap := _UI.vbox(orow, 4, "", true)
 		_build_confirm_in_place(fwrap)
 	else:
-		var btn := _UI.btn(null, _t("ui.province.fund") if affordable else _t("ui.province.too_costly"), Callable(), btn_prefix + okind, &"CommitButton" if affordable and not locked else &"", Vector2(68 if compact else 82, 30), null, locked or not affordable, sub_fs)
+		var btn := _UI.btn(
+			null,
+			_t("ui.province.fund") if affordable else _t("ui.province.too_costly"),
+			Callable(),
+			btn_prefix + okind,
+			&"CommitButton" if affordable and not locked else &"",
+			Vector2(68 if compact else 82, 30),
+			null,
+			locked or not affordable,
+			sub_fs
+		)
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if not affordable:
-			TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})})
+			TooltipLayer.set_tip(
+				btn,
+				{"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})}
+			)
 		elif locked:
 			TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")})
 		var prov_rid: String = Provinces.rid(int(v.get("id", 0)))
 		var order_title: String = "%s, %s" % [_t_dyn(str(o.get("name", okind))), what]
 		var confirm_prompt: String = "%s — %s" % [order_title, price]
-		btn.pressed.connect(_arm_confirm.bind({"key": fund_key, "action": "fund_building", "args": [prov_rid, okind], "text": confirm_prompt, "confirm_label": _t("ui.dao_do.confirm"), "return_key": fund_key}))
+		btn.pressed.connect(
+			_arm_confirm.bind(
+				{
+					"key": fund_key,
+					"action": "fund_building",
+					"args": [prov_rid, okind],
+					"text": confirm_prompt,
+					"confirm_label": _t("ui.dao_do.confirm"),
+					"return_key": fund_key
+				}
+			)
+		)
 		_gp_trigger_btns[fund_key] = btn
 		if locked and affordable:
 			var lrow := _UI.hbox(orow, 4, "LockedFundRow_" + okind)
 			lrow.add_child(btn)
-			var lbadge: PanelContainer = lock_badge({"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")}, _loc())
+			var lbadge: PanelContainer = lock_badge(
+				{"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")}, _loc()
+			)
 			lrow.add_child(lbadge)
 			btn.set_meta(&"lock_badge", lbadge)
 		else:
 			orow.add_child(btn)
+
 
 func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 	var st: Dictionary = v.get("stats", {})
@@ -1573,24 +2047,103 @@ func _build_province_values_section(v: Dictionary, box: VBoxContainer) -> void:
 					best_k = ek
 		if best_k != "":
 			qi_val_txt = "%s %d%%" % [str(_ELEMENT_LABELS.get(best_k, best_k)), int(round(best_v))]
-	var col := _UI.panel_vbox(box, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 6.0 if compact else 7.0, 3), 4 if compact else 5, "ProvinceValuesSection", true)
-	_UI.lbl(col, _t("ui.province.values_heading").to_upper(), 12 if compact else 13, null, false, &"RowLabel", "ProvinceValuesHeading")
+	var col := _UI.panel_vbox(
+		box,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS_DIM, 0.85), 1, 6.0 if compact else 7.0, 3),
+		4 if compact else 5,
+		"ProvinceValuesSection",
+		true
+	)
+	_UI.lbl(
+		col,
+		_t("ui.province.values_heading").to_upper(),
+		12 if compact else 13,
+		null,
+		false,
+		&"RowLabel",
+		"ProvinceValuesHeading"
+	)
 	var grid := _UI.grid(col, 3, 4 if compact else 5, 4 if compact else 5, "ProvinceValuesGrid", true)
 	var items: Array = [
-		["slots", _t("ui.abode.slots"), "%d/%d" % [b.size(), slots], "res://assets/icons/ui/win_provinces.png", {"title": _t("ui.abode.slots"), "fact": "%d / %d" % [b.size(), slots], "summary": _t("ui.province.buildings")}],
-		["upkeep", _t("ui.abode.upkeep"), "%s/s" % _fmt_int(total_upkeep), "res://assets/icons/hud/res_linh_thach.png", {"title": _t("ui.abode.upkeep"), "fact": _t("ui.province.linh_thach", {"p0": total_upkeep}), "summary": _t("ui.province.gp.upkeep_priority_note")}],
-		["infra", _t("ui.province.infra"), "—" if wild else "%d/%d" % [infra_n, usage_n], "res://assets/icons/buildings/road.png",
-			{"title": _t("ui.province.market_access"),
+		[
+			"slots",
+			_t("ui.abode.slots"),
+			"%d/%d" % [b.size(), slots],
+			"res://assets/icons/ui/win_provinces.png",
+			{
+				"title": _t("ui.abode.slots"),
+				"fact": "%d / %d" % [b.size(), slots],
+				"summary": _t("ui.province.buildings")
+			}
+		],
+		[
+			"upkeep",
+			_t("ui.abode.upkeep"),
+			"%s/s" % _fmt_int(total_upkeep),
+			"res://assets/icons/hud/res_linh_thach.png",
+			{
+				"title": _t("ui.abode.upkeep"),
+				"fact": _t("ui.province.linh_thach", {"p0": total_upkeep}),
+				"summary": _t("ui.province.gp.upkeep_priority_note")
+			}
+		],
+		[
+			"infra",
+			_t("ui.province.infra"),
+			"—" if wild else "%d/%d" % [infra_n, usage_n],
+			"res://assets/icons/buildings/road.png",
+			{
+				"title": _t("ui.province.market_access"),
 				"fact": "%d / %d" % [infra_n, usage_n],
-				"summary": _t("ui.province.infrastructure_against_usage", {"p0": infra_n, "p1": usage_n})}],
-		["access", _t("ui.province.access"), acc_txt, "res://assets/icons/ui/prov_access.png", {"title": _t("ui.province.market_access"), "fact": acc_txt, "summary": _t("ui.province.market_access_infrastructure_usage_at_most_1")}],
-		["qi", _t("ui.abode.density"), qi_val_txt, "res://assets/icons/hud/res_cultivation.png", {"title": _t("ui.abode.density"), "fact": qi_val_txt, "summary": _t("ui.abode.the_qi_density_you_cultivate_in_at_home_the"), "lines": qi_tip_lines}],
-		["dev", _t("ui.province.dev"), str(dev_n), "res://assets/icons/ui/prov_dev.png", {"title": _t("ui.province.development"), "fact": str(dev_n), "summary": _t("ui.province.built_levels_plus_population_units_a_display")}],
+				"summary": _t("ui.province.infrastructure_against_usage", {"p0": infra_n, "p1": usage_n})
+			}
+		],
+		[
+			"access",
+			_t("ui.province.access"),
+			acc_txt,
+			"res://assets/icons/ui/prov_access.png",
+			{
+				"title": _t("ui.province.market_access"),
+				"fact": acc_txt,
+				"summary": _t("ui.province.market_access_infrastructure_usage_at_most_1")
+			}
+		],
+		[
+			"qi",
+			_t("ui.abode.density"),
+			qi_val_txt,
+			"res://assets/icons/hud/res_cultivation.png",
+			{
+				"title": _t("ui.abode.density"),
+				"fact": qi_val_txt,
+				"summary": _t("ui.abode.the_qi_density_you_cultivate_in_at_home_the"),
+				"lines": qi_tip_lines
+			}
+		],
+		[
+			"dev",
+			_t("ui.province.dev"),
+			str(dev_n),
+			"res://assets/icons/ui/prov_dev.png",
+			{
+				"title": _t("ui.province.development"),
+				"fact": str(dev_n),
+				"summary": _t("ui.province.built_levels_plus_population_units_a_display")
+			}
+		],
 	]
 	for it in items:
-		grid.add_child(_make_province_value_tile(str(it[0]), str(it[1]), str(it[2]), _load_art_texture(str(it[3])), it[4] as Dictionary))
+		grid.add_child(
+			_make_province_value_tile(
+				str(it[0]), str(it[1]), str(it[2]), _load_art_texture(str(it[3])), it[4] as Dictionary
+			)
+		)
 
-func _make_province_value_tile(key: String, label_s: String, value_s: String, icon_tex: Texture2D, tip: Dictionary) -> PanelContainer:
+
+func _make_province_value_tile(
+	key: String, label_s: String, value_s: String, icon_tex: Texture2D, tip: Dictionary
+) -> PanelContainer:
 	var tile := _UI.panel(null, null, "PvTile_" + key, true)
 	tile.focus_mode = Control.FOCUS_ALL
 	var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0, 2)
@@ -1604,10 +2157,20 @@ func _make_province_value_tile(key: String, label_s: String, value_s: String, ic
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ll := _UI.lbl(hrow, label_s, 10 if compact else 11, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var vl := _UI.lbl(col, value_s, 11 if value_s.length() >= 8 else (12 if compact else 13), Illustrated.INK, false, &"HeadingLabel", "TileValue", true)
+	var vl := _UI.lbl(
+		col,
+		value_s,
+		11 if value_s.length() >= 8 else (12 if compact else 13),
+		Illustrated.INK,
+		false,
+		&"HeadingLabel",
+		"TileValue",
+		true
+	)
 	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_UI.ctl(tile, {"a11y": "%s %s" % [label_s, value_s], "tip": tip})
 	return tile
+
 
 func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 	var st: Dictionary = v.get("stats", {})
@@ -1621,22 +2184,45 @@ func _build_modifiers(v: Dictionary, box: VBoxContainer) -> void:
 		for x in states:
 			var xs: String = str(x)
 			var sname: String = _state_label(xs, _loc())
-			var bg: Color = Illustrated.CINNABAR if xs in ["struck", "war_touched"] else (Color("#6E4600") if xs == "under_connected" else Color("#4A3623"))
+			var bg: Color = (
+				Illustrated.CINNABAR
+				if xs in ["struck", "war_touched"]
+				else (Color("#6E4600") if xs == "under_connected" else Color("#4A3623"))
+			)
 			srow.add_child(_badge(sname, bg, Illustrated.BONE, compact))
 		box.add_child(srow)
 	var mods: Array = Array(st.get("modifiers", []))
 	if mods.is_empty():
-		_UI.wlbl(box, _t("ui.province.no_modifiers_no_works_scars_events_or_polici"), body_fs, Color(Illustrated.INK, 0.80), &"", "", true)
+		_UI.wlbl(
+			box,
+			_t("ui.province.no_modifiers_no_works_scars_events_or_polici"),
+			body_fs,
+			Color(Illustrated.INK, 0.80),
+			&"",
+			"",
+			true
+		)
 		return
 	for m in mods:
 		var card := PanelContainer.new()
-		var msb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, 4.0 if compact else 5.0, 2)
+		var msb := Illustrated.recess(
+			Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.6), 1, 4.0 if compact else 5.0, 2
+		)
 		msb.border_width_left = 3
 		msb.content_margin_left = 6.0 if compact else 7.0
 		msb.content_margin_right = 6.0 if compact else 7.0
 		_UI.ctl(card, {"sb": msb, "sfh": Control.SIZE_EXPAND_FILL})
-		_UI.wlbl(card, "%s — %s" % [str(m.get("text", "")), str(m.get("source", ""))], body_fs, Illustrated.INK, &"", "", true)
+		_UI.wlbl(
+			card,
+			"%s — %s" % [str(m.get("text", "")), str(m.get("source", ""))],
+			body_fs,
+			Illustrated.INK,
+			&"",
+			"",
+			true
+		)
 		box.add_child(card)
+
 
 static func _badge(text: String, bg: Color, fg: Color, is_compact: bool = false) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -1649,13 +2235,15 @@ static func _badge(text: String, bg: Color, fg: Color, is_compact: bool = false)
 	_UI.lbl(p, text, 11 if is_compact else 12, fg)
 	return p
 
+
 func _on_link(meta: Variant) -> void:
-	if str(meta).begins_with("fund:"):   # Stage 8: Provinces rule 9, the player funds a building for their sect
+	if str(meta).begins_with("fund:"):  # Stage 8: Provinces rule 9, the player funds a building for their sect
 		action_requested.emit("fund_building", [Provinces.rid(int(view.get("id", 0))), str(meta).substr(5)])
 		return
 	var sid: String = str(Dictionary(view.get("place_ids", {})).get(str(meta), ""))
 	if sid != "":
 		open_requested.emit("place", sid, "")
+
 
 func _stat_strip(v: Dictionary) -> GridContainer:
 	var strip := _UI.grid(null, 4 if compact else 2, 3 if compact else 6, 0 if compact else 6, "StatStrip", true)
@@ -1667,30 +2255,73 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 	var main_item_id: String = str(st.get("main_good_item", ""))
 	var main_item_name: String = str(st.get("main_good_item_name", ""))
 	var main_icon_path: String = str(st.get("main_good_icon", ""))
-	var main_display: String = main_item_name if main_item_name != "" else (good_name(good) if good != "" else _t("ui.fight.none"))
+	var main_display: String = (
+		main_item_name if main_item_name != "" else (good_name(good) if good != "" else _t("ui.fight.none"))
+	)
 	var main_tex: Texture2D = _load_art_texture(main_icon_path) if main_icon_path != "" else null
 	if main_tex == null:
 		main_tex = trade_good_icon_texture(main_item_id, good)
 	var main_tip: Dictionary = _main_good_tooltip(st, good, main_item_id, main_display)
 	var items: Array = [
-		["population", _t("ui.province.population"), "—" if wild else "%s / %s" % [people(float(st.get("population", 0)), mortals_per_unit, _loc()),
-				people(float(st.get("capacity", 0)), mortals_per_unit, _loc())],
-			_t("ui.province.mortals_now_capacity_provinces_f3_one_settle", {"p0": people(1.0, mortals_per_unit, _loc())}),
-			_t("ui.province.population")],
-		["development", _t("ui.province.development"), str(int(st.get("development", 0))), _t("ui.province.built_levels_plus_population_units_a_display"), _t("ui.province.dev")],
-		["access", _t("ui.province.access"), "—" if acc == null else "%d %%" % int(round(float(acc) * 100.0)), _t("ui.province.market_access_infrastructure_usage_at_most_1"), _t("ui.province.access")],
-		["main_good", _t("ui.province.main_good"), main_display, _t("ui.province.the_class_with_the_largest_potential_provinc"), _t("ui.province.main_good")],
+		[
+			"population",
+			_t("ui.province.population"),
+			(
+				"—"
+				if wild
+				else (
+					"%s / %s"
+					% [
+						people(float(st.get("population", 0)), mortals_per_unit, _loc()),
+						people(float(st.get("capacity", 0)), mortals_per_unit, _loc())
+					]
+				)
+			),
+			_t(
+				"ui.province.mortals_now_capacity_provinces_f3_one_settle",
+				{"p0": people(1.0, mortals_per_unit, _loc())}
+			),
+			_t("ui.province.population")
+		],
+		[
+			"development",
+			_t("ui.province.development"),
+			str(int(st.get("development", 0))),
+			_t("ui.province.built_levels_plus_population_units_a_display"),
+			_t("ui.province.dev")
+		],
+		[
+			"access",
+			_t("ui.province.access"),
+			"—" if acc == null else "%d %%" % int(round(float(acc) * 100.0)),
+			_t("ui.province.market_access_infrastructure_usage_at_most_1"),
+			_t("ui.province.access")
+		],
+		[
+			"main_good",
+			_t("ui.province.main_good"),
+			main_display,
+			_t("ui.province.the_class_with_the_largest_potential_provinc"),
+			_t("ui.province.main_good")
+		],
 	]
 	for it in items:
 		var key_s: String = str(it[0])
 		var icon_tex: Texture2D = main_tex if key_s == "main_good" else Illustrated.tex(str(STAT_ICONS.get(key_s, "")))
 		var tile: PanelContainer
-		tile = _compact_stat_cell(icon_tex, str(it[4]), str(it[2]), str(it[1])) if compact else Illustrated.tile(icon_tex, str(it[1]), str(it[2]), "", 0.0)
+		tile = (
+			_compact_stat_cell(icon_tex, str(it[4]), str(it[2]), str(it[1]))
+			if compact
+			else Illustrated.tile(icon_tex, str(it[1]), str(it[2]), "", 0.0)
+		)
 		tile.name = "Stat_" + key_s
-		var tip_d: Dictionary = main_tip if key_s == "main_good" else {"title": str(it[1]), "fact": str(it[2]), "summary": str(it[3])}
+		var tip_d: Dictionary = (
+			main_tip if key_s == "main_good" else {"title": str(it[1]), "fact": str(it[2]), "summary": str(it[3])}
+		)
 		TooltipLayer.set_tip(tile, tip_d)
 		strip.add_child(tile)
 	return strip
+
 
 func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String, display_name: String) -> Dictionary:
 	var flagship: Dictionary = {}
@@ -1724,13 +2355,20 @@ func _main_good_tooltip(st: Dictionary, good_class: String, main_item_id: String
 		if val > 0.0:
 			var val_fmt: String = _fmt_int(int(round(val)))
 			if units_est >= 0.5:
-				lines.append(_t("ui.province.good_main_output_units", {"p0": val_fmt, "p1": _fmt_int(int(round(units_est)))}))
+				lines.append(
+					_t("ui.province.good_main_output_units", {"p0": val_fmt, "p1": _fmt_int(int(round(units_est)))})
+				)
 			else:
 				lines.append(_t("ui.province.good_main_output", {"p0": val_fmt}))
-	var tip: Dictionary = {"title": _t("ui.province.main_good"), "fact": display_name, "summary": _t("ui.province.the_class_with_the_largest_potential_provinc")}
+	var tip: Dictionary = {
+		"title": _t("ui.province.main_good"),
+		"fact": display_name,
+		"summary": _t("ui.province.the_class_with_the_largest_potential_provinc")
+	}
 	if not lines.is_empty():
 		tip["lines"] = lines
 	return tip
+
 
 func _compact_stat_cell(icon: Texture2D, label_s: String, value_s: String, full_label_s: String = "") -> PanelContainer:
 	var tile := PanelContainer.new()
@@ -1745,28 +2383,44 @@ func _compact_stat_cell(icon: Texture2D, label_s: String, value_s: String, full_
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ll := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var vl := _UI.lbl(col, value_s, 10 if value_s.length() >= 18 else (11 if value_s.length() >= 13 else (12 if value_s.length() >= 9 else 14)), null, false, &"HeadingLabel", "TileValue", true)
+	var vl := _UI.lbl(
+		col,
+		value_s,
+		10 if value_s.length() >= 18 else (11 if value_s.length() >= 13 else (12 if value_s.length() >= 9 else 14)),
+		null,
+		false,
+		&"HeadingLabel",
+		"TileValue",
+		true
+	)
 	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var a11y_label: String = full_label_s if full_label_s != "" else label_s
 	tile.accessibility_name = "%s %s" % [a11y_label, value_s]
 	return tile
 
+
 ## A building's level as pips, five to a row's worth and a count past that (levels have no highest, 2026-11-24).
 static func level_pips(lv: int) -> String:
 	return "●".repeat(mini(lv, 5)) + "○".repeat(maxi(0, 5 - lv)) + ((" +%d" % (lv - 5)) if lv > 5 else "")
 
+
 static func _state_plain(b: Dictionary, loc_override: Loc = null) -> String:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	match str(b.get("state", "active")):
-		"building": return loc.t("ui.province.building_to_level", {"p0": int(b.get("target", 1))})
-		"unpaid": return loc.t("ui.province.unpaid_counts_nothing")
-		"ruined": return loc.t("ui.province.ruined_needs_repair")
+		"building":
+			return loc.t("ui.province.building_to_level", {"p0": int(b.get("target", 1))})
+		"unpaid":
+			return loc.t("ui.province.unpaid_counts_nothing")
+		"ruined":
+			return loc.t("ui.province.ruined_needs_repair")
 	return ""
+
 
 ## A building's state in words, "" while active (Provinces States): building toward its target, unpaid, ruined.
 static func state_text(b: Dictionary, loc_override: Loc = null) -> String:
 	var plain: String = _state_plain(b, loc_override)
 	return ("  [i]%s[/i]" % plain) if plain != "" else ""
+
 
 static func _place_desc_bbcode(p: Dictionary) -> String:
 	var gl: String = str(p.get("gloss", "")).strip_edges().trim_suffix(".")
@@ -1782,15 +2436,21 @@ static func _place_desc_bbcode(p: Dictionary) -> String:
 		return "[i]%s[/i]" % gl
 	return rest
 
+
 ## A good class's display name: "herb2" -> "Herbs, rarity 3–4" (the kind and its rarity band).
 static func good_name(c: String, loc_override: Loc = null) -> String:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	for k in ["herb", "ore", "beast", "special"]:
 		if c.begins_with(k) and c.substr(k.length()).is_valid_int():
 			var band: int = int(c.substr(k.length()))
-			var rarity_txt: String = loc.t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2}) if loc != null else ("%d-%d" % [band * 2 - 1, band * 2])
+			var rarity_txt: String = (
+				loc.t("ui.province.rarity", {"p0": band * 2 - 1, "p1": band * 2})
+				if loc != null
+				else ("%d-%d" % [band * 2 - 1, band * 2])
+			)
 			return "%s, %s" % [_good_kind_label(k, loc), rarity_txt]
 	return c
+
 
 ## Mortals shown for [param units] settlement units (user decision 2026-11-24: population as people, 1 unit = 1,000
 ## mortals; the game computes in units), rounded to the hundred, formatted via [LocaleFormat] (ADR-0010).
@@ -1799,6 +2459,7 @@ static func people(units: float, per_unit: float = 1000.0, loc_override: Loc = n
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	return loc.fmt.format_int(n) if loc != null else str(n)
 
+
 ## The BBCode lines of section [param key] for province view [param v] (overview, places, economy, works, modifiers).
 ## A known place's line is a link ([url=<continent id>]).
 static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) -> Array:
@@ -1806,15 +2467,29 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 	var st: Dictionary = v.get("stats", {})
 	var lines: Array = []
 	match key:
-		"overview":   # the lore and the land
+		"overview":  # the lore and the land
 			if str(v.get("lore", "")) != "":
 				lines.append(str(v.lore))
 				lines.append("")
 			lines.append("[b]%s[/b]" % loc.t("ui.province.land"))
 			var land: Dictionary = v.get("land", {})
 			for k in land:
-				lines.append("  %s  %d %%" % [str(k).replace("_", " ").capitalize(), int(round(float(land[k]) * 100.0))])
-			lines.append("  " + loc.t("ui.province.tiles_height", {"p0": int(v.get("tiles", 0)), "p1": int(float(v.get("elev_mean", 0))), "p2": int(float(v.get("elev_max", 0)))}))
+				lines.append(
+					"  %s  %d %%" % [str(k).replace("_", " ").capitalize(), int(round(float(land[k]) * 100.0))]
+				)
+			lines.append(
+				(
+					"  "
+					+ loc.t(
+						"ui.province.tiles_height",
+						{
+							"p0": int(v.get("tiles", 0)),
+							"p1": int(float(v.get("elev_mean", 0))),
+							"p2": int(float(v.get("elev_max", 0)))
+						}
+					)
+				)
+			)
 			var water: Array = []
 			if int(v.get("river_tiles", 0)) > 0:
 				water.append(loc.t("ui.province.river_tiles", {"p0": int(v.river_tiles)}))
@@ -1834,7 +2509,7 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				var kind_s: String = _kind_label(str(p.get("kind", "")), loc)
 				var han: String = str(p.get("name_han", ""))
 				var line: String = "%s %s — %s" % [nm, ("(" + han + ")") if han != "" else "", kind_s]
-				if p.has("id") and ids.has(str(int(p.id))):   # a known place opens its panel
+				if p.has("id") and ids.has(str(int(p.id))):  # a known place opens its panel
 					line = "[color=#84191B][url=%d]%s[/url][/color]" % [int(p.id), line]
 				if bool(p.get("new", false)):
 					line += "  [color=#84191B][b]%s[/b][/color]" % loc.t("ui.province.new")
@@ -1861,15 +2536,32 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				lines.append("[b]%s[/b]" % loc.t("ui.province.production_a_season"))
 				for k in prod:
 					var from_wild: float = float(prod[k]) - float(own.get(k, 0.0))
-					var extra: String = ("  (" + loc.t("ui.province.from_the_wilds", {"p0": "%.0f" % from_wild}) + ")") if from_wild > 0.5 else ""
+					var extra: String = (
+						("  (" + loc.t("ui.province.from_the_wilds", {"p0": "%.0f" % from_wild}) + ")")
+						if from_wild > 0.5
+						else ""
+					)
 					lines.append("  %s  %.0f%s" % [good_name(str(k), loc), float(prod[k]), extra])
 				var sec: Array = st.get("secondary_goods", [])
 				if not sec.is_empty():
 					lines.append("")
-					lines.append(loc.t("ui.province.also_known_for", {"p0": ", ".join(sec.map(func(g): return good_name(str(g), loc)))}))
+					lines.append(
+						loc.t(
+							"ui.province.also_known_for",
+							{"p0": ", ".join(sec.map(func(g): return good_name(str(g), loc)))}
+						)
+					)
 				lines.append("")
 				lines.append("[b]%s[/b]" % loc.t("ui.province.market_access"))
-				lines.append("  " + loc.t("ui.province.infrastructure_against_usage", {"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}))
+				lines.append(
+					(
+						"  "
+						+ loc.t(
+							"ui.province.infrastructure_against_usage",
+							{"p0": int(st.get("infrastructure", 0)), "p1": int(st.get("usage", 0))}
+						)
+					)
+				)
 				if int(st.get("infra_old", 0)) > 0:
 					lines.append("  " + loc.t("ui.province.of_which_old_roads_and_porters", {"p0": int(st.infra_old)}))
 		"works":
@@ -1882,26 +2574,72 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				var cnt: int = int(entry["count"])
 				var lv: int = int(it.get("level", 1))
 				var mult: String = (" ×%d" % cnt) if cnt > 1 else ""
-				lines.append("  %s%s · %s  %s%s" % [HudReadouts.t_dyn(str(it.get("name", it.get("kind", ""))), loc), mult, loc.t("ui.province.level_d", {"p0": lv}), level_pips(lv), state_text(it, loc)])
+				lines.append(
+					(
+						"  %s%s · %s  %s%s"
+						% [
+							HudReadouts.t_dyn(str(it.get("name", it.get("kind", ""))), loc),
+							mult,
+							loc.t("ui.province.level_d", {"p0": lv}),
+							level_pips(lv),
+							state_text(it, loc)
+						]
+					)
+				)
 			for i in maxi(0, cap_slots - b.size()):
 				lines.append("  [i]%s[/i]" % loc.t("ui.province.empty_slot"))
 			var orders: Array = v.get("orders", [])
-			if not orders.is_empty():   # Stage 8: what the player could fund for their sect here
+			if not orders.is_empty():  # Stage 8: what the player could fund for their sect here
 				lines.append("")
 				lines.append("[b]%s[/b]" % loc.t("ui.province.fund_for_your_sect"))
 				for o in orders:
-					var what: String = loc.t("ui.province.repair_level_d", {"p0": int(o.get("level", 1))}) if bool(o.get("repair", false)) else loc.t("ui.province.level_d", {"p0": int(o.get("level", 1))})
+					var what: String = (
+						loc.t("ui.province.repair_level_d", {"p0": int(o.get("level", 1))})
+						if bool(o.get("repair", false))
+						else loc.t("ui.province.level_d", {"p0": int(o.get("level", 1))})
+					)
 					var price: String = loc.t("ui.province.linh_thach", {"p0": int(o.get("cost", 0))})
 					if bool(o.get("affordable", false)):
-						lines.append("  [color=#84191B][url=fund:%s]%s[/url][/color]  %s, %s — %s" % [str(o.kind), loc.t("ui.province.fund"), HudReadouts.t_dyn(str(o.get("name", o.kind)), loc), what, price])
+						lines.append(
+							(
+								"  [color=#84191B][url=fund:%s]%s[/url][/color]  %s, %s — %s"
+								% [
+									str(o.kind),
+									loc.t("ui.province.fund"),
+									HudReadouts.t_dyn(str(o.get("name", o.kind)), loc),
+									what,
+									price
+								]
+							)
+						)
 					else:
-						lines.append("  [i]%s[/i]  %s, %s — %s" % [loc.t("ui.province.too_costly"), HudReadouts.t_dyn(str(o.get("name", o.kind)), loc), what, price])
+						lines.append(
+							(
+								"  [i]%s[/i]  %s, %s — %s"
+								% [
+									loc.t("ui.province.too_costly"),
+									HudReadouts.t_dyn(str(o.get("name", o.kind)), loc),
+									what,
+									price
+								]
+							)
+						)
 			lines.append("")
-			lines.append(loc.t("ui.province.road_tiles_river_tiles", {"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))}))
+			lines.append(
+				loc.t(
+					"ui.province.road_tiles_river_tiles",
+					{"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))}
+				)
+			)
 		"modifiers":
 			var states: Array = st.get("states", [])
-			if not states.is_empty():   # Stage 7-8: the province states (Provinces States table)
-				lines.append("[b]%s[/b]  %s" % [loc.t("ui.province.state"), ", ".join(states.map(func(x): return _state_label(str(x), loc)))])
+			if not states.is_empty():  # Stage 7-8: the province states (Provinces States table)
+				lines.append(
+					(
+						"[b]%s[/b]  %s"
+						% [loc.t("ui.province.state"), ", ".join(states.map(func(x): return _state_label(str(x), loc)))]
+					)
+				)
 				lines.append("")
 			var mods: Array = st.get("modifiers", [])
 			if mods.is_empty():
@@ -1910,10 +2648,13 @@ static func section_lines(v: Dictionary, key: String, loc_override: Loc = null) 
 				lines.append("  %s — %s" % [str(m.get("text", "")), str(m.get("source", ""))])
 	return lines
 
+
 # --- Great Projects (System #49 — P3 Works & P3 Places) ---------------------------------------------------------
+
 
 func _fmt_int(n: int) -> String:
 	return _loc().fmt.format_int(n)
+
 
 static func _gp_earth_discount_pct(gp: Dictionary) -> int:
 	if gp.has("tho_cut"):
@@ -1926,14 +2667,18 @@ static func _gp_earth_discount_pct(gp: Dictionary) -> int:
 				return int(roundf(absf(float(s.get("pct", 0.0)))))
 	return 0
 
+
 func _gp_resolve(key_or_fallback: String, fallback: String = "") -> String:
 	return _UI.gp_resolve(_loc(), key_or_fallback, fallback)
+
 
 func _gp_display_title(gp: Dictionary) -> String:
 	return _UI.gp_display_title(_loc(), gp)
 
+
 func _gp_stage_pips(stage: int, max_stages: int, eff_stage: int, standing_state: String, damaged_stage: int) -> String:
 	return _UI.gp_stage_pips(stage, max_stages, eff_stage, standing_state, damaged_stage)
+
 
 func _gp_progress_bar(pool_lt: int, target_cost: int, patron_frac_pos: float = -1.0, a11y_name: String = "") -> Control:
 	var ratio: float = clampf(float(pool_lt) / float(maxi(1, target_cost)), 0.0, 1.0)
@@ -1955,7 +2700,10 @@ func _gp_progress_bar(pool_lt: int, target_cost: int, patron_frac_pos: float = -
 	trough.add_child(pb)
 	if patron_frac_pos > 0.0 and patron_frac_pos < 1.0:
 		var notch_host := Control.new()
-		_UI.ctl(notch_host, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
+		_UI.ctl(
+			notch_host,
+			{"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL}
+		)
 		var notch := ColorRect.new()
 		notch.name = "PatronNotch"
 		notch.color = Illustrated.CINNABAR
@@ -1970,9 +2718,11 @@ func _gp_progress_bar(pool_lt: int, target_cost: int, patron_frac_pos: float = -
 		trough.add_child(notch_host)
 	return trough
 
+
 func _arm_confirm(cfg: Dictionary) -> void:
 	_armed = cfg
 	_rebuild_in_place()
+
 
 func _commit_confirm() -> void:
 	var a: Dictionary = _armed
@@ -1983,38 +2733,82 @@ func _commit_confirm() -> void:
 	if act != "":
 		action_requested.emit(act, args)
 
+
 func _build_confirm_in_place(parent: Control) -> void:
 	var box := _UI.panel(parent, null, "ConfirmInPlace")
 	var sb := Illustrated.recess(Color("#EFE2BE"), Illustrated.CINNABAR, 1, 6.0 if compact else 8.0, 3)
 	_UI.ctl(box, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL})
 	var col := _UI.vbox(box, 5)
-	var ask := _UI.wlbl(col, str(_armed.get("text", "")), 13 if compact else 14, Illustrated.INK, &"", "ConfirmPrompt", true)
+	var ask := _UI.wlbl(
+		col, str(_armed.get("text", "")), 13 if compact else 14, Illustrated.INK, &"", "ConfirmPrompt", true
+	)
 	ask.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	var row_btns := _UI.hflow(col, 8, 4)
 	# Cancel-first safety (UX B1 / AC-PP-GP-03): Cancel on left receives strict initial focus.
-	var cancel := _UI.btn(row_btns, "", cancel_inline, "Cancel", &"", Vector2(80, 32), null, false, 13 if compact else 14)
+	var cancel := _UI.btn(
+		row_btns, "", cancel_inline, "Cancel", &"", Vector2(80, 32), null, false, 13 if compact else 14
+	)
 	cancel.text = "● " + _t("ui.dao_do.cancel")
-	_UI.btn(row_btns, str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))), _commit_confirm, "Confirm", &"CommitButton", Vector2(96, 32), null, false, 13 if compact else 14)
+	_UI.btn(
+		row_btns,
+		str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))),
+		_commit_confirm,
+		"Confirm",
+		&"CommitButton",
+		Vector2(96, 32),
+		null,
+		false,
+		13 if compact else 14
+	)
 	focus_later(cancel)
+
 
 func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
 	var gps: Array = Array(v.get("great_projects", []))
 	if gps.is_empty():
 		return
 	_gp_active_index = clampi(_gp_active_index, 0, gps.size() - 1)
-	var scol := _UI.panel_vbox(box, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS, 0.85), 1, 5.0 if compact else 6.0, 3), 3 if compact else 4, "GreatProjectsSection", true)
+	var scol := _UI.panel_vbox(
+		box,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.BRASS, 0.85), 1, 5.0 if compact else 6.0, 3),
+		3 if compact else 4,
+		"GreatProjectsSection",
+		true
+	)
 	var hdr_row := _UI.hbox(scol, 6)
-	_UI.lbl(hdr_row, _t("ui.province.gp.section_title"), 11 if compact else 12, Illustrated.GILT, false, &"RowLabel", "GreatProjectsHeading", true)
-	var slot_note := _UI.wlbl(scol, "", 10 if compact else 11, Color(Illustrated.INK, 0.78), &"", "GreatProjectsSlotNote", true)
+	_UI.lbl(
+		hdr_row,
+		_t("ui.province.gp.section_title"),
+		11 if compact else 12,
+		Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"GreatProjectsHeading",
+		true
+	)
+	var slot_note := _UI.wlbl(
+		scol, "", 10 if compact else 11, Color(Illustrated.INK, 0.78), &"", "GreatProjectsSlotNote", true
+	)
 	slot_note.text = _t("ui.province.gp.slot_note")
 	var active_gp_v: Variant = gps[_gp_active_index]
 	if active_gp_v is Dictionary:
 		_build_gp_card(v, active_gp_v as Dictionary, scol, _gp_active_index, gps.size())
 
+
 ## Builds the EU4 circular tier medallions row (1..max_stages + golden +{R} seal) for a Great Project banner.
 func _build_gp_stage_medallions(gp: Dictionary, parent: Control) -> HBoxContainer:
 	var pid: String = str(gp.get("place_id", ""))
-	return _UI.gp_stage_medallions(gp, parent, compact, _loc(), "GpStageMedallions_" + pid, "GpStageMedallion_%s_" % pid, "GpRefinementBadge_" + pid, _gp_work_label)
+	return _UI.gp_stage_medallions(
+		gp,
+		parent,
+		compact,
+		_loc(),
+		"GpStageMedallions_" + pid,
+		"GpStageMedallion_%s_" % pid,
+		"GpRefinementBadge_" + pid,
+		_gp_work_label
+	)
+
 
 func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int, gp_total: int) -> void:
 	var pid: String = str(gp.get("place_id", ""))
@@ -2041,12 +2835,18 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	var sub_fs: int = 11 if compact else 12
 	var title_s: String = _gp_display_title(gp)
 	var place_nm: String = str(gp.get("place_name", pid))
-	var holder_desc: String = _t("ui.province.gp.holder_unheld") if hkind == "unheld" else (_t("ui.abode.monument.holder_own_ground") if is_player_ground else holder_name)
+	var holder_desc: String = (
+		_t("ui.province.gp.holder_unheld")
+		if hkind == "unheld"
+		else (_t("ui.abode.monument.holder_own_ground") if is_player_ground else holder_name)
+	)
 	var card := _UI.vbox(parent, 4 if compact else 5, "GreatProjectCard_" + pid, true)
 
 	# 1. Carved 3-band Monument Frame: Top Header Bar ABOVE art -> 100% unobstructed pure artwork -> Bottom Control Bar BELOW art.
 	var banner := _UI.panel(card, null, "GreatProjectBanner_" + pid, true)
-	var b_edge: Color = Illustrated.CINNABAR if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
+	var b_edge: Color = (
+		Illustrated.CINNABAR if ss == "damaged" else (Illustrated.BRASS_DIM if ss == "unpaid" else Illustrated.BRASS)
+	)
 	banner.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1A110B"), b_edge, 2, 0.0, 3))
 	var banner_col := _UI.vbox(banner, 0, "", true)
 
@@ -2057,7 +2857,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	top_bar.add_theme_stylebox_override(&"panel", tsb)
 	var top_vbox := _UI.vbox(top_bar, 2 if compact else 3, "", true)
 	var title_row := _UI.hbox(top_vbox, 4)
-	var title_lbl := _UI.wlbl(title_row, title_s, 12 if compact else 13, Color("#F6EAD0"), &"HeadingLabel", "GreatProjectHeading_" + pid, true)
+	var title_lbl := _UI.wlbl(
+		title_row, title_s, 12 if compact else 13, Color("#F6EAD0"), &"HeadingLabel", "GreatProjectHeading_" + pid, true
+	)
 	title_lbl.focus_mode = Control.FOCUS_ALL
 	title_lbl.focus_entered.connect(func(): great_project_card_focused.emit(pid))
 	TooltipLayer.set_tip(title_lbl, {"title": title_s, "fact": holder_desc, "summary": place_nm})
@@ -2066,23 +2868,29 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var prev_b := _UI.btn(title_row, "<", Callable(), "GpCyclePrev", &"", Vector2(22, 22))
 		prev_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_style_compact_brass_button(prev_b)
-		prev_b.pressed.connect(func():
-			_gp_active_index = (gp_idx - 1 + gp_total) % gp_total
-			_pledge_open_for = ""
-			_commission_open_for = ""
-			_armed = {}
-			_rebuild_in_place())
-		var cyc_l := _UI.lbl(title_row, "%d/%d" % [gp_idx + 1, gp_total], 11, Illustrated.BONE, false, &"", "GpCycleLabel")
+		prev_b.pressed.connect(
+			func():
+				_gp_active_index = (gp_idx - 1 + gp_total) % gp_total
+				_pledge_open_for = ""
+				_commission_open_for = ""
+				_armed = {}
+				_rebuild_in_place()
+		)
+		var cyc_l := _UI.lbl(
+			title_row, "%d/%d" % [gp_idx + 1, gp_total], 11, Illustrated.BONE, false, &"", "GpCycleLabel"
+		)
 		cyc_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var next_b := _UI.btn(title_row, ">", Callable(), "GpCycleNext", &"", Vector2(22, 22))
 		next_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_style_compact_brass_button(next_b)
-		next_b.pressed.connect(func():
-			_gp_active_index = (gp_idx + 1) % gp_total
-			_pledge_open_for = ""
-			_commission_open_for = ""
-			_armed = {}
-			_rebuild_in_place())
+		next_b.pressed.connect(
+			func():
+				_gp_active_index = (gp_idx + 1) % gp_total
+				_pledge_open_for = ""
+				_commission_open_for = ""
+				_armed = {}
+				_rebuild_in_place()
+		)
 	var meta_flow := _UI.hflow(top_vbox, 5, 2)
 	meta_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var place_link := _UI.link(null, place_nm + " ›", Callable(), "GpPlaceLink_" + pid)
@@ -2093,31 +2901,49 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 	_UI.ctl(place_link, {"fs": 11 if compact else 12, "sfv": Control.SIZE_SHRINK_CENTER})
 	place_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
 	place_link.pressed.connect(func(): open_requested.emit("place", pid, ""))
-	TooltipLayer.set_tip(place_link, {"title": place_nm, "fact": "#%d" % cid if cid >= 0 else pid, "summary": holder_desc})
+	TooltipLayer.set_tip(
+		place_link, {"title": place_nm, "fact": "#%d" % cid if cid >= 0 else pid, "summary": holder_desc}
+	)
 	meta_flow.add_child(place_link)
 	if maint == "upkept":
 		var mp := _badge("❖ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, true)
 		mp.name = "GpMaintPill_" + pid
-		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")})
+		TooltipLayer.set_tip(
+			mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")}
+		)
 		meta_flow.add_child(mp)
 	elif maint == "permanent":
 		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), Color("#14523B"), Illustrated.BONE, true)
 		mp.name = "GpMaintPill_" + pid
-		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")})
+		TooltipLayer.set_tip(
+			mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
+		)
 		meta_flow.add_child(mp)
 	if is_patron:
 		var pat := _badge("✦ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, true)
 		pat.name = "GpPatronSeal_" + pid
-		TooltipLayer.set_tip(pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
+		TooltipLayer.set_tip(
+			pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")}
+		)
 		meta_flow.add_child(pat)
 	var acc_map: Dictionary = Dictionary(v.get("great_project_access", {}))
 	var acc_d: Dictionary = Dictionary(acc_map.get(pid, {}))
 	if not acc_d.is_empty() and str(acc_d.get("access_status", "")) != "":
 		var acc_st: String = str(acc_d.get("access_status", ""))
-		var acc_bg: Color = Illustrated.CINNABAR if acc_st.begins_with("refused") else (Color("#5E4316") if acc_st == "outsider_fee" else Color("#14523B"))
+		var acc_bg: Color = (
+			Illustrated.CINNABAR
+			if acc_st.begins_with("refused")
+			else (Color("#5E4316") if acc_st == "outsider_fee" else Color("#14523B"))
+		)
 		var acc_badge := _badge("✓" if not acc_st.begins_with("refused") else "✗", acc_bg, Illustrated.BONE, true)
 		acc_badge.name = "GpBannerAccessBadge_" + pid
-		_UI.ctl(acc_badge, {"sfh": Control.SIZE_SHRINK_BEGIN, "tip": {"title": place_nm, "summary": _gp_resolve("gp.access." + acc_st, acc_st)}})
+		_UI.ctl(
+			acc_badge,
+			{
+				"sfh": Control.SIZE_SHRINK_BEGIN,
+				"tip": {"title": place_nm, "summary": _gp_resolve("gp.access." + acc_st, acc_st)}
+			}
+		)
 		meta_flow.add_child(acc_badge)
 
 	# Band 2 (Middle Pure Artwork — 100% unobstructed panoramic painting, ZERO overlaid text/boxes/medallions/buttons!)
@@ -2167,13 +2993,33 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		med_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_build_gp_stage_medallions(gp, med_slot)
 	var action_stack := _UI.hbox(ctrl_flow, 4, "GpBannerActions_" + pid)
-	_UI.ctl(action_stack, {"sfh": Control.SIZE_SHRINK_END if max_stages > 0 else Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
-	var jump_btn := _UI.btn(action_stack, "◈", func(): great_project_camera_jump.emit(pid), "GpCameraJump_" + pid, &"", Vector2(26 if compact else 28, 28 if compact else 30), {"title": place_nm, "summary": title_s})
+	_UI.ctl(
+		action_stack,
+		{
+			"sfh": Control.SIZE_SHRINK_END if max_stages > 0 else Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_SHRINK_CENTER
+		}
+	)
+	var jump_btn := _UI.btn(
+		action_stack,
+		"◈",
+		func(): great_project_camera_jump.emit(pid),
+		"GpCameraJump_" + pid,
+		&"",
+		Vector2(26 if compact else 28, 28 if compact else 30),
+		{"title": place_nm, "summary": title_s}
+	)
 	_UI.ctl(jump_btn, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": "%s: %s" % [place_nm, title_s]})
 	_style_compact_brass_button(jump_btn)
 
 	# 2. Compact Status & Progress Strip directly below the banner
-	var col := _UI.panel_vbox(card, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 4.0 if compact else 5.0, 2), 2 if compact else 3, "GpStatusStrip_" + pid, true)
+	var col := _UI.panel_vbox(
+		card,
+		Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 4.0 if compact else 5.0, 2),
+		2 if compact else 3,
+		"GpStatusStrip_" + pid,
+		true
+	)
 
 	# Orthogonal State Pills + Stage Pips + Holder on one compact flow row
 	var pills := _UI.hflow(col, 4, 2, "GpStatePills_" + pid)
@@ -2184,14 +3030,26 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, true))
 		"unpaid":
 			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
-			var up_pill := _badge("[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, true)
+			var up_pill := _badge(
+				"[!] %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, true
+			)
 			up_pill.name = "GpUnpaidPill_" + pid
-			TooltipLayer.set_tip(up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")})
+			TooltipLayer.set_tip(
+				up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")}
+			)
 			pills.add_child(up_pill)
 		"damaged":
-			var dm_pill := _badge("✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s], Illustrated.CINNABAR, Illustrated.BONE, true)
+			var dm_pill := _badge(
+				"✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s],
+				Illustrated.CINNABAR,
+				Illustrated.BONE,
+				true
+			)
 			dm_pill.name = "GpDamagedPill_" + pid
-			TooltipLayer.set_tip(dm_pill, {"title": _t("gp.state.damaged"), "summary": _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage})})
+			TooltipLayer.set_tip(
+				dm_pill,
+				{"title": _t("gp.state.damaged"), "summary": _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage})}
+			)
 			pills.add_child(dm_pill)
 	if wp == "funding":
 		var f_text: String = _t("gp.work.funding")
@@ -2208,15 +3066,35 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		pills.add_child(fp)
 	elif wp == "building":
 		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
-		var b_text: String = ("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
+		var b_text: String = (
+			("[!] %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left])
+			if paused_u
+			else ("▸ %s (%d)" % [_t("gp.work.building"), seas_left])
+		)
 		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, true)
 		bp.name = "GpWorkPill_" + pid
 		pills.add_child(bp)
 	if max_stages > 0:
 		var stage_row := _UI.hbox(null, 4, "GpStageStrip_" + pid)
 		_UI.ctl(stage_row, {"fm": Control.FOCUS_ALL, "sfv": Control.SIZE_SHRINK_CENTER})
-		_UI.lbl(stage_row, _t("ui.province.gp.stage_label", {"stage": stage, "max_stages": max_stages}), 11, Illustrated.INK, false, &"", "GpStageText_" + pid)
-		_UI.lbl(stage_row, _gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s), 11, Illustrated.GILT, false, &"", "GpStagePips_" + pid)
+		_UI.lbl(
+			stage_row,
+			_t("ui.province.gp.stage_label", {"stage": stage, "max_stages": max_stages}),
+			11,
+			Illustrated.INK,
+			false,
+			&"",
+			"GpStageText_" + pid
+		)
+		_UI.lbl(
+			stage_row,
+			_gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s),
+			11,
+			Illustrated.GILT,
+			false,
+			&"",
+			"GpStagePips_" + pid
+		)
 		if holder_desc != "":
 			_UI.lbl(stage_row, "· " + holder_desc, 11, Color(Illustrated.INK, 0.78), false, &"", "GpHolderLabel_" + pid)
 		pills.add_child(stage_row)
@@ -2226,7 +3104,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var t_cost: int = int(gp.get("target_cost", 0))
 		var p_lt: int = int(gp.get("pool_lt", 0))
 		var pct: int = int(floor(float(p_lt) * 100.0 / float(maxi(1, t_cost))))
-		var pool_txt: String = _t("ui.province.gp.pool_progress", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct})
+		var pool_txt: String = _t(
+			"ui.province.gp.pool_progress", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct}
+		)
 		var patron_notch: float = -1.0
 		if hkind == "sect" and not is_patron and t_cost > 0:
 			var p_abs: int = int(gp.get("patron_lt_abs", 10000))
@@ -2239,7 +3119,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		if not is_player_ground:
 			var npc_alloc: int = int(gp.get("npc_alloc", 0))
 			var est_s: int = int(gp.get("est_seasons_left", -1))
-			var pace_lbl := _UI.lbl(null, "", 10 if compact else 11, Color(Illustrated.INK, 0.84), false, &"", "GpHolderPace_" + pid)
+			var pace_lbl := _UI.lbl(
+				null, "", 10 if compact else 11, Color(Illustrated.INK, 0.84), false, &"", "GpHolderPace_" + pid
+			)
 			if npc_alloc > 0 and est_s >= 0:
 				pace_lbl.text = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
 			else:
@@ -2249,16 +3131,29 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 			var pledge_row := _UI.hflow(col, 8, 1)
 			var p_tot: int = int(gp.get("player_pledged_total", 0))
 			var p_stg: int = int(gp.get("player_pledged_stage", 0))
-			_UI.lbl(pledge_row, _t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)}), 10 if compact else 11, Illustrated.INK, false, &"", "GpYourPledges_" + pid)
+			_UI.lbl(
+				pledge_row,
+				_t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)}),
+				10 if compact else 11,
+				Illustrated.INK,
+				false,
+				&"",
+				"GpYourPledges_" + pid
+			)
 			if hkind == "sect":
 				var ptr_lbl := _UI.lbl(null, "", 10 if compact else 11, null, false, &"", "GpPatronTracker_" + pid)
 				if is_patron:
 					ptr_lbl.text = "✦ " + _t("ui.province.gp.patron.earned") + " ✓"
 					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 				else:
-					ptr_lbl.text = _t("ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))})
+					ptr_lbl.text = _t(
+						"ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))}
+					)
 					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
-				TooltipLayer.set_tip(ptr_lbl, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
+				TooltipLayer.set_tip(
+					ptr_lbl,
+					{"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")}
+				)
 				pledge_row.add_child(ptr_lbl)
 			if p_stg > 0:
 				_UI.wlbl(col, _t("ui.province.gp.pledge.survives_note"), 10, Color(Illustrated.INK, 0.75))
@@ -2274,7 +3169,15 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		var lv_d: Dictionary = raw_lv as Dictionary
 		var lv_lbl_s: String = _gp_resolve(str(lv_d.get("label_key", "")), str(lv_d.get("label", "")))
 		var lv_val_s: String = str(lv_d.get("value_text", ""))
-		var lv_row := _UI.wlbl(col, ("%s: %s" % [lv_lbl_s, lv_val_s]) if lv_val_s != "" else lv_lbl_s, sub_fs, Illustrated.INK, &"", "", true)
+		var lv_row := _UI.wlbl(
+			col,
+			("%s: %s" % [lv_lbl_s, lv_val_s]) if lv_val_s != "" else lv_lbl_s,
+			sub_fs,
+			Illustrated.INK,
+			&"",
+			"",
+			true
+		)
 		lv_row.focus_mode = Control.FOCUS_ALL
 		var bd_src: Variant = lv_d.get("breakdown", lv_d)
 		TooltipLayer.set_tip(lv_row, structured_breakdown_tip(lv_lbl_s, bd_src, "", _loc()))
@@ -2290,7 +3193,9 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 		else:
 			perk_lbl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
 			perk_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.82))
-		TooltipLayer.set_tip(perk_lbl, structured_breakdown_tip(perk_nm, gp.get("perk_breakdown", {}), perk_desc, _loc()))
+		TooltipLayer.set_tip(
+			perk_lbl, structured_breakdown_tip(perk_nm, gp.get("perk_breakdown", {}), perk_desc, _loc())
+		)
 		col.add_child(perk_lbl)
 		if stage >= 1 or maint != "":
 			var up_lbl := _UI.wlbl(null, "", sub_fs, Illustrated.INK, &"", "GpUpkeepLine_" + pid, true)
@@ -2299,30 +3204,64 @@ func _build_gp_card(v: Dictionary, gp: Dictionary, parent: Control, gp_idx: int,
 				var up_tot: int = int(gp.get("upkeep_season", 0))
 				if is_player_ground:
 					var earth_pct: int = _gp_earth_discount_pct(gp)
-					up_lbl.text = _t("ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(up_tot), "earth_pct": earth_pct})
+					up_lbl.text = _t(
+						"ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(up_tot), "earth_pct": earth_pct}
+					)
 				else:
-					up_lbl.text = _t("ui.province.gp.upkeep_line", {"total": _fmt_int(up_tot), "cash": _fmt_int(int(gp.get("upkeep_cash", 0))), "kind": _fmt_int(int(gp.get("upkeep_kind", 0)))})
-				TooltipLayer.set_tip(up_lbl, structured_breakdown_tip(_t("gp.maintenance.upkept"), gp.get("upkeep_breakdown", {}), _t("ui.province.gp.upkeep_priority_note"), _loc()))
+					up_lbl.text = _t(
+						"ui.province.gp.upkeep_line",
+						{
+							"total": _fmt_int(up_tot),
+							"cash": _fmt_int(int(gp.get("upkeep_cash", 0))),
+							"kind": _fmt_int(int(gp.get("upkeep_kind", 0)))
+						}
+					)
+				TooltipLayer.set_tip(
+					up_lbl,
+					structured_breakdown_tip(
+						_t("gp.maintenance.upkept"),
+						gp.get("upkeep_breakdown", {}),
+						_t("ui.province.gp.upkeep_priority_note"),
+						_loc()
+					)
+				)
 			else:
 				up_lbl.text = _t("ui.province.gp.upkeep_permanent")
-				TooltipLayer.set_tip(up_lbl, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")})
+				TooltipLayer.set_tip(
+					up_lbl, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")}
+				)
 			col.add_child(up_lbl)
 		if stage >= 1 or wp != "idle":
-			_UI.wlbl(col, _t("ui.province.gp.lag_note"), 10, Color(Illustrated.INK, 0.74), &"", "GpLagNote_" + pid, true)
+			_UI.wlbl(
+				col, _t("ui.province.gp.lag_note"), 10, Color(Illustrated.INK, 0.74), &"", "GpLagNote_" + pid, true
+			)
 
 	# 3. Right-edge action buttons + Expandable Inline Drawer (below progress strip, hidden until clicked)
 	if is_player_ground:
 		# UX B2 Option A: Phase-2 Own-Ground strictly read-only -> [Open Abode Monument ›]
-		var open_ab := _UI.btn(action_stack, _t("ui.province.gp.open_abode_monument"), Callable(), "GpOpenAbodeMonument_" + pid, &"CommitButton", Vector2(82, 30), null, false, 11 if compact else 12)
+		var open_ab := _UI.btn(
+			action_stack,
+			_t("ui.province.gp.open_abode_monument"),
+			Callable(),
+			"GpOpenAbodeMonument_" + pid,
+			&"CommitButton",
+			Vector2(82, 30),
+			null,
+			false,
+			11 if compact else 12
+		)
 		open_ab.accessibility_name = open_ab.text
-		open_ab.pressed.connect(func():
-			open_abode_monument_requested.emit()
-			open_requested.emit("abode", "", "monument"))
+		open_ab.pressed.connect(
+			func():
+				open_abode_monument_requested.emit()
+				open_requested.emit("abode", "", "monument")
+		)
 		return
 	if wp == "funding" and int(gp.get("rem_lt", 0)) > 0:
 		_build_gp_pledge_stepper(gp, action_stack, card, look_locked)
 	elif wp == "idle":
 		_build_gp_work_controls(gp, action_stack, card, look_locked)
+
 
 func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_parent: Control, look_locked: bool) -> void:
 	var pid: String = str(gp.get("place_id", ""))
@@ -2336,7 +3275,9 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 	var base_min: int = maxi(1, int(gp.get("min_pledge", 100)))
 	var min_allowed: int = mini(rem_lt, base_min)
 	var max_allowed: int = mini(rem_lt, player_lt)
-	var can_pledge: bool = bool(gp.get("can_pledge", false)) and not look_locked and max_allowed >= min_allowed and min_allowed > 0
+	var can_pledge: bool = (
+		bool(gp.get("can_pledge", false)) and not look_locked and max_allowed >= min_allowed and min_allowed > 0
+	)
 	var refusal_key: String = str(gp.get("pledge_refusal_reason", ""))
 	if look_locked:
 		refusal_key = "gp.refusal.look_only_lock"
@@ -2344,42 +3285,76 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 		refusal_key = "gp.refusal.insufficient_stones"
 	var sub_fs: int = 11 if compact else 12
 	var is_open: bool = _pledge_open_for == pid and can_pledge
-	var pbtn := _UI.btn(null, _t("ui.province.gp.pledge.btn") + (" ▲" if is_open else " ▾"), Callable(), "GpPledgeToggle_" + pid, &"", Vector2(78 if compact else 88, 30), null, not can_pledge, sub_fs)
+	var pbtn := _UI.btn(
+		null,
+		_t("ui.province.gp.pledge.btn") + (" ▲" if is_open else " ▾"),
+		Callable(),
+		"GpPledgeToggle_" + pid,
+		&"",
+		Vector2(78 if compact else 88, 30),
+		null,
+		not can_pledge,
+		sub_fs
+	)
 	if can_pledge:
 		pbtn.theme_type_variation = &"CommitButton"
 	else:
 		_style_compact_brass_button(pbtn)
 	if refusal_key != "":
 		var rtxt: String = _gp_resolve(refusal_key, refusal_key)
-		_UI.ctl(pbtn, {"a11y": "%s: %s" % [_t("ui.province.gp.pledge.btn"), rtxt], "tip": {"title": _t("ui.province.gp.pledge.btn"), "summary": rtxt}})
+		_UI.ctl(
+			pbtn,
+			{
+				"a11y": "%s: %s" % [_t("ui.province.gp.pledge.btn"), rtxt],
+				"tip": {"title": _t("ui.province.gp.pledge.btn"), "summary": rtxt}
+			}
+		)
 	else:
 		pbtn.accessibility_name = _t("ui.province.gp.pledge.btn")
-	pbtn.pressed.connect(func():
-		if _pledge_open_for == pid:
-			_pledge_open_for = ""
-			_armed = {}
-		else:
-			_pledge_open_for = pid
-			_commission_open_for = ""
-			_armed = {}
-			if not _pledge_amounts.has(pid):
-				_pledge_amounts[pid] = min_allowed
+	pbtn.pressed.connect(
+		func():
+			if _pledge_open_for == pid:
+				_pledge_open_for = ""
+				_armed = {}
 			else:
-				_pledge_amounts[pid] = clampi(int(_pledge_amounts[pid]), min_allowed, max_allowed)
-		_rebuild_in_place())
+				_pledge_open_for = pid
+				_commission_open_for = ""
+				_armed = {}
+				if not _pledge_amounts.has(pid):
+					_pledge_amounts[pid] = min_allowed
+				else:
+					_pledge_amounts[pid] = clampi(int(_pledge_amounts[pid]), min_allowed, max_allowed)
+			_rebuild_in_place()
+	)
 	_gp_trigger_btns["pledge:" + pid] = pbtn
 	action_stack.add_child(pbtn)
 	if look_locked:
-		var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.pledge.btn"), "summary": _t("gp.refusal.look_only_lock")}, _loc())
+		var lb: PanelContainer = lock_badge(
+			{"title": _t("ui.province.gp.pledge.btn"), "summary": _t("gp.refusal.look_only_lock")}, _loc()
+		)
 		action_stack.add_child(lb)
 		pbtn.set_meta(&"lock_badge", lb)
 	elif not can_pledge and refusal_key != "":
-		_UI.wlbl(drawer_parent, _gp_resolve(refusal_key, refusal_key), 11, Illustrated.CINNABAR, &"", "GpPledgeRefusal_" + pid, true)
+		_UI.wlbl(
+			drawer_parent,
+			_gp_resolve(refusal_key, refusal_key),
+			11,
+			Illustrated.CINNABAR,
+			&"",
+			"GpPledgeRefusal_" + pid,
+			true
+		)
 	if not is_open:
 		return
 	var cur_amt: int = clampi(int(_pledge_amounts.get(pid, min_allowed)), min_allowed, max_allowed)
 	_pledge_amounts[pid] = cur_amt
-	var dcol := _UI.panel_vbox(drawer_parent, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3), 4, "GpPledgeStepper_" + pid, true)
+	var dcol := _UI.panel_vbox(
+		drawer_parent,
+		Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3),
+		4,
+		"GpPledgeStepper_" + pid,
+		true
+	)
 
 	# SpinBox row with explicit >= 32x32 [-] / [+] buttons & IME-safe LineEdit (context_menu_enabled = false)
 	var spin_row := _UI.hbox(dcol, 4)
@@ -2402,29 +3377,92 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 
 	# Preset Chips (HFlowContainer, >= 32x32)
 	var presets := _UI.hflow(dcol, 4, 4, "GpPledgePresets_" + pid)
-	_UI.btn(presets, _t("ui.province.gp.pledge.preset_min"), func(): spin.value = float(min_allowed), "GpPresetMin_" + pid, &"", Vector2(44, 32), null, false, sub_fs)
+	_UI.btn(
+		presets,
+		_t("ui.province.gp.pledge.preset_min"),
+		func(): spin.value = float(min_allowed),
+		"GpPresetMin_" + pid,
+		&"",
+		Vector2(44, 32),
+		null,
+		false,
+		sub_fs
+	)
 	if hkind == "sect":
 		var patron_needed: int = int(gp.get("patron_needed_lt", 0))
-		var p_pat := _UI.btn(null, _t("ui.province.gp.pledge.preset_patron"), Callable(), "GpPresetPatron_" + pid, &"", Vector2(54, 32), null, false, sub_fs)
-		var pat_ok: bool = (not is_patron) and patron_needed > 0 and patron_needed <= player_lt and patron_needed <= rem_lt
+		var p_pat := _UI.btn(
+			null,
+			_t("ui.province.gp.pledge.preset_patron"),
+			Callable(),
+			"GpPresetPatron_" + pid,
+			&"",
+			Vector2(54, 32),
+			null,
+			false,
+			sub_fs
+		)
+		var pat_ok: bool = (
+			(not is_patron) and patron_needed > 0 and patron_needed <= player_lt and patron_needed <= rem_lt
+		)
 		p_pat.disabled = not pat_ok
 		if is_patron:
-			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("ui.province.gp.patron.earned")})
+			TooltipLayer.set_tip(
+				p_pat,
+				{"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("ui.province.gp.patron.earned")}
+			)
 		elif patron_needed > player_lt:
-			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.insufficient_stones")})
+			TooltipLayer.set_tip(
+				p_pat,
+				{"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.insufficient_stones")}
+			)
 		elif patron_needed > rem_lt:
-			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.exceeds_remaining")})
+			TooltipLayer.set_tip(
+				p_pat,
+				{"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.exceeds_remaining")}
+			)
 		p_pat.pressed.connect(func(): spin.value = float(clampi(patron_needed, min_allowed, max_allowed)))
 		presets.add_child(p_pat)
 	var v25: int = clampi(int(ceil(0.25 * float(rem_lt))), min_allowed, max_allowed)
-	_UI.btn(presets, _t("ui.province.gp.pledge.preset_25"), func(): spin.value = float(v25), "GpPreset25_" + pid, &"", Vector2(44, 32), null, false, sub_fs)
+	_UI.btn(
+		presets,
+		_t("ui.province.gp.pledge.preset_25"),
+		func(): spin.value = float(v25),
+		"GpPreset25_" + pid,
+		&"",
+		Vector2(44, 32),
+		null,
+		false,
+		sub_fs
+	)
 	var v50: int = clampi(int(ceil(0.50 * float(rem_lt))), min_allowed, max_allowed)
-	_UI.btn(presets, _t("ui.province.gp.pledge.preset_50"), func(): spin.value = float(v50), "GpPreset50_" + pid, &"", Vector2(44, 32), null, false, sub_fs)
-	var p_fin := _UI.btn(null, _t("ui.province.gp.pledge.preset_finish"), Callable(), "GpPresetFinish_" + pid, &"", Vector2(68, 32), null, false, sub_fs)
+	_UI.btn(
+		presets,
+		_t("ui.province.gp.pledge.preset_50"),
+		func(): spin.value = float(v50),
+		"GpPreset50_" + pid,
+		&"",
+		Vector2(44, 32),
+		null,
+		false,
+		sub_fs
+	)
+	var p_fin := _UI.btn(
+		null,
+		_t("ui.province.gp.pledge.preset_finish"),
+		Callable(),
+		"GpPresetFinish_" + pid,
+		&"",
+		Vector2(68, 32),
+		null,
+		false,
+		sub_fs
+	)
 	var can_finish: bool = player_lt >= rem_lt
 	p_fin.disabled = not can_finish
 	if not can_finish:
-		TooltipLayer.set_tip(p_fin, {"title": _t("ui.province.gp.pledge.preset_finish"), "summary": _t("gp.refusal.insufficient_stones")})
+		TooltipLayer.set_tip(
+			p_fin, {"title": _t("ui.province.gp.pledge.preset_finish"), "summary": _t("gp.refusal.insufficient_stones")}
+		)
 	p_fin.pressed.connect(func(): spin.value = float(rem_lt))
 	presets.add_child(p_fin)
 
@@ -2440,20 +3478,29 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 	if str(_armed.get("key", "")) == pledge_confirm_key:
 		_build_confirm_in_place(dcol)
 	else:
-		arm_btn = _UI.btn(dcol, "", Callable(), "GpPledgeArm_" + pid, &"CommitButton", Vector2(0, 32), null, false, sub_fs)
+		arm_btn = _UI.btn(
+			dcol, "", Callable(), "GpPledgeArm_" + pid, &"CommitButton", Vector2(0, 32), null, false, sub_fs
+		)
 		arm_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var proj_title: String = _gp_display_title(gp)
-		arm_btn.pressed.connect(func():
-			var amt_now: int = clampi(int(round(spin.value)), min_allowed, max_allowed)
-			_pledge_amounts[pid] = amt_now
-			_arm_confirm({
-				"key": pledge_confirm_key,
-				"action": "pledge_great_project",
-				"args": [pid, amt_now],
-				"text": _t("ui.province.gp.pledge.confirm_prompt", {"amount": _fmt_int(amt_now), "project": proj_title}),
-				"confirm_label": _t("ui.province.gp.pledge.confirm_btn"),
-				"return_key": "pledge_arm:" + pid,
-			}))
+		arm_btn.pressed.connect(
+			func():
+				var amt_now: int = clampi(int(round(spin.value)), min_allowed, max_allowed)
+				_pledge_amounts[pid] = amt_now
+				_arm_confirm(
+					{
+						"key": pledge_confirm_key,
+						"action": "pledge_great_project",
+						"args": [pid, amt_now],
+						"text":
+						_t(
+							"ui.province.gp.pledge.confirm_prompt", {"amount": _fmt_int(amt_now), "project": proj_title}
+						),
+						"confirm_label": _t("ui.province.gp.pledge.confirm_btn"),
+						"return_key": "pledge_arm:" + pid,
+					}
+				)
+		)
 		_gp_trigger_btns["pledge_arm:" + pid] = arm_btn
 	var cp_per_lt: float = float(gp.get("gp_cp_per_lt", 0.5))
 	var st_unit: int = maxi(1, int(gp.get("gp_st_lt_unit", 1000)))
@@ -2469,14 +3516,23 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 		var amt: int = clampi(int(round(raw_val)), min_allowed, max_allowed)
 		_pledge_amounts[pid] = amt
 		cost_lbl.text = _t("ui.province.gp.pledge.cost_burn", {"amount": _fmt_int(amt)})
-		cp_lbl.text = _t("ui.province.gp.pledge.cp_member", {"cp": _fmt_int(int(floor(float(amt) * cp_per_lt)))}) if is_own_sect else _t("ui.province.gp.pledge.cp_non_member")
+		cp_lbl.text = (
+			_t("ui.province.gp.pledge.cp_member", {"cp": _fmt_int(int(floor(float(amt) * cp_per_lt)))})
+			if is_own_sect
+			else _t("ui.province.gp.pledge.cp_non_member")
+		)
 		if hkind == "sect":
 			var raw_pts: int = int(floor(float(amt) / float(st_unit)))
 			var eff_raw: int = mini(raw_pts, maxi(0, st_cap - st_used))
 			var dim: float = maxf(0.0, 1.0 - maxf(0.0, player_st) / 100.0)
 			var st_gain: float = float(eff_raw) * dim
-			st_lbl.text = _t("ui.province.gp.pledge.st_gain", {"st": _loc().fmt.format_decimal(st_gain, 1), "holder": holder_name, "used": st_used, "cap": st_cap})
-			st_lbl.add_theme_color_override(&"font_color", Color("#6E4600") if raw_pts > maxi(0, st_cap - st_used) else Illustrated.INK)
+			st_lbl.text = _t(
+				"ui.province.gp.pledge.st_gain",
+				{"st": _loc().fmt.format_decimal(st_gain, 1), "holder": holder_name, "used": st_used, "cap": st_cap}
+			)
+			st_lbl.add_theme_color_override(
+				&"font_color", Color("#6E4600") if raw_pts > maxi(0, st_cap - st_used) else Illustrated.INK
+			)
 		else:
 			st_lbl.text = _t("ui.province.gp.pledge.st_unheld")
 		var grants_patron: bool = false
@@ -2493,12 +3549,17 @@ func _build_gp_pledge_stepper(gp: Dictionary, action_stack: Control, drawer_pare
 			arm_btn.text = _t("ui.abode.monument.btn_pledge", {"amount": _fmt_int(amt)})
 	refresh_preview.call(float(cur_amt))
 	spin.value_changed.connect(refresh_preview)
-	minus_btn.pressed.connect(func():
-		var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
-		spin.value = float(clampi(int(round(spin.value)) - delta, min_allowed, max_allowed)))
-	plus_btn.pressed.connect(func():
-		var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
-		spin.value = float(clampi(int(round(spin.value)) + delta, min_allowed, max_allowed)))
+	minus_btn.pressed.connect(
+		func():
+			var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
+			spin.value = float(clampi(int(round(spin.value)) - delta, min_allowed, max_allowed))
+	)
+	plus_btn.pressed.connect(
+		func():
+			var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
+			spin.value = float(clampi(int(round(spin.value)) + delta, min_allowed, max_allowed))
+	)
+
 
 func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_parent: Control, look_locked: bool) -> void:
 	var pid: String = str(gp.get("place_id", ""))
@@ -2522,27 +3583,55 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 		return
 	if ss == "unbuilt":
 		var is_open: bool = _commission_open_for == pid and can_start
-		var cbtn := _UI.btn(null, _t("ui.province.gp.work_start.commission") + (" ▲" if is_open else " ▾"), Callable(), "GpCommissionToggle_" + pid, &"", Vector2(84 if compact else 96, 30), null, not can_start, sub_fs)
+		var cbtn := _UI.btn(
+			null,
+			_t("ui.province.gp.work_start.commission") + (" ▲" if is_open else " ▾"),
+			Callable(),
+			"GpCommissionToggle_" + pid,
+			&"",
+			Vector2(84 if compact else 96, 30),
+			null,
+			not can_start,
+			sub_fs
+		)
 		if can_start:
 			cbtn.theme_type_variation = &"CommitButton"
 		else:
 			_style_compact_brass_button(cbtn)
 		if refusal_key != "":
 			var rtxt: String = _gp_resolve(refusal_key, refusal_key)
-			_UI.ctl(cbtn, {"a11y": "%s: %s" % [_t("ui.province.gp.work_start.commission"), rtxt], "tip": {"title": _t("ui.province.gp.work_start.commission"), "summary": rtxt}})
-		cbtn.pressed.connect(func():
-			_commission_open_for = "" if _commission_open_for == pid else pid
-			_pledge_open_for = ""
-			_armed = {}
-			_rebuild_in_place())
+			_UI.ctl(
+				cbtn,
+				{
+					"a11y": "%s: %s" % [_t("ui.province.gp.work_start.commission"), rtxt],
+					"tip": {"title": _t("ui.province.gp.work_start.commission"), "summary": rtxt}
+				}
+			)
+		cbtn.pressed.connect(
+			func():
+				_commission_open_for = "" if _commission_open_for == pid else pid
+				_pledge_open_for = ""
+				_armed = {}
+				_rebuild_in_place()
+		)
 		_gp_trigger_btns["work:" + pid] = cbtn
 		action_stack.add_child(cbtn)
 		if look_locked or prov_busy:
-			var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.work_start.commission"), "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
+			var lb: PanelContainer = lock_badge(
+				{"title": _t("ui.province.gp.work_start.commission"), "summary": _gp_resolve(refusal_key, refusal_key)},
+				_loc()
+			)
 			action_stack.add_child(lb)
 			cbtn.set_meta(&"lock_badge", lb)
 		if not can_start and refusal_key != "":
-			var rl := _UI.wlbl(drawer_parent, _gp_resolve(refusal_key, refusal_key), 11, Illustrated.CINNABAR, &"", "GpWorkRefusal_" + pid)
+			var rl := _UI.wlbl(
+				drawer_parent,
+				_gp_resolve(refusal_key, refusal_key),
+				11,
+				Illustrated.CINNABAR,
+				&"",
+				"GpWorkRefusal_" + pid
+			)
 		if is_open:
 			var picker := _UI.vbox(drawer_parent, 5, "GpCommissionPicker_" + pid)
 			for raw_c in candidates:
@@ -2553,29 +3642,83 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 				var cname: String = _gp_display_title(cd)
 				var ccost: int = int(cd.get("stage1_cost", 0))
 				var cseas: int = int(cd.get("stage1_seasons", 1))
-				var ccol := _UI.panel_vbox(picker, Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS_DIM, 1, 5.0, 2), 3, "GpCandidate_" + ck)
-				var clbl := _UI.wlbl(ccol, "%s · %s · %s LT (%d)" % [cname, _gp_maintenance_label(str(cd.get("maintenance", "permanent"))), _fmt_int(ccost), cseas], sub_fs, Illustrated.INK)
-				_UI.ctl(clbl, {"fm": Control.FOCUS_ALL, "tip": structured_breakdown_tip(cname, cd.get("cost_breakdown", {}), _gp_resolve(str(cd.get("perk_desc", "")), ""), _loc())})
+				var ccol := _UI.panel_vbox(
+					picker,
+					Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS_DIM, 1, 5.0, 2),
+					3,
+					"GpCandidate_" + ck
+				)
+				var clbl := _UI.wlbl(
+					ccol,
+					(
+						"%s · %s · %s LT (%d)"
+						% [
+							cname,
+							_gp_maintenance_label(str(cd.get("maintenance", "permanent"))),
+							_fmt_int(ccost),
+							cseas
+						]
+					),
+					sub_fs,
+					Illustrated.INK
+				)
+				_UI.ctl(
+					clbl,
+					{
+						"fm": Control.FOCUS_ALL,
+						"tip":
+						structured_breakdown_tip(
+							cname, cd.get("cost_breakdown", {}), _gp_resolve(str(cd.get("perk_desc", "")), ""), _loc()
+						)
+					}
+				)
 				var ckey: String = "gp_work:%s:stage:%s" % [pid, ck]
 				if str(_armed.get("key", "")) == ckey:
 					_build_confirm_in_place(ccol)
 				else:
-					var pick_btn := _UI.btn(ccol, _t("ui.province.gp.work_start.commission"), Callable(), "GpPickKind_" + ck, &"", Vector2(0, 32), null, false, sub_fs)
+					var pick_btn := _UI.btn(
+						ccol,
+						_t("ui.province.gp.work_start.commission"),
+						Callable(),
+						"GpPickKind_" + ck,
+						&"",
+						Vector2(0, 32),
+						null,
+						false,
+						sub_fs
+					)
 					pick_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-					pick_btn.pressed.connect(_arm_confirm.bind({
-						"key": ckey,
-						"action": "start_great_project_work",
-						"args": [pid, "stage", ck],
-						"text": _t("ui.province.gp.work_start.confirm_prompt", {"project": cname, "cost": _fmt_int(ccost), "seasons": cseas}),
-						"confirm_label": _t("ui.dao_do.confirm"),
-						"return_key": ckey,
-					}))
+					(
+						pick_btn
+						. pressed
+						. connect(
+							(
+								_arm_confirm
+								. bind(
+									{
+										"key": ckey,
+										"action": "start_great_project_work",
+										"args": [pid, "stage", ck],
+										"text":
+										_t(
+											"ui.province.gp.work_start.confirm_prompt",
+											{"project": cname, "cost": _fmt_int(ccost), "seasons": cseas}
+										),
+										"confirm_label": _t("ui.dao_do.confirm"),
+										"return_key": ckey,
+									}
+								)
+							)
+						)
+					)
 					_gp_trigger_btns[ckey] = pick_btn
 		return
 
 	# Existing monument: Start Next Stage / Start Refinement / Open Repair -> canonical 3-arg start_great_project_work
 	var mode_d: Dictionary = modes[0] as Dictionary if not modes.is_empty() and modes[0] is Dictionary else {}
-	var wmode: String = str(mode_d.get("work_mode", "repair" if ss == "damaged" else ("stage" if stage < max_stages else "refinement")))
+	var wmode: String = str(
+		mode_d.get("work_mode", "repair" if ss == "damaged" else ("stage" if stage < max_stages else "refinement"))
+	)
 	var tcost: int = int(mode_d.get("target_cost", 0))
 	var tseas: int = int(mode_d.get("seasons", 1))
 	var btn_label: String = ""
@@ -2586,31 +3729,63 @@ func _build_gp_work_controls(gp: Dictionary, action_stack: Control, drawer_paren
 	else:
 		btn_label = _t("ui.province.gp.work_start.next_stage", {"stage": stage + 1})
 	var wkey: String = "gp_work:%s:%s:%s" % [pid, wmode, kind_s]
-	var wbtn := _UI.btn(null, btn_label, Callable(), "GpStartWork_" + pid, &"", Vector2(84 if compact else 96, 30), null, not can_start, sub_fs)
+	var wbtn := _UI.btn(
+		null,
+		btn_label,
+		Callable(),
+		"GpStartWork_" + pid,
+		&"",
+		Vector2(84 if compact else 96, 30),
+		null,
+		not can_start,
+		sub_fs
+	)
 	if can_start:
 		wbtn.theme_type_variation = &"CommitButton"
 	else:
 		_style_compact_brass_button(wbtn)
-	var bd_tip: Dictionary = structured_breakdown_tip(btn_label, mode_d.get("cost_breakdown", {}), _gp_resolve(refusal_key, "") if refusal_key != "" else "", _loc())
+	var bd_tip: Dictionary = structured_breakdown_tip(
+		btn_label, mode_d.get("cost_breakdown", {}), _gp_resolve(refusal_key, "") if refusal_key != "" else "", _loc()
+	)
 	TooltipLayer.set_tip(wbtn, bd_tip)
-	wbtn.pressed.connect(_arm_confirm.bind({
-		"key": wkey,
-		"action": "start_great_project_work",
-		"args": [pid, wmode, kind_s],
-		"text": _t("ui.province.gp.work_start.confirm_prompt", {"project": _gp_display_title(gp), "cost": _fmt_int(tcost), "seasons": tseas}),
-		"confirm_label": _t("ui.dao_do.confirm"),
-		"return_key": "work:" + pid,
-	}))
+	(
+		wbtn
+		. pressed
+		. connect(
+			(
+				_arm_confirm
+				. bind(
+					{
+						"key": wkey,
+						"action": "start_great_project_work",
+						"args": [pid, wmode, kind_s],
+						"text":
+						_t(
+							"ui.province.gp.work_start.confirm_prompt",
+							{"project": _gp_display_title(gp), "cost": _fmt_int(tcost), "seasons": tseas}
+						),
+						"confirm_label": _t("ui.dao_do.confirm"),
+						"return_key": "work:" + pid,
+					}
+				)
+			)
+		)
+	)
 	_gp_trigger_btns["work:" + pid] = wbtn
 	action_stack.add_child(wbtn)
 	if look_locked or prov_busy:
-		var lb: PanelContainer = lock_badge({"title": btn_label, "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
+		var lb: PanelContainer = lock_badge(
+			{"title": btn_label, "summary": _gp_resolve(refusal_key, refusal_key)}, _loc()
+		)
 		action_stack.add_child(lb)
 		wbtn.set_meta(&"lock_badge", lb)
 	if str(_armed.get("key", "")) == wkey:
 		_build_confirm_in_place(drawer_parent)
 	elif not can_start and refusal_key != "":
-		_UI.wlbl(drawer_parent, _gp_resolve(refusal_key, refusal_key), 11, Illustrated.CINNABAR, &"", "GpWorkRefusal_" + pid)
+		_UI.wlbl(
+			drawer_parent, _gp_resolve(refusal_key, refusal_key), 11, Illustrated.CINNABAR, &"", "GpWorkRefusal_" + pid
+		)
+
 
 func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> void:
 	var access_map: Dictionary = Dictionary(v.get("great_project_access", {}))
@@ -2621,19 +3796,42 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		for raw_gp in Array(v.get("great_projects", [])):
 			if raw_gp is Dictionary:
 				var gp: Dictionary = raw_gp as Dictionary
-				if str(gp.get("place_id", "")) == pid and bool(gp.get("perk_unlocked", false)) and str(gp.get("standing_state", "")) == "intact":
-					var pcol := _UI.panel_vbox(parent, Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS_DIM, 1, 5.0, 2), 3, "GpPerkBanner_" + pid)
-					var pill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact)
+				if (
+					str(gp.get("place_id", "")) == pid
+					and bool(gp.get("perk_unlocked", false))
+					and str(gp.get("standing_state", "")) == "intact"
+				):
+					var pcol := _UI.panel_vbox(
+						parent,
+						Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS_DIM, 1, 5.0, 2),
+						3,
+						"GpPerkBanner_" + pid
+					)
+					var pill := _badge(
+						"✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact
+					)
 					pill.name = "GpPassivePerkPill_" + pid
 					pcol.add_child(pill)
 					var pnm: String = _gp_resolve(str(gp.get("perk_name", "")), "")
 					var pdesc: String = _gp_resolve(str(gp.get("perk_desc", "")), "")
-					_UI.ctl(_UI.wlbl(pcol, "%s — %s" % [pnm, pdesc], sub_fs, Illustrated.INK), {"fm": Control.FOCUS_ALL, "tip": structured_breakdown_tip(pnm, gp.get("perk_breakdown", {}), pdesc, _loc())})
+					_UI.ctl(
+						_UI.wlbl(pcol, "%s — %s" % [pnm, pdesc], sub_fs, Illustrated.INK),
+						{
+							"fm": Control.FOCUS_ALL,
+							"tip": structured_breakdown_tip(pnm, gp.get("perk_breakdown", {}), pdesc, _loc())
+						}
+					)
 					return
 		return
 	if not bool(acc.get("perk_active", false)) and str(acc.get("access_status", "")) == "":
 		return
-	var bcol := _UI.panel_vbox(parent, Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3), 4, "GpPerkBanner_" + pid, true)
+	var bcol := _UI.panel_vbox(
+		parent,
+		Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3),
+		4,
+		"GpPerkBanner_" + pid,
+		true
+	)
 	var perk_nm: String = _gp_resolve(str(acc.get("perk_name", "")), str(acc.get("kind", "")))
 	var perk_desc: String = _gp_resolve(str(acc.get("perk_desc", "")), "")
 	var has_active: bool = bool(acc.get("has_active_perk", false))
@@ -2641,11 +3839,23 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 		var ppill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact)
 		ppill.name = "GpPassivePerkPill_" + pid
 		bcol.add_child(ppill)
-		_UI.ctl(_UI.wlbl(bcol, "✦ %s — %s" % [perk_nm, perk_desc], sub_fs, Illustrated.INK), {"fm": Control.FOCUS_ALL, "tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())})
+		_UI.ctl(
+			_UI.wlbl(bcol, "✦ %s — %s" % [perk_nm, perk_desc], sub_fs, Illustrated.INK),
+			{
+				"fm": Control.FOCUS_ALL,
+				"tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())
+			}
+		)
 		return
 
 	# Active Signature Landmark Perk Banner
-	_UI.ctl(_UI.wlbl(bcol, "✦ %s" % perk_nm, 13 if compact else 14, Illustrated.INK), {"fm": Control.FOCUS_ALL, "tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())})
+	_UI.ctl(
+		_UI.wlbl(bcol, "✦ %s" % perk_nm, 13 if compact else 14, Illustrated.INK),
+		{
+			"fm": Control.FOCUS_ALL,
+			"tip": structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc())
+		}
+	)
 	var fee: int = int(acc.get("access_fee", 0))
 	var status: String = str(acc.get("access_status", ""))
 	var pill_text: String = ""
@@ -2685,7 +3895,9 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 	_UI.wlbl(bcol, perk_desc, 12 if compact else 13, Color(Illustrated.INK, 0.88))
 	var cadence: String = str(acc.get("perk_cadence", ""))
 	if cadence == "per_use":
-		_UI.wlbl(bcol, _t("ui.province.gp.access.per_use_note"), 12, Color(Illustrated.INK, 0.80), &"", "GpPerUseNote_" + pid)
+		_UI.wlbl(
+			bcol, _t("ui.province.gp.access.per_use_note"), 12, Color(Illustrated.INK, 0.80), &"", "GpPerUseNote_" + pid
+		)
 	elif cadence in ["per_season", "yearly_array", "seasonal"]:
 		var pass_on: bool = bool(acc.get("pass_enabled", false))
 		var can_tog: bool = bool(acc.get("can_toggle", false)) and not locked
@@ -2712,22 +3924,58 @@ func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> vo
 			else:
 				TooltipLayer.set_tip(tbtn, pill_tip)
 			var holder_nm: String = str(acc.get("holder_name", ""))
-			tbtn.pressed.connect(func():
-				if pass_on:
-					action_requested.emit("toggle_great_project_access", [pid, false])
-				elif fee > 0:
-					_arm_confirm({"key": akey, "action": "toggle_great_project_access", "args": [pid, true], "text": _t("ui.province.gp.access.confirm_pass", {"perk": perk_nm, "fee": _fmt_int(fee), "holder": holder_nm}), "confirm_label": _t("ui.dao_do.confirm"), "return_key": akey})
-				else:
-					action_requested.emit("toggle_great_project_access", [pid, true]))
+			tbtn.pressed.connect(
+				func():
+					if pass_on:
+						action_requested.emit("toggle_great_project_access", [pid, false])
+					elif fee > 0:
+						_arm_confirm(
+							{
+								"key": akey,
+								"action": "toggle_great_project_access",
+								"args": [pid, true],
+								"text":
+								_t(
+									"ui.province.gp.access.confirm_pass",
+									{"perk": perk_nm, "fee": _fmt_int(fee), "holder": holder_nm}
+								),
+								"confirm_label": _t("ui.dao_do.confirm"),
+								"return_key": akey
+							}
+						)
+					else:
+						action_requested.emit("toggle_great_project_access", [pid, true])
+			)
 			_gp_trigger_btns[akey] = tbtn
 			trow.add_child(tbtn)
 			if locked:
-				var lb: PanelContainer = lock_badge({"title": tbtn.text, "summary": _t("gp.refusal.look_only_lock")}, _loc())
+				var lb: PanelContainer = lock_badge(
+					{"title": tbtn.text, "summary": _t("gp.refusal.look_only_lock")}, _loc()
+				)
 				trow.add_child(lb)
 				tbtn.set_meta(&"lock_badge", lb)
 		# Inline zero-debt auto-pause disclosure (UX R7 — always printed beneath the toggle, never hover-only)
-		_UI.wlbl(bcol, _t("ui.province.gp.access.auto_pause_note"), 11 if compact else 12, Color(Illustrated.INK, 0.80), &"", "GpAutoPauseNote_" + pid, true)
+		_UI.wlbl(
+			bcol,
+			_t("ui.province.gp.access.auto_pause_note"),
+			11 if compact else 12,
+			Color(Illustrated.INK, 0.80),
+			&"",
+			"GpAutoPauseNote_" + pid,
+			true
+		)
 		if bool(acc.get("auto_paused", false)):
 			var ap_reason_k: String = str(acc.get("auto_pause_reason", ""))
-			var ap_banner := _UI.wlbl(bcol, "[!] " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)}), sub_fs, Color("#6E4600"), &"", "GpAutoPauseBanner_" + pid, true)
+			var ap_banner := _UI.wlbl(
+				bcol,
+				(
+					"[!] "
+					+ _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)})
+				),
+				sub_fs,
+				Color("#6E4600"),
+				&"",
+				"GpAutoPauseBanner_" + pid,
+				true
+			)
 			ap_banner.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE

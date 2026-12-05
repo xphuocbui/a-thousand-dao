@@ -17,8 +17,14 @@ const PENDING_REFUND_KEY := "_pending_auction_refund"
 ## Canonical House-lot category key order for `auction.house_category_weights`
 ## (and uniform `1/8` fallback when weights are absent/empty).
 const _HOUSE_CATS: Array[String] = [
-	"artifact", "phu_bao", "artifact_blueprint", "diagram_manual",
-	"talisman_pattern", "storage", "beast_egg", "insect_brood",
+	"artifact",
+	"phu_bao",
+	"artifact_blueprint",
+	"diagram_manual",
+	"talisman_pattern",
+	"storage",
+	"beast_egg",
+	"insect_brood",
 ]
 
 static var _place_cache_db_id: int = 0
@@ -63,7 +69,9 @@ static func pick_house_category(gd: GameData, arng: RandomNumberGenerator) -> St
 		for cat in _HOUSE_CATS:
 			var w: float = maxf(0.0, float(wmap.get(cat, 0.0)))
 			if w > 0.0:
-				cats.append(cat); weights.append(w); total += w
+				cats.append(cat)
+				weights.append(w)
+				total += w
 		if total > 0.0:
 			var u: float = arng.randf() * total
 			var acc: float = 0.0
@@ -141,17 +149,39 @@ static func init_sect_auction_budgets(gd: GameData, db: WorldDB, is_great_seat: 
 
 
 ## Un-gated projected Great-Seat Elder sect support (`sect_support_est`, Formula F7).
-static func sect_support_est_of(gd: GameData, db: WorldDB, npc: Dictionary, is_great_seat: bool, consignor_sect_id: String, sect_budgets_rem: Variant = null) -> int:
+static func sect_support_est_of(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	is_great_seat: bool,
+	consignor_sect_id: String,
+	sect_budgets_rem: Variant = null
+) -> int:
 	return _Pool.sect_support_est_of(gd, db, npc, is_great_seat, consignor_sect_id, sect_budgets_rem)
 
 
 ## Exact `g_eval > 0.0 AND fit_raw >= 0.0`-gated Great-Seat Elder sect support (`sect_support` / `sect_support_2b`).
-static func sect_support_gated(gd: GameData, db: WorldDB, npc: Dictionary, is_great_seat: bool, consignor_sect_id: String, g_eval: float, fit_raw: float, v_npc: int, cash_max: int, sect_budgets_rem: Variant = null) -> int:
-	return _Pool.sect_support_gated(gd, db, npc, is_great_seat, consignor_sect_id, g_eval, fit_raw, v_npc, cash_max, sect_budgets_rem)
+static func sect_support_gated(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	is_great_seat: bool,
+	consignor_sect_id: String,
+	g_eval: float,
+	fit_raw: float,
+	v_npc: int,
+	cash_max: int,
+	sect_budgets_rem: Variant = null
+) -> int:
+	return _Pool.sect_support_gated(
+		gd, db, npc, is_great_seat, consignor_sect_id, g_eval, fit_raw, v_npc, cash_max, sect_budgets_rem
+	)
 
 
 ## Runs one deterministic mirror duel between immutable profiles [param prof_a] and [param prof_b].
-static func run_mirror_duel(prof_a: RefCounted, prof_b: RefCounted, k: CombatConstants, fight_seed: int, swap_sides: bool) -> Array:
+static func run_mirror_duel(
+	prof_a: RefCounted, prof_b: RefCounted, k: CombatConstants, fight_seed: int, swap_sides: bool
+) -> Array:
 	return _Bidding.run_mirror_duel(prof_a, prof_b, k, fight_seed, swap_sides)
 
 
@@ -161,13 +191,50 @@ static func aggregate_mirror_results(duel_results: Array) -> Dictionary:
 
 
 ## Builds immutable clone `A` and clone `B` build files and compiled `FighterProfile`s on the calling thread.
-static func compile_mirror_pair(gd: GameData, db: WorldDB, npc: Dictionary, item_id: String, target_slot: String, displaced_id: String, sheet_fn: Callable = Callable(), baseline_cache: Variant = null) -> Dictionary:
+static func compile_mirror_pair(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item_id: String,
+	target_slot: String,
+	displaced_id: String,
+	sheet_fn: Callable = Callable(),
+	baseline_cache: Variant = null
+) -> Dictionary:
 	return _Bidding.compile_mirror_pair(gd, db, npc, item_id, target_slot, displaced_id, sheet_fn, baseline_cache)
 
 
 ## Selects `T-2` Stage-2A combat-artifact finalists (`<= K_bidders = 8`) over living regional NPCs.
-static func select_stage2a_finalists(gd: GameData, db: WorldDB, auc: Dictionary, lot: Dictionary, item: Dictionary, builds: BuildGenerator = null, sect_budgets_rem: Variant = null, pre_pool: Variant = null, reserve_arr_override: Variant = null, item_tags_override: Variant = null, npc_tags_cache: Variant = null, npc_combat_cache: Variant = null, budget_idx: Variant = null) -> Array:
-	return _Bidding.select_stage2a_finalists(gd, db, auc, lot, item, builds, sect_budgets_rem, pre_pool, reserve_arr_override, item_tags_override, npc_tags_cache, npc_combat_cache, budget_idx)
+static func select_stage2a_finalists(
+	gd: GameData,
+	db: WorldDB,
+	auc: Dictionary,
+	lot: Dictionary,
+	item: Dictionary,
+	builds: BuildGenerator = null,
+	sect_budgets_rem: Variant = null,
+	pre_pool: Variant = null,
+	reserve_arr_override: Variant = null,
+	item_tags_override: Variant = null,
+	npc_tags_cache: Variant = null,
+	npc_combat_cache: Variant = null,
+	budget_idx: Variant = null
+) -> Array:
+	return _Bidding.select_stage2a_finalists(
+		gd,
+		db,
+		auc,
+		lot,
+		item,
+		builds,
+		sect_budgets_rem,
+		pre_pool,
+		reserve_arr_override,
+		item_tags_override,
+		npc_tags_cache,
+		npc_combat_cache,
+		budget_idx
+	)
 
 
 ## Plans `T-2` `"m"` mirror wave tasks into [param batch] (`SeasonBatch`) for every `"announced"` auction at `fire_season == batch.season + 2`.
@@ -183,24 +250,72 @@ static func apply_batch_mirrors(db: WorldDB, batch: Variant) -> int:
 
 
 ## Thread-safe `WorkerThreadPool` mirror pre-evaluation for late `T-2` / `T-1` player consignments.
-static func precompute_late_lot_mirrors(gd: GameData, db: WorldDB, auc: Dictionary, lot: Dictionary, game_seed: int, builds: BuildGenerator = null) -> int:
+static func precompute_late_lot_mirrors(
+	gd: GameData, db: WorldDB, auc: Dictionary, lot: Dictionary, game_seed: int, builds: BuildGenerator = null
+) -> int:
 	return _Bidding.precompute_late_lot_mirrors(gd, db, auc, lot, game_seed, builds)
 
 
 ## Evaluates fire-time finalists (`<= K_bidders = 8`, `WTP_eff >= lot.reserve`) sequentially for Lot `i`.
-static func select_lot_finalists(gd: GameData, db: WorldDB, auc: Dictionary, lot: Dictionary, s_abs: int, sect_budgets_rem: Dictionary, builds: BuildGenerator = null, pre_pool: Variant = null, reserve_arr_override: Variant = null, npc_tags_cache: Variant = null, npc_combat_cache: Variant = null, budget_idx: Variant = null) -> Array:
-	return _Bidding.select_lot_finalists(gd, db, auc, lot, s_abs, sect_budgets_rem, builds, pre_pool, reserve_arr_override, npc_tags_cache, npc_combat_cache, budget_idx)
+static func select_lot_finalists(
+	gd: GameData,
+	db: WorldDB,
+	auc: Dictionary,
+	lot: Dictionary,
+	s_abs: int,
+	sect_budgets_rem: Dictionary,
+	builds: BuildGenerator = null,
+	pre_pool: Variant = null,
+	reserve_arr_override: Variant = null,
+	npc_tags_cache: Variant = null,
+	npc_combat_cache: Variant = null,
+	budget_idx: Variant = null
+) -> Array:
+	return _Bidding.select_lot_finalists(
+		gd,
+		db,
+		auc,
+		lot,
+		s_abs,
+		sect_budgets_rem,
+		builds,
+		pre_pool,
+		reserve_arr_override,
+		npc_tags_cache,
+		npc_combat_cache,
+		budget_idx
+	)
 
 
 ## Seasonal world-tick auction maintenance (called inside `WorldTicker.tick()` S7 strictly AFTER `WorldMoney.season()`).
-static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season: int, game_seed: int, player_id: String = "", builds: BuildGenerator = null, shared_econ_idx: Variant = null) -> Array:
-	var res: Array = _Clearing.tick_world_season(gd, db, money, year, season, game_seed, player_id, builds, shared_econ_idx)
+static func tick_world_season(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	year: int,
+	season: int,
+	game_seed: int,
+	player_id: String = "",
+	builds: BuildGenerator = null,
+	shared_econ_idx: Variant = null
+) -> Array:
+	var res: Array = _Clearing.tick_world_season(
+		gd, db, money, year, season, game_seed, player_id, builds, shared_econ_idx
+	)
 	_sync_cache_ids()
 	return res
 
 
 ## Auto-resolves every still-`"open"` auction with `fire_season <= s_abs` at the end of season `T`.
-static func auto_resolve_open_auctions(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, s_abs: int, _game_seed: int = 0, builds: BuildGenerator = null) -> Dictionary:
+static func auto_resolve_open_auctions(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	s_abs: int,
+	_game_seed: int = 0,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	var res: Dictionary = _Clearing.auto_resolve_open_auctions(gd, db, money, player, s_abs, _game_seed, builds)
 	_sync_cache_ids()
 	return res
@@ -212,8 +327,22 @@ static func reconcile_player_refunds(db: WorldDB, player: Character) -> int:
 
 
 ## Consigns one unit (`qty == 1` atomic split) of [param item_id] to announced auction [param auction_id].
-static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: String, auction_id: String, item_id: String, player_reserve: int, s_abs: int, game_seed: int, confirmed_flags: Dictionary = {}, builds: BuildGenerator = null) -> Dictionary:
-	return _Clearing.consign_item(gd, db, c, place_id, auction_id, item_id, player_reserve, s_abs, game_seed, confirmed_flags, builds)
+static func consign_item(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	place_id: String,
+	auction_id: String,
+	item_id: String,
+	player_reserve: int,
+	s_abs: int,
+	game_seed: int,
+	confirmed_flags: Dictionary = {},
+	builds: BuildGenerator = null
+) -> Dictionary:
+	return _Clearing.consign_item(
+		gd, db, c, place_id, auction_id, item_id, player_reserve, s_abs, game_seed, confirmed_flags, builds
+	)
 
 
 ## Cancels a pending player consignment before the auction opens (`0` penalty).
@@ -222,43 +351,84 @@ static func cancel_consignment(db: WorldDB, c: Character, auction_id: String, it
 
 
 ## Cancels an entire `"announced"` or `"open"` auction, restoring pending listing fees and consigned items.
-static func cancel_auction(db: WorldDB, auction_id: String, player: Character = null, reason: String = "cancelled") -> Dictionary:
+static func cancel_auction(
+	db: WorldDB, auction_id: String, player: Character = null, reason: String = "cancelled"
+) -> Dictionary:
 	var res: Dictionary = _Clearing.cancel_auction(db, auction_id, player, reason)
 	_sync_cache_ids()
 	return res
 
 
 ## Enters an `"open"` auction at the player's current settlement in `0` seasons.
-static func auction_enter(gd: GameData, db: WorldDB, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_enter(
+	gd: GameData, db: WorldDB, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null
+) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_enter(gd, db, player, auction_id, s_abs, builds)
 	_sync_cache_ids()
 	return res
 
 
 ## Submits a player bid during turn-stepped English bidding (0 seasons; market.md Formula F8).
-static func auction_bid(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, bid_amount: int, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	bid_amount: int,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_bid(gd, db, money, player, auction_id, bid_amount, s_abs, builds)
 	_sync_cache_ids()
 	return res
 
 
 ## Player passes on the active lot (or steps a Consignor Spectator lot), resolving NPC bidding and advancing to Lot `i+1`.
-static func auction_pass(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_pass(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_pass(gd, db, money, player, auction_id, s_abs, builds)
 	_sync_cache_ids()
 	return res
 
 
 ## Player leaves an open auction early (`Back to map`), clearing remaining lots immediately via NPC-only clearing.
-static func auction_leave(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_leave(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	var res: Dictionary = _Clearing.auction_leave(gd, db, money, player, auction_id, s_abs, builds)
 	_sync_cache_ids()
 	return res
 
 
 ## Resolves all remaining pending lots of [param auc] sequentially via NPC-only clearing.
-static func resolve_auction_npc_only(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auc: Dictionary, s_abs: int, player_present: bool = false, builds: BuildGenerator = null, pool_ctx: Variant = null) -> Dictionary:
-	var res: Dictionary = _Clearing.resolve_auction_npc_only(gd, db, money, player, auc, s_abs, player_present, builds, pool_ctx)
+static func resolve_auction_npc_only(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auc: Dictionary,
+	s_abs: int,
+	player_present: bool = false,
+	builds: BuildGenerator = null,
+	pool_ctx: Variant = null
+) -> Dictionary:
+	var res: Dictionary = _Clearing.resolve_auction_npc_only(
+		gd, db, money, player, auc, s_abs, player_present, builds, pool_ctx
+	)
 	_sync_cache_ids()
 	return res
 
@@ -274,7 +444,9 @@ static func all_claim_boxes_for(db: WorldDB, person_id: String) -> Dictionary:
 
 
 ## Collects items from `"claim:<place_id>:<c.id>"` into the player's inventory (0 seasons; works under Embargo/Closed).
-static func collect_claim_box(gd: GameData, db: WorldDB, c: Character, place_id: String, item_ids: Array = []) -> Dictionary:
+static func collect_claim_box(
+	gd: GameData, db: WorldDB, c: Character, place_id: String, item_ids: Array = []
+) -> Dictionary:
 	return _Clearing.collect_claim_box(gd, db, c, place_id, item_ids)
 
 
@@ -298,8 +470,22 @@ static func clear_npc_only_for_test(gd: GameData, finalists: Array, reserve: int
 
 
 ## Settles one lot directly with exact per-lot `reserved_listing_fee` restore and 4-leg Formula H conservation.
-static func settle_lot_direct(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auc: Dictionary, lot: Dictionary, winner_info: Dictionary, hammer: int, s_abs: int, sect_budgets_rem: Dictionary, player_present: bool = false) -> Dictionary:
-	return _Clearing.settle_lot_direct(gd, db, money, player, auc, lot, winner_info, hammer, s_abs, sect_budgets_rem, player_present)
+static func settle_lot_direct(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auc: Dictionary,
+	lot: Dictionary,
+	winner_info: Dictionary,
+	hammer: int,
+	s_abs: int,
+	sect_budgets_rem: Dictionary,
+	player_present: bool = false
+) -> Dictionary:
+	return _Clearing.settle_lot_direct(
+		gd, db, money, player, auc, lot, winner_info, hammer, s_abs, sect_budgets_rem, player_present
+	)
 
 
 static func _ensure_place_cache(db: WorldDB) -> void:
@@ -322,5 +508,7 @@ static func _house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
 	return _Pool.house_pool_for(gd, items)
 
 
-static func _spawn_house_lot_item(gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, is_great_seat: bool, house_pools: Dictionary = {}) -> Dictionary:
+static func _spawn_house_lot_item(
+	gd: GameData, items: ItemFactory, arng: RandomNumberGenerator, is_great_seat: bool, house_pools: Dictionary = {}
+) -> Dictionary:
 	return _Pool.spawn_house_lot_item(gd, items, arng, is_great_seat, house_pools)

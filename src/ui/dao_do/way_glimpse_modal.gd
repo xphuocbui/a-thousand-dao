@@ -15,20 +15,24 @@ extends PanelContainer
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 ## Emitted when the player confirms either a chosen Way (`way_id != ""`) or Decline (`way_id == ""`).
 signal way_chosen(way_id: String)
 ## Emitted when the player opens the Game Menu while a Way Glimpse offer is waiting.
-signal menu_requested()
+signal menu_requested
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const COMPACT_H := 760.0
@@ -54,8 +58,16 @@ const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
 const SCROLL_THUMB_DOWN := Color("#7D602E")
 
 const ELEMENT_LABELS := {
-	"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)",
-	"bang": "Ice (Băng)", "loi": "Thunder (Lôi)", "phong": "Wind (Phong)", "quang": "Light (Quang)", "am": "Darkness (Ám)",
+	"kim": "Metal (Kim)",
+	"moc": "Wood (Mộc)",
+	"thuy": "Water (Thủy)",
+	"hoa": "Fire (Hỏa)",
+	"tho": "Earth (Thổ)",
+	"bang": "Ice (Băng)",
+	"loi": "Thunder (Lôi)",
+	"phong": "Wind (Phong)",
+	"quang": "Light (Quang)",
+	"am": "Darkness (Ám)",
 }
 
 var layout_w: float = 0.0
@@ -65,11 +77,11 @@ var busy: bool = false
 
 var _view: Dictionary = {}
 var _selected_id: String = ""
-var _armed_action: String = ""       # "" | "choose" | "decline"
+var _armed_action: String = ""  # "" | "choose" | "decline"
 var _opener: Control = null
-var _cards: Dictionary = {}          # way_id -> PanelContainer
+var _cards: Dictionary = {}  # way_id -> PanelContainer
 var _card_order: Array[String] = []
-var _card_data: Dictionary = {}      # way_id -> card Dictionary
+var _card_data: Dictionary = {}  # way_id -> card Dictionary
 
 var _root_box := VBoxContainer.new()
 var _title_lbl := Label.new()
@@ -112,7 +124,9 @@ func is_reduced_motion() -> bool:
 
 ## Builds a pure-peek view Dictionary from `GameQuery.dao_ways(s)` output, optional read-only
 ## `effect_rules` map (`effect_name -> rule_text`), and optional `player_info`.
-static func build_view(ways_data: Dictionary, effect_rules: Dictionary = {}, player_info: Dictionary = {}) -> Dictionary:
+static func build_view(
+	ways_data: Dictionary, effect_rules: Dictionary = {}, player_info: Dictionary = {}
+) -> Dictionary:
 	var pending: Dictionary = Dictionary(ways_data.get("pending_way_glimpse", {}))
 	var raw_cards: Array = Array(pending.get("offer_cards", []))
 	var cards_out: Array = []
@@ -125,7 +139,11 @@ static func build_view(ways_data: Dictionary, effect_rules: Dictionary = {}, pla
 			var cn: String = str(raw_cn)
 			var rule_txt: String = ""
 			var paren: int = cn.find("(")
-			var en_guess: String = cn.substr(paren + 1, cn.length() - paren - 2).strip_edges() if (paren >= 0 and cn.ends_with(")")) else cn
+			var en_guess: String = (
+				cn.substr(paren + 1, cn.length() - paren - 2).strip_edges()
+				if (paren >= 0 and cn.ends_with(")"))
+				else cn
+			)
 			if effect_rules.has(en_guess):
 				rule_txt = str(effect_rules[en_guess])
 			elif effect_rules.has(cn):
@@ -155,7 +173,7 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 	if gd != null and gd.registry != null and gd.registry.has_file("combat_effects"):
 		var ef_map: Variant = gd.file("combat_effects").get("effects", {})
 		if ef_map is Dictionary:
-			for ek in (ef_map as Dictionary):
+			for ek in ef_map as Dictionary:
 				var ev: Variant = (ef_map as Dictionary)[ek]
 				if ev is Dictionary and str((ev as Dictionary).get("rule", "")) != "":
 					eff_rules[str(ek)] = str((ev as Dictionary)["rule"])
@@ -171,18 +189,23 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 				var nd: Dictionary = nv as Dictionary
 				if str(nd.get("kind", "")) == "capstone":
 					cap_names.append(str(nd.get("name", "")))
-			cards.append({
-				"id": wid,
-				"name": str(w.get("name", wid)),
-				"title": str(w.get("title", "")),
-				"gloss": str(w.get("gloss", "")),
-				"summary": str(w.get("summary", "")),
-				"category": str(w.get("category", "")),
-				"accent": str(w.get("accent", "#C8D6E5")),
-				"req": Dictionary(w.get("req", {})).duplicate(true),
-				"facets": Array(w.get("facets", [])).duplicate(true),
-				"capstones": cap_names,
-			})
+			(
+				cards
+				. append(
+					{
+						"id": wid,
+						"name": str(w.get("name", wid)),
+						"title": str(w.get("title", "")),
+						"gloss": str(w.get("gloss", "")),
+						"summary": str(w.get("summary", "")),
+						"category": str(w.get("category", "")),
+						"accent": str(w.get("accent", "#C8D6E5")),
+						"req": Dictionary(w.get("req", {})).duplicate(true),
+						"facets": Array(w.get("facets", [])).duplicate(true),
+						"capstones": cap_names,
+					}
+				)
+			)
 	if cards.is_empty():
 		cards = [
 			{
@@ -194,7 +217,8 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 				"category": "arms",
 				"accent": "#C8D6E5",
 				"req": {},
-				"facets": [
+				"facets":
+				[
 					{"id": "heart", "name": "Kiếm Tâm", "gloss": "Sword Heart"},
 					{"id": "cold", "name": "Hàn Phong", "gloss": "Cold Edge"},
 					{"id": "intent", "name": "Kiếm Ý", "gloss": "Sword Intent"},
@@ -208,18 +232,23 @@ static func sample_view(gd: GameData = null, offer_ids: Array = ["kiem", "hoa", 
 		"points": 24,
 		"node_cost": 2,
 		"realm": 1,
-		"pending_way_glimpse": {
+		"pending_way_glimpse":
+		{
 			"realm": 1,
 			"offer": offer_ids,
 			"source_event": "dao_glimpse_foundation",
 			"offer_cards": cards,
 		},
 	}
-	return build_view(ways_data, eff_rules, {
-		"name": "Lâm Phong",
-		"realm_label": "Trúc Cơ Sơ Kỳ",
-		"resumed": false,
-	})
+	return build_view(
+		ways_data,
+		eff_rules,
+		{
+			"name": "Lâm Phong",
+			"realm_label": "Trúc Cơ Sơ Kỳ",
+			"resumed": false,
+		}
+	)
 
 
 ## Opens the modal with [param view_data] (deep-copied) and remembers [param opener] for focus return.
@@ -427,15 +456,27 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 func _refresh_chrome_locale() -> void:
 	_confirm_cancel_btn.text = _t("ui.dao_do.cancel")
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
-	TooltipLayer.set_tip(_menu_btn, {
-		"title": _t("ui.perk.game_menu"),
-		"summary": _t("ui.way.glimpse.menu_tip"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			_menu_btn,
+			{
+				"title": _t("ui.perk.game_menu"),
+				"summary": _t("ui.way.glimpse.menu_tip"),
+			}
+		)
+	)
 	_decline_btn.text = _t("ui.way.glimpse.decline_btn")
-	TooltipLayer.set_tip(_decline_btn, {
-		"title": _t("ui.way.glimpse.decline_btn"),
-		"summary": _t("ui.way.glimpse.decline_tip"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			_decline_btn,
+			{
+				"title": _t("ui.way.glimpse.decline_btn"),
+				"summary": _t("ui.way.glimpse.decline_tip"),
+			}
+		)
+	)
 
 
 ## Refreshes localized chrome labels cleanly without mutating gameplay state.
@@ -454,6 +495,7 @@ func refresh_locale() -> void:
 
 # --- Layout Construction --------------------------------------------------------------------------
 
+
 func _build_shell() -> void:
 	_root_box.name = "WayGlimpseRoot"
 	_root_box.add_theme_constant_override("separation", 7)
@@ -467,14 +509,18 @@ func _build_shell() -> void:
 	head_row.add_child(_title_lbl)
 
 	_badge_plate.name = "GlimpseBadge"
-	_W.ctl(_badge_plate, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)})
+	_W.ctl(
+		_badge_plate, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)}
+	)
 	_badge_lbl.name = "GlimpseBadgeLabel"
 	_W.ctl(_badge_lbl, {"fc": Illustrated.BONE, "fs": 14})
 	_badge_plate.add_child(_badge_lbl)
 	head_row.add_child(_badge_plate)
 
 	_context_plate.name = "GlimpseContext"
-	_context_plate.add_theme_stylebox_override(&"panel", Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.85), 1, 7.0, 3))
+	_context_plate.add_theme_stylebox_override(
+		&"panel", Illustrated.box(CONTEXT_BG, Color(Illustrated.BRASS, 0.85), 1, 7.0, 3)
+	)
 	_context_lbl.name = "GlimpseContextLabel"
 	_context_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_W.ctl(_context_lbl, {"fc": Color("#F3E1BA"), "fs": 14})
@@ -540,8 +586,15 @@ func _build_shell() -> void:
 	var foot := _W.hbox(_root_box, 10, "GlimpseFooter")
 	_menu_btn.name = "GlimpseGameMenuBtn"
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
-	_W.ctl(_menu_btn, {"min": Vector2(144, 36), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.way.glimpse.menu_tip")}})
-	_menu_btn.pressed.connect(func(): if not busy: menu_requested.emit())
+	_W.ctl(
+		_menu_btn,
+		{"min": Vector2(144, 36), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.way.glimpse.menu_tip")}}
+	)
+	_menu_btn.pressed.connect(
+		func():
+			if not busy:
+				menu_requested.emit()
+	)
 	foot.add_child(_menu_btn)
 
 	var sp := Control.new()
@@ -550,7 +603,13 @@ func _build_shell() -> void:
 
 	_decline_btn.name = "GlimpseDeclineBtn"
 	_decline_btn.text = _t("ui.way.glimpse.decline_btn")
-	_W.ctl(_decline_btn, {"min": Vector2(230, 36), "tip": {"title": _t("ui.way.glimpse.decline_btn"), "summary": _t("ui.way.glimpse.decline_tip")}})
+	_W.ctl(
+		_decline_btn,
+		{
+			"min": Vector2(230, 36),
+			"tip": {"title": _t("ui.way.glimpse.decline_btn"), "summary": _t("ui.way.glimpse.decline_tip")}
+		}
+	)
 	_decline_btn.pressed.connect(func(): arm_decline())
 	foot.add_child(_decline_btn)
 
@@ -564,15 +623,27 @@ func _build_shell() -> void:
 
 func _rebuild() -> void:
 	_W.clear(_grid)
-	_cards.clear(); _card_order.clear(); _card_data.clear()
+	_cards.clear()
+	_card_order.clear()
+	_card_data.clear()
 	var cards: Array = Array(_view.get("offer_cards", []))
 	var cost: int = maxi(1, int(_view.get("node_cost", 2)))
 	var rlabel: String = str(_view.get("realm_label", "")).strip_edges()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
 	var is_avatar: bool = bool(_view.get("is_avatar", false))
 	_title_lbl.text = _t("ui.way.glimpse.avatar_title" if is_avatar else "ui.way.glimpse.title")
-	_badge_lbl.text = ((_t("ui.way.avatar_badge") + " · ") if is_avatar else "") + ("%s · " % rlabel if rlabel != "" else "") + _t("ui.way.glimpse.offered_count", {"count": cards.size()})
-	var ctx_main: String = ("%s · " % pname if pname != "" else "") + _t("ui.way.glimpse.context_line", {"unspent": int(_view.get("unspent_points", 0)), "cost": cost, "cap_pts": 10 * cost})
+	_badge_lbl.text = (
+		((_t("ui.way.avatar_badge") + " · ") if is_avatar else "")
+		+ ("%s · " % rlabel if rlabel != "" else "")
+		+ _t("ui.way.glimpse.offered_count", {"count": cards.size()})
+	)
+	var ctx_main: String = (
+		("%s · " % pname if pname != "" else "")
+		+ _t(
+			"ui.way.glimpse.context_line",
+			{"unspent": int(_view.get("unspent_points", 0)), "cost": cost, "cap_pts": 10 * cost}
+		)
+	)
 	_context_lbl.text = ("%s  %s" % [_t("ui.way.glimpse.avatar_notice"), ctx_main]) if is_avatar else ctx_main
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
@@ -594,7 +665,15 @@ func _rebuild() -> void:
 	accessibility_name = "%s (%s)" % [_title_lbl.text, _badge_lbl.text]
 
 
-static func _ign_wlbl(parent: Control, text: String, fs: int, col: Color, node_name: String = "", expand_h: bool = false, variation: StringName = &"") -> Label:
+static func _ign_wlbl(
+	parent: Control,
+	text: String,
+	fs: int,
+	col: Color,
+	node_name: String = "",
+	expand_h: bool = false,
+	variation: StringName = &""
+) -> Label:
 	var l := _W.wlbl(parent, text, fs, col, variation, node_name, expand_h)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -611,13 +690,26 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 
 	var card := PanelContainer.new()
 	card.name = "WayOfferCard_" + wid
-	_W.ctl(card, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP,
-		"tip": card_tooltip_content(wid), "a11y": "%s, %s. %s. %s. %s" % [wname, wtitle, wgloss, req_s, wsum]})
-	card.set_meta(&"way_id", wid); card.set_meta(&"way_name", wname); card.set_meta(&"hovered", false)
+	_W.ctl(
+		card,
+		{
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_EXPAND_FILL,
+			"fm": Control.FOCUS_ALL,
+			"mf": Control.MOUSE_FILTER_STOP,
+			"tip": card_tooltip_content(wid),
+			"a11y": "%s, %s. %s. %s. %s" % [wname, wtitle, wgloss, req_s, wsum]
+		}
+	)
+	card.set_meta(&"way_id", wid)
+	card.set_meta(&"way_name", wname)
+	card.set_meta(&"hovered", false)
 
 	var col := _W.vbox(card, 3, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_W.rule(col, Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5")), 4.0).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_W.rule(col, Color.from_string(str(cd.get("accent", "#C8D6E5")), Color("#C8D6E5")), 4.0).mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	var top_row := _W.hbox(col, 6)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -625,8 +717,10 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 	var sel_mark := _W.lbl(top_row, "✓", 18, Illustrated.CINNABAR, false, &"", "SelectedMark")
 	_W.ctl(sel_mark, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 
-	if wtitle != "": _ign_wlbl(col, wtitle, 15, Color("#5A3418"), "CardHieu")
-	if wgloss != "": _ign_wlbl(col, wgloss, 14, Color(Illustrated.INK, 0.85), "CardGloss")
+	if wtitle != "":
+		_ign_wlbl(col, wtitle, 15, Color("#5A3418"), "CardHieu")
+	if wgloss != "":
+		_ign_wlbl(col, wgloss, 14, Color(Illustrated.INK, 0.85), "CardGloss")
 
 	var req_pill := _W.panel(col, Illustrated.box(REQ_PILL_BG, Illustrated.BRASS_DIM, 1, 4.0, 2))
 	req_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -640,7 +734,8 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 	for raw_f in Array(cd.get("facets", [])):
 		if raw_f is Dictionary:
 			var fd: Dictionary = raw_f as Dictionary
-			var fn: String = str(fd.get("name", "")); var fg: String = str(fd.get("gloss", ""))
+			var fn: String = str(fd.get("name", ""))
+			var fg: String = str(fd.get("gloss", ""))
 			facet_parts.append("%s (%s)" % [fn, fg] if fg != "" else fn)
 	_ign_wlbl(col, " · ".join(facet_parts), 13, Color(Illustrated.INK, 0.92), "CardFacets", true)
 
@@ -648,7 +743,16 @@ func _make_way_card(cd: Dictionary) -> PanelContainer:
 		var cap_preview := PackedStringArray()
 		for raw_c in capstones.slice(0, 3):
 			cap_preview.append(str(raw_c))
-		var cap_lbl := _ign_wlbl(col, _t("ui.way.glimpse.capstones_preview", {"count": capstones.size(), "names": ", ".join(cap_preview) + ("…" if capstones.size() > 3 else "")}), 13, Color("#6B3B1A"), "CardCapstones")
+		var cap_lbl := _ign_wlbl(
+			col,
+			_t(
+				"ui.way.glimpse.capstones_preview",
+				{"count": capstones.size(), "names": ", ".join(cap_preview) + ("…" if capstones.size() > 3 else "")}
+			),
+			13,
+			Color("#6B3B1A"),
+			"CardCapstones"
+		)
 		_W.ctl(cap_lbl, {"sfv": Control.SIZE_EXPAND_FILL, "valign": VERTICAL_ALIGNMENT_BOTTOM})
 
 	card.gui_input.connect(_on_card_gui_input.bind(wid))
@@ -666,14 +770,19 @@ func _format_requirement_met(req: Dictionary) -> String:
 	for grp in ["elements", "variants"]:
 		var gv: Variant = req.get(grp, null)
 		if gv is Dictionary:
-			for ek in (gv as Dictionary):
+			for ek in gv as Dictionary:
 				var el_lbl: String = str(ELEMENT_LABELS.get(str(ek), str(ek).capitalize()))
 				parts.append("%s ≥ %d" % [el_lbl, int((gv as Dictionary)[ek])])
 	if req.has("min_base_elements"):
 		parts.append(_t("ui.way.req.min_elements", {"count": int(req["min_base_elements"])}))
 	var tk: Variant = req.get("tech_kinds", null)
 	if tk is Array and not (tk as Array).is_empty():
-		parts.append(_t("ui.way.req.technique", {"kinds": ", ".join(PackedStringArray((tk as Array).map(func(x): return str(x))))}))
+		parts.append(
+			_t(
+				"ui.way.req.technique",
+				{"kinds": ", ".join(PackedStringArray((tk as Array).map(func(x): return str(x))))}
+			)
+		)
 	if parts.is_empty():
 		return _t("ui.way.req.open")
 	return _t("ui.way.req.met_prefix", {"req": ", ".join(parts)})
@@ -692,7 +801,15 @@ func _on_card_gui_input(event: InputEvent, wid: String) -> void:
 			accept_event()
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo and (ke.physical_keycode == KEY_ENTER or ke.physical_keycode == KEY_KP_ENTER or ke.physical_keycode == KEY_SPACE):
+		if (
+			ke.pressed
+			and not ke.echo
+			and (
+				ke.physical_keycode == KEY_ENTER
+				or ke.physical_keycode == KEY_KP_ENTER
+				or ke.physical_keycode == KEY_SPACE
+			)
+		):
 			if _selected_id == wid:
 				arm_choose()
 			else:
@@ -731,11 +848,13 @@ func _sync_card_styles() -> void:
 		var card: PanelContainer = _cards.get(wid) as PanelContainer
 		if card == null:
 			continue
-		var is_sel: bool = (wid == _selected_id)
+		var is_sel: bool = wid == _selected_id
 		var is_hov: bool = bool(card.get_meta(&"hovered", false))
 		var is_foc: bool = bool(card.get_meta(&"focused", false))
 		var bg: Color = CARD_SEL_BG if is_sel else (CARD_HOV_BG if is_hov else CARD_BG)
-		var bd: Color = Illustrated.CINNABAR if is_sel else (Illustrated.BRASS if (is_hov or is_foc) else Illustrated.SEPIA)
+		var bd: Color = (
+			Illustrated.CINNABAR if is_sel else (Illustrated.BRASS if (is_hov or is_foc) else Illustrated.SEPIA)
+		)
 		var bw: int = 3 if is_sel else (2 if (is_hov or is_foc) else 1)
 		var sb := Illustrated.box(bg, bd, bw, 10.0, 4)
 		card.add_theme_stylebox_override(&"panel", sb)
@@ -746,28 +865,47 @@ func _sync_card_styles() -> void:
 
 func _sync_controls() -> void:
 	var has_sel: bool = _selected_id != "" and _cards.has(_selected_id)
-	var sel_name: String = str((_card_data.get(_selected_id, {}) as Dictionary).get("name", _selected_id)) if has_sel else ""
+	var sel_name: String = (
+		str((_card_data.get(_selected_id, {}) as Dictionary).get("name", _selected_id)) if has_sel else ""
+	)
 
 	_menu_btn.disabled = busy
 	_decline_btn.disabled = busy
 	_choose_btn.disabled = busy or not has_sel
-	_choose_btn.text = _t("ui.way.glimpse.choose_named", {"name": sel_name}) if has_sel else _t("ui.way.glimpse.choose_placeholder")
-	TooltipLayer.set_tip(_choose_btn, {
-		"title": _choose_btn.text,
-		"summary": _t("ui.way.glimpse.choose_tip_ready", {"name": sel_name}) if has_sel else _t("ui.way.glimpse.choose_tip_empty"),
-	})
+	_choose_btn.text = (
+		_t("ui.way.glimpse.choose_named", {"name": sel_name}) if has_sel else _t("ui.way.glimpse.choose_placeholder")
+	)
+	(
+		TooltipLayer
+		. set_tip(
+			_choose_btn,
+			{
+				"title": _choose_btn.text,
+				"summary":
+				(
+					_t("ui.way.glimpse.choose_tip_ready", {"name": sel_name})
+					if has_sel
+					else _t("ui.way.glimpse.choose_tip_empty")
+				),
+			}
+		)
+	)
 
 	var is_avatar: bool = bool(_view.get("is_avatar", false))
 	if _armed_action == "choose" and has_sel:
 		_confirm_bar.visible = true
-		var choose_key: String = "ui.way.glimpse.confirm_choose_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_choose_prompt"
+		var choose_key: String = (
+			"ui.way.glimpse.confirm_choose_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_choose_prompt"
+		)
 		_confirm_lbl.text = _t(choose_key, {"name": sel_name})
 		_confirm_yes_btn.text = _t("ui.way.glimpse.confirm_choose_btn", {"name": sel_name})
 		_confirm_yes_btn.disabled = busy
 		_confirm_cancel_btn.disabled = busy
 	elif _armed_action == "decline":
 		_confirm_bar.visible = true
-		var dec_key: String = "ui.way.glimpse.confirm_decline_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_decline_prompt"
+		var dec_key: String = (
+			"ui.way.glimpse.confirm_decline_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_decline_prompt"
+		)
 		_confirm_lbl.text = _t(dec_key)
 		_confirm_yes_btn.text = _t("ui.way.glimpse.confirm_decline_btn")
 		_confirm_yes_btn.disabled = busy

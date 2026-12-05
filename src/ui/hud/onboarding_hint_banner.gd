@@ -9,9 +9,11 @@ extends PanelContainer
 ## region, `TooltipLayer.set_tip()` tooltips (zero built-in tooltips), and `0 ms` instant visibility
 ## under Reduced Motion (`PlayerSettings.reduced_motion` or `accessibility_should_reduce_animation() == 1`).
 
+
 ## Player clicked `[Wiki (F1)]` to open the hint's registered wiki article (`wiki:*` key).
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal wiki_requested(wiki_target: String)
 ## Player clicked `[Got it]` to permanently dismiss [param hint_id].
@@ -52,11 +54,17 @@ func refresh_locale() -> void:
 	_badge_lbl.text = _t("ui.hint_banner.badge")
 	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
 	_got_it_btn.text = _t("ui.hint_banner.got_it")
-	TooltipLayer.set_tip(_got_it_btn, {
-		"id": "onboarding_hint_dismiss",
-		"title": _t("ui.hint_banner.dismiss_title"),
-		"summary": _t("ui.hint_banner.dismiss_summary"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			_got_it_btn,
+			{
+				"id": "onboarding_hint_dismiss",
+				"title": _t("ui.hint_banner.dismiss_title"),
+				"summary": _t("ui.hint_banner.dismiss_summary"),
+			}
+		)
+	)
 	if visible and not _last_hint.is_empty():
 		show_hint(_last_hint)
 
@@ -80,24 +88,68 @@ func _init() -> void:
 	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg_lbl.max_lines_visible = 2
 	_msg_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_W.ctl(_msg_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "clip": false, "overrun": TextServer.OVERRUN_NO_TRIMMING, "fs": 13, "fc": TEXT_COLOR, "mf": Control.MOUSE_FILTER_STOP})
+	_W.ctl(
+		_msg_lbl,
+		{
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"clip": false,
+			"overrun": TextServer.OVERRUN_NO_TRIMMING,
+			"fs": 13,
+			"fc": TEXT_COLOR,
+			"mf": Control.MOUSE_FILTER_STOP
+		}
+	)
 	row.add_child(_msg_lbl)
 
 	_wiki_btn.name = "HintWikiButton"
 	_wiki_btn.text = _t("ui.hint_banner.wiki_btn")
-	_W.ctl(_wiki_btn, {"min": Vector2(86, 28), "sfv": Control.SIZE_SHRINK_CENTER, "fs": 12, "tip": {"id": "onboarding_hint_wiki", "title": _t("ui.hint_banner.open_wiki_f1"), "summary": _t("ui.hint_banner.open_the_in_game_wiki_article_explaining_thi")}})
+	_W.ctl(
+		_wiki_btn,
+		{
+			"min": Vector2(86, 28),
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"fs": 12,
+			"tip":
+			{
+				"id": "onboarding_hint_wiki",
+				"title": _t("ui.hint_banner.open_wiki_f1"),
+				"summary": _t("ui.hint_banner.open_the_in_game_wiki_article_explaining_thi")
+			}
+		}
+	)
 	_style_footer_btn(_wiki_btn, false)
-	_wiki_btn.pressed.connect(func(): if _wiki_target != "": wiki_requested.emit(_wiki_target))
+	_wiki_btn.pressed.connect(
+		func():
+			if _wiki_target != "":
+				wiki_requested.emit(_wiki_target)
+	)
 	row.add_child(_wiki_btn)
 
 	_got_it_btn.name = "HintGotItButton"
 	_got_it_btn.text = _t("ui.hint_banner.got_it")
-	_W.ctl(_got_it_btn, {"min": Vector2(72, 28), "sfv": Control.SIZE_SHRINK_CENTER, "fs": 12, "tip": {"id": "onboarding_hint_dismiss", "title": _t("ui.hint_banner.dismiss_title"), "summary": _t("ui.hint_banner.dismiss_summary")}})
+	_W.ctl(
+		_got_it_btn,
+		{
+			"min": Vector2(72, 28),
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"fs": 12,
+			"tip":
+			{
+				"id": "onboarding_hint_dismiss",
+				"title": _t("ui.hint_banner.dismiss_title"),
+				"summary": _t("ui.hint_banner.dismiss_summary")
+			}
+		}
+	)
 	_style_footer_btn(_got_it_btn, true)
-	_got_it_btn.pressed.connect(func():
-		var hid: String = _hint_id
-		clear_hint()
-		if hid != "": hint_dismissed.emit(hid))
+	_got_it_btn.pressed.connect(
+		func():
+			var hid: String = _hint_id
+			clear_hint()
+			if hid != "":
+				hint_dismissed.emit(hid)
+	)
 	row.add_child(_got_it_btn)
 
 
@@ -123,20 +175,32 @@ func show_hint(hint: Dictionary) -> void:
 	_hint_id = hid
 	_wiki_target = str(hint.get("wiki_target", hint.get("wiki_key", hint.get("wiki", "")))).strip_edges()
 	_msg_lbl.text = msg
-	TooltipLayer.set_tip(_msg_lbl, {
-		"id": "onboarding_hint_body:" + hid,
-		"title": _t("ui.hint_banner.contextual_hint"),
-		"summary": msg,
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			_msg_lbl,
+			{
+				"id": "onboarding_hint_body:" + hid,
+				"title": _t("ui.hint_banner.contextual_hint"),
+				"summary": msg,
+			}
+		)
+	)
 	_wiki_btn.visible = _wiki_target != ""
 	_wiki_btn.accessibility_name = _t("ui.hint_banner.open_wiki_for_f1", {"p0": _wiki_target})
 	_got_it_btn.accessibility_name = _t("ui.hint_banner.got_it_dismiss_hint", {"p0": hid})
-	TooltipLayer.set_tip(_wiki_btn, {
-		"id": "onboarding_hint_wiki:" + hid,
-		"title": _t("ui.hint_banner.wiki_btn"),
-		"fact": _wiki_target,
-		"summary": _t("ui.hint_banner.open_the_wiki_article_for_this_topic"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			_wiki_btn,
+			{
+				"id": "onboarding_hint_wiki:" + hid,
+				"title": _t("ui.hint_banner.wiki_btn"),
+				"fact": _wiki_target,
+				"summary": _t("ui.hint_banner.open_the_wiki_article_for_this_topic"),
+			}
+		)
+	)
 	accessibility_name = "%s: %s" % [_badge_lbl.text, msg]
 	modulate.a = 1.0
 	visible = true
@@ -181,5 +245,13 @@ static func _style_footer_btn(b: Button, accent: bool) -> void:
 	var sb := _W.sb(bg, Illustrated.BRASS, 1, 3, 8.0, 2.0)
 	var hov := _W.sb_dup(sb, bg.lightened(0.14), Color("#FFF4D4"))
 	var prs := _W.sb_dup(sb, bg.darkened(0.14))
-	_W.apply_btn_styles(b, sb, hov, prs, null, false, {"c": Color("#FFF6E6"), "h": Color("#FFF6E6"), "f": Color("#FFF6E6"), "p": Color("#FFF6E6")})
+	_W.apply_btn_styles(
+		b,
+		sb,
+		hov,
+		prs,
+		null,
+		false,
+		{"c": Color("#FFF6E6"), "h": Color("#FFF6E6"), "f": Color("#FFF6E6"), "p": Color("#FFF6E6")}
+	)
 	b.add_theme_stylebox_override(&"focus", hov)

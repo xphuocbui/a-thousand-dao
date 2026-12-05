@@ -8,25 +8,46 @@ const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd"
 const _Pool := preload("res://src/gameplay/economy/market_auctions_pool.gd")
 const _Bidding := preload("res://src/gameplay/economy/market_auctions_bidding.gd")
 
+
 static func _fail(reason: String, msg: String, extra: Dictionary = {}) -> Dictionary:
 	var out := {"ok": false, "reason": reason, "message": msg}
 	out.merge(extra, true)
 	return out
+
 
 static func _clear_consigned_flags(item: Dictionary) -> void:
 	item.erase("consigned")
 	item.erase("consignor_id")
 	item.erase("consigned_auction_id")
 
+
 static func _sync_player_lt(db: WorldDB, c: Character) -> void:
 	var prec: Dictionary = db.get_record("people", c.id)
 	if not prec.is_empty():
 		prec["linh_thach"] = c.linh_thach
 
-static func _player_winner_info(player: Character) -> Dictionary:
-	return {"npc_id": player.id, "is_player": true, "cash_max": player.linh_thach, "sect_id": "", "g_eval": 0.0, "fit_raw": 0.0}
 
-static func _validate_open_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, arg_msg: String, not_att_msg: String, settled_msg: String) -> Dictionary:
+static func _player_winner_info(player: Character) -> Dictionary:
+	return {
+		"npc_id": player.id,
+		"is_player": true,
+		"cash_max": player.linh_thach,
+		"sect_id": "",
+		"g_eval": 0.0,
+		"fit_raw": 0.0
+	}
+
+
+static func _validate_open_lot(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	arg_msg: String,
+	not_att_msg: String,
+	settled_msg: String
+) -> Dictionary:
 	if gd == null or db == null or money == null or player == null:
 		return {"ok": false, "res": _fail("invalid_args", arg_msg)}
 	var auc: Dictionary = db.get_record(_Pool.TABLE, auction_id)
@@ -44,7 +65,10 @@ static func _validate_open_lot(gd: GameData, db: WorldDB, money: MoneyLedger, pl
 		return {"ok": false, "res": _fail("lot_already_settled", settled_msg)}
 	return {"ok": true, "auc": auc, "ls": ls, "lots": lots, "lot_idx": lot_idx, "lot": lot}
 
-static func _finish_active_english_bidding(gd: GameData, ls: Dictionary, reserve: int, bidders: Array, player: Character) -> Dictionary:
+
+static func _finish_active_english_bidding(
+	gd: GameData, ls: Dictionary, reserve: int, bidders: Array, player: Character
+) -> Dictionary:
 	var guard: int = 0
 	while guard < 10000:
 		guard += 1
@@ -61,24 +85,45 @@ static func _finish_active_english_bidding(gd: GameData, ls: Dictionary, reserve
 				break
 	return {"winner": winner_info, "hammer": int(ls.get("current_bid", 0))}
 
+
 static func _credit_sect_fee(db: WorldDB, fee_target: String, holder_id: String, amount: float) -> void:
 	if fee_target.begins_with("sect:") and amount > 0.0:
 		var hs: Dictionary = db.get_record("sects", holder_id)
 		if not hs.is_empty():
 			hs["auction_fee_income"] = float(hs.get("auction_fee_income", 0.0)) + amount
 
-static func _deliver_to_player(gd: GameData, db: WorldDB, player: Character, place_id: String, item: Dictionary, check_present: bool, player_present: bool) -> String:
-	var fits: bool = (not check_present or player_present) and (Market.cargo_weight(gd, db, player.id) + Market.item_weight_unit(gd, item) <= Market.cargo_capacity(gd, db, player.id))
+
+static func _deliver_to_player(
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	place_id: String,
+	item: Dictionary,
+	check_present: bool,
+	player_present: bool
+) -> String:
+	var fits: bool = (
+		(not check_present or player_present)
+		and (
+			Market.cargo_weight(gd, db, player.id) + Market.item_weight_unit(gd, item)
+			<= Market.cargo_capacity(gd, db, player.id)
+		)
+	)
 	db.set_owner(item, player.id if fits else _Pool.claim_owner(place_id, player.id))
 	return "inventory" if fits else "claim_box"
 
-static func _mark_consignor_updated(pool_ctx: Variant, budget_idx: Variant, db: WorldDB, cid: String, reserve_arr: Array) -> void:
+
+static func _mark_consignor_updated(
+	pool_ctx: Variant, budget_idx: Variant, db: WorldDB, cid: String, reserve_arr: Array
+) -> void:
 	if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_sold_consignors"):
 		((pool_ctx as Dictionary)["season_sold_consignors"] as Dictionary)[cid] = true
 	if budget_idx is Dictionary:
 		_Pool.update_auction_budget_idx(budget_idx as Dictionary, db, cid, reserve_arr)
 
+
 # --- World Tick Scheduling & Open-Window Transition -------------------------------
+
 
 ## Seasonal world-tick auction maintenance (called inside `WorldTicker.tick()` S7 strictly AFTER
 ## `WorldMoney.season()`):
@@ -88,7 +133,17 @@ static func _mark_consignor_updated(pool_ctx: Variant, budget_idx: Variant, db: 
 ## 3. Transitions `"announced"` auctions with `fire_season == s_abs` to `"open"` (NEVER auto-resolving
 ##    player-involved auctions inside `WorldTicker.tick()`; in headless non-player ticks with
 ##    `player_id == ""`, resolves NPC/House-only auctions cleanly).
-static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season: int, game_seed: int, player_id: String = "", builds: BuildGenerator = null, shared_econ_idx: Variant = null) -> Array:
+static func tick_world_season(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	year: int,
+	season: int,
+	game_seed: int,
+	player_id: String = "",
+	builds: BuildGenerator = null,
+	shared_econ_idx: Variant = null
+) -> Array:
 	var news: Array = []
 	if gd == null or db == null or db.count(WorldEconomy.TABLE) == 0:
 		return news
@@ -102,8 +157,19 @@ static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, yea
 	for auc in _Pool.active_auctions(db):
 		if _Pool.is_venue_closed(db, str(auc.get("place_id", ""))):
 			cancel_auction(db, str(auc.id), null, "sect_fallen")
-			news.append(_Pool.log_auction_news(db, year, season, "auction_cancelled", auc,
-				"The scheduled Auction at %s was cancelled after its holding sect fell." % str(auc.get("place_name", auc.get("place_id", "")))))
+			news.append(
+				_Pool.log_auction_news(
+					db,
+					year,
+					season,
+					"auction_cancelled",
+					auc,
+					(
+						"The scheduled Auction at %s was cancelled after its holding sect fell."
+						% str(auc.get("place_name", auc.get("place_id", "")))
+					)
+				)
+			)
 		else:
 			_Pool.sweep_dead_npc_lots(db, auc)
 
@@ -113,8 +179,16 @@ static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, yea
 	var venues: Array = []
 	for i in _Pool.place_cache_venue_ids.size():
 		var pid: String = _Pool.place_cache_venue_ids[i]
-		var phase: int = _Pool.place_cache_venue_hashes[i] if stagger_mod == 16 else RngUtils.keyed_index("auc_sched:%s" % pid, stagger_mod)
-		if posmod(target_fire + phase, stagger_mod) != 0 or _Pool.is_venue_closed(db, pid) or _Pool.find_auction(db, pid, target_fire) != "":
+		var phase: int = (
+			_Pool.place_cache_venue_hashes[i]
+			if stagger_mod == 16
+			else RngUtils.keyed_index("auc_sched:%s" % pid, stagger_mod)
+		)
+		if (
+			posmod(target_fire + phase, stagger_mod) != 0
+			or _Pool.is_venue_closed(db, pid)
+			or _Pool.find_auction(db, pid, target_fire) != ""
+		):
 			continue
 		var p: Dictionary = db.get_record("places", pid)
 		if not p.is_empty():
@@ -130,7 +204,9 @@ static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, yea
 		var reserve_arr_s: Array = _MarketEval.reserve_by_realm(gd)
 		pool_ctx["_reserve_arr"] = reserve_arr_s
 		pool_ctx["season_sold_consignors"] = {}
-		var season_idx: Dictionary = _Pool.build_season_region_index(gd, db, venues, to_open, player_id, money != null, reserve_arr_s, shared_econ_idx)
+		var season_idx: Dictionary = _Pool.build_season_region_index(
+			gd, db, venues, to_open, player_id, money != null, reserve_arr_s, shared_econ_idx
+		)
 		if not season_idx.is_empty():
 			pool_ctx["season_idx"] = season_idx
 
@@ -139,28 +215,61 @@ static func tick_world_season(gd: GameData, db: WorldDB, money: MoneyLedger, yea
 		pool_ctx["_item_factory"] = ItemFactory.new(gd)
 	for p in venues:
 		var pid: String = str(p.id)
-		var auc_id: String = _Bidding.create_announced_auction(gd, db, p, s_abs, target_fire, spy, game_seed, builds, pool_ctx)
+		var auc_id: String = _Bidding.create_announced_auction(
+			gd, db, p, s_abs, target_fire, spy, game_seed, builds, pool_ctx
+		)
 		if auc_id != "":
 			var auc: Dictionary = db.get_record(_Pool.TABLE, auc_id)
-			news.append(_Pool.log_auction_news(db, year, season, "auction_announced", auc,
-				"%s announced a Periodic Auction opening in %d seasons (%d lots)." % [str(auc.get("place_name", pid)), announce_lead, Array(auc.get("lots", [])).size()]))
+			news.append(
+				_Pool.log_auction_news(
+					db,
+					year,
+					season,
+					"auction_announced",
+					auc,
+					(
+						"%s announced a Periodic Auction opening in %d seasons (%d lots)."
+						% [str(auc.get("place_name", pid)), announce_lead, Array(auc.get("lots", [])).size()]
+					)
+				)
+			)
 
 	# 3. Transition scheduled `"announced"` auctions with `fire_season == s_abs` to `"open"`.
 	for auc in to_open:
 		_Pool.sweep_dead_npc_lots(db, auc)
 		auc["status"] = "open"
-		news.append(_Pool.log_auction_news(db, year, season, "auction_opened", auc,
-			"The Periodic Auction at %s is now open this season." % str(auc.get("place_name", auc.get("place_id", "")))))
+		news.append(
+			_Pool.log_auction_news(
+				db,
+				year,
+				season,
+				"auction_opened",
+				auc,
+				(
+					"The Periodic Auction at %s is now open this season."
+					% str(auc.get("place_name", auc.get("place_id", "")))
+				)
+			)
+		)
 		if player_id == "" and money != null and not _Pool.auction_has_player_lot(auc, player_id):
 			resolve_auction_npc_only(gd, db, money, null, auc, s_abs, false, builds, pool_ctx)
 
 	return news
 
+
 ## Auto-resolves every still-`"open"` auction with `fire_season <= s_abs` at the end of season `T`
 ## inside `GameSession._pass_season()` strictly BEFORE `season += 1` and `WorldTicker.tick()`, using
 ## `MoneyLedger.new(db, player)` so live `player.linh_thach` is credited directly (`gap == 0`) and
 ## unsold/overflow lots route via `db.set_owner()` to `"claim:<place_id>:<player_id>"` (AC-MK-13e).
-static func auto_resolve_open_auctions(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, s_abs: int, _game_seed: int = 0, builds: BuildGenerator = null) -> Dictionary:
+static func auto_resolve_open_auctions(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	s_abs: int,
+	_game_seed: int = 0,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	var out := {"resolved_count": 0, "auction_ids": [], "notices": [], "results": []}
 	if gd == null or db == null or money == null or db.count(_Pool.TABLE) == 0:
 		return out
@@ -182,6 +291,7 @@ static func auto_resolve_open_auctions(gd: GameData, db: WorldDB, money: MoneyLe
 			(out.notices as Array).append(str(nl))
 	return out
 
+
 ## Drains any deferred fallen-sect auction refund queued on the player's DB record during `WorldTicker.tick()`
 ## onto live `player.linh_thach` so `sync_player()` never overwrites it.
 static func reconcile_player_refunds(db: WorldDB, player: Character) -> int:
@@ -197,13 +307,27 @@ static func reconcile_player_refunds(db: WorldDB, player: Character) -> int:
 		p_rec["linh_thach"] = player.linh_thach
 	return delta
 
+
 # --- Player Consignment & Cancellation --------------------------------------------
+
 
 ## Consigns one unit (`qty == 1` atomic split) of [param item_id] to announced auction [param auction_id]
 ## (0 seasons, Look-only locked by caller). Escrows `reserved_listing_fee` on player side (`0` MoneyLedger
 ## call yet), enforces `consign_max_lots = 2`, `T-1` cutoff, `player_reserve ∈ [listing_fee, max(listing_fee,
 ## 10 * V_appraised)]`, and triggers thread-safe `WorkerThreadPool` mirror eval for late `T-2`/`T-1` artifacts.
-static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: String, auction_id: String, item_id: String, player_reserve: int, s_abs: int, game_seed: int, confirmed_flags: Dictionary = {}, builds: BuildGenerator = null) -> Dictionary:
+static func consign_item(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	place_id: String,
+	auction_id: String,
+	item_id: String,
+	player_reserve: int,
+	s_abs: int,
+	game_seed: int,
+	confirmed_flags: Dictionary = {},
+	builds: BuildGenerator = null
+) -> Dictionary:
 	if gd == null or db == null or c == null:
 		return _fail("invalid_args", "Auction consignment unavailable.")
 	if db.count(WorldEconomy.TABLE) == 0:
@@ -212,7 +336,10 @@ static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 	if auc.is_empty():
 		return _fail("unknown_auction", "Auction not found.")
 	if str(auc.get("place_id", "")) != place_id:
-		return _fail("wrong_place", "Travel to %s to consign to this Auction." % str(auc.get("place_name", auc.get("place_id", ""))))
+		return _fail(
+			"wrong_place",
+			"Travel to %s to consign to this Auction." % str(auc.get("place_name", auc.get("place_id", "")))
+		)
 	var fire_s: int = int(auc.get("fire_season", -1))
 	if str(auc.get("status", "")) != "announced" or s_abs >= fire_s:
 		return _fail("consign_closed", "Consignment closed before opening season.")
@@ -220,7 +347,11 @@ static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 	var max_lots: int = maxi(1, int(_Pool.config(gd).get("consign_max_lots", 2)))
 	var cur_player_lots: int = 0
 	for raw_l in Array(auc.get("lots", [])):
-		if raw_l is Dictionary and str((raw_l as Dictionary).get("consignor_id", "")) == c.id and str((raw_l as Dictionary).get("status", "pending")) == "pending":
+		if (
+			raw_l is Dictionary
+			and str((raw_l as Dictionary).get("consignor_id", "")) == c.id
+			and str((raw_l as Dictionary).get("status", "pending")) == "pending"
+		):
 			cur_player_lots += 1
 	if cur_player_lots >= max_lots:
 		return _fail("consign_limit_reached", "You may consign at most %d lots per Auction." % max_lots)
@@ -235,18 +366,32 @@ static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 		return _fail("t2_low_grade_junk", "Low-grade Tier-2 gear is not accepted by the Auction House.")
 
 	var is_natal: bool = bool(vchk.get("is_natal", false))
-	if is_natal and not bool(confirmed_flags.get("all", false)) and not bool(confirmed_flags.get("natal_treasure", false)):
-		return _fail("confirm_required", "Confirm breaking Natal Treasure bond to consign %s." % str(item.get("name", item_id)),
-			{"needs_confirm": true, "warnings": ["natal_treasure"], "natal_seasons": int(vchk.get("natal_seasons", 0))})
+	if (
+		is_natal
+		and not bool(confirmed_flags.get("all", false))
+		and not bool(confirmed_flags.get("natal_treasure", false))
+	):
+		return _fail(
+			"confirm_required",
+			"Confirm breaking Natal Treasure bond to consign %s." % str(item.get("name", item_id)),
+			{"needs_confirm": true, "warnings": ["natal_treasure"], "natal_seasons": int(vchk.get("natal_seasons", 0))}
+		)
 
 	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
 	var listing_fee: int = _Pool.listing_fee_of(gd, v_app)
 	var max_res: int = _Pool.player_reserve_max_of(gd, v_app)
 	if player_reserve < listing_fee or player_reserve > max_res:
-		return _fail("invalid_reserve", "Reserve must be between %d and %d spirit stones." % [listing_fee, max_res],
-			{"min_reserve": listing_fee, "max_reserve": max_res})
+		return _fail(
+			"invalid_reserve",
+			"Reserve must be between %d and %d spirit stones." % [listing_fee, max_res],
+			{"min_reserve": listing_fee, "max_reserve": max_res}
+		)
 	if c.linh_thach < listing_fee:
-		return _fail("insufficient_stones", "You need %d spirit stones for the listing deposit." % listing_fee, {"listing_fee": listing_fee})
+		return _fail(
+			"insufficient_stones",
+			"You need %d spirit stones for the listing deposit." % listing_fee,
+			{"listing_fee": listing_fee}
+		)
 
 	# Commit: break Natal bond if applicable, split qty == 1 atomically, escrow deposit & custody.
 	if is_natal:
@@ -275,21 +420,45 @@ static func consign_item(gd: GameData, db: WorldDB, c: Character, place_id: Stri
 	var lot_num: int = int(auc.get("_next_lot_seq", lots.size())) + 1
 	auc["_next_lot_seq"] = lot_num
 	var lot := {
-		"lot_id": "lot_%d" % lot_num, "item_id": lot_item_id, "consignor_id": c.id,
-		"consignor_sect_id": c.sect_id, "source": "player", "v_appraised": v_app,
-		"reserve": player_reserve, "listing_fee": listing_fee, "reserved_listing_fee": listing_fee,
-		"hammer": 0, "winner_id": "", "status": "pending",
+		"lot_id": "lot_%d" % lot_num,
+		"item_id": lot_item_id,
+		"consignor_id": c.id,
+		"consignor_sect_id": c.sect_id,
+		"source": "player",
+		"v_appraised": v_app,
+		"reserve": player_reserve,
+		"listing_fee": listing_fee,
+		"reserved_listing_fee": listing_fee,
+		"hammer": 0,
+		"winner_id": "",
+		"status": "pending",
 	}
 	lots.append(lot)
 	auc["lots"] = lots
 
-	var late_evals: int = _Bidding.precompute_late_lot_mirrors(gd, db, auc, lot, game_seed, builds) if (str(lot_item.get("kind", "")) == "artifact" and s_abs >= fire_s - 2) else 0
+	var late_evals: int = (
+		_Bidding.precompute_late_lot_mirrors(gd, db, auc, lot, game_seed, builds)
+		if (str(lot_item.get("kind", "")) == "artifact" and s_abs >= fire_s - 2)
+		else 0
+	)
 	return {
-		"ok": true, "reason": "", "auction_id": auction_id, "lot_id": str(lot.lot_id),
-		"item_id": lot_item_id, "v_appraised": v_app, "reserve": player_reserve,
-		"listing_fee": listing_fee, "reserved_listing_fee": listing_fee, "late_mirror_evals": late_evals,
-		"message": "Consigned %s (reserve %d, deposit %d)." % [str(lot_item.get("name", lot_item_id)), player_reserve, listing_fee],
+		"ok": true,
+		"reason": "",
+		"auction_id": auction_id,
+		"lot_id": str(lot.lot_id),
+		"item_id": lot_item_id,
+		"v_appraised": v_app,
+		"reserve": player_reserve,
+		"listing_fee": listing_fee,
+		"reserved_listing_fee": listing_fee,
+		"late_mirror_evals": late_evals,
+		"message":
+		(
+			"Consigned %s (reserve %d, deposit %d)."
+			% [str(lot_item.get("name", lot_item_id)), player_reserve, listing_fee]
+		),
 	}
+
 
 ## Cancels a pending player consignment before the auction opens (`0` penalty, restores `reserved_listing_fee`
 ## directly without any `MoneyLedger` call and returns item via `db.set_owner()`).
@@ -306,7 +475,11 @@ static func cancel_consignment(db: WorldDB, c: Character, auction_id: String, it
 	for i in lots.size():
 		if lots[i] is Dictionary:
 			var l: Dictionary = lots[i] as Dictionary
-			if str(l.get("item_id", "")) == item_id and str(l.get("consignor_id", "")) == c.id and str(l.get("status", "pending")) == "pending":
+			if (
+				str(l.get("item_id", "")) == item_id
+				and str(l.get("consignor_id", "")) == c.id
+				and str(l.get("status", "pending")) == "pending"
+			):
 				found_idx = i
 				break
 	if found_idx < 0:
@@ -323,12 +496,20 @@ static func cancel_consignment(db: WorldDB, c: Character, auction_id: String, it
 		db.set_owner(item, c.id)
 	lots.remove_at(found_idx)
 	auc["lots"] = lots
-	return {"ok": true, "reason": "", "item_id": item_id, "refund": refund,
-		"message": "Cancelled consignment and refunded %d spirit stones." % refund}
+	return {
+		"ok": true,
+		"reason": "",
+		"item_id": item_id,
+		"refund": refund,
+		"message": "Cancelled consignment and refunded %d spirit stones." % refund
+	}
+
 
 ## Cancels an entire `"announced"` or `"open"` auction (e.g., holding sect fell), restoring all pending
 ## `reserved_listing_fee` deposits (both live [param player] and DB) and returning all consigned items.
-static func cancel_auction(db: WorldDB, auction_id: String, player: Character = null, reason: String = "cancelled") -> Dictionary:
+static func cancel_auction(
+	db: WorldDB, auction_id: String, player: Character = null, reason: String = "cancelled"
+) -> Dictionary:
 	if db == null:
 		return {"ok": false, "refunded": 0, "returned_items": []}
 	var auc: Dictionary = db.get_record(_Pool.TABLE, auction_id)
@@ -365,7 +546,10 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 				var crec: Dictionary = db.peek_record("people", cid)
 				var is_player_c: bool = (player != null and cid == player.id) or bool(crec.get("is_player", false))
 				if is_player_c:
-					var at_venue: bool = (player != null and player.location_id == place_id) or str(crec.get("location_id", "")) == place_id
+					var at_venue: bool = (
+						(player != null and player.location_id == place_id)
+						or str(crec.get("location_id", "")) == place_id
+					)
 					db.set_owner(item, cid if at_venue else _Pool.claim_owner(place_id, cid))
 				elif not crec.is_empty() and bool(crec.get("alive", false)):
 					db.set_owner(item, cid)
@@ -380,10 +564,14 @@ static func cancel_auction(db: WorldDB, auction_id: String, player: Character = 
 	_Pool.mark_auction_inactive(db, auction_id)
 	return {"ok": true, "refunded": total_refund, "returned_items": returned}
 
+
 # --- Player-Attended Turn-Stepped English Bidding ---------------------------------
 
+
 ## Enters an `"open"` auction at the player's current settlement in `0` seasons (AC-MK-13d, AC-MK-13e).
-static func auction_enter(gd: GameData, db: WorldDB, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_enter(
+	gd: GameData, db: WorldDB, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null
+) -> Dictionary:
 	if gd == null or db == null or player == null:
 		return _fail("invalid_args", "Cannot enter auction.")
 	var auc: Dictionary = db.get_record(_Pool.TABLE, auction_id)
@@ -402,24 +590,51 @@ static func auction_enter(gd: GameData, db: WorldDB, player: Character, auction_
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary if auc.get("live_state", null) is Dictionary else {}
 	if not bool(ls.get("active", false)):
 		ls = {
-			"active": true, "lot_idx": 0,
+			"active": true,
+			"lot_idx": 0,
 			"sect_budgets_rem": _Pool.init_sect_auction_budgets(gd, db, bool(auc.get("is_great_seat", false))),
-			"leader_id": "", "current_bid": 0, "player_passed": false, "bidders": [], "log": [],
+			"leader_id": "",
+			"current_bid": 0,
+			"player_passed": false,
+			"bidders": [],
+			"log": [],
 		}
 		auc["live_state"] = ls
 		_advance_to_next_pending_lot(gd, db, player, auc, s_abs, builds)
 	return {
-		"ok": true, "reason": "", "auction_id": auction_id, "status": str(auc.get("status", "")),
+		"ok": true,
+		"reason": "",
+		"auction_id": auction_id,
+		"status": str(auc.get("status", "")),
 		"live_state": (auc.get("live_state", {}) as Dictionary).duplicate(true),
 		"message": "Entered the Auction at %s." % str(auc.get("place_name", place_id)),
 	}
+
 
 ## Submits a player bid during turn-stepped English bidding (0 seasons; market.md Formula F8, AC-MK-13d).
 ## Enforces: consignor cannot bid; opening bid >= reserve when `leader == ""`; partial raises strictly
 ## restricted to exact All-In (`current_bid < max_affordable < current_bid + step`); tie-break
 ## `(existing leader, player, npc_id asc)`. Runs one NPC response step; settles immediately if unchallenged.
-static func auction_bid(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, bid_amount: int, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
-	var v: Dictionary = _validate_open_lot(gd, db, money, player, auction_id, "Cannot place bid.", "Enter the Auction before bidding.", "This lot has already closed.")
+static func auction_bid(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	bid_amount: int,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var v: Dictionary = _validate_open_lot(
+		gd,
+		db,
+		money,
+		player,
+		auction_id,
+		"Cannot place bid.",
+		"Enter the Auction before bidding.",
+		"This lot has already closed."
+	)
 	if not bool(v.ok):
 		return v.res
 	var auc: Dictionary = v.auc
@@ -436,7 +651,11 @@ static func auction_bid(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 	var current_bid: int = int(ls.get("current_bid", 0))
 	var max_affordable: int = maxi(0, player.linh_thach)
 	if bid_amount > max_affordable:
-		return _fail("insufficient_stones", "You only have %d spendable spirit stones." % max_affordable, {"max_affordable": max_affordable})
+		return _fail(
+			"insufficient_stones",
+			"You only have %d spendable spirit stones." % max_affordable,
+			{"max_affordable": max_affordable}
+		)
 
 	var step_v: int = _Pool.bid_step(gd, current_bid) if leader_id != "" else 0
 	var min_raise: int = current_bid + step_v
@@ -448,37 +667,80 @@ static func auction_bid(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 			return _fail("already_leader", "You already hold the highest bid.")
 		if bid_amount <= current_bid:
 			return _fail("bid_too_low", "Bid must exceed current bid (%d)." % current_bid, {"current_bid": current_bid})
-		var is_all_in: bool = (bid_amount == max_affordable and current_bid < max_affordable and max_affordable < min_raise)
+		var is_all_in: bool = (
+			bid_amount == max_affordable and current_bid < max_affordable and max_affordable < min_raise
+		)
 		if bid_amount < min_raise and not is_all_in:
-			return _fail("illegal_partial_raise", "Raise must be at least %d (or exact All-In %d)." % [min_raise, max_affordable],
-				{"min_raise": min_raise, "max_affordable": max_affordable})
+			return _fail(
+				"illegal_partial_raise",
+				"Raise must be at least %d (or exact All-In %d)." % [min_raise, max_affordable],
+				{"min_raise": min_raise, "max_affordable": max_affordable}
+			)
 
 	ls["leader_id"] = player.id
 	ls["current_bid"] = bid_amount
-	(ls["log"] as Array).append({"bidder_id": player.id, "amount": bid_amount, "all_in": bid_amount == max_affordable and leader_id != "" and bid_amount < min_raise})
+	(ls["log"] as Array).append(
+		{
+			"bidder_id": player.id,
+			"amount": bid_amount,
+			"all_in": bid_amount == max_affordable and leader_id != "" and bid_amount < min_raise
+		}
+	)
 
 	var npc_raised: Dictionary = _step_one_npc_response(gd, ls, reserve)
 	if not npc_raised.is_empty():
 		return {
-			"ok": true, "reason": "", "lot_settled": false, "leader_id": str(ls.leader_id),
-			"current_bid": int(ls.current_bid), "npc_response": npc_raised, "live_state": ls.duplicate(true),
-			"message": "%s raised to %d." % [str(npc_raised.get("name", npc_raised.get("npc_id", ""))), int(ls.current_bid)],
+			"ok": true,
+			"reason": "",
+			"lot_settled": false,
+			"leader_id": str(ls.leader_id),
+			"current_bid": int(ls.current_bid),
+			"npc_response": npc_raised,
+			"live_state": ls.duplicate(true),
+			"message":
+			"%s raised to %d." % [str(npc_raised.get("name", npc_raised.get("npc_id", ""))), int(ls.current_bid)],
 		}
 
-	var settled: Dictionary = _settle_lot(gd, db, money, player, auc, lot, _player_winner_info(player), int(ls.current_bid), s_abs, ls.sect_budgets_rem, true)
+	var settled: Dictionary = _settle_lot(
+		gd,
+		db,
+		money,
+		player,
+		auc,
+		lot,
+		_player_winner_info(player),
+		int(ls.current_bid),
+		s_abs,
+		ls.sect_budgets_rem,
+		true
+	)
 	ls["lot_idx"] = lot_idx + 1
 	_advance_to_next_pending_lot(gd, db, player, auc, s_abs, builds)
 	return {
-		"ok": true, "reason": "", "lot_settled": true, "settlement": settled,
+		"ok": true,
+		"reason": "",
+		"lot_settled": true,
+		"settlement": settled,
 		"auction_status": str(auc.get("status", "")),
 		"live_state": (auc.get("live_state", {}) as Dictionary).duplicate(true),
 		"message": "Won lot for %d spirit stones." % int(settled.get("hammer", 0)),
 	}
 
+
 ## Player passes on the active lot (or steps a Consignor Spectator lot), resolving NPC bidding to completion,
 ## settling Lot `i`, and advancing to Lot `i+1` (applying `O(1)` Stage-1 slot-dominance re-gate).
-static func auction_pass(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
-	var v: Dictionary = _validate_open_lot(gd, db, money, player, auction_id, "Cannot pass.", "Enter the Auction first.", "Lot already settled.")
+static func auction_pass(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	var v: Dictionary = _validate_open_lot(
+		gd, db, money, player, auction_id, "Cannot pass.", "Enter the Auction first.", "Lot already settled."
+	)
 	if not bool(v.ok):
 		return v.res
 	var auc: Dictionary = v.auc
@@ -489,21 +751,39 @@ static func auction_pass(gd: GameData, db: WorldDB, money: MoneyLedger, player: 
 	ls["player_passed"] = true
 	var reserve: int = maxi(1, int(lot.get("reserve", 1)))
 	var bidders: Array = Array(ls.get("bidders", []))
-	var res_bid: Dictionary = _clear_npc_only(gd, bidders, reserve) if str(ls.get("leader_id", "")) == "" else _finish_active_english_bidding(gd, ls, reserve, bidders, player)
-	var settled: Dictionary = _settle_lot(gd, db, money, player, auc, lot, res_bid.winner, int(res_bid.hammer), s_abs, ls.sect_budgets_rem, true)
+	var res_bid: Dictionary = (
+		_clear_npc_only(gd, bidders, reserve)
+		if str(ls.get("leader_id", "")) == ""
+		else _finish_active_english_bidding(gd, ls, reserve, bidders, player)
+	)
+	var settled: Dictionary = _settle_lot(
+		gd, db, money, player, auc, lot, res_bid.winner, int(res_bid.hammer), s_abs, ls.sect_budgets_rem, true
+	)
 	ls["lot_idx"] = lot_idx + 1
 	_advance_to_next_pending_lot(gd, db, player, auc, s_abs, builds)
 	return {
-		"ok": true, "reason": "", "lot_settled": true, "settlement": settled,
+		"ok": true,
+		"reason": "",
+		"lot_settled": true,
+		"settlement": settled,
 		"auction_status": str(auc.get("status", "")),
 		"live_state": (auc.get("live_state", {}) as Dictionary).duplicate(true),
 		"message": "Lot settled (%s)." % str(settled.get("status", "")),
 	}
 
+
 ## Player leaves an open auction early (`Back to map`): clears the active lot and all remaining pending lots
 ## immediately via NPC-only clearing using [param money] (`MoneyLedger.new(db, player)`), marking the
 ## auction `"settled"` (AC-MK-13e).
-static func auction_leave(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auction_id: String, s_abs: int, builds: BuildGenerator = null) -> Dictionary:
+static func auction_leave(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auction_id: String,
+	s_abs: int,
+	builds: BuildGenerator = null
+) -> Dictionary:
 	if gd == null or db == null or money == null or player == null:
 		return _fail("invalid_args", "Cannot leave auction.")
 	var auc: Dictionary = db.get_record(_Pool.TABLE, auction_id)
@@ -516,12 +796,27 @@ static func auction_leave(gd: GameData, db: WorldDB, money: MoneyLedger, player:
 	res["message"] = "Left the Auction; remaining lots settled."
 	return res
 
+
 ## Resolves all remaining pending lots of [param auc] sequentially via NPC-only clearing (respecting any
 ## active `live_state.sect_budgets_rem` and active `live_state.leader_id` if player left mid-lot).
-static func resolve_auction_npc_only(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auc: Dictionary, s_abs: int, player_present: bool = false, builds: BuildGenerator = null, pool_ctx: Variant = null) -> Dictionary:
+static func resolve_auction_npc_only(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auc: Dictionary,
+	s_abs: int,
+	player_present: bool = false,
+	builds: BuildGenerator = null,
+	pool_ctx: Variant = null
+) -> Dictionary:
 	_Pool.sweep_dead_npc_lots(db, auc)
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary if auc.get("live_state", null) is Dictionary else {}
-	var sect_budgets_rem: Dictionary = ls["sect_budgets_rem"] as Dictionary if (bool(ls.get("active", false)) and ls.get("sect_budgets_rem", null) is Dictionary) else _Pool.init_sect_auction_budgets(gd, db, bool(auc.get("is_great_seat", false)))
+	var sect_budgets_rem: Dictionary = (
+		ls["sect_budgets_rem"] as Dictionary
+		if (bool(ls.get("active", false)) and ls.get("sect_budgets_rem", null) is Dictionary)
+		else _Pool.init_sect_auction_budgets(gd, db, bool(auc.get("is_great_seat", false)))
+	)
 	var lots: Array = auc.get("lots", []) as Array if auc.get("lots", null) is Array else []
 	var settled_lots: Array = []
 	var notices: Array = []
@@ -533,8 +828,10 @@ static func resolve_auction_npc_only(gd: GameData, db: WorldDB, money: MoneyLedg
 	var npc_combat_cache: Dictionary = {}
 	if pool_ctx is Dictionary:
 		var pcd: Dictionary = pool_ctx as Dictionary
-		if not pcd.has("npc_tags"): pcd["npc_tags"] = {}
-		if not pcd.has("npc_combat"): pcd["npc_combat"] = {}
+		if not pcd.has("npc_tags"):
+			pcd["npc_tags"] = {}
+		if not pcd.has("npc_combat"):
+			pcd["npc_combat"] = {}
 		npc_tags_cache = pcd["npc_tags"] as Dictionary
 		npc_combat_cache = pcd["npc_combat"] as Dictionary
 
@@ -552,14 +849,35 @@ static func resolve_auction_npc_only(gd: GameData, db: WorldDB, money: MoneyLedg
 		else:
 			if budget_idx == null:
 				if pool_ctx is Dictionary and (pool_ctx as Dictionary).has("season_idx"):
-					budget_idx = _Pool.build_auction_budget_idx_from_season(gd, db, auc, lots, i, pool_ctx as Dictionary, reserve_arr)
+					budget_idx = _Pool.build_auction_budget_idx_from_season(
+						gd, db, auc, lots, i, pool_ctx as Dictionary, reserve_arr
+					)
 				if budget_idx == null:
-					auc_pool = _Pool.regional_bidder_pool_ctx(db, auc, pool_ctx as Dictionary, false) if pool_ctx is Dictionary else _Pool.regional_bidder_pool(db, auc, "")
+					auc_pool = (
+						_Pool.regional_bidder_pool_ctx(db, auc, pool_ctx as Dictionary, false)
+						if pool_ctx is Dictionary
+						else _Pool.regional_bidder_pool(db, auc, "")
+					)
 					budget_idx = _Pool.build_auction_budget_idx(gd, db, auc, lots, i, auc_pool as Array, reserve_arr)
-			var finalists: Array = _Bidding.select_lot_finalists(gd, db, auc, lot, s_abs, sect_budgets_rem, builds, auc_pool, reserve_arr, npc_tags_cache, npc_combat_cache, budget_idx)
+			var finalists: Array = _Bidding.select_lot_finalists(
+				gd,
+				db,
+				auc,
+				lot,
+				s_abs,
+				sect_budgets_rem,
+				builds,
+				auc_pool,
+				reserve_arr,
+				npc_tags_cache,
+				npc_combat_cache,
+				budget_idx
+			)
 			clr = _clear_npc_only(gd, finalists, reserve)
 
-		var sres: Dictionary = _settle_lot(gd, db, money, player, auc, lot, clr.winner, int(clr.hammer), s_abs, sect_budgets_rem, player_present)
+		var sres: Dictionary = _settle_lot(
+			gd, db, money, player, auc, lot, clr.winner, int(clr.hammer), s_abs, sect_budgets_rem, player_present
+		)
 		var cid_l: String = str(lot.get("consignor_id", ""))
 		var is_npc_c: bool = cid_l != "" and (player == null or cid_l != player.id)
 		if str(sres.get("status", "")) == "sold":
@@ -583,9 +901,16 @@ static func resolve_auction_npc_only(gd: GameData, db: WorldDB, money: MoneyLedg
 	auc["settled_season"] = s_abs
 	auc["live_state"] = {"active": false, "sect_budgets_rem": sect_budgets_rem}
 	_Pool.mark_auction_inactive(db, str(auc.get("id", "")))
-	return {"auction_id": str(auc.get("id", "")), "place_id": str(auc.get("place_id", "")), "settled_lots": settled_lots, "notices": notices}
+	return {
+		"auction_id": str(auc.get("id", "")),
+		"place_id": str(auc.get("place_id", "")),
+		"settled_lots": settled_lots,
+		"notices": notices
+	}
+
 
 # --- Place Claim Box & Death Cleanup Hooks ----------------------------------------
+
 
 ## Returns non-destroyed items in [param person_id]'s Place Claim Box at [param place_id].
 static func claim_box_items(db: WorldDB, place_id: String, person_id: String) -> Array:
@@ -596,6 +921,7 @@ static func claim_box_items(db: WorldDB, place_id: String, person_id: String) ->
 		if not (it.has("destroyed_year") and it.get("destroyed_year", null) != null):
 			out.append(it)
 	return out
+
 
 ## Returns `{place_id: Array[item]}` across ALL `"claim:<place_id>:<person_id>"` buckets in [param db].
 static func all_claim_boxes_for(db: WorldDB, person_id: String) -> Dictionary:
@@ -618,10 +944,13 @@ static func all_claim_boxes_for(db: WorldDB, person_id: String) -> Dictionary:
 			out[mid] = items_here
 	return out
 
+
 ## Collects items from `"claim:<place_id>:<c.id>"` into the player's inventory (0 seasons).
 ## Works EVEN when the market is Embargoed (`openness == 0`) or Closed (AC-MK-13e, AC-MK-08c).
 ## Enforces `AC-TG-45` carry capacity atomically (refusing the batch without mutating if total weight exceeds cap).
-static func collect_claim_box(gd: GameData, db: WorldDB, c: Character, place_id: String, item_ids: Array = []) -> Dictionary:
+static func collect_claim_box(
+	gd: GameData, db: WorldDB, c: Character, place_id: String, item_ids: Array = []
+) -> Dictionary:
 	if gd == null or db == null or c == null or place_id == "":
 		return _fail("invalid_args", "Claim Box unavailable.", {"collected_ids": []})
 	if c.location_id != place_id:
@@ -649,15 +978,23 @@ static func collect_claim_box(gd: GameData, db: WorldDB, c: Character, place_id:
 	for it in wanted:
 		add_wt += Market.item_weight_unit(gd, it) * maxi(1, int(it.get("qty", 1)))
 	if cur_wt + add_wt > cap:
-		return _fail("cargo_full", "Carry capacity exceeded (%d + %d > %d)." % [cur_wt, add_wt, cap],
-			{"collected_ids": [], "cargo_weight": cur_wt, "add_weight": add_wt, "cargo_capacity": cap})
+		return _fail(
+			"cargo_full",
+			"Carry capacity exceeded (%d + %d > %d)." % [cur_wt, add_wt, cap],
+			{"collected_ids": [], "cargo_weight": cur_wt, "add_weight": add_wt, "cargo_capacity": cap}
+		)
 
 	var collected: Array = []
 	for it in wanted:
 		db.set_owner(it, c.id)
 		collected.append(str(it.id))
-	return {"ok": true, "reason": "", "collected_ids": collected,
-		"message": "Collected %d item(s) from the Claim Box." % collected.size()}
+	return {
+		"ok": true,
+		"reason": "",
+		"collected_ids": collected,
+		"message": "Collected %d item(s) from the Claim Box." % collected.size()
+	}
+
 
 ## Pre-death auction & Claim Box cleanup (market.md Rule 10 Ch. 2C, AC-MK-13e, R3-B3, R4-N5).
 ## MUST be called strictly BEFORE `_settle_player_purse()` (`game_session.gd`) and strictly BEFORE
@@ -675,7 +1012,7 @@ static func on_person_death(db: WorldDB, person_id: String, player: Character = 
 		var lots_v: Variant = auc.get("lots", null)
 		if not (lots_v is Array):
 			continue
-		for raw_l in (lots_v as Array):
+		for raw_l in lots_v as Array:
 			if not (raw_l is Dictionary):
 				continue
 			var lot: Dictionary = raw_l as Dictionary
@@ -705,6 +1042,7 @@ static func on_person_death(db: WorldDB, person_id: String, player: Character = 
 				(out.swept_claim_items as Array).append(str((it as Dictionary).get("id", "")))
 	return out
 
+
 ## Returns all active (`"announced"` or `"open"`) consigned lot descriptors for [param person_id] across
 ## all auctions in [param db] (used by `GameQuery.inventory` to project read-only `Consigned` rows at `0` wt).
 static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
@@ -721,17 +1059,28 @@ static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 				var iid: String = str(lot.get("item_id", ""))
 				var it: Dictionary = db.get_record("items", iid)
 				if not it.is_empty():
-					out.append({
-						"auction_id": str(auc.get("id", "")), "place_id": str(auc.get("place_id", "")),
-						"place_name": str(auc.get("place_name", auc.get("place_id", ""))),
-						"status": st, "fire_season": int(auc.get("fire_season", 0)),
-						"lot_id": str(lot.get("lot_id", "")), "item_id": iid,
-						"reserve": int(lot.get("reserve", 0)),
-						"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)), "item": it,
-					})
+					(
+						out
+						. append(
+							{
+								"auction_id": str(auc.get("id", "")),
+								"place_id": str(auc.get("place_id", "")),
+								"place_name": str(auc.get("place_name", auc.get("place_id", ""))),
+								"status": st,
+								"fire_season": int(auc.get("fire_season", 0)),
+								"lot_id": str(lot.get("lot_id", "")),
+								"item_id": iid,
+								"reserve": int(lot.get("reserve", 0)),
+								"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)),
+								"item": it,
+							}
+						)
+					)
 	return out
 
+
 # --- Direct Single-Lot Resolution Helper (Also Used by Conservation Property Tests) --
+
 
 ## Deterministic NPC-only clearing helper for a pre-built [param finalists] array (each having `npc_id`, `wtp_eff`)
 ## and [param reserve] (Formula F8):
@@ -741,12 +1090,27 @@ static func consigned_lots_of(db: WorldDB, person_id: String) -> Array:
 static func clear_npc_only_for_test(gd: GameData, finalists: Array, reserve: int) -> Dictionary:
 	return _clear_npc_only(gd, finalists, reserve)
 
+
 ## Settles one lot directly with exact per-lot `reserved_listing_fee` restore and 4-leg Formula H conservation.
 ## Public for deterministic conservation property tests and worked-example verification.
-static func settle_lot_direct(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auc: Dictionary, lot: Dictionary, winner_info: Dictionary, hammer: int, s_abs: int, sect_budgets_rem: Dictionary, player_present: bool = false) -> Dictionary:
+static func settle_lot_direct(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auc: Dictionary,
+	lot: Dictionary,
+	winner_info: Dictionary,
+	hammer: int,
+	s_abs: int,
+	sect_budgets_rem: Dictionary,
+	player_present: bool = false
+) -> Dictionary:
 	return _settle_lot(gd, db, money, player, auc, lot, winner_info, hammer, s_abs, sect_budgets_rem, player_present)
 
+
 # --- Internal Lot Settlement & Bidding Machinery ----------------------------------
+
 
 static func _clear_npc_only(gd: GameData, finalists: Array, reserve: int) -> Dictionary:
 	var elig: Array = []
@@ -755,16 +1119,18 @@ static func _clear_npc_only(gd: GameData, finalists: Array, reserve: int) -> Dic
 			elig.append(f)
 	if elig.is_empty():
 		return {"winner": {}, "hammer": 0}
-	elig.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var wa: int = int(a.wtp_eff)
-		var wb: int = int(b.wtp_eff)
-		return wa > wb if wa != wb else str(a.npc_id) < str(b.npc_id)
+	elig.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var wa: int = int(a.wtp_eff)
+			var wb: int = int(b.wtp_eff)
+			return wa > wb if wa != wb else str(a.npc_id) < str(b.npc_id)
 	)
 	var first: Dictionary = elig[0]
 	if elig.size() == 1:
 		return {"winner": first, "hammer": reserve}
 	var wtp2: int = int((elig[1] as Dictionary).wtp_eff)
 	return {"winner": first, "hammer": mini(int(first.wtp_eff), maxi(reserve, wtp2 + _Pool.bid_step(gd, wtp2)))}
+
 
 static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -> Dictionary:
 	var leader_id: String = str(ls.get("leader_id", ""))
@@ -789,7 +1155,10 @@ static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -
 			proposed = min_raise
 		elif wtp_eff > current_bid:
 			proposed = wtp_eff
-		if proposed >= 0 and (proposed > best_bid or (proposed == best_bid and nid < str(best_bidder.get("npc_id", "")))):
+		if (
+			proposed >= 0
+			and (proposed > best_bid or (proposed == best_bid and nid < str(best_bidder.get("npc_id", ""))))
+		):
 			best_bid = proposed
 			best_bidder = b
 
@@ -797,17 +1166,29 @@ static func _step_one_npc_response(gd: GameData, ls: Dictionary, reserve: int) -
 		return {}
 	ls["leader_id"] = str(best_bidder.npc_id)
 	ls["current_bid"] = best_bid
-	(ls["log"] as Array).append({
-		"bidder_id": str(best_bidder.npc_id), "amount": best_bid,
-		"all_in": leader_id != "" and best_bid == int(best_bidder.wtp_eff) and best_bid < min_raise,
-	})
+	(
+		(ls["log"] as Array)
+		. append(
+			{
+				"bidder_id": str(best_bidder.npc_id),
+				"amount": best_bid,
+				"all_in": leader_id != "" and best_bid == int(best_bidder.wtp_eff) and best_bid < min_raise,
+			}
+		)
+	)
 	return best_bidder
 
-static func _advance_to_next_pending_lot(gd: GameData, db: WorldDB, player: Character, auc: Dictionary, s_abs: int, builds: BuildGenerator) -> void:
+
+static func _advance_to_next_pending_lot(
+	gd: GameData, db: WorldDB, player: Character, auc: Dictionary, s_abs: int, builds: BuildGenerator
+) -> void:
 	var ls: Dictionary = auc.get("live_state", {}) as Dictionary
 	var lots: Array = auc.get("lots", []) as Array if auc.get("lots", null) is Array else []
 	var idx: int = int(ls.get("lot_idx", 0))
-	while idx < lots.size() and not (lots[idx] is Dictionary and str((lots[idx] as Dictionary).get("status", "pending")) == "pending"):
+	while (
+		idx < lots.size()
+		and not (lots[idx] is Dictionary and str((lots[idx] as Dictionary).get("status", "pending")) == "pending")
+	):
 		idx += 1
 	ls["leader_id"] = ""
 	ls["current_bid"] = 0
@@ -824,14 +1205,29 @@ static func _advance_to_next_pending_lot(gd: GameData, db: WorldDB, player: Char
 	ls["player_passed"] = false
 	ls["is_consignor_spectator"] = (player != null and str(lot.get("consignor_id", "")) == player.id)
 	ls["log"] = []
-	ls["bidders"] = _Bidding.select_lot_finalists(gd, db, auc, lot, s_abs, ls.get("sect_budgets_rem", {}) as Dictionary, builds)
+	ls["bidders"] = _Bidding.select_lot_finalists(
+		gd, db, auc, lot, s_abs, ls.get("sect_budgets_rem", {}) as Dictionary, builds
+	)
 
-static func _settle_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: Character, auc: Dictionary, lot: Dictionary, winner_info: Dictionary, hammer: int, s_abs: int, sect_budgets_rem: Dictionary, player_present: bool) -> Dictionary:
+
+static func _settle_lot(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	player: Character,
+	auc: Dictionary,
+	lot: Dictionary,
+	winner_info: Dictionary,
+	hammer: int,
+	s_abs: int,
+	sect_budgets_rem: Dictionary,
+	player_present: bool
+) -> Dictionary:
 	var place_id: String = str(auc.get("place_id", ""))
 	var item_id: String = str(lot.get("item_id", ""))
 	var item: Dictionary = db.get_record("items", item_id)
 	var consignor_id: String = str(lot.get("consignor_id", ""))
-	var is_player_consignor: bool = (player != null and consignor_id == player.id)
+	var is_player_consignor: bool = player != null and consignor_id == player.id
 	var listing_fee: int = int(lot.get("listing_fee", 0))
 	var reserved_fee: int = int(lot.get("reserved_listing_fee", 0))
 
@@ -846,13 +1242,22 @@ static func _settle_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 
 	var holder_id: String = _Pool.active_holder_sect_id(db, place_id)
 	var market_sect_id: String = MoneyLedger.market_sect_of(db, place_id)
-	var fee_target: String = ("sect:" + holder_id) if holder_id != "" else (("pool:" + market_sect_id) if market_sect_id != "" else "")
-	var house_target: String = ("pool:" + market_sect_id) if market_sect_id != "" else (("sect:" + holder_id) if holder_id != "" else "")
+	var fee_target: String = (
+		("sect:" + holder_id) if holder_id != "" else (("pool:" + market_sect_id) if market_sect_id != "" else "")
+	)
+	var house_target: String = (
+		("pool:" + market_sect_id) if market_sect_id != "" else (("sect:" + holder_id) if holder_id != "" else "")
+	)
 	var winner_id: String = str(winner_info.get("npc_id", ""))
 
 	if winner_id == "" or hammer <= 0:
 		if is_player_consignor and listing_fee > 0:
-			_credit_sect_fee(db, fee_target, holder_id, _pay_to(money, MoneyLedger.PLAYER, fee_target, listing_fee, "auction_listing_fee"))
+			_credit_sect_fee(
+				db,
+				fee_target,
+				holder_id,
+				_pay_to(money, MoneyLedger.PLAYER, fee_target, listing_fee, "auction_listing_fee")
+			)
 		var delivery: String = "removed"
 		if not item.is_empty():
 			_clear_consigned_flags(item)
@@ -877,21 +1282,41 @@ static func _settle_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 		lot["hammer"] = 0
 		lot["winner_id"] = ""
 		lot["delivery"] = delivery
-		var notice_u: String = "Auction lot %s went unsold (fee %d; %s)." % [str(item.get("name", item_id)), listing_fee, "sent to Claim Box" if delivery == "claim_box" else "returned"] if is_player_consignor else ""
+		var notice_u: String = (
+			(
+				"Auction lot %s went unsold (fee %d; %s)."
+				% [
+					str(item.get("name", item_id)),
+					listing_fee,
+					"sent to Claim Box" if delivery == "claim_box" else "returned"
+				]
+			)
+			if is_player_consignor
+			else ""
+		)
 		var res_u := {
-			"lot_id": str(lot.get("lot_id", "")), "item_id": item_id, "status": "unsold", "hammer": 0,
-			"fee_eff": listing_fee if is_player_consignor else 0, "seller_net": 0, "legs": [0, 0, 0, 0],
-			"winner_id": "", "delivery": delivery, "notice": notice_u,
+			"lot_id": str(lot.get("lot_id", "")),
+			"item_id": item_id,
+			"status": "unsold",
+			"hammer": 0,
+			"fee_eff": listing_fee if is_player_consignor else 0,
+			"seller_net": 0,
+			"legs": [0, 0, 0, 0],
+			"winner_id": "",
+			"delivery": delivery,
+			"notice": notice_u,
 		}
 		_append_resolved(auc, res_u)
 		return res_u
 
 	# Sold lot settlement (Exact 4-leg integer conservation, Formula F8).
-	var is_player_winner: bool = (player != null and winner_id == player.id)
+	var is_player_winner: bool = player != null and winner_id == player.id
 	var winner_holder: String = MoneyLedger.PLAYER if is_player_winner else ("npc:" + winner_id)
 	var winner_sect_id: String = "" if is_player_winner else str(winner_info.get("sect_id", ""))
 	var avail_winner_cash: int = maxi(0, int(floor(money.balance(winner_holder))))
-	var declared_cash: int = hammer if is_player_winner else mini(hammer, maxi(0, int(winner_info.get("cash_max", avail_winner_cash))))
+	var declared_cash: int = (
+		hammer if is_player_winner else mini(hammer, maxi(0, int(winner_info.get("cash_max", avail_winner_cash))))
+	)
 	var p_part: int = mini(hammer, mini(declared_cash, avail_winner_cash))
 	var s_part: int = hammer - p_part
 	var winner_sect_holder: String = ("sect:" + winner_sect_id) if (s_part > 0 and winner_sect_id != "") else ""
@@ -917,7 +1342,9 @@ static func _settle_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 		legs = [p_part, s_part, 0, 0]
 	else:
 		var eff_listing: int = listing_fee if is_player_consignor else 0
-		fee_eff = mini(hammer, maxi(eff_listing, int(floor(float(hammer) * float(_Pool.config(gd).get("house_fee", 0.10))))))
+		fee_eff = mini(
+			hammer, maxi(eff_listing, int(floor(float(hammer) * float(_Pool.config(gd).get("house_fee", 0.10)))))
+		)
 		seller_net = hammer - fee_eff
 		var seller_holder: String = MoneyLedger.PLAYER if is_player_consignor else ("npc:" + consignor_id)
 		var leg_1: int = mini(p_part, seller_net)
@@ -943,27 +1370,82 @@ static func _settle_lot(gd: GameData, db: WorldDB, money: MoneyLedger, player: C
 		if market_sect_id != "":
 			item["origin_market"] = WorldEconomy.market_id(market_sect_id)
 		var sect_owner_id: String = str(item.get("sect_owner_id", ""))
-		if sect_owner_id != "" and sect_owner_id != holder_id and sect_owner_id != market_sect_id and consignor_id != "":
+		if (
+			sect_owner_id != ""
+			and sect_owner_id != holder_id
+			and sect_owner_id != market_sect_id
+			and consignor_id != ""
+		):
 			var spy_l: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
-			_MarketPavilion.arm_manual_leak(gd, db, sect_owner_id, consignor_id, winner_id, place_id, item_id, str(item.get("name", item_id)), int(s_abs / spy_l), s_abs % spy_l, "auction")
+			_MarketPavilion.arm_manual_leak(
+				gd,
+				db,
+				sect_owner_id,
+				consignor_id,
+				winner_id,
+				place_id,
+				item_id,
+				str(item.get("name", item_id)),
+				int(s_abs / spy_l),
+				s_abs % spy_l,
+				"auction"
+			)
 		if is_player_winner:
 			delivery_s = _deliver_to_player(gd, db, player, place_id, item, false, true)
 		else:
 			db.set_owner(item, winner_id)
 			delivery_s = "npc_inventory"
-			if str(item.get("kind", "")) == "artifact" and float(winner_info.get("g_eval", 0.0)) > 0.0 and float(winner_info.get("fit_raw", 0.0)) >= 0.0:
-				_equip_won_artifact_on_npc(db, winner_id, item_id, str(winner_info.get("target_slot", "")), str(winner_info.get("displaced_id", "")))
+			if (
+				str(item.get("kind", "")) == "artifact"
+				and float(winner_info.get("g_eval", 0.0)) > 0.0
+				and float(winner_info.get("fit_raw", 0.0)) >= 0.0
+			):
+				_equip_won_artifact_on_npc(
+					db,
+					winner_id,
+					item_id,
+					str(winner_info.get("target_slot", "")),
+					str(winner_info.get("displaced_id", ""))
+				)
 
 	var res_s := {
-		"lot_id": str(lot.get("lot_id", "")), "item_id": item_id, "status": "sold", "hammer": hammer,
-		"fee_eff": fee_eff, "seller_net": seller_net, "p_part": p_part, "s_part": s_part, "legs": legs,
-		"winner_id": winner_id, "delivery": delivery_s,
-		"notice": ("Auction lot %s sold for %d (net +%d after %d fee)." % [str(item.get("name", item_id)), hammer, seller_net, fee_eff]) if is_player_consignor else (("Won Auction lot %s for %d (%s)." % [str(item.get("name", item_id)), hammer, "sent to Claim Box" if delivery_s == "claim_box" else "added to inventory"]) if is_player_winner else ""),
+		"lot_id": str(lot.get("lot_id", "")),
+		"item_id": item_id,
+		"status": "sold",
+		"hammer": hammer,
+		"fee_eff": fee_eff,
+		"seller_net": seller_net,
+		"p_part": p_part,
+		"s_part": s_part,
+		"legs": legs,
+		"winner_id": winner_id,
+		"delivery": delivery_s,
+		"notice":
+		(
+			(
+				"Auction lot %s sold for %d (net +%d after %d fee)."
+				% [str(item.get("name", item_id)), hammer, seller_net, fee_eff]
+			)
+			if is_player_consignor
+			else (
+				(
+					"Won Auction lot %s for %d (%s)."
+					% [
+						str(item.get("name", item_id)),
+						hammer,
+						"sent to Claim Box" if delivery_s == "claim_box" else "added to inventory"
+					]
+				)
+				if is_player_winner
+				else ""
+			)
+		),
 	}
 	for k in ["status", "hammer", "winner_id", "fee_eff", "seller_net", "p_part", "s_part", "legs", "delivery"]:
 		lot[k] = res_s[k]
 	_append_resolved(auc, res_s)
 	return res_s
+
 
 static func _pay_to(money: MoneyLedger, from_holder: String, to_holder: String, amount: int, cause: String) -> float:
 	if amount <= 0 or from_holder == "":
@@ -972,12 +1454,17 @@ static func _pay_to(money: MoneyLedger, from_holder: String, to_holder: String, 
 		return money.burn(from_holder, float(amount), "burn_craft")
 	return 0.0 if from_holder == to_holder else money.transfer(from_holder, to_holder, float(amount), cause)
 
-static func _equip_won_artifact_on_npc(db: WorldDB, npc_id: String, item_id: String, target_slot: String, displaced_id: String) -> void:
+
+static func _equip_won_artifact_on_npc(
+	db: WorldDB, npc_id: String, item_id: String, target_slot: String, displaced_id: String
+) -> void:
 	var npc: Dictionary = db.get_record("people", npc_id)
 	if npc.is_empty():
 		return
 	var eq: Array = Array(npc.get("equipped", [])).duplicate()
-	var eslots: Dictionary = (npc.get("equip_slots", {}) as Dictionary).duplicate() if npc.get("equip_slots", null) is Dictionary else {}
+	var eslots: Dictionary = (
+		(npc.get("equip_slots", {}) as Dictionary).duplicate() if npc.get("equip_slots", null) is Dictionary else {}
+	)
 	if displaced_id != "":
 		eq.erase(displaced_id)
 		eslots.erase(displaced_id)
@@ -987,6 +1474,7 @@ static func _equip_won_artifact_on_npc(db: WorldDB, npc_id: String, item_id: Str
 		eslots[item_id] = target_slot
 	npc["equipped"] = eq
 	npc["equip_slots"] = eslots
+
 
 static func _append_resolved(auc: Dictionary, entry: Dictionary) -> void:
 	if not (auc.get("resolved_lots", null) is Array):

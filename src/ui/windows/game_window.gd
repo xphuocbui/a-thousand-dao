@@ -45,28 +45,33 @@ var _reply := VBoxContainer.new()
 var _reply_text := Label.new()
 var _dismiss_btn: Button = null
 var _bar_sep := HSeparator.new()
-var _more := TextureRect.new()   # the scroll cue over the body's bottom edge
+var _more := TextureRect.new()  # the scroll cue over the body's bottom edge
 var _a11y_host := Control.new()  # 0x0 off-layout host for AccessKit live regions inside wrap
-var _headings: Dictionary = {}   # section key -> its heading Label (focusable)
+var _headings: Dictionary = {}  # section key -> its heading Label (focusable)
 var _heading_order: Array = []
+
 
 ## Returns the injected [Loc] service or the active bound [Loc] (null when uninjected).
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 ## Resolves a Tier-1 UI catalog key via the injected [Loc] service.
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 ## Resolves a pluralized Tier-1 UI catalog key via the injected [Loc] service.
 func _tn(key: String, plural_key: String, n: Variant, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.tn(key, plural_key, n, params, ctx) if l != null else key
 
+
 ## Resolves a dynamic table/data label via [method HudReadouts.t_dyn].
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 ## Refreshes localized chrome and rebuilds the active view in place on [signal Loc.locale_changed]
 ## without re-firing [method open] or incrementing Life-1 onboarding counters.
@@ -77,6 +82,7 @@ func refresh_locale() -> void:
 		var y: int = scroll.scroll_vertical
 		show_view(view, "", locked)
 		scroll.scroll_vertical = y
+
 
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
@@ -133,30 +139,37 @@ func _init() -> void:
 	add_child(_bar_sep)
 	add_child(bar)
 
+
 ## True for a window that fills the width of a full screen (the Đạo Đồ canvas) instead of the parchment column.
 func full_width() -> bool:
 	return false
+
 
 ## The parchment column's width on a full screen, in layout pixels (FullScreenHost); a two-column screen asks for more.
 func column_width() -> int:
 	return 900
 
+
 ## The window kind ("character", "inventory", ...).
 func kind() -> String:
 	return ""
+
 
 ## The frame title for [param v].
 func window_title(_v: Dictionary) -> String:
 	return ""
 
+
 ## True when this window hides the unused bottom HSeparator and empty action bar to reclaim vertical space (~16 px).
 func hide_empty_bar() -> bool:
 	return false
+
 
 ## Detaches persistent keeper controls created by subclasses before [method show_view] or
 ## [method reset_session] frees transient children of [member header], [member body], [member bar], and [member side].
 func _detach_keepers() -> void:
 	pass
+
 
 ## Builds the window from [param v]; scrolls to [param section] ("" = the top). [param is_locked] marks look-only.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
@@ -181,6 +194,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	else:
 		scroll.scroll_vertical = 0
 
+
 ## Clears cached session view and transient widgets when swapping saves or starting a new game.
 func reset_session() -> void:
 	_detach_keepers()
@@ -197,16 +211,19 @@ func reset_session() -> void:
 	_reply_text.text = ""
 	scroll.scroll_vertical = 0
 
+
 ## The row holding the scrolling body and the side pane: a window that replaces the body with its own canvas (the
 ## Đạo Đồ) hides this and puts its canvas at this index.
 func body_area() -> Control:
 	return _split_row
+
 
 ## Shows the pinned side pane, [param width] layout pixels wide, on the right (or the left with [param on_left]);
 ## call it from _build, then build into [member side].
 func use_side(width: int, on_left: bool = false) -> void:
 	_UI.ctl(_side_scroll, {"vis": true, "min": Vector2(width, 0)})
 	_split_row.move_child(_side_scroll, 0 if on_left else _split_row.get_child_count() - 1)
+
 
 ## The control focus goes to when the window opens.
 func first_focus() -> Control:
@@ -215,11 +232,13 @@ func first_focus() -> Control:
 			return c
 	return _headings.get(_heading_order[0]) if not _heading_order.is_empty() else null
 
+
 ## Shows [param lines] (the first 3) in the reply strip with polite AccessKit live announcement; an empty array hides it.
 func show_reply(lines: Array) -> void:
 	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_reply_text.text = "\n".join(lines.slice(0, 3).map(func(l): return str(l)))
 	_reply.visible = not lines.is_empty()
+
 
 ## Shows [param lines] (the first 3) in the reply strip with assertive AccessKit live announcement; an empty array hides it.
 func show_reply_assertive(lines: Array) -> void:
@@ -227,13 +246,16 @@ func show_reply_assertive(lines: Array) -> void:
 	_reply_text.text = "\n".join(lines.slice(0, 3).map(func(l): return str(l)))
 	_reply.visible = not lines.is_empty()
 
+
 ## The reply strip's text ("" when hidden).
 func reply_text() -> String:
 	return _reply_text.text if _reply.visible else ""
 
+
 ## Section keys in body order.
 func section_keys() -> Array:
 	return _heading_order.duplicate()
+
 
 ## Scrolls the body to section [param key] and focuses its heading.
 func jump_to(key: String) -> void:
@@ -249,14 +271,19 @@ func jump_to(key: String) -> void:
 		if is_instance_valid(h) and h.is_inside_tree():
 			scroll.scroll_vertical = int(_y_in_body(h))
 
+
 # A control's top relative to the body (headings may sit inside insets and grids).
 func _y_in_body(c: Control) -> float:
-	return c.global_position.y - body.global_position.y if c.is_inside_tree() and body.is_inside_tree() else c.position.y
+	return (
+		c.global_position.y - body.global_position.y if c.is_inside_tree() and body.is_inside_tree() else c.position.y
+	)
+
 
 ## Section jumps (pattern): Home / End and the gamepad triggers move between headings.
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and _owns_focus():
 		_jump_input(event)
+
 
 func _jump_input(event: InputEvent) -> void:
 	if _heading_order.is_empty() or not event.is_pressed() or event.is_echo():
@@ -272,7 +299,7 @@ func _jump_input(event: InputEvent) -> void:
 				jump_to(str(_heading_order[-1]))
 				get_viewport().set_input_as_handled()
 				return
-	elif event is InputEventJoypadMotion:   # LT / RT arrive as axes; the shoulders belong to the HUD's window buttons
+	elif event is InputEventJoypadMotion:  # LT / RT arrive as axes; the shoulders belong to the HUD's window buttons
 		var m := event as InputEventJoypadMotion
 		if m.axis_value > 0.6:
 			step = -1 if m.axis == JOY_AXIS_TRIGGER_LEFT else (1 if m.axis == JOY_AXIS_TRIGGER_RIGHT else 0)
@@ -280,6 +307,7 @@ func _jump_input(event: InputEvent) -> void:
 		var at: int = _current_heading_index()
 		jump_to(str(_heading_order[clampi(at + step, 0, _heading_order.size() - 1)]))
 		get_viewport().set_input_as_handled()
+
 
 func _current_heading_index() -> int:
 	var y: int = scroll.scroll_vertical
@@ -289,15 +317,19 @@ func _current_heading_index() -> int:
 			at = i
 	return at
 
+
 func _owns_focus() -> bool:
 	var f: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 	return f != null and (f == self or is_ancestor_of(f))
 
+
 # --- Builders for subclasses ------------------------------------------------------------------------------------
+
 
 ## Subclasses build header, body and bar here from [member view].
 func _build() -> void:
 	pass
+
 
 ## A section heading (gilt caps, a focus stop and a jump target) under [param key].
 func section(key: String, title: String) -> Label:
@@ -311,6 +343,7 @@ func section(key: String, title: String) -> Label:
 	_headings[key] = h
 	_heading_order.append(key)
 	return h
+
 
 ## A section as an illustrated parchment inset (Illustrated.inset) in [param parent], its heading a focus stop and a
 ## jump target under [param key] like [method section]. Returns the inset's content column.
@@ -330,6 +363,7 @@ func section_in(parent: Control, key: String, title: String, expand: bool = true
 	_heading_order.append(key)
 	return col
 
+
 ## A label / value row in the body; [param tip] (a tooltip content or String) goes on the whole row.
 func row(label: String, value: String, tip: Variant = null, parent: Control = null) -> HBoxContainer:
 	var r := HBoxContainer.new()
@@ -337,9 +371,12 @@ func row(label: String, value: String, tip: Variant = null, parent: Control = nu
 	l.custom_minimum_size = Vector2(170, 0)
 	_UI.wlbl(r, value, 0, null, &"", "", true)
 	if tip != null:
-		_UI.ctl(r, {"tip": tip, "mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "a11y": "%s %s" % [label, value]})
+		_UI.ctl(
+			r, {"tip": tip, "mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "a11y": "%s %s" % [label, value]}
+		)
 	(parent if parent != null else body).add_child(r)
 	return r
+
 
 ## A plain wrapped line in the body (or [param parent]).
 func line(text: String, parent: Control = null) -> Label:
@@ -348,19 +385,30 @@ func line(text: String, parent: Control = null) -> Label:
 	(parent if parent != null else body).add_child(l)
 	return l
 
+
 ## An action-bar button that opens window [param target_kind].
 func bar_open(text: String, target_kind: String, subject: String = "", sect: String = "") -> Button:
 	var b := _UI.btn(bar, text + "  ›", func(): open_requested.emit(target_kind, subject, sect), "", &"TextButton")
 	b.accessibility_name = _t("ui.window.open_target", {"target": text})
 	return b
 
+
 ## The window's one primary call in the action bar (weak-point review 2026-11-24: "the call to action is below the
 ## fold"): a gold CommitButton that scrolls to section [param key], where the action and its confirm live.
 func bar_jump(text: String, key: String, reason: String = "") -> Button:
-	var b := _UI.btn(bar, text + "  ↓", func(): jump_to(key), "BarJump_" + key, &"CommitButton", Vector2.ZERO, {"title": text, "summary": reason if reason != "" else _t("ui.window.jump_confirm_hint")})
+	var b := _UI.btn(
+		bar,
+		text + "  ↓",
+		func(): jump_to(key),
+		"BarJump_" + key,
+		&"CommitButton",
+		Vector2.ZERO,
+		{"title": text, "summary": reason if reason != "" else _t("ui.window.jump_confirm_hint")}
+	)
 	b.accessibility_name = text + ((": " + reason) if reason != "" else "")
 	bar.move_child(b, 0)
 	return b
+
 
 ## A compact dark rosewood & antique-brass badge pill marking an action locked (zero raw OS emoji).
 ## Renders a themed 16 px brass lock glyph alongside the bone [code]ui.common.locked[/code] label (>= 4.5:1 contrast).
@@ -371,22 +419,24 @@ static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelCo
 	var sb := _UI.sb(Color("#2A1A12"), Illustrated.BRASS, 1, 3, 6.0, 1.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
 	var row_box := _UI.hbox(pill, 4)
-	_UI.ctl(_UI.lbl(row_box, "◈", 16, Illustrated.BRASS, false, &"", "LockGlyph"), {"min": Vector2(16, 16), "halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER})
-	var lbl := _UI.lbl(row_box, l.t("ui.common.locked") if l != null else "Locked", 16, Illustrated.BONE, false, &"", "LockLabel")
+	_UI.ctl(
+		_UI.lbl(row_box, "◈", 16, Illustrated.BRASS, false, &"", "LockGlyph"),
+		{"min": Vector2(16, 16), "halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER}
+	)
+	var lbl := _UI.lbl(
+		row_box, l.t("ui.common.locked") if l != null else "Locked", 16, Illustrated.BONE, false, &"", "LockLabel"
+	)
 	pill.accessibility_name = lbl.text
 	if tip != null:
 		TooltipLayer.set_tip(pill, tip)
 	return pill
 
+
 ## Formats a structured [code]Breakdown.to_dict()[/code] payload strictly from its [code]steps[/code] metadata
 ## through [member Loc.fmt] (ADR-0005, ADR-0013 — never touches [code]Breakdown.lines()[/code] or [code]Breakdown._fmt()[/code]).
 ## Pass [code]{"probability_pct": true}[/code] in [param opts] for 0..1 probability/percentage-point breakdowns.
 static func structured_breakdown_tip(
-	title: String,
-	bd: Variant,
-	summary: String = "",
-	loc_override: Loc = null,
-	opts: Dictionary = {}
+	title: String, bd: Variant, summary: String = "", loc_override: Loc = null, opts: Dictionary = {}
 ) -> Dictionary:
 	var d: Dictionary = bd if bd is Dictionary else {}
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
@@ -397,7 +447,9 @@ static func structured_breakdown_tip(
 		if is_prob:
 			fact_s = fmt.format_pct(float(d.get("total", 0.0)) * 100.0, 1, false)
 		else:
-			var step_fmt: Dictionary = fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
+			var step_fmt: Dictionary = fmt.format_breakdown_step(
+				{"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))}
+			)
 			fact_s = str(step_fmt.get("value_text", ""))
 	var formatted_lines: Array[String] = []
 	var steps_v: Variant = d.get("steps", [])
@@ -414,6 +466,7 @@ static func structured_breakdown_tip(
 			if s_line != "":
 				formatted_lines.append(s_line)
 	return {"title": title, "fact": fact_s, "summary": summary, "lines": formatted_lines}
+
 
 ## A button that requests [param action]; disabled with a themed brass lock badge and reason while look-only.
 func action_button(text: String, action: String, args: Array, parent: Control, reason: String = "") -> Button:
@@ -439,9 +492,11 @@ func action_button(text: String, action: String, args: Array, parent: Control, r
 		parent.add_child(b)
 	return b
 
+
 ## A Breakdown tooltip content routed through [method structured_breakdown_tip] and [LocaleFormat] (never Breakdown._fmt).
 static func breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
 	return structured_breakdown_tip(title, bd, summary, loc_override)
+
 
 ## A number as the HUD shows it: thousands grouped, following the language.
 static func num(v: float, loc_override: Loc = null) -> String:
@@ -452,17 +507,21 @@ static func num(v: float, loc_override: Loc = null) -> String:
 	var step_fmt: Dictionary = fmt.format_breakdown_step({"op": "=", "value": v, "after": v})
 	return str(step_fmt.get("value_text", ""))
 
+
 ## Focuses [param c] on the next frame if it is still in the tree and shown (a deferred grab_focus on a node a test or
 ## a rebuild has removed would error).
 func focus_later(c: Control) -> void:
 	_focus_now.bind(c).call_deferred()
 
+
 func _focus_now(c: Control) -> void:
 	_UI.focus_now(c)
+
 
 ## Scroll cue overlay is disabled: styled antique-brass scrollbars clearly indicate overflow without dimming content.
 func _update_scroll_cue() -> void:
 	_more.visible = false
+
 
 ## True while the scroll cue shows (always false; kept for subclass and test compatibility).
 func shows_scroll_cue() -> bool:

@@ -14,13 +14,15 @@ extends GameWindow
 const JADE_INK := Color("#1F6B3A")
 const SECT_FOUNDED_ICON := "res://assets/icons/ui/sect_founded.png"
 
-var _armed: String = ""   # "promote", "join", "leave", "desert": the confirm row shown
-var _g: VBoxContainer = null      # the wood ground of this build
-var _into: Control = null         # the inset the builders write into
+var _armed: String = ""  # "promote", "join", "leave", "desert": the confirm row shown
+var _g: VBoxContainer = null  # the wood ground of this build
+var _into: Control = null  # the inset the builders write into
+
 
 ## Window kind identifier for WindowHost routing (`"sect"`).
 func kind() -> String:
 	return "sect"
+
 
 ## Refreshes localized sect headers, ranks, and actions in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -31,19 +33,26 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Localized title for the Sect window (appending the viewed sect name when non-empty).
 func window_title(v: Dictionary) -> String:
 	var sc: Dictionary = Dictionary(v.get("sect", {}))
-	return _t("ui.map.sect") + ((": " + str(sc.get("name", ""))) if not sc.is_empty() and str(sc.get("name", "")) != "" else "")
+	return (
+		_t("ui.map.sect")
+		+ ((": " + str(sc.get("name", ""))) if not sc.is_empty() and str(sc.get("name", "")) != "" else "")
+	)
+
 
 ## The armed confirm ("" when none), for tests.
 func armed() -> String:
 	return _armed
 
+
 ## Clears any armed confirmation and resets base window state when switching sessions.
 func reset_session() -> void:
 	_armed = ""
 	super.reset_session()
+
 
 ## Disarms any pending inline sect confirmation if active, returning whether an inline state was cleared.
 func cancel_inline() -> bool:
@@ -53,6 +62,7 @@ func cancel_inline() -> bool:
 	_rebuild()
 	return true
 
+
 ## Renders the sect panel from [param v], disarming confirmation if the viewed sect changed.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var new_id: String = str(Dictionary(v.get("sect", {})).get("id", ""))
@@ -60,6 +70,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if new_id != old_id:
 		_armed = ""
 	super.show_view(v, section, is_locked)
+
 
 func _sec(key: String, title: String) -> void:
 	_into = section_in(_g, key, title)
@@ -71,20 +82,25 @@ func _sec(key: String, title: String) -> void:
 			sb.content_margin_bottom = 4.0
 			(_into.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
 
+
 func _ln(text: String) -> Label:
 	return line(text, _into)
 
+
 func _rw(label: String, value: String) -> void:
 	row(label, value, null, _into)
+
 
 func _update_scroll_cue() -> void:
 	# Styled brass scrollbars carry overflow cleanly without a bottom fade caret artifact.
 	_more.visible = false
 
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -95,7 +111,7 @@ func _build() -> void:
 	var mode: String = str(v.get("mode", "loose"))
 	add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 2 if compact else 4)
-	if sc.is_empty():   # loose overview: title + compact right-aligned status pill on one row
+	if sc.is_empty():  # loose overview: title + compact right-aligned status pill on one row
 		var hrow := _UI.hbox(header, 10)
 		var top := _UI.wlbl(hrow, _t("ui.sect.loose_cultivator_tan_tu"), 0, null, &"HeadingLabel", "", true)
 		hrow.add_child(_header_pill(_t("ui.sect.you_belong_to_no_sect_tan_tu"), ""))
@@ -108,8 +124,26 @@ func _build() -> void:
 		var contrib: float = float(y.get("contribution", 0.0))
 		var st_val: int = int(y.get("standing", 0))
 		var is_hostile: bool = bool(y.get("hostile", false))
-		you.text = _t("ui.sect.you_contribution_standing", {"p0": rname, "p1": HudReadouts.stones_text(contrib), "p2": st_val, "p3": ("  (" + _t("ui.sect.hostile") + ")") if is_hostile else ""})
-		TooltipLayer.set_tip(you, {"title": _t("ui.sect.contribution_and_standing"), "summary": _t("ui.sect.contribution_cong_hien_is_earned_by_sect_dut", {"p0": int(Dictionary(view.get("leave_preview", {})).get("hostile_threshold", -30))})})
+		you.text = _t(
+			"ui.sect.you_contribution_standing",
+			{
+				"p0": rname,
+				"p1": HudReadouts.stones_text(contrib),
+				"p2": st_val,
+				"p3": ("  (" + _t("ui.sect.hostile") + ")") if is_hostile else ""
+			}
+		)
+		TooltipLayer.set_tip(
+			you,
+			{
+				"title": _t("ui.sect.contribution_and_standing"),
+				"summary":
+				_t(
+					"ui.sect.contribution_cong_hien_is_earned_by_sect_dut",
+					{"p0": int(Dictionary(view.get("leave_preview", {})).get("hostile_threshold", -30))}
+				)
+			}
+		)
 		header.add_child(you)
 	else:
 		# outsider detail view: compact right-aligned header pill so hero & notables sit higher above the fold
@@ -120,12 +154,20 @@ func _build() -> void:
 		var join_d: Dictionary = Dictionary(v.get("join", {}))
 		var standing_known: bool = join_d.has("standing")
 		var join_standing: int = int(join_d.get("standing", 0))
-		var pill_text: String = _t("ui.sect.not_of_this_sect") + ((" · " + _t("ui.auction.standing", {"p0": join_standing})) if standing_known else "")
-		var pill_tip: String = _t("ui.sect.you_are_not_of_this_sect") + ((" " + _t("ui.sect.its_standing_with_you", {"p0": join_standing})) if standing_known else "")
+		var pill_text: String = (
+			_t("ui.sect.not_of_this_sect")
+			+ ((" · " + _t("ui.auction.standing", {"p0": join_standing})) if standing_known else "")
+		)
+		var pill_tip: String = (
+			_t("ui.sect.you_are_not_of_this_sect")
+			+ ((" " + _t("ui.sect.its_standing_with_you", {"p0": join_standing})) if standing_known else "")
+		)
 		hrow.add_child(_header_pill(pill_text, pill_tip))
 	_g = Illustrated.ground(body, 4 if compact else 6)
 	if compact and _g.get_parent() is PanelContainer:
-		(_g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2))
+		(_g.get_parent() as PanelContainer).add_theme_stylebox_override(
+			"panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0, 2)
+		)
 	_into = _g
 	if not sc.is_empty():
 		_build_hero(sc)
@@ -145,20 +187,37 @@ func _build() -> void:
 		_build_facts(sc)
 	if loose_no_seat and others.is_empty():
 		# Collapse both empty SECT HERE and OTHER SECTS boxes into one slim recessed strip so Great Sects fit cleanly.
-		_status_strip("LooseStatusBanner", _t("ui.sect.sect_here_none_other_sects_here_none"), _t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only"))
+		_status_strip(
+			"LooseStatusBanner",
+			_t("ui.sect.sect_here_none_other_sects_here_none"),
+			_t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only")
+		)
 	else:
 		if loose_no_seat:
-			_status_strip("SectHereBanner", _t("ui.sect.sect_here_none"), _t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only_2"))
+			_status_strip(
+				"SectHereBanner",
+				_t("ui.sect.sect_here_none"),
+				_t("ui.sect.no_sect_has_its_seat_here_sects_recruit_only_2")
+			)
 		if not others.is_empty():
 			_sec("others", _t("ui.sect.other_sects"))
 			for raw_o in others:
 				if not (raw_o is Dictionary):
 					continue
 				var o: Dictionary = raw_o as Dictionary
-				_link_row(str(o.get("name", "")), "sect", str(o.get("id", "")), (("  (" + _t("ui.sect.hostile") + ")") if bool(o.get("hostile", false)) else ""))
+				_link_row(
+					str(o.get("name", "")),
+					"sect",
+					str(o.get("id", "")),
+					("  (" + _t("ui.sect.hostile") + ")") if bool(o.get("hostile", false)) else ""
+				)
 				_standing_meter(float(o.get("standing", 0.0)), _into)
 		else:
-			_status_strip("OtherSectsBanner", _t("ui.sect.other_sects_none"), _t("ui.sect.no_other_sect_has_a_standing_with_you_yet"))
+			_status_strip(
+				"OtherSectsBanner",
+				_t("ui.sect.other_sects_none"),
+				_t("ui.sect.no_other_sect_has_a_standing_with_you_yet")
+			)
 	if mode == "loose":
 		_sec("great", _t("ui.sect.great_sects"))
 		var hint := _ln(_t("ui.sect.sects_recruit_only_at_their_seat_travel_ther"))
@@ -175,7 +234,11 @@ func _build() -> void:
 		_build_talisman_hall(v, sc)
 		_ln(_t("ui.sect.other_contribution_services_residence_treasu"))
 		_build_leave()
-	elif not sc.is_empty() and str(sc.get("status", "active")) == "active" and (not Dictionary(v.get("beast_hall", {})).is_empty() or _has_talisman_hall(v, sc)):
+	elif (
+		not sc.is_empty()
+		and str(sc.get("status", "active")) == "active"
+		and (not Dictionary(v.get("beast_hall", {})).is_empty() or _has_talisman_hall(v, sc))
+	):
 		_sec("services", _t("ui.sect.services"))
 		_build_beast_hall(v, sc)
 		_build_talisman_hall(v, sc)
@@ -184,12 +247,18 @@ func _build() -> void:
 	# Pin the primary commit/action button cleanly on the far right, separated from the footer breadcrumbs on the left.
 	var primary: Button = null
 	if mode != "member" and not jn.is_empty():
-		primary = bar_jump(_t("ui.sect.join"), "here", "" if bool(jn.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons"))
+		primary = bar_jump(
+			_t("ui.sect.join"), "here", "" if bool(jn.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons")
+		)
 	elif mode == "member":
 		var nx: Dictionary = v.get("next", {}) if v.get("next") is Dictionary else {}
 		if not nx.is_empty() and not bool(nx.get("top", false)):
 			var eligible: bool = _can_promote(nx) and not locked
-			var why: String = "" if eligible else (_t("ui.window.locked_event_waits") if locked else "; ".join(Array(nx.get("missing", []))))
+			var why: String = (
+				""
+				if eligible
+				else (_t("ui.window.locked_event_waits") if locked else "; ".join(Array(nx.get("missing", []))))
+			)
 			primary = bar_jump(_t("ui.sect.promote"), "place", why)
 			if not eligible:
 				primary.theme_type_variation = &""
@@ -200,6 +269,7 @@ func _build() -> void:
 		_UI.ctl(bar_spacer, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 		bar.add_child(bar_spacer)
 		bar.move_child(primary, bar.get_child_count() - 1)
+
 
 func _header_pill(text: String, tip: String) -> PanelContainer:
 	var pill := _UI.panel(null, null, "StatusPill")
@@ -214,6 +284,7 @@ func _header_pill(text: String, tip: String) -> PanelContainer:
 		TooltipLayer.set_tip(pill, {"title": _t("ui.sect.standing"), "summary": tip})
 	return pill
 
+
 func _status_strip(node_name: String, text: String, tip: String) -> PanelContainer:
 	var p := _UI.panel(_g, null, node_name)
 	var sb: StyleBoxFlat = Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0, 2)
@@ -225,6 +296,7 @@ func _status_strip(node_name: String, text: String, tip: String) -> PanelContain
 	_UI.wlbl(p, text, 0, Color(Illustrated.INK, 0.85), &"RowLabel")
 	TooltipLayer.set_tip(p, {"title": text, "summary": tip})
 	return p
+
 
 ## True when every promotion gate requirement for [param nx] is satisfied and the next rank is reachable.
 static func _can_promote(nx: Dictionary) -> bool:
@@ -238,12 +310,22 @@ static func _can_promote(nx: Dictionary) -> bool:
 			return false
 	return true
 
+
 ## Subdued outline wood style for the Promote jump button while promotion requirements are not yet met.
 static func _style_subdued_promote(b: Button) -> void:
 	var norm := _UI.sb(Color(0.24, 0.16, 0.11, 0.12), Color(Illustrated.SEPIA, 0.80), 1, 3, 10.0, 4.0)
 	var hov := _UI.sb_dup(norm, Color(0.24, 0.16, 0.11, 0.22), Illustrated.BRASS_DIM)
 	var prs := _UI.sb_dup(norm, Color(0.24, 0.16, 0.11, 0.30), Illustrated.GILT)
-	_UI.apply_btn_styles(b, norm, hov, prs, null, true, {"c": Color("#5A4428"), "h": Illustrated.INK, "f": Illustrated.INK, "p": Illustrated.INK})
+	_UI.apply_btn_styles(
+		b,
+		norm,
+		hov,
+		prs,
+		null,
+		true,
+		{"c": Color("#5A4428"), "h": Illustrated.INK, "f": Illustrated.INK, "p": Illustrated.INK}
+	)
+
 
 func _build_place(v: Dictionary) -> void:
 	_sec("place", _t("ui.sect.your_place"))
@@ -270,7 +352,9 @@ func _build_place(v: Dictionary) -> void:
 			psb.content_margin_top = 1.0
 			psb.content_margin_bottom = 1.0
 			_UI.ctl(pill, {"sb": psb, "sfv": Control.SIZE_SHRINK_CENTER})
-			_UI.lbl(pill, "▶ " + str(r.name), 13 if compact else 15, Illustrated.INK, false, &"RowLabel", "CurrentRankLabel")
+			_UI.lbl(
+				pill, "▶ " + str(r.name), 13 if compact else 15, Illustrated.INK, false, &"RowLabel", "CurrentRankLabel"
+			)
 		else:
 			var rl := _UI.lbl(null, str(r.name), 0, Color(Illustrated.INK, 0.75))
 			if compact:
@@ -302,23 +386,47 @@ func _build_place(v: Dictionary) -> void:
 		all_met = all_met and is_met
 		var gate_lbl: String = _t_dyn(str(g.label))
 		var gate_status: String = _t("ui.sect.gate_met") if is_met else _t("ui.sect.gate_not_met")
-		var l := _ln(_t("ui.sect.gate_row", {"mark": "✓" if is_met else "✗", "label": gate_lbl, "have": str(g.have), "need": str(g.need), "status": gate_status}))
+		var l := _ln(
+			_t(
+				"ui.sect.gate_row",
+				{
+					"mark": "✓" if is_met else "✗",
+					"label": gate_lbl,
+					"have": str(g.have),
+					"need": str(g.need),
+					"status": gate_status
+				}
+			)
+		)
 		l.name = "GateRow_%d" % gi
 		l.add_theme_color_override(&"font_color", JADE_INK if is_met else Illustrated.CINNABAR)
 		if compact:
 			l.add_theme_font_size_override(&"font_size", 13)
-		l.accessibility_name = _t("ui.sect.gate_row_a11y", {"label": gate_lbl, "have": str(g.have), "need": str(g.need), "status": gate_status})
+		l.accessibility_name = _t(
+			"ui.sect.gate_row_a11y",
+			{"label": gate_lbl, "have": str(g.have), "need": str(g.need), "status": gate_status}
+		)
 	var mission_l := _ln(_t("ui.sect.missions_are_a_season_focus_choose_mission_i"))
 	if compact:
 		mission_l.add_theme_font_size_override(&"font_size", 12)
 	var row := _UI.hbox(_into)
 	if _armed == "promote" and not locked:
-		_confirm_row(_t("ui.sect.promote_to_spends_contribution", {"p0": str(nx.rank_name), "p1": HudReadouts.stones_text(float(nx.cost))}), "promote", [])
+		_confirm_row(
+			_t(
+				"ui.sect.promote_to_spends_contribution",
+				{"p0": str(nx.rank_name), "p1": HudReadouts.stones_text(float(nx.cost))}
+			),
+			"promote",
+			[]
+		)
 	else:
-		var b := _arm_button(_t("ui.sect.promote"), "promote", row, "" if all_met else "; ".join(Array(nx.get("missing", []))))
+		var b := _arm_button(
+			_t("ui.sect.promote"), "promote", row, "" if all_met else "; ".join(Array(nx.get("missing", [])))
+		)
 		b.name = "Promote"
 		if all_met and not locked:
 			b.theme_type_variation = &"CommitButton"
+
 
 func _build_join(v: Dictionary) -> void:
 	var j: Dictionary = Dictionary(v.get("join", {}))
@@ -331,10 +439,20 @@ func _build_join(v: Dictionary) -> void:
 		_ln("   ✓ " + _t("ui.sect.it_would_take_you_as_an_outer_disciple"))
 	var row := _UI.hbox(_into)
 	if _armed == "join" and not locked:
-		_confirm_row(_t("ui.sect.join_as_an_outer_disciple_a_sect_asks_duties", {"p0": str(sc_d.get("name", ""))}), "join_sect", [str(sc_d.get("id", ""))])
+		_confirm_row(
+			_t("ui.sect.join_as_an_outer_disciple_a_sect_asks_duties", {"p0": str(sc_d.get("name", ""))}),
+			"join_sect",
+			[str(sc_d.get("id", ""))]
+		)
 	else:
-		var b := _arm_button(_t("ui.sect.join"), "join", row, "" if bool(j.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons_above"))
+		var b := _arm_button(
+			_t("ui.sect.join"),
+			"join",
+			row,
+			"" if bool(j.get("ok", false)) else _t("ui.sect.not_now_see_the_reasons_above")
+		)
 		b.name = "Join"
+
 
 # The banner: the seat's painting (the place catalogue, assets/art/places) with the sect's name on a dark cartouche.
 func _build_hero(sc: Dictionary) -> void:
@@ -351,7 +469,14 @@ func _build_hero(sc: Dictionary) -> void:
 		plate_sb.content_margin_bottom = 3.0
 	_UI.ctl(plate, {"sb": plate_sb, "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_END})
 	var pc := _UI.vbox(plate, 0)
-	var nm := _UI.lbl(null, str(sc.get("name", "")) + ((" " + str(sc.name_han)) if str(sc.get("name_han", "")) != "" else ""), 0, Illustrated.BONE, false, &"TitleLabel")
+	var nm := _UI.lbl(
+		null,
+		str(sc.get("name", "")) + ((" " + str(sc.name_han)) if str(sc.get("name_han", "")) != "" else ""),
+		0,
+		Illustrated.BONE,
+		false,
+		&"TitleLabel"
+	)
 	if compact:
 		nm.add_theme_font_size_override("font_size", 18)
 	pc.add_child(nm)
@@ -370,9 +495,23 @@ func _build_hero(sc: Dictionary) -> void:
 	var row := _UI.hbox(_g, 6 if compact else 8)
 	var head: Dictionary = sc.get("head", {})
 	if str(head.get("id", "")) != "":
-		var hp: PanelContainer = Illustrated.framed(PortraitPicker.texture_for(head.get("portrait", {})), Vector2(106, 126) if compact else Vector2(144, 174), "?")
+		var hp: PanelContainer = Illustrated.framed(
+			PortraitPicker.texture_for(head.get("portrait", {})),
+			Vector2(106, 126) if compact else Vector2(144, 174),
+			"?"
+		)
 		hp.name = "HeadPortrait"
-		_UI.ctl(hp, {"sfv": Control.SIZE_SHRINK_BEGIN, "tip": {"title": str(head.name), "fact": _t("ui.sect.head_of_the_sect") + " · " + str(head.get("realm_label", ""))}})
+		_UI.ctl(
+			hp,
+			{
+				"sfv": Control.SIZE_SHRINK_BEGIN,
+				"tip":
+				{
+					"title": str(head.name),
+					"fact": _t("ui.sect.head_of_the_sect") + " · " + str(head.get("realm_label", ""))
+				}
+			}
+		)
 		row.add_child(hp)
 	var fc: VBoxContainer = Illustrated.inset(row, "")
 	fc.add_theme_constant_override("separation", 2 if compact else 3)
@@ -381,7 +520,14 @@ func _build_hero(sc: Dictionary) -> void:
 		fsb.content_margin_top = 4.0
 		fsb.content_margin_bottom = 4.0
 		(fc.get_parent() as PanelContainer).add_theme_stylebox_override("panel", fsb)
-	var kind_l := _UI.lbl(null, _t("ui.sect.great_sect") if str(sc.kind) == "great" else _t("ui.sect.minor_sect"), 0, null, false, &"HeadingLabel")
+	var kind_l := _UI.lbl(
+		null,
+		_t("ui.sect.great_sect") if str(sc.kind) == "great" else _t("ui.sect.minor_sect"),
+		0,
+		null,
+		false,
+		&"HeadingLabel"
+	)
 	if compact:
 		kind_l.add_theme_font_size_override("font_size", 15)
 	kind_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -390,7 +536,9 @@ func _build_hero(sc: Dictionary) -> void:
 	if str(head.get("name", "")) != "":
 		_link_row(_t("ui.sect.head") + ": " + str(head.name), "person", str(head.id), str(head.get("realm_label", "")))
 	if str(sc.seat.get("name", "")) != "":
-		_link_row(_t("ui.outliner.seat") + ": " + str(sc.seat.name), "place", str(sc.seat.id), str(sc.get("region", "")))
+		_link_row(
+			_t("ui.outliner.seat") + ": " + str(sc.seat.name), "place", str(sc.seat.id), str(sc.get("region", ""))
+		)
 	var tiles: GridContainer = Illustrated.grid(fc, 4, 4 if compact else 6)
 	tiles.name = "FactTiles"
 	# what a player choosing a sect needs first: its path and craft, then its size and wealth (weak-point review)
@@ -402,26 +550,51 @@ func _build_hero(sc: Dictionary) -> void:
 	var members_ic: Texture2D = Illustrated.tex("res://assets/icons/ui/sect_members.png")
 	var founded_ic: Texture2D = load(SECT_FOUNDED_ICON) if ResourceLoader.exists(SECT_FOUNDED_ICON) else null
 	var treasury_ic: Texture2D = Illustrated.tex("res://assets/icons/hud/res_linh_thach.png")
-	var path_t: PanelContainer = _compact_fact_tile(null, _t("ui.sect.path"), path_v, "") if compact else Illustrated.tile(null, _t("ui.sect.path"), path_v, "", 0.0)
-	TooltipLayer.set_tip(path_t, {"title": _t("ui.sect.path"), "summary": _t("ui.sect.righteous_chinh_ao_demonic_ma_ao_or_neutral")})
+	var path_t: PanelContainer = (
+		_compact_fact_tile(null, _t("ui.sect.path"), path_v, "")
+		if compact
+		else Illustrated.tile(null, _t("ui.sect.path"), path_v, "", 0.0)
+	)
+	TooltipLayer.set_tip(
+		path_t, {"title": _t("ui.sect.path"), "summary": _t("ui.sect.righteous_chinh_ao_demonic_ma_ao_or_neutral")}
+	)
 	tiles.add_child(path_t)
-	tiles.add_child(_compact_fact_tile(null, _t("ui.sect.craft"), craft_v, "") if compact else Illustrated.tile(null, _t("ui.sect.craft"), craft_v, "", 0.0))
-	var members_t: PanelContainer = _compact_fact_tile(members_ic, _t("ui.sect.members"), members_v, founded_note) if compact else Illustrated.tile(members_ic, _t("ui.sect.members"), members_v, founded_note, 0.0)
+	tiles.add_child(
+		(
+			_compact_fact_tile(null, _t("ui.sect.craft"), craft_v, "")
+			if compact
+			else Illustrated.tile(null, _t("ui.sect.craft"), craft_v, "", 0.0)
+		)
+	)
+	var members_t: PanelContainer = (
+		_compact_fact_tile(members_ic, _t("ui.sect.members"), members_v, founded_note)
+		if compact
+		else Illustrated.tile(members_ic, _t("ui.sect.members"), members_v, founded_note, 0.0)
+	)
 	_attach_founded_icon(members_t, founded_ic, 12.0 if compact else 16.0)
 	tiles.add_child(members_t)
-	tiles.add_child(_compact_fact_tile(treasury_ic, _t("ui.sect.treasury"), treasury_v, "") if compact else Illustrated.tile(treasury_ic, _t("ui.sect.treasury"), treasury_v, "", 0.0))
+	tiles.add_child(
+		(
+			_compact_fact_tile(treasury_ic, _t("ui.sect.treasury"), treasury_v, "")
+			if compact
+			else Illustrated.tile(treasury_ic, _t("ui.sect.treasury"), treasury_v, "", 0.0)
+		)
+	)
 	var regions: Array = Array(sc.get("regions", []))
-	var holds_l := _UI.wlbl(null, _t("ui.sect.holds", {"p0": (", ".join(regions) if not regions.is_empty() else _t("ui.sect.no_region"))}))
+	var holds_l := _UI.wlbl(
+		null, _t("ui.sect.holds", {"p0": ", ".join(regions) if not regions.is_empty() else _t("ui.sect.no_region")})
+	)
 	if compact:
 		holds_l.add_theme_font_size_override("font_size", 12)
 	fc.add_child(holds_l)
-	if str(sc.get("lore", "")) != "":   # the seat's look from the place catalogue, as in the mock-up's lore card
+	if str(sc.get("lore", "")) != "":  # the seat's look from the place catalogue, as in the mock-up's lore card
 		var lore := _UI.wlbl(null, "", 0, Color(Illustrated.INK, 0.85), &"", "Lore")
 		lore.text = str(sc.lore)
 		if compact:
 			lore.add_theme_font_size_override("font_size", 12)
 		fc.add_child(lore)
 	_into = _g
+
 
 ## Places the sect_founded icon cleanly beside the TileNote label inside [param tile].
 static func _attach_founded_icon(tile: PanelContainer, icon: Texture2D, icon_px: float) -> void:
@@ -434,14 +607,19 @@ static func _attach_founded_icon(tile: PanelContainer, icon: Texture2D, icon_px:
 	var idx: int = nl.get_index()
 	parent.remove_child(nl)
 	var row := _UI.hbox(parent, 3 if icon_px <= 12.0 else 4, "FoundedNoteRow", true)
-	var ic := _UI.tex_rect(row, icon, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FoundedIcon")
+	var ic := _UI.tex_rect(
+		row, icon, Vector2(icon_px, icon_px), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "FoundedIcon"
+	)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_UI.ctl(nl, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	row.add_child(nl)
 	parent.move_child(row, idx)
 
+
 ## Compact fact tile for the 4-across strip in 720p mode so all 4 sect facts stay unclipped above YOUR PLACE.
-static func _compact_fact_tile(icon: Texture2D, label_s: String, value_s: String, note_s: String = "") -> PanelContainer:
+static func _compact_fact_tile(
+	icon: Texture2D, label_s: String, value_s: String, note_s: String = ""
+) -> PanelContainer:
 	var tile := PanelContainer.new()
 	var sb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 2)
 	sb.content_margin_top = 3.0
@@ -454,13 +632,16 @@ static func _compact_fact_tile(icon: Texture2D, label_s: String, value_s: String
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ll := _UI.lbl(head, label_s, 11, null, false, &"RowLabel", "TileLabel", true)
 	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var vl := _UI.lbl(col, value_s, 12 if value_s.length() >= 11 else 13, null, false, &"HeadingLabel", "TileValue", true)
+	var vl := _UI.lbl(
+		col, value_s, 12 if value_s.length() >= 11 else 13, null, false, &"HeadingLabel", "TileValue", true
+	)
 	vl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if note_s != "":
 		var nl := _UI.lbl(col, note_s, 10, Color(Illustrated.INK, 0.72), false, &"RowLabel", "TileNote", true)
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + note_s) if note_s != "" else ""]
 	return tile
+
 
 # The notable members as portrait medallions (in the member view after "Your place", so Promote stays near the top at
 # 1280x720: round-2 review, decided 2026-11-24).
@@ -472,7 +653,9 @@ func _build_notables(sc: Dictionary) -> void:
 		var ng: GridContainer = Illustrated.grid(nc, 1 if compact else 2, 6)
 		for m in notables:
 			var mr := _UI.hbox(null, 8)
-			mr.add_child(Illustrated.medallion(PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0))
+			mr.add_child(
+				Illustrated.medallion(PortraitPicker.texture_for(m.get("portrait", {})), 44.0 if compact else 48.0)
+			)
 			var mc := _UI.vbox(mr, 0)
 			mc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var l := _UI.link(null, str(m.name))
@@ -480,9 +663,19 @@ func _build_notables(sc: Dictionary) -> void:
 			var pid: String = str(m.id)
 			l.pressed.connect(func(): open_requested.emit("person", pid, ""))
 			mc.add_child(l)
-			_UI.lbl(mc, " · ".join([str(m.get("rank", "")), str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")), 0, null, false, &"RowLabel")
+			_UI.lbl(
+				mc,
+				" · ".join(
+					[str(m.get("rank", "")), str(m.get("realm_label", ""))].filter(func(x): return str(x) != "")
+				),
+				0,
+				null,
+				false,
+				&"RowLabel"
+			)
 			ng.add_child(mr)
 	_into = _g
+
 
 func _build_facts(sc: Dictionary) -> void:
 	_sec("facts", _t("ui.sect.the_sect"))
@@ -493,10 +686,18 @@ func _build_facts(sc: Dictionary) -> void:
 			parts.append("%s %s" % [str(k), str(levels[k])])
 		_rw(_t("ui.sect.levels"), ", ".join(parts))
 	var regions: Array = Array(sc.get("regions", []))
-	_rw(_t("ui.sect.holds_2"), (_t("ui.sect.regions", {"p0": regions.size()})+ ", ".join(regions)) if not regions.is_empty() else _t("ui.sect.no_region"))
+	_rw(
+		_t("ui.sect.holds_2"),
+		(
+			(_t("ui.sect.regions", {"p0": regions.size()}) + ", ".join(regions))
+			if not regions.is_empty()
+			else _t("ui.sect.no_region")
+		)
+	)
 	var liege_d: Dictionary = Dictionary(sc.get("liege", {}))
 	if str(liege_d.get("name", "")) != "":
 		_link_row(_t("ui.sect.liege") + ": " + str(liege_d.get("name", "")), "sect", str(liege_d.get("id", "")), "")
+
 
 func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 	var bh: Dictionary = Dictionary(v.get("beast_hall", {}))
@@ -511,11 +712,25 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 	if offers.is_empty():
 		var price_lt: int = int(bh.get("price_lt", 144))
 		offers = [
-			{"kind": "beast_egg", "name": _t("ui.map.starter_spirit_beast_egg_t0"), "price_lt": price_lt, "summary": _t("ui.map.tier_0_spirit_beast_egg_hatch_in_inventory_1")},
-			{"kind": "insect_brood", "name": _t("ui.map.starter_spirit_insect_brood_t0"), "price_lt": price_lt, "summary": _t("ui.map.tier_0_spirit_insect_brood_hatch_in_inventor")},
+			{
+				"kind": "beast_egg",
+				"name": _t("ui.map.starter_spirit_beast_egg_t0"),
+				"price_lt": price_lt,
+				"summary": _t("ui.map.tier_0_spirit_beast_egg_hatch_in_inventory_1")
+			},
+			{
+				"kind": "insect_brood",
+				"name": _t("ui.map.starter_spirit_insect_brood_t0"),
+				"price_lt": price_lt,
+				"summary": _t("ui.map.tier_0_spirit_insect_brood_hatch_in_inventor")
+			},
 		]
-	var col := _UI.panel_vbox(_into, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), 4, "SectBeastHall")
-	var hdr := _UI.lbl(null, _t("ui.sect.sect_beast_hall_ngu_thu_uong_0_seasons_1_sta"), 0, null, false, &"HeadingLabel")
+	var col := _UI.panel_vbox(
+		_into, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), 4, "SectBeastHall"
+	)
+	var hdr := _UI.lbl(
+		null, _t("ui.sect.sect_beast_hall_ngu_thu_uong_0_seasons_1_sta"), 0, null, false, &"HeadingLabel"
+	)
 	if compact:
 		hdr.add_theme_font_size_override("font_size", 14)
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -539,20 +754,48 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 		elif bool(o.get("disabled", false)):
 			why = str(o.get("reason", _t("ui.centre.unavailable")))
 		var orow := _UI.hbox(col, 8, "BeastHallOffer_" + okind)
-		var olbl := _UI.wlbl(null, "%s · %s linh thạch (0 seasons)" % [oname, HudReadouts.stones_text(float(oprice))], 0, null, &"", "", true)
+		var olbl := _UI.wlbl(
+			null,
+			"%s · %s linh thạch (0 seasons)" % [oname, HudReadouts.stones_text(float(oprice))],
+			0,
+			null,
+			&"",
+			"",
+			true
+		)
 		if str(o.get("summary", "")) != "":
-			TooltipLayer.set_tip(olbl, {"title": oname, "fact": "%s LT · 0 seasons" % HudReadouts.stones_text(float(oprice)), "summary": str(o.get("summary", ""))})
+			TooltipLayer.set_tip(
+				olbl,
+				{
+					"title": oname,
+					"fact": "%s LT · 0 seasons" % HudReadouts.stones_text(float(oprice)),
+					"summary": str(o.get("summary", ""))
+				}
+			)
 		orow.add_child(olbl)
 		if _armed == arm_key and not locked:
 			var cbox := _UI.vbox(col, -1, "ConfirmBeastHall_" + okind)
-			_UI.wlbl(cbox, _t("ui.sect.buy_from_for_linh_thach_0_seasons_limit_1_pe", {"p0": oname, "p1": str(sc.get("name", "")), "p2": HudReadouts.stones_text(float(oprice))}))
+			_UI.wlbl(
+				cbox,
+				_t(
+					"ui.sect.buy_from_for_linh_thach_0_seasons_limit_1_pe",
+					{"p0": oname, "p1": str(sc.get("name", "")), "p2": HudReadouts.stones_text(float(oprice))}
+				)
+			)
 			var cr := _UI.hbox(cbox, 6)
-			_UI.btn(cr, _t("ui.sect.buy_lt", {"p0": HudReadouts.stones_text(float(oprice))}), _confirm.bind("buy_sect_starter_companion", [sect_id, okind]), "Confirm", &"CommitButton")
+			_UI.btn(
+				cr,
+				_t("ui.sect.buy_lt", {"p0": HudReadouts.stones_text(float(oprice))}),
+				_confirm.bind("buy_sect_starter_companion", [sect_id, okind]),
+				"Confirm",
+				&"CommitButton"
+			)
 			var ca_b := _UI.btn(cr, _t("ui.dao_do.cancel"), cancel_inline, "Cancel")
 			focus_later(ca_b)
 		else:
 			var buy_b := _arm_button(_t("ui.sect.buy"), arm_key, orow, why)
 			buy_b.name = "BuyBeastHall_" + okind
+
 
 func _has_talisman_hall(v: Dictionary, sc: Dictionary) -> bool:
 	var halls: Dictionary = Dictionary(sc.get("halls", {}))
@@ -560,28 +803,70 @@ func _has_talisman_hall(v: Dictionary, sc: Dictionary) -> bool:
 		return true
 	return bool(Dictionary(v.get("talisman_hall", {})).get("present", false))
 
+
 func _build_talisman_hall(v: Dictionary, sc: Dictionary) -> void:
 	if not _has_talisman_hall(v, sc):
 		return
 	var halls: Dictionary = Dictionary(sc.get("halls", {}))
 	var hall_lv: int = maxi(1, int(halls.get("talisman_hall", Dictionary(v.get("talisman_hall", {})).get("level", 1))))
 	var wrap := _UI.vbox(_into, 4, "SectTalismanHall")
-	_UI.wlbl(wrap, _t("ui.sect.sect_talisman_hall_level_draw_success_at_sec", {"p0": hall_lv, "p1": hall_lv * 3}), 0, null, &"RowLabel")
-	var open_ts := _UI.btn(wrap, _t("ui.abode.open_talisman_workshop"), func(): open_requested.emit("talismans", "tab:0|return:map", ""), "OpenTalismanWorkshop_sect_hall", &"TextButton", Vector2.ZERO, {"title": _t("ui.abode.talisman_workshop"), "summary": _t("ui.sect.open_the_talisman_workshop_tab_1_using_this")})
-	_UI.ctl(open_ts, {"sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.sect.open_talisman_workshop_from_sect_talisman_ha")})
+	_UI.wlbl(
+		wrap,
+		_t("ui.sect.sect_talisman_hall_level_draw_success_at_sec", {"p0": hall_lv, "p1": hall_lv * 3}),
+		0,
+		null,
+		&"RowLabel"
+	)
+	var open_ts := _UI.btn(
+		wrap,
+		_t("ui.abode.open_talisman_workshop"),
+		func(): open_requested.emit("talismans", "tab:0|return:map", ""),
+		"OpenTalismanWorkshop_sect_hall",
+		&"TextButton",
+		Vector2.ZERO,
+		{
+			"title": _t("ui.abode.talisman_workshop"),
+			"summary": _t("ui.sect.open_the_talisman_workshop_tab_1_using_this")
+		}
+	)
+	_UI.ctl(
+		open_ts, {"sfh": Control.SIZE_SHRINK_BEGIN, "a11y": _t("ui.sect.open_talisman_workshop_from_sect_talisman_ha")}
+	)
+
 
 func _build_leave() -> void:
 	_sec("leave", _t("ui.sect.leaving"))
 	var lp: Dictionary = view.get("leave_preview", {})
 	_ln(_t("ui.sect.either_way_you_leave_your_rank_your_standing"))
 	if _armed == "leave" and not locked:
-		_confirm_row(_t("ui.sect.leave_on_good_terms_you_lose_your_rank_the_s", {"p0": int(lp.get("standing_now", 0))}), "leave_sect", [false])
+		_confirm_row(
+			_t("ui.sect.leave_on_good_terms_you_lose_your_rank_the_s", {"p0": int(lp.get("standing_now", 0))}),
+			"leave_sect",
+			[false]
+		)
 	elif _armed == "desert" and not locked:
-		_confirm_row(_t("ui.sect.desert_the_sect_s_standing_with_you_falls_fr", {"p0": int(lp.get("standing_now", 0)), "p1": int(lp.get("desert_standing", 0)), "p2": (" " + _t("ui.sect.and_it_will_treat_you_as_hostile")) if bool(lp.get("desert_hostile", false)) else ""}), "leave_sect", [true])
+		_confirm_row(
+			_t(
+				"ui.sect.desert_the_sect_s_standing_with_you_falls_fr",
+				{
+					"p0": int(lp.get("standing_now", 0)),
+					"p1": int(lp.get("desert_standing", 0)),
+					"p2":
+					(
+						(" " + _t("ui.sect.and_it_will_treat_you_as_hostile"))
+						if bool(lp.get("desert_hostile", false))
+						else ""
+					)
+				}
+			),
+			"leave_sect",
+			[true]
+		)
 	else:
 		var row := _UI.hbox(_into)
 		_arm_button(_t("ui.sect.leave_on_good_terms"), "leave", row, "").name = "Leave"
 		_arm_button(_t("ui.sect.desert"), "desert", row, "").name = "Desert"
+
 
 func _arm_button(text: String, what: String, parent: Control, reason: String) -> Button:
 	var b := Button.new()
@@ -605,9 +890,11 @@ func _arm_button(text: String, what: String, parent: Control, reason: String) ->
 		parent.add_child(b)
 	return b
 
+
 func _arm(what: String) -> void:
 	_armed = what
 	_rebuild()
+
 
 func _confirm_row(text: String, action: String, args: Array) -> void:
 	var ask := _ln("  " + text)
@@ -618,18 +905,24 @@ func _confirm_row(text: String, action: String, args: Array) -> void:
 	cancel.text = _t("ui.dao_do.cancel")
 	focus_later(cancel)
 
+
 func _confirm(action: String, args: Array) -> void:
 	_armed = ""
 	action_requested.emit(action, args)
+
 
 # A great sect's card on the loose view: horizontal split card (framed seat painting on the left, name, path/craft/size,
 # seat/region, and Visit button on the right) so all 7 Great Sects fit cleanly at 1080p and full cards sit above the fold
 # at 720p without slicing through hero art.
 func _great_card(g: Dictionary) -> PanelContainer:
-	var card := _UI.panel(null, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), "Great_" + str(g.id), true)
+	var card := _UI.panel(
+		null, Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), "Great_" + str(g.id), true
+	)
 	var hrow := _UI.hbox(card, 10)
 	var art_size := Vector2(140, 86) if compact else Vector2(156, 100)
-	var art: PanelContainer = Illustrated.framed(PortraitPicker.place_painting(int(g.get("seat_art", -1))), art_size, str(g.get("seat", "")))
+	var art: PanelContainer = Illustrated.framed(
+		PortraitPicker.place_painting(int(g.get("seat_art", -1))), art_size, str(g.get("seat", ""))
+	)
 	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hrow.add_child(art)
 	var col := _UI.vbox(hrow, 2, "", true)
@@ -640,22 +933,57 @@ func _great_card(g: Dictionary) -> PanelContainer:
 	var gid: String = str(g.id)
 	nm.pressed.connect(func(): open_requested.emit("sect", gid, ""))
 	col.add_child(nm)
-	_UI.wlbl(col, " · ".join([str(g.get("alignment", "")), str(g.get("specialty_name", "")), _t("ui.sect.members_2", {"p0": int(g.get("members", 0))})].filter(func(x): return str(x) != "" and str(x) != _t("ui.sect.members_2", {"p0": 0}))), 0, null, &"RowLabel")
-	_UI.wlbl(col, " · ".join([_t("ui.sect.seat", {"p0": str(g.seat)}) if str(g.get("seat", "")) != "" else "", str(g.get("region", ""))].filter(func(x): return str(x) != "")), 0, Color(Illustrated.INK, 0.85), &"RowLabel")
+	_UI.wlbl(
+		col,
+		" · ".join(
+			[str(g.get("alignment", "")), str(g.get("specialty_name", "")), _t("ui.sect.members_2", {"p0": int(g.get("members", 0))})].filter(
+				func(x): return str(x) != "" and str(x) != _t("ui.sect.members_2", {"p0": 0})
+			)
+		),
+		0,
+		null,
+		&"RowLabel"
+	)
+	_UI.wlbl(
+		col,
+		" · ".join(
+			[_t("ui.sect.seat", {"p0": str(g.seat)}) if str(g.get("seat", "")) != "" else "", str(g.get("region", ""))].filter(
+				func(x): return str(x) != ""
+			)
+		),
+		0,
+		Color(Illustrated.INK, 0.85),
+		&"RowLabel"
+	)
 	var b := _UI.btn(null, "", Callable(), "Visit_" + gid)
 	if bool(g.get("here", false)):
 		b.text = _t("ui.sect.you_are_at_its_seat")
 		b.disabled = true
-		TooltipLayer.set_tip(b, {"title": _t("ui.sect.visit_the_seat"), "summary": _t("ui.sect.you_are_here_open_the_sect_to_ask_to_join")})
+		TooltipLayer.set_tip(
+			b,
+			{"title": _t("ui.sect.visit_the_seat"), "summary": _t("ui.sect.you_are_here_open_the_sect_to_ask_to_join")}
+		)
 	else:
 		b.text = _t("ui.sect.visit_the_seat_2")
 		var seat_id: String = str(g.get("seat_id", ""))
 		b.disabled = locked or seat_id == ""
-		TooltipLayer.set_tip(b, {"title": _t("ui.sect.visit_the_seat"), "summary": _t("ui.window.locked_event_waits") if locked else _t("ui.sect.choose_travel_to_as_this_season_s_focus", {"p0": str(g.seat)})})
+		TooltipLayer.set_tip(
+			b,
+			{
+				"title": _t("ui.sect.visit_the_seat"),
+				"summary":
+				(
+					_t("ui.window.locked_event_waits")
+					if locked
+					else _t("ui.sect.choose_travel_to_as_this_season_s_focus", {"p0": str(g.seat)})
+				)
+			}
+		)
 		b.pressed.connect(func(): action_requested.emit("travel_place", [seat_id]))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(b)
 	return card
+
 
 # Standing (−100 to 100) as a meter under its row: the bar from the centre, red below 0, green above, the number in it.
 func _standing_meter(st: float, parent: Control) -> void:
@@ -668,9 +996,10 @@ func _standing_meter(st: float, parent: Control) -> void:
 	for g in [neg, pos]:
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(g)
-	_UI.lbl(r, _t("ui.sect.standing_2", {"p0": ("%+d" % (int(st)))}), 0, null, false, &"RowLabel")
+	_UI.lbl(r, _t("ui.sect.standing_2", {"p0": "%+d" % (int(st))}), 0, null, false, &"RowLabel")
 	r.accessibility_name = _t("ui.sect.standing_of_100_to_100", {"p0": int(st)})
 	parent.add_child(r)
+
 
 # The sect's formation teaching (Formations rule 8; sects_teaching.json): each formation as its shape, name, grade,
 # the rank it needs and its contribution, and Learn (armed: the confirm names the price).
@@ -680,7 +1009,9 @@ func _build_teaching(v: Dictionary) -> void:
 	var grid: GridContainer = Illustrated.grid(_into, 1 if compact else 2, 8)
 	grid.name = "Teaching"
 	for t in Array(v.teaching):
-		var card := _UI.panel(null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), "Teach_" + str(t.id), true)
+		var card := _UI.panel(
+			null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2), "Teach_" + str(t.id), true
+		)
 		var row := _UI.hbox(card, 8)
 		var th := FormationBoard.new()
 		th.thumb = true
@@ -691,34 +1022,66 @@ func _build_teaching(v: Dictionary) -> void:
 		thb.add_child(th)
 		var col := _UI.vbox(row, -1, "", true)
 		_UI.wlbl(col, "%s · %s" % [str(t.name), str(t.name_vi)])
-		_UI.wlbl(col, _t("ui.sect.grade_and_above_contribution", {"p0": int(t.grade), "p1": str(t.rank_name), "p2": int(t.cost)}), 0, null, &"RowLabel")
+		_UI.wlbl(
+			col,
+			_t("ui.sect.grade_and_above_contribution", {"p0": int(t.grade), "p1": str(t.rank_name), "p2": int(t.cost)}),
+			0,
+			null,
+			&"RowLabel"
+		)
 		var tid: String = str(t.id)
 		if bool(t.known):
 			_UI.lbl(col, "✓ " + _t("ui.char.known"))
 		elif _armed == "teach:" + tid and not locked:
 			var rr := _UI.hbox(col)
-			var ok := _UI.btn(rr, _t("ui.sect.learn_for_contribution", {"p0": int(t.cost)}), Callable(), "ConfirmLearn", &"CommitButton")
-			ok.pressed.connect(func():
-				_armed = ""
-				action_requested.emit("learn_sect_diagram", [tid]))
+			var ok := _UI.btn(
+				rr,
+				_t("ui.sect.learn_for_contribution", {"p0": int(t.cost)}),
+				Callable(),
+				"ConfirmLearn",
+				&"CommitButton"
+			)
+			ok.pressed.connect(
+				func():
+					_armed = ""
+					action_requested.emit("learn_sect_diagram", [tid])
+			)
 			var no := _UI.btn(rr, _t("ui.dao_do.cancel"))
-			no.pressed.connect(func():
-				_armed = ""
-				show_view(view, "teaching", locked))
+			no.pressed.connect(
+				func():
+					_armed = ""
+					show_view(view, "teaching", locked)
+			)
 		else:
-			var b := _UI.btn(col, _t("ui.sect.learn"), Callable(), "Learn_" + tid, &"", Vector2.ZERO, {"title": str(t.name), "fact": str(t.reason) if not bool(t.ok) else _t("ui.sect.contribution", {"p0": int(t.cost)}), "summary": str(t.idea)}, locked or not bool(t.ok))
+			var b := _UI.btn(
+				col,
+				_t("ui.sect.learn"),
+				Callable(),
+				"Learn_" + tid,
+				&"",
+				Vector2.ZERO,
+				{
+					"title": str(t.name),
+					"fact": str(t.reason) if not bool(t.ok) else _t("ui.sect.contribution", {"p0": int(t.cost)}),
+					"summary": str(t.idea)
+				},
+				locked or not bool(t.ok)
+			)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			b.pressed.connect(func():
-				_armed = "teach:" + tid
-				show_view(view, "teaching", locked))
+			b.pressed.connect(
+				func():
+					_armed = "teach:" + tid
+					show_view(view, "teaching", locked)
+			)
 		TooltipLayer.set_tip(card, {"title": "%s · %s" % [str(t.name), str(t.name_vi)], "summary": str(t.idea)})
 		grid.add_child(card)
+
 
 func _link_row(text: String, target: String, id: String, rest: String) -> void:
 	var r := _UI.hbox(_into)
 	var l := _UI.link(null, text)
 	# on parchment a sect link uses the ink person style (the sect style's own colours are for the map, art bible 7.14)
-	LinkStyle.apply(l, "person", "neutral", "paper")   # ink links on parchment (the place style is for the map)
+	LinkStyle.apply(l, "person", "neutral", "paper")  # ink links on parchment (the place style is for the map)
 	if compact:
 		l.add_theme_font_size_override("font_size", 13)
 	l.pressed.connect(func(): open_requested.emit(target, id, ""))

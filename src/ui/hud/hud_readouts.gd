@@ -124,19 +124,38 @@ static func format_foreseen_odds(fo: Dictionary, loc_override: Loc = null) -> Di
 	var samples: int = maxi(1, int(fo.get("samples", fo.get("n_trials", 24))))
 	var chance: float = clampf(float(fo.get("chance", fo.get("p_hat", 0.5))), 0.0, 1.0)
 	var wins: int = int(fo.get("wins", roundi(chance * float(samples))))
-	var ci_hw: float = clampf(float(fo.get("ci_half_width", fo.get("ci_95", 1.96 * sqrt(chance * (1.0 - chance) / float(samples))))), 0.0, 0.5)
+	var ci_hw: float = clampf(
+		float(fo.get("ci_half_width", fo.get("ci_95", 1.96 * sqrt(chance * (1.0 - chance) / float(samples))))), 0.0, 0.5
+	)
 	var ci_pct: int = int(fo.get("ci_pct", roundi(ci_hw * 100.0)))
-	var w_floor: int = int(fo.get("wilson_floor_pct", roundi(float(fo.get("wilson_lo", 1.0 / float(samples + 1))) * 100.0)))
+	var w_floor: int = int(
+		fo.get("wilson_floor_pct", roundi(float(fo.get("wilson_lo", 1.0 / float(samples + 1))) * 100.0))
+	)
 	var w_ceil: int = int(fo.get("wilson_ceil_pct", roundi(100.0 - 100.0 / float(samples + 1))))
 	var pct_int: int = roundi(chance * 100.0)
 	var main_pct: String = str(fo.get("display_pct", "%d%%" % pct_int))
 	var band_detail: String = ""
 	if wins <= 0:
-		band_detail = l.t("odds.foreseen.band_low", {"floor": w_floor, "wins": wins, "samples": samples}) if l != null else ("<= %d%% (%d/%d)" % [w_floor, wins, samples])
+		band_detail = (
+			l.t("odds.foreseen.band_low", {"floor": w_floor, "wins": wins, "samples": samples})
+			if l != null
+			else ("<= %d%% (%d/%d)" % [w_floor, wins, samples])
+		)
 	elif wins >= samples:
-		band_detail = l.t("odds.foreseen.band_high", {"ceil": w_ceil, "wins": wins, "samples": samples}) if l != null else (">= %d%% (%d/%d)" % [w_ceil, wins, samples])
+		band_detail = (
+			l.t("odds.foreseen.band_high", {"ceil": w_ceil, "wins": wins, "samples": samples})
+			if l != null
+			else (">= %d%% (%d/%d)" % [w_ceil, wins, samples])
+		)
 	else:
-		band_detail = l.t("odds.foreseen.band_mid", {"pct": pct_int, "ci": ci_pct, "wins": wins, "samples": samples, "floor": w_floor}) if l != null else ("%d%% +/- %d%% (%d/%d, floor %d%%)" % [pct_int, ci_pct, wins, samples, w_floor])
+		band_detail = (
+			l.t(
+				"odds.foreseen.band_mid",
+				{"pct": pct_int, "ci": ci_pct, "wins": wins, "samples": samples, "floor": w_floor}
+			)
+			if l != null
+			else ("%d%% +/- %d%% (%d/%d, floor %d%%)" % [pct_int, ci_pct, wins, samples, w_floor])
+		)
 	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
 	var alarm_badge: String = _tr_key(l, "odds.alarm.foreseen") if alarm_stepped else ""
 	var lines: Array = []
@@ -181,7 +200,11 @@ static func format_qualitative_band(fo: Dictionary, loc_override: Loc = null) ->
 	var glyph: String = str(glyphs[band_key])
 	var sit_key: String = str(fo.get("situation", "ambush")).strip_edges().to_lower()
 	var sit_a: int = int(fo.get("sit_a", 1))
-	var sit_word: String = _tr_key(l, "odds.situation.blind") if (sit_key == "blind" or sit_a == 2) else _tr_key(l, "odds.situation.ambush")
+	var sit_word: String = (
+		_tr_key(l, "odds.situation.blind")
+		if (sit_key == "blind" or sit_a == 2)
+		else _tr_key(l, "odds.situation.ambush")
+	)
 	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
 	var alarm_badge: String = _tr_key(l, "odds.alarm.ambush") if alarm_stepped else ""
 	var has_w6: bool = bool(fo.get("enemy_talisman_caution", false))
@@ -213,7 +236,13 @@ static func format_qualitative_band(fo: Dictionary, loc_override: Loc = null) ->
 
 ## Formats a 5-tier Focus Risk Band (`none | low | medium | high | can_kill`) with non-colour-only glyph & tone.
 static func format_risk_band(band: String, loc_override: Loc = null) -> Dictionary:
-	const SPECS := {"can_kill": ["✗", "cinnabar"], "high": ["◆", "cinnabar"], "medium": ["▲", "gilt"], "low": ["◇", "ink"], "none": ["○", "jade"]}
+	const SPECS := {
+		"can_kill": ["✗", "cinnabar"],
+		"high": ["◆", "cinnabar"],
+		"medium": ["▲", "gilt"],
+		"low": ["◇", "ink"],
+		"none": ["○", "jade"]
+	}
 	var key: String = band.strip_edges().to_lower()
 	if not SPECS.has(key):
 		key = "none"
@@ -331,22 +360,33 @@ static func decompose_lt(
 		return sign_str + grouped
 	if compact_z1:
 		var codes: Array = Array(prof.compact_codes)
-		if codes.size() < 4: codes = ["L", "M", "H", "S"]
+		if codes.size() < 4:
+			codes = ["L", "M", "H", "S"]
 		var z1_k: String = str(prof.get("z1_k_suffix", "k"))
-		if z1_k.is_empty(): z1_k = "k"
+		if z1_k.is_empty():
+			z1_k = "k"
 		var um: int = maxi(0, d) if not show_sign else m
 		var zsign: String = "-" if (d < 0 and show_sign) else ("+" if (show_sign and d > 0) else "")
-		if um == 0: return zsign + "0" + str(codes[0])
-		if um < 100: return zsign + "%d%s" % [um, str(codes[0])]
-		if um < 1000: return zsign + _fmt_tenths(um, 10, str(codes[1]), dec)
-		if um < 10000: return zsign + "%d%s" % [um / 100, str(codes[1])]
-		if um < 100000: return zsign + _fmt_tenths(um, 1000, str(codes[2]), dec)
-		if um < 1000000: return zsign + "%d%s" % [um / 10000, str(codes[2])]
-		if um < 10000000: return zsign + _fmt_tenths(um, 100000, str(codes[3]), dec)
-		if um < 1000000000: return zsign + "%d%s" % [um / 1000000, str(codes[3])]
+		if um == 0:
+			return zsign + "0" + str(codes[0])
+		if um < 100:
+			return zsign + "%d%s" % [um, str(codes[0])]
+		if um < 1000:
+			return zsign + _fmt_tenths(um, 10, str(codes[1]), dec)
+		if um < 10000:
+			return zsign + "%d%s" % [um / 100, str(codes[1])]
+		if um < 100000:
+			return zsign + _fmt_tenths(um, 1000, str(codes[2]), dec)
+		if um < 1000000:
+			return zsign + "%d%s" % [um / 10000, str(codes[2])]
+		if um < 10000000:
+			return zsign + _fmt_tenths(um, 100000, str(codes[3]), dec)
+		if um < 1000000000:
+			return zsign + "%d%s" % [um / 1000000, str(codes[3])]
 		return zsign + "%d%s%s" % [um / 1000000000, z1_k, str(codes[3])]
 	var units: Array = Array(prof.full_units)
-	if units.size() < 4: units = ["Lower", "Mid", "High", "Supreme"]
+	if units.size() < 4:
+		units = ["Lower", "Mid", "High", "Supreme"]
 	if m == 0:
 		return "0 " + str(units[0])
 	var segs := PackedStringArray()
@@ -357,7 +397,15 @@ static func decompose_lt(
 
 
 ## Convenience wrapper formatting a Spirit Stone amount for panel displays ("plain" grouped integer or "graded" 100x).
-static func format_stones(val: float, format_mode: String = "plain", show_sign: bool = false, compact_z1: bool = false, locale_override: String = "", include_unit: bool = false, loc_override: Loc = null) -> String:
+static func format_stones(
+	val: float,
+	format_mode: String = "plain",
+	show_sign: bool = false,
+	compact_z1: bool = false,
+	locale_override: String = "",
+	include_unit: bool = false,
+	loc_override: Loc = null
+) -> String:
 	return decompose_lt(val, format_mode, show_sign, compact_z1, locale_override, include_unit, loc_override)
 
 
@@ -423,7 +471,12 @@ static func format_breakdown_steps(
 				if s.has("pct"):
 					var p: float = float(s.get("pct", 0.0))
 					var psign: String = "+" if p >= 0.0 else ""
-					out.append("%s (%s%.1f%%): ×%s → %s" % [lbl, psign, p, _fmt_plain_float(val, dec, thou), fmt_amt.call(after)])
+					out.append(
+						(
+							"%s (%s%.1f%%): ×%s → %s"
+							% [lbl, psign, p, _fmt_plain_float(val, dec, thou), fmt_amt.call(after)]
+						)
+					)
 				else:
 					out.append("%s: ×%s → %s" % [lbl, _fmt_plain_float(val, dec, thou), fmt_amt.call(after)])
 			"clamp":
@@ -431,11 +484,32 @@ static func format_breakdown_steps(
 				if clbl == "" or clbl == "clamp":
 					var bk: String = str(s.get("bound_kind", "range"))
 					if bk == "floor" and s.has("lo"):
-						clbl = l.t("fmt.breakdown.floor", {"lo": fmt_amt.call(float(s.get("lo", 0.0)))}) if l != null else ("Floor (>= %s)" % fmt_amt.call(float(s.get("lo", 0.0))))
+						clbl = (
+							l.t("fmt.breakdown.floor", {"lo": fmt_amt.call(float(s.get("lo", 0.0)))})
+							if l != null
+							else ("Floor (>= %s)" % fmt_amt.call(float(s.get("lo", 0.0))))
+						)
 					elif bk == "ceil" and s.has("hi"):
-						clbl = l.t("fmt.breakdown.ceil", {"hi": fmt_amt.call(float(s.get("hi", 0.0)))}) if l != null else ("Cap (<= %s)" % fmt_amt.call(float(s.get("hi", 0.0))))
+						clbl = (
+							l.t("fmt.breakdown.ceil", {"hi": fmt_amt.call(float(s.get("hi", 0.0)))})
+							if l != null
+							else ("Cap (<= %s)" % fmt_amt.call(float(s.get("hi", 0.0))))
+						)
 					elif s.has("lo") and s.has("hi"):
-						clbl = l.t("fmt.breakdown.range", {"lo": fmt_amt.call(float(s.get("lo", 0.0))), "hi": fmt_amt.call(float(s.get("hi", 0.0)))}) if l != null else ("Clamped [%s..%s]" % [fmt_amt.call(float(s.get("lo", 0.0))), fmt_amt.call(float(s.get("hi", 0.0)))])
+						clbl = (
+							l.t(
+								"fmt.breakdown.range",
+								{
+									"lo": fmt_amt.call(float(s.get("lo", 0.0))),
+									"hi": fmt_amt.call(float(s.get("hi", 0.0)))
+								}
+							)
+							if l != null
+							else (
+								"Clamped [%s..%s]"
+								% [fmt_amt.call(float(s.get("lo", 0.0))), fmt_amt.call(float(s.get("hi", 0.0)))]
+							)
+						)
 					else:
 						clbl = l.t("fmt.breakdown.clamped") if l != null else "Clamped"
 				out.append("%s → %s" % [clbl, fmt_amt.call(after)])

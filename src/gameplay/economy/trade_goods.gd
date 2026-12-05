@@ -10,7 +10,7 @@ extends RefCounted
 
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 
-static var _unit_val_cache: Dictionary = {}   # gd_id -> {good_id: float}
+static var _unit_val_cache: Dictionary = {}  # gd_id -> {good_id: float}
 static var _cmp_xpre := PackedFloat64Array()
 static var _cmp_x := PackedFloat64Array()
 static var _cmp_v := PackedFloat64Array()
@@ -113,7 +113,11 @@ static func unit_value(gd: GameData, good_id: String) -> float:
 	if hit != null:
 		return float(hit)
 	var h: Dictionary = gd.herb(good_id)
-	var v: float = maxf(1.0, float(h.get("base_value", 1))) if not h.is_empty() else maxf(1.0, float(gd.material(good_id).get("base_value", 1)))
+	var v: float = (
+		maxf(1.0, float(h.get("base_value", 1)))
+		if not h.is_empty()
+		else maxf(1.0, float(gd.material(good_id).get("base_value", 1)))
+	)
 	(sub as Dictionary)[good_id] = v
 	return v
 
@@ -125,14 +129,19 @@ static func _dict_keys_subset_of(src: Dictionary, pool: Dictionary) -> bool:
 	return true
 
 
-static func _resolve_compose_keys(pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary, bought: Dictionary, cached_keys: Variant) -> Array:
+static func _resolve_compose_keys(
+	pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary, bought: Dictionary, cached_keys: Variant
+) -> Array:
 	var has_sold: bool = not sold.is_empty()
 	var has_imports: bool = not imports.is_empty()
 	var has_bought: bool = not bought.is_empty()
-	var subset_ok: bool = not has_sold and not pool.is_empty() \
-			and _dict_keys_subset_of(own, pool) \
-			and (not has_imports or _dict_keys_subset_of(imports, pool)) \
-			and (not has_bought or _dict_keys_subset_of(bought, pool))
+	var subset_ok: bool = (
+		not has_sold
+		and not pool.is_empty()
+		and _dict_keys_subset_of(own, pool)
+		and (not has_imports or _dict_keys_subset_of(imports, pool))
+		and (not has_bought or _dict_keys_subset_of(bought, pool))
+	)
 	if subset_ok and cached_keys is Array:
 		var ck_arr: Array = cached_keys as Array
 		if not ck_arr.is_empty() and ck_arr.size() == pool.size():
@@ -169,8 +178,19 @@ static func _update_cached_keys(cached_keys: Variant, use_cached: bool, dropped_
 			ck_out.append(g_ok)
 
 
-static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
-		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool, cached_keys: Variant) -> Dictionary:
+static func _compose_native(
+	dust: float,
+	pool: Dictionary,
+	own: Dictionary,
+	imports: Dictionary,
+	sold: Dictionary,
+	bought: Dictionary,
+	draw: float,
+	exports: float,
+	v: Dictionary,
+	need_ex: bool,
+	cached_keys: Variant
+) -> Dictionary:
 	var key_res: Array = _resolve_compose_keys(pool, own, imports, sold, bought, cached_keys)
 	var goods: Array = key_res[0] as Array
 	var use_cached: bool = bool(key_res[1])
@@ -182,25 +202,38 @@ static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, impo
 	var has_imports: bool = not imports.is_empty()
 	var has_sold: bool = not sold.is_empty()
 	var has_bought: bool = not bought.is_empty()
-	var pool_in := PackedFloat64Array(); pool_in.resize(n)
-	var own_in := PackedFloat64Array(); own_in.resize(n)
-	var uval_in := PackedFloat64Array(); uval_in.resize(n)
-	var imp_in := PackedFloat64Array(); if has_imports: imp_in.resize(n)
-	var sold_in := PackedFloat64Array(); if has_sold: sold_in.resize(n)
-	var bought_in := PackedFloat64Array(); if has_bought: bought_in.resize(n)
+	var pool_in := PackedFloat64Array()
+	pool_in.resize(n)
+	var own_in := PackedFloat64Array()
+	own_in.resize(n)
+	var uval_in := PackedFloat64Array()
+	uval_in.resize(n)
+	var imp_in := PackedFloat64Array()
+	if has_imports:
+		imp_in.resize(n)
+	var sold_in := PackedFloat64Array()
+	if has_sold:
+		sold_in.resize(n)
+	var bought_in := PackedFloat64Array()
+	if has_bought:
+		bought_in.resize(n)
 	for i in n:
 		var g: Variant = goods[i]
 		pool_in[i] = float(pool.get(g, 0.0))
 		own_in[i] = float(own.get(g, 0.0))
 		uval_in[i] = float(v.get(g, 1.0))
-		if has_imports: imp_in[i] = float(imports.get(g, 0.0))
-		if has_sold: sold_in[i] = float(sold.get(g, 0.0))
+		if has_imports:
+			imp_in[i] = float(imports.get(g, 0.0))
+		if has_sold:
+			sold_in[i] = float(sold.get(g, 0.0))
 		if has_bought:
 			var bv: float = float(bought.get(g, 0.0))
 			if bv < 0.0:
 				return {}
 			bought_in[i] = bv
-	var res: Dictionary = _WorldSimBackend.step_trade_compose(pool_in, own_in, imp_in, sold_in, bought_in, uval_in, draw, exports, dust, need_ex)
+	var res: Dictionary = _WorldSimBackend.step_trade_compose(
+		pool_in, own_in, imp_in, sold_in, bought_in, uval_in, draw, exports, dust, need_ex
+	)
 	if res.is_empty():
 		return {}
 	var res_pool: PackedFloat64Array = res.pool
@@ -222,12 +255,24 @@ static func _compose_native(dust: float, pool: Dictionary, own: Dictionary, impo
 
 
 ## Updates a class pool dictionary after production, trade flows, and dust clearing, returning `{pool, shelved, total, ex}`.
-static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
-		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true,
-		cached_keys: Variant = null) -> Dictionary:
+static func compose(
+	cfg: Dictionary,
+	pool: Dictionary,
+	own: Dictionary,
+	imports: Dictionary,
+	sold: Dictionary,
+	bought: Dictionary,
+	draw: float,
+	exports: float,
+	v: Dictionary,
+	need_ex: bool = true,
+	cached_keys: Variant = null
+) -> Dictionary:
 	var dust: float = float(cfg.goods.dust)
 	if _WorldSimBackend.is_native_available():
-		var native_out: Dictionary = _compose_native(dust, pool, own, imports, sold, bought, draw, exports, v, need_ex, cached_keys)
+		var native_out: Dictionary = _compose_native(
+			dust, pool, own, imports, sold, bought, draw, exports, v, need_ex, cached_keys
+		)
 		if not native_out.is_empty():
 			return native_out
 	var key_res: Array = _resolve_compose_keys(pool, own, imports, sold, bought, cached_keys)
@@ -241,14 +286,25 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 	var has_sold: bool = not sold.is_empty()
 	var has_bought: bool = not bought.is_empty()
 	var has_imports: bool = not imports.is_empty()
-	var cmp_xpre: PackedFloat64Array = _cmp_xpre; _cmp_xpre = PackedFloat64Array()
-	var cmp_x: PackedFloat64Array = _cmp_x; _cmp_x = PackedFloat64Array()
-	var cmp_v: PackedFloat64Array = _cmp_v; _cmp_v = PackedFloat64Array()
-	var cmp_inf: PackedFloat64Array = _cmp_inf; _cmp_inf = PackedFloat64Array()
-	var cmp_imp: PackedFloat64Array = _cmp_imp; _cmp_imp = PackedFloat64Array()
-	var cmp_sh: PackedByteArray = _cmp_sh; _cmp_sh = PackedByteArray()
+	var cmp_xpre: PackedFloat64Array = _cmp_xpre
+	_cmp_xpre = PackedFloat64Array()
+	var cmp_x: PackedFloat64Array = _cmp_x
+	_cmp_x = PackedFloat64Array()
+	var cmp_v: PackedFloat64Array = _cmp_v
+	_cmp_v = PackedFloat64Array()
+	var cmp_inf: PackedFloat64Array = _cmp_inf
+	_cmp_inf = PackedFloat64Array()
+	var cmp_imp: PackedFloat64Array = _cmp_imp
+	_cmp_imp = PackedFloat64Array()
+	var cmp_sh: PackedByteArray = _cmp_sh
+	_cmp_sh = PackedByteArray()
 	if cmp_xpre.size() < n:
-		cmp_xpre.resize(n); cmp_x.resize(n); cmp_v.resize(n); cmp_inf.resize(n); cmp_imp.resize(n); cmp_sh.resize(n)
+		cmp_xpre.resize(n)
+		cmp_x.resize(n)
+		cmp_v.resize(n)
+		cmp_inf.resize(n)
+		cmp_imp.resize(n)
+		cmp_sh.resize(n)
 	var sh_pre: float = 0.0
 	for i in n:
 		var g: Variant = goods[i]
@@ -259,7 +315,10 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 		var uv: float = float(v.get(g, 1.0))
 		var vg: float = pv + ov + sv
 		var xp: float = maxf(0.0, vg - minf(float(bought.get(g, 0.0)), vg)) if has_bought else maxf(0.0, vg)
-		cmp_xpre[i] = xp; cmp_v[i] = uv; cmp_inf[i] = ov + iv + sv; cmp_imp[i] = iv
+		cmp_xpre[i] = xp
+		cmp_v[i] = uv
+		cmp_inf[i] = ov + iv + sv
+		cmp_imp[i] = iv
 		if pv >= uv:
 			cmp_sh[i] = 1
 			sh_pre += xp
@@ -299,7 +358,12 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 		stock_tot += e
 		if e >= cmp_v[i]:
 			stock_sh += e
-	_cmp_xpre = cmp_xpre; _cmp_x = cmp_x; _cmp_v = cmp_v; _cmp_inf = cmp_inf; _cmp_imp = cmp_imp; _cmp_sh = cmp_sh
+	_cmp_xpre = cmp_xpre
+	_cmp_x = cmp_x
+	_cmp_v = cmp_v
+	_cmp_inf = cmp_inf
+	_cmp_imp = cmp_imp
+	_cmp_sh = cmp_sh
 	_update_cached_keys(cached_keys, use_cached, dropped_any, out)
 	return {"pool": out, "shelved": stock_sh, "total": stock_tot, "ex": ex}
 
@@ -307,7 +371,14 @@ static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports:
 ## Formula D: each good's scarcity factor in a class pool [param pool] {good: X'} against the world shares
 ## [param wsh] {good: share of the world's class pool}, normalised so the shelved goods' share-weighted mean is 1.
 ## [param v] {good: V_g}. Returns {good: sf}; a good absent here (and nothing to normalise against) takes the raw limit.
-static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dictionary, total_opt: float = -1.0, stock_sh_opt: float = -1.0) -> Dictionary:
+static func scarcity(
+	cfg: Dictionary,
+	pool: Dictionary,
+	wsh: Dictionary,
+	v: Dictionary,
+	total_opt: float = -1.0,
+	stock_sh_opt: float = -1.0
+) -> Dictionary:
 	var gcfg: Dictionary = cfg.goods
 	var sigma: float = float(gcfg.sigma)
 	var neg_eta: float = -float(gcfg.eta)
@@ -316,7 +387,8 @@ static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dict
 	var total: float = total_opt
 	var stock_sh: float = stock_sh_opt
 	if total < 0.0 or stock_sh < 0.0:
-		total = 0.0; stock_sh = 0.0
+		total = 0.0
+		stock_sh = 0.0
 		for g in pool:
 			var pv: float = float(pool[g])
 			total += pv
@@ -326,7 +398,8 @@ static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dict
 	var inv_sh: float = 1.0 / stock_sh if stock_sh > 0.0 else 0.0
 	var n_w: int = wsh.size()
 	if _sc_rv.size() < n_w:
-		_sc_rv.resize(n_w); _sc_pos.resize(n_w)
+		_sc_rv.resize(n_w)
+		_sc_pos.resize(n_w)
 	var g_keys: Array = wsh.keys()
 	var mean: float = 0.0
 	for i in n_w:

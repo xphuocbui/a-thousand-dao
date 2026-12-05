@@ -26,8 +26,11 @@ static func _equip_ctx(s: Object) -> Dictionary:
 			holders[sl].append(str(iid))
 	var icon_cache: Dictionary = _QCommon.icon_cache(s)
 	return {
-		"sh": sh, "equipped_named_ids": _QCommon.equipped_named_ids(s.db, placed), "holders": holders,
-		"icon_cache": icon_cache, "art_icon_fn": func(aid: String) -> String: return _QCommon.art_icon(aid, icon_cache),
+		"sh": sh,
+		"equipped_named_ids": _QCommon.equipped_named_ids(s.db, placed),
+		"holders": holders,
+		"icon_cache": icon_cache,
+		"art_icon_fn": func(aid: String) -> String: return _QCommon.art_icon(aid, icon_cache),
 	}
 
 
@@ -36,13 +39,20 @@ static func _base_item_row(s: Object, it: Dictionary, ectx: Dictionary, include_
 	var text: String = s.items.describe(it)
 	var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
 	var icon_path: String = _QCommon.item_icon(it, ectx.icon_cache)
-	var card_ctx: Dictionary = _market_card_ctx(gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn)
+	var card_ctx: Dictionary = _market_card_ctx(
+		gd, s.db, s.items, s.player, it, ectx.equipped_named_ids, ectx.holders, icon_path, ectx.art_icon_fn
+	)
 	var row := {
-		"id": str(it.get("id", "")), "name": str(it.get("name", "")), "kind": str(it.get("kind", "")),
+		"id": str(it.get("id", "")),
+		"name": str(it.get("name", "")),
+		"kind": str(it.get("kind", "")),
 		"rarity": ItemRarity.of(gd, it),
 		"qty": maxi(1, int(it.get("qty", 1))) if include_meta else int(it.get("qty", 1)),
-		"grade": str(gd_info.grade), "detail": str(gd_info.detail), "text": text,
-		"icon": icon_path, "card": ItemCard.build(gd, it, card_ctx),
+		"grade": str(gd_info.grade),
+		"detail": str(gd_info.detail),
+		"text": text,
+		"icon": icon_path,
+		"card": ItemCard.build(gd, it, card_ctx),
 	}
 	if include_meta:
 		row["tier"] = _market_item_tier(gd, it)
@@ -92,7 +102,9 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 	var sh: StatSheet = ectx.sh
 
 	var m_cfg: Dictionary = gd.session().market
-	var profiles: Dictionary = m_cfg.get("by_place_kind", {}) as Dictionary if m_cfg.get("by_place_kind", null) is Dictionary else {}
+	var profiles: Dictionary = (
+		m_cfg.get("by_place_kind", {}) as Dictionary if m_cfg.get("by_place_kind", null) is Dictionary else {}
+	)
 	var prof: Dictionary = profiles.get(pkind, profiles.get("town", {})) as Dictionary if has_mkt else {}
 	var cargo_w: int = Market.cargo_weight(gd, db, c.id)
 	var cargo_cap: int = Market.cargo_capacity(gd, db, c.id)
@@ -104,11 +116,20 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		var row: Dictionary = _base_item_row(s, it, ectx)
 		var ic: Dictionary = s.market.item_class(it)
 		var bd_buy: Breakdown = s.market.buy_price_breakdown(c, sh, it, eff_pid)
-		row.merge({
-			"price": int(roundi(bd_buy.total)), "breakdown": bd_buy.to_dict(),
-			"is_raw": bool(ic.get("raw", false)), "shelf_protected": bool(it.get("shelf_protected", false)),
-			"origin_market": str(it.get("origin_market", "")), "weight_unit": Market.item_weight_unit(gd, it),
-		}, true)
+		(
+			row
+			. merge(
+				{
+					"price": int(roundi(bd_buy.total)),
+					"breakdown": bd_buy.to_dict(),
+					"is_raw": bool(ic.get("raw", false)),
+					"shelf_protected": bool(it.get("shelf_protected", false)),
+					"origin_market": str(it.get("origin_market", "")),
+					"weight_unit": Market.item_weight_unit(gd, it),
+				},
+				true
+			)
+		)
 		buy_rows.append(row)
 
 	# 2. Tier-1 Sell & Tier-2 Pawn candidate rows from player's owned items
@@ -124,27 +145,49 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		var vchk: Dictionary = s.market.validate_outbound_item(c, eff_pid, iid, true)
 		var bd_sell: Breakdown = s.market.sell_price_breakdown(c, sh, it, eff_pid)
 		var srow: Dictionary = base_row.duplicate(false)
-		srow.merge({
-			"price": int(roundi(bd_sell.total)), "breakdown": bd_sell.to_dict(),
-			"is_non_fungible": is_t2, "is_phu_bao": is_pb,
-			"outbound_ok": bool(vchk.get("ok", false)), "outbound_reason": str(vchk.get("reason", "")),
-			"outbound_message": str(vchk.get("message", "")), "is_natal": bool(vchk.get("is_natal", false)),
-			"natal_seasons": int(vchk.get("natal_seasons", 0)), "weight_unit": Market.item_weight_unit(gd, it),
-		}, true)
+		(
+			srow
+			. merge(
+				{
+					"price": int(roundi(bd_sell.total)),
+					"breakdown": bd_sell.to_dict(),
+					"is_non_fungible": is_t2,
+					"is_phu_bao": is_pb,
+					"outbound_ok": bool(vchk.get("ok", false)),
+					"outbound_reason": str(vchk.get("reason", "")),
+					"outbound_message": str(vchk.get("message", "")),
+					"is_natal": bool(vchk.get("is_natal", false)),
+					"natal_seasons": int(vchk.get("natal_seasons", 0)),
+					"weight_unit": Market.item_weight_unit(gd, it),
+				},
+				true
+			)
+		)
 		sell_rows.append(srow)
 		if is_t2:
 			var pq: Dictionary = _MarketPavilion.pawn_quote(gd, db, c, eff_pid, iid)
 			var prow: Dictionary = base_row.duplicate(false)
-			prow.merge({
-				"will_split": int(it.get("qty", 1)) > 1,
-				"v_appraised": int(pq.get("v_appraised", _MarketAppraisal.v_appraised(gd, it))),
-				"offer_raw": int(pq.get("offer_raw", 0)), "capped_offer": int(pq.get("capped_offer", 0)),
-				"is_capped": bool(pq.get("is_capped", false)), "shortfall": int(pq.get("shortfall", 0)),
-				"ok": bool(pq.get("ok", false)), "reason": str(pq.get("reason", "")),
-				"message": str(pq.get("message", "")), "warnings": Array(pq.get("warnings", [])).duplicate(),
-				"is_phu_bao": is_pb, "is_forbidden_outside": bool(pq.get("is_forbidden_outside", false)),
-				"breakdown": _pawn_breakdown_from_quote(gd, it, pq).to_dict(),
-			}, true)
+			(
+				prow
+				. merge(
+					{
+						"will_split": int(it.get("qty", 1)) > 1,
+						"v_appraised": int(pq.get("v_appraised", _MarketAppraisal.v_appraised(gd, it))),
+						"offer_raw": int(pq.get("offer_raw", 0)),
+						"capped_offer": int(pq.get("capped_offer", 0)),
+						"is_capped": bool(pq.get("is_capped", false)),
+						"shortfall": int(pq.get("shortfall", 0)),
+						"ok": bool(pq.get("ok", false)),
+						"reason": str(pq.get("reason", "")),
+						"message": str(pq.get("message", "")),
+						"warnings": Array(pq.get("warnings", [])).duplicate(),
+						"is_phu_bao": is_pb,
+						"is_forbidden_outside": bool(pq.get("is_forbidden_outside", false)),
+						"breakdown": _pawn_breakdown_from_quote(gd, it, pq).to_dict(),
+					},
+					true
+				)
+			)
 			pawn_rows.append(prow)
 
 	# 3. Pavilion Showcase rows
@@ -154,12 +197,23 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		var w_unit: int = Market.item_weight_unit(gd, it)
 		var bd_sc: Breakdown = _MarketPavilion.showcase_price_breakdown(gd, it)
 		var sc_price: int = int(roundi(bd_sc.total))
-		row.merge({
-			"v_appraised": _MarketAppraisal.v_appraised(gd, it), "price": sc_price, "breakdown": bd_sc.to_dict(),
-			"pavilion_source": str(it.get("pavilion_source", "auto")), "pawned_year": int(it.get("pawned_year", -1)),
-			"market_bought_note": str(it.get("kind", "")) == "cong_phap", "weight_unit": w_unit,
-			"can_afford": c.linh_thach >= sc_price, "fits_cargo": cargo_w + w_unit <= cargo_cap,
-		}, true)
+		(
+			row
+			. merge(
+				{
+					"v_appraised": _MarketAppraisal.v_appraised(gd, it),
+					"price": sc_price,
+					"breakdown": bd_sc.to_dict(),
+					"pavilion_source": str(it.get("pavilion_source", "auto")),
+					"pawned_year": int(it.get("pawned_year", -1)),
+					"market_bought_note": str(it.get("kind", "")) == "cong_phap",
+					"weight_unit": w_unit,
+					"can_afford": c.linh_thach >= sc_price,
+					"fits_cargo": cargo_w + w_unit <= cargo_cap,
+				},
+				true
+			)
+		)
 		showcase_rows.append(row)
 
 	# 4. Periodic Auctions & Place Claim Box blocks (Phase C2, pure read-only)
@@ -173,37 +227,71 @@ static func market_view(s: Object, place_id: String = "") -> Dictionary:
 		if str(a.get("place_id", "")) != eff_pid or (ast != "announced" and ast != "open"):
 			continue
 		var fire_s: int = int(a.get("fire_season", 0))
-		auc_rows.append({
-			"id": str(a.get("id", "")), "place_id": eff_pid, "place_name": str(a.get("place_name", eff_pid)),
-			"is_great_seat": bool(a.get("is_great_seat", false)), "status": ast,
-			"announce_season": int(a.get("announce_season", 0)), "fire_season": fire_s,
-			"seasons_until_fire": maxi(0, fire_s - s_now), "lot_count": Array(a.get("lots", [])).size(),
-			"can_consign": ast == "announced" and s_now < fire_s and eff_pid == c.location_id and bool(acc.ok),
-			"can_attend": ast == "open" and eff_pid == c.location_id and bool(acc.ok),
-		})
-	auc_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.fire_season) < int(b.fire_season) if int(a.fire_season) != int(b.fire_season) else str(a.id) < str(b.id))
+		(
+			auc_rows
+			. append(
+				{
+					"id": str(a.get("id", "")),
+					"place_id": eff_pid,
+					"place_name": str(a.get("place_name", eff_pid)),
+					"is_great_seat": bool(a.get("is_great_seat", false)),
+					"status": ast,
+					"announce_season": int(a.get("announce_season", 0)),
+					"fire_season": fire_s,
+					"seasons_until_fire": maxi(0, fire_s - s_now),
+					"lot_count": Array(a.get("lots", [])).size(),
+					"can_consign": ast == "announced" and s_now < fire_s and eff_pid == c.location_id and bool(acc.ok),
+					"can_attend": ast == "open" and eff_pid == c.location_id and bool(acc.ok),
+				}
+			)
+		)
+	auc_rows.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			return (
+				int(a.fire_season) < int(b.fire_season)
+				if int(a.fire_season) != int(b.fire_season)
+				else str(a.id) < str(b.id)
+			)
+	)
 
-	return {
-		"place_id": eff_pid, "place_name": str(place.get("name", eff_pid)), "place_kind": pkind,
-		"has_market": has_mkt, "access": acc, "is_here": eff_pid == c.location_id,
-		"look_only": s.has_pending_event() or s.has_pending_mercy(),
-		"max_tier_consumable": int(prof.get("max_tier_consumable", 0)) if has_mkt else 0,
-		"cargo_weight": cargo_w, "cargo_capacity": cargo_cap, "player_stones": c.linh_thach,
-		"on_continent": bool(pstat.on_continent), "market_id": str(pstat.market_id), "market_sect_id": str(pstat.sect_id),
-		"pool_balance": float(pstat.pool_balance), "pool_start_of_season": float(pstat.pool_start_of_season),
-		"buy": buy_rows, "sell": sell_rows,
-		"pavilion": {
-			"showcase_slot_max": _MarketPavilion.max_showcase_slots_for_kind(gd, pkind),
-			"vault_dest_place_id": _MarketPavilion.resolve_vault_destination(gd, db, eff_pid),
-			"vault_count": _MarketPavilion.vault_items_fifo(db, eff_pid).size(),
-			"pawn_season_cap": int(pstat.pawn_season_cap), "pawn_paid_season": int(pstat.pawn_paid_season),
-			"pawn_cap_remaining": int(pstat.pawn_cap_remaining),
-			"pool_balance": float(pstat.pool_balance), "pool_start_of_season": float(pstat.pool_start_of_season),
-			"showcase": showcase_rows, "pawn_candidates": pawn_rows,
-		},
-		"auctions": auc_rows, "claim_box": claim_box(s, eff_pid),
-	}.duplicate(true)
+	return (
+		{
+			"place_id": eff_pid,
+			"place_name": str(place.get("name", eff_pid)),
+			"place_kind": pkind,
+			"has_market": has_mkt,
+			"access": acc,
+			"is_here": eff_pid == c.location_id,
+			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"max_tier_consumable": int(prof.get("max_tier_consumable", 0)) if has_mkt else 0,
+			"cargo_weight": cargo_w,
+			"cargo_capacity": cargo_cap,
+			"player_stones": c.linh_thach,
+			"on_continent": bool(pstat.on_continent),
+			"market_id": str(pstat.market_id),
+			"market_sect_id": str(pstat.sect_id),
+			"pool_balance": float(pstat.pool_balance),
+			"pool_start_of_season": float(pstat.pool_start_of_season),
+			"buy": buy_rows,
+			"sell": sell_rows,
+			"pavilion":
+			{
+				"showcase_slot_max": _MarketPavilion.max_showcase_slots_for_kind(gd, pkind),
+				"vault_dest_place_id": _MarketPavilion.resolve_vault_destination(gd, db, eff_pid),
+				"vault_count": _MarketPavilion.vault_items_fifo(db, eff_pid).size(),
+				"pawn_season_cap": int(pstat.pawn_season_cap),
+				"pawn_paid_season": int(pstat.pawn_paid_season),
+				"pawn_cap_remaining": int(pstat.pawn_cap_remaining),
+				"pool_balance": float(pstat.pool_balance),
+				"pool_start_of_season": float(pstat.pool_start_of_season),
+				"showcase": showcase_rows,
+				"pawn_candidates": pawn_rows,
+			},
+			"auctions": auc_rows,
+			"claim_box": claim_box(s, eff_pid),
+		}
+		. duplicate(true)
+	)
 
 
 ## Pure-peek read-only view of one Periodic Auction [param auction_id] (ADR-0006, market.md Rule 10 Ch. 2C).
@@ -236,32 +324,66 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 		var lst: String = str(lot.get("status", "pending"))
 		if cid == c.id and lst == "pending":
 			player_consigned += 1
-		lot_rows.append({
-			"lot_id": str(lot.get("lot_id", "")), "item_id": iid, "name": str(it.get("name", iid)),
-			"kind": str(it.get("kind", "")), "rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
-			"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
-			"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
-			"icon": _QCommon.item_icon(it, icon_cache) if not it.is_empty() else "",
-			"consignor_id": cid, "is_player_consignor": cid == c.id, "source": str(lot.get("source", "")),
-			"v_appraised": int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0)),
-			"reserve": int(lot.get("reserve", 0)), "listing_fee": int(lot.get("listing_fee", 0)),
-			"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)),
-			"hammer": int(lot.get("hammer", 0)), "winner_id": str(lot.get("winner_id", "")),
-			"status": lst, "delivery": str(lot.get("delivery", "")),
-		})
+		(
+			lot_rows
+			. append(
+				{
+					"lot_id": str(lot.get("lot_id", "")),
+					"item_id": iid,
+					"name": str(it.get("name", iid)),
+					"kind": str(it.get("kind", "")),
+					"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
+					"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
+					"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
+					"icon": _QCommon.item_icon(it, icon_cache) if not it.is_empty() else "",
+					"consignor_id": cid,
+					"is_player_consignor": cid == c.id,
+					"source": str(lot.get("source", "")),
+					"v_appraised":
+					int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0)),
+					"reserve": int(lot.get("reserve", 0)),
+					"listing_fee": int(lot.get("listing_fee", 0)),
+					"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)),
+					"hammer": int(lot.get("hammer", 0)),
+					"winner_id": str(lot.get("winner_id", "")),
+					"status": lst,
+					"delivery": str(lot.get("delivery", "")),
+				}
+			)
+		)
 	var ls_v: Variant = auc.get("live_state", {})
-	return {
-		"id": auction_id, "place_id": pid, "place_name": str(auc.get("place_name", pid)),
-		"place_kind": str(auc.get("place_kind", "")), "is_great_seat": bool(auc.get("is_great_seat", false)),
-		"status": st, "announce_season": int(auc.get("announce_season", 0)), "fire_season": fire_s,
-		"seasons_until_fire": maxi(0, fire_s - s_now), "is_here": pid == c.location_id,
-		"look_only": s.has_pending_event() or s.has_pending_mercy(), "access": acc, "player_stones": c.linh_thach,
-		"consign_count": player_consigned, "consign_max_lots": max_consign,
-		"can_consign": st == "announced" and s_now < fire_s and pid == c.location_id and bool(acc.get("ok", false)) and player_consigned < max_consign,
-		"can_attend": st == "open" and pid == c.location_id and bool(acc.get("ok", false)),
-		"lots": lot_rows, "live_state": (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {},
-		"resolved_lots": Array(auc.get("resolved_lots", [])).duplicate(true),
-	}.duplicate(true)
+	return (
+		{
+			"id": auction_id,
+			"place_id": pid,
+			"place_name": str(auc.get("place_name", pid)),
+			"place_kind": str(auc.get("place_kind", "")),
+			"is_great_seat": bool(auc.get("is_great_seat", false)),
+			"status": st,
+			"announce_season": int(auc.get("announce_season", 0)),
+			"fire_season": fire_s,
+			"seasons_until_fire": maxi(0, fire_s - s_now),
+			"is_here": pid == c.location_id,
+			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"access": acc,
+			"player_stones": c.linh_thach,
+			"consign_count": player_consigned,
+			"consign_max_lots": max_consign,
+			"can_consign":
+			(
+				st == "announced"
+				and s_now < fire_s
+				and pid == c.location_id
+				and bool(acc.get("ok", false))
+				and player_consigned < max_consign
+			),
+			"can_attend": st == "open" and pid == c.location_id and bool(acc.get("ok", false)),
+			"lots": lot_rows,
+			"live_state": (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {},
+			"resolved_lots": Array(auc.get("resolved_lots", [])).duplicate(true),
+		}
+		. duplicate(true)
+	)
 
 
 ## Pure-peek read-only view of the player's non-decaying Place Claim Box at [param place_id]
@@ -280,19 +402,37 @@ static func claim_box(s: Object, place_id: String = "") -> Dictionary:
 		var w_u: int = Market.item_weight_unit(gd, it)
 		var q: int = maxi(1, int(it.get("qty", 1)))
 		total_wt += w_u * q
-		rows.append({
-			"id": str(it.get("id", "")), "name": str(it.get("name", it.get("id", ""))),
-			"kind": str(it.get("kind", "")), "rarity": ItemRarity.of(gd, it), "tier": _market_item_tier(gd, it),
-			"qty": q, "weight_unit": w_u, "text": s.items.describe(it) if s.items != null else "",
-			"icon": _QCommon.item_icon(it, icon_cache), "item": it.duplicate(true),
-		})
-	return {
-		"place_id": eff_pid, "place_name": str(db.get_record("places", eff_pid).get("name", eff_pid)),
-		"is_here": eff_pid == c.location_id, "look_only": s.has_pending_event() or s.has_pending_mercy(),
-		"count": rows.size(), "total_weight": total_wt,
-		"cargo_weight": Market.cargo_weight(gd, db, c.id), "cargo_capacity": Market.cargo_capacity(gd, db, c.id),
-		"items": rows,
-	}.duplicate(true)
+		(
+			rows
+			. append(
+				{
+					"id": str(it.get("id", "")),
+					"name": str(it.get("name", it.get("id", ""))),
+					"kind": str(it.get("kind", "")),
+					"rarity": ItemRarity.of(gd, it),
+					"tier": _market_item_tier(gd, it),
+					"qty": q,
+					"weight_unit": w_u,
+					"text": s.items.describe(it) if s.items != null else "",
+					"icon": _QCommon.item_icon(it, icon_cache),
+					"item": it.duplicate(true),
+				}
+			)
+		)
+	return (
+		{
+			"place_id": eff_pid,
+			"place_name": str(db.get_record("places", eff_pid).get("name", eff_pid)),
+			"is_here": eff_pid == c.location_id,
+			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"count": rows.size(),
+			"total_weight": total_wt,
+			"cargo_weight": Market.cargo_weight(gd, db, c.id),
+			"cargo_capacity": Market.cargo_capacity(gd, db, c.id),
+			"items": rows,
+		}
+		. duplicate(true)
+	)
 
 
 ## Pure-peek read-only Tier-2 Direct NPC Barter view for [param npc_id] (ADR-0006, market.md
@@ -313,11 +453,16 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 	var held_traits: Array = NpcTraits.held(npc)
 	var auc_lock_s: int = int(_MarketAppraisal.config(gd).get("auction_resale_lock_seasons", 4))
 	var s_abs: int = s.season_index()
-	var mkt: Market = s.market if s.market != null else Market.new(gd, db, s.items if s.items != null else ItemFactory.new(gd))
+	var mkt: Market = (
+		s.market if s.market != null else Market.new(gd, db, s.items if s.items != null else ItemFactory.new(gd))
+	)
 
 	var player_rows: Array = []
 	for it in db.items_of(c.id):
-		if (it.has("destroyed_year") and it.get("destroyed_year", null) != null) or not _MarketAppraisal.is_non_fungible(gd, it):
+		if (
+			(it.has("destroyed_year") and it.get("destroyed_year", null) != null)
+			or not _MarketAppraisal.is_non_fungible(gd, it)
+		):
 			continue
 		var iid: String = str(it.get("id", ""))
 		var vchk: Dictionary = mkt.validate_outbound_item(c, c.location_id, iid, false)
@@ -326,35 +471,64 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 		var out_reason: String = str(vchk.get("reason", ""))
 		if out_reason == "":
 			out_reason = "npc_trade_banned" if banned else ("forbidden_sect_manual" if is_forb_here else "")
-		var lock_rem: int = maxi(0, auc_lock_s - (s_abs - int(it.get("auction_bought_s", 0)))) if it.has("auction_bought_s") else 0
-		player_rows.append({
-			"id": iid, "name": str(it.get("name", iid)), "kind": str(it.get("kind", "")),
-			"rarity": ItemRarity.of(gd, it), "tier": _market_item_tier(gd, it), "grade_rank": int(it.get("grade", 0)),
-			"qty": maxi(1, int(it.get("qty", 1))), "will_split": int(it.get("qty", 1)) > 1,
-			"v_appraised": _MarketAppraisal.v_appraised(gd, it),
-			"outbound_ok": bool(vchk.get("ok", false)) and not banned and not is_forb_here,
-			"outbound_reason": out_reason, "outbound_message": str(vchk.get("message", "")),
-			"is_natal": bool(vchk.get("is_natal", false)), "natal_seasons": int(vchk.get("natal_seasons", 0)),
-			"is_forbidden_outside": str(it.get("sect_owner_id", "")) != "" and not is_forb_here,
-			"is_max_uses_pill": _MarketAppraisal.is_permanent_max_uses_pill(gd, it),
-			"shelf_origin": bool(it.get("shelf_origin", false)), "market_bought": bool(it.get("market_bought", false)),
-			"auction_lock_remaining": lock_rem, "weight_unit": Market.item_weight_unit(gd, it),
-			"item": it.duplicate(true),
-		})
+		var lock_rem: int = (
+			maxi(0, auc_lock_s - (s_abs - int(it.get("auction_bought_s", 0)))) if it.has("auction_bought_s") else 0
+		)
+		(
+			player_rows
+			. append(
+				{
+					"id": iid,
+					"name": str(it.get("name", iid)),
+					"kind": str(it.get("kind", "")),
+					"rarity": ItemRarity.of(gd, it),
+					"tier": _market_item_tier(gd, it),
+					"grade_rank": int(it.get("grade", 0)),
+					"qty": maxi(1, int(it.get("qty", 1))),
+					"will_split": int(it.get("qty", 1)) > 1,
+					"v_appraised": _MarketAppraisal.v_appraised(gd, it),
+					"outbound_ok": bool(vchk.get("ok", false)) and not banned and not is_forb_here,
+					"outbound_reason": out_reason,
+					"outbound_message": str(vchk.get("message", "")),
+					"is_natal": bool(vchk.get("is_natal", false)),
+					"natal_seasons": int(vchk.get("natal_seasons", 0)),
+					"is_forbidden_outside": str(it.get("sect_owner_id", "")) != "" and not is_forb_here,
+					"is_max_uses_pill": _MarketAppraisal.is_permanent_max_uses_pill(gd, it),
+					"shelf_origin": bool(it.get("shelf_origin", false)),
+					"market_bought": bool(it.get("market_bought", false)),
+					"auction_lock_remaining": lock_rem,
+					"weight_unit": Market.item_weight_unit(gd, it),
+					"item": it.duplicate(true),
+				}
+			)
+		)
 
-	return {
-		"ok": true, "npc_id": npc_id, "npc_name": str(npc.get("name", npc_id)),
-		"npc_alive": bool(npc.get("alive", false)), "is_here": str(npc.get("location_id", "")) == c.location_id,
-		"attitude": int(offer.get("attitude", 0)), "band": str(offer.get("band", "neutral")),
-		"can_barter_non_unique": bool(offer.get("can_barter_non_unique", false)),
-		"can_barter_unique": bool(offer.get("can_barter_unique", false)),
-		"cash_max": int(offer.get("cash_max", 0)), "is_collector": held_traits.has("collector"),
-		"is_refiner": held_traits.has("refiner"), "npc_build_sig": _MarketEval.npc_build_sig(gd, db, npc),
-		"look_only": s.has_pending_event() or s.has_pending_mercy(), "player_stones": c.linh_thach,
-		"cargo_weight": Market.cargo_weight(gd, db, c.id), "cargo_capacity": Market.cargo_capacity(gd, db, c.id),
-		"rule9_equipped_excluded": true, "npc_items": Array(offer.get("offered", [])),
-		"npc_locked": Array(offer.get("locked", [])), "player_items": player_rows,
-	}.duplicate(true)
+	return (
+		{
+			"ok": true,
+			"npc_id": npc_id,
+			"npc_name": str(npc.get("name", npc_id)),
+			"npc_alive": bool(npc.get("alive", false)),
+			"is_here": str(npc.get("location_id", "")) == c.location_id,
+			"attitude": int(offer.get("attitude", 0)),
+			"band": str(offer.get("band", "neutral")),
+			"can_barter_non_unique": bool(offer.get("can_barter_non_unique", false)),
+			"can_barter_unique": bool(offer.get("can_barter_unique", false)),
+			"cash_max": int(offer.get("cash_max", 0)),
+			"is_collector": held_traits.has("collector"),
+			"is_refiner": held_traits.has("refiner"),
+			"npc_build_sig": _MarketEval.npc_build_sig(gd, db, npc),
+			"look_only": s.has_pending_event() or s.has_pending_mercy(),
+			"player_stones": c.linh_thach,
+			"cargo_weight": Market.cargo_weight(gd, db, c.id),
+			"cargo_capacity": Market.cargo_capacity(gd, db, c.id),
+			"rule9_equipped_excluded": true,
+			"npc_items": Array(offer.get("offered", [])),
+			"npc_locked": Array(offer.get("locked", [])),
+			"player_items": player_rows,
+		}
+		. duplicate(true)
+	)
 
 
 ## Pure-peek off-thread-safe Tier-2 Direct NPC Barter appraisal (`ADR-0006`, `AC-MK-13a`).
@@ -376,7 +550,9 @@ static func appraise_barter(s: Object, npc_id: String, player_ids: Array, npc_id
 		cache = {"rev": s.state_revision, "items": {}, "proposals": {}}
 		s.cache_put("barter_eval", cache)
 
-	var prop_key: String = "%d|%s|%s|%s|%s" % [s.state_revision, npc_id, build_sig, _sorted_csv(player_ids), _sorted_csv(npc_ids)]
+	var prop_key: String = (
+		"%d|%s|%s|%s|%s" % [s.state_revision, npc_id, build_sig, _sorted_csv(player_ids), _sorted_csv(npc_ids)]
+	)
 	var proposals: Dictionary = cache["proposals"] as Dictionary
 	if proposals.has(prop_key):
 		var hit: Dictionary = (proposals[prop_key] as Dictionary).duplicate(true)
@@ -385,8 +561,19 @@ static func appraise_barter(s: Object, npc_id: String, player_ids: Array, npc_id
 		hit["mirror_fights_run"] = 0
 		return hit
 
-	var res: Dictionary = _MarketBarter.appraise_barter(s.gd, s.db, s.player, npc_id, player_ids, npc_ids,
-		s.season_index(), s.seed_value, s.builds, cache["items"] as Dictionary, "%d|%s|%s" % [s.state_revision, npc_id, build_sig])
+	var res: Dictionary = _MarketBarter.appraise_barter(
+		s.gd,
+		s.db,
+		s.player,
+		npc_id,
+		player_ids,
+		npc_ids,
+		s.season_index(),
+		s.seed_value,
+		s.builds,
+		cache["items"] as Dictionary,
+		"%d|%s|%s" % [s.state_revision, npc_id, build_sig]
+	)
 	res["from_cache"] = false
 	proposals[prop_key] = res.duplicate(true)
 	return res.duplicate(true)
@@ -417,22 +604,41 @@ static func _pawn_breakdown_from_quote(gd: GameData, item: Dictionary, q: Dictio
 		var app_cfg: Dictionary = _MarketAppraisal.config(gd)
 		b.base("Appraised value (V_appraised)", float(v_app))
 		b.mul("Pavilion Pawn rate", float(app_cfg.get("pawn_rate", 0.55)))
-		if bool(q.get("is_forbidden_outside", false)) and not bool(item.get("shelf_origin", false)) and not bool(item.get("market_bought", false)):
+		if (
+			bool(q.get("is_forbidden_outside", false))
+			and not bool(item.get("shelf_origin", false))
+			and not bool(item.get("market_bought", false))
+		):
 			b.mul("Outside-territory black-market bonus", float(app_cfg.get("pawn_forbidden_mult", 1.5)))
 	var offer_raw: int = int(q.get("offer_raw", 0))
 	if absf(float(offer_raw) - b.total) > 1e-9:
 		b.add("Rounding (floor)", float(offer_raw) - b.total)
 	if bool(q.get("is_capped", false)):
-		b.clamp_to(-INF, float(int(q.get("capped_offer", 0))),
-			"Pool liquidity cap" if is_pb else "Seasonal Pawn / pool liquidity cap", "ceil")
+		b.clamp_to(
+			-INF,
+			float(int(q.get("capped_offer", 0))),
+			"Pool liquidity cap" if is_pb else "Seasonal Pawn / pool liquidity cap",
+			"ceil"
+		)
 	return b
 
 
-static func _market_card_ctx(gd: GameData, db: WorldDB, items: ItemFactory, c: Character, it: Dictionary,
-		equipped_named_ids: Array, holders: Dictionary, icon_path: String, art_icon_fn: Variant = null) -> Dictionary:
+static func _market_card_ctx(
+	gd: GameData,
+	db: WorldDB,
+	items: ItemFactory,
+	c: Character,
+	it: Dictionary,
+	equipped_named_ids: Array,
+	holders: Dictionary,
+	icon_path: String,
+	art_icon_fn: Variant = null
+) -> Dictionary:
 	var card_ctx: Dictionary = {
-		"linh_can": c.linh_can, "equipped_named_ids": equipped_named_ids,
-		"value": items.value_of(it), "icon": icon_path,
+		"linh_can": c.linh_can,
+		"equipped_named_ids": equipped_named_ids,
+		"value": items.value_of(it),
+		"icon": icon_path,
 		"art_icon_fn": art_icon_fn if art_icon_fn is Callable else Callable(_QCommon, "art_icon"),
 	}
 	if str(it.get("kind", "")) == "artifact":
@@ -453,7 +659,15 @@ static func _market_item_tier(gd: GameData, it: Dictionary) -> int:
 			var max_r: int = maxi(0, gd.realms().size() - 1) if (gd != null and not gd.realms().is_empty()) else 4
 			var rec: Dictionary = gd.recipe(str(it.get("template", "")))
 			if not rec.is_empty():
-				return clampi(int(rec.get("tier", 0)) if rec.has("tier") else CraftEconomy.tier_of(gd, float(rec.get("price", 1))) - 1, 0, max_r)
+				return clampi(
+					(
+						int(rec.get("tier", 0))
+						if rec.has("tier")
+						else CraftEconomy.tier_of(gd, float(rec.get("price", 1))) - 1
+					),
+					0,
+					max_r
+				)
 		"talisman_pattern":
 			return int(it.get("tier_hint", 0))
 		"beast_egg":
@@ -461,7 +675,9 @@ static func _market_item_tier(gd: GameData, it: Dictionary) -> int:
 	return 0
 
 
-static func _market_item_grade_detail(gd: GameData, items: ItemFactory, it: Dictionary, text: String, rarity_words: Dictionary = {}) -> Dictionary:
+static func _market_item_grade_detail(
+	gd: GameData, items: ItemFactory, it: Dictionary, text: String, rarity_words: Dictionary = {}
+) -> Dictionary:
 	var rarity: int = ItemRarity.of(gd, it)
 	var rwords: Dictionary = rarity_words if not rarity_words.is_empty() else _RARITY_WORDS
 	var rword: String = str(rwords.get(str(rarity), str(rarity)))
@@ -469,20 +685,43 @@ static func _market_item_grade_detail(gd: GameData, items: ItemFactory, it: Dict
 	match str(it.get("kind", "")):
 		"artifact":
 			var elem: String = str(it.get("element", ""))
-			var g: String = "%s %s%s" % [str(gd.artifact_grade(int(it.get("grade", 0))).get("name", "")),
-				str(gd.artifact_tier(int(it.get("tier", 0))).get("name", "")),
-				(", " + gd.element_name(elem)) if elem != "" else ""]
-			return {"grade": g.strip_edges(), "detail": text.substr(rb + 1).strip_edges() if rb >= 0 else ("ATK %.0f DEF %.0f" % [float(it.get("attack", 0.0)), float(it.get("defense", 0.0))])}
+			var g: String = (
+				"%s %s%s"
+				% [
+					str(gd.artifact_grade(int(it.get("grade", 0))).get("name", "")),
+					str(gd.artifact_tier(int(it.get("tier", 0))).get("name", "")),
+					(", " + gd.element_name(elem)) if elem != "" else ""
+				]
+			)
+			return {
+				"grade": g.strip_edges(),
+				"detail":
+				(
+					text.substr(rb + 1).strip_edges()
+					if rb >= 0
+					else ("ATK %.0f DEF %.0f" % [float(it.get("attack", 0.0)), float(it.get("defense", 0.0))])
+				)
+			}
 		"cong_phap":
-			return {"grade": ("%s %s" % [str(it.get("tier_name", "")), str(it.get("tech_kind", ""))]).strip_edges(),
-				"detail": text.substr(rb + 1).strip_edges() if rb >= 0 else ("%d layers" % int(it.get("layers", 0)))}
+			return {
+				"grade": ("%s %s" % [str(it.get("tier_name", "")), str(it.get("tech_kind", ""))]).strip_edges(),
+				"detail": text.substr(rb + 1).strip_edges() if rb >= 0 else ("%d layers" % int(it.get("layers", 0)))
+			}
 		"diagram_manual":
 			var drec: Dictionary = Diagrams.record_of(gd, str(it.get("diagram_id", "")))
-			return {"grade": "Grade %d" % int(drec.get("grade", it.get("grade", 0))), "detail": str(drec.get("idea", ""))}
+			return {
+				"grade": "Grade %d" % int(drec.get("grade", it.get("grade", 0))), "detail": str(drec.get("idea", ""))
+			}
 		"pill":
-			return {"grade": "phẩm %d" % int(it.get("quality", 0)), "detail": str(gd.recipe(str(it.get("template", ""))).get("desc", ""))}
+			return {
+				"grade": "phẩm %d" % int(it.get("quality", 0)),
+				"detail": str(gd.recipe(str(it.get("template", ""))).get("desc", ""))
+			}
 		"herb":
-			return {"grade": gd.element_name(str(it.get("element", ""))), "detail": "%.1f năm, E %.2f" % [float(it.get("age", 0.0)), items.herb_equivalents(it)]}
+			return {
+				"grade": gd.element_name(str(it.get("element", ""))),
+				"detail": "%.1f năm, E %.2f" % [float(it.get("age", 0.0)), items.herb_equivalents(it)]
+			}
 		"treasure":
 			return {"grade": rword, "detail": str(gd.treasure(str(it.get("template", ""))).get("desc", ""))}
 		"talisman":

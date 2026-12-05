@@ -13,19 +13,23 @@ extends HBoxContainer
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
 
-signal plan_changed()
+
+signal plan_changed
 ## Emitted when the player clicks/hovers the graph so transient TooltipLayer hover tips close cleanly.
-signal graph_interacted()
+signal graph_interacted
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
 const BG_GROUND := Color("#090C14")
@@ -35,16 +39,32 @@ const LINK_LOCKED := Color("#5A4E3D")
 const LINK_OPEN := Color("#E3B860")
 const LINK_PLAN := Color("#9FD3FF")
 const CARD_BG := Color(0.11, 0.07, 0.05, 0.96)
-const CLASS_COLOURS := {"root": Color("#F4F1EA"), "minor": Color("#E8D9B5"), "notable": Color("#E9C46A"), "keystone": Color("#FF8A5C")}
+const CLASS_COLOURS := {
+	"root": Color("#F4F1EA"), "minor": Color("#E8D9B5"), "notable": Color("#E9C46A"), "keystone": Color("#FF8A5C")
+}
 const STAT_COLOUR := Color("#E8C678")
 const AFFINITY_COLOUR := Color("#7EC8A4")
 const HINT_COLOUR := Color("#D7C29E")
 const NOTE_COLOUR := Color("#C9B99A")
 const ERR_COLOUR := Color("#FF8A5C")
-const ELEMENT_COLOURS := {"kim": Color("#E3C77A"), "moc": Color("#5AC27E"), "thuy": Color("#63A4E8"), "hoa": Color("#E86A4A"), "tho": Color("#C99B4E")}
+const ELEMENT_COLOURS := {
+	"kim": Color("#E3C77A"),
+	"moc": Color("#5AC27E"),
+	"thuy": Color("#63A4E8"),
+	"hoa": Color("#E86A4A"),
+	"tho": Color("#C99B4E")
+}
 ## Red-green colorblind Wood/Fire high-distinction Okabe-Ito swap (`dao-do-view.md`).
-const ELEMENT_COLOURS_CB := {"kim": Color("#E3C77A"), "moc": Color("#56B4E9"), "thuy": Color("#4C79C8"), "hoa": Color("#E69F00"), "tho": Color("#C99B4E")}
-const ELEMENT_NAMES := {"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)"}
+const ELEMENT_COLOURS_CB := {
+	"kim": Color("#E3C77A"),
+	"moc": Color("#56B4E9"),
+	"thuy": Color("#4C79C8"),
+	"hoa": Color("#E69F00"),
+	"tho": Color("#C99B4E")
+}
+const ELEMENT_NAMES := {
+	"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)"
+}
 
 var compact: bool = false
 var reduced_motion: bool = false
@@ -90,7 +110,14 @@ func _init() -> void:
 
 func _build_layout() -> void:
 	_switcher_panel.name = "SideTreeSwitcher"
-	_W.ctl(_switcher_panel, {"min": Vector2(276, 0), "sfv": Control.SIZE_EXPAND_FILL, "sb": _W.sb(Color("#1A100B"), Illustrated.BRASS_DIM, 1, 3, 10.0, 10.0)})
+	_W.ctl(
+		_switcher_panel,
+		{
+			"min": Vector2(276, 0),
+			"sfv": Control.SIZE_EXPAND_FILL,
+			"sb": _W.sb(Color("#1A100B"), Illustrated.BRASS_DIM, 1, 3, 10.0, 10.0)
+		}
+	)
 	add_child(_switcher_panel)
 	var sw_col := _W.vbox(_switcher_panel, 6, "", false, true)
 	var sw_top := _W.hbox(sw_col)
@@ -112,7 +139,9 @@ func _build_layout() -> void:
 	sw_scroll.add_child(_switcher_list)
 
 	var right := _W.vbox(self, 8, "SideTreeBoard", true, true)
-	var hdr_row := _W.panel_hbox(right, _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, 12.0, 6.0), 12, "SideTreeHeader")
+	var hdr_row := _W.panel_hbox(
+		right, _W.sb(Color("#1E120C"), Color(Illustrated.BRASS_DIM, 0.85), 1, 3, 12.0, 6.0), 12, "SideTreeHeader"
+	)
 	var hdr_left := _W.vbox(hdr_row, 2, "", true)
 	_W.ctl(_header_title, {"fs": 18, "fc": Illustrated.BONE})
 	hdr_left.add_child(_header_title)
@@ -129,7 +158,17 @@ func _build_layout() -> void:
 	_empty_label.name = "SideTreeEmpty"
 	_empty_label.text = _t("ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati")
 	_empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_W.ctl(_empty_label, {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "fs": 17, "fc": NOTE_COLOUR, "mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
+	_W.ctl(
+		_empty_label,
+		{
+			"halign": HORIZONTAL_ALIGNMENT_CENTER,
+			"valign": VERTICAL_ALIGNMENT_CENTER,
+			"fs": 17,
+			"fc": NOTE_COLOUR,
+			"mf": Control.MOUSE_FILTER_IGNORE,
+			"vis": false
+		}
+	)
 	_empty_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_graph.add_child(_empty_label)
 
@@ -163,14 +202,42 @@ func _build_layout() -> void:
 	var act_btns := _W.hbox(col_act, 8)
 	_btn_add_rank.name = "SideTreeAddRank"
 	_btn_add_rank.text = _t("ui.side_tree.n_1_rank")
-	_W.ctl(_btn_add_rank, {"min": Vector2(96, 34), "tip": {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")}})
-	_btn_add_rank.pressed.connect(func(): if _selected_node_id != "": plan_add_rank(_selected_node_id))
+	_W.ctl(
+		_btn_add_rank,
+		{
+			"min": Vector2(96, 34),
+			"tip":
+			{
+				"title": _t("ui.side_tree.plan_1_rank"),
+				"summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")
+			}
+		}
+	)
+	_btn_add_rank.pressed.connect(
+		func():
+			if _selected_node_id != "":
+				plan_add_rank(_selected_node_id)
+	)
 	act_btns.add_child(_btn_add_rank)
 
 	_btn_sub_rank.name = "SideTreeSubRank"
 	_btn_sub_rank.text = _t("ui.side_tree.n_1_planned")
-	_W.ctl(_btn_sub_rank, {"min": Vector2(104, 34), "tip": {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")}})
-	_btn_sub_rank.pressed.connect(func(): if _selected_node_id != "": plan_remove_rank(_selected_node_id))
+	_W.ctl(
+		_btn_sub_rank,
+		{
+			"min": Vector2(104, 34),
+			"tip":
+			{
+				"title": _t("ui.side_tree.remove_planned_rank"),
+				"summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")
+			}
+		}
+	)
+	_btn_sub_rank.pressed.connect(
+		func():
+			if _selected_node_id != "":
+				plan_remove_rank(_selected_node_id)
+	)
 	act_btns.add_child(_btn_sub_rank)
 
 
@@ -180,9 +247,21 @@ func refresh_chrome_locale() -> void:
 	_switcher_sub.text = _t("ui.side_tree.cultivation_techniques_tree_bearing_items")
 	_empty_label.text = _t("ui.side_tree.no_side_trees_unlocked_yet_learn_a_cultivati")
 	_btn_add_rank.text = _t("ui.side_tree.n_1_rank")
-	TooltipLayer.set_tip(_btn_add_rank, {"title": _t("ui.side_tree.plan_1_rank"), "summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")})
+	TooltipLayer.set_tip(
+		_btn_add_rank,
+		{
+			"title": _t("ui.side_tree.plan_1_rank"),
+			"summary": _t("ui.side_tree.queues_one_rank_upgrade_on_the_selected_node")
+		}
+	)
 	_btn_sub_rank.text = _t("ui.side_tree.n_1_planned")
-	TooltipLayer.set_tip(_btn_sub_rank, {"title": _t("ui.side_tree.remove_planned_rank"), "summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")})
+	TooltipLayer.set_tip(
+		_btn_sub_rank,
+		{
+			"title": _t("ui.side_tree.remove_planned_rank"),
+			"summary": _t("ui.side_tree.removes_the_latest_planned_rank_on_this_node")
+		}
+	)
 
 
 ## Refreshes static chrome, switcher, header, inspector, and graph canvas on [signal Loc.locale_changed].
@@ -536,18 +615,60 @@ func _rebuild_switcher() -> void:
 		var td: Dictionary = _trees[i] as Dictionary
 		var tid: String = str(td.get("tree_id", ""))
 		var tname: String = str(td.get("name", tid))
-		var is_sel: bool = (tid == _active_tree_id)
+		var is_sel: bool = tid == _active_tree_id
 		var planned_n: int = _plan.size() if _plan_tree_id == tid else 0
 		var kind_tag: String = str(td.get("badge", "Technique" if str(td.get("kind", "")) == "technique" else "Item"))
-		var pts_tag: String = "%d/%d pts" % [int(td.get("points_spent", 0)), int(td.get("max_points", 0))] + ((" (+%d)" % planned_n) if planned_n > 0 else "")
-		var btn := _W.btn(_switcher_list, "%s\n%s · %s" % [tname, kind_tag, pts_tag], select_tree.bind(tid), "SideTreeBtn_%d" % i, &"", Vector2(0, 56), {
-			"title": tname, "fact": "%s · %s" % [kind_tag, pts_tag], "summary": str(td.get("subtitle", "")),
-		}, false, 14)
+		var pts_tag: String = (
+			"%d/%d pts" % [int(td.get("points_spent", 0)), int(td.get("max_points", 0))]
+			+ ((" (+%d)" % planned_n) if planned_n > 0 else "")
+		)
+		var btn := (
+			_W
+			. btn(
+				_switcher_list,
+				"%s\n%s · %s" % [tname, kind_tag, pts_tag],
+				select_tree.bind(tid),
+				"SideTreeBtn_%d" % i,
+				&"",
+				Vector2(0, 56),
+				{
+					"title": tname,
+					"fact": "%s · %s" % [kind_tag, pts_tag],
+					"summary": str(td.get("subtitle", "")),
+				},
+				false,
+				14
+			)
+		)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_W.ctl(btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "a11y": "%s, %s, %s" % [tname, kind_tag, pts_tag]})
-		var sb := Illustrated.box(Color("#342116") if is_sel else Color("#22150E"), Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 0.0, 3)
-		sb.content_margin_left = 10.0; sb.content_margin_right = 10.0; sb.content_margin_top = 6.0; sb.content_margin_bottom = 6.0
-		_W.apply_btn_styles(btn, sb, Illustrated.box(Color("#3D271A"), Illustrated.BRASS, 2 if is_sel else 1, 8.0, 3), sb, null, false, {"c": Illustrated.BONE, "h": Illustrated.BONE})
+		_W.ctl(
+			btn,
+			{
+				"align": HORIZONTAL_ALIGNMENT_LEFT,
+				"sfh": Control.SIZE_EXPAND_FILL,
+				"a11y": "%s, %s, %s" % [tname, kind_tag, pts_tag]
+			}
+		)
+		var sb := Illustrated.box(
+			Color("#342116") if is_sel else Color("#22150E"),
+			Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM,
+			2 if is_sel else 1,
+			0.0,
+			3
+		)
+		sb.content_margin_left = 10.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 6.0
+		sb.content_margin_bottom = 6.0
+		_W.apply_btn_styles(
+			btn,
+			sb,
+			Illustrated.box(Color("#3D271A"), Illustrated.BRASS, 2 if is_sel else 1, 8.0, 3),
+			sb,
+			null,
+			false,
+			{"c": Illustrated.BONE, "h": Illustrated.BONE}
+		)
 
 
 func _sync_header_and_inspector() -> void:
@@ -566,14 +687,23 @@ func _sync_header_and_inspector() -> void:
 	var pl_n: int = _plan.size() if _plan_tree_id == tid else 0
 	_header_title.text = "%s  —  %s" % [str(td.get("name", "")), str(td.get("template_title", ""))]
 	_header_sub.text = "%s  ·  %s" % [str(td.get("badge", "")), str(td.get("subtitle", ""))]
-	_header_badge.text = "%s  ·  %d/%d pts%s" % [str(ELEMENT_NAMES.get(el, el.capitalize())), int(td.get("points_spent", 0)), int(td.get("max_points", 0)), (" (+%d planned)" % pl_n) if pl_n > 0 else ""]
+	_header_badge.text = (
+		"%s  ·  %d/%d pts%s"
+		% [
+			str(ELEMENT_NAMES.get(el, el.capitalize())),
+			int(td.get("points_spent", 0)),
+			int(td.get("max_points", 0)),
+			(" (+%d planned)" % pl_n) if pl_n > 0 else ""
+		]
+	)
 	_header_badge.add_theme_color_override("font_color", _element_colour(el))
 
 	var inspect_id: String = _hovered_node_id if _hovered_node_id != "" else _selected_node_id
 	var nd: Dictionary = {}
 	for raw_n in Array(td.get("nodes", [])):
 		if str((raw_n as Dictionary).get("id", "")) == inspect_id:
-			nd = raw_n as Dictionary; break
+			nd = raw_n as Dictionary
+			break
 	if nd.is_empty():
 		return
 	var nid: String = str(nd.get("id", ""))
@@ -584,8 +714,18 @@ func _sync_header_and_inspector() -> void:
 	var mr: int = maxi(1, int(nd.get("max_rank", 1)))
 	_insp_title.text = str(nd.get("name", nid))
 	_insp_title.add_theme_color_override("font_color", CLASS_COLOURS.get(k, Illustrated.BONE))
-	var kind_word: String = {"root": _t("ui.side_tree.root"), "minor": _t("ui.side_tree.minor"), "notable": _t("ui.dao_do.notable"), "keystone": _t("ui.dao_do.keystone")}.get(k, k.capitalize())
-	_insp_meta.text = "%s  ·  Rank %d / %d%s" % [kind_word, base_r, mr, ("  (Planned: %d/%d)" % [eff_r, mr]) if pl_r > 0 else ""]
+	var kind_word: String = (
+		{
+			"root": _t("ui.side_tree.root"),
+			"minor": _t("ui.side_tree.minor"),
+			"notable": _t("ui.dao_do.notable"),
+			"keystone": _t("ui.dao_do.keystone")
+		}
+		. get(k, k.capitalize())
+	)
+	_insp_meta.text = (
+		"%s  ·  Rank %d / %d%s" % [kind_word, base_r, mr, ("  (Planned: %d/%d)" % [eff_r, mr]) if pl_r > 0 else ""]
+	)
 	_insp_desc.text = str(nd.get("desc", ""))
 
 	_W.clear(_insp_mods)
@@ -595,19 +735,33 @@ func _sync_header_and_inspector() -> void:
 		_W.wlbl(_insp_mods, "  " + str(line), 15, STAT_COLOUR)
 	var active_lines: Array = Array(nd.get("mod_lines_active", []))
 	if base_r > 0 and not active_lines.is_empty():
-		_W.wlbl(_insp_mods, _t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))}), 14, AFFINITY_COLOUR)
+		_W.wlbl(
+			_insp_mods,
+			_t("ui.side_tree.active_r", {"p0": base_r, "p1": ", ".join(PackedStringArray(active_lines))}),
+			14,
+			AFFINITY_COLOUR
+		)
 
 	var check: Dictionary = _can_plan_node(td, nid)
 	var can_add: bool = not locked and bool(check.get("ok", false))
 	_btn_add_rank.disabled = not can_add
 	_btn_sub_rank.disabled = locked or pl_r <= 0
 	var st_col: Color = ERR_COLOUR
-	if locked: _insp_status.text = _t("ui.side_tree.locked_while_an_event_waits")
-	elif can_add: _insp_status.text = _t("ui.side_tree.click_node_or_press_enter_1_rank_1_shared_pt"); st_col = HINT_COLOUR
-	elif eff_r >= mr: _insp_status.text = _t("ui.side_tree.maximum_rank", {"p0": eff_r, "p1": mr}); st_col = AFFINITY_COLOUR
-	else: _insp_status.text = "✗ " + str(check.get("reason", ""))
+	if locked:
+		_insp_status.text = _t("ui.side_tree.locked_while_an_event_waits")
+	elif can_add:
+		_insp_status.text = _t("ui.side_tree.click_node_or_press_enter_1_rank_1_shared_pt")
+		st_col = HINT_COLOUR
+	elif eff_r >= mr:
+		_insp_status.text = _t("ui.side_tree.maximum_rank", {"p0": eff_r, "p1": mr})
+		st_col = AFFINITY_COLOUR
+	else:
+		_insp_status.text = "✗ " + str(check.get("reason", ""))
 	_insp_status.add_theme_color_override("font_color", st_col)
-	_inspector.accessibility_name = "%s. %s. %s. %s" % [_insp_title.text, _insp_meta.text, ", ".join(PackedStringArray(per_lines)), _insp_status.text]
+	_inspector.accessibility_name = (
+		"%s. %s. %s. %s"
+		% [_insp_title.text, _insp_meta.text, ", ".join(PackedStringArray(per_lines)), _insp_status.text]
+	)
 
 
 func _element_colour(el: String) -> Color:
@@ -646,7 +800,8 @@ func _on_graph_click(node_id: String, right_click: bool) -> void:
 			_graph.queue_redraw()
 
 
-class _SideTreeCanvas extends Control:
+class _SideTreeCanvas:
+	extends Control
 	var _owner_view: SideTreeView = null
 
 	func _init(owner_view: SideTreeView) -> void:
@@ -654,7 +809,9 @@ class _SideTreeCanvas extends Control:
 		clip_contents = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		accessibility_name = _owner_view._t("ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes") if _owner_view != null else ""
+		accessibility_name = (
+			_owner_view._t("ui.side_tree.side_tree_node_graph_arrow_keys_select_nodes") if _owner_view != null else ""
+		)
 
 	func _node_screen_pos(nd: Dictionary) -> Vector2:
 		var is_tight: bool = size.y < 380.0
@@ -755,8 +912,8 @@ class _SideTreeCanvas extends Control:
 			var mr: int = maxi(1, int(nd.get("max_rank", 1)))
 			var pl_r: int = _owner_view._planned_count_for(tid, nid)
 			var can_add: bool = bool(_owner_view._can_plan_node(td, nid).get("ok", false))
-			var is_sel: bool = (nid == _owner_view._selected_node_id)
-			var is_hov: bool = (nid == _owner_view._hovered_node_id)
+			var is_sel: bool = nid == _owner_view._selected_node_id
+			var is_hov: bool = nid == _owner_view._hovered_node_id
 
 			var fill_c: Color = Color("#1B1410")
 			var rim_c: Color = Color("#8E7A5B")
@@ -793,9 +950,19 @@ class _SideTreeCanvas extends Control:
 
 			if font != null:
 				var rtxt: String = "%d/%d" % [eff_r, mr]
-				var rcol: Color = SideTreeView.LINK_PLAN if pl_r > 0 else (Illustrated.BONE if eff_r > 0 else Color("#D6CBB8"))
+				var rcol: Color = (
+					SideTreeView.LINK_PLAN if pl_r > 0 else (Illustrated.BONE if eff_r > 0 else Color("#D6CBB8"))
+				)
 				var rsz: Vector2 = font.get_string_size(rtxt, HORIZONTAL_ALIGNMENT_CENTER, -1, rank_size)
-				draw_string(font, Vector2(sp.x - rsz.x * 0.5, sp.y + rsz.y * 0.30), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, rank_size, rcol)
+				draw_string(
+					font,
+					Vector2(sp.x - rsz.x * 0.5, sp.y + rsz.y * 0.30),
+					rtxt,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					rank_size,
+					rcol
+				)
 
 				var short_lbl: String = SideTreeView._short_name(str(nd.get("name", nid)))
 				var max_lbl_w: float = clampf(size.x * 0.17, 134.0, 220.0)
@@ -812,8 +979,20 @@ class _SideTreeCanvas extends Control:
 					px = minf(size.x - pill_w - 8.0, sp.x + r + 8.0)
 					py = clampf(sp.y - pill_h * 0.5, 4.0, size.y - pill_h - 4.0)
 				draw_rect(Rect2(px, py, pill_w, pill_h), Color(0.06, 0.04, 0.03, 0.90))
-				var name_col: Color = SideTreeView.CLASS_COLOURS.get(k, Illustrated.BONE) if (eff_r > 0 or can_add or is_sel) else Color("#C9B99A")
-				draw_string(font, Vector2(px + 5.0, py + pill_h - 3.5), short_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl_size, name_col)
+				var name_col: Color = (
+					SideTreeView.CLASS_COLOURS.get(k, Illustrated.BONE)
+					if (eff_r > 0 or can_add or is_sel)
+					else Color("#C9B99A")
+				)
+				draw_string(
+					font,
+					Vector2(px + 5.0, py + pill_h - 3.5),
+					short_lbl,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					lbl_size,
+					name_col
+				)
 
 	func _gui_input(event: InputEvent) -> void:
 		if _owner_view == null:

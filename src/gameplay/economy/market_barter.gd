@@ -24,9 +24,14 @@ const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 static func npc_barter_items(gd: GameData, db: WorldDB, npc: Dictionary) -> Dictionary:
 	if gd == null or db == null or npc.is_empty():
 		return {
-			"npc_id": "", "attitude": 0, "band": "neutral",
-			"can_barter_non_unique": false, "can_barter_unique": false,
-			"cash_max": 0, "offered": [], "locked": [],
+			"npc_id": "",
+			"attitude": 0,
+			"band": "neutral",
+			"can_barter_non_unique": false,
+			"can_barter_unique": false,
+			"cash_max": 0,
+			"offered": [],
+			"locked": [],
 		}
 	var npc_id: String = str(npc.get("id", ""))
 	var att: int = int(npc.get("attitude", 0))
@@ -37,24 +42,37 @@ static func npc_barter_items(gd: GameData, db: WorldDB, npc: Dictionary) -> Dict
 	var locked: Array = []
 	for it in db.items_of(npc_id):
 		var iid: String = str(it.get("id", ""))
-		if _is_destroyed(it) or equipped.has(iid) \
-				or bool(it.get("bound", false)) or bool(it.get("reserved", false)) or bool(it.get("consigned", false)) \
-				or Market.is_npc_trade_banned(it) \
-				or (bool(it.get("is_phu_bao", false)) and int(it.get("charges", 0)) <= 0) \
-				or (str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0) \
-				or not _MarketAppraisal.is_non_fungible(gd, it):
+		if (
+			_is_destroyed(it)
+			or equipped.has(iid)
+			or bool(it.get("bound", false))
+			or bool(it.get("reserved", false))
+			or bool(it.get("consigned", false))
+			or Market.is_npc_trade_banned(it)
+			or (bool(it.get("is_phu_bao", false)) and int(it.get("charges", 0)) <= 0)
+			or (str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0)
+			or not _MarketAppraisal.is_non_fungible(gd, it)
+		):
 			continue
 		var is_named_or_uniq: bool = _is_named_or_unique(gd, it)
 		var ask_info: Dictionary = _MarketEval.npc_surplus_ask(gd, it)
 		var entry := {
-			"id": iid, "name": str(it.get("name", iid)), "kind": str(it.get("kind", "")),
-			"rarity": ItemRarity.of(gd, it), "qty": maxi(1, int(it.get("qty", 1))),
+			"id": iid,
+			"name": str(it.get("name", iid)),
+			"kind": str(it.get("kind", "")),
+			"rarity": ItemRarity.of(gd, it),
+			"qty": maxi(1, int(it.get("qty", 1))),
 			"will_split": int(it.get("qty", 1)) > 1,
-			"v_appraised": int(ask_info.v_appraised), "v_ask": int(ask_info.v_ask),
-			"ask_mult": float(ask_info.ask_mult), "ask_breakdown": (ask_info.breakdown as Dictionary).duplicate(true),
-			"is_unique": _is_unique(gd, it), "is_named": str(it.get("named", "")) != "",
-			"is_named_or_unique": is_named_or_uniq, "market_bought_note": str(it.get("kind", "")) == "cong_phap",
-			"weight_unit": Market.item_weight_unit(gd, it), "item": it.duplicate(true),
+			"v_appraised": int(ask_info.v_appraised),
+			"v_ask": int(ask_info.v_ask),
+			"ask_mult": float(ask_info.ask_mult),
+			"ask_breakdown": (ask_info.breakdown as Dictionary).duplicate(true),
+			"is_unique": _is_unique(gd, it),
+			"is_named": str(it.get("named", "")) != "",
+			"is_named_or_unique": is_named_or_uniq,
+			"market_bought_note": str(it.get("kind", "")) == "cong_phap",
+			"weight_unit": Market.item_weight_unit(gd, it),
+			"item": it.duplicate(true),
 		}
 		var need_att: int = friendly_min if is_named_or_uniq else warm_min
 		if att >= need_att:
@@ -64,10 +82,16 @@ static func npc_barter_items(gd: GameData, db: WorldDB, npc: Dictionary) -> Dict
 			entry["att_needed"] = need_att
 			locked.append(entry)
 	return {
-		"npc_id": npc_id, "attitude": att, "band": InteractionRules.attitude_band(gd, att),
-		"warm_min": warm_min, "friendly_min": friendly_min,
-		"can_barter_non_unique": att >= warm_min, "can_barter_unique": att >= friendly_min,
-		"cash_max": _MarketEval.npc_cash_max(gd, db, npc), "offered": offered, "locked": locked,
+		"npc_id": npc_id,
+		"attitude": att,
+		"band": InteractionRules.attitude_band(gd, att),
+		"warm_min": warm_min,
+		"friendly_min": friendly_min,
+		"can_barter_non_unique": att >= warm_min,
+		"can_barter_unique": att >= friendly_min,
+		"cash_max": _MarketEval.npc_cash_max(gd, db, npc),
+		"offered": offered,
+		"locked": locked,
 	}
 
 
@@ -77,14 +101,27 @@ static func npc_barter_items(gd: GameData, db: WorldDB, npc: Dictionary) -> Dict
 ## Optional [param item_cache] (stored strictly inside non-serialized `GameSession._read_cache`)
 ## memoizes per-item `MarketEval.evaluate_item` outputs keyed by `cache_prefix + "|" + item_id`.
 static func appraise_barter(
-	gd: GameData, db: WorldDB, player: Character, npc_id: String,
-	player_ids: Array, npc_ids: Array, s_abs: int, game_seed: int,
-	builds: BuildGenerator = null, item_cache: Dictionary = {}, cache_prefix: String = ""
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	npc_id: String,
+	player_ids: Array,
+	npc_ids: Array,
+	s_abs: int,
+	game_seed: int,
+	builds: BuildGenerator = null,
+	item_cache: Dictionary = {},
+	cache_prefix: String = ""
 ) -> Dictionary:
 	if gd == null or db == null or player == null or npc_id == "":
 		return _appraisal_base(false, "invalid_args", "Missing session or NPC for Barter appraisal.")
 	var npc: Dictionary = db.peek_record("people", npc_id)
-	if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
+	if (
+		npc.is_empty()
+		or not bool(npc.get("alive", false))
+		or bool(npc.get("is_player", false))
+		or bool(npc.get("is_beast", false))
+	):
 		return _appraisal_base(false, "invalid_npc", "No living cultivator %s available for Barter." % npc_id)
 	var npc_name: String = str(npc.get("name", npc_id))
 	if str(npc.get("location_id", "")) != player.location_id:
@@ -97,10 +134,20 @@ static func appraise_barter(
 	var build_sig: String = _MarketEval.npc_build_sig(gd, db, npc)
 	var boot_cap_frac: float = float(_MarketAppraisal.config(gd).get("barter_boot_cap_frac", 0.30))
 	if att < warm_min:
-		return _appraisal_base(false, "attitude_too_low", "%s requires at least Warm attitude (%d) for Tier-2 Barter." % [npc_name, warm_min], {
-			"npc_id": npc_id, "npc_name": npc_name, "attitude": att, "band": band,
-			"npc_build_sig": build_sig, "cash_max": cash_max, "player_boot_max": maxi(0, player.linh_thach),
-		})
+		return _appraisal_base(
+			false,
+			"attitude_too_low",
+			"%s requires at least Warm attitude (%d) for Tier-2 Barter." % [npc_name, warm_min],
+			{
+				"npc_id": npc_id,
+				"npc_name": npc_name,
+				"attitude": att,
+				"band": band,
+				"npc_build_sig": build_sig,
+				"cash_max": cash_max,
+				"player_boot_max": maxi(0, player.linh_thach),
+			}
+		)
 
 	var mkt := Market.new(gd, db, ItemFactory.new(gd))
 	var equipped_npc: Array = Array(npc.get("equipped", []))
@@ -117,7 +164,9 @@ static func appraise_barter(
 	var max_fight_ms: float = 0.0
 	var set_invalid := func(rsn: String, msg: String) -> void:
 		if bool(vstate["valid"]):
-			vstate["valid"] = false; vstate["reason"] = rsn; vstate["message"] = msg
+			vstate["valid"] = false
+			vstate["reason"] = rsn
+			vstate["message"] = msg
 
 	for pid_v in player_ids:
 		var pid: String = str(pid_v)
@@ -131,13 +180,21 @@ static func appraise_barter(
 			continue
 		var item: Dictionary = vchk.item as Dictionary
 		if _is_destroyed(item):
-			set_invalid.call("not_owned", "That item is no longer available."); continue
+			set_invalid.call("not_owned", "That item is no longer available.")
+			continue
 		if Market.is_npc_trade_banned(item):
-			set_invalid.call("npc_trade_banned", "That item cannot be bartered."); continue
+			set_invalid.call("npc_trade_banned", "That item cannot be bartered.")
+			continue
 		if mkt.is_forbidden_manual_here(item, player.location_id):
-			set_invalid.call("forbidden_sect_manual", "Forbidden sect manual — cannot be bartered inside owner territory."); continue
+			set_invalid.call(
+				"forbidden_sect_manual", "Forbidden sect manual — cannot be bartered inside owner territory."
+			)
+			continue
 		if not _MarketAppraisal.is_non_fungible(gd, item):
-			set_invalid.call("not_tier2", "%s is a Tier-1 item; use Spare Goods trade instead." % str(item.get("name", pid))); continue
+			set_invalid.call(
+				"not_tier2", "%s is a Tier-1 item; use Spare Goods trade instead." % str(item.get("name", pid))
+			)
+			continue
 		var ev: Dictionary
 		var ckey: String = "%s|%s" % [cache_prefix, pid] if cache_prefix != "" else ""
 		if ckey != "" and item_cache.has(ckey):
@@ -152,9 +209,13 @@ static func appraise_barter(
 				mirror_fights_run += int((m_info as Dictionary).get("n_mirror", 0))
 				max_fight_ms = maxf(max_fight_ms, float((m_info as Dictionary).get("max_fight_ms", 0.0)))
 		var is_nat: bool = bool(vchk.get("is_natal", false))
-		var is_forb_out: bool = str(item.get("sect_owner_id", "")) != "" and not mkt.is_forbidden_manual_here(item, player.location_id)
-		if is_nat and not warnings.has("natal_treasure"): warnings.append("natal_treasure")
-		if is_forb_out and not warnings.has("forbidden_leak"): warnings.append("forbidden_leak")
+		var is_forb_out: bool = (
+			str(item.get("sect_owner_id", "")) != "" and not mkt.is_forbidden_manual_here(item, player.location_id)
+		)
+		if is_nat and not warnings.has("natal_treasure"):
+			warnings.append("natal_treasure")
+		if is_forb_out and not warnings.has("forbidden_leak"):
+			warnings.append("forbidden_leak")
 		ev["will_split"] = int(item.get("qty", 1)) > 1
 		ev["is_natal"] = is_nat
 		ev["natal_seasons"] = int(vchk.get("natal_seasons", 0))
@@ -166,52 +227,98 @@ static func appraise_barter(
 	for nid_v in npc_ids:
 		var nid: String = str(nid_v)
 		if nid == "" or n_seen.has(nid):
-			set_invalid.call("duplicate_item", "Duplicate NPC item id %s." % nid); continue
+			set_invalid.call("duplicate_item", "Duplicate NPC item id %s." % nid)
+			continue
 		n_seen[nid] = true
 		var n_item: Dictionary = db.get_record("items", nid)
 		if n_item.is_empty() or _is_destroyed(n_item) or str(n_item.get("owner_id", "")) != npc_id:
-			set_invalid.call("npc_item_unavailable", "%s does not hold %s." % [npc_name, nid]); continue
+			set_invalid.call("npc_item_unavailable", "%s does not hold %s." % [npc_name, nid])
+			continue
 		if equipped_npc.has(nid):
-			set_invalid.call("npc_equipped_item", "%s will not trade equipped gear (#30 Rule 9)." % npc_name); continue
-		if bool(n_item.get("bound", false)) or bool(n_item.get("reserved", false)) or bool(n_item.get("consigned", false)):
-			set_invalid.call("npc_item_unavailable", "%s cannot trade %s." % [npc_name, str(n_item.get("name", nid))]); continue
+			set_invalid.call("npc_equipped_item", "%s will not trade equipped gear (#30 Rule 9)." % npc_name)
+			continue
+		if (
+			bool(n_item.get("bound", false))
+			or bool(n_item.get("reserved", false))
+			or bool(n_item.get("consigned", false))
+		):
+			set_invalid.call("npc_item_unavailable", "%s cannot trade %s." % [npc_name, str(n_item.get("name", nid))])
+			continue
 		if Market.is_npc_trade_banned(n_item):
-			set_invalid.call("npc_trade_banned", "That item cannot be bartered."); continue
+			set_invalid.call("npc_trade_banned", "That item cannot be bartered.")
+			continue
 		if bool(n_item.get("is_phu_bao", false)) and int(n_item.get("charges", 0)) <= 0:
-			set_invalid.call("spent_phu_bao", "Spent Phù Bảo cannot be bartered."); continue
+			set_invalid.call("spent_phu_bao", "Spent Phù Bảo cannot be bartered.")
+			continue
 		if not _MarketAppraisal.is_non_fungible(gd, n_item):
-			set_invalid.call("not_tier2", "%s is a Tier-1 item; use Spare Goods trade instead." % str(n_item.get("name", nid))); continue
+			set_invalid.call(
+				"not_tier2", "%s is a Tier-1 item; use Spare Goods trade instead." % str(n_item.get("name", nid))
+			)
+			continue
 		var is_named_or_uniq: bool = _is_named_or_unique(gd, n_item)
 		if is_named_or_uniq and att < friendly_min:
-			set_invalid.call("attitude_too_low", "%s requires Friendly attitude (%d) to barter named or unique treasures." % [npc_name, friendly_min]); continue
+			set_invalid.call(
+				"attitude_too_low",
+				"%s requires Friendly attitude (%d) to barter named or unique treasures." % [npc_name, friendly_min]
+			)
+			continue
 		var ask_info: Dictionary = _MarketEval.npc_surplus_ask(gd, n_item)
 		v_npc_ask_total += int(ask_info.v_ask)
-		n_rows.append({
-			"item_id": nid, "item_name": str(n_item.get("name", nid)), "kind": str(n_item.get("kind", "")),
-			"v_appraised": int(ask_info.v_appraised), "v_ask": int(ask_info.v_ask),
-			"ask_mult": float(ask_info.ask_mult), "breakdown": (ask_info.breakdown as Dictionary).duplicate(true),
-			"is_unique": _is_unique(gd, n_item), "is_named": str(n_item.get("named", "")) != "",
-			"is_named_or_unique": is_named_or_uniq, "will_split": int(n_item.get("qty", 1)) > 1,
-			"market_bought_note": str(n_item.get("kind", "")) == "cong_phap",
-			"weight_unit": Market.item_weight_unit(gd, n_item),
-		})
+		(
+			n_rows
+			. append(
+				{
+					"item_id": nid,
+					"item_name": str(n_item.get("name", nid)),
+					"kind": str(n_item.get("kind", "")),
+					"v_appraised": int(ask_info.v_appraised),
+					"v_ask": int(ask_info.v_ask),
+					"ask_mult": float(ask_info.ask_mult),
+					"breakdown": (ask_info.breakdown as Dictionary).duplicate(true),
+					"is_unique": _is_unique(gd, n_item),
+					"is_named": str(n_item.get("named", "")) != "",
+					"is_named_or_unique": is_named_or_uniq,
+					"will_split": int(n_item.get("qty", 1)) > 1,
+					"market_bought_note": str(n_item.get("kind", "")) == "cong_phap",
+					"weight_unit": Market.item_weight_unit(gd, n_item),
+				}
+			)
+		)
 
 	if p_rows.is_empty() and n_rows.is_empty() and bool(vstate["valid"]):
 		set_invalid.call("empty_barter", "Select at least one Tier-2 item to barter.")
 	var valid: bool = bool(vstate["valid"])
 	var boot_share_cap: int = int(floor(boot_cap_frac * float(v_npc_received)))
 	var cargo_check: Dictionary = _check_post_barter_cargo(gd, db, player.id, player_ids, npc_ids)
-	return _appraisal_base(valid, str(vstate["reason"]), str(vstate["message"]), {
-		"npc_id": npc_id, "npc_name": npc_name, "attitude": att, "band": band, "npc_build_sig": build_sig,
-		"cash_max": cash_max, "v_npc_received": v_npc_received, "v_npc_ask_total": v_npc_ask_total,
-		"npc_boot_share_cap": boot_share_cap, "npc_boot_max": mini(cash_max, boot_share_cap),
-		"player_boot_max": maxi(0, player.linh_thach), "balance_delta": v_npc_received - v_npc_ask_total,
-		"will_accept_no_boot": valid and (v_npc_received >= v_npc_ask_total),
-		"cargo_ok": bool(cargo_check.ok), "post_cargo_weight": int(cargo_check.post_weight),
-		"post_cargo_capacity": int(cargo_check.post_capacity), "player_items": p_rows, "npc_items": n_rows,
-		"warnings": warnings, "cache_hits": cache_hits, "mirror_fights_run": mirror_fights_run,
-		"max_fight_ms": max_fight_ms,
-	})
+	return _appraisal_base(
+		valid,
+		str(vstate["reason"]),
+		str(vstate["message"]),
+		{
+			"npc_id": npc_id,
+			"npc_name": npc_name,
+			"attitude": att,
+			"band": band,
+			"npc_build_sig": build_sig,
+			"cash_max": cash_max,
+			"v_npc_received": v_npc_received,
+			"v_npc_ask_total": v_npc_ask_total,
+			"npc_boot_share_cap": boot_share_cap,
+			"npc_boot_max": mini(cash_max, boot_share_cap),
+			"player_boot_max": maxi(0, player.linh_thach),
+			"balance_delta": v_npc_received - v_npc_ask_total,
+			"will_accept_no_boot": valid and (v_npc_received >= v_npc_ask_total),
+			"cargo_ok": bool(cargo_check.ok),
+			"post_cargo_weight": int(cargo_check.post_weight),
+			"post_cargo_capacity": int(cargo_check.post_capacity),
+			"player_items": p_rows,
+			"npc_items": n_rows,
+			"warnings": warnings,
+			"cache_hits": cache_hits,
+			"mirror_fights_run": mirror_fights_run,
+			"max_fight_ms": max_fight_ms,
+		}
+	)
 
 
 ## Atomically validates and commits a Tier-2 Direct NPC Barter exchange with bidirectional boot
@@ -222,9 +329,19 @@ static func appraise_barter(
 ## `AC-TG-45` cargo cap, `origin_market` preservation, `market_bought: true` on received `cong_phap`,
 ## NPC auto-equip iff `g_eval > 0.0 and fit_raw >= 0.0`, Natal bond clear, and F16 leak arming.
 static func commit_barter(
-	gd: GameData, db: WorldDB, player: Character, npc_id: String,
-	player_ids: Array, npc_ids: Array, boot_dir: String, boot_amt: int,
-	year: int, season: int, game_seed: int, confirmed: Variant = true, builds: BuildGenerator = null
+	gd: GameData,
+	db: WorldDB,
+	player: Character,
+	npc_id: String,
+	player_ids: Array,
+	npc_ids: Array,
+	boot_dir: String,
+	boot_amt: int,
+	year: int,
+	season: int,
+	game_seed: int,
+	confirmed: Variant = true,
+	builds: BuildGenerator = null
 ) -> Dictionary:
 	if boot_amt < 0:
 		return _fail_commit("invalid_boot", "Boot amount cannot be negative.")
@@ -240,42 +357,90 @@ static func commit_barter(
 			return _fail_commit("invalid_boot_dir", "Specify boot direction 'player_to_npc' or 'npc_to_player'.")
 
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4))) if gd != null else 4
-	var ap: Dictionary = appraise_barter(gd, db, player, npc_id, player_ids, npc_ids, year * spy + season, game_seed, builds)
+	var ap: Dictionary = appraise_barter(
+		gd, db, player, npc_id, player_ids, npc_ids, year * spy + season, game_seed, builds
+	)
 	if not bool(ap.get("valid", false)):
-		return _fail_commit(str(ap.get("reason", "invalid_barter")), str(ap.get("message", "Barter proposal is not valid.")), ap, {"code": str(ap.get("code", ap.get("reason", "invalid_barter")))})
+		return _fail_commit(
+			str(ap.get("reason", "invalid_barter")),
+			str(ap.get("message", "Barter proposal is not valid.")),
+			ap,
+			{"code": str(ap.get("code", ap.get("reason", "invalid_barter")))}
+		)
 	if player_boot > player.linh_thach:
-		return _fail_commit("insufficient_stones", "You offered %d linh thạch boot but only have %d." % [player_boot, player.linh_thach], ap)
+		return _fail_commit(
+			"insufficient_stones",
+			"You offered %d linh thạch boot but only have %d." % [player_boot, player.linh_thach],
+			ap
+		)
 	var boot_share_cap: int = int(ap.get("npc_boot_share_cap", 0))
 	var cash_max: int = int(ap.get("cash_max", 0))
 	if npc_boot > boot_share_cap:
-		return _fail_commit("npc_boot_exceeds_cap", "NPC cash boot (%d) exceeds 30%% cap (%d) of received valuation." % [npc_boot, boot_share_cap], ap)
+		return _fail_commit(
+			"npc_boot_exceeds_cap",
+			"NPC cash boot (%d) exceeds 30%% cap (%d) of received valuation." % [npc_boot, boot_share_cap],
+			ap
+		)
 	if npc_boot > cash_max:
-		return _fail_commit("npc_insufficient_stones", "%s only has %d disposable linh thạch available for boot." % [str(ap.npc_name), cash_max], ap)
+		return _fail_commit(
+			"npc_insufficient_stones",
+			"%s only has %d disposable linh thạch available for boot." % [str(ap.npc_name), cash_max],
+			ap
+		)
 	var v_recv: int = int(ap.get("v_npc_received", 0))
 	var v_ask: int = int(ap.get("v_npc_ask_total", 0))
 	if v_recv + player_boot < v_ask + npc_boot:
 		var shortfall: int = (v_ask + npc_boot) - (v_recv + player_boot)
-		return _fail_commit("insufficient_offer", "%s refuses: offer is short by %d linh thạch." % [str(ap.npc_name), shortfall], ap, {"shortfall": shortfall})
+		return _fail_commit(
+			"insufficient_offer",
+			"%s refuses: offer is short by %d linh thạch." % [str(ap.npc_name), shortfall],
+			ap,
+			{"shortfall": shortfall}
+		)
 	if not bool(ap.get("cargo_ok", true)):
-		return _fail_commit("cargo_full", "Not enough carry capacity for the bartered items.", ap, {
-			"post_cargo_weight": int(ap.get("post_cargo_weight", 0)),
-			"post_cargo_capacity": int(ap.get("post_cargo_capacity", 0)),
-		})
+		return _fail_commit(
+			"cargo_full",
+			"Not enough carry capacity for the bartered items.",
+			ap,
+			{
+				"post_cargo_weight": int(ap.get("post_cargo_weight", 0)),
+				"post_cargo_capacity": int(ap.get("post_cargo_capacity", 0)),
+			}
+		)
 	var warnings: Array = Array(ap.get("warnings", []))
 	if not warnings.is_empty():
 		var missing: Array[String] = _missing_confirmations(warnings, confirmed)
 		if not missing.is_empty():
-			return _fail_commit(missing[0], "Confirm Tier-2 Barter warnings (%s)." % ", ".join(missing), ap, {
-				"needs_confirm": true, "warnings": warnings.duplicate(), "missing_confirmations": missing,
-			})
+			return _fail_commit(
+				missing[0],
+				"Confirm Tier-2 Barter warnings (%s)." % ", ".join(missing),
+				ap,
+				{
+					"needs_confirm": true,
+					"warnings": warnings.duplicate(),
+					"missing_confirmations": missing,
+				}
+			)
 
 	var npc: Dictionary = db.get_record("people", npc_id)
 	var mkt := Market.new(gd, db, ItemFactory.new(gd))
 	if player_boot > 0:
-		if int(MoneyLedger.new(db, player).transfer(MoneyLedger.PLAYER, "npc:" + npc_id, float(player_boot), "npc_barter")) < player_boot:
+		if (
+			int(
+				MoneyLedger.new(db, player).transfer(
+					MoneyLedger.PLAYER, "npc:" + npc_id, float(player_boot), "npc_barter"
+				)
+			)
+			< player_boot
+		):
 			return _fail_commit("insufficient_stones", "Could not settle player boot.")
 	elif npc_boot > 0:
-		if int(MoneyLedger.new(db, player).transfer("npc:" + npc_id, MoneyLedger.PLAYER, float(npc_boot), "npc_barter")) < npc_boot:
+		if (
+			int(
+				MoneyLedger.new(db, player).transfer("npc:" + npc_id, MoneyLedger.PLAYER, float(npc_boot), "npc_barter")
+			)
+			< npc_boot
+		):
 			return _fail_commit("npc_insufficient_stones", "Could not settle NPC boot.")
 
 	var given_ids: Array[String] = []
@@ -296,28 +461,51 @@ static func commit_barter(
 		if str(unit_it.get("kind", "")) == "talisman":
 			sync_events.append_array(Array(Talismans.sync_slotted_loadout(db, player, [unit_id]).get("events", [])))
 		if bool(pe.get("is_forbidden_outside", false)):
-			var lid: String = _MarketPavilion.arm_manual_leak(gd, db, str(unit_it.get("sect_owner_id", "")), player.id, npc_id, player.location_id, unit_id, str(unit_it.get("name", unit_id)), year, season, "barter")
+			var lid: String = _MarketPavilion.arm_manual_leak(
+				gd,
+				db,
+				str(unit_it.get("sect_owner_id", "")),
+				player.id,
+				npc_id,
+				player.location_id,
+				unit_id,
+				str(unit_it.get("name", unit_id)),
+				year,
+				season,
+				"barter"
+			)
 			if lid != "":
 				leak_ids.append(lid)
-		if str(unit_it.get("kind", "")) == "artifact" and float(pe.get("g_eval", 0.0)) > 0.0 and float(pe.get("fit_raw", -1.0)) >= 0.0:
+		if (
+			str(unit_it.get("kind", "")) == "artifact"
+			and float(pe.get("g_eval", 0.0)) > 0.0
+			and float(pe.get("fit_raw", -1.0)) >= 0.0
+		):
 			var disp_id: String = str(pe.get("displaced_id", ""))
 			var planned_slot: String = str(pe.get("target_slot", ""))
 			var sim_npc: Character = Character.from_dict(npc)
 			if disp_id != "" and sim_npc.equipped.has(disp_id):
-				sim_npc.equipped.erase(disp_id); sim_npc.equip_slots.erase(disp_id)
-			var sim_sh: StatSheet = StatSheet.build_combat(sim_npc, gd, db, builds.dao_do_tree() if builds != null else null)
-			var resolved_slot: String = EquipSlots.slot_for(sim_npc, gd, db, sim_sh, unit_it, planned_slot, true) if planned_slot != "" else ""
+				sim_npc.equipped.erase(disp_id)
+				sim_npc.equip_slots.erase(disp_id)
+			var sim_sh: StatSheet = StatSheet.build_combat(
+				sim_npc, gd, db, builds.dao_do_tree() if builds != null else null
+			)
+			var resolved_slot: String = (
+				EquipSlots.slot_for(sim_npc, gd, db, sim_sh, unit_it, planned_slot, true) if planned_slot != "" else ""
+			)
 			if resolved_slot == "":
 				resolved_slot = EquipSlots.slot_for(sim_npc, gd, db, sim_sh, unit_it, "", true)
 			if resolved_slot != "":
 				var eq: Array = Array(npc.get("equipped", [])).duplicate()
 				var eslots: Dictionary = Dictionary(npc.get("equip_slots", {})).duplicate()
 				if disp_id != "" and eq.has(disp_id):
-					eq.erase(disp_id); eslots.erase(disp_id)
+					eq.erase(disp_id)
+					eslots.erase(disp_id)
 				if not eq.has(unit_id):
 					eq.append(unit_id)
 				eslots[unit_id] = resolved_slot
-				npc["equipped"] = eq; npc["equip_slots"] = eslots
+				npc["equipped"] = eq
+				npc["equip_slots"] = eslots
 				db.put("people", npc)
 				npc_equipped_ids.append(unit_id)
 
@@ -336,25 +524,57 @@ static func commit_barter(
 			received_ids.append(unit_nid)
 
 	return {
-		"ok": true, "reason": "", "code": "", "npc_id": npc_id, "npc_name": str(npc.get("name", npc_id)),
-		"given_ids": given_ids, "received_ids": received_ids, "npc_equipped_ids": npc_equipped_ids,
-		"player_boot": player_boot, "npc_boot": npc_boot, "v_npc_received": v_recv, "v_npc_ask_total": v_ask,
-		"leak_ids": leak_ids, "leak_armed": not leak_ids.is_empty(), "sync_events": sync_events,
+		"ok": true,
+		"reason": "",
+		"code": "",
+		"npc_id": npc_id,
+		"npc_name": str(npc.get("name", npc_id)),
+		"given_ids": given_ids,
+		"received_ids": received_ids,
+		"npc_equipped_ids": npc_equipped_ids,
+		"player_boot": player_boot,
+		"npc_boot": npc_boot,
+		"v_npc_received": v_recv,
+		"v_npc_ask_total": v_ask,
+		"leak_ids": leak_ids,
+		"leak_armed": not leak_ids.is_empty(),
+		"sync_events": sync_events,
 		"message": "Completed Tier-2 Barter with %s." % str(npc.get("name", npc_id)),
 	}
 
 
 # --- Internal Helpers -------------------------------------------------------------
 
+
 static func _appraisal_base(valid: bool, rsn: String, msg: String, extra: Dictionary = {}) -> Dictionary:
 	var out := {
-		"ok": true, "valid": valid, "reason": rsn, "code": rsn, "message": msg,
-		"npc_id": "", "npc_name": "", "attitude": 0, "band": "neutral", "npc_build_sig": "",
-		"cash_max": 0, "v_npc_received": 0, "v_npc_ask_total": 0, "npc_boot_share_cap": 0,
-		"npc_boot_max": 0, "player_boot_max": 0, "balance_delta": 0, "will_accept_no_boot": false,
-		"cargo_ok": false, "post_cargo_weight": 0, "post_cargo_capacity": 0,
-		"player_items": [], "npc_items": [], "warnings": [],
-		"cache_hits": 0, "mirror_fights_run": 0, "max_fight_ms": 0.0,
+		"ok": true,
+		"valid": valid,
+		"reason": rsn,
+		"code": rsn,
+		"message": msg,
+		"npc_id": "",
+		"npc_name": "",
+		"attitude": 0,
+		"band": "neutral",
+		"npc_build_sig": "",
+		"cash_max": 0,
+		"v_npc_received": 0,
+		"v_npc_ask_total": 0,
+		"npc_boot_share_cap": 0,
+		"npc_boot_max": 0,
+		"player_boot_max": 0,
+		"balance_delta": 0,
+		"will_accept_no_boot": false,
+		"cargo_ok": false,
+		"post_cargo_weight": 0,
+		"post_cargo_capacity": 0,
+		"player_items": [],
+		"npc_items": [],
+		"warnings": [],
+		"cache_hits": 0,
+		"mirror_fights_run": 0,
+		"max_fight_ms": 0.0,
 	}
 	for k in extra:
 		out[k] = extra[k]
@@ -396,7 +616,13 @@ static func _is_unique(gd: GameData, item: Dictionary) -> bool:
 	if tpl.is_empty():
 		return false
 	var named_cfg: Dictionary = gd.artifacts_file().get("named", {})
-	return bool(tpl.get("unique", false)) or int(tpl.get("grade", 0)) + int(named_cfg.get("rarity_offset", 1)) >= int(named_cfg.get("unique_rarity_min", 5))
+	return (
+		bool(tpl.get("unique", false))
+		or (
+			int(tpl.get("grade", 0)) + int(named_cfg.get("rarity_offset", 1))
+			>= int(named_cfg.get("unique_rarity_min", 5))
+		)
+	)
 
 
 static func _is_named_or_unique(gd: GameData, item: Dictionary) -> bool:
@@ -408,7 +634,9 @@ static func _storage_cap(item: Dictionary, caps_by_r: Array) -> int:
 	return int(item.get("capacity", int(caps_by_r[r - 1]) if not caps_by_r.is_empty() else 150))
 
 
-static func _check_post_barter_cargo(gd: GameData, db: WorldDB, player_id: String, player_ids: Array, npc_ids: Array) -> Dictionary:
+static func _check_post_barter_cargo(
+	gd: GameData, db: WorldDB, player_id: String, player_ids: Array, npc_ids: Array
+) -> Dictionary:
 	var out_set: Dictionary = {}
 	var out_w: int = 0
 	for pid_v in player_ids:
@@ -432,7 +660,10 @@ static func _check_post_barter_cargo(gd: GameData, db: WorldDB, player_id: Strin
 	var post_w: int = maxi(0, Market.cargo_weight(gd, db, player_id) - out_w + in_w)
 	var post_cap: int = maxi(base_cap, in_storage_cap)
 	for own in db.items_of(player_id):
-		if str(own.get("kind", "")) == "storage" and not (out_set.has(str(own.get("id", ""))) and int(own.get("qty", 1)) <= 1):
+		if (
+			str(own.get("kind", "")) == "storage"
+			and not (out_set.has(str(own.get("id", ""))) and int(own.get("qty", 1)) <= 1)
+		):
 			post_cap = maxi(post_cap, _storage_cap(own, caps_by_r))
 	return {"ok": (in_w <= 0) or (post_w <= post_cap), "post_weight": post_w, "post_capacity": post_cap}
 
@@ -450,8 +681,10 @@ static func _missing_confirmations(warnings: Array, confirmed: Variant) -> Array
 			return missing
 		for w_v in warnings:
 			var w: String = str(w_v)
-			if (w == "natal_treasure" and bool(cd.get("confirm_natal", false))) \
-					or (w == "forbidden_leak" and bool(cd.get("confirm_forbidden_leak", false))):
+			if (
+				(w == "natal_treasure" and bool(cd.get("confirm_natal", false)))
+				or (w == "forbidden_leak" and bool(cd.get("confirm_forbidden_leak", false)))
+			):
 				continue
 			missing.append(w)
 	return missing

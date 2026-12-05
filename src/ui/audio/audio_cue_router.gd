@@ -84,7 +84,9 @@ func _play_cue(is_sfx: bool, cue_id: String) -> bool:
 	if files.is_empty():
 		return false
 	var meta: Dictionary = _catalog.sfx_cue_meta(cue_id) if is_sfx else _catalog.ui_cue_meta(cue_id)
-	return _play_from_pool(_sfx_pool if is_sfx else _ui_pool, is_sfx, ("sfx:" if is_sfx else "ui:") + cue_id, files, meta)
+	return _play_from_pool(
+		_sfx_pool if is_sfx else _ui_pool, is_sfx, ("sfx:" if is_sfx else "ui:") + cue_id, files, meta
+	)
 
 
 ## Crossfades the A/B `&"Ambience"` players to [param pool_id] (or fades out if empty / no files).
@@ -113,7 +115,9 @@ func set_ambience(pool_id: String) -> bool:
 	var old_player: AudioStreamPlayer = _ambience_players[old_slot]
 	var new_player: AudioStreamPlayer = _ambience_players[new_slot]
 	new_player.stream = stream
-	var fade_sec: float = maxf(0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC)))
+	var fade_sec: float = maxf(
+		0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC))
+	)
 	_kill_ambience_tween()
 	if not is_inside_tree() or fade_sec <= 0.0:
 		old_player.stop()
@@ -151,27 +155,60 @@ func on_session_events(events: Array) -> Array[String]:
 
 
 const _OK_ACTION_CUES: Dictionary = {
-	"end_season": "turn_settle", "advance_season": "turn_settle", "end_turn": "turn_settle",
-	"refine": "craft_forge", "custom_forge": "craft_forge", "named_forge": "craft_forge",
-	"tier_raise": "craft_forge", "commission_tier_raise": "craft_forge", "temper_affixes": "craft_forge",
-	"elevate_grade": "craft_forge", "attune_natal": "craft_forge",
-	"craft_pill": "craft_pill", "brew": "craft_pill", "brew_pill": "craft_pill", "alchemy": "craft_pill",
-	"craft_talisman": "craft_talisman", "draw_talisman": "craft_talisman", "seal_phu_bao": "craft_talisman", "inscribe_talisman": "craft_talisman",
-	"auction": "auction_bid", "auction_bid": "auction_bid",
-	"tame": "beast_tame", "beast_tame": "beast_tame", "hatch": "beast_tame", "hatch_egg": "beast_tame",
-	"advance_beast": "beast_tame", "evolve_swarm": "beast_tame",
+	"end_season": "turn_settle",
+	"advance_season": "turn_settle",
+	"end_turn": "turn_settle",
+	"refine": "craft_forge",
+	"custom_forge": "craft_forge",
+	"named_forge": "craft_forge",
+	"tier_raise": "craft_forge",
+	"commission_tier_raise": "craft_forge",
+	"temper_affixes": "craft_forge",
+	"elevate_grade": "craft_forge",
+	"attune_natal": "craft_forge",
+	"craft_pill": "craft_pill",
+	"brew": "craft_pill",
+	"brew_pill": "craft_pill",
+	"alchemy": "craft_pill",
+	"craft_talisman": "craft_talisman",
+	"draw_talisman": "craft_talisman",
+	"seal_phu_bao": "craft_talisman",
+	"inscribe_talisman": "craft_talisman",
+	"auction": "auction_bid",
+	"auction_bid": "auction_bid",
+	"tame": "beast_tame",
+	"beast_tame": "beast_tame",
+	"hatch": "beast_tame",
+	"hatch_egg": "beast_tame",
+	"advance_beast": "beast_tame",
+	"evolve_swarm": "beast_tame",
 }
 const _SIMPLE_EVENT_CUES: Dictionary = {
-	"tribulation_wave": "tribulation_wave", "tribulation_pass": "tribulation_pass", "tribulation_fail": "tribulation_fail",
-	"combat_hit": "combat_hit", "combat_crit": "combat_crit",
-	"refine": "craft_forge", "forge": "craft_forge", "craft_forge": "craft_forge",
-	"craft_pill": "craft_pill", "alchemy": "craft_pill", "pill_brewed": "craft_pill",
-	"craft_talisman": "craft_talisman", "talisman_drawn": "craft_talisman", "phu_bao_sealed": "craft_talisman",
+	"tribulation_wave": "tribulation_wave",
+	"tribulation_pass": "tribulation_pass",
+	"tribulation_fail": "tribulation_fail",
+	"combat_hit": "combat_hit",
+	"combat_crit": "combat_crit",
+	"refine": "craft_forge",
+	"forge": "craft_forge",
+	"craft_forge": "craft_forge",
+	"craft_pill": "craft_pill",
+	"alchemy": "craft_pill",
+	"pill_brewed": "craft_pill",
+	"craft_talisman": "craft_talisman",
+	"talisman_drawn": "craft_talisman",
+	"phu_bao_sealed": "craft_talisman",
 	"auction_won": "auction_won",
-	"tame": "beast_tame", "beast_tame": "beast_tame", "beast_tamed": "beast_tame",
-	"achievement": "achievement_unlock", "achievement_unlock": "achievement_unlock",
-	"event_open": "event_open", "pending_event": "event_open",
-	"end_season": "turn_settle", "advance_season": "turn_settle", "turn_settle": "turn_settle",
+	"tame": "beast_tame",
+	"beast_tame": "beast_tame",
+	"beast_tamed": "beast_tame",
+	"achievement": "achievement_unlock",
+	"achievement_unlock": "achievement_unlock",
+	"event_open": "event_open",
+	"pending_event": "event_open",
+	"end_season": "turn_settle",
+	"advance_season": "turn_settle",
+	"turn_settle": "turn_settle",
 }
 
 
@@ -186,7 +223,11 @@ static func resolve_action_cues(action: String, res: Dictionary) -> Array[String
 		for ec in resolve_event_cues(events_raw as Array):
 			_append_unique(out, seen, ec)
 	if act == "breakthrough":
-		if not seen.has("breakthrough_success") and not seen.has("breakthrough_fail") and not seen.has("tribulation_start"):
+		if (
+			not seen.has("breakthrough_success")
+			and not seen.has("breakthrough_fail")
+			and not seen.has("tribulation_start")
+		):
 			_append_unique(out, seen, "breakthrough_success" if ok else "breakthrough_fail")
 	elif act in ["tribulation", "start_tribulation"]:
 		_append_unique(out, seen, "tribulation_start")
@@ -239,7 +280,15 @@ static func resolve_event_cues(events: Array) -> Array[String]:
 				else:
 					_append_unique(out, seen, "combat_start")
 			"auction", "auction_bid":
-				_append_unique(out, seen, "auction_won" if (bool(ev.get("won", false)) or str(ev.get("outcome", "")).to_lower() == "won") else "auction_bid")
+				_append_unique(
+					out,
+					seen,
+					(
+						"auction_won"
+						if (bool(ev.get("won", false)) or str(ev.get("outcome", "")).to_lower() == "won")
+						else "auction_bid"
+					)
+				)
 	return out
 
 
@@ -252,13 +301,25 @@ static func _append_unique(out: Array[String], seen: Dictionary, cue_id: String)
 func _ensure_pools() -> void:
 	if _pools_ready:
 		return
-	_spawn_pool(_sfx_pool, maxi(1, int((_cfg.get("sfx", {}) as Dictionary).get("pool_size", DEFAULT_SFX_POOL_SIZE))), "SfxPlayer_%d", &"SFX")
-	_spawn_pool(_ui_pool, maxi(1, int((_cfg.get("ui", {}) as Dictionary).get("pool_size", DEFAULT_UI_POOL_SIZE))), "UiPlayer_%d", &"UI")
+	_spawn_pool(
+		_sfx_pool,
+		maxi(1, int((_cfg.get("sfx", {}) as Dictionary).get("pool_size", DEFAULT_SFX_POOL_SIZE))),
+		"SfxPlayer_%d",
+		&"SFX"
+	)
+	_spawn_pool(
+		_ui_pool,
+		maxi(1, int((_cfg.get("ui", {}) as Dictionary).get("pool_size", DEFAULT_UI_POOL_SIZE))),
+		"UiPlayer_%d",
+		&"UI"
+	)
 	_spawn_pool(_ambience_players, 2, "AmbiencePlayer_%d", &"Ambience", true)
 	_pools_ready = true
 
 
-func _spawn_pool(target: Array[AudioStreamPlayer], count: int, name_fmt: String, bus_name: StringName, is_ambience: bool = false) -> void:
+func _spawn_pool(
+	target: Array[AudioStreamPlayer], count: int, name_fmt: String, bus_name: StringName, is_ambience: bool = false
+) -> void:
 	for i in count:
 		var p := AudioStreamPlayer.new()
 		p.name = name_fmt % i
@@ -271,11 +332,7 @@ func _spawn_pool(target: Array[AudioStreamPlayer], count: int, name_fmt: String,
 
 
 func _play_from_pool(
-	pool: Array[AudioStreamPlayer],
-	is_sfx: bool,
-	cache_key: String,
-	files: PackedStringArray,
-	meta: Dictionary
+	pool: Array[AudioStreamPlayer], is_sfx: bool, cache_key: String, files: PackedStringArray, meta: Dictionary
 ) -> bool:
 	if pool.is_empty() or files.is_empty():
 		return false
@@ -321,7 +378,9 @@ func _pick_variant(cache_key: String, files: PackedStringArray) -> String:
 
 func _fade_out_all_ambience() -> void:
 	_kill_ambience_tween()
-	var fade_sec: float = maxf(0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC)))
+	var fade_sec: float = maxf(
+		0.0, float((_cfg.get("ambience", {}) as Dictionary).get("fade_sec", DEFAULT_AMBIENCE_FADE_SEC))
+	)
 	if not is_inside_tree() or fade_sec <= 0.0:
 		for p in _ambience_players:
 			p.stop()
@@ -339,9 +398,11 @@ func _fade_out_all_ambience() -> void:
 	for p in _ambience_players:
 		if p.playing:
 			_ambience_tween.tween_property(p, "volume_db", AudioBusController.MIN_DB, fade_sec)
-	_ambience_tween.chain().tween_callback(func():
-		for p in _ambience_players:
-			p.stop())
+	_ambience_tween.chain().tween_callback(
+		func():
+			for p in _ambience_players:
+				p.stop()
+	)
 
 
 func _kill_ambience_tween() -> void:

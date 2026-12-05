@@ -17,15 +17,19 @@ const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal committed(target_kind: String, target_id: String, material_selection: Array)
 ## Player cancelled or pressed Esc.
@@ -50,7 +54,7 @@ var busy: bool = false
 
 var _data: Dictionary = {}
 var _context: Dictionary = {}
-var _selected: Dictionary = {}        # item_id -> qty: int
+var _selected: Dictionary = {}  # item_id -> qty: int
 var _opener: Control = null
 var _search_text: String = ""
 var _spin_edit_active: SpinBox = null
@@ -67,7 +71,8 @@ var _list_box := VBoxContainer.new()
 var _preview_box := VBoxContainer.new()
 var _cancel_btn := Button.new()
 var _commit_btn := Button.new()
-var _row_controls: Dictionary = {}    # item_id -> {row, check, spin, sub, search_folded, eligible}
+var _row_controls: Dictionary = {}  # item_id -> {row, check, spin, sub, search_folded, eligible}
+
 
 func _init() -> void:
 	visible = false
@@ -76,6 +81,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
 
+
 ## Computes canonical Z7 modal width: clamp(int(0.40 * w), min(480, w - 32), 768).
 static func modal_width_for(viewport_w: int) -> int:
 	var w: int = maxi(320, viewport_w)
@@ -83,9 +89,11 @@ static func modal_width_for(viewport_w: int) -> int:
 	var raw_w: int = int(floor(0.40 * float(w)))
 	return clampi(raw_w, min_w, 768)
 
+
 ## True when Reduced Motion is active via settings or OS tri-state query (`== 1`, Godot 4.7.1).
 func is_reduced_motion() -> bool:
 	return reduced_motion or DisplayServer.accessibility_should_reduce_animation() == 1
+
 
 ## Opens the picker for [param materials_data] (`GameQuery.companion_materials`) and optional
 ## display [param ctx] (`{name, realm_from, realm_to, current_count, purse_lt, locked, focus_low, ...}`).
@@ -103,6 +111,7 @@ func open_picker(materials_data: Dictionary, ctx: Dictionary = {}, opener: Contr
 	visible = true
 	_focus_later(_cancel_btn)
 
+
 ## Refreshes localized chrome, rows, and outcome preview in place on [signal Loc.locale_changed] while preserving selection.
 func refresh_locale(fresh_data: Dictionary = {}) -> void:
 	if not fresh_data.is_empty():
@@ -115,6 +124,7 @@ func refresh_locale(fresh_data: Dictionary = {}) -> void:
 	if not _data.is_empty():
 		_populate()
 		_apply_search_filter()
+
 
 ## Closes the picker without committing and restores focus to the launching control.
 func close_picker(emit_cancel: bool = true) -> void:
@@ -129,11 +139,13 @@ func close_picker(emit_cancel: bool = true) -> void:
 	if emit_cancel:
 		cancelled.emit()
 
+
 ## Updates busy state (disables commit while a BackgroundCall runs).
 func set_busy(on: bool) -> void:
 	busy = on
 	if visible:
 		_sync_totals()
+
 
 ## Returns the currently chosen material_selection payload: `Array[{id: String, qty: int}]`.
 func current_selection() -> Array:
@@ -145,6 +157,7 @@ func current_selection() -> Array:
 		if q > 0:
 			out.append({"id": str(raw_id), "qty": q})
 	return out
+
 
 ## Returns the running selected credit value (materials at base_value, herbs at herb_credit).
 func selected_credit_value() -> int:
@@ -159,6 +172,7 @@ func selected_credit_value() -> int:
 			total += q * int(it.get("credit_value", 1))
 	return total
 
+
 ## True when at least one selected material satisfies `is_beast_catalyst` (`resource_kind == "beast"`).
 func has_selected_beast_catalyst() -> bool:
 	for raw_it in Array(_data.get("items", [])):
@@ -169,6 +183,7 @@ func has_selected_beast_catalyst() -> bool:
 		if int(_selected.get(iid, 0)) > 0 and bool(it.get("is_beast_catalyst", false)):
 			return true
 	return false
+
 
 ## Sets quantity [param qty] for item [param item_id] programmatically (used by UI and tests).
 func set_item_qty(item_id: String, qty: int) -> void:
@@ -194,6 +209,7 @@ func set_item_qty(item_id: String, qty: int) -> void:
 		sub.text = "= %s" % HudReadouts.stones_text(float(clamped * int(rc.get("credit_value", 1))))
 	_sync_totals()
 
+
 ## Applies search query [param text] via foundation [TextNorm.fold] (diacritic-folded).
 func set_search_query(text: String) -> void:
 	_search_text = text
@@ -201,17 +217,21 @@ func set_search_query(text: String) -> void:
 		_search.text = text
 	_apply_search_filter()
 
+
 ## Returns the search LineEdit (for focus & keyboard tests).
 func search_input() -> LineEdit:
 	return _search
+
 
 ## Returns the Cancel button (initial focus target).
 func cancel_button() -> Button:
 	return _cancel_btn
 
+
 ## Returns the primary cinnabar Commit button.
 func commit_button() -> Button:
 	return _commit_btn
+
 
 ## Returns visible item row IDs after applying the current search filter (for tests).
 func visible_item_ids() -> Array:
@@ -222,6 +242,7 @@ func visible_item_ids() -> Array:
 		if row_node != null and row_node.visible:
 			out.append(str(raw_id))
 	return out
+
 
 ## Handles Esc strictly one layer at a time: active text/SpinBox edit -> cancel modal.
 func handle_escape() -> bool:
@@ -244,9 +265,11 @@ func handle_escape() -> bool:
 	close_picker(true)
 	return true
 
+
 func _ready() -> void:
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_size):
 		get_viewport().size_changed.connect(_apply_size)
+
 
 func _apply_size() -> void:
 	var vw: float = layout_w
@@ -267,6 +290,7 @@ func _apply_size() -> void:
 		root_box.add_theme_constant_override(&"separation", 5 if is_short else 8)
 	_cancel_btn.custom_minimum_size = Vector2(110, 34 if is_short else 44)
 	_commit_btn.custom_minimum_size = Vector2(180, 34 if is_short else 44)
+
 
 func _build_shell() -> void:
 	var root := _UI.vbox(null, 8, "PickerRoot")
@@ -305,11 +329,18 @@ func _build_shell() -> void:
 	_search.accessibility_name = _t("ui.mat_pick.search_eligible_materials")
 	_search.context_menu_enabled = false
 	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_search.text_changed.connect(func(t: String):
-		_search_text = t
-		_apply_search_filter())
+	_search.text_changed.connect(
+		func(t: String):
+			_search_text = t
+			_apply_search_filter()
+	)
 	search_row.add_child(_search)
-	var well := _UI.panel(root, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2), "InventoryWell", true)
+	var well := _UI.panel(
+		root,
+		Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2),
+		"InventoryWell",
+		true
+	)
 	_list_scroll.name = "MaterialListScroll"
 	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_list_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -319,7 +350,12 @@ func _build_shell() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override(&"separation", 4)
 	_list_scroll.add_child(_list_box)
-	var prev_well := _UI.panel(root, Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.72), 1, 8.0, 2), "OutcomePreviewWell", true)
+	var prev_well := _UI.panel(
+		root,
+		Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.72), 1, 8.0, 2),
+		"OutcomePreviewWell",
+		true
+	)
 	_preview_box.name = "OutcomePreviewBox"
 	_preview_box.add_theme_constant_override(&"separation", 4)
 	prev_well.add_child(_preview_box)
@@ -338,6 +374,7 @@ func _build_shell() -> void:
 	_commit_btn.pressed.connect(_on_commit_pressed)
 	foot.add_child(_commit_btn)
 
+
 func _populate() -> void:
 	for box in [_req_box, _list_box, _preview_box]:
 		for c in (box as Control).get_children():
@@ -352,13 +389,23 @@ func _populate() -> void:
 	var trans_s: String = (" (%s → %s)" % [from_s, to_s]) if (from_s != "" and to_s != "") else ""
 	var custom_title: String = str(_context.get("title", "")).strip_edges()
 	if is_beast:
-		_title_lbl.text = custom_title if custom_title != "" else (_t("ui.mat_pick.beast_advancement_thu_ot_pha", {"p0": tname, "p1": trans_s}))
+		_title_lbl.text = (
+			custom_title
+			if custom_title != ""
+			else (_t("ui.mat_pick.beast_advancement_thu_ot_pha", {"p0": tname, "p1": trans_s}))
+		)
 		_commit_btn.text = _t("ui.mat_pick.advance_realm")
 	else:
-		_title_lbl.text = custom_title if custom_title != "" else (_t("ui.mat_pick.devouring_evolution_thon_phe_tien_hoa", {"p0": tname, "p1": trans_s}))
+		_title_lbl.text = (
+			custom_title
+			if custom_title != ""
+			else (_t("ui.mat_pick.devouring_evolution_thon_phe_tien_hoa", {"p0": tname, "p1": trans_s}))
+		)
 		_commit_btn.text = _t("ui.mat_pick.devouring_evolution")
 	var fuel: int = int(_data.get("fuel_lt", 0))
-	_sub_lbl.text = _t("ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(fuel))})
+	_sub_lbl.text = _t(
+		"ui.mat_pick.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(fuel))}
+	)
 
 	# Requirements strip
 	var min_r: int = int(_data.get("min_rarity", 1))
@@ -384,12 +431,20 @@ func _populate() -> void:
 			any_eligible = true
 		_add_item_row(it)
 	if not any_eligible:
-		var empty_l := _UI.wlbl(_list_box, _t("ui.mat_pick.no_eligible_materials_of_itemrarity_in_inven", {"p0": min_r}), 0, Illustrated.CINNABAR, &"", "NoEligibleMaterials")
+		var empty_l := _UI.wlbl(
+			_list_box,
+			_t("ui.mat_pick.no_eligible_materials_of_itemrarity_in_inven", {"p0": min_r}),
+			0,
+			Illustrated.CINNABAR,
+			&"",
+			"NoEligibleMaterials"
+		)
 		_list_box.move_child(empty_l, 0)
 
 	# Odds & Outcome preview
 	_build_outcome_preview(is_beast)
 	_sync_totals()
+
 
 func _add_item_row(it: Dictionary) -> void:
 	var iid: String = str(it.get("id", ""))
@@ -403,7 +458,12 @@ func _add_item_row(it: Dictionary) -> void:
 	var qty: int = maxi(1, int(it.get("qty", 1)))
 	var elig: bool = bool(it.get("eligible", false))
 	var is_cat: bool = bool(it.get("is_beast_catalyst", false))
-	var row_panel := _UI.panel(_list_box, Illustrated.recess(Illustrated.PAPER if elig else Color("#D2C39F"), Color(Illustrated.SEPIA, 0.55), 1, 6.0, 2), "MatRow_" + iid, true)
+	var row_panel := _UI.panel(
+		_list_box,
+		Illustrated.recess(Illustrated.PAPER if elig else Color("#D2C39F"), Color(Illustrated.SEPIA, 0.55), 1, 6.0, 2),
+		"MatRow_" + iid,
+		true
+	)
 	var h := _UI.hbox(row_panel, 6)
 	var cb := CheckBox.new()
 	cb.name = "MatCheck_" + iid
@@ -415,10 +475,19 @@ func _add_item_row(it: Dictionary) -> void:
 		e_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(e_chip)
 	var info_col := _UI.vbox(h, 1, "", true)
-	_UI.wlbl(info_col, "%s (%s · R%d)" % [iname, rword, irar], 0, RosewoodTheme.rarity_color_paper(ridx, colourblind) if elig else Color(Illustrated.INK, 0.58))
+	_UI.wlbl(
+		info_col,
+		"%s (%s · R%d)" % [iname, rword, irar],
+		0,
+		RosewoodTheme.rarity_color_paper(ridx, colourblind) if elig else Color(Illustrated.INK, 0.58)
+	)
 	var detail_l := _UI.wlbl(null, "", 13)
 	if elig:
-		var val_part: String = (_t("ui.mat_pick.herb_credit_age_yr", {"p0": cval, "p1": ("%.0f" % (float(it.get("age", 0.0))))})) if kind == "herb" else (_t("ui.mat_pick.val", {"p0": cval}))
+		var val_part: String = (
+			(_t("ui.mat_pick.herb_credit_age_yr", {"p0": cval, "p1": "%.0f" % (float(it.get("age", 0.0)))}))
+			if kind == "herb"
+			else (_t("ui.mat_pick.val", {"p0": cval}))
+		)
 		var cat_part: String = (" · " + _t("ui.mat_pick.beast_catalyst")) if is_cat else ""
 		detail_l.text = "%s%s  ·  %s %d" % [val_part, cat_part, _t("ui.mat_pick.held"), qty]
 		detail_l.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.85))
@@ -435,7 +504,14 @@ func _add_item_row(it: Dictionary) -> void:
 		sp.max_value = qty
 		sp.step = 1
 		sp.value = 0
-		_UI.ctl(sp, {"min": Vector2(72, 28), "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.mat_pick.quantity_of_0_to", {"p0": iname, "p1": qty})})
+		_UI.ctl(
+			sp,
+			{
+				"min": Vector2(72, 28),
+				"sfv": Control.SIZE_SHRINK_CENTER,
+				"a11y": _t("ui.mat_pick.quantity_of_0_to", {"p0": iname, "p1": qty})
+			}
+		)
 		var sle: LineEdit = sp.get_line_edit()
 		if sle != null:
 			sle.context_menu_enabled = false
@@ -446,13 +522,18 @@ func _add_item_row(it: Dictionary) -> void:
 		cap_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sub_l = _UI.lbl(h, "= 0", 0, null, false, &"", "MatSub_" + iid)
 		_UI.ctl(sub_l, {"min": Vector2(64, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT, "sfv": Control.SIZE_SHRINK_CENTER})
-		cb.toggled.connect(func(on: bool):
-			if on:
-				var cur: int = int(_selected.get(iid, 0))
-				set_item_qty(iid, maxi(1, cur))
-			else:
-				set_item_qty(iid, 0))
-	var tip_lines: Array = [_t("ui.mat_pick.rarity_itemrarity", {"p0": rword, "p1": irar}), _t("ui.mat_pick.credit_value_held_value", {"p0": cval, "p1": int(it.get("held_value", cval))})]
+		cb.toggled.connect(
+			func(on: bool):
+				if on:
+					var cur: int = int(_selected.get(iid, 0))
+					set_item_qty(iid, maxi(1, cur))
+				else:
+					set_item_qty(iid, 0)
+		)
+	var tip_lines: Array = [
+		_t("ui.mat_pick.rarity_itemrarity", {"p0": rword, "p1": irar}),
+		_t("ui.mat_pick.credit_value_held_value", {"p0": cval, "p1": int(it.get("held_value", cval))})
+	]
 	if kind == "herb":
 		tip_lines.append(_t("ui.mat_pick.herb_credit_max_1_floor_base_value_min_1_0_e"))
 	if is_cat:
@@ -460,7 +541,18 @@ func _add_item_row(it: Dictionary) -> void:
 	if not elig:
 		tip_lines.append(_t("ui.mat_pick.ineligible", {"p0": detail_l.text}))
 	TooltipLayer.set_tip(row_panel, {"id": "picker_mat:" + iid, "title": iname, "lines": tip_lines})
-	_row_controls[iid] = {"row": row_panel, "check": cb, "spin": sp, "sub": sub_l, "max_qty": qty, "credit_value": cval, "eligible": elig, "search_folded": TextNorm.fold(iname + " " + rword + " " + kind + " " + elem + " " + str(it.get("template", "")))}
+	_row_controls[iid] = {
+		"row": row_panel,
+		"check": cb,
+		"spin": sp,
+		"sub": sub_l,
+		"max_qty": qty,
+		"credit_value": cval,
+		"eligible": elig,
+		"search_folded":
+		TextNorm.fold(iname + " " + rword + " " + kind + " " + elem + " " + str(it.get("template", "")))
+	}
+
 
 func _build_outcome_preview(is_beast: bool) -> void:
 	_UI.lbl(_preview_box, _t("ui.mat_pick.odds_outcome_preview"), 0, null, false, &"RowLabel")
@@ -468,27 +560,76 @@ func _build_outcome_preview(is_beast: bool) -> void:
 	var chance_pct: float = float(odds_bd.get("total", 0.0)) * 100.0
 	var odds_row := _UI.hbox(_preview_box, -1, "OddsBreakdownStop")
 	_UI.ctl(odds_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
-	_UI.wlbl(odds_row, _t("ui.mat_pick.success_chance_hover_or_press_q_f2_for_break", {"p0": ("%.1f" % (chance_pct))}), 0, null, &"", "OddsChanceLabel", true)
+	_UI.wlbl(
+		odds_row,
+		_t("ui.mat_pick.success_chance_hover_or_press_q_f2_for_break", {"p0": "%.1f" % (chance_pct)}),
+		0,
+		null,
+		&"",
+		"OddsChanceLabel",
+		true
+	)
 	var bd_lines: Array = _RefiningWindow.format_breakdown_steps(odds_bd, _loc())
-	_UI.ctl(odds_row, {"tip": {"id": "picker_f2_odds", "title": str(odds_bd.get("label", _t("ui.mat_pick.f2_success_odds_breakdown"))), "fact": "%.1f%%" % chance_pct, "lines": bd_lines}, "a11y": _t("ui.mat_pick.success_chance_percent_press_q_or_f2_for_bre", {"p0": ("%.1f" % (chance_pct))})})
+	_UI.ctl(
+		odds_row,
+		{
+			"tip":
+			{
+				"id": "picker_f2_odds",
+				"title": str(odds_bd.get("label", _t("ui.mat_pick.f2_success_odds_breakdown"))),
+				"fact": "%.1f%%" % chance_pct,
+				"lines": bd_lines
+			},
+			"a11y": _t("ui.mat_pick.success_chance_percent_press_q_or_f2_for_bre", {"p0": "%.1f" % (chance_pct)})
+		}
+	)
 	if is_beast:
-		var suc := _UI.wlbl(_preview_box, _t("ui.mat_pick.on_success_advances_1_realm_resets_stage_to"), 0, null, &"", "BeastSuccessPreview")
-		var fail := _UI.wlbl(_preview_box, _t("ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins"), 0, null, &"", "BeastFailPreview")
+		var suc := _UI.wlbl(
+			_preview_box,
+			_t("ui.mat_pick.on_success_advances_1_realm_resets_stage_to"),
+			0,
+			null,
+			&"",
+			"BeastSuccessPreview"
+		)
+		var fail := _UI.wlbl(
+			_preview_box,
+			_t("ui.mat_pick.on_failure_alive_injured_2_seasons_15_pp_ins"),
+			0,
+			null,
+			&"",
+			"BeastFailPreview"
+		)
 	else:
 		var cur_n: int = maxi(1, int(_context.get("current_count", _data.get("current_count", 1))))
 		var suc_n: int = int(_data.get("preview_success_count", 1))
 		var fail_n: int = int(_data.get("preview_fail_count", 1))
-		_UI.wlbl(_preview_box, _t("ui.mat_pick.on_success_0_20_tier_1_survivors_insects", {"p0": cur_n, "p1": suc_n}), 0, null, &"", "ColonySuccessPreview")
+		_UI.wlbl(
+			_preview_box,
+			_t("ui.mat_pick.on_success_0_20_tier_1_survivors_insects", {"p0": cur_n, "p1": suc_n}),
+			0,
+			null,
+			&"",
+			"ColonySuccessPreview"
+		)
 		var sov := _UI.lbl(null, "", 0, null, false, &"", "SovereignPreview")
 		if bool(_data.get("already_sovereign", false)):
 			sov.text = _t("ui.mat_pick.swarm_sovereign_already_awakened_preserved")
 			sov.add_theme_color_override(&"font_color", PILL_LAPIS)
 		else:
 			var p_sov: float = float(_data.get("p_sovereign", 0.0)) * 100.0
-			sov.text = _t("ui.mat_pick.swarm_sovereign_awakening_roll_permanent_if", {"p0": ("%.1f" % (p_sov))})
+			sov.text = _t("ui.mat_pick.swarm_sovereign_awakening_roll_permanent_if", {"p0": "%.1f" % (p_sov)})
 		sov.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_preview_box.add_child(sov)
-		_UI.wlbl(_preview_box, _t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n}), 0, null, &"", "ColonyFailPreview")
+		_UI.wlbl(
+			_preview_box,
+			_t("ui.mat_pick.on_failure_0_60_tier_unchanged_survivors_ins", {"p0": cur_n, "p1": fail_n}),
+			0,
+			null,
+			&"",
+			"ColonyFailPreview"
+		)
+
 
 func _sync_totals() -> void:
 	var target_v: int = maxi(1, int(_data.get("target_value", 1)))
@@ -500,14 +641,34 @@ func _sync_totals() -> void:
 	var delta: int = cur_v - target_v
 	var bar_kind: String = "V_core" if str(_data.get("target_kind", "beast")) == "beast" else "V_evolve"
 	if delta >= 0:
-		_bar_lbl.text = _t("ui.mat_pick.material_value_overshoot", {"p0": bar_kind, "p1": HudReadouts.stones_text(float(cur_v)), "p2": HudReadouts.stones_text(float(target_v)), "p3": HudReadouts.stones_text(float(delta))})
+		_bar_lbl.text = _t(
+			"ui.mat_pick.material_value_overshoot",
+			{
+				"p0": bar_kind,
+				"p1": HudReadouts.stones_text(float(cur_v)),
+				"p2": HudReadouts.stones_text(float(target_v)),
+				"p3": HudReadouts.stones_text(float(delta))
+			}
+		)
 	else:
-		_bar_lbl.text = _t("ui.mat_pick.material_value_needs_more", {"p0": bar_kind, "p1": HudReadouts.stones_text(float(cur_v)), "p2": HudReadouts.stones_text(float(target_v)), "p3": HudReadouts.stones_text(float(-delta))})
+		_bar_lbl.text = _t(
+			"ui.mat_pick.material_value_needs_more",
+			{
+				"p0": bar_kind,
+				"p1": HudReadouts.stones_text(float(cur_v)),
+				"p2": HudReadouts.stones_text(float(target_v)),
+				"p3": HudReadouts.stones_text(float(-delta))
+			}
+		)
 	var cat_pill: PanelContainer = _req_box.find_child("CatalystCheckPill", true, false) as PanelContainer
 	if cat_pill != null:
 		var clbl: Label = cat_pill.find_child("PillLabel", true, false) as Label
 		if clbl != null:
-			clbl.text = _t("ui.mat_pick.beast_catalyst_selected_resource_kind_beast") if has_cat else _t("ui.mat_pick.needs_1_beast_material_resource_kind_beast")
+			clbl.text = (
+				_t("ui.mat_pick.beast_catalyst_selected_resource_kind_beast")
+				if has_cat
+				else _t("ui.mat_pick.needs_1_beast_material_resource_kind_beast")
+			)
 		_recolor_pill(cat_pill, PILL_JADE if has_cat else PILL_CINNABAR)
 	var why: String = ""
 	if busy:
@@ -517,7 +678,10 @@ func _sync_totals() -> void:
 	elif bool(_context.get("focus_low", false)):
 		why = _t("ui.beasts.requires_50_season_focus_remaining")
 	elif cur_v < target_v:
-		why = _t("ui.mat_pick.select_materials_totalling_at_least", {"p0": HudReadouts.stones_text(float(target_v)), "p1": bar_kind})
+		why = _t(
+			"ui.mat_pick.select_materials_totalling_at_least",
+			{"p0": HudReadouts.stones_text(float(target_v)), "p1": bar_kind}
+		)
 	elif needs_cat and not has_cat:
 		why = _t("ui.mat_pick.include_at_least_1_beast_material_resource_k")
 	_commit_btn.disabled = why != ""
@@ -525,8 +689,20 @@ func _sync_totals() -> void:
 		TooltipLayer.set_tip(_commit_btn, {"title": _commit_btn.text, "summary": why})
 		_commit_btn.accessibility_name = "%s: %s" % [_commit_btn.text, why]
 	else:
-		TooltipLayer.set_tip(_commit_btn, {"title": _commit_btn.text, "fact": _t("ui.mat_pick.spends_1_season_linh_thach", {"p0": HudReadouts.stones_text(float(_data.get("fuel_lt", 0)))}), "summary": _t("ui.mat_pick.commits_the_selected_materials_and_resolves")})
+		TooltipLayer.set_tip(
+			_commit_btn,
+			{
+				"title": _commit_btn.text,
+				"fact":
+				_t(
+					"ui.mat_pick.spends_1_season_linh_thach",
+					{"p0": HudReadouts.stones_text(float(_data.get("fuel_lt", 0)))}
+				),
+				"summary": _t("ui.mat_pick.commits_the_selected_materials_and_resolves")
+			}
+		)
 		_commit_btn.accessibility_name = _commit_btn.text
+
 
 func _apply_search_filter() -> void:
 	var q: String = TextNorm.fold(_search_text.strip_edges())
@@ -538,6 +714,7 @@ func _apply_search_filter() -> void:
 		var hay: String = str(rc.get("search_folded", ""))
 		row_node.visible = (q == "" or hay.contains(q))
 
+
 func _on_commit_pressed() -> void:
 	if _commit_btn.disabled:
 		return
@@ -546,6 +723,7 @@ func _on_commit_pressed() -> void:
 	var tid: String = str(_data.get("target_id", ""))
 	close_picker(false)
 	committed.emit(tk, tid, sel)
+
 
 func _on_spin_gui_input(event: InputEvent, sp: SpinBox) -> void:
 	if event is InputEventJoypadButton and event.is_pressed():
@@ -558,6 +736,7 @@ func _on_spin_gui_input(event: InputEvent, sp: SpinBox) -> void:
 			_spin_edit_active = null
 			sp.grab_focus()
 			sp.accept_event()
+
 
 func _input(event: InputEvent) -> void:
 	if not visible:
@@ -577,6 +756,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
+
 func _trap_focus(reverse: bool) -> void:
 	var stops: Array[Control] = []
 	_collect_focusables(self, stops)
@@ -590,14 +770,18 @@ func _trap_focus(reverse: bool) -> void:
 	var nxt: int = posmod(idx + (-1 if reverse else 1), stops.size())
 	stops[nxt].grab_focus()
 
+
 func _collect_focusables(node: Node, out: Array[Control]) -> void:
 	_UI.collect_focusables(node, out)
+
 
 func _focus_later(c: Control) -> void:
 	_focus_now.bind(c).call_deferred()
 
+
 func _focus_now(c: Control) -> void:
 	_UI.focus_now(c)
+
 
 static func _make_pill(text: String, bg: Color) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -605,18 +789,28 @@ static func _make_pill(text: String, bg: Color) -> PanelContainer:
 	_UI.lbl(p, text, 14, Illustrated.BONE, false, &"", "PillLabel")
 	return p
 
+
 static func _recolor_pill(p: PanelContainer, bg: Color) -> void:
 	var sb := _UI.sb(bg, Illustrated.BRASS, 1, 3, 8.0, 2.0)
 	p.add_theme_stylebox_override(&"panel", sb)
 
+
 static func _format_ineligible_reason(reason: String, min_rarity: int) -> String:
 	match reason:
-		"low_rarity": return "Below min rarity (needs ItemRarity ≥ %d)" % min_rarity
-		"element_mismatch": return "Element mismatch"
-		"diet_mismatch": return "Not in colony diet"
-		"bound_item": return "Bound item (excluded)"
-		"reserved_item": return "Reserved item (excluded)"
-		"planted_herb": return "Planted herb (excluded)"
-		"breakthrough_herb": return "Breakthrough main herb (excluded)"
-		"forbidden_material": return "Spirit stone ore (linh_thach_khoang) excluded"
+		"low_rarity":
+			return "Below min rarity (needs ItemRarity ≥ %d)" % min_rarity
+		"element_mismatch":
+			return "Element mismatch"
+		"diet_mismatch":
+			return "Not in colony diet"
+		"bound_item":
+			return "Bound item (excluded)"
+		"reserved_item":
+			return "Reserved item (excluded)"
+		"planted_herb":
+			return "Planted herb (excluded)"
+		"breakthrough_herb":
+			return "Breakthrough main herb (excluded)"
+		"forbidden_material":
+			return "Spirit stone ore (linh_thach_khoang) excluded"
 	return reason.replace("_", " ").capitalize() if reason != "" else "Ineligible"

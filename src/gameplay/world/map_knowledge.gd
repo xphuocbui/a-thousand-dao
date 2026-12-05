@@ -38,7 +38,10 @@ var found: Dictionary = {}
 ## Formula F's sight radius in tiles for divine sense [param ds].
 static func sight_radius(gd: GameData, ds: float) -> int:
 	var f: Dictionary = gd.file(RULES_FILE).get("search", {})
-	return mini(int(f.get("r_max", 36)), int(round(float(f.get("r_k", 4.4)) * sqrt(maxf(ds, 0.0) / float(f.get("sense_ref", 135.0))))))
+	return mini(
+		int(f.get("r_max", 36)),
+		int(round(float(f.get("r_k", 4.4)) * sqrt(maxf(ds, 0.0) / float(f.get("sense_ref", 135.0)))))
+	)
 
 
 ## Formula F's chance to notice something hidden at [param h] with divine sense [param ds]: DS / (DS + H).
@@ -66,7 +69,14 @@ static func start(gd: GameData, db: WorldDB, c: Character) -> MapKnowledge:
 				k._bit_set(k._known, x, y)
 	var overview: Array = gd.file(RULES_FILE).get("overview_kinds", ["city", "great_seat", "minor_seat"])
 	for p in db.all("places"):
-		if not bool(p.get("hidden", false)) and (str(p.get("kind", "")) in overview or bool(p.get("famous", false)) or str(p.get("region_id", "")) == home_rid):
+		if (
+			not bool(p.get("hidden", false))
+			and (
+				str(p.get("kind", "")) in overview
+				or bool(p.get("famous", false))
+				or str(p.get("region_id", "")) == home_rid
+			)
+		):
 			k.places[str(p.id)] = true
 	k.places[str(c.home_id)] = true
 	k.places[str(c.location_id)] = true
@@ -103,11 +113,18 @@ func reveal_path(db: WorldDB, tiles: Array, r: int) -> Array:
 
 
 ## Returns true if tile ([param x], [param y]) is revealed in the known bitmask.
-func knows_tile(x: int, y: int) -> bool: return _bit_get(_known, x, y)
+func knows_tile(x: int, y: int) -> bool:
+	return _bit_get(_known, x, y)
+
+
 ## Returns true if tile ([param x], [param y]) has been traversed in the crossed bitmask.
-func crossed_tile(x: int, y: int) -> bool: return _bit_get(_crossed, x, y)
+func crossed_tile(x: int, y: int) -> bool:
+	return _bit_get(_crossed, x, y)
+
+
 ## Returns true if place [param id] is known.
-func knows_place(id: String) -> bool: return places.has(id)
+func knows_place(id: String) -> bool:
+	return places.has(id)
 
 
 ## Counts the total number of revealed tiles in the known bitmask.
@@ -140,8 +157,15 @@ func _bit_get(bits: PackedByteArray, x: int, y: int) -> bool:
 
 ## Serializes the map knowledge bitmasks, known places, clues, and found secrets to a save dictionary.
 func to_dict() -> Dictionary:
-	return {"w": width, "h": height, "known": Marshalls.raw_to_base64(_known), "crossed": Marshalls.raw_to_base64(_crossed),
-		"places": places.keys(), "clues": clues.duplicate(true), "found": found.duplicate(true)}
+	return {
+		"w": width,
+		"h": height,
+		"known": Marshalls.raw_to_base64(_known),
+		"crossed": Marshalls.raw_to_base64(_crossed),
+		"places": places.keys(),
+		"clues": clues.duplicate(true),
+		"found": found.duplicate(true)
+	}
 
 
 static func _base64_pad(s: String) -> int:

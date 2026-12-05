@@ -59,16 +59,16 @@ var _appraisal: Dictionary = {}
 var _appraisal_stale: bool = false
 var _selected_player_ids: Array[String] = []
 var _selected_npc_ids: Array[String] = []
-var _boot_dir: String = "none"         # "none" | "player_to_npc" | "npc_to_player"
+var _boot_dir: String = "none"  # "none" | "player_to_npc" | "npc_to_player"
 var _boot_amt: int = 0
 var _t1_selected_id: String = ""
-var _t1_selected_side: String = ""     # "buy" | "sell"
+var _t1_selected_side: String = ""  # "buy" | "sell"
 var _t1_qty: int = 1
-var _armed: Dictionary = {}            # {action, args, lines: Array[String], confirm_label, trigger_focus_name}
+var _armed: Dictionary = {}  # {action, args, lines: Array[String], confirm_label, trigger_focus_name}
 var _announce := Label.new()
-var _tab_buttons: Dictionary = {}      # tab_id -> Button
-var _t1_rows: Dictionary = {}          # "buy:<id>" | "sell:<id>" -> Button
-var _t2_cards: Dictionary = {}         # "p:<id>" | "n:<id>" -> Button
+var _tab_buttons: Dictionary = {}  # tab_id -> Button
+var _t1_rows: Dictionary = {}  # "buy:<id>" | "sell:<id>" -> Button
+var _t2_cards: Dictionary = {}  # "p:<id>" | "n:<id>" -> Button
 var _first_focus_ctl: Control = null
 var _boot_spin: SpinBox = null
 var _boot_dir_player_btn: Button = null
@@ -85,6 +85,7 @@ var _spin_icon_lbl: Label = null
 var _spin_angle: float = 0.0
 var _updating_boot_ui: bool = false
 
+
 func _init() -> void:
 	super._init()
 	_announce.name = "BarterLiveRegion"
@@ -96,13 +97,16 @@ func _init() -> void:
 	_announce.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_a11y_host.add_child(_announce)
 
+
 ## Window kind identifier for WindowHost routing (`"barter"`).
 func kind() -> String:
 	return "barter"
 
+
 ## Requests hiding the bottom action bar when empty.
 func hide_empty_bar() -> bool:
 	return true
+
 
 ## Localized title naming the barter counterparty, realm, and archetype (or read-only state).
 func window_title(v: Dictionary) -> String:
@@ -123,53 +127,66 @@ func window_title(v: Dictionary) -> String:
 		ro_suffix = " · " + _t("ui.barter.read_only")
 	return _t("ui.barter.barter", {"p0": nm, "p1": meta, "p2": ro_suffix})
 
+
 ## Current NPC id displayed in this window.
 func npc_id() -> String:
 	return _npc_id
+
 
 ## Active tab id ("tier1" or "tier2").
 func active_tab() -> String:
 	return _tab
 
+
 ## Current Spirit Stone display format ("plain" | "graded").
 func stone_format() -> String:
 	return _stone_fmt
+
 
 ## True while an off-thread appraisal BackgroundCall is running.
 func is_appraising() -> bool:
 	return _appraising
 
+
 ## True when tray items changed after the latest appraisal.
 func is_appraisal_stale() -> bool:
 	return _appraisal_stale
+
 
 ## True when a Confirm in place prompt is armed.
 func is_confirm_armed() -> bool:
 	return not _armed.is_empty()
 
+
 ## Current boot direction ("none" | "player_to_npc" | "npc_to_player").
 func boot_direction() -> String:
 	return _boot_dir
+
 
 ## Current boot amount.
 func boot_amount() -> int:
 	return _boot_amt
 
+
 ## Selected player item ids on Tier-2 tray.
 func selected_player_ids() -> Array[String]:
 	return _selected_player_ids.duplicate()
+
 
 ## Selected NPC item ids on Tier-2 tray.
 func selected_npc_ids() -> Array[String]:
 	return _selected_npc_ids.duplicate()
 
+
 ## Active Tier-1 selection id.
 func tier1_selected_id() -> String:
 	return _t1_selected_id
 
+
 ## Active Tier-1 quantity.
 func tier1_qty() -> int:
 	return _t1_qty
+
 
 ## Switches between Tier-1 Spare Goods and Tier-2 Barter Tray.
 func set_tab(tab_id: String) -> void:
@@ -179,6 +196,7 @@ func set_tab(tab_id: String) -> void:
 	_armed = {}
 	_rebuild()
 	tab_selected.emit(_tab)
+
 
 ## Updates display format ("plain" | "graded") from PlayerSettings without emitting setting_changed.
 func apply_stone_format(mode: String) -> void:
@@ -190,6 +208,7 @@ func apply_stone_format(mode: String) -> void:
 		view["spirit_stone_format"] = _stone_fmt
 		_rebuild()
 
+
 ## Sets the off-thread "Appraising…" busy indicator (MapScreen BackgroundCall guard).
 func set_appraising(active: bool) -> void:
 	if _appraising == active:
@@ -197,6 +216,7 @@ func set_appraising(active: bool) -> void:
 	_appraising = active
 	if not view.is_empty():
 		_rebuild()
+
 
 ## Applies a completed off-thread GameQuery.appraise_barter result without touching session/RNG.
 func apply_appraisal(result: Dictionary) -> void:
@@ -215,11 +235,22 @@ func apply_appraisal(result: Dictionary) -> void:
 	var eval_state: Dictionary = _compute_fairness()
 	if bool(eval_state.get("has_fresh", false)):
 		if bool(eval_state.get("accepted", false)):
-			_announce_polite(_t("ui.barter.appraisal_ready_will_accept_your_offer_value", {"p0": HudReadouts.format_stones_tooltip(float(eval_state.v_recv))}))
+			_announce_polite(
+				_t(
+					"ui.barter.appraisal_ready_will_accept_your_offer_value",
+					{"p0": HudReadouts.format_stones_tooltip(float(eval_state.v_recv))}
+				)
+			)
 		else:
-			_announce_polite(_t("ui.barter.appraisal_ready_short_by", {"p0": HudReadouts.format_stones_tooltip(float(eval_state.shortfall))}))
+			_announce_polite(
+				_t(
+					"ui.barter.appraisal_ready_short_by",
+					{"p0": HudReadouts.format_stones_tooltip(float(eval_state.shortfall))}
+				)
+			)
 	elif str(_appraisal.get("message", "")) != "":
 		_announce_polite(str(_appraisal.get("message", "")))
+
 
 ## Clears Tier-2 tray and appraisal after a committed Barter exchange.
 func on_barter_committed() -> void:
@@ -232,6 +263,7 @@ func on_barter_committed() -> void:
 	_armed = {}
 	_appraising = false
 
+
 ## Resets the Tier-2 Barter tray cleanly.
 func reset_tray() -> void:
 	_selected_player_ids.clear()
@@ -242,6 +274,7 @@ func reset_tray() -> void:
 	_appraisal_stale = false
 	_armed = {}
 	_rebuild()
+
 
 ## Toggles a player Tier-2 item in/out of Your Offer; flags appraisal Stale if already appraised.
 func toggle_player_item(item_id: String) -> void:
@@ -254,6 +287,7 @@ func toggle_player_item(item_id: String) -> void:
 		_selected_player_ids.append(item_id)
 	_on_tray_mutated()
 
+
 ## Toggles an NPC Tier-2 item in/out of Their Unequipped Surplus; flags appraisal Stale if already appraised.
 func toggle_npc_item(item_id: String) -> void:
 	if _appraising or item_id == "":
@@ -265,6 +299,7 @@ func toggle_npc_item(item_id: String) -> void:
 		_selected_npc_ids.append(item_id)
 	_on_tray_mutated()
 
+
 ## Selects a Tier-1 Spare Goods item ("buy" from NPC or "sell" to NPC).
 func select_tier1_item(item_id: String, side: String) -> void:
 	_t1_selected_id = item_id
@@ -273,11 +308,13 @@ func select_tier1_item(item_id: String, side: String) -> void:
 	_armed = {}
 	_rebuild()
 
+
 ## Sets Tier-1 trade quantity (clamped cleanly on rebuild).
 func set_tier1_qty(q: int) -> void:
 	_t1_qty = maxi(1, q)
 	_armed = {}
 	_rebuild()
+
 
 ## Sets boot direction ("player_to_npc" | "npc_to_player" | "none") LIVE without marking appraisal stale!
 func set_boot_direction(dir: String) -> void:
@@ -289,6 +326,7 @@ func set_boot_direction(dir: String) -> void:
 	_armed = {}
 	_sync_live_boot_and_fairness()
 
+
 ## Sets boot amount LIVE without invalidating the mirror appraisal cache or marking appraisal stale!
 func set_boot_amount(amount: int) -> void:
 	var cap: int = _active_boot_cap()
@@ -297,6 +335,7 @@ func set_boot_amount(amount: int) -> void:
 		_boot_dir = "player_to_npc"
 	_armed = {}
 	_sync_live_boot_and_fairness()
+
 
 ## Auto-sets boot direction and clamped amount to match the appraised balance LIVE (no stale flag!).
 func match_balance() -> void:
@@ -317,9 +356,11 @@ func match_balance() -> void:
 	_armed = {}
 	_sync_live_boot_and_fairness()
 
+
 ## True while a text or numeric field has focus or Vietnamese IME composition is active (ADR-0010).
 static func is_text_input_active(owner_ctl: Control) -> bool:
 	return InputGuards.is_control_text_input(owner_ctl)
+
 
 ## Refreshes localized barter tabs, fairness labels, and ledger rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -329,6 +370,7 @@ func refresh_locale() -> void:
 		scroll.scroll_vertical = y
 	else:
 		super.refresh_locale()
+
 
 ## Clears cross-session barter offer, appraisal, boot, armed confirm, and widget refs on Load / New Game.
 func reset_session() -> void:
@@ -367,6 +409,7 @@ func reset_session() -> void:
 	_updating_boot_ui = false
 	super.reset_session()
 
+
 ## Renders the barter ledger from [param v], clearing prior staged selections when the NPC changes.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var next_npc: String = str(v.get("npc_id", ""))
@@ -384,7 +427,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_t1_qty = 1
 		_armed = {}
 		var can_t2: bool = bool(v.get("can_barter_non_unique", false))
-		var has_t2: bool = not Array(v.get("player_items", [])).is_empty() or not Array(v.get("npc_items", [])).is_empty()
+		var has_t2: bool = (
+			not Array(v.get("player_items", [])).is_empty() or not Array(v.get("npc_items", [])).is_empty()
+		)
 		_tab = "tier2" if (can_t2 and has_t2) else "tier1"
 	else:
 		# Prune any selected ids that no longer exist after a refresh
@@ -415,6 +460,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_appraisal_stale = bool(v.get("appraisal_stale", false))
 	super.show_view(v, "", is_locked)
 
+
 ## Returns the initial focus control (primary widget, active tab button, or base default).
 func first_focus() -> Control:
 	if _first_focus_ctl != null and is_instance_valid(_first_focus_ctl):
@@ -422,6 +468,7 @@ func first_focus() -> Control:
 	if _tab_buttons.has(_tab):
 		return _tab_buttons[_tab] as Control
 	return super.first_focus()
+
 
 ## 5-step internal Esc priority stack (market-window.md §3, AC-UX-MK-14):
 ## Step 1 (TooltipLayer) is handled first by EscRouter in MapScreen.
@@ -461,6 +508,7 @@ func cancel_inline() -> bool:
 		return true
 	return false
 
+
 func _process(delta: float) -> void:
 	if _appraising and _spin_icon_lbl != null and is_instance_valid(_spin_icon_lbl):
 		if reduced_motion:
@@ -470,16 +518,19 @@ func _process(delta: float) -> void:
 			_spin_icon_lbl.pivot_offset = _spin_icon_lbl.size * 0.5
 			_spin_icon_lbl.rotation = _spin_angle
 
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+
 
 func _on_tray_mutated() -> void:
 	_armed = {}
 	if not _appraisal.is_empty():
 		_appraisal_stale = true
 	_rebuild()
+
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -516,18 +567,32 @@ func _build() -> void:
 	# --- Ground & Stale Read-Only Banner ---
 	var ground_col: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
 	if gone:
-		_add_notice_banner(ground_col, "StaleReadOnlyBanner", _t("ui.barter.this_cultivator_is_no_longer_available_read"), AMBER_PAPER)
+		_add_notice_banner(
+			ground_col, "StaleReadOnlyBanner", _t("ui.barter.this_cultivator_is_no_longer_available_read"), AMBER_PAPER
+		)
 		return
 	if not alive:
-		_add_notice_banner(ground_col, "StaleReadOnlyBanner", _t("ui.barter.is_deceased_read_only", {"p0": str(v.get("npc_name", ""))}), AMBER_PAPER)
+		_add_notice_banner(
+			ground_col,
+			"StaleReadOnlyBanner",
+			_t("ui.barter.is_deceased_read_only", {"p0": str(v.get("npc_name", ""))}),
+			AMBER_PAPER
+		)
 	elif not is_here:
-		_add_notice_banner(ground_col, "StaleReadOnlyBanner", _t("ui.barter.moved_away_read_only", {"p0": str(v.get("npc_name", ""))}), AMBER_PAPER)
+		_add_notice_banner(
+			ground_col,
+			"StaleReadOnlyBanner",
+			_t("ui.barter.moved_away_read_only", {"p0": str(v.get("npc_name", ""))}),
+			AMBER_PAPER
+		)
 	if _tab == "tier1":
 		_build_tier1_tab(v, ground_col, stale_ro)
 	else:
 		_build_tier2_tab(v, ground_col, stale_ro)
 
+
 # --- B2 NPC Header & Liquidity / Cargo -------------------------------------------
+
 
 func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	var npc_name: String = str(v.get("npc_name", _t("ui.barter.cultivator")))
@@ -553,15 +618,27 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	var line1 := _UI.hflow(info, 8, 2)
 
 	# Bold relation-colored NPC link (opens CharacterWindow via WindowHost history)
-	var name_btn := _UI.btn(null, npc_name, Callable(), "NpcNameLink", &"TextButton", Vector2(32, 32), null, false, 17 if compact else 18)
+	var name_btn := _UI.btn(
+		null, npc_name, Callable(), "NpcNameLink", &"TextButton", Vector2(32, 32), null, false, 17 if compact else 18
+	)
 	var rel_col: Color = _relation_colour(att)
 	name_btn.add_theme_color_override(&"font_color", rel_col)
 	name_btn.add_theme_color_override(&"font_hover_color", rel_col.darkened(0.15))
-	name_btn.accessibility_name = "%s, %s %+d, %s" % [npc_name, band.capitalize(), att, _t("ui.barter.open_character_sheet")]
+	name_btn.accessibility_name = (
+		"%s, %s %+d, %s" % [npc_name, band.capitalize(), att, _t("ui.barter.open_character_sheet")]
+	)
 	if _npc_id != "":
 		var target_id: String = _npc_id
 		name_btn.pressed.connect(func(): open_requested.emit("person", target_id, ""))
-	TooltipLayer.set_tip(name_btn, {"id": "barter_npc_" + _npc_id, "title": npc_name, "fact": "%s (%+d)" % [band.capitalize(), att], "summary": _t("ui.barter.click_to_inspect_s_character_sheet_and_inter", {"p0": npc_name})})
+	TooltipLayer.set_tip(
+		name_btn,
+		{
+			"id": "barter_npc_" + _npc_id,
+			"title": npc_name,
+			"fact": "%s (%+d)" % [band.capitalize(), att],
+			"summary": _t("ui.barter.click_to_inspect_s_character_sheet_and_inter", {"p0": npc_name})
+		}
+	)
 	line1.add_child(name_btn)
 	var att_lbl := _inline_label("%s (%+d)" % [band.capitalize(), att], 16, Illustrated.INK)
 	att_lbl.name = "AttitudeLabel"
@@ -584,55 +661,130 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 		wl.text = _t("ui.barter.attitude_too_low_needs_neutral_0")
 	will_badge.add_child(wl)
 	var lever_s: String = str(v.get("lever", _t("ui.barter.gift_greet_or_aid_their_sect_to_raise_attitu")))
-	var decline_s: String = str(v.get("decline_consequence", _t("ui.barter.declining_or_backing_out_of_a_barter_proposa")))
+	var decline_s: String = str(
+		v.get("decline_consequence", _t("ui.barter.declining_or_backing_out_of_a_barter_proposa"))
+	)
 	will_badge.accessibility_name = "%s. %s" % [wl.text, decline_s]
-	TooltipLayer.set_tip(will_badge, {
-		"id": "barter_will_badge",
-		"title": _t("ui.barter.direct_trade_eligibility_30"),
-		"fact": wl.text,
-		"summary": decline_s,
-		"lines": [_t("ui.barter.tier_1_spare_goods_neutral_0"), _t("ui.barter.tier_2_non_unique_surplus_warm_10"), _t("ui.barter.tier_2_named_unique_surplus_friendly_30"), _t("ui.barter.attitude_lever", {"p0": lever_s})],
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			will_badge,
+			{
+				"id": "barter_will_badge",
+				"title": _t("ui.barter.direct_trade_eligibility_30"),
+				"fact": wl.text,
+				"summary": decline_s,
+				"lines":
+				[
+					_t("ui.barter.tier_1_spare_goods_neutral_0"),
+					_t("ui.barter.tier_2_non_unique_surplus_warm_10"),
+					_t("ui.barter.tier_2_named_unique_surplus_friendly_30"),
+					_t("ui.barter.attitude_lever", {"p0": lever_s})
+				],
+			}
+		)
+	)
 	line1.add_child(will_badge)
 
 	# B2b Liquidity & Cargo Row
 	var line2 := _UI.hflow(info, 10, 2, "LiquidityRow")
 	var npc_cash_lbl := _inline_label(
-		_t_dyn(ZERO_CASH_NOTE) if cash_max <= 0 else (_t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)}) if compact else _t("ui.barter.npc_disposable_purse_boot_cap_30_received", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)})),
+		(
+			_t_dyn(ZERO_CASH_NOTE)
+			if cash_max <= 0
+			else (
+				_t("ui.barter.npc_purse_boot_30", {"p0": HudReadouts.format_stones(cash_max, _stone_fmt)})
+				if compact
+				else _t(
+					"ui.barter.npc_disposable_purse_boot_cap_30_received",
+					{"p0": HudReadouts.format_stones(cash_max, _stone_fmt)}
+				)
+			)
+		),
 		16,
 		AMBER_PAPER if cash_max <= 0 else Illustrated.INK
 	)
 	npc_cash_lbl.name = "ZeroCashNotice" if cash_max <= 0 else "NpcCashLabel"
 	npc_cash_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line2.add_child(npc_cash_lbl)
-	var your_purse := _inline_label(_t("ui.barter.your_purse", {"p0": HudReadouts.format_stones(p_stones, _stone_fmt)}), 16, Illustrated.INK)
+	var your_purse := _inline_label(
+		_t("ui.barter.your_purse", {"p0": HudReadouts.format_stones(p_stones, _stone_fmt)}), 16, Illustrated.INK
+	)
 	your_purse.name = "PlayerPurseLabel"
 	your_purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line2.add_child(your_purse)
-	var cargo_btn := _UI.btn(line2, _t("ui.barter.cargo_wt", {"p0": cw, "p1": ccap}), func(): open_requested.emit("inventory", "", ""), "CargoLinkBtn", &"TextButton", Vector2(32, 32), null, false, 16)
-	_UI.ctl(cargo_btn, {"a11y": _t("ui.barter.cargo_of_weight_open_inventory", {"p0": cw, "p1": ccap}), "tip": {"id": "barter_cargo", "title": _t("ui.barter.cargo_capacity"), "fact": _t("ui.barter.wt_wt_free", {"p0": cw, "p1": ccap, "p2": maxi(0, ccap - cw)}), "summary": _t("ui.barter.click_to_open_inventory_to_equip_a_storage_r")}})
+	var cargo_btn := _UI.btn(
+		line2,
+		_t("ui.barter.cargo_wt", {"p0": cw, "p1": ccap}),
+		func(): open_requested.emit("inventory", "", ""),
+		"CargoLinkBtn",
+		&"TextButton",
+		Vector2(32, 32),
+		null,
+		false,
+		16
+	)
+	_UI.ctl(
+		cargo_btn,
+		{
+			"a11y": _t("ui.barter.cargo_of_weight_open_inventory", {"p0": cw, "p1": ccap}),
+			"tip":
+			{
+				"id": "barter_cargo",
+				"title": _t("ui.barter.cargo_capacity"),
+				"fact": _t("ui.barter.wt_wt_free", {"p0": cw, "p1": ccap, "p2": maxi(0, ccap - cw)}),
+				"summary": _t("ui.barter.click_to_open_inventory_to_equip_a_storage_r")
+			}
+		}
+	)
 
 	# Plain / Graded toggle button (compact-friendly)
-	var fmt_btn := _UI.btn(line2, _t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain"), _on_toggle_stone_format, "StoneFormatToggle", &"", Vector2(72, 32), null, false, 16)
+	var fmt_btn := _UI.btn(
+		line2,
+		_t("ui.barter.graded") if _stone_fmt == "graded" else _t("ui.barter.plain"),
+		_on_toggle_stone_format,
+		"StoneFormatToggle",
+		&"",
+		Vector2(72, 32),
+		null,
+		false,
+		16
+	)
 	_style_wood_button(fmt_btn, _stone_fmt == "graded")
-	TooltipLayer.set_tip(fmt_btn, {
-		"id": "barter_stone_fmt",
-		"title": _t("ui.barter.spirit_stone_display_format"),
-		"fact": _t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
-		"summary": _t("ui.barter.lossless_display_switch_synced_with_game_men"),
-	})
+	(
+		TooltipLayer
+		. set_tip(
+			fmt_btn,
+			{
+				"id": "barter_stone_fmt",
+				"title": _t("ui.barter.spirit_stone_display_format"),
+				"fact":
+				_t("ui.barter.graded_100_tiers") if _stone_fmt == "graded" else _t("ui.barter.plain_grouped_integers"),
+				"summary": _t("ui.barter.lossless_display_switch_synced_with_game_men"),
+			}
+		)
+	)
 	if stale_ro:
 		pass
+
 
 func _on_toggle_stone_format() -> void:
 	var next_mode: String = "plain" if _stone_fmt == "graded" else "graded"
 	_stone_fmt = next_mode
 	view["spirit_stone_format"] = next_mode
-	_announce_polite(_t("ui.barter.spirit_stone_display_set_to_graded_100") if next_mode == "graded" else _t("ui.barter.spirit_stone_display_set_to_plain_integers"))
+	_announce_polite(
+		(
+			_t("ui.barter.spirit_stone_display_set_to_graded_100")
+			if next_mode == "graded"
+			else _t("ui.barter.spirit_stone_display_set_to_plain_integers")
+		)
+	)
 	setting_changed.emit("spirit_stone_format", next_mode)
 	_rebuild()
 
+
 # --- B3 Tab Bar ------------------------------------------------------------------
+
 
 func _build_tab_bar(v: Dictionary) -> void:
 	var row := _UI.hbox(header, 6, "BarterTabBar")
@@ -641,18 +793,42 @@ func _build_tab_bar(v: Dictionary) -> void:
 	var t2_label: String = _t("ui.barter.tier_2_barter_tray") if can_t2 else _t("ui.barter.tier_2_barter_tray_warm_10")
 	var specs: Array = [
 		["tier1", _t("ui.barter.tier_1_spare_goods"), _t("ui.barter.tier_1_spare_goods_trade")],
-		["tier2", t2_label if compact else (_t("ui.barter.tier_2_barter_tray_di_vat_dich_vat") if can_t2 else _t("ui.barter.tier_2_barter_tray_locked_needs_warm_10")), _t("ui.barter.tier_2_barter_tray")],
+		[
+			"tier2",
+			(
+				t2_label
+				if compact
+				else (
+					_t("ui.barter.tier_2_barter_tray_di_vat_dich_vat")
+					if can_t2
+					else _t("ui.barter.tier_2_barter_tray_locked_needs_warm_10")
+				)
+			),
+			_t("ui.barter.tier_2_barter_tray")
+		],
 	]
 	for sp in specs:
 		var tid: String = str(sp[0])
 		var active: bool = _tab == tid
-		var b := _UI.btn(row, str(sp[1]), set_tab.bind(tid), "Tab_" + tid, &"", Vector2(100, 32), {"id": "barter_tab_" + tid, "title": str(sp[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")}, false, 16)
+		var b := _UI.btn(
+			row,
+			str(sp[1]),
+			set_tab.bind(tid),
+			"Tab_" + tid,
+			&"",
+			Vector2(100, 32),
+			{"id": "barter_tab_" + tid, "title": str(sp[2]), "summary": _t("ui.barter.switch_tab_ctrl_tab_or_lt_rt")},
+			false,
+			16
+		)
 		_UI.ctl(b, {"toggle": true, "pressed": active, "sfh": Control.SIZE_EXPAND_FILL})
 		_style_wood_button(b, active)
 		b.accessibility_name = "%s%s" % [str(sp[2]), (", " + _t("ui.dao_do.selected")) if active else ""]
 		_tab_buttons[tid] = b
 
+
 # --- Tab 1: Tier-1 Spare Goods (#30 _exec_trade) ---------------------------------
+
 
 func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) -> void:
 	var att: int = int(v.get("attitude", 0))
@@ -662,7 +838,12 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var t1_buy: Array = Array(v.get("tier1_buy", []))
 	var t1_sell: Array = Array(v.get("tier1_sell", []))
 	if not att_ok:
-		_add_notice_banner(ground_col, "Tier1AttitudeGate", _t("ui.barter.requires_at_least_neutral_0_attitude_for_tie", {"p0": npc_name}), AMBER_PAPER)
+		_add_notice_banner(
+			ground_col,
+			"Tier1AttitudeGate",
+			_t("ui.barter.requires_at_least_neutral_0_attitude_for_tie", {"p0": npc_name}),
+			AMBER_PAPER
+		)
 
 	# Two-column layout (responsive: stacked if extremely narrow, 2-col at 720p/1080p)
 	var cols := _UI.hbox(ground_col, 6 if compact else 10, "Tier1Columns")
@@ -672,7 +853,14 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	buy_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_in.add_theme_constant_override(&"separation", 4)
 	if t1_buy.is_empty():
-		_UI.wlbl(buy_in, _t("ui.barter.has_no_tier_1_spare_goods_to_trade_this_seas", {"p0": npc_name}), 16, Illustrated.INK, &"", "Tier1BuyEmpty")
+		_UI.wlbl(
+			buy_in,
+			_t("ui.barter.has_no_tier_1_spare_goods_to_trade_this_seas", {"p0": npc_name}),
+			16,
+			Illustrated.INK,
+			&"",
+			"Tier1BuyEmpty"
+		)
 	else:
 		for raw_b in t1_buy:
 			if raw_b is Dictionary:
@@ -685,7 +873,14 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	sell_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sell_in.add_theme_constant_override(&"separation", 4)
 	if t1_sell.is_empty():
-		_UI.wlbl(sell_in, _t("ui.barter.you_carry_no_unequipped_tier_1_goods_to_sell"), 16, Illustrated.INK, &"", "Tier1SellEmpty")
+		_UI.wlbl(
+			sell_in,
+			_t("ui.barter.you_carry_no_unequipped_tier_1_goods_to_sell"),
+			16,
+			Illustrated.INK,
+			&"",
+			"Tier1SellEmpty"
+		)
 	else:
 		for raw_s in t1_sell:
 			if raw_s is Dictionary:
@@ -697,10 +892,19 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var foot_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.barter.selected_tier_1_trade"))
 	foot_in.get_parent().name = "Tier1Footer"
 	foot_in.add_theme_constant_override(&"separation", 4)
-	_UI.wlbl(foot_in, _t("ui.barter.clamped_30_haggle_0_84_buy_floor_0_792_sell"), 16, Illustrated.GILT, &"", "Tier1RulesCopy")
+	_UI.wlbl(
+		foot_in,
+		_t("ui.barter.clamped_30_haggle_0_84_buy_floor_0_792_sell"),
+		16,
+		Illustrated.GILT,
+		&"",
+		"Tier1RulesCopy"
+	)
 	var sel: Dictionary = _find_tier1_selected(t1_buy, t1_sell)
 	if sel.is_empty():
-		foot_in.add_child(_paper_label(_t("ui.barter.select_an_item_above_to_inspect_its_price_br"), 16, Illustrated.INK))
+		foot_in.add_child(
+			_paper_label(_t("ui.barter.select_an_item_above_to_inspect_its_price_br"), 16, Illustrated.INK)
+		)
 		return
 	var is_buy: bool = _t1_selected_side == "buy"
 	var unit_price: int = int(sel.get("price", sel.get("sell_price", 0)))
@@ -717,13 +921,33 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	# Structured Breakdown focusable stop
 	var bd: Dictionary = _tier1_breakdown_dict(sel, is_buy, unit_price, haggled)
 	var extra_notes: Array[String] = _tier1_exemption_notes(sel, is_buy)
-	_add_breakdown_row(foot_in, _t("ui.barter.label", {"p0": str(sel.get("name", "")), "p1": _t("ui.abode.buy") if is_buy else _t("ui.barter.sell")}), unit_price, bd, extra_notes, "Tier1PriceBreakdown")
+	_add_breakdown_row(
+		foot_in,
+		_t(
+			"ui.barter.label",
+			{"p0": str(sel.get("name", "")), "p1": _t("ui.abode.buy") if is_buy else _t("ui.barter.sell")}
+		),
+		unit_price,
+		bd,
+		extra_notes,
+		"Tier1PriceBreakdown"
+	)
 	if max_qty > 1:
 		_add_bulk_stepper_cluster(foot_in, max_qty, _t1_qty, set_tier1_qty)
 	var after_stones: int = (p_stones - total_price) if is_buy else (p_stones + total_price)
 	var after_wt: int = (cw + total_wt) if is_buy else maxi(0, cw - total_wt)
 	var preview_lbl := _paper_label(
-		_t("ui.barter.total_s_s_d_wt_after_s_d_d_wt", {"p0": HudReadouts.format_stones(total_price, _stone_fmt), "p1": "+" if is_buy else "−", "p2": total_wt, "p3": HudReadouts.format_stones(after_stones, _stone_fmt), "p4": after_wt, "p5": ccap}),
+		_t(
+			"ui.barter.total_s_s_d_wt_after_s_d_d_wt",
+			{
+				"p0": HudReadouts.format_stones(total_price, _stone_fmt),
+				"p1": "+" if is_buy else "−",
+				"p2": total_wt,
+				"p3": HudReadouts.format_stones(after_stones, _stone_fmt),
+				"p4": after_wt,
+				"p5": ccap
+			}
+		),
 		16,
 		Illustrated.INK
 	)
@@ -746,7 +970,9 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 		why = _t("ui.barter.cargo_full_free_wt_first", {"p0": over_w})
 		cargo_refused = true
 	elif is_buy and p_stones < total_price:
-		why = _t("ui.barter.need_more_spirit_stones", {"p0": HudReadouts.format_stones(total_price - p_stones, _stone_fmt)})
+		why = _t(
+			"ui.barter.need_more_spirit_stones", {"p0": HudReadouts.format_stones(total_price - p_stones, _stone_fmt)}
+		)
 	elif not is_buy and n_stones < total_price:
 		why = _t("ui.barter.cannot_afford", {"p0": npc_name, "p1": HudReadouts.format_stones(total_price, _stone_fmt)})
 	elif total_price <= 0:
@@ -754,7 +980,10 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	if not _armed.is_empty():
 		_render_confirm_in_place(foot_in)
 		return
-	var act_label: String = _t("ui.barter.buy_d_from_s_s" if is_buy else "ui.barter.sell_d_to_s_s", {"p0": _t1_qty, "p1": npc_name, "p2": HudReadouts.format_stones(total_price, _stone_fmt)})
+	var act_label: String = _t(
+		"ui.barter.buy_d_from_s_s" if is_buy else "ui.barter.sell_d_to_s_s",
+		{"p0": _t1_qty, "p1": npc_name, "p2": HudReadouts.format_stones(total_price, _stone_fmt)}
+	)
 	var btn: Button = _make_action_btn(act_label, "Tier1CommitBtn", foot_in, why, true)
 	if why == "":
 		var sel_copy: Dictionary = sel.duplicate(true)
@@ -763,16 +992,29 @@ func _build_tier1_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	else:
 		_add_inline_refusal_note(foot_in, why, cargo_refused)
 
+
 func _on_tier1_commit(sel: Dictionary, is_buy: bool, qty: int) -> void:
 	var iid: String = str(sel.get("id", ""))
 	var side: String = "buy" if is_buy else "sell"
 	var warns: Array[String] = []
 	if not is_buy and bool(sel.get("is_natal", false)):
-		warns.append(_t("ui.barter.breaks_unbound_natal_treasure_bond_seasons_b", {"p0": int(sel.get("natal_seasons", 0)), "p1": ("%.1f" % (float(sel.get("natal_bonus_pct", 0.0))))}))
+		warns.append(
+			_t(
+				"ui.barter.breaks_unbound_natal_treasure_bond_seasons_b",
+				{"p0": int(sel.get("natal_seasons", 0)), "p1": "%.1f" % (float(sel.get("natal_bonus_pct", 0.0)))}
+			)
+		)
 	if not warns.is_empty():
-		_arm_confirm("barter_tier1", [_npc_id, side, iid, qty, {"confirm_natal": true}], warns, _t("ui.barter.confirm_sale"), "Tier1CommitBtn")
+		_arm_confirm(
+			"barter_tier1",
+			[_npc_id, side, iid, qty, {"confirm_natal": true}],
+			warns,
+			_t("ui.barter.confirm_sale"),
+			"Tier1CommitBtn"
+		)
 		return
 	action_requested.emit("barter_tier1", [_npc_id, side, iid, qty, {"confirm_natal": true}])
+
 
 func _build_tier1_row(parent: Control, it: Dictionary, side: String, haggled: bool) -> Button:
 	var iid: String = str(it.get("id", ""))
@@ -782,7 +1024,7 @@ func _build_tier1_row(parent: Control, it: Dictionary, side: String, haggled: bo
 	var rarity: int = int(it.get("rarity", 1))
 	var rword: String = _rarity_word(rarity)
 	var row_key: String = "%s:%s" % [side, iid]
-	var selected: bool = (_t1_selected_side == side and _t1_selected_id == iid)
+	var selected: bool = _t1_selected_side == side and _t1_selected_id == iid
 	var out_ok: bool = true if is_buy else bool(it.get("outbound_ok", true))
 	var b := _UI.btn(null, "", Callable(), "Tier1Row_%s_%s" % [side, iid], &"", Vector2(0, 66 if compact else 70))
 	_UI.ctl(b, {"sfh": Control.SIZE_EXPAND_FILL, "align": HORIZONTAL_ALIGNMENT_LEFT})
@@ -816,14 +1058,33 @@ func _build_tier1_row(parent: Control, it: Dictionary, side: String, haggled: bo
 			lines.append(ex)
 	if is_buy and str(it.get("kind", "")) == "cong_phap":
 		lines.append(_t_dyn(MANUAL_RESALE_WARN))
-	b.accessibility_name = "%s, %s, %s%s" % [nm_text, rword, HudReadouts.format_stones_tooltip(price), (", " + ", ".join(badges)) if not badges.is_empty() else ""]
+	b.accessibility_name = (
+		"%s, %s, %s%s"
+		% [
+			nm_text,
+			rword,
+			HudReadouts.format_stones_tooltip(price),
+			(", " + ", ".join(badges)) if not badges.is_empty() else ""
+		]
+	)
 	b.set_meta(&"copy_text", "%s — %s\n%s" % [nm_text, HudReadouts.format_stones_tooltip(price), "\n".join(lines)])
 	b.gui_input.connect(_on_copyable_gui_input.bind(b))
-	TooltipLayer.set_tip(b, {"id": "barter_t1_%s_%s" % [side, iid], "title": "%s (%s)" % [str(it.get("name", iid)), rword], "fact": HudReadouts.format_stones_tooltip(price), "summary": str(it.get("text", "")), "lines": lines, "footer_hint": _t_dyn(FIRST_USE_HINT)})
+	TooltipLayer.set_tip(
+		b,
+		{
+			"id": "barter_t1_%s_%s" % [side, iid],
+			"title": "%s (%s)" % [str(it.get("name", iid)), rword],
+			"fact": HudReadouts.format_stones_tooltip(price),
+			"summary": str(it.get("text", "")),
+			"lines": lines,
+			"footer_hint": _t_dyn(FIRST_USE_HINT)
+		}
+	)
 	b.pressed.connect(select_tier1_item.bind(iid, side))
 	parent.add_child(b)
 	_t1_rows[row_key] = b
 	return b
+
 
 func _tier1_badges(it: Dictionary, haggled: bool) -> Array[String]:
 	var out: Array[String] = []
@@ -838,15 +1099,22 @@ func _tier1_badges(it: Dictionary, haggled: bool) -> Array[String]:
 	if not bool(it.get("outbound_ok", true)):
 		var r: String = str(it.get("outbound_reason", ""))
 		match r:
-			"bound": out.append(_t("ui.barter.bound"))
-			"reserved": out.append(_t("ui.barter.reserved"))
-			"consigned": out.append(_t("ui.barter.consigned"))
-			"equipped": out.append(_t("ui.barter.equipped"))
-			"planted": out.append(_t("ui.barter.planted"))
-			_: out.append(_t("ui.common.locked"))
+			"bound":
+				out.append(_t("ui.barter.bound"))
+			"reserved":
+				out.append(_t("ui.barter.reserved"))
+			"consigned":
+				out.append(_t("ui.barter.consigned"))
+			"equipped":
+				out.append(_t("ui.barter.equipped"))
+			"planted":
+				out.append(_t("ui.barter.planted"))
+			_:
+				out.append(_t("ui.common.locked"))
 	if bool(it.get("is_natal", false)):
 		out.append(_t("ui.barter.natal"))
 	return out
+
 
 func _tier1_exemption_notes(it: Dictionary, is_buy: bool) -> Array[String]:
 	var out: Array[String] = []
@@ -862,6 +1130,7 @@ func _tier1_exemption_notes(it: Dictionary, is_buy: bool) -> Array[String]:
 		out.append(_t_dyn(MANUAL_RESALE_WARN))
 	return out
 
+
 func _tier1_breakdown_dict(it: Dictionary, is_buy: bool, price: int, haggled: bool) -> Dictionary:
 	if it.get("breakdown") is Dictionary and not (it.get("breakdown") as Dictionary).is_empty():
 		return it.get("breakdown") as Dictionary
@@ -870,13 +1139,32 @@ func _tier1_breakdown_dict(it: Dictionary, is_buy: bool, price: int, haggled: bo
 	var tpl: String = str(it.get("template", Dictionary(it.get("item", {})).get("template", "")))
 	var is_raw: bool = bool(it.get("is_raw", false)) or str(it.get("kind", "")) in ["herb", "material"]
 	if tpl == "linh_thach_khoang":
-		steps.append({"label": _t("ui.barter.fixed_ore_tariff_9_7"), "op": "=", "value": float(price), "after": float(price)})
+		steps.append(
+			{"label": _t("ui.barter.fixed_ore_tariff_9_7"), "op": "=", "value": float(price), "after": float(price)}
+		)
 	elif is_raw:
 		var mult: float = 1.10 if is_buy else 0.90
-		steps.append({"label": _t("ui.barter.formula_g_raw_no_haggle"), "op": "x", "value": mult, "after": float(price)})
+		steps.append(
+			{"label": _t("ui.barter.formula_g_raw_no_haggle"), "op": "x", "value": mult, "after": float(price)}
+		)
 	elif haggled:
-		steps.append({"label": _t("ui.barter.n_30_haggle_clamped_0_84_0_792"), "op": "clamp", "value": float(price), "after": float(price), "lo": 0.84 if is_buy else 0.0, "hi": 0.792 if not is_buy else 10.0, "bound_kind": "floor" if is_buy else "ceil"})
-	return {"label": _t("ui.barter.tier_1_buy_price") if is_buy else _t("ui.barter.tier_1_sell_price"), "total": float(price), "steps": steps}
+		steps.append(
+			{
+				"label": _t("ui.barter.n_30_haggle_clamped_0_84_0_792"),
+				"op": "clamp",
+				"value": float(price),
+				"after": float(price),
+				"lo": 0.84 if is_buy else 0.0,
+				"hi": 0.792 if not is_buy else 10.0,
+				"bound_kind": "floor" if is_buy else "ceil"
+			}
+		)
+	return {
+		"label": _t("ui.barter.tier_1_buy_price") if is_buy else _t("ui.barter.tier_1_sell_price"),
+		"total": float(price),
+		"steps": steps
+	}
+
 
 func _find_tier1_selected(t1_buy: Array, t1_sell: Array) -> Dictionary:
 	var src: Array = t1_buy if _t1_selected_side == "buy" else t1_sell
@@ -885,7 +1173,9 @@ func _find_tier1_selected(t1_buy: Array, t1_sell: Array) -> Dictionary:
 			return raw as Dictionary
 	return {}
 
+
 # --- Tab 2: Tier-2 Barter Tray (Dĩ Vật Dịch Vật) ---------------------------------
+
 
 func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) -> void:
 	var can_t2: bool = bool(v.get("can_barter_non_unique", int(v.get("attitude", 0)) >= 10))
@@ -894,19 +1184,33 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	var n_items: Array = Array(v.get("npc_items", []))
 	var n_locked: Array = Array(v.get("npc_locked", []))
 	if not can_t2:
-		_add_notice_banner(ground_col, "Tier2AttitudeGate", _t("ui.barter.requires_at_least_warm_10_attitude_for_tier", {"p0": npc_name}), AMBER_PAPER)
+		_add_notice_banner(
+			ground_col,
+			"Tier2AttitudeGate",
+			_t("ui.barter.requires_at_least_warm_10_attitude_for_tier", {"p0": npc_name}),
+			AMBER_PAPER
+		)
 
 	# Responsive 2-column layout (2-line stacked cards fit cleanly at 1280x720 and 1920x1080 with zero H scroll)
 	var tray_cols := _UI.hbox(ground_col, 6 if compact else 10, "BarterTrayColumns")
 
 	# B4: YOUR OFFER
-	var your_in: VBoxContainer = Illustrated.inset(tray_cols, _t("ui.barter.your_offer_selected", {"p0": _selected_player_ids.size()}))
+	var your_in: VBoxContainer = Illustrated.inset(
+		tray_cols, _t("ui.barter.your_offer_selected", {"p0": _selected_player_ids.size()})
+	)
 	your_in.get_parent().name = "YourOfferPane"
 	your_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	your_in.add_theme_constant_override(&"separation", 4)
 	_UI.wlbl(your_in, _t("ui.barter.tier_2_trades_split_qty_1_per_slot"), 16, Illustrated.GILT, &"", "QtySplitNote")
 	if p_items.is_empty():
-		_UI.wlbl(your_in, _t("ui.barter.you_carry_no_eligible_tier_2_treasures_to_of"), 16, Illustrated.INK, &"", "YourOfferEmpty")
+		_UI.wlbl(
+			your_in,
+			_t("ui.barter.you_carry_no_eligible_tier_2_treasures_to_of"),
+			16,
+			Illustrated.INK,
+			&"",
+			"YourOfferEmpty"
+		)
 	else:
 		for raw_p in p_items:
 			if raw_p is Dictionary:
@@ -915,17 +1219,28 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 					_first_focus_ctl = card
 
 	# B5: THEIR UNEQUIPPED SURPLUS
-	var their_in: VBoxContainer = Illustrated.inset(tray_cols, _t("ui.barter.their_unequipped_surplus_selected", {"p0": _selected_npc_ids.size()}))
+	var their_in: VBoxContainer = Illustrated.inset(
+		tray_cols, _t("ui.barter.their_unequipped_surplus_selected", {"p0": _selected_npc_ids.size()})
+	)
 	their_in.get_parent().name = "TheirSurplusPane"
 	their_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	their_in.add_theme_constant_override(&"separation", 4)
 	_UI.wlbl(their_in, _t_dyn(RULE9_NOTE), 16, Illustrated.GILT, &"", "Rule9Note")
 	if n_items.is_empty() and n_locked.is_empty():
-		_UI.wlbl(their_in, _t("ui.barter.has_no_unequipped_tier_2_surplus_to_barter", {"p0": npc_name}), 16, Illustrated.INK, &"", "TheirSurplusEmpty")
+		_UI.wlbl(
+			their_in,
+			_t("ui.barter.has_no_unequipped_tier_2_surplus_to_barter", {"p0": npc_name}),
+			16,
+			Illustrated.INK,
+			&"",
+			"TheirSurplusEmpty"
+		)
 	else:
 		for raw_n in n_items:
 			if raw_n is Dictionary:
-				var card: Button = _build_tier2_card(their_in, raw_n as Dictionary, false, false, stale_ro or not can_t2)
+				var card: Button = _build_tier2_card(
+					their_in, raw_n as Dictionary, false, false, stale_ro or not can_t2
+				)
 				if _first_focus_ctl == null and card != null and not card.disabled:
 					_first_focus_ctl = card
 		for raw_lk in n_locked:
@@ -935,7 +1250,10 @@ func _build_tier2_tab(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool) 
 	# B6: FAIRNESS METER, BOOT & COMMIT FOOTER
 	_build_tier2_footer(v, ground_col, stale_ro, can_t2)
 
-func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is_att_locked: bool, disable_toggle: bool) -> Button:
+
+func _build_tier2_card(
+	parent: Control, it: Dictionary, is_player_side: bool, is_att_locked: bool, disable_toggle: bool
+) -> Button:
 	var iid: String = str(it.get("id", ""))
 	var name_s: String = str(it.get("name", iid))
 	var qty: int = maxi(1, int(it.get("qty", 1)))
@@ -945,7 +1263,16 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 	var is_sel: bool = _selected_player_ids.has(iid) if is_player_side else _selected_npc_ids.has(iid)
 	var disabled_card: bool = disable_toggle or is_att_locked or (is_player_side and not out_ok) or _appraising
 	var badges: Array[String] = _tier2_badges(it, is_player_side, is_att_locked)
-	var b := _UI.btn(null, "", Callable(), ("BarterPlayerCard_" if is_player_side else "BarterNpcCard_") + iid, &"", Vector2(0, (104 if not badges.is_empty() else 66) if compact else (92 if not badges.is_empty() else 68)), null, disabled_card)
+	var b := _UI.btn(
+		null,
+		"",
+		Callable(),
+		("BarterPlayerCard_" if is_player_side else "BarterNpcCard_") + iid,
+		&"",
+		Vector2(0, (104 if not badges.is_empty() else 66) if compact else (92 if not badges.is_empty() else 68)),
+		null,
+		disabled_card
+	)
 	_UI.ctl(b, {"sfh": Control.SIZE_EXPAND_FILL, "align": HORIZONTAL_ALIGNMENT_LEFT})
 	_style_card_button(b, is_sel, disabled_card)
 	var hbox := _UI.hbox(b, 6 if compact else 8)
@@ -985,7 +1312,10 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 		if not ap_row.is_empty():
 			var v_npc: int = int(ap_row.get("v_npc", 0))
 			var mult_v: float = float(ap_row.get("mult_total", 1.0))
-			val_str = _t("ui.barter.v_npc", {"p0": rword, "p1": HudReadouts.format_stones(v_npc, _stone_fmt), "p2": ("%.2f" % (mult_v))})
+			val_str = _t(
+				"ui.barter.v_npc",
+				{"p0": rword, "p1": HudReadouts.format_stones(v_npc, _stone_fmt), "p2": "%.2f" % (mult_v)}
+			)
 			if ap_row.get("breakdown") is Dictionary:
 				item_bd = ap_row.get("breakdown") as Dictionary
 		else:
@@ -994,7 +1324,9 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 	else:
 		var v_ask: int = int(it.get("v_ask", it.get("v_appraised", 0)))
 		var ask_m: float = float(it.get("ask_mult", 1.25))
-		val_str = _t("ui.barter.ask", {"p0": rword, "p1": HudReadouts.format_stones(v_ask, _stone_fmt), "p2": ("%.2f" % (ask_m))})
+		val_str = _t(
+			"ui.barter.ask", {"p0": rword, "p1": HudReadouts.format_stones(v_ask, _stone_fmt), "p2": "%.2f" % (ask_m)}
+		)
 		if it.get("ask_breakdown") is Dictionary:
 			item_bd = it.get("ask_breakdown") as Dictionary
 	var line2 := _UI.hflow(col, 4, 2)
@@ -1009,21 +1341,44 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 	var tip_lines: Array[String] = HudReadouts.format_breakdown_steps(item_bd, _stone_fmt, true)
 	if not is_player_side and str(it.get("kind", "")) == "cong_phap":
 		tip_lines.append(_t_dyn(MANUAL_RESALE_WARN))
-	if bool(it.get("is_max_uses_pill", false)) or (str(it.get("kind", "")) == "pill" and int(Dictionary(it.get("item", {})).get("max_uses", 0)) > 0):
+	if (
+		bool(it.get("is_max_uses_pill", false))
+		or (str(it.get("kind", "")) == "pill" and int(Dictionary(it.get("item", {})).get("max_uses", 0)) > 0)
+	):
 		tip_lines.append(_t_dyn(ELIXIR_CAP_NOTE))
 	if bool(it.get("shelf_origin", false)) or bool(it.get("market_bought", false)):
 		tip_lines.append(_t("ui.barter.n_0_55_shelf_market_provenance_resale_cap_ap"))
 	if int(it.get("auction_lock_remaining", 0)) > 0:
-		tip_lines.append(_t("ui.barter.n_0_80_recent_auction_resale_lock_season_s_r", {"p0": int(it.get("auction_lock_remaining", 0))}))
+		tip_lines.append(
+			_t(
+				"ui.barter.n_0_80_recent_auction_resale_lock_season_s_r",
+				{"p0": int(it.get("auction_lock_remaining", 0))}
+			)
+		)
 	if is_att_locked:
-		tip_lines.append(_t("ui.barter.requires_attitude_to_barter", {"p0": str(it.get("band_needed", "friendly")).capitalize(), "p1": int(it.get("att_needed", 30))}))
+		tip_lines.append(
+			_t(
+				"ui.barter.requires_attitude_to_barter",
+				{"p0": str(it.get("band_needed", "friendly")).capitalize(), "p1": int(it.get("att_needed", 30))}
+			)
+		)
 	elif is_player_side and not out_ok:
 		tip_lines.append(str(it.get("outbound_message", _t("ui.barter.cannot_barter_this_item"))))
 	var fact_s: String = val_str
 	b.accessibility_name = "%s, %s%s" % [title_s, val_str, (", " + ", ".join(badges)) if not badges.is_empty() else ""]
 	b.set_meta(&"copy_text", "%s — %s\n%s" % [title_s, val_str, "\n".join(tip_lines)])
 	b.gui_input.connect(_on_copyable_gui_input.bind(b))
-	TooltipLayer.set_tip(b, {"id": "barter_t2_%s_%s" % ["p" if is_player_side else "n", iid], "title": "%s (%s)" % [name_s, rword], "fact": fact_s, "summary": str(it.get("text", "")), "lines": tip_lines, "footer_hint": _t_dyn(FIRST_USE_HINT)})
+	TooltipLayer.set_tip(
+		b,
+		{
+			"id": "barter_t2_%s_%s" % ["p" if is_player_side else "n", iid],
+			"title": "%s (%s)" % [name_s, rword],
+			"fact": fact_s,
+			"summary": str(it.get("text", "")),
+			"lines": tip_lines,
+			"footer_hint": _t_dyn(FIRST_USE_HINT)
+		}
+	)
 	if not disabled_card:
 		if is_player_side:
 			b.pressed.connect(toggle_player_item.bind(iid))
@@ -1032,6 +1387,7 @@ func _build_tier2_card(parent: Control, it: Dictionary, is_player_side: bool, is
 	parent.add_child(b)
 	_t2_cards[("p:" if is_player_side else "n:") + iid] = b
 	return b
+
 
 func _tier2_badges(it: Dictionary, is_player_side: bool, is_att_locked: bool) -> Array[String]:
 	var out: Array[String] = []
@@ -1043,7 +1399,10 @@ func _tier2_badges(it: Dictionary, is_player_side: bool, is_att_locked: bool) ->
 		out.append(_t("ui.barter.n_0_55_shelf"))
 	elif bool(it.get("market_bought", false)):
 		out.append(_t("ui.barter.n_0_55_market"))
-	if bool(it.get("is_max_uses_pill", false)) or (str(it.get("kind", "")) == "pill" and int(Dictionary(it.get("item", {})).get("max_uses", 0)) > 0):
+	if (
+		bool(it.get("is_max_uses_pill", false))
+		or (str(it.get("kind", "")) == "pill" and int(Dictionary(it.get("item", {})).get("max_uses", 0)) > 0)
+	):
 		out.append(_t("ui.barter.n_0_79_elixir"))
 	if int(it.get("auction_lock_remaining", 0)) > 0:
 		out.append(_t("ui.barter.n_0_80_auction"))
@@ -1058,6 +1417,7 @@ func _tier2_badges(it: Dictionary, is_player_side: bool, is_att_locked: bool) ->
 			out.append(str(it.get("outbound_reason", "locked")).capitalize())
 	return out
 
+
 func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: bool, can_t2: bool) -> void:
 	var foot_in: VBoxContainer = Illustrated.inset(ground_col, _t("ui.barter.fairness_meter_spirit_stone_boot"))
 	foot_in.get_parent().name = "BarterFooter"
@@ -1071,15 +1431,47 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 	var dir_lbl := _inline_label(_t("ui.barter.boot"), 16, Illustrated.INK)
 	dir_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	boot_row.add_child(dir_lbl)
-	var b_you := _UI.btn(boot_row, _t("ui.barter.you_add"), set_boot_direction.bind("player_to_npc"), "BootDirPlayerBtn", &"", Vector2(88, 32), null, stale_ro or not can_t2 or _appraising, 16)
+	var b_you := _UI.btn(
+		boot_row,
+		_t("ui.barter.you_add"),
+		set_boot_direction.bind("player_to_npc"),
+		"BootDirPlayerBtn",
+		&"",
+		Vector2(88, 32),
+		null,
+		stale_ro or not can_t2 or _appraising,
+		16
+	)
 	_UI.ctl(b_you, {"toggle": true, "pressed": _boot_dir == "player_to_npc"})
 	_style_wood_button(b_you, _boot_dir == "player_to_npc")
 	_boot_dir_player_btn = b_you
-	var b_they := _UI.btn(null, _t("ui.barter.they_add"), Callable(), "BootDirNpcBtn", &"", Vector2(92, 32), null, stale_ro or not can_t2 or _appraising or not can_npc_boot, 16)
+	var b_they := _UI.btn(
+		null,
+		_t("ui.barter.they_add"),
+		Callable(),
+		"BootDirNpcBtn",
+		&"",
+		Vector2(92, 32),
+		null,
+		stale_ro or not can_t2 or _appraising or not can_npc_boot,
+		16
+	)
 	_UI.ctl(b_they, {"toggle": true, "pressed": _boot_dir == "npc_to_player"})
 	_style_wood_button(b_they, _boot_dir == "npc_to_player")
 	if not can_npc_boot:
-		TooltipLayer.set_tip(b_they, {"id": "boot_they_dis", "title": _t("ui.barter.they_add"), "summary": _t_dyn(ZERO_CASH_NOTE) if cash_max <= 0 else _t("ui.barter.npc_cash_boot_is_capped_at_30_of_received_va")})
+		TooltipLayer.set_tip(
+			b_they,
+			{
+				"id": "boot_they_dis",
+				"title": _t("ui.barter.they_add"),
+				"summary":
+				(
+					_t_dyn(ZERO_CASH_NOTE)
+					if cash_max <= 0
+					else _t("ui.barter.npc_cash_boot_is_capped_at_30_of_received_va")
+				)
+			}
+		)
 	b_they.pressed.connect(set_boot_direction.bind("npc_to_player"))
 	boot_row.add_child(b_they)
 	_boot_dir_npc_btn = b_they
@@ -1096,10 +1488,32 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 	if le != null:
 		le.add_theme_font_size_override(&"font_size", 16)
 	spin.value_changed.connect(_on_boot_spin_changed)
-	TooltipLayer.set_tip(spin, {"id": "barter_boot_spin", "title": _t("ui.barter.spirit_stone_boot"), "fact": _t("ui.barter.max", {"p0": HudReadouts.format_stones(_active_boot_cap(), _stone_fmt)}), "summary": _t("ui.barter.editing_boot_updates_the_fairness_meter_live")})
+	TooltipLayer.set_tip(
+		spin,
+		{
+			"id": "barter_boot_spin",
+			"title": _t("ui.barter.spirit_stone_boot"),
+			"fact": _t("ui.barter.max", {"p0": HudReadouts.format_stones(_active_boot_cap(), _stone_fmt)}),
+			"summary": _t("ui.barter.editing_boot_updates_the_fairness_meter_live")
+		}
+	)
 	boot_row.add_child(spin)
 	_boot_spin = spin
-	var match_b := _UI.btn(boot_row, _t("ui.barter.match_balance"), match_balance, "MatchBalanceBtn", &"", Vector2(124, 32), {"id": "barter_match_balance", "title": _t("ui.barter.match_balance"), "summary": _t("ui.barter.auto_set_boot_to_balance_the_appraised_offer")}, stale_ro or not can_t2 or _appraising or _appraisal.is_empty(), 16)
+	var match_b := _UI.btn(
+		boot_row,
+		_t("ui.barter.match_balance"),
+		match_balance,
+		"MatchBalanceBtn",
+		&"",
+		Vector2(124, 32),
+		{
+			"id": "barter_match_balance",
+			"title": _t("ui.barter.match_balance"),
+			"summary": _t("ui.barter.auto_set_boot_to_balance_the_appraised_offer")
+		},
+		stale_ro or not can_t2 or _appraising or _appraisal.is_empty(),
+		16
+	)
 	_style_wood_button(match_b, false)
 	_match_balance_btn = match_b
 
@@ -1139,21 +1553,55 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		_UI.ctl(sp_ic, {"min": Vector2(20, 20), "halign": HORIZONTAL_ALIGNMENT_CENTER})
 		status_row.add_child(sp_ic)
 		_spin_icon_lbl = sp_ic
-		var ap_lbl := _UI.wlbl(status_row, _t("ui.barter.appraising_running_off_thread_mirror_duels"), 16, AMBER_PAPER, &"", "AppraisingText", true)
+		var ap_lbl := _UI.wlbl(
+			status_row,
+			_t("ui.barter.appraising_running_off_thread_mirror_duels"),
+			16,
+			AMBER_PAPER,
+			&"",
+			"AppraisingText",
+			true
+		)
 		ap_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
 		_appraisal_status_lbl = ap_lbl
 	elif _appraisal_stale:
-		var st_lbl := _UI.wlbl(status_row, _t("ui.barter.appraisal_out_of_date_re_appraise"), 16, AMBER_PAPER, &"", "StaleAppraisalBadge", true)
+		var st_lbl := _UI.wlbl(
+			status_row,
+			_t("ui.barter.appraisal_out_of_date_re_appraise"),
+			16,
+			AMBER_PAPER,
+			&"",
+			"StaleAppraisalBadge",
+			true
+		)
 		st_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
 		_appraisal_status_lbl = st_lbl
 	elif not _appraisal.is_empty():
 		var m_cnt: int = int(_appraisal.get("mirror_fights_run", 0))
 		var from_c: bool = bool(_appraisal.get("from_cache", false))
-		var ok_msg: String = _t("ui.barter.appraisal_fresh", {"p0": (_t("ui.barter.cached") if from_c else (_t("ui.barter.mirror_duels", {"p0": m_cnt}) if m_cnt > 0 else _t("ui.barter.appraised")))})
+		var ok_msg: String = _t(
+			"ui.barter.appraisal_fresh",
+			{
+				"p0":
+				(
+					_t("ui.barter.cached")
+					if from_c
+					else (_t("ui.barter.mirror_duels", {"p0": m_cnt}) if m_cnt > 0 else _t("ui.barter.appraised"))
+				)
+			}
+		)
 		var fr_lbl := _UI.wlbl(status_row, ok_msg, 16, Illustrated.INK, &"", "FreshAppraisalLabel", true)
 		_appraisal_status_lbl = fr_lbl
 	else:
-		var id_lbl := _UI.wlbl(status_row, _t("ui.barter.select_items_on_either_side_then_click_propo"), 16, Illustrated.GILT, &"", "IdleAppraisalLabel", true)
+		var id_lbl := _UI.wlbl(
+			status_row,
+			_t("ui.barter.select_items_on_either_side_then_click_propo"),
+			16,
+			Illustrated.GILT,
+			&"",
+			"IdleAppraisalLabel",
+			true
+		)
 		_appraisal_status_lbl = id_lbl
 
 	# Armed Confirm in place OR Footer Action Buttons (strictly 1 primary gold CommitButton!)
@@ -1173,24 +1621,46 @@ func _build_tier2_footer(v: Dictionary, ground_col: VBoxContainer, stale_ro: boo
 		propose_why = _t("ui.barter.appraisal_running")
 	elif _selected_player_ids.is_empty() and _selected_npc_ids.is_empty():
 		propose_why = _t("ui.barter.select_at_least_one_tier_2_item_first")
-	var prop_btn: Button = _make_action_btn(_t("ui.barter.appraising") if _appraising else _t("ui.barter.propose_appraise_barter"), "ProposeAppraiseBtn", actions, propose_why, false)
+	var prop_btn: Button = _make_action_btn(
+		_t("ui.barter.appraising") if _appraising else _t("ui.barter.propose_appraise_barter"),
+		"ProposeAppraiseBtn",
+		actions,
+		propose_why,
+		false
+	)
 	prop_btn.pressed.connect(_on_propose_pressed)
 	_propose_btn = prop_btn
 	var commit_why: String = _commit_disabled_reason(stale_ro, can_t2)
-	var commit_btn: Button = _make_action_btn(_t("ui.barter.commit_barter"), "CommitBarterBtn", actions, commit_why, true)
+	var commit_btn: Button = _make_action_btn(
+		_t("ui.barter.commit_barter"), "CommitBarterBtn", actions, commit_why, true
+	)
 	commit_btn.pressed.connect(_on_commit_barter_pressed)
 	_commit_barter_btn = commit_btn
-	var reset_btn := _UI.btn(actions, _t("ui.barter.reset_tray"), reset_tray, "ResetTrayBtn", &"", Vector2(96, 36), null, _appraising or (_selected_player_ids.is_empty() and _selected_npc_ids.is_empty() and _appraisal.is_empty()), 16)
+	var reset_btn := _UI.btn(
+		actions,
+		_t("ui.barter.reset_tray"),
+		reset_tray,
+		"ResetTrayBtn",
+		&"",
+		Vector2(96, 36),
+		null,
+		_appraising or (_selected_player_ids.is_empty() and _selected_npc_ids.is_empty() and _appraisal.is_empty()),
+		16
+	)
 	_style_wood_button(reset_btn, false)
 	if not _appraisal.is_empty() and not bool(_appraisal.get("cargo_ok", true)):
-		var over_w: int = maxi(1, int(_appraisal.get("post_cargo_weight", 0)) - int(_appraisal.get("post_cargo_capacity", 0)))
+		var over_w: int = maxi(
+			1, int(_appraisal.get("post_cargo_weight", 0)) - int(_appraisal.get("post_cargo_capacity", 0))
+		)
 		_add_inline_refusal_note(foot_in, _t("ui.barter.cargo_full_after_barter_free_wt_first", {"p0": over_w}), true)
 	_sync_live_boot_and_fairness()
+
 
 func _on_boot_spin_changed(val: float) -> void:
 	if _updating_boot_ui:
 		return
 	set_boot_amount(int(roundf(val)))
+
 
 func _sync_live_boot_and_fairness() -> void:
 	_updating_boot_ui = true
@@ -1229,23 +1699,45 @@ func _sync_live_boot_and_fairness() -> void:
 			_fairness_verdict_lbl.text = _t("ui.barter.will_accept")
 			_fairness_verdict_lbl.add_theme_color_override(&"font_color", Color("#1F5E2E"))
 		else:
-			_fairness_verdict_lbl.text = _t("ui.barter.short_by", {"p0": HudReadouts.format_stones(int(st.shortfall), _stone_fmt)})
+			_fairness_verdict_lbl.text = _t(
+				"ui.barter.short_by", {"p0": HudReadouts.format_stones(int(st.shortfall), _stone_fmt)}
+			)
 			_fairness_verdict_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
 	if _fairness_detail_lbl != null and is_instance_valid(_fairness_detail_lbl):
 		if has_eval:
-			_fairness_detail_lbl.text = _t("ui.barter.offer_s_vs_ask_s", {"p0": HudReadouts.format_stones(int(st.offer_total), _stone_fmt), "p1": HudReadouts.format_stones(int(st.ask_total), _stone_fmt)})
+			_fairness_detail_lbl.text = _t(
+				"ui.barter.offer_s_vs_ask_s",
+				{
+					"p0": HudReadouts.format_stones(int(st.offer_total), _stone_fmt),
+					"p1": HudReadouts.format_stones(int(st.ask_total), _stone_fmt)
+				}
+			)
 		else:
 			_fairness_detail_lbl.text = ""
 	if _commit_barter_btn != null and is_instance_valid(_commit_barter_btn):
-		var stale_ro: bool = bool(view.get("gone", false)) or not bool(view.get("npc_alive", true)) or not bool(view.get("is_here", true))
+		var stale_ro: bool = (
+			bool(view.get("gone", false))
+			or not bool(view.get("npc_alive", true))
+			or not bool(view.get("is_here", true))
+		)
 		var can_t2: bool = bool(view.get("can_barter_non_unique", int(view.get("attitude", 0)) >= 10))
 		var why: String = _commit_disabled_reason(stale_ro, can_t2)
 		_commit_barter_btn.disabled = why != ""
 		_commit_barter_btn.accessibility_name = _t("ui.barter.commit_barter") + ((": " + why) if why != "" else "")
 
+
 func _compute_fairness() -> Dictionary:
 	if _appraisal.is_empty() or not bool(_appraisal.get("valid", false)):
-		return {"has_eval": false, "has_fresh": false, "accepted": false, "ratio": 0.0, "shortfall": 0, "offer_total": 0, "ask_total": 0, "v_recv": 0}
+		return {
+			"has_eval": false,
+			"has_fresh": false,
+			"accepted": false,
+			"ratio": 0.0,
+			"shortfall": 0,
+			"offer_total": 0,
+			"ask_total": 0,
+			"v_recv": 0
+		}
 	var v_recv: int = int(_appraisal.get("v_npc_received", 0))
 	var v_ask: int = int(_appraisal.get("v_npc_ask_total", 0))
 	var p_boot: int = _boot_amt if _boot_dir == "player_to_npc" else 0
@@ -1255,7 +1747,17 @@ func _compute_fairness() -> Dictionary:
 	var shortfall: int = maxi(0, ask_total - offer_total)
 	var accepted: bool = offer_total >= ask_total and (offer_total > 0 or ask_total > 0)
 	var ratio: float = 1.0 if ask_total <= 0 else clampf(float(offer_total) / float(ask_total), 0.0, 1.0)
-	return {"has_eval": true, "has_fresh": not _appraisal_stale, "accepted": accepted, "ratio": ratio, "shortfall": shortfall, "offer_total": offer_total, "ask_total": ask_total, "v_recv": v_recv}
+	return {
+		"has_eval": true,
+		"has_fresh": not _appraisal_stale,
+		"accepted": accepted,
+		"ratio": ratio,
+		"shortfall": shortfall,
+		"offer_total": offer_total,
+		"ask_total": ask_total,
+		"v_recv": v_recv
+	}
+
 
 func _commit_disabled_reason(stale_ro: bool, can_t2: bool) -> String:
 	if stale_ro:
@@ -1276,14 +1778,18 @@ func _commit_disabled_reason(stale_ro: bool, can_t2: bool) -> String:
 		return _t("ui.barter.not_enough_carry_capacity_for_the_bartered_i")
 	var st: Dictionary = _compute_fairness()
 	if not bool(st.get("accepted", false)):
-		return _t("ui.barter.offer_is_short_by", {"p0": HudReadouts.format_stones(int(st.get("shortfall", 0)), _stone_fmt)})
+		return _t(
+			"ui.barter.offer_is_short_by", {"p0": HudReadouts.format_stones(int(st.get("shortfall", 0)), _stone_fmt)}
+		)
 	return ""
+
 
 func _on_propose_pressed() -> void:
 	if _appraising:
 		return
 	_armed = {}
 	action_requested.emit("appraise_barter", [_npc_id, _selected_player_ids.duplicate(), _selected_npc_ids.duplicate()])
+
 
 func _on_commit_barter_pressed() -> void:
 	var lines: Array[String] = []
@@ -1296,14 +1802,29 @@ func _on_commit_barter_pressed() -> void:
 	for nid in _selected_npc_ids:
 		n_names.append(_item_name_in(Array(view.get("npc_items", [])), nid))
 		for raw_n in Array(view.get("npc_items", [])):
-			if raw_n is Dictionary and str((raw_n as Dictionary).get("id", "")) == nid and str((raw_n as Dictionary).get("kind", "")) == "cong_phap":
+			if (
+				raw_n is Dictionary
+				and str((raw_n as Dictionary).get("id", "")) == nid
+				and str((raw_n as Dictionary).get("kind", "")) == "cong_phap"
+			):
 				receiving_manual = true
 	var boot_summary: String = _t("ui.barter.no_spirit_stone_boot")
 	if _boot_amt > 0 and _boot_dir == "player_to_npc":
 		boot_summary = _t("ui.barter.you_add_boot", {"p0": HudReadouts.format_stones(_boot_amt, _stone_fmt)})
 	elif _boot_amt > 0 and _boot_dir == "npc_to_player":
 		boot_summary = _t("ui.barter.they_add_boot", {"p0": HudReadouts.format_stones(_boot_amt, _stone_fmt)})
-	lines.append(_t("ui.barter.give_s_receive_s_s_offer_s_vs_ask_s", {"p0": ", ".join(p_names) if not p_names.is_empty() else _t("ui.abode.nothing"), "p1": ", ".join(n_names) if not n_names.is_empty() else _t("ui.abode.nothing"), "p2": boot_summary, "p3": HudReadouts.format_stones(int(st.get("offer_total", 0)), _stone_fmt), "p4": HudReadouts.format_stones(int(st.get("ask_total", 0)), _stone_fmt)}))
+	lines.append(
+		_t(
+			"ui.barter.give_s_receive_s_s_offer_s_vs_ask_s",
+			{
+				"p0": ", ".join(p_names) if not p_names.is_empty() else _t("ui.abode.nothing"),
+				"p1": ", ".join(n_names) if not n_names.is_empty() else _t("ui.abode.nothing"),
+				"p2": boot_summary,
+				"p3": HudReadouts.format_stones(int(st.get("offer_total", 0)), _stone_fmt),
+				"p4": HudReadouts.format_stones(int(st.get("ask_total", 0)), _stone_fmt)
+			}
+		)
+	)
 	if receiving_manual:
 		lines.append("[!] " + _t_dyn(MANUAL_RESALE_WARN))
 	var warns: Array = Array(_appraisal.get("warnings", []))
@@ -1315,22 +1836,32 @@ func _on_commit_barter_pressed() -> void:
 		flags["confirm_forbidden_leak"] = true
 		lines.append(_t("ui.barter.outside_territory_sect_forbidden_legacy"))
 	var norm_dir: String = _boot_dir if _boot_amt > 0 else ""
-	_arm_confirm("commit_barter", [_npc_id, _selected_player_ids.duplicate(), _selected_npc_ids.duplicate(), norm_dir, _boot_amt, flags], lines, _t("ui.barter.confirm_barter"), "CommitBarterBtn")
+	_arm_confirm(
+		"commit_barter",
+		[_npc_id, _selected_player_ids.duplicate(), _selected_npc_ids.duplicate(), norm_dir, _boot_amt, flags],
+		lines,
+		_t("ui.barter.confirm_barter"),
+		"CommitBarterBtn"
+	)
+
 
 func _player_boot_max() -> int:
 	if _appraisal.has("player_boot_max"):
 		return maxi(0, int(_appraisal.get("player_boot_max", 0)))
 	return maxi(0, int(view.get("player_stones", 0)))
 
+
 func _npc_boot_max() -> int:
 	if _appraisal.has("npc_boot_max"):
 		return maxi(0, int(_appraisal.get("npc_boot_max", 0)))
 	return maxi(0, int(view.get("cash_max", 0)))
 
+
 func _active_boot_cap() -> int:
 	if _boot_dir == "npc_to_player":
 		return _npc_boot_max()
 	return _player_boot_max()
+
 
 func _find_appraised_player_item(iid: String) -> Dictionary:
 	for raw in Array(_appraisal.get("player_items", [])):
@@ -1338,16 +1869,28 @@ func _find_appraised_player_item(iid: String) -> Dictionary:
 			return raw as Dictionary
 	return {}
 
+
 static func _item_name_in(arr: Array, iid: String) -> String:
 	for raw in arr:
 		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == iid:
 			return str((raw as Dictionary).get("name", iid))
 	return iid
 
+
 # --- Shared Sub-Builders (Confirm, Steppers, Breakdown, Styling) -----------------
 
-func _add_breakdown_row(box: Control, label: String, amount: int, bd: Dictionary, extra_notes: Array[String], node_name: String) -> void:
-	var lbl := _UI.wlbl(null, "%s: %s (%s)" % [label, HudReadouts.format_stones(amount, _stone_fmt), _t("ui.barter.breakdown")], 16, Illustrated.CINNABAR, &"", node_name)
+
+func _add_breakdown_row(
+	box: Control, label: String, amount: int, bd: Dictionary, extra_notes: Array[String], node_name: String
+) -> void:
+	var lbl := _UI.wlbl(
+		null,
+		"%s: %s (%s)" % [label, HudReadouts.format_stones(amount, _stone_fmt), _t("ui.barter.breakdown")],
+		16,
+		Illustrated.CINNABAR,
+		&"",
+		node_name
+	)
 	_UI.ctl(lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	var lines: Array[String] = HudReadouts.format_breakdown_steps(bd, _stone_fmt, true)
 	lines.append(_t("ui.barter.exact_value", {"p0": HudReadouts.format_stones_tooltip(amount)}))
@@ -1357,21 +1900,57 @@ func _add_breakdown_row(box: Control, label: String, amount: int, bd: Dictionary
 	lbl.accessibility_name = "%s: %s" % [label, HudReadouts.format_stones_tooltip(amount)]
 	lbl.set_meta(&"copy_text", "%s: %s\n%s" % [label, HudReadouts.format_stones_tooltip(amount), "\n".join(lines)])
 	lbl.gui_input.connect(_on_copyable_gui_input.bind(lbl))
-	TooltipLayer.set_tip(lbl, {"id": "barter_bd_" + node_name + "_" + _t1_selected_id, "title": str(bd.get("label", label)), "fact": HudReadouts.format_stones_tooltip(amount), "lines": lines, "footer_hint": _t_dyn(FIRST_USE_HINT)})
+	TooltipLayer.set_tip(
+		lbl,
+		{
+			"id": "barter_bd_" + node_name + "_" + _t1_selected_id,
+			"title": str(bd.get("label", label)),
+			"fact": HudReadouts.format_stones_tooltip(amount),
+			"lines": lines,
+			"footer_hint": _t_dyn(FIRST_USE_HINT)
+		}
+	)
 	box.add_child(lbl)
+
 
 func _add_bulk_stepper_cluster(box: Control, max_qty: int, cur_qty: int, on_change: Callable) -> void:
 	_UI.bulk_stepper(box, max_qty, cur_qty, on_change, _loc(), false, Vector2(40, 32))
 
-func _arm_confirm(action: String, args: Array, lines: Array[String], confirm_label: String, trigger_focus_name: String) -> void:
-	_armed = {"action": action, "args": args, "lines": lines, "confirm_label": confirm_label, "trigger_focus_name": trigger_focus_name}
+
+func _arm_confirm(
+	action: String, args: Array, lines: Array[String], confirm_label: String, trigger_focus_name: String
+) -> void:
+	_armed = {
+		"action": action,
+		"args": args,
+		"lines": lines,
+		"confirm_label": confirm_label,
+		"trigger_focus_name": trigger_focus_name
+	}
 	_announce_assertive(_t("ui.barter.confirm_required_focus_on_cancel", {"p0": " ".join(lines)}))
 	_rebuild()
+
 
 func _render_confirm_in_place(box: Control) -> void:
 	var act: String = str(_armed.get("action", ""))
 	var args: Array = Array(_armed.get("args", []))
-	focus_later(_UI.render_confirm_panel(box, _armed, _loc(), cancel_inline, func(): _armed = {}; action_requested.emit(act, args), AMBER_PAPER, true, 4, 92.0, 124.0))
+	focus_later(
+		_UI.render_confirm_panel(
+			box,
+			_armed,
+			_loc(),
+			cancel_inline,
+			func():
+				_armed = {}
+				action_requested.emit(act, args),
+			AMBER_PAPER,
+			true,
+			4,
+			92.0,
+			124.0
+		)
+	)
+
 
 func _make_action_btn(text: String, node_name: String, parent: Control, reason: String, is_primary: bool) -> Button:
 	var b := _UI.btn(null, text, Callable(), node_name, &"", Vector2(92, 36), null, false, 16)
@@ -1388,12 +1967,13 @@ func _make_action_btn(text: String, node_name: String, parent: Control, reason: 
 	if locked and reason != "":
 		var wrap := _UI.hbox(parent, 6, "LockedActionRow_" + node_name)
 		wrap.add_child(b)
-		var badge: PanelContainer = lock_badge(tip)   # 16 px LockBadge
+		var badge: PanelContainer = lock_badge(tip)  # 16 px LockBadge
 		wrap.add_child(badge)
 		b.set_meta(&"lock_badge", badge)
 	else:
 		parent.add_child(b)
 	return b
+
 
 func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) -> void:
 	if why == "":
@@ -1405,7 +1985,18 @@ func _add_inline_refusal_note(box: Control, why: String, show_inv_link: bool) ->
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	rrow.add_child(rl)
 	if show_inv_link:
-		_UI.btn(rrow, _t("ui.barter.inventory"), func(): open_requested.emit("inventory", "", ""), "RefusalInventoryLink", &"TextButton", Vector2(32, 32), null, false, 16)
+		_UI.btn(
+			rrow,
+			_t("ui.barter.inventory"),
+			func(): open_requested.emit("inventory", "", ""),
+			"RefusalInventoryLink",
+			&"TextButton",
+			Vector2(32, 32),
+			null,
+			false,
+			16
+		)
+
 
 func _on_copyable_gui_input(event: InputEvent, ctl: Control) -> void:
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
@@ -1414,6 +2005,7 @@ func _on_copyable_gui_input(event: InputEvent, ctl: Control) -> void:
 			DisplayServer.clipboard_set(str(ctl.get_meta(&"copy_text", "")))
 			show_reply([_t("ui.auction.copied_to_clipboard")])
 			ctl.accept_event()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -1439,65 +2031,112 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	super._unhandled_input(event)
 
+
 func _announce_polite(msg: String) -> void:
 	_announce.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_announce.text = msg
+
 
 func _announce_assertive(msg: String) -> void:
 	_announce.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_announce.text = msg
 
+
 func _add_notice_banner(parent: Control, node_name: String, text: String, ink: Color) -> void:
 	var p := _UI.panel(parent, Illustrated.box(Color("#EFE2BE"), ink, 2, 6.0, 3), node_name)
 	p.add_child(_paper_label(text, 16, ink))
 
+
 static func _paper_label(text: String, px: int, color: Color) -> Label:
 	var l := _UI.wlbl(null, text, px, color)
 	return l
+
 
 static func _inline_label(text: String, px: int, color: Color) -> Label:
 	var l := _UI.lbl(null, text, px, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return l
 
+
 ## Primary Antique Gold plaque style for market/barter commits (zero Cinnabar #84191B; >= 7:1 contrast).
 static func _style_gold_button(b: Button) -> void:
 	_UI.style_gold_btn(b)
 
+
 static func _make_status_pill(text: String) -> PanelContainer:
 	return _UI.status_pill(text)
 
+
 static func _style_card_button(b: Button, selected: bool, disabled_look: bool) -> void:
-	var sb := _UI.sb(ROW_PAPER_SEL if selected else (ROW_PAPER_DIS if disabled_look else ROW_PAPER), Color("#B58932") if selected else Illustrated.BRASS_DIM, 2 if selected else 1, 3)
+	var sb := _UI.sb(
+		ROW_PAPER_SEL if selected else (ROW_PAPER_DIS if disabled_look else ROW_PAPER),
+		Color("#B58932") if selected else Illustrated.BRASS_DIM,
+		2 if selected else 1,
+		3
+	)
 	var hov := _UI.sb_dup(sb, ROW_PAPER_SEL, Color("#B58932"))
 	var dis := _UI.sb_dup(sb, ROW_PAPER_DIS, Color(Illustrated.SEPIA, 0.7))
 	_UI.apply_btn_styles(b, sb, hov, hov, dis)
 
+
 static func _style_wood_button(b: Button, active: bool) -> void:
 	_UI.style_wood_btn(b, active)
 
+
 func _make_item_icon(icon_path: String, rarity: int, px: int) -> PanelContainer:
 	return _UI.item_icon(icon_path, rarity, px, colourblind)
+
 
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
 	var st: Dictionary = LinkStyle.style_of("item", str(r), surface)
 	return st.colour if st.colour is Color else (Illustrated.INK if surface == "paper" else Illustrated.BRASS)
 
+
 func _rarity_word(r: int) -> String:
-	return str(cfg.get("rarity_words", {"1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"}).get(str(r), "r%d" % r))
+	return str(
+		cfg.get("rarity_words", {"1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"}).get(
+			str(r), "r%d" % r
+		)
+	)
+
 
 static func _relation_colour(att: int) -> Color:
 	if att >= 10:
-		return Color("#1E4E79")   # Friend blue on parchment (>= 4.5:1)
+		return Color("#1E4E79")  # Friend blue on parchment (>= 4.5:1)
 	if att < 0:
-		return Color("#84191B")   # Hostile warm rust/cinnabar on parchment
+		return Color("#84191B")  # Hostile warm rust/cinnabar on parchment
 	return Illustrated.INK
+
 
 ## Deterministic rich Barter fixture for screenshots and automated UI tests (AC-1, AC-3).
 static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = false, att: int = 18) -> Dictionary:
-	var bd_v_npc := {"label": "NPC Barter Valuation", "total": 7388.0, "steps": [{"label": "V_appraised", "op": "=", "value": 6960.0, "after": 6960.0}, {"label": "Mirror duel upgrade (g_eval +0.60, fit +0.75)", "op": "x", "value": 1.0615, "after": 7388.0}]}
-	var bd_ask := {"label": "NPC Surplus Ask", "total": 4500.0, "steps": [{"label": "V_appraised", "op": "=", "value": 3600.0, "after": 3600.0}, {"label": "Surplus ask markup", "op": "x", "value": 1.25, "after": 4500.0}]}
-	var bd_t1_haggle := {"label": "Tier-1 Buy Price", "total": 122.0, "steps": [{"label": "Local buy price", "op": "=", "value": 135.0, "after": 135.0}, {"label": "#30 Haggle (clamped >= 0.84×)", "op": "x", "value": 0.9037, "after": 122.0}]}
+	var bd_v_npc := {
+		"label": "NPC Barter Valuation",
+		"total": 7388.0,
+		"steps":
+		[
+			{"label": "V_appraised", "op": "=", "value": 6960.0, "after": 6960.0},
+			{"label": "Mirror duel upgrade (g_eval +0.60, fit +0.75)", "op": "x", "value": 1.0615, "after": 7388.0}
+		]
+	}
+	var bd_ask := {
+		"label": "NPC Surplus Ask",
+		"total": 4500.0,
+		"steps":
+		[
+			{"label": "V_appraised", "op": "=", "value": 3600.0, "after": 3600.0},
+			{"label": "Surplus ask markup", "op": "x", "value": 1.25, "after": 4500.0}
+		]
+	}
+	var bd_t1_haggle := {
+		"label": "Tier-1 Buy Price",
+		"total": 122.0,
+		"steps":
+		[
+			{"label": "Local buy price", "op": "=", "value": 135.0, "after": 135.0},
+			{"label": "#30 Haggle (clamped >= 0.84×)", "op": "x", "value": 0.9037, "after": 122.0}
+		]
+	}
 	var cash_v: int = 0 if zero_cash else 4000
 	var band_s: String = "friendly" if att >= 30 else ("warm" if att >= 10 else ("neutral" if att >= 0 else "cold"))
 	return {
@@ -1523,34 +2162,212 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 		"lever": "Gift Spirit Stones or complete sword-sect favours to raise attitude.",
 		"decline_consequence": "Declining or backing out costs nothing and leaves attitude unchanged.",
 		"portrait": {},
-		"tier1_buy": [
-			{"id": "t1_pill_1", "name": "Hoàng Long Đan", "kind": "pill", "rarity": 2, "qty": 3, "price": 122, "base_price": 135, "weight_unit": 1, "is_raw": false, "breakdown": bd_t1_haggle, "icon": "res://assets/icons/items/pill_hoi_xuan_dan.png", "text": "Repeatable cultivation pill offered from NPC spare goods."},
-			{"id": "t1_ore_1", "name": "Huyền Thiết", "kind": "material", "rarity": 2, "qty": 8, "price": 22, "base_price": 20, "weight_unit": 2, "is_raw": true, "icon": "res://assets/icons/items/material_tinh_thiet.png", "text": "On-continent raw ore (Formula G 1.10×, haggle exempt)."},
-			{"id": "t1_khoang_1", "name": "Linh Thạch Khoáng", "kind": "material", "template": "linh_thach_khoang", "rarity": 1, "qty": 5, "price": 9, "base_price": 9, "weight_unit": 2, "is_raw": true, "icon": "res://assets/icons/items/material_tinh_thiet.png", "text": "Spirit-stone ore trades at fixed 9 buy / 7 sell everywhere."},
-		],
-		"tier1_sell": [
-			{"id": "t1_sell_ore", "name": "Tinh Thiết", "kind": "material", "rarity": 1, "qty": 10, "sell_price": 13, "base_price": 15, "weight_unit": 2, "is_raw": true, "outbound_ok": true, "icon": "res://assets/icons/items/material_tinh_thiet.png", "text": "Raw iron ore (Formula G 0.90×, origin preserved)."},
-			{"id": "t1_sell_khoang", "name": "Linh Thạch Khoáng", "kind": "material", "template": "linh_thach_khoang", "rarity": 1, "qty": 4, "sell_price": 7, "base_price": 7, "weight_unit": 2, "is_raw": true, "outbound_ok": true, "icon": "res://assets/icons/items/material_tinh_thiet.png", "text": "Fixed 7 Spirit Stones sell everywhere."},
-		],
-		"player_items": [
-			{"id": "p_sword_1", "name": "Huyền Kim Phi Kiếm", "kind": "artifact", "rarity": 5, "tier": 2, "qty": 1, "will_split": false, "v_appraised": 6960, "outbound_ok": true, "outbound_reason": "", "is_natal": false, "is_forbidden_outside": false, "is_max_uses_pill": false, "shelf_origin": false, "market_bought": false, "auction_lock_remaining": 0, "weight_unit": 4, "icon": "res://assets/icons/items/named_blade-mirror-trace-sword.png", "text": "Tier-2 Grade-4 metal flying sword."},
-			{"id": "p_elixir_1", "name": "Tẩy Tủy Đan", "kind": "pill", "rarity": 4, "tier": 2, "qty": 2, "will_split": true, "v_appraised": 1200, "outbound_ok": true, "outbound_reason": "", "is_natal": false, "is_forbidden_outside": false, "is_max_uses_pill": true, "shelf_origin": false, "market_bought": false, "auction_lock_remaining": 0, "weight_unit": 1, "icon": "res://assets/icons/items/pill_truc_co_dan.png", "text": "Permanent marrow-cleansing elixir (0.79× private-elixir NPC cap)."},
-			{"id": "p_shelf_1", "name": "Thanh Hỏa Đồ Phổ", "kind": "artifact_blueprint", "rarity": 4, "tier": 2, "qty": 1, "will_split": false, "v_appraised": 1600, "outbound_ok": true, "outbound_reason": "", "is_natal": false, "is_forbidden_outside": false, "is_max_uses_pill": false, "shelf_origin": true, "market_bought": false, "auction_lock_remaining": 0, "weight_unit": 1, "icon": "res://assets/icons/items/diagram_manual.png", "text": "Shelf-origin blueprint (max 0.55× resale)."},
-		],
-		"npc_items": [
-			{"id": "n_mirror_1", "name": "Hàn Băng Hộ Tâm Kính", "kind": "artifact", "rarity": 4, "tier": 2, "qty": 1, "will_split": false, "v_appraised": 3600, "v_ask": 4500, "ask_mult": 1.25, "ask_breakdown": bd_ask, "is_unique": false, "is_named_or_unique": false, "market_bought_note": false, "weight_unit": 3, "icon": "res://assets/icons/items/named_blade-edge-hiding-robe.png", "text": "Ice heart-guarding mirror from NPC unequipped surplus."},
-			{"id": "n_manual_1", "name": "Thái Ất Kiếm Quyết", "kind": "cong_phap", "rarity": 4, "tier": 2, "qty": 1, "will_split": false, "v_appraised": 4160, "v_ask": 5200, "ask_mult": 1.25, "ask_breakdown": bd_ask, "is_unique": false, "is_named_or_unique": false, "market_bought_note": true, "weight_unit": 1, "icon": "res://assets/icons/items/cong_phap_kim.png", "text": "Core Formation Sword cultivation manual."},
-		],
-		"npc_locked": [
+		"tier1_buy":
+		[
 			{
-				"id": "n_uniq_1", "name": "Cửu Thiên Lôi Ấn", "kind": "artifact", "rarity": 5, "tier": 3, "qty": 1,
-				"v_appraised": 18000, "v_ask": 24300, "ask_mult": 1.35, "ask_breakdown": bd_ask,
-				"is_unique": true, "is_named_or_unique": true, "band_needed": "friendly", "att_needed": 30,
-				"icon": "",   # Missing icon exercises PlaceholderArt!
+				"id": "t1_pill_1",
+				"name": "Hoàng Long Đan",
+				"kind": "pill",
+				"rarity": 2,
+				"qty": 3,
+				"price": 122,
+				"base_price": 135,
+				"weight_unit": 1,
+				"is_raw": false,
+				"breakdown": bd_t1_haggle,
+				"icon": "res://assets/icons/items/pill_hoi_xuan_dan.png",
+				"text": "Repeatable cultivation pill offered from NPC spare goods."
+			},
+			{
+				"id": "t1_ore_1",
+				"name": "Huyền Thiết",
+				"kind": "material",
+				"rarity": 2,
+				"qty": 8,
+				"price": 22,
+				"base_price": 20,
+				"weight_unit": 2,
+				"is_raw": true,
+				"icon": "res://assets/icons/items/material_tinh_thiet.png",
+				"text": "On-continent raw ore (Formula G 1.10×, haggle exempt)."
+			},
+			{
+				"id": "t1_khoang_1",
+				"name": "Linh Thạch Khoáng",
+				"kind": "material",
+				"template": "linh_thach_khoang",
+				"rarity": 1,
+				"qty": 5,
+				"price": 9,
+				"base_price": 9,
+				"weight_unit": 2,
+				"is_raw": true,
+				"icon": "res://assets/icons/items/material_tinh_thiet.png",
+				"text": "Spirit-stone ore trades at fixed 9 buy / 7 sell everywhere."
+			},
+		],
+		"tier1_sell":
+		[
+			{
+				"id": "t1_sell_ore",
+				"name": "Tinh Thiết",
+				"kind": "material",
+				"rarity": 1,
+				"qty": 10,
+				"sell_price": 13,
+				"base_price": 15,
+				"weight_unit": 2,
+				"is_raw": true,
+				"outbound_ok": true,
+				"icon": "res://assets/icons/items/material_tinh_thiet.png",
+				"text": "Raw iron ore (Formula G 0.90×, origin preserved)."
+			},
+			{
+				"id": "t1_sell_khoang",
+				"name": "Linh Thạch Khoáng",
+				"kind": "material",
+				"template": "linh_thach_khoang",
+				"rarity": 1,
+				"qty": 4,
+				"sell_price": 7,
+				"base_price": 7,
+				"weight_unit": 2,
+				"is_raw": true,
+				"outbound_ok": true,
+				"icon": "res://assets/icons/items/material_tinh_thiet.png",
+				"text": "Fixed 7 Spirit Stones sell everywhere."
+			},
+		],
+		"player_items":
+		[
+			{
+				"id": "p_sword_1",
+				"name": "Huyền Kim Phi Kiếm",
+				"kind": "artifact",
+				"rarity": 5,
+				"tier": 2,
+				"qty": 1,
+				"will_split": false,
+				"v_appraised": 6960,
+				"outbound_ok": true,
+				"outbound_reason": "",
+				"is_natal": false,
+				"is_forbidden_outside": false,
+				"is_max_uses_pill": false,
+				"shelf_origin": false,
+				"market_bought": false,
+				"auction_lock_remaining": 0,
+				"weight_unit": 4,
+				"icon": "res://assets/icons/items/named_blade-mirror-trace-sword.png",
+				"text": "Tier-2 Grade-4 metal flying sword."
+			},
+			{
+				"id": "p_elixir_1",
+				"name": "Tẩy Tủy Đan",
+				"kind": "pill",
+				"rarity": 4,
+				"tier": 2,
+				"qty": 2,
+				"will_split": true,
+				"v_appraised": 1200,
+				"outbound_ok": true,
+				"outbound_reason": "",
+				"is_natal": false,
+				"is_forbidden_outside": false,
+				"is_max_uses_pill": true,
+				"shelf_origin": false,
+				"market_bought": false,
+				"auction_lock_remaining": 0,
+				"weight_unit": 1,
+				"icon": "res://assets/icons/items/pill_truc_co_dan.png",
+				"text": "Permanent marrow-cleansing elixir (0.79× private-elixir NPC cap)."
+			},
+			{
+				"id": "p_shelf_1",
+				"name": "Thanh Hỏa Đồ Phổ",
+				"kind": "artifact_blueprint",
+				"rarity": 4,
+				"tier": 2,
+				"qty": 1,
+				"will_split": false,
+				"v_appraised": 1600,
+				"outbound_ok": true,
+				"outbound_reason": "",
+				"is_natal": false,
+				"is_forbidden_outside": false,
+				"is_max_uses_pill": false,
+				"shelf_origin": true,
+				"market_bought": false,
+				"auction_lock_remaining": 0,
+				"weight_unit": 1,
+				"icon": "res://assets/icons/items/diagram_manual.png",
+				"text": "Shelf-origin blueprint (max 0.55× resale)."
+			},
+		],
+		"npc_items":
+		[
+			{
+				"id": "n_mirror_1",
+				"name": "Hàn Băng Hộ Tâm Kính",
+				"kind": "artifact",
+				"rarity": 4,
+				"tier": 2,
+				"qty": 1,
+				"will_split": false,
+				"v_appraised": 3600,
+				"v_ask": 4500,
+				"ask_mult": 1.25,
+				"ask_breakdown": bd_ask,
+				"is_unique": false,
+				"is_named_or_unique": false,
+				"market_bought_note": false,
+				"weight_unit": 3,
+				"icon": "res://assets/icons/items/named_blade-edge-hiding-robe.png",
+				"text": "Ice heart-guarding mirror from NPC unequipped surplus."
+			},
+			{
+				"id": "n_manual_1",
+				"name": "Thái Ất Kiếm Quyết",
+				"kind": "cong_phap",
+				"rarity": 4,
+				"tier": 2,
+				"qty": 1,
+				"will_split": false,
+				"v_appraised": 4160,
+				"v_ask": 5200,
+				"ask_mult": 1.25,
+				"ask_breakdown": bd_ask,
+				"is_unique": false,
+				"is_named_or_unique": false,
+				"market_bought_note": true,
+				"weight_unit": 1,
+				"icon": "res://assets/icons/items/cong_phap_kim.png",
+				"text": "Core Formation Sword cultivation manual."
+			},
+		],
+		"npc_locked":
+		[
+			{
+				"id": "n_uniq_1",
+				"name": "Cửu Thiên Lôi Ấn",
+				"kind": "artifact",
+				"rarity": 5,
+				"tier": 3,
+				"qty": 1,
+				"v_appraised": 18000,
+				"v_ask": 24300,
+				"ask_mult": 1.35,
+				"ask_breakdown": bd_ask,
+				"is_unique": true,
+				"is_named_or_unique": true,
+				"band_needed": "friendly",
+				"att_needed": 30,
+				"icon": "",  # Missing icon exercises PlaceholderArt!
 				"text": "Unique thunder seal requiring Friendly (+30) attitude.",
 			},
 		],
-		"sample_appraisal": {
+		"sample_appraisal":
+		{
 			"ok": true,
 			"valid": true,
 			"reason": "",
@@ -1571,7 +2388,17 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 			"mirror_fights_run": 6,
 			"from_cache": false,
 			"warnings": [],
-			"player_items": [{"item_id": "p_sword_1", "v_npc": 7388, "mult_total": 1.06, "g_eval": 0.60, "fit_raw": 0.75, "breakdown": bd_v_npc}],
+			"player_items":
+			[
+				{
+					"item_id": "p_sword_1",
+					"v_npc": 7388,
+					"mult_total": 1.06,
+					"g_eval": 0.60,
+					"fit_raw": 0.75,
+					"breakdown": bd_v_npc
+				}
+			],
 			"npc_items": [{"item_id": "n_mirror_1", "v_ask": 4500, "breakdown": bd_ask}],
 		},
 	}

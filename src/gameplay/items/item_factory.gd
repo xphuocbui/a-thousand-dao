@@ -17,12 +17,14 @@ extends RefCounted
 const _MAX_CACHE: int = 64
 
 var _gd: GameData
-static var _gd_cache: Dictionary = {}   # gd_instance_id -> cached tables
+static var _gd_cache: Dictionary = {}  # gd_instance_id -> cached tables
 static var _cache_mutex: Mutex = Mutex.new()
 var _local_cache: Dictionary = {}
 
+
 func _init(gd: GameData) -> void:
 	_gd = gd
+
 
 func _max_realm() -> int:
 	if _gd != null and _gd.registry != null and _gd.registry.has_file("cultivation_realms"):
@@ -31,27 +33,41 @@ func _max_realm() -> int:
 			return n - 1
 	return 4
 
+
 func _rarity_max() -> int:
 	if _gd != null and _gd.registry != null and _gd.registry.has_file("items_rarity"):
 		return maxi(2, int(_gd.file("items_rarity").get("rarity_max", 6)))
 	return 6
 
+
 static func _arr_int(arr: Array, idx: int, fallback: int, min_val: int = 1) -> int:
 	return maxi(min_val, int(arr[clampi(idx, 0, arr.size() - 1)])) if not arr.is_empty() else fallback
+
 
 static func _arr_float(arr: Array, idx: int, fallback: float) -> float:
 	return float(arr[clampi(idx, 0, arr.size() - 1)]) if not arr.is_empty() else fallback
 
+
 static func _roll_affix_entry(rng: RandomNumberGenerator, a: Dictionary) -> Dictionary:
-	var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)}
+	var affix := {
+		"id": a.id, "word": a.word, "stat": a.stat, "value": snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+	}
 	if a.has("scope"):
 		affix["scope"] = Array(a.scope).duplicate()
 	return affix
 
-static func _sources_match(entry: Dictionary, reg: DataRegistry, cl: Variant, ce: Variant, art: Variant, cp: Variant) -> bool:
-	return is_same(entry.get("reg", null), reg) and is_same(entry.get("src_cl", null), cl) \
-		and is_same(entry.get("src_ce", null), ce) and is_same(entry.get("src_art", null), art) \
+
+static func _sources_match(
+	entry: Dictionary, reg: DataRegistry, cl: Variant, ce: Variant, art: Variant, cp: Variant
+) -> bool:
+	return (
+		is_same(entry.get("reg", null), reg)
+		and is_same(entry.get("src_cl", null), cl)
+		and is_same(entry.get("src_ce", null), ce)
+		and is_same(entry.get("src_art", null), art)
 		and is_same(entry.get("src_cp", null), cp)
+	)
+
 
 func _caches() -> Dictionary:
 	if _gd == null:
@@ -65,7 +81,12 @@ func _caches() -> Dictionary:
 		var gid: int = _gd.get_instance_id()
 		_cache_mutex.lock()
 		var hit: Variant = _gd_cache.get(gid)
-		if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), _gd) and _sources_match(hit as Dictionary, reg, cl, ce, art, cp):
+		if (
+			hit is Dictionary
+			and is_instance_id_valid(gid)
+			and is_same(instance_from_id(gid), _gd)
+			and _sources_match(hit as Dictionary, reg, cl, ce, art, cp)
+		):
 			_cache_mutex.unlock()
 			return hit as Dictionary
 		_cache_mutex.unlock()
@@ -87,9 +108,12 @@ func _caches() -> Dictionary:
 		_local_cache = _build_caches(reg, cl, ce, art, cp)
 	return _local_cache
 
+
 func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Variant, cp_v: Variant) -> Dictionary:
 	var arts: Dictionary = (cl_v as Dictionary).get("arts", {}) if cl_v is Dictionary else {}
-	var to_engine: Dictionary = (ce_v as Dictionary).get("CHARACTER_MODS", {}).get("scope_element", {}) if ce_v is Dictionary else {}
+	var to_engine: Dictionary = (
+		(ce_v as Dictionary).get("CHARACTER_MODS", {}).get("scope_element", {}) if ce_v is Dictionary else {}
+	)
 	var common_by_elem: Dictionary = {}
 	for id in arts:
 		var a: Dictionary = arts[id]
@@ -145,22 +169,45 @@ func _build_caches(reg: DataRegistry, cl_v: Variant, ce_v: Variant, art_v: Varia
 			(cp_by_tk[tk] as Array).append(tpl)
 
 	return {
-		"reg": reg, "src_cl": cl_v, "src_ce": ce_v, "src_art": art_v, "src_cp": cp_v,
-		"common_by_elem": common_by_elem, "to_engine": to_engine, "affix_by_base": affix_by_base,
-		"grades_le": grades_le, "commons_set": commons_set, "gen_bonus_pool": gen_bonus_pool, "cp_by_tk": cp_by_tk,
+		"reg": reg,
+		"src_cl": cl_v,
+		"src_ce": ce_v,
+		"src_art": art_v,
+		"src_cp": cp_v,
+		"common_by_elem": common_by_elem,
+		"to_engine": to_engine,
+		"affix_by_base": affix_by_base,
+		"grades_le": grades_le,
+		"commons_set": commons_set,
+		"gen_bonus_pool": gen_bonus_pool,
+		"cp_by_tk": cp_by_tk,
 	}
+
 
 ## Half-up integer rounding (`floor(x + 0.5)`) shared across artifact valuation and Tier-2 appraisal
 ## (item-database.md Formulas D, market.md F6). Eliminates GDScript/Python rounding drift.
 static func round_half_up(x: float) -> int:
 	return int(floor(x + 0.5))
 
+
 # --- Herbs ------------------------------------------------------------------------
+
 
 ## A linh thảo of a template at an age (years).
 func herb(template_id: String, age: float) -> Dictionary:
 	var t: Dictionary = _gd.herb(template_id)
-	return {"kind": "herb", "template": template_id, "name": t.get("name", template_id), "element": t.get("element", ""), "elements": herb_elements(t), "age": maxf(age, 0.0), "rarity": int(t.get("rarity", 1)), "owner_id": "", "plot": -1}
+	return {
+		"kind": "herb",
+		"template": template_id,
+		"name": t.get("name", template_id),
+		"element": t.get("element", ""),
+		"elements": herb_elements(t),
+		"age": maxf(age, 0.0),
+		"rarity": int(t.get("rarity", 1)),
+		"owner_id": "",
+		"plot": -1
+	}
+
 
 ## A herb template's elements (Item Database herb catalogue, 2026-11-21): a multi-element herb lists them in
 ## `elements`; a basic herb has only its `element`. A recipe ingredient of element e accepts any herb listing e.
@@ -168,22 +215,29 @@ static func herb_elements(t: Dictionary) -> Array:
 	var els: Array = t.get("elements", [])
 	return [str(t.element)] if (els.is_empty() and str(t.get("element", "")) != "") else els.duplicate()
 
+
 ## Whether a herb template is one of the five basic herbs (a single element).
 static func is_basic_herb(t: Dictionary) -> bool:
 	return herb_elements(t).size() <= 1
 
+
 ## Random herb up to a rarity, optionally of an element, with age in [param age_range].
 func random_herb(rng: RandomNumberGenerator, rarity_max: int, age_range: Array, element: String = "") -> Dictionary:
 	var all_h: Array = _gd.herbs()
-	var pool: Array = all_h.filter(func(h): return int(h.rarity) <= rarity_max and (element == "" or herb_elements(h).has(element)))
+	var pool: Array = all_h.filter(
+		func(h): return int(h.rarity) <= rarity_max and (element == "" or herb_elements(h).has(element))
+	)
 	if pool.is_empty():
 		pool = all_h.filter(func(h): return int(h.rarity) <= maxi(rarity_max, 1))
 	if pool.is_empty():
 		pool = all_h
-	var t_v: Variant = RngUtils.weighted_pick(rng, pool.map(func(h): return {"id": h.id, "weight": 1.0 / maxf(float(h.get("rarity", 1)), 1.0)}))
+	var t_v: Variant = RngUtils.weighted_pick(
+		rng, pool.map(func(h): return {"id": h.id, "weight": 1.0 / maxf(float(h.get("rarity", 1)), 1.0)})
+	)
 	if not (t_v is Dictionary) or (t_v as Dictionary).is_empty():
 		return {}
 	return herb(str((t_v as Dictionary).id), RngUtils.range_f(rng, age_range))
+
 
 ## Item Database Formula B: how many mature herbs of [param herb_id] a herb of [param age] counts as. E = x to maturity
 ## (x = age / mature_years), 1 + s (x - 1) on the plateau to the knee, then E_k 2^((x - knee) / doubling). The knee and
@@ -202,29 +256,44 @@ static func equivalents_at(gd: GameData, herb_id: String, age: float) -> float:
 		return 1.0 + s * (x - 1.0)
 	return (1.0 + s * (xk - 1.0)) * pow(2.0, (x - xk) / d)
 
+
 ## A herb's equivalents (Formula B), the number its value, recipes and pill quality read.
 func herb_equivalents(item: Dictionary) -> float:
 	return equivalents_at(_gd, str(item.template), float(item.get("age", 0.0)))
+
 
 ## Kept for old callers: a herb's equivalents (the logarithmic potency was retired 2026-11-20).
 func herb_potency(item: Dictionary) -> float:
 	return herb_equivalents(item)
 
+
 ## Market value of a herb (base value x equivalents, at least 1; Item Database Formula B).
 func herb_value(item: Dictionary) -> int:
 	return maxi(1, int(roundf(float(_gd.herb(item.template).get("base_value", 1)) * herb_equivalents(item))))
 
+
 # --- Pills ------------------------------------------------------------------------
+
 
 ## A stack of pills of a recipe at a quality rank (0..3).
 func pill(recipe_id: String, quality: int, qty: int) -> Dictionary:
-	return {"kind": "pill", "template": recipe_id, "name": _gd.recipe(recipe_id).get("name", recipe_id), "quality": clampi(quality, 0, 3), "qty": maxi(qty, 1), "owner_id": ""}
+	return {
+		"kind": "pill",
+		"template": recipe_id,
+		"name": _gd.recipe(recipe_id).get("name", recipe_id),
+		"quality": clampi(quality, 0, 3),
+		"qty": maxi(qty, 1),
+		"owner_id": ""
+	}
+
 
 ## Value of one pill.
 func pill_value(item: Dictionary) -> int:
 	return int(float(_gd.recipe(item.template).get("price", 1)) * (1.0 + 0.5 * float(item.get("quality", 0))))
 
+
 # --- Artifacts ----------------------------------------------------------------------
+
 
 ## A pháp khí/pháp bảo. [param realm_tier] = realm index the item is made for,
 ## [param grade] = 0..4 (Phàm..Cực phẩm). Empty [param element]/[param base_id] roll randomly
@@ -232,7 +301,15 @@ func pill_value(item: Dictionary) -> int:
 ## When [param affix_weights] is non-empty (Artifact Refining F4), eligible affixes are filtered
 ## (including element_bound when elementless), sorted by affix id ascending, and sampled without
 ## replacement using [param affix_weights] in strict ADR-0002 draw order.
-func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: String = "", base_id: String = "", flavor_name: String = "", affix_weights: Dictionary = {}) -> Dictionary:
+func artifact(
+	rng: RandomNumberGenerator,
+	realm_tier: int,
+	grade: int,
+	element: String = "",
+	base_id: String = "",
+	flavor_name: String = "",
+	affix_weights: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = _gd.artifacts_file()
 	var base: Dictionary = _gd.artifact_base(base_id)
 	if base.is_empty():
@@ -273,20 +350,29 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 					continue
 				affixes.append(_roll_affix_entry(rng, a))
 	var item := {
-		"kind": "artifact", "base": base.id, "grade": int(g.rank), "tier": realm_tier,
-		"element": elem, "attack": float(base.attack) * scale, "defense": float(base.defense) * scale,
-		"affixes": affixes, "owner_id": "",
+		"kind": "artifact",
+		"base": base.id,
+		"grade": int(g.rank),
+		"tier": realm_tier,
+		"element": elem,
+		"attack": float(base.attack) * scale,
+		"defense": float(base.defense) * scale,
+		"affixes": affixes,
+		"owner_id": "",
 		"value": maxi(1, round_half_up(float(base.base_value) * float(g.value_mult) * float(tier.value_scale))),
 	}
 	item["name"] = flavor_name.substr(0, 40) if flavor_name != "" else _artifact_name(base, elem, affixes)
 	return item
+
 
 ## Rolls [param count] distinct affixes for [param base_id] / [param element] using F4 effective weights
 ## [param affix_weights] in strict ADR-0002 draw order: eligible affixes (honoring [code]exclude_roles[/code],
 ## [code]element_bound[/code] when elementless, and [code]weight > 0[/code]) are sorted by [code]id[/code]
 ## ascending and sampled without replacement (1 [method RngUtils.weighted_index] draw + 1 value draw per slot).
 ## Returns fewer than [param count] entries without error if the eligible pool is exhausted.
-func roll_weighted_affixes(rng: RandomNumberGenerator, base_id: String, element: String, count: int, affix_weights: Dictionary) -> Array:
+func roll_weighted_affixes(
+	rng: RandomNumberGenerator, base_id: String, element: String, count: int, affix_weights: Dictionary
+) -> Array:
 	var affixes: Array = []
 	if count <= 0:
 		return affixes
@@ -315,6 +401,7 @@ func roll_weighted_affixes(rng: RandomNumberGenerator, base_id: String, element:
 		affixes.append(_roll_affix_entry(rng, a))
 	return affixes
 
+
 ## Recomputes [code]attack[/code], [code]defense[/code], and [code]value[/code] on artifact record [param item]
 ## from its current [code]base[/code], [code]grade[/code], and [code]tier[/code] (Item Database Formulas D),
 ## preserving all other fields ([code]origin_market[/code], [code]maker_id[/code], [code]named[/code],
@@ -333,8 +420,14 @@ func recompute_artifact_stats(item: Dictionary) -> bool:
 	var scale: float = float(g.get("power_mult", 1.0)) * float(t.get("power_scale", 1.0))
 	item["attack"] = float(base.get("attack", 0.0)) * scale
 	item["defense"] = float(base.get("defense", 0.0)) * scale
-	item["value"] = maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0))))
+	item["value"] = maxi(
+		1,
+		round_half_up(
+			float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0))
+		)
+	)
 	return true
+
 
 ## A named artifact from its template (Item Database rule 20): the base's numbers at the template's fixed grade and
 ## [param realm_tier], with the authored modifiers, Effects and arts and no rolled affixes. Returns {} when the
@@ -348,16 +441,27 @@ func named_artifact(named_id: String, realm_tier: int, db: WorldDB = null, year:
 	var tier: Dictionary = _gd.artifact_tier(realm_tier)
 	var scale: float = float(g.power_mult) * float(tier.power_scale)
 	return {
-		"kind": "artifact", "named": named_id, "unique": is_unique(named_id), "name": str(t.name),
-		"base": str(t.base), "grade": int(g.rank), "tier": realm_tier, "element": str(t.get("element", "")),
-		"attack": float(base.get("attack", 0.0)) * scale, "defense": float(base.get("defense", 0.0)) * scale,
-		"affixes": [], "modifiers": Array(t.get("modifiers", [])).duplicate(true),
+		"kind": "artifact",
+		"named": named_id,
+		"unique": is_unique(named_id),
+		"name": str(t.name),
+		"base": str(t.base),
+		"grade": int(g.rank),
+		"tier": realm_tier,
+		"element": str(t.get("element", "")),
+		"attack": float(base.get("attack", 0.0)) * scale,
+		"defense": float(base.get("defense", 0.0)) * scale,
+		"affixes": [],
+		"modifiers": Array(t.get("modifiers", [])).duplicate(true),
 		"effects": Array(t.get("effects", [])).duplicate(),
 		"arts": Array(t.get("arts", [])).map(func(a): return a.id),
 		"wards": Array(t.get("wards", [])).map(func(a): return a.id),
 		"reserve_arts": Array(t.get("reserve_arts", [])).map(func(a): return a.id),
-		"owner_id": "", "value": maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.value_mult) * float(tier.value_scale))),
+		"owner_id": "",
+		"value":
+		maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.value_mult) * float(tier.value_scale))),
 	}
+
 
 ## Whether a named template is unique: marked `unique` (a signature item, rule 20f), or its rarity (artifact grade +
 ## `rarity_offset`) at or above `unique_rarity_min`.
@@ -368,11 +472,13 @@ func is_unique(named_id: String) -> bool:
 	var cfg: Dictionary = _gd.artifacts_file().named
 	return int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
 
+
 ## True iff [param named_id] is a repeatable, craftable named template (present in items_named.json,
 ## [method is_unique] is false, and "craft" appears in [code]sources[/code]; artifact-refining.md Rule 6).
 func is_craftable_named(named_id: String) -> bool:
 	var t: Dictionary = _gd.named_item(named_id)
 	return not t.is_empty() and not is_unique(named_id) and Array(t.get("sources", [])).has("craft")
+
 
 ## Valuation of an [code]artifact_blueprint[/code] for [param named_id] (artifact-refining.md Rule 6):
 ## [code]max(1, ceil((base.base_value * tier[blueprint_min_tier[grade]].value_scale * grade.value_mult * blueprint_value_mult) - 1e-6))[/code].
@@ -387,12 +493,19 @@ func blueprint_value_for(named_id: String) -> int:
 	var grade: int = int(t.get("grade", 1))
 	var cfg: Dictionary = _gd.file("crafting_refining")
 	var min_t: int = _arr_int(cfg.get("blueprint_min_tier", [0, 0, 1, 2]), grade, 0, 0)
-	var raw: float = float(base.get("base_value", 1)) * float(_gd.artifact_tier(min_t).get("value_scale", 1.0)) * float(_gd.artifact_grade(grade).get("value_mult", 1.0)) * float(cfg.get("blueprint_value_mult", 1.5))
+	var raw: float = (
+		float(base.get("base_value", 1))
+		* float(_gd.artifact_tier(min_t).get("value_scale", 1.0))
+		* float(_gd.artifact_grade(grade).get("value_mult", 1.0))
+		* float(cfg.get("blueprint_value_mult", 1.5))
+	)
 	return maxi(1, int(ceil(raw - 1e-6)))
+
 
 ## Market value of an [code]artifact_blueprint[/code] item record (degrades to 1 for removed templates).
 func blueprint_value(item: Dictionary) -> int:
 	return blueprint_value_for(str(item.get("template", "")))
+
 
 ## Constructs a repeatable [code]artifact_blueprint[/code] item record for [param named_id] (artifact-refining.md Rule 6).
 ## Returns [code]{}[/code] when [param named_id] is unknown, unique, or non-craftable.
@@ -401,22 +514,33 @@ func artifact_blueprint(named_id: String, qty: int = 1, opts: Dictionary = {}) -
 		return {}
 	var t: Dictionary = _gd.named_item(named_id)
 	var rec := {
-		"kind": "artifact_blueprint", "name": "%s Blueprint (Đồ Phổ)" % str(t.get("name", named_id)),
-		"template": named_id, "grade": int(t.get("grade", 1)), "qty": maxi(qty, 1),
-		"value": blueprint_value_for(named_id), "bound": bool(opts.get("bound", false)),
-		"reserved": bool(opts.get("reserved", false)), "owner_id": str(opts.get("owner_id", "")),
+		"kind": "artifact_blueprint",
+		"name": "%s Blueprint (Đồ Phổ)" % str(t.get("name", named_id)),
+		"template": named_id,
+		"grade": int(t.get("grade", 1)),
+		"qty": maxi(qty, 1),
+		"value": blueprint_value_for(named_id),
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
 	}
 	var om: String = str(opts.get("origin_market", ""))
 	if om != "":
 		rec["origin_market"] = om
 	return rec
 
+
 ## True iff [param item] is a stackable item kind (normal pills, materials, non-Phù-Bảo talismans,
 ## and repeatable artifact blueprints). Non-merging instances ([code]is_phu_bao: true[/code] and
 ## [code]talisman_pattern[/code]) always return false.
 static func is_stackable(item: Dictionary) -> bool:
 	var kind: String = str(item.get("kind", ""))
-	return not bool(item.get("is_phu_bao", false)) and kind != "talisman_pattern" and kind in ["pill", "material", "talisman", "artifact_blueprint"]
+	return (
+		not bool(item.get("is_phu_bao", false))
+		and kind != "talisman_pattern"
+		and kind in ["pill", "material", "talisman", "artifact_blueprint"]
+	)
+
 
 ## Canonical 8-key item stack key (item-database.md Formulas G, synced with market.md add_or_merge):
 ## [code][kind, template, quality, tier, grade, bound, reserved, origin_market][/code].
@@ -426,7 +550,17 @@ static func is_stackable(item: Dictionary) -> bool:
 static func stack_key(item: Dictionary) -> Array:
 	if not is_stackable(item):
 		return []
-	return [str(item.get("kind", "")), str(item.get("template", "")), int(item.get("quality", 0)), int(item.get("tier", 0)), int(item.get("grade", 0)), bool(item.get("bound", false)), bool(item.get("reserved", false)), str(item.get("origin_market", ""))]
+	return [
+		str(item.get("kind", "")),
+		str(item.get("template", "")),
+		int(item.get("quality", 0)),
+		int(item.get("tier", 0)),
+		int(item.get("grade", 0)),
+		bool(item.get("bound", false)),
+		bool(item.get("reserved", false)),
+		str(item.get("origin_market", ""))
+	]
+
 
 ## True iff [param a] and [param b] are stackable records belonging to the same owner with identical
 ## canonical 8-key [method stack_key]. Non-merging items (such as [code]is_phu_bao: true[/code]
@@ -437,6 +571,7 @@ static func can_stack(a: Dictionary, b: Dictionary) -> bool:
 	var ka: Array = stack_key(a)
 	return not ka.is_empty() and ka == stack_key(b)
 
+
 ## Whether a source may make [param named_id] now (rule 20c): a repeatable template always; a unique one only while
 ## no record of it exists, and not until `unique_return_years` after a record of it was destroyed (a record kept
 ## with `destroyed_year` set by the system that destroyed it).
@@ -445,7 +580,9 @@ func named_available(db: WorldDB, named_id: String, year: int = 0) -> bool:
 	if t.is_empty():
 		return false
 	var cfg: Dictionary = _gd.artifacts_file().named
-	var uniq: bool = bool(t.get("unique", false)) or (int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min))
+	var uniq: bool = (
+		bool(t.get("unique", false)) or (int(t.get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min))
+	)
 	if not uniq or db == null:
 		return true
 	var matches: Array = db.named_items(named_id)
@@ -458,12 +595,18 @@ func named_available(db: WorldDB, named_id: String, year: int = 0) -> bool:
 			return false
 	return true
 
+
 ## Grade rank rolled by data weights, clamped to [param grade_max].
 func roll_grade(rng: RandomNumberGenerator, grade_max: int) -> int:
 	var cached_g: Variant = (_caches().grades_le as Dictionary).get(grade_max)
-	var grades: Array = cached_g as Array if cached_g is Array else Array(_gd.artifacts_file().get("grades", [])).filter(func(g): return int(g.rank) <= grade_max)
+	var grades: Array = (
+		cached_g as Array
+		if cached_g is Array
+		else Array(_gd.artifacts_file().get("grades", [])).filter(func(g): return int(g.rank) <= grade_max)
+	)
 	var g_v: Variant = RngUtils.weighted_pick(rng, grades)
 	return int((g_v as Dictionary).get("rank", 0)) if g_v is Dictionary else clampi(grade_max, 0, 5)
+
 
 func _artifact_name(base: Dictionary, elem: String, affixes: Array) -> String:
 	var parts: PackedStringArray = []
@@ -476,13 +619,17 @@ func _artifact_name(base: Dictionary, elem: String, affixes: Array) -> String:
 	parts.append(str(base.name))
 	return " ".join(parts)
 
+
 # --- Công pháp ------------------------------------------------------------------
+
 
 ## A technique manual of tier rank 0..3 (cong-phap.md rule 17, Formulas E). Tiers above the
 ## commons are authored, so they come from the catalogue. [param names] fixes the elements
 ## (empty = roll). [param opts]: kind ("main" or "secret"), root (the LinhCan a player offer
 ## leans toward).
-func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], flavor_name: String = "", opts: Dictionary = {}) -> Dictionary:
+func cong_phap(
+	rng: RandomNumberGenerator, tier_rank: int, names: Array = [], flavor_name: String = "", opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = _gd.cong_phap_file()
 	var caches: Dictionary = _caches()
 	var kind: String = str(opts.get("kind", "main"))
@@ -492,7 +639,11 @@ func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], fl
 			return manual_from_template(t)
 		tier_rank = int(cfg.commons_tiers[-1])
 	var tier: Dictionary = _gd.cong_phap_tier(tier_rank)
-	var elems: Array = [] if kind == "body" else (names.duplicate() if not names.is_empty() else _roll_names(rng, cfg, opts.get("root")))
+	var elems: Array = (
+		[]
+		if kind == "body"
+		else (names.duplicate() if not names.is_empty() else _roll_names(rng, cfg, opts.get("root")))
+	)
 	var prefix_key: String = "body" if elems.is_empty() else (elems[0] if elems.size() == 1 else "multi")
 	if not cfg.element_prefixes.has(prefix_key):
 		prefix_key = "multi"
@@ -518,17 +669,30 @@ func cong_phap(rng: RandomNumberGenerator, tier_rank: int, names: Array = [], fl
 		var b_min: float = float(b.min)
 		var b_max: float = float(b.max)
 		var span: float = b_max - b_min
-		var v: float = snappedf(rng.randf_range(b_min, b_max), 0.1) if not is_equal_approx(b_max, b_min) else snappedf(b_min, 0.1)
+		var v: float = (
+			snappedf(rng.randf_range(b_min, b_max), 0.1) if not is_equal_approx(b_max, b_min) else snappedf(b_min, 0.1)
+		)
 		bonuses.append({"stat": b.stat, "value": v})
 		q_sum += 0.5 if is_equal_approx(span, 0.0) else clampf((v - b_min) / span, 0.0, 1.0)
 	var q: float = q_sum / float(bonuses.size()) if not bonuses.is_empty() else 0.5
 	var tech_id: String = "gen_%d" % rng.randi()
 	return {
-		"kind": "cong_phap", "name": name, "tech_id": tech_id, "tier": int(tier.rank), "tier_name": tier.name,
-		"tech_kind": kind, "names": elems, "layers": int(tier.layers), "bonuses": bonuses,
+		"kind": "cong_phap",
+		"name": name,
+		"tech_id": tech_id,
+		"tier": int(tier.rank),
+		"tier_name": tier.name,
+		"tech_kind": kind,
+		"names": elems,
+		"layers": int(tier.layers),
+		"bonuses": bonuses,
 		"abilities": common_ability(tech_id, elems, kind),
-		"seal_clusters": [], "origin": "generated", "value": _manual_price(cfg, tier, q), "owner_id": "",
+		"seal_clusters": [],
+		"origin": "generated",
+		"value": _manual_price(cfg, tier, q),
+		"owner_id": "",
 	}
+
 
 ## A generated common's one ability (Cultivation Techniques rule 17): an art of the library's common tier from an
 ## element the technique names (element-less for a body technique), unlocked at layer 1. Drawn from a keyed stream on
@@ -569,6 +733,7 @@ func common_ability(tech_id: String, elems: Array, kind: String) -> Array:
 	r.seed = RngUtils.stable_hash("ability:" + tech_id)
 	return [{"ability_id": pool[r.randi_range(0, pool.size() - 1)], "unlock_layer": 1}]
 
+
 ## Base spirit-stone value of a formation `diagram_manual` by [param grade] (`0..4`; market.md F3,
 ## item-database.md Rule 9). Reads `crafting_diagrams.json` `diagram_manual_base_value` if present,
 ## else `economy.json` `appraisal.diagram_manual_base_value`.
@@ -578,9 +743,11 @@ func diagram_manual_base_value(grade: int) -> int:
 		vals = _gd.file("economy").get("appraisal", {}).get("diagram_manual_base_value", [40, 200, 1200, 6000, 30000])
 	return _arr_int(vals as Array if vals is Array else [40, 200, 1200, 6000, 30000], grade, 40)
 
+
 ## Market value of a `diagram_manual` record (never degrades to 1 LT for valid grades 0..4).
 func diagram_manual_value(item: Dictionary) -> int:
 	return diagram_manual_base_value(int(item.get("grade", 0)))
+
 
 ## A formation manual (trận đồ manual, Formations rule 8; market.md F3): reading it teaches
 ## combat formation [param diagram_id] (GameSession.learn). Stamps `value` from
@@ -589,19 +756,45 @@ func diagram_manual(diagram_id: String) -> Dictionary:
 	var rec: Dictionary = Diagrams.record_of(_gd, diagram_id)
 	var grade_count: int = Array(_gd.file("crafting_diagrams").get("strength", {}).get("grade_mult", [])).size()
 	var g: int = clampi(int(rec.get("grade", 0)), 0, maxi(0, grade_count - 1) if grade_count > 0 else _max_realm())
-	return {"kind": "diagram_manual", "name": "%s manual (%s)" % [str(rec.get("name", diagram_id)), str(rec.get("name_vi", ""))], "diagram_id": diagram_id, "grade": g, "qty": 1, "value": diagram_manual_base_value(g), "owner_id": ""}
+	return {
+		"kind": "diagram_manual",
+		"name": "%s manual (%s)" % [str(rec.get("name", diagram_id)), str(rec.get("name_vi", ""))],
+		"diagram_id": diagram_id,
+		"grade": g,
+		"qty": 1,
+		"value": diagram_manual_base_value(g),
+		"owner_id": ""
+	}
+
 
 ## Builds an authored Công Pháp manual item dictionary from template [param t].
 func manual_from_template(t: Dictionary) -> Dictionary:
 	var cfg: Dictionary = _gd.cong_phap_file()
 	var tier: Dictionary = _gd.cong_phap_tier(int(t.tier))
 	return {
-		"kind": "cong_phap", "name": t.name, "tech_id": t.id, "tier": int(t.tier), "tier_name": tier.name,
-		"tech_kind": t.tech_kind, "names": t.names.duplicate(), "layers": int(t.layers), "bonuses": t.bonuses.duplicate(true),
-		"abilities": t.abilities.duplicate(true) if not Array(t.abilities).is_empty() else common_ability(str(t.id), Array(t.names), str(t.tech_kind)),
-		"passives": Array(t.get("passives", [])).duplicate(true), "effects": Array(t.get("effects", [])).duplicate(true),
-		"seal_clusters": t.seal_clusters.duplicate(), "origin": "authored", "value": _manual_price(cfg, tier, 0.5), "owner_id": "",
+		"kind": "cong_phap",
+		"name": t.name,
+		"tech_id": t.id,
+		"tier": int(t.tier),
+		"tier_name": tier.name,
+		"tech_kind": t.tech_kind,
+		"names": t.names.duplicate(),
+		"layers": int(t.layers),
+		"bonuses": t.bonuses.duplicate(true),
+		"abilities":
+		(
+			t.abilities.duplicate(true)
+			if not Array(t.abilities).is_empty()
+			else common_ability(str(t.id), Array(t.names), str(t.tech_kind))
+		),
+		"passives": Array(t.get("passives", [])).duplicate(true),
+		"effects": Array(t.get("effects", [])).duplicate(true),
+		"seal_clusters": t.seal_clusters.duplicate(),
+		"origin": "authored",
+		"value": _manual_price(cfg, tier, 0.5),
+		"owner_id": "",
 	}
+
 
 func _catalogue_pick(rng: RandomNumberGenerator, tier_rank: int, kind: String, names: Array) -> Dictionary:
 	var all_v: Variant = (_caches().cp_by_tk as Dictionary).get("%d|%s" % [tier_rank, kind])
@@ -617,6 +810,7 @@ func _catalogue_pick(rng: RandomNumberGenerator, tier_rank: int, kind: String, n
 				fit.append(t)
 				break
 	return RngUtils.pick(rng, fit) if not fit.is_empty() else {}
+
 
 func _roll_names(rng: RandomNumberGenerator, cfg: Dictionary, root: Variant) -> Array:
 	var n: int = int(cfg.multi_element_count[0]) if RngUtils.chance(rng, float(cfg.multi_element_chance)) else 1
@@ -638,15 +832,27 @@ func _roll_names(rng: RandomNumberGenerator, cfg: Dictionary, root: Variant) -> 
 		out.append(RngUtils.pick(rng, from))
 	return out
 
+
 func _manual_price(cfg: Dictionary, tier: Dictionary, q: float) -> int:
 	return int(roundf(float(tier.value) * (float(cfg.price_base) + float(cfg.price_spread) * q)))
 
+
 # --- Materials --------------------------------------------------------------------
+
 
 ## A stack of a material.
 func material(material_id: String, qty: int) -> Dictionary:
 	var m: Dictionary = _gd.material(material_id)
-	return {"kind": "material", "template": material_id, "name": m.get("name", material_id), "element": m.get("element", ""), "qty": maxi(qty, 1), "owner_id": "", "value": int(m.get("base_value", 1))}
+	return {
+		"kind": "material",
+		"template": material_id,
+		"name": m.get("name", material_id),
+		"element": m.get("element", ""),
+		"qty": maxi(qty, 1),
+		"owner_id": "",
+		"value": int(m.get("base_value", 1))
+	}
+
 
 ## A treasure item. A Linh Căn Quả holds no element: the player picks one at use (linh-can.md
 ## rule 13). Optional [param opts] supports [code]way_id[/code] (for Way-attuned [code]dao_slip[/code]
@@ -655,7 +861,14 @@ func material(material_id: String, qty: int) -> Dictionary:
 func treasure(treasure_id: String, opts: Dictionary = {}) -> Dictionary:
 	var t: Dictionary = _gd.treasure(treasure_id)
 	var base_name: String = str(t.get("name", treasure_id))
-	var rec := {"kind": "treasure", "template": treasure_id, "name": base_name, "qty": 1, "owner_id": str(opts.get("owner_id", "")), "value": int(t.get("base_value", 1))}
+	var rec := {
+		"kind": "treasure",
+		"template": treasure_id,
+		"name": base_name,
+		"qty": 1,
+		"owner_id": str(opts.get("owner_id", "")),
+		"value": int(t.get("base_value", 1))
+	}
 	var way_id: String = str(opts.get("way_id", "")).strip_edges()
 	if way_id != "":
 		rec["way_id"] = way_id
@@ -676,6 +889,7 @@ func treasure(treasure_id: String, opts: Dictionary = {}) -> Dictionary:
 		rec["origin_market"] = om
 	return rec
 
+
 ## Unit base value of a normal talisman of [param talisman_id] at [param tier] (design/gdd/talismans.md F2):
 ## fixed-tier templates return [code]base_value[/code] directly; scaled templates return
 ## [code]round_half_up(base_value * talisman_value_scale[tier])[/code].
@@ -686,8 +900,11 @@ func talisman_unit_value(talisman_id: String, tier: int = 0) -> int:
 	var bv: float = float(t.get("base_value", 1))
 	if str(t.get("tier_mode", "scaled")) == "fixed":
 		return maxi(1, round_half_up(bv))
-	var sc: float = _arr_float(_gd.file("crafting_talismans").get("talisman_value_scale", [1, 6, 35, 200, 1200]), tier, 1.0)
+	var sc: float = _arr_float(
+		_gd.file("crafting_talismans").get("talisman_value_scale", [1, 6, 35, 200, 1200]), tier, 1.0
+	)
 	return maxi(1, round_half_up(bv * sc))
+
 
 ## Assessed market value of a [code]talisman[/code] record (per unit for normal stacks, or
 ## charge-proportioned value for [code]is_phu_bao: true[/code] instances).
@@ -695,16 +912,43 @@ func talisman_value(item: Dictionary) -> int:
 	if bool(item.get("is_phu_bao", false)):
 		return phu_bao_value(item)
 	var tid: String = str(item.get("template", ""))
-	return talisman_unit_value(tid, int(item.get("tier", 0))) if not Talismans.def_of(_gd, tid).is_empty() else maxi(1, int(item.get("value", 1)))
+	return (
+		talisman_unit_value(tid, int(item.get("tier", 0)))
+		if not Talismans.def_of(_gd, tid).is_empty()
+		else maxi(1, int(item.get("value", 1)))
+	)
+
 
 ## A tiered stack of normal talismans (design/gdd/talismans.md Rule 6, Data Schema Contract).
 ## Fixed-tier templates automatically resolve to their authored [code]fixed_tier[/code] regardless of
 ## [param tier]; scaled templates default to tier 0 when [param tier] is negative.
-func talisman(talisman_id: String, qty: int = 1, tier: int = -1, origin_market: String = "", bound: bool = false, reserved: bool = false) -> Dictionary:
+func talisman(
+	talisman_id: String,
+	qty: int = 1,
+	tier: int = -1,
+	origin_market: String = "",
+	bound: bool = false,
+	reserved: bool = false
+) -> Dictionary:
 	var t: Dictionary = Talismans.def_of(_gd, talisman_id)
 	var eff_tier: int = Talismans.resolve_tier(t, tier, _max_realm())
-	var unit_val: int = talisman_unit_value(talisman_id, eff_tier) if not t.is_empty() else maxi(1, int(t.get("base_value", 1)))
-	return {"kind": "talisman", "template": talisman_id, "name": str(t.get("name", talisman_id)), "tier": eff_tier, "quality": 0, "qty": maxi(qty, 1), "owner_id": "", "bound": bound, "reserved": reserved, "origin_market": origin_market, "value": unit_val}
+	var unit_val: int = (
+		talisman_unit_value(talisman_id, eff_tier) if not t.is_empty() else maxi(1, int(t.get("base_value", 1)))
+	)
+	return {
+		"kind": "talisman",
+		"template": talisman_id,
+		"name": str(t.get("name", talisman_id)),
+		"tier": eff_tier,
+		"quality": 0,
+		"qty": maxi(qty, 1),
+		"owner_id": "",
+		"bound": bound,
+		"reserved": reserved,
+		"origin_market": origin_market,
+		"value": unit_val
+	}
+
 
 ## Market value of a [code]talisman_pattern[/code] item record (design/gdd/talismans.md Rule 6).
 func talisman_pattern_value(item: Dictionary) -> int:
@@ -718,11 +962,14 @@ func talisman_pattern_value(item: Dictionary) -> int:
 	var r: int = clampi(int(item.get("rarity", 2)), 2, _rarity_max())
 	return _arr_int(cfg.get("pattern_base_values_by_rarity", [150, 600, 2400, 9000]), r - 2, fb)
 
+
 ## Constructs a non-stacking consumable [code]talisman_pattern[/code] item record
 ## (design/gdd/talismans.md Rule 6, Data Schema Contract). Enforces [code]qty == 1[/code] and
 ## [code]rarity[/code] in [code]2..rarity_max[/code]; *Phù Bảo* patterns always compute [code]rarity = tier_hint + 2[/code]
 ## for tiers [code]min_realm..max_realm[/code] and derive value from [code]crafting_talismans.json[/code].
-func talisman_pattern(template_id: String, tier_hint: int = 1, is_phu_bao_pattern: bool = false, opts: Dictionary = {}) -> Dictionary:
+func talisman_pattern(
+	template_id: String, tier_hint: int = 1, is_phu_bao_pattern: bool = false, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = _gd.file("crafting_talismans")
 	var max_r: int = _max_realm()
 	var r_max: int = _rarity_max()
@@ -748,11 +995,21 @@ func talisman_pattern(template_id: String, tier_hint: int = 1, is_phu_bao_patter
 		if pat_name == "":
 			pat_name = "%s Đồ Phổ" % (str(t.get("name", template_id)) if not t.is_empty() else template_id)
 	return {
-		"kind": "talisman_pattern", "name": pat_name, "template_id": template_id, "template": template_id,
-		"tier_hint": eff_tier, "is_phu_bao_pattern": is_phu_bao_pattern, "rarity": r, "qty": 1, "value": val,
-		"bound": bool(opts.get("bound", false)), "reserved": bool(opts.get("reserved", false)),
-		"owner_id": str(opts.get("owner_id", "")), "origin_market": str(opts.get("origin_market", "")),
+		"kind": "talisman_pattern",
+		"name": pat_name,
+		"template_id": template_id,
+		"template": template_id,
+		"tier_hint": eff_tier,
+		"is_phu_bao_pattern": is_phu_bao_pattern,
+		"rarity": r,
+		"qty": 1,
+		"value": val,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+		"origin_market": str(opts.get("origin_market", "")),
 	}
+
 
 ## Assessed market value of a [code]is_phu_bao: true[/code] Talisman Treasure record
 ## (design/gdd/talismans.md F5: [code]round_half_up(full_value * charges / max(1, max_charges))[/code]).
@@ -772,11 +1029,19 @@ func phu_bao_value(item: Dictionary) -> int:
 		full_v = floor(float(pb_cfg.get("base_value", 60)) * sc + 0.5) * float(max_ch)
 	return maxi(1, round_half_up(full_v * float(ch) / float(max_ch)))
 
+
 ## Constructs a non-merging [code]is_phu_bao: true[/code] Talisman Treasure (*Phù Bảo*) record
 ## (design/gdd/talismans.md Rule 5d, F5). Enforces [code]tier[/code] in [code]2..4[/code],
 ## [code]rarity = tier + 2[/code] ([code]4..6[/code]), [code]charges = max_charges = 3[/code] by default,
 ## [code]blind_auto_arm = true[/code], and [code]qty = 1[/code].
-func phu_bao(tier: int, sealed_art_id: String, sealed_element: String = "", sealed_l4_pts: int = -1, maker_id: String = "", opts: Dictionary = {}) -> Dictionary:
+func phu_bao(
+	tier: int,
+	sealed_art_id: String,
+	sealed_element: String = "",
+	sealed_l4_pts: int = -1,
+	maker_id: String = "",
+	opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = _gd.file("crafting_talismans")
 	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
 	var max_r: int = _max_realm()
@@ -788,21 +1053,37 @@ func phu_bao(tier: int, sealed_art_id: String, sealed_element: String = "", seal
 	var full_v: int = maxi(1, round_half_up(float(pb_cfg.get("base_value", 60)) * sc)) * max_ch
 	var assessed_v: int = 0 if ch <= 0 else maxi(1, round_half_up(float(full_v) * float(ch) / float(max_ch)))
 	return {
-		"kind": "talisman", "is_phu_bao": true, "template": str(opts.get("template", "phu_bao")),
-		"name": str(opts.get("name", "Phù Bảo: %s" % sealed_art_id)), "tier": eff_tier, "rarity": eff_tier + 2,
-		"quality": 0, "qty": 1, "charges": ch, "max_charges": max_ch, "sealed_art_id": sealed_art_id,
-		"sealed_element": sealed_element, "sealed_l4_pts": l4_pts, "maker_id": maker_id,
+		"kind": "talisman",
+		"is_phu_bao": true,
+		"template": str(opts.get("template", "phu_bao")),
+		"name": str(opts.get("name", "Phù Bảo: %s" % sealed_art_id)),
+		"tier": eff_tier,
+		"rarity": eff_tier + 2,
+		"quality": 0,
+		"qty": 1,
+		"charges": ch,
+		"max_charges": max_ch,
+		"sealed_art_id": sealed_art_id,
+		"sealed_element": sealed_element,
+		"sealed_l4_pts": l4_pts,
+		"maker_id": maker_id,
 		"blind_auto_arm": bool(opts.get("blind_auto_arm", true)),
 		"default_guard": str(opts.get("default_guard", "own_health_pct <= 50")),
-		"v_q0": full_v, "value": assessed_v, "bound": bool(opts.get("bound", false)),
-		"reserved": bool(opts.get("reserved", false)), "owner_id": str(opts.get("owner_id", "")),
+		"v_q0": full_v,
+		"value": assessed_v,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
 		"origin_market": str(opts.get("origin_market", "")),
 	}
+
 
 ## Random material up to a rarity, optionally matching an element.
 func random_material(rng: RandomNumberGenerator, rarity_max: int, element: String = "") -> Dictionary:
 	var all_m: Array = _gd.materials()
-	var pool: Array = all_m.filter(func(m): return int(m.rarity) <= rarity_max and (element == "" or m.element == element))
+	var pool: Array = all_m.filter(
+		func(m): return int(m.rarity) <= rarity_max and (element == "" or m.element == element)
+	)
 	if pool.is_empty():
 		pool = all_m.filter(func(m): return int(m.rarity) <= maxi(rarity_max, 1))
 	if pool.is_empty():
@@ -812,30 +1093,52 @@ func random_material(rng: RandomNumberGenerator, rarity_max: int, element: Strin
 		return {}
 	return material(str((m_v as Dictionary).id), 1)
 
+
 # --- Storage, Eggs, Broods --------------------------------------------------------
+
 
 ## Constructs a non-stacking, slotless carry-capacity `storage` item (`rarity` 1..6;
 ## trade-goods.md Rule 16a, item-database.md Rule 3, market.md Rules 3-4 & 10).
 func storage(rarity: int, opts: Dictionary = {}) -> Dictionary:
 	var r: int = clampi(rarity, 1, 6)
 	var app_cfg: Dictionary = _gd.file("economy").get("appraisal", {})
-	var cap: int = _arr_int(app_cfg.get("storage_capacity_by_rarity", [150, 400, 1000, 2500, 6000, 15000]), r - 1, 150, 0)
-	var val: int = _arr_int(app_cfg.get("storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000]), r - 1, 80)
-	var names: Array = app_cfg.get("storage_names_by_rarity", ["Trữ Vật Đại", "Trữ Vật Nang", "Trữ Vật Giới", "Linh Không Giới", "Hư Không Giới", "Tiên Không Giới"])
-	var def_name: String = str(names[clampi(r - 1, 0, names.size() - 1)]) if not names.is_empty() else ("Storage R%d" % r)
+	var cap: int = _arr_int(
+		app_cfg.get("storage_capacity_by_rarity", [150, 400, 1000, 2500, 6000, 15000]), r - 1, 150, 0
+	)
+	var val: int = _arr_int(
+		app_cfg.get("storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000]), r - 1, 80
+	)
+	var names: Array = app_cfg.get(
+		"storage_names_by_rarity",
+		["Trữ Vật Đại", "Trữ Vật Nang", "Trữ Vật Giới", "Linh Không Giới", "Hư Không Giới", "Tiên Không Giới"]
+	)
+	var def_name: String = (
+		str(names[clampi(r - 1, 0, names.size() - 1)]) if not names.is_empty() else ("Storage R%d" % r)
+	)
 	return {
-		"kind": "storage", "template": str(opts.get("template", "storage_r%d" % r)), "name": str(opts.get("name", def_name)),
-		"rarity": r, "capacity": int(opts.get("capacity", cap)), "qty": 1, "value": int(opts.get("value", val)),
-		"bound": bool(opts.get("bound", false)), "reserved": bool(opts.get("reserved", false)),
-		"owner_id": str(opts.get("owner_id", "")), "origin_market": str(opts.get("origin_market", "")),
+		"kind": "storage",
+		"template": str(opts.get("template", "storage_r%d" % r)),
+		"name": str(opts.get("name", def_name)),
+		"rarity": r,
+		"capacity": int(opts.get("capacity", cap)),
+		"qty": 1,
+		"value": int(opts.get("value", val)),
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+		"origin_market": str(opts.get("origin_market", "")),
 	}
+
 
 ## Market value of a `storage` item record (`rarity` 1..6).
 func storage_value(item: Dictionary) -> int:
 	if int(item.get("value", 0)) > 0:
 		return int(item.value)
-	var vals: Array = _gd.file("economy").get("appraisal", {}).get("storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000])
+	var vals: Array = _gd.file("economy").get("appraisal", {}).get(
+		"storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000]
+	)
 	return _arr_int(vals, clampi(int(item.get("rarity", 1)), 1, maxi(1, vals.size())) - 1, 80)
+
 
 ## Constructs a non-stacking `beast_egg` item record (spirit-beasts.md Rule 6, AC-SB-16).
 ## Enforces `qty == 1`, `rarity` in `1..5`, `realm_index` mapped from `creatures_linh_thu.json`
@@ -847,7 +1150,11 @@ func beast_egg(family_id: String, rarity: int = 1, opts: Dictionary = {}) -> Dic
 	var fdef: Dictionary = cfg.get("beast_families", {}).get(family_id, {})
 	var vals: Array = Array(cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000]))
 	var r: int = clampi(rarity, 1, maxi(1, vals.size()))
-	var realm_idx: int = clampi(int(opts.get("realm_index", _arr_int(Array(cfg.get("egg_realm_by_rarity", [0, 0, 1, 2, 3])), r - 1, 0, 0))), 0, _max_realm())
+	var realm_idx: int = clampi(
+		int(opts.get("realm_index", _arr_int(Array(cfg.get("egg_realm_by_rarity", [0, 0, 1, 2, 3])), r - 1, 0, 0))),
+		0,
+		_max_realm()
+	)
 	var val: int = maxi(1, int(opts.get("value", _arr_int(vals, r - 1, 120))))
 	var species: String = str(opts.get("species", fdef.get("name_vi", fdef.get("name", family_id))))
 	var tags: Array = ["companion", "beast"]
@@ -856,16 +1163,26 @@ func beast_egg(family_id: String, rarity: int = 1, opts: Dictionary = {}) -> Dic
 		if ts != "" and not tags.has(ts):
 			tags.append(ts)
 	var rec := {
-		"kind": "beast_egg", "template": str(opts.get("template", "egg_%s_r%d" % [family_id, r])),
-		"name": str(opts.get("name", "Trứng %s" % species)), "family_id": family_id, "species": species,
-		"element": str(opts.get("element", fdef.get("default_element", "phong"))), "realm_index": realm_idx,
-		"rarity": r, "qty": 1, "value": val, "tags": tags, "bound": bool(opts.get("bound", false)),
-		"reserved": bool(opts.get("reserved", false)), "owner_id": str(opts.get("owner_id", "")),
+		"kind": "beast_egg",
+		"template": str(opts.get("template", "egg_%s_r%d" % [family_id, r])),
+		"name": str(opts.get("name", "Trứng %s" % species)),
+		"family_id": family_id,
+		"species": species,
+		"element": str(opts.get("element", fdef.get("default_element", "phong"))),
+		"realm_index": realm_idx,
+		"rarity": r,
+		"qty": 1,
+		"value": val,
+		"tags": tags,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
 	}
 	var om: String = str(opts.get("origin_market", ""))
 	if om != "":
 		rec["origin_market"] = om
 	return rec
+
 
 ## Market value of a `beast_egg` record (spirit-beasts.md Rule 6, creatures_linh_thu.json `egg_value_by_rarity`).
 func beast_egg_value(item: Dictionary) -> int:
@@ -873,6 +1190,7 @@ func beast_egg_value(item: Dictionary) -> int:
 		return int(item.value)
 	var vals: Array = _gd.file("creatures_linh_thu").get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000])
 	return _arr_int(vals, clampi(int(item.get("rarity", 1)), 1, maxi(1, vals.size())) - 1, 120)
+
 
 ## Constructs a non-stacking `insect_brood` item record (spirit-beasts.md Rule 8, AC-SB-16).
 ## Enforces `qty == 1`, `tier` in `0..4`, `start_count` from `creatures_linh_trung.json`
@@ -883,7 +1201,10 @@ func insect_brood(species_id: String, tier: int = 0, opts: Dictionary = {}) -> D
 	var sdef: Dictionary = cfg.get("species", {}).get(species_id, {})
 	var t: int = clampi(tier, 0, _max_realm())
 	var start_count: int = maxi(1, int(opts.get("start_count", maxi(1, int(cfg.get("hatch_start_count", 20))))))
-	var val: int = maxi(1, int(opts.get("value", _arr_int(Array(cfg.get("brood_value_by_tier", [120, 500, 2600, 15000, 60000])), t, 120))))
+	var val: int = maxi(
+		1,
+		int(opts.get("value", _arr_int(Array(cfg.get("brood_value_by_tier", [120, 500, 2600, 15000, 60000])), t, 120)))
+	)
 	var sp_name: String = str(sdef.get("name_vi", sdef.get("name", species_id)))
 	var tags: Array = ["companion", "insect", "swarm"]
 	if species_id != "" and not tags.has(species_id):
@@ -894,16 +1215,25 @@ func insect_brood(species_id: String, tier: int = 0, opts: Dictionary = {}) -> D
 			if ts != "" and not tags.has(ts):
 				tags.append(ts)
 	var rec := {
-		"kind": "insect_brood", "template": str(opts.get("template", "brood_%s_t%d" % [species_id, t])),
-		"name": str(opts.get("name", "Trùng Noãn %s (T%d)" % [sp_name, t])), "species_id": species_id,
-		"element": str(opts.get("element", sdef.get("element", ""))), "tier": t, "start_count": start_count,
-		"qty": 1, "value": val, "tags": tags, "bound": bool(opts.get("bound", false)),
-		"reserved": bool(opts.get("reserved", false)), "owner_id": str(opts.get("owner_id", "")),
+		"kind": "insect_brood",
+		"template": str(opts.get("template", "brood_%s_t%d" % [species_id, t])),
+		"name": str(opts.get("name", "Trùng Noãn %s (T%d)" % [sp_name, t])),
+		"species_id": species_id,
+		"element": str(opts.get("element", sdef.get("element", ""))),
+		"tier": t,
+		"start_count": start_count,
+		"qty": 1,
+		"value": val,
+		"tags": tags,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
 	}
 	var om: String = str(opts.get("origin_market", ""))
 	if om != "":
 		rec["origin_market"] = om
 	return rec
+
 
 ## Market value of an `insect_brood` record (spirit-beasts.md Rule 8, creatures_linh_trung.json `brood_value_by_tier`).
 func insect_brood_value(item: Dictionary) -> int:
@@ -912,37 +1242,65 @@ func insect_brood_value(item: Dictionary) -> int:
 	var vals: Array = _gd.file("creatures_linh_trung").get("brood_value_by_tier", [120, 500, 2600, 15000, 60000])
 	return _arr_int(vals, int(item.get("tier", 0)), 120)
 
+
 # --- Shared -------------------------------------------------------------------------
+
 
 ## Market value of any item record (per unit for stacks).
 func value_of(item: Dictionary) -> int:
 	match str(item.get("kind", "")):
-		"herb": return herb_value(item)
-		"pill": return pill_value(item)
+		"herb":
+			return herb_value(item)
+		"pill":
+			return pill_value(item)
 		"artifact":
 			if int(item.get("value", 0)) > 0:
 				return int(item.value)
 			var base: Dictionary = _gd.artifact_base(str(item.get("base", "")))
 			if not base.is_empty():
-				return maxi(1, round_half_up(float(base.get("base_value", 1)) * float(_gd.artifact_grade(int(item.get("grade", 0))).get("value_mult", 1.0)) * float(_gd.artifact_tier(int(item.get("tier", 0))).get("value_scale", 1.0))))
+				return maxi(
+					1,
+					round_half_up(
+						(
+							float(base.get("base_value", 1))
+							* float(_gd.artifact_grade(int(item.get("grade", 0))).get("value_mult", 1.0))
+							* float(_gd.artifact_tier(int(item.get("tier", 0))).get("value_scale", 1.0))
+						)
+					)
+				)
 			return maxi(1, int(item.get("value", 1)))
-		"artifact_blueprint": return blueprint_value(item)
-		"diagram_manual": return diagram_manual_value(item)
-		"talisman": return talisman_value(item)
-		"talisman_pattern": return talisman_pattern_value(item)
-		"storage": return storage_value(item)
-		"beast_egg": return beast_egg_value(item)
-		"insect_brood": return insect_brood_value(item)
+		"artifact_blueprint":
+			return blueprint_value(item)
+		"diagram_manual":
+			return diagram_manual_value(item)
+		"talisman":
+			return talisman_value(item)
+		"talisman_pattern":
+			return talisman_pattern_value(item)
+		"storage":
+			return storage_value(item)
+		"beast_egg":
+			return beast_egg_value(item)
+		"insect_brood":
+			return insect_brood_value(item)
 		"treasure":
-			return int(item.value) if int(item.get("value", 0)) > 0 else maxi(1, int(_gd.treasure(str(item.get("template", ""))).get("base_value", 1)))
+			return (
+				int(item.value)
+				if int(item.get("value", 0)) > 0
+				else maxi(1, int(_gd.treasure(str(item.get("template", ""))).get("base_value", 1)))
+			)
 		_:
 			return maxi(1, int(item.get("value", 1)))
+
 
 ## One-line description of any item.
 func describe(item: Dictionary) -> String:
 	match str(item.get("kind", "")):
 		"herb":
-			return "%s [%s] %.1f năm, E %.2f" % [item.name, _gd.element_name(item.element), float(item.age), herb_equivalents(item)]
+			return (
+				"%s [%s] %.1f năm, E %.2f"
+				% [item.name, _gd.element_name(item.element), float(item.age), herb_equivalents(item)]
+			)
 		"pill":
 			return "%s x%d (phẩm %d)" % [item.name, int(item.qty), int(item.quality)]
 		"artifact":
@@ -957,7 +1315,14 @@ func describe(item: Dictionary) -> String:
 			for m in raw_mods:
 				if m is Dictionary:
 					var md: Dictionary = m as Dictionary
-					mods.append(ItemCard.format_scoped_mod(_gd, str(md.get("key", md.get("stat", ""))), float(md.get("value", 0.0)), Array(md.get("scope", []))))
+					mods.append(
+						ItemCard.format_scoped_mod(
+							_gd,
+							str(md.get("key", md.get("stat", ""))),
+							float(md.get("value", 0.0)),
+							Array(md.get("scope", []))
+						)
+					)
 			var eff_names: PackedStringArray = []
 			var raw_effs: Array = Array(item.get("effects", []))
 			if raw_effs.is_empty() and not named_tpl.is_empty():
@@ -969,11 +1334,17 @@ func describe(item: Dictionary) -> String:
 			var grant_parts: PackedStringArray = []
 			var lib: Dictionary = _gd.file("combat_library")
 			var lib_item: Dictionary = lib.get("items", {}).get(named_id, {}) if named_id != "" else {}
-			for aname in _resolve_named_grant_names(item.get("arts", []), named_tpl.get("arts", []), lib.get("arts", {}), []):
+			for aname in _resolve_named_grant_names(
+				item.get("arts", []), named_tpl.get("arts", []), lib.get("arts", {}), []
+			):
 				grant_parts.append("Art: %s" % aname)
-			for wname in _resolve_named_grant_names(item.get("wards", []), named_tpl.get("wards", []), {}, lib_item.get("wards", [])):
+			for wname in _resolve_named_grant_names(
+				item.get("wards", []), named_tpl.get("wards", []), {}, lib_item.get("wards", [])
+			):
 				grant_parts.append("Ward: %s" % wname)
-			for rname in _resolve_named_grant_names(item.get("reserve_arts", []), named_tpl.get("reserve_arts", []), {}, lib_item.get("reserve_arts", [])):
+			for rname in _resolve_named_grant_names(
+				item.get("reserve_arts", []), named_tpl.get("reserve_arts", []), {}, lib_item.get("reserve_arts", [])
+			):
 				grant_parts.append("Reserve: %s" % rname)
 			var sections: PackedStringArray = []
 			if not mods.is_empty():
@@ -982,7 +1353,18 @@ func describe(item: Dictionary) -> String:
 				sections.append("Effect: " + ", ".join(eff_names))
 			if not grant_parts.is_empty():
 				sections.append(", ".join(grant_parts))
-			return "%s [%s %s%s] ATK %.0f DEF %.0f%s" % [item.name, _gd.artifact_grade(int(item.grade)).name, _gd.artifact_tier(int(item.tier)).name, (", " + _gd.element_name(item.element)) if item.element != "" else "", float(item.attack), float(item.defense), (" | " + " | ".join(sections)) if not sections.is_empty() else ""]
+			return (
+				"%s [%s %s%s] ATK %.0f DEF %.0f%s"
+				% [
+					item.name,
+					_gd.artifact_grade(int(item.grade)).name,
+					_gd.artifact_tier(int(item.tier)).name,
+					(", " + _gd.element_name(item.element)) if item.element != "" else "",
+					float(item.attack),
+					float(item.defense),
+					(" | " + " | ".join(sections)) if not sections.is_empty() else ""
+				]
+			)
 		"cong_phap":
 			var els: PackedStringArray = []
 			for e in item.get("names", []):
@@ -991,7 +1373,22 @@ func describe(item: Dictionary) -> String:
 			for b in item.bonuses:
 				bon.append(_gd.format_mod(str(b.stat), float(b.value)))
 			var tier: Dictionary = _gd.cong_phap_tier(int(item.tier))
-			return "%s [%s %s, %s] %d layers, up to %s%s" % [item.name, item.tier_name, item.tech_kind, "/".join(els) if not els.is_empty() else ("body" if str(item.tech_kind) == "body" else "element-free"), int(item.layers), _gd.realm(_gd.realm_index(str(tier.max_realm))).name, (" | " + ", ".join(bon)) if not bon.is_empty() else ""]
+			return (
+				"%s [%s %s, %s] %d layers, up to %s%s"
+				% [
+					item.name,
+					item.tier_name,
+					item.tech_kind,
+					(
+						"/".join(els)
+						if not els.is_empty()
+						else ("body" if str(item.tech_kind) == "body" else "element-free")
+					),
+					int(item.layers),
+					_gd.realm(_gd.realm_index(str(tier.max_realm))).name,
+					(" | " + ", ".join(bon)) if not bon.is_empty() else ""
+				]
+			)
 		"material":
 			return "%s x%d" % [item.name, int(item.qty)]
 		"treasure":
@@ -1000,31 +1397,89 @@ func describe(item: Dictionary) -> String:
 			var tr_name: String = str(item.get("name", tr_tpl))
 			var wid: String = str(item.get("way_id", "")).strip_edges()
 			if wid != "":
-				var w_rec: Dictionary = DaoWay.way(_gd, wid) if (_gd != null and _gd.registry != null and _gd.registry.has_file(DaoWay.DATA_FILE)) else {}
+				var w_rec: Dictionary = (
+					DaoWay.way(_gd, wid)
+					if (_gd != null and _gd.registry != null and _gd.registry.has_file(DaoWay.DATA_FILE))
+					else {}
+				)
 				var w_name: String = str(w_rec.get("name", wid))
 				var w_title: String = str(w_rec.get("title", ""))
-				var head: String = ("%s (%s)" % [tr_name, w_title] if w_title != "" else tr_name) if tr_name.contains(w_name) else "%s (%s)" % [tr_name, "%s · %s" % [w_name, w_title] if w_title != "" else w_name]
+				var head: String = (
+					("%s (%s)" % [tr_name, w_title] if w_title != "" else tr_name)
+					if tr_name.contains(w_name)
+					else "%s (%s)" % [tr_name, "%s · %s" % [w_name, w_title] if w_title != "" else w_name]
+				)
 				return "%s — %s" % [head, tr_desc] if tr_desc != "" else head
 			return "%s — %s" % [tr_name, tr_desc]
 		"talisman":
 			if bool(item.get("is_phu_bao", false)):
-				return "%s [Phù Bảo T%d, %d/%d] %s" % [str(item.get("name", "Phù Bảo")), int(item.get("tier", 2)), int(item.get("charges", 3)), int(item.get("max_charges", 3)), str(item.get("sealed_art_id", ""))]
-			return "%s x%d — %s" % [item.name, int(item.qty), str(Talismans.def_of(_gd, str(item.template)).get("desc", ""))]
+				return (
+					"%s [Phù Bảo T%d, %d/%d] %s"
+					% [
+						str(item.get("name", "Phù Bảo")),
+						int(item.get("tier", 2)),
+						int(item.get("charges", 3)),
+						int(item.get("max_charges", 3)),
+						str(item.get("sealed_art_id", ""))
+					]
+				)
+			return (
+				"%s x%d — %s"
+				% [item.name, int(item.qty), str(Talismans.def_of(_gd, str(item.template)).get("desc", ""))]
+			)
 		"talisman_pattern":
-			return "%s (%s, T%d)" % [str(item.get("name", item.get("template_id", "?"))), "Phù Bảo" if bool(item.get("is_phu_bao_pattern", false)) else "Phù Lục Đồ", int(item.get("tier_hint", 1))]
+			return (
+				"%s (%s, T%d)"
+				% [
+					str(item.get("name", item.get("template_id", "?"))),
+					"Phù Bảo" if bool(item.get("is_phu_bao_pattern", false)) else "Phù Lục Đồ",
+					int(item.get("tier_hint", 1))
+				]
+			)
 		"artifact_blueprint":
-			return "%s x%d (%s)" % [str(item.get("name", item.get("template", "?"))), int(item.get("qty", 1)), _gd.artifact_grade(int(item.get("grade", 1))).name]
+			return (
+				"%s x%d (%s)"
+				% [
+					str(item.get("name", item.get("template", "?"))),
+					int(item.get("qty", 1)),
+					_gd.artifact_grade(int(item.get("grade", 1))).name
+				]
+			)
 		"beast_egg":
 			var el_e: String = str(item.get("element", ""))
-			return "%s [R%d%s] %d LT" % [str(item.get("name", item.get("species", "Beast Egg"))), int(item.get("rarity", 1)), (", " + _gd.element_name(el_e)) if el_e != "" else "", beast_egg_value(item)]
+			return (
+				"%s [R%d%s] %d LT"
+				% [
+					str(item.get("name", item.get("species", "Beast Egg"))),
+					int(item.get("rarity", 1)),
+					(", " + _gd.element_name(el_e)) if el_e != "" else "",
+					beast_egg_value(item)
+				]
+			)
 		"insect_brood":
 			var el_b: String = str(item.get("element", ""))
-			return "%s [T%d, x%d%s] %d LT" % [str(item.get("name", item.get("species_id", "Insect Brood"))), int(item.get("tier", 0)), int(item.get("start_count", 20)), (", " + _gd.element_name(el_b)) if el_b != "" else "", insect_brood_value(item)]
+			return (
+				"%s [T%d, x%d%s] %d LT"
+				% [
+					str(item.get("name", item.get("species_id", "Insect Brood"))),
+					int(item.get("tier", 0)),
+					int(item.get("start_count", 20)),
+					(", " + _gd.element_name(el_b)) if el_b != "" else "",
+					insect_brood_value(item)
+				]
+			)
 	return str(item.get("name", "?"))
 
-func _resolve_named_grant_names(rec_list: Variant, tpl_list: Variant, lib_map: Dictionary, lib_arr: Variant) -> PackedStringArray:
+
+func _resolve_named_grant_names(
+	rec_list: Variant, tpl_list: Variant, lib_map: Dictionary, lib_arr: Variant
+) -> PackedStringArray:
 	var out: PackedStringArray = []
-	var src: Array = Array(tpl_list) if tpl_list is Array and not (tpl_list as Array).is_empty() else (Array(rec_list) if rec_list is Array else [])
+	var src: Array = (
+		Array(tpl_list)
+		if tpl_list is Array and not (tpl_list as Array).is_empty()
+		else (Array(rec_list) if rec_list is Array else [])
+	)
 	var lib_entries: Array = Array(lib_arr) if lib_arr is Array else []
 	for entry in src:
 		var gid: String = str((entry as Dictionary).get("id", "")) if entry is Dictionary else str(entry)

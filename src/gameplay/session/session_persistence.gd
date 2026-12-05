@@ -31,28 +31,56 @@ static func to_dict(s: Object, copy_tables: bool = true) -> Dictionary:
 	s.sync_player(false)
 	s.multi_end()
 	return {
-		"version": SAVE_VERSION, "seed": str(s.seed_value), "rng_state": str(s.rng.state), "rng_seed": str(s.rng.seed),
-		"year": s.year, "season": s.season, "player_id": s.player.id, "db": s.db.to_dict(copy_tables),
-		"pending_event": s.pending_event.duplicate(true), "pending_meta": s.pending_meta.duplicate(true),
-		"pending_mercy": s.pending_mercy.duplicate(true), "pending_perk_offer": s.pending_perk_offer.duplicate(true),
-		"pending_perk_context": s.pending_perk_context, "pending_way_glimpse": s.pending_way_glimpse.duplicate(true),
-		"life_over": s.life_over, "epitaph": s.epitaph_text, "cheated": s.cheated, "edge": s.edge,
-		"co_duyen_used": s.co_duyen_used.duplicate(true), "season_time_used": s.season_time_used,
+		"version": SAVE_VERSION,
+		"seed": str(s.seed_value),
+		"rng_state": str(s.rng.state),
+		"rng_seed": str(s.rng.seed),
+		"year": s.year,
+		"season": s.season,
+		"player_id": s.player.id,
+		"db": s.db.to_dict(copy_tables),
+		"pending_event": s.pending_event.duplicate(true),
+		"pending_meta": s.pending_meta.duplicate(true),
+		"pending_mercy": s.pending_mercy.duplicate(true),
+		"pending_perk_offer": s.pending_perk_offer.duplicate(true),
+		"pending_perk_context": s.pending_perk_context,
+		"pending_way_glimpse": s.pending_way_glimpse.duplicate(true),
+		"life_over": s.life_over,
+		"epitaph": s.epitaph_text,
+		"cheated": s.cheated,
+		"edge": s.edge,
+		"co_duyen_used": s.co_duyen_used.duplicate(true),
+		"season_time_used": s.season_time_used,
 		"knowledge": s.knowledge.to_dict() if s.knowledge != null else {},
-		"rating_pending": _drain_batch(s, s._rating_prev), "rating_current": _drain_batch(s, s._rating_batch),
-		"playthrough_mode": s.playthrough_mode, "playthrough_id": s.playthrough_id, "playthrough_status": s.playthrough_status,
-		"karma": s.karma, "k_new_this_life": s.k_new_this_life, "start_realm_this_life": s.start_realm_this_life,
-		"is_heir_life": s.is_heir_life, "continue_generation": s.continue_generation,
-		"fated_continue_generation": s.fated_continue_generation, "heir_baselines": normalize_heir_baselines(s.heir_baselines),
-		"death_reloaded": s.death_reloaded, "past_ties": s.past_ties.duplicate(true),
-		"recognition_used": s.recognition_used, "tribulation_enabled": s.tribulation_enabled,
+		"rating_pending": _drain_batch(s, s._rating_prev),
+		"rating_current": _drain_batch(s, s._rating_batch),
+		"playthrough_mode": s.playthrough_mode,
+		"playthrough_id": s.playthrough_id,
+		"playthrough_status": s.playthrough_status,
+		"karma": s.karma,
+		"k_new_this_life": s.k_new_this_life,
+		"start_realm_this_life": s.start_realm_this_life,
+		"is_heir_life": s.is_heir_life,
+		"continue_generation": s.continue_generation,
+		"fated_continue_generation": s.fated_continue_generation,
+		"heir_baselines": normalize_heir_baselines(s.heir_baselines),
+		"death_reloaded": s.death_reloaded,
+		"past_ties": s.past_ties.duplicate(true),
+		"recognition_used": s.recognition_used,
+		"tribulation_enabled": s.tribulation_enabled,
 		"pending_tribulation_reward": s.pending_tribulation_reward.duplicate(true),
-		"last_death": {
-			"player_id": s._last_death_player_id, "killer": s._last_death_killer,
-			"disciples": s._last_death_disciples.duplicate(true), "sect_id": s._last_death_sect_id,
-			"region_id": s._last_death_region_id, "surname": s._last_death_surname,
-			"karma_earned": s._last_death_karma_earned, "natal_beast_id": s._last_death_natal_beast_id,
-			"estate_held": s._last_death_estate_held, "default_heir": s._last_death_default_heir,
+		"last_death":
+		{
+			"player_id": s._last_death_player_id,
+			"killer": s._last_death_killer,
+			"disciples": s._last_death_disciples.duplicate(true),
+			"sect_id": s._last_death_sect_id,
+			"region_id": s._last_death_region_id,
+			"surname": s._last_death_surname,
+			"karma_earned": s._last_death_karma_earned,
+			"natal_beast_id": s._last_death_natal_beast_id,
+			"estate_held": s._last_death_estate_held,
+			"default_heir": s._last_death_default_heir,
 		},
 	}
 
@@ -160,23 +188,50 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	var meta: Dictionary = raw_meta_v as Dictionary if raw_meta_v is Dictionary else {}
 
 	var has_reg: bool = s.gd != null and s.gd.registry != null
-	var map_now: String = str(s.gd.file(ContinentData.DATA_FILE).get("map_version", "")) if (has_reg and s.gd.registry.has_file(ContinentData.DATA_FILE)) else ""
-	var prov_now: int = int(s.gd.file(Provinces.FILE).get("provinces_version", 0)) if (has_reg and s.gd.registry.has_file(Provinces.FILE)) else 0
-	var wdv_now: int = int(s.gd.file("world_history").get("world_data_version", 0)) if (has_reg and s.gd.registry.has_file("world_history")) else 0
+	var map_now: String = (
+		str(s.gd.file(ContinentData.DATA_FILE).get("map_version", ""))
+		if (has_reg and s.gd.registry.has_file(ContinentData.DATA_FILE))
+		else ""
+	)
+	var prov_now: int = (
+		int(s.gd.file(Provinces.FILE).get("provinces_version", 0))
+		if (has_reg and s.gd.registry.has_file(Provinces.FILE))
+		else 0
+	)
+	var wdv_now: int = (
+		int(s.gd.file("world_history").get("world_data_version", 0))
+		if (has_reg and s.gd.registry.has_file("world_history"))
+		else 0
+	)
 	if (map_now != "" or prov_now > 0 or wdv_now > 0) and meta.is_empty():
 		return _err("This save is missing world metadata (w_meta) and cannot be loaded.")
 	if map_now != "":
 		var meta_map: String = str(meta.get("map_version", "")) if meta.get("map_version", null) is String else ""
 		if meta_map != map_now:
-			return _err("This save was made on map version %s; this game has map version %s. It cannot be loaded." % [meta_map if meta_map != "" else "?", map_now])
+			return _err(
+				(
+					"This save was made on map version %s; this game has map version %s. It cannot be loaded."
+					% [meta_map if meta_map != "" else "?", map_now]
+				)
+			)
 	if prov_now > 0:
 		var mp: Variant = meta.get("provinces_version", null)
 		if not DataRegistry.is_json_int(mp) or int(mp) != prov_now:
-			return _err("This save was made before provinces were part of the world (provinces version %s; this game has %d). It cannot be loaded." % [str(int(mp)) if DataRegistry.is_json_int(mp) else str(mp), prov_now])
+			return _err(
+				(
+					"This save was made before provinces were part of the world (provinces version %s; this game has %d). It cannot be loaded."
+					% [str(int(mp)) if DataRegistry.is_json_int(mp) else str(mp), prov_now]
+				)
+			)
 	if wdv_now > 0:
 		var mw: Variant = meta.get("world_data_version", null)
 		if not DataRegistry.is_json_int(mw) or int(mw) != wdv_now:
-			return _err("This save was made with world data version %s; this game has %d. It cannot be loaded." % [str(int(mw)) if DataRegistry.is_json_int(mw) else str(mw), wdv_now])
+			return _err(
+				(
+					"This save was made with world data version %s; this game has %d. It cannot be loaded."
+					% [str(int(mw)) if DataRegistry.is_json_int(mw) else str(mw), wdv_now]
+				)
+			)
 
 	# 1(d). Structural validation across all remaining deserializers and state-tuple invariants (pre-mutation).
 	var db_err: String = validate_db_dict(raw_db)
@@ -190,8 +245,19 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	if char_err != "":
 		return _err("Save has invalid player record: %s" % char_err)
 
-	for dk in ["pending_event", "pending_meta", "pending_mercy", "pending_way_glimpse", "pending_tribulation_reward",
-			"last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used", "heir_baselines"]:
+	for dk in [
+		"pending_event",
+		"pending_meta",
+		"pending_mercy",
+		"pending_way_glimpse",
+		"pending_tribulation_reward",
+		"last_death",
+		"knowledge",
+		"rating_pending",
+		"rating_current",
+		"co_duyen_used",
+		"heir_baselines"
+	]:
 		if data.has(dk) and not (data[dk] is Dictionary):
 			return _err("Save field '%s' must be a Dictionary." % dk)
 	if data.has("heir_baselines"):
@@ -204,7 +270,14 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		return _err("Save field 'life_over' must be a bool.")
 	if data.has("playthrough_id") and not (data["playthrough_id"] is String):
 		return _err("Save field 'playthrough_id' must be a String.")
-	for int_key in ["karma", "k_new_this_life", "start_realm_this_life", "recognition_used", "continue_generation", "fated_continue_generation"]:
+	for int_key in [
+		"karma",
+		"k_new_this_life",
+		"start_realm_this_life",
+		"recognition_used",
+		"continue_generation",
+		"fated_continue_generation"
+	]:
 		if data.has(int_key) and not DataRegistry.is_json_int(data[int_key]):
 			return _err("Save field '%s' must be an exact integer." % int_key)
 	if data.has("season_time_used") and not _is_finite_num(data["season_time_used"]):
@@ -248,18 +321,36 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		if not next_status in [KarmicRules.STATUS_ACTIVE, KarmicRules.STATUS_SUCCESSION, KarmicRules.STATUS_ENDED]:
 			return _err("Save has unrecognized playthrough_status '%s'." % next_status)
 	if next_status == KarmicRules.STATUS_ACTIVE and (next_life_over or not player_alive):
-		return _err("Save has inconsistent active playthrough state (life_over=%s, alive=%s)." % [str(next_life_over), str(player_alive)])
-	if next_status == KarmicRules.STATUS_SUCCESSION and (not next_life_over or next_mode != KarmicRules.MODE_CONTINUE or player_alive):
-		return _err("Save has inconsistent succession playthrough state (mode=%s, life_over=%s, alive=%s)." % [next_mode, str(next_life_over), str(player_alive)])
+		return _err(
+			(
+				"Save has inconsistent active playthrough state (life_over=%s, alive=%s)."
+				% [str(next_life_over), str(player_alive)]
+			)
+		)
+	if (
+		next_status == KarmicRules.STATUS_SUCCESSION
+		and (not next_life_over or next_mode != KarmicRules.MODE_CONTINUE or player_alive)
+	):
+		return _err(
+			(
+				"Save has inconsistent succession playthrough state (mode=%s, life_over=%s, alive=%s)."
+				% [next_mode, str(next_life_over), str(player_alive)]
+			)
+		)
 	if next_status == KarmicRules.STATUS_ENDED and (not next_life_over or player_alive):
-		return _err("Save has inconsistent ended playthrough state (life_over=%s, alive=%s)." % [str(next_life_over), str(player_alive)])
+		return _err(
+			(
+				"Save has inconsistent ended playthrough state (life_over=%s, alive=%s)."
+				% [str(next_life_over), str(player_alive)]
+			)
+		)
 
 	var next_perk_offer: Array = []
 	if data.has("pending_perk_offer"):
 		if not (data["pending_perk_offer"] is Array):
 			return _err("Save field 'pending_perk_offer' must be an Array.")
 		var has_edges: bool = has_reg and s.gd.registry.has_file("character_edges")
-		for perk_v in (data["pending_perk_offer"] as Array):
+		for perk_v in data["pending_perk_offer"] as Array:
 			if not (perk_v is String) or str(perk_v) == "":
 				return _err("Save field 'pending_perk_offer' contains an invalid perk id.")
 			if has_edges and ProgressionEdges.perk(s.gd, str(perk_v)).is_empty():
@@ -313,9 +404,17 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	# --- COMMIT POINT: all pre-mutation checks passed; apply state atomically ---
 	s.multi_end()
 	s._finish_ratings(false)
-	s._player_migrated = false; s._player_migration_refund_pts = 0
-	s._notices = []; s._events = []; s.last_rating_batch = {}; s.last_tribulation = {}; s.tribulation_prep = {}
-	s._bulk_left = -1; s._bulk_share = 0; s._bulk_rem = 0; s._bulk_overshoot = false
+	s._player_migrated = false
+	s._player_migration_refund_pts = 0
+	s._notices = []
+	s._events = []
+	s.last_rating_batch = {}
+	s.last_tribulation = {}
+	s.tribulation_prep = {}
+	s._bulk_left = -1
+	s._bulk_share = 0
+	s._bulk_rem = 0
+	s._bulk_overshoot = false
 
 	s.seed_value = int(i64_vals["seed"])
 	# ADR-0011 Section 4 / deterministic-sim-core Rule 6: assign rng.seed strictly BEFORE signed int64 rng.state.
@@ -359,7 +458,10 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 						prune_removed_tree_nodes(s, rec)
 						break
 			var raw_ic: Variant = rec.get("insect_colonies", null)
-			if (raw_ic is Array and not (raw_ic as Array).is_empty()) or (not (raw_ic is Array) and bool(rec.get("is_player", false))):
+			if (
+				(raw_ic is Array and not (raw_ic as Array).is_empty())
+				or (not (raw_ic is Array) and bool(rec.get("is_player", false)))
+			):
 				BeastKeeper.migrate_companion_record(rec, s.gd)
 		else:
 			if str(rec.get("tree_baseline", "")) != tree_baseline:
@@ -400,7 +502,11 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 	s.start_realm_this_life = clampi(int(data.get("start_realm_this_life", 0)), 0, maxi(0, s.gd.realms().size() - 1))
 	s.is_heir_life = bool(data.get("is_heir_life", false))
 	s.continue_generation = maxi(1, int(data.get("continue_generation", 1)))
-	s.fated_continue_generation = maxi(0, int(data["fated_continue_generation"])) if data.has("fated_continue_generation") else (s.continue_generation if s.player.birth_mode == "thien_dinh" else 0)
+	s.fated_continue_generation = (
+		maxi(0, int(data["fated_continue_generation"]))
+		if data.has("fated_continue_generation")
+		else (s.continue_generation if s.player.birth_mode == "thien_dinh" else 0)
+	)
 	s.heir_baselines = normalize_heir_baselines(Dictionary(data.get("heir_baselines", {})))
 	s.death_reloaded = bool(data.get("death_reloaded", false))
 	s.past_ties = Array(data.get("past_ties", [])).duplicate(true)
@@ -429,19 +535,32 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 		var home_l: Dictionary = s.db.get_record("places", s.player.home_id)
 		if not home_l.get("qi", {}).is_empty():
 			if str(home_l.get("owner_id", "")) == s.player.id and not home_l.qi.has("abode"):
-				home_l.qi["abode"] = {"owner": s.player.id, "grade": 1, "unpaid": 0, "pending": 0, "state": "open", "order": [], "dormant": []}
+				home_l.qi["abode"] = {
+					"owner": s.player.id,
+					"grade": 1,
+					"unpaid": 0,
+					"pending": 0,
+					"state": "open",
+					"order": [],
+					"dormant": []
+				}
 				home_l.qi.abode["grade"] = CaveAbode.grade_to_hold(s.gd, home_l.qi, s.player)
 			s.start_residence()
 			CaveAbode.reconcile(s.gd, home_l.qi, s.player)
 		var way_rec: Dictionary = DaoWay.reconcile_character(s.player, s.gd)
 		if int(way_rec.get("refunded_points", 0)) > 0:
-			load_warnings.append("The Way reconciled removed data: refunded %d point(s)." % int(way_rec.refunded_points))
+			load_warnings.append(
+				"The Way reconciled removed data: refunded %d point(s)." % int(way_rec.refunded_points)
+			)
 		s.sync_player()
 
 	if s.event_engine != null:
 		s.event_engine.busy = not s.pending_event.is_empty() or not s.pending_mercy.is_empty()
 	if not s.life_over and s.playthrough_mode == KarmicRules.MODE_ONE_LIFE:
-		if s.playthrough_id == "" or Achievements.should_mark_death_reloaded(s.playthrough_mode, s.playthrough_id, s.codex_store):
+		if (
+			s.playthrough_id == ""
+			or Achievements.should_mark_death_reloaded(s.playthrough_mode, s.playthrough_id, s.codex_store)
+		):
 			s.death_reloaded = true
 
 	s.knowledge = loaded_knowledge
@@ -453,15 +572,24 @@ static func load_dict(s: Object, d: Variant, owns_dict: bool = false) -> Diction
 			s._rating_batch = SeasonBatch.from_results(s.ratings, current_ratings_dict)
 		else:
 			s._start_ratings()
-	var out: Array = ["Loaded %s — %s, %s." % [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage), s.clock_label()]]
+	var out: Array = [
+		"Loaded %s — %s, %s." % [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage), s.clock_label()]
+	]
 	if migrated:
-		out.append("The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s" % [s.player.tree_points, s._start_line()])
+		out.append(
+			(
+				"The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s"
+				% [s.player.tree_points, s._start_line()]
+			)
+		)
 	s._reset_utility_talisman_toggles()
 	s._bump_state_revision()
 	return {"ok": true, "lines": out, "warnings": load_warnings, "newly_earned_achievements": s._check_achievements()}
 
 
-static func _validate_way_glimpse(s: Object, data: Dictionary, has_reg: bool, next_life_over: bool, next_status: String) -> Dictionary:
+static func _validate_way_glimpse(
+	s: Object, data: Dictionary, has_reg: bool, next_life_over: bool, next_status: String
+) -> Dictionary:
 	if not data.has("pending_way_glimpse"):
 		return {"ok": true, "value": {}}
 	var raw_wg: Dictionary = data["pending_way_glimpse"] as Dictionary
@@ -493,7 +621,11 @@ static func _validate_way_glimpse(s: Object, data: Dictionary, has_reg: bool, ne
 		if not (wg_sk_v is String):
 			return {"ok": false, "error": "Save field 'pending_way_glimpse.slot_key' must be a String."}
 		var wg_slot_s: String = (wg_sk_v as String).strip_edges()
-		if wg_slot_s != "" and wg_slot_s != DaoWay.AVATAR_GLIMPSE_KEY and not (wg_slot_s.is_valid_int() and wg_slot_s.to_int() >= 0):
+		if (
+			wg_slot_s != ""
+			and wg_slot_s != DaoWay.AVATAR_GLIMPSE_KEY
+			and not (wg_slot_s.is_valid_int() and wg_slot_s.to_int() >= 0)
+		):
 			return {"ok": false, "error": "Save field 'pending_way_glimpse.slot_key' is invalid ('%s')." % wg_slot_s}
 		if wg_slot_s != "":
 			out["slot_key"] = wg_slot_s
@@ -511,15 +643,27 @@ static func migrate_and_sanitize_natal_record(s: Object, rec: Dictionary, spy: i
 		var nid_v: Variant = rec.get("natal_item_id", null)
 		var nb_v: Variant = rec.get("natal_base_seasons", null)
 		var na_v: Variant = rec.get("natal_anchor_season", null)
-		var base_ok: bool = typeof(nb_v) in [TYPE_INT, TYPE_FLOAT] and int(nb_v) == 0 and typeof(na_v) in [TYPE_INT, TYPE_FLOAT] and int(na_v) == -1
+		var base_ok: bool = (
+			typeof(nb_v) in [TYPE_INT, TYPE_FLOAT]
+			and int(nb_v) == 0
+			and typeof(na_v) in [TYPE_INT, TYPE_FLOAT]
+			and int(na_v) == -1
+		)
 		if base_ok:
 			if nid_v is String and (nid_v as String) == "":
 				var ns_v: Variant = rec.get("natal_seasons", null)
-				if typeof(ns_v) in [TYPE_INT, TYPE_FLOAT] and int(ns_v) >= 0 and typeof(rec.get("natal_paused", null)) == TYPE_BOOL:
-					rec["natal_seasons"] = int(ns_v); rec["natal_base_seasons"] = 0; rec["natal_anchor_season"] = -1
+				if (
+					typeof(ns_v) in [TYPE_INT, TYPE_FLOAT]
+					and int(ns_v) >= 0
+					and typeof(rec.get("natal_paused", null)) == TYPE_BOOL
+				):
+					rec["natal_seasons"] = int(ns_v)
+					rec["natal_base_seasons"] = 0
+					rec["natal_anchor_season"] = -1
 					return ""
 			elif nid_v == null and not rec.has("natal_seasons") and not rec.has("natal_paused"):
-				rec["natal_base_seasons"] = 0; rec["natal_anchor_season"] = -1
+				rec["natal_base_seasons"] = 0
+				rec["natal_anchor_season"] = -1
 				return ""
 	if rec.has("natal_item_id") or rec.has("natal_seasons") or rec.has("natal_paused"):
 		rec["natal_item_id"] = str(rec.get("natal_item_id", ""))
@@ -533,19 +677,33 @@ static func migrate_and_sanitize_natal_record(s: Object, rec: Dictionary, spy: i
 	rec["natal_base_seasons"] = maxi(0, int(rec.get("natal_base_seasons", 0)))
 	rec["natal_anchor_season"] = int(rec.get("natal_anchor_season", -1))
 	if has_legacy:
-		rec.erase("nurtured_id"); rec.erase("nurture_years")
+		rec.erase("nurtured_id")
+		rec.erase("nurture_years")
 
 	var nid: String = str(rec.get("natal_item_id", ""))
 	if nid == "":
-		rec["natal_base_seasons"] = 0; rec["natal_anchor_season"] = -1
+		rec["natal_base_seasons"] = 0
+		rec["natal_anchor_season"] = -1
 		return ""
 	var pid: String = str(rec.get("id", ""))
 	var item: Dictionary = s.db.get_record("items", nid)
-	var valid: bool = not item.is_empty() and not item.has("destroyed_year") and str(item.get("owner_id", "")) == pid and str(item.get("kind", "")) == "artifact" and Array(rec.get("equipped", [])).has(nid)
+	var valid: bool = (
+		not item.is_empty()
+		and not item.has("destroyed_year")
+		and str(item.get("owner_id", "")) == pid
+		and str(item.get("kind", "")) == "artifact"
+		and Array(rec.get("equipped", [])).has(nid)
+	)
 	if not valid:
-		rec["natal_item_id"] = ""; rec["natal_seasons"] = 0; rec["natal_paused"] = false
-		rec["natal_base_seasons"] = 0; rec["natal_anchor_season"] = -1
-		var warn: String = "Sanitized orphaned natal_item_id '%s' on person '%s' during save load (reset to unbound with +0 heart_demon)." % [nid, pid]
+		rec["natal_item_id"] = ""
+		rec["natal_seasons"] = 0
+		rec["natal_paused"] = false
+		rec["natal_base_seasons"] = 0
+		rec["natal_anchor_season"] = -1
+		var warn: String = (
+			"Sanitized orphaned natal_item_id '%s' on person '%s' during save load (reset to unbound with +0 heart_demon)."
+			% [nid, pid]
+		)
 		push_warning(warn)
 		return warn
 	return ""
@@ -582,10 +740,16 @@ static func migrate_and_sanitize_talismans(s: Object, data: Dictionary, pid: Str
 			if rec.has("sealing_exhaustion_seasons"):
 				rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
 		var extra_ink: int = top_stray_ink if is_player_rec else 0
-		if extra_ink > 0 or rec.has("reserved_ink") or rec.get("sealing_job", null) != null or owners_with_reserved.has(rec_id):
+		if (
+			extra_ink > 0
+			or rec.has("reserved_ink")
+			or rec.get("sealing_job", null) != null
+			or owners_with_reserved.has(rec_id)
+		):
 			var w: String = str(Talismans.sanitize_orphaned_sealing(s.db, rec, extra_ink).get("warning", ""))
 			if w != "":
-				push_warning(w); load_warnings.append(w)
+				push_warning(w)
+				load_warnings.append(w)
 		elif rec_id != "" and not rec.has("sealing_job"):
 			rec["sealing_job"] = null
 
@@ -613,7 +777,8 @@ static func migrate_tree_record(s: Object, rec: Dictionary) -> bool:
 	rec["tree_nodes"] = [sid] if sid >= 0 else []
 	rec["tree_baseline"] = DaoDoTree.BASELINE
 	if bool(rec.get("is_player", false)):
-		s._player_migrated = true; s._player_migration_refund_pts = opened
+		s._player_migrated = true
+		s._player_migration_refund_pts = opened
 	elif opened > 0 or int(rec.get("tree_points", 0)) > 0:
 		rec["_tree_realloc"] = true
 	return true
@@ -633,7 +798,8 @@ static func prune_removed_tree_nodes(s: Object, rec: Dictionary) -> int:
 	var any_missing: bool = false
 	for n in raw_nodes as Array:
 		if not tree_nodes_map.has(int(n)):
-			any_missing = true; break
+			any_missing = true
+			break
 	if not any_missing:
 		return 0
 	var kept: Array = []
@@ -643,7 +809,8 @@ static func prune_removed_tree_nodes(s: Object, rec: Dictionary) -> int:
 		var nid: int = int(n)
 		if tree_nodes_map.has(nid):
 			if not seen_kept.has(nid):
-				seen_kept[nid] = true; kept.append(nid)
+				seen_kept[nid] = true
+				kept.append(nid)
 		else:
 			seen_dropped[nid] = true
 	var dropped: int = seen_dropped.size()
@@ -651,12 +818,14 @@ static func prune_removed_tree_nodes(s: Object, rec: Dictionary) -> int:
 		var has_start: bool = false
 		for nid in kept:
 			if str(s.tree.node(int(nid)).get("kind", "")) == "start" or s.tree.start_of.has(int(nid)):
-				has_start = true; break
+				has_start = true
+				break
 		var refund: int = dropped
 		if not has_start and rec.get("linh_can", null) is Dictionary:
 			var sid: int = s.tree.npc_start(LinhCan.from_dict(rec["linh_can"]), s.gd)
 			if sid >= 0:
-				kept.push_front(sid); refund = maxi(0, dropped - 1)
+				kept.push_front(sid)
+				refund = maxi(0, dropped - 1)
 		rec["tree_nodes"] = kept
 		rec["tree_points"] = int(rec.get("tree_points", 0)) + refund
 		var caps: Array = []

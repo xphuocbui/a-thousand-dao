@@ -24,13 +24,17 @@ var _gd: GameData
 var _db: WorldDB
 var _items: ItemFactory
 
+
 static func _ensure_herb_cache(gd: GameData) -> void:
 	if gd == null:
 		return
 	var gid: int = gd.get_instance_id()
 	if _herb_cache_gd_id == gid and is_same(instance_from_id(_herb_cache_gd_id), gd):
 		return
-	_herb_cache_gd_id = gid; _basic_by_el = {}; _is_basic_by_id = {}; _herb_els_by_id = {}
+	_herb_cache_gd_id = gid
+	_basic_by_el = {}
+	_is_basic_by_id = {}
+	_herb_els_by_id = {}
 	for h in gd.herbs():
 		var hid: String = str(h.id)
 		var els: Array = ItemFactory.herb_elements(h)
@@ -42,8 +46,12 @@ static func _ensure_herb_cache(gd: GameData) -> void:
 			if el != "" and not _basic_by_el.has(el):
 				_basic_by_el[el] = hid
 
+
 func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
-	_gd = gd; _db = db; _items = items
+	_gd = gd
+	_db = db
+	_items = items
+
 
 ## Success chance (percent) as a breakdown: the designed form shared with Realms Formula D and Character Stats rule 14.
 ## The base (100 - difficulty + Đan Đạo level + comprehension + Fire purity) sets the failure chance, and a positive
@@ -55,20 +63,33 @@ func success_chance(c: Character, sheet: StatSheet, recipe: Dictionary) -> Break
 	var b := Breakdown.new("Luyện đan success %")
 	b.base("100 - difficulty %d" % int(recipe.get("difficulty", 50)), 100.0 - float(recipe.get("difficulty", 50)))
 	b.add("Đan Đạo level %d" % c.skill_level(SKILL), float(c.skill_level(SKILL)) * float(cfg.skill_success_per_level))
-	b.add("Hỏa purity %s" % LinhCan.fmt(c.linh_can.purity("hoa")), c.linh_can.purity("hoa") * float(fx.alchemy_success_per_purity))
-	b.add("Ngộ tính %d" % int(sheet.effective("ngo_tinh", c)), sheet.effective("ngo_tinh", c) * float(cfg.ngo_tinh_success_per_point))
-	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if (_db != null and c != null) else {}
+	b.add(
+		"Hỏa purity %s" % LinhCan.fmt(c.linh_can.purity("hoa")),
+		c.linh_can.purity("hoa") * float(fx.alchemy_success_per_purity)
+	)
+	b.add(
+		"Ngộ tính %d" % int(sheet.effective("ngo_tinh", c)),
+		sheet.effective("ngo_tinh", c) * float(cfg.ngo_tinh_success_per_point)
+	)
+	var gp_cb: Dictionary = (
+		GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false) if (_db != null and c != null) else {}
+	)
 	var alch: float = maxf(0.0, sheet.total("alchemy_success") + float(gp_cb.get("craft_divider_pts", 0.0)))
 	if alch > 0.0:
 		var fail: float = maxf(0.0, 100.0 - b.total)
-		b.add("alchemy_success %+.0f divides the failure %.1f%% by %.2f" % [alch, fail, 1.0 + alch / 100.0], fail - fail / (1.0 + alch / 100.0))
+		b.add(
+			"alchemy_success %+.0f divides the failure %.1f%% by %.2f" % [alch, fail, 1.0 + alch / 100.0],
+			fail - fail / (1.0 + alch / 100.0)
+		)
 	b.clamp_to(float(cfg.min_success), float(cfg.max_success))
 	return b
+
 
 ## Whether a recipe ingredient is a strict main herb {herb, min_age, qty} (breakthrough recipes) rather than an element
 ## value {element, value} (Alchemy rule 5).
 static func is_herb_entry(ing: Dictionary) -> bool:
 	return ing.has("herb")
+
 
 ## The basic herb of [param element] (Item Database catalogue): the herb a plan grows for an element value.
 static func basic_herb(gd: GameData, element: String) -> String:
@@ -77,21 +98,39 @@ static func basic_herb(gd: GameData, element: String) -> String:
 	_ensure_herb_cache(gd)
 	return str(_basic_by_el.get(element, ""))
 
+
 ## A herb's value at [param age] (Item Database Formula B): base_value x E.
 static func value_at(gd: GameData, herb_id: String, age: float) -> float:
 	return float(gd.herb(herb_id).get("base_value", 1)) * ItemFactory.equivalents_at(gd, herb_id, age)
+
 
 ## The value an ingredient needs: an element entry its value; a main herb qty x its value at min_age (for pill quality).
 static func entry_need(gd: GameData, ing: Dictionary) -> float:
 	return float(ing.qty) * value_at(gd, str(ing.herb), float(ing.min_age)) if is_herb_entry(ing) else float(ing.value)
 
+
 ## Short text for an ingredient: "2x Hoàng Tinh Sâm>=40y" or "Hỏa >= 11".
 static func entry_label(gd: GameData, ing: Dictionary) -> String:
-	return "%dx %s>=%.0fy" % [int(ing.qty), gd.herb(str(ing.herb)).get("name", ing.herb), float(ing.min_age)] if is_herb_entry(ing) else "%s >= %.0f" % [gd.element_name(str(ing.element)), float(ing.value)]
+	return (
+		"%dx %s>=%.0fy" % [int(ing.qty), gd.herb(str(ing.herb)).get("name", ing.herb), float(ing.min_age)]
+		if is_herb_entry(ing)
+		else "%s >= %.0f" % [gd.element_name(str(ing.element)), float(ing.value)]
+	)
+
 
 ## Herb templates that can fill an ingredient: the main herb, or every herb listing the element.
 static func entry_herbs(gd: GameData, ing: Dictionary) -> Array:
-	return [str(ing.herb)] if is_herb_entry(ing) else gd.herbs().filter(func(h): return ItemFactory.herb_elements(h).has(str(ing.element))).map(func(h): return str(h.id))
+	return (
+		[str(ing.herb)]
+		if is_herb_entry(ing)
+		else (
+			gd
+			. herbs()
+			. filter(func(h): return ItemFactory.herb_elements(h).has(str(ing.element)))
+			. map(func(h): return str(h.id))
+		)
+	)
+
 
 ## The ages of herbs one plot plan grows for an element value with the element's basic herb: the cheaper in
 ## herb-years of cycling mature herbs or growing one herb old (Formula B), for the Advisor's plot packing.
@@ -107,12 +146,16 @@ static func companion_ages(gd: GameData, element: String, value: float) -> Array
 		age += 1.0
 	if age < float(n) * mature:
 		return [age]
-	var cycle: Array = []; cycle.resize(n); cycle.fill(mature)
+	var cycle: Array = []
+	cycle.resize(n)
+	cycle.fill(mature)
 	return cycle
+
 
 ## The value of an owned herb (Item Database Formula B).
 func herb_value_of(item: Dictionary) -> float:
 	return value_at(_gd, str(item.template), float(item.get("age", 0.0)))
+
 
 ## Picks herbs for each ingredient (Alchemy rule 5): a main herb takes qty herbs of that herb, each at least min_age
 ## (youngest qualifying first, never substituted); an element value takes unplanted herbs listing the element, basic
@@ -129,7 +172,9 @@ func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary 
 	for it in _db.items_of(c.id):
 		if it.kind == "herb" and int(it.get("plot", -1)) < 0 and (not has_ex or not exclude_ids.has(it.id)):
 			owned.append(it)
-	owned.sort_custom(func(a, b): return float(a.age) < float(b.age) or (float(a.age) == float(b.age) and str(a.id) < str(b.id)))
+	owned.sort_custom(
+		func(a, b): return float(a.age) < float(b.age) or (float(a.age) == float(b.age) and str(a.id) < str(b.id))
+	)
 	var need_tot: float = 0.0
 	var put_tot: float = 0.0
 	for ing in recipe.get("ingredients", []):
@@ -143,9 +188,17 @@ func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary 
 					break
 				if used.has(item.id) or item.template != ing.herb or float(item.age) < min_age:
 					continue
-				used[item.id] = true; chosen.append(item.id); put_tot += herb_value_of(item); got += 1
+				used[item.id] = true
+				chosen.append(item.id)
+				put_tot += herb_value_of(item)
+				got += 1
 			if got < req_qty:
-				missing.append("%s >= %.0f năm: %d of %d" % [_gd.herb(ing.herb).get("name", ing.herb), float(ing.min_age), got, req_qty])
+				missing.append(
+					(
+						"%s >= %.0f năm: %d of %d"
+						% [_gd.herb(ing.herb).get("name", ing.herb), float(ing.min_age), got, req_qty]
+					)
+				)
 			continue
 		var need: float = float(ing.value)
 		need_tot += need
@@ -170,15 +223,19 @@ func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary 
 			for item in pool:
 				if have >= need_thr:
 					break
-				used[item.id] = true; chosen.append(item.id); have += herb_value_of(item)
+				used[item.id] = true
+				chosen.append(item.id)
+				have += herb_value_of(item)
 		put_tot += have
 		if have < need_thr:
 			missing.append("%s %.0f needed, %.0f held" % [_gd.element_name(el), need, have])
 	return {"ok": missing.is_empty(), "items": chosen, "missing": missing, "need": need_tot, "put": put_tot}
 
+
 ## Whether [param recipe] is a breakthrough pill: it names a main herb (Alchemy rule 2).
 static func is_breakthrough(recipe: Dictionary) -> bool:
 	return Array(recipe.get("ingredients", [])).any(func(ing): return is_herb_entry(ing))
+
 
 ## Brew fuel (Alchemy F2): ceil(fuel_frac x price) linh thạch, burned on success or failure; a breakthrough pill burns
 ## none (rule 6, user decision 2026-11-22: fuel cost a poor Qi Refining life its Foundation pill).
@@ -186,13 +243,16 @@ static func is_breakthrough(recipe: Dictionary) -> bool:
 func fuel(recipe: Dictionary, c: Character = null) -> int:
 	if is_breakthrough(recipe):
 		return 0
-	var base_f: int = int(ceil(float(_gd.file("items_recipes").alchemy.get("fuel_frac", 0.0)) * float(recipe.get("price", 0)) - 1e-6))
+	var base_f: int = int(
+		ceil(float(_gd.file("items_recipes").alchemy.get("fuel_frac", 0.0)) * float(recipe.get("price", 0)) - 1e-6)
+	)
 	if base_f <= 0 or c == null or _db == null or _db.count(GreatProjects.TABLE) == 0:
 		return base_f
 	var gp_cb: Dictionary = GreatProjects.seat_craft_bonus(_gd, _db, c, c.location_id, false)
 	if bool(gp_cb.perk_active) and float(gp_cb.fuel_mult_gp) < 1.0:
 		return maxi(1, int(ceil(float(base_f) * float(gp_cb.fuel_mult_gp) - 1e-6)))
 	return base_f
+
 
 ## Crafts a recipe. Ingredients are consumed whether or not it succeeds.
 ## Returns {ok, success, message, chance, roll, pill_id, quality, yield, levels}.
@@ -202,7 +262,14 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	if recipe.is_empty():
 		return {"ok": false, "message": "Unknown recipe '%s'." % recipe_id}
 	if c.skill_level(SKILL) + 1 < int(recipe.min_level):
-		return {"ok": false, "message": "%s needs Đan Đạo level %d (you have %d; level 0 can attempt level-1 recipes)." % [recipe.name, int(recipe.min_level), c.skill_level(SKILL)]}
+		return {
+			"ok": false,
+			"message":
+			(
+				"%s needs Đan Đạo level %d (you have %d; level 0 can attempt level-1 recipes)."
+				% [recipe.name, int(recipe.min_level), c.skill_level(SKILL)]
+			)
+		}
 	var plan: Dictionary = find_ingredients(c, recipe)
 	if not plan.ok:
 		return {"ok": false, "message": "Missing: %s" % ", ".join(plan.missing)}
@@ -213,7 +280,14 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	if not use_gp_kiln and gp_fee > 0:
 		fuel_lt = fuel(recipe, null)
 	if c.linh_thach < fuel_lt:
-		return {"ok": false, "message": "Lighting the cauldron for %s costs %d linh thạch of fuel; you have %d." % [recipe.name, fuel_lt, c.linh_thach]}
+		return {
+			"ok": false,
+			"message":
+			(
+				"Lighting the cauldron for %s costs %d linh thạch of fuel; you have %d."
+				% [recipe.name, fuel_lt, c.linh_thach]
+			)
+		}
 	var paid_gp_fee: int = 0
 	if use_gp_kiln and gp_fee > 0:
 		var fres: Dictionary = GreatProjects.charge_per_use_perk_fee(_gd, _db, c, c.location_id, "dan_lo", true)
@@ -223,10 +297,25 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 		MoneyLedger.player_pay(_db, c, "", fuel_lt, "craft_fuel")
 	for iid in plan.items:
 		_db.remove("items", iid)
-	var potency: float = float(plan.put) / maxf(float(plan.need), 1e-9) + (float(gp_cb.get("alchemy_rho_bonus", 0.0)) if use_gp_kiln else 0.0)
+	var potency: float = (
+		float(plan.put) / maxf(float(plan.need), 1e-9)
+		+ (float(gp_cb.get("alchemy_rho_bonus", 0.0)) if use_gp_kiln else 0.0)
+	)
 	var chance: float = success_chance(c, sheet, recipe).total
 	var roll: float = rng.randf() * 100.0
-	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "pill_id": "", "quality": 0, "yield": 0, "levels": 0, "fuel": fuel_lt, "gp_fee": paid_gp_fee, "potency": potency}
+	var out := {
+		"ok": true,
+		"success": roll < chance,
+		"chance": chance,
+		"roll": roll,
+		"pill_id": "",
+		"quality": 0,
+		"yield": 0,
+		"levels": 0,
+		"fuel": fuel_lt,
+		"gp_fee": paid_gp_fee,
+		"potency": potency
+	}
 	if out.success:
 		var quality: int = 0
 		var thresholds: Array = cfg.quality_grade_thresholds
@@ -237,11 +326,18 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 		var crit: bool = rng.randf() < sheet.effective("khi_van", c) * float(cfg.khi_van_crit_per_point) / 100.0
 		if crit:
 			amount += int(cfg.crit_extra_yield)
-		out.pill_id = add_pills(c, recipe_id, quality, amount); out.quality = quality; out["yield"] = amount
+		out.pill_id = add_pills(c, recipe_id, quality, amount)
+		out.quality = quality
+		out["yield"] = amount
 		out.levels = c.add_skill_xp(SKILL, float(recipe.xp), float(cfg.xp_per_level), int(cfg.max_level))
-		out.message = "Success (%.0f%% vs roll %.0f): %d x %s, phẩm %d%s." % [chance, roll, amount, recipe.name, quality, " — Khí vận crit!" if crit else ""]
+		out.message = (
+			"Success (%.0f%% vs roll %.0f): %d x %s, phẩm %d%s."
+			% [chance, roll, amount, recipe.name, quality, " — Khí vận crit!" if crit else ""]
+		)
 	else:
-		out.levels = c.add_skill_xp(SKILL, float(recipe.xp) * float(cfg.fail_xp_fraction), float(cfg.xp_per_level), int(cfg.max_level))
+		out.levels = c.add_skill_xp(
+			SKILL, float(recipe.xp) * float(cfg.fail_xp_fraction), float(cfg.xp_per_level), int(cfg.max_level)
+		)
 		out.message = "Failed (%.0f%% vs roll %.0f): the cauldron cracks; the herbs are ash." % [chance, roll]
 		if c.has_capability(11) and rng.randf() < float(_gd.capability(11).params.chance):
 			out.pill_id = add_pills(c, str(cfg.mutated_pill), 0, 1)
@@ -249,6 +345,7 @@ func craft(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, recipe_id
 	if out.levels > 0:
 		out.message += " Đan Đạo rises to level %d." % c.skill_level(SKILL)
 	return out
+
 
 ## Adds pills to the character, merging with an existing stack matching canonical ItemFactory.stack_key
 ## and provenance fields (never merging into reserved, bound, origin_market, crafted_season, shelf_origin,
@@ -258,7 +355,12 @@ func add_pills(c: Character, recipe_id: String, quality: int, qty: int) -> Strin
 	p["owner_id"] = c.id
 	var key: Array = ItemFactory.stack_key(p)
 	for item in _db.items_of(c.id):
-		if ItemFactory.stack_key(item) != key or item.get("crafted_season", null) != null or bool(item.get("shelf_origin", false)) or item.get("auction_bought_s", null) != null:
+		if (
+			ItemFactory.stack_key(item) != key
+			or item.get("crafted_season", null) != null
+			or bool(item.get("shelf_origin", false))
+			or item.get("auction_bought_s", null) != null
+		):
 			continue
 		item["qty"] = int(item.get("qty", 1)) + qty
 		return item.id

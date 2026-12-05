@@ -8,9 +8,23 @@ extends RefCounted
 
 const DEFAULT_EXTENSIONS: Array[String] = [".ogg", ".mp3", ".wav"]
 const MINOR_TITLE_WORDS: Dictionary = {
-	"a": true, "an": true, "and": true, "as": true, "at": true, "by": true,
-	"for": true, "from": true, "in": true, "into": true, "nor": true, "of": true,
-	"on": true, "or": true, "the": true, "to": true, "with": true,
+	"a": true,
+	"an": true,
+	"and": true,
+	"as": true,
+	"at": true,
+	"by": true,
+	"for": true,
+	"from": true,
+	"in": true,
+	"into": true,
+	"nor": true,
+	"of": true,
+	"on": true,
+	"or": true,
+	"the": true,
+	"to": true,
+	"with": true,
 }
 
 var _cfg: Dictionary = {}
@@ -19,15 +33,15 @@ var _file_lister: Callable = Callable()
 var _dir_lister: Callable = Callable()
 var _stream_loader: Callable = Callable()
 var _supported_extensions: Array[String] = []
-var _music_pools: Dictionary = {}        # pool_id -> pool config dict
-var _pool_tracks: Dictionary = {}        # pool_id -> Array[Dictionary]
-var _sect_tracks: Dictionary = {}        # sect_key -> Array[Dictionary]
-var _ambience_files: Dictionary = {}     # pool_id -> PackedStringArray
-var _sfx_files: Dictionary = {}          # cue_id -> PackedStringArray
-var _sfx_meta: Dictionary = {}           # cue_id -> Dictionary
-var _ui_files: Dictionary = {}           # cue_id -> PackedStringArray
-var _ui_meta: Dictionary = {}            # cue_id -> Dictionary
-var _stream_cache: Dictionary = {}       # res_path -> AudioStream (or null sentinel omitted)
+var _music_pools: Dictionary = {}  # pool_id -> pool config dict
+var _pool_tracks: Dictionary = {}  # pool_id -> Array[Dictionary]
+var _sect_tracks: Dictionary = {}  # sect_key -> Array[Dictionary]
+var _ambience_files: Dictionary = {}  # pool_id -> PackedStringArray
+var _sfx_files: Dictionary = {}  # cue_id -> PackedStringArray
+var _sfx_meta: Dictionary = {}  # cue_id -> Dictionary
+var _ui_files: Dictionary = {}  # cue_id -> PackedStringArray
+var _ui_meta: Dictionary = {}  # cue_id -> Dictionary
+var _stream_cache: Dictionary = {}  # res_path -> AudioStream (or null sentinel omitted)
 
 
 ## Constructs a catalog from [param cfg] (`audio_config.json`), with optional [param base_dir_override]
@@ -55,7 +69,7 @@ func configure(cfg: Dictionary, base_dir_override: String = "") -> void:
 	_supported_extensions.clear()
 	var raw_exts: Variant = _cfg.get("supported_extensions", DEFAULT_EXTENSIONS)
 	if raw_exts is Array:
-		for item in (raw_exts as Array):
+		for item in raw_exts as Array:
 			var ext: String = str(item).strip_edges().to_lower()
 			if ext != "":
 				if not ext.begins_with("."):
@@ -91,10 +105,12 @@ func music_pools() -> Dictionary:
 ## Returns discovered/configured track dictionaries for [param pool_id] (or for [param sect_key]
 ## when [param pool_id] is `"sect_theme"`).
 func tracks_for_pool(pool_id: String, sect_key: String = "") -> Array[Dictionary]:
-	var src: Variant = _sect_tracks.get(sect_key.strip_edges()) if pool_id == "sect_theme" else _pool_tracks.get(pool_id)
+	var src: Variant = (
+		_sect_tracks.get(sect_key.strip_edges()) if pool_id == "sect_theme" else _pool_tracks.get(pool_id)
+	)
 	var out: Array[Dictionary] = []
 	if src is Array:
-		for tr_dict in (src as Array):
+		for tr_dict in src as Array:
 			out.append((tr_dict as Dictionary).duplicate(true))
 	return out
 
@@ -211,7 +227,7 @@ func _call_lister(lister: Callable, folder: String, is_dirs: bool) -> PackedStri
 		return res
 	var raw := PackedStringArray()
 	if res is Array:
-		for item in (res as Array):
+		for item in res as Array:
 			raw.append(str(item))
 	return raw
 
@@ -250,7 +266,7 @@ func _scan_music() -> void:
 	var explicit_tracks: Array[Dictionary] = []
 	var raw_tracks: Variant = mcfg.get("tracks", [])
 	if raw_tracks is Array:
-		for item in (raw_tracks as Array):
+		for item in raw_tracks as Array:
 			if item is Dictionary:
 				var td: Dictionary = (item as Dictionary).duplicate(true)
 				var fpath: String = _resolve_folder(str(td.get("file", "")))
@@ -260,7 +276,7 @@ func _scan_music() -> void:
 					explicit_tracks.append(td)
 	if pools_raw is Dictionary:
 		var pool_keys: Array[String] = []
-		for pk in (pools_raw as Dictionary):
+		for pk in pools_raw as Dictionary:
 			pool_keys.append(str(pk))
 		pool_keys.sort()
 		for pool_id in pool_keys:
@@ -300,10 +316,7 @@ func _scan_music() -> void:
 
 
 func _build_track_entry(
-	file_path: String,
-	pool_id: String,
-	overrides_by_file: Dictionary,
-	sect_key: String = ""
+	file_path: String, pool_id: String, overrides_by_file: Dictionary, sect_key: String = ""
 ) -> Dictionary:
 	var stem: String = file_path.get_file().get_basename()
 	var default_id: String = ("%s:%s:%s" % [pool_id, sect_key, stem]) if sect_key != "" else ("%s:%s" % [pool_id, stem])
@@ -341,7 +354,7 @@ func _scan_ambience() -> void:
 	var pools_raw: Variant = acfg.get("pools", {})
 	if not (pools_raw is Dictionary):
 		return
-	for pool_id in (pools_raw as Dictionary):
+	for pool_id in pools_raw as Dictionary:
 		var pdef: Variant = (pools_raw as Dictionary)[pool_id]
 		if not (pdef is Dictionary):
 			continue
@@ -355,14 +368,18 @@ func _scan_cues(section: String, out_files: Dictionary, out_meta: Dictionary) ->
 	var cues_raw: Variant = scfg.get("cues", {})
 	var cue_ids: Dictionary = {}
 	if cues_raw is Dictionary:
-		for cid in (cues_raw as Dictionary):
+		for cid in cues_raw as Dictionary:
 			var key: String = str(cid)
 			cue_ids[key] = true
 			var raw_meta: Variant = (cues_raw as Dictionary)[cid]
-			out_meta[key] = {
-				"volume_db": float((raw_meta as Dictionary).get("volume_db", 0.0)),
-				"pitch_jitter": maxf(0.0, float((raw_meta as Dictionary).get("pitch_jitter", 0.0))),
-			} if raw_meta is Dictionary else {"volume_db": 0.0, "pitch_jitter": 0.0}
+			out_meta[key] = (
+				{
+					"volume_db": float((raw_meta as Dictionary).get("volume_db", 0.0)),
+					"pitch_jitter": maxf(0.0, float((raw_meta as Dictionary).get("pitch_jitter", 0.0))),
+				}
+				if raw_meta is Dictionary
+				else {"volume_db": 0.0, "pitch_jitter": 0.0}
+			)
 	var by_cue: Dictionary = {}
 	for fp in _list_audio_files(folder):
 		var stem: String = fp.get_file().get_basename()

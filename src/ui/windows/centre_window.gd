@@ -10,15 +10,19 @@ const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
 
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal closed
 ## The player picked event option [param index] (0-based).
@@ -57,6 +61,7 @@ var _last_event: Dictionary = {}
 var _last_odds: Array = []
 var _last_mercy: Dictionary = {}
 
+
 ## Re-renders an open summary, blocking Event Card, or Mercy modal in place on [signal Loc.locale_changed]
 ## without dismissing the modal or resetting choices/odds (ADR-0010, AC-L10N-12).
 func refresh_locale() -> void:
@@ -70,11 +75,18 @@ func refresh_locale() -> void:
 				_scroll.scroll_vertical = saved_scroll
 		"mercy":
 			if not _last_mercy.is_empty():
-				show_mercy_result(str(_last_mercy.get("title", "")), str(_last_mercy.get("check_line", "")), Array(_last_mercy.get("effect_lines", [])), str(_last_mercy.get("outcome_text", "")), Dictionary(_last_mercy.get("mercy_info", {})))
+				show_mercy_result(
+					str(_last_mercy.get("title", "")),
+					str(_last_mercy.get("check_line", "")),
+					Array(_last_mercy.get("effect_lines", [])),
+					str(_last_mercy.get("outcome_text", "")),
+					Dictionary(_last_mercy.get("mercy_info", {}))
+				)
 				_scroll.scroll_vertical = saved_scroll
 		"summary":
 			show_summary(_last_summary_title, _last_summary_lines)
 			_scroll.scroll_vertical = saved_scroll
+
 
 func _init() -> void:
 	visible = false
@@ -93,11 +105,16 @@ func _init() -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(_title)
 	_UI.rule(box, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
-	var well := _UI.panel(box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 10.0, 2), "BodyWell", true)
+	var well := _UI.panel(
+		box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 10.0, 2), "BodyWell", true
+	)
 	_scroll.name = "BodyScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_UI.ctl(_scroll, {"min": Vector2(BODY_WIDTH, BODY_MIN_HEIGHT), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_BEGIN})
+	_UI.ctl(
+		_scroll,
+		{"min": Vector2(BODY_WIDTH, BODY_MIN_HEIGHT), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_BEGIN}
+	)
 	well.add_child(_scroll)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override(&"separation", 8)
@@ -124,9 +141,11 @@ func _init() -> void:
 	_buttons.add_theme_constant_override(&"separation", 6)
 	box.add_child(_buttons)
 
+
 func _ready() -> void:
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
 		get_viewport().size_changed.connect(_on_viewport_resized)
+
 
 ## Shows the season summary [param lines] under [param title], with a primary CommitButton Continue control.
 func show_summary(title: String, lines: Array) -> void:
@@ -144,9 +163,12 @@ func show_summary(title: String, lines: Array) -> void:
 	_body.text = "\n".join(lines.map(func(line): return format_summary_line(str(line), l)))
 	_scroll.scroll_vertical = 0
 	_clear_buttons()
-	var b := _UI.btn(_buttons, _t("ui.map.continue"), func(): _close(), "ContinueButton", &"CommitButton", Vector2(160, 36))
+	var b := _UI.btn(
+		_buttons, _t("ui.map.continue"), func(): _close(), "ContinueButton", &"CommitButton", Vector2(160, 36)
+	)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_open(b)
+
 
 ## Formats a summary line for the graphical UI, replacing CLI-only start-element hints (e.g. `'tree start <...>'`)
 ## with player-facing Rosewood guidance pointing to Đạo Đồ (D).
@@ -164,6 +186,7 @@ static func format_summary_line(raw: String, loc_override: Loc = null) -> String
 		formatted = fallback.sub(formatted, l.t("ui.centre.ao_o_d") if l != null else "Dao Tu (D)", true)
 	return formatted
 
+
 ## Shows the session's pending event as a rich Event Engine (#23) card (Rule 23, AC-EV-42):
 ## [param ev] is [method GameQuery.pending_event]; [param odds] gives per-option {ok, chance, text, reason}.
 ## When [param ev] represents a pending cultivator Mercy decision (empty choices + mercy_pending),
@@ -171,7 +194,13 @@ static func format_summary_line(raw: String, loc_override: Loc = null) -> String
 func show_event(ev: Dictionary, odds: Array) -> void:
 	var choices: Array = Array(ev.get("choices", []))
 	if bool(ev.get("mercy_pending", false)) and choices.is_empty():
-		show_mercy_result(str(ev.get("title", _t("ui.map.inh_oat_sinh_tu"))), str(ev.get("check_line", "")), Array(ev.get("effect_lines", [])), str(ev.get("text", "")), ev)
+		show_mercy_result(
+			str(ev.get("title", _t("ui.map.inh_oat_sinh_tu"))),
+			str(ev.get("check_line", "")),
+			Array(ev.get("effect_lines", [])),
+			str(ev.get("text", "")),
+			ev
+		)
 		return
 	_last_mode = "event"
 	_last_event = ev.duplicate(true)
@@ -196,17 +225,20 @@ func show_event(ev: Dictionary, odds: Array) -> void:
 			first = btn
 	_open(first)
 
+
 ## Shows the post-fight result view with check line, itemized effect lines, outcome text, and
 ## Mercy choice buttons ("Tha mạng" / "Kết liễu") when [param mercy_info] is pending (AC-EV-30).
 func show_mercy_result(
-	title: String,
-	check_line: String,
-	effect_lines: Array,
-	outcome_text: String,
-	mercy_info: Dictionary = {}
+	title: String, check_line: String, effect_lines: Array, outcome_text: String, mercy_info: Dictionary = {}
 ) -> void:
 	_last_mode = "mercy"
-	_last_mercy = {"title": title, "check_line": check_line, "effect_lines": effect_lines.duplicate(true), "outcome_text": outcome_text, "mercy_info": mercy_info.duplicate(true)}
+	_last_mercy = {
+		"title": title,
+		"check_line": check_line,
+		"effect_lines": effect_lines.duplicate(true),
+		"outcome_text": outcome_text,
+		"mercy_info": mercy_info.duplicate(true)
+	}
 	showing_event = true
 	showing_mercy = true
 	_choice_count = 2
@@ -234,16 +266,50 @@ func show_mercy_result(
 			_UI.wlbl(inset_col, "• " + sline, 0, Illustrated.INK)
 		_effects_box.visible = true
 	_clear_buttons()
-	var prompt_panel := _UI.panel(null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 10.0, 3), "MercyPrompt")
+	var prompt_panel := _UI.panel(
+		null, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 10.0, 3), "MercyPrompt"
+	)
 	var pcol := _UI.vbox(prompt_panel, 8)
-	_UI.wlbl(pcol, _t("ui.centre.a_bai_tran_nguoi_chon_tha_mang_hay_ket_lieu", {"p0": target_name if target_name != "" else _t("ui.centre.oi_thu_2")}), 0, Illustrated.CINNABAR, &"RowLabel")
+	_UI.wlbl(
+		pcol,
+		_t(
+			"ui.centre.a_bai_tran_nguoi_chon_tha_mang_hay_ket_lieu",
+			{"p0": target_name if target_name != "" else _t("ui.centre.oi_thu_2")}
+		),
+		0,
+		Illustrated.CINNABAR,
+		&"RowLabel"
+	)
 	var row := _UI.hbox(pcol, 12)
-	var spare_btn := _UI.btn(row, _t("ui.centre.tha_mang_spare"), func(): mercy_chosen.emit(false), "MercySpare", &"", Vector2.ZERO, {"title": _t("ui.centre.tha_mang_spare"), "summary": _t("ui.centre.giu_lai_tinh_mang_oi_thu_ghi_dau_an_oan_spar")})
+	var spare_btn := _UI.btn(
+		row,
+		_t("ui.centre.tha_mang_spare"),
+		func(): mercy_chosen.emit(false),
+		"MercySpare",
+		&"",
+		Vector2.ZERO,
+		{
+			"title": _t("ui.centre.tha_mang_spare"),
+			"summary": _t("ui.centre.giu_lai_tinh_mang_oi_thu_ghi_dau_an_oan_spar")
+		}
+	)
 	spare_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var kill_btn := _UI.btn(row, _t("ui.centre.ket_lieu_kill"), func(): mercy_chosen.emit(true), "MercyKill", &"CommitButton", Vector2.ZERO, {"title": _t("ui.centre.ket_lieu_kill"), "summary": _t("ui.centre.oan_tuyet_sinh_co_cua_oi_thu_ghi_vao_su_ky_t")})
+	var kill_btn := _UI.btn(
+		row,
+		_t("ui.centre.ket_lieu_kill"),
+		func(): mercy_chosen.emit(true),
+		"MercyKill",
+		&"CommitButton",
+		Vector2.ZERO,
+		{
+			"title": _t("ui.centre.ket_lieu_kill"),
+			"summary": _t("ui.centre.oan_tuyet_sinh_co_cua_oi_thu_ghi_vao_su_ky_t")
+		}
+	)
 	kill_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buttons.add_child(prompt_panel)
 	_open(spare_btn)
+
 
 ## Clamps the scrollable body height so the modal stays comfortably inside [param layout_h] (e.g. 720p or 1080p),
 ## keeping the antique-brass vertical scrollbar active whenever the text exceeds the clamped viewport.
@@ -264,9 +330,11 @@ func fit_height(layout_h: float = 0.0) -> void:
 	var target_h: float = clampf(content_h + 12.0, BODY_MIN_HEIGHT, max_h)
 	_scroll.custom_minimum_size = Vector2(BODY_WIDTH, target_h)
 
+
 ## Hides the window.
 func hide_window() -> void:
 	visible = false
+
 
 func _populate_event_badges(ev: Dictionary) -> void:
 	var story_name: String = str(ev.get("story_name", ""))
@@ -289,9 +357,11 @@ func _populate_event_badges(ev: Dictionary) -> void:
 		_add_badge(_t("ui.centre.hau_qua_tiep_noi"), Illustrated.PAPER_TILE, Illustrated.GILT)
 	_badges.visible = _badges.get_child_count() > 0
 
+
 func _add_badge(text: String, bg: Color, fg: Color) -> void:
 	var p := _UI.panel(_badges, Illustrated.box(bg, Illustrated.BRASS, 1, 4.0, 3))
 	_UI.lbl(p, text, 0, fg, false, &"RowLabel")
+
 
 func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 	var affordable: bool = bool(ch.get("affordable", o.get("ok", true)))
@@ -300,7 +370,17 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		affordable = false
 		if disable_reason == "":
 			disable_reason = str(o.get("reason", ""))
-	var card := _UI.panel(null, Illustrated.box(Illustrated.PAPER_TILE if affordable else Color("#CFC3A8"), Illustrated.BRASS if affordable else Illustrated.BRASS_DIM, 1, 8.0, 3), "ChoiceCard_%d" % index)
+	var card := _UI.panel(
+		null,
+		Illustrated.box(
+			Illustrated.PAPER_TILE if affordable else Color("#CFC3A8"),
+			Illustrated.BRASS if affordable else Illustrated.BRASS_DIM,
+			1,
+			8.0,
+			3
+		),
+		"ChoiceCard_%d" % index
+	)
 	if not affordable:
 		card.modulate = Color(1.0, 1.0, 1.0, 0.84)
 	var col := _UI.vbox(card, 4)
@@ -333,10 +413,25 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		if enemy_name != "":
 			f_lines.append(_t("ui.centre.oi_thu", {"p0": enemy_name}))
 		if float(fight_odds.get("player_power", 0.0)) > 0.0 or float(fight_odds.get("enemy_power", 0.0)) > 0.0:
-			f_lines.append(_t("ui.centre.chien_luc_vs", {"p0": ("%.0f" % (float(fight_odds.get("player_power", 0.0)))), "p1": ("%.0f" % (float(fight_odds.get("enemy_power", 0.0))))}))
+			f_lines.append(
+				_t(
+					"ui.centre.chien_luc_vs",
+					{
+						"p0": "%.0f" % (float(fight_odds.get("player_power", 0.0))),
+						"p1": "%.0f" % (float(fight_odds.get("enemy_power", 0.0)))
+					}
+				)
+			)
 		f_lines.append(_t("ui.centre.tinh_huong", {"p0": sit_label}))
-		tip_payload = {"title": _t("ui.centre.ti_le_giao_au"), "fact": "%d%% · %s" % [roundi(f_chance * 100.0), sit_label], "summary": str(o.get("text", _t("ui.centre.giao_au_quyet_inh_thanh_bai"))), "lines": f_lines}
-		var pill := _odds_pill(pill_txt, Illustrated.CINNABAR if sit_key in ["ambush", "blind"] else Illustrated.GILT, tip_payload)
+		tip_payload = {
+			"title": _t("ui.centre.ti_le_giao_au"),
+			"fact": "%d%% · %s" % [roundi(f_chance * 100.0), sit_label],
+			"summary": str(o.get("text", _t("ui.centre.giao_au_quyet_inh_thanh_bai"))),
+			"lines": f_lines
+		}
+		var pill := _odds_pill(
+			pill_txt, Illustrated.CINNABAR if sit_key in ["ambush", "blind"] else Illustrated.GILT, tip_payload
+		)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
 	elif not check_bd.is_empty() or float(o.get("chance", -1.0)) >= 0.0:
@@ -348,29 +443,46 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 			pill_txt += " · " + stat_lbl
 		var bd_lines: Array = Array(check_bd.get("lines", []))
 		tip_payload = {
-			"title": _t("ui.centre.kiem_tra", {"p0": (stat_lbl if stat_lbl != "" else _t("ui.centre.chi_so"))}),
+			"title": _t("ui.centre.kiem_tra", {"p0": stat_lbl if stat_lbl != "" else _t("ui.centre.chi_so")}),
 			"fact": "%d%%" % roundi(s_chance * 100.0),
-			"summary": str(o.get("text", _t("ui.centre.o_kho", {"p0": ("%.0f" % (float(check_bd.get("difficulty", 50.0))))}))),
+			"summary":
+			str(o.get("text", _t("ui.centre.o_kho", {"p0": "%.0f" % (float(check_bd.get("difficulty", 50.0)))}))),
 			"lines": bd_lines,
 		}
 		var pill := _odds_pill(pill_txt, Illustrated.GILT, tip_payload)
 		pill.name = "OddsBadge_%d" % index
 		top.add_child(pill)
 		if not bd_lines.is_empty():
-			_UI.wlbl(col, _t("ui.centre.chi_tiet_kiem_tra") + " · ".join(bd_lines.map(func(x): return str(x))), 0, Color(Illustrated.INK, 0.78), &"RowLabel", "CheckBreakdown_%d" % index)
+			_UI.wlbl(
+				col,
+				_t("ui.centre.chi_tiet_kiem_tra") + " · ".join(bd_lines.map(func(x): return str(x))),
+				0,
+				Color(Illustrated.INK, 0.78),
+				&"RowLabel",
+				"CheckBreakdown_%d" % index
+			)
 
 	# Always costs line (AC-EV-42).
 	var always_costs: Array = Array(ch.get("always_costs", ch.get("always", [])))
 	var cost_txt: String = _format_always_costs(always_costs)
 	if cost_txt != "":
-		_UI.wlbl(col, _t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt}), 0, Illustrated.GILT, &"RowLabel", "AlwaysCost_%d" % index)
+		_UI.wlbl(
+			col,
+			_t("ui.centre.chi_phi_chac_chan", {"p0": cost_txt}),
+			0,
+			Illustrated.GILT,
+			&"RowLabel",
+			"AlwaysCost_%d" % index
+		)
 
 	# Outcome summary / Hidden / Deadly hidden warning (AC-EV-42).
 	var is_hidden: bool = bool(ch.get("hidden", false))
 	var is_deadly: bool = bool(ch.get("deadly", false))
 	var out_summary: String = str(ch.get("outcome_summary", "")).strip_edges()
 	if is_hidden:
-		var hl := _UI.wlbl(null, "", 0, null, &"RowLabel", "DeadlyWarn_%d" % index if is_deadly else "HiddenOutcome_%d" % index)
+		var hl := _UI.wlbl(
+			null, "", 0, null, &"RowLabel", "DeadlyWarn_%d" % index if is_deadly else "HiddenOutcome_%d" % index
+		)
 		if is_deadly:
 			hl.text = _t("ui.centre.co_the_tu_vong")
 			hl.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -387,12 +499,20 @@ func _build_choice_card(index: int, ch: Dictionary, o: Dictionary) -> Button:
 		var why: String = disable_reason if disable_reason != "" else _t("ui.centre.khong_u_ieu_kien")
 		TooltipLayer.set_tip(b, {"title": label_txt, "summary": why})
 		top.add_child(_make_odds_badge(index, false, -1, label_txt, "", why, _loc()))
-		_UI.wlbl(col, _t("ui.centre.khong_the_chon", {"p0": why}), 0, Illustrated.CINNABAR, &"RowLabel", "DisableReason_%d" % index)
+		_UI.wlbl(
+			col,
+			_t("ui.centre.khong_the_chon", {"p0": why}),
+			0,
+			Illustrated.CINNABAR,
+			&"RowLabel",
+			"DisableReason_%d" % index
+		)
 	else:
 		TooltipLayer.set_tip(b, tip_payload)
 		b.pressed.connect(func(): option_chosen.emit(index))
 	_buttons.add_child(card)
 	return b
+
 
 func _odds_pill(text: String, fg: Color, tip: Variant) -> PanelContainer:
 	var p := _UI.panel(null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 1, 5.0, 3))
@@ -401,25 +521,40 @@ func _odds_pill(text: String, fg: Color, tip: Variant) -> PanelContainer:
 	TooltipLayer.set_tip(p, tip)
 	return p
 
+
 static func _situation_label(sit: String) -> String:
 	match sit:
-		"foreseen": return "Chủ động (foreseen)"
-		"ambush": return "Phục kích (ambush)"
-		"blind": return "Bất ngờ (blind)"
+		"foreseen":
+			return "Chủ động (foreseen)"
+		"ambush":
+			return "Phục kích (ambush)"
+		"blind":
+			return "Bất ngờ (blind)"
 	return sit
+
 
 static func _stat_label(stat_id: String) -> String:
 	match stat_id:
-		"ngo_tinh": return "Ngộ tính"
-		"can_cot": return "Căn cốt"
-		"than_hon": return "Thần hồn"
-		"than_thuc": return "Thần thức"
-		"khi_van": return "Khí vận"
-		"dao_tam": return "Đạo tâm"
-		"mi_luc": return "Mị lực"
-		"attack": return "Công kích"
-		"defense": return "Phòng ngự"
+		"ngo_tinh":
+			return "Ngộ tính"
+		"can_cot":
+			return "Căn cốt"
+		"than_hon":
+			return "Thần hồn"
+		"than_thuc":
+			return "Thần thức"
+		"khi_van":
+			return "Khí vận"
+		"dao_tam":
+			return "Đạo tâm"
+		"mi_luc":
+			return "Mị lực"
+		"attack":
+			return "Công kích"
+		"defense":
+			return "Phòng ngự"
 	return stat_id
+
 
 static func _format_always_costs(always_costs: Array) -> String:
 	var parts: PackedStringArray = PackedStringArray()
@@ -429,21 +564,29 @@ static func _format_always_costs(always_costs: Array) -> String:
 		var d: Dictionary = raw as Dictionary
 		var t: String = str(d.get("type", ""))
 		match t:
-			"linh_thach": parts.append("%+d linh thạch" % int(d.get("amount", 0)))
-			"khi_huyet_loss_pct": parts.append("-%d%% khí huyết" % int(roundf(absf(float(d.get("amount", 0.0))))))
-			"tam_ma": parts.append("%+d tâm ma" % int(d.get("amount", 0)))
-			"dan_doc": parts.append("%+d đan độc" % int(d.get("amount", 0)))
-			"relationship": parts.append("hảo cảm %+d" % int(d.get("amount", 0)))
-			"tu_vi": parts.append("%+.0f tu vi" % float(d.get("amount", 0.0)))
+			"linh_thach":
+				parts.append("%+d linh thạch" % int(d.get("amount", 0)))
+			"khi_huyet_loss_pct":
+				parts.append("-%d%% khí huyết" % int(roundf(absf(float(d.get("amount", 0.0))))))
+			"tam_ma":
+				parts.append("%+d tâm ma" % int(d.get("amount", 0)))
+			"dan_doc":
+				parts.append("%+d đan độc" % int(d.get("amount", 0)))
+			"relationship":
+				parts.append("hảo cảm %+d" % int(d.get("amount", 0)))
+			"tu_vi":
+				parts.append("%+.0f tu vi" % float(d.get("amount", 0.0)))
 			_:
 				if t != "":
 					var amt: Variant = d.get("amount", "")
 					parts.append("%s %s" % [t, str(amt)] if str(amt) != "" else t)
 	return ", ".join(parts)
 
+
 func _close() -> void:
 	visible = false
 	closed.emit()
+
 
 func _open(focus_target: Control) -> void:
 	visible = true
@@ -453,26 +596,33 @@ func _open(focus_target: Control) -> void:
 	if focus_target != null:
 		_focus_now.bind(focus_target).call_deferred()
 
+
 func _trap_focus() -> void:
 	_UI.trap_focus(self)
 
+
 func _focus_now(c: Control) -> void:
 	_UI.focus_now(c)
+
 
 func _on_viewport_resized() -> void:
 	if visible:
 		fit_height()
 
+
 func _clear_buttons() -> void:
 	_UI.clear(_buttons)
+
 
 func _clear_badges() -> void:
 	_UI.clear(_badges)
 	_badges.visible = false
 
+
 func _clear_effects() -> void:
 	_UI.clear(_effects_box)
 	_effects_box.visible = false
+
 
 static func _estimate_body_height(txt: String) -> float:
 	if txt == "":
@@ -482,7 +632,10 @@ static func _estimate_body_height(txt: String) -> float:
 		total_lines += maxi(1, int(ceil(float(maxi(1, raw.length())) / 56.0)))
 	return float(total_lines) * 23.0 + 12.0
 
-static func _make_odds_badge(index: int, ok: bool, pct: int, choice_label: String, note: String, reason: String, loc_override: Loc = null) -> PanelContainer:
+
+static func _make_odds_badge(
+	index: int, ok: bool, pct: int, choice_label: String, note: String, reason: String, loc_override: Loc = null
+) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := _UI.panel(null, null, "OddsBadge_%d" % index)
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER

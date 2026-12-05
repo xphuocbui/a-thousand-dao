@@ -18,15 +18,19 @@ extends Control
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
 var loc: Loc = null
 
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
+
 
 func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
 	var l: Loc = _loc()
 	return l.t(key, params, ctx) if l != null else key
 
+
 func _t_dyn(raw: String) -> String:
 	return HudReadouts.t_dyn(raw, _loc())
+
 
 signal wiki_requested(key: String)
 ## A root tooltip opened (for Q3b `hint_tooltip_pin` first-hover tracking, AC-GL-24).
@@ -59,12 +63,12 @@ const CASCADE_STEP_Y := 28.0
 
 var _width: float = 340.0
 var _margin: float = 16.0
-var _views: Array = []          # one PanelContainer per open level
-var _view_keys: Array = []      # the level identity each view was built for
-var _view_links: Array = []     # cached Array[LinkButton] per open level (O(1) words(i), zero find_children)
+var _views: Array = []  # one PanelContainer per open level
+var _view_keys: Array = []  # the level identity each view was built for
+var _view_links: Array = []  # cached Array[LinkButton] per open level (O(1) words(i), zero find_children)
 var _built_version: int = -1
 var _root_source: Control = null
-var _return_focus: Array = []   # per level: the control focus goes back to when it closes (keyboard)
+var _return_focus: Array = []  # per level: the control focus goes back to when it closes (keyboard)
 var _last_input_mouse: bool = true
 var _was_open: bool = false
 var _was_locked: bool = false
@@ -125,7 +129,9 @@ static func parse_body(text: String) -> Array:
 			out.append(rest.substr(0, a))
 		var inner: String = rest.substr(a + 2, b - a - 2)
 		var bar: int = inner.find("|")
-		out.append({"key": inner.substr(0, bar) if bar >= 0 else inner, "text": inner.substr(bar + 1) if bar >= 0 else inner})
+		out.append(
+			{"key": inner.substr(0, bar) if bar >= 0 else inner, "text": inner.substr(bar + 1) if bar >= 0 else inner}
+		)
 		rest = rest.substr(b + 2)
 	if rest != "":
 		out.append(rest)
@@ -167,7 +173,10 @@ static func effect_content(effect_key: String, base_rec: Dictionary = {}, loc_re
 	return {
 		"id": effect_key,
 		"title": _l10n_field(l, "combat_effects", effect_key, "name", base_rec, effect_key),
-		"summary": _l10n_field(l, "combat_effects", effect_key, "summary", base_rec, str(base_rec.get("rule", base_rec.get("summary", "")))),
+		"summary":
+		_l10n_field(
+			l, "combat_effects", effect_key, "summary", base_rec, str(base_rec.get("rule", base_rec.get("summary", "")))
+		),
 	}
 
 
@@ -179,7 +188,10 @@ static func trait_content(trait_id: String, base_rec: Dictionary = {}, loc_ref: 
 	return {
 		"id": trait_id,
 		"title": _l10n_field(l, "traits", trait_id, "name", base_rec, str(base_rec.get("name", trait_id))),
-		"summary": _l10n_field(l, "traits", trait_id, "summary", base_rec, str(base_rec.get("summary", base_rec.get("meaning", "")))),
+		"summary":
+		_l10n_field(
+			l, "traits", trait_id, "summary", base_rec, str(base_rec.get("summary", base_rec.get("meaning", "")))
+		),
 	}
 
 
@@ -304,7 +316,7 @@ func _input(event: InputEvent) -> void:
 		_invalidate_hover_cache()
 		var mb: InputEventMouseButton = event
 		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
-			var hit: Dictionary = _hit(mb.position)   # the click's own position (layout coordinates at the root)
+			var hit: Dictionary = _hit(mb.position)  # the click's own position (layout coordinates at the root)
 			var clickable: bool = _root_source is BaseButton
 			if chain.click(mb.button_index, hit, clickable):
 				get_viewport().set_input_as_handled()
@@ -332,13 +344,21 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if chain.is_open() and (_root_source == null or not is_instance_valid(_root_source) or not _root_source.is_visible_in_tree()):
+	if (
+		chain.is_open()
+		and (_root_source == null or not is_instance_valid(_root_source) or not _root_source.is_visible_in_tree())
+	):
 		chain.close_all()
 	var mouse_pos: Vector2 = get_global_mouse_position()
 	var hovered_ctrl: Control = get_viewport().gui_get_hovered_control() if is_inside_tree() else null
 	var busy_now: bool = bool(busy.call())
 	var hit: Dictionary
-	if mouse_pos == _last_mouse_pos and hovered_ctrl == _last_hovered_ctrl and chain.version == _last_hit_chain_ver and busy_now == _last_hit_busy:
+	if (
+		mouse_pos == _last_mouse_pos
+		and hovered_ctrl == _last_hovered_ctrl
+		and chain.version == _last_hit_chain_ver
+		and busy_now == _last_hit_busy
+	):
 		hit = _last_hit_result
 	else:
 		hit = _hit(mouse_pos)
@@ -351,7 +371,7 @@ func _process(delta: float) -> void:
 	chain.advance(delta, hit)
 	var root_now: String = str(chain.levels[0].source) if chain.is_open() else ""
 	if root_now != "" and root_now != root_before and hit.has("control") and str(hit.get("source", "")) == root_now:
-		_root_source = hit.control   # a pointer-opened (or replacing) root
+		_root_source = hit.control  # a pointer-opened (or replacing) root
 		_return_focus = [null]
 		_last_place_chain_ver = -1
 	_sync()
@@ -370,11 +390,11 @@ func _hit(p: Vector2) -> Dictionary:
 					word = str(w.get_meta(WORD_META, ""))
 			return {"level": i, "word": word}
 	if busy.call():
-		return {"level": -1}   # never read game state while the session's job runs
+		return {"level": -1}  # never read game state while the session's job runs
 	var hovered: Control = get_viewport().gui_get_hovered_control()
 	var src: Control = _source_of(hovered)
 	if src == null or not src.is_visible_in_tree():
-		return {"level": -1}   # Godot updates its hover only on mouse motion: a hidden control can still read as hovered
+		return {"level": -1}  # Godot updates its hover only on mouse motion: a hidden control can still read as hovered
 	var content: Dictionary = _content_of(src, src.get_global_transform().affine_inverse() * p)
 	if content.is_empty():
 		return {"level": -1}
@@ -448,9 +468,19 @@ func _sync() -> void:
 		_root_source = null
 	_return_focus.resize(n)
 	if focus_lost:
-		if focus_back == null or not is_instance_valid(focus_back) or not focus_back.is_inside_tree() or not focus_back.is_visible_in_tree():
+		if (
+			focus_back == null
+			or not is_instance_valid(focus_back)
+			or not focus_back.is_inside_tree()
+			or not focus_back.is_visible_in_tree()
+		):
 			focus_back = fallback_focus.call()
-		if focus_back != null and is_instance_valid(focus_back) and focus_back.is_inside_tree() and focus_back.is_visible_in_tree():
+		if (
+			focus_back != null
+			and is_instance_valid(focus_back)
+			and focus_back.is_inside_tree()
+			and focus_back.is_visible_in_tree()
+		):
 			focus_back.grab_focus()
 	for i in n:
 		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
@@ -486,7 +516,9 @@ func _identity(i: int) -> String:
 func _make_card_shell(card_w: float, content_w: float, sep: int, a11y_name: String, a11y_desc: String) -> Array:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"TooltipPanel"
-	_W.ctl(panel, {"mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "min": Vector2(card_w, 0), "a11y": a11y_name})
+	_W.ctl(
+		panel, {"mf": Control.MOUSE_FILTER_STOP, "fm": Control.FOCUS_ALL, "min": Vector2(card_w, 0), "a11y": a11y_name}
+	)
 	panel.size.x = card_w
 	panel.accessibility_description = a11y_desc
 	var box := _W.vbox(panel, sep)
@@ -494,8 +526,12 @@ func _make_card_shell(card_w: float, content_w: float, sep: int, a11y_name: Stri
 	return [panel, box]
 
 
-func _make_body_scroll(panel: PanelContainer, box: VBoxContainer, content_w: float, inner_w: float, sep: int, set_inner_min: bool = false) -> VBoxContainer:
-	var body_scroll := _W.scroll(box, "BodyScroll", ScrollContainer.SCROLL_MODE_DISABLED, ScrollContainer.SCROLL_MODE_DISABLED, true, false)
+func _make_body_scroll(
+	panel: PanelContainer, box: VBoxContainer, content_w: float, inner_w: float, sep: int, set_inner_min: bool = false
+) -> VBoxContainer:
+	var body_scroll := _W.scroll(
+		box, "BodyScroll", ScrollContainer.SCROLL_MODE_DISABLED, ScrollContainer.SCROLL_MODE_DISABLED, true, false
+	)
 	body_scroll.follow_focus = true
 	body_scroll.custom_minimum_size = Vector2(content_w, 0)
 	body_scroll.size.x = content_w
@@ -536,7 +572,9 @@ func _build_view(i: int) -> Control:
 	var lines: Array = Array(c.get("lines", []))
 	var bd_raw: Variant = c.get("breakdown", null)
 	if bd_raw is Dictionary and not (bd_raw as Dictionary).is_empty():
-		var bd_tip: Dictionary = GameWindow.structured_breakdown_tip(str(c.get("title", "")), bd_raw, summary_text, _loc())
+		var bd_tip: Dictionary = GameWindow.structured_breakdown_tip(
+			str(c.get("title", "")), bd_raw, summary_text, _loc()
+		)
 		var bd_lines: Array = Array(bd_tip.get("lines", []))
 		if not bd_lines.is_empty():
 			lines = bd_lines
@@ -571,10 +609,17 @@ func _build_view(i: int) -> Control:
 				if seg is Dictionary:
 					var w := LinkButton.new()
 					w.text = str(seg.get("text", "")) + (" ↗" if wiki_level else "")
-					LinkStyle.apply(w, str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))), str(seg.get("variant", "")), "paper")
+					LinkStyle.apply(
+						w,
+						str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))),
+						str(seg.get("variant", "")),
+						"paper"
+					)
 					w.focus_mode = Control.FOCUS_ALL
 					w.set_meta(WORD_META, str(seg.get("key", "")))
-					w.accessibility_description = _t("ui.tooltip.opens_in_the_wiki" if wiki_level else "ui.tooltip.has_details_q")
+					w.accessibility_description = _t(
+						"ui.tooltip.opens_in_the_wiki" if wiki_level else "ui.tooltip.has_details_q"
+					)
 					w.pressed.connect(_press_word.bind(w, false))
 					flow.add_child(w)
 					focusables.append(w)
@@ -624,12 +669,16 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	var hdr: Dictionary = item_card.get("header", {}) if item_card.get("header") is Dictionary else {}
 	var icon_path: String = str(c.get("icon", hdr.get("icon", "")))
 	var icon_tex: Texture2D = Illustrated.tex(icon_path) if icon_path != "" else null
-	var shell: Array = _make_card_shell(card_w, content_w, 6, str(hdr.get("name", c.get("title", ""))), str(hdr.get("subtitle", c.get("summary", ""))))
+	var shell: Array = _make_card_shell(
+		card_w, content_w, 6, str(hdr.get("name", c.get("title", ""))), str(hdr.get("subtitle", c.get("summary", "")))
+	)
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]
 	var lock_pill: PanelContainer = _make_lock_pill()
 	panel.set_meta(&"lock_mark", lock_pill)
-	box.add_child(ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon")))
+	box.add_child(
+		ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon"))
+	)
 	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
 	ItemCardView.populate_body(body_box, item_card, inner_w, false)
 	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
@@ -643,8 +692,22 @@ func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Contro
 	var card_w: float = maxf(_width, FighterCardView.MIN_WIDTH)
 	var content_w: float = maxf(120.0, card_w - 24.0)
 	var pval: Variant = fighter_card.get("portrait", null)
-	var portrait_tex: Texture2D = (pval as Texture2D) if pval is Texture2D else (PortraitPicker.texture_for(pval as Dictionary) if (pval is Dictionary and not (pval as Dictionary).is_empty()) else null)
-	var shell: Array = _make_card_shell(card_w, content_w, 6, str(fighter_card.get("name", c.get("title", ""))), str(c.get("fact", fighter_card.get("realm", ""))))
+	var portrait_tex: Texture2D = (
+		(pval as Texture2D)
+		if pval is Texture2D
+		else (
+			PortraitPicker.texture_for(pval as Dictionary)
+			if (pval is Dictionary and not (pval as Dictionary).is_empty())
+			else null
+		)
+	)
+	var shell: Array = _make_card_shell(
+		card_w,
+		content_w,
+		6,
+		str(fighter_card.get("name", c.get("title", ""))),
+		str(c.get("fact", fighter_card.get("realm", "")))
+	)
 	var panel: PanelContainer = shell[0]
 	var box: VBoxContainer = shell[1]
 	var lock_pill: PanelContainer = _make_lock_pill()
@@ -712,7 +775,10 @@ func _fit_view_height(panel: Control, max_total_h: float) -> void:
 	if scroll == null or body_box == null:
 		return
 	if max_total_h <= 0.0:
-		if scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or not is_equal_approx(scroll.custom_minimum_size.y, 0.0):
+		if (
+			scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED
+			or not is_equal_approx(scroll.custom_minimum_size.y, 0.0)
+		):
 			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 			scroll.custom_minimum_size.y = 0.0
 			scroll.update_minimum_size()
@@ -738,7 +804,9 @@ func _fit_view_height(panel: Control, max_total_h: float) -> void:
 		panel.set_meta(&"body_measured", true)
 	var content_h: float = body_box.get_combined_minimum_size().y
 	var max_body_h: float = maxf(48.0, max_total_h - chrome_h)
-	var target_mode: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_AUTO if content_h > max_body_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
+	var target_mode: ScrollContainer.ScrollMode = (
+		ScrollContainer.SCROLL_MODE_AUTO if content_h > max_body_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
+	)
 	var target_min_y: float = max_body_h if target_mode == ScrollContainer.SCROLL_MODE_AUTO else 0.0
 	if scroll.vertical_scroll_mode != target_mode or not is_equal_approx(scroll.custom_minimum_size.y, target_min_y):
 		scroll.vertical_scroll_mode = target_mode
@@ -754,8 +822,14 @@ func _place_all_if_dirty() -> void:
 	var vp_sz: Vector2 = size
 	if (vp_sz.x <= 0.0 or vp_sz.y <= 0.0) and is_inside_tree():
 		vp_sz = get_viewport_rect().size
-	var anchor_rect: Rect2 = _root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
-	if chain.version == _last_place_chain_ver and vp_sz == _last_place_vp_size and anchor_rect == _last_place_anchor_rect:
+	var anchor_rect: Rect2 = (
+		_root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
+	)
+	if (
+		chain.version == _last_place_chain_ver
+		and vp_sz == _last_place_vp_size
+		and anchor_rect == _last_place_anchor_rect
+	):
 		return
 	_place_all()
 
@@ -770,8 +844,12 @@ func _place_all() -> void:
 		vp_sz = get_viewport_rect().size
 	_last_place_chain_ver = chain.version
 	_last_place_vp_size = vp_sz
-	_last_place_anchor_rect = _root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
-	var area := Rect2(Vector2(_margin, top_y), Vector2(maxf(0.0, vp_sz.x - _margin * 2.0), maxf(0.0, vp_sz.y - top_y - _margin)))
+	_last_place_anchor_rect = (
+		_root_source.get_global_rect() if (_root_source != null and is_instance_valid(_root_source)) else Rect2()
+	)
+	var area := Rect2(
+		Vector2(_margin, top_y), Vector2(maxf(0.0, vp_sz.x - _margin * 2.0), maxf(0.0, vp_sz.y - top_y - _margin))
+	)
 	var placed: Array = []
 	for i in _views.size():
 		var v: Control = _views[i]
@@ -779,13 +857,20 @@ func _place_all() -> void:
 		v.size = v.get_combined_minimum_size()
 		var anchor: Rect2
 		if i == 0:
-			anchor = _root_source.get_global_rect() if _root_source != null and is_instance_valid(_root_source) else Rect2(get_global_mouse_position(), Vector2.ONE)
+			anchor = (
+				_root_source.get_global_rect()
+				if _root_source != null and is_instance_valid(_root_source)
+				else Rect2(get_global_mouse_position(), Vector2.ONE)
+			)
 		else:
 			anchor = placed[i - 1]
 			var src_word: String = str(chain.levels[i].source)
 			for w in words(i - 1):
 				if str(w.get_meta(WORD_META, "")) == src_word:
-					anchor = Rect2(Vector2(anchor.position.x, (w as Control).get_global_rect().position.y), Vector2(anchor.size.x, (w as Control).size.y))
+					anchor = Rect2(
+						Vector2(anchor.position.x, (w as Control).get_global_rect().position.y),
+						Vector2(anchor.size.x, (w as Control).size.y)
+					)
 		v.global_position = _beside(anchor, v.size, area, i == 0, placed)
 		placed.append(Rect2(v.global_position, v.size))
 

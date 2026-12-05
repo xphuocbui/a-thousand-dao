@@ -60,26 +60,43 @@ const ELEMENT_HUES := {
 ## Red-green colourblind (Protanopia + Deuteranopia) swap palette for all 11 §7.5 element hues on #0B0D10.
 ## Separates Hỏa/Mộc/Thổ & variants cleanly while maintaining >= 4.0:1 WCAG SC 1.4.11 non-text contrast on #0B0D10.
 const ELEMENT_HUES_CB_RED_GREEN := {
-	"kim": Color("#FFFFFF"), "moc": Color("#00B4D8"), "thuy": Color("#3B6EF5"), "hoa": Color("#FF8C00"), "tho": Color("#D4A359"),
-	"bang": Color("#D6F8FF"), "loi": Color("#F0E442"), "phong": Color("#9AD0EC"), "quang": Color("#FFFBE0"), "am": Color("#9B59D0"), "hon_don": Color("#E056B8"),
+	"kim": Color("#FFFFFF"),
+	"moc": Color("#00B4D8"),
+	"thuy": Color("#3B6EF5"),
+	"hoa": Color("#FF8C00"),
+	"tho": Color("#D4A359"),
+	"bang": Color("#D6F8FF"),
+	"loi": Color("#F0E442"),
+	"phong": Color("#9AD0EC"),
+	"quang": Color("#FFFBE0"),
+	"am": Color("#9B59D0"),
+	"hon_don": Color("#E056B8"),
 }
 
 ## Canonical Art Bible §4 rarity ladder (Phàm..Thánh): regular-weight ink on #E3D4AE parchment (>= 5.5:1) + bar fills.
 const RARITY_WORDS := ["Phàm", "Hạ", "Trung", "Thượng", "Cực", "Thánh"]
-const RARITY_COLORS_PAPER := [Color("#2B2118"), Color("#14523B"), Color("#1F4580"), Color("#5E2A84"), Color("#5E4316"), Color("#7A1030")]
-const RARITY_COLORS_PAPER_CB := [Color("#2B2118"), Color("#1B5A8C"), Color("#2E3A87"), Color("#6C2B8A"), Color("#6E4600"), Color("#8F2600")]
-const RARITY_BAR_COLORS := [Color("#6B5B4A"), Color("#1F7A54"), Color("#2A5DA8"), Color("#7A3CA6"), Color("#A67724"), Color("#9B1B3B")]
-const RARITY_BAR_COLORS_CB := [Color("#63594E"), Color("#2B7BBA"), Color("#1F4580"), Color("#8E44AD"), Color("#D99B26"), Color("#B34700")]
+const RARITY_COLORS_PAPER := [
+	Color("#2B2118"), Color("#14523B"), Color("#1F4580"), Color("#5E2A84"), Color("#5E4316"), Color("#7A1030")
+]
+const RARITY_COLORS_PAPER_CB := [
+	Color("#2B2118"), Color("#1B5A8C"), Color("#2E3A87"), Color("#6C2B8A"), Color("#6E4600"), Color("#8F2600")
+]
+const RARITY_BAR_COLORS := [
+	Color("#6B5B4A"), Color("#1F7A54"), Color("#2A5DA8"), Color("#7A3CA6"), Color("#A67724"), Color("#9B1B3B")
+]
+const RARITY_BAR_COLORS_CB := [
+	Color("#63594E"), Color("#2B7BBA"), Color("#1F4580"), Color("#8E44AD"), Color("#D99B26"), Color("#B34700")
+]
 
 ## Semantic on-parchment polarity colours (normal jade/cinnabar vs Okabe-Ito red-green swap blue/vermilion).
 const SEMANTIC_GOOD_PAPER := Color("#14523B")
 const SEMANTIC_GOOD_PAPER_CB := Color("#1B5A8C")
 const SEMANTIC_BAD_PAPER := Color("#84191B")
-const SEMANTIC_BAD_PAPER_CB := Color("#8F3500")   # >= 5.2:1 on #E3D4AE parchment & #E8D2AA warn banner
+const SEMANTIC_BAD_PAPER_CB := Color("#8F3500")  # >= 5.2:1 on #E3D4AE parchment & #E8D2AA warn banner
 const SEMANTIC_GOOD_BG := Color("#D1E0D4")
 const SEMANTIC_GOOD_BG_CB := Color("#D2E2EF")
 
-static var _element_icon_cache: Dictionary = {}   # "elem_id|cb" -> ImageTexture (cached once, 0 per-frame alloc)
+static var _element_icon_cache: Dictionary = {}  # "elem_id|cb" -> ImageTexture (cached once, 0 per-frame alloc)
 
 
 ## Builds the theme. [param cfg] is ui_hud.json "theme"; [param kit] is assets/ui/kit.json's content (read from
@@ -92,7 +109,8 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		kit = load_kit(str(cfg.get("kit", KIT_DEFAULT)), errors)
 	var pieces: Dictionary = kit.get("pieces", {})
 	var pal: Dictionary = cfg.get("palette", {})
-	var c := func(key: String, fallback: String) -> Color: return Color.from_string(str(pal.get(key, fallback)), Color(fallback))
+	var c := func(key: String, fallback: String) -> Color:
+		return Color.from_string(str(pal.get(key, fallback)), Color(fallback))
 	var ink: Color = c.call("ink", "#2B2118")
 	var bone: Color = c.call("bone", "#E8D9B5")
 	var brass: Color = c.call("brass", "#C9A25A")
@@ -143,9 +161,12 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	]:
 		var lt: StringName = lspec[0]
 		_variation(t, lt, &"Label")
-		if lspec[1] != null: t.set_font(&"font", lt, lspec[1])
-		if int(lspec[2]) > 0: t.set_font_size(&"font_size", lt, int(lspec[2]))
-		if lspec[3] != null: t.set_color(&"font_color", lt, lspec[3])
+		if lspec[1] != null:
+			t.set_font(&"font", lt, lspec[1])
+		if int(lspec[2]) > 0:
+			t.set_font_size(&"font_size", lt, int(lspec[2]))
+		if lspec[3] != null:
+			t.set_color(&"font_color", lt, lspec[3])
 		t.set_constant(&"line_spacing", lt, int(lspec[4]))
 	t.set_color(&"default_color", &"RichTextLabel", text_col)
 	t.set_font(&"normal_font", &"RichTextLabel", body)
@@ -156,7 +177,14 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	var link_col: Color = c.call("cinnabar_light", "#E88A78") if surface == "wood" else c.call("cinnabar", "#84191B")
 	var link_hover: Color = bone if surface == "wood" else ink
 	var ring: StyleBox = focus_ring(bone, FOCUS_INNER)
-	for lc in [[&"font_color", link_col], [&"font_hover_color", link_hover], [&"font_focus_color", link_hover], [&"font_pressed_color", link_col], [&"font_hover_pressed_color", link_hover], [&"font_disabled_color", Color(bone, 0.62) if surface == "wood" else Color("#4A3929")]]:
+	for lc in [
+		[&"font_color", link_col],
+		[&"font_hover_color", link_hover],
+		[&"font_focus_color", link_hover],
+		[&"font_pressed_color", link_col],
+		[&"font_hover_pressed_color", link_hover],
+		[&"font_disabled_color", Color(bone, 0.62) if surface == "wood" else Color("#4A3929")]
+	]:
 		t.set_color(lc[0], &"LinkButton", lc[1])
 	t.set_stylebox(&"focus", &"LinkButton", ring)
 
@@ -166,7 +194,17 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		[&"BoardPanel", _frame(pieces.get("frame_board", pieces.get("frame_window", {})), paper, errors, false)],
 		[&"PaperPanel", _tiled(str(cfg.get("paper_texture", "")), paper, 8.0, errors)],
 		[&"WoodPanel", _tiled(str(cfg.get("wood_texture", "")), wood, 6.0, errors)],
-		[&"SectionPanel", _W.sb(PARCHMENT_RECESS if surface != "wood" else Color("#241710"), SEPIA_LINE if surface != "wood" else Color("#8A6D3B"), 1, 2, 8.0, 8.0)],
+		[
+			&"SectionPanel",
+			_W.sb(
+				PARCHMENT_RECESS if surface != "wood" else Color("#241710"),
+				SEPIA_LINE if surface != "wood" else Color("#8A6D3B"),
+				1,
+				2,
+				8.0,
+				8.0
+			)
+		],
 		[&"TooltipPanel", _nine(pieces.get("card_tooltip", {}), paper, errors, 12.0)],
 	]:
 		t.set_stylebox(&"panel", pspec[0], pspec[1])
@@ -178,7 +216,10 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		var v: Array = st.get(key, fallback)
 		return Color(float(v[0]), float(v[1]), float(v[2]))
 	var off_paper := _W.sb(DISABLED_PAPER_BG, Color(SEPIA_LINE, 0.55), 1, 3, 6.0, 6.0)
-	for spec in [[&"Button", pieces.get("plaque_wood", {}), wood], [&"CommitButton", pieces.get("plaque_cinnabar", {}), c.call("cinnabar", "#84191B")]]:
+	for spec in [
+		[&"Button", pieces.get("plaque_wood", {}), wood],
+		[&"CommitButton", pieces.get("plaque_cinnabar", {}), c.call("cinnabar", "#84191B")]
+	]:
 		var type: StringName = spec[0]
 		if type != &"Button":
 			_variation(t, type, &"Button")
@@ -188,7 +229,11 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		t.set_stylebox(&"hover", type, _modulated(normal, mod.call("hover", [1.18, 1.14, 1.05]), 0))
 		t.set_stylebox(&"pressed", type, prs)
 		t.set_stylebox(&"hover_pressed", type, prs)
-		t.set_stylebox(&"disabled", type, off_paper if surface != "wood" else _modulated(normal, mod.call("disabled", [0.55, 0.52, 0.5]), 0))
+		t.set_stylebox(
+			&"disabled",
+			type,
+			off_paper if surface != "wood" else _modulated(normal, mod.call("disabled", [0.55, 0.52, 0.5]), 0)
+		)
 		t.set_stylebox(&"focus", type, ring)
 		t.set_color(&"font_color", type, bone)
 		t.set_color(&"font_hover_color", type, bone.lightened(0.1))
@@ -218,7 +263,11 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	cb_norm.content_margin_right = 8.0
 	var cb_hover := _W.sb_dup(cb_norm, Color("#342015"), CHECK_ON_BORDER)
 	var cb_pressed := _W.sb_dup(cb_norm, Color("#3A2416"), brass, 2)
-	var cb_dis := _W.sb_dup(cb_norm, DISABLED_PAPER_BG if surface != "wood" else Color("#1D120C"), Color(SEPIA_LINE, 0.55) if surface != "wood" else Color(CHECK_OFF_BORDER, 0.45))
+	var cb_dis := _W.sb_dup(
+		cb_norm,
+		DISABLED_PAPER_BG if surface != "wood" else Color("#1D120C"),
+		Color(SEPIA_LINE, 0.55) if surface != "wood" else Color(CHECK_OFF_BORDER, 0.45)
+	)
 	t.set_stylebox(&"normal", &"CheckButton", cb_norm)
 	t.set_stylebox(&"hover", &"CheckButton", cb_hover)
 	t.set_stylebox(&"pressed", &"CheckButton", cb_pressed)
@@ -240,7 +289,10 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 
 	if surface == "wood":
 		var plate: StyleBox = _nine(pieces.get("plaque_wood", {}), wood, errors, 8.0)
-		plate.content_margin_left = 12.0; plate.content_margin_right = 12.0; plate.content_margin_top = 8.0; plate.content_margin_bottom = 8.0
+		plate.content_margin_left = 12.0
+		plate.content_margin_right = 12.0
+		plate.content_margin_top = 8.0
+		plate.content_margin_bottom = 8.0
 		t.set_stylebox(&"panel", &"PanelContainer", plate)
 	else:
 		t.set_stylebox(&"panel", &"PanelContainer", StyleBoxEmpty.new())
@@ -260,10 +312,18 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_stylebox(&"grabber_area", &"HSlider", grab)
 	t.set_stylebox(&"grabber_area_highlight", &"HSlider", grab)
 	var line := StyleBoxLine.new()
-	line.color = Color(brass, 0.6); line.thickness = 2
+	line.color = Color(brass, 0.6)
+	line.thickness = 2
 	t.set_stylebox(&"separator", &"HSeparator", line)
 
-	var v_track := _W.sb(Color(0.08, 0.05, 0.03, 0.55) if surface == "wood" else Color(wood, 0.22), Color(brass if surface == "wood" else gilt, 0.35), 1, 4, 4.0, 2.0)
+	var v_track := _W.sb(
+		Color(0.08, 0.05, 0.03, 0.55) if surface == "wood" else Color(wood, 0.22),
+		Color(brass if surface == "wood" else gilt, 0.35),
+		1,
+		4,
+		4.0,
+		2.0
+	)
 	var h_track := _W.sb(v_track.bg_color, v_track.border_color, 1, 4, 2.0, 4.0)
 	var v_grab := _W.sb(Color("#9E7C40"), brass, 1, 3, 4.0, 4.0)
 	var v_grab_hi := _W.sb_dup(v_grab, brass, Color("#E6C882"))
@@ -276,8 +336,18 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 		t.set_stylebox(&"grabber_highlight", stype, v_grab_hi)
 		t.set_stylebox(&"grabber_pressed", stype, v_grab_down)
 
-	var inset := _W.sb(c.call("parchment_dark", "#D9C9A3") if surface != "wood" else c.call("recess", "#150D09"), Color(SEPIA_LINE, 0.80) if surface != "wood" else Color(brass, 0.55), 1, 2, 6.0, 6.0)
-	var picked := _W.sb(Color(c.call("cinnabar", "#84191B"), 0.16) if surface != "wood" else Color(brass, 0.22), c.call("cinnabar", "#84191B") if surface != "wood" else brass)
+	var inset := _W.sb(
+		c.call("parchment_dark", "#D9C9A3") if surface != "wood" else c.call("recess", "#150D09"),
+		Color(SEPIA_LINE, 0.80) if surface != "wood" else Color(brass, 0.55),
+		1,
+		2,
+		6.0,
+		6.0
+	)
+	var picked := _W.sb(
+		Color(c.call("cinnabar", "#84191B"), 0.16) if surface != "wood" else Color(brass, 0.22),
+		c.call("cinnabar", "#84191B") if surface != "wood" else brass
+	)
 	picked.border_width_left = 3
 	for type in [&"ItemList", &"Tree"]:
 		t.set_stylebox(&"panel", type, inset)
@@ -301,7 +371,11 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 
 	t.set_color(&"edge", &"FightSlot", c.call("tile_edge", "#1A100B"))
 	t.set_color(&"dash", &"FightSlot", Color(gilt, 0.7) if surface != "wood" else Color(brass, 0.75))
-	t.set_color(&"recess", &"FightSlot", c.call("parchment_recess", "#CDBA8E") if surface != "wood" else c.call("recess", "#150D09"))
+	t.set_color(
+		&"recess",
+		&"FightSlot",
+		c.call("parchment_recess", "#CDBA8E") if surface != "wood" else c.call("recess", "#150D09")
+	)
 	t.set_color(&"ring_outer", &"FightSlot", bone)
 	t.set_color(&"ring_inner", &"FightSlot", FOCUS_INNER)
 	t.set_color(&"text", &"FightStatBar", bone)
@@ -309,7 +383,8 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_stylebox(&"panel", &"PopupMenu", _W.sb(Color(wood, 0.97), brass, 2, 3, 6.0, 6.0))
 	t.set_stylebox(&"hover", &"PopupMenu", _W.sb(Color(brass, 0.28), Color.TRANSPARENT, 0, 2))
 	var pop_sep := StyleBoxLine.new()
-	pop_sep.color = Color(brass, 0.5); pop_sep.thickness = 1
+	pop_sep.color = Color(brass, 0.5)
+	pop_sep.thickness = 1
 	t.set_stylebox(&"separator", &"PopupMenu", pop_sep)
 	t.set_color(&"font_color", &"PopupMenu", bone)
 	t.set_color(&"font_hover_color", &"PopupMenu", Color.WHITE)
@@ -321,16 +396,29 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_font_size(&"font_size", &"PopupMenu", size_of.call("body", 16))
 	var pop_u: Color = POPUP_ICON_UNCHECKED
 	for ispec in [
-		[&"radio_unchecked", false, pop_u, bone, true], [&"radio_checked", true, brass, bone, true],
-		[&"radio_unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), true], [&"radio_checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), true],
-		[&"unchecked", false, pop_u, bone, false], [&"checked", true, brass, bone, false],
-		[&"unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), false], [&"checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), false],
+		[&"radio_unchecked", false, pop_u, bone, true],
+		[&"radio_checked", true, brass, bone, true],
+		[&"radio_unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), true],
+		[&"radio_checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), true],
+		[&"unchecked", false, pop_u, bone, false],
+		[&"checked", true, brass, bone, false],
+		[&"unchecked_disabled", false, Color(pop_u, 0.55), Color(bone, 0.55), false],
+		[&"checked_disabled", true, Color(brass, 0.55), Color(bone, 0.55), false],
 	]:
-		t.set_icon(ispec[0], &"PopupMenu", _popup_radio_icon(ispec[1], ispec[2], ispec[3]) if ispec[4] else _popup_check_icon(ispec[1], ispec[2], ispec[3]))
+		t.set_icon(
+			ispec[0],
+			&"PopupMenu",
+			(
+				_popup_radio_icon(ispec[1], ispec[2], ispec[3])
+				if ispec[4]
+				else _popup_check_icon(ispec[1], ispec[2], ispec[3])
+			)
+		)
 	return {
 		"theme": t,
 		"errors": errors,
-		"fonts": {
+		"fonts":
+		{
 			"body": body,
 			"strong": strong,
 			"italics": italics,
@@ -357,7 +445,9 @@ static func load_kit(path: String, errors: PackedStringArray) -> Dictionary:
 ## A FontVariation of [param base] at [param weight] (the variable font's wght axis), with tabular figures when
 ## [param tnum] (art bible 7.11: numbers use tabular digits), optional ordered [param fallbacks] (CJK serif +
 ## geometric symbols), and optional [param spacing_top] headroom for stacked Vietnamese diacritics.
-static func variation(base: Font, weight: int, tnum: bool, fallbacks: Array[Font] = [], spacing_top: int = 0) -> FontVariation:
+static func variation(
+	base: Font, weight: int, tnum: bool, fallbacks: Array[Font] = [], spacing_top: int = 0
+) -> FontVariation:
 	var ts := TextServerManager.get_primary_interface()
 	var fv := FontVariation.new()
 	if base != null:
@@ -385,7 +475,7 @@ static func focus_ring(outer: Color = FOCUS_OUTER, inner: Color = FOCUS_INNER) -
 			var dy: int = mini(y, SZ - 1 - y)
 			var d: int = mini(dx, dy)
 			if d == 0:
-				if dx + dy > 0:   # soften extreme 1 px outer corners
+				if dx + dy > 0:  # soften extreme 1 px outer corners
 					img.set_pixel(x, y, outer)
 			elif d == 1:
 				img.set_pixel(x, y, outer)
@@ -448,21 +538,29 @@ static func _popup_check_icon(checked: bool, border_col: Color, mark_col: Color)
 			var on_x: bool = x == 2 or x == 13
 			var on_y: bool = y == 2 or y == 13
 			if on_x and on_y:
-				continue   # 1px softened corners
+				continue  # 1px softened corners
 			elif on_x or on_y:
 				img.set_pixel(x, y, border_col)
 			else:
 				img.set_pixel(x, y, fill)
 	if checked:
 		var pts: Array[Vector2i] = [
-			Vector2i(4, 8), Vector2i(4, 9),
-			Vector2i(5, 9), Vector2i(5, 10),
-			Vector2i(6, 10), Vector2i(6, 11),
-			Vector2i(7, 9), Vector2i(7, 10),
-			Vector2i(8, 8), Vector2i(8, 9),
-			Vector2i(9, 7), Vector2i(9, 8),
-			Vector2i(10, 6), Vector2i(10, 7),
-			Vector2i(11, 5), Vector2i(11, 6),
+			Vector2i(4, 8),
+			Vector2i(4, 9),
+			Vector2i(5, 9),
+			Vector2i(5, 10),
+			Vector2i(6, 10),
+			Vector2i(6, 11),
+			Vector2i(7, 9),
+			Vector2i(7, 10),
+			Vector2i(8, 8),
+			Vector2i(8, 9),
+			Vector2i(9, 7),
+			Vector2i(9, 8),
+			Vector2i(10, 6),
+			Vector2i(10, 7),
+			Vector2i(11, 5),
+			Vector2i(11, 6),
 		]
 		for pt in pts:
 			img.set_pixel(pt.x, pt.y, mark_col)
@@ -611,6 +709,7 @@ static func _modulated(sb: StyleBox, tint: Color, down: int) -> StyleBox:
 
 # --- Centralized Art Bible §4 & §7.5 Element Chips, Rarity Helpers, & WCAG Contrast ---------------------------
 
+
 ## WCAG 2.1 relative luminance contrast ratio between two sRGB colours (1.0 .. 21.0).
 static func contrast_ratio(fg: Color, bg: Color) -> float:
 	var lum := func(c: Color) -> float:
@@ -637,14 +736,22 @@ static func rarity_bar_color(idx: int, colourblind: bool = false) -> Color:
 static func element_meta(elem_id: String, colourblind: bool = false, loc_override: Loc = null) -> Dictionary:
 	var key: String = elem_id.strip_edges().to_lower()
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var neutral_lbl: String = l.t("ui.element.neutral") if (l != null and l.has_key("ui.element.neutral")) else "Neutral"
-	var base: Dictionary = ELEMENT_HUES.get(key, {
-		"label": elem_id.capitalize() if elem_id != "" else neutral_lbl,
-		"en": neutral_lbl,
-		"shape": "diamond",
-		"glyph": "◇",
-		"color": Color("#E8D9B5"),
-	})
+	var neutral_lbl: String = (
+		l.t("ui.element.neutral") if (l != null and l.has_key("ui.element.neutral")) else "Neutral"
+	)
+	var base: Dictionary = (
+		ELEMENT_HUES
+		. get(
+			key,
+			{
+				"label": elem_id.capitalize() if elem_id != "" else neutral_lbl,
+				"en": neutral_lbl,
+				"shape": "diamond",
+				"glyph": "◇",
+				"color": Color("#E8D9B5"),
+			}
+		)
+	)
 	var label_str: String = str(base.label)
 	var a11y_str: String = "%s (%s)" % [str(base.label), str(base.en)]
 	if l != null and l.fmt != null and ELEMENT_HUES.has(key):
@@ -672,7 +779,13 @@ static func element_meta(elem_id: String, colourblind: bool = false, loc_overrid
 ## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core,
 ## distinct geometric icon shape (ingot/leaf/drop/flame/mountain/crystal/bolt/curls/sun/crescent/spiral),
 ## and #2B2118 iron-gall ink label. Honours [param colourblind] ("red_green") swap palette and [param loc_override].
-static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", colourblind: bool = false, loc_override: Loc = null) -> HBoxContainer:
+static func make_element_chip(
+	elem_id: String,
+	show_word: bool = true,
+	extra_text: String = "",
+	colourblind: bool = false,
+	loc_override: Loc = null
+) -> HBoxContainer:
 	var meta: Dictionary = element_meta(elem_id, colourblind, loc_override)
 	var row_box := _W.hbox(null, 5, "ElementChip_" + (elem_id if elem_id != "" else "none"))
 	row_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -681,13 +794,23 @@ static func make_element_chip(elem_id: String, show_word: bool = true, extra_tex
 	row_box.set_meta(&"colourblind", colourblind)
 	var badge := _W.panel(row_box, _W.sb(ELEMENT_CHIP_BG, meta.color as Color, 2, 3, 2.0, 2.0), "ElementBacking")
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icon := _W.tex_rect(badge, element_icon_texture(str(meta.id), colourblind), Vector2(18, 18), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ElementIcon")
+	var icon := _W.tex_rect(
+		badge,
+		element_icon_texture(str(meta.id), colourblind),
+		Vector2(18, 18),
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"ElementIcon"
+	)
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var word_txt: String = str(meta.label) + ((" " + extra_text) if extra_text != "" else "")
-	row_box.accessibility_name = str(meta.get("a11y_label", str(meta.label))) + ((" " + extra_text) if extra_text != "" else "")
+	row_box.accessibility_name = (
+		str(meta.get("a11y_label", str(meta.label))) + ((" " + extra_text) if extra_text != "" else "")
+	)
 	if show_word:
-		_W.lbl(row_box, word_txt, 14, Color("#2B2118"), false, &"", "ElementWord").mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_W.lbl(row_box, word_txt, 14, Color("#2B2118"), false, &"", "ElementWord").mouse_filter = (
+			Control.MOUSE_FILTER_IGNORE
+		)
 	return row_box
 
 
@@ -707,8 +830,8 @@ static func element_icon_texture(elem_id: String, colourblind: bool = false) -> 
 	mask.resize(SZ * SZ)
 	for y in SZ:
 		for x in SZ:
-			var fx: float = (float(x) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)   # -1..1
-			var fy: float = (float(y) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)   # -1..1
+			var fx: float = (float(x) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)  # -1..1
+			var fy: float = (float(y) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)  # -1..1
 			if _point_in_element_shape(shape, fx, fy):
 				mask[y * SZ + x] = 1
 	# Pass 1: hue rim/halo (1–2 px around core) strictly inside #0B0D10 backing (Art Bible §7.5: hue for glow/rim, near-white core)
@@ -748,28 +871,32 @@ static func element_icon_texture(elem_id: String, colourblind: bool = false) -> 
 
 static func _point_in_element_shape(shape: String, x: float, y: float) -> bool:
 	match shape:
-		"ingot":   # Kim (Metal): trapezoidal ingot / forged bar
+		"ingot":  # Kim (Metal): trapezoidal ingot / forged bar
 			return y >= -0.35 and y <= 0.45 and absf(x) <= 0.42 + (y + 0.35) * 0.30
-		"leaf":    # Mộc (Wood): pointed upright leaf with stem
+		"leaf":  # Mộc (Wood): pointed upright leaf with stem
 			var leaf_w: float = 0.56 * sin(clampf((y + 0.72) / 1.18, 0.0, 1.0) * PI)
 			var in_blade: bool = y >= -0.72 and y <= 0.46 and absf(x) <= leaf_w
 			var in_stem: bool = y > 0.40 and y <= 0.74 and absf(x) <= 0.11
 			return in_blade or in_stem
-		"drop":    # Thủy (Water): teardrop
+		"drop":  # Thủy (Water): teardrop
 			var r_bot: float = Vector2(x, y - 0.22).length()
 			var in_base: bool = r_bot <= 0.46
 			var in_tip: bool = y >= -0.72 and y <= 0.22 and absf(x) <= ((y + 0.72) / 0.94) * 0.44
 			return in_base or in_tip
-		"flame":   # Hỏa (Fire): leaping twin-lick flame
-			var in_body: bool = y >= -0.74 and y <= 0.62 and absf(x + 0.10 * sin(y * 4.2)) <= (0.52 * sin(clampf((y + 0.74) / 1.36, 0.0, 1.0) * PI))
+		"flame":  # Hỏa (Fire): leaping twin-lick flame
+			var in_body: bool = (
+				y >= -0.74
+				and y <= 0.62
+				and absf(x + 0.10 * sin(y * 4.2)) <= (0.52 * sin(clampf((y + 0.74) / 1.36, 0.0, 1.0) * PI))
+			)
 			var inner_hollow: bool = y >= 0.15 and y <= 0.50 and absf(x) <= 0.12
 			return in_body and not inner_hollow
-		"mountain":   # Thổ (Earth): 3-peak stepped mountain ridge
+		"mountain":  # Thổ (Earth): 3-peak stepped mountain ridge
 			var p_mid: bool = y >= -0.62 and y <= 0.58 and absf(x) <= (y + 0.62) * 0.58
 			var p_left: bool = y >= -0.18 and y <= 0.58 and absf(x + 0.46) <= (y + 0.18) * 0.52
 			var p_right: bool = y >= -0.10 and y <= 0.58 and absf(x - 0.46) <= (y + 0.10) * 0.52
 			return p_mid or p_left or p_right
-		"crystal":    # Băng (Ice): 6-point frost star / crystal
+		"crystal":  # Băng (Ice): 6-point frost star / crystal
 			var r: float = Vector2(x, y).length()
 			if r > 0.76:
 				return false
@@ -777,26 +904,29 @@ static func _point_in_element_shape(shape: String, x: float, y: float) -> bool:
 			var b: float = absf(0.5 * x + 0.866 * y) <= 0.13 and r <= 0.72
 			var c: float = absf(0.5 * x - 0.866 * y) <= 0.13 and r <= 0.72
 			return a or b or c
-		"bolt":       # Lôi (Lightning): sharp zig-zag lightning bolt
+		"bolt":  # Lôi (Lightning): sharp zig-zag lightning bolt
 			var top_seg: bool = y >= -0.74 and y <= 0.04 and absf(x - (-0.12 - (y + 0.74) * 0.42)) <= 0.22
 			var mid_bar: bool = y >= -0.10 and y <= 0.12 and x >= -0.44 and x <= 0.40
 			var bot_seg: bool = y >= 0.02 and y <= 0.76 and absf(x - (0.30 - (y - 0.02) * 0.62)) <= 0.20
 			return top_seg or mid_bar or bot_seg
-		"curls":      # Phong (Wind): 3 flowing wind streams
+		"curls":  # Phong (Wind): 3 flowing wind streams
 			var s1: bool = absf(y + 0.42 - 0.12 * sin(x * 4.5)) <= 0.11 and x >= -0.68 and x <= 0.58
 			var s2: bool = absf(y - 0.0 - 0.12 * sin(x * 4.5 + 0.8)) <= 0.11 and x >= -0.56 and x <= 0.70
 			var s3: bool = absf(y - 0.42 - 0.12 * sin(x * 4.5 + 1.6)) <= 0.11 and x >= -0.68 and x <= 0.48
 			return s1 or s2 or s3
-		"sun":        # Quang (Light): radiant sun disc + 4 cardinal rays
+		"sun":  # Quang (Light): radiant sun disc + 4 cardinal rays
 			var r: float = Vector2(x, y).length()
 			var disc: bool = r <= 0.36
-			var rays: bool = (absf(x) <= 0.11 and absf(y) <= 0.76 and r >= 0.46) or (absf(y) <= 0.11 and absf(x) <= 0.76 and r >= 0.46)
+			var rays: bool = (
+				(absf(x) <= 0.11 and absf(y) <= 0.76 and r >= 0.46)
+				or (absf(y) <= 0.11 and absf(x) <= 0.76 and r >= 0.46)
+			)
 			return disc or rays
-		"crescent":   # Ám (Darkness): crescent moon
+		"crescent":  # Ám (Darkness): crescent moon
 			var outer_d: float = Vector2(x + 0.08, y).length()
 			var cut_d: float = Vector2(x - 0.24, y + 0.06).length()
 			return outer_d <= 0.66 and cut_d >= 0.50
-		"spiral":     # Hỗn Độn (Chaos): vortex / yin-yang spiral ring
+		"spiral":  # Hỗn Độn (Chaos): vortex / yin-yang spiral ring
 			var r: float = Vector2(x, y).length()
 			var ang: float = atan2(y, x)
 			var spiral_r: float = fposmod(r * 2.8 - ang / (2.0 * PI), 1.0)

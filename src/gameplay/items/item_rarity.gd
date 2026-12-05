@@ -12,20 +12,29 @@ extends RefCounted
 ## Items under these owners must never be swept by [method decay_lost] (market.md Rules 9-10, AC-MK-13e).
 const PROTECTED_OWNER_PREFIXES: Array[String] = ["claim:", "showcase:", "vault:", "auction:", "market:"]
 
+
 ## An item's rarity: its kind's rank plus the kind's offset, clamped to 1..rarity_max.
 static func of(gd: GameData, item: Dictionary) -> int:
 	var cfg: Dictionary = gd.file("items_rarity")
 	var kind: String = str(item.get("kind", ""))
 	var rank: int = 1
 	match kind:
-		"herb": rank = int(gd.herb(str(item.get("template", ""))).get("rarity", item.get("rarity", 1)))
-		"material": rank = int(gd.material(str(item.get("template", ""))).get("rarity", 1))
-		"artifact": rank = int(item.get("grade", 0))
-		"cong_phap", "insect_brood": rank = int(item.get("tier", 0))
-		"artifact_blueprint": rank = int(item.get("grade", 1))
-		"diagram_manual": rank = int(item.get("grade", 0)) + 1
-		"storage", "beast_egg": rank = int(item.get("rarity", 1))
-		"treasure": rank = int(_treasure(gd, str(item.get("template", ""))).get("rarity", 4))
+		"herb":
+			rank = int(gd.herb(str(item.get("template", ""))).get("rarity", item.get("rarity", 1)))
+		"material":
+			rank = int(gd.material(str(item.get("template", ""))).get("rarity", 1))
+		"artifact":
+			rank = int(item.get("grade", 0))
+		"cong_phap", "insect_brood":
+			rank = int(item.get("tier", 0))
+		"artifact_blueprint":
+			rank = int(item.get("grade", 1))
+		"diagram_manual":
+			rank = int(item.get("grade", 0)) + 1
+		"storage", "beast_egg":
+			rank = int(item.get("rarity", 1))
+		"treasure":
+			rank = int(_treasure(gd, str(item.get("template", ""))).get("rarity", 4))
 		"pill":
 			var price: float = float(gd.recipe(str(item.get("template", ""))).get("price", 1))
 			for edge in cfg.pill_band_edges:
@@ -40,7 +49,11 @@ static func of(gd: GameData, item: Dictionary) -> int:
 				rank = clampi(int(item.get("tier", 0)), 0, max_r)
 			else:
 				var td: Dictionary = _talisman(gd, str(item.get("template", "")))
-				rank = clampi(int(td.fixed_tier), 0, max_r) if (str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null) else clampi(int(td.get("material_rarity", 1)) - 1, 0, max_r)
+				rank = (
+					clampi(int(td.fixed_tier), 0, max_r)
+					if (str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null)
+					else clampi(int(td.get("material_rarity", 1)) - 1, 0, max_r)
+				)
 		"talisman_pattern":
 			var max_r_pat: int = _max_realm(gd)
 			var pat_r: int = int(item.get("rarity", 2))
@@ -50,6 +63,7 @@ static func of(gd: GameData, item: Dictionary) -> int:
 			return clampi(pat_r + int(cfg.kind_offset.get(kind, 0)), 2, int(cfg.rarity_max))
 	return clampi(rank + int(cfg.kind_offset.get(kind, 0)), 1, int(cfg.rarity_max))
 
+
 ## True when [param owner_id] uses a non-decaying custody prefix (`claim:`, `showcase:`, `vault:`, `auction:`, `market:`).
 static func is_protected_owner(owner_id: String) -> bool:
 	for pref in PROTECTED_OWNER_PREFIXES:
@@ -57,13 +71,21 @@ static func is_protected_owner(owner_id: String) -> bool:
 			return true
 	return false
 
+
 ## Whether a Lost item may decay at all: bare place owner (never claim/showcase/vault/auction/market custody),
 ## not named, bound or reserved, and under `lost_decay_rarity_max`.
 static func can_decay(gd: GameData, item: Dictionary) -> bool:
 	var owner_id: String = str(item.get("owner_id", ""))
-	if is_protected_owner(owner_id) or owner_id.contains(":") or str(item.get("named", "")) != "" or bool(item.get("bound", false)) or bool(item.get("reserved", false)):
+	if (
+		is_protected_owner(owner_id)
+		or owner_id.contains(":")
+		or str(item.get("named", "")) != ""
+		or bool(item.get("bound", false))
+		or bool(item.get("reserved", false))
+	):
 		return false
 	return of(gd, item) < int(gd.file("items_rarity").lost_decay_rarity_max)
+
 
 ## Removes every ordinary item Lost at a bare `<place_id>` for `lost_decay_years` or more by [param year].
 ## Returns the removed records. Items owned by prefixed custody owners (`claim:`, `showcase:`, `vault:`,
@@ -85,6 +107,7 @@ static func decay_lost(gd: GameData, db: WorldDB, year: int) -> Array:
 		db.remove("items", str(item.id))
 	return gone
 
+
 static func _max_realm(gd: GameData) -> int:
 	if gd != null and gd.registry != null and gd.registry.has_file("cultivation_realms"):
 		var n: int = gd.realms().size()
@@ -92,11 +115,14 @@ static func _max_realm(gd: GameData) -> int:
 			return n - 1
 	return 4
 
+
 static func _talisman(gd: GameData, talisman_id: String) -> Dictionary:
 	return _find_in(gd.file("crafting_talismans").get("talismans", []), talisman_id)
 
+
 static func _treasure(gd: GameData, treasure_id: String) -> Dictionary:
 	return _find_in(gd.file("items_treasures").get("treasures", []), treasure_id)
+
 
 static func _find_in(arr: Array, target_id: String) -> Dictionary:
 	for t in arr:

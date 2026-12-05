@@ -28,18 +28,51 @@ const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
 const _ALERT_ICON_BY_KIND := {
-	"modal": "alert_event", "lifespan": "hourglass", "health": "heart", "toxicity": "pill_tox",
-	"heart_demon": "heart_demon", "breakthrough": "breakthrough", "field": "herb_plot", "alchemy": "cauldron",
-	"abode": "abode", "market_auction": "auction_gavel", "claim_box": "claim_box", "companion": "beast_paw",
-	"formation": "formation", "dao_do": "dao_do", "dao": "dao", "tribulation": "tribulation",
-	"sect": "sect", "quest": "quest", "gear": "artifact", "combat": "combat_shield", "money": "spirit_stone",
+	"modal": "alert_event",
+	"lifespan": "hourglass",
+	"health": "heart",
+	"toxicity": "pill_tox",
+	"heart_demon": "heart_demon",
+	"breakthrough": "breakthrough",
+	"field": "herb_plot",
+	"alchemy": "cauldron",
+	"abode": "abode",
+	"market_auction": "auction_gavel",
+	"claim_box": "claim_box",
+	"companion": "beast_paw",
+	"formation": "formation",
+	"dao_do": "dao_do",
+	"dao": "dao",
+	"tribulation": "tribulation",
+	"sect": "sect",
+	"quest": "quest",
+	"gear": "artifact",
+	"combat": "combat_shield",
+	"money": "spirit_stone",
 }
 const _ALERT_WINDOW_BY_KIND := {
-	"modal": "event", "lifespan": "character", "health": "character", "toxicity": "character",
-	"heart_demon": "character", "breakthrough": "character", "combat": "character", "technique": "character",
-	"field": "field", "alchemy": "alchemy", "abode": "abode", "market_auction": "market", "claim_box": "market",
-	"companion": "beasts", "formation": "formations", "dao_do": "dao_do", "dao": "dao",
-	"tribulation": "tribulation", "sect": "sect", "quest": "quests", "gear": "inventory", "money": "quests",
+	"modal": "event",
+	"lifespan": "character",
+	"health": "character",
+	"toxicity": "character",
+	"heart_demon": "character",
+	"breakthrough": "character",
+	"combat": "character",
+	"technique": "character",
+	"field": "field",
+	"alchemy": "alchemy",
+	"abode": "abode",
+	"market_auction": "market",
+	"claim_box": "market",
+	"companion": "beasts",
+	"formation": "formations",
+	"dao_do": "dao_do",
+	"dao": "dao",
+	"tribulation": "tribulation",
+	"sect": "sect",
+	"quest": "quests",
+	"gear": "inventory",
+	"money": "quests",
 }
 
 ## Canonical 8 Q3b contextual onboarding hints (guidance-layer.md Rule 10, Formula F7, AC-GL-24).
@@ -50,7 +83,9 @@ const ONBOARDING_HINTS := _Focus.ONBOARDING_HINTS
 static func z1a_slot_cap(w_z1a: float, compact: bool, hud_cfg: Dictionary = {}) -> int:
 	if w_z1a <= 0.0:
 		return 0
-	var max_eff: int = int(hud_cfg.get("alerts_shown_max_compact", 4)) if compact else int(hud_cfg.get("alerts_shown_max", 8))
+	var max_eff: int = (
+		int(hud_cfg.get("alerts_shown_max_compact", 4)) if compact else int(hud_cfg.get("alerts_shown_max", 8))
+	)
 	var icon_w: float = maxf(1.0, float(hud_cfg.get("alert_icon_w", 40.0)))
 	var gap: float = maxf(0.0, float(hud_cfg.get("alert_row_gap", 6.0)))
 	return maxi(0, mini(max_eff, int(floor((w_z1a + gap) / (icon_w + gap)))))
@@ -74,10 +109,18 @@ static func fold_z1a_alerts(sorted_alerts: Array, slot_cap: int) -> Dictionary:
 	var shown_n: int = n_cnt if n_cnt <= rem else maxi(0, rem - 1)
 	var n_nb: int = n_cnt - shown_n
 	return {
-		"slot_cap": cap, "shown_B": shown_b, "N_b": n_b, "rem": rem, "shown_N": shown_n, "N_nb": n_nb,
-		"shown_blocking": blocking.slice(0, shown_b), "shown_non_blocking": non_blocking.slice(0, shown_n),
-		"overflow_blocking": blocking.slice(shown_b), "overflow_non_blocking": non_blocking.slice(shown_n),
-		"blocking_chip": ("+%d !" % n_b) if n_b > 0 else "", "non_blocking_chip": ("+%d" % n_nb) if n_nb > 0 else "",
+		"slot_cap": cap,
+		"shown_B": shown_b,
+		"N_b": n_b,
+		"rem": rem,
+		"shown_N": shown_n,
+		"N_nb": n_nb,
+		"shown_blocking": blocking.slice(0, shown_b),
+		"shown_non_blocking": non_blocking.slice(0, shown_n),
+		"overflow_blocking": blocking.slice(shown_b),
+		"overflow_non_blocking": non_blocking.slice(shown_n),
+		"blocking_chip": ("+%d !" % n_b) if n_b > 0 else "",
+		"non_blocking_chip": ("+%d" % n_nb) if n_nb > 0 else "",
 	}
 
 
@@ -110,7 +153,10 @@ static func lifespan_severity(age: float, lifespan_cap: float, cfg: Dictionary =
 		return "urgent"
 	var left: float = maxf(0.0, lifespan_cap - age)
 	var share: float = left / maxf(1.0, lifespan_cap)
-	if share <= float(cfg.get("lifespan_urgent_share", 0.03)) + 1e-9 or left <= float(cfg.get("lifespan_urgent_years", 5.0)) + 1e-9:
+	if (
+		share <= float(cfg.get("lifespan_urgent_share", 0.03)) + 1e-9
+		or left <= float(cfg.get("lifespan_urgent_years", 5.0)) + 1e-9
+	):
 		return "urgent"
 	if share <= float(cfg.get("lifespan_warn_share", 0.10)) + 1e-9:
 		return "warn"
@@ -133,11 +179,31 @@ static func alerts(s: GameSession) -> Array:
 	if s == null or s.player == null:
 		return out
 	var c: Character = s.player
-	if s.life_over or s.playthrough_status == KarmicRules.STATUS_SUCCESSION or s.playthrough_status == KarmicRules.STATUS_ENDED or not c.alive:
+	if (
+		s.life_over
+		or s.playthrough_status == KarmicRules.STATUS_SUCCESSION
+		or s.playthrough_status == KarmicRules.STATUS_ENDED
+		or not c.alive
+	):
 		if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
-			out.append(_g("succession", "urgent", "This life has ended. Choose an heir, rebirth, or end the playthrough.", "succession", "Inspect succession", "blocking", false, {
-				"icon_key": "succession", "target_window": "succession",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"succession",
+						"urgent",
+						"This life has ended. Choose an heir, rebirth, or end the playthrough.",
+						"succession",
+						"Inspect succession",
+						"blocking",
+						false,
+						{
+							"icon_key": "succession",
+							"target_window": "succession",
+						}
+					)
+				)
+			)
 		return out
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
@@ -147,60 +213,214 @@ static func alerts(s: GameSession) -> Array:
 	# 1. pending_perk_offer -> 2. pending_way_glimpse -> 3. pending_event -> 4. pending_mercy
 	if not s.pending_perk_offer.is_empty():
 		var first_perk: String = str(s.pending_perk_offer[0])
-		out.append(_g("perk_pick", "urgent", "A Destiny Perk (Thiên mệnh) offer is waiting for your choice.", "commit_perk %s" % first_perk, "Choose your Destiny Perk", "blocking", false, {
-			"params": {"first_perk": first_perk, "count": s.pending_perk_offer.size()}, "icon_key": "perk", "target_window": "character", "target_subject": first_perk,
-		}))
+		(
+			out
+			. append(
+				_g(
+					"perk_pick",
+					"urgent",
+					"A Destiny Perk (Thiên mệnh) offer is waiting for your choice.",
+					"commit_perk %s" % first_perk,
+					"Choose your Destiny Perk",
+					"blocking",
+					false,
+					{
+						"params": {"first_perk": first_perk, "count": s.pending_perk_offer.size()},
+						"icon_key": "perk",
+						"target_window": "character",
+						"target_subject": first_perk,
+					}
+				)
+			)
+		)
 	if s.has_pending_way_glimpse():
 		var offer_arr: Array = Array(s.pending_way_glimpse.get("offer", []))
 		var first_way: String = str(offer_arr[0]) if not offer_arr.is_empty() else ""
-		out.append(_g("way_glimpse", "urgent", "A Way Glimpse (Ngộ Đạo) offer is waiting for your choice.", "way_pick %s" % first_way, "Choose your Way", "blocking", false, {
-			"params": {"first_way": first_way, "count": offer_arr.size(), "realm": int(s.pending_way_glimpse.get("realm", c.realm_index))}, "icon_key": "dao", "target_window": "dao_do", "target_subject": first_way,
-		}))
+		(
+			out
+			. append(
+				_g(
+					"way_glimpse",
+					"urgent",
+					"A Way Glimpse (Ngộ Đạo) offer is waiting for your choice.",
+					"way_pick %s" % first_way,
+					"Choose your Way",
+					"blocking",
+					false,
+					{
+						"params":
+						{
+							"first_way": first_way,
+							"count": offer_arr.size(),
+							"realm": int(s.pending_way_glimpse.get("realm", c.realm_index))
+						},
+						"icon_key": "dao",
+						"target_window": "dao_do",
+						"target_subject": first_way,
+					}
+				)
+			)
+		)
 	if s.has_pending_event():
 		var ev_title: String = str(s.pending_event.get("title", "event"))
-		out.append(_g("event", "urgent", "An event is waiting: %s" % ev_title, "event", "Answer the event", "blocking", false, {
-			"params": {"title": ev_title}, "target_subject": str(s.pending_event.get("id", "")),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"event",
+					"urgent",
+					"An event is waiting: %s" % ev_title,
+					"event",
+					"Answer the event",
+					"blocking",
+					false,
+					{
+						"params": {"title": ev_title},
+						"target_subject": str(s.pending_event.get("id", "")),
+					}
+				)
+			)
+		)
 	if s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
-		var m_name: String = str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
-		out.append(_g("mercy", "urgent", "Decide the fate of %s (spare or kill)." % m_name, "mercy spare", "Decide fate of %s" % m_name, "blocking", false, {
-			"params": {"target_id": m_tid, "target_name": m_name}, "icon_key": "mercy", "target_subject": m_tid,
-		}))
+		var m_name: String = (
+			str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		)
+		(
+			out
+			. append(
+				_g(
+					"mercy",
+					"urgent",
+					"Decide the fate of %s (spare or kill)." % m_name,
+					"mercy spare",
+					"Decide fate of %s" % m_name,
+					"blocking",
+					false,
+					{
+						"params": {"target_id": m_tid, "target_name": m_name},
+						"icon_key": "mercy",
+						"target_subject": m_tid,
+					}
+				)
+			)
+		)
 	# Non-blocking pending_tribulation_reward (Rule 11.5): opportunity / goal without suppressing normal actions.
 	if not s.pending_tribulation_reward.is_empty():
-		out.append(_g("tribulation_reward", "goal", "Heavenly Tribulation survival reward awaits: claim your reward.", "tribulation reward", "Claim Heavenly Tribulation reward", "opportunity", true, {
-			"target_subject": str(s.pending_tribulation_reward.get("step_id", "")),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"tribulation_reward",
+					"goal",
+					"Heavenly Tribulation survival reward awaits: claim your reward.",
+					"tribulation reward",
+					"Claim Heavenly Tribulation reward",
+					"opportunity",
+					true,
+					{
+						"target_subject": str(s.pending_tribulation_reward.get("step_id", "")),
+					}
+				)
+			)
+		)
 
 	var life: float = CultivationRules.lifespan(c, gd, sh).total
 	var left: float = maxf(0.0, life - c.age)
 	var bottleneck: bool = CultivationRules.at_bottleneck(c, gd)
 	var life_sev: String = lifespan_severity(c.age, life, cfg)
 	if life_sev != "none":
-		out.append(_g("lifespan", life_sev, "Thọ nguyên: %.1f years left (dies at %d). Only a breakthrough or a life-extending pill adds years." % [left, int(life)], "breakthrough" if bottleneck else "", "", "warning", life_sev != "urgent", {
-			"params": {"left_y": left, "cap_y": int(life), "severity": life_sev},
-		}))
+		(
+			out
+			. append(
+				_g(
+					"lifespan",
+					life_sev,
+					(
+						"Thọ nguyên: %.1f years left (dies at %d). Only a breakthrough or a life-extending pill adds years."
+						% [left, int(life)]
+					),
+					"breakthrough" if bottleneck else "",
+					"",
+					"warning",
+					life_sev != "urgent",
+					{
+						"params": {"left_y": left, "cap_y": int(life), "severity": life_sev},
+					}
+				)
+			)
+		)
 	if c.vitality * 100.0 < float(cfg.khi_huyet_warning_pct):
 		var kh_pct: int = int(c.vitality * 100.0)
-		out.append(_g("khi_huyet", "warn", "Khí huyết %d%%: you are wounded and weaker in fights. Rest (cultivate) before exploring." % kh_pct, "cul %d" % int(cfg.menu.cultivate_seasons), "Rest and cultivate a year", "warning", true, {"params": {"pct": kh_pct}}))
+		out.append(
+			_g(
+				"khi_huyet",
+				"warn",
+				"Khí huyết %d%%: you are wounded and weaker in fights. Rest (cultivate) before exploring." % kh_pct,
+				"cul %d" % int(cfg.menu.cultivate_seasons),
+				"Rest and cultivate a year",
+				"warning",
+				true,
+				{"params": {"pct": kh_pct}}
+			)
+		)
 	# Character Stats (#7, AC-CS-50): honor dan_doc_no_penalty & true toxicity_effect_divisor (never raw int(c.dan_doc)).
 	if c.dan_doc >= float(cfg.dan_doc_warning) and not sh.has_flag("dan_doc_no_penalty"):
 		var tox_div: float = maxf(1.0, float(gd.session().pill.get("toxicity_effect_divisor", 100.0)))
 		var cut_pct: int = roundi(clampf(c.dan_doc / tox_div * 100.0, 0.0, 100.0))
-		out.append(_g("dan_doc", "warn", "Đan độc %.0f: pills work %d%% worse until it fades." % [c.dan_doc, cut_pct], "", "", "warning", true, {"params": {"dan_doc": c.dan_doc, "cut_pct": cut_pct}}))
+		out.append(
+			_g(
+				"dan_doc",
+				"warn",
+				"Đan độc %.0f: pills work %d%% worse until it fades." % [c.dan_doc, cut_pct],
+				"",
+				"",
+				"warning",
+				true,
+				{"params": {"dan_doc": c.dan_doc, "cut_pct": cut_pct}}
+			)
+		)
 	if c.tam_ma >= float(cfg.tam_ma_warning):
 		var bl_pct: float = CultivationRules.backlash_chance(c, gd, sh).total
-		out.append(_g("tam_ma", "warn", "Tâm ma %.0f: a breakthrough now risks tẩu hỏa nhập ma (%.0f%%)." % [c.tam_ma, bl_pct], "", "", "warning", true, {"params": {"tam_ma": c.tam_ma, "backlash_pct": bl_pct}}))
+		out.append(
+			_g(
+				"tam_ma",
+				"warn",
+				"Tâm ma %.0f: a breakthrough now risks tẩu hỏa nhập ma (%.0f%%)." % [c.tam_ma, bl_pct],
+				"",
+				"",
+				"warning",
+				true,
+				{"params": {"tam_ma": c.tam_ma, "backlash_pct": bl_pct}}
+			)
+		)
 	# Character Stats (#7, AC-CS-50): pre-Nascent Soul heart demon warning iff projected > 20.0.
 	var ns_idx: int = gd.realm_index("nguyen_anh")
 	if c.realm_index == ((ns_idx - 1) if ns_idx > 0 else 2):
 		var fail_gain: float = float(gd.breakthrough_rules().get("failure_tam_ma_gain", 15.0))
 		var projected_tm: float = c.tam_ma + fail_gain * CharacterRules.resist_factor(gd, sh.total("tam_ma_resist_pct"))
 		if projected_tm > 20.0 + 1e-9:
-			out.append(_g("pre_ns_tam_ma", "warn", "Pre-Nascent Soul heart demon risk: a failed breakthrough raises tâm ma to %.1f (> 20.0)." % projected_tm, "", "", "warning", true, {
-				"params": {"tam_ma": c.tam_ma, "projected_tam_ma": projected_tm, "threshold": 20.0}, "target_subject": "tam_ma",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"pre_ns_tam_ma",
+						"warn",
+						(
+							"Pre-Nascent Soul heart demon risk: a failed breakthrough raises tâm ma to %.1f (> 20.0)."
+							% projected_tm
+						),
+						"",
+						"",
+						"warning",
+						true,
+						{
+							"params": {"tam_ma": c.tam_ma, "projected_tam_ma": projected_tm, "threshold": 20.0},
+							"target_subject": "tam_ma",
+						}
+					)
+				)
+			)
 
 	out.append_array(_breakthrough_goals(s, c, gd, sh, bottleneck, rem_esc))
 	out.append_array(_tribulation_goals(s, c, gd, sh))
@@ -213,42 +433,102 @@ static func alerts(s: GameSession) -> Array:
 	out.append_array(_sect_goals(s, c))
 	out.append_array(_quest_goals(s, c, rem_esc))
 	if c.tree_points > 0:
-		out.append(_g("tree", "goal", "%d Đạo Đồ point(s) to spend." % c.tree_points, "tree", "Spend %d Đạo Đồ point(s)" % c.tree_points, "opportunity", true, {"params": {"points": c.tree_points}}))
+		out.append(
+			_g(
+				"tree",
+				"goal",
+				"%d Đạo Đồ point(s) to spend." % c.tree_points,
+				"tree",
+				"Spend %d Đạo Đồ point(s)" % c.tree_points,
+				"opportunity",
+				true,
+				{"params": {"points": c.tree_points}}
+			)
+		)
 	out.append_array(_field_goals(s, c, gd, sh))
 	out.append_array(_craft_goals(s, c, gd, sh))
 	out.append_array(_gear_goals(s, c, gd, sh))
 	out.append_array(_formation_preset_goals(s, c, gd, sh))
 	for it in s.db.items_of(c.id):
 		if it.kind == "treasure":
-			out.append(_g("treasure_" + str(it.id), "goal", "You hold %s. Using it changes your linh căn for good." % it.name, "use %s" % it.id, "Use %s" % it.name, "opportunity", true, {
-				"title_key": "alert.treasure.title", "body_key": "alert.treasure.body",
-				"params": {"item_id": str(it.id), "item_name": str(it.name)}, "target_subject": str(it.id),
-			}))
+			(
+				out
+				. append(
+					_g(
+						"treasure_" + str(it.id),
+						"goal",
+						"You hold %s. Using it changes your linh căn for good." % it.name,
+						"use %s" % it.id,
+						"Use %s" % it.name,
+						"opportunity",
+						true,
+						{
+							"title_key": "alert.treasure.title",
+							"body_key": "alert.treasure.body",
+							"params": {"item_id": str(it.id), "item_name": str(it.name)},
+							"target_subject": str(it.id),
+						}
+					)
+				)
+			)
 	out.append_array(_investment_goals(s, c, gd, sh))
 	if c.linh_thach < int(cfg.low_linh_thach):
 		if can_work_here(s):
-			out.append(_g("money", "tip", "Only %d linh thạch. Missions and bounties pay." % c.linh_thach, "mission", "Earn linh thạch (mission / bounty)", "opportunity", true, {"params": {"linh_thach": c.linh_thach}}))
+			out.append(
+				_g(
+					"money",
+					"tip",
+					"Only %d linh thạch. Missions and bounties pay." % c.linh_thach,
+					"mission",
+					"Earn linh thạch (mission / bounty)",
+					"opportunity",
+					true,
+					{"params": {"linh_thach": c.linh_thach}}
+				)
+			)
 		else:
 			var work: String = nearest_work_place(s)
 			var hop: String = next_hop(s, c.location_id, work)
 			var wname: String = str(s.db.get_record("places", work).get("name", work))
-			out.append(_g("money", "tip", "Only %d linh thạch, and no work here. %s has bounties." % [c.linh_thach, wname] if work != "" else "Only %d linh thạch; no bounties anywhere near." % c.linh_thach,
-				("go %s" % hop) if hop != "" else "", "Travel toward %s for bounty work" % wname, "opportunity", true, {
-					"body_key": "alert.money.away_body", "params": {"linh_thach": c.linh_thach, "place_id": work, "place_name": wname}, "target_window": "", "target_subject": work,
-				}))
+			(
+				out
+				. append(
+					_g(
+						"money",
+						"tip",
+						(
+							"Only %d linh thạch, and no work here. %s has bounties." % [c.linh_thach, wname]
+							if work != ""
+							else "Only %d linh thạch; no bounties anywhere near." % c.linh_thach
+						),
+						("go %s" % hop) if hop != "" else "",
+						"Travel toward %s for bounty work" % wname,
+						"opportunity",
+						true,
+						{
+							"body_key": "alert.money.away_body",
+							"params": {"linh_thach": c.linh_thach, "place_id": work, "place_name": wname},
+							"target_window": "",
+							"target_subject": work,
+						}
+					)
+				)
+			)
 
 	# Formula F1 exact deterministic sort: (G(group), S(severity), reg_index).
 	var indexed: Array = []
 	for i in out.size():
 		indexed.append([out[i], i])
-	indexed.sort_custom(func(a, b):
-		var ga: int = int(GROUP_ORDER.get(str(a[0].get("group", "opportunity")), 2))
-		var gb: int = int(GROUP_ORDER.get(str(b[0].get("group", "opportunity")), 2))
-		if ga != gb:
-			return ga < gb
-		var sa: int = int(SEVERITY_ORDER.get(str(a[0].get("severity", "tip")), 3))
-		var sb: int = int(SEVERITY_ORDER.get(str(b[0].get("severity", "tip")), 3))
-		return sa < sb if sa != sb else int(a[1]) < int(b[1]))
+	indexed.sort_custom(
+		func(a, b):
+			var ga: int = int(GROUP_ORDER.get(str(a[0].get("group", "opportunity")), 2))
+			var gb: int = int(GROUP_ORDER.get(str(b[0].get("group", "opportunity")), 2))
+			if ga != gb:
+				return ga < gb
+			var sa: int = int(SEVERITY_ORDER.get(str(a[0].get("severity", "tip")), 3))
+			var sb: int = int(SEVERITY_ORDER.get(str(b[0].get("severity", "tip")), 3))
+			return sa < sb if sa != sb else int(a[1]) < int(b[1])
+	)
 	return indexed.map(func(x): return x[0])
 
 
@@ -274,7 +554,11 @@ static func companion_seasonal_upkeep(s: GameSession) -> Dictionary:
 			continue
 		var col: Dictionary = raw_col as Dictionary
 		var mode: String = str(col.get("mode", "maintain"))
-		if mode == "dormant" or bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)):
+		if (
+			mode == "dormant"
+			or bool(col.get("hatched_this_season", false))
+			or bool(col.get("evolved_this_season", false))
+		):
 			continue
 		if mode == "maintain":
 			c_total += maxi(0, ck.maintain_feed(c, col) - maxi(0, int(col.get("prepaid_feed_lt", 0))))
@@ -292,7 +576,9 @@ static func companion_seasonal_upkeep(s: GameSession) -> Dictionary:
 ## v2 Spirit Beasts & Spirit Insects alerts (#19, AC-GL-18; zero v1 feed_cost):
 ## emits `swarm_overload`, `beast_injured:<id>`, `beast_unfed:<id>`, `beast_advance:<id>`,
 ## `colony_evolve:<id>`, and `colony_<id>` unpaid shortfalls targeting `"beasts"`.
-static func _companion_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet, cfg: Dictionary, rem_esc: int = 2) -> Array:
+static func _companion_goals(
+	s: GameSession, c: Character, gd: GameData, sh: StatSheet, cfg: Dictionary, rem_esc: int = 2
+) -> Array:
 	var out: Array = []
 	if s.beasts != null:
 		var max_stage: int = int(s.beasts.config().get("max_stage", 3))
@@ -305,28 +591,105 @@ static func _companion_goals(s: GameSession, c: Character, gd: GameData, sh: Sta
 				bname = str(b.get("name", bid if bid != "" else "Linh thú"))
 			var inj: int = int(b.get("injured_seasons", 0))
 			if inj > 0:
-				out.append(_g("beast_injured:" + bid, "warn", "%s is injured (%d season(s) remaining) and cannot deploy." % [bname, inj], "beasts", "Check injured %s" % bname, "warning", true, {
-					"params": {"beast_id": bid, "name": bname, "seasons": inj},
-				}))
+				(
+					out
+					. append(
+						_g(
+							"beast_injured:" + bid,
+							"warn",
+							"%s is injured (%d season(s) remaining) and cannot deploy." % [bname, inj],
+							"beasts",
+							"Check injured %s" % bname,
+							"warning",
+							true,
+							{
+								"params": {"beast_id": bid, "name": bname, "seasons": inj},
+							}
+						)
+					)
+				)
 			var loy: int = int(b.get("loyalty", 0))
-			var loy_thresh: int = maxi(BeastKeeper.loyalty_min_for(gd, c.realm_index, b), loy_warn_default) if int(b.get("realm_index", 0)) > c.realm_index else loy_warn_default
+			var loy_thresh: int = (
+				maxi(BeastKeeper.loyalty_min_for(gd, c.realm_index, b), loy_warn_default)
+				if int(b.get("realm_index", 0)) > c.realm_index
+				else loy_warn_default
+			)
 			var bill: int = 0 if bool(b.get("hatched_this_season", false)) else s.beasts.beast_feed_season(c, b)
 			if loy < loy_thresh or (bill > 0 and c.linh_thach < bill) or int(b.get("unpaid_seasons", 0)) > 0:
-				out.append(_g("beast_unfed:" + bid, "warn", "%s is hungry or restless (loyalty %d); seasonal upkeep %d LT." % [bname, loy, bill], "beasts", "Tend %s" % bname, "warning", true, {
-					"params": {"beast_id": bid, "name": bname, "loyalty": loy, "threshold": loy_thresh, "feed_lt": bill}, "escalate_seasons": rem_esc,
-				}))
-			if int(b.get("stage", 0)) >= max_stage and int(b.get("realm_index", 0)) < s.beasts.max_allowed_realm_for(c, bid, b):
-				out.append(_g("beast_advance:" + bid, "goal", "%s is at peak stage and ready to advance to the next realm." % bname, "beasts", "Advance %s" % bname, "opportunity", true, {
-					"params": {"beast_id": bid, "name": bname, "target_realm": int(b.get("realm_index", 0)) + 1},
-				}))
+				(
+					out
+					. append(
+						_g(
+							"beast_unfed:" + bid,
+							"warn",
+							"%s is hungry or restless (loyalty %d); seasonal upkeep %d LT." % [bname, loy, bill],
+							"beasts",
+							"Tend %s" % bname,
+							"warning",
+							true,
+							{
+								"params":
+								{
+									"beast_id": bid,
+									"name": bname,
+									"loyalty": loy,
+									"threshold": loy_thresh,
+									"feed_lt": bill
+								},
+								"escalate_seasons": rem_esc,
+							}
+						)
+					)
+				)
+			if (
+				int(b.get("stage", 0)) >= max_stage
+				and int(b.get("realm_index", 0)) < s.beasts.max_allowed_realm_for(c, bid, b)
+			):
+				(
+					out
+					. append(
+						_g(
+							"beast_advance:" + bid,
+							"goal",
+							"%s is at peak stage and ready to advance to the next realm." % bname,
+							"beasts",
+							"Advance %s" % bname,
+							"opportunity",
+							true,
+							{
+								"params":
+								{"beast_id": bid, "name": bname, "target_realm": int(b.get("realm_index", 0)) + 1},
+							}
+						)
+					)
+				)
 	if s.colonies != null and not c.insect_colonies.is_empty():
 		var trim: Dictionary = s.colonies.evaluate_overload_trim(c, sh)
 		if bool(trim.get("overloaded", false)):
 			var load_v: float = float(trim.get("total_load", 0.0))
 			var bud_v: float = float(trim.get("budget", 0.0))
-			out.append(_g("swarm_overload", "warn", "Swarm control overloaded (load %.1f > budget %.1f): trim deployed insects or colonies will trim automatically." % [load_v, bud_v], "beasts", "Trim deployed swarm", "warning", true, {
-				"params": {"total_load": load_v, "budget": bud_v}, "target_subject": "swarm", "escalate_seasons": rem_esc,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"swarm_overload",
+						"warn",
+						(
+							"Swarm control overloaded (load %.1f > budget %.1f): trim deployed insects or colonies will trim automatically."
+							% [load_v, bud_v]
+						),
+						"beasts",
+						"Trim deployed swarm",
+						"warning",
+						true,
+						{
+							"params": {"total_load": load_v, "budget": bud_v},
+							"target_subject": "swarm",
+							"escalate_seasons": rem_esc,
+						}
+					)
+				)
+			)
 		var min_counts: Array = Array(s.colonies.config().get("evolve_min_count", [100, 250, 600, 1500]))
 		var max_realm: int = maxi(0, gd.realms().size() - 1)
 		for raw_col in c.insect_colonies:
@@ -345,28 +708,86 @@ static func _companion_goals(s: GameSession, c: Character, gd: GameData, sh: Sta
 				var min_c: int = int(min_counts[clampi(cur_t, 0, min_counts.size() - 1)])
 				var cnt: int = int(col.get("count", 0))
 				if cnt >= min_c:
-					out.append(_g("colony_evolve:" + cid, "goal", "%s has %d insects (>= %d) and is ready for Devouring Evolution." % [cname, cnt, min_c], "beasts", "Evolve %s" % cname, "opportunity", true, {
-						"params": {"colony_id": cid, "name": cname, "count": cnt, "min_count": min_c, "target_tier": cur_t + 1},
-					}))
+					(
+						out
+						. append(
+							_g(
+								"colony_evolve:" + cid,
+								"goal",
+								"%s has %d insects (>= %d) and is ready for Devouring Evolution." % [cname, cnt, min_c],
+								"beasts",
+								"Evolve %s" % cname,
+								"opportunity",
+								true,
+								{
+									"params":
+									{
+										"colony_id": cid,
+										"name": cname,
+										"count": cnt,
+										"min_count": min_c,
+										"target_tier": cur_t + 1
+									},
+								}
+							)
+						)
+					)
 			if bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)):
 				continue
 			var prepaid: int = maxi(0, int(col.get("prepaid_feed_lt", 0)))
 			if mode == "maintain":
 				var due: int = maxi(0, s.colonies.maintain_feed(c, col) - prepaid)
 				if c.linh_thach < due:
-					out.append(_g("colony_" + cid, "warn", "%s needs %d LT this season to maintain or risks Hunger Shock." % [cname, due], "beasts", "Check your companions", "warning", true, {
-						"title_key": "alert.colony_unfed.title", "body_key": "alert.colony_unfed.body",
-						"params": {"colony_id": cid, "name": cname, "due_lt": due}, "target_subject": cid, "escalate_seasons": rem_esc,
-					}))
+					(
+						out
+						. append(
+							_g(
+								"colony_" + cid,
+								"warn",
+								"%s needs %d LT this season to maintain or risks Hunger Shock." % [cname, due],
+								"beasts",
+								"Check your companions",
+								"warning",
+								true,
+								{
+									"title_key": "alert.colony_unfed.title",
+									"body_key": "alert.colony_unfed.body",
+									"params": {"colony_id": cid, "name": cname, "due_lt": due},
+									"target_subject": cid,
+									"escalate_seasons": rem_esc,
+								}
+							)
+						)
+					)
 			else:
 				var plan: Dictionary = s.colonies.plan_auto_feed(c, col)
 				if not bool(plan.get("can_pay", false)):
 					var due_lt: int = int(plan.get("stone_due", 0))
 					var diet_v: int = int(plan.get("v_diet_season", 0))
-					out.append(_g("colony_" + cid, "warn", "%s lacks seasonal diet/stones (%d LT, %d diet value) and risks Hunger Shock." % [cname, due_lt, diet_v], "beasts", "Check your companions", "warning", true, {
-						"title_key": "alert.colony_unfed.title", "body_key": "alert.colony_unfed.body",
-						"params": {"colony_id": cid, "name": cname, "due_lt": due_lt, "diet_value": diet_v}, "target_subject": cid, "escalate_seasons": rem_esc,
-					}))
+					(
+						out
+						. append(
+							_g(
+								"colony_" + cid,
+								"warn",
+								(
+									"%s lacks seasonal diet/stones (%d LT, %d diet value) and risks Hunger Shock."
+									% [cname, due_lt, diet_v]
+								),
+								"beasts",
+								"Check your companions",
+								"warning",
+								true,
+								{
+									"title_key": "alert.colony_unfed.title",
+									"body_key": "alert.colony_unfed.body",
+									"params": {"colony_id": cid, "name": cname, "due_lt": due_lt, "diet_value": diet_v},
+									"target_subject": cid,
+									"escalate_seasons": rem_esc,
+								}
+							)
+						)
+					)
 	return out
 
 
@@ -399,16 +820,56 @@ static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: 
 			var watched: bool = bool(auc.get("watched", false)) or pid == c.location_id
 			if status == "open":
 				seen_auc_places[pid] = true
-				out.append(_g("auction_open:" + pid, "warn", "Auction open now at %s: enter before season end to bid." % pname, "market", "Visit auction at %s" % pname, "opportunity", true, {
-					"params": {"place_id": pid, "place_name": pname, "auction_id": str(auc.get("id", "")), "seasons_left": 0},
-					"escalate_seasons": rem_esc if (has_consign or watched) else 0,
-				}))
+				(
+					out
+					. append(
+						_g(
+							"auction_open:" + pid,
+							"warn",
+							"Auction open now at %s: enter before season end to bid." % pname,
+							"market",
+							"Visit auction at %s" % pname,
+							"opportunity",
+							true,
+							{
+								"params":
+								{
+									"place_id": pid,
+									"place_name": pname,
+									"auction_id": str(auc.get("id", "")),
+									"seasons_left": 0
+								},
+								"escalate_seasons": rem_esc if (has_consign or watched) else 0,
+							}
+						)
+					)
+				)
 			elif status == "announced" and s_left <= ann_window:
 				seen_auc_places[pid] = true
-				out.append(_g("auction_soon:" + pid, "goal", "Auction announced at %s in %d season(s)." % [pname, s_left], "market", "Inspect auction at %s" % pname, "opportunity", true, {
-					"params": {"place_id": pid, "place_name": pname, "auction_id": str(auc.get("id", "")), "seasons_left": s_left},
-					"escalate_seasons": rem_esc if (s_left <= 1 and (has_consign or watched)) else 0,
-				}))
+				(
+					out
+					. append(
+						_g(
+							"auction_soon:" + pid,
+							"goal",
+							"Auction announced at %s in %d season(s)." % [pname, s_left],
+							"market",
+							"Inspect auction at %s" % pname,
+							"opportunity",
+							true,
+							{
+								"params":
+								{
+									"place_id": pid,
+									"place_name": pname,
+									"auction_id": str(auc.get("id", "")),
+									"seasons_left": s_left
+								},
+								"escalate_seasons": rem_esc if (s_left <= 1 and (has_consign or watched)) else 0,
+							}
+						)
+					)
+				)
 	# Place Claim Box lots: O(1) lookup via WorldDB's secondary claim index instead of scanning all places.
 	if s.db.has_claim_items(c.id):
 		var prefix: String = _MarketAuctions.CLAIM_OWNER_PREFIX
@@ -445,9 +906,23 @@ static func _market_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: 
 			if lots.is_empty():
 				continue
 			var pname: String = str(s.db.get_record("places", pid_s).get("name", pid_s))
-			out.append(_g("claim_box:" + pid_s, "goal", "%d unclaimed item(s) waiting in your Claim Box at %s." % [lots.size(), pname], "market", "Collect Claim Box at %s" % pname, "opportunity", true, {
-				"params": {"place_id": pid_s, "place_name": pname, "count": lots.size()},
-			}))
+			(
+				out
+				. append(
+					_g(
+						"claim_box:" + pid_s,
+						"goal",
+						"%d unclaimed item(s) waiting in your Claim Box at %s." % [lots.size(), pname],
+						"market",
+						"Collect Claim Box at %s" % pname,
+						"opportunity",
+						true,
+						{
+							"params": {"place_id": pid_s, "place_name": pname, "count": lots.size()},
+						}
+					)
+				)
+			)
 	return out
 
 
@@ -470,16 +945,49 @@ static func _tribulation_goals(s: GameSession, c: Character, gd: GameData, sh: S
 				threat_set[mk] = true
 	var threats: Array = threat_set.keys()
 	threats.sort()
-	out.append(_g("tribulation_ready", "warn", "Next breakthrough triggers Heavenly Tribulation (%d waves, threats: %s, no healing between waves)." % [wave_count, ", ".join(threats) if not threats.is_empty() else "mixed"], "tribulation", "Prepare for Heavenly Tribulation", "warning", true, {
-		"params": {"step_id": step_id, "wave_count": wave_count, "threats": threats, "no_heal": true}, "target_subject": step_id,
-	}))
+	(
+		out
+		. append(
+			_g(
+				"tribulation_ready",
+				"warn",
+				(
+					"Next breakthrough triggers Heavenly Tribulation (%d waves, threats: %s, no healing between waves)."
+					% [wave_count, ", ".join(threats) if not threats.is_empty() else "mixed"]
+				),
+				"tribulation",
+				"Prepare for Heavenly Tribulation",
+				"warning",
+				true,
+				{
+					"params": {"step_id": step_id, "wave_count": wave_count, "threats": threats, "no_heal": true},
+					"target_subject": step_id,
+				}
+			)
+		)
+	)
 	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
 	if prof != null:
 		Diagrams.compile_read(gd, s.db, c, prof, sh)
 		if TribulationRules.has_escape_art(prof):
-			out.append(_g("tribulation_escape_art", "warn", "A slotted escape art is armed: fleeing fails Heavenly Tribulation and kills the cultivator.", "tribulation", "Remove escape art before tribulation", "warning", true, {
-				"params": {"step_id": step_id}, "target_subject": step_id,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"tribulation_escape_art",
+						"warn",
+						"A slotted escape art is armed: fleeing fails Heavenly Tribulation and kills the cultivator.",
+						"tribulation",
+						"Remove escape art before tribulation",
+						"warning",
+						true,
+						{
+							"params": {"step_id": step_id},
+							"target_subject": step_id,
+						}
+					)
+				)
+			)
 	return out
 
 
@@ -508,7 +1016,13 @@ static func zero_qi_phys_ehp_for_profile(prof: FighterProfile, gd: GameData) -> 
 	var b_pts: float = prof.block + prof.body_block * prof.bs_mult
 	for w in prof.wards:
 		if w != null and w.model == ExtraWardDef.Model.RESERVED:
-			r_fix_pts += (float(w.payload.get(&"phys", w.payload.get("phys", 0.0))) + float(w.payload.get(&"all", w.payload.get("all", 0.0)))) * prof.ward_layer
+			r_fix_pts += (
+				(
+					float(w.payload.get(&"phys", w.payload.get("phys", 0.0)))
+					+ float(w.payload.get(&"all", w.payload.get("all", 0.0)))
+				)
+				* prof.ward_layer
+			)
 			b_pts += w.block
 	var r_fix: float = (r_fix_pts / (100.0 + r_fix_pts)) if r_fix_pts >= 0.0 else (r_fix_pts / 100.0)
 	var b_fix: float = b_pts * float(k.block_unit[r]) * prof.stage_mult
@@ -516,7 +1030,14 @@ static func zero_qi_phys_ehp_for_profile(prof: FighterProfile, gd: GameData) -> 
 	var lam_fix: float = maxf(0.02, 1.0 - r_fix - b_fix / maxf(1.0, 5.786 * u * d_r))
 	var ehp: float = (health_max + s_std + s_body) / lam_fix
 	var ratio: float = ehp / maxf(1e-6, health_max)
-	return {"ok": true, "ehp": ehp, "health_max": health_max, "ratio": ratio, "min_ratio": min_ratio, "warn": ratio < min_ratio}
+	return {
+		"ok": true,
+		"ehp": ehp,
+		"health_max": health_max,
+		"ratio": ratio,
+		"min_ratio": min_ratio,
+		"warn": ratio < min_ratio
+	}
 
 
 ## Computes Physical effective health at 0 linh lực for the session's player (AC-CB-71, AC-GL-19d). Pure read-only.
@@ -533,9 +1054,22 @@ static func _combat_defence_goals(s: GameSession, _c: Character, _gd: GameData, 
 		return []
 	var ratio: float = float(res.ratio)
 	var min_r: float = float(res.min_ratio)
-	return [_g("combat_low_zero_qi_ehp", "warn", "Zero-qi Physical eHP is %.2fx health (below %.2fx): vulnerable if linh lực runs dry." % [ratio, min_r], "sheet", "Inspect combat defence", "warning", true, {
-		"params": {"ratio": ratio, "min_ratio": min_r, "ehp": float(res.ehp), "health_max": float(res.health_max)}, "target_subject": "combat",
-	})]
+	return [
+		_g(
+			"combat_low_zero_qi_ehp",
+			"warn",
+			"Zero-qi Physical eHP is %.2fx health (below %.2fx): vulnerable if linh lực runs dry." % [ratio, min_r],
+			"sheet",
+			"Inspect combat defence",
+			"warning",
+			true,
+			{
+				"params":
+				{"ratio": ratio, "min_ratio": min_r, "ehp": float(res.ehp), "health_max": float(res.health_max)},
+				"target_subject": "combat",
+			}
+		)
+	]
 
 
 ## Cave Abode (#47, AC-GL-20b): unpaid upkeep (suppressing grade-drop wording and Z5 escalation on Grade-1
@@ -566,29 +1100,106 @@ static func _abode_alerts(s: GameSession, c: Character, gd: GameData, rem_esc: i
 		if w_unpaid > 0:
 			var s_left: int = maxi(0, int(wdef.get("fade_seasons", 2)) - w_unpaid)
 			var wname: String = str(wdef.get("name", wid))
-			out.append(_g("abode_work_fading:" + wid, "warn", "%s upkeep unpaid (%d season(s); %d season(s) before fading)." % [wname, w_unpaid, s_left], "abode", "Check fading work %s" % wname, "warning", true, {
-				"params": {"work_id": wid, "name": wname, "unpaid": w_unpaid, "seasons_before_fade": s_left}, "escalate_seasons": rem_esc,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"abode_work_fading:" + wid,
+						"warn",
+						"%s upkeep unpaid (%d season(s); %d season(s) before fading)." % [wname, w_unpaid, s_left],
+						"abode",
+						"Check fading work %s" % wname,
+						"warning",
+						true,
+						{
+							"params":
+							{"work_id": wid, "name": wname, "unpaid": w_unpaid, "seasons_before_fade": s_left},
+							"escalate_seasons": rem_esc,
+						}
+					)
+				)
+			)
 	if CaveAbode.is_abode(rec):
 		var unpaid: int = int(rec.get("unpaid", 0))
 		if unpaid > 0:
 			var fade_n: int = int(CaveAbode.cfg(gd).get("grade_fade_seasons", 4))
 			if grade > 1:
 				var before_drop: int = maxi(0, fade_n - unpaid)
-				out.append(_g("abode_upkeep_unpaid", "warn", "Cave Abode (grade %d) upkeep unpaid: %d season(s) before grade drop." % [grade, before_drop], "abode", "Pay abode upkeep", "warning", true, {
-					"params": {"grade": grade, "unpaid": unpaid, "seasons_before_drop": before_drop, "can_drop_grade": true}, "target_subject": c.home_id, "escalate_seasons": rem_esc,
-				}))
+				(
+					out
+					. append(
+						_g(
+							"abode_upkeep_unpaid",
+							"warn",
+							(
+								"Cave Abode (grade %d) upkeep unpaid: %d season(s) before grade drop."
+								% [grade, before_drop]
+							),
+							"abode",
+							"Pay abode upkeep",
+							"warning",
+							true,
+							{
+								"params":
+								{
+									"grade": grade,
+									"unpaid": unpaid,
+									"seasons_before_drop": before_drop,
+									"can_drop_grade": true
+								},
+								"target_subject": c.home_id,
+								"escalate_seasons": rem_esc,
+							}
+						)
+					)
+				)
 			else:
 				# Grade-1 Cave Abode never drops grade (cave-abode.md:40); never escalate with 0 upkept works.
-				out.append(_g("abode_upkeep_unpaid", "warn", "Grade-1 Cave Abode upkeep unpaid (%d season(s)); Grade 1 does not fall." % unpaid, "abode", "Check abode upkeep", "warning", true, {
-					"body_key": "alert.abode_upkeep_unpaid.grade1_body",
-					"params": {"grade": 1, "unpaid": unpaid, "can_drop_grade": false, "upkept_works": active_upkept_count}, "target_subject": c.home_id,
-				}))
+				(
+					out
+					. append(
+						_g(
+							"abode_upkeep_unpaid",
+							"warn",
+							"Grade-1 Cave Abode upkeep unpaid (%d season(s)); Grade 1 does not fall." % unpaid,
+							"abode",
+							"Check abode upkeep",
+							"warning",
+							true,
+							{
+								"body_key": "alert.abode_upkeep_unpaid.grade1_body",
+								"params":
+								{
+									"grade": 1,
+									"unpaid": unpaid,
+									"can_drop_grade": false,
+									"upkept_works": active_upkept_count
+								},
+								"target_subject": c.home_id,
+							}
+						)
+					)
+				)
 		var pending_g: int = int(rec.get("pending", 0))
 		if pending_g > 0:
-			out.append(_g("abode_raise_pending", "tip", "Cave Abode raise to grade %d completes next season." % pending_g, "abode", "View Cave Abode", "opportunity", true, {
-				"params": {"target_grade": pending_g}, "target_subject": c.home_id,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"abode_raise_pending",
+						"tip",
+						"Cave Abode raise to grade %d completes next season." % pending_g,
+						"abode",
+						"View Cave Abode",
+						"opportunity",
+						true,
+						{
+							"params": {"target_grade": pending_g},
+							"target_subject": c.home_id,
+						}
+					)
+				)
+			)
 	return out
 
 
@@ -618,7 +1229,9 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 		if raw_g is int or raw_g is float:
 			glimpses_left = maxi(0, int(raw_g))
 		elif raw_g is Dictionary:
-			glimpses_left = maxi(0, int((raw_g as Dictionary).get(c.realm_index, (raw_g as Dictionary).get(str(c.realm_index), 0))))
+			glimpses_left = maxi(
+				0, int((raw_g as Dictionary).get(c.realm_index, (raw_g as Dictionary).get(str(c.realm_index), 0)))
+			)
 		elif gd.registry != null and gd.registry.has_file("dao_ways"):
 			var per_r: Array = Array(gd.file("dao_ways").get("glimpses_per_realm", []))
 			if c.realm_index < per_r.size():
@@ -628,26 +1241,51 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 	if glimpses_left <= 0:
 		return []
 	var unspent: int = maxi(0, c.tree_points)
-	var lead: String = "Your Avatar's 5th Dao Glimpse is ready (%d unspent pt(s)). Stat lines on your Avatar's Way count at 50%%; a" % unspent if is_avatar_slot else "This realm's Dao Glimpse is unused (%d unspent pt(s)). A" % unspent
-	var body: String = "%s Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)." % [lead, n_min, n_max, cost_per, cap_pts]
-	return [_g("dao_glimpse_unused", "goal", body, "", "Use Dao Glimpse", "opportunity", true, {
-		"params": {
-			"glimpses_left": glimpses_left, "realm_index": c.realm_index, "is_avatar": is_avatar_slot,
-			"unspent_points": unspent, "node_min": n_min, "node_max": n_max, "node_cost": cost_per, "first_capstone_pts": cap_pts,
-		},
-		"target_window": "dao_do", "target_subject": "the_way",
-	})]
+	var lead: String = (
+		(
+			"Your Avatar's 5th Dao Glimpse is ready (%d unspent pt(s)). Stat lines on your Avatar's Way count at 50%%; a"
+			% unspent
+		)
+		if is_avatar_slot
+		else "This realm's Dao Glimpse is unused (%d unspent pt(s)). A" % unspent
+	)
+	var body: String = (
+		"%s Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)."
+		% [lead, n_min, n_max, cost_per, cap_pts]
+	)
+	return [
+		_g(
+			"dao_glimpse_unused",
+			"goal",
+			body,
+			"",
+			"Use Dao Glimpse",
+			"opportunity",
+			true,
+			{
+				"params":
+				{
+					"glimpses_left": glimpses_left,
+					"realm_index": c.realm_index,
+					"is_avatar": is_avatar_slot,
+					"unspent_points": unspent,
+					"node_min": n_min,
+					"node_max": n_max,
+					"node_cost": cost_per,
+					"first_capstone_pts": cap_pts,
+				},
+				"target_window": "dao_do",
+				"target_subject": "the_way",
+			}
+		)
+	]
 
 
 ## Recommends safe, conservative R8 Pre-Fight Preparation Choice presets for [param c] in [param situation]
 ## (`"foreseen"`, `"ambush"`, or `"blind"`). Never selects voluntary self-harm (max-HP / lifespan loss) unless
 ## required by a capstone (e.g. Kiếp Đạo *Walk Into the Storm* forcing >= 1 Trial in Foreseen). Pure read-only.
 static func recommend_prep_choices(
-	c: Character,
-	gd: GameData,
-	_db: WorldDB = null,
-	situation: String = "foreseen",
-	_foe_rec: Dictionary = {}
+	c: Character, gd: GameData, _db: WorldDB = null, situation: String = "foreseen", _foe_rec: Dictionary = {}
 ) -> Dictionary:
 	var out: Dictionary = {}
 	if c == null or gd == null or c.way_nodes_open.is_empty():
@@ -664,7 +1302,10 @@ static func recommend_prep_choices(
 			"hoang_tuyen_depth", "hoang_tuyen_lantern":
 				out[sid] = 0
 			"thien_vows":
-				var free_vows: Array = (["no_talismans"] if c.slotted_talismans.is_empty() and c.slotted_phu_bao.is_empty() else []) + ["no_pills"]
+				var free_vows: Array = (
+					(["no_talismans"] if c.slotted_talismans.is_empty() and c.slotted_phu_bao.is_empty() else [])
+					+ ["no_pills"]
+				)
 				out[sid] = free_vows.slice(0, max_p)
 			"thien_dao_rule":
 				out[sid] = (["no_mending", "measured_haste"] if max_p >= 2 else ["no_mending"]).slice(0, max_p)
@@ -675,7 +1316,10 @@ static func recommend_prep_choices(
 			"ti_webs":
 				out[sid] = int(spec.get("max", 3))
 			"vuc_rules":
-				out[sid] = (["bright_ground", "heavy_air", "lords_stacks"] if max_p >= 3 else ["bright_ground", "heavy_air"]).slice(0, max_p)
+				out[sid] = (
+					(["bright_ground", "heavy_air", "lords_stacks"] if max_p >= 3 else ["bright_ground", "heavy_air"])
+					. slice(0, max_p)
+				)
 			"hoang_decree":
 				out[sid] = (["no_haste", "kneel"] if max_p >= 2 else ["no_haste"]).slice(0, max_p)
 			"ma_sacrifice":
@@ -697,7 +1341,15 @@ static func recommend_prep_choices(
 ## Effect nodes already held via another Way with no stat line as `dao_node_dead_end`. Pure read-only.
 static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_sheet: StatSheet = null) -> Dictionary:
 	if s == null or s.player == null or s.gd == null or node_def.is_empty():
-		return {"ok": false, "available": false, "marginal_gains": [], "dead_end": false, "cap_warning": false, "warning_id": "", "text": ""}
+		return {
+			"ok": false,
+			"available": false,
+			"marginal_gains": [],
+			"dead_end": false,
+			"cap_warning": false,
+			"warning_id": "",
+			"text": ""
+		}
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sh: StatSheet = prebuilt_sheet if prebuilt_sheet != null else s.sheet()
@@ -721,7 +1373,10 @@ static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_shee
 		if (stat == "lifespan_years" or stat == "lifespan") and val > 0.0:
 			curved = true
 			var life_pos: float = maxf(0.0, c.lifespan_bonus + sh.positive("lifespan_years"))
-			marginal = CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos + val) - CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos)
+			marginal = (
+				CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos + val)
+				- CultivationRules.lifespan_bonus_curved(gd, c.realm_index, life_pos)
+			)
 		elif curves.has(stat) and val > 0.0:
 			curved = true
 			var k_c: float = maxf(1e-6, float(curves[stat]))
@@ -772,23 +1427,51 @@ static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_shee
 				source_way_name = str(od.get("way_name", source_way_id))
 		dead_end = all_dup
 
-	var wid: String = "dao_node_dead_end" if dead_end else ("dao_node_cap" if cap_warning else ("dao_node_marginal" if gains.any(func(g): return bool(g.curved)) else ""))
+	var wid: String = (
+		"dao_node_dead_end"
+		if dead_end
+		else (
+			"dao_node_cap"
+			if cap_warning
+			else ("dao_node_marginal" if gains.any(func(g): return bool(g.curved)) else "")
+		)
+	)
 	var txt: String = ""
 	if dead_end:
-		txt = ("Dead-end node: shared minor Effect already held through %s with no stat gain." % source_way_name) if source_way_name != "" else "Dead-end node: shared minor Effect already held with no stat gain."
+		txt = (
+			("Dead-end node: shared minor Effect already held through %s with no stat gain." % source_way_name)
+			if source_way_name != ""
+			else "Dead-end node: shared minor Effect already held with no stat gain."
+		)
 	elif cap_warning:
 		txt = "Above q-extras ceiling (%.0f pp): excess breakthrough chance will be clamped." % bt_ceiling
 	return {
-		"ok": true, "available": true, "node_id": str(node_def.get("id", "")), "marginal_gains": gains,
-		"dead_end": dead_end, "source_way_id": source_way_id, "source_way_name": source_way_name,
-		"cap_warning": cap_warning, "warning_id": wid, "text": txt,
+		"ok": true,
+		"available": true,
+		"node_id": str(node_def.get("id", "")),
+		"marginal_gains": gains,
+		"dead_end": dead_end,
+		"source_way_id": source_way_id,
+		"source_way_name": source_way_name,
+		"cap_warning": cap_warning,
+		"warning_id": wid,
+		"text": txt,
 	}
 
 
-static func _pill_refusal(reason: String, reason_key: String, text: String, warning_id: String = "", potency_mult: float = 0.0) -> Dictionary:
+static func _pill_refusal(
+	reason: String, reason_key: String, text: String, warning_id: String = "", potency_mult: float = 0.0
+) -> Dictionary:
 	return {
-		"ok": false, "refused": true, "refuse_reason": reason, "refuse_reason_key": reason_key,
-		"warning_id": warning_id, "toxicity_warn": false, "toxicity_cut_pct": 0.0, "potency_mult": potency_mult, "text": text,
+		"ok": false,
+		"refused": true,
+		"refuse_reason": reason,
+		"refuse_reason_key": reason_key,
+		"warning_id": warning_id,
+		"toxicity_warn": false,
+		"toxicity_cut_pct": 0.0,
+		"potency_mult": potency_mult,
+		"text": text,
 	}
 
 
@@ -810,13 +1493,26 @@ static func pill_preview(s: GameSession, item_id: String) -> Dictionary:
 	var fx: Dictionary = Dictionary(recipe.get("effect", {}))
 	var fx_type: String = str(fx.get("type", ""))
 	if fx_type == "breakthrough":
-		return _pill_refusal("breakthrough_pill", "pill.refuse.breakthrough", "Breakthrough pills are used by the breakthrough action.", "", 1.0)
+		return _pill_refusal(
+			"breakthrough_pill",
+			"pill.refuse.breakthrough",
+			"Breakthrough pills are used by the breakthrough action.",
+			"",
+			1.0
+		)
 	var max_uses: int = int(fx.get("max_uses", 0))
 	var used_n: int = int(c.pill_uses.get(str(item.template), 0))
 	if max_uses > 0 and used_n >= max_uses:
-		return _pill_refusal("max_uses_spent", "pill.refuse.max_uses", "Max uses spent this life (%d/%d)." % [used_n, max_uses], "talent_pill_refused")
+		return _pill_refusal(
+			"max_uses_spent",
+			"pill.refuse.max_uses",
+			"Max uses spent this life (%d/%d)." % [used_n, max_uses],
+			"talent_pill_refused"
+		)
 	if fx_type == "stat" and c.base_stat(str(fx.get("stat", ""))) >= 100:
-		return _pill_refusal("base_talent_at_cap", "pill.refuse.talent_cap", "Base talent already at 100.", "talent_pill_refused")
+		return _pill_refusal(
+			"base_talent_at_cap", "pill.refuse.talent_cap", "Base talent already at 100.", "talent_pill_refused"
+		)
 	if fx_type == "purity" and c.linh_can.all_at_max():
 		return _pill_refusal("roots_at_max", "pill.refuse.roots_max", "Every root is already at full purity.")
 	var sh: StatSheet = s.sheet()
@@ -825,8 +1521,14 @@ static func pill_preview(s: GameSession, item_id: String) -> Dictionary:
 	var tox_cut_pct: float = 0.0
 	var tox_warn: bool = false
 	if c.dan_doc > 0.0 and not sh.has_flag("dan_doc_no_penalty"):
-		var floor_c: float = float(gd.attributes().derived.get("cleanse_potency_floor", 0.25)) if fx_type in ["dan_doc", "tam_ma"] else 0.0
-		var tox_mult: float = maxf(1.0 - c.dan_doc / maxf(1.0, float(cfg_p.get("toxicity_effect_divisor", 100.0))), floor_c)
+		var floor_c: float = (
+			float(gd.attributes().derived.get("cleanse_potency_floor", 0.25))
+			if fx_type in ["dan_doc", "tam_ma"]
+			else 0.0
+		)
+		var tox_mult: float = maxf(
+			1.0 - c.dan_doc / maxf(1.0, float(cfg_p.get("toxicity_effect_divisor", 100.0))), floor_c
+		)
 		mult *= tox_mult
 		tox_cut_pct = clampf((1.0 - tox_mult) * 100.0, 0.0, 100.0)
 		tox_warn = tox_cut_pct > 1e-6
@@ -835,10 +1537,20 @@ static func pill_preview(s: GameSession, item_id: String) -> Dictionary:
 	if realm_scale != "" and gd.realm_index(realm_scale) < c.realm_index:
 		mult *= float(cfg_p.get("realm_scale_penalty", 0.1))
 	return {
-		"ok": true, "refused": false, "refuse_reason": "", "refuse_reason_key": "",
-		"warning_id": "pill_toxicity_cut" if tox_warn else "", "toxicity_warn": tox_warn,
-		"toxicity_cut_pct": tox_cut_pct, "potency_mult": mult,
-		"text": ("Đan độc cuts potency by %.0f%% (effective x%.2f)." % [tox_cut_pct, mult]) if tox_warn else ("Effective potency x%.2f." % mult),
+		"ok": true,
+		"refused": false,
+		"refuse_reason": "",
+		"refuse_reason_key": "",
+		"warning_id": "pill_toxicity_cut" if tox_warn else "",
+		"toxicity_warn": tox_warn,
+		"toxicity_cut_pct": tox_cut_pct,
+		"potency_mult": mult,
+		"text":
+		(
+			("Đan độc cuts potency by %.0f%% (effective x%.2f)." % [tox_cut_pct, mult])
+			if tox_warn
+			else ("Effective potency x%.2f." % mult)
+		),
 	}
 
 
@@ -848,25 +1560,73 @@ static func _sect_goals(s: GameSession, c: Character) -> Array:
 	if s.sect_members == null:
 		return out
 	if c.sect_id == "":
-		var here: Dictionary = s.db.get_record("sects", str(s.db.get_record("places", c.location_id).get("sect_id", "")))
+		var here: Dictionary = s.db.get_record(
+			"sects", str(s.db.get_record("places", c.location_id).get("sect_id", ""))
+		)
 		if not here.is_empty() and bool(s.sect_members.can_join(c, here).ok):
 			var join_r: String = s.sect_members.rank_name(str(s.gd.session().sect.join_rank))
-			out.append(_g("sect_join", "tip", "%s has its seat here and would take you as an %s." % [here.name, join_r], "join", "Join %s" % here.name, "opportunity", true, {
-				"params": {"sect_id": str(here.id), "sect_name": str(here.name), "rank": join_r}, "target_subject": str(here.id),
-			}))
+			(
+				out
+				. append(
+					_g(
+						"sect_join",
+						"tip",
+						"%s has its seat here and would take you as an %s." % [here.name, join_r],
+						"join",
+						"Join %s" % here.name,
+						"opportunity",
+						true,
+						{
+							"params": {"sect_id": str(here.id), "sect_name": str(here.name), "rank": join_r},
+							"target_subject": str(here.id),
+						}
+					)
+				)
+			)
 	else:
 		var need: Dictionary = s.sect_members.promotion_needs(c)
 		if (need.missing as Array).is_empty():
 			var next_r: String = s.sect_members.rank_name(str(need.rank))
-			out.append(_g("sect_promote", "goal", "You may be promoted to %s (%d contribution)." % [next_r, int(need.gate.contribution)], "promote", "Seek promotion", "opportunity", true, {
-				"params": {"sect_id": c.sect_id, "rank": next_r, "contribution": int(need.gate.contribution)}, "target_subject": c.sect_id,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"sect_promote",
+						"goal",
+						"You may be promoted to %s (%d contribution)." % [next_r, int(need.gate.contribution)],
+						"promote",
+						"Seek promotion",
+						"opportunity",
+						true,
+						{
+							"params":
+							{"sect_id": c.sect_id, "rank": next_r, "contribution": int(need.gate.contribution)},
+							"target_subject": c.sect_id,
+						}
+					)
+				)
+			)
 		var my_sect: Dictionary = s.db.get_record("sects", c.sect_id)
 		if not my_sect.is_empty() and str(my_sect.get("hq_place_id", "")) == c.location_id:
 			var sname: String = str(my_sect.get("name", c.sect_id))
-			out.append(_g("sect_duty", "tip", "Sect duty available at %s: earn contribution and stipend standing." % sname, "mission", "Perform sect duty", "opportunity", true, {
-				"params": {"sect_id": c.sect_id, "sect_name": sname}, "target_subject": c.sect_id,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"sect_duty",
+						"tip",
+						"Sect duty available at %s: earn contribution and stipend standing." % sname,
+						"mission",
+						"Perform sect duty",
+						"opportunity",
+						true,
+						{
+							"params": {"sect_id": c.sect_id, "sect_name": sname},
+							"target_subject": c.sect_id,
+						}
+					)
+				)
+			)
 	# Hostile standing (<= -30) or Embargo / War threat affecting current market or abode province.
 	var warned_sects: Dictionary = {}
 	var hostile_th: float = float(s.sect_members.config().get("hostile_threshold", -30.0))
@@ -881,22 +1641,63 @@ static func _sect_goals(s: GameSession, c: Character) -> Array:
 		if sv <= hostile_th + 1e-9 and sid != "" and not warned_sects.has(sid):
 			var sname: String = str(s.db.get_record("sects", sid).get("name", sid))
 			warned_sects[sid] = true
-			out.append(_g("sect_threat:" + sid, "warn", "%s is hostile toward you (standing %.0f)." % [sname, sv], "", "", "warning", true, {
-				"body_key": "alert.sect_threat.hostile_body", "params": {"sect_id": sid, "sect_name": sname, "standing": sv, "reason": "hostile"},
-			}))
+			(
+				out
+				. append(
+					_g(
+						"sect_threat:" + sid,
+						"warn",
+						"%s is hostile toward you (standing %.0f)." % [sname, sv],
+						"",
+						"",
+						"warning",
+						true,
+						{
+							"body_key": "alert.sect_threat.hostile_body",
+							"params": {"sect_id": sid, "sect_name": sname, "standing": sv, "reason": "hostile"},
+						}
+					)
+				)
+			)
 	if s.market != null:
 		for check_pid in [c.location_id, c.home_id]:
-			if check_pid != "" and str(s.market.market_access_check(check_pid, c.sect_id).get("reason", "")) == "market_embargoed":
+			if (
+				check_pid != ""
+				and str(s.market.market_access_check(check_pid, c.sect_id).get("reason", "")) == "market_embargoed"
+			):
 				var pl: Dictionary = s.db.get_record("places", check_pid)
 				var holder_sid: String = str(pl.get("sect_id", pl.get("holder", "")))
 				if holder_sid == "":
 					holder_sid = check_pid
 				if not warned_sects.has(holder_sid):
 					warned_sects[holder_sid] = true
-					var sname: String = str(s.db.get_record("sects", holder_sid).get("name", str(pl.get("name", holder_sid))))
-					out.append(_g("sect_threat:" + holder_sid, "warn", "%s has embargoed outsiders at %s." % [sname, str(pl.get("name", check_pid))], "", "", "warning", true, {
-						"body_key": "alert.sect_threat.embargo_body", "params": {"sect_id": holder_sid, "sect_name": sname, "place_id": check_pid, "reason": "embargo"},
-					}))
+					var sname: String = str(
+						s.db.get_record("sects", holder_sid).get("name", str(pl.get("name", holder_sid)))
+					)
+					(
+						out
+						. append(
+							_g(
+								"sect_threat:" + holder_sid,
+								"warn",
+								"%s has embargoed outsiders at %s." % [sname, str(pl.get("name", check_pid))],
+								"",
+								"",
+								"warning",
+								true,
+								{
+									"body_key": "alert.sect_threat.embargo_body",
+									"params":
+									{
+										"sect_id": holder_sid,
+										"sect_name": sname,
+										"place_id": check_pid,
+										"reason": "embargo"
+									},
+								}
+							)
+						)
+					)
 	return out
 
 
@@ -928,10 +1729,19 @@ static func _quest_goals(s: GameSession, c: Character, rem_esc: int = 2) -> Arra
 		var tight: bool = rem_s > seasons_left
 		var place_id: String = str(cur_st.get("place_id", ""))
 		var place_name: String = str(s.db.get_record("places", place_id).get("name", "")) if place_id != "" else ""
-		var text: String = "%sQuest '%s' (stage %d/%d, %s): %s%s (%d season(s) left)." % [
-			"Tight deadline! " if tight else "", qname, int(q.get("stage", 1)), stages.size(), kind,
-			str(cur_st.get("description", kind)), (" at %s" % place_name) if place_name != "" else "", seasons_left,
-		]
+		var text: String = (
+			"%sQuest '%s' (stage %d/%d, %s): %s%s (%d season(s) left)."
+			% [
+				"Tight deadline! " if tight else "",
+				qname,
+				int(q.get("stage", 1)),
+				stages.size(),
+				kind,
+				str(cur_st.get("description", kind)),
+				(" at %s" % place_name) if place_name != "" else "",
+				seasons_left,
+			]
+		)
 		var cmd: String = ""
 		var action_lbl: String = ""
 		if place_id != "" and place_id != c.location_id:
@@ -939,11 +1749,35 @@ static func _quest_goals(s: GameSession, c: Character, rem_esc: int = 2) -> Arra
 			if hop != "":
 				cmd = "go %s" % hop
 				action_lbl = "Travel toward %s for '%s'" % [place_name, qname]
-		out.append(_g("quest_" + qid, "warn" if tight else "goal", text, cmd, action_lbl, "warning" if tight else "opportunity", true, {
-			"title_key": "alert.quest.tight_title" if tight else "alert.quest.title", "body_key": "alert.quest.body",
-			"params": {"quest_id": qid, "name": qname, "stage": int(q.get("stage", 1)), "stages": stages.size(), "seasons_left": seasons_left, "tight": tight},
-			"target_subject": qid, "escalate_seasons": rem_esc if tight else 0,
-		}))
+		(
+			out
+			. append(
+				_g(
+					"quest_" + qid,
+					"warn" if tight else "goal",
+					text,
+					cmd,
+					action_lbl,
+					"warning" if tight else "opportunity",
+					true,
+					{
+						"title_key": "alert.quest.tight_title" if tight else "alert.quest.title",
+						"body_key": "alert.quest.body",
+						"params":
+						{
+							"quest_id": qid,
+							"name": qname,
+							"stage": int(q.get("stage", 1)),
+							"stages": stages.size(),
+							"seasons_left": seasons_left,
+							"tight": tight
+						},
+						"target_subject": qid,
+						"escalate_seasons": rem_esc if tight else 0,
+					}
+				)
+			)
+		)
 	return out
 
 
@@ -953,16 +1787,52 @@ static func _ladder_warnings(s: GameSession, c: Character, gd: GameData, _sh: St
 	var out: Array = []
 	var main: Dictionary = CongPhap.main_entry(c)
 	if main.is_empty():
-		out.append(_g("technique", "warn", "No main method in the slot: you cultivate crudely. Use 'tech' and 'slot main <row>'.", "tech", "Check your techniques"))
+		out.append(
+			_g(
+				"technique",
+				"warn",
+				"No main method in the slot: you cultivate crudely. Use 'tech' and 'slot main <row>'.",
+				"tech",
+				"Check your techniques"
+			)
+		)
 	else:
 		var max_realm: int = gd.realm_index(str(CongPhap.tier_of(gd, main.def).max_realm))
 		if c.realm_index > max_realm:
-			out.append(_g("technique", "warn", "%s stops at %s: speed x0.25 until you change method." % [main.def.name, gd.realm(max_realm).name], "tech", "Check your techniques"))
+			out.append(
+				_g(
+					"technique",
+					"warn",
+					"%s stops at %s: speed x0.25 until you change method." % [main.def.name, gd.realm(max_realm).name],
+					"tech",
+					"Check your techniques"
+				)
+			)
 		elif c.realm_index == max_realm and CultivationRules.at_great_perfection(c, gd):
-			out.append(_g("technique", "tip", "%s reaches no further than this realm; find the next tier before you break through." % main.def.name, ""))
+			out.append(
+				_g(
+					"technique",
+					"tip",
+					(
+						"%s reaches no further than this realm; find the next tier before you break through."
+						% main.def.name
+					),
+					""
+				)
+			)
 	if CultivationRules.at_great_perfection(c, gd):
 		var plan: Dictionary = brew_plan(s)
-		out.append(_g("brews", "tip", "%d brew(s) possible this realm; chance of brewing no pill %.0f%%." % [int(plan.b), pow(1.0 - float(plan.p_brew), float(plan.b)) * 100.0], ""))
+		out.append(
+			_g(
+				"brews",
+				"tip",
+				(
+					"%d brew(s) possible this realm; chance of brewing no pill %.0f%%."
+					% [int(plan.b), pow(1.0 - float(plan.p_brew), float(plan.b)) * 100.0]
+				),
+				""
+			)
+		)
 	return out
 
 
@@ -971,7 +1841,11 @@ static func _ladder_warnings(s: GameSession, c: Character, gd: GameData, _sh: St
 static func progress(s: GameSession) -> Dictionary:
 	var c: Character = s.player
 	var place: Dictionary = s.db.get_record("places", c.location_id)
-	var rate: float = CultivationRules.rate_per_season(c, s.gd, s.db, s.sheet(), float(place.get("density", 1.0)), false, place.get("qi", {})).total
+	var rate: float = (
+		CultivationRules
+		. rate_per_season(c, s.gd, s.db, s.sheet(), float(place.get("density", 1.0)), false, place.get("qi", {}))
+		. total
+	)
 	var req: float = CultivationRules.level_requirement(c, s.gd)
 	var bottleneck: bool = CultivationRules.at_bottleneck(c, s.gd)
 	var seasons: int = int(ceil(maxf(req - c.tu_vi, 0.0) / rate)) if (not bottleneck and rate > 0.0) else -1
@@ -986,9 +1860,20 @@ static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictiona
 	var c: Character = s.player
 	if c == null or c.realm_index >= s.gd.realms().size() - 1:
 		return {
-			"chance": 0.0, "pill": {}, "used": [], "breakdown": null, "condition": {"met": false},
-			"use_talisman": false, "talisman_applied": false, "burn_life": false, "burn_life_available": false,
-			"age_cost_years": 0.0, "retry_chance": 0.0, "combined_chance": 0.0, "cap22_active": false, "cap22_bonus": 0.0,
+			"chance": 0.0,
+			"pill": {},
+			"used": [],
+			"breakdown": null,
+			"condition": {"met": false},
+			"use_talisman": false,
+			"talisman_applied": false,
+			"burn_life": false,
+			"burn_life_available": false,
+			"age_cost_years": 0.0,
+			"retry_chance": 0.0,
+			"combined_chance": 0.0,
+			"cap22_active": false,
+			"cap22_bonus": 0.0,
 		}
 	var gd: GameData = s.gd
 	var pill: Dictionary = best_pill(s, str(gd.realm(c.realm_index + 1).entry_requirement.item_tag))
@@ -1008,7 +1893,10 @@ static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictiona
 	var cap22_active: bool = false
 	var cap22_bonus: float = 0.0
 	if is_pill and c.has_capability(22) and not step_used and life_left < float(gd.capability(22).params.years_left):
-		var lifted: float = CultivationRules.q_desperate(gd, odds - tau, tau, CultivationRules.guard_success(c, gd, held, odds - tau)) + tau
+		var lifted: float = (
+			CultivationRules.q_desperate(gd, odds - tau, tau, CultivationRules.guard_success(c, gd, held, odds - tau))
+			+ tau
+		)
 		cap22_bonus = maxf(0.0, lifted - odds)
 		odds = lifted
 		cap22_active = true
@@ -1022,13 +1910,29 @@ static func breakthrough_odds(s: GameSession, opts: Dictionary = {}) -> Dictiona
 		if life_left > age_cost_years:
 			burn_avail = true
 			var q_no_tal: float = CultivationRules.breakthrough_chance(c, gd, sh, rank, false).total
-			retry_chance = CultivationRules.q_retry(gd, q_no_tal, CultivationRules.failure_insight(gd, c.failed_pills + 1), CultivationRules.guard_success(c, gd, maxi(held - 1, 0), q_no_tal), gate_f)
+			retry_chance = CultivationRules.q_retry(
+				gd,
+				q_no_tal,
+				CultivationRules.failure_insight(gd, c.failed_pills + 1),
+				CultivationRules.guard_success(c, gd, maxi(held - 1, 0), q_no_tal),
+				gate_f
+			)
 			combined_chance = clampf(odds + (1.0 - odds) * retry_chance, 0.0, 1.0)
 	return {
-		"chance": odds, "pill": pill, "used": ["Phá Cảnh Phù"] if talisman else [], "breakdown": b, "condition": cond,
-		"use_talisman": want_talisman, "talisman_applied": talisman, "burn_life": want_burn, "burn_life_available": burn_avail,
-		"age_cost_years": age_cost_years, "retry_chance": retry_chance, "combined_chance": combined_chance,
-		"cap22_active": cap22_active, "cap22_bonus": cap22_bonus,
+		"chance": odds,
+		"pill": pill,
+		"used": ["Phá Cảnh Phù"] if talisman else [],
+		"breakdown": b,
+		"condition": cond,
+		"use_talisman": want_talisman,
+		"talisman_applied": talisman,
+		"burn_life": want_burn,
+		"burn_life_available": burn_avail,
+		"age_cost_years": age_cost_years,
+		"retry_chance": retry_chance,
+		"combined_chance": combined_chance,
+		"cap22_active": cap22_active,
+		"cap22_bonus": cap22_bonus,
 	}
 
 
@@ -1039,31 +1943,65 @@ static func brew_plan(s: GameSession) -> Dictionary:
 		return {"b": 0, "b_remaining": 0, "years_first": 0.0, "p_brew": 0.0, "p_none": 1.0}
 	var p: Dictionary = plant_plan(s)
 	var b_rem: int = int(p.get("b_remaining", 0))
-	return {"b": b_rem, "b_remaining": b_rem, "years_first": float(p.get("years_first", INF)), "p_brew": float(p.get("p_brew", 0.0)), "p_none": float(p.get("p_none", 1.0))}
+	return {
+		"b": b_rem,
+		"b_remaining": b_rem,
+		"years_first": float(p.get("years_first", INF)),
+		"p_brew": float(p.get("p_brew", 0.0)),
+		"p_none": float(p.get("p_none", 1.0))
+	}
 
 
 ## Full Realms (#8) & Guidance Layer (#35) Plant Plan (guidance-layer.md Rule 4, Formula F2 Steps 1-6,
 ## AC-GL-13, AC-GL-14, W2). Delegates to [AdvisorPlantPlan] while staying strictly read-only.
 static func plant_plan(s: GameSession, recipe_id: String = "", opts: Dictionary = {}) -> Dictionary:
-	return _PlantPlan.plant_plan(s, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
+	return _PlantPlan.plant_plan(
+		s, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for")
+	)
 
 
 ## Exact Formula F2 Step 6 unrolled refill-chain feasibility and safe inverse of `#7` `k = 10`
 ## `herb_growth_pct` log curve (guidance-layer.md F2 Step 6, AC-GL-13d).
-static func compute_next_growth_step(c_values: Array, b_remaining: int, w_avail: float, y_climb_rem: float, step_gap: float, h_wood: float, sigma_pos: float, sigma_neg: float, k_hgp: float = 10.0) -> Dictionary:
-	return _PlantPlan.compute_next_growth_step(c_values, b_remaining, w_avail, y_climb_rem, step_gap, h_wood, sigma_pos, sigma_neg, k_hgp)
+static func compute_next_growth_step(
+	c_values: Array,
+	b_remaining: int,
+	w_avail: float,
+	y_climb_rem: float,
+	step_gap: float,
+	h_wood: float,
+	sigma_pos: float,
+	sigma_neg: float,
+	k_hgp: float = 10.0
+) -> Dictionary:
+	return _PlantPlan.compute_next_growth_step(
+		c_values, b_remaining, w_avail, y_climb_rem, step_gap, h_wood, sigma_pos, sigma_neg, k_hgp
+	)
 
 
 ## Single interactive pre-sow downgrade scorer (guidance-layer.md Rule 4.4, Formula F2 Step 5, AC-GL-13b).
 ## Strictly read-only.
-static func evaluate_manual_sow(s: GameSession, plot_index: int, herb_or_item_id: String, recipe_id: String = "", opts: Dictionary = {}) -> Dictionary:
-	return _PlantPlan.evaluate_manual_sow(s, plot_index, herb_or_item_id, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
+static func evaluate_manual_sow(
+	s: GameSession, plot_index: int, herb_or_item_id: String, recipe_id: String = "", opts: Dictionary = {}
+) -> Dictionary:
+	return _PlantPlan.evaluate_manual_sow(
+		s,
+		plot_index,
+		herb_or_item_id,
+		recipe_id,
+		opts,
+		Callable(Advisor, "progress"),
+		Callable(Advisor, "herb_ground_for")
+	)
 
 
 ## Full multi-wave manual layout scorer (guidance-layer.md Rule 4.4, Formula F2 Step 5, canh-gioi.md:776, AC-GL-13b).
 ## Strictly read-only.
-static func evaluate_manual_layout(s: GameSession, per_plot_queues: Array, recipe_id: String = "", opts: Dictionary = {}) -> Dictionary:
-	return _PlantPlan.evaluate_manual_layout(s, per_plot_queues, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for"))
+static func evaluate_manual_layout(
+	s: GameSession, per_plot_queues: Array, recipe_id: String = "", opts: Dictionary = {}
+) -> Dictionary:
+	return _PlantPlan.evaluate_manual_layout(
+		s, per_plot_queues, recipe_id, opts, Callable(Advisor, "progress"), Callable(Advisor, "herb_ground_for")
+	)
 
 
 static func _empty_plant_plan() -> Dictionary:
@@ -1084,8 +2022,19 @@ static func next_plant(s: GameSession, recipe: Dictionary, recipes: int) -> Stri
 ## Single shared event-choice preview helper called by both [method choice_odds] and [method GameQuery.pending_event]
 ## (guidance-layer.md Rule 5, Formula F3, AC-GL-03, AC-GL-09, AC-GL-15, AC-GL-30, AC-CB-64, W6).
 ## Strictly read-only (0 DB writes, 0 RNG draws; caches deep copies in ephemeral non-serialized [member GameSession._read_cache]).
-static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, preset_override: Dictionary = {}) -> Dictionary:
-	var empty_out := {"ok": false, "reason": "no pending event", "chance": -1.0, "mode": "none", "text": "no check", "talismans": [], "check_breakdown": {}, "fight_odds": {}}
+static func event_choice_preview(
+	s: GameSession, ev: Dictionary, index: int, preset_override: Dictionary = {}
+) -> Dictionary:
+	var empty_out := {
+		"ok": false,
+		"reason": "no pending event",
+		"chance": -1.0,
+		"mode": "none",
+		"text": "no check",
+		"talismans": [],
+		"check_breakdown": {},
+		"fight_odds": {}
+	}
 	if s == null or s.player == null or ev.is_empty():
 		return empty_out
 	var choices: Array = Array(ev.get("choices", []))
@@ -1114,15 +2063,28 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 			["than_hanh", EventResolver.is_flee_check(chk, choice_label), "flee_score", "Thần Hành Phù"],
 			["an_than", EventResolver.is_hide_check(chk, choice_label), "stealth", "Ẩn Thân Phù"],
 		]:
-			if bool(ev_toggles.get(spec[0], false)) and bool(spec[1]) and Talismans.owned_talisman_qty(s.db, s.player.id, spec[0]) > 0:
+			if (
+				bool(ev_toggles.get(spec[0], false))
+				and bool(spec[1])
+				and Talismans.owned_talisman_qty(s.db, s.player.id, spec[0]) > 0
+			):
 				var bonus: float = Talismans.event_utility_bonus(s.gd, spec[0])
 				if bonus != 0.0:
 					sh.add_mod("Phù lục: %s" % spec[3], spec[2], bonus)
 				used.append(spec[3])
-	var allowed: Dictionary = s.resolver.can_choose(s.player, ev, index) if s.resolver != null else {"ok": true, "reason": ""}
+	var allowed: Dictionary = (
+		s.resolver.can_choose(s.player, ev, index) if s.resolver != null else {"ok": true, "reason": ""}
+	)
 	var out := {
-		"ok": bool(allowed.get("ok", true)), "reason": str(allowed.get("reason", "")), "chance": -1.0,
-		"mode": "none", "text": "no check", "talismans": used.duplicate(), "check_breakdown": {}, "fight_odds": {}, "preset_hash": preset_hash,
+		"ok": bool(allowed.get("ok", true)),
+		"reason": str(allowed.get("reason", "")),
+		"chance": -1.0,
+		"mode": "none",
+		"text": "no check",
+		"talismans": used.duplicate(),
+		"check_breakdown": {},
+		"fight_odds": {},
+		"preset_hash": preset_hash,
 	}
 	match ctype:
 		"stat":
@@ -1132,22 +2094,33 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 				var b_ch: Breakdown = s.resolver.stat_check_chance(s.player, sh, cstat, cdiff, is_evade, ev_kind)
 				out["chance"] = b_ch.total
 				out["mode"] = "stat"
-				var txt: String = "%s %d vs %d" % [_stat_name(s.gd, cstat), int(sh.effective(cstat, s.player)), int(cdiff)]
+				var txt: String = (
+					"%s %d vs %d" % [_stat_name(s.gd, cstat), int(sh.effective(cstat, s.player)), int(cdiff)]
+				)
 				if is_evade and sh.total("stealth") > 0.0:
 					txt += " + stealth %d" % int(sh.total("stealth"))
 				if (ev_kind == "flee" or ev_kind == "evade") and sh.total("flee_score") > 0.0:
 					txt += " + flee %d" % int(sh.total("flee_score"))
 				out["text"] = txt
 				out["check_breakdown"] = {
-					"type": "stat", "stat": cstat, "difficulty": cdiff, "evade": is_evade, "evade_kind": ev_kind,
-					"talismans": used.duplicate(), "chance": b_ch.total, "steps": b_ch.to_dict().get("steps", []), "lines": Array(b_ch.lines()),
+					"type": "stat",
+					"stat": cstat,
+					"difficulty": cdiff,
+					"evade": is_evade,
+					"evade_kind": ev_kind,
+					"talismans": used.duplicate(),
+					"chance": b_ch.total,
+					"steps": b_ch.to_dict().get("steps", []),
+					"lines": Array(b_ch.lines()),
 				}
 		"combat":
 			var sit_str: String = str(chk.get("situation", ev.get("situation", "foreseen")))
 			var raw_sit: int = _parse_fight_situation(sit_str)
 			var gtags: Array = Array(chk.get("ground_tags", ev.get("ground_tags", [])))
 			var enemy_id: String = str(chk.get("enemy", ev.get("npc_id", "")))
-			var enemy_rec: Dictionary = s.db.peek_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
+			var enemy_rec: Dictionary = (
+				s.db.peek_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
+			)
 			if enemy_id == "" or enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
 				out["ok"] = false
 				out["mode"] = "unavailable"
@@ -1155,12 +2128,22 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 				out["chance"] = -1.0
 				out["text"] = "Opponent unavailable"
 				out["fight_odds"] = {
-					"ok": false, "mode": "unavailable", "reason": "Opponent unavailable", "enemy_id": enemy_id,
-					"enemy_name": str(enemy_rec.get("name", enemy_id)), "chance": -1.0, "samples": 0,
-					"talismans": used.duplicate(), "player_power": 0.0, "enemy_power": 0.0, "situation": sit_str,
+					"ok": false,
+					"mode": "unavailable",
+					"reason": "Opponent unavailable",
+					"enemy_id": enemy_id,
+					"enemy_name": str(enemy_rec.get("name", enemy_id)),
+					"chance": -1.0,
+					"samples": 0,
+					"talismans": used.duplicate(),
+					"player_power": 0.0,
+					"enemy_power": 0.0,
+					"situation": sit_str,
 				}
 			else:
-				var sits: Dictionary = EventResolver.effective_situations(s.player, s.db, raw_sit, gtags, s.player.location_id)
+				var sits: Dictionary = EventResolver.effective_situations(
+					s.player, s.db, raw_sit, gtags, s.player.location_id
+				)
 				var eff_sit_a: int = int(sits.get("a", raw_sit))
 				var eff_sit_b: int = int(sits.get("b", raw_sit))
 				var alarm_stepped: bool = bool(sits.get("alarm_stepped", false))
@@ -1168,8 +2151,11 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 				var e_pow: float = maxf(0.0, float(s.power_of_person(enemy_id).get("value", 0.0)))
 				var caution: Dictionary = _enemy_talisman_caution(s, enemy_rec)
 				var shared_combat := {
-					"alarm_stepped": alarm_stepped, "sit_a": eff_sit_a, "sit_b": eff_sit_b,
-					"enemy_talisman_caution": bool(caution.caution), "enemy_caution_key": str(caution.key),
+					"alarm_stepped": alarm_stepped,
+					"sit_a": eff_sit_a,
+					"sit_b": eff_sit_b,
+					"enemy_talisman_caution": bool(caution.caution),
+					"enemy_caution_key": str(caution.key),
 				}
 				var fe_enabled: bool = bool(s.gd.combat().get("fight_engine", {}).get("enabled", false))
 				var ran_trials: bool = false
@@ -1177,7 +2163,9 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 				if eff_sit_a == FightRequest.Situation.FORESEEN and fe_enabled and s.resolver != null:
 					# Pass raw_sit (NEVER stepped sits.a) so Alarm Array compiles Side A at FORESEEN while
 					# keeping Enemy Side B compiled strictly at raw_sit (guidance-layer.md Rule 5, AC-GL-15c).
-					var fo: Dictionary = s.resolver.fight_odds(s.player, sh, Character.from_dict(enemy_rec.duplicate(true)), raw_sit, gtags, eff_opts)
+					var fo: Dictionary = s.resolver.fight_odds(
+						s.player, sh, Character.from_dict(enemy_rec.duplicate(true)), raw_sit, gtags, eff_opts
+					)
 					if bool(fo.get("ran", false)):
 						ran_trials = true
 						var ch_p: float = float(fo.get("chance", 0.5))
@@ -1186,12 +2174,19 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 						var wins_n: int = int(fo.get("wins", roundi(ch_p * float(samples_n))))
 						var disp_pct: String = str(fo.get("display_pct", "%d%%" % roundi(ch_p * 100.0)))
 						mode_fields = {
-							"mode": "trial_fights", "chance": ch_p, "ci_half_width": ci_hw,
-							"ci_pct": int(fo.get("ci_pct", roundi(ci_hw * 100.0))), "wins": wins_n, "samples": samples_n,
+							"mode": "trial_fights",
+							"chance": ch_p,
+							"ci_half_width": ci_hw,
+							"ci_pct": int(fo.get("ci_pct", roundi(ci_hw * 100.0))),
+							"wins": wins_n,
+							"samples": samples_n,
 							"wilson_floor_pct": int(fo.get("wilson_floor_pct", roundi(100.0 / float(samples_n + 1)))),
-							"wilson_ceil_pct": int(fo.get("wilson_ceil_pct", roundi(100.0 - 100.0 / float(samples_n + 1)))),
-							"display_pct": disp_pct, "display_key": str(fo.get("display_key", "odds.foreseen.trial")),
-							"tooltip_text": str(fo.get("tooltip_text", "")), "preset_used": str(fo.get("preset_used", "")),
+							"wilson_ceil_pct":
+							int(fo.get("wilson_ceil_pct", roundi(100.0 - 100.0 / float(samples_n + 1)))),
+							"display_pct": disp_pct,
+							"display_key": str(fo.get("display_key", "odds.foreseen.trial")),
+							"tooltip_text": str(fo.get("tooltip_text", "")),
+							"preset_used": str(fo.get("preset_used", "")),
 							"preset_a": Dictionary(fo.get("preset_a", {})).duplicate(true),
 							"preset_b": Dictionary(fo.get("preset_b", {})).duplicate(true),
 							"seed_odds": int(fo.get("seed_odds", 0)),
@@ -1205,17 +2200,26 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 					mode_fields = {
 						"mode": "qualitative_band",
 						"chance": -1.0 if eff_sit_a != FightRequest.Situation.FORESEEN else float(qual.e_qual),
-						"band_key": str(qual.band_key), "band_rank": int(qual.band_rank),
-						"band_label": str(qual.label), "estimated_win_hint": float(qual.e_qual), "samples": 0,
+						"band_key": str(qual.band_key),
+						"band_rank": int(qual.band_rank),
+						"band_label": str(qual.label),
+						"estimated_win_hint": float(qual.e_qual),
+						"samples": 0,
 						"preset_used": _preview_selected_preset_id(s.player, s.db, eff_sit_a, eff_opts),
 					}
 					out["text"] = "fight: %s" % str(qual.label)
 				out.merge(shared_combat, true)
 				out.merge(mode_fields, true)
 				var fdict: Dictionary = {
-					"ok": true, "enemy_id": enemy_id, "enemy_name": str(enemy_rec.get("name", enemy_id)),
-					"preset_hash": preset_hash, "preset_override": not preset_override.is_empty(),
-					"talismans": used.duplicate(), "player_power": p_pow, "enemy_power": e_pow, "situation": sit_str,
+					"ok": true,
+					"enemy_id": enemy_id,
+					"enemy_name": str(enemy_rec.get("name", enemy_id)),
+					"preset_hash": preset_hash,
+					"preset_override": not preset_override.is_empty(),
+					"talismans": used.duplicate(),
+					"player_power": p_pow,
+					"enemy_power": e_pow,
+					"situation": sit_str,
 				}
 				fdict.merge(shared_combat, true)
 				fdict.merge(mode_fields.duplicate(true), true)
@@ -1228,14 +2232,25 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 
 ## Odds of one choice of the pending event: delegates directly to [method event_choice_preview].
 static func choice_odds(s: GameSession, index: int, preset_override: Dictionary = {}) -> Dictionary:
-	return event_choice_preview(null, {}, index, preset_override) if s == null else event_choice_preview(s, s.pending_event, index, preset_override)
+	return (
+		event_choice_preview(null, {}, index, preset_override)
+		if s == null
+		else event_choice_preview(s, s.pending_event, index, preset_override)
+	)
 
 
 static func _build_combat_preview_opts(s: GameSession, preset_override: Dictionary) -> Dictionary:
 	var opts: Dictionary = {"world_seed": s.seed_value, "season_idx": s.season_index()}
 	var active_fp: Dictionary = s._fight_prep_talismans if s._fight_prep_talismans is Dictionary else {}
-	for pair in [["offense_prep", "prep_offense_id", "prep_offense_tier"], ["defense_prep", "prep_defense_id", "prep_defense_tier"]]:
-		if active_fp.has(pair[0]) and active_fp[pair[0]] is Dictionary and not (active_fp[pair[0]] as Dictionary).is_empty():
+	for pair in [
+		["offense_prep", "prep_offense_id", "prep_offense_tier"],
+		["defense_prep", "prep_defense_id", "prep_defense_tier"]
+	]:
+		if (
+			active_fp.has(pair[0])
+			and active_fp[pair[0]] is Dictionary
+			and not (active_fp[pair[0]] as Dictionary).is_empty()
+		):
 			var d: Dictionary = active_fp[pair[0]] as Dictionary
 			opts[pair[0]] = d.duplicate(true)
 			opts[pair[1]] = str(d.get("item_id", d.get("template", "")))
@@ -1243,7 +2258,19 @@ static func _build_combat_preview_opts(s: GameSession, preset_override: Dictiona
 	opts["phu_bao_armed"] = bool(active_fp.get("phu_bao_armed", false))
 	if preset_override.is_empty():
 		return opts
-	var wrapper_keys := ["preset_override", "diagram_override", "prep_offense_id", "prep_defense_id", "phu_bao_armed", "offense_prep", "defense_prep", "fight_prep", "world_seed", "season_idx", "samples"]
+	var wrapper_keys := [
+		"preset_override",
+		"diagram_override",
+		"prep_offense_id",
+		"prep_defense_id",
+		"phu_bao_armed",
+		"offense_prep",
+		"defense_prep",
+		"fight_prep",
+		"world_seed",
+		"season_idx",
+		"samples"
+	]
 	if not wrapper_keys.any(func(k): return preset_override.has(k)):
 		# Direct diagram override dict (`{id, level, placement, lay}` or `{clear: true}`).
 		opts["preset_override"] = preset_override.duplicate(true)
@@ -1269,18 +2296,31 @@ static func _build_combat_preview_opts(s: GameSession, preset_override: Dictiona
 
 
 static func _event_preview_preset_hash(eff_opts: Dictionary, ev_toggles: Dictionary) -> String:
-	var tk: String = "" if ev_toggles.is_empty() else "th=%d,at=%d" % [1 if bool(ev_toggles.get("than_hanh", false)) else 0, 1 if bool(ev_toggles.get("an_than", false)) else 0]
+	var tk: String = (
+		""
+		if ev_toggles.is_empty()
+		else (
+			"th=%d,at=%d"
+			% [1 if bool(ev_toggles.get("than_hanh", false)) else 0, 1 if bool(ev_toggles.get("an_than", false)) else 0]
+		)
+	)
 	return str(RngUtils.stable_hash("prev:%s|%s" % [EventResolver.build_preset_key(eff_opts), tk]))
 
 
 static func _preview_selected_preset_id(c: Character, db: WorldDB, eff_sit_a: int, eff_opts: Dictionary) -> String:
-	var pov: Dictionary = Dictionary(eff_opts.get("preset_override", {})) if eff_opts.get("preset_override", null) is Dictionary else {}
+	var pov: Dictionary = (
+		Dictionary(eff_opts.get("preset_override", {})) if eff_opts.get("preset_override", null) is Dictionary else {}
+	)
 	var cands: Array = Diagrams.resolve_preset_candidates(c, db, eff_sit_a, false, pov)
 	if cands.is_empty():
 		return ""
 	var p0: Dictionary = cands[0][0]
 	var rec0: Variant = p0.get("record", null)
-	return str((rec0 as Dictionary).get("id", "")) if (rec0 is Dictionary and not (rec0 as Dictionary).is_empty()) else str(p0.get("id", ""))
+	return (
+		str((rec0 as Dictionary).get("id", ""))
+		if (rec0 is Dictionary and not (rec0 as Dictionary).is_empty())
+		else str(p0.get("id", ""))
+	)
 
 
 ## Non-spoiler W6 qualitative caution check: true strictly when [param enemy_rec] carries a known Phù Bảo
@@ -1292,7 +2332,11 @@ static func _enemy_talisman_caution(s: GameSession, enemy_rec: Dictionary) -> Di
 	var spb: Variant = enemy_rec.get("slotted_phu_bao", null)
 	if spb is Dictionary and str((spb as Dictionary).get("item_id", "")) != "":
 		has_caution = true
-	if not has_caution and enemy_rec.get("slotted_talismans", null) is Array and not (enemy_rec.get("slotted_talismans") as Array).is_empty():
+	if (
+		not has_caution
+		and enemy_rec.get("slotted_talismans", null) is Array
+		and not (enemy_rec.get("slotted_talismans") as Array).is_empty()
+	):
 		has_caution = true
 	if not has_caution:
 		var pouch: Variant = enemy_rec.get("talisman_pouch", null)
@@ -1300,10 +2344,17 @@ static func _enemy_talisman_caution(s: GameSession, enemy_rec: Dictionary) -> Di
 			has_caution = true
 		elif pouch is Dictionary:
 			var pd: Dictionary = pouch as Dictionary
-			has_caution = not Array(pd.get("slotted_talismans", [])).is_empty() \
-				or str(Dictionary(pd.get("slotted_phu_bao", {})).get("item_id", "")) != "" \
-				or not Array(pd.get("items", [])).is_empty() \
-				or (not pd.is_empty() and not pd.has("slotted_talismans") and not pd.has("slotted_phu_bao") and not pd.has("items"))
+			has_caution = (
+				not Array(pd.get("slotted_talismans", [])).is_empty()
+				or str(Dictionary(pd.get("slotted_phu_bao", {})).get("item_id", "")) != ""
+				or not Array(pd.get("items", [])).is_empty()
+				or (
+					not pd.is_empty()
+					and not pd.has("slotted_talismans")
+					and not pd.has("slotted_phu_bao")
+					and not pd.has("items")
+				)
+			)
 	if not has_caution and s != null and s.db != null:
 		var eid: String = str(enemy_rec.get("id", ""))
 		if eid != "":
@@ -1316,8 +2367,10 @@ static func _enemy_talisman_caution(s: GameSession, enemy_rec: Dictionary) -> Di
 
 static func _parse_fight_situation(sit: String) -> int:
 	match sit.strip_edges().to_lower():
-		"ambush": return FightRequest.Situation.AMBUSH
-		"blind": return FightRequest.Situation.BLIND
+		"ambush":
+			return FightRequest.Situation.AMBUSH
+		"blind":
+			return FightRequest.Situation.BLIND
 	return FightRequest.Situation.FORESEEN
 
 
@@ -1327,7 +2380,9 @@ static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
 		var pk: Dictionary = s.ratings.peek_person(p_dict)
 		return float(pk.get("base", 0.0)) + float(pk.get("offset", 0.0))
 	var anchors: Array = Array(s.gd.file("combat_rankings").get("anchors", [0.0]))
-	return 0.0 if anchors.is_empty() else float(anchors[clampi(int(p_dict.get("realm_index", 0)), 0, anchors.size() - 1)])
+	return (
+		0.0 if anchors.is_empty() else float(anchors[clampi(int(p_dict.get("realm_index", 0)), 0, anchors.size() - 1)])
+	)
 
 
 ## Qualitative #44 Rating Comparison Band (guidance-layer.md Formula F3, AC-CB-64). Pure read-only O(1) peek.
@@ -1359,7 +2414,12 @@ static func actions(s: GameSession) -> Array:
 	var out: Array = []
 	if s == null or s.player == null:
 		return [{"label": "Begin a new life", "command": "new", "group": "life"}]
-	if s.life_over or s.playthrough_status == KarmicRules.STATUS_SUCCESSION or s.playthrough_status == KarmicRules.STATUS_ENDED or not s.player.alive:
+	if (
+		s.life_over
+		or s.playthrough_status == KarmicRules.STATUS_SUCCESSION
+		or s.playthrough_status == KarmicRules.STATUS_ENDED
+		or not s.player.alive
+	):
 		if s.playthrough_status != KarmicRules.STATUS_SUCCESSION:
 			return [{"label": "Begin a new life", "command": "new", "group": "life"}]
 		out.append({"label": "Inspect succession (heirs & rebirth)", "command": "succession", "group": "life"})
@@ -1371,7 +2431,17 @@ static func actions(s: GameSession) -> Array:
 				var hd: Dictionary = raw_h as Dictionary
 				var hid: String = str(hd.get("id", ""))
 				if hid != "":
-					out.append({"label": "Heir: %s (%s, %d karma)" % [str(hd.get("name", hid)), str(hd.get("relation", "heir")), int(hd.get("cost", 0))], "command": "heir %s" % hid, "group": "life"})
+					out.append(
+						{
+							"label":
+							(
+								"Heir: %s (%s, %d karma)"
+								% [str(hd.get("name", hid)), str(hd.get("relation", "heir")), int(hd.get("cost", 0))]
+							),
+							"command": "heir %s" % hid,
+							"group": "life"
+						}
+					)
 					added_heirs += 1
 		if added_heirs == 0:
 			out.append({"label": "Continue as an heir", "command": "heir", "group": "life"})
@@ -1381,15 +2451,25 @@ static func actions(s: GameSession) -> Array:
 	if not s.pending_perk_offer.is_empty():
 		for i in s.pending_perk_offer.size():
 			var pid: String = str(s.pending_perk_offer[i])
-			out.append({"label": "Destiny Perk %d: %s" % [i + 1, str(ProgressionEdges.perk(s.gd, pid).get("name", pid))], "command": "commit_perk %s" % pid, "group": "perk"})
+			out.append(
+				{
+					"label": "Destiny Perk %d: %s" % [i + 1, str(ProgressionEdges.perk(s.gd, pid).get("name", pid))],
+					"command": "commit_perk %s" % pid,
+					"group": "perk"
+				}
+			)
 		return out
 	if s.has_pending_event():
 		for i in s.pending_event.choices.size():
-			out.append({"label": str(s.pending_event.choices[i].label), "command": "choose %d" % (i + 1), "group": "event"})
+			out.append(
+				{"label": str(s.pending_event.choices[i].label), "command": "choose %d" % (i + 1), "group": "event"}
+			)
 		return out
 	if s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
-		var m_name: String = str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		var m_name: String = (
+			str(s.db.peek_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		)
 		return [
 			{"label": "Spare %s (show mercy)" % m_name, "command": "mercy spare", "group": "mercy"},
 			{"label": "Kill %s (end their life)" % m_name, "command": "mercy kill", "group": "mercy"},
@@ -1401,11 +2481,21 @@ static func actions(s: GameSession) -> Array:
 		if g.command == "" or seen.has(g.command) or seen.size() >= int(cfg.max_goal_entries):
 			continue
 		seen[g.command] = true
-		out.append({"label": str(g.action) if str(g.action) != "" else _short(g.text, int(cfg.label_max_chars)), "command": g.command, "group": "goal"})
+		out.append(
+			{
+				"label": str(g.action) if str(g.action) != "" else _short(g.text, int(cfg.label_max_chars)),
+				"command": g.command,
+				"group": "goal"
+			}
+		)
 	var place: Dictionary = s.db.get_record("places", c.location_id)
 	var std: Array = [
 		{"label": "Cultivate 1 year", "command": "cul %d" % int(cfg.cultivate_seasons), "group": "time"},
-		{"label": "Closed-door %d years" % int(cfg.closed_door_years), "command": "bequan %d" % int(cfg.closed_door_years), "group": "time"},
+		{
+			"label": "Closed-door %d years" % int(cfg.closed_door_years),
+			"command": "bequan %d" % int(cfg.closed_door_years),
+			"group": "time"
+		},
 		{"label": "Explore %s" % place.name, "command": "explore", "group": "time"},
 	]
 	if can_work_here(s):
@@ -1414,28 +2504,49 @@ static func actions(s: GameSession) -> Array:
 	var can_home: bool = c.location_id == c.home_id or c.has_capability(14)
 	if can_home:
 		std.append({"label": "Herb field", "command": "field", "group": "home"})
-	std.append_array([
-		{"label": "Alchemy…", "command": "craft", "group": "home"},
-		{"label": "Refine a pháp bảo…", "command": "refine", "group": "home"},
-		{"label": "Draw talismans…", "command": "talisman", "group": "home"},
-	])
+	(
+		std
+		. append_array(
+			[
+				{"label": "Alchemy…", "command": "craft", "group": "home"},
+				{"label": "Refine a pháp bảo…", "command": "refine", "group": "home"},
+				{"label": "Draw talismans…", "command": "talisman", "group": "home"},
+			]
+		)
+	)
 	if can_home:
 		std.append({"label": "Formations (trận pháp)", "command": "formation", "group": "home"})
 	if bool(place.get("market", false)):
 		std.append({"label": "Market", "command": "market", "group": "place"})
 	var people_count: int = 0
 	for p in s.db.living_raw():
-		if bool(p.get("alive", true)) and not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)) and str(p.get("location_id", "")) == c.location_id:
+		if (
+			bool(p.get("alive", true))
+			and not bool(p.get("is_player", false))
+			and not bool(p.get("is_beast", false))
+			and str(p.get("location_id", "")) == c.location_id
+		):
 			people_count += 1
 	if people_count > 0:
 		std.append({"label": "Talk to someone… (%d here)" % people_count, "command": "talk", "group": "place"})
 	if not c.beasts.is_empty() or not c.insect_colonies.is_empty():
-		std.append({"label": "Linh thú & Linh trùng (%d)" % (c.beasts.size() + c.insect_colonies.size()), "command": "beasts", "group": "self"})
-	std.append_array([
-		{"label": "Đạo Đồ", "command": "tree", "group": "self"},
-		{"label": "Character sheet", "command": "sheet", "group": "self"},
-		{"label": "Inventory", "command": "inv", "group": "self"},
-	])
+		std.append(
+			{
+				"label": "Linh thú & Linh trùng (%d)" % (c.beasts.size() + c.insect_colonies.size()),
+				"command": "beasts",
+				"group": "self"
+			}
+		)
+	(
+		std
+		. append_array(
+			[
+				{"label": "Đạo Đồ", "command": "tree", "group": "self"},
+				{"label": "Character sheet", "command": "sheet", "group": "self"},
+				{"label": "Inventory", "command": "inv", "group": "self"},
+			]
+		)
+	)
 	for a in std:
 		if not seen.has(a.command):
 			out.append(a)
@@ -1469,7 +2580,13 @@ static func _min_ground_tile_seasons(gd: GameData, tg: TravelGrid) -> float:
 
 static func _nearest_place_via_grid(s: GameSession, here: Dictionary, matches: Array, tie_break_id: bool) -> Dictionary:
 	var tg: TravelGrid = TravelGrid.of(s.gd) if s.gd != null else null
-	if tg == null or not tg.errors.is_empty() or not here.has("tile") or not (here.tile is Array) or (here.tile as Array).size() < 2:
+	if (
+		tg == null
+		or not tg.errors.is_empty()
+		or not here.has("tile")
+		or not (here.tile is Array)
+		or (here.tile as Array).size() < 2
+	):
 		return {"used_grid": false, "place": {}}
 	var a_tile := Vector2i(int(here.tile[0]), int(here.tile[1]))
 	var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
@@ -1479,8 +2596,14 @@ static func _nearest_place_via_grid(s: GameSession, here: Dictionary, matches: A
 		if pl.has("tile") and (pl.tile is Array) and (pl.tile as Array).size() >= 2:
 			var b_tile := Vector2i(int(pl.tile[0]), int(pl.tile[1]))
 			cands.append({"place": pl, "id": str(pl.id), "tile": b_tile, "euclid": Vector2(b_tile - a_tile).length()})
-	cands.sort_custom(func(x, y):
-		return float(x.euclid) < float(y.euclid) if not is_equal_approx(float(x.euclid), float(y.euclid)) else str(x.id) < str(y.id))
+	cands.sort_custom(
+		func(x, y):
+			return (
+				float(x.euclid) < float(y.euclid)
+				if not is_equal_approx(float(x.euclid), float(y.euclid))
+				else str(x.id) < str(y.id)
+			)
+	)
 	var best_p: Dictionary = {}
 	var best_id: String = ""
 	var best_seasons: float = INF
@@ -1494,7 +2617,10 @@ static func _nearest_place_via_grid(s: GameSession, here: Dictionary, matches: A
 			if tr.is_empty():
 				continue
 			seasons = float(tr.seasons)
-		var better: bool = seasons < best_seasons - 1e-9 or (tie_break_id and is_equal_approx(seasons, best_seasons) and (best_id == "" or str(cand.id) < best_id))
+		var better: bool = (
+			seasons < best_seasons - 1e-9
+			or (tie_break_id and is_equal_approx(seasons, best_seasons) and (best_id == "" or str(cand.id) < best_id))
+		)
 		if better:
 			best_seasons = seasons
 			best_id = str(cand.id)
@@ -1528,17 +2654,33 @@ static func nearest_work_place(s: GameSession) -> String:
 	var sect: Dictionary = s.db.get_record("sects", c.sect_id)
 	var here: Dictionary = s.db.get_record("places", c.location_id)
 	var is_work := func(pl: Dictionary) -> bool:
-		return bool(pl.get("bounties", false)) or (not sect.is_empty() and str(sect.get("hq_place_id", "")) == str(pl.get("id", "")))
-	var source_places: Array = s.db.all("places") if s.knowledge == null else s.knowledge.places.keys().map(func(pid): return s.db.get_record("places", str(pid)))
+		return (
+			bool(pl.get("bounties", false))
+			or (not sect.is_empty() and str(sect.get("hq_place_id", "")) == str(pl.get("id", "")))
+		)
+	var source_places: Array = (
+		s.db.all("places")
+		if s.knowledge == null
+		else s.knowledge.places.keys().map(func(pid): return s.db.get_record("places", str(pid)))
+	)
 	var matches: Array = []
 	for pl in source_places:
-		if not pl.is_empty() and str(pl.get("id", "")) != c.location_id and _place_known_and_open(s, pl) and is_work.call(pl):
+		if (
+			not pl.is_empty()
+			and str(pl.get("id", "")) != c.location_id
+			and _place_known_and_open(s, pl)
+			and is_work.call(pl)
+		):
 			matches.append(pl)
 	var gres: Dictionary = _nearest_place_via_grid(s, here, matches, true)
 	if bool(gres.used_grid):
 		return str((gres.place as Dictionary).get("id", ""))
-	var found: Dictionary = _bfs_nearest_place(s, c.location_id, func(cur: String, pl: Dictionary) -> bool:
-		return cur != c.location_id and _place_known_and_open(s, pl) and is_work.call(pl))
+	var found: Dictionary = _bfs_nearest_place(
+		s,
+		c.location_id,
+		func(cur: String, pl: Dictionary) -> bool:
+			return cur != c.location_id and _place_known_and_open(s, pl) and is_work.call(pl)
+	)
 	return str(found.get("id", ""))
 
 
@@ -1589,7 +2731,10 @@ static func can_work_here(s: GameSession) -> bool:
 
 # --- Goal builders ---------------------------------------------------------------------
 
-static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet, bottleneck: bool, rem_esc: int = 2) -> Array:
+
+static func _breakthrough_goals(
+	s: GameSession, c: Character, gd: GameData, sh: StatSheet, bottleneck: bool, rem_esc: int = 2
+) -> Array:
 	if c.realm_index >= gd.realms().size() - 1:
 		return []
 	var out: Array = []
@@ -1598,9 +2743,25 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 		var cd_limit: int = ProgressionEdges.co_duyen_limit(gd, c.realm_index)
 		var cd_left: int = maxi(0, cd_limit - int(s.co_duyen_used.get(c.realm_index, 0)))
 		if cd_left > 0:
-			out.append(_g("co_duyen_nudge", "tip", "%d / %d fortuitous encounters (cơ duyên) remaining this realm." % [cd_left, cd_limit], "explore", "Seek fortuitous encounters (cơ duyên)", "opportunity", true, {
-				"params": {"left": cd_left, "limit": cd_limit, "realm_index": c.realm_index}, "icon_key": "co_duyen", "target_subject": "co_duyen",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"co_duyen_nudge",
+						"tip",
+						"%d / %d fortuitous encounters (cơ duyên) remaining this realm." % [cd_left, cd_limit],
+						"explore",
+						"Seek fortuitous encounters (cơ duyên)",
+						"opportunity",
+						true,
+						{
+							"params": {"left": cd_left, "limit": cd_limit, "realm_index": c.realm_index},
+							"icon_key": "co_duyen",
+							"target_subject": "co_duyen",
+						}
+					)
+				)
+			)
 	var next: Dictionary = gd.realm(c.realm_index + 1)
 	var tag: String = str(next.entry_requirement.item_tag)
 	var pill: Dictionary = best_pill(s, tag)
@@ -1610,19 +2771,72 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 		var chance: float = breakthrough_odds(s).chance * 100.0
 		var p_params := {"pill_name": str(pill.name), "next_realm": str(next.name), "chance_pct": chance}
 		if bottleneck:
-			out.append(_g("breakthrough", "urgent", "Bình cảnh reached and you hold %s: break through (%.0f%%)." % [pill.name, chance], "breakthrough", "Break through to %s (%.0f%%)" % [next.name, chance], "warning", true, {
-				"title_key": "alert.breakthrough.ready_title", "body_key": "alert.breakthrough.ready_body", "params": p_params, "target_subject": "breakthrough",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"breakthrough",
+						"urgent",
+						"Bình cảnh reached and you hold %s: break through (%.0f%%)." % [pill.name, chance],
+						"breakthrough",
+						"Break through to %s (%.0f%%)" % [next.name, chance],
+						"warning",
+						true,
+						{
+							"title_key": "alert.breakthrough.ready_title",
+							"body_key": "alert.breakthrough.ready_body",
+							"params": p_params,
+							"target_subject": "breakthrough",
+						}
+					)
+				)
+			)
 		else:
-			out.append(_g("breakthrough", "tip", "%s ready for %s (%.0f%% now). Reach the bình cảnh first%s." % [pill.name, next.name, chance, _eta(gd, c, progress(s))], "", "", "opportunity", true, {
-				"title_key": "alert.breakthrough.pill_ready_title", "body_key": "alert.breakthrough.pill_ready_body", "params": p_params, "target_subject": "breakthrough",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"breakthrough",
+						"tip",
+						(
+							"%s ready for %s (%.0f%% now). Reach the bình cảnh first%s."
+							% [pill.name, next.name, chance, _eta(gd, c, progress(s))]
+						),
+						"",
+						"",
+						"opportunity",
+						true,
+						{
+							"title_key": "alert.breakthrough.pill_ready_title",
+							"body_key": "alert.breakthrough.pill_ready_body",
+							"params": p_params,
+							"target_subject": "breakthrough",
+						}
+					)
+				)
+			)
 		return out
 	var recipe: Dictionary = recipe_for_tag(gd, tag)
 	if recipe.is_empty():
-		out.append(_g("breakthrough", sev, "%sfind a %s (no known recipe)." % [prefix, tag], "", "", "warning" if bottleneck else "opportunity", true, {
-			"body_key": "alert.breakthrough.no_recipe_body", "params": {"tag": tag, "next_realm": str(next.name)}, "target_window": "alchemy",
-		}))
+		(
+			out
+			. append(
+				_g(
+					"breakthrough",
+					sev,
+					"%sfind a %s (no known recipe)." % [prefix, tag],
+					"",
+					"",
+					"warning" if bottleneck else "opportunity",
+					true,
+					{
+						"body_key": "alert.breakthrough.no_recipe_body",
+						"params": {"tag": tag, "next_realm": str(next.name)},
+						"target_window": "alchemy",
+					}
+				)
+			)
+		)
 		return out
 	var parts: Array = []
 	var command: String = ""
@@ -1654,7 +2868,10 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 					statuses[idx] = ingredient_status(s, c, sh, ing_list[idx], recipe, reserved)
 		for st in statuses:
 			parts.append(st.text)
-			if str(st.get("command", "")).begins_with("harvest ") or (bool(st.get("ready", false)) and bool(st.get("at_home_required", false))):
+			if (
+				str(st.get("command", "")).begins_with("harvest ")
+				or (bool(st.get("ready", false)) and bool(st.get("at_home_required", false)))
+			):
 				has_ripe_harvest = true
 			if command == "" and st.command != "":
 				command = st.command
@@ -1666,12 +2883,37 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 		if command == "":
 			command = "breakthrough"
 			action = "Attempt the breakthrough without a pill (%.0f%%)" % base_chance
-	out.append(_g("breakthrough", sev, text, command, action, "warning" if bottleneck else "opportunity", true, {
-		"kind": "field" if has_ripe_harvest else "breakthrough", "body_key": "alert.breakthrough.recipe_body",
-		"params": {"recipe_id": str(recipe.id), "recipe_name": str(recipe.name), "next_realm": str(next.name), "bottleneck": bottleneck, "base_chance_pct": base_chance, "ripe_harvest": has_ripe_harvest},
-		"icon_key": "herb_plot" if has_ripe_harvest else "breakthrough", "target_window": "field" if has_ripe_harvest else "alchemy",
-		"target_subject": str(recipe.id), "escalate_seasons": rem_esc if has_ripe_harvest else 0,
-	}))
+	(
+		out
+		. append(
+			_g(
+				"breakthrough",
+				sev,
+				text,
+				command,
+				action,
+				"warning" if bottleneck else "opportunity",
+				true,
+				{
+					"kind": "field" if has_ripe_harvest else "breakthrough",
+					"body_key": "alert.breakthrough.recipe_body",
+					"params":
+					{
+						"recipe_id": str(recipe.id),
+						"recipe_name": str(recipe.name),
+						"next_realm": str(next.name),
+						"bottleneck": bottleneck,
+						"base_chance_pct": base_chance,
+						"ripe_harvest": has_ripe_harvest
+					},
+					"icon_key": "herb_plot" if has_ripe_harvest else "breakthrough",
+					"target_window": "field" if has_ripe_harvest else "alchemy",
+					"target_subject": str(recipe.id),
+					"escalate_seasons": rem_esc if has_ripe_harvest else 0,
+				}
+			)
+		)
+	)
 	return out
 
 
@@ -1679,7 +2921,9 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 ## A recipe may need several of a herb, so held, ripening and missing herbs are counted against [code]ing.qty[/code].
 ## Preserves `have = int(have_e)` (GL-B02), enforces away-from-home Cap #14 symmetry + `#33` Formula 3 `seed_price`
 ## reporting (GL-B03), and reserves held main/companion herbs without double-counting (GL-B04a).
-static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}) -> Dictionary:
+static func ingredient_status(
+	s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}
+) -> Dictionary:
 	var gd: GameData = s.gd
 	if not Alchemy.is_herb_entry(ing):
 		return _element_status(s, c, sh, ing, recipe, reserved_ids)
@@ -1695,15 +2939,34 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 	var need_e: float = float(qty)
 	var ripe_held: Array = []
 	for i in s.db.items_of(c.id):
-		if i.kind == "herb" and int(i.get("plot", -1)) < 0 and not reserved_ids.has(str(i.id)) and i.template == herb_id and float(i.age) >= need_age - 1e-9:
+		if (
+			i.kind == "herb"
+			and int(i.get("plot", -1)) < 0
+			and not reserved_ids.has(str(i.id))
+			and i.template == herb_id
+			and float(i.age) >= need_age - 1e-9
+		):
 			ripe_held.append(i)
-	ripe_held.sort_custom(func(a, b): return float(a.age) < float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
+	ripe_held.sort_custom(
+		func(a, b):
+			return (
+				float(a.age) < float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id))
+			)
+	)
 	var have_e: float = float(ripe_held.size())
 	for k in mini(qty, ripe_held.size()):
 		reserved_ids[str(ripe_held[k].id)] = true
 	var have: int = int(have_e)
 	if have_e >= need_e - 1e-9:
-		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true, "have": have, "herb": herb_id, "at_home_required": false}
+		return {
+			"text": "%s ✓" % label,
+			"command": "",
+			"action": "",
+			"ready": true,
+			"have": have,
+			"herb": herb_id,
+			"at_home_required": false
+		}
 	var growing: Array = []
 	var planted: Dictionary = s.field.planted(c)
 	for p in planted.keys():
@@ -1712,29 +2975,62 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 			continue
 		if float(h.age) >= need_age:
 			return {
-				"text": "%s ripe in plot %d%s" % [label, int(p), "" if can_tend_field_now else " (return home to harvest)"],
+				"text":
+				"%s ripe in plot %d%s" % [label, int(p), "" if can_tend_field_now else " (return home to harvest)"],
 				"command": ("harvest %d" % int(p)) if can_tend_field_now else "",
-				"action": ("Harvest %s (plot %d)" if can_tend_field_now else "Return home to harvest %s (plot %d)") % [hname, int(p)],
-				"ready": true, "have": have, "herb": herb_id, "at_home_required": not can_tend_field_now,
+				"action":
+				(
+					("Harvest %s (plot %d)" if can_tend_field_now else "Return home to harvest %s (plot %d)")
+					% [hname, int(p)]
+				),
+				"ready": true,
+				"have": have,
+				"herb": herb_id,
+				"at_home_required": not can_tend_field_now,
 			}
 		growing.append(h)
 	if have + growing.size() >= qty:
 		var years: float = 0.0
 		for h in growing:
 			years = maxf(years, s.field.years_until(c, sh, h, need_age))
-		return {"text": "%s growing (%.1f y left)" % [label, years], "command": "", "action": "", "ready": false, "have": have, "herb": herb_id, "at_home_required": false}
+		return {
+			"text": "%s growing (%.1f y left)" % [label, years],
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"at_home_required": false
+		}
 	# A young herb in the bag only ages once it is planted.
-	var young: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and not reserved_ids.has(str(i.id)) and i.template == herb_id and float(i.age) < need_age)
+	var young: Array = s.db.items_of(c.id).filter(
+		func(i):
+			return (
+				i.kind == "herb"
+				and int(i.get("plot", -1)) < 0
+				and not reserved_ids.has(str(i.id))
+				and i.template == herb_id
+				and float(i.age) < need_age
+			)
+	)
 	young.sort_custom(func(a, b): return float(a.age) > float(b.age))
 	if not young.is_empty():
 		var y: Dictionary = young[0]
 		var free: bool = s.field.free_plot(c, sh) != -1
-		var where: String = "plant it to keep it aging" if can_tend_field_now and free else ("free a plot and plant it" if can_tend_field_now else "plant it at home")
+		var where: String = (
+			"plant it to keep it aging"
+			if can_tend_field_now and free
+			else ("free a plot and plant it" if can_tend_field_now else "plant it at home")
+		)
 		return {
 			"text": "%s: you hold one aged %.0fy; %s" % [label, float(y.age), where],
 			"command": ("plant %s" % y.id) if (can_tend_field_now and free) else "",
 			"action": "Plant your %s (%.0fy)" % [hname, float(y.age)],
-			"ready": false, "have": have, "herb": herb_id, "seed_price": seed_price, "at_home_required": not can_tend_field_now,
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": not can_tend_field_now,
 		}
 	if not growing.is_empty() and s.field.free_plot(c, sh) == -1:
 		var total_plots: int = s.field.plot_count(c, sh)
@@ -1746,31 +3042,63 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 		for h in growing:
 			years = minf(years, s.field.years_until(c, sh, h, need_age))
 		return {
-			"text": "%s growing (%d/%d, %d/%d plots full; %.1f y left)" % [label, have + growing.size(), qty, used_plots, total_plots, 0.0 if is_inf(years) else years],
-			"command": "", "action": "", "ready": false, "have": have, "herb": herb_id, "seed_price": seed_price, "at_home_required": false,
+			"text":
+			(
+				"%s growing (%d/%d, %d/%d plots full; %.1f y left)"
+				% [label, have + growing.size(), qty, used_plots, total_plots, 0.0 if is_inf(years) else years]
+			),
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": false,
 		}
-	var is_bt_recipe: bool = not recipe.is_empty() and str(Dictionary(recipe.get("effect", {})).get("type", "")) == "breakthrough"
+	var is_bt_recipe: bool = (
+		not recipe.is_empty() and str(Dictionary(recipe.get("effect", {})).get("type", "")) == "breakthrough"
+	)
 	var home_fit: Dictionary = HerbFit.fit(gd, herb, s.db.get_record("places", c.home_id))
 	var at: Dictionary = s.db.get_record("places", c.location_id)
 	# Market (#20, AC-GL-17): never scan Tier-1 market shelves for breakthrough main herbs.
-	var sold_here: bool = (not is_bt_recipe) and bool(at.get("market", false)) and s.market.stock(str(at.id)).any(func(i): return i.kind == "herb" and i.template == herb_id)
+	var sold_here: bool = (
+		(not is_bt_recipe)
+		and bool(at.get("market", false))
+		and s.market.stock(str(at.id)).any(func(i): return i.kind == "herb" and i.template == herb_id)
+	)
 	var sr_arr: Array = Array(gd.session().field.get("seed_rarity_by_realm", []))
 	var max_seed_rarity: int = int(sr_arr[clampi(c.realm_index, 0, sr_arr.size() - 1)]) if not sr_arr.is_empty() else 0
 	if not sold_here and (not bool(home_fit.plantable) or int(herb.get("rarity", 99)) > max_seed_rarity):
 		var ground: Dictionary = herb_ground_for(s, herb_id)
 		if not ground.is_empty():
 			return {
-				"text": "%s: %s; gather it at %s (a wild herb ground)" % [label, "it cannot grow at home" if not bool(home_fit.plantable) else "no seeds sold", ground.name],
+				"text":
+				(
+					"%s: %s; gather it at %s (a wild herb ground)"
+					% [
+						label,
+						"it cannot grow at home" if not bool(home_fit.plantable) else "no seeds sold",
+						ground.name
+					]
+				),
 				"command": "explore" if c.location_id == str(ground.id) else "go %s" % ground.id,
 				"action": "Gather %s at %s" % [hname, ground.name],
-				"ready": false, "have": have, "herb": herb_id, "gather_at": str(ground.id), "price": market_price_estimate(s, herb_id),
+				"ready": false,
+				"have": have,
+				"herb": herb_id,
+				"gather_at": str(ground.id),
+				"price": market_price_estimate(s, herb_id),
 			}
 	if int(herb.get("rarity", 99)) <= max_seed_rarity and bool(home_fit.plantable):
 		return {
 			"text": "%s: plant a seed (%d LT)" % [label, seed_price],
 			"command": ("plant %s" % herb_id) if can_tend_field_now else "",
 			"action": "Plant %s (%d LT)" % [hname, seed_price],
-			"ready": false, "have": have, "herb": herb_id, "seed_price": seed_price, "at_home_required": not can_tend_field_now,
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": not can_tend_field_now,
 		}
 	# Seeds are not sold or cannot grow at home: for non-breakthrough recipes, check market shelves;
 	# breakthrough main herbs are barred from Tier-1 shelves (market.md Rule 4, AC-GL-17).
@@ -1781,17 +3109,35 @@ static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: 
 			var o: Dictionary = offers[0]
 			var price: int = s.market.buy_price(c, sh, o, str(at.id))
 			return {
-				"text": "%s: %d of %d held; this market sells mature ones at %d LT (%d more)" % [label, int(have_e), int(need_e), price, int(ceil(need_e - have_e - 1e-9))],
-				"command": "buy %s" % o.id if c.linh_thach >= price else "", "action": "Buy %s (%d LT)" % [hname, price],
-				"ready": false, "have": have, "herb": herb_id, "price": price,
+				"text":
+				(
+					"%s: %d of %d held; this market sells mature ones at %d LT (%d more)"
+					% [label, int(have_e), int(need_e), price, int(ceil(need_e - have_e - 1e-9))]
+				),
+				"command": "buy %s" % o.id if c.linh_thach >= price else "",
+				"action": "Buy %s (%d LT)" % [hname, price],
+				"ready": false,
+				"have": have,
+				"herb": herb_id,
+				"price": price,
 			}
-	return {"text": "%s: no seeds sold; find one exploring or at auctions" % label, "command": "", "action": "", "ready": false, "have": have, "herb": herb_id, "price": market_price_estimate(s, herb_id)}
+	return {
+		"text": "%s: no seeds sold; find one exploring or at auctions" % label,
+		"command": "",
+		"action": "",
+		"ready": false,
+		"have": have,
+		"herb": herb_id,
+		"price": market_price_estimate(s, herb_id)
+	}
 
 
 ## An element-value ingredient's status (Alchemy rule 5, GL-B04a): excludes main herbs of [param recipe],
 ## assigns held herbs greedily (single-element first, highest value first, at most once via [param reserved_ids]),
 ## and plans the element's basic herb for any remaining shortfall.
-static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}) -> Dictionary:
+static func _element_status(
+	s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}
+) -> Dictionary:
 	var gd: GameData = s.gd
 	var el: String = str(ing.element)
 	var need: float = float(ing.value)
@@ -1808,10 +3154,16 @@ static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Di
 		var val: float = Alchemy.value_at(gd, tpl, float(i.age))
 		if val > 0.0:
 			cands.append({"id": str(i.id), "el_count": els.size(), "value": val})
-	cands.sort_custom(func(a, b):
-		if int(a.el_count) != int(b.el_count):
-			return int(a.el_count) < int(b.el_count)
-		return float(a.value) > float(b.value) if not is_equal_approx(float(a.value), float(b.value)) else str(a.id) < str(b.id))
+	cands.sort_custom(
+		func(a, b):
+			if int(a.el_count) != int(b.el_count):
+				return int(a.el_count) < int(b.el_count)
+			return (
+				float(a.value) > float(b.value)
+				if not is_equal_approx(float(a.value), float(b.value))
+				else str(a.id) < str(b.id)
+			)
+	)
 	var have: float = 0.0
 	for cand in cands:
 		reserved_ids[str(cand.id)] = true
@@ -1823,7 +3175,13 @@ static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Di
 		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true, "have": have}
 	var basic: String = Alchemy.basic_herb(gd, el)
 	if basic == "":
-		return {"text": "%s: %.0f of %.0f held" % [label, have, need], "command": "", "action": "", "ready": false, "have": have}
+		return {
+			"text": "%s: %.0f of %.0f held" % [label, have, need],
+			"command": "",
+			"action": "",
+			"ready": false,
+			"have": have
+		}
 	var t: Dictionary = gd.herb(basic)
 	var n: int = int(ceil((need - have) / maxf(float(t.get("base_value", 1)), 1e-9) - 1e-9))
 	# Already-counted herbs (including held ripe basic herbs) AND any held main herbs of [param recipe]
@@ -1834,7 +3192,9 @@ static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Di
 		for i in s.db.items_of(c.id):
 			if i.kind == "herb" and int(i.get("plot", -1)) < 0 and _is_main_herb_of(recipe, str(i.template)):
 				sub_reserved[str(i.id)] = true
-	var st: Dictionary = ingredient_status(s, c, sh, {"herb": basic, "min_age": float(t.get("mature_years", 1.0)), "qty": maxi(n, 1)}, {}, sub_reserved)
+	var st: Dictionary = ingredient_status(
+		s, c, sh, {"herb": basic, "min_age": float(t.get("mature_years", 1.0)), "qty": maxi(n, 1)}, {}, sub_reserved
+	)
 	st["text"] = "%s: %.0f of %.0f held; %s" % [label, have, need, str(st.text)]
 	st["have"] = have
 	return st
@@ -1862,7 +3222,9 @@ static func herb_ground_for(s: GameSession, herb_id: String) -> Dictionary:
 	var by_id: Dictionary = {}
 	for p in matches:
 		by_id[str(p.id)] = p
-	var bfs_p: Dictionary = _bfs_nearest_place(s, s.player.location_id, func(cur: String, _pl: Dictionary) -> bool: return by_id.has(cur))
+	var bfs_p: Dictionary = _bfs_nearest_place(
+		s, s.player.location_id, func(cur: String, _pl: Dictionary) -> bool: return by_id.has(cur)
+	)
 	if not bfs_p.is_empty():
 		return (by_id[str(bfs_p.id)] as Dictionary).duplicate(true)
 	var best: Dictionary = {}
@@ -1906,22 +3268,54 @@ static func _field_goals(s: GameSession, c: Character, _gd: GameData, sh: StatSh
 	var free: int = s.field.free_plot(c, sh)
 	if free == -1:
 		return []
-	return [_g("plot", "tip", "Plot %d of your linh điền is empty." % free, "plant", "Plant something (plot %d is empty)" % free, "opportunity", true, {
-		"params": {"plot": free}, "target_subject": str(free),
-	})]
+	return [
+		_g(
+			"plot",
+			"tip",
+			"Plot %d of your linh điền is empty." % free,
+			"plant",
+			"Plant something (plot %d is empty)" % free,
+			"opportunity",
+			true,
+			{
+				"params": {"plot": free},
+				"target_subject": str(free),
+			}
+		)
+	]
 
 
 static func _craft_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
 	for r in gd.recipes():
-		if str(r.effect.type) == "breakthrough" or c.skill_level(Alchemy.SKILL) + 1 < int(r.min_level) or c.linh_thach < s.alchemy.fuel(r):
+		if (
+			str(r.effect.type) == "breakthrough"
+			or c.skill_level(Alchemy.SKILL) + 1 < int(r.min_level)
+			or c.linh_thach < s.alchemy.fuel(r)
+		):
 			continue
 		if s.alchemy.find_ingredients(c, r).ok:
 			var chance_p: float = s.alchemy.success_chance(c, sh, r).total
-			out.append(_g("craft_" + str(r.id), "tip", "You can craft %s (%.0f%%)." % [r.name, chance_p], "craft %s" % r.id, "Craft %s (%.0f%%)" % [r.name, chance_p], "opportunity", true, {
-				"title_key": "alert.craft.title", "body_key": "alert.craft.body",
-				"params": {"recipe_id": str(r.id), "recipe_name": str(r.name), "chance_pct": chance_p}, "target_subject": str(r.id),
-			}))
+			(
+				out
+				. append(
+					_g(
+						"craft_" + str(r.id),
+						"tip",
+						"You can craft %s (%.0f%%)." % [r.name, chance_p],
+						"craft %s" % r.id,
+						"Craft %s (%.0f%%)" % [r.name, chance_p],
+						"opportunity",
+						true,
+						{
+							"title_key": "alert.craft.title",
+							"body_key": "alert.craft.body",
+							"params": {"recipe_id": str(r.id), "recipe_name": str(r.name), "chance_pct": chance_p},
+							"target_subject": str(r.id),
+						}
+					)
+				)
+			)
 	return out
 
 
@@ -1937,7 +3331,11 @@ static func _gear_goals(s: GameSession, c: Character, gd: GameData, sh: StatShee
 		if c.realm_index >= cf_idx and c.natal_item_id == "" and natal_cand.is_empty():
 			# Refining (#16, Rule 9, AC-GL-20b): exclude pure 0/0 jewellery (nhan/ngoc_boi with attack <= 0 and defense <= 0).
 			var b_id: String = str(it.get("base", it.get("template", "")))
-			if (float(it.get("attack", 0.0)) > 0.0 or float(it.get("defense", 0.0)) > 0.0) and b_id != "nhan" and b_id != "ngoc_boi":
+			if (
+				(float(it.get("attack", 0.0)) > 0.0 or float(it.get("defense", 0.0)) > 0.0)
+				and b_id != "nhan"
+				and b_id != "ngoc_boi"
+			):
 				natal_cand = it
 		if c.equipped.has(it.id):
 			continue
@@ -1945,15 +3343,46 @@ static func _gear_goals(s: GameSession, c: Character, gd: GameData, sh: StatShee
 		if slot == "":
 			continue
 		var where: String = "a free extra slot" if slot == EquipSlots.EXTRA else "your empty %s slot" % slot
-		out.append(_g("equip_" + str(it.id), "tip", "%s is unused and fits %s." % [it.name, where], "equip %s" % it.id, "Equip %s" % it.name, "opportunity", true, {
-			"title_key": "alert.equip.title", "body_key": "alert.equip.body",
-			"params": {"item_id": str(it.id), "item_name": str(it.name), "slot": slot}, "target_subject": str(it.id),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"equip_" + str(it.id),
+					"tip",
+					"%s is unused and fits %s." % [it.name, where],
+					"equip %s" % it.id,
+					"Equip %s" % it.name,
+					"opportunity",
+					true,
+					{
+						"title_key": "alert.equip.title",
+						"body_key": "alert.equip.body",
+						"params": {"item_id": str(it.id), "item_name": str(it.name), "slot": slot},
+						"target_subject": str(it.id),
+					}
+				)
+			)
+		)
 	if not natal_cand.is_empty():
 		var nname: String = str(natal_cand.get("name", natal_cand.id))
-		out.append(_g("natal_unattuned", "goal", "Core Formation reached with no Natal Treasure attuned: %s is eligible." % nname, "inv", "Attune Natal Treasure (%s)" % nname, "opportunity", true, {
-			"params": {"item_id": str(natal_cand.id), "item_name": nname}, "target_subject": str(natal_cand.id),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"natal_unattuned",
+					"goal",
+					"Core Formation reached with no Natal Treasure attuned: %s is eligible." % nname,
+					"inv",
+					"Attune Natal Treasure (%s)" % nname,
+					"opportunity",
+					true,
+					{
+						"params": {"item_id": str(natal_cand.id), "item_name": nname},
+						"target_subject": str(natal_cand.id),
+					}
+				)
+			)
+		)
 	return out
 
 
@@ -1970,7 +3399,10 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 	if c.known_diagrams.is_empty() and foreseen_p.is_empty() and ambush_p.is_empty():
 		return out
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
-	var slots: int = (int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) if not sl.is_empty() else 3) + (int(sh.total("bonus_slots")) if sh != null else 0)
+	var slots: int = (
+		(int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) if not sl.is_empty() else 3)
+		+ (int(sh.total("bonus_slots")) if sh != null else 0)
+	)
 	var eff: float = sh.total("reserve_eff_pct") if sh != null else 0.0
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
@@ -1982,7 +3414,29 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 	for kd in c.known_diagrams:
 		if kd is Dictionary:
 			var krec: Dictionary = Diagrams.record_of(gd, str((kd as Dictionary).get("id", "")))
-			if not krec.is_empty() and bool(Diagrams.can_set(krec, slots, other_res, eff, k.reserve_cap, Diagrams.level_eff(gd, maxi(1, int((kd as Dictionary).get("level", 1))), skill, has_cap15, int(krec.get("max_level", 99)))).ok):
+			if (
+				not krec.is_empty()
+				and bool(
+					(
+						Diagrams
+						. can_set(
+							krec,
+							slots,
+							other_res,
+							eff,
+							k.reserve_cap,
+							Diagrams.level_eff(
+								gd,
+								maxi(1, int((kd as Dictionary).get("level", 1))),
+								skill,
+								has_cap15,
+								int(krec.get("max_level", 99))
+							)
+						)
+						. ok
+					)
+				)
+			):
 				legal_known += 1
 
 	var unset_slots: Array = []
@@ -1991,9 +3445,24 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 	if ambush_p.is_empty():
 		unset_slots.append("ambush")
 	if legal_known >= 1 and not unset_slots.is_empty():
-		out.append(_g("formation_preset_unset", "tip", "Formation diagram preset unset (%s): assign a known combat diagram." % ", ".join(unset_slots), "formation", "Set combat formation preset", "opportunity", true, {
-			"params": {"slots": unset_slots.duplicate(), "legal_known": legal_known}, "target_subject": str(unset_slots[0]),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"formation_preset_unset",
+					"tip",
+					"Formation diagram preset unset (%s): assign a known combat diagram." % ", ".join(unset_slots),
+					"formation",
+					"Set combat formation preset",
+					"opportunity",
+					true,
+					{
+						"params": {"slots": unset_slots.duplicate(), "legal_known": legal_known},
+						"target_subject": str(unset_slots[0]),
+					}
+				)
+			)
+		)
 
 	var invalid_notes: Array = []
 	var invalid_slots: Array = []
@@ -2010,28 +3479,89 @@ static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, 
 			rec = Diagrams.record_of(gd, pid)
 		if not Diagrams.is_preset_owned(s.db, c, preset) or rec.is_empty():
 			invalid_slots.append(slot_name)
-			invalid_notes.append("%s preset (%s) is no longer owned; fights will fall back to the default line" % [slot_name, pid if pid != "" else "diagram"])
+			invalid_notes.append(
+				(
+					"%s preset (%s) is no longer owned; fights will fall back to the default line"
+					% [slot_name, pid if pid != "" else "diagram"]
+				)
+			)
 			continue
-		var l_eff: int = Diagrams.level_eff(gd, maxi(1, int(preset.get("level", 1))), skill, has_cap15, int(rec.get("max_level", 99)))
+		var l_eff: int = Diagrams.level_eff(
+			gd, maxi(1, int(preset.get("level", 1))), skill, has_cap15, int(rec.get("max_level", 99))
+		)
 		var chk: Dictionary = Diagrams.can_set(rec, slots, other_res, eff, k.reserve_cap, l_eff)
 		if not bool(chk.ok):
 			invalid_slots.append(slot_name)
-			invalid_notes.append("%s preset (%s) invalid (%s); fights will fall back to the default line" % [slot_name, str(rec.get("name", rec.get("id", ""))), str(chk.reason)])
+			invalid_notes.append(
+				(
+					"%s preset (%s) invalid (%s); fights will fall back to the default line"
+					% [slot_name, str(rec.get("name", rec.get("id", ""))), str(chk.reason)]
+				)
+			)
 			continue
 		if slot_name == "foreseen":
 			foreseen_valid_rec = rec
 			foreseen_valid_leff = l_eff
 
 	if not invalid_slots.is_empty():
-		out.append(_g("formation_preset_invalid", "warn", "; ".join(invalid_notes) + ".", "formation", "Fix invalid formation preset", "warning", true, {
-			"params": {"slots": invalid_slots.duplicate(), "reasons": invalid_notes.duplicate()}, "target_subject": str(invalid_slots[0]),
-		}))
+		(
+			out
+			. append(
+				_g(
+					"formation_preset_invalid",
+					"warn",
+					"; ".join(invalid_notes) + ".",
+					"formation",
+					"Fix invalid formation preset",
+					"warning",
+					true,
+					{
+						"params": {"slots": invalid_slots.duplicate(), "reasons": invalid_notes.duplicate()},
+						"target_subject": str(invalid_slots[0]),
+					}
+				)
+			)
+		)
 	if not foreseen_valid_rec.is_empty() and bool(foreseen_p.get("lay", true)):
-		var fuel_need: int = Diagrams.fuel(gd, Diagrams.open_count(foreseen_valid_rec, foreseen_valid_leff), int(foreseen_valid_rec.get("grade", 0)), foreseen_valid_leff, c.realm_index)
+		var fuel_need: int = Diagrams.fuel(
+			gd,
+			Diagrams.open_count(foreseen_valid_rec, foreseen_valid_leff),
+			int(foreseen_valid_rec.get("grade", 0)),
+			foreseen_valid_leff,
+			c.realm_index
+		)
 		if c.linh_thach < fuel_need:
-			out.append(_g("formation_preset_fuel_short", "tip", "Foreseen formation %s lay fuel short (%d/%d LT): will be carried at 70%% until you hold %d LT." % [str(foreseen_valid_rec.get("name", foreseen_valid_rec.get("id", ""))), c.linh_thach, fuel_need, fuel_need], "formation", "Check formation lay fuel", "warning", true, {
-				"params": {"diagram_id": str(foreseen_valid_rec.get("id", "")), "have_lt": c.linh_thach, "fuel_lt": fuel_need}, "target_subject": "foreseen",
-			}))
+			(
+				out
+				. append(
+					_g(
+						"formation_preset_fuel_short",
+						"tip",
+						(
+							"Foreseen formation %s lay fuel short (%d/%d LT): will be carried at 70%% until you hold %d LT."
+							% [
+								str(foreseen_valid_rec.get("name", foreseen_valid_rec.get("id", ""))),
+								c.linh_thach,
+								fuel_need,
+								fuel_need
+							]
+						),
+						"formation",
+						"Check formation lay fuel",
+						"warning",
+						true,
+						{
+							"params":
+							{
+								"diagram_id": str(foreseen_valid_rec.get("id", "")),
+								"have_lt": c.linh_thach,
+								"fuel_lt": fuel_need
+							},
+							"target_subject": "foreseen",
+						}
+					)
+				)
+			)
 	return out
 
 
@@ -2049,20 +3579,60 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 		var sbg: Array = Array(gd.file("cave_abode").get("slots_by_grade", []))
 		if not sbg.is_empty():
 			max_abode_grade = sbg.size()
-	if at_home and not rec.is_empty() and int(rec.get("pending", 0)) == 0 and CaveAbode.used(home_qi, c) >= CaveAbode.slots(gd, CaveAbode.grade_of(rec)) and CaveAbode.grade_of(rec) < max_abode_grade:
+	if (
+		at_home
+		and not rec.is_empty()
+		and int(rec.get("pending", 0)) == 0
+		and CaveAbode.used(home_qi, c) >= CaveAbode.slots(gd, CaveAbode.grade_of(rec))
+		and CaveAbode.grade_of(rec) < max_abode_grade
+	):
 		var g: int = CaveAbode.grade_of(rec) + 1
 		if CaveAbode.is_abode(rec) and g <= CaveAbode.top_grade(gd, c.realm_index):
 			var cost: int = CaveAbode.grade_cost(gd, g, c.realm_index)
 			if c.linh_thach >= cost * mult:
 				var cur_sl: int = CaveAbode.slots(gd, g - 1)
 				var nxt_sl: int = CaveAbode.slots(gd, g)
-				out.append(_g("abode_raise", "tip", "Your abode's %d slots are full: grade %d gives %d for %d LT." % [cur_sl, g, nxt_sl, cost], "abode raise", "Raise the abode to grade %d (%d LT)" % [g, cost], "opportunity", true, {
-					"params": {"current_slots": cur_sl, "target_grade": g, "target_slots": nxt_sl, "cost_lt": cost}, "target_subject": c.home_id,
-				}))
+				(
+					out
+					. append(
+						_g(
+							"abode_raise",
+							"tip",
+							"Your abode's %d slots are full: grade %d gives %d for %d LT." % [cur_sl, g, nxt_sl, cost],
+							"abode raise",
+							"Raise the abode to grade %d (%d LT)" % [g, cost],
+							"opportunity",
+							true,
+							{
+								"params":
+								{"current_slots": cur_sl, "target_grade": g, "target_slots": nxt_sl, "cost_lt": cost},
+								"target_subject": c.home_id,
+							}
+						)
+					)
+				)
 		elif not CaveAbode.is_abode(rec) and not bool(rec.get("sect", false)):
-			out.append(_g("residence_up", "tip", "Your residence's %d slots are full: a grade %d residence, or a cave abode of your own, holds more." % [CaveAbode.slots(gd, g - 1), g], "residence buy %d" % g, "Buy a grade %d residence here" % g, "opportunity", true, {
-				"params": {"target_grade": g}, "target_subject": c.home_id,
-			}))
+			(
+				out
+				. append(
+					_g(
+						"residence_up",
+						"tip",
+						(
+							"Your residence's %d slots are full: a grade %d residence, or a cave abode of your own, holds more."
+							% [CaveAbode.slots(gd, g - 1), g]
+						),
+						"residence buy %d" % g,
+						"Buy a grade %d residence here" % g,
+						"opportunity",
+						true,
+						{
+							"params": {"target_grade": g},
+							"target_subject": c.home_id,
+						}
+					)
+				)
+			)
 	if at_home and not home_qi.is_empty() and not rec.is_empty():
 		var w_map: Dictionary = Dictionary(MapWorks.cfg(gd).get("works", {}))
 		var mine: Dictionary = Dictionary(home_qi.get("layer1", {}).get(c.id, {}))
@@ -2072,34 +3642,101 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 			if int(wdef.get("layer", 2)) != 1 or str(wdef.get("stat", "")) == "share":
 				continue
 			var next_lv: int = int(Dictionary(mine.get(wid, {})).get("level", 0)) + 1
-			if (int(wdef.get("max", 0)) > 0 and next_lv > int(wdef.get("max", 0))) or not bool(CaveAbode.can_raise(gd, home_qi, c, "w:%s" % str(wid), next_lv, 0).ok):
+			if (
+				(int(wdef.get("max", 0)) > 0 and next_lv > int(wdef.get("max", 0)))
+				or not bool(CaveAbode.can_raise(gd, home_qi, c, "w:%s" % str(wid), next_lv, 0).ok)
+			):
 				continue
 			var wcost: Dictionary = MapWorks.cost(gd, str(wid), next_lv, -1)
 			var wlt: int = int(round(float(wcost.lt) * CaveAbode.price_mult(gd, g_now, next_lv)))
 			if int(wcost.materials) == 0 and wlt > 0 and c.linh_thach >= wlt * mult:
 				var wname: String = str(wdef.get("name", wid))
-				out.append(_g("abode_work_suggest", "tip", "%s level %d can be built at your abode for %d LT." % [wname, next_lv, wlt], "work build %s" % str(wid), "Build %s level %d (%d LT)" % [wname, next_lv, wlt], "opportunity", true, {
-					"params": {"work_id": str(wid), "name": wname, "level": next_lv, "cost_lt": wlt}, "target_subject": str(wid),
-				}))
+				(
+					out
+					. append(
+						_g(
+							"abode_work_suggest",
+							"tip",
+							"%s level %d can be built at your abode for %d LT." % [wname, next_lv, wlt],
+							"work build %s" % str(wid),
+							"Build %s level %d (%d LT)" % [wname, next_lv, wlt],
+							"opportunity",
+							true,
+							{
+								"params": {"work_id": str(wid), "name": wname, "level": next_lv, "cost_lt": wlt},
+								"target_subject": str(wid),
+							}
+						)
+					)
+				)
 				break
 	if at_home or c.has_capability(14):
 		for f in s.formations.config().formations:
 			var ck: Dictionary = s.formations.can_build(c, f.id)
 			if ck.ok and c.linh_thach >= int(ck.cost.lt) * mult:
 				var lv: int = s.formations.level(c, f.id) + 1
-				out.append(_g("formation_" + str(f.id), "tip", "%s level %d: %s for %d LT." % [f.name, lv, gd.format_mod(str(f.stat), float(f.per_level) * float(lv)), int(ck.cost.lt)], "formation build %s" % f.id, "Raise %s to level %d (%d LT)" % [f.name, lv, int(ck.cost.lt)], "opportunity", true, {
-					"title_key": "alert.formation_build.title", "body_key": "alert.formation_build.body",
-					"params": {"formation_id": str(f.id), "name": str(f.name), "level": lv, "cost_lt": int(ck.cost.lt)}, "target_window": "abode", "target_subject": str(f.id),
-				}))
+				(
+					out
+					. append(
+						_g(
+							"formation_" + str(f.id),
+							"tip",
+							(
+								"%s level %d: %s for %d LT."
+								% [
+									f.name,
+									lv,
+									gd.format_mod(str(f.stat), float(f.per_level) * float(lv)),
+									int(ck.cost.lt)
+								]
+							),
+							"formation build %s" % f.id,
+							"Raise %s to level %d (%d LT)" % [f.name, lv, int(ck.cost.lt)],
+							"opportunity",
+							true,
+							{
+								"title_key": "alert.formation_build.title",
+								"body_key": "alert.formation_build.body",
+								"params":
+								{
+									"formation_id": str(f.id),
+									"name": str(f.name),
+									"level": lv,
+									"cost_lt": int(ck.cost.lt)
+								},
+								"target_window": "abode",
+								"target_subject": str(f.id),
+							}
+						)
+					)
+				)
 				break
 	var tier: int = c.realm_index
 	for b in gd.artifacts_file().bases:
 		var rk: Dictionary = s.refinery.check(c, b.id, tier)
 		if rk.ok and c.linh_thach >= int(rk.fuel) * mult:
 			var tname: String = str(gd.artifact_tier(tier).name)
-			out.append(_g("refine", "tip", "You can refine a %s (%.0f%%, fuel from %d LT)." % [tname, s.refinery.success_chance(c, sh, tier).total, int(rk.fuel)], "refine", "Refine a %s…" % tname, "opportunity", true, {
-				"params": {"tier": tier, "fuel_lt": int(rk.fuel)}, "target_subject": str(b.id),
-			}))
+			(
+				out
+				. append(
+					_g(
+						"refine",
+						"tip",
+						(
+							"You can refine a %s (%.0f%%, fuel from %d LT)."
+							% [tname, s.refinery.success_chance(c, sh, tier).total, int(rk.fuel)]
+						),
+						"refine",
+						"Refine a %s…" % tname,
+						"opportunity",
+						true,
+						{
+							"params": {"tier": tier, "fuel_lt": int(rk.fuel)},
+							"target_subject": str(b.id),
+						}
+					)
+				)
+			)
 			break
 	if s.talismans != null and not c.known_talisman_patterns.is_empty():
 		var tal_count: int = 0
@@ -2110,13 +3747,30 @@ static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: St
 			var ink_arr: Array = Array(s.talismans.config().get("base_ink_by_tier", [10, 30, 100, 300, 1000]))
 			var base_ink: int = int(ink_arr[clampi(tier, 0, ink_arr.size() - 1)]) if not ink_arr.is_empty() else 0
 			if c.linh_thach >= base_ink * mult:
-				out.append(_g("talisman_low", "tip", "You carry no talismans; draw a talisman from your known patterns.", "talisman", "Draw talismans…", "opportunity", true, {
-					"params": {"count": 0, "patterns": c.known_talisman_patterns.size()}, "icon_key": "talisman", "target_subject": "talisman",
-				}))
+				(
+					out
+					. append(
+						_g(
+							"talisman_low",
+							"tip",
+							"You carry no talismans; draw a talisman from your known patterns.",
+							"talisman",
+							"Draw talismans…",
+							"opportunity",
+							true,
+							{
+								"params": {"count": 0, "patterns": c.known_talisman_patterns.size()},
+								"icon_key": "talisman",
+								"target_subject": "talisman",
+							}
+						)
+					)
+				)
 	return out
 
 
 # --- Helpers ---------------------------------------------------------------------------
+
 
 ## The best-quality pill the player owns with this breakthrough tag, or {}.
 static func best_pill(s: GameSession, tag: String) -> Dictionary:
@@ -2125,7 +3779,7 @@ static func best_pill(s: GameSession, tag: String) -> Dictionary:
 		if it.kind == "pill" and str(s.gd.recipe(str(it.template)).effect.get("tag", "")) == tag:
 			if pill.is_empty() or int(it.quality) > int(pill.quality):
 				pill = it
-	return pill.duplicate(true)   # a copy, never the live record (ADR-0006 decision 3)
+	return pill.duplicate(true)  # a copy, never the live record (ADR-0006 decision 3)
 
 
 ## The recipe whose effect carries [param tag], or {}.
@@ -2151,17 +3805,36 @@ static func _short(text: String, max_chars: int) -> String:
 	return t if t.length() <= max_chars else t.substr(0, max_chars - 1) + "…"
 
 
-static func _g(id: String, severity: String, text: String, command: String, action: String = "", group: String = "", snoozable: Variant = null, extra: Dictionary = {}) -> Dictionary:
+static func _g(
+	id: String,
+	severity: String,
+	text: String,
+	command: String,
+	action: String = "",
+	group: String = "",
+	snoozable: Variant = null,
+	extra: Dictionary = {}
+) -> Dictionary:
 	var eff_group: String = group if group != "" else ("warning" if severity in ["urgent", "warn"] else "opportunity")
 	var base_id: String = id.get_slice(":", 0)
 	var def_kind: String = _default_alert_kind(base_id)
 	var rec := {
-		"id": id, "kind": def_kind, "group": eff_group, "severity": severity,
-		"title_key": "alert.%s.title" % base_id, "body_key": "alert.%s.body" % base_id, "params": {},
-		"icon_key": _default_alert_icon(def_kind), "target_window": _default_alert_window(def_kind),
+		"id": id,
+		"kind": def_kind,
+		"group": eff_group,
+		"severity": severity,
+		"title_key": "alert.%s.title" % base_id,
+		"body_key": "alert.%s.body" % base_id,
+		"params": {},
+		"icon_key": _default_alert_icon(def_kind),
+		"target_window": _default_alert_window(def_kind),
 		"target_subject": id.substr(base_id.length() + 1) if id.contains(":") else "",
 		"snoozable": (eff_group != "blocking") if snoozable == null else bool(snoozable),
-		"escalate_seasons": 0, "cli_command": command, "text": text, "command": command, "action": action,
+		"escalate_seasons": 0,
+		"cli_command": command,
+		"text": text,
+		"command": command,
+		"action": action,
 	}
 	for k in extra.keys():
 		rec[k] = extra[k]
@@ -2171,26 +3844,50 @@ static func _g(id: String, severity: String, text: String, command: String, acti
 
 
 static func _default_alert_kind(base_id: String) -> String:
-	if base_id in ["succession", "perk_pick", "way_glimpse", "event", "mercy"]: return "modal"
-	if base_id == "lifespan": return "lifespan"
-	if base_id == "khi_huyet": return "health"
-	if base_id == "dan_doc": return "toxicity"
-	if base_id in ["tam_ma", "pre_ns_tam_ma"]: return "heart_demon"
-	if base_id in ["breakthrough", "brews", "co_duyen_nudge"]: return "breakthrough"
-	if base_id == "plot": return "field"
-	if base_id.begins_with("craft_"): return "alchemy"
-	if base_id.begins_with("abode") or base_id == "residence_up": return "abode"
-	if base_id.begins_with("auction_"): return "market_auction"
-	if base_id == "claim_box": return "claim_box"
-	if base_id.begins_with("beast") or base_id.begins_with("colony") or base_id == "swarm_overload": return "companion"
-	if base_id.begins_with("formation"): return "formation"
-	if base_id == "tree": return "dao_do"
-	if base_id.begins_with("dao_"): return "dao"
-	if base_id.begins_with("tribulation"): return "tribulation"
-	if base_id.begins_with("sect_"): return "sect"
-	if base_id.begins_with("quest_"): return "quest"
-	if base_id.begins_with("equip_") or base_id.begins_with("treasure_") or base_id in ["natal_unattuned", "refine", "talisman_low"]: return "gear"
-	if base_id == "combat_low_zero_qi_ehp": return "combat"
+	if base_id in ["succession", "perk_pick", "way_glimpse", "event", "mercy"]:
+		return "modal"
+	if base_id == "lifespan":
+		return "lifespan"
+	if base_id == "khi_huyet":
+		return "health"
+	if base_id == "dan_doc":
+		return "toxicity"
+	if base_id in ["tam_ma", "pre_ns_tam_ma"]:
+		return "heart_demon"
+	if base_id in ["breakthrough", "brews", "co_duyen_nudge"]:
+		return "breakthrough"
+	if base_id == "plot":
+		return "field"
+	if base_id.begins_with("craft_"):
+		return "alchemy"
+	if base_id.begins_with("abode") or base_id == "residence_up":
+		return "abode"
+	if base_id.begins_with("auction_"):
+		return "market_auction"
+	if base_id == "claim_box":
+		return "claim_box"
+	if base_id.begins_with("beast") or base_id.begins_with("colony") or base_id == "swarm_overload":
+		return "companion"
+	if base_id.begins_with("formation"):
+		return "formation"
+	if base_id == "tree":
+		return "dao_do"
+	if base_id.begins_with("dao_"):
+		return "dao"
+	if base_id.begins_with("tribulation"):
+		return "tribulation"
+	if base_id.begins_with("sect_"):
+		return "sect"
+	if base_id.begins_with("quest_"):
+		return "quest"
+	if (
+		base_id.begins_with("equip_")
+		or base_id.begins_with("treasure_")
+		or base_id in ["natal_unattuned", "refine", "talisman_low"]
+	):
+		return "gear"
+	if base_id == "combat_low_zero_qi_ehp":
+		return "combat"
 	return "money" if base_id == "money" else "technique"
 
 
@@ -2204,16 +3901,22 @@ static func _default_alert_window(kind: String) -> String:
 
 # --- Focus Previews & 5-Tier Risk Bands (Rule 7, Formula F4, AC-GL-22, AC-GL-23) -------
 
+
 static func _focus_deps() -> Dictionary:
 	return {
-		"breakthrough_odds": Callable(Advisor, "breakthrough_odds"), "can_work_here": Callable(Advisor, "can_work_here"),
-		"place_known_and_open": Callable(Advisor, "_place_known_and_open"), "peek_rating": Callable(Advisor, "_peek_rating"),
-		"qualitative_combat_band": Callable(Advisor, "_qualitative_combat_band"), "parse_fight_situation": Callable(Advisor, "_parse_fight_situation"),
+		"breakthrough_odds": Callable(Advisor, "breakthrough_odds"),
+		"can_work_here": Callable(Advisor, "can_work_here"),
+		"place_known_and_open": Callable(Advisor, "_place_known_and_open"),
+		"peek_rating": Callable(Advisor, "_peek_rating"),
+		"qualitative_combat_band": Callable(Advisor, "_qualitative_combat_band"),
+		"parse_fight_situation": Callable(Advisor, "_parse_fight_situation"),
 	}
 
 
 ## Formula F4 5-tier Focus Risk Band classification (`none / low / medium / high / can_kill`).
-static func classify_focus_risk(danger: int, encounter_chance: float, e_qual: float = -1.0, lethal_chance: float = 0.0, cfg: Dictionary = {}) -> Dictionary:
+static func classify_focus_risk(
+	danger: int, encounter_chance: float, e_qual: float = -1.0, lethal_chance: float = 0.0, cfg: Dictionary = {}
+) -> Dictionary:
 	return _Focus.classify_focus_risk(danger, encounter_chance, e_qual, lethal_chance, cfg)
 
 
@@ -2237,6 +3940,7 @@ static func _focus_params_hash(params: Dictionary) -> String:
 
 
 # --- Q3b Contextual Onboarding Hints (Rule 10, Formula F7, AC-GL-24) -------------------
+
 
 ## Returns deep-copied metadata for all 8 canonical Q3b contextual onboarding hints.
 static func onboarding_hint_defs() -> Array:

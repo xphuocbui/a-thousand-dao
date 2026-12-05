@@ -5,8 +5,10 @@ extends RefCounted
 ## The ADR-0002 keyed-stream prefix of a pair fight (rule 13): "rankf:<game seed>:<season>:<lo id>:<hi id>:<index>".
 const PAIR_KEY := "rankf:%d:%d:%s:%s:%d"
 
+
 ## A queued panel: the fighter's id, compiled profile and the panel's settings, filled in at planning.
-class PanelJob extends RefCounted:
+class PanelJob:
+	extends RefCounted
 	var id: String = ""
 	var realm: int = 0
 	var profile: RefCounted
@@ -24,8 +26,10 @@ class PanelJob extends RefCounted:
 	## Set by the run: {base, probes, fights}; empty when it did not run.
 	var result: Dictionary = {}
 
+
 ## A planned pair fight: [member a] sorts before [member b] (rule 13), [member index] counts this pair's fights this
-class PairFight extends RefCounted:
+class PairFight:
+	extends RefCounted
 	var a: String = ""
 	var b: String = ""
 	var index: int = 0
@@ -34,8 +38,10 @@ class PairFight extends RefCounted:
 	## a's score, set by the run: 1, 0.5 or 0; -1 when it did not run.
 	var score: float = -1.0
 
+
 ## A planned `T-2` Market Auction mirror duel (`"m"` wave, market.md Rule 11 & AC-MK-13a): runs strictly outside
-class MirrorEval extends RefCounted:
+class MirrorEval:
+	extends RefCounted
 	var auction_id: String = ""
 	var npc_id: String = ""
 	var item_id: String = ""
@@ -46,6 +52,7 @@ class MirrorEval extends RefCounted:
 	var swap_sides: bool = false
 	## Result set by run(): `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]`; empty when not run.
 	var result: Array = []
+
 
 var game_seed: int = 0
 ## The season key every seed uses (GameSession.season_index(); 0 at world generation).
@@ -85,11 +92,15 @@ var _thread: Thread
 var _cancelled := false
 var _cancel_token: RefCounted = null
 
+
 func _init(service: RatingService) -> void:
 	_service = service
 
+
 ## Appends a `T-2` Market Auction mirror duel (`"m"` wave) to [member mirrors].
-func add_mirror(auction_id: String, npc_id: String, item_id: String, duel_idx: int, fight_seed: int, swap_sides: bool) -> MirrorEval:
+func add_mirror(
+	auction_id: String, npc_id: String, item_id: String, duel_idx: int, fight_seed: int, swap_sides: bool
+) -> MirrorEval:
 	var m := MirrorEval.new()
 	m.auction_id = auction_id
 	m.npc_id = npc_id
@@ -102,11 +113,15 @@ func add_mirror(auction_id: String, npc_id: String, item_id: String, duel_idx: i
 	mirrors.append(m)
 	return m
 
+
 ## Runs the batch now, blocking: panels in waves (each wave admits the queue's next panels while their worst cases
 func run(threaded: bool) -> void:
-	if _cancel_token == null: _cancel_token = FightBackend.make_batch_cancel()
-	if _cancelled and _cancel_token != null: _cancel_token.call(&"cancel")
-	if pool != null and _cancel_token != null: pool.set_cancel_token(_cancel_token)
+	if _cancel_token == null:
+		_cancel_token = FightBackend.make_batch_cancel()
+	if _cancelled and _cancel_token != null:
+		_cancel_token.call(&"cancel")
+	if pool != null and _cancel_token != null:
+		pool.set_cancel_token(_cancel_token)
 	_use_pool = pool != null and not _cancelled and pool.begin(builds)
 	var left: int = panel_budget
 	var next := 0
@@ -117,9 +132,11 @@ func run(threaded: bool) -> void:
 			reserve += panels[next].max_fights
 			_admitted.append(panels[next])
 			next += 1
-		if _admitted.is_empty() or _cancelled: break
+		if _admitted.is_empty() or _cancelled:
+			break
 		_run_panels(threaded)
-		if _cancelled: break
+		if _cancelled:
+			break
 		for p in _admitted:
 			left -= int(p.result.get("fights", 0))
 			panel_fights += int(p.result.get("fights", 0))
@@ -135,109 +152,176 @@ func run(threaded: bool) -> void:
 		_run_mirrors(threaded)
 		mirror_fights = 0
 		for m in mirrors:
-			if not m.result.is_empty(): mirror_fights += 1
+			if not m.result.is_empty():
+				mirror_fights += 1
 		_todo_mirrors = []
-	if _use_pool: pool.end()
+	if _use_pool:
+		pool.end()
 	_use_pool = false
 	ran = true
+
 
 ## Parses a 64-bit integer from a strict signed decimal String, int, or exact IEEE-754 whole-number float
 static func _parse_int64(v: Variant) -> Dictionary:
 	var t: int = typeof(v)
-	if t == TYPE_INT: return {"ok": true, "value": int(v)}
+	if t == TYPE_INT:
+		return {"ok": true, "value": int(v)}
 	if t == TYPE_FLOAT:
-		if DataRegistry.is_json_int(v): return {"ok": true, "value": int(v)}
+		if DataRegistry.is_json_int(v):
+			return {"ok": true, "value": int(v)}
 		return {"ok": false, "value": 0}
 	if t == TYPE_STRING:
 		var s: String = v
-		if s.is_empty() or not s.is_valid_int(): return {"ok": false, "value": 0}
+		if s.is_empty() or not s.is_valid_int():
+			return {"ok": false, "value": 0}
 		var start: int = 1 if (s.unicode_at(0) == 45 or s.unicode_at(0) == 43) else 0
-		if start >= s.length(): return {"ok": false, "value": 0}
+		if start >= s.length():
+			return {"ok": false, "value": 0}
 		for i in range(start, s.length()):
 			var c: int = s.unicode_at(i)
-			if c < 48 or c > 57: return {"ok": false, "value": 0}
+			if c < 48 or c > 57:
+				return {"ok": false, "value": 0}
 		var norm: String = s.substr(1) if s.unicode_at(0) == 43 else s
 		var neg: bool = norm.begins_with("-")
 		var digits: String = norm.substr(1) if neg else norm
 		while digits.length() > 1 and digits.unicode_at(0) == 48:
 			digits = digits.substr(1)
-		if digits.length() > 19: return {"ok": false, "value": 0}
+		if digits.length() > 19:
+			return {"ok": false, "value": 0}
 		if digits.length() == 19:
 			var max_digits: String = "9223372036854775808" if neg else "9223372036854775807"
-			if digits > max_digits: return {"ok": false, "value": 0}
+			if digits > max_digits:
+				return {"ok": false, "value": 0}
 		var n: int = s.to_int()
 		var canonical: String = ("-" + digits) if (neg and digits != "0") else digits
-		if str(n) != canonical: return {"ok": false, "value": 0}
+		if str(n) != canonical:
+			return {"ok": false, "value": 0}
 		return {"ok": true, "value": n}
 	return {"ok": false, "value": 0}
+
 
 ## The run's results only, for a save (power-rankings.md rule 13; ADR-0011 Section 4: persists both
 func results_to_dict() -> Dictionary:
 	var ps: Array = []
 	for p in panels:
-		ps.append({"id": p.id, "realm": p.realm, "coarse": p.coarse, "warm": p.warm, "start_k": p.start_k,
-			"sig": p.sig, "panels_before": p.panels_before,
-			"counts": p.counts.duplicate(true), "result": p.result.duplicate(true)})
+		ps.append(
+			{
+				"id": p.id,
+				"realm": p.realm,
+				"coarse": p.coarse,
+				"warm": p.warm,
+				"start_k": p.start_k,
+				"sig": p.sig,
+				"panels_before": p.panels_before,
+				"counts": p.counts.duplicate(true),
+				"result": p.result.duplicate(true)
+			}
+		)
 	var fs: Array = []
-	for f in pairs: fs.append([f.a, f.b, f.index, f.kind, f.score, str(f.seed)])
+	for f in pairs:
+		fs.append([f.a, f.b, f.index, f.kind, f.score, str(f.seed)])
 	var ms: Array = []
-	for m in mirrors: ms.append([m.auction_id, m.npc_id, m.item_id, m.duel_idx, str(m.seed), m.swap_sides, m.result.duplicate()])
-	return {"game_seed": str(game_seed), "season": season, "budget": budget, "panel_budget": panel_budget, "waiting": waiting,
-		"panel_fights": panel_fights, "pair_fights": pair_fights, "mirror_fights": mirror_fights, "panels": ps, "pairs": fs, "mirrors": ms}
+	for m in mirrors:
+		ms.append([m.auction_id, m.npc_id, m.item_id, m.duel_idx, str(m.seed), m.swap_sides, m.result.duplicate()])
+	return {
+		"game_seed": str(game_seed),
+		"season": season,
+		"budget": budget,
+		"panel_budget": panel_budget,
+		"waiting": waiting,
+		"panel_fights": panel_fights,
+		"pair_fights": pair_fights,
+		"mirror_fights": mirror_fights,
+		"panels": ps,
+		"pairs": fs,
+		"mirrors": ms
+	}
+
 
 ## Validates a serialized SeasonBatch results dictionary before deserializing (ADR-0011 Section 3).
 static func validate_results(d: Variant) -> String:
-	if not (d is Dictionary): return "SeasonBatch results must be a Dictionary."
+	if not (d is Dictionary):
+		return "SeasonBatch results must be a Dictionary."
 	var data: Dictionary = d
-	if data.has("game_seed") and not bool(_parse_int64(data["game_seed"]).ok): return "SeasonBatch 'game_seed' must be a 64-bit integer string or exact JSON integer."
+	if data.has("game_seed") and not bool(_parse_int64(data["game_seed"]).ok):
+		return "SeasonBatch 'game_seed' must be a 64-bit integer string or exact JSON integer."
 	for k in ["season", "budget", "panel_budget", "waiting", "panel_fights", "pair_fights", "mirror_fights"]:
-		if data.has(k) and not DataRegistry.is_json_int(data[k]): return "SeasonBatch '%s' must be an exact integer." % k
+		if data.has(k) and not DataRegistry.is_json_int(data[k]):
+			return "SeasonBatch '%s' must be an exact integer." % k
 	if data.has("panels"):
-		if not (data["panels"] is Array): return "SeasonBatch 'panels' must be an Array."
-		for pd_v in (data["panels"] as Array):
-			if not (pd_v is Dictionary): return "SeasonBatch panel entry must be a Dictionary."
+		if not (data["panels"] is Array):
+			return "SeasonBatch 'panels' must be an Array."
+		for pd_v in data["panels"] as Array:
+			if not (pd_v is Dictionary):
+				return "SeasonBatch panel entry must be a Dictionary."
 			var pd: Dictionary = pd_v
-			if not (pd.get("id", null) is String) or not (pd.get("sig", null) is String): return "SeasonBatch panel entry requires string 'id' and 'sig'."
-			if not DataRegistry.is_json_int(pd.get("realm", null)) or not DataRegistry.is_json_int(pd.get("panels_before", null)):
+			if not (pd.get("id", null) is String) or not (pd.get("sig", null) is String):
+				return "SeasonBatch panel entry requires string 'id' and 'sig'."
+			if (
+				not DataRegistry.is_json_int(pd.get("realm", null))
+				or not DataRegistry.is_json_int(pd.get("panels_before", null))
+			):
 				return "SeasonBatch panel entry requires exact integer 'realm' and 'panels_before'."
-			if not (pd.get("coarse", null) is bool): return "SeasonBatch panel entry requires bool 'coarse'."
-			if pd.has("warm") and not (pd["warm"] is bool): return "SeasonBatch panel entry 'warm' must be a bool."
-			if pd.has("start_k") and not DataRegistry.is_json_int(pd["start_k"]): return "SeasonBatch panel entry 'start_k' must be an exact integer."
+			if not (pd.get("coarse", null) is bool):
+				return "SeasonBatch panel entry requires bool 'coarse'."
+			if pd.has("warm") and not (pd["warm"] is bool):
+				return "SeasonBatch panel entry 'warm' must be a bool."
+			if pd.has("start_k") and not DataRegistry.is_json_int(pd["start_k"]):
+				return "SeasonBatch panel entry 'start_k' must be an exact integer."
 			if not (pd.get("counts", null) is Dictionary) or not (pd.get("result", null) is Dictionary):
 				return "SeasonBatch panel entry requires Dictionary 'counts' and 'result'."
 	if data.has("pairs"):
-		if not (data["pairs"] is Array): return "SeasonBatch 'pairs' must be an Array."
-		for fd_v in (data["pairs"] as Array):
-			if not (fd_v is Array): return "SeasonBatch pair entry must be an Array."
+		if not (data["pairs"] is Array):
+			return "SeasonBatch 'pairs' must be an Array."
+		for fd_v in data["pairs"] as Array:
+			if not (fd_v is Array):
+				return "SeasonBatch pair entry must be an Array."
 			var fd: Array = fd_v
-			if fd.size() < 5 or fd.size() > 6: return "SeasonBatch pair entry must have 5 or 6 elements."
-			if not (fd[0] is String) or not (fd[1] is String) or not (fd[3] is String): return "SeasonBatch pair entry requires string fighter ids and kind."
-			if not DataRegistry.is_json_int(fd[2]): return "SeasonBatch pair entry index must be an exact integer."
+			if fd.size() < 5 or fd.size() > 6:
+				return "SeasonBatch pair entry must have 5 or 6 elements."
+			if not (fd[0] is String) or not (fd[1] is String) or not (fd[3] is String):
+				return "SeasonBatch pair entry requires string fighter ids and kind."
+			if not DataRegistry.is_json_int(fd[2]):
+				return "SeasonBatch pair entry index must be an exact integer."
 			var st: int = typeof(fd[4])
-			if (st != TYPE_INT and st != TYPE_FLOAT) or is_nan(float(fd[4])) or is_inf(float(fd[4])): return "SeasonBatch pair entry score must be a finite number."
-			if fd.size() >= 6 and not bool(_parse_int64(fd[5]).ok): return "SeasonBatch pair entry seed must be a 64-bit integer string or exact JSON integer."
+			if (st != TYPE_INT and st != TYPE_FLOAT) or is_nan(float(fd[4])) or is_inf(float(fd[4])):
+				return "SeasonBatch pair entry score must be a finite number."
+			if fd.size() >= 6 and not bool(_parse_int64(fd[5]).ok):
+				return "SeasonBatch pair entry seed must be a 64-bit integer string or exact JSON integer."
 	if data.has("mirrors"):
-		if not (data["mirrors"] is Array): return "SeasonBatch 'mirrors' must be an Array."
-		for md_v in (data["mirrors"] as Array):
-			if not (md_v is Array): return "SeasonBatch mirror entry must be an Array."
+		if not (data["mirrors"] is Array):
+			return "SeasonBatch 'mirrors' must be an Array."
+		for md_v in data["mirrors"] as Array:
+			if not (md_v is Array):
+				return "SeasonBatch mirror entry must be an Array."
 			var md: Array = md_v as Array
-			if md.size() != 7: return "SeasonBatch mirror entry must have 7 elements."
-			if not (md[0] is String) or not (md[1] is String) or not (md[2] is String): return "SeasonBatch mirror entry requires string auction/npc/item ids."
-			if not DataRegistry.is_json_int(md[3]): return "SeasonBatch mirror entry duel_idx must be an exact integer."
-			if not bool(_parse_int64(md[4]).ok): return "SeasonBatch mirror entry seed must be a 64-bit integer string or exact JSON integer."
-			if not (md[5] is bool): return "SeasonBatch mirror entry swap_sides must be a bool."
-			if not (md[6] is Array): return "SeasonBatch mirror entry result must be an Array."
+			if md.size() != 7:
+				return "SeasonBatch mirror entry must have 7 elements."
+			if not (md[0] is String) or not (md[1] is String) or not (md[2] is String):
+				return "SeasonBatch mirror entry requires string auction/npc/item ids."
+			if not DataRegistry.is_json_int(md[3]):
+				return "SeasonBatch mirror entry duel_idx must be an exact integer."
+			if not bool(_parse_int64(md[4]).ok):
+				return "SeasonBatch mirror entry seed must be a 64-bit integer string or exact JSON integer."
+			if not (md[5] is bool):
+				return "SeasonBatch mirror entry swap_sides must be a bool."
+			if not (md[6] is Array):
+				return "SeasonBatch mirror entry result must be an Array."
 			var mr: Array = md[6] as Array
 			if not mr.is_empty():
-				if mr.size() != 3 or not (mr[0] is String): return "SeasonBatch mirror result must be [win_code, a_hp_frac, b_hp_frac]."
+				if mr.size() != 3 or not (mr[0] is String):
+					return "SeasonBatch mirror result must be [win_code, a_hp_frac, b_hp_frac]."
 				for ri in [1, 2]:
 					var rt: int = typeof(mr[ri])
-					if (rt != TYPE_INT and rt != TYPE_FLOAT) or is_nan(float(mr[ri])) or is_inf(float(mr[ri])): return "SeasonBatch mirror HP fraction must be a finite number."
+					if (rt != TYPE_INT and rt != TYPE_FLOAT) or is_nan(float(mr[ri])) or is_inf(float(mr[ri])):
+						return "SeasonBatch mirror HP fraction must be a finite number."
 	return ""
+
 
 ## A batch rebuilt from [method results_to_dict] for [param service]: it has run (so it is never run again) and can only
 static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
-	if validate_results(d) != "": return null
+	if validate_results(d) != "":
+		return null
 	var b := SeasonBatch.new(service)
 	b.game_seed = int(_parse_int64(d.get("game_seed", 0)).value)
 	b.season = int(d.get("season", 0))
@@ -272,56 +356,78 @@ static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
 		b.pairs.append(f)
 	for md_v in Array(d.get("mirrors", [])):
 		var md: Array = md_v as Array
-		var m: MirrorEval = b.add_mirror(str(md[0]), str(md[1]), str(md[2]), int(md[3]), int(_parse_int64(md[4]).value), bool(md[5]))
+		var m: MirrorEval = b.add_mirror(
+			str(md[0]), str(md[1]), str(md[2]), int(md[3]), int(_parse_int64(md[4]).value), bool(md[5])
+		)
 		var mr: Array = md[6] as Array
-		if mr.size() == 3: m.result = [str(mr[0]), float(mr[1]), float(mr[2])]
+		if mr.size() == 3:
+			m.result = [str(mr[0]), float(mr[1]), float(mr[2])]
 	b.ran = true
 	return b
 
+
 ## Starts [method run] on a background thread (threaded inside); [method finish] waits for it.
 func start() -> void:
-	if _thread != null: return
-	if _cancel_token == null: _cancel_token = FightBackend.make_batch_cancel()
-	elif not _cancelled: _cancel_token.call(&"reset")
-	if _cancelled and _cancel_token != null: _cancel_token.call(&"cancel")
+	if _thread != null:
+		return
+	if _cancel_token == null:
+		_cancel_token = FightBackend.make_batch_cancel()
+	elif not _cancelled:
+		_cancel_token.call(&"reset")
+	if _cancelled and _cancel_token != null:
+		_cancel_token.call(&"cancel")
 	if pool != null:
-		if _cancel_token != null: pool.set_cancel_token(_cancel_token)
-		if _cancelled: pool.cancel()
+		if _cancel_token != null:
+			pool.set_cancel_token(_cancel_token)
+		if _cancelled:
+			pool.cancel()
 	_thread = Thread.new()
 	_thread.start(run.bind(true))
+
 
 ## Stops a running batch at its next fight; its results are then incomplete and must not be applied (quitting).
 func cancel() -> void:
 	_cancelled = true
-	if _cancel_token != null: _cancel_token.call(&"cancel")
-	if pool != null: pool.cancel()
+	if _cancel_token != null:
+		_cancel_token.call(&"cancel")
+	if pool != null:
+		pool.cancel()
+
 
 ## Waits for a [method start]ed run to end (returns at once when none is running).
 func finish() -> void:
 	if _thread != null:
 		var t: Thread = _thread
 		_thread = null
-		if t.is_started(): t.wait_to_finish()
+		if t.is_started():
+			t.wait_to_finish()
+
 
 ## Defense-in-depth teardown if a [SeasonBatch] is ever dropped directly without [method finish].
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_cancelled = true
-		if _cancel_token != null: _cancel_token.call(&"cancel")
-		if pool != null: pool.cancel()
+		if _cancel_token != null:
+			_cancel_token.call(&"cancel")
+		if pool != null:
+			pool.cancel()
 		if _thread != null:
 			var t: Thread = _thread
 			_thread = null
-			if t.is_started(): t.wait_to_finish()
+			if t.is_started():
+				t.wait_to_finish()
+
 
 ## Runs the admitted panels: in worker processes when [member pool] is set, otherwise in one native std::thread batch.
 func _run_panels(threaded: bool) -> void:
-	if _cancelled or _admitted.is_empty(): return
+	if _cancelled or _admitted.is_empty():
+		return
 	if not _use_pool:
 		_run_panels_native(_admitted, threaded)
 		return
 	var tasks: Array = []
-	for p in _admitted: tasks.append(["p", p.id, p.realm, p.warm, p.start_k, p.coarse, p.counts, game_seed, season])
+	for p in _admitted:
+		tasks.append(["p", p.id, p.realm, p.warm, p.start_k, p.coarse, p.counts, game_seed, season])
 	var got: Array = pool.run(tasks)
 	var left: Array[PanelJob] = []
 	for i in _admitted.size():
@@ -330,61 +436,83 @@ func _run_panels(threaded: bool) -> void:
 			_admitted[i].result = r[0]
 			_admitted[i].counts = r[1]
 			worker_tasks += 1
-		else: left.append(_admitted[i])
+		else:
+			left.append(_admitted[i])
 	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
 		_run_panels_native(left, threaded)
 
+
 ## Runs the pair fights in [member _todo]: in worker processes when [member pool] is set, otherwise in one native batch.
 func _run_pairs(threaded: bool) -> void:
-	if _cancelled or _todo.is_empty(): return
+	if _cancelled or _todo.is_empty():
+		return
 	if not _use_pool:
 		_run_pairs_native(_todo, threaded)
 		return
 	var tasks: Array = []
-	for f in _todo: tasks.append(["f", f.a, f.b, f.seed])
+	for f in _todo:
+		tasks.append(["f", f.a, f.b, f.seed])
 	var got: Array = pool.run(tasks)
 	var left: Array[PairFight] = []
 	for i in _todo.size():
 		if got[i] != null:
 			_todo[i].score = float(got[i])
 			worker_tasks += 1
-		else: left.append(_todo[i])
+		else:
+			left.append(_todo[i])
 	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
 		_run_pairs_native(left, threaded)
 
+
 ## Runs the `T-2` Market Auction `"m"` mirror eval wave in [member _todo_mirrors] strictly outside
 func _run_mirrors(threaded: bool) -> void:
-	if _cancelled or _todo_mirrors.is_empty(): return
+	if _cancelled or _todo_mirrors.is_empty():
+		return
 	if not _use_pool:
 		_run_mirrors_native(_todo_mirrors, threaded)
 		return
 	var tasks: Array = []
-	for m in _todo_mirrors: tasks.append(["m", m.id_a, m.id_b, m.seed, m.swap_sides])
+	for m in _todo_mirrors:
+		tasks.append(["m", m.id_a, m.id_b, m.seed, m.swap_sides])
 	var got: Array = pool.run(tasks)
 	var left: Array[MirrorEval] = []
 	for i in _todo_mirrors.size():
-		if _cancelled: return
+		if _cancelled:
+			return
 		var r: Variant = got[i]
 		if r is Array and (r as Array).size() == 3:
 			_todo_mirrors[i].result = r as Array
 			worker_tasks += 1
-		else: left.append(_todo_mirrors[i])
+		else:
+			left.append(_todo_mirrors[i])
 	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
 		_run_mirrors_native(left, threaded)
 
+
 func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
-	if _cancelled or jobs.is_empty(): return
+	if _cancelled or jobs.is_empty():
+		return
 	var n: int = jobs.size()
 	var job_dicts: Array = []
 	job_dicts.resize(n)
 	for i in n:
 		var p: PanelJob = jobs[i]
-		job_dicts[i] = {"profile": p.profile, "id": p.id, "realm": p.realm, "warm": p.warm, "start_k": p.start_k, "coarse": p.coarse, "counts": p.counts}
+		job_dicts[i] = {
+			"profile": p.profile,
+			"id": p.id,
+			"realm": p.realm,
+			"warm": p.warm,
+			"start_k": p.start_k,
+			"coarse": p.coarse,
+			"counts": p.counts
+		}
 	var n_threads: int = 0 if threaded else 1
-	var out: Array = FightBackend.run_panels_batch(job_dicts, _service.ladder, _service._knobs, game_seed, season, _service._k, n_threads, _cancel_token)
+	var out: Array = FightBackend.run_panels_batch(
+		job_dicts, _service.ladder, _service._knobs, game_seed, season, _service._k, n_threads, _cancel_token
+	)
 	if out.size() == n:
 		for i in n:
 			var item_v: Variant = out[i]
@@ -393,15 +521,18 @@ func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
 				jobs[i].result = item["result"]
 				jobs[i].counts = item["counts"]
 		return
-	if _cancelled: return
+	if _cancelled:
+		return
 	# Safe fallback if native batch failed (e.g. synthetic ladder without typical fighters).
 	var keep: Array[PanelJob] = _admitted
 	_admitted = jobs
 	_each(_admitted.size(), _panel_task, threaded)
 	_admitted = keep
 
+
 func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
-	if _cancelled or todo.is_empty(): return
+	if _cancelled or todo.is_empty():
+		return
 	var n: int = todo.size()
 	var a_profs: Array = []
 	var b_profs: Array = []
@@ -418,19 +549,25 @@ func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
 		seeds[i] = f.seed
 		as_a[i] = 1
 	var n_threads: int = 0 if threaded else 1
-	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(a_profs, b_profs, seeds, as_a, _service._k, n_threads, _cancel_token)
+	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(
+		a_profs, b_profs, seeds, as_a, _service._k, n_threads, _cancel_token
+	)
 	if scores.size() == n:
 		for i in n:
-			if scores[i] >= 0.0: todo[i].score = scores[i]
+			if scores[i] >= 0.0:
+				todo[i].score = scores[i]
 		return
-	if _cancelled: return
+	if _cancelled:
+		return
 	var keep: Array[PairFight] = _todo
 	_todo = todo
 	_each(_todo.size(), _pair_task, threaded)
 	_todo = keep
 
+
 func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
-	if _cancelled or todo.is_empty(): return
+	if _cancelled or todo.is_empty():
+		return
 	var a_profs: Array = []
 	var b_profs: Array = []
 	var seeds := PackedInt64Array()
@@ -440,16 +577,20 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 		var m: MirrorEval = todo[i]
 		var pa: RefCounted = profiles.get(m.id_a, null)
 		var pb: RefCounted = profiles.get(m.id_b, null)
-		if pa == null or pb == null: continue
+		if pa == null or pb == null:
+			continue
 		a_profs.append(pa)
 		b_profs.append(pb)
 		seeds.append(m.seed)
 		swaps.append(1 if m.swap_sides else 0)
 		valid_indices.append(i)
 	var m_count: int = valid_indices.size()
-	if m_count == 0: return
+	if m_count == 0:
+		return
 	var n_threads: int = 0 if threaded else 1
-	var res: Dictionary = FightBackend.run_mirrors_batch(a_profs, b_profs, seeds, swaps, _service._k, n_threads, _cancel_token)
+	var res: Dictionary = FightBackend.run_mirrors_batch(
+		a_profs, b_profs, seeds, swaps, _service._k, n_threads, _cancel_token
+	)
 	if res.has("win_codes") and res.has("a_hp_frac") and res.has("b_hp_frac"):
 		var win_codes: PackedByteArray = res["win_codes"]
 		var a_hp: PackedFloat64Array = res["a_hp_frac"]
@@ -457,38 +598,50 @@ func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
 		if win_codes.size() == m_count and a_hp.size() == m_count and b_hp.size() == m_count:
 			for k in m_count:
 				var wc_b: int = win_codes[k]
-				if wc_b == 255: continue
+				if wc_b == 255:
+					continue
 				var wc: String = "A" if wc_b == 0 else ("B" if wc_b == 1 else "D")
 				todo[valid_indices[k]].result = [wc, a_hp[k], b_hp[k]]
 			return
-	if _cancelled: return
+	if _cancelled:
+		return
 	var keep: Array[MirrorEval] = _todo_mirrors
 	_todo_mirrors = todo
 	_each(_todo_mirrors.size(), _mirror_task, threaded)
 	_todo_mirrors = keep
 
+
 func _each(n: int, task: Callable, threaded: bool) -> void:
-	if n == 0: return
+	if n == 0:
+		return
 	if threaded:
 		var gid: int = WorkerThreadPool.add_group_task(task, n, -1, false, "power rankings season")
 		WorkerThreadPool.wait_for_group_task_completion(gid)
 	else:
-		for i in n: task.call(i)
+		for i in n:
+			task.call(i)
+
 
 func _panel_task(i: int) -> void:
-	if _cancelled: return
+	if _cancelled:
+		return
 	var p: PanelJob = _admitted[i]
 	p.result = _service.panel_core(p.profile, p.realm, p.id, p.warm, p.start_k, p.coarse, p.counts, game_seed, season)
 
+
 func _pair_task(i: int) -> void:
-	if _cancelled: return
+	if _cancelled:
+		return
 	var f: PairFight = _todo[i]
 	f.score = _service.fight_score(profiles[f.a], profiles[f.b], f.seed, true)
 
+
 func _mirror_task(i: int) -> void:
-	if _cancelled: return
+	if _cancelled:
+		return
 	var m: MirrorEval = _todo_mirrors[i]
 	var pa: RefCounted = profiles.get(m.id_a, null)
 	var pb: RefCounted = profiles.get(m.id_b, null)
-	if pa == null or pb == null: return
+	if pa == null or pb == null:
+		return
 	m.result = _service.mirror_duel(pa, pb, m.seed, m.swap_sides)

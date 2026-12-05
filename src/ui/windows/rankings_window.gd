@@ -15,18 +15,21 @@ var realm_names: Array = []
 
 var _search := LineEdit.new()
 var _count := Label.new()
-var _expanded_gaps: Dictionary = {}   # "a-b" -> true
-var _rows_by_rank: Dictionary = {}    # rank -> its row control
+var _expanded_gaps: Dictionary = {}  # "a-b" -> true
+var _rows_by_rank: Dictionary = {}  # rank -> its row control
 var _me_row: Control = null
-var _into: Control = null              # the table inset the rows go into
+var _into: Control = null  # the table inset the rows go into
+
 
 ## Window kind identifier for WindowHost routing (`"rankings"`).
 func kind() -> String:
 	return "rankings"
 
+
 ## Localized title for the Power Rankings window (with realm/board subtitle when present).
 func window_title(v: Dictionary) -> String:
 	return _t("ui.char.rankings") + ((": " + str(v.get("title", ""))) if str(v.get("title", "")) != "" else "")
+
 
 ## Returns the player's own row, the search field, or the base focus target.
 func first_focus() -> Control:
@@ -36,10 +39,12 @@ func first_focus() -> Control:
 		return _search
 	return super.first_focus()
 
+
 func _detach_keepers() -> void:
 	for c in [_search, _count]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
+
 
 ## Refreshes localized search chrome, board tabs, and rankings table in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -58,6 +63,7 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Clears expanded gap rows, row cache, and search filter when switching sessions.
 func reset_session() -> void:
 	_expanded_gaps.clear()
@@ -68,9 +74,11 @@ func reset_session() -> void:
 		_search.text = ""
 	super.reset_session()
 
+
 ## The row control of rank [param r] (null when it is in a closed gap or filtered out), for tests.
 func row_of_rank(r: int) -> Control:
 	return _rows_by_rank.get(r)
+
 
 ## Renders the rankings ladder from [param v], scrolling to the player's row when present.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
@@ -81,18 +89,22 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if _me_row != null:
 		_scroll_to.call_deferred(_me_row)
 
+
 func _scroll_to(c: Control) -> void:
 	if is_instance_valid(c) and scroll.is_ancestor_of(c) and not c.is_queued_for_deletion():
 		scroll.ensure_control_visible(c)
+
 
 func _update_scroll_cue() -> void:
 	# Styled brass scrollbars cleanly carry overflow without a bottom fade caret artifact.
 	_more.visible = false
 
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	show_view(view, "", locked)
 	scroll.set_deferred("scroll_vertical", y)
+
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -155,7 +167,9 @@ func _build() -> void:
 		hsb.content_margin_top = 5.0
 		hsb.content_margin_bottom = 5.0
 		hint_strip.add_theme_stylebox_override("panel", hsb)
-		var hint_lbl := _UI.wlbl(hint_strip, _t("ui.rank.ratings_are_configured_when_starting_a_new_r"), 0, Color("#4E3A22"), &"RowLabel")
+		var hint_lbl := _UI.wlbl(
+			hint_strip, _t("ui.rank.ratings_are_configured_when_starting_a_new_r"), 0, Color("#4E3A22"), &"RowLabel"
+		)
 		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bar_open(_t("ui.map.character"), "character")
 		return
@@ -167,23 +181,71 @@ func _build() -> void:
 	for raw_r in rows_all:
 		if raw_r is Dictionary and bool((raw_r as Dictionary).get("you", false)):
 			my = raw_r as Dictionary
-	var prov_n: int = rows_all.filter(func(r): return r is Dictionary and str((r as Dictionary).get("state", "")) == "provisional").size()
-	_tint_prov = rows_all.any(func(r): return r is Dictionary and str((r as Dictionary).get("state", "")) != "provisional" and not bool((r as Dictionary).get("you", false)))
+	var prov_n: int = (
+		rows_all
+		. filter(func(r): return r is Dictionary and str((r as Dictionary).get("state", "")) == "provisional")
+		. size()
+	)
+	_tint_prov = rows_all.any(
+		func(r):
+			return (
+				r is Dictionary
+				and str((r as Dictionary).get("state", "")) != "provisional"
+				and not bool((r as Dictionary).get("you", false))
+			)
+	)
 	if rank > 0:
 		# rule 9 (user decision 2026-11-24): one order by rating, provisional people mixed in by their estimate (marked ~)
 		var my_state: String = str(my.get("state", ""))
 		var mine_prov: bool = my_state == "provisional"
-		you.text = _t("ui.rank.you_of_power", {"p0": _ordinal(rank), "p1": int(v.get("total", 0)), "p2": str(v.get("title", "")), "p3": "~" if mine_prov else "", "p4": HudReadouts.stones_text(float(my.get("power", 0.0)))}) + \
-			(" (" + _t("ui.rank.stale") + ")" if my_state == "stale" else "") + \
-			(("  ·  " + _t("ui.rank.still_provisional_estimated_until_they_fight", {"p0": HudReadouts.stones_text(float(prov_n))})) if prov_n > 0 else "")
+		you.text = (
+			_t(
+				"ui.rank.you_of_power",
+				{
+					"p0": _ordinal(rank),
+					"p1": int(v.get("total", 0)),
+					"p2": str(v.get("title", "")),
+					"p3": "~" if mine_prov else "",
+					"p4": HudReadouts.stones_text(float(my.get("power", 0.0)))
+				}
+			)
+			+ (" (" + _t("ui.rank.stale") + ")" if my_state == "stale" else "")
+			+ (
+				(
+					"  ·  "
+					+ _t(
+						"ui.rank.still_provisional_estimated_until_they_fight",
+						{"p0": HudReadouts.stones_text(float(prov_n))}
+					)
+				)
+				if prov_n > 0
+				else ""
+			)
+		)
 	else:
 		you.text = _t("ui.rank.you_are_not_in_this_list_you_are_in", {"p0": _realm_name(int(v.get("player_realm", 0)))})
 	you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TooltipLayer.set_tip(you, {"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")})
+	TooltipLayer.set_tip(
+		you,
+		{"title": _t("ui.rank.your_power_number"), "summary": _t("ui.rank.your_rating_as_a_power_number_each_realm_is")}
+	)
 	header.add_child(you)
 	var lb: Dictionary = Dictionary(v.get("last_batch", {}))
 	if not lb.is_empty():
-		_UI.wlbl(header, _t("ui.rank.shown_one_season_late_last_season_of_panels", {"p0": int(lb.get("panels", 0)), "p1": int(lb.get("queued", 0)), "p2": int(lb.get("panel_fights", 0)) + int(lb.get("pair_fights", 0))}), 0, Color("#4E3A22"), &"RowLabel")
+		_UI.wlbl(
+			header,
+			_t(
+				"ui.rank.shown_one_season_late_last_season_of_panels",
+				{
+					"p0": int(lb.get("panels", 0)),
+					"p1": int(lb.get("queued", 0)),
+					"p2": int(lb.get("panel_fights", 0)) + int(lb.get("pair_fights", 0))
+				}
+			),
+			0,
+			Color("#4E3A22"),
+			&"RowLabel"
+		)
 	var tabs := _UI.hflow(header, 6, 4, "Tabs")
 	var ctrl_h: float = 30.0 if compact else 32.0
 	if compact:
@@ -200,15 +262,30 @@ func _build() -> void:
 				pick.select(i)
 		pick.item_selected.connect(func(i: int): open_requested.emit("rankings", str(pick.get_item_metadata(i)), ""))
 		tabs.add_child(pick)
-	for i in (0 if compact else realm_names.size() + 1):
+	for i in 0 if compact else realm_names.size() + 1:
 		var key: String = str(i) if i < realm_names.size() else "top"
-		var t := _UI.btn(tabs, _realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang"), func(): open_requested.emit("rankings", key, ""), "Tab_" + key, &"", Vector2(0, ctrl_h))
+		var t := _UI.btn(
+			tabs,
+			_realm_name(i) if i < realm_names.size() else _t("ui.rank.van_inh_bang"),
+			func(): open_requested.emit("rankings", key, ""),
+			"Tab_" + key,
+			&"",
+			Vector2(0, ctrl_h)
+		)
 		_UI.ctl(t, {"toggle": true, "pressed": str(v.get("which", "")) == key})
 		_style_tab_button(t, t.button_pressed)
 		t.accessibility_name = t.text + (", " + _t("ui.dao_do.selected") if t.button_pressed else "")
 	var tools := _UI.hbox(header, 6 if compact else 8)
 	_search.placeholder_text = _t("ui.rank.search_names_ctrl_f")
-	_UI.ctl(_search, {"a11y": _t("ui.rank.search_the_ranking"), "min": Vector2(0, ctrl_h), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.ctl(
+		_search,
+		{
+			"a11y": _t("ui.rank.search_the_ranking"),
+			"min": Vector2(0, ctrl_h),
+			"sfh": Control.SIZE_EXPAND_FILL,
+			"sfv": Control.SIZE_SHRINK_CENTER
+		}
+	)
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	tools.add_child(_search)
@@ -219,13 +296,15 @@ func _build() -> void:
 	var rows: Array = Array(v.get("rows", []))
 	var q: String = TextNorm.fold(_search.text.strip_edges())
 	var g: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
-	if q == "" and rows.size() >= 3 and not compact:   # 1280x720: the table first; the top three still head it
+	if q == "" and rows.size() >= 3 and not compact:  # 1280x720: the table first; the top three still head it
 		_podium(g, rows.slice(0, 3))
 	_into = Illustrated.inset(g, "")
 	_into.add_theme_constant_override("separation", 3 if compact else 5)
 	_column_head()
 	if q != "":
-		var hits: Array = rows.filter(func(r): return r is Dictionary and TextNorm.fold(str((r as Dictionary).get("name", ""))).contains(q))
+		var hits: Array = rows.filter(
+			func(r): return r is Dictionary and TextNorm.fold(str((r as Dictionary).get("name", ""))).contains(q)
+		)
 		_count.text = _t("ui.codex.matches", {"p0": hits.size()})
 		for r in hits:
 			_row(r)
@@ -254,11 +333,14 @@ func _build() -> void:
 		line(_t("ui.rank.nobody_is_ranked_here_yet"), _into)
 	bar_open(_t("ui.map.character"), "character")
 
+
 func _realm_name(i: int) -> String:
 	return str(realm_names[i]) if i >= 0 and i < realm_names.size() else "?"
 
+
 func _ordinal(n: int) -> String:
 	return _loc().fmt.format_ordinal(n)
+
 
 # The top three as cards: second, first, third (the first raised), each with its portrait, rank plaque and power.
 func _podium(parent: Control, top: Array) -> void:
@@ -268,9 +350,21 @@ func _podium(parent: Control, top: Array) -> void:
 	for i in [1, 0, 2]:
 		var r: Dictionary = top[i]
 		var card := _UI.panel(row, null, "Podium_%d" % int(r.rank))
-		var card_sb: StyleBoxFlat = Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 3) if i == 0 \
+		var card_sb: StyleBoxFlat = (
+			Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 3)
+			if i == 0
 			else Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 10.0, 3)
-		_UI.ctl(card, {"sb": card_sb, "min": Vector2(0, 232 if i == 0 else 204), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_END, "fm": Control.FOCUS_NONE})
+		)
+		_UI.ctl(
+			card,
+			{
+				"sb": card_sb,
+				"min": Vector2(0, 232 if i == 0 else 204),
+				"sfh": Control.SIZE_EXPAND_FILL,
+				"sfv": Control.SIZE_SHRINK_END,
+				"fm": Control.FOCUS_NONE
+			}
+		)
 		var col := _UI.vbox(card, 6)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		var d: float = (96.0 if i == 0 else 76.0) * (0.75 if compact else 1.0)
@@ -288,41 +382,98 @@ func _podium(parent: Control, top: Array) -> void:
 			name.pressed.connect(func(): open_requested.emit("person", pid, ""))
 		col.add_child(name)
 		var who := Label.new()
-		who.text = " · ".join([str(r.sect) if str(r.sect) != "" else _t("ui.rank.loose_cultivator"), str(r.stage)]
-			+ ([str(r.get("realm", ""))] if str(view.get("which", "")) == "top" else []))   # the top list holds two realms
+		who.text = " · ".join(
+			(
+				[str(r.sect) if str(r.sect) != "" else _t("ui.rank.loose_cultivator"), str(r.stage)]
+				+ ([str(r.get("realm", ""))] if str(view.get("which", "")) == "top" else [])
+			)
+		)  # the top list holds two realms
 		who.theme_type_variation = &"RowLabel"
 		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(who)
-		var pw := _UI.lbl(col, _t("ui.rank.power") + " " + ("~" if str(r.state) == "provisional" else "") + HudReadouts.stones_text(float(r.power)) 			+ ((" (" + _t("ui.rank.stale") + ")") if str(r.state) == "stale" else ""), 0, null, false, &"HeadingLabel")
+		var pw := _UI.lbl(
+			col,
+			(
+				_t("ui.rank.power")
+				+ " "
+				+ ("~" if str(r.state) == "provisional" else "")
+				+ HudReadouts.stones_text(float(r.power))
+				+ ((" (" + _t("ui.rank.stale") + ")") if str(r.state) == "stale" else "")
+			),
+			0,
+			null,
+			false,
+			&"HeadingLabel"
+		)
 		pw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.accessibility_name = "%s, %s, %s" % [_ordinal(int(r.rank)), str(r.name), pw.text]
+
 
 ## Styles a realm tab with a crisp 2 px antique-brass (#C9A25A) active border when selected.
 static func _style_tab_button(b: Button, active: bool) -> void:
 	_UI.style_tab_active(b, active)
 
+
 func _col_widths() -> Dictionary:
 	if compact:
-		return {"rank": 38, "medal": 30, "sect": 0, "realm": 74, "stage": 212, "power": 70, "change": 54, "fights": 44, "sep": 6}
-	return {"rank": 48, "medal": 36, "sect": 176, "realm": 90, "stage": 222, "power": 80, "change": 64, "fights": 50, "sep": 8}
+		return {
+			"rank": 38,
+			"medal": 30,
+			"sect": 0,
+			"realm": 74,
+			"stage": 212,
+			"power": 70,
+			"change": 54,
+			"fights": 44,
+			"sep": 6
+		}
+	return {
+		"rank": 48,
+		"medal": 36,
+		"sect": 176,
+		"realm": 90,
+		"stage": 222,
+		"power": 80,
+		"change": 64,
+		"fights": 50,
+		"sep": 8
+	}
+
 
 func _column_head() -> void:
 	var cw: Dictionary = _col_widths()
 	var h := _UI.hbox(null, int(cw.sep), "ColumnHead")
-	var cols: Array = [["#", int(cw.rank), false], ["", int(cw.medal), false], [_t("ui.rank.name"), 0, false],
-		[_t("ui.map.sect"), int(cw.sect), false], [_t("ui.rank.stage"), int(cw.stage), false],
-		[_t("ui.fight_card.power"), int(cw.power), true], [_t("ui.char.change"), int(cw.change), true], [_t("ui.rank.fights"), int(cw.fights), true]]
+	var cols: Array = [
+		["#", int(cw.rank), false],
+		["", int(cw.medal), false],
+		[_t("ui.rank.name"), 0, false],
+		[_t("ui.map.sect"), int(cw.sect), false],
+		[_t("ui.rank.stage"), int(cw.stage), false],
+		[_t("ui.fight_card.power"), int(cw.power), true],
+		[_t("ui.char.change"), int(cw.change), true],
+		[_t("ui.rank.fights"), int(cw.fights), true]
+	]
 	if str(view.get("which", "")) == "top":
-		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])   # the Vấn Đỉnh Bảng holds two realms (rule 9); after #, portrait, Name, Sect
+		cols.insert(4, [_t("ui.rank.realm"), int(cw.realm), false])  # the Vấn Đỉnh Bảng holds two realms (rule 9); after #, portrait, Name, Sect
 	if compact:
-		cols.remove_at(3)   # the compact layout drops the Sect column (after #, portrait, Name) (the sect is in the row's tooltip and name)
+		cols.remove_at(3)  # the compact layout drops the Sect column (after #, portrait, Name) (the sect is in the row's tooltip and name)
 	for spec in cols:
 		var l := _UI.lbl(null, str(spec[0]), 0, null, false, &"RowLabel")
 		if bool(spec[2]):
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if str(spec[0]) == _t("ui.char.change"):
-			_UI.ctl(l, {"mf": Control.MOUSE_FILTER_STOP, "tip": {"title": _t("ui.rank.change_since_last_season"), "summary": _t("ui.rank.places_climbed_or_lost_since_the_season_s_re")}})
+			_UI.ctl(
+				l,
+				{
+					"mf": Control.MOUSE_FILTER_STOP,
+					"tip":
+					{
+						"title": _t("ui.rank.change_since_last_season"),
+						"summary": _t("ui.rank.places_climbed_or_lost_since_the_season_s_re")
+					}
+				}
+			)
 		if int(spec[1]) > 0:
 			l.custom_minimum_size = Vector2(int(spec[1]), 0)
 		else:
@@ -334,7 +485,9 @@ func _column_head() -> void:
 	sep.custom_minimum_size = Vector2(0, 1)
 	_into.add_child(sep)
 
-var _tint_prov: bool = false   # some rows are rated: tint the provisional ones
+
+var _tint_prov: bool = false  # some rows are rated: tint the provisional ones
+
 
 func _row(r: Dictionary) -> void:
 	var cw: Dictionary = _col_widths()
@@ -349,7 +502,10 @@ func _row(r: Dictionary) -> void:
 	h.name = "Rank_%d" % rk_val
 	h.add_theme_constant_override("separation", int(cw.sep))
 	var you: bool = bool(r.get("you", false))
-	_UI.ctl(_UI.lbl(h, "%d%s" % [rk_val, " ▶" if you else ""]), {"min": Vector2(int(cw.rank), 0), "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.ctl(
+		_UI.lbl(h, "%d%s" % [rk_val, " ▶" if you else ""]),
+		{"min": Vector2(int(cw.rank), 0), "sfv": Control.SIZE_SHRINK_CENTER}
+	)
 	h.add_child(Illustrated.medallion(PortraitPicker.texture_for(r.get("portrait", {})), float(cw.medal)))
 	var name := _UI.link(null, rname + (" (" + _t("ui.rank.you") + ")" if you else ""))
 	_UI.ctl(name, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
@@ -359,9 +515,21 @@ func _row(r: Dictionary) -> void:
 		name.pressed.connect(func(): open_requested.emit("person", pid, ""))
 	h.add_child(name)
 	var prov: bool = rstate == "provisional"
-	var cells2: Array = [[rsect if rsect != "" else "—", int(cw.sect), false], [rstage, int(cw.stage), false],
-			[("~" if prov else "") + HudReadouts.stones_text(rpower) + (" (" + _t("ui.rank.stale") + ")" if rstate == "stale" else ""), int(cw.power), true],
-			[move_text(r), int(cw.change), true], ["%d" % rn, int(cw.fights), true]]
+	var cells2: Array = [
+		[rsect if rsect != "" else "—", int(cw.sect), false],
+		[rstage, int(cw.stage), false],
+		[
+			(
+				("~" if prov else "")
+				+ HudReadouts.stones_text(rpower)
+				+ (" (" + _t("ui.rank.stale") + ")" if rstate == "stale" else "")
+			),
+			int(cw.power),
+			true
+		],
+		[move_text(r), int(cw.change), true],
+		["%d" % rn, int(cw.fights), true]
+	]
 	if str(view.get("which", "")) == "top":
 		cells2.insert(1, [str(r.get("realm", "")), int(cw.realm), false])
 	if compact:
@@ -373,15 +541,55 @@ func _row(r: Dictionary) -> void:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		h.add_child(l)
-	if prov and not you and _tint_prov:   # a provisional tint (weak-point review 2026-11-24): an estimate reads as one
+	if prov and not you and _tint_prov:  # a provisional tint (weak-point review 2026-11-24): an estimate reads as one
 		# among rated rows; when nearly everyone is still provisional (a new world) the header says so instead
 		h.modulate = Color(1, 1, 1, 0.68)
 	h.focus_mode = Control.FOCUS_ALL
-	h.accessibility_name = "%s, %s, %s, %s, %s %s%s, %d %s%s" % [_ordinal(rk_val), rname, rsect if rsect != "" else _t("ui.rank.no_sect"), rstage,
-		_t("ui.rank.power"), (_t("ui.rank.about") + " ") if prov else "", HudReadouts.stones_text(rpower), rn, _t("ui.rank.rated_fights"), (", " + _t("ui.rank.you")) if you else ""]
-	h.accessibility_name += ", " + _t("ui.rank.since_last_season") + " " + {"new": _t("ui.rank.new_in_this_list"), "=": _t("ui.rank.no_change"), "—": _t("ui.rank.no_results_yet")}.get(move_text(r), move_text(r).replace("▲", _t("ui.rank.up")).replace("▼", _t("ui.rank.down")))
-	TooltipLayer.set_tip(h, {"id": pid, "title": rname + ((" · " + rsect) if rsect != "" else ""), "fact": _t("ui.rank.rating_base_offset", {"p0": ("%.1f" % (float(r.get("rating", rpower)))), "p1": ("%.1f" % (float(r.get("base", rpower)))), "p2": ("%+.1f" % (float(r.get("offset", 0.0))))}),
-		"summary": _t("ui.rank.provisional_from_realm_and_stage_until_a_pan") if prov else (_t("ui.rank.stale_the_build_changed_since_the_last_panel") if rstate == "stale" else "")})
+	h.accessibility_name = (
+		"%s, %s, %s, %s, %s %s%s, %d %s%s"
+		% [
+			_ordinal(rk_val),
+			rname,
+			rsect if rsect != "" else _t("ui.rank.no_sect"),
+			rstage,
+			_t("ui.rank.power"),
+			(_t("ui.rank.about") + " ") if prov else "",
+			HudReadouts.stones_text(rpower),
+			rn,
+			_t("ui.rank.rated_fights"),
+			(", " + _t("ui.rank.you")) if you else ""
+		]
+	)
+	h.accessibility_name += (
+		", "
+		+ _t("ui.rank.since_last_season")
+		+ " "
+		+ {"new": _t("ui.rank.new_in_this_list"), "=": _t("ui.rank.no_change"), "—": _t("ui.rank.no_results_yet")}.get(
+			move_text(r), move_text(r).replace("▲", _t("ui.rank.up")).replace("▼", _t("ui.rank.down"))
+		)
+	)
+	TooltipLayer.set_tip(
+		h,
+		{
+			"id": pid,
+			"title": rname + ((" · " + rsect) if rsect != "" else ""),
+			"fact":
+			_t(
+				"ui.rank.rating_base_offset",
+				{
+					"p0": "%.1f" % (float(r.get("rating", rpower))),
+					"p1": "%.1f" % (float(r.get("base", rpower))),
+					"p2": "%+.1f" % (float(r.get("offset", 0.0)))
+				}
+			),
+			"summary":
+			(
+				_t("ui.rank.provisional_from_realm_and_stage_until_a_pan")
+				if prov
+				else (_t("ui.rank.stale_the_build_changed_since_the_last_panel") if rstate == "stale" else "")
+			)
+		}
+	)
 	if you:
 		var frame := PanelContainer.new()
 		var fsb := Illustrated.box(Color("#EFE2BE"), Illustrated.BRASS, 2, 0.0, 3)
@@ -399,6 +607,7 @@ func _row(r: Dictionary) -> void:
 		_into.add_child(h)
 	_rows_by_rank[rk_val] = h
 
+
 ## The Change cell of row [param r]: ▲N climbed, ▼N fell, "=" held, "new" entered the list, "—" before any results.
 static func move_text(r: Dictionary) -> String:
 	if bool(r.get("new", false)):
@@ -410,29 +619,39 @@ static func move_text(r: Dictionary) -> String:
 		return "▼%d" % -m
 	return "=" if bool(r.get("has_prev", false)) else "—"
 
+
 func _gap(a: int, b: int, rows: Array) -> void:
 	var key: String = "%d-%d" % [a, b]
 	if _expanded_gaps.has(key):
 		for rk in range(a, b + 1):
 			_row(rows[rk - 1])
 		return
-	var g := _UI.btn(_into, "  …  " + _t("ui.rank.ranks_people_show", {"p0": a, "p1": b, "p2": b - a + 1}), _open_gap.bind(key), "Gap_" + key)
+	var g := _UI.btn(
+		_into,
+		"  …  " + _t("ui.rank.ranks_people_show", {"p0": a, "p1": b, "p2": b - a + 1}),
+		_open_gap.bind(key),
+		"Gap_" + key
+	)
 	g.flat = true
 	g.alignment = HORIZONTAL_ALIGNMENT_LEFT
+
 
 func _jump_me() -> void:
 	if _me_row != null:
 		_scroll_to(_me_row)
 		_me_row.grab_focus()
 
+
 func _open_gap(key: String) -> void:
 	_expanded_gaps[key] = true
 	_rebuild()
+
 
 func _on_search(_text: String) -> void:
 	_rebuild()
 	_search.grab_focus()
 	_search.caret_column = _search.text.length()
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event is InputEventKey:
@@ -442,6 +661,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	super._unhandled_input(event)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:

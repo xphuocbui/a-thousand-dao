@@ -18,7 +18,8 @@ const CINNABAR := Color("#84191B")
 const GROUND := Color("#D9C9A3")
 
 static var _round: Shader = null
-static var _squares: Dictionary = {}   # texture resource path (or id) -> its square crop
+static var _squares: Dictionary = {}  # texture resource path (or id) -> its square crop
+
 
 static func _flat(bg: Color, edge: Color, w: int, pad: float, radius: int, shadow: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -32,7 +33,12 @@ static func _flat(bg: Color, edge: Color, w: int, pad: float, radius: int, shado
 		sb.shadow_color = Color(0.08, 0.05, 0.03, 0.14)
 	return sb
 
-static func _icon_rect(t: Texture2D, stretch: TextureRect.StretchMode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED, min_sz: Vector2 = Vector2.ZERO) -> TextureRect:
+
+static func _icon_rect(
+	t: Texture2D,
+	stretch: TextureRect.StretchMode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+	min_sz: Vector2 = Vector2.ZERO
+) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = t
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -42,13 +48,16 @@ static func _icon_rect(t: Texture2D, stretch: TextureRect.StretchMode = TextureR
 		r.custom_minimum_size = min_sz
 	return r
 
+
 ## A flat box: [param bg] fill, [param edge] border of [param w] px, [param pad] content margin.
 static func box(bg: Color, edge: Color, w: int = 1, pad: float = 8.0, radius: int = 2) -> StyleBoxFlat:
 	return _flat(bg, edge, w, pad, radius, 1 if w > 0 and bg.get_luminance() < 0.25 else 0)
 
+
 ## A recessed flat well with no outer drop shadow and a subtle antique-brass border (for tiles and sub-cards).
 static func recess(bg: Color, edge: Color, w: int = 1, pad: float = 6.0, radius: int = 2) -> StyleBoxFlat:
 	return _flat(bg, edge, w, pad, radius, 0)
+
 
 ## The recessed parchment ground of an illustrated window, added to [param parent]; returns its column.
 static func ground(parent: Control, gap: int = 8) -> VBoxContainer:
@@ -60,6 +69,7 @@ static func ground(parent: Control, gap: int = 8) -> VBoxContainer:
 	col.add_theme_constant_override("separation", gap)
 	p.add_child(col)
 	return col
+
 
 ## A parchment inset with a small brass-gilt heading (or none when [param title] is ""), added to [param parent];
 ## returns its content column.
@@ -83,10 +93,13 @@ static func inset(parent: Control, title: String, expand: bool = true) -> VBoxCo
 		col.add_child(rule)
 	return col
 
+
 ## A framed painting [param tex] at [param min_size] (cropped to cover); when [param tex] is null an ink emblem with
 ## [param fallback] stands in. When [param top_crop] is true (or [param tex] is a tall portrait with explicit frame
 ## dimensions), crops from the top edge (y = 0) via an AtlasTexture so faces and heads are never sliced off.
-static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false, loc_override: Loc = null) -> PanelContainer:
+static func framed(
+	tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false, loc_override: Loc = null
+) -> PanelContainer:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var f := PanelContainer.new()
 	f.add_theme_stylebox_override("panel", box(Color("#1A110B"), BRASS, 2, 2.0, 2))
@@ -94,7 +107,11 @@ static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top
 	var inner := Vector2(maxf(0.0, min_size.x - 4.0), maxf(0.0, min_size.y - 4.0))
 	if tex != null:
 		var do_top: bool = top_crop or (tex.get_height() > tex.get_width())
-		var r := _icon_rect(_top_crop_texture(tex, inner) if (do_top and inner.x > 0.0 and inner.y > 0.0) else tex, TextureRect.STRETCH_KEEP_ASPECT_COVERED, inner)
+		var r := _icon_rect(
+			_top_crop_texture(tex, inner) if (do_top and inner.x > 0.0 and inner.y > 0.0) else tex,
+			TextureRect.STRETCH_KEEP_ASPECT_COVERED,
+			inner
+		)
 		r.name = "Art"
 		r.clip_contents = true
 		f.add_child(r)
@@ -103,13 +120,18 @@ static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top
 		f.add_child(PlaceholderArt.make(inner, fallback if fallback not in ["", "?"] else no_paint, loc))
 	return f
 
+
 ## A portrait frame: crops from the top (y = 0) so tall character portraits never have their heads or faces cut off.
-static func portrait_frame(tex: Texture2D, min_size: Vector2, fallback: String = "", loc_override: Loc = null) -> PanelContainer:
+static func portrait_frame(
+	tex: Texture2D, min_size: Vector2, fallback: String = "", loc_override: Loc = null
+) -> PanelContainer:
 	return framed(tex, min_size, fallback, true, loc_override)
+
 
 ## Returns the upper head-and-shoulders square of a tall portrait (anchored at y = 0) via an AtlasTexture.
 static func top_crop_square(tex: Texture2D) -> Texture2D:
 	return _top_crop_texture(tex, Vector2(1.0, 1.0)) if tex != null else null
+
 
 static func _top_crop_texture(tex: Texture2D, target: Vector2) -> Texture2D:
 	var tw: float = float(tex.get_width())
@@ -130,6 +152,7 @@ static func _top_crop_texture(tex: Texture2D, target: Vector2) -> Texture2D:
 		at.region = Rect2(0.0, 0.0, tw, crop_h)
 	return at
 
+
 ## A round portrait medallion of [param tex] [param d] px across with a brass ring; a faded one for the dead.
 static func medallion(tex: Texture2D, d: float, faded: bool = false, loc_override: Loc = null) -> Control:
 	var loc: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
@@ -137,7 +160,14 @@ static func medallion(tex: Texture2D, d: float, faded: bool = false, loc_overrid
 	if tex == null:
 		r.texture = PlaceholderArt.texture()
 		r.stretch_mode = TextureRect.STRETCH_TILE
-		TooltipLayer.set_tip(r, (loc.t("ui.map.placeholder") if loc != null else "PLACEHOLDER") + " · " + (loc.t("ui.map.no_portrait_yet") if loc != null else "No portrait yet"))
+		TooltipLayer.set_tip(
+			r,
+			(
+				(loc.t("ui.map.placeholder") if loc != null else "PLACEHOLDER")
+				+ " · "
+				+ (loc.t("ui.map.no_portrait_yet") if loc != null else "No portrait yet")
+			)
+		)
 		r.set_meta("placeholder", true)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _round == null:
@@ -159,6 +189,7 @@ void fragment() {
 	r.material = m
 	return r
 
+
 static func _square(t: Texture2D) -> Texture2D:
 	if t == null or t.get_height() <= t.get_width():
 		return t
@@ -175,6 +206,7 @@ static func _square(t: Texture2D) -> Texture2D:
 		_squares[key] = ImageTexture.create_from_image(sq)
 	return _squares[key]
 
+
 ## A name plaque: [param text] in the heading face on carved rosewood with a brass edge (art bible Section 4 reserves
 ## cinnabar for commit buttons).
 static func plaque(text: String) -> PanelContainer:
@@ -189,9 +221,12 @@ static func plaque(text: String) -> PanelContainer:
 	p.add_child(l)
 	return p
 
+
 ## A stat tile: an [param icon] (or none), a small [param label] and a big [param value]. Returns the tile (focusable,
 ## for its tooltip); [param note] is a third small line under the value.
-static func tile(icon: Texture2D, label: String, value: String, note: String = "", min_w: float = 140.0) -> PanelContainer:
+static func tile(
+	icon: Texture2D, label: String, value: String, note: String = "", min_w: float = 140.0
+) -> PanelContainer:
 	var t := PanelContainer.new()
 	t.add_theme_stylebox_override("panel", recess(PAPER_TILE, Color(SEPIA, 0.72), 1, 6.0, 2))
 	t.custom_minimum_size = Vector2(min_w, 0)
@@ -240,6 +275,7 @@ static func tile(icon: Texture2D, label: String, value: String, note: String = "
 	t.accessibility_name = "%s %s%s" % [label, value, (" " + note) if note != "" else ""]
 	return t
 
+
 ## A grid of [param cols] columns added to [param parent] (for tiles and cards).
 static func grid(parent: Control, cols: int, gap: int = 8) -> GridContainer:
 	var g := GridContainer.new()
@@ -249,6 +285,7 @@ static func grid(parent: Control, cols: int, gap: int = 8) -> GridContainer:
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(g)
 	return g
+
 
 ## A brass gauge [param share] (0..1) full of [param fill].
 static func gauge(share: float, fill: Color, h: float = 14.0) -> ProgressBar:
@@ -264,6 +301,7 @@ static func gauge(share: float, fill: Color, h: float = 14.0) -> ProgressBar:
 	pb.add_theme_stylebox_override("fill", recess(fill, Color(fill.lightened(0.25), 0.9), 1, 0.0, 2))
 	return pb
 
+
 ## A slot card: [param icon] (or an empty recessed frame), the slot's [param kind] and the [param title] under it.
 static func card(icon: Texture2D, kind: String, title: String, sub: String = "") -> PanelContainer:
 	var t := PanelContainer.new()
@@ -274,7 +312,9 @@ static func card(icon: Texture2D, kind: String, title: String, sub: String = "")
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	t.add_child(col)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", box(Color("#1B120C") if icon != null else Color("#C4B38B"), BRASS_DIM, 1, 2.0, 2))
+	frame.add_theme_stylebox_override(
+		"panel", box(Color("#1B120C") if icon != null else Color("#C4B38B"), BRASS_DIM, 1, 2.0, 2)
+	)
 	frame.custom_minimum_size = Vector2(64, 64)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(frame)
@@ -299,6 +339,7 @@ static func card(icon: Texture2D, kind: String, title: String, sub: String = "")
 	t.accessibility_name = "%s: %s%s" % [kind, title, (", " + sub) if sub != "" else ""]
 	return t
 
+
 ## A trait chip: the trait's painted medallion (assets/icons/traits) and its name with the Vietnamese under it; the
 ## tooltip carries its stat lines. [param t] is a GameQuery.traits_view row.
 static func trait_chip(t: Dictionary, d: float = 40.0) -> PanelContainer:
@@ -312,10 +353,23 @@ static func trait_chip(t: Dictionary, d: float = 40.0) -> PanelContainer:
 		ic.stretch_mode = TextureRect.STRETCH_TILE
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(ic)
-	var title: String = str(t.get("name", "")) + ((" (" + str(t.name_vi) + ")") if str(t.get("name_vi", "")) != "" else "")
+	var title: String = (
+		str(t.get("name", "")) + ((" (" + str(t.name_vi) + ")") if str(t.get("name_vi", "")) != "" else "")
+	)
 	c.accessibility_name = "%s, %s" % [title, str(t.get("group", ""))]
-	TooltipLayer.set_tip(c, {"id": "trait:" + str(t.get("id", "")), "title": title, "fact": str(t.get("group", "")).capitalize(), "lines": Array(t.get("lines", [])), "summary": str(t.get("leans", "")), "wiki": "trait:" + str(t.get("id", ""))})
+	TooltipLayer.set_tip(
+		c,
+		{
+			"id": "trait:" + str(t.get("id", "")),
+			"title": title,
+			"fact": str(t.get("group", "")).capitalize(),
+			"lines": Array(t.get("lines", [])),
+			"summary": str(t.get("leans", "")),
+			"wiki": "trait:" + str(t.get("id", ""))
+		}
+	)
 	return c
+
 
 ## A texture from res:// [param path], or null when it is not there.
 static func tex(path: String) -> Texture2D:

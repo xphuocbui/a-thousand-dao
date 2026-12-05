@@ -5,15 +5,45 @@ extends RefCounted
 
 const _ACT_0 := ["end_playthrough", "promote", "raise_abode", "claim_abode", "multi_step", "multi_continue"]
 const _ACT_S1 := [
-	"set_diagram", "raise_diagram", "learn_sect_diagram", "unequip", "nurture", "attune_natal",
-	"learn_blueprint", "discard_bound_artifact", "learn", "tree_choose_start", "formation_build",
-	"quest_accept", "quest_decline", "quest_abandon", "quest_drop", "quest_mission",
-	"quest_start_stage", "quest_ask_work", "disband_colony", "hatch_beast", "bind_natal_beast",
-	"unbind_natal_beast", "tend_beast", "hatch_insect", "auction_enter", "auction_pass", "auction_leave",
+	"set_diagram",
+	"raise_diagram",
+	"learn_sect_diagram",
+	"unequip",
+	"nurture",
+	"attune_natal",
+	"learn_blueprint",
+	"discard_bound_artifact",
+	"learn",
+	"tree_choose_start",
+	"formation_build",
+	"quest_accept",
+	"quest_decline",
+	"quest_abandon",
+	"quest_drop",
+	"quest_mission",
+	"quest_start_stage",
+	"quest_ask_work",
+	"disband_colony",
+	"hatch_beast",
+	"bind_natal_beast",
+	"unbind_natal_beast",
+	"tend_beast",
+	"hatch_insect",
+	"auction_enter",
+	"auction_pass",
+	"auction_leave",
 ]
 const _ACT_S1_OPT := ["join_sect", "apply_plant_plan", "commission_own_great_project"]
 const _ACT_B1 := ["set_diagram_lay", "leave_sect", "choose_mercy"]
-const _ACT_D1 := ["succeed_rebirth", "multi_end", "cancel_sealing_job", "slot_talisman", "set_talisman_guard", "set_fight_prep_talisman", "toggle_utility_talisman"]
+const _ACT_D1 := [
+	"succeed_rebirth",
+	"multi_end",
+	"cancel_sealing_job",
+	"slot_talisman",
+	"set_talisman_guard",
+	"set_fight_prep_talisman",
+	"toggle_utility_talisman"
+]
 const _ACT_SS := ["fund_building", "rename_beast", "cancel_auction_consignment"]
 const _ACT_SS_OPT := ["equip", "use_item", "build_work", "abode_sleep", "quest_deliver"]
 const _ACT_SI := ["reorder_colony", "set_colony_deploy", "set_colony_breed_target", "cull_colony", "auction_bid"]
@@ -48,7 +78,12 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 			if not cv.is_empty():
 				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
 				if subject == "" or bool(cv.get("is_player", false)):
-					cv = CharacterWindow.enrich_from_talismans(cv, GameQuery.talismans(session), GameQuery.talisman_pouch(session), GameQuery.inventory(session))
+					cv = CharacterWindow.enrich_from_talismans(
+						cv,
+						GameQuery.talismans(session),
+						GameQuery.talisman_pouch(session),
+						GameQuery.inventory(session)
+					)
 					if not Dictionary(Dictionary(cv.get("cultivation", {})).get("bottleneck", {})).is_empty():
 						var bt_bd: Variant = Advisor.breakthrough_odds(session).get("breakdown", null)
 						if bt_bd is Breakdown:
@@ -64,10 +99,15 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 							break
 			return cv
 		"inventory":
-			var iv: Dictionary = InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
+			var iv: Dictionary = InventoryWindow.enrich_from_refining(
+				GameQuery.inventory(session), GameQuery.refining_view(session)
+			)
 			iv = InventoryWindow.enrich_from_beasts(iv, GameQuery.beasts(session))
-			iv = InventoryWindow.enrich_from_talismans(iv, GameQuery.talismans(session), GameQuery.talisman_pouch(session))
-			if not iv.is_empty(): iv["spirit_stone_format"] = stone_fmt
+			iv = InventoryWindow.enrich_from_talismans(
+				iv, GameQuery.talismans(session), GameQuery.talisman_pouch(session)
+			)
+			if not iv.is_empty():
+				iv["spirit_stone_format"] = stone_fmt
 			return iv
 		"market":
 			var mv: Dictionary = GameQuery.market_view(session, subject)
@@ -76,7 +116,8 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				var aucs: Array = Array(mv.get("auctions", []))
 				if not aucs.is_empty() and aucs[0] is Dictionary:
 					var aid: String = str((aucs[0] as Dictionary).get("id", ""))
-					if aid != "": mv["auction_detail"] = GameQuery.auction_view(session, aid)
+					if aid != "":
+						mv["auction_detail"] = GameQuery.auction_view(session, aid)
 			return mv
 		"barter":
 			var btv: Dictionary = GameQuery.barter_view(session, subject)
@@ -87,12 +128,21 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 					var p_d: Dictionary = Dictionary(ch_npc.get("person", {}))
 					var vb_d: Dictionary = Dictionary(p_d.get("verbs", {}))
 					var tp_d: Dictionary = Dictionary(vb_d.get("trade_preview", {}))
-					btv.merge({
-						"npc_realm": str(ch_npc.get("realm_label", "")), "portrait": Dictionary(ch_npc.get("portrait", {})).duplicate(true),
-						"npc_archetype": str(p_d.get("archetype", "")), "npc_stones": int(vb_d.get("npc_stones", btv.get("cash_max", 0))),
-						"tier1_haggled": bool(tp_d.get("haggled", false)), "tier1_buy": Array(tp_d.get("shown", [])).duplicate(true),
-						"tier1_sell": Array(vb_d.get("player_sellable", [])).duplicate(true),
-					}, true)
+					(
+						btv
+						. merge(
+							{
+								"npc_realm": str(ch_npc.get("realm_label", "")),
+								"portrait": Dictionary(ch_npc.get("portrait", {})).duplicate(true),
+								"npc_archetype": str(p_d.get("archetype", "")),
+								"npc_stones": int(vb_d.get("npc_stones", btv.get("cash_max", 0))),
+								"tier1_haggled": bool(tp_d.get("haggled", false)),
+								"tier1_buy": Array(tp_d.get("shown", [])).duplicate(true),
+								"tier1_sell": Array(vb_d.get("player_sellable", [])).duplicate(true),
+							},
+							true
+						)
+					)
 			return btv
 		"auction":
 			var av: Dictionary = GameQuery.auction_view(session, subject)
@@ -101,7 +151,11 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				av["player_id"] = str(GameQuery.player(session).get("id", ""))
 				var esc_sum: int = 0
 				for raw_l in Array(av.get("lots", [])):
-					if raw_l is Dictionary and bool((raw_l as Dictionary).get("is_player_consignor", false)) and str((raw_l as Dictionary).get("status", "pending")) == "pending":
+					if (
+						raw_l is Dictionary
+						and bool((raw_l as Dictionary).get("is_player_consignor", false))
+						and str((raw_l as Dictionary).get("status", "pending")) == "pending"
+					):
 						esc_sum += int((raw_l as Dictionary).get("reserved_listing_fee", 0))
 				av["locked_escrow"] = esc_sum
 				var ls_a: Dictionary = Dictionary(av.get("live_state", {}))
@@ -126,18 +180,22 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 			var bv: Dictionary = GameQuery.beasts(session, subject)
 			if not bv.is_empty() and pins != null:
 				var pmap: Dictionary = {}
-				for pid in pins.pins(world_key): pmap[str(pid)] = true
+				for pid in pins.pins(world_key):
+					pmap[str(pid)] = true
 				bv["pinned_ids"] = pmap
 			return bv
 		"refining":
 			var rv: Dictionary = GameQuery.refining_view(session)
-			if subject != "": rv["_deeplink"] = subject
+			if subject != "":
+				rv["_deeplink"] = subject
 			return rv
 		"talismans":
 			var tv: Dictionary = GameQuery.talismans(session)
-			if subject != "": tv["_deeplink"] = subject
+			if subject != "":
+				tv["_deeplink"] = subject
 			return tv
-		"relationships": return GameQuery.relationships(session)
+		"relationships":
+			return GameQuery.relationships(session)
 		"sect":
 			var sv: Dictionary = GameQuery.sect(session, subject)
 			if not sv.is_empty():
@@ -152,10 +210,12 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				abv["plant_plan"] = GameQuery.plant_plan(session)
 				abv["great_project"] = GameQuery.abode_great_project(session)
 			return abv
-		"dao_do": return GameQuery.dao_do(session)
+		"dao_do":
+			return GameQuery.dao_do(session)
 		"wiki":
 			var wv: Dictionary = WikiData.view(gd, subject, loc_svc)
-			if subject != "": wv["nav"] = WikiData.categories(gd, loc_svc)
+			if subject != "":
+				wv["nav"] = WikiData.categories(gd, loc_svc)
 			return wv
 		"provinces":
 			var pid: int = int(subject) if subject != "" else int(ctx.get("map_center_province_id", 0))
@@ -167,13 +227,18 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				for raw_gp in gp_list:
 					if raw_gp is Dictionary:
 						var gpid: String = str((raw_gp as Dictionary).get("place_id", ""))
-						if gpid != "": gp_acc[gpid] = GameQuery.great_project_access(session, gpid)
+						if gpid != "":
+							gp_acc[gpid] = GameQuery.great_project_access(session, gpid)
 				pv["great_project_access"] = gp_acc
 			return pv
-		"rankings": return GameQuery.rankings(session, subject if subject != "" else str(StateSnapshot.take(session).get("realm_index", 0)))
+		"rankings":
+			return GameQuery.rankings(
+				session, subject if subject != "" else str(StateSnapshot.take(session).get("realm_index", 0))
+			)
 		"codex":
 			var cxv: Dictionary = GameQuery.codex_view(session)
-			if subject != "": cxv["active_book"] = subject
+			if subject != "":
+				cxv["active_book"] = subject
 			return cxv
 		"quests":
 			var qv: Dictionary = GameQuery.quests_journal(session)
@@ -181,106 +246,194 @@ static func read_window(kind: String, subject: String, ctx: Dictionary) -> Dicti
 				var rich: Array = []
 				for raw_q in Array(qv.get(list_k, [])):
 					if raw_q is Dictionary:
-						var full_q: Dictionary = GameQuery.quest_offer_view(session, str((raw_q as Dictionary).get("id", "")))
+						var full_q: Dictionary = GameQuery.quest_offer_view(
+							session, str((raw_q as Dictionary).get("id", ""))
+						)
 						rich.append(full_q if not full_q.is_empty() else raw_q)
 				qv[list_k] = rich
-			if subject != "": qv["focus_id"] = subject
+			if subject != "":
+				qv["focus_id"] = subject
 			return qv
-		"news": return GameQuery.event_news(session)
-		"economy": return GameQuery.economy_view(session)
+		"news":
+			return GameQuery.event_news(session)
+		"economy":
+			return GameQuery.economy_view(session)
 		"tribulation":
 			var trib_cb: Callable = ctx.get("tribulation_view_cb", Callable())
 			return trib_cb.call(subject) if trib_cb.is_valid() else {}
-		"succession": return GameQuery.succession_view(session)
+		"succession":
+			return GameQuery.succession_view(session)
 	return {}
 
 
 ## Resolves an allowlisted window [param action] and [param args] into `{"ok": true, "callable": Callable}`
 ## for execution via `session.run(...)`, or `{"ok": false}` when unrecognized.
-static func resolve_session_action(session: GameSession, action: String, args: Array, barter_batch_cb: Callable) -> Dictionary:
+static func resolve_session_action(
+	session: GameSession, action: String, args: Array, barter_batch_cb: Callable
+) -> Dictionary:
 	var c := Callable(session, action)
-	if action in _ACT_0: return {"ok": true, "callable": c}
-	if action in _ACT_S1: return {"ok": true, "callable": c.bind(str(args[0]))}
-	if action in _ACT_S1_OPT: return {"ok": true, "callable": c.bind(_str_arg(args, 0))}
-	if action in _ACT_B1: return {"ok": true, "callable": c.bind(bool(args[0]))}
-	if action in _ACT_D1: return {"ok": true, "callable": c.bind(_dict_arg(args, 0))}
-	if action in _ACT_SS: return {"ok": true, "callable": c.bind(str(args[0]), str(args[1]))}
-	if action in _ACT_SS_OPT: return {"ok": true, "callable": c.bind(str(args[0]), _str_arg(args, 1))}
-	if action in _ACT_SI: return {"ok": true, "callable": c.bind(str(args[0]), int(args[1]))}
-	if action in _ACT_SB: return {"ok": true, "callable": c.bind(str(args[0]), bool(args[1]))}
-	if action in _ACT_SA: return {"ok": true, "callable": c.bind(str(args[0]), Array(args[1]))}
-	if action in _ACT_SD: return {"ok": true, "callable": c.bind(str(args[0]), _dict_arg(args, 1))}
-	if action in _ACT_SID: return {"ok": true, "callable": c.bind(str(args[0]), int(args[1]), _dict_arg(args, 2))}
+	if action in _ACT_0:
+		return {"ok": true, "callable": c}
+	if action in _ACT_S1:
+		return {"ok": true, "callable": c.bind(str(args[0]))}
+	if action in _ACT_S1_OPT:
+		return {"ok": true, "callable": c.bind(_str_arg(args, 0))}
+	if action in _ACT_B1:
+		return {"ok": true, "callable": c.bind(bool(args[0]))}
+	if action in _ACT_D1:
+		return {"ok": true, "callable": c.bind(_dict_arg(args, 0))}
+	if action in _ACT_SS:
+		return {"ok": true, "callable": c.bind(str(args[0]), str(args[1]))}
+	if action in _ACT_SS_OPT:
+		return {"ok": true, "callable": c.bind(str(args[0]), _str_arg(args, 1))}
+	if action in _ACT_SI:
+		return {"ok": true, "callable": c.bind(str(args[0]), int(args[1]))}
+	if action in _ACT_SB:
+		return {"ok": true, "callable": c.bind(str(args[0]), bool(args[1]))}
+	if action in _ACT_SA:
+		return {"ok": true, "callable": c.bind(str(args[0]), Array(args[1]))}
+	if action in _ACT_SD:
+		return {"ok": true, "callable": c.bind(str(args[0]), _dict_arg(args, 1))}
+	if action in _ACT_SID:
+		return {"ok": true, "callable": c.bind(str(args[0]), int(args[1]), _dict_arg(args, 2))}
 	var act: Callable
 	match action:
-		"set_slot": act = c.bind(str(args[0]), int(args[1]), str(args[2]), bool(args[3]))
-		"place_diagram_art": act = c.bind(int(args[0]), str(args[1]))
-		"set_diagram_preset": act = c.bind(_str_arg(args, 0, "foreseen"), _str_arg(args, 1), args[2] if args.size() > 2 else null)
-		"place_diagram_preset_art": act = c.bind(_str_arg(args, 0, "foreseen"), int(args[1]) if args.size() > 1 else 1, _str_arg(args, 2))
-		"set_diagram_preset_lay": act = c.bind(_str_arg(args, 0, "foreseen"), bool(args[1]) if args.size() > 1 else false)
-		"breakthrough": act = c.bind(bool(args[0]), bool(args[1]), bool(args[2]) if args.size() > 2 else false)
-		"choose_tribulation_reward": act = c.bind(int(args[0]))
-		"take_residence": act = c.bind(int(args[0]), bool(args[1]) if args.size() > 1 else false)
-		"release_beast": act = c.bind(str(args[0]), bool(args[1]) if args.size() > 1 else true)
-		"set_colony_mode": act = c.bind(str(args[0]), str(args[1]), bool(args[2]) if args.size() > 2 else true)
-		"buy_sect_starter_companion": act = c.bind(str(args[0]), _str_arg(args, 1, "beast_egg"), _dict_arg(args, 2))
-		"tree_step": act = session.tree_allocate.bind(int(args[0]), false)
-		"tree_mastery_apply": act = c.bind(args[0])
+		"set_slot":
+			act = c.bind(str(args[0]), int(args[1]), str(args[2]), bool(args[3]))
+		"place_diagram_art":
+			act = c.bind(int(args[0]), str(args[1]))
+		"set_diagram_preset":
+			act = c.bind(_str_arg(args, 0, "foreseen"), _str_arg(args, 1), args[2] if args.size() > 2 else null)
+		"place_diagram_preset_art":
+			act = c.bind(_str_arg(args, 0, "foreseen"), int(args[1]) if args.size() > 1 else 1, _str_arg(args, 2))
+		"set_diagram_preset_lay":
+			act = c.bind(_str_arg(args, 0, "foreseen"), bool(args[1]) if args.size() > 1 else false)
+		"breakthrough":
+			act = c.bind(bool(args[0]), bool(args[1]), bool(args[2]) if args.size() > 2 else false)
+		"choose_tribulation_reward":
+			act = c.bind(int(args[0]))
+		"take_residence":
+			act = c.bind(int(args[0]), bool(args[1]) if args.size() > 1 else false)
+		"release_beast":
+			act = c.bind(str(args[0]), bool(args[1]) if args.size() > 1 else true)
+		"set_colony_mode":
+			act = c.bind(str(args[0]), str(args[1]), bool(args[2]) if args.size() > 2 else true)
+		"buy_sect_starter_companion":
+			act = c.bind(str(args[0]), _str_arg(args, 1, "beast_egg"), _dict_arg(args, 2))
+		"tree_step":
+			act = session.tree_allocate.bind(int(args[0]), false)
+		"tree_mastery_apply":
+			act = c.bind(args[0])
 		"learn_talisman_pattern":
-			var pat_iid: String = str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else _str_arg(args, 0)
+			var pat_iid: String = (
+				str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else _str_arg(args, 0)
+			)
 			act = c.bind(pat_iid)
-		"multi_begin": act = c.bind(_str_arg(args, 0, "seal_phu_bao"), _dict_arg(args, 1))
-		"set_phu_bao_blind_auto_arm", "set_phu_bao_safety_latch": act = c.bind(args[0] if args.size() > 0 else false)
-		"set_fight_prep_choice": act = c.bind(args[0] if args.size() > 0 else {})
-		"set_prep_choice_preset": act = c.bind(_str_arg(args, 0), args[1] if args.size() > 1 else null)
-		"apply_advisor_prep_preset": act = c.bind(args[0] if args.size() > 0 else "foreseen")
-		"set_si_chosen_tag": act = c.bind(args[0] if args.size() > 0 else "")
-		"buy_bulk": act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), int(args[2]) if args.size() > 2 else 1)
-		"sell_bulk": act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), int(args[2]) if args.size() > 2 else 1, _dict_arg(args, 3))
-		"sell_phu_bao_collector", "pawn_item": act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), _dict_arg(args, 2))
-		"buy_showcase": act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), args[2] if args.size() > 2 else true)
-		"consign_auction_item": act = c.bind(str(args[0]), str(args[1]), int(args[2]), _dict_arg(args, 3))
-		"collect_claim_box": act = c.bind(_str_arg(args, 0), Array(args[1]) if args.size() > 1 else [])
-		"barter_tier1": act = barter_batch_cb.bind(_str_arg(args, 0), _str_arg(args, 1, "buy"), _str_arg(args, 2), maxi(1, int(args[3]) if args.size() > 3 else 1), _dict_arg(args, 4, {"confirm_natal": true}))
-		"commit_barter": act = c.bind(_str_arg(args, 0), Array(args[1]).duplicate() if args.size() > 1 else [], Array(args[2]).duplicate() if args.size() > 2 else [], _str_arg(args, 3), int(args[4]) if args.size() > 4 else 0, args[5] if args.size() > 5 else true)
-		"pledge_great_project": act = c.bind(_str_arg(args, 0), int(args[1]) if args.size() > 1 else 0)
-		"start_great_project_work": act = c.bind(_str_arg(args, 0), _str_arg(args, 1), _str_arg(args, 2))
-		"toggle_great_project_access": act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else false)
-		_: return {"ok": false}
+		"multi_begin":
+			act = c.bind(_str_arg(args, 0, "seal_phu_bao"), _dict_arg(args, 1))
+		"set_phu_bao_blind_auto_arm", "set_phu_bao_safety_latch":
+			act = c.bind(args[0] if args.size() > 0 else false)
+		"set_fight_prep_choice":
+			act = c.bind(args[0] if args.size() > 0 else {})
+		"set_prep_choice_preset":
+			act = c.bind(_str_arg(args, 0), args[1] if args.size() > 1 else null)
+		"apply_advisor_prep_preset":
+			act = c.bind(args[0] if args.size() > 0 else "foreseen")
+		"set_si_chosen_tag":
+			act = c.bind(args[0] if args.size() > 0 else "")
+		"buy_bulk":
+			act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), int(args[2]) if args.size() > 2 else 1)
+		"sell_bulk":
+			act = c.bind(
+				str(args[1]) if args.size() > 1 else str(args[0]),
+				int(args[2]) if args.size() > 2 else 1,
+				_dict_arg(args, 3)
+			)
+		"sell_phu_bao_collector", "pawn_item":
+			act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), _dict_arg(args, 2))
+		"buy_showcase":
+			act = c.bind(str(args[1]) if args.size() > 1 else str(args[0]), args[2] if args.size() > 2 else true)
+		"consign_auction_item":
+			act = c.bind(str(args[0]), str(args[1]), int(args[2]), _dict_arg(args, 3))
+		"collect_claim_box":
+			act = c.bind(_str_arg(args, 0), Array(args[1]) if args.size() > 1 else [])
+		"barter_tier1":
+			act = barter_batch_cb.bind(
+				_str_arg(args, 0),
+				_str_arg(args, 1, "buy"),
+				_str_arg(args, 2),
+				maxi(1, int(args[3]) if args.size() > 3 else 1),
+				_dict_arg(args, 4, {"confirm_natal": true})
+			)
+		"commit_barter":
+			act = c.bind(
+				_str_arg(args, 0),
+				Array(args[1]).duplicate() if args.size() > 1 else [],
+				Array(args[2]).duplicate() if args.size() > 2 else [],
+				_str_arg(args, 3),
+				int(args[4]) if args.size() > 4 else 0,
+				args[5] if args.size() > 5 else true
+			)
+		"pledge_great_project":
+			act = c.bind(_str_arg(args, 0), int(args[1]) if args.size() > 1 else 0)
+		"start_great_project_work":
+			act = c.bind(_str_arg(args, 0), _str_arg(args, 1), _str_arg(args, 2))
+		"toggle_great_project_access":
+			act = c.bind(_str_arg(args, 0), bool(args[1]) if args.size() > 1 else false)
+		_:
+			return {"ok": false}
 	return {"ok": true, "callable": act}
 
 
 ## Executes [param qty] Tier-1 NPC spare-goods trade units inside a single off-thread `session.run()` job.
-static func run_barter_tier1_batch(session: GameSession, loc_svc: Loc, npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
+static func run_barter_tier1_batch(
+	session: GameSession, loc_svc: Loc, npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary
+) -> Dictionary:
 	var lines: Array = []
 	var fail_text: String = loc_svc.t("ui.map.trade_failed") if loc_svc != null else "ui.map.trade_failed"
 	var last_res: Dictionary = {"ok": false, "lines": [fail_text]}
 	var completed: int = 0
 	for _i in maxi(1, qty):
-		var r: Dictionary = session.interact(npc_id, "trade", {"trade_action": side, "item_id": item_id, "confirm_natal": bool(flags.get("confirm_natal", true))})
+		var r: Dictionary = session.interact(
+			npc_id,
+			"trade",
+			{"trade_action": side, "item_id": item_id, "confirm_natal": bool(flags.get("confirm_natal", true))}
+		)
 		last_res = r
 		if not bool(r.get("ok", false)) or not bool(r.get("accepted", true)):
-			if completed == 0: return r
+			if completed == 0:
+				return r
 			var reason_line: String = str(Array(r.get("lines", [""]))[0])
-			lines.append(loc_svc.t("ui.map.stopped_after_unit_s", {"p0": completed, "p1": reason_line}) if loc_svc != null else ("Stopped after %d unit(s): %s" % [completed, reason_line]))
+			lines.append(
+				(
+					loc_svc.t("ui.map.stopped_after_unit_s", {"p0": completed, "p1": reason_line})
+					if loc_svc != null
+					else ("Stopped after %d unit(s): %s" % [completed, reason_line])
+				)
+			)
 			break
 		completed += 1
-		for ln in Array(r.get("lines", [])): lines.append(str(ln))
+		for ln in Array(r.get("lines", [])):
+			lines.append(str(ln))
 	var out: Dictionary = last_res.duplicate(true)
 	out["ok"] = completed > 0
-	if not lines.is_empty(): out["lines"] = lines.slice(-3) if lines.size() > 3 else lines
+	if not lines.is_empty():
+		out["lines"] = lines.slice(-3) if lines.size() > 3 else lines
 	return out
 
 
 ## Computes state-delta toast lines for same-season actions comparing [param pre_snap] to current state.
-static func collect_action_toasts(session: GameSession, gd: GameData, pre_snap: Dictionary, pre_season_idx: int) -> Array[String]:
+static func collect_action_toasts(
+	session: GameSession, gd: GameData, pre_snap: Dictionary, pre_season_idx: int
+) -> Array[String]:
 	var out: Array[String] = []
 	if session == null or pre_snap.is_empty() or int(GameQuery.clock(session).get("index", -1)) != pre_season_idx:
 		return out
 	for ad in StateSnapshot.diff(pre_snap, StateSnapshot.take(session), gd, "action"):
 		if ad is Dictionary:
 			var dl: String = str((ad as Dictionary).get("line", ""))
-			if dl != "": out.append(dl)
+			if dl != "":
+				out.append(dl)
 	return out
 
 
@@ -292,7 +445,11 @@ static func enrich_refining_result(session: GameSession, done_action: String, re
 	var res_iid: String = str(r6_res.get("item_id", ""))
 	if res_iid != "" and session != null:
 		for raw_it in Array(GameQuery.inventory(session).get("items", [])):
-			if raw_it is Dictionary and str((raw_it as Dictionary).get("id", "")) == res_iid and (raw_it as Dictionary).get("card") is Dictionary:
+			if (
+				raw_it is Dictionary
+				and str((raw_it as Dictionary).get("id", "")) == res_iid
+				and (raw_it as Dictionary).get("card") is Dictionary
+			):
 				r6_res["item_card"] = ((raw_it as Dictionary)["card"] as Dictionary).duplicate(true)
 				break
 	return r6_res

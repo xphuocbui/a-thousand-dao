@@ -1,8 +1,10 @@
 extends SceneTree
 ## Entry point of the debug terminal (runs headless in the console build of Godot):
 
+
 func _init() -> void:
 	quit(run(OS.get_cmdline_user_args()))
+
 
 ## Runs the terminal with [param args] (the user args) until it exits; returns the exit code. Static so the release
 static func run(args: PackedStringArray) -> int:
@@ -15,7 +17,8 @@ static func run(args: PackedStringArray) -> int:
 		data_dir = args[dd + 1]
 	var gd := GameData.load_from(data_dir)
 	if not gd.registry.errors.is_empty():
-		for e in gd.registry.errors: printerr("DATA ERROR: " + e)
+		for e in gd.registry.errors:
+			printerr("DATA ERROR: " + e)
 		return 1
 	var has_overrides: bool = false
 	for ai in args.size():
@@ -48,8 +51,10 @@ static func run(args: PackedStringArray) -> int:
 	var env_no_color: bool = OS.get_environment("NO_COLOR") != "" or OS.get_environment("TERM").to_lower() == "dumb"
 	var use_color: bool = stdout_tty and not env_no_color
 	for a in args:
-		if a == "--color": use_color = true
-		elif a == "--no-color": use_color = false
+		if a == "--color":
+			use_color = true
+		elif a == "--no-color":
+			use_color = false
 	io.color = use_color
 	# Echo input when it does not come from an interactive console (pipes, files).
 	io.echo = args.has("--echo") or OS.get_stdin_type() != OS.STD_HANDLE_CONSOLE
@@ -58,7 +63,8 @@ static func run(args: PackedStringArray) -> int:
 	var ai_llm: int = 0
 	while ai_llm < args.size():
 		var flag: String = args[ai_llm]
-		if flag == "--no-llm": llm.enabled = false
+		if flag == "--no-llm":
+			llm.enabled = false
 		elif flag == "--llm-url":
 			if ai_llm + 1 >= args.size():
 				printerr("--llm-url: missing URL")
@@ -103,15 +109,18 @@ static func run(args: PackedStringArray) -> int:
 			printerr("Cannot read command file %s" % args[c + 1])
 			return 1
 		io.echo = true
-	if args.has("--exit-after-commands"): io.scripted_only = true
+	if args.has("--exit-after-commands"):
+		io.scripted_only = true
 	app.run()
 	if app.session != null:
-		app.session.shutdown()   # a season batch may still run on its background thread
+		app.session.shutdown()  # a season batch may still run on its background thread
 	return 0
+
 
 ## Resolves the achievements store path from CLI [param args] using the unified precedence
 static func resolve_achievements_path(args: PackedStringArray) -> Dictionary:
 	return AchievementStore.resolve_path_from_args(args)
+
 
 ## Resolves the codex store path from CLI [param args]: `--codex-file <path>` (or `=<path>`)
 static func resolve_codex_path(args: PackedStringArray) -> Dictionary:
@@ -123,50 +132,68 @@ static func resolve_codex_path(args: PackedStringArray) -> Dictionary:
 		if a.begins_with("--codex-file="):
 			has_flag = true
 			var val: String = a.substr("--codex-file=".length()).strip_edges()
-			if val == "": return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			if val == "":
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
 			custom = val
 		elif a == "--codex-file":
 			has_flag = true
-			if i + 1 >= args.size(): return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			if i + 1 >= args.size():
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
 			var next_val: String = args[i + 1].strip_edges()
-			if next_val == "" or next_val.begins_with("--"): return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
+			if next_val == "" or next_val.begins_with("--"):
+				return {"ok": false, "path": "", "error": "--codex-file: missing file path"}
 			custom = next_val
 			i += 1
 		i += 1
-	if has_flag: return {"ok": true, "path": custom, "error": ""}
-	if AchievementStore.is_test_run_args(args): return {"ok": true, "path": "", "error": ""}
+	if has_flag:
+		return {"ok": true, "path": custom, "error": ""}
+	if AchievementStore.is_test_run_args(args):
+		return {"ok": true, "path": "", "error": ""}
 	return {"ok": true, "path": "user://codex.json", "error": ""}
+
 
 ## Applies one "--set file.key.path=value" override to [param gd]'s loaded data, in memory only (the files are never
 static func apply_override(gd: GameData, spec: String) -> String:
-	if gd == null or gd.registry == null: return "missing game data"
-	if gd.is_frozen() or gd.registry.is_frozen(): return "game data is frozen"
+	if gd == null or gd.registry == null:
+		return "missing game data"
+	if gd.is_frozen() or gd.registry.is_frozen():
+		return "game data is frozen"
 	var eq: int = spec.find("=")
-	if eq <= 0: return "expected file.key=value"
+	if eq <= 0:
+		return "expected file.key=value"
 	var key_path: String = spec.substr(0, eq)
 	var path: PackedStringArray = key_path.split(".")
-	if path.size() < 2: return "expected file.key=value"
-	if not gd.registry.has_file(path[0]): return "no data file %s" % path[0]
+	if path.size() < 2:
+		return "expected file.key=value"
+	if not gd.registry.has_file(path[0]):
+		return "no data file %s" % path[0]
 	var node: Variant = gd.registry.get_file(path[0])
-	if not (node is Dictionary): return "no data file %s" % path[0]
+	if not (node is Dictionary):
+		return "no data file %s" % path[0]
 	for k in range(1, path.size() - 1):
-		if not (node is Dictionary) or not (node as Dictionary).has(path[k]): return "no key %s" % ".".join(path.slice(0, k + 1))
+		if not (node is Dictionary) or not (node as Dictionary).has(path[k]):
+			return "no key %s" % ".".join(path.slice(0, k + 1))
 		node = (node as Dictionary)[path[k]]
 	var last: String = path[path.size() - 1]
-	if not (node is Dictionary) or not (node as Dictionary).has(last): return "no key %s" % key_path
+	if not (node is Dictionary) or not (node as Dictionary).has(last):
+		return "no key %s" % key_path
 	var raw: String = spec.substr(eq + 1)
 	var j := JSON.new()
 	var parsed: Variant
-	if j.parse(raw) == OK: parsed = j.data
-	else: parsed = raw
+	if j.parse(raw) == OK:
+		parsed = j.data
+	else:
+		parsed = raw
 	var existing: Variant = (node as Dictionary)[last]
 	var et: int = typeof(existing)
 	var nt: int = typeof(parsed)
 	if et != TYPE_NIL:
 		var numeric_ok: bool = (et == TYPE_INT or et == TYPE_FLOAT) and (nt == TYPE_INT or nt == TYPE_FLOAT)
-		if not numeric_ok and et != nt: return "type mismatch for %s (expected %s, got %s)" % [key_path, type_string(et), type_string(nt)]
+		if not numeric_ok and et != nt:
+			return "type mismatch for %s (expected %s, got %s)" % [key_path, type_string(et), type_string(nt)]
 	var json_err: String = DataRegistry.validate_json_value(parsed, key_path)
-	if json_err != "": return json_err
+	if json_err != "":
+		return json_err
 	(node as Dictionary)[last] = parsed
 	print("data override (this run only): %s = %s" % [key_path, str(parsed)])
 	return ""

@@ -12,7 +12,8 @@ const FILE := "world_generation"
 
 
 ## The families block: kin_share, parent_age_gap, children_max, birth_share.
-static func cfg(gd: GameData) -> Dictionary: return gd.file(FILE).get("families", {})
+static func cfg(gd: GameData) -> Dictionary:
+	return gd.file(FILE).get("families", {})
 
 
 ## [param name]'s surname from the names list (the longest that fits, for two-word surnames), or its first word.
@@ -33,8 +34,17 @@ static func with_surname(gd: GameData, name: String, surname: String) -> String:
 ## Makes [param child] the child of [param parent]: parent_id, the parent's surname (unless [param keep_name]), and
 ## kin with the parent and with each living child of the same parent ([param idx] from [method index]: its lists are
 ## kept up to date; {} scans the living).
-static func link(gd: GameData, db: WorldDB, child: Dictionary, parent: Dictionary, season: int, keep_name: bool = false, idx: Dictionary = {}) -> void:
-	var cid: String = str(child.id); var pid: String = str(parent.id)
+static func link(
+	gd: GameData,
+	db: WorldDB,
+	child: Dictionary,
+	parent: Dictionary,
+	season: int,
+	keep_name: bool = false,
+	idx: Dictionary = {}
+) -> void:
+	var cid: String = str(child.id)
+	var pid: String = str(parent.id)
 	var sibs: Array = idx.kids.get(pid, []).duplicate() if not idx.is_empty() else []
 	if idx.is_empty():
 		for p in db.living():
@@ -44,7 +54,8 @@ static func link(gd: GameData, db: WorldDB, child: Dictionary, parent: Dictionar
 		if str(sid) != cid:
 			Ties.add_pinned(gd, db, cid, str(sid), "kin", season, true)
 	if not idx.is_empty():
-		if not idx.kids.has(pid): idx.kids[pid] = []
+		if not idx.kids.has(pid):
+			idx.kids[pid] = []
 		idx.kids[pid].append(cid)
 		var ok_cache: Variant = idx.get("_ok_star")
 		if ok_cache is Array and (idx.kids[pid] as Array).size() >= int(idx.get("_ok_cap", 3)):
@@ -56,18 +67,25 @@ static func link(gd: GameData, db: WorldDB, child: Dictionary, parent: Dictionar
 	Ties.add_pinned(gd, db, pid, cid, "kin", season, true)
 
 
-static func _rename_line(gd: GameData, db: WorldDB, p: Dictionary, surname: String, idx: Dictionary, depth: int) -> void:
+static func _rename_line(
+	gd: GameData, db: WorldDB, p: Dictionary, surname: String, idx: Dictionary, depth: int
+) -> void:
 	p["name"] = with_surname(gd, str(p.get("name", "")), surname)
-	if depth > 8 or idx.is_empty(): return
+	if depth > 8 or idx.is_empty():
+		return
 	for cid in idx.kids.get(str(p.id), []):
 		var k: Dictionary = db.get_record("people", str(cid))
-		if not k.is_empty(): _rename_line(gd, db, k, surname, idx, depth + 1)
+		if not k.is_empty():
+			_rename_line(gd, db, k, surname, idx, depth + 1)
 
 
 static func _append_kid(kids: Dictionary, par: String, cid: String) -> void:
-	if par == "": return
-	if not kids.has(par): kids[par] = [cid]
-	else: (kids[par] as Array).append(cid)
+	if par == "":
+		return
+	if not kids.has(par):
+		kids[par] = [cid]
+	else:
+		(kids[par] as Array).append(cid)
 
 
 static func _filter_eligible(src: Array, kids: Dictionary, min_age: float, cap: int, check_alive_age: bool) -> Array:
@@ -84,17 +102,23 @@ static func _filter_eligible(src: Array, kids: Dictionary, min_age: float, cap: 
 ## An index for [method pick_parent] and [method link]: {kids: {parent id: [living child ids]}, by_region: {region id:
 ## [eligible people]}}. Parents are ordinary people only (no beast, no player, no fixed cast), living.
 static func index(db: WorldDB) -> Dictionary:
-	var kids := {}; var by_region := {}
+	var kids := {}
+	var by_region := {}
 	var place_region: Dictionary = WorldEconomy.place_region_map(db)
 	for p in db.living_raw():
-		if not bool(p.get("alive", true)): continue
+		if not bool(p.get("alive", true)):
+			continue
 		_append_kid(kids, str(p.get("parent_id", "")), str(p.id))
-		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"): continue
+		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"):
+			continue
 		var rid: String = str(place_region.get(str(p.get("location_id", "")), ""))
-		if not by_region.has(rid): by_region[rid] = [p]
-		else: (by_region[rid] as Array).append(p)
+		if not by_region.has(rid):
+			by_region[rid] = [p]
+		else:
+			(by_region[rid] as Array).append(p)
 	var everyone: Array = []
-	for rid in by_region: everyone.append_array(by_region[rid])
+	for rid in by_region:
+		everyone.append_array(by_region[rid])
 	return {"kids": kids, "by_region": by_region, "all": everyone}
 
 
@@ -104,12 +128,20 @@ static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0, livin
 	var c: Dictionary = cfg(gd)
 	var min_age: float = child_age + float(c.get("parent_age_gap", 18))
 	var cap: int = int(c.get("children_max", 3))
-	var kids := {}; var eligible: Array = []
-	for p in (living_opt if not living_opt.is_empty() else db.living_raw()):
-		if not bool(p.get("alive", true)): continue
+	var kids := {}
+	var eligible: Array = []
+	for p in living_opt if not living_opt.is_empty() else db.living_raw():
+		if not bool(p.get("alive", true)):
+			continue
 		var par_v: Variant = p.get("parent_id", "")
-		if par_v != null: _append_kid(kids, par_v if par_v is String else str(par_v), str(p.id))
-		if not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)) and not p.has("cast_key") and float(p.get("age", 0.0)) >= min_age:
+		if par_v != null:
+			_append_kid(kids, par_v if par_v is String else str(par_v), str(p.id))
+		if (
+			not bool(p.get("is_beast", false))
+			and not bool(p.get("is_player", false))
+			and not p.has("cast_key")
+			and float(p.get("age", 0.0)) >= min_age
+		):
 			eligible.append(p)
 	return index_from_prebuilt(kids, eligible, min_age, cap)
 
@@ -130,11 +162,17 @@ static func pick_parent(gd: GameData, idx: Dictionary, region: String, age: floa
 	var ok: Array
 	if region == "*":
 		var cached_ok: Variant = idx.get("_ok_star")
-		if cached_ok is Array and is_equal_approx(float(idx.get("_ok_min_age", -1.0)), min_age) and int(idx.get("_ok_cap", -1)) == cap:
+		if (
+			cached_ok is Array
+			and is_equal_approx(float(idx.get("_ok_min_age", -1.0)), min_age)
+			and int(idx.get("_ok_cap", -1)) == cap
+		):
 			ok = cached_ok as Array
 		else:
 			ok = _filter_eligible(idx.all, idx.kids, min_age, cap, true)
-			idx["_ok_star"] = ok; idx["_ok_min_age"] = min_age; idx["_ok_cap"] = cap
+			idx["_ok_star"] = ok
+			idx["_ok_min_age"] = min_age
+			idx["_ok_cap"] = cap
 	else:
 		ok = _filter_eligible(idx.by_region.get(region, []), idx.kids, min_age, cap, true)
 	return {} if ok.is_empty() else ok[RngUtils.keyed_index(key, ok.size())]
@@ -144,16 +182,26 @@ static func pick_parent(gd: GameData, idx: Dictionary, region: String, age: floa
 ## each get a parent of their region. Returns the number linked.
 static func at_start(gd: GameData, db: WorldDB, seed_s: String, season: int) -> int:
 	var share: float = float(cfg(gd).get("kin_share", 0.0))
-	if share <= 0.0: return 0
+	if share <= 0.0:
+		return 0
 	var idx: Dictionary = index(db)
-	var pool: Array = db.living().filter(func(p): return str(p.get("created_by", "")) == "worldgen" and not bool(p.get("is_beast", false)) and str(p.get("parent_id", "")) == "")
+	var pool: Array = db.living().filter(
+		func(p):
+			return (
+				str(p.get("created_by", "")) == "worldgen"
+				and not bool(p.get("is_beast", false))
+				and str(p.get("parent_id", "")) == ""
+			)
+	)
 	pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
 	var n: int = 0
 	for p in pool:
-		if RngUtils.keyed_rng("%s:kin:%s" % [seed_s, p.id]).randf() >= share: continue
+		if RngUtils.keyed_rng("%s:kin:%s" % [seed_s, p.id]).randf() >= share:
+			continue
 		var rid: String = str(db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
 		var par: Dictionary = pick_parent(gd, idx, rid, float(p.get("age", 16.0)), "%s:parent:%s" % [seed_s, p.id])
-		if par.is_empty() or str(par.id) == str(p.id): continue
+		if par.is_empty() or str(par.id) == str(p.id):
+			continue
 		link(gd, db, p, par, season, false, idx)
 		n += 1
 	return n

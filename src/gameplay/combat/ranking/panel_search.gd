@@ -7,26 +7,43 @@ const BISECT_STEPS := 60
 ## Sentinel for omitted optional [param k_min] (defaults to [code]-k_max[/code] for backward compatibility).
 const _UNSET_K_MIN := 0x7FFFFFFF
 
+
 ## Formulas A: a's expected score against b.
 static func expected(ra: float, rb: float) -> float:
 	return 1.0 / (1.0 + pow(10.0, (rb - ra) / 400.0))
+
 
 ## Formulas B's base: R* with sum n_p E(R*, L_kp) + prior E(R*, start) = sum S_p + prior / 2, by bisection on
 static func solve_base(probes: Array, start_rating: float, ladder: PackedFloat64Array, prior: float) -> float:
 	var lo: float = ladder[0] - 2000.0
 	var hi: float = ladder[ladder.size() - 1] + 2000.0
 	var want: float = prior * 0.5
-	for p in probes: want += float(p[2])
+	for p in probes:
+		want += float(p[2])
 	for i in BISECT_STEPS:
 		var mid: float = (lo + hi) / 2.0
 		var got: float = prior * expected(mid, start_rating)
-		for p in probes: got += float(p[1]) * expected(mid, float(p[0]))
-		if got < want: lo = mid
-		else: hi = mid
+		for p in probes:
+			got += float(p[1]) * expected(mid, float(p[0]))
+		if got < want:
+			lo = mid
+		else:
+			hi = mid
 	return (lo + hi) / 2.0
 
+
 ## Formulas B's search on [param ladder] (rung k at index k - k_min, where omitted [param k_min] defaults to -k_max).
-static func search(probe: Callable, ladder: PackedFloat64Array, k_max: int, start_k: int, step: int, bracket_stop: int, fights: int, prior: float, k_min: int = _UNSET_K_MIN) -> Dictionary:
+static func search(
+	probe: Callable,
+	ladder: PackedFloat64Array,
+	k_max: int,
+	start_k: int,
+	step: int,
+	bracket_stop: int,
+	fights: int,
+	prior: float,
+	k_min: int = _UNSET_K_MIN
+) -> Dictionary:
 	var lo_k: int = -k_max if k_min == _UNSET_K_MIN else k_min
 	var done: Array = []
 	var run := func(k: int) -> bool:
@@ -41,8 +58,11 @@ static func search(probe: Callable, ladder: PackedFloat64Array, k_max: int, star
 		total += int(d[1])
 	return {"base": solve_base(rungs, ladder[start_k - lo_k], ladder, prior), "probes": done, "fights": total}
 
+
 ## The search's probe order without the base solve: [param run] is Callable(k: int) -> bool (true when the fighter
-static func walk(run: Callable, k_max: int, start_k: int, step: int, bracket_stop: int, k_min: int = _UNSET_K_MIN) -> void:
+static func walk(
+	run: Callable, k_max: int, start_k: int, step: int, bracket_stop: int, k_min: int = _UNSET_K_MIN
+) -> void:
 	var lo_k: int = -k_max if k_min == _UNSET_K_MIN else k_min
 	var k: int = start_k
 	var won: bool = run.call(k)
@@ -50,22 +70,32 @@ static func walk(run: Callable, k_max: int, start_k: int, step: int, bracket_sto
 	var last_loss: Variant = null if won else k
 	while true:
 		var nk: int = clampi(k + (step if won else -step), lo_k, k_max)
-		if nk == k: break
+		if nk == k:
+			break
 		k = nk
 		won = run.call(k)
-		if won: last_win = k if last_win == null or k > int(last_win) else last_win
-		else: last_loss = k if last_loss == null or k < int(last_loss) else last_loss
-		if last_win != null and last_loss != null and int(last_loss) > int(last_win): break
-		if k == lo_k or k == k_max: break
+		if won:
+			last_win = k if last_win == null or k > int(last_win) else last_win
+		else:
+			last_loss = k if last_loss == null or k < int(last_loss) else last_loss
+		if last_win != null and last_loss != null and int(last_loss) > int(last_win):
+			break
+		if k == lo_k or k == k_max:
+			break
 		step *= 2
 	if last_win != null and last_loss != null and int(last_loss) > int(last_win):
 		while int(last_loss) - int(last_win) > bracket_stop:
 			var mid: int = floori((int(last_win) + int(last_loss)) / 2.0)
-			if run.call(mid): last_win = mid
-			else: last_loss = mid
+			if run.call(mid):
+				last_win = mid
+			else:
+				last_loss = mid
+
 
 ## The most fights a search with these settings can take (Core Rules rule 14 keeps panels inside their budget share
-static func max_fights(k_max: int, start_k: int, step: int, bracket_stop: int, fights: int, k_min: int = _UNSET_K_MIN) -> int:
+static func max_fights(
+	k_max: int, start_k: int, step: int, bracket_stop: int, fights: int, k_min: int = _UNSET_K_MIN
+) -> int:
 	var lo_k: int = -k_max if k_min == _UNSET_K_MIN else k_min
 	var most := 0
 	for t in range(lo_k - 1, k_max + 1):

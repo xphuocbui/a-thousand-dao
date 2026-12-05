@@ -34,11 +34,15 @@ var _tmp_npc_rng: RandomNumberGenerator = null
 var _treasure_opts_checked: bool = false
 var _treasure_has_opts: bool = false
 
+
 func _ensure_cfg_sets(cfg: Dictionary) -> void:
-	if is_same(_cached_cfg, cfg): return
+	if is_same(_cached_cfg, cfg):
+		return
 	_cached_cfg = cfg
 	_player_only_set = {}
-	for t in Array(cfg.get("player_only_effects", [])): _player_only_set[str(t)] = true
+	for t in Array(cfg.get("player_only_effects", [])):
+		_player_only_set[str(t)] = true
+
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, items: ItemFactory) -> void:
 	_gd = gd
@@ -47,67 +51,92 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, items: ItemFactory
 	_items = items
 	_alchemy = Alchemy.new(gd, db, items)
 
+
 ## True if the player can afford the choice's "always" costs. Returns {ok, reason}.
 func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
-	if index < 0 or index >= event.choices.size(): return {"ok": false, "reason": "choose 1..%d" % event.choices.size()}
+	if index < 0 or index >= event.choices.size():
+		return {"ok": false, "reason": "choose 1..%d" % event.choices.size()}
 	for fx in event.choices[index].always:
 		if fx.type == "linh_thach" and float(fx.amount) < 0.0 and c.linh_thach < int(-float(fx.amount)):
 			return {"ok": false, "reason": "needs %d linh thạch (you have %d)" % [int(-float(fx.amount)), c.linh_thach]}
 	return {"ok": true, "reason": ""}
 
+
 ## Classifies a stat check into `"flee"`, `"hide"`, `"evade"` (generic evade), or `""` (non-evade).
 static func evade_check_kind(check: Dictionary, choice_label: String = "") -> String:
-	if str(check.get("type", "none")) != "stat": return ""
-	var explicit: String = str(check.get("evade_kind", check.get("check_kind", check.get("kind", "")))).strip_edges().to_lower()
-	if explicit in ["flee", "escape", "run"]: return "flee"
-	if explicit in ["hide", "sneak", "stealth", "conceal"]: return "hide"
-	if bool(check.get("flee", false)): return "flee"
-	if bool(check.get("hide", false)) or bool(check.get("sneak", false)) or bool(check.get("stealth", false)): return "hide"
+	if str(check.get("type", "none")) != "stat":
+		return ""
+	var explicit: String = (
+		str(check.get("evade_kind", check.get("check_kind", check.get("kind", "")))).strip_edges().to_lower()
+	)
+	if explicit in ["flee", "escape", "run"]:
+		return "flee"
+	if explicit in ["hide", "sneak", "stealth", "conceal"]:
+		return "hide"
+	if bool(check.get("flee", false)):
+		return "flee"
+	if bool(check.get("hide", false)) or bool(check.get("sneak", false)) or bool(check.get("stealth", false)):
+		return "hide"
 	if bool(check.get("evade", false)):
 		var folded: String = TextNorm.fold(choice_label).to_lower()
 		for kw in ["an minh", "lan tranh", "lang le", "len ", " len", "hide", "sneak", "stealth", "conceal"]:
-			if folded.contains(kw): return "hide"
+			if folded.contains(kw):
+				return "hide"
 		for kw in ["bo chay", "chay", "thoat", "flee", "escape", "run"]:
-			if folded.contains(kw): return "flee"
+			if folded.contains(kw):
+				return "flee"
 		return "evade"
 	return ""
+
 
 ## True when [param check] accepts opt-in Swift-Step Talisman (`than_hanh`, `+20` `flee_score`).
 static func is_flee_check(check: Dictionary, choice_label: String = "") -> bool:
 	var k: String = evade_check_kind(check, choice_label)
 	return k == "flee" or k == "evade"
 
+
 ## True when [param check] accepts opt-in Concealment Talisman (`an_than`, `+25` `stealth`).
 static func is_hide_check(check: Dictionary, choice_label: String = "") -> bool:
 	var k: String = evade_check_kind(check, choice_label)
 	return k == "hide" or k == "evade"
 
+
 ## Chance (0..1) of passing a stat check, as a breakdown. [param evade] adds stealth
-func stat_check_chance(c: Character, sheet: StatSheet, stat: String, difficulty: float, evade: bool = false, evade_kind: String = "") -> Breakdown:
+func stat_check_chance(
+	c: Character, sheet: StatSheet, stat: String, difficulty: float, evade: bool = false, evade_kind: String = ""
+) -> Breakdown:
 	var cfg: Dictionary = _gd.budgets().check
 	var v: float = sheet.effective(stat, c) if sheet != null else float(c.base_stat(stat))
 	var kv: float = sheet.effective("khi_van", c) if sheet != null else float(c.base_stat("khi_van"))
 	var eff_kind: String = evade_kind.strip_edges().to_lower()
-	if eff_kind == "" and evade: eff_kind = "evade"
+	if eff_kind == "" and evade:
+		eff_kind = "evade"
 	var b := Breakdown.new("Check chance")
 	b.base("Base", float(cfg.base))
 	b.add("%s %d vs difficulty %d" % [stat, int(v), int(difficulty)], (v - difficulty) * float(cfg.per_point))
-	if stat != "khi_van": b.add("Khí vận %d" % int(kv), (kv - float(cfg.khi_van_neutral)) * float(cfg.khi_van_per_point))
+	if stat != "khi_van":
+		b.add("Khí vận %d" % int(kv), (kv - float(cfg.khi_van_neutral)) * float(cfg.khi_van_per_point))
 	if (evade or eff_kind == "hide" or eff_kind == "evade") and sheet != null and sheet.total("stealth") != 0.0:
-		b.add("Stealth %d (evading)" % int(sheet.total("stealth")), sheet.total("stealth") * float(cfg.get("stealth_per_point", 0.0)))
+		b.add(
+			"Stealth %d (evading)" % int(sheet.total("stealth")),
+			sheet.total("stealth") * float(cfg.get("stealth_per_point", 0.0))
+		)
 	if (eff_kind == "flee" or eff_kind == "evade") and sheet != null and sheet.total("flee_score") != 0.0:
 		var flee_per_pt: float = float(cfg.get("flee_per_point", cfg.get("per_point", 0.01)))
 		b.add("Flee score %d (fleeing)" % int(sheet.total("flee_score")), sheet.total("flee_score") * flee_per_pt)
 	b.clamp_to(float(cfg.min), float(cfg.max))
 	return b
 
+
 ## Computes effective per-side combat situations for [param c] at [param place_id] given [param raw_situation]
-static func effective_situations(c: Character, db: WorldDB, raw_situation: int, ground_tags: Array, place_id: String = "") -> Dictionary:
+static func effective_situations(
+	c: Character, db: WorldDB, raw_situation: int, ground_tags: Array, place_id: String = ""
+) -> Dictionary:
 	var sit_a: int = raw_situation
 	var sit_b: int = raw_situation
 	var stepped: bool = false
 	var eff_place: String = place_id if place_id != "" else (c.location_id if c != null else "")
-	var at_abode: bool = (c != null and c.home_id != "" and eff_place != "" and eff_place == c.home_id)
+	var at_abode: bool = c != null and c.home_id != "" and eff_place != "" and eff_place == c.home_id
 	if not at_abode:
 		for tg in ground_tags:
 			if str(tg) == "own_abode":
@@ -122,23 +151,32 @@ static func effective_situations(c: Character, db: WorldDB, raw_situation: int, 
 			stepped = true
 	return {"a": sit_a, "b": sit_b, "alarm_stepped": stepped}
 
+
 ## True when [param c] holds an active (non-dormant, `CaveAbode.eff_level > 0`) Alarm Array at [param place_id].
 static func has_active_alarm_array(c: Character, db: WorldDB, place_id: String) -> bool:
-	if c == null: return false
+	if c == null:
+		return false
 	var place: Dictionary = db.get_record("places", place_id) if (db != null and place_id != "") else {}
 	var qi: Dictionary = Dictionary(place.get("qi", {}))
 	var l1: Dictionary = Dictionary(Dictionary(qi.get("layer1", {})).get(c.id, {}))
 	for fid in ["canh_gioi_tran", "alarm_array"]:
 		var f_lv: int = int(c.formations.get(fid, 0))
-		if f_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "f:" + fid, f_lv, 0) > 0: return true
+		if f_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "f:" + fid, f_lv, 0) > 0:
+			return true
 		var w_lv: int = int(l1.get(fid, 0))
-		if w_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "w:" + fid, w_lv, 0) > 0: return true
-	if bool(Dictionary(qi.get("abode", {})).get("alarm_array", false)): return true
-	if db != null and _EventStore.has_flag(db, c.id, "alarm_array", 0): return true
+		if w_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "w:" + fid, w_lv, 0) > 0:
+			return true
+	if bool(Dictionary(qi.get("abode", {})).get("alarm_array", false)):
+		return true
+	if db != null and _EventStore.has_flag(db, c.id, "alarm_array", 0):
+		return true
 	return false
 
+
 ## Resolves a choice for a player character.
-func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: Dictionary, index: int, opts: Dictionary = {}) -> Dictionary:
+func resolve(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: Dictionary, index: int, opts: Dictionary = {}
+) -> Dictionary:
 	var choice: Dictionary = event.choices[index]
 	var lines: Array = []
 	var items: Array = []
@@ -153,10 +191,22 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 			season = now_t % spy
 	var now_season: int = int(opts.get("now_season", year * spy + season))
 	var rctx := {
-		"year": year, "season": season, "now_season": now_season, "warnings": warnings, "paid": 0, "had_zero_grant": false,
-		"co_duyen_granted": false, "scheduled_followups": [], "story_actions": [], "uncovered_chronicles": [], "dao_glimpse": {},
-		"events": [], "game_seed": str(opts.get("game_seed", _game_seed())), "map_knowledge": opts.get("map_knowledge", null),
-		"story_start_fn": opts.get("story_start_fn", Callable()), "story_stage_fn": opts.get("story_stage_fn", Callable()),
+		"year": year,
+		"season": season,
+		"now_season": now_season,
+		"warnings": warnings,
+		"paid": 0,
+		"had_zero_grant": false,
+		"co_duyen_granted": false,
+		"scheduled_followups": [],
+		"story_actions": [],
+		"uncovered_chronicles": [],
+		"dao_glimpse": {},
+		"events": [],
+		"game_seed": str(opts.get("game_seed", _game_seed())),
+		"map_knowledge": opts.get("map_knowledge", null),
+		"story_start_fn": opts.get("story_start_fn", Callable()),
+		"story_stage_fn": opts.get("story_stage_fn", Callable()),
 		"story_end_fn": opts.get("story_end_fn", Callable()),
 	}
 	for fx in choice.always:
@@ -179,7 +229,8 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		if bool(ev_toggles.get("than_hanh", false)) and is_flee_check(chk, choice_label):
 			if Talismans.owned_talisman_qty(_db, c.id, "than_hanh") > 0:
 				var bonus_flee: float = Talismans.event_utility_bonus(_gd, "than_hanh")
-				if sheet != null and bonus_flee != 0.0: sheet.add_mod("Phù lục: Thần Hành Phù", "flee_score", bonus_flee)
+				if sheet != null and bonus_flee != 0.0:
+					sheet.add_mod("Phù lục: Thần Hành Phù", "flee_score", bonus_flee)
 				var cr_th: Dictionary = Talismans.consume_utility(c, _gd, _db, sheet, rng, "than_hanh")
 				if bool(cr_th.get("used", false)):
 					talisman_used.append(cr_th)
@@ -188,7 +239,8 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		if bool(ev_toggles.get("an_than", false)) and is_hide_check(chk, choice_label):
 			if Talismans.owned_talisman_qty(_db, c.id, "an_than") > 0:
 				var bonus_st: float = Talismans.event_utility_bonus(_gd, "an_than")
-				if sheet != null and bonus_st != 0.0: sheet.add_mod("Phù lục: Ẩn Thân Phù", "stealth", bonus_st)
+				if sheet != null and bonus_st != 0.0:
+					sheet.add_mod("Phù lục: Ẩn Thân Phù", "stealth", bonus_st)
 				var cr_at: Dictionary = Talismans.consume_utility(c, _gd, _db, sheet, rng, "an_than")
 				if bool(cr_at.get("used", false)):
 					talisman_used.append(cr_at)
@@ -200,12 +252,17 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 			var chance: float = stat_check_chance(c, sheet, str(chk.stat), float(chk.difficulty), is_ev, ev_kind).total
 			var roll: float = rng.randf()
 			success = roll < chance
-			check_line = "%s check: %.0f%% chance, roll %.0f -> %s" % [str(chk.stat), chance * 100.0, roll * 100.0, "SUCCESS" if success else "FAILURE"]
+			check_line = (
+				"%s check: %.0f%% chance, roll %.0f -> %s"
+				% [str(chk.stat), chance * 100.0, roll * 100.0, "SUCCESS" if success else "FAILURE"]
+			)
 			if not success and c.has_capability(19) and not c.cap_used.has("19"):
 				c.cap_used["19"] = true
 				roll = rng.randf()
 				success = roll < chance
-				check_line += "; Khí Vận Chi Tử rerolls %.0f -> %s" % [roll * 100.0, "SUCCESS" if success else "FAILURE"]
+				check_line += (
+					"; Khí Vận Chi Tử rerolls %.0f -> %s" % [roll * 100.0, "SUCCESS" if success else "FAILURE"]
+				)
 		"combat":
 			var enemy_rec: Dictionary = _db.get_record("people", str(chk.enemy))
 			var enemy := Character.from_dict(enemy_rec)
@@ -221,40 +278,70 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 			else:
 				var mine: float = CombatPower.compute(c, _gd, _db, sheet).total
 				var theirs: float = _builds.power_of(enemy)
-				var duel: Dictionary = CombatPower.duel(mine, theirs, sheet.effective("khi_van", c), float(enemy.base_stat("khi_van")), _gd, rng)
+				var duel: Dictionary = CombatPower.duel(
+					mine, theirs, sheet.effective("khi_van", c), float(enemy.base_stat("khi_van")), _gd, rng
+				)
 				success = duel.win
-				check_line = "Combat: chiến lực %.0f vs %s %.0f -> %.0f%% chance, roll %.0f -> %s" % [mine, enemy.name, theirs, duel.chance * 100.0, duel.roll * 100.0, "VICTORY" if success else "DEFEAT"]
-				if str(fought.line) != "": check_line += " (%s)" % fought.line
+				check_line = (
+					"Combat: chiến lực %.0f vs %s %.0f -> %.0f%% chance, roll %.0f -> %s"
+					% [
+						mine,
+						enemy.name,
+						theirs,
+						duel.chance * 100.0,
+						duel.roll * 100.0,
+						"VICTORY" if success else "DEFEAT"
+					]
+				)
+				if str(fought.line) != "":
+					check_line += " (%s)" % fought.line
 			if success and not enemy.is_beast and c.has_capability(9):
 				var p9: Dictionary = _gd.capability(9).params
-				var drained: Dictionary = CultivationRules.add_tu_vi(c, _gd, float(p9.stage_frac) * CultivationRules.stage_cost(c, _gd))
+				var drained: Dictionary = CultivationRules.add_tu_vi(
+					c, _gd, float(p9.stage_frac) * CultivationRules.stage_cost(c, _gd)
+				)
 				CharacterRules.add_tam_ma(c, _gd, sheet, float(p9.tam_ma))
 				lines.append("Hấp Tinh Đại Pháp: tu vi +%.0f" % (float(drained.gained) - float(drained.wasted)))
 			if success and enemy.is_beast:
-				var tame_ctx: Dictionary = {"year": year, "season_index": now_season, "event_id": str(event.get("id", event.get("template_id", "")))}
-				if opts.has("game_seed"): tame_ctx["game_seed"] = int(opts.game_seed)
-				if opts.has("tree"): tame_ctx["tree"] = opts.tree
+				var tame_ctx: Dictionary = {
+					"year": year,
+					"season_index": now_season,
+					"event_id": str(event.get("id", event.get("template_id", "")))
+				}
+				if opts.has("game_seed"):
+					tame_ctx["game_seed"] = int(opts.game_seed)
+				if opts.has("tree"):
+					tame_ctx["tree"] = opts.tree
 				tame_offer = build_tame_offer(c, sheet, str(chk.enemy), tame_ctx)
 				if bool(opts.get("opt_in_tame", false)):
 					tame_pending = bool(tame_offer.get("eligible", false))
-					if not tame_pending and str(tame_offer.get("message", "")) != "": lines.append(str(tame_offer.message))
+					if not tame_pending and str(tame_offer.get("message", "")) != "":
+						lines.append(str(tame_offer.message))
 				else:
 					tame_result = BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, str(chk.enemy), tame_ctx)
-					if str(tame_result.get("message", "")) != "": lines.append(str(tame_result.message))
-	if check_line != "": lines.push_front(check_line)
+					if str(tame_result.get("message", "")) != "":
+						lines.append(str(tame_result.message))
+	if check_line != "":
+		lines.push_front(check_line)
 	var outcome: Dictionary = choice.success if success else choice.failure
 	for fx in outcome.effects:
 		var out_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
 		_mark_co_duyen_if_granted(fx, out_line, rctx)
 		lines.append(out_line)
 	var raw_otext: String = str(outcome.get("text", ""))
-	if bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != "": raw_otext = str(outcome.empty_text)
+	if bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != "":
+		raw_otext = str(outcome.empty_text)
 	var outcome_text: String = raw_otext.replace("{paid}", str(int(rctx.paid)))
 	var mercy_npc_id: String = ""
 	if success and chk_type == "combat" and (bool(chk.get("mercy_allowed", false)) or _has_mercy_choice(event)):
 		var target_id: String = str(chk.enemy)
 		var target_rec: Dictionary = _db.get_record("people", target_id)
-		if not target_rec.is_empty() and bool(target_rec.get("alive", false)) and not bool(target_rec.get("is_beast", false)): mercy_npc_id = target_id
+		if (
+			not target_rec.is_empty()
+			and bool(target_rec.get("alive", false))
+			and not bool(target_rec.get("is_beast", false))
+		):
+			mercy_npc_id = target_id
 	var died: bool = false
 	if c.vitality <= 0.0 and bool(_gd.session().death.khi_huyet_zero_dies):
 		if c.has_capability(5) and not c.cap_used.has("5"):
@@ -292,10 +379,16 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"talisman_unslotted": talisman_unslotted,
 	}
 
+
 ## Builds a pure-peek post-combat wild-beast tame offer (AC-BW-14, spirit-beasts.md Rule 6) without drawing RNG.
 func build_tame_offer(c: Character, sheet: StatSheet, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != "":
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != ""
+	):
 		return {"eligible": false, "beast_id": beast_id, "reason": "not_eligible", "message": ""}
 	var bk := BeastKeeper.new(_gd, _db)
 	var bname: String = str(rec.get("name", beast_id))
@@ -306,33 +399,68 @@ func build_tame_offer(c: Character, sheet: StatSheet, beast_id: String, ctx: Dic
 	var cb: Breakdown = bk.tame_chance(c, sheet, beast_id)
 	if realm_idx > c.realm_index:
 		return {
-			"eligible": false, "beast_id": beast_id, "name": bname, "realm_index": realm_idx, "chance": cb.total,
-			"chance_breakdown": cb.to_dict(), "slots_used": slots_used, "slots_max": slots_max, "reason": "realm_too_high",
+			"eligible": false,
+			"beast_id": beast_id,
+			"name": bname,
+			"realm_index": realm_idx,
+			"chance": cb.total,
+			"chance_breakdown": cb.to_dict(),
+			"slots_used": slots_used,
+			"slots_max": slots_max,
+			"reason": "realm_too_high",
 			"message": "%s is beyond your realm and cannot be tamed." % bname,
 		}
 	if slots_used >= slots_max:
 		return {
-			"eligible": false, "beast_id": beast_id, "name": bname, "realm_index": realm_idx, "chance": cb.total,
-			"chance_breakdown": cb.to_dict(), "slots_used": slots_used, "slots_max": slots_max, "reason": "slots_full",
+			"eligible": false,
+			"beast_id": beast_id,
+			"name": bname,
+			"realm_index": realm_idx,
+			"chance": cb.total,
+			"chance_breakdown": cb.to_dict(),
+			"slots_used": slots_used,
+			"slots_max": slots_max,
+			"reason": "slots_full",
 			"message": "%s flees; you cannot keep more linh thú (limit %d)." % [bname, slots_max],
 		}
 	return {
-		"eligible": true, "beast_id": beast_id, "name": bname, "realm_index": realm_idx, "chance": cb.total,
-		"chance_breakdown": cb.to_dict(), "slots_used": slots_used, "slots_max": slots_max, "has_cap17": c.has_capability(17), "reason": "",
+		"eligible": true,
+		"beast_id": beast_id,
+		"name": bname,
+		"realm_index": realm_idx,
+		"chance": cb.total,
+		"chance_breakdown": cb.to_dict(),
+		"slots_used": slots_used,
+		"slots_max": slots_max,
+		"has_cap17": c.has_capability(17),
+		"reason": "",
 		"message": "%s is subdued — attempt to tame (%.0f%%)?" % [bname, cb.total * 100.0],
 	}
 
+
 ## Resolves the player's opt-in post-combat wild-beast tame decision: [param attempt] == false lets the beast flee with 0 RNG draws; true delegates to [method BeastKeeper.try_tame].
-func resolve_tame_decision(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, beast_id: String, attempt: bool, ctx: Dictionary = {}) -> Dictionary:
+func resolve_tame_decision(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, beast_id: String, attempt: bool, ctx: Dictionary = {}
+) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
 	var bname: String = str(rec.get("name", beast_id))
-	if not attempt: return {"ok": true, "tamed": false, "skipped": true, "draws": 0, "beast_id": beast_id, "message": "You let %s slip back into the wild." % bname}
+	if not attempt:
+		return {
+			"ok": true,
+			"tamed": false,
+			"skipped": true,
+			"draws": 0,
+			"beast_id": beast_id,
+			"message": "You let %s slip back into the wild." % bname
+		}
 	return BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, beast_id, ctx)
+
 
 ## Applies the player's post-duel cultivator Mercy decision (Rule 17, AC-EV-30): [param kill] == false spares the foe and sets [code]spared_by[/code] = [param c].id;
 func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, season: int = 0) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", target_id)
-	if rec.is_empty() or not bool(rec.get("alive", false)): return {"ok": false, "killed": false, "target_id": target_id, "lines": ["Đối thủ không còn sống."]}
+	if rec.is_empty() or not bool(rec.get("alive", false)):
+		return {"ok": false, "killed": false, "target_id": target_id, "lines": ["Đối thủ không còn sống."]}
 	if not kill:
 		_EventStore.set_flag(_db, target_id, "spared_by", -1, c.id)
 		var fl: Dictionary = Dictionary(rec.get("flags", {}))
@@ -340,69 +468,134 @@ func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, s
 		rec["flags"] = fl
 		var target_name: String = str(rec.get("name", target_id))
 		var line: String = "%s tha mạng cho %s." % [c.name, target_name]
-		var spare_params := {"actor_id": c.id, "actor_name": c.name, "target_id": target_id, "target_name": target_name, "place_id": c.location_id, "year": year, "season": season}
-		var spare_eid: String = _db.log_event(year, season, "mercy_spare", line, [c.id, target_id], [c.location_id], [], {
-			"spared_by": c.id,
-			"text_key": "history.mercy_spare",
-			"text_params": spare_params,
-		})
+		var spare_params := {
+			"actor_id": c.id,
+			"actor_name": c.name,
+			"target_id": target_id,
+			"target_name": target_name,
+			"place_id": c.location_id,
+			"year": year,
+			"season": season
+		}
+		var spare_eid: String = (
+			_db
+			. log_event(
+				year,
+				season,
+				"mercy_spare",
+				line,
+				[c.id, target_id],
+				[c.location_id],
+				[],
+				{
+					"spared_by": c.id,
+					"text_key": "history.mercy_spare",
+					"text_params": spare_params,
+				}
+			)
+		)
 		_attach_chronicle_meta(spare_eid, "history.mercy_spare", spare_params)
 		return {"ok": true, "killed": false, "target_id": target_id, "lines": [line]}
 	var cause: String = "Bị %s kết liễu" % c.name
-	if kill_npc_fn.is_valid(): kill_npc_fn.call(target_id, cause)
+	if kill_npc_fn.is_valid():
+		kill_npc_fn.call(target_id, cause)
 	else:
 		rec["alive"] = false
 		rec["death_cause"] = cause
 		rec["death_year"] = year
 		var k_target_name: String = str(rec.get("name", target_id))
-		var kill_params := {"actor_id": c.id, "actor_name": c.name, "target_id": target_id, "target_name": k_target_name, "place_id": c.location_id, "year": year, "season": season}
-		var kill_eid: String = _db.log_event(year, season, "mercy_kill", "%s kết liễu %s." % [c.name, k_target_name], [c.id, target_id], [c.location_id], [], {
-			"killer": c.id,
-			"text_key": "history.mercy_kill",
-			"text_params": kill_params,
-		})
+		var kill_params := {
+			"actor_id": c.id,
+			"actor_name": c.name,
+			"target_id": target_id,
+			"target_name": k_target_name,
+			"place_id": c.location_id,
+			"year": year,
+			"season": season
+		}
+		var kill_eid: String = (
+			_db
+			. log_event(
+				year,
+				season,
+				"mercy_kill",
+				"%s kết liễu %s." % [c.name, k_target_name],
+				[c.id, target_id],
+				[c.location_id],
+				[],
+				{
+					"killer": c.id,
+					"text_key": "history.mercy_kill",
+					"text_params": kill_params,
+				}
+			)
+		)
 		_attach_chronicle_meta(kill_eid, "history.mercy_kill", kill_params)
-	return {"ok": true, "killed": true, "target_id": target_id, "lines": ["%s kết liễu %s." % [c.name, str(rec.get("name", target_id))]]}
+	return {
+		"ok": true,
+		"killed": true,
+		"target_id": target_id,
+		"lines": ["%s kết liễu %s." % [c.name, str(rec.get("name", target_id))]]
+	}
+
 
 ## Canonical string name for a [enum FightRequest.Situation] integer.
 static func situation_name(sit: int) -> String:
 	match sit:
-		FightRequest.Situation.AMBUSH: return "ambush"
-		FightRequest.Situation.BLIND: return "blind"
+		FightRequest.Situation.AMBUSH:
+			return "ambush"
+		FightRequest.Situation.BLIND:
+			return "blind"
 	return "foreseen"
+
 
 ## Builds a deterministic canonical preset/Fight-Preparation key from [param opts] covering `preset_override`,
 static func build_preset_key(opts: Dictionary) -> String:
-	if opts.is_empty(): return ""
+	if opts.is_empty():
+		return ""
 	var ov_raw: Variant = opts.get("preset_override", {})
 	var ov_norm: Dictionary = {}
 	if ov_raw is Dictionary and not (ov_raw as Dictionary).is_empty():
 		var ovd: Dictionary = ov_raw as Dictionary
-		if bool(ovd.get("clear", false)): ov_norm = {"clear": true}
+		if bool(ovd.get("clear", false)):
+			ov_norm = {"clear": true}
 		else:
 			var pl: Array = []
-			for x in Array(ovd.get("placement", [])): pl.append(str(x) if x != null else "")
-			ov_norm = {"id": str(ovd.get("id", "")), "level": int(ovd.get("level", 1)), "placement": pl, "lay": bool(ovd.get("lay", true))}
-			if ovd.has("record") and ovd["record"] is Dictionary: ov_norm["record_id"] = str((ovd["record"] as Dictionary).get("id", ""))
+			for x in Array(ovd.get("placement", [])):
+				pl.append(str(x) if x != null else "")
+			ov_norm = {
+				"id": str(ovd.get("id", "")),
+				"level": int(ovd.get("level", 1)),
+				"placement": pl,
+				"lay": bool(ovd.get("lay", true))
+			}
+			if ovd.has("record") and ovd["record"] is Dictionary:
+				ov_norm["record_id"] = str((ovd["record"] as Dictionary).get("id", ""))
 	var fp: Dictionary = Dictionary(opts.get("fight_prep", {}))
 	var off_id: String = str(opts.get("prep_offense_id", "")).strip_edges()
 	var off_tier: int = int(opts.get("prep_offense_tier", -1))
 	var off_dict: Variant = opts.get("offense_prep", fp.get("offense_prep", {}))
 	if off_dict is Dictionary and not (off_dict as Dictionary).is_empty():
 		var od: Dictionary = off_dict as Dictionary
-		if off_id == "": off_id = str(od.get("item_id", od.get("template", od.get("id", "")))).strip_edges()
-		if off_tier < 0 and od.has("tier"): off_tier = int(od.get("tier", 0))
+		if off_id == "":
+			off_id = str(od.get("item_id", od.get("template", od.get("id", "")))).strip_edges()
+		if off_tier < 0 and od.has("tier"):
+			off_tier = int(od.get("tier", 0))
 	var def_id: String = str(opts.get("prep_defense_id", "")).strip_edges()
 	var def_tier: int = int(opts.get("prep_defense_tier", -1))
 	var def_dict: Variant = opts.get("defense_prep", fp.get("defense_prep", {}))
 	if def_dict is Dictionary and not (def_dict as Dictionary).is_empty():
 		var dd: Dictionary = def_dict as Dictionary
-		if def_id == "": def_id = str(dd.get("item_id", dd.get("template", dd.get("id", "")))).strip_edges()
-		if def_tier < 0 and dd.has("tier"): def_tier = int(dd.get("tier", 0))
+		if def_id == "":
+			def_id = str(dd.get("item_id", dd.get("template", dd.get("id", "")))).strip_edges()
+		if def_tier < 0 and dd.has("tier"):
+			def_tier = int(dd.get("tier", 0))
 	var pb_armed: bool = bool(opts.get("phu_bao_armed", fp.get("phu_bao_armed", false)))
-	if ov_norm.is_empty() and off_id == "" and def_id == "" and not pb_armed: return ""
+	if ov_norm.is_empty() and off_id == "" and def_id == "" and not pb_armed:
+		return ""
 	var payload := {"ov": ov_norm, "off": off_id, "off_t": off_tier, "def": def_id, "def_t": def_tier, "pb": pb_armed}
 	return JSON.stringify(payload, "", true)
+
 
 ## Formats F3 Foreseen trial-fight statistics (guidance-layer.md Formula F3, AC-GL-15a):
 static func format_trial_odds(wins: int, samples: int) -> Dictionary:
@@ -411,7 +604,8 @@ static func format_trial_odds(wins: int, samples: int) -> Dictionary:
 	var p_hat: float = float(w) / float(n)
 	var variance_term: float = maxf(0.0, p_hat * (1.0 - p_hat) / float(n))
 	var ci_hw: float = 0.0 if (w == 0 or w == n) else clampf(1.96 * sqrt(variance_term), 0.0, 0.50)
-	if is_nan(ci_hw) or is_inf(ci_hw): ci_hw = 0.0
+	if is_nan(ci_hw) or is_inf(ci_hw):
+		ci_hw = 0.0
 	var floor_pct: int = roundi(100.0 / float(n + 1))
 	var ceil_pct: int = roundi(100.0 - 100.0 / float(n + 1))
 	var ci_pct: int = roundi(ci_hw * 100.0)
@@ -427,56 +621,96 @@ static func format_trial_odds(wins: int, samples: int) -> Dictionary:
 		display_pct = "%d%%" % roundi(p_hat * 100.0)
 		tooltip = "%s (±%d%%, %d/%d trials)" % [display_pct, ci_pct, w, n]
 	return {
-		"chance": p_hat, "ci_half_width": ci_hw, "ci_pct": ci_pct, "wins": w, "samples": n, "wilson_floor_pct": floor_pct,
-		"wilson_ceil_pct": ceil_pct, "display_pct": display_pct, "tooltip_text": tooltip,
+		"chance": p_hat,
+		"ci_half_width": ci_hw,
+		"ci_pct": ci_pct,
+		"wins": w,
+		"samples": n,
+		"wilson_floor_pct": floor_pct,
+		"wilson_ceil_pct": ceil_pct,
+		"display_pct": display_pct,
+		"tooltip_text": tooltip,
 	}
+
 
 func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_dict: Variant) -> Dictionary:
 	var max_t: int = maxi(0, _gd.realms().size() - 1) if (_gd != null and not _gd.realms().is_empty()) else 4
 	if explicit_dict is Dictionary and not (explicit_dict as Dictionary).is_empty():
 		var ed: Dictionary = explicit_dict as Dictionary
 		var tpl_e: String = str(ed.get("template", ed.get("id", ""))).strip_edges()
-		if tpl_e != "": return {"template": tpl_e, "tier": clampi(int(ed.get("tier", 0)), 0, max_t)}
+		if tpl_e != "":
+			return {"template": tpl_e, "tier": clampi(int(ed.get("tier", 0)), 0, max_t)}
 	var s_id: String = raw_id.strip_edges()
-	if s_id == "": return {}
+	if s_id == "":
+		return {}
 	if _db != null and _db.has_record("items", s_id):
 		var it: Dictionary = _db.get_record("items", s_id)
 		if str(it.get("owner_id", "")) == c.id and str(it.get("kind", "")) == "talisman":
 			var it_tpl: String = str(it.get("template", ""))
-			if it_tpl != "": return {"template": it_tpl, "tier": clampi(int(it.get("tier", 0)), 0, max_t)}
+			if it_tpl != "":
+				return {"template": it_tpl, "tier": clampi(int(it.get("tier", 0)), 0, max_t)}
 	var tier_eff: int = raw_tier
 	if tier_eff < 0 and _db != null:
 		var best_t: int = -1
 		for it in _db.items_of(c.id):
-			if str(it.get("kind", "")) == "talisman" and not bool(it.get("is_phu_bao", false)) and not bool(it.get("reserved", false)) and int(it.get("qty", 0)) > 0:
+			if (
+				str(it.get("kind", "")) == "talisman"
+				and not bool(it.get("is_phu_bao", false))
+				and not bool(it.get("reserved", false))
+				and int(it.get("qty", 0)) > 0
+			):
 				if str(it.get("template", "")) == s_id:
 					var ti: int = int(it.get("tier", 0))
-					if ti <= c.realm_index and ti > best_t: best_t = ti
+					if ti <= c.realm_index and ti > best_t:
+						best_t = ti
 		tier_eff = best_t if best_t >= 0 else 0
 	return {"template": s_id, "tier": clampi(tier_eff, 0, max_t)}
+
 
 func _compile_fight_prep_for(c: Character, sit_int: int, opts: Dictionary) -> Dictionary:
 	var fp: Dictionary = Dictionary(opts.get("fight_prep", {})).duplicate(true)
 	fp["situation"] = situation_name(sit_int)
-	if opts.has("phu_bao_armed"): fp["phu_bao_armed"] = bool(opts["phu_bao_armed"])
-	var off_entry: Dictionary = _resolve_prep_entry(c, str(opts.get("prep_offense_id", "")), int(opts.get("prep_offense_tier", -1)), opts.get("offense_prep", fp.get("offense_prep", {})))
-	if not off_entry.is_empty(): fp["offense_prep"] = off_entry
-	else: fp.erase("offense_prep")
-	var def_entry: Dictionary = _resolve_prep_entry(c, str(opts.get("prep_defense_id", "")), int(opts.get("prep_defense_tier", -1)), opts.get("defense_prep", fp.get("defense_prep", {})))
-	if not def_entry.is_empty(): fp["defense_prep"] = def_entry
-	else: fp.erase("defense_prep")
+	if opts.has("phu_bao_armed"):
+		fp["phu_bao_armed"] = bool(opts["phu_bao_armed"])
+	var off_entry: Dictionary = _resolve_prep_entry(
+		c,
+		str(opts.get("prep_offense_id", "")),
+		int(opts.get("prep_offense_tier", -1)),
+		opts.get("offense_prep", fp.get("offense_prep", {}))
+	)
+	if not off_entry.is_empty():
+		fp["offense_prep"] = off_entry
+	else:
+		fp.erase("offense_prep")
+	var def_entry: Dictionary = _resolve_prep_entry(
+		c,
+		str(opts.get("prep_defense_id", "")),
+		int(opts.get("prep_defense_tier", -1)),
+		opts.get("defense_prep", fp.get("defense_prep", {}))
+	)
+	if not def_entry.is_empty():
+		fp["defense_prep"] = def_entry
+	else:
+		fp.erase("defense_prep")
 	if _gd != null and _gd.registry != null and _gd.registry.has_file(Talismans.CONFIG_FILE):
 		var has_sh: bool = FighterCompiler.has_slotted_shield_ward(c, _gd, _db, fp)
 		var chk: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, fp, has_sh)
 		if not bool(chk.get("ok", true)):
 			# Drop only invalid prep slot(s) so preview/resolution never crashes on unowned/gated overrides.
 			if fp.has("offense_prep"):
-				var chk_o: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, {"situation": fp.situation, "offense_prep": fp.offense_prep}, has_sh)
-				if not bool(chk_o.get("ok", true)): fp.erase("offense_prep")
+				var chk_o: Dictionary = Talismans.validate_fight_prep(
+					_db, c, _gd, {"situation": fp.situation, "offense_prep": fp.offense_prep}, has_sh
+				)
+				if not bool(chk_o.get("ok", true)):
+					fp.erase("offense_prep")
 			if fp.has("defense_prep"):
-				var chk_d: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, {"situation": fp.situation, "defense_prep": fp.defense_prep}, has_sh)
-				if not bool(chk_d.get("ok", true)): fp.erase("defense_prep")
+				var chk_d: Dictionary = Talismans.validate_fight_prep(
+					_db, c, _gd, {"situation": fp.situation, "defense_prep": fp.defense_prep}, has_sh
+				)
+				if not bool(chk_d.get("ok", true)):
+					fp.erase("defense_prep")
 	return fp
+
 
 ## The fight engine's combat check (ADR-0001 step 4; Event Engine Rule 17, AC-EV-29, AC-EV-31):
 func fight_check(
@@ -492,75 +726,129 @@ func fight_check(
 ) -> Dictionary:
 	var sits: Dictionary = effective_situations(c, _db, situation, ground_tags, c.location_id)
 	last_fight_request = {
-		"situation_raw": situation, "situation_a": int(sits.a), "situation_b": int(sits.b), "ground_tags": ground_tags.duplicate(),
-		"no_heal": no_heal, "alarm_stepped": bool(sits.alarm_stepped),
+		"situation_raw": situation,
+		"situation_a": int(sits.a),
+		"situation_b": int(sits.b),
+		"ground_tags": ground_tags.duplicate(),
+		"no_heal": no_heal,
+		"alarm_stepped": bool(sits.alarm_stepped),
 	}
-	if not bool(_gd.combat().get("fight_engine", {}).get("enabled", false)): return {"ran": false, "win": false, "line": ""}
+	if not bool(_gd.combat().get("fight_engine", {}).get("enabled", false)):
+		return {"ran": false, "win": false, "line": ""}
 	var errors: Array = []
 	var req := FightRequest.new()
 	req.situation = int(sits.a) as FightRequest.Situation
 	var typed_tags: Array[StringName] = []
-	for tg in ground_tags: typed_tags.append(StringName(str(tg)))
+	for tg in ground_tags:
+		typed_tags.append(StringName(str(tg)))
 	req.ground_tags = typed_tags
 	req.no_heal = no_heal
 	var fp_a: Dictionary = _compile_fight_prep_for(c, int(sits.a), {"fight_prep": fight_prep})
 	var fp_b: Dictionary = {"situation": situation_name(int(sits.b))}
 	req.a = FighterCompiler.compile(c, _gd, _db, sheet, [], errors, fp_a)
 	var enemy_sheet: StatSheet = _builds.sheet_of(enemy)
-	req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors, fp_b)   # with its Đạo Đồ
-	if req.a == null or req.b == null: return {"ran": false, "win": false, "line": "fight engine could not compile: %s" % "; ".join(errors)}
+	req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors, fp_b)  # with its Đạo Đồ
+	if req.a == null or req.b == null:
+		return {"ran": false, "win": false, "line": "fight engine could not compile: %s" % "; ".join(errors)}
 	# Formations rules 1-12: each side's combat diagram compiles under that side's effective situation (AC-EV-31, AC-GL-15c)
-	var fuel_due: Array = []   # Formations rule 9: the lay fuel is paid only once the fight has run
-	var diag_a: Dictionary = Diagrams.compile_for_info(_gd, _db, c, req.a, sheet, int(sits.a), -1, fuel_due, preset_override)
+	var fuel_due: Array = []  # Formations rule 9: the lay fuel is paid only once the fight has run
+	var diag_a: Dictionary = Diagrams.compile_for_info(
+		_gd, _db, c, req.a, sheet, int(sits.a), -1, fuel_due, preset_override
+	)
 	var diag_b: Dictionary = Diagrams.compile_for_info(_gd, _db, enemy, req.b, enemy_sheet, int(sits.b), -1, fuel_due)
 	last_diagram_lines = Array(diag_a.lines) + Array(diag_b.lines)
 	last_fight_request["diagram_a"] = {
-		"id": str(diag_a.get("id", "")), "applied": bool(diag_a.get("applied", false)), "laid": bool(diag_a.get("laid", false)),
-		"share": float(diag_a.get("share", 1.0)), "fuel": int(diag_a.get("fuel", 0)),
+		"id": str(diag_a.get("id", "")),
+		"applied": bool(diag_a.get("applied", false)),
+		"laid": bool(diag_a.get("laid", false)),
+		"share": float(diag_a.get("share", 1.0)),
+		"fuel": int(diag_a.get("fuel", 0)),
 	}
 	last_fight_request["diagram_b"] = {
-		"id": str(diag_b.get("id", "")), "applied": bool(diag_b.get("applied", false)), "laid": bool(diag_b.get("laid", false)),
-		"share": float(diag_b.get("share", 1.0)), "fuel": int(diag_b.get("fuel", 0)),
+		"id": str(diag_b.get("id", "")),
+		"applied": bool(diag_b.get("applied", false)),
+		"laid": bool(diag_b.get("laid", false)),
+		"share": float(diag_b.get("share", 1.0)),
+		"fuel": int(diag_b.get("fuel", 0)),
 	}
-	var rated: bool = ratings != null and ratings.enabled() and enemy.id != "" and _db.has_record("people", enemy.id) and rating_clock.is_valid()
-	if rated:   # Power Rankings rule 13 / ADR-0003 decision 4: a rated pair fight takes a keyed seed, no session draw
+	var rated: bool = (
+		ratings != null
+		and ratings.enabled()
+		and enemy.id != ""
+		and _db.has_record("people", enemy.id)
+		and rating_clock.is_valid()
+	)
+	if rated:  # Power Rankings rule 13 / ADR-0003 decision 4: a rated pair fight takes a keyed seed, no session draw
 		var clock: Array = rating_clock.call()
 		req.fight_seed = ratings.event_fight_seed(c.id, enemy.id, int(clock[0]), int(clock[1]))
-	else: req.fight_seed = rng.randi()
-	req.log_enabled = true   # event fights are rare; the terminal prints the log
-	if _service == null: _service = CombatService.new(CombatConstants.from_game_data(_gd))
+	else:
+		req.fight_seed = rng.randi()
+	req.log_enabled = true  # event fights are rare; the terminal prints the log
+	if _service == null:
+		_service = CombatService.new(CombatConstants.from_game_data(_gd))
 	var r: FightResult = _service.resolve(req)
-	if r == null: return {"ran": false, "win": false, "line": "fight engine refused the fight: %s" % "; ".join(_service.errors)}
-	if r.a_end != null and not r.a_end.meters.is_empty(): c.save_fight_meters(r.a_end.meters)
+	if r == null:
+		return {"ran": false, "win": false, "line": "fight engine refused the fight: %s" % "; ".join(_service.errors)}
+	if r.a_end != null and not r.a_end.meters.is_empty():
+		c.save_fight_meters(r.a_end.meters)
 	if r.b_end != null and not r.b_end.meters.is_empty() and enemy.id != "" and _db != null:
 		enemy.save_fight_meters(r.b_end.meters)
 		var erec: Dictionary = _db.get_record("people", enemy.id)
-		if not erec.is_empty(): erec["fight_meters"] = enemy.fight_meters.duplicate()
-	for due in fuel_due: Diagrams.pay_fuel(_db, due[0], int(due[1]))
+		if not erec.is_empty():
+			erec["fight_meters"] = enemy.fight_meters.duplicate()
+	for due in fuel_due:
+		Diagrams.pay_fuel(_db, due[0], int(due[1]))
 	# Effects GDD AC-EF-39 (Burning Lifespan #2893): headless Fight never mutates Character.age;
 	# caller applies reported FightResult.life_costs after resolution on win and loss alike.
 	var burned_a: float = CombatService.apply_life_costs(c, r, "A")
 	var burned_b: float = CombatService.apply_life_costs(enemy, r, "B")
 	if burned_b > 0.0 and enemy.id != "" and _db != null:
 		var erec_lc: Dictionary = _db.get_record("people", enemy.id)
-		if not erec_lc.is_empty(): erec_lc["age"] = enemy.age
+		if not erec_lc.is_empty():
+			erec_lc["age"] = enemy.age
 	last_fight = r
 	last_fight_names = [c.name, enemy.name]
 	var code: String = r.win_code()
 	if rated:
 		var score: float = {"A": 1.0, "B": 0.0}.get(code, 0.5)
 		ratings.apply_fight(ratings.ensure(c), ratings.refresh_person(_db.get_record("people", enemy.id)), score)
-	var word: String = str({"A": "VICTORY", "B": "DEFEAT", "flight": "FLIGHT", "draw": "DRAW (a failure)", "time": "TIME LIMIT (a failure)"}.get(code, code.to_upper()))
+	var word: String = str(
+		(
+			{
+				"A": "VICTORY",
+				"B": "DEFEAT",
+				"flight": "FLIGHT",
+				"draw": "DRAW (a failure)",
+				"time": "TIME LIMIT (a failure)"
+			}
+			. get(code, code.to_upper())
+		)
+	)
 	var burn_note: String = ("; burned %.1f years of lifespan" % burned_a) if burned_a > 0.0 else ""
 	return {
-		"ran": true, "win": code == "A", "code": code, "ending": r.ending, "life_costs": r.life_costs.duplicate(), "life_cost_a": burned_a,
-		"life_cost_b": burned_b, "line": "Combat: fight against %s, %.1f s -> %s%s" % [enemy.name, r.seconds, word, burn_note],
+		"ran": true,
+		"win": code == "A",
+		"code": code,
+		"ending": r.ending,
+		"life_costs": r.life_costs.duplicate(),
+		"life_cost_a": burned_a,
+		"life_cost_b": burned_b,
+		"line": "Combat: fight against %s, %.1f s -> %s%s" % [enemy.name, r.seconds, word, burn_note],
 	}
 
+
 ## The fight engine's keyed deterministic odds preview for [param c] against [param enemy]
-func fight_odds(c: Character, sheet: StatSheet, enemy: Character, raw_sit: int = FightRequest.Situation.FORESEEN, ground_tags: Array = [], opts: Dictionary = {}) -> Dictionary:
+func fight_odds(
+	c: Character,
+	sheet: StatSheet,
+	enemy: Character,
+	raw_sit: int = FightRequest.Situation.FORESEEN,
+	ground_tags: Array = [],
+	opts: Dictionary = {}
+) -> Dictionary:
 	var fe: Dictionary = _gd.combat().get("fight_engine", {})
-	if not bool(fe.get("enabled", false)): return {"ran": false, "chance": 0.0, "samples": 0}
+	if not bool(fe.get("enabled", false)):
+		return {"ran": false, "chance": 0.0, "samples": 0}
 	var sits: Dictionary = effective_situations(c, _db, raw_sit, ground_tags, c.location_id)
 	var sit_a: int = int(sits.a)
 	var sit_b: int = int(sits.b)
@@ -569,11 +857,15 @@ func fight_odds(c: Character, sheet: StatSheet, enemy: Character, raw_sit: int =
 	var a: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], [], fp_a)
 	var enemy_sheet: StatSheet = _builds.sheet_of(enemy)
 	var b: FighterProfile = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], [], fp_b)
-	if a == null or b == null: return {"ran": false, "chance": 0.0, "samples": 0}
-	var pov: Dictionary = Dictionary(opts.get("preset_override", {})) if opts.get("preset_override", null) is Dictionary else {}
+	if a == null or b == null:
+		return {"ran": false, "chance": 0.0, "samples": 0}
+	var pov: Dictionary = (
+		Dictionary(opts.get("preset_override", {})) if opts.get("preset_override", null) is Dictionary else {}
+	)
 	var diag_a: Dictionary = Diagrams.compile_for_info(_gd, _db, c, a, sheet, sit_a, -1, [], pov)
 	var diag_b: Dictionary = Diagrams.compile_for_info(_gd, _db, enemy, b, enemy_sheet, sit_b, -1, [])
-	if _service == null: _service = CombatService.new(CombatConstants.from_game_data(_gd))
+	if _service == null:
+		_service = CombatService.new(CombatConstants.from_game_data(_gd))
 	var world_seed: int = int(opts.get("world_seed", 0))
 	var season_idx: int = int(opts.get("season_idx", 0))
 	if not opts.has("world_seed") and not opts.has("season_idx") and rating_clock.is_valid():
@@ -582,12 +874,15 @@ func fight_odds(c: Character, sheet: StatSheet, enemy: Character, raw_sit: int =
 			world_seed = int(clk[0])
 			season_idx = int(clk[1])
 	var preset_key: String = build_preset_key(opts)
-	var seed_odds: int = RngUtils.stable_hash("odds:%d:%d:%s:%s:%d:%d:%s" % [world_seed, season_idx, c.id, enemy.id, sit_a, sit_b, preset_key])
+	var seed_odds: int = RngUtils.stable_hash(
+		"odds:%d:%d:%s:%s:%d:%d:%s" % [world_seed, season_idx, c.id, enemy.id, sit_a, sit_b, preset_key]
+	)
 	var keyed := RandomNumberGenerator.new()
 	keyed.seed = seed_odds
 	var n: int = maxi(1, int(opts.get("samples", fe.get("odds_samples", 24))))
 	var typed_tags: Array[StringName] = []
-	for tg in ground_tags: typed_tags.append(StringName(str(tg)))
+	for tg in ground_tags:
+		typed_tags.append(StringName(str(tg)))
 	var wins := 0
 	for i in n:
 		var req := FightRequest.new()
@@ -598,7 +893,8 @@ func fight_odds(c: Character, sheet: StatSheet, enemy: Character, raw_sit: int =
 		req.fight_seed = keyed.randi()
 		req.log_enabled = false
 		var r: FightResult = _service.resolve(req)
-		if r != null and r.win_code() == "A": wins += 1
+		if r != null and r.win_code() == "A":
+			wins += 1
 	var fmt: Dictionary = format_trial_odds(wins, n)
 	return {
 		"ran": true,
@@ -616,20 +912,38 @@ func fight_odds(c: Character, sheet: StatSheet, enemy: Character, raw_sit: int =
 		"sit_b": sit_b,
 		"alarm_stepped": bool(sits.alarm_stepped),
 		"preset_used": str(diag_a.get("id", "")),
-		"preset_a": {
-			"id": str(diag_a.get("id", "")), "applied": bool(diag_a.get("applied", false)), "laid": bool(diag_a.get("laid", false)),
-			"share": float(diag_a.get("share", 1.0)), "fuel": int(diag_a.get("fuel", 0)),
+		"preset_a":
+		{
+			"id": str(diag_a.get("id", "")),
+			"applied": bool(diag_a.get("applied", false)),
+			"laid": bool(diag_a.get("laid", false)),
+			"share": float(diag_a.get("share", 1.0)),
+			"fuel": int(diag_a.get("fuel", 0)),
 		},
-		"preset_b": {
-			"id": str(diag_b.get("id", "")), "applied": bool(diag_b.get("applied", false)), "laid": bool(diag_b.get("laid", false)),
-			"share": float(diag_b.get("share", 1.0)), "fuel": int(diag_b.get("fuel", 0)),
+		"preset_b":
+		{
+			"id": str(diag_b.get("id", "")),
+			"applied": bool(diag_b.get("applied", false)),
+			"laid": bool(diag_b.get("laid", false)),
+			"share": float(diag_b.get("share", 1.0)),
+			"fuel": int(diag_b.get("fuel", 0)),
 		},
 		"seed_odds": seed_odds,
 		"preset_key": preset_key,
 	}
 
+
 ## Resolves an NPC-capable event off-screen for [param npc_rec] (Rules 19-20, AC-EV-33..37).
-func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int, game_seed: int, ratings_svc: RatingService = null, player_id: String = "", met_set_opt: Variant = null) -> Dictionary:
+func resolve_npc(
+	npc_rec: Dictionary,
+	event: Dictionary,
+	year: int,
+	season: int,
+	game_seed: int,
+	ratings_svc: RatingService = null,
+	player_id: String = "",
+	met_set_opt: Variant = null
+) -> Dictionary:
 	var cfg: Dictionary = _gd.budgets()
 	_ensure_cfg_sets(cfg)
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4))
@@ -637,7 +951,8 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 	var pid: String = str(npc_rec.get("id", ""))
 	var eid: String = str(event.get("template_id", event.get("id", "npc_ev")))
 	var choices_v: Variant = event.get("choices")
-	if not (choices_v is Array) or (choices_v as Array).is_empty(): return {"ok": false, "choice_index": -1, "event_log_id": ""}
+	if not (choices_v is Array) or (choices_v as Array).is_empty():
+		return {"ok": false, "choice_index": -1, "event_log_id": ""}
 	var choices: Array = choices_v as Array
 	# Filter affordable choices for the NPC.
 	_db.sync_purse(pid)
@@ -667,7 +982,8 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 	var picked_local: int = NpcTraits.pick_choice(_gd, npc_rec, pick_list, eid, abs_season, game_seed)
 	var choice_idx: int = index_map[clampi(picked_local, 0, index_map.size() - 1)]
 	var choice: Dictionary = choices[choice_idx] as Dictionary
-	if _tmp_npc_rng == null: _tmp_npc_rng = RandomNumberGenerator.new()
+	if _tmp_npc_rng == null:
+		_tmp_npc_rng = RandomNumberGenerator.new()
 	var keyed_rng: RandomNumberGenerator = _tmp_npc_rng
 	keyed_rng.seed = RngUtils.stable_hash("npc_ev:%d:%s:%d:%s" % [game_seed, pid, abs_season, eid])
 	var scheduled_followups: Array = []
@@ -675,7 +991,17 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 	var ch_always_v: Variant = choice.get("always")
 	if ch_always_v is Array and not (ch_always_v as Array).is_empty():
 		for fx in ch_always_v as Array:
-			_apply_npc_effect(npc_rec, event, fx as Dictionary, keyed_rng, abs_season, _player_only_set, player_id, scheduled_followups, warnings)
+			_apply_npc_effect(
+				npc_rec,
+				event,
+				fx as Dictionary,
+				keyed_rng,
+				abs_season,
+				_player_only_set,
+				player_id,
+				scheduled_followups,
+				warnings
+			)
 	var success: bool = true
 	var chk_v: Variant = choice.get("check")
 	if chk_v is Dictionary:
@@ -689,7 +1015,8 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 			var kv: float = float(tp.get("khi_van", 50.0))
 			var cc: Dictionary = cfg.check
 			var chance: float = float(cc.base) + (sv - float(chk.get("difficulty", 50.0))) * float(cc.per_point)
-			if stat_k != "khi_van": chance += (kv - float(cc.khi_van_neutral)) * float(cc.khi_van_per_point)
+			if stat_k != "khi_van":
+				chance += (kv - float(cc.khi_van_neutral)) * float(cc.khi_van_per_point)
 			chance = clampf(chance, float(cc.min), float(cc.max))
 			success = keyed_rng.randf() < chance
 		elif chk_t == "combat":
@@ -697,7 +1024,8 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 			var enemy_rec: Dictionary = _db.get_record("people", enemy_id)
 			if not enemy_rec.is_empty():
 				var rs: RatingService = ratings_svc if ratings_svc != null else ratings
-				if rs != null and rs.enabled(): success = bool(rs.world_fight(npc_rec, enemy_rec, keyed_rng).win)
+				if rs != null and rs.enabled():
+					success = bool(rs.world_fight(npc_rec, enemy_rec, keyed_rng).win)
 				else:
 					var pa: float = float(npc_rec.get("power", 1.0))
 					var pb: float = float(enemy_rec.get("power", 1.0))
@@ -710,29 +1038,72 @@ func resolve_npc(npc_rec: Dictionary, event: Dictionary, year: int, season: int,
 	if out_v is Dictionary:
 		var fx_v: Variant = (out_v as Dictionary).get("effects")
 		if fx_v is Array and not (fx_v as Array).is_empty():
-			for fx in fx_v as Array: _apply_npc_effect(npc_rec, event, fx as Dictionary, keyed_rng, abs_season, _player_only_set, player_id, scheduled_followups, warnings)
+			for fx in fx_v as Array:
+				_apply_npc_effect(
+					npc_rec,
+					event,
+					fx as Dictionary,
+					keyed_rng,
+					abs_season,
+					_player_only_set,
+					player_id,
+					scheduled_followups,
+					warnings
+				)
 	# Write one WorldDB record using the event's log line (Rule 20, Rule 22, AC-EV-36, AC-EV-40).
 	var other_id: String = str(event.get("npc_id", ""))
 	var people: Array = [pid, other_id] if (other_id != "" and other_id != pid) else [pid]
 	var place_id: String = str(event.get("place_id", npc_rec.get("location_id", "")))
 	var places: Array = [place_id] if place_id != "" else []
 	var log_text: String = str(event.get("log", "")).strip_edges()
-	if log_text == "": log_text = "%s: %s." % [str(npc_rec.get("name", pid)), str(event.get("title", eid))]
+	if log_text == "":
+		log_text = "%s: %s." % [str(npc_rec.get("name", pid)), str(event.get("title", eid))]
 	var is_newsworthy: bool = bool(event.get("newsworthy", false))
 	var reaches_news: bool = is_newsworthy or _player_knows_any(people, player_id, met_set_opt)
 	var npc_ev_params := {
-		"actor_id": pid, "actor_name": str(npc_rec.get("name", pid)), "target_id": other_id, "place_id": place_id, "template_id": eid,
-		"title": str(event.get("title", eid)), "choice_index": choice_idx, "success": success, "year": year, "season": season,
+		"actor_id": pid,
+		"actor_name": str(npc_rec.get("name", pid)),
+		"target_id": other_id,
+		"place_id": place_id,
+		"template_id": eid,
+		"title": str(event.get("title", eid)),
+		"choice_index": choice_idx,
+		"success": success,
+		"year": year,
+		"season": season,
 	}
 	var ev_data := {
-		"template_id": eid, "npc_event": true, "newsworthy": is_newsworthy, "news": reaches_news, "choice_index": choice_idx,
-		"success": success, "text_key": "history.npc_event", "text_params": npc_ev_params,
+		"template_id": eid,
+		"npc_event": true,
+		"newsworthy": is_newsworthy,
+		"news": reaches_news,
+		"choice_index": choice_idx,
+		"success": success,
+		"text_key": "history.npc_event",
+		"text_params": npc_ev_params,
 	}
 	var log_id: String = _db.log_event(year, season, "npc_event", log_text, people, places, [], ev_data)
 	_attach_chronicle_meta(log_id, "history.npc_event", npc_ev_params)
-	return {"ok": true, "choice_index": choice_idx, "success": success, "event_log_id": log_id, "reaches_news": reaches_news, "scheduled_followups": scheduled_followups, "warnings": warnings}
+	return {
+		"ok": true,
+		"choice_index": choice_idx,
+		"success": success,
+		"event_log_id": log_id,
+		"reaches_news": reaches_news,
+		"scheduled_followups": scheduled_followups,
+		"warnings": warnings
+	}
 
-func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: Dictionary, fx: Dictionary, items: Array, rctx: Dictionary = {}) -> String:
+
+func _apply(
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	event: Dictionary,
+	fx: Dictionary,
+	items: Array,
+	rctx: Dictionary = {}
+) -> String:
 	var warnings: Array = Array(rctx.get("warnings", []))
 	var chain_id: String = str(event.get("chain_id", ""))
 	var now_season: int = int(rctx.get("now_season", 0))
@@ -740,8 +1111,19 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 	var season: int = int(rctx.get("season", 0))
 	var ftype: String = str(fx.type)
 	# Enforce chain/story item count cap (Formulas C, AC-EV-24)
-	if chain_id != "" and Array(_gd.budgets().get("item_effect_types", ["herb", "material", "artifact", "cong_phap", "pill", "talisman", "treasure"])).has(ftype):
-		if not _EventBudget.try_spend_item(_db, chain_id, warnings): return ""
+	if (
+		chain_id != ""
+		and (
+			Array(
+				_gd.budgets().get(
+					"item_effect_types", ["herb", "material", "artifact", "cong_phap", "pill", "talisman", "treasure"]
+				)
+			)
+			. has(ftype)
+		)
+	):
+		if not _EventBudget.try_spend_item(_db, chain_id, warnings):
+			return ""
 	match ftype:
 		"linh_thach":
 			var req_amt: int = int(roundf(float(fx.amount)))
@@ -753,7 +1135,8 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 					rctx["had_zero_grant"] = true
 					return ""
 			var payee: String = _money_holder(str(fx.get("source", "")), c, event, fx, amt)
-			if amt < 0: amt = -MoneyLedger.player_pay(_db, c, payee, mini(-amt, c.linh_thach), "event")
+			if amt < 0:
+				amt = -MoneyLedger.player_pay(_db, c, payee, mini(-amt, c.linh_thach), "event")
 			else:
 				amt = MoneyLedger.player_take(_db, c, payee, amt, "event")
 				rctx["paid"] = int(rctx.get("paid", 0)) + amt
@@ -771,7 +1154,13 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 					rctx["had_zero_grant"] = true
 					return ""
 			var res: Dictionary = CultivationRules.add_tu_vi(c, _gd, tv_amt)
-			return "tu vi +%.0f%s" % [tv_amt, (" (+%d stage(s), +%d Đạo Đồ points)" % [res.stages, res.tree_points]) if res.stages > 0 else ""]
+			return (
+				"tu vi +%.0f%s"
+				% [
+					tv_amt,
+					(" (+%d stage(s), +%d Đạo Đồ points)" % [res.stages, res.tree_points]) if res.stages > 0 else ""
+				]
+			)
 		"khi_huyet_loss_pct":
 			c.vitality = c.vitality - float(fx.amount) / 100.0
 			return "khí huyết -%.0f%% (now %d%%)" % [float(fx.amount), int(maxf(c.vitality, 0.0) * 100.0)]
@@ -782,102 +1171,154 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			var applied2: float = CharacterRules.add_dan_doc(c, _gd, sheet, float(fx.amount))
 			return "đan độc %+.1f (now %.0f)" % [applied2, c.dan_doc]
 		"relationship":
-			var npc_id: String = str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			var npc_id: String = (
+				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			)
 			var rec: Dictionary = _db.get_record("people", npc_id)
-			if rec.is_empty(): return ""
+			if rec.is_empty():
+				return ""
 			var cfg: Dictionary = _gd.session().talk
-			var st: float = SectMembers.new(_gd, _db).standing(str(rec.get("sect_id", "")), c.id) if str(rec.get("sect_id", "")) != "" else 0.0
+			var st: float = (
+				SectMembers.new(_gd, _db).standing(str(rec.get("sect_id", "")), c.id)
+				if str(rec.get("sect_id", "")) != ""
+				else 0.0
+			)
 			NpcTraits.first_meeting(_gd, _db, rec, c.to_dict(), st, int(cfg.hostile_threshold))
-			rec["attitude"] = clampi(int(rec.get("attitude", 0)) + int(fx.amount), int(cfg.relationship_min), int(cfg.relationship_max))
+			rec["attitude"] = clampi(
+				int(rec.get("attitude", 0)) + int(fx.amount), int(cfg.relationship_min), int(cfg.relationship_max)
+			)
 			return "%s's attitude %+d (now %d)" % [rec.name, int(fx.amount), int(rec.attitude)]
 		"tie_add", "tie_strengthen", "tie_weaken", "tie_end":
-			var other: String = str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
-			if other == "" or not Ties.enabled(_gd): return ""
+			var other: String = (
+				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			)
+			if other == "" or not Ties.enabled(_gd):
+				return ""
 			var kind: String = str(fx.get("kind", "friend"))
 			var holder: String = c.id if str(fx.get("holder", "npc")) == "player" else other
 			var to: String = other if holder == c.id else c.id
 			var d: int = int(fx.get("delta", 20))
-			if ftype == "tie_weaken": d = -absi(d)
+			if ftype == "tie_weaken":
+				d = -absi(d)
 			var cause := {"kind": "event", "event_id": str(event.get("id", event.get("template_id", "")))}
 			if ftype == "tie_end":
 				TieTick.enqueue(_db, {"kind": "end", "a": holder, "b": to, "reason": str(fx.get("reason", "parted"))})
 				return "a tie ends"
-			if kind == "debt": TieTick.enqueue(_db, {"kind": "debt", "debtor": holder, "creditor": to, "delta": d, "cause": cause})
-			elif kind in Ties.PINNED: TieTick.enqueue(_db, {"kind": "pinned", "a": holder, "b": to, "pk": kind, "authored": bool(fx.get("authored", false))})
-			else: TieTick.enqueue(_db, {"kind": "soft", "holder": holder, "other": to, "sk": kind, "delta": d, "cause": cause})
+			if kind == "debt":
+				TieTick.enqueue(_db, {"kind": "debt", "debtor": holder, "creditor": to, "delta": d, "cause": cause})
+			elif kind in Ties.PINNED:
+				TieTick.enqueue(
+					_db,
+					{"kind": "pinned", "a": holder, "b": to, "pk": kind, "authored": bool(fx.get("authored", false))}
+				)
+			else:
+				TieTick.enqueue(
+					_db, {"kind": "soft", "holder": holder, "other": to, "sk": kind, "delta": d, "cause": cause}
+				)
 			return "%s %+d (at the season's end)" % [kind, d]
 		"insight":
 			if c.realm_index == _gd.realm_index("nguyen_anh") and not c.has_insight:
 				c.has_insight = true
-				if bool(event.get("requires_edge", false)): rctx["co_duyen_granted"] = true
+				if bool(event.get("requires_edge", false)):
+					rctx["co_duyen_granted"] = true
 				return "breakthrough insight gained"
 			return ""
-		"unseal_sealed", "unseal_open": return str(unseal_fn.call(ftype.trim_prefix("unseal_"))) if unseal_fn.is_valid() else ""
+		"unseal_sealed", "unseal_open":
+			return str(unseal_fn.call(ftype.trim_prefix("unseal_"))) if unseal_fn.is_valid() else ""
 		"tree_point":
 			c.tree_points += int(fx.amount)
 			return "+%d Đạo Đồ point(s)" % int(fx.amount)
 		"herb":
 			var h: Dictionary
-			if str(fx.get("herb", "")) != "": h = _items.herb(fx.herb, RngUtils.range_f(rng, fx.age_range))
-			else: h = _items.random_herb(rng, int(fx.rarity_max), fx.age_range, str(fx.get("element", "")))
+			if str(fx.get("herb", "")) != "":
+				h = _items.herb(fx.herb, RngUtils.range_f(rng, fx.age_range))
+			else:
+				h = _items.random_herb(rng, int(fx.rarity_max), fx.age_range, str(fx.get("element", "")))
 			return _give(c, h, items)
 		"material":
-			var m: Dictionary = _items.material(fx.material, 1) if str(fx.get("material", "")) != "" else _items.random_material(rng, int(fx.rarity_max), str(fx.get("element", "")))
+			var m: Dictionary = (
+				_items.material(fx.material, 1)
+				if str(fx.get("material", "")) != ""
+				else _items.random_material(rng, int(fx.rarity_max), str(fx.get("element", "")))
+			)
 			return _give(c, m, items)
 		"artifact":
-			var a: Dictionary = _items.artifact(rng, c.realm_index, int(fx.grade), str(fx.get("element", "")), "", str(fx.get("name", "")))
+			var a: Dictionary = _items.artifact(
+				rng, c.realm_index, int(fx.grade), str(fx.get("element", "")), "", str(fx.get("name", ""))
+			)
 			return _give(c, a, items)
 		"cong_phap":
 			var mcfg: Dictionary = Diagrams.teaching(_gd).get("manual", {})
-			var keyed: RandomNumberGenerator = RngUtils.keyed_rng("diagram_manual:%s:%s:%d" % [_game_seed(), c.id, _db.count("items")])
+			var keyed: RandomNumberGenerator = RngUtils.keyed_rng(
+				"diagram_manual:%s:%s:%d" % [_game_seed(), c.id, _db.count("items")]
+			)
 			if keyed.randf() < float(mcfg.get("from_cong_phap_chance", 0.0)):
 				var did: String = Diagrams.manual_pick(_gd, keyed, c.realm_index)
-				if did != "": return _give(c, _items.diagram_manual(did), items)
+				if did != "":
+					return _give(c, _items.diagram_manual(did), items)
 			var elems: Array = [fx.element] if str(fx.get("element", "")) != "" else []
-			var cp: Dictionary = _items.cong_phap(rng, int(fx.tier), elems, str(fx.get("name", "")), {"root": c.linh_can})
+			var cp: Dictionary = _items.cong_phap(
+				rng, int(fx.tier), elems, str(fx.get("name", "")), {"root": c.linh_can}
+			)
 			return _give(c, cp, items)
 		"talisman":
 			var tal: Dictionary = _items.talisman(str(fx.talisman), 1)
 			return _give(c, tal, items)
 		"beast_egg":
 			var fam_id: String = str(fx.get("family_id", fx.get("family", "")))
-			if fam_id == "": fam_id = _first_catalog_entry_id("creatures_linh_thu", "beast_families")
-			if fam_id == "": return ""
+			if fam_id == "":
+				fam_id = _first_catalog_entry_id("creatures_linh_thu", "beast_families")
+			if fam_id == "":
+				return ""
 			return _give(c, _items.beast_egg(fam_id, int(fx.get("rarity", 1)), Dictionary(fx.get("opts", {}))), items)
 		"insect_brood":
 			var sp_id: String = str(fx.get("species_id", fx.get("species", "")))
-			if sp_id == "": sp_id = _first_catalog_entry_id("creatures_linh_trung", "species")
-			if sp_id == "": return ""
+			if sp_id == "":
+				sp_id = _first_catalog_entry_id("creatures_linh_trung", "species")
+			if sp_id == "":
+				return ""
 			return _give(c, _items.insect_brood(sp_id, int(fx.get("tier", 0)), Dictionary(fx.get("opts", {}))), items)
 		"breakthrough_pill":
-			if c.realm_index >= _gd.realms().size() - 1: return ""
-			var recipe: Dictionary = Advisor.recipe_for_tag(_gd, str(_gd.realm(c.realm_index + 1).entry_requirement.item_tag))
-			if recipe.is_empty(): return ""
+			if c.realm_index >= _gd.realms().size() - 1:
+				return ""
+			var recipe: Dictionary = Advisor.recipe_for_tag(
+				_gd, str(_gd.realm(c.realm_index + 1).entry_requirement.item_tag)
+			)
+			if recipe.is_empty():
+				return ""
 			var bp: String = _alchemy.add_pills(c, str(recipe.id), 0, 1)
 			items.append(bp)
 			return "gained %s" % recipe.name
 		"plan_herb":
-			if c.realm_index >= _gd.realms().size() - 1: return ""
-			var r2: Dictionary = Advisor.recipe_for_tag(_gd, str(_gd.realm(c.realm_index + 1).entry_requirement.item_tag))
+			if c.realm_index >= _gd.realms().size() - 1:
+				return ""
+			var r2: Dictionary = Advisor.recipe_for_tag(
+				_gd, str(_gd.realm(c.realm_index + 1).entry_requirement.item_tag)
+			)
 			for ing in r2.get("ingredients", []):
 				if not Alchemy.is_herb_entry(ing):
 					var el: String = str(ing.element)
 					var held: float = 0.0
 					for i in _db.items_of(c.id):
-						if i.kind == "herb" and ItemFactory.herb_elements(_gd.herb(str(i.template))).has(el): held += Alchemy.value_at(_gd, str(i.template), float(i.age))
+						if i.kind == "herb" and ItemFactory.herb_elements(_gd.herb(str(i.template))).has(el):
+							held += Alchemy.value_at(_gd, str(i.template), float(i.age))
 					if held < float(ing.value) - 1e-9:
 						var basic: String = Alchemy.basic_herb(_gd, el)
 						if basic != "":
 							var age: float = float(_gd.herb(basic).get("mature_years", 1.0))
-							var age_cap: float = float(ProgressionEdges.config(_gd).get("player", {}).get("plan_herb_age_search_cap", 500.0))
+							var age_cap: float = float(
+								ProgressionEdges.config(_gd).get("player", {}).get("plan_herb_age_search_cap", 500.0)
+							)
 							while Alchemy.value_at(_gd, basic, age) < float(ing.value) - held - 1e-9 and age < age_cap:
 								age += 1.0
 							return _give(c, _items.herb(basic, age), items)
 					continue
 				var have_n: int = 0
 				for i in _db.items_of(c.id):
-					if i.kind == "herb" and i.template == ing.herb and float(i.age) >= float(ing.min_age) - 1e-9: have_n += 1
-				if have_n < int(ing.qty): return _give(c, _items.herb(str(ing.herb), float(ing.min_age) + 1.0), items)
+					if i.kind == "herb" and i.template == ing.herb and float(i.age) >= float(ing.min_age) - 1e-9:
+						have_n += 1
+				if have_n < int(ing.qty):
+					return _give(c, _items.herb(str(ing.herb), float(ing.min_age) + 1.0), items)
 			return ""
 		"treasure":
 			var tid_tr: String = str(fx.treasure)
@@ -893,7 +1334,8 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 		"set_flag":
 			var sid: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var fname: String = str(fx.get("flag", ""))
-			if fname == "": return ""
+			if fname == "":
+				return ""
 			var exp_dur: int = int(fx.get("expires_seasons", -1))
 			var exp_s: int = (now_season + exp_dur) if exp_dur >= 0 else -1
 			_EventStore.set_flag(_db, sid, fname, exp_s, fx.get("value", true))
@@ -906,19 +1348,28 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 		"clear_flag":
 			var sid_c: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var fname_c: String = str(fx.get("flag", ""))
-			if fname_c == "": return ""
+			if fname_c == "":
+				return ""
 			_EventStore.clear_flag(_db, sid_c, fname_c)
 			var prec_c: Dictionary = _db.get_record("people", sid_c)
-			if not prec_c.is_empty() and prec_c.has("flags") and prec_c.flags is Dictionary: (prec_c.flags as Dictionary).erase(fname_c)
+			if not prec_c.is_empty() and prec_c.has("flags") and prec_c.flags is Dictionary:
+				(prec_c.flags as Dictionary).erase(fname_c)
 			return "flag %s cleared" % fname_c
 		"var_add", "var_set":
 			var sid_v: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var vname: String = str(fx.get("var", ""))
-			if vname == "": return ""
+			if vname == "":
+				return ""
 			var bounds: Array = _var_bounds(str(fx.get("scope", "root")), vname, event, fx)
 			var new_v: int = 0
-			if ftype == "var_add": new_v = _EventStore.add_var(_db, sid_v, vname, int(fx.get("amount", 0)), int(bounds[0]), int(bounds[1]), warnings)
-			else: new_v = _EventStore.set_var(_db, sid_v, vname, int(fx.get("value", 0)), int(bounds[0]), int(bounds[1]), warnings)
+			if ftype == "var_add":
+				new_v = _EventStore.add_var(
+					_db, sid_v, vname, int(fx.get("amount", 0)), int(bounds[0]), int(bounds[1]), warnings
+				)
+			else:
+				new_v = _EventStore.set_var(
+					_db, sid_v, vname, int(fx.get("value", 0)), int(bounds[0]), int(bounds[1]), warnings
+				)
 			if str(fx.get("scope", "")) == "story" and sid_v != "":
 				var srec: Dictionary = _EventStore.get_story(_db, sid_v)
 				if not srec.is_empty():
@@ -929,22 +1380,37 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			return "%s = %d" % [vname, new_v]
 		"schedule_followup":
 			var fu_ev: String = str(fx.get("event_id", ""))
-			if fu_ev == "": return ""
+			if fu_ev == "":
+				return ""
 			var target_root_key: String = str(fx.get("target_root", "root"))
-			var fu_root: String = c.id if target_root_key in ["root", "player", ""] else (str(event.get("npc_id", c.id)) if target_root_key in ["other", "npc"] else target_root_key)
+			var fu_root: String = (
+				c.id
+				if target_root_key in ["root", "player", ""]
+				else (str(event.get("npc_id", c.id)) if target_root_key in ["other", "npc"] else target_root_key)
+			)
 			var delay: int = _roll_delay(rng, fx.get("delay_seasons", [2, 4]))
 			var fu_chain: String = chain_id
 			if fu_chain == "" and fu_root == c.id:
 				var cb_cfg: Dictionary = _gd.budgets().get("chain_budgets", {})
-				fu_chain = _EventBudget.create_chain(_db, _gd, c, sheet, float(cb_cfg.get("m_chain", 1.5)), int(cb_cfg.get("chain_items_max", 2)))
+				fu_chain = _EventBudget.create_chain(
+					_db, _gd, c, sheet, float(cb_cfg.get("m_chain", 1.5)), int(cb_cfg.get("chain_items_max", 2))
+				)
 				event["chain_id"] = fu_chain
 			var fu_scopes: Dictionary = Dictionary(fx.get("scopes", {})).duplicate(true)
-			if not fu_scopes.has("other") and str(event.get("npc_id", "")) != "": fu_scopes["other"] = str(event.get("npc_id", ""))
+			if not fu_scopes.has("other") and str(event.get("npc_id", "")) != "":
+				fu_scopes["other"] = str(event.get("npc_id", ""))
 			var fu_rec := {
-				"event_id": fu_ev, "root_id": fu_root, "scheduled_at": now_season, "due_season": now_season + delay,
-				"wait_seasons": int(fx.get("wait_seasons", _gd.budgets().get("pacing", {}).get("default_wait_seasons", 4))),
-				"hook": str(fx.get("hook", "")), "hook_place_id": str(fx.get("hook_place_id", "")), "chain_id": fu_chain,
-				"story_instance_id": str(event.get("story_instance_id", "")), "followup_of": str(event.get("title", event.get("template_id", ""))),
+				"event_id": fu_ev,
+				"root_id": fu_root,
+				"scheduled_at": now_season,
+				"due_season": now_season + delay,
+				"wait_seasons":
+				int(fx.get("wait_seasons", _gd.budgets().get("pacing", {}).get("default_wait_seasons", 4))),
+				"hook": str(fx.get("hook", "")),
+				"hook_place_id": str(fx.get("hook_place_id", "")),
+				"chain_id": fu_chain,
+				"story_instance_id": str(event.get("story_instance_id", "")),
+				"followup_of": str(event.get("title", event.get("template_id", ""))),
 				"scopes": fu_scopes,
 			}
 			var fid: String = _EventStore.add_followup(_db, fu_rec)
@@ -952,14 +1418,22 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			return "follow-up scheduled"
 		"story_start":
 			var st_id: String = str(fx.get("story_id", ""))
-			if st_id == "": return ""
+			if st_id == "":
+				return ""
 			var sfn: Callable = rctx.get("story_start_fn", Callable())
 			var st_scopes: Dictionary = Dictionary(fx.get("scopes", {})).duplicate(true)
-			if not st_scopes.has("other") and str(event.get("npc_id", "")) != "": st_scopes["other"] = str(event.npc_id)
-			var sr: Dictionary = sfn.call(st_id, c.id, st_scopes, year, season, c, sheet) if sfn.is_valid() else _direct_start_story(st_id, c, sheet, st_scopes, year, season, warnings)
+			if not st_scopes.has("other") and str(event.get("npc_id", "")) != "":
+				st_scopes["other"] = str(event.npc_id)
+			var sr: Dictionary = (
+				sfn.call(st_id, c.id, st_scopes, year, season, c, sheet)
+				if sfn.is_valid()
+				else _direct_start_story(st_id, c, sheet, st_scopes, year, season, warnings)
+			)
 			rctx.story_actions.append({"action": "start", "story_id": st_id, "result": sr})
-			if bool(sr.get("ok", false)): return "story started: %s" % str(Dictionary(sr.get("story", {})).get("name", st_id))
-			if str(sr.get("warning", "")) != "": warnings.append(str(sr.warning))
+			if bool(sr.get("ok", false)):
+				return "story started: %s" % str(Dictionary(sr.get("story", {})).get("name", st_id))
+			if str(sr.get("warning", "")) != "":
+				warnings.append(str(sr.warning))
 			return ""
 		"story_stage":
 			var sinst: String = str(event.get("story_instance_id", ""))
@@ -969,9 +1443,12 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 						sinst = str(srec.id)
 						break
 			var next_st: String = str(fx.get("stage", ""))
-			if sinst == "" or next_st == "": return ""
+			if sinst == "" or next_st == "":
+				return ""
 			var stfn: Callable = rctx.get("story_stage_fn", Callable())
-			var sres: Dictionary = stfn.call(sinst, next_st, year, season) if stfn.is_valid() else _direct_advance_story(sinst, next_st)
+			var sres: Dictionary = (
+				stfn.call(sinst, next_st, year, season) if stfn.is_valid() else _direct_advance_story(sinst, next_st)
+			)
 			rctx.story_actions.append({"action": "stage", "story_instance_id": sinst, "stage": next_st, "result": sres})
 			return "story advanced: %s" % next_st
 		"story_end":
@@ -981,46 +1458,65 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 					if str(srec.get("story_id", "")) == str(fx.story_id):
 						sinst_e = str(srec.id)
 						break
-			if sinst_e == "": return ""
+			if sinst_e == "":
+				return ""
 			var status_e: String = str(fx.get("status", "done"))
 			var efn: Callable = rctx.get("story_end_fn", Callable())
-			var eres: Dictionary = efn.call(sinst_e, status_e, year, season, true) if efn.is_valid() else _direct_end_story(sinst_e, status_e, year, season)
-			rctx.story_actions.append({"action": "end", "story_instance_id": sinst_e, "status": status_e, "result": eres})
+			var eres: Dictionary = (
+				efn.call(sinst_e, status_e, year, season, true)
+				if efn.is_valid()
+				else _direct_end_story(sinst_e, status_e, year, season)
+			)
+			rctx.story_actions.append(
+				{"action": "end", "story_instance_id": sinst_e, "status": status_e, "result": eres}
+			)
 			return "story ended (%s)" % status_e
 		"grant_trait":
 			var target_id: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var prec: Dictionary = _db.get_record("people", target_id)
-			if prec.is_empty() and target_id == c.id: prec = {"id": c.id, "npc_traits": c.npc_traits}
+			if prec.is_empty() and target_id == c.id:
+				prec = {"id": c.id, "npc_traits": c.npc_traits}
 			var tid: String = str(fx.get("trait", ""))
-			if prec.is_empty() or tid == "" or not _gd.registry.has_file(NpcTraits.FILE): return ""
+			if prec.is_empty() or tid == "" or not _gd.registry.has_file(NpcTraits.FILE):
+				return ""
 			var cat: Dictionary = NpcTraits.catalogue(_gd)
 			var tkind: String = str(cat.kind.get(tid, ""))
 			var gres: String = "refused"
-			if tkind == "gained": gres = NpcTraits.grant(_gd, prec, tid, now_season, str(fx.get("target", "")))
-			elif tkind in ["path", "lifestyle", "health", "coping"]: gres = NpcTraits.grant_v2(_gd, prec, tid, now_season)
-			if target_id == c.id: c.npc_traits = Dictionary(prec.get("npc_traits", {})).duplicate(true)
+			if tkind == "gained":
+				gres = NpcTraits.grant(_gd, prec, tid, now_season, str(fx.get("target", "")))
+			elif tkind in ["path", "lifestyle", "health", "coping"]:
+				gres = NpcTraits.grant_v2(_gd, prec, tid, now_season)
+			if target_id == c.id:
+				c.npc_traits = Dictionary(prec.get("npc_traits", {})).duplicate(true)
 			return ("trait %s (%s)" % [tid, gres]) if gres != "refused" else ""
 		"remove_trait":
 			var target_id_r: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var prec_r: Dictionary = _db.get_record("people", target_id_r)
-			if prec_r.is_empty() and target_id_r == c.id: prec_r = {"id": c.id, "npc_traits": c.npc_traits}
+			if prec_r.is_empty() and target_id_r == c.id:
+				prec_r = {"id": c.id, "npc_traits": c.npc_traits}
 			var tid_r: String = str(fx.get("trait", ""))
-			if prec_r.is_empty() or tid_r == "" or not _gd.registry.has_file(NpcTraits.FILE): return ""
+			if prec_r.is_empty() or tid_r == "" or not _gd.registry.has_file(NpcTraits.FILE):
+				return ""
 			var removed: bool = _remove_any_trait(prec_r, tid_r)
-			if target_id_r == c.id: c.npc_traits = Dictionary(prec_r.get("npc_traits", {})).duplicate(true)
+			if target_id_r == c.id:
+				c.npc_traits = Dictionary(prec_r.get("npc_traits", {})).duplicate(true)
 			return ("trait %s removed" % tid_r) if removed else ""
 		"trait_trigger":
 			var target_id_tr: String = _resolve_scope_id(str(fx.get("scope", "root")), c, event)
 			var prec_tr: Dictionary = _db.get_record("people", target_id_tr)
-			if prec_tr.is_empty() and target_id_tr == c.id: prec_tr = {"id": c.id, "npc_traits": c.npc_traits}
+			if prec_tr.is_empty() and target_id_tr == c.id:
+				prec_tr = {"id": c.id, "npc_traits": c.npc_traits}
 			var trig: String = str(fx.get("trigger", fx.get("id", "")))
-			if prec_tr.is_empty() or trig == "" or not _gd.registry.has_file(NpcTraits.FILE): return ""
+			if prec_tr.is_empty() or trig == "" or not _gd.registry.has_file(NpcTraits.FILE):
+				return ""
 			var granted_id: String = _apply_trait_trigger(prec_tr, trig, now_season)
-			if target_id_tr == c.id: c.npc_traits = Dictionary(prec_tr.get("npc_traits", {})).duplicate(true)
+			if target_id_tr == c.id:
+				c.npc_traits = Dictionary(prec_tr.get("npc_traits", {})).duplicate(true)
 			return ("trait trigger %s -> %s" % [trig, granted_id]) if granted_id != "" else ""
 		"sect_standing":
 			var sid_s: String = _resolve_sect_id(str(fx.get("sect", "")), c, event)
-			if sid_s == "": return ""
+			if sid_s == "":
+				return ""
 			var sm := SectMembers.new(_gd, _db)
 			var d_st: float = sm.change_standing(sid_s, c.id, float(fx.get("amount", 0.0)))
 			var sname: String = str(_db.get_record("sects", sid_s).get("name", sid_s))
@@ -1028,7 +1524,8 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 		"sect_loyalty":
 			var sid_l: String = _resolve_sect_id(str(fx.get("sect", "")), c, event)
 			var srec_l: Dictionary = _db.get_record("sects", sid_l)
-			if srec_l.is_empty(): return ""
+			if srec_l.is_empty():
+				return ""
 			var loy: float = clampf(float(srec_l.get("loyalty", 60.0)) + float(fx.get("amount", 0.0)), 0.0, 100.0)
 			srec_l["loyalty"] = loy
 			srec_l["loyalty_state"] = SectPolitics.loyalty_state(_gd, loy)
@@ -1040,16 +1537,21 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				var npc_r: Dictionary = _db.get_record("people", str(event.get("npc_id", "")))
 				sid_b = str(npc_r.get("sect_id", ""))
 			var sa: Dictionary = _db.get_record("sects", sid_a)
-			if sa.is_empty() or sid_b == "" or sid_a == sid_b: return ""
+			if sa.is_empty() or sid_b == "" or sid_a == sid_b:
+				return ""
 			var att_d: Dictionary = Dictionary(sa.get("attitude", {}))
 			att_d[sid_b] = clampf(float(att_d.get(sid_b, 0.0)) + float(fx.get("amount", 0.0)), -100.0, 100.0)
 			sa["attitude"] = att_d
 			return "sect attitude %+.0f" % float(fx.get("amount", 0.0))
 		"market_shock":
 			var m_sect: String = str(fx.get("sect", ""))
-			if m_sect == "": m_sect = MoneyLedger.market_sect_of(_db, str(c.location_id))
-			var mk: Dictionary = _db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(m_sect)) if m_sect != "" else {}
-			if mk.is_empty(): return ""
+			if m_sect == "":
+				m_sect = MoneyLedger.market_sect_of(_db, str(c.location_id))
+			var mk: Dictionary = (
+				_db.get_record(WorldEconomy.TABLE, WorldEconomy.market_id(m_sect)) if m_sect != "" else {}
+			)
+			if mk.is_empty():
+				return ""
 			var gk: String = str(fx.get("good_kind", fx.get("class_id", "herb")))
 			var delta: float = float(fx.get("delta", 0.2))
 			var dur: int = int(fx.get("duration_seasons", 2))
@@ -1067,11 +1569,13 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			return "market shock %s (%+.0f%%)" % [gk, delta * 100.0]
 		"clue":
 			var reg_id: String = str(fx.get("region_id", ""))
-			if reg_id == "": reg_id = str(_db.get_record("places", str(c.location_id)).get("region_id", ""))
+			if reg_id == "":
+				reg_id = str(_db.get_record("places", str(c.location_id)).get("region_id", ""))
 			var mk_know: Variant = rctx.get("map_knowledge", null)
 			if mk_know is MapKnowledge:
 				var line_r: String = Discovery.rumour(_gd, _db, mk_know as MapKnowledge, rng, reg_id)
-				if line_r != "": return line_r.strip_edges()
+				if line_r != "":
+					return line_r.strip_edges()
 			var ckind: String = str(fx.get("kind", "rumour"))
 			var clue_rec := {"kind": ckind, "region_id": reg_id, "slot": str(fx.get("slot", "")), "season": now_season}
 			_EventStore.set_flag(_db, c.id, "clue:%s:%d" % [ckind, now_season], -1, clue_rec)
@@ -1088,28 +1592,38 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 						target_pl = str(p.id)
 						break
 			var pl_rec: Dictionary = _db.get_record("places", target_pl)
-			if pl_rec.is_empty(): return ""
+			if pl_rec.is_empty():
+				return ""
 			if bool(pl_rec.get("hidden", false)):
 				pl_rec["hidden"] = false
 				MapProduction.invalidate_settle_grid(_db)
 				WorldSimBackend.invalidate_geo_cache(_db)
-			else: pl_rec["hidden"] = false
+			else:
+				pl_rec["hidden"] = false
 			var mk_know2: Variant = rctx.get("map_knowledge", null)
-			if mk_know2 is MapKnowledge: (mk_know2 as MapKnowledge).places[target_pl] = true
+			if mk_know2 is MapKnowledge:
+				(mk_know2 as MapKnowledge).places[target_pl] = true
 			return "place revealed: %s" % str(pl_rec.get("name", target_pl))
 		"scar":
 			var sc_pl: String = str(fx.get("place_id", event.get("place_id", c.location_id)))
 			var sc_rec: Dictionary = _db.get_record("places", sc_pl) if sc_pl != "" else {}
-			if sc_rec.is_empty() or not sc_rec.has("density"): return ""
+			if sc_rec.is_empty() or not sc_rec.has("density"):
+				return ""
 			var cause_s: String = str(fx.get("cause", event.get("title", "biến cố")))
-			var ok_sc: bool = MapChange.scar(_db, sc_pl, float(fx.get("d_density", -0.05)), Dictionary(fx.get("push", {})), year, season, cause_s)
+			var ok_sc: bool = MapChange.scar(
+				_db, sc_pl, float(fx.get("d_density", -0.05)), Dictionary(fx.get("push", {})), year, season, cause_s
+			)
 			return "land scarred" if ok_sc else ""
 		"uncover_chronicle":
 			var cid: String = str(fx.get("chronicle_id", ""))
 			var unc: Dictionary = uncover_chronicle_in_db(_db, cid)
 			if bool(unc.get("ok", false)):
 				rctx.uncovered_chronicles.append(cid)
-				return ("chronicle uncovered: %s" % cid) if bool(unc.get("changed", false)) else ("chronicle known: %s" % cid)
+				return (
+					("chronicle uncovered: %s" % cid)
+					if bool(unc.get("changed", false))
+					else ("chronicle known: %s" % cid)
+				)
 			return ""
 		"quest_boon":
 			var boon := {
@@ -1117,22 +1631,29 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				"title": str(fx.get("title", event.get("title", "Ủy thác"))),
 				"mods": Array(fx.get("mods", [])).duplicate(true),
 			}
-			if "quest_boons" in c: c.get("quest_boons").append(boon)
-			else: _EventStore.set_flag(_db, c.id, "quest_boon:%s" % str(boon.quest_id), -1, boon)
+			if "quest_boons" in c:
+				c.get("quest_boons").append(boon)
+			else:
+				_EventStore.set_flag(_db, c.id, "quest_boon:%s" % str(boon.quest_id), -1, boon)
 			var tp_add: int = int(fx.get("tree_points", 0))
-			if tp_add > 0: c.tree_points += tp_add
+			if tp_add > 0:
+				c.tree_points += tp_add
 			return "quest boon gained: %s" % str(boon.title)
 		"access":
 			var akey: String = str(fx.get("key", fx.get("target", fx.get("place_id", ""))))
-			if akey == "": return ""
+			if akey == "":
+				return ""
 			var aexp_d: int = int(fx.get("expires_seasons", -1))
 			var aexp: int = (now_season + aexp_d) if aexp_d >= 0 else -1
 			_EventStore.set_flag(_db, c.id, "access:" + akey, aexp, true)
 			return "access granted: %s" % akey
 		"set_npc_flag":
-			var target_id_n: String = str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			var target_id_n: String = (
+				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			)
 			var rec_n: Dictionary = _db.get_record("people", target_id_n)
-			if rec_n.is_empty(): return ""
+			if rec_n.is_empty():
+				return ""
 			var flag_name: String = str(fx.get("flag", ""))
 			if flag_name != "":
 				_EventStore.set_flag(_db, target_id_n, flag_name, -1, fx.get("value", true))
@@ -1146,10 +1667,14 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				return "%s remembers: %s" % [str(rec_n.get("name", target_id_n)), flag_name]
 			return ""
 		"kill_npc":
-			var ktarget: String = str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			var ktarget: String = (
+				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
+			)
 			var krec: Dictionary = _db.get_record("people", ktarget)
-			if krec.is_empty() or not bool(krec.get("alive", false)): return ""
-			if kill_npc_fn.is_valid(): kill_npc_fn.call(ktarget, str(fx.get("cause", "Tử chiến")))
+			if krec.is_empty() or not bool(krec.get("alive", false)):
+				return ""
+			if kill_npc_fn.is_valid():
+				kill_npc_fn.call(ktarget, str(fx.get("cause", "Tử chiến")))
 			else:
 				krec["alive"] = false
 				krec["death_cause"] = str(fx.get("cause", "Tử chiến"))
@@ -1161,55 +1686,80 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				return ""
 			var offer_bonus: int = maxi(0, int(fx.get("offer_bonus", 0)))
 			var seed_str: String = str(rctx.get("game_seed", _game_seed()))
-			var pref_ways: Array = Array(fx.get("preferred_ways", [])) if fx.get("preferred_ways", null) is Array else []
+			var pref_ways: Array = (
+				Array(fx.get("preferred_ways", [])) if fx.get("preferred_ways", null) is Array else []
+			)
 			var pref_cat: String = str(fx.get("preferred_category", "")).strip_edges()
-			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus, pref_ways, pref_cat, slot_key)
+			var offer_ids: Array = DaoWay.roll_glimpse_offer(
+				c, _gd, seed_str, offer_bonus, pref_ways, pref_cat, slot_key
+			)
 			if offer_ids.is_empty():
 				# AC-DAO-17: |E| == 0 skips cleanly without consuming the realm's allowance.
 				warnings.append("dao_glimpse skipped: no eligible Ways remaining")
 				return ""
 			var src_ev: String = str(event.get("template_id", event.get("id", event.get("source", ""))))
 			var glimpse_payload := {"realm": c.realm_index, "offer": offer_ids, "source_event": src_ev}
-			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY: glimpse_payload["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+				glimpse_payload["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
 			rctx["dao_glimpse"] = glimpse_payload
-			var ev_out := {"kind": "dao_glimpse", "realm": c.realm_index, "offer": offer_ids.duplicate(), "source_event": src_ev}
-			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY: ev_out["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+			var ev_out := {
+				"kind": "dao_glimpse", "realm": c.realm_index, "offer": offer_ids.duplicate(), "source_event": src_ev
+			}
+			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+				ev_out["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
 			rctx.events.append(ev_out)
 			var offer_names: Array = []
-			for wid in offer_ids: offer_names.append(str(DaoWay.way(_gd, str(wid)).get("name", wid)))
+			for wid in offer_ids:
+				offer_names.append(str(DaoWay.way(_gd, str(wid)).get("name", wid)))
 			return "Glimpse of The Way (Ngộ Đạo): %s" % ", ".join(offer_names)
 		"npc_dao_awaken":
 			var target_scope: String = str(fx.get("scope", "other")).strip_edges()
-			if target_scope == "": target_scope = "other"
+			if target_scope == "":
+				target_scope = "other"
 			var target_pid: String = _resolve_scope_id(target_scope, c, event)
-			if target_pid == "" and target_scope in ["other", "npc"]: target_pid = str(Dictionary(event.get("scopes", {})).get("other", ""))
-			if target_pid == "" and fx.has("npc") and str(fx.npc) != "event_npc": target_pid = str(fx.npc)
+			if target_pid == "" and target_scope in ["other", "npc"]:
+				target_pid = str(Dictionary(event.get("scopes", {})).get("other", ""))
+			if target_pid == "" and fx.has("npc") and str(fx.npc) != "event_npc":
+				target_pid = str(fx.npc)
 			if target_pid == "" and str(fx.get("cast_key", "")) != "" and _db != null:
 				var by_ck: Dictionary = _EventConditions._person_by_cast_key(_db, str(fx.cast_key))
 				target_pid = str(by_ck.get("id", ""))
-			if target_pid == "" or _db == null: return ""
+			if target_pid == "" or _db == null:
+				return ""
 			var npc_rec_da: Dictionary = _db.get_record("people", target_pid)
-			if npc_rec_da.is_empty() or not bool(npc_rec_da.get("alive", false)): return ""
+			if npc_rec_da.is_empty() or not bool(npc_rec_da.get("alive", false)):
+				return ""
 			var awakened_id: String = DaoWay.try_awaken_scripted_rec(npc_rec_da, _gd, _db, year, season, true)
-			if awakened_id == "": return ""
+			if awakened_id == "":
+				return ""
 			_db.put("people", npc_rec_da)
 			_db.mark_hook_dirty(target_pid)
-			if _builds != null: _builds.refresh_power(target_pid)
-			else: BuildGenerator.erase_db_power_cache(_db, target_pid)
+			if _builds != null:
+				_builds.refresh_power(target_pid)
+			else:
+				BuildGenerator.erase_db_power_cache(_db, target_pid)
 			var w_dict: Dictionary = DaoWay.way(_gd, awakened_id)
 			var w_name: String = str(w_dict.get("name", awakened_id))
 			var npc_name: String = str(npc_rec_da.get("name", target_pid))
 			return "%s awakens The Way: %s." % [npc_name, w_name]
 	return ""
 
+
 ## Static idempotent hidden-chronicle uncovering helper shared by [EventResolver] and [EventEngine]
 static func uncover_chronicle_in_db(db: WorldDB, chronicle_id: String) -> Dictionary:
-	if db == null or chronicle_id == "": return {"ok": false, "changed": false, "event_id": "", "text": ""}
+	if db == null or chronicle_id == "":
+		return {"ok": false, "changed": false, "event_id": "", "text": ""}
 	for e in db.all("events"):
 		var data: Dictionary = Dictionary(e.get("data", {}))
-		if str(data.get("id", "")) != chronicle_id: continue
-		var is_hidden: bool = str(e.get("type", "")) == "hidden" or bool(data.get("secret", false)) or str(data.get("tier", "")) == "hidden"
-		if not is_hidden: return {"ok": true, "changed": false, "event_id": str(e.id), "text": str(e.get("text", ""))}
+		if str(data.get("id", "")) != chronicle_id:
+			continue
+		var is_hidden: bool = (
+			str(e.get("type", "")) == "hidden"
+			or bool(data.get("secret", false))
+			or str(data.get("tier", "")) == "hidden"
+		)
+		if not is_hidden:
+			return {"ok": true, "changed": false, "event_id": str(e.id), "text": str(e.get("text", ""))}
 		data["secret"] = false
 		data["tier"] = str(data.get("uncover_tier", "annal"))
 		data["uncovered"] = true
@@ -1218,7 +1768,18 @@ static func uncover_chronicle_in_db(db: WorldDB, chronicle_id: String) -> Dictio
 		return {"ok": true, "changed": true, "event_id": str(e.id), "text": str(e.get("text", ""))}
 	return {"ok": false, "changed": false, "event_id": "", "text": ""}
 
-func _apply_npc_effect(npc_rec: Dictionary, event: Dictionary, fx: Dictionary, rng: RandomNumberGenerator, abs_season: int, player_only: Variant, player_id: String, scheduled_followups: Array, warnings: Array) -> void:
+
+func _apply_npc_effect(
+	npc_rec: Dictionary,
+	event: Dictionary,
+	fx: Dictionary,
+	rng: RandomNumberGenerator,
+	abs_season: int,
+	player_only: Variant,
+	player_id: String,
+	scheduled_followups: Array,
+	warnings: Array
+) -> void:
 	var ftype: String = str(fx.get("type", ""))
 	var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
 	if ftype == "dao_glimpse":
@@ -1239,90 +1800,165 @@ func _apply_npc_effect(npc_rec: Dictionary, event: Dictionary, fx: Dictionary, r
 	match ftype:
 		"linh_thach":
 			var amt: float = float(fx.get("amount", 0.0))
-			if is_zero_approx(amt) or _db.count(WorldEconomy.TABLE) == 0: return
+			if is_zero_approx(amt) or _db.count(WorldEconomy.TABLE) == 0:
+				return
 			var m_sect: String = MoneyLedger.market_sect_of(_db, str(npc_rec.get("location_id", "")))
 			var src: String = str(fx.get("source", "commons"))
 			var counter: String = _npc_money_counterparty(src, m_sect, npc_rec, other_id)
-			if counter == "" or counter.ends_with(":"): return
+			if counter == "" or counter.ends_with(":"):
+				return
 			var ledger := MoneyLedger.new(_db)
-			if amt > 0.0: ledger.transfer(counter, "npc:%s" % pid, amt, "npc_event")
-			else: ledger.transfer("npc:%s" % pid, counter, -amt, "npc_event")
+			if amt > 0.0:
+				ledger.transfer(counter, "npc:%s" % pid, amt, "npc_event")
+			else:
+				ledger.transfer("npc:%s" % pid, counter, -amt, "npc_event")
 		"tu_vi":
 			var cur_tv: float = float(npc_rec.get("tu_vi", 0.0))
 			npc_rec["tu_vi"] = cur_tv + maxf(0.0, float(fx.get("amount", 0.0)))
 		"khi_huyet_loss_pct":
 			var v: float = float(npc_rec.get("vitality", 1.0)) - float(fx.get("amount", 0.0)) / 100.0
-			npc_rec["vitality"] = maxf(0.1, v)   # off-screen NPC pulses wound but don't bypass ticker death accounting
-		"tam_ma": npc_rec["tam_ma"] = clampf(float(npc_rec.get("tam_ma", 0.0)) + float(fx.get("amount", 0.0)), 0.0, 100.0)
-		"dan_doc": npc_rec["dan_doc"] = clampf(float(npc_rec.get("dan_doc", 0.0)) + float(fx.get("amount", 0.0)), 0.0, 100.0)
+			npc_rec["vitality"] = maxf(0.1, v)  # off-screen NPC pulses wound but don't bypass ticker death accounting
+		"tam_ma":
+			npc_rec["tam_ma"] = clampf(float(npc_rec.get("tam_ma", 0.0)) + float(fx.get("amount", 0.0)), 0.0, 100.0)
+		"dan_doc":
+			npc_rec["dan_doc"] = clampf(float(npc_rec.get("dan_doc", 0.0)) + float(fx.get("amount", 0.0)), 0.0, 100.0)
 		"relationship":
 			if other_id != "" and Ties.enabled(_gd):
 				var delta_r: int = int(fx.get("amount", 0))
 				var sk: String = "friend" if delta_r >= 0 else "enmity"
-				TieTick.enqueue(_db, {"kind": "soft", "holder": pid, "other": other_id, "sk": sk, "delta": absi(delta_r), "cause": {"kind": "npc_event"}})
+				TieTick.enqueue(
+					_db,
+					{
+						"kind": "soft",
+						"holder": pid,
+						"other": other_id,
+						"sk": sk,
+						"delta": absi(delta_r),
+						"cause": {"kind": "npc_event"}
+					}
+				)
 		"tie_add", "tie_strengthen", "tie_weaken", "tie_end":
-			if other_id == "" or not Ties.enabled(_gd): return
+			if other_id == "" or not Ties.enabled(_gd):
+				return
 			var kind: String = str(fx.get("kind", "friend"))
 			var d: int = int(fx.get("delta", 20))
-			if ftype == "tie_weaken": d = -absi(d)
-			if ftype == "tie_end": TieTick.enqueue(_db, {"kind": "end", "a": pid, "b": other_id, "reason": str(fx.get("reason", "parted"))})
-			elif kind == "debt": TieTick.enqueue(_db, {"kind": "debt", "debtor": pid, "creditor": other_id, "delta": d, "cause": {"kind": "npc_event"}})
-			elif kind in Ties.PINNED: TieTick.enqueue(_db, {"kind": "pinned", "a": pid, "b": other_id, "pk": kind, "authored": false})
-			else: TieTick.enqueue(_db, {"kind": "soft", "holder": pid, "other": other_id, "sk": kind, "delta": d, "cause": {"kind": "npc_event"}})
+			if ftype == "tie_weaken":
+				d = -absi(d)
+			if ftype == "tie_end":
+				TieTick.enqueue(
+					_db, {"kind": "end", "a": pid, "b": other_id, "reason": str(fx.get("reason", "parted"))}
+				)
+			elif kind == "debt":
+				TieTick.enqueue(
+					_db,
+					{"kind": "debt", "debtor": pid, "creditor": other_id, "delta": d, "cause": {"kind": "npc_event"}}
+				)
+			elif kind in Ties.PINNED:
+				TieTick.enqueue(_db, {"kind": "pinned", "a": pid, "b": other_id, "pk": kind, "authored": false})
+			else:
+				TieTick.enqueue(
+					_db,
+					{
+						"kind": "soft",
+						"holder": pid,
+						"other": other_id,
+						"sk": kind,
+						"delta": d,
+						"cause": {"kind": "npc_event"}
+					}
+				)
 		"set_flag":
 			var sid: String = _npc_scope_id(fx, pid, other_id)
 			if sid != "":
 				var dur: int = int(fx.get("expires_seasons", -1))
-				_EventStore.set_flag(_db, sid, str(fx.get("flag", "")), (abs_season + dur) if dur >= 0 else -1, fx.get("value", true))
+				_EventStore.set_flag(
+					_db, sid, str(fx.get("flag", "")), (abs_season + dur) if dur >= 0 else -1, fx.get("value", true)
+				)
 		"clear_flag":
 			var sid_c: String = _npc_scope_id(fx, pid, other_id)
-			if sid_c != "": _EventStore.clear_flag(_db, sid_c, str(fx.get("flag", "")))
+			if sid_c != "":
+				_EventStore.clear_flag(_db, sid_c, str(fx.get("flag", "")))
 		"var_add":
-			_EventStore.add_var(_db, _npc_scope_id(fx, pid, other_id), str(fx.get("var", "")), int(fx.get("amount", 0)), int(fx.get("min", -999999)), int(fx.get("max", 999999)), warnings)
+			_EventStore.add_var(
+				_db,
+				_npc_scope_id(fx, pid, other_id),
+				str(fx.get("var", "")),
+				int(fx.get("amount", 0)),
+				int(fx.get("min", -999999)),
+				int(fx.get("max", 999999)),
+				warnings
+			)
 		"var_set":
-			_EventStore.set_var(_db, _npc_scope_id(fx, pid, other_id), str(fx.get("var", "")), int(fx.get("value", 0)), int(fx.get("min", -999999)), int(fx.get("max", 999999)), warnings)
+			_EventStore.set_var(
+				_db,
+				_npc_scope_id(fx, pid, other_id),
+				str(fx.get("var", "")),
+				int(fx.get("value", 0)),
+				int(fx.get("min", -999999)),
+				int(fx.get("max", 999999)),
+				warnings
+			)
 		"grant_trait":
 			var tid: String = str(fx.get("trait", ""))
 			if tid != "" and _gd.registry.has_file(NpcTraits.FILE):
 				var cat: Dictionary = NpcTraits.catalogue(_gd)
 				var tk: String = str(cat.kind.get(tid, ""))
-				if tk == "gained": NpcTraits.grant(_gd, npc_rec, tid, abs_season)
-				elif tk in ["path", "lifestyle", "health", "coping"]: NpcTraits.grant_v2(_gd, npc_rec, tid, abs_season)
-		"remove_trait": _remove_any_trait(npc_rec, str(fx.get("trait", "")))
+				if tk == "gained":
+					NpcTraits.grant(_gd, npc_rec, tid, abs_season)
+				elif tk in ["path", "lifestyle", "health", "coping"]:
+					NpcTraits.grant_v2(_gd, npc_rec, tid, abs_season)
+		"remove_trait":
+			_remove_any_trait(npc_rec, str(fx.get("trait", "")))
 		"sect_standing":
 			var sid_s: String = str(npc_rec.get("sect_id", ""))
-			if sid_s != "": SectMembers.new(_gd, _db).change_standing(sid_s, pid, float(fx.get("amount", 0.0)))
+			if sid_s != "":
+				SectMembers.new(_gd, _db).change_standing(sid_s, pid, float(fx.get("amount", 0.0)))
 		"schedule_followup":
 			var fu_ev: String = str(fx.get("event_id", ""))
-			if fu_ev == "": return
+			if fu_ev == "":
+				return
 			var tr_key: String = str(fx.get("target_root", "root"))
 			var fu_root: String = pid
-			if tr_key == "player": fu_root = player_id if player_id != "" else _find_player_id()
-			elif tr_key in ["other", "npc"]: fu_root = other_id
-			elif tr_key != "root" and tr_key != "": fu_root = tr_key
-			if fu_root == "": return
+			if tr_key == "player":
+				fu_root = player_id if player_id != "" else _find_player_id()
+			elif tr_key in ["other", "npc"]:
+				fu_root = other_id
+			elif tr_key != "root" and tr_key != "":
+				fu_root = tr_key
+			if fu_root == "":
+				return
 			var delay: int = _roll_delay(rng, fx.get("delay_seasons", [2, 4]))
 			var fu_scopes: Dictionary = Dictionary(fx.get("scopes", {})).duplicate(true)
 			if tr_key == "player" and not fu_scopes.has("other"):
-				fu_scopes["other"] = pid   # the NPC who triggered the follow-up for the player
+				fu_scopes["other"] = pid  # the NPC who triggered the follow-up for the player
 			var fu_rec := {
-				"event_id": fu_ev, "root_id": fu_root, "scheduled_at": abs_season, "due_season": abs_season + delay,
-				"wait_seasons": int(fx.get("wait_seasons", _gd.budgets().get("pacing", {}).get("default_wait_seasons", 4))),
-				"hook": str(fx.get("hook", "")), "hook_place_id": str(fx.get("hook_place_id", "")), "chain_id": "",
-				"followup_of": str(event.get("title", event.get("template_id", ""))), "scopes": fu_scopes,
+				"event_id": fu_ev,
+				"root_id": fu_root,
+				"scheduled_at": abs_season,
+				"due_season": abs_season + delay,
+				"wait_seasons":
+				int(fx.get("wait_seasons", _gd.budgets().get("pacing", {}).get("default_wait_seasons", 4))),
+				"hook": str(fx.get("hook", "")),
+				"hook_place_id": str(fx.get("hook_place_id", "")),
+				"chain_id": "",
+				"followup_of": str(event.get("title", event.get("template_id", ""))),
+				"scopes": fu_scopes,
 			}
 			var fid: String = _EventStore.add_followup(_db, fu_rec)
 			scheduled_followups.append(fid)
 		"npc_dao_awaken":
 			var sc_da: String = str(fx.get("scope", "other")).strip_edges()
-			if sc_da == "": sc_da = "other"
+			if sc_da == "":
+				sc_da = "other"
 			var target_pid_da: String = pid if sc_da == "root" else (other_id if sc_da in ["other", "npc"] else sc_da)
 			if target_pid_da == "" and str(fx.get("cast_key", "")) != "" and _db != null:
 				var by_ck_da: Dictionary = _EventConditions._person_by_cast_key(_db, str(fx.cast_key))
 				target_pid_da = str(by_ck_da.get("id", ""))
-			if target_pid_da == "" or _db == null: return
+			if target_pid_da == "" or _db == null:
+				return
 			var target_rec_da: Dictionary = npc_rec if target_pid_da == pid else _db.get_record("people", target_pid_da)
-			if target_rec_da.is_empty() or not bool(target_rec_da.get("alive", false)): return
+			if target_rec_da.is_empty() or not bool(target_rec_da.get("alive", false)):
+				return
 			var spy_da: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
 			var yr_da: int = abs_season / spy_da if abs_season > 0 else 0
 			var sn_da: int = abs_season % spy_da if abs_season > 0 else 0
@@ -1330,86 +1966,124 @@ func _apply_npc_effect(npc_rec: Dictionary, event: Dictionary, fx: Dictionary, r
 			if aw_da != "":
 				_db.put("people", target_rec_da)
 				_db.mark_hook_dirty(target_pid_da)
-				if _builds != null: _builds.refresh_power(target_pid_da)
-				else: BuildGenerator.erase_db_power_cache(_db, target_pid_da)
+				if _builds != null:
+					_builds.refresh_power(target_pid_da)
+				else:
+					BuildGenerator.erase_db_power_cache(_db, target_pid_da)
+
 
 func _first_catalog_entry_id(file_key: String, field_key: String) -> String:
 	var cfg: Dictionary = _gd.file(file_key) if _gd.registry.has_file(file_key) else {}
 	var coll: Variant = cfg.get(field_key, {})
-	if coll is Dictionary and not (coll as Dictionary).is_empty(): return str((coll as Dictionary).keys()[0])
-	if coll is Array and not (coll as Array).is_empty() and (coll as Array)[0] is Dictionary: return str(((coll as Array)[0] as Dictionary).get("id", ""))
+	if coll is Dictionary and not (coll as Dictionary).is_empty():
+		return str((coll as Dictionary).keys()[0])
+	if coll is Array and not (coll as Array).is_empty() and (coll as Array)[0] is Dictionary:
+		return str(((coll as Array)[0] as Dictionary).get("id", ""))
 	return ""
+
 
 static func _npc_scope_id(fx: Dictionary, pid: String, other_id: String) -> String:
 	var sc: String = str(fx.get("scope", "root"))
 	return pid if sc == "root" else (other_id if sc in ["other", "npc"] else ("world" if sc == "world" else sc))
 
+
 func _mark_co_duyen_if_granted(fx: Dictionary, line: String, rctx: Dictionary) -> void:
-	if line == "": return
+	if line == "":
+		return
 	var ftype: String = str(fx.get("type", ""))
 	var key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
-	if Array(_gd.budgets().get("co_duyen_effects", [])).has(key): rctx["co_duyen_granted"] = true
+	if Array(_gd.budgets().get("co_duyen_effects", [])).has(key):
+		rctx["co_duyen_granted"] = true
+
 
 func _money_holder(source: String, c: Character, event: Dictionary, fx: Dictionary, amt: int) -> String:
-	if amt < 0 and str(event.get("source", "")) == "template:loan_collection" and str(event.get("npc_id", "")) != "": return "npc:%s" % str(event.npc_id)
+	if amt < 0 and str(event.get("source", "")) == "template:loan_collection" and str(event.get("npc_id", "")) != "":
+		return "npc:%s" % str(event.npc_id)
 	var m_sect: String = MoneyLedger.market_sect_of(_db, str(c.location_id))
 	match source:
-		"stash": return "stash:%s" % m_sect
+		"stash":
+			return "stash:%s" % m_sect
 		"sect":
 			var sid: String = _resolve_sect_id(str(fx.get("sect", "")), c, event)
 			return "sect:%s" % sid
 		"victim", "other_purse":
 			var target: String = str(fx.get("npc", event.get("npc_id", "")))
 			return "npc:%s" % target
-		_: return "pool:%s" % m_sect
+		_:
+			return "pool:%s" % m_sect
+
 
 func _npc_money_counterparty(source: String, m_sect: String, npc_rec: Dictionary, other_id: String) -> String:
 	match source:
-		"stash": return "stash:%s" % m_sect
+		"stash":
+			return "stash:%s" % m_sect
 		"sect":
 			var sid: String = str(npc_rec.get("sect_id", ""))
 			return ("sect:%s" % sid) if sid != "" else ("pool:%s" % m_sect)
-		"victim", "other_purse": return ("npc:%s" % other_id) if other_id != "" else ("pool:%s" % m_sect)
-		_: return "pool:%s" % m_sect
+		"victim", "other_purse":
+			return ("npc:%s" % other_id) if other_id != "" else ("pool:%s" % m_sect)
+		_:
+			return "pool:%s" % m_sect
+
 
 func _resolve_scope_id(scope: String, c: Character, event: Dictionary) -> String:
 	match scope:
-		"root", "player", "": return c.id
-		"other", "npc": return str(event.get("npc_id", ""))
-		"place": return str(event.get("place_id", c.location_id))
-		"sect": return _resolve_sect_id("", c, event)
-		"story": return str(event.get("story_instance_id", event.get("story_id", "")))
-		"world": return "world"
+		"root", "player", "":
+			return c.id
+		"other", "npc":
+			return str(event.get("npc_id", ""))
+		"place":
+			return str(event.get("place_id", c.location_id))
+		"sect":
+			return _resolve_sect_id("", c, event)
+		"story":
+			return str(event.get("story_instance_id", event.get("story_id", "")))
+		"world":
+			return "world"
 	return scope
+
 
 func _resolve_sect_id(explicit: String, c: Character, event: Dictionary) -> String:
 	if explicit != "":
-		if _db.has_record("sects", explicit): return explicit
+		if _db.has_record("sects", explicit):
+			return explicit
 		for s in _db.all("sects"):
-			if str(s.get("key", "")) == explicit: return str(s.id)
-	if str(event.get("sect_id", "")) != "": return str(event.sect_id)
-	if c.sect_id != "": return c.sect_id
+			if str(s.get("key", "")) == explicit:
+				return str(s.id)
+	if str(event.get("sect_id", "")) != "":
+		return str(event.sect_id)
+	if c.sect_id != "":
+		return c.sect_id
 	var pl: Dictionary = _db.get_record("places", str(event.get("place_id", c.location_id)))
 	return str(pl.get("sect_id", pl.get("holder", "")))
 
+
 func _var_bounds(scope: String, vname: String, event: Dictionary, fx: Dictionary) -> Array:
-	if fx.has("min") or fx.has("max"): return [int(fx.get("min", -2147483648)), int(fx.get("max", 2147483647))]
+	if fx.has("min") or fx.has("max"):
+		return [int(fx.get("min", -2147483648)), int(fx.get("max", 2147483647))]
 	if scope == "story":
 		var sid: String = str(event.get("story_id", ""))
 		if sid != "":
 			for st in Array(_gd.file("events_stories").get("stories", [])):
 				if st is Dictionary and str((st as Dictionary).get("id", "")) == sid:
-					var vdef: Dictionary = Dictionary(Dictionary((st as Dictionary).get("variables", {})).get(vname, {}))
-					if not vdef.is_empty(): return [int(vdef.get("min", -2147483648)), int(vdef.get("max", 2147483647))]
+					var vdef: Dictionary = Dictionary(
+						Dictionary((st as Dictionary).get("variables", {})).get(vname, {})
+					)
+					if not vdef.is_empty():
+						return [int(vdef.get("min", -2147483648)), int(vdef.get("max", 2147483647))]
 	return [-2147483648, 2147483647]
+
 
 func _roll_delay(rng: RandomNumberGenerator, raw_delay: Variant) -> int:
 	if raw_delay is Array:
 		var arr: Array = raw_delay as Array
-		if arr.size() >= 2: return rng.randi_range(int(arr[0]), int(arr[1]))
-		if arr.size() == 1: return int(arr[0])
+		if arr.size() >= 2:
+			return rng.randi_range(int(arr[0]), int(arr[1]))
+		if arr.size() == 1:
+			return int(arr[0])
 		return 1
 	return maxi(0, int(raw_delay))
+
 
 func _remove_any_trait(prec: Dictionary, tid: String) -> bool:
 	var cat: Dictionary = NpcTraits.catalogue(_gd)
@@ -1421,36 +2095,49 @@ func _remove_any_trait(prec: Dictionary, tid: String) -> bool:
 		nt["gained"] = g.filter(func(e): return (str(e.get("id", "")) if e is Dictionary else str(e)) != tid)
 		prec["npc_traits"] = nt
 		return Array(nt.gained).size() < before
-	if tk in ["path", "lifestyle", "health", "coping"]: return NpcTraits.remove_v2(_gd, prec, tid)
+	if tk in ["path", "lifestyle", "health", "coping"]:
+		return NpcTraits.remove_v2(_gd, prec, tid)
 	return false
+
 
 func _apply_trait_trigger(prec: Dictionary, trigger_id: String, now_season: int) -> String:
 	var cat: Dictionary = NpcTraits.catalogue(_gd)
 	var f: Dictionary = cat.file
 	for k in ["gained", "coping"]:
 		for t in Array(f.get(k, [])):
-			if not (t is Dictionary): continue
+			if not (t is Dictionary):
+				continue
 			var td: Dictionary = t as Dictionary
 			var tr_raw: Variant = td.get("trigger", td.get("triggers", ""))
 			var hit: bool = false
-			if tr_raw is Array: hit = (tr_raw as Array).has(trigger_id)
-			else: hit = str(tr_raw) == trigger_id
+			if tr_raw is Array:
+				hit = (tr_raw as Array).has(trigger_id)
+			else:
+				hit = str(tr_raw) == trigger_id
 			if hit:
 				var tid: String = str(td.id)
-				if k == "gained": NpcTraits.grant(_gd, prec, tid, now_season)
-				else: NpcTraits.grant_v2(_gd, prec, tid, now_season)
+				if k == "gained":
+					NpcTraits.grant(_gd, prec, tid, now_season)
+				else:
+					NpcTraits.grant_v2(_gd, prec, tid, now_season)
 				return tid
 	return ""
 
-func _direct_start_story(story_id: String, c: Character, sheet: StatSheet, scopes: Dictionary, year: int, season: int, warnings: Array) -> Dictionary:
+
+func _direct_start_story(
+	story_id: String, c: Character, sheet: StatSheet, scopes: Dictionary, year: int, season: int, warnings: Array
+) -> Dictionary:
 	var st_def: Dictionary = {}
 	for st in Array(_gd.file("events_stories").get("stories", [])):
 		if st is Dictionary and str((st as Dictionary).get("id", "")) == story_id:
 			st_def = st as Dictionary
 			break
-	if st_def.is_empty(): return {"ok": false, "reason": "unknown_story", "warning": "unknown story '%s'" % story_id}
+	if st_def.is_empty():
+		return {"ok": false, "reason": "unknown_story", "warning": "unknown story '%s'" % story_id}
 	if bool(st_def.get("once_per_world", false)) and _EventStore.has_world_story_started(_db, story_id):
-		return {"ok": false, "reason": "once_per_world", "warning": "story '%s' already started in this world" % story_id}
+		return {
+			"ok": false, "reason": "once_per_world", "warning": "story '%s' already started in this world" % story_id
+		}
 	var max_st: int = int(_gd.budgets().get("pacing", {}).get("stories_active_max_player", 3))
 	var active: Array = _EventStore.active_stories(_db, c.id, false)
 	if active.size() >= max_st:
@@ -1480,28 +2167,43 @@ func _direct_start_story(story_id: String, c: Character, sheet: StatSheet, scope
 		var vd: Dictionary = Dictionary(st_def.variables[vk])
 		init_vars[str(vk)] = int(vd.get("init", 0))
 	var rec := {
-		"story_id": story_id, "name": str(st_def.get("name", story_id)), "root_id": c.id, "status": "active", "is_quest": false,
-		"priority": bool(st_def.get("priority", false)), "stage": first_stage, "stage_fired": "", "started_season": abs_s,
-		"timeout_seasons": int(st_def.get("timeout_seasons", 24)), "chain_id": ch_id, "scopes": scopes.duplicate(true),
+		"story_id": story_id,
+		"name": str(st_def.get("name", story_id)),
+		"root_id": c.id,
+		"status": "active",
+		"is_quest": false,
+		"priority": bool(st_def.get("priority", false)),
+		"stage": first_stage,
+		"stage_fired": "",
+		"started_season": abs_s,
+		"timeout_seasons": int(st_def.get("timeout_seasons", 24)),
+		"chain_id": ch_id,
+		"scopes": scopes.duplicate(true),
 		"variables": init_vars,
 	}
 	var inst_id: String = _EventStore.add_story(_db, rec)
 	for vk in init_vars:
 		var vd: Dictionary = Dictionary(st_def.variables[vk])
-		_EventStore.set_var(_db, inst_id, str(vk), int(init_vars[vk]), int(vd.get("min", -2147483648)), int(vd.get("max", 2147483647)))
+		_EventStore.set_var(
+			_db, inst_id, str(vk), int(init_vars[vk]), int(vd.get("min", -2147483648)), int(vd.get("max", 2147483647))
+		)
 	return {"ok": true, "story": rec}
+
 
 func _direct_advance_story(story_instance_id: String, next_stage: String) -> Dictionary:
 	var rec: Dictionary = _EventStore.get_story(_db, story_instance_id)
-	if rec.is_empty() or str(rec.get("status", "")) != "active": return {"ok": false}
+	if rec.is_empty() or str(rec.get("status", "")) != "active":
+		return {"ok": false}
 	rec["stage"] = next_stage
 	rec["stage_fired"] = ""
 	_EventStore.put_story(_db, rec)
 	return {"ok": true, "story": rec}
 
+
 func _direct_end_story(story_instance_id: String, status: String, year: int, season: int) -> Dictionary:
 	var rec: Dictionary = _EventStore.get_story(_db, story_instance_id)
-	if rec.is_empty(): return {"ok": false}
+	if rec.is_empty():
+		return {"ok": false}
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4))
 	rec["status"] = status
 	rec["ended_season"] = year * spy + season
@@ -1514,69 +2216,116 @@ func _direct_end_story(story_instance_id: String, status: String, year: int, sea
 	var lk: String = "log_done" if status == "done" else ("log_timeout" if status == "timed_out" else "log_failed")
 	var raw_log: String = str(st_def.get(lk, "Câu chuyện '%s' kết thúc (%s)." % [str(rec.get("name", "")), status]))
 	var root_rec: Dictionary = _db.get_record("people", str(rec.get("root_id", "")))
-	var rendered: String = _EventConditions.render_text(raw_log, {"player": str(root_rec.get("name", "")), "root": str(root_rec.get("name", "")), "story_name": str(rec.get("name", ""))})
+	var rendered: String = _EventConditions.render_text(
+		raw_log,
+		{
+			"player": str(root_rec.get("name", "")),
+			"root": str(root_rec.get("name", "")),
+			"story_name": str(rec.get("name", ""))
+		}
+	)
 	var story_params := {
-		"actor_id": str(rec.get("root_id", "")), "actor_name": str(root_rec.get("name", "")), "story_id": str(rec.get("story_id", "")),
-		"story_name": str(rec.get("name", "")), "status": status, "year": year, "season": season,
+		"actor_id": str(rec.get("root_id", "")),
+		"actor_name": str(root_rec.get("name", "")),
+		"story_id": str(rec.get("story_id", "")),
+		"story_name": str(rec.get("name", "")),
+		"status": status,
+		"year": year,
+		"season": season,
 	}
-	var log_id: String = _db.log_event(year, season, "story_end", rendered, [str(rec.get("root_id", ""))], [], [], {
-		"story_id": str(rec.get("story_id", "")), "story_instance_id": story_instance_id, "status": status, "text_key": "history.story_end",
-		"text_params": story_params,
-	})
+	var log_id: String = (
+		_db
+		. log_event(
+			year,
+			season,
+			"story_end",
+			rendered,
+			[str(rec.get("root_id", ""))],
+			[],
+			[],
+			{
+				"story_id": str(rec.get("story_id", "")),
+				"story_instance_id": story_instance_id,
+				"status": status,
+				"text_key": "history.story_end",
+				"text_params": story_params,
+			}
+		)
+	)
 	_attach_chronicle_meta(log_id, "history.story_end", story_params)
 	return {"ok": true, "story": rec, "event_id": log_id}
 
+
 func _attach_chronicle_meta(event_id: String, text_key: String, text_params: Dictionary) -> void:
-	if _db == null or event_id.is_empty(): return
+	if _db == null or event_id.is_empty():
+		return
 	var ev_rec: Dictionary = _db.get_record("events", event_id)
 	if not ev_rec.is_empty():
 		ev_rec["text_key"] = text_key
 		ev_rec["text_params"] = text_params.duplicate(true)
+
 
 func _player_knows_any(person_ids: Array, player_id: String, met_set_opt: Variant = null) -> bool:
 	if met_set_opt is Dictionary:
 		var mset: Dictionary = met_set_opt as Dictionary
 		for id_v in person_ids:
 			var s: String = str(id_v)
-			if s == "" or s == player_id: continue
-			if mset.has(s): return true
+			if s == "" or s == player_id:
+				continue
+			if mset.has(s):
+				return true
 			var rec: Dictionary = _db.get_record("people", s)
-			if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0: return true
+			if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0:
+				return true
 		return false
 	var pid: String = player_id if player_id != "" else _find_player_id()
 	var pl_rec: Dictionary = _db.get_record("people", pid) if pid != "" else {}
 	var met_list: Array = Array(pl_rec.get("met_list", []))
 	for id_v in person_ids:
 		var s: String = str(id_v)
-		if s == "" or s == pid: continue
-		if met_list.has(s): return true
+		if s == "" or s == pid:
+			continue
+		if met_list.has(s):
+			return true
 		var rec: Dictionary = _db.get_record("people", s)
-		if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0: return true
+		if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0:
+			return true
 	return false
 
+
 func _find_player_id() -> String:
-	if _db == null: return ""
+	if _db == null:
+		return ""
 	for p in _db.living():
-		if bool(p.get("is_player", false)): return str(p.id)
+		if bool(p.get("is_player", false)):
+			return str(p.id)
 	return ""
+
 
 static func _parse_situation(name: String) -> int:
 	match name.strip_edges().to_lower():
-		"ambush": return FightRequest.Situation.AMBUSH
-		"blind": return FightRequest.Situation.BLIND
+		"ambush":
+			return FightRequest.Situation.AMBUSH
+		"blind":
+			return FightRequest.Situation.BLIND
 	return FightRequest.Situation.FORESEEN
 
+
 func _has_mercy_choice(event: Dictionary) -> bool:
-	if bool(event.get("mercy_choice", false)): return true
+	if bool(event.get("mercy_choice", false)):
+		return true
 	var src: String = str(event.get("source", ""))
 	if src.begins_with("template:") and _gd != null:
 		var tid: String = src.trim_prefix("template:")
 		for t in _gd.event_templates().get("templates", []):
-			if t is Dictionary and str((t as Dictionary).get("id", "")) == tid: return bool((t as Dictionary).get("mercy_choice", false))
+			if t is Dictionary and str((t as Dictionary).get("id", "")) == tid:
+				return bool((t as Dictionary).get("mercy_choice", false))
 	return false
 
+
 func _treasure_accepts_opts() -> bool:
-	if _treasure_opts_checked: return _treasure_has_opts
+	if _treasure_opts_checked:
+		return _treasure_has_opts
 	_treasure_opts_checked = true
 	if _items != null:
 		for m in _items.get_method_list():
@@ -1585,15 +2334,20 @@ func _treasure_accepts_opts() -> bool:
 				break
 	return _treasure_has_opts
 
+
 func _make_treasure_item(treasure_id: String, opts: Dictionary) -> Dictionary:
-	if opts.is_empty(): return _items.treasure(treasure_id)
+	if opts.is_empty():
+		return _items.treasure(treasure_id)
 	if _treasure_accepts_opts():
 		var item_v: Variant = _items.call("treasure", treasure_id, opts)
-		if item_v is Dictionary: return item_v as Dictionary
+		if item_v is Dictionary:
+			return item_v as Dictionary
 	var fallback: Dictionary = _items.treasure(treasure_id)
 	for k in opts:
-		if not fallback.has(k): fallback[k] = opts[k]
+		if not fallback.has(k):
+			fallback[k] = opts[k]
 	return fallback
+
 
 func _give(c: Character, item: Dictionary, items: Array) -> String:
 	item["owner_id"] = c.id
@@ -1601,9 +2355,12 @@ func _give(c: Character, item: Dictionary, items: Array) -> String:
 	items.append(iid)
 	return "gained %s [%s]" % [_items.describe(item), iid]
 
+
 func _game_seed() -> String:
 	if rating_clock.is_valid():
 		var clock: Array = rating_clock.call()
-		if not clock.is_empty(): return str(clock[0])
-	if _db != null and _db.has_record("world", "w_meta"): return str(_db.get_record("world", "w_meta").get("seed", ""))
+		if not clock.is_empty():
+			return str(clock[0])
+	if _db != null and _db.has_record("world", "w_meta"):
+		return str(_db.get_record("world", "w_meta").get("seed", ""))
 	return "0"

@@ -6,19 +6,85 @@ extends RefCounted
 const DTYPES := ["phys", "elem", "fire", "cold", "lightning", "force", "chaos", "soul", "light"]
 const ELEMENTS := ["", "fire", "water", "earth", "metal", "wood", "ice", "thunder", "wind", "light", "dark"]
 ## ELEMENTS as a set, for membership tests in hot paths (the same members).
-const ELEMENT_SET := {"": true, "fire": true, "water": true, "earth": true, "metal": true, "wood": true, "ice": true, "thunder": true, "wind": true, "light": true, "dark": true}
+const ELEMENT_SET := {
+	"": true,
+	"fire": true,
+	"water": true,
+	"earth": true,
+	"metal": true,
+	"wood": true,
+	"ice": true,
+	"thunder": true,
+	"wind": true,
+	"light": true,
+	"dark": true
+}
 ## The K keys this engine slice reads; a missing one stops the load.
 const REQUIRED_K := [
-	"fatigue_start", "fatigue_units", "fatigue_pow", "time_limit", "realm_def", "fatigue_by_realm", "health_mult",
-	"regen_base", "regen_k", "cost_scale", "drain_scale", "cooldown_min", "basic_cooldown", "pulse", "bypass_cap",
-	"pierce_cap", "health_units", "qi_units", "cost_red_cap", "reserve_cap", "pay_keep_health", "min_hit",
-	"avoid_budget", "crit_cap", "evade_cap", "recharge_delay", "shield_recharge",
-	"min_batch", "curse_slots", "curse_duration_max", "slowed_time_pct", "soul_beta", "rho_min", "soul_cap",
-	"soul_lockout", "curse_heal_taken_max", "status_chance_min", "status_chance_max", "purity_stack_power",
-	"water_ice_share", "cleanse_min_stacks", "trig_cap", "trig_depth", "trig_budget", "trig_floor_u", "layer_caps",
-	"l1_soft", "delay_window", "delay_falloff", "summon_c", "summon_for", "injury_every", "refuse_down_health",
-	"escape_channel", "escape_realm_step", "escape_lock_penalty", "escape_min", "escape_max",
-	"fight_hour", "lost_last_keep", "composed_after", "pressing_after", "act_window", "broken_threshold",
+	"fatigue_start",
+	"fatigue_units",
+	"fatigue_pow",
+	"time_limit",
+	"realm_def",
+	"fatigue_by_realm",
+	"health_mult",
+	"regen_base",
+	"regen_k",
+	"cost_scale",
+	"drain_scale",
+	"cooldown_min",
+	"basic_cooldown",
+	"pulse",
+	"bypass_cap",
+	"pierce_cap",
+	"health_units",
+	"qi_units",
+	"cost_red_cap",
+	"reserve_cap",
+	"pay_keep_health",
+	"min_hit",
+	"avoid_budget",
+	"crit_cap",
+	"evade_cap",
+	"recharge_delay",
+	"shield_recharge",
+	"min_batch",
+	"curse_slots",
+	"curse_duration_max",
+	"slowed_time_pct",
+	"soul_beta",
+	"rho_min",
+	"soul_cap",
+	"soul_lockout",
+	"curse_heal_taken_max",
+	"status_chance_min",
+	"status_chance_max",
+	"purity_stack_power",
+	"water_ice_share",
+	"cleanse_min_stacks",
+	"trig_cap",
+	"trig_depth",
+	"trig_budget",
+	"trig_floor_u",
+	"layer_caps",
+	"l1_soft",
+	"delay_window",
+	"delay_falloff",
+	"summon_c",
+	"summon_for",
+	"injury_every",
+	"refuse_down_health",
+	"escape_channel",
+	"escape_realm_step",
+	"escape_lock_penalty",
+	"escape_min",
+	"escape_max",
+	"fight_hour",
+	"lost_last_keep",
+	"composed_after",
+	"pressing_after",
+	"act_window",
+	"broken_threshold",
 ]
 
 var fatigue_start: float
@@ -160,23 +226,28 @@ static var _cache_mutex: Mutex = Mutex.new()
 static var _cache: Dictionary = {}
 const _MAX_CACHE_ENTRIES: int = 64
 
+
 ## Clears cached [CombatConstants] entries (primarily for test isolation).
 static func clear_cache() -> void:
 	_cache_mutex.lock()
 	_cache.clear()
 	_cache_mutex.unlock()
 
+
 ## Seconds to whole milliseconds, exactly as the sim's [code]ms()[/code]: floor(sec x 1000 + 0.5).
 static func ms(sec: float) -> int:
 	return floori(sec * 1000.0 + 0.5)
+
 
 ## Number of cultivation realms configured in [member u].
 func n_realms() -> int:
 	return u.size()
 
+
 ## Maximum zero-based realm index, or -1 when [member u] is empty.
 func max_realm() -> int:
 	return u.size() - 1
+
 
 ## The constants from the game's loaded data (Config owns every data read; ADR-0012, architecture.md Data Flow 4).
 static func from_game_data(gd: GameData) -> CombatConstants:
@@ -204,35 +275,45 @@ static func from_game_data(gd: GameData) -> CombatConstants:
 		if gd.registry != null and gd.registry.has_file("cultivation_realms"):
 			var rl := PackedFloat64Array()
 			for r_rec in gd.realms():
-				if r_rec is Dictionary: rl.append(float((r_rec as Dictionary).get("lifespan", 0.0)))
+				if r_rec is Dictionary:
+					rl.append(float((r_rec as Dictionary).get("lifespan", 0.0)))
 			built.realm_lifespan = rl
 		_cache_mutex.lock()
 		if _cache.size() >= _MAX_CACHE_ENTRIES:
 			var dead_ids: Array = []
 			for cid in _cache:
-				if not is_instance_id_valid(int(cid)): dead_ids.append(cid)
-			for cid in dead_ids: _cache.erase(cid)
-			if _cache.size() >= _MAX_CACHE_ENTRIES: _cache.clear()
+				if not is_instance_id_valid(int(cid)):
+					dead_ids.append(cid)
+			for cid in dead_ids:
+				_cache.erase(cid)
+			if _cache.size() >= _MAX_CACHE_ENTRIES:
+				_cache.clear()
 		_cache[gid] = {"src": d, "val": built}
 		_cache_mutex.unlock()
 	return built
+
 
 ## Builds the constants from the parsed file. Check [member errors] before use.
 static func from_dict(d: Dictionary) -> CombatConstants:
 	var k := CombatConstants.new()
 	var kd: Dictionary = d.get("K", {})
 	for key in REQUIRED_K:
-		if not kd.has(key): k.errors.append("combat_engine.json: K.%s is missing" % key)
+		if not kd.has(key):
+			k.errors.append("combat_engine.json: K.%s is missing" % key)
 	for key in ["BUFF", "DEBUFF", "STATUS", "TICK_TYPE"]:
-		if not (d.get(key) is Dictionary): k.errors.append("combat_engine.json: %s is missing" % key)
+		if not (d.get(key) is Dictionary):
+			k.errors.append("combat_engine.json: %s is missing" % key)
 	var u_raw: Variant = d.get("U", null)
-	if not (u_raw is Array) or (u_raw as Array).is_empty(): k.errors.append("combat_engine.json: U must list at least 1 realm")
+	if not (u_raw is Array) or (u_raw as Array).is_empty():
+		k.errors.append("combat_engine.json: U must list at least 1 realm")
 	else:
 		var nr: int = (u_raw as Array).size()
 		for key in ["SUPP", "BLOCK_UNIT"]:
 			var arr_v: Variant = d.get(key, null)
-			if not (arr_v is Array) or (arr_v as Array).size() != nr: k.errors.append("combat_engine.json: %s must match U realm count (%d)" % [key, nr])
-	if not k.errors.is_empty(): return k
+			if not (arr_v is Array) or (arr_v as Array).size() != nr:
+				k.errors.append("combat_engine.json: %s must match U realm count (%d)" % [key, nr])
+	if not k.errors.is_empty():
+		return k
 	k.fatigue_start = float(kd.get("fatigue_start", 0.0))
 	k.fatigue_units = float(kd.get("fatigue_units", 0.0))
 	k.fatigue_pow = float(kd.get("fatigue_pow", 0.0))
@@ -304,7 +385,8 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.prep_choices = d.get("PREP_CHOICES", {}) if d.get("PREP_CHOICES") is Dictionary else {}
 	if kd.get("carried_ground_shares") is Array and (kd.get("carried_ground_shares") as Array).size() == 3:
 		k.carried_ground_shares = PackedFloat64Array(kd.get("carried_ground_shares"))
-	if kd.get("body_as_l3_pts") is Array and not (kd.get("body_as_l3_pts") as Array).is_empty(): k.body_as_l3_pts = PackedFloat64Array(kd.get("body_as_l3_pts"))
+	if kd.get("body_as_l3_pts") is Array and not (kd.get("body_as_l3_pts") as Array).is_empty():
+		k.body_as_l3_pts = PackedFloat64Array(kd.get("body_as_l3_pts"))
 	k.soul_beta = float(kd.get("soul_beta", 0.0))
 	k.rho_min = float(kd.get("rho_min", 0.0))
 	k.soul_cap = float(kd.get("soul_cap", 0.0))
@@ -317,7 +399,16 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.debuff = d.get("DEBUFF", {}) as Dictionary
 	k.status = d.get("STATUS", {}) as Dictionary
 	k.tick_type = d.get("TICK_TYPE", {}) as Dictionary
-	for sid in ["sundered", "exposed", "leaking_ward", "heavy_breath", "stagnation", "withering", "slackened_soul", "slowed_time"]:
+	for sid in [
+		"sundered",
+		"exposed",
+		"leaking_ward",
+		"heavy_breath",
+		"stagnation",
+		"withering",
+		"slackened_soul",
+		"slowed_time"
+	]:
 		if not k.status.has(sid) or not (k.status.get(sid) is Dictionary):
 			k.errors.append("combat_engine.json: STATUS.%s is missing" % sid)
 			return k
@@ -338,5 +429,6 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.cooldown_min_ms = ms(k.cooldown_min)
 	k.recharge_delay_ms = ms(k.recharge_delay)
 	k.soul_lockout_ms = ms(k.soul_lockout)
-	if k.realm_def.size() != k.u.size(): k.errors.append("combat_engine.json: K.realm_def must match U realm count (%d)" % k.u.size())
+	if k.realm_def.size() != k.u.size():
+		k.errors.append("combat_engine.json: K.realm_def must match U realm count (%d)" % k.u.size())
 	return k

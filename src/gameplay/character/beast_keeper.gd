@@ -15,64 +15,80 @@ static var _cache_mutex: Mutex = Mutex.new()
 var _gd: GameData
 var _db: WorldDB
 
+
 func _init(gd: GameData, db: WorldDB) -> void:
 	_gd = gd
 	_db = db
+
 
 ## Resolves the character's effective active Spirit Beast Pen & Insect Garden (Linh Thú Viên) level at home
 static func pen_eff_here(gd: GameData, db: WorldDB, c: Character) -> int:
 	return CompanionRules.pen_eff_here(gd, db, c)
 
+
 ## True iff the character has an active (non-dormant, non-left, level >= 1, valid `home_rec`) Spirit Beast Pen
 static func has_active_pen(gd: GameData, db: WorldDB, c: Character) -> bool:
 	return CompanionRules.has_active_pen(gd, db, c)
+
 
 ## Persistent `+1` Insect Colony slot bonus granted anywhere on the map while [method has_active_pen] is true.
 static func colony_slots_pen_bonus(gd: GameData, db: WorldDB, c: Character) -> int:
 	return CompanionRules.colony_slots_pen_bonus(gd, db, c)
 
+
 ## True iff dormant Spirit Insect colonies are protected from post-grace (`> 8` seasons) dormancy decay
 static func dormancy_decay_protected(gd: GameData, db: WorldDB, c: Character) -> bool:
 	return CompanionRules.dormancy_decay_protected(gd, db, c)
+
 
 ## Returns the frozen `creatures_linh_thu.json` v2 dictionary (never mutate in place).
 func config() -> Dictionary:
 	return _gd.file("creatures_linh_thu")
 
+
 ## True iff [param c] holds any trait opening `"craft:beasts"` (`beast_tamer`, `beast_bonded`, `wild_raised`).
 static func character_has_craft_beasts(gd: GameData, c: Character) -> bool:
 	return CompanionRules.character_has_craft_beasts(gd, c)
+
 
 ## Instance helper forwarding to [method character_has_craft_beasts].
 func has_craft_beasts(c: Character) -> bool:
 	return CompanionRules.character_has_craft_beasts(_gd, c)
 
+
 ## True iff [param c] has the Đạo Đồ Wood keystone **Spirit Garden** (*Linh Viên*) active
 static func has_spirit_garden(c: Character, gd: GameData, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
 	return CompanionRules.has_spirit_garden(c, gd, sheet, tree)
 
+
 static func _spirit_garden_node_ids(gd: GameData) -> Array:
 	return CompanionRules.spirit_garden_node_ids(gd)
+
 
 ## Returns a mutable copy of the beast's tags, reading canonical `"tags"` and falling back to legacy `"beast_tags"`.
 static func beast_tags(rec: Dictionary) -> Array:
 	return CompanionRules.beast_tags(rec)
 
+
 ## Infers the canonical `family_id` from [param tags] in `creatures_linh_thu.json` `family_inference_order`.
 static func infer_family(cfg: Dictionary, tags: Array) -> String:
 	return CompanionRules.infer_family(cfg, tags)
+
 
 ## Resolves the canonical `family_id` of beast record [param rec], falling back to tag inference.
 static func beast_family_id(gd: GameData, rec: Dictionary) -> String:
 	return CompanionRules.beast_family_id(gd, rec)
 
+
 ## Resolves the beast's primary element per Rule 6 (`combat.strikes` -> highest root purity -> family default).
 static func beast_primary_element(gd: GameData, rec: Dictionary) -> String:
 	return CompanionRules.beast_primary_element(gd, rec)
 
+
 ## Owner's matching-element purity `Elem_match` for [param primary_el] (Rule 3, F2).
 static func elem_match_purity(gd: GameData, c: Character, primary_el: String) -> float:
 	return CompanionRules.elem_match_purity(gd, c, primary_el)
+
 
 ## Returns the set (`{element_id: true}`) of legal matching structural material/herb elements for advancing [param rec]
 static func allowed_advance_elements(gd: GameData, rec: Dictionary) -> Dictionary:
@@ -81,33 +97,44 @@ static func allowed_advance_elements(gd: GameData, rec: Dictionary) -> Dictionar
 	var vconst: Dictionary = gd.file("creatures_linh_thu").get("variant_constituents", {}) if gd != null else {}
 	if primary_el != "":
 		if vconst.has(primary_el):
-			for cel in Array(vconst[primary_el]): out[str(cel)] = true
-		else: out[primary_el] = true
+			for cel in Array(vconst[primary_el]):
+				out[str(cel)] = true
+		else:
+			out[primary_el] = true
 	for root_key in ["root", "linh_can"]:
 		var rdict: Variant = rec.get(root_key, null)
 		if rdict is Dictionary:
 			var els: Variant = (rdict as Dictionary).get("elements", null)
 			if els is Dictionary:
 				for k in (els as Dictionary).keys():
-					if float((els as Dictionary)[k]) > 0.0: out[str(k)] = true
+					if float((els as Dictionary)[k]) > 0.0:
+						out[str(k)] = true
 	return out
+
 
 ## Minimum loyalty required for [param rec] to deploy in combat or grant mount travel speed
 static func loyalty_min_for(gd: GameData, owner_realm: int, rec: Dictionary) -> int:
 	return CompanionRules.loyalty_min_for(gd, owner_realm, rec)
 
+
 ## Grants `"mount"` strictly once to a hatched juvenile beast when it reaches its family's
 static func sync_mount_maturation(gd: GameData, rec: Dictionary, force_hatched: bool = false) -> bool:
-	if gd == null or rec.is_empty(): return false
-	if not force_hatched and not bool(rec.get("hatched", false)): return false
+	if gd == null or rec.is_empty():
+		return false
+	if not force_hatched and not bool(rec.get("hatched", false)):
+		return false
 	var tags: Array = beast_tags(rec)
-	if tags.has("mount"): return false
+	if tags.has("mount"):
+		return false
 	var fid: String = beast_family_id(gd, rec)
-	if fid == "": return false
+	if fid == "":
+		return false
 	var fdef: Dictionary = gd.file("creatures_linh_thu").get("beast_families", {}).get(fid, {})
-	if not bool(fdef.get("mount_eligible", false)): return false
+	if not bool(fdef.get("mount_eligible", false)):
+		return false
 	var unlock: Variant = fdef.get("mount_unlock", null)
-	if not (unlock is Dictionary): return false
+	if not (unlock is Dictionary):
+		return false
 	var ud: Dictionary = unlock as Dictionary
 	var min_r: int = int(ud.get("min_realm", 0))
 	var min_s: int = int(ud.get("min_stage", 0))
@@ -116,6 +143,7 @@ static func sync_mount_maturation(gd: GameData, rec: Dictionary, force_hatched: 
 		rec["tags"] = tags
 		return true
 	return false
+
 
 ## Adds [param tu_vi_gain] to beast [param rec], promotes normalized stages (`0..max_stage`),
 static func apply_beast_tu_vi(gd: GameData, rec: Dictionary, tu_vi_gain: float) -> Dictionary:
@@ -133,9 +161,16 @@ static func apply_beast_tu_vi(gd: GameData, rec: Dictionary, tu_vi_gain: float) 
 		tv = 0.0
 	rec["stage"] = curr_stage
 	rec["tu_vi"] = tv
-	if curr_stage != prev_stage: rec["level"] = Ladder.stage_first_level(gd, int(rec.get("realm_index", 0)), curr_stage)
+	if curr_stage != prev_stage:
+		rec["level"] = Ladder.stage_first_level(gd, int(rec.get("realm_index", 0)), curr_stage)
 	var unlocked: bool = sync_mount_maturation(gd, rec)
-	return {"prev_stage": prev_stage, "curr_stage": curr_stage, "promoted": curr_stage > prev_stage, "mount_unlocked": unlocked}
+	return {
+		"prev_stage": prev_stage,
+		"curr_stage": curr_stage,
+		"promoted": curr_stage > prev_stage,
+		"mount_unlocked": unlocked
+	}
+
 
 ## Itemized [Breakdown] of [param c]'s Spirit Beast Slot capacity (`beast_slots_total`, F1).
 func capacity_breakdown(c: Character, sheet: StatSheet, tree: DaoDoTree = null) -> Breakdown:
@@ -148,34 +183,43 @@ func capacity_breakdown(c: Character, sheet: StatSheet, tree: DaoDoTree = null) 
 	var cap16_bonus: int = gd_extra_beasts(c)
 	var b := Breakdown.new("Spirit Beast slots")
 	b.base("Base", float(base_slots))
-	if th_bonus > 0: b.add("Thần hồn %d" % int(eff_th), float(th_bonus))
-	if mod_slots > 0: b.add("beast_slots", float(mod_slots))
+	if th_bonus > 0:
+		b.add("Thần hồn %d" % int(eff_th), float(th_bonus))
+	if mod_slots > 0:
+		b.add("beast_slots", float(mod_slots))
 	if cap16_bonus > 0:
 		var cap16_name: String = str(_gd.capability(16).get("name", "Vạn Thú Đồng Tâm"))
 		b.add(cap16_name, float(cap16_bonus))
-	if has_spirit_garden(c, _gd, sheet, tree): b.clamp_to(-INF, 1.0, "Spirit Garden (Linh Viên)", "ceil")
+	if has_spirit_garden(c, _gd, sheet, tree):
+		b.clamp_to(-INF, 1.0, "Spirit Garden (Linh Viên)", "ceil")
 	b.clamp_to(1.0, INF, "minimum")
 	return b
+
 
 ## Structural Spirit Beast slot ceiling `beast_slots_total` for [param c] (F1, AC-SB-01, AC-SB-18).
 func beast_slots_total(c: Character, sheet: StatSheet, tree: DaoDoTree = null) -> int:
 	return int(capacity_breakdown(c, sheet, tree).total)
 
+
 ## Compatibility alias for [method beast_slots_total].
 func capacity(c: Character, sheet: StatSheet, tree: DaoDoTree = null) -> int:
 	return beast_slots_total(c, sheet, tree)
+
 
 ## Static helper computing [param c]'s asymptotic feed discount `feed_cut` (F4) without instantiating a keeper.
 static func character_feed_cut(gd: GameData, db: WorldDB, c: Character) -> float:
 	return CompanionRules.character_feed_cut(gd, db, c)
 
+
 ## Uncapped raw feed-discount share `feed_cut_raw` (F4).
 func feed_cut_raw(c: Character) -> float:
 	return CompanionRules.character_feed_cut_raw(_gd, _db, c)
 
+
 ## Asymptotic feed discount `feed_cut = asym * raw / (raw + half)` strictly in `[0.0, feed_cut_asym)` (F4).
 func feed_cut(c: Character) -> float:
 	return CompanionRules.character_feed_cut(_gd, _db, c)
+
 
 ## Seasonal spirit-stone feed cost `beast_feed_season` for one beast record (F4).
 func beast_feed_season(c: Character, beast_rec: Dictionary) -> int:
@@ -186,12 +230,16 @@ func beast_feed_season(c: Character, beast_rec: Dictionary) -> int:
 	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0)) if r_b > c.realm_index else 1.0
 	var cut: float = feed_cut(c)
 	var raw: float = base_lt * cross_mult * (1.0 - cut)
-	if r_b <= 1: return maxi(1, int(floor(raw + 0.5)))
+	if r_b <= 1:
+		return maxi(1, int(floor(raw + 0.5)))
 	return maxi(1, int(ceil(raw - 1e-9)))
+
 
 ## Itemized [Breakdown] of seasonal feeding cost `beast_feed_season` for [param beast_id_or_rec] (F4).
 func feed_cost_breakdown(c: Character, beast_id_or_rec: Variant) -> Breakdown:
-	var rec: Dictionary = beast_id_or_rec if beast_id_or_rec is Dictionary else _db.peek_record("people", str(beast_id_or_rec))
+	var rec: Dictionary = (
+		beast_id_or_rec if beast_id_or_rec is Dictionary else _db.peek_record("people", str(beast_id_or_rec))
+	)
 	var cfg: Dictionary = config()
 	var by_season: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
 	var r_b: int = clampi(int(rec.get("realm_index", 0)), 0, maxi(0, by_season.size() - 1))
@@ -202,17 +250,22 @@ func feed_cost_breakdown(c: Character, beast_id_or_rec: Variant) -> Breakdown:
 	var final_lt: int = beast_feed_season(c, rec)
 	var b := Breakdown.new("Seasonal beast feed")
 	b.base("Realm %d base" % r_b, base_lt)
-	if cross: b.mul("Cross-realm (+1)", cross_mult)
-	if cut > 0.0: b.add_pct("Feed discount", -cut * 100.0)
+	if cross:
+		b.mul("Cross-realm (+1)", cross_mult)
+	if cut > 0.0:
+		b.add_pct("Feed discount", -cut * 100.0)
 	var delta_round: float = float(final_lt) - b.total
-	if absf(delta_round) > 1e-9: b.add("Rounding" if r_b <= 1 else "Ceiling", delta_round)
+	if absf(delta_round) > 1e-9:
+		b.add("Rounding" if r_b <= 1 else "Ceiling", delta_round)
 	b.clamp_to(1.0, INF, "minimum")
 	return b
+
 
 ## Paid healing cost `tend_cost = max(1, ceil(0.50 * beast_feed_season - 1e-9))` (F4, Rule 2, AC-SB-11b).
 func tend_cost(c: Character, beast_rec: Dictionary) -> int:
 	var frac: float = float(config().get("tend_cost_frac", 0.50))
 	return maxi(1, int(ceil(frac * float(beast_feed_season(c, beast_rec)) - 1e-9)))
+
 
 ## Upfront spirit-stone fuel `beast_advance_fuel` for advancing a beast to [param target_r] (F4).
 func advance_fuel(c: Character, target_r: int) -> int:
@@ -226,17 +279,24 @@ func advance_fuel(c: Character, target_r: int) -> int:
 	var cut: float = feed_cut(c)
 	return maxi(1, int(ceil(lt_max * frac * (1.0 - cut) - 1e-9)))
 
+
 ## Canonical keyed RNG stream string for wild taming (`ADR-0002`, Rule 10, AC-SB-02).
-static func tame_stream_key(game_seed: int, season_index: int, fight_seed_or_event_id: Variant, beast_id: String) -> String:
+static func tame_stream_key(
+	game_seed: int, season_index: int, fight_seed_or_event_id: Variant, beast_id: String
+) -> String:
 	return "%d:beast_tame:%d:%s:%s" % [game_seed, season_index, str(fight_seed_or_event_id), beast_id]
 
+
 ## Applies F2's Op D failure-divider formula with a single linear negative penalty guard:
-static func apply_taming_divider(p_raw: float, s_tame: float, pen_eff: int, pen_per_level: float, p_min: float, p_max: float) -> float:
+static func apply_taming_divider(
+	p_raw: float, s_tame: float, pen_eff: int, pen_per_level: float, p_min: float, p_max: float
+) -> float:
 	var pos_pts: float = maxf(0.0, s_tame) + maxf(0.0, float(pen_eff)) * pen_per_level
 	var denom: float = 1.0 + pos_pts / 100.0
 	var p_pos: float = 1.0 - (1.0 - p_raw) / denom
 	var neg_shift: float = minf(0.0, s_tame) / 100.0
 	return clampf(p_pos + neg_shift, p_min, p_max)
+
 
 ## Pre-modifier wild taming probability `p_raw,tame` (F2, clamped to `[tame.min, tame.max_pre]`).
 func tame_raw_chance(c: Character, sheet: StatSheet) -> float:
@@ -248,8 +308,10 @@ func tame_raw_chance(c: Character, sheet: StatSheet) -> float:
 	var raw: float = float(t.base)
 	raw += (eff_th - float(t.than_hon_neutral)) * float(t.than_hon_per_point)
 	raw += float(lv) * float(t.per_skill_level)
-	if has_craft_beasts(c): raw += float(t.get("craft_beasts_bonus", 0.05))
+	if has_craft_beasts(c):
+		raw += float(t.get("craft_beasts_bonus", 0.05))
 	return clampf(raw, float(t.min), float(t.get("max_pre", 0.80)))
+
 
 ## Chance (0..1) to tame an eligible wild beast, as an itemized [Breakdown] (F2, AC-SB-02).
 func tame_chance(c: Character, sheet: StatSheet, _beast_id: String = "") -> Breakdown:
@@ -265,32 +327,55 @@ func tame_chance(c: Character, sheet: StatSheet, _beast_id: String = "") -> Brea
 	b.base("Base", float(t.base))
 	b.add("Thần hồn %d" % int(eff_th), (eff_th - float(t.than_hon_neutral)) * float(t.than_hon_per_point))
 	b.add("Ngự thú level %d" % lv, float(lv) * float(t.per_skill_level))
-	if has_craft_beasts(c): b.add("craft:beasts", float(t.get("craft_beasts_bonus", 0.05)))
+	if has_craft_beasts(c):
+		b.add("craft:beasts", float(t.get("craft_beasts_bonus", 0.05)))
 	b.clamp_to(t_min, t_max_pre, "pre-modifier clamp")
 	var p_raw: float = b.total
 	var s_tame: float = sheet.total("taming_chance")
 	if s_tame > 0.0:
 		var pos_after: float = 1.0 - (1.0 - p_raw) / (1.0 + s_tame / 100.0)
 		b.add("taming_chance (+%.1f)" % s_tame, pos_after - p_raw)
-	elif s_tame < 0.0: b.add("taming_chance (%.1f)" % s_tame, s_tame / 100.0)
+	elif s_tame < 0.0:
+		b.add("taming_chance (%.1f)" % s_tame, s_tame / 100.0)
 	b.clamp_to(t_min, t_max)
 	return b
+
 
 ## True iff [param c] already has at least one combat-active living companion (beast or deployed non-dormant colony).
 func has_any_active_companion(c: Character) -> bool:
 	return CompanionRules.has_any_active_companion(_db, c)
 
+
 ## Rolls to tame a defeated wild beast (`AC-SB-02`, Rule 6, `ADR-0002`).
-func try_tame(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
+func try_tame(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, beast_id: String, ctx: Dictionary = {}
+) -> Dictionary:
 	var rec: Dictionary = _db.peek_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != "":
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != ""
+	):
 		return {"ok": false, "tamed": false, "reason": "not_eligible", "draws": 0, "message": ""}
 	if int(rec.get("realm_index", 0)) > c.realm_index:
-		return {"ok": false, "tamed": false, "reason": "realm_too_high", "draws": 0, "message": "%s is beyond your realm and cannot be tamed." % str(rec.get("name", beast_id))}
+		return {
+			"ok": false,
+			"tamed": false,
+			"reason": "realm_too_high",
+			"draws": 0,
+			"message": "%s is beyond your realm and cannot be tamed." % str(rec.get("name", beast_id))
+		}
 	var tree: DaoDoTree = ctx.get("tree", null) as DaoDoTree
 	var cap: int = beast_slots_total(c, sheet, tree)
 	if owned_peek(c).size() >= cap:
-		return {"ok": false, "tamed": false, "reason": "slots_full", "draws": 0, "message": "%s flees; you cannot keep more linh thú (limit %d)." % [str(rec.get("name", beast_id)), cap]}
+		return {
+			"ok": false,
+			"tamed": false,
+			"reason": "slots_full",
+			"draws": 0,
+			"message": "%s flees; you cannot keep more linh thú (limit %d)." % [str(rec.get("name", beast_id)), cap]
+		}
 	var cb: Breakdown = tame_chance(c, sheet, beast_id)
 	var chance: float = cb.total
 	var game_seed: int = int(ctx.get("game_seed", 0))
@@ -298,32 +383,61 @@ func try_tame(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, beast_
 	var src_key: Variant = ctx.get("fight_seed", ctx.get("event_id", ctx.get("fight_seed_or_event_id", 0)))
 	var stream_key: String = tame_stream_key(game_seed, season_idx, src_key, beast_id)
 	var roll: float = 0.0
-	if ctx.has("roll_override"): roll = float(ctx.roll_override)
-	elif ctx.has("game_seed") or rng == null: roll = RngUtils.keyed_rng(stream_key).randf()
-	else: roll = rng.randf()
+	if ctx.has("roll_override"):
+		roll = float(ctx.roll_override)
+	elif ctx.has("game_seed") or rng == null:
+		roll = RngUtils.keyed_rng(stream_key).randf()
+	else:
+		roll = rng.randf()
 	if roll >= chance:
 		return {
-			"ok": true, "tamed": false, "chance": chance, "roll": roll, "stream_key": stream_key, "draws": 1, "breakdown": cb,
-			"message": "%s escapes into the wilds (tame %.0f%%, roll %.0f)." % [str(rec.get("name", beast_id)), chance * 100.0, roll * 100.0],
+			"ok": true,
+			"tamed": false,
+			"chance": chance,
+			"roll": roll,
+			"stream_key": stream_key,
+			"draws": 1,
+			"breakdown": cb,
+			"message":
+			(
+				"%s escapes into the wilds (tame %.0f%%, roll %.0f)."
+				% [str(rec.get("name", beast_id)), chance * 100.0, roll * 100.0]
+			),
 		}
 	var tame_res: Dictionary = tame(c, beast_id, ctx)
 	return {
-		"ok": true, "tamed": true, "beast_id": beast_id, "chance": chance, "roll": roll, "stream_key": stream_key, "draws": 1,
-		"breakdown": cb, "codex_entry": str(tame_res.get("codex_entry", "")), "auto_benched": bool(tame_res.get("auto_benched", false)),
-		"message": "%s bows its head: it is your linh thú now (tame %.0f%%, roll %.0f)." % [str(rec.get("name", beast_id)), chance * 100.0, roll * 100.0],
+		"ok": true,
+		"tamed": true,
+		"beast_id": beast_id,
+		"chance": chance,
+		"roll": roll,
+		"stream_key": stream_key,
+		"draws": 1,
+		"breakdown": cb,
+		"codex_entry": str(tame_res.get("codex_entry", "")),
+		"auto_benched": bool(tame_res.get("auto_benched", false)),
+		"message":
+		(
+			"%s bows its head: it is your linh thú now (tame %.0f%%, roll %.0f)."
+			% [str(rec.get("name", beast_id)), chance * 100.0, roll * 100.0]
+		),
 	}
+
 
 ## Makes an existing wild beast record belong to [param c] without rolling, initializing all v2 fields,
 func tame(c: Character, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)): return {"ok": false, "message": "No beast %s." % beast_id}
+	if rec.is_empty() or not bool(rec.get("is_beast", false)):
+		return {"ok": false, "message": "No beast %s." % beast_id}
 	var cfg: Dictionary = config()
 	var already_active: bool = has_any_active_companion(c)
 	var auto_benched: bool = c.has_capability(17) and already_active
 	var tags: Array = beast_tags(rec)
 	var fid: String = beast_family_id(_gd, rec)
-	if fid != "": rec["family_id"] = fid
-	if not tags.is_empty(): rec["tags"] = tags
+	if fid != "":
+		rec["family_id"] = fid
+	if not tags.is_empty():
+		rec["tags"] = tags
 	rec["owner_id"] = c.id
 	rec["loyalty"] = int(cfg.loyalty.start)
 	rec["location_id"] = c.location_id
@@ -335,11 +449,20 @@ func tame(c: Character, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
 	rec["hatched_this_season"] = false
 	rec["advance_insight_pp"] = 0.0
 	rec["active_in_combat"] = not auto_benched
-	if not rec.has("nickname"): rec["nickname"] = ""
-	if not c.beasts.has(beast_id): c.beasts.append(beast_id)
+	if not rec.has("nickname"):
+		rec["nickname"] = ""
+	if not c.beasts.has(beast_id):
+		c.beasts.append(beast_id)
 	c.add_skill_xp(str(cfg.skill), float(cfg.xp_per_tame), float(cfg.xp_per_level), int(cfg.max_level))
 	var codex_entry: String = _record_beast_codex(c, rec, ctx)
-	return {"ok": true, "beast_id": beast_id, "codex_entry": codex_entry, "auto_benched": auto_benched, "message": "%s is now your linh thú." % str(rec.get("name", beast_id))}
+	return {
+		"ok": true,
+		"beast_id": beast_id,
+		"codex_entry": codex_entry,
+		"auto_benched": auto_benched,
+		"message": "%s is now your linh thú." % str(rec.get("name", beast_id))
+	}
+
 
 ## Hatches an owned `beast_egg` item (`egg_item_id`) into a living owned Spirit Beast (Rule 6, AC-SB-16, AC-SB-18).
 func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dictionary = {}) -> Dictionary:
@@ -347,13 +470,29 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 	if egg.is_empty() or str(egg.get("owner_id", "")) != c.id or str(egg.get("kind", "")) != "beast_egg":
 		return {"ok": false, "seasons_spent": 0, "reason": "invalid_egg", "message": "Invalid beast egg."}
 	var unavail_r: String = CompanionRules.item_unavailable_reason(egg, true)
-	if unavail_r == "reserved_item": return {"ok": false, "seasons_spent": 0, "reason": "reserved", "message": "That egg is currently reserved."}
-	if unavail_r != "": return {"ok": false, "seasons_spent": 0, "reason": "unavailable", "message": "That egg is currently unavailable."}
+	if unavail_r == "reserved_item":
+		return {"ok": false, "seasons_spent": 0, "reason": "reserved", "message": "That egg is currently reserved."}
+	if unavail_r != "":
+		return {
+			"ok": false, "seasons_spent": 0, "reason": "unavailable", "message": "That egg is currently unavailable."
+		}
 	var egg_realm: int = clampi(int(egg.get("realm_index", 0)), 0, maxi(0, _gd.realms().size() - 1))
-	if egg_realm > c.realm_index: return {"ok": false, "seasons_spent": 0, "reason": "realm_too_high", "message": "Cannot hatch a higher-realm Spirit Beast egg."}
+	if egg_realm > c.realm_index:
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "realm_too_high",
+			"message": "Cannot hatch a higher-realm Spirit Beast egg."
+		}
 	var tree: DaoDoTree = ctx.get("tree", null) as DaoDoTree
 	var cap: int = beast_slots_total(c, sheet, tree)
-	if owned_peek(c).size() >= cap: return {"ok": false, "seasons_spent": 0, "reason": "slots_full", "message": "No free Spirit Beast slots (limit %d)." % cap}
+	if owned_peek(c).size() >= cap:
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "slots_full",
+			"message": "No free Spirit Beast slots (limit %d)." % cap
+		}
 	var cfg: Dictionary = config()
 	var fid: String = str(egg.get("family_id", ""))
 	var fams: Dictionary = cfg.get("beast_families", {})
@@ -365,34 +504,73 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 	var btags: Array = []
 	for raw_tg in Array(fdef.get("tags", [])):
 		var ts: String = str(raw_tg)
-		if ts != "" and ts != "mount" and not btags.has(ts): btags.append(ts)
-	if not btags.has("companion"): btags.append("companion")
+		if ts != "" and ts != "mount" and not btags.has(ts):
+			btags.append(ts)
+	if not btags.has("companion"):
+		btags.append("companion")
 	var lc := LinhCan.new()
 	var default_purity: float = float(_gd.attributes().get("linh_can", {}).get("purity_mean", 60.0))
-	if _gd.element_cycle().has(elem): lc.elements[elem] = default_purity
-	elif elem != "": lc.variants[elem] = default_purity
+	if _gd.element_cycle().has(elem):
+		lc.elements[elem] = default_purity
+	elif elem != "":
+		lc.variants[elem] = default_purity
 	var already_active: bool = has_any_active_companion(c)
 	var auto_benched: bool = c.has_capability(17) and already_active
 	var rec := {
-		"name": beast_name, "gender": "male", "age": 0.0, "alive": true, "is_player": false, "is_beast": true, "archetype": "yeu_thu",
-		"sect_id": "", "traits": [], "attitude": 0, "thien_phu": {"khi_van": 50}, "hatched": true, "species": species, "family_id": fid,
-		"tags": btags, "realm_index": egg_realm, "stage": 0, "level": Ladder.stage_first_level(_gd, egg_realm, 0), "tu_vi": 0.0,
-		"linh_can": lc.to_dict(), "root": {"elements": lc.elements.duplicate(), "variants": lc.variants.duplicate()},
-		"combat": {"strikes": elem, "power_share": float(cfg.get("beast_base_share", 0.35))}, "owner_id": c.id, "location_id": c.location_id,
-		"loyalty": int(cfg.loyalty.get("hatch_start", 85)), "is_natal": false, "bond_years": 0.0, "injured_seasons": 0,
-		"injured_this_season": false, "hatched_this_season": true, "advance_insight_pp": 0.0, "active_in_combat": not auto_benched,
-		"nickname": "", "tree_baseline": DaoDoTree.BASELINE, "created_by": "hatch",
+		"name": beast_name,
+		"gender": "male",
+		"age": 0.0,
+		"alive": true,
+		"is_player": false,
+		"is_beast": true,
+		"archetype": "yeu_thu",
+		"sect_id": "",
+		"traits": [],
+		"attitude": 0,
+		"thien_phu": {"khi_van": 50},
+		"hatched": true,
+		"species": species,
+		"family_id": fid,
+		"tags": btags,
+		"realm_index": egg_realm,
+		"stage": 0,
+		"level": Ladder.stage_first_level(_gd, egg_realm, 0),
+		"tu_vi": 0.0,
+		"linh_can": lc.to_dict(),
+		"root": {"elements": lc.elements.duplicate(), "variants": lc.variants.duplicate()},
+		"combat": {"strikes": elem, "power_share": float(cfg.get("beast_base_share", 0.35))},
+		"owner_id": c.id,
+		"location_id": c.location_id,
+		"loyalty": int(cfg.loyalty.get("hatch_start", 85)),
+		"is_natal": false,
+		"bond_years": 0.0,
+		"injured_seasons": 0,
+		"injured_this_season": false,
+		"hatched_this_season": true,
+		"advance_insight_pp": 0.0,
+		"active_in_combat": not auto_benched,
+		"nickname": "",
+		"tree_baseline": DaoDoTree.BASELINE,
+		"created_by": "hatch",
 	}
 	sync_mount_maturation(_gd, rec)
 	var beast_id: String = _db.add("people", rec)
 	c.beasts.append(beast_id)
 	_db.remove("items", egg_item_id)
-	c.add_skill_xp(str(cfg.skill), float(cfg.get("xp_per_hatch_beast", 60.0)), float(cfg.xp_per_level), int(cfg.max_level))
+	c.add_skill_xp(
+		str(cfg.skill), float(cfg.get("xp_per_hatch_beast", 60.0)), float(cfg.xp_per_level), int(cfg.max_level)
+	)
 	var codex_entry: String = _record_beast_codex(c, _db.peek_record("people", beast_id), ctx)
 	return {
-		"ok": true, "seasons_spent": 1, "beast_id": beast_id, "family_id": fid, "codex_entry": codex_entry, "auto_benched": auto_benched,
+		"ok": true,
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"family_id": fid,
+		"codex_entry": codex_entry,
+		"auto_benched": auto_benched,
 		"message": "%s hatches from the egg and bonds with you." % beast_name,
 	}
+
 
 func _record_beast_codex(c: Character, rec: Dictionary, ctx: Dictionary) -> String:
 	var cast_key: String = str(rec.get("cast_key", rec.get("key", "")))
@@ -400,46 +578,67 @@ func _record_beast_codex(c: Character, rec: Dictionary, ctx: Dictionary) -> Stri
 	var entry_id: String = cast_key if cast_key != "" else (("family:" + fid) if fid != "" else "")
 	var codex_v: Variant = ctx.get("codex", null)
 	if codex_v is Codex and entry_id != "":
-		(codex_v as Codex).record(Codex.BOOK_BEASTS, entry_id, CodexStore.LEVEL_KNOWN, c, bool(ctx.get("cheated", false)), int(ctx.get("year", 0)))
+		(codex_v as Codex).record(
+			Codex.BOOK_BEASTS,
+			entry_id,
+			CodexStore.LEVEL_KNOWN,
+			c,
+			bool(ctx.get("cheated", false)),
+			int(ctx.get("year", 0))
+		)
 	return entry_id
+
 
 ## Canonical keyed RNG stream string for Beast Advancement (`ADR-0002`, Rule 10, AC-SB-04).
 static func advance_stream_key(game_seed: int, season_index: int, beast_id: String, target_r: int) -> String:
 	return "%d:beast_advance:%d:%s:%d" % [game_seed, season_index, beast_id, target_r]
 
+
 ## Companion-input valuation of an herb item (Rule 6 & Rule 8, AC-SB-04, AC-SB-17):
 static func herb_credit(gd: GameData, item: Dictionary) -> int:
 	return CompanionRules.herb_credit(gd, item)
+
 
 ## Counts living owned Spirit Beasts whose `realm_index > c.realm_index` (Rule 5 single `+1` cap).
 func count_cross_realm_beasts(c: Character) -> int:
 	var n: int = 0
 	for b in owned_peek(c):
-		if int(b.get("realm_index", 0)) > c.realm_index: n += 1
+		if int(b.get("realm_index", 0)) > c.realm_index:
+			n += 1
 	return n
+
 
 ## True iff [param beast_id] is the sole combat-active companion of [param c] (for Cap #17 eligibility).
 func is_sole_active_companion(c: Character, beast_id: String) -> bool:
 	var found_self: bool = false
 	for b in owned_peek(c):
 		if bool(b.get("active_in_combat", true)):
-			if str(b.get("id", "")) == beast_id: found_self = true
-			else: return false
-	if not found_self: return false
+			if str(b.get("id", "")) == beast_id:
+				found_self = true
+			else:
+				return false
+	if not found_self:
+		return false
 	var cols: Variant = c.get("insect_colonies")
 	if cols is Array:
 		for raw_col in cols as Array:
 			if raw_col is Dictionary:
 				var cd: Dictionary = raw_col as Dictionary
-				if str(cd.get("mode", "")) != "dormant" and int(cd.get("deploy_count", 0)) > 0: return false
+				if str(cd.get("mode", "")) != "dormant" and int(cd.get("deploy_count", 0)) > 0:
+					return false
 	return true
+
 
 ## Maximum major realm index [param rec] may advance to under Rule 5 & Rule 7.
 func max_allowed_realm_for(c: Character, beast_id: String, rec: Dictionary) -> int:
 	var max_realm: int = maxi(0, _gd.realms().size() - 1)
-	var can_cross: bool = bool(rec.get("is_natal", false)) or (c.has_capability(17) and is_sole_active_companion(c, beast_id))
-	if can_cross: return mini(max_realm, c.realm_index + 1)
+	var can_cross: bool = (
+		bool(rec.get("is_natal", false)) or (c.has_capability(17) and is_sole_active_companion(c, beast_id))
+	)
+	if can_cross:
+		return mini(max_realm, c.realm_index + 1)
 	return mini(max_realm, c.realm_index)
+
 
 ## Pre-modifier Beast Advancement probability `p_raw,adv` (F2, clamped to `[adv_min, adv_max_pre]`).
 func advance_raw_chance(c: Character, beast_id: String) -> float:
@@ -455,9 +654,12 @@ func advance_raw_chance(c: Character, beast_id: String) -> float:
 	raw += float(lv) * float(cfg.get("adv_per_skill_level", 0.04))
 	raw += elem_match * float(cfg.get("adv_elem_match_per_purity", 0.0015))
 	raw += insight_pp / 100.0
-	if has_craft_beasts(c): raw += float(cfg.get("adv_craft_beasts_bonus", 0.05))
-	if target_r > c.realm_index: raw -= float(cfg.get("adv_cross_realm_penalty", 0.15))
+	if has_craft_beasts(c):
+		raw += float(cfg.get("adv_craft_beasts_bonus", 0.05))
+	if target_r > c.realm_index:
+		raw -= float(cfg.get("adv_cross_realm_penalty", 0.15))
 	return clampf(raw, float(cfg.get("adv_min", 0.10)), float(cfg.get("adv_max_pre", 0.90)))
+
 
 ## Itemized [Breakdown] of active Beast Advancement probability `advance_chance` (F2, AC-SB-02, AC-SB-04).
 func advance_chance(c: Character, sheet: StatSheet, beast_id: String) -> Breakdown:
@@ -474,11 +676,19 @@ func advance_chance(c: Character, sheet: StatSheet, beast_id: String) -> Breakdo
 	var p_max: float = float(cfg.get("adv_max", 0.95))
 	var b := Breakdown.new("Beast advancement chance")
 	b.base("Target realm %d base" % target_r, float(adv_base[target_r]))
-	if lv > 0: b.add("Ngự thú level %d" % lv, float(lv) * float(cfg.get("adv_per_skill_level", 0.04)))
-	if elem_match > 0.0: b.add("Element match (%s %.1f)" % [primary_el, elem_match], elem_match * float(cfg.get("adv_elem_match_per_purity", 0.0015)))
-	if insight_pp > 0.0: b.add("Failure insight (+%.0f pp)" % insight_pp, insight_pp / 100.0)
-	if has_craft_beasts(c): b.add("craft:beasts", float(cfg.get("adv_craft_beasts_bonus", 0.05)))
-	if target_r > c.realm_index: b.add("Cross-realm (+1) penalty", -float(cfg.get("adv_cross_realm_penalty", 0.15)))
+	if lv > 0:
+		b.add("Ngự thú level %d" % lv, float(lv) * float(cfg.get("adv_per_skill_level", 0.04)))
+	if elem_match > 0.0:
+		b.add(
+			"Element match (%s %.1f)" % [primary_el, elem_match],
+			elem_match * float(cfg.get("adv_elem_match_per_purity", 0.0015))
+		)
+	if insight_pp > 0.0:
+		b.add("Failure insight (+%.0f pp)" % insight_pp, insight_pp / 100.0)
+	if has_craft_beasts(c):
+		b.add("craft:beasts", float(cfg.get("adv_craft_beasts_bonus", 0.05)))
+	if target_r > c.realm_index:
+		b.add("Cross-realm (+1) penalty", -float(cfg.get("adv_cross_realm_penalty", 0.15)))
 	b.clamp_to(p_min, p_max_pre, "pre-modifier clamp")
 	var p_raw: float = b.total
 	var s_tame: float = sheet.total("taming_chance")
@@ -488,12 +698,16 @@ func advance_chance(c: Character, sheet: StatSheet, beast_id: String) -> Breakdo
 	if pos_pts > 0.0:
 		var pos_after: float = 1.0 - (1.0 - p_raw) / (1.0 + pos_pts / 100.0)
 		b.add("Failure divider (+%.1f)" % pos_pts, pos_after - p_raw)
-	if s_tame < 0.0: b.add("taming_chance (%.1f)" % s_tame, s_tame / 100.0)
+	if s_tame < 0.0:
+		b.add("taming_chance (%.1f)" % s_tame, s_tame / 100.0)
 	b.clamp_to(p_min, p_max)
 	return b
 
+
 ## Pure validation of [param material_selection] (`Array` of item IDs or `{id, qty}` / `{id, take}` dicts)
-func validate_advance_materials(c: Character, beast_rec: Dictionary, target_r: int, material_selection: Array) -> Dictionary:
+func validate_advance_materials(
+	c: Character, beast_rec: Dictionary, target_r: int, material_selection: Array
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var v_core_arr: Array = Array(cfg.get("v_core", [0, 80, 240, 800, 2800]))
 	var min_r_arr: Array = Array(cfg.get("min_rarity", [0, 2, 3, 4, 5]))
@@ -514,85 +728,211 @@ func validate_advance_materials(c: Character, beast_rec: Dictionary, target_r: i
 			var ed: Dictionary = raw as Dictionary
 			iid = str(ed.get("id", ""))
 			take = int(ed.get("take", ed.get("qty", 1)))
-		else: return {"ok": false, "reason": "invalid_entry", "message": "Invalid material entry."}
-		if iid == "" or take <= 0: return {"ok": false, "reason": "invalid_qty", "message": "Material entry must specify a valid id and positive quantity."}
+		else:
+			return {"ok": false, "reason": "invalid_entry", "message": "Invalid material entry."}
+		if iid == "" or take <= 0:
+			return {
+				"ok": false,
+				"reason": "invalid_qty",
+				"message": "Material entry must specify a valid id and positive quantity."
+			}
 		var it: Dictionary = _db.get_record("items", iid)
-		if it.is_empty() or str(it.get("owner_id", "")) != c.id: return {"ok": false, "reason": "not_owned", "message": "Item %s is not in your inventory." % iid}
+		if it.is_empty() or str(it.get("owner_id", "")) != c.id:
+			return {"ok": false, "reason": "not_owned", "message": "Item %s is not in your inventory." % iid}
 		var kind: String = str(it.get("kind", ""))
-		if kind != "material" and kind != "herb": return {"ok": false, "reason": "invalid_kind", "message": "Only materials and herbs can be used for Beast Advancement."}
+		if kind != "material" and kind != "herb":
+			return {
+				"ok": false,
+				"reason": "invalid_kind",
+				"message": "Only materials and herbs can be used for Beast Advancement."
+			}
 		var unavail_r: String = CompanionRules.item_unavailable_reason(it)
-		if unavail_r == "bound_item": return {"ok": false, "reason": "bound_item", "message": "Bound items cannot be consumed for Beast Advancement."}
-		if unavail_r == "reserved_item": return {"ok": false, "reason": "reserved_item", "message": "Reserved items cannot be consumed for Beast Advancement."}
-		if unavail_r != "": return {"ok": false, "reason": "unavailable_item", "message": "Consigned or destroyed items cannot be consumed for Beast Advancement."}
+		if unavail_r == "bound_item":
+			return {
+				"ok": false, "reason": "bound_item", "message": "Bound items cannot be consumed for Beast Advancement."
+			}
+		if unavail_r == "reserved_item":
+			return {
+				"ok": false,
+				"reason": "reserved_item",
+				"message": "Reserved items cannot be consumed for Beast Advancement."
+			}
+		if unavail_r != "":
+			return {
+				"ok": false,
+				"reason": "unavailable_item",
+				"message": "Consigned or destroyed items cannot be consumed for Beast Advancement."
+			}
 		var stack_qty: int = maxi(1, int(it.get("qty", 1)))
 		var accum: int = int(taken_by_id.get(iid, 0)) + take
-		if accum > stack_qty: return {"ok": false, "reason": "qty_exceeds_stack", "message": "Requested quantity exceeds available stack."}
+		if accum > stack_qty:
+			return {
+				"ok": false, "reason": "qty_exceeds_stack", "message": "Requested quantity exceeds available stack."
+			}
 		taken_by_id[iid] = accum
 		var item_r: int = ItemRarity.of(_gd, it)
-		if item_r < min_r: return {"ok": false, "reason": "low_rarity", "message": "Requires ItemRarity >= %d (got %d)." % [min_r, item_r]}
+		if item_r < min_r:
+			return {
+				"ok": false, "reason": "low_rarity", "message": "Requires ItemRarity >= %d (got %d)." % [min_r, item_r]
+			}
 		if kind == "material":
 			var tpl: String = str(it.get("template", ""))
-			if tpl == FORBIDDEN_MATERIAL_ID: return {"ok": false, "reason": "forbidden_material", "message": "linh_thach_khoang cannot be used for Beast Advancement."}
+			if tpl == FORBIDDEN_MATERIAL_ID:
+				return {
+					"ok": false,
+					"reason": "forbidden_material",
+					"message": "linh_thach_khoang cannot be used for Beast Advancement."
+				}
 			var mdef: Dictionary = _gd.material(tpl)
-			if mdef.is_empty(): return {"ok": false, "reason": "unknown_material", "message": "Unknown material %s." % tpl}
+			if mdef.is_empty():
+				return {"ok": false, "reason": "unknown_material", "message": "Unknown material %s." % tpl}
 			var rk: String = str(mdef.get("resource_kind", ""))
 			var mel: String = str(mdef.get("element", ""))
-			if rk == "beast": has_catalyst = true
-			elif mel == "" or not allowed_els.has(mel): return {"ok": false, "reason": "element_mismatch", "message": "Material %s does not match the beast's element." % tpl}
+			if rk == "beast":
+				has_catalyst = true
+			elif mel == "" or not allowed_els.has(mel):
+				return {
+					"ok": false,
+					"reason": "element_mismatch",
+					"message": "Material %s does not match the beast's element." % tpl
+				}
 			var unit_v: int = maxi(1, int(mdef.get("base_value", it.get("value", 1))))
 			v_total += take * unit_v
 		else:
-			if int(it.get("plot", -1)) >= 0: return {"ok": false, "reason": "planted_herb", "message": "Planted herbs cannot be consumed for Beast Advancement."}
+			if int(it.get("plot", -1)) >= 0:
+				return {
+					"ok": false,
+					"reason": "planted_herb",
+					"message": "Planted herbs cannot be consumed for Beast Advancement."
+				}
 			var tpl: String = str(it.get("template", ""))
-			if bt_herbs.has(tpl): return {"ok": false, "reason": "breakthrough_herb", "message": "Breakthrough main herbs cannot be consumed for Beast Advancement."}
+			if bt_herbs.has(tpl):
+				return {
+					"ok": false,
+					"reason": "breakthrough_herb",
+					"message": "Breakthrough main herbs cannot be consumed for Beast Advancement."
+				}
 			var hdef: Dictionary = _gd.herb(tpl)
-			if hdef.is_empty(): return {"ok": false, "reason": "unknown_herb", "message": "Unknown herb %s." % tpl}
+			if hdef.is_empty():
+				return {"ok": false, "reason": "unknown_herb", "message": "Unknown herb %s." % tpl}
 			var h_els: Array = ItemFactory.herb_elements(hdef)
 			var el_ok: bool = false
 			for he in h_els:
 				if allowed_els.has(str(he)):
 					el_ok = true
 					break
-			if not el_ok: return {"ok": false, "reason": "element_mismatch", "message": "Herb %s does not match the beast's element." % tpl}
+			if not el_ok:
+				return {
+					"ok": false,
+					"reason": "element_mismatch",
+					"message": "Herb %s does not match the beast's element." % tpl
+				}
 			var unit_v: int = herb_credit(_gd, it)
 			v_total += take * unit_v
 	if not has_catalyst:
-		return {"ok": false, "reason": "missing_beast_catalyst", "v_total": v_total, "v_req": v_req, "message": "Requires at least 1 beast-class catalyst material."}
+		return {
+			"ok": false,
+			"reason": "missing_beast_catalyst",
+			"v_total": v_total,
+			"v_req": v_req,
+			"message": "Requires at least 1 beast-class catalyst material."
+		}
 	if v_total < v_req:
-		return {"ok": false, "reason": "insufficient_value", "v_total": v_total, "v_req": v_req, "message": "Submitted materials credit %d, requiring at least %d." % [v_total, v_req]}
+		return {
+			"ok": false,
+			"reason": "insufficient_value",
+			"v_total": v_total,
+			"v_req": v_req,
+			"message": "Submitted materials credit %d, requiring at least %d." % [v_total, v_req]
+		}
 	return {"ok": true, "reason": "", "v_total": v_total, "v_req": v_req, "taken_by_id": taken_by_id}
 
+
 ## Executes active 1-season deterministic **Beast Advancement** (*Thú Đột Phá*, Rule 6, AC-SB-04).
-func advance_beast(c: Character, sheet: StatSheet, beast_id: String, material_selection: Array, ctx: Dictionary = {}) -> Dictionary:
+func advance_beast(
+	c: Character, sheet: StatSheet, beast_id: String, material_selection: Array, ctx: Dictionary = {}
+) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id or not c.beasts.has(beast_id):
-		return {"ok": false, "seasons_spent": 0, "reason": "not_owned", "draws": 0, "message": "Beast is not an active owned Spirit Beast."}
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != c.id
+		or not c.beasts.has(beast_id)
+	):
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "not_owned",
+			"draws": 0,
+			"message": "Beast is not an active owned Spirit Beast."
+		}
 	var cfg: Dictionary = config()
 	var max_stage: int = int(cfg.get("max_stage", 3))
 	if int(rec.get("stage", 0)) < max_stage:
-		return {"ok": false, "seasons_spent": 0, "reason": "stage_not_peak", "draws": 0, "message": "Beast must reach Great Perfection (stage %d) to advance." % max_stage}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "stage_not_peak",
+			"draws": 0,
+			"message": "Beast must reach Great Perfection (stage %d) to advance." % max_stage
+		}
 	if int(rec.get("injured_seasons", 0)) > 0:
-		return {"ok": false, "seasons_spent": 0, "reason": "injured", "draws": 0, "message": "An injured Spirit Beast cannot attempt advancement."}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "injured",
+			"draws": 0,
+			"message": "An injured Spirit Beast cannot attempt advancement."
+		}
 	var max_realm: int = maxi(0, _gd.realms().size() - 1)
 	var cur_r: int = int(rec.get("realm_index", 0))
 	var target_r: int = cur_r + 1
-	if target_r > max_realm: return {"ok": false, "seasons_spent": 0, "reason": "max_realm", "draws": 0, "message": "Beast has already reached the highest realm."}
+	if target_r > max_realm:
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "max_realm",
+			"draws": 0,
+			"message": "Beast has already reached the highest realm."
+		}
 	var allowed_r: int = max_allowed_realm_for(c, beast_id, rec)
 	if target_r > allowed_r:
-		return {"ok": false, "seasons_spent": 0, "reason": "realm_cap", "draws": 0, "message": "Beast cannot advance above your realm without a Natal contract or Beast Soul Union."}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "realm_cap",
+			"draws": 0,
+			"message": "Beast cannot advance above your realm without a Natal contract or Beast Soul Union."
+		}
 	if target_r > c.realm_index and count_cross_realm_beasts(c) >= 1:
 		return {
-			"ok": false, "seasons_spent": 0, "reason": "cross_realm_beast_cap", "draws": 0,
-			"message": "You already command a cross-realm Spirit Beast — break through yourself before elevating another.",
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "cross_realm_beast_cap",
+			"draws": 0,
+			"message":
+			"You already command a cross-realm Spirit Beast — break through yourself before elevating another.",
 		}
 	var fuel: int = advance_fuel(c, target_r)
 	if c.linh_thach < fuel:
-		return {"ok": false, "seasons_spent": 0, "reason": "insufficient_stones", "fuel": fuel, "draws": 0, "message": "Requires %d spirit stones for advancement fuel." % fuel}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "insufficient_stones",
+			"fuel": fuel,
+			"draws": 0,
+			"message": "Requires %d spirit stones for advancement fuel." % fuel
+		}
 	var mat_check: Dictionary = validate_advance_materials(c, rec, target_r, material_selection)
 	if not bool(mat_check.get("ok", false)):
 		return {
-			"ok": false, "seasons_spent": 0, "reason": str(mat_check.get("reason", "invalid_materials")),
-			"v_total": int(mat_check.get("v_total", 0)), "v_req": int(mat_check.get("v_req", 0)), "draws": 0,
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": str(mat_check.get("reason", "invalid_materials")),
+			"v_total": int(mat_check.get("v_total", 0)),
+			"v_req": int(mat_check.get("v_req", 0)),
+			"draws": 0,
 			"message": str(mat_check.get("message", "Invalid advancement materials.")),
 		}
 	# All gates passed: deduct fuel via MoneyLedger ("craft_fuel") and consume validated items.
@@ -601,8 +941,10 @@ func advance_beast(c: Character, sheet: StatSheet, beast_id: String, material_se
 	for iid in taken_by_id:
 		var it: Dictionary = _db.get_record("items", str(iid))
 		var left: int = int(it.get("qty", 1)) - int(taken_by_id[iid])
-		if left <= 0: _db.remove("items", str(iid))
-		else: it["qty"] = left
+		if left <= 0:
+			_db.remove("items", str(iid))
+		else:
+			it["qty"] = left
 	var cb: Breakdown = advance_chance(c, sheet, beast_id)
 	var chance: float = cb.total
 	var game_seed: int = int(ctx.get("game_seed", 0))
@@ -620,10 +962,22 @@ func advance_beast(c: Character, sheet: StatSheet, beast_id: String, material_se
 		var xp_gain: float = float(xp_arr[clampi(target_r, 0, maxi(0, xp_arr.size() - 1))])
 		c.add_skill_xp(str(cfg.skill), xp_gain, float(cfg.xp_per_level), int(cfg.max_level))
 		return {
-			"ok": true, "success": true, "seasons_spent": 1, "beast_id": beast_id, "target_realm": target_r, "fuel_paid": fuel,
-			"v_total": int(mat_check.v_total), "chance": chance, "roll": roll, "stream_key": stream_key, "draws": 1, "xp_gained": xp_gain,
-			"mount_unlocked": mount_unlocked, "breakdown": cb,
-			"message": "%s breaks through to %s!" % [str(rec.get("name", beast_id)), str(_gd.realm(target_r).get("name", ""))],
+			"ok": true,
+			"success": true,
+			"seasons_spent": 1,
+			"beast_id": beast_id,
+			"target_realm": target_r,
+			"fuel_paid": fuel,
+			"v_total": int(mat_check.v_total),
+			"chance": chance,
+			"roll": roll,
+			"stream_key": stream_key,
+			"draws": 1,
+			"xp_gained": xp_gain,
+			"mount_unlocked": mount_unlocked,
+			"breakdown": cb,
+			"message":
+			"%s breaks through to %s!" % [str(rec.get("name", beast_id)), str(_gd.realm(target_r).get("name", ""))],
 		}
 	# Safe failure: beast never dies, becomes injured (2 seasons) with injured_this_season guard, gains +15 pp insight (cap 45).
 	rec["alive"] = true
@@ -634,66 +988,139 @@ func advance_beast(c: Character, sheet: StatSheet, beast_id: String, material_se
 	var new_insight: float = minf(cap_pp, float(rec.get("advance_insight_pp", 0.0)) + step_pp)
 	rec["advance_insight_pp"] = new_insight
 	return {
-		"ok": true, "success": false, "seasons_spent": 1, "beast_id": beast_id, "target_realm": target_r, "fuel_paid": fuel,
-		"v_total": int(mat_check.v_total), "chance": chance, "roll": roll, "stream_key": stream_key, "draws": 1, "insight_pp": new_insight,
+		"ok": true,
+		"success": false,
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"target_realm": target_r,
+		"fuel_paid": fuel,
+		"v_total": int(mat_check.v_total),
+		"chance": chance,
+		"roll": roll,
+		"stream_key": stream_key,
+		"draws": 1,
+		"insight_pp": new_insight,
 		"breakdown": cb,
-		"message": "%s fails advancement and is injured for %d seasons (+%.0f%% insight)." % [str(rec.get("name", beast_id)), int(rec["injured_seasons"]), new_insight],
+		"message":
+		(
+			"%s fails advancement and is injured for %d seasons (+%.0f%% insight)."
+			% [str(rec.get("name", beast_id)), int(rec["injured_seasons"]), new_insight]
+		),
 	}
+
 
 ## Returns the living Natal Spirit Beast record of [param c], or `{}` if none is bound.
 func natal_beast(c: Character) -> Dictionary:
 	for b in owned_peek(c):
-		if bool(b.get("is_natal", false)): return b
+		if bool(b.get("is_natal", false)):
+			return b
 	return {}
+
 
 ## Uncapped Natal bond multiplier percentage `natal_bond_pct = 5.0 * sqrt(max(0, bond_years))` (F3, Rule 7, AC-SB-05).
 static func natal_bond_pct(gd: GameData, rec: Dictionary) -> float:
-	if rec.is_empty() or not bool(rec.get("is_natal", false)): return 0.0
+	if rec.is_empty() or not bool(rec.get("is_natal", false)):
+		return 0.0
 	var k: float = float(gd.file("creatures_linh_thu").get("natal_bond_k", 5.0)) if gd != null else 5.0
 	return k * sqrt(maxf(0.0, float(rec.get("bond_years", 0.0))))
+
 
 ## Loyalty floor for [param rec] (`50` if Natal, `30` under Cap #16, `0` otherwise; Rule 6 & Rule 7).
 func loyalty_floor(c: Character, rec: Dictionary) -> int:
 	var cfg: Dictionary = config()
-	if bool(rec.get("is_natal", false)): return int(cfg.loyalty.get("natal_floor", 50))
-	if c.has_capability(16): return int(_gd.capability(16).get("params", {}).get("loyalty_floor", 30))
+	if bool(rec.get("is_natal", false)):
+		return int(cfg.loyalty.get("natal_floor", 50))
+	if c.has_capability(16):
+		return int(_gd.capability(16).get("params", {}).get("loyalty_floor", 30))
 	return 0
+
 
 ## Forges a lifelong **Blood-Soul Contract** (*Huyết Khế*) binding [param beast_id] as [param c]'s Natal Spirit Beast
 func bind_natal_beast(c: Character, beast_id: String) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id or not c.beasts.has(beast_id):
-		return {"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "Beast is not an owned Spirit Beast."}
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != c.id
+		or not c.beasts.has(beast_id)
+	):
+		return {
+			"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "Beast is not an owned Spirit Beast."
+		}
 	if bool(rec.get("is_natal", false)):
-		return {"ok": false, "seasons_spent": 0, "reason": "already_natal", "message": "That Spirit Beast is already your Natal Beast."}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "already_natal",
+			"message": "That Spirit Beast is already your Natal Beast."
+		}
 	if not natal_beast(c).is_empty():
-		return {"ok": false, "seasons_spent": 0, "reason": "natal_slot_occupied", "message": "You already have an active Natal Spirit Beast."}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "natal_slot_occupied",
+			"message": "You already have an active Natal Spirit Beast."
+		}
 	var min_loy: int = int(config().loyalty.get("natal_bind_min", 70))
 	if int(rec.get("loyalty", 0)) < min_loy:
-		return {"ok": false, "seasons_spent": 0, "reason": "loyalty_too_low", "message": "Requires loyalty >= %d to forge a Blood-Soul Contract." % min_loy}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "loyalty_too_low",
+			"message": "Requires loyalty >= %d to forge a Blood-Soul Contract." % min_loy
+		}
 	rec["is_natal"] = true
 	rec["bond_years"] = 0.0
-	return {"ok": true, "seasons_spent": 1, "beast_id": beast_id, "message": "%s is now bound as your Natal Spirit Beast." % str(rec.get("name", beast_id))}
+	return {
+		"ok": true,
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"message": "%s is now bound as your Natal Spirit Beast." % str(rec.get("name", beast_id))
+	}
+
 
 ## Safely dissolves the Blood-Soul Contract on [param beast_id] while keeping the beast owned (`1` season; Rule 7, AC-SB-05).
 func unbind_natal_beast(c: Character, sheet: StatSheet, beast_id: String) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id or not c.beasts.has(beast_id):
-		return {"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "Beast is not an owned Spirit Beast."}
-	if not bool(rec.get("is_natal", false)): return {"ok": false, "seasons_spent": 0, "reason": "not_natal", "message": "That Spirit Beast is not your Natal Beast."}
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != c.id
+		or not c.beasts.has(beast_id)
+	):
+		return {
+			"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "Beast is not an owned Spirit Beast."
+		}
+	if not bool(rec.get("is_natal", false)):
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "not_natal",
+			"message": "That Spirit Beast is not your Natal Beast."
+		}
 	rec["is_natal"] = false
 	rec["bond_years"] = 0.0
 	var eff_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
 	var delta_tm: float = float(config().get("natal_peaceful_tam_ma", 5.0))
 	var applied_tm: float = CharacterRules.add_tam_ma(c, _gd, eff_sheet, delta_tm)
 	return {
-		"ok": true, "seasons_spent": 1, "beast_id": beast_id, "tam_ma_added": applied_tm, "tu_vi_lost": 0.0,
+		"ok": true,
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"tam_ma_added": applied_tm,
+		"tu_vi_lost": 0.0,
 		"message": "You peacefully unbind %s (+%.1f Heart Demon)." % [str(rec.get("name", beast_id)), applied_tm],
 	}
 
+
 ## Releases [param beast_id] into the wilds (`0` seasons; Rule 7, AC-SB-05, AC-SB-16).
 func release_beast(c: Character, sheet: StatSheet, beast_id: String) -> Dictionary:
-	if not c.beasts.has(beast_id): return {"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "%s is not your linh thú." % beast_id}
+	if not c.beasts.has(beast_id):
+		return {
+			"ok": false, "seasons_spent": 0, "reason": "not_owned", "message": "%s is not your linh thú." % beast_id
+		}
 	var rec: Dictionary = _db.get_record("people", beast_id)
 	var was_natal: bool = bool(rec.get("is_natal", false))
 	var bname: String = str(rec.get("name", beast_id))
@@ -704,16 +1131,33 @@ func release_beast(c: Character, sheet: StatSheet, beast_id: String) -> Dictiona
 		_db.put("people", rec)
 	c.beasts.erase(beast_id)
 	if not was_natal:
-		return {"ok": true, "seasons_spent": 0, "was_natal": false, "tam_ma_added": 0.0, "tu_vi_lost": 0.0, "message": "You release %s into the wilds." % bname}
+		return {
+			"ok": true,
+			"seasons_spent": 0,
+			"was_natal": false,
+			"tam_ma_added": 0.0,
+			"tu_vi_lost": 0.0,
+			"message": "You release %s into the wilds." % bname
+		}
 	var sev: Dictionary = _apply_violent_severance(c, sheet)
 	return {
-		"ok": true, "seasons_spent": 0, "was_natal": true, "tam_ma_added": float(sev.tam_ma_added), "tu_vi_lost": float(sev.tu_vi_lost),
-		"message": "Violent Blood-Soul Severance! You release %s (+%.1f Heart Demon, -%.1f tu vi)." % [bname, float(sev.tam_ma_added), float(sev.tu_vi_lost)],
+		"ok": true,
+		"seasons_spent": 0,
+		"was_natal": true,
+		"tam_ma_added": float(sev.tam_ma_added),
+		"tu_vi_lost": float(sev.tu_vi_lost),
+		"message":
+		(
+			"Violent Blood-Soul Severance! You release %s (+%.1f Heart Demon, -%.1f tu vi)."
+			% [bname, float(sev.tam_ma_added), float(sev.tu_vi_lost)]
+		),
 	}
+
 
 ## Compatibility alias delegating to [method release_beast].
 func release(c: Character, beast_id: String, sheet: StatSheet = null) -> Dictionary:
 	return release_beast(c, sheet, beast_id)
+
 
 ## Handles an owned Spirit Beast's death (old age or lethal event; Rule 6 & Rule 7, AC-SB-05).
 func on_beast_death(c: Character, sheet: StatSheet, beast_id: String, cause: String = "old_age") -> Dictionary:
@@ -730,9 +1174,11 @@ func on_beast_death(c: Character, sheet: StatSheet, beast_id: String, cause: Str
 	_db.mark_dead(beast_id)
 	_db.put("people", rec)
 	c.beasts.erase(beast_id)
-	if not was_natal: return {"ok": true, "was_natal": false, "tam_ma_added": 0.0, "tu_vi_lost": 0.0}
+	if not was_natal:
+		return {"ok": true, "was_natal": false, "tam_ma_added": 0.0, "tu_vi_lost": 0.0}
 	var sev: Dictionary = _apply_violent_severance(c, sheet)
 	return {"ok": true, "was_natal": true, "tam_ma_added": float(sev.tam_ma_added), "tu_vi_lost": float(sev.tu_vi_lost)}
+
 
 func _apply_violent_severance(c: Character, sheet: StatSheet) -> Dictionary:
 	var cfg: Dictionary = config()
@@ -745,18 +1191,43 @@ func _apply_violent_severance(c: Character, sheet: StatSheet) -> Dictionary:
 	c.tu_vi = after_tv
 	return {"tam_ma_added": applied_tm, "tu_vi_lost": before_tv - after_tv}
 
+
 ## Treats an injured or low-loyalty owned Spirit Beast (`1` season; Rule 2, AC-SB-11b).
 func tend_beast(c: Character, beast_id: String) -> Dictionary:
 	var rec: Dictionary = _db.get_record("people", beast_id)
-	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id or not c.beasts.has(beast_id):
-		return {"ok": false, "seasons_spent": 0, "reason": "not_owned", "cost": 0, "message": "Beast is not an owned Spirit Beast."}
+	if (
+		rec.is_empty()
+		or not bool(rec.get("is_beast", false))
+		or not bool(rec.get("alive", false))
+		or str(rec.get("owner_id", "")) != c.id
+		or not c.beasts.has(beast_id)
+	):
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "not_owned",
+			"cost": 0,
+			"message": "Beast is not an owned Spirit Beast."
+		}
 	var cfg: Dictionary = config()
 	var healthy_min: int = int(cfg.loyalty.get("tend_healthy_min", 70))
 	if int(rec.get("injured_seasons", 0)) <= 0 and int(rec.get("loyalty", 0)) >= healthy_min:
-		return {"ok": false, "seasons_spent": 0, "reason": "already_healthy", "cost": 0, "message": "%s is already healthy and loyal." % str(rec.get("name", beast_id))}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "already_healthy",
+			"cost": 0,
+			"message": "%s is already healthy and loyal." % str(rec.get("name", beast_id))
+		}
 	var cost: int = tend_cost(c, rec)
 	if c.linh_thach < cost:
-		return {"ok": false, "seasons_spent": 0, "reason": "insufficient_stones", "cost": cost, "message": "Requires %d spirit stones to tend %s." % [cost, str(rec.get("name", beast_id))]}
+		return {
+			"ok": false,
+			"seasons_spent": 0,
+			"reason": "insufficient_stones",
+			"cost": cost,
+			"message": "Requires %d spirit stones to tend %s." % [cost, str(rec.get("name", beast_id))]
+		}
 	MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
 	rec["injured_seasons"] = 0
 	rec["injured_this_season"] = false
@@ -764,16 +1235,25 @@ func tend_beast(c: Character, beast_id: String) -> Dictionary:
 	var max_loy: int = int(cfg.loyalty.get("max", 100))
 	rec["loyalty"] = mini(max_loy, int(rec.get("loyalty", 0)) + gain)
 	return {
-		"ok": true, "seasons_spent": 1, "beast_id": beast_id, "cost": cost, "injured_seasons": 0, "loyalty": int(rec["loyalty"]),
-		"message": "You tend %s (%d LT): fully healed, loyalty %d." % [str(rec.get("name", beast_id)), cost, int(rec["loyalty"])],
+		"ok": true,
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"cost": cost,
+		"injured_seasons": 0,
+		"loyalty": int(rec["loyalty"]),
+		"message":
+		"You tend %s (%d LT): fully healed, loyalty %d." % [str(rec.get("name", beast_id)), cost, int(rec["loyalty"])],
 	}
+
 
 ## Selects the single highest-bonus living owned `"mount"` beast of [param c] that is uninjured
 static func best_mount(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
-	if c == null or gd == null or db == null or c.beasts.is_empty(): return {}
+	if c == null or gd == null or db == null or c.beasts.is_empty():
+		return {}
 	var cfg: Dictionary = gd.file("creatures_linh_thu")
 	var table: Array = Array(cfg.get("mount_travel_speed_pct", [15, 25, 35, 45, 55]))
-	if table.is_empty(): return {}
+	if table.is_empty():
+		return {}
 	var best: Dictionary = {}
 	var best_pct: float = -1.0
 	var best_r: int = -1
@@ -782,19 +1262,26 @@ static func best_mount(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
 	for raw_id in c.beasts:
 		var bid: String = str(raw_id)
 		var rec: Dictionary = db.peek_record("people", bid)
-		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id: continue
-		if not beast_tags(rec).has("mount"): continue
-		if int(rec.get("injured_seasons", 0)) > 0: continue
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			continue
+		if not beast_tags(rec).has("mount"):
+			continue
+		if int(rec.get("injured_seasons", 0)) > 0:
+			continue
 		var min_loy: int = loyalty_min_for(gd, c.realm_index, rec)
-		if int(rec.get("loyalty", 0)) < min_loy: continue
+		if int(rec.get("loyalty", 0)) < min_loy:
+			continue
 		var r_b: int = clampi(int(rec.get("realm_index", 0)), 0, table.size() - 1)
 		var pct: float = float(table[r_b])
 		var st: int = int(rec.get("stage", 0))
 		var better: bool = pct > best_pct
 		if not better and is_equal_approx(pct, best_pct):
-			if r_b != best_r: better = r_b > best_r
-			elif st != best_stage: better = st > best_stage
-			else: better = best_id == "" or bid < best_id
+			if r_b != best_r:
+				better = r_b > best_r
+			elif st != best_stage:
+				better = st > best_stage
+			else:
+				better = best_id == "" or bid < best_id
 		if better:
 			best_pct = pct
 			best_r = r_b
@@ -803,35 +1290,45 @@ static func best_mount(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
 			best = {"id": bid, "name": str(rec.get("name", bid)), "realm_index": r_b, "stage": st, "bonus_pct": pct}
 	return best
 
+
 ## Itemized [Breakdown] of [param c]'s non-stacking mount `travel_speed_pct` bonus (Rule 6, AC-SB-06).
 static func mount_bonus_breakdown(c: Character, gd: GameData, db: WorldDB) -> Breakdown:
 	var best: Dictionary = best_mount(c, gd, db)
 	var b := Breakdown.new("Mount travel speed (%)")
-	if best.is_empty(): b.base("No eligible mount", 0.0)
-	else: b.base("Tọa kỵ: %s" % str(best.name), float(best.bonus_pct))
+	if best.is_empty():
+		b.base("No eligible mount", 0.0)
+	else:
+		b.base("Tọa kỵ: %s" % str(best.name), float(best.bonus_pct))
 	return b
+
 
 ## Living owned beast records belonging to [param c].
 func owned(c: Character) -> Array:
 	var out: Array = []
 	for id in c.beasts:
 		var r: Dictionary = _db.get_record("people", str(id))
-		if not r.is_empty() and bool(r.get("alive", false)): out.append(r)
+		if not r.is_empty() and bool(r.get("alive", false)):
+			out.append(r)
 	return out
+
 
 ## Read-only living owned beast records belonging to [param c] (uses [method WorldDB.peek_record]; callers must NOT mutate People Sim SoA fields).
 func owned_peek(c: Character) -> Array:
 	var out: Array = []
 	for id in c.beasts:
 		var r: Dictionary = _db.peek_record("people", str(id))
-		if not r.is_empty() and bool(r.get("alive", false)): out.append(r)
+		if not r.is_empty() and bool(r.get("alive", false)):
+			out.append(r)
 	return out
+
 
 ## Total seasonal spirit stones to feed every living owned beast of [param c] (F4).
 func feed_cost(c: Character) -> int:
 	var total: int = 0
-	for b in owned_peek(c): total += beast_feed_season(c, b)
+	for b in owned_peek(c):
+		total += beast_feed_season(c, b)
 	return total
+
 
 ## Legacy feeding helper retained for backwards compatibility; `GameSession._pass_season()` now calls [method player_season] at Step 13b.
 func feed(c: Character) -> Array:
@@ -857,16 +1354,23 @@ func feed(c: Character) -> Array:
 			b["owner_id"] = ""
 			c.beasts.erase(id)
 			lines.append("Unfed, %s turns wild and leaves you." % str(b.get("name", id)))
-		else: lines.append("%s goes hungry (needs %d linh thạch): loyalty %d." % [str(b.get("name", id)), cost, int(b.loyalty)])
+		else:
+			lines.append(
+				"%s goes hungry (needs %d linh thạch): loyalty %d." % [str(b.get("name", id)), cost, int(b.loyalty)]
+			)
 	return lines
+
 
 ## Natural lifespan (in years) for a Spirit Beast at [param realm_index], read from frozen
 static func beast_lifespan_for(gd: GameData, realm_index: int) -> float:
-	if gd == null: return 150.0
+	if gd == null:
+		return 150.0
 	var cfg: Dictionary = gd.file("creatures_linh_thu")
 	var arr: Array = Array(cfg.get("beast_lifespan", [150, 260, 650, 1400, 3000]))
-	if arr.is_empty(): return float(gd.realm(realm_index).get("lifespan", 120.0))
+	if arr.is_empty():
+		return float(gd.realm(realm_index).get("lifespan", 120.0))
 	return float(arr[clampi(realm_index, 0, arr.size() - 1)])
+
 
 ## Seasonal Spirit Beast cultivation growth `tu_vi_gain` (Formula F3, Rule 6): `beast_base_tu_vi[r] * (1.0 + 0.10*L + 0.003*max(0, Moc) + 0.12*pen_eff_here + 0.005*max(0, companion_health_pct))`.
 func beast_growth_season(c: Character, sheet: StatSheet, beast_rec: Dictionary = {}) -> float:
@@ -877,7 +1381,8 @@ func beast_growth_season(c: Character, sheet: StatSheet, beast_rec: Dictionary =
 		var arr: Array = raw_base as Array
 		var r_b: int = clampi(int(beast_rec.get("realm_index", 0)), 0, arr.size() - 1)
 		base_tv = float(arr[r_b])
-	else: base_tv = float(raw_base)
+	else:
+		base_tv = float(raw_base)
 	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
 	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
 	var pen: int = pen_eff_here(_gd, _db, c)
@@ -888,6 +1393,7 @@ func beast_growth_season(c: Character, sheet: StatSheet, beast_rec: Dictionary =
 	mult += float(pen) * float(cfg.get("growth_per_pen_level", 0.12))
 	mult += vit * float(cfg.get("growth_per_vitality_pct", 0.005))
 	return base_tv * mult
+
 
 ## Executes Step 13b seasonal player companion upkeep, growth, aging, and rising-edge seclusion
 func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dictionary:
@@ -919,25 +1425,41 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 		var rec: Dictionary = _db.peek_record("people", bid)
 		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
 			c.beasts.erase(raw_id)
-			if not rec.is_empty() and not bool(rec.get("alive", false)): notices.append("Your linh thú %s has died." % str(rec.get("name", bid)))
+			if not rec.is_empty() and not bool(rec.get("alive", false)):
+				notices.append("Your linh thú %s has died." % str(rec.get("name", bid)))
 			continue
-		if bool(rec.get("is_natal", false)): natal_ids.append(bid)
-		else: other_ids.append(bid)
+		if bool(rec.get("is_natal", false)):
+			natal_ids.append(bid)
+		else:
+			other_ids.append(bid)
 	var ordered_ids: Array = natal_ids + other_ids
 	for raw_bid in ordered_ids:
 		var bid: String = str(raw_bid)
 		var rec: Dictionary = _db.get_record("people", bid)
-		if rec.is_empty() or not bool(rec.get("alive", false)): continue
+		if rec.is_empty() or not bool(rec.get("alive", false)):
+			continue
 		var bname: String = str(rec.get("name", bid))
 		# Same-turn hatch guard: skip billing, growth, and aging; clear flags at Step 13b end.
 		if bool(rec.get("hatched_this_season", false)):
 			rec["hatched_this_season"] = false
 			rec["injured_this_season"] = false
 			_db.put("people", rec)
-			beast_results.append({
-				"beast_id": bid, "skipped": true, "skip_reason": "hatched_this_season", "paid": true, "unpaid": false, "cost": 0,
-				"age": float(rec.get("age", 0.0)), "stage": int(rec.get("stage", 0)), "loyalty": int(rec.get("loyalty", 0)),
-			})
+			(
+				beast_results
+				. append(
+					{
+						"beast_id": bid,
+						"skipped": true,
+						"skip_reason": "hatched_this_season",
+						"paid": true,
+						"unpaid": false,
+						"cost": 0,
+						"age": float(rec.get("age", 0.0)),
+						"stage": int(rec.get("stage", 0)),
+						"loyalty": int(rec.get("loyalty", 0)),
+					}
+				)
+			)
 			continue
 		var inj_this_season: bool = bool(rec.get("injured_this_season", false))
 		var cost: int = beast_feed_season(c, rec)
@@ -952,7 +1474,8 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 			MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
 			paid = true
 			rec["loyalty"] = mini(max_loy, int(rec.get("loyalty", 0)) + fed_gain)
-			if not inj_this_season and int(rec.get("injured_seasons", 0)) > 0: rec["injured_seasons"] = maxi(0, int(rec.get("injured_seasons", 0)) - 1)
+			if not inj_this_season and int(rec.get("injured_seasons", 0)) > 0:
+				rec["injured_seasons"] = maxi(0, int(rec.get("injured_seasons", 0)) - 1)
 			var gain: float = beast_growth_season(c, eff_sheet, rec)
 			var prog: Dictionary = apply_beast_tu_vi(_gd, rec, gain)
 			prev_stage = int(prog.prev_stage)
@@ -961,10 +1484,19 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 			c.add_skill_xp(skill_id, xp_fed, xp_per_lv, max_lv)
 			if bool(prog.promoted):
 				if prev_stage < max_stage and curr_stage >= max_stage:
-					notices.append("%s reaches Great Perfection (stage %d) and is ready for Beast Advancement." % [bname, curr_stage])
-					closed_door_stops.append({"kind": "beast_peak_stage", "beast_id": bid, "name": bname, "stage": curr_stage})
-				else: notices.append("%s advances to stage %d." % [bname, curr_stage])
-			if mount_unlocked: notices.append("%s matures into a mount." % bname)
+					notices.append(
+						(
+							"%s reaches Great Perfection (stage %d) and is ready for Beast Advancement."
+							% [bname, curr_stage]
+						)
+					)
+					closed_door_stops.append(
+						{"kind": "beast_peak_stage", "beast_id": bid, "name": bname, "stage": curr_stage}
+					)
+				else:
+					notices.append("%s advances to stage %d." % [bname, curr_stage])
+			if mount_unlocked:
+				notices.append("%s matures into a mount." % bname)
 		else:
 			any_unpaid = true
 			closed_door_stops.append({"kind": "beast_unpaid", "beast_id": bid, "name": bname, "cost": cost})
@@ -980,44 +1512,77 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 				rec["bond_years"] = 0.0
 				c.beasts.erase(bid)
 				notices.append("Unfed, %s turns wild and leaves you." % bname)
-			else: notices.append("%s goes hungry (needs %d linh thạch): loyalty %d." % [bname, cost, new_loy])
+			else:
+				notices.append("%s goes hungry (needs %d linh thạch): loyalty %d." % [bname, cost, new_loy])
 		# Clear same-turn flags at end of beast processing.
 		rec["hatched_this_season"] = false
 		rec["injured_this_season"] = false
 		# Age strictly once (+0.25 yr/season), advance Natal bond_years, and check beast_lifespan.
 		var new_age: float = float(rec.get("age", 0.0)) + season_years
 		rec["age"] = new_age
-		if not abandoned and bool(rec.get("is_natal", false)): rec["bond_years"] = float(rec.get("bond_years", 0.0)) + season_years
+		if not abandoned and bool(rec.get("is_natal", false)):
+			rec["bond_years"] = float(rec.get("bond_years", 0.0)) + season_years
 		var max_life: float = beast_lifespan_for(_gd, int(rec.get("realm_index", 0)))
 		if new_age >= max_life:
 			died = true
 			if not abandoned:
 				var dres: Dictionary = on_beast_death(c, eff_sheet, bid, "old_age")
 				if bool(dres.get("was_natal", false)):
-					notices.append("Your Natal Spirit Beast %s has died of old age (+%.1f Heart Demon, -%.1f tu vi)." % [bname, float(dres.get("tam_ma_added", 0.0)), float(dres.get("tu_vi_lost", 0.0))])
-					milestones.append({"type": "player_natal_beast_death", "refs": {"a": c.id, "b": bid}, "text": "Bản mệnh linh thú %s của %s thọ nguyên cạn kiệt mà tọa hóa." % [bname, c.name]})
-				else: notices.append("Your linh thú %s has died of old age." % bname)
+					notices.append(
+						(
+							"Your Natal Spirit Beast %s has died of old age (+%.1f Heart Demon, -%.1f tu vi)."
+							% [bname, float(dres.get("tam_ma_added", 0.0)), float(dres.get("tu_vi_lost", 0.0))]
+						)
+					)
+					milestones.append(
+						{
+							"type": "player_natal_beast_death",
+							"refs": {"a": c.id, "b": bid},
+							"text": "Bản mệnh linh thú %s của %s thọ nguyên cạn kiệt mà tọa hóa." % [bname, c.name]
+						}
+					)
+				else:
+					notices.append("Your linh thú %s has died of old age." % bname)
 			else:
 				rec["alive"] = false
 				rec["death_cause"] = "old_age"
 				_db.mark_dead(bid)
 				_db.put("people", rec)
-		else: _db.put("people", rec)
-		beast_results.append({
-			"beast_id": bid, "skipped": false, "paid": paid, "unpaid": not paid, "cost": cost if paid else 0, "abandoned": abandoned,
-			"died": died, "prev_stage": prev_stage, "stage": curr_stage, "tu_vi": float(rec.get("tu_vi", 0.0)),
-			"age": float(rec.get("age", 0.0)), "loyalty": int(rec.get("loyalty", 0)), "injured_seasons": int(rec.get("injured_seasons", 0)),
-			"bond_years": float(rec.get("bond_years", 0.0)), "mount_unlocked": mount_unlocked,
-		})
+		else:
+			_db.put("people", rec)
+		(
+			beast_results
+			. append(
+				{
+					"beast_id": bid,
+					"skipped": false,
+					"paid": paid,
+					"unpaid": not paid,
+					"cost": cost if paid else 0,
+					"abandoned": abandoned,
+					"died": died,
+					"prev_stage": prev_stage,
+					"stage": curr_stage,
+					"tu_vi": float(rec.get("tu_vi", 0.0)),
+					"age": float(rec.get("age", 0.0)),
+					"loyalty": int(rec.get("loyalty", 0)),
+					"injured_seasons": int(rec.get("injured_seasons", 0)),
+					"bond_years": float(rec.get("bond_years", 0.0)),
+					"mount_unlocked": mount_unlocked,
+				}
+			)
+		)
 	# Step 3 of priority order: Spirit Insect colonies in player priority order.
 	# Unlock any heirloom-locked colonies whose owner has reached the required realm (tier <= realm_index + 1)
 	# before ticking so dormant_seasons starts from 0 with zero immediate decay on breakthrough turn.
 	unlock_eligible_heirloom_colonies(c)
 	var colonies: Variant = _ctx.get("colonies", null)
-	if colonies == null and not c.insect_colonies.is_empty(): colonies = InsectColonyKeeper.new(_gd, _db)
+	if colonies == null and not c.insect_colonies.is_empty():
+		colonies = InsectColonyKeeper.new(_gd, _db)
 	var colony_results: Array = colonies.tick_all_colonies(c, eff_sheet) if colonies != null else []
 	for raw_cr in colony_results:
-		if not (raw_cr is Dictionary): continue
+		if not (raw_cr is Dictionary):
+			continue
 		var cr: Dictionary = raw_cr as Dictionary
 		var cid: String = str(cr.get("colony_id", ""))
 		var col_rec: Dictionary = colonies.find_colony(c, cid) if colonies != null else {}
@@ -1028,28 +1593,56 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 			var shock: String = str(cr.get("shock", "hunger_shock"))
 			closed_door_stops.append({"kind": "colony_unpaid", "colony_id": cid, "species_id": sp_id, "shock": shock})
 			if shock == "swarm_backlash":
-				notices.append("Swarm Backlash! %s went unpaid: count -> %d, +%.1f Heart Demon, entered dormant." % [sp_name, int(cr.get("count", 1)), float(cr.get("tam_ma_added", 0.0))])
-			else: notices.append("Hunger Shock! %s went unpaid: count -> %d, entered dormant." % [sp_name, int(cr.get("count", 1))])
+				notices.append(
+					(
+						"Swarm Backlash! %s went unpaid: count -> %d, +%.1f Heart Demon, entered dormant."
+						% [sp_name, int(cr.get("count", 1)), float(cr.get("tam_ma_added", 0.0))]
+					)
+				)
+			else:
+				notices.append(
+					"Hunger Shock! %s went unpaid: count -> %d, entered dormant." % [sp_name, int(cr.get("count", 1))]
+				)
 		if bool(cr.get("crossed_breed_target", false)):
-			closed_door_stops.append({"kind": "colony_breed_target", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))})
-			notices.append("%s reached its breed target (%d) and switched to maintain." % [sp_name, int(cr.get("count", 0))])
+			closed_door_stops.append(
+				{"kind": "colony_breed_target", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))}
+			)
+			notices.append(
+				"%s reached its breed target (%d) and switched to maintain." % [sp_name, int(cr.get("count", 0))]
+			)
 		if bool(cr.get("crossed_evolve_min", false)):
-			closed_door_stops.append({"kind": "colony_evolve_ready", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))})
-			notices.append("%s reached %d insects and is ready for Devouring Evolution." % [sp_name, int(cr.get("count", 0))])
+			closed_door_stops.append(
+				{"kind": "colony_evolve_ready", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))}
+			)
+			notices.append(
+				"%s reached %d insects and is ready for Devouring Evolution." % [sp_name, int(cr.get("count", 0))]
+			)
 		var skipped_rare: Array = Array(cr.get("skipped_rare_aged", []))
-		if not skipped_rare.is_empty(): notices.append("%s skipped %d rare/aged item(s) during auto-feed." % [sp_name, skipped_rare.size()])
-		if bool(cr.get("decayed", false)): notices.append("Dormant %s decayed to %d insects." % [sp_name, int(cr.get("count", 1))])
+		if not skipped_rare.is_empty():
+			notices.append("%s skipped %d rare/aged item(s) during auto-feed." % [sp_name, skipped_rare.size()])
+		if bool(cr.get("decayed", false)):
+			notices.append("Dormant %s decayed to %d insects." % [sp_name, int(cr.get("count", 1))])
 	return {
-		"notices": notices, "milestones": milestones, "beast_results": beast_results, "colony_results": colony_results,
-		"closed_door_stops": closed_door_stops, "should_stop_closed_door": not closed_door_stops.is_empty(), "any_unpaid": any_unpaid,
+		"notices": notices,
+		"milestones": milestones,
+		"beast_results": beast_results,
+		"colony_results": colony_results,
+		"closed_door_stops": closed_door_stops,
+		"should_stop_closed_door": not closed_door_stops.is_empty(),
+		"any_unpaid": any_unpaid,
 	}
+
 
 static var _npc_upkeep_cache: Dictionary = {}
 
+
 static func _npc_upkeep_cfg(gd: GameData) -> Dictionary:
-	if gd == null: return {"ok": false}
+	if gd == null:
+		return {"ok": false}
 	var gid: int = gd.get_instance_id()
-	var src_c: Variant = gd.file("creatures_linh_thu") if (gd.registry != null and gd.registry.has_file("creatures_linh_thu")) else null
+	var src_c: Variant = (
+		gd.file("creatures_linh_thu") if (gd.registry != null and gd.registry.has_file("creatures_linh_thu")) else null
+	)
 	var src_e: Variant = gd.file("economy") if (gd.registry != null and gd.registry.has_file("economy")) else null
 	_cache_mutex.lock()
 	var existing: Variant = _npc_upkeep_cache.get(gid, null)
@@ -1060,40 +1653,56 @@ static func _npc_upkeep_cfg(gd: GameData) -> Dictionary:
 			return ed
 	_cache_mutex.unlock()
 	var built: Dictionary
-	if not (src_c is Dictionary): built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
+	if not (src_c is Dictionary):
+		built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
 	else:
 		var cfg: Dictionary = src_c as Dictionary
 		var feed_arr: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
-		if feed_arr.is_empty(): built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
+		if feed_arr.is_empty():
+			built = {"ok": false, "src_creatures": src_c, "src_econ": src_e}
 		else:
 			var feed_vals := PackedFloat64Array()
 			feed_vals.resize(feed_arr.size())
-			for i in feed_arr.size(): feed_vals[i] = float(feed_arr[i])
+			for i in feed_arr.size():
+				feed_vals[i] = float(feed_arr[i])
 			var econ_money: Dictionary = (src_e as Dictionary).get("money", {}) if src_e is Dictionary else {}
 			var res_arr: Array = Array(econ_money.get("reserve_by_realm", [20, 160, 1200, 8000, 60000]))
 			var res_vals := PackedFloat64Array()
 			res_vals.resize(res_arr.size())
-			for i in res_arr.size(): res_vals[i] = float(res_arr[i])
+			for i in res_arr.size():
+				res_vals[i] = float(res_arr[i])
 			built = {
-				"ok": true, "src_creatures": src_c, "src_econ": src_e, "feed_vals": feed_vals, "feed_max_i": feed_vals.size() - 1,
-				"cross_mult": float(cfg.get("cross_realm_feed_mult", 2.0)), "res_vals": res_vals, "res_max_i": res_vals.size() - 1,
+				"ok": true,
+				"src_creatures": src_c,
+				"src_econ": src_e,
+				"feed_vals": feed_vals,
+				"feed_max_i": feed_vals.size() - 1,
+				"cross_mult": float(cfg.get("cross_realm_feed_mult", 2.0)),
+				"res_vals": res_vals,
+				"res_max_i": res_vals.size() - 1,
 			}
 	_cache_mutex.lock()
 	if _npc_upkeep_cache.size() >= _MAX_CACHE:
 		var dead_ids: Array = []
 		for cid in _npc_upkeep_cache:
-			if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null: dead_ids.append(cid)
-		for cid in dead_ids: _npc_upkeep_cache.erase(cid)
-		if _npc_upkeep_cache.size() >= _MAX_CACHE: _npc_upkeep_cache.clear()
+			if not is_instance_id_valid(int(cid)) or instance_from_id(int(cid)) == null:
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_npc_upkeep_cache.erase(cid)
+		if _npc_upkeep_cache.size() >= _MAX_CACHE:
+			_npc_upkeep_cache.clear()
 	_npc_upkeep_cache[gid] = built
 	_cache_mutex.unlock()
 	return built
 
+
 ## Conserved S6 NPC Spirit Beast & Spirit Insect Colony upkeep (Rule 6, `npc-builds.md` Rule 9c, `ADR-0014`,
 static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt: Variant = null) -> float:
-	if gd == null or db == null or money == null: return 0.0
+	if gd == null or db == null or money == null:
+		return 0.0
 	var ucfg: Dictionary = _npc_upkeep_cfg(gd)
-	if not bool(ucfg.get("ok", false)): return 0.0
+	if not bool(ucfg.get("ok", false)):
+		return 0.0
 	var feed_vals: PackedFloat64Array = ucfg.feed_vals
 	var feed_max_i: int = int(ucfg.feed_max_i)
 	var cross_mult: float = float(ucfg.cross_mult)
@@ -1105,14 +1714,18 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 		var cand_list: Array = beasts_opt as Array if beasts_opt is Array else db.living_raw()
 		for raw_b in cand_list:
 			var b: Dictionary = raw_b
-			if not bool(b.get("alive", false)) or not bool(b.get("is_beast", false)): continue
+			if not bool(b.get("alive", false)) or not bool(b.get("is_beast", false)):
+				continue
 			var oid: String = str(b.get("owner_id", ""))
-			if oid == "": continue
+			if oid == "":
+				continue
 			var owner: Dictionary
-			if owner_recs.has(oid): owner = owner_recs[oid]
+			if owner_recs.has(oid):
+				owner = owner_recs[oid]
 			else:
 				owner = db.peek_record("people", oid)
-				if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)): continue
+				if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
+					continue
 				owner_recs[oid] = owner
 			var r_b: int = clampi(int(b.get("realm_index", 0)), 0, feed_max_i)
 			var owner_r: int = int(owner.get("realm_index", 0))
@@ -1131,36 +1744,54 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 				var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
 				for raw_p in colony_holders:
 					var p: Dictionary = raw_p
-					if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)): continue
+					if (
+						not bool(p.get("alive", false))
+						or bool(p.get("is_player", false))
+						or bool(p.get("is_beast", false))
+					):
+						continue
 					var cols_v: Variant = p.get("insect_colonies", null)
-					if not (cols_v is Array) or (cols_v as Array).is_empty(): continue
+					if not (cols_v is Array) or (cols_v as Array).is_empty():
+						continue
 					var pid: String = str(p.get("id", ""))
-					if pid == "": continue
+					if pid == "":
+						continue
 					var owner_r_c: int = int(p.get("realm_index", 0))
 					var col_due: float = 0.0
 					for raw_col in cols_v as Array:
-						if not (raw_col is Dictionary): continue
+						if not (raw_col is Dictionary):
+							continue
 						var col: Dictionary = raw_col as Dictionary
 						var mode_s: String = str(col.get("mode", "maintain"))
-						if mode_s == "dormant": continue
+						if mode_s == "dormant":
+							continue
 						var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
 						var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
-						var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
+						var raw_c: float = (
+							float(fpr[t_c])
+							* (cnt_c / maxf(1.0, float(nref[t_c])))
+							* (ic_cross if t_c > owner_r_c else 1.0)
+						)
 						var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
-						var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
+						var eff_c: float = (
+							maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
+						)
 						col_due += eff_c
 					if col_due > 0.0:
 						owner_recs[pid] = p
 						due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
-	if due_by_owner.is_empty(): return 0.0
+	if due_by_owner.is_empty():
+		return 0.0
 	var owner_ids: Array = due_by_owner.keys()
-	if owner_ids.size() > 1: owner_ids.sort()
+	if owner_ids.size() > 1:
+		owner_ids.sort()
 	var any_dirty: bool = db.has_dirty_purses()
 	var total: float = 0.0
 	for raw_oid in owner_ids:
 		var oid: String = str(raw_oid)
 		var owner: Dictionary = owner_recs[oid]
-		if any_dirty: db.sync_purse(oid)
+		if any_dirty:
+			db.sync_purse(oid)
 		var purse: float = float(owner.get("linh_thach", 0.0))
 		var owner_r: int = clampi(int(owner.get("realm_index", 0)), 0, maxi(0, res_max_i))
 		var reserve: float = res_vals[owner_r] if res_max_i >= 0 else 0.0
@@ -1169,46 +1800,66 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 		if take > 0.0:
 			owner["linh_thach"] = purse - take
 			total += take
-	if total > 0.0: money.book_burned("craft_fuel", total)
+	if total > 0.0:
+		money.book_burned("craft_fuel", total)
 	return total
 
+
 ## Spawns a deterministic procedural Spirit Beast owned by [param owner_rec] at [param beast_realm]
-static func create_procedural_beast(gd: GameData, db: WorldDB, owner_rec: Dictionary, beast_realm: int, rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
-	if gd == null or db == null or owner_rec.is_empty() or rng == null: return ""
-	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"): return ""
+static func create_procedural_beast(
+	gd: GameData,
+	db: WorldDB,
+	owner_rec: Dictionary,
+	beast_realm: int,
+	rng: RandomNumberGenerator,
+	opts: Dictionary = {}
+) -> String:
+	if gd == null or db == null or owner_rec.is_empty() or rng == null:
+		return ""
+	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"):
+		return ""
 	var oid: String = str(owner_rec.get("id", ""))
-	if oid == "" or not bool(owner_rec.get("alive", false)) or bool(owner_rec.get("is_beast", false)): return ""
+	if oid == "" or not bool(owner_rec.get("alive", false)) or bool(owner_rec.get("is_beast", false)):
+		return ""
 	var owner_r: int = clampi(int(owner_rec.get("realm_index", 0)), 0, maxi(0, gd.realms().size() - 1))
 	var b_realm: int = clampi(beast_realm, 0, owner_r)
 	var cfg: Dictionary = gd.file("creatures_linh_thu")
 	var fams: Dictionary = cfg.get("beast_families", {})
-	if fams.is_empty(): return ""
+	if fams.is_empty():
+		return ""
 	var all_fids: Array = fams.keys()
 	all_fids.sort()
 	# Prefer families whose default_element matches the owner's Spiritual Root when available.
 	var owner_els: Dictionary = {}
 	var olc: Variant = owner_rec.get("linh_can", null)
 	if olc is Dictionary:
-		for ek in Dictionary((olc as Dictionary).get("elements", {})).keys(): owner_els[str(ek)] = true
-		for vk in Dictionary((olc as Dictionary).get("variants", {})).keys(): owner_els[str(vk)] = true
+		for ek in Dictionary((olc as Dictionary).get("elements", {})).keys():
+			owner_els[str(ek)] = true
+		for vk in Dictionary((olc as Dictionary).get("variants", {})).keys():
+			owner_els[str(vk)] = true
 	var matching_fids: Array = []
 	for raw_fid in all_fids:
 		var fid_k: String = str(raw_fid)
 		var def_el: String = str((fams[fid_k] as Dictionary).get("default_element", ""))
-		if def_el != "" and owner_els.has(def_el): matching_fids.append(fid_k)
+		if def_el != "" and owner_els.has(def_el):
+			matching_fids.append(fid_k)
 	var pool: Array = matching_fids if not matching_fids.is_empty() else all_fids
 	var fid: String = str(pool[rng.randi_range(0, pool.size() - 1)])
 	var fdef: Dictionary = fams[fid] as Dictionary
 	var btags: Array = []
 	for raw_tg in Array(fdef.get("tags", [])):
 		var ts: String = str(raw_tg)
-		if ts != "" and not btags.has(ts): btags.append(ts)
-	if not btags.has("companion"): btags.append("companion")
+		if ts != "" and not btags.has(ts):
+			btags.append(ts)
+	if not btags.has("companion"):
+		btags.append("companion")
 	var elem: String = str(fdef.get("default_element", "phong"))
 	var lc := LinhCan.new()
 	var default_purity: float = float(gd.attributes().get("linh_can", {}).get("purity_mean", 60.0))
-	if gd.element_cycle().has(elem): lc.elements[elem] = default_purity
-	elif elem != "": lc.variants[elem] = default_purity
+	if gd.element_cycle().has(elem):
+		lc.elements[elem] = default_purity
+	elif elem != "":
+		lc.variants[elem] = default_purity
 	lc.recompute_derived(gd)
 	var max_stage: int = maxi(0, gd.stage_count(b_realm) - 1)
 	var b_stage: int = clampi(rng.randi_range(0, max_stage), 0, max_stage)
@@ -1222,8 +1873,12 @@ static func create_procedural_beast(gd: GameData, db: WorldDB, owner_rec: Dictio
 		var pref: Array = Array(b_cfg.get("name_prefixes", []))
 		var bases: Array = Array(b_cfg.get("name_bases", []))
 		if not pref.is_empty() and not bases.is_empty():
-			b_name = "%s %s" % [str(pref[rng.randi_range(0, pref.size() - 1)]), str(bases[rng.randi_range(0, bases.size() - 1)])]
-		else: b_name = species if species != "" else "Linh Thú"
+			b_name = (
+				"%s %s"
+				% [str(pref[rng.randi_range(0, pref.size() - 1)]), str(bases[rng.randi_range(0, bases.size() - 1)])]
+			)
+		else:
+			b_name = species if species != "" else "Linh Thú"
 	var owner_has_cap17: bool = false
 	for raw_cap in Array(owner_rec.get("capabilities", [])):
 		if int(raw_cap) == 17:
@@ -1233,32 +1888,69 @@ static func create_procedural_beast(gd: GameData, db: WorldDB, owner_rec: Dictio
 	if owner_has_cap17:
 		for raw_bid in Array(owner_rec.get("beasts", [])):
 			var brec_ex: Dictionary = db.peek_record("people", str(raw_bid))
-			if not brec_ex.is_empty() and bool(brec_ex.get("alive", false)) and bool(brec_ex.get("active_in_combat", true)):
+			if (
+				not brec_ex.is_empty()
+				and bool(brec_ex.get("alive", false))
+				and bool(brec_ex.get("active_in_combat", true))
+			):
 				already_active = true
 				break
 		if not already_active:
 			for raw_col in Array(owner_rec.get("insect_colonies", [])):
-				if raw_col is Dictionary and str((raw_col as Dictionary).get("mode", "maintain")) != "dormant" and int((raw_col as Dictionary).get("deploy_count", 0)) > 0:
+				if (
+					raw_col is Dictionary
+					and str((raw_col as Dictionary).get("mode", "maintain")) != "dormant"
+					and int((raw_col as Dictionary).get("deploy_count", 0)) > 0
+				):
 					already_active = true
 					break
 	var lc_dict: Dictionary = lc.to_dict()
 	var rec := {
-		"name": b_name, "gender": "female" if rng.randf() < 0.5 else "male", "age": b_age, "alive": true, "is_player": false,
-		"is_beast": true, "archetype": "yeu_thu", "sect_id": "", "sect_rank": "", "traits": [], "attitude": 0, "thien_phu": {"khi_van": 50},
-		"species": species, "family_id": fid, "tags": btags, "realm_index": b_realm, "stage": b_stage, "level": b_level,
-		"level_peak": b_level, "tu_vi": 0.0, "linh_can": lc_dict, "root": lc_dict.duplicate(true), "owner_id": oid,
-		"location_id": str(owner_rec.get("location_id", "")), "loyalty": int(cfg.get("loyalty", {}).get("start", 80)), "is_natal": false,
-		"bond_years": 0.0, "injured_seasons": 0, "injured_this_season": false, "hatched": false, "hatched_this_season": false,
-		"advance_insight_pp": 0.0, "active_in_combat": not (owner_has_cap17 and already_active), "nickname": "",
+		"name": b_name,
+		"gender": "female" if rng.randf() < 0.5 else "male",
+		"age": b_age,
+		"alive": true,
+		"is_player": false,
+		"is_beast": true,
+		"archetype": "yeu_thu",
+		"sect_id": "",
+		"sect_rank": "",
+		"traits": [],
+		"attitude": 0,
+		"thien_phu": {"khi_van": 50},
+		"species": species,
+		"family_id": fid,
+		"tags": btags,
+		"realm_index": b_realm,
+		"stage": b_stage,
+		"level": b_level,
+		"level_peak": b_level,
+		"tu_vi": 0.0,
+		"linh_can": lc_dict,
+		"root": lc_dict.duplicate(true),
+		"owner_id": oid,
+		"location_id": str(owner_rec.get("location_id", "")),
+		"loyalty": int(cfg.get("loyalty", {}).get("start", 80)),
+		"is_natal": false,
+		"bond_years": 0.0,
+		"injured_seasons": 0,
+		"injured_this_season": false,
+		"hatched": false,
+		"hatched_this_season": false,
+		"advance_insight_pp": 0.0,
+		"active_in_combat": not (owner_has_cap17 and already_active),
+		"nickname": "",
 		"created_by": "worldgen_companion",
 	}
 	var bid: String = db.add("people", rec)
 	var owned_arr: Array = Array(owner_rec.get("beasts", [])).duplicate()
-	if not owned_arr.has(bid): owned_arr.append(bid)
+	if not owned_arr.has(bid):
+		owned_arr.append(bid)
 	owner_rec["beasts"] = owned_arr
 	db.sync_purse(oid)
 	db.put("people", owner_rec)
 	return bid
+
 
 ## Resolves the beast's combat `dtype` via 2-step resolution (Rule 9): (1) primary element (`beast_primary_element`) -> `combat_engine.json` `CHARACTER_MODS.scope_element`,
 static func beast_combat_dtype(gd: GameData, rec: Dictionary) -> String:
@@ -1267,60 +1959,85 @@ static func beast_combat_dtype(gd: GameData, rec: Dictionary) -> String:
 		var ce: Dictionary = gd.file("combat_engine")
 		var scope_map: Dictionary = ce.get("CHARACTER_MODS", {}).get("scope_element", {})
 		var eng_el: String = str(scope_map.get(primary_el, primary_el))
-		if eng_el == "metal" or eng_el == "earth": return "phys"
+		if eng_el == "metal" or eng_el == "earth":
+			return "phys"
 		var elem_type: Dictionary = ce.get("ELEM_TYPE", {})
 		if elem_type.has(eng_el):
 			var dt: String = str(elem_type[eng_el])
-			if dt != "": return dt
+			if dt != "":
+				return dt
 	var fid: String = beast_family_id(gd, rec)
 	if fid != "" and gd != null:
 		var fdef: Dictionary = gd.file("creatures_linh_thu").get("beast_families", {}).get(fid, {})
 		var fdt: String = str(fdef.get("default_dtype", ""))
-		if fdt != "": return fdt
+		if fdt != "":
+			return fdt
 	return "phys"
+
 
 ## Checks Đạo Đồ capability mutual exclusivity (Rule 11, AC-EF-32: e.g. `#16` vs `#17`).
 static func can_grant_capability(c: Character, gd: GameData, cap_id: int) -> Dictionary:
-	if c == null or gd == null: return {"ok": true}
+	if c == null or gd == null:
+		return {"ok": true}
 	var cap_def: Dictionary = gd.capability(cap_id)
 	for raw_ex in Array(cap_def.get("mutually_exclusive_with", [])):
 		var ex_id: int = int(raw_ex)
 		if c.has_capability(ex_id):
 			var ex_name: String = str(gd.capability(ex_id).get("name", "#%d" % ex_id))
-			return {"ok": false, "reason": "mutually_exclusive", "conflict_id": ex_id, "message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, ex_id, ex_name]}
+			return {
+				"ok": false,
+				"reason": "mutually_exclusive",
+				"conflict_id": ex_id,
+				"message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, ex_id, ex_name]
+			}
 	for held_raw in c.capabilities:
 		var held_id: int = int(held_raw)
-		if held_id == cap_id: continue
+		if held_id == cap_id:
+			continue
 		var held_def: Dictionary = gd.capability(held_id)
 		for raw_ex in Array(held_def.get("mutually_exclusive_with", [])):
 			if int(raw_ex) == cap_id:
 				var held_name: String = str(held_def.get("name", "#%d" % held_id))
-				return {"ok": false, "reason": "mutually_exclusive", "conflict_id": held_id, "message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, held_id, held_name]}
+				return {
+					"ok": false,
+					"reason": "mutually_exclusive",
+					"conflict_id": held_id,
+					"message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, held_id, held_name]
+				}
 	return {"ok": true}
+
 
 ## Enforces Capability #17 (*Beast Soul Union*) 1-active-companion invariant (Rule 11, AC-EF-62):
 static func enforce_cap17_auto_bench(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
 	var out := {"kept_kind": "none", "kept_id": "", "benched_beasts": [], "benched_colonies": []}
-	if c == null or not c.has_capability(17): return out
+	if c == null or not c.has_capability(17):
+		return out
 	var active_beasts: Array = []
 	if db != null:
 		for raw_id in c.beasts:
 			var bid: String = str(raw_id)
 			var rec: Dictionary = db.get_record("people", bid)
-			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id: continue
-			if bool(rec.get("active_in_combat", true)): active_beasts.append(rec)
+			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+				continue
+			if bool(rec.get("active_in_combat", true)):
+				active_beasts.append(rec)
 	if not active_beasts.is_empty():
-		active_beasts.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-			var nx: bool = bool(x.get("is_natal", false))
-			var ny: bool = bool(y.get("is_natal", false))
-			if nx != ny: return nx
-			var rx: int = int(x.get("realm_index", 0))
-			var ry: int = int(y.get("realm_index", 0))
-			if rx != ry: return rx > ry
-			var sx: int = int(x.get("stage", 0))
-			var sy: int = int(y.get("stage", 0))
-			if sx != sy: return sx > sy
-			return str(x.get("id", "")) < str(y.get("id", "")))
+		active_beasts.sort_custom(
+			func(x: Dictionary, y: Dictionary) -> bool:
+				var nx: bool = bool(x.get("is_natal", false))
+				var ny: bool = bool(y.get("is_natal", false))
+				if nx != ny:
+					return nx
+				var rx: int = int(x.get("realm_index", 0))
+				var ry: int = int(y.get("realm_index", 0))
+				if rx != ry:
+					return rx > ry
+				var sx: int = int(x.get("stage", 0))
+				var sy: int = int(y.get("stage", 0))
+				if sx != sy:
+					return sx > sy
+				return str(x.get("id", "")) < str(y.get("id", ""))
+		)
 		var kept_b: Dictionary = active_beasts[0]
 		out["kept_kind"] = "beast"
 		out["kept_id"] = str(kept_b.get("id", ""))
@@ -1341,9 +2058,11 @@ static func enforce_cap17_auto_bench(c: Character, gd: GameData, db: WorldDB) ->
 		return out
 	# No active beast: keep the first non-dormant deployed colony, bench all remaining colonies.
 	for raw_col in c.insect_colonies:
-		if not (raw_col is Dictionary): continue
+		if not (raw_col is Dictionary):
+			continue
 		var col: Dictionary = raw_col as Dictionary
-		if str(col.get("mode", "maintain")) == "dormant" or int(col.get("deploy_count", 0)) <= 0: continue
+		if str(col.get("mode", "maintain")) == "dormant" or int(col.get("deploy_count", 0)) <= 0:
+			continue
 		if str(out["kept_kind"]) == "none":
 			out["kept_kind"] = "swarm"
 			out["kept_id"] = str(col.get("id", ""))
@@ -1352,45 +2071,68 @@ static func enforce_cap17_auto_bench(c: Character, gd: GameData, db: WorldDB) ->
 			(out["benched_colonies"] as Array).append(str(col.get("id", "")))
 	return out
 
+
 ## Companion Vitality / Endurance mitigation factor `V_mit = 1 / max(0.25, 1 + companion_health_pct / 100)` (F6).
 static func vitality_mitigation(companion_health_pct: float) -> float:
 	return 1.0 / maxf(0.25, 1.0 + companion_health_pct / 100.0)
+
 
 ## Canonical keyed stream key for post-fight Spirit Beast injury rolls (Rule 10, ADR-0002).
 static func beast_injury_stream_key(game_seed: int, fight_seed: int, beast_id: String) -> String:
 	return "%d:beast_injury:%d:%s" % [game_seed, fight_seed, beast_id]
 
+
 ## Canonical keyed stream key for post-run Heavenly Tribulation Spirit Beast injury rolls (Rule 10, AC-TK-20).
 static func tribulation_beast_injury_stream_key(game_seed: int, tribulation_id: Variant, beast_id: String) -> String:
 	return "%d:tribulation_beast_injury:%s:%s" % [game_seed, str(tribulation_id), beast_id]
+
 
 ## Applies F6 post-fight Spirit Beast injury and Spirit Insect swarm attrition outcomes (Rule 10, F6, AC-SB-11a/11b).
 func apply_post_fight_outcomes(c: Character, sheet: StatSheet, res: FightResult, ctx: Dictionary = {}) -> Dictionary:
 	var beast_cfg: Dictionary = config()
 	var insect_cfg: Dictionary = _gd.file("creatures_linh_trung")
 	var outcome: String = str(ctx.get("outcome_override", ""))
-	if outcome == "": outcome = CombatService.classify_companion_outcome(res, str(ctx.get("owner_side", "a")), ctx)
+	if outcome == "":
+		outcome = CombatService.classify_companion_outcome(res, str(ctx.get("owner_side", "a")), ctx)
 	var eff_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
 	var vit_pct: float = eff_sheet.total("companion_health_pct") if eff_sheet != null else 0.0
 	var rates: Dictionary = CombatService.compute_f6_rates(outcome, vit_pct, beast_cfg, insect_cfg)
 	var out := {
-		"outcome": outcome, "skipped": (outcome == "none" or outcome == "clean"), "v_mit": float(rates.v_mit),
-		"loss_rate": float(rates.loss_rate), "p_injure": float(rates.p_injure), "swarm_losses": [], "beast_injuries": [], "beast_rolls": [],
+		"outcome": outcome,
+		"skipped": outcome == "none" or outcome == "clean",
+		"v_mit": float(rates.v_mit),
+		"loss_rate": float(rates.loss_rate),
+		"p_injure": float(rates.p_injure),
+		"swarm_losses": [],
+		"beast_injuries": [],
+		"beast_rolls": [],
 	}
-	if bool(out.skipped) or (float(rates.loss_rate) <= 0.0 and float(rates.p_injure) <= 0.0): return out
+	if bool(out.skipped) or (float(rates.loss_rate) <= 0.0 and float(rates.p_injure) <= 0.0):
+		return out
 	var active_beast_ids: Array = []
 	var n_eff_by_id: Dictionary = {}
 	if ctx.has("active_beast_ids") and ctx.has("n_eff_by_id"):
 		active_beast_ids = Array(ctx.get("active_beast_ids", [])).duplicate()
 		n_eff_by_id = Dictionary(ctx.get("n_eff_by_id", {})).duplicate()
 	else:
-		var compiled: Dictionary = FighterCompiler.compile_companions(c, _gd, _db, eff_sheet, Dictionary(ctx.get("fight_prep", {})))
-		active_beast_ids = Array(compiled.get("active_beast_ids", [])) if not ctx.has("active_beast_ids") else Array(ctx.get("active_beast_ids", [])).duplicate()
-		n_eff_by_id = Dictionary(compiled.get("n_eff_by_id", {})) if not ctx.has("n_eff_by_id") else Dictionary(ctx.get("n_eff_by_id", {})).duplicate()
+		var compiled: Dictionary = FighterCompiler.compile_companions(
+			c, _gd, _db, eff_sheet, Dictionary(ctx.get("fight_prep", {}))
+		)
+		active_beast_ids = (
+			Array(compiled.get("active_beast_ids", []))
+			if not ctx.has("active_beast_ids")
+			else Array(ctx.get("active_beast_ids", [])).duplicate()
+		)
+		n_eff_by_id = (
+			Dictionary(compiled.get("n_eff_by_id", {}))
+			if not ctx.has("n_eff_by_id")
+			else Dictionary(ctx.get("n_eff_by_id", {})).duplicate()
+		)
 	# Swarm attrition (F6): deployed colonies only (`n_eff > 0` and `count > 1`), clamped `count_after >= 1`.
 	var loss_rate: float = float(rates.loss_rate)
 	for raw_col in c.insect_colonies:
-		if not (raw_col is Dictionary): continue
+		if not (raw_col is Dictionary):
+			continue
 		var col: Dictionary = raw_col as Dictionary
 		var cid: String = str(col.get("id", ""))
 		var n_eff: int = int(n_eff_by_id.get(cid, 0))
@@ -1400,7 +2142,16 @@ func apply_post_fight_outcomes(c: Character, sheet: StatSheet, res: FightResult,
 			var after: int = maxi(1, before - lost)
 			col["count"] = after
 			col["deploy_count"] = mini(int(col.get("deploy_count", 0)), after)
-			(out["swarm_losses"] as Array).append({"colony_id": cid, "species_id": str(col.get("species_id", "")), "n_eff": n_eff, "before": before, "lost": before - after, "after": after})
+			(out["swarm_losses"] as Array).append(
+				{
+					"colony_id": cid,
+					"species_id": str(col.get("species_id", "")),
+					"n_eff": n_eff,
+					"before": before,
+					"lost": before - after,
+					"after": after
+				}
+			)
 	# Beast injury rolls (F6): active deployed beasts only, deterministic keyed stream, zero outer rng draws.
 	var sorted_bids: Array = active_beast_ids.map(func(x): return str(x))
 	sorted_bids.sort()
@@ -1412,74 +2163,108 @@ func apply_post_fight_outcomes(c: Character, sheet: StatSheet, res: FightResult,
 	var p_inj: float = float(rates.p_injure)
 	for bid in sorted_bids:
 		var rec: Dictionary = _db.get_record("people", bid) if _db != null else {}
-		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id: continue
-		var skey: String = tribulation_beast_injury_stream_key(game_seed, trib_id, bid) if is_trib else beast_injury_stream_key(game_seed, fight_seed, bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			continue
+		var skey: String = (
+			tribulation_beast_injury_stream_key(game_seed, trib_id, bid)
+			if is_trib
+			else beast_injury_stream_key(game_seed, fight_seed, bid)
+		)
 		var rng: RandomNumberGenerator = RngUtils.keyed_rng(skey)
 		var u: float = rng.randf()
 		var injured: bool = u < p_inj
-		(out["beast_rolls"] as Array).append({"beast_id": bid, "stream_key": skey, "roll": u, "p_injure": p_inj, "injured": injured})
+		(out["beast_rolls"] as Array).append(
+			{"beast_id": bid, "stream_key": skey, "roll": u, "p_injure": p_inj, "injured": injured}
+		)
 		if injured:
 			rec["injured_seasons"] = maxi(int(rec.get("injured_seasons", 0)), inj_dur)
 			rec["injured_this_season"] = true
 			if _db != null:
 				_db.sync_purse(bid)
 				_db.put("people", rec)
-			(out["beast_injuries"] as Array).append({
-				"beast_id": bid, "name": str(rec.get("name", bid)), "injured_seasons": int(rec["injured_seasons"]), "stream_key": skey, "roll": u,
-				"p_injure": p_inj,
-			})
+			(
+				(out["beast_injuries"] as Array)
+				. append(
+					{
+						"beast_id": bid,
+						"name": str(rec.get("name", bid)),
+						"injured_seasons": int(rec["injured_seasons"]),
+						"stream_key": skey,
+						"roll": u,
+						"p_injure": p_inj,
+					}
+				)
+			)
 	return out
 
+
 ## Single post-run F6 pass for multi-wave Heavenly Tribulation (Rule 10, AC-SB-11b, AC-TK-20).
-func apply_tribulation_outcomes(c: Character, sheet: StatSheet, survived_all_waves: bool, ctx: Dictionary = {}) -> Dictionary:
+func apply_tribulation_outcomes(
+	c: Character, sheet: StatSheet, survived_all_waves: bool, ctx: Dictionary = {}
+) -> Dictionary:
 	var tctx: Dictionary = ctx.duplicate()
 	tctx["is_tribulation"] = true
 	tctx["outcome_override"] = CombatService.classify_tribulation_outcome(survived_all_waves, ctx)
 	return apply_post_fight_outcomes(c, sheet, null, tctx)
 
+
 ## Capability #16's extra Spirit Beast slots (`dao_do_capabilities.json` `#16`).
 func gd_extra_beasts(c: Character) -> int:
-	if not c.has_capability(16): return 0
+	if not c.has_capability(16):
+		return 0
 	return int(_gd.capability(16).get("params", {}).get("extra_beasts", 2))
+
 
 ## Unlocks any `heirloom_locked` Spirit Insect colonies whose `tier <= c.realm_index + 1`
 static func unlock_eligible_heirloom_colonies(c: Character) -> Array:
 	var unlocked: Array = []
-	if c == null or c.insect_colonies.is_empty(): return unlocked
+	if c == null or c.insect_colonies.is_empty():
+		return unlocked
 	for raw_col in c.insect_colonies:
-		if not (raw_col is Dictionary): continue
+		if not (raw_col is Dictionary):
+			continue
 		var col: Dictionary = raw_col as Dictionary
 		if bool(col.get("heirloom_locked", false)) and int(col.get("tier", 0)) <= c.realm_index + 1:
 			col["heirloom_locked"] = false
 			unlocked.append(str(col.get("id", "")))
 	return unlocked
 
+
 ## Enforces the combined companion roster guard across [param c]'s full roster (`pre-existing + inherited`,
 static func enforce_combined_roster_guard(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
 	var out := {"benched_cross_realm_beasts": [], "cap17": {}}
-	if c == null: return out
+	if c == null:
+		return out
 	if db != null and not c.beasts.is_empty():
 		var active_cross: Array = []
 		for raw_id in c.beasts:
 			var bid: String = str(raw_id)
 			var rec: Dictionary = db.get_record("people", bid)
-			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id: continue
-			if bool(rec.get("active_in_combat", true)) and int(rec.get("realm_index", 0)) > c.realm_index: active_cross.append(rec)
+			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+				continue
+			if bool(rec.get("active_in_combat", true)) and int(rec.get("realm_index", 0)) > c.realm_index:
+				active_cross.append(rec)
 		if active_cross.size() > 1:
-			active_cross.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-				var nx: bool = bool(x.get("is_natal", false))
-				var ny: bool = bool(y.get("is_natal", false))
-				if nx != ny: return nx
-				var rx: int = int(x.get("realm_index", 0))
-				var ry: int = int(y.get("realm_index", 0))
-				if rx != ry: return rx > ry
-				var sx: int = int(x.get("stage", 0))
-				var sy: int = int(y.get("stage", 0))
-				if sx != sy: return sx > sy
-				var bx: float = float(x.get("bond_years", 0.0))
-				var by: float = float(y.get("bond_years", 0.0))
-				if not is_equal_approx(bx, by): return bx > by
-				return str(x.get("id", "")) < str(y.get("id", "")))
+			active_cross.sort_custom(
+				func(x: Dictionary, y: Dictionary) -> bool:
+					var nx: bool = bool(x.get("is_natal", false))
+					var ny: bool = bool(y.get("is_natal", false))
+					if nx != ny:
+						return nx
+					var rx: int = int(x.get("realm_index", 0))
+					var ry: int = int(y.get("realm_index", 0))
+					if rx != ry:
+						return rx > ry
+					var sx: int = int(x.get("stage", 0))
+					var sy: int = int(y.get("stage", 0))
+					if sx != sy:
+						return sx > sy
+					var bx: float = float(x.get("bond_years", 0.0))
+					var by: float = float(y.get("bond_years", 0.0))
+					if not is_equal_approx(bx, by):
+						return bx > by
+					return str(x.get("id", "")) < str(y.get("id", ""))
+			)
 			for i in range(1, active_cross.size()):
 				var rec: Dictionary = active_cross[i]
 				var bid: String = str(rec.get("id", ""))
@@ -1488,12 +2273,15 @@ static func enforce_combined_roster_guard(c: Character, gd: GameData, db: WorldD
 					db.sync_purse(bid)
 					db.put("people", rec)
 					(out["benched_cross_realm_beasts"] as Array).append(bid)
-	if c.has_capability(17): out["cap17"] = enforce_cap17_auto_bench(c, gd, db)
+	if c.has_capability(17):
+		out["cap17"] = enforce_cap17_auto_bench(c, gd, db)
 	return out
+
 
 ## Additive idempotent `SAVE_VERSION = 3` companion migration and JSON integer coercion on a `WorldDB`
 static func migrate_companion_record(rec: Dictionary, gd: GameData) -> void:
-	if rec.is_empty(): return
+	if rec.is_empty():
+		return
 	if bool(rec.get("is_beast", false)):
 		if not rec.has("tags") and rec.has("beast_tags") and rec["beast_tags"] is Array:
 			rec["tags"] = Array(rec["beast_tags"]).duplicate()
@@ -1501,17 +2289,22 @@ static func migrate_companion_record(rec: Dictionary, gd: GameData) -> void:
 		var fid: String = str(rec.get("family_id", ""))
 		if fid == "" and gd != null and gd.registry != null and gd.registry.has_file("creatures_linh_thu"):
 			fid = infer_family(gd.file("creatures_linh_thu"), beast_tags(rec))
-			if fid != "": rec["family_id"] = fid
+			if fid != "":
+				rec["family_id"] = fid
 		rec["realm_index"] = int(rec.get("realm_index", 0))
 		rec["stage"] = int(rec.get("stage", 0))
-		if rec.has("level"): rec["level"] = int(rec.get("level", 1))
-		if rec.has("level_peak"): rec["level_peak"] = int(rec.get("level_peak", rec.get("level", 1)))
+		if rec.has("level"):
+			rec["level"] = int(rec.get("level", 1))
+		if rec.has("level_peak"):
+			rec["level_peak"] = int(rec.get("level_peak", rec.get("level", 1)))
 		rec["loyalty"] = int(rec.get("loyalty", 0))
 		rec["injured_seasons"] = maxi(0, int(rec.get("injured_seasons", 0)))
-		if rec.has("born_year") and rec["born_year"] != null and (rec["born_year"] is int or rec["born_year"] is float): rec["born_year"] = int(rec["born_year"])
+		if rec.has("born_year") and rec["born_year"] != null and (rec["born_year"] is int or rec["born_year"] is float):
+			rec["born_year"] = int(rec["born_year"])
 		if rec.get("bond") is Dictionary:
 			var bond_d: Dictionary = rec["bond"] as Dictionary
-			if bond_d.has("since") and bond_d["since"] != null and (bond_d["since"] is int or bond_d["since"] is float): bond_d["since"] = int(bond_d["since"])
+			if bond_d.has("since") and bond_d["since"] != null and (bond_d["since"] is int or bond_d["since"] is float):
+				bond_d["since"] = int(bond_d["since"])
 		rec["tu_vi"] = maxf(0.0, float(rec.get("tu_vi", 0.0)))
 		rec["bond_years"] = maxf(0.0, float(rec.get("bond_years", 0.0)))
 		rec["advance_insight_pp"] = maxf(0.0, float(rec.get("advance_insight_pp", 0.0)))
@@ -1525,6 +2318,8 @@ static func migrate_companion_record(rec: Dictionary, gd: GameData) -> void:
 	if rec.has("insect_colonies") and rec["insect_colonies"] is Array:
 		var norm: Array = []
 		for raw_col in rec["insect_colonies"] as Array:
-			if raw_col is Dictionary: norm.append(Character.normalize_insect_colony(raw_col as Dictionary))
+			if raw_col is Dictionary:
+				norm.append(Character.normalize_insect_colony(raw_col as Dictionary))
 		rec["insect_colonies"] = norm
-	elif bool(rec.get("is_player", false)): rec["insect_colonies"] = []
+	elif bool(rec.get("is_player", false)):
+		rec["insect_colonies"] = []

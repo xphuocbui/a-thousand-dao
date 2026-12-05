@@ -63,11 +63,17 @@ static func _cache_key(gd: GameData) -> String:
 		var t: Array = raw_places[idx].tile
 		place_coords[idx * 2] = int(t[0])
 		place_coords[idx * 2 + 1] = int(t[1])
-	return "%s|%s|%s|%s|%d|%s" % [
-		str(cont.get("map_version", "")), str(cont.get("grid_file", "")), str(cont.get("qi_file", "")),
-		JSON.stringify(cont.get("legend", {}).get("biome_ids", {}), "", true, true).sha256_text(),
-		hash(place_coords), JSON.stringify(gd.file(RULES_FILE), "", true, true).sha256_text(),
-	]
+	return (
+		"%s|%s|%s|%s|%d|%s"
+		% [
+			str(cont.get("map_version", "")),
+			str(cont.get("grid_file", "")),
+			str(cont.get("qi_file", "")),
+			JSON.stringify(cont.get("legend", {}).get("biome_ids", {}), "", true, true).sha256_text(),
+			hash(place_coords),
+			JSON.stringify(gd.file(RULES_FILE), "", true, true).sha256_text(),
+		]
+	)
 
 
 ## The travel grid of [param gd]'s continent, built once and cached by content key (map/grid/travel rules);
@@ -108,7 +114,11 @@ func build(gd: GameData) -> void:
 	width = _grid.width
 	height = _grid.height
 	var n: int = width * height
-	_mode.resize(n); _cost.resize(n); _danger.resize(n); _hazard.resize(n); _elev.resize(n)
+	_mode.resize(n)
+	_cost.resize(n)
+	_danger.resize(n)
+	_hazard.resize(n)
+	_elev.resize(n)
 	var hz: Array = _rules.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2])
 	var bcost: Dictionary = _rules.biome_cost
 	var cont_data: Dictionary = gd.file(ContinentData.DATA_FILE)
@@ -136,7 +146,9 @@ func build(gd: GameData) -> void:
 	var regn_l: Dictionary = _grid.layer_info("REGN")
 	var fast_u8: bool = int(main_l.bytes) == 1 and int(road_l.bytes) == 1
 	for k in 3:
-		fast_u8 = fast_u8 and int(b_ls[k].bytes) == 1 and int(s_ls[k].bytes) == 1 and (not has_qi or int(d_ls[k].bytes) == 1)
+		fast_u8 = (
+			fast_u8 and int(b_ls[k].bytes) == 1 and int(s_ls[k].bytes) == 1 and (not has_qi or int(d_ls[k].bytes) == 1)
+		)
 
 	var sea_id: int = ContinentGrid.SEA_ID
 	var lake_id: int = ContinentGrid.LAKE_ID
@@ -163,19 +175,25 @@ func build(gd: GameData) -> void:
 		var elev_signed: bool = bool(elev_l.signed)
 		var regn_u8: bool = int(regn_l.bytes) == 1
 		var regn_signed: bool = bool(regn_l.signed)
-		var bcost_lut := PackedFloat64Array(); bcost_lut.resize(256)
-		var hz_lut := PackedFloat64Array(); hz_lut.resize(256)
+		var bcost_lut := PackedFloat64Array()
+		bcost_lut.resize(256)
+		var hz_lut := PackedFloat64Array()
+		hz_lut.resize(256)
 		var hz_max_idx: int = hz.size() - 1
 		var hz0: float = float(hz[0])
 		for idx_v in 256:
 			bcost_lut[idx_v] = float(bcost.get(names.get(idx_v, ""), 1.5))
 			hz_lut[idx_v] = float(hz[clampi(idx_v - 1, 0, hz_max_idx)])
-		var reg_tiles := PackedInt32Array(); reg_tiles.resize(256)
-		var reg_sums := PackedFloat64Array(); reg_sums.resize(256)
+		var reg_tiles := PackedInt32Array()
+		reg_tiles.resize(256)
+		var reg_sums := PackedFloat64Array()
+		reg_sums.resize(256)
 		var i: int = 0
 		for y in height:
 			for x in width:
-				_elev[i] = elev_d[i] if elev_u8 else (elev_d.decode_s16(i << 1) if elev_signed else elev_d.decode_u16(i << 1))
+				_elev[i] = (
+					elev_d[i] if elev_u8 else (elev_d.decode_s16(i << 1) if elev_signed else elev_d.decode_u16(i << 1))
+				)
 				var w: float = 0.0
 				var cost_tot: float = 0.0
 				var dan_tot: float = 0.0
@@ -207,20 +225,27 @@ func build(gd: GameData) -> void:
 				var mode: int = MODE_WILD
 				var c: float = c_wild
 				if road == road_lane:
-					mode = MODE_SEA; c = 1.0
+					mode = MODE_SEA
+					c = 1.0
 				elif road == road_road or road == road_trunk:
-					mode = MODE_ROAD; c = 1.0 + share_r * (c_wild - 1.0)
+					mode = MODE_ROAD
+					c = 1.0 + share_r * (c_wild - 1.0)
 				else:
 					var feat: int = feat_d[i] if feat_u8 else feat_d.decode_u16(i << 1)
 					if (feat & RIVER_BIT) != 0 or main == lake_id:
-						mode = MODE_RIVER; c = 1.0
+						mode = MODE_RIVER
+						c = 1.0
 					elif main == sea_id or c_wild <= 0.0:
 						mode = MODE_WILD if place_tile_idx.has(i) else MODE_NONE
 						c = maxf(c_wild, 1.0) if mode == MODE_WILD else c_wild
 				_mode[i] = mode
 				_cost[i] = c
 				if mode == MODE_WILD:
-					var rid: int = regn_d[i] if regn_u8 else (regn_d.decode_s16(i << 1) if regn_signed else regn_d.decode_u16(i << 1))
+					var rid: int = (
+						regn_d[i]
+						if regn_u8
+						else (regn_d.decode_s16(i << 1) if regn_signed else regn_d.decode_u16(i << 1))
+					)
 					if rid >= 0 and rid < 256:
 						reg_tiles[rid] += 1
 						reg_sums[rid] += c
@@ -251,11 +276,14 @@ func build(gd: GameData) -> void:
 				var mode: int = MODE_WILD
 				var c: float = c_wild
 				if road == road_lane:
-					mode = MODE_SEA; c = 1.0
+					mode = MODE_SEA
+					c = 1.0
 				elif road == road_road or road == road_trunk:
-					mode = MODE_ROAD; c = 1.0 + share_r * (c_wild - 1.0)
+					mode = MODE_ROAD
+					c = 1.0 + share_r * (c_wild - 1.0)
 				elif (_grid.features(x, y) & RIVER_BIT) != 0 or main == lake_id:
-					mode = MODE_RIVER; c = 1.0
+					mode = MODE_RIVER
+					c = 1.0
 				elif main == sea_id or c_wild <= 0.0:
 					mode = MODE_WILD if place_tile_idx.has(i) else MODE_NONE
 					c = maxf(c_wild, 1.0) if mode == MODE_WILD else c_wild
@@ -264,7 +292,8 @@ func build(gd: GameData) -> void:
 				if mode == MODE_WILD:
 					var rid: int = _grid.region(x, y)
 					var st: Dictionary = _regions.get(rid, {"tiles": 0, "sum": 0.0})
-					st.tiles += 1; st.sum += c
+					st.tiles += 1
+					st.sum += c
 					_regions[rid] = st
 				if mode == MODE_NONE:
 					_ground.set_point_solid(Vector2i(x, y), true)
@@ -302,16 +331,22 @@ func _eval_tile_slow(x: int, y: int, hz: Array, bcost: Dictionary, names: Dictio
 func _speed(mode: int, downstream: bool) -> float:
 	var sp: Dictionary = _rules.speed
 	match mode:
-		MODE_ROAD: return float(sp.road)
-		MODE_SEA: return float(sp.sea)
-		MODE_RIVER: return float(sp.river_down) if downstream else float(sp.river_up)
-		_: return float(sp.wilderness)
+		MODE_ROAD:
+			return float(sp.road)
+		MODE_SEA:
+			return float(sp.sea)
+		MODE_RIVER:
+			return float(sp.river_down) if downstream else float(sp.river_up)
+		_:
+			return float(sp.wilderness)
 
 
 ## A region's wilderness for Formula F's search: {tiles, mean_cost} (continent region id).
 func region_stats(region_cid: int) -> Dictionary:
 	var st: Dictionary = _regions.get(region_cid, {"tiles": 0, "sum": 0.0})
-	return {"tiles": int(st.tiles), "mean_cost": float(st.sum) / maxf(1.0, float(st.tiles)) if int(st.tiles) > 0 else 1.5}
+	return {
+		"tiles": int(st.tiles), "mean_cost": float(st.sum) / maxf(1.0, float(st.tiles)) if int(st.tiles) > 0 else 1.5
+	}
 
 
 ## The flight speed of realm [param realm_id] (tiles a season), 0 when that realm cannot fly.
@@ -372,7 +407,11 @@ func trip(a: Vector2i, b: Vector2i, how: String = "ground", f: float = 1.0, fly_
 		var i: int = t.y * width + t.x
 		var step: float = 1.0 if (p.x == t.x or p.y == t.y) else sqrt(2.0)
 		var mode: int = _mode[i]
-		var dt: float = step / (fly_speed * f) if how == "flight" else step * float(_cost[i]) / (_speed(mode, _elev[i] < _elev[p.y * width + p.x]) * f)
+		var dt: float = (
+			step / (fly_speed * f)
+			if how == "flight"
+			else step * float(_cost[i]) / (_speed(mode, _elev[i] < _elev[p.y * width + p.x]) * f)
+		)
 		var name: String = MODE_NAMES[5] if how == "flight" else MODE_NAMES[mode]
 		total += dt
 		by_mode[name] = float(by_mode.get(name, 0.0)) + dt
@@ -393,7 +432,9 @@ func stretches(trip_rec: Dictionary) -> Array:
 		var dt: float = float(st.dt)
 		while dt > 0.0:
 			var take: float = minf(dt, float(cur.season + 1) - acc)
-			var h: float = float(st.hazard) if st.has("hazard") else float(hz[clampi(int(st.danger) - 1, 0, hz.size() - 1)])
+			var h: float = (
+				float(st.hazard) if st.has("hazard") else float(hz[clampi(int(st.danger) - 1, 0, hz.size() - 1)])
+			)
 			cur.sum += h * float(mf.get(str(st.mode), 1.0)) * take
 			var key: String = "%s|%d" % [st.mode, int(st.danger)]
 			cur.weight[key] = float(cur.weight.get(key, 0.0)) + take
@@ -410,8 +451,13 @@ func stretches(trip_rec: Dictionary) -> Array:
 
 
 static func _close(cur: Dictionary) -> Dictionary:
-	return {"season": int(cur.season), "chance": 1.0 - exp(-float(cur.sum)), "tile": cur.best.tile,
-		"mode": str(cur.best.mode), "danger": int(cur.best.danger)}
+	return {
+		"season": int(cur.season),
+		"chance": 1.0 - exp(-float(cur.sum)),
+		"tile": cur.best.tile,
+		"mode": str(cur.best.mode),
+		"danger": int(cur.best.danger)
+	}
 
 
 ## The main biome id of a tile (for an encounter's setting).

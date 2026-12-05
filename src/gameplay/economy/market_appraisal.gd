@@ -48,18 +48,27 @@ static func is_non_fungible(gd: GameData, item: Dictionary) -> bool:
 		return false
 	match str(item.get("kind", "")):
 		"artifact":
-			return int(item.get("tier", 0)) >= 2 or int(item.get("grade", 0)) >= 3 \
-					or str(item.get("named", "")) != "" or bool(item.get("unique", false))
+			return (
+				int(item.get("tier", 0)) >= 2
+				or int(item.get("grade", 0)) >= 3
+				or str(item.get("named", "")) != ""
+				or bool(item.get("unique", false))
+			)
 		"talisman":
 			return bool(item.get("is_phu_bao", false))
 		"cong_phap":
-			return int(item.get("tier", 0)) >= 2 or str(item.get("origin", "")) == "authored" \
-					or str(item.get("sect_owner_id", "")) != ""
+			return (
+				int(item.get("tier", 0)) >= 2
+				or str(item.get("origin", "")) == "authored"
+				or str(item.get("sect_owner_id", "")) != ""
+			)
 		"diagram_manual", "artifact_blueprint":
 			return int(item.get("grade", 0)) >= 2
 		"talisman_pattern":
-			return bool(item.get("is_phu_bao_pattern", false)) \
-					or (ItemRarity.of(gd, item) >= 4 if gd != null else int(item.get("rarity", 2)) >= 4)
+			return (
+				bool(item.get("is_phu_bao_pattern", false))
+				or (ItemRarity.of(gd, item) >= 4 if gd != null else int(item.get("rarity", 2)) >= 4)
+			)
 		"storage", "beast_egg":
 			return int(item.get("rarity", 1)) >= 3
 		"insect_brood":
@@ -84,12 +93,25 @@ static func v_appraised(gd: GameData, item: Dictionary) -> int:
 				return maxi(1, int(item.get("value", 1)))
 			var app_cfg: Dictionary = config(gd)
 			var named_id: String = str(item.get("named", ""))
-			var class_idx: int = 2 if (bool(item.get("unique", false)) or (named_id != "" and _is_named_unique(gd, named_id))) else (1 if named_id != "" else 0)
-			var set_mult: float = 1.0 + float(app_cfg.get("set_piece_bonus", 0.15)) * (1.0 if (named_id != "" and _ItemSets.set_of(gd, named_id) != "") else 0.0)
-			var raw: float = float(base.get("base_value", 1)) \
-					* float(gd.artifact_tier(int(item.get("tier", 0))).get("value_scale", 1.0)) \
-					* float(gd.artifact_grade(int(item.get("grade", 0))).get("value_mult", 1.0)) \
-					* _class_mult(app_cfg, class_idx) * set_mult
+			var class_idx: int = (
+				2
+				if (bool(item.get("unique", false)) or (named_id != "" and _is_named_unique(gd, named_id)))
+				else (1 if named_id != "" else 0)
+			)
+			var set_mult: float = (
+				1.0
+				+ (
+					float(app_cfg.get("set_piece_bonus", 0.15))
+					* (1.0 if (named_id != "" and _ItemSets.set_of(gd, named_id) != "") else 0.0)
+				)
+			)
+			var raw: float = (
+				float(base.get("base_value", 1))
+				* float(gd.artifact_tier(int(item.get("tier", 0))).get("value_scale", 1.0))
+				* float(gd.artifact_grade(int(item.get("grade", 0))).get("value_mult", 1.0))
+				* _class_mult(app_cfg, class_idx)
+				* set_mult
+			)
 			return maxi(1, ItemFactory.round_half_up(raw))
 		"talisman":
 			var f := ItemFactory.new(gd)
@@ -107,7 +129,11 @@ static func pawn_offer_raw(gd: GameData, item: Dictionary, is_forbidden_outside:
 		return 0
 	var app_cfg: Dictionary = config(gd)
 	var rate: float = float(app_cfg.get("pawn_rate", 0.55))
-	if is_forbidden_outside and not bool(item.get("shelf_origin", false)) and not bool(item.get("market_bought", false)):
+	if (
+		is_forbidden_outside
+		and not bool(item.get("shelf_origin", false))
+		and not bool(item.get("market_bought", false))
+	):
 		rate *= float(app_cfg.get("pawn_forbidden_mult", 1.5))
 	return maxi(1, int(floor(float(v) * rate)))
 
@@ -158,4 +184,6 @@ static func _is_named_unique(gd: GameData, named_id: String) -> bool:
 	if bool(tpl.get("unique", false)):
 		return true
 	var named_cfg: Dictionary = gd.artifacts_file().get("named", {})
-	return int(tpl.get("grade", 0)) + int(named_cfg.get("rarity_offset", 1)) >= int(named_cfg.get("unique_rarity_min", 5))
+	return (
+		int(tpl.get("grade", 0)) + int(named_cfg.get("rarity_offset", 1)) >= int(named_cfg.get("unique_rarity_min", 5))
+	)

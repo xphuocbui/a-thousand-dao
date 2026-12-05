@@ -119,7 +119,9 @@ static func _circular_portrait(src: Texture2D) -> Texture2D:
 	var raw: Image = src.get_image()
 	if raw == null or raw.is_empty():
 		return _cache_circle(key, null)
-	var w: int = raw.get_width(); var h: int = raw.get_height(); var side: int = mini(w, h)
+	var w: int = raw.get_width()
+	var h: int = raw.get_height()
+	var side: int = mini(w, h)
 	var crop := Image.create(side, side, false, Image.FORMAT_RGBA8)
 	var rgba: Image = raw.duplicate()
 	if rgba.is_compressed():
@@ -201,7 +203,15 @@ func _draw() -> void:
 		draw_circle(bc, br + 0.4, brass, true, -1.0, true)
 		draw_circle(bc, br - 0.8, COL_CINNABAR, true, -1.0, true)
 		var ts: Vector2 = f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-		draw_string(f, bc + Vector2(-ts.x * 0.5, f.get_ascent(11) * 0.42), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#F4F1E8"))
+		draw_string(
+			f,
+			bc + Vector2(-ts.x * 0.5, f.get_ascent(11) * 0.42),
+			label,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			11,
+			Color("#F4F1E8")
+		)
 
 	if locked:
 		var lc: Vector2 = c + Vector2(r * 0.55, r * 0.55)
@@ -214,15 +224,21 @@ func _draw() -> void:
 func _draw_fallback_glyph(c: Vector2) -> void:
 	match kind:
 		"abode":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -1), c + Vector2(0, -8), c + Vector2(8, -1)]), COL_CINNABAR)
+			draw_colored_polygon(
+				PackedVector2Array([c + Vector2(-8, -1), c + Vector2(0, -8), c + Vector2(8, -1)]), COL_CINNABAR
+			)
 			draw_rect(Rect2(c + Vector2(-6, -1), Vector2(12, 8)), COL_BONE)
 			draw_rect(Rect2(c + Vector2(-1.5, 2), Vector2(3, 5)), COL_ROSEWOOD)
 		"market":
 			draw_circle(c, 6.5, COL_BONE, true, -1.0, true)
 			draw_rect(Rect2(c - Vector2(2.2, 2.2), Vector2(4.4, 4.4)), COL_ROSEWOOD)
 		"sect":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -1), c + Vector2(0, -6.5), c + Vector2(7, -1)]), COL_BONE)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-5.5, 3.5), c + Vector2(0, -1), c + Vector2(5.5, 3.5)]), COL_BONE)
+			draw_colored_polygon(
+				PackedVector2Array([c + Vector2(-7, -1), c + Vector2(0, -6.5), c + Vector2(7, -1)]), COL_BONE
+			)
+			draw_colored_polygon(
+				PackedVector2Array([c + Vector2(-5.5, 3.5), c + Vector2(0, -1), c + Vector2(5.5, 3.5)]), COL_BONE
+			)
 			draw_rect(Rect2(c + Vector2(-1.5, 3.5), Vector2(3, 4.5)), COL_BONE)
 		"work":
 			draw_rect(Rect2(c + Vector2(-5.5, -4.5), Vector2(11, 9)), COL_BONE)
@@ -233,9 +249,25 @@ func _draw_fallback_glyph(c: Vector2) -> void:
 			draw_circle(c + Vector2(3.5, -2), 3.0, COL_BONE, true, -1.0, true)
 			draw_rect(Rect2(c + Vector2(-7, 1.8), Vector2(14, 4.5)), COL_BONE)
 		"explore":
-			draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 6), c + Vector2(-2, -5.5), c + Vector2(2, 0), c + Vector2(4.5, -2.5), c + Vector2(8, 6)]), COL_BONE)
+			draw_colored_polygon(
+				PackedVector2Array(
+					[
+						c + Vector2(-8, 6),
+						c + Vector2(-2, -5.5),
+						c + Vector2(2, 0),
+						c + Vector2(4.5, -2.5),
+						c + Vector2(8, 6)
+					]
+				),
+				COL_BONE
+			)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_FOCUS_ENTER or what == NOTIFICATION_FOCUS_EXIT or what == NOTIFICATION_MOUSE_ENTER or what == NOTIFICATION_MOUSE_EXIT:
+	if (
+		what == NOTIFICATION_FOCUS_ENTER
+		or what == NOTIFICATION_FOCUS_EXIT
+		or what == NOTIFICATION_MOUSE_ENTER
+		or what == NOTIFICATION_MOUSE_EXIT
+	):
 		queue_redraw()

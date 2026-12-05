@@ -14,7 +14,19 @@ const SEEN_INK_ALPHA := 0.65
 const KNOWN_INK_ALPHA := 1.0
 const DEFAULT_NAV_WIDTH := 270
 const EARNED_ICON_PATH := "res://assets/icons/ui/achievement_earned.png"
-const FALLBACK_BOOK_ORDER := ["recipes", "variants", "secrets", "cast", "history", "techniques", "items", "beasts", "herbs", "lives", "achievements"]
+const FALLBACK_BOOK_ORDER := [
+	"recipes",
+	"variants",
+	"secrets",
+	"cast",
+	"history",
+	"techniques",
+	"items",
+	"beasts",
+	"herbs",
+	"lives",
+	"achievements"
+]
 
 ## Optional `ui_windows.json` config dictionary (reads `codex.seen_alpha`, `codex.known_alpha`, `codex.nav_width`).
 var cfg: Dictionary = {}
@@ -22,11 +34,13 @@ var cfg: Dictionary = {}
 var _selected_book: String = ""
 var _search := LineEdit.new()
 var _count := Label.new()
-var _entry_rows: Array = []   # [[Control, folded_search_text]]
+var _entry_rows: Array = []  # [[Control, folded_search_text]]
+
 
 ## Window kind identifier for WindowHost routing (`"codex"`).
 func kind() -> String:
 	return "codex"
+
 
 ## Localized title for the Thiên Thư Codex window showing the active book name.
 func window_title(v: Dictionary) -> String:
@@ -36,16 +50,19 @@ func window_title(v: Dictionary) -> String:
 			return "%s: %s" % [_t("ui.codex.codex_thien_thu"), str(b.get("name", active))]
 	return _t("ui.codex.codex_thien_thu")
 
+
 ## Returns the search bar when mounted and visible, or falls back to the base focus target.
 func first_focus() -> Control:
 	if _search.is_inside_tree() and _search.visible:
 		return _search
 	return super.first_focus()
 
+
 func _detach_keepers() -> void:
 	for c in [_search, _count]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
+
 
 ## Refreshes localized search chrome and active codex book entries in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -64,6 +81,7 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
+
 ## Clears selected book, cached rows, and search query when switching sessions.
 func reset_session() -> void:
 	_selected_book = ""
@@ -73,9 +91,11 @@ func reset_session() -> void:
 		_search.text = ""
 	super.reset_session()
 
+
 ## The currently displayed book id ("" if view has no books).
 func selected_book() -> String:
 	return _selected_book
+
 
 ## Switches the displayed book to [param book_id] and rebuilds the view in place.
 func select_book(book_id: String) -> void:
@@ -89,6 +109,7 @@ func select_book(book_id: String) -> void:
 		_search.text = saved_search
 		_on_search(saved_search)
 
+
 ## Renders the codex view from [param v], activating [param section] or `active_book` when provided.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
@@ -98,6 +119,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	elif section != "" and _has_book(v, section):
 		_selected_book = section
 	super.show_view(v, "", is_locked)
+
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -125,16 +147,32 @@ func _build() -> void:
 	_UI.wlbl(bar, _t("ui.codex.thien_thu_profile_memory_shared_across_playt"), 0, null, &"RowLabel", "", true)
 	_on_search(_search.text)
 
+
 func _build_header(v: Dictionary, books: Array) -> void:
 	var summary := _UI.lbl(null, "", 0, null, false, &"", "CodexSummary")
-	var summary_text: String = _t("ui.codex.codex_thien_thu_d_knowledge_entries_d_lives", {"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))})
+	var summary_text: String = _t(
+		"ui.codex.codex_thien_thu_d_knowledge_entries_d_lives",
+		{"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))}
+	)
 	if v.has("achievements") and v["achievements"] is Dictionary:
 		var av_hdr: Dictionary = v["achievements"]
-		summary_text += " · " + _t("ui.codex.achievements_count", {"earned": int(av_hdr.get("earned_count", 0)), "total": int(av_hdr.get("total", 0))})
+		summary_text += (
+			" · "
+			+ _t(
+				"ui.codex.achievements_count",
+				{"earned": int(av_hdr.get("earned_count", 0)), "total": int(av_hdr.get("total", 0))}
+			)
+		)
 	summary.text = summary_text
 	summary.theme_type_variation = &"RowLabel"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TooltipLayer.set_tip(summary, {"title": _t("ui.codex.codex_thien_thu"), "summary": _t("ui.codex.entries_are_written_the_moment_they_are_disc")})
+	TooltipLayer.set_tip(
+		summary,
+		{
+			"title": _t("ui.codex.codex_thien_thu"),
+			"summary": _t("ui.codex.entries_are_written_the_moment_they_are_disc")
+		}
+	)
 	header.add_child(summary)
 	var notice_parts: PackedStringArray = PackedStringArray()
 	var codex_notice: String = str(v.get("notice", "")).strip_edges()
@@ -145,7 +183,9 @@ func _build_header(v: Dictionary, books: Array) -> void:
 		if ach_notice != "" and ach_notice != codex_notice:
 			notice_parts.append(ach_notice)
 	if not notice_parts.is_empty():
-		var notice_panel := _UI.panel(header, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 6.0, 2), "CodexNotice")
+		var notice_panel := _UI.panel(
+			header, Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 2, 6.0, 2), "CodexNotice"
+		)
 		_UI.wlbl(notice_panel, "\n".join(notice_parts), 0, Illustrated.CINNABAR)
 	if compact and not books.is_empty():
 		header.add_theme_constant_override(&"separation", 3)
@@ -165,6 +205,7 @@ func _build_header(v: Dictionary, books: Array) -> void:
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	header.add_child(_count)
 
+
 func _build_book_nav(parent: Control, books: Array) -> void:
 	var box: VBoxContainer = Illustrated.inset(parent, _ui_text("ui.codex.nav.eleven_scrolls"))
 	box.get_parent().name = "BookList"
@@ -172,6 +213,7 @@ func _build_book_nav(parent: Control, books: Array) -> void:
 		if not (b is Dictionary):
 			continue
 		box.add_child(_make_book_button(b, false))
+
 
 func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	var bid: String = str(b.get("id", ""))
@@ -198,7 +240,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 		btn.text = "%s (%s)" % [bname, count_str]
 		_UI.ctl(btn, {"fs": 13, "min": Vector2(0, 26)})
 	else:
-		btn.text = ("%s%s  [%s]" % [("▸ " if active else ""), bname, count_str])
+		btn.text = ("%s%s  [%s]" % ["▸ " if active else "", bname, count_str])
 	var count_summary: String = _book_count_summary(bid, seen_n, known_n, total_n, earned_n)
 	btn.accessibility_name = "%s, %s" % [bname, count_summary]
 	var tip_summary: String = str(b.get("effect", ""))
@@ -207,6 +249,7 @@ func _make_book_button(b: Dictionary, is_compact: bool) -> Button:
 	TooltipLayer.set_tip(btn, {"title": bname, "fact": count_summary, "summary": tip_summary})
 	btn.pressed.connect(func(): select_book(bid))
 	return btn
+
 
 func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
@@ -220,6 +263,7 @@ func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	var known_n: int = int(book_data.get("known", 0))
 	var total_n: int = int(book_data.get("total", seen_n + known_n))
 	_UI.lbl(box, _book_count_summary(bid, seen_n, known_n, total_n), 0, null, false, &"RowLabel", "BookCounts")
+
 
 func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
@@ -252,12 +296,29 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		card.set_meta(&"entry_id", eid)
 		card.set_meta(&"entry_level", lv)
 		# Visual ink-wash distinction: faint ink for seen, full ink for known (GDD Visual/Audio, AC-CK-19).
-		card.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER if is_known else Illustrated.PAPER_TILE, Illustrated.BRASS if is_known else Illustrated.BRASS_DIM, 2 if is_known else 1, 8.0, 2))
+		card.add_theme_stylebox_override(
+			"panel",
+			Illustrated.box(
+				Illustrated.PAPER if is_known else Illustrated.PAPER_TILE,
+				Illustrated.BRASS if is_known else Illustrated.BRASS_DIM,
+				2 if is_known else 1,
+				8.0,
+				2
+			)
+		)
 		card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_known else seen_alpha)
 		var col := _UI.vbox(card, 4)
 		var top := _UI.hbox(col, 8)
 		_UI.wlbl(top, title, 0, null, &"HeadingLabel", "EntryTitle", true)
-		var badge := _UI.lbl(top, _t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay"), 0, Illustrated.CINNABAR if is_known else Color("#5E4F3D"), false, &"RowLabel", "LevelBadge")
+		var badge := _UI.lbl(
+			top,
+			_t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay"),
+			0,
+			Illustrated.CINNABAR if is_known else Color("#5E4F3D"),
+			false,
+			&"RowLabel",
+			"LevelBadge"
+		)
 		if desc != "":
 			_UI.wlbl(col, desc)
 		var search_extra: String = ""
@@ -269,7 +330,10 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 					reqs.append(str(rq))
 				var req_text: String = ", ".join(reqs) if not reqs.is_empty() else _t("ui.codex.special")
 				var orig_text: String = str(e.get("origin", ""))
-				vline.text = _t("ui.codex.formation_conditions_requires", {"p0": orig_text if orig_text != "" else _t("ui.codex.awakened"), "p1": req_text})
+				vline.text = _t(
+					"ui.codex.formation_conditions_requires",
+					{"p0": orig_text if orig_text != "" else _t("ui.codex.awakened"), "p1": req_text}
+				)
 				search_extra += " " + vline.text
 			else:
 				vline.text = _t("ui.codex.formation_conditions_unknown_own_this_varian")
@@ -279,14 +343,38 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		elif bid == Codex.BOOK_CAST:
 			search_extra += _append_cast_fates(col, eid, Array(e.get("fates", [])))
 		if effect_txt != "":
-			_UI.wlbl(col, _t("ui.codex.effect", {"p0": effect_txt}), 0, Color(Illustrated.INK, 0.85), &"RowLabel", "EntryEffect")
+			_UI.wlbl(
+				col,
+				_t("ui.codex.effect", {"p0": effect_txt}),
+				0,
+				Color(Illustrated.INK, 0.85),
+				&"RowLabel",
+				"EntryEffect"
+			)
 		var first_year: int = int(e.get("first_year", 0))
 		var first_life: String = str(e.get("first_life", ""))
 		if first_year > 0 or first_life != "":
-			_UI.lbl(col, _t("ui.codex.first_recorded_year", {"p0": first_year, "p1": (" · " + first_life) if first_life != "" else ""}), 0, Color(Illustrated.INK, 0.65), false, &"RowLabel")
-		_UI.ctl(card, {"a11y": "%s, %s. %s" % [title, badge.text, desc], "tip": {"title": title, "fact": badge.text, "summary": effect_txt if effect_txt != "" else desc}})
+			_UI.lbl(
+				col,
+				_t(
+					"ui.codex.first_recorded_year",
+					{"p0": first_year, "p1": (" · " + first_life) if first_life != "" else ""}
+				),
+				0,
+				Color(Illustrated.INK, 0.65),
+				false,
+				&"RowLabel"
+			)
+		_UI.ctl(
+			card,
+			{
+				"a11y": "%s, %s. %s" % [title, badge.text, desc],
+				"tip": {"title": title, "fact": badge.text, "summary": effect_txt if effect_txt != "" else desc}
+			}
+		)
 		box.add_child(card)
 		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
+
 
 func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, e: Dictionary) -> String:
 	var cbox := _UI.vbox(col, 2, "Candidates_" + eid)
@@ -306,13 +394,28 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 			var rn: String = str(c.get("region_name", ""))
 			var tile: Array = Array(c.get("tile", []))
 			var coord: String = "(%d, %d)" % [int(tile[0]), int(tile[1])] if tile.size() >= 2 else ""
-			site_parts.append("%s %s" % [rn if rn != "" else _t("ui.codex.region_n", {"p0": int(c.get("region_id", 0))}), coord])
-	var head_l := _UI.wlbl(cbox, _t("ui.codex.candidate_regions_rumours_actual_site_varies", {"p0": ", ".join(reg_names) if not reg_names.is_empty() else _t("ui.codex.none_listed")}), 0, null, &"RowLabel", "CandidateRegions_" + eid)
+			site_parts.append(
+				"%s %s" % [rn if rn != "" else _t("ui.codex.region_n", {"p0": int(c.get("region_id", 0))}), coord]
+			)
+	var head_l := _UI.wlbl(
+		cbox,
+		_t(
+			"ui.codex.candidate_regions_rumours_actual_site_varies",
+			{"p0": ", ".join(reg_names) if not reg_names.is_empty() else _t("ui.codex.none_listed")}
+		),
+		0,
+		null,
+		&"RowLabel",
+		"CandidateRegions_" + eid
+	)
 	var sites_text: String = ""
 	if not site_parts.is_empty():
-		var sl := _UI.wlbl(cbox, _t("ui.codex.candidate_sites", {"p0": " · ".join(site_parts)}), 0, null, &"", "CandidateSites_" + eid)
+		var sl := _UI.wlbl(
+			cbox, _t("ui.codex.candidate_sites", {"p0": " · ".join(site_parts)}), 0, null, &"", "CandidateSites_" + eid
+		)
 		sites_text = sl.text
 	return head_l.text + " " + sites_text
+
 
 func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String:
 	if fates.is_empty():
@@ -322,10 +425,14 @@ func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String
 	for f in fates:
 		if not (f is Dictionary):
 			continue
-		var txt: String = _t("ui.codex.year_d_s_s", {"p0": int(f.get("year", 0)), "p1": str(f.get("life", "")), "p2": str(f.get("fate", f.get("text", "")))})
+		var txt: String = _t(
+			"ui.codex.year_d_s_s",
+			{"p0": int(f.get("year", 0)), "p1": str(f.get("life", "")), "p2": str(f.get("fate", f.get("text", "")))}
+		)
 		_UI.wlbl(fbox, "• " + txt)
 		parts.append(txt)
 	return " ".join(parts)
+
 
 func _build_lives_entries(parent: Control, lives: Array) -> void:
 	var box: VBoxContainer = section_in(parent, "lives", _t("ui.codex.lives_lived", {"p0": lives.size()}))
@@ -339,14 +446,18 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		if not (raw is Dictionary):
 			continue
 		var l: Dictionary = raw
-		var card := _UI.panel(null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 10.0, 2), "Life_%d" % i, true)
+		var card := _UI.panel(
+			null, Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 10.0, 2), "Life_%d" % i, true
+		)
 		card.focus_mode = Control.FOCUS_ALL
 		card.set_meta(&"entry_level", CodexStore.LEVEL_KNOWN)
 		card.modulate = Color(1.0, 1.0, 1.0, KNOWN_INK_ALPHA)
 		var col := _UI.vbox(card, 4)
 		var name_str: String = str(l.get("name", _t("ui.codex.unnamed")))
 		var mode_id: String = str(l.get("mode", "one_life"))
-		var mode_label: String = _t("ui.codex.continue_luan_hoi") if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh")
+		var mode_label: String = (
+			_t("ui.codex.continue_luan_hoi") if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh")
+		)
 		var realm_str: String = str(l.get("realm_label", ""))
 		var age_n: int = int(roundf(float(l.get("age", 0.0))))
 		var year_n: int = int(l.get("year", 0))
@@ -355,15 +466,65 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		var chron_str: String = str(l.get("chronicle_summary", "")).strip_edges()
 		var top := _UI.hbox(col, 8)
 		_UI.lbl(top, "#%d  %s" % [i + 1, name_str], 0, null, false, &"HeadingLabel", "", true)
-		_UI.lbl(top, mode_label, 0, Illustrated.CINNABAR if mode_id == "one_life" else Illustrated.GILT, false, &"RowLabel", "LifeModeBadge_%d" % i)
-		_UI.wlbl(col, _t("ui.codex.age_year_cause", {"p0": realm_str, "p1": age_n, "p2": year_n, "p3": cause_str}), 0, null, &"", "LifeFacts_%d" % i)
+		_UI.lbl(
+			top,
+			mode_label,
+			0,
+			Illustrated.CINNABAR if mode_id == "one_life" else Illustrated.GILT,
+			false,
+			&"RowLabel",
+			"LifeModeBadge_%d" % i
+		)
+		_UI.wlbl(
+			col,
+			_t("ui.codex.age_year_cause", {"p0": realm_str, "p1": age_n, "p2": year_n, "p3": cause_str}),
+			0,
+			null,
+			&"",
+			"LifeFacts_%d" % i
+		)
 		if epitaph_str != "":
 			_UI.wlbl(col, "“%s”" % epitaph_str, 0, Color(Illustrated.INK, 0.9), &"", "LifeEpitaph_%d" % i)
 		if chron_str != "":
 			_UI.wlbl(col, chron_str, 0, null, &"RowLabel", "LifeChronicle_%d" % i)
-		_UI.ctl(card, {"a11y": _t("ui.codex.life_a11y", {"p0": name_str, "p1": mode_label, "p2": realm_str, "p3": age_n, "p4": cause_str}), "tip": {"title": name_str, "fact": "%s · %s" % [mode_label, realm_str], "summary": epitaph_str if epitaph_str != "" else cause_str}})
+		_UI.ctl(
+			card,
+			{
+				"a11y":
+				_t(
+					"ui.codex.life_a11y",
+					{"p0": name_str, "p1": mode_label, "p2": realm_str, "p3": age_n, "p4": cause_str}
+				),
+				"tip":
+				{
+					"title": name_str,
+					"fact": "%s · %s" % [mode_label, realm_str],
+					"summary": epitaph_str if epitaph_str != "" else cause_str
+				}
+			}
+		)
 		box.add_child(card)
-		_entry_rows.append([card, TextNorm.fold(name_str + " " + mode_label + " " + realm_str + " " + cause_str + " " + epitaph_str + " " + chron_str)])
+		_entry_rows.append(
+			[
+				card,
+				TextNorm.fold(
+					(
+						name_str
+						+ " "
+						+ mode_label
+						+ " "
+						+ realm_str
+						+ " "
+						+ cause_str
+						+ " "
+						+ epitaph_str
+						+ " "
+						+ chron_str
+					)
+				)
+			]
+		)
+
 
 func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 	var earned_n: int = int(av.get("earned_count", 0))
@@ -377,13 +538,36 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 		hdr_box.add_theme_constant_override(&"separation", 3)
 	var hdr_panel: Control = hdr_box.get_parent() as Control
 	hdr_panel.name = "AchievementsHeader"
-	_UI.ctl(hdr_panel, {"fm": Control.FOCUS_ALL, "tip": {"title": _ui_text("ui.achievements.title"), "fact": _ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}), "summary": _ui_text("ui.achievements.header.tip")}})
+	_UI.ctl(
+		hdr_panel,
+		{
+			"fm": Control.FOCUS_ALL,
+			"tip":
+			{
+				"title": _ui_text("ui.achievements.title"),
+				"fact": _ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}),
+				"summary": _ui_text("ui.achievements.header.tip")
+			}
+		}
+	)
 	var comp_row := _UI.hbox(hdr_box, 10)
-	_UI.lbl(comp_row, _ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}), 17 if compact else 20, Illustrated.INK, false, &"HeadingLabel", "AchievementsCompletion")
-	var gauge: ProgressBar = Illustrated.gauge(clampf(pct_f / 100.0, 0.0, 1.0), Illustrated.BRASS, 12.0 if compact else 14.0)
+	_UI.lbl(
+		comp_row,
+		_ui_text("ui.achievements.completion", {"earned": earned_n, "total": total_n, "pct": pct_str}),
+		17 if compact else 20,
+		Illustrated.INK,
+		false,
+		&"HeadingLabel",
+		"AchievementsCompletion"
+	)
+	var gauge: ProgressBar = Illustrated.gauge(
+		clampf(pct_f / 100.0, 0.0, 1.0), Illustrated.BRASS, 12.0 if compact else 14.0
+	)
 	gauge.name = "AchievementsGauge"
 	comp_row.add_child(gauge)
-	var note_lbl := _UI.lbl(null, _ui_text("ui.achievements.badge_only"), 0, null, false, &"RowLabel", "AchievementsBadgeOnlyNote")
+	var note_lbl := _UI.lbl(
+		null, _ui_text("ui.achievements.badge_only"), 0, null, false, &"RowLabel", "AchievementsBadgeOnlyNote"
+	)
 	if compact:
 		note_lbl.add_theme_font_size_override(&"font_size", 13)
 	note_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
@@ -419,7 +603,19 @@ func _build_achievements_view(parent: Control, av: Dictionary) -> void:
 		for raw_e in Array(cat.get("entries", [])):
 			if not (raw_e is Dictionary):
 				continue
-			_build_achievement_card(cat_box, raw_e as Dictionary, cid, cname, profile_tiers, seen_alpha, known_alpha, can_normal, can_one_life, can_trib)
+			_build_achievement_card(
+				cat_box,
+				raw_e as Dictionary,
+				cid,
+				cname,
+				profile_tiers,
+				seen_alpha,
+				known_alpha,
+				can_normal,
+				can_one_life,
+				can_trib
+			)
+
 
 func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 	var can_normal: bool = bool(elig.get("can_earn_normal", false))
@@ -433,46 +629,156 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 	var has_warn: bool = (not can_normal) or (not can_one_life) or (not can_trib)
 	var banner := _UI.panel(parent, null, "AchievementsEligibilityBanner", true)
 	banner.focus_mode = Control.FOCUS_ALL
-	banner.add_theme_stylebox_override(&"panel", Illustrated.box(
-		Color("#E8D2AA") if has_warn else Illustrated.PAPER,
-		Illustrated.CINNABAR if (not can_normal) else (Illustrated.GILT if has_warn else RosewoodTheme.SEMANTIC_GOOD_PAPER),
-		2 if has_warn else 1,
-		6.0 if compact else 8.0,
-		3
-	))
+	banner.add_theme_stylebox_override(
+		&"panel",
+		Illustrated.box(
+			Color("#E8D2AA") if has_warn else Illustrated.PAPER,
+			(
+				Illustrated.CINNABAR
+				if (not can_normal)
+				else (Illustrated.GILT if has_warn else RosewoodTheme.SEMANTIC_GOOD_PAPER)
+			),
+			2 if has_warn else 1,
+			6.0 if compact else 8.0,
+			3
+		)
+	)
 	var col := _UI.vbox(banner, 3 if compact else 5)
-	_UI.lbl(col, _ui_text("ui.achievements.eligibility.title").to_upper(), 0, Illustrated.CINNABAR if not can_normal else Illustrated.GILT, false, &"RowLabel", "EligibilityHeading")
+	_UI.lbl(
+		col,
+		_ui_text("ui.achievements.eligibility.title").to_upper(),
+		0,
+		Illustrated.CINNABAR if not can_normal else Illustrated.GILT,
+		false,
+		&"RowLabel",
+		"EligibilityHeading"
+	)
 	var pills := _UI.hflow(col, 6, 4, "EligibilityPills")
 	if birth_mode == "thien_dinh":
-		pills.add_child(_make_pill("PillBirth", _ui_text("ui.achievements.eligibility.fated"), RosewoodTheme.SEMANTIC_GOOD_BG, RosewoodTheme.SEMANTIC_GOOD_PAPER, RosewoodTheme.SEMANTIC_GOOD_PAPER))
+		pills.add_child(
+			_make_pill(
+				"PillBirth",
+				_ui_text("ui.achievements.eligibility.fated"),
+				RosewoodTheme.SEMANTIC_GOOD_BG,
+				RosewoodTheme.SEMANTIC_GOOD_PAPER,
+				RosewoodTheme.SEMANTIC_GOOD_PAPER
+			)
+		)
 	elif birth_mode != "":
-		pills.add_child(_make_pill("PillBirth", _ui_text("ui.achievements.eligibility.self_made"), Color("#F2D4D0"), Illustrated.CINNABAR, Illustrated.CINNABAR))
+		pills.add_child(
+			_make_pill(
+				"PillBirth",
+				_ui_text("ui.achievements.eligibility.self_made"),
+				Color("#F2D4D0"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR
+			)
+		)
 	else:
-		pills.add_child(_make_pill("PillBirth", _ui_text("ui.achievements.eligibility.no_active_life"), Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK))
+		pills.add_child(
+			_make_pill(
+				"PillBirth",
+				_ui_text("ui.achievements.eligibility.no_active_life"),
+				Illustrated.PAPER_TILE,
+				Illustrated.SEPIA,
+				Illustrated.INK
+			)
+		)
 	if cheated:
-		pills.add_child(_make_pill("PillCheated", _ui_text("ui.achievements.eligibility.cheated"), Color("#F2D4D0"), Illustrated.CINNABAR, Illustrated.CINNABAR))
+		pills.add_child(
+			_make_pill(
+				"PillCheated",
+				_ui_text("ui.achievements.eligibility.cheated"),
+				Color("#F2D4D0"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR
+			)
+		)
 	if mode == "one_life":
 		if death_reloaded:
-			pills.add_child(_make_pill("PillMode", _ui_text("ui.achievements.eligibility.death_reloaded"), Color("#F2D4D0"), Illustrated.CINNABAR, Illustrated.CINNABAR))
+			pills.add_child(
+				_make_pill(
+					"PillMode",
+					_ui_text("ui.achievements.eligibility.death_reloaded"),
+					Color("#F2D4D0"),
+					Illustrated.CINNABAR,
+					Illustrated.CINNABAR
+				)
+			)
 		elif can_one_life:
-			pills.add_child(_make_pill("PillMode", _ui_text("ui.achievements.eligibility.one_life_intact"), RosewoodTheme.SEMANTIC_GOOD_BG, RosewoodTheme.SEMANTIC_GOOD_PAPER, RosewoodTheme.SEMANTIC_GOOD_PAPER))
+			pills.add_child(
+				_make_pill(
+					"PillMode",
+					_ui_text("ui.achievements.eligibility.one_life_intact"),
+					RosewoodTheme.SEMANTIC_GOOD_BG,
+					RosewoodTheme.SEMANTIC_GOOD_PAPER,
+					RosewoodTheme.SEMANTIC_GOOD_PAPER
+				)
+			)
 		else:
-			pills.add_child(_make_pill("PillMode", _ui_text("ui.achievements.eligibility.one_life_blocked"), Color("#F2D4D0"), Illustrated.CINNABAR, Illustrated.CINNABAR))
+			pills.add_child(
+				_make_pill(
+					"PillMode",
+					_ui_text("ui.achievements.eligibility.one_life_blocked"),
+					Color("#F2D4D0"),
+					Illustrated.CINNABAR,
+					Illustrated.CINNABAR
+				)
+			)
 	elif mode == "continue":
-		pills.add_child(_make_pill("PillMode", _ui_text("ui.achievements.eligibility.continue_mode"), Illustrated.PAPER_TILE, Illustrated.GILT, Illustrated.GILT))
+		pills.add_child(
+			_make_pill(
+				"PillMode",
+				_ui_text("ui.achievements.eligibility.continue_mode"),
+				Illustrated.PAPER_TILE,
+				Illustrated.GILT,
+				Illustrated.GILT
+			)
+		)
 	if not trib_on:
-		pills.add_child(_make_pill("PillTribulation", _ui_text("ui.achievements.eligibility.tribulation_off"), Color("#F2D4D0"), Illustrated.CINNABAR, Illustrated.CINNABAR))
+		pills.add_child(
+			_make_pill(
+				"PillTribulation",
+				_ui_text("ui.achievements.eligibility.tribulation_off"),
+				Color("#F2D4D0"),
+				Illustrated.CINNABAR,
+				Illustrated.CINNABAR
+			)
+		)
 	elif birth_mode != "":
-		pills.add_child(_make_pill("PillTribulation", _ui_text("ui.achievements.eligibility.tribulation_on"), RosewoodTheme.SEMANTIC_GOOD_BG, RosewoodTheme.SEMANTIC_GOOD_PAPER, RosewoodTheme.SEMANTIC_GOOD_PAPER))
+		pills.add_child(
+			_make_pill(
+				"PillTribulation",
+				_ui_text("ui.achievements.eligibility.tribulation_on"),
+				RosewoodTheme.SEMANTIC_GOOD_BG,
+				RosewoodTheme.SEMANTIC_GOOD_PAPER,
+				RosewoodTheme.SEMANTIC_GOOD_PAPER
+			)
+		)
 	var reason_lines: Array[String] = _collect_eligibility_reasons(elig, _loc())
 	if reason_lines.is_empty():
 		var ok_l := _UI.lbl(col, "", 0, null, false, &"", "EligibilitySummary")
-		ok_l.text = _t("ui.achievements.eligibility.all_ok") if (can_normal and can_one_life and can_trib) else (_t("ui.achievements.eligibility.normal_ok") if can_normal else _t("ui.achievements.eligibility.blocked"))
+		ok_l.text = (
+			_t("ui.achievements.eligibility.all_ok")
+			if (can_normal and can_one_life and can_trib)
+			else (
+				_t("ui.achievements.eligibility.normal_ok") if can_normal else _t("ui.achievements.eligibility.blocked")
+			)
+		)
 		ok_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ok_l.add_theme_color_override(&"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER if can_normal else Illustrated.CINNABAR)
+		ok_l.add_theme_color_override(
+			&"font_color", RosewoodTheme.SEMANTIC_GOOD_PAPER if can_normal else Illustrated.CINNABAR
+		)
 	else:
 		for i in reason_lines.size():
-			_UI.wlbl(col, "• " + reason_lines[i], 0, Illustrated.CINNABAR if (not can_normal or reason_lines[i].contains("blocked")) else Illustrated.GILT, &"", "EligibilityReason_%d" % i)
+			_UI.wlbl(
+				col,
+				"• " + reason_lines[i],
+				0,
+				Illustrated.CINNABAR if (not can_normal or reason_lines[i].contains("blocked")) else Illustrated.GILT,
+				&"",
+				"EligibilityReason_%d" % i
+			)
 	var elig_s: String = _t("ui.achievements.elig.eligible")
 	var blk_s: String = _t("ui.achievements.elig.blocked")
 	var blk_unavail_s: String = _t("ui.achievements.elig.blocked_unavailable")
@@ -485,13 +791,34 @@ func _build_eligibility_banner(parent: Control, elig: Dictionary) -> void:
 	]
 	for rline in reason_lines:
 		tip_lines.append(rline)
-	banner.accessibility_name = "%s: %s" % [_t("ui.achievements.eligibility.title"), " ".join(reason_lines) if not reason_lines.is_empty() else _t("ui.achievements.eligibility.all_ok")]
-	TooltipLayer.set_tip(banner, {
-		"title": _t("ui.achievements.eligibility.title"),
-		"fact": _t("ui.achievements.elig_fact", {"normal": on_s if can_normal else off_s, "one_life": on_s if can_one_life else off_s, "trib": on_s if can_trib else off_s}),
-		"summary": _t("ui.achievements.badge_only"),
-		"lines": tip_lines,
-	})
+	banner.accessibility_name = (
+		"%s: %s"
+		% [
+			_t("ui.achievements.eligibility.title"),
+			" ".join(reason_lines) if not reason_lines.is_empty() else _t("ui.achievements.eligibility.all_ok")
+		]
+	)
+	(
+		TooltipLayer
+		. set_tip(
+			banner,
+			{
+				"title": _t("ui.achievements.eligibility.title"),
+				"fact":
+				_t(
+					"ui.achievements.elig_fact",
+					{
+						"normal": on_s if can_normal else off_s,
+						"one_life": on_s if can_one_life else off_s,
+						"trib": on_s if can_trib else off_s
+					}
+				),
+				"summary": _t("ui.achievements.badge_only"),
+				"lines": tip_lines,
+			}
+		)
+	)
+
 
 func _build_achievement_card(
 	parent: Control,
@@ -519,28 +846,74 @@ func _build_achievement_card(
 	card.focus_mode = Control.FOCUS_ALL
 	card.set_meta(&"entry_id", aid)
 	card.set_meta(&"entry_level", CodexStore.LEVEL_KNOWN if is_earned else CodexStore.LEVEL_SEEN)
-	card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER if is_earned else Illustrated.PAPER_TILE, Illustrated.BRASS if is_earned else Illustrated.BRASS_DIM, 2 if is_earned else 1, 8.0, 2))
+	card.add_theme_stylebox_override(
+		&"panel",
+		Illustrated.box(
+			Illustrated.PAPER if is_earned else Illustrated.PAPER_TILE,
+			Illustrated.BRASS if is_earned else Illustrated.BRASS_DIM,
+			2 if is_earned else 1,
+			8.0,
+			2
+		)
+	)
 	card.modulate = Color(1.0, 1.0, 1.0, known_alpha if is_earned else seen_alpha)
 	var col := _UI.vbox(card, 4)
 	var top := _UI.hbox(col, 8)
 	if is_earned:
 		top.add_child(_make_earned_badge_icon(20.0))
 	else:
-		_UI.ctl(_UI.lbl(top, "·", 20, Color(Illustrated.INK, 0.72), false, &"", "LockedMarker"), {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "min": Vector2(24, 24)})
+		_UI.ctl(
+			_UI.lbl(top, "·", 20, Color(Illustrated.INK, 0.72), false, &"", "LockedMarker"),
+			{"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "min": Vector2(24, 24)}
+		)
 	_UI.wlbl(top, ename, 18, null, &"HeadingLabel", "AchievementName", true)
 	var ribbons := _UI.hbox(top, 4, "AchievementRibbons")
 	ribbons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if is_one_life:
 		var ol_blocked: bool = not is_earned and not can_one_life
-		ribbons.add_child(_make_pill("RibbonOneLife", _ui_text("ui.achievements.ribbon.one_life"), Color("#4A191B") if ol_blocked else Color("#2A1A12"), Illustrated.CINNABAR if ol_blocked else Illustrated.BRASS, Illustrated.BONE))
+		ribbons.add_child(
+			_make_pill(
+				"RibbonOneLife",
+				_ui_text("ui.achievements.ribbon.one_life"),
+				Color("#4A191B") if ol_blocked else Color("#2A1A12"),
+				Illustrated.CINNABAR if ol_blocked else Illustrated.BRASS,
+				Illustrated.BONE
+			)
+		)
 	if req_trib:
 		var tr_blocked: bool = not is_earned and not can_trib
-		ribbons.add_child(_make_pill("RibbonTribulation", _ui_text("ui.achievements.ribbon.tribulation"), Color("#4A191B") if tr_blocked else Color("#24202C"), Illustrated.CINNABAR if tr_blocked else Illustrated.BRASS, Illustrated.BONE))
-	var status_l := _UI.lbl(ribbons, _ui_text("ui.achievements.status.earned") if is_earned else _ui_text("ui.achievements.status.locked"), 0, RosewoodTheme.SEMANTIC_GOOD_PAPER if is_earned else Color("#5E4F3D"), false, &"RowLabel", "EarnedStatus")
+		ribbons.add_child(
+			_make_pill(
+				"RibbonTribulation",
+				_ui_text("ui.achievements.ribbon.tribulation"),
+				Color("#4A191B") if tr_blocked else Color("#24202C"),
+				Illustrated.CINNABAR if tr_blocked else Illustrated.BRASS,
+				Illustrated.BONE
+			)
+		)
+	var status_l := _UI.lbl(
+		ribbons,
+		_ui_text("ui.achievements.status.earned") if is_earned else _ui_text("ui.achievements.status.locked"),
+		0,
+		RosewoodTheme.SEMANTIC_GOOD_PAPER if is_earned else Color("#5E4F3D"),
+		false,
+		&"RowLabel",
+		"EarnedStatus"
+	)
 	if edesc != "":
 		_UI.wlbl(col, edesc, 0, null, &"", "AchievementDesc")
 	if is_earned:
-		_UI.wlbl(col, _ui_text("ui.achievements.earned_meta", {"life": life_str if life_str != "" else "Unknown", "year": year_n, "age": age_n}), 0, Illustrated.GILT, &"RowLabel", "AchievementEarnedMeta")
+		_UI.wlbl(
+			col,
+			_ui_text(
+				"ui.achievements.earned_meta",
+				{"life": life_str if life_str != "" else "Unknown", "year": year_n, "age": age_n}
+			),
+			0,
+			Illustrated.GILT,
+			&"RowLabel",
+			"AchievementEarnedMeta"
+		)
 	if aid == "ngu_can_hoa_than" or str(e.get("progress_key", "")) == "ui.achievements.progress.root_tier_mastery":
 		var pparams: Dictionary = Dictionary(e.get("progress_params", {}))
 		var req_tiers: Array = Array(pparams.get("required_tiers", [1, 2, 3, 4, 5]))
@@ -557,15 +930,49 @@ func _build_achievement_card(
 			var done_t: bool = earned_set.has(ti)
 			if done_t:
 				completed_n += 1
-			var pip := _UI.panel(pips_row, Illustrated.box(Color("#5E4316") if done_t else Color("#CFC09A"), Illustrated.BRASS if done_t else Illustrated.BRASS_DIM, 1, 2.0, 3), "TierPip_%d" % ti)
+			var pip := _UI.panel(
+				pips_row,
+				Illustrated.box(
+					Color("#5E4316") if done_t else Color("#CFC09A"),
+					Illustrated.BRASS if done_t else Illustrated.BRASS_DIM,
+					1,
+					2.0,
+					3
+				),
+				"TierPip_%d" % ti
+			)
 			pip.custom_minimum_size = Vector2(28, 22)
 			pip.set_meta(&"completed", done_t)
-			_UI.ctl(_UI.lbl(pip, str(ti), 13, Illustrated.BONE if done_t else Color(Illustrated.INK, 0.70)), {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER})
-			TooltipLayer.set_tip(pip, {"title": _t("ui.achievements.root_tier.title", {"n": ti}), "fact": _t("ui.achievements.root_tier.completed") if done_t else _t("ui.achievements.root_tier.remaining"), "summary": _t("ui.achievements.root_tier.summary", {"n": ti})})
-		_UI.lbl(pips_row, _t("ui.achievements.tier_progress", {"earned": completed_n, "total": req_tiers.size()}), 0, Illustrated.GILT, false, &"RowLabel", "TierProgressLabel")
+			_UI.ctl(
+				_UI.lbl(pip, str(ti), 13, Illustrated.BONE if done_t else Color(Illustrated.INK, 0.70)),
+				{"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER}
+			)
+			TooltipLayer.set_tip(
+				pip,
+				{
+					"title": _t("ui.achievements.root_tier.title", {"n": ti}),
+					"fact":
+					_t("ui.achievements.root_tier.completed") if done_t else _t("ui.achievements.root_tier.remaining"),
+					"summary": _t("ui.achievements.root_tier.summary", {"n": ti})
+				}
+			)
+		_UI.lbl(
+			pips_row,
+			_t("ui.achievements.tier_progress", {"earned": completed_n, "total": req_tiers.size()}),
+			0,
+			Illustrated.GILT,
+			false,
+			&"RowLabel",
+			"TierProgressLabel"
+		)
 	var tip_lines: Array[String] = []
 	if is_earned:
-		tip_lines.append(_t("ui.achievements.earned_meta", {"life": life_str if life_str != "" else _t("ui.common.unknown"), "year": year_n, "age": age_n}))
+		tip_lines.append(
+			_t(
+				"ui.achievements.earned_meta",
+				{"life": life_str if life_str != "" else _t("ui.common.unknown"), "year": year_n, "age": age_n}
+			)
+		)
 	else:
 		if not can_normal:
 			tip_lines.append(_t("ui.achievements.tip.no_normal"))
@@ -581,10 +988,28 @@ func _build_achievement_card(
 		fact_parts.append(_ui_text("ui.achievements.ribbon.one_life"))
 	if req_trib:
 		fact_parts.append(_ui_text("ui.achievements.ribbon.tribulation"))
-	_UI.ctl(card, {"a11y": "%s, %s. %s" % [ename, ", ".join(fact_parts), edesc], "tip": {"title": ename, "fact": " · ".join(fact_parts), "summary": edesc, "lines": tip_lines}})
+	_UI.ctl(
+		card,
+		{
+			"a11y": "%s, %s. %s" % [ename, ", ".join(fact_parts), edesc],
+			"tip": {"title": ename, "fact": " · ".join(fact_parts), "summary": edesc, "lines": tip_lines}
+		}
+	)
 	parent.add_child(card)
-	var search_blob: String = "%s %s %s %s %s %s %s" % [ename, edesc, cname, cid, life_str, "one life nhat sinh" if is_one_life else "", "tribulation thien kiep" if req_trib else ""]
+	var search_blob: String = (
+		"%s %s %s %s %s %s %s"
+		% [
+			ename,
+			edesc,
+			cname,
+			cid,
+			life_str,
+			"one life nhat sinh" if is_one_life else "",
+			"tribulation thien kiep" if req_trib else ""
+		]
+	)
 	_entry_rows.append([card, TextNorm.fold(search_blob)])
+
 
 static func _make_earned_badge_icon(size_px: float = 20.0) -> PanelContainer:
 	var frame := _UI.panel(null, null, "EarnedBadgeIcon")
@@ -608,8 +1033,10 @@ static func _make_earned_badge_icon(size_px: float = 20.0) -> PanelContainer:
 	frame.add_child(icon_rect)
 	return frame
 
+
 static func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color) -> PanelContainer:
 	return _UI.pill(text, bg, edge, fg, 12, 6.0, 2.0, &"", node_name)
+
 
 static func _collect_eligibility_reasons(elig: Dictionary, loc_override: Loc = null) -> Array[String]:
 	var out: Array[String] = []
@@ -621,7 +1048,9 @@ static func _collect_eligibility_reasons(elig: Dictionary, loc_override: Loc = n
 			var fallback: String = str(raw_reasons[i]) if i < raw_reasons.size() else ""
 			if item is Dictionary:
 				var rkey: String = str((item as Dictionary).get("reason_key", ""))
-				var mapped: String = _map_reason_key(rkey, Dictionary((item as Dictionary).get("params", {})), fallback, loc_override)
+				var mapped: String = _map_reason_key(
+					rkey, Dictionary((item as Dictionary).get("params", {})), fallback, loc_override
+				)
 				if mapped != "":
 					out.append(mapped)
 			elif fallback != "":
@@ -633,7 +1062,10 @@ static func _collect_eligibility_reasons(elig: Dictionary, loc_override: Loc = n
 			out.append(s)
 	return out
 
-static func _map_reason_key(reason_key: String, params: Dictionary, fallback: String, loc_override: Loc = null) -> String:
+
+static func _map_reason_key(
+	reason_key: String, params: Dictionary, fallback: String, loc_override: Loc = null
+) -> String:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var lookup_key: String = reason_key.replace("ui.achievements.eligibility.", "ui.achievements.reason.")
 	if l != null and l.has_key(lookup_key):
@@ -642,7 +1074,10 @@ static func _map_reason_key(reason_key: String, params: Dictionary, fallback: St
 		return l.t(reason_key, params)
 	return fallback if fallback != "" else reason_key
 
-func _resolve_ach_field(record_id: String, field: String, base_rec: Dictionary, base_locale: String, fallback: String) -> String:
+
+func _resolve_ach_field(
+	record_id: String, field: String, base_rec: Dictionary, base_locale: String, fallback: String
+) -> String:
 	var l: Loc = _loc()
 	if l != null and not record_id.is_empty():
 		var resolved: String = l.resolve_data("meta_achievements", record_id, field, base_rec, base_locale)
@@ -650,8 +1085,10 @@ func _resolve_ach_field(record_id: String, field: String, base_rec: Dictionary, 
 			return resolved
 	return fallback
 
+
 func _ui_text(key: String, params: Dictionary = {}) -> String:
 	return _t(key, params)
+
 
 func _resolve_book(v: Dictionary) -> String:
 	var books: Array = Array(v.get("books", []))
@@ -660,6 +1097,7 @@ func _resolve_book(v: Dictionary) -> String:
 	if not books.is_empty() and books[0] is Dictionary:
 		return str(books[0].get("id", FALLBACK_BOOK_ORDER[0]))
 	return FALLBACK_BOOK_ORDER[0]
+
 
 func _has_book(v: Dictionary, bid: String) -> bool:
 	for b in Array(v.get("books", [])):
@@ -670,6 +1108,7 @@ func _has_book(v: Dictionary, bid: String) -> bool:
 	var by_book: Dictionary = Dictionary(v.get("by_book", {}))
 	return by_book.has(bid)
 
+
 func _book_payload(v: Dictionary, bid: String) -> Dictionary:
 	var by_book: Dictionary = Dictionary(v.get("by_book", {}))
 	if by_book.has(bid) and by_book[bid] is Dictionary:
@@ -679,12 +1118,14 @@ func _book_payload(v: Dictionary, bid: String) -> Dictionary:
 			return b
 	return {"id": bid, "name": bid, "effect": "", "seen": 0, "known": 0, "total": 0, "entries": []}
 
+
 func _book_count_summary(bid: String, seen_n: int, known_n: int, total_n: int, earned_n: int = 0) -> String:
 	if bid == "achievements":
 		return _ui_text("ui.codex.book.achievements.counts", {"earned": earned_n, "total": total_n})
 	if bid == "lives":
 		return _t("ui.codex.lives_recorded", {"p0": total_n})
 	return _t("ui.codex.known_seen_total", {"p0": known_n, "p1": seen_n, "p2": total_n})
+
 
 func _on_search(text: String) -> void:
 	var q: String = TextNorm.fold(text.strip_edges())
@@ -694,14 +1135,20 @@ func _on_search(text: String) -> void:
 	for r in _entry_rows:
 		var ctrl: Control = r[0] as Control
 		var m: bool = q == "" or str(r[1]).contains(q)
-		var base_a: float = known_alpha if str(ctrl.get_meta(&"entry_level", CodexStore.LEVEL_KNOWN)) == CodexStore.LEVEL_KNOWN else seen_alpha
+		var base_a: float = (
+			known_alpha
+			if str(ctrl.get_meta(&"entry_level", CodexStore.LEVEL_KNOWN)) == CodexStore.LEVEL_KNOWN
+			else seen_alpha
+		)
 		ctrl.modulate.a = base_a if m else (base_a * 0.35)
 		hit += 1 if m else 0
 	_count.text = "" if q == "" else _t("ui.codex.matches", {"p0": hit})
 	_count.visible = _count.text != ""
 
+
 func _is_text_input_active() -> bool:
 	return InputGuards.is_text_input_active(get_viewport())
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and not event.is_echo():
@@ -713,6 +1160,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _is_text_input_active():
 			return
 	super._unhandled_input(event)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:

@@ -15,10 +15,12 @@ static var _mutable_cache: Dictionary = {}
 static var _cache_mutex: Mutex = Mutex.new()
 const _MAX_CACHE_ENTRIES: int = 64
 
+
 ## Returns the authored set id that contains named artifact template [param named_id], or `""` if none.
 ## Never mutates [param gd] (safe on frozen [GameData], ADR-0012).
 static func set_of(gd: GameData, named_id: String) -> String:
 	return "" if (gd == null or named_id == "") else str(_index_for(gd).get("piece_to_set", {}).get(named_id, ""))
+
 
 ## Returns the authored set definition Dictionary for [param set_id], or `{}` if unknown.
 static func set_def(gd: GameData, set_id: String) -> Dictionary:
@@ -27,10 +29,12 @@ static func set_def(gd: GameData, set_id: String) -> Dictionary:
 	var rec: Variant = _index_for(gd).get("by_id", {}).get(set_id, null)
 	return rec if rec is Dictionary else {}
 
+
 ## Returns a shallow copy of the piece template ids belonging to [param set_id], or `[]` if unknown.
 static func pieces_of(gd: GameData, set_id: String) -> Array:
 	var raw: Variant = set_def(gd, set_id).get("pieces", null)
 	return (raw as Array).duplicate() if raw is Array else []
+
 
 ## Clears all cached reverse indexes (primarily for test isolation).
 static func clear_cache() -> void:
@@ -38,6 +42,7 @@ static func clear_cache() -> void:
 	_frozen_cache.clear()
 	_mutable_cache.clear()
 	_cache_mutex.unlock()
+
 
 static func _prune_if_full(cache: Dictionary) -> void:
 	if cache.size() < _MAX_CACHE_ENTRIES:
@@ -50,6 +55,7 @@ static func _prune_if_full(cache: Dictionary) -> void:
 		cache.erase(cid)
 	if cache.size() >= _MAX_CACHE_ENTRIES:
 		cache.clear()
+
 
 static func _index_for(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
@@ -66,13 +72,19 @@ static func _index_for(gd: GameData) -> Dictionary:
 		_frozen_cache[gid] = built_f
 		_cache_mutex.unlock()
 		return built_f
-	var file_src: Variant = gd.file("items_sets") if (gd.registry != null and gd.registry.has_file("items_sets")) else null
+	var file_src: Variant = (
+		gd.file("items_sets") if (gd.registry != null and gd.registry.has_file("items_sets")) else null
+	)
 	var sets_arr: Array = _raw_sets(gd)
 	_cache_mutex.lock()
 	var cached_m: Variant = _mutable_cache.get(gid, null)
 	if cached_m is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		var cm: Dictionary = cached_m as Dictionary
-		if is_same(cm.get("file_src", null), file_src) and is_same(cm.get("source", null), sets_arr) and int(cm.get("source_len", -1)) == sets_arr.size():
+		if (
+			is_same(cm.get("file_src", null), file_src)
+			and is_same(cm.get("source", null), sets_arr)
+			and int(cm.get("source_len", -1)) == sets_arr.size()
+		):
 			_cache_mutex.unlock()
 			return cm
 	_cache_mutex.unlock()
@@ -86,11 +98,13 @@ static func _index_for(gd: GameData) -> Dictionary:
 	_cache_mutex.unlock()
 	return built_m
 
+
 static func _raw_sets(gd: GameData) -> Array:
 	if gd == null or gd.registry == null or not gd.registry.has_file("items_sets"):
 		return []
 	var raw: Variant = gd.file("items_sets").get("sets", null)
 	return raw as Array if raw is Array else []
+
 
 static func _build_index(gd: GameData) -> Dictionary:
 	var piece_to_set: Dictionary = {}
@@ -106,7 +120,7 @@ static func _build_index(gd: GameData) -> Dictionary:
 			by_id[sid] = s
 		var pieces_v: Variant = s.get("pieces", null)
 		if pieces_v is Array:
-			for raw_p in (pieces_v as Array):
+			for raw_p in pieces_v as Array:
 				var pid: String = str(raw_p)
 				if pid != "" and not piece_to_set.has(pid):
 					piece_to_set[pid] = sid

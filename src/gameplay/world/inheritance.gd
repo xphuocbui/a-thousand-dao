@@ -38,13 +38,23 @@ static func season_index(living_list: Array) -> Dictionary:
 
 
 ## The person who inherits [param dead]'s unbound items when there is no killer, or "".
-static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+static func heir_of(
+	db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null
+) -> String:
 	var dead_id: String = str(dead.id)
 	var best_disc: Dictionary = {}
-	var candidates: Variant = ((inh_idx as Dictionary).by_master as Dictionary).get(dead_id) if inh_idx is Dictionary else (living_list if living_list is Array else db.living())
+	var candidates: Variant = (
+		((inh_idx as Dictionary).by_master as Dictionary).get(dead_id)
+		if inh_idx is Dictionary
+		else (living_list if living_list is Array else db.living())
+	)
 	if candidates is Array:
 		for p in candidates as Array:
-			if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id and (best_disc.is_empty() or _stronger_than(p, best_disc)):
+			if (
+				bool(p.get("alive", false))
+				and str(p.get("master_id", "")) == dead_id
+				and (best_disc.is_empty() or _stronger_than(p, best_disc))
+			):
 				best_disc = p
 	if not best_disc.is_empty():
 		return str(best_disc.id)
@@ -58,19 +68,31 @@ static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Va
 
 ## The living member of [param dead]'s sect who takes their place: the same rank first (highest realm), then the
 ## nearest rank above, then the nearest rank below (`sects.rank_ladder`). "" when not in a sect or nobody is left.
-static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+static func sect_successor(
+	db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null
+) -> String:
 	var sid: String = str(dead.get("sect_id", ""))
 	if sid == "":
 		return ""
 	var dead_id: String = str(dead.id)
 	var ladder: Array = gd.world_gen().sects.rank_ladder
-	var people: Variant = ((inh_idx as Dictionary).by_sect as Dictionary).get(sid) if inh_idx is Dictionary else (living_list if living_list is Array else db.living())
+	var people: Variant = (
+		((inh_idx as Dictionary).by_sect as Dictionary).get(sid)
+		if inh_idx is Dictionary
+		else (living_list if living_list is Array else db.living())
+	)
 	if not (people is Array):
 		return ""
 	var best_by_rank := {}
 	var best_any := {}
 	for p in people as Array:
-		if not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid or str(p.id) == dead_id or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+		if (
+			not bool(p.get("alive", false))
+			or str(p.get("sect_id", "")) != sid
+			or str(p.id) == dead_id
+			or bool(p.get("is_beast", false))
+			or bool(p.get("is_player", false))
+		):
 			continue
 		if best_any.is_empty() or _stronger_than(p, best_any):
 			best_any = p
@@ -98,7 +120,9 @@ static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_l
 
 ## Promotes the living sect successor ([method sect_successor]) when [param dead] was the sect's leader,
 ## updating the sect record and new leader's rank in [param db]. Returns the new leader's id, or "".
-static func settle_sect_leader(gd: GameData, db: WorldDB, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+static func settle_sect_leader(
+	gd: GameData, db: WorldDB, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null
+) -> String:
 	if gd == null or db == null or dead.is_empty():
 		return ""
 	var sect: Dictionary = db.get_record("sects", str(dead.get("sect_id", "")))

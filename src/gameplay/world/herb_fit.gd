@@ -30,8 +30,10 @@ static func climate(gd: GameData, place: Dictionary) -> Dictionary:
 	var ci: Dictionary = gd.file(LandQi.DATA_FILE).get("climate_index", {"t_c": [-20.0, 30.0], "r_mm": [0.0, 4000.0]})
 	var t: Array = ci.t_c
 	var r: Array = ci.r_mm
-	return {"T": clampf((float(place.temp_c) - float(t[0])) / (float(t[1]) - float(t[0])) * 100.0, 0.0, 100.0),
-		"R": clampf((float(place.rain_mm) - float(r[0])) / (float(r[1]) - float(r[0])) * 100.0, 0.0, 100.0)}
+	return {
+		"T": clampf((float(place.temp_c) - float(t[0])) / (float(t[1]) - float(t[0])) * 100.0, 0.0, 100.0),
+		"R": clampf((float(place.rain_mm) - float(r[0])) / (float(r[1]) - float(r[0])) * 100.0, 0.0, 100.0)
+	}
 
 
 static func _band(x: float, ideal: float, tol: float, fall: float) -> float:
@@ -61,7 +63,9 @@ static func _label_from_cfg(cfg: Dictionary, f: float) -> String:
 
 ## Numeric fast path for Formula G: computes raw `f = f_e * f_t * f_r * f_d` (or -1.0 when qi is empty or herb has no
 ## temp_ideal), skipping all string formatting and label lookups. Matches `fit().fit` bit-for-bit (and `snappedf(f, 0.01)`).
-static func fit_value(cfg: Dictionary, herb: Dictionary, qi: Dictionary, cl_t: float, cl_r: float, d_eff: float, l3_pushes: Dictionary) -> float:
+static func fit_value(
+	cfg: Dictionary, herb: Dictionary, qi: Dictionary, cl_t: float, cl_r: float, d_eff: float, l3_pushes: Dictionary
+) -> float:
 	if qi.is_empty() or not herb.has("temp_ideal"):
 		return -1.0
 	var shares: Dictionary = qi.get("shares", {})
@@ -74,7 +78,10 @@ static func fit_value(cfg: Dictionary, herb: Dictionary, qi: Dictionary, cl_t: f
 	for el_v in _herb_elements(herb):
 		var el: String = str(el_v)
 		var is_base: bool = shares.has(el)
-		var sh_v: float = (float(shares[el]) if is_base else float(variants.get(el, 0.0))) + (float(l3_pushes.get(el, 0.0)) if has_pushes else 0.0)
+		var sh_v: float = (
+			(float(shares[el]) if is_base else float(variants.get(el, 0.0)))
+			+ (float(l3_pushes.get(el, 0.0)) if has_pushes else 0.0)
+		)
 		f_e = maxf(f_e, e_floor + (1.0 - e_floor) * minf(1.0, sh_v / (s_full_base if is_base else s_full_var)))
 	if f_e < 0.0:
 		f_e = e_floor
@@ -91,7 +98,13 @@ static func fit(gd: GameData, herb: Dictionary, place: Dictionary, db: WorldDB =
 	var qi: Dictionary = place.get("qi", {})
 	var cl: Dictionary = climate(gd, place)
 	if qi.is_empty() or cl.is_empty() or not herb.has("temp_ideal"):
-		return {"fit": -1.0, "growth": 1.0, "plantable": true, "label": "", "lines": ["no land qi here: grows as it always has"]}
+		return {
+			"fit": -1.0,
+			"growth": 1.0,
+			"plantable": true,
+			"label": "",
+			"lines": ["no land qi here: grows as it always has"]
+		}
 	var shares: Dictionary = qi.get("shares", {})
 	var variants: Dictionary = qi.get("variants", {})
 	var e_floor: float = float(cfg.get("elem_floor", 0.3))
@@ -111,7 +124,9 @@ static func fit(gd: GameData, herb: Dictionary, place: Dictionary, db: WorldDB =
 			sh_v += float(item.get("push", {}).get(el, 0.0))
 		var fe_c: float = e_floor + (1.0 - e_floor) * minf(1.0, sh_v / (s_full_base if is_base else s_full_var))
 		if fe_c > f_e:
-			e = el; share = sh_v; f_e = fe_c
+			e = el
+			share = sh_v
+			f_e = fe_c
 	if f_e < 0.0:
 		f_e = e_floor
 	var fall: float = float(cfg.get("fall", 30.0))
@@ -134,15 +149,22 @@ static func fit(gd: GameData, herb: Dictionary, place: Dictionary, db: WorldDB =
 	if db != null and db.count(GreatProjects.TABLE) > 0:
 		var match_el: String = e
 		if not els_arr.is_empty():
-			var ve: String = GreatProjects.vein_element_for_place(gd, db, place, GreatProjects.place_record(db, str(place.get("id", ""))))
+			var ve: String = GreatProjects.vein_element_for_place(
+				gd, db, place, GreatProjects.place_record(db, str(place.get("id", "")))
+			)
 			if ve != "" and els_arr.has(ve):
 				match_el = ve
 		var gp_hf: Dictionary = GreatProjects.herb_fit_apply(gd, db, place, f, match_el)
 		if bool(gp_hf.active):
 			f = float(gp_hf.fit)
 			lines.append("%s -> fit %.3f" % [str(gp_hf.label), f])
-	return {"fit": f, "growth": float(cfg.get("growth_max", 1.2)) * f, "plantable": f >= float(cfg.get("plant_floor", 0.2)),
-		"label": _label_from_cfg(cfg, f), "lines": lines}
+	return {
+		"fit": f,
+		"growth": float(cfg.get("growth_max", 1.2)) * f,
+		"plantable": f >= float(cfg.get("plant_floor", 0.2)),
+		"label": _label_from_cfg(cfg, f),
+		"lines": lines
+	}
 
 
 ## Formula G's word for a fit (each band includes its lower bound).

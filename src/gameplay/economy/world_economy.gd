@@ -95,23 +95,31 @@ static var _lp_kw_num := PackedFloat64Array()
 static var _lp_kw_den := PackedFloat64Array()
 static var _lp_need_k := PackedFloat64Array()
 
+
 ## The kind (raw class) of good [param good_id].
 static func kind_of(gd: GameData, good_id: String) -> String:
 	var gid: int = gd.get_instance_id()
 	var sub: Dictionary = _kind_cache[gid] if _kind_cache.has(gid) else {}
-	if not _kind_cache.has(gid): _kind_cache[gid] = sub
+	if not _kind_cache.has(gid):
+		_kind_cache[gid] = sub
 	var hit: Variant = sub.get(good_id)
 	if hit != null:
 		return str(hit)
-	var k: String = "herb" if not gd.herb(good_id).is_empty() else str(gd.file(MapProduction.DATA_FILE).get("resource_kind", {}).get(good_id, "ore"))
+	var k: String = (
+		"herb"
+		if not gd.herb(good_id).is_empty()
+		else str(gd.file(MapProduction.DATA_FILE).get("resource_kind", {}).get(good_id, "ore"))
+	)
 	sub[good_id] = k
 	return k
+
 
 ## The raw class of good [param good_id] (Trade Goods rule 8a).
 static func class_of(gd: GameData, good_id: String) -> String:
 	var gid: int = gd.get_instance_id()
 	var sub: Dictionary = _class_cache[gid] if _class_cache.has(gid) else {}
-	if not _class_cache.has(gid): _class_cache[gid] = sub
+	if not _class_cache.has(gid):
+		_class_cache[gid] = sub
 	var hit: Variant = sub.get(good_id)
 	if hit != null:
 		return str(hit)
@@ -119,11 +127,13 @@ static func class_of(gd: GameData, good_id: String) -> String:
 	sub[good_id] = c
 	return c
 
+
 static func _zero_heads(n: int) -> Array:
 	var out: Array = []
 	out.resize(maxi(0, n))
 	out.fill(0)
 	return out
+
 
 static func _inc_head(heads_by_region: Dictionary, rid: String, rl: int, init_sz: int) -> void:
 	var hr: Variant = heads_by_region.get(rid)
@@ -138,6 +148,7 @@ static func _inc_head(heads_by_region: Dictionary, rid: String, rl: int, init_sz
 			arr[zi] = 0
 	arr[rl] = int(arr[rl]) + 1
 
+
 static func _prune_gd_cache(cache: Dictionary, limit: int) -> void:
 	if cache.size() < limit:
 		return
@@ -150,14 +161,25 @@ static func _prune_gd_cache(cache: Dictionary, limit: int) -> void:
 	if cache.size() >= limit:
 		cache.clear()
 
+
 ## Invalidates the cached per-WorldDB regional settlement-weight (`W_set`) map for [param db].
 static func invalidate_wset(db: WorldDB) -> void:
 	_wset_cache.erase(db.get_instance_id())
 
+
 ## Evicts all cached per-WorldDB entries for [param db_id].
 static func evict_db_cache(db_id: int) -> void:
-	for c in [_wset_cache, _wset_places_cache, _provs_by_reg_cache, _place_region_cache, _markets_cache, _sync_cache, _compose_keys_cache]:
+	for c in [
+		_wset_cache,
+		_wset_places_cache,
+		_provs_by_reg_cache,
+		_place_region_cache,
+		_markets_cache,
+		_sync_cache,
+		_compose_keys_cache
+	]:
 		c.erase(db_id)
+
 
 ## Returns cached `{place_id: region_id}` map for [param db] (rebuilt only if place count changes).
 static func place_region_map(db: WorldDB) -> Dictionary:
@@ -172,9 +194,11 @@ static func place_region_map(db: WorldDB) -> Dictionary:
 	_place_region_cache[db_id] = [n_pl, m]
 	return m
 
+
 ## The kind a class id belongs to ("herb2" -> "herb").
 static func kind_of_class(cid: String) -> String:
 	return cid.rstrip("0123456789")
+
 
 ## The raw classes that exist: each kind's bands that hold a catalogued good (herbs, and materials whose resource kind
 ## is listed), in kind order then band.
@@ -201,29 +225,61 @@ static func class_ids(gd: GameData) -> Array:
 				out.append(ck)
 	return out
 
+
 ## The market id of a sect id.
 static func market_id(sect_id: String) -> String:
 	return "mk:%s" % sect_id
 
+
 ## The market a region belongs to ("" when its holder is no active great sect).
 static func market_of_region(db: WorldDB, region: Dictionary) -> String:
 	var s: Dictionary = db.get_record("sects", str(region.get("holder", "")))
-	return market_id(str(s.id)) if (not s.is_empty() and str(s.get("kind", "")) == "great" and str(s.get("status", "")) == "active") else ""
+	return (
+		market_id(str(s.id))
+		if (not s.is_empty() and str(s.get("kind", "")) == "great" and str(s.get("status", "")) == "active")
+		else ""
+	)
+
 
 ## Creates the markets (rule 1), works out each region's distance to its market's hub, and calibrates each class's
 ## demand scale and starting stock so the no-shock world is at rest at P = 1 (Formula C's calibration, Formula D's
 ## starting stock).
 static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	var cids: Array = class_ids(gd)
-	for s in db.find("sects", func(x): return str(x.get("kind", "")) == "great" and str(x.get("status", "")) == "active"):
+	for s in db.find(
+		"sects", func(x): return str(x.get("kind", "")) == "great" and str(x.get("status", "")) == "active"
+	):
 		var hub: Dictionary = db.get_record("places", str(s.get("hq_place_id", "")))
 		var classes := {}
 		for cid in cids:
-			classes[cid] = {"kind": kind_of_class(cid), "p": 1.0, "stock": 0.0, "stock_sh": 0.0, "pool": {}, "s": 0.0, "d": 0.0,
-				"cover": 0.0, "short": 0.0, "d_scale": 1.0, "d_min": 1.0, "bs": 1.0}
-		db.put(TABLE, {"id": market_id(str(s.id)), "sect_id": str(s.id), "hub_place_id": str(hub.get("id", "")),
-			"hub_tile": hub.get("tile", [0, 0]), "classes": classes, "regions": {}, "fill": [1.0, 1.0, 1.0, 1.0, 1.0],
-			"player": {}, "season": 0})
+			classes[cid] = {
+				"kind": kind_of_class(cid),
+				"p": 1.0,
+				"stock": 0.0,
+				"stock_sh": 0.0,
+				"pool": {},
+				"s": 0.0,
+				"d": 0.0,
+				"cover": 0.0,
+				"short": 0.0,
+				"d_scale": 1.0,
+				"d_min": 1.0,
+				"bs": 1.0
+			}
+		db.put(
+			TABLE,
+			{
+				"id": market_id(str(s.id)),
+				"sect_id": str(s.id),
+				"hub_place_id": str(hub.get("id", "")),
+				"hub_tile": hub.get("tile", [0, 0]),
+				"classes": classes,
+				"regions": {},
+				"fill": [1.0, 1.0, 1.0, 1.0, 1.0],
+				"player": {},
+				"season": 0
+			}
+		)
 	for r in db.all("regions"):
 		var mid: String = market_of_region(db, r)
 		if mid != "":
@@ -236,13 +292,23 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	_world_shares(db)
 	snapshot_pool_starts(db)
 
+
 ## Snapshots each market's current commons-pool balance into `m["pool_start_of_season"]`
 ## (market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b). Called strictly after both
 ## `WorldBuilder._step_money()` and `WorldEconomy.build()`, and at the end of `WorldMoney.season()`.
 static func snapshot_pool_starts(db: WorldDB, money: MoneyLedger = null, markets: Array = []) -> void:
-	for m in (markets if not markets.is_empty() else _sorted_markets(db)):
+	for m in markets if not markets.is_empty() else _sorted_markets(db):
 		var pool_id: String = "pool:%s" % str(m.sect_id)
-		m["pool_start_of_season"] = money.balance(pool_id) if money != null else (float(db.get_record(MoneyLedger.TABLE, pool_id).get("balance", 0.0)) if db.has_record(MoneyLedger.TABLE, pool_id) else 0.0)
+		m["pool_start_of_season"] = (
+			money.balance(pool_id)
+			if money != null
+			else (
+				float(db.get_record(MoneyLedger.TABLE, pool_id).get("balance", 0.0))
+				if db.has_record(MoneyLedger.TABLE, pool_id)
+				else 0.0
+			)
+		)
+
 
 static func _region_neighbours_for(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
@@ -266,11 +332,13 @@ static func _region_neighbours_for(gd: GameData) -> Dictionary:
 					if nb is Dictionary and (nb as Dictionary).has("region"):
 						nbs[ni] = int((nb as Dictionary)["region"])
 						ni += 1
-				if ni < nbs.size(): nbs.resize(ni)
+				if ni < nbs.size():
+					nbs.resize(ni)
 			adj[int(rd["id"])] = nbs
 	_prune_gd_cache(_region_neighbours_cache, 16)
 	_region_neighbours_cache[gid] = {"src": cont_src, "adj": adj}
 	return adj
+
 
 static func _build_links(gd: GameData, db: WorldDB, grid: TravelGrid) -> void:
 	var reg_neighbors: Dictionary = _region_neighbours_for(gd)
@@ -283,25 +351,37 @@ static func _build_links(gd: GameData, db: WorldDB, grid: TravelGrid) -> void:
 	for p in db.all("places"):
 		if bool(p.get("array", false)):
 			var mid: String = market_of_region(db, db.get_record("regions", str(p.get("region_id", ""))))
-			if mid != "": arrays[mid] = true
+			if mid != "":
+				arrays[mid] = true
 	var border := {}
 	for cid in reg_neighbors:
 		var a: String = str(cid_market.get(int(cid), ""))
-		if a == "": continue
-		for nb_cid in (reg_neighbors[cid] as PackedInt32Array):
+		if a == "":
+			continue
+		for nb_cid in reg_neighbors[cid] as PackedInt32Array:
 			var b: String = str(cid_market.get(nb_cid, ""))
 			if b != "" and a != b:
 				border["%s|%s" % ([a, b] if a < b else [b, a])] = true
 	var out: Array = []
 	for i in markets.size():
 		for j in range(i + 1, markets.size()):
-			var a: Dictionary = markets[i]; var b: Dictionary = markets[j]
+			var a: Dictionary = markets[i]
+			var b: Dictionary = markets[j]
 			var road: bool = border.has("%s|%s" % [a.id, b.id])
 			if not road and not (arrays.has(str(a.id)) and arrays.has(str(b.id))):
 				continue
-			out.append({"a": str(a.id), "b": str(b.id), "d": _hub_distance({"centre_tile": a.hub_tile}, b, grid),
-				"array": not road, "flow_ab": 0.0, "flow_ba": 0.0})
+			out.append(
+				{
+					"a": str(a.id),
+					"b": str(b.id),
+					"d": _hub_distance({"centre_tile": a.hub_tile}, b, grid),
+					"array": not road,
+					"flow_ab": 0.0,
+					"flow_ba": 0.0
+				}
+			)
 	db.put(TABLE, {"id": "mk_links", "links": out})
+
 
 static func _hub_distance(region: Dictionary, market: Dictionary, grid: TravelGrid) -> float:
 	var a := Vector2i(int(region.centre_tile[0]), int(region.centre_tile[1]))
@@ -311,6 +391,7 @@ static func _hub_distance(region: Dictionary, market: Dictionary, grid: TravelGr
 		if steps >= 0:
 			return float(steps)
 	return Vector2(a).distance_to(Vector2(b))
+
 
 static func _market_region_maps(markets: Array) -> Array:
 	var region_market := {}
@@ -323,17 +404,30 @@ static func _market_region_maps(markets: Array) -> Array:
 			region_msect[rid] = msid
 	return [region_market, region_msect]
 
+
 ## Lightweight market topology index when caller already has [param heads_by_region] (zero 5,000-person scan).
-static func build_market_index(db: WorldDB, heads_by_region: Dictionary, sect_realm_counts: Dictionary = {}, markets: Array = []) -> Dictionary:
-	if markets.is_empty(): markets = _sorted_markets(db)
+static func build_market_index(
+	db: WorldDB, heads_by_region: Dictionary, sect_realm_counts: Dictionary = {}, markets: Array = []
+) -> Dictionary:
+	if markets.is_empty():
+		markets = _sorted_markets(db)
 	var rm: Array = _market_region_maps(markets)
-	return {"markets": markets, "place_region": place_region_map(db), "region_market": rm[0], "region_msect": rm[1],
-		"heads_by_region": heads_by_region, "sect_realm_counts": sect_realm_counts, "fused_only": true}
+	return {
+		"markets": markets,
+		"place_region": place_region_map(db),
+		"region_market": rm[0],
+		"region_msect": rm[1],
+		"heads_by_region": heads_by_region,
+		"sect_realm_counts": sect_realm_counts,
+		"fused_only": true
+	}
+
 
 ## Shared single-pass seasonal index over places and living people for BOTH WorldEconomy.season and WorldMoney.season.
 ## Eliminates scanning 5,000+ living people and 1,500+ places twice in S7.
 static func build_season_index(db: WorldDB, markets: Array = [], n_realms: int = 0) -> Dictionary:
-	if markets.is_empty(): markets = _sorted_markets(db)
+	if markets.is_empty():
+		markets = _sorted_markets(db)
 	var rm: Array = _market_region_maps(markets)
 	var region_market: Dictionary = rm[0]
 	var place_region: Dictionary = place_region_map(db)
@@ -355,16 +449,30 @@ static func build_season_index(db: WorldDB, markets: Array = [], n_realms: int =
 			continue
 		var mid: String = str(region_market.get(rid, ""))
 		if mid != "":
-			if not by_market.has(mid): by_market[mid] = [p]
-			else: (by_market[mid] as Array).append(p)
+			if not by_market.has(mid):
+				by_market[mid] = [p]
+			else:
+				(by_market[mid] as Array).append(p)
 		var sid: String = str(p.get("sect_id", ""))
 		if sid != "":
-			if not by_sect.has(sid): by_sect[sid] = [p]
-			else: (by_sect[sid] as Array).append(p)
-	return {"markets": markets, "place_region": place_region, "region_market": region_market, "region_msect": rm[1],
-		"heads_by_region": heads_by_region, "by_market": by_market, "by_sect": by_sect}
+			if not by_sect.has(sid):
+				by_sect[sid] = [p]
+			else:
+				(by_sect[sid] as Array).append(p)
+	return {
+		"markets": markets,
+		"place_region": place_region,
+		"region_market": region_market,
+		"region_msect": rm[1],
+		"heads_by_region": heads_by_region,
+		"by_market": by_market,
+		"by_sect": by_sect
+	}
 
-static func _register_input_good(gd: GameData, gm_bundle: Dictionary, g: String, m_classes: Dictionary, st: Dictionary) -> int:
+
+static func _register_input_good(
+	gd: GameData, gm_bundle: Dictionary, g: String, m_classes: Dictionary, st: Dictionary
+) -> int:
 	var gi: int = Provinces._register_good(gd, gm_bundle, g)
 	st.gi_to_good = gm_bundle.gi_to_good
 	st.gi_to_ci = gm_bundle.gi_to_ci
@@ -374,8 +482,10 @@ static func _register_input_good(gd: GameData, gm_bundle: Dictionary, g: String,
 		var old_ng: int = int(st.n_goods)
 		st.n_goods = new_ng
 		var rg_flat: PackedFloat64Array = st.rg_flat
-		if rg_flat.size() < new_ng: rg_flat.resize(new_ng)
-		for z in range(old_ng, new_ng): rg_flat[z] = 0.0
+		if rg_flat.size() < new_ng:
+			rg_flat.resize(new_ng)
+		for z in range(old_ng, new_ng):
+			rg_flat[z] = 0.0
 		st.rg_flat = rg_flat
 	var new_nc: int = (st.cls_names as PackedStringArray).size()
 	if new_nc > int(st.n_cls):
@@ -385,56 +495,109 @@ static func _register_input_good(gd: GameData, gm_bundle: Dictionary, g: String,
 		var rc: PackedFloat64Array = st.reached_c
 		var vc: PackedFloat64Array = st.val_c
 		if mask.size() < new_nc:
-			mask.resize(new_nc); rc.resize(new_nc); vc.resize(new_nc)
+			mask.resize(new_nc)
+			rc.resize(new_nc)
+			vc.resize(new_nc)
 		var cnames: PackedStringArray = st.cls_names
 		for ci_n in range(old_nc, new_nc):
 			mask[ci_n] = 1 if m_classes.has(cnames[ci_n]) else 0
-			rc[ci_n] = 0.0; vc[ci_n] = 0.0
-		st.m_cls_mask = mask; st.reached_c = rc; st.val_c = vc
+			rc[ci_n] = 0.0
+			vc[ci_n] = 0.0
+		st.m_cls_mask = mask
+		st.reached_c = rc
+		st.val_c = vc
 	return gi
 
-static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Dictionary = {}, wset_all: Dictionary = {}, provs_all: Variant = null, out_reg_val_by_class: Variant = null, prov_econ_cache: Variant = null, in_cfg_opt: Variant = null) -> Dictionary:
-	var cfg: Dictionary; var kinds: Array; var by_province: bool; var acc_cfg: Dictionary
-	var basket: Array; var set_w: float; var n_b: int; var gm_bundle: Dictionary
+
+static func _inputs(
+	gd: GameData,
+	db: WorldDB,
+	m: Dictionary,
+	heads_all: Dictionary = {},
+	wset_all: Dictionary = {},
+	provs_all: Variant = null,
+	out_reg_val_by_class: Variant = null,
+	prov_econ_cache: Variant = null,
+	in_cfg_opt: Variant = null
+) -> Dictionary:
+	var cfg: Dictionary
+	var kinds: Array
+	var by_province: bool
+	var acc_cfg: Dictionary
+	var basket: Array
+	var set_w: float
+	var n_b: int
+	var gm_bundle: Dictionary
 	if in_cfg_opt is Dictionary:
 		var ic: Dictionary = in_cfg_opt as Dictionary
-		cfg = ic.cfg; kinds = ic.kinds; by_province = bool(ic.by_province); acc_cfg = ic.acc_cfg
-		basket = ic.basket; set_w = float(ic.set_w); n_b = int(ic.n_b); gm_bundle = ic.gm_bundle
+		cfg = ic.cfg
+		kinds = ic.kinds
+		by_province = bool(ic.by_province)
+		acc_cfg = ic.acc_cfg
+		basket = ic.basket
+		set_w = float(ic.set_w)
+		n_b = int(ic.n_b)
+		gm_bundle = ic.gm_bundle
 	else:
-		cfg = gd.file(FILE); kinds = cfg.classes.order
-		by_province = db.count(Provinces.TABLE) > 0 and bool(gd.file(Provinces.FILE).get("economy_reads_provinces", false))
-		acc_cfg = cfg.access; basket = cfg.demand.basket; set_w = float(cfg.demand.set_w); n_b = basket.size()
+		cfg = gd.file(FILE)
+		kinds = cfg.classes.order
+		by_province = (
+			db.count(Provinces.TABLE) > 0 and bool(gd.file(Provinces.FILE).get("economy_reads_provinces", false))
+		)
+		acc_cfg = cfg.access
+		basket = cfg.demand.basket
+		set_w = float(cfg.demand.set_w)
+		n_b = basket.size()
 		var sub_floor: Dictionary = cfg.classes.sub_floor
-		if _in_k_floors.size() < kinds.size(): _in_k_floors.resize(kinds.size())
-		for ki in kinds.size(): _in_k_floors[ki] = float(sub_floor.get(kinds[ki], 0.0))
+		if _in_k_floors.size() < kinds.size():
+			_in_k_floors.resize(kinds.size())
+		for ki in kinds.size():
+			_in_k_floors[ki] = float(sub_floor.get(kinds[ki], 0.0))
 		gm_bundle = Provinces._good_meta_map(gd)
 	var cids: Array = m.classes.keys()
 	var lv: Dictionary = db.get_record("sects", str(m.sect_id)).get("levels", {})
 	var heads_by_region: Dictionary = heads_all if not heads_all.is_empty() else _heads(db, gd)
 	var wset_by_region: Dictionary = wset_all if not wset_all.is_empty() else _settlement_weight(gd, db)
-	var reached := {}; var reached_g := {}; var need := {}; var regions := {}
+	var reached := {}
+	var reached_g := {}
+	var need := {}
+	var regions := {}
 	for cid in cids:
-		reached[cid] = 0.0; reached_g[cid] = {}
-	for k in kinds: need[k] = 0.0
-	var provs_of: Dictionary = provs_all as Dictionary if provs_all is Dictionary else (_provinces_by_region(db) if by_province else {})
+		reached[cid] = 0.0
+		reached_g[cid] = {}
+	for k in kinds:
+		need[k] = 0.0
+	var provs_of: Dictionary = (
+		provs_all as Dictionary if provs_all is Dictionary else (_provinces_by_region(db) if by_province else {})
+	)
 	var tr_lv: float = float(lv.get("trade", 0))
 	var mil_lv: float = float(lv.get("military", 0))
 	var has_gp_we: bool = db.count(GreatProjects.TABLE) > 0
-	if has_gp_we: tr_lv += GreatProjects.market_trade_equiv(gd, db, m)
+	if has_gp_we:
+		tr_lv += GreatProjects.market_trade_equiv(gd, db, m)
 	var inv_dr_tm: float = -1.0 / (float(acc_cfg.d_reach) * (1.0 + float(acc_cfg.trade_mult_per_level) * tr_lv))
 	var lam_road_base: float = float(acc_cfg.lambda_road)
 	var road_d_base: float = float(acc_cfg.road_danger)
 	var lam_road_dmg: float = lam_road_base * pow(road_d_base, mil_lv)
 	var lam_war: float = float(acc_cfg.lambda_war)
-	var m_fill: Array = m.fill; var n_f: int = m_fill.size(); var n_kinds: int = kinds.size()
-	var m_cls_mask: PackedByteArray = _in_cls_mask; _in_cls_mask = PackedByteArray()
-	var reached_c: PackedFloat64Array = _in_reached_c; _in_reached_c = PackedFloat64Array()
-	var val_c: PackedFloat64Array = _in_val_c; _in_val_c = PackedFloat64Array()
-	var rg_flat: PackedFloat64Array = _in_rg_flat; _in_rg_flat = PackedFloat64Array()
-	var fill_k: PackedFloat64Array = _in_fill_k; _in_fill_k = PackedFloat64Array()
-	if fill_k.size() < n_kinds * n_b: fill_k.resize(n_kinds * n_b)
+	var m_fill: Array = m.fill
+	var n_f: int = m_fill.size()
+	var n_kinds: int = kinds.size()
+	var m_cls_mask: PackedByteArray = _in_cls_mask
+	_in_cls_mask = PackedByteArray()
+	var reached_c: PackedFloat64Array = _in_reached_c
+	_in_reached_c = PackedFloat64Array()
+	var val_c: PackedFloat64Array = _in_val_c
+	_in_val_c = PackedFloat64Array()
+	var rg_flat: PackedFloat64Array = _in_rg_flat
+	_in_rg_flat = PackedFloat64Array()
+	var fill_k: PackedFloat64Array = _in_fill_k
+	_in_fill_k = PackedFloat64Array()
+	if fill_k.size() < n_kinds * n_b:
+		fill_k.resize(n_kinds * n_b)
 	for ki in n_kinds:
-		var fl_k: float = _in_k_floors[ki]; var base_ki: int = ki * n_b
+		var fl_k: float = _in_k_floors[ki]
+		var base_ki: int = ki * n_b
 		for rl in n_b:
 			fill_k[base_ki + rl] = float(basket[rl]) * maxf(float(m_fill[rl]) if rl < n_f else 1.0, fl_k)
 	var good_gi: Dictionary = gm_bundle.good_gi
@@ -442,16 +605,29 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 	var gi_to_ci: PackedInt32Array = gm_bundle.gi_to_ci
 	var cls_names: PackedStringArray = gm_bundle.cls_names
 	var cls_to_idx: Dictionary = gm_bundle.cls_to_idx
-	var n_cls: int = cls_names.size(); var n_goods: int = gi_to_good.size()
+	var n_cls: int = cls_names.size()
+	var n_goods: int = gi_to_good.size()
 	if m_cls_mask.size() < n_cls:
-		m_cls_mask.resize(n_cls); reached_c.resize(n_cls); val_c.resize(n_cls)
-	m_cls_mask.fill(0); reached_c.fill(0.0); val_c.fill(0.0)
+		m_cls_mask.resize(n_cls)
+		reached_c.resize(n_cls)
+		val_c.resize(n_cls)
+	m_cls_mask.fill(0)
+	reached_c.fill(0.0)
+	val_c.fill(0.0)
 	for cid in cids:
 		var ci_m: Variant = cls_to_idx.get(cid)
-		if ci_m != null: m_cls_mask[int(ci_m)] = 1
-	if rg_flat.size() < n_goods: rg_flat.resize(n_goods)
+		if ci_m != null:
+			m_cls_mask[int(ci_m)] = 1
+	if rg_flat.size() < n_goods:
+		rg_flat.resize(n_goods)
 	rg_flat.fill(0.0)
-	var use_pec: bool = by_province and prov_econ_cache is Dictionary and not (prov_econ_cache as Dictionary).is_empty() and int((prov_econ_cache as Dictionary).get("n_goods", -1)) == n_goods and int((prov_econ_cache as Dictionary).get("n_cls", -1)) == n_cls
+	var use_pec: bool = (
+		by_province
+		and prov_econ_cache is Dictionary
+		and not (prov_econ_cache as Dictionary).is_empty()
+		and int((prov_econ_cache as Dictionary).get("n_goods", -1)) == n_goods
+		and int((prov_econ_cache as Dictionary).get("n_cls", -1)) == n_cls
+	)
 	var pec_d: Dictionary = prov_econ_cache as Dictionary if use_pec else {}
 	var pec_rid_to_ridx: Dictionary = pec_d.rid_to_ridx if use_pec else {}
 	var pec_acc_goods: PackedFloat64Array = pec_d.reg_acc_goods if use_pec else PackedFloat64Array()
@@ -462,7 +638,17 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 	var store_rvc: bool = out_reg_val_by_class is Dictionary
 	var rvc_out: Dictionary = out_reg_val_by_class as Dictionary if store_rvc else {}
 	var reg_recs := {}
-	var reg_st := {"gi_to_good": gi_to_good, "gi_to_ci": gi_to_ci, "cls_names": cls_names, "n_goods": n_goods, "n_cls": n_cls, "rg_flat": rg_flat, "m_cls_mask": m_cls_mask, "reached_c": reached_c, "val_c": val_c}
+	var reg_st := {
+		"gi_to_good": gi_to_good,
+		"gi_to_ci": gi_to_ci,
+		"cls_names": cls_names,
+		"n_goods": n_goods,
+		"n_cls": n_cls,
+		"rg_flat": rg_flat,
+		"m_cls_mask": m_cls_mask,
+		"reached_c": reached_c,
+		"val_c": val_c
+	}
 	for rid in m.regions:
 		var r: Dictionary = db.get_record("regions", rid)
 		reg_recs[rid] = r
@@ -470,8 +656,11 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 		var lrd_r: float = lam_road_dmg
 		if has_gp_we:
 			var gp_mil_r: float = GreatProjects.region_military_safe_equiv(gd, db, str(rid))
-			if gp_mil_r > 0.0: lrd_r = lam_road_base * pow(road_d_base, mil_lv + gp_mil_r)
-		var safe: float = clampf(1.0 - lrd_r * (1.0 - reach) - (lam_war if bool(r.get("war", false)) else 0.0), 0.0, 1.0)
+			if gp_mil_r > 0.0:
+				lrd_r = lam_road_base * pow(road_d_base, mil_lv + gp_mil_r)
+		var safe: float = clampf(
+			1.0 - lrd_r * (1.0 - reach) - (lam_war if bool(r.get("war", false)) else 0.0), 0.0, 1.0
+		)
 		var acc: float = reach * safe
 		if use_pec:
 			var ridx_v: Variant = pec_rid_to_ridx.get(rid)
@@ -490,108 +679,169 @@ static func _inputs(gd: GameData, db: WorldDB, m: Dictionary, heads_all: Diction
 						var ci_g: int = gi_to_ci[gi]
 						if m_cls_mask[ci_g] == 1:
 							var ga_s: float = gva * safe
-							rg_flat[gi] += ga_s; reached_c[ci_g] += ga_s; val_c[ci_g] += gva
+							rg_flat[gi] += ga_s
+							reached_c[ci_g] += ga_s
+							val_c[ci_g] += gva
 				var rc_base: int = ridx * n_cls
 				for ci in n_cls:
-					if m_cls_mask[ci] == 1: val_c[ci] += pec_lost_c[rc_base + ci]
+					if m_cls_mask[ci] == 1:
+						val_c[ci] += pec_lost_c[rc_base + ci]
 			else:
 				acc = safe
 		elif by_province:
-			var wsum: float = 0.0; var asum: float = 0.0
+			var wsum: float = 0.0
+			var asum: float = 0.0
 			for v in provs_of.get(rid, []):
 				var a_v: float = float(v.get("access", 1.0)) * safe
 				var pv: Dictionary = v.get("production_value", {})
 				for g in pv:
-					var gv: float = float(pv[g]); var ga: float = gv * a_v
-					wsum += gv; asum += ga
+					var gv: float = float(pv[g])
+					var ga: float = gv * a_v
+					wsum += gv
+					asum += ga
 					var gi_v: Variant = good_gi.get(g)
 					var gi: int
-					if gi_v != null: gi = int(gi_v)
+					if gi_v != null:
+						gi = int(gi_v)
 					else:
-						reg_st.rg_flat = rg_flat; reg_st.m_cls_mask = m_cls_mask; reg_st.reached_c = reached_c; reg_st.val_c = val_c
+						reg_st.rg_flat = rg_flat
+						reg_st.m_cls_mask = m_cls_mask
+						reg_st.reached_c = reached_c
+						reg_st.val_c = val_c
 						gi = _register_input_good(gd, gm_bundle, str(g), m.classes, reg_st)
-						gi_to_good = reg_st.gi_to_good; gi_to_ci = reg_st.gi_to_ci; cls_names = reg_st.cls_names
-						n_goods = int(reg_st.n_goods); n_cls = int(reg_st.n_cls)
-						rg_flat = reg_st.rg_flat; m_cls_mask = reg_st.m_cls_mask; reached_c = reg_st.reached_c; val_c = reg_st.val_c
+						gi_to_good = reg_st.gi_to_good
+						gi_to_ci = reg_st.gi_to_ci
+						cls_names = reg_st.cls_names
+						n_goods = int(reg_st.n_goods)
+						n_cls = int(reg_st.n_cls)
+						rg_flat = reg_st.rg_flat
+						m_cls_mask = reg_st.m_cls_mask
+						reached_c = reg_st.reached_c
+						val_c = reg_st.val_c
 					var ci: int = gi_to_ci[gi]
 					if m_cls_mask[ci] == 1:
-						rg_flat[gi] += ga; val_c[ci] += gv; reached_c[ci] += ga
+						rg_flat[gi] += ga
+						val_c[ci] += gv
+						reached_c[ci] += ga
 			acc = asum / wsum if wsum > 0.0 else safe
 		else:
 			var rpv: Dictionary = r.get("production_value", {})
 			for g in rpv:
-				var gv: float = float(rpv[g]); var ga: float = gv * acc
+				var gv: float = float(rpv[g])
+				var ga: float = gv * acc
 				var gi_v: Variant = good_gi.get(g)
 				var gi: int
-				if gi_v != null: gi = int(gi_v)
+				if gi_v != null:
+					gi = int(gi_v)
 				else:
-					reg_st.rg_flat = rg_flat; reg_st.m_cls_mask = m_cls_mask; reg_st.reached_c = reached_c; reg_st.val_c = val_c
+					reg_st.rg_flat = rg_flat
+					reg_st.m_cls_mask = m_cls_mask
+					reg_st.reached_c = reached_c
+					reg_st.val_c = val_c
 					gi = _register_input_good(gd, gm_bundle, str(g), m.classes, reg_st)
-					gi_to_good = reg_st.gi_to_good; gi_to_ci = reg_st.gi_to_ci; cls_names = reg_st.cls_names
-					n_goods = int(reg_st.n_goods); n_cls = int(reg_st.n_cls)
-					rg_flat = reg_st.rg_flat; m_cls_mask = reg_st.m_cls_mask; reached_c = reg_st.reached_c; val_c = reg_st.val_c
+					gi_to_good = reg_st.gi_to_good
+					gi_to_ci = reg_st.gi_to_ci
+					cls_names = reg_st.cls_names
+					n_goods = int(reg_st.n_goods)
+					n_cls = int(reg_st.n_cls)
+					rg_flat = reg_st.rg_flat
+					m_cls_mask = reg_st.m_cls_mask
+					reached_c = reg_st.reached_c
+					val_c = reg_st.val_c
 				var ci: int = gi_to_ci[gi]
 				if m_cls_mask[ci] == 1:
-					rg_flat[gi] += ga; val_c[ci] += gv; reached_c[ci] += ga
+					rg_flat[gi] += ga
+					val_c[ci] += gv
+					reached_c[ci] += ga
 		var val := {}
 		for ci in n_cls:
 			if m_cls_mask[ci] == 1:
-				val[cls_names[ci]] = val_c[ci]; val_c[ci] = 0.0
-		if store_rvc: rvc_out[rid] = val
+				val[cls_names[ci]] = val_c[ci]
+				val_c[ci] = 0.0
+		if store_rvc:
+			rvc_out[rid] = val
 		var heads: Array = heads_by_region.get(rid, [])
 		var sw_r: float = set_w * float(wset_by_region.get(rid, 0.0))
 		var n_hb: int = mini(heads.size(), n_b)
 		var nd := {}
 		for ki in n_kinds:
-			var k: Variant = kinds[ki]; var t: float = sw_r; var base_ki: int = ki * n_b
+			var k: Variant = kinds[ki]
+			var t: float = sw_r
+			var base_ki: int = ki * n_b
 			for rl in n_hb:
 				var h_rl: int = int(heads[rl])
-				if h_rl > 0: t += float(h_rl) * fill_k[base_ki + rl]
-			nd[k] = t; need[k] = float(need[k]) + t
+				if h_rl > 0:
+					t += float(h_rl) * fill_k[base_ki + rl]
+			nd[k] = t
+			need[k] = float(need[k]) + t
 		regions[rid] = {"acc": acc, "value": val, "need": nd}
 		r["d_loc"] = nd
 	for ci in n_cls:
-		if m_cls_mask[ci] == 1: reached[cls_names[ci]] = reached_c[ci]
+		if m_cls_mask[ci] == 1:
+			reached[cls_names[ci]] = reached_c[ci]
 	for gi in n_goods:
 		var rgv: float = rg_flat[gi]
-		if rgv != 0.0: (reached_g[cls_names[gi_to_ci[gi]]] as Dictionary)[gi_to_good[gi]] = rgv
-	_in_cls_mask = m_cls_mask; _in_reached_c = reached_c; _in_val_c = val_c; _in_rg_flat = rg_flat; _in_fill_k = fill_k
-	return {"collect": _collect(cfg, int(lv.get("holdings", 0))), "reached": reached, "reached_g": reached_g, "need": need, "regions": regions, "reg_recs": reg_recs}
+		if rgv != 0.0:
+			(reached_g[cls_names[gi_to_ci[gi]]] as Dictionary)[gi_to_good[gi]] = rgv
+	_in_cls_mask = m_cls_mask
+	_in_reached_c = reached_c
+	_in_val_c = val_c
+	_in_rg_flat = rg_flat
+	_in_fill_k = fill_k
+	return {
+		"collect": _collect(cfg, int(lv.get("holdings", 0))),
+		"reached": reached,
+		"reached_g": reached_g,
+		"need": need,
+		"regions": regions,
+		"reg_recs": reg_recs
+	}
+
 
 static func _provinces_by_region(db: WorldDB) -> Dictionary:
-	var db_id: int = db.get_instance_id(); var n_pv: int = db.count(Provinces.TABLE)
+	var db_id: int = db.get_instance_id()
+	var n_pv: int = db.count(Provinces.TABLE)
 	var hit: Variant = _provs_by_reg_cache.get(db_id)
 	if hit is Array and int((hit as Array)[0]) == n_pv:
 		return (hit as Array)[1] as Dictionary
 	var out := {}
 	for v in db.all(Provinces.TABLE):
-		if str(v.kind) != "settlement": continue
+		if str(v.kind) != "settlement":
+			continue
 		var rid: String = str(v.get("region_id", ""))
-		if not out.has(rid): out[rid] = []
+		if not out.has(rid):
+			out[rid] = []
 		out[rid].append(v)
 	_provs_by_reg_cache[db_id] = [n_pv, out]
 	return out
 
+
 static func _collect(cfg: Dictionary, holdings: int) -> float:
 	return float(cfg.supply.s_max) * (holdings + 1) / (holdings + 1 + float(cfg.supply.get("h_half", 6)))
 
+
 static func _heads(db: WorldDB, gd: GameData = null) -> Dictionary:
 	var place_region := {}
-	for pl in db.all("places"): place_region[str(pl.id)] = str(pl.get("region_id", ""))
+	for pl in db.all("places"):
+		place_region[str(pl.id)] = str(pl.get("region_id", ""))
 	var has_gd_realms: bool = gd != null and not gd.realms().is_empty()
 	var r_cnt: int = gd.realms().size() if has_gd_realms else 5
 	var max_rl: int = maxi(0, r_cnt - 1)
 	var out := {}
 	for p in db.living():
-		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)): continue
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+			continue
 		var rid: String = str(place_region.get(str(p.get("location_id", "")), ""))
-		if rid == "": continue
+		if rid == "":
+			continue
 		var rl_raw: int = maxi(0, int(p.get("realm_index", 0)))
 		_inc_head(out, rid, mini(rl_raw, max_rl) if has_gd_realms else rl_raw, r_cnt)
 	return out
 
+
 static func _settlement_weight(gd: GameData, db: WorldDB) -> Dictionary:
-	var db_id: int = db.get_instance_id(); var n_pl: int = db.count("places")
+	var db_id: int = db.get_instance_id()
+	var n_pl: int = db.count("places")
 	var hit: Variant = _wset_cache.get(db_id)
 	if hit is Array and int((hit as Array)[0]) == n_pl:
 		return (hit as Array)[1] as Dictionary
@@ -611,33 +861,51 @@ static func _settlement_weight(gd: GameData, db: WorldDB) -> Dictionary:
 	for row in rows:
 		var loc_v: Variant = (row[0] as Dictionary).get("local")
 		var rid: String = row[1]
-		out[rid] = float(out.get(rid, 0.0)) + (float((loc_v as Dictionary).pop) if loc_v is Dictionary else float(row[2]))
+		out[rid] = (
+			float(out.get(rid, 0.0)) + (float((loc_v as Dictionary).pop) if loc_v is Dictionary else float(row[2]))
+		)
 	_wset_cache[db_id] = [n_pl, out]
 	return out
 
+
 static func _calibrate(gd: GameData, db: WorldDB) -> void:
-	var cfg: Dictionary = gd.file(FILE); var kinds: Array = cfg.classes.order; var markets: Array = _sorted_markets(db)
-	var ins := {}; var s_tot := {}; var n_tot := {}
-	for k in kinds: s_tot[k] = 0.0; n_tot[k] = 0.0
-	var heads_all := _heads(db, gd); var wset_all := _settlement_weight(gd, db)
-	for m in markets: ins[str(m.id)] = _inputs(gd, db, m, heads_all, wset_all)
+	var cfg: Dictionary = gd.file(FILE)
+	var kinds: Array = cfg.classes.order
+	var markets: Array = _sorted_markets(db)
+	var ins := {}
+	var s_tot := {}
+	var n_tot := {}
+	for k in kinds:
+		s_tot[k] = 0.0
+		n_tot[k] = 0.0
+	var heads_all := _heads(db, gd)
+	var wset_all := _settlement_weight(gd, db)
+	for m in markets:
+		ins[str(m.id)] = _inputs(gd, db, m, heads_all, wset_all)
 	var reached := {}
 	for mid in ins:
 		var rg := {}
 		for cid in ins[mid].reached_g:
-			for g in ins[mid].reached_g[cid]: rg[g] = float(ins[mid].reached_g[cid][g])
+			for g in ins[mid].reached_g[cid]:
+				rg[g] = float(ins[mid].reached_g[cid][g])
 		reached[mid] = rg
-	var craft_draw: Dictionary = CraftEconomy.build(gd, db, CraftEconomy.heads_by_market(db, heads_all, [], gd.realms().size()), reached)
+	var craft_draw: Dictionary = CraftEconomy.build(
+		gd, db, CraftEconomy.heads_by_market(db, heads_all, [], gd.realms().size()), reached
+	)
 	var sect_k := {}
 	for m in markets:
 		var sd := _sect_raw_demand(gd, db, m)
-		for k in sd: sect_k[k] = float(sect_k.get(k, 0.0)) + float(sd[k])
-	var craft_kind := {}; var craft_cls := {}
+		for k in sd:
+			sect_k[k] = float(sect_k.get(k, 0.0)) + float(sd[k])
+	var craft_kind := {}
+	var craft_cls := {}
 	for mid in craft_draw:
 		for g in craft_draw[mid]:
-			var gk: String = kind_of(gd, str(g)); var gc: String = class_of(gd, str(g))
+			var gk: String = kind_of(gd, str(g))
+			var gc: String = class_of(gd, str(g))
 			craft_kind[gk] = float(craft_kind.get(gk, 0.0)) + float(craft_draw[mid][g])
-			if not craft_cls.has(mid): craft_cls[mid] = {}
+			if not craft_cls.has(mid):
+				craft_cls[mid] = {}
 			craft_cls[mid][gc] = float(craft_cls[mid].get(gc, 0.0)) + float(craft_draw[mid][g])
 	var s_cls := {}
 	for m in markets:
@@ -645,44 +913,76 @@ static func _calibrate(gd: GameData, db: WorldDB) -> void:
 		for cid in m.classes:
 			var k: String = kind_of_class(cid)
 			var sv: float = EconomyRules.supply(cfg, float(x.collect), float(x.reached[cid]))
-			s_tot[k] = float(s_tot[k]) + sv; s_cls[cid] = float(s_cls.get(cid, 0.0)) + sv
-		for k in kinds: n_tot[k] = float(n_tot[k]) + float(cfg.classes.bmix.get(k, 0.0)) * float(x.need[k])
+			s_tot[k] = float(s_tot[k]) + sv
+			s_cls[cid] = float(s_cls.get(cid, 0.0)) + sv
+		for k in kinds:
+			n_tot[k] = float(n_tot[k]) + float(cfg.classes.bmix.get(k, 0.0)) * float(x.need[k])
 	var dscale := {}
 	for k in kinds:
 		var target: float = 1.0 + float(cfg.classes.dk[k]) * (float(cfg.classes.c_ref[k]) - 1.0)
-		dscale[k] = 1.0 if float(n_tot[k]) <= 0.0 else maxf(0.0, float(s_tot[k]) / target - float(craft_kind.get(k, 0.0)) - float(sect_k.get(k, 0.0))) / float(n_tot[k])
+		dscale[k] = (
+			1.0
+			if float(n_tot[k]) <= 0.0
+			else (
+				maxf(0.0, float(s_tot[k]) / target - float(craft_kind.get(k, 0.0)) - float(sect_k.get(k, 0.0)))
+				/ float(n_tot[k])
+			)
+		)
 	var bs := {}
 	for cid in s_cls:
 		var k: String = kind_of_class(cid)
 		bs[cid] = 0.0 if float(s_tot[k]) <= 0.0 else float(s_cls[cid]) / float(s_tot[k])
 	for m in markets:
-		var x: Dictionary = ins[str(m.id)]; var sd_m := _sect_raw_demand(gd, db, m)
+		var x: Dictionary = ins[str(m.id)]
+		var sd_m := _sect_raw_demand(gd, db, m)
 		for cid in m.classes:
-			var k: String = kind_of_class(cid); var c: Dictionary = m.classes[cid]
-			c.d_scale = dscale[k]; c.bs = float(bs.get(cid, 0.0))
+			var k: String = kind_of_class(cid)
+			var c: Dictionary = m.classes[cid]
+			c.d_scale = dscale[k]
+			c.bs = float(bs.get(cid, 0.0))
 			var s: float = EconomyRules.supply(cfg, float(x.collect), float(x.reached[cid]))
-			var d: float = c.bs * (EconomyRules.demand(cfg, k, float(dscale[k]), float(x.need[k])) + float(sd_m.get(k, 0.0))) + float(craft_cls.get(str(m.id), {}).get(cid, 0.0))
+			var d: float = (
+				c.bs * (EconomyRules.demand(cfg, k, float(dscale[k]), float(x.need[k])) + float(sd_m.get(k, 0.0)))
+				+ float(craft_cls.get(str(m.id), {}).get(cid, 0.0))
+			)
 			c.d_min = maxf(1.0, float(cfg.demand.d_min_share) * d)
 			c.stock = maxf(0.0, float(cfg.classes.c_ref[k]) * d - s)
-			if c.stock <= 0.0: c.stock = (1.0 - float(cfg.classes.dk[k])) * maxf(0.0, s - d)
-			var pool := {}; var rg: Dictionary = x.reached_g[cid]; var rsum: float = 0.0
-			for g in rg: rsum += float(rg[g])
+			if c.stock <= 0.0:
+				c.stock = (1.0 - float(cfg.classes.dk[k])) * maxf(0.0, s - d)
+			var pool := {}
+			var rg: Dictionary = x.reached_g[cid]
+			var rsum: float = 0.0
 			for g in rg:
-				if rsum > 0.0 and float(rg[g]) > 0.0: pool[g] = c.stock * float(rg[g]) / rsum
-			c.pool = pool; c.stock_sh = _shelved(gd, pool); c.s = s; c.d = d; c.cover = (c.stock + s) / maxf(d, c.d_min)
+				rsum += float(rg[g])
+			for g in rg:
+				if rsum > 0.0 and float(rg[g]) > 0.0:
+					pool[g] = c.stock * float(rg[g]) / rsum
+			c.pool = pool
+			c.stock_sh = _shelved(gd, pool)
+			c.s = s
+			c.d = d
+			c.cover = (c.stock + s) / maxf(d, c.d_min)
 		for rid in x.regions:
 			var d_own := {}
 			for cid in m.classes:
 				var k: String = kind_of_class(cid)
-				d_own[cid] = float(bs.get(cid, 0.0)) * float(dscale[k]) * float(cfg.classes.bmix.get(k, 0.0)) * float(x.regions[rid].need[k])
+				d_own[cid] = (
+					float(bs.get(cid, 0.0))
+					* float(dscale[k])
+					* float(cfg.classes.bmix.get(k, 0.0))
+					* float(x.regions[rid].need[k])
+				)
 			m.regions[rid]["d_r"] = d_own
 	db.put(TABLE, {"id": "mk_calibration", "d_scale": dscale, "bs": bs})
+
 
 static func _shelved(gd: GameData, pool: Dictionary) -> float:
 	var t: float = 0.0
 	for g in pool:
-		if float(pool[g]) >= TradeGoods.unit_value(gd, str(g)): t += float(pool[g])
+		if float(pool[g]) >= TradeGoods.unit_value(gd, str(g)):
+			t += float(pool[g])
 	return t
+
 
 ## One season of every market (rule 19 steps (a), (c), (d), (e)): supply and demand, the flows on the links between
 ## markets (Formula F, paid pool to pool with the importer's tariff to its sect, Formula H), then stock, price, local
@@ -690,44 +990,69 @@ static func _shelved(gd: GameData, pool: Dictionary) -> float:
 ## [param db] when null).
 static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_idx: Variant = null) -> void:
 	var cfg: Dictionary = gd.file(FILE)
-	if money == null: money = MoneyLedger.new(db)
+	if money == null:
+		money = MoneyLedger.new(db)
 	var idx_d: Dictionary = shared_idx as Dictionary if shared_idx is Dictionary else {}
-	if not bool(idx_d.get("regions_synced", false)): _sync_regions(db, gd)
+	if not bool(idx_d.get("regions_synced", false)):
+		_sync_regions(db, gd)
 	var markets: Array = idx_d.get("markets", [])
-	if markets.is_empty(): markets = _sorted_markets(db)
+	if markets.is_empty():
+		markets = _sorted_markets(db)
 	for m in markets:
 		if str(m.get("primary_market_place_id", "")) == "":
 			Market.resolve_primary_market_place(gd, db, m, true)
-	var ins := {}; var pre := {}
+	var ins := {}
+	var pre := {}
 	var heads_all: Dictionary = idx_d.get("heads_by_region", {}) if not idx_d.is_empty() else _heads(db, gd)
 	var wset_all := _settlement_weight(gd, db)
-	var by_province: bool = db.count(Provinces.TABLE) > 0 and bool(gd.file(Provinces.FILE).get("economy_reads_provinces", false))
+	var by_province: bool = (
+		db.count(Provinces.TABLE) > 0 and bool(gd.file(Provinces.FILE).get("economy_reads_provinces", false))
+	)
 	var provs_all: Variant = _provinces_by_region(db) if by_province else null
 	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
 	var mil_by_great: Dictionary = {}
 	var sect_raw_all: Dictionary = _all_sect_raw_demand(gd, db, mil_by_great)
 	var player_cap_f: float = float(cfg.shop.player_cap)
-	var c_short_f: float = float(cfg.price.c_short); var p_alpha: float = float(cfg.price.alpha)
+	var c_short_f: float = float(cfg.price.c_short)
+	var p_alpha: float = float(cfg.price.alpha)
 	var cls_cfg: Dictionary = cfg.classes
-	var dk_map: Dictionary = cls_cfg.dk; var scap_map: Dictionary = cls_cfg.s_cap; var bmix_map: Dictionary = cls_cfg.bmix
-	var p_max_map: Dictionary = cls_cfg.p_max; var p_maxeff_map: Dictionary = cls_cfg.p_maxeff; var p_min_map: Dictionary = cls_cfg.p_min
-	var c_ref_map: Dictionary = cls_cfg.c_ref; var eps_map: Dictionary = cls_cfg.eps; var delta_map: Dictionary = cls_cfg.delta
-	var h0_f: float = float(cfg.supply.h0); var inv_smax_1mh0: float = (1.0 - h0_f) / float(cfg.supply.s_max)
+	var dk_map: Dictionary = cls_cfg.dk
+	var scap_map: Dictionary = cls_cfg.s_cap
+	var bmix_map: Dictionary = cls_cfg.bmix
+	var p_max_map: Dictionary = cls_cfg.p_max
+	var p_maxeff_map: Dictionary = cls_cfg.p_maxeff
+	var p_min_map: Dictionary = cls_cfg.p_min
+	var c_ref_map: Dictionary = cls_cfg.c_ref
+	var eps_map: Dictionary = cls_cfg.eps
+	var delta_map: Dictionary = cls_cfg.delta
+	var h0_f: float = float(cfg.supply.h0)
+	var inv_smax_1mh0: float = (1.0 - h0_f) / float(cfg.supply.s_max)
 	var prov_econ_cache: Variant = idx_d.get("prov_econ_cache", null)
 	var reg_val_by_class: Variant = {} if shared_idx is Dictionary else null
 	var empty_ro := {}
 	var kinds_hoist: Array = cls_cfg.order
-	if _in_k_floors.size() < kinds_hoist.size(): _in_k_floors.resize(kinds_hoist.size())
-	for ki_h in kinds_hoist.size(): _in_k_floors[ki_h] = float(cls_cfg.sub_floor.get(kinds_hoist[ki_h], 0.0))
+	if _in_k_floors.size() < kinds_hoist.size():
+		_in_k_floors.resize(kinds_hoist.size())
+	for ki_h in kinds_hoist.size():
+		_in_k_floors[ki_h] = float(cls_cfg.sub_floor.get(kinds_hoist[ki_h], 0.0))
 	var basket_hoist: Array = cfg.demand.basket
-	var in_cfg_hoist := {"cfg": cfg, "kinds": kinds_hoist, "by_province": by_province, "acc_cfg": cfg.access,
-		"basket": basket_hoist, "set_w": float(cfg.demand.set_w), "n_b": basket_hoist.size(), "gm_bundle": Provinces._good_meta_map(gd)}
+	var in_cfg_hoist := {
+		"cfg": cfg,
+		"kinds": kinds_hoist,
+		"by_province": by_province,
+		"acc_cfg": cfg.access,
+		"basket": basket_hoist,
+		"set_w": float(cfg.demand.set_w),
+		"n_b": basket_hoist.size(),
+		"gm_bundle": Provinces._good_meta_map(gd)
+	}
 	for m in markets:
 		var mid: String = str(m.id)
 		var x := _inputs(gd, db, m, heads_all, wset_all, provs_all, reg_val_by_class, prov_econ_cache, in_cfg_hoist)
 		ins[mid] = x
 		var sd_m: Dictionary = sect_raw_all.get(str(m.sect_id), empty_ro)
-		var pl: Dictionary = m.get("player", empty_ro); var has_pl: bool = not pl.is_empty()
+		var pl: Dictionary = m.get("player", empty_ro)
+		var has_pl: bool = not pl.is_empty()
 		var pl_buy: Dictionary = pl.get("buy", empty_ro) if has_pl else empty_ro
 		var pl_sell: Dictionary = pl.get("sell", empty_ro) if has_pl else empty_ro
 		var pl_sold_g: Dictionary = pl.get("sold_g", empty_ro) if has_pl else empty_ro
@@ -735,47 +1060,102 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		var hf: float = h0_f + inv_smax_1mh0 * float(x.collect)
 		var row := {}
 		for cid in m.classes:
-			var c: Dictionary = m.classes[cid]; var k: String = str(c.get("kind", kind_of_class(cid)))
+			var c: Dictionary = m.classes[cid]
+			var k: String = str(c.get("kind", kind_of_class(cid)))
 			c["tariff_in"] = 0.0
 			var s: float = hf * float(x.reached[cid])
-			var d_pre: float = float(c.bs) * (maxf(0.0, float(c.d_scale) * float(bmix_map.get(k, 0.0)) * float(x.need[k])) + float(sd_m.get(k, 0.0)))
-			var p_eff: float = clampf(float(pl_buy.get(cid, 0.0)) - float(pl_sell.get(cid, 0.0)), -player_cap_f * d_pre, player_cap_f * d_pre) if has_pl else 0.0
+			var d_pre: float = (
+				float(c.bs)
+				* (
+					maxf(0.0, float(c.d_scale) * float(bmix_map.get(k, 0.0)) * float(x.need[k]))
+					+ float(sd_m.get(k, 0.0))
+				)
+			)
+			var p_eff: float = (
+				clampf(
+					float(pl_buy.get(cid, 0.0)) - float(pl_sell.get(cid, 0.0)),
+					-player_cap_f * d_pre,
+					player_cap_f * d_pre
+				)
+				if has_pl
+				else 0.0
+			)
 			var own: Dictionary = x.reached_g[cid]
-			for g in own: own[g] = hf * float(own[g])
+			for g in own:
+				own[g] = hf * float(own[g])
 			var sold: Dictionary = pl_sold_g.get(cid, empty_ro) if has_pl else empty_ro
 			var bought: Dictionary = (pl_bought_g.get(cid, {}) as Dictionary).duplicate() if has_pl else {}
 			var c_pool: Dictionary = c.pool
-			var x_pre := {}; var sh_tot: float = 0.0; var s_sh: float = 0.0; var sh_n: int = 0; var x_tot: float = 0.0
-			var has_sold: bool = has_pl and not sold.is_empty(); var has_bought: bool = has_pl and not bought.is_empty()
+			var x_pre := {}
+			var sh_tot: float = 0.0
+			var s_sh: float = 0.0
+			var sh_n: int = 0
+			var x_tot: float = 0.0
+			var has_sold: bool = has_pl and not sold.is_empty()
+			var has_bought: bool = has_pl and not bought.is_empty()
 			if not has_sold and not has_bought:
-				if _sh_keys.size() < c_pool.size(): _sh_keys.resize(c_pool.size()); _sh_xp.resize(c_pool.size())
+				if _sh_keys.size() < c_pool.size():
+					_sh_keys.resize(c_pool.size())
+					_sh_xp.resize(c_pool.size())
 				for g in c_pool:
-					var pv: float = float(c_pool[g]); var ov: float = float(own.get(g, 0.0)); var xp: float = maxf(0.0, pv + ov)
-					x_pre[g] = xp; x_tot += xp
+					var pv: float = float(c_pool[g])
+					var ov: float = float(own.get(g, 0.0))
+					var xp: float = maxf(0.0, pv + ov)
+					x_pre[g] = xp
+					x_tot += xp
 					if pv >= float(uval_map.get(g, 1.0)):
-						sh_tot += xp; s_sh += ov; _sh_keys[sh_n] = str(g); _sh_xp[sh_n] = xp; sh_n += 1
+						sh_tot += xp
+						s_sh += ov
+						_sh_keys[sh_n] = str(g)
+						_sh_xp[sh_n] = xp
+						sh_n += 1
 				for g in own:
 					if not c_pool.has(g):
-						var xp2: float = maxf(0.0, float(own[g])); x_pre[g] = xp2; x_tot += xp2
+						var xp2: float = maxf(0.0, float(own[g]))
+						x_pre[g] = xp2
+						x_tot += xp2
 			else:
 				var seen_g := {}
 				for d_s in [c_pool, own, sold, bought]:
-					for g in d_s: seen_g[g] = true
-				if _sh_keys.size() < seen_g.size(): _sh_keys.resize(seen_g.size()); _sh_xp.resize(seen_g.size())
+					for g in d_s:
+						seen_g[g] = true
+				if _sh_keys.size() < seen_g.size():
+					_sh_keys.resize(seen_g.size())
+					_sh_xp.resize(seen_g.size())
 				for g in seen_g:
-					var pv: float = float(c_pool.get(g, 0.0)); var ov: float = float(own.get(g, 0.0))
+					var pv: float = float(c_pool.get(g, 0.0))
+					var ov: float = float(own.get(g, 0.0))
 					var vg: float = pv + ov + (float(sold.get(g, 0.0)) if has_sold else 0.0)
 					var xp: float = maxf(0.0, vg - minf(float(bought.get(g, 0.0)), vg)) if has_bought else maxf(0.0, vg)
-					x_pre[g] = xp; x_tot += xp
+					x_pre[g] = xp
+					x_tot += xp
 					if pv >= float(uval_map.get(g, 1.0)):
-						sh_tot += xp; s_sh += ov; _sh_keys[sh_n] = str(g); _sh_xp[sh_n] = xp; sh_n += 1
+						sh_tot += xp
+						s_sh += ov
+						_sh_keys[sh_n] = str(g)
+						_sh_xp[sh_n] = xp
+						sh_n += 1
 			var ex := {}
 			if sh_tot > 0.0:
 				var inv_sh: float = 1.0 / sh_tot
-				for ski in sh_n: ex[_sh_keys[ski]] = _sh_xp[ski] * inv_sh
+				for ski in sh_n:
+					ex[_sh_keys[ski]] = _sh_xp[ski] * inv_sh
 			var d_final: float = maxf(0.0, d_pre + p_eff)
-			row[cid] = {"s": s, "s_sh": s_sh, "d": d_final, "imp": 0.0, "exp": 0.0, "own": own, "sold": sold,
-				"bought": bought, "x_pre": x_pre, "x_tot": x_tot, "ex": ex, "avail": maxf(0.0, sh_tot - d_final), "imp_g": {}}
+			row[cid] = {
+				"s": s,
+				"s_sh": s_sh,
+				"d": d_final,
+				"imp": 0.0,
+				"exp": 0.0,
+				"own": own,
+				"sold": sold,
+				"bought": bought,
+				"x_pre": x_pre,
+				"x_tot": x_tot,
+				"ex": ex,
+				"avail": maxf(0.0, sh_tot - d_final),
+				"imp_g": {}
+			}
 		pre[mid] = row
 	store_rvc_outer(shared_idx, reg_val_by_class)
 	CraftEconomy.draw_inputs(gd, db, pre, markets, ins)
@@ -788,59 +1168,113 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 	else:
 		for l_off in db.get_record(TABLE, "mk_links").get("links", []):
 			if l_off is Dictionary:
-				(l_off as Dictionary)["flow_ab"] = 0.0; (l_off as Dictionary)["flow_ba"] = 0.0
+				(l_off as Dictionary)["flow_ab"] = 0.0
+				(l_off as Dictionary)["flow_ba"] = 0.0
 	if _season_native_tail(gd, db, cfg, markets, ins, pre, heads_all, mil_by_great):
 		return
 	var db_id_ck: int = db.get_instance_id()
 	if not (_compose_keys_cache.get(db_id_ck) is Dictionary):
-		if _compose_keys_cache.size() >= 8: _compose_keys_cache.clear()
+		if _compose_keys_cache.size() >= 8:
+			_compose_keys_cache.clear()
 		_compose_keys_cache[db_id_ck] = {}
 	var ck_db: Dictionary = _compose_keys_cache[db_id_ck] as Dictionary
 	for m in markets:
-		var mid: String = str(m.id); var x: Dictionary = ins[mid]; var x_regs: Dictionary = x.regions; var p_m: Dictionary = pre[mid]
-		if not (ck_db.get(mid) is Dictionary): ck_db[mid] = {}
+		var mid: String = str(m.id)
+		var x: Dictionary = ins[mid]
+		var x_regs: Dictionary = x.regions
+		var p_m: Dictionary = pre[mid]
+		if not (ck_db.get(mid) is Dictionary):
+			ck_db[mid] = {}
 		var ck_m: Dictionary = ck_db[mid] as Dictionary
-		var tot_value := {}; var tot_d := {}
+		var tot_value := {}
+		var tot_d := {}
 		for cid in m.classes:
-			var c: Dictionary = m.classes[cid]; var k: String = str(c.get("kind", kind_of_class(cid))); var r: Dictionary = p_m[cid]
-			var r_imp: float = float(r.imp); var r_exp: float = float(r.exp); var d: float = float(r.d)
-			var c_dmin: float = float(c.d_min); var c_p_old: float = float(c.p)
+			var c: Dictionary = m.classes[cid]
+			var k: String = str(c.get("kind", kind_of_class(cid)))
+			var r: Dictionary = p_m[cid]
+			var r_imp: float = float(r.imp)
+			var r_exp: float = float(r.exp)
+			var d: float = float(r.d)
+			var c_dmin: float = float(c.d_min)
+			var c_p_old: float = float(c.p)
 			var p_hi: float = float(p_maxeff_map[k] if float(c.cover) < c_short_f else p_max_map[k])
 			var cover_new: float = (float(c.stock_sh) + float(r.s_sh) + r_imp - r_exp) / maxf(d, c_dmin)
-			var p_star: float = p_hi if cover_new <= 0.0 else clampf(pow(cover_new / float(c_ref_map[k]), -float(eps_map[k])), float(p_min_map[k]), p_hi)
+			var p_star: float = (
+				p_hi
+				if cover_new <= 0.0
+				else clampf(pow(cover_new / float(c_ref_map[k]), -float(eps_map[k])), float(p_min_map[k]), p_hi)
+			)
 			var dl_k: float = float(delta_map[k])
-			var total: float = r_imp + float(r.x_tot); var left: float = maxf(0.0, total - r_exp - d)
+			var total: float = r_imp + float(r.x_tot)
+			var left: float = maxf(0.0, total - r_exp - d)
 			var spoil: float = float(dk_map[k]) * left
 			var over: float = maxf(0.0, (left - spoil) - float(scap_map[k]) * maxf(d, c_dmin))
-			if not (ck_m.get(cid) is Array): ck_m[cid] = []
-			var comp := TradeGoods.compose(cfg, c.pool, r.own, r.imp_g, r.sold, r.bought, r_exp + maxf(0.0, d - float(r.get("craft_in", 0.0))) + spoil + over, r_exp, uval_map, false, ck_m[cid] as Array)
-			c.pool = comp.pool; c.stock_sh = float(comp.shelved); c.short = maxf(0.0, d - (total - r_exp))
+			if not (ck_m.get(cid) is Array):
+				ck_m[cid] = []
+			var comp := TradeGoods.compose(
+				cfg,
+				c.pool,
+				r.own,
+				r.imp_g,
+				r.sold,
+				r.bought,
+				r_exp + maxf(0.0, d - float(r.get("craft_in", 0.0))) + spoil + over,
+				r_exp,
+				uval_map,
+				false,
+				ck_m[cid] as Array
+			)
+			c.pool = comp.pool
+			c.stock_sh = float(comp.shelved)
+			c.short = maxf(0.0, d - (total - r_exp))
 			c.p = snappedf(clampf(c_p_old * pow(p_star / c_p_old, p_alpha), c_p_old / dl_k, c_p_old * dl_k), 0.000001)
-			c.cover = cover_new; c.s = float(r.s) + r_imp - r_exp; c.d = d; c.imp = r_imp; c.exp = r_exp; c.stock = float(comp.total)
-			var tv: float = 0.0; var td: float = 0.0
+			c.cover = cover_new
+			c.s = float(r.s) + r_imp - r_exp
+			c.d = d
+			c.imp = r_imp
+			c.exp = r_exp
+			c.stock = float(comp.total)
+			var tv: float = 0.0
+			var td: float = 0.0
 			var bs_ds_bmix: float = float(c.bs) * float(c.d_scale) * float(bmix_map.get(k, 0.0))
 			for rid in x_regs:
 				var xr: Dictionary = x_regs[rid]
-				tv += float(xr.value[cid]); td += bs_ds_bmix * float(xr.need[k])
-			tot_value[cid] = tv; tot_d[cid] = td
+				tv += float(xr.value[cid])
+				td += bs_ds_bmix * float(xr.need[k])
+			tot_value[cid] = tv
+			tot_d[cid] = td
 		_local_prices(gd, db, m, x, tot_value, tot_d)
-	CraftEconomy.settle(gd, db, CraftEconomy.heads_by_market(db, heads_all, markets, gd.realms().size()), markets, mil_by_great)
+	CraftEconomy.settle(
+		gd, db, CraftEconomy.heads_by_market(db, heads_all, markets, gd.realms().size()), markets, mil_by_great
+	)
 	for m in markets:
-		var crafted_pi := {}; var kw := {}
+		var crafted_pi := {}
+		var kw := {}
 		for cid in m.get("crafted", {}):
-			var cc: Dictionary = m.crafted[cid]; var cp: float = float(cc.p); crafted_pi[cid] = cp
-			var kk: String = str(cc.kind); var cd_w: float = maxf(float(cc.d), 1e-6)
-			if not kw.has(kk): kw[kk] = [cd_w * cp, cd_w]
-			else: kw[kk][0] = float(kw[kk][0]) + cd_w * cp; kw[kk][1] = float(kw[kk][1]) + cd_w
-		for kk in kw: crafted_pi[kk] = snappedf(float(kw[kk][0]) / maxf(float(kw[kk][1]), 1e-12), 0.000001)
+			var cc: Dictionary = m.crafted[cid]
+			var cp: float = float(cc.p)
+			crafted_pi[cid] = cp
+			var kk: String = str(cc.kind)
+			var cd_w: float = maxf(float(cc.d), 1e-6)
+			if not kw.has(kk):
+				kw[kk] = [cd_w * cp, cd_w]
+			else:
+				kw[kk][0] = float(kw[kk][0]) + cd_w * cp
+				kw[kk][1] = float(kw[kk][1]) + cd_w
+		for kk in kw:
+			crafted_pi[kk] = snappedf(float(kw[kk][0]) / maxf(float(kw[kk][1]), 1e-12), 0.000001)
 		var x_reg_recs: Dictionary = (ins[str(m.id)] as Dictionary).get("reg_recs", {})
 		for rid in m.regions:
 			var r: Dictionary = x_reg_recs[rid] as Dictionary if x_reg_recs.has(rid) else db.get_record("regions", rid)
 			var pi: Dictionary = r.get("price_index", {})
-			for ck in crafted_pi: pi[ck] = crafted_pi[ck]
+			for ck in crafted_pi:
+				pi[ck] = crafted_pi[ck]
 			r["price_index"] = pi
-		m["player_last"] = m.get("player", {}); m["player"] = {}; m.season = int(m.season) + 1
+		m["player_last"] = m.get("player", {})
+		m["player"] = {}
+		m.season = int(m.season) + 1
 	_world_shares(db, markets)
+
 
 ## Stores the outer `reg_val_by_class` summary map into [param shared_idx] when both arguments are Dictionaries.
 static func store_rvc_outer(shared_idx: Variant, rvc: Variant) -> bool:
@@ -849,55 +1283,104 @@ static func store_rvc_outer(shared_idx: Variant, rvc: Variant) -> bool:
 		return true
 	return false
 
+
 static func _native_econ_meta(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
 	var hit: Variant = _native_econ_meta_cache.get(gid)
 	if hit is Dictionary and is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
 		return hit as Dictionary
 	var cls_cfg: Dictionary = gd.file(FILE).classes
-	var kind_list := PackedStringArray(); var kind_to_ki: Dictionary = {}
+	var kind_list := PackedStringArray()
+	var kind_to_ki: Dictionary = {}
 	for k in cls_cfg.order:
-		kind_to_ki[str(k)] = kind_list.size(); kind_list.append(str(k))
+		kind_to_ki[str(k)] = kind_list.size()
+		kind_list.append(str(k))
 	var cids: Array = class_ids(gd)
 	if kind_list.is_empty() or cids.is_empty():
 		return {}
-	var cls_list := PackedStringArray(); var cls_to_ci: Dictionary = {}; var cls_kind := PackedInt32Array()
-	var kind_has_classes := PackedByteArray(); kind_has_classes.resize(kind_list.size()); kind_has_classes.fill(0)
+	var cls_list := PackedStringArray()
+	var cls_to_ci: Dictionary = {}
+	var cls_kind := PackedInt32Array()
+	var kind_has_classes := PackedByteArray()
+	kind_has_classes.resize(kind_list.size())
+	kind_has_classes.fill(0)
 	for cid_v in cids:
-		var cid: String = str(cid_v); var kc: String = kind_of_class(cid)
-		if not kind_to_ki.has(kc): return {}
+		var cid: String = str(cid_v)
+		var kc: String = kind_of_class(cid)
+		if not kind_to_ki.has(kc):
+			return {}
 		var ki: int = int(kind_to_ki[kc])
-		cls_to_ci[cid] = cls_list.size(); cls_list.append(cid); cls_kind.append(ki); kind_has_classes[ki] = 1
+		cls_to_ci[cid] = cls_list.size()
+		cls_list.append(cid)
+		cls_kind.append(ki)
+		kind_has_classes[ki] = 1
 	var cand_seen: Dictionary = {}
-	for gs_v in Provinces._good_meta_map(gd).gi_to_good: cand_seen[str(gs_v)] = true
-	for gs_v in CraftEconomy._recipe_meta(gd).all_goods: cand_seen[str(gs_v)] = true
-	var cand_sorted: Array = cand_seen.keys(); cand_sorted.sort()
+	for gs_v in Provinces._good_meta_map(gd).gi_to_good:
+		cand_seen[str(gs_v)] = true
+	for gs_v in CraftEconomy._recipe_meta(gd).all_goods:
+		cand_seen[str(gs_v)] = true
+	var cand_sorted: Array = cand_seen.keys()
+	cand_sorted.sort()
 	var uval_map: Dictionary = TradeGoods.unit_value_map(gd)
-	var good_list := PackedStringArray(); var good_to_gi: Dictionary = {}; var good_cls := PackedInt32Array(); var good_uval := PackedFloat64Array()
+	var good_list := PackedStringArray()
+	var good_to_gi: Dictionary = {}
+	var good_cls := PackedInt32Array()
+	var good_uval := PackedFloat64Array()
 	var cls_goods_lists: Array = []
-	for _ci in cls_list.size(): cls_goods_lists.append(PackedInt32Array())
+	for _ci in cls_list.size():
+		cls_goods_lists.append(PackedInt32Array())
 	for gs_v in cand_sorted:
-		var gs: String = str(gs_v); var rc: String = class_of(gd, gs)
-		if not cls_to_ci.has(rc): continue
-		var ci_g: int = int(cls_to_ci[rc]); var gi: int = good_list.size()
-		good_to_gi[gs] = gi; good_list.append(gs); good_cls.append(ci_g); good_uval.append(float(uval_map.get(gs, 1.0)))
-		var cgl: PackedInt32Array = cls_goods_lists[ci_g]; cgl.append(gi); cls_goods_lists[ci_g] = cgl
-	if good_list.is_empty(): return {}
-	var built := {"kind_list": kind_list, "kind_to_ki": kind_to_ki, "kind_has_classes": kind_has_classes,
-		"cls_list": cls_list, "cls_to_ci": cls_to_ci, "cls_kind": cls_kind, "good_list": good_list, "good_to_gi": good_to_gi,
-		"good_cls": good_cls, "good_uval": good_uval, "cls_goods_lists": cls_goods_lists,
-		"craft_meta": CraftEconomy.native_settle_meta(gd, good_to_gi)}
+		var gs: String = str(gs_v)
+		var rc: String = class_of(gd, gs)
+		if not cls_to_ci.has(rc):
+			continue
+		var ci_g: int = int(cls_to_ci[rc])
+		var gi: int = good_list.size()
+		good_to_gi[gs] = gi
+		good_list.append(gs)
+		good_cls.append(ci_g)
+		good_uval.append(float(uval_map.get(gs, 1.0)))
+		var cgl: PackedInt32Array = cls_goods_lists[ci_g]
+		cgl.append(gi)
+		cls_goods_lists[ci_g] = cgl
+	if good_list.is_empty():
+		return {}
+	var built := {
+		"kind_list": kind_list,
+		"kind_to_ki": kind_to_ki,
+		"kind_has_classes": kind_has_classes,
+		"cls_list": cls_list,
+		"cls_to_ci": cls_to_ci,
+		"cls_kind": cls_kind,
+		"good_list": good_list,
+		"good_to_gi": good_to_gi,
+		"good_cls": good_cls,
+		"good_uval": good_uval,
+		"cls_goods_lists": cls_goods_lists,
+		"craft_meta": CraftEconomy.native_settle_meta(gd, good_to_gi)
+	}
 	_prune_gd_cache(_native_econ_meta_cache, 16)
 	_native_econ_meta_cache[gid] = built
 	return built
 
+
 static func _pack_kind_cfg(names: PackedStringArray, tbl: Dictionary, default_zero: bool = false) -> PackedFloat64Array:
-	var out := PackedFloat64Array(); out.resize(names.size())
+	var out := PackedFloat64Array()
+	out.resize(names.size())
 	for i in names.size():
 		out[i] = float(tbl.get(names[i], 0.0)) if default_zero else float(tbl[names[i]])
 	return out
 
-static func _pack_good_map(src: Dictionary, dst: PackedFloat64Array, mg_base: int, good_to_gi: Dictionary, good_cls: PackedInt32Array, ci: int, reject_neg: bool = false) -> bool:
+
+static func _pack_good_map(
+	src: Dictionary,
+	dst: PackedFloat64Array,
+	mg_base: int,
+	good_to_gi: Dictionary,
+	good_cls: PackedInt32Array,
+	ci: int,
+	reject_neg: bool = false
+) -> bool:
 	for g in src:
 		var gi_v: Variant = good_to_gi.get(g)
 		if gi_v == null or good_cls[int(gi_v)] != ci:
@@ -908,103 +1391,218 @@ static func _pack_good_map(src: Dictionary, dst: PackedFloat64Array, mg_base: in
 		dst[mg_base + int(gi_v)] = v
 	return true
 
-static func _season_native_tail(gd: GameData, db: WorldDB, cfg: Dictionary, markets: Array, ins: Dictionary, pre: Dictionary, heads_all: Dictionary, mil_by_great: Dictionary) -> bool:
+
+static func _season_native_tail(
+	gd: GameData,
+	db: WorldDB,
+	cfg: Dictionary,
+	markets: Array,
+	ins: Dictionary,
+	pre: Dictionary,
+	heads_all: Dictionary,
+	mil_by_great: Dictionary
+) -> bool:
 	if not _WorldSimBackend.is_native_available() or markets.is_empty():
 		return false
 	var emeta: Dictionary = _native_econ_meta(gd)
-	if emeta.is_empty(): return false
+	if emeta.is_empty():
+		return false
 	var cls_cfg: Dictionary = cfg.classes
-	var kind_list: PackedStringArray = emeta.kind_list; var kind_has_classes: PackedByteArray = emeta.kind_has_classes
-	var cls_list: PackedStringArray = emeta.cls_list; var cls_kind: PackedInt32Array = emeta.cls_kind
-	var good_list: PackedStringArray = emeta.good_list; var good_to_gi: Dictionary = emeta.good_to_gi
-	var good_cls: PackedInt32Array = emeta.good_cls; var good_uval: PackedFloat64Array = emeta.good_uval
-	var cls_goods_lists: Array = emeta.cls_goods_lists; var craft_meta: Dictionary = emeta.craft_meta
-	var n_markets: int = markets.size(); var n_cls: int = cls_list.size(); var n_kinds: int = kind_list.size(); var n_goods: int = good_list.size()
-	if Array(cls_cfg.order).size() != n_kinds: return false
+	var kind_list: PackedStringArray = emeta.kind_list
+	var kind_has_classes: PackedByteArray = emeta.kind_has_classes
+	var cls_list: PackedStringArray = emeta.cls_list
+	var cls_kind: PackedInt32Array = emeta.cls_kind
+	var good_list: PackedStringArray = emeta.good_list
+	var good_to_gi: Dictionary = emeta.good_to_gi
+	var good_cls: PackedInt32Array = emeta.good_cls
+	var good_uval: PackedFloat64Array = emeta.good_uval
+	var cls_goods_lists: Array = emeta.cls_goods_lists
+	var craft_meta: Dictionary = emeta.craft_meta
+	var n_markets: int = markets.size()
+	var n_cls: int = cls_list.size()
+	var n_kinds: int = kind_list.size()
+	var n_goods: int = good_list.size()
+	if Array(cls_cfg.order).size() != n_kinds:
+		return false
 	for ki in n_kinds:
-		if str(cls_cfg.order[ki]) != kind_list[ki]: return false
+		if str(cls_cfg.order[ki]) != kind_list[ki]:
+			return false
 
-	var m_has_crafted := PackedByteArray(); m_has_crafted.resize(n_markets)
+	var m_has_crafted := PackedByteArray()
+	m_has_crafted.resize(n_markets)
 	var any_has_crafted: bool = false
-	var cc_list: Array = craft_meta.get("cc_list", []); var n_cc: int = int(craft_meta.get("n_craft_classes", 0))
-	var ck_names: PackedStringArray = craft_meta.get("ck_names", PackedStringArray()); var cc_kind: PackedInt32Array = craft_meta.get("cc_kind", PackedInt32Array())
+	var cc_list: Array = craft_meta.get("cc_list", [])
+	var n_cc: int = int(craft_meta.get("n_craft_classes", 0))
+	var ck_names: PackedStringArray = craft_meta.get("ck_names", PackedStringArray())
+	var cc_kind: PackedInt32Array = craft_meta.get("cc_kind", PackedInt32Array())
 	var n_regions: int = 0
 	for mi in n_markets:
-		var m: Dictionary = markets[mi]; var mid: String = str(m.id); var m_cls: Dictionary = m.classes
-		if m_cls.size() != n_cls or not (pre.get(mid) is Dictionary) or not (ins.get(mid) is Dictionary): return false
+		var m: Dictionary = markets[mi]
+		var mid: String = str(m.id)
+		var m_cls: Dictionary = m.classes
+		if m_cls.size() != n_cls or not (pre.get(mid) is Dictionary) or not (ins.get(mid) is Dictionary):
+			return false
 		var pm: Dictionary = pre[mid] as Dictionary
 		for ci in n_cls:
 			var cid: String = cls_list[ci]
-			if not m_cls.has(cid) or not pm.has(cid) or str((m_cls[cid] as Dictionary).get("kind", kind_of_class(cid))) != kind_list[cls_kind[ci]]:
+			if (
+				not m_cls.has(cid)
+				or not pm.has(cid)
+				or str((m_cls[cid] as Dictionary).get("kind", kind_of_class(cid))) != kind_list[cls_kind[ci]]
+			):
 				return false
 		n_regions += ((ins[mid] as Dictionary).regions as Dictionary).size()
 		if m.has("crafted"):
-			if craft_meta.is_empty() or n_cc <= 0 or not (m.crafted is Dictionary) or (m.crafted as Dictionary).size() != n_cc: return false
+			if (
+				craft_meta.is_empty()
+				or n_cc <= 0
+				or not (m.crafted is Dictionary)
+				or (m.crafted as Dictionary).size() != n_cc
+			):
+				return false
 			var mc_crd: Dictionary = m.crafted as Dictionary
 			for cci in n_cc:
 				var ccid: String = str(cc_list[cci])
-				if not mc_crd.has(ccid) or str((mc_crd[ccid] as Dictionary).kind) != ck_names[cc_kind[cci]]: return false
-			m_has_crafted[mi] = 1; any_has_crafted = true
+				if not mc_crd.has(ccid) or str((mc_crd[ccid] as Dictionary).kind) != ck_names[cc_kind[cci]]:
+					return false
+			m_has_crafted[mi] = 1
+			any_has_crafted = true
 		else:
 			m_has_crafted[mi] = 0
 
-	var basket_arr: Array = cfg.demand.basket; var tp_arr: Array = cfg.crafted.tp_by_realm; var n_realms: int = basket_arr.size()
-	if any_has_crafted and (n_realms <= 0 or tp_arr.size() < n_realms): return false
+	var basket_arr: Array = cfg.demand.basket
+	var tp_arr: Array = cfg.crafted.tp_by_realm
+	var n_realms: int = basket_arr.size()
+	if any_has_crafted and (n_realms <= 0 or tp_arr.size() < n_realms):
+		return false
 
-	var mc_sz: int = n_markets * n_cls; var mg_sz: int = n_markets * n_goods
+	var mc_sz: int = n_markets * n_cls
+	var mg_sz: int = n_markets * n_goods
 	if _ne_mc_p_old.size() < mc_sz:
-		for a in [_ne_mc_p_old, _ne_mc_cover_old, _ne_mc_stock_sh_old, _ne_mc_d_min, _ne_mc_bs, _ne_mc_d_scale, _ne_mc_s_pre, _ne_mc_s_sh, _ne_mc_d, _ne_mc_craft_in, _ne_mc_imp, _ne_mc_exp, _ne_mc_x_tot]:
+		for a in [
+			_ne_mc_p_old,
+			_ne_mc_cover_old,
+			_ne_mc_stock_sh_old,
+			_ne_mc_d_min,
+			_ne_mc_bs,
+			_ne_mc_d_scale,
+			_ne_mc_s_pre,
+			_ne_mc_s_sh,
+			_ne_mc_d,
+			_ne_mc_craft_in,
+			_ne_mc_imp,
+			_ne_mc_exp,
+			_ne_mc_x_tot
+		]:
 			a.resize(mc_sz)
 	if _ne_mg_pool_old.size() < mg_sz:
-		_ne_mg_pool_old.resize(mg_sz); _ne_mg_own.resize(mg_sz); _ne_mg_imp_g.resize(mg_sz); _ne_mg_bought.resize(mg_sz)
-	_ne_mg_pool_old.fill(0.0); _ne_mg_own.fill(0.0); _ne_mg_imp_g.fill(0.0); _ne_mg_bought.fill(0.0)
-	var mg_sold := PackedFloat64Array(); var any_sold: bool = false; var any_bought: bool = false
+		_ne_mg_pool_old.resize(mg_sz)
+		_ne_mg_own.resize(mg_sz)
+		_ne_mg_imp_g.resize(mg_sz)
+		_ne_mg_bought.resize(mg_sz)
+	_ne_mg_pool_old.fill(0.0)
+	_ne_mg_own.fill(0.0)
+	_ne_mg_imp_g.fill(0.0)
+	_ne_mg_bought.fill(0.0)
+	var mg_sold := PackedFloat64Array()
+	var any_sold: bool = false
+	var any_bought: bool = false
 
 	for mi in n_markets:
-		var m: Dictionary = markets[mi]; var pm: Dictionary = pre[str(m.id)]; var m_cls: Dictionary = m.classes
-		var mc_base: int = mi * n_cls; var mg_base: int = mi * n_goods
+		var m: Dictionary = markets[mi]
+		var pm: Dictionary = pre[str(m.id)]
+		var m_cls: Dictionary = m.classes
+		var mc_base: int = mi * n_cls
+		var mg_base: int = mi * n_goods
 		for ci in n_cls:
-			var cid: String = cls_list[ci]; var c: Dictionary = m_cls[cid]; var pr: Dictionary = pm[cid]; var idx: int = mc_base + ci
-			_ne_mc_p_old[idx] = float(c.p); _ne_mc_cover_old[idx] = float(c.cover); _ne_mc_stock_sh_old[idx] = float(c.stock_sh)
-			_ne_mc_d_min[idx] = float(c.d_min); _ne_mc_bs[idx] = float(c.bs); _ne_mc_d_scale[idx] = float(c.d_scale)
-			_ne_mc_s_pre[idx] = float(pr.s); _ne_mc_s_sh[idx] = float(pr.s_sh); _ne_mc_d[idx] = float(pr.d)
-			_ne_mc_craft_in[idx] = float(pr.get("craft_in", 0.0)); _ne_mc_imp[idx] = float(pr.imp)
-			_ne_mc_exp[idx] = float(pr.exp); _ne_mc_x_tot[idx] = float(pr.x_tot)
-			if not _pack_good_map(c.pool, _ne_mg_pool_old, mg_base, good_to_gi, good_cls, ci): return false
-			if not _pack_good_map(pr.own, _ne_mg_own, mg_base, good_to_gi, good_cls, ci): return false
-			if not (pr.imp_g as Dictionary).is_empty() and not _pack_good_map(pr.imp_g, _ne_mg_imp_g, mg_base, good_to_gi, good_cls, ci): return false
+			var cid: String = cls_list[ci]
+			var c: Dictionary = m_cls[cid]
+			var pr: Dictionary = pm[cid]
+			var idx: int = mc_base + ci
+			_ne_mc_p_old[idx] = float(c.p)
+			_ne_mc_cover_old[idx] = float(c.cover)
+			_ne_mc_stock_sh_old[idx] = float(c.stock_sh)
+			_ne_mc_d_min[idx] = float(c.d_min)
+			_ne_mc_bs[idx] = float(c.bs)
+			_ne_mc_d_scale[idx] = float(c.d_scale)
+			_ne_mc_s_pre[idx] = float(pr.s)
+			_ne_mc_s_sh[idx] = float(pr.s_sh)
+			_ne_mc_d[idx] = float(pr.d)
+			_ne_mc_craft_in[idx] = float(pr.get("craft_in", 0.0))
+			_ne_mc_imp[idx] = float(pr.imp)
+			_ne_mc_exp[idx] = float(pr.exp)
+			_ne_mc_x_tot[idx] = float(pr.x_tot)
+			if not _pack_good_map(c.pool, _ne_mg_pool_old, mg_base, good_to_gi, good_cls, ci):
+				return false
+			if not _pack_good_map(pr.own, _ne_mg_own, mg_base, good_to_gi, good_cls, ci):
+				return false
+			if (
+				not (pr.imp_g as Dictionary).is_empty()
+				and not _pack_good_map(pr.imp_g, _ne_mg_imp_g, mg_base, good_to_gi, good_cls, ci)
+			):
+				return false
 			if not (pr.sold as Dictionary).is_empty():
-				if not any_sold: mg_sold.resize(mg_sz); mg_sold.fill(0.0); any_sold = true
-				if not _pack_good_map(pr.sold, mg_sold, mg_base, good_to_gi, good_cls, ci): return false
+				if not any_sold:
+					mg_sold.resize(mg_sz)
+					mg_sold.fill(0.0)
+					any_sold = true
+				if not _pack_good_map(pr.sold, mg_sold, mg_base, good_to_gi, good_cls, ci):
+					return false
 			if not (pr.bought as Dictionary).is_empty():
 				any_bought = true
-				if not _pack_good_map(pr.bought, _ne_mg_bought, mg_base, good_to_gi, good_cls, ci, true): return false
+				if not _pack_good_map(pr.bought, _ne_mg_bought, mg_base, good_to_gi, good_cls, ci, true):
+					return false
 
-	var rc_sz: int = n_regions * n_cls; var rk_sz: int = n_regions * n_kinds
-	if _ne_reg_market.size() < n_regions: _ne_reg_market.resize(n_regions); _ne_reg_acc.resize(n_regions); _ne_reg_has_trades.resize(n_regions)
-	if _ne_reg_val_rc.size() < rc_sz: _ne_reg_val_rc.resize(rc_sz)
-	if _ne_reg_need_rk.size() < rk_sz: _ne_reg_need_rk.resize(rk_sz)
-	var reg_trade_buy := PackedFloat64Array(); var reg_trade_sell := PackedFloat64Array(); var any_reg_trades: bool = false
-	var reg_rm_list: Array = []; reg_rm_list.resize(n_regions)
-	var reg_rec_list: Array = []; reg_rec_list.resize(n_regions)
+	var rc_sz: int = n_regions * n_cls
+	var rk_sz: int = n_regions * n_kinds
+	if _ne_reg_market.size() < n_regions:
+		_ne_reg_market.resize(n_regions)
+		_ne_reg_acc.resize(n_regions)
+		_ne_reg_has_trades.resize(n_regions)
+	if _ne_reg_val_rc.size() < rc_sz:
+		_ne_reg_val_rc.resize(rc_sz)
+	if _ne_reg_need_rk.size() < rk_sz:
+		_ne_reg_need_rk.resize(rk_sz)
+	var reg_trade_buy := PackedFloat64Array()
+	var reg_trade_sell := PackedFloat64Array()
+	var any_reg_trades: bool = false
+	var reg_rm_list: Array = []
+	reg_rm_list.resize(n_regions)
+	var reg_rec_list: Array = []
+	reg_rec_list.resize(n_regions)
 	var ri_cur: int = 0
 	for mi in n_markets:
-		var m: Dictionary = markets[mi]; var x: Dictionary = ins[str(m.id)]; var x_regs: Dictionary = x.regions
-		var x_reg_recs: Variant = x.get("reg_recs"); var has_rrecs: bool = x_reg_recs is Dictionary; var m_regs: Dictionary = m.regions
+		var m: Dictionary = markets[mi]
+		var x: Dictionary = ins[str(m.id)]
+		var x_regs: Dictionary = x.regions
+		var x_reg_recs: Variant = x.get("reg_recs")
+		var has_rrecs: bool = x_reg_recs is Dictionary
+		var m_regs: Dictionary = m.regions
 		for rid in x_regs:
-			if not m_regs.has(rid): return false
-			var rx: Dictionary = x_regs[rid]; var rm: Dictionary = m_regs[rid]
+			if not m_regs.has(rid):
+				return false
+			var rx: Dictionary = x_regs[rid]
+			var rm: Dictionary = m_regs[rid]
 			var r_v: Variant = (x_reg_recs as Dictionary).get(rid) if has_rrecs else null
-			reg_rm_list[ri_cur] = rm; reg_rec_list[ri_cur] = r_v as Dictionary if r_v != null else db.get_record("regions", str(rid))
-			_ne_reg_market[ri_cur] = mi; _ne_reg_acc[ri_cur] = float(rx.acc)
-			var rc_base: int = ri_cur * n_cls; var rk_base: int = ri_cur * n_kinds
-			for ci in n_cls: _ne_reg_val_rc[rc_base + ci] = float(rx.value[cls_list[ci]])
-			for ki in n_kinds: _ne_reg_need_rk[rk_base + ki] = float(rx.need[kind_list[ki]])
+			reg_rm_list[ri_cur] = rm
+			reg_rec_list[ri_cur] = r_v as Dictionary if r_v != null else db.get_record("regions", str(rid))
+			_ne_reg_market[ri_cur] = mi
+			_ne_reg_acc[ri_cur] = float(rx.acc)
+			var rc_base: int = ri_cur * n_cls
+			var rk_base: int = ri_cur * n_kinds
+			for ci in n_cls:
+				_ne_reg_val_rc[rc_base + ci] = float(rx.value[cls_list[ci]])
+			for ki in n_kinds:
+				_ne_reg_need_rk[rk_base + ki] = float(rx.need[kind_list[ki]])
 			var tr_v: Variant = rm.get("trades")
 			if tr_v is Dictionary and not (tr_v as Dictionary).is_empty():
 				_ne_reg_has_trades[ri_cur] = 1
 				if not any_reg_trades:
-					reg_trade_buy.resize(rc_sz); reg_trade_buy.fill(0.0); reg_trade_sell.resize(rc_sz); reg_trade_sell.fill(0.0); any_reg_trades = true
+					reg_trade_buy.resize(rc_sz)
+					reg_trade_buy.fill(0.0)
+					reg_trade_sell.resize(rc_sz)
+					reg_trade_sell.fill(0.0)
+					any_reg_trades = true
 				for ci in n_cls:
 					var tv_d: Variant = (tr_v as Dictionary).get(cls_list[ci])
 					if tv_d is Dictionary and not (tv_d as Dictionary).is_empty():
@@ -1015,32 +1613,69 @@ static func _season_native_tail(gd: GameData, db: WorldDB, cfg: Dictionary, mark
 			ri_cur += 1
 
 	var params := {
-		"n_markets": n_markets, "n_regions": n_regions, "n_classes": n_cls, "n_kinds": n_kinds, "n_goods": n_goods,
-		"cls_kind": cls_kind, "good_cls": good_cls, "good_uval": good_uval, "reg_market": _ne_reg_market,
-		"k_dk": _pack_kind_cfg(kind_list, cls_cfg.dk), "k_s_cap": _pack_kind_cfg(kind_list, cls_cfg.s_cap),
-		"k_bmix": _pack_kind_cfg(kind_list, cls_cfg.bmix, true), "k_p_max": _pack_kind_cfg(kind_list, cls_cfg.p_max),
-		"k_p_maxeff": _pack_kind_cfg(kind_list, cls_cfg.p_maxeff), "k_p_min": _pack_kind_cfg(kind_list, cls_cfg.p_min),
-		"k_c_ref": _pack_kind_cfg(kind_list, cls_cfg.c_ref), "k_eps": _pack_kind_cfg(kind_list, cls_cfg.eps),
+		"n_markets": n_markets,
+		"n_regions": n_regions,
+		"n_classes": n_cls,
+		"n_kinds": n_kinds,
+		"n_goods": n_goods,
+		"cls_kind": cls_kind,
+		"good_cls": good_cls,
+		"good_uval": good_uval,
+		"reg_market": _ne_reg_market,
+		"k_dk": _pack_kind_cfg(kind_list, cls_cfg.dk),
+		"k_s_cap": _pack_kind_cfg(kind_list, cls_cfg.s_cap),
+		"k_bmix": _pack_kind_cfg(kind_list, cls_cfg.bmix, true),
+		"k_p_max": _pack_kind_cfg(kind_list, cls_cfg.p_max),
+		"k_p_maxeff": _pack_kind_cfg(kind_list, cls_cfg.p_maxeff),
+		"k_p_min": _pack_kind_cfg(kind_list, cls_cfg.p_min),
+		"k_c_ref": _pack_kind_cfg(kind_list, cls_cfg.c_ref),
+		"k_eps": _pack_kind_cfg(kind_list, cls_cfg.eps),
 		"k_delta": _pack_kind_cfg(kind_list, cls_cfg.delta),
-		"c_short": float(cfg.price.c_short), "p_alpha": float(cfg.price.alpha),
-		"dust": float(cfg.goods.dust), "pl_mem": float(cfg.local.pl_mem), "loc_band": float(cfg.local.loc_band),
-		"mc_p_old": _ne_mc_p_old, "mc_cover_old": _ne_mc_cover_old, "mc_stock_sh_old": _ne_mc_stock_sh_old,
-		"mc_d_min": _ne_mc_d_min, "mc_bs": _ne_mc_bs, "mc_d_scale": _ne_mc_d_scale,
-		"mc_s_pre": _ne_mc_s_pre, "mc_s_sh": _ne_mc_s_sh, "mc_d": _ne_mc_d, "mc_craft_in": _ne_mc_craft_in,
-		"mc_imp": _ne_mc_imp, "mc_exp": _ne_mc_exp, "mc_x_tot": _ne_mc_x_tot,
-		"mg_pool_old": _ne_mg_pool_old, "mg_own": _ne_mg_own, "mg_imp_g": _ne_mg_imp_g,
-		"reg_acc": _ne_reg_acc, "reg_val_rc": _ne_reg_val_rc, "reg_need_rk": _ne_reg_need_rk, "reg_has_trades": _ne_reg_has_trades,
+		"c_short": float(cfg.price.c_short),
+		"p_alpha": float(cfg.price.alpha),
+		"dust": float(cfg.goods.dust),
+		"pl_mem": float(cfg.local.pl_mem),
+		"loc_band": float(cfg.local.loc_band),
+		"mc_p_old": _ne_mc_p_old,
+		"mc_cover_old": _ne_mc_cover_old,
+		"mc_stock_sh_old": _ne_mc_stock_sh_old,
+		"mc_d_min": _ne_mc_d_min,
+		"mc_bs": _ne_mc_bs,
+		"mc_d_scale": _ne_mc_d_scale,
+		"mc_s_pre": _ne_mc_s_pre,
+		"mc_s_sh": _ne_mc_s_sh,
+		"mc_d": _ne_mc_d,
+		"mc_craft_in": _ne_mc_craft_in,
+		"mc_imp": _ne_mc_imp,
+		"mc_exp": _ne_mc_exp,
+		"mc_x_tot": _ne_mc_x_tot,
+		"mg_pool_old": _ne_mg_pool_old,
+		"mg_own": _ne_mg_own,
+		"mg_imp_g": _ne_mg_imp_g,
+		"reg_acc": _ne_reg_acc,
+		"reg_val_rc": _ne_reg_val_rc,
+		"reg_need_rk": _ne_reg_need_rk,
+		"reg_has_trades": _ne_reg_has_trades,
 	}
-	if any_sold: params["mg_sold"] = mg_sold
-	if any_bought: params["mg_bought"] = _ne_mg_bought
-	if any_reg_trades: params["reg_trade_buy"] = reg_trade_buy; params["reg_trade_sell"] = reg_trade_sell
+	if any_sold:
+		params["mg_sold"] = mg_sold
+	if any_bought:
+		params["mg_bought"] = _ne_mg_bought
+	if any_reg_trades:
+		params["reg_trade_buy"] = reg_trade_buy
+		params["reg_trade_sell"] = reg_trade_sell
 
 	var n_ck: int = ck_names.size()
 	var ck_has_classes: PackedByteArray = craft_meta.get("ck_has_classes", PackedByteArray())
 	if any_has_crafted:
-		if _ne_prev_wsh.size() < n_goods: _ne_prev_wsh.resize(n_goods); _ne_prev_wsh_pres.resize(n_goods)
-		if _ne_prev_wsh_ne.size() < n_cls: _ne_prev_wsh_ne.resize(n_cls)
-		_ne_prev_wsh.fill(0.0); _ne_prev_wsh_pres.fill(0); _ne_prev_wsh_ne.fill(0)
+		if _ne_prev_wsh.size() < n_goods:
+			_ne_prev_wsh.resize(n_goods)
+			_ne_prev_wsh_pres.resize(n_goods)
+		if _ne_prev_wsh_ne.size() < n_cls:
+			_ne_prev_wsh_ne.resize(n_cls)
+		_ne_prev_wsh.fill(0.0)
+		_ne_prev_wsh_pres.fill(0)
+		_ne_prev_wsh_ne.fill(0)
 		var prev_wsh_rec: Dictionary = db.get_record(TABLE, "mk_world_shares")
 		for ci in n_cls:
 			var wsh_rc: Variant = prev_wsh_rec.get(cls_list[ci])
@@ -1048,75 +1683,165 @@ static func _season_native_tail(gd: GameData, db: WorldDB, cfg: Dictionary, mark
 				_ne_prev_wsh_ne[ci] = 1
 				for g in wsh_rc as Dictionary:
 					var gi_v: Variant = good_to_gi.get(g)
-					if gi_v == null or good_cls[int(gi_v)] != ci: return false
-					_ne_prev_wsh[int(gi_v)] = float((wsh_rc as Dictionary)[g]); _ne_prev_wsh_pres[int(gi_v)] = 1
-		var basket_p := PackedFloat64Array(); basket_p.resize(n_realms)
-		var tp_p := PackedInt32Array(); tp_p.resize(n_realms)
-		for rl in n_realms: basket_p[rl] = float(basket_arr[rl]); tp_p[rl] = int(tp_arr[rl])
+					if gi_v == null or good_cls[int(gi_v)] != ci:
+						return false
+					_ne_prev_wsh[int(gi_v)] = float((wsh_rc as Dictionary)[g])
+					_ne_prev_wsh_pres[int(gi_v)] = 1
+		var basket_p := PackedFloat64Array()
+		basket_p.resize(n_realms)
+		var tp_p := PackedInt32Array()
+		tp_p.resize(n_realms)
+		for rl in n_realms:
+			basket_p[rl] = float(basket_arr[rl])
+			tp_p[rl] = int(tp_arr[rl])
 		var heads_by_m: Dictionary = CraftEconomy.heads_by_market(db, heads_all, markets, n_realms)
-		var mhr_sz: int = n_markets * n_realms; var mcc_sz: int = n_markets * n_cc
-		if _ne_m_heads.size() < mhr_sz: _ne_m_heads.resize(mhr_sz); _ne_m_fill.resize(mhr_sz)
-		if _ne_m_mil_spend.size() < n_markets: _ne_m_mil_spend.resize(n_markets)
+		var mhr_sz: int = n_markets * n_realms
+		var mcc_sz: int = n_markets * n_cc
+		if _ne_m_heads.size() < mhr_sz:
+			_ne_m_heads.resize(mhr_sz)
+			_ne_m_fill.resize(mhr_sz)
+		if _ne_m_mil_spend.size() < n_markets:
+			_ne_m_mil_spend.resize(n_markets)
 		if _ne_mcc_p_old.size() < mcc_sz:
-			for a in [_ne_mcc_p_old, _ne_mcc_cover_old, _ne_mcc_stock_old, _ne_mcc_d_min, _ne_mcc_out, _ne_mcc_plan_old, _ne_mcc_plan_ref_old, _ne_mcc_fill_now]:
+			for a in [
+				_ne_mcc_p_old,
+				_ne_mcc_cover_old,
+				_ne_mcc_stock_old,
+				_ne_mcc_d_min,
+				_ne_mcc_out,
+				_ne_mcc_plan_old,
+				_ne_mcc_plan_ref_old,
+				_ne_mcc_fill_now
+			]:
 				a.resize(mcc_sz)
-		var mcc_pl_buy := PackedFloat64Array(); var mcc_pl_sell := PackedFloat64Array(); var any_pl_cr: bool = false
+		var mcc_pl_buy := PackedFloat64Array()
+		var mcc_pl_sell := PackedFloat64Array()
+		var any_pl_cr: bool = false
 		for mi in n_markets:
-			var m: Dictionary = markets[mi]; var mh: Array = heads_by_m.get(str(m.id), []); var mf: Array = m.fill; var mhb: int = mi * n_realms
+			var m: Dictionary = markets[mi]
+			var mh: Array = heads_by_m.get(str(m.id), [])
+			var mf: Array = m.fill
+			var mhb: int = mi * n_realms
 			for rl in n_realms:
 				_ne_m_heads[mhb + rl] = int(mh[rl]) if rl < mh.size() else 0
 				_ne_m_fill[mhb + rl] = float(mf[rl]) if rl < mf.size() else 1.0
 			_ne_m_mil_spend[mi] = float(mil_by_great.get(str(m.sect_id), 0.0))
-			if m_has_crafted[mi] == 0: continue
-			var m_cr: Dictionary = m.crafted; var pl_d: Dictionary = m.get("player", {})
+			if m_has_crafted[mi] == 0:
+				continue
+			var m_cr: Dictionary = m.crafted
+			var pl_d: Dictionary = m.get("player", {})
 			var pl_b: Dictionary = pl_d.get("buy", {}) if not pl_d.is_empty() else {}
 			var pl_s: Dictionary = pl_d.get("sell", {}) if not pl_d.is_empty() else {}
 			var has_pl_m: bool = not pl_b.is_empty() or not pl_s.is_empty()
 			if has_pl_m and not any_pl_cr:
-				mcc_pl_buy.resize(mcc_sz); mcc_pl_buy.fill(0.0); mcc_pl_sell.resize(mcc_sz); mcc_pl_sell.fill(0.0); any_pl_cr = true
+				mcc_pl_buy.resize(mcc_sz)
+				mcc_pl_buy.fill(0.0)
+				mcc_pl_sell.resize(mcc_sz)
+				mcc_pl_sell.fill(0.0)
+				any_pl_cr = true
 			var mcc_base: int = mi * n_cc
 			for cci in n_cc:
-				var ccid: String = str(cc_list[cci]); var cc: Dictionary = m_cr[ccid]; var idx: int = mcc_base + cci
-				_ne_mcc_p_old[idx] = float(cc.p); _ne_mcc_cover_old[idx] = float(cc.cover); _ne_mcc_stock_old[idx] = float(cc.stock)
-				_ne_mcc_d_min[idx] = float(cc.d_min); _ne_mcc_out[idx] = float(cc.get("out", 0.0))
-				_ne_mcc_plan_old[idx] = float(cc.plan); _ne_mcc_plan_ref_old[idx] = float(cc.plan_ref); _ne_mcc_fill_now[idx] = float(cc.get("fill_now", 1.0))
-				if has_pl_m: mcc_pl_buy[idx] = float(pl_b.get(ccid, 0.0)); mcc_pl_sell[idx] = float(pl_s.get(ccid, 0.0))
-		params.merge({
-			"n_craft_classes": n_cc, "n_craft_kinds": n_ck, "n_groups": int(craft_meta.n_groups), "n_realms": n_realms,
-			"prev_world_shares": _ne_prev_wsh, "prev_wsh_present": _ne_prev_wsh_pres, "prev_wsh_cls_nonempty": _ne_prev_wsh_ne,
-			"sc_sigma": float(cfg.goods.sigma), "sc_eta": float(cfg.goods.eta), "sc_wmin": float(cfg.goods.wsh_min),
-			"grp_offsets": craft_meta.grp_offsets, "grp_gi": craft_meta.grp_gi, "grp_inv_n": craft_meta.grp_inv_n,
-			"cc_kind": cc_kind, "cc_tier": craft_meta.cc_tier, "cc_realm": craft_meta.cc_realm,
-			"cc_rec_offsets": craft_meta.cc_rec_offsets, "rec_is_named": craft_meta.rec_is_named,
-			"rec_share": craft_meta.rec_share, "rec_grp_idx": craft_meta.rec_grp_idx,
-			"rec_ing_offsets": craft_meta.rec_ing_offsets, "rec_ing_gi": craft_meta.rec_ing_gi, "rec_ing_a": craft_meta.rec_ing_a,
-			"ck_p_max": _pack_kind_cfg(ck_names, cls_cfg.p_max), "ck_p_maxeff": _pack_kind_cfg(ck_names, cls_cfg.p_maxeff),
-			"ck_p_min": _pack_kind_cfg(ck_names, cls_cfg.p_min), "ck_c_ref": _pack_kind_cfg(ck_names, cls_cfg.c_ref),
-			"ck_eps": _pack_kind_cfg(ck_names, cls_cfg.eps), "ck_delta": _pack_kind_cfg(ck_names, cls_cfg.delta),
-			"ck_dk": _pack_kind_cfg(ck_names, cls_cfg.dk), "ck_s_cap": _pack_kind_cfg(ck_names, cls_cfg.s_cap),
-			"ck_mil_mix": _pack_kind_cfg(ck_names, cfg.demand.mix.military, true),
-			"basket": basket_p, "tp_by_realm": tp_p, "bmix_pill": float(cls_cfg.bmix.get("pill", 0.0)),
-			"goods_frac": float(cfg.demand.goods_frac), "player_cap": float(cfg.shop.player_cap),
-			"cr_kappa": float(cfg.crafted.kappa), "cr_lambda": float(cfg.crafted.lambda), "cr_clo": float(cfg.crafted.c_lo),
-			"cr_phip": float(cfg.crafted.phi_p), "cr_alphap": float(cfg.crafted.alpha_p), "cr_deltap": float(cfg.crafted.delta_p),
-			"cr_fill_tol": float(cfg.crafted.fill_tol), "cr_rho_ref": float(cfg.crafted.get("rho_ref", 0.0)),
-			"m_heads": _ne_m_heads, "m_fill": _ne_m_fill, "m_mil_spend": _ne_m_mil_spend, "m_has_crafted": m_has_crafted,
-			"mcc_p_old": _ne_mcc_p_old, "mcc_cover_old": _ne_mcc_cover_old, "mcc_stock_old": _ne_mcc_stock_old,
-			"mcc_d_min": _ne_mcc_d_min, "mcc_out": _ne_mcc_out, "mcc_plan_old": _ne_mcc_plan_old,
-			"mcc_plan_ref_old": _ne_mcc_plan_ref_old, "mcc_fill_now": _ne_mcc_fill_now,
-		}, true)
-		if any_pl_cr: params["mcc_pl_buy"] = mcc_pl_buy; params["mcc_pl_sell"] = mcc_pl_sell
+				var ccid: String = str(cc_list[cci])
+				var cc: Dictionary = m_cr[ccid]
+				var idx: int = mcc_base + cci
+				_ne_mcc_p_old[idx] = float(cc.p)
+				_ne_mcc_cover_old[idx] = float(cc.cover)
+				_ne_mcc_stock_old[idx] = float(cc.stock)
+				_ne_mcc_d_min[idx] = float(cc.d_min)
+				_ne_mcc_out[idx] = float(cc.get("out", 0.0))
+				_ne_mcc_plan_old[idx] = float(cc.plan)
+				_ne_mcc_plan_ref_old[idx] = float(cc.plan_ref)
+				_ne_mcc_fill_now[idx] = float(cc.get("fill_now", 1.0))
+				if has_pl_m:
+					mcc_pl_buy[idx] = float(pl_b.get(ccid, 0.0))
+					mcc_pl_sell[idx] = float(pl_s.get(ccid, 0.0))
+		(
+			params
+			. merge(
+				{
+					"n_craft_classes": n_cc,
+					"n_craft_kinds": n_ck,
+					"n_groups": int(craft_meta.n_groups),
+					"n_realms": n_realms,
+					"prev_world_shares": _ne_prev_wsh,
+					"prev_wsh_present": _ne_prev_wsh_pres,
+					"prev_wsh_cls_nonempty": _ne_prev_wsh_ne,
+					"sc_sigma": float(cfg.goods.sigma),
+					"sc_eta": float(cfg.goods.eta),
+					"sc_wmin": float(cfg.goods.wsh_min),
+					"grp_offsets": craft_meta.grp_offsets,
+					"grp_gi": craft_meta.grp_gi,
+					"grp_inv_n": craft_meta.grp_inv_n,
+					"cc_kind": cc_kind,
+					"cc_tier": craft_meta.cc_tier,
+					"cc_realm": craft_meta.cc_realm,
+					"cc_rec_offsets": craft_meta.cc_rec_offsets,
+					"rec_is_named": craft_meta.rec_is_named,
+					"rec_share": craft_meta.rec_share,
+					"rec_grp_idx": craft_meta.rec_grp_idx,
+					"rec_ing_offsets": craft_meta.rec_ing_offsets,
+					"rec_ing_gi": craft_meta.rec_ing_gi,
+					"rec_ing_a": craft_meta.rec_ing_a,
+					"ck_p_max": _pack_kind_cfg(ck_names, cls_cfg.p_max),
+					"ck_p_maxeff": _pack_kind_cfg(ck_names, cls_cfg.p_maxeff),
+					"ck_p_min": _pack_kind_cfg(ck_names, cls_cfg.p_min),
+					"ck_c_ref": _pack_kind_cfg(ck_names, cls_cfg.c_ref),
+					"ck_eps": _pack_kind_cfg(ck_names, cls_cfg.eps),
+					"ck_delta": _pack_kind_cfg(ck_names, cls_cfg.delta),
+					"ck_dk": _pack_kind_cfg(ck_names, cls_cfg.dk),
+					"ck_s_cap": _pack_kind_cfg(ck_names, cls_cfg.s_cap),
+					"ck_mil_mix": _pack_kind_cfg(ck_names, cfg.demand.mix.military, true),
+					"basket": basket_p,
+					"tp_by_realm": tp_p,
+					"bmix_pill": float(cls_cfg.bmix.get("pill", 0.0)),
+					"goods_frac": float(cfg.demand.goods_frac),
+					"player_cap": float(cfg.shop.player_cap),
+					"cr_kappa": float(cfg.crafted.kappa),
+					"cr_lambda": float(cfg.crafted.lambda),
+					"cr_clo": float(cfg.crafted.c_lo),
+					"cr_phip": float(cfg.crafted.phi_p),
+					"cr_alphap": float(cfg.crafted.alpha_p),
+					"cr_deltap": float(cfg.crafted.delta_p),
+					"cr_fill_tol": float(cfg.crafted.fill_tol),
+					"cr_rho_ref": float(cfg.crafted.get("rho_ref", 0.0)),
+					"m_heads": _ne_m_heads,
+					"m_fill": _ne_m_fill,
+					"m_mil_spend": _ne_m_mil_spend,
+					"m_has_crafted": m_has_crafted,
+					"mcc_p_old": _ne_mcc_p_old,
+					"mcc_cover_old": _ne_mcc_cover_old,
+					"mcc_stock_old": _ne_mcc_stock_old,
+					"mcc_d_min": _ne_mcc_d_min,
+					"mcc_out": _ne_mcc_out,
+					"mcc_plan_old": _ne_mcc_plan_old,
+					"mcc_plan_ref_old": _ne_mcc_plan_ref_old,
+					"mcc_fill_now": _ne_mcc_fill_now,
+				},
+				true
+			)
+		)
+		if any_pl_cr:
+			params["mcc_pl_buy"] = mcc_pl_buy
+			params["mcc_pl_sell"] = mcc_pl_sell
 
 	var res: Dictionary = _WorldSimBackend.step_economy_markets(params)
-	if res.is_empty(): return false
+	if res.is_empty():
+		return false
 
-	var mc_p_new: PackedFloat64Array = res.mc_p_new; var mc_cover_new: PackedFloat64Array = res.mc_cover_new
-	var mc_s_new: PackedFloat64Array = res.mc_s_new; var mc_d_new: PackedFloat64Array = res.mc_d_new
-	var mc_stock_new: PackedFloat64Array = res.mc_stock_new; var mc_stock_sh_new: PackedFloat64Array = res.mc_stock_sh_new
-	var mc_short_new: PackedFloat64Array = res.mc_short_new; var mg_pool_new: PackedFloat64Array = res.mg_pool_new
-	var reg_p_loc_rc: PackedFloat64Array = res.reg_p_loc_rc; var reg_p_loc_rk: PackedFloat64Array = res.reg_p_loc_rk
-	var reg_d_r_rc: PackedFloat64Array = res.reg_d_r_rc; var reg_tb_out: PackedFloat64Array = res.reg_trade_buy_out
-	var reg_ts_out: PackedFloat64Array = res.reg_trade_sell_out; var world_shares_new: PackedFloat64Array = res.world_shares_new
+	var mc_p_new: PackedFloat64Array = res.mc_p_new
+	var mc_cover_new: PackedFloat64Array = res.mc_cover_new
+	var mc_s_new: PackedFloat64Array = res.mc_s_new
+	var mc_d_new: PackedFloat64Array = res.mc_d_new
+	var mc_stock_new: PackedFloat64Array = res.mc_stock_new
+	var mc_stock_sh_new: PackedFloat64Array = res.mc_stock_sh_new
+	var mc_short_new: PackedFloat64Array = res.mc_short_new
+	var mg_pool_new: PackedFloat64Array = res.mg_pool_new
+	var reg_p_loc_rc: PackedFloat64Array = res.reg_p_loc_rc
+	var reg_p_loc_rk: PackedFloat64Array = res.reg_p_loc_rk
+	var reg_d_r_rc: PackedFloat64Array = res.reg_d_r_rc
+	var reg_tb_out: PackedFloat64Array = res.reg_trade_buy_out
+	var reg_ts_out: PackedFloat64Array = res.reg_trade_sell_out
+	var world_shares_new: PackedFloat64Array = res.world_shares_new
 	var mcc_p_new: PackedFloat64Array = res.get("mcc_p_new", PackedFloat64Array())
 	var mcc_cover_new: PackedFloat64Array = res.get("mcc_cover_new", PackedFloat64Array())
 	var mcc_s_new: PackedFloat64Array = res.get("mcc_s_new", PackedFloat64Array())
@@ -1128,44 +1853,80 @@ static func _season_native_tail(gd: GameData, db: WorldDB, cfg: Dictionary, mark
 	var mck_p_kind: PackedFloat64Array = res.get("mck_p_kind", PackedFloat64Array())
 
 	for mi in n_markets:
-		var m: Dictionary = markets[mi]; var pm: Dictionary = pre[str(m.id)]; var m_cls: Dictionary = m.classes
-		var mc_base: int = mi * n_cls; var mg_base: int = mi * n_goods
+		var m: Dictionary = markets[mi]
+		var pm: Dictionary = pre[str(m.id)]
+		var m_cls: Dictionary = m.classes
+		var mc_base: int = mi * n_cls
+		var mg_base: int = mi * n_goods
 		for ci in n_cls:
-			var cid: String = cls_list[ci]; var c: Dictionary = m_cls[cid]; var pr: Dictionary = pm[cid]; var idx: int = mc_base + ci
+			var cid: String = cls_list[ci]
+			var c: Dictionary = m_cls[cid]
+			var pr: Dictionary = pm[cid]
+			var idx: int = mc_base + ci
 			var new_pool := {}
 			for gi in cls_goods_lists[ci] as PackedInt32Array:
 				var pv: float = mg_pool_new[mg_base + gi]
-				if pv > 0.0: new_pool[good_list[gi]] = pv
-			c.pool = new_pool; c.stock_sh = mc_stock_sh_new[idx]; c.short = mc_short_new[idx]
-			c.p = mc_p_new[idx]; c.cover = mc_cover_new[idx]; c.s = mc_s_new[idx]; c.d = mc_d_new[idx]
-			c.imp = float(pr.imp); c.exp = float(pr.exp); c.stock = mc_stock_new[idx]
+				if pv > 0.0:
+					new_pool[good_list[gi]] = pv
+			c.pool = new_pool
+			c.stock_sh = mc_stock_sh_new[idx]
+			c.short = mc_short_new[idx]
+			c.p = mc_p_new[idx]
+			c.cover = mc_cover_new[idx]
+			c.s = mc_s_new[idx]
+			c.d = mc_d_new[idx]
+			c.imp = float(pr.imp)
+			c.exp = float(pr.exp)
+			c.stock = mc_stock_new[idx]
 		if any_has_crafted and m_has_crafted[mi] == 1:
-			var m_cr: Dictionary = m.crafted; var mcc_base: int = mi * n_cc
+			var m_cr: Dictionary = m.crafted
+			var mcc_base: int = mi * n_cc
 			for cci in n_cc:
-				var cc: Dictionary = m_cr[cc_list[cci]]; var idx: int = mcc_base + cci
-				cc.p = mcc_p_new[idx]; cc.cover = mcc_cover_new[idx]; cc.s = mcc_s_new[idx]; cc.d = mcc_d_new[idx]
-				cc.stock = mcc_stock_new[idx]; cc.plan = mcc_plan_new[idx]; cc.plan_ref = mcc_plan_ref_new[idx]; cc.fill = mcc_fill_new[idx]
-		m["player_last"] = m.get("player", {}); m["player"] = {}; m.season = int(m.season) + 1
+				var cc: Dictionary = m_cr[cc_list[cci]]
+				var idx: int = mcc_base + cci
+				cc.p = mcc_p_new[idx]
+				cc.cover = mcc_cover_new[idx]
+				cc.s = mcc_s_new[idx]
+				cc.d = mcc_d_new[idx]
+				cc.stock = mcc_stock_new[idx]
+				cc.plan = mcc_plan_new[idx]
+				cc.plan_ref = mcc_plan_ref_new[idx]
+				cc.fill = mcc_fill_new[idx]
+		m["player_last"] = m.get("player", {})
+		m["player"] = {}
+		m.season = int(m.season) + 1
 
 	for ri in n_regions:
-		var mi: int = _ne_reg_market[ri]; var rm: Dictionary = reg_rm_list[ri]; var r_rec: Dictionary = reg_rec_list[ri]
-		var rc_base: int = ri * n_cls; var rk_base: int = ri * n_kinds
-		var p_loc := {}; var d_own := {}
+		var mi: int = _ne_reg_market[ri]
+		var rm: Dictionary = reg_rm_list[ri]
+		var r_rec: Dictionary = reg_rec_list[ri]
+		var rc_base: int = ri * n_cls
+		var rk_base: int = ri * n_kinds
+		var p_loc := {}
+		var d_own := {}
 		for ci in n_cls:
 			var cid: String = cls_list[ci]
-			p_loc[cid] = reg_p_loc_rc[rc_base + ci]; d_own[cid] = reg_d_r_rc[rc_base + ci]
+			p_loc[cid] = reg_p_loc_rc[rc_base + ci]
+			d_own[cid] = reg_d_r_rc[rc_base + ci]
 		for ki in n_kinds:
-			if kind_has_classes[ki] == 1: p_loc[kind_list[ki]] = reg_p_loc_rk[rk_base + ki]
+			if kind_has_classes[ki] == 1:
+				p_loc[kind_list[ki]] = reg_p_loc_rk[rk_base + ki]
 		if any_has_crafted and m_has_crafted[mi] == 1:
-			var mcc_base: int = mi * n_cc; var mck_base: int = mi * n_ck
-			for cci in n_cc: p_loc[cc_list[cci]] = mcc_p_new[mcc_base + cci]
+			var mcc_base: int = mi * n_cc
+			var mck_base: int = mi * n_ck
+			for cci in n_cc:
+				p_loc[cc_list[cci]] = mcc_p_new[mcc_base + cci]
 			for cki in n_ck:
-				if ck_has_classes[cki] == 1: p_loc[ck_names[cki]] = mck_p_kind[mck_base + cki]
-		rm["p_loc"] = p_loc; rm["d_r"] = d_own; rm["acc"] = _ne_reg_acc[ri]
+				if ck_has_classes[cki] == 1:
+					p_loc[ck_names[cki]] = mck_p_kind[mck_base + cki]
+		rm["p_loc"] = p_loc
+		rm["d_r"] = d_own
+		rm["acc"] = _ne_reg_acc[ri]
 		if _ne_reg_has_trades[ri] == 1:
 			var trades_d: Dictionary = rm["trades"]
 			for ci in n_cls:
-				var cid_t: String = cls_list[ci]; var tv_d: Variant = trades_d.get(cid_t)
+				var cid_t: String = cls_list[ci]
+				var tv_d: Variant = trades_d.get(cid_t)
 				if tv_d is Dictionary and not (tv_d as Dictionary).is_empty():
 					trades_d[cid_t] = {"buy": reg_tb_out[rc_base + ci], "sell": reg_ts_out[rc_base + ci]}
 		r_rec["price_index"] = p_loc
@@ -1175,12 +1936,16 @@ static func _season_native_tail(gd: GameData, db: WorldDB, cfg: Dictionary, mark
 		var sh := {}
 		for gi in cls_goods_lists[ci] as PackedInt32Array:
 			var wv: float = world_shares_new[gi]
-			if wv > 0.0: sh[good_list[gi]] = wv
+			if wv > 0.0:
+				sh[good_list[gi]] = wv
 		wsh_out[cls_list[ci]] = sh
 	db.put(TABLE, wsh_out)
 	return true
 
-static func _accum_sect_demand(s: Dictionary, mix: Dictionary, wmix: Dictionary, gf: float, order_set: Dictionary, out: Dictionary, ms: float) -> void:
+
+static func _accum_sect_demand(
+	s: Dictionary, mix: Dictionary, wmix: Dictionary, gf: float, order_set: Dictionary, out: Dictionary, ms: float
+) -> void:
 	var sp_d: Dictionary = s.get("spend", {})
 	for tr in sp_d:
 		var mtr: Variant = mix.get(tr)
@@ -1195,49 +1960,71 @@ static func _accum_sect_demand(s: Dictionary, mix: Dictionary, wmix: Dictionary,
 		for k in wmix:
 			out[k] = float(out.get(k, 0.0)) + gf * wd * float(wmix[k])
 
+
 static func _all_sect_raw_demand(gd: GameData, db: WorldDB, out_mil_by_great: Variant = null) -> Dictionary:
 	var cfg: Dictionary = gd.file(FILE)
-	var mix: Dictionary = cfg.demand.mix; var wmix: Dictionary = cfg.demand.wmix; var gf: float = float(cfg.demand.goods_frac)
+	var mix: Dictionary = cfg.demand.mix
+	var wmix: Dictionary = cfg.demand.wmix
+	var gf: float = float(cfg.demand.goods_frac)
 	var order_set := {}
-	for k in cfg.classes.order: order_set[k] = true
+	for k in cfg.classes.order:
+		order_set[k] = true
 	var fill_mil: bool = out_mil_by_great is Dictionary
 	var mil_out: Dictionary = out_mil_by_great as Dictionary if fill_mil else {}
 	var by_great := {}
 	for s: Dictionary in db.all("sects"):
-		if str(s.get("status", "")) != "active": continue
-		var sid: String = str(s.id); var lord: String = str(s.get("lord_id", ""))
+		if str(s.get("status", "")) != "active":
+			continue
+		var sid: String = str(s.id)
+		var lord: String = str(s.get("lord_id", ""))
 		var ms: float = SectEconomy.mil_spend_mean(s)
 		if fill_mil and ms != 0.0:
 			mil_out[sid] = float(mil_out.get(sid, 0.0)) + ms
-			if lord != "" and lord != sid: mil_out[lord] = float(mil_out.get(lord, 0.0)) + ms
+			if lord != "" and lord != sid:
+				mil_out[lord] = float(mil_out.get(lord, 0.0)) + ms
 		var target: String = lord if lord != "" else sid
-		if not by_great.has(target): by_great[target] = {}
+		if not by_great.has(target):
+			by_great[target] = {}
 		_accum_sect_demand(s, mix, wmix, gf, order_set, by_great[target] as Dictionary, ms)
 	return by_great
 
+
 static func _sect_raw_demand(gd: GameData, db: WorldDB, m: Dictionary) -> Dictionary:
 	var cfg: Dictionary = gd.file(FILE)
-	var mix: Dictionary = cfg.demand.mix; var wmix: Dictionary = cfg.demand.wmix; var gf: float = float(cfg.demand.goods_frac)
+	var mix: Dictionary = cfg.demand.mix
+	var wmix: Dictionary = cfg.demand.wmix
+	var gf: float = float(cfg.demand.goods_frac)
 	var order_set := {}
-	for k in cfg.classes.order: order_set[k] = true
+	for k in cfg.classes.order:
+		order_set[k] = true
 	var out := {}
 	for s in db.all("sects"):
-		if str(s.get("status", "")) != "active" or (str(s.id) != str(m.sect_id) and str(s.get("lord_id", "")) != str(m.sect_id)):
+		if (
+			str(s.get("status", "")) != "active"
+			or (str(s.id) != str(m.sect_id) and str(s.get("lord_id", "")) != str(m.sect_id))
+		):
 			continue
 		_accum_sect_demand(s, mix, wmix, gf, order_set, out, SectEconomy.mil_spend_mean(s))
 	return out
 
+
 static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
-	var db_id: int = db.get_instance_id(); var n_tbl: int = db.count(TABLE)
+	var db_id: int = db.get_instance_id()
+	var n_tbl: int = db.count(TABLE)
 	var sc_v: Variant = _sync_cache.get(db_id)
 	if sc_v is Array and int((sc_v as Array)[0]) == n_tbl:
-		var sc: Array = sc_v as Array; var clean: bool = true
+		var sc: Array = sc_v as Array
+		var clean: bool = true
 		for re in sc[1] as Array:
-			if str((re[0] as Dictionary).get("holder", "")) != str(re[1]): clean = false; break
+			if str((re[0] as Dictionary).get("holder", "")) != str(re[1]):
+				clean = false
+				break
 		if clean:
 			for sr in sc[2] as Array:
 				var sd: Dictionary = sr as Dictionary
-				if str(sd.get("status", "")) != "active" or str(sd.get("kind", "")) != "great": clean = false; break
+				if str(sd.get("status", "")) != "active" or str(sd.get("kind", "")) != "great":
+					clean = false
+					break
 		if clean:
 			if gd != null:
 				for m_c in _sorted_markets(db):
@@ -1246,21 +2033,33 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 			return
 	var where := {}
 	for m in _sorted_markets(db):
-		for rid in m.regions.keys(): where[rid] = str(m.id)
-	var reg_snaps: Array = []; var sect_snaps: Array = []; var seen_sects := {}; var dirty_primary := {}
+		for rid in m.regions.keys():
+			where[rid] = str(m.id)
+	var reg_snaps: Array = []
+	var sect_snaps: Array = []
+	var seen_sects := {}
+	var dirty_primary := {}
 	for r in db.all("regions"):
-		var rid: String = str(r.id); var holder_s: String = str(r.get("holder", ""))
+		var rid: String = str(r.id)
+		var holder_s: String = str(r.get("holder", ""))
 		reg_snaps.append([r, holder_s])
-		var want: String = market_of_region(db, r); var have: String = str(where.get(rid, ""))
+		var want: String = market_of_region(db, r)
+		var have: String = str(where.get(rid, ""))
 		if want != have:
 			var entry := {"d": 0.0, "p_loc": {}}
 			if have != "":
 				var old: Dictionary = db.get_record(TABLE, have)
-				entry = old.regions[rid]; old.regions.erase(rid); dirty_primary[have] = true
+				entry = old.regions[rid]
+				old.regions.erase(rid)
+				dirty_primary[have] = true
 			if want != "":
 				var m: Dictionary = db.get_record(TABLE, want)
-				entry["d"] = Vector2(float(r.centre_tile[0]), float(r.centre_tile[1])).distance_to(Vector2(float(m.hub_tile[0]), float(m.hub_tile[1])))
-				entry["trades"] = {}; m.regions[rid] = entry; dirty_primary[want] = true
+				entry["d"] = Vector2(float(r.centre_tile[0]), float(r.centre_tile[1])).distance_to(
+					Vector2(float(m.hub_tile[0]), float(m.hub_tile[1]))
+				)
+				entry["trades"] = {}
+				m.regions[rid] = entry
+				dirty_primary[want] = true
 		if holder_s != "" and not seen_sects.has(holder_s):
 			seen_sects[holder_s] = true
 			var srec: Dictionary = db.get_record("sects", holder_s)
@@ -1269,12 +2068,17 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 	var removed_any: bool = false
 	for m in _sorted_markets(db):
 		if m.regions.is_empty():
-			db.remove(TABLE, str(m.id)); removed_any = true
+			db.remove(TABLE, str(m.id))
+			removed_any = true
 		elif dirty_primary.has(str(m.id)) or str(m.get("primary_market_place_id", "")) == "":
-			if gd != null: Market.resolve_primary_market_place(gd, db, m, true)
-			else: m.erase("primary_market_place_id")
-	if removed_any: _markets_cache.erase(db_id)
+			if gd != null:
+				Market.resolve_primary_market_place(gd, db, m, true)
+			else:
+				m.erase("primary_market_place_id")
+	if removed_any:
+		_markets_cache.erase(db_id)
 	_sync_cache[db_id] = [db.count(TABLE), reg_snaps, sect_snaps]
+
 
 ## The links between markets (rule 12): two markets whose territories border, or whose seats both hold a teleport
 ## array, with both sects at Trade 1 or more, Openness above 0 and not at war with each other. Each link has its hub
@@ -1282,239 +2086,433 @@ static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 static func links(_gd: GameData, db: WorldDB) -> Array:
 	var out: Array = []
 	for l in db.get_record(TABLE, "mk_links").get("links", []):
-		var a: Dictionary = db.get_record(TABLE, str(l.a)); var b: Dictionary = db.get_record(TABLE, str(l.b))
-		if a.is_empty() or b.is_empty(): continue
-		var sa: Dictionary = db.get_record("sects", str(a.sect_id)); var sb: Dictionary = db.get_record("sects", str(b.sect_id))
-		if str(sa.get("status", "")) != "active" or str(sb.get("status", "")) != "active": continue
-		if int(sa.get("levels", {}).get("trade", 0)) < 1 or int(sb.get("levels", {}).get("trade", 0)) < 1: continue
-		if _openness(sa) <= 0 or _openness(sb) <= 0: continue
-		if Array(sa.get("wars", [])).has(str(sb.id)) or Array(sb.get("wars", [])).has(str(sa.id)): continue
+		var a: Dictionary = db.get_record(TABLE, str(l.a))
+		var b: Dictionary = db.get_record(TABLE, str(l.b))
+		if a.is_empty() or b.is_empty():
+			continue
+		var sa: Dictionary = db.get_record("sects", str(a.sect_id))
+		var sb: Dictionary = db.get_record("sects", str(b.sect_id))
+		if str(sa.get("status", "")) != "active" or str(sb.get("status", "")) != "active":
+			continue
+		if int(sa.get("levels", {}).get("trade", 0)) < 1 or int(sb.get("levels", {}).get("trade", 0)) < 1:
+			continue
+		if _openness(sa) <= 0 or _openness(sb) <= 0:
+			continue
+		if Array(sa.get("wars", [])).has(str(sb.id)) or Array(sb.get("wars", [])).has(str(sa.id)):
+			continue
 		out.append(l)
 	return out
+
 
 static func _openness(sect: Dictionary) -> int:
 	return int(sect.get("dials", {}).get("openness", 2))
 
+
 static func _flows(gd: GameData, db: WorldDB, money: MoneyLedger, pre: Dictionary) -> void:
 	var cfg: Dictionary = gd.file(FILE)
-	var d_reach_f: float = float(cfg.access.d_reach); var lam_road_f: float = float(cfg.access.lambda_road); var road_d_f: float = float(cfg.access.road_danger)
+	var d_reach_f: float = float(cfg.access.d_reach)
+	var lam_road_f: float = float(cfg.access.lambda_road)
+	var road_d_f: float = float(cfg.access.road_danger)
 	var l_cfg: Dictionary = cfg.links
-	var tau0_f: float = float(l_cfg.tau0); var tau_arr_f: float = float(l_cfg.tau_array); var tau_tile_f: float = float(l_cfg.tau_tile); var beta_f: float = float(l_cfg.beta)
-	var c_short_f: float = float(cfg.price.c_short); var eps_map: Dictionary = cfg.classes.eps
-	var pool_slots := {}; var sect_slots := {}; var market_cache := {}
+	var tau0_f: float = float(l_cfg.tau0)
+	var tau_arr_f: float = float(l_cfg.tau_array)
+	var tau_tile_f: float = float(l_cfg.tau_tile)
+	var beta_f: float = float(l_cfg.beta)
+	var c_short_f: float = float(cfg.price.c_short)
+	var eps_map: Dictionary = cfg.classes.eps
+	var pool_slots := {}
+	var sect_slots := {}
+	var market_cache := {}
 	var has_gp: bool = db.count(GreatProjects.TABLE) > 0
 	for mid in pre:
 		var m_r: Dictionary = db.get_record(TABLE, str(mid))
-		if m_r.is_empty(): continue
-		var s_id: String = str(m_r.sect_id); var s_r: Dictionary = db.get_record("sects", s_id)
-		if s_r.is_empty() or str(s_r.get("status", "")) != "active": continue
-		var s_lv: Dictionary = s_r.get("levels", {}); var tr_i: int = int(s_lv.get("trade", 0)); var op_i: int = _openness(s_r)
-		if tr_i < 1 or op_i <= 0: continue
+		if m_r.is_empty():
+			continue
+		var s_id: String = str(m_r.sect_id)
+		var s_r: Dictionary = db.get_record("sects", s_id)
+		if s_r.is_empty() or str(s_r.get("status", "")) != "active":
+			continue
+		var s_lv: Dictionary = s_r.get("levels", {})
+		var tr_i: int = int(s_lv.get("trade", 0))
+		var op_i: int = _openness(s_r)
+		if tr_i < 1 or op_i <= 0:
+			continue
 		var tar_v: float = EconomyRules.tariff(cfg, op_i)
 		var tr_eff: float = float(tr_i) + (GreatProjects.market_trade_equiv(gd, db, m_r) if has_gp else 0.0)
-		market_cache[str(mid)] = [m_r, s_r, s_id, EconomyRules.trade_mult(cfg, tr_eff), float(s_lv.get("military", 0)), op_i, tar_v, 1.0 - tar_v, Array(s_r.get("wars", []))]
+		market_cache[str(mid)] = [
+			m_r,
+			s_r,
+			s_id,
+			EconomyRules.trade_mult(cfg, tr_eff),
+			float(s_lv.get("military", 0)),
+			op_i,
+			tar_v,
+			1.0 - tar_v,
+			Array(s_r.get("wars", []))
+		]
 		pool_slots[s_id] = money.slot_of("pool:%s" % s_id)
 		sect_slots[s_id] = money.slot_of("sect:%s" % s_id)
-	var tot_link_goods: float = 0.0; var tot_tariff: float = 0.0
+	var tot_link_goods: float = 0.0
+	var tot_tariff: float = 0.0
 	for l in db.get_record(TABLE, "mk_links").get("links", []):
-		l["flow_ab"] = 0.0; l["flow_ba"] = 0.0
-		var la_id: String = str(l.a); var lb_id: String = str(l.b)
-		var ca_info: Variant = market_cache.get(la_id); var cb_info: Variant = market_cache.get(lb_id)
-		if ca_info == null or cb_info == null: continue
-		var a_arr: Array = ca_info as Array; var b_arr: Array = cb_info as Array
-		var sa_id: String = a_arr[2]; var sb_id: String = b_arr[2]
-		if (a_arr[8] as Array).has(sb_id) or (b_arr[8] as Array).has(sa_id): continue
-		var ma: Dictionary = a_arr[0]; var mb: Dictionary = b_arr[0]
-		var tm_a: float = float(a_arr[3]); var tm_b: float = float(b_arr[3])
+		l["flow_ab"] = 0.0
+		l["flow_ba"] = 0.0
+		var la_id: String = str(l.a)
+		var lb_id: String = str(l.b)
+		var ca_info: Variant = market_cache.get(la_id)
+		var cb_info: Variant = market_cache.get(lb_id)
+		if ca_info == null or cb_info == null:
+			continue
+		var a_arr: Array = ca_info as Array
+		var b_arr: Array = cb_info as Array
+		var sa_id: String = a_arr[2]
+		var sb_id: String = b_arr[2]
+		if (a_arr[8] as Array).has(sb_id) or (b_arr[8] as Array).has(sa_id):
+			continue
+		var ma: Dictionary = a_arr[0]
+		var mb: Dictionary = b_arr[0]
+		var tm_a: float = float(a_arr[3])
+		var tm_b: float = float(b_arr[3])
 		var tm_avg: float = (tm_a + tm_b) * 0.5
-		var l_d: float = float(l.d); var l_arr: bool = bool(l.get("array", false))
+		var l_d: float = float(l.d)
+		var l_arr: bool = bool(l.get("array", false))
 		var reach: float = exp(-l_d / (d_reach_f * tm_avg))
-		var safe: float = clampf(1.0 - lam_road_f * pow(road_d_f, (float(a_arr[4]) + float(b_arr[4])) * 0.5) * (1.0 - reach), 0.0, 1.0)
+		var safe: float = clampf(
+			1.0 - lam_road_f * pow(road_d_f, (float(a_arr[4]) + float(b_arr[4])) * 0.5) * (1.0 - reach), 0.0, 1.0
+		)
 		var cap_left: float = EconomyRules.link_capacity(cfg, tm_a, tm_b, safe)
-		var tar_a: float = float(a_arr[6]); var tar_b: float = float(b_arr[6])
-		var one_m_tar_a: float = float(a_arr[7]); var one_m_tar_b: float = float(b_arr[7])
+		var tar_a: float = float(a_arr[6])
+		var tar_b: float = float(b_arr[6])
+		var one_m_tar_a: float = float(a_arr[7])
+		var one_m_tar_b: float = float(b_arr[7])
 		var tau_raw: float = tau0_f + (tau_arr_f if l_arr else tau_tile_f * l_d / tm_avg)
-		if not l_arr and has_gp: tau_raw *= GreatProjects.water_link_tau_mult(gd, db, la_id, lb_id)
+		if not l_arr and has_gp:
+			tau_raw *= GreatProjects.water_link_tau_mult(gd, db, la_id, lb_id)
 		var one_p_tau: float = 1.0 + tau_raw
-		var ma_cls: Dictionary = ma.classes; var mb_cls: Dictionary = mb.classes
-		var pre_a: Dictionary = pre[la_id]; var pre_b: Dictionary = pre[lb_id]
-		var flow_list: Array = []; var total: float = 0.0
+		var ma_cls: Dictionary = ma.classes
+		var mb_cls: Dictionary = mb.classes
+		var pre_a: Dictionary = pre[la_id]
+		var pre_b: Dictionary = pre[lb_id]
+		var flow_list: Array = []
+		var total: float = 0.0
 		for k in ma_cls:
-			if not mb_cls.has(k): continue
-			var ca: Dictionary = ma_cls[k]; var cb: Dictionary = mb_cls[k]
-			var pa_f: float = float(ca.p); var pb_f: float = float(cb.p); var a_is_lo: bool = pb_f >= pa_f
-			var p_lo: float = pa_f if a_is_lo else pb_f; var p_hi: float = pb_f if a_is_lo else pa_f
+			if not mb_cls.has(k):
+				continue
+			var ca: Dictionary = ma_cls[k]
+			var cb: Dictionary = mb_cls[k]
+			var pa_f: float = float(ca.p)
+			var pb_f: float = float(cb.p)
+			var a_is_lo: bool = pb_f >= pa_f
+			var p_lo: float = pa_f if a_is_lo else pb_f
+			var p_hi: float = pb_f if a_is_lo else pa_f
 			var gap: float = p_hi * (one_m_tar_b if a_is_lo else one_m_tar_a) - p_lo * one_p_tau
-			if gap <= 0.0: continue
-			var pre_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]; var av_lo: float = float(pre_lo_k.avail)
-			if av_lo <= 0.0: continue
-			var clo: Dictionary = ca if a_is_lo else cb; var chi: Dictionary = cb if a_is_lo else ca
-			var pre_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]; var d_min_hi: float = float(chi.d_min)
+			if gap <= 0.0:
+				continue
+			var pre_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]
+			var av_lo: float = float(pre_lo_k.avail)
+			if av_lo <= 0.0:
+				continue
+			var clo: Dictionary = ca if a_is_lo else cb
+			var chi: Dictionary = cb if a_is_lo else ca
+			var pre_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
+			var d_min_hi: float = float(chi.d_min)
 			var eps_k: float = float(eps_map[str(clo.get("kind", kind_of_class(k)))])
-			var den: float = eps_k * (p_lo / (maxf(float(clo.cover), c_short_f) * maxf(float(pre_lo_k.d), d_min_hi)) + p_hi / (maxf(float(chi.cover), c_short_f) * maxf(float(pre_hi_k.d), d_min_hi)))
+			var den: float = (
+				eps_k
+				* (
+					p_lo / (maxf(float(clo.cover), c_short_f) * maxf(float(pre_lo_k.d), d_min_hi))
+					+ p_hi / (maxf(float(chi.cover), c_short_f) * maxf(float(pre_hi_k.d), d_min_hi))
+				)
+			)
 			var fq: float = minf(beta_f * (gap / den), av_lo)
-			if fq > 0.0: flow_list.append([k, a_is_lo, fq]); total += fq
-		if total <= 0.0: continue
+			if fq > 0.0:
+				flow_list.append([k, a_is_lo, fq])
+				total += fq
+		if total <= 0.0:
+			continue
 		var scale: float = 1.0 if total <= cap_left else cap_left / total
 		for fl in flow_list:
 			var q: float = float(fl[2]) * scale
-			if q <= 0.0: continue
-			var k: Variant = fl[0]; var a_is_lo: bool = bool(fl[1])
-			var c_lo: Dictionary = ma_cls[k] if a_is_lo else mb_cls[k]; var c_hi: Dictionary = mb_cls[k] if a_is_lo else ma_cls[k]
-			var p_a: float = float(c_lo.p); var p_b: float = float(c_hi.p); var tar: float = tar_b if a_is_lo else tar_a
+			if q <= 0.0:
+				continue
+			var k: Variant = fl[0]
+			var a_is_lo: bool = bool(fl[1])
+			var c_lo: Dictionary = ma_cls[k] if a_is_lo else mb_cls[k]
+			var c_hi: Dictionary = mb_cls[k] if a_is_lo else ma_cls[k]
+			var p_a: float = float(c_lo.p)
+			var p_b: float = float(c_hi.p)
+			var tar: float = tar_b if a_is_lo else tar_a
 			var sl_imp: Array = pool_slots[sb_id] if a_is_lo else pool_slots[sa_id]
 			var sl_exp: Array = pool_slots[sa_id] if a_is_lo else pool_slots[sb_id]
 			var sl_sect: Array = sect_slots[sb_id] if a_is_lo else sect_slots[sa_id]
 			var can: float = float(sl_imp[0].get(sl_imp[1], 0.0)) if not sl_imp.is_empty() else 0.0
 			var unit_cost: float = p_a + tar * p_b
-			if can < q * unit_cost: q = can / maxf(unit_cost, 1e-9)
-			if q <= 0.0: continue
+			if can < q * unit_cost:
+				q = can / maxf(unit_cost, 1e-9)
+			if q <= 0.0:
+				continue
 			var pay_g: float = minf(maxf(0.0, p_a * q), can)
 			if pay_g > 0.0 and not sl_imp.is_empty() and not sl_exp.is_empty():
-				can -= pay_g; sl_imp[0][sl_imp[1]] = can; sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g; tot_link_goods += pay_g
+				can -= pay_g
+				sl_imp[0][sl_imp[1]] = can
+				sl_exp[0][sl_exp[1]] = float(sl_exp[0].get(sl_exp[1], 0.0)) + pay_g
+				tot_link_goods += pay_g
 			if pay_g > 0.0:
 				var fk: String = "flow_ab" if a_is_lo else "flow_ba"
 				l[fk] = float(l[fk]) + pay_g
 			var pay_t: float = minf(maxf(0.0, tar * p_b * q), can)
 			if pay_t > 0.0 and not sl_imp.is_empty() and not sl_sect.is_empty():
-				can -= pay_t; sl_imp[0][sl_imp[1]] = can; sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t; tot_tariff += pay_t
+				can -= pay_t
+				sl_imp[0][sl_imp[1]] = can
+				sl_sect[0][sl_sect[1]] = float(sl_sect[0].get(sl_sect[1], 0.0)) + pay_t
+				tot_tariff += pay_t
 			c_hi["tariff_in"] = float(c_hi.get("tariff_in", 0.0)) + tar * p_b * q
-			var p_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]; var p_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
-			p_lo_k["avail"] = maxf(0.0, float(p_lo_k.avail) - q); p_lo_k["exp"] = float(p_lo_k.exp) + q; p_hi_k["imp"] = float(p_hi_k.imp) + q
+			var p_lo_k: Dictionary = pre_a[k] if a_is_lo else pre_b[k]
+			var p_hi_k: Dictionary = pre_b[k] if a_is_lo else pre_a[k]
+			p_lo_k["avail"] = maxf(0.0, float(p_lo_k.avail) - q)
+			p_lo_k["exp"] = float(p_lo_k.exp) + q
+			p_hi_k["imp"] = float(p_hi_k.imp) + q
 			var ig: Dictionary = p_hi_k.imp_g
 			for g in p_lo_k.ex:
 				var ex_v: float = float(p_lo_k.ex[g])
-				if ex_v > 0.0: ig[g] = float(ig.get(g, 0.0)) + q * ex_v
-	if tot_link_goods > 0.0: money.book_moved("link_goods", tot_link_goods)
-	if tot_tariff > 0.0: money.book_moved("tariff", tot_tariff)
+				if ex_v > 0.0:
+					ig[g] = float(ig.get(g, 0.0)) + q * ex_v
+	if tot_link_goods > 0.0:
+		money.book_moved("link_goods", tot_link_goods)
+	if tot_tariff > 0.0:
+		money.book_moved("tariff", tot_tariff)
 
-static func _local_prices(gd: GameData, db: WorldDB, m: Dictionary, x: Dictionary, tot_value: Dictionary, tot_d: Dictionary) -> void:
+
+static func _local_prices(
+	gd: GameData, db: WorldDB, m: Dictionary, x: Dictionary, tot_value: Dictionary, tot_d: Dictionary
+) -> void:
 	var cfg: Dictionary = gd.file(FILE)
-	var mem: float = float(cfg.local.pl_mem); var band: float = float(cfg.local.loc_band)
-	var lo_f: float = 1.0 - band; var hi_f: float = 1.0 + band
-	var bmix_m: Dictionary = cfg.classes.bmix; var eps_m: Dictionary = cfg.classes.eps
-	var m_classes: Dictionary = m.classes; var n_ci: int = m_classes.size()
-	var ci_cid: PackedStringArray = _lp_ci_cid; _lp_ci_cid = PackedStringArray()
-	var ci_kidx: PackedInt32Array = _lp_ci_kidx; _lp_ci_kidx = PackedInt32Array()
-	var ci_p: PackedFloat64Array = _lp_ci_p; _lp_ci_p = PackedFloat64Array()
-	var ci_inv_rho: PackedFloat64Array = _lp_ci_inv_rho; _lp_ci_inv_rho = PackedFloat64Array()
-	var ci_bs: PackedFloat64Array = _lp_ci_bs; _lp_ci_bs = PackedFloat64Array()
-	var ci_negeps: PackedFloat64Array = _lp_ci_negeps; _lp_ci_negeps = PackedFloat64Array()
-	var ci_w: PackedFloat64Array = _lp_ci_w; _lp_ci_w = PackedFloat64Array()
-	var ci_plo: PackedFloat64Array = _lp_ci_plo; _lp_ci_plo = PackedFloat64Array()
-	var ci_phi: PackedFloat64Array = _lp_ci_phi; _lp_ci_phi = PackedFloat64Array()
-	var k_names: PackedStringArray = _lp_k_names; _lp_k_names = PackedStringArray()
-	var kw_num: PackedFloat64Array = _lp_kw_num; _lp_kw_num = PackedFloat64Array()
-	var kw_den: PackedFloat64Array = _lp_kw_den; _lp_kw_den = PackedFloat64Array()
-	var need_k: PackedFloat64Array = _lp_need_k; _lp_need_k = PackedFloat64Array()
+	var mem: float = float(cfg.local.pl_mem)
+	var band: float = float(cfg.local.loc_band)
+	var lo_f: float = 1.0 - band
+	var hi_f: float = 1.0 + band
+	var bmix_m: Dictionary = cfg.classes.bmix
+	var eps_m: Dictionary = cfg.classes.eps
+	var m_classes: Dictionary = m.classes
+	var n_ci: int = m_classes.size()
+	var ci_cid: PackedStringArray = _lp_ci_cid
+	_lp_ci_cid = PackedStringArray()
+	var ci_kidx: PackedInt32Array = _lp_ci_kidx
+	_lp_ci_kidx = PackedInt32Array()
+	var ci_p: PackedFloat64Array = _lp_ci_p
+	_lp_ci_p = PackedFloat64Array()
+	var ci_inv_rho: PackedFloat64Array = _lp_ci_inv_rho
+	_lp_ci_inv_rho = PackedFloat64Array()
+	var ci_bs: PackedFloat64Array = _lp_ci_bs
+	_lp_ci_bs = PackedFloat64Array()
+	var ci_negeps: PackedFloat64Array = _lp_ci_negeps
+	_lp_ci_negeps = PackedFloat64Array()
+	var ci_w: PackedFloat64Array = _lp_ci_w
+	_lp_ci_w = PackedFloat64Array()
+	var ci_plo: PackedFloat64Array = _lp_ci_plo
+	_lp_ci_plo = PackedFloat64Array()
+	var ci_phi: PackedFloat64Array = _lp_ci_phi
+	_lp_ci_phi = PackedFloat64Array()
+	var k_names: PackedStringArray = _lp_k_names
+	_lp_k_names = PackedStringArray()
+	var kw_num: PackedFloat64Array = _lp_kw_num
+	_lp_kw_num = PackedFloat64Array()
+	var kw_den: PackedFloat64Array = _lp_kw_den
+	_lp_kw_den = PackedFloat64Array()
+	var need_k: PackedFloat64Array = _lp_need_k
+	_lp_need_k = PackedFloat64Array()
 	if ci_cid.size() < n_ci:
-		ci_cid.resize(n_ci); ci_kidx.resize(n_ci); ci_p.resize(n_ci); ci_inv_rho.resize(n_ci)
-		ci_bs.resize(n_ci); ci_negeps.resize(n_ci); ci_w.resize(n_ci); ci_plo.resize(n_ci); ci_phi.resize(n_ci)
+		ci_cid.resize(n_ci)
+		ci_kidx.resize(n_ci)
+		ci_p.resize(n_ci)
+		ci_inv_rho.resize(n_ci)
+		ci_bs.resize(n_ci)
+		ci_negeps.resize(n_ci)
+		ci_w.resize(n_ci)
+		ci_plo.resize(n_ci)
+		ci_phi.resize(n_ci)
 	if k_names.size() < n_ci:
-		k_names.resize(n_ci); kw_num.resize(n_ci); kw_den.resize(n_ci); need_k.resize(n_ci)
-	var k_to_idx := {}; var n_k: int = 0; var ci_i: int = 0
+		k_names.resize(n_ci)
+		kw_num.resize(n_ci)
+		kw_den.resize(n_ci)
+		need_k.resize(n_ci)
+	var k_to_idx := {}
+	var n_k: int = 0
+	var ci_i: int = 0
 	for cid in m_classes:
-		var c: Dictionary = m_classes[cid]; var k: String = str(c.get("kind", kind_of_class(cid)))
+		var c: Dictionary = m_classes[cid]
+		var k: String = str(c.get("kind", kind_of_class(cid)))
 		var ki: int
-		if k_to_idx.has(k): ki = int(k_to_idx[k])
-		else: ki = n_k; k_to_idx[k] = ki; k_names[ki] = k; n_k += 1
-		var cp: float = float(c.p); var tv: float = float(tot_value[cid]); var td: float = float(tot_d[cid])
+		if k_to_idx.has(k):
+			ki = int(k_to_idx[k])
+		else:
+			ki = n_k
+			k_to_idx[k] = ki
+			k_names[ki] = k
+			n_k += 1
+		var cp: float = float(c.p)
+		var tv: float = float(tot_value[cid])
+		var td: float = float(tot_d[cid])
 		var rho: float = 1.0 if tv <= 0.0 or td <= 0.0 else tv / td
-		ci_cid[ci_i] = str(cid); ci_kidx[ci_i] = ki; ci_p[ci_i] = cp; ci_inv_rho[ci_i] = 1.0 / maxf(rho, 1e-9)
+		ci_cid[ci_i] = str(cid)
+		ci_kidx[ci_i] = ki
+		ci_p[ci_i] = cp
+		ci_inv_rho[ci_i] = 1.0 / maxf(rho, 1e-9)
 		ci_bs[ci_i] = float(c.bs) * float(c.d_scale) * float(bmix_m.get(k, 0.0))
-		ci_negeps[ci_i] = -float(eps_m[k]); ci_w[ci_i] = maxf(float(c.d), 1e-6); ci_plo[ci_i] = cp * lo_f; ci_phi[ci_i] = cp * hi_f
+		ci_negeps[ci_i] = -float(eps_m[k])
+		ci_w[ci_i] = maxf(float(c.d), 1e-6)
+		ci_plo[ci_i] = cp * lo_f
+		ci_phi[ci_i] = cp * hi_f
 		ci_i += 1
-	var x_reg_recs: Variant = x.get("reg_recs"); var has_rrecs: bool = x_reg_recs is Dictionary
+	var x_reg_recs: Variant = x.get("reg_recs")
+	var has_rrecs: bool = x_reg_recs is Dictionary
 	for rid in x.regions:
-		var rx: Dictionary = x.regions[rid]; var rx_val: Dictionary = rx.value; var rx_need: Dictionary = rx.need
-		for ki in n_k: need_k[ki] = float(rx_need[k_names[ki]]); kw_num[ki] = 0.0; kw_den[ki] = 0.0
-		var acc_r: float = float(rx.acc); var one_m_acc: float = 1.0 - acc_r
-		var rm: Dictionary = m.regions[rid]; var tr_v: Variant = rm.get("trades")
+		var rx: Dictionary = x.regions[rid]
+		var rx_val: Dictionary = rx.value
+		var rx_need: Dictionary = rx.need
+		for ki in n_k:
+			need_k[ki] = float(rx_need[k_names[ki]])
+			kw_num[ki] = 0.0
+			kw_den[ki] = 0.0
+		var acc_r: float = float(rx.acc)
+		var one_m_acc: float = 1.0 - acc_r
+		var rm: Dictionary = m.regions[rid]
+		var tr_v: Variant = rm.get("trades")
 		var has_trades: bool = tr_v is Dictionary and not (tr_v as Dictionary).is_empty()
 		var trades: Dictionary = tr_v as Dictionary if has_trades else {}
-		var p_loc := {}; var d_own := {}
+		var p_loc := {}
+		var d_own := {}
 		for i in n_ci:
-			var cid: String = ci_cid[i]; var ki: int = ci_kidx[i]; var cp: float = ci_p[i]
-			var d_r: float = ci_bs[i] * need_k[ki]; d_own[cid] = d_r
+			var cid: String = ci_cid[i]
+			var ki: int = ci_kidx[i]
+			var cp: float = ci_p[i]
+			var d_r: float = ci_bs[i] * need_k[ki]
+			d_own[cid] = d_r
 			var lp: float
 			if not has_trades and one_m_acc == 0.0:
 				lp = snappedf(clampf(cp, ci_plo[i], ci_phi[i]), 0.000001)
 			else:
-				var sell_pl: float = 0.0; var buy_pl: float = 0.0
+				var sell_pl: float = 0.0
+				var buy_pl: float = 0.0
 				if has_trades:
 					var tv_d: Variant = trades.get(cid)
 					if tv_d is Dictionary and not (tv_d as Dictionary).is_empty():
-						sell_pl = float((tv_d as Dictionary).get("sell", 0.0)); buy_pl = float((tv_d as Dictionary).get("buy", 0.0))
+						sell_pl = float((tv_d as Dictionary).get("sell", 0.0))
+						buy_pl = float((tv_d as Dictionary).get("buy", 0.0))
 						trades[cid] = {"buy": buy_pl * mem, "sell": sell_pl * mem}
 				var bal: float = ((float(rx_val[cid]) + sell_pl + 1.0) / (d_r + buy_pl + 1.0)) * ci_inv_rho[i]
 				lp = snappedf(clampf(cp * pow(bal, ci_negeps[i] * one_m_acc), ci_plo[i], ci_phi[i]), 0.000001)
-			p_loc[cid] = lp; kw_num[ki] += ci_w[i] * lp; kw_den[ki] += ci_w[i]
+			p_loc[cid] = lp
+			kw_num[ki] += ci_w[i] * lp
+			kw_den[ki] += ci_w[i]
 		for ki in n_k:
-			if kw_den[ki] > 0.0: p_loc[k_names[ki]] = snappedf(kw_num[ki] / maxf(kw_den[ki], 1e-12), 0.000001)
-		rm["p_loc"] = p_loc; rm["d_r"] = d_own; rm["acc"] = acc_r
-		if has_trades: rm["trades"] = trades
+			if kw_den[ki] > 0.0:
+				p_loc[k_names[ki]] = snappedf(kw_num[ki] / maxf(kw_den[ki], 1e-12), 0.000001)
+		rm["p_loc"] = p_loc
+		rm["d_r"] = d_own
+		rm["acc"] = acc_r
+		if has_trades:
+			rm["trades"] = trades
 		var r_v: Variant = (x_reg_recs as Dictionary).get(rid) if has_rrecs else null
 		(r_v as Dictionary if r_v != null else db.get_record("regions", rid))["price_index"] = p_loc
-	_lp_ci_cid = ci_cid; _lp_ci_kidx = ci_kidx; _lp_ci_p = ci_p; _lp_ci_inv_rho = ci_inv_rho
-	_lp_ci_bs = ci_bs; _lp_ci_negeps = ci_negeps; _lp_ci_w = ci_w; _lp_ci_plo = ci_plo; _lp_ci_phi = ci_phi
-	_lp_k_names = k_names; _lp_kw_num = kw_num; _lp_kw_den = kw_den; _lp_need_k = need_k
+	_lp_ci_cid = ci_cid
+	_lp_ci_kidx = ci_kidx
+	_lp_ci_p = ci_p
+	_lp_ci_inv_rho = ci_inv_rho
+	_lp_ci_bs = ci_bs
+	_lp_ci_negeps = ci_negeps
+	_lp_ci_w = ci_w
+	_lp_ci_plo = ci_plo
+	_lp_ci_phi = ci_phi
+	_lp_k_names = k_names
+	_lp_kw_num = kw_num
+	_lp_kw_den = kw_den
+	_lp_need_k = need_k
+
 
 ## Trade Goods Formula D: the scarcity factor of good [param good] in market [param mid]'s class pool (1 for a class
 ## with no composition, or a good of no raw class).
 static func scarcity_factor(gd: GameData, db: WorldDB, mid: String, good: String) -> float:
-	var m: Dictionary = db.get_record(TABLE, mid); var cid: String = class_of(gd, good)
-	if m.is_empty() or not m.classes.has(cid): return 1.0
+	var m: Dictionary = db.get_record(TABLE, mid)
+	var cid: String = class_of(gd, good)
+	if m.is_empty() or not m.classes.has(cid):
+		return 1.0
 	var wsh: Dictionary = db.get_record(TABLE, "mk_world_shares").get(cid, {})
-	if wsh.is_empty() or not wsh.has(good): return 1.0
+	if wsh.is_empty() or not wsh.has(good):
+		return 1.0
 	var v := {}
-	for g in wsh: v[g] = TradeGoods.unit_value(gd, str(g))
+	for g in wsh:
+		v[g] = TradeGoods.unit_value(gd, str(g))
 	return float(TradeGoods.scarcity(gd.file(FILE), m.classes[cid].pool, wsh, v).get(good, 1.0))
 
+
 static func _world_shares(db: WorldDB, markets: Array = []) -> void:
-	if markets.is_empty(): markets = _sorted_markets(db)
+	if markets.is_empty():
+		markets = _sorted_markets(db)
 	var tot := {}
 	for m in markets:
 		for cid in m.classes:
-			if not tot.has(cid): tot[cid] = {}
+			if not tot.has(cid):
+				tot[cid] = {}
 			var tot_c: Dictionary = tot[cid]
 			var c_pool: Dictionary = (m.classes[cid] as Dictionary).pool
-			for g in c_pool: tot_c[g] = float(tot_c.get(g, 0.0)) + float(c_pool[g])
+			for g in c_pool:
+				tot_c[g] = float(tot_c.get(g, 0.0)) + float(c_pool[g])
 	var out := {"id": "mk_world_shares"}
 	for cid in tot:
-		var tot_c: Dictionary = tot[cid]; var s: float = 0.0
-		for g in tot_c: s += float(tot_c[g])
-		var sh := {}; var inv_s: float = 1.0 / s if s > 0.0 else 0.0
-		for g in tot_c: sh[g] = float(tot_c[g]) * inv_s
+		var tot_c: Dictionary = tot[cid]
+		var s: float = 0.0
+		for g in tot_c:
+			s += float(tot_c[g])
+		var sh := {}
+		var inv_s: float = 1.0 / s if s > 0.0 else 0.0
+		for g in tot_c:
+			sh[g] = float(tot_c[g]) * inv_s
 		out[cid] = sh
 	db.put(TABLE, out)
+
 
 ## The local price of class or kind [param k] in region [param region_id] (1.0 before its market has ticked; rule 11).
 static func local_price(db: WorldDB, region_id: String, k: String) -> float:
 	return float(db.get_record("regions", region_id).get("price_index", {}).get(k, 1.0))
 
+
 ## Records the player's trade of [param value] base value of class [param k] in a region (rule 16, Formula L1's
 ## buy_pl / sell_pl and Formula G's P_eff): [param buy] true for a purchase.
-static func record_player_trade(_gd: GameData, db: WorldDB, region_id: String, k: String, value: float, buy: bool, good: String = "") -> void:
+static func record_player_trade(
+	_gd: GameData, db: WorldDB, region_id: String, k: String, value: float, buy: bool, good: String = ""
+) -> void:
 	var mid: String = market_of_region(db, db.get_record("regions", region_id))
-	if mid == "": return
-	var m: Dictionary = db.get_record(TABLE, mid); var side: String = "buy" if buy else "sell"
-	if not m.player.has(side): m.player[side] = {}
+	if mid == "":
+		return
+	var m: Dictionary = db.get_record(TABLE, mid)
+	var side: String = "buy" if buy else "sell"
+	if not m.player.has(side):
+		m.player[side] = {}
 	m.player[side][k] = float(m.player[side].get(k, 0.0)) + value
 	if good != "":
 		var gk: String = "bought_g" if buy else "sold_g"
-		if not m.player.has(gk): m.player[gk] = {}
-		if not m.player[gk].has(k): m.player[gk][k] = {}
+		if not m.player.has(gk):
+			m.player[gk] = {}
+		if not m.player[gk].has(k):
+			m.player[gk][k] = {}
 		m.player[gk][k][good] = float(m.player[gk][k].get(good, 0.0)) + value
 	var rm: Dictionary = m.regions.get(region_id, {})
-	if rm.is_empty(): return
-	if not rm.has("trades"): rm["trades"] = {}
-	if not rm.trades.has(k): rm.trades[k] = {"buy": 0.0, "sell": 0.0}
+	if rm.is_empty():
+		return
+	if not rm.has("trades"):
+		rm["trades"] = {}
+	if not rm.trades.has(k):
+		rm.trades[k] = {"buy": 0.0, "sell": 0.0}
 	rm.trades[k][side] = float(rm.trades[k][side]) + value
 
+
 static func _sorted_markets(db: WorldDB) -> Array:
-	var db_id: int = db.get_instance_id(); var n_tbl: int = db.count(TABLE)
+	var db_id: int = db.get_instance_id()
+	var n_tbl: int = db.count(TABLE)
 	var hit: Variant = _markets_cache.get(db_id)
-	if hit is Array and int((hit as Array)[0]) == n_tbl: return (hit as Array)[1] as Array
+	if hit is Array and int((hit as Array)[0]) == n_tbl:
+		return (hit as Array)[1] as Array
 	var ms: Array = db.find(TABLE, func(x): return str(x.id).begins_with("mk:"))
 	ms.sort_custom(func(a, b): return str(a.id) < str(b.id))
 	_markets_cache[db_id] = [n_tbl, ms]

@@ -50,10 +50,12 @@ var _gd: GameData
 var _db: WorldDB
 var _items: ItemFactory
 
+
 func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
 	_gd = gd
 	_db = db
 	_items = items
+
 
 static func _fail(code: String, reason: String, extra: Dictionary = {}) -> Dictionary:
 	var out := {"ok": false, "code": code, "reason": reason}
@@ -61,24 +63,40 @@ static func _fail(code: String, reason: String, extra: Dictionary = {}) -> Dicti
 		out[k] = extra[k]
 	return out
 
+
 static func _refuse_ck(ck: Dictionary, prefix: String) -> Dictionary:
-	return {"ok": false, "code": str(ck.get("code", "")), "reason": str(ck.reason), "message": "%s: %s." % [prefix, str(ck.reason)]}
+	return {
+		"ok": false,
+		"code": str(ck.get("code", "")),
+		"reason": str(ck.reason),
+		"message": "%s: %s." % [prefix, str(ck.reason)]
+	}
+
 
 static func _check_event_focus(c: Character, opts: Dictionary) -> Dictionary:
 	if bool(opts.get("event_waiting", false)) or bool(opts.get("pending_mercy", false)):
 		return _fail("event_waiting", "event_waiting")
 	var stu: float = float(opts.get("season_time_used", c.season_time_used if c != null else 1.0))
 	if not InteractionRules.has_focus_time(stu, FOCUS_TIME_REQUIRED):
-		return _fail("insufficient_focus_time", "not enough season focus remaining (< 50%%; %.0f%% left)" % [maxf(0.0, 1.0 - stu) * 100.0])
+		return _fail(
+			"insufficient_focus_time",
+			"not enough season focus remaining (< 50%%; %.0f%% left)" % [maxf(0.0, 1.0 - stu) * 100.0]
+		)
 	return {}
+
 
 static func _check_fuel(c: Character, fuel: int, extra: Dictionary = {}, label: String = "fuel") -> Dictionary:
 	if c.linh_thach < fuel:
 		var d := {"fuel": fuel}
 		for k in extra:
 			d[k] = extra[k]
-		return _fail("insufficient_fuel", "needs %d more linh thạch (%s %d, you have %d)" % [fuel - c.linh_thach, label, fuel, c.linh_thach], d)
+		return _fail(
+			"insufficient_fuel",
+			"needs %d more linh thạch (%s %d, you have %d)" % [fuel - c.linh_thach, label, fuel, c.linh_thach],
+			d
+		)
 	return {}
+
 
 func _finish_xp(c: Character, cfg: Dictionary, fuel: int, msg: String, xp: float, succeeded: bool) -> Dictionary:
 	var final_xp: float = xp if succeeded else xp * float(cfg.fail_xp_fraction)
@@ -87,17 +105,21 @@ func _finish_xp(c: Character, cfg: Dictionary, fuel: int, msg: String, xp: float
 		msg += " Khí Đạo rises to level %d." % c.skill_level(skill())
 	return {"levels": levels, "xp": final_xp, "message": "Fuel %d linh thạch. " % fuel + msg}
 
+
 ## Returns crafting_refining.json content from GameData.
 func config() -> Dictionary:
 	return _gd.file("crafting_refining")
+
 
 ## Returns the Khí Đạo skill id (luyen_khi).
 func skill() -> String:
 	return str(config().skill)
 
+
 ## IEEE-754 epsilon-safe ceiling (minimum 1) used by all refining fuel and V_req formulas (F2/F5/F6).
 static func ceil_pos(x: float) -> int:
 	return 1 if (is_nan(x) or x <= 0.0) else maxi(1, int(ceil(x - 1e-6)))
+
 
 ## Resolves the character's effective active Earth-Fire Furnace (Địa Hỏa Lò) level at their home (Rule 4).
 ## Enforces all three caller pre-guards (at home, not left, level > 0) strictly before calling
@@ -120,11 +142,19 @@ static func furnace_level_eff(gd: GameData, db: WorldDB, c: Character) -> int:
 		return 0
 	return CaveAbode.eff_level(gd, qi, c.id, FURNACE_KEY, level, 0)
 
+
 ## True when [param c] holds the [code]craft:refining[/code] trait edge (forge_scarred).
 func has_forge_scarred(c: Character) -> bool:
-	return c != null and not c.npc_traits.is_empty() and _gd.registry.has_file(NpcTraits.FILE) and NpcTraits.opened_hooks(_gd, {"npc_traits": c.npc_traits}).has("craft:refining")
+	return (
+		c != null
+		and not c.npc_traits.is_empty()
+		and _gd.registry.has_file(NpcTraits.FILE)
+		and NpcTraits.opened_hooks(_gd, {"npc_traits": c.npc_traits}).has("craft:refining")
+	)
+
 
 # --- F1: Failure-divider success probability & Breakdown ---------------------------------------
+
 
 ## Computes effective difficulty [code]diff_eff[/code] in percentage points for [param op] at [param tier].
 func effective_difficulty(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> float:
@@ -142,6 +172,7 @@ func effective_difficulty(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> 
 		_:
 			return base_d
 
+
 ## Computes surplus structural mass success bonus [code]rho_bonus_pp[/code] (F1).
 ## Returns 0.0 on Custom Forging and Affix Tempering Mode A; applies on Named, Tier Raise, Commission, Mode B.
 func rho_bonus_pp(op: String, rho: float) -> float:
@@ -150,9 +181,19 @@ func rho_bonus_pp(op: String, rho: float) -> float:
 	var cfg: Dictionary = config()
 	return minf(float(cfg.rho_bonus_cap), float(cfg.rho_bonus_k) * log(rho))
 
+
 ## Pure F1 success-chance evaluator from explicit numeric inputs, returning a structured [Breakdown]
 ## in percentage points ([code]min_success..max_success[/code], i.e. 5.0..95.0) with unpolluted step labels.
-func success_chance_from_inputs(diff_eff: float, skill_lv: int, comprehension: float, kim: float, hoa: float, rs_total: float, rho: float = 1.0, op: String = OP_CUSTOM) -> Breakdown:
+func success_chance_from_inputs(
+	diff_eff: float,
+	skill_lv: int,
+	comprehension: float,
+	kim: float,
+	hoa: float,
+	rs_total: float,
+	rho: float = 1.0,
+	op: String = OP_CUSTOM
+) -> Breakdown:
 	var cfg: Dictionary = config()
 	var b := Breakdown.new("Luyện bảo success %")
 	b.base("difficulty", 100.0 - (0.0 if is_nan(diff_eff) else diff_eff))
@@ -170,32 +211,66 @@ func success_chance_from_inputs(diff_eff: float, skill_lv: int, comprehension: f
 	b.clamp_to(float(cfg.min_success), float(cfg.max_success))
 	return b
 
+
 ## Computes F1 refining success chance (percentage points 5.0..95.0) as a structured [Breakdown].
 ## Optional [param opts]: [code]{op, grade, rho, diff_eff, furnace_level_eff, refining_success_total}[/code].
 func success_chance(c: Character, sheet: StatSheet, tier: int, opts: Dictionary = {}) -> Breakdown:
 	var cfg: Dictionary = config()
 	var op: String = str(opts.get("op", OP_CUSTOM))
-	var diff_eff: float = float(opts["diff_eff"]) if opts.has("diff_eff") else effective_difficulty(tier, op, int(opts.get("grade", 0)))
-	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	var diff_eff: float = (
+		float(opts["diff_eff"]) if opts.has("diff_eff") else effective_difficulty(tier, op, int(opts.get("grade", 0)))
+	)
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	)
 	var rs_total: float
 	if opts.has("refining_success_total"):
 		rs_total = float(opts["refining_success_total"])
 	else:
-		var gp_div: float = float(GreatProjects.seat_craft_bonus(_gd, _db, c, str(opts.get("place_id", c.location_id)), false).get("craft_divider_pts", 0.0)) if (_db != null and c != null and _db.count(GreatProjects.TABLE) > 0) else 0.0
-		rs_total = (sheet.total("refining_success") if sheet != null else 0.0) + float(maxi(0, furn_lv)) * float(cfg.furnace_success_per_level) + gp_div
+		var gp_div: float = (
+			float(
+				GreatProjects.seat_craft_bonus(_gd, _db, c, str(opts.get("place_id", c.location_id)), false).get(
+					"craft_divider_pts", 0.0
+				)
+			)
+			if (_db != null and c != null and _db.count(GreatProjects.TABLE) > 0)
+			else 0.0
+		)
+		rs_total = (
+			(sheet.total("refining_success") if sheet != null else 0.0)
+			+ float(maxi(0, furn_lv)) * float(cfg.furnace_success_per_level)
+			+ gp_div
+		)
 	var comp: float = sheet.effective("ngo_tinh", c) if sheet != null else float(c.base_stat("ngo_tinh"))
-	return success_chance_from_inputs(diff_eff, c.skill_level(skill()), comp, c.linh_can.purity("kim"), c.linh_can.purity("hoa"), rs_total, float(opts.get("rho", 1.0)), op)
+	return success_chance_from_inputs(
+		diff_eff,
+		c.skill_level(skill()),
+		comp,
+		c.linh_can.purity("kim"),
+		c.linh_can.purity("hoa"),
+		rs_total,
+		float(opts.get("rho", 1.0)),
+		op
+	)
+
 
 ## Computes F1 refining success probability [code]p_refine[/code] in [code][0.05, 0.95][/code].
 func success_prob(c: Character, sheet: StatSheet, tier: int, opts: Dictionary = {}) -> float:
 	return success_chance(c, sheet, tier, opts).total / 100.0
 
+
 # --- F2 / F3: Asymptotic fuel cut, pre-crit grade expectations, & forging fuel -----------------
+
 
 ## Computes raw Fire purity + home Earth-Fire Furnace (+ optional `dan_lo` Unbound bonus) fuel cut input [code]fuel_cut_raw[/code] (F2).
 func fuel_cut_raw(hoa_purity: float, furn_lv: int, gp_unbound_raw_bonus: float = 0.0) -> float:
 	var cfg: Dictionary = config()
-	return (0.0 if is_nan(hoa_purity) else maxf(0.0, hoa_purity)) * float(cfg.hoa_fuel_cut_per_purity) + float(maxi(0, furn_lv)) * float(cfg.furnace_fuel_cut_per_level) + maxf(0.0, gp_unbound_raw_bonus)
+	return (
+		(0.0 if is_nan(hoa_purity) else maxf(0.0, hoa_purity)) * float(cfg.hoa_fuel_cut_per_purity)
+		+ float(maxi(0, furn_lv)) * float(cfg.furnace_fuel_cut_per_level)
+		+ maxf(0.0, gp_unbound_raw_bonus)
+	)
+
 
 ## Computes F2 asymptotic fuel cut strictly below [code]fuel_cut_asym[/code] (0.40), including `dan_lo` Unbound bonus.
 func fuel_cut(hoa_purity: float, furn_lv: int, gp_unbound_raw_bonus: float = 0.0) -> float:
@@ -204,22 +279,44 @@ func fuel_cut(hoa_purity: float, furn_lv: int, gp_unbound_raw_bonus: float = 0.0
 	var half: float = float(cfg.fuel_cut_half)
 	return 0.0 if (raw <= 0.0 or half <= 0.0) else float(cfg.fuel_cut_asym) * (raw / (raw + half))
 
+
 ## Computes F3 universal [code]grade_cap[/code] clamped to [code][0, min(max_grade, tier + 2)][/code].
 func grade_cap(tier: int, skill_lv: int, avg_rarity: float, refine_grade_chance: float = 0.0) -> int:
 	var cfg: Dictionary = config()
 	var grades_max: int = maxi(0, _gd.artifacts_file().get("grades", []).size() - 1)
 	var t: int = clampi(tier, 0, cfg.min_rarity.size() - 1)
 	var rgc: float = 0.0 if is_nan(refine_grade_chance) else maxf(0.0, refine_grade_chance)
-	var cap: int = 1 + (maxi(0, skill_lv) / maxi(1, int(cfg.levels_per_grade))) + int(floor(avg_rarity - float(cfg.min_rarity[t]) + 0.5)) + int(floor(rgc / maxf(1.0, float(cfg.points_per_grade_cap))))
+	var cap: int = (
+		1
+		+ (maxi(0, skill_lv) / maxi(1, int(cfg.levels_per_grade)))
+		+ int(floor(avg_rarity - float(cfg.min_rarity[t]) + 0.5))
+		+ int(floor(rgc / maxf(1.0, float(cfg.points_per_grade_cap))))
+	)
 	return clampi(cap, 0, mini(grades_max, t + 2))
 
+
 ## Computes F3 continuous grade heat [code]s >= 1.0[/code] for Custom Forging (including optional `dan_lo` Master Kiln `grade_heat` bonus).
-func grade_heat(tier: int, rho: float, avg_rarity: float, refine_grade_chance: float = 0.0, furn_lv: int = 0, gp_heat_bonus: float = 0.0) -> float:
+func grade_heat(
+	tier: int,
+	rho: float,
+	avg_rarity: float,
+	refine_grade_chance: float = 0.0,
+	furn_lv: int = 0,
+	gp_heat_bonus: float = 0.0
+) -> float:
 	var cfg: Dictionary = config()
 	var t: int = clampi(tier, 0, cfg.min_rarity.size() - 1)
 	var rgc: float = 0.0 if is_nan(refine_grade_chance) else maxf(0.0, refine_grade_chance)
 	var safe_rho: float = 1.0 if is_nan(rho) else maxf(1.0, rho)
-	return 1.0 + float(cfg.rho_grade_k) * log(safe_rho) + float(cfg.rarity_heat_k) * maxf(0.0, avg_rarity - float(cfg.min_rarity[t])) + float(cfg.grade_mod_k) * rgc + float(maxi(0, furn_lv)) * float(cfg.furnace_grade_heat) + maxf(0.0, gp_heat_bonus)
+	return (
+		1.0
+		+ float(cfg.rho_grade_k) * log(safe_rho)
+		+ float(cfg.rarity_heat_k) * maxf(0.0, avg_rarity - float(cfg.min_rarity[t]))
+		+ float(cfg.grade_mod_k) * rgc
+		+ float(maxi(0, furn_lv)) * float(cfg.furnace_grade_heat)
+		+ maxf(0.0, gp_heat_bonus)
+	)
+
 
 ## Computes F3 pre-crit grade probability distribution [code]P_pre_crit(0..cap)[/code] dynamically
 ## from [code]gd.artifacts_file()["grades"][/code], applying [code]forge_scarred[/code] clamp-upward.
@@ -246,6 +343,7 @@ func grade_probs_pre_crit(cap: int, heat_s: float, forge_scarred: bool = false) 
 		probs[0] = 0.0
 	return probs
 
+
 ## Computes dynamic pre-crit expected [code]value_mult[/code] and [code]power_mult[/code] from
 ## [code]gd.artifacts_file()["grades"][/code] (F2/F3).
 func expected_grade_mults(cap: int, heat_s: float, forge_scarred: bool = false) -> Dictionary:
@@ -258,38 +356,125 @@ func expected_grade_mults(cap: int, heat_s: float, forge_scarred: bool = false) 
 		e_pow += probs[g] * float(grades[g].get("power_mult", 1.0))
 	return {"e_mult_pre_crit": e_val, "e_power_pre_crit": e_pow, "probs": probs}
 
+
 ## Pure F2 Custom Forging fuel evaluator from explicit inputs (Unbound Tradeable vs. Personal Soul-Imprint).
 ## For Unbound Custom Forging (`bound == false`), `dan_lo` adds ONLY [param gp_unbound_raw_bonus] inside `fuel_cut_asym = 0.40`
 ## (never applying [param gp_fuel_mult]); for Personal Bound Forging (`bound == true`), multiplies by [param gp_fuel_mult] (`>= 0.70`, `AC-GP-10`).
-func custom_fuel_from_inputs(base_id: String, tier: int, bound: bool, skill_lv: int, avg_rarity: float, rho: float, hoa_purity: float, furn_lv: int, refine_grade_chance: float = 0.0, forge_scarred: bool = false, gp_fuel_mult: float = 1.0, gp_unbound_raw_bonus: float = 0.0, gp_heat_bonus: float = 0.0) -> int:
+func custom_fuel_from_inputs(
+	base_id: String,
+	tier: int,
+	bound: bool,
+	skill_lv: int,
+	avg_rarity: float,
+	rho: float,
+	hoa_purity: float,
+	furn_lv: int,
+	refine_grade_chance: float = 0.0,
+	forge_scarred: bool = false,
+	gp_fuel_mult: float = 1.0,
+	gp_unbound_raw_bonus: float = 0.0,
+	gp_heat_bonus: float = 0.0
+) -> int:
 	var cfg: Dictionary = config()
 	var base_val: float = float(_gd.artifact_base(base_id).get("base_value", 0))
 	var t_scale: float = float(_gd.artifact_tier(tier).get("value_scale", 1.0))
-	var ex: Dictionary = expected_grade_mults(grade_cap(tier, skill_lv, avg_rarity, refine_grade_chance), grade_heat(tier, rho, avg_rarity, refine_grade_chance, furn_lv, gp_heat_bonus), forge_scarred)
+	var ex: Dictionary = expected_grade_mults(
+		grade_cap(tier, skill_lv, avg_rarity, refine_grade_chance),
+		grade_heat(tier, rho, avg_rarity, refine_grade_chance, furn_lv, gp_heat_bonus),
+		forge_scarred
+	)
 	if bound:
-		return ceil_pos(base_val * t_scale * float(ex.e_power_pre_crit) * float(cfg.personal_fuel_rate) * (1.0 - fuel_cut(hoa_purity, furn_lv)) * gp_fuel_mult)
-	return ceil_pos(base_val * t_scale * float(ex.e_mult_pre_crit) * float(cfg.base_fuel_rate) * (1.0 - fuel_cut(hoa_purity, furn_lv, gp_unbound_raw_bonus)))
+		return ceil_pos(
+			(
+				base_val
+				* t_scale
+				* float(ex.e_power_pre_crit)
+				* float(cfg.personal_fuel_rate)
+				* (1.0 - fuel_cut(hoa_purity, furn_lv))
+				* gp_fuel_mult
+			)
+		)
+	return ceil_pos(
+		(
+			base_val
+			* t_scale
+			* float(ex.e_mult_pre_crit)
+			* float(cfg.base_fuel_rate)
+			* (1.0 - fuel_cut(hoa_purity, furn_lv, gp_unbound_raw_bonus))
+		)
+	)
+
 
 ## Pure F2 Named-Item Forging fuel evaluator from explicit inputs (Bind-on-Forge, power_mult scaled).
-func named_fuel_from_inputs(base_id: String, tier: int, grade: int, hoa_purity: float, furn_lv: int, gp_fuel_mult: float = 1.0) -> int:
+func named_fuel_from_inputs(
+	base_id: String, tier: int, grade: int, hoa_purity: float, furn_lv: int, gp_fuel_mult: float = 1.0
+) -> int:
 	var cfg: Dictionary = config()
-	return ceil_pos(float(_gd.artifact_base(base_id).get("base_value", 0)) * float(_gd.artifact_tier(tier).get("value_scale", 1.0)) * float(_gd.artifact_grade(grade).get("power_mult", 1.0)) * float(cfg.named_fuel_mult) * (1.0 - fuel_cut(hoa_purity, furn_lv)) * gp_fuel_mult)
+	return ceil_pos(
+		(
+			float(_gd.artifact_base(base_id).get("base_value", 0))
+			* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
+			* float(_gd.artifact_grade(grade).get("power_mult", 1.0))
+			* float(cfg.named_fuel_mult)
+			* (1.0 - fuel_cut(hoa_purity, furn_lv))
+			* gp_fuel_mult
+		)
+	)
+
 
 ## Pure F5 base Tier Raising fuel ([code]fuel_raise_base[/code], evaluated at [code]fuel_cut = 0[/code])
 ## for raising [param base_id] at [param grade] from [param from_tier] to [code]from_tier + 1[/code].
 func tier_raise_fuel_base(base_id: String, from_tier: int, grade: int) -> int:
 	var base_val: float = float(_gd.artifact_base(base_id).get("base_value", 0))
-	var delta_base: float = maxf(1.0, base_val * (float(_gd.artifact_tier(from_tier + 1).get("value_scale", 1.0)) - float(_gd.artifact_tier(from_tier).get("value_scale", 1.0))))
-	return ceil_pos(float(config().raise_fuel_mult) * delta_base * float(_gd.artifact_grade(grade).get("power_mult", 1.0)))
+	var delta_base: float = maxf(
+		1.0,
+		(
+			base_val
+			* (
+				float(_gd.artifact_tier(from_tier + 1).get("value_scale", 1.0))
+				- float(_gd.artifact_tier(from_tier).get("value_scale", 1.0))
+			)
+		)
+	)
+	return ceil_pos(
+		float(config().raise_fuel_mult) * delta_base * float(_gd.artifact_grade(grade).get("power_mult", 1.0))
+	)
+
 
 ## Pure F5 Personal Tier Raising fuel evaluator from explicit inputs (honors [code]rho_fuel_k[/code] and
 ## preserves exact telescoping parity `T2 Named + T2->T3 + T3->T4 == Direct T4 Named` under `dan_lo` `gp_fuel_mult`, `AC-GP-10`).
-func tier_raise_fuel_from_inputs(base_id: String, from_tier: int, grade: int, hoa_purity: float, furn_lv: int, rho: float = 1.0, gp_fuel_mult: float = 1.0) -> int:
+func tier_raise_fuel_from_inputs(
+	base_id: String,
+	from_tier: int,
+	grade: int,
+	hoa_purity: float,
+	furn_lv: int,
+	rho: float = 1.0,
+	gp_fuel_mult: float = 1.0
+) -> int:
 	var cfg: Dictionary = config()
 	var rho_mult: float = 1.0 + float(cfg.get("rho_fuel_k", 0.0)) * maxf(0.0, rho - 1.0)
-	if gp_fuel_mult < 1.0 - 1e-12 and absf(rho_mult - 1.0) < 1e-9 and absf(float(cfg.raise_fuel_mult) - float(cfg.named_fuel_mult)) < 1e-9:
-		return maxi(1, named_fuel_from_inputs(base_id, from_tier + 1, grade, hoa_purity, furn_lv, gp_fuel_mult) - named_fuel_from_inputs(base_id, from_tier, grade, hoa_purity, furn_lv, gp_fuel_mult))
-	return ceil_pos(float(tier_raise_fuel_base(base_id, from_tier, grade)) * rho_mult * (1.0 - fuel_cut(hoa_purity, furn_lv)) * gp_fuel_mult)
+	if (
+		gp_fuel_mult < 1.0 - 1e-12
+		and absf(rho_mult - 1.0) < 1e-9
+		and absf(float(cfg.raise_fuel_mult) - float(cfg.named_fuel_mult)) < 1e-9
+	):
+		return maxi(
+			1,
+			(
+				named_fuel_from_inputs(base_id, from_tier + 1, grade, hoa_purity, furn_lv, gp_fuel_mult)
+				- named_fuel_from_inputs(base_id, from_tier, grade, hoa_purity, furn_lv, gp_fuel_mult)
+			)
+		)
+	return ceil_pos(
+		(
+			float(tier_raise_fuel_base(base_id, from_tier, grade))
+			* rho_mult
+			* (1.0 - fuel_cut(hoa_purity, furn_lv))
+			* gp_fuel_mult
+		)
+	)
+
 
 ## Pure F5 Option A Master Refiner Commission fuel split ([code]{total, base, fee}[/code], at [code]fuel_cut = 0[/code]).
 func commission_fuel_breakdown(base_id: String, from_tier: int, grade: int) -> Dictionary:
@@ -297,34 +482,102 @@ func commission_fuel_breakdown(base_id: String, from_tier: int, grade: int) -> D
 	var total: int = ceil_pos(float(base_fuel) * float(config().commission_fuel_mult))
 	return {"total": total, "base": base_fuel, "fee": maxi(0, total - base_fuel)}
 
+
 ## Pure F6 Affix Tempering Mode A (Re-temper) fuel evaluator from explicit inputs.
-func temper_a_fuel_from_inputs(base_id: String, tier: int, grade: int, locked: bool, forge_scarred: bool, hoa_purity: float, furn_lv: int, gp_fuel_mult: float = 1.0) -> int:
+func temper_a_fuel_from_inputs(
+	base_id: String,
+	tier: int,
+	grade: int,
+	locked: bool,
+	forge_scarred: bool,
+	hoa_purity: float,
+	furn_lv: int,
+	gp_fuel_mult: float = 1.0
+) -> int:
 	var cfg: Dictionary = config()
 	var lock_mult: float = 1.0 if (not locked or forge_scarred) else float(cfg.lock_fuel_mult)
-	return ceil_pos(float(cfg.temper_fuel_mult) * float(_gd.artifact_base(base_id).get("base_value", 0)) * float(_gd.artifact_tier(tier).get("value_scale", 1.0)) * float(_gd.artifact_grade(grade).get("power_mult", 1.0)) * lock_mult * (1.0 - fuel_cut(hoa_purity, furn_lv)) * gp_fuel_mult)
+	return ceil_pos(
+		(
+			float(cfg.temper_fuel_mult)
+			* float(_gd.artifact_base(base_id).get("base_value", 0))
+			* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
+			* float(_gd.artifact_grade(grade).get("power_mult", 1.0))
+			* lock_mult
+			* (1.0 - fuel_cut(hoa_purity, furn_lv))
+			* gp_fuel_mult
+		)
+	)
+
 
 ## Pure F6 Affix Tempering Mode B (Elevate Grade [code]from_grade -> from_grade + 1[/code]) fuel evaluator.
-func temper_b_fuel_from_inputs(base_id: String, tier: int, from_grade: int, hoa_purity: float, furn_lv: int, rho: float = 1.0, gp_fuel_mult: float = 1.0) -> int:
+func temper_b_fuel_from_inputs(
+	base_id: String,
+	tier: int,
+	from_grade: int,
+	hoa_purity: float,
+	furn_lv: int,
+	rho: float = 1.0,
+	gp_fuel_mult: float = 1.0
+) -> int:
 	var cfg: Dictionary = config()
-	var delta_pow: float = maxf(0.0, float(_gd.artifact_grade(from_grade + 1).get("power_mult", 1.0)) - float(_gd.artifact_grade(from_grade).get("power_mult", 1.0)))
+	var delta_pow: float = maxf(
+		0.0,
+		(
+			float(_gd.artifact_grade(from_grade + 1).get("power_mult", 1.0))
+			- float(_gd.artifact_grade(from_grade).get("power_mult", 1.0))
+		)
+	)
 	var rho_mult: float = 1.0 + float(cfg.get("rho_fuel_k", 0.0)) * maxf(0.0, rho - 1.0)
-	return ceil_pos(float(cfg.elevate_fuel_mult) * float(_gd.artifact_base(base_id).get("base_value", 0)) * float(_gd.artifact_tier(tier).get("value_scale", 1.0)) * delta_pow * rho_mult * (1.0 - fuel_cut(hoa_purity, furn_lv)) * gp_fuel_mult)
+	return ceil_pos(
+		(
+			float(cfg.elevate_fuel_mult)
+			* float(_gd.artifact_base(base_id).get("base_value", 0))
+			* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
+			* delta_pow
+			* rho_mult
+			* (1.0 - fuel_cut(hoa_purity, furn_lv))
+			* gp_fuel_mult
+		)
+	)
+
 
 ## Pure expected post-crit market value [code]E[V_out][/code] for Custom Forging (Formula J verification).
-func expected_custom_value_post_crit(base_id: String, tier: int, cap: int, heat_s: float, p_crit: float, forge_scarred: bool = false) -> float:
+func expected_custom_value_post_crit(
+	base_id: String, tier: int, cap: int, heat_s: float, p_crit: float, forge_scarred: bool = false
+) -> float:
 	var grades: Array = _gd.artifacts_file().get("grades", [])
 	var max_g: int = maxi(0, grades.size() - 1)
 	var probs: PackedFloat64Array = grade_probs_pre_crit(cap, heat_s, forge_scarred)
 	var pc: float = clampf(p_crit, 0.0, 1.0)
 	var e_mult: float = 0.0
 	for g in probs.size():
-		e_mult += probs[g] * ((1.0 - pc) * float(grades[g].get("value_mult", 1.0)) + pc * float(grades[mini(max_g, g + 1)].get("value_mult", 1.0)))
-	return float(_gd.artifact_base(base_id).get("base_value", 0)) * float(_gd.artifact_tier(tier).get("value_scale", 1.0)) * e_mult
+		e_mult += (
+			probs[g]
+			* (
+				(1.0 - pc) * float(grades[g].get("value_mult", 1.0))
+				+ pc * float(grades[mini(max_g, g + 1)].get("value_mult", 1.0))
+			)
+		)
+	return (
+		float(_gd.artifact_base(base_id).get("base_value", 0))
+		* float(_gd.artifact_tier(tier).get("value_scale", 1.0))
+		* e_mult
+	)
+
 
 func _gp_kiln_terms(c: Character, is_unbound: bool, opts: Dictionary = {}) -> Dictionary:
 	if _db == null or c == null or _db.count(GreatProjects.TABLE) == 0 or bool(opts.get("ignore_great_project", false)):
-		return {"active": false, "perk_active": false, "fuel_mult_gp": 1.0, "unbound_fuel_cut_bonus": 0.0, "grade_heat_bonus": 0.0, "fee": 0, "holder_id": ""}
+		return {
+			"active": false,
+			"perk_active": false,
+			"fuel_mult_gp": 1.0,
+			"unbound_fuel_cut_bonus": 0.0,
+			"grade_heat_bonus": 0.0,
+			"fee": 0,
+			"holder_id": ""
+		}
 	return GreatProjects.seat_craft_bonus(_gd, _db, c, str(opts.get("place_id", c.location_id)), is_unbound)
+
 
 ## Computes F2/F5/F6 linh thạch fuel for one refining attempt.
 ## Supports both legacy 2-arg preview calls [code]fuel_cost(base_id, tier)[/code] and full character-aware calls.
@@ -333,29 +586,93 @@ func fuel_cost(base_id: String, tier: int, c: Character = null, sheet: StatSheet
 	var cfg: Dictionary = config()
 	var t: int = clampi(tier, 0, cfg.min_rarity.size() - 1)
 	var op: String = str(opts.get("op", OP_CUSTOM))
-	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else (furnace_level_eff(_gd, _db, c) if c != null else 0)
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"])
+		if opts.has("furnace_level_eff")
+		else (furnace_level_eff(_gd, _db, c) if c != null else 0)
+	)
 	var hoa: float = c.linh_can.purity("hoa") if c != null else 0.0
 	var rho: float = float(opts.get("rho", 1.0))
 	match op:
 		OP_NAMED:
-			return named_fuel_from_inputs(base_id, t, int(opts.get("grade", 1)), hoa, furn_lv, float(_gp_kiln_terms(c, false, opts).fuel_mult_gp))
+			return named_fuel_from_inputs(
+				base_id, t, int(opts.get("grade", 1)), hoa, furn_lv, float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+			)
 		OP_TIER_RAISE:
-			return tier_raise_fuel_from_inputs(base_id, int(opts.get("from_tier", maxi(0, t - 1))), int(opts.get("grade", 0)), hoa, furn_lv, rho, float(_gp_kiln_terms(c, false, opts).fuel_mult_gp))
+			return tier_raise_fuel_from_inputs(
+				base_id,
+				int(opts.get("from_tier", maxi(0, t - 1))),
+				int(opts.get("grade", 0)),
+				hoa,
+				furn_lv,
+				rho,
+				float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+			)
 		OP_COMMISSION:
-			return int(commission_fuel_breakdown(base_id, int(opts.get("from_tier", maxi(0, t - 1))), int(opts.get("grade", 0))).total)
+			return int(
+				(
+					commission_fuel_breakdown(
+						base_id, int(opts.get("from_tier", maxi(0, t - 1))), int(opts.get("grade", 0))
+					)
+					. total
+				)
+			)
 		OP_TEMPER_A:
-			var scarred_ta: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else (has_forge_scarred(c) if c != null else false)
-			return temper_a_fuel_from_inputs(base_id, t, int(opts.get("grade", 1)), bool(opts.get("locked", false)), scarred_ta, hoa, furn_lv, float(_gp_kiln_terms(c, false, opts).fuel_mult_gp))
+			var scarred_ta: bool = (
+				bool(opts["forge_scarred"])
+				if opts.has("forge_scarred")
+				else (has_forge_scarred(c) if c != null else false)
+			)
+			return temper_a_fuel_from_inputs(
+				base_id,
+				t,
+				int(opts.get("grade", 1)),
+				bool(opts.get("locked", false)),
+				scarred_ta,
+				hoa,
+				furn_lv,
+				float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+			)
 		OP_TEMPER_B:
-			return temper_b_fuel_from_inputs(base_id, t, int(opts.get("grade", 0)), hoa, furn_lv, rho, float(_gp_kiln_terms(c, false, opts).fuel_mult_gp))
+			return temper_b_fuel_from_inputs(
+				base_id,
+				t,
+				int(opts.get("grade", 0)),
+				hoa,
+				furn_lv,
+				rho,
+				float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+			)
 	var bound: bool = bool(opts.get("bound", false))
 	var skill_lv: int = c.skill_level(skill()) if c != null else int(cfg.min_level[t])
-	var rgc: float = float(opts["refine_grade_chance"]) if opts.has("refine_grade_chance") else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
-	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else (has_forge_scarred(c) if c != null else false)
+	var rgc: float = (
+		float(opts["refine_grade_chance"])
+		if opts.has("refine_grade_chance")
+		else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
+	)
+	var scarred: bool = (
+		bool(opts["forge_scarred"]) if opts.has("forge_scarred") else (has_forge_scarred(c) if c != null else false)
+	)
 	var gp_c: Dictionary = _gp_kiln_terms(c, not bound, opts)
-	return custom_fuel_from_inputs(base_id, t, bound, skill_lv, float(opts.get("avg_rarity", float(cfg.min_rarity[t]))), rho, hoa, furn_lv, rgc, scarred, float(gp_c.fuel_mult_gp), float(gp_c.unbound_fuel_cut_bonus), float(gp_c.grade_heat_bonus))
+	return custom_fuel_from_inputs(
+		base_id,
+		t,
+		bound,
+		skill_lv,
+		float(opts.get("avg_rarity", float(cfg.min_rarity[t]))),
+		rho,
+		hoa,
+		furn_lv,
+		rgc,
+		scarred,
+		float(gp_c.fuel_mult_gp),
+		float(gp_c.unbound_fuel_cut_bonus),
+		float(gp_c.grade_heat_bonus)
+	)
+
 
 # --- Requirement helpers -----------------------------------------------------------------------
+
 
 ## Computes required structural material value [code]V_req[/code] for [param op] at [param tier] / [param grade].
 func required_v_struct(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> int:
@@ -367,10 +684,15 @@ func required_v_struct(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> int
 		OP_NAMED:
 			var mults: Array = cfg.named_mat_mult
 			return ceil_pos(base_v * float(mults[clampi(grade, 0, mults.size() - 1)]))
-		OP_TIER_RAISE, OP_COMMISSION: return ceil_pos(base_v * float(cfg.raise_mat_mult))
-		OP_TEMPER_A: return ceil_pos(base_v * float(cfg.temper_mat_frac))
-		OP_TEMPER_B: return ceil_pos(base_v * float(cfg.elevate_mat_mult))
-		_: return int(v_mats[t])
+		OP_TIER_RAISE, OP_COMMISSION:
+			return ceil_pos(base_v * float(cfg.raise_mat_mult))
+		OP_TEMPER_A:
+			return ceil_pos(base_v * float(cfg.temper_mat_frac))
+		OP_TEMPER_B:
+			return ceil_pos(base_v * float(cfg.elevate_mat_mult))
+		_:
+			return int(v_mats[t])
+
 
 ## Computes nominal Khí Đạo level requirement for [param op] at [param tier] / [param grade].
 ## Personal refining permits stretch attempts at [code]max(0, req_level - 1)[/code] (Rule 5).
@@ -383,7 +705,9 @@ func required_min_level(tier: int, op: String = OP_CUSTOM, grade: int = 0) -> in
 		req = maxi(req, int(bp_mins[clampi(grade, 0, bp_mins.size() - 1)]))
 	return req
 
+
 # --- AC-4: Two-stage minimal-overshoot knapsack picker -----------------------------------------
+
 
 static func _gcd(a: int, b: int) -> int:
 	var x: int = absi(a)
@@ -393,6 +717,7 @@ static func _gcd(a: int, b: int) -> int:
 		x = y
 		y = tmp
 	return maxi(1, x)
+
 
 ## Solves two-stage minimal-overshoot structural material selection over [param c]'s qualifying stacks
 ## ([code]rarity >= min_rarity[tier][/code], excluding [code]linh_thach_khoang[/code]):
@@ -437,13 +762,24 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 		by_tpl[tpl] = {"template": tpl, "rarity": r, "base_value": val, "total_qty": qty, "stacks": [it]}
 
 	if total_avail < v_req:
-		return {"ok": false, "units": [], "v_struct": 0, "v_req": v_req, "overshoot": 0, "max_rarity": 0, "missing": "%d more structural material value of rarity >= %d" % [v_req - total_avail, min_r]}
+		return {
+			"ok": false,
+			"units": [],
+			"v_struct": 0,
+			"v_req": v_req,
+			"overshoot": 0,
+			"max_rarity": 0,
+			"missing": "%d more structural material value of rarity >= %d" % [v_req - total_avail, min_r]
+		}
 
 	var templates: Array = by_tpl.values()
-	templates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["rarity"]) != int(b["rarity"]): return int(a["rarity"]) < int(b["rarity"])
-		if int(a["base_value"]) != int(b["base_value"]): return int(a["base_value"]) < int(b["base_value"])
-		return str(a["template"]) < str(b["template"])
+	templates.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a["rarity"]) != int(b["rarity"]):
+				return int(a["rarity"]) < int(b["rarity"])
+			if int(a["base_value"]) != int(b["base_value"]):
+				return int(a["base_value"]) < int(b["base_value"])
+			return str(a["template"]) < str(b["template"])
 	)
 
 	var max_r: int = 0
@@ -469,8 +805,10 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 	for k in range(1, m):
 		g_div = _gcd(g_div, int(cands[k]["base_value"]))
 	var req_s: int = (v_req + g_div - 1) / g_div
-	var vals := PackedInt32Array(); vals.resize(m)
-	var caps := PackedInt32Array(); caps.resize(m)
+	var vals := PackedInt32Array()
+	vals.resize(m)
+	var caps := PackedInt32Array()
+	caps.resize(m)
 	var max_v_s: int = 0
 	for k in m:
 		var vs: int = int(cands[k]["base_value"]) / g_div
@@ -479,9 +817,15 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 		caps[k] = mini(int(cands[k]["total_qty"]), (req_s + vs - 1) / vs)
 
 	var limit: int = req_s + max_v_s - 1
-	var reached := PackedByteArray(); reached.resize(limit + 1); reached.fill(0); reached[0] = 1
-	var parent_tpl := PackedInt32Array(); parent_tpl.resize(limit + 1); parent_tpl.fill(-1)
-	var count_k := PackedInt32Array(); count_k.resize(limit + 1)
+	var reached := PackedByteArray()
+	reached.resize(limit + 1)
+	reached.fill(0)
+	reached[0] = 1
+	var parent_tpl := PackedInt32Array()
+	parent_tpl.resize(limit + 1)
+	parent_tpl.fill(-1)
+	var count_k := PackedInt32Array()
+	count_k.resize(limit + 1)
 	var best_sum: int = limit + 1
 	for k in m:
 		var v: int = vals[k]
@@ -506,7 +850,9 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 		if best_sum == req_s:
 			break
 
-	var counts := PackedInt32Array(); counts.resize(m); counts.fill(0)
+	var counts := PackedInt32Array()
+	counts.resize(m)
+	counts.fill(0)
 	var cur: int = best_sum
 	while cur > 0:
 		var tk: int = parent_tpl[cur]
@@ -519,10 +865,11 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 		if need_u <= 0:
 			continue
 		var stacks: Array = cands[k]["stacks"]
-		stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var oa: String = str(a.get("origin_market", ""))
-			var ob: String = str(b.get("origin_market", ""))
-			return oa < ob if oa != ob else str(a.get("id", "")) < str(b.get("id", ""))
+		stacks.sort_custom(
+			func(a: Dictionary, b: Dictionary) -> bool:
+				var oa: String = str(a.get("origin_market", ""))
+				var ob: String = str(b.get("origin_market", ""))
+				return oa < ob if oa != ob else str(a.get("id", "")) < str(b.get("id", ""))
 		)
 		for st in stacks:
 			if need_u <= 0:
@@ -533,15 +880,27 @@ func pick_materials(c: Character, tier: int, v_req_override: int = -1, min_rarit
 				need_u -= take
 
 	var v_struct: int = best_sum * g_div
-	return {"ok": true, "units": units, "v_struct": v_struct, "v_req": v_req, "overshoot": v_struct - v_req, "max_rarity": max_r, "missing": ""}
+	return {
+		"ok": true,
+		"units": units,
+		"v_struct": v_struct,
+		"v_req": v_req,
+		"overshoot": v_struct - v_req,
+		"max_rarity": max_r,
+		"missing": ""
+	}
+
 
 # --- AC-3: Pure material & pre-flight gate validation ------------------------------------------
+
 
 ## Validates an explicit material submission [param submitted] ([code][{id, take}][/code] or
 ## [code][{id, qty}][/code]) against gates (4d) forbidden ore, (4f) stack quantity / duplicate-ID
 ## over-allocation, and (4c) structural rarity & value [code]V_struct >= v_req[/code].
 ## Pure (zero WorldDB writes, zero RNG draws).
-func validate_materials(c: Character, submitted: Array, v_req: int, min_r: int, allow_catalysts: bool = false) -> Dictionary:
+func validate_materials(
+	c: Character, submitted: Array, v_req: int, min_r: int, allow_catalysts: bool = false
+) -> Dictionary:
 	var taken_by_id: Dictionary = {}
 	var v_struct: int = 0
 	var v_cat: int = 0
@@ -566,7 +925,9 @@ func validate_materials(c: Character, submitted: Array, v_req: int, min_r: int, 
 		var stack_qty: int = int(it.get("qty", 1))
 		var accum: int = int(taken_by_id.get(iid, 0)) + take
 		if accum > stack_qty:
-			return _fail("qty_exceeds_stack", "requested %d of '%s' exceeds owned stack quantity %d" % [accum, iid, stack_qty])
+			return _fail(
+				"qty_exceeds_stack", "requested %d of '%s' exceeds owned stack quantity %d" % [accum, iid, stack_qty]
+			)
 		taken_by_id[iid] = accum
 		var mdef: Dictionary = _gd.material(tpl)
 		if mdef.is_empty():
@@ -575,22 +936,48 @@ func validate_materials(c: Character, submitted: Array, v_req: int, min_r: int, 
 		var unit_v: int = maxi(1, int(mdef.get("base_value", 1)))
 		if r < min_r:
 			if not allow_catalysts or r < 1:
-				return _fail("low_rarity_material", "materials for this tier require rarity >= %d (got rarity %d)" % [min_r, r])
+				return _fail(
+					"low_rarity_material", "materials for this tier require rarity >= %d (got rarity %d)" % [min_r, r]
+				)
 			v_cat += take * unit_v
 		else:
 			v_struct += take * unit_v
 			rarity_val_sum += float(take * unit_v) * float(r)
 		normalized.append({"id": iid, "take": take})
 	if v_struct < v_req:
-		return _fail("insufficient_materials", "needs %d more structural material value of rarity >= %d" % [v_req - v_struct, min_r], {"v_struct": v_struct, "v_cat": v_cat, "v_req": v_req})
-	return {"ok": true, "code": "", "reason": "", "units": normalized, "v_struct": v_struct, "v_cat": v_cat, "v_req": v_req, "avg_rarity": rarity_val_sum / float(maxi(1, v_struct)), "rho": float(v_struct) / float(maxi(1, v_req))}
+		return _fail(
+			"insufficient_materials",
+			"needs %d more structural material value of rarity >= %d" % [v_req - v_struct, min_r],
+			{"v_struct": v_struct, "v_cat": v_cat, "v_req": v_req}
+		)
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"units": normalized,
+		"v_struct": v_struct,
+		"v_cat": v_cat,
+		"v_req": v_req,
+		"avg_rarity": rarity_val_sum / float(maxi(1, v_struct)),
+		"rho": float(v_struct) / float(maxi(1, v_req))
+	}
+
 
 ## Computes F3 Khí vận crit probability [code]p_crit = clamp(eff(khi_van) * crit_per_khi_van, 0, crit_cap)[/code].
 ## Custom Forging only (disabled on Named Forging, Tier Raising, and Mode B).
 func crit_chance(c: Character, sheet: StatSheet = null, opts: Dictionary = {}) -> float:
 	var cfg: Dictionary = config()
-	var kv: float = float(opts["khi_van"]) if opts.has("khi_van") else (sheet.effective("khi_van", c) if (sheet != null and c != null) else (float(c.base_stat("khi_van")) if c != null else 0.0))
+	var kv: float = (
+		float(opts["khi_van"])
+		if opts.has("khi_van")
+		else (
+			sheet.effective("khi_van", c)
+			if (sheet != null and c != null)
+			else (float(c.base_stat("khi_van")) if c != null else 0.0)
+		)
+	)
 	return clampf(maxf(0.0, 0.0 if is_nan(kv) else kv) * float(cfg.crit_per_khi_van), 0.0, float(cfg.crit_cap))
+
 
 ## Rolls Custom Forging grade and Khí vận crit in strict ADR-0002 draw order:
 ## (1) [code]roll_grade = rng.randf()[/code] over normalized [code]0..cap[/code] CDF with optional
@@ -598,7 +985,9 @@ func crit_chance(c: Character, sheet: StatSheet = null, opts: Dictionary = {}) -
 ## (2) [code]roll_crit = rng.randf()[/code] (always drawn on Custom Forging success;
 ## [code]< p_crit[/code] steps [code]final_grade = min(max_grade, grade_pre_crit + 1)[/code]).
 ## Returns [code]{grade_pre_crit, grade, crit, roll_grade, roll_crit}[/code].
-func roll_custom_grade(rng: RandomNumberGenerator, cap: int, heat_s: float, p_crit: float, forge_scarred: bool = false) -> Dictionary:
+func roll_custom_grade(
+	rng: RandomNumberGenerator, cap: int, heat_s: float, p_crit: float, forge_scarred: bool = false
+) -> Dictionary:
 	var max_g: int = maxi(0, _gd.artifacts_file().get("grades", []).size() - 1)
 	var safe_cap: int = clampi(cap, 0, max_g)
 	var probs: PackedFloat64Array = grade_probs_pre_crit(safe_cap, heat_s, forge_scarred)
@@ -619,9 +1008,17 @@ func roll_custom_grade(rng: RandomNumberGenerator, cap: int, heat_s: float, p_cr
 		g_pre = mini(1, safe_cap)
 	var u_crit: float = rng.randf()
 	var is_crit: bool = p_crit > 0.0 and u_crit < p_crit
-	return {"grade_pre_crit": g_pre, "grade": mini(max_g, g_pre + 1) if is_crit else g_pre, "crit": is_crit, "roll_grade": u_grade, "roll_crit": u_crit}
+	return {
+		"grade_pre_crit": g_pre,
+		"grade": mini(max_g, g_pre + 1) if is_crit else g_pre,
+		"crit": is_crit,
+		"roll_grade": u_grade,
+		"roll_crit": u_crit
+	}
+
 
 # --- F4: Material resource kind, element resolution, variant convergence, & affix bias --------
+
 
 ## Resolves live [code]resource_kind[/code] for material [param template_id] from
 ## [code]map_resources.json:resource_kind[/code] (falling back to [code]items_materials.json[/code]
@@ -632,6 +1029,7 @@ func material_resource_kind(template_id: String) -> String:
 		if rk_map.has(template_id):
 			return str(rk_map[template_id])
 	return str(_gd.material(template_id).get("resource_kind", "ore"))
+
 
 ## Pure structural-material analyzer over entries with [code]rarity >= min_r[/code].
 ## Excludes low-rarity catalysts completely; zero WorldDB writes, zero RNG draws.
@@ -661,7 +1059,16 @@ func analyze_structural_materials(units: Array, min_r: int) -> Dictionary:
 		if el != "":
 			elem_values[el] = int(elem_values.get(el, 0)) + val
 		kind_values[rk] = int(kind_values.get(rk, 0)) + val
-		entries.append({"id": iid, "template": tpl, "element": el, "resource_kind": rk, "value": val, "origin_market": str(it.get("origin_market", ""))})
+		entries.append(
+			{
+				"id": iid,
+				"template": tpl,
+				"element": el,
+				"resource_kind": rk,
+				"value": val,
+				"origin_market": str(it.get("origin_market", ""))
+			}
+		)
 	var elem_shares: Dictionary = {}
 	var kind_shares: Dictionary = {}
 	if v_struct > 0:
@@ -670,7 +1077,15 @@ func analyze_structural_materials(units: Array, min_r: int) -> Dictionary:
 			elem_shares[str(el)] = float(elem_values[el]) / denom
 		for rk in kind_values:
 			kind_shares[str(rk)] = float(kind_values[rk]) / denom
-	return {"v_struct": v_struct, "elem_values": elem_values, "elem_shares": elem_shares, "kind_values": kind_values, "kind_shares": kind_shares, "entries": entries}
+	return {
+		"v_struct": v_struct,
+		"elem_values": elem_values,
+		"elem_shares": elem_shares,
+		"kind_values": kind_values,
+		"kind_shares": kind_shares,
+		"entries": entries
+	}
+
 
 ## True iff [param c] holds variant root [param variant_id] and submitted structural shares
 ## [param elem_shares] satisfy its Custom Forging convergence requirement (Rule 5).
@@ -678,11 +1093,20 @@ func can_converge_variant(c: Character, variant_id: String, elem_shares: Diction
 	if c == null or not FORGEABLE_VARIANTS.has(variant_id) or not c.linh_can.has(variant_id):
 		return false
 	match variant_id:
-		"loi": return float(elem_shares.get("hoa", 0.0)) >= 0.25 - 1e-9 and float(elem_shares.get("kim", 0.0)) >= 0.25 - 1e-9
-		"am": return float(elem_shares.get("tho", 0.0)) >= 0.25 - 1e-9 and float(elem_shares.get("thuy", 0.0)) >= 0.25 - 1e-9
-		"bang": return float(elem_shares.get("thuy", 0.0)) >= 0.50 - 1e-9
-		"quang": return float(elem_shares.get("hoa", 0.0)) >= 0.50 - 1e-9
-		"phong": return true
+		"loi":
+			return (
+				float(elem_shares.get("hoa", 0.0)) >= 0.25 - 1e-9 and float(elem_shares.get("kim", 0.0)) >= 0.25 - 1e-9
+			)
+		"am":
+			return (
+				float(elem_shares.get("tho", 0.0)) >= 0.25 - 1e-9 and float(elem_shares.get("thuy", 0.0)) >= 0.25 - 1e-9
+			)
+		"bang":
+			return float(elem_shares.get("thuy", 0.0)) >= 0.50 - 1e-9
+		"quang":
+			return float(elem_shares.get("hoa", 0.0)) >= 0.50 - 1e-9
+		"phong":
+			return true
 		"hon_don":
 			var count: int = 0
 			for e in ELEMENT_TIE_ORDER:
@@ -690,6 +1114,7 @@ func can_converge_variant(c: Character, variant_id: String, elem_shares: Diction
 					count += 1
 			return count >= 3
 	return false
+
 
 ## Returns all forgeable variant elements eligible for Custom Forging opt-in given [param c] and
 ## structural element shares [param elem_shares]. Pure, deterministic order.
@@ -700,11 +1125,14 @@ func eligible_variant_elements(c: Character, elem_shares: Dictionary) -> Array[S
 			out.append(vid)
 	return out
 
+
 ## Resolves Custom Forging element from structural element values/shares (Rule 5):
 ## largest base-element share wins; exact ties resolve via [code]opts.tie_break_elem[/code] or
 ## deterministic headless order [code]kim -> moc -> thuy -> hoa -> tho[/code]; elementless materials
 ## yield [code]""[/code]; optional [code]opts.variant_elem[/code] validates variant-root convergence.
-func resolve_custom_element(c: Character, elem_values: Dictionary, elem_shares: Dictionary, opts: Dictionary = {}) -> Dictionary:
+func resolve_custom_element(
+	c: Character, elem_values: Dictionary, elem_shares: Dictionary, opts: Dictionary = {}
+) -> Dictionary:
 	var max_val: int = 0
 	for e in ELEMENT_TIE_ORDER:
 		max_val = maxi(max_val, int(elem_values.get(e, 0)))
@@ -721,9 +1149,28 @@ func resolve_custom_element(c: Character, elem_values: Dictionary, elem_shares: 
 	var variant_opt: String = str(opts.get("variant_elem", ""))
 	if variant_opt != "":
 		if not can_converge_variant(c, variant_opt, elem_shares):
-			return _fail("invalid_variant_convergence", "cannot converge variant element '%s' with current root and structural materials" % variant_opt, {"element": base_elem, "tied_elements": tied, "eligible_variants": elig_variants})
-		return {"ok": true, "code": "", "reason": "", "element": variant_opt, "tied_elements": tied, "eligible_variants": elig_variants}
-	return {"ok": true, "code": "", "reason": "", "element": base_elem, "tied_elements": tied, "eligible_variants": elig_variants}
+			return _fail(
+				"invalid_variant_convergence",
+				"cannot converge variant element '%s' with current root and structural materials" % variant_opt,
+				{"element": base_elem, "tied_elements": tied, "eligible_variants": elig_variants}
+			)
+		return {
+			"ok": true,
+			"code": "",
+			"reason": "",
+			"element": variant_opt,
+			"tied_elements": tied,
+			"eligible_variants": elig_variants
+		}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"element": base_elem,
+		"tied_elements": tied,
+		"eligible_variants": elig_variants
+	}
+
 
 ## Returns constituent element IDs matching [code]nguyen_to[/code] in F4 for [param chosen_element].
 ## Innate Wind ([code]phong[/code]) matches only [code]element == "phong"[/code] materials (giving
@@ -735,6 +1182,7 @@ func nguyen_to_constituents(chosen_element: String) -> Array[String]:
 		return [chosen_element]
 	return catalyst_elements_for(chosen_element)
 
+
 ## Computes F4 material-driven effective affix weight map [code]{affix_id: w_eff}[/code] over
 ## qualifying structural materials ([code]rarity >= min_r[/code]):
 ## [code]w_eff(a) = a.weight * (1 + affix_bias_k * match_share(a))[/code], gated at
@@ -742,7 +1190,9 @@ func nguyen_to_constituents(chosen_element: String) -> Array[String]:
 ## counting each material entry at most once per affix. Ineligible affixes ([code]exclude_roles[/code],
 ## [code]element_bound[/code] when elementless, or [param excluded_affix_ids]) return [code]0.0[/code].
 ## Pure (zero WorldDB writes, zero RNG draws).
-func compute_affix_weights(base_id: String, chosen_element: String, units: Array, min_r: int, excluded_affix_ids: Array = []) -> Dictionary:
+func compute_affix_weights(
+	base_id: String, chosen_element: String, units: Array, min_r: int, excluded_affix_ids: Array = []
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var bias_k: float = float(cfg.affix_bias_k)
 	var share_min: float = float(cfg.affix_elem_share_min)
@@ -759,14 +1209,22 @@ func compute_affix_weights(base_id: String, chosen_element: String, units: Array
 			active_kinds[str(rk)] = true
 	var base_roles: Array = _gd.artifact_base(base_id).get("roles", [])
 	var nt_elems: Array[String] = nguyen_to_constituents(chosen_element)
-	var el_aff: Dictionary = cfg.get("f4_element_affixes", {}) as Dictionary if cfg.get("f4_element_affixes") is Dictionary else {}
-	var kind_aff: Dictionary = cfg.get("f4_kind_affixes", {}) as Dictionary if cfg.get("f4_kind_affixes") is Dictionary else {}
+	var el_aff: Dictionary = (
+		cfg.get("f4_element_affixes", {}) as Dictionary if cfg.get("f4_element_affixes") is Dictionary else {}
+	)
+	var kind_aff: Dictionary = (
+		cfg.get("f4_kind_affixes", {}) as Dictionary if cfg.get("f4_kind_affixes") is Dictionary else {}
+	)
 
 	var weights: Dictionary = {}
 	for raw_a in _gd.artifacts_file().get("affixes", []):
 		var a: Dictionary = raw_a
 		var aid: String = str(a.id)
-		if excluded_affix_ids.has(aid) or Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r)) or (bool(a.get("element_bound", false)) and chosen_element == ""):
+		if (
+			excluded_affix_ids.has(aid)
+			or Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r))
+			or (bool(a.get("element_bound", false)) and chosen_element == "")
+		):
 			weights[aid] = 0.0
 			continue
 		var match_val: int = 0
@@ -780,7 +1238,10 @@ func compute_affix_weights(base_id: String, chosen_element: String, units: Array
 					var el_s: String = str(en.element)
 					if el_s != "" and active_elems.has(el_s) and Array(el_aff.get(el_s, [])).has(aid):
 						matched = true
-					elif active_kinds.has(str(en.resource_kind)) and Array(kind_aff.get(str(en.resource_kind), [])).has(aid):
+					elif (
+						active_kinds.has(str(en.resource_kind))
+						and Array(kind_aff.get(str(en.resource_kind), [])).has(aid)
+					):
 						matched = true
 				if matched:
 					match_val += int(en.value)
@@ -788,14 +1249,18 @@ func compute_affix_weights(base_id: String, chosen_element: String, units: Array
 		weights[aid] = float(a.weight) * (1.0 + bias_k * match_share)
 	return weights
 
+
 # --- Formula I origin_market & decoupled element catalyst validation --------------------------
+
 
 ## Computes Trade Goods Formula I [code]origin_market[/code] strictly over submitted structural
 ## materials ([code]rarity >= min_r[/code], excluding catalysts [code]V_cat[/code]).
 ## Tie rule: shared non-empty origin among max-value structural stacks -> that origin;
 ## different origins or untagged -> crafter's current market; no local market -> lowest
 ## non-empty [code]origin_market[/code] lexicographically (or [code]""[/code] if all untagged).
-func origin_market_of_structural(c: Character, units: Array, min_r: int, current_market_override: String = "") -> String:
+func origin_market_of_structural(
+	c: Character, units: Array, min_r: int, current_market_override: String = ""
+) -> String:
 	var take_by_id: Dictionary = {}
 	for raw in units:
 		if raw is Dictionary:
@@ -837,6 +1302,7 @@ func origin_market_of_structural(c: Character, units: Array, min_r: int, current
 		return tied_origins[0]
 	return ""
 
+
 func _current_market_id(c: Character, override: String = "") -> String:
 	if override != "":
 		return override
@@ -847,6 +1313,7 @@ func _current_market_id(c: Character, override: String = "") -> String:
 		return ""
 	var reg: Dictionary = _db.get_record("regions", rid)
 	return WorldEconomy.market_of_region(_db, reg) if not reg.is_empty() else ""
+
 
 ## Returns the list of base element IDs satisfying an element catalyst check for [param element]
 ## on Named Forging and Tier Raising (empty array for elementless [code]""[/code] or [code]"phong"[/code]).
@@ -862,6 +1329,7 @@ func catalyst_elements_for(element: String) -> Array[String]:
 		if rs != "" and not out.has(rs):
 			out.append(rs)
 	return out
+
 
 ## Shared decoupled [code]rarity >= 1[/code] element-catalyst validator for Named Forging and
 ## Tier Raising (Rules 6-7, AC-AR-09). Pure (zero WorldDB writes, zero RNG draws).
@@ -884,14 +1352,21 @@ func validate_element_catalyst(target_element: String, units: Array) -> Dictiona
 		var el: String = str(mdef.get("element", ""))
 		if el != "" and (el == target_element or req_elems.has(el)):
 			return {"ok": true, "code": "", "reason": "", "matched_element": el}
-	return _fail("missing_element_catalyst", "requires at least one material (rarity >= 1) of element %s" % "/".join(req_elems), {"matched_element": ""})
+	return _fail(
+		"missing_element_catalyst",
+		"requires at least one material (rarity >= 1) of element %s" % "/".join(req_elems),
+		{"matched_element": ""}
+	)
+
 
 ## Shared operation-aware material & catalyst validator (reused by Custom Forging, Named Forging,
 ## Tier Raising, and Affix Tempering). Enforces [code]V_cat == 0[/code] on Custom Forging and
 ## Affix Tempering, and decoupled [code]rarity >= 1[/code] catalysts strictly on Named Forging and
 ## Tier Raising without padding [code]V_struct[/code], [code]rho[/code], [code]avg_rarity[/code],
 ## or Formula I [code]origin_market[/code]. Pure (zero WorldDB writes, zero RNG draws).
-func validate_operation_materials(c: Character, op: String, tier: int, submitted: Array, target_element: String = "", opts: Dictionary = {}) -> Dictionary:
+func validate_operation_materials(
+	c: Character, op: String, tier: int, submitted: Array, target_element: String = "", opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var t: int = clampi(tier, 0, cfg.min_rarity.size() - 1)
 	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(cfg.min_rarity[t])
@@ -903,12 +1378,19 @@ func validate_operation_materials(c: Character, op: String, tier: int, submitted
 	if allow_catalysts and target_element != "":
 		var cat_check: Dictionary = validate_element_catalyst(target_element, mat_check.units)
 		if not bool(cat_check.ok):
-			return _fail(str(cat_check.code), str(cat_check.reason), {"v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat), "v_req": v_req})
+			return _fail(
+				str(cat_check.code),
+				str(cat_check.reason),
+				{"v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat), "v_req": v_req}
+			)
 	var out: Dictionary = mat_check.duplicate()
 	out["origin_market"] = origin_market_of_structural(c, mat_check.units, min_r, str(opts.get("current_market", "")))
 	return out
 
-func _resolve_submitted_units(c: Character, tier: int, v_req: int, min_r: int, opts: Dictionary, target_elem: String = "") -> Dictionary:
+
+func _resolve_submitted_units(
+	c: Character, tier: int, v_req: int, min_r: int, opts: Dictionary, target_elem: String = ""
+) -> Dictionary:
 	var submitted_opt: Variant = opts.get("materials", null)
 	if submitted_opt == null:
 		var picked: Dictionary = pick_materials(c, tier, v_req, min_r)
@@ -924,6 +1406,7 @@ func _resolve_submitted_units(c: Character, tier: int, v_req: int, min_r: int, o
 		return _fail("invalid_material", "materials must be an Array")
 	return {"ok": true, "units": submitted_opt as Array, "auto": false}
 
+
 ## Pure pre-flight gate evaluator covering all decoupled gates (4a)-(4g) in precedence order.
 ## Never mutates WorldDB, character state, or RNG.
 ## Optional [param opts]: [code]{op, bound, grade, materials, event_waiting, pending_mercy, season_time_used, v_req, min_rarity, tie_break_elem, variant_elem, current_market, grade_cap_override, refine_grade_chance, forge_scarred, furnace_level_eff, khi_van}[/code].
@@ -937,7 +1420,13 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 	if not ef_fail.is_empty():
 		return ef_fail
 	if _gd.artifact_base(base_id).is_empty():
-		return _fail("unknown_base", "unknown pháp bảo design '%s' (%s)" % [base_id, ", ".join(_gd.artifacts_file().bases.map(func(b): return b.id))])
+		return _fail(
+			"unknown_base",
+			(
+				"unknown pháp bảo design '%s' (%s)"
+				% [base_id, ", ".join(_gd.artifacts_file().bases.map(func(b): return b.id))]
+			)
+		)
 	var max_tier: int = cfg.difficulty.size() - 1
 	if tier < 0 or tier > max_tier:
 		return _fail("invalid_tier", "tier must be 0..%d" % max_tier)
@@ -947,14 +1436,22 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 		var req_lv: int = required_min_level(tier, op, grade)
 		var min_allowed: int = maxi(0, req_lv - 1)
 		if c.skill_level(skill()) < min_allowed:
-			return _fail("skill_too_low", "%s needs Khí Đạo level %d (stretch min %d; you have %d)" % [_gd.artifact_tier(tier).name, req_lv, min_allowed, c.skill_level(skill())])
+			return _fail(
+				"skill_too_low",
+				(
+					"%s needs Khí Đạo level %d (stretch min %d; you have %d)"
+					% [_gd.artifact_tier(tier).name, req_lv, min_allowed, c.skill_level(skill())]
+				)
+			)
 
 	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(cfg.min_rarity[tier])
 	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else required_v_struct(tier, op, grade)
 	var sub: Dictionary = _resolve_submitted_units(c, tier, v_req, min_r, opts)
 	if not bool(sub.ok):
 		return sub
-	var mat_check: Dictionary = validate_materials(c, sub.units, v_req, min_r, false if bool(sub.auto) else _CATALYST_OPS.has(op))
+	var mat_check: Dictionary = validate_materials(
+		c, sub.units, v_req, min_r, false if bool(sub.auto) else _CATALYST_OPS.has(op)
+	)
 	if not bool(mat_check.ok):
 		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
 
@@ -973,37 +1470,70 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 		affix_weights = compute_affix_weights(base_id, resolved_elem, mat_check.units, min_r)
 
 	var fuel_opts: Dictionary = opts.duplicate()
-	fuel_opts["op"] = op; fuel_opts["bound"] = bound; fuel_opts["grade"] = grade
-	fuel_opts["rho"] = float(mat_check.rho); fuel_opts["avg_rarity"] = float(mat_check.avg_rarity)
+	fuel_opts["op"] = op
+	fuel_opts["bound"] = bound
+	fuel_opts["grade"] = grade
+	fuel_opts["rho"] = float(mat_check.rho)
+	fuel_opts["avg_rarity"] = float(mat_check.avg_rarity)
 	var fuel: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
 	var f_fail: Dictionary = _check_fuel(c, fuel)
 	if not f_fail.is_empty():
 		return f_fail
 
-	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
-	var rgc: float = float(opts["refine_grade_chance"]) if opts.has("refine_grade_chance") else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	)
+	var rgc: float = (
+		float(opts["refine_grade_chance"])
+		if opts.has("refine_grade_chance")
+		else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
+	)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
-	var cap: int = int(opts["grade_cap_override"]) if opts.has("grade_cap_override") else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
+	var cap: int = (
+		int(opts["grade_cap_override"])
+		if opts.has("grade_cap_override")
+		else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
+	)
 	var gp_k_chk: Dictionary = _gp_kiln_terms(c, not bound, opts)
-	var heat_s: float = grade_heat(tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv, float(gp_k_chk.grade_heat_bonus))
+	var heat_s: float = grade_heat(
+		tier, float(mat_check.rho), float(mat_check.avg_rarity), rgc, furn_lv, float(gp_k_chk.grade_heat_bonus)
+	)
 	return {
-		"ok": true, "code": "", "reason": "", "fuel": fuel, "gp_fee": int(gp_k_chk.fee) if bool(gp_k_chk.active) else 0,
-		"materials": mat_check.units, "v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat), "v_req": v_req,
-		"rho": float(mat_check.rho), "avg_rarity": float(mat_check.avg_rarity), "element": resolved_elem,
-		"tied_elements": tied_elems, "eligible_variants": elig_variants, "affix_weights": affix_weights,
-		"grade_cap": cap, "grade_heat": heat_s, "grade_probs": grade_probs_pre_crit(cap, heat_s, scarred),
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"fuel": fuel,
+		"gp_fee": int(gp_k_chk.fee) if bool(gp_k_chk.active) else 0,
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": v_req,
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
+		"element": resolved_elem,
+		"tied_elements": tied_elems,
+		"eligible_variants": elig_variants,
+		"affix_weights": affix_weights,
+		"grade_cap": cap,
+		"grade_heat": heat_s,
+		"grade_probs": grade_probs_pre_crit(cap, heat_s, scarred),
 		"crit_chance": crit_chance(c, sheet, opts) if op == OP_CUSTOM else 0.0,
 		"origin_market": origin_market_of_structural(c, mat_check.units, min_r, str(opts.get("current_market", ""))),
 	}
 
+
 func _pay_fuel(c: Character, amount: int) -> int:
 	return MoneyLedger.player_pay(_db, c, "", float(amount), "burn_craft") if (amount > 0 and c != null) else 0
+
 
 func _charge_dan_lo_fee(c: Character, opts: Dictionary = {}) -> int:
 	if _db == null or c == null or _db.count(GreatProjects.TABLE) == 0 or bool(opts.get("ignore_great_project", false)):
 		return 0
-	var res: Dictionary = GreatProjects.charge_per_use_perk_fee(_gd, _db, c, str(opts.get("place_id", c.location_id)), "dan_lo", true)
+	var res: Dictionary = GreatProjects.charge_per_use_perk_fee(
+		_gd, _db, c, str(opts.get("place_id", c.location_id)), "dan_lo", true
+	)
 	return int(res.get("paid", 0)) if bool(res.get("ok", false)) else 0
+
 
 ## Resolves the [MoneyLedger] payee and cause for the 0.5x Master Refiner Commission artisan fee (Rule 7b, Rule 11):
 ## - Off-continent ([code]db.count(WorldEconomy.TABLE) == 0[/code]): [code]{payee: "", cause: "burn_craft"}[/code]
@@ -1019,11 +1549,20 @@ func commission_fee_payee(c: Character, place_id: String = "") -> Dictionary:
 	if holder_id != "":
 		var sect: Dictionary = _db.get_record("sects", holder_id)
 		if not sect.is_empty() and str(sect.get("status", "active")) == "active":
-			return {"payee": "sect:%s" % holder_id, "cause": "refining_commission", "label": str(sect.get("name", holder_id))}
+			return {
+				"payee": "sect:%s" % holder_id,
+				"cause": "refining_commission",
+				"label": str(sect.get("name", holder_id))
+			}
 	var msect: String = MoneyLedger.market_sect_of(_db, pid)
 	if msect != "":
-		return {"payee": "pool:%s" % msect, "cause": "refining_commission", "label": str(_db.get_record("sects", msect).get("name", msect))}
+		return {
+			"payee": "pool:%s" % msect,
+			"cause": "refining_commission",
+			"label": str(_db.get_record("sects", msect).get("name", msect))
+		}
 	return {"payee": "", "cause": "burn_craft", "label": "burn_craft"}
+
 
 func _consume_materials(units: Array) -> void:
 	for u in units:
@@ -1034,13 +1573,16 @@ func _consume_materials(units: Array) -> void:
 		if int(it.qty) <= 0:
 			_db.remove("items", str(it.id))
 
+
 ## Executes one Custom Artifact Forging attempt after validating all pre-flight gates via [method check].
 ## Enforces exact ADR-0002 draw order: [code]roll_success[/code] -> [code]roll_grade[/code] ->
 ## [code]roll_crit[/code] -> sorted F4-weighted [code]roll_affix_id[/code]/[code]roll_affix_val[/code].
 ## Fuel and materials are consumed whether the attempt succeeds or fails; refused attempts mutate nothing
 ## and draw zero values from [param rng].
 ## Returns [code]{ok, success, message, item_id, chance, roll, levels, fuel, grade, grade_pre_crit, crit, element, origin_market}[/code].
-func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id: String, tier: int, opts: Dictionary = {}) -> Dictionary:
+func refine(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id: String, tier: int, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ck: Dictionary = check(c, base_id, tier, sheet, opts)
 	if not bool(ck.ok):
@@ -1052,17 +1594,45 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 	_consume_materials(ck.materials)
 	var op: String = str(opts.get("op", OP_CUSTOM))
 	var sc_opts: Dictionary = opts.duplicate()
-	sc_opts["op"] = op; sc_opts["rho"] = float(ck.rho)
+	sc_opts["op"] = op
+	sc_opts["rho"] = float(ck.rho)
 	var chance: float = success_chance(c, sheet, tier, sc_opts).total
 	var roll: float = rng.randf() * 100.0
-	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "item_id": "", "levels": 0, "fuel": fuel, "gp_fee": gp_fee_paid, "grade": -1, "grade_pre_crit": -1, "crit": false, "element": str(ck.element), "origin_market": origin_mkt}
+	var out := {
+		"ok": true,
+		"success": roll < chance,
+		"chance": chance,
+		"roll": roll,
+		"item_id": "",
+		"levels": 0,
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"grade": -1,
+		"grade_pre_crit": -1,
+		"crit": false,
+		"element": str(ck.element),
+		"origin_market": origin_mkt
+	}
 	var msg: String
 	if out.success:
 		var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
-		var g_res: Dictionary = roll_custom_grade(rng, int(ck.grade_cap), float(ck.grade_heat), float(ck.crit_chance), scarred)
-		out["grade_pre_crit"] = int(g_res.grade_pre_crit); out["grade"] = int(g_res.grade); out["crit"] = bool(g_res.crit)
-		var art: Dictionary = _items.artifact(rng, tier, int(g_res.grade), str(ck.element) if str(ck.element) != "" else "none", base_id, str(opts.get("flavor_name", "")), ck.affix_weights)
-		art["owner_id"] = c.id; art["maker_id"] = c.id
+		var g_res: Dictionary = roll_custom_grade(
+			rng, int(ck.grade_cap), float(ck.grade_heat), float(ck.crit_chance), scarred
+		)
+		out["grade_pre_crit"] = int(g_res.grade_pre_crit)
+		out["grade"] = int(g_res.grade)
+		out["crit"] = bool(g_res.crit)
+		var art: Dictionary = _items.artifact(
+			rng,
+			tier,
+			int(g_res.grade),
+			str(ck.element) if str(ck.element) != "" else "none",
+			base_id,
+			str(opts.get("flavor_name", "")),
+			ck.affix_weights
+		)
+		art["owner_id"] = c.id
+		art["maker_id"] = c.id
 		if bool(opts.get("bound", false)):
 			art["bound"] = true
 		if origin_mkt != "":
@@ -1071,17 +1641,25 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 		msg = "Success (%.0f%% vs roll %.0f): %s [%s]." % [chance, roll, _items.describe(art), out.item_id]
 	else:
 		msg = "Failed (%.0f%% vs roll %.0f): the materials crack in the furnace." % [chance, roll]
-	var fin: Dictionary = _finish_xp(c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(op, 1.0)), out.success)
-	out.levels = int(fin.levels); out.message = str(fin.message)
+	var fin: Dictionary = _finish_xp(
+		c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(op, 1.0)), out.success
+	)
+	out.levels = int(fin.levels)
+	out.message = str(fin.message)
 	return out
 
+
 ## Alias for [method refine] forcing [constant OP_CUSTOM].
-func custom_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id: String, tier: int, opts: Dictionary = {}) -> Dictionary:
+func custom_forge(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id: String, tier: int, opts: Dictionary = {}
+) -> Dictionary:
 	var c_opts: Dictionary = opts.duplicate()
 	c_opts["op"] = OP_CUSTOM
 	return refine(c, sheet, rng, base_id, tier, c_opts)
 
+
 # --- Rule 6: 0-season learn_blueprint & Bind-on-Forge Named-Item Forging ----------------------
+
 
 ## 0-season free action to learn an owned [code]artifact_blueprint[/code] item (Rule 2, Rule 6, AC-AR-08).
 ## Consumes 0 seasons and 0 RNG draws; blocked by [code]event_waiting[/code]/[code]pending_mercy[/code],
@@ -1096,16 +1674,32 @@ func learn_blueprint(c: Character, item_id: String, opts: Dictionary = {}) -> Di
 		return _fail("invalid_blueprint", "invalid blueprint item", {"message": "Invalid blueprint item."})
 	var item: Dictionary = _db.get_record("items", item_id)
 	if item.is_empty() or str(item.get("owner_id", "")) != c.id or str(item.get("kind", "")) != "artifact_blueprint":
-		return _fail("invalid_blueprint", "item '%s' is not an owned artifact blueprint" % item_id, {"message": "Item is not an owned artifact blueprint."})
+		return _fail(
+			"invalid_blueprint",
+			"item '%s' is not an owned artifact blueprint" % item_id,
+			{"message": "Item is not an owned artifact blueprint."}
+		)
 	var tpl_id: String = str(item.get("template", ""))
 	var tmpl: Dictionary = _gd.named_item(tpl_id)
 	if tmpl.is_empty():
 		item["value"] = 1
-		return _fail("removed_template", "blueprint references a removed or unknown template '%s'" % tpl_id, {"value": 1, "message": "This blueprint's design no longer exists (degraded to value 1)."})
+		return _fail(
+			"removed_template",
+			"blueprint references a removed or unknown template '%s'" % tpl_id,
+			{"value": 1, "message": "This blueprint's design no longer exists (degraded to value 1)."}
+		)
 	if not _items.is_craftable_named(tpl_id):
-		return _fail("not_craftable", "unique or non-craftable artifact cannot be learned as a blueprint", {"message": "Unique or non-craftable artifact cannot be learned as a blueprint."})
+		return _fail(
+			"not_craftable",
+			"unique or non-craftable artifact cannot be learned as a blueprint",
+			{"message": "Unique or non-craftable artifact cannot be learned as a blueprint."}
+		)
 	if c.has_blueprint(tpl_id):
-		return _fail("already_known", "already known", {"message": "Blueprint '%s' is already known." % str(tmpl.get("name", tpl_id))})
+		return _fail(
+			"already_known",
+			"already known",
+			{"message": "Blueprint '%s' is already known." % str(tmpl.get("name", tpl_id))}
+		)
 	c.learn_blueprint_id(tpl_id)
 	var qty: int = int(item.get("qty", 1))
 	if qty > 1:
@@ -1120,14 +1714,24 @@ func learn_blueprint(c: Character, item_id: String, opts: Dictionary = {}) -> Di
 		(codex_opt as Codex).record(Codex.BOOK_RECIPES, tpl_id, CodexStore.LEVEL_KNOWN, c, cheated, year)
 	elif store_opt is CodexStore and Codex.can_write(c, cheated):
 		(store_opt as CodexStore).record_blueprint(tpl_id, {"year": year, "life": c.name})
-	return {"ok": true, "code": "", "reason": "", "template": tpl_id, "seasons": 0, "message": "Learned blueprint: %s." % str(tmpl.get("name", tpl_id))}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"template": tpl_id,
+		"seasons": 0,
+		"message": "Learned blueprint: %s." % str(tmpl.get("name", tpl_id))
+	}
+
 
 ## Pure pre-flight gate evaluator for Repeatable Named-Item Forging (Rule 6, AC-AR-08, AC-AR-09).
 ## Enforces [code]is_craftable_named[/code], [member Character.known_blueprints],
 ## [code]blueprint_min_tier[grade][/code], [code]tier <= c.realm_index[/code], stretch Khí Đạo level,
 ## structural [code]V_struct >= V_req[/code], decoupled [code]rarity >= 1[/code] element catalyst,
 ## and [code]fuel_named[/code] affordability. Never mutates WorldDB, character state, or RNG.
-func check_named(c: Character, named_id: String, tier: int, sheet: StatSheet = null, opts: Dictionary = {}) -> Dictionary:
+func check_named(
+	c: Character, named_id: String, tier: int, sheet: StatSheet = null, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ef_fail: Dictionary = _check_event_focus(c, opts)
 	if not ef_fail.is_empty():
@@ -1155,26 +1759,44 @@ func check_named(c: Character, named_id: String, tier: int, sheet: StatSheet = n
 	var req_lv: int = required_min_level(tier, OP_NAMED, grade)
 	var min_allowed: int = maxi(0, req_lv - 1)
 	if c.skill_level(skill()) < min_allowed:
-		return _fail("skill_too_low", "needs Khí Đạo level %d (stretch min %d; you have %d)" % [req_lv, min_allowed, c.skill_level(skill())])
+		return _fail(
+			"skill_too_low",
+			"needs Khí Đạo level %d (stretch min %d; you have %d)" % [req_lv, min_allowed, c.skill_level(skill())]
+		)
 
 	var target_elem: String = str(tmpl.get("element", ""))
-	var mat_opts: Dictionary = opts.duplicate(); mat_opts["grade"] = grade
+	var mat_opts: Dictionary = opts.duplicate()
+	mat_opts["grade"] = grade
 	var mat_check: Dictionary = _resolve_catalyst_op_materials(c, OP_NAMED, tier, target_elem, mat_opts)
 	if not bool(mat_check.ok):
 		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
 
 	var fuel_opts: Dictionary = opts.duplicate()
-	fuel_opts["op"] = OP_NAMED; fuel_opts["bound"] = true; fuel_opts["grade"] = grade
+	fuel_opts["op"] = OP_NAMED
+	fuel_opts["bound"] = true
+	fuel_opts["grade"] = grade
 	var fuel: int = fuel_cost(base_id, tier, c, sheet, fuel_opts)
 	var f_fail: Dictionary = _check_fuel(c, fuel)
 	if not f_fail.is_empty():
 		return f_fail
 	return {
-		"ok": true, "code": "", "reason": "", "named_id": named_id, "base_id": base_id, "grade": grade,
-		"element": target_elem, "fuel": fuel, "materials": mat_check.units, "v_struct": int(mat_check.v_struct),
-		"v_cat": int(mat_check.v_cat), "v_req": int(mat_check.v_req), "rho": float(mat_check.rho),
-		"avg_rarity": float(mat_check.avg_rarity), "origin_market": str(mat_check.origin_market),
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"named_id": named_id,
+		"base_id": base_id,
+		"grade": grade,
+		"element": target_elem,
+		"fuel": fuel,
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": int(mat_check.v_req),
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
+		"origin_market": str(mat_check.origin_market),
 	}
+
 
 func _pick_catalyst_stack(c: Character, target_element: String, already_taken: Array) -> String:
 	var req_elems: Array[String] = catalyst_elements_for(target_element)
@@ -1197,22 +1819,30 @@ func _pick_catalyst_stack(c: Character, target_element: String, already_taken: A
 			continue
 		var el: String = str(mdef.get("element", ""))
 		if el != "" and (el == target_element or req_elems.has(el)):
-			cands.append({"id": str(it.id), "rarity": int(mdef.rarity), "val": int(mdef.get("base_value", 1)), "tpl": tpl})
+			cands.append(
+				{"id": str(it.id), "rarity": int(mdef.rarity), "val": int(mdef.get("base_value", 1)), "tpl": tpl}
+			)
 	if cands.is_empty():
 		return ""
-	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.rarity) != int(b.rarity): return int(a.rarity) < int(b.rarity)
-		if int(a.val) != int(b.val): return int(a.val) < int(b.val)
-		return str(a.tpl) < str(b.tpl) if str(a.tpl) != str(b.tpl) else str(a.id) < str(b.id)
+	cands.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) < int(b.rarity)
+			if int(a.val) != int(b.val):
+				return int(a.val) < int(b.val)
+			return str(a.tpl) < str(b.tpl) if str(a.tpl) != str(b.tpl) else str(a.id) < str(b.id)
 	)
 	return str(cands[0].id)
+
 
 ## Executes one Repeatable Named-Item Forging attempt (Rule 6, AC-AR-08, AC-AR-09).
 ## Consumes strictly 1 RNG draw ([code]roll_success[/code]; Khí vận crit is disabled).
 ## On success, spawns [method ItemFactory.named_artifact] with permanent [code]bound: true[/code],
 ## [code]maker_id = c.id[/code], and Formula I [code]origin_market[/code] over [code]V_struct[/code] only.
 ## Refused attempts mutate nothing and draw zero values from [param rng].
-func named_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, named_id: String, tier: int, opts: Dictionary = {}) -> Dictionary:
+func named_forge(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, named_id: String, tier: int, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ck: Dictionary = check_named(c, named_id, tier, sheet, opts)
 	if not bool(ck.ok):
@@ -1223,25 +1853,47 @@ func named_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, nam
 	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 	var sc_opts: Dictionary = opts.duplicate()
-	sc_opts["op"] = OP_NAMED; sc_opts["grade"] = int(ck.grade); sc_opts["rho"] = float(ck.rho)
+	sc_opts["op"] = OP_NAMED
+	sc_opts["grade"] = int(ck.grade)
+	sc_opts["rho"] = float(ck.rho)
 	var chance: float = success_chance(c, sheet, tier, sc_opts).total
 	var roll: float = rng.randf() * 100.0
-	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "item_id": "", "levels": 0, "fuel": fuel, "gp_fee": gp_fee_paid, "v_struct": int(ck.v_struct), "v_cat": int(ck.v_cat), "rho": float(ck.rho), "origin_market": origin_mkt}
+	var out := {
+		"ok": true,
+		"success": roll < chance,
+		"chance": chance,
+		"roll": roll,
+		"item_id": "",
+		"levels": 0,
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"v_struct": int(ck.v_struct),
+		"v_cat": int(ck.v_cat),
+		"rho": float(ck.rho),
+		"origin_market": origin_mkt
+	}
 	var msg: String
 	if out.success:
 		var art: Dictionary = _items.named_artifact(named_id, tier, _db)
-		art["owner_id"] = c.id; art["maker_id"] = c.id; art["bound"] = true
+		art["owner_id"] = c.id
+		art["maker_id"] = c.id
+		art["bound"] = true
 		if origin_mkt != "":
 			art["origin_market"] = origin_mkt
 		out.item_id = _db.add("items", art)
 		msg = "Success (%.0f%% vs roll %.0f): %s [%s]." % [chance, roll, _items.describe(art), out.item_id]
 	else:
 		msg = "Failed (%.0f%% vs roll %.0f): the named billet cracks in the furnace." % [chance, roll]
-	var fin: Dictionary = _finish_xp(c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_NAMED, 1.5)), out.success)
-	out.levels = int(fin.levels); out.message = str(fin.message)
+	var fin: Dictionary = _finish_xp(
+		c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_NAMED, 1.5)), out.success
+	)
+	out.levels = int(fin.levels)
+	out.message = str(fin.message)
 	return out
 
+
 # --- Rule 7a: Personal Tier Raising (Thăng Giai) -----------------------------------------------
+
 
 func _validate_tier_raise_target(c: Character, item_id: String) -> Dictionary:
 	if c == null or item_id == "":
@@ -1261,11 +1913,28 @@ func _validate_tier_raise_target(c: Character, item_id: String) -> Dictionary:
 		return _fail("max_tier", "artifact is already at maximum tier")
 	var target_tier: int = from_tier + 1
 	if target_tier > c.realm_index:
-		return _fail("realm_too_low", "raising to %s requires a %s cultivator" % [_gd.artifact_tier(target_tier).name, _gd.realm(target_tier).name])
+		return _fail(
+			"realm_too_low",
+			(
+				"raising to %s requires a %s cultivator"
+				% [_gd.artifact_tier(target_tier).name, _gd.realm(target_tier).name]
+			)
+		)
 	var raw_elem: Variant = item.get("element", null)
-	return {"ok": true, "item": item, "base_id": base_id, "from_tier": from_tier, "target_tier": target_tier, "grade": int(item.get("grade", 0)), "element": str(raw_elem) if raw_elem != null else ""}
+	return {
+		"ok": true,
+		"item": item,
+		"base_id": base_id,
+		"from_tier": from_tier,
+		"target_tier": target_tier,
+		"grade": int(item.get("grade", 0)),
+		"element": str(raw_elem) if raw_elem != null else ""
+	}
 
-func _resolve_catalyst_op_materials(c: Character, op: String, tier: int, target_elem: String, opts: Dictionary) -> Dictionary:
+
+func _resolve_catalyst_op_materials(
+	c: Character, op: String, tier: int, target_elem: String, opts: Dictionary
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(cfg.min_rarity[tier])
 	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else required_v_struct(tier, op, int(opts.get("grade", 0)))
@@ -1273,8 +1942,10 @@ func _resolve_catalyst_op_materials(c: Character, op: String, tier: int, target_
 	if not bool(sub.ok):
 		return sub
 	var val_opts: Dictionary = opts.duplicate()
-	val_opts["min_rarity"] = min_r; val_opts["v_req"] = v_req
+	val_opts["min_rarity"] = min_r
+	val_opts["v_req"] = v_req
 	return validate_operation_materials(c, op, tier, sub.units, target_elem, val_opts)
+
 
 ## Pure pre-flight gate evaluator for Personal Tier Raising (Rule 7a, Formula F5, AC-AR-10).
 ## Validates focus/event gates, artifact eligibility (refusing 0/0 jewellery, Tier 4, null/unknown base),
@@ -1295,33 +1966,68 @@ func check_tier_raise(c: Character, item_id: String, sheet: StatSheet = null, op
 	var req_lv: int = required_min_level(target_tier, OP_TIER_RAISE)
 	var min_allowed: int = maxi(0, req_lv - 1)
 	if c.skill_level(skill()) < min_allowed:
-		return _fail("skill_too_low", "raising to %s needs Khí Đạo level %d (stretch min %d; you have %d)" % [_gd.artifact_tier(target_tier).name, req_lv, min_allowed, c.skill_level(skill())])
+		return _fail(
+			"skill_too_low",
+			(
+				"raising to %s needs Khí Đạo level %d (stretch min %d; you have %d)"
+				% [_gd.artifact_tier(target_tier).name, req_lv, min_allowed, c.skill_level(skill())]
+			)
+		)
 	var mat_check: Dictionary = _resolve_catalyst_op_materials(c, OP_TIER_RAISE, target_tier, target_elem, opts)
 	if not bool(mat_check.ok):
 		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
-	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	)
 	var fuel_base: int = tier_raise_fuel_base(base_id, from_tier, grade)
-	var fuel: int = tier_raise_fuel_from_inputs(base_id, from_tier, grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), float(_gp_kiln_terms(c, false, opts).fuel_mult_gp))
+	var fuel: int = tier_raise_fuel_from_inputs(
+		base_id,
+		from_tier,
+		grade,
+		c.linh_can.purity("hoa"),
+		furn_lv,
+		float(mat_check.rho),
+		float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
+	)
 	var f_fail: Dictionary = _check_fuel(c, fuel)
 	if not f_fail.is_empty():
 		return f_fail
 	var sc_opts: Dictionary = opts.duplicate()
-	sc_opts["op"] = OP_TIER_RAISE; sc_opts["rho"] = float(mat_check.rho); sc_opts["furnace_level_eff"] = furn_lv
+	sc_opts["op"] = OP_TIER_RAISE
+	sc_opts["rho"] = float(mat_check.rho)
+	sc_opts["furnace_level_eff"] = furn_lv
 	var chance_bd: Breakdown = success_chance(c, sheet, target_tier, sc_opts)
 	return {
-		"ok": true, "code": "", "reason": "", "item_id": item_id, "base_id": base_id, "from_tier": from_tier,
-		"to_tier": target_tier, "grade": grade, "element": target_elem, "fuel": fuel, "fuel_base": fuel_base,
-		"chance": chance_bd.total, "chance_breakdown": chance_bd, "materials": mat_check.units,
-		"v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat), "v_req": int(mat_check.v_req),
-		"rho": float(mat_check.rho), "avg_rarity": float(mat_check.avg_rarity),
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"base_id": base_id,
+		"from_tier": from_tier,
+		"to_tier": target_tier,
+		"grade": grade,
+		"element": target_elem,
+		"fuel": fuel,
+		"fuel_base": fuel_base,
+		"chance": chance_bd.total,
+		"chance_breakdown": chance_bd,
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": int(mat_check.v_req),
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
 	}
+
 
 ## Executes one Personal Tier Raising attempt (Rule 7a, Formula F5, AC-AR-10).
 ## Consumes strictly 1 RNG draw ([code]roll_success[/code]). On success, increments [code]tier[/code],
 ## sets permanent [code]bound: true[/code], recomputes [code]attack[/code]/[code]defense[/code]/[code]value[/code],
 ## and preserves [code]origin_market[/code], [code]maker_id[/code], [code]unique[/code], modifiers/Effects/arts/set,
 ## equip slot, and [code]natal_seasons[/code]. Safe failure consumes only materials/fuel and keeps the item intact.
-func tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func tier_raise(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ck: Dictionary = check_tier_raise(c, item_id, sheet, opts)
 	if not bool(ck.ok):
@@ -1338,20 +2044,47 @@ func tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item
 	var item: Dictionary = _db.get_record("items", item_id)
 	var msg: String
 	if succeeded:
-		item["tier"] = target_tier; item["bound"] = true
+		item["tier"] = target_tier
+		item["bound"] = true
 		_items.recompute_artifact_stats(item)
-		msg = "Success (%.0f%% vs roll %.0f): %s raised to %s." % [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
+		msg = (
+			"Success (%.0f%% vs roll %.0f): %s raised to %s."
+			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
+		)
 	else:
 		msg = "Failed (%.0f%% vs roll %.0f): materials cracked; original treasure unharmed." % [chance, roll]
-	var fin: Dictionary = _finish_xp(c, cfg, fuel, msg, float(cfg.xp_base[target_tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TIER_RAISE, 1.0)), succeeded)
+	var fin: Dictionary = _finish_xp(
+		c,
+		cfg,
+		fuel,
+		msg,
+		float(cfg.xp_base[target_tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TIER_RAISE, 1.0)),
+		succeeded
+	)
 	return {
-		"ok": true, "success": succeeded, "message": str(fin.message), "item_id": item_id, "from_tier": from_tier,
-		"to_tier": target_tier, "tier": int(item.get("tier", from_tier)), "bound": bool(item.get("bound", false)),
-		"chance": chance, "roll": roll, "levels": int(fin.levels), "xp_gained": float(fin.xp), "fuel": fuel,
-		"gp_fee": gp_fee_paid, "fuel_base": int(ck.fuel_base), "v_struct": int(ck.v_struct), "v_cat": int(ck.v_cat), "rho": float(ck.rho),
+		"ok": true,
+		"success": succeeded,
+		"message": str(fin.message),
+		"item_id": item_id,
+		"from_tier": from_tier,
+		"to_tier": target_tier,
+		"tier": int(item.get("tier", from_tier)),
+		"bound": bool(item.get("bound", false)),
+		"chance": chance,
+		"roll": roll,
+		"levels": int(fin.levels),
+		"xp_gained": float(fin.xp),
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"fuel_base": int(ck.fuel_base),
+		"v_struct": int(ck.v_struct),
+		"v_cat": int(ck.v_cat),
+		"rho": float(ck.rho),
 	}
 
+
 # --- Rule 7b & W4: Option A Master Refiner Commission & Seat Gates -----------------------------
+
 
 ## Pure read of active [code]artifact_forge[/code] level at [param place_id] from WorldDB province
 ## records ([code]ADR-0008[/code], [method ProvinceBuildings.effective]), with fallback to sect HQ
@@ -1385,12 +2118,20 @@ func seat_artifact_forge_level(place_id: String) -> int:
 		raw_holder = str(place.get("sect_id", ""))
 	if raw_holder != "":
 		var s: Dictionary = _db.get_record("sects", raw_holder)
-		if not s.is_empty() and str(s.get("hq_place_id", "")) == place_id and int(s.get("halls", {}).get(ARTIFACT_FORGE_KIND, 0)) > 0:
+		if (
+			not s.is_empty()
+			and str(s.get("hq_place_id", "")) == place_id
+			and int(s.get("halls", {}).get(ARTIFACT_FORGE_KIND, 0)) > 0
+		):
 			return int(s.halls[ARTIFACT_FORGE_KIND])
 	for s_any in _db.all("sects"):
-		if str(s_any.get("hq_place_id", "")) == place_id and int(s_any.get("halls", {}).get(ARTIFACT_FORGE_KIND, 0)) > 0:
+		if (
+			str(s_any.get("hq_place_id", "")) == place_id
+			and int(s_any.get("halls", {}).get(ARTIFACT_FORGE_KIND, 0)) > 0
+		):
 			return int(s_any.halls[ARTIFACT_FORGE_KIND])
 	return int(place.get("halls", {}).get(ARTIFACT_FORGE_KIND, 0))
+
 
 static func _max_living_realm(living: Array, field: String, expected: String, exclude_player_id: String) -> int:
 	var best: int = -1
@@ -1402,6 +2143,7 @@ static func _max_living_realm(living: Array, field: String, expected: String, ex
 			continue
 		best = maxi(best, maxi(0, int(p.get("realm_index", 0))))
 	return best
+
 
 ## Computes deterministic [code]seat_holder_realm_index[/code] for Master Refiner Commissions (Rule 7b):
 ## (1) if held by an active sect ([code]place.holder[/code] / [code]place.sect_id[/code]), max [code]realm_index[/code]
@@ -1426,6 +2168,7 @@ func seat_holder_realm_index(place_id: String, exclude_player_id: String = "") -
 			if r_sect >= 0:
 				return r_sect
 	return maxi(0, _max_living_realm(living, "location_id", place_id, exclude_player_id))
+
 
 ## Evaluates Option A Master Refiner Commission seat availability and W4 refusal gates at [param place_id]
 ## (defaults to [member Character.location_id]). Authoritative pure evaluator shared by
@@ -1460,21 +2203,68 @@ func seat_commission_status(c: Character, place_id: String = "") -> Dictionary:
 				controlling_sect_id = str(reg.get("holder", ""))
 	var controlling_sect: Dictionary = _db.get_record("sects", controlling_sect_id) if controlling_sect_id != "" else {}
 	var is_member: bool = controlling_sect_id != "" and c != null and c.sect_id == controlling_sect_id
-	var standing_val: float = SectMembers.new(_gd, _db).standing(controlling_sect_id, c.id) if (controlling_sect_id != "" and c != null) else 0.0
+	var standing_val: float = (
+		SectMembers.new(_gd, _db).standing(controlling_sect_id, c.id)
+		if (controlling_sect_id != "" and c != null)
+		else 0.0
+	)
 	var hostile_thresh: float = float(_gd.file("sects_members").get("hostile_threshold", -30.0))
 
-	var is_closed: bool = (not place.is_empty() and (bool(place.get("closed", false)) or str(place.get("market_state", "")).to_lower() == "closed" or str(place.get("status", "")).to_lower() == "closed")) \
-		or (not controlling_sect.is_empty() and (str(controlling_sect.get("status", "active")) != "active" or str(controlling_sect.get("state", "")) == "Fallen" or bool(controlling_sect.get("closed", false)))) \
-		or (not market_rec.is_empty() and (bool(market_rec.get("closed", false)) or str(market_rec.get("status", "")).to_lower() == "closed"))
-	var is_embargoed: bool = (not place.is_empty() and (bool(place.get("embargoed", false)) or str(place.get("market_state", "")).to_lower() == "embargoed")) \
+	var is_closed: bool = (
+		(
+			not place.is_empty()
+			and (
+				bool(place.get("closed", false))
+				or str(place.get("market_state", "")).to_lower() == "closed"
+				or str(place.get("status", "")).to_lower() == "closed"
+			)
+		)
+		or (
+			not controlling_sect.is_empty()
+			and (
+				str(controlling_sect.get("status", "active")) != "active"
+				or str(controlling_sect.get("state", "")) == "Fallen"
+				or bool(controlling_sect.get("closed", false))
+			)
+		)
+		or (
+			not market_rec.is_empty()
+			and (bool(market_rec.get("closed", false)) or str(market_rec.get("status", "")).to_lower() == "closed")
+		)
+	)
+	var is_embargoed: bool = (
+		(
+			not place.is_empty()
+			and (bool(place.get("embargoed", false)) or str(place.get("market_state", "")).to_lower() == "embargoed")
+		)
 		or (not controlling_sect.is_empty() and int(controlling_sect.get("dials", {}).get("openness", 2)) <= 0)
-	var refusal_reason: String = "no_artifact_forge" if (place.is_empty() or forge_lv < 1) else ("seat_closed" if is_closed else ("sect_hostile" if (controlling_sect_id != "" and standing_val <= hostile_thresh) else ("seat_embargoed" if (is_embargoed and not is_member) else "")))
+	)
+	var refusal_reason: String = (
+		"no_artifact_forge"
+		if (place.is_empty() or forge_lv < 1)
+		else (
+			"seat_closed"
+			if is_closed
+			else (
+				"sect_hostile"
+				if (controlling_sect_id != "" and standing_val <= hostile_thresh)
+				else ("seat_embargoed" if (is_embargoed and not is_member) else "")
+			)
+		)
+	)
 	return {
-		"allowed": refusal_reason == "", "refusal_reason": refusal_reason, "forge_level": forge_lv,
-		"seat_max_tier": seat_max_t, "seat_holder_realm_index": holder_r,
+		"allowed": refusal_reason == "",
+		"refusal_reason": refusal_reason,
+		"forge_level": forge_lv,
+		"seat_max_tier": seat_max_t,
+		"seat_holder_realm_index": holder_r,
 		"embargo_state": "closed" if is_closed else ("embargoed" if is_embargoed else "open"),
-		"is_member": is_member, "standing": standing_val, "holder_sect_id": holder_sect_id, "controlling_sect_id": controlling_sect_id,
+		"is_member": is_member,
+		"standing": standing_val,
+		"holder_sect_id": holder_sect_id,
+		"controlling_sect_id": controlling_sect_id,
 	}
+
 
 ## Option A Master Refiner effective Khí Đạo level: [code]clamp(min_level[target_tier] - 2 + forge_level, 0, max_level)[/code].
 func master_level(target_tier: int, forge_level: int) -> int:
@@ -1482,11 +2272,26 @@ func master_level(target_tier: int, forge_level: int) -> int:
 	var mins: Array = cfg.min_level
 	return clampi(int(mins[clampi(target_tier, 0, mins.size() - 1)]) - 2 + maxi(0, forge_level), 0, int(cfg.max_level))
 
+
 ## Pure F1 Option A Master Refiner Commission success Breakdown (Rule 7b).
 func commission_success_chance(target_tier: int, forge_level: int, rho: float = 1.0) -> Breakdown:
 	var cfg: Dictionary = config()
-	var per_lv_rs: float = float(ProvinceBuildings.kind(_gd, ARTIFACT_FORGE_KIND).get("seat_stats", {}).get("refining_success", 3.0)) if (_gd.registry != null and _gd.registry.has_file(ProvinceBuildings.FILE)) else 3.0
-	return success_chance_from_inputs(effective_difficulty(target_tier, OP_COMMISSION), master_level(target_tier, forge_level), float(cfg.get("master_comprehension", 40.0)), float(cfg.get("master_kim_purity", 30.0)), float(cfg.get("master_hoa_purity", 20.0)), float(maxi(0, forge_level)) * per_lv_rs, rho, OP_COMMISSION)
+	var per_lv_rs: float = (
+		float(ProvinceBuildings.kind(_gd, ARTIFACT_FORGE_KIND).get("seat_stats", {}).get("refining_success", 3.0))
+		if (_gd.registry != null and _gd.registry.has_file(ProvinceBuildings.FILE))
+		else 3.0
+	)
+	return success_chance_from_inputs(
+		effective_difficulty(target_tier, OP_COMMISSION),
+		master_level(target_tier, forge_level),
+		float(cfg.get("master_comprehension", 40.0)),
+		float(cfg.get("master_kim_purity", 30.0)),
+		float(cfg.get("master_hoa_purity", 20.0)),
+		float(maxi(0, forge_level)) * per_lv_rs,
+		rho,
+		OP_COMMISSION
+	)
+
 
 ## Pure pre-flight gate evaluator for Option A Master Refiner Commission Tier Raising (Rule 7b + W4).
 ## Allows Khí Đạo L = 0 cultivators while enforcing seat forge presence, W4 Closed/Hostile/Embargoed gates,
@@ -1508,36 +2313,64 @@ func check_commission(c: Character, item_id: String, _sheet: StatSheet = null, o
 	var status: Dictionary = seat_commission_status(c, place_id)
 	if not bool(status.allowed):
 		var code: String = str(status.refusal_reason)
-		return _fail(code, str(_COMMISSION_REFUSAL_MSGS.get(code, "commission refused at this seat")), {"seat_status": status})
+		return _fail(
+			code, str(_COMMISSION_REFUSAL_MSGS.get(code, "commission refused at this seat")), {"seat_status": status}
+		)
 	var seat_max_t: int = int(status.seat_max_tier)
 	if target_tier > seat_max_t:
-		return _fail("seat_tier_too_low", "seat master can only forge up to Tier %d" % seat_max_t, {"seat_status": status})
+		return _fail(
+			"seat_tier_too_low", "seat master can only forge up to Tier %d" % seat_max_t, {"seat_status": status}
+		)
 	var mat_check: Dictionary = _resolve_catalyst_op_materials(c, OP_COMMISSION, target_tier, target_elem, opts)
 	if not bool(mat_check.ok):
 		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
 	var split: Dictionary = commission_fuel_breakdown(base_id, from_tier, grade)
-	var f_fail: Dictionary = _check_fuel(c, int(split.total), {"fuel_base": int(split.base), "commission_fee": int(split.fee)}, "commission")
+	var f_fail: Dictionary = _check_fuel(
+		c, int(split.total), {"fuel_base": int(split.base), "commission_fee": int(split.fee)}, "commission"
+	)
 	if not f_fail.is_empty():
 		return f_fail
 	var forge_lv: int = int(status.forge_level)
 	var chance_bd: Breakdown = commission_success_chance(target_tier, forge_lv, float(mat_check.rho))
 	var payee_info: Dictionary = commission_fee_payee(c, place_id)
 	return {
-		"ok": true, "code": "", "reason": "", "item_id": item_id, "base_id": base_id, "from_tier": from_tier,
-		"to_tier": target_tier, "grade": grade, "element": target_elem, "fuel": int(split.total),
-		"fuel_base": int(split.base), "commission_fee": int(split.fee), "fee_payee": str(payee_info.payee),
-		"fee_cause": str(payee_info.cause), "fee_payee_label": str(payee_info.label),
-		"l_master": master_level(target_tier, forge_lv), "forge_level": forge_lv, "seat_max_tier": seat_max_t,
-		"seat_holder_realm_index": int(status.seat_holder_realm_index), "seat_status": status,
-		"chance": chance_bd.total, "chance_breakdown": chance_bd, "materials": mat_check.units,
-		"v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat), "v_req": int(mat_check.v_req),
-		"rho": float(mat_check.rho), "avg_rarity": float(mat_check.avg_rarity),
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"base_id": base_id,
+		"from_tier": from_tier,
+		"to_tier": target_tier,
+		"grade": grade,
+		"element": target_elem,
+		"fuel": int(split.total),
+		"fuel_base": int(split.base),
+		"commission_fee": int(split.fee),
+		"fee_payee": str(payee_info.payee),
+		"fee_cause": str(payee_info.cause),
+		"fee_payee_label": str(payee_info.label),
+		"l_master": master_level(target_tier, forge_lv),
+		"forge_level": forge_lv,
+		"seat_max_tier": seat_max_t,
+		"seat_holder_realm_index": int(status.seat_holder_realm_index),
+		"seat_status": status,
+		"chance": chance_bd.total,
+		"chance_breakdown": chance_bd,
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": int(mat_check.v_req),
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
 	}
+
 
 ## Executes one Option A Master Refiner Commission Tier Raising attempt (Rule 7b + W4, AC-AR-10).
 ## Consumes strictly 1 RNG draw ([code]roll_success[/code]), awards 0 Khí Đạo XP, charges 1.50x base fuel,
 ## sets permanent [code]bound: true[/code] on success, and keeps identical safe-failure protection.
-func commission_tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func commission_tier_raise(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	var ck: Dictionary = check_commission(c, item_id, sheet, opts)
 	if not bool(ck.ok):
 		return _refuse_ck(ck, "Cannot commission tier raise")
@@ -1558,36 +2391,66 @@ func commission_tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGene
 	var item: Dictionary = _db.get_record("items", item_id)
 	var msg: String
 	if succeeded:
-		item["tier"] = target_tier; item["bound"] = true
+		item["tier"] = target_tier
+		item["bound"] = true
 		_items.recompute_artifact_stats(item)
-		msg = "Commission succeeded (%.0f%% vs roll %.0f): %s raised to %s." % [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
+		msg = (
+			"Commission succeeded (%.0f%% vs roll %.0f): %s raised to %s."
+			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
+		)
 	else:
 		msg = "Commission failed (%.0f%% vs roll %.0f): materials cracked; original treasure unharmed." % [chance, roll]
 	var status: Dictionary = ck.seat_status
 	return {
-		"ok": true, "success": succeeded, "message": "Commission %d linh thạch (%d fuel + %d fee). " % [fuel_total, fuel_base, comm_fee] + msg,
-		"item_id": item_id, "from_tier": from_tier, "to_tier": target_tier, "tier": int(item.get("tier", from_tier)),
-		"bound": bool(item.get("bound", false)), "chance": chance, "roll": roll, "levels": 0, "xp_gained": 0.0,
-		"fuel": fuel_total, "fuel_base": fuel_base, "commission_fee": comm_fee, "fee_payee": fee_payee, "fee_cause": fee_cause,
-		"l_master": int(ck.l_master), "forge_level": int(ck.forge_level), "seat_max_tier": int(ck.seat_max_tier),
-		"seat_holder_realm_index": int(ck.seat_holder_realm_index), "holder_sect_id": str(status.holder_sect_id),
-		"controlling_sect_id": str(status.controlling_sect_id), "v_struct": int(ck.v_struct), "v_cat": int(ck.v_cat), "rho": float(ck.rho),
+		"ok": true,
+		"success": succeeded,
+		"message": "Commission %d linh thạch (%d fuel + %d fee). " % [fuel_total, fuel_base, comm_fee] + msg,
+		"item_id": item_id,
+		"from_tier": from_tier,
+		"to_tier": target_tier,
+		"tier": int(item.get("tier", from_tier)),
+		"bound": bool(item.get("bound", false)),
+		"chance": chance,
+		"roll": roll,
+		"levels": 0,
+		"xp_gained": 0.0,
+		"fuel": fuel_total,
+		"fuel_base": fuel_base,
+		"commission_fee": comm_fee,
+		"fee_payee": fee_payee,
+		"fee_cause": fee_cause,
+		"l_master": int(ck.l_master),
+		"forge_level": int(ck.forge_level),
+		"seat_max_tier": int(ck.seat_max_tier),
+		"seat_holder_realm_index": int(ck.seat_holder_realm_index),
+		"holder_sect_id": str(status.holder_sect_id),
+		"controlling_sect_id": str(status.controlling_sect_id),
+		"v_struct": int(ck.v_struct),
+		"v_cat": int(ck.v_cat),
+		"rho": float(ck.rho),
 	}
+
 
 # --- Rule 8: Affix Tempering Modes A & B (Tôi Luyện) -------------------------------------------
 
+
 func _normalize_temper_mode(mode: String) -> String:
 	var m: String = mode.to_lower()
-	if m in [OP_TEMPER_A, "a", "reroll", "mode_a"]: return OP_TEMPER_A
-	if m in [OP_TEMPER_B, "b", "elevate", "mode_b"]: return OP_TEMPER_B
+	if m in [OP_TEMPER_A, "a", "reroll", "mode_a"]:
+		return OP_TEMPER_A
+	if m in [OP_TEMPER_B, "b", "elevate", "mode_b"]:
+		return OP_TEMPER_B
 	return ""
+
 
 ## Pure pre-flight gate evaluator for Affix Tempering Mode A ([constant OP_TEMPER_A]) and
 ## Mode B ([constant OP_TEMPER_B]) (Rule 8, Formula F6, AC-AR-12).
 ## Refuses named/unique artifacts, allows rolled jewellery, enforces structural-only materials ([code]V_cat = 0[/code]),
 ## Mode A 0-affix / 1-affix lock refusals, and Mode B universal [code]grade_cap <= min(4, tier + 2)[/code].
 ## Never mutates WorldDB, character state, or RNG.
-func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet = null, opts: Dictionary = {}) -> Dictionary:
+func check_temper(
+	c: Character, item_id: String, mode: String, sheet: StatSheet = null, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var op: String = _normalize_temper_mode(mode)
 	if op == "":
@@ -1612,11 +2475,20 @@ func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet 
 	if tier < 0 or tier > max_tier:
 		return _fail("invalid_tier", "tier must be 0..%d" % max_tier)
 	if tier > c.realm_index:
-		return _fail("realm_too_low", "tempering %s requires a %s cultivator" % [_gd.artifact_tier(tier).name, _gd.realm(tier).name])
+		return _fail(
+			"realm_too_low",
+			"tempering %s requires a %s cultivator" % [_gd.artifact_tier(tier).name, _gd.realm(tier).name]
+		)
 	var req_lv: int = required_min_level(tier, op)
 	var min_allowed: int = maxi(0, req_lv - 1)
 	if c.skill_level(skill()) < min_allowed:
-		return _fail("skill_too_low", "tempering %s needs Khí Đạo level %d (stretch min %d; you have %d)" % [_gd.artifact_tier(tier).name, req_lv, min_allowed, c.skill_level(skill())])
+		return _fail(
+			"skill_too_low",
+			(
+				"tempering %s needs Khí Đạo level %d (stretch min %d; you have %d)"
+				% [_gd.artifact_tier(tier).name, req_lv, min_allowed, c.skill_level(skill())]
+			)
+		)
 
 	var cur_grade: int = int(item.get("grade", 0))
 	var grades_max: int = maxi(0, _gd.artifacts_file().get("grades", []).size() - 1)
@@ -1639,7 +2511,8 @@ func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet 
 			else:
 				for i in affixes.size():
 					if str((affixes[i] as Dictionary).get("id", "")) == req_lock_id:
-						lock_index = i; lock_affix_id = req_lock_id
+						lock_index = i
+						lock_affix_id = req_lock_id
 						break
 				if lock_index < 0:
 					return _fail("invalid_lock_affix", "affix '%s' is not present on item" % req_lock_id)
@@ -1655,20 +2528,40 @@ func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet 
 	var sub: Dictionary = _resolve_submitted_units(c, tier, v_req, min_r, opts)
 	if not bool(sub.ok):
 		return sub
-	var val_opts: Dictionary = opts.duplicate(); val_opts["min_rarity"] = min_r; val_opts["v_req"] = v_req
+	var val_opts: Dictionary = opts.duplicate()
+	val_opts["min_rarity"] = min_r
+	val_opts["v_req"] = v_req
 	var mat_check: Dictionary = validate_operation_materials(c, op, tier, sub.units, "", val_opts)
 	if not bool(mat_check.ok):
 		return _fail(str(mat_check.get("code", "invalid_material")), str(mat_check.reason))
 
-	var rgc: float = float(opts["refine_grade_chance"]) if opts.has("refine_grade_chance") else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
-	var cap: int = int(opts["grade_cap_override"]) if opts.has("grade_cap_override") else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
+	var rgc: float = (
+		float(opts["refine_grade_chance"])
+		if opts.has("refine_grade_chance")
+		else (sheet.total("refine_grade_chance") if sheet != null else 0.0)
+	)
+	var cap: int = (
+		int(opts["grade_cap_override"])
+		if opts.has("grade_cap_override")
+		else grade_cap(tier, c.skill_level(skill()), float(mat_check.avg_rarity), rgc)
+	)
 	if op == OP_TEMPER_B and cur_grade >= cap:
 		return _fail("grade_cap_reached", "grade cap for this tier/skill is %d" % cap, {"grade_cap": cap})
 
-	var furn_lv: int = int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	var furn_lv: int = (
+		int(opts["furnace_level_eff"]) if opts.has("furnace_level_eff") else furnace_level_eff(_gd, _db, c)
+	)
 	var scarred: bool = bool(opts["forge_scarred"]) if opts.has("forge_scarred") else has_forge_scarred(c)
 	var gp_mult: float = float(_gp_kiln_terms(c, false, opts).fuel_mult_gp)
-	var fuel: int = temper_a_fuel_from_inputs(base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv, gp_mult) if op == OP_TEMPER_A else temper_b_fuel_from_inputs(base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), gp_mult)
+	var fuel: int = (
+		temper_a_fuel_from_inputs(
+			base_id, tier, cur_grade, lock_index >= 0, scarred, c.linh_can.purity("hoa"), furn_lv, gp_mult
+		)
+		if op == OP_TEMPER_A
+		else temper_b_fuel_from_inputs(
+			base_id, tier, cur_grade, c.linh_can.purity("hoa"), furn_lv, float(mat_check.rho), gp_mult
+		)
+	)
 	var f_fail: Dictionary = _check_fuel(c, fuel)
 	if not f_fail.is_empty():
 		return f_fail
@@ -1685,24 +2578,46 @@ func check_temper(c: Character, item_id: String, mode: String, sheet: StatSheet 
 			if aid != "" and not excluded_ids.has(aid):
 				excluded_ids.append(aid)
 	var sc_opts: Dictionary = opts.duplicate()
-	sc_opts["op"] = op; sc_opts["grade"] = cur_grade; sc_opts["rho"] = float(mat_check.rho); sc_opts["furnace_level_eff"] = furn_lv
+	sc_opts["op"] = op
+	sc_opts["grade"] = cur_grade
+	sc_opts["rho"] = float(mat_check.rho)
+	sc_opts["furnace_level_eff"] = furn_lv
 	var chance_bd: Breakdown = success_chance(c, sheet, tier, sc_opts)
 	return {
-		"ok": true, "code": "", "reason": "", "mode": op, "item_id": item_id, "base_id": base_id,
-		"tier": tier, "grade": cur_grade, "target_grade": cur_grade + 1 if op == OP_TEMPER_B else cur_grade,
-		"grade_cap": cap, "element": elem_id, "lock_index": lock_index, "lock_affix_id": lock_affix_id,
-		"fuel": fuel, "chance": chance_bd.total, "chance_breakdown": chance_bd,
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"mode": op,
+		"item_id": item_id,
+		"base_id": base_id,
+		"tier": tier,
+		"grade": cur_grade,
+		"target_grade": cur_grade + 1 if op == OP_TEMPER_B else cur_grade,
+		"grade_cap": cap,
+		"element": elem_id,
+		"lock_index": lock_index,
+		"lock_affix_id": lock_affix_id,
+		"fuel": fuel,
+		"chance": chance_bd.total,
+		"chance_breakdown": chance_bd,
 		"affix_weights": compute_affix_weights(base_id, elem_id, mat_check.units, min_r, excluded_ids),
-		"materials": mat_check.units, "v_struct": int(mat_check.v_struct), "v_cat": int(mat_check.v_cat),
-		"v_req": int(mat_check.v_req), "rho": float(mat_check.rho), "avg_rarity": float(mat_check.avg_rarity),
+		"materials": mat_check.units,
+		"v_struct": int(mat_check.v_struct),
+		"v_cat": int(mat_check.v_cat),
+		"v_req": int(mat_check.v_req),
+		"rho": float(mat_check.rho),
+		"avg_rarity": float(mat_check.avg_rarity),
 	}
+
 
 ## Executes one Affix Tempering Mode A (Re-temper Affixes) attempt (Rule 8, Formula F6, AC-AR-12).
 ## Strict ADR-0002 draw order: [code]roll_success[/code], then per unlocked slot sorted F4-weighted
 ## [code]roll_affix_id[/code] + [code]roll_affix_val[/code]. Preserves locked affix verbatim,
 ## keeps [code]Delta value == 0[/code] and [code]bound[/code]/[code]origin_market[/code] unchanged,
 ## and safe-fails cleanly.
-func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func temper_reroll(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ck: Dictionary = check_temper(c, item_id, OP_TEMPER_A, sheet, opts)
 	if not bool(ck.ok):
@@ -1721,7 +2636,9 @@ func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, i
 	if succeeded:
 		var old_affixes: Array = Array(item.get("affixes", []))
 		var slot_count: int = old_affixes.size()
-		var rolled: Array = _items.roll_weighted_affixes(rng, str(ck.base_id), str(ck.element), slot_count - (1 if lock_index >= 0 else 0), ck.affix_weights)
+		var rolled: Array = _items.roll_weighted_affixes(
+			rng, str(ck.base_id), str(ck.element), slot_count - (1 if lock_index >= 0 else 0), ck.affix_weights
+		)
 		var next_affixes: Array = []
 		var r_idx: int = 0
 		for i in slot_count:
@@ -1731,26 +2648,49 @@ func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, i
 				next_affixes.append(rolled[r_idx])
 				r_idx += 1
 		item["affixes"] = next_affixes
-		msg = "Success (%.0f%% vs roll %.0f): affixes re-tempered on %s." % [chance, roll, str(item.get("name", item_id))]
+		msg = (
+			"Success (%.0f%% vs roll %.0f): affixes re-tempered on %s." % [chance, roll, str(item.get("name", item_id))]
+		)
 	else:
 		msg = "Failed (%.0f%% vs roll %.0f): materials cracked; original treasure unharmed." % [chance, roll]
-	var fin: Dictionary = _finish_xp(c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TEMPER_A, 0.5)), succeeded)
+	var fin: Dictionary = _finish_xp(
+		c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TEMPER_A, 0.5)), succeeded
+	)
 	return {
-		"ok": true, "success": succeeded, "message": str(fin.message), "item_id": item_id, "tier": tier,
-		"grade": int(item.get("grade", 0)), "bound": bool(item.get("bound", false)), "lock_index": lock_index,
-		"lock_affix_id": str(ck.lock_affix_id), "chance": chance, "roll": roll, "levels": int(fin.levels),
-		"xp_gained": float(fin.xp), "fuel": fuel, "gp_fee": gp_fee_paid, "v_struct": int(ck.v_struct), "rho": float(ck.rho),
+		"ok": true,
+		"success": succeeded,
+		"message": str(fin.message),
+		"item_id": item_id,
+		"tier": tier,
+		"grade": int(item.get("grade", 0)),
+		"bound": bool(item.get("bound", false)),
+		"lock_index": lock_index,
+		"lock_affix_id": str(ck.lock_affix_id),
+		"chance": chance,
+		"roll": roll,
+		"levels": int(fin.levels),
+		"xp_gained": float(fin.xp),
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"v_struct": int(ck.v_struct),
+		"rho": float(ck.rho),
 	}
 
+
 ## Alias for [method temper_reroll] matching GDD Rule 2 action name.
-func temper_affixes(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func temper_affixes(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	return temper_reroll(c, sheet, rng, item_id, opts)
+
 
 ## Executes one Affix Tempering Mode B (Elevate Grade) attempt (Rule 8, Formula F6, AC-AR-12).
 ## Khí vận crit is strictly DISABLED (never draws [code]roll_crit[/code]; strictly [code]g -> g + 1[/code]).
 ## On success, increments grade by +1, sets permanent [code]bound: true[/code], recomputes stats/value,
 ## preserves existing affixes, and appends 1 distinct new affix (or 0 if custom pool is exhausted).
-func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func temper_elevate(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	var cfg: Dictionary = config()
 	var ck: Dictionary = check_temper(c, item_id, OP_TEMPER_B, sheet, opts)
 	if not bool(ck.ok):
@@ -1769,7 +2709,8 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 	var added_affix: Dictionary = {}
 	var msg: String
 	if succeeded:
-		item["grade"] = target_grade; item["bound"] = true
+		item["grade"] = target_grade
+		item["bound"] = true
 		var added: Array = _items.roll_weighted_affixes(rng, str(ck.base_id), str(ck.element), 1, ck.affix_weights)
 		if not added.is_empty():
 			added_affix = added[0]
@@ -1777,23 +2718,46 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 			next_affixes.append(added_affix)
 			item["affixes"] = next_affixes
 		_items.recompute_artifact_stats(item)
-		msg = "Success (%.0f%% vs roll %.0f): %s elevated to %s." % [chance, roll, str(item.get("name", item_id)), _gd.artifact_grade(target_grade).name]
+		msg = (
+			"Success (%.0f%% vs roll %.0f): %s elevated to %s."
+			% [chance, roll, str(item.get("name", item_id)), _gd.artifact_grade(target_grade).name]
+		)
 	else:
 		msg = "Failed (%.0f%% vs roll %.0f): materials cracked; original treasure unharmed." % [chance, roll]
-	var fin: Dictionary = _finish_xp(c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TEMPER_B, 0.75)), succeeded)
+	var fin: Dictionary = _finish_xp(
+		c, cfg, fuel, msg, float(cfg.xp_base[tier]) * float(cfg.get("op_xp_mult", {}).get(OP_TEMPER_B, 0.75)), succeeded
+	)
 	return {
-		"ok": true, "success": succeeded, "message": str(fin.message), "item_id": item_id, "tier": tier,
-		"from_grade": from_grade, "to_grade": target_grade, "grade": int(item.get("grade", from_grade)),
-		"bound": bool(item.get("bound", false)), "added_affix": added_affix, "chance": chance, "roll": roll,
-		"levels": int(fin.levels), "xp_gained": float(fin.xp), "fuel": fuel, "gp_fee": gp_fee_paid,
-		"v_struct": int(ck.v_struct), "rho": float(ck.rho),
+		"ok": true,
+		"success": succeeded,
+		"message": str(fin.message),
+		"item_id": item_id,
+		"tier": tier,
+		"from_grade": from_grade,
+		"to_grade": target_grade,
+		"grade": int(item.get("grade", from_grade)),
+		"bound": bool(item.get("bound", false)),
+		"added_affix": added_affix,
+		"chance": chance,
+		"roll": roll,
+		"levels": int(fin.levels),
+		"xp_gained": float(fin.xp),
+		"fuel": fuel,
+		"gp_fee": gp_fee_paid,
+		"v_struct": int(ck.v_struct),
+		"rho": float(ck.rho),
 	}
 
+
 ## Alias for [method temper_elevate] matching GDD Rule 2 action name.
-func elevate_grade(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
+func elevate_grade(
+	c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}
+) -> Dictionary:
 	return temper_elevate(c, sheet, rng, item_id, opts)
 
+
 # --- Rule 9 & Formula F7: Natal Treasure Nourishing (Ôn Dưỡng Bản Mệnh Pháp Bảo) ---------------
+
 
 ## Computes uncapped Natal Treasure percentage bonus [code]natal_k * sqrt(max(0, seasons / seasons_per_year))[/code]
 ## (Artifact Refining Formula F7, AC-AR-13a). Reads [code]natal_k[/code] from [code]crafting_refining.json[/code]
@@ -1806,15 +2770,22 @@ static func natal_bonus_pct(gd: GameData, seasons: int) -> float:
 		return 0.0
 	return k * sqrt(float(seasons) / maxf(1.0, float(gd.cultivation_rules().get("seasons_per_year", 4))))
 
+
 ## Computes uncapped Natal Treasure combat multiplier [code]1 + natal_bonus_pct / 100[/code] for [param seasons]
 ## (Artifact Refining Formula F7).
 static func natal_mult_for_seasons(gd: GameData, seasons: int) -> float:
 	return 1.0 + natal_bonus_pct(gd, seasons) / 100.0
 
+
 ## Computes live uncapped Natal Treasure multiplier for [param c] (Formula F7).
 ## Returns [code]1.0[/code] when unattuned or paused ([member Character.natal_paused] == true).
 static func natal_mult(gd: GameData, c: Character) -> float:
-	return 1.0 if (gd == null or c == null or c.natal_item_id == "" or c.natal_paused) else natal_mult_for_seasons(gd, c.natal_seasons)
+	return (
+		1.0
+		if (gd == null or c == null or c.natal_item_id == "" or c.natal_paused)
+		else natal_mult_for_seasons(gd, c.natal_seasons)
+	)
+
 
 ## Returns true when [param arr] contains an int or float value whose integer truncation equals [param target].
 ## Handles JSON-deserialized float-typed capability/id arrays safely.
@@ -1823,6 +2794,7 @@ static func arr_has_int(arr: Array, target: int) -> bool:
 		if typeof(raw_v) in [TYPE_INT, TYPE_FLOAT] and int(raw_v) == target:
 			return true
 	return false
+
 
 ## Computes effective lazy NPC Natal nourishment seasons from two-field storage
 ## ([code]natal_base_seasons[/code], [code]natal_anchor_season[/code], [code]natal_paused[/code],
@@ -1835,6 +2807,7 @@ static func natal_seasons_eff(rec: Dictionary, now_season: int) -> int:
 	if bool(rec.get("natal_paused", false)) or anchor < 0:
 		return base_s
 	return base_s + maxi(0, now_season - anchor) * (2 if arr_has_int(Array(rec.get("capabilities", [])), 3) else 1)
+
 
 ## Pure pre-flight gate evaluator for [method attune_natal] (Rule 2, Rule 9, AC-AR-13a).
 ## Refuses modal/mercy event waits, Group 3 focus < 50%, unowned/non-artifact items, already-attuned items,
@@ -1857,10 +2830,21 @@ func check_attune_natal(c: Character, item_id: String, sheet: StatSheet = null, 
 		return _fail("not_equipped", "artifact '%s' must be equipped before attuning" % item_id)
 	if float(item.get("attack", 0.0)) <= 0.0 and float(item.get("defense", 0.0)) <= 0.0:
 		return _fail("zero_combat_stats", "this artifact has no base attack or defense to nourish")
-	var slots: Dictionary = EquipSlots.assign(c, _gd, _db, sheet if sheet != null else StatSheet.build_combat(c, _gd, _db, null))
+	var slots: Dictionary = EquipSlots.assign(
+		c, _gd, _db, sheet if sheet != null else StatSheet.build_combat(c, _gd, _db, null)
+	)
 	if not (slots.slot_of as Dictionary).has(item_id) or (slots.unslotted as Array).has(item_id):
 		return _fail("unslotted_item", "artifact '%s' is past your active extra slots and cannot be attuned" % item_id)
-	return {"ok": true, "code": "", "reason": "", "item_id": item_id, "switching": c.natal_item_id != "", "previous_item_id": c.natal_item_id, "previous_seasons": c.natal_seasons}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"switching": c.natal_item_id != "",
+		"previous_item_id": c.natal_item_id,
+		"previous_seasons": c.natal_seasons
+	}
+
 
 ## Attunes [param item_id] as [param c]'s Natal Treasure (Rule 9, AC-AR-13a). Consumes 0 RNG draws,
 ## sets [code]natal_item_id = item_id[/code], [code]natal_seasons = 0[/code], [code]natal_paused = false[/code],
@@ -1871,14 +2855,28 @@ func attune_natal(c: Character, sheet: StatSheet, item_id: String, opts: Diction
 	if not bool(ck.ok):
 		return _refuse_ck(ck, "Cannot attune Natal Treasure")
 	var switching: bool = bool(ck.switching)
-	c.natal_item_id = item_id; c.natal_seasons = 0; c.natal_paused = false; c.natal_attuned_this_season = true
+	c.natal_item_id = item_id
+	c.natal_seasons = 0
+	c.natal_paused = false
+	c.natal_attuned_this_season = true
 	var label: String = str(_db.get_record("items", item_id).get("name", item_id))
 	return {
-		"ok": true, "code": "", "reason": "", "item_id": item_id, "switching": switching,
-		"previous_item_id": str(ck.previous_item_id), "previous_seasons": int(ck.previous_seasons),
-		"natal_seasons": 0, "natal_paused": false,
-		"message": "You attune %s as your Natal Treasure%s." % [label, "; the previous Natal bond resets to 0 seasons" if switching else ""],
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"switching": switching,
+		"previous_item_id": str(ck.previous_item_id),
+		"previous_seasons": int(ck.previous_seasons),
+		"natal_seasons": 0,
+		"natal_paused": false,
+		"message":
+		(
+			"You attune %s as your Natal Treasure%s."
+			% [label, "; the previous Natal bond resets to 0 seasons" if switching else ""]
+		),
 	}
+
 
 ## Breaks [param c]'s Natal Treasure bond (Rule 9, AC-AR-13a).
 ## Voluntary breaks (unequip, switch, sell, gift, discard) reset state with +0 heart_demon.
@@ -1888,27 +2886,54 @@ static func break_natal_bond(gd: GameData, c: Character, involuntary: bool = fal
 		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
 	var prev_id: String = c.natal_item_id
 	var prev_seasons: int = c.natal_seasons
-	c.natal_item_id = ""; c.natal_seasons = 0; c.natal_paused = false; c.natal_attuned_this_season = false
+	c.natal_item_id = ""
+	c.natal_seasons = 0
+	c.natal_paused = false
+	c.natal_attuned_this_season = false
 	var hd_added: float = 0.0
 	if involuntary:
 		var before_tm: float = c.tam_ma
-		c.tam_ma = clampf(c.tam_ma + (float(gd.file("crafting_refining").get("natal_break_heart_demon", 0)) if gd != null else 0.0), 0.0, 100.0)
+		c.tam_ma = clampf(
+			c.tam_ma + (float(gd.file("crafting_refining").get("natal_break_heart_demon", 0)) if gd != null else 0.0),
+			0.0,
+			100.0
+		)
 		hd_added = c.tam_ma - before_tm
-	return {"broken": true, "previous_item_id": prev_id, "previous_seasons": prev_seasons, "heart_demon_added": hd_added}
+	return {
+		"broken": true, "previous_item_id": prev_id, "previous_seasons": prev_seasons, "heart_demon_added": hd_added
+	}
+
 
 ## Handles removal of [param item_id] from [param c]'s possession or equipment (Rule 9, AC-AR-13a).
 ## On involuntary loss (theft/destruction), clears dangling equip references and inflicts [code]natal_break_heart_demon[/code]
 ## when [param item_id] is the attuned Natal Treasure.
-static func handle_natal_item_removed(gd: GameData, c: Character, item_id: String, involuntary: bool = false) -> Dictionary:
+static func handle_natal_item_removed(
+	gd: GameData, c: Character, item_id: String, involuntary: bool = false
+) -> Dictionary:
 	if c == null or item_id == "":
 		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
 	if involuntary:
 		c.equipped.erase(item_id)
 		c.equip_slots.erase(item_id)
-	return break_natal_bond(gd, c, involuntary) if c.natal_item_id == item_id else {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	return (
+		break_natal_bond(gd, c, involuntary)
+		if c.natal_item_id == item_id
+		else {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	)
 
-static func _natal_step(ticked: bool, status: String, delta: int, seasons: int, paused: bool, hd: float = 0.0) -> Dictionary:
-	return {"ticked": ticked, "status": status, "delta": delta, "natal_seasons": seasons, "natal_paused": paused, "heart_demon_added": hd}
+
+static func _natal_step(
+	ticked: bool, status: String, delta: int, seasons: int, paused: bool, hd: float = 0.0
+) -> Dictionary:
+	return {
+		"ticked": ticked,
+		"status": status,
+		"delta": delta,
+		"natal_seasons": seasons,
+		"natal_paused": paused,
+		"heart_demon_added": hd
+	}
+
 
 ## Executes out-of-combat S0 Step 9b Natal Treasure nourishment tick for [param c] (Rule 9, AC-AR-13a, W4).
 ## Called strictly from [method GameSession._pass_season] Step 9b (and directly in unit tests).
@@ -1921,18 +2946,28 @@ static func step_natal_nourishment(gd: GameData, db: WorldDB, c: Character, shee
 	if gd == null or db == null or c == null:
 		return _natal_step(false, "none", 0, 0, false)
 	if c.natal_item_id == "":
-		c.natal_attuned_this_season = false; c.natal_paused = false
+		c.natal_attuned_this_season = false
+		c.natal_paused = false
 		return _natal_step(false, "none", 0, 0, false)
 	if c.natal_attuned_this_season:
 		c.natal_attuned_this_season = false
 		return _natal_step(false, "attuned_this_season", 0, c.natal_seasons, c.natal_paused)
 	var item: Dictionary = db.get_record("items", c.natal_item_id)
 	if item.is_empty() or str(item.get("owner_id", "")) != c.id:
-		return _natal_step(false, "severed", 0, 0, false, float(handle_natal_item_removed(gd, c, c.natal_item_id, true).heart_demon_added))
+		return _natal_step(
+			false,
+			"severed",
+			0,
+			0,
+			false,
+			float(handle_natal_item_removed(gd, c, c.natal_item_id, true).heart_demon_added)
+		)
 	if not c.equipped.has(c.natal_item_id):
 		break_natal_bond(gd, c, false)
 		return _natal_step(false, "unequipped", 0, 0, false)
-	var slots: Dictionary = EquipSlots.assign(c, gd, db, sheet if sheet != null else StatSheet.build_combat(c, gd, db, null))
+	var slots: Dictionary = EquipSlots.assign(
+		c, gd, db, sheet if sheet != null else StatSheet.build_combat(c, gd, db, null)
+	)
 	if not (slots.slot_of as Dictionary).has(c.natal_item_id) or (slots.unslotted as Array).has(c.natal_item_id):
 		c.natal_paused = true
 		return _natal_step(false, "paused", 0, c.natal_seasons, true)

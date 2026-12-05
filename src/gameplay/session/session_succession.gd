@@ -42,7 +42,9 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 
 	s.player.alive = false
 	s.player.death_cause = cause
-	p_rec["alive"] = false; p_rec["death_cause"] = cause; p_rec["death_year"] = s.year
+	p_rec["alive"] = false
+	p_rec["death_cause"] = cause
+	p_rec["death_year"] = s.year
 	s.db.mark_dead(s.player.id)
 	var home_d: Dictionary = s.db.get_record("places", s.player.home_id)
 	if str(home_d.get("qi", {}).get("abode", {}).get("owner", "")) == s.player.id:
@@ -56,34 +58,67 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		s.quests.on_player_death(s.player, s.year, s.season, {"season_idx": s.season_index()})
 	if s.event_engine != null:
 		s.event_engine.on_root_death(s.player.id, s.year, s.season)
-	s.pending_event = {}; s.pending_meta = {}; s.pending_mercy = {}
-	s.pending_perk_offer = []; s.pending_perk_context = ""; s.pending_way_glimpse = {}
+	s.pending_event = {}
+	s.pending_meta = {}
+	s.pending_mercy = {}
+	s.pending_perk_offer = []
+	s.pending_perk_context = ""
+	s.pending_way_glimpse = {}
 	if not is_continue or killer_id != "":
 		s.db.items_on_death(s.player.id, s.player.location_id, killer_id, estate_heir)
-		s.player.equipped = []; s.player.equip_slots = {}
+		s.player.equipped = []
+		s.player.equip_slots = {}
 	if not is_continue:
 		_release_dead_player_companions(s, s.player.id)
 	if s.ticker != null:
 		var succ_leader: String = s.ticker.settle_sect_leader(p_rec)
 		if succ_leader != "":
 			s._log("tick_succession", {"a": succ_leader, "b": s.player.id})
-	TieTick.enqueue(s.db, {
-		"kind": "death", "dead": s.player.id, "killer": killer_id, "known": killer_id != "",
-		"cause": cause_key if cause_key != "" else "death", "place": s.player.location_id, "event": death_eid,
-	})
+	(
+		TieTick
+		. enqueue(
+			s.db,
+			{
+				"kind": "death",
+				"dead": s.player.id,
+				"killer": killer_id,
+				"known": killer_id != "",
+				"cause": cause_key if cause_key != "" else "death",
+				"place": s.player.location_id,
+				"event": death_eid,
+			}
+		)
+	)
 	TieTick.run(s.gd, s.db, s.season_index())
 
-	var facts: String = "%s, %s, died at age %d in %s. Linh căn: %s. Cause: %s. Notable events: %s" % [
-		s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage), int(s.player.age), s.clock_label(),
-		s.player.linh_can.describe(s.gd), cause, "; ".join(s.db.events_of(s.player.id).slice(-8).map(func(e): return str(e.text)))]
+	var facts: String = (
+		"%s, %s, died at age %d in %s. Linh căn: %s. Cause: %s. Notable events: %s"
+		% [
+			s.player.name,
+			s.gd.realm_label(s.player.realm_index, s.player.stage),
+			int(s.player.age),
+			s.clock_label(),
+			s.player.linh_can.describe(s.gd),
+			cause,
+			"; ".join(s.db.events_of(s.player.id).slice(-8).map(func(e): return str(e.text)))
+		]
+	)
 	s.epitaph_text = s.narrator.epitaph(facts).text
 	s.sync_player()
 	if s.codex != null:
 		s.codex.record_life(s, cause, s.playthrough_mode, s.playthrough_id)
 
 	if is_continue:
-		s._last_death_karma_earned = KarmicRules.karma_earned(s.gd, s.playthrough_mode, s.player.birth_mode,
-			s.cheated, s.player.realm_index, s.is_heir_life, s.start_realm_this_life, s.k_new_this_life)
+		s._last_death_karma_earned = KarmicRules.karma_earned(
+			s.gd,
+			s.playthrough_mode,
+			s.player.birth_mode,
+			s.cheated,
+			s.player.realm_index,
+			s.is_heir_life,
+			s.start_realm_this_life,
+			s.k_new_this_life
+		)
 		s.karma += s._last_death_karma_earned
 		s.playthrough_status = KarmicRules.STATUS_SUCCESSION
 	else:
@@ -91,9 +126,14 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 		s.playthrough_status = KarmicRules.STATUS_ENDED
 
 	var summary := {
-		"name": s.player.name, "realm": s.gd.realm_label(s.player.realm_index, s.player.stage),
-		"age": s.player.age, "cause": cause, "mode": s.playthrough_mode,
-		"status": s.playthrough_status, "karma": s.karma, "karma_earned": s._last_death_karma_earned,
+		"name": s.player.name,
+		"realm": s.gd.realm_label(s.player.realm_index, s.player.stage),
+		"age": s.player.age,
+		"cause": cause,
+		"mode": s.playthrough_mode,
+		"status": s.playthrough_status,
+		"karma": s.karma,
+		"karma_earned": s._last_death_karma_earned,
 	}
 	s.life_ended.emit(summary)
 	s._events.append({"kind": "life_ended", "summary": summary})
@@ -102,32 +142,56 @@ static func end_life(s: Object, cause: String, killer_id: String = "", cause_key
 ## Read-only. Returns the succession choices available after death in Continue mode
 ## (heirs with karma costs, lineage rebirth status, free origins, epitaph, karma).
 static func succession_options(s: Object) -> Dictionary:
-	var dead_id: String = s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
-	var sect_rec: Dictionary = s.db.get_record("sects", s._last_death_sect_id) if s.db != null and s._last_death_sect_id != "" else {}
+	var dead_id: String = (
+		s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
+	)
+	var sect_rec: Dictionary = (
+		s.db.get_record("sects", s._last_death_sect_id) if s.db != null and s._last_death_sect_id != "" else {}
+	)
 	var l_cost: int = KarmicRules.lineage_cost(s.gd)
 	var total_perks: int = ProgressionEdges.perks(s.gd).size()
 	return {
-		"status": s.playthrough_status, "mode": s.playthrough_mode, "epitaph": s.epitaph_text,
-		"karma": s.karma, "karma_earned": s._last_death_karma_earned,
+		"status": s.playthrough_status,
+		"mode": s.playthrough_mode,
+		"epitaph": s.epitaph_text,
+		"karma": s.karma,
+		"karma_earned": s._last_death_karma_earned,
 		"birth_mode": s.player.birth_mode if s.player != null else "thien_dinh",
-		"heirs": KarmicRules.heir_candidates(s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples) if s.db != null else [],
-		"lineage": {
-			"sect_id": s._last_death_sect_id, "sect_name": str(sect_rec.get("name", "")),
+		"heirs":
+		(
+			KarmicRules.heir_candidates(s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples)
+			if s.db != null
+			else []
+		),
+		"lineage":
+		{
+			"sect_id": s._last_death_sect_id,
+			"sect_name": str(sect_rec.get("name", "")),
 			"sect_alive": not sect_rec.is_empty() and str(sect_rec.get("status", "active")) == "active",
-			"clan_region_id": s._last_death_region_id, "clan_surname": s._last_death_surname,
-			"clan_available": s._last_death_region_id != "", "cost": l_cost, "affordable": s.karma >= l_cost,
+			"clan_region_id": s._last_death_region_id,
+			"clan_surname": s._last_death_surname,
+			"clan_available": s._last_death_region_id != "",
+			"cost": l_cost,
+			"affordable": s.karma >= l_cost,
 		},
 		"origins": Array(s.gd.attributes().get("origins", [])).duplicate(true),
-		"rebirth_years": KarmicRules.rebirth_years(s.gd), "rebirth_seasons": KarmicRules.rebirth_seasons(s.gd),
-		"perk_extra_max": KarmicRules.perk_extra_max(s.gd), "total_perks": total_perks,
-		"unheld_perks": total_perks, "pending_perk_offer": s.pending_perk_offer.duplicate(true),
+		"rebirth_years": KarmicRules.rebirth_years(s.gd),
+		"rebirth_seasons": KarmicRules.rebirth_seasons(s.gd),
+		"perk_extra_max": KarmicRules.perk_extra_max(s.gd),
+		"total_perks": total_perks,
+		"unheld_perks": total_perks,
+		"pending_perk_offer": s.pending_perk_offer.duplicate(true),
 	}
 
 
-static func _apply_successor_perk(s: Object, target: Character, opts: Dictionary, perk_extra: int, birth_mode: String, context_tag: String) -> Dictionary:
+static func _apply_successor_perk(
+	s: Object, target: Character, opts: Dictionary, perk_extra: int, birth_mode: String, context_tag: String
+) -> Dictionary:
 	var offered: Array = KarmicRules.roll_successor_perks(s.gd, s.rng, target.perks, perk_extra, birth_mode)
 	var chosen: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
-	var valid_explicit: bool = chosen != "" and not ProgressionEdges.perk(s.gd, chosen).is_empty() and not target.perks.has(chosen)
+	var valid_explicit: bool = (
+		chosen != "" and not ProgressionEdges.perk(s.gd, chosen).is_empty() and not target.perks.has(chosen)
+	)
 	var next_offer: Array = []
 	var next_ctx: String = ""
 	if valid_explicit:
@@ -141,18 +205,30 @@ static func _apply_successor_perk(s: Object, target: Character, opts: Dictionary
 	return {"offered": offered, "next_offer": next_offer, "next_ctx": next_ctx}
 
 
-static func _reset_successor_session(s: Object, is_heir: bool, start_realm: int, next_offer: Array, next_ctx: String) -> void:
+static func _reset_successor_session(
+	s: Object, is_heir: bool, start_realm: int, next_offer: Array, next_ctx: String
+) -> void:
 	s.is_heir_life = is_heir
 	s.start_realm_this_life = start_realm
 	s.continue_generation += 1
 	if s.player.birth_mode == "thien_dinh":
 		s.fated_continue_generation += 1
-	s.k_new_this_life = 0; s.recognition_used = 0; s.co_duyen_used = {}
-	s.pending_event = {}; s.pending_meta = {}; s.pending_mercy = {}
-	s.pending_perk_offer = next_offer; s.pending_perk_context = next_ctx
-	s.pending_way_glimpse = {}; s.pending_tribulation_reward = {}
-	s.last_tribulation = {}; s.tribulation_prep = {}; s.epitaph_text = ""
-	s.life_over = false; s.playthrough_status = KarmicRules.STATUS_ACTIVE; s.season_time_used = 0.0
+	s.k_new_this_life = 0
+	s.recognition_used = 0
+	s.co_duyen_used = {}
+	s.pending_event = {}
+	s.pending_meta = {}
+	s.pending_mercy = {}
+	s.pending_perk_offer = next_offer
+	s.pending_perk_context = next_ctx
+	s.pending_way_glimpse = {}
+	s.pending_tribulation_reward = {}
+	s.last_tribulation = {}
+	s.tribulation_prep = {}
+	s.epitaph_text = ""
+	s.life_over = false
+	s.playthrough_status = KarmicRules.STATUS_ACTIVE
+	s.season_time_used = 0.0
 
 
 static func _clear_last_death_hold(s: Object) -> void:
@@ -189,52 +265,81 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 		return {"ok": false, "lines": ["Succession is only available after death in Continue mode."]}
 	var dead_id: String = s._last_death_player_id if s._last_death_player_id != "" else s.player.id
 	var found: bool = false
-	for cand in KarmicRules.heir_candidates(s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples):
+	for cand in KarmicRules.heir_candidates(
+		s.gd, s.db, dead_id, s._last_death_killer, s.karma, s._last_death_disciples
+	):
 		if str(cand.get("id", "")) == heir_id:
-			found = true; break
+			found = true
+			break
 	if not found:
 		return {"ok": false, "lines": ["'%s' is not an eligible living heir." % heir_id]}
 	var heir_rec: Dictionary = s.db.get_record("people", heir_id)
 	var birth_mode: String = KarmicRules.successor_birth_mode(s.player.birth_mode, true)
 	var perk_extra: int = int(opts.get("perk_extra", 0))
 	var unheld_count: int = KarmicRules.unheld_perks(s.gd, Array(heir_rec.get("perks", []))).size()
-	var spend: Dictionary = KarmicRules.validate_spend(s.gd, s.karma, true, int(heir_rec.get("realm_index", 0)), false, perk_extra, unheld_count, birth_mode)
+	var spend: Dictionary = KarmicRules.validate_spend(
+		s.gd, s.karma, true, int(heir_rec.get("realm_index", 0)), false, perk_extra, unheld_count, birth_mode
+	)
 	if not bool(spend.ok):
-		return {"ok": false, "reason": str(spend.reason), "lines": ["Cannot succeed as %s: %s." % [str(heir_rec.get("name", heir_id)), str(spend.reason)]]}
+		return {
+			"ok": false,
+			"reason": str(spend.reason),
+			"lines": ["Cannot succeed as %s: %s." % [str(heir_rec.get("name", heir_id)), str(spend.reason)]]
+		}
 	s.karma = int(spend.karma_left)
 
 	var held_natal_beast_id: String = s._last_death_natal_beast_id
 	var held_beast_ids: Array = _collect_owned_beast_ids(s, dead_id, true)
 	var old_rec: Dictionary = s.db.get_record("people", dead_id)
-	var dead_colonies: Array = s.player.insect_colonies.duplicate(true) if s.player.id == dead_id else Array(old_rec.get("insect_colonies", [])).duplicate(true)
+	var dead_colonies: Array = (
+		s.player.insect_colonies.duplicate(true)
+		if s.player.id == dead_id
+		else Array(old_rec.get("insect_colonies", [])).duplicate(true)
+	)
 	if s._last_death_estate_held:
 		settle_continue_heir_estate(s, dead_id, heir_id)
 		s._last_death_estate_held = false
 
 	if s.player.id == dead_id:
-		s.player.beasts = []; s.player.insect_colonies = []
+		s.player.beasts = []
+		s.player.insect_colonies = []
 	_mark_prior_player(s, dead_id, true)
 
 	s.db.sync_purse(heir_id)
 	heir_rec = s.db.get_record("people", heir_id)
 	var new_p := Character.from_dict(heir_rec.duplicate(true))
-	new_p.is_player = true; new_p.birth_mode = birth_mode
+	new_p.is_player = true
+	new_p.birth_mode = birth_mode
 	new_p.ever_joined_sect = new_p.sect_id != ""
-	new_p.breakthrough_ages = {}; new_p.hoa_than_root_tier = 0; new_p.player_milestones = {}
+	new_p.breakthrough_ages = {}
+	new_p.hoa_than_root_tier = 0
+	new_p.player_milestones = {}
 	if new_p.natal_item_id != "":
 		var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
 		var anchor_s: int = int(heir_rec.get("natal_anchor_season", -1))
 		if base_s > 0 or anchor_s >= 0:
-			new_p.natal_seasons = base_s if new_p.natal_paused else BuildGenerator.natal_seasons_eff(heir_rec, s.season_index())
+			new_p.natal_seasons = (
+				base_s if new_p.natal_paused else BuildGenerator.natal_seasons_eff(heir_rec, s.season_index())
+			)
 		var nat_it: Dictionary = s.db.get_record("items", new_p.natal_item_id)
-		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != new_p.id or str(nat_it.get("kind", "")) != "artifact" or not new_p.equipped.has(new_p.natal_item_id):
-			new_p.natal_item_id = ""; new_p.natal_seasons = 0; new_p.natal_paused = false
+		if (
+			nat_it.is_empty()
+			or str(nat_it.get("owner_id", "")) != new_p.id
+			or str(nat_it.get("kind", "")) != "artifact"
+			or not new_p.equipped.has(new_p.natal_item_id)
+		):
+			new_p.natal_item_id = ""
+			new_p.natal_seasons = 0
+			new_p.natal_paused = false
 	else:
 		new_p.natal_seasons = 0
-	new_p.natal_base_seasons = 0; new_p.natal_anchor_season = -1; new_p.natal_attuned_this_season = false
+	new_p.natal_base_seasons = 0
+	new_p.natal_anchor_season = -1
+	new_p.natal_attuned_this_season = false
 	if heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season"):
 		s.db.sync_purse(heir_id)
-		heir_rec["natal_base_seasons"] = 0; heir_rec["natal_anchor_season"] = -1
+		heir_rec["natal_base_seasons"] = 0
+		heir_rec["natal_anchor_season"] = -1
 		s.db.put("people", heir_rec)
 	if new_p.home_id == "":
 		new_p.home_id = new_p.location_id
@@ -264,9 +369,18 @@ static func succeed_heir(s: Object, heir_id: String, opts: Dictionary = {}) -> D
 	s.heir_baselines = s._capture_heir_baselines()
 	s._bump_state_revision()
 	return {
-		"ok": true, "lines": ["You continue as %s (%s), carrying on the legacy." % [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage)]],
-		"karma_spent": int(spend.total_cost), "karma_left": s.karma,
-		"offered_perks": (pk.offered as Array).duplicate(true), "newly_earned_achievements": s._check_achievements(),
+		"ok": true,
+		"lines":
+		[
+			(
+				"You continue as %s (%s), carrying on the legacy."
+				% [s.player.name, s.gd.realm_label(s.player.realm_index, s.player.stage)]
+			)
+		],
+		"karma_spent": int(spend.total_cost),
+		"karma_left": s.karma,
+		"offered_perks": (pk.offered as Array).duplicate(true),
+		"newly_earned_achievements": s._check_achievements(),
 	}
 
 
@@ -283,12 +397,26 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 	var lineage_kind: String = str(opts.get("lineage_kind", opts.get("lineage", "")))
 	var origin: String = str(opts.get("origin", "tan_tu"))
 	var req_mode: String = str(opts.get("mode", "roll"))
-	var birth_mode: String = KarmicRules.successor_birth_mode(s.player.birth_mode, false, "tu_dinh" if req_mode == "custom" else str(opts.get("birth_mode", "thien_dinh")))
+	var birth_mode: String = KarmicRules.successor_birth_mode(
+		s.player.birth_mode, false, "tu_dinh" if req_mode == "custom" else str(opts.get("birth_mode", "thien_dinh"))
+	)
 	var perk_extra: int = int(opts.get("perk_extra", 0))
-	var spend: Dictionary = KarmicRules.validate_spend(s.gd, s.karma, false, 0, lineage_kind == "sect" or lineage_kind == "clan",
-		perk_extra, KarmicRules.unheld_perks(s.gd, []).size(), birth_mode)
+	var spend: Dictionary = KarmicRules.validate_spend(
+		s.gd,
+		s.karma,
+		false,
+		0,
+		lineage_kind == "sect" or lineage_kind == "clan",
+		perk_extra,
+		KarmicRules.unheld_perks(s.gd, []).size(),
+		birth_mode
+	)
 	if not bool(spend.ok):
-		return {"ok": false, "reason": str(spend.reason), "lines": ["Cannot afford rebirth options: %s." % str(spend.reason)]}
+		return {
+			"ok": false,
+			"reason": str(spend.reason),
+			"lines": ["Cannot afford rebirth options: %s." % str(spend.reason)]
+		}
 	s.karma = int(spend.karma_left)
 
 	var dead_id: String = s._last_death_player_id if s._last_death_player_id != "" else s.player.id
@@ -307,17 +435,29 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 		lineage_alive = not srec.is_empty() and str(srec.get("status", "active")) == "active"
 	elif lineage_kind == "clan":
 		lineage_alive = _is_clan_lineage_alive(s)
-	var lin_res: Dictionary = KarmicRules.resolve_lineage_survival(s.gd, s.karma, lineage_kind, lineage_alive, s._last_death_region_id)
+	var lin_res: Dictionary = KarmicRules.resolve_lineage_survival(
+		s.gd, s.karma, lineage_kind, lineage_alive, s._last_death_region_id
+	)
 	s.karma = int(lin_res.karma)
 	var refunded: bool = bool(lin_res.refunded)
 	if refunded:
-		origin = str(lin_res.fallback_origin); lineage_kind = ""
+		origin = str(lin_res.fallback_origin)
+		lineage_kind = ""
 
 	var new_name: String = str(opts.get("name", "Tái Sinh"))
 	var new_gender: String = str(opts.get("gender", "male"))
 	s._start_home = str(opts.get("home", ""))
 	if birth_mode == "tu_dinh" or req_mode == "custom":
-		s.player = CharacterFactory.custom_player(s.gd, s.rng, new_name, new_gender, origin, opts.get("thien_phu", {}), opts.get("purities", {}), opts.get("variants", []))
+		s.player = CharacterFactory.custom_player(
+			s.gd,
+			s.rng,
+			new_name,
+			new_gender,
+			origin,
+			opts.get("thien_phu", {}),
+			opts.get("purities", {}),
+			opts.get("variants", [])
+		)
 	else:
 		s.player = CharacterFactory.roll_player(s.gd, s.rng, new_name, new_gender, origin)
 	if s.ticker != null:
@@ -331,7 +471,8 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 	if lineage_kind == "sect" and lineage_alive:
 		_place_reborn_in_sect(s, s._last_death_sect_id)
 	elif lineage_kind == "clan" and lineage_alive:
-		s.player.origin = "gia_toc"; _place_reborn_in_region(s, s._last_death_region_id, true)
+		s.player.origin = "gia_toc"
+		_place_reborn_in_region(s, s._last_death_region_id, true)
 	elif refunded and s._last_death_region_id != "":
 		_place_reborn_in_region(s, s._last_death_region_id, false)
 	else:
@@ -354,13 +495,32 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 	s._start_ratings()
 	s._bump_state_revision()
 
-	var lines: Array = ["%d seasons pass (%s). %s enters the world anew at age %d." % [seasons_n, s.clock_label(), s.player.name, int(s.player.age)]]
+	var lines: Array = [
+		(
+			"%d seasons pass (%s). %s enters the world anew at age %d."
+			% [seasons_n, s.clock_label(), s.player.name, int(s.player.age)]
+		)
+	]
 	if refunded:
-		lines.append("Your old lineage fell during the passing years; %d karma was refunded and you begin as a loose cultivator in that region." % int(lin_res.refund_amount))
+		(
+			lines
+			. append(
+				(
+					"Your old lineage fell during the passing years; %d karma was refunded and you begin as a loose cultivator in that region."
+					% int(lin_res.refund_amount)
+				)
+			)
+		)
 	return {
-		"ok": true, "lines": lines, "seasons_passed": seasons_n, "news": gap_news,
-		"lineage_refunded": refunded, "refund_amount": int(lin_res.refund_amount), "karma_left": s.karma,
-		"offered_perks": (pk.offered as Array).duplicate(true), "newly_earned_achievements": s._check_achievements(),
+		"ok": true,
+		"lines": lines,
+		"seasons_passed": seasons_n,
+		"news": gap_news,
+		"lineage_refunded": refunded,
+		"refund_amount": int(lin_res.refund_amount),
+		"karma_left": s.karma,
+		"offered_perks": (pk.offered as Array).duplicate(true),
+		"newly_earned_achievements": s._check_achievements(),
 	}
 
 
@@ -369,7 +529,9 @@ static func succeed_rebirth(s: Object, opts: Dictionary = {}) -> Dictionary:
 static func end_playthrough(s: Object) -> Dictionary:
 	if s.playthrough_status != KarmicRules.STATUS_SUCCESSION:
 		return {"ok": false, "lines": ["No succession is waiting to end."]}
-	var dead_id: String = s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
+	var dead_id: String = (
+		s._last_death_player_id if s._last_death_player_id != "" else (s.player.id if s.player != null else "")
+	)
 	if s.db != null and dead_id != "":
 		_settle_held_estate_standard(s, dead_id)
 		_release_dead_player_companions(s, dead_id)
@@ -399,7 +561,8 @@ static func _snapshot_pre_death_ties(s: Object) -> void:
 				if str(pin.su_do) == s.player.id:
 					kinds.append("disciple")
 					if not seen_disc.has(other):
-						seen_disc[other] = true; s._last_death_disciples.append(other)
+						seen_disc[other] = true
+						s._last_death_disciples.append(other)
 				else:
 					kinds.append("master")
 			else:
@@ -418,14 +581,17 @@ static func _snapshot_pre_death_ties(s: Object) -> void:
 		if str(p.get("master_id", "")) == s.player.id and not bool(p.get("is_beast", false)):
 			var did: String = str(p.id)
 			if not seen_disc.has(did):
-				seen_disc[did] = true; s._last_death_disciples.append(did)
+				seen_disc[did] = true
+				s._last_death_disciples.append(did)
 			if not seen_pt.has(did):
-				seen_pt[did] = true; s.past_ties.append({"id": did, "name": str(p.get("name", did)), "kinds": ["disciple"]})
+				seen_pt[did] = true
+				s.past_ties.append({"id": did, "name": str(p.get("name", did)), "kinds": ["disciple"]})
 	for cid in s.db.children_of(s.player.id):
 		var cs: String = str(cid)
 		var crec: Dictionary = s.db.get_record("people", cs)
 		if not crec.is_empty() and bool(crec.get("alive", false)) and not seen_pt.has(cs):
-			seen_pt[cs] = true; s.past_ties.append({"id": cs, "name": str(crec.get("name", cs)), "kinds": ["child"]})
+			seen_pt[cs] = true
+			s.past_ties.append({"id": cs, "name": str(crec.get("name", cs)), "kinds": ["child"]})
 
 
 static func _resolve_player_estate_heir(s: Object, p_rec: Dictionary, killer_id: String) -> String:
@@ -450,7 +616,11 @@ static func _settle_player_purse(s: Object, estate_heir: String) -> void:
 	if amt <= 0:
 		return
 	var has_econ: bool = s.db.count(WorldEconomy.TABLE) > 0
-	if estate_heir != "" and s.db.has_record("people", estate_heir) and bool(s.db.get_record("people", estate_heir).get("alive", false)):
+	if (
+		estate_heir != ""
+		and s.db.has_record("people", estate_heir)
+		and bool(s.db.get_record("people", estate_heir).get("alive", false))
+	):
 		if has_econ:
 			MoneyLedger.player_pay(s.db, s.player, "npc:%s" % estate_heir, amt, "inheritance")
 		else:
@@ -469,7 +639,9 @@ static func _settle_player_purse(s: Object, estate_heir: String) -> void:
 			s.player.linh_thach = 0
 		return
 	if has_econ:
-		var burned: int = int(roundf(float(amt) * float(s.gd.file(WorldEconomy.FILE).get("money", {}).get("lost_frac", 0.5))))
+		var burned: int = int(
+			roundf(float(amt) * float(s.gd.file(WorldEconomy.FILE).get("money", {}).get("lost_frac", 0.5)))
+		)
 		if burned > 0:
 			MoneyLedger.player_pay(s.db, s.player, "", burned, "heirless")
 		var left_amt: int = maxi(0, s.player.linh_thach)
@@ -514,7 +686,12 @@ static func _collect_owned_beast_ids(s: Object, owner_id: String, living_only: b
 		seen[bid] = true
 		if living_only:
 			var rec: Dictionary = s.db.get_record("people", bid)
-			if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != owner_id:
+			if (
+				rec.is_empty()
+				or not bool(rec.get("is_beast", false))
+				or not bool(rec.get("alive", false))
+				or str(rec.get("owner_id", "")) != owner_id
+			):
 				continue
 		out.append(bid)
 	return out
@@ -531,16 +708,19 @@ static func _release_dead_player_companions(s: Object, dead_id: String) -> void:
 		var owns: bool = str(rec.get("owner_id", "")) == dead_id
 		if (alive and owns) or (not alive and (owns or bool(rec.get("is_natal", false)))):
 			s.db.sync_purse(str(bid))
-			rec["owner_id"] = ""; rec["is_natal"] = false
+			rec["owner_id"] = ""
+			rec["is_natal"] = false
 			if alive:
 				rec["bond_years"] = 0.0
 			s.db.put("people", rec)
 	if s.player != null and s.player.id == dead_id:
-		s.player.beasts = []; s.player.insect_colonies = []
+		s.player.beasts = []
+		s.player.insect_colonies = []
 	var dead_rec: Dictionary = s.db.get_record("people", dead_id)
 	if not dead_rec.is_empty():
 		s.db.sync_purse(dead_id)
-		dead_rec["beasts"] = []; dead_rec["insect_colonies"] = []
+		dead_rec["beasts"] = []
+		dead_rec["insect_colonies"] = []
 		s.db.put("people", dead_rec)
 
 
@@ -557,8 +737,11 @@ static func _settle_held_estate_standard(s: Object, dead_id: String) -> void:
 		estate_heir = _resolve_player_estate_heir(s, dead_rec, s._last_death_killer)
 	if s.player != null and s.player.id == dead_id:
 		_settle_player_purse(s, estate_heir)
-		s.db.items_on_death(dead_id, str(dead_rec.get("location_id", s.player.location_id)), s._last_death_killer, estate_heir)
-		s.player.equipped = []; s.player.equip_slots = {}
+		s.db.items_on_death(
+			dead_id, str(dead_rec.get("location_id", s.player.location_id)), s._last_death_killer, estate_heir
+		)
+		s.player.equipped = []
+		s.player.equip_slots = {}
 	s._last_death_estate_held = false
 
 
@@ -579,7 +762,11 @@ static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: Str
 	var r_heir: int = int(heir_rec.get("realm_index", 0))
 	var heir_cap: int = int(cap_arr[clampi(r_heir, 0, maxi(0, cap_arr.size() - 1))]) if not cap_arr.is_empty() else 0
 
-	var purse_dead: int = maxi(0, s.player.linh_thach) if (s.player != null and s.player.id == dead_id) else maxi(0, int(dead_rec.get("linh_thach", 0)))
+	var purse_dead: int = (
+		maxi(0, s.player.linh_thach)
+		if (s.player != null and s.player.id == dead_id)
+		else maxi(0, int(dead_rec.get("linh_thach", 0)))
+	)
 	if purse_dead > 0:
 		var heir_purse: int = clampi(mini(int(floor(float(purse_dead) * (1.0 - tax_rate))), heir_cap), 0, purse_dead)
 		if heir_purse > 0:
@@ -595,7 +782,11 @@ static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: Str
 		if s.player != null and s.player.id == dead_id and s.player.linh_thach > 0:
 			_settle_player_purse(s, "")
 
-	var dead_equipped: Array = s.player.equipped.duplicate() if (s.player != null and s.player.id == dead_id) else Array(dead_rec.get("equipped", [])).duplicate()
+	var dead_equipped: Array = (
+		s.player.equipped.duplicate()
+		if (s.player != null and s.player.id == dead_id)
+		else Array(dead_rec.get("equipped", [])).duplicate()
+	)
 	var bt_herbs: Array = Market.breakthrough_main_herbs(s.gd)
 	var heirloom_cands: Array = []
 	var misc_cands: Array = []
@@ -603,36 +794,64 @@ static func settle_continue_heir_estate(s: Object, dead_id: String, heir_id: Str
 		if bool(it.get("bound", false)) or _is_breakthrough_pill(s, it) or _is_breakthrough_talisman(s, it):
 			continue
 		var kind: String = str(it.get("kind", ""))
-		if (kind == "herb" and bt_herbs.has(str(it.get("template", "")))) or (kind in ["cong_phap", "manual"] and int(it.get("tier", 0)) > r_heir + 1):
+		if (
+			(kind == "herb" and bt_herbs.has(str(it.get("template", ""))))
+			or (kind in ["cong_phap", "manual"] and int(it.get("tier", 0)) > r_heir + 1)
+		):
 			continue
 		var iid: String = str(it.get("id", ""))
 		var is_eq: bool = dead_equipped.has(iid)
-		var is_named: bool = kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
-		var is_pb: bool = kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
-		var entry := {"id": iid, "is_named": is_named, "is_pb": is_pb, "is_eq": is_eq, "tier": int(it.get("tier", 0)),
-			"rarity": ItemRarity.of(s.gd, it), "value": s.items.value_of(it) if s.items != null else int(it.get("value", 0))}
+		var is_named: bool = (
+			kind == "artifact" and (str(it.get("named", it.get("named_id", ""))) != "" or bool(it.get("unique", false)))
+		)
+		var is_pb: bool = (
+			kind == "phu_bao" or bool(it.get("is_phu_bao", false)) or Array(it.get("tags", [])).has("phu_bao")
+		)
+		var entry := {
+			"id": iid,
+			"is_named": is_named,
+			"is_pb": is_pb,
+			"is_eq": is_eq,
+			"tier": int(it.get("tier", 0)),
+			"rarity": ItemRarity.of(s.gd, it),
+			"value": s.items.value_of(it) if s.items != null else int(it.get("value", 0))
+		}
 		(heirloom_cands if (is_eq or is_named or is_pb) else misc_cands).append(entry)
 
-	heirloom_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if bool(a.is_named) != bool(b.is_named): return bool(a.is_named)
-		if bool(a.is_pb) != bool(b.is_pb): return bool(a.is_pb)
-		if bool(a.is_eq) != bool(b.is_eq): return bool(a.is_eq)
-		if int(a.tier) != int(b.tier): return int(a.tier) > int(b.tier)
-		if int(a.rarity) != int(b.rarity): return int(a.rarity) > int(b.rarity)
-		return str(a.id) < str(b.id))
+	heirloom_cands.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if bool(a.is_named) != bool(b.is_named):
+				return bool(a.is_named)
+			if bool(a.is_pb) != bool(b.is_pb):
+				return bool(a.is_pb)
+			if bool(a.is_eq) != bool(b.is_eq):
+				return bool(a.is_eq)
+			if int(a.tier) != int(b.tier):
+				return int(a.tier) > int(b.tier)
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) > int(b.rarity)
+			return str(a.id) < str(b.id)
+	)
 	for i in mini(heirloom_max, heirloom_cands.size()):
 		s.db.give_item(str(heirloom_cands[i].id), heir_id)
 
-	misc_cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.rarity) != int(b.rarity): return int(a.rarity) > int(b.rarity)
-		if int(a.value) != int(b.value): return int(a.value) > int(b.value)
-		return str(a.id) < str(b.id))
+	misc_cands.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a.rarity) != int(b.rarity):
+				return int(a.rarity) > int(b.rarity)
+			if int(a.value) != int(b.value):
+				return int(a.value) > int(b.value)
+			return str(a.id) < str(b.id)
+	)
 	for i in mini(misc_cap, misc_cands.size()):
 		s.db.give_item(str(misc_cands[i].id), heir_id)
 
-	s.db.items_on_death(dead_id, str(dead_rec.get("location_id", s.player.location_id if s.player != null else "")), "", "")
+	s.db.items_on_death(
+		dead_id, str(dead_rec.get("location_id", s.player.location_id if s.player != null else "")), "", ""
+	)
 	if s.player != null and s.player.id == dead_id:
-		s.player.equipped = []; s.player.equip_slots = {}
+		s.player.equipped = []
+		s.player.equip_slots = {}
 
 
 static func _is_breakthrough_pill(s: Object, it: Dictionary) -> bool:
@@ -641,7 +860,11 @@ static func _is_breakthrough_pill(s: Object, it: Dictionary) -> bool:
 	if str(Dictionary(it.get("effect", {})).get("type", "")) == "breakthrough":
 		return true
 	var tpl: String = str(it.get("template", ""))
-	return tpl != "" and s.gd != null and str(Dictionary(s.gd.recipe(tpl).get("effect", {})).get("type", "")) == "breakthrough"
+	return (
+		tpl != ""
+		and s.gd != null
+		and str(Dictionary(s.gd.recipe(tpl).get("effect", {})).get("type", "")) == "breakthrough"
+	)
 
 
 static func _is_breakthrough_talisman(s: Object, it: Dictionary) -> bool:
@@ -651,7 +874,9 @@ static func _is_breakthrough_talisman(s: Object, it: Dictionary) -> bool:
 	return tpl != "" and str(Talismans.def_of(s.gd, tpl).get("use", "")) == "breakthrough"
 
 
-static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, dead_colonies: Array, held_natal_beast_id: String) -> void:
+static func _inherit_held_companions_to_heir(
+	s: Object, held_beast_ids: Array, dead_colonies: Array, held_natal_beast_id: String
+) -> void:
 	if s.db == null or s.player == null or s.beasts == null:
 		return
 	var max_inherit_realm: int = mini(maxi(0, s.gd.realms().size() - 1), s.player.realm_index + 1)
@@ -659,11 +884,18 @@ static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, d
 	for raw_id in s.player.beasts:
 		var bid: String = str(raw_id)
 		var rec: Dictionary = s.db.get_record("people", bid)
-		if not rec.is_empty() and bool(rec.get("alive", false)) and str(rec.get("owner_id", "")) == s.player.id and not clean_existing.has(bid):
+		if (
+			not rec.is_empty()
+			and bool(rec.get("alive", false))
+			and str(rec.get("owner_id", "")) == s.player.id
+			and not clean_existing.has(bid)
+		):
 			clean_existing.append(bid)
 	s.player.beasts = clean_existing
 
-	var free_beast_slots: int = maxi(0, s.beasts.beast_slots_total(s.player, s.sheet(), s.tree) - s.player.beasts.size())
+	var free_beast_slots: int = maxi(
+		0, s.beasts.beast_slots_total(s.player, s.sheet(), s.tree) - s.player.beasts.size()
+	)
 	var heir_loy: int = int(s.gd.file("creatures_linh_thu").get("loyalty", {}).get("heir_start", 60))
 	var eligible_beasts: Array = []
 	var release_beasts: Array = []
@@ -673,15 +905,20 @@ static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, d
 			continue
 		(eligible_beasts if int(rec.get("realm_index", 0)) <= max_inherit_realm else release_beasts).append(rec)
 
-	eligible_beasts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var na: bool = held_natal_beast_id != "" and str(a.get("id", "")) == held_natal_beast_id
-		var nb: bool = held_natal_beast_id != "" and str(b.get("id", "")) == held_natal_beast_id
-		if na != nb: return na
-		if int(a.get("realm_index", 0)) != int(b.get("realm_index", 0)): return int(a.get("realm_index", 0)) > int(b.get("realm_index", 0))
-		if int(a.get("stage", 0)) != int(b.get("stage", 0)): return int(a.get("stage", 0)) > int(b.get("stage", 0))
-		var ba: float = float(a.get("bond_years", 0.0))
-		var bb: float = float(b.get("bond_years", 0.0))
-		return ba > bb if not is_equal_approx(ba, bb) else str(a.get("id", "")) < str(b.get("id", "")))
+	eligible_beasts.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var na: bool = held_natal_beast_id != "" and str(a.get("id", "")) == held_natal_beast_id
+			var nb: bool = held_natal_beast_id != "" and str(b.get("id", "")) == held_natal_beast_id
+			if na != nb:
+				return na
+			if int(a.get("realm_index", 0)) != int(b.get("realm_index", 0)):
+				return int(a.get("realm_index", 0)) > int(b.get("realm_index", 0))
+			if int(a.get("stage", 0)) != int(b.get("stage", 0)):
+				return int(a.get("stage", 0)) > int(b.get("stage", 0))
+			var ba: float = float(a.get("bond_years", 0.0))
+			var bb: float = float(b.get("bond_years", 0.0))
+			return ba > bb if not is_equal_approx(ba, bb) else str(a.get("id", "")) < str(b.get("id", ""))
+	)
 
 	var take_n: int = mini(free_beast_slots, eligible_beasts.size())
 	for i in eligible_beasts.size():
@@ -689,8 +926,12 @@ static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, d
 		var bid: String = str(rec.get("id", ""))
 		if i < take_n:
 			s.db.sync_purse(bid)
-			rec["owner_id"] = s.player.id; rec["is_natal"] = false; rec["bond_years"] = 0.0
-			rec["loyalty"] = heir_loy; rec["active_in_combat"] = true; rec["location_id"] = s.player.location_id
+			rec["owner_id"] = s.player.id
+			rec["is_natal"] = false
+			rec["bond_years"] = 0.0
+			rec["loyalty"] = heir_loy
+			rec["active_in_combat"] = true
+			rec["location_id"] = s.player.location_id
 			s.db.put("people", rec)
 			if not s.player.beasts.has(bid):
 				s.player.beasts.append(bid)
@@ -699,7 +940,9 @@ static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, d
 	for rec in release_beasts:
 		var bid: String = str(rec.get("id", ""))
 		s.db.sync_purse(bid)
-		rec["owner_id"] = ""; rec["is_natal"] = false; rec["bond_years"] = 0.0
+		rec["owner_id"] = ""
+		rec["is_natal"] = false
+		rec["bond_years"] = 0.0
 		s.db.put("people", rec)
 
 	if s.colonies != null and not dead_colonies.is_empty():
@@ -725,8 +968,9 @@ static func _inherit_held_companions_to_heir(s: Object, held_beast_ids: Array, d
 	BeastKeeper.enforce_combined_roster_guard(s.player, s.gd, s.db)
 
 
-static func _inherit_colony_batch(s: Object, batch: Array, col_cap: int, owned_species: Dictionary,
-		owned_ids: Dictionary, heirloom_locked: bool) -> void:
+static func _inherit_colony_batch(
+	s: Object, batch: Array, col_cap: int, owned_species: Dictionary, owned_ids: Dictionary, heirloom_locked: bool
+) -> void:
 	for cd in batch:
 		if s.player.insect_colonies.size() >= col_cap:
 			break
@@ -742,10 +986,17 @@ static func _inherit_colony_batch(s: Object, batch: Array, col_cap: int, owned_s
 			cid = "%s_h%d" % [base_cid, suffix]
 			cd["id"] = cid
 		cd["mode"] = "dormant" if heirloom_locked else "maintain"
-		cd["heirloom_locked"] = heirloom_locked; cd["dormant_seasons"] = 0; cd["prepaid_feed_lt"] = 0
-		cd["deploy_count"] = 0 if heirloom_locked else clampi(int(cd.get("deploy_count", cd.get("count", 1))), 0, maxi(1, int(cd.get("count", 1))))
+		cd["heirloom_locked"] = heirloom_locked
+		cd["dormant_seasons"] = 0
+		cd["prepaid_feed_lt"] = 0
+		cd["deploy_count"] = (
+			0
+			if heirloom_locked
+			else clampi(int(cd.get("deploy_count", cd.get("count", 1))), 0, maxi(1, int(cd.get("count", 1))))
+		)
 		s.player.insect_colonies.append(cd)
-		owned_species[sp_id] = true; owned_ids[cid] = true
+		owned_species[sp_id] = true
+		owned_ids[cid] = true
 
 
 static func _record_prior_player(s: Object, pid: String) -> void:
@@ -771,7 +1022,8 @@ static func advance_world_only(s: Object, seasons_n: int, on_mid_gap: Callable =
 	for i in maxi(0, seasons_n):
 		s.season += 1
 		if s.season >= spy:
-			s.season = 0; s.year += 1
+			s.season = 0
+			s.year += 1
 		news.append_array(s.ticker.tick(s.rng, s.year, s.season))
 		if i == mid and on_mid_gap.is_valid():
 			on_mid_gap.call()
@@ -784,8 +1036,14 @@ static func _is_clan_lineage_alive(s: Object) -> bool:
 	for p in s.db.living():
 		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
 			continue
-		if str(s.db.get_record("places", str(p.get("location_id", ""))).get("region_id", "")) == s._last_death_region_id:
-			if s._last_death_surname == "" or Families.surname_of(s.gd, str(p.get("name", ""))) == s._last_death_surname:
+		if (
+			str(s.db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
+			== s._last_death_region_id
+		):
+			if (
+				s._last_death_surname == ""
+				or Families.surname_of(s.gd, str(p.get("name", ""))) == s._last_death_surname
+			):
 				return true
 	return false
 
@@ -796,11 +1054,14 @@ static func _place_reborn_in_sect(s: Object, sect_id: String) -> void:
 	if hq.is_empty():
 		s._place_player()
 		return
-	s.player.origin = "tong_mon"; s.player.sect_id = str(srec.id)
-	s.player.sect_rank = str(s.gd.session().sect.join_rank); s.player.ever_joined_sect = true
+	s.player.origin = "tong_mon"
+	s.player.sect_id = str(srec.id)
+	s.player.sect_rank = str(s.gd.session().sect.join_rank)
+	s.player.ever_joined_sect = true
 	srec.members.append(s.player.id)
 	s.sect_members.record(str(srec.id), s.player.id)
-	s.player.home_id = str(hq.id); s.player.location_id = str(hq.id)
+	s.player.home_id = str(hq.id)
+	s.player.location_id = str(hq.id)
 	s.start_residence()
 	_grant_starting_kit(s, hq)
 	s._log("player_born", {"a": s.player.id, "place": str(hq.id)})
@@ -809,11 +1070,16 @@ static func _place_reborn_in_sect(s: Object, sect_id: String) -> void:
 
 static func _place_reborn_in_region(s: Object, region_id: String, with_clan: bool) -> void:
 	var types: Array = s.gd.session().home_place_types
-	var reg_places: Array = s.db.find("places", func(p): return str(p.get("region_id", "")) == region_id and types.has(p.get("type", "")))
+	var reg_places: Array = s.db.find(
+		"places", func(p): return str(p.get("region_id", "")) == region_id and types.has(p.get("type", ""))
+	)
 	if reg_places.is_empty():
 		reg_places = s.db.find("places", func(p): return str(p.get("region_id", "")) == region_id)
-	var home: Dictionary = RngUtils.pick(s.rng, reg_places) if not reg_places.is_empty() else RngUtils.pick(s.rng, s.db.all("places"))
-	s.player.home_id = str(home.id); s.player.location_id = str(home.id)
+	var home: Dictionary = (
+		RngUtils.pick(s.rng, reg_places) if not reg_places.is_empty() else RngUtils.pick(s.rng, s.db.all("places"))
+	)
+	s.player.home_id = str(home.id)
+	s.player.location_id = str(home.id)
 	s.start_residence()
 	if with_clan:
 		s._clan_family(home)
@@ -823,12 +1089,16 @@ static func _place_reborn_in_region(s: Object, region_id: String, with_clan: boo
 
 static func _grant_starting_kit(s: Object, home: Dictionary) -> void:
 	var o: Dictionary = s.gd.origin(s.player.origin)
-	var cp: Dictionary = s.items.cong_phap(s.rng, maxi(0, s.gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang")))), [s._starting_element()])
+	var cp: Dictionary = s.items.cong_phap(
+		s.rng, maxi(0, s.gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang")))), [s._starting_element()]
+	)
 	cp["owner_id"] = s.player.id
 	s.db.add("items", cp)
 	CongPhap.learn(s.player, cp)
 	s.player.main_tech = str(cp.tech_id)
-	var province: Array = s.db.find("places", func(p): return bool(p.get("market", false)) and p.get("region_id", "") == home.get("region_id", ""))
+	var province: Array = s.db.find(
+		"places", func(p): return bool(p.get("market", false)) and p.get("region_id", "") == home.get("region_id", "")
+	)
 	if province.is_empty():
 		province = s.db.find("places", func(p): return bool(p.get("market", false)))
 	if not province.is_empty():
@@ -837,5 +1107,7 @@ static func _grant_starting_kit(s: Object, home: Dictionary) -> void:
 	for h in o.get("starting_herbs", []):
 		for _k in int(h.qty):
 			var herb: Dictionary = s.items.herb(str(h.herb), float(h.age))
-			herb["owner_id"] = s.player.id; herb["plot"] = plot; plot += 1
+			herb["owner_id"] = s.player.id
+			herb["plot"] = plot
+			plot += 1
 			s.db.add("items", herb)

@@ -2,8 +2,10 @@ class_name FighterProfile
 extends RefCounted
 ## A compiled fighter (ADR-0001 decision 2): everything a [Fight] reads about one side. Shared and cached, so it is
 
+
 ## A companion: a hit of its own on its own cooldown, one per source (Combat Formulas J, R31).
-class Companion extends RefCounted:
+class Companion:
+	extends RefCounted
 	var c: float = 0.0
 	var dtype: StringName = &"phys"
 	var cd: float = 1.0
@@ -14,6 +16,7 @@ class Companion extends RefCounted:
 	var comp_name: String = ""
 	var comp_kind: String = ""
 	var count: int = 1
+
 
 var id: String = ""
 ## Realm index 0-4 (Qi Refining .. Nascent Soul).
