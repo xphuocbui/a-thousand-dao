@@ -268,8 +268,8 @@ func test_ac1_po_loading_msgctxt_float_plurals_sentinels_and_single_pass() -> vo
 	assert_eq(loc.tn("ui.no_plural", "ui.no_plurals", 2), "[MISSING:ui.no_plural]", "missing plural sentinel")
 
 	# enabled_locales(include_dev) contract
-	assert_eq(Array(loc.enabled_locales(false)), ["vi", "en"], "enabled_locales(false) == ['vi', 'en']")
-	assert_eq(Array(loc.enabled_locales(true)), ["vi", "en", "en_PSEUDO"], "enabled_locales(true) appends en_PSEUDO")
+	assert_eq(Array(loc.enabled_locales(false)), ["vi", "en", "zh_CN"], "enabled_locales(false) == ['vi', 'en', 'zh_CN']")
+	assert_eq(Array(loc.enabled_locales(true)), ["vi", "en", "zh_CN", "en_PSEUDO"], "enabled_locales(true) appends en_PSEUDO")
 
 	# 0 RNG draws
 	assert_eq(rng.state, rng_state_before, "Loc consumes 0 RNG draws")
