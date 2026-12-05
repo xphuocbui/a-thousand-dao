@@ -87854,6 +87854,4947 @@
           }
         }
       ]
+    },
+    {
+      "id": "ev_a4_cl_01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "gorge",
+        "town",
+        "market",
+        "city",
+        "island"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_01_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_01_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_01_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_trieu_xich_ha"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "trieu_xich_ha",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "phan_kinh_dao",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "trieu_xich_ha"
+      },
+      "title": "Bếp Lửa Cát Sông Cửu Khúc",
+      "text": "Bên bãi cát Cửu Khúc ngoài {place}, Triệu Xích Hà đang mài lại thanh kiếm ráng chiều cạnh đống lửa nhỏ trong khi Phàn Kinh Đào lặng lẽ trải áo bào che gió sông cho nàng. Ánh mắt hai người vừa chạm nhau đã mang theo lửa giận lẫn quyến luyến khó giấu.",
+      "log": "{root} bắt gặp Triệu Xích Hà và Phàn Kinh Đào bên bãi cát gần {place}.",
+      "choices": [
+        {
+          "label": "Ra mặt tỷ thí giành lấy trái tim Triệu Xích Hà (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Đường quyền kiếm dứt khoát của ngươi khiến Triệu Xích Hà sững người thán phục; nàng thu kiếm gật đầu nhận lời hẹn riêng cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_trieu_xich_ha"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Triệu Xích Hà bật cười gạt mũi kiếm ngươi ra, cho rằng ngươi chưa đủ sức chen vào chuyện của nàng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gửi lời chúc phúc và đứng ra giữ nhịp hòa giải đôi bên (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chân thành của ngươi làm dịu đi vẻ ngạo khí hai nhà; Triệu Xích Hà cảm kích cúi chào, còn Phàn Kinh Đào thầm ghi ơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_01"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cả hai vẫn còn ngại ngùng trước mặt người ngoài, nhưng ánh mắt Triệu Xích Hà dành cho ngươi dịu xuống đôi phần.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khẽ ném thêm cành củi khô rồi trêu nhẹ vài câu trước khi rời đi",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi lặng lẽ rút lui để mặc đôi trẻ tự viết tiếp duyên nợ bên dòng sông ráng chiều.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_02",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "mine",
+        "town",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_02_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_02_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_02_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_bach_ngung_lo"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "bach_ngung_lo",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "dinh_pha_son",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_ngung_lo"
+      },
+      "title": "Chén Trà Gừng Trên Đèo Tuyết",
+      "text": "Gần {place}, Bạch Ngưng Lộ vừa thu trận đồ sương sống thì thấy Đinh Phá Sơn đặt lại một phiến đá phẳng tránh gió cùng chiếc bầu gốm còn ấm. Sư muội Băng Tâm Các khẽ mím môi, ánh nhìn lặng lẽ dừng trên đôi tay nứt nẻ vì đá núi của chàng.",
+      "log": "{root} chứng kiến cuộc gặp gỡ của Bạch Ngưng Lộ và Đinh Phá Sơn gần {place}.",
+      "choices": [
+        {
+          "label": "Đề nghị cùng Bạch Ngưng Lộ tham ngộ trận băng để ngỏ lòng (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giải trúng mắt trận sương sống khiến Bạch Ngưng Lộ rung động; nàng khép đồ hình, chọn đồng hành cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_bach_ngung_lo"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ lặng lẽ thu trận bàn, giữ khoảng cách lạnh nhạt như tuyết đầu mùa.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khuyên cả hai đừng để ranh giới tông môn làm nguội lòng thành (Đạo tâm)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời đạo lý trầm ổn của ngươi khiến Bạch Ngưng Lộ bật cười nhẹ nhõm; nàng gật đầu giữ chặt chiếc bầu gốm ấm.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_02"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bạch Ngưng Lộ chỉ khẽ gật đầu không đáp, nhưng ánh mắt hướng về Đinh Phá Sơn đã bớt do dự.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen chén trà thơm rồi lặng lẽ nhường lại khoảng sân tuyết",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi bước xuống bậc đá trong tiếng gió nhẹ, tâm cảnh bình thản hẳn đi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "minor_seat",
+        "town",
+        "forest"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_03_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_03_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_03_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_van_thanh_le"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "van_thanh_le",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "mac_tam_phong",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "van_thanh_le"
+      },
+      "title": "Đống Đá Mốc Đèo Hồi Lộ",
+      "text": "Dưới chân đèo gần {place}, Văn Thanh Lê vừa đặt xong bọc thuốc thảo và viên đá mài lên phiến đá mốc thì bắt gặp Mạc Tam Phong đang mỉm cười đứng chờ cạnh vách băng mới đục bậc. Cả hai vị kiếm tu Kết Đan bỗng ngượng ngùng như người mới nhập môn.",
+      "log": "{root} bắt gặp Văn Thanh Lê và Mạc Tam Phong bên đèo đá gần {place}.",
+      "choices": [
+        {
+          "label": "Ngỏ ý cùng Văn Thanh Lê chia sẻ gánh nặng am tự nơi biên ải (Đạo tâm)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Tấm lòng kiên định của ngươi làm tan lớp băng giữ kẽ quanh Văn Thanh Lê; nàng thu lại bọc thuốc, nguyện kết duyên cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_van_thanh_le"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Văn Thanh Lê lắc đầu ôn tồn: trái tim nàng đã quen với gió núi Hồi Lộ từ lâu.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nói rõ công sức đục bậc băng của Mạc Tam Phong để tác hợp đôi bên (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Bí mật nhiều năm được mở khóa trong tiếng cười khẽ; Văn Thanh Lê và Mạc Tam Phong đều chắp tay đa tạ ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_03"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "le_hoa",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hai vị tiền bối thoáng đỏ mặt rồi quay đi, nhưng khoảng cách giữa họ rõ ràng đã gần lại.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen phiến đá mài tốt rồi mượn cớ ngắm tuyết bước đi",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh sang lối mòn bên sườn núi, mang theo chút ngộ ý về kiếm tâm nhu hòa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_04",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "peak",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_04_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_04_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_04_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_tieu_lac_anh"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "tieu_lac_anh",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "thang_vo_ta",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "tieu_lac_anh"
+      },
+      "title": "Bình Rượu Cũ Trước Hiên Đá",
+      "text": "Tại quán trà vắng bên {place}, Tiêu Lạc Anh đang gác trường kiếm ngang gối đối ẩm cùng Thang Vô Tạ. Giữa những câu chuyện thuế quan khô khan, hai vị cao thủ Kết Đan lại lặng lẽ đong từng chén rượu bằng ánh mắt hiểu thấu chí hướng của nhau.",
+      "log": "{root} gặp Tiêu Lạc Anh và Thang Vô Tạ đối ẩm tại {place}.",
+      "choices": [
+        {
+          "label": "Mời Tiêu Lạc Anh một trận luận kiếm để giành lấy tình cảm của nàng (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Ba mươi chiêu toàn lực làm bừng lên hào khí thuở thiếu thời của Tiêu Lạc Anh; nàng bật cười nhận chén rượu kết giao cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_tieu_lac_anh"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí ráng chiều ép ngươi lùi ba bước; Tiêu Lạc Anh chỉ khẽ lắc đầu nâng chén cùng Cốc chủ Phất Y.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nâng chén chúc phúc và gỡ nút thắt môn hộ cho cả hai (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khuyên thấu tình đạt lý khiến Tiêu Lạc Anh lẫn Thang Vô Tạ cùng cạn chén tán thưởng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_04"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cả hai vẫn giữ lễ nghi giữa hai tông, nhưng Tiêu Lạc Anh ghi nhận thiện ý của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xin ké một chén trà rồi trêu khéo đôi kiếm tu không biết say",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng cười sảng khoái bên hiên đá khiến tâm thần ngươi thư thái và tinh tiến đôi phần.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "sect_hall",
+        "peak",
+        "city",
+        "spirit_vein"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_05_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_05_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_05_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_tham_chieu_anh"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "tham_chieu_anh",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "khuong_truc_kiem",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "tham_chieu_anh"
+      },
+      "title": "Tranh Luận Dưới Bóng Tinh Bàn",
+      "text": "Dưới hành lang đá ở {place}, Khương Trực Kiếm đang cầm thẻ sắt Chấp Pháp tranh luận rành rọt từng điều lệ với Thẩm Chiếu Ảnh. Thế nhưng ánh mắt chàng lại luôn vô thức dịu xuống mỗi khi tay áo nàng khẽ chạm vào cạnh bàn tinh đồ.",
+      "log": "{root} bắt gặp Thẩm Chiếu Ảnh và Khương Trực Kiếm tại {place}.",
+      "choices": [
+        {
+          "label": "Thấu hiểu nỗi cô độc của Thẩm Chiếu Ảnh để chinh phục lòng nàng (Đạo tâm)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Câu nói chạm đúng tâm sự giấu kín khiến Thẩm Chiếu Ảnh run nhẹ; nàng khẽ gật đầu trao ngươi mảnh ngọc hẹn ước.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_tham_chieu_anh"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thẩm Chiếu Ảnh thu mình sau lớp ánh sáng lạnh, lịch sự khước từ tâm ý của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gợi ý Khương Trực Kiếm bớt cứng nhắc và tác hợp cho đôi đồng môn (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Một lời trêu duyên dáng khiến cả hai đều bật cười; Khương Trực Kiếm cất thẻ sắt, còn Thẩm Chiếu Ảnh cảm kích nhìn ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_05"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khương Trực Kiếm lúng túng chỉnh lại cổ áo, nhưng hai người rõ ràng đã mở lòng hơn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chép vài dòng trận đồ bên lề rồi lặng lẽ bước ra sân ngoài",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu được chút lĩnh ngộ từ cách vận hành trận pháp Thiên Xu trước khi rời đi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_06",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "town",
+        "city",
+        "market",
+        "minor_seat",
+        "lake"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_06_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_06_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_06_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_ly_khe_thu"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ly_khe_thu",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ta_quy_yen",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "ly_khe_thu"
+      },
+      "title": "Cánh Hoa Thả Dòng Suối Chiều",
+      "text": "Bên cầu gỗ gần {place}, Lý Khê Thư đang thử thả một cánh hoa phù xuống làn nước trong khi Tạ Quy Yến đứng ngay cạnh mài mực chờ vẽ tiếp nửa nét còn thiếu. Hai kẻ chán ghét tranh quyền đoạt lợi lại tìm thấy sự yên bình nơi ngòi bút của nhau.",
+      "log": "{root} bắt gặp Lý Khê Thư và Tạ Quy Yến bên dòng suối gần {place}.",
+      "choices": [
+        {
+          "label": "Thử giải nốt nửa phù cổ để khiến Lý Khê Thư xiêu lòng (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Nét bút linh hoạt của ngươi nối liền hai nửa phù hoa; Lý Khê Thư ngước nhìn rạng rỡ và chọn đồng hành cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_ly_khe_thu"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mực phù nhòe đi trên mặt nước; Lý Khê Thư mỉm cười xin lỗi rồi lại quay sang bàn mực của Tạ Quy Yến.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen hai người trời sinh một cặp rồi chúc duyên lành cho họ (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chúc chân thành khiến má Lý Khê Thư ửng hồng; cả hai cùng nâng chén trà tạ ơn ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_06"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "nam_pho",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lý Khê Thư khẽ cúi đầu che nụ cười, ghi nhớ tấm lòng hào hiệp của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngắm cánh hoa trôi vài nhịp rồi đi tiếp đường mình",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cảnh sắc bình yên bên bờ suối gột sạch bụi đường trong tâm cảnh ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_07",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "town",
+        "village",
+        "forest",
+        "gorge",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_07_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_07_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_07_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_do_tieu_lien"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "do_tieu_lien",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "ho_dang_son",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "do_tieu_lien"
+      },
+      "title": "Hũ Kê Nhỏ Giấu Dưới Bến Thuyền",
+      "text": "Sau dãy kho gần {place}, Đồ Tiểu Liên đang cãi nhỏ với Hồ Đăng Sơn về việc chàng tự ý mang theo giáo dài đòi chèo đò cùng nàng tới rìa chướng khí. Dù miệng trách móc, nàng vẫn cẩn thận buộc lại dây hộ uyển bị sờn cho chàng.",
+      "log": "{root} bắt gặp Đồ Tiểu Liên và Hồ Đăng Sơn gần bến đò {place}.",
+      "choices": [
+        {
+          "label": "Đề nghị tự mình hộ tống Đồ Tiểu Liên qua đầm sương để chinh phục nàng (Căn cốt)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Khí phách vững vàng của ngươi khiến Đồ Tiểu Liên tin cậy hoàn toàn; nàng thu lại hũ kê và chọn đi cùng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_do_tieu_lien"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên lắc đầu bảo đường sương độc vốn quen có Hồ Đăng Sơn đi cùng rồi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khuyên đôi trẻ cứ đường hoàng sát cánh, đừng lén lút một mình (Đạo tâm)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khuyên thẳng thắn giúp Đồ Tiểu Liên thôi bướng bỉnh mà nhận lời chăm sóc của Hồ Đăng Sơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_07"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đồ Tiểu Liên vẫn càm ràm vài câu, nhưng bàn tay đã nắm chặt tay áo Hồ Đăng Sơn.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắc họ cẩn thận sương độc đêm tối rồi lặng lẽ rời bến",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu thêm chút kinh nghiệm nhìn hướng gió chướng khí quanh vùng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_08",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "blessed_land",
+        "village",
+        "town",
+        "great_seat",
+        "forest"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_court_08_spark"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_08_vow"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_court_08_parted"
+            }
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_player_claimed_me_dien_nhi"
+            }
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "me_dien_nhi",
+            "value": true
+          },
+          {
+            "type": "person_alive",
+            "cast_key": "cung_hoang_tinh",
+            "value": true
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "me_dien_nhi"
+      },
+      "title": "Ánh Đèn Khuya Trên Ruộng Bậc Thang",
+      "text": "Bên bờ ruộng gần {place}, Mễ Điền Nhi vừa kiểm tra xong gốc linh thảo thì phát hiện Cung Hoàng Tinh đã lặng lẽ dọn sạch cỏ dại và để sẵn một giỏ cơm nóng bên bờ đê. Vẻ điềm đạm của chàng khiến cô gái vốn hay phòng bị phải rưng rưng.",
+      "log": "{root} bắt gặp Mễ Điền Nhi và Cung Hoàng Tinh trên ruộng dược gần {place}.",
+      "choices": [
+        {
+          "label": "Chỉ giúp Mễ Điền Nhi cách nuôi linh thảo bội thu để ngỏ ý gắn bó (Ngộ tính)",
+          "tags": [
+            "bold",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Phương pháp dưỡng mạch đất tinh tế của ngươi khiến Mễ Điền Nhi thán phục; nàng tin tưởng trao ngươi khế ước gắn bó.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_claimed_me_dien_nhi"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 25
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.18
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi lễ phép cảm ơn mẹo trồng cỏ, nhưng lòng vẫn hướng về giỏ cơm ấm của Cung Hoàng Tinh.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -6
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ủng hộ hai người chung tay giữ thửa ruộng và chúc phúc cho họ (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Lời khen chân thành giúp Mễ Điền Nhi mở lòng đón nhận tấm chân tình của Cung Hoàng Tinh.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_player_blessed_court_08"
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thuy_vi",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mễ Điền Nhi khẽ lau khóe mắt rồi mỉm cười gật đầu cảm ơn lời chúc của ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khen luống linh thảo xanh tốt rồi lặng lẽ bước xuống đê",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hương cỏ dược dịu nhẹ trong gió đêm giúp tâm thần ngươi thanh tĩnh hẳn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_09",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "secret_realm",
+        "ruin",
+        "gorge",
+        "mine",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1208
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ứng Cứu Đội Thám Hiểm Bị Vây Khốn",
+      "text": "Gần {place}, pháo hiệu cầu viện của một toán đệ tử tông môn đi thám hiểm cổ tích vừa bùng sáng giữa màn sương đặc. Cửa động đang sập dần vì dư chấn trận pháp cổ, trong khi lũ yêu thú bảo vệ di tích rình rập bên ngoài.",
+      "log": "{root} kịp thời ứng cứu một toán thám hiểm bị mắc kẹt gần {place}.",
+      "choices": [
+        {
+          "label": "Xông vào phá trận mở đường máu kéo cả đội thoát thân (Căn cốt)",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi gánh trọn đòn phản phệ mở thông cửa đá, được đội thám hiểm tặng lại khối linh khoáng quý và nâng cao thanh vọng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "material",
+                "element": "kim",
+                "rarity_max": 3
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá vụn va trúng bả vai khiến ngươi tổn hao khí huyết, nhưng vẫn kịp kéo được người bị thương cuối cùng ra ngoài.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dẫn đường bằng phù chú đánh lạc hướng bầy yêu thú (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Đám yêu thú sập bẫy phù ảnh kéo đi hướng khác, giúp đội thám hiểm rút lui bình an và chia cho ngươi ít linh thảo.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "tho",
+                "age_range": [
+                  20,
+                  60
+                ],
+                "rarity_max": 3
+              },
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thần thức bị linh khí di tích nhiễu loạn khiến ngươi hoa mắt, chỉ kịp rút lui cùng đoàn người.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu thập dấu vết trận pháp quanh cửa động rồi báo tin cho dịch trạm",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi ghi lại vị trí di tích nguy hiểm và nhặt được vài tin tức địa mạch quanh Thiên Tuyền Nguyên.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "14"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_10",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "minor_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1210
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "10"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Trả Giá Cổ Vật Từ Chuyến Thám Hiểm",
+      "text": "Tại góc chợ gần {place}, một nhóm tu sĩ vừa thoát ra từ bí cảnh ngoài khơi đang bày bán vội lô cổ vật bám đầy rêu biển trước khi hội đấu giá kịp áp thuế. Trong đống đồng rỉ sét lấp loáng ánh phù văn cổ xưa.",
+      "log": "{root} thương lượng mua lại cổ vật từ đoàn thám hiểm tại {place}.",
+      "choices": [
+        {
+          "label": "Chi linh thạch giám định nhanh để chọn đúng bảo vật thật (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -35,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Đôi mắt tinh tường giúp ngươi lọc đúng món pháp bảo cổ còn nguyên linh tính ẩn dưới lớp gỉ đồng.",
+            "effects": [
+              {
+                "type": "artifact",
+                "element": "thuy",
+                "grade_offset": 0
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Họa tiết cổ bị ăn mòn nặng hơn dự đoán, ngươi chỉ thu hồi được chút nguyên liệu chế tác hệ thủy.",
+            "effects": [
+              {
+                "type": "material",
+                "element": "thuy",
+                "rarity_max": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng lời khéo léo môi giới cho thương hội Lạc Hà thu mua (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Hai bên thuận mua vừa bán; ngươi nhận được khoản hoa hồng hậu hĩnh cùng thiện cảm từ Lạc Hà Tông.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.22,
+                  0.36
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "lac_ha",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phía mua ép giá quá sát khiến cuộc mặc cả tan vỡ, ngươi chẳng thu được hoa hồng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hỏi thăm tọa độ vùng biển vừa khai quật rồi rời sạp",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đoàn thám hiểm hào phóng chia sẻ vài tin đồn về di tích ngoài Thu Thủy Loan.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "12"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_11",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "town",
+        "sect_hall",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1212
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "9"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chăm Sóc Tiên Phong Từ Chiến Tuyến Trở Về",
+      "text": "Ngoài cổng dịch quán ở {place}, một đội tiên phong vừa rút về từ tuyến đụng độ biên giới đang ngồi tựa giáo nghỉ chân. Nhiều người trúng hàn khí và độc đan lẫn lộn, còn y quán địa phương đã cạn sạch thuốc giải.",
+      "log": "{root} hỗ trợ đội tiên phong thương binh rút về tại {place}.",
+      "choices": [
+        {
+          "label": "Vận công đẩy hàn độc ra khỏi kinh mạch cho đội trưởng (Căn cốt)",
+          "tags": [
+            "merciful",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Hàn độc được bức ra sạch sẽ; đội tiên phong cảm tạ ân cứu mạng và biếu ngươi đan dược dự phòng cùng phù hộ thân.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tàn khí hàn độc thấm ngược qua lòng bàn tay làm ngươi choáng nhẹ, nhưng thương binh đã qua cơn nguy kịch.",
+            "effects": [
+              {
+                "type": "dan_doc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xuất linh thạch mua thêm thảo dược băng và cháo nóng phát cho binh sĩ",
+          "tags": [
+            "generous",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -30,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Bát thuốc nóng ấm lòng cả toán tiên phong; họ truyền cho ngươi vài tin tức quân tình vùng biên ải.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bang_tam",
+                "amount": 8
+              },
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "8"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lắng nghe chuyện chiến sự rồi lặng lẽ tiếp tục hành trình",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Cảnh tượng khói lửa nhắc nhở ngươi giữ vững đạo tâm giữa thời cuộc nhiều biến động.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_12",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "market",
+        "city",
+        "town",
+        "abode"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1214
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "5"
+              },
+              {
+                "type": "region_id",
+                "value": "16"
+              },
+              {
+                "type": "region_id",
+                "value": "17"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Phân Xử Tranh Chấp Chiến Lợi Phẩm Sau Động Phủ",
+      "text": "Trong sân quán trọ ở {place}, hai tu sĩ cùng một đội vừa ra khỏi cổ động đang đặt tay lên chuôi kiếm cãi vã dữ dội vì một rương ngọc giản công pháp và linh thảo trăm năm. Nếu không có người đứng giữa làm chứng, e rằng cả quán sẽ đổ máu.",
+      "log": "{root} đứng ra phân xử tranh chấp chiến lợi phẩm tại {place}.",
+      "choices": [
+        {
+          "label": "Định giá công bằng giữa ngọc giản và linh thảo để đôi bên chia đều (Ngộ tính)",
+          "tags": [
+            "just",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Cách phân chia thấu tình đạt lý khiến cả hai cất kiếm giảng hòa, đồng thời biếu ngươi một nhành linh thảo tạ lễ.",
+            "effects": [
+              {
+                "type": "herb",
+                "element": "moc",
+                "age_range": [
+                  40,
+                  100
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một bên cho rằng ngươi thiên vị, bỏ ra ngoài trong hậm hực khiến ngươi mất công vô ích.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng uy thế đạo tâm ép hai kẻ nóng nảy ngồi xuống bốc thăm (Đạo tâm)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Khí thế trầm tĩnh của ngươi khiến hai người chột dạ thu kiếm; bên thắng rút thăm thưởng cho ngươi ít linh thạch làm phí chứng kiến.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "sect_standing",
+                "sect": "phuong_minh",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm khí vung ra làm vỡ bàn trà khiến ngươi phải né tránh trong bực bội.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gọi chủ quán dẹp bàn rồi lặng lẽ tránh khỏi cuộc ẩu đả",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi giữ mình ngoài vòng thị phi, tâm thần thanh thản tiếp tục lên đường.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_13",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "sect_hall",
+        "great_seat",
+        "minor_seat",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1216
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "2"
+              },
+              {
+                "type": "region_id",
+                "value": "3"
+              },
+              {
+                "type": "region_id",
+                "value": "11"
+              },
+              {
+                "type": "region_id",
+                "value": "12"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Chứng Kiến Lễ Kết Nghĩa Dưới Tán Cổ Thụ",
+      "text": "Dưới gốc cây cổ thụ rợp bóng ở {place}, vài tu sĩ trẻ vừa lập hương án dâng rượu kết nghĩa huynh đệ tỷ muội giữa tiếng trống lễ rộn rã. Họ nhiệt tình mời những lữ khách hữu duyên ghé lại nâng một chén rượu thề.",
+      "log": "{root} tham dự lễ kết nghĩa của các tu sĩ tại {place}.",
+      "choices": [
+        {
+          "label": "Đọc bài chúc từ hào sảng và nâng chén uống cạn cùng tân huynh đệ (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời chúc khí phách của ngươi khiến cả buổi lễ reo vang; Thúy Vi Tông trọng thưởng thiện ý và ngươi cảm nhận linh khí hòa hợp tăng tiến.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thuy_vi",
+                "amount": 8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Rượu lễ hơi nặng khiến ngươi lỡ lời đôi chút, nhưng mọi người vẫn vui vẻ cười xòa.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gửi tặng chút linh thạch làm lễ mừng buổi lễ kết nghĩa",
+          "tags": [
+            "generous",
+            "loyal"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "linh_thach",
+              "amount": -25,
+              "source": "commons"
+            }
+          ],
+          "success": {
+            "text": "Món quà gọn ghẽ làm buổi lễ thêm phần trang trọng; tân huynh đệ đáp lễ bằng lá phù bình an.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "than_hanh"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay chúc mừng từ xa rồi nhường chỗ cho người trong cuộc",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Chứng kiến tình nghĩa trong sáng nơi giang hồ giúp đạo tâm ngươi thêm vững chãi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_14",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "forest",
+        "gorge",
+        "peak",
+        "town",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1220
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "7"
+              },
+              {
+                "type": "region_id",
+                "value": "15"
+              },
+              {
+                "type": "region_id",
+                "value": "19"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Người Đưa Thư Đình Chiến Nơi Chiến Trường",
+      "text": "Trên đường mòn vắng gần {place}, một trinh sát bị thương khẽ chìa ra ống trúc niêm sáp nhờ ngươi chuyển giúp bức thư đình chiến bí mật giữa hai cố nhân đang đứng ở hai đầu chiến tuyến đối nghịch.",
+      "log": "{root} nhận chuyển mật thư đình chiến qua vùng chiến sự gần {place}.",
+      "choices": [
+        {
+          "label": "Ẩn khí tức luồn qua trạm gác đưa tận tay người nhận (Khí vận)",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "khi_van",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bức thư đến nơi an toàn ngay trước giờ khai chiến; hai tông rút quân giữ thể diện, còn ngươi được tặng một điểm khai ngộ quý.",
+            "effects": [
+              {
+                "type": "sect_attitude",
+                "sect": "bang_tam",
+                "other_sect": "thien_xu",
+                "amount": 10
+              },
+              {
+                "type": "tree_point",
+                "amount": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tuần tiễu phát hiện khiến ngươi phải bỏ đường chính vòng qua hẻm đá đầy gai nhọn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 15
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giao mật thư cho thương đội trung lập chuyển tiếp có bảo đảm (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Thương đội giữ kín chữ tín đưa thư tới nơi, thưởng lại ngươi khoản công sức chuyển giao.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "commons"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thương đội ngại rắc rối từ chối nhận, khiến ngươi mất thời gian tìm đường khác.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đưa trinh sát vào quán trọ kín đáo nghỉ ngơi rồi từ chối nhúng tay",
+          "tags": [
+            "cautious",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trinh sát bình phục đôi chút và tặng lại ngươi ít tin tức đường rừng quanh Lãnh Nguyệt Lâm.",
+            "effects": [
+              {
+                "type": "clue",
+                "kind": "rumour",
+                "region_id": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_15",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "peak",
+        "spirit_vein",
+        "blessed_land",
+        "great_seat"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1218
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "1"
+              },
+              {
+                "type": "region_id",
+                "value": "4"
+              },
+              {
+                "type": "region_id",
+                "value": "6"
+              },
+              {
+                "type": "region_id",
+                "value": "9"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hộ Pháp Cho Đêm Đột Phá Của Sư Đồ",
+      "text": "Trên sườn linh mạch gần {place}, một vị trưởng lão tóc bạc đang lặng lẽ lập trận tụ linh cho đệ tử thân tín xung kích cảnh giới mới. Gió núi bất chợt xoay chiều kéo theo luồng linh khí hỗn loạn chực chờ làm đứt đoạn công phu.",
+      "log": "{root} chứng kiến và hộ pháp cho đêm đột phá sư đồ tại {place}.",
+      "choices": [
+        {
+          "label": "Điều hòa linh khí rìa trận giúp tiểu bối thuận lợi đột phá (Ngộ tính)",
+          "tags": [
+            "generous",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Khí mạch lắng dịu đúng thời khắc then chốt; vị trưởng lão mỉm cười chỉ điểm cho ngươi một mạch vận chuyển hiếm gặp.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.16,
+                  0.26
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "tung_dao",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí triều bất ngờ dội ngược làm tâm thần ngươi dao động nhẹ, phải ngồi tĩnh tọa hồi phục.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 5
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng gác ngoài vòng đá xua đuổi linh thú bị khí tức đột phá thu hút (Thần hồn)",
+          "tags": [
+            "loyal",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Uy áp thần hồn của ngươi đẩy lùi đàn thú hoang suốt đêm; vị trưởng lão biếu ngươi lá phù thanh tâm tạ lễ.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đêm dài thức trắng chống thú quấy nhiễu khiến ngươi thấm mệt đôi chút.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khoanh chân ngồi xa ngoài trăm trượng lặng lẽ quan sát thiên tượng",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn cách sư đồ tương trợ giữa lúc hiểm nguy giúp ngươi thu được chút tâm đắc bình hòa.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_cl_16",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 20,
+      "newsworthy": true,
+      "weight": 10,
+      "place_kinds": [
+        "city",
+        "town",
+        "market",
+        "sect_hall"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "year_min",
+            "value": 1222
+          },
+          {
+            "type": "any",
+            "items": [
+              {
+                "type": "region_id",
+                "value": "8"
+              },
+              {
+                "type": "region_id",
+                "value": "13"
+              },
+              {
+                "type": "region_id",
+                "value": "14"
+              },
+              {
+                "type": "region_id",
+                "value": "18"
+              },
+              {
+                "type": "region_id",
+                "value": "20"
+              }
+            ]
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Dập Tắt Mầm Họa Huyết Thù Trong Đêm",
+      "text": "Tại tửu lâu vắng khách ở {place}, hai tu sĩ có tiếng tăm đang ngồi đối diện nhau với sát khí ngưng tụ thành sương lạnh trên mặt bàn; một ân oán cũ chỉ chực bùng thành huyết thù không đội trời chung.",
+      "log": "{root} ngăn chặn một vụ huyết thù sắp bùng phát tại {place}.",
+      "choices": [
+        {
+          "label": "Lấy đại cục và nhân quả tu hành ra phân tích gỡ bỏ khúc mắc (Đạo tâm)",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Hai kẻ đối đầu trầm ngâm rồi tự rót rượu hòa giải, biếu ngươi viên thanh độc đan và làm tâm cảnh ngươi sáng tỏ.",
+            "effects": [
+              {
+                "type": "pill",
+                "recipe": "thanh_doc_dan"
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sát khí quá nặng khiến cả hai gạt phắt lời khuyên, làm chén rượu nứt toác giữa bàn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng ra hẹn một trận điểm đến là dừng ngay tại sân sau làm chứng (Mị lực)",
+          "tags": [
+            "bold",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Ba chiêu qua lại đủ xả hết uất ức mà không ai đổ máu; cả hai tôn trọng chắp tay tạ ơn người làm chứng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "thinh_vu",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.16,
+                  0.28
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trận đấu vượt tầm kiểm soát khiến ngươi phải lao vào tách đôi bên và chịu thương nhẹ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Trả tiền chén trà rồi kín đáo rời khỏi tửu lâu trước giờ Tý",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi tránh khỏi vòng ân oán đẫm máu, giữ cho đạo tâm không vướng sát niệm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_01",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "peak",
+        "town",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_to_ngan_tuyet"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_to_ngan_tuyet"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "7"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "to_ngan_tuyet"
+      },
+      "title": "Trâm Sương Đo Mạch Dưới Đỉnh Ngọc Hồ",
+      "text": "Tuyết bụi bay xéo qua lối mòn quanh {place}. Thiếu nữ Băng Tâm Các {other} đang quỳ một gối bên vỉa đá xanh, dùng cây trâm bạc khắc sương hoa dò vết nứt băng mạch sau Hàn Triều 1213 thì mảnh đá dưới chân bất chợt sụt nhẹ.",
+      "log": "{root} lần đầu gặp gỡ {other} khi cùng dò mạch băng quanh {place}.",
+      "choices": [
+        {
+          "label": "Vận linh lực ổn định vỉa đá giúp nàng đánh dấu chính xác mạch băng (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi lạnh lắng xuống thành hoa văn sương trong suốt; {other} khẽ ngẩng đầu, ánh mắt xanh xám thoáng nét cảm kích kín đáo và mời ngươi đồng hành một đoạn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_to_ngan_tuyet",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đá lạnh trượt nhẹ làm xước cổ tay ngươi, nhưng {other} kịp thu trâm lại và lịch sự cảm tạ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_to_ngan_tuyet",
+                "value": true
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chia sẻ chén trà gừng ấm giữ nhiệt trước khi tiếp tục thăm dò (Đạo tâm)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Hơi ấm lan nhẹ giữa sương giá; {other} khẽ cười bảo từ khi xuất quan chưa gặp ai chu đáo đến vậy.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_to_ngan_tuyet",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} chỉ nhấp một ngụm nhỏ theo lễ rồi thu hồi nét mặt lạnh nhạt thường ngày.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_to_ngan_tuyet",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay báo trước đoạn đường trơn phía dưới rồi nhường lối",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} gật đầu ghi nhận thiện ý của ngươi trước khi cất trâm vào tay áo.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_to_ngan_tuyet",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_02",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "market",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_tieu_thien_chi"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_tieu_thien_chi"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "14"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "tieu_thien_chi"
+      },
+      "title": "Bàn Xoay Thất Tinh Lệch Nhịp Ở Thiên Tuyền",
+      "text": "Bên cột đá ranh giới gần {place}, nữ trận sư trẻ {other} của Thiên Xu Tông đang chau mày xoay chiếc la bàn thất tinh. Một luồng tạp khí từ đoàn xe thồ quặng vô tình làm lệch mắt trận nhỏ ngay giữa ngã ba.",
+      "log": "{root} lần đầu gặp {other} khi hiệu chỉnh mắt trận gần {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức bắt đúng nhịp dao động giúp nàng khóa lại mắt trận (Thần hồn)",
+          "tags": [
+            "diligent",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Bảy chấm sao đồng sáng bừng rồi dịu xuống ngay ngắn; {other} thở phào nở nụ cười rạng rỡ và ghi tên ngươi vào sổ cộng sự trận đài.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_tieu_thien_chi",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tạp khí dội nhẹ làm hoa mắt chốc lát, song vẫn đủ giữ trận văn khỏi vỡ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_tieu_thien_chi",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng chặn gió giúp đoàn xe đi vòng tránh giẫm lên trận văn (Mị lực)",
+          "tags": [
+            "social",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Đoàn xe vui vẻ đổi lối; {other} cảm kích tặng ngươi một mảnh phù chỉ đường Thiên Xu.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_tieu_thien_chi",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "thien_xu",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Phải mất đôi câu giải thích mới điều hướng được đoàn xe, {other} khẽ cảm ơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_tieu_thien_chi",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chờ nàng thu dọn xong trận bàn rồi chào hỏi làm quen",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} cất bàn xoay đồng, vui vẻ giới thiệu bản thân trước khi chia tay.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_tieu_thien_chi",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_03",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "town",
+        "volcano"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_chu_hoa_linh"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_chu_hoa_linh"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "20"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "chu_hoa_linh"
+      },
+      "title": "Ánh Đèn Phượng Vũ Giữa Đêm Gió Lạnh",
+      "text": "Khi sương đêm phủ xuống mái ngói {place}, {other} của Phượng Minh Cung đang nâng nhẹ một đóa lửa vàng cam trên đầu ngón tay để thắp sáng loạt linh đăng tắt gió dọc con dốc.",
+      "log": "{root} tình cờ gặp {other} lúc cùng thắp đèn đêm tại {place}.",
+      "choices": [
+        {
+          "label": "Hòa linh lực dịu nhẹ vào ngọn đèn giúp giữ lửa không táp gió (Đạo tâm)",
+          "tags": [
+            "generous",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Ngọn lửa phượng hoàng nở rộ ấm áp mà không nóng rát; {other} sáng mắt khen ngươi khéo điều khí và mời cùng đi hết dãy đèn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_chu_hoa_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngọn gió tạt ngang làm tàn lửa bay sượt tay áo, nhưng dãy đèn vẫn sáng lên dần.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_chu_hoa_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Góp ít thảo dược thơm vào bầu dầu giúp ánh đèn tỏa hương an thần (Ngộ tính)",
+          "tags": [
+            "honest",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Hương ấm lan tỏa khiến khách bộ hành đều nhẹ nhõm; {other} cười bảo ngươi thật hợp tâm ý nàng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_chu_hoa_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mùi hương hơi nồng một chút, song {other} vẫn vui vẻ ghi nhận tấm lòng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_chu_hoa_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Che chắn gió giúp nàng châm nốt chiếc đèn cuối cùng rồi chào từ biệt",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} mỉm cười đáp lễ dưới ánh đèn vàng dịu.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_chu_hoa_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_04",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "peak",
+        "town",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_mai_nhu_suong"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_mai_nhu_suong"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "5"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "mai_nhu_suong"
+      },
+      "title": "Ba Đóa Mai Hồng Dưới Bóng Kiếm Trắng",
+      "text": "Trên bãi đá trắng gió lộng gần {place}, kiếm nữ áo tuyết {other} của Ngạo Tuyết Phái đang luyện liên hoàn ba thức Hàn Mai Kiếm; cánh hoa mai gỗ trên búi tóc rung khẽ theo từng nhát chém.",
+      "log": "{root} chạm mặt {other} trên bãi luyện kiếm phủ tuyết gần {place}.",
+      "choices": [
+        {
+          "label": "Đón thử ba chiêu hàn mai bằng thế thủ vững vàng để kết bạn qua kiếm (Căn cốt)",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Kiếm chạm nhau vang tiếng ngọc lạnh; {other} thu kiếm ngay ngắn, ánh mắt lấp lánh sự tôn trọng hiếm thấy với một kiếm hữu ngang tài.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_mai_nhu_suong",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí làm tay ngươi tê buốt một nhịp, nhưng {other} khen ngươi gan dạ dám đứng thẳng trước mũi kiếm.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_mai_nhu_suong",
+                "value": true
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắc khéo nhịp chuyển cổ tay giúp đường kiếm tròn vẹn hơn (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "{other} thử lại ngay và giật mình trước độ mượt của biến chiêu mới, nghiêm túc hành lễ tạ ơn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_mai_nhu_suong",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} bảo kiếm pháp mỗi người một nhịp, song vẫn cảm ơn lời góp ý thẳng thắn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_mai_nhu_suong",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đợi nàng kết thúc bài kiếm rồi khẽ gật đầu khen ngợi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} lau tuyết trên vỏ kiếm và đáp lễ trang trọng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_mai_nhu_suong",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_05",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "market",
+        "lake"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_diep_hoang_ha"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_diep_hoang_ha"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "13"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "diep_hoang_ha"
+      },
+      "title": "Chén Rượu Ráng Chiều Trên Bến Ngư Ca",
+      "text": "Hoàng hôn nhuộm tím bến nước {place}. Kiếm nữ {other} của Lạc Hà Tông ngồi vắt vẻo trên lan can đá, một tay giữ chén rượu men tím, tay kia gõ nhịp lên vỏ kiếm cười rủ khách qua đường cùng ngắm ráng chiều.",
+      "log": "{root} cùng {other} nâng chén kết giao dưới ánh ráng chiều tại {place}.",
+      "choices": [
+        {
+          "label": "Nhận chén đối ẩm và ứng khẩu một câu luận kiếm giữa lúc hoàng hôn (Mị lực)",
+          "tags": [
+            "social",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "{other} bật cười giòn tan, nâng chén cạn sạch rồi vỗ vai hẹn ngươi lần sau cùng du ngoạn sông nước.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_diep_hoang_ha",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 18
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi hơi vấp nhịp trước ánh mắt tinh nghịch của nàng, nhưng bầu không khí vẫn rộn tiếng cười.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_diep_hoang_ha",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 9
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rút kiếm họa theo đường ráng vàng trên mặt nước đáp lại lời mời (Căn cốt)",
+          "tags": [
+            "bold",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Kiếm khí lướt mặt sông chẳng làm gợn một giọt nước; {other} vỗ tay khen nức nở.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_diep_hoang_ha",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng nước bắn nhẹ lên ống tay áo khiến cả hai bật cười nghiêng ngả.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_diep_hoang_ha",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chào hỏi nhã nhặn rồi nhường lại khoảng lan can yên tĩnh cho nàng",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} vẫy tay hẹn ngày tái ngộ giữa chốn giang hồ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_diep_hoang_ha",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_06",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "market",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_khang_kim_uyen"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_khang_kim_uyen"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "12"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "khang_kim_uyen"
+      },
+      "title": "Ánh Nhìn Giám Bảo Giữa Phiên Chợ Thu Thủy",
+      "text": "Giữa sạp cổ vật tấp nập tại {place}, nữ giám bảo sư {other} của Thiên Bảo Trai đang dùng kính ngọc soi một khối hổ phách cổ bên cạnh tên buôn dẻo miệng chực bán giá cắt cổ.",
+      "log": "{root} phối hợp cùng {other} bóc trần món cổ khí giả mạo tại {place}.",
+      "choices": [
+        {
+          "label": "Chỉ ra dấu hàn mới dưới lớp sáp cũ, giúp nàng ép giá chuẩn xác (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Tên buôn tái mặt thu hàng; {other} quay sang nháy mắt khen ngươi nhãn lực sắc sảo và chia phần hoa hồng giám định.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_khang_kim_uyen",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ],
+                "source": "commons"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Dấu vết quá tinh vi khiến ngươi suýt nhìn nhầm, may có {other} bổ sung đúng lúc.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_khang_kim_uyen",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đàm phán khéo léo thu mua khối hổ phách thật ẩn bên dưới lớp vỏ xấu (Mị lực)",
+          "tags": [
+            "social",
+            "ambitious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Hai người mua được kỳ trân giá hời; {other} cười bảo ngươi rất có duyên làm ăn cùng Thiên Bảo Trai.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_khang_kim_uyen",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tên buôn đòi giá hơi cao, nhưng vẫn vớt vát được chút lời.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_khang_kim_uyen",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng xem lặng lẽ để nàng tự giải quyết rồi mới bước tới chào hỏi",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} cất kính ngọc gọn gàng và lịch sự trao danh thiếp Thiên Bảo Trai.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_khang_kim_uyen",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_07",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "town",
+        "gorge"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_le_tu_vu"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_le_tu_vu"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "19"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "le_tu_vu"
+      },
+      "title": "Tiếng Chuông Đồng Dưới Mái Hiên Mưa Tím",
+      "text": "Cơn mưa thu Kinh Trập Sơn đổ xuống mái ngói {place}. {other} của Thính Vũ Lâu đứng khuất dưới cột hiên áo đen viền tím, khẽ chạm chuông đồng lắng nghe bước chân một kẻ khả nghi vừa lẩn vào ngõ tối.",
+      "log": "{root} hỗ trợ {other} truy dấu kẻ khả nghi giữa đêm mưa ở {place}.",
+      "choices": [
+        {
+          "label": "Nín thở lắng nghe tiếng mưa hắt để đoán đúng hướng ngõ rẽ (Thần hồn)",
+          "tags": [
+            "just",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Kẻ lén lút bị chặn đầu đúng ngõ cụt; {other} thu tia tử điện về tay, khẽ gật đầu khen ngươi tâm tĩnh hơn người.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_le_tu_vu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 20,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tiếng sấm làm nhiễu âm thanh giây lát, nhưng cả hai vẫn kịp nhìn thấy bóng áo biến mất.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_le_tu_vu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lấy áo choàng che gió chắn mưa khi cùng nàng đợi dưới mái hiên (Đạo tâm)",
+          "tags": [
+            "generous",
+            "loyal"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Ánh mắt đề phòng của {other} dịu hẳn xuống; nàng khẽ bảo lâu rồi mới có người đứng cạnh khiến nàng yên tâm đến thế.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_le_tu_vu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Nàng giữ khoảng cách lễ độ, song vẫn nhẹ giọng cảm ơn thiện ý.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_le_tu_vu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Không xen vào việc lâu quy mà chỉ nhắc khéo lối ngõ trơn trượt",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} ghi nhận sự thận trọng của ngươi trước khi tan vào màn mưa.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_le_tu_vu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_08",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "island",
+        "city",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_thuy_van_trieu"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_thuy_van_trieu"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "10"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "thuy_van_trieu"
+      },
+      "title": "Đèn Vỏ Sò Dẫn Lối Trong Sương Cô Vụ",
+      "text": "Sương mù dày đặc bất ngờ phủ xuống bến tàu {place}. Thủy sư {other} của Bình Thủy Môn đứng mũi thuyền giương cao đèn vỏ sò phát sáng xanh biếc, vừa giữ lái vừa hô hiệu cho hai chiếc thuyền buôn mất phương hướng.",
+      "log": "{root} giúp {other} dẫn thuyền buôn vượt qua màn sương tại {place}.",
+      "choices": [
+        {
+          "label": "Vận linh lực đẩy gió nhẹ tan sương giúp tàu cặp bến an toàn (Căn cốt)",
+          "tags": [
+            "bold",
+            "merciful"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Cả hai chiếc thuyền cập bến bình yên; {other} nhảy phóc lên cầu tàu cảm ơn rối rít và rủ ngươi lên boong uống trà biển.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_thuy_van_trieu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió ngược khiến tay áo ướt sũng nước biển, nhưng tàu vẫn kịp vào luồng an toàn.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_thuy_van_trieu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              },
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gõ nhịp trống bến hòa cùng tiếng đèn vỏ sò làm mốc âm thanh (Mị lực)",
+          "tags": [
+            "social",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Nhịp trống vang rõ qua sương; {other} cười rạng rỡ khen ngươi hiểu ý nàng đến lạ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_thuy_van_trieu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "sect_standing",
+                "sect": "binh_thuy",
+                "amount": 6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sương mù làm âm thanh hơi tản, song các thủy thủ vẫn nghe ra hướng bến.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_thuy_van_trieu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng trên cầu tàu cột sẵn dây thừng đón thuyền nàng cập bến",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} ném dây thừng chuẩn xác rồi mỉm cười chào người bạn mới.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_thuy_van_trieu",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_09",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "city",
+        "town",
+        "village"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_van_to_khanh"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_van_to_khanh"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "20"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "van_to_khanh"
+      },
+      "title": "Cuộn Tơ Ráng Chiều Trên Khung Cửi Chức Hà",
+      "text": "Dưới mái hiên thoáng gió tại {place}, nữ tu {other} của Chức Hà Các đang gấp rút gỡ rối một cuộn tơ mây ngũ sắc bị gió xoáy thổi vướng vào nhánh ngô đồng trước giờ giao hàng.",
+      "log": "{root} giúp {other} gỡ rối cuộn tơ mây tại {place}.",
+      "choices": [
+        {
+          "label": "Dùng thần thức điều khiển nhẹ từng sợi tơ tránh làm xước vân gấm (Thần hồn)",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Cuộn tơ ngũ sắc trút xuống mềm mượt không gãy một sợi; {other} mắt ánh lên vẻ dịu dàng cảm kích, buộc một dải lụa nhỏ làm tin tặng ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_van_to_khanh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một hai sợi tơ rối nhẹ ở góc cuối, nhưng phần gấm chính vẫn giữ nguyên sắc ráng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_van_to_khanh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đưa thanh trâm gỗ thơm giúp nàng nâng khung tơ cố định chiều gió (Đạo tâm)",
+          "tags": [
+            "generous",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "Mùi gỗ dịu cùng đôi tay vững vàng của ngươi khiến {other} mỉm cười thật khẽ mà ấm áp.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_van_to_khanh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} nhanh tay cuốn gọn khung tơ và gật đầu cảm ơn sự giúp sức.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_van_to_khanh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khẽ giữ cành ngô đồng tránh quệt thêm vào sợi lụa rồi chào từ biệt",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} hành lễ nhã nhặn, hẹn dịp ghé Chức Hà Các thưởng trà ngắm gấm.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_van_to_khanh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_10",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "minor_seat",
+        "peak",
+        "lake",
+        "town"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_bach_hac_linh"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_bach_hac_linh"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "6"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "bach_hac_linh"
+      },
+      "title": "Khúc Sáo Bạch Hạc Trên Đầm Dao Quang",
+      "text": "Sương sớm phủ trắng mặt đầm gần {place}. Nữ tu Kết Đan {other} của Cửu Cao Phái đang quỳ bên bờ lau sậy băng bó cánh cho một con linh hạc non bị thương sau cơn gió xoáy.",
+      "log": "{root} cùng {other} chăm sóc linh hạc bị thương bên đầm gần {place}.",
+      "choices": [
+        {
+          "label": "Truyền linh lực ôn hòa giúp xương cánh linh hạc liền mạch nhanh hơn (Đạo tâm)",
+          "tags": [
+            "merciful",
+            "generous"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Con hạc non khẽ kêu vươn cánh; {other} mỉm cười trong trẻo như mây trắng, thổi tặng ngươi một khúc sáo gọi gió lành.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_bach_hac_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Linh lực hơi gắt làm hạc non rụt cổ, nhưng vết thương cũng đã cầm lại.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_bach_hac_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhanh trí hái đúng cỏ cầm máu mọc ven bờ đầm đưa nàng đắp thuốc (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "honest"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "{other} khẽ thán phục kiến thức thảo dược của ngươi và mời cùng cưỡi gió ngắm đầm hạc.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_bach_hac_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lá cỏ hơi non nhưng vẫn đủ làm dịu chỗ sưng cho con chim.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_bach_hac_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lùi nhẹ hai bước tránh làm đàn hạc hoảng sợ rồi khẽ chào nàng",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} gật đầu cảm kích sự tinh tế của ngươi trước khi đưa hạc về tổ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_bach_hac_linh",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_11",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "market",
+        "town",
+        "city",
+        "lake"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_ta_tuyet_ngan"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_ta_tuyet_ngan"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "9"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "ta_tuyet_ngan"
+      },
+      "title": "Khúc Cầm Tạ Tuyết Bên Bến Sông Lạnh",
+      "text": "Tuyết rơi lất phất quanh hiên gỗ {place}. Nữ cầm tu tán tu {other} ôm cổ cầm bảy dây ngồi nhìn mặt sông đóng băng, ngón tay vừa gảy thử một âm cao thanh vắt khiến tuyết rơi bỗng chậm lại.",
+      "log": "{root} lần đầu gặp gỡ nữ cầm tu {other} bên bến sông tuyết {place}.",
+      "choices": [
+        {
+          "label": "Lắng nghe trọn khúc và đáp bằng một câu đúng quãng lặng (Ngộ tính)",
+          "tags": [
+            "honest",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Đôi mắt tĩnh lặng của {other} khẽ sáng lên; nàng bảo bao năm qua hiếm ai nghe ra nốt lặng cuối cùng trong khúc Hàn Cầm như ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_ta_tuyet_ngan",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 18
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 24,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lời bình hơi vội, song {other} vẫn khẽ gật đầu trân trọng tấm lòng hiểu nhạc.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_ta_tuyet_ngan",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thay một sợi dây tơ tốt khi thấy dây cầm thứ tư hơi sờn (Mị lực)",
+          "tags": [
+            "generous",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "{other} nhận sợi dây tơ ngà, khẽ đánh thử một hòa âm trong trẻo và nhớ kỹ tên ngươi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_ta_tuyet_ngan",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sợi dây hơi khác âm sắc cũ, nhưng {other} vẫn mỉm cười nhẹ cảm tạ.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_ta_tuyet_ngan",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 7
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi nghe hết đoạn nhạc không lời rồi lặng lẽ đặt chén trà nóng bên cạnh",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} dừng tay nhìn chén trà bốc khói, ánh mắt bớt lạnh đi nhiều phần.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_ta_tuyet_ngan",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ev_a4_arr_12",
+      "kind": "hook",
+      "hook": "on_arrive",
+      "npc_capable": false,
+      "once_per_life": true,
+      "cooldown_seasons": 16,
+      "newsworthy": true,
+      "weight": 12,
+      "place_kinds": [
+        "town",
+        "village",
+        "lake",
+        "forest"
+      ],
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "cl_arrived_nguyet_thanh_tra"
+          },
+          {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "world",
+              "flag": "cl_met_nguyet_thanh_tra"
+            }
+          },
+          {
+            "type": "region_id",
+            "value": "1"
+          }
+        ]
+      },
+      "npc": {
+        "mode": "cast_key",
+        "key": "nguyet_thanh_tra"
+      },
+      "title": "Ấm Trà Sương Trăng Dưới Rừng Lãnh Nguyệt",
+      "text": "Trăng non treo trên ngọn trúc gần {place}. Nữ trà sư tán tu {other} ngồi bên bếp than nhỏ, nước suối trong ấm sứ xanh vừa reo lên tiếng ngọt giữa màn sương Lãnh Nguyệt Lâm.",
+      "log": "{root} lần đầu thưởng trà sương trăng cùng {other} tại {place}.",
+      "choices": [
+        {
+          "label": "Giúp nàng giữ ngọn lửa than vừa độ cho lượt nước thứ hai (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "Hương trà sương trăng bung tỏa mát lành tận phế phủ; {other} khẽ cười bảo từ nay mỗi khi ngươi qua Lãnh Nguyệt Lâm đều có sẵn chén trà đợi.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_nguyet_thanh_tra",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 18
+              },
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 24,
+                "npc": "event_npc"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lửa than hơi bốc cao một nhịp, nhưng vị trà vẫn giữ được hậu ngọt thanh tao.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_nguyet_thanh_tra",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 9
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhận ra vị hoa quế trắng lẫn trong lá trà sương đêm (Ngộ tính)",
+          "tags": [
+            "honest",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "{other} ngạc nhiên bật cười trước vị giác tinh tế của ngươi và tặng thêm gói trà quý mang theo đường.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_nguyet_thanh_tra",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đoán gần trúng giống hoa rừng, {other} vui vẻ giải thích bí quyết ướp sương.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_nguyet_thanh_tra",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 7
+              }
+            ]
+          }
+        },
+        {
+          "label": "Uống một chén trà nóng cho ấm người rồi chắp tay cáo từ",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} tiễn ngươi bằng nụ cười dịu dàng dưới ánh trăng rừng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "cl_met_nguyet_thanh_tra",
+                "value": true
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

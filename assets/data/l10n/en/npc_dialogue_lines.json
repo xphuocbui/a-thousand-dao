@@ -614,6 +614,278 @@
           "Auction bidders just whispered word that shook jade prices across the hall: {rumour}. {vocative_lead}keep your eyes sharp before bidding."
         ]
       }
+    },
+    "to_ngan_tuyet": {
+      "greet": {
+        "first_meeting": [
+          "The frost on Ngọc Hồ Sơn has barely settled, yet your steps have already reached this snowy terrace. I am Tô Ngân Tuyết of Băng Tâm Các—{vocative_lead}what brings you to {place}?"
+        ],
+        "accept": [
+          "The glacier veins below the ridge run unusually quiet today. {vocative_lead}you arrived at {place} just as I finished charting the latest rift.",
+          "Mountain snow is never as cold as unspoken doubts; {vocative_lead}rest beside this jade brazier if you have matters to discuss."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Tidings travel fast along the frozen veins: {rumour}. {vocative_lead}keep it in mind for the road ahead.",
+          "A senior sister sent word up from the foothills: {rumour}. {vocative_lead}travelers like you are better warned early."
+        ]
+      }
+    },
+    "tieu_thien_chi": {
+      "greet": {
+        "first_meeting": [
+          "My seven-star array compass pointed straight toward an arriving guest, and here you stand in {place}. I am Tiêu Thiên Chỉ of Thiên Xu Tông, out calibrating frontier wards."
+        ],
+        "accept": [
+          "Careful—do not step past the third stone line while the ink on my array seal is still wet. {vocative_lead}stand beside me here and speak freely.",
+          "I was just wishing for a steady pair of eyes to check these bearings at {place}; {vocative_lead}you have uncanny timing."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thiên Xu's observatory just logged a notable shift: {rumour}. {vocative_lead}check your route before venturing too far.",
+          "Couriers along Thiên Tuyền Nguyên passed along this word: {rumour}. {vocative_lead}better to know the array lines before stepping blind."
+        ]
+      }
+    },
+    "luu_tung_nhai": {
+      "greet": {
+        "first_meeting": [
+          "Haha, the pine-sea gale is brisk today, yet it blew you right into {place}! I am Lưu Tùng Nhai of Tùng Đào Cung—well met on the trail!"
+        ],
+        "accept": [
+          "That light, steady stride gave you away before you turned the bend. I just finished a pine-wind sword set—{vocative_lead}care to share a cup of forest tea?",
+          "Running into you again across all of Thâm Tùng Hải feels like two mountain gusts meeting on one ridge!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "An upland wind carried rather startling news across the pines: {rumour}. {vocative_lead}keep your eyes sharp on the road.",
+          "Patrol brothers just told me on their way down: {rumour}. {vocative_lead}news this lively deserves to be shared at once!"
+        ]
+      }
+    },
+    "chu_hoa_linh": {
+      "greet": {
+        "first_meeting": [
+          "This lantern was lit for travelers unafraid of the dark. I am Chu Hòa Linh of Phượng Minh Cung—{vocative_lead}welcome to {place}."
+        ],
+        "accept": [
+          "The ember in my palm flared gently a moment ago, so I knew you were approaching {place}. {vocative_lead}stay awhile and warm your hands.",
+          "Autumn winds blow chill across the peaks, yet somehow the air feels gentler whenever you stop by."
+        ]
+      },
+      "news": {
+        "accept": [
+          "A distant signal-spark reached Phượng Minh with word from afar: {rumour}. {vocative_lead}do not let a stray spark grow into wildfire.",
+          "Travelers passing our incense hall spoke of something stirring: {rumour}. {vocative_lead}I tell you now so you can prepare."
+        ]
+      }
+    },
+    "mai_nhu_suong": {
+      "greet": {
+        "first_meeting": [
+          "Snow hides the trail, yet your sword-bearing remains crisp and true. I am Mai Như Sương of Ngạo Tuyết Phái—{vocative_lead}if you seek a bout or directions in {place}, speak plainly."
+        ],
+        "accept": [
+          "You keep your word to the hour. Three new plum buds opened in the courtyard of {place}—{vocative_lead}shall we trade three sword passes after viewing them?",
+          "Few walk these ridges with as straight a spine as yours. {vocative_lead}tell me what brings you here today."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Idle chatter drifts through Cửu Khúc Xuyên, though this much rings solid: {rumour}. {vocative_lead}weigh it for yourself.",
+          "During dawn patrol I caught wind of this: {rumour}. {vocative_lead}I give it to you straight so you need not guess."
+        ]
+      }
+    },
+    "diep_hoang_ha": {
+      "greet": {
+        "first_meeting": [
+          "Drinking alone while sunset gilds the water at {place} would be a criminal waste! I am Diệp Hoàng Hà of Lạc Hà Tông—{vocative_lead}care to share a cup?"
+        ],
+        "accept": [
+          "Oh, it's you! Come look at the dusk clouds mirroring on the river—{vocative_lead}I just worked out a new sword flourish I want you to see.",
+          "Whenever you turn up, my heart feels light as a migrating goose. {vocative_lead}what lively tale did you bring from the road?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "The docks of Ngư Ca Xuyên always hum with fresh gossip: {rumour}. {vocative_lead}shall we go see what the stir is about?",
+          "Ferrymen drifting past just swapped word of this: {rumour}. {vocative_lead}handy to know before your next journey."
+        ]
+      }
+    },
+    "moc_tinh_hoai": {
+      "greet": {
+        "first_meeting": [
+          "Please pardon the bitter scent of steeped roots. I am Mộc Tĩnh Hoài of Thúy Vi Tông—{vocative_lead}is there any ailment or remedy I can help with here in {place}?"
+        ],
+        "accept": [
+          "Your complexion looks steadier than when we last met. {vocative_lead}step under the eaves of {place} for a cup of soothing herb tea.",
+          "Morning dew still clings to these fresh spirit-herbs; {vocative_lead}you arrived just as I was opening the medicine cauldron."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Patients seeking balm bring plenty of road tidings: {rumour}. {vocative_lead}take care of your vitality out there.",
+          "Word has been making the rounds among the herb stalls: {rumour}. {vocative_lead}I only hope no one suffers needless harm from it."
+        ]
+      }
+    },
+    "khang_kim_uyen": {
+      "greet": {
+        "first_meeting": [
+          "The way your eyes measure that relic tells me you are no ordinary passerby. I am Khang Kim Uyên of Thiên Bảo Trai—{vocative_lead}for true appraisals or sharp tidings in {place}, you came to the right hall."
+        ],
+        "accept": [
+          "Just in time—I finished sealing the afternoon ledger at {place}. {vocative_lead}for you, fine tea and candid numbers are always ready.",
+          "An unscheduled meeting with someone of your caliber is always auspicious for business; {vocative_lead}what fortune or puzzle do you bring today?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thiên Bảo Trai's trade network rarely misreads the wind: {rumour}. {vocative_lead}that tip alone is worth a pouch of spirit stones.",
+          "Merchant barges docking at Thu Thủy Loan brought fresh word: {rumour}. {vocative_lead}knowing the market's turn early keeps the hilt in your hand."
+        ]
+      }
+    },
+    "le_tu_vu": {
+      "greet": {
+        "first_meeting": [
+          "Rain drums hard on the eaves of {place}, yet your footsteps never faltered once. I am Lệ Tử Vũ of Thính Vũ Lâu—{vocative_lead}do you seek shelter or an answer?"
+        ],
+        "accept": [
+          "The bronze bell at my waist stayed silent, meaning no ill intent walks beside you. {vocative_lead}step out of the rain and speak freely.",
+          "Amid the endless storms of Kinh Trập Sơn, meeting someone as forthright as you steadies the mind."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Last night's rain carried an unsettling echo across the ridges: {rumour}. {vocative_lead}leave yourself an open retreat wherever you go.",
+          "Our tower's listeners logged a dispatch from the passes: {rumour}. {vocative_lead}between us, I hold nothing back."
+        ]
+      }
+    },
+    "hang_tinh_sa": {
+      "greet": {
+        "first_meeting": [
+          "Cô Yên Mạc's night dunes swallow careless travelers, yet you followed the true starlight to {place}. I am Hạng Tinh Sa of Dạ Quang Môn—well met."
+        ],
+        "accept": [
+          "The jade cup at my sash chimed under the starlight, heralding your arrival at {place}. {vocative_lead}care to walk the cool ridge and watch the constellations?",
+          "Someone who keeps faith as cleanly as you will always be an honored guest of Dạ Quang Môn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "The northern stars shifted color last night, and an outer caravan confirmed why: {rumour}. {vocative_lead}plan your desert crossings with care.",
+          "Our night-riders returned from the rim with this report: {rumour}. {vocative_lead}I pass it along so your path stays clear."
+        ]
+      }
+    },
+    "thuy_van_trieu": {
+      "greet": {
+        "first_meeting": [
+          "Never mind the strait fog—my shell lantern always finds the harbor pilings. I am Thủy Vãn Triều of Bình Thủy Môn—{vocative_lead}first time docking at {place}?"
+        ],
+        "accept": [
+          "The tide rolled in gentle as silk today! {vocative_lead}you caught me just as I tied the mooring rope at {place}—want to catch the sea breeze on deck?",
+          "Seeing you again across the waters of Cô Vụ Đảo lifts my spirits like spotting a harbor beacon after a squall."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Merchant captains at the quay were buzzing all morning: {rumour}. {vocative_lead}mind the shifting currents if you plan to sail.",
+          "The incoming tide carried news from the far shore: {rumour}. {vocative_lead}better hear it now than drift into trouble."
+        ]
+      }
+    },
+    "van_to_khanh": {
+      "greet": {
+        "first_meeting": [
+          "A cloud-silk thread trembled softly on my loom, announcing an unexpected guest at {place}. I am Vân Tố Khanh of Chức Hà Các—{vocative_lead}may I ask your name?"
+        ],
+        "accept": [
+          "Every pass of the shuttle has its hidden knot of affinity; {vocative_lead}meeting you again at {place} proves our thread remains unbroken.",
+          "{vocative_lead}sit awhile and tell me honestly whether this dusk-dyed bolt catches the evening light well."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Silk patrons arriving from the outer prefectures shared troubling word: {rumour}. {vocative_lead}tread lightly if your path leads that way.",
+          "Between the news woven through our guild couriers comes this report: {rumour}. {vocative_lead}I trust you will read its pattern clearly."
+        ]
+      }
+    },
+    "bach_hac_linh": {
+      "greet": {
+        "first_meeting": [
+          "Not a single crane by the marsh startled at your approach. I am Bạch Hạc Linh of Cửu Cao Phái—{vocative_lead}it is a pleasure to welcome you at {place}."
+        ],
+        "accept": [
+          "Hardly had the last jade-flute note faded when you stepped into {place}; {vocative_lead}such unforced timing is rare indeed.",
+          "The clouds over Dao Quang Lĩnh stretch wide, yet true understanding is rarer still. {vocative_lead}shall we watch the cranes or speak of the Dao?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "White cranes flying in from the east brought an omen worth heeding: {rumour}. {vocative_lead}keep it close while ordering your affairs.",
+          "Disciples gliding down from the high ridges passed along this word: {rumour}. {vocative_lead}I share it quietly so nothing catches you unawares."
+        ]
+      }
+    },
+    "ta_tuyet_ngan": {
+      "greet": {
+        "first_meeting": [
+          "My fourth zither string hummed softly in the snow—few travelers reach {place} without breaking the hush. I am Tạ Tuyết Ngạn."
+        ],
+        "accept": [
+          "Snow covers the riverbank, yet I swept the stone seat across from my zither clean for you.",
+          "{vocative_lead}if you do not mind a solitary tune, sit until this piece ends before we speak of worldly storms."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Travelers sheltering from snow at Tống Khách Thị spoke of this: {rumour}. {vocative_lead}judge for yourself how warm or cold mortal hearts run.",
+          "Through the wind humming across my strings, I overheard passing talk: {rumour}. {vocative_lead}make of it what you will."
+        ]
+      }
+    },
+    "ly_tinh_uyen": {
+      "greet": {
+        "first_meeting": [
+          "My bronze compass needle twitched half a hair the moment you entered {place}—your Providence is no common current. I am Lý Tinh Uyên."
+        ],
+        "accept": [
+          "You picked the single safest geomantic node in this courtyard to stand on—sharp eyes. {vocative_lead}what leyline puzzle brings you to me?",
+          "Since the 1280 upheaval, few souls make me comfortable turning my back—{vocative_lead}sit and look over these fresh vein charts."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Shifting dragon veins never lie: {rumour}. {vocative_lead}do not step into newly cracked ground without checking the bearings first.",
+          "Ore-seekers in Tinh Hán Thành have been whispering urgently: {rumour}. {vocative_lead}this is no idle rumour—watch your footing."
+        ]
+      }
+    },
+    "nguyet_thanh_tra": {
+      "greet": {
+        "first_meeting": [
+          "The moon-dew tea reached its sweet steeping just as your steps graced {place}. I am Nguyệt Thanh Trà—{vocative_lead}please take a cup to ease the road's dust."
+        ],
+        "accept": [
+          "Night mist is thickening through Lãnh Nguyệt Lâm; {vocative_lead}step under my bamboo eaves and clear your mind with warm spirit tea.",
+          "The tea smelled doubly fragrant this evening—no wonder, with you arriving at {place}."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Wayfarers warming their hands by the charcoal stove mentioned this morning: {rumour}. {vocative_lead}tea makes even tangled news easier to weigh calmly.",
+          "Gatherers returning from the deep moonlit groves brought word: {rumour}. {vocative_lead}I pass it along for your journey ahead."
+        ]
+      }
     }
   },
   "lines": {
@@ -2341,6 +2613,547 @@
       "region_ids": [],
       "tones": [],
       "text": "{vocative_lead}now that the 1345 century spirit-tide has passed, spirit veins across the continent run richer than ever—and the middle sects have gained formidable elders to match."
+    },
+    {
+      "id": "wfl_37_arr_to_ngan_tuyet",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_to_ngan_tuyet"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the 1213 Cold-Tide, Băng Tâm Các's Tô Ngân Tuyết has walked the ridges charting frost veins—leaving pale hoarfrost blossoms behind without harming a single hamlet."
+    },
+    {
+      "id": "wfl_38_arr_tieu_thien_chi",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_tieu_thien_chi"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "cung_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}young Tiêu Thiên Chỉ of Thiên Xu Tông draws wards accurate to a hair; word says half the frontier arrays run smoother thanks to her seven-star compass."
+    },
+    {
+      "id": "wfl_39_arr_luu_tung_nhai",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_luu_tung_nhai"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "van_hac",
+        "tuan_tung"
+      ],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Lưu Tùng Nhai of Tùng Đào Cung moves like a brisk pine gale—always first to step in when mountain wayfarers run into trouble, never asking a single stone in return."
+    },
+    {
+      "id": "wfl_40_arr_chu_hoa_linh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_chu_hoa_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "chuc_ha",
+        "phan_vu"
+      ],
+      "region_ids": [
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since Chu Hòa Linh returned from the Phoenix-Ash Ruin with that gentle ember, folk across Đan Huyệt Châu say her phoenix flame warms rather than scorches."
+    },
+    {
+      "id": "wfl_41_arr_mai_nhu_suong",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_mai_nhu_suong"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "ngao_tuyet",
+        "lang_dao",
+        "thai_chi"
+      ],
+      "region_ids": [
+        5
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Mai Như Sương of Ngạo Tuyết Phái wastes no words and never bends her oath; few in Cửu Khúc Xuyên take her three Winter-Plum Sword forms lightly now."
+    },
+    {
+      "id": "wfl_42_arr_diep_hoang_ha",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_diep_hoang_ha"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}any dusk along Ngư Ca Xuyên you might spot Lạc Hà Tông's Diệp Hoàng Hà toasting the sunset—carefree in laughter, yet lightning-sharp the moment she draws."
+    },
+    {
+      "id": "wfl_43_arr_moc_tinh_hoai",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_moc_tinh_hoai"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thuy_vi",
+        "van_khoi",
+        "ho_lam"
+      ],
+      "region_ids": [
+        3
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since Thúy Vi Tông alchemist Mộc Tĩnh Hoài came down after the 1236 Bloom, wandering cultivators in Thanh Loan Lĩnh rarely lack clean antidotes anymore."
+    },
+    {
+      "id": "wfl_44_arr_khang_kim_uyen",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_khang_kim_uyen"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_bao",
+        "minh_loan",
+        "nam_pho"
+      ],
+      "region_ids": [
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}never try passing a counterfeit past Khang Kim Uyên of Thiên Bảo Trai—one glance through her jade loupe makes crooked brokers sweat."
+    },
+    {
+      "id": "wfl_45_arr_le_tu_vu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_le_tu_vu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "xuyen_lam",
+        "coc_vu"
+      ],
+      "region_ids": [
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}word is Lệ Tử Vũ of Thính Vũ Lâu listens to every storm from the dark eaves—fair to honest folk, yet merciless to anyone hiding foul schemes."
+    },
+    {
+      "id": "wfl_46_arr_hang_tinh_sa",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_hang_tinh_sa"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "da_quang",
+        "tran_sa"
+      ],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since Dạ Quang Môn's Hạng Tinh Sa reached Core Formation beneath the Cô Yên Mạc stars, night caravans across the dunes travel far more safely."
+    },
+    {
+      "id": "wfl_47_arr_thuy_van_trieu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_thuy_van_trieu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "binh_thuy",
+        "nhan_van"
+      ],
+      "region_ids": [
+        10
+      ],
+      "tones": [],
+      "text": "{vocative_lead}no matter how thick the Cô Vụ Đảo sea mist turns, spotting Thủy Vãn Triều's glowing shell lantern always brings the junks home to quay."
+    },
+    {
+      "id": "wfl_48_arr_van_to_khanh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_van_to_khanh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "chuc_ha",
+        "phuong_minh",
+        "phan_vu"
+      ],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}word in Đan Huyệt Châu says the sunset cloud-silk woven by Chức Hà Các's Vân Tố Khanh feels light as mist yet turns aside keen blade-wind."
+    },
+    {
+      "id": "wfl_49_arr_bach_hac_linh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_bach_hac_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Bạch Hạc Linh's crane-flute across Dao Quang Lĩnh rings so clear that travelers swear one tune washes half a year's weariness away."
+    },
+    {
+      "id": "wfl_50_arr_ta_tuyet_ngan",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ta_tuyet_ngan"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}winters near Tống Khách Thị often bring the silver-slate zitherist Tạ Tuyết Ngạn—her seven-stringed winter airs seem to hush the icy river itself."
+    },
+    {
+      "id": "wfl_51_arr_ly_tinh_uyen",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ly_tinh_uyen"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}ever since the 1280 leyline shift, wandering geomancer Lý Tinh Uyên turns up wherever fresh cracks open around Tinh Hán Thành, bronze compass in hand."
+    },
+    {
+      "id": "wfl_52_arr_nguyet_thanh_tra",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_nguyet_thanh_tra"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        2,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Nguyệt Thanh Trà's bamboo tea-stall near Lãnh Nguyệt Lâm is modest enough, yet one cup of her moon-dew tea calms a restless Dao Heart remarkably."
+    },
+    {
+      "id": "wfl_53_courtship_ice_phoenix",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_to_ngan_tuyet",
+        "cl_arrived_chu_hoa_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}travelers across the continent keep pairing the names of Băng Tâm Các's frost maiden Tô Ngân Tuyết and Phượng Minh's warm flame Chu Hòa Linh—ice and ember alike drawing hopeful suitors."
+    },
+    {
+      "id": "wfl_54_courtship_tan_tu_1_2",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_tan_tu_1_held",
+        "cl_arrived_tieu_thien_chi"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "lac_ha"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}since the Rising Stars Assembly, elders of Thiên Xu and Lạc Hà love playing matchmaker among the youth—quiet as Tiêu Thiên Chỉ is, plenty of admirers send her array-sparring invitations."
+    },
+    {
+      "id": "wfl_55_courtship_plum_and_sunset",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_mai_nhu_suong",
+        "cl_arrived_diep_hoang_ha"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}folk say Mai Như Sương is cool as winter plum and Diệp Hoàng Hà bright as sunset, yet both young swordswomen answer only sincerity rather than empty renown."
+    },
+    {
+      "id": "wfl_56_courtship_market_and_sea",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_khang_kim_uyen",
+        "cl_arrived_thuy_van_trieu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        10,
+        12
+      ],
+      "tones": [],
+      "text": "{vocative_lead}from Thu Thủy Loan out to Cô Vụ Đảo, young merchants invent excuses every week to visit Khang Kim Uyên's hall or ask strait-bearings from Thủy Vãn Triều."
+    },
+    {
+      "id": "wfl_57_courtship_storm_and_stars",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_solar_eclipse_1242",
+        "cl_arrived_le_tu_vu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}since the 1242 Solar Eclipse, more than a few brave cultivators have trekked through Kinh Trập Sơn rain just hoping to hear Lệ Tử Vũ's bronze bell chime in welcome."
+    },
+    {
+      "id": "wfl_58_courtship_loom_and_crane",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_1268_nguyen_anh_pivot",
+        "cl_arrived_bach_hac_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}folk say Vân Tố Khanh's crimson silk ribbons and Bạch Hạc Linh's white-crane flute notes are reserved solely for one lifelong Dao Companion."
+    },
+    {
+      "id": "wfl_59_courtship_zither_snow",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ta_tuyet_ngan"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}northern Core Formation elders and prodigies alike trek to Tống Khách Thị with rare zither scores for Tạ Tuyết Ngạn, though she only remembers those who stay quiet through the final chord."
+    },
+    {
+      "id": "wfl_60_courtship_moon_tea_1300",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_nguyet_thanh_tra"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}on the eve of the turbulent 1300s, Nguyệt Thanh Trà's quiet tea-stall has turned into a favorite trysting spot—travelers swear a shared cup of moon-dew tea steadies any vow."
     }
   ],
   "bond_lines": [

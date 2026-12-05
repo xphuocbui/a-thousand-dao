@@ -1,0 +1,587 @@
+{
+  "schema_version": 1,
+  "locale": "vi",
+  "domain": "cast_life_events",
+  "records": {
+    "arrival.to_ngan_tuyet": {
+      "headline": "Tuyết Mạch Tân Tú: Tô Ngân Tuyết Xuất Quan Tại Ngọc Hồ Sơn",
+      "text": "Sau cơn Hàn Triều năm 1213, nội môn đệ tử Tô Ngân Tuyết của Băng Tâm Các rời đỉnh tuyết xuống núi đo mạch băng, đem theo kiếm khí sương hoa trong trẻo mà kiên định.",
+      "bio": "Đệ tử nội môn Băng Tâm Các trưởng thành sau Hàn Triều 1213, chuyên đo vẽ những vết nứt băng mạch quanh Ngọc Hồ Sơn bằng trâm bạc khắc sương hoa."
+    },
+    "arrival.tieu_thien_chi": {
+      "headline": "Thất Tinh Dẫn Trận: Tiêu Thiên Chỉ Nhập Thế Hành Tẩu",
+      "text": "Tiếp bước dư âm Thập Phương Tân Tú Đại Hội, trận sư trẻ Tiêu Thiên Chỉ của Thiên Xu Tông nhận lệnh hạ sơn hiệu chỉnh các cổ trận ven Thiên Tuyền Nguyên.",
+      "bio": "Tân tú trận pháp Thiên Xu Tông nổi danh sau Thập Phương Tân Tú Đại Hội lần thứ nhất, luôn mang theo bàn xoay đồng thất tinh để hiệu chỉnh mắt trận vùng biên."
+    },
+    "arrival.luu_tung_nhai": {
+      "headline": "Tùng Phong Xuất Hải: Lưu Tùng Nhai Rời Tùng Đào Cung",
+      "text": "Lưu Tùng Nhai — kiếm tu trẻ tuổi nổi bật của Tùng Đào Cung — rời biển tùng phương đông du lịch khắp Thâm Tùng Hải, tìm đối thủ xứng tầm và tri kỷ đồng đạo.",
+      "bio": "Đệ tử đích truyền của Tùng Đào Cung luyện kiếm giữa biển tùng phương đông, tính tình hào sảng, lấy gió rừng làm nhịp bước và sẵn sàng cản gió thay bằng hữu."
+    },
+    "arrival.chu_hoa_linh": {
+      "headline": "Phượng Vũ Tân Hỏa: Chu Hòa Linh Xuất Thế Tại Đan Huyệt Châu",
+      "text": "Sau biến cố di tích Phượng Tẫn năm 1219, đệ tử nội môn Chu Hòa Linh của Phượng Minh Cung xuất quan với ngọn lửa phượng hoàng ôn hòa mà chói sáng.",
+      "bio": "Thiếu nữ Phượng Minh Cung gánh lấy ngọn lửa ấm từ di tích Phượng Tẫn 1219, dùng hỏa diễm thanh khiết hộ mệnh đồng môn thay vì thiêu rụi vô cớ."
+    },
+    "arrival.mai_nhu_suong": {
+      "headline": "Hàn Mai Đón Tuyết: Mai Như Sương Hành Đạo Cửu Khúc Xuyên",
+      "text": "Giữa tiết đông lạnh Cửu Khúc Xuyên, kiếm nữ Mai Như Sương của Ngạo Tuyết Phái xuống núi thử kiếm, để lại hương mai phảng phất sau mỗi đường kiếm trắng xóa.",
+      "bio": "Kiếm nữ Ngạo Tuyết Phái cài trâm mai hồng giữa áo trắng quanh năm, nói ít làm thẳng, một lòng giữ trọn ba chiêu hàn mai kiếm giữa Cửu Khúc Xuyên."
+    },
+    "arrival.diep_hoang_ha": {
+      "headline": "Vãn Hà Kiếm Ảnh: Diệp Hoàng Hà Nổi Danh Ngư Ca Xuyên",
+      "text": "Mang theo khí thế sau Thập Phương Tân Tú Đại Hội lần hai, Diệp Hoàng Hà của Lạc Hà Tông bước ra giang hồ với kiếm ý ráng chiều phóng khoáng và nụ cười không chút giấu giếm.",
+      "bio": "Kiếm tu trẻ rạng rỡ của Lạc Hà Tông trưởng thành từ Thập Phương Tân Tú Đại Hội lần hai, thích đối ẩm kết bạn bên bến Ngư Ca Xuyên mỗi khi ráng chiều buông xuống."
+    },
+    "arrival.moc_tinh_hoai": {
+      "headline": "Thanh Dược Hành Thế: Mộc Tĩnh Hoài Rời Thúy Vi Tông",
+      "text": "Nhờ đợt Linh Mạch Phồn Hoa 1236, đan sư trẻ Mộc Tĩnh Hoài của Thúy Vi Tông mang theo túi thuốc sương xanh rời Thanh Loan Lĩnh đi hái thảo dược và cứu người.",
+      "bio": "Đan sư ôn hòa của Thúy Vi Tông xuống núi đúng mùa Linh Mạch Phồn Hoa 1236, mang lò đan ngọc bích đi khắp Thanh Loan Lĩnh cứu chữa nội thương cho tán tu."
+    },
+    "arrival.khang_kim_uyen": {
+      "headline": "Kim Nhãn Giám Bảo: Khang Kim Uyên Chủ Trì Thương Lộ Thu Thủy",
+      "text": "Khang Kim Uyên — truyền nhân trẻ tuổi của Thiên Bảo Trai — chính thức tiếp quản phiên định giá bảo vật vùng Thu Thủy Loan, thu hút vô số cao nhân tới thử nhãn lực.",
+      "bio": "Nữ giám bảo sư sắc sảo của Thiên Bảo Trai thuộc chi họ Khang, một ánh mắt có thể phân biệt thật giả cổ khí giữa sạp hàng ồn ào ở Thu Thủy Loan."
+    },
+    "arrival.le_tu_vu": {
+      "headline": "Tử Vũ Thính Lôi: Lệ Tử Vũ Xuất Lâu Giữa Đêm Nhật Thực",
+      "text": "Sau kỳ Nhật Thực năm 1242, nội môn đệ tử Lệ Tử Vũ của Thính Vũ Lâu rời lầu nghe mưa bước vào hồng trần với chuông đồng hộ thân và một tia tử lôi bén ngót.",
+      "bio": "Thiếu nữ áo đen viền tím của Thính Vũ Lâu bước ra sau Nhật Thực 1242, lắng nghe nhịp sấm giữa màn mưa Kinh Trập Sơn để phân biệt kẻ ngay người gian."
+    },
+    "arrival.hang_tinh_sa": {
+      "headline": "Tinh Sa Dạ Kỵ: Hạng Tinh Sa Thành Tựu Kết Đan Tại Cô Yên Mạc",
+      "text": "Trở về sau Thập Phương Tân Tú Đại Hội lần ba năm 1246, Hạng Tinh Sa của Dạ Quang Môn ngưng tụ Kết Đan dưới bầu trời sao Cô Yên Mạc, trở thành ngọn hải đăng mới vùng biên tây.",
+      "bio": "Kỵ sĩ tinh tú của Dạ Quang Môn nổi danh sau Thập Phương Tân Tú Đại Hội lần ba, dẫn đường qua bão cát Cô Yên Mạc bằng ánh sao đêm khắc trên chén ngọc."
+    },
+    "arrival.thuy_van_trieu": {
+      "headline": "Vãn Triều Dẫn Độ: Thủy Vãn Triều Giương Buồm Rời Cô Vụ Đảo",
+      "text": "Giữa những đợt triều âm vang vùng biển nam năm 1248, Thủy Vãn Triều của Bình Thủy Môn giương buồm rời Cô Vụ Đảo, mở tuyến hộ thủy mới nối liền các hải cảng.",
+      "bio": "Nữ thủy sư trẻ của Bình Thủy Môn lớn lên giữa sóng gió Cô Vụ Đảo, thuộc từng luồng hải lưu và luôn giữ một chiếc đèn vỏ sò dẫn tàu lạc giữa sương mù."
+    },
+    "arrival.van_to_khanh": {
+      "headline": "Chức Vân Dệt Mộng: Vân Tố Khanh Xuất Thế Tại Đan Huyệt Châu",
+      "text": "Khi tin Nguyên Anh phương bắc chấn động thiên hạ năm 1258, Chức Hà Các phái đệ tử ưu tú Vân Tố Khanh mang lụa mây ráng chiều đi khắp Đan Huyệt Châu kết nối thiện duyên.",
+      "bio": "Nữ đệ tử đích truyền của Chức Hà Các dùng thoi sơn mài dệt tơ mây thành pháp bào hộ thân, tin rằng duyên phận thế gian cũng như sợi chỉ đỏ chẳng dễ đứt đoạn."
+    },
+    "arrival.bach_hac_linh": {
+      "headline": "Cửu Cao Bạch Hạc: Bạch Hạc Linh Đạt Kết Đan Tại Dao Quang Lĩnh",
+      "text": "Sau cục diện Nguyên Anh chuyển xoay năm 1268, Bạch Hạc Linh của Cửu Cao Phái ngưng tụ Kết Đan giữa tầng mây trắng Dao Quang Lĩnh, tiếng hạc kêu vang khắp chín đầm.",
+      "bio": "Truyền nhân Cửu Cao Phái ngộ đạo cưỡi mây bên đầm hạc Dao Quang Lĩnh sau bước ngoặt năm 1268, tiếng sáo hạc của nàng khiến cả linh cầm hoang dã cũng đáp xuống nghe."
+    },
+    "arrival.ta_tuyet_ngan": {
+      "headline": "Tuyết Ngạn Cô Cầm: Tạ Tuyết Ngạn Hiện Thân Tại Hàn Sương Châu",
+      "text": "Mùa đông năm 1275 trên bến Tống Khách Thị, tán tu Kết Đan Tạ Tuyết Ngạn xuất hiện với cây cổ cầm bảy dây phủ tuyết, chỉ một khúc đàn đã làm lặng gió bắc.",
+      "bio": "Tán tu ẩn thế ôm cổ cầm bảy dây lang thang qua bờ sông tuyết Hàn Sương Châu, tiếng đàn không cầu danh lợi mà chỉ tìm một tri âm hiểu nổi quãng lặng giữa dây tơ."
+    },
+    "arrival.ly_tinh_uyen": {
+      "headline": "Tinh Uyên Địa Sư: Lý Tinh Uyên Đo Vẽ Biến Động Linh Mạch",
+      "text": "Giữa cơn biến động linh mạch đại lục năm 1280, địa sư tán tu Lý Tinh Uyên lộ diện ở Ngọc Hành Sơn, cầm la bàn cổ lần theo những mạch khí vừa nứt mở.",
+      "bio": "Tán tu địa sư xuất thân ẩn mạch, xuất hiện đúng dịp Biến Động Địa Mạch 1280 tại Tinh Hán Thành với la bàn đồng cổ đo đạc từng nhịp dịch chuyển của long mạch đại lục."
+    },
+    "arrival.nguyet_thanh_tra": {
+      "headline": "Nguyệt Trà Thanh Tĩnh: Nguyệt Thanh Trà Mở Quán Bên Lãnh Nguyệt Lâm",
+      "text": "Trước thềm thế kỷ mới 1300, nữ trà sư tán tu Nguyệt Thanh Trà dựng am trà nhỏ gần Quy Điểu Trấn, dùng một ấm trà sương trăng kết giao cùng anh hào bốn phương.",
+      "bio": "Nữ trà sư tán tu mang họ ẩn mật của Lãnh Nguyệt Lâm, pha trà từ sương lá đêm trăng để lắng dịu tâm ma trước thềm thế kỷ mới đầy biến động năm 1300."
+    },
+    "courtship.court_01_dusk_and_storm": {
+      "title": "Kiếm Ráng Gặp Đao Bão"
+    },
+    "courtship.court_01_dusk_and_storm.s1.spark_default": {
+      "headline": "Tia Lửa Nơi Bãi Cát Cửu Khúc",
+      "text": "Người qua đò Cửu Khúc khẽ truyền tai: Triệu Xích Hà của Lạc Hà Tông và Phàn Kinh Đào của Lãng Đào Môn tỷ thí xong không ai chịu về trước, còn ngồi chung bên đống lửa hong khô vỏ đao kiếm."
+    },
+    "courtship.court_01_dusk_and_storm.s2.war_crossed": {
+      "headline": "Thử Thách Giữa Sóng Dữ",
+      "text": "Giữa lúc Lạc Hà và Lãng Đào căng thẳng giáp trận, người ta vẫn thấy hai bóng áo đỏ và xanh đứng đối diện qua làn sương sông lúc nửa đêm, trao nhau ống thuốc trị thương trước khi binh kỳ kéo tới."
+    },
+    "courtship.court_01_dusk_and_storm.s2.player_blessed": {
+      "headline": "Thử Thách Giữa Sóng Dữ",
+      "text": "Nhờ có đạo hữu đứng ra gửi lời chúc phúc và mở lối hòa giải, Triệu Xích Hà cùng Phàn Kinh Đào sánh vai phá giải một cơn cuồng phong ngoài cửa biển, danh tiếng vang dội đôi tông."
+    },
+    "courtship.court_01_dusk_and_storm.s2.peaceful_trial": {
+      "headline": "Thử Thách Giữa Sóng Dữ",
+      "text": "Trong một chuyến hộ tống thuyền muối gặp giao long quấy phá, kiếm ráng và đao bão hợp kích đẩy lùi thủy quái; từ đó hai người lặng lẽ giữ chung một thẻ bài liên lạc."
+    },
+    "courtship.court_01_dusk_and_storm.s3.war_parting": {
+      "headline": "Lời Thề Bến Hoàng Hôn",
+      "text": "Khói lửa giữa hai tông không dứt khiến Triệu Xích Hà và Phàn Kinh Đào đành gác lại tình riêng bên bến Cửu Khúc; một nhát kiếm rạch ranh cát, từ nay gặp lại chỉ còn phân thắng bại."
+    },
+    "courtship.court_01_dusk_and_storm.s3.blessed_vow": {
+      "headline": "Lời Thề Bến Hoàng Hôn",
+      "text": "Dưới ánh ráng chiều nhuộm đỏ mặt sông và lời chứng kiến của trưởng bối đôi nhà, Triệu Xích Hà và Phàn Kinh Đào chính thức kết làm đạo lữ, xoa dịu nhiều hiềm khích giữa Lạc Hà và Lãng Đào."
+    },
+    "courtship.court_01_dusk_and_storm.s3.quiet_vow": {
+      "headline": "Lời Thề Bến Hoàng Hôn",
+      "text": "Sau nhiều năm sóng gió bên nhau, Triệu Xích Hà và Phàn Kinh Đào lặng lẽ trao kiếm tuệ và bội ngọc tại bãi cát năm xưa, kết thành đạo lữ song hành."
+    },
+    "courtship.court_02_frost_and_granite": {
+      "title": "Sương Sống Và Đá Núi"
+    },
+    "courtship.court_02_frost_and_granite.s1.spark_default": {
+      "headline": "Lò Hơi Ấm Dưới Băng Nhai",
+      "text": "Tin đồn từ Băng Bích Nhai kể rằng Bạch Ngưng Lộ của Băng Tâm Các thường giữ lại chút trà gừng ấm bên khe đá cho tán tu Đinh Phá Sơn mỗi lần chàng gánh quặng qua đèo tuyết."
+    },
+    "courtship.court_02_frost_and_granite.s2.war_crossed": {
+      "headline": "Đêm Tuyết Vỡ Mạch Đá",
+      "text": "Khi giới nghiêm phương bắc khiến Băng Tâm Các nghi kỵ mọi tán tu quanh núi, Đinh Phá Sơn vẫn một mình chống sập hầm cứu Bạch Ngưng Lộ khỏi khe băng nứt rồi lặng lẽ rút vào màn tuyết."
+    },
+    "courtship.court_02_frost_and_granite.s2.player_blessed": {
+      "headline": "Đêm Tuyết Vỡ Mạch Đá",
+      "text": "Được người ngoài khuyên giải rằng sương sống cần núi đá tựa lưng, Đinh Phá Sơn công khai khắc hộ một phiến đá trận cho Bạch Ngưng Lộ giữa tiếng xì xào thán phục của đệ tử Băng Tâm."
+    },
+    "courtship.court_02_frost_and_granite.s2.peaceful_trial": {
+      "headline": "Đêm Tuyết Vỡ Mạch Đá",
+      "text": "Trong kỳ rét đậm ở Hàn Giao Chử, Bạch Ngưng Lộ dùng sương dịu giữ mạch cho Đinh Phá Sơn bế quan luyện thể, còn chàng gác cửa động suốt bốn mùa không rời nửa bước."
+    },
+    "courtship.court_02_frost_and_granite.s3.war_parting": {
+      "headline": "Tuyết Tan Nơi Đá Tảng",
+      "text": "Môn quy thời chiến không cho phép đệ tử Băng Tâm gắn bó cùng tán tu ngoài cõi; Bạch Ngưng Lộ trả lại miếng đá khắc tên, còn Đinh Phá Sơn lặng lẽ xuống núi chẳng ngoái đầu."
+    },
+    "courtship.court_02_frost_and_granite.s3.blessed_vow": {
+      "headline": "Tuyết Tan Nơi Đá Tảng",
+      "text": "Được trưởng lão Băng Tâm gật đầu nhờ lời bảo chứng của đạo hữu, Bạch Ngưng Lộ và Đinh Phá Sơn kết thành đạo lữ dưới ánh rạng đông trên Ngọc Hồ Sơn, minh chứng rằng lòng thành thắng cả băng giá."
+    },
+    "courtship.court_02_frost_and_granite.s3.quiet_vow": {
+      "headline": "Tuyết Tan Nơi Đá Tảng",
+      "text": "Không lễ nghi rình rang, Bạch Ngưng Lộ đặt nhành sương hoa lên tảng đá núi do Đinh Phá Sơn mài nhẵn, cùng chàng kết ước đạo lữ trọn đời."
+    },
+    "courtship.court_03_glacier_cairn": {
+      "title": "Đá Mài Nơi Đèo Hồi Lộ"
+    },
+    "courtship.court_03_glacier_cairn.s1.spark_default": {
+      "headline": "Bọc Thuốc Đêm Đông Chí",
+      "text": "Tuần sơn giữa Lê Hoa Am và Tầm Kiếm Đường rì rầm kể lại: ai đó đã khắc bậc đá trên vách băng bắc, còn bên đống đá mốc đèo lại xuất hiện bọc thuốc ấm và đá mài kiếm tinh xảo."
+    },
+    "courtship.court_03_glacier_cairn.s2.war_crossed": {
+      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
+      "text": "Dù lệnh phong sơn giữa hai môn đang xiết chặt, Văn Thanh Lê và Mạc Tam Phong vẫn hẹn nhau dưới cơn bão tuyết ở Hồi Lộ Quan, giấu mũi kiếm trong bao mà đỡ giúp nhau thoát đàn yêu thú băng nguyên."
+    },
+    "courtship.court_03_glacier_cairn.s2.player_blessed": {
+      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
+      "text": "Nhờ có người nói toạc câu chuyện đá mài và bậc băng năm nào, Văn Thanh Lê không còn né tránh ánh mắt Mạc Tam Phong; hai vị kiếm tu Kết Đan công khai cùng tuần tra tuyến mỏ hàn ngọc."
+    },
+    "courtship.court_03_glacier_cairn.s2.peaceful_trial": {
+      "headline": "Ba Chiêu Kiếm Dưới Tuyết Rơi",
+      "text": "Trong buổi luận kiếm thường niên trên đèo, Mạc Tam Phong cố ý thu mũi kiếm nửa tấc để đỡ giúp Văn Thanh Lê luồng hàn khí nghịch mạch, khiến cả hai ngồi lại bên bếp lửa tới sáng."
+    },
+    "courtship.court_03_glacier_cairn.s3.war_parting": {
+      "headline": "Hoa Lê Nở Giữa Vách Băng",
+      "text": "Giới luật am tự và thế cục chiến tranh buộc Văn Thanh Lê phải quay về giữ miếu băng, còn Mạc Tam Phong đóng chặt cửa ải Tầm Kiếm; bọc thuốc cuối cùng nằm nguội lạnh dưới lớp tuyết dày."
+    },
+    "courtship.court_03_glacier_cairn.s3.blessed_vow": {
+      "headline": "Hoa Lê Nở Giữa Vách Băng",
+      "text": "Trước tấm bia đá trên đèo Hồi Lộ, Văn Thanh Lê và Mạc Tam Phong cùng cởi bỏ chấp niệm nhiều thập kỷ, kết làm đạo lữ và mở ra một thời kỳ hòa hảo hiếm có giữa Lê Hoa Am với Tầm Kiếm Đường."
+    },
+    "courtship.court_03_glacier_cairn.s3.quiet_vow": {
+      "headline": "Hoa Lê Nở Giữa Vách Băng",
+      "text": "Sau nhiều thập niên lặng lẽ che chở cho nhau nơi biên ải tuyết phủ, Văn Thanh Lê và Mạc Tam Phong cài chung một trâm gỗ lê trắng, chính thức thành đạo lữ Kết Đan."
+    },
+    "courtship.court_04_sleeve_and_sunset": {
+      "title": "Phất Y Đón Ánh Tà Dương"
+    },
+    "courtship.court_04_sleeve_and_sunset.s1.spark_default": {
+      "headline": "Chén Rượu Sau Bàn Thuế",
+      "text": "Giữa những buổi tranh cãi sổ sách thương đạo, Tiêu Lạc Anh của Lạc Hà Tông lại hay mang bình rượu cũ lên Cốc Phất Y đối ẩm cùng Cốc chủ Thang Vô Tạ suốt nửa đêm."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.war_crossed": {
+      "headline": "Thử Kiếm Nơi Hẻm Núi Gió",
+      "text": "Khi đại tông và trung tông đối đầu thuế quan, Tiêu Lạc Anh tự mình chặn lệnh điều quân để giữ đường lui cho Phất Y Cốc, còn Thang Vô Tạ âm thầm hộ tống nàng qua vùng phục kích."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.player_blessed": {
+      "headline": "Thử Kiếm Nơi Hẻm Núi Gió",
+      "text": "Có người bạn chung làm cầu nối hóa giải hiềm nghi môn hộ, Thang Vô Tạ mở kho tàng cổ kiếm của Phất Y Cốc cho Tiêu Lạc Anh mượn đá mài đạo tâm, tình ý ngày một sâu sắc."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.peaceful_trial": {
+      "headline": "Thử Kiếm Nơi Hẻm Núi Gió",
+      "text": "Trong trận đấu tập chín mươi chín hiệp trên đỉnh Ngọc Hành, Thang Vô Tạ nhận ra vết thương kinh mạch năm xưa của Tiêu Lạc Anh và lặng lẽ truyền cho nàng bộ pháp điều tức Phất Y."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.war_parting": {
+      "headline": "Một Tay Áo, Một Ánh Tà",
+      "text": "Trách nhiệm với sơn môn trong cơn binh đao khiến cả Tiêu Lạc Anh lẫn Thang Vô Tạ đều không chịu cúi đầu; hai thanh kiếm chạm nhau một tiếng rồi quay lưng về hai ngả."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.blessed_vow": {
+      "headline": "Một Tay Áo, Một Ánh Tà",
+      "text": "Tiêu Lạc Anh và Thang Vô Tạ cùng dâng chén giao bôi trên hiên đá Phất Y Cốc; cuộc kết duyên giữa đại đệ tử Lạc Hà và Cốc chủ Phất Y khiến quan hệ hai nhà ấm hẳn lên."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.quiet_vow": {
+      "headline": "Một Tay Áo, Một Ánh Tà",
+      "text": "Giữa ráng chiều đỏ rực đỉnh Phất Y, Tiêu Lạc Anh buộc giải lụa kiếm của mình vào chuôi trường kiếm của Thang Vô Tạ, chính thức kết làm đạo lữ Kết Đan."
+    },
+    "courtship.court_05_eclipse_and_iron": {
+      "title": "Bóng Nhật Thực Và Thẻ Sắt"
+    },
+    "courtship.court_05_eclipse_and_iron.s1.spark_default": {
+      "headline": "Mảnh Đồng Đen Ấm Trong Tay Áo",
+      "text": "Môn nhân Thiên Xu Tông nhận ra hễ Khương Trực Kiếm từ Chấp Pháp Đường tới cãi lý về luật tông, Thẩm Chiếu Ảnh trên đài trận pháp lại lặng lẽ mỉm cười mà không hề lấy thẻ che mặt."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.war_crossed": {
+      "headline": "Đêm Hộ Đài Bắc Thần",
+      "text": "Khi Thiên Xu Tông điều động chấp pháp và trận sư ra hai tiền tuyến khác nhau, Khương Trực Kiếm vẫn liều mình quay về che chắn cho Thẩm Chiếu Ảnh giữ mắt trận Bắc Thần khỏi bọn thích khách."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.player_blessed": {
+      "headline": "Đêm Hộ Đài Bắc Thần",
+      "text": "Nhờ có người đồng môn khích lệ mở lòng, Thẩm Chiếu Ảnh trao mảnh đồng đen năm xưa cho Khương Trực Kiếm giữ làm tin, còn chàng thề sẽ dùng thép thẳng che chở trận ánh sáng của nàng."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.peaceful_trial": {
+      "headline": "Đêm Hộ Đài Bắc Thần",
+      "text": "Trong một đêm kiểm tra cân thuế bị kẻ xấu phá hoại, Khương Trực Kiếm giấu nhẹm lỗi nhỏ giúp dân nghèo trong khi trận ánh sáng của Thẩm Chiếu Ảnh khéo léo che mờ dấu vết điều tra."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.war_parting": {
+      "headline": "Ánh Sáng Không Côi Cút",
+      "text": "Chiến sự dồn dập khiến Chấp Pháp Đường và Đài Trận Pháp xung đột gay gắt về quân lệnh; Khương Trực Kiếm đành chọn thiết luật, còn Thẩm Chiếu Ảnh lặng lẽ khép cửa bế quan."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.blessed_vow": {
+      "headline": "Ánh Sáng Không Côi Cút",
+      "text": "Dưới bầu trời quang đãng trên đỉnh Ngọc Hành và lời chúc mừng của Từ Nhật Minh, Thẩm Chiếu Ảnh và Khương Trực Kiếm kết thành đạo lữ, gắn kết Chấp Pháp Đường và Đài Trận Pháp Thiên Xu."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.quiet_vow": {
+      "headline": "Ánh Sáng Không Côi Cút",
+      "text": "Thẩm Chiếu Ảnh không còn bước vào con đường cô độc như sư tôn thuở trước; nàng cùng Khương Trực Kiếm nâng chén thề trước bàn tinh đồ, chính thức thành đạo lữ."
+    },
+    "courtship.court_06_dusk_petals_seal": {
+      "title": "Cánh Hoa Chìm Và Ấn Én"
+    },
+    "courtship.court_06_dusk_petals_seal.s1.spark_default": {
+      "headline": "Hai Nửa Phù Triều Trên Dòng Ngư Ca",
+      "text": "Mỗi chiều ở bến Ngư Ca, người ta lại thấy Tạ Quy Yến của Lạc Hà Tông ngồi chấm son bên lề giấy cho Lý Khê Thư thả từng cánh hoa phù trôi xuôi dòng suối Nam Phố."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.war_crossed": {
+      "headline": "Đêm Chỉnh Sửa Hồ Sơ Phù Ấn",
+      "text": "Khi biến động quân nhu làm sổ sách giữa Lạc Hà và Nam Phố rối tung, Tạ Quy Yến thà tự nhận khiển trách chứ không để Lý Khê Thư bị trưởng lão ép nộp bí lục cánh hoa chiều."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.player_blessed": {
+      "headline": "Đêm Chỉnh Sửa Hồ Sơ Phù Ấn",
+      "text": "Được người đồng đạo tặng mực chu sa hảo hạng và lời chúc duyên lành, Tạ Quy Yến cùng Lý Khê Thư ghép trọn hai nửa cổ phù Nam Phố, danh tiếng truyền khắp đôi nhà."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.peaceful_trial": {
+      "headline": "Đêm Chỉnh Sửa Hồ Sơ Phù Ấn",
+      "text": "Suốt ba mùa mưa lũ bên bến Ngư Ca, Tạ Quy Yến và Lý Khê Thư kề vai vẽ phù trấn thủy cứu dân làng hạ lưu, nét bút hòa quyện như cùng một người hạ thủ."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.war_parting": {
+      "headline": "Triện Đỏ Đóng Chung Một Tờ",
+      "text": "Áp lực gia tộc họ Tạ và lệnh điều chuyển thời chiến cắt đứt đường thư giữa hai bến sông; Lý Khê Thư khép quyển phù cũ, để mặc cánh hoa trôi hết một mùa nước lạnh."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.blessed_vow": {
+      "headline": "Triện Đỏ Đóng Chung Một Tờ",
+      "text": "Dưới mái hiên Nam Phố Đường đầy hoa đào rụng, Lý Khê Thư và Tạ Quy Yến cùng đóng ấn son lên tờ hôn thư phù lục, thắt chặt tình minh ước giữa Nam Phố và Lạc Hà."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.quiet_vow": {
+      "headline": "Triện Đỏ Đóng Chung Một Tờ",
+      "text": "Bên bờ suối quen thuộc, Tạ Quy Yến trao trả mảnh phù cánh hoa đã vẽ đủ nét, cùng Lý Khê Thư kết ước đạo lữ đời này chẳng còn chia hai nửa giấy."
+    },
+    "courtship.court_07_miasma_millet_jar": {
+      "title": "Hũ Kê Đêm Trăng Tối"
+    },
+    "courtship.court_07_miasma_millet_jar.s1.spark_default": {
+      "headline": "Người Giữ Hũ Kê Cho Chuyến Đò Ngầm",
+      "text": "Đệ tử tuần tiễu Lạc Hà kháo nhau rằng Đồ Tiểu Liên giấu hũ kê trả tiền đò ở chỗ Hồ Đăng Sơn, mà chàng sư huynh vốn hay đa nghi kia lại chẳng bao giờ chịu giao hũ cho ai giữ hộ."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.war_crossed": {
+      "headline": "Đêm Sương Độc Ngoài Tân Khẩu",
+      "text": "Giữa lúc tiền tuyến chướng khí bị phong tỏa vì chiến sự, Hồ Đăng Sơn tự mình chèo thuyền xuyên sương độc kéo Đồ Tiểu Liên thoát vây, vai áo rách nát mà tay vẫn nắm chặt dây neo."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.player_blessed": {
+      "headline": "Đêm Sương Độc Ngoài Tân Khẩu",
+      "text": "Nhờ có đạo hữu đứng ra xin lệnh điều động chính thức cho cả hai cùng ra biên giới chướng khí, Đồ Tiểu Liên chẳng cần lén lút trả đò nữa mà công khai sánh vai cùng Hồ Đăng Sơn tuần tra đầm sương."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.peaceful_trial": {
+      "headline": "Đêm Sương Độc Ngoài Tân Khẩu",
+      "text": "Đêm trăng tối ở Tân Khẩu, thay vì để Đồ Tiểu Liên đi một mình, Hồ Đăng Sơn lẳng lặng vác thương đứng sẵn nơi mũi thuyền, cùng nàng dò hết ba dặm chướng khí bình an trở về."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.war_parting": {
+      "headline": "Trở Về Từ Bến Sương Mù",
+      "text": "Quân lệnh chia đôi đội tuần tiễu: một người bị điều giữ ải bắc, một người kẹt lại đầm nam; chiếc hũ đất năm nào vỡ đôi trên bậc đá bến đò Tân Khẩu."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.blessed_vow": {
+      "headline": "Trở Về Từ Bến Sương Mù",
+      "text": "Khi đội cứu viện đầm sương khải hoàn về Lạc Hà, Đồ Tiểu Liên và Hồ Đăng Sơn cùng bái tạ bằng hữu, chính thức kết thành đạo lữ trước sự chúc phúc của đồng môn."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.quiet_vow": {
+      "headline": "Trở Về Từ Bến Sương Mù",
+      "text": "Hết cơn chướng khí, Hồ Đăng Sơn đem chiếc hũ đất giờ đã đựng đầy linh thạch sạch ra cầu hôn; Đồ Tiểu Liên bật cười nhận lời, cùng chàng kết làm đạo lữ."
+    },
+    "courtship.court_08_terrace_spirit_grain": {
+      "title": "Thửa Ruộng Thứ Tư Dưới Trời Thúy Vi"
+    },
+    "courtship.court_08_terrace_spirit_grain.s1.spark_default": {
+      "headline": "Gánh Nước Khuya Bên Thửa Ruộng Tư",
+      "text": "Đệ tử linh điền Thúy Vi Tông để ý thấy mỗi khi Mễ Điền Nhi đi vắng lúc nửa đêm, thửa ruộng thứ tư của nàng vẫn được Cung Hoàng Tinh lặng lẽ tưới đủ nước suối mà chẳng hề hỏi căn nguyên."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.war_crossed": {
+      "headline": "Khoản Nợ Xưa Và Mùa Linh Thảo",
+      "text": "Lúc tông môn siết chặt kiểm kê quân lương, Cung Hoàng Tinh đem toàn bộ bổng lộc dành dụm bù vào phần linh thảo thiếu hụt của Mễ Điền Nhi, giữ trọn thanh danh cho nàng trước trưởng lão."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.player_blessed": {
+      "headline": "Khoản Nợ Xưa Và Mùa Linh Thảo",
+      "text": "Được bằng hữu giúp trang trải phần nợ cũ và khen ngợi tài trồng linh thảo, Mễ Điền Nhi trút bỏ gánh nặng nhiều năm, cùng Cung Hoàng Tinh chung tay dựng lại ruộng bậc thang Thúy Vi."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.peaceful_trial": {
+      "headline": "Khoản Nợ Xưa Và Mùa Linh Thảo",
+      "text": "Sau trận sương muối đầu đông, Cung Hoàng Tinh và Mễ Điền Nhi thức suốt năm đêm dựng màn linh khí bảo vệ mầm cỏ non, từ đó cùng ghi chung tên trên sổ ruộng Thúy Vi."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.war_parting": {
+      "headline": "Mùa Vàng Trên Ruộng Bậc Thang",
+      "text": "Loạn lạc cắt đứt tuyến thương mạo và khiến sổ ruộng bị trưng dụng; Mễ Điền Nhi ôm gánh thảo dược xuống núi trả nốt nợ cũ, bỏ lại Cung Hoàng Tinh giữa ruộng sương."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.blessed_vow": {
+      "headline": "Mùa Vàng Trên Ruộng Bậc Thang",
+      "text": "Giữa vụ thu hoạch rộn rã của Thúy Vi Tông, Mễ Điền Nhi và Cung Hoàng Tinh dâng trà bái tạ người giúp đỡ, kết làm đạo lữ và mở rộng vườn dược tông môn."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.quiet_vow": {
+      "headline": "Mùa Vàng Trên Ruộng Bậc Thang",
+      "text": "Thửa ruộng thứ tư cuối cùng cũng được tông môn công nhận chính thức; ngay tối hôm ấy, Mễ Điền Nhi và Cung Hoàng Tinh kết bó lúa linh thảo làm tín vật đạo lữ."
+    },
+    "scenario.cl_exp_01.triumph": {
+      "headline": "Khai Mở Di Tích Tinh Vẫn Tại {place}",
+      "text": "{a}, {b} và {c} lần theo mạch sao rơi tiến sâu vào phế tích cổ tại {place}. Sau khi hợp lực giải trận bàn bảy sao, {a} thu được cổ kính tinh thiết còn nguyên linh vận, cả ba chia đều tinh thạch rồi kết giao thâm hậu."
+    },
+    "scenario.cl_exp_01.narrow_escape": {
+      "headline": "Thoát Hiểm Trong Đường Hầm Tinh Vẫn Tại {place}",
+      "text": "Giữa tầng hầm sao rơi tại {place}, trận văn cổ bỗng sụp đổ kéo theo mưa mảnh thiên thạch. {a} dựng thuẫn chắn luồng sát khí cho {b} và {c} rút ra an toàn, nhưng chịu chấn động không nhẹ và khắc sâu ân nghĩa cứu mạng."
+    },
+    "scenario.cl_exp_01.dispute": {
+      "headline": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn",
+      "text": "Trước lõi tinh thiết duy nhất còn nguyên vẹn ở {place}, {a} và {b} bất đồng gay gắt về quyền lưu giữ cho {sect_a} hay {sect_b}, còn {c} đành đứng giữa thu giữ mảnh vỡ. Cuộc thám hiểm tan rã trong hiềm khích."
+    },
+    "scenario.cl_exp_02.triumph": {
+      "headline": "Thu Băng Tủy Trong Động Băng {place}",
+      "text": "Nhân đợt băng triều mở khe động tại {place}, {a} và {b} phối hợp trấn áp hàn khí, khai thác trọn vẹn mạch băng tủy nghìn năm rồi chế thành ngọc bội hộ tâm."
+    },
+    "scenario.cl_exp_02.narrow_escape": {
+      "headline": "Mắc Kẹt Dưới Khe Băng {place}",
+      "text": "Vòm băng tại {place} bất ngờ nứt gãy khóa chặt lối ra. {a} dốc linh lực sưởi ấm cho {b} suốt ba ngày đêm trước khi phá băng thoát thân, khiến {b} mang hàn độc nhẹ và nợ {a} một mạng."
+    },
+    "scenario.cl_exp_02.dispute": {
+      "headline": "Tranh Chấp Băng Châu Tại {place}",
+      "text": "Khi phát hiện viên Băng Tâm Châu giữa hồ ngầm {place}, {a} và {b} không ai chịu nhường bước, giao thủ vài chiêu làm vỡ một nửa linh mạch rồi lạnh lùng tách ngả."
+    },
+    "scenario.cl_exp_03.triumph": {
+      "headline": "Khơi Lại Lò Phượng Hoàng Cổ Tại {place}",
+      "text": "Giữa tro tàn địa hỏa ở {place}, {a} và {b} đồng tâm khai thông ống dẫn hỏa mạch, cứu lấy chiếc hương lô cổ bằng đồng đỏ và lưu lại dấu ấn hòa hợp giữa đôi bên."
+    },
+    "scenario.cl_exp_03.narrow_escape": {
+      "headline": "Kéo Bạn Thoát Dòng Dung Nham Tại {place}",
+      "text": "Mạch dung nham dưới lò cổ {place} bất ngờ phun trào. {a} liều mình lao vào biển lửa kéo {b} ra khỏi hố lò, tay mang vết bỏng lò rèn nhưng kịp giữ cho hầm hỏa không sập."
+    },
+    "scenario.cl_exp_03.dispute": {
+      "headline": "Tranh Khối Xích Ngọc Trong Lò Phượng Hoàng",
+      "text": "Chỉ còn một khối hỏa ngọc tinh khiết nơi đáy lò {place}, {a} và {b} tranh đoạt gay gắt đến mức khí nóng bùng vỡ, khiến cả hai tay trắng rút lui trong hậm hực."
+    },
+    "scenario.cl_exp_04.triumph": {
+      "headline": "Trục Vớt Thuyền Lớn Cổ Tại Vịnh {place}",
+      "text": "Nhờ thủy văn tinh thông của {a} và phù trận dẫn sáng của {b}, cùng với {c} lặn xuống khoang đáy, cả nhóm trục vớt thành công bảo khố thương thuyền đắm trăm năm tại {place}."
+    },
+    "scenario.cl_exp_04.narrow_escape": {
+      "headline": "Thoát Vây Hải Xà Trong Khoang Đắm {place}",
+      "text": "Một con thủy xà cổ bất ngờ quấn chặt thân tàu đắm tại {place}. {a} chém đứt nanh độc mở đường cho {b} và {c} nổi lên mặt nước, mình mang vết sẹo sâu nhưng kết thành tình thân sinh tử."
+    },
+    "scenario.cl_exp_04.dispute": {
+      "headline": "Tranh Hải Đồ Cổ Trên Thuyền Đắm {place}",
+      "text": "Khi vớt được ống đồng đựng hải đồ bí mật ngoài khơi {place}, {a} và {b} tranh luận gay gắt quyền định giá và giao nộp, khiến {c} khó xử còn hai người kết oán."
+    },
+    "scenario.cl_exp_05.triumph": {
+      "headline": "An Định Thung Lũng Bách Thú Tại {place}",
+      "text": "Giữa tiếng gầm vang rừng tại {place}, {a} và {b} dùng thú ngữ kết hợp hương thảo trấn an bầy linh thú nổi loạn, được một con ấu thú quý chủ động theo về làm bạn đồng hành."
+    },
+    "scenario.cl_exp_05.narrow_escape": {
+      "headline": "Chặn Đàn Thú Dữ Giữa Hẻm Núi {place}",
+      "text": "Một đàn thiết tê hoảng loạn tràn qua hẻm núi {place}. {a} chắn ngang khe đá hứng trọn đòn húc đầu tiên để {b} kịp leo lên vách cao, để lại vết thương cũ dai dẳng và món nợ ân tình."
+    },
+    "scenario.cl_exp_05.dispute": {
+      "headline": "Bất Đồng Cách Xử Trí Bạch Lộc Tại {place}",
+      "text": "Gặp con bạch lộc ngàn năm nơi khe suối {place}, {a} muốn thả tự do bảo vệ mạch rừng còn {b} kiên quyết bắt về luyện thú, dẫn đến xung đột gay gắt không ai chịu nhượng."
+    },
+    "scenario.cl_exp_06.triumph": {
+      "headline": "Tìm Thấy Động Dược Cổ Tại {place}",
+      "text": "Ẩn sau màn rêu cổ ở {place}, {a} và {b} phát hiện vườn linh thảo từ thời thượng cổ. Cả hai khéo léo chiết rễ giữ giống, thu hoạch được hồ lô chứa dược tinh quý hiếm."
+    },
+    "scenario.cl_exp_06.narrow_escape": {
+      "headline": "Giải Chướng Khí Trong Động Dược {place}",
+      "text": "Khi mở nắp thạch thất cuối động tại {place}, luồng chướng khí lâu năm bùng lên dữ dội. {a} dùng thanh đan giải độc mở lối cứu {b} ra ngoài, song {b} vẫn vướng dư độc nhẹ."
+    },
+    "scenario.cl_exp_06.dispute": {
+      "headline": "Tranh Quyền Chiết Giống Linh Thảo Tại {place}",
+      "text": "Trước gốc linh chi chín lá tại {place}, {a} và {b} tranh cãi gay gắt xem dược phòng của {sect_a} hay {sect_b} xứng đáng lưu giống, khiến tình giao hảo rạn nứt."
+    },
+    "scenario.cl_exp_07.triumph": {
+      "headline": "Tam Kiếm Cộng Hưởng Tại Cổ Kiếm Trủng {place}",
+      "text": "Giữa rừng kiếm gãy cắm đầy sườn núi {place}, {a}, {b} và {c} đồng loạt phóng xuất kiếm ý khiến kiếm trủng tự mở. Một thanh phi kiếm cổ bay lên nhận chủ cùng tình bằng hữu vững bền."
+    },
+    "scenario.cl_exp_07.narrow_escape": {
+      "headline": "Phá Kiếm Trận Cứu Đồng Bạn Tại {place}",
+      "text": "Khi kiếm trận cổ trong mộ bất ngờ phản phệ tại {place}, {a} liều mình chém vỡ bia khóa để {b} và {c} thoát thân, nhờ khoảnh khắc sinh tử ấy mà ngộ ra kiếm tâm tinh thuần."
+    },
+    "scenario.cl_exp_07.dispute": {
+      "headline": "Luận Kiếm Thành Thù Trên Đài Kiếm Trủng {place}",
+      "text": "Tranh nhau quyền đọc trọn tấm bia kiếm cổ ở {place}, {a} và {b} lập tức rút kiếm tỷ thí sống mái trước mặt {c}. Mũi kiếm sượt vai để lại vết hằn thù địch lâu dài."
+    },
+    "scenario.cl_exp_08.triumph": {
+      "headline": "Giải Mã Mê Trận Sương Mù Tại {place}",
+      "text": "Giữa tầng sương dày che lấp lối về ở {place}, {a} cùng {b} lần lượt đặt lại tám trụ trận cổ, mở thông lối ra và tinh thông thêm trận đạo tâm pháp."
+    },
+    "scenario.cl_exp_08.narrow_escape": {
+      "headline": "Phá Huyễn Cảnh Cứu Bạn Tại {place}",
+      "text": "Ảo trận sương mù tại {place} khiến {b} lạc thần suýt bước xuống vực sâu. {a} kịp thời phóng phù chấn tỉnh kéo {b} lùi lại, khiến {b} vẫn còn bàng hoàng nhưng ghi tạc ân cứu mạng."
+    },
+    "scenario.cl_exp_08.dispute": {
+      "headline": "Bất Đồng Phá Hay Giữ Cổ Trận Tại {place}",
+      "text": "Trước mắt trận cuối cùng tại {place}, {a} chủ trương chép nguyên bản còn {b} muốn phá hủy đề phòng tà tu lợi dụng, khiến hai người tranh cãi gay gắt rồi chia tay."
+    },
+    "scenario.cl_exp_09.triumph": {
+      "headline": "Khai Quật Hải Thị Bảo Khố Tại {place}",
+      "text": "Nhờ canh đúng khoảnh khắc cát lặng lúc hoàng hôn ở {place}, {a} và {b} tìm ra cánh cửa đá ẩn dưới ảo ảnh sa mạc, thu về chiếc nhẫn trữ bảo cổ và kết giao bằng hữu."
+    },
+    "scenario.cl_exp_09.narrow_escape": {
+      "headline": "Vượt Hố Cát Sụt Trong Ảo Cảnh {place}",
+      "text": "Cát lún nuốt chửng hành lang đá dưới {place} khiến không khí cạn dần. {a} phá vách đá mở đường cho {b} thoát lên mặt cát trước khi hầm sập, tôi luyện ý chí vững vàng."
+    },
+    "scenario.cl_exp_09.dispute": {
+      "headline": "Xung Đột Chính Ma Trước Ấn Sa Mạc {place}",
+      "text": "Khi thấy ấn ký cổ trong hầm cát {place} mang hơi hướng dị đạo, {a} và {b} nảy sinh nghi kỵ sâu sắc giữa lập trường các môn phái, rút binh khí giằng co rồi kết oán."
+    },
+    "scenario.cl_exp_10.triumph": {
+      "headline": "Luyện Lôi Ngọc Trong Động Lôi Nhai {place}",
+      "text": "Đón đúng mùa sấm đầu hạ trên vách đá {place}, {a} và {b} dẫn thiên lôi rèn thành một thanh lôi trượng từ ngọc sét, cùng nhau chia sẻ thu hoạch giữa mưa giông."
+    },
+    "scenario.cl_exp_10.narrow_escape": {
+      "headline": "Đỡ Sét Giữa Hang Vách Đá {place}",
+      "text": "Một đạo thiên lôi lệch hướng đánh thẳng vào cửa hang tại {place}. {a} kéo {b} vào góc đá tránh đòn chí mạng, dù {b} vẫn bị lôi kình sượt qua vai nhưng từ đó mang ơn sâu nặng."
+    },
+    "scenario.cl_exp_10.dispute": {
+      "headline": "Tranh Lôi Hạch Rơi Xuống Vực {place}",
+      "text": "Khi viên lôi hạch sáng rực rơi xuống nền động {place}, {a} và {b} cùng lúc lao tới tranh đoạt, khiến thế cân bằng sấm vỡ tan và đôi bên kết thành kỳ phùng địch thủ."
+    },
+    "scenario.cl_exp_11.triumph": {
+      "headline": "Chỉnh Nhật Quỹ Cổ Điện Nhật Thực Tại {place}",
+      "text": "Trong khoảnh khắc nhật thực lộ ra cổ điện ẩn tại {place}, {a}, {b} và {c} cùng xoay bàn nhật quỹ bằng đá đen, thu được cổ ấn chiếu nhật và khắc tên vào sử ký."
+    },
+    "scenario.cl_exp_11.narrow_escape": {
+      "headline": "Ám Ba Phản Phệ Trong Cổ Điện {place}",
+      "text": "Luồng âm khí nhật thực bất ngờ phản chấn giữa điện thờ tại {place}. {a} tung bùa hộ hồn kéo {b} và {c} thoát ra ngoài, nhưng {b} bị thương tổn thần hồn."
+    },
+    "scenario.cl_exp_11.dispute": {
+      "headline": "Bất Đồng Trước Minh Văn Nhật Thực Tại {place}",
+      "text": "Đọc thấy minh văn cũ ghi lại ân oán phân chia Thiên Xu tại {place}, {a} và {b} tranh luận nảy lửa về việc công bố hay tiêu hủy, khiến {c} lắc đầu rời bước."
+    },
+    "scenario.cl_exp_12.triumph": {
+      "headline": "Phục Hồi Cổ Mộ Tổ Sư Trung Môn Tại {place}",
+      "text": "Bên trong cổ mộ tổ sư các trung môn gần {place}, {a} và {b} gạt bỏ môn hộ chi kiến, cùng dựng lại tấm bia liên minh cũ và nhận được chiếc chuông trấn đàn cổ."
+    },
+    "scenario.cl_exp_12.narrow_escape": {
+      "headline": "Khôi Lỗi Thủ Mộ Tỉnh Giấc Tại {place}",
+      "text": "Khôi lỗi đá canh mộ bất ngờ khởi động tấn công tại {place}. {a} thu hút hỏa lực mở đường cho {b} rút qua hành lang hẹp, tiếng nghĩa hiệp vang khắp hàng ngũ trung môn."
+    },
+    "scenario.cl_exp_12.dispute": {
+      "headline": "Tranh Cãi Khế Ước Đất Đai Trong Cổ Mộ {place}",
+      "text": "Phát hiện bản khế ước phân ranh từ trước thời đại tông trong mộ cổ {place}, {a} và {b} lập tức tranh cãi quyền lợi của {sect_a} và {sect_b}, kết thúc bằng sự đề phòng sâu sắc."
+    },
+    "scenario.cl_war_01.vanguard_break": {
+      "headline": "Song Kiếm Tiên Phong Phá Trận Tại {place}",
+      "text": "Giữa tiếng trống trận vang rền ngoài {place}, {a} của {sect_a} và {b} của {sect_b} sát cánh xung phong phá tan tiền tuyến địch, kết nên tình sinh tử nơi sa trường."
+    },
+    "scenario.cl_war_01.bloody_push": {
+      "headline": "Kề Vai Xuyên Vây Dưới Mưa Phù Tại {place}",
+      "text": "Mũi tiên phong bị phản kích dữ dội tại {place}, {a} hứng trọn một luồng kiếm khí bảo vệ sườn cho {b} tiến lên cắm cờ, mang theo vết sẹo chiến trận và sự tín nhiệm tuyệt đối."
+    },
+    "scenario.cl_war_02.wall_held": {
+      "headline": "Giữ Vững Vách Trận Vỡ Tại {place}",
+      "text": "Khi đại trận phòng ngự tại {place} nứt toác dưới đòn công thành, {a} và {b} đổ hết chân nguyên chống trụ suốt hai canh giờ cho tới khi viện quân tới nơi, đoạt được tấm thuẫn hộ thành."
+    },
+    "scenario.cl_war_03.deep_rescue": {
+      "headline": "Đơn Thân Vượt Tuyến Cứu {b} Tại {place}",
+      "text": "{b} bị vòng vây địch cắt đứt đường lui gần {place}. Không đợi lệnh rút, {a} một mình xuyên phá ba lớp tuần tiễu đưa {b} trở về đại doanh bình an, tạo nên món nợ sinh tử xứng đáng kết nghĩa."
+    },
+    "scenario.cl_war_03.mutual_blood_pact": {
+      "headline": "Lời Thề Sinh Tử Trong Vòng Vây {place}",
+      "text": "Bị dồn vào hang đá sau chiến tuyến {place}, {a} và {b} chia nhau viên đan cuối cùng rồi cùng phá vây thoát ra lúc bình minh, tình nghĩa ngang hàng huynh đệ ruột thịt."
+    },
+    "scenario.cl_war_04.bitter_duel": {
+      "headline": "Quyết Đấu Dưới Hai Cờ Chiến Tại {place}",
+      "text": "Chạm trán giữa chiến trường {place} dưới hai ngọn cờ đối địch của {sect_a} và {sect_b}, {a} và {b} giao chiến hơn trăm chiêu bất phân thắng bại, để lại vết thương và mối thù sâu sắc."
+    },
+    "scenario.cl_war_05.secret_mercy": {
+      "headline": "Ân Xá Bí Mật Giữa Chiến Địa {place}",
+      "text": "Giữa màn sương đêm sau trận phục kích ở {place}, {a} bắt gặp cố nhân {b} đang trọng thương dưới cờ địch {sect_b}. Nhớ tình xưa nghĩa cũ, {a} hạ binh khí mở đường cho {b} rút lui trong im lặng."
+    },
+    "scenario.cl_war_06.banner_captured": {
+      "headline": "Đoạt Cờ Hiệu Của {sect_b} Tại {place}",
+      "text": "Giữa trận hỗn chiến tại {place}, {a} đột kích xuyên đội hình chém gãy cột cờ của {b}, đoạt lấy chiến kỳ {sect_b} trước ánh mắt căm hờn của {b}."
+    },
+    "scenario.cl_war_07.border_patrol": {
+      "headline": "Tuần Tra Biên Giới Ma Đạo Tây Nam Tại {place}",
+      "text": "Dọc tuyến rừng rậm biên giới tây nam gần {place}, {a} và {b} phối hợp quét sạch một toán tà tu trinh sát đang rình rập mạch linh khí, chia sẻ tin tình báo và bồi đắp tin cậy."
+    },
+    "scenario.cl_war_08.pass_defended": {
+      "headline": "Giữ Cửa Ải Thương Lộ Trước Tán Tu Cướp Phá Tại {place}",
+      "text": "Khi toán tán tu đạo tặc chặn đánh đoàn thương lộ tại cửa ải {place}, {a} và {b} lập tức dựng trận chắn lối hẹp đánh bật kẻ cướp, giữ an toàn cho đoàn xe cùng bộ giáp chiến lợi."
+    },
+    "scenario.cl_war_09.wounded_escort": {
+      "headline": "Hộ Tống Đệ Tử Bị Thương Sau Tai Biến Tại {place}",
+      "text": "Sau dư chấn thiên tai gần {place}, {a} cùng {b} lập đội hộ tống đưa {c} và hàng loạt đệ tử bị thương vượt qua vùng quái thú hoành hành về nơi an toàn, khắc sâu ân nghĩa giữa các tông môn."
+    },
+    "scenario.cl_war_10.joint_garrison": {
+      "headline": "Liên Doanh Trấn Thủ Chính Đạo - Trung Môn Tại {place}",
+      "text": "Đáp lời hiệu triệu giữ yên cửa ngõ {place}, {a} đại diện {sect_a} và {b} đại diện {sect_b} cùng chia ca tuần phòng suốt ba tháng, làm dịu hẳn nghi kỵ giữa đại tông và trung môn."
+    },
+    "scenario.cl_cul_01.emergency_pills": {
+      "headline": "Hợp Lực Luyện Đan Cứu Cấp Cơn Khủng Hoảng Tại {place}",
+      "text": "Trước cơn khan hiếm đan dược làm chao đảo thị trường {place}, {a} cùng {b} không quản ngày đêm hợp tác khai lò luyện chế hàng trăm lọ đan cứu cấp, giúp giá cả dịu xuống và đôi bên thêm quý trọng nhau."
+    },
+    "scenario.cl_cul_02.caravan_stabilized": {
+      "headline": "Ổn Định Thương Đội Phù Lục Giữa Bão Giá Tại {place}",
+      "text": "Khi giá phù lục tăng vọt do đứt gãy đường vận chuyển tới {place}, {a} đứng ra điều phối thương đội còn {b} vẽ phù hộ tống hàng hóa thông suốt, kéo thị trường trở lại nhịp ổn định."
+    },
+    "scenario.cl_cul_03.harmonious_debate": {
+      "headline": "Luận Đạo Tam Nhật Dưới Tán Tùng Tại {place}",
+      "text": "Tại đình đá yên tĩnh ở {place}, {a} của {sect_a} và {b} của {sect_b} ngồi đối ẩm luận Đạo suốt ba ngày liền. Những kiến giải bổ khuyết cho nhau không chỉ mở mang tâm cảnh mà còn thắt chặt bang giao hai phái."
+    },
+    "scenario.cl_cul_03.spirited_contention": {
+      "headline": "Tranh Biện Sắc Bén Nơi Đàn Giảng Đạo {place}",
+      "text": "Quan điểm tu hành giữa {a} và {b} va chạm nảy lửa tại {place}, tuy không ai chịu lùi bước trước lý lẽ của đối phương nhưng cả hai đều âm thầm khâm phục bản lĩnh tranh biện của kẻ kia."
+    },
+    "scenario.cl_cul_04.dawn_sparring": {
+      "headline": "Thử Kiếm Lúc Bình Minh Trên Đỉnh {place}",
+      "text": "Khi sương sớm còn đọng trên phiến đá ở {place}, {a} và {b} ước hẹn thử kiếm không sát chiêu. Ba mươi sáu đường kiếm vang thanh như tiếng chuông khiến cả hai mỉm cười thu vỏ, vừa là tri kỷ vừa là đối thủ xứng tầm."
+    },
+    "scenario.cl_cul_05.array_costudy": {
+      "headline": "Hợp Nghiên Bút Pháp Trận Đồ Tại {place}",
+      "text": "Quây quần bên sa bàn ngọc tại {place}, {a}, {b} và {c} cùng hiệu chỉnh đường dẫn linh lực cho trận pháp hộ sơn kiểu mới, giúp tình đồng đạo và bang giao môn phái đều khởi sắc."
+    },
+    "scenario.cl_cul_06.beast_taming": {
+      "headline": "Thuần Hóa Linh Thú Hoang Dã Gần {place}",
+      "text": "Dưới sự dẫn dắt am tường tập tính linh thú của {a}, cả {a} và {b} đã kiên nhẫn thuần dưỡng thành công một đôi linh thú hoang dã gần {place} mà không làm tổn thương đàn thú."
+    },
+    "scenario.cl_cul_07.guardian_duty": {
+      "headline": "Hộ Pháp Cho {b} Đột Phá Bình Cảnh Tại {place}",
+      "text": "Khi {b} bước vào thời khắc xung kích bình cảnh ngay tại động phủ gần {place}, {a} lặng lẽ thủ hộ suốt bảy ngày đêm đuổi sạch dã thú và kẻ quấy nhiễu, giúp {b} bình an xuất quan."
+    },
+    "scenario.cl_cul_08.tea_alchemy": {
+      "headline": "Phẩm Trà Thử Đan Nơi Trà Thất {place}",
+      "text": "Trong trà thất thanh nhã tại {place}, {a} pha trà linh thảo đối ẩm cùng {b} bàn về hỏa hầu luyện đan. Một buổi chiều đàm đạo nhẹ nhàng hóa giải bao ngăn cách giữa {sect_a} và {sect_b}."
+    },
+    "scenario.cl_bnd_01.moonlit_oath": {
+      "headline": "Dâng Hương Kết Nghĩa Dưới Trăng Tại {place}",
+      "text": "Sau bao năm đồng cam cộng khổ, {a} và {b} thắp ba nén hương dưới ánh trăng tại {place}, nguyện làm huynh đệ tỷ muội kết nghĩa, hoạn nạn có nhau trọn kiếp tu hành."
+    },
+    "scenario.cl_bnd_02.cross_sect_oath": {
+      "headline": "Chén Rượu Kết Nghĩa Khác Phái Tại {place}",
+      "text": "Bất chấp ranh giới môn hộ giữa {sect_a} và {sect_b}, {a} và {b} cạn chén rượu thề kết nghĩa tại {place}, khiến giới tu hành truyền tai nhau giai thoại đẹp xuyên tông môn."
+    },
+    "scenario.cl_bnd_03.debt_repaid": {
+      "headline": "Trả Trọn Ân Tình Cũ Tại {place}",
+      "text": "Mang theo món nợ ân tình từ thuở trước, hôm nay gặp lại ở {place}, {b} dốc lòng giải nguy cho {a} rồi trao tặng viên ngọc bội hộ thân. Món nợ cũ khép lại, mở ra tình tri kỷ bền chặt suốt đời."
+    },
+    "scenario.cl_bnd_04.rival_respect": {
+      "headline": "Tái Đấu Hóa Tri Âm Tại {place}",
+      "text": "Sau trận tỷ thí quyết liệt kéo dài nửa ngày tại {place}, {a} và {b} đều cạn lực ngả lưng xuống thềm đá. Tiếng cười sảng khoái vang lên giữa hai đối thủ cũ, biến cạnh tranh thành tình bằng hữu kính trọng lẫn nhau."
+    },
+    "scenario.cl_bnd_05.bitter_feud": {
+      "headline": "Hiềm Khích Hóa Thù Hận Tại {place}",
+      "text": "Cuộc đối đầu giữa {a} của {sect_a} và {b} của {sect_b} tại {place} vượt khỏi giới hạn tỷ thí thường tình. Một chiêu nặng tay ngoài dự liệu khiến song phương kết thành thâm thù khó giải."
+    },
+    "scenario.cl_bnd_06.senior_mentorship": {
+      "headline": "Tiền Bối Chỉ Điểm Hậu Bối Đồng Môn Tại {place}",
+      "text": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối Kết Đan {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ."
+    }
+  }
+}

@@ -146,14 +146,22 @@ static func _collect_trait_ids(traits_doc: Dictionary) -> Dictionary:
 
 static func _collect_cast_keys(gd: GameData) -> Dictionary:
 	var keys := {}
-	if gd == null or not gd.registry.has_file("world_history"):
+	if gd == null or gd.registry == null:
 		return keys
-	var wh: Dictionary = gd.file("world_history")
-	for p in wh.get("people", []):
-		if p is Dictionary:
-			var ck: String = str(p.get("key", p.get("cast_key", "")))
-			if ck != "":
-				keys[ck] = true
+	if gd.registry.has_file("world_history"):
+		var wh: Dictionary = gd.file("world_history")
+		for p in wh.get("people", []):
+			if p is Dictionary:
+				var ck: String = str(p.get("key", p.get("cast_key", "")))
+				if ck != "":
+					keys[ck] = true
+	if gd.registry.has_file("cast_life_events"):
+		var cle: Dictionary = gd.cast_life_events()
+		for ta in cle.get("timed_arrivals", []):
+			if ta is Dictionary:
+				var ack: String = str(ta.get("cast_key", ""))
+				if ack != "":
+					keys[ack] = true
 	return keys
 
 

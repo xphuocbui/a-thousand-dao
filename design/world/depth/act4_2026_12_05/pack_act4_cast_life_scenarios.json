@@ -1,0 +1,3163 @@
+{
+  "schema_version": 1,
+  "pack_id": "act4_cast_life_scenarios",
+  "featured_cast": [
+    "bach_ngung_lo",
+    "tham_chieu_anh",
+    "khuong_truc_kiem",
+    "do_thanh_tieu",
+    "trieu_xich_ha",
+    "han_truy_phong",
+    "chuong_vu_cam",
+    "sam_man_dang",
+    "lac_dong_minh",
+    "du_nguyet_giam",
+    "vuong_kim_tri",
+    "diep_suong_ngai",
+    "phan_kinh_dao",
+    "cu_van_do",
+    "ninh_da_dang",
+    "dinh_pha_son",
+    "to_cam_loan",
+    "ve_tinh_han",
+    "tan_tuyet_cam",
+    "hua_thanh_dao",
+    "tieu_lac_anh",
+    "tham_tich_vu",
+    "lam_thuy_uyen",
+    "ngu_tich_nguyet",
+    "kim_ngoc_khe",
+    "hua_thai_diep",
+    "ha_trieu_dao",
+    "lieu_binh_lan",
+    "mac_van_thu",
+    "lang_hong_tieu",
+    "yen_thinh_dang",
+    "ly_hong_sa",
+    "ho_tieu_dam",
+    "sa_kinh_nhi",
+    "to_mo_van",
+    "do_tieu_lien",
+    "ta_quy_yen",
+    "ly_khe_thu",
+    "kha_thanh_mieu",
+    "du_chuc_nhi",
+    "banh_tieu_dien",
+    "nguy_minh_giam",
+    "doan_thuong_hi",
+    "mac_kinh_trap",
+    "nhieu_ha_loi",
+    "chau_tieu_dam",
+    "nghiem_to_to",
+    "me_dien_nhi",
+    "phu_lien_kieu",
+    "trinh_van_thanh",
+    "van_thanh_le",
+    "tong_hong_tu",
+    "ky_ngao_mai",
+    "tong_thuy_vu",
+    "ha_pho_lan",
+    "luc_truy_van",
+    "so_cuu_tieu",
+    "dam_da_hoa",
+    "chu_xich_thiet",
+    "ta_truc_quan",
+    "vu_thanh_tuyen",
+    "mac_tam_phong",
+    "lam_chieu_loan",
+    "hua_van_quang",
+    "luong_suong_tung",
+    "tong_mac_tinh"
+  ],
+  "knobs": {
+    "max_scenarios_per_season": 2,
+    "max_courtship_advances_per_season": 1
+  },
+  "scenarios": [
+    {
+      "id": "cl_exp_01",
+      "category": "expedition",
+      "year_min": 1203,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_exp_starfall_relic"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        6,
+        14,
+        15
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "tham_chieu_anh",
+            "doan_thuong_hi",
+            "ve_tinh_han",
+            "tong_mac_tinh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "khuong_truc_kiem",
+            "mac_kinh_trap",
+            "cu_van_do",
+            "lam_chieu_loan"
+          ],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": [
+            "vuong_kim_tri",
+            "du_nguyet_giam",
+            "to_mo_van",
+            "ngu_tich_nguyet"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Khai Mở Di Tích Tinh Vẫn Tại {place}",
+          "headline_en": "Ancient Starfall Ruins Unsealed at {place}",
+          "text_vi": "{a}, {b} và {c} lần theo mạch sao rơi tiến sâu vào phế tích cổ tại {place}. Sau khi hợp lực giải trận bàn bảy sao, {a} thu được cổ kính tinh thiết còn nguyên linh vận, cả ba chia đều tinh thạch rồi kết giao thâm hậu.",
+          "text_en": "Following fallen-star veins into ancient ruins near {place}, {a}, {b}, and {c} harmonized a seven-star locking array. {a} claimed an intact star-iron astrolabe mirror while the trio split the remaining Spirit Stones as fast allies.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 24
+            },
+            {
+              "a": "a",
+              "b": "c",
+              "kind": "friend",
+              "delta": 20
+            },
+            {
+              "a": "b",
+              "b": "c",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "kinh",
+              "grade": 2,
+              "element": "kim",
+              "name_vi": "Tinh Vẫn Cổ Kính",
+              "name_en": "Starfall Astrolabe Mirror"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_starfall_relic"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Thoát Hiểm Trong Đường Hầm Tinh Vẫn Tại {place}",
+          "headline_en": "Narrow Escape Beneath the Starfall Vault at {place}",
+          "text_vi": "Giữa tầng hầm sao rơi tại {place}, trận văn cổ bỗng sụp đổ kéo theo mưa mảnh thiên thạch. {a} dựng thuẫn chắn luồng sát khí cho {b} và {c} rút ra an toàn, nhưng chịu chấn động không nhẹ và khắc sâu ân nghĩa cứu mạng.",
+          "text_en": "When the starfall vault beneath {place} buckled under a meteoric surge, {a} raised a ward to shield {b} and {c} out of the collapse, taking battered meridians in exchange for an enduring life-debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "c",
+              "b": "a",
+              "kind": "debt",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "battle_hardened"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_starfall_collapsed"
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn",
+          "headline_en": "Contested Relic in the Starfall Ruins at {place}",
+          "text_vi": "Trước lõi tinh thiết duy nhất còn nguyên vẹn ở {place}, {a} và {b} bất đồng gay gắt về quyền lưu giữ cho {sect_a} hay {sect_b}, còn {c} đành đứng giữa thu giữ mảnh vỡ. Cuộc thám hiểm tan rã trong hiềm khích.",
+          "text_en": "Over a lone intact star-iron core inside {place}, {a} and {b} clashed sharply over custody for {sect_a} versus {sect_b} while {c} salvaged only fragments. The expedition ended in bitter rivalry.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_02",
+      "category": "expedition",
+      "year_min": 1213,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "arc_glacier_tide_1213"
+      ],
+      "forbidden_flags": [
+        "cl_exp_ice_cavern_cleared",
+        "cl_exp_ice_cavern_trapped"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [
+        7,
+        9
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "bach_ngung_lo",
+            "tan_tuyet_cam",
+            "van_thanh_le",
+            "du_chuc_nhi"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "mac_tam_phong",
+            "du_nguyet_giam",
+            "luong_suong_tung",
+            "ho_tieu_dam"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Thu Băng Tủy Trong Động Băng {place}",
+          "headline_en": "Glacial Marrow Harvested in the Ice-Caverns of {place}",
+          "text_vi": "Nhân đợt băng triều mở khe động tại {place}, {a} và {b} phối hợp trấn áp hàn khí, khai thác trọn vẹn mạch băng tủy nghìn năm rồi chế thành ngọc bội hộ tâm.",
+          "text_en": "Entering the frost-split caverns of {place} after the glacial tide, {a} and {b} stilled the bitter drafts together, harvesting millenary ice-marrow and binding a warded jade pendant.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "ngoc_boi",
+              "grade": 2,
+              "element": "thuy",
+              "name_vi": "Hàn Tủy Ngọc Bội",
+              "name_en": "Glacial-Marrow Jade Pendant"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_ice_cavern_cleared"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Mắc Kẹt Dưới Khe Băng {place}",
+          "headline_en": "Trapped Beneath the Ice-Cavern Fissure at {place}",
+          "text_vi": "Vòm băng tại {place} bất ngờ nứt gãy khóa chặt lối ra. {a} dốc linh lực sưởi ấm cho {b} suốt ba ngày đêm trước khi phá băng thoát thân, khiến {b} mang hàn độc nhẹ và nợ {a} một mạng.",
+          "text_en": "When an ice shelf sealed the cavern exit at {place}, {a} poured spiritual Qi to keep {b} warm for three days until carving a breach out, leaving {b} frost-bitten and owing a deep life-debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "cold_toxin"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_ice_cavern_trapped"
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Chấp Băng Châu Tại {place}",
+          "headline_en": "Dispute Over the Frost-Heart Pearl at {place}",
+          "text_vi": "Khi phát hiện viên Băng Tâm Châu giữa hồ ngầm {place}, {a} và {b} không ai chịu nhường bước, giao thủ vài chiêu làm vỡ một nửa linh mạch rồi lạnh lùng tách ngả.",
+          "text_en": "Discovering a Frost-Heart Pearl in the subterranean pool at {place}, neither {a} nor {b} yielded; a brief clash cracked half the vein before both withdrew in cold resentment.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_03",
+      "category": "expedition",
+      "year_min": 1219,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "arc_phoenix_ash_1219"
+      ],
+      "forbidden_flags": [
+        "cl_exp_volcanic_kiln_saved"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        2,
+        16,
+        20
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "to_cam_loan",
+            "lac_dong_minh",
+            "chu_xich_thiet",
+            "kha_thanh_mieu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "trieu_xich_ha",
+            "du_chuc_nhi",
+            "ta_truc_quan",
+            "tong_thuy_vu"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Khơi Lại Lò Phượng Hoàng Cổ Tại {place}",
+          "headline_en": "Rekindling the Ancient Phoenix Kiln at {place}",
+          "text_vi": "Giữa tro tàn địa hỏa ở {place}, {a} và {b} đồng tâm khai thông ống dẫn hỏa mạch, cứu lấy chiếc hương lô cổ bằng đồng đỏ và lưu lại dấu ấn hòa hợp giữa đôi bên.",
+          "text_en": "Amid cooling volcanic ash at {place}, {a} and {b} cleared the ancient fire-flues in tandem, recovering a bronze phoenix censer and forging a warm bond.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 25
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "huong_lo",
+              "grade": 2,
+              "element": "hoa",
+              "name_vi": "Phượng Hỏa Cổ Lô",
+              "name_en": "Phoenix-Ember Censer"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_volcanic_kiln_saved"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Kéo Bạn Thoát Dòng Dung Nham Tại {place}",
+          "headline_en": "Pulled From the Magma Vent at {place}",
+          "text_vi": "Mạch dung nham dưới lò cổ {place} bất ngờ phun trào. {a} liều mình lao vào biển lửa kéo {b} ra khỏi hố lò, tay mang vết bỏng lò rèn nhưng kịp giữ cho hầm hỏa không sập.",
+          "text_en": "When a magma flue erupted beneath the ancient kiln at {place}, {a} plunged through searing fumes to haul {b} clear, bearing lasting forge scars while stabilizing the chamber.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "forge_scarred"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_volcanic_kiln_saved"
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Khối Xích Ngọc Trong Lò Phượng Hoàng",
+          "headline_en": "Quarrel Over Ember-Jade in the Phoenix Kiln",
+          "text_vi": "Chỉ còn một khối hỏa ngọc tinh khiết nơi đáy lò {place}, {a} và {b} tranh đoạt gay gắt đến mức khí nóng bùng vỡ, khiến cả hai tay trắng rút lui trong hậm hực.",
+          "text_en": "With only one pure ember-jade ingot left inside {place}, {a} and {b} fought over custody until the flue ruptured, forcing both out empty-handed and bitter.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_04",
+      "category": "expedition",
+      "year_min": 1204,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_exp_sunken_galleon_found"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [
+        10,
+        12,
+        17
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "sa_kinh_nhi",
+            "lieu_binh_lan",
+            "yen_thinh_dang",
+            "kim_ngoc_khe"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "vuong_kim_tri",
+            "nguy_minh_giam",
+            "lam_chieu_loan",
+            "vu_thanh_tuyen"
+          ],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": [
+            "ninh_da_dang",
+            "chau_tieu_dam",
+            "do_tieu_lien",
+            "ta_quy_yen"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Trục Vớt Thuyền Lớn Cổ Tại Vịnh {place}",
+          "headline_en": "Sunken Southern Galleon Raised Off {place}",
+          "text_vi": "Nhờ thủy văn tinh thông của {a} và phù trận dẫn sáng của {b}, cùng với {c} lặn xuống khoang đáy, cả nhóm trục vớt thành công bảo khố thương thuyền đắm trăm năm tại {place}.",
+          "text_en": "Guided by {a}'s current-reading, {b}'s water-warding talismans, and {c}'s deep dive, the trio salvaged an intact treasure chest from a century-sunken southern galleon off {place}.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 24
+            },
+            {
+              "a": "a",
+              "b": "c",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "ho_lo",
+              "grade": 2,
+              "element": "thuy",
+              "name_vi": "Thương Hải Hồ Lô",
+              "name_en": "Deep-Tide Salvage Gourd"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_sunken_galleon_found"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Thoát Vây Hải Xà Trong Khoang Đắm {place}",
+          "headline_en": "Sea-Serpent Ambush in the Flooded Hold at {place}",
+          "text_vi": "Một con thủy xà cổ bất ngờ quấn chặt thân tàu đắm tại {place}. {a} chém đứt nanh độc mở đường cho {b} và {c} nổi lên mặt nước, mình mang vết sẹo sâu nhưng kết thành tình thân sinh tử.",
+          "text_en": "A coiled sea-serpent ambushed them inside the flooded hold off {place}. {a} severed its fangs to clear an escape for {b} and {c}, earning a deep scar and lifelong gratitude.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "c",
+              "b": "a",
+              "kind": "debt",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "scarred"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Hải Đồ Cổ Trên Thuyền Đắm {place}",
+          "headline_en": "Rivalry Over Salvaged Sea-Charts at {place}",
+          "text_vi": "Khi vớt được ống đồng đựng hải đồ bí mật ngoài khơi {place}, {a} và {b} tranh luận gay gắt quyền định giá và giao nộp, khiến {c} khó xử còn hai người kết oán.",
+          "text_en": "Once a brass tube of old sea-charts surfaced off {place}, {a} and {b} clashed bitterly over valuation and faction custody, leaving {c} caught between newly minted rivals.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_05",
+      "category": "expedition",
+      "year_min": 1202,
+      "year_max": 1350,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        3,
+        18
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "sam_man_dang",
+            "lam_thuy_uyen",
+            "tong_thuy_vu",
+            "luc_truy_van"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "so_cuu_tieu",
+            "ly_hong_sa",
+            "kha_thanh_mieu",
+            "tong_hong_tu"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 50,
+          "headline_vi": "An Định Thung Lũng Bách Thú Tại {place}",
+          "headline_en": "Hundred-Beast Valley Calmed Near {place}",
+          "text_vi": "Giữa tiếng gầm vang rừng tại {place}, {a} và {b} dùng thú ngữ kết hợp hương thảo trấn an bầy linh thú nổi loạn, được một con ấu thú quý chủ động theo về làm bạn đồng hành.",
+          "text_en": "Amid thunderous roars in the beast valley near {place}, {a} and {b} soothed a panicked spirit-beast herd with beast-speech and calming herbs, earning the trust of a rare young spirit beast.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "beast_bonded"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_beast_valley_pacified"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 30,
+          "headline_vi": "Chặn Đàn Thú Dữ Giữa Hẻm Núi {place}",
+          "headline_en": "Holding the Gorge Against a Stampede at {place}",
+          "text_vi": "Một đàn thiết tê hoảng loạn tràn qua hẻm núi {place}. {a} chắn ngang khe đá hứng trọn đòn húc đầu tiên để {b} kịp leo lên vách cao, để lại vết thương cũ dai dẳng và món nợ ân tình.",
+          "text_en": "When iron-horned beasts stampeded through the gorge at {place}, {a} braced the narrow pass to take the first charge so {b} could reach high ground, nursing an old wound in return for a life-debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "old_wound"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Bất Đồng Cách Xử Trí Bạch Lộc Tại {place}",
+          "headline_en": "Dispute Over the White Stag of {place}",
+          "text_vi": "Gặp con bạch lộc ngàn năm nơi khe suối {place}, {a} muốn thả tự do bảo vệ mạch rừng còn {b} kiên quyết bắt về luyện thú, dẫn đến xung đột gay gắt không ai chịu nhượng.",
+          "text_en": "Crossing paths with an ancient white stag by the valley stream at {place}, {a} demanded releasing it to preserve the woods while {b} insisted on taming it, sparking sharp animosity.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_06",
+      "category": "expedition",
+      "year_min": 1203,
+      "year_max": 1350,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        5,
+        13,
+        16
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "do_thanh_tieu",
+            "diep_suong_ngai",
+            "hua_thanh_dao",
+            "hua_thai_diep"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "ha_pho_lan",
+            "hua_van_quang",
+            "ta_truc_quan",
+            "nghiem_to_to"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 50,
+          "headline_vi": "Tìm Thấy Động Dược Cổ Tại {place}",
+          "headline_en": "Forgotten Herb Grotto Harvested at {place}",
+          "text_vi": "Ẩn sau màn rêu cổ ở {place}, {a} và {b} phát hiện vườn linh thảo từ thời thượng cổ. Cả hai khéo léo chiết rễ giữ giống, thu hoạch được hồ lô chứa dược tinh quý hiếm.",
+          "text_en": "Behind moss-choked limestone at {place}, {a} and {b} uncovered an untouched ancient herb grotto. Carefully grafting the roots to preserve the bed, they filled a spirit-gourd with rare elixirs.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 25
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "ho_lo",
+              "grade": 2,
+              "element": "moc",
+              "name_vi": "Bách Thảo Linh Hồ",
+              "name_en": "Hundred-Herb Spirit Gourd"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_herb_grotto_bloom"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 30,
+          "headline_vi": "Giải Chướng Khí Trong Động Dược {place}",
+          "headline_en": "Poison Miasma Inside the Herb Grotto at {place}",
+          "text_vi": "Khi mở nắp thạch thất cuối động tại {place}, luồng chướng khí lâu năm bùng lên dữ dội. {a} dùng thanh đan giải độc mở lối cứu {b} ra ngoài, song {b} vẫn vướng dư độc nhẹ.",
+          "text_en": "Opening an inner stone chamber at {place} loosed centuries-old toxic miasma. {a} burned purifying pills to carry {b} clear, though {b} retained lingering poison and a deep debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 19
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "lingering_poison"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Quyền Chiết Giống Linh Thảo Tại {place}",
+          "headline_en": "Rivalry Over Ancient Herb Cuttings at {place}",
+          "text_vi": "Trước gốc linh chi chín lá tại {place}, {a} và {b} tranh cãi gay gắt xem dược phòng của {sect_a} hay {sect_b} xứng đáng lưu giống, khiến tình giao hảo rạn nứt.",
+          "text_en": "Before a nine-leaved spirit mushroom at {place}, {a} and {b} argued fiercely whether {sect_a} or {sect_b} should hold the seed stock, turning cooperation into rivalry.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 18
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_07",
+      "category": "expedition",
+      "year_min": 1205,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_exp_sword_tomb_unsealed"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        4,
+        7,
+        13
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "trieu_xich_ha",
+            "khuong_truc_kiem",
+            "tieu_lac_anh",
+            "van_thanh_le"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "mac_tam_phong",
+            "ky_ngao_mai",
+            "do_tieu_lien",
+            "lang_hong_tieu"
+          ],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": [
+            "ve_tinh_han",
+            "lieu_binh_lan",
+            "phan_kinh_dao",
+            "mac_kinh_trap"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Tam Kiếm Cộng Hưởng Tại Cổ Kiếm Trủng {place}",
+          "headline_en": "Three Blades Resonate at the Ancient Sword Tomb of {place}",
+          "text_vi": "Giữa rừng kiếm gãy cắm đầy sườn núi {place}, {a}, {b} và {c} đồng loạt phóng xuất kiếm ý khiến kiếm trủng tự mở. Một thanh phi kiếm cổ bay lên nhận chủ cùng tình bằng hữu vững bền.",
+          "text_en": "Amid a forest of weathered blades at {place}, {a}, {b}, and {c} projected harmonious sword-intent to unseal the ancient tomb, awakening a flying sword for {a} and sealing a proud bond.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 26
+            },
+            {
+              "a": "a",
+              "b": "c",
+              "kind": "friend",
+              "delta": 22
+            },
+            {
+              "a": "b",
+              "b": "c",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "phi_kiem",
+              "grade": 2,
+              "element": "kim",
+              "name_vi": "Cổ Trủng Phi Kiếm",
+              "name_en": "Tomb-Forged Flying Sword"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_sword_tomb_unsealed"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Phá Kiếm Trận Cứu Đồng Bạn Tại {place}",
+          "headline_en": "Shattering the Tomb Sword-Array at {place}",
+          "text_vi": "Khi kiếm trận cổ trong mộ bất ngờ phản phệ tại {place}, {a} liều mình chém vỡ bia khóa để {b} và {c} thoát thân, nhờ khoảnh khắc sinh tử ấy mà ngộ ra kiếm tâm tinh thuần.",
+          "text_en": "When the tomb's ancient sword-array turned lethal at {place}, {a} shattered the keystone to pull {b} and {c} out alive, tempering a true sword heart in the crucible of debt and loyalty.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "c",
+              "b": "a",
+              "kind": "debt",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "sword_heart"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Luận Kiếm Thành Thù Trên Đài Kiếm Trủng {place}",
+          "headline_en": "Bitter Duel on the Sword Tomb Dais at {place}",
+          "text_vi": "Tranh nhau quyền đọc trọn tấm bia kiếm cổ ở {place}, {a} và {b} lập tức rút kiếm tỷ thí sống mái trước mặt {c}. Mũi kiếm sượt vai để lại vết hằn thù địch lâu dài.",
+          "text_en": "Vying for first study of the tomb's sword stele at {place}, {a} and {b} drew steel on the dais before {c}, parting with bruised pride and sharp enmity.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 24
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_08",
+      "category": "expedition",
+      "year_min": 1202,
+      "year_max": 1350,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [
+        1,
+        2,
+        3,
+        11
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "cu_van_do",
+            "mac_van_thu",
+            "du_nguyet_giam",
+            "ngu_tich_nguyet",
+            "phu_lien_kieu",
+            "luc_truy_van"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": []
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Giải Mã Mê Trận Sương Mù Tại {place}",
+          "headline_en": "Mist-Veiled Formation Labyrinth Decoded at {place}",
+          "text_vi": "Giữa tầng sương dày che lấp lối về ở {place}, {a} cùng {b} lần lượt đặt lại tám trụ trận cổ, mở thông lối ra và tinh thông thêm trận đạo tâm pháp.",
+          "text_en": "Lost inside a mist-veiled formation labyrinth near {place}, {a} and {b} reset eight ancient array pillars step by step, mapping the exit and sharpening formation mastery.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "formation_mind"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_mist_labyrinth_mapped"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Phá Huyễn Cảnh Cứu Bạn Tại {place}",
+          "headline_en": "Breaking the Fog Illusion Trap at {place}",
+          "text_vi": "Ảo trận sương mù tại {place} khiến {b} lạc thần suýt bước xuống vực sâu. {a} kịp thời phóng phù chấn tỉnh kéo {b} lùi lại, khiến {b} vẫn còn bàng hoàng nhưng ghi tạc ân cứu mạng.",
+          "text_en": "An illusion fog near {place} clouded {b}'s senses on the lip of a chasm until {a} snapped a clearing talisman to yank {b} back, leaving {b} shaken and deeply indebted.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 24
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "shaken"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Bất Đồng Phá Hay Giữ Cổ Trận Tại {place}",
+          "headline_en": "Dispute Over Altering the Ancient Array at {place}",
+          "text_vi": "Trước mắt trận cuối cùng tại {place}, {a} chủ trương chép nguyên bản còn {b} muốn phá hủy đề phòng tà tu lợi dụng, khiến hai người tranh cãi gay gắt rồi chia tay.",
+          "text_en": "At the labyrinth's central anchor near {place}, {a} urged preserving the ancient array while {b} moved to dismantle it, parting on strained terms.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 18
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_09",
+      "category": "expedition",
+      "year_min": 1204,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_exp_desert_vault_opened"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        8
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "dam_da_hoa",
+            "ly_hong_sa",
+            "banh_tieu_dien",
+            "bach_ngung_lo"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "han_truy_phong",
+            "dinh_pha_son",
+            "to_mo_van",
+            "ho_tieu_dam"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Khai Quật Hải Thị Bảo Khố Tại {place}",
+          "headline_en": "Desert Mirage Vault Uncovered at {place}",
+          "text_vi": "Nhờ canh đúng khoảnh khắc cát lặng lúc hoàng hôn ở {place}, {a} và {b} tìm ra cánh cửa đá ẩn dưới ảo ảnh sa mạc, thu về chiếc nhẫn trữ bảo cổ và kết giao bằng hữu.",
+          "text_en": "Timing the stillness of sunset at {place}, {a} and {b} pierced a desert mirage to unlock a buried sand-vault, claiming an ancient ring and forging trust across borders.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "nhan",
+              "grade": 2,
+              "element": "tho",
+              "name_vi": "Sa Mạc Cổ Giới",
+              "name_en": "Mirage-Vault Signet Ring"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_desert_vault_opened"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Vượt Hố Cát Sụt Trong Ảo Cảnh {place}",
+          "headline_en": "Escaping the Sinking Sand-Vault at {place}",
+          "text_vi": "Cát lún nuốt chửng hành lang đá dưới {place} khiến không khí cạn dần. {a} phá vách đá mở đường cho {b} thoát lên mặt cát trước khi hầm sập, tôi luyện ý chí vững vàng.",
+          "text_en": "Collapsing quicksand flooded the stone gallery beneath {place}. {a} punched through a side wall to haul {b} back to the dunes before cave-in, earning battle-hardened grit and a life-debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "battle_hardened"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Xung Đột Chính Ma Trước Ấn Sa Mạc {place}",
+          "headline_en": "Clash Over Custody of the Desert Vault at {place}",
+          "text_vi": "Khi thấy ấn ký cổ trong hầm cát {place} mang hơi hướng dị đạo, {a} và {b} nảy sinh nghi kỵ sâu sắc giữa lập trường các môn phái, rút binh khí giằng co rồi kết oán.",
+          "text_en": "Finding unorthodox runes on the desert seal at {place}, {a} and {b} fell into fierce suspicion over sect custody, drawing weapons before parting as sworn enemies.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_10",
+      "category": "expedition",
+      "year_min": 1203,
+      "year_max": 1350,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [
+        19
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "nhieu_ha_loi",
+            "banh_tieu_dien",
+            "chuong_vu_cam",
+            "tham_tich_vu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "phan_kinh_dao",
+            "ha_trieu_dao",
+            "chau_tieu_dam",
+            "nghiem_to_to"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Luyện Lôi Ngọc Trong Động Lôi Nhai {place}",
+          "headline_en": "Lightning Jade Tempered in Thunder-Cliff Cave at {place}",
+          "text_vi": "Đón đúng mùa sấm đầu hạ trên vách đá {place}, {a} và {b} dẫn thiên lôi rèn thành một thanh lôi trượng từ ngọc sét, cùng nhau chia sẻ thu hoạch giữa mưa giông.",
+          "text_en": "Timing the summer storm atop the cliffs of {place}, {a} and {b} channeled natural thunder into a jade lightning staff inside the cliff cave, bonding amid crashing echoes.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "loi_truong",
+              "grade": 2,
+              "element": "kim",
+              "name_vi": "Kinh Trập Lôi Trượng",
+              "name_en": "Waking-Thunder Staff"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_thunder_cave_tempered"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Đỡ Sét Giữa Hang Vách Đá {place}",
+          "headline_en": "Braving a Stray Lightning Bolt at {place}",
+          "text_vi": "Một đạo thiên lôi lệch hướng đánh thẳng vào cửa hang tại {place}. {a} kéo {b} vào góc đá tránh đòn chí mạng, dù {b} vẫn bị lôi kình sượt qua vai nhưng từ đó mang ơn sâu nặng.",
+          "text_en": "A stray bolt of cliff lightning struck the cave mouth at {place}. {a} yanked {b} into shelter from the fatal arc; {b} took a grazing shock and owed {a} a lasting debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "thunder_struck"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Lôi Hạch Rơi Xuống Vực {place}",
+          "headline_en": "Contest for the Fallen Thunder-Core at {place}",
+          "text_vi": "Khi viên lôi hạch sáng rực rơi xuống nền động {place}, {a} và {b} cùng lúc lao tới tranh đoạt, khiến thế cân bằng sấm vỡ tan và đôi bên kết thành kỳ phùng địch thủ.",
+          "text_en": "When a gleaming thunder-core dropped onto the cave floor at {place}, {a} and {b} lunged simultaneously, shattering the storm focus and leaving as bitter rivals.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_11",
+      "category": "expedition",
+      "year_min": 1242,
+      "year_max": 1360,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "arc_solar_eclipse_1242"
+      ],
+      "forbidden_flags": [
+        "cl_exp_eclipse_shrine_aligned"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        6,
+        14
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "tham_chieu_anh",
+            "ve_tinh_han",
+            "tong_mac_tinh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "trieu_xich_ha",
+            "so_cuu_tieu",
+            "to_cam_loan"
+          ],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": [
+            "tan_tuyet_cam",
+            "ngu_tich_nguyet",
+            "doan_thuong_hi"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Chỉnh Nhật Quỹ Cổ Điện Nhật Thực Tại {place}",
+          "headline_en": "Aligning the Eclipse-Lit Shrine at {place}",
+          "text_vi": "Trong khoảnh khắc nhật thực lộ ra cổ điện ẩn tại {place}, {a}, {b} và {c} cùng xoay bàn nhật quỹ bằng đá đen, thu được cổ ấn chiếu nhật và khắc tên vào sử ký.",
+          "text_en": "During solar totality at {place}, {a}, {b}, and {c} rotated the shadow-shrine's black sundial together, unlocking an ancient eclipse seal and cementing a three-way alliance.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 28
+            },
+            {
+              "a": "a",
+              "b": "c",
+              "kind": "friend",
+              "delta": 24
+            },
+            {
+              "a": "b",
+              "b": "c",
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "an",
+              "grade": 3,
+              "element": "kim",
+              "name_vi": "Nhật Thực Cổ Ấn",
+              "name_en": "Eclipse-Shrine Seal"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_eclipse_shrine_aligned"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Ám Ba Phản Phệ Trong Cổ Điện {place}",
+          "headline_en": "Shadow-Surge Backlash Inside the Eclipse Shrine at {place}",
+          "text_vi": "Luồng âm khí nhật thực bất ngờ phản chấn giữa điện thờ tại {place}. {a} tung bùa hộ hồn kéo {b} và {c} thoát ra ngoài, nhưng {b} bị thương tổn thần hồn.",
+          "text_en": "A dark tide rebounded inside the eclipse shrine at {place}. {a} burned soul-wards to drag {b} and {c} clear, though {b} suffered a lingering soul wound and owed {a} deeply.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "soul_wound"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Bất Đồng Trước Minh Văn Nhật Thực Tại {place}",
+          "headline_en": "Doctrinal Schism Over the Eclipse Inscription at {place}",
+          "text_vi": "Đọc thấy minh văn cũ ghi lại ân oán phân chia Thiên Xu tại {place}, {a} và {b} tranh luận nảy lửa về việc công bố hay tiêu hủy, khiến {c} lắc đầu rời bước.",
+          "text_en": "Reading old records etched into the eclipse altar at {place}, {a} and {b} clashed fiercely over publishing or sealing the truth while {c} looked on in dismay.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_exp_12",
+      "category": "expedition",
+      "year_min": 1205,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_exp_middle_crypt_restored"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        11,
+        12,
+        13,
+        16,
+        17
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "van_thanh_le",
+            "tong_thuy_vu",
+            "ha_pho_lan",
+            "luc_truy_van",
+            "so_cuu_tieu",
+            "ta_truc_quan",
+            "vu_thanh_tuyen",
+            "hua_van_quang"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "tong_hong_tu",
+            "ky_ngao_mai",
+            "dam_da_hoa",
+            "chu_xich_thiet",
+            "mac_tam_phong",
+            "lam_chieu_loan",
+            "luong_suong_tung",
+            "tong_mac_tinh"
+          ],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "triumph",
+          "weight": 45,
+          "headline_vi": "Phục Hồi Cổ Mộ Tổ Sư Trung Môn Tại {place}",
+          "headline_en": "Middle-Sect Ancestral Crypt Restored at {place}",
+          "text_vi": "Bên trong cổ mộ tổ sư các trung môn gần {place}, {a} và {b} gạt bỏ môn hộ chi kiến, cùng dựng lại tấm bia liên minh cũ và nhận được chiếc chuông trấn đàn cổ.",
+          "text_en": "Inside a forgotten middle-sect ancestral crypt near {place}, {a} and {b} set aside sect divisions to restore a weathered alliance plaque and recover an ancestral ward bell.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "chuong",
+              "grade": 2,
+              "element": "kim",
+              "name_vi": "Trung Môn Tổ Chung",
+              "name_en": "Ancestral Alliance Bell"
+            }
+          ],
+          "set_world_flags": [
+            "cl_exp_middle_crypt_restored"
+          ]
+        },
+        {
+          "id": "narrow_escape",
+          "weight": 35,
+          "headline_vi": "Khôi Lỗi Thủ Mộ Tỉnh Giấc Tại {place}",
+          "headline_en": "Ancestral Guardian Puppet Awakens at {place}",
+          "text_vi": "Khôi lỗi đá canh mộ bất ngờ khởi động tấn công tại {place}. {a} thu hút hỏa lực mở đường cho {b} rút qua hành lang hẹp, tiếng nghĩa hiệp vang khắp hàng ngũ trung môn.",
+          "text_en": "An ancient stone guardian awoke inside the crypt at {place}. {a} drew its blows so {b} could escape the narrow corridor, winning renown across the middle sects and a solemn life-debt.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 19
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "renowned"
+            }
+          ]
+        },
+        {
+          "id": "dispute",
+          "weight": 20,
+          "headline_vi": "Tranh Cãi Khế Ước Đất Đai Trong Cổ Mộ {place}",
+          "headline_en": "Dispute Over Pre-Compact Deeds in the Crypt at {place}",
+          "text_vi": "Phát hiện bản khế ước phân ranh từ trước thời đại tông trong mộ cổ {place}, {a} và {b} lập tức tranh cãi quyền lợi của {sect_a} và {sect_b}, kết thúc bằng sự đề phòng sâu sắc.",
+          "text_en": "Finding pre-Compact boundary deeds sealed in the crypt at {place}, {a} and {b} clashed over {sect_a} versus {sect_b} claims, leaving with lasting mistrust.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_01",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 0
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "same"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "vanguard_break",
+          "weight": 65,
+          "headline_vi": "Song Kiếm Tiên Phong Phá Trận Tại {place}",
+          "headline_en": "Vanguard Charge Together at {place}",
+          "text_vi": "Giữa tiếng trống trận vang rền ngoài {place}, {a} của {sect_a} và {b} của {sect_b} sát cánh xung phong phá tan tiền tuyến địch, kết nên tình sinh tử nơi sa trường.",
+          "text_en": "Beneath war-drums outside {place}, {a} of {sect_a} and {b} of {sect_b} led the vanguard charge side by side to shatter the enemy front, forging a warrior's bond.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 28
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "battle_hardened"
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_vanguard_charge"
+          ]
+        },
+        {
+          "id": "bloody_push",
+          "weight": 35,
+          "headline_vi": "Kề Vai Xuyên Vây Dưới Mưa Phù Tại {place}",
+          "headline_en": "Shoulder to Shoulder Through Enemy Fire at {place}",
+          "text_vi": "Mũi tiên phong bị phản kích dữ dội tại {place}, {a} hứng trọn một luồng kiếm khí bảo vệ sườn cho {b} tiến lên cắm cờ, mang theo vết sẹo chiến trận và sự tín nhiệm tuyệt đối.",
+          "text_en": "When an enemy counter-volley struck the vanguard at {place}, {a} absorbed the flank blow so {b} could plant the banner, earning battle scars and ironclad trust.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 25
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "scarred"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_02",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 0
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "same"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "wall_held",
+          "weight": 100,
+          "headline_vi": "Giữ Vững Vách Trận Vỡ Tại {place}",
+          "headline_en": "Holding the Broken Formation Wall at {place}",
+          "text_vi": "Khi đại trận phòng ngự tại {place} nứt toác dưới đòn công thành, {a} và {b} đổ hết chân nguyên chống trụ suốt hai canh giờ cho tới khi viện quân tới nơi, đoạt được tấm thuẫn hộ thành.",
+          "text_en": "When the defensive formation wall at {place} buckled under siege, {a} and {b} braced the breach for two watches until relief arrived, earning a battered war-shield and unshakable camaraderie.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 26
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 22
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "thuan",
+              "grade": 2,
+              "element": "tho",
+              "name_vi": "Thủ Thành Thiết Thuẫn",
+              "name_en": "Breach-Hold Iron Shield"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_03",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "same"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "deep_rescue",
+          "weight": 70,
+          "headline_vi": "Đơn Thân Vượt Tuyến Cứu {b} Tại {place}",
+          "headline_en": "Rescuing {b} Behind Enemy Lines at {place}",
+          "text_vi": "{b} bị vòng vây địch cắt đứt đường lui gần {place}. Không đợi lệnh rút, {a} một mình xuyên phá ba lớp tuần tiễu đưa {b} trở về đại doanh bình an, tạo nên món nợ sinh tử xứng đáng kết nghĩa.",
+          "text_en": "Cut off behind enemy lines near {place}, {b} faced capture until {a} carved through three patrol rings alone to bring {b} back alive, forging a life-debt ripe for a sworn oath.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 28
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "renowned"
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_rescue_heroic"
+          ]
+        },
+        {
+          "id": "mutual_blood_pact",
+          "weight": 30,
+          "headline_vi": "Lời Thề Sinh Tử Trong Vòng Vây {place}",
+          "headline_en": "Foxhole Pact Under Siege at {place}",
+          "text_vi": "Bị dồn vào hang đá sau chiến tuyến {place}, {a} và {b} chia nhau viên đan cuối cùng rồi cùng phá vây thoát ra lúc bình minh, tình nghĩa ngang hàng huynh đệ ruột thịt.",
+          "text_en": "Cornered in a ravine behind enemy lines at {place}, {a} and {b} split their last healing pill and broke the encirclement at dawn, bound tight as sworn siblings.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 28
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_04",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 0
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "enemy"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "bitter_duel",
+          "weight": 100,
+          "headline_vi": "Quyết Đấu Dưới Hai Cờ Chiến Tại {place}",
+          "headline_en": "Rival Duel Under Opposing Banners at {place}",
+          "text_vi": "Chạm trán giữa chiến trường {place} dưới hai ngọn cờ đối địch của {sect_a} và {sect_b}, {a} và {b} giao chiến hơn trăm chiêu bất phân thắng bại, để lại vết thương và mối thù sâu sắc.",
+          "text_en": "Meeting across opposing lines at {place} under the banners of {sect_a} and {sect_b}, {a} and {b} fought a hundred exchanges to a bloody draw, leaving scarred pride and fierce enmity.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 25
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "scarred"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_05",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "enemy",
+          "tie_to_first": "friend"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "secret_mercy",
+          "weight": 100,
+          "headline_vi": "Ân Xá Bí Mật Giữa Chiến Địa {place}",
+          "headline_en": "Secret Battlefield Mercy at {place}",
+          "text_vi": "Giữa màn sương đêm sau trận phục kích ở {place}, {a} bắt gặp cố nhân {b} đang trọng thương dưới cờ địch {sect_b}. Nhớ tình xưa nghĩa cũ, {a} hạ binh khí mở đường cho {b} rút lui trong im lặng.",
+          "text_en": "In the smoky aftermath of an ambush near {place}, {a} cornered old friend {b} wounded beneath {sect_b}'s rival banner. Honoring past ties, {a} lowered steel and let {b} slip away into the mist.",
+          "ties": [
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 15
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_secret_mercy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_06",
+      "category": "war",
+      "year_min": 1201,
+      "year_max": 1360,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "war_side": "enemy"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "banner_captured",
+          "weight": 100,
+          "headline_vi": "Đoạt Cờ Hiệu Của {sect_b} Tại {place}",
+          "headline_en": "Capturing {sect_b}'s War Banner at {place}",
+          "text_vi": "Giữa trận hỗn chiến tại {place}, {a} đột kích xuyên đội hình chém gãy cột cờ của {b}, đoạt lấy chiến kỳ {sect_b} trước ánh mắt căm hờn của {b}.",
+          "text_en": "During a pitched melee at {place}, {a} breached the guard-ring to sever {b}'s standard pole and seize {sect_b}'s war banner, igniting cold fury in {b}.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 22
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 18
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "ky",
+              "grade": 2,
+              "element": "kim",
+              "name_vi": "Đoạt Trận Chiến Kỳ",
+              "name_en": "Captured War Banner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_07",
+      "category": "war",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        18,
+        19
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "border_patrol",
+          "weight": 100,
+          "headline_vi": "Tuần Tra Biên Giới Ma Đạo Tây Nam Tại {place}",
+          "headline_en": "Patrolling the Southwestern Demonic Frontier at {place}",
+          "text_vi": "Dọc tuyến rừng rậm biên giới tây nam gần {place}, {a} và {b} phối hợp quét sạch một toán tà tu trinh sát đang rình rập mạch linh khí, chia sẻ tin tình báo và bồi đắp tin cậy.",
+          "text_en": "Along the misty southwestern frontier near {place}, {a} and {b} swept clear a scouting band of rogue demonic cultivators probing the Spirit Veins, sharing patrol logs and building steady trust.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_demonic_border_patrol"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_08",
+      "category": "war",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        8,
+        11,
+        14
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 0
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "pass_defended",
+          "weight": 100,
+          "headline_vi": "Giữ Cửa Ải Thương Lộ Trước Tán Tu Cướp Phá Tại {place}",
+          "headline_en": "Defending the Trade Pass From Rogue Raiders at {place}",
+          "text_vi": "Khi toán tán tu đạo tặc chặn đánh đoàn thương lộ tại cửa ải {place}, {a} và {b} lập tức dựng trận chắn lối hẹp đánh bật kẻ cướp, giữ an toàn cho đoàn xe cùng bộ giáp chiến lợi.",
+          "text_en": "When rogue raiders ambushed a merchant convoy at the {place} pass, {a} and {b} held the narrow chokepoint together until the bandits routed, earning gratitude and salvaged armor.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 18
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "giap",
+              "grade": 1,
+              "element": "tho",
+              "name_vi": "Thủ Ải Chiến Giáp",
+              "name_en": "Pass-Guard Brigandine"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_09",
+      "category": "war",
+      "year_min": 1204,
+      "year_max": 1360,
+      "cooldown_seasons": 16,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": [],
+          "realm_max": 1
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "wounded_escort",
+          "weight": 100,
+          "headline_vi": "Hộ Tống Đệ Tử Bị Thương Sau Tai Biến Tại {place}",
+          "headline_en": "Escorting Wounded Disciples After a Calamity at {place}",
+          "text_vi": "Sau dư chấn thiên tai gần {place}, {a} cùng {b} lập đội hộ tống đưa {c} và hàng loạt đệ tử bị thương vượt qua vùng quái thú hoành hành về nơi an toàn, khắc sâu ân nghĩa giữa các tông môn.",
+          "text_en": "After a regional calamity near {place}, {a} and {b} formed a protective escort to guide {c} and wounded juniors past prowling beasts to safety, forging cross-sect gratitude.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 22
+            },
+            {
+              "a": "c",
+              "b": "a",
+              "kind": "debt",
+              "delta": 20
+            },
+            {
+              "a": "c",
+              "b": "b",
+              "kind": "debt",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_calamity_escort"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_war_10",
+      "category": "war",
+      "year_min": 1205,
+      "year_max": 1360,
+      "cooldown_seasons": 16,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        6,
+        12,
+        13,
+        16,
+        17
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1,
+          "sects": [
+            "thien_xu",
+            "tung_dao",
+            "bang_tam",
+            "thuy_vi",
+            "phuong_minh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "realm_min": 1,
+          "different_sect": true,
+          "sects": [
+            "nam_pho",
+            "yen_quang",
+            "le_hoa",
+            "truc_thuc",
+            "bach_vu",
+            "le_tuyen",
+            "van_khoi",
+            "thai_chi"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "joint_garrison",
+          "weight": 100,
+          "headline_vi": "Liên Doanh Trấn Thủ Chính Đạo - Trung Môn Tại {place}",
+          "headline_en": "Joint Righteous & Middle-Sect Garrison at {place}",
+          "text_vi": "Đáp lời hiệu triệu giữ yên cửa ngõ {place}, {a} đại diện {sect_a} và {b} đại diện {sect_b} cùng chia ca tuần phòng suốt ba tháng, làm dịu hẳn nghi kỵ giữa đại tông và trung môn.",
+          "text_en": "Answering the call to garrison {place}, {a} of {sect_a} and {b} of {sect_b} shared watch rotations for a full season, warming diplomatic ties between great and middle sects.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "sect_relations": [
+            {
+              "actor_a": "a",
+              "actor_b": "b",
+              "delta": 6
+            }
+          ],
+          "set_world_flags": [
+            "cl_war_joint_garrison"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_01",
+      "category": "cultivation",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": true,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "do_thanh_tieu",
+            "hua_thanh_dao",
+            "hua_thai_diep",
+            "ha_pho_lan",
+            "vu_thanh_tuyen",
+            "hua_van_quang",
+            "nghiem_to_to",
+            "diep_suong_ngai"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "emergency_pills",
+          "weight": 100,
+          "headline_vi": "Hợp Lực Luyện Đan Cứu Cấp Cơn Khủng Hoảng Tại {place}",
+          "headline_en": "Co-Refining Emergency Pills During the Shortage at {place}",
+          "text_vi": "Trước cơn khan hiếm đan dược làm chao đảo thị trường {place}, {a} cùng {b} không quản ngày đêm hợp tác khai lò luyện chế hàng trăm lọ đan cứu cấp, giúp giá cả dịu xuống và đôi bên thêm quý trọng nhau.",
+          "text_en": "When an acute pill shortage rattled markets around {place}, {a} and {b} fired the furnaces day and night to co-refine emergency stock, easing prices and forging warm respect.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "market_shock": [
+            {
+              "actor": "a",
+              "good_kind": "pill",
+              "delta": -0.18,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_cul_emergency_refining"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_02",
+      "category": "cultivation",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": true,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "vuong_kim_tri",
+            "kim_ngoc_khe",
+            "nguy_minh_giam",
+            "yen_thinh_dang",
+            "to_mo_van",
+            "ta_quy_yen",
+            "ly_khe_thu",
+            "cu_van_do"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "caravan_stabilized",
+          "weight": 100,
+          "headline_vi": "Ổn Định Thương Đội Phù Lục Giữa Bão Giá Tại {place}",
+          "headline_en": "Stabilizing the Market Talisman Caravan at {place}",
+          "text_vi": "Khi giá phù lục tăng vọt do đứt gãy đường vận chuyển tới {place}, {a} đứng ra điều phối thương đội còn {b} vẽ phù hộ tống hàng hóa thông suốt, kéo thị trường trở lại nhịp ổn định.",
+          "text_en": "As talisman prices spiked along disrupted routes into {place}, {a} reorganized caravan credit while {b} inscribed escort wards to bring supplies through safely, calming the regional market.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 15
+            }
+          ],
+          "market_shock": [
+            {
+              "actor": "a",
+              "good_kind": "talisman",
+              "delta": -0.16,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_cul_caravan_stabilized"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_03",
+      "category": "cultivation",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 3,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "realm_min": 1,
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "harmonious_debate",
+          "weight": 65,
+          "headline_vi": "Luận Đạo Tam Nhật Dưới Tán Tùng Tại {place}",
+          "headline_en": "Three-Day Dao Debate Beneath the Pines at {place}",
+          "text_vi": "Tại đình đá yên tĩnh ở {place}, {a} của {sect_a} và {b} của {sect_b} ngồi đối ẩm luận Đạo suốt ba ngày liền. Những kiến giải bổ khuyết cho nhau không chỉ mở mang tâm cảnh mà còn thắt chặt bang giao hai phái.",
+          "text_en": "At a quiet stone pavilion in {place}, {a} of {sect_a} and {b} of {sect_b} debated the Dao for three days straight. Their complementary insights broadened both paths and warmed ties between their sects.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "sect_relations": [
+            {
+              "actor_a": "a",
+              "actor_b": "b",
+              "delta": 6
+            }
+          ],
+          "set_world_flags": [
+            "cl_cul_dao_debate"
+          ]
+        },
+        {
+          "id": "spirited_contention",
+          "weight": 35,
+          "headline_vi": "Tranh Biện Sắc Bén Nơi Đàn Giảng Đạo {place}",
+          "headline_en": "Spirited Philosophical Contention at {place}",
+          "text_vi": "Quan điểm tu hành giữa {a} và {b} va chạm nảy lửa tại {place}, tuy không ai chịu lùi bước trước lý lẽ của đối phương nhưng cả hai đều âm thầm khâm phục bản lĩnh tranh biện của kẻ kia.",
+          "text_en": "Sharp doctrinal differences clashed at {place} as neither {a} nor {b} yielded ground, yet both walked away with keen competitive respect for a worthy peer.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 14
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_04",
+      "category": "cultivation",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 10,
+      "max_fires": 3,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "traits_any": [
+            "sword_heart",
+            "duel_seeker"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true,
+          "traits_any": [
+            "sword_heart",
+            "duel_seeker"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "dawn_sparring",
+          "weight": 100,
+          "headline_vi": "Thử Kiếm Lúc Bình Minh Trên Đỉnh {place}",
+          "headline_en": "Dawn Sword-Sparring Above {place}",
+          "text_vi": "Khi sương sớm còn đọng trên phiến đá ở {place}, {a} và {b} ước hẹn thử kiếm không sát chiêu. Ba mươi sáu đường kiếm vang thanh như tiếng chuông khiến cả hai mỉm cười thu vỏ, vừa là tri kỷ vừa là đối thủ xứng tầm.",
+          "text_en": "While dawn mist clung to the ridge at {place}, {a} and {b} traded thirty-six blunted sword exchanges that rang like temple bells, sheathing their blades as friendly rivals and sharpened swordsmen.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 18
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "rival",
+              "delta": 14
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "sword_heart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_05",
+      "category": "cultivation",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "tham_chieu_anh",
+            "bach_ngung_lo",
+            "du_nguyet_giam",
+            "ngu_tich_nguyet",
+            "mac_van_thu",
+            "tong_mac_tinh",
+            "chuong_vu_cam"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "cu_van_do",
+            "lam_chieu_loan",
+            "vuong_kim_tri",
+            "tham_tich_vu",
+            "to_mo_van",
+            "ta_quy_yen"
+          ],
+          "different_sect": true
+        },
+        {
+          "slot": "c",
+          "cast_keys": []
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "array_costudy",
+          "weight": 100,
+          "headline_vi": "Hợp Nghiên Bút Pháp Trận Đồ Tại {place}",
+          "headline_en": "Joint Formation-Array Co-Study at {place}",
+          "text_vi": "Quây quần bên sa bàn ngọc tại {place}, {a}, {b} và {c} cùng hiệu chỉnh đường dẫn linh lực cho trận pháp hộ sơn kiểu mới, giúp tình đồng đạo và bang giao môn phái đều khởi sắc.",
+          "text_en": "Gathered around a jade sand-table at {place}, {a}, {b}, and {c} calibrated a new mountain-ward formation together, deepening collegial friendship and easing sect relations.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            },
+            {
+              "a": "a",
+              "b": "c",
+              "kind": "friend",
+              "delta": 16
+            }
+          ],
+          "sect_relations": [
+            {
+              "actor_a": "a",
+              "actor_b": "b",
+              "delta": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_06",
+      "category": "cultivation",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        1,
+        3,
+        11,
+        16,
+        18
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "sam_man_dang",
+            "lam_thuy_uyen",
+            "tong_thuy_vu",
+            "luc_truy_van",
+            "so_cuu_tieu",
+            "ly_hong_sa"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "beast_taming",
+          "weight": 100,
+          "headline_vi": "Thuần Hóa Linh Thú Hoang Dã Gần {place}",
+          "headline_en": "Spirit-Beast Taming Expedition Near {place}",
+          "text_vi": "Dưới sự dẫn dắt am tường tập tính linh thú của {a}, cả {a} và {b} đã kiên nhẫn thuần dưỡng thành công một đôi linh thú hoang dã gần {place} mà không làm tổn thương đàn thú.",
+          "text_en": "Guided by {a}'s patient mastery of wild spirits near {place}, {a} and {b} bonded a pair of untamed spirit beasts without harming their pack, turning shared patience into close friendship.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "beast_bonded"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_07",
+      "category": "cultivation",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 3,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 1
+        },
+        {
+          "slot": "b",
+          "cast_keys": []
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "guardian_duty",
+          "weight": 100,
+          "headline_vi": "Hộ Pháp Cho {b} Đột Phá Bình Cảnh Tại {place}",
+          "headline_en": "Standing Guardian Duty for {b}'s Breakthrough at {place}",
+          "text_vi": "Khi {b} bước vào thời khắc xung kích bình cảnh ngay tại động phủ gần {place}, {a} lặng lẽ thủ hộ suốt bảy ngày đêm đuổi sạch dã thú và kẻ quấy nhiễu, giúp {b} bình an xuất quan.",
+          "text_en": "As {b} entered a perilous cultivation breakthrough near {place}, {a} kept unbroken vigil for seven days and nights, turning away prowlers and distractions until {b} emerged unscathed.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 24
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_cul_breakthrough_guard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_cul_08",
+      "category": "cultivation",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "do_thanh_tieu",
+            "ta_truc_quan",
+            "vu_thanh_tuyen",
+            "tong_hong_tu",
+            "hua_thai_diep",
+            "ha_pho_lan"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "tea_alchemy",
+          "weight": 100,
+          "headline_vi": "Phẩm Trà Thử Đan Nơi Trà Thất {place}",
+          "headline_en": "Tea-and-Alchemy Tasting at {place}",
+          "text_vi": "Trong trà thất thanh nhã tại {place}, {a} pha trà linh thảo đối ẩm cùng {b} bàn về hỏa hầu luyện đan. Một buổi chiều đàm đạo nhẹ nhàng hóa giải bao ngăn cách giữa {sect_a} và {sect_b}.",
+          "text_en": "Inside a quiet teahouse at {place}, {a} brewed spirit-herb tea for {b} while comparing cauldron heat control, dissolving old distance between {sect_a} and {sect_b} over warm cups.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "tea_master"
+            }
+          ],
+          "sect_relations": [
+            {
+              "actor_a": "a",
+              "actor_b": "b",
+              "delta": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_01",
+      "category": "bond",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": true,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "tie_to_first": "min_friend:55",
+          "not_pinned": "ket_nghia"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "moonlit_oath",
+          "weight": 100,
+          "headline_vi": "Dâng Hương Kết Nghĩa Dưới Trăng Tại {place}",
+          "headline_en": "Moonlit Incense Oath of Sworn Siblings at {place}",
+          "text_vi": "Sau bao năm đồng cam cộng khổ, {a} và {b} thắp ba nén hương dưới ánh trăng tại {place}, nguyện làm huynh đệ tỷ muội kết nghĩa, hoạn nạn có nhau trọn kiếp tu hành.",
+          "text_en": "After years of shared trials, {a} and {b} lit three sticks of incense beneath the moon at {place}, swearing a lifelong oath as sworn siblings through every storm of cultivation.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "ket_nghia"
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "sworn_sibling"
+            },
+            {
+              "actor": "b",
+              "trait": "sworn_sibling"
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_sworn_oath_fired"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_02",
+      "category": "bond",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true,
+          "tie_to_first": "min_friend:55",
+          "not_pinned": "ket_nghia"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "cross_sect_oath",
+          "weight": 100,
+          "headline_vi": "Chén Rượu Kết Nghĩa Khác Phái Tại {place}",
+          "headline_en": "Cross-Sect Cup Oath of Sworn Siblings at {place}",
+          "text_vi": "Bất chấp ranh giới môn hộ giữa {sect_a} và {sect_b}, {a} và {b} cạn chén rượu thề kết nghĩa tại {place}, khiến giới tu hành truyền tai nhau giai thoại đẹp xuyên tông môn.",
+          "text_en": "Setting aside the sect divide between {sect_a} and {sect_b}, {a} and {b} drained wine cups together at {place} to swear an oath as sworn siblings, warming relations across both sects.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "ket_nghia"
+            },
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "sworn_sibling"
+            },
+            {
+              "actor": "b",
+              "trait": "sworn_sibling"
+            }
+          ],
+          "sect_relations": [
+            {
+              "actor_a": "a",
+              "actor_b": "b",
+              "delta": 5
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_sworn_oath_fired"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_03",
+      "category": "bond",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "tie_to_first": "debt"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "debt_repaid",
+          "weight": 100,
+          "headline_vi": "Trả Trọn Ân Tình Cũ Tại {place}",
+          "headline_en": "Old Life-Debt Repaid at {place}",
+          "text_vi": "Mang theo món nợ ân tình từ thuở trước, hôm nay gặp lại ở {place}, {b} dốc lòng giải nguy cho {a} rồi trao tặng viên ngọc bội hộ thân. Món nợ cũ khép lại, mở ra tình tri kỷ bền chặt suốt đời.",
+          "text_en": "Carrying an old life-debt to {place}, {b} stepped in to clear a grave peril for {a} and offered a treasured jade pendant. With the debt honored at last, lifelong friendship took its place.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 30
+            }
+          ],
+          "grant_gear": [
+            {
+              "actor": "a",
+              "base": "ngoc_boi",
+              "grade": 2,
+              "element": "moc",
+              "name_vi": "Báo Ân Ngọc Bội",
+              "name_en": "Gratitude Jade Pendant"
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_debt_repaid"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_04",
+      "category": "bond",
+      "year_min": 1203,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "tie_to_first": "rival"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "rival_respect",
+          "weight": 100,
+          "headline_vi": "Tái Đấu Hóa Tri Âm Tại {place}",
+          "headline_en": "Rematch Forging Respect Between Rivals at {place}",
+          "text_vi": "Sau trận tỷ thí quyết liệt kéo dài nửa ngày tại {place}, {a} và {b} đều cạn lực ngả lưng xuống thềm đá. Tiếng cười sảng khoái vang lên giữa hai đối thủ cũ, biến cạnh tranh thành tình bằng hữu kính trọng lẫn nhau.",
+          "text_en": "After an exhausting half-day rematch at {place}, {a} and {b} collapsed laughing onto the stone steps. Shared respect outgrew old rivalry as bitter competition softened into genuine friendship.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "humbled"
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_rival_respect"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_05",
+      "category": "bond",
+      "year_min": 1204,
+      "year_max": 1360,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": []
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "different_sect": true,
+          "tie_to_first": "rival"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "bitter_feud",
+          "weight": 100,
+          "headline_vi": "Hiềm Khích Hóa Thù Hận Tại {place}",
+          "headline_en": "Rivalry Escalates Into a Bitter Feud at {place}",
+          "text_vi": "Cuộc đối đầu giữa {a} của {sect_a} và {b} của {sect_b} tại {place} vượt khỏi giới hạn tỷ thí thường tình. Một chiêu nặng tay ngoài dự liệu khiến song phương kết thành thâm thù khó giải.",
+          "text_en": "A confrontation between {a} of {sect_a} and {b} of {sect_b} at {place} crossed every line of fair competition. A vicious final strike deepened old rivalry into a lasting feud.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "enmity",
+              "delta": 25
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "b",
+              "trait": "grudge"
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_bitter_feud"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_bnd_06",
+      "category": "bond",
+      "year_min": 1202,
+      "year_max": 1360,
+      "cooldown_seasons": 12,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [],
+          "realm_min": 2
+        },
+        {
+          "slot": "b",
+          "cast_keys": [],
+          "realm_max": 1,
+          "same_sect": true
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "senior_mentorship",
+          "weight": 100,
+          "headline_vi": "Tiền Bối Chỉ Điểm Hậu Bối Đồng Môn Tại {place}",
+          "headline_en": "Senior Mentor Guides a Promising Junior at {place}",
+          "text_vi": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối Kết Đan {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ.",
+          "text_en": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, Core Formation senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond.",
+          "ties": [
+            {
+              "a": "a",
+              "b": "b",
+              "kind": "friend",
+              "delta": 22
+            },
+            {
+              "a": "b",
+              "b": "a",
+              "kind": "debt",
+              "delta": 15
+            }
+          ],
+          "grant_traits": [
+            {
+              "actor": "a",
+              "trait": "teacher_at_heart"
+            },
+            {
+              "actor": "b",
+              "trait": "enlightened"
+            }
+          ],
+          "set_world_flags": [
+            "cl_bnd_senior_mentorship"
+          ]
+        }
+      ]
+    }
+  ]
+}

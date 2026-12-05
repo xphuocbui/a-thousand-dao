@@ -1,0 +1,587 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "domain": "cast_life_events",
+  "records": {
+    "arrival.to_ngan_tuyet": {
+      "headline": "Frost-Vein Prodigy: Tô Ngân Tuyết Steps Forth at Ngọc Hồ Sơn",
+      "text": "In the wake of the 1213 Glacier Cold-Tide, Băng Tâm Các Inner Disciple Tô Ngân Tuyết descends from the frozen peak to survey shifting frost veins with crisp hoarfrost swordsmanship.",
+      "bio": "An Inner Disciple of Băng Tâm Các who came of age after the 1213 Glacier Cold-Tide, charting frost-vein fractures across Ngọc Hồ Sơn with a silver hoarfrost hairpin."
+    },
+    "arrival.tieu_thien_chi": {
+      "headline": "Seven-Star Compass: Tiêu Thiên Chỉ Enters the Wider World",
+      "text": "Buoyed by the First Rising Stars Assembly, young Thiên Xu Tông array-scholar Tiêu Thiên Chỉ descends the plateau to recalibrate ancient wards across Thiên Tuyền Nguyên.",
+      "bio": "A rising array prodigy of Thiên Xu Tông who won notice after the First Ten-Directions Rising Stars Assembly, carrying a seven-star bronze compass to calibrate frontier ward nodes."
+    },
+    "arrival.luu_tung_nhai": {
+      "headline": "Pine-Gale Unbound: Lưu Tùng Nhai Steps Out from Tùng Đào Cung",
+      "text": "Lưu Tùng Nhai, one of Tùng Đào Cung's brightest young swordsmen, rides out of the eastern pine sea seeking worthy sparring peers and lasting comradeship.",
+      "bio": "A True Disciple of Tùng Đào Cung tempered among the eastern pine seas, open-handed and swift-footed, riding forest gales to shield allies in danger."
+    },
+    "arrival.chu_hoa_linh": {
+      "headline": "New Phoenix Plume: Chu Hòa Linh Rises in Đan Huyệt Châu",
+      "text": "Following the 1219 Phoenix-Ash Ruin awakening, Phượng Minh Cung Inner Disciple Chu Hòa Linh emerges bearing a luminous, merciful ember of phoenix fire.",
+      "bio": "A Phượng Minh Cung maiden who claimed a gentle ember from the 1219 Phoenix-Ash Ruin, wielding radiant flame to shelter comrades rather than scorch the innocent."
+    },
+    "arrival.mai_nhu_suong": {
+      "headline": "Plum in the Snow: Mai Như Sương Walks Cửu Khúc Xuyên",
+      "text": "Amid winter frost in Cửu Khúc Xuyên, Ngạo Tuyết Phái swordswoman Mai Như Sương descends to test her blade, leaving pale plum-blossom chill in her wake.",
+      "bio": "A winter-clad swordswoman of Ngạo Tuyết Phái wearing a dark plum-wood pin with pale pink blossoms, plain-spoken and unbending across Cửu Khúc Xuyên."
+    },
+    "arrival.diep_hoang_ha": {
+      "headline": "Dusk-Glow Blade: Diệp Hoàng Hà Makes Her Name in Ngư Ca Xuyên",
+      "text": "Riding the momentum of the Second Rising Stars Assembly, Lạc Hà Tông's Diệp Hoàng Hà steps onto the river roads with bold dusk-lit swordsmanship and an open smile.",
+      "bio": "A spirited Lạc Hà Tông swordswoman tempered at the Second Rising Stars Assembly, quick to laugh, toast, and cross blades along Ngư Ca Xuyên at dusk."
+    },
+    "arrival.moc_tinh_hoai": {
+      "headline": "Verdant Cauldron: Mộc Tĩnh Hoài Journeys from Thúy Vi Tông",
+      "text": "Drawn forth by the 1236 Eastern Herb-Vein Bloom, young Thúy Vi Tông alchemist Mộc Tĩnh Hoài sets out from Thanh Loan Lĩnh with a satchel of spirit-herbs and healing pills.",
+      "bio": "A gentle Thúy Vi Tông alchemist who descends during the 1236 Eastern Herb-Vein Bloom, carrying a jade medicine tripod across Thanh Loan Lĩnh to mend wandering cultivators."
+    },
+    "arrival.khang_kim_uyen": {
+      "headline": "Golden Appraiser: Khang Kim Uyên Opens Her Ledger at Thu Thủy Loan",
+      "text": "Khang Kim Uyên, young heir-appraiser of Thiên Bảo Trai, takes up the Thu Thủy Loan valuation hall, drawing treasure-seekers from across the continent.",
+      "bio": "A sharp-eyed appraiser of Thiên Bảo Trai's Khang lineage whose gaze distinguishes genuine relics from clever forgeries across the bustling stalls of Thu Thủy Loan."
+    },
+    "arrival.le_tu_vu": {
+      "headline": "Storm-Violet Thunder: Lệ Tử Vũ Emerges After the Solar Eclipse",
+      "text": "After the 1242 Solar Eclipse, Thính Vũ Lâu Inner Disciple Lệ Tử Vũ descends from the rain-listening tower carrying a bronze storm-bell and razor-sharp violet lightning.",
+      "bio": "A storm-violet clad maiden of Thính Vũ Lâu who stepped forth after the 1242 Solar Eclipse, reading thunder-echoes through Kinh Trập Sơn's rains to weigh truth from deceit."
+    },
+    "arrival.hang_tinh_sa": {
+      "headline": "Star-Dune Night-Rider: Hạng Tinh Sa Reaches Core Formation",
+      "text": "Returning from the 1246 Third Rising Stars Assembly, Dạ Quang Môn's Hạng Tinh Sa achieves Core Formation beneath the stars of Cô Yên Mạc, rising as a new beacon on the western rim.",
+      "bio": "A constellation-rider of Dạ Quang Môn celebrated after the Third Rising Stars Assembly, guiding caravans across Cô Yên Mạc's night dunes by the starlight cup at his sash."
+    },
+    "arrival.thuy_van_trieu": {
+      "headline": "Evening Tide Pilot: Thủy Vãn Triều Sails Forth from Cô Vụ Đảo",
+      "text": "As southern sea-tides stir in 1248, Bình Thủy Môn pilot Thủy Vãn Triều sets sail from Cô Vụ Đảo to chart safer strait crossings between coastal havens.",
+      "bio": "A young strait-pilot of Bình Thủy Môn raised on the tides of Cô Vụ Đảo, knowing every current by heart and carrying a pale shell lantern to guide lost vessels through fog."
+    },
+    "arrival.van_to_khanh": {
+      "headline": "Cloud-Silk Weaver: Vân Tố Khanh Emerges in Đan Huyệt Châu",
+      "text": "As northern Nascent Soul tidings shake the continent in 1258, Chức Hà Các sends forth prodigy weaver Vân Tố Khanh with cloud-silk vestments across Đan Huyệt Châu.",
+      "bio": "A True Disciple of Chức Hà Các whose lacquered shuttle weaves cloud-silk into spirit-warding robes, believing mortal bonds—like crimson threads—endure far longer than storms."
+    },
+    "arrival.bach_hac_linh": {
+      "headline": "White Crane of Nine Marshes: Bạch Hạc Linh Achieves Core Formation",
+      "text": "Following the 1268 Nascent Soul pivot, Cửu Cao Phái's Bạch Hạc Linh reaches Core Formation amid the white clouds of Dao Quang Lĩnh, her crane-flute echoing across the marshes.",
+      "bio": "A Cửu Cao Phái prodigy who attained Core Formation riding the marsh clouds of Dao Quang Lĩnh after 1268's pivot, playing crane-flute melodies that call wild spirit-birds to rest."
+    },
+    "arrival.ta_tuyet_ngan": {
+      "headline": "Snow-Bank Zither: Tạ Tuyết Ngạn Appears in Hàn Sương Châu",
+      "text": "In winter at Tống Khách Thị, wandering Core Formation zitherist Tạ Tuyết Ngạn appears with a frost-dusted seven-stringed zither whose first chord stills the northern wind.",
+      "bio": "A secluded wandering zitherist drifting along the snowy riverbanks of Hàn Sương Châu with a seven-stringed ancient guqin, seeking not fame but one kindred ear who understands the silence between notes."
+    },
+    "arrival.ly_tinh_uyen": {
+      "headline": "Leyline Cartographer: Lý Tinh Uyên Surveys the 1280 Vein Shift",
+      "text": "Amid the 1280 continental leyline upheaval, wandering geomancer Lý Tinh Uyên steps into Ngọc Hành Sơn with an antique compass tracing newly opened spirit veins.",
+      "bio": "A hidden-lineage geomancer emerging during the 1280 Continental Leyline Shift at Tinh Hán Thành, bearing an antique bronze compass to map every pulse of the shifting dragon veins."
+    },
+    "arrival.nguyet_thanh_tra": {
+      "headline": "Moonlit Spirit Tea: Nguyệt Thanh Trà Appears at Lãnh Nguyệt Lâm",
+      "text": "On the eve of the 1300s, wandering tea-master Nguyệt Thanh Trà opens a quiet bamboo tea-stall near Quy Điểu Trấn, welcoming travelers from every corner with moon-dew spirit tea.",
+      "bio": "A serene wandering tea-master of a secluded Lãnh Nguyệt Lâm lineage who brews moon-dew spirit tea to quiet inner demons ahead of the turbulent 1300s."
+    },
+    "courtship.court_01_dusk_and_storm": {
+      "title": "Dusk-Sword Meets Storm-Tide Saber"
+    },
+    "courtship.court_01_dusk_and_storm.s1.spark_default": {
+      "headline": "Sparks on the Nine-Bends Sandbar",
+      "text": "River ferrymen along the Nine Bends murmur that after their sandbar bout, Triệu Xích Hà of Lạc Hà and Phàn Kinh Đào of Lãng Đào lingered past dusk by the same driftwood fire."
+    },
+    "courtship.court_01_dusk_and_storm.s2.war_crossed": {
+      "headline": "Trial Amid Rising Squalls",
+      "text": "Even as Lạc Hà and Lãng Đào banners draw blades along the estuary, midnight mist hides crimson and sea-blue sleeves trading wound-salves across the picket line."
+    },
+    "courtship.court_01_dusk_and_storm.s2.player_blessed": {
+      "headline": "Trial Amid Rising Squalls",
+      "text": "Encouraged by a fellow cultivator's timely blessing, Triệu Xích Hà and Phàn Kinh Đào cut down a rogue estuary squall side by side, winning grudging applause from both sects."
+    },
+    "courtship.court_01_dusk_and_storm.s2.peaceful_trial": {
+      "headline": "Trial Amid Rising Squalls",
+      "text": "When a river-wyrm ambushed a salt convoy, dusk-sword and storm-saber moved as one beat; afterward the two quietly kept matching jade signal tallies."
+    },
+    "courtship.court_01_dusk_and_storm.s3.war_parting": {
+      "headline": "Vow at the Sunset Shoal",
+      "text": "Unbroken sect warfare forces Triệu Xích Hà and Phàn Kinh Đào to sever private vows on the Nine-Bends sandbar—one clean blade-line drawn in wet sand, henceforth only rivals."
+    },
+    "courtship.court_01_dusk_and_storm.s3.blessed_vow": {
+      "headline": "Vow at the Sunset Shoal",
+      "text": "Beneath crimson river twilight and elders from both halls, Triệu Xích Hà and Phàn Kinh Đào seal their Dao Companion vow, warming relations between Lạc Hà and Lãng Đào."
+    },
+    "courtship.court_01_dusk_and_storm.s3.quiet_vow": {
+      "headline": "Vow at the Sunset Shoal",
+      "text": "After years of shared storms, Triệu Xích Hà and Phàn Kinh Đào quietly exchange sword-tassels on their old sandbar and become Dao Companions."
+    },
+    "courtship.court_02_frost_and_granite": {
+      "title": "Living Rime and Mountain Granite"
+    },
+    "courtship.court_02_frost_and_granite.s1.spark_default": {
+      "headline": "Warmth Beneath the Glacier Shelf",
+      "text": "Word from Ice Wall Cliff says Băng Tâm prodigy Bạch Ngưng Lộ leaves spiced ginger tea beside a sheltered crevice whenever wandering body-cultivator Đinh Phá Sơn hauls stone across the snow pass."
+    },
+    "courtship.court_02_frost_and_granite.s2.war_crossed": {
+      "headline": "Night of the Shattered Seam",
+      "text": "With northern patrols suspicious of all unaffiliated wanderers, Đinh Phá Sơn still braces a collapsing ice-gallery to pull Bạch Ngưng Lộ clear before vanishing into the snowstorm."
+    },
+    "courtship.court_02_frost_and_granite.s2.player_blessed": {
+      "headline": "Night of the Shattered Seam",
+      "text": "Heartened by timely encouragement, Đinh Phá Sơn carves a granite foundation slab for Bạch Ngưng Lộ's living-rime lattice in plain sight of Băng Tâm disciples."
+    },
+    "courtship.court_02_frost_and_granite.s2.peaceful_trial": {
+      "headline": "Night of the Shattered Seam",
+      "text": "Through a brutal freeze at Hàn Giao Shoal, Bạch Ngưng Lộ steadies Đinh Phá Sơn's meridians with living rime while he stands unbroken vigil outside her frost-cave."
+    },
+    "courtship.court_02_frost_and_granite.s3.war_parting": {
+      "headline": "Thaw Upon the Granite Bench",
+      "text": "Wartime sect discipline forbids a Băng Tâm disciple from binding her fate to an unaligned wanderer; Bạch Ngưng Lộ returns his carved stone token as Đinh Phá Sơn walks down the pass alone."
+    },
+    "courtship.court_02_frost_and_granite.s3.blessed_vow": {
+      "headline": "Thaw Upon the Granite Bench",
+      "text": "With Băng Tâm elders won over through an ally's counsel, Bạch Ngưng Lộ and Đinh Phá Sơn plight their Dao Companion vows at dawn over Jade Lake Mountain."
+    },
+    "courtship.court_02_frost_and_granite.s3.quiet_vow": {
+      "headline": "Thaw Upon the Granite Bench",
+      "text": "Without grand ceremony, Bạch Ngưng Lộ lays a living-rime sprig upon Đinh Phá Sơn's hand-honed stone bench, sealing their quiet vow as Dao Companions."
+    },
+    "courtship.court_03_glacier_cairn": {
+      "title": "Whetstones at Hồi Lộ Pass"
+    },
+    "courtship.court_03_glacier_cairn.s1.spark_default": {
+      "headline": "Winter Solstice Poultice by the Cairn",
+      "text": "Mountain scouts between Lê Hoa Hermitage and Tầm Kiếm Hall whisper of fresh footholds chiseled into the sheer north ice-wall—and warm herb-poultices left beside fine whetstones at the pass cairn."
+    },
+    "courtship.court_03_glacier_cairn.s2.war_crossed": {
+      "headline": "Three Passes Through Falling Pear-Snow",
+      "text": "Though border bans tighten between their halls, Văn Thanh Lê and Mạc Tam Phong meet amid a Hồi Lộ blizzard, fighting back-to-back with sheathed scabbards against glacier beasts."
+    },
+    "courtship.court_03_glacier_cairn.s2.player_blessed": {
+      "headline": "Three Passes Through Falling Pear-Snow",
+      "text": "With an observant mediator revealing the long-kept secret of whetstones and ice-footholds, Văn Thanh Lê and Mạc Tam Phong begin patrolling the cold-jade approaches side by side."
+    },
+    "courtship.court_03_glacier_cairn.s2.peaceful_trial": {
+      "headline": "Three Passes Through Falling Pear-Snow",
+      "text": "During their annual winter spar, Mạc Tam Phong turns his blade a hair aside to catch a stray frost-recoil for Văn Thanh Lê, keeping them talking beside a brazier until dawn."
+    },
+    "courtship.court_03_glacier_cairn.s3.war_parting": {
+      "headline": "Pear Blossoms Upon the Glacier Wall",
+      "text": "Hermitage vows and wartime duty pull Văn Thanh Lê back behind the glacier shrine while Mạc Tam Phong bars Tầm Kiếm Pass; one final poultice bundle freezes beneath drifting snow."
+    },
+    "courtship.court_03_glacier_cairn.s3.blessed_vow": {
+      "headline": "Pear Blossoms Upon the Glacier Wall",
+      "text": "Before the Hồi Lộ Pass cairn, Văn Thanh Lê and Mạc Tam Phong lay down decades of quiet restraint to plight their Dao Companion vows, warming ties between Lê Hoa and Tầm Kiếm."
+    },
+    "courtship.court_03_glacier_cairn.s3.quiet_vow": {
+      "headline": "Pear Blossoms Upon the Glacier Wall",
+      "text": "After decades of unspoken care across the frost-bound border, Văn Thanh Lê and Mạc Tam Phong share a carved white pear-wood hairpin and become Core Formation Dao Companions."
+    },
+    "courtship.court_04_sleeve_and_sunset": {
+      "title": "Brushed Sleeve and Sunset Blade"
+    },
+    "courtship.court_04_sleeve_and_sunset.s1.spark_default": {
+      "headline": "A Cup After the Tariff Table",
+      "text": "Away from Lạc Hà's counting tables, Tiêu Lạc Anh has taken to riding up to Phất Y Valley with a clay jug of old wine to trade quiet midnight sword-talk with Sect Master Thang Vô Tạ."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.war_crossed": {
+      "headline": "Testing Steel in the Wind-Swept Gorge",
+      "text": "As Great and Middle houses clash over border levies, Tiêu Lạc Anh halts an aggressive flanking march while Thang Vô Tạ quietly escorts her clear of an ambush ridge."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.player_blessed": {
+      "headline": "Testing Steel in the Wind-Swept Gorge",
+      "text": "With a trusted friend smoothing over sect pride, Thang Vô Tạ opens Phất Y Valley's old sword-gallery to Tiêu Lạc Anh, letting respect deepen openly into devotion."
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.peaceful_trial": {
+      "headline": "Testing Steel in the Wind-Swept Gorge",
+      "text": "During a ninety-nine-stroke spar atop Jade Balance Peak, Thang Vô Tạ notices Tiêu Lạc Anh's old lower-meridian strain and quietly imparts Phất Y's breath-stepping gait."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.war_parting": {
+      "headline": "One Brushed Sleeve, One Setting Sun",
+      "text": "Wartime loyalty leaves neither Tiêu Lạc Anh nor Thang Vô Tạ willing to bend; their blades tap once in sober salute before each turns back to an embattled house."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.blessed_vow": {
+      "headline": "One Brushed Sleeve, One Setting Sun",
+      "text": "Tiêu Lạc Anh and Thang Vô Tạ raise wedding cups on Phất Y Valley's stone terrace, their Dao Companion union drawing Lạc Hà and Phất Y into warm accord."
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.quiet_vow": {
+      "headline": "One Brushed Sleeve, One Setting Sun",
+      "text": "Against a blazing sunset over Phất Y Valley, Tiêu Lạc Anh knots her sword-ribbon to Thang Vô Tạ's hilt, sealing their Core Formation Dao Companion vow."
+    },
+    "courtship.court_05_eclipse_and_iron": {
+      "title": "Eclipse Shadow and Law-Iron Tally"
+    },
+    "courtship.court_05_eclipse_and_iron.s1.spark_default": {
+      "headline": "The Warm Bronze Shard in Her Sleeve",
+      "text": "Thiên Xu disciples notice that whenever Khương Trực Kiếm climbs from Law Enforcement Hall to debate sect statutes, array prodigy Thẩm Chiếu Ảnh listens without her usual veil of cold reserve."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.war_crossed": {
+      "headline": "Night Watch on Bắc Thần Terrace",
+      "text": "When wartime mobilization splits Thiên Xu's enforcers and array masters across separate fronts, Khương Trực Kiếm rides back alone to shield Thẩm Chiếu Ảnh at the Bắc Thần node."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.player_blessed": {
+      "headline": "Night Watch on Bắc Thần Terrace",
+      "text": "Encouraged to trust beyond rigid secrecy, Thẩm Chiếu Ảnh entrusts her blackened eclipse shard to Khương Trực Kiếm, who vows his straight iron blade will guard her array."
+    },
+    "courtship.court_05_eclipse_and_iron.s2.peaceful_trial": {
+      "headline": "Night Watch on Bắc Thần Terrace",
+      "text": "During an audit sabotage crisis, Khương Trực Kiếm quietly spares desperate villagers while Thẩm Chiếu Ảnh's eclipse-light lattice shields his mercy from harsh elders."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.war_parting": {
+      "headline": "Sunlight Without Seclusion",
+      "text": "Escalating war forces Law Enforcement and the Array Terrace into bitter disagreement over martial orders; Khương Trực Kiếm chooses iron duty as Thẩm Chiếu Ảnh seals her chamber."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.blessed_vow": {
+      "headline": "Sunlight Without Seclusion",
+      "text": "Beneath clear skies on Ngọc Hành Peak with Grand Elder Từ Nhật Minh's blessing, Thẩm Chiếu Ảnh and Khương Trực Kiếm become Dao Companions, uniting Thiên Xu's array and law halls."
+    },
+    "courtship.court_05_eclipse_and_iron.s3.quiet_vow": {
+      "headline": "Sunlight Without Seclusion",
+      "text": "Refusing the lonely seclusion of her elders, Thẩm Chiếu Ảnh stands beside Khương Trực Kiếm before the star-plate and pledges herself as his Dao Companion."
+    },
+    "courtship.court_06_dusk_petals_seal": {
+      "title": "Sinking Dusk-Petal and Swallow Seal"
+    },
+    "courtship.court_06_dusk_petals_seal.s1.spark_default": {
+      "headline": "Two Halves of the Brook-Tide Talisman",
+      "text": "At dusk along Ngư Ca River, Lạc Hà seal-scribe Tạ Quy Yến is often seen grinding vermilion ink beside Nam Phố's Lý Khê Thư as she floats talisman petals down the brook."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.war_crossed": {
+      "headline": "Night Over the Joint Seal Archives",
+      "text": "When wartime supply audits strain Lạc Hà and Nam Phố clerks, Tạ Quy Yến shoulders a reprimand himself rather than let elders seize Lý Khê Thư's dusk-petal fragments."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.player_blessed": {
+      "headline": "Night Over the Joint Seal Archives",
+      "text": "Gifted fine cinnabar ink and warm encouragement by an ally, Tạ Quy Yến and Lý Khê Thư unite Nam Phố's two ancient seal halves into one radiant whole."
+    },
+    "courtship.court_06_dusk_petals_seal.s2.peaceful_trial": {
+      "headline": "Night Over the Joint Seal Archives",
+      "text": "Through three flood seasons along Ngư Ca River, Tạ Quy Yến and Lý Khê Thư draft river-calming seals shoulder to shoulder until their brushwork moves as one hand."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.war_parting": {
+      "headline": "Two Red Seals on One Sheet",
+      "text": "Clan duty and wartime postings sever river couriers between the two halls; Lý Khê Thư closes her talisman ledger and lets the last paper petal drift away."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.blessed_vow": {
+      "headline": "Two Red Seals on One Sheet",
+      "text": "Beneath drifting blossoms on Nam Phố Hall's porch, Lý Khê Thư and Tạ Quy Yến stamp twin red seals onto their Dao Companion scroll, deepening Lạc Hà–Nam Phố goodwill."
+    },
+    "courtship.court_06_dusk_petals_seal.s3.quiet_vow": {
+      "headline": "Two Red Seals on One Sheet",
+      "text": "Beside their familiar brook, Tạ Quy Yến returns the completed dusk-petal seal and joins Lý Khê Thư as Dao Companions—no longer two halves on separate desks."
+    },
+    "courtship.court_07_miasma_millet_jar": {
+      "title": "Millet Jar Before the Miasma Watch"
+    },
+    "courtship.court_07_miasma_millet_jar.s1.spark_default": {
+      "headline": "Keeper of the Secret Millet Jar",
+      "text": "Lạc Hà outer-watch disciples joke that Đồ Tiểu Liên hides her boatman millet-jar with Hồ Đăng Sơn—and the usually wary wanderer refuses to let anyone else touch that clay pot."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.war_crossed": {
+      "headline": "Dark-Moon Crossing at Tân Khẩu",
+      "text": "With wartime patrols locking down the miasma border, Hồ Đăng Sơn rows through toxic fog alone to haul Đồ Tiểu Liên out of an ambush, clinging fast to the tow-rope."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.player_blessed": {
+      "headline": "Dark-Moon Crossing at Tân Khẩu",
+      "text": "Thanks to an ally securing official Miasma Watch postings for them both, Đồ Tiểu Liên no longer sneaks out by dark moon—she patrols the fog-marsh openly with Hồ Đăng Sơn."
+    },
+    "courtship.court_07_miasma_millet_jar.s2.peaceful_trial": {
+      "headline": "Dark-Moon Crossing at Tân Khẩu",
+      "text": "On the dark moon at Tân Khẩu, instead of letting Đồ Tiểu Liên cross alone, Hồ Đăng Sơn quietly waits at the skiff prow and sees her safely through three leagues of miasma."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.war_parting": {
+      "headline": "Homeward from the Miasma Landing",
+      "text": "Wartime orders split the watch in two—one sent north, one held by the southern marsh; the old clay millet-jar lies shattered on Tân Khẩu's wet pier."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.blessed_vow": {
+      "headline": "Homeward from the Miasma Landing",
+      "text": "Returning triumphant from the Miasma Watch, Đồ Tiểu Liên and Hồ Đăng Sơn bow to their well-wishers and plight their Dao Companion vows amid Lạc Hà cheers."
+    },
+    "courtship.court_07_miasma_millet_jar.s3.quiet_vow": {
+      "headline": "Homeward from the Miasma Landing",
+      "text": "Once the miasma watch lifts, Hồ Đăng Sơn sets down the old clay jar—now filled with clean Spirit Stones—and wins Đồ Tiểu Liên's laughing vow as Dao Companions."
+    },
+    "courtship.court_08_terrace_spirit_grain": {
+      "title": "The Fourth Spirit-Plot at Thúy Vi"
+    },
+    "courtship.court_08_terrace_spirit_grain.s1.spark_default": {
+      "headline": "Midnight Watering on the Fourth Terrace",
+      "text": "Thúy Vi field-hands notice that whenever Mễ Điền Nhi slips away at midnight, gentle steward Cung Hoàng Tinh quietly waters her fourth herb-plot without asking awkward questions."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.war_crossed": {
+      "headline": "Old Family Debt and the Harvest Ledger",
+      "text": "When wartime supply audits threaten to expose Mễ Điền Nhi's missing spirit-grass stalks, Cung Hoàng Tinh quietly covers the shortfall from his own stipend."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.player_blessed": {
+      "headline": "Old Family Debt and the Harvest Ledger",
+      "text": "With an ally helping settle her father's old debt and championing her skill, Mễ Điền Nhi casts off years of fear and rebuilds the upper terraces beside Cung Hoàng Tinh."
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.peaceful_trial": {
+      "headline": "Old Family Debt and the Harvest Ledger",
+      "text": "After an early frost snaps across the valley, Cung Hoàng Tinh and Mễ Điền Nhi keep five straight nights of warming-mist vigil, earning a shared terrace deed."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.war_parting": {
+      "headline": "Golden Harvest on Emerald Terraces",
+      "text": "Wartime requisitions shatter the terrace trade routes; Mễ Điền Nhi packs her remaining herbs down the mountain to clear her debts alone, leaving Cung Hoàng Tinh behind in the mist."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.blessed_vow": {
+      "headline": "Golden Harvest on Emerald Terraces",
+      "text": "Amid a joyful Thúy Vi harvest, Mễ Điền Nhi and Cung Hoàng Tinh pour tea for their benefactor and seal their Dao Companion vow over newly fertile terraces."
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.quiet_vow": {
+      "headline": "Golden Harvest on Emerald Terraces",
+      "text": "The night her fourth plot finally wins full sect recognition, Mễ Điền Nhi and Cung Hoàng Tinh bind a sheaf of spirit-grain together as Dao Companions."
+    },
+    "scenario.cl_exp_01.triumph": {
+      "headline": "Ancient Starfall Ruins Unsealed at {place}",
+      "text": "Following fallen-star veins into ancient ruins near {place}, {a}, {b}, and {c} harmonized a seven-star locking array. {a} claimed an intact star-iron astrolabe mirror while the trio split the remaining Spirit Stones as fast allies."
+    },
+    "scenario.cl_exp_01.narrow_escape": {
+      "headline": "Narrow Escape Beneath the Starfall Vault at {place}",
+      "text": "When the starfall vault beneath {place} buckled under a meteoric surge, {a} raised a ward to shield {b} and {c} out of the collapse, taking battered meridians in exchange for an enduring life-debt."
+    },
+    "scenario.cl_exp_01.dispute": {
+      "headline": "Contested Relic in the Starfall Ruins at {place}",
+      "text": "Over a lone intact star-iron core inside {place}, {a} and {b} clashed sharply over custody for {sect_a} versus {sect_b} while {c} salvaged only fragments. The expedition ended in bitter rivalry."
+    },
+    "scenario.cl_exp_02.triumph": {
+      "headline": "Glacial Marrow Harvested in the Ice-Caverns of {place}",
+      "text": "Entering the frost-split caverns of {place} after the glacial tide, {a} and {b} stilled the bitter drafts together, harvesting millenary ice-marrow and binding a warded jade pendant."
+    },
+    "scenario.cl_exp_02.narrow_escape": {
+      "headline": "Trapped Beneath the Ice-Cavern Fissure at {place}",
+      "text": "When an ice shelf sealed the cavern exit at {place}, {a} poured spiritual Qi to keep {b} warm for three days until carving a breach out, leaving {b} frost-bitten and owing a deep life-debt."
+    },
+    "scenario.cl_exp_02.dispute": {
+      "headline": "Dispute Over the Frost-Heart Pearl at {place}",
+      "text": "Discovering a Frost-Heart Pearl in the subterranean pool at {place}, neither {a} nor {b} yielded; a brief clash cracked half the vein before both withdrew in cold resentment."
+    },
+    "scenario.cl_exp_03.triumph": {
+      "headline": "Rekindling the Ancient Phoenix Kiln at {place}",
+      "text": "Amid cooling volcanic ash at {place}, {a} and {b} cleared the ancient fire-flues in tandem, recovering a bronze phoenix censer and forging a warm bond."
+    },
+    "scenario.cl_exp_03.narrow_escape": {
+      "headline": "Pulled From the Magma Vent at {place}",
+      "text": "When a magma flue erupted beneath the ancient kiln at {place}, {a} plunged through searing fumes to haul {b} clear, bearing lasting forge scars while stabilizing the chamber."
+    },
+    "scenario.cl_exp_03.dispute": {
+      "headline": "Quarrel Over Ember-Jade in the Phoenix Kiln",
+      "text": "With only one pure ember-jade ingot left inside {place}, {a} and {b} fought over custody until the flue ruptured, forcing both out empty-handed and bitter."
+    },
+    "scenario.cl_exp_04.triumph": {
+      "headline": "Sunken Southern Galleon Raised Off {place}",
+      "text": "Guided by {a}'s current-reading, {b}'s water-warding talismans, and {c}'s deep dive, the trio salvaged an intact treasure chest from a century-sunken southern galleon off {place}."
+    },
+    "scenario.cl_exp_04.narrow_escape": {
+      "headline": "Sea-Serpent Ambush in the Flooded Hold at {place}",
+      "text": "A coiled sea-serpent ambushed them inside the flooded hold off {place}. {a} severed its fangs to clear an escape for {b} and {c}, earning a deep scar and lifelong gratitude."
+    },
+    "scenario.cl_exp_04.dispute": {
+      "headline": "Rivalry Over Salvaged Sea-Charts at {place}",
+      "text": "Once a brass tube of old sea-charts surfaced off {place}, {a} and {b} clashed bitterly over valuation and faction custody, leaving {c} caught between newly minted rivals."
+    },
+    "scenario.cl_exp_05.triumph": {
+      "headline": "Hundred-Beast Valley Calmed Near {place}",
+      "text": "Amid thunderous roars in the beast valley near {place}, {a} and {b} soothed a panicked spirit-beast herd with beast-speech and calming herbs, earning the trust of a rare young spirit beast."
+    },
+    "scenario.cl_exp_05.narrow_escape": {
+      "headline": "Holding the Gorge Against a Stampede at {place}",
+      "text": "When iron-horned beasts stampeded through the gorge at {place}, {a} braced the narrow pass to take the first charge so {b} could reach high ground, nursing an old wound in return for a life-debt."
+    },
+    "scenario.cl_exp_05.dispute": {
+      "headline": "Dispute Over the White Stag of {place}",
+      "text": "Crossing paths with an ancient white stag by the valley stream at {place}, {a} demanded releasing it to preserve the woods while {b} insisted on taming it, sparking sharp animosity."
+    },
+    "scenario.cl_exp_06.triumph": {
+      "headline": "Forgotten Herb Grotto Harvested at {place}",
+      "text": "Behind moss-choked limestone at {place}, {a} and {b} uncovered an untouched ancient herb grotto. Carefully grafting the roots to preserve the bed, they filled a spirit-gourd with rare elixirs."
+    },
+    "scenario.cl_exp_06.narrow_escape": {
+      "headline": "Poison Miasma Inside the Herb Grotto at {place}",
+      "text": "Opening an inner stone chamber at {place} loosed centuries-old toxic miasma. {a} burned purifying pills to carry {b} clear, though {b} retained lingering poison and a deep debt."
+    },
+    "scenario.cl_exp_06.dispute": {
+      "headline": "Rivalry Over Ancient Herb Cuttings at {place}",
+      "text": "Before a nine-leaved spirit mushroom at {place}, {a} and {b} argued fiercely whether {sect_a} or {sect_b} should hold the seed stock, turning cooperation into rivalry."
+    },
+    "scenario.cl_exp_07.triumph": {
+      "headline": "Three Blades Resonate at the Ancient Sword Tomb of {place}",
+      "text": "Amid a forest of weathered blades at {place}, {a}, {b}, and {c} projected harmonious sword-intent to unseal the ancient tomb, awakening a flying sword for {a} and sealing a proud bond."
+    },
+    "scenario.cl_exp_07.narrow_escape": {
+      "headline": "Shattering the Tomb Sword-Array at {place}",
+      "text": "When the tomb's ancient sword-array turned lethal at {place}, {a} shattered the keystone to pull {b} and {c} out alive, tempering a true sword heart in the crucible of debt and loyalty."
+    },
+    "scenario.cl_exp_07.dispute": {
+      "headline": "Bitter Duel on the Sword Tomb Dais at {place}",
+      "text": "Vying for first study of the tomb's sword stele at {place}, {a} and {b} drew steel on the dais before {c}, parting with bruised pride and sharp enmity."
+    },
+    "scenario.cl_exp_08.triumph": {
+      "headline": "Mist-Veiled Formation Labyrinth Decoded at {place}",
+      "text": "Lost inside a mist-veiled formation labyrinth near {place}, {a} and {b} reset eight ancient array pillars step by step, mapping the exit and sharpening formation mastery."
+    },
+    "scenario.cl_exp_08.narrow_escape": {
+      "headline": "Breaking the Fog Illusion Trap at {place}",
+      "text": "An illusion fog near {place} clouded {b}'s senses on the lip of a chasm until {a} snapped a clearing talisman to yank {b} back, leaving {b} shaken and deeply indebted."
+    },
+    "scenario.cl_exp_08.dispute": {
+      "headline": "Dispute Over Altering the Ancient Array at {place}",
+      "text": "At the labyrinth's central anchor near {place}, {a} urged preserving the ancient array while {b} moved to dismantle it, parting on strained terms."
+    },
+    "scenario.cl_exp_09.triumph": {
+      "headline": "Desert Mirage Vault Uncovered at {place}",
+      "text": "Timing the stillness of sunset at {place}, {a} and {b} pierced a desert mirage to unlock a buried sand-vault, claiming an ancient ring and forging trust across borders."
+    },
+    "scenario.cl_exp_09.narrow_escape": {
+      "headline": "Escaping the Sinking Sand-Vault at {place}",
+      "text": "Collapsing quicksand flooded the stone gallery beneath {place}. {a} punched through a side wall to haul {b} back to the dunes before cave-in, earning battle-hardened grit and a life-debt."
+    },
+    "scenario.cl_exp_09.dispute": {
+      "headline": "Clash Over Custody of the Desert Vault at {place}",
+      "text": "Finding unorthodox runes on the desert seal at {place}, {a} and {b} fell into fierce suspicion over sect custody, drawing weapons before parting as sworn enemies."
+    },
+    "scenario.cl_exp_10.triumph": {
+      "headline": "Lightning Jade Tempered in Thunder-Cliff Cave at {place}",
+      "text": "Timing the summer storm atop the cliffs of {place}, {a} and {b} channeled natural thunder into a jade lightning staff inside the cliff cave, bonding amid crashing echoes."
+    },
+    "scenario.cl_exp_10.narrow_escape": {
+      "headline": "Braving a Stray Lightning Bolt at {place}",
+      "text": "A stray bolt of cliff lightning struck the cave mouth at {place}. {a} yanked {b} into shelter from the fatal arc; {b} took a grazing shock and owed {a} a lasting debt."
+    },
+    "scenario.cl_exp_10.dispute": {
+      "headline": "Contest for the Fallen Thunder-Core at {place}",
+      "text": "When a gleaming thunder-core dropped onto the cave floor at {place}, {a} and {b} lunged simultaneously, shattering the storm focus and leaving as bitter rivals."
+    },
+    "scenario.cl_exp_11.triumph": {
+      "headline": "Aligning the Eclipse-Lit Shrine at {place}",
+      "text": "During solar totality at {place}, {a}, {b}, and {c} rotated the shadow-shrine's black sundial together, unlocking an ancient eclipse seal and cementing a three-way alliance."
+    },
+    "scenario.cl_exp_11.narrow_escape": {
+      "headline": "Shadow-Surge Backlash Inside the Eclipse Shrine at {place}",
+      "text": "A dark tide rebounded inside the eclipse shrine at {place}. {a} burned soul-wards to drag {b} and {c} clear, though {b} suffered a lingering soul wound and owed {a} deeply."
+    },
+    "scenario.cl_exp_11.dispute": {
+      "headline": "Doctrinal Schism Over the Eclipse Inscription at {place}",
+      "text": "Reading old records etched into the eclipse altar at {place}, {a} and {b} clashed fiercely over publishing or sealing the truth while {c} looked on in dismay."
+    },
+    "scenario.cl_exp_12.triumph": {
+      "headline": "Middle-Sect Ancestral Crypt Restored at {place}",
+      "text": "Inside a forgotten middle-sect ancestral crypt near {place}, {a} and {b} set aside sect divisions to restore a weathered alliance plaque and recover an ancestral ward bell."
+    },
+    "scenario.cl_exp_12.narrow_escape": {
+      "headline": "Ancestral Guardian Puppet Awakens at {place}",
+      "text": "An ancient stone guardian awoke inside the crypt at {place}. {a} drew its blows so {b} could escape the narrow corridor, winning renown across the middle sects and a solemn life-debt."
+    },
+    "scenario.cl_exp_12.dispute": {
+      "headline": "Dispute Over Pre-Compact Deeds in the Crypt at {place}",
+      "text": "Finding pre-Compact boundary deeds sealed in the crypt at {place}, {a} and {b} clashed over {sect_a} versus {sect_b} claims, leaving with lasting mistrust."
+    },
+    "scenario.cl_war_01.vanguard_break": {
+      "headline": "Vanguard Charge Together at {place}",
+      "text": "Beneath war-drums outside {place}, {a} of {sect_a} and {b} of {sect_b} led the vanguard charge side by side to shatter the enemy front, forging a warrior's bond."
+    },
+    "scenario.cl_war_01.bloody_push": {
+      "headline": "Shoulder to Shoulder Through Enemy Fire at {place}",
+      "text": "When an enemy counter-volley struck the vanguard at {place}, {a} absorbed the flank blow so {b} could plant the banner, earning battle scars and ironclad trust."
+    },
+    "scenario.cl_war_02.wall_held": {
+      "headline": "Holding the Broken Formation Wall at {place}",
+      "text": "When the defensive formation wall at {place} buckled under siege, {a} and {b} braced the breach for two watches until relief arrived, earning a battered war-shield and unshakable camaraderie."
+    },
+    "scenario.cl_war_03.deep_rescue": {
+      "headline": "Rescuing {b} Behind Enemy Lines at {place}",
+      "text": "Cut off behind enemy lines near {place}, {b} faced capture until {a} carved through three patrol rings alone to bring {b} back alive, forging a life-debt ripe for a sworn oath."
+    },
+    "scenario.cl_war_03.mutual_blood_pact": {
+      "headline": "Foxhole Pact Under Siege at {place}",
+      "text": "Cornered in a ravine behind enemy lines at {place}, {a} and {b} split their last healing pill and broke the encirclement at dawn, bound tight as sworn siblings."
+    },
+    "scenario.cl_war_04.bitter_duel": {
+      "headline": "Rival Duel Under Opposing Banners at {place}",
+      "text": "Meeting across opposing lines at {place} under the banners of {sect_a} and {sect_b}, {a} and {b} fought a hundred exchanges to a bloody draw, leaving scarred pride and fierce enmity."
+    },
+    "scenario.cl_war_05.secret_mercy": {
+      "headline": "Secret Battlefield Mercy at {place}",
+      "text": "In the smoky aftermath of an ambush near {place}, {a} cornered old friend {b} wounded beneath {sect_b}'s rival banner. Honoring past ties, {a} lowered steel and let {b} slip away into the mist."
+    },
+    "scenario.cl_war_06.banner_captured": {
+      "headline": "Capturing {sect_b}'s War Banner at {place}",
+      "text": "During a pitched melee at {place}, {a} breached the guard-ring to sever {b}'s standard pole and seize {sect_b}'s war banner, igniting cold fury in {b}."
+    },
+    "scenario.cl_war_07.border_patrol": {
+      "headline": "Patrolling the Southwestern Demonic Frontier at {place}",
+      "text": "Along the misty southwestern frontier near {place}, {a} and {b} swept clear a scouting band of rogue demonic cultivators probing the Spirit Veins, sharing patrol logs and building steady trust."
+    },
+    "scenario.cl_war_08.pass_defended": {
+      "headline": "Defending the Trade Pass From Rogue Raiders at {place}",
+      "text": "When rogue raiders ambushed a merchant convoy at the {place} pass, {a} and {b} held the narrow chokepoint together until the bandits routed, earning gratitude and salvaged armor."
+    },
+    "scenario.cl_war_09.wounded_escort": {
+      "headline": "Escorting Wounded Disciples After a Calamity at {place}",
+      "text": "After a regional calamity near {place}, {a} and {b} formed a protective escort to guide {c} and wounded juniors past prowling beasts to safety, forging cross-sect gratitude."
+    },
+    "scenario.cl_war_10.joint_garrison": {
+      "headline": "Joint Righteous & Middle-Sect Garrison at {place}",
+      "text": "Answering the call to garrison {place}, {a} of {sect_a} and {b} of {sect_b} shared watch rotations for a full season, warming diplomatic ties between great and middle sects."
+    },
+    "scenario.cl_cul_01.emergency_pills": {
+      "headline": "Co-Refining Emergency Pills During the Shortage at {place}",
+      "text": "When an acute pill shortage rattled markets around {place}, {a} and {b} fired the furnaces day and night to co-refine emergency stock, easing prices and forging warm respect."
+    },
+    "scenario.cl_cul_02.caravan_stabilized": {
+      "headline": "Stabilizing the Market Talisman Caravan at {place}",
+      "text": "As talisman prices spiked along disrupted routes into {place}, {a} reorganized caravan credit while {b} inscribed escort wards to bring supplies through safely, calming the regional market."
+    },
+    "scenario.cl_cul_03.harmonious_debate": {
+      "headline": "Three-Day Dao Debate Beneath the Pines at {place}",
+      "text": "At a quiet stone pavilion in {place}, {a} of {sect_a} and {b} of {sect_b} debated the Dao for three days straight. Their complementary insights broadened both paths and warmed ties between their sects."
+    },
+    "scenario.cl_cul_03.spirited_contention": {
+      "headline": "Spirited Philosophical Contention at {place}",
+      "text": "Sharp doctrinal differences clashed at {place} as neither {a} nor {b} yielded ground, yet both walked away with keen competitive respect for a worthy peer."
+    },
+    "scenario.cl_cul_04.dawn_sparring": {
+      "headline": "Dawn Sword-Sparring Above {place}",
+      "text": "While dawn mist clung to the ridge at {place}, {a} and {b} traded thirty-six blunted sword exchanges that rang like temple bells, sheathing their blades as friendly rivals and sharpened swordsmen."
+    },
+    "scenario.cl_cul_05.array_costudy": {
+      "headline": "Joint Formation-Array Co-Study at {place}",
+      "text": "Gathered around a jade sand-table at {place}, {a}, {b}, and {c} calibrated a new mountain-ward formation together, deepening collegial friendship and easing sect relations."
+    },
+    "scenario.cl_cul_06.beast_taming": {
+      "headline": "Spirit-Beast Taming Expedition Near {place}",
+      "text": "Guided by {a}'s patient mastery of wild spirits near {place}, {a} and {b} bonded a pair of untamed spirit beasts without harming their pack, turning shared patience into close friendship."
+    },
+    "scenario.cl_cul_07.guardian_duty": {
+      "headline": "Standing Guardian Duty for {b}'s Breakthrough at {place}",
+      "text": "As {b} entered a perilous cultivation breakthrough near {place}, {a} kept unbroken vigil for seven days and nights, turning away prowlers and distractions until {b} emerged unscathed."
+    },
+    "scenario.cl_cul_08.tea_alchemy": {
+      "headline": "Tea-and-Alchemy Tasting at {place}",
+      "text": "Inside a quiet teahouse at {place}, {a} brewed spirit-herb tea for {b} while comparing cauldron heat control, dissolving old distance between {sect_a} and {sect_b} over warm cups."
+    },
+    "scenario.cl_bnd_01.moonlit_oath": {
+      "headline": "Moonlit Incense Oath of Sworn Siblings at {place}",
+      "text": "After years of shared trials, {a} and {b} lit three sticks of incense beneath the moon at {place}, swearing a lifelong oath as sworn siblings through every storm of cultivation."
+    },
+    "scenario.cl_bnd_02.cross_sect_oath": {
+      "headline": "Cross-Sect Cup Oath of Sworn Siblings at {place}",
+      "text": "Setting aside the sect divide between {sect_a} and {sect_b}, {a} and {b} drained wine cups together at {place} to swear an oath as sworn siblings, warming relations across both sects."
+    },
+    "scenario.cl_bnd_03.debt_repaid": {
+      "headline": "Old Life-Debt Repaid at {place}",
+      "text": "Carrying an old life-debt to {place}, {b} stepped in to clear a grave peril for {a} and offered a treasured jade pendant. With the debt honored at last, lifelong friendship took its place."
+    },
+    "scenario.cl_bnd_04.rival_respect": {
+      "headline": "Rematch Forging Respect Between Rivals at {place}",
+      "text": "After an exhausting half-day rematch at {place}, {a} and {b} collapsed laughing onto the stone steps. Shared respect outgrew old rivalry as bitter competition softened into genuine friendship."
+    },
+    "scenario.cl_bnd_05.bitter_feud": {
+      "headline": "Rivalry Escalates Into a Bitter Feud at {place}",
+      "text": "A confrontation between {a} of {sect_a} and {b} of {sect_b} at {place} crossed every line of fair competition. A vicious final strike deepened old rivalry into a lasting feud."
+    },
+    "scenario.cl_bnd_06.senior_mentorship": {
+      "headline": "Senior Mentor Guides a Promising Junior at {place}",
+      "text": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, Core Formation senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond."
+    }
+  }
+}

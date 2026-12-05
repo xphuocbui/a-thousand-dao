@@ -615,6 +615,278 @@
           "Khách đấu giá từ các đại tông vừa xì xào một tin làm giá ngọc dao động mạnh: {rumour}. Muốn không bị hớ thì nghe cho kỹ, {you} ạ."
         ]
       }
+    },
+    "to_ngan_tuyet": {
+      "greet": {
+        "first_meeting": [
+          "Sương trên đỉnh Ngọc Hồ Sơn chưa kịp tan, mà bước chân {you} đã tới trước hiên tuyết. {self} là Tô Ngân Tuyết của Băng Tâm Các, xin hỏi {you} từ phương nào ghé qua {place}?"
+        ],
+        "accept": [
+          "Mạch băng dưới chân núi hôm nay yên ả hơn hẳn. {you} tới {place} đúng lúc {self} vừa thu bút vẽ xong một đoạn đồ hình.",
+          "Gió tuyết ngoài hiên chẳng lạnh bằng lòng người giấu kín; nếu {you} có chuyện cần bàn, cứ ngồi xuống bên lò sưởi ngọc này đi."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khí lạnh truyền âm dọc theo vỉa băng nhanh lắm: {rumour}. {you} giữ lấy mà phòng bị cho chặng đường tới.",
+          "Sư tỷ dưới núi vừa gửi tin lên các: {rumour}. Người đi đường xa như {you} hẳn nên biết trước một bước."
+        ]
+      }
+    },
+    "tieu_thien_chi": {
+      "greet": {
+        "first_meeting": [
+          "Thất tinh bàn xoay vừa chỉ hướng khách tới, quả nhiên gặp được {you} tại {place}. {self} là Tiêu Thiên Chỉ, đệ tử Thiên Xu Tông đang đi hiệu chỉnh mắt trận."
+        ],
+        "accept": [
+          "Khoan đã, {you} đừng bước qua vạch đá thứ ba—trận văn {self} vừa vẽ mới khô mực. Mời {you} đứng sang bên này nói chuyện.",
+          "Đúng lúc {self} đang thiếu một người đối chiếu phương vị ở {place}; gặp {you} ở đây thật khéo quá."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Trận đài Thiên Xu vừa ghi nhận một biến động đáng lưu tâm: {rumour}. {you} nhớ xem kỹ đường đi nước bước nhé.",
+          "Tin từ các đài truyền tin quanh Thiên Tuyền Nguyên vừa báo về: {rumour}. Nghe trước vẫn hơn là bước nhầm vào mắt trận, phải không {you}?"
+        ]
+      }
+    },
+    "luu_tung_nhai": {
+      "greet": {
+        "first_meeting": [
+          "Haha, gió rừng tùng hôm nay thổi mạnh mà vẫn đưa được {you} tới {place}! {self} là Lưu Tùng Nhai bên Tùng Đào Cung—có duyên gặp mặt thật sảng khoái!"
+        ],
+        "accept": [
+          "Nghe bước chân nhẹ mà chắc thế kia là biết {you} tới rồi. {self} vừa luyện xong một lượt tùng phong kiếm, ngồi xuống uống chén trà rừng nhé?",
+          "Gặp lại {you} giữa cõi Thâm Tùng Hải rộng lớn thế này, chẳng khác nào hai cơn gió hợp chiều!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Ngọn gió đầu nguồn vừa thổi qua rừng tùng một tin khá động trời: {rumour}. {you} đi đường nhớ để mắt đấy.",
+          "Mấy sư huynh đệ tuần sơn mới kể cho {self} nghe: {rumour}. Tin nóng hổi vậy, {self} chia ngay với {you}!"
+        ]
+      }
+    },
+    "chu_hoa_linh": {
+      "greet": {
+        "first_meeting": [
+          "Ánh đèn này chỉ thắp để đón người không sợ đêm tối. {self} là Chu Hòa Linh của Phượng Minh Cung—chào mừng {you} ghé qua {place}."
+        ],
+        "accept": [
+          "Ngọn lửa trong tay {self} bỗng reo nhẹ một tiếng, thì ra là {you} tới thăm {place}. Ngồi lại sưởi ấm chút đi.",
+          "Ngoài kia gió thu se lạnh lắm, nhưng bên cạnh {you} thế này, {self} thấy lòng mình ấm hơn hẳn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Tia lửa Phượng Minh vừa báo một tin từ phương xa dội lại: {rumour}. {you} đừng để đốm lửa nhỏ hóa thành đám cháy lớn nhé.",
+          "Đêm qua bên lò hương của cung có người truyền lời tới: {rumour}. {self} nhắc để {you} liệu đường tính trước."
+        ]
+      }
+    },
+    "mai_nhu_suong": {
+      "greet": {
+        "first_meeting": [
+          "Tuyết rơi kín lối mà kiếm ý của {you} vẫn ngay ngắn lắm. {self} là Mai Như Sương của Ngạo Tuyết Phái—nếu {you} muốn thử kiếm hay hỏi đường ở {place}, cứ nói thẳng."
+        ],
+        "accept": [
+          "{you} tới đúng giờ hẹn lắm. Cây mai trước sân {place} vừa nở thêm ba nụ, ngắm xong có muốn đấu vài chiêu với {self} không?",
+          "Người giữ lời như {you} chẳng nhiều đâu. Nói đi, hôm nay {you} cần {self} giúp việc gì?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Kẻ ngoài Cửu Khúc Xuyên đồn qua lại nhiều lắm, nhưng điều này có phần thật: {rumour}. {you} tự mình cân nhắc lấy.",
+          "Trên đường tuần sơn sáng nay {self} nghe được một tin: {rumour}. Kể thẳng cho {you} khỏi mất công dò hỏi."
+        ]
+      }
+    },
+    "diep_hoang_ha": {
+      "greet": {
+        "first_meeting": [
+          "Ráng chiều trên bến {place} đẹp thế này mà uống rượu một mình thì phí quá! {self} là Diệp Hoàng Hà của Lạc Hà Tông—{you} làm một chén làm quen chứ?"
+        ],
+        "accept": [
+          "Ô kìa {you}! Lại đây xem mặt nước nhuộm ráng vàng đi, {self} vừa nghĩ ra một biến chiêu mới định khoe với {you} đây.",
+          "Hễ gặp {you} là lòng {self} nhẹ bẫng như nhạn chiều vậy. Hôm nay bên sông có chuyện gì vui kể nghe xem!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Bến thuyền Ngư Ca Xuyên lúc nào cũng lắm chuyện hay ho: {rumour}. Nghe xong {you} có muốn đi xem náo nhiệt với {self} không?",
+          "Mấy tay lãng khách vừa chèo đò qua đây kháo nhau rằng: {rumour}. Tin này hợp để {you} cân nhắc cho chuyến đi tới đấy."
+        ]
+      }
+    },
+    "moc_tinh_hoai": {
+      "greet": {
+        "first_meeting": [
+          "Mùi thuốc đắng hơi nồng một chút, mong {you} đừng ngại. {self} là Mộc Tĩnh Hoài của Thúy Vi Tông—tại {place} này có điều gì {self} giúp được cho {you} không?"
+        ],
+        "accept": [
+          "{you} sắc mặt hôm nay trông bình hòa hơn trước rồi đấy. Vào hiên {place} nghỉ chân uống ngụm trà thảo mộc với {self} nhé.",
+          "Linh thảo mới hái còn đẫm sương sáng; {you} tới vừa khéo lúc {self} sắp mở lò luyện một mẻ đan dưỡng khí."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Người tới xin thuốc kể với {self} không ít chuyện dọc đường: {rumour}. {you} đi lại nhớ giữ gìn khí huyết.",
+          "Trong phường thảo dược mới truyền tai nhau một việc: {rumour}. {self} chỉ mong không ai lại vướng thêm thương tích vô ích."
+        ]
+      }
+    },
+    "khang_kim_uyen": {
+      "greet": {
+        "first_meeting": [
+          "Ánh mắt {you} nhìn món đồ kia chẳng giống khách qua đường chút nào. {self} là Khang Kim Uyên của Thiên Bảo Trai—muốn định giá bảo vật hay hỏi tin ở {place}, cứ tìm đúng người."
+        ],
+        "accept": [
+          "Vừa hay {self} mới khép sổ sách phiên chiều ở {place}. Với {you}, trà ngon và lời thật của {self} luôn có sẵn.",
+          "Quý nhân không hẹn mà gặp là điềm lành buôn bán; hôm nay {you} mang theo cơ duyên hay câu chuyện gì thế?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Mạng lưới thương hội của Thiên Bảo Trai hiếm khi nghe nhầm: {rumour}. Tin này đáng giá hơn vài chục linh thạch đấy, {you} giữ kỹ nhé.",
+          "Từ bến Thu Thủy Loan mới có thuyền buôn mang tin về: {rumour}. Biết trước giá thị trường lúc nào cũng nắm đằng chuôi, phải không {you}?"
+        ]
+      }
+    },
+    "le_tu_vu": {
+      "greet": {
+        "first_meeting": [
+          "Mưa ngoài hiên {place} đang nặng hạt, bước chân {you} lại chẳng hề rối nhịp. {self} là Lệ Tử Vũ của Thính Vũ Lâu—{you} tới tìm người hay tránh mưa?"
+        ],
+        "accept": [
+          "Chuông đồng bên hông {self} không rung, nghĩa là người tới là bạn cũ. {you} vào mái hiên nói chuyện cho khuất gió.",
+          "Giữa màn mưa Kinh Trập Sơn, gặp được một người ngay thẳng như {you} thật khiến lòng nhẹ hơn đôi phần."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Tiếng mưa đêm qua mang theo một tin chẳng mấy yên ả: {rumour}. {you} hành sự nhớ chừa đường lui.",
+          "Tai mắt Thính Vũ Lâu vừa ghi lại từ các cửa ải: {rumour}. Với {you}, {self} không giấu giếm nửa lời."
+        ]
+      }
+    },
+    "hang_tinh_sa": {
+      "greet": {
+        "first_meeting": [
+          "Cát Cô Yên Mạc ban đêm dễ lạc hướng lắm, may mà {you} nhìn ra ánh sao chỉ đường. {self} là Hạng Tinh Sa của Dạ Quang Môn—chào mừng tới {place}."
+        ],
+        "accept": [
+          "Chén ngọc trên lưng {self} vừa ánh lên sắc sao sáng, hóa ra là {you} ghé qua {place}. Lên đồi cát hóng gió đêm một lát chứ?",
+          "Người giữ trọn chữ tín giữa sa mạc như {you}, Dạ Quang Môn lúc nào cũng coi như thượng khách."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đêm qua sao phương bắc đổi sắc, đoàn lạc đà từ ải ngoài vừa báo tin: {rumour}. {you} liệu chừng đường gió cát nhé.",
+          "Kỵ sĩ tuần sa của môn phái mới đem về một mẩu tin: {rumour}. {self} báo cho {you} để giữ vững lộ trình."
+        ]
+      }
+    },
+    "thuy_van_trieu": {
+      "greet": {
+        "first_meeting": [
+          "Đừng sợ sương mù ngoài eo biển, đèn vỏ sò của {self} dẫn được lối về bến. {self} là Thủy Vãn Triều của Bình Thủy Môn—{you} mới tới {place} phải không?"
+        ],
+        "accept": [
+          "Thủy triều hôm nay lên êm lắm! {you} tới {place} đúng lúc {self} vừa neo thuyền xong—lên boong hóng gió biển với {self} không?",
+          "Gặp lại {you} giữa sóng nước Cô Vụ Đảo, lòng {self} vui như nhìn thấy hải đăng sau cơn bão vậy."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Các thuyền buôn cập bến sáng nay rỉ tai nhau suốt: {rumour}. Nếu {you} sắp ra khơi thì nhớ để ý luồng nước mới.",
+          "Ngọn thủy triều vừa đưa một tin từ bờ bên kia sang: {rumour}. {self} kể ngay kẻo {you} đi lạc hướng."
+        ]
+      }
+    },
+    "van_to_khanh": {
+      "greet": {
+        "first_meeting": [
+          "Sợi tơ mây trên khung cửi bỗng rung nhẹ một nhịp, thì ra có khách quý tới {place}. {self} là Vân Tố Khanh của Chức Hà Các—xin hỏi quý danh của {you}?"
+        ],
+        "accept": [
+          "Mỗi đường thoi đều có duyên nối của nó; gặp lại {you} ở {place} thế này, ắt là sợi chỉ đỏ chưa từng lơi.",
+          "{you} ngồi yên một chút nhé, {self} vừa nhuộm xong tấm lụa ráng chiều, muốn hỏi xem {you} thấy sắc này thế nào."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khách đặt lụa từ các phủ vừa ghé Chức Hà Các kể lại: {rumour}. {you} nghe xong cũng nên thận trọng một hai phần.",
+          "Trong bức gấm mới thêu của các tỷ muội có nhắc tới một chuyện bên ngoài: {rumour}. {self} tin {you} sẽ hiểu thấu ngọn ngành."
+        ]
+      }
+    },
+    "bach_hac_linh": {
+      "greet": {
+        "first_meeting": [
+          "Đàn hạc bên đầm hôm nay không hề giật mình trước bước chân {you}. {self} là Bạch Hạc Linh của Cửu Cao Phái—hân hạnh đón {you} tại {place}."
+        ],
+        "accept": [
+          "Tiếng sáo ngọc vừa dứt thì {you} bước tới {place}, quả là duyên gặp gỡ thanh nhã hiếm có.",
+          "Gió mây Dao Quang Lĩnh tuy rộng nhưng chẳng rộng bằng lòng tri âm; hôm nay {you} muốn cùng {self} ngắm hạc hay luận đạo?"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Cánh hạc bay từ phía đông về mang theo một tin tức đáng chú ý: {rumour}. {you} ghi lòng để tiện bề thu xếp.",
+          "Sư huynh muội trên các đỉnh cao vừa truyền âm xuống đầm: {rumour}. {self} báo nhỏ để {you} đừng bỡ ngỡ."
+        ]
+      }
+    },
+    "ta_tuyet_ngan": {
+      "greet": {
+        "first_meeting": [
+          "Dây cầm thứ tư bỗng ngân khẽ giữa tuyết lạnh—chẳng mấy ai bước tới {place} mà giữ được sự tĩnh lặng như {you}. {self} là Tạ Tuyết Ngạn."
+        ],
+        "accept": [
+          "Tuyết phủ đầy bờ sông, nhưng chỗ ngồi đối diện cây đàn này {self} vẫn quét sạch đợi {you}.",
+          "Nếu {you} không chê tiếng đàn cô quạnh, cứ ngồi nghe {self} dạo hết một khúc rồi hãy nói chuyện thế sự."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Người qua bến Tống Khách Thị hay nhắc đến chuyện này khi tránh tuyết: {rumour}. {you} nghe qua cho biết lòng người ấm lạnh.",
+          "Giữa tiếng gió tuyết rít qua dây tơ, {self} tình cờ nghe lỏm được: {rumour}. Đúng sai thế nào, tùy {you} tự định đoạt."
+        ]
+      }
+    },
+    "ly_tinh_uyen": {
+      "greet": {
+        "first_meeting": [
+          "Kim la bàn của {self} vừa lệch nửa phân khi {you} bước vào {place}—xem ra khí vận trên người {you} chẳng tầm thường đâu. {self} là Lý Tinh Uyên."
+        ],
+        "accept": [
+          "{you} đứng đúng huyệt mạch an toàn nhất trong sân đấy, mắt nhìn địa thế khá lắm. Có chuyện gì cần tra xét địa mạch cứ nói.",
+          "Sau biến động 1280, hiếm có ai khiến {self} yên tâm quay lưng lại như {you}. Ngồi xuống xem bản đồ mới này đi."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Long mạch rung chuyển không bao giờ nói dối: {rumour}. {you} nhớ đừng bước vào vùng sụt lún lúc chưa rõ thực hư.",
+          "Mấy kẻ săn khoáng vật ở Tinh Hán Thành đang rỉ tai nhau: {rumour}. Tin này không phải bịa đặt đâu, {you} cẩn thận."
+        ]
+      }
+    },
+    "nguyet_thanh_tra": {
+      "greet": {
+        "first_meeting": [
+          "Nước trà sương trăng vừa sôi tới độ ngọt hậu thì khách tới hiên {place}. {self} là Nguyệt Thanh Trà—mời {you} uống một chén cho nhẹ bước đường xa."
+        ],
+        "accept": [
+          "Ngoài rừng Lãnh Nguyệt Lâm sương xuống dày rồi, vào quán nhỏ của {self} nhấp chén trà ấm cho tỉnh tâm nhé {you}.",
+          "Hương trà hôm nay thơm hơn mọi ngày, hẳn vì biết trước {you} sắp ghé thăm {place}."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khách lữ hành ngồi bên bếp than sáng nay vừa kể: {rumour}. Nhấp ngụm trà rồi nghe chuyện đời mới thấy lòng bình thản, phải không {you}?",
+          "Người hái lá trà từ rừng sâu mang về một mẩu tin mới: {rumour}. {self} kể lại cho {you} tiện bề cân nhắc."
+        ]
+      }
     }
   },
   "lines": {
@@ -2257,6 +2529,547 @@
       "region_ids": [],
       "tones": [],
       "text": "{vocative_lead}đại triều linh khí trăm năm 1345 vừa dứt, linh mạch khắp cõi đều dồi dào hẳn lên—khối trung môn nhân dịp này cũng có thêm mấy vị cao nhân chống lưng rồi."
+    },
+    {
+      "id": "wfl_37_arr_to_ngan_tuyet",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_to_ngan_tuyet"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau Hàn Triều 1213, cô nương Tô Ngân Tuyết của Băng Tâm Các thường xuống núi đo mạch băng, đi tới đâu sương hoa đọng trắng tới đó mà lại chẳng hề làm hại dân lành."
+    },
+    {
+      "id": "wfl_38_arr_tieu_thien_chi",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_tieu_thien_chi"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "cung_tinh"
+      ],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Tiêu Thiên Chỉ bên Thiên Xu Tông trẻ tuổi mà vẽ trận pháp chuẩn từng ly; nghe đâu mấy mắt trận biên ải nhờ bàn xoay thất tinh của cô mà êm hẳn."
+    },
+    {
+      "id": "wfl_39_arr_luu_tung_nhai",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_luu_tung_nhai"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "van_hac",
+        "tuan_tung"
+      ],
+      "region_ids": [
+        4
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Lưu Tùng Nhai của Tùng Đào Cung đúng là ngọn gió sảng khoái—tuần sơn gặp tán tu gặp nạn đều sẵn tay ra cứu không đòi một đồng công."
+    },
+    {
+      "id": "wfl_40_arr_chu_hoa_linh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_chu_hoa_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "chuc_ha",
+        "phan_vu"
+      ],
+      "region_ids": [
+        17,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ hồi Chu Hòa Linh mang ngọn lửa ôn hòa từ di tích Phượng Tẫn về, ai ở Đan Huyệt Châu cũng khen phượng hỏa trong tay cô biết sưởi ấm chứ chẳng đốt bừa."
+    },
+    {
+      "id": "wfl_41_arr_mai_nhu_suong",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_mai_nhu_suong"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "ngao_tuyet",
+        "lang_dao",
+        "thai_chi"
+      ],
+      "region_ids": [
+        5
+      ],
+      "tones": [],
+      "text": "{vocative_lead}Mai Như Sương của Ngạo Tuyết Phái tuy ít lời nhưng giữ chữ tín tuyệt đối; ba chiêu Hàn Mai Kiếm của cô giờ ở Cửu Khúc Xuyên ai cũng phải kiêng nể."
+    },
+    {
+      "id": "wfl_42_arr_diep_hoang_ha",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_diep_hoang_ha"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}chiều nào ra bến Ngư Ca Xuyên cũng dễ gặp Diệp Hoàng Hà của Lạc Hà Tông ngồi nâng chén ngắm ráng; tính phóng khoáng vậy mà đường kiếm lại bén như chớp."
+    },
+    {
+      "id": "wfl_43_arr_moc_tinh_hoai",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_moc_tinh_hoai"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thuy_vi",
+        "van_khoi",
+        "ho_lam"
+      ],
+      "region_ids": [
+        3
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nhờ đan sư Mộc Tĩnh Hoài của Thúy Vi Tông xuống núi từ mùa Linh Mạch 1236, tán tu quanh Thanh Loan Lĩnh bớt hẳn cảnh kiệt quệ vì thiếu thuốc giải độc."
+    },
+    {
+      "id": "wfl_44_arr_khang_kim_uyen",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_khang_kim_uyen"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_bao",
+        "minh_loan",
+        "nam_pho"
+      ],
+      "region_ids": [
+        12,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}đừng hòng mang đồ giả qua mặt Khang Kim Uyên ở Thiên Bảo Trai—một ánh kính ngọc của cô đủ khiến con buôn gian toát mồ hôi hột."
+    },
+    {
+      "id": "wfl_45_arr_le_tu_vu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_le_tu_vu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "xuyen_lam",
+        "coc_vu"
+      ],
+      "region_ids": [
+        18,
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nghe nói Lệ Tử Vũ của Thính Vũ Lâu cứ đêm mưa bão là đứng đầu mái hiên nghe sấm; ai làm việc ngay thẳng thì cô giúp, còn kẻ gian tà đừng mong lọt tai."
+    },
+    {
+      "id": "wfl_46_arr_hang_tinh_sa",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_hang_tinh_sa"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "da_quang",
+        "tran_sa"
+      ],
+      "region_ids": [
+        8
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ ngày Hạng Tinh Sa của Dạ Quang Môn ngưng tụ Kết Đan dưới trời sao Cô Yên Mạc, các đoàn lạc đà qua vùng cát đêm vững dạ hơn trước nhiều."
+    },
+    {
+      "id": "wfl_47_arr_thuy_van_trieu",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_thuy_van_trieu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "binh_thuy",
+        "nhan_van"
+      ],
+      "region_ids": [
+        10
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trời sương mù cỡ nào trên eo biển Cô Vụ Đảo, chỉ cần thấy ánh đèn vỏ sò của Thủy Vãn Triều bên Bình Thủy Môn là thuyền nào cũng tìm được bến."
+    },
+    {
+      "id": "wfl_48_arr_van_to_khanh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_van_to_khanh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "chuc_ha",
+        "phuong_minh",
+        "phan_vu"
+      ],
+      "region_ids": [
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}lụa mây ráng chiều qua tay Vân Tố Khanh của Chức Hà Các nghe đồn nhẹ như khói mà chắn nổi cả phong nhận sắc bén."
+    },
+    {
+      "id": "wfl_49_arr_bach_hac_linh",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_bach_hac_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}tiếng sáo gọi hạc của Bạch Hạc Linh trên Dao Quang Lĩnh trong vắt lắm; nhiều người bảo nghe một hồi là tự dưng tan hết phiền muộn."
+    },
+    {
+      "id": "wfl_50_arr_ta_tuyet_ngan",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ta_tuyet_ngan"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}mùa đông gần đây bên bến Tống Khách Thị thường có nữ cầm tu áo xám bạc Tạ Tuyết Ngạn gảy khúc Hàn Cầm; tiếng đàn làm cả sóng sông tuyết cũng dịu lại."
+    },
+    {
+      "id": "wfl_51_arr_ly_tinh_uyen",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ly_tinh_uyen"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        14,
+        15
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ sau biến động địa mạch 1280, đâu đâu cũng thấy bóng địa sư Lý Tinh Uyên cầm la bàn đồng đi đo lại các mạch khí nứt mở quanh Tinh Hán Thành."
+    },
+    {
+      "id": "wfl_52_arr_nguyet_thanh_tra",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_nguyet_thanh_tra"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        2,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}quán trà nhỏ của Nguyệt Thanh Trà gần Lãnh Nguyệt Lâm tuy đơn sơ nhưng chén trà sương trăng giúp người tu hành an thần lạ kỳ."
+    },
+    {
+      "id": "wfl_53_courtship_ice_phoenix",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_to_ngan_tuyet",
+        "cl_arrived_chu_hoa_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}giang hồ dạo này hay khéo ghép đôi nhắc tên Băng Sương nữ tử Tô Ngân Tuyết cùng Phượng Hỏa tiên tử Chu Hòa Linh—một lạnh một ấm đều khiến bao thanh niên tuấn kiệt ngắm nhìn."
+    },
+    {
+      "id": "wfl_54_courtship_tan_tu_1_2",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_tan_tu_1_held",
+        "cl_arrived_tieu_thien_chi"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "lac_ha"
+      ],
+      "region_ids": [],
+      "tones": [],
+      "text": "{vocative_lead}từ sau Đại Hội Tân Tú, các bậc trưởng bối Thiên Xu và Lạc Hà hay gán ghép chuyện tri âm giữa lớp trẻ—cô nương Tiêu Thiên Chỉ tuy kín tiếng mà vẫn lắm người gửi thiệp mời luận trận."
+    },
+    {
+      "id": "wfl_55_courtship_plum_and_sunset",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_mai_nhu_suong",
+        "cl_arrived_diep_hoang_ha"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        5,
+        13
+      ],
+      "tones": [],
+      "text": "{vocative_lead}người bảo Mai Như Sương lạnh như tuyết, Diệp Hoàng Hà rực như ráng chiều; thế mà cả hai nữ kiếm tu trẻ ấy đều chỉ mở lòng với ai thắng nổi lòng thành chứ chẳng màng danh tiếng suông."
+    },
+    {
+      "id": "wfl_56_courtship_market_and_sea",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_khang_kim_uyen",
+        "cl_arrived_thuy_van_trieu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        10,
+        12
+      ],
+      "tones": [],
+      "text": "{vocative_lead}từ bến Thu Thủy Loan ra tới Cô Vụ Đảo, thương khách trẻ đua nhau tìm cớ ghé qua Thiên Bảo Trai ngắm Khang Kim Uyên hoặc mượn thuyền hỏi đường Thủy Vãn Triều."
+    },
+    {
+      "id": "wfl_57_courtship_storm_and_stars",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_solar_eclipse_1242",
+        "cl_arrived_le_tu_vu"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        19
+      ],
+      "tones": [],
+      "text": "{vocative_lead}sau kỳ Nhật Thực 1242, không ít hào kiệt lặn lội lên Kinh Trập Sơn đội mưa chỉ mong nghe một tiếng chuông đồng hay được Lệ Tử Vũ ngoái lại nhìn một lần."
+    },
+    {
+      "id": "wfl_58_courtship_loom_and_crane",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "arc_1268_nguyen_anh_pivot",
+        "cl_arrived_bach_hac_linh"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        6,
+        20
+      ],
+      "tones": [],
+      "text": "{vocative_lead}người ta truyền nhau rằng dải lụa đỏ của Vân Tố Khanh ở Chức Hà Các và khúc sáo gọi hạc của Bạch Hạc Linh đều chỉ dành cho bậc tri kỷ đồng hành trăm năm."
+    },
+    {
+      "id": "wfl_59_courtship_zither_snow",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_ta_tuyet_ngan"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        7,
+        8,
+        9
+      ],
+      "tones": [],
+      "text": "{vocative_lead}nhiều cao thủ Kết Đan phương bắc lặn lội tới Tống Khách Thị mang theo cầm phổ cổ tặng Tạ Tuyết Ngạn, nhưng nghe đâu nàng chỉ giữ lại người biết lặng yên nghe trọn khúc đàn."
+    },
+    {
+      "id": "wfl_60_courtship_moon_tea_1300",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "cl_arrived_nguyet_thanh_tra"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [],
+      "region_ids": [
+        1,
+        18
+      ],
+      "tones": [],
+      "text": "{vocative_lead}trước thềm năm 1300 sóng gió, quán trà nhỏ của Nguyệt Thanh Trà bỗng thành chốn hẹn ước của nhiều đôi đạo lữ trẻ—ai cũng bảo một chén trà sương trăng uống chung đủ giữ lòng không đổi."
     }
   ],
   "bond_lines": [
