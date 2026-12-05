@@ -23,8 +23,10 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from coast_lock import push_pull  # noqa: E402
+from terrain_io import read_bin  # noqa: E402
 from water_lock import field  # noqa: E402
 
 PROMPT = """This image is a rough computer render of a tile of a grand-strategy game's terrain map, seen straight down. Repaint it as a finished, high-end painted terrain: a painterly, almost diorama-like relief of real landscape, as if a hand-painted scale model of the land were photographed STRAIGHT DOWN (orthographic, no perspective, no horizon), with rich detail at a small scale and warm golden-hour light from the TOP LEFT, soft long shadows to the bottom right.
@@ -130,7 +132,7 @@ def _fill(paint_, guide, ok):
 
 
 def load_bin(repo, name, dtype):
-    return np.fromfile(os.path.join(repo, "assets/map/terrain", name), dtype=dtype).reshape(GRID_FINE[1], GRID_FINE[0])
+    return read_bin(os.path.join(repo, "assets/map/terrain", name), dtype, (GRID_FINE[1], GRID_FINE[0]))
 
 
 def check(repo, d, px):

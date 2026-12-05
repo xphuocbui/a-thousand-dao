@@ -19,6 +19,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+from terrain_io import read_bin  # noqa: E402
 from water_lock import field  # noqa: E402
 
 BIOME_MAX = 0.08
@@ -84,8 +85,8 @@ def main(repo):
     base = os.path.join(repo, "design/map/continent-11/art/near/hybrid")
     d, k = os.path.join(base, "p2"), os.path.join(base, "p2_before_repaint")
     plan = {c["id"]: c for c in json.load(open(os.path.join(d, "plan.json")))["crops"]}
-    coast = np.fromfile(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32).reshape(1440, 2160)
-    river = np.fromfile(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320)
+    coast = read_bin(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32, (1440, 2160))
+    river = read_bin(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320))
     rows, n_orig_ok, n_live_ok = [], 0, 0
     for f in sorted(os.listdir(k)):
         if not f.startswith("paint_"):

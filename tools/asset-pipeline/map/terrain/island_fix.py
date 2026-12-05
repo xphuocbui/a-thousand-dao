@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import paper_hybrid as PH  # noqa: E402
 import hybrid_full as HF  # noqa: E402
+from terrain_io import read_bin  # noqa: E402
 
 PX = 48
 CROP = (32, 18)            # tiles
@@ -327,8 +328,8 @@ def _land_guide(repo, lab, n, px0, py0, pw, ph):
     land edge to edge without smears."""
     import paper_from_near as PF
     if not _BIOME:
-        _BIOME["b"] = np.fromfile(os.path.join(repo, "assets/map/terrain/biome.bin"), np.uint8).reshape(1440, 2160)
-        rel = np.fromfile(os.path.join(repo, "assets/map/terrain/relief.bin"), np.uint8).reshape(2880, 4320, 2)
+        _BIOME["b"] = read_bin(os.path.join(repo, "assets/map/terrain/biome.bin"), np.uint8, (1440, 2160))
+        rel = read_bin(os.path.join(repo, "assets/map/terrain/relief.bin"), np.uint8, (2880, 4320, 2))
         _BIOME["shade"] = rel[::2, ::2, 0].astype(np.float32) / 127.5
     b, shade = _BIOME["b"], _BIOME["shade"]
     FH, FW = b.shape

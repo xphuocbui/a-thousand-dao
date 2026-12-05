@@ -18,12 +18,14 @@ from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools/asset-pipeline/map/terrain"))
+from terrain_io import read_bin  # noqa: E402
 RIDGE_D = 3
 CREST_MIN = 800.0   # metres: a crest lower than this is a hill line, not a ridge
 
 
 def river_tiles():
-    r = np.fromfile(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320)
+    r = read_bin(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320))
     return r.reshape(360, 8, 540, 8).max(axis=(1, 3)) > 90
 
 

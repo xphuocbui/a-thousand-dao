@@ -33,6 +33,8 @@ sys.path.insert(0, HERE)
 import provinces as P  # noqa: E402
 
 ROOT = P.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools/asset-pipeline/map/terrain"))
+from terrain_io import read_bin  # noqa: E402
 OUT = os.path.join(ROOT, "design/world/provinces-v2")
 ROCK = {"high_mountain", "highland", "badlands", "karst", "volcano"}
 LIVABLE = {"temperate_forest", "bamboo_forest", "jungle", "grassland", "steppe", "highland"}
@@ -82,7 +84,7 @@ def main():
     v2 = os.path.join(ROOT, "design/map/continent-11/provinces-v2")
     provs = json.load(open(os.path.join(v2, "provinces.json"), encoding="utf-8"))["provinces"]
     pid = np.asarray(Image.open(os.path.join(v2, "province_ids.png"))).astype(np.int32)
-    river = np.fromfile(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320).reshape(360, 8, 540, 8).max(axis=(1, 3)) > 90
+    river = read_bin(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320)).reshape(360, 8, 540, 8).max(axis=(1, 3)) > 90
     water = pid == 0
     lake = main_b == P.LAKE_ID
     sea = main_b == P.SEA_ID

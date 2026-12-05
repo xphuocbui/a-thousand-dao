@@ -162,3 +162,40 @@ func test_valid_terrain_load_knobs_uniforms_and_reload_failure_reset() -> void:
 	await get_tree().process_frame
 	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	assert_eq(orphans_after - orphans_before, 0, "TerrainView valid load & reload reset leaves 0 orphan nodes")
+
+
+func test_gzip_and_raw_bin_loading_are_bit_identical() -> void:
+	var tmp_dir: String = _make_tmp_dir("gzip_parity")
+	var cases: Array[Array] = [
+		["r8", 8, 6, Image.FORMAT_R8, 1],
+		["rg8", 8, 6, Image.FORMAT_RG8, 2],
+		["rf", 8, 6, Image.FORMAT_RF, 4],
+	]
+	for spec in cases:
+		var tag: String = str(spec[0])
+		var w: int = int(spec[1])
+		var h: int = int(spec[2])
+		var fmt: int = int(spec[3])
+		var bpp: int = int(spec[4])
+		var raw := PackedByteArray()
+		raw.resize(w * h * bpp)
+		for i in raw.size():
+			raw[i] = (i * 37 + 13) & 0xFF
+		var gz: PackedByteArray = raw.compress(FileAccess.COMPRESSION_GZIP)
+		assert_true(gz.size() >= 2 and gz[0] == 0x1f and gz[1] == 0x8b, "%s gzip starts with RFC 1952 magic" % tag)
+		var raw_path: String = tmp_dir + "/%s_raw.bin" % tag
+		var gz_path: String = tmp_dir + "/%s_gz.bin" % tag
+		_write_bytes(raw_path, raw)
+		_write_bytes(gz_path, gz)
+		var tex_raw: ImageTexture = TerrainView._raw(raw_path, w, h, fmt)
+		var tex_gz: ImageTexture = TerrainView._raw(gz_path, w, h, fmt)
+		assert_true(tex_raw != null, "%s raw raster loads" % tag)
+		assert_true(tex_gz != null, "%s gzip raster loads" % tag)
+		assert_eq(tex_gz.get_image().get_data(), tex_raw.get_image().get_data(), "%s gzip and raw rasters are bit-identical" % tag)
+
+	if FileAccess.file_exists("res://assets/map/terrain/meta.json"):
+		var tv: TerrainView = auto_free(_TerrainView.new())
+		assert_true(tv.load_data("res://assets/map/terrain", {}), "shipped gzipped terrain loads without painted_land knob")
+		assert_false(tv.is_painted(), "is_painted() returns false when painted_land uniform is unset/false")
+		assert_true(tv.load_data("res://assets/map/terrain", {"painted_land": true}), "shipped gzipped terrain loads with painted_land=true")
+		assert_true(tv.is_painted(), "is_painted() returns true when painted_land uniform is true")

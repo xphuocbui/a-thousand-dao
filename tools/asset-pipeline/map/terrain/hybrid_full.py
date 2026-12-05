@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import hybrid as HY  # noqa: E402
 from paint_tiles import match_colour  # noqa: E402
+from terrain_io import read_bin  # noqa: E402
 from water_lock import field  # noqa: E402
 
 PX = 24
@@ -63,7 +64,7 @@ def plan(repo):
 
 def river_score(repo, x0, y0, paint_):
     """Share of the traced river line (river.bin, 2x fine) inside the piece that the painting shows as water."""
-    r = np.fromfile(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8).reshape(GRID[1] * 8, GRID[0] * 8)
+    r = read_bin(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8, (GRID[1] * 8, GRID[0] * 8))
     h, w = paint_.shape[:2]
     ys = np.clip(((y0 + (np.arange(h) + 0.5) / PX) * 8).astype(int), 0, GRID[1] * 8 - 1)
     xs = np.clip(((x0 + (np.arange(w) + 0.5) / PX) * 8).astype(int), 0, GRID[0] * 8 - 1)

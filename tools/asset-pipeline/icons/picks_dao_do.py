@@ -14,6 +14,8 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 AI = os.path.join(HERE, "ai", "openai")
+DEST = os.path.join(ROOT, "assets", "icons", "dao_do")
+SRC_DIR = os.path.join(DEST, "_src")
 ORDER = ("b3r", "b3", "l2", "lo", "dd")   # B3 targeted redo/repaint at low, then stat style 2, then palette v2 at low, then first set
 _picks = None
 _log = None
@@ -22,9 +24,14 @@ _log = None
 def explicit():
     global _picks
     if _picks is None:
-        p = os.path.join(ROOT, "assets", "icons", "dao_do", "PICKS.json")
+        p = os.path.join(DEST, "PICKS.json")
         _picks = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     return _picks
+
+
+def icon_src_path(name):
+    """Absolute path of an installed loose WebP icon under assets/icons/dao_do/_src/."""
+    return os.path.join(SRC_DIR, name)
 
 
 def log():

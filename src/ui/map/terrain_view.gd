@@ -88,7 +88,7 @@ func _draw() -> void:
 
 ## Whether the land is the painted layer (true) or the shader's biome textures (false).
 func is_painted() -> bool:
-	return _ready_ok and bool((material as ShaderMaterial).get_shader_parameter("painted_land"))
+	return _ready_ok and material is ShaderMaterial and (material as ShaderMaterial).get_shader_parameter("painted_land") == true
 
 
 ## The alive layer's clock (AliveLayer): [param seconds] since the map opened, held still under reduced motion.
@@ -195,6 +195,8 @@ static func _raw(path: String, w: int, h: int, fmt: int) -> ImageTexture:
 		push_warning("TerrainView._raw: unsupported format %d for '%s'" % [fmt, path])
 		return null
 	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	if bytes.size() >= 2 and bytes[0] == 0x1f and bytes[1] == 0x8b:
+		bytes = bytes.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	var expected_bytes: int = w * h * bpp
 	if bytes.is_empty() or bytes.size() != expected_bytes:
 		push_warning("TerrainView._raw: byte size mismatch for '%s' (got %d, expected %d)" % [path, bytes.size(), expected_bytes])

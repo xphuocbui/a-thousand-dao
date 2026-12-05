@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import island_fix as IF  # noqa: E402
 import coast_land as CL  # noqa: E402
 import hybrid_full as HF  # noqa: E402
+from terrain_io import read_bin  # noqa: E402
 
 TILES = "assets/map/paper_hi"
 PX = 48
@@ -37,7 +38,7 @@ def root(repo):
 def _fine(repo):
     fw = np.asarray(Image.open(os.path.join(repo, "design/map/continent-11/base/fine_water.png")))
     land = (fw & 3) == 0
-    river = np.fromfile(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320)
+    river = read_bin(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320))
     river = river.reshape(1440, 2, 2160, 2).max(axis=(1, 3)) > 60
     return land, river
 

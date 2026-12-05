@@ -20,6 +20,11 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from terrain_io import read_biome_slice, write_bin  # noqa: E402
+
 Image.MAX_IMAGE_PIXELS = None
 SIDE = 1024
 IMPORT = """[remap]
@@ -175,7 +180,7 @@ def temperature(base, out):
     """The world's mean temperature per game tile (continent_gen.py; C = value / 2 - 50, lapse rate included) for the
     alive layer's seasonal snow (canvas_map_terrain.gdshader, user 2026-11-23: "seasonal snow")."""
     t = np.asarray(Image.open(os.path.join(base, "temperature.png"))).astype(np.uint8)
-    t.tofile(os.path.join(out, "temp.bin"))
+    write_bin(os.path.join(out, "temp.bin"), t)
 
 
 def main(repo):
@@ -207,28 +212,32 @@ def main(repo):
     shade = 0.62 * lam(-0.7, -0.6, 0.9) + 0.25 * lam(0.0, -0.4, 1.0) + 0.13 * lam(0.8, 0.1, 1.0)
     slope = np.clip(1.0 - nz, 0, 1)
     relief = np.stack([np.clip(shade * 127.5, 0, 255), np.clip(slope * 4.0 * 255, 0, 255)], -1).astype(np.uint8)
-    relief.tofile(os.path.join(out, "relief.bin"))
-    fb.tofile(os.path.join(out, "biome.bin"))
-    sd.astype(np.float32).tofile(os.path.join(out, "coast.bin"))
-    el.astype(np.float32).tofile(os.path.join(out, "elev.bin"))
-    river.tofile(os.path.join(out, "river.bin"))
+    write_bin(os.path.join(out, "relief.bin"), relief)
+    write_bin(os.path.join(out, "biome.bin"), fb)
+    write_bin(os.path.join(out, "coast.bin"), sd.astype(np.float32))
+    write_bin(os.path.join(out, "elev.bin"), el.astype(np.float32))
+    write_bin(os.path.join(out, "river.bin"), river)
     temperature(base, out)
-    json.dump({"_doc": "Terrain shader data (tools/asset-pipeline/map/terrain/bake_data.py): raw little-endian arrays, "
-                       "row-major, fine_px_per_tile per game tile.", "width": W, "height": H, "fine_px_per_tile": 4,
-               "biome": "biome.bin (u8)", "coast": "coast.bin (f32, tiles, + water)", "elev": "elev.bin (f32, m)",
-               "river": "river.bin (u8 at 2x: traced, connected river lines, width by the water they carry)",
-               "temp": "temp.bin (u8 per game tile, 540 x 360: mean temperature, C = value / 2 - 50; the alive layer's seasonal snow)", "relief": "relief.bin (rg8 at 2x: shade x 127.5, slope x 4 x 255)", "textures": "biomes_array.png (Texture2DArray, slice = biome id)",
-               "slices": 19}, open(os.path.join(out, "meta.json"), "w"), indent=1)
-    # the texture array
+    with open(os.path.join(out, "meta.json"), "w", encoding="utf-8") as mf:
+        json.dump({"_doc": "Terrain shader data (tools/asset-pipeline/map/terrain/bake_data.py): raw little-endian arrays, "
+                           "row-major, fine_px_per_tile per game tile.", "width": W, "height": H, "fine_px_per_tile": 4,
+                   "compression": "gzip",
+                   "biome": "biome.bin (u8)", "coast": "coast.bin (f32, tiles, + water)", "elev": "elev.bin (f32, m)",
+                   "river": "river.bin (u8 at 2x: traced, connected river lines, width by the water they carry)",
+                   "temp": "temp.bin (u8 per game tile, 540 x 360: mean temperature, C = value / 2 - 50; the alive layer's seasonal snow)",
+                   "relief": "relief.bin (rg8 at 2x: shade x 127.5, slope x 4 x 255)",
+                   "textures": "biomes_array.png (Texture2DArray, slice = biome id)",
+                   "slices": 19}, mf, separators=(",", ":"))
+    # the texture array (prefers biome_XX.png if present, else preserves slices from biomes_array.png)
     sheet = Image.new("RGB", (SIDE, SIDE * 19))
     for k in range(19):
-        f = os.path.join(out, "biome_%02d.png" % k)
-        if os.path.exists(f):
-            sheet.paste(Image.open(f).convert("RGB").resize((SIDE, SIDE)), (0, k * SIDE))
+        sl = read_biome_slice(out, k, SIDE)
+        if sl is not None:
+            sheet.paste(sl, (0, k * SIDE))
     dest = os.path.join(out, "biomes_array.png")
     new = np.asarray(sheet)
     if not os.path.exists(dest) or not np.array_equal(np.asarray(Image.open(dest).convert("RGB")), new):
-        sheet.save(dest)   # rewritten only when a texture changed (a rewrite needs a Godot --import before use)
+        sheet.save(dest, optimize=True, compress_level=9)   # rewritten only when a texture changed (a rewrite needs a Godot --import before use)
         print("texture array changed: run godot --headless --import")
     if not os.path.exists(dest + ".import"):
         open(dest + ".import", "w", encoding="utf-8").write(IMPORT)

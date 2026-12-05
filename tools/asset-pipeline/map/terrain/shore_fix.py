@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import island_fix as IF  # noqa: E402
+from terrain_io import read_bin  # noqa: E402
 from water_lock import field  # noqa: E402
 
 TILES = "assets/map/paper_hi"
@@ -34,7 +35,7 @@ def _box(x, r):
 
 def load(repo):
     man = json.load(open(os.path.join(repo, TILES, "manifest.json")))
-    coast = np.fromfile(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32).reshape(1440, 2160)
+    coast = read_bin(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32, (1440, 2160))
     return man, coast
 
 

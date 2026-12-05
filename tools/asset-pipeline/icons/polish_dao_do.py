@@ -38,7 +38,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
 import picks_dao_do as PK  # noqa: E402
 
-DEST = os.path.join(ROOT, "assets", "icons", "dao_do")
+DEST = PK.DEST
+SRC_DIR = PK.SRC_DIR
 PX = 256
 
 # Calibrated B1 transform parameters (single source of truth for install_dao_do.py & viewer_icons_dao_do.py)
@@ -245,10 +246,10 @@ def verify_index():
     missing = []
     frames = set()
     for nid, entry in idx.items():
-        ip = os.path.join(DEST, entry["icon"])
+        ip = PK.icon_src_path(entry["icon"])
         if not os.path.exists(ip):
             missing.append((nid, entry["icon"]))
-        fp = os.path.join(DEST, "frame_%s.webp" % entry["frame"])
+        fp = PK.icon_src_path("frame_%s.webp" % entry["frame"])
         frames.add((entry["frame"], os.path.exists(fp)))
     missing_frames = [f for f, ok in frames if not ok]
     print(f"index_check\tnodes={len(idx)} missing_icons={len(missing)} missing_frames={len(missing_frames)}")
@@ -262,6 +263,10 @@ def main():
     if a.verify:
         return 0 if verify_index() else 1
 
+    os.makedirs(SRC_DIR, exist_ok=True)
+    gdignore = os.path.join(SRC_DIR, ".gdignore")
+    if not os.path.exists(gdignore):
+        open(gdignore, "wb").close()
     cat = json.load(open(os.path.join(DEST, "CATALOGUE.json"), encoding="utf-8"))["icons"]
     counts = {"statc": 0, "note": 0, "craft_shifted": 0, "other": 0, "missing": 0}
     for e in cat:
@@ -273,7 +278,7 @@ def main():
             counts["missing"] += 1
             continue
         im = polish_image(src, k, hue, px=PX)
-        im.save(os.path.join(DEST, webp_name(k, iid)), "WEBP", quality=86, method=6)
+        im.save(PK.icon_src_path(webp_name(k, iid)), "WEBP", quality=86, method=6)
         if hue == "craft" and k in ("dd_note", "dd_statc"):
             counts["craft_shifted"] += 1
         if k == "dd_statc":

@@ -5,7 +5,7 @@ painting (ref_00.png, its forest, is the style reference for every biome, so the
 by an offset blend.
 
 usage: python -I tools/asset-pipeline/map/terrain/make_textures.py <repo> paint [ids]   (missing ones only)
-       python -I tools/asset-pipeline/map/terrain/make_textures.py <repo> tile           -> assets/map/terrain/biome_<id>.png
+       python -I tools/asset-pipeline/map/terrain/make_textures.py <repo> tile           -> assets/map/terrain/biomes_array.png
 """
 import os
 import subprocess
@@ -14,7 +14,11 @@ import sys
 import numpy as np
 from PIL import Image
 
+Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from terrain_io import read_biome_slice  # noqa: E402
 SIDE = 1024
 MATERIAL = {
     0: "mixed broadleaf and conifer forest canopy: dense individual tree crowns in deep varied greens",
@@ -78,11 +82,20 @@ def tileable(img):
 def tile(repo):
     out = os.path.join(repo, "assets/map/terrain")
     os.makedirs(out, exist_ok=True)
-    for k in MATERIAL:
+    sheet = Image.new("RGB", (SIDE, SIDE * len(MATERIAL)))
+    for k in sorted(MATERIAL):
         f = os.path.join(HERE, "paint_%02d.png" % k)
         if os.path.exists(f):
-            tileable(Image.open(f)).save(os.path.join(out, "biome_%02d.png" % k))
-    print("tiled")
+            sl = tileable(Image.open(f))
+        else:
+            sl = read_biome_slice(out, k, SIDE)
+        if sl is not None:
+            sheet.paste(sl, (0, k * SIDE))
+    dest = os.path.join(out, "biomes_array.png")
+    new = np.asarray(sheet)
+    if not os.path.exists(dest) or not np.array_equal(np.asarray(Image.open(dest).convert("RGB")), new):
+        sheet.save(dest, optimize=True, compress_level=9)
+    print("tiled ->", dest)
 
 
 if __name__ == "__main__":

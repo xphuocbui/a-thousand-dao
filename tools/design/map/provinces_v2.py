@@ -33,6 +33,8 @@ sys.path.insert(0, HERE)
 import provinces as P  # noqa: E402
 
 ROOT = P.ROOT
+sys.path.insert(0, os.path.join(ROOT, "tools/asset-pipeline/map/terrain"))
+from terrain_io import read_bin  # noqa: E402
 OUT = os.path.join(ROOT, os.environ.get("PROV_OUT", "design/map/continent-11/provinces-v2"))
 SEED_KINDS = P.SEED_KINDS
 SEED_COST = 21.0     # every land tile ends within this travel cost of a seed (grassland tile = 1): sets the size
@@ -48,7 +50,7 @@ SNAP = 0.9           # tiles: a border point this close to a river's line moves 
 
 
 def drawn_rivers():
-    r = np.fromfile(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320)
+    r = read_bin(os.path.join(ROOT, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320))
     return r, r.reshape(360, 8, 540, 8).max(axis=(1, 3)) > 90
 
 

@@ -19,7 +19,9 @@ from PIL import Image, ImageFilter
 
 Image.MAX_IMAGE_PIXELS = None
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
+from terrain_io import read_bin  # noqa: E402
 from water_lock import field  # noqa: E402
 
 OUT = tuple(int(v) for v in os.environ.get("PAPER_OUT", "4608,3072").split(","))   # PAPER_OUT=w,h for a guide at another scale
@@ -47,11 +49,11 @@ def main(repo, near_path):
     a = np.asarray(near, np.float32) / 255.0
     w, h = OUT
     px = w / GRID[0]
-    coast = np.fromfile(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32).reshape(1440, 2160)
+    coast = read_bin(os.path.join(repo, "assets/map/terrain/coast.bin"), np.float32, (1440, 2160))
     sd = field((0, 0), (w, h), px, coast, 0.0)                 # tiles, + water
     # land: muted, warmed (ink and wash on parchment), relief kept through the luminance
     # colours from the biome data (classic map washes on parchment), light and shade from the painting
-    biome = np.fromfile(os.path.join(repo, "assets/map/terrain/biome.bin"), np.uint8).reshape(1440, 2160)
+    biome = read_bin(os.path.join(repo, "assets/map/terrain/biome.bin"), np.uint8, (1440, 2160))
     tint = np.zeros((1440, 2160, 3), np.float32)
     for k, c in PAPER_TINT.items():
         tint[biome == k] = c
@@ -65,7 +67,7 @@ def main(repo, near_path):
         # a flat plan for the illustrated repaint: plain biome washes, a faint relief hint, rivers as blue ink lines,
         # so the model draws mountains and trees as symbols instead of copying the painting's light (user 2026-11-23)
         land = np.clip(tint * np.clip(1.0 + (shade - 1.0) * 0.25, 0.85, 1.15)[..., None], 0, 1)
-        riv = np.fromfile(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8).reshape(2880, 4320)
+        riv = read_bin(os.path.join(repo, "assets/map/terrain/river.bin"), np.uint8, (2880, 4320))
         rv = np.asarray(Image.fromarray(riv).resize(OUT, Image.BILINEAR), np.float32)[..., None] / 255.0
         land = land * (1 - 0.85 * rv) + np.array([0.30, 0.48, 0.62], np.float32) * 0.85 * rv
     # sea: pale wash, a touch deeper offshore, faint wave marks
