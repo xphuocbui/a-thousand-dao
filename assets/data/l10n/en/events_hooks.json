@@ -7099,6 +7099,336 @@
           }
         }
       ]
+    },
+    "ev_a6_cl_01": {
+      "title": "Frost-Moth Lanterns Beneath the Pines",
+      "text": "Along a misted slope near {place}, Diệp Sương Ngải tends her frost-moth lanterns beside a neat bundle of fresh pine needles that Lưu Tùng Nhai left by the gate.",
+      "log": "{root} encountered Diệp Sương Ngải beside her frost-moth lanterns near {place}.",
+      "choices": [
+        {
+          "label": "Ask Diệp Sương Ngải to share the misty herb trails with you instead (Dao Heart)",
+          "success": {
+            "text": "Your earnest sincerity warms Diệp Sương Ngải's reserve; she gathers her herb basket and chooses your company."
+          },
+          "failure": {
+            "text": "Diệp Sương Ngải gently shakes her head, her gaze lingering toward the eastern pine trails."
+          }
+        },
+        {
+          "label": "Speak warmly of Lưu Tùng Nhai's silent care and bless them (Presence)",
+          "success": {
+            "text": "Diệp Sương Ngải's cheeks warm faintly as she bows in thanks, accepting your blessing for them both."
+          },
+          "failure": {
+            "text": "She only smiles quietly and adjusts her lantern screen, yet her step looks noticeably lighter."
+          }
+        },
+        {
+          "label": "Praise the thriving frost-moths and slip quietly down the pass",
+          "success": {
+            "text": "You descend the cool mist trail with a settled mind and steady breath."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_02": {
+      "title": "Warm Decoction on the Still-Tide Pier",
+      "text": "On a timber pier near {place}, Thủy Vãn Triều wipes down her spirit-oar beside an earthenware pot keeping Mộc Tĩnh Hoài's Thúy Vi herb decoction warm.",
+      "log": "{root} met Thủy Vãn Triều along the quiet pier near {place}.",
+      "choices": [
+        {
+          "label": "Ask Thủy Vãn Triều to sail the open straits at your side (Dao Heart)",
+          "success": {
+            "text": "Your steady resolve moves Thủy Vãn Triều; she unties her skiff and turns the prow to travel beside you."
+          },
+          "failure": {
+            "text": "Thủy Vãn Triều declines with a calm smile—her tides already know the harbor they seek."
+          }
+        },
+        {
+          "label": "Praise Mộc Tĩnh Hoài's steady devotion and bless their bond (Presence)",
+          "success": {
+            "text": "Thủy Vãn Triều lifts the warm cup with a quiet laugh, thanking you for speaking what neither dared say."
+          },
+          "failure": {
+            "text": "She turns toward the calm swell without answering, though a gentle smile lingers at her lips."
+          }
+        },
+        {
+          "label": "Wish her fair tides and take the coastal footpath",
+          "success": {
+            "text": "The steady coastal surf leaves your Qi circulation noticeably smoother."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_03": {
+      "title": "Golden Thread on the Twilight Loom",
+      "text": "Beneath twilight-dyed eaves near {place}, Vân Tố Khanh twists luminous star-sand thread sent by Hạng Tinh Sa from the western sands into her newest silk weave.",
+      "log": "{root} paused beside Vân Tố Khanh's twilight loom at {place}.",
+      "choices": [
+        {
+          "label": "Ask Vân Tố Khanh to weave a shared path beside you instead (Dao Heart)",
+          "success": {
+            "text": "Your unwavering sincerity stays Vân Tố Khanh's shuttle; she sets aside the desert thread and chooses you."
+          },
+          "failure": {
+            "text": "Vân Tố Khanh shakes her head gently—the starlight on her loom already belongs to desert skies."
+          }
+        },
+        {
+          "label": "Admire the star-sand thread and bless their cross-continent bond (Presence)",
+          "success": {
+            "text": "Vân Tố Khanh beams, gifting you a woven silk swatch in gratitude for blessing them both."
+          },
+          "failure": {
+            "text": "She bows to knot a stray silk thread, unable to hide a hopeful smile."
+          }
+        },
+        {
+          "label": "Compliment her loom-craft and stroll into the market street",
+          "success": {
+            "text": "You walk away with fresh insight into array lines hidden within fine silk."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_04": {
+      "title": "Moonlight on the Northern Dipper Scroll",
+      "text": "On a quiet stone terrace near {place}, Dư Nguyệt Giám aligns her silver lunar mirror beside a soot-dyed Dipper star-scroll painted by Tống Mặc Tinh.",
+      "log": "{root} found Dư Nguyệt Giám studying a star-scroll at {place}.",
+      "choices": [
+        {
+          "label": "Ask Dư Nguyệt Giám to share her midnight vigils with you instead (Dao Heart)",
+          "success": {
+            "text": "Your quiet sincerity under the stars moves Dư Nguyệt Giám; she rolls up the scroll and chooses your side."
+          },
+          "failure": {
+            "text": "Dư Nguyệt Giám declines gently—this star-chart still awaits the painter who began it."
+          }
+        },
+        {
+          "label": "Point out Tống Mặc Tinh's careful brushwork and bless their match (Presence)",
+          "success": {
+            "text": "Dư Nguyệt Giám laughs softly in sudden realization, saluting you warmly for nudging their hearts together."
+          },
+          "failure": {
+            "text": "She smooths the black silk margin without a word, her eyes bright beneath the moon."
+          }
+        },
+        {
+          "label": "Leave a warm cup of night-tea and descend the ridge",
+          "success": {
+            "text": "The crisp northern moonlight leaves your mind clear and unclouded."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_05": {
+      "title": "Expedition Returning From the Star-Iron Crater",
+      "text": "Near {place}, a soot-stained expedition wheels an ore-cart of fallen Star-Iron back from a fresh meteorite crater. The central core hums with razor-sharp metal Qi, drawing curious onlookers.",
+      "log": "{root} met a returning Star-Iron expedition near {place}.",
+      "choices": [
+        {
+          "label": "Seal the leaking metal-qi array around their ore-cart (Comprehension)",
+          "success": {
+            "text": "You lock down the stray star-iron edge; the grateful crew rewards you with rare ore, Spirit Stones, and warm standing."
+          },
+          "failure": {
+            "text": "A sharp backlash grazes your wrist, though the ore-cart settles safely."
+          }
+        },
+        {
+          "label": "Bargain for unpolished crater splinters along the rim (Fortune)",
+          "success": {
+            "text": "Your eye catches a veined Star-Iron shard humming with crisp Metal-Way insight."
+          },
+          "failure": {
+            "text": "Your picked lump proves to be ordinary slag—a humbling appraisal lesson."
+          }
+        },
+        {
+          "label": "Ask for the crater bearings and continue on your way",
+          "success": {
+            "text": "The scout sketches the crater ridges on a slip of bark for your travels."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_06": {
+      "title": "Western Drought Relief Convoy at the Crossroads",
+      "text": "At a cracked-earth waystation outside {place}, a relief convoy hauling spirit-water casks and cooling herbs is bogged down in a dry gulch while price-gouging brokers hover nearby.",
+      "log": "{root} aided a Western Drought relief convoy near {place}.",
+      "choices": [
+        {
+          "label": "Shoulder the axle out of the fissure and haul the wagons to town (Physique)",
+          "success": {
+            "text": "The convoy rolls inside the gates by noon; the grateful steward presents you a Rejuvenation Pill and high praise."
+          },
+          "failure": {
+            "text": "Crumbling dry earth strains your Vitality, yet the medicine still clears the ambush."
+          }
+        },
+        {
+          "label": "Drive off the hoarding brokers and oversee fair distribution (Presence)",
+          "success": {
+            "text": "The profiteers scatter before your poise; the escort gifts you cured mountain herbs and warm acclaim."
+          },
+          "failure": {
+            "text": "The brokers only slink back after ugly wrangling, leaving everyone frayed."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_07": {
+      "title": "Lantern-Veiled Auction at the Phantom Night-Market",
+      "text": "Behind pale ghost-lanterns in {place}, a Phantom Night-Market stall auctions an ancient jade slip beside an unmarked talisman while hooded sect disciples silently raise bidding plaques.",
+      "log": "{root} attended a veiled auction in the Phantom Night-Market at {place}.",
+      "choices": [
+        {
+          "label": "Probe the ancient seal lines to spot the genuine relic (Soul)",
+          "success": {
+            "text": "You pierce the deceptive glaze and secure a genuine Clear-Heart Talisman along with sharp cultivation insight."
+          },
+          "failure": {
+            "text": "A dizzying illusion ward clouds your senses, nearly trapping you on a counterfeit."
+          }
+        },
+        {
+          "label": "Pool coin with young sect peers to crack an unappraised coffer (Fortune)",
+          "success": {
+            "text": "The coffer yields a tidy cache of Spirit Stones and a fresh rumour about an unsealed Secret Domain."
+          },
+          "failure": {
+            "text": "Inside lie only worm-eaten tallies; everyone shares a wry shrug and disperses."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_08": {
+      "title": "Sword-Mound Resonance Sparring Circle",
+      "text": "On the flagstones of {place}, lingering Sword-Mound Resonance still makes scabbards hum. Veteran duelists have opened a sparring ring to catch the ancient sword-cadence echoing through the peaks.",
+      "log": "{root} joined a Sword-Mound Resonance sparring ring at {place}.",
+      "choices": [
+        {
+          "label": "Draw steel in harmony with the ancient hum (Dao Heart)",
+          "success": {
+            "text": "Your blade locks onto the millenary resonance, unlocking a vivid Sword-Way glimpse and crisp cultivation gains."
+          },
+          "failure": {
+            "text": "Fierce sword-qi jars your wrist, yet the memory of that ancient beat lingers."
+          }
+        },
+        {
+          "label": "Observe each sect's footwork from the stone rail (Comprehension)",
+          "success": {
+            "text": "You map out transition flaws across three rival schools, steadily deepening your Cultivation."
+          },
+          "failure": {
+            "text": "Blinding blade-flashes outpace your eyes, leaving only modest takeaways."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_09": {
+      "title": "Eastern Pine-Sea Cross-Generation Spar Circle",
+      "text": "Amid tall pines near {place}, senior elders and rising disciples of the east have gathered for a cross-generation spar circle—elders parrying with wooden staves while youths press every new form.",
+      "log": "{root} joined an eastern cross-generation spar circle near {place}.",
+      "choices": [
+        {
+          "label": "Step into the circle and weather three senior strikes (Physique)",
+          "success": {
+            "text": "You hold your footing through three pine-gale strokes; the elder nods and corrects a flaw in your Qi flow."
+          },
+          "failure": {
+            "text": "The third sweep sends you skidding back three paces, though your stance grows sturdier."
+          }
+        },
+        {
+          "label": "Keep ring etiquette and pour tea for elders of both halls (Presence)",
+          "success": {
+            "text": "Your poised hospitality wins warm praise and a Mind-Clearing Pill from a visiting elder."
+          },
+          "failure": {
+            "text": "The matches conclude smoothly; you stack the tea trays and depart in calm spirits."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_10": {
+      "title": "Core Formation Delve Notes on the Starfall Vault",
+      "text": "At a wayside inn near {place}, a Core Formation delve crew spreads out old tunnel charts from a once-collapsed ruin, seeking sharp array eyes to lock down lingering tremors.",
+      "log": "{root} reviewed Starfall Vault delve charts with a Core Formation crew near {place}.",
+      "choices": [
+        {
+          "label": "Decipher the faded corner array sigil on their scroll (Comprehension)",
+          "success": {
+            "text": "You unlock the missing locking node; the grateful leader pays you in Spirit Stones and Formation-Way insight."
+          },
+          "failure": {
+            "text": "Faded ink strains your focus, though you still jot down the safer entrance shafts."
+          }
+        },
+        {
+          "label": "Trade regional sightings for a copy of their collapse-avoidance map (Soul)",
+          "success": {
+            "text": "You memorize every safe gallery and receive a spare Profound-Shield Talisman for the road."
+          },
+          "failure": {
+            "text": "The Core Formation crew only shares a rough sketch of the outer ruin mouth."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_11": {
+      "title": "Side-Kiln Trial at the Grand Alchemy Olympiad",
+      "text": "Beside the main Olympiad arena in {place}, apprentice alchemists and grey-bearded herbalists test a new toxicity-purging formula on a side kiln, inviting passersby to judge the flame.",
+      "log": "{root} visited a side-kiln trial at the Grand Alchemy Olympiad in {place}.",
+      "choices": [
+        {
+          "label": "Gauge the vapour and point out the over-roasted root (Comprehension)",
+          "success": {
+            "text": "Your sharp nose saves the batch; the elder alchemist rewards you with a Detox Pill and clears lingering Pill Toxicity."
+          },
+          "failure": {
+            "text": "Bitter medicinal fumes catch your throat, leaving a touch of Pill Toxicity."
+          }
+        },
+        {
+          "label": "Trade spare herbs for a share of the finished cauldron (Fortune)",
+          "success": {
+            "text": "You walk away with a pure Vitality-Blood Pill and a bright glimpse of the Alchemy Way."
+          },
+          "failure": {
+            "text": "The batch turns out middling, so they compensate you with fresh medicinal herbs."
+          }
+        }
+      ]
+    },
+    "ev_a6_cl_12": {
+      "title": "Late-Century Lakeside Cross-Generation Tea Pavilion",
+      "text": "Beside misty waters at {place}, a quiet tea pavilion gathers grey-robed early-century elders alongside newly arrived prodigies, trading stories of a hundred shifting years.",
+      "log": "{root} visited a late-century cross-generation tea pavilion at {place}.",
+      "choices": [
+        {
+          "label": "Listen quietly to the elders' recollections and still your mind (Dao Heart)",
+          "success": {
+            "text": "As the tea cools, your Dao Heart clears like washed crystal, sweeping away Heart Demons and lifting your Cultivation."
+          },
+          "failure": {
+            "text": "Tales of rising and falling sects stir a brief sigh, yet your mind remains steady."
+          }
+        },
+        {
+          "label": "Share tales of your own continental travels (Presence)",
+          "success": {
+            "text": "Your candid stories delight the table; a quiet guest gifts you a small water-element talisman mirror."
+          },
+          "failure": {
+            "text": "The table listens politely and promises to trade tales again on another evening."
+          }
+        }
+      ]
     }
   }
 }

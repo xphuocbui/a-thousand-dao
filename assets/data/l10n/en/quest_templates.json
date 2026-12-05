@@ -1580,6 +1580,372 @@
           ]
         }
       ]
+    },
+    "qt_a6_01_wonder_stone_supply": {
+      "name": "Grand Wonder Stone & Timber Supply for {offerer}",
+      "stake_text": "The Grand Wonder construction site around {place} urgently needs spirit-timber and foundation stone to keep schedule.",
+      "offer_text": [
+        "{offerer} asks you to haul a consignment of building materials to {target_place} before the formation masons seal the base."
+      ],
+      "stages": [
+        {
+          "title": "Reach the staging yard at {target_place}",
+          "text": [
+            "Bring the carts of spirit-timber and quarried stone to the yard outside {target_place}."
+          ]
+        },
+        {
+          "title": "Deliver the building stock to {target_person}",
+          "text": [
+            "Tally and hand over the stone and timber consignment to the Grand Wonder crew."
+          ]
+        }
+      ]
+    },
+    "qt_a6_02_drought_water_talisman": {
+      "name": "Rain-Beckoning Water Talismans for {offerer}",
+      "stake_text": "Lingering drought has parched wells near {place}, leaving {offerer} in urgent need of rain-calling talismans.",
+      "offer_text": [
+        "{offerer} commissions you to brush a stack of water-calling talismans and rush them to {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Brush rain-calling talismans at {place}",
+          "text": [
+            "Grind cinnabar with night dew to inscribe a full stack of rain-beckoning talismans."
+          ]
+        },
+        {
+          "title": "Deliver relief talismans to {target_place}",
+          "text": [
+            "Carry the talismans to the cistern altar at {target_place} in time for the rain-prayer rite."
+          ]
+        }
+      ]
+    },
+    "qt_a6_03_wedding_gift_escort": {
+      "name": "Alliance Betrothal Chest Escort to {target_place}",
+      "stake_text": "An alliance marriage between houses near {place} requires the ceremonial betrothal chest to cross borders unharmed.",
+      "offer_text": [
+        "{offerer} entrusts you with guarding the ceremonial betrothal chest all the way to {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Scout the road to {target_place}",
+          "text": [
+            "Inspect post stations and border checkpoints along the wedding convoy route."
+          ]
+        },
+        {
+          "title": "Escort the betrothal chest across borders",
+          "text": [
+            "Guard the ceremonial carriage over mountain passes against bandits and meddlers."
+          ]
+        },
+        {
+          "title": "Present the betrothal relic at {target_place}",
+          "text": [
+            "Deliver the intact Magic Treasure chest to the reception stewards at {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_04_meteorite_ore_survey": {
+      "name": "Star-Iron Crater Survey near {target_place}",
+      "stake_text": "A fresh meteorite crater near {place} may hold pure Star-Iron core fragments before rivals strip the site.",
+      "offer_text": [
+        "{offerer} sends you to the impact crater near {target_place} to survey ambient qi and recover pure Star-Iron fragments."
+      ],
+      "stages": [
+        {
+          "title": "Locate the impact crater at {target_place}",
+          "text": [
+            "Follow scorched trails up the slope to the freshly blasted Star-Iron pit."
+          ]
+        },
+        {
+          "title": "Survey and extract core fragments",
+          "text": [
+            "Set a metal-vein compass and separate pure Star-Iron from vitrified slag."
+          ]
+        },
+        {
+          "title": "Seal the ore assay",
+          "text": [
+            "Record spirit-density readings on a jade slip and pack the ore sample."
+          ]
+        },
+        {
+          "title": "Deliver the Star-Iron core at {place}",
+          "text": [
+            "Hand the recovered Star-Iron core fragments over to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_05_unrest_tax_mediation": {
+      "name": "Tribute & Tax Mediation at {target_place}",
+      "stake_text": "Heavy levies have stirred unrest in the Middle-Sect town of {target_place}, threatening clashes with Great-Sect tribute envoys.",
+      "offer_text": [
+        "{offerer} asks you to travel to {target_place}, audit the ledgers fairly, and broker a peaceful tribute settlement."
+      ],
+      "stages": [
+        {
+          "title": "Arrive at the town hall of {target_place}",
+          "text": [
+            "Meet local Middle-Sect elders and the tribute envoys ahead of the formal hearing."
+          ]
+        },
+        {
+          "title": "Audit the spirit-stone ledgers",
+          "text": [
+            "Expose double-counted levies and verify famine-relief exemptions."
+          ]
+        },
+        {
+          "title": "Broker a revised tribute charter",
+          "text": [
+            "Shuttle between the tax station and local elders until both sides sign the compromise."
+          ]
+        },
+        {
+          "title": "Report the settlement at {place}",
+          "text": [
+            "Bring the jointly stamped charter back to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_06_new_technique_trial": {
+      "name": "New Technique Trial Spar with {target_person}",
+      "stake_text": "{offerer} has just drafted a new sect Cultivation Technique and needs live sparring to test meridian flow.",
+      "offer_text": [
+        "{offerer} invites you to spar with {target_person} to pressure-test the new technique and record meridian notes."
+      ],
+      "stages": [
+        {
+          "title": "Meet {target_person} at the sparring court",
+          "text": [
+            "Review the breathing cadence of the new technique with {target_person} before stepping onto the stage."
+          ]
+        },
+        {
+          "title": "Test the technique against {target_person}",
+          "text": [
+            "Apply controlled pressure in sparring to expose any bottlenecks in the new forms."
+          ]
+        },
+        {
+          "title": "Compile meridian notes for {offerer}",
+          "text": [
+            "Record circulation timings and submit your notes to {offerer}'s archive."
+          ]
+        }
+      ]
+    },
+    "qt_a6_07_phantom_market_broker": {
+      "name": "Reclaiming a Stolen Heirloom from the Phantom Night-Market",
+      "stake_text": "A sacred sect heirloom belonging to {offerer} was smuggled out and is slated for illicit auction at {target_place}.",
+      "offer_text": [
+        "{offerer} quietly tasks you with infiltrating the night-market at {target_place} and forcing broker {target_person} to yield the heirloom."
+      ],
+      "stages": [
+        {
+          "title": "Study the heirloom's seal pattern",
+          "text": [
+            "Compare authentic resonance marks with {offerer} to spot counterfeits on the black market."
+          ]
+        },
+        {
+          "title": "Track {target_person} through {target_place}",
+          "text": [
+            "Follow lantern signals through mist-shrouded alleys to locate {target_person}'s back-room stall."
+          ]
+        },
+        {
+          "title": "Subdue broker {target_person}",
+          "text": [
+            "Overpower {target_person} before the contraband chest slips down the canal."
+          ]
+        },
+        {
+          "title": "Return the heirloom to {place}",
+          "text": [
+            "Restore the intact Magic Treasure directly to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_08_beast_migration_watch": {
+      "name": "Spirit-Beast Migration Watch near {target_place}",
+      "stake_text": "The seasonal spirit-beast pilgrimage is about to pass mortal farming valleys near {target_place}, risking trampled fields and bloodshed.",
+      "offer_text": [
+        "{offerer} entrusts you with crafting guiding talismans and holding a safe migration corridor near {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Survey the valley pass at {target_place}",
+          "text": [
+            "Mark a natural gorge path well clear of mortal rice terraces and villages."
+          ]
+        },
+        {
+          "title": "Craft beast-soothing guide talismans",
+          "text": [
+            "Brush calming scent talismans to steer the herd along quiet stream beds."
+          ]
+        },
+        {
+          "title": "Patrol the migration corridor",
+          "text": [
+            "Turn away poachers and keep the lead beasts on course over multiple seasons."
+          ]
+        },
+        {
+          "title": "Report safe passage at {place}",
+          "text": [
+            "Confirm the herd has entered the deep peaks and claim {offerer}'s reward."
+          ]
+        }
+      ]
+    },
+    "qt_a6_09_qi_vein_stabilizer": {
+      "name": "Stabilizing an Awakened Heaven-and-Earth Spirit Vein",
+      "stake_text": "Recent Heaven-and-Earth shifts have awakened a surging, unstable branch spirit vein near {target_place}.",
+      "offer_text": [
+        "{offerer} asks you to forge stabilizing formation plates and plant array flags to steady the surging vein at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Forge five-phase stabilizing plates",
+          "text": [
+            "Carve formation discs capable of balancing turbulent earth-vein surges."
+          ]
+        },
+        {
+          "title": "Reach the vein nodes at {target_place}",
+          "text": [
+            "Pinpoint the four fractured nodes venting wild spirit qi."
+          ]
+        },
+        {
+          "title": "Plant array flags and hold the pulse",
+          "text": [
+            "Stand watch over the array flags until the surging vein settles into steady flow."
+          ]
+        },
+        {
+          "title": "Present the vein chart at {place}",
+          "text": [
+            "Deliver the stabilized spirit-vein survey to {offerer} for the sect registry."
+          ]
+        }
+      ]
+    },
+    "qt_a6_10_war_prisoner_exchange": {
+      "name": "Discreet Captive Exchange at {target_place}",
+      "stake_text": "After border clashes near {place}, rival banners hold captives on both sides yet neither dares step forward first.",
+      "offer_text": [
+        "{offerer} issues you a neutral envoy tally to broker a discreet captive exchange at {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Verify the captive roll with {offerer}",
+          "text": [
+            "Confirm identities and health records for every detained disciple."
+          ]
+        },
+        {
+          "title": "Meet at neutral ground in {target_place}",
+          "text": [
+            "Establish disarmament rules before both escorts approach the bridge."
+          ]
+        },
+        {
+          "title": "Oversee the simultaneous exchange",
+          "text": [
+            "Keep tempers checked until both groups of captives clear the crossing safely."
+          ]
+        },
+        {
+          "title": "Escort the freed disciples home to {place}",
+          "text": [
+            "Return the released cultivators safely to {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_11_grand_alchemy_commission": {
+      "name": "Masterwork Elixir Commission for the Alchemy Convocation",
+      "stake_text": "The inter-sect Alchemy Convocation is about to open, yet {offerer}'s chief furnace lacks a showcase elixir batch.",
+      "offer_text": [
+        "{offerer} asks you to gather prime herbs, refine a masterwork elixir batch, and deliver it to {target_place} for judging."
+      ],
+      "stages": [
+        {
+          "title": "Supply prime base herbs at {place}",
+          "text": [
+            "Deliver choice spirit herbs to prepare the convocation furnace."
+          ]
+        },
+        {
+          "title": "Refine the showcase elixir batch",
+          "text": [
+            "Control the furnace flame cleanly to produce pure, toxin-free pills."
+          ]
+        },
+        {
+          "title": "Present the elixir batch at {target_place}",
+          "text": [
+            "Deliver the jade pill-case to {target_person} before the convocation judges convene."
+          ]
+        },
+        {
+          "title": "Claim convocation honors at {place}",
+          "text": [
+            "Return to {place} to receive your share of acclaim and rewards from {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_12_grand_wonder_keystone": {
+      "name": "Recovering the Ancient Keystone for a Grand Wonder",
+      "stake_text": "A continental Grand Wonder near {place} stands nearly complete, awaiting only an ancient keystone relic to crown its apex.",
+      "offer_text": [
+        "{offerer} entrusts you with venturing into {target_place} to recover the ancient keystone relic that will activate the Grand Wonder."
+      ],
+      "stages": [
+        {
+          "title": "Decipher the keystone chart at {place}",
+          "text": [
+            "Study pre-sect array carvings with {offerer} to trace the ruin vault."
+          ]
+        },
+        {
+          "title": "Enter the ancient ruin at {target_place}",
+          "text": [
+            "Cross the outer mist wards to reach the sunken plinth chamber."
+          ]
+        },
+        {
+          "title": "Unseal the millennial array lock",
+          "text": [
+            "Balance ancient spirit-qi currents to lift the keystone intact without collapsing the vault."
+          ]
+        },
+        {
+          "title": "Set the keystone atop the Grand Wonder",
+          "text": [
+            "Deliver the ancient Magic Treasure to the apex dais at {place} before {offerer}."
+          ]
+        },
+        {
+          "title": "Witness the Grand Wonder awakening",
+          "text": [
+            "As the Grand Wonder resonates with heaven and earth, {offerer} opens the vault to grant a treasure beyond ordinary rank."
+          ]
+        }
+      ]
     }
   }
 }

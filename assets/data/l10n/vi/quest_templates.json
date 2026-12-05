@@ -1580,6 +1580,372 @@
           ]
         }
       ]
+    },
+    "qt_a6_01_wonder_stone_supply": {
+      "name": "Chuyển đá linh liệu tới công trường kỳ quan cho {offerer}",
+      "stake_text": "Công trường kỳ quan quanh {place} đang thiếu gấp gỗ linh và đá nền để kịp kỳ hạn thi công.",
+      "offer_text": [
+        "{offerer} nhờ ngươi chuyển lô linh liệu xây dựng tới {target_place} trước lúc thợ trận đóng mạch."
+      ],
+      "stages": [
+        {
+          "title": "Tới điểm tập kết tại {target_place}",
+          "text": [
+            "Đưa xe hàng linh mộc và đá khoáng tới bãi tập kết ngoài {target_place}."
+          ]
+        },
+        {
+          "title": "Giao linh liệu cho {target_person}",
+          "text": [
+            "Kiểm kê đủ số đá linh và gỗ quý giao cho đội thợ dựng kỳ quan."
+          ]
+        }
+      ]
+    },
+    "qt_a6_02_drought_water_talisman": {
+      "name": "Chế phù dẫn thủy cứu hạn cho {offerer}",
+      "stake_text": "Nắng hạn kéo dài khiến các trấn quanh {place} cạn giếng, {offerer} cần gấp phù chú gọi mưa.",
+      "offer_text": [
+        "{offerer} ủy thác ngươi vẽ một xấp thủy phù dịu nắng và chuyển thẳng tới {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Họa thủy phù cầu mưa tại {place}",
+          "text": [
+            "Dùng chu sa pha sương đêm vẽ trọn xấp phù dẫn thủy."
+          ]
+        },
+        {
+          "title": "Trao phù cứu hạn tại {target_place}",
+          "text": [
+            "Đem thủy phù giao tới trạm tiếp nước ở {target_place} kịp lúc mở đàn cầu mưa."
+          ]
+        }
+      ]
+    },
+    "qt_a6_03_wedding_gift_escort": {
+      "name": "Hộ tống sính lễ minh ước tới {target_place}",
+      "stake_text": "Hôn lễ kết giao giữa hai nhà quanh {place} đòi hỏi rương sính lễ phải qua ranh giới bình yên vô sự.",
+      "offer_text": [
+        "{offerer} tin cậy giao ngươi áp tải rương sính lễ đi suốt chặng đường sang {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Mở đường tới {target_place}",
+          "text": [
+            "Kiểm tra trạm dịch và chốt ranh giới dọc tuyến rước sính lễ."
+          ]
+        },
+        {
+          "title": "Áp tải rương sính lễ qua biên cảnh",
+          "text": [
+            "Canh giữ đoàn xe hoa lễ suốt đường núi rừng tránh kẻ quấy nhiễu."
+          ]
+        },
+        {
+          "title": "Dâng rương sính lễ tại {target_place}",
+          "text": [
+            "Trao pháp bảo sính lễ nguyên vẹn cho lễ quan đón tiếp tại {target_place}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_04_meteorite_ore_survey": {
+      "name": "Khảo sát hố thiên thạch tinh thiết gần {target_place}",
+      "stake_text": "Mảnh sao sa mới rơi gần {place} có thể chứa lõi tinh thiết thuần khiết trước khi kẻ khác kịp đào trộm.",
+      "offer_text": [
+        "{offerer} cử ngươi tới hố sao sa ở {target_place} đo đạc khí tức và thu hồi mảnh lõi tinh thiết."
+      ],
+      "stages": [
+        {
+          "title": "Tìm hố thiên thạch tại {target_place}",
+          "text": [
+            "Lần theo vệt đất cháy xém tới miệng hố tinh thiết."
+          ]
+        },
+        {
+          "title": "Khảo đo và khai tách lõi sao sa",
+          "text": [
+            "Lập la bàn dò mạch kim khí và tách lõi quặng sạch khỏi lớp đá tro."
+          ]
+        },
+        {
+          "title": "Niêm ấn mẫu tinh thiết",
+          "text": [
+            "Ghi chép tỷ lệ tinh khí trên thẻ ngọc rồi bọc kín mẫu quặng."
+          ]
+        },
+        {
+          "title": "Nộp lõi tinh thiết tại {place}",
+          "text": [
+            "Giao lại mảnh lõi tinh thiết tinh luyện cho {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_05_unrest_tax_mediation": {
+      "name": "Hòa giải tranh chấp cống nạp tại {target_place}",
+      "stake_text": "Thuế cống nặng nề khiến dân trấn trung môn ở {target_place} bất bình, chực bùng nổ xô xát với sứ giả đại tông.",
+      "offer_text": [
+        "{offerer} nhờ ngươi tới {target_place} đứng giữa đối chiếu sổ sách, dàn xếp mức cống hợp tình hai bên."
+      ],
+      "stages": [
+        {
+          "title": "Đến công đường {target_place}",
+          "text": [
+            "Gặp gỡ đại diện hương thân trung môn và sứ giả thu thuế trước buổi nghị sự."
+          ]
+        },
+        {
+          "title": "Kiểm đối sổ thuế linh thạch",
+          "text": [
+            "Vạch rõ các khoản thu trùng và mức miễn giảm mùa mất mùa."
+          ]
+        },
+        {
+          "title": "Thuyết phục hai bên ký lại khoán ước",
+          "text": [
+            "Đi lại điều đình giữa trạm thuế đại tông và các trưởng lão địa phương."
+          ]
+        },
+        {
+          "title": "Phúc trình kết quả tại {place}",
+          "text": [
+            "Mang bản khoán ước đã đóng triện về trình {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_06_new_technique_trial": {
+      "name": "Thử nghiệm công pháp mới cùng đồng môn {target_person}",
+      "stake_text": "{offerer} vừa hiệu đính bộ công pháp mới nhưng cần thực chiến kiểm chứng độ thuận thông kinh mạch.",
+      "offer_text": [
+        "{offerer} mời ngươi giao thủ kiểm nghiệm chiêu thức với {target_person} và ghi lại ký chú kinh mạch."
+      ],
+      "stages": [
+        {
+          "title": "Gặp {target_person} tại diễn võ trường",
+          "text": [
+            "Cùng {target_person} đối chiếu yếu quyết vận chuyển linh khí trước khi lên đài."
+          ]
+        },
+        {
+          "title": "Thử chiêu thực chiến cùng {target_person}",
+          "text": [
+            "Dùng thực lực áp chế nhẹ nhàng để bộc lộ điểm nghẽn của chiêu thức mới."
+          ]
+        },
+        {
+          "title": "Chỉnh lý ký chú kinh mạch cho {offerer}",
+          "text": [
+            "Ghi rõ nhịp vận khí thành bại nộp lại cho tàng thư các của {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_07_phantom_market_broker": {
+      "name": "Lần dấu bảo vật thất truyền qua Hắc Thị Quỷ Phiên",
+      "stake_text": "Một kiện trấn sơn pháp bảo của {offerer} bị tuồn ra ngoài và sắp lên sạp đấu giá ngầm tại {target_place}.",
+      "offer_text": [
+        "{offerer} bí mật nhờ ngươi thâm nhập chợ đêm {target_place}, ép kẻ môi giới {target_person} giao trả bảo vật."
+      ],
+      "stages": [
+        {
+          "title": "Nhận mật phù và ấn ký bảo vật",
+          "text": [
+            "Đối chiếu văn ấn gốc với {offerer} để nhận diện giữa hàng giả chợ đêm."
+          ]
+        },
+        {
+          "title": "Vào chợ đêm {target_place} dò hỏi {target_person}",
+          "text": [
+            "Lần theo lồng đèn ẩn hiệu tìm gian hàng kín của {target_person}."
+          ]
+        },
+        {
+          "title": "Khống chế kẻ giữ hàng {target_person}",
+          "text": [
+            "Đánh bại {target_person} trước khi chúng tẩu tán rương mật qua đường ngầm."
+          ]
+        },
+        {
+          "title": "Hoàn trả pháp bảo tại {place}",
+          "text": [
+            "Đem bảo vật nguyên vẹn về trao tận tay {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_08_beast_migration_watch": {
+      "name": "Hộ tống bầy linh thú di cư qua thung lũng phàm nhân",
+      "stake_text": "Mùa Vạn Thú Triều Thánh sắp đi ngang đồng ruộng phàm nhân gần {target_place}, dễ gây dẫm nát mùa màng và xung đột.",
+      "offer_text": [
+        "{offerer} ủy thác ngươi lập phù dẫn hướng và canh giữ hành lang an toàn suốt mùa di cư ở {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Khảo sát cửa hẻm núi {target_place}",
+          "text": [
+            "Đánh dấu lối mòn tự nhiên tránh xa ruộng lúa và thôn trang."
+          ]
+        },
+        {
+          "title": "Chế phù dẫn hương trấn thú",
+          "text": [
+            "Vẽ xấp phù an thần dẫn lối bầy thú theo khe suối vắng."
+          ]
+        },
+        {
+          "title": "Tuần canh hành lang di cư",
+          "text": [
+            "Đuổi thợ săn trộm và điều hướng đầu đàn suốt nhiều mùa."
+          ]
+        },
+        {
+          "title": "Báo tin bình an về {place}",
+          "text": [
+            "Xác nhận bầy thú đã vào núi thẳm yên ổn và nhận ban thưởng từ {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_09_qi_vein_stabilizer": {
+      "name": "Cắm trận kỳ định ổn linh mạch Thiên Địa mới thức tỉnh",
+      "stake_text": "Biến động Thiên Địa vừa đánh thức một nhánh linh mạch mạnh nhưng bất ổn gần {target_place}.",
+      "offer_text": [
+        "{offerer} nhờ ngươi luyện chế trận bàn định mạch và đích thân cắm trận kỳ trấn giữ {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Chế tạo trận bàn định mạch",
+          "text": [
+            "Khắc trận bàn ngũ hành đủ sức điều hòa xung động địa mạch."
+          ]
+        },
+        {
+          "title": "Tới tâm mạch tại {target_place}",
+          "text": [
+            "Định vị bốn điểm mắt mạch đang phun trào linh khí hỗn loạn."
+          ]
+        },
+        {
+          "title": "Cắm trận kỳ điều hòa thủy hỏa",
+          "text": [
+            "Trực chiến giữ nhịp trận kỳ cho đến khi mạch khí chảy êm trở lại."
+          ]
+        },
+        {
+          "title": "Nạp bản đồ linh mạch tại {place}",
+          "text": [
+            "Trao đồ bản mạch mới ổn định cho {offerer} ghi vào sổ tông môn."
+          ]
+        }
+      ]
+    },
+    "qt_a6_10_war_prisoner_exchange": {
+      "name": "Làm trung gian trao đổi tù binh giữa hai chiến tuyến",
+      "stake_text": "Sau đợt giao tranh quanh {place}, hai bên đều giữ tù binh nhưng chẳng ai chịu bước trước ra bàn đàm phán.",
+      "offer_text": [
+        "{offerer} trao ngươi tín phù trung lập để thu xếp cuộc trao trả tù binh kín đáo tại {target_place}."
+      ],
+      "stages": [
+        {
+          "title": "Lập danh sách trao đổi với {offerer}",
+          "text": [
+            "Kiểm tra danh tính và tình trạng từng đệ tử bị giam giữ."
+          ]
+        },
+        {
+          "title": "Tới điểm hẹn trung lập {target_place}",
+          "text": [
+            "Định rõ quy tắc giải giáp trước giờ hai đoàn gặp mặt."
+          ]
+        },
+        {
+          "title": "Giám sát trao trả hai chiều",
+          "text": [
+            "Giữ vững trật tự để cả hai nhóm tù binh cùng rút về an toàn."
+          ]
+        },
+        {
+          "title": "Đưa đồng môn hồi quy tại {place}",
+          "text": [
+            "Bàn giao người trở về nguyên vẹn cho {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_11_grand_alchemy_commission": {
+      "name": "Luyện lô linh đan thượng hạng cho đại hội đan đạo",
+      "stake_text": "Đại hội luyện đan liên tông sắp khai mạc nhưng lò chủ lực của {offerer} vừa thiếu lô đan mẫu đạt chuẩn.",
+      "offer_text": [
+        "{offerer} nhờ ngươi gom thảo dược thượng phẩm, tự tay luyện mẻ đan mẫu rồi đưa sang {target_place} dự hội."
+      ],
+      "stages": [
+        {
+          "title": "Tập hợp dược liệu chủ vị tại {place}",
+          "text": [
+            "Nộp đủ linh thảo chuẩn bị cho mẻ đan mẫu đại hội."
+          ]
+        },
+        {
+          "title": "Khai lô luyện mẻ đan đại hội",
+          "text": [
+            "Giữ lửa đều tay luyện thành lô đan tinh khiết không lẫn đan độc."
+          ]
+        },
+        {
+          "title": "Dâng đan mẫu tại {target_place}",
+          "text": [
+            "Trao hộp ngọc đựng đan mẫu cho {target_person} trước giờ giám định."
+          ]
+        },
+        {
+          "title": "Tổng kết danh tiếng đan hội tại {place}",
+          "text": [
+            "Trở về {place} nhận ban thưởng và công thức trao đổi từ {offerer}."
+          ]
+        }
+      ]
+    },
+    "qt_a6_12_grand_wonder_keystone": {
+      "name": "Thu hồi đá khóa trận thượng cổ cho đại kỳ quan",
+      "stake_text": "Công trình kỳ quan đại lục gần {place} đã dựng xong khung nền, chỉ còn thiếu viên đá khóa trận thượng cổ đặt lên đỉnh.",
+      "offer_text": [
+        "{offerer} phó thác trọng trách tới {target_place} đoạt lại viên đá khóa trận cổ truyền để hoàn thành đại kỳ quan."
+      ],
+      "stages": [
+        {
+          "title": "Nhận đồ bản khóa trận tại {place}",
+          "text": [
+            "Nghe {offerer} giải mã ký tự khắc trên bản đồ di tích tiền đại."
+          ]
+        },
+        {
+          "title": "Tiến vào di tích cổ tại {target_place}",
+          "text": [
+            "Vượt lớp sương bảo vệ tìm tới bệ đá trung tâm phế tích."
+          ]
+        },
+        {
+          "title": "Giải khóa cổ trận lấy viên đá chủ",
+          "text": [
+            "Cân bằng luồng linh khí ngàn năm để gỡ nguyên vẹn đá khóa trận mà không làm sập hầm."
+          ]
+        },
+        {
+          "title": "Dâng đá khóa trận lên đỉnh kỳ quan",
+          "text": [
+            "Đặt pháp bảo đá khóa vào đúng tâm đài tại {place} trước sự chứng kiến của {offerer}."
+          ]
+        },
+        {
+          "title": "Kỳ quan hợp mạch và nhận chí bảo",
+          "text": [
+            "Khi đại kỳ quan phát sáng hợp mạch, {offerer} mở bảo khố trao tặng món chí bảo vượt phẩm cấp."
+          ]
+        }
+      ]
     }
   }
 }
