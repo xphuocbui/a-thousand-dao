@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05 (Acts I–IV Living World Backfill: `DialogueVoice` reactive `world_flag_lines` [60], `bond_lines` [24, with self-gossip guard], `regional_rumours` [40 across 20/20 regions], expanded bespoke `person_lines` [8 → 48], and `InteractionService._pull_news_item` 8-season continental `scripted: true` propagation + Step-4 organic regional rumours preserving `AC-NI-08`; earlier 2026-11-29 back-links from Approved #16, #18, #19, #20)
+> **Last Updated**: 2026-12-05 (Acts I–V Living World Backfill: `DialogueVoice` reactive `world_flag_lines` [120, incl. 60 Act V geopolitical/world-era/phenomena lines], `bond_lines` [24, with self-gossip guard], `regional_rumours` [40 across 20/20 regions], expanded bespoke `person_lines` [8 → 48], and `InteractionService._pull_news_item` 8-season continental `scripted: true` propagation + Step-4 organic regional rumours preserving `AC-NI-08`; earlier 2026-11-29 back-links from Approved #16, #18, #19, #20)
 > **Earlier**: 2026-11-22 (person window spec: rule 4 timed verbs tax the season's focus; the person card shows all traits); 2026-11-20 (NPC Relationships #46 designed: rule 11, loans, Dependencies, OQ 2 answered)
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: Pillar 5, A World That Remembers; Pillar 2, Every Number Is Bounded and Visible
@@ -205,12 +205,12 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
     start an interaction with the player through an event (a person seeks you out to repay a loan, to thank you, to
     challenge you).
 
-### Living-World Reactive Dialogue & Organic Rumour Discovery (2026-12-05 — Acts I–IV Living World Backfill)
+### Living-World Reactive Dialogue & Organic Rumour Discovery (2026-12-05 — Acts I–V Living World Backfill)
 
-Extended in Acts III–IV so everyday NPC conversation reflects live continental crises, player relationships with iconic cast members, and regional lore across all 20 regions without consuming a single `session.rng` draw (`0` draws; deterministic `RngUtils.keyed_index` over `TextNorm.to_nfc`) and without violating `vi` relational address or `en` `vocative_en` token rules (`#34` Rule 10, Formula F4).
+Extended in Acts III–V so everyday NPC conversation reflects live continental crises, scripted geopolitics, macro world eras, player relationships with iconic cast members, and regional lore across all 20 regions without consuming a single `session.rng` draw (`0` draws; deterministic `RngUtils.keyed_index` over `TextNorm.to_nfc`) and without violating `vi` relational address or `en` `vocative_en` token rules (`#34` Rule 10, Formula F4).
 
 21. **`DialogueVoice` Living-World Extensions (`src/gameplay/interaction/dialogue_voice.gd`, `assets/data/npc_dialogue_lines.json` + `assets/data/l10n/{vi,en}/npc_dialogue_lines.json`):**
-    - **`world_flag_lines` (`60` bilingual VI/EN entries; `DialogueVoice.pick_world_reaction`):** Matches active `EventStore` `"world"` scope flags (`requires_flags` [must be non-empty] and `forbidden_flags`) alongside optional `verbs`, `results`, `sect_keys`, `region_ids`, and `tones` filters — reacting live to scripted continental crises (`ScriptedWorldEvents`), NPC courtships, and timed new-generation cast arrivals (`CastLifeEngine`). Returns `source = "world_flag"`, `fallback_level = -1`, `reaction_id`, and `0` `session.rng` draws.
+    - **`world_flag_lines` (`120` bilingual VI/EN entries; `DialogueVoice.pick_world_reaction`):** Expanded from `60 → 120` in Act V (`wfl_61..wfl_120` for scripted geopolitics, macro world eras, and continental phenomena). Matches active `EventStore` `"world"` scope flags (`requires_flags` [must be non-empty] and `forbidden_flags`) alongside optional `verbs`, `results`, `sect_keys`, `region_ids`, and `tones` filters — reacting live to scripted continental crises & geopolitical/world-era shifts (`ScriptedWorldEvents`), NPC courtships, and timed new-generation cast arrivals (`CastLifeEngine`). Returns `source = "world_flag"`, `fallback_level = -1`, `reaction_id`, and `0` `session.rng` draws.
     - **`bond_lines` (`24` bilingual VI/EN entries; `DialogueVoice.pick_bond_reaction`):** Evaluates the player's active `Ties` (`dao_lu`, `friend`, `ket_nghia`, `rival`, `master`, `disciple`, `feud`, `enmity`, `debt`, `favour`) with canonical `target_cast_key` NPCs, filtered by `speaker_sect_keys`, `region_ids`, `tones`, `verbs`, `results`, and optional world flags. Enforces a hard **self-gossip guard** (`target_cast_key != npc.cast_key` so a speaker never gossips about their own bond with the player) and automatically injects `{target}` with the bonded character's display name (`source = "bond"`, `fallback_level = -1`).
     - **`regional_rumours` (`40` bilingual VI/EN entries — `2` per region across all `20/20` continental regions; `DialogueVoice.pick_regional_rumour`):** Matches the speaker's `region_id` (or `sect_key`) and active `"world"` flags, skips IDs already in `exclude_ids`, and filters out any rumour whose linked `story_id` is already closed (`_is_story_closed`). Returns `{id, text, place_cid, story_id, region_id}`.
     - **Expanded bespoke `person_lines` (`8 → 48` characters, full VI & EN parity):** Forty-eight iconic cast members hold bespoke `person:<cast_key>` lines (`fallback_level = 0`) across both VI relational and EN `vocative_en` overlays.
@@ -670,10 +670,10 @@ screenshot; [Playtest].
 - **AC-NI-31** [Logic] Rule 9, Market `#20` OQ #2c (`Ask for teaching` manual anti-flip). **GIVEN** an accepted `Ask for
   teaching` lesson granting a technique manual copy, **THEN** the created manual copy is stamped `bound: true` and is
   refused by Market stalls, Pavilion Pawn, Direct NPC Barter, Auctions, and `Give a gift`.
-- **AC-NI-32** [Logic] Rule 21 (`DialogueVoice` world & bond reactivity, *2026-12-05 — Acts I–IV Living World Backfill*).
+- **AC-NI-32** [Logic] Rule 21 (`DialogueVoice` world & bond reactivity, *2026-12-05 — Acts I–V Living World Backfill*).
   **GIVEN** active `EventStore` `"world"` flags and player `Ties` (`dao_lu`, `friend`, `ket_nghia`, `rival`) with a canonical
   cast member, **WHEN** `DialogueVoice.pick_world_reaction` / `pick_bond_reaction` / `pick_line` runs across both `vi`
-  (relational) and `en` (`vocative_en`) overlays, **THEN** matching lines from `world_flag_lines` (`60`), `bond_lines` (`24`),
+  (relational) and `en` (`vocative_en`) overlays, **THEN** matching lines from `world_flag_lines` (`120`), `bond_lines` (`24`),
   and bespoke `person_lines` (`48`) render with `0` leftover `{tokens}`, `0` `session.rng` draws, and the speaker never
   triggers a `bond_lines` entry whose `target_cast_key` equals their own `cast_key` (self-gossip guard).
 - **AC-NI-33** [Integration] Rule 22 (`InteractionService._pull_news_item` 8-season continental news & Step-4 regional rumours,

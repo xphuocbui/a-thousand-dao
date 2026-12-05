@@ -3,9 +3,10 @@
 > **Status**: Revised (Round 1 fixes applied for all 8 blocking + 8 recommended review items; ready for Round 2 `/design-review`)
 > **Creative Director Review (CD-GDD-ALIGN)**: APPROVED 2026-12-02 (Pillars 2, 3, 4, 5 verified; all 6 formulas bounded through R=20; Round 1 review revisions applied cleanly across Rules, States, Formulas F1–F6, and 28/28 testable ACs)
 > **Author**: user + Antigravity
-> **Last Updated**: 2026-12-02
+> **Last Updated**: 2026-12-05 (Act V Macro World-Era Backfill: `GreatProjectsSim.open_scripted_project` zero-minting scripted work-order commissioning)
 > **Last Verified**: 2026-12-02
 > **Implements Pillar**: Pillar 2 (Every Number Is Bounded and Visible), Pillar 3 (Power Is Built, Not Given), Pillar 4 (Every Season Counts), Pillar 5 (A World That Remembers)
+> **Amended 2026-12-05** (Act V Macro World-Era Backfill): Documents `GreatProjectsSim.open_scripted_project(...)` (`src/gameplay/world/great_projects_sim.gd`) for S8 `ScriptedWorldEvents` (`great_project_start`, `pool_lt = 0`, zero minted spirit stones, full occupancy/province-concurrency/max-stage guards, `AC-GP-29`).
 
 ## Summary
 
@@ -174,6 +175,14 @@ You arrive at *Đào Thanh Thành* during your Core Formation (*Kết Đan*) dec
 15. **Localization & Inspectability (`ADR-0005`, `ADR-0006`, `ADR-0010`).**
     - All UI strings, stage descriptions, perk names, refusal reasons, and chronicle event lines (`great_project_founded`, `great_project_stage`, `great_project_completed`, `great_project_refined`, `great_project_setback`, `great_project_repaired`, `great_project_decayed`) use externalized `loc.t(...)` keys with typed `text_params` (supporting mid-save `vi <-> en <-> zh_CN` switching per `localization.md` Rules 7 & 10).
     - All UI panels read Great Project state strictly through `GameQuery` (`ADR-0006`) and emit player actions through `GameSession` facade methods (`pledge_great_project`, `commission_own_great_project`, `toggle_great_project_access`).
+
+### Act V Scripted Project Commissioning Addendum (2026-12-05)
+
+16. **Scripted Work-Order Commissioning (`GreatProjectsSim.open_scripted_project`, `src/gameplay/world/great_projects_sim.gd`):**
+    - Signature: `open_scripted_project(gd, db, sect_id, place_id, kind, year, season_i) -> Dictionary`. Invoked by S8 `ScriptedWorldEvents` (`great_project_start`, `living-world-tick.md` § S8.1) to launch macro world-era monument drives while reusing the exact canonical work-order schema of organic sect commissions.
+    - **Zero Minted Spirit Stones (`pool_lt = 0`):** Always opens `work_phase = "funding"`, `work_mode = "stage"`, and **`pool_lt = 0`** priced at canonical Formula F1 `stage_cost(gd, kind, cur_stage + 1, free_lvl)` (`free_lvl` derived from the place's holder, or the sponsoring active sect's `Institutions` level when unheld). Funding advances strictly organically through sect allocation (`plan_sect_allocation` / `WorldMoney._treasury_rule`), player patronage (`pledge_player`), and `season_step`, maintaining strict `MoneyLedger` Formula H (`|gap| == 0`) conservation.
+    - **Full Canonical Guards:** Refuses cleanly (`{ok: false, reason}`) on null game/DB (`"no_game"`), unknown `kind` or `N_k <= 0` (`"unknown_kind"`), missing place (`"missing_place"`), non-`"active"` sponsoring sect (`"sect_inactive"`), any concurrent active work order in the same province (`_Catalog.has_active_work_in_province(db, vid, pid)` → `"occupied_or_max"`), mismatched existing `kind`, non-`"idle"` `work_phase`, `"damaged"` or `"unpaid"` `standing_state`, or already at max stage `cur_stage >= N_k` (`"occupied_or_max"`), and non-positive stage cost (`"invalid_cost"`).
+    - **Chronicle & Cache Sync:** Persists the record in `WorldDB` `"great_projects"`, invokes `clear_sim_caches()`, emits `"great_project_founded"` when founding Stage `0 → 1`, and returns `{ok: true, reason: "", place_id, kind, target_stage, target_cost, founder_sect_id}`.
 
 ### States and Transitions
 
@@ -641,6 +650,10 @@ Great Projects deliver the **long-horizon architectural payoff** that complement
 - **AC-GP-23** `[Visual]` Visuals (Non-example place fallback). **GIVEN** an eligible place with no custom stage sprite in `manifest.json` advancing to Stage `2/3`, **WHEN** viewed on the near map, **THEN** it retains its own base miniature plus a crisp printed `Stage 2/3` badge (never a generic or mismatched place painting).
 - **AC-GP-24** `[UI]` UI Requirements (`ADR-0005`, `ADR-0006`). **GIVEN** `ProvinceWindow` opened on `continent_id 39` (*Tử Điện Thành*, Year-0 `tu_linh_dai_tran` Stage `4/5`), **WHEN** inspecting `P3 Works`, **THEN** the Great Project card renders separately from ordinary slots with `Breakdown` tooltips via `TooltipLayer`, `[Pledge]` arms `Confirm in place` with initial focus on `[Cancel]`, and locks with `🔒` during `pending_blocker` (`Look-only lock`).
 - **AC-GP-25** `[UI]` Rule 15 (`ADR-0010`). **GIVEN** an active life with completed and funding Great Projects plus logged `great_project_*` chronicle entries, **WHEN** switching locale mid-save (`vi ↔ en ↔ zh_CN`), **THEN** every Great Project card label, perk description, refusal message, and chronicle news line re-renders cleanly in the active locale with zero raw key strings or untranslated leftovers.
+
+**Act V Scripted Commissioning (2026-12-05)**
+
+- **AC-GP-29** `[Logic / Integration]` Rule 16 (`GreatProjectsSim.open_scripted_project`). **GIVEN** an eligible place with no conflicting province work order and an active sponsoring sect, **WHEN** `GreatProjectsSim.open_scripted_project(gd, db, sect_id, place_id, kind, year, season)` is invoked by S8 `ScriptedWorldEvents`, **THEN** (a) it opens `work_phase == "funding"`, `work_mode == "stage"`, and **`pool_lt == 0`** (zero spirit stones minted; `MoneyLedger` Formula H `|gap| == 0`), advancing organically via `plan_sect_allocation` and `pledge_player`, (b) founding Stage `0 → 1` logs `"great_project_founded"`, and (c) calls targeting an unknown kind, missing place, inactive sect, busy province (`has_active_work_in_province`), mismatched kind, non-`"idle"`/`"damaged"`/`"unpaid"` monument, or max-stage (`stage >= N_k`) monument are refused atomically with `{ok: false, reason}` and zero DB mutation.
 
 ## Open Questions
 

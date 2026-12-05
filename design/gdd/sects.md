@@ -2,10 +2,11 @@
 
 > **Status**: In Design (redesign of the thin built system, started 2026-11-14; **F3 revised 2026-11-14** for Regional Economy & Trade #43: income reads its Formula I, the market tax applies to cash turnover; consistency check 2026-11-14)
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-14
+> **Last Updated**: 2026-12-05 (Act V Scripted Geopolitics Backfill: `SectPolitics.set_diplomatic_state`, `open_scripted_war`, `close_scripted_war`, canonical non-positive `grudge` updates, and safe `"border_clash"` war resolution)
 > **Last Verified**: 2026-11-14
 > **Implements Pillar**: A fixed world with a written history; Living world tick
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 2, 3, 4 and 7; proposals `design/world/depth/rules-proposals.md` R2, R3, R5): **every sect teaches its own công pháp lineage and admits only roots that can absorb it** (rules 2, 19b, 20b-20d, F17, F20, F21); eleven minor sects teach no element and recruit by talent or kin; moved seats carry a founder's array (rule 3a, F22). **Group 12** (2026-11-25): Băng Tâm's and Lạc Hà's arrays re-sized to +0.75 and +0.5 (F22, AC-SM-66).
+> **Amended 2026-12-05** (Act V Scripted Geopolitics Backfill): Adds `SectPolitics.set_diplomatic_state`, `open_scripted_war`, `close_scripted_war`, canonical non-positive `grudge` updates, and safe `"border_clash"` war resolution (`5%` treasury border indemnity via `money.transfer`, strictly Formula H conserved, never collapses a Great Sect) for S8 `ScriptedWorldEvents` (`living-world-tick.md` § S8.1, `AC-SM-69`).
 
 ## Summary
 
@@ -341,6 +342,22 @@ nothing in this paragraph fixes a number.
     minor sects over time, so the world keeps 15–25 of them.
 
 *All numbers named "stated" or marked as thresholds are guesses until Formulas and the balance pass.*
+
+### Act V Scripted Geopolitics Addendum (2026-12-05)
+
+Added in `src/gameplay/sects/sect_politics.gd` so S8 `ScriptedWorldEvents` (`living-world-tick.md` § S8.1) can mutate inter-sect diplomacy and scripted wars through canonical `SectPolitics` invariants with zero `session.rng` draws and strict `MoneyLedger` Formula H (`|gap| == 0`) conservation:
+
+31. **Canonical Diplomatic State Updates (`SectPolitics.set_diplomatic_state`):**
+    - Signature: `set_diplomatic_state(db, sid_a, sid_b, rel, attitude_delta = 0.0, grudge_delta = 0.0, truce_seasons = 0) -> bool`.
+    - Rejects missing, equal, or `"fallen"` sects. Updates bidirectional `attitude` clamped to `[-100.0, 100.0]` (when not at war: floors `"pact"` at `45.0` when `attitude_delta >= 0.0`, caps `"feud"` at `-45.0` when `attitude_delta <= 0.0`).
+    - **Canonical non-positive `grudge` (`[-100.0, 0.0]`):** Applies `gr[other_id] = clampf(gr[other_id] - grudge_delta, -100.0, 0.0)`, so `grudge_delta > 0` deepens grudge toward `-100.0` (lowering F7 target attitude) and `grudge_delta < 0` clears grudge toward `0.0`.
+    - Updates bidirectional `relation` (`"peace"`, `"pact"`, `"feud"`, `"truce"`) and `truce` seasons only while the pair is **not** currently at `"war"` (zeroing `truce` on non-truce transitions).
+32. **Scripted War Lifecycle (`SectPolitics.open_scripted_war` & `SectPolitics.close_scripted_war`):**
+    - `open_scripted_war(db, attacker_sid, defender_sid, goal, year, season_i) -> Dictionary`: validates both sects are active and not already at war (checking `world:w_wars`, `wars`, and `relation == "war"`), defaults blank `goal.kind` to `"border_clash"` (`_default_goal_threshold("border_clash") = 30`), clears any active truce between the pair, creates the war record via `_open_war`, deepens mutual `grudge` by `-15.0` (`[-100.0, 0.0]`), and drives mutual `attitude` to `clampf(minf(att - 15.0, -55.0), -100.0, 100.0)`.
+    - `close_scripted_war(db, sid_a, sid_b, end_rel = "truce", truce_seasons = 16) -> bool`: removes active wars between `sid_a` and `sid_b` from `world:w_wars`, clears both sects' `wars` entries via `_end_war`, transitions `relation` to `end_rel` (`"peace"`, `"pact"`, `"feud"`, `"truce"`, defaulting to `"truce"`) with `maxi(0, truce_seasons)` when `"truce"` (else `0`), and floors mutual `attitude` at `45.0` when `end_rel == "pact"`.
+33. **Safe `"border_clash"` War Resolution (`SectPolitics._conclude`):**
+    - When a `"border_clash"` war concludes by reaching threshold (`30`), the loser pays a **5% treasury border indemnity** (`fine_amt = clampf(d_tr * 0.05, 0.0, d_tr)`) routed strictly via `money.transfer("sect:" + d.id, "sect:" + a.id, fine_amt, "border_indemnity")` — strictly Formula H conserved (`|gap| == 0`, zero spirit stones minted or burned).
+    - Transfers **zero regions or sites** and never invokes `_check_fall`, guaranteeing a scripted `"border_clash"` never collapses a Great Sect. Logs `"sect_war_won"` with `{"war": w.id, "goal": w.goal, "border_indemnity": fine_paid}`.
 
 ### States and Transitions
 
@@ -1489,6 +1506,15 @@ seed, season, record id). Evidence goes to `tests/unit/sects/`, `tests/integrati
 - **AC-SM-68** [Integration, Balance Harness #33] F21 over 400 seasons on 20 seeds (bands are **guesses**): every lean
   sect admits at least 1 member in every 20-season window; AC-SM-42's members-by-realm band still holds; the share of
   new cultivators left loose is reported (an observation, no band until Open Questions 18 is answered).
+- **AC-SM-69** [Logic / Integration] Rules 31–33 (Act V Scripted Geopolitics & `"border_clash"` Conservation, *2026-12-05*).
+  **GIVEN** two active great sects `A` and `B`, **WHEN** (a) `SectPolitics.set_diplomatic_state` is called with `grudge_delta > 0`
+  and later `grudge_delta < 0`, **THEN** `grudge` stays strictly non-positive in `[-100.0, 0.0]` (`grudge_delta > 0` lowers it
+  toward `-100.0`, `grudge_delta < 0` clears it toward `0.0`), and `"pact"`/`"feud"`/`"truce"` transitions never overwrite an
+  active `"war"`; **WHEN** (b) `SectPolitics.open_scripted_war` opens a default `"border_clash"` war (threshold `30`) and
+  `SectPolitics._conclude` resolves it, **THEN** the loser transfers exactly `clampf(treasury * 0.05, 0.0, treasury)` to the
+  winner via `money.transfer(..., "border_indemnity")` with `MoneyLedger` Formula H `|gap| == 0`, zero regions or sites change
+  hands, and neither great sect collapses; **WHEN** (c) `SectPolitics.close_scripted_war` closes an active war with `"truce"`
+  or `"pact"`, **THEN** `world:w_wars` and both sects' `wars`/`relation`/`truce` update cleanly (`attitude >= 45.0` on `"pact"`).
 
 ## Open Questions
 
