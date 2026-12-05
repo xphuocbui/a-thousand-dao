@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 from datetime import datetime
+import gzip
 import json
 import os
 from pathlib import Path
@@ -505,7 +506,7 @@ def cmd_install(redo_dir: Path, godot: str) -> int:
     """Install all collected masters with exact category specs, update prompt_log & Godot import."""
     batch_dir = redo_dir / "batch"
     collected = json.loads((batch_dir / "collected_index.json").read_text(encoding="utf-8"))
-    log_path = GOOGLE_SUB / "prompt_log.jsonl"
+    log_path = GOOGLE_SUB / "prompt_log.jsonl.gz"
     now_iso = datetime.now().astimezone().isoformat(timespec="seconds")
 
     installed_counts: dict[str, int] = {}
@@ -556,7 +557,7 @@ def cmd_install(redo_dir: Path, godot: str) -> int:
         }
         new_log_lines.append(json.dumps(rec, ensure_ascii=False))
 
-    with open(log_path, "a", encoding="utf-8") as fh:
+    with gzip.open(log_path, "at", encoding="utf-8", compresslevel=9) as fh:
         for ln in new_log_lines:
             fh.write(ln + "\n")
 

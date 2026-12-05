@@ -2,9 +2,9 @@
 """Shared loader for compact declarative Dao wave and pattern JSON data.
 
 Loads wave specs, Combat Engine effects, l10n overlays, and planar patterns from:
-  - `tools/design/dao/waves_data/waves.json`
-  - `tools/design/dao/waves_data/l10n_waves.json`
-  - `tools/design/dao/patterns/patterns.json`
+  - `tools/design/dao/waves_data/waves.json.gz`
+  - `tools/design/dao/waves_data/l10n_waves.json.gz`
+  - `tools/design/dao/patterns/patterns.json.gz`
 
 Also supports legacy/ad-hoc `.py` modules placed under `tools/design/dao/waves/` or
 `tools/design/dao/patterns/` so future wave authoring works seamlessly alongside JSON data.
@@ -81,13 +81,13 @@ def _waves_data_dir_for(waves_dir: str) -> str:
 
 
 def load_pattern_defs(patterns_dir: str = DEFAULT_PATTERNS_DIR) -> dict[str, dict[str, Any]]:
-    """Return merged declarative pattern defs from `patterns/patterns.json`."""
+    """Return merged declarative pattern defs from `patterns/patterns.json.gz`."""
     pjson = os.path.join(patterns_dir, PATTERNS_JSON_NAME)
     return dict(_load_json_cached(pjson))
 
 
 def load_pattern_silhouettes(patterns_dir: str = DEFAULT_PATTERNS_DIR) -> dict[str, Callable[..., dict[str, Any]]]:
-    """Return `{sil_name: builder_fn}` from `patterns/patterns.json` plus any `p_*.py` modules."""
+    """Return `{sil_name: builder_fn}` from `patterns/patterns.json.gz` plus any `p_*.py` modules."""
     import pattern_lib
 
     out: dict[str, Callable[..., dict[str, Any]]] = {}

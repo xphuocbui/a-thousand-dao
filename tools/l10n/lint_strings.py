@@ -302,12 +302,11 @@ def _collect_required_ui_keys(ui_dir: pathlib.Path, data_dir: pathlib.Path) -> s
         if rel.startswith("l10n/"):
             continue
         lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
-        for raw in lines:
-            code = _strip_gd_comment(raw)
-            for m in KEY_CALL_RE.finditer(code):
-                k = m.group(1)
-                if k and not k.endswith(".") and "{" not in k:
-                    keys.add(k)
+        code = "\n".join(_strip_gd_comment(raw) for raw in lines)
+        for m in KEY_CALL_RE.finditer(code):
+            k = m.group(1)
+            if k and not k.endswith(".") and "{" not in k:
+                keys.add(k)
     # Also require Guidance alert/hint keys defined in session_advisor.json (if present)
     adv_path = data_dir / "session_advisor.json"
     if adv_path.exists():

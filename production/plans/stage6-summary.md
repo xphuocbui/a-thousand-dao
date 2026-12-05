@@ -1,5 +1,5 @@
 # Stage 6 World-Depth Run — Archive Summary
-Historical Stage 6 parallel world-depth authoring, checkpoint, review, and serial-merge files (`294` files) are packed losslessly in [`stage6-archive.bundle.json`](stage6-archive.bundle.json).
+Historical Stage 6 parallel world-depth authoring, checkpoint, review, and serial-merge files (`294` files) are packed losslessly in [`stage6-archive.bundle.json.gz`](stage6-archive.bundle.json.gz).
 
 ## Archive Contents
 - **Total files packed:** `294` (100% exact UTF-8 content preserved under `files["<filename>"]`)
@@ -8,7 +8,7 @@ Historical Stage 6 parallel world-depth authoring, checkpoint, review, and seria
 
 ### Extraction
 ```bash
-python -I -c "import json,sys; d=json.load(open('production/plans/stage6-archive.bundle.json',encoding='utf-8'))['files']; print(d[sys.argv[1]])" _run.md
+python -I -c "import gzip,json,sys; d=json.load(gzip.open('production/plans/stage6-archive.bundle.json.gz','rt',encoding='utf-8'))['files']; print(d[sys.argv[1]])" _run.md
 ```
 
 ## Units Covered
