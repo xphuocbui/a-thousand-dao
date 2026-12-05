@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import collections
 from datetime import datetime
+import gzip
 import json
 import os
 import re
@@ -44,7 +45,7 @@ SHEETS_DIR = os.path.join(HERE, "sheets")
 PROMPTS_DIR = os.path.join(HERE, "prompts")
 PROMPTS_1X1_DIR = os.path.join(HERE, "prompts_1x1")
 META_DIR = os.path.join(HERE, "meta")
-PROMPT_LOG_PATH = os.path.join(HERE, "prompt_log.jsonl")
+PROMPT_LOG_PATH = os.path.join(HERE, "prompt_log.jsonl.gz")
 DATA_DIR = os.path.join(ROOT, "assets", "data")
 
 CATEGORIES = ("traits", "sects", "ui", "effects", "buffs_debuffs", "techniques", "arts", "named_items")
@@ -830,8 +831,13 @@ def record_provenance(
     }
 
     os.makedirs(os.path.dirname(PROMPT_LOG_PATH), exist_ok=True)
-    with open(PROMPT_LOG_PATH, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    line = json.dumps(rec, ensure_ascii=False) + "\n"
+    if PROMPT_LOG_PATH.endswith(".gz"):
+        with gzip.open(PROMPT_LOG_PATH, "at", encoding="utf-8", compresslevel=9) as f:
+            f.write(line)
+    else:
+        with open(PROMPT_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(line)
 
     os.makedirs(META_DIR, exist_ok=True)
     meta_path = os.path.join(META_DIR, f"{category}_prompts.json")

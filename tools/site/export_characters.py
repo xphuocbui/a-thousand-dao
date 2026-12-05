@@ -34,6 +34,7 @@ if str(_THIS_DIR) not in sys.path:
 from common import (  # noqa: E402
     REPO_ROOT,
     SITE_DATA_DIR,
+    THIEN_PHU_ORDER,
     asset_rel,
     cap_first,
     cap_tiers,
@@ -201,15 +202,6 @@ TRAIT_OPEN_LABELS: dict[str, tuple[str, str]] = {
 _ROBOTIC_EN_TRAIT_RE = re.compile(
     r"\((?:personality|callings?|fate|gained|upbringing|talent|path|lifestyle|health|coping)\s+trait\)\.?$",
     re.IGNORECASE,
-)
-
-THIEN_PHU_ORDER: tuple[str, ...] = (
-    "ngo_tinh",
-    "can_cot",
-    "than_hon",
-    "khi_van",
-    "dao_tam",
-    "mi_luc",
 )
 
 TIER_SORT_RANK: dict[str, int] = {

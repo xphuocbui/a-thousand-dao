@@ -41,6 +41,7 @@ PATTERNS_DIR = os.path.join(HERE, "patterns")
 
 import pattern_shapes  # noqa: E402
 import silhouette_lib  # noqa: E402
+import wave_loader  # noqa: E402
 
 SCHEMA_VERSION = 1
 BASELINE = "m3-alpha-1"
@@ -3750,13 +3751,10 @@ def _build_way(
     return pattern_lib.build_v3_upward_fan(spec)
 
 
-# ---- Modular wave discovery & normalization (tools/design/dao/waves/wave*.py) ----
+# ---- Modular wave discovery & normalization (tools/design/dao/waves_data/waves.json + waves/wave*.py) ----
 def discover_wave_paths(waves_dir: str = WAVES_DIR) -> list[str]:
-    """Return sorted absolute paths of all wave modules (`wave*.py`) under `waves_dir`."""
-    if not os.path.isdir(waves_dir):
-        return []
-    pattern = os.path.join(waves_dir, "wave*.py")
-    return sorted(os.path.abspath(p) for p in glob.glob(pattern) if os.path.isfile(p))
+    """Return sorted wave refs from `waves_data/waves.json` and any `wave*.py` under `waves_dir`."""
+    return wave_loader.discover_wave_refs(waves_dir)
 
 
 def discover_pattern_paths(patterns_dir: str = PATTERNS_DIR) -> list[str]:
@@ -3768,27 +3766,14 @@ def discover_pattern_paths(patterns_dir: str = PATTERNS_DIR) -> list[str]:
 
 
 def resolve_wave_module_path(module_arg: str, waves_dir: str = WAVES_DIR) -> str:
-    """Resolve a module name (`wave3_elements`), filename (`wave3_elements.py`), or path."""
-    if os.path.isfile(module_arg):
-        return os.path.abspath(module_arg)
-    cand = module_arg if module_arg.endswith(".py") else f"{module_arg}.py"
-    in_waves = os.path.join(waves_dir, cand)
-    if os.path.isfile(in_waves):
-        return os.path.abspath(in_waves)
-    raise FileNotFoundError(f"Wave module {module_arg!r} not found (checked {module_arg!r} and {in_waves!r})")
+    """Resolve a module name (`wave3`), filename (`wave3.py`), or path."""
+    return wave_loader.resolve_wave_ref(module_arg, waves_dir)
 
 
 def load_wave_module(path: str) -> Any:
-    """Dynamically load a wave module while ensuring `import export_dao` resolves to this module."""
+    """Load a wave module from either a compact JSON ref or a `.py` file path."""
     sys.modules.setdefault("export_dao", sys.modules[__name__])
-    mod_stem = os.path.splitext(os.path.basename(path))[0]
-    mod_name = f"_dao_wave_{mod_stem}"
-    spec = importlib.util.spec_from_file_location(mod_name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Could not create module spec for {path}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return wave_loader.load_wave_ref(path, patterns_dir=PATTERNS_DIR)
 
 
 def _parse_cap_endpoint(
@@ -3878,7 +3863,7 @@ def _collect_wave_inputs(
     seen_sil_gens: dict[str, str] = {k: "silhouette_lib.py" for k in silhouettes}
 
     for path in wave_paths:
-        label = os.path.basename(path)
+        label = wave_loader.ref_label(path)
         mod = load_wave_module(path)
 
         m_tiers = getattr(mod, "TIER_EXTRA", None) or {}
@@ -3930,14 +3915,7 @@ def _collect_wave_inputs(
         if isinstance(m_effs, dict):
             mod_effects.update(m_effs)
 
-    for ppath in discover_pattern_paths():
-        plabel = os.path.basename(ppath)
-        pmod = load_wave_module(ppath)
-        p_sils = getattr(pmod, "SILHOUETTES", None) or {}
-        for sname, sfn in p_sils.items():
-            if not callable(sfn):
-                raise TypeError(f"{plabel}: SILHOUETTES[{sname!r}] must be callable")
-            silhouettes[sname] = sfn
+    silhouettes.update(wave_loader.load_pattern_silhouettes(PATTERNS_DIR))
 
     return {
         "extra_ways": extra_ways,
@@ -4315,7 +4293,7 @@ def _run_only_module(module_arg: str) -> int:
             for err in errors:
                 print(f"LINT ERROR: {err}", file=sys.stderr)
             return 1
-        print(f"DRY-RUN PASS ({os.path.basename(path)}: {len(mod_way_ids)} Ways): {summary}")
+        print(f"DRY-RUN PASS ({wave_loader.ref_label(path)}: {len(mod_way_ids)} Ways): {summary}")
     return 0
 
 

@@ -1,6 +1,8 @@
-# The Way (Đạo) — Wave Module Contract (`tools/design/dao/waves/`)
+# The Way (Đạo) — Wave Module Contract (`tools/design/dao/waves/` & `waves_data/`)
 
-Wave modules (`wave*.py`) live in this directory and are auto-discovered in **sorted filename order** by:
+Canonical wave data is stored as compact declarative JSON in `tools/design/dao/waves_data/` (`waves.json`, `l10n_waves.json`) and loaded via `tools/design/dao/wave_loader.py` (with planar patterns in `tools/design/dao/patterns/patterns.json`).
+
+Additional ad-hoc wave modules (`wave*.py`) placed in `tools/design/dao/waves/` are also auto-discovered in **sorted filename order** alongside `waves_data/` by:
 - `tools/design/dao/export_dao.py` (compiles `WAYS`, `RIVAL_PAIRS`, `CAPSTONE_TAGS`, `STAT_PRICES_EXTRA`, `TIER_EXTRA`, `SILHOUETTES` into `assets/data/dao.json`)
 - `tools/design/dao/merge_waves.py` (validates and deterministically merges `EFFECTS` into `assets/data/combat_effects.json`, updates `tools/l10n/lint_glossary.py`, and merges `L10N_*` dicts into `assets/data/l10n/{vi,en}/{dao,combat_effects}.json`)
 

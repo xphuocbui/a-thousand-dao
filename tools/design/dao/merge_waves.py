@@ -45,6 +45,7 @@ DEFAULT_LINT_GLOSSARY = os.path.join(ROOT, "tools", "l10n", "lint_glossary.py")
 DEFAULT_L10N_DIR = os.path.join(ROOT, "assets", "data", "l10n")
 
 import export_dao  # noqa: E402
+import wave_loader  # noqa: E402
 
 BASELINE_WAY_IDS: frozenset[str] = frozenset(w["id"] for w in export_dao.WAY_SPECS)
 
@@ -84,12 +85,20 @@ def _is_protected_baseline_effect(entry: Any) -> bool:
 
 
 def _discover_modules(waves_dir: str, pattern: str) -> list[str]:
+    if pattern == "wave*.py":
+        return wave_loader.discover_wave_refs(waves_dir)
+    if pattern == "l10n_*.py":
+        return wave_loader.discover_l10n_refs(waves_dir)
     if not os.path.isdir(waves_dir):
         return []
     return sorted(os.path.abspath(p) for p in glob.glob(os.path.join(waves_dir, pattern)) if os.path.isfile(p))
 
 
 def _load_module(path: str, prefix: str) -> Any:
+    if path.startswith("json:"):
+        return wave_loader.load_wave_ref(path)
+    if path.startswith("json-l10n:"):
+        return wave_loader.load_l10n_ref(path)
     sys.modules.setdefault("export_dao", export_dao)
     stem = os.path.splitext(os.path.basename(path))[0]
     mod_name = f"_dao_merge_{prefix}_{stem}"
@@ -215,7 +224,7 @@ def run_merge(
     l10n_sources: dict[str, dict[str, str]] = {k: {} for k in l10n_buckets}
 
     for path in wave_paths:
-        label = os.path.basename(path)
+        label = wave_loader.ref_label(path)
         mod = _load_module(path, "wave")
 
         # Validate Way IDs and collect referenced Effects
@@ -267,7 +276,7 @@ def run_merge(
                 l10n_buckets[attr_name][lk] = _nfc(raw_v)
 
     for path in l10n_paths:
-        label = os.path.basename(path)
+        label = wave_loader.ref_label(path)
         mod = _load_module(path, "l10n")
         for attr_name in l10n_buckets:
             m_map = getattr(mod, attr_name, None) or {}

@@ -63,10 +63,18 @@ def _unpack_graph(way: dict[str, Any]) -> tuple[list[tuple[float, float, str]], 
     return nodes, edges, min_cap_depth
 
 
+def _fmt1(v: float) -> str:
+    """Format coordinate to 1 decimal place, stripping trailing `.0` and `-0`."""
+    s = f"{v:.1f}"
+    if s in ("-0.0", "0.0"):
+        return "0"
+    return s[:-2] if s.endswith(".0") else s
+
+
 def _render_way_svg(way: dict[str, Any], size: int = 220) -> tuple[str, int]:
     nodes, edges, min_cap_depth = _unpack_graph(way)
     if not nodes:
-        return f'<svg width="{size}" height="{size}"></svg>', min_cap_depth
+        return f'<svg viewBox="0 0 {size} {size}"></svg>', min_cap_depth
 
     xs = [x for x, _, _ in nodes]
     ys = [-y for _, y, _ in nodes]  # Flip Y so +Y points upward in SVG
@@ -79,37 +87,51 @@ def _render_way_svg(way: dict[str, Any], size: int = 220) -> tuple[str, int]:
     cy = (min_y + max_y) * 0.5
     half = size * 0.5
 
-    def sx(x: float) -> float:
-        return half + (x - cx) * scale
+    def sx(x: float) -> str:
+        return _fmt1(half + (x - cx) * scale)
 
-    def sy(y_flip: float) -> float:
-        return half + (y_flip - cy) * scale
+    def sy(y_flip: float) -> str:
+        return _fmt1(half + (y_flip - cy) * scale)
 
-    accent = str(way.get("accent", "#d9b44a"))
-    parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
-    ]
-    # Edges
-    edge_lines = []
-    for u, v in edges:
-        x1, y1 = sx(xs[u]), sy(ys[u])
-        x2, y2 = sx(xs[v]), sy(ys[v])
-        edge_lines.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#475569" stroke-width="0.9" stroke-opacity="0.75"/>')
-    parts.extend(edge_lines)
+    esc_accent = html.escape(str(way.get("accent", "#d9b44a")))
+    pxs = [sx(x) for x in xs]
+    pys = [sy(yf) for yf in ys]
 
-    # Nodes
-    for x, yf, kc in zip(xs, ys, (k for _, _, k in nodes)):
-        px, py = sx(x), sy(yf)
+    dim = "" if size == 220 else f' width="{size}" height="{size}"'
+    parts: list[str] = [f'<svg{dim} viewBox="0 0 {size} {size}">']
+
+    # Merge all edges into a single <path class="e"> (separate M..L subpaths avoid miter joins).
+    if edges:
+        edge_d = "".join(f"M{pxs[u]} {pys[u]}L{pxs[v]} {pys[v]}" for u, v in edges)
+        parts.append(f'<path class="e" d="{edge_d}"/>')
+
+    # Group filled dot nodes by kind into round-cap zero-length <path> subpaths; keep stroked rings as <circle>.
+    small_d: list[str] = []
+    road_d: list[str] = []
+    notable_d: list[str] = []
+    cap_circles: list[str] = []
+    start_circles: list[str] = []
+
+    for px, py, (_, _, kc) in zip(pxs, pys, nodes):
         if kc == "S":
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.2" fill="#ffffff" stroke="{html.escape(accent)}" stroke-width="1.6"/>')
+            start_circles.append(f'<circle class="d0" cx="{px}" cy="{py}" r="4.2" stroke="{esc_accent}"/>')
         elif kc == "K":
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.6" fill="#fef08a" stroke="#f59e0b" stroke-width="1.1"/>')
+            cap_circles.append(f'<circle class="dk" cx="{px}" cy="{py}" r="3.6"/>')
         elif kc == "N":
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.4" fill="{html.escape(accent)}"/>')
+            notable_d.append(f"M{px} {py}h0")
         elif kc == "R":
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="1.8" fill="#cbd5e1"/>')
+            road_d.append(f"M{px} {py}h0")
         else:
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="1.2" fill="#94a3b8"/>')
+            small_d.append(f"M{px} {py}h0")
+
+    if small_d:
+        parts.append(f'<path class="ds" d="{"".join(small_d)}"/>')
+    if road_d:
+        parts.append(f'<path class="dr" d="{"".join(road_d)}"/>')
+    if notable_d:
+        parts.append(f'<path class="dn" stroke="{esc_accent}" d="{"".join(notable_d)}"/>')
+    parts.extend(cap_circles)
+    parts.extend(start_circles)
 
     parts.append("</svg>")
     return "".join(parts), min_cap_depth
@@ -153,6 +175,13 @@ def render_contact_sheet(catalog: dict[str, Any], out_path: str) -> None:
   .sub {{ color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
   .stats {{ color: #94a3b8; font-size: 11px; }}
   code {{ color: #7dd3fc; }}
+  svg {{ width: 220px; height: 220px; display: block; }}
+  .e {{ fill: none; stroke: #475569; stroke-width: .9; stroke-opacity: .75; }}
+  .ds {{ fill: none; stroke: #94a3b8; stroke-width: 2.4; stroke-linecap: round; }}
+  .dr {{ fill: none; stroke: #cbd5e1; stroke-width: 3.6; stroke-linecap: round; }}
+  .dn {{ fill: none; stroke-width: 4.8; stroke-linecap: round; }}
+  .dk {{ fill: #fef08a; stroke: #f59e0b; stroke-width: 1.1; }}
+  .d0 {{ fill: #fff; stroke-width: 1.6; }}
 </style>
 </head>
 <body>

@@ -36,6 +36,7 @@ import export_dao  # noqa: E402
 import lint_glossary  # noqa: E402
 import merge_waves  # noqa: E402
 import sync_glossary  # noqa: E402
+import wave_loader  # noqa: E402
 
 COMBAT_ENGINE_PATH = os.path.join(ROOT, "assets", "data", "combat_engine.json")
 COMBAT_EFFECTS_PATH = os.path.join(ROOT, "assets", "data", "combat_effects.json")
@@ -95,17 +96,7 @@ def _load_json(path: str) -> dict[str, Any]:
 
 
 def _resolve_paired_l10n_path(wave_path: str) -> str | None:
-    stem = os.path.splitext(os.path.basename(wave_path))[0]
-    if stem.startswith("l10n_"):
-        return None
-    candidates = [
-        os.path.join(os.path.dirname(wave_path), f"l10n_{stem}.py"),
-        os.path.join(export_dao.WAVES_DIR, f"l10n_{stem}.py"),
-    ]
-    for cand in candidates:
-        if os.path.isfile(cand):
-            return os.path.abspath(cand)
-    return None
+    return wave_loader.resolve_paired_l10n_ref(wave_path, export_dao.WAVES_DIR)
 
 
 def _collect_l10n_dict(attr_name: str, mod: Any, l10n_mod: Any | None, errors: list[str]) -> dict[str, Any]:
@@ -709,7 +700,7 @@ def validate_module(module_arg: str, *, skip_trials: bool = False) -> tuple[bool
     if raw_effects is None:
         mod_effects: dict[str, Any] = {}
     elif not isinstance(raw_effects, dict):
-        errors.append(f"{os.path.basename(wave_path)}: EFFECTS must be a dict")
+        errors.append(f"{wave_loader.ref_label(wave_path)}: EFFECTS must be a dict")
         mod_effects = {}
     else:
         mod_effects = {_nfc(str(k)): v for k, v in raw_effects.items()}
@@ -741,16 +732,16 @@ def validate_module(module_arg: str, *, skip_trials: bool = False) -> tuple[bool
     _validate_l10n(mod, l10n_mod, mod_way_ids, set(mod_effects.keys()), errors)
 
     # (e) Trial fragment validation (when tools/design/dao/trials/<wave>_trials.json exists)
-    stem = os.path.splitext(os.path.basename(wave_path))[0]
+    stem = wave_loader.ref_stem(wave_path)
     trials_path = os.path.join(HERE, "trials", f"{stem}_trials.json")
     trials_note = ""
     if not skip_trials and os.path.isfile(trials_path):
         _validate_trials(trials_path, mod_way_ids, errors)
         trials_note = f" + {os.path.basename(trials_path)}"
 
-    l10n_note = f" + {os.path.basename(l10n_path)}" if l10n_path else ""
+    l10n_note = f" + {wave_loader.ref_label(l10n_path)}" if l10n_path else ""
     summary = (
-        f"{os.path.basename(wave_path)}{l10n_note}{trials_note}: "
+        f"{wave_loader.ref_label(wave_path)}{l10n_note}{trials_note}: "
         f"{len(mod_way_ids)} Ways, {len(mod_effects)} Effects, {len(errors)} errors"
     )
     return len(errors) == 0, errors, summary
