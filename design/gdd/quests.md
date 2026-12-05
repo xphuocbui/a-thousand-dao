@@ -4,7 +4,7 @@
 >
 > **Revision 2026-11-15 (user decisions; not yet re-reviewed)**: no LLM. Every quest comes from an authored template with role slots and parameter ranges (rules 3, 4); a quest runs as an Event Engine story (rule 19); templates may use every stage kind, with `defeat` and `reach` tested at the offer. Event Engine (#23) and NPC Interaction & Dialogue (#30) now have GDDs. Rules 3, 4, 12, 13, 19, Formulas A and C variables, Edge Cases, Dependencies, Acceptance Criteria and Open Questions changed. Everything else is as approved 2026-11-08.
 > **Author**: user + agents
-> **Last Updated**: 2026-11-07
+> **Last Updated**: 2026-12-05 (Acts I–VI "The Deep Weave" Living World Backfill: shipped `assets/data/quest_templates.json` expanded to `66` templates — `42` baseline + `12` Act III world-connected `qt_a3_01..12` + `12` Act VI world-era & geopolitics `qt_a6_01..12`; earlier 2026-11-15 no-LLM template revision & 2026-11-29 Locked Ruling A3 `MoneyLedger.transfer` sync)
 > **Last Verified**: 2026-11-07
 > **Implements Pillar**: Every Number Is Bounded and Visible (2); A World That Remembers (5)
 
@@ -321,6 +321,10 @@ author's reading and wait for confirmation (Open Questions).
     allows. A quest ending maps to a story ending: Completed and a finished Orphaned quest are done, Failed is failed,
     Lapsed is timed out, Dropped is failed with no penalty (penalties are the quest's, rule 10). The quest writes the
     one World DB ending record; the story writes none.
+20. **Shipped World-Connected & World-Era Quest Template Catalogue (`assets/data/quest_templates.json`, 2026-12-05 — Acts III–VI Living World Backfill).** The shipped template pool holds **`66` authored quest templates** (expanded from `42` baseline → `54` in Act III → `66` in Act VI "The Deep Weave"), all validated under Rules 3–4, bounded by Formulas A–E, and conserving spirit stones through `MoneyLedger.transfer`:
+    - **Baseline (`42` templates):** General sect, town-board, and person-offered Errand through Legendary templates.
+    - **Act III World-Connected Templates (`12` templates, `qt_a3_01..12`):** Tied to continental crises, border ceasefires, feud mediation, cross-sect debts, ruin stele surveys, prodigy breakthrough wards, market stabilization caravans, and continental compact envoys.
+    - **Act VI World-Era & Geopolitics Templates (`12` templates, `qt_a6_01..12`):** `2` Errand (`qt_a6_01_wonder_stone_supply`, `qt_a6_02_drought_water_talisman`), `4` Ordinary (`qt_a6_03_wedding_gift_escort`, `qt_a6_04_meteorite_ore_survey`, `qt_a6_05_unrest_tax_mediation`, `qt_a6_06_new_technique_trial`), `5` Major (`qt_a6_07_phantom_market_broker`, `qt_a6_08_beast_migration_watch`, `qt_a6_09_qi_vein_stabilizer`, `qt_a6_10_war_prisoner_exchange`, `qt_a6_11_grand_alchemy_commission`), and `1` Legendary (`qt_a6_12_grand_wonder_keystone`), cross-linked to Act V–VI world eras, scripted geopolitics, and `event-engine.md` Rules 25–26.
 
 ### States and Transitions
 
@@ -963,6 +967,7 @@ Evidence: `tests/unit/quests/`, `tests/integration/quests/`, `production/qa/evid
 - **AC-QS-152** [Integration] Rule 19. Given a Completed quest, a Failed one and a Dropped one, then the story ends done, failed and failed, the quest writes one World DB record each and the story writes none.
 - **AC-QS-153** [Integration] Rule 19. Given 3 active quests and 3 other active stories, then both are held: quest stories do not count toward the Event Engine's `stories_active_max`.
 - **AC-QS-154** [Integration] Rule 2, NPC Interaction & Dialogue. Given a person with an offer, **WHEN** the player chooses "Ask for work", **THEN** the offer is shown under rule 2's limits; given none, the line says so.
+- **AC-QS-155** [Config/Data] Rule 20 (Acts III–VI shipped template catalogue, *2026-12-05*). **GIVEN** the shipped `assets/data/quest_templates.json` (`66` templates: `42` baseline + `12` Act III `qt_a3_01..12` + `12` Act VI world-era/geopolitics `qt_a6_01..12`), **WHEN** data validation and L10n CI run, **THEN** all `66` templates load cleanly under Rule 4, keep all rewards and `outcomes` within Formulas A–E and `MoneyLedger.transfer` conservation (`|gap| == 0`), and carry full bilingual VI/EN strings.
 
 ## Open Questions
 
@@ -979,7 +984,7 @@ Evidence: `tests/unit/quests/`, `tests/integration/quests/`, `production/qa/evid
 | 9 | **Partly closed 2026-11-29 (Locked Ruling A3):** `outcomes` `wealth` routes strictly through `MoneyLedger.transfer` from real holders (opposing purse or local `"pool:<sect_id>"`, balance-clamped, zero off-ledger minting; Rule 17, Formula H). Still open: confirm NPC vitality, rank, and death headcount targets against Living World Tick (#28) | systems-designer | Implementation |
 | 10 | **Answered 2026-11-14 by `design/gdd/sects.md`** (rule 21, Formulas F10–F11): standing sets offers, prices, recruitment, manual sales and hostility. ~~`sect_standing` is new and nothing reads it yet. What should it change: offers, prices, recruits, or sect wars?~~ | user, game-designer | Effect of `standing` |
 | 11 | A `recipe` reward has nothing to teach: Alchemy has no recipe knowledge today, and an `items_recipes.json` `price` is the pill's price, not the knowledge's. Decide whether recipes become learnable, then set the reward's price and rarity (rule 11) | user, economy-designer | `recipe` rewards |
-| 12 | Template volume: how many templates per tier and per source-fact kind does the first playable need (the no-LLM audit guesses 40 to 80 in all), and which Legendary templates tie to which fixed-cast person or history site | user | Before content authoring |
+| 12 | Template volume: how many templates per tier and per source-fact kind does the first playable need (the no-LLM audit guesses 40 to 80 in all), and which Legendary templates tie to which fixed-cast person or history site *(66 templates shipped through Acts I–VI as of 2026-12-05: 42 baseline + 12 `qt_a3_01..12` + 12 `qt_a6_01..12`)* | user | Before content authoring |
 | 13 | Do quests that share a person with an Event Engine story (a fixed-cast person with their own arc) block each other? Proposed: they share flags and may chain, with no extra rule | user + Event Engine | Content pass |
 | 14 | **Answered 2026-11-15** (Event Engine Open Question 7): a quest's B replaces the chain budget for its story (rule 19) | — | — |
 | 15 | **From NPC Relationships (2026-11-20):** `tie_share` has rows for master or disciple (0.5) and sect head (0.25) only. Should kin, kết nghĩa and đạo lữ feel a quest's change too? #46 proposes kin 0.5, kết nghĩa 0.5, đạo lữ 0.75 (`npc-relationships.md` Dependencies) | user, systems-designer | Formulas E for the new tie kinds |

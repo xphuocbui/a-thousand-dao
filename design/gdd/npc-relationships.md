@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05 (Acts I–IV Living World Backfill: `2,396` authored starting ties [`855` cross-sect/external = `35.7%`, `50/50` active sects], emergent NPC-to-NPC tie evolution from `CastLifeEngine` expeditions/sect wars/organic bond milestones, and `8` 3-stage authored NPC-to-NPC `dao_lu` courtship arcs gated by `is_player_courting` + player intervention hooks `ev_a4_cl_01..08`; earlier 2026-11-21 twelfth design-review revision)
+> **Last Updated**: 2026-12-05 (Acts I–VI "The Deep Weave" Living World Backfill: `2,396` authored starting ties [`855` cross-sect/external = `35.7%`, `50/50` active sects], emergent NPC-to-NPC tie evolution from `CastLifeEngine` [`60` scenarios incl. `24` Act VI `cl_dw_01..24`: `12` Act V-reactive, `6` multi-part sequel chains, `6` cross-gen arrival scenarios], and `12` 3-stage authored NPC-to-NPC `dao_lu` courtship arcs / `36` stages gated by `is_player_courting` + player intervention hooks `ev_a4_cl_01..08` & `ev_a6_cl_01..04`; earlier 2026-11-21 twelfth design-review revision)
 > **Last Verified**: 2026-11-20
 > **Implements Pillar**: Pillar 5 "A World That Remembers"; Pillar 4 "Every Season Counts"
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-20 — concern 1 (Pillar 4: free help calls and errands)
@@ -444,24 +444,25 @@ Remembers", needs a death to leave a feud, a rescue to leave a debt, and a disci
     Formulas E) is separate and unchanged; a tie adds to the NPC's opinion of the player through F3 but does not write
     to that attitude.
 
-### Social-Web Depth & Autonomous NPC-to-NPC Tie Evolution (2026-12-05 — Acts I–IV Living World Backfill)
+### Social-Web Depth & Autonomous NPC-to-NPC Tie Evolution (2026-12-05 — Acts I–VI Living World Backfill)
 
-Added in Acts III–IV to weave all 50 active sects into one living relationship graph and let iconic NPCs organically form, test, and escalate bonds during seasonal play while protecting player romance agency.
+Added in Acts III–VI ("The Deep Weave") to weave all 50 active sects into one living relationship graph and let iconic and next-generation NPCs organically form, test, and escalate bonds during seasonal play while protecting player romance agency.
 
 17. **Expanded Authored Starting Social Web (`assets/data/world_history.json`):** The Year-1200 starting tie graph holds **`2,396` authored ties** (up from `2,072` baseline), including **`855` cross-sect / external ties (`35.7%`)** connecting every one of the **`50/50` active sects** (`7` Great + `43` Middle sects) through friendships, rivalries, debts of gratitude, enmities, sworn oaths, kin, and master–disciple lineages.
-18. **Emergent NPC-to-NPC Tie Evolution (`CastLifeEngine`, `src/gameplay/world/cast_life_engine.gd`, `assets/data/cast_life_events.json`):** Running inside S8 strictly before `S8b_ties` (`TieTick.run`) over the curated `featured_cast` roster (`66` starting stars + `arrived_featured`), autonomous scenarios (`36` templates, `max_scenarios_per_season = 2`) write live ties through canonical `Ties.write_soft`, `Ties.write_debt`, `Ties.add_pinned`, and `Ties.set_master` (marking `db.mark_hook_dirty` on pinned `dao_lu`/`ket_nghia`/`su_do` changes):
-    - **Expeditions (`12` scenarios, `cl_exp_01..12`):** Joint ruin delves and trial expeditions forge `friend` ties, life-saving `debt` (*ân tình*) on rescues, or contested-relic `rival` / `enmity` (`deed: true` on `dispute` outcomes).
-    - **Live `SectPolitics` War Campaigns (`10` scenarios, `cl_war_01..10`):** Gated on `CastLifeEngine.active_sect_wars(db)`, creating same-sect comrade `friend` / `debt` ties (`war_side: "same"`) and opposing-front `rival` / `enmity` clashes (`war_side: "enemy"`).
-    - **Cultivation & Market Solidarity (`8` scenarios, `cl_cul_01..08`):** Dao debates, furnace rescues, and market-shock mutual aid build cross-sect `friend` and `debt` links.
-    - **Organic Bond Milestones (`6` scenarios, `cl_bnd_01..06`):**
+18. **Emergent NPC-to-NPC Tie Evolution (`CastLifeEngine`, `src/gameplay/world/cast_life_engine.gd`, `assets/data/cast_life_events.json`):** Running inside S8 strictly before `S8b_ties` (`TieTick.run`) over the curated `featured_cast` roster (`66` starting stars + `arrived_featured`), autonomous scenarios (**`60` templates**, expanded `36 → 60` in Act VI; `max_scenarios_per_season = 2`) write live ties through canonical `Ties.write_soft`, `Ties.write_debt`, `Ties.add_pinned`, and `Ties.set_master` (marking `db.mark_hook_dirty` on pinned `dao_lu`/`ket_nghia`/`su_do` changes):
+    - **Expeditions (`16` scenarios: `cl_exp_01..12` + `4` Act VI `cl_dw_*`):** Joint ruin delves and trial expeditions forge `friend` ties, life-saving `debt` (*ân tình*) on rescues, or contested-relic `rival` / `enmity` (`deed: true` on `dispute` outcomes).
+    - **Live `SectPolitics` War Campaigns (`13` scenarios: `cl_war_01..10` + `3` Act VI `cl_dw_*`):** Gated on `CastLifeEngine.active_sect_wars(db)`, creating same-sect comrade `friend` / `debt` ties (`war_side: "same"`) and opposing-front `rival` / `enmity` clashes (`war_side: "enemy"`).
+    - **Cultivation & Market Solidarity (`18` scenarios: `cl_cul_01..08` + `10` Act VI `cl_dw_*`):** Dao debates, furnace rescues, and market-shock mutual aid build cross-sect `friend` and `debt` links.
+    - **Organic Bond Milestones (`13` scenarios: `cl_bnd_01..06` + `7` Act VI `cl_dw_*`):**
       - Sworn-sibling elevation (`cl_bnd_01`, `cl_bnd_02`): two living featured NPCs with `friend >= 55` (`min_friend:55,not_pinned:ket_nghia`) swear a pinned `ket_nghia` bond;
       - Debt repayment (`cl_bnd_03`): active `debt` resolves into `debt_repaid` + `friend`;
       - Rivalry branching (`cl_bnd_04`, `cl_bnd_05`): active `rival` resolves into either mutual-respect `friend` (`rival_respect`) or escalated `enmity` (`bitter_feud`);
       - Senior mentorship (`cl_bnd_06`): senior guidance grants `friend` + `debt`.
+    - **Act VI ("The Deep Weave") Cross-Act Expansion (`24` scenarios, `cl_dw_01..24`):** Adds `12` Act V world-era/phenomena-reactive scenarios (`cl_dw_01..12`), `6` multi-part sequel chains (`cl_dw_13..18`), and `6` cross-generation timed-arrival scenarios (`cl_dw_19..24`).
 19. **Authored 3-Stage NPC-to-NPC `dao_lu` Courtship Arcs & Player-Agency Protection:**
-    - **Three-stage cadence (`8` arcs, `court_01_dusk_and_storm` .. `court_08_terrace_spirit_grain`):** Each arc progresses `Stage 1 (Spark) → Stage 2 (Trial) → Stage 3 (Vow / Parting)` with `min_seasons_since_prev = 12` (`3` years per gap, `>= 6` years across a full 3-stage arc) and continental cap `max_courtships_per_season = 1`. Branches respond to live `SectPolitics` war state (`requires_sect_war`) and `EventStore` `"world"` flags; `grant_dao_lu` pins `dao_lu` only if both actors are alive and neither holds any living `dao_lu`.
+    - **Three-stage cadence (`12` arcs / `36` stages, expanded `8 → 12` in Act VI: `court_01_dusk_and_storm` .. `court_12_lunar_mirror_and_dipper_ink`, incl. `3` next-gen timed-arrival courtships `court_09..11` and cross-sect arc `court_12`):** Each arc progresses `Stage 1 (Spark) → Stage 2 (Trial) → Stage 3 (Vow / Parting)` with `min_seasons_since_prev = 12` (`3` years per gap, `>= 6` years across a full 3-stage arc) and continental cap `max_courtships_per_season = 1`. Branches respond to live `SectPolitics` war state (`requires_sect_war`) and `EventStore` `"world"` flags; `grant_dao_lu` pins `dao_lu` only if both actors are alive and neither holds any living `dao_lu`.
     - **Hard `is_player_courting` Guardrail:** `CastLifeEngine.is_player_courting(db, gd, npc_id, player_id, protected_flags, abs_season)` blocks **every** courtship stage (`1, 2, 3`) for an arc whenever either actor (a) holds a `dao_lu` pin with `player_id`, (b) has `attitude >= 35` (`PLAYER_COURT_ATTITUDE_THRESHOLD`), or (c) matches any arc `protected_romance_flags` or automatic claim flags (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`) in `"world"` or `player_id` scope.
-    - **Player Intervention Hooks (`ev_a4_cl_01..08` in `assets/data/events_hooks.json`):** Each of the 8 courtship arcs has a dedicated interactive hook letting the player bless, mediate, or contest the match (setting `"world"` flags that steer Stage 2/3 outcomes or claim protection), complemented by `ev_a4_cl_09..16` for autonomous expedition/war/bond intervention.
+    - **Player Intervention Hooks (`ev_a4_cl_01..08` + `ev_a6_cl_01..04` in `assets/data/events_hooks.json`):** Each of the `12` courtship arcs has a dedicated interactive hook letting the player bless, mediate, or contest the match (setting `"world"` flags that steer Stage 2/3 outcomes or claim protection), complemented by `ev_a4_cl_09..16` and `ev_a6_cl_05..12` for autonomous cast-life, expedition, war, bond, and world-era interventions.
 
 ### States and Transitions
 
@@ -1362,20 +1363,22 @@ of their group.
   - **GIVEN** the tick evicts a player tie, or an NPC gains a feud toward the player, **THEN** a news line names the
     people involved. Screenshot: `relationships-news.png`.
 
-**Acts I–IV Social Web & Autonomous Tie Evolution (2026-12-05 — Acts I–IV Living World Backfill)**
+**Acts I–VI Social Web & Autonomous Tie Evolution (2026-12-05 — Acts I–VI Living World Backfill)**
 - **AC-NR-58** [Config/Data] Rule 17. **GIVEN** `assets/data/world_history.json`, **WHEN** starting ties are audited, **THEN**
   at least `2,396` authored ties exist with `855` cross-sect/external ties (`35.7%`) spanning all `50/50` active sects.
 - **AC-NR-59** [Integration] Rule 18 (`CastLifeEngine` emergent ties). **GIVEN** `CastLifeEngine` running in S8 strictly
-  before `S8b_ties` (`TieTick.run`), **WHEN** expedition (`cl_exp_*`), active sect-war (`cl_war_*`), cultivation (`cl_cul_*`),
-  or organic bond-milestone (`cl_bnd_01..06`, incl. `friend >= 55 → ket_nghia`) scenarios fire, **THEN** resulting soft,
-  debt, and pinned ties are written through canonical `Ties.*` APIs, pinned writes call `db.mark_hook_dirty`, and S8b
-  updates any affected `tie` cultivation modifier rows in the same season.
-- **AC-NR-60** [Logic / Integration] Rule 19 (`courtship_arcs` & `is_player_courting` guard). **GIVEN** any of the `8`
-  3-stage `courtship_arcs` (`min_seasons_since_prev = 12`), **WHEN** either actor has `dao_lu` with the player,
-  `attitude >= 35`, or a protected/claimed romance flag (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`,
-  `cl_player_claimed_<ck>`, or arc `protected_romance_flags`) in `"world"` or `player_id` scope, **THEN** all 3 courtship
-  stages are blocked; **AND WHEN** unguarded, player intervention hooks `ev_a4_cl_01..08` and live `SectPolitics` wars can
-  steer Stage 2/3 branches cleanly into either `dao_lu` vows or `parted` outcomes.
+  before `S8b_ties` (`TieTick.run`) over its `60` shipped scenarios, **WHEN** expedition (`cl_exp_*`), active sect-war
+  (`cl_war_*`), cultivation (`cl_cul_*`), organic bond-milestone (`cl_bnd_01..06`, incl. `friend >= 55 → ket_nghia`), or
+  Act VI cross-act (`cl_dw_01..24`) scenarios fire, **THEN** resulting soft, debt, and pinned ties are written through
+  canonical `Ties.*` APIs, pinned writes call `db.mark_hook_dirty`, and S8b updates any affected `tie` cultivation modifier
+  rows in the same season.
+- **AC-NR-60** [Logic / Integration] Rule 19 (`courtship_arcs` & `is_player_courting` guard). **GIVEN** any of the `12`
+  3-stage `courtship_arcs` (`36` stages total, incl. next-gen arrival arcs `court_09..11` and `court_12`; `min_seasons_since_prev = 12`),
+  **WHEN** either actor has `dao_lu` with the player, `attitude >= 35`, or a protected/claimed romance flag
+  (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`, or arc `protected_romance_flags`) in `"world"`
+  or `player_id` scope, **THEN** all 3 courtship stages are blocked; **AND WHEN** unguarded, player intervention hooks
+  `ev_a4_cl_01..08` & `ev_a6_cl_01..04` and live `SectPolitics` wars can steer Stage 2/3 branches cleanly into either
+  `dao_lu` vows or `parted` outcomes.
 
 ## Open Questions
 

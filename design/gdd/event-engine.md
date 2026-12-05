@@ -2,11 +2,11 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-12-05 (Acts I–V Living World Backfill: shared `EventStore` `"world"` scope contract across `EventConditions`, `EventResolver`, `ScriptedWorldEvents`, `CastLifeEngine`, and `DialogueVoice`; expanded `144` stories / `311` story events, `561` hooks, `168` scripted world events / `504` branches, and `54` world-connected quest templates)
+> **Last Updated**: 2026-12-05 (Acts I–VI "The Deep Weave" Living World Backfill: shared `EventStore` `"world"` scope contract across `EventConditions`, `EventResolver`, `ScriptedWorldEvents`, `CastLifeEngine`, and `DialogueVoice`; expanded `160` stories / `371` story events, `573` hooks, `168` scripted world events / `504` branches, and `66` world-connected quest templates)
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: Pillar 2, Every Number Is Bounded and Visible; Pillar 5, A World That Remembers
 > **Amended 2026-11-29** (back-links synced from Approved `#16`, `#18`, `#19`, `#20` GDDs): Talismans (`#18`) Swift-Step (`than_hanh`) dual-use Combat escape stack & `flee_score` coupling (`talismans.md` F7); Spirit Beasts (`#19`) post-combat opt-in `try_tame` modal (`event_resolver.gd`, zero RNG draw when `beast.realm_index > owner.realm_index`) and `events_budgets.json` `beast_egg`/`insect_brood` schema; Market (`#20`) 4-season staggered non-blocking Auction News announcements (`T−4`).
-> **Amended 2026-12-05** (Acts I–V Living World Backfill): Documents the cross-system `EventStore` `"world"` scope contract and Acts I–V story, ensemble saga, world-flag hook (`561`), scripted world event (`168` / `504` branches), and world-connected quest totals.
+> **Amended 2026-12-05** (Acts I–VI "The Deep Weave" Living World Backfill): Documents the cross-system `EventStore` `"world"` scope contract and Acts I–VI story (`160` / `371` events, incl. `8` arrival stories + `8` Act V world-era sagas), ensemble saga, world-flag hook (`573`, incl. `ev_a6_cl_01..12`), scripted world event (`168` / `504` branches), and world-connected quest (`66`, incl. `qt_a6_01..12`) totals.
 
 ## Summary
 
@@ -245,19 +245,19 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
     `player_events_per_season_max` pacing cap; when an auction opens (`status = "open"` at `S_abs == T`) in the player's
     current or consigned settlement, it pairs with a non-blocking Z1a alert.
 
-### Shared `EventStore` `"world"` Scope & Acts I–V Content Addendum (2026-12-05 — Acts I–V Living World Backfill)
+### Shared `EventStore` `"world"` Scope & Acts I–VI Content Addendum (2026-12-05 — Acts I–VI Living World Backfill)
 
 25. **Shared `EventStore` `"world"` Scope Contract (`src/gameplay/events/event_store.gd`):** Persistent world-level flags stored under composite key `"flag:world|<flag_name>"` (`scope = "world"`, `expires = -1` for permanent world state) serve as the single canonical narrative bus shared across five systems:
     - **`EventConditions` (`src/gameplay/events/event_conditions.gd`, `_scope_id`):** Evaluates `has_flag` / `not_flag` with `scope: "world"` for event templates, interactive hooks, story stages, and quests.
     - **`EventResolver` (`src/gameplay/events/event_resolver.gd`, `_resolve_scope_id`):** Dispatches `set_flag` / `clear_flag` / `set_var` effects targeting `scope: "world"` so player choices steer future continental crises, courtships, geopolitics, world eras, and NPC dialogue.
     - **`ScriptedWorldEvents` (`src/gameplay/world/scripted_world_events.gd`):** Reads and writes `"world"` flags via `has_world_flag` / `set_world_flag` / `clear_world_flag` to select branches across `168` continental milestone, geopolitical, world-era, and phenomena events (`504` branches in `assets/data/world_scripted_events.json`, `Y1204–Y1346`).
-    - **`CastLifeEngine` (`src/gameplay/world/cast_life_engine.gd`):** Evaluates `"world"` flags for `timed_arrivals`, `courtship_arcs` branching & `is_player_courting` romance-claim protection (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`), and `scenarios`.
+    - **`CastLifeEngine` (`src/gameplay/world/cast_life_engine.gd`):** Evaluates `"world"` flags for `timed_arrivals`, `courtship_arcs` (`12` 3-stage arcs / `36` stages) branching & `is_player_courting` romance-claim protection (`ov_her_<ck>_bonded`, `story_seed2_<ck>_dao_lu`, `cl_player_claimed_<ck>`), and `scenarios` (`60` templates).
     - **`DialogueVoice` (`src/gameplay/interaction/dialogue_voice.gd`):** Reads `"world"` flags in `pick_world_reaction`, `pick_bond_reaction`, and `pick_regional_rumour` so everyday NPC speech reflects active world state with `0` `session.rng` draws.
-26. **Acts I–V Authored Narrative Expansion (Verified 2026-12-05):**
-    - **Stories & Multi-Character Cross-Sect Ensemble Sagas (`assets/data/events_stories.json`):** Expanded to **`144` stories / `311` story events** (from `92` / `128`), including `22` Act II Phase-2 romance & grown-up Young Seed sequels (`story_her2_*`, `story_seed2_*`) and `10` Act III multi-character cross-sect ensemble sagas (`story_ens_*`, `38` events).
-    - **World-Flag Crisis, Courtship-Intervention, Timed-Arrival & Act V Geopolitics/World-Era Hooks (`assets/data/events_hooks.json`):** Expanded to **`561` hook templates** (from `521` in Acts I–IV / `395` baseline), including `18` elevated existing-cast hooks (`ev_ex_*`), `24` middle-sect regional hooks (`ev_mid_01..24`), `20` world-flag crisis hooks (`ev_a3_cr_01..20`), `8` courtship-intervention hooks (`ev_a4_cl_01..08`), `8` cast-life scenario intervention hooks (`ev_a4_cl_09..16`), `12` timed-arrival welcome hooks (`ev_a4_arr_01..12`), and **`40` Act V hooks** (`16` geopolitics `ev_a5_geo_01..16`, `12` world-era `ev_a5_era_01..12`, `12` continental phenomena `ev_a5_phen_01..12`).
+26. **Acts I–VI ("The Deep Weave") Authored Narrative Expansion (Verified 2026-12-05):**
+    - **Stories, Arrival Arcs & World-Era Sagas (`assets/data/events_stories.json`):** Expanded to **`160` stories / `371` story events** (from `144` / `311` in Acts I–V / `92` / `128` baseline), including `22` Act II Phase-2 romance & grown-up Young Seed sequels (`story_her2_*`, `story_seed2_*`), `10` Act III multi-character cross-sect ensemble sagas (`story_ens_*`, `38` events), and **`16` Act VI stories / `60` events**: **`8` next-gen timed-arrival stories (`story_arr_01..08`, `30` events)** + **`8` Act V world-era sagas (`story_a5_01..08`, `30` events)**.
+    - **World-Flag Crisis, Courtship-Intervention, Timed-Arrival & Act V–VI Hooks (`assets/data/events_hooks.json`):** Expanded to **`573` hook templates** (from `561` in Acts I–V / `521` in Acts I–IV / `395` baseline), including `18` elevated existing-cast hooks (`ev_ex_*`), `24` middle-sect regional hooks (`ev_mid_01..24`), `20` world-flag crisis hooks (`ev_a3_cr_01..20`), `8` courtship-intervention hooks (`ev_a4_cl_01..08`), `8` cast-life scenario intervention hooks (`ev_a4_cl_09..16`), `12` timed-arrival welcome hooks (`ev_a4_arr_01..12`), `40` Act V hooks (`16` geopolitics `ev_a5_geo_01..16`, `12` world-era `ev_a5_era_01..12`, `12` continental phenomena `ev_a5_phen_01..12`), and **`12` Act VI cast-life & world-era intervention hooks (`ev_a6_cl_01..12` — `ev_a6_cl_01..04` for Act VI courtship arcs `court_09..12` + `ev_a6_cl_05..12` for Act V/VI cast-life interventions)**.
     - **Scripted Continental World Events (`assets/data/world_scripted_events.json`):** Expanded to **`168` events / `504` branches** (`Y1204–Y1346`, from `108` / `324` in Acts I–IV), adding `60` Act V events / `180` branches (`24` `swe_geo_*`, `20` `swe_era_*`, `16` `swe_phen_*`).
-    - **World-Connected Quest Templates (`assets/data/quest_templates.json`):** Expanded to **`54` templates** (from `42`), adding `12` Act III world-connected templates (`qt_a3_01..12`) tied to continental crises, border truces, market stabilization, and cross-sect diplomacy.
+    - **World-Connected & World-Era Quest Templates (`assets/data/quest_templates.json`):** Expanded to **`66` templates** (from `54` in Acts I–V / `42` baseline), adding `12` Act III world-connected templates (`qt_a3_01..12`) and **`12` Act VI world-era & geopolitics templates (`qt_a6_01..12`, `quests.md` Rule 20)** tied to continental wonders, droughts, dynastic weddings, star-iron surveys, unrest mediation, new-technique trials, phantom night markets, beast migrations, qi-vein stabilization, and prisoner exchanges.
 
 ### States and Transitions
 
@@ -831,20 +831,21 @@ lint check; [UI] retained screenshot; [Playtest] a documented playtest question.
 - **AC-EV-47** [Playtest] Game Feel. Over a 60-minute life, do players name at least one follow-up or story event as
   "the game remembered what I did"? Does any player report events as too frequent at 2 a season?
 
-**Shared `"world"` Scope & Acts I–V Narrative Content (2026-12-05 — Acts I–V Living World Backfill)**
+**Shared `"world"` Scope & Acts I–VI Narrative Content (2026-12-05 — Acts I–VI Living World Backfill)**
 
 - **AC-EV-48** [Integration] Rule 25 (`EventStore` `"world"` scope interop). **GIVEN** an `EventResolver` choice effect
   `{op: "set_flag", scope: "world", flag: "<flag>"}`, **WHEN** evaluated subsequently by `EventConditions`,
   `ScriptedWorldEvents.has_world_flag`, `CastLifeEngine`, and `DialogueVoice.pick_world_reaction`, **THEN** all five
   subsystems read the identical `"flag:world|<flag>"` record in `WorldDB` across save/load roundtrips with `0` extra
   `session.rng` draws.
-- **AC-EV-49** [Config/Data] Rule 26 (Acts I–V content integrity). **GIVEN** the shipped `assets/data/events_stories.json`
-  (`144` stories / `311` story events), `assets/data/events_hooks.json` (`561` hook templates including `ev_a3_cr_01..20`,
-  `ev_a4_cl_01..16`, `ev_a4_arr_01..12`, `ev_a5_geo_01..16`, `ev_a5_era_01..12`, and `ev_a5_phen_01..12`),
-  `assets/data/world_scripted_events.json` (`168` events / `504` branches, `Y1204–Y1346`), and
-  `assets/data/quest_templates.json` (`54` templates), **WHEN** data validation and L10n CI run, **THEN** every story,
-  hook, scripted event, and quest template validates cleanly with zero unknown effects, zero missing bilingual VI/EN
-  strings, and all `"world"` flags matching their cross-system producers/consumers.
+- **AC-EV-49** [Config/Data] Rule 26 (Acts I–VI content integrity). **GIVEN** the shipped `assets/data/events_stories.json`
+  (`160` stories / `371` story events, incl. `story_arr_01..08` and `story_a5_01..08`), `assets/data/events_hooks.json`
+  (`573` hook templates including `ev_a3_cr_01..20`, `ev_a4_cl_01..16`, `ev_a4_arr_01..12`, `ev_a5_geo_01..16`,
+  `ev_a5_era_01..12`, `ev_a5_phen_01..12`, and `ev_a6_cl_01..12`), `assets/data/world_scripted_events.json`
+  (`168` events / `504` branches, `Y1204–Y1346`), and `assets/data/quest_templates.json` (`66` templates including
+  `qt_a3_01..12` and `qt_a6_01..12`), **WHEN** data validation and L10n CI run, **THEN** every story, hook, scripted
+  event, and quest template validates cleanly with zero unknown effects, zero missing bilingual VI/EN strings, and all
+  `"world"` flags matching their cross-system producers/consumers.
 
 ## Open Questions
 
