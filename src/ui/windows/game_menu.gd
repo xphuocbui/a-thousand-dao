@@ -6,6 +6,8 @@ extends PanelContainer
 
 ## Save the game under [param name].
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 var loc: Loc = null
 
 func _loc() -> Loc:
@@ -93,13 +95,7 @@ var muted_alert_kinds: Dictionary = {}
 ## Menu config from `ui_windows.json` `"menu"` (injected via [method configure], ADR-0012).
 var menu_cfg: Dictionary = {"banner": ""}
 ## Saves config from `ui_windows.json` `"saves"` (injected via [method configure], ADR-0012).
-var saves_cfg: Dictionary = {
-	"dir": "user://saves",
-	"name_max": 48,
-	"autosave_interval_seasons": 4,
-	"autosave_slots": 3,
-	"autosave_on_quit": true,
-}
+var saves_cfg: Dictionary = {"dir": "user://saves", "name_max": 48, "autosave_interval_seasons": 4, "autosave_slots": 3, "autosave_on_quit": true}
 
 ## Optional modal dim scrim injected by the parent screen (avoids ancestor-walking heuristic).
 var menu_dim: ColorRect = null
@@ -133,7 +129,6 @@ var _new_seed: String = ""
 var _notif_open: bool = false
 var _connected_viewport: Viewport = null
 
-
 ## Injects the `menu` and `saves` config blocks from `GameData` (`ui_windows.json`, ADR-0012).
 ## Standalone unit tests can omit this call and rely on [member menu_cfg] / [member saves_cfg] defaults.
 func configure(wcfg: Dictionary) -> void:
@@ -143,7 +138,6 @@ func configure(wcfg: Dictionary) -> void:
 	var s: Variant = wcfg.get("saves", null)
 	if s is Dictionary:
 		saves_cfg = (s as Dictionary).duplicate(true)
-
 
 func _init() -> void:
 	visible = false
@@ -158,50 +152,37 @@ func _init() -> void:
 	frame.add_child(_title)
 	_close.name = "CloseButton"
 	_close.text = "×"
-	_close.custom_minimum_size = Vector2(30, 30)
-	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_close.accessibility_name = _t("ui.menu.close_the_game_menu")
-	TooltipLayer.set_tip(_close, _t("ui.menu.resume_esc"))
+	_UI.ctl(_close, {"min": Vector2(30, 30), "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.close_the_game_menu"), "tip": _t("ui.menu.resume_esc")})
 	_close.pressed.connect(close_menu)
 	frame.add_child(_close)
 	box.add_child(frame)
 	box.add_child(HSeparator.new())
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(480, 410)   # snug fit for the menu page without dead parchment space
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_scroll, {"min": Vector2(480, 410), "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	box.add_child(_scroll)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_body)
 	box.add_child(HSeparator.new())
-	var foot := HBoxContainer.new()
-	foot.name = "FooterRow"
-	foot.add_theme_constant_override("separation", 8)
+	var foot := _UI.hbox(box, 8, "FooterRow")
 	_back.name = "BackButton"
 	_back.text = _t("ui.menu.back")
-	_back.custom_minimum_size = Vector2(84, 34)
-	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_back.visible = false
+	_UI.ctl(_back, {"min": Vector2(84, 34), "sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
 	_back.pressed.connect(func(): show_page("menu"))
 	foot.add_child(_back)
-	_footer.custom_minimum_size = Vector2(200, 0)
-	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_footer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.ctl(_footer, {"min": Vector2(200, 0), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_footer)
 	_copy.text = _t("ui.menu.copy_seed")
-	_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_copy.accessibility_name = _t("ui.menu.copy_the_world_seed")
+	_UI.ctl(_copy, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.copy_the_world_seed")})
 	_copy.pressed.connect(_copy_seed)
 	foot.add_child(_copy)
-	box.add_child(foot)
 	_status.custom_minimum_size = Vector2(440, 0)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_status.visible = false
 	box.add_child(_status)
-
 
 func _ready() -> void:
 	_apply_scrim()
@@ -210,19 +191,16 @@ func _ready() -> void:
 		vp.size_changed.connect(_on_viewport_resized)
 		_connected_viewport = vp
 
-
 func _exit_tree() -> void:
 	if _connected_viewport != null and is_instance_valid(_connected_viewport):
 		if _connected_viewport.size_changed.is_connected(_on_viewport_resized):
 			_connected_viewport.size_changed.disconnect(_on_viewport_resized)
 	_connected_viewport = null
 
-
 ## Darkens the injected modal dim scrim behind this menu to ~60% warm umber opacity so the modal reads cleanly above the map.
 func _apply_scrim() -> void:
 	if menu_dim != null and is_instance_valid(menu_dim):
 		menu_dim.color = SCRIM_COLOR
-
 
 ## Keeps the menu inside a short layout area (1280x720: the menu touched the screen edges, round-2 review): on the main
 ## menu page the scroll viewport dynamically fits the banner and all six buttons unclipped with comfortable bottom
@@ -278,7 +256,6 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + 12.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 120.0, max_h)
 
-
 ## Opens the menu at [param page]; [param opener] gets focus back on close. [param settings_only]: the fight and
 ## tribulation variant (only the Settings page; no save, load or quit; Esc closes).
 func open_menu(page: String = "menu", opener: Control = null, settings_only: bool = false) -> void:
@@ -294,7 +271,6 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 		_layout_h = get_viewport_rect().size.y
 	show_page("settings" if settings_only else page)
 
-
 ## Shows [param page] ("menu", "save", "load", "settings").
 func show_page(page: String) -> void:
 	var prev: String = _page
@@ -304,11 +280,9 @@ func show_page(page: String) -> void:
 		_pending_save_name = ""
 	_build()
 
-
 ## The page shown ("" when closed).
 func page() -> String:
 	return _page if visible else ""
-
 
 ## Esc (game-menu.md Interaction Map; AC-L10N-16): first Esc blurs focused text input / cancels IME
 ## composition without closing GameMenu; subsequent Esc disarms a confirm, goes back to Menu, then closes.
@@ -327,18 +301,15 @@ func back_or_close() -> void:
 	else:
 		close_menu()
 
-
 ## Refreshes menu chrome and rebuilds the active page live on [signal Loc.locale_changed]
 ## (including W8 save rows and native-script Language options).
 func refresh_locale() -> void:
-	_close.accessibility_name = _t("ui.menu.close_the_game_menu")
-	TooltipLayer.set_tip(_close, _t("ui.menu.resume_esc"))
+	_UI.ctl(_close, {"a11y": _t("ui.menu.close_the_game_menu"), "tip": _t("ui.menu.resume_esc")})
 	_back.text = _t("ui.menu.back")
 	_copy.text = _t("ui.menu.copy_seed")
 	_copy.accessibility_name = _t("ui.menu.copy_the_world_seed")
 	if visible:
 		_build()
-
 
 ## Hides the game menu unless a save/load job is busy, restores opener focus, and emits [signal closed].
 func close_menu() -> void:
@@ -349,7 +320,6 @@ func close_menu() -> void:
 		_opener.grab_focus()
 	closed.emit()
 
-
 ## Marks a save or load as running ([param on]) with [param text] in the status line.
 func set_busy(on: bool, text: String = "") -> void:
 	_busy = on
@@ -357,22 +327,18 @@ func set_busy(on: bool, text: String = "") -> void:
 	_status.visible = text != ""
 	_build()
 
-
 ## Shows [param text] in the status line (announced politely).
 func show_status(text: String) -> void:
 	_status.text = text
 	_status.visible = text != ""
 
-
 ## The status line's text.
 func status_text() -> String:
 	return _status.text
 
-
 ## Currently selected playthrough mode on the New Game page ("one_life" or "continue").
 func selected_playthrough_mode() -> String:
 	return _new_mode
-
 
 ## Sets the playthrough mode on the New Game page ("one_life" or "continue") and refreshes if open.
 func set_playthrough_mode(mode: String) -> void:
@@ -380,18 +346,15 @@ func set_playthrough_mode(mode: String) -> void:
 	if visible and _page == "new_game":
 		_build()
 
-
 ## Currently selected Heavenly Tribulation toggle on the New Game page (default true).
 func selected_tribulation_enabled() -> bool:
 	return _new_tribulation
-
 
 ## Sets the Heavenly Tribulation toggle on the New Game page and refreshes if open.
 func set_tribulation_enabled(on: bool) -> void:
 	_new_tribulation = on
 	if visible and _page == "new_game":
 		_build()
-
 
 ## Formats the playthrough mode and lifecycle badge for a save row (empty string when absent on legacy rows).
 static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
@@ -408,11 +371,8 @@ static func mode_badge(s: Dictionary, loc_override: Loc = null) -> String:
 		return l.t("ui.menu.mode_badge.succession", {"mode": label}) if l != null else ("[%s · Succession]" % label)
 	return l.t("ui.menu.mode_badge.active", {"mode": label}) if l != null else ("[%s]" % label)
 
-
 func _build() -> void:
-	for c in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
+	_UI.clear(_body)
 	_banner = null
 	_ground = null
 	# the illustrated windows (user 2026-11-24): a painted banner over the main page, each page on parchment
@@ -440,10 +400,7 @@ func _build() -> void:
 				ng_box.get_parent().name = "NewGameBox"
 				var ng_btn := _button(_t("ui.menu.new_game"), ng_box, show_page.bind("new_game"))
 				ng_btn.name = "NewGame"
-				TooltipLayer.set_tip(ng_btn, {
-					"title": _t("ui.menu.new_game"),
-					"summary": _t("ui.menu.start_a_fresh_playthrough_in_one_life_nhat_s"),
-				})
+				TooltipLayer.set_tip(ng_btn, {"title": _t("ui.menu.new_game"), "summary": _t("ui.menu.start_a_fresh_playthrough_in_one_life_nhat_s")})
 		"new_game":
 			_title.text = _t("ui.menu.new_game")
 			_build_new_game()
@@ -464,47 +421,19 @@ func _build() -> void:
 	if first != null:
 		_focus_now.bind(first).call_deferred()
 
-
 func _trap_focus() -> void:
-	var focusables: Array[Control] = []
-	_collect_focusables(self, focusables)
-	if focusables.is_empty():
-		return
-	var first: Control = focusables[0]
-	var last: Control = focusables[-1]
-	first.focus_previous = first.get_path_to(last)
-	last.focus_next = last.get_path_to(first)
-	focus_next = get_path_to(first)
-	focus_previous = get_path_to(last)
-
-
-func _collect_focusables(node: Node, out: Array[Control]) -> void:
-	for child in node.get_children():
-		if child is Control:
-			var ctl := child as Control
-			ctl.focus_next = NodePath()
-			ctl.focus_previous = NodePath()
-			if not ctl.visible:
-				continue
-			if ctl.focus_mode == Control.FOCUS_ALL:
-				out.append(ctl)
-		_collect_focusables(child, out)
-
+	_UI.trap_focus(self)
 
 func _refit_current() -> void:
 	if visible:
 		fit_height(_layout_h)
 
-
 func _on_viewport_resized() -> void:
 	if visible and get_viewport_rect().size.y > 0.0:
 		fit_height(get_viewport_rect().size.y)
 
-
 func _focus_now(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-		c.grab_focus()
-
+	_UI.focus_now(c)
 
 func _first_focusable(n: Node) -> Control:
 	for c in n.get_children():
@@ -516,31 +445,18 @@ func _first_focusable(n: Node) -> Control:
 			return deep
 	return null
 
-
 func _button(text: String, parent: Control, on: Callable, hint: String = "") -> Button:
-	var b := Button.new()
-	b.text = text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(0, 38)
-	b.disabled = _busy
-	b.accessibility_name = text if hint == "" else "%s (%s)" % [text, hint]
-	b.pressed.connect(on)
+	var b := _UI.btn(null, text, on, "", &"", Vector2(0, 38), null, _busy)
+	_UI.ctl(b, {"align": HORIZONTAL_ALIGNMENT_LEFT, "a11y": text if hint == "" else "%s (%s)" % [text, hint]})
 	if hint != "":
-		var hl := Label.new()
-		hl.name = "Hint"
-		hl.text = hint
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		hl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var hl := _UI.lbl(b, hint, 14, Illustrated.BRASS, false, &"", "Hint")
+		_UI.ctl(hl, {"halign": HORIZONTAL_ALIGNMENT_RIGHT, "valign": VERTICAL_ALIGNMENT_CENTER})
+		hl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hl.offset_left = 14
 		hl.offset_right = -14
 		hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hl.add_theme_color_override("font_color", Illustrated.BRASS)
-		hl.add_theme_font_size_override("font_size", 14)
-		b.add_child(hl)
 	parent.add_child(b)
 	return b
-
 
 func _build_menu() -> void:
 	if read_only_ended:
@@ -557,12 +473,8 @@ func _build_menu() -> void:
 	_button(_t("ui.menu.settings"), _box, show_page.bind("settings")).name = "Settings"
 	_button(_t("ui.map.wiki"), _box, func(): wiki_requested.emit(), "F1").name = "Wiki"
 	if _armed == "quit":
-		var ask := Label.new()
-		ask.text = _t("ui.menu.quit_to_desktop") if read_only_ended else _t("ui.menu.quit_progress_since_your_last_save_is_lost")
-		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_box.add_child(ask)
-		var row := HBoxContainer.new()
-		_box.add_child(row)
+		_UI.wlbl(_box, _t("ui.menu.quit_to_desktop") if read_only_ended else _t("ui.menu.quit_progress_since_your_last_save_is_lost"))
+		var row := _UI.hbox(_box)
 		var sq_btn := _button(_t("ui.menu.save_and_quit"), row, func(): quit_requested.emit(true))
 		sq_btn.name = "SaveAndQuit"
 		if read_only_ended:
@@ -575,24 +487,11 @@ func _build_menu() -> void:
 	else:
 		_button(_t("ui.menu.quit_to_desktop_2"), _box, _arm.bind("quit")).name = "Quit"
 
-
 func _build_new_game() -> void:
-	var mode_head := Label.new()
-	mode_head.text = _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth")
-	mode_head.theme_type_variation = &"RowLabel"
-	_box.add_child(mode_head)
-
+	_UI.lbl(_box, _t("ui.menu.playthrough_mode_fixed_for_the_entire_playth"), 0, null, false, &"RowLabel")
 	var modes := [
-		{
-			"id": KarmicRules.MODE_ONE_LIFE,
-			"label": _t("ui.codex.one_life_nhat_sinh"),
-			"desc": _t("ui.menu.first_death_ends_the_playthrough_eligible_fo"),
-		},
-		{
-			"id": KarmicRules.MODE_CONTINUE,
-			"label": _t("ui.menu.continue_luan_hoi_ke_thua"),
-			"desc": _t("ui.menu.on_death_continue_in_the_same_world_as_an_he"),
-		},
+		{"id": KarmicRules.MODE_ONE_LIFE, "label": _t("ui.codex.one_life_nhat_sinh"), "desc": _t("ui.menu.first_death_ends_the_playthrough_eligible_fo")},
+		{"id": KarmicRules.MODE_CONTINUE, "label": _t("ui.menu.continue_luan_hoi_ke_thua"), "desc": _t("ui.menu.on_death_continue_in_the_same_world_as_an_he")},
 	]
 	for md in modes:
 		var mid: String = str(md.id)
@@ -603,16 +502,9 @@ func _build_new_game() -> void:
 		)
 		mb.name = "Mode_" + mid
 		mb.theme_type_variation = &"CommitButton" if sel else &""
-		mb.accessibility_name = "%s: %s" % [str(md.label), str(md.desc)]
-		TooltipLayer.set_tip(mb, {"title": str(md.label), "summary": str(md.desc)})
-
-	var bm_head := Label.new()
-	bm_head.text = _t("ui.menu.birth_mode")
-	bm_head.theme_type_variation = &"RowLabel"
-	_box.add_child(bm_head)
-	var bm_row := HBoxContainer.new()
-	bm_row.add_theme_constant_override("separation", 6)
-	_box.add_child(bm_row)
+		_UI.ctl(mb, {"a11y": "%s: %s" % [str(md.label), str(md.desc)], "tip": {"title": str(md.label), "summary": str(md.desc)}})
+	_UI.lbl(_box, _t("ui.menu.birth_mode"), 0, null, false, &"RowLabel")
+	var bm_row := _UI.hbox(_box, 6)
 	for bm_pair in [["thien_dinh", _t("ui.achievements.eligibility.fated")], ["tu_dinh", _t("ui.menu.self_made_tu_inh")]]:
 		var bmid: String = str(bm_pair[0])
 		var bsel: bool = _new_birth_mode == bmid
@@ -622,22 +514,10 @@ func _build_new_game() -> void:
 		)
 		bmb.name = "NewBirth_" + bmid
 		bmb.theme_type_variation = &"CommitButton" if bsel else &""
-		TooltipLayer.set_tip(bmb, {
-			"title": str(bm_pair[1]),
-			"summary": _t("ui.menu.writes_to_the_codex_and_earns_karma_and_achi") if bmid == "thien_dinh" else _t("ui.menu.custom_build_reads_the_codex_but_writes_only"),
-		})
-
-	var tk_head := Label.new()
-	tk_head.text = _t("ui.char.heavenly_tribulation_thien_kiep")
-	tk_head.theme_type_variation = &"RowLabel"
-	_box.add_child(tk_head)
-	var tk_row := HBoxContainer.new()
-	tk_row.add_theme_constant_override("separation", 6)
-	_box.add_child(tk_row)
-	for tk_pair in [
-		[true, "on", _t("ui.menu.on_3_wave_hoa_than_gauntlet"), _t("ui.menu.default_crossing_from_nguyen_anh_to_hoa_than")],
-		[false, "off", _t("ui.menu.off_classic_breakthrough_roll"), _t("ui.menu.disables_heavenly_tribulation_for_this_playt")],
-	]:
+		TooltipLayer.set_tip(bmb, {"title": str(bm_pair[1]), "summary": _t("ui.menu.writes_to_the_codex_and_earns_karma_and_achi") if bmid == "thien_dinh" else _t("ui.menu.custom_build_reads_the_codex_but_writes_only")})
+	_UI.lbl(_box, _t("ui.char.heavenly_tribulation_thien_kiep"), 0, null, false, &"RowLabel")
+	var tk_row := _UI.hbox(_box, 6)
+	for tk_pair in [[true, "on", _t("ui.menu.on_3_wave_hoa_than_gauntlet"), _t("ui.menu.default_crossing_from_nguyen_anh_to_hoa_than")], [false, "off", _t("ui.menu.off_classic_breakthrough_roll"), _t("ui.menu.disables_heavenly_tribulation_for_this_playt")]]:
 		var tk_val: bool = bool(tk_pair[0])
 		var tk_key: String = str(tk_pair[1])
 		var tk_sel: bool = _new_tribulation == tk_val
@@ -648,15 +528,8 @@ func _build_new_game() -> void:
 		tkb.name = "NewTribulation_" + tk_key
 		tkb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tkb.theme_type_variation = &"CommitButton" if tk_sel else &""
-		TooltipLayer.set_tip(tkb, {
-			"title": _t("ui.menu.heavenly_tribulation", {"p0": (_t("ui.char.on") if tk_val else _t("ui.char.off"))}),
-			"summary": str(tk_pair[3]),
-		})
-
-	var orig_head := Label.new()
-	orig_head.text = _t("ui.char.origin")
-	orig_head.theme_type_variation = &"RowLabel"
-	_box.add_child(orig_head)
+		TooltipLayer.set_tip(tkb, {"title": _t("ui.menu.heavenly_tribulation", {"p0": (_t("ui.char.on") if tk_val else _t("ui.char.off"))}), "summary": str(tk_pair[3])})
+	_UI.lbl(_box, _t("ui.char.origin"), 0, null, false, &"RowLabel")
 	for o in NEW_GAME_ORIGINS:
 		var oid: String = str(o.id)
 		var osel: bool = _new_origin == oid
@@ -667,42 +540,29 @@ func _build_new_game() -> void:
 		ob.name = "NewOrigin_" + oid
 		ob.theme_type_variation = &"CommitButton" if osel else &""
 		TooltipLayer.set_tip(ob, {"title": str(o.name), "summary": _t_dyn(str(o.desc))})
-
-	var meta_row := HBoxContainer.new()
-	meta_row.add_theme_constant_override("separation", 6)
-	_box.add_child(meta_row)
+	var meta_row := _UI.hbox(_box, 6)
 	var nm := LineEdit.new()
 	nm.name = "NewName"
 	nm.text = _new_name
 	nm.placeholder_text = _t("ui.menu.character_name")
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.accessibility_name = _t("ui.menu.character_name")
+	_UI.ctl(nm, {"sfh": Control.SIZE_EXPAND_FILL, "a11y": _t("ui.menu.character_name")})
 	nm.editable = not _busy
 	nm.text_changed.connect(func(t: String): _new_name = t)
 	meta_row.add_child(nm)
-
 	var sd := LineEdit.new()
 	sd.name = "NewSeed"
 	sd.text = _new_seed
 	sd.placeholder_text = _t("ui.menu.world_seed_optional")
-	sd.custom_minimum_size = Vector2(150, 0)
-	sd.accessibility_name = _t("ui.menu.world_seed")
+	_UI.ctl(sd, {"min": Vector2(150, 0), "a11y": _t("ui.menu.world_seed")})
 	sd.editable = not _busy
 	sd.text_changed.connect(func(t: String): _new_seed = t)
 	meta_row.add_child(sd)
-
-	var act_row := HBoxContainer.new()
-	act_row.add_theme_constant_override("separation", 8)
-	_box.add_child(act_row)
+	var act_row := _UI.hbox(_box, 8)
 	var start_b := _button(_t("ui.menu.start_new_game"), act_row, _emit_new_game)
 	start_b.name = "StartNewGame"
 	start_b.theme_type_variation = &"CommitButton"
-	TooltipLayer.set_tip(start_b, {
-		"title": _t("ui.menu.start_new_game"),
-		"summary": _t("ui.menu.begin_a_new_playthrough_in_mode", {"p0": (_t("ui.map.continue") if _new_mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life"))}),
-	})
+	TooltipLayer.set_tip(start_b, {"title": _t("ui.menu.start_new_game"), "summary": _t("ui.menu.begin_a_new_playthrough_in_mode", {"p0": (_t("ui.map.continue") if _new_mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life"))})})
 	_button(_t("ui.menu.back"), act_row, show_page.bind("menu")).name = "BackNewGame"
-
 
 func _emit_new_game() -> void:
 	if _busy:
@@ -722,46 +582,36 @@ func _emit_new_game() -> void:
 		spec["seed"] = int(seed_txt)
 	new_game_requested.emit(spec)
 
-
 func _build_save() -> void:
 	if read_only_ended:
 		var ro_note := _line(_t("ui.map.this_life_has_ended_saving_is_disabled_in_re"))
 		ro_note.name = "SaveReadOnlyNote"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_box.add_child(row)
+	var row := _UI.hbox(_box, 8)
 	_name_field = LineEdit.new()
 	_name_field.name = "SaveName"
 	_name_field.text = default_name
 	_name_field.max_length = maxi(1, int(saves_cfg.get("name_max", 48)))
-	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_name_field.accessibility_name = _t("ui.menu.save_name")
+	_UI.ctl(_name_field, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.save_name")})
 	_name_field.editable = (not _busy) and (not read_only_ended)
 	_name_field.text_submitted.connect(func(t: String): _save_as(t, ""))
 	row.add_child(_name_field)
 	var save_btn := _button(_t("ui.beasts.save"), row, func(): _save_as(_name_field.text, ""))
 	save_btn.name = "SaveNew"
 	save_btn.disabled = _busy or read_only_ended
-	save_btn.custom_minimum_size = Vector2(76, 34)
-	save_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.ctl(save_btn, {"min": Vector2(76, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 	if saves.is_empty():
 		_line(_t("ui.menu.no_saves_yet"))
 	for s in saves:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
 		var r := _slot_card("SaveCard_" + suffix)
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var col := _UI.vbox(r, 2, "", true)
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_theme_constant_override("separation", 2)
-		r.add_child(col)
 		var l := Label.new()
 		var reason: String = _save_row_reason(s)
 		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(220, 0)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_UI.ctl(l, {"min": Vector2(220, 0), "sfh": Control.SIZE_EXPAND_FILL})
 		l.accessibility_name = _row_a11y_name(l.text, s)
 		col.add_child(l)
 		_add_mode_badge(col, s, suffix)
@@ -770,35 +620,27 @@ func _build_save() -> void:
 			var ok_btn := _button(_t("ui.menu.overwrite"), r, func(): _save_as(ow_name, slot))
 			ok_btn.name = "ConfirmOverwrite"
 			ok_btn.disabled = _busy or read_only_ended
-			ok_btn.custom_minimum_size = Vector2(0, 34)
-			ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(ok_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			var cancel_btn := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			cancel_btn.name = "CancelOverwrite"
-			cancel_btn.custom_minimum_size = Vector2(0, 34)
-			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(cancel_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 		elif _armed == "delete:" + slot:
 			var del_ok := _button(_t("ui.menu.delete"), r, func(): _confirm_delete(slot))
 			del_ok.name = "ConfirmDelete"
-			del_ok.custom_minimum_size = Vector2(0, 34)
-			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(del_ok, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			var del_cancel := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			del_cancel.name = "CancelDelete"
-			del_cancel.custom_minimum_size = Vector2(0, 34)
-			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(del_cancel, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 		else:
 			var ow_btn := _button(_t("ui.menu.overwrite_2"), r, func():
 				_pending_save_name = ""
 				_arm("overwrite:" + slot))
 			ow_btn.name = "Overwrite_" + suffix
 			ow_btn.disabled = _busy or read_only_ended
-			ow_btn.custom_minimum_size = Vector2(0, 34)
-			ow_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(ow_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			var del_btn := _button(_t("ui.menu.delete_2"), r, _arm.bind("delete:" + slot))
 			del_btn.name = "Delete_" + suffix
-			del_btn.custom_minimum_size = Vector2(0, 34)
-			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			del_btn.accessibility_name = _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})
-
+			_UI.ctl(del_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})})
 
 func _save_as(name: String, slot: String) -> void:
 	if _busy or read_only_ended or name.strip_edges() == "":
@@ -819,7 +661,6 @@ func _save_as(name: String, slot: String) -> void:
 	_armed = ""
 	save_requested.emit(clean_name, target)
 
-
 func _find_existing_slot_ci(target: String) -> String:
 	var needle: String = target.to_lower()
 	for x in saves:
@@ -829,7 +670,6 @@ func _find_existing_slot_ci(target: String) -> String:
 				return existing
 	return ""
 
-
 func _confirm_delete(slot: String) -> void:
 	if _busy or slot == "":
 		return
@@ -837,18 +677,15 @@ func _confirm_delete(slot: String) -> void:
 	_pending_save_name = ""
 	delete_requested.emit(slot)
 
-
 ## Canonical file-safe slot stem routed through [method TextNorm.safe_slot_stem] (ADR-0010, ADR-0011):
 ## NFC + lowercase Vietnamese diacritic folding, ASCII control stripping, `<= 64` UTF-8 bytes,
 ## Windows reserved DOS device-name prefixing, and `"save"` fallback when empty.
 static func slot_name(name: String) -> String:
 	return TextNorm.safe_slot_stem(name)
 
-
 static func _safe_node_suffix(slot: String) -> String:
 	var clean: String = slot.replace(":", "_").replace("/", "_").replace("@", "_").replace(".", "_").replace("\"", "_").replace("%", "_")
 	return clean if clean != "" else "slot"
-
 
 func _build_load() -> void:
 	if saves.is_empty():
@@ -857,17 +694,13 @@ func _build_load() -> void:
 		var slot: String = str(s.slot)
 		var suffix: String = _safe_node_suffix(slot)
 		var r := _slot_card("LoadCard_" + suffix)
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var col := _UI.vbox(r, 2, "", true)
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_theme_constant_override("separation", 2)
-		r.add_child(col)
 		var l := Label.new()
 		var reason: String = _save_row_reason(s)
 		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(220, 0)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_UI.ctl(l, {"min": Vector2(220, 0), "sfh": Control.SIZE_EXPAND_FILL})
 		col.add_child(l)
 		_add_mode_badge(col, s, suffix)
 		l.focus_mode = Control.FOCUS_ALL   # a greyed row stays reachable, its reason in its name
@@ -875,71 +708,45 @@ func _build_load() -> void:
 		if _armed == "load:" + slot:
 			var ask := _button(_t("ui.menu.load_unsaved_progress_is_lost"), r, func(): load_requested.emit(slot))
 			ask.name = "ConfirmLoad"
-			ask.custom_minimum_size = Vector2(0, 34)
-			ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(ask, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			var cancel_btn := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			cancel_btn.name = "CancelLoad"
-			cancel_btn.custom_minimum_size = Vector2(0, 34)
-			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(cancel_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 		elif _armed == "delete:" + slot:
 			var del_ok := _button(_t("ui.menu.delete"), r, func(): _confirm_delete(slot))
 			del_ok.name = "ConfirmDelete"
-			del_ok.custom_minimum_size = Vector2(0, 34)
-			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(del_ok, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			var del_cancel := _button(_t("ui.dao_do.cancel"), r, _disarm)
 			del_cancel.name = "CancelDelete"
-			del_cancel.custom_minimum_size = Vector2(0, 34)
-			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(del_cancel, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 		else:
 			var b := _button(_t("ui.menu.load"), r, _arm.bind("load:" + slot))
 			b.name = "Load_" + suffix
-			b.custom_minimum_size = Vector2(0, 34)
-			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_UI.ctl(b, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER})
 			b.disabled = _busy or not bool(s.get("ok", true))
 			b.accessibility_name = _t("ui.menu.load_2", {"p0": str(s.get("name", slot))})
 			var del_btn := _button(_t("ui.menu.delete_2"), r, _arm.bind("delete:" + slot))
 			del_btn.name = "Delete_" + suffix
-			del_btn.custom_minimum_size = Vector2(0, 34)
-			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			del_btn.accessibility_name = _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})
-
+			_UI.ctl(del_btn, {"min": Vector2(0, 34), "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.delete_3", {"p0": str(s.get("name", slot))})})
 
 func _slot_card(card_name: String) -> HBoxContainer:
-	var card := PanelContainer.new()
-	card.name = card_name
-	card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 8.0, 3))
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box.add_child(card)
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 10)
-	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_child(r)
+	var card := _UI.panel(_box, Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 8.0, 3), card_name, true)
+	var r := _UI.hbox(card, 10, "", true)
 	return r
-
 
 func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> void:
 	var badge: String = mode_badge(s, _loc())
 	if badge == "":
 		return
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
-	var b := Label.new()
-	b.name = "ModeBadge_" + slot_suffix
-	b.text = badge
-	b.theme_type_variation = &"RowLabel"
-	b.add_theme_color_override("font_color", Illustrated.GILT if mode == KarmicRules.MODE_CONTINUE else Illustrated.CINNABAR)
-	TooltipLayer.set_tip(b, {
-		"title": badge,
-		"summary": _t("ui.menu.continue_mode_death_opens_succession_in_the") if mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life_mode_first_death_ends_the_playthrou"),
-	})
-	parent.add_child(b)
-
+	var b := _UI.lbl(parent, badge, 0, Illustrated.GILT if mode == KarmicRules.MODE_CONTINUE else Illustrated.CINNABAR, false, &"RowLabel", "ModeBadge_" + slot_suffix)
+	TooltipLayer.set_tip(b, {"title": badge, "summary": _t("ui.menu.continue_mode_death_opens_succession_in_the") if mode == KarmicRules.MODE_CONTINUE else _t("ui.menu.one_life_mode_first_death_ends_the_playthrou")})
 
 ## Formats a W8 save row's localized date from raw typed {year, season} (or legacy fallback string).
 func format_save_row_date(s: Dictionary) -> String:
 	if s.has("year") and s.has("season"):
 		return _loc().fmt.format_date(int(s["year"]), int(s["season"]), false)
 	return str(s.get("date", "")).strip_edges()
-
 
 ## Formats a W8 save row's localized realm from raw typed {realm_index, stage} (or legacy fallback string).
 func format_save_row_realm(s: Dictionary) -> String:
@@ -955,7 +762,6 @@ func format_save_row_realm(s: Dictionary) -> String:
 		var s_name: String = _t(s_key) if _loc().has_key(s_key) else str(stg)
 		return _t("realm.stage_full", {"realm": r_name, "stage": s_name})
 	return str(s.get("realm", "")).strip_edges()
-
 
 func _row_text(s: Dictionary) -> String:
 	var head: String = str(s.get("name", s.get("slot", "")))
@@ -973,7 +779,6 @@ func _row_text(s: Dictionary) -> String:
 		return head
 	return "%s\n%s" % [head, " · ".join(parts)]
 
-
 func _locale_native_label(code: String) -> String:
 	if code == Loc.PSEUDO_LOCALE:
 		return "Pseudo (en_PSEUDO)"
@@ -986,12 +791,10 @@ func _locale_native_label(code: String) -> String:
 		return native_s
 	return code
 
-
 func _row_a11y_name(label_text: String, s: Dictionary) -> String:
 	var badge: String = mode_badge(s, _loc())
 	var base: String = label_text.replace("\n", ", ")
 	return ("%s, %s" % [base, badge]) if badge != "" else base
-
 
 func _build_settings() -> void:
 	if settings == null:
@@ -1020,17 +823,9 @@ func _build_settings() -> void:
 			v = _effective_ui_scale_pct(int(float(v)))
 		elif key == "locale" and not settings.is_stored("locale") and loc != null:
 			v = loc.active_locale()
-		var r := HBoxContainer.new()
-		r.name = "Setting_" + key
-		r.add_theme_constant_override("separation", 8)
-		_box.add_child(r)
-		var l := Label.new()
-		l.text = str(labels.get(key, key))
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(220, 0)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(l)
+		var r := _UI.hbox(_box, 8, "Setting_" + key)
+		var l := _UI.wlbl(r, str(labels.get(key, key)), 0, null, &"", "", true)
+		_UI.ctl(l, {"min": Vector2(220, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 		if v is bool:
 			var t := CheckButton.new()
 			t.button_pressed = bool(v)
@@ -1042,26 +837,13 @@ func _build_settings() -> void:
 				TooltipLayer.set_tip(t, {"id": "setting_audio_mute", "title": l.text, "summary": "%s: %s" % [l.text, t.text]})
 			r.add_child(t)
 			if key == "new_player_hints":
-				TooltipLayer.set_tip(t, {
-					"id": "setting_new_player_hints",
-					"title": _t("ui.menu.new_player_hints_2"),
-					"summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use"),
-				})
-				var reset_b := Button.new()
-				reset_b.name = "ResetSeenHintsBtn"
-				reset_b.text = _t("ui.menu.reset_seen_hints")
-				reset_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				reset_b.accessibility_name = _t("ui.menu.reset_seen_hints")
-				TooltipLayer.set_tip(reset_b, {
-					"id": "setting_reset_seen_hints",
-					"title": _t("ui.menu.reset_seen_hints"),
-					"summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all"),
-				})
+				TooltipLayer.set_tip(t, {"id": "setting_new_player_hints", "title": _t("ui.menu.new_player_hints_2"), "summary": _t("ui.menu.shows_one_line_contextual_hints_on_first_use")})
+				var reset_b := _UI.btn(r, _t("ui.menu.reset_seen_hints"), Callable(), "ResetSeenHintsBtn", &"", Vector2.ZERO, {"id": "setting_reset_seen_hints", "title": _t("ui.menu.reset_seen_hints"), "summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all")})
+				_UI.ctl(reset_b, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.menu.reset_seen_hints")})
 				reset_b.pressed.connect(func():
 					settings.reset_seen_hints()
 					hints_reset_requested.emit()
 					show_status(_t("ui.menu.seen_onboarding_hints_reset")))
-				r.add_child(reset_b)
 		elif d.has("options") or key == "locale":
 			var o := OptionButton.new()
 			o.name = "Option_" + key
@@ -1093,8 +875,7 @@ func _build_settings() -> void:
 				o.select(matched_idx)
 			elif best_idx >= 0:
 				o.select(best_idx)
-			o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			o.accessibility_name = l.text
+			_UI.ctl(o, {"sfv": Control.SIZE_SHRINK_CENTER, "a11y": l.text})
 			o.item_selected.connect(func(i: int):
 				var requested: Variant = opts[i]
 				var res: Variant = settings.set_value(key, requested)
@@ -1110,13 +891,10 @@ func _build_settings() -> void:
 			s.max_value = float(d.get("max", 100.0 if is_pct else 1.0))
 			s.step = 5.0 if is_pct else 0.05
 			s.value = float(v)
-			s.custom_minimum_size = Vector2(160, 0)
-			s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var n := Label.new()
-			n.text = _format_slider_value(float(v), is_pct)
+			_UI.ctl(s, {"min": Vector2(160, 0), "sfv": Control.SIZE_SHRINK_CENTER})
+			var n := _UI.lbl(null, _format_slider_value(float(v), is_pct))
 			if is_pct:
-				n.custom_minimum_size = Vector2(44, 0)
-				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				_UI.ctl(n, {"min": Vector2(44, 0), "halign": HORIZONTAL_ALIGNMENT_RIGHT})
 			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s.accessibility_name = "%s, %s" % [l.text, n.text]
 			TooltipLayer.set_tip(s, {"id": "setting_" + key, "title": l.text, "summary": "%s: %s" % [l.text, n.text]})
@@ -1124,85 +902,48 @@ func _build_settings() -> void:
 			r.add_child(s)
 			r.add_child(n)
 	if not has_hints_key and settings != null:
-		var r_hint := HBoxContainer.new()
-		r_hint.name = "Setting_reset_hints_row"
-		r_hint.add_theme_constant_override("separation", 8)
-		_box.add_child(r_hint)
-		var r_lbl := Label.new()
-		r_lbl.text = _t("ui.menu.contextual_onboarding_hints")
-		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var r_hint := _UI.hbox(_box, 8, "Setting_reset_hints_row")
+		var r_lbl := _UI.lbl(r_hint, _t("ui.menu.contextual_onboarding_hints"), 0, null, false, &"", "", true)
 		r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r_hint.add_child(r_lbl)
-		var rb2 := Button.new()
-		rb2.name = "ResetSeenHintsBtn"
-		rb2.text = _t("ui.menu.reset_seen_hints")
+		var rb2 := _UI.btn(r_hint, _t("ui.menu.reset_seen_hints"), Callable(), "ResetSeenHintsBtn")
 		rb2.pressed.connect(func():
 			settings.reset_seen_hints()
 			hints_reset_requested.emit()
 			show_status(_t("ui.menu.seen_onboarding_hints_reset")))
 		TooltipLayer.set_tip(rb2, {"id": "setting_reset_seen_hints", "title": _t("ui.menu.reset_seen_hints"), "summary": _t("ui.menu.clears_dismissed_and_viewed_counters_for_all_2")})
-		r_hint.add_child(rb2)
 	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
 	var muted_cnt: int = 0
 	for mk in muted_alert_kinds:
 		if bool(muted_alert_kinds.get(mk, false)):
 			muted_cnt += 1
-	var notif_btn := Button.new()
-	notif_btn.name = "NotificationSettingsToggle"
+	var notif_btn := _UI.btn(_box, ("%s (%d %s) %s" % [_t("ui.menu.notification_settings_mute_alerts"), muted_cnt, _t("ui.menu.muted"), "▾" if _notif_open else "▸"]), Callable(), "NotificationSettingsToggle", &"", Vector2(0, 32), {"id": "setting_notifications_toggle", "title": _t("ui.menu.notification_settings"), "summary": _t("ui.menu.mute_or_unmute_non_blocking_z1a_alert_kinds")})
 	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	notif_btn.text = ("%s (%d %s) %s" % [_t("ui.menu.notification_settings_mute_alerts"), muted_cnt, _t("ui.menu.muted"), "▾" if _notif_open else "▸"])
-	notif_btn.custom_minimum_size = Vector2(0, 32)
 	notif_btn.accessibility_name = notif_btn.text
-	TooltipLayer.set_tip(notif_btn, {
-		"id": "setting_notifications_toggle",
-		"title": _t("ui.menu.notification_settings"),
-		"summary": _t("ui.menu.mute_or_unmute_non_blocking_z1a_alert_kinds"),
-	})
 	notif_btn.pressed.connect(func():
 		_notif_open = not _notif_open
 		_build())
-	_box.add_child(notif_btn)
 	if _notif_open:
-		var notif_box := VBoxContainer.new()
-		notif_box.name = "NotificationSettingsPanel"
-		notif_box.add_theme_constant_override("separation", 4)
-		_box.add_child(notif_box)
-		var nnote := Label.new()
-		nnote.text = _t("ui.menu.blocking_alerts_events_mercy_destiny_perks_s")
-		nnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nnote.add_theme_font_size_override(&"font_size", 12)
-		nnote.add_theme_color_override(&"font_color", Illustrated.GILT)
-		notif_box.add_child(nnote)
+		var notif_box := _UI.vbox(_box, 4, "NotificationSettingsPanel")
+		_UI.wlbl(notif_box, _t("ui.menu.blocking_alerts_events_mercy_destiny_perks_s"), 12, Illustrated.GILT)
 		for pair in MUTABLE_ALERT_KINDS:
 			var akind: String = str(pair[0])
 			var alabel: String = _t_dyn(str(pair[1]))
 			var is_muted: bool = bool(muted_alert_kinds.get(akind, false))
-			var nr := HBoxContainer.new()
-			nr.name = "MuteRow_" + akind
-			nr.add_theme_constant_override("separation", 8)
-			notif_box.add_child(nr)
-			var nl := Label.new()
-			nl.text = alabel
-			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var nr := _UI.hbox(notif_box, 8, "MuteRow_" + akind)
+			var nl := _UI.lbl(nr, alabel, 0, null, false, &"", "", true)
 			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			nr.add_child(nl)
 			var mt := CheckButton.new()
 			mt.name = "MuteToggle_" + akind
 			mt.button_pressed = is_muted
 			mt.text = _t("ui.menu.muted") if is_muted else _t("ui.menu.shown")
 			mt.accessibility_name = "%s: %s" % [alabel, mt.text]
-			TooltipLayer.set_tip(mt, {
-				"id": "mute_kind:" + akind,
-				"title": alabel,
-				"summary": _t("ui.menu.toggle_whether_alerts_appear_in_the_hud_z1a", {"p0": alabel}),
-			})
+			TooltipLayer.set_tip(mt, {"id": "mute_kind:" + akind, "title": alabel, "summary": _t("ui.menu.toggle_whether_alerts_appear_in_the_hud_z1a", {"p0": alabel})})
 			mt.toggled.connect(func(on: bool):
 				muted_alert_kinds[akind] = on
 				mt.text = _t("ui.menu.muted") if on else _t("ui.menu.shown")
 				mt.accessibility_name = "%s: %s" % [alabel, mt.text]
 				alert_kind_mute_changed.emit(akind, on))
 			nr.add_child(mt)
-
 
 func _effective_ui_scale_pct(stored_pct: int) -> int:
 	var cli_pct: int = _cli_ui_scale_pct()
@@ -1217,7 +958,6 @@ func _effective_ui_scale_pct(stored_pct: int) -> int:
 		return cli_pct
 	return stored_pct
 
-
 static func _cli_ui_scale_pct() -> int:
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
 		if str(arg).begins_with("--ui-scale="):
@@ -1226,33 +966,24 @@ static func _cli_ui_scale_pct() -> int:
 				return val
 	return 0
 
-
 func _line(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var l := _UI.wlbl(_box, text, 0, null, &"", "", true)
 	l.custom_minimum_size = Vector2(400, 0)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box.add_child(l)
 	return l
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event is InputEventKey and event.is_pressed() and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
 		back_or_close()
 		get_viewport().set_input_as_handled()
 
-
 func _arm(what: String) -> void:
 	_armed = what
 	_build()
-
 
 func _disarm() -> void:
 	_armed = ""
 	_pending_save_name = ""
 	_build()
-
 
 func _on_toggle(on: bool, key: String, t: CheckButton, label: String) -> void:
 	var res: Variant = settings.set_value(key, on)
@@ -1266,19 +997,16 @@ func _on_toggle(on: bool, key: String, t: CheckButton, label: String) -> void:
 	if key == "audio_mute":
 		TooltipLayer.set_tip(t, {"id": "setting_audio_mute", "title": label, "summary": "%s: %s" % [label, t.text]})
 
-
 func _save_row_reason(s: Dictionary) -> String:
 	var reason_key: String = str(s.get("reason_key", "")).strip_edges()
 	if reason_key != "":
 		return _t(reason_key, Dictionary(s.get("reason_params", {}))).strip_edges()
 	return str(s.get("reason", "")).strip_edges()
 
-
 static func _setting_matches(a: Variant, b: Variant) -> bool:
 	if (a is float or a is int) and (b is float or b is int):
 		return is_equal_approx(float(a), float(b))
 	return str(a) == str(b)
-
 
 static func _select_option_for_value(o: OptionButton, opts: Array, val: Variant) -> void:
 	var matched_idx: int = -1
@@ -1301,57 +1029,20 @@ static func _select_option_for_value(o: OptionButton, opts: Array, val: Variant)
 	elif best_idx >= 0:
 		o.select(best_idx)
 
-
 static func _is_percent_slider(key: String, d: Dictionary) -> bool:
 	return key.begins_with("audio_") and is_equal_approx(float(d.get("min", -1.0)), 0.0) and is_equal_approx(float(d.get("max", -1.0)), 100.0)
-
 
 static func _format_slider_value(v: float, is_pct: bool) -> String:
 	return ("%d%%" % roundi(v)) if is_pct else ("%.2f s" % v)
 
-
 func _on_slider(x: float, key: String, sl: HSlider, n: Label, label: String, is_pct: bool = false) -> void:
 	var stored: Variant = settings.set_value(key, x)
 	n.text = _format_slider_value(float(stored), is_pct)
-	sl.accessibility_name = "%s, %s" % [label, n.text]
-	TooltipLayer.set_tip(sl, {"id": "setting_" + key, "title": label, "summary": "%s: %s" % [label, n.text]})
-
+	_UI.ctl(sl, {"a11y": "%s, %s" % [label, n.text], "tip": {"id": "setting_" + key, "title": label, "summary": "%s: %s" % [label, n.text]}})
 
 func _copy_seed() -> void:
 	DisplayServer.clipboard_set(seed_text)
 	show_status(_t("ui.menu.seed_copied", {"p0": seed_text}))
 
-
 static func _style_scrollbar(sb: VScrollBar) -> void:
-	if sb == null:
-		return
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLL_TRACK_BG
-	track.border_color = SCROLL_TRACK_BORDER
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(4)
-	track.content_margin_left = 4.0
-	track.content_margin_right = 4.0
-	track.content_margin_top = 2.0
-	track.content_margin_bottom = 2.0
-
-	var grab := StyleBoxFlat.new()
-	grab.bg_color = SCROLL_THUMB_BG
-	grab.border_color = Illustrated.BRASS
-	grab.set_border_width_all(1)
-	grab.set_corner_radius_all(3)
-	grab.set_content_margin_all(4.0)
-
-	var grab_hi := grab.duplicate() as StyleBoxFlat
-	grab_hi.bg_color = SCROLL_THUMB_HI
-	grab_hi.border_color = SCROLL_THUMB_HI_BORDER
-
-	var grab_down := grab.duplicate() as StyleBoxFlat
-	grab_down.bg_color = SCROLL_THUMB_DOWN
-	grab_down.border_color = Illustrated.BRASS
-
-	sb.add_theme_stylebox_override(&"scroll", track)
-	sb.add_theme_stylebox_override(&"scroll_focus", track)
-	sb.add_theme_stylebox_override(&"grabber", grab)
-	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
-	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)
+	_UI.style_scrollbar(sb, SCROLL_TRACK_BG, SCROLL_TRACK_BORDER, SCROLL_THUMB_BG, SCROLL_THUMB_HI, SCROLL_THUMB_DOWN, Illustrated.BRASS, SCROLL_THUMB_HI_BORDER)

@@ -6,6 +6,8 @@ extends PanelContainer
 
 ## The player confirmed focus [param option_id] (an option's "id").
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 var loc: Loc = null
 
 func _loc() -> Loc:
@@ -83,110 +85,64 @@ var _last_options: Array = []
 var _last_preselect_id: String = ""
 var _last_check_focus_reason: String = ""
 
-
 func _init() -> void:
 	visible = false
 	theme_type_variation = &"WindowPanel"
 	custom_minimum_size = Vector2(MODAL_WIDTH, 0)
-
 	_root.name = "ModalRoot"
 	_root.add_theme_constant_override(&"separation", 8)
 	add_child(_root)
-
-	var header := HBoxContainer.new()
-	header.name = "HeaderRow"
-	header.add_theme_constant_override(&"separation", 8)
-	_root.add_child(header)
-
+	var header := _UI.hbox(_root, 8, "HeaderRow")
 	_title.name = "HeaderTitle"
 	_title.text = _t("ui.focus.season_focus")
 	_title.theme_type_variation = &"HeadingLabel"
 	_title.add_theme_color_override(&"font_color", TONE_INK)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_title, {"min": Vector2(CARD_TEXT_WIDTH, 0), "sfh": Control.SIZE_EXPAND_FILL})
 	header.add_child(_title)
-
 	_close.name = "CloseButton"
 	_close.text = "×"
-	_close.custom_minimum_size = Vector2(30, 30)
-	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_close.accessibility_name = _t("ui.focus.close")
-	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_UI.ctl(_close, {"min": Vector2(30, 30), "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_close.pressed.connect(cancel)
 	header.add_child(_close)
-
-	var header_rule := ColorRect.new()
-	header_rule.name = "HeaderDivider"
-	header_rule.color = Illustrated.BRASS_DIM   # #8A6D3B 1px antique-brass divider
-	header_rule.custom_minimum_size = Vector2(0, 1)
-	header_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(header_rule)
-
+	_UI.rule(_root, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
 	_check_focus_banner.name = "CheckFocusBanner"
 	_check_focus_banner.visible = false
 	var cf_sb := Illustrated.box(AMBER_WARN_BG, TONE_CINNABAR, 2, 7.0, 3)
-	_check_focus_banner.add_theme_stylebox_override(&"panel", cf_sb)
-	_check_focus_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_check_focus_banner, {"sb": cf_sb, "sfh": Control.SIZE_EXPAND_FILL})
 	_check_focus_label.name = "CheckFocusLabel"
 	_check_focus_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_check_focus_label.custom_minimum_size = Vector2(LIST_WIDTH - 20.0, 0)
-	_check_focus_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_check_focus_label.add_theme_font_size_override(&"font_size", 13)
-	_check_focus_label.add_theme_color_override(&"font_color", TONE_CINNABAR)
+	_UI.ctl(_check_focus_label, {"min": Vector2(LIST_WIDTH - 20.0, 0), "sfh": Control.SIZE_EXPAND_FILL, "fs": 13, "fc": TONE_CINNABAR})
 	_check_focus_label.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_check_focus_banner.add_child(_check_focus_label)
 	_root.add_child(_check_focus_banner)
-
 	_hint.name = "HintLabel"
 	_hint.text = _t("ui.focus.pick_what_this_season_is_for_end_turn_then_r")
-	_hint.add_theme_color_override(&"font_color", Color(TONE_INK, 0.84))
-	_hint.add_theme_font_size_override(&"font_size", 14)
+	_UI.ctl(_hint, {"fc": Color(TONE_INK, 0.84), "fs": 14})
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.custom_minimum_size = Vector2(LIST_WIDTH - 8.0, 0)
-	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_hint, {"min": Vector2(LIST_WIDTH - 8.0, 0), "sfh": Control.SIZE_EXPAND_FILL})
 	_root.add_child(_hint)
-
 	_well.name = "OptionsWell"
-	_well.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(CARD_BORDER, 0.72), 1, 8.0, 2))
-	_well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_well, {"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(CARD_BORDER, 0.72), 1, 8.0, 2), "sfh": Control.SIZE_EXPAND_FILL})
 	_root.add_child(_well)
-
 	_scroll.name = "OptionsScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_scroll.custom_minimum_size = Vector2(LIST_WIDTH, LIST_MIN_HEIGHT)
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_UI.ctl(_scroll, {"min": Vector2(LIST_WIDTH, LIST_MIN_HEIGHT), "sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_BEGIN})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	_well.add_child(_scroll)
-
 	_rows.name = "OptionRows"
 	_rows.add_theme_constant_override(&"separation", 8)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_rows)
-
-	var footer_rule := ColorRect.new()
-	footer_rule.name = "FooterDivider"
-	footer_rule.color = Color(Illustrated.BRASS_DIM, 0.6)
-	footer_rule.custom_minimum_size = Vector2(0, 1)
-	footer_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(footer_rule)
-
-	var buttons := HBoxContainer.new()
-	buttons.name = "FooterButtons"
+	_UI.rule(_root, Color(Illustrated.BRASS_DIM, 0.6), 1.0, "FooterDivider")
+	var buttons := _UI.hbox(_root, 8, "FooterButtons")
 	buttons.alignment = BoxContainer.ALIGNMENT_END
-	buttons.add_theme_constant_override(&"separation", 8)
-	_root.add_child(buttons)
-
 	_cancel.name = "CancelButton"
 	_cancel.text = _t("ui.dao_do.cancel")
 	_cancel.custom_minimum_size = Vector2(108, 36)
 	_cancel.pressed.connect(cancel)
 	buttons.add_child(_cancel)
-
 	_confirm.name = "ConfirmButton"
 	_confirm.text = _t("ui.dao_do.confirm")
 	_confirm.theme_type_variation = &"CommitButton"
@@ -194,12 +150,10 @@ func _init() -> void:
 	_confirm.pressed.connect(confirm)
 	buttons.add_child(_confirm)
 
-
 func _ready() -> void:
 	_apply_scrim()
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
 		get_viewport().size_changed.connect(_on_viewport_resized)
-
 
 ## Shows [param options] ([{id, label, note, enabled, reason, current?, deltas?, gain?, seasons?, lifespan?, risk?, risk_band?, retreat_preview?}])
 ## with [param preselect_id] selected and optional highlighted [param check_focus_reason] banner (hud.md:589).
@@ -207,9 +161,7 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 	_last_options = options.duplicate(true)
 	_last_preselect_id = preselect_id
 	_last_check_focus_reason = check_focus_reason
-	for c in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
+	_UI.clear(_rows)
 	_cards.clear()
 	_group = ButtonGroup.new()
 	_selected = ""
@@ -223,7 +175,6 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 		_check_focus_banner.visible = false
 	_option_count = options.size()
 	_scroll.scroll_vertical = 0
-
 	var explicit_current: String = ""
 	var has_preselect: bool = false
 	for raw_opt in options:
@@ -236,7 +187,6 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 		if oid == preselect_id and preselect_id != "":
 			has_preselect = true
 	_current_id = explicit_current if explicit_current != "" else (preselect_id if has_preselect else "")
-
 	var focus_target: Button = null
 	var target_id: String = ""
 	for raw_opt in options:
@@ -255,14 +205,12 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 				focus_target = btn
 				target_id = id
 		_rows.add_child(card)
-
 	if _current_id == "" and target_id != "":
 		_current_id = target_id
 		if _cards.has(_current_id):
 			var badge: Node = (_cards[_current_id].card as Node).find_child("CurrentBadge", true, false)
 			if badge is Control:
 				(badge as Control).visible = true
-
 	if focus_target != null:
 		focus_target.set_pressed_no_signal(true)
 		_selected = target_id
@@ -277,38 +225,13 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 	var initial_focus: Control = focus_target if focus_target != null else _close
 	_focus_now.bind(initial_focus).call_deferred()
 
-
 func _trap_focus() -> void:
-	var focusables: Array[Control] = []
-	_collect_focusables(self, focusables)
-	if focusables.is_empty():
-		return
-	var first: Control = focusables[0]
-	var last: Control = focusables[-1]
-	first.focus_previous = first.get_path_to(last)
-	last.focus_next = last.get_path_to(first)
-	focus_next = get_path_to(first)
-	focus_previous = get_path_to(last)
-
-
-func _collect_focusables(node: Node, out: Array[Control]) -> void:
-	for child in node.get_children():
-		if child is Control:
-			var ctl := child as Control
-			ctl.focus_next = NodePath()
-			ctl.focus_previous = NodePath()
-			if not ctl.visible:
-				continue
-			if ctl.focus_mode == Control.FOCUS_ALL:
-				out.append(ctl)
-		_collect_focusables(child, out)
-
+	_UI.trap_focus(self)
 
 ## Refreshes modal chrome and open option cards in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	_title.text = _t("ui.focus.season_focus")
-	_close.accessibility_name = _t("ui.focus.close")
-	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_hint.text = _t("ui.focus.pick_what_this_season_is_for_end_turn_then_r")
 	_cancel.text = _t("ui.dao_do.cancel")
 	_confirm.text = _t("ui.dao_do.confirm")
@@ -317,21 +240,17 @@ func refresh_locale() -> void:
 		var keep_sel: String = _selected if _selected != "" else _last_preselect_id
 		open(_last_options, keep_sel, _last_check_focus_reason)
 
-
 ## The option id currently selected ("" when none).
 func selected_id() -> String:
 	return _selected
-
 
 ## Confirms the current selection, as the Confirm button does.
 func confirm() -> void:
 	_finish(true)
 
-
 ## Closes without choosing, as Cancel, Close or Esc does.
 func cancel() -> void:
 	_finish(false)
-
 
 ## Clamps the scrollable option list so the modal fits cleanly inside [param layout_h] (e.g. 720p or 1080p) with its
 ## antique-brass vertical scrollbar active whenever options exceed the clamped viewport.
@@ -359,11 +278,9 @@ func fit_height(layout_h: float = 0.0) -> void:
 	var target_h: float = clampf(content_h + 6.0, LIST_MIN_HEIGHT, max_h)
 	_scroll.custom_minimum_size = Vector2(LIST_WIDTH, target_h)
 
-
 func _refit_current() -> void:
 	if visible:
 		fit_height(_layout_h)
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -374,7 +291,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			cancel()
 			get_viewport().set_input_as_handled()
 
-
 func _finish(ok: bool) -> void:
 	if not visible:
 		return
@@ -383,7 +299,6 @@ func _finish(ok: bool) -> void:
 		confirmed.emit(_selected)
 	else:
 		cancelled.emit()
-
 
 func _apply_scrim() -> void:
 	var p: Node = get_parent()
@@ -395,55 +310,24 @@ func _apply_scrim() -> void:
 				return
 		p = p.get_parent()
 
-
 func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bool) -> Dictionary:
 	var safe_id: String = _safe_node_name(id)
 	var label_text: String = str(o.get("label", id))
 	var note_text: String = str(o.get("note", ""))
 	var reason_text: String = str(o.get("reason", ""))
-
-	var card := PanelContainer.new()
-	card.name = "OptionCard_" + safe_id
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card := _UI.panel(null, null, "OptionCard_" + safe_id, true)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.set_meta(&"option_id", id)
-
-	var col := VBoxContainer.new()
-	col.name = "CardContent"
-	col.add_theme_constant_override(&"separation", 4)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_child(col)
-
-	var top := HBoxContainer.new()
-	top.name = "CardHeader"
-	top.add_theme_constant_override(&"separation", 8)
-	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(top)
-
-	var title_lbl := Label.new()
-	title_lbl.name = "OptionTitle"
-	title_lbl.text = label_text
-	title_lbl.theme_type_variation = &"HeadingLabel"
-	title_lbl.add_theme_font_size_override(&"font_size", 18)
-	title_lbl.add_theme_color_override(&"font_color", TONE_INK if enabled else RosewoodTheme.DISABLED_PAPER_INK)
-	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_lbl.custom_minimum_size = Vector2(180.0, 0)
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(title_lbl)
-
+	var col := _UI.vbox(card, 4, "CardContent", true)
+	var top := _UI.hbox(col, 8, "CardHeader", true)
+	_UI.ctl(_UI.wlbl(top, label_text, 18, TONE_INK if enabled else RosewoodTheme.DISABLED_PAPER_INK, &"HeadingLabel", "OptionTitle", true), {"min": Vector2(180.0, 0), "sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var badge: PanelContainer = _make_current_badge(_loc())
 	badge.visible = is_current
 	top.add_child(badge)
-
-	var btn := Button.new()
-	btn.name = "OptionSelect_" + safe_id
+	var btn := _UI.btn(null, _t("ui.focus.select") if enabled else _t("ui.centre.unavailable"), Callable(), "OptionSelect_" + safe_id, &"", Vector2(96, 30))
 	btn.toggle_mode = true
 	btn.button_group = _group
-	btn.custom_minimum_size = Vector2(96, 30)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	btn.text = _t("ui.focus.select") if enabled else _t("ui.centre.unavailable")
 	if not enabled:
 		btn.disabled = true
 		btn.accessibility_name = "%s: %s" % [label_text, reason_text] if reason_text != "" else label_text
@@ -473,86 +357,37 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 				_cards[id].hovered = false
 				_apply_card_style(id))
 	top.add_child(btn)
-
 	if note_text != "":
-		var note_lbl := Label.new()
-		note_lbl.name = "OptionNote"
-		note_lbl.text = note_text
-		note_lbl.add_theme_font_size_override(&"font_size", 14)
-		note_lbl.add_theme_color_override(&"font_color", Color(TONE_INK, 0.82) if enabled else RosewoodTheme.DISABLED_PAPER_INK)
-		note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note_lbl.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
-		note_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		note_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(note_lbl)
-
+		_UI.ctl(_UI.wlbl(col, note_text, 14, Color(TONE_INK, 0.82) if enabled else RosewoodTheme.DISABLED_PAPER_INK, &"", "OptionNote", true), {"min": Vector2(CARD_TEXT_WIDTH, 0), "mf": Control.MOUSE_FILTER_IGNORE})
 	var deltas: Array = _option_deltas(o, enabled, _loc())
 	if not deltas.is_empty():
-		var flow := HFlowContainer.new()
-		flow.name = "OptionDeltas"
-		flow.add_theme_constant_override(&"h_separation", 6)
-		flow.add_theme_constant_override(&"v_separation", 4)
-		flow.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
-		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var flow := _UI.hflow(null, 6, 4, "OptionDeltas")
+		_UI.ctl(flow, {"min": Vector2(CARD_TEXT_WIDTH, 0), "sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 		for i in deltas.size():
 			var d: Dictionary = deltas[i]
 			flow.add_child(_make_delta_chip(i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled))
 		col.add_child(flow)
-
 	if not enabled and reason_text != "":
-		var reason_lbl := Label.new()
-		reason_lbl.name = "OptionReason"
-		reason_lbl.text = reason_text
-		reason_lbl.add_theme_font_size_override(&"font_size", 13)
-		reason_lbl.add_theme_color_override(&"font_color", TONE_CINNABAR)
-		reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		reason_lbl.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
-		reason_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		reason_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(reason_lbl)
-
+		_UI.ctl(_UI.wlbl(col, reason_text, 13, TONE_CINNABAR, &"", "OptionReason", true), {"min": Vector2(CARD_TEXT_WIDTH, 0), "mf": Control.MOUSE_FILTER_IGNORE})
 	if o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty():
 		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
-
 	if o.get("retreat_preview") is Dictionary and not (o.get("retreat_preview") as Dictionary).is_empty():
 		_build_retreat_preview_block(o.get("retreat_preview") as Dictionary, col)
-
 	return {"card": card, "content": col, "button": btn}
-
 
 ## Renders the `retreat_until_ripe` confirm preview block (time-and-turn.md Rule 8, AC-TT-28, AC-GL-27):
 ## target recipe, seasons, lifespan spent, age at end / lifespan warning, and boundary stop conditions.
 func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.name = "RetreatRipePreviewBox"
+	var panel := _UI.panel(null, null, "RetreatRipePreviewBox")
 	var ok: bool = bool(rp.get("ok", false))
-	panel.add_theme_stylebox_override(&"panel", Illustrated.box(
-		AMBER_WARN_BG if not ok else Color("#EDE3C7"),
-		TONE_CINNABAR if not ok else Illustrated.BRASS_DIM,
-		1,
-		6.0,
-		2
-	))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 3)
-	panel.add_child(col)
-	var hdr := Label.new()
-	hdr.name = "RetreatPreviewHeader"
-	hdr.text = _t("ui.focus.retreat_until_ripe_preview")
-	hdr.theme_type_variation = &"RowLabel"
-	hdr.add_theme_font_size_override(&"font_size", 11)
-	hdr.add_theme_color_override(&"font_color", TONE_GILT)
-	col.add_child(hdr)
+	panel.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG if not ok else Color("#EDE3C7"), TONE_CINNABAR if not ok else Illustrated.BRASS_DIM, 1, 6.0, 2))
+	var col := _UI.vbox(panel, 3)
+	_UI.lbl(col, _t("ui.focus.retreat_until_ripe_preview"), 11, TONE_GILT, false, &"RowLabel", "RetreatPreviewHeader")
 	var seasons_n: int = int(rp.get("seasons_spent", rp.get("seasons", 0)))
 	var life_y: float = float(rp.get("lifespan_years", float(seasons_n) * 0.25))
 	var end_age: float = float(rp.get("end_age", 0.0))
 	var rec_name: String = str(rp.get("recipe_name", rp.get("recipe_id", _t("ui.focus.breakthrough_pill"))))
-	var summary := Label.new()
-	summary.name = "RetreatPreviewSummary"
-	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	summary.add_theme_font_size_override(&"font_size", 12)
-	summary.add_theme_color_override(&"font_color", TONE_INK if ok else TONE_CINNABAR)
+	var summary := _UI.wlbl(null, "", 12, TONE_INK if ok else TONE_CINNABAR, &"", "RetreatPreviewSummary")
 	if ok:
 		var age_txt: String = (_t("ui.focus.age_at_end_y", {"p0": ("%.1f" % (end_age))})) if end_age > 0.0 else ""
 		summary.text = _t("ui.focus.season_s_y_lifespan_stops_on_blocking_event", {"p0": rec_name, "p1": seasons_n, "p2": ("%.2f" % (life_y)), "p3": age_txt})
@@ -560,24 +395,13 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 		var lines: Array = Array(rp.get("lines", []))
 		summary.text = str(lines[0]) if not lines.is_empty() else str(rp.get("reason", _t("ui.centre.unavailable")))
 	col.add_child(summary)
-	TooltipLayer.set_tip(panel, {
-		"id": "focus_retreat_preview",
-		"title": _t("ui.map.retreat_until_ripe"),
-		"fact": _t("ui.focus.season_s_y", {"p0": seasons_n, "p1": ("%.2f" % (life_y))}),
-		"summary": summary.text,
-	})
+	TooltipLayer.set_tip(panel, {"id": "focus_retreat_preview", "title": _t("ui.map.retreat_until_ripe"), "fact": _t("ui.focus.season_s_y", {"p0": seasons_n, "p1": ("%.2f" % (life_y))}), "summary": summary.text})
 	parent.add_child(panel)
-
 
 ## Renders opt-in (`OFF` default) `suc_dia` / `an_than` Travel utility talisman toggles, live route time/hazard
 ## preview (`suc_dia` applied first, then `an_than`), Teleport Array refusal, and amber `⚠` cap-truncation warnings.
 func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled: bool) -> void:
-	var box := VBoxContainer.new()
-	box.name = "TravelTalismansBox"
-	box.add_theme_constant_override(&"separation", 4)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(box)
-
+	var box := _UI.vbox(parent, 4, "TravelTalismansBox", true)
 	var is_tp: bool = bool(tt.get("is_teleport_array", false))
 	var locked_ev: bool = bool(tt.get("locked", false))
 	var held_sd: int = int(tt.get("held_suc_dia", 0))
@@ -590,48 +414,14 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	var sd_cap_seasons: float = float(tt.get("suc_dia_cap_seasons", 2.0))
 	var at_cap_stretches: int = int(tt.get("an_than_cap_stretches", 3))
 	# Both travel talismans default strictly OFF unless explicitly pre-toggled.
-	var state := {
-		"suc_dia": bool(tt.get("suc_dia_on", false)) and (not is_tp) and held_sd > 0,
-		"an_than": bool(tt.get("an_than_on", false)) and held_at > 0,
-	}
-
-	var hdr := Label.new()
-	hdr.text = _t("ui.focus.travel_utility_talismans_opt_in_default_off")
-	hdr.theme_type_variation = &"RowLabel"
-	hdr.add_theme_font_size_override(&"font_size", 11)
-	box.add_child(hdr)
-
-	var toggle_row := HFlowContainer.new()
-	toggle_row.name = "TravelTalismanToggles"
-	toggle_row.add_theme_constant_override(&"h_separation", 8)
-	toggle_row.add_theme_constant_override(&"v_separation", 4)
-	box.add_child(toggle_row)
-
-	var preview_lbl := Label.new()
-	preview_lbl.name = "TravelTalismanPreview"
-	preview_lbl.add_theme_font_size_override(&"font_size", 12)
-	preview_lbl.add_theme_color_override(&"font_color", TONE_INK)
-	preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	var warn_sd := PanelContainer.new()
-	warn_sd.name = "TravelCapWarn_suc_dia"
-	warn_sd.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
-	var warn_sd_lbl := Label.new()
-	warn_sd_lbl.text = _t("ui.focus.cap_truncation_route_seasons_exceeds_the_sea", {"p0": ("%.1f" % (base_seasons)), "p1": ("%.1f" % (sd_cap_seasons))})
-	warn_sd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	warn_sd_lbl.add_theme_font_size_override(&"font_size", 11)
-	warn_sd_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
-	warn_sd.add_child(warn_sd_lbl)
-
-	var warn_at := PanelContainer.new()
-	warn_at.name = "TravelCapWarn_an_than"
-	warn_at.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
-	var warn_at_lbl := Label.new()
-	warn_at_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	warn_at_lbl.add_theme_font_size_override(&"font_size", 11)
-	warn_at_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
-	warn_at.add_child(warn_at_lbl)
-
+	var state := {"suc_dia": bool(tt.get("suc_dia_on", false)) and (not is_tp) and held_sd > 0, "an_than": bool(tt.get("an_than_on", false)) and held_at > 0}
+	_UI.lbl(box, _t("ui.focus.travel_utility_talismans_opt_in_default_off"), 11, null, false, &"RowLabel")
+	var toggle_row := _UI.hflow(box, 8, 4, "TravelTalismanToggles")
+	var preview_lbl := _UI.wlbl(null, "", 12, TONE_INK, &"", "TravelTalismanPreview")
+	var warn_sd := _UI.panel(null, Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2), "TravelCapWarn_suc_dia")
+	_UI.wlbl(warn_sd, _t("ui.focus.cap_truncation_route_seasons_exceeds_the_sea", {"p0": ("%.1f" % (base_seasons)), "p1": ("%.1f" % (sd_cap_seasons))}), 11, AMBER_WARN_INK)
+	var warn_at := _UI.panel(null, Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2), "TravelCapWarn_an_than")
+	var warn_at_lbl := _UI.wlbl(warn_at, "", 11, AMBER_WARN_INK)
 	var refresh_preview := func() -> void:
 		# Combined application order: `suc_dia` shortens route first, then `an_than` calms remaining stretches.
 		var eff_seasons: float = base_seasons
@@ -649,14 +439,12 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		warn_sd.visible = bool(state.suc_dia) and base_seasons > sd_cap_seasons + 1e-6
 		warn_at.visible = bool(state.an_than) and eff_stretches > at_cap_stretches
 		warn_at_lbl.text = _t("ui.focus.cap_truncation_stretches_exceed_the_stretch", {"p0": eff_stretches, "p1": at_cap_stretches, "p2": at_cap_stretches})
-
 	var sd_btn := CheckButton.new()
 	sd_btn.name = "TravelToggle_suc_dia"
 	sd_btn.text = _t("ui.focus.suc_ia_phu", {"p0": held_sd})
 	sd_btn.button_pressed = bool(state.suc_dia)
 	sd_btn.disabled = (not card_enabled) or locked_ev or is_tp or held_sd <= 0
-	sd_btn.add_theme_font_size_override(&"font_size", 12)
-	sd_btn.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_UI.ctl(sd_btn, {"fs": 12, "fc": Illustrated.BONE})
 	sd_btn.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
 	sd_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 	sd_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
@@ -669,14 +457,12 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		refresh_preview.call()
 		utility_talisman_toggled.emit("suc_dia", on))
 	toggle_row.add_child(sd_btn)
-
 	var at_btn := CheckButton.new()
 	at_btn.name = "TravelToggle_an_than"
 	at_btn.text = _t("ui.focus.an_than_phu", {"p0": held_at})
 	at_btn.button_pressed = bool(state.an_than)
 	at_btn.disabled = (not card_enabled) or locked_ev or held_at <= 0
-	at_btn.add_theme_font_size_override(&"font_size", 12)
-	at_btn.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_UI.ctl(at_btn, {"fs": 12, "fc": Illustrated.BONE})
 	at_btn.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
 	at_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 	at_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
@@ -689,12 +475,10 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		refresh_preview.call()
 		utility_talisman_toggled.emit("an_than", on))
 	toggle_row.add_child(at_btn)
-
 	box.add_child(preview_lbl)
 	box.add_child(warn_sd)
 	box.add_child(warn_at)
 	refresh_preview.call()
-
 
 func _select_option(id: String) -> void:
 	if not _cards.has(id) or not bool(_cards[id].enabled):
@@ -703,11 +487,9 @@ func _select_option(id: String) -> void:
 	_confirm.disabled = false
 	_refresh_card_styles()
 
-
 func _refresh_card_styles() -> void:
 	for id in _cards:
 		_apply_card_style(str(id))
-
 
 func _apply_card_style(id: String) -> void:
 	if not _cards.has(id):
@@ -723,10 +505,8 @@ func _apply_card_style(id: String) -> void:
 	var pad_y: float = 5.0 if _compact else 9.0
 	var sel_pad_x: float = 7.0 if _compact else 8.0
 	var sel_pad_y: float = 4.0 if _compact else 8.0
-
 	if content != null and is_instance_valid(content):
 		content.add_theme_constant_override(&"separation", 2 if _compact else 4)
-
 	var sb := StyleBoxFlat.new()
 	sb.set_corner_radius_all(3)
 	if not enabled:
@@ -754,54 +534,29 @@ func _apply_card_style(id: String) -> void:
 		sb.content_margin_top = pad_y
 		sb.content_margin_bottom = pad_y
 	card.add_theme_stylebox_override(&"panel", sb)
-
 	if enabled:
 		btn.text = _t("ui.focus.selected") if is_selected else _t("ui.focus.select")
 
-
 func _focus_now(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-		c.grab_focus()
-
+	_UI.focus_now(c)
 
 func _on_viewport_resized() -> void:
 	if visible:
 		fit_height()
 
-
 static func _make_current_badge(loc_override: Loc = null) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var pill := PanelContainer.new()
-	pill.name = "CurrentBadge"
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = CURRENT_BADGE_BG
-	sb.border_color = ACTIVE_BORDER
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	var pill := _UI.panel(null, null, "CurrentBadge")
+	_UI.ctl(pill, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var sb := _UI.sb(CURRENT_BADGE_BG, ACTIVE_BORDER, 1, 3, 8.0, 2.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
-	var lbl := Label.new()
-	lbl.name = "CurrentBadgeLabel"
-	lbl.text = l.t("ui.focus.current") if l != null else "Current"
-	lbl.theme_type_variation = &"RowLabel"
-	lbl.add_theme_font_size_override(&"font_size", 12)
-	lbl.add_theme_color_override(&"font_color", CURRENT_BADGE_TEXT)
+	var lbl := _UI.lbl(pill, l.t("ui.focus.current") if l != null else "Current", 12, CURRENT_BADGE_TEXT, false, &"RowLabel", "CurrentBadgeLabel")
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(lbl)
 	return pill
 
-
 static func _make_delta_chip(index: int, text: String, tone: String, enabled: bool) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.name = "DeltaChip_%d" % index
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
+	var pill := _UI.panel(null, null, "DeltaChip_%d" % index)
+	_UI.ctl(pill, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var fg: Color = TONE_INK
 	var bg: Color = Illustrated.PAPER_TILE
 	var edge: Color = Color(CARD_BORDER, 0.65)
@@ -826,28 +581,11 @@ static func _make_delta_chip(index: int, text: String, tone: String, enabled: bo
 		fg = RosewoodTheme.DISABLED_PAPER_INK
 		bg = Color("#CFC09C")
 		edge = Color(CARD_BORDER, 0.45)
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = edge
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	var sb := _UI.sb(bg, edge, 1, 3, 7.0, 2.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
-
-	var lbl := Label.new()
-	lbl.name = "DeltaLabel"
-	lbl.text = text
-	lbl.theme_type_variation = &"RowLabel"
-	lbl.add_theme_font_size_override(&"font_size", 12)
-	lbl.add_theme_color_override(&"font_color", fg)
+	var lbl := _UI.lbl(pill, text, 12, fg, false, &"RowLabel", "DeltaLabel")
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(lbl)
 	return pill
-
 
 static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = null) -> Array:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
@@ -869,7 +607,6 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 					out.append({"text": s, "tone": _infer_tone(s)})
 		if not out.is_empty():
 			return out
-
 	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
 		var k: String = spec[0]
 		var val: String = str(o.get(k, "")).strip_edges()
@@ -882,37 +619,19 @@ static func _option_deltas(o: Dictionary, enabled: bool, loc_override: Loc = nul
 		out.append({"text": str(rb.label), "tone": str(rb.tone)})
 	if not out.is_empty():
 		return out
-
 	if not enabled:
 		return out
-
 	var tr_key := func(key: String) -> String: return l.t(key) if l != null else key
 	var id: String = str(o.get("id", ""))
 	if id == TurnController.FOCUS_CULTIVATE:
-		return [
-			{"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"},
-		]
+		return [{"text": tr_key.call("ui.focus.cultivation_gain"), "tone": "jade"}, {"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"}, {"text": tr_key.call("ui.focus.low_risk"), "tone": "ink"}]
 	if id == TurnController.FOCUS_EXPLORE:
-		return [
-			{"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"},
-		]
+		return [{"text": tr_key.call("ui.focus.discovery_herbs"), "tone": "jade"}, {"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"}, {"text": tr_key.call("ui.focus.encounter_risk"), "tone": "cinnabar"}]
 	if id == TurnController.FOCUS_MISSION:
-		return [
-			{"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"},
-			{"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"},
-		]
+		return [{"text": tr_key.call("ui.focus.stones_contribution"), "tone": "jade"}, {"text": tr_key.call("ui.focus.n_1_season"), "tone": "gilt"}, {"text": tr_key.call("ui.focus.task_risk"), "tone": "cinnabar"}]
 	if id.begins_with(TurnController.FOCUS_TRAVEL):
-		return [
-			{"text": tr_key.call("ui.focus.journey"), "tone": "gilt"},
-			{"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"},
-		]
+		return [{"text": tr_key.call("ui.focus.journey"), "tone": "gilt"}, {"text": tr_key.call("ui.focus.road_risk"), "tone": "cinnabar"}]
 	return out
-
 
 static func _infer_tone(text: String, fallback: String = "ink") -> String:
 	var low: String = text.to_lower()
@@ -924,41 +643,8 @@ static func _infer_tone(text: String, fallback: String = "ink") -> String:
 		return "gilt"
 	return fallback
 
-
 static func _style_scrollbar(sb: VScrollBar) -> void:
-	if sb == null:
-		return
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLL_TRACK_BG
-	track.border_color = SCROLL_TRACK_BORDER
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(4)
-	track.content_margin_left = 4.0
-	track.content_margin_right = 4.0
-	track.content_margin_top = 2.0
-	track.content_margin_bottom = 2.0
-
-	var grab := StyleBoxFlat.new()
-	grab.bg_color = SCROLL_THUMB_BG
-	grab.border_color = ACTIVE_BORDER
-	grab.set_border_width_all(1)
-	grab.set_corner_radius_all(3)
-	grab.set_content_margin_all(4.0)
-
-	var grab_hi := grab.duplicate() as StyleBoxFlat
-	grab_hi.bg_color = SCROLL_THUMB_HI
-	grab_hi.border_color = SCROLL_THUMB_HI_BORDER
-
-	var grab_down := grab.duplicate() as StyleBoxFlat
-	grab_down.bg_color = SCROLL_THUMB_DOWN
-	grab_down.border_color = ACTIVE_BORDER
-
-	sb.add_theme_stylebox_override(&"scroll", track)
-	sb.add_theme_stylebox_override(&"scroll_focus", track)
-	sb.add_theme_stylebox_override(&"grabber", grab)
-	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
-	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)
-
+	_UI.style_scrollbar(sb, SCROLL_TRACK_BG, SCROLL_TRACK_BORDER, SCROLL_THUMB_BG, SCROLL_THUMB_HI, SCROLL_THUMB_DOWN, ACTIVE_BORDER, SCROLL_THUMB_HI_BORDER)
 
 static func _safe_node_name(raw: String) -> String:
 	var out: String = ""

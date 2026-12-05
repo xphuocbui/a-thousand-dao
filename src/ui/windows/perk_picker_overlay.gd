@@ -15,6 +15,8 @@ extends PanelContainer
 
 ## Emitted when the player confirms their chosen Destiny Perk [param perk_id].
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 var loc: Loc = null
 
 func _loc() -> Loc:
@@ -54,38 +56,14 @@ const PILL_BG := Color("#D3C096")
 
 ## Concise mechanical notes shown in each Destiny Perk card's lockable TooltipLayer breakdown (Pillar 2).
 const PERK_MECHANIC_NOTES := {
-	"dao_cot": [
-		"Applies +12 pp to pill breakthrough attempts only (never bare attempts).",
-		"Sits outside the 10 pp extras ceiling (q_extras_ceiling_pp); scaled by gate_factor at Gates 2–3.",
-	],
-	"bat_diet_dao_tam": [
-		"Rule-change Effect: failed breakthroughs lose 0 tu vi (cultivation base) and take ×0.5 heart demon.",
-		"+10 Dao Heart also improves pill odds and lowers qi deviation risk.",
-	],
-	"to_truyen_linh_dien": [
-		"+1 uncapped spirit field plot stacks additively with Earth purity and Cave Abode works.",
-		"+40% herb growth feeds the StatSheet diminishing-returns curve (+16.1% alone).",
-	],
-	"co_ngoc_tan_hon": [
-		"+6 pp breakthrough chance sits outside the 10 pp extras ceiling (pill attempts only).",
-		"+8 Comprehension boosts cultivation speed, alchemy success, and pill comprehension bonus.",
-	],
-	"thien_do_ky_duyen": [
-		"+100% Fortuitous Encounter Chance (Cơ duyên) activates all three Q1 channels:",
-		"1) 2.0× bottleneck pulse bonus; 2) 2.0× weight on fortuitous pulse events; 3) 1.5× hidden secret & clue discovery.",
-	],
-	"dan_tam": [
-		"+15 Alchemy Success reduces brew failure chance via dampened divider (D = 1.15).",
-		"+25% Pill Effect boosts consumable pills (tu vi, cleanse, stat, lifespan); excludes breakthrough pills.",
-	],
-	"tho_nguyen": [
-		"+20% exact-scale total lifespan multiplier across every realm.",
-		"Stacks within the exact-scale lifespan perk & keystone bound.",
-	],
-	"linh_can_thuan_tinh": [
-		"One-time birth effect raises every owned base Spiritual Root element by +8 purity (capped at 100).",
-		"Deterministically recomputes derived variant root purities; +10% additive cultivation speed.",
-	],
+	"dao_cot": ["Applies +12 pp to pill breakthrough attempts only (never bare attempts).", "Sits outside the 10 pp extras ceiling (q_extras_ceiling_pp); scaled by gate_factor at Gates 2–3."],
+	"bat_diet_dao_tam": ["Rule-change Effect: failed breakthroughs lose 0 tu vi (cultivation base) and take ×0.5 heart demon.", "+10 Dao Heart also improves pill odds and lowers qi deviation risk."],
+	"to_truyen_linh_dien": ["+1 uncapped spirit field plot stacks additively with Earth purity and Cave Abode works.", "+40% herb growth feeds the StatSheet diminishing-returns curve (+16.1% alone)."],
+	"co_ngoc_tan_hon": ["+6 pp breakthrough chance sits outside the 10 pp extras ceiling (pill attempts only).", "+8 Comprehension boosts cultivation speed, alchemy success, and pill comprehension bonus."],
+	"thien_do_ky_duyen": ["+100% Fortuitous Encounter Chance (Cơ duyên) activates all three Q1 channels:", "1) 2.0× bottleneck pulse bonus; 2) 2.0× weight on fortuitous pulse events; 3) 1.5× hidden secret & clue discovery."],
+	"dan_tam": ["+15 Alchemy Success reduces brew failure chance via dampened divider (D = 1.15).", "+25% Pill Effect boosts consumable pills (tu vi, cleanse, stat, lifespan); excludes breakthrough pills."],
+	"tho_nguyen": ["+20% exact-scale total lifespan multiplier across every realm.", "Stacks within the exact-scale lifespan perk & keystone bound."],
+	"linh_can_thuan_tinh": ["One-time birth effect raises every owned base Spiritual Root element by +8 purity (capped at 100).", "Deterministically recomputes derived variant root purities; +10% additive cultivation speed."],
 }
 
 ## Optional layout width override (<= 0 reads viewport width); used by tests and layout checks.
@@ -119,7 +97,6 @@ var _error_lbl := Label.new()
 var _menu_btn := Button.new()
 var _confirm_btn := Button.new()
 
-
 func _init() -> void:
 	visible = false
 	name = "PerkPickerOverlay"
@@ -127,26 +104,21 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
 
-
 func _ready() -> void:
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
 		get_viewport().size_changed.connect(_on_viewport_resized)
-
 
 ## Godot 4.7.1 IME-guarded text-input check (delegates to InputGuards; `ADR-0010` / Probe #4).
 static func is_text_input_active(owner_ctl: Control) -> bool:
 	return InputGuards.is_control_text_input(owner_ctl)
 
-
 ## True when Reduced Motion is active via settings or OS tri-state query (`== 1`, never truthiness).
 func is_reduced_motion() -> bool:
 	return reduced_motion or DisplayServer.accessibility_should_reduce_animation() == 1
 
-
 ## True when OS high-contrast mode is requested (`== 1`, never truthiness).
 func is_high_contrast() -> bool:
 	return DisplayServer.accessibility_should_increase_contrast() == 1
-
 
 ## Pure helper: builds a deep-copied display view from frozen [param gd] and pure-peek offer IDs.
 ## Never touches WorldDB, FileAccess, or mutable GameSession state.
@@ -190,20 +162,11 @@ static func build_offer_view(
 		for ni in notes_raw.size():
 			var nkey: String = "ui.perk.note.%s.%d" % [pid, ni]
 			notes_copy.append(l.t(nkey) if (l != null and l.has_key(nkey)) else str(notes_raw[ni]))
-		perks_out.append({
-			"id": pid,
-			"name": str(pdef.get("name", pid)),
-			"desc": str(pdef.get("desc", "")),
-			"effects": fx_lines,
-			"notes": notes_copy,
-		})
+		perks_out.append({"id": pid, "name": str(pdef.get("name", pid)), "desc": str(pdef.get("desc", "")), "effects": fx_lines, "notes": notes_copy})
 	var held_out: Array = []
 	for raw_h in Array(player_info.get("held_perks", [])):
 		if raw_h is Dictionary:
-			held_out.append({
-				"id": str((raw_h as Dictionary).get("id", "")),
-				"name": str((raw_h as Dictionary).get("name", (raw_h as Dictionary).get("id", ""))),
-			})
+			held_out.append({"id": str((raw_h as Dictionary).get("id", "")), "name": str((raw_h as Dictionary).get("name", (raw_h as Dictionary).get("id", "")))})
 		elif str(raw_h) != "":
 			var hid: String = str(raw_h)
 			var hdef: Dictionary = ProgressionEdges.perk(gd, hid) if gd != null else {}
@@ -219,38 +182,21 @@ static func build_offer_view(
 		"perks": perks_out,
 	}
 
-
 ## Deterministic sample view for standalone tests and visual fixtures (zero FileAccess).
 static func sample_view(variant: String = "birth_fated", gd: GameData = null, loc_override: Loc = null) -> Dictionary:
 	var ids: Array = []
 	var ctx: String = "birth"
 	var bm: String = "thien_dinh"
 	var resumed: bool = false
-	var info: Dictionary = {
-		"name": "Lâm Phong",
-		"realm_label": "Luyện Khí Tầng 1",
-		"origin": "Tán tu",
-		"held_perks": [],
-	}
+	var info: Dictionary = {"name": "Lâm Phong", "realm_label": "Luyện Khí Tầng 1", "origin": "Tán tu", "held_perks": []}
 	match variant:
 		"birth_self_made":
-			ids = [
-				"dao_cot", "bat_diet_dao_tam", "to_truyen_linh_dien", "co_ngoc_tan_hon",
-				"thien_do_ky_duyen", "dan_tam", "tho_nguyen", "linh_can_thuan_tinh",
-			]
+			ids = ["dao_cot", "bat_diet_dao_tam", "to_truyen_linh_dien", "co_ngoc_tan_hon", "thien_do_ky_duyen", "dan_tam", "tho_nguyen", "linh_can_thuan_tinh"]
 			bm = "tu_dinh"
 		"succession_heir":
 			ctx = "heir"
-			ids = [
-				"bat_diet_dao_tam", "to_truyen_linh_dien", "co_ngoc_tan_hon",
-				"thien_do_ky_duyen", "dan_tam",
-			]
-			info = {
-				"name": "Lý Thanh Huyền",
-				"realm_label": "Kết Đan Sơ Kỳ",
-				"origin": "Đệ tử tông môn",
-				"held_perks": [{"id": "dao_cot", "name": "Đạo Cốt Thiên Sinh"}],
-			}
+			ids = ["bat_diet_dao_tam", "to_truyen_linh_dien", "co_ngoc_tan_hon", "thien_do_ky_duyen", "dan_tam"]
+			info = {"name": "Lý Thanh Huyền", "realm_label": "Kết Đan Sơ Kỳ", "origin": "Đệ tử tông môn", "held_perks": [{"id": "dao_cot", "name": "Đạo Cốt Thiên Sinh"}]}
 		"resumed":
 			ids = ["dao_cot", "thien_do_ky_duyen", "to_truyen_linh_dien"]
 			resumed = true
@@ -259,46 +205,14 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 	if gd != null:
 		return build_offer_view(gd, ids, ctx, bm, resumed, info, loc_override)
 	var fallback_defs := {
-		"dao_cot": {
-			"name": "Đạo Cốt Thiên Sinh",
-			"desc": "Born with Dao bones: every breakthrough comes easier.",
-			"effects": ["+12% Breakthrough Chance"],
-		},
-		"bat_diet_dao_tam": {
-			"name": "Bất Diệt Đạo Tâm",
-			"desc": "An unbreakable heart: a failed breakthrough costs no tu vi and half the tâm ma.",
-			"effects": ["Safe Failure", "+10 Dao Heart"],
-		},
-		"to_truyen_linh_dien": {
-			"name": "Tổ Truyền Linh Điền",
-			"desc": "An ancestral spirit field: one more plot, herbs age faster.",
-			"effects": ["+1 Spirit Field Plot", "+40% Herb Growth"],
-		},
-		"co_ngoc_tan_hon": {
-			"name": "Cổ Ngọc Tàn Hồn",
-			"desc": "An old jade pendant holds a remnant soul that guides you at each bình cảnh.",
-			"effects": ["+8 Comprehension", "+6% Breakthrough Chance"],
-		},
-		"thien_do_ky_duyen": {
-			"name": "Thiên Đố Kỳ Duyên",
-			"desc": "Heaven's favour: more khí vận, and higher cơ duyên lifts bottleneck frequency, fortuitous event draw weight, and hidden secret discovery.",
-			"effects": ["+15 Fortune (Khí vận)", "+100% Fortuitous Encounters (Cơ duyên)"],
-		},
-		"dan_tam": {
-			"name": "Đan Tâm Thông Linh",
-			"desc": "A heart attuned to the cauldron: better luyện đan, stronger pills.",
-			"effects": ["+15 Alchemy Success", "+25% Pill Effect"],
-		},
-		"tho_nguyen": {
-			"name": "Thọ Nguyên Dư Dả",
-			"desc": "A long-lived bloodline: more years to reach the next realm.",
-			"effects": ["+20% Lifespan"],
-		},
-		"linh_can_thuan_tinh": {
-			"name": "Linh Căn Thuần Tịnh",
-			"desc": "A pure root: every owned element is purer from birth, and you cultivate faster.",
-			"effects": ["+10% Cultivation Speed", "+8 purity to all owned Spiritual Roots (at birth)"],
-		},
+		"dao_cot": {"name": "Đạo Cốt Thiên Sinh", "desc": "Born with Dao bones: every breakthrough comes easier.", "effects": ["+12% Breakthrough Chance"]},
+		"bat_diet_dao_tam": {"name": "Bất Diệt Đạo Tâm", "desc": "An unbreakable heart: a failed breakthrough costs no tu vi and half the tâm ma.", "effects": ["Safe Failure", "+10 Dao Heart"]},
+		"to_truyen_linh_dien": {"name": "Tổ Truyền Linh Điền", "desc": "An ancestral spirit field: one more plot, herbs age faster.", "effects": ["+1 Spirit Field Plot", "+40% Herb Growth"]},
+		"co_ngoc_tan_hon": {"name": "Cổ Ngọc Tàn Hồn", "desc": "An old jade pendant holds a remnant soul that guides you at each bình cảnh.", "effects": ["+8 Comprehension", "+6% Breakthrough Chance"]},
+		"thien_do_ky_duyen": {"name": "Thiên Đố Kỳ Duyên", "desc": "Heaven's favour: more khí vận, and higher cơ duyên lifts bottleneck frequency, fortuitous event draw weight, and hidden secret discovery.", "effects": ["+15 Fortune (Khí vận)", "+100% Fortuitous Encounters (Cơ duyên)"]},
+		"dan_tam": {"name": "Đan Tâm Thông Linh", "desc": "A heart attuned to the cauldron: better luyện đan, stronger pills.", "effects": ["+15 Alchemy Success", "+25% Pill Effect"]},
+		"tho_nguyen": {"name": "Thọ Nguyên Dư Dả", "desc": "A long-lived bloodline: more years to reach the next realm.", "effects": ["+20% Lifespan"]},
+		"linh_can_thuan_tinh": {"name": "Linh Căn Thuần Tịnh", "desc": "A pure root: every owned element is purer from birth, and you cultivate faster.", "effects": ["+10% Cultivation Speed", "+8 purity to all owned Spiritual Roots (at birth)"]},
 	}
 	var perks_out: Array = []
 	for pid in ids:
@@ -306,24 +220,8 @@ static func sample_view(variant: String = "birth_fated", gd: GameData = null, lo
 		var notes_copy: Array[String] = []
 		for n in Array(PERK_MECHANIC_NOTES.get(pid, [])):
 			notes_copy.append(str(n))
-		perks_out.append({
-			"id": pid,
-			"name": str(d.get("name", pid)),
-			"desc": str(d.get("desc", "")),
-			"effects": Array(d.get("effects", [])).duplicate(),
-			"notes": notes_copy,
-		})
-	return {
-		"context": ctx,
-		"birth_mode": bm,
-		"resumed": resumed,
-		"player_name": str(info.get("name", "")),
-		"realm_label": str(info.get("realm_label", "")),
-		"origin": str(info.get("origin", "")),
-		"held_perks": Array(info.get("held_perks", [])).duplicate(true),
-		"perks": perks_out,
-	}
-
+		perks_out.append({"id": pid, "name": str(d.get("name", pid)), "desc": str(d.get("desc", "")), "effects": Array(d.get("effects", [])).duplicate(), "notes": notes_copy})
+	return {"context": ctx, "birth_mode": bm, "resumed": resumed, "player_name": str(info.get("name", "")), "realm_label": str(info.get("realm_label", "")), "origin": str(info.get("origin", "")), "held_perks": Array(info.get("held_perks", [])).duplicate(true), "perks": perks_out}
 
 ## Opens the picker with [param view_data] (deep-copied) and remembers [param opener] for focus return.
 func open_picker(view_data: Dictionary, opener: Control = null) -> void:
@@ -345,15 +243,9 @@ func open_picker(view_data: Dictionary, opener: Control = null) -> void:
 		if first_card != null:
 			_focus_now.bind(first_card).call_deferred()
 
-
 func _refresh_chrome_locale() -> void:
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
-	_menu_btn.accessibility_name = _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin")
-	TooltipLayer.set_tip(_menu_btn, {
-		"title": _t("ui.perk.game_menu"),
-		"summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest"),
-	})
-
+	_UI.ctl(_menu_btn, {"a11y": _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin"), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest")}})
 
 ## Refreshes localized chrome and perk cards in place on [signal Loc.locale_changed] while preserving selection.
 func refresh_locale(fresh_view: Dictionary = {}) -> void:
@@ -373,7 +265,6 @@ func refresh_locale(fresh_view: Dictionary = {}) -> void:
 		fit_viewport(layout_w, layout_h)
 		_refit_deferred.call_deferred()
 
-
 ## Closes the picker cleanly and restores focus to [member _opener] when still valid.
 func close_picker() -> void:
 	if not visible:
@@ -385,7 +276,6 @@ func close_picker() -> void:
 	if back != null and is_instance_valid(back) and back.is_inside_tree() and back.is_visible_in_tree():
 		_focus_now.bind(back).call_deferred()
 
-
 ## Marks off-thread `commit_perk()` execution in progress ([param on]) with optional status [param text].
 func set_busy(on: bool, text: String = "") -> void:
 	busy = on
@@ -393,12 +283,10 @@ func set_busy(on: bool, text: String = "") -> void:
 		_status_lbl.text = text
 	_sync_controls()
 
-
 ## Displays a refusal or commit error line (announced via `AccessibilityServer.LIVE_ASSERTIVE`).
 func show_error(text: String) -> void:
 	_error_lbl.text = text
 	_error_lbl.visible = text != ""
-
 
 ## Selects offered perk [param perk_id] (returns false if not in the current offer or busy).
 func select_perk(perk_id: String) -> bool:
@@ -414,11 +302,9 @@ func select_perk(perk_id: String) -> bool:
 		_scroll.ensure_control_visible.bind(card).call_deferred()
 	return true
 
-
 ## Returns the currently selected perk ID ("" when none selected).
 func selected_perk_id() -> String:
 	return _selected_id
-
 
 ## Emits [signal perk_confirmed] for the selected perk ID; returns false if none selected or busy.
 func confirm_selection() -> bool:
@@ -427,21 +313,17 @@ func confirm_selection() -> bool:
 	perk_confirmed.emit(_selected_id)
 	return true
 
-
 ## Ordered perk IDs currently offered by the picker.
 func offered_perk_ids() -> Array[String]:
 	return _card_order.duplicate()
-
 
 ## Number of Destiny Perk cards rendered in the picker.
 func card_count() -> int:
 	return _card_order.size()
 
-
 ## True when the reload-safe resume banner is visible.
 func is_resumed() -> bool:
 	return bool(_view.get("resumed", false)) and _resume_banner.visible
-
 
 ## Refits modal width & scroll height strictly inside the Z1..Z4 safe corridor at both 720p and 1080p.
 func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
@@ -469,7 +351,6 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	_grid.add_theme_constant_override("h_separation", 8 if compact else 12)
 	_grid.add_theme_constant_override("v_separation", 6 if compact else 12)
 	_resume_banner.add_theme_stylebox_override(&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 5.0 if compact else 8.0, 3))
-
 	var max_modal_h: float = maxf(340.0, vh - SAFE_VERT_RESERVE)
 	# Compute exact chrome height (panel margins, header, resume banner, held note, status, footer)
 	# with scroll height zeroed; wrapped labels have explicit inner_w so AUTOWRAP_WORD_SMART never
@@ -487,82 +368,57 @@ func fit_viewport(w: float = 0.0, h: float = 0.0) -> void:
 	var target_scroll_h: float = clampf(content_h, minf(content_h, max_scroll_h), max_scroll_h)
 	_scroll.custom_minimum_size = Vector2(target_w - 28.0, target_scroll_h)
 
-
 func _build_shell() -> void:
 	_root_box.name = "RootBox"
 	_root_box.add_theme_constant_override("separation", 8)
 	add_child(_root_box)
 
 	# Header row: Title + Mode/Count badge
-	var head_row := HBoxContainer.new()
-	head_row.name = "HeaderRow"
-	head_row.add_theme_constant_override("separation", 10)
-	_root_box.add_child(head_row)
-
+	var head_row := _UI.hbox(_root_box, 10, "HeaderRow")
 	_title_lbl.name = "PickerTitle"
 	_title_lbl.theme_type_variation = &"TitleLabel"
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head_row.add_child(_title_lbl)
-
 	_mode_badge.name = "ModeBadge"
-	_mode_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_mode_badge.add_theme_stylebox_override(&"panel", Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3))
+	_UI.ctl(_mode_badge, {"sfv": Control.SIZE_SHRINK_CENTER, "sb": Illustrated.box(BADGE_BG, Illustrated.BRASS, 1, 5.0, 3)})
 	_mode_badge_lbl.name = "ModeBadgeLabel"
-	_mode_badge_lbl.add_theme_color_override("font_color", Illustrated.BONE)
-	_mode_badge_lbl.add_theme_font_size_override("font_size", 14)
+	_UI.ctl(_mode_badge_lbl, {"fc": Illustrated.BONE, "fs": 14})
 	_mode_badge.add_child(_mode_badge_lbl)
 	head_row.add_child(_mode_badge)
-
 	_subtitle_lbl.name = "PickerSubtitle"
 	_subtitle_lbl.theme_type_variation = &"RowLabel"
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_root_box.add_child(_subtitle_lbl)
-
 	_held_lbl.name = "HeldPerksNote"
 	_held_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_held_lbl.add_theme_font_size_override("font_size", 14)
-	_held_lbl.add_theme_color_override("font_color", Illustrated.GILT)
-	_held_lbl.visible = false
+	_UI.ctl(_held_lbl, {"fs": 14, "fc": Illustrated.GILT, "vis": false})
 	_root_box.add_child(_held_lbl)
 
 	# Reload-safe resume banner (visible strictly when reopened via MapScreen._on_load_done())
 	_resume_banner.name = "ResumeBanner"
-	_resume_banner.add_theme_stylebox_override(&"panel", Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 8.0, 3))
-	_resume_banner.visible = false
+	_UI.ctl(_resume_banner, {"sb": Illustrated.box(RESUME_BG, RESUME_BORDER, 2, 8.0, 3), "vis": false})
 	_resume_lbl.name = "ResumeBannerLabel"
 	_resume_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_resume_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_resume_lbl.add_theme_color_override("font_color", Color("#F5E6C4"))
-	_resume_lbl.add_theme_font_size_override("font_size", 14)
+	_UI.ctl(_resume_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color("#F5E6C4"), "fs": 14})
 	_resume_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_resume_banner.add_child(_resume_lbl)
 	_root_box.add_child(_resume_banner)
-
 	_root_box.add_child(HSeparator.new())
 
 	# Scrollable card grid (strictly never horizontal scrollbars)
 	_scroll.name = "CardScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_scroll, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_EXPAND_FILL})
 	_style_scrollbar(_scroll.get_v_scroll_bar())
 	_root_box.add_child(_scroll)
-
-	var pad := MarginContainer.new()
+	var pad := _UI.margin(_scroll, 2, 6, 4, 4)
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_theme_constant_override("margin_left", 2)
-	pad.add_theme_constant_override("margin_right", 6)
-	pad.add_theme_constant_override("margin_top", 4)
-	pad.add_theme_constant_override("margin_bottom", 4)
-	_scroll.add_child(pad)
-
 	_grid.name = "PerkCardGrid"
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)
 	pad.add_child(_grid)
-
 	_root_box.add_child(HSeparator.new())
 
 	# Status + Assertive Error lines
@@ -571,38 +427,25 @@ func _build_shell() -> void:
 	_status_lbl.add_theme_font_size_override("font_size", 14)
 	_status_lbl.accessibility_live = AccessibilityServer.LIVE_POLITE
 	_root_box.add_child(_status_lbl)
-
 	_error_lbl.name = "PickerError"
 	_error_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_error_lbl.add_theme_color_override("font_color", Illustrated.CINNABAR)
-	_error_lbl.add_theme_font_size_override("font_size", 14)
+	_UI.ctl(_error_lbl, {"fc": Illustrated.CINNABAR, "fs": 14})
 	_error_lbl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_error_lbl.visible = false
 	_root_box.add_child(_error_lbl)
 
 	# Pinned Footer Action Bar
-	var foot := HBoxContainer.new()
-	foot.name = "FooterBar"
-	foot.add_theme_constant_override("separation", 10)
-	_root_box.add_child(foot)
-
+	var foot := _UI.hbox(_root_box, 10, "FooterBar")
 	_menu_btn.name = "OpenGameMenuButton"
 	_menu_btn.text = _t("ui.perk.game_menu_esc")
-	_menu_btn.custom_minimum_size = Vector2(150, 36)
-	_menu_btn.accessibility_name = _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin")
-	TooltipLayer.set_tip(_menu_btn, {
-		"title": _t("ui.perk.game_menu"),
-		"summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest"),
-	})
+	_UI.ctl(_menu_btn, {"min": Vector2(150, 36), "a11y": _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin"), "tip": {"title": _t("ui.perk.game_menu"), "summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest")}})
 	_menu_btn.pressed.connect(func():
 		if not busy:
 			menu_requested.emit())
 	foot.add_child(_menu_btn)
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(spacer)
-
 	_confirm_btn.name = "ConfirmPerkButton"
 	_confirm_btn.theme_type_variation = &"CommitButton"
 	_confirm_btn.custom_minimum_size = Vector2(240, 38)
@@ -611,19 +454,14 @@ func _build_shell() -> void:
 	_confirm_btn.pressed.connect(func(): confirm_selection())
 	foot.add_child(_confirm_btn)
 
-
 func _rebuild() -> void:
-	for ch in _grid.get_children():
-		_grid.remove_child(ch)
-		ch.queue_free()
+	_UI.clear(_grid)
 	_cards.clear()
 	_card_order.clear()
-
 	var ctx: String = str(_view.get("context", "birth"))
 	var bm: String = str(_view.get("birth_mode", "thien_dinh"))
 	var perks: Array = Array(_view.get("perks", []))
 	var count: int = perks.size()
-
 	match ctx:
 		"heir":
 			_title_lbl.text = _t("ui.perk.choose_heir_s_destiny_perk_thien_menh")
@@ -631,10 +469,8 @@ func _rebuild() -> void:
 			_title_lbl.text = _t("ui.perk.choose_reborn_destiny_perk_thien_menh")
 		_:
 			_title_lbl.text = _t("ui.perk.choose_your_destiny_perk_thien_menh")
-
 	var mode_lbl: String = _t("ui.perk.self_made_tu_inh") if bm == "tu_dinh" else _t("ui.perk.fated_thien_inh")
 	_mode_badge_lbl.text = "%s · %d %s" % [mode_lbl, count, _t("ui.perk.offered")]
-
 	var sub_parts: PackedStringArray = PackedStringArray()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
 	var rlabel: String = str(_view.get("realm_label", "")).strip_edges()
@@ -647,7 +483,6 @@ func _rebuild() -> void:
 		sub_parts.append(orig)
 	var base_hint: String = _t("ui.perk.pick_one_blessing_before_your_first_season_b")
 	_subtitle_lbl.text = ((" · ".join(sub_parts)) + " — " + base_hint) if not sub_parts.is_empty() else base_hint
-
 	var held: Array = Array(_view.get("held_perks", []))
 	if not held.is_empty():
 		var hnames: PackedStringArray = PackedStringArray()
@@ -661,13 +496,9 @@ func _rebuild() -> void:
 	else:
 		_held_lbl.text = ""
 		_held_lbl.visible = false
-
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
-	if resumed:
-		_resume_lbl.text = _t("ui.perk.resumed_saved_destiny_perk_offer_your_origin")
-	else:
-		_resume_lbl.text = ""
+	_resume_lbl.text = _t("ui.perk.resumed_saved_destiny_perk_offer_your_origin") if resumed else ""
 
 	# Column count: 4 columns for 7-8 cards (Self-made), 3 columns for 3-6 cards (Fated / Continue), count if < 3.
 	if count >= 7:
@@ -677,7 +508,6 @@ func _rebuild() -> void:
 	else:
 		_grid_cols = maxi(1, count)
 	_grid.columns = _grid_cols
-
 	var compact_cards: bool = count >= 4
 	for raw_p in perks:
 		if not (raw_p is Dictionary):
@@ -690,12 +520,10 @@ func _rebuild() -> void:
 		_grid.add_child(card)
 		_cards[pid] = card
 		_card_order.append(pid)
-
 	_wire_grid_focus()
 	_sync_card_styles()
 	_sync_controls()
 	accessibility_name = "%s (%s)" % [_title_lbl.text, _mode_badge_lbl.text]
-
 
 func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 	var pid: String = str(pd.get("id", ""))
@@ -703,107 +531,44 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 	var pdesc: String = str(pd.get("desc", ""))
 	var effects: Array = Array(pd.get("effects", []))
 	var notes: Array = Array(pd.get("notes", []))
-
-	var card := PanelContainer.new()
-	card.name = "PerkCard_" + pid
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.focus_mode = Control.FOCUS_ALL
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var card := _UI.panel(null, null, "PerkCard_" + pid, true, true)
+	_UI.ctl(card, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	card.set_meta(&"perk_id", pid)
 	card.set_meta(&"perk_name", pname)
 	card.set_meta(&"hovered", false)
-
-	var col := VBoxContainer.new()
-	col.name = "CardCol"
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var col := _UI.vbox(card, 3 if compact_card else 6, "CardCol", true, true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 3 if compact_card else 6)
-	card.add_child(col)
-
-	var top_row := HBoxContainer.new()
+	var top_row := _UI.hbox(col, 6)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_theme_constant_override("separation", 6)
-	col.add_child(top_row)
-
-	var title := Label.new()
-	title.name = "CardTitle"
-	title.text = pname
-	title.theme_type_variation = &"HeadingLabel"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var title := _UI.wlbl(null, pname, 0, null, &"HeadingLabel", "CardTitle", true)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if compact_card:
 		title.add_theme_font_size_override("font_size", 16)
 	top_row.add_child(title)
-
-	var mark := Label.new()
-	mark.name = "SelectedMark"
-	mark.text = _t("ui.perk.label")
-	mark.add_theme_color_override("font_color", Illustrated.CINNABAR)
-	mark.add_theme_font_size_override("font_size", 16)
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.visible = false
-	top_row.add_child(mark)
-
+	_UI.ctl(_UI.lbl(top_row, _t("ui.perk.label"), 16, Illustrated.CINNABAR, false, &"", "SelectedMark"), {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 	var rule := ColorRect.new()
 	rule.color = Color(Illustrated.SEPIA, 0.55)
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.ctl(rule, {"min": Vector2(0, 1), "mf": Control.MOUSE_FILTER_IGNORE})
 	col.add_child(rule)
-
-	var fx_box := VBoxContainer.new()
-	fx_box.name = "EffectsBox"
+	var fx_box := _UI.vbox(col, 2 if compact_card else 3, "EffectsBox")
 	fx_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx_box.add_theme_constant_override("separation", 2 if compact_card else 3)
-	col.add_child(fx_box)
-
 	for raw_line in effects:
-		var pill := PanelContainer.new()
+		var pill := _UI.panel(fx_box, Illustrated.recess(PILL_BG, Color(Illustrated.SEPIA, 0.7), 1, 2.0 if compact_card else 4.0, 2))
 		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override(&"panel", Illustrated.recess(PILL_BG, Color(Illustrated.SEPIA, 0.7), 1, 2.0 if compact_card else 4.0, 2))
-		var fl := Label.new()
-		fl.text = "• " + str(raw_line)
-		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fl.add_theme_color_override("font_color", Illustrated.INK)
-		fl.add_theme_font_size_override("font_size", 13 if compact_card else 14)
+		var fl := _UI.wlbl(pill, "• " + str(raw_line), 13 if compact_card else 14, Illustrated.INK, &"", "", true)
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_child(fl)
-		fx_box.add_child(pill)
-
-	var desc_lbl := Label.new()
-	desc_lbl.name = "CardDesc"
-	desc_lbl.text = pdesc
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.88))
-	desc_lbl.add_theme_font_size_override("font_size", 13 if compact_card else 14)
-	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(desc_lbl)
-
+	_UI.ctl(_UI.wlbl(col, pdesc, 13 if compact_card else 14, Color(Illustrated.INK, 0.88), &"", "CardDesc", true), {"sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 	var fx_fact: String = " · ".join(effects.map(func(x): return str(x)))
 	var tip_lines: Array[String] = []
 	for raw_n in notes:
 		tip_lines.append(str(raw_n))
-	TooltipLayer.set_tip(card, {
-		"id": "perk:" + pid,
-		"title": pname,
-		"fact": fx_fact,
-		"summary": pdesc,
-		"lines": tip_lines,
-	})
-	card.accessibility_name = "%s. %s. %s" % [pname, fx_fact, pdesc]
-
+	_UI.ctl(card, {"tip": {"id": "perk:" + pid, "title": pname, "fact": fx_fact, "summary": pdesc, "lines": tip_lines}, "a11y": "%s. %s. %s" % [pname, fx_fact, pdesc]})
 	card.gui_input.connect(_on_card_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_card_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_card_hover.bind(pid, false))
 	card.focus_entered.connect(_on_card_focus_changed.bind(pid, true))
 	card.focus_exited.connect(_on_card_focus_changed.bind(pid, false))
 	return card
-
 
 func _on_card_gui_input(event: InputEvent, pid: String) -> void:
 	if busy:
@@ -833,14 +598,12 @@ func _on_card_gui_input(event: InputEvent, pid: String) -> void:
 				select_perk(pid)
 			accept_event()
 
-
 func _on_card_hover(pid: String, hovered: bool) -> void:
 	var card: PanelContainer = _cards.get(pid) as PanelContainer
 	if card == null or not is_instance_valid(card):
 		return
 	card.set_meta(&"hovered", hovered)
 	_apply_card_visual(card, pid)
-
 
 func _on_card_focus_changed(pid: String, focused: bool) -> void:
 	var card: PanelContainer = _cards.get(pid) as PanelContainer
@@ -851,13 +614,11 @@ func _on_card_focus_changed(pid: String, focused: bool) -> void:
 	if focused and _scroll != null:
 		_scroll.ensure_control_visible(card)
 
-
 func _sync_card_styles() -> void:
 	for pid in _card_order:
 		var card: PanelContainer = _cards.get(pid) as PanelContainer
 		if card != null and is_instance_valid(card):
 			_apply_card_visual(card, pid)
-
 
 func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var sel: bool = _selected_id == pid
@@ -866,12 +627,10 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var hc: bool = is_high_contrast()
 	var compact_card: bool = _card_order.size() >= 4
 	var pad: float = 5.0 if compact_card else 10.0
-
 	var bg: Color = CARD_SEL_BG if sel else (CARD_HOV_BG if (hov or foc) else Illustrated.PAPER)
 	var border: Color = Illustrated.CINNABAR if sel else (Illustrated.BRASS if (hov or foc) else Illustrated.SEPIA)
 	var bw: int = 3 if (sel or (hc and foc)) else (2 if (hov or foc or hc) else 1)
 	card.add_theme_stylebox_override(&"panel", Illustrated.box(bg, border, bw, pad, 3))
-
 	var mark: Label = card.find_child("SelectedMark", true, false) as Label
 	if mark != null:
 		mark.visible = sel
@@ -880,7 +639,6 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var lift: bool = (hov or foc) and not is_reduced_motion() and not busy
 	card.offset_transform_enabled = lift
 	card.offset_transform_position = Vector2(0.0, -2.0) if lift else Vector2.ZERO
-
 	var pname: String = str(card.get_meta(&"perk_name", pid))
 	var base_a11y: String = str(card.accessibility_name).replace(" [Selected]", "")
 	card.accessibility_name = (base_a11y + " [Selected]") if sel else base_a11y
@@ -892,7 +650,6 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	if pname == "":
 		pass
 
-
 func _sync_controls() -> void:
 	_menu_btn.disabled = busy
 	if _selected_id != "" and _cards.has(_selected_id):
@@ -900,25 +657,15 @@ func _sync_controls() -> void:
 		var pname: String = str(card.get_meta(&"perk_name", _selected_id)) if card != null else _selected_id
 		_confirm_btn.disabled = busy
 		_confirm_btn.text = _t("ui.perk.confirm_destiny_perk", {"p0": pname})
-		_confirm_btn.accessibility_name = _t("ui.perk.confirm_destiny_perk", {"p0": pname})
-		TooltipLayer.set_tip(_confirm_btn, {
-			"title": _t("ui.perk.confirm_destiny_perk_2"),
-			"fact": pname,
-			"summary": _t("ui.perk.lock_in_for_this_life_and_begin_play", {"p0": pname}),
-		})
+		_UI.ctl(_confirm_btn, {"a11y": _t("ui.perk.confirm_destiny_perk", {"p0": pname}), "tip": {"title": _t("ui.perk.confirm_destiny_perk_2"), "fact": pname, "summary": _t("ui.perk.lock_in_for_this_life_and_begin_play", {"p0": pname})}})
 		if not busy:
 			_status_lbl.text = _t("ui.perk.selected_press_confirm_or_enter_again_on_thi", {"p0": pname})
 	else:
 		_confirm_btn.disabled = true
 		_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
-		_confirm_btn.accessibility_name = _t("ui.perk.select_a_destiny_perk_card_before_confirming")
-		TooltipLayer.set_tip(_confirm_btn, {
-			"title": _t("ui.perk.confirm_destiny_perk_2"),
-			"summary": _t("ui.perk.choose_one_of_the_destiny_perk_cards_above_f"),
-		})
+		_UI.ctl(_confirm_btn, {"a11y": _t("ui.perk.select_a_destiny_perk_card_before_confirming"), "tip": {"title": _t("ui.perk.confirm_destiny_perk_2"), "summary": _t("ui.perk.choose_one_of_the_destiny_perk_cards_above_f")}})
 		if not busy:
 			_status_lbl.text = _t("ui.perk.choose_one_destiny_perk_card_above_tab_arrow")
-
 
 func _wire_grid_focus() -> void:
 	var n: int = _card_order.size()
@@ -933,21 +680,11 @@ func _wire_grid_focus() -> void:
 		var next_c: Control = _menu_btn if i == n - 1 else (_cards[_card_order[i + 1]] as Control)
 		c.focus_previous = c.get_path_to(prev_c)
 		c.focus_next = c.get_path_to(next_c)
-		if i > 0:
-			c.focus_neighbor_left = c.get_path_to(_cards[_card_order[i - 1]] as Control)
-		else:
-			c.focus_neighbor_left = c.get_path_to(_cards[_card_order[n - 1]] as Control)
-		if i + 1 < n:
-			c.focus_neighbor_right = c.get_path_to(_cards[_card_order[i + 1]] as Control)
-		else:
-			c.focus_neighbor_right = c.get_path_to(_cards[_card_order[0]] as Control)
+		c.focus_neighbor_left = c.get_path_to(_cards[_card_order[i - 1]] as Control) if i > 0 else c.get_path_to(_cards[_card_order[n - 1]] as Control)
+		c.focus_neighbor_right = c.get_path_to(_cards[_card_order[i + 1]] as Control) if i + 1 < n else c.get_path_to(_cards[_card_order[0]] as Control)
 		if i - cols >= 0:
 			c.focus_neighbor_top = c.get_path_to(_cards[_card_order[i - cols]] as Control)
-		if i + cols < n:
-			c.focus_neighbor_bottom = c.get_path_to(_cards[_card_order[i + cols]] as Control)
-		else:
-			c.focus_neighbor_bottom = c.get_path_to(_confirm_btn)
-
+		c.focus_neighbor_bottom = c.get_path_to(_cards[_card_order[i + cols]] as Control) if i + cols < n else c.get_path_to(_confirm_btn)
 	var first_card: Control = _cards[_card_order[0]] as Control
 	var last_card: Control = _cards[_card_order[n - 1]] as Control
 	_menu_btn.focus_previous = _menu_btn.get_path_to(last_card)
@@ -959,11 +696,9 @@ func _wire_grid_focus() -> void:
 	_confirm_btn.focus_neighbor_left = _confirm_btn.get_path_to(_menu_btn)
 	_confirm_btn.focus_neighbor_top = _confirm_btn.get_path_to(last_card)
 
-
 func _refit_deferred() -> void:
 	if visible:
 		fit_viewport(layout_w, layout_h)
-
 
 func _refit_after_layout() -> void:
 	if not is_inside_tree():
@@ -977,47 +712,12 @@ func _refit_after_layout() -> void:
 			if c != null and _scroll != null:
 				_scroll.ensure_control_visible(c)
 
-
 func _on_viewport_resized() -> void:
 	if visible:
 		fit_viewport(layout_w, layout_h)
 
-
 func _focus_now(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
-		c.grab_focus()
-
+	_UI.focus_now(c)
 
 static func _style_scrollbar(sb: VScrollBar) -> void:
-	if sb == null:
-		return
-	var track := StyleBoxFlat.new()
-	track.bg_color = SCROLL_TRACK_BG
-	track.border_color = SCROLL_TRACK_BORDER
-	track.set_border_width_all(1)
-	track.set_corner_radius_all(4)
-	track.content_margin_left = 4.0
-	track.content_margin_right = 4.0
-	track.content_margin_top = 2.0
-	track.content_margin_bottom = 2.0
-
-	var grab := StyleBoxFlat.new()
-	grab.bg_color = SCROLL_THUMB_BG
-	grab.border_color = Illustrated.BRASS
-	grab.set_border_width_all(1)
-	grab.set_corner_radius_all(3)
-	grab.set_content_margin_all(4.0)
-
-	var grab_hi := grab.duplicate() as StyleBoxFlat
-	grab_hi.bg_color = SCROLL_THUMB_HI
-	grab_hi.border_color = SCROLL_THUMB_HI_BORDER
-
-	var grab_down := grab.duplicate() as StyleBoxFlat
-	grab_down.bg_color = SCROLL_THUMB_DOWN
-	grab_down.border_color = Illustrated.BRASS
-
-	sb.add_theme_stylebox_override(&"scroll", track)
-	sb.add_theme_stylebox_override(&"scroll_focus", track)
-	sb.add_theme_stylebox_override(&"grabber", grab)
-	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
-	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)
+	_UI.style_scrollbar(sb, SCROLL_TRACK_BG, SCROLL_TRACK_BORDER, SCROLL_THUMB_BG, SCROLL_THUMB_HI, SCROLL_THUMB_DOWN, Illustrated.BRASS, SCROLL_THUMB_HI_BORDER)

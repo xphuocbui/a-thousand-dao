@@ -8,6 +8,8 @@ extends PanelContainer
 
 ## The player selected [param place_id] (the screen centres the map on it).
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+const _UI := preload("res://src/ui/windows/window_ui_helpers.gd")
+
 var loc: Loc = null
 
 func _loc() -> Loc:
@@ -33,20 +35,11 @@ signal great_project_requested(place_id: String, gp: Dictionary)
 signal closed
 
 ## Quick filter chips below the search bar: [key, display label].
-const FILTER_CHIPS := [
-	["all", "All"],
-	["seats", "Seats"],
-	["towns", "Towns"],
-	["markets", "Markets"],
-	["natural", "Natural"],
-]
+const FILTER_CHIPS := [["all", "All"], ["seats", "Seats"], ["towns", "Towns"], ["markets", "Markets"], ["natural", "Natural"]]
 
 const SEAT_KINDS := ["great_seat", "minor_seat", "sect_hall"]
 const TOWN_KINDS := ["city", "town", "village"]
-const NATURAL_KINDS := [
-	"peak", "spirit_vein", "hot_spring", "lake", "forest", "beast_lair",
-	"gorge", "volcano", "lava_vent", "lightning_wood", "island", "mine", "ruin",
-]
+const NATURAL_KINDS := ["peak", "spirit_vein", "hot_spring", "lake", "forest", "beast_lair", "gorge", "volcano", "lava_vent", "lightning_wood", "island", "mine", "ruin"]
 const KIND_LABELS := {
 	"great_seat": "Great seat",
 	"minor_seat": "Minor seat",
@@ -136,17 +129,12 @@ var _here_locked: bool = false
 var _clue_lines: Array = []
 var _scroll_reset_token: int = 0
 
-
 func _init() -> void:
 	visible = false
 	_outer.name = "PlacesRoot"
 	_outer.add_theme_constant_override("separation", 6)
 	add_child(_outer)
-
-	var head := HBoxContainer.new()
-	head.name = "HeaderRow"
-	head.add_theme_constant_override("separation", 6)
-	_outer.add_child(head)
+	var head := _UI.hbox(_outer, 6, "HeaderRow")
 	_title.name = "TitleLabel"
 	_title.text = _t("ui.outliner.places")
 	_title.theme_type_variation = &"HeadingLabel"
@@ -154,23 +142,19 @@ func _init() -> void:
 	head.add_child(_title)
 	_count.name = "CountLabel"
 	_count.theme_type_variation = &"RowLabel"
-	_count.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
-	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.ctl(_count, {"fc": Color(Illustrated.INK, 0.78), "sfv": Control.SIZE_SHRINK_CENTER})
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	head.add_child(_count)
 	_close.name = "CloseButton"
 	_close.text = "×"
-	_close.accessibility_name = _t("ui.focus.close")
-	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	head.add_child(_close)
-
 	var head_rule := ColorRect.new()
 	head_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
 	head_rule.custom_minimum_size = Vector2(0, 1)
 	_outer.add_child(head_rule)
-
 	_here_card.name = "HereCard"
 	_here_card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 6.0, 3))
 	_outer.add_child(_here_card)
@@ -185,74 +169,51 @@ func _init() -> void:
 	_actions.add_theme_constant_override("h_separation", 6)
 	_actions.add_theme_constant_override("v_separation", 4)
 	_here_col.add_child(_actions)
-
 	_clues_box.name = "CluesCard"
-	_clues_box.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0, 2))
-	_clues_box.visible = false
+	_UI.ctl(_clues_box, {"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0, 2), "vis": false})
 	_clues.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_clues.theme_type_variation = &"RowLabel"
 	_clues.add_theme_color_override("font_color", Illustrated.INK)
 	_clues_box.add_child(_clues)
 	_outer.add_child(_clues_box)
-
 	_search.name = "SearchInput"
 	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
 	_search.accessibility_name = _t("ui.places.search_places")
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(func(_t: String): _fill(true))
 	_outer.add_child(_search)
-
 	_filter_row.name = "FilterChips"
 	_filter_row.add_theme_constant_override("h_separation", 4)
 	_filter_row.add_theme_constant_override("v_separation", 4)
 	_outer.add_child(_filter_row)
 	for spec in FILTER_CHIPS:
 		var key: String = str(spec[0])
-		var chip := Button.new()
-		chip.name = "Filter_" + key
-		chip.text = _t_dyn(str(spec[1]))
-		chip.toggle_mode = true
-		chip.button_pressed = key == _active_filter
-		chip.accessibility_name = _t("ui.places.filter", {"p0": _t_dyn(str(spec[1]))})
-		chip.pressed.connect(_on_filter_chip.bind(key))
-		_filter_row.add_child(chip)
+		var chip := _UI.btn(_filter_row, _t_dyn(str(spec[1])), _on_filter_chip.bind(key), "Filter_" + key)
+		_UI.ctl(chip, {"toggle": true, "pressed": key == _active_filter, "a11y": _t("ui.places.filter", {"p0": _t_dyn(str(spec[1]))})})
 		_chip_buttons[key] = chip
 	_style_filter_chips()
-
 	_list_well.name = "ListWell"
-	_list_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_list_well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_well.custom_minimum_size = Vector2(0, 120)
-	_list_well.add_theme_stylebox_override("panel", Illustrated.recess(WELL_BG, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 3))
+	_UI.ctl(_list_well, {"sfv": Control.SIZE_EXPAND_FILL, "sfh": Control.SIZE_EXPAND_FILL, "min": Vector2(0, 120), "sb": Illustrated.recess(WELL_BG, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 3)})
 	_outer.add_child(_list_well)
-
 	_scroll.name = "PlaceScroll"
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_UI.ctl(_scroll, {"sfv": Control.SIZE_EXPAND_FILL, "sfh": Control.SIZE_EXPAND_FILL})
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.follow_focus = false
 	_list_well.add_child(_scroll)
-
 	_list_box.name = "PlaceList"
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 4)
 	_scroll.add_child(_list_box)
-
 	_route_box.name = "RouteCard"
-	_route_box.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 3))
-	_route_box.visible = false
+	_UI.ctl(_route_box, {"sb": Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 3), "vis": false})
 	_route.name = "RouteLabel"
 	_route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_route.theme_type_variation = &"RowLabel"
 	_route.add_theme_color_override("font_color", Illustrated.INK)
 	_route_box.add_child(_route)
 	_outer.add_child(_route_box)
-
-	var buttons := HBoxContainer.new()
-	buttons.name = "FooterActions"
-	buttons.add_theme_constant_override("separation", 8)
-	_outer.add_child(buttons)
+	var buttons := _UI.hbox(_outer, 8, "FooterActions")
 	_travel.name = "TravelButton"
 	_travel.text = _t("ui.map.travel_here")
 	_travel.theme_type_variation = &"CommitButton"
@@ -279,7 +240,6 @@ func _init() -> void:
 			action_requested.emit("market"))
 	buttons.add_child(_open_market)
 
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and not _compact_explicit:
 		var eff: bool = _effective_compact()
@@ -287,7 +247,6 @@ func _notification(what: int) -> void:
 			_apply_compact()
 			if visible and not _rows.is_empty():
 				_fill()
-
 
 ## Opens the panel. [param here_name] is the current place; [param here_actions] the free action kinds there (with
 ## [param locked] true while a blocking event locks them); [param rows] the known places
@@ -315,28 +274,20 @@ func open_panel(here_name: String, here_actions: Array, locked: bool, rows: Arra
 	_reset_scroll_top()
 	_focus_initial_deferred.call_deferred(_scroll_reset_token)
 
-
 func _sync_here_and_clues() -> void:
 	_here.text = _t("ui.places.you_are_here") + " " + _here_name
 	_clear_children(_actions)
 	for k in _here_actions:
 		var kind_s: String = str(k)
-		var b := Button.new()
-		b.name = "HereAction_" + kind_s
-		b.text = _kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if _here_locked else "")
-		TooltipLayer.set_tip(b, _t("ui.map.locked_while_an_event_waits_look_only") if _here_locked else "")
-		b.pressed.connect(func(): action_requested.emit(kind_s))
-		_actions.add_child(b)
+		_UI.btn(_actions, _kind_word(kind_s) + ((" [" + _t("ui.common.locked") + "]") if _here_locked else ""), func(): action_requested.emit(kind_s), "HereAction_" + kind_s, &"", Vector2.ZERO, _t("ui.map.locked_while_an_event_waits_look_only") if _here_locked else "")
 	_actions.visible = not _here_actions.is_empty()
 	_clues.text = (_t("ui.places.clue_search_areas") + "\n" + "\n".join(_clue_lines)) if not _clue_lines.is_empty() else ""
 	_clues_box.visible = not _clue_lines.is_empty()
 
-
 ## Refreshes panel chrome, filter chips, footer buttons, and active rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
 	_title.text = _t("ui.outliner.places")
-	_close.accessibility_name = _t("ui.focus.close")
-	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
+	_UI.ctl(_close, {"a11y": _t("ui.focus.close"), "tip": _t("ui.focus.close_esc")})
 	_search.placeholder_text = _t("ui.places.search_places_ctrl_f")
 	_search.accessibility_name = _t("ui.places.search_places")
 	for spec in FILTER_CHIPS:
@@ -354,7 +305,6 @@ func refresh_locale() -> void:
 	if not _rows.is_empty():
 		_fill(false)
 
-
 ## Fills in a row's route time once it is worked out ([param seasons] -1 when there is no route).
 func set_seasons(place_id: String, seasons: float) -> void:
 	var r: Dictionary = _find(place_id)
@@ -369,21 +319,17 @@ func set_seasons(place_id: String, seasons: float) -> void:
 		sub.text = sub_text
 		sub.visible = sub_text != ""
 		var card: Control = entry.card
-		TooltipLayer.set_tip(card, _row_tooltip(r))
-		card.accessibility_name = _row_accessibility_name(r)
+		_UI.ctl(card, {"tip": _row_tooltip(r), "a11y": _row_accessibility_name(r)})
 	if _selected_id == place_id:
 		_update_route_card(r)
-
 
 ## The name of the place the panel was opened at ("You are here").
 func here_name() -> String:
 	return _here_name
 
-
 ## The ids of rows still waiting for a route time, in list order.
 func pending_ids() -> Array:
 	return _rows.filter(func(r): return not bool(r.get("seasons_known", false))).map(func(r): return r.id)
-
 
 ## Selects the row of [param place_id] (keyboard, tests, the demo) and emits [signal place_selected].
 func select_place(place_id: String) -> void:
@@ -394,16 +340,13 @@ func select_place(place_id: String) -> void:
 	if _row_nodes.has(place_id):
 		_scroll_card_into_view(_row_nodes[place_id].card)
 
-
 ## Returns the currently selected place id ("" when none).
 func selected_place_id() -> String:
 	return _selected_id
 
-
 ## Returns the active quick-filter key ("all", "seats", "towns", "markets", "natural").
 func active_filter() -> String:
 	return _active_filter
-
 
 ## Activates quick-filter [param filter_key] and refreshes the visible place list.
 func set_filter(filter_key: String) -> void:
@@ -413,23 +356,19 @@ func set_filter(filter_key: String) -> void:
 	_sync_filter_chips()
 	_fill(true)
 
-
 ## Returns the visible place ids in display order.
 func visible_place_ids() -> Array:
 	return _shown.duplicate()
 
-
 ## Returns the row card control for [param place_id], or null when not currently displayed.
 func row_of(place_id: String) -> Control:
 	return _row_nodes[place_id].card if _row_nodes.has(place_id) else null
-
 
 ## Returns the Great Project jump Button inside [param place_id]'s row, or null when that place has no Great Project.
 func gp_jump_button(place_id: String) -> Button:
 	if not _row_nodes.has(place_id):
 		return null
 	return (_row_nodes[place_id] as Dictionary).get("gp_btn", null) as Button
-
 
 ## Closes the panel and returns focus to its opener.
 func close_panel() -> void:
@@ -440,12 +379,10 @@ func close_panel() -> void:
 		_opener.grab_focus()
 	closed.emit()
 
-
 func _effective_compact() -> bool:
 	if _compact_explicit:
 		return _compact
 	return is_inside_tree() and anchor_right > 0.0 and get_viewport_rect().size.x > 0.0 and get_viewport_rect().size.x < 1500.0
-
 
 func _apply_compact() -> void:
 	var c: bool = _effective_compact()
@@ -459,46 +396,28 @@ func _apply_compact() -> void:
 	_close.custom_minimum_size = Vector2(26, 26) if c else Vector2(30, 30)
 	_style_filter_chips()
 
-
 func _on_filter_chip(key: String) -> void:
 	_active_filter = key
 	_sync_filter_chips()
 	_fill(true)
-
 
 func _sync_filter_chips() -> void:
 	for k in _chip_buttons:
 		var b: Button = _chip_buttons[k]
 		b.set_pressed_no_signal(str(k) == _active_filter)
 
-
 func _style_filter_chips() -> void:
 	var c: bool = _effective_compact()
 	var hpad: float = 6.0 if c else 8.0
 	var vpad: float = 2.0 if c else 3.0
 	var fs: int = 13 if c else 14
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Illustrated.PAPER_TILE
-	normal.border_color = Color(Illustrated.BRASS_DIM, 0.78)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	normal.content_margin_left = hpad
-	normal.content_margin_right = hpad
-	normal.content_margin_top = vpad
-	normal.content_margin_bottom = vpad
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = ROW_HOVER_BG
-	hover.border_color = Illustrated.BRASS
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#2A1A12")
-	pressed.border_color = Illustrated.BRASS
+	var normal := _UI.sb(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 3, hpad, vpad)
+	var hover := _UI.sb_dup(normal, ROW_HOVER_BG, Illustrated.BRASS)
+	var pressed := _UI.sb_dup(normal, Color("#2A1A12"), Illustrated.BRASS)
 	var ring := RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER)
 	for k in _chip_buttons:
 		var b: Button = _chip_buttons[k]
-		b.add_theme_stylebox_override(&"normal", normal)
-		b.add_theme_stylebox_override(&"hover", hover)
-		b.add_theme_stylebox_override(&"pressed", pressed)
-		b.add_theme_stylebox_override(&"hover_pressed", pressed)
+		_UI.apply_btn_styles(b, normal, hover, pressed, null, false)
 		b.add_theme_stylebox_override(&"focus", ring)
 		b.add_theme_color_override(&"font_color", Illustrated.INK)
 		b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
@@ -507,13 +426,11 @@ func _style_filter_chips() -> void:
 		b.add_theme_color_override(&"font_hover_pressed_color", Color("#F2E0B6"))
 		b.add_theme_font_size_override(&"font_size", fs)
 
-
 func _fill(reset_scroll: bool = false) -> void:
 	var q: String = _fold_text(_search.text.strip_edges())
 	_clear_children(_list_box)
 	_shown = []
 	_row_nodes.clear()
-
 	var has_here_region: bool = false
 	var here_region: String = ""
 	var reg_fold_cache: Dictionary = {}
@@ -528,7 +445,6 @@ func _fill(reset_scroll: bool = false) -> void:
 		if not has_here_region and bool(r.get("here", false)):
 			has_here_region = true
 			here_region = reg
-
 	var sorted: Array = _rows.duplicate()
 	sorted.sort_custom(func(a, b):
 		var ra: String = str(a.get("region", ""))
@@ -559,7 +475,6 @@ func _fill(reset_scroll: bool = false) -> void:
 		if na != nb:
 			return na < nb
 		return str(a.get("id", "")) < str(b.get("id", "")))
-
 	var matched: Array = []
 	for r in sorted:
 		if not _matches_filter(r, _active_filter):
@@ -567,25 +482,14 @@ func _fill(reset_scroll: bool = false) -> void:
 		if q != "" and not _matches_search(r, q):
 			continue
 		matched.append(r)
-
 	if _rows.is_empty():
 		_count.text = ""
 	elif matched.size() == _rows.size():
 		_count.text = _t("ui.places.places", {"p0": matched.size()})
 	else:
 		_count.text = _t("ui.places.label", {"p0": matched.size(), "p1": _rows.size()})
-
 	if matched.is_empty():
-		var empty_lbl := Label.new()
-		empty_lbl.name = "EmptyLabel"
-		empty_lbl.text = _t("ui.places.no_places_match_this_filter")
-		empty_lbl.theme_type_variation = &"RowLabel"
-		empty_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
-		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.custom_minimum_size = Vector2(0, 48)
-		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_list_box.add_child(empty_lbl)
+		_UI.ctl(_UI.wlbl(_list_box, _t("ui.places.no_places_match_this_filter"), 0, Color(Illustrated.INK, 0.78), &"RowLabel", "EmptyLabel"), {"halign": HORIZONTAL_ALIGNMENT_CENTER, "min": Vector2(0, 48), "valign": VERTICAL_ALIGNMENT_CENTER})
 		_selected_id = ""
 		_travel.disabled = true
 		_details.disabled = true
@@ -595,12 +499,10 @@ func _fill(reset_scroll: bool = false) -> void:
 		if reset_scroll:
 			_reset_scroll_top()
 		return
-
 	var region_counts: Dictionary = {}
 	for r in matched:
 		var reg: String = str(r.get("region", ""))
 		region_counts[reg] = int(region_counts.get(reg, 0)) + 1
-
 	var current_region: String = "~"
 	var region_idx: int = 0
 	var here_visible_id: String = ""
@@ -631,198 +533,83 @@ func _fill(reset_scroll: bool = false) -> void:
 	if reset_scroll:
 		_reset_scroll_top()
 
-
 func _build_region_header(region: String, count: int, idx: int) -> PanelContainer:
 	var c: bool = _effective_compact()
-	var band := PanelContainer.new()
-	band.name = "RegionHeader_" + str(idx)
+	var band := _UI.panel(null, null, "RegionHeader_" + str(idx), true)
 	band.set_meta("region_name", region)
-	band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = REGION_BAND_BG
-	sb.border_color = Illustrated.BRASS_DIM
+	var sb := _UI.sb(REGION_BAND_BG, Illustrated.BRASS_DIM, 0, 2, 7.0 if c else 8.0, 2.0 if c else 3.0)
 	sb.border_width_left = 3
 	sb.border_width_bottom = 1
 	sb.border_width_top = 0
 	sb.border_width_right = 0
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 7.0 if c else 8.0
-	sb.content_margin_right = 7.0 if c else 8.0
-	sb.content_margin_top = 2.0 if c else 3.0
-	sb.content_margin_bottom = 2.0 if c else 3.0
 	band.add_theme_stylebox_override("panel", sb)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	band.add_child(row)
-	var lbl := Label.new()
-	lbl.name = "RegionTitle"
-	lbl.text = region if region != "" else _t("ui.places.uncharted")
-	lbl.theme_type_variation = &"RowLabel"
-	lbl.add_theme_color_override("font_color", Illustrated.INK)
-	lbl.add_theme_font_size_override("font_size", 13 if c else 14)
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lbl)
-	var cnt := Label.new()
-	cnt.name = "RegionCount"
-	cnt.text = str(count)
-	cnt.theme_type_variation = &"RowLabel"
-	cnt.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
-	cnt.add_theme_font_size_override("font_size", 12 if c else 13)
+	var row := _UI.hbox(band, 6)
+	_UI.lbl(row, region if region != "" else _t("ui.places.uncharted"), 13 if c else 14, Illustrated.INK, false, &"RowLabel", "RegionTitle", true)
+	var cnt := _UI.lbl(row, str(count), 12 if c else 13, Color(Illustrated.INK, 0.72), false, &"RowLabel", "RegionCount")
 	cnt.size_flags_horizontal = Control.SIZE_SHRINK_END
-	row.add_child(cnt)
 	return band
-
 
 func _build_place_row(r: Dictionary) -> Dictionary:
 	var c: bool = _effective_compact()
 	var pid: String = str(r.id)
 	var is_here: bool = bool(r.get("here", false))
-	var card := PanelContainer.new()
-	card.name = "PlaceRow_" + pid
+	var card := _UI.panel(null, null, "PlaceRow_" + pid, true)
 	card.set_meta("place_id", pid)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.focus_mode = Control.FOCUS_ALL
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_UI.ctl(card, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2 if c else 3)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := _UI.vbox(card, 2 if c else 3, "", true)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(col)
 
 	# Line 1: Place title (bold ink) + compact kind pill (+ Here highlight pill) | right-aligned Qi & Danger tags.
-	var line1 := HBoxContainer.new()
-	line1.name = "Line1"
-	line1.add_theme_constant_override("separation", 4 if c else 6)
-	line1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line1 := _UI.hbox(col, 4 if c else 6, "Line1", true)
 	line1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(line1)
-
-	var left_flow := HFlowContainer.new()
-	left_flow.add_theme_constant_override("h_separation", 4 if c else 5)
-	left_flow.add_theme_constant_override("v_separation", 2)
-	left_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line1.add_child(left_flow)
-
-	var title := Label.new()
-	title.name = "PlaceName"
-	title.text = str(r.get("name", pid))
-	title.theme_type_variation = &"RowLabel"
-	title.add_theme_color_override("font_color", Illustrated.INK)
-	title.add_theme_font_size_override("font_size", 14 if c else 15)
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left_flow.add_child(title)
-
+	var left_flow := _UI.hflow(line1, 4 if c else 5, 2)
+	_UI.ctl(left_flow, {"sfh": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+	var title := _UI.lbl(left_flow, str(r.get("name", pid)), 14 if c else 15, Illustrated.INK, false, &"RowLabel", "PlaceName")
+	_UI.ctl(title, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	var kind_label: String = _human_kind(str(r.get("kind", "")))
 	if kind_label != "":
 		left_flow.add_child(_make_pill("KindPill", kind_label, Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), Color(Illustrated.INK, 0.88), c))
-
 	if is_here:
 		left_flow.add_child(_make_pill("HerePill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
-
-	var tags := HBoxContainer.new()
-	tags.name = "StatTags"
-	tags.add_theme_constant_override("separation", 4)
-	tags.size_flags_horizontal = Control.SIZE_SHRINK_END
-	tags.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line1.add_child(tags)
-
+	var tags := _UI.hbox(line1, 4, "StatTags")
+	_UI.ctl(tags, {"sfh": Control.SIZE_SHRINK_END, "sfv": Control.SIZE_SHRINK_BEGIN, "mf": Control.MOUSE_FILTER_IGNORE})
 	var qi_text: String = _t("ui.places.qi", {"p0": ("%.2f" % (float(r.get("match", 0.0))))})
 	tags.add_child(_make_pill("QiTag", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
-
 	var danger: int = int(r.get("danger", 0))
 	var d_bg: Color = DANGER_HIGH_BG if danger >= 4 else (DANGER_MID_BG if danger >= 2 else DANGER_LOW_BG)
 	var d_ink: Color = DANGER_HIGH_INK if danger >= 4 else (DANGER_MID_INK if danger >= 2 else Illustrated.INK)
 	tags.add_child(_make_pill("DangerTag", _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.45), d_ink, c))
 
 	# Line 2: Muted ink held by ... + route info when computed + mission/event markers if present.
-	var sub := Label.new()
-	sub.name = "PlaceSub"
+	var sub := _UI.lbl(col, "", 0, null, false, &"", "PlaceSub")
 	var sub_text: String = _row_sub_text(r)
 	sub.text = sub_text
 	sub.visible = sub_text != ""
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
-	sub.add_theme_font_size_override("font_size", 12 if c else 13)
-	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(sub)
+	_UI.ctl(sub, {"sfh": Control.SIZE_EXPAND_FILL, "fc": Color(Illustrated.INK, 0.78), "fs": 12 if c else 13, "mf": Control.MOUSE_FILTER_IGNORE})
 
 	# Line 3 (optional): Great Project text-mode summary & jump link (AC-HUD-GP-06 screen-reader / keyboard parity).
 	var gp_btn: Button = null
 	var gp_v: Variant = r.get("great_project", null)
 	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
 		var gp: Dictionary = (gp_v as Dictionary).duplicate(true)
-		var gp_row := HBoxContainer.new()
-		gp_row.name = "GpSummaryRow"
-		gp_row.add_theme_constant_override("separation", 6)
-		gp_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(gp_row)
-
-		var gp_lbl := Label.new()
-		gp_lbl.name = "GpSummaryLabel"
-		gp_lbl.text = _gp_summary_text(gp)
-		gp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gp_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gp_lbl.add_theme_color_override("font_color", Illustrated.INK)
-		gp_lbl.add_theme_font_size_override("font_size", 12 if c else 13)
+		var gp_row := _UI.hbox(col, 6, "GpSummaryRow", true)
+		var gp_lbl := _UI.wlbl(gp_row, _gp_summary_text(gp), 12 if c else 13, Illustrated.INK, &"", "GpSummaryLabel", true)
 		gp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		gp_row.add_child(gp_lbl)
-
 		var jump_txt: String = _t("ui.hud.gp.jump_abode") if str(gp.get("holder_kind", "")) == "player" else _t("ui.hud.gp.jump_works")
-		gp_btn = Button.new()
-		gp_btn.name = "GpJumpButton_" + pid
-		gp_btn.text = jump_txt
-		gp_btn.focus_mode = Control.FOCUS_ALL
-		gp_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		gp_btn.add_theme_font_size_override("font_size", 12 if c else 13)
-		gp_btn.accessibility_name = "%s: %s" % [str(r.get("name", pid)), jump_txt]
-		TooltipLayer.set_tip(gp_btn, {
-			"id": "places_gp_jump:" + pid,
-			"title": _gp_summary_text(gp),
-			"summary": jump_txt,
-		})
-		gp_btn.pressed.connect(func(): great_project_requested.emit(pid, gp.duplicate(true)))
-		gp_row.add_child(gp_btn)
-
-	card.accessibility_name = _row_accessibility_name(r)
-	TooltipLayer.set_tip(card, _row_tooltip(r))
+		gp_btn = _UI.btn(gp_row, jump_txt, func(): great_project_requested.emit(pid, gp.duplicate(true)), "GpJumpButton_" + pid, &"", Vector2.ZERO, {"id": "places_gp_jump:" + pid, "title": _gp_summary_text(gp), "summary": jump_txt}, false, 12 if c else 13)
+		_UI.ctl(gp_btn, {"fm": Control.FOCUS_ALL, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": "%s: %s" % [str(r.get("name", pid)), jump_txt]})
+	_UI.ctl(card, {"a11y": _row_accessibility_name(r), "tip": _row_tooltip(r)})
 	card.gui_input.connect(_on_row_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_row_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_row_hover.bind(pid, false))
-
 	var entry := {"card": card, "sub": sub, "gp_btn": gp_btn, "hovered": false, "here": is_here}
 	_style_row_card(card, false, false, is_here)
 	return entry
 
-
 func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color, is_compact: bool) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.name = node_name
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = edge
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 4.0 if is_compact else 6.0
-	sb.content_margin_right = 4.0 if is_compact else 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
-	pill.add_theme_stylebox_override("panel", sb)
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", fg)
-	lbl.add_theme_font_size_override("font_size", 12 if is_compact else 13)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(lbl)
-	return pill
-
+	return _UI.pill(text, bg, edge, fg, 12 if is_compact else 13, 4.0 if is_compact else 6.0, 1.0, &"", node_name)
 
 func _style_row_card(card: PanelContainer, selected: bool, hovered: bool, is_here: bool) -> void:
 	var c: bool = _effective_compact()
@@ -851,14 +638,12 @@ func _style_row_card(card: PanelContainer, selected: bool, hovered: bool, is_her
 			sb.border_width_left = 3
 	card.add_theme_stylebox_override("panel", sb)
 
-
 func _on_row_hover(place_id: String, hovered: bool) -> void:
 	if not _row_nodes.has(place_id):
 		return
 	var entry: Dictionary = _row_nodes[place_id]
 	entry.hovered = hovered
 	_style_row_card(entry.card, place_id == _selected_id, hovered, bool(entry.here))
-
 
 func _on_row_gui_input(event: InputEvent, place_id: String) -> void:
 	if event is InputEventMouseButton:
@@ -899,14 +684,12 @@ func _on_row_gui_input(event: InputEvent, place_id: String) -> void:
 					_focus_and_select(str(_shown[-1]))
 				accept_event()
 
-
 func _move_selection(delta: int) -> void:
 	if _shown.is_empty():
 		return
 	var idx: int = _shown.find(_selected_id)
 	var target: int = clampi((0 if idx < 0 else idx + delta), 0, _shown.size() - 1)
 	_focus_and_select(str(_shown[target]))
-
 
 func _focus_and_select(place_id: String) -> void:
 	_scroll_reset_token += 1
@@ -915,7 +698,6 @@ func _focus_and_select(place_id: String) -> void:
 		var card: Control = _row_nodes[place_id].card
 		card.grab_focus()
 		_scroll_card_into_view(card)
-
 
 func _apply_selection(place_id: String, emit_signal: bool) -> void:
 	if not _row_nodes.has(place_id):
@@ -939,12 +721,10 @@ func _apply_selection(place_id: String, emit_signal: bool) -> void:
 	if emit_signal:
 		place_selected.emit(place_id)
 
-
 func _update_route_card(r: Dictionary) -> void:
 	var route: String = _route_summary_text(r)
 	_route.text = route
 	_route_box.visible = route != ""
-
 
 func _route_summary_text(r: Dictionary) -> String:
 	if bool(r.get("here", false)):
@@ -959,7 +739,6 @@ func _route_summary_text(r: Dictionary) -> String:
 		text += ", " + _t("ui.places.teleport_fee") + " %d %s" % [int(r.fee), _t("ui.places.linh_thach")]
 	return text
 
-
 func _format_route_duration(r: Dictionary) -> String:
 	var s: float = float(r.get("seasons", -1.0))
 	var unit: String = _t("ui.abode.season_2") if absf(s - 1.0) < 0.05 else _t("ui.map.seasons")
@@ -968,7 +747,6 @@ func _format_route_duration(r: Dictionary) -> String:
 	if hops > 0:
 		base += " (%d %s)" % [hops, _t("ui.places.hop") if hops == 1 else _t("ui.places.hops")]
 	return base
-
 
 func _row_sub_text(r: Dictionary) -> String:
 	var parts: PackedStringArray = []
@@ -988,7 +766,6 @@ func _row_sub_text(r: Dictionary) -> String:
 	if not markers.is_empty():
 		parts.append(" · ".join(markers))
 	return " · ".join(parts)
-
 
 func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 	var out: PackedStringArray = []
@@ -1014,7 +791,6 @@ func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
 			seen[e_lbl] = true
 			out.append(e_lbl)
 	return out
-
 
 func _row_tooltip(r: Dictionary) -> Dictionary:
 	var lines: Array = []
@@ -1042,7 +818,6 @@ func _row_tooltip(r: Dictionary) -> Dictionary:
 		lines.append(_gp_summary_text(gp_v as Dictionary))
 	return {"id": str(r.id), "title": str(r.get("name", r.id)), "lines": lines}
 
-
 func _row_accessibility_name(r: Dictionary) -> String:
 	var bits: PackedStringArray = [str(r.get("name", r.id))]
 	if bool(r.get("here", false)):
@@ -1059,7 +834,6 @@ func _row_accessibility_name(r: Dictionary) -> String:
 	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
 		bits.append(_gp_summary_text(gp_v as Dictionary))
 	return ", ".join(bits)
-
 
 func _gp_summary_text(gp: Dictionary) -> String:
 	var kind: String = str(gp.get("kind", ""))
@@ -1084,22 +858,16 @@ func _gp_summary_text(gp: Dictionary) -> String:
 		parts.append(_t("ui.province.gp.patron.badge"))
 	return " · ".join(parts)
 
-
 func _matches_filter(r: Dictionary, key: String) -> bool:
 	if key == "" or key == "all":
 		return true
 	var k: String = str(r.get("kind", "")).to_lower()
 	match key:
-		"seats":
-			return k in SEAT_KINDS
-		"towns":
-			return k in TOWN_KINDS
-		"markets":
-			return k == "market" or bool(r.get("market", false)) or Array(r.get("actions", [])).has("market")
-		"natural":
-			return k in NATURAL_KINDS or (k != "" and not (k in SEAT_KINDS) and not (k in TOWN_KINDS) and k != "market")
+		"seats": return k in SEAT_KINDS
+		"towns": return k in TOWN_KINDS
+		"markets": return k == "market" or bool(r.get("market", false)) or Array(r.get("actions", [])).has("market")
+		"natural": return k in NATURAL_KINDS or (k != "" and not (k in SEAT_KINDS) and not (k in TOWN_KINDS) and k != "market")
 	return true
-
 
 func _matches_search(r: Dictionary, q_folded: String) -> bool:
 	if _fold_text(str(r.get("name", ""))).contains(q_folded) \
@@ -1114,10 +882,8 @@ func _matches_search(r: Dictionary, q_folded: String) -> bool:
 			return true
 	return false
 
-
 static func _fold_text(s: String) -> String:
 	return TextNorm.fold(s)
-
 
 func _human_kind(kind: String) -> String:
 	if kind == "":
@@ -1126,7 +892,6 @@ func _human_kind(kind: String) -> String:
 		return _t_dyn(str(KIND_LABELS[kind]))
 	var pretty: String = kind.replace("_", " ")
 	return pretty.substr(0, 1).to_upper() + pretty.substr(1)
-
 
 func _kind_word(kind: String) -> String:
 	match kind:
@@ -1138,10 +903,8 @@ func _kind_word(kind: String) -> String:
 		"refining": return _t("ui.places.artifact_refining")
 	return kind
 
-
 func _find(place_id: String) -> Dictionary:
 	return _by_id.get(place_id, {})
-
 
 func _reset_scroll_top() -> void:
 	_scroll_reset_token += 1
@@ -1149,14 +912,12 @@ func _reset_scroll_top() -> void:
 	if is_inside_tree():
 		_apply_scroll_top_deferred.call_deferred(_scroll_reset_token, 2)
 
-
 func _apply_scroll_top_deferred(token: int, remaining: int) -> void:
 	if token != _scroll_reset_token or not is_inside_tree():
 		return
 	_scroll.scroll_vertical = 0
 	if remaining > 1:
 		_apply_scroll_top_deferred.call_deferred(token, remaining - 1)
-
 
 func _focus_initial_deferred(token: int) -> void:
 	if token != _scroll_reset_token or not is_inside_tree() or not visible:
@@ -1168,47 +929,19 @@ func _focus_initial_deferred(token: int) -> void:
 	elif is_instance_valid(_search) and _search.is_inside_tree() and _search.is_visible_in_tree():
 		_search.grab_focus()
 
-
 func _scroll_card_into_view(card: Control) -> void:
 	if not is_instance_valid(card) or card.is_queued_for_deletion():
 		return
 	if _scroll.is_ancestor_of(card):
 		_scroll.ensure_control_visible(card)
 
-
 static func _clear_children(parent: Node) -> void:
 	for c in parent.get_children():
 		parent.remove_child(c)
 		c.free()
 
-
 static func _style_chrome_button(b: Button) -> void:
-	b.custom_minimum_size = Vector2(30, 30)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#2A1A12")
-	normal.border_color = Illustrated.BRASS
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(3)
-	normal.content_margin_left = 4.0
-	normal.content_margin_right = 4.0
-	normal.content_margin_top = 2.0
-	normal.content_margin_bottom = 2.0
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#3B251A")
-	hover.border_color = Color("#E6C882")
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#1C110B")
-	b.add_theme_stylebox_override(&"normal", normal)
-	b.add_theme_stylebox_override(&"hover", hover)
-	b.add_theme_stylebox_override(&"pressed", pressed)
-	b.add_theme_stylebox_override(&"hover_pressed", pressed)
-	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
-	b.add_theme_color_override(&"font_color", Illustrated.BONE)
-	b.add_theme_color_override(&"font_hover_color", Color("#F6ECD4"))
-	b.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
-	b.add_theme_color_override(&"font_pressed_color", Illustrated.BRASS)
-
+	_UI.style_chrome_btn(b, Vector2(30, 30), false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not (event is InputEventKey):

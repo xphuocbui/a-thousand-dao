@@ -13,6 +13,7 @@ extends GameWindow
 ## Godot 4.7.1 [enum AccessibilityServer.AccessibilityLiveMode].
 
 ## Active tab switched ("beasts" | "insects").
+
 signal tab_selected(tab_key: String)
 ## Player clicked [Advance Realm…] or [Devouring Evolution…]; host checks not resolving and opens Z7 picker.
 signal material_picker_requested(target_kind: String, target_id: String)
@@ -81,7 +82,6 @@ var _family_portrait_paths: Dictionary = {}
 var _insect_icon_paths: Dictionary = {}
 var _art_catalogues_loaded: bool = false
 
-
 func _init() -> void:
 	super._init()
 	name = "BeastsWindow"
@@ -89,11 +89,9 @@ func _init() -> void:
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
 
-
 ## Window kind identifier for WindowHost routing (`"beasts"`).
 func kind() -> String:
 	return "beasts"
-
 
 ## Refreshes localized companion headers, tabs, and rows in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -104,11 +102,9 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
-
 ## Localized title for the Companions (Spirit Beasts & Spirit Insects) window.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.fight.companions") if is_compact_layout() else _t("ui.beasts.companions_spirit_beasts_spirit_insects")
-
 
 ## True when compact single-column vertical fold (`<= 1500 px`, e.g. 1280×720) is active.
 func is_compact_layout() -> bool:
@@ -120,29 +116,21 @@ func is_compact_layout() -> bool:
 	var thresh: float = float(cfg.get("compact_width", COMPACT_WIDTH))
 	return vw > 0.0 and vw <= thresh
 
-
 ## True when Reduced Motion is active via setting OR Godot 4.7.1 tri-state OS query (`== 1`).
 func is_reduced_motion() -> bool:
-	if reduced_motion:
-		return true
-	var os_val: int = int(os_reduce_animation_probe.call()) if os_reduce_animation_probe.is_valid() else DisplayServer.accessibility_should_reduce_animation()
-	return os_val == 1
-
+	return _UI.is_reduced_motion(reduced_motion, os_reduce_animation_probe)
 
 ## Central motion duration resolver: returns 0.0 under Reduced Motion.
 func motion_duration(normal_sec: float) -> float:
 	return 0.0 if is_reduced_motion() else maxf(0.0, normal_sec)
 
-
 ## Current active tab key ("beasts" | "insects").
 func current_tab() -> String:
 	return _tab
 
-
 ## Last `_build()` execution duration in milliseconds (for performance assertions).
 func last_build_ms() -> float:
 	return float(_last_build_usec) / 1000.0
-
 
 ## Switches active tab ("beasts" | "insects"), clearing inline confirm/chooser state.
 func set_tab(tab_key: String) -> void:
@@ -155,7 +143,6 @@ func set_tab(tab_key: String) -> void:
 	_editing_nickname_for = ""
 	_rebuild_in_place()
 	tab_selected.emit(_tab)
-
 
 ## Selects a specific companion (`target_kind`: "beast" | "colony") and switches to its tab.
 func select_companion(target_kind: String, target_id: String) -> void:
@@ -170,7 +157,6 @@ func select_companion(target_kind: String, target_id: String) -> void:
 	_editing_nickname_for = ""
 	_rebuild_in_place()
 
-
 ## Marks the window busy while an off-thread BackgroundCall runs. Shows `"The world turns…"` after 300 ms.
 func set_busy(on: bool, elapsed_ms_override: int = -1) -> void:
 	_busy = on
@@ -180,18 +166,13 @@ func set_busy(on: bool, elapsed_ms_override: int = -1) -> void:
 	else:
 		if _busy_since_ms < 0:
 			_busy_since_ms = Time.get_ticks_msec()
-		if elapsed_ms_override >= 0:
-			_busy_notice_shown = elapsed_ms_override >= RESOLVE_NOTICE_DELAY_MS
-		else:
-			_busy_notice_shown = (Time.get_ticks_msec() - _busy_since_ms) >= RESOLVE_NOTICE_DELAY_MS
+		_busy_notice_shown = elapsed_ms_override >= RESOLVE_NOTICE_DELAY_MS if elapsed_ms_override >= 0 else (Time.get_ticks_msec() - _busy_since_ms) >= RESOLVE_NOTICE_DELAY_MS
 	if not view.is_empty():
 		_rebuild_in_place()
-
 
 ## True while the busy banner `"The world turns…"` is visible (>= 300 ms into a BackgroundCall).
 func shows_busy_notice() -> bool:
 	return _busy and _busy_notice_shown and _busy_banner != null and is_instance_valid(_busy_banner) and _busy_banner.visible
-
 
 ## Shows an action refusal in B4 Reply strip (LIVE_ASSERTIVE) and a 2000 ms Refusal note banner.
 func show_refusal(msg: String) -> void:
@@ -207,16 +188,13 @@ func show_refusal(msg: String) -> void:
 	elif not view.is_empty():
 		_rebuild_in_place()
 
-
 ## Returns the currently open fallback Z7 Natal Decision modal (or null).
 func local_decision_modal() -> PanelContainer:
 	return _local_modal if (_local_modal != null and is_instance_valid(_local_modal) and _local_modal.visible) else null
 
-
 ## True when any inline state (nickname edit, local Natal modal, inline confirm, inline chooser) is active.
 func has_inline_state() -> bool:
 	return _editing_nickname_for != "" or local_decision_modal() != null or not _armed_confirm.is_empty() or _cull_chooser_for != ""
-
 
 ## EscRouter unwind inside BeastsWindow (one step per press):
 ## 1. Active text/IME nickname edit -> blur & revert
@@ -242,7 +220,6 @@ func cancel_inline() -> bool:
 		_rebuild_in_place()
 		return true
 	return false
-
 
 ## Clears cross-session companion tab, selection, local modal, inline confirm/cull, and busy state on Load / New Game.
 func reset_session() -> void:
@@ -275,7 +252,6 @@ func reset_session() -> void:
 	_art_catalogues_loaded = false
 	super.reset_session()
 
-
 ## Renders the companions view from [param v], switching to the requested Beasts or Insects tab.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	if section == TAB_INSECTS or section == "insects" or section == "colonies":
@@ -297,13 +273,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_editing_nickname_for = ""
 	super.show_view(v, section if section != TAB_BEASTS and section != TAB_INSECTS else "", is_locked)
 
-
 ## Returns the initial focus control (active tab button or base default).
 func first_focus() -> Control:
 	if _first_focus_ctl != null and is_instance_valid(_first_focus_ctl):
 		return _first_focus_ctl
 	return super.first_focus()
-
 
 func _process(_delta: float) -> void:
 	if _busy and not _busy_notice_shown and _busy_since_ms >= 0:
@@ -317,12 +291,10 @@ func _process(_delta: float) -> void:
 		if _refusal_banner != null and is_instance_valid(_refusal_banner):
 			_refusal_banner.visible = false
 
-
 func _gui_input(event: InputEvent) -> void:
 	# Right-click inside BeastsWindow is an explicit safe no-op (prevents accidental toggles/dismissals).
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
-
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -336,14 +308,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	super._unhandled_input(event)
 
-
 func _rebuild_in_place() -> void:
 	var y: int = scroll.scroll_vertical
 	var sy: int = _side_scroll.scroll_vertical
 	super.show_view(view, "", locked)
 	scroll.set_deferred(&"scroll_vertical", y)
 	_side_scroll.set_deferred(&"scroll_vertical", sy)
-
 
 func _build() -> void:
 	var t0: int = Time.get_ticks_usec()
@@ -352,19 +322,16 @@ func _build() -> void:
 	_refusal_banner = null
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-
 	var v: Dictionary = view
 	var is_comp: bool = is_compact_layout()
 	add_theme_constant_override(&"separation", 4 if is_comp else 6)
 	header.add_theme_constant_override(&"separation", 4 if is_comp else 6)
-
 	var guard: Dictionary = Dictionary(v.get("guard", {}))
 	var pt_status: String = str(guard.get("playthrough_status", "active"))
 	var life_over: bool = bool(guard.get("life_over", false))
 	var read_only_life: bool = life_over or pt_status == "succession" or pt_status == "ended"
 	var look_only: bool = locked or bool(guard.get("look_only", false)) or read_only_life
 	var focus_low: bool = bool(guard.get("focus_low", false)) or float(guard.get("focus_yield_share", 1.0)) + 1e-6 < 0.50
-
 	_build_b2_header(v, is_comp, pt_status, life_over, look_only, focus_low)
 
 	# Stale dead-beast history view (beasts-window.md §6, Open Question 4)
@@ -395,15 +362,12 @@ func _build() -> void:
 		roster_parent.name = "WideRosterColumn"
 		detail_parent = Illustrated.ground(body, 6)
 		detail_parent.name = "WideDetailColumn"
-
 	if _tab == TAB_BEASTS:
 		_build_tab_beasts(v, roster_parent, detail_parent, is_comp, look_only, focus_low, read_only_life)
 	else:
 		_build_tab_insects(v, roster_parent, detail_parent, is_comp, look_only, focus_low, read_only_life)
-
 	_build_b5_bar(v)
 	_last_build_usec = Time.get_ticks_usec() - t0
-
 
 # --- B2 Sticky Header ------------------------------------------------------------------------------------------------
 
@@ -417,31 +381,16 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var bds: Dictionary = Dictionary(v.get("breakdowns", {}))
 
 	# Busy banner ("The world turns…" after 300 ms during BackgroundCall)
-	_busy_banner = PanelContainer.new()
-	_busy_banner.name = "BusyBanner"
-	_busy_banner.add_theme_stylebox_override(&"panel", _plate_style(PILL_WOOD, Illustrated.BRASS))
-	var bl := Label.new()
-	bl.name = "BusyLabel"
-	bl.text = _t("ui.beasts.the_world_turns")
-	bl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_busy_banner = _UI.panel(header, _plate_style(PILL_WOOD, Illustrated.BRASS), "BusyBanner")
+	var bl := _UI.lbl(_busy_banner, _t("ui.beasts.the_world_turns"), 0, Illustrated.BONE, false, &"", "BusyLabel")
 	bl.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_busy_banner.add_child(bl)
 	_busy_banner.visible = _busy and _busy_notice_shown
-	header.add_child(_busy_banner)
 
 	# Transient 2000 ms Refusal Note banner (LIVE_ASSERTIVE)
-	_refusal_banner = PanelContainer.new()
-	_refusal_banner.name = "RefusalNote"
-	_refusal_banner.add_theme_stylebox_override(&"panel", _plate_style(PILL_CINNABAR, Illustrated.BRASS))
-	var rl := Label.new()
-	rl.name = "RefusalLabel"
-	rl.text = ("[!] " + _refusal_text) if _refusal_text != "" else ""
-	rl.add_theme_color_override(&"font_color", Illustrated.BONE)
-	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_refusal_banner = _UI.panel(header, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "RefusalNote")
+	var rl := _UI.wlbl(_refusal_banner, ("[!] " + _refusal_text) if _refusal_text != "" else "", 0, Illustrated.BONE, &"", "RefusalLabel")
 	rl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-	_refusal_banner.add_child(rl)
 	_refusal_banner.visible = _refusal_text != ""
-	header.add_child(_refusal_banner)
 
 	# Read-only / Look-only / Low-focus banners
 	if pt_status == "succession":
@@ -454,15 +403,8 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 		header.add_child(_context_banner("FocusLowBanner", _t("ui.beasts.season_focus_50_1_season_actions_disabled"), PILL_GILT, AccessibilityServer.LIVE_OFF))
 
 	# Summary strip (HFlowContainer: Ngự Thú Lv, Beast Pen status + Fading warning, Mount + Breakdown #7)
-	var sum_flow := HFlowContainer.new()
-	sum_flow.name = "SummaryStrip"
-	sum_flow.add_theme_constant_override(&"h_separation", 10)
-	sum_flow.add_theme_constant_override(&"v_separation", 4)
-	header.add_child(sum_flow)
-
-	var lv_lbl := Label.new()
-	lv_lbl.name = "MasterySummary"
-	lv_lbl.text = _t("ui.beasts.ngu_thu_lv", {"p0": int(mastery.get("level", 0)), "p1": ("%.0f" % (float(mastery.get("xp", 0.0)))), "p2": ("%.0f" % (float(mastery.get("xp_req", 100.0))))})
+	var sum_flow := _UI.hflow(header, 10, 4, "SummaryStrip")
+	var lv_lbl := _UI.lbl(sum_flow, _t("ui.beasts.ngu_thu_lv", {"p0": int(mastery.get("level", 0)), "p1": ("%.0f" % (float(mastery.get("xp", 0.0)))), "p2": ("%.0f" % (float(mastery.get("xp_req", 100.0))))}), 0, null, false, &"", "MasterySummary")
 	lv_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	TooltipLayer.set_tip(lv_lbl, {
 		"id": "beasts_mastery",
@@ -470,7 +412,6 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 		"fact": _t("ui.beasts.level", {"p0": int(mastery.get("level", 0)), "p1": int(mastery.get("max_level", 9))}),
 		"summary": _t("ui.beasts.raises_taming_odds_beast_growth_colony_slots"),
 	})
-	sum_flow.add_child(lv_lbl)
 
 	# Beast Pen status + Fading warning
 	var pstate: String = str(pen.get("state", "none"))
@@ -478,21 +419,11 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	if pstate == "fading":
 		var fpill: PanelContainer = make_state_pill(_t("ui.beasts.beast_pen_fading"), "cinnabar", "!")
 		fpill.name = "PenFadingPill"
-		fpill.focus_mode = Control.FOCUS_ALL
-		TooltipLayer.set_tip(fpill, {
-			"id": "beasts_pen_fading",
-			"title": _t("ui.beasts.beast_pen_fading_2"),
-			"summary": _t("ui.beasts.renew_beast_pen_upkeep_in_abode_before_losin"),
-		})
+		_UI.ctl(fpill, {"fm": Control.FOCUS_ALL, "tip": {"id": "beasts_pen_fading", "title": _t("ui.beasts.beast_pen_fading_2"), "summary": _t("ui.beasts.renew_beast_pen_upkeep_in_abode_before_losin")}})
 		sum_flow.add_child(fpill)
-		var pen_link := LinkButton.new()
-		pen_link.name = "PenAbodeLink"
-		pen_link.text = _t("ui.beasts.renew_in_abode")
-		pen_link.pressed.connect(func(): open_requested.emit("abode", "", ""))
-		sum_flow.add_child(pen_link)
+		_UI.link(sum_flow, _t("ui.beasts.renew_in_abode"), func(): open_requested.emit("abode", "", ""), "PenAbodeLink")
 	else:
-		var pen_btn := LinkButton.new()
-		pen_btn.name = "PenAbodeLink"
+		var pen_btn := _UI.link(null, "", Callable(), "PenAbodeLink")
 		var ptext: String = _t("ui.beasts.beast_pen_none")
 		match pstate:
 			"home":
@@ -502,13 +433,7 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 			"dormant":
 				ptext = _t("ui.beasts.beast_pen_dormant_lv", {"p0": plv})
 		pen_btn.text = ptext
-		pen_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		TooltipLayer.set_tip(pen_btn, {
-			"id": "beasts_pen_status",
-			"title": _t("ui.beasts.spirit_beast_pen_insect_garden_linh_thu_vien"),
-			"fact": ptext,
-			"summary": _t("ui.beasts.active_beast_pen_grants_1_colony_slot_dorman"),
-		})
+		_UI.ctl(pen_btn, {"sfv": Control.SIZE_SHRINK_CENTER, "tip": {"id": "beasts_pen_status", "title": _t("ui.beasts.spirit_beast_pen_insect_garden_linh_thu_vien"), "fact": ptext, "summary": _t("ui.beasts.active_beast_pen_grants_1_colony_slot_dorman")}})
 		pen_btn.pressed.connect(func(): open_requested.emit("abode", "", ""))
 		sum_flow.add_child(pen_btn)
 
@@ -517,28 +442,17 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var m_name: String = str(mnt.get("active_name", ""))
 	var m_fb_name: String = str(mnt.get("fallback_name", ""))
 	var m_fb_pct: int = int(mnt.get("fallback_pct", 0))
-	var mnt_lbl := Label.new()
-	mnt_lbl.name = "MountSummary"
-	mnt_lbl.focus_mode = Control.FOCUS_ALL
-	mnt_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-	mnt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mnt_lbl.text = (_t("ui.beasts.mount", {"p0": m_pct, "p1": m_name})) if m_pct > 0 else _t("ui.beasts.mount_none_0")
+	var mnt_lbl := _UI.lbl(null, (_t("ui.beasts.mount", {"p0": m_pct, "p1": m_name})) if m_pct > 0 else _t("ui.beasts.mount_none_0"), 0, null, false, &"", "MountSummary")
+	_UI.ctl(mnt_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP, "sfv": Control.SIZE_SHRINK_CENTER})
 	var mnt_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("mount", {})), _loc())
 	if m_fb_name != "":
 		mnt_lines.append(_t("ui.beasts.fallback_mount", {"p0": m_fb_name, "p1": m_fb_pct}))
-	TooltipLayer.set_tip(mnt_lbl, {
-		"id": "beasts_mount_bd",
-		"title": _t("ui.beasts.mount_travel_bonus"),
-		"fact": "+%d%%" % m_pct,
-		"summary": _t("ui.beasts.best_active_loyal_uninjured_spirit_beast_wit"),
-		"lines": mnt_lines,
-	})
+	TooltipLayer.set_tip(mnt_lbl, {"id": "beasts_mount_bd", "title": _t("ui.beasts.mount_travel_bonus"), "fact": "+%d%%" % m_pct, "summary": _t("ui.beasts.best_active_loyal_uninjured_spirit_beast_wit"), "lines": mnt_lines})
 	sum_flow.add_child(mnt_lbl)
 
 	# 4 Summary Icon Tiles (single crisp 4-col row in both wide & compact so 720p leaves generous room for roster/detail)
 	var tiles: GridContainer = Illustrated.grid(header, 4, 4 if is_comp else 6)
 	tiles.name = "SummaryTiles"
-
 	var b_used: int = int(cap.get("beast_used", 0))
 	var b_tot: int = int(cap.get("beast_total", 1))
 	var b_note: String = _t("ui.beasts.over_cap") if bool(cap.get("over_beast_cap", false)) else (_t("ui.beasts.full") if b_used >= b_tot else "")
@@ -547,27 +461,15 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	var b_cap_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("capacity", {})), _loc())
 	if bool(cap.get("has_spirit_garden", false)):
 		b_cap_lines.append(_t("ui.beasts.spirit_garden_active_ceiling_1_spirit_beast"))
-	TooltipLayer.set_tip(t_beasts, {
-		"id": "bd_capacity_beasts",
-		"title": _t("ui.beasts.spirit_beast_capacity"),
-		"fact": "%d / %d" % [b_used, b_tot],
-		"lines": b_cap_lines,
-	})
+	TooltipLayer.set_tip(t_beasts, {"id": "bd_capacity_beasts", "title": _t("ui.beasts.spirit_beast_capacity"), "fact": "%d / %d" % [b_used, b_tot], "lines": b_cap_lines})
 	tiles.add_child(t_beasts)
-
 	var c_used: int = int(cap.get("colony_used", 0))
 	var c_tot: int = int(cap.get("colony_total", 1))
 	var c_note: String = _t("ui.beasts.over_cap") if bool(cap.get("over_colony_cap", false)) else (_t("ui.beasts.full") if c_used >= c_tot else "")
 	var t_cols: PanelContainer = _summary_tile(_t("ui.beasts.colony_slots"), "%d / %d" % [c_used, c_tot], c_note, is_comp)
 	t_cols.name = "TileColonySlots"
-	TooltipLayer.set_tip(t_cols, {
-		"id": "bd_capacity_colonies",
-		"title": _t("ui.beasts.spirit_insect_colony_capacity"),
-		"fact": "%d / %d" % [c_used, c_tot],
-		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("colony_capacity", {})), _loc()),
-	})
+	TooltipLayer.set_tip(t_cols, {"id": "bd_capacity_colonies", "title": _t("ui.beasts.spirit_insect_colony_capacity"), "fact": "%d / %d" % [c_used, c_tot], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("colony_capacity", {})), _loc())})
 	tiles.add_child(t_cols)
-
 	var s_load: int = int(sb_d.get("total_load", 0))
 	var s_bud: int = maxi(1, int(sb_d.get("budget", 1)))
 	var s_over: bool = bool(sb_d.get("overloaded", false))
@@ -575,26 +477,15 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	t_swarm.name = "TileSwarmLoad"
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})), _loc())
 	sw_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_load", {})), _loc()))
-	TooltipLayer.set_tip(t_swarm, {
-		"id": "bd_swarm_budget",
-		"title": _t("ui.beasts.swarm_control_budget_b_swarm_load"),
-		"fact": "%s / %s Load" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))],
-		"lines": sw_lines,
-	})
+	TooltipLayer.set_tip(t_swarm, {"id": "bd_swarm_budget", "title": _t("ui.beasts.swarm_control_budget_b_swarm_load"), "fact": "%s / %s Load" % [HudReadouts.stones_text(float(s_load)), HudReadouts.stones_text(float(s_bud))], "lines": sw_lines})
 	tiles.add_child(t_swarm)
-
 	var vit_pct: float = float(vit.get("pct", 0.0))
 	var v_mit: float = float(vit.get("v_mit", 1.0))
 	var t_vit: PanelContainer = _summary_tile(_t("ui.char.vital_short.khi_huyet") if is_comp else _t("ui.beasts.companion_vitality_endurance"), "%+.0f%%" % vit_pct, _t("ui.beasts.v_mit", {"p0": ("%.2f" % (v_mit))}), is_comp)
 	t_vit.name = "TileVitality"
 	var vit_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("vitality", {})), _loc())
 	vit_lines.append(_t("ui.beasts.scales_post_fight_injury_attrition_unfed_loy"))
-	TooltipLayer.set_tip(t_vit, {
-		"id": "bd_vitality",
-		"title": _t("ui.beasts.companion_vitality_endurance_companion_healt"),
-		"fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit],
-		"lines": vit_lines,
-	})
+	TooltipLayer.set_tip(t_vit, {"id": "bd_vitality", "title": _t("ui.beasts.companion_vitality_endurance_companion_healt"), "fact": "%+.1f%% (V_mit ×%.2f)" % [vit_pct, v_mit], "lines": vit_lines})
 	tiles.add_child(t_vit)
 
 	# Mode Constraint Banner (Cap #16 / Cap #17 / Spirit Garden)
@@ -606,48 +497,22 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 	if bool(cap.get("has_spirit_garden", false)):
 		mode_msgs.append(_t("ui.beasts.spirit_garden_active_spirit_beast_slot_ceili"))
 	if not mode_msgs.is_empty():
-		var mbox := PanelContainer.new()
-		mbox.name = "ModeConstraintBanner"
-		mbox.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS, 1, 6.0, 2))
-		var ml := Label.new()
-		ml.text = "  ·  ".join(mode_msgs)
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ml.add_theme_font_size_override(&"font_size", 14)
-		mbox.add_child(ml)
+		var mbox := _UI.panel(header, Illustrated.recess(Illustrated.PAPER, Illustrated.BRASS, 1, 6.0, 2), "ModeConstraintBanner")
+		var ml := _UI.wlbl(mbox, "  ·  ".join(mode_msgs), 14)
 		TooltipLayer.set_tip(mbox, {"id": "beasts_mode_banner", "title": _t("ui.beasts.active_companion_keystones"), "summary": ml.text})
-		header.add_child(mbox)
 
 	# Tab Bar
-	var tab_row := HFlowContainer.new()
-	tab_row.name = "TabBar"
-	tab_row.add_theme_constant_override(&"h_separation", 8)
-	tab_row.add_theme_constant_override(&"v_separation", 4)
-	header.add_child(tab_row)
-
-	var tb1 := _make_tab_button(
-		"TabBeasts",
-		_t("ui.beasts.spirit_beasts", {"p0": b_used, "p1": b_tot}),
-		_tab == TAB_BEASTS,
-		_t("ui.beasts.spirit_beasts_of", {"p0": b_used, "p1": b_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_BEASTS else ""})
-	)
+	var tab_row := _UI.hflow(header, 8, 4, "TabBar")
+	var tb1 := _make_tab_button("TabBeasts", _t("ui.beasts.spirit_beasts", {"p0": b_used, "p1": b_tot}), _tab == TAB_BEASTS, _t("ui.beasts.spirit_beasts_of", {"p0": b_used, "p1": b_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_BEASTS else ""}))
 	tb1.pressed.connect(func(): set_tab(TAB_BEASTS))
 	tab_row.add_child(tb1)
-
-	var tb2 := _make_tab_button(
-		"TabInsects",
-		_t("ui.beasts.spirit_insects", {"p0": c_used, "p1": c_tot}),
-		_tab == TAB_INSECTS,
-		_t("ui.beasts.spirit_insects_of", {"p0": c_used, "p1": c_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_INSECTS else ""})
-	)
+	var tb2 := _make_tab_button("TabInsects", _t("ui.beasts.spirit_insects", {"p0": c_used, "p1": c_tot}), _tab == TAB_INSECTS, _t("ui.beasts.spirit_insects_of", {"p0": c_used, "p1": c_tot, "p2": (", " + _t("ui.dao_do.selected")) if _tab == TAB_INSECTS else ""}))
 	tb2.pressed.connect(func(): set_tab(TAB_INSECTS))
 	tab_row.add_child(tb2)
 
 	# Step 13b Total Seasonal Feed Summary pill with Breakdown #5 on right of tab bar
 	var tot_feed: int = int(v.get("total_seasonal_feed_lt", 0))
-	var feed_btn := Button.new()
-	feed_btn.name = "TotalFeedBreakdownBtn"
-	feed_btn.theme_type_variation = &"TextButton"
-	feed_btn.text = _t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))})
+	var feed_btn := _UI.btn(tab_row, _t("ui.beasts.seasonal_upkeep_lt", {"p0": HudReadouts.stones_text(float(tot_feed))}), Callable(), "TotalFeedBreakdownBtn", &"TextButton")
 	var feed_lines: Array = [_t("ui.beasts.step_13b_payment_order_1_natal_spirit_beast")]
 	feed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc()))
 	TooltipLayer.set_tip(feed_btn, {
@@ -656,14 +521,11 @@ func _build_b2_header(v: Dictionary, is_comp: bool, pt_status: String, life_over
 		"fact": _t("ui.beasts.linh_thach_season_feed_cut", {"p0": HudReadouts.stones_text(float(tot_feed)), "p1": ("%.1f" % (float(v.get("feed_cut_pct", 0.0))))}),
 		"lines": feed_lines,
 	})
-	tab_row.add_child(feed_btn)
-
 	_first_focus_ctl = tb1 if _tab == TAB_BEASTS else tb2
 
 	# B2b Swarm Control Budget Bar (Tab 2: sticky header in wide mode; top of scrollable body in compact mode)
 	if _tab == TAB_INSECTS and not is_comp:
 		_build_b2b_swarm_budget(sb_d, bds, header)
-
 
 static func _summary_tile(label_s: String, value_s: String, note_s: String, is_comp: bool) -> PanelContainer:
 	if not is_comp:
@@ -672,97 +534,45 @@ static func _summary_tile(label_s: String, value_s: String, note_s: String, is_c
 	var sb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2)
 	sb.content_margin_top = 3.0
 	sb.content_margin_bottom = 3.0
-	tile.add_theme_stylebox_override(&"panel", sb)
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile.focus_mode = Control.FOCUS_ALL
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 1)
-	tile.add_child(col)
-	var ll := Label.new()
-	ll.text = label_s
-	ll.theme_type_variation = &"RowLabel"
-	ll.add_theme_font_size_override(&"font_size", 11)
-	ll.clip_text = true
-	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(ll)
-	var vr := HBoxContainer.new()
-	vr.add_theme_constant_override(&"separation", 4)
-	col.add_child(vr)
-	var vl := Label.new()
-	vl.text = value_s
-	vl.theme_type_variation = &"HeadingLabel"
-	vl.add_theme_font_size_override(&"font_size", 13)
-	vr.add_child(vl)
+	_UI.ctl(tile, {"sb": sb, "sfh": Control.SIZE_EXPAND_FILL, "fm": Control.FOCUS_ALL})
+	var col := _UI.vbox(tile, 1)
+	_UI.ctl(_UI.lbl(col, label_s, 11, null, false, &"RowLabel"), {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS})
+	var vr := _UI.hbox(col, 4)
+	_UI.lbl(vr, value_s, 13, null, false, &"HeadingLabel")
 	if note_s != "":
-		var nl := Label.new()
-		nl.text = note_s
-		nl.add_theme_font_size_override(&"font_size", 11)
-		nl.add_theme_color_override(&"font_color", Illustrated.CINNABAR if note_s.contains("OVERLOAD") or note_s.contains("Over") else Color(Illustrated.INK, 0.78))
+		var nl := _UI.lbl(vr, note_s, 11, Illustrated.CINNABAR if note_s.contains("OVERLOAD") or note_s.contains("Over") else Color(Illustrated.INK, 0.78), false, &"", "", true)
 		nl.clip_text = true
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vr.add_child(nl)
 	tile.accessibility_name = "%s %s%s" % [label_s, value_s, (" " + note_s) if note_s != "" else ""]
 	return tile
-
 
 func _build_b2b_swarm_budget(sb_d: Dictionary, bds: Dictionary, target_parent: Control = null) -> void:
 	var budget: int = maxi(1, int(sb_d.get("budget", 1)))
 	var load_v: int = int(sb_d.get("total_load", 0))
 	var over: bool = bool(sb_d.get("overloaded", false))
 	var pct: float = (float(load_v) / float(budget)) * 100.0
-
-	var strip := PanelContainer.new()
-	strip.name = "SwarmBudgetStrip"
-	strip.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, PILL_CINNABAR if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2))
-	strip.focus_mode = Control.FOCUS_ALL
-	strip.mouse_filter = Control.MOUSE_FILTER_STOP
+	var strip := _UI.panel(null, Illustrated.recess(Illustrated.PAPER, PILL_CINNABAR if over else Illustrated.BRASS_DIM, 2 if over else 1, 6.0, 2), "SwarmBudgetStrip")
+	_UI.ctl(strip, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	(target_parent if target_parent != null else header).add_child(strip)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 4)
-	strip.add_child(col)
-
-	var top := HFlowContainer.new()
-	top.add_theme_constant_override(&"h_separation", 8)
-	col.add_child(top)
-	var lbl := Label.new()
-	lbl.name = "SwarmBudgetLabel"
-	lbl.text = _t("ui.beasts.swarm_control_budget_load", {"p0": HudReadouts.stones_text(float(load_v)), "p1": HudReadouts.stones_text(float(budget)), "p2": ("%.0f" % (pct))})
-	lbl.theme_type_variation = &"RowLabel"
-	top.add_child(lbl)
-
+	var col := _UI.vbox(strip, 4)
+	var top := _UI.hflow(col, 8)
+	_UI.lbl(top, _t("ui.beasts.swarm_control_budget_load", {"p0": HudReadouts.stones_text(float(load_v)), "p1": HudReadouts.stones_text(float(budget)), "p2": ("%.0f" % (pct))}), 0, null, false, &"RowLabel", "SwarmBudgetLabel")
 	var bar: ProgressBar = Illustrated.gauge(clampf(float(load_v) / float(budget), 0.0, 1.0), PILL_CINNABAR if over else PILL_JADE, 12.0)
 	bar.name = "SwarmBudgetBar"
 	col.add_child(bar)
-
 	var sw_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_budget", {})), _loc())
 	sw_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("swarm_load", {})), _loc()))
-	TooltipLayer.set_tip(strip, {
-		"id": "b2b_swarm_budget_bd",
-		"title": _t("ui.beasts.swarm_control_budget_b_swarm_load"),
-		"fact": "%d / %d Load (%.0f%%)" % [load_v, budget, pct],
-		"lines": sw_lines,
-	})
-
+	TooltipLayer.set_tip(strip, {"id": "b2b_swarm_budget_bd", "title": _t("ui.beasts.swarm_control_budget_b_swarm_load"), "fact": "%d / %d Load (%.0f%%)" % [load_v, budget, pct], "lines": sw_lines})
 	if over:
-		var ob := PanelContainer.new()
-		ob.name = "OverloadBanner"
-		ob.add_theme_stylebox_override(&"panel", _plate_style(PILL_CINNABAR, Illustrated.BRASS))
+		var ob := _UI.panel(null, _plate_style(PILL_CINNABAR, Illustrated.BRASS), "OverloadBanner")
 		var trim_parts: PackedStringArray = []
 		for raw_tr in Array(sb_d.get("trims", [])):
 			if raw_tr is Dictionary:
 				var trd: Dictionary = raw_tr as Dictionary
 				var ztag: String = " [Zeroed (below Min)]" if bool(trd.get("zeroed_stump", false)) else ""
 				trim_parts.append("%s %d → %d%s" % [str(trd.get("name", trd.get("colony_id", ""))), int(trd.get("n_deploy", 0)), int(trd.get("n_eff", 0)), ztag])
-		var ol := Label.new()
-		ol.name = "OverloadLabel"
-		ol.text = _t("ui.beasts.overload_d_d_load_d_excess_s", {"p0": load_v, "p1": budget, "p2": maxi(0, load_v - budget), "p3": ("; ".join(trim_parts)) if not trim_parts.is_empty() else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")})
-		ol.add_theme_color_override(&"font_color", Illustrated.BONE)
-		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var ol := _UI.wlbl(ob, _t("ui.beasts.overload_d_d_load_d_excess_s", {"p0": load_v, "p1": budget, "p2": maxi(0, load_v - budget), "p3": ("; ".join(trim_parts)) if not trim_parts.is_empty() else _t("ui.beasts.reverse_priority_colonies_trimmed_at_compile")}), 0, Illustrated.BONE, &"", "OverloadLabel")
 		ol.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
-		ob.add_child(ol)
 		col.add_child(ob)
-
 
 # --- Tab 1: Spirit Beasts --------------------------------------------------------------------------------------------
 
@@ -772,20 +582,9 @@ func _build_tab_beasts(v: Dictionary, roster_parent: VBoxContainer, detail_paren
 		var emp: VBoxContainer = section_in(detail_parent, "beasts_empty", _t("ui.beasts.spirit_beasts_linh_thu"))
 		var msg: Label = line(_t("ui.beasts.you_have_no_spirit_beasts_yet_tame_a_defeate"), emp)
 		msg.name = "EmptyBeastsNotice"
-		var brow := HFlowContainer.new()
-		brow.add_theme_constant_override(&"h_separation", 8)
-		emp.add_child(brow)
-		var inv_b := Button.new()
-		inv_b.name = "EmptyOpenInventory"
-		inv_b.text = _t("ui.beasts.open_inventory")
-		inv_b.theme_type_variation = &"CommitButton"
-		inv_b.pressed.connect(func(): open_requested.emit("inventory", "", ""))
-		brow.add_child(inv_b)
-		var cod_b := Button.new()
-		cod_b.name = "EmptyOpenCodex"
-		cod_b.text = _t("ui.beasts.codex_beasts")
-		cod_b.pressed.connect(func(): open_requested.emit("codex", "beasts", ""))
-		brow.add_child(cod_b)
+		var brow := _UI.hflow(emp, 8)
+		var inv_b := _UI.btn(brow, _t("ui.beasts.open_inventory"), func(): open_requested.emit("inventory", "", ""), "EmptyOpenInventory", &"CommitButton")
+		_UI.btn(brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex")
 		_first_focus_ctl = inv_b
 		return
 
@@ -813,7 +612,6 @@ func _build_tab_beasts(v: Dictionary, roster_parent: VBoxContainer, detail_paren
 	# B6 Selected Beast Detail (inside GameWindow.body -> native section jumps via section_in)
 	_build_beast_detail(v, picked, detail_parent, is_comp, has_any_natal, look_only, focus_low, read_only_life)
 
-
 func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	var bid: String = str(b.get("id", ""))
 	var is_sel: bool = bid == _selected_beast_id
@@ -828,59 +626,23 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 	var is_mount: bool = tags.has("mount")
 	var hatch_this: bool = bool(b.get("hatched_this_season", false))
 	var is_pinned: bool = bool(pinned_ids.get(bid, false))
-
-	var card := PanelContainer.new()
-	card.name = "BeastCard_" + bid
-	card.add_theme_stylebox_override(
-		&"panel",
-		Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3)
-	)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(card)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override(&"separation", 4)
-	card.add_child(vbox)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override(&"separation", 8)
-	vbox.add_child(top)
-
+	var card := _UI.panel(parent, null, "BeastCard_" + bid)
+	_UI.ctl(card, {"sb": Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
+	var vbox := _UI.vbox(card, 4)
+	var top := _UI.hbox(vbox, 8)
 	var thumb: Control = _make_companion_art(resolve_beast_portrait_path(b), Vector2(48, 48), _t("ui.map.no_portrait_yet"))
 	thumb.name = "BeastThumb_" + bid
 	top.add_child(thumb)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override(&"separation", 2)
-	top.add_child(info)
-
-	var sel_btn := Button.new()
-	sel_btn.name = "SelectBeast_" + bid
-	sel_btn.theme_type_variation = &"TextButton"
-	sel_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	sel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sel_btn.clip_text = true
-	sel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sel_btn.text = ("● " if is_sel else "○ ") + disp
-	sel_btn.accessibility_name = "%s, %s%s, Loyalty %d, %s" % [
-		disp,
-		_t("ui.beasts.natal_spirit_beast") if is_natal else "",
-		str(b.get("stage_label", "")),
-		int(b.get("loyalty", 0)),
-		_t("ui.beasts.active_in_combat") if is_active else _t("ui.map.benched"),
-	]
+	var info := _UI.vbox(top, 2, "", true)
+	var sel_btn := _UI.btn(info, ("● " if is_sel else "○ ") + disp, Callable(), "SelectBeast_" + bid, &"TextButton")
+	_UI.ctl(sel_btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS})
+	sel_btn.accessibility_name = "%s, %s%s, Loyalty %d, %s" % [disp, _t("ui.beasts.natal_spirit_beast") if is_natal else "", str(b.get("stage_label", "")), int(b.get("loyalty", 0)), _t("ui.beasts.active_in_combat") if is_active else _t("ui.map.benched")]
 	sel_btn.pressed.connect(func():
 		_selected_beast_id = bid
 		_armed_confirm = {}
 		_editing_nickname_for = ""
 		_rebuild_in_place())
-	info.add_child(sel_btn)
-
-	var pills := HFlowContainer.new()
-	pills.add_theme_constant_override(&"h_separation", 4)
-	pills.add_theme_constant_override(&"v_separation", 3)
-	info.add_child(pills)
+	var pills := _UI.hflow(info, 4, 3)
 	if is_natal:
 		pills.add_child(make_state_pill(_t("ui.barter.natal"), "lapis", "✦"))
 	if is_mount:
@@ -897,27 +659,13 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 		pills.add_child(make_state_pill(_t("ui.beasts.waived"), "jade", "✓"))
 	if not Array(b.get("pack_resonance_with", [])).is_empty():
 		pills.add_child(make_state_pill(_t("ui.beasts.pack_res"), "jade", "◈"))
-
 	var sub := Label.new()
-	sub.text = "%s · %s %d · %s" % [
-		str(b.get("stage_label", "")),
-		_t("ui.map.loyalty"),
-		int(b.get("loyalty", 0)),
-		_t("ui.beasts.upkeep_waived") if hatch_this else (_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))})),
-	]
+	sub.text = "%s · %s %d · %s" % [str(b.get("stage_label", "")), _t("ui.map.loyalty"), int(b.get("loyalty", 0)), _t("ui.beasts.upkeep_waived") if hatch_this else (_t("ui.beasts.lt_sn", {"p0": int(b.get("feed_bill", 0))}))]
 	sub.add_theme_font_size_override(&"font_size", 13)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(sub)
-
-	var actions := HFlowContainer.new()
-	actions.add_theme_constant_override(&"h_separation", 6)
-	actions.add_theme_constant_override(&"v_separation", 4)
-	vbox.add_child(actions)
-
-	var tog := Button.new()
-	tog.name = "BeastActiveToggle_" + bid
-	tog.text = _t("ui.beasts.active") if is_active else _t("ui.beasts.benched")
-	tog.disabled = look_only or _busy
+	var actions := _UI.hflow(vbox, 6, 4)
+	var tog := _UI.btn(null, _t("ui.beasts.active") if is_active else _t("ui.beasts.benched"), Callable(), "BeastActiveToggle_" + bid, &"", Vector2.ZERO, null, look_only or _busy)
 	var tog_why: String = _lock_reason(look_only)
 	if tog_why != "":
 		TooltipLayer.set_tip(tog, {"title": tog.text, "summary": tog_why})
@@ -927,15 +675,9 @@ func _add_beast_card(b: Dictionary, parent: Control, look_only: bool) -> void:
 		TooltipLayer.set_tip(tog, {"title": _t("ui.beasts.combat_deployment"), "summary": _t("ui.beasts.toggle_active_benched_in_combat_0_seasons")})
 	tog.pressed.connect(func(): action_requested.emit("toggle_beast_active", [bid, not is_active]))
 	actions.add_child(tog)
-
-	var pin := Button.new()
-	pin.name = "BeastPin_" + bid
+	var pin := _UI.btn(actions, "", func(): pin_requested.emit(bid, not is_pinned), "BeastPin_" + bid, &"", Vector2.ZERO, _t("ui.beasts.pin_or_unpin_this_spirit_beast_in_the_hud_ou"))
 	pin.text = _t("ui.beasts.pin") if is_pinned else _t("ui.beasts.pin_2")
 	pin.accessibility_name = _t("ui.beasts.unpin_s_from_outliner" if is_pinned else "ui.beasts.pin_s_to_outliner", {"p0": disp})
-	TooltipLayer.set_tip(pin, _t("ui.beasts.pin_or_unpin_this_spirit_beast_in_the_hud_ou"))
-	pin.pressed.connect(func(): pin_requested.emit(bid, not is_pinned))
-	actions.add_child(pin)
-
 
 func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is_comp: bool, has_any_natal: bool, look_only: bool, focus_low: bool, read_only_life: bool) -> void:
 	var bid: String = str(b.get("id", ""))
@@ -954,32 +696,14 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 
 	# Section 1: Identity & Portrait
 	var id_sec: VBoxContainer = section_in(parent, "beast_identity", _t("ui.beasts.selected_spirit_beast"))
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override(&"separation", 10)
-	id_sec.add_child(top)
-
+	var top := _UI.hbox(id_sec, 10)
 	var psize := Vector2(88, 110) if is_comp else Vector2(112, 140)
 	var portrait: Control = _make_companion_art(resolve_beast_portrait_path(b), psize, _t("ui.map.no_portrait_yet"))
 	portrait.name = "BeastDetailPortrait"
 	top.add_child(portrait)
-
-	var id_col := VBoxContainer.new()
-	id_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	id_col.add_theme_constant_override(&"separation", 4)
-	top.add_child(id_col)
-
-	var name_l := Label.new()
-	name_l.name = "BeastDetailName"
-	name_l.text = disp + ((" (%s)" % bname) if disp != bname else "")
-	name_l.theme_type_variation = &"HeadingLabel"
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	id_col.add_child(name_l)
-
-	var hrow := HFlowContainer.new()
-	hrow.add_theme_constant_override(&"h_separation", 6)
-	hrow.add_theme_constant_override(&"v_separation", 4)
-	id_col.add_child(hrow)
+	var id_col := _UI.vbox(top, 4, "", true)
+	_UI.wlbl(id_col, disp + ((" (%s)" % bname) if disp != bname else ""), 0, null, &"HeadingLabel", "BeastDetailName", true)
+	var hrow := _UI.hflow(id_col, 6, 4)
 	if is_natal:
 		hrow.add_child(make_state_pill(_t("ui.barter.natal"), "lapis", "✦"))
 	if is_cross:
@@ -990,65 +714,38 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	# Non-authored custom nickname editor (24-char UTF-8 NFC, context_menu_enabled = false)
 	if not is_authored and not read_only_life:
 		if _editing_nickname_for == bid:
-			var erow := HFlowContainer.new()
-			erow.name = "NicknameEditor"
-			erow.add_theme_constant_override(&"h_separation", 6)
-			id_col.add_child(erow)
+			var erow := _UI.hflow(id_col, 6, -1, "NicknameEditor")
 			var le := LineEdit.new()
 			le.name = "NicknameLineEdit"
 			le.text = str(b.get("nickname", ""))
 			le.placeholder_text = _t("ui.beasts.custom_nickname_empty_resets_to_species")
 			le.max_length = 24
 			le.context_menu_enabled = false
-			le.custom_minimum_size = Vector2(210, 32)
-			le.accessibility_name = _t("ui.beasts.edit_spirit_beast_nickname_max_24_characters")
+			_UI.ctl(le, {"min": Vector2(210, 32), "a11y": _t("ui.beasts.edit_spirit_beast_nickname_max_24_characters")})
 			le.text_submitted.connect(func(txt: String): _submit_nickname(bid, txt))
 			erow.add_child(le)
 			_nickname_input = le
-			var save_b := Button.new()
-			save_b.name = "SaveNicknameBtn"
-			save_b.text = _t("ui.beasts.save")
-			save_b.theme_type_variation = &"CommitButton"
-			save_b.pressed.connect(func(): _submit_nickname(bid, le.text))
-			erow.add_child(save_b)
-			var can_b := Button.new()
-			can_b.name = "CancelNicknameBtn"
-			can_b.text = _t("ui.dao_do.cancel")
+			_UI.btn(erow, _t("ui.beasts.save"), func(): _submit_nickname(bid, le.text), "SaveNicknameBtn", &"CommitButton")
+			var can_b := _UI.btn(erow, _t("ui.dao_do.cancel"), Callable(), "CancelNicknameBtn")
 			can_b.pressed.connect(func():
 				_editing_nickname_for = ""
 				_rebuild_in_place())
-			erow.add_child(can_b)
 			focus_later(le)
 		else:
-			var edit_b := Button.new()
-			edit_b.name = "EditNicknameBtn"
-			edit_b.text = _t("ui.beasts.edit_name")
-			edit_b.disabled = look_only or _busy
+			var edit_b := _UI.btn(id_col, _t("ui.beasts.edit_name"), Callable(), "EditNicknameBtn", &"", Vector2.ZERO, null, look_only or _busy)
 			edit_b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			edit_b.pressed.connect(func():
 				_editing_nickname_for = bid
 				_rebuild_in_place())
-			id_col.add_child(edit_b)
-
-	var meta_flow := HFlowContainer.new()
-	meta_flow.add_theme_constant_override(&"h_separation", 8)
-	meta_flow.add_theme_constant_override(&"v_separation", 4)
-	id_col.add_child(meta_flow)
-	var fam_l := Label.new()
-	fam_l.text = "%s (%s)" % [str(b.get("family_name", "")), str(b.get("species", ""))]
+	var meta_flow := _UI.hflow(id_col, 8, 4)
+	var fam_l := _UI.lbl(meta_flow, "%s (%s)" % [str(b.get("family_name", "")), str(b.get("species", ""))])
 	fam_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	meta_flow.add_child(fam_l)
 	var elem_s: String = str(b.get("element", ""))
 	if elem_s != "":
 		meta_flow.add_child(RosewoodTheme.make_element_chip(elem_s, true, "", colourblind, _loc()))
-
 	var tags: Array = Array(b.get("tags", []))
 	if not tags.is_empty():
-		var tl := Label.new()
-		tl.text = _t("ui.beasts.tags", {"p0": ", ".join(tags.map(func(x): return str(x)))})
-		tl.add_theme_font_size_override(&"font_size", 14)
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		id_col.add_child(tl)
+		_UI.wlbl(id_col, _t("ui.beasts.tags", {"p0": ", ".join(tags.map(func(x): return str(x)))}), 14)
 
 	# Section 2: Stage Cultivation & Lifespan & Loyalty
 	var prog_sec: VBoxContainer = section_in(parent, "beast_growth", _t("ui.beasts.growth_lifespan_loyalty"))
@@ -1056,22 +753,9 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	var tv: float = float(b.get("tu_vi", 0.0))
 	var tv_req: float = maxf(1.0, float(b.get("tu_vi_req", 100.0)))
 	var tv_gain: float = float(b.get("tu_vi_gain", 0.0))
-	var stage_lbl := Label.new()
-	stage_lbl.name = "BeastStageLabel"
-	stage_lbl.focus_mode = Control.FOCUS_ALL
-	stage_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
-	stage_lbl.text = "%s (Stage %d/3) · Tu vi %.1f / %.0f (%s)" % [
-		str(b.get("stage_label", "")), st_i, tv, tv_req,
-		_t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain),
-	]
-	stage_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TooltipLayer.set_tip(stage_lbl, {
-		"id": "bd_beast_growth:" + bid,
-		"title": _t("ui.beasts.seasonal_beast_growth"),
-		"fact": "+%.1f tu vi / season" % tv_gain,
-		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("growth", {})), _loc()),
-	})
-	prog_sec.add_child(stage_lbl)
+	var stage_lbl := _UI.wlbl(prog_sec, "%s (Stage %d/3) · Tu vi %.1f / %.0f (%s)" % [str(b.get("stage_label", "")), st_i, tv, tv_req, _t("ui.beasts.ready_to_advance") if st_i >= 3 else ("+%.1f / sn" % tv_gain)], 0, null, &"", "BeastStageLabel")
+	_UI.ctl(stage_lbl, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	TooltipLayer.set_tip(stage_lbl, {"id": "bd_beast_growth:" + bid, "title": _t("ui.beasts.seasonal_beast_growth"), "fact": "+%.1f tu vi / season" % tv_gain, "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("growth", {})), _loc())})
 	prog_sec.add_child(Illustrated.gauge(1.0 if st_i >= 3 else clampf(tv / tv_req, 0.0, 1.0), Illustrated.BRASS, 12.0))
 
 	# Lifespan with #6E4600 amber + hourglass at <= 10%
@@ -1079,165 +763,87 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 	var life_v: float = maxf(1.0, float(b.get("beast_lifespan", 150.0)))
 	var left_y: float = maxf(0.0, life_v - age_v)
 	var life_warn: bool = bool(b.get("lifespan_warn", false))
-	var age_row := HBoxContainer.new()
-	age_row.name = "BeastLifespanRow"
-	age_row.focus_mode = Control.FOCUS_ALL
-	age_row.mouse_filter = Control.MOUSE_FILTER_STOP
-	age_row.add_theme_constant_override(&"separation", 8)
-	prog_sec.add_child(age_row)
-	var age_lbl := Label.new()
-	age_lbl.name = "BeastLifespanLabel"
-	age_lbl.text = _t("ui.beasts.age_y_y_left", {"p0": ("%.0f" % (age_v)), "p1": ("%.0f" % (life_v)), "p2": ("%.0f" % (left_y))})
+	var age_row := _UI.hbox(prog_sec, 8, "BeastLifespanRow")
+	_UI.ctl(age_row, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
+	var age_lbl := _UI.lbl(null, _t("ui.beasts.age_y_y_left", {"p0": ("%.0f" % (age_v)), "p1": ("%.0f" % (life_v)), "p2": ("%.0f" % (left_y))}), 0, null, false, &"", "BeastLifespanLabel")
 	if life_warn:
 		age_lbl.add_theme_color_override(&"font_color", LIFESPAN_AMBER)
-	age_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	age_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_UI.ctl(age_lbl, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER})
 	age_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	age_row.add_child(age_lbl)
 	if life_warn:
 		age_row.add_child(make_state_pill(_t("ui.beasts.near_end_of_lifespan"), "gilt", "▲"))
-	TooltipLayer.set_tip(age_row, {
-		"id": "bd_beast_life:" + bid,
-		"title": _t("ui.beasts.beast_lifespan_tho_nguyen"),
-		"fact": "%.0f / %.0f y" % [age_v, life_v],
-		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("lifespan", {})), _loc()),
-	})
+	TooltipLayer.set_tip(age_row, {"id": "bd_beast_life:" + bid, "title": _t("ui.beasts.beast_lifespan_tho_nguyen"), "fact": "%.0f / %.0f y" % [age_v, life_v], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("lifespan", {})), _loc())})
 	if life_warn and is_natal:
-		var lsev := Label.new()
-		lsev.text = _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear")
-		lsev.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		lsev.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		prog_sec.add_child(lsev)
+		_UI.wlbl(prog_sec, _t("ui.beasts.natal_lethal_severance_risk_on_death_15_hear"), 0, Illustrated.CINNABAR)
 
 	# Loyalty bar + ticks (30 / 60) + floors (50 Natal / 30 Cap #16) + non-Natal 0 wild-return warning
-	var loy_lbl := Label.new()
-	loy_lbl.name = "BeastLoyaltyLabel"
-	loy_lbl.text = _t("ui.beasts.loyalty_d_100_min_deploy_d_s_floor_d", {"p0": loy, "p1": loy_min, "p2": _t("ui.beasts.n_1_realm_2") if is_cross else _t("ui.beasts.same_realm"), "p3": loy_fl})
-	loy_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prog_sec.add_child(loy_lbl)
+	_UI.wlbl(prog_sec, _t("ui.beasts.loyalty_d_100_min_deploy_d_s_floor_d", {"p0": loy, "p1": loy_min, "p2": _t("ui.beasts.n_1_realm_2") if is_cross else _t("ui.beasts.same_realm"), "p3": loy_fl}), 0, null, &"", "BeastLoyaltyLabel")
 	prog_sec.add_child(Illustrated.gauge(clampf(float(loy) / 100.0, 0.0, 1.0), PILL_CINNABAR if loy < loy_min else PILL_JADE, 12.0))
 	if not is_natal and loy_fl == 0:
-		var wr_lbl := Label.new()
-		wr_lbl.name = "NonNatalZeroWarning"
-		wr_lbl.text = _t("ui.beasts.at_loyalty_0_a_non_natal_spirit_beast_breaks")
-		wr_lbl.add_theme_font_size_override(&"font_size", 13)
-		wr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER)
-		wr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		prog_sec.add_child(wr_lbl)
+		_UI.wlbl(prog_sec, _t("ui.beasts.at_loyalty_0_a_non_natal_spirit_beast_breaks"), 13, Illustrated.CINNABAR if loy <= 15 else LIFESPAN_AMBER, &"", "NonNatalZeroWarning")
 	if inj_s > 0:
 		var inj_txt: String = _t("ui.beasts.injured_season_s_30_combat_share_hook_scale", {"p0": inj_s})
 		if inj_this:
 			inj_txt += "  " + _t("ui.beasts.recovery_starts_next_season")
-		var inj_l := Label.new()
-		inj_l.name = "BeastInjuredNotice"
-		inj_l.text = inj_txt
-		inj_l.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		inj_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		prog_sec.add_child(inj_l)
+		_UI.wlbl(prog_sec, inj_txt, 0, Illustrated.CINNABAR, &"", "BeastInjuredNotice")
 
 	# Section 3: Blood-Soul Contract, Combat & Seasonal Upkeep (Breakdowns #4 & #5)
 	var comb_sec: VBoxContainer = section_in(parent, "beast_combat", _t("ui.beasts.contract_combat_upkeep"))
 	if is_natal:
-		row(
-			_t("ui.beasts.blood_soul_contract"),
-			_t("ui.beasts.bond_y_power_speed_5_years", {"p0": ("%.1f" % (float(b.get("bond_years", 0.0)))), "p1": ("%.1f" % (float(b.get("natal_bond_pct", 0.0))))}),
-			null,
-			comb_sec
-		)
+		row(_t("ui.beasts.blood_soul_contract"), _t("ui.beasts.bond_y_power_speed_5_years", {"p0": ("%.1f" % (float(b.get("bond_years", 0.0)))), "p1": ("%.1f" % (float(b.get("natal_bond_pct", 0.0))))}), null, comb_sec)
 	var cprev: Dictionary = Dictionary(b.get("combat_preview", {}))
 	var c_val: float = float(cprev.get("c_comp", 0.0))
 	var cd_ms: int = int(roundf(float(cprev.get("cd", 1.0)) * 1000.0))
 	var hscale: float = float(cprev.get("hook_scale", 1.0))
-	var comb_tip := {
-		"id": "bd_beast_combat:" + bid,
-		"title": _t("ui.beasts.beast_combat_contribution_f3"),
-		"fact": "c = %.2f · %d ms · Hook ×%.2f" % [c_val, cd_ms, hscale],
-		"lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc()),
-	}
+	var comb_tip := {"id": "bd_beast_combat:" + bid, "title": _t("ui.beasts.beast_combat_contribution_f3"), "fact": "c = %.2f · %d ms · Hook ×%.2f" % [c_val, cd_ms, hscale], "lines": _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())}
 	row(_t("ui.beasts.combat_synergy"), _t("ui.beasts.share_cadence_ms_hook", {"p0": ("%.2f" % (c_val)), "p1": cd_ms, "p2": ("%.2f" % (hscale))}), comb_tip, comb_sec)
 	if bool(b.get("cross_realm_active_capped", false)):
-		var cap_l := Label.new()
-		cap_l.text = _t("ui.beasts.cross_realm_active_cap_at_most_1_active_1_re")
-		cap_l.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		cap_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		comb_sec.add_child(cap_l)
+		_UI.wlbl(comb_sec, _t("ui.beasts.cross_realm_active_cap_at_most_1_active_1_re"), 0, Illustrated.CINNABAR)
 	var pres: Array = Array(b.get("pack_resonance_with", []))
 	if not pres.is_empty():
-		var pr_row := HFlowContainer.new()
-		pr_row.add_theme_constant_override(&"h_separation", 6)
+		var pr_row := _UI.hflow(comb_sec, 6)
 		pr_row.add_child(make_state_pill(_t("ui.beasts.pack_resonance"), "jade", "◈"))
-		var pr_l := Label.new()
-		pr_l.text = _t("ui.beasts.resonating_with_colony_ies_10_load_10_payloa", {"p0": pres.size()})
+		var pr_l := _UI.lbl(pr_row, _t("ui.beasts.resonating_with_colony_ies_10_load_10_payloa", {"p0": pres.size()}))
 		pr_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pr_row.add_child(pr_l)
-		comb_sec.add_child(pr_row)
 
 	# Seasonal Upkeep (Breakdown #5)
 	var feed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
 	feed_lines.append(_t("ui.beasts.step_13b_order_1_natal_spirit_beast_2_remain"))
-	var feed_tip := {
-		"id": "bd_beast_feed:" + bid,
-		"title": _t("ui.beasts.seasonal_beast_upkeep_f4"),
-		"fact": _t("ui.beasts.linh_thach_season", {"p0": int(b.get("feed_bill", 0))}),
-		"lines": feed_lines,
-	}
+	var feed_tip := {"id": "bd_beast_feed:" + bid, "title": _t("ui.beasts.seasonal_beast_upkeep_f4"), "fact": _t("ui.beasts.linh_thach_season", {"p0": int(b.get("feed_bill", 0))}), "lines": feed_lines}
 	if hatch_this:
-		var wrow := HFlowContainer.new()
-		wrow.name = "BeastUpkeepWaivedRow"
-		wrow.add_theme_constant_override(&"h_separation", 6)
+		var wrow := _UI.hflow(comb_sec, 6, -1, "BeastUpkeepWaivedRow")
 		var wp: PanelContainer = make_state_pill(_t("ui.beasts.upkeep_waived_this_season_newly_hatched"), "jade", "✓")
 		TooltipLayer.set_tip(wp, feed_tip)
 		wrow.add_child(wp)
-		comb_sec.add_child(wrow)
 	else:
 		row(_t("ui.beasts.seasonal_upkeep"), _t("ui.beasts.linh_thach_season", {"p0": HudReadouts.stones_text(float(b.get("feed_bill", 0)))}), feed_tip, comb_sec)
 
 	# Section 4: Beast Actions
 	var act_sec: VBoxContainer = section_in(parent, "beast_actions", _t("ui.beasts.actions"))
-	var act_flow := HFlowContainer.new()
-	act_flow.name = "BeastActionsFlow"
-	act_flow.add_theme_constant_override(&"h_separation", 8)
-	act_flow.add_theme_constant_override(&"v_separation", 6)
-	act_sec.add_child(act_flow)
+	var act_flow := _UI.hflow(act_sec, 8, 6, "BeastActionsFlow")
 
 	# [Advance Realm…]
 	var adv_why: String = _advance_disabled_reason(b, look_only, focus_low)
-	var adv_btn := Button.new()
-	adv_btn.name = "AdvanceBeastBtn"
-	adv_btn.text = _t("ui.beasts.advance_realm")
-	adv_btn.disabled = adv_why != ""
+	var adv_btn := _UI.btn(null, _t("ui.beasts.advance_realm"), Callable(), "AdvanceBeastBtn", &"", Vector2.ZERO, null, adv_why != "")
 	if adv_why != "":
 		TooltipLayer.set_tip(adv_btn, {"id": "adv_dis:" + bid, "title": adv_btn.text, "summary": adv_why})
 		adv_btn.accessibility_name = "%s, locked: %s" % [adv_btn.text, adv_why]
 	else:
 		var adv_bd: Dictionary = Dictionary(bds.get("advance_odds", {}))
-		var adv_lines: Array = [
-			_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}),
-			_t("ui.beasts.requires_1_beast_material_resource_kind_beas"),
-		]
+		var adv_lines: Array = [_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel", {"p0": HudReadouts.stones_text(float(b.get("advance_fuel", 0)))}), _t("ui.beasts.requires_1_beast_material_resource_kind_beas")]
 		adv_lines.append_array(_RefiningWindow.format_breakdown_steps(adv_bd, _loc()))
-		TooltipLayer.set_tip(adv_btn, {
-			"id": "adv_pre:" + bid,
-			"title": _t("ui.beasts.advance_realm_thu_ot_pha"),
-			"fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(adv_bd.get("total", 0.0)) * 100.0)))}),
-			"lines": adv_lines,
-		})
+		TooltipLayer.set_tip(adv_btn, {"id": "adv_pre:" + bid, "title": _t("ui.beasts.advance_realm_thu_ot_pha"), "fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(adv_bd.get("total", 0.0)) * 100.0)))}), "lines": adv_lines})
 		adv_btn.accessibility_name = adv_btn.text
 	adv_btn.pressed.connect(func(): material_picker_requested.emit("beast", bid))
 	act_flow.add_child(adv_btn)
 
 	# [Bind Natal Beast…] OR [Peaceful Unbind / Release…]
 	if is_natal:
-		var nat_btn := Button.new()
-		nat_btn.name = "NatalUnbindReleaseBtn"
-		nat_btn.text = _t("ui.beasts.peaceful_unbind_release")
+		var nat_btn := _UI.btn(act_flow, _t("ui.beasts.peaceful_unbind_release"), Callable(), "NatalUnbindReleaseBtn")
 		var nwhy: String = _lock_reason(look_only)
 		nat_btn.disabled = nwhy != ""
-		TooltipLayer.set_tip(nat_btn, {
-			"id": "nat_unbind_tip:" + bid,
-			"title": _t("ui.beasts.natal_contract_release_options"),
-			"summary": nwhy if nwhy != "" else _t("ui.beasts.compare_1_season_peaceful_unbind_5_heart_dem"),
-		})
+		TooltipLayer.set_tip(nat_btn, {"id": "nat_unbind_tip:" + bid, "title": _t("ui.beasts.natal_contract_release_options"), "summary": nwhy if nwhy != "" else _t("ui.beasts.compare_1_season_peaceful_unbind_5_heart_dem")})
 		nat_btn.pressed.connect(func(): _open_natal_decision({
 			"kind": "natal_unbind_release",
 			"beast_id": bid,
@@ -1245,13 +851,9 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 			"focus_low": focus_low,
 			"locked": look_only,
 		}, nat_btn))
-		act_flow.add_child(nat_btn)
 	else:
 		var bind_why: String = _bind_natal_disabled_reason(b, has_any_natal, look_only, focus_low)
-		var bind_btn := Button.new()
-		bind_btn.name = "BindNatalBtn"
-		bind_btn.text = _t("ui.beasts.bind_natal_beast")
-		bind_btn.disabled = bind_why != ""
+		var bind_btn := _UI.btn(act_flow, _t("ui.beasts.bind_natal_beast"), Callable(), "BindNatalBtn", &"", Vector2.ZERO, null, bind_why != "")
 		TooltipLayer.set_tip(bind_btn, {
 			"id": "bind_nat_tip:" + bid,
 			"title": _t("ui.beasts.bind_natal_spirit_beast_huyet_khe"),
@@ -1265,7 +867,6 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 			"focus_low": focus_low,
 			"locked": look_only,
 		}, bind_btn))
-		act_flow.add_child(bind_btn)
 
 	# [Tend (X LT)…] — enabled strictly on injured_seasons > 0 OR loyalty < 70
 	var tend_cost: int = int(b.get("tend_cost", 0))
@@ -1275,59 +876,28 @@ func _build_beast_detail(v: Dictionary, b: Dictionary, parent: VBoxContainer, is
 		tend_why = _t("ui.beasts.requires_50_season_focus_remaining")
 	elif tend_why == "" and not tend_en:
 		tend_why = _t("ui.beasts.beast_is_already_healthy_and_loyal")
-	var tend_btn := Button.new()
-	tend_btn.name = "TendBeastBtn"
-	tend_btn.text = _t("ui.beasts.tend_lt", {"p0": tend_cost})
-	tend_btn.disabled = tend_why != ""
+	var tend_btn := _UI.btn(null, _t("ui.beasts.tend_lt", {"p0": tend_cost}), Callable(), "TendBeastBtn", &"", Vector2.ZERO, null, tend_why != "")
 	if tend_why != "":
 		TooltipLayer.set_tip(tend_btn, {"id": "tend_dis:" + bid, "title": tend_btn.text, "summary": tend_why})
 		tend_btn.accessibility_name = "%s, locked: %s" % [tend_btn.text, tend_why]
 	else:
-		TooltipLayer.set_tip(tend_btn, {
-			"id": "tend_pre:" + bid,
-			"title": _t("ui.beasts.tend_spirit_beast"),
-			"fact": _t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost}),
-			"summary": _t("ui.beasts.clears_injury_and_restores_15_loyalty"),
-		})
+		TooltipLayer.set_tip(tend_btn, {"id": "tend_pre:" + bid, "title": _t("ui.beasts.tend_spirit_beast"), "fact": _t("ui.beasts.spends_1_season_linh_thach_craft_fuel", {"p0": tend_cost}), "summary": _t("ui.beasts.clears_injury_and_restores_15_loyalty")})
 	tend_btn.pressed.connect(func():
-		_armed_confirm = {
-			"key": "tend:" + bid,
-			"action": "tend_beast",
-			"args": [bid],
-			"text": _t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost}),
-			"commit_label": _t("ui.beasts.tend_beast"),
-			"spends_season": true,
-		}
+		_armed_confirm = {"key": "tend:" + bid, "action": "tend_beast", "args": [bid], "text": _t("ui.beasts.tend_spends_1_season_and_linh_thach_craft_fu", {"p0": disp, "p1": tend_cost}), "commit_label": _t("ui.beasts.tend_beast"), "spends_season": true}
 		_rebuild_in_place())
 	act_flow.add_child(tend_btn)
 
 	# [Release…] (non-Natal only; Confirm in place)
 	if not is_natal:
-		var rel_btn := Button.new()
-		rel_btn.name = "ReleaseBeastBtn"
-		rel_btn.text = _t("ui.beasts.release")
+		var rel_btn := _UI.btn(act_flow, _t("ui.beasts.release"), Callable(), "ReleaseBeastBtn")
 		var rwhy: String = _lock_reason(look_only)
 		rel_btn.disabled = rwhy != ""
-		TooltipLayer.set_tip(rel_btn, {
-			"id": "rel_tip:" + bid,
-			"title": _t("ui.beasts.release_spirit_beast"),
-			"summary": rwhy if rwhy != "" else _t("ui.beasts.irreversibly_releases_this_non_natal_spirit"),
-		})
+		TooltipLayer.set_tip(rel_btn, {"id": "rel_tip:" + bid, "title": _t("ui.beasts.release_spirit_beast"), "summary": rwhy if rwhy != "" else _t("ui.beasts.irreversibly_releases_this_non_natal_spirit")})
 		rel_btn.pressed.connect(func():
-			_armed_confirm = {
-				"key": "release:" + bid,
-				"action": "release_beast",
-				"args": [bid, false],
-				"text": _t("ui.beasts.release_to_the_wilds_irreversible_0_heart_de", {"p0": disp}),
-				"commit_label": _t("ui.beasts.release_beast"),
-				"spends_season": false,
-			}
+			_armed_confirm = {"key": "release:" + bid, "action": "release_beast", "args": [bid, false], "text": _t("ui.beasts.release_to_the_wilds_irreversible_0_heart_de", {"p0": disp}), "commit_label": _t("ui.beasts.release_beast"), "spends_season": false}
 			_rebuild_in_place())
-		act_flow.add_child(rel_btn)
-
 	if not _armed_confirm.is_empty() and (str(_armed_confirm.get("key", "")).ends_with(":" + bid)):
 		_build_inline_confirm(act_sec)
-
 
 # --- Tab 2: Spirit Insects -------------------------------------------------------------------------------------------
 
@@ -1337,23 +907,11 @@ func _build_tab_insects(v: Dictionary, roster_parent: VBoxContainer, detail_pare
 		var emp: VBoxContainer = section_in(detail_parent, "insects_empty", _t("ui.beasts.spirit_insects_linh_trung"))
 		var msg: Label = line(_t("ui.beasts.you_tend_no_spirit_insect_colonies_yet_hatch"), emp)
 		msg.name = "EmptyColoniesNotice"
-		var brow := HFlowContainer.new()
-		brow.add_theme_constant_override(&"h_separation", 8)
-		emp.add_child(brow)
-		var inv_b := Button.new()
-		inv_b.name = "EmptyOpenInventory"
-		inv_b.text = _t("ui.beasts.open_inventory")
-		inv_b.theme_type_variation = &"CommitButton"
-		inv_b.pressed.connect(func(): open_requested.emit("inventory", "", ""))
-		brow.add_child(inv_b)
-		var cod_b := Button.new()
-		cod_b.name = "EmptyOpenCodex"
-		cod_b.text = _t("ui.beasts.codex_beasts")
-		cod_b.pressed.connect(func(): open_requested.emit("codex", "beasts", ""))
-		brow.add_child(cod_b)
+		var brow := _UI.hflow(emp, 8)
+		var inv_b := _UI.btn(brow, _t("ui.beasts.open_inventory"), func(): open_requested.emit("inventory", "", ""), "EmptyOpenInventory", &"CommitButton")
+		_UI.btn(brow, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "EmptyOpenCodex")
 		_first_focus_ctl = inv_b
 		return
-
 	var picked: Dictionary = {}
 	for raw_c in colonies:
 		if raw_c is Dictionary and str((raw_c as Dictionary).get("id", "")) == _selected_colony_id:
@@ -1373,7 +931,6 @@ func _build_tab_insects(v: Dictionary, roster_parent: VBoxContainer, detail_pare
 	# B6 Selected Colony Detail
 	_build_colony_detail(v, picked, detail_parent, look_only, focus_low)
 
-
 func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_only: bool) -> void:
 	var cid: String = str(c.get("id", ""))
 	var is_sel: bool = cid == _selected_colony_id
@@ -1386,56 +943,22 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 	var sov: bool = bool(c.get("sovereign", false))
 	var pres: bool = bool(c.get("pack_resonance", false))
 	var hlock: bool = bool(c.get("heirloom_locked", false))
-
-	var card := PanelContainer.new()
-	card.name = "ColonyRow_" + cid
-	card.add_theme_stylebox_override(
-		&"panel",
-		Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3)
-	)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(card)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override(&"separation", 4)
-	card.add_child(vbox)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override(&"separation", 6)
-	vbox.add_child(top)
-
+	var card := _UI.panel(parent, null, "ColonyRow_" + cid)
+	_UI.ctl(card, {"sb": Illustrated.box(Color("#EFE2BE") if is_sel else Illustrated.PAPER_TILE, Illustrated.CINNABAR if is_sel else Illustrated.BRASS_DIM, 2 if is_sel else 1, 6.0, 3), "sfh": Control.SIZE_EXPAND_FILL})
+	var vbox := _UI.vbox(card, 4)
+	var top := _UI.hbox(vbox, 6)
 	var thumb: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(40, 40), _t("ui.beasts.no_illustration_yet"))
 	thumb.name = "ColonyThumb_" + cid
 	top.add_child(thumb)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override(&"separation", 2)
-	top.add_child(info)
-
-	var sel_btn := Button.new()
-	sel_btn.name = "SelectColony_" + cid
-	sel_btn.theme_type_variation = &"TextButton"
-	sel_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	sel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sel_btn.clip_text = true
-	sel_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sel_btn.text = "%s #%d %s · T%d" % ["●" if is_sel else "○", idx + 1, cname, tier]
-	TooltipLayer.set_tip(sel_btn, {"title": cname, "fact": _t("ui.beasts.priority_tier", {"p0": idx + 1, "p1": tier})})
-	sel_btn.accessibility_name = "Priority %d, %s, Tier %d, %d insects, %s mode, deploying %d, load %d" % [
-		idx + 1, cname, tier, cnt, mode, dep, ld,
-	]
+	var info := _UI.vbox(top, 2, "", true)
+	var sel_btn := _UI.btn(info, "%s #%d %s · T%d" % ["●" if is_sel else "○", idx + 1, cname, tier], Callable(), "SelectColony_" + cid, &"TextButton", Vector2.ZERO, {"title": cname, "fact": _t("ui.beasts.priority_tier", {"p0": idx + 1, "p1": tier})})
+	_UI.ctl(sel_btn, {"align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL, "clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "a11y": "Priority %d, %s, Tier %d, %d insects, %s mode, deploying %d, load %d" % [idx + 1, cname, tier, cnt, mode, dep, ld]})
 	sel_btn.pressed.connect(func():
 		_selected_colony_id = cid
 		_armed_confirm = {}
 		_cull_chooser_for = ""
 		_rebuild_in_place())
-	info.add_child(sel_btn)
-
-	var pills := HFlowContainer.new()
-	pills.add_theme_constant_override(&"h_separation", 4)
-	pills.add_theme_constant_override(&"v_separation", 3)
-	info.add_child(pills)
+	var pills := _UI.hflow(info, 4, 3)
 	if sov:
 		pills.add_child(make_state_pill(_t("ui.beasts.sovereign"), "lapis", "✦"))
 	if pres:
@@ -1443,39 +966,14 @@ func _add_colony_row(c: Dictionary, idx: int, total: int, parent: Control, look_
 	if hlock:
 		pills.add_child(make_state_pill(_t("ui.beasts.heirloom"), "wood", "◈"))
 	pills.add_child(make_state_pill(mode.capitalize(), "gilt" if mode == "breed" else ("jade" if mode == "maintain" else "wood"), ""))
-
-	var bot := HBoxContainer.new()
-	bot.add_theme_constant_override(&"separation", 6)
-	vbox.add_child(bot)
-
-	var stats_l := Label.new()
-	stats_l.text = _t("ui.beasts.count_deploy_load", {"p0": cnt, "p1": dep, "p2": ld})
-	stats_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_l.add_theme_font_size_override(&"font_size", 13)
-	stats_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bot.add_child(stats_l)
+	var bot := _UI.hbox(vbox, 6)
+	_UI.wlbl(bot, _t("ui.beasts.count_deploy_load", {"p0": cnt, "p1": dep, "p2": ld}), 13, null, &"", "", true)
 
 	# Drag-free [↑] / [↓] priority reorder buttons
-	var up_b := Button.new()
-	up_b.name = "ColonyUp_" + cid
-	up_b.text = "↑"
-	up_b.custom_minimum_size = Vector2(32, 32)
-	up_b.disabled = idx <= 0 or look_only or _busy
+	var up_b := _UI.btn(bot, "↑", func(): action_requested.emit("reorder_colony", [cid, -1]), "ColonyUp_" + cid, &"", Vector2(32, 32), _t("ui.beasts.raise_priority_trimmed_later_on_swarm_overlo"), idx <= 0 or look_only or _busy)
 	up_b.accessibility_name = _t("ui.beasts.move_higher_in_priority", {"p0": cname})
-	TooltipLayer.set_tip(up_b, _t("ui.beasts.raise_priority_trimmed_later_on_swarm_overlo"))
-	up_b.pressed.connect(func(): action_requested.emit("reorder_colony", [cid, -1]))
-	bot.add_child(up_b)
-
-	var dn_b := Button.new()
-	dn_b.name = "ColonyDown_" + cid
-	dn_b.text = "↓"
-	dn_b.custom_minimum_size = Vector2(32, 32)
-	dn_b.disabled = idx >= total - 1 or look_only or _busy
+	var dn_b := _UI.btn(bot, "↓", func(): action_requested.emit("reorder_colony", [cid, 1]), "ColonyDown_" + cid, &"", Vector2(32, 32), _t("ui.beasts.lower_priority_trimmed_earlier_on_swarm_over"), idx >= total - 1 or look_only or _busy)
 	dn_b.accessibility_name = _t("ui.beasts.move_lower_in_priority", {"p0": cname})
-	TooltipLayer.set_tip(dn_b, _t("ui.beasts.lower_priority_trimmed_earlier_on_swarm_over"))
-	dn_b.pressed.connect(func(): action_requested.emit("reorder_colony", [cid, 1]))
-	bot.add_child(dn_b)
-
 
 func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, look_only: bool, focus_low: bool) -> void:
 	var cid: String = str(c.get("id", ""))
@@ -1507,76 +1005,37 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 
 	# Section 1: Colony Header
 	var id_sec: VBoxContainer = section_in(parent, "colony_identity", _t("ui.beasts.selected_colony"))
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override(&"separation", 10)
-	id_sec.add_child(top)
+	var top := _UI.hbox(id_sec, 10)
 	var icon_ctl: Control = _make_companion_art(resolve_insect_icon_path(c), Vector2(48, 48), _t("ui.beasts.no_illustration_yet"))
 	icon_ctl.name = "ColonyDetailIcon"
 	top.add_child(icon_ctl)
-
-	var hcol := VBoxContainer.new()
-	hcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hcol.add_theme_constant_override(&"separation", 3)
-	top.add_child(hcol)
-
-	var clbl := Label.new()
-	clbl.name = "ColonyDetailName"
-	clbl.text = "%s · Tier %d (%s)" % [cname, tier, str(c.get("tier_realm_name", ""))]
-	clbl.theme_type_variation = &"HeadingLabel"
-	clbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	clbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hcol.add_child(clbl)
-
-	var title_flow := HFlowContainer.new()
-	title_flow.add_theme_constant_override(&"h_separation", 6)
-	title_flow.add_theme_constant_override(&"v_separation", 4)
-	hcol.add_child(title_flow)
+	var hcol := _UI.vbox(top, 3, "", true)
+	_UI.wlbl(hcol, "%s · Tier %d (%s)" % [cname, tier, str(c.get("tier_realm_name", ""))], 0, null, &"HeadingLabel", "ColonyDetailName", true)
+	var title_flow := _UI.hflow(hcol, 6, 4)
 	if sov:
 		title_flow.add_child(make_state_pill(_t("ui.beasts.sovereign"), "lapis", "✦"))
 	if pres:
 		title_flow.add_child(make_state_pill(_t("ui.beasts.pack_resonance"), "jade", "◈"))
 	if hlock:
 		title_flow.add_child(make_state_pill(_t("ui.beasts.heirloom_locked"), "wood", "◈"))
-
-	var sub_flow := HFlowContainer.new()
-	sub_flow.add_theme_constant_override(&"h_separation", 8)
-	sub_flow.add_theme_constant_override(&"v_separation", 4)
-	hcol.add_child(sub_flow)
+	var sub_flow := _UI.hflow(hcol, 8, 4)
 	var cel: String = str(c.get("element", ""))
 	if cel != "":
 		sub_flow.add_child(RosewoodTheme.make_element_chip(cel, true, "", colourblind, _loc()))
 	var evo_min: int = int(c.get("evolve_min_count", 0))
-	var cnt_l := Label.new()
-	cnt_l.text = _t("ui.beasts.count", {"p0": cnt, "p1": (_t("ui.beasts.max_tier_t4") if tier >= 4 else _t("ui.beasts.next_evolve", {"p0": cnt, "p1": evo_min}))})
+	var cnt_l := _UI.lbl(sub_flow, _t("ui.beasts.count", {"p0": cnt, "p1": (_t("ui.beasts.max_tier_t4") if tier >= 4 else _t("ui.beasts.next_evolve", {"p0": cnt, "p1": evo_min}))}))
 	cnt_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sub_flow.add_child(cnt_l)
 
 	# Section 2: Sub-row A — Care & Upkeep (HFlowContainer wrap, 0 horizontal scroll)
 	var care_sec: VBoxContainer = section_in(parent, "colony_care", _t("ui.beasts.care_upkeep"))
 	if hlock:
-		var hlbl := Label.new()
-		hlbl.name = "HeirloomLockedNotice"
-		hlbl.text = _t("ui.beasts.locked_heirloom_dormant_requires_or_higher_e", {"p0": (hreq if hreq != "" else _t("ui.beasts.higher_realm"))})
-		hlbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		care_sec.add_child(hlbl)
-
-	var mode_flow := HFlowContainer.new()
-	mode_flow.name = "CareModeRow"
-	mode_flow.add_theme_constant_override(&"h_separation", 6)
-	mode_flow.add_theme_constant_override(&"v_separation", 4)
-	care_sec.add_child(mode_flow)
-	var mlbl := Label.new()
-	mlbl.text = _t("ui.beasts.care_mode")
+		_UI.wlbl(care_sec, _t("ui.beasts.locked_heirloom_dormant_requires_or_higher_e", {"p0": (hreq if hreq != "" else _t("ui.beasts.higher_realm"))}), 0, Illustrated.CINNABAR, &"", "HeirloomLockedNotice")
+	var mode_flow := _UI.hflow(care_sec, 6, 4, "CareModeRow")
+	var mlbl := _UI.lbl(mode_flow, _t("ui.beasts.care_mode"))
 	mlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mode_flow.add_child(mlbl)
-
 	for m_key in ["breed", "maintain", "dormant"]:
-		var mb := Button.new()
-		mb.name = "ModeBtn_" + m_key
-		mb.text = _t_dyn(m_key.capitalize()) + (" [Locked]" if (m_key == "dormant" and prepaid > 0) else "")
-		mb.toggle_mode = true
-		mb.button_pressed = (mode == m_key)
+		var mb := _UI.btn(null, _t_dyn(m_key.capitalize()) + (" [Locked]" if (m_key == "dormant" and prepaid > 0) else ""), Callable(), "ModeBtn_" + m_key)
+		_UI.ctl(mb, {"toggle": true, "pressed": (mode == m_key)})
 		var mwhy: String = _lock_reason(look_only)
 		if mwhy == "" and hlock and m_key != "dormant":
 			mwhy = _t("ui.beasts.heirloom_dormant_requires_or_higher", {"p0": hreq})
@@ -1617,24 +1076,12 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		var dorm_s: int = int(c.get("dormant_seasons", 0))
 		var dorm_g: int = int(c.get("dormant_grace_seasons", 8))
 		var prot: bool = bool(c.get("dormant_protected_by_pen", false))
-		var dlbl := Label.new()
-		dlbl.name = "DormantStatusLabel"
-		dlbl.text = _t("ui.beasts.dormant_seasons", {"p0": dorm_s, "p1": dorm_g, "p2": _t("ui.beasts.protected_by_beast_pen") if prot else _t("ui.beasts.decay_5_season_after_grace")})
-		dlbl.add_theme_font_size_override(&"font_size", 14)
-		dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		care_sec.add_child(dlbl)
+		_UI.wlbl(care_sec, _t("ui.beasts.dormant_seasons", {"p0": dorm_s, "p1": dorm_g, "p2": _t("ui.beasts.protected_by_beast_pen") if prot else _t("ui.beasts.decay_5_season_after_grace")}), 14, null, &"", "DormantStatusLabel")
 
 	# Breed target + diet_credit + Stone Substitute (3.5x)
-	var tune_flow := HFlowContainer.new()
-	tune_flow.name = "CareTuneFlow"
-	tune_flow.add_theme_constant_override(&"h_separation", 10)
-	tune_flow.add_theme_constant_override(&"v_separation", 6)
-	care_sec.add_child(tune_flow)
-
-	var bt_lbl := Label.new()
-	bt_lbl.text = _t("ui.beasts.breed_target_0_off")
+	var tune_flow := _UI.hflow(care_sec, 10, 6, "CareTuneFlow")
+	var bt_lbl := _UI.lbl(tune_flow, _t("ui.beasts.breed_target_0_off"))
 	bt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tune_flow.add_child(bt_lbl)
 	var bt_spin := SpinBox.new()
 	bt_spin.name = "BreedTargetSpin_" + cid
 	bt_spin.min_value = 0
@@ -1645,16 +1092,10 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	bt_spin.custom_minimum_size = Vector2(96, 32)
 	if bt_spin.get_line_edit() != null:
 		bt_spin.get_line_edit().context_menu_enabled = false
-	bt_spin.value_changed.connect(func(val: float):
-		action_requested.emit("set_colony_breed_target", [cid, int(roundf(val))]))
+	bt_spin.value_changed.connect(func(val: float): action_requested.emit("set_colony_breed_target", [cid, int(roundf(val))]))
 	tune_flow.add_child(bt_spin)
-
-	var dc_lbl := Label.new()
-	dc_lbl.name = "DietCreditLabel"
-	dc_lbl.text = _t("ui.beasts.diet_credit", {"p0": ("%.0f" % (d_cred)), "p1": ("%.0f" % (d_cap))})
+	var dc_lbl := _UI.lbl(tune_flow, _t("ui.beasts.diet_credit", {"p0": ("%.0f" % (d_cred)), "p1": ("%.0f" % (d_cap))}), 0, null, false, &"", "DietCreditLabel")
 	dc_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tune_flow.add_child(dc_lbl)
-
 	var sub_cb := CheckBox.new()
 	sub_cb.name = "StoneSubCheck_" + cid
 	sub_cb.text = _t("ui.beasts.stone_substitute_3_5")
@@ -1665,22 +1106,11 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	tune_flow.add_child(sub_cb)
 
 	# Coverage / Waived pill + Breakdown #5
-	var cov_flow := HFlowContainer.new()
-	cov_flow.name = "DietCoverageRow"
-	cov_flow.focus_mode = Control.FOCUS_ALL
-	cov_flow.mouse_filter = Control.MOUSE_FILTER_STOP
-	cov_flow.add_theme_constant_override(&"h_separation", 8)
-	cov_flow.add_theme_constant_override(&"v_separation", 4)
-	care_sec.add_child(cov_flow)
-
+	var cov_flow := _UI.hflow(care_sec, 8, 4, "DietCoverageRow")
+	_UI.ctl(cov_flow, {"fm": Control.FOCUS_ALL, "mf": Control.MOUSE_FILTER_STOP})
 	var cfeed_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("feed", {})), _loc())
 	cfeed_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("diet", {})), _loc()))
-	var cfeed_tip := {
-		"id": "bd_col_feed:" + cid,
-		"title": _t("ui.beasts.colony_seasonal_upkeep_diet_f5"),
-		"fact": _t("ui.beasts.lt_diet", {"p0": f_bill, "p1": v_diet}),
-		"lines": cfeed_lines,
-	}
+	var cfeed_tip := {"id": "bd_col_feed:" + cid, "title": _t("ui.beasts.colony_seasonal_upkeep_diet_f5"), "fact": _t("ui.beasts.lt_diet", {"p0": f_bill, "p1": v_diet}), "lines": cfeed_lines}
 	if waived:
 		var wp: PanelContainer = make_state_pill(_t("ui.beasts.upkeep_waived_this_season_newly_hatched_evol"), "jade", "✓")
 		wp.name = "ColonyWaivedPill"
@@ -1699,26 +1129,15 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	else:
 		cov_flow.add_child(make_state_pill(_t("ui.beasts.covered_lt_diet", {"p0": f_bill, "p1": v_diet}), "jade", "✓"))
 	TooltipLayer.set_tip(cov_flow, cfeed_tip)
-
 	if rare_skip > 0:
-		var rskip := Label.new()
-		rskip.name = "RareHerbSkipWarning"
-		rskip.text = _t("ui.beasts.skipped_rare_aged_item_s_auto_feed_guard_act", {"p0": rare_skip})
-		rskip.add_theme_color_override(&"font_color", LIFESPAN_AMBER)
-		rskip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		care_sec.add_child(rskip)
-
+		_UI.wlbl(care_sec, _t("ui.beasts.skipped_rare_aged_item_s_auto_feed_guard_act", {"p0": rare_skip}), 0, LIFESPAN_AMBER, &"", "RareHerbSkipWarning")
 	if not _armed_confirm.is_empty() and str(_armed_confirm.get("key", "")) == "wake:" + cid:
 		_build_inline_confirm(care_sec)
 
 	# Section 3: Sub-row B — Budget-Coupled Swarm Deployment
 	var dep_sec: VBoxContainer = section_in(parent, "colony_deploy", _t("ui.beasts.swarm_deployment"))
 	var dep_disabled: bool = look_only or _busy or hlock or mode == "dormant"
-
-	var line1 := HBoxContainer.new()
-	line1.add_theme_constant_override(&"separation", 8)
-	dep_sec.add_child(line1)
-
+	var line1 := _UI.hbox(dep_sec, 8)
 	var slider := HSlider.new()
 	slider.name = "DeploySlider_" + cid
 	slider.min_value = 0
@@ -1726,11 +1145,8 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	slider.step = 1
 	slider.value = dep
 	slider.editable = not dep_disabled
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.accessibility_name = _t("ui.beasts.deploy_count_for_of", {"p0": cname, "p1": dep, "p2": cnt})
+	_UI.ctl(slider, {"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "a11y": _t("ui.beasts.deploy_count_for_of", {"p0": cname, "p1": dep, "p2": cnt})})
 	line1.add_child(slider)
-
 	var dep_spin := SpinBox.new()
 	dep_spin.name = "DeploySpin_" + cid
 	dep_spin.min_value = 0
@@ -1742,7 +1158,6 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	if dep_spin.get_line_edit() != null:
 		dep_spin.get_line_edit().context_menu_enabled = false
 	line1.add_child(dep_spin)
-
 	var syncing_dep := [false]
 	slider.value_changed.connect(func(val: float):
 		if syncing_dep[0]:
@@ -1762,12 +1177,7 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		action_requested.emit("set_colony_deploy", [cid, nv]))
 
 	# Line 2: 5 Preset Chips (0 / Min / 50% / Max Fit / All)
-	var presets := HFlowContainer.new()
-	presets.name = "DeployPresets_" + cid
-	presets.add_theme_constant_override(&"h_separation", 6)
-	presets.add_theme_constant_override(&"v_separation", 4)
-	dep_sec.add_child(presets)
-
+	var presets := _UI.hflow(dep_sec, 6, 4, "DeployPresets_" + cid)
 	var max_fit_n: int = _compute_max_fit_deploy(v, c)
 	var preset_specs := [
 		["Zero", _t("ui.beasts.n_0"), 0],
@@ -1777,13 +1187,9 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 		["All", _t("ui.beasts.all", {"p0": cnt}), cnt],
 	]
 	for ps in preset_specs:
-		var pb := Button.new()
-		pb.name = "Preset_%s_%s" % [str(ps[0]), cid]
-		pb.text = str(ps[1])
-		pb.disabled = dep_disabled
+		var pb := _UI.btn(presets, str(ps[1]), Callable(), "Preset_%s_%s" % [str(ps[0]), cid], &"", Vector2.ZERO, null, dep_disabled)
 		var pv: int = int(ps[2])
 		pb.pressed.connect(func(): action_requested.emit("set_colony_deploy", [cid, pv]))
-		presets.add_child(pb)
 
 	# Swarm share & split readout + payload suppression warning + Breakdown #4
 	var share_pct: float = float(c.get("swarm_share_pct", 0.0))
@@ -1794,56 +1200,26 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	var p_scale: float = float(c.get("payload_scale", 0.0))
 	var comb_lines: Array = _RefiningWindow.format_breakdown_steps(Dictionary(bds.get("combat", {})), _loc())
 	comb_lines.append_array(_RefiningWindow.format_breakdown_steps(Dictionary(bds.get("load", {})), _loc()))
-	var col_comb_tip := {
-		"id": "bd_col_combat:" + cid,
-		"title": _t("ui.beasts.swarm_combat_load_breakdown_f5"),
-		"fact": _t("ui.beasts.swarm_share_split_load", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": int(c.get("load", 0))}),
-		"lines": comb_lines,
-	}
-	row(
-		_t("ui.beasts.swarm_share_combat"),
-		_t("ui.beasts.swarm_share_split_c_ms_payload", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": ("%.2f" % (c_val)), "p3": cd_ms, "p4": ("%.2f" % (p_scale))}),
-		col_comb_tip,
-		dep_sec
-	)
+	var col_comb_tip := {"id": "bd_col_combat:" + cid, "title": _t("ui.beasts.swarm_combat_load_breakdown_f5"), "fact": _t("ui.beasts.swarm_share_split_load", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": int(c.get("load", 0))}), "lines": comb_lines}
+	row(_t("ui.beasts.swarm_share_combat"), _t("ui.beasts.swarm_share_split_c_ms_payload", {"p0": ("%.0f" % (share_pct)), "p1": ("%.2f" % (split_m)), "p2": ("%.2f" % (c_val)), "p3": cd_ms, "p4": ("%.2f" % (p_scale))}), col_comb_tip, dep_sec)
 	if dep > 0 and dep < n_dep_min:
-		var psup := Label.new()
-		psup.name = "PayloadSuppressedWarning"
-		psup.text = _t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min})
-		psup.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		psup.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dep_sec.add_child(psup)
+		_UI.wlbl(dep_sec, _t("ui.beasts.deploy_is_below_n_deploy_min_status_effect_p", {"p0": dep, "p1": n_dep_min}), 0, Illustrated.CINNABAR, &"", "PayloadSuppressedWarning")
 
 	# Section 4: Sub-row C — Colony Actions
 	var act_sec: VBoxContainer = section_in(parent, "colony_actions", _t("ui.beasts.colony_actions"))
-	var act_flow := HFlowContainer.new()
-	act_flow.name = "ColonyActionsFlow"
-	act_flow.add_theme_constant_override(&"h_separation", 8)
-	act_flow.add_theme_constant_override(&"v_separation", 6)
-	act_sec.add_child(act_flow)
+	var act_flow := _UI.hflow(act_sec, 8, 6, "ColonyActionsFlow")
 
 	# [Devouring Evolution…]
 	var ev_why: String = _evolve_disabled_reason(c, look_only, focus_low)
-	var ev_btn := Button.new()
-	ev_btn.name = "EvolveSwarmBtn"
-	ev_btn.text = _t("ui.beasts.devouring_evolution")
-	ev_btn.disabled = ev_why != ""
+	var ev_btn := _UI.btn(null, _t("ui.beasts.devouring_evolution"), Callable(), "EvolveSwarmBtn", &"", Vector2.ZERO, null, ev_why != "")
 	if ev_why != "":
 		TooltipLayer.set_tip(ev_btn, {"id": "evo_dis:" + cid, "title": ev_btn.text, "summary": ev_why})
 		ev_btn.accessibility_name = "%s, locked: %s" % [ev_btn.text, ev_why]
 	else:
 		var ev_bd: Dictionary = Dictionary(bds.get("evolve_odds", {}))
-		var ev_lines: Array = [
-			_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v", {"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))), "p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))}),
-			_t("ui.beasts.survivors_0_20_on_success_0_60_on_failure"),
-		]
+		var ev_lines: Array = [_t("ui.beasts.spends_1_season_fuel_linh_thach_craft_fuel_v", {"p0": HudReadouts.stones_text(float(c.get("evolve_fuel", 0))), "p1": HudReadouts.stones_text(float(c.get("v_evolve", 0)))}), _t("ui.beasts.survivors_0_20_on_success_0_60_on_failure")]
 		ev_lines.append_array(_RefiningWindow.format_breakdown_steps(ev_bd, _loc()))
-		TooltipLayer.set_tip(ev_btn, {
-			"id": "evo_pre:" + cid,
-			"title": _t("ui.beasts.devouring_evolution_thon_phe_tien_hoa"),
-			"fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(ev_bd.get("total", 0.0)) * 100.0)))}),
-			"lines": ev_lines,
-		})
+		TooltipLayer.set_tip(ev_btn, {"id": "evo_pre:" + cid, "title": _t("ui.beasts.devouring_evolution_thon_phe_tien_hoa"), "fact": _t("ui.beasts.spends_1_season_odds", {"p0": ("%.1f" % ((float(ev_bd.get("total", 0.0)) * 100.0)))}), "lines": ev_lines})
 	ev_btn.pressed.connect(func(): material_picker_requested.emit("colony", cid))
 	act_flow.add_child(ev_btn)
 
@@ -1851,53 +1227,31 @@ func _build_colony_detail(v: Dictionary, c: Dictionary, parent: VBoxContainer, l
 	var cull_why: String = _lock_reason(look_only)
 	if cull_why == "" and cnt <= 1:
 		cull_why = _t("ui.beasts.cannot_cull_a_colony_below_1_insect_use_disb")
-	var cull_btn := Button.new()
-	cull_btn.name = "CullColonyBtn"
-	cull_btn.text = _t("ui.beasts.cull")
-	cull_btn.disabled = cull_why != ""
-	TooltipLayer.set_tip(cull_btn, {"id": "cull_tip:" + cid, "title": _t("ui.beasts.cull_surplus_insects"), "summary": cull_why if cull_why != "" else _t("ui.beasts.reduce_colony_count_to_lower_upkeep_0_stones")})
+	var cull_btn := _UI.btn(act_flow, _t("ui.beasts.cull"), Callable(), "CullColonyBtn", &"", Vector2.ZERO, {"id": "cull_tip:" + cid, "title": _t("ui.beasts.cull_surplus_insects"), "summary": cull_why if cull_why != "" else _t("ui.beasts.reduce_colony_count_to_lower_upkeep_0_stones")}, cull_why != "")
 	cull_btn.pressed.connect(func():
 		_cull_chooser_for = cid
 		_cull_keep_count = maxi(1, int(floor(float(cnt) * 0.5)))
 		_armed_confirm = {}
 		_rebuild_in_place())
-	act_flow.add_child(cull_btn)
 
 	# [Disband…] — Confirm in place (0 refund)
-	var dis_btn := Button.new()
-	dis_btn.name = "DisbandColonyBtn"
-	dis_btn.text = _t("ui.beasts.disband")
+	var dis_btn := _UI.btn(act_flow, _t("ui.beasts.disband"), Callable(), "DisbandColonyBtn")
 	var dwhy: String = _lock_reason(look_only)
 	dis_btn.disabled = dwhy != ""
 	TooltipLayer.set_tip(dis_btn, {"id": "disband_tip:" + cid, "title": _t("ui.beasts.disband_colony"), "summary": dwhy if dwhy != "" else _t("ui.beasts.irreversibly_disbands_the_colony_0_stones_0")})
 	dis_btn.pressed.connect(func():
 		_cull_chooser_for = ""
-		_armed_confirm = {
-			"key": "disband:" + cid,
-			"action": "disband_colony",
-			"args": [cid],
-			"text": _t("ui.beasts.disband_insects_irreversible_0_stones_0_mate", {"p0": cname, "p1": cnt}),
-			"commit_label": _t("ui.beasts.disband_colony"),
-			"spends_season": false,
-		}
+		_armed_confirm = {"key": "disband:" + cid, "action": "disband_colony", "args": [cid], "text": _t("ui.beasts.disband_insects_irreversible_0_stones_0_mate", {"p0": cname, "p1": cnt}), "commit_label": _t("ui.beasts.disband_colony"), "spends_season": false}
 		_rebuild_in_place())
-	act_flow.add_child(dis_btn)
 
 	# [Pin to Outliner]
-	var pin_b := Button.new()
-	pin_b.name = "ColonyPinBtn_" + cid
-	pin_b.text = _t("ui.beasts.pinned") if is_pinned else _t("ui.beasts.pin_to_outliner")
-	TooltipLayer.set_tip(pin_b, _t("ui.beasts.pin_or_unpin_this_colony_in_the_hud_outliner"))
-	pin_b.pressed.connect(func(): pin_requested.emit(pin_key, not is_pinned))
-	act_flow.add_child(pin_b)
+	_UI.btn(act_flow, _t("ui.beasts.pinned") if is_pinned else _t("ui.beasts.pin_to_outliner"), func(): pin_requested.emit(pin_key, not is_pinned), "ColonyPinBtn_" + cid, &"", Vector2.ZERO, _t("ui.beasts.pin_or_unpin_this_colony_in_the_hud_outliner"))
 
 	# Cull Inline Chooser
 	if _cull_chooser_for == cid and cnt > 1:
 		_build_cull_chooser(c, act_sec)
-
 	if not _armed_confirm.is_empty() and (str(_armed_confirm.get("key", "")) in ["cull:" + cid, "disband:" + cid]):
 		_build_inline_confirm(act_sec)
-
 
 func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 	var cid: String = str(c.get("id", ""))
@@ -1905,26 +1259,11 @@ func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 	var cnt: int = maxi(2, int(c.get("count", 2)))
 	var n_min: int = clampi(int(c.get("n_deploy_min", 1)), 1, cnt - 1)
 	_cull_keep_count = clampi(_cull_keep_count, 1, cnt - 1)
-
-	var box := PanelContainer.new()
-	box.name = "CullInlineChooser"
+	var box := _UI.panel(parent, null, "CullInlineChooser")
 	box.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS, 1, 8.0, 2))
-	parent.add_child(box)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 6)
-	box.add_child(col)
-
-	var l := Label.new()
-	l.text = _t("ui.beasts.keep_how_many_insects_in_1_0_refund", {"p0": cname, "p1": cnt - 1})
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(l)
-
-	var row1 := HFlowContainer.new()
-	row1.add_theme_constant_override(&"h_separation", 6)
-	row1.add_theme_constant_override(&"v_separation", 4)
-	col.add_child(row1)
-
+	var col := _UI.vbox(box, 6)
+	_UI.wlbl(col, _t("ui.beasts.keep_how_many_insects_in_1_0_refund", {"p0": cname, "p1": cnt - 1}))
+	var row1 := _UI.hflow(col, 6, 4)
 	var sp := SpinBox.new()
 	sp.name = "CullKeepSpin"
 	sp.min_value = 1
@@ -1936,92 +1275,41 @@ func _build_cull_chooser(c: Dictionary, parent: Control) -> void:
 		sp.get_line_edit().context_menu_enabled = false
 	sp.value_changed.connect(func(v: float): _cull_keep_count = int(roundf(v)))
 	row1.add_child(sp)
-
 	for pr in [[_t("ui.beasts.n_25"), maxi(1, int(floor(float(cnt) * 0.25)))], [_t("ui.beasts.n_50"), maxi(1, int(floor(float(cnt) * 0.50)))], [_t("ui.beasts.keep_min"), n_min]]:
-		var pb := Button.new()
-		pb.text = str(pr[0])
+		var pb := _UI.btn(row1, str(pr[0]))
 		var target_k: int = clampi(int(pr[1]), 1, cnt - 1)
 		pb.pressed.connect(func():
 			_cull_keep_count = target_k
 			sp.value = float(target_k))
-		row1.add_child(pb)
-
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override(&"separation", 8)
-	col.add_child(row2)
-	var nxt := Button.new()
-	nxt.name = "CullNextBtn"
-	nxt.text = _t("ui.beasts.next")
-	nxt.theme_type_variation = &"CommitButton"
+	var row2 := _UI.hbox(col, 8)
+	var nxt := _UI.btn(row2, _t("ui.beasts.next"), Callable(), "CullNextBtn", &"CommitButton")
 	nxt.pressed.connect(func():
 		var keep: int = clampi(_cull_keep_count, 1, cnt - 1)
 		_cull_chooser_for = ""
-		_armed_confirm = {
-			"key": "cull:" + cid,
-			"action": "cull_colony",
-			"args": [cid, keep],
-			"text": _t("ui.beasts.cull_from_to_0_stones_0_materials_refunded", {"p0": cname, "p1": cnt, "p2": keep}),
-			"commit_label": _t("ui.beasts.cull_colony"),
-			"spends_season": false,
-		}
+		_armed_confirm = {"key": "cull:" + cid, "action": "cull_colony", "args": [cid, keep], "text": _t("ui.beasts.cull_from_to_0_stones_0_materials_refunded", {"p0": cname, "p1": cnt, "p2": keep}), "commit_label": _t("ui.beasts.cull_colony"), "spends_season": false}
 		_rebuild_in_place())
-	row2.add_child(nxt)
-	var can := Button.new()
-	can.name = "CullCancelBtn"
-	can.text = _t("ui.dao_do.cancel")
-	can.pressed.connect(cancel_inline)
-	row2.add_child(can)
+	var can := _UI.btn(row2, _t("ui.dao_do.cancel"), cancel_inline, "CullCancelBtn")
 	focus_later(can)
-
 
 # --- Inline Confirm & Local Fallback Z7 Natal Decision Modal ---------------------------------------------------------
 
 func _build_inline_confirm(parent: Control) -> void:
-	var box := PanelContainer.new()
-	box.name = "InlineConfirmBox"
+	var box := _UI.panel(parent, null, "InlineConfirmBox")
 	box.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER_TILE, PILL_CINNABAR, 2, 8.0, 3))
-	parent.add_child(box)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 6)
-	box.add_child(col)
-
+	var col := _UI.vbox(box, 6)
 	if bool(_armed_confirm.get("spends_season", false)):
-		var sp_l := Label.new()
-		sp_l.name = "SpendsSeasonLine"
-		sp_l.text = _t("ui.beasts.spends_1_season")
-		sp_l.theme_type_variation = &"RowLabel"
-		sp_l.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
-		col.add_child(sp_l)
-
-	var ask := Label.new()
-	ask.name = "ConfirmPrompt"
-	ask.text = str(_armed_confirm.get("text", ""))
-	ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(ask)
-
-	var brow := HBoxContainer.new()
-	brow.add_theme_constant_override(&"separation", 8)
-	col.add_child(brow)
-
-	var cancel := Button.new()
-	cancel.name = "InlineConfirmCancel"
+		_UI.lbl(col, _t("ui.beasts.spends_1_season"), 0, Illustrated.CINNABAR, false, &"RowLabel", "SpendsSeasonLine")
+	_UI.wlbl(col, str(_armed_confirm.get("text", "")), 0, null, &"", "ConfirmPrompt")
+	var brow := _UI.hbox(col, 8)
+	var cancel := _UI.btn(brow, "", cancel_inline, "InlineConfirmCancel")
 	cancel.text = _t("ui.dao_do.cancel")
-	cancel.pressed.connect(cancel_inline)
-	brow.add_child(cancel)
-
-	var ok := Button.new()
-	ok.name = "InlineConfirmCommit"
-	ok.text = str(_armed_confirm.get("commit_label", _t("ui.dao_do.confirm")))
-	ok.theme_type_variation = &"CommitButton"
+	var ok := _UI.btn(brow, str(_armed_confirm.get("commit_label", _t("ui.dao_do.confirm"))), Callable(), "InlineConfirmCommit", &"CommitButton")
 	var act_name: String = str(_armed_confirm.get("action", ""))
 	var act_args: Array = Array(_armed_confirm.get("args", [])).duplicate()
 	ok.pressed.connect(func():
 		_armed_confirm = {}
 		action_requested.emit(act_name, act_args))
-	brow.add_child(ok)
 	focus_later(cancel)
-
 
 func _open_natal_decision(spec: Dictionary, opener: Control) -> void:
 	if natal_decision_requested.get_connections().size() > 0:
@@ -2044,7 +1332,6 @@ func _open_natal_decision(spec: Dictionary, opener: Control) -> void:
 	if cancel_ctl != null:
 		focus_later(cancel_ctl)
 
-
 func _close_local_modal() -> void:
 	if _local_modal != null and is_instance_valid(_local_modal):
 		_local_modal.queue_free()
@@ -2054,61 +1341,28 @@ func _close_local_modal() -> void:
 		focus_later(_local_modal_opener)
 	_local_modal_opener = null
 
-
 ## Builds a reusable Z7 Natal Decision Window (`bind_natal` or `natal_unbind_release`) with
 ## initial focus on `[Cancel]`, zero timeout, `"Spends 1 season"` banner, and cinnabar action-named commit button(s).
 static func build_natal_decision_modal(spec: Dictionary, on_commit: Callable, on_cancel: Callable, loc_override: Loc = null) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
-	var tr_k := func(key: String, params: Dictionary = {}) -> String:
-		return l.t(key, params) if l != null else key
-	var modal := PanelContainer.new()
-	modal.name = "NatalDecisionModal"
+	var tr_k := func(key: String, params: Dictionary = {}) -> String: return l.t(key, params) if l != null else key
+	var modal := _UI.panel(null, null, "NatalDecisionModal")
 	modal.theme_type_variation = &"WindowPanel"
-	modal.mouse_filter = Control.MOUSE_FILTER_STOP
-	modal.custom_minimum_size = Vector2(520, 0)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override(&"separation", 8)
-	modal.add_child(col)
-
+	_UI.ctl(modal, {"mf": Control.MOUSE_FILTER_STOP, "min": Vector2(520, 0)})
+	var col := _UI.vbox(modal, 8)
 	var kind_s: String = str(spec.get("kind", "bind_natal"))
 	var bid: String = str(spec.get("beast_id", ""))
 	var bname: String = str(spec.get("beast_name", bid))
 	var focus_low: bool = bool(spec.get("focus_low", false))
-
-	var title := Label.new()
-	title.name = "NatalModalTitle"
-	title.theme_type_variation = &"HeadingLabel"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(title)
-
-	var body_l := Label.new()
-	body_l.name = "NatalModalBody"
-	body_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(body_l)
-
-	var foot := HFlowContainer.new()
-	foot.name = "NatalModalFooter"
-	foot.add_theme_constant_override(&"h_separation", 8)
-	foot.add_theme_constant_override(&"v_separation", 6)
-	col.add_child(foot)
-
-	var cancel := Button.new()
-	cancel.name = "NatalModalCancel"
+	var title := _UI.wlbl(col, "", 0, null, &"HeadingLabel", "NatalModalTitle")
+	var body_l := _UI.wlbl(col, "", 0, null, &"", "NatalModalBody")
+	var foot := _UI.hflow(col, 8, 6, "NatalModalFooter")
+	var cancel := _UI.btn(foot, "", on_cancel, "NatalModalCancel", &"", Vector2(110, 44))
 	cancel.text = tr_k.call("ui.dao_do.cancel")
-	cancel.custom_minimum_size = Vector2(110, 44)
-	cancel.pressed.connect(on_cancel)
-	foot.add_child(cancel)
-
 	if kind_s == "bind_natal":
 		title.text = tr_k.call("ui.beasts.bind_natal_spirit_beast_huyet_khe_2", {"p0": bname})
 		body_l.text = tr_k.call("ui.beasts.spends_1_season_lifelong_1_slot_natal_commit")
-		var ok := Button.new()
-		ok.name = "NatalModalBindCommit"
-		ok.text = tr_k.call("ui.beasts.bind_natal_beast_2")
-		ok.theme_type_variation = &"CommitButton"
-		ok.custom_minimum_size = Vector2(180, 44)
-		ok.disabled = focus_low
+		var ok := _UI.btn(null, tr_k.call("ui.beasts.bind_natal_beast_2"), Callable(), "NatalModalBindCommit", &"CommitButton", Vector2(180, 44), null, focus_low)
 		if focus_low:
 			TooltipLayer.set_tip(ok, {"title": ok.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")})
 		ok.pressed.connect(func(): on_commit.call("bind_natal_beast", [bid]))
@@ -2116,30 +1370,16 @@ static func build_natal_decision_modal(spec: Dictionary, on_commit: Callable, on
 	else:
 		title.text = tr_k.call("ui.beasts.natal_spirit_beast_release", {"p0": bname})
 		body_l.text = tr_k.call("ui.beasts.choose_how_to_end_your_blood_soul_contract_w", {"p0": bname})
-		var peaceful := Button.new()
-		peaceful.name = "NatalModalPeacefulBtn"
-		peaceful.text = tr_k.call("ui.beasts.peaceful_unbind")
-		peaceful.theme_type_variation = &"CommitButton"
-		peaceful.custom_minimum_size = Vector2(170, 44)
-		peaceful.disabled = focus_low
+		var peaceful := _UI.btn(null, tr_k.call("ui.beasts.peaceful_unbind"), Callable(), "NatalModalPeacefulBtn", &"CommitButton", Vector2(170, 44), null, focus_low)
 		if focus_low:
 			TooltipLayer.set_tip(peaceful, {"title": peaceful.text, "summary": tr_k.call("ui.beasts.requires_50_season_focus_remaining")})
 		else:
 			TooltipLayer.set_tip(peaceful, {"title": peaceful.text, "fact": tr_k.call("ui.beasts.spends_1_season_5_heart_demon_0_tu_vi_loss"), "summary": tr_k.call("ui.beasts.gently_dissolves_the_blood_soul_contract_whi")})
 		peaceful.pressed.connect(func(): on_commit.call("unbind_natal_beast", [bid]))
 		foot.add_child(peaceful)
-
-		var sever := Button.new()
-		sever.name = "NatalModalSeverBtn"
-		sever.text = tr_k.call("ui.beasts.sever_release")
-		sever.theme_type_variation = &"CommitButton"
-		sever.custom_minimum_size = Vector2(170, 44)
+		var sever := _UI.btn(foot, tr_k.call("ui.beasts.sever_release"), func(): on_commit.call("release_beast", [bid, true]), "NatalModalSeverBtn", &"CommitButton", Vector2(170, 44))
 		TooltipLayer.set_tip(sever, {"title": sever.text, "fact": tr_k.call("ui.beasts.n_0_seasons_15_heart_demon_10_current_bar_tu"), "summary": tr_k.call("ui.beasts.violently_severs_the_contract_and_releases_t")})
-		sever.pressed.connect(func(): on_commit.call("release_beast", [bid, true]))
-		foot.add_child(sever)
-
 	return modal
-
 
 # --- Dead Beast Notice & B5 Pinned Action Bar ------------------------------------------------------------------------
 
@@ -2149,21 +1389,14 @@ func _build_dead_beast_notice(v: Dictionary) -> void:
 	var bname: String = str(v.get("name", v.get("id", _t("ui.beasts.this_spirit_beast"))))
 	var l: Label = line(_t("ui.beasts.this_spirit_beast_has_passed_away_its_memory", {"p0": bname}), box)
 	l.name = "DeadBeastNotice"
-	var cod_b := Button.new()
-	cod_b.name = "DeadBeastCodexBtn"
-	cod_b.text = _t("ui.beasts.codex_beasts")
-	cod_b.theme_type_variation = &"CommitButton"
-	cod_b.pressed.connect(func(): open_requested.emit("codex", "beasts", ""))
-	box.add_child(cod_b)
+	var cod_b := _UI.btn(box, _t("ui.beasts.codex_beasts"), func(): open_requested.emit("codex", "beasts", ""), "DeadBeastCodexBtn", &"CommitButton")
 	_first_focus_ctl = cod_b
-
 
 func _build_b5_bar(_v: Dictionary) -> void:
 	bar_open(_t("ui.map.character"), "character")
 	bar_open(_t("ui.beasts.inventory"), "inventory")
 	bar_open(_t("ui.abode.abode"), "abode")
 	bar_open(_t("ui.beasts.codex_beasts_2"), "codex", "beasts")
-
 
 # --- Helpers ---------------------------------------------------------------------------------------------------------
 
@@ -2185,24 +1418,10 @@ static func make_state_pill(text: String, tone: String = "wood", glyph: String =
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pill.set_meta(&"state_pill_tone", tone)
 	pill.set_meta(&"state_pill_bg", bg)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = Illustrated.BRASS
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	var sb := _UI.sb(bg, Illustrated.BRASS, 1, 3, 7.0, 2.0)
 	pill.add_theme_stylebox_override(&"panel", sb)
-	var lbl := Label.new()
-	lbl.name = "StatePillLabel"
-	lbl.text = (glyph + " " + text) if glyph != "" else text
-	lbl.add_theme_font_size_override(&"font_size", 16)
-	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
-	pill.add_child(lbl)
+	_UI.lbl(pill, (glyph + " " + text) if glyph != "" else text, 16, Illustrated.BONE, false, &"", "StatePillLabel")
 	return pill
-
 
 func _ensure_art_catalogues() -> void:
 	if _art_catalogues_loaded:
@@ -2233,7 +1452,6 @@ func _ensure_art_catalogues() -> void:
 						if ip != "":
 							_insect_icon_paths[str(sid)] = ip
 
-
 ## Resolves the best painted portrait path for Spirit Beast row [param b]:
 ## explicit `portrait_path` -> authored cast portrait (`res://assets/portraits/cast/<key>.webp`) ->
 ## explicit `family_portrait_path` -> canonical `beast_families[family_id].portrait_path`
@@ -2260,7 +1478,6 @@ func resolve_beast_portrait_path(b: Dictionary) -> String:
 			return fam_p
 	return ""
 
-
 ## Resolves the painted species icon path for Spirit Insect colony row [param c]:
 ## explicit `icon_path` -> canonical `species[species_id].icon_path`
 ## (`creatures_linh_trung.json`) -> direct `res://assets/icons/insects/<species_id>.png`
@@ -2282,7 +1499,6 @@ func resolve_insect_icon_path(c: Dictionary) -> String:
 			return direct_p
 	return ""
 
-
 ## Renders a dark #1E2227 tile (1 px warm-ink shadow, NO outer glow) with strictly locked
 ## [param size_px] dimensions; uses [PlaceholderArt.texture] if unpainted/missing so thumbnails
 ## never expand horizontally past their box. Tall portraits (h > w) are top-anchored aspect-filled
@@ -2292,18 +1508,9 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 	var tex: Texture2D = Illustrated.tex(path)
 	var is_ph: bool = tex == null
 	var frame := PanelContainer.new()
-	frame.custom_minimum_size = size_px
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_UI.ctl(frame, {"min": size_px, "sfh": Control.SIZE_SHRINK_BEGIN, "sfv": Control.SIZE_SHRINK_BEGIN})
 	frame.clip_contents = true
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = DARK_TILE_BG
-	sb.border_color = Color("#FF00FF") if is_ph else Illustrated.BRASS_DIM
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(2.0)
-	sb.shadow_color = Color(WARM_INK_SHADOW, 0.45)
-	sb.shadow_size = 1
+	var sb := _UI.sb(DARK_TILE_BG, Color("#FF00FF") if is_ph else Illustrated.BRASS_DIM, 1, 3, 2.0, -1.0, 1, Color(WARM_INK_SHADOW, 0.45))
 	frame.add_theme_stylebox_override(&"panel", sb)
 	var inner := Vector2(maxf(16.0, size_px.x - 6.0), maxf(16.0, size_px.y - 6.0))
 	var r := TextureRect.new()
@@ -2335,86 +1542,35 @@ static func _make_companion_art(path: String, size_px: Vector2, what: String) ->
 		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	r.custom_minimum_size = inner
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_UI.ctl(r, {"min": inner, "mf": Control.MOUSE_FILTER_IGNORE})
 	frame.add_child(r)
 	if is_ph and size_px.x >= 80.0:
 		var badge := PanelContainer.new()
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		badge.size_flags_vertical = Control.SIZE_SHRINK_END
-		var bsb := StyleBoxFlat.new()
-		bsb.bg_color = Color(0.06, 0.05, 0.04, 0.86)
-		bsb.set_corner_radius_all(2)
-		bsb.content_margin_left = 4.0
-		bsb.content_margin_right = 4.0
-		bsb.content_margin_top = 1.0
-		bsb.content_margin_bottom = 1.0
+		_UI.ctl(badge, {"mf": Control.MOUSE_FILTER_IGNORE, "sfh": Control.SIZE_SHRINK_CENTER, "sfv": Control.SIZE_SHRINK_END})
+		var bsb := _UI.sb(Color(0.06, 0.05, 0.04, 0.86), Color.TRANSPARENT, 0, 2, 4.0, 1.0)
 		badge.add_theme_stylebox_override(&"panel", bsb)
-		var bl := Label.new()
-		bl.text = what if what.length() <= 16 else "PLACEHOLDER"
-		bl.add_theme_font_size_override(&"font_size", 10)
-		bl.add_theme_color_override(&"font_color", Color("#FF99FF"))
+		var bl := _UI.lbl(badge, what if what.length() <= 16 else "PLACEHOLDER", 10, Color("#FF99FF"))
 		bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_child(bl)
 		frame.add_child(badge)
 	return frame
 
-
 static func _plate_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
+	var sb := _UI.sb(bg, border, 1, 3, 10.0, 4.0)
 	return sb
 
-
 static func _context_banner(node_name: String, text: String, bg: Color, live_mode: AccessibilityServer.AccessibilityLiveMode) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.name = node_name
-	p.add_theme_stylebox_override(&"panel", _plate_style(bg, Illustrated.BRASS))
-	var l := Label.new()
-	l.text = text
-	l.add_theme_color_override(&"font_color", Illustrated.BONE)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var p := _UI.panel(null, _plate_style(bg, Illustrated.BRASS), node_name)
+	var l := _UI.wlbl(p, text, 0, Illustrated.BONE)
 	l.accessibility_live = live_mode
-	p.add_child(l)
 	return p
 
-
 static func _make_tab_button(node_name: String, text: String, active: bool, acc: String) -> Button:
-	var b := Button.new()
-	b.name = node_name
-	b.text = text
-	b.toggle_mode = true
-	b.button_pressed = active
-	b.accessibility_name = acc
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#3A2416") if active else Color("#24160F")
-	sb.border_color = Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65)
-	sb.set_border_width_all(2 if active else 1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
-	var hov := sb.duplicate() as StyleBoxFlat
-	hov.bg_color = Color("#4A2E1B")
-	hov.border_color = Color("#E6C882")
-	b.add_theme_stylebox_override(&"normal", sb)
-	b.add_theme_stylebox_override(&"pressed", sb)
-	b.add_theme_stylebox_override(&"hover", hov)
-	b.add_theme_stylebox_override(&"hover_pressed", hov)
-	b.add_theme_color_override(&"font_color", Color("#F6E2B3") if active else Illustrated.BONE)
-	b.add_theme_color_override(&"font_pressed_color", Color("#F6E2B3"))
-	b.add_theme_color_override(&"font_hover_color", Color("#FFF0CC"))
+	var b := _UI.btn(null, text, Callable(), node_name)
+	_UI.ctl(b, {"toggle": true, "pressed": active, "a11y": acc})
+	var sb := _UI.sb(Color("#3A2416") if active else Color("#24160F"), Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65), 2 if active else 1, 3, 12.0, 6.0)
+	var hov := _UI.sb_dup(sb, Color("#4A2E1B"), Color("#E6C882"))
+	_UI.apply_btn_styles(b, sb, hov, sb, null, false, {"c": Color("#F6E2B3") if active else Illustrated.BONE, "p": Color("#F6E2B3"), "h": Color("#FFF0CC")}, 0, hov)
 	return b
-
 
 func _submit_nickname(bid: String, raw: String) -> void:
 	var trimmed: String = raw.strip_edges()
@@ -2423,7 +1579,6 @@ func _submit_nickname(bid: String, raw: String) -> void:
 		nfc = nfc.left(24)
 	_editing_nickname_for = ""
 	action_requested.emit("rename_beast", [bid, nfc])
-
 
 func _lock_reason(look_only: bool) -> String:
 	if _busy:
@@ -2437,7 +1592,6 @@ func _lock_reason(look_only: bool) -> String:
 		return _t("ui.beasts.locked_while_an_event_waits_look_only")
 	return ""
 
-
 func _advance_disabled_reason(b: Dictionary, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
 	if why != "":
@@ -2446,18 +1600,12 @@ func _advance_disabled_reason(b: Dictionary, look_only: bool, focus_low: bool) -
 		return _t("ui.beasts.requires_50_season_focus_remaining")
 	var code: String = str(b.get("advance_blocked_reason", ""))
 	match code:
-		"max_realm":
-			return _t("ui.beasts.already_at_maximum_realm_deity_transformatio")
-		"beast_injured":
-			return _t("ui.beasts.treat_the_beast_s_injury_before_attempting_a")
-		"stage_not_peak":
-			return _t("ui.beasts.needs_stage_3_ai_vien_man_before_advancing_r")
-		"realm_cap":
-			return _t("ui.beasts.bind_as_natal_beast_or_unlock_beast_soul_uni")
-		"cross_realm_beast_cap_reached":
-			return _t("ui.beasts.you_already_own_a_1_realm_spirit_beast_max_1")
+		"max_realm": return _t("ui.beasts.already_at_maximum_realm_deity_transformatio")
+		"beast_injured": return _t("ui.beasts.treat_the_beast_s_injury_before_attempting_a")
+		"stage_not_peak": return _t("ui.beasts.needs_stage_3_ai_vien_man_before_advancing_r")
+		"realm_cap": return _t("ui.beasts.bind_as_natal_beast_or_unlock_beast_soul_uni")
+		"cross_realm_beast_cap_reached": return _t("ui.beasts.you_already_own_a_1_realm_spirit_beast_max_1")
 	return code
-
 
 func _bind_natal_disabled_reason(b: Dictionary, has_any_natal: bool, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
@@ -2471,7 +1619,6 @@ func _bind_natal_disabled_reason(b: Dictionary, has_any_natal: bool, look_only: 
 		return _t("ui.beasts.requires_loyalty_70_to_bind_as_natal_spirit")
 	return ""
 
-
 func _evolve_disabled_reason(c: Dictionary, look_only: bool, focus_low: bool) -> String:
 	var why: String = _lock_reason(look_only)
 	if why != "":
@@ -2480,18 +1627,14 @@ func _evolve_disabled_reason(c: Dictionary, look_only: bool, focus_low: bool) ->
 		return _t("ui.beasts.requires_50_season_focus_remaining")
 	var code: String = str(c.get("evolve_blocked_reason", ""))
 	match code:
-		"heirloom_locked":
-			return _t("ui.beasts.heirloom_dormant_requires_or_higher", {"p0": str(c.get("heirloom_req_realm_name", _t("ui.beasts.higher_realm")))})
-		"colony_dormant":
-			return _t("ui.beasts.wake_colony_before_attempting_devouring_evol")
+		"heirloom_locked": return _t("ui.beasts.heirloom_dormant_requires_or_higher", {"p0": str(c.get("heirloom_req_realm_name", _t("ui.beasts.higher_realm")))})
+		"colony_dormant": return _t("ui.beasts.wake_colony_before_attempting_devouring_evol")
 		"tier_cap":
 			if int(c.get("tier", 0)) >= 4:
 				return _t("ui.beasts.already_at_maximum_tier_tier_4")
 			return _t("ui.beasts.advance_your_own_realm_before_evolving_this")
-		"count_too_low":
-			return _t("ui.beasts.requires_at_least_insects_to_attempt_devouri", {"p0": int(c.get("evolve_min_count", 100))})
+		"count_too_low": return _t("ui.beasts.requires_at_least_insects_to_attempt_devouri", {"p0": int(c.get("evolve_min_count", 100))})
 	return code
-
 
 static func _compute_max_fit_deploy(v: Dictionary, c: Dictionary) -> int:
 	var sb_d: Dictionary = Dictionary(v.get("swarm_budget", {}))
@@ -2504,26 +1647,14 @@ static func _compute_max_fit_deploy(v: Dictionary, c: Dictionary) -> int:
 	var fit: int = int(floor(float(rem_budget) / eul + 1e-9))
 	return clampi(fit, 0, maxi(1, int(c.get("count", 1))))
 
-
 # --- Display-only Fixtures for Run-and-Observe Screenshots (AC-4, AC-BW-02/05/08) ------------------------------------
 
 ## Populated display-only view (4 Spirit Beasts + 4 Insect Colonies, incl. unpainted authored Natal Mount beast,
 ## Injured beast with injured_this_season, Peak Stage 3 beast, Overloaded deploy, Dormant & heirloom_locked colonies).
 static func sample_view() -> Dictionary:
 	return {
-		"capacity": {
-			"beast_used": 4, "beast_total": 4,
-			"colony_used": 4, "colony_total": 4,
-			"over_beast_cap": false, "over_colony_cap": false,
-			"has_spirit_garden": false, "has_cap16": false, "has_cap17": false,
-		},
-		"swarm_budget": {
-			"budget": 459, "total_load": 520, "raw_total_load": 520, "post_trim_load": 459,
-			"overloaded": true,
-			"trims": [
-				{"colony_id": "col_2", "species_id": "han_tam", "name": "Hàn Tằm (Frost-Silk Worm)", "n_deploy": 80, "n_eff": 0, "zeroed_stump": true, "load_before": 120, "load_after": 0},
-			],
-		},
+		"capacity": {"beast_used": 4, "beast_total": 4, "colony_used": 4, "colony_total": 4, "over_beast_cap": false, "over_colony_cap": false, "has_spirit_garden": false, "has_cap16": false, "has_cap17": false},
+		"swarm_budget": {"budget": 459, "total_load": 520, "raw_total_load": 520, "post_trim_load": 459, "overloaded": true, "trims": [{"colony_id": "col_2", "species_id": "han_tam", "name": "Hàn Tằm (Frost-Silk Worm)", "n_deploy": 80, "n_eff": 0, "zeroed_stump": true, "load_before": 120, "load_after": 0}]},
 		"mastery": {"skill_id": "ngu_thu", "level": 4, "xp": 65.0, "xp_req": 100.0, "max_level": 9},
 		"vitality": {"pct": 20.0, "v_mit": 0.833},
 		"pen": {"state": "home", "level": 3, "pen_eff_here": 3, "has_active_pen": true, "unpaid": 0},
@@ -2703,7 +1834,6 @@ static func sample_view() -> Dictionary:
 			"mount": {"label": "Mount bonus", "total": 35.0, "steps": [{"label": "Hàn Vũ (Kết Đan)", "op": "=", "value": 35.0, "after": 35.0}]},
 		},
 	}
-
 
 ## Populated display-only Z7 Material Picker view for screenshot evidence (AC-4, AC-BW-08).
 static func sample_material_picker_view(target_kind: String = "colony") -> Dictionary:

@@ -12,6 +12,7 @@ extends GameWindow
 ## its verbs.
 
 ## ui_windows.json (rarity_words, inventory.kind_order).
+
 const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 var cfg: Dictionary = {}
 
@@ -24,26 +25,21 @@ var _armed: Dictionary = {}        # {verb, args, text}: the confirm row shown
 var _elements: Array = []          # the element options a treasure asked for, with preview lines
 var _rows: Dictionary = {}         # item id -> its row Button
 
-
 ## Window kind identifier for WindowHost routing (`"inventory"`).
 func kind() -> String:
 	return "inventory"
-
 
 ## Localized title for the Inventory window.
 func window_title(_v: Dictionary) -> String:
 	return _t("ui.beasts.inventory")
 
-
 ## The expanded item id ("" when none), for tests.
 func expanded() -> String:
 	return _expanded
 
-
 ## The row button of [param item_id] (null when not shown), for tests.
 func row_of(item_id: String) -> Button:
 	return _rows.get(item_id)
-
 
 ## A treasure asked for an element ([param options] from the session's use_item answer, [param lines] its preview):
 ## opens the element chooser under that item's row.
@@ -55,7 +51,6 @@ func ask_element(item_id: String, options: Array, lines: Array) -> void:
 	for i in options.size():
 		_elements.append({"id": str(options[i]), "line": str(lines[i + off]) if i + off < lines.size() else str(options[i])})
 	_rebuild()
-
 
 ## Esc inside the window (inventory.md Interaction Map): the confirm, then the chooser, then the expanded row. Returns
 ## true when it did something (the window closes otherwise).
@@ -76,7 +71,6 @@ func cancel_inline() -> bool:
 	_rebuild()
 	return true
 
-
 ## Renders the inventory view from [param v], resetting pending confirmations.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_armed = {}
@@ -84,14 +78,12 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	_detach_keepers()
 	super.show_view(v, section, is_locked)
 
-
 ## The search field and its count live across rebuilds (the typed text and focus stay): taken out of the header
 ## before the base class frees the header's children.
 func _detach_keepers() -> void:
 	for c in [_search, _count]:
 		if c != null and is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
-
 
 ## Refreshes localized search chrome and inventory cards in place on [signal Loc.locale_changed].
 func refresh_locale() -> void:
@@ -110,29 +102,24 @@ func refresh_locale() -> void:
 	else:
 		super.refresh_locale()
 
-
 func _open_slots() -> void:
 	_chooser = "slot"
 	_rebuild()
 
-
 func _confirm(verb: String, args: Array) -> void:
 	_armed = {}
 	action_requested.emit(verb, args)
-
 
 func _pick(verb: String, args: Array) -> void:
 	_chooser = ""
 	_elements = []
 	action_requested.emit(verb, args)
 
-
 ## Returns the search bar when mounted and visible, or falls back to the base focus target.
 func first_focus() -> Control:
 	if _search.is_inside_tree() and _search.visible:
 		return _search
 	return super.first_focus()
-
 
 ## Clears expanded row, element chooser, confirmation state, and filter controls on session reset.
 func reset_session() -> void:
@@ -146,7 +133,6 @@ func reset_session() -> void:
 		_search.text = ""
 	super.reset_session()
 
-
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	var keep: String = _search.text if is_instance_valid(_search) else ""
@@ -155,7 +141,6 @@ func _rebuild() -> void:
 	if is_instance_valid(_search):
 		_search.text = keep
 	scroll.set_deferred("scroll_vertical", y)
-
 
 func _build() -> void:
 	var v: Dictionary = view
@@ -166,9 +151,7 @@ func _build() -> void:
 	add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 3 if compact else 6)
 	var gear: Dictionary = v.get("gear", {})
-	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 8)
-	header.add_child(top_row)
+	var top_row := _UI.hbox(header, 8)
 	var top := Label.new()
 	var sfmt: String = str(v.get("spirit_stone_format", "plain"))
 	var consigned_n: int = int(v.get("consigned_count", 0))
@@ -176,8 +159,7 @@ func _build() -> void:
 		_t("ui.inv.gear_of_base_of_extra", {"p0": int(gear.get("base_used", 0)), "p1": int(gear.get("base_total", 0)), "p2": int(gear.get("extra_used", 0)), "p3": int(gear.get("extra_limit", 0))}) + \
 		(("  ·  " + _t("ui.inv.consigned_0_wt", {"p0": consigned_n})) if consigned_n > 0 else "")
 	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	TooltipLayer.set_tip(top, {"title": _t("ui.inv.gear_slots"), "summary": _t("ui.inv.base_slots_1_weapon_1_armour_2_rings_1_neckl")})
+	_UI.ctl(top, {"sfh": Control.SIZE_EXPAND_FILL, "tip": {"title": _t("ui.inv.gear_slots"), "summary": _t("ui.inv.base_slots_1_weapon_1_armour_2_rings_1_neckl")}})
 	top_row.add_child(top)
 	if int(gear.get("unslotted", 0)) > 0:
 		var uw := _warning_badge(_t("ui.inv.unslotted", {"p0": int(gear.unslotted)}))
@@ -193,23 +175,16 @@ func _build() -> void:
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	header.add_child(_count)
 	var items: Array = Array(v.get("items", []))
-	var chips := HFlowContainer.new()
-	chips.name = "CategoryChips"
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 4)
-	header.add_child(chips)
+	var chips := _UI.hflow(header, 6, 4, "CategoryChips")
 	var present: Dictionary = {}
 	for it in items:
 		present[_display_kind(it)] = true
 	var all_active: bool = _chips_off.is_empty()
 	if present.size() > 1:
-		var all := Button.new()
-		all.name = "Chip_all"
+		var all := _UI.btn(chips, "", _show_all, "Chip_all")
 		all.text = _t("ui.inv.all")
 		all.accessibility_name = _t("ui.inv.show_all_kinds") + (", " + _t("ui.dao_do.selected") if all_active else "")
 		_style_chip_button(all, all_active)
-		all.pressed.connect(_show_all)
-		chips.add_child(all)
 	for pair in _kind_order():
 		if not present.has(str(pair[0])):
 			continue
@@ -268,84 +243,30 @@ func _build() -> void:
 			return str(a.name) < str(b.name))
 		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [_t_dyn(str(pair[1])), of_kind.size()])
 		if k == "talisman":
-			var ws_row := HBoxContainer.new()
-			ws_row.name = "TalismanInsetActions"
-			ws_row.add_theme_constant_override("separation", 8)
-			var ws_btn := Button.new()
-			ws_btn.name = "OpenWorkshopBtn"
-			ws_btn.text = _t("ui.inv.open_workshop")
-			ws_btn.add_theme_font_size_override("font_size", 12)
-			TooltipLayer.set_tip(ws_btn, {"title": _t("ui.abode.talisman_workshop"), "summary": _t("ui.inv.open_the_talisman_workshop_to_draw_talismans")})
-			ws_btn.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
-			ws_row.add_child(ws_btn)
-			sec.add_child(ws_row)
-		_into = HFlowContainer.new()
-		_into.name = "Grid_" + k
-		_into.add_theme_constant_override("h_separation", 6 if compact else 8)
-		_into.add_theme_constant_override("v_separation", 6 if compact else 8)
-		sec.add_child(_into)
+			var ws_row := _UI.hbox(sec, 8, "TalismanInsetActions")
+			_UI.btn(ws_row, _t("ui.inv.open_workshop"), func(): open_requested.emit("talismans", "return:inventory", ""), "OpenWorkshopBtn", &"", Vector2.ZERO, {"title": _t("ui.abode.talisman_workshop"), "summary": _t("ui.inv.open_the_talisman_workshop_to_draw_talismans")}, false, 12)
+		_into = _UI.hflow(sec, 6 if compact else 8, 6 if compact else 8, "Grid_" + k)
 		for it in of_kind:
 			_item_row(it)
 	_build_equipped(right)
 	bar_open(_t("ui.map.character"), "character")
 	_on_search(_search.text)
 
-
 ## Styles a category filter chip with a crisp 2 px antique-brass (#C9A25A) active border when selected.
 static func _style_chip_button(b: Button, active: bool) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#3A2416") if active else Color("#24160F")
-	sb.border_color = Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65)
-	sb.set_border_width_all(2 if active else 1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	var hov := sb.duplicate() as StyleBoxFlat
-	hov.bg_color = Color("#472C1B") if active else Color("#332015")
-	hov.border_color = Illustrated.BRASS
-	var prs := sb.duplicate() as StyleBoxFlat
-	prs.bg_color = Color("#3A2416") if active else Color("#2A1A12")
-	prs.border_color = Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.85)
-	b.add_theme_stylebox_override(&"normal", sb)
-	b.add_theme_stylebox_override(&"hover", hov)
-	b.add_theme_stylebox_override(&"pressed", prs)
-	b.add_theme_stylebox_override(&"hover_pressed", hov)
-	var fg: Color = Color("#F6E2B3") if active else Illustrated.BONE
-	b.add_theme_color_override(&"font_color", fg)
-	b.add_theme_color_override(&"font_hover_color", Color("#FFF0CC"))
-	b.add_theme_color_override(&"font_focus_color", fg)
-	b.add_theme_color_override(&"font_pressed_color", fg)
-	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF0CC"))
-
+	_UI.style_tab_active(b, active)
 
 ## Themed brass-and-cinnabar warning pill replacing raw OS warning emoji.
 static func _warning_badge(text: String = "") -> PanelContainer:
 	var pill := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Illustrated.CINNABAR
-	sb.border_color = Illustrated.BRASS
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
-	pill.add_theme_stylebox_override(&"panel", sb)
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var lbl := Label.new()
-	lbl.text = "[!]" if text == "" else "[!] " + text
-	lbl.add_theme_color_override("font_color", Illustrated.BONE)
-	lbl.add_theme_font_size_override("font_size", 13)
-	pill.add_child(lbl)
+	var sb := _UI.sb(Illustrated.CINNABAR, Illustrated.BRASS, 1, 3, 6, 1)
+	_UI.ctl(pill, {"sb": sb, "sfv": Control.SIZE_SHRINK_CENTER})
+	_UI.lbl(pill, "[!]" if text == "" else "[!] " + text, 13, Illustrated.BONE)
 	return pill
-
 
 var _g: VBoxContainer = null   # the wood ground of this build
 var _into: Control = null      # the kind's tile grid the tiles go into (the Selected panel while its verbs build)
 var _detail_box: VBoxContainer = null   # the Selected panel
-
 
 # The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
 func _build_equipped(parent: Control) -> void:
@@ -356,21 +277,14 @@ func _build_equipped(parent: Control) -> void:
 	var label_w: int = 68 if compact else 82
 	var glyphs := {"weapon": "◇", "armour": "◈", "ring": "○", "necklace": "❖", "extra": "+"}
 	for sl in Array(view.get("slots", [])):
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 5)
-		var l := Label.new()
-		l.text = _t_dyn(str(sl.slot)).capitalize()
-		l.theme_type_variation = &"RowLabel"
-		l.custom_minimum_size = Vector2(label_w, 0)
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(l)
+		var r := _UI.hbox(null, 5)
+		var l := _UI.lbl(r, _t_dyn(str(sl.slot)).capitalize(), 0, null, false, &"RowLabel")
+		_UI.ctl(l, {"min": Vector2(label_w, 0), "sfv": Control.SIZE_SHRINK_CENTER})
 		var held: Array = Array(sl.get("items", []))
 		for i in maxi(int(sl.get("size", 0)), held.size()):
 			if i < held.size():
 				var h: Dictionary = held[i]
-				var b := Button.new()
-				b.name = "Socket_%s_%d" % [str(sl.slot), i]
-				b.custom_minimum_size = Vector2(sock_px, sock_px)
+				var b := _UI.btn(null, "", Callable(), "Socket_%s_%d" % [str(sl.slot), i], &"", Vector2(sock_px, sock_px))
 				b.icon = _icon_tex(str(h.get("icon", "")))
 				b.expand_icon = true
 				b.add_theme_stylebox_override("normal", Illustrated.box(Color("#1B120C"), _rarity_colour(int(h.get("rarity", 1)), "wood"), 2, 2.0, 3))
@@ -384,37 +298,21 @@ func _build_equipped(parent: Control) -> void:
 				b.pressed.connect(_toggle_row.bind(hid))
 				r.add_child(b)
 			else:
-				var empty := PanelContainer.new()   # a recessed empty socket with a subtle slot glyph
+				var empty := _UI.panel(r, Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3))
 				empty.custom_minimum_size = Vector2(sock_px, sock_px)
-				empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3))
-				var gl := Label.new()
-				gl.text = str(glyphs.get(str(sl.slot), "·"))
-				gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				gl.add_theme_color_override("font_color", Color(Illustrated.GILT, 0.45))
-				gl.add_theme_font_size_override("font_size", 15)
-				empty.add_child(gl)
+				_UI.ctl(_UI.lbl(empty, str(glyphs.get(str(sl.slot), "·")), 15, Color(Illustrated.GILT, 0.45)), {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER})
 				TooltipLayer.set_tip(empty, {"title": l.text, "summary": _t("ui.inv.empty_equip_a_piece_that_fits_it")})
-				r.add_child(empty)
 		box.add_child(r)
 	var gear: Dictionary = view.get("gear", {})
 	var unslotted_cnt: int = int(gear.get("unslotted", 0))
 	if unslotted_cnt > 0:
-		var wrow := HBoxContainer.new()
-		wrow.add_theme_constant_override("separation", 6)
+		var wrow := _UI.hbox(null, 6)
 		wrow.add_child(_warning_badge())
-		var wl := Label.new()
-		wl.name = "UnslottedWarning"
-		if unslotted_cnt == 1:
-			wl.text = _t("ui.inv.n_1_equipped_piece_unslotted_it_adds_nothing")
-		else:
-			wl.text = _t("ui.inv.equipped_pieces_unslotted_they_add_nothing_u", {"p0": unslotted_cnt})
+		var wl := _UI.lbl(wrow, "", 0, null, false, &"", "UnslottedWarning")
+		wl.text = _t("ui.inv.n_1_equipped_piece_unslotted_it_adds_nothing") if unslotted_cnt == 1 else _t("ui.inv.equipped_pieces_unslotted_they_add_nothing_u", {"p0": unslotted_cnt})
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wl.add_theme_font_size_override("font_size", 14)
-		wrow.add_child(wl)
+		_UI.ctl(wl, {"sfh": Control.SIZE_EXPAND_FILL, "fs": 14})
 		box.add_child(wrow)
-
 
 # The Selected panel: the item large, its name in its rarity colour, kind and rarity in words, its facts and text, the
 # comparison, then its verbs (in compact 720p mode, verbs sit right below stats and above flavor text so actions stay
@@ -430,19 +328,10 @@ func _build_detail(it: Dictionary) -> void:
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
-		var body_col := VBoxContainer.new()
-		body_col.name = "ItemCardBody"
-		body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body_col.add_theme_constant_override("separation", 4 if compact else 5)
+		var body_col := _UI.vbox(null, 4 if compact else 5, "ItemCardBody", true)
 		ItemCardView.populate_body(body_col, cd, 0.0, compact, false)
 		if body_col.get_child_count() > 0:
-			var div := ColorRect.new()
-			div.name = "VerbsDivider"
-			div.color = Color(Illustrated.BRASS_DIM, 0.70)
-			div.custom_minimum_size = Vector2(0.0, 1.0)
-			div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_detail_box.add_child(div)
+			_UI.rule(_detail_box, Color(Illustrated.BRASS_DIM, 0.70), 1.0, "VerbsDivider")
 			_detail_box.add_child(body_col)
 		else:
 			body_col.free()
@@ -450,47 +339,30 @@ func _build_detail(it: Dictionary) -> void:
 		if footer != null:
 			_detail_box.add_child(footer)
 		return
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6 if compact else 10)
-	_detail_box.add_child(top)
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#1B120C"), _rarity_colour(int(it.rarity), "wood"), 3, 2.0, 3))
+	var top := _UI.hbox(_detail_box, 6 if compact else 10)
+	var frame := _UI.panel(top, Illustrated.box(Color("#1B120C"), _rarity_colour(int(it.rarity), "wood"), 3, 2.0, 3))
 	var fpx: int = 44 if compact else 80
-	frame.custom_minimum_size = Vector2(fpx, fpx)
-	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_UI.ctl(frame, {"min": Vector2(fpx, fpx), "sfv": Control.SIZE_SHRINK_BEGIN})
 	var ic := TextureRect.new()
 	ic.texture = _icon_tex(str(it.get("icon", "")))
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	frame.add_child(ic)
-	top.add_child(frame)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1 if compact else 2)
-	top.add_child(col)
-	var n := Label.new()
-	n.text = str(it.name)
-	n.theme_type_variation = &"HeadingLabel"
+	var col := _UI.vbox(top, 1 if compact else 2, "", true)
+	var n := _UI.lbl(null, str(it.name), 0, null, false, &"HeadingLabel")
 	if compact:
 		n.add_theme_font_size_override("font_size", 15)
 		n.add_theme_constant_override("line_spacing", -2)
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.add_theme_color_override("font_color", _rarity_colour(int(it.rarity), "paper"))
 	col.add_child(n)
-	var k := Label.new()
-	k.text = "%s · %s" % [_t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity))] + \
-		((" · " + (_t("ui.inv.unslotted_adds_nothing") if str(it.get("slot", "")) == "unslotted" else _t("ui.inv.equipped", {"p0": _t_dyn(str(it.slot))}))) if bool(it.get("equipped", false)) else "")
-	k.theme_type_variation = &"RowLabel"
+	var k_txt: String = "%s · %s" % [_t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity))] + ((" · " + (_t("ui.inv.unslotted_adds_nothing") if str(it.get("slot", "")) == "unslotted" else _t("ui.inv.equipped", {"p0": _t_dyn(str(it.slot))}))) if bool(it.get("equipped", false)) else "")
+	var k := _UI.wlbl(col, k_txt, 12 if compact else 0, null, &"RowLabel")
 	if compact:
-		k.add_theme_font_size_override("font_size", 12)
 		k.add_theme_constant_override("line_spacing", -2)
-	k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(k)
 	if str(it.get("fact", "")) != "":
-		var fl := Label.new()
-		fl.text = str(it.fact)
-		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var fl := _UI.wlbl(null, str(it.fact))
 		if compact:
 			fl.add_theme_font_size_override("font_size", 13)
 		col.add_child(fl)
@@ -503,20 +375,11 @@ func _build_detail(it: Dictionary) -> void:
 		_into = _detail_box
 		_verbs(it)
 		if str(it.get("text", "")) != "":
-			var tl := Label.new()
-			tl.name = "FlavorText"
-			tl.text = str(it.text)
-			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tl.add_theme_font_size_override("font_size", 13)
+			var tl := _UI.wlbl(_detail_box, str(it.text), 13, null, &"", "FlavorText")
 			tl.add_theme_constant_override("line_spacing", -1)
-			_detail_box.add_child(tl)
 	else:
 		if str(it.get("text", "")) != "":
-			var tl := Label.new()
-			tl.name = "FlavorText"
-			tl.text = str(it.text)
-			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_detail_box.add_child(tl)
+			_UI.wlbl(_detail_box, str(it.text), 0, null, &"", "FlavorText")
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
 			line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), _t("ui.inv.vs"), str(c.against)], _detail_box)
@@ -524,22 +387,18 @@ func _build_detail(it: Dictionary) -> void:
 		_into = _detail_box
 		_verbs(it)
 
-
 func _rarity_colour(r: int, surface: String = "paper") -> Color:
 	var st: Dictionary = LinkStyle.style_of("item", str(r), surface)
 	return st.colour if st.colour is Color else Illustrated.BRASS
-
 
 func _icon_tex(path: String) -> Texture2D:
 	var t: Texture2D = Illustrated.tex(path)
 	return t if t != null else PlaceholderArt.texture()
 
-
 func _kind_order() -> Array:
 	return Array(cfg.get("inventory", {}).get("kind_order", [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"],
 		["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"],
 		["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
-
 
 ## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.beasts] data (ADR-0006):
 ## adds [code]hatch_beast[/code] to [code]beast_egg[/code] items and [code]hatch_insect[/code] to
@@ -584,14 +443,7 @@ static func enrich_from_beasts(inv_view: Dictionary, beasts_view: Dictionary) ->
 			elif beast_used >= beast_max and beast_max > 0:
 				why = "Beast roster full (%d/%d)" % [beast_used, beast_max]
 			var verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "hatch_beast")
-			verbs.insert(0, {
-				"id": "hatch_beast",
-				"label": "Hatch… (1 season)",
-				"reason": why,
-				"has_cap17": has_cap17,
-				"active_full": active_count >= active_max,
-				"active_max": active_max,
-			})
+			verbs.insert(0, {"id": "hatch_beast", "label": "Hatch… (1 season)", "reason": why, "has_cap17": has_cap17, "active_full": active_count >= active_max, "active_max": active_max})
 			it["verbs"] = verbs
 		elif k == "insect_brood":
 			var why: String = ""
@@ -606,16 +458,9 @@ static func enrich_from_beasts(inv_view: Dictionary, beasts_view: Dictionary) ->
 			var sp_id: String = str(it.get("species_id", it.get("insect_species_id", "")))
 			var scount: int = int(it.get("start_count", start_counts.get(sp_id, 40)))
 			var verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "hatch_insect")
-			verbs.insert(0, {
-				"id": "hatch_insect",
-				"label": "Hatch Colony… (1 season)",
-				"reason": why,
-				"start_count": scount,
-				"has_cap17": has_cap17,
-			})
+			verbs.insert(0, {"id": "hatch_insect", "label": "Hatch Colony… (1 season)", "reason": why, "start_count": scount, "has_cap17": has_cap17})
 			it["verbs"] = verbs
 	return out
-
 
 ## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.refining_view] data (ADR-0006):
 ## adds Natal status, bound/unique flags, Blueprint learn verbs, Upgrade/Temper & Attune Natal deep-links,
@@ -634,7 +479,6 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 	var natal_seasons: int = int(natal.get("natal_seasons", 0))
 	var natal_paused: bool = bool(natal.get("natal_paused", false))
 	var natal_pct: float = float(natal.get("natal_bonus_pct", 0.0))
-
 	var ref_arts: Dictionary = {}
 	for raw_a in Array(ref_view.get("artifacts", [])):
 		if raw_a is Dictionary:
@@ -654,7 +498,6 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 				if raw_h is Dictionary:
 					sl_ids.append(str((raw_h as Dictionary).get("id", "")))
 			slot_holders[sl_k] = sl_ids
-
 	for raw_it in Array(out.get("items", [])):
 		if not (raw_it is Dictionary):
 			continue
@@ -723,7 +566,6 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 			it["verbs"] = [{"id": "learn_blueprint", "label": "Learn Blueprint", "reason": bp_why}]
 	return out
 
-
 ## Groups `talisman_pattern` items into `"talisman"` (`Phù lục`) and `storage` items into `"treasure"` (`Bảo vật`).
 static func _display_kind(it: Dictionary) -> String:
 	var k: String = str(it.get("kind", ""))
@@ -732,7 +574,6 @@ static func _display_kind(it: Dictionary) -> String:
 	if k == "storage":
 		return "treasure"
 	return k
-
 
 ## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.talismans] and
 ## [method GameQuery.talisman_pouch] data (ADR-0006): adds exact role badges (never "used automatically"),
@@ -798,9 +639,7 @@ static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, po
 				var base_val: int = int(it.get("base_value", it.get("value", 0)))
 				var ratio: float = float(chg) / float(max_c)
 				if chg < max_c:
-					var cap_txt: String = "AC-TG-26 capped resale preview: %d/%d charges (%.0f%% scale%s)." % [
-						chg, max_c, ratio * 100.0,
-						(" · ~%d linh thạch" % roundi(float(base_val) * ratio)) if base_val > 0 else ""]
+					var cap_txt: String = "AC-TG-26 capped resale preview: %d/%d charges (%.0f%% scale%s)." % [chg, max_c, ratio * 100.0, (" · ~%d linh thạch" % roundi(float(base_val) * ratio)) if base_val > 0 else ""]
 					it["capped_offer_note"] = cap_txt
 				else:
 					it["capped_offer_note"] = "AC-TG-26 resale preview: full %d/%d charges (100%% offer scale)." % [chg, max_c]
@@ -808,71 +647,38 @@ static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, po
 				var is_kn: bool = bool(it.get("known", false)) or known_patterns.has(tmpl)
 				it["known"] = is_kn
 				var p_verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "learn_talisman_pattern")
-				p_verbs.insert(0, {
-					"id": "learn_talisman_pattern",
-					"label": "Learn Pattern",
-					"reason": "Known" if is_kn else "",
-				})
+				p_verbs.insert(0, {"id": "learn_talisman_pattern", "label": "Learn Pattern", "reason": "Known" if is_kn else ""})
 				it["verbs"] = p_verbs
 	return out
-
 
 func _build_talisman_detail_extras(it: Dictionary) -> void:
 	if bool(it.get("consigned", false)):
 		var sfmt: String = str(view.get("spirit_stone_format", "plain"))
-		var cbox := PanelContainer.new()
-		cbox.name = "SelectedConsignedNotice"
-		cbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 6.0, 2))
+		var cbox := _UI.panel(_detail_box, Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 6.0, 2), "SelectedConsignedNotice")
 		var cl := Label.new()
 		var place_nm: String = str(it.get("place_name", it.get("place_id", "")))
 		var res_str: String = HudReadouts.format_stones(float(it.get("reserve", 0)), sfmt)
 		var fee_str: String = HudReadouts.format_stones(float(it.get("reserved_listing_fee", 0)), sfmt)
 		cl.text = _t("ui.inv.consigned_at_0_wt_carried_reserve_escrow_rea", {"p0": place_nm, "p1": res_str, "p2": fee_str})
 		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cl.add_theme_font_size_override("font_size", 14)
-		cl.add_theme_color_override("font_color", Illustrated.BONE)
+		_UI.ctl(cl, {"fs": 14, "fc": Illustrated.BONE})
 		cbox.add_child(cl)
-		_detail_box.add_child(cbox)
 	var k: String = str(it.get("kind", ""))
 	if bool(it.get("reserved_sealing", false)):
-		var rbox := PanelContainer.new()
-		rbox.name = "SelectedReservedSealing"
-		rbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E1D12"), Color("#C98A28"), 1, 5.0, 2))
-		var rl := Label.new()
-		rl.text = _t("ui.inv.locked_reserved_sealing_unsellable_while_an")
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.add_theme_font_size_override("font_size", 12)
-		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
-		rbox.add_child(rl)
-		_detail_box.add_child(rbox)
+		var rbox := _UI.panel(_detail_box, Illustrated.box(Color("#2E1D12"), Color("#C98A28"), 1, 5.0, 2), "SelectedReservedSealing")
+		_UI.wlbl(rbox, _t("ui.inv.locked_reserved_sealing_unsellable_while_an"), 12, Color("#F4E5C0"))
 	if not (k in ["talisman", "talisman_pattern"]):
 		return
 	var pouch: Dictionary = Dictionary(view.get("talisman_pouch", {}))
 	var role: String = str(it.get("role_badge", ""))
 	if role == "" or role.to_lower().contains("used automatically"):
 		role = ItemCardView.talisman_role_badge(it, pouch)
-	var badge_row := HFlowContainer.new()
-	badge_row.name = "TalismanRoleRow"
-	badge_row.add_theme_constant_override("h_separation", 6)
-	var role_pill := PanelContainer.new()
-	role_pill.name = "TalismanRoleBadge"
-	role_pill.add_theme_stylebox_override("panel", Illustrated.box(Color("#241811"), Color("#B08D57"), 1, 5.0, 2))
-	var rlbl := Label.new()
-	rlbl.text = role
-	rlbl.add_theme_font_size_override("font_size", 12)
-	rlbl.add_theme_color_override("font_color", Color("#F4E5C0"))
-	role_pill.add_child(rlbl)
-	badge_row.add_child(role_pill)
+	var badge_row := _UI.hflow(null, 6, -1, "TalismanRoleRow")
+	var role_pill := _UI.panel(badge_row, Illustrated.box(Color("#241811"), Color("#B08D57"), 1, 5.0, 2), "TalismanRoleBadge")
+	_UI.lbl(role_pill, role, 12, Color("#F4E5C0"))
 	if k == "talisman_pattern" and bool(it.get("known", false)):
-		var kn_pill := PanelContainer.new()
-		kn_pill.name = "SelectedPatternKnownBadge"
-		kn_pill.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 5.0, 2))
-		var klbl := Label.new()
-		klbl.text = _t("ui.char.known_2")
-		klbl.add_theme_font_size_override("font_size", 12)
-		klbl.add_theme_color_override("font_color", Color("#CFC8BD"))
-		kn_pill.add_child(klbl)
-		badge_row.add_child(kn_pill)
+		var kn_pill := _UI.panel(badge_row, Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 5.0, 2), "SelectedPatternKnownBadge")
+		_UI.lbl(kn_pill, _t("ui.char.known_2"), 12, Color("#CFC8BD"))
 	_detail_box.add_child(badge_row)
 	var is_pb: bool = bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao"
 	if is_pb:
@@ -886,19 +692,11 @@ func _build_talisman_detail_extras(it: Dictionary) -> void:
 		if offer_txt == "":
 			var ratio: float = float(chg) / float(max_c)
 			offer_txt = _t("ui.inv.ac_tg_26_resale_preview_charges_capped_offer", {"p0": chg, "p1": max_c, "p2": ("%.0f" % (ratio * 100.0))})
-		var olbl := Label.new()
-		olbl.name = "PhuBaoCappedOfferNote"
-		olbl.text = offer_txt
-		olbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		olbl.add_theme_font_size_override("font_size", 12)
-		olbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.84))
-		_detail_box.add_child(olbl)
-
+		_UI.wlbl(_detail_box, offer_txt, 12, Color(Illustrated.INK, 0.84), &"", "PhuBaoCappedOfferNote")
 
 ## The rarity word of rank [param r] (item-database.md Formulas A; ui_windows.json rarity_words).
 func rarity_word(r: int) -> String:
 	return str(cfg.get("rarity_words", {}).get(str(r), "r%d" % r))
-
 
 func _item_row(it: Dictionary) -> void:
 	var marks: Array = []
@@ -925,9 +723,7 @@ func _item_row(it: Dictionary) -> void:
 	var is_known_pattern: bool = k_it == "talisman_pattern" and bool(it.get("known", false))
 	# Talismans inset cards follow §8/AC-3: 116×132, 64 px icon, #1B120C ground, LinkStyle wood frame, 16 px numeral ONLY.
 	# Non-talisman tiles keep existing 136×94 (compact) / 142×120 (1080p) sizing.
-	var b := Button.new()
-	b.name = "Item_" + iid
-	b.custom_minimum_size = Vector2(116, 132) if is_tal_card else (Vector2(136, 94) if compact else Vector2(142, 120))
+	var b := _UI.btn(null, "", Callable(), "Item_" + iid, &"", Vector2(116, 132) if is_tal_card else (Vector2(136, 94) if compact else Vector2(142, 120)))
 	var rc: Color = _rarity_colour(int(it.rarity), "wood")
 	var edge: Color = Color("#E3B860") if bool(it.get("equipped", false)) else rc
 	var w: int = 3 if bool(it.get("equipped", false)) or _expanded == iid else 2
@@ -935,65 +731,37 @@ func _item_row(it: Dictionary) -> void:
 	for st in ["normal", "hover", "pressed", "focus"]:
 		var sb: StyleBoxFlat = Illustrated.box(card_bg if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3)
 		b.add_theme_stylebox_override(st, sb)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var col := _UI.vbox(b, 2 if compact else 3)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.offset_left = 5
 	col.offset_right = -5
 	col.offset_top = 4 if compact else 6
 	col.offset_bottom = -4
-	col.add_theme_constant_override("separation", 2 if compact else 3)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
 	var ipx: int = 64 if is_tal_card else (44 if compact else 48)
-	var pic := TextureRect.new()
-	pic.name = "ItemIcon"
-	pic.texture = _icon_tex(str(it.get("icon", "")))
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var pic := _UI.tex_rect(col, _icon_tex(str(it.get("icon", ""))), Vector2(ipx, ipx), TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "ItemIcon")
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if not PlaceholderArt.is_placeholder(pic.texture) else TextureRect.STRETCH_TILE
-	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	pic.custom_minimum_size = Vector2(ipx, ipx)
-	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(pic)
-	var nm := Label.new()
-	nm.name = "ItemName"
-	nm.text = name_s
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_UI.ctl(pic, {"sfh": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
+	var nm := _UI.wlbl(col, name_s, 0, null, &"", "ItemName", true)
+	_UI.ctl(nm, {"halign": HORIZONTAL_ALIGNMENT_CENTER, "valign": VERTICAL_ALIGNMENT_CENTER, "sfv": Control.SIZE_EXPAND_FILL})
 	var tile_fs: int = 12 if (compact or is_tal_card) else (12 if name_s.length() > 44 else (13 if name_s.length() > 28 else 14))
 	nm.max_lines_visible = 2
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.add_theme_color_override("font_color", Illustrated.BONE)
-	nm.add_theme_font_size_override("font_size", tile_fs)
+	_UI.ctl(nm, {"clip": true, "overrun": TextServer.OVERRUN_TRIM_ELLIPSIS, "fc": Illustrated.BONE, "fs": tile_fs})
 	nm.add_theme_constant_override("line_spacing", -2)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(nm)
-	b.accessibility_name = "%s, %s, %s, %s%s" % [str(it.name), _t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity)), str(it.get("fact", "")),
-		(", " + ", ".join(marks)) if not marks.is_empty() else ""]
-	TooltipLayer.set_tip(b, _item_tip(it))
+	_UI.ctl(b, {"a11y": "%s, %s, %s, %s%s" % [str(it.name), _t_dyn(_kind_title(str(it.kind))), rarity_word(int(it.rarity)), str(it.get("fact", "")), (", " + ", ".join(marks)) if not marks.is_empty() else ""], "tip": _item_tip(it)})
 	b.pressed.connect(_toggle_row.bind(iid))
 	b.set_meta(&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
 	if is_consigned:
-		var cplate := PanelContainer.new()
-		cplate.name = "ConsignedBadge"
-		cplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 3.0, 2))
-		cplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		var cplate := _UI.panel(b, Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 3.0, 2), "ConsignedBadge")
+		cplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		cplate.offset_left = 4
 		cplate.offset_top = 4
 		cplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var clbl := Label.new()
-		clbl.text = _t("ui.inv.consigned_0_wt_3")
-		clbl.add_theme_color_override("font_color", Illustrated.BONE)
-		clbl.add_theme_font_size_override("font_size", 11)
+		var clbl := _UI.lbl(cplate, _t("ui.inv.consigned_0_wt_3"), 11, Illustrated.BONE)
 		clbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cplate.add_child(clbl)
-		b.add_child(cplate)
 	if is_natal:   # Top-left Bản Mệnh Active/Paused plate (Art Bible §7.6; <= 30% tile, zero overlap with top-right ×N / unslotted)
 		var nplate: PanelContainer = ItemCardView.make_natal_tile_badge(natal_paused, compact)
 		nplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1001,47 +769,24 @@ func _item_row(it: Dictionary) -> void:
 		nplate.offset_top = 6
 		b.add_child(nplate)
 	if is_reserved_sealing:
-		var rplate := PanelContainer.new()
-		rplate.name = "ReservedSealingBadge"
-		rplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color(0.11, 0.08, 0.05, 0.94), Color("#C98A28"), 1, 2.0, 2))
-		rplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		var rplate := _UI.panel(b, Illustrated.box(Color(0.11, 0.08, 0.05, 0.94), Color("#C98A28"), 1, 2.0, 2), "ReservedSealingBadge")
+		rplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		rplate.offset_left = 4
 		rplate.offset_top = 4
 		rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var rl := Label.new()
-		rl.text = _t("ui.inv.locked_reserved_sealing")
-		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
-		rl.add_theme_font_size_override("font_size", 10)
+		var rl := _UI.lbl(rplate, _t("ui.inv.locked_reserved_sealing"), 10, Color("#F4E5C0"))
 		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rplate.add_child(rl)
-		b.add_child(rplate)
 	if is_known_pattern:
-		var kplate := PanelContainer.new()
-		kplate.name = "KnownBadge"
-		kplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 3.0, 2))
-		kplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		var kplate := _UI.panel(b, Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 3.0, 2), "KnownBadge")
+		kplate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		kplate.offset_left = 4
 		kplate.offset_top = 4
 		kplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var kl := Label.new()
-		kl.text = _t("ui.char.known_2")
-		kl.add_theme_color_override("font_color", Color("#CFC8BD"))
-		kl.add_theme_font_size_override("font_size", 11)
+		var kl := _UI.lbl(kplate, _t("ui.char.known_2"), 11, Color("#CFC8BD"))
 		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		kplate.add_child(kl)
-		b.add_child(kplate)
 	if is_pb_card or int(it.get("qty", 1)) > 1:   # crisp near-black numeral plate (16 px outlined on talisman cards; NO pips on cards)
-		var qbox := PanelContainer.new()
-		qbox.name = "PhuBaoCardNumeral" if is_pb_card else "QtyBadge"
-		var qsb := StyleBoxFlat.new()
-		qsb.bg_color = Color(0.043, 0.051, 0.063, 0.92)
-		qsb.border_color = Color("#1E2227")
-		qsb.set_border_width_all(1)
-		qsb.set_corner_radius_all(2)
-		qsb.content_margin_left = 4
-		qsb.content_margin_right = 4
-		qsb.content_margin_top = 0
-		qsb.content_margin_bottom = 0
+		var qbox := _UI.panel(null, null, "PhuBaoCardNumeral" if is_pb_card else "QtyBadge")
+		var qsb := _UI.sb(Color(0.043, 0.051, 0.063, 0.92), Color("#1E2227"), 1, 2, 4, 0)
 		qbox.add_theme_stylebox_override(&"panel", qsb)
 		qbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		qbox.offset_top = 6
@@ -1049,10 +794,7 @@ func _item_row(it: Dictionary) -> void:
 		qbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		qbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var q := Label.new()
-		if is_pb_card:
-			q.text = "%d/%d" % [int(it.get("charges", 3)), maxi(1, int(it.get("max_charges", 3)))]
-		else:
-			q.text = "×%d" % int(it.qty)
+		q.text = "%d/%d" % [int(it.get("charges", 3)), maxi(1, int(it.get("max_charges", 3)))] if is_pb_card else "×%d" % int(it.qty)
 		q.add_theme_color_override("font_color", Color("#F4F1E8"))
 		if is_tal_card:
 			q.add_theme_font_size_override("font_size", 16)
@@ -1078,38 +820,28 @@ func _item_row(it: Dictionary) -> void:
 	_into.add_child(b)
 	_rows[iid] = b
 
-
 func _kind_title(k: String) -> String:
 	for pair in _kind_order():
 		if str(pair[0]) == k:
 			return str(pair[1])
 	return k
 
-
 ## The item tooltip (Item tooltip pattern): rich BG3 item card when [code]it.card[/code] is present, else legacy lines.
 func _item_tip(it: Dictionary) -> Dictionary:
 	var card: Variant = it.get("card")
 	if card is Dictionary and not (card as Dictionary).is_empty():
-		return {
-			"id": str(it.id),
-			"title": "%s (%s)" % [str(it.name), rarity_word(int(it.rarity))],
-			"icon": str(it.get("icon", "")),
-			"item_card": card,
-		}
+		return {"id": str(it.id), "title": "%s (%s)" % [str(it.name), rarity_word(int(it.rarity))], "icon": str(it.get("icon", "")), "item_card": card}
 	var lines: Array = []
 	for c in Array(it.get("compare", [])):
 		var d: float = float(c.mine) - float(c.equipped)
 		lines.append("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), _t("ui.inv.vs"), str(c.against)])
-	return {"id": str(it.id), "title": "%s  (%s)" % [str(it.name), rarity_word(int(it.rarity))], "fact": str(it.get("fact", "")),
-		"summary": str(it.get("text", "")), "lines": lines}
-
+	return {"id": str(it.id), "title": "%s  (%s)" % [str(it.name), rarity_word(int(it.rarity))], "fact": str(it.get("fact", "")), "summary": str(it.get("text", "")), "lines": lines}
 
 func _row_input(event: InputEvent, b: Button) -> void:
 	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed and (event as InputEventKey).physical_keycode == KEY_C:
 		DisplayServer.clipboard_set(str(b.get_meta(&"text", b.text)))
 		show_reply([_t("ui.inv.copied_the_item_text")])
 		b.accept_event()
-
 
 func _toggle_row(item_id: String) -> void:
 	_expanded = "" if _expanded == item_id else item_id
@@ -1129,18 +861,14 @@ func _toggle_row(item_id: String) -> void:
 	elif _rows.has(item_id):
 		focus_later(_rows[item_id])
 
-
 func _verbs(it: Dictionary) -> void:
-	var box := VBoxContainer.new()
-	box.name = "Verbs"
+	var box := _UI.vbox(null, -1, "Verbs")
 	if compact:
 		box.add_theme_constant_override("separation", 3)
 	_into.add_child(box)
 	var row: Container
 	if compact:
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 4)
-		flow.add_theme_constant_override("v_separation", 4)
+		var flow := _UI.hflow(null, 4, 4)
 		row = flow
 	else:
 		row = HBoxContainer.new()
@@ -1149,17 +877,10 @@ func _verbs(it: Dictionary) -> void:
 	var is_consigned: bool = bool(it.get("consigned", false))
 	var is_tal_item: bool = str(it.get("kind", "")) in ["talisman", "talisman_pattern"]
 	if is_consigned:
-		var cnote := Label.new()
-		cnote.name = "ConsignedReadOnlyNote"
-		cnote.text = _t("ui.inv.read_only_consigned_lot_0_wt_carried")
-		cnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(cnote)
+		_UI.wlbl(box, _t("ui.inv.read_only_consigned_lot_0_wt_carried"), 0, null, &"", "ConsignedReadOnlyNote")
 		return
 	if verbs.is_empty() and not is_tal_item:
-		var note := Label.new()
-		note.text = "    " + _t("ui.inv.crafting_uses_this_the_crafting_screens")
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(note)
+		_UI.wlbl(box, "    " + _t("ui.inv.crafting_uses_this_the_crafting_screens"))
 	var iid: String = str(it.id)
 	var ref_locks: Dictionary = Dictionary(view.get("refining_locks", {}))
 	var focus_share: float = float(ref_locks.get("focus_yield_share", 1.0))
@@ -1232,9 +953,7 @@ func _verbs(it: Dictionary) -> void:
 					hb_why = _t("ui.inv.not_enough_season_focus_remaining_50")
 				b = _verb_button(_t_dyn(str(vb.label)), row, hb_why)
 				b.name = "Verb_hatch_beast"
-				var hb_parts: PackedStringArray = [
-					_t("ui.inv.hatch_spends_1_season", {"p0": str(it.name)}),
-				]
+				var hb_parts: PackedStringArray = [_t("ui.inv.hatch_spends_1_season", {"p0": str(it.name)})]
 				if bool(vb.get("active_full", false)):
 					hb_parts.append(_t("ui.inv.active_beast_slots_are_full_the_new_beast_wi", {"p0": int(vb.get("active_max", 1))}))
 				if bool(vb.get("has_cap17", false)):
@@ -1247,9 +966,7 @@ func _verbs(it: Dictionary) -> void:
 				b = _verb_button(_t_dyn(str(vb.label)), row, hi_why)
 				b.name = "Verb_hatch_insect"
 				var scount: int = int(vb.get("start_count", it.get("start_count", 40)))
-				var hi_parts: PackedStringArray = [
-					_t("ui.inv.hatch_spends_1_season_starts_colony_at_insec", {"p0": str(it.name), "p1": scount}),
-				]
+				var hi_parts: PackedStringArray = [_t("ui.inv.hatch_spends_1_season_starts_colony_at_insec", {"p0": str(it.name), "p1": scount})]
 				if bool(vb.get("has_cap17", false)):
 					hi_parts.append(_t("ui.inv.cap_17_beast_soul_union_active"))
 				b.pressed.connect(_arm.bind("hatch_insect", [iid], " ".join(hi_parts), _t("ui.inv.hatch")))
@@ -1266,27 +983,15 @@ func _verbs(it: Dictionary) -> void:
 	elif _chooser == "element":
 		_element_chooser(it, box)
 	if not _armed.is_empty():
-		var ask := Label.new()
-		ask.text = "    " + str(_armed.text)
-		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(ask)
-		var cr := HBoxContainer.new()
-		box.add_child(cr)
-		var ok := Button.new()
-		ok.name = "Confirm"
-		ok.text = str(_armed.get("confirm_label", _t("ui.dao_do.confirm")))
-		ok.theme_type_variation = &"CommitButton"
+		_UI.wlbl(box, "    " + str(_armed.text))
+		var cr := _UI.hbox(box)
+		var ok := _UI.btn(cr, str(_armed.get("confirm_label", _t("ui.dao_do.confirm"))), Callable(), "Confirm", &"CommitButton")
 		var verb: String = str(_armed.verb)
 		var args: Array = Array(_armed.args)
 		ok.pressed.connect(_confirm.bind(verb, args))
-		cr.add_child(ok)
-		var cancel := Button.new()
-		cancel.name = "Cancel"
+		var cancel := _UI.btn(cr, "", cancel_inline, "Cancel")
 		cancel.text = _t("ui.dao_do.cancel")
-		cancel.pressed.connect(cancel_inline)
-		cr.add_child(cancel)
 		focus_later(cancel)
-
 
 func _verb_button(text: String, parent: Control, reason: String, lock_on_event: bool = true) -> Button:
 	var b := Button.new()
@@ -1302,28 +1007,21 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 	if tip != null:
 		TooltipLayer.set_tip(b, tip)
 	if locked and lock_on_event:
-		var wrap := HBoxContainer.new()
-		wrap.name = "LockedActionRow"
-		wrap.add_theme_constant_override(&"separation", 6)
+		var wrap := _UI.hbox(parent, 6, "LockedActionRow")
 		wrap.add_child(b)
 		var badge: PanelContainer = lock_badge(tip)
 		wrap.add_child(badge)
 		b.set_meta(&"lock_badge", badge)
-		parent.add_child(wrap)
 	else:
 		parent.add_child(b)
 	return b
-
 
 func _arm(verb: String, args: Array, text: String, confirm_label: String = "") -> void:
 	_armed = {"verb": verb, "args": args, "text": text, "confirm_label": confirm_label if confirm_label != "" else _t("ui.dao_do.confirm")}
 	_rebuild()
 
-
 func _slot_chooser(it: Dictionary, box: Control) -> void:
-	var ch := VBoxContainer.new()
-	ch.name = "SlotChooser"
-	box.add_child(ch)
+	var ch := _UI.vbox(box, -1, "SlotChooser")
 	var iid: String = str(it.id)
 	var disp: Dictionary = it.get("displaces", {})
 	var disp_natal: Dictionary = Dictionary(it.get("displaces_natal", {}))
@@ -1332,8 +1030,7 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 	var natal_pct: float = float(natal_d.get("natal_bonus_pct", 0.0))
 	var first: Button = null
 	for slot in Array(it.get("fits", [])):
-		var b := Button.new()
-		b.name = "Slot_" + str(slot)
+		var b := _UI.btn(null, "", Callable(), "Slot_" + str(slot))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var held: String = str(disp.get(slot, ""))
 		b.text = "    %s — %s" % [_t_dyn(str(slot)), (_t("ui.inv.replaces", {"p0": held})) if held != "" else _t("ui.char.free")]
@@ -1341,41 +1038,27 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 		if held != "":
 			var ask_rep: String = _t("ui.inv.replace_with", {"p0": held, "p1": str(it.name)})
 			if bool(disp_natal.get(sl, false)):
-				ask_rep = "Warning: Replacing %s breaks your Natal Treasure bond (%s, +%.1f%% ATK/DEF) and resets nourishment to 0 seasons (+0 heart demon). Equip %s?" % [
-					held, _RefiningWindow.format_natal_tenure(natal_seasons), natal_pct, str(it.name)]
+				ask_rep = "Warning: Replacing %s breaks your Natal Treasure bond (%s, +%.1f%% ATK/DEF) and resets nourishment to 0 seasons (+0 heart demon). Equip %s?" % [held, _RefiningWindow.format_natal_tenure(natal_seasons), natal_pct, str(it.name)]
 			b.pressed.connect(_arm.bind("equip", [iid, sl], ask_rep))
 		else:
 			b.pressed.connect(_pick.bind("equip", [iid, sl]))
 		ch.add_child(b)
 		if first == null:
 			first = b
-	var cancel := Button.new()
-	cancel.text = "    " + _t("ui.char.cancel_esc")
-	cancel.pressed.connect(cancel_inline)
-	ch.add_child(cancel)
+	var cancel := _UI.btn(ch, "    " + _t("ui.char.cancel_esc"), cancel_inline)
 	if _armed.is_empty():
 		focus_later(first if first != null else cancel)
 
-
 func _element_chooser(it: Dictionary, box: Control) -> void:
-	var ch := VBoxContainer.new()
-	ch.name = "ElementChooser"
-	box.add_child(ch)
+	var ch := _UI.vbox(box, -1, "ElementChooser")
 	var iid: String = str(it.id)
 	for e in _elements:
-		var b := Button.new()
-		b.name = "Element_" + str(e.id)
+		var b := _UI.btn(ch, "    " + str(e.line), Callable(), "Element_" + str(e.id))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "    " + str(e.line)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var eid: String = str(e.id)
 		b.pressed.connect(_pick.bind("use_item", [iid, eid]))
-		ch.add_child(b)
-	var cancel := Button.new()
-	cancel.text = "    " + _t("ui.char.cancel_esc")
-	cancel.pressed.connect(cancel_inline)
-	ch.add_child(cancel)
-
+	_UI.btn(ch, "    " + _t("ui.char.cancel_esc"), cancel_inline)
 
 func _on_chip(on: bool, k: String) -> void:
 	if on:
@@ -1383,7 +1066,6 @@ func _on_chip(on: bool, k: String) -> void:
 	else:
 		_chips_off[k] = true
 	_rebuild()
-
 
 ## Search (Searchable list): matches stay full, the rest are dimmed; diacritics fold ("thanh phong" finds "Thanh Phong").
 func _on_search(text: String) -> void:
@@ -1400,7 +1082,6 @@ func _on_search(text: String) -> void:
 	_count.text = "" if q == "" else _t("ui.inv.of_match", {"p0": hit, "p1": shown})
 	_count.visible = _count.text != ""
 
-
 func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event is InputEventKey:
 		var ke := event as InputEventKey
@@ -1410,26 +1091,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	super._unhandled_input(event)
 
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for c in [_search, _count]:
 			if is_instance_valid(c) and c.get_parent() == null:
 				c.free()   # detached keepers are not freed with the tree
 
-
 func _show_all() -> void:
 	_chips_off.clear()
 	_rebuild()
-
 
 ## A display-only view with a fuller bag than a new game carries (the --inventory-fixture screenshot): every kind, real
 ## painted icons, an equipped weapon and ring, a stack, an unslotted piece. [param crowded] (--crowded) adds 30 more with
 ## long names, and a few with no painted icon (the placeholder), for the crowding evidence.
 static func sample_view(crowded: bool = false) -> Dictionary:
 	var it := func(id: String, kind: String, name: String, rarity: int, icon: String, fact: String, extra: Dictionary = {}) -> Dictionary:
-		var d := {"id": id, "kind": kind, "name": name, "rarity": rarity, "text": "", "qty": 1, "equipped": false, "slot": "", "known": false,
-			"fact": fact, "fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": "res://assets/icons/items/%s.png" % icon}
+		var d := {"id": id, "kind": kind, "name": name, "rarity": rarity, "text": "", "qty": 1, "equipped": false, "slot": "", "known": false, "fact": fact, "fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": "res://assets/icons/items/%s.png" % icon}
 		d.merge(extra, true)
 		return d
 	var v := {"stones": 1240, "gear": {"base_used": 2, "base_total": 5, "extra_used": 1, "extra_limit": 2, "unslotted": 1},
@@ -1438,8 +1115,7 @@ static func sample_view(crowded: bool = false) -> Dictionary:
 			{"slot": "ring", "size": 2, "items": [{"id": "a3", "name": "Ring of Unbroken Edges", "icon": "res://assets/icons/items/named_blade-unbroken-edge-ring.png", "rarity": 4}]},
 			{"slot": "necklace", "size": 1, "items": []}, {"slot": "extra", "size": 2, "items": [{"id": "a4", "name": "Edge-Hiding Robe", "icon": "res://assets/icons/items/named_blade-edge-hiding-robe.png", "rarity": 4}]}],
 		"items": [
-			it.call("a1", "artifact", "Mirror-Trace Flying Sword", 5, "named_blade-mirror-trace-sword", "ATK 182 · DEF 0", {"equipped": true, "slot": "weapon",
-				"verbs": [{"id": "unequip", "label": "Unequip", "reason": ""}, {"id": "nurture", "label": "Nurture", "reason": ""}], "text": "A legendary flying sword that remembers every cut it has made."}),
+			it.call("a1", "artifact", "Mirror-Trace Flying Sword", 5, "named_blade-mirror-trace-sword", "ATK 182 · DEF 0", {"equipped": true, "slot": "weapon", "verbs": [{"id": "unequip", "label": "Unequip", "reason": ""}, {"id": "nurture", "label": "Nurture", "reason": ""}], "text": "A legendary flying sword that remembers every cut it has made."}),
 			it.call("a3", "artifact", "Ring of Unbroken Edges", 4, "named_blade-unbroken-edge-ring", "ATK 40 · DEF 22", {"equipped": true, "slot": "ring"}),
 			it.call("a4", "artifact", "Edge-Hiding Robe", 4, "named_blade-edge-hiding-robe", "ATK 0 · DEF 96", {"equipped": true, "slot": "unslotted"}),
 			it.call("a5", "artifact", "Bronze Bell", 2, "artifact_chuong", "ATK 12 · DEF 30", {"verbs": [{"id": "equip", "label": "Equip…", "reason": ""}]}),
@@ -1454,12 +1130,9 @@ static func sample_view(crowded: bool = false) -> Dictionary:
 			it.call("x2", "material", "Yêu Đan", 3, "material_yeu_dan", "x1"),
 		]}
 	if crowded:
-		var long_names: Array = ["Nine-Layered Crimson Phoenix Feather Fan of the Northern Dipper", "Thousand-Year Black Tortoise Shell Shield",
-			"Hồng Liên Nghiệp Hỏa Bảo Đỉnh", "Sword of the Seven Severed Dawns", "Thất Tinh Bắc Đẩu Trấn Hồn Ấn", "Moon-Drinking Jade Gourd"]
-		var kinds: Array = [["artifact", "named_blade-mirror-trace-sword", "ATK 60 · DEF 10"], ["pill", "pill_hoi_xuan_dan", "x3 · phẩm 1"],
-			["herb", "herb_hoa_linh_chi", "Hỏa · 30.0 năm"], ["material", "material_tinh_thiet", "x12"], ["talisman", "missing_icon", "x1 · Combat Pouch"]]
+		var long_names: Array = ["Nine-Layered Crimson Phoenix Feather Fan of the Northern Dipper", "Thousand-Year Black Tortoise Shell Shield", "Hồng Liên Nghiệp Hỏa Bảo Đỉnh", "Sword of the Seven Severed Dawns", "Thất Tinh Bắc Đẩu Trấn Hồn Ấn", "Moon-Drinking Jade Gourd"]
+		var kinds: Array = [["artifact", "named_blade-mirror-trace-sword", "ATK 60 · DEF 10"], ["pill", "pill_hoi_xuan_dan", "x3 · phẩm 1"], ["herb", "herb_hoa_linh_chi", "Hỏa · 30.0 năm"], ["material", "material_tinh_thiet", "x12"], ["talisman", "missing_icon", "x1 · Combat Pouch"]]
 		for i in 30:
 			var k: Array = kinds[i % kinds.size()]
-			v.items.append(it.call("c%d" % i, str(k[0]), str(long_names[i % long_names.size()]) + (" %d" % (i + 1) if i >= long_names.size() else ""),
-				1 + i % 6, str(k[1]), str(k[2]), {"qty": 1 + (i * 7) % 15}))
+			v.items.append(it.call("c%d" % i, str(k[0]), str(long_names[i % long_names.size()]) + (" %d" % (i + 1) if i >= long_names.size() else ""), 1 + i % 6, str(k[1]), str(k[2]), {"qty": 1 + (i * 7) % 15}))
 	return v
