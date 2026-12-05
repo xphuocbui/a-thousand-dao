@@ -2173,13 +2173,8 @@ table.lb-table {
   if (window.CHARACTERS_DATA) {
     boot(window.CHARACTERS_DATA);
   } else {
-    fetch("./characters.json")
-      .then(r => r.json())
-      .then(boot)
-      .catch(err => {
-        document.getElementById("headerMeta").textContent = "Failed to load characters data.";
-        document.getElementById("contentHost").innerHTML = `<div class="empty-state">Could not load characters.data.js or characters.json: ${esc(err.message)}</div>`;
-      });
+    document.getElementById("headerMeta").textContent = "Failed to load characters data.";
+    document.getElementById("contentHost").innerHTML = `<div class="empty-state">Could not load characters.data.js. Run tools/design/world/export_characters_viewer.py to regenerate it.</div>`;
   }
 })();
 </script>
