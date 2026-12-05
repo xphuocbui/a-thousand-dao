@@ -25,7 +25,7 @@ func generate_event(ctx: Dictionary, rng: RandomNumberGenerator, template_id: St
 	if template_id == "" and _llm.use("events"):
 		var r: Dictionary = _llm.json_call(_llm.prompt("event_system"), EventContext.for_prompt(ctx))
 		if r.ok:
-			var norm: Dictionary = _validator.normalize(r.data, ctx, rng, "llm")
+			var norm: Dictionary = _validator.normalize(r.data, ctx, rng, "llm", {"env": _templates.env_from_ctx(ctx)})
 			if norm.ok:
 				norm["source"] = "llm"
 				norm["llm_error"] = ""
@@ -37,7 +37,9 @@ func generate_event(ctx: Dictionary, rng: RandomNumberGenerator, template_id: St
 	var raw: Dictionary = _templates.generate(ctx, rng, template_id)
 	if raw.is_empty():
 		return {"ok": false, "event": {}, "warnings": [], "source": "none", "llm_error": llm_error, "ms": 0}
-	var res: Dictionary = _validator.normalize(raw, ctx, rng, str(raw.source))
+	var res: Dictionary = _validator.normalize(
+		raw, ctx, rng, str(raw.source), {"env": _templates.env_for_filled(ctx, raw)}
+	)
 	res["source"] = str(raw.source)
 	res["llm_error"] = llm_error
 	res["ms"] = 0

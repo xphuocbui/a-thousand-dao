@@ -311,10 +311,14 @@ static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> D
 		ch["preview"] = prev.duplicate(true)
 		ch["check_breakdown"] = Dictionary(prev.get("check_breakdown", {})).duplicate(true)
 		ch["fight_odds"] = Dictionary(prev.get("fight_odds", {})).duplicate(true)
-		ch["outcome_summary"] = "" if is_hidden else _summarize_choice_outcomes(ch)
+		ch["outcome_summary"] = "" if (is_hidden or bool(ch.get("locked", false))) else _summarize_choice_outcomes(ch)
 		enriched.append(ch)
 	ev["choices"] = enriched
 	return ev
+
+
+## Story/flag bookkeeping effects that are not player-facing outcomes (hidden from the outcome summary).
+const _INTERNAL_CONTROL_EFFECTS: Array[String] = ["story_stage", "set_flag", "clear_flag", "var_add", "var_set"]
 
 
 static func _summarize_choice_outcomes(ch: Dictionary) -> String:
@@ -335,7 +339,7 @@ static func _summarize_choice_outcomes(ch: Dictionary) -> String:
 					tags.append("%+.0f tu vi" % float(d.get("amount", 0.0)))
 				elif t == "relationship":
 					tags.append("hảo cảm %+d" % int(d.get("amount", 0)))
-				elif t != "":
+				elif t != "" and not _INTERNAL_CONTROL_EFFECTS.has(t):
 					tags.append(t)
 		if not tags.is_empty():
 			parts.append(str(pair[0]) + ", ".join(tags))

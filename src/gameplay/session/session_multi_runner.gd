@@ -428,7 +428,9 @@ static func _drain_seclusion_wakeups(s: Object, opts: Dictionary) -> Array:
 					ctx, fu_npc, s.rng, str(fu.get("template_id", ""))
 				)
 				if not raw_fu.is_empty():
-					var norm_fu: Dictionary = s.validator.normalize(raw_fu, ctx, s.rng, str(raw_fu.source))
+					var norm_fu: Dictionary = s.validator.normalize(
+						raw_fu, ctx, s.rng, str(raw_fu.source), {"env": s.templates.env_from_ctx(ctx, fu_npc)}
+					)
 					if bool(norm_fu.ok):
 						s.pending_event = norm_fu.event
 						s.pending_meta = {

@@ -2250,7 +2250,9 @@ func _trigger_scene(
 ) -> Dictionary:
 	if raw_ev.is_empty():
 		return {"started": false, "banner": ""}
-	var norm: Dictionary = _validator.normalize(raw_ev, ctx, session.rng, str(raw_ev.source))
+	var norm: Dictionary = _validator.normalize(
+		raw_ev, ctx, session.rng, str(raw_ev.source), {"env": _templates.env_from_ctx(ctx, npc)}
+	)
 	if not bool(norm.ok):
 		return {"started": false, "banner": ""}
 	for ek in extra_fields:

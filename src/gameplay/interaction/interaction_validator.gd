@@ -400,6 +400,28 @@ static func _validate_lines(
 					_validate_line_text(
 						"person_lines '%s' [%s/%s]" % [cks, str(vid), str(rkey)], line, allowed_tokens, errors
 					)
+	for msg in DialogueVoice.validate_exclude_cast_keys(lines_doc):
+		errors.append("%s: %s" % [LINES_FILE, msg])
+	var wfl_raw: Variant = lines_doc.get("world_flag_lines", [])
+	if wfl_raw is Array and not cast_keys.is_empty():
+		for wi in (wfl_raw as Array).size():
+			var wfl_entry: Variant = (wfl_raw as Array)[wi]
+			if not (wfl_entry is Dictionary):
+				continue
+			var wed: Dictionary = wfl_entry as Dictionary
+			var ex_v: Variant = wed.get("exclude_cast_keys", null)
+			if not (ex_v is Array):
+				continue
+			var wid: String = str(wed.get("id", "?"))
+			for ex_ck in ex_v as Array:
+				if typeof(ex_ck) != TYPE_STRING:
+					continue
+				var cks: String = str(ex_ck).strip_edges()
+				if cks == "" or not cast_keys.has(cks):
+					errors.append(
+						"%s: world_flag_lines[%d] %s exclude_cast_keys references unknown cast_key '%s'"
+						% [LINES_FILE, wi, wid, cks]
+					)
 
 
 static func _validate_line_text(label: String, line: Variant, allowed_tokens: Dictionary, errors: Array) -> void:

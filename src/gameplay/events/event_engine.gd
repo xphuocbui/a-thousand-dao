@@ -1147,7 +1147,9 @@ func _draw_pulse_now(
 	if raw_ev.is_empty():
 		last_warnings.append("pulse pool exhausted after scope/show_conditions binding")
 		return {"ok": false, "rolled": true, "hit": true, "empty_pool": true, "event": {}, "warnings": last_warnings}
-	var norm: Dictionary = _validator.normalize(raw_ev, ctx, rng, str(raw_ev.source), {"env": env})
+	var norm: Dictionary = _validator.normalize(
+		raw_ev, ctx, rng, str(raw_ev.source), {"env": _env_with_bound_npc(ctx, env, raw_ev)}
+	)
 	if not bool(norm.ok):
 		last_warnings.append("pulse event rejected: %s" % str(norm.error))
 		return {"ok": false, "rolled": true, "hit": true, "event": {}, "warnings": last_warnings}
@@ -1155,7 +1157,7 @@ func _draw_pulse_now(
 	# Capability #20: hostile event may pass the player by without consuming pacing cap or cooldown (Edge Cases).
 	# Suppressed while Sun That Never Sets (#8995) is held (design/gdd/effects.md).
 	if bool(extras.get("check_cap20", true)) and DaoDoTree.can_capability_act(c, _gd, 20, sheet):
-		if Array(ev.choices).any(func(ch): return str(ch.check.type) == "combat"):
+		if Array(ev.choices).any(func(ch): return not bool(ch.get("locked", false)) and str(ch.check.type) == "combat"):
 			if rng.randf() >= float(_gd.capability(20).params.hostile_mult):
 				return {"ok": false, "rolled": true, "hit": true, "passed_by": true, "event": {}, "warnings": []}
 	_mark_player_event_fired(ev, c.id, now_season)
@@ -1223,7 +1225,9 @@ func _fire_hook_now(
 	var raw_ev: Dictionary = _pick_and_fill_from_pool(pool, ctx, env, rng, bound_other_id)
 	if raw_ev.is_empty():
 		return {"ok": false, "empty_pool": true, "event": {}, "warnings": last_warnings}
-	var norm: Dictionary = _validator.normalize(raw_ev, ctx, rng, str(raw_ev.source), {"env": env})
+	var norm: Dictionary = _validator.normalize(
+		raw_ev, ctx, rng, str(raw_ev.source), {"env": _env_with_bound_npc(ctx, env, raw_ev)}
+	)
 	if not bool(norm.ok):
 		last_warnings.append("hook event rejected: %s" % str(norm.error))
 		return {"ok": false, "event": {}, "warnings": last_warnings}
@@ -1337,6 +1341,13 @@ func _materialize_story_stage(
 		return {}
 	_mark_player_event_fired(norm.event, player.id, now_season)
 	return norm.event
+
+
+## Returns [param env] with [code]other[/code] rebound to the NPC the filled event resolved
+## ([code]raw_ev.npc.id_resolved[/code]); the pre-binding env has an empty [code]other[/code], which
+## would mis-evaluate [code]other[/code]-scoped show_conditions in normalize.
+func _env_with_bound_npc(ctx: Dictionary, env: Dictionary, raw_ev: Dictionary) -> Dictionary:
+	return _templates.env_for_filled(ctx, raw_ev, env)
 
 
 func _pick_and_fill_from_pool(

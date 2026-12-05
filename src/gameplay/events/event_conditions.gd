@@ -327,9 +327,12 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			return false
 		"person_alive":
 			var want_alive: bool = bool(cond.get("value", true))
-			var p: Dictionary = _person(cond, env, db, "other")
-			if p.is_empty() and str(cond.get("cast_key", "")) != "" and db != null:
-				p = _person_by_cast_key(db, str(cond.cast_key))
+			var p: Dictionary = {}
+			var pa_ck: String = str(cond.get("cast_key", "")).strip_edges()
+			if pa_ck != "":
+				p = _person_by_cast_key(db, pa_ck) if db != null else {}
+			else:
+				p = _person(cond, env, db, "other")
 			return (not p.is_empty() and bool(p.get("alive", false))) == want_alive
 		"has_edge":
 			return bool(env.get("edge", false)) == bool(cond.get("value", true))
@@ -357,6 +360,9 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 				return false
 			var r: Dictionary = Dictionary(env.get("root", {}))
 			var o: Dictionary = Dictionary(env.get("other", {}))
+			var tk_ck: String = str(cond.get("cast_key", "")).strip_edges()
+			if tk_ck != "":
+				o = _person_by_cast_key(db, tk_ck)
 			if r.is_empty() or o.is_empty():
 				return false
 			var tie: Dictionary = db.tie_between(str(r.get("id", "")), str(o.get("id", "")))

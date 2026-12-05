@@ -83,6 +83,8 @@ func normalize(
 	var filtered_raw: Array = []
 	var filtered_meta: Array = []
 	var has_env: bool = not env.is_empty()
+	# Only a stamp set in-process by EventTemplateSource.fill_template is authoritative; LLM output may not carry one.
+	var trust_stamp: bool = not source.begins_with("llm")
 	for rc in raw_choices as Array:
 		if typeof(rc) != TYPE_DICTIONARY:
 			warnings.append("dropped a non-object choice")
@@ -94,7 +96,15 @@ func normalize(
 		var is_locked: bool = false
 		var is_special: bool = false
 		if has_sc:
-			if has_env:
+			var stamped: bool = trust_stamp and bool(rcd.get("_lock_stamped", false))
+			if vwl and not npc_mode and stamped and rcd.has("locked"):
+				# The template source (never raw LLM / authored JSON) already evaluated this with the NPC-bound env.
+				is_locked = bool(rcd.get("locked", false))
+				is_special = true
+			elif not vwl and not npc_mode and stamped:
+				# Pre-filtered by EventTemplateSource.fill_template with the NPC-bound env (already met).
+				pass
+			elif has_env:
 				var met: bool = _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db)
 				if not met:
 					if vwl and not npc_mode:
@@ -106,8 +116,12 @@ func normalize(
 					is_locked = false
 					is_special = true
 			elif vwl and not npc_mode:
-				is_locked = false
+				# Fail closed: no env and no authoritative stamp means the unlock is unproven.
+				is_locked = true
 				is_special = true
+			else:
+				# Fail closed: non-vwl (or npc_mode) conditional choices cannot leak open without env or stamp.
+				continue
 		filtered_raw.append(rcd)
 		filtered_meta.append({"locked": is_locked, "special": is_special})
 	if filtered_raw.size() < min_choices:
@@ -160,12 +174,15 @@ func normalize(
 			)
 		if is_special:
 			var sc_dict: Dictionary = sc_v2 as Dictionary if sc_v2 is Dictionary else {}
-			var desc: Dictionary = _describe_condition_requirement(sc_dict, rcd, _gd, _db)
+			var desc: Dictionary = _describe_condition_requirement(sc_dict, rcd, _gd, _db, env, is_locked)
 			ch_out["special_branch"] = true
 			ch_out["visible_when_locked"] = true
 			ch_out["locked"] = is_locked
 			ch_out["lock_reason_vi"] = str(desc.get("vi", ""))
 			ch_out["lock_reason_en"] = str(desc.get("en", ""))
+			# Bare form (label folded into the noun phrase) for the "Unlocked by: ..." line.
+			ch_out["unlock_reason_vi"] = str(desc.get("unlock_vi", ""))
+			ch_out["unlock_reason_en"] = str(desc.get("unlock_en", ""))
 		choices.append(ch_out)
 	if choices.size() < min_choices:
 		return {"ok": false, "error": "too few valid choices", "warnings": warnings}
@@ -758,151 +775,461 @@ static func _text(v: Variant, max_chars: int) -> String:
 	return s.substr(0, max_chars) if s.length() > max_chars else s
 
 
+## Longest allowed [code]lock_hint_*[/code] / derived requirement phrase, in characters.
+const MAX_HINT_CHARS: int = 120
+
+
 ## Derives localized VI & EN trigger requirement descriptions for a Special-Branch choice
 ## from explicit [code]lock_hint_vi[/code]/[code]lock_hint_en[/code] overrides or [param sc_dict].
+## Optional [param env] names the event's sect for [code]sect_at_war[/code]; with [param mark] also set,
+## each clause of a compound hint is prefixed with a met (✓) / unmet (✗) mark.
 static func describe_condition_requirement(
-	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB
+	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB, env: Dictionary = {}, mark: bool = false
 ) -> Dictionary:
-	return _describe_condition_requirement(sc_dict, rcd, gd, db)
+	return _describe_condition_requirement(sc_dict, rcd, gd, db, env, mark)
 
 
 static func _describe_condition_requirement(
-	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB
+	sc_dict: Dictionary, rcd: Dictionary, gd: GameData, db: WorldDB, env: Dictionary = {}, mark: bool = false
 ) -> Dictionary:
 	var hint_vi: String = str(rcd.get("lock_hint_vi", "")).strip_edges()
 	var hint_en: String = str(rcd.get("lock_hint_en", "")).strip_edges()
 	if hint_vi != "" and hint_en != "":
-		return {"vi": hint_vi, "en": hint_en}
-	var derived: Dictionary = _describe_cond_parts(sc_dict, gd, db)
+		# Explicit hints are authored as "Requires ..."; the UI strips that clause safely for the unlocked card.
+		return {"vi": hint_vi, "en": hint_en, "unlock_vi": hint_vi, "unlock_en": hint_en}
+	var derived: Dictionary = _describe_cond_parts(sc_dict, gd, db, env, mark)
 	var out_vi: String = hint_vi if hint_vi != "" else str(derived.get("vi", ""))
 	var out_en: String = hint_en if hint_en != "" else str(derived.get("en", ""))
+	var unl_vi: String = hint_vi if hint_vi != "" else str(derived.get("unlock_vi", ""))
+	var unl_en: String = hint_en if hint_en != "" else str(derived.get("unlock_en", ""))
 	if out_vi == "":
 		out_vi = "Cần điều kiện đặc biệt"
 	if out_en == "":
 		out_en = "Requires special condition"
-	return {"vi": out_vi, "en": out_en}
+	if unl_vi == "":
+		unl_vi = "điều kiện đặc biệt"
+	if unl_en == "":
+		unl_en = "a special condition"
+	return {"vi": out_vi, "en": out_en, "unlock_vi": unl_vi, "unlock_en": unl_en}
 
 
-static func _describe_cond_parts(cond: Dictionary, gd: GameData, db: WorldDB) -> Dictionary:
+## Returns [code]{vi, en}[/code]: one human sentence for [param cond] with the "Requires ..." prefix applied
+## exactly once at the top level ("Requires Way: Ice Dao or Fire Dao"). Compounds use "or"/"and".
+static func _describe_cond_parts(
+	cond: Dictionary, gd: GameData, db: WorldDB, env: Dictionary = {}, mark: bool = false
+) -> Dictionary:
 	if cond.is_empty():
 		return {"vi": "", "en": ""}
+	var d: Dictionary = _cp(cond, gd, db, env, mark)
+	return {
+		"vi": str(d.get("full_vi", "")),
+		"en": str(d.get("full_en", "")),
+		"unlock_vi": str(d.get("alt_vi", "")),
+		"unlock_en": str(d.get("alt_en", "")),
+	}
+
+
+## Recursive describer. Returns [code]{full_vi, full_en, alt_vi, alt_en, way, op}[/code]: [code]full_*[/code] is the
+## prefixed sentence, [code]alt_*[/code] the bare self-describing noun phrase, [code]way[/code] true when every leaf
+## is a positive Way requirement, [code]op[/code] "all"/"any" for a compound or "" for a leaf.
+static func _cp(cond: Dictionary, gd: GameData, db: WorldDB, env: Dictionary, mark: bool) -> Dictionary:
 	var ctype: String = str(cond.get("type", "")).strip_edges()
+	if ctype == "all" or ctype == "any":
+		var kids: Array = []
+		for sub in Array(cond.get("items", [])):
+			if sub is Dictionary:
+				var kd: Dictionary = _cp(sub as Dictionary, gd, db, env, mark)
+				if str(kd.get("alt_en", "")) != "":
+					kd["cond"] = sub
+					kids.append(kd)
+		if kids.is_empty():
+			return _empty_cp()
+		if kids.size() == 1:
+			return kids[0] as Dictionary
+		var sep_en: String = " and " if ctype == "all" else " or "
+		var sep_vi: String = " và " if ctype == "all" else " hoặc "
+		var vi_parts: PackedStringArray = PackedStringArray()
+		var en_parts: PackedStringArray = PackedStringArray()
+		var all_way: bool = true
+		for kd2 in kids:
+			var k: Dictionary = kd2 as Dictionary
+			var av: String = str(k.alt_vi)
+			var ae: String = str(k.alt_en)
+			var kop: String = str(k.get("op", ""))
+			if kop != "" and kop != ctype:
+				av = "(%s)" % av
+				ae = "(%s)" % ae
+			elif kop == "" and mark and not env.is_empty():
+				var met: bool = _EventConditions.evaluate(k.get("cond", {}) as Dictionary, env, gd, db)
+				var mk: String = "✓ " if met else "✗ "
+				av = mk + av
+				ae = mk + ae
+			vi_parts.append(av)
+			en_parts.append(ae)
+			if not bool(k.get("way", false)):
+				all_way = false
+		var joined_vi: String = sep_vi.join(vi_parts)
+		var joined_en: String = sep_en.join(en_parts)
+		return {
+			"full_vi": ("Cần Đạo: " if all_way else "Cần: ") + joined_vi,
+			"full_en": ("Requires Way: " if all_way else "Requires: ") + joined_en,
+			"alt_vi": joined_vi,
+			"alt_en": joined_en,
+			"way": all_way,
+			"op": ctype,
+			"kids_vi": vi_parts,
+			"kids_en": en_parts,
+		}
+	return _cp_leaf(cond, ctype, gd, db, env)
+
+
+static func _empty_cp() -> Dictionary:
+	return {"full_vi": "", "full_en": "", "alt_vi": "", "alt_en": "", "way": false, "op": ""}
+
+
+## Builds a leaf result: [param label_*] is the optional "Requires <label>:" word, [param val_*] the value and
+## [param alt_*] the bare phrase used when this leaf sits inside a compound.
+static func _leaf_cp(
+	label_vi: String, label_en: String, val_vi: String, val_en: String, alt_vi: String = "", alt_en: String = ""
+) -> Dictionary:
+	var lab_vi: String = ("Cần %s: " % label_vi) if label_vi != "" else "Cần: "
+	var lab_en: String = ("Requires %s: " % label_en) if label_en != "" else "Requires: "
+	return {
+		"full_vi": lab_vi + val_vi,
+		"full_en": lab_en + val_en,
+		"alt_vi": alt_vi if alt_vi != "" else val_vi,
+		"alt_en": alt_en if alt_en != "" else val_en,
+		"way": false,
+		"op": "",
+	}
+
+
+static func _cp_leaf(cond: Dictionary, ctype: String, gd: GameData, db: WorldDB, env: Dictionary) -> Dictionary:
 	match ctype:
-		"all":
-			var vi_parts: PackedStringArray = PackedStringArray()
-			var en_parts: PackedStringArray = PackedStringArray()
-			for sub in Array(cond.get("items", [])):
-				if sub is Dictionary:
-					var d: Dictionary = _describe_cond_parts(sub as Dictionary, gd, db)
-					var sv: String = str(d.get("vi", "")).strip_edges()
-					var se: String = str(d.get("en", "")).strip_edges()
-					if sv != "":
-						vi_parts.append(sv)
-					if se != "":
-						en_parts.append(se)
-			return {"vi": " + ".join(vi_parts), "en": " + ".join(en_parts)}
-		"any":
-			var vi_parts: PackedStringArray = PackedStringArray()
-			var en_parts: PackedStringArray = PackedStringArray()
-			for sub in Array(cond.get("items", [])):
-				if sub is Dictionary:
-					var d: Dictionary = _describe_cond_parts(sub as Dictionary, gd, db)
-					var sv: String = str(d.get("vi", "")).strip_edges()
-					var se: String = str(d.get("en", "")).strip_edges()
-					if sv != "":
-						vi_parts.append(sv)
-					if se != "":
-						en_parts.append(se)
-			return {"vi": " hoặc ".join(vi_parts), "en": " or ".join(en_parts)}
 		"not":
 			var sub_v: Variant = cond.get("item", cond.get("cond", null))
-			if sub_v is Dictionary and str((sub_v as Dictionary).get("type", "")) == "sect_at_war":
-				return {"vi": "Cần: Tông môn không chiến tranh", "en": "Requires: Sect at peace"}
-			return {"vi": "Cần điều kiện đặc biệt", "en": "Requires special condition"}
+			if sub_v is Dictionary:
+				var sd: Dictionary = sub_v as Dictionary
+				if str(sd.get("type", "")) == "sect_at_war":
+					var flipped: Dictionary = sd.duplicate()
+					flipped["value"] = not bool(sd.get("value", true))
+					return _cp_leaf(flipped, "sect_at_war", gd, db, env)
+				var inner: Dictionary = _cp(sd, gd, db, env, false)
+				if str(inner.get("alt_en", "")) != "":
+					return _negated_cp(inner)
+			return _leaf_cp("", "", "điều kiện đặc biệt", "a special condition")
 		"player_has_way":
-			var wid: String = str(cond.get("way_id", "")).strip_edges()
-			if wid == "" and cond.get("value", null) is String:
-				wid = (cond["value"] as String).strip_edges()
-			if wid != "":
-				var wn: Dictionary = _way_names(gd, wid)
-				return {
-					"vi": "Cần Đạo: %s" % str(wn.vi),
-					"en": "Requires Way: %s" % str(wn.en),
-				}
-			var cat: String = str(cond.get("category", "")).strip_edges()
-			if cat != "":
-				var cn: Dictionary = _way_category_names(cat)
-				return {
-					"vi": "Cần Đạo (%s)" % str(cn.vi),
-					"en": "Requires Way (%s)" % str(cn.en),
-				}
-			return {"vi": "Cần lĩnh ngộ Đạo", "en": "Requires an awakened Way"}
+			return _cp_has_way(cond, gd)
+		"player_can_glimpse_way":
+			var want_cg: bool = true
+			var wid_cg: String = str(cond.get("way_id", "")).strip_edges()
+			if cond.has("value"):
+				if typeof(cond["value"]) == TYPE_BOOL:
+					want_cg = bool(cond["value"])
+				elif wid_cg == "" and cond["value"] is String:
+					wid_cg = (cond["value"] as String).strip_edges()
+			var tgt_vi: String = "một Đạo"
+			var tgt_en: String = "a Way"
+			if wid_cg != "":
+				var gn: Dictionary = _way_names(gd, wid_cg)
+				tgt_vi = str(gn.vi)
+				tgt_en = str(gn.en)
+			elif str(cond.get("category", "")).strip_edges() != "":
+				var gc: Dictionary = _way_category_names(str(cond.get("category", "")).strip_edges())
+				tgt_vi = "một Đạo (%s)" % str(gc.vi)
+				tgt_en = "a Way (%s)" % str(gc.en)
+			if want_cg:
+				return _leaf_cp("", "", "có thể kiến ngộ %s" % tgt_vi, "able to glimpse %s" % tgt_en)
+			return _leaf_cp("", "", "không thể kiến ngộ %s" % tgt_vi, "unable to glimpse %s" % tgt_en)
 		"tie_kind":
-			var tk: String = str(cond.get("value", "")).strip_edges()
-			match tk:
-				"dao_lu":
-					return {"vi": "Cần: Đạo Lữ", "en": "Requires: Dao Companion"}
-				"ket_nghia":
-					return {"vi": "Cần: Kết Nghĩa", "en": "Requires: Sworn Sibling"}
-				"friend":
-					return {"vi": "Cần: Bằng Hữu", "en": "Requires: Friend"}
-				"rival":
-					return {"vi": "Cần: Đối Thủ", "en": "Requires: Rival"}
-				"master":
-					return {"vi": "Cần: Sư Phụ", "en": "Requires: Master"}
-				"disciple":
-					return {"vi": "Cần: Đệ Tử", "en": "Requires: Disciple"}
-				"enmity", "enemy":
-					return {"vi": "Cần: Cừu Địch", "en": "Requires: Enemy"}
-				_:
-					return {"vi": "Cần quan hệ: %s" % tk, "en": "Requires bond: %s" % tk}
+			return _cp_tie_kind(cond, gd, db)
+		"person_alive":
+			var pn: String = _person_name_by_cast_key(gd, db, str(cond.get("cast_key", "")).strip_edges())
+			var alive: bool = bool(cond.get("value", true))
+			var who_vi: String = pn if pn != "" else "người ấy"
+			var who_en: String = pn if pn != "" else "that person"
+			if alive:
+				return _leaf_cp("", "", "%s còn sống" % who_vi, "%s alive" % who_en)
+			return _leaf_cp("", "", "%s đã khuất" % who_vi, "%s dead" % who_en)
 		"sect_at_war":
-			if bool(cond.get("value", true)):
-				return {"vi": "Cần: Tông môn đang chiến tranh", "en": "Requires: Sect at war"}
-			return {"vi": "Cần: Tông môn không chiến tranh", "en": "Requires: Sect at peace"}
+			var sect_nm: Dictionary = {"vi": "", "en": ""}
+			if not env.is_empty() and db != null:
+				var srec: Dictionary = _EventConditions._sect(cond, env, db)
+				if not srec.is_empty():
+					sect_nm = _sect_names(gd, db, str(srec.get("id", srec.get("key", ""))))
+			var war: bool = bool(cond.get("value", true))
+			var sv: String = str(sect_nm.vi) if str(sect_nm.vi) != "" else "Tông môn"
+			var se: String = str(sect_nm.en) if str(sect_nm.en) != "" else "Sect"
+			if war:
+				return _leaf_cp("", "", "%s đang chiến tranh" % sv, "%s at war" % se)
+			return _leaf_cp("", "", "%s không chiến tranh" % sv, "%s at peace" % se)
 		"sect_id":
-			var want_s: String = str(cond.get("value", "")).strip_edges()
-			var sn: Dictionary = _sect_names(gd, db, want_s)
-			return {
-				"vi": "Cần tông môn: %s" % str(sn.vi),
-				"en": "Requires sect: %s" % str(sn.en),
-			}
+			var sn: Dictionary = _sect_names(gd, db, str(cond.get("value", "")).strip_edges())
+			return _leaf_cp("tông môn", "sect", str(sn.vi), str(sn.en), "là thành viên %s" % str(sn.vi), "membership in %s" % str(sn.en))
 		"sect_rank_min", "sect_rank":
-			var rk: String = str(cond.get("value", "")).strip_edges()
-			var rn: Dictionary = _rank_names(rk)
+			var rn: Dictionary = _rank_names(str(cond.get("value", "")).strip_edges())
 			var plus: String = "+" if ctype == "sect_rank_min" else ""
-			return {
-				"vi": "Cần chức vị: %s%s" % [str(rn.vi), plus],
-				"en": "Requires rank: %s%s" % [str(rn.en), plus],
-			}
-		"realm_min":
+			return _leaf_cp(
+				"chức vị", "rank", "%s%s" % [str(rn.vi), plus], "%s%s" % [str(rn.en), plus],
+				"chức vị %s%s" % [str(rn.vi), plus], "%s%s rank" % [str(rn.en), plus]
+			)
+		"realm_min", "realm_max":
 			var r_idx: int = _EventConditions._realm_idx(gd, cond.get("value", 0))
 			var rl: Dictionary = _realm_names(gd, r_idx, str(cond.get("value", "")))
-			return {
-				"vi": "Cần cảnh giới: %s+" % str(rl.vi),
-				"en": "Requires realm: %s+" % str(rl.en),
-			}
-		"attitude_min":
+			var sym: String = "+" if ctype == "realm_min" else " trở xuống"
+			var sym_en: String = "+" if ctype == "realm_min" else " or lower"
+			return _leaf_cp(
+				"cảnh giới", "realm", "%s%s" % [str(rl.vi), sym], "%s%s" % [str(rl.en), sym_en],
+				"cảnh giới %s%s" % [str(rl.vi), sym], "%s%s realm" % [str(rl.en), sym_en]
+			)
+		"attitude_min", "attitude_max":
 			var att: int = int(cond.get("value", 0))
-			return {
-				"vi": "Cần hảo cảm ≥ %d" % att,
-				"en": "Requires attitude ≥ %d" % att,
-			}
+			var cmp: String = "≥" if ctype == "attitude_min" else "≤"
+			var att_cp: Dictionary = _leaf_cp("", "", "hảo cảm %s %d" % [cmp, att], "attitude %s %d" % [cmp, att])
+			att_cp["full_vi"] = "Cần hảo cảm %s %d" % [cmp, att]
+			att_cp["full_en"] = "Requires attitude %s %d" % [cmp, att]
+			return att_cp
 		"has_trait":
-			var tid: String = str(cond.get("trait", cond.get("value", ""))).strip_edges()
-			var tn: Dictionary = _trait_names(gd, tid)
-			return {
-				"vi": "Cần đặc tính: %s" % str(tn.vi),
-				"en": "Requires trait: %s" % str(tn.en),
-			}
+			var tn: Dictionary = _trait_names(gd, str(cond.get("trait", cond.get("value", ""))).strip_edges())
+			return _leaf_cp("đặc tính", "trait", str(tn.vi), str(tn.en), "đặc tính %s" % str(tn.vi), "%s trait" % str(tn.en))
 		"has_flag":
-			return {
-				"vi": "Cần biến cố thế giới tương ứng",
-				"en": "Requires active world event",
-			}
-	return {"vi": "Cần điều kiện đặc biệt", "en": "Requires special condition"}
+			var fl_cp: Dictionary = _leaf_cp("", "", "biến cố thế giới tương ứng", "active world event")
+			fl_cp["full_vi"] = "Cần biến cố thế giới tương ứng"
+			fl_cp["full_en"] = "Requires active world event"
+			return fl_cp
+		"var_cmp":
+			return _leaf_cp("", "", "tiến triển câu chuyện phù hợp", "matching story progress")
+		"has_item":
+			var itn: String = _item_name(gd, str(cond.get("value", cond.get("item", ""))).strip_edges())
+			return _leaf_cp("", "", "có %s" % itn, "holding %s" % itn)
+		"linh_thach_min":
+			var lt: int = int(float(cond.get("value", 0.0)))
+			return _leaf_cp("", "", "%d linh thạch trở lên" % lt, "%d spirit stones or more" % lt)
+		"tam_ma_min":
+			var tm: int = int(float(cond.get("value", 0.0)))
+			return _leaf_cp("", "", "tâm ma ≥ %d" % tm, "inner demons ≥ %d" % tm)
+		"has_sect":
+			if bool(cond.get("value", true)):
+				return _leaf_cp("", "", "thuộc một tông môn", "belonging to a sect")
+			return _leaf_cp("", "", "không thuộc tông môn nào", "no sect")
+		"sect_alignment":
+			var al: String = str(cond.get("value", "")).strip_edges()
+			var al_vi: String = al
+			var al_en: String = al
+			match al:
+				"righteous", "chinh":
+					al_vi = "chính đạo"
+					al_en = "righteous"
+				"demonic", "ma":
+					al_vi = "ma đạo"
+					al_en = "demonic"
+				"neutral", "trung":
+					al_vi = "trung lập"
+					al_en = "neutral"
+			return _leaf_cp("", "", "tông môn %s" % al_vi, "%s sect" % al_en)
+		"has_event_hook":
+			var hk: String = str(cond.get("hook", cond.get("value", ""))).strip_edges().trim_prefix("event:")
+			return _leaf_cp("", "", "cơ duyên «%s»" % hk, "event hook “%s”" % hk)
+	return _empty_leaf_fallback()
 
 
+## Natural-language negation of [param inner] (a [code]_cp[/code] result): "not A", "neither A nor B".
+static func _negated_cp(inner: Dictionary) -> Dictionary:
+	var op: String = str(inner.get("op", ""))
+	var kv: PackedStringArray = inner.get("kids_vi", PackedStringArray()) as PackedStringArray
+	var ke: PackedStringArray = inner.get("kids_en", PackedStringArray()) as PackedStringArray
+	var vi: String
+	var en: String
+	if op == "any" and ke.size() >= 2:
+		var vi_bits: PackedStringArray = PackedStringArray()
+		for k in kv:
+			vi_bits.append("không phải %s" % k)
+		vi = ", cũng ".join(vi_bits)
+		if ke.size() == 2:
+			en = "neither %s nor %s" % [ke[0], ke[1]]
+		else:
+			en = "none of: %s" % ", ".join(ke)
+	elif op == "all" and ke.size() >= 2:
+		vi = "không đồng thời: %s" % ", ".join(kv)
+		en = "not all of: %s" % ", ".join(ke)
+	else:
+		vi = "không %s" % str(inner.alt_vi)
+		en = "not %s" % str(inner.alt_en)
+	return _leaf_cp("", "", vi, en)
+
+
+static func _empty_leaf_fallback() -> Dictionary:
+	return {
+		"full_vi": "Cần điều kiện đặc biệt",
+		"full_en": "Requires special condition",
+		"alt_vi": "điều kiện đặc biệt",
+		"alt_en": "a special condition",
+		"way": false,
+		"op": "",
+	}
+
+
+static func _cp_has_way(cond: Dictionary, gd: GameData) -> Dictionary:
+	var want: bool = true
+	var wid: String = str(cond.get("way_id", "")).strip_edges()
+	if cond.has("value"):
+		if typeof(cond["value"]) == TYPE_BOOL:
+			want = bool(cond["value"])
+		elif wid == "" and cond["value"] is String:
+			wid = (cond["value"] as String).strip_edges()
+	var cat: String = str(cond.get("category", "")).strip_edges()
+	var min_cnt: int = maxi(1, int(cond.get("min_count", 1)))
+	var state: String = str(cond.get("state", "")).strip_edges()
+	var st_vi: String = ""
+	var st_en: String = ""
+	match state:
+		"glimpsed":
+			st_vi = "Đã Kiến"
+			st_en = "Glimpsed"
+		"keystoned":
+			st_vi = "Thành Trụ"
+			st_en = "Keystoned"
+		"mastered":
+			st_vi = "Viên Mãn"
+			st_en = "Mastered"
+	var name_vi: String = ""
+	var name_en: String = ""
+	if wid != "":
+		var wn: Dictionary = _way_names(gd, wid)
+		name_vi = str(wn.vi)
+		name_en = str(wn.en)
+	elif cat != "":
+		var cn: Dictionary = _way_category_names(cat)
+		var cnt_vi: String = "%d Đạo" % min_cnt if min_cnt > 1 else "một Đạo"
+		var cnt_en: String = "%d Ways" % min_cnt if min_cnt > 1 else "a Way"
+		name_vi = "%s (%s)" % [cnt_vi, str(cn.vi)]
+		name_en = "%s (%s)" % [cnt_en, str(cn.en)]
+	elif min_cnt > 1:
+		name_vi = "%d Đạo" % min_cnt
+		name_en = "%d Ways" % min_cnt
+	else:
+		name_vi = "một Đạo đã kiến ngộ"
+		name_en = "an awakened Way"
+	if st_en != "":
+		name_vi += " (%s)" % st_vi
+		name_en += " (%s)" % st_en
+	if not want:
+		return {
+			"full_vi": "Cần: chưa kiến ngộ %s" % name_vi,
+			"full_en": "Requires: not having %s" % name_en,
+			"alt_vi": "chưa kiến ngộ %s" % name_vi,
+			"alt_en": "not having %s" % name_en,
+			"way": false,
+			"op": "",
+		}
+	var is_way: bool = wid != ""
+	var plain: bool = min_cnt <= 1 and st_en == ""
+	var out: Dictionary = {
+		"full_vi": ("Cần Đạo: " if is_way else "Cần: ") + name_vi,
+		"full_en": ("Requires Way: " if is_way else "Requires: ") + name_en,
+		"alt_vi": name_vi,
+		"alt_en": name_en,
+		"way": is_way,
+		"op": "",
+	}
+	if cat != "" and not is_way and plain:
+		out["full_vi"] = "Cần Đạo (%s)" % str(_way_category_names(cat).vi)
+		out["full_en"] = "Requires Way (%s)" % str(_way_category_names(cat).en)
+	elif wid == "" and cat == "" and plain:
+		out["full_vi"] = "Cần lĩnh ngộ Đạo"
+		out["full_en"] = "Requires an awakened Way"
+	return out
+
+
+static func _cp_tie_kind(cond: Dictionary, gd: GameData, db: WorldDB) -> Dictionary:
+	var tk: String = str(cond.get("value", "")).strip_edges()
+	var kv: String = ""
+	var ke: String = ""
+	match tk:
+		"dao_lu":
+			kv = "Đạo Lữ"
+			ke = "Dao Companion"
+		"ket_nghia":
+			kv = "Kết Nghĩa"
+			ke = "Sworn Sibling"
+		"friend":
+			kv = "Bằng Hữu"
+			ke = "Friend"
+		"rival":
+			kv = "Đối Thủ"
+			ke = "Rival"
+		"master":
+			kv = "Sư Phụ"
+			ke = "Master"
+		"disciple":
+			kv = "Đệ Tử"
+			ke = "Disciple"
+		"enmity", "enemy":
+			kv = "Cừu Địch"
+			ke = "Enemy"
+		_:
+			kv = "quan hệ %s" % tk
+			ke = "bond %s" % tk
+	var pn: String = _person_name_by_cast_key(gd, db, str(cond.get("cast_key", "")).strip_edges())
+	var vi: String = kv
+	var en: String = ke
+	if pn != "":
+		vi = "%s với %s" % [kv, pn]
+		en = "%s with %s" % [ke, pn]
+	return _leaf_cp("", "", vi, en)
+
+
+## cast_key -> name index of world_history.people and cast_life_events.timed_arrivals,
+## valid for the GameData instance [member _wh_names_gd_id].
+static var _wh_names: Dictionary = {}
+static var _wh_names_gd_id: int = 0
+
+
+## Display name of the person with [param ck] (live DB first, then shipped world history / timed arrivals), or "".
+static func _person_name_by_cast_key(gd: GameData, db: WorldDB, ck: String) -> String:
+	if ck == "":
+		return ""
+	if db != null:
+		var rec: Dictionary = _EventConditions._person_by_cast_key(db, ck)
+		var nm: String = str(rec.get("name", "")).strip_edges()
+		if nm != "":
+			return nm
+	if gd != null and gd.registry != null:
+		# world_history & cast_life_events are static shipped data: index them once per GameData instance.
+		var gid: int = gd.get_instance_id()
+		if gid != _wh_names_gd_id:
+			_wh_names = {}
+			if gd.registry.has_file("world_history"):
+				for p in Array(gd.file("world_history").get("people", [])):
+					if p is Dictionary:
+						var pk: String = str((p as Dictionary).get("key", (p as Dictionary).get("cast_key", "")))
+						if pk != "" and not _wh_names.has(pk):
+							_wh_names[pk] = str((p as Dictionary).get("name", "")).strip_edges()
+			if gd.registry.has_file("cast_life_events"):
+				for ta in Array(gd.cast_life_events().get("timed_arrivals", [])):
+					if ta is Dictionary:
+						var tk: String = str((ta as Dictionary).get("cast_key", (ta as Dictionary).get("key", "")))
+						if tk != "" and not _wh_names.has(tk):
+							_wh_names[tk] = str((ta as Dictionary).get("name", "")).strip_edges()
+			_wh_names_gd_id = gid
+		return str(_wh_names.get(ck, ""))
+	return ""
+
+
+static func _item_name(gd: GameData, item_id: String) -> String:
+	if item_id == "":
+		return "vật phẩm"
+	if gd != null:
+		for rec in [gd.herb(item_id), gd.material(item_id), gd.recipe(item_id)]:
+			if rec is Dictionary and not (rec as Dictionary).is_empty():
+				var nm: String = str((rec as Dictionary).get("name", "")).strip_edges()
+				if nm != "":
+					return nm
+	return item_id
+
+
+## Bare Way display names. dao.json has no [code]name_en[/code]; the EN name is the gloss head with any
+## leading "Way of the"/"Way of"/"Dao of" removed, then " Dao" appended unless it already ends in Dao/Way.
 static func _way_names(gd: GameData, way_id: String) -> Dictionary:
 	var w: Dictionary = DaoWay.way(gd, way_id) if gd != null else {}
 	var vi_name: String = str(w.get("name", way_id)).strip_edges()
@@ -917,11 +1244,13 @@ static func _way_names(gd: GameData, way_id: String) -> Dictionary:
 				head = head.get_slice(" — ", 0).strip_edges()
 			elif head.contains(" - "):
 				head = head.get_slice(" - ", 0).strip_edges()
-			if head.begins_with("The ") and head.length() > 4:
-				head = head.substr(4).strip_edges()
+			for lead in ["Way of the ", "Way of ", "Dao of the ", "Dao of ", "The "]:
+				if head.begins_with(lead) and head.length() > lead.length():
+					head = head.substr(lead.length()).strip_edges()
+					break
 			if head != "":
 				var low_head: String = head.to_lower()
-				if low_head.ends_with(" dao") or low_head.ends_with(" way"):
+				if low_head.ends_with(" dao") or low_head.ends_with(" way") or low_head == "dao":
 					en_name = head
 				else:
 					en_name = "%s Dao" % head
@@ -935,15 +1264,15 @@ static func _way_category_names(cat: String) -> Dictionary:
 		"arms":
 			return {"vi": "Binh Khí", "en": "Arms"}
 		"arts":
-			return {"vi": "Chiến Pháp", "en": "Arts"}
+			return {"vi": "Nghệ Đạo", "en": "Arts"}
 		"companion":
 			return {"vi": "Đồng Hành", "en": "Companion"}
 		"craft":
-			return {"vi": "Chế Tác", "en": "Craft"}
+			return {"vi": "Công Nghệ", "en": "Craft"}
 		"defense":
 			return {"vi": "Hộ Thân", "en": "Defense"}
 		"element":
-			return {"vi": "Ngũ Hành", "en": "Element"}
+			return {"vi": "Nguyên Tố", "en": "Element"}
 		"heaven":
 			return {"vi": "Thiên Đạo", "en": "Heaven"}
 		"life":

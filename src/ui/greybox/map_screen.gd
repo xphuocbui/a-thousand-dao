@@ -1477,6 +1477,7 @@ func _greybox_theme() -> Theme:
 
 
 func _process_dim() -> void:
+	var was_dim: bool = _dim.visible
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
 	var pp_open: bool = _perk_picker != null and _perk_picker.visible
 	var wg_open: bool = _way_glimpse_modal != null and _way_glimpse_modal.visible
@@ -1490,6 +1491,11 @@ func _process_dim() -> void:
 		or z7_open
 		or _job_kind in ["choose", "mercy", "commit_perk", "way_pick_glimpse"]
 	)
+	if _dim.visible != was_dim:
+		if _dim.visible:
+			_alert_row.z_index = 0
+		else:
+			_position_alert_row()
 
 
 func _has_blocking_event() -> bool:
@@ -2921,7 +2927,9 @@ func _show_event() -> void:
 		_apply_guidance_event_card(ev, odds)
 		_attach_event_talisman_bar(ev, GameQuery.talisman_pouch(session))
 	else:
-		_clear_event_talisman_bar()
+		_centre.clear_external_bars()
+	_centre.refresh_focus_trap()
+	_centre.queue_fit_height()
 	_refresh_turn_button()
 
 
@@ -2987,6 +2995,13 @@ func _clear_event_talisman_bar() -> void:
 		old.queue_free()
 
 
+func _clear_event_prep_override_bar() -> void:
+	var old: Node = _centre.find_child("EventPrepOverrideBar", true, false)
+	if old != null:
+		old.get_parent().remove_child(old)
+		old.queue_free()
+
+
 func _on_event_talisman_toggled(template_id: String, on: bool) -> void:
 	if not _busy():
 		_on_window_action(
@@ -3009,7 +3024,7 @@ func _on_fight_prep_changed(action: String, params: Variant) -> void:
 func _on_option_chosen(index: int) -> void:
 	if _job.is_running():
 		return
-	_clear_event_talisman_bar()
+	_centre.clear_external_bars()
 	_centre.hide_window()
 	_job_kind = "choose"
 	_job.start(session.run.bind(session.choose.bind(index)))
@@ -4234,6 +4249,13 @@ func _on_locale_changed(new_locale: String) -> void:
 	_refresh_gp_banner_locale()
 	for lc in [_win, _places, _panel, _comparison, _full, _fight, _centre, _tips]:
 		lc.refresh_locale()
+	# CentreWindow.refresh_locale rebuilds the choice cards, which drops the guidance badges and the
+	# talisman / prep bars attached by this screen: re-apply them for an open (non-mercy) event.
+	if live_s and _centre.visible and _centre.showing_event and not _centre.showing_mercy and session.has_pending_event():
+		_apply_guidance_event_card(_current_event_view, _current_event_odds)
+		_attach_event_talisman_bar(_current_event_view, GameQuery.talisman_pouch(session))
+		_centre.refresh_focus_trap()
+		_centre.queue_fit_height()
 	if _win.visible and _win.current_kind() == "news":
 		_attach_news_gp_links.call_deferred()
 	if _places.visible:
@@ -7969,7 +7991,7 @@ func _position_alert_row() -> void:
 		_full.offset_top = BAR_TOP + _bar_h + 20.0
 	if not _alert_row.visible:
 		return
-	if _full != null and _full.visible:
+	if (_full != null and _full.visible) or _dim.visible:
 		_alert_row.z_index = 0
 		return
 	_alert_row.reset_size()
@@ -8285,6 +8307,8 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 	var first_foreseen_idx: int = -1
 	for i in choices.size():
 		var od: Dictionary = odds[i] as Dictionary if (i < odds.size() and odds[i] is Dictionary) else {}
+		if bool(od.get("locked", false)) or (choices[i] is Dictionary and bool((choices[i] as Dictionary).get("locked", false))):
+			continue
 		if not bool(od.get("has_fight", false)):
 			continue
 		var fo: Dictionary = Dictionary(od.get("fight_odds", {}))
@@ -8375,10 +8399,7 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 					"summary": _t("ui.map.this_opponent_may_carry_combat_talismans_or")
 				}
 			)
-	var old_bar: Node = _centre.find_child("EventPrepOverrideBar", true, false)
-	if old_bar != null:
-		old_bar.get_parent().remove_child(old_bar)
-		old_bar.queue_free()
+	_clear_event_prep_override_bar()
 	if has_foreseen_fight and first_foreseen_idx >= 0:
 		var host: Control = _centre.get_node_or_null("VBoxContainer") as Control
 		if host == null and _centre.get_child_count() > 0 and _centre.get_child(0) is Control:
@@ -8403,6 +8424,8 @@ func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
 			lay_chk.toggled.connect(func(on: bool): _request_event_preview_override(cidx, on))
 			brow.add_child(lay_chk)
 			_W.lbl(brow, "", 11, Color("#6E4600"), false, &"", "EventPreviewBusyLabel")
+	_centre.refresh_focus_trap()
+	_centre.queue_fit_height()
 
 
 func _request_event_preview_override(choice_idx: int, lay_on: bool) -> void:
