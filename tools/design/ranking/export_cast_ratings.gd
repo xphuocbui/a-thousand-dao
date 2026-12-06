@@ -467,9 +467,9 @@ static func _run_probe(seed_v: int) -> int:
 		errs.append("Hoa Than cast=%d clip=%d (want 2 cast, 0 clip)" % [ht_cast.size(), ht_clip])
 	if not ht_cast.has("thoi_khinh_hong") or not ht_cast.has("mac_quy_khu"):
 		errs.append("missing thoi_khinh_hong or mac_quy_khu in Hoa Than cast")
-	elif float(ht_cast["thoi_khinh_hong"]) <= float(ht_cast["mac_quy_khu"]):
-		errs.append("expected thoi_khinh_hong (%.1f) > mac_quy_khu (%.1f)" % [
-			float(ht_cast["thoi_khinh_hong"]), float(ht_cast["mac_quy_khu"])])
+	elif float(ht_cast["mac_quy_khu"]) <= float(ht_cast["thoi_khinh_hong"]):
+		errs.append("expected mac_quy_khu (%.1f) > thoi_khinh_hong (%.1f)" % [
+			float(ht_cast["mac_quy_khu"]), float(ht_cast["thoi_khinh_hong"])])
 	if na_total != 27 or na_clip != 0:
 		errs.append("Nguyen Anh cast=%d clip=%d (want 27 cast, 0 clip)" % [na_total, na_clip])
 	if gen_total <= 0 or gen_unexpected_rated != 0:

@@ -195,7 +195,7 @@ func test_shipped_cast_ratings_file_matches_headers_and_counts_ac_pr_58() -> voi
 	assert_eq(int(pre.get("count", 0)), 1854, "1,854 total precomputed entries")
 	var entries: Dictionary = pre.get("entries", {})
 	assert_eq(entries.size(), 1854, "entries dictionary has 1,854 keys")
-	assert_true(float(entries["thoi_khinh_hong"].base) > float(entries["mac_quy_khu"].base), "thoi_khinh_hong > mac_quy_khu on base rating")
+	assert_true(float(entries["mac_quy_khu"].base) > float(entries["thoi_khinh_hong"].base), "mac_quy_khu > thoi_khinh_hong on base rating")
 
 
 func test_precomputed_cast_loads_matching_entries_and_reacts_to_build_changes_ac_pr_58() -> void:

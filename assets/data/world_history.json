@@ -100720,7 +100720,7 @@
    "stage": 2,
    "main": {
     "tech": "hundred-arts-sage-canon",
-    "layer": 12
+    "layer": 15
    },
    "aux": [
     {
@@ -100746,7 +100746,7 @@
    "skills": {},
    "thien_phu": {
     "ngo_tinh": 90,
-    "can_cot": 70,
+    "can_cot": 86,
     "than_hon": 92,
     "khi_van": 74,
     "dao_tam": 94,
@@ -100755,18 +100755,41 @@
    "tree": {
     "start": "hon_don",
     "targets": [
-     682,
-     8213,
+     680,
+     687,
+     681,
+     8191,
+     8202,
      8197,
-     9005,
-     9006,
-     8219,
-     8252,
-     7117,
-     5203
+     8208,
+     8296,
+     8872,
+     8873,
+     8874,
+     8902,
+     9013,
+     9016,
+     6619,
+     9010,
+     6407,
+     6403,
+     9002,
+     8235,
+     8488,
+     5655,
+     5649,
+     5614,
+     5625,
+     6304,
+     6278,
+     6271,
+     9000,
+     8674,
+     8653,
+     8573
     ]
    },
-   "note": "The oldest man alive: a Primordial Chaos root from before the sects, fire and snow, Yin and Yang, time held still, and a clay vase that takes the blow he cannot.",
+   "note": "The oldest man alive: a Primordial Chaos root from before the sects, Hundred Arts Sage Canon at layer 15, Five-Element Generating Cycle (Before Heaven, Water Begets Wood, Wood Begets Fire, Sun and Rain, Ageless Pine) braced by Earthen Armour and Keen Edge, Ice and Fire converging in the Abyss to wither foes, time held still, and a clay vase that takes the blow he cannot.",
    "canonical_dao": "hon_don",
    "dao_facet": "Tiên Thiên (Before Heaven) / Vô Hình (Unformed)",
    "ways_unlocked": [

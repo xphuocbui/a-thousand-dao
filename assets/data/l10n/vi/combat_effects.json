@@ -23750,6 +23750,14 @@
     "Shedding the Storm": {
       "name": "Phi Vũ Bất Triêm",
       "summary": "Vũ Tích Trúc Lạp: khi né tránh một đòn tấn công (hồi chiêu 6 giây), nhận 2 tầng tăng ích Phong trong 8 giây và giảm 15% sát thương nhận vào trong 3 giây."
+    },
+    "Before the Sects": {
+      "name": "Tiên Tông Chi Pháp",
+      "summary": "Bách Pháp Hiền Kinh: mỗi 2 giây khi thi triển chiêu thức, đặt 2 tầng giảm ích Băng và 2 tầng giảm ích Hỏa (8 giây) lên địch, hồi phục 4% khí huyết tối đa và 4% linh lực tối đa, đồng thời nhận +15 điểm giảm sát thương nhận vào trong 3 giây."
+    },
+    "All Rivers Return to the Abyss": {
+      "name": "Bách Xuyên Quy Khư",
+      "summary": "Bách Pháp Hiền Kinh: tăng 20% sát thương gây ra và +100 xuyên kháng; khi địch mang ít nhất 6 tầng giảm ích Băng và 6 tầng giảm ích Hỏa, nhận thêm 30% sát thương gây ra, +100 xuyên kháng và +25 điểm giảm sát thương nhận vào, đồng thời khi đánh trúng gây 1 tầng Khô Héo trong 3 giây (hồi chiêu 4 giây)."
     }
   }
 }

@@ -61260,7 +61260,7 @@
      "key": "attack_pct",
      "value": 24,
      "scope": [
-      "hon_don"
+      "chaos"
      ]
     },
     {
@@ -80623,6 +80623,16 @@
    {
     "name": "The Pole Draws from the Vein (Xu Cực Dẫn Mạch)",
     "unlock_layer": 4
+   }
+  ],
+  "hundred-arts-sage-canon": [
+   {
+    "name": "Before the Sects",
+    "unlock_layer": 4
+   },
+   {
+    "name": "All Rivers Return to the Abyss",
+    "unlock_layer": 15
    }
   ],
   "hundred-herbs-tasting": [

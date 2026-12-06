@@ -212376,6 +212376,131 @@
           ]
         }
       ]
+    },
+    "Before the Sects": {
+      "rule": "Hundred Arts Sage Canon: every 2 s when you fire an art, lay 2 Ice and 2 Fire debuff stacks (8 s) on the foe, restore 4 % maximum health and 4 % maximum linh lực, and gain +15 incoming damage dampening for 3 s.",
+      "source": "authored:mac_quy_khu",
+      "hosts": [
+        "tech"
+      ],
+      "records": [
+        {
+          "id": "eff:Before the Sects",
+          "on": "art_fired",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 2,
+                "for": 8.0,
+                "side": "foe"
+              }
+            },
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 2,
+                "for": 8.0,
+                "side": "foe"
+              }
+            },
+            {
+              "heal": {
+                "share": 0.04
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.04
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 15,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "All Rivers Return to the Abyss": {
+      "rule": "Hundred Arts Sage Canon: gain +20 % more damage and +100 penetration; while the foe carries at least 6 Ice debuff stacks and at least 6 Fire debuff stacks, gain an additional +30 % more damage, +100 penetration, and +25 incoming damage dampening, and landing a hit inflicts 1 stack of Withering for 3 s (4 s cooldown).",
+      "source": "authored:mac_quy_khu",
+      "hosts": [
+        "tech"
+      ],
+      "records": [
+        {
+          "id": "eff:All Rivers Return to the Abyss base",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.2,
+                "pen": 100
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:All Rivers Return to the Abyss",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dmg_more": 0.3,
+                "pen": 100,
+                "dampen_taken": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:All Rivers Return to the Abyss wither",
+          "on": "hit_landed",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "foe.debuff.ice",
+              "op": ">=",
+              "value": 6
+            },
+            {
+              "read": "foe.debuff.fire",
+              "op": ">=",
+              "value": 6
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 3.0,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

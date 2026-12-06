@@ -1688,64 +1688,92 @@
     {
       "id": "hundred-arts-sage-canon",
       "name": "Hundred Arts Sage Canon (Bách Pháp Hiền Kinh)",
-      "tier": 2,
+      "tier": 3,
       "tech_kind": "main",
       "names": [
         "hon_don",
-        "hoa",
-        "thuy"
+        "bang",
+        "hoa"
       ],
-      "layers": 12,
+      "layers": 15,
       "bonuses": [
         {
-          "stat": "linh_luc_pct",
-          "value": 12
+          "stat": "attack_pct",
+          "value": 16
         },
         {
-          "stat": "than_thuc_pct",
-          "value": 10
+          "stat": "khi_huyet_pct",
+          "value": 16
+        },
+        {
+          "stat": "linh_luc_pct",
+          "value": 18
         }
       ],
       "passives": [
         {
+          "key": "attack_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
           "key": "stack_effect_pct",
-          "value": 12,
+          "value": 18,
           "scope": []
         },
         {
           "key": "stack_duration_pct",
-          "value": 15,
+          "value": 20,
           "scope": []
         },
         {
-          "key": "attack_pct",
-          "value": 6,
-          "scope": [
-            "chaos"
-          ]
+          "key": "art_speed_pct",
+          "value": 14,
+          "scope": []
         },
         {
-          "key": "art_speed_pct",
-          "value": 10,
+          "key": "healing_pct",
+          "value": 14,
+          "scope": []
+        },
+        {
+          "key": "ward_efficiency_pct",
+          "value": 12,
           "scope": []
         }
       ],
       "abilities": [
         {
-          "ability_id": "scorch-fist",
+          "ability_id": "exposing-thread",
           "unlock_layer": 1
         },
         {
-          "ability_id": "backwash-seal",
-          "unlock_layer": 2
+          "ability_id": "shearing-palm",
+          "unlock_layer": 4
         },
         {
-          "ability_id": "bloodletting-rite",
-          "unlock_layer": 4
+          "ability_id": "chaos-bolt",
+          "unlock_layer": 8
+        },
+        {
+          "ability_id": "ash-rebirth",
+          "unlock_layer": 12
         }
       ],
       "seal_clusters": [],
       "origin": "authored",
+      "effects": [
+        {
+          "name": "Before the Sects",
+          "unlock_layer": 4,
+          "passive_art": true
+        },
+        {
+          "name": "All Rivers Return to the Abyss",
+          "unlock_layer": 15,
+          "passive_art": true
+        }
+      ],
       "source": "design"
     },
     {

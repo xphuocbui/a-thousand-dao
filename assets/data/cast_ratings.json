@@ -1,6 +1,6 @@
 {
  "_doc": "Offline precomputed full-panel Power Rankings bases for every living authored cast member and authored spirit beast (design/gdd/power-rankings.md Core Rule 16a). Written by tools/design/ranking/export_cast_ratings.gd; do not edit by hand. Read by RatingService.worldgen().",
- "asset_digest": "5f66a7b5a0cef632",
+ "asset_digest": "50f89f87117495e6",
  "beast_count": 21,
  "cast_count": 1833,
  "count": 1854,
@@ -5749,10 +5749,10 @@
    "sig": "1027887053"
   },
   "mac_quy_khu": {
-   "base": 100346.8,
-   "fights": 80,
+   "base": 113072.7,
+   "fights": 96,
    "realm": 4,
-   "sig": "2943311290"
+   "sig": "4236061660"
   },
   "mac_tam_phong": {
    "base": 30253.1,
