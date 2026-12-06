@@ -3,14 +3,16 @@ extends DaoTestSuite
 
 
 func test_luyen_khi_market_sells_no_late_game_pills() -> void:
-	# Regression: a starting town sold Diên Thọ Đan (price 5000) to a Luyện Khí player.
+	# Regression: a starting settlement sold Diên Thọ Đan (price 5000, permanent max_uses) to a Luyện Khí player.
+	# Under Market #20 Rule 4 settlement-tiered shelving: villages cap repeatable pills at T0-T1 (<= 150 LT <= cap 300),
+	# and towns cap repeatable pills at T0-T2 (<= 1500 LT) while banning permanent max_uses pills like Diên Thọ Đan.
 	var gd := game_data()
 	var db := WorldDB.new()
 	var items := ItemFactory.new(gd)
 	var m := Market.new(gd, db, items)
 	var cap: float = float(gd.realm_budget(0).pill_price_max) * float(gd.session().market.stock_pill_price_budget_mult)
 	for seed_v in 30:
-		var pid: String = db.add("places", {"name": "Thử Thành", "market": true})
+		var pid: String = db.add("places", {"name": "Thử Thôn", "kind": "village", "market": true})
 		m.ensure_stock(rng(seed_v), pid, 300, 0)
 		for it in m.stock(pid):
 			if it.kind != "pill":
@@ -19,7 +21,17 @@ func test_luyen_khi_market_sells_no_late_game_pills() -> void:
 			if r.effect.type == "breakthrough":
 				assert_eq(str(r.effect.tag), "truc_co_dan", "only the next realm's breakthrough pill")
 			else:
+				assert_false(r.effect.has("max_uses"), "Tier-1 village shelves never stock permanent max_uses pills")
 				assert_true(float(r.price) <= cap, "%s price %d over cap %d" % [r.name, int(r.price), int(cap)])
+		var tid: String = db.add("places", {"name": "Thử Thành", "kind": "town", "market": true})
+		m.ensure_stock(rng(seed_v + 100), tid, 300, 0)
+		for it2 in m.stock(tid):
+			if it2.kind != "pill":
+				continue
+			var r2: Dictionary = gd.recipe(it2.template)
+			if r2.effect.type != "breakthrough":
+				assert_false(r2.effect.has("max_uses"), "Tier-1 town shelves never stock permanent max_uses pills")
+				assert_true(float(r2.price) <= 1500.0, "town %s price %d over T2 cap 1500" % [r2.name, int(r2.price)])
 
 
 func test_buying_the_last_talisman_merges_into_the_owned_stack_ac_id_31() -> void:

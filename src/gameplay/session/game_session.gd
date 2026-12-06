@@ -5396,8 +5396,12 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
-	if db.get_record("items", item_id).get("kind", "") == "treasure":
-		var t: Dictionary = TreasureEffects.use(player, gd, db, rng, item_id, element)
+	var raw_item: Dictionary = db.get_record("items", item_id)
+	if raw_item.get("kind", "") == "treasure":
+		var tpl_id: String = str(raw_item.get("template", ""))
+		var t: Dictionary = TreasureEffects.use(
+			player, gd, db, rng, item_id, element, {"abs_season": season_index()}
+		)
 		if t.has("unseal_item"):
 			return _fail("The seal finds nothing to open: the Đạo Đồ has no hidden clusters (rule 6, retired).")
 		if t.has("dao_glimpse_slip"):
@@ -5441,17 +5445,41 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 				"ok": false,
 				"needs_element": true,
 				"options": t.options,
-				"lines": TreasureEffects.preview_lines(player, gd, t.options, item_id)
+				"lines":
+				TreasureEffects.preview_lines(
+					player,
+					gd,
+					t.options,
+					item_id,
+					str(t.get("preview_kind", "add_element")),
+					Dictionary(t.get("preview_fx", {}))
+				)
 			}
+		var out_lines: Array = [t.message]
 		if t.ok:
 			_log_root_changes("player_linh_can_changed", t.changes)
 			if not Array(t.get("changes", [])).is_empty():
 				_record_milestone("player_linh_can_changed")
 			_codex_note_player_variants()
+			if tpl_id != "":
+				_codex_note(Codex.BOOK_ITEMS, tpl_id, CodexStore.LEVEL_KNOWN)
+			if float(t.get("tu_vi", 0.0)) > 0.0:
+				var tres: Dictionary = CultivationRules.add_tu_vi(player, gd, float(t.tu_vi))
+				if int(tres.get("stages", 0)) > 0:
+					out_lines.append(
+						(
+							"  Stage up! Now %s (+%d Đạo Đồ points)."
+							% [gd.realm_label(player.realm_index, player.stage), int(tres.get("tree_points", 0))]
+						)
+					)
+				if bool(tres.get("bottleneck", false)):
+					out_lines.append("  Bình cảnh reached.")
 		_sync_and_rate()
-		var out_t := {"ok": t.ok, "lines": [t.message]}
+		var out_t := {"ok": t.ok, "lines": out_lines}
 		if t.has("reason"):
 			out_t["reason"] = str(t["reason"])
+		if t.has("tu_vi"):
+			out_t["tu_vi"] = float(t["tu_vi"])
 		return out_t
 	var r: Dictionary = PillEffects.consume(player, gd, db, sheet(), item_id)
 	var lines: Array = [r.message]

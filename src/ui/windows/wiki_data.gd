@@ -302,13 +302,18 @@ static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 									"Element: {element}"
 								)
 							)
+						var item_lore: String = (
+							l.resolve_optional_data(str(g[1]), tid, "lore") if l != null else ""
+						)
+						var item_body: Array = [item_lore] if item_lore != "" else []
 						return {
 							"key": k,
 							"category": _wt(l, "ui.wiki.cat_item_%s" % str(g[0]), {}, str(g[3]).trim_suffix("s")),
 							"title": str(t.get("name", tid)),
 							"name_vi": "",
 							"summary": str(t.get("desc", "")),
-							"body": [],
+							"lore": item_lore,
+							"body": item_body,
 							"facts": facts,
 							"links": [],
 							"icon": item_icon(str(g[0]), tid)

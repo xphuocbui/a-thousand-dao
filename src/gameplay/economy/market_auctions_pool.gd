@@ -18,6 +18,7 @@ const _HOUSE_CATS: Array[String] = [
 	"storage",
 	"beast_egg",
 	"insect_brood",
+	"treasure",
 ]
 
 static var place_cache_db_id: int = 0
@@ -332,6 +333,22 @@ static func house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
 					dm_g23.append(did)
 	dm_g2.sort()
 	dm_g23.sort()
+	var treasures_city: Array[String] = []
+	var treasures_gs: Array[String] = []
+	if gd.registry != null and gd.registry.has_file("items_treasures"):
+		for tv in Array(gd.file("items_treasures").get("treasures", [])):
+			if tv is Dictionary:
+				var td: Dictionary = tv as Dictionary
+				var tid: String = str(td.get("id", ""))
+				var trar: int = int(td.get("rarity", 0))
+				if tid == "" or tid == "dao_an" or tid == "dao_slip":
+					continue
+				if trar <= 5:
+					treasures_city.append(tid)
+				if trar <= 6:
+					treasures_gs.append(tid)
+	treasures_city.sort()
+	treasures_gs.sort()
 	house_gd_id = gid
 	house_cache = {
 		"max_uses_pills": max_uses_pills,
@@ -339,6 +356,8 @@ static func house_pool_for(gd: GameData, items: ItemFactory) -> Dictionary:
 		"bp_g23": bp_g23,
 		"dm_g2": dm_g2,
 		"dm_g23": dm_g23,
+		"treasures_city": treasures_city,
+		"treasures_gs": treasures_gs,
 		"beast_fams": _sorted_keys_of(gd, "creatures_linh_thu", "beast_families"),
 		"insect_sps": _sorted_keys_of(gd, "creatures_linh_trung", "species"),
 	}
@@ -408,6 +427,13 @@ static func spawn_house_lot_item(
 				items.storage(3)
 				if sps.is_empty()
 				else items.insect_brood(str(sps[arng.randi_range(0, sps.size() - 1)]), 1)
+			)
+		"treasure":
+			var trs: Array = (pools.get("treasures_gs", []) if is_great_seat else pools.get("treasures_city", [])) as Array
+			return (
+				items.artifact(arng, 2, 2)
+				if trs.is_empty()
+				else items.treasure(str(trs[arng.randi_range(0, trs.size() - 1)]))
 			)
 	return items.artifact(arng, 2, 2)
 

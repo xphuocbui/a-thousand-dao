@@ -351,6 +351,11 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 				&"RowLabel",
 				"EntryEffect"
 			)
+		var lore_txt: String = _resolve_entry_lore(bid, eid)
+		if is_known and lore_txt != "":
+			var lore_lbl := _UI.wlbl(col, lore_txt, 13, Color("#5B432A"), &"", "EntryLore")
+			lore_lbl.modulate = Color(1.0, 1.0, 1.0, 0.92)
+			search_extra += " " + lore_txt
 		var first_year: int = int(e.get("first_year", 0))
 		var first_life: String = str(e.get("first_life", ""))
 		if first_year > 0 or first_life != "":
@@ -365,15 +370,39 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 				false,
 				&"RowLabel"
 			)
+		var card_tip: Dictionary = {
+			"title": title, "fact": badge.text, "summary": effect_txt if effect_txt != "" else desc
+		}
+		if is_known and lore_txt != "":
+			card_tip["lore"] = lore_txt
 		_UI.ctl(
 			card,
 			{
 				"a11y": "%s, %s. %s" % [title, badge.text, desc],
-				"tip": {"title": title, "fact": badge.text, "summary": effect_txt if effect_txt != "" else desc}
+				"tip": card_tip
 			}
 		)
 		box.add_child(card)
 		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
+
+
+func _resolve_entry_lore(book_id: String, entry_id: String) -> String:
+	var l: Loc = _loc()
+	if l == null or entry_id == "":
+		return ""
+	match book_id:
+		Codex.BOOK_HERBS:
+			return l.resolve_optional_data("items_herbs", entry_id, "lore")
+		Codex.BOOK_RECIPES:
+			return l.resolve_optional_data("items_recipes", entry_id, "lore")
+		Codex.BOOK_ITEMS:
+			var tr_lore: String = l.resolve_optional_data("items_treasures", entry_id, "lore")
+			if tr_lore != "":
+				return tr_lore
+			return l.resolve_optional_data("items_named", entry_id, "lore")
+		Codex.BOOK_TECHNIQUES:
+			return l.resolve_optional_data("items_cong_phap", entry_id, "lore")
+	return ""
 
 
 func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, e: Dictionary) -> String:

@@ -45,12 +45,28 @@ static func consume(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, i
 		return {"ok": false, "message": "%s can do nothing: that talent is already at its peak." % item.name}
 	if str(fx.type) == "purity" and c.linh_can.all_at_max():
 		return {"ok": false, "message": "%s can do nothing: every root is already at full purity." % item.name}
+	if str(fx.type) == "element_purity":
+		var target_el: String = str(fx.get("element", ""))
+		if target_el == "" or not c.linh_can.elements.has(target_el):
+			return {"ok": false, "message": "%s requires a %s spiritual root." % [item.name, gd.element_label(target_el)]}
+		if c.linh_can.purity(target_el) >= 100.0:
+			return {
+				"ok": false,
+				"message":
+				"%s can do nothing: your %s root is already at full purity." % [item.name, gd.element_label(target_el)]
+			}
+	if str(fx.type) == "dual_cleanse" and c.dan_doc <= 0.0 and c.tam_ma <= 0.0:
+		return {"ok": false, "message": "%s can do nothing: both đan độc and tâm ma are already clear." % item.name}
 	var cfg: Dictionary = gd.session().pill
 	var potency := Breakdown.new("Pill effect multiplier")
 	potency.base("Base", 1.0)
 	potency.add_pct("Quality phẩm %d" % int(item.quality), float(item.quality) * float(cfg.quality_effect_step) * 100.0)
 	if c.dan_doc > 0.0 and not sheet.has_flag("dan_doc_no_penalty"):
-		var floor_c: float = float(gd.attributes().derived.cleanse_potency_floor) if str(fx.type) in ["dan_doc", "tam_ma"] else 0.0
+		var floor_c: float = (
+			float(gd.attributes().derived.cleanse_potency_floor)
+			if str(fx.type) in ["dan_doc", "tam_ma", "dual_cleanse"]
+			else 0.0
+		)
 		potency.mul("Đan độc %d" % int(c.dan_doc), maxf(1.0 - c.dan_doc / float(cfg.toxicity_effect_divisor), floor_c))
 	potency.mul("pill_effect_pct", sheet.mult("pill_effect_pct"))
 	var realm_scale: String = str(fx.get("realm_scale", ""))
@@ -89,6 +105,21 @@ static func consume(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, i
 			c.linh_can.raise_purity(gd, e, purity_gain(float(fx.value), m))
 			msg = "%s purity %s -> %s" % [gd.element_label(e), LinhCan.fmt(before_p), LinhCan.fmt(c.linh_can.purity(e))]
 			changes.append({"what": "purity", "id": e, "from": before_p, "to": c.linh_can.purity(e)})
+		"element_purity":
+			var el_t: String = str(fx.get("element", ""))
+			var before_ep: float = c.linh_can.purity(el_t)
+			c.linh_can.raise_purity(gd, el_t, purity_gain(float(fx.value), m))
+			msg = (
+				"%s purity %s -> %s"
+				% [gd.element_label(el_t), LinhCan.fmt(before_ep), LinhCan.fmt(c.linh_can.purity(el_t))]
+			)
+			changes.append({"what": "purity", "id": el_t, "from": before_ep, "to": c.linh_can.purity(el_t)})
+		"dual_cleanse":
+			var before_dd: float = c.dan_doc
+			var before_dtm: float = c.tam_ma
+			c.dan_doc = maxf(c.dan_doc + float(fx.get("dan_doc", 0.0)) * m, 0.0)
+			c.tam_ma = maxf(c.tam_ma + float(fx.get("tam_ma", 0.0)) * m, 0.0)
+			msg = "đan độc %.0f -> %.0f, tâm ma %.0f -> %.0f" % [before_dd, c.dan_doc, before_dtm, c.tam_ma]
 	var tox: float = CharacterRules.add_dan_doc(c, gd, sheet, float(recipe.toxicity))
 	c.pill_uses[item.template] = int(c.pill_uses.get(item.template, 0)) + 1
 	item["qty"] = int(item.qty) - 1

@@ -126,10 +126,10 @@ The plot_value formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| base_value, seed_price, mature_years | int | per herb (2–3,000; 2–1,200; 1–100) | `items_herbs.json` | The herb's value, seed cost and maturity |
+| base_value, seed_price, mature_years | int | per herb (2–3,000; 2–1,200; 1–120) | `items_herbs.json` | The herb's value, seed cost and maturity |
 | h, fit_growth | float | F1 | calculated | The growth factors |
 
-**Output Range:** 0 (Ngưng Khí Thảo: value equals seed price) to about 50 stones a plot-year (Hóa Thần Quả, the best row of the 11-good catalogue, which owns the check). **Example:** Hóa Thần Quả (3,000, seed 1,200, mature 100) at 2.8 herb-years a year: 1,800 × 2.8 / 100 = **50**; at 12 plots (an assumption, as there is no bound) about 600 a year, less than one season of a Hóa Thần grade-5 abode's upkeep (3,000).
+**Output Range:** 0 (Ngưng Khí Thảo: value equals seed price) to about 50 stones a plot-year (Hóa Thần Quả, the best row of the **28-herb catalogue** — expanded `11 -> 28` in **Act X, 2026-12-06**, adding `17` multi-element R2–R6 herbs [`0` R1 / `2` narrow R2 / `4` R3 / `5` R4 / `4` R5 / `2` R6] covering all 8 variant elements paired with base parents while preserving the 5 single-element basic fallbacks, Formula G `>= 3` continent regions at `fit >= 0.60`, and Formula H2 settlement herb share in `[0.25, 0.40]`). **Example:** Hóa Thần Quả (3,000, seed 1,200, mature 100) at 2.8 herb-years a year: 1,800 × 2.8 / 100 = **50**; at 12 plots (an assumption, as there is no bound) about 600 a year, less than one season of a Hóa Thần grade-5 abode's upkeep (3,000).
 A sale is paid by the market's commons pool, up to its balance (Regional Economy), so the field mints no stones and the pool balance bounds what held herbs can fetch; the held-old-herb value is Item Database's (no ceiling, user decision 2026-11-20).
 
 ### F4. Linh Điền mastery

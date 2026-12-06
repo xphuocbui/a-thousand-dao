@@ -478,11 +478,12 @@
     "house_category_weights": {
       "artifact": 34,
       "storage": 21,
-      "diagram_manual": 13,
-      "phu_bao": 12,
+      "diagram_manual": 11,
+      "phu_bao": 10,
       "artifact_blueprint": 7,
       "insect_brood": 5,
       "talisman_pattern": 5,
+      "treasure": 4,
       "beast_egg": 3
     }
   }

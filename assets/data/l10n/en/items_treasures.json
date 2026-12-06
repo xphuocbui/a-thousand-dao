@@ -5,15 +5,73 @@
   "records": {
     "linh_can_qua": {
       "name": "Spiritual Root Fruit",
-      "desc": "A fruit that ripens once a millennium; eating it awakens a new Spiritual Root."
+      "desc": "A fruit that ripens once a millennium; eating it awakens a new Spiritual Root.",
+      "lore": "A thousand years of hot wind off Đan Huyệt Châu swell one five-lobed fruit on a leafless gray branch. Tearing the rind while still warm numbs the tongue before an unfamiliar current runs down the spine."
     },
     "dao_an": {
       "name": "Dao Seal",
-      "desc": "A Dao Seal key: spent once to unlock a hidden cluster on the Đạo Đồ."
+      "desc": "A Dao Seal key: spent once to unlock a hidden cluster on the Đạo Đồ.",
+      "lore": "Weathered stone seals etched with faded Dao marks turn up in the ash of sects lost since the Age of First Gates. Held through a quiet midnight meditation, the carved lines warm before crumbling to white dust."
     },
     "dao_slip": {
       "name": "Dao Comprehension Slip",
-      "desc": "A jade slip inscribed with the remnant intent of a Great Way; studying it focuses a realm's Dao Glimpse or deepens an existing Way."
+      "desc": "A jade slip inscribed with the remnant intent of a Great Way; studying it focuses a realm's Dao Glimpse or deepens an existing Way.",
+      "lore": "Deeply scored greenstone tablets pass through veteran rogue hands, each owner grinding away the prior master's mark. On a Vật Hoa Thị stall, buyers never haggle aloud, testing it once with Divine Sense."
+    },
+    "han_bang_linh_phach": {
+      "name": "Glacial-Ice Spirit Amber",
+      "desc": "Awakens an Ice variant Spiritual Root for Water cultivators, or raises purity by 10 if already owned (once per life).",
+      "lore": "Ancient pine resin sank into perennial crevasses on Băng Bích Nhai in Ngọc Hồ Sơn, freezing pale blue over a thousand winters. Held barehanded past half a quarter-hour, fingers stiffen too numb to curl."
+    },
+    "thien_loi_dao_tuy": {
+      "name": "Heaven-Thunder Dao Marrow",
+      "desc": "Converges Fire and Metal into a Thunder variant Spiritual Root, or raises the weaker parent by 10 purity (once per life).",
+      "lore": "Violet-black marrow crystallized inside lightning-split stone along Kinh Lôi Mạch after Khải Lôi Môn fell in year 480. Kept in a wutong box, it still crackles faintly whenever southeast storm winds rise."
+    },
+    "thai_hu_khong_tinh": {
+      "name": "Grand-Void Astral Crystal",
+      "desc": "Awakens a Void variant Spiritual Root for pure single- or dual-root cultivators, or raises Void purity by 12 (once per life).",
+      "lore": "Translucent crystal pried from the depths of Cửu U Động weighs nothing on brass scales yet bows a pine tray. Beside a candle, its shadow drifts half a finger-joint to the left and never settles."
+    },
+    "ngu_sac_linh_lo": {
+      "name": "Five-Hue Spirit Dew",
+      "desc": "Rare spirit dew: raises a chosen owned base Spiritual Root by 12 purity up to 100 (2 uses per life).",
+      "lore": "Sixty years of mountain mist sealed inside a quartz hollow condense into one faintly five-hued drop. Unstoppering the jade gourd on a still night yields a crisp tap of liquid ringing against the wall."
+    },
+    "thai_at_tinh_can_lien": {
+      "name": "Grand-Unity Root-Purifying Lotus",
+      "desc": "Apex purifying lotus: raises a chosen owned base Spiritual Root by 18 purity, breaking past the 100 ceiling (once per life).",
+      "lore": "Barely once in two centuries does a nine-petaled white lotus cross Thiên Bảo Trai's auction block. Stewards dim the hall lamps and crack the snow-jade box for three breaths so bidders see the wet stem."
+    },
+    "tay_tran_linh_tuyen": {
+      "name": "Dust-Washing Spirit Spring",
+      "desc": "Flushes all Pill Toxicity to 0, eases Heart Demon by 30, and restores 1 use on every permanent pill recipe (once per life).",
+      "lore": "Giả Hồi Xuân of Hạnh Hoa Thị tells callers to drink this stone-spring draught fasting while facing north. Within a double-hour, sweat carries the stale scorch of every pill swallowed half a lifetime ago."
+    },
+    "ngo_dao_co_tra": {
+      "name": "Ancient Dao-Comprehension Tea",
+      "desc": "Ancient tea: grants 1 Đạo Đồ point, 3 Comprehension, -15 Heart Demon, and 15% stage cultivation base (once per life).",
+      "lore": "An ancient cliffside tea tree on Thanh Loan Lĩnh buds seven leaves only after a late snow. Steeped in rainwater over pine charcoal, the cup bites bitter on the tongue before leaving a cold sweet finish."
+    },
+    "dia_mach_linh_tam": {
+      "name": "Earth-Vein Spirit Core",
+      "desc": "Buried beneath your cave abode: permanently adds 0.25 qi density and 20 chosen-element qi push (2 uses per life).",
+      "lore": "A fist-sized warm mineral core forms where two earth veins cross a hundred zhang underground. Buried under yellow clay beneath an abode floor, surrounding rock sweats fine spirit dew through all four seasons."
+    },
+    "bat_tu_thanh_moc_tam": {
+      "name": "Undying Verdant-Wood Heart",
+      "desc": "Petrified heartwood: grants 45 years of Lifespan, 4 Physique, and restores full Vitality (once per life).",
+      "lore": "Jade-hard heartwood cut from a fallen giant pine in Thâm Tùng Hải stays warm to the palm and weeps pale green sap. Aging elders lock it in cedar chests, leaving the seal untouched until their years run dry."
+    },
+    "cuu_chuyen_dinh_hon_chau": {
+      "name": "Nine-Turn Soul-Anchoring Pearl",
+      "desc": "Soul-anchoring pearl: grants 6 Soul Strength, eases Heart Demon by 35, and restores full Vitality (once per life).",
+      "lore": "Dredged from Hạo Nguyệt Hồ's cold pool, this silver-gray pearl bears nine faint spiral rings beneath its chilled shell. Pressed to the brow for a quarter-hour, ringing ears and night phantoms sink into quiet depth."
+    },
+    "thien_cong_dao_tinh": {
+      "name": "Heavenly-Artisan Dao Crystal",
+      "desc": "Artisan crystal: grants 220 Artifact Refining experience and 25% refining success for 8 seasons (2 uses per life).",
+      "lore": "Ngọc Hành Sơn artifact refiners hunt these steel-glinted crystals at late-winter fairs, trading two fine swords apiece. Crushed into a furnace bed, wild forge sparks tighten into sharp white needles."
     }
   }
 }

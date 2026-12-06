@@ -15,7 +15,7 @@
         ],
         "raise": 8
       },
-      "desc": "A fruit that ripens once a millennium; whoever eats it grows a new spiritual root."
+      "desc": "A fruit that ripens once a millennium; eating it awakens a new Spiritual Root."
     },
     {
       "id": "dao_an",
@@ -25,7 +25,7 @@
       "effect": {
         "type": "unseal_item"
       },
-      "desc": "A Dao Seal key: used once, it opens a hidden cluster."
+      "desc": "A Dao Seal key: spent once to unlock a hidden cluster on the Đạo Đồ."
     },
     {
       "id": "dao_slip",
@@ -38,6 +38,178 @@
         "repeat_tam_ma_delta": -5.0
       },
       "desc": "A jade slip inscribed with the remnant intent of a Great Way; studying it focuses a realm's Dao Glimpse or deepens an existing Way."
+    },
+    {
+      "id": "han_bang_linh_phach",
+      "name": "Hàn Băng Linh Phách",
+      "base_value": 5500,
+      "rarity": 5,
+      "effect": {
+        "type": "variant_catalyst",
+        "variant": "bang",
+        "purity": [
+          25,
+          45
+        ],
+        "raise": 10,
+        "require_parents": true,
+        "max_uses": 1
+      },
+      "desc": "Awakens an Ice variant Spiritual Root for Water cultivators, or raises purity by 10 if already owned (once per life)."
+    },
+    {
+      "id": "thien_loi_dao_tuy",
+      "name": "Thiên Lôi Đạo Tủy",
+      "base_value": 6500,
+      "rarity": 5,
+      "effect": {
+        "type": "variant_catalyst",
+        "variant": "loi",
+        "purity": [
+          25,
+          45
+        ],
+        "raise": 10,
+        "require_parents": true,
+        "max_uses": 1
+      },
+      "desc": "Converges Fire and Metal into a Thunder variant Spiritual Root, or raises the weaker parent by 10 purity (once per life)."
+    },
+    {
+      "id": "thai_hu_khong_tinh",
+      "name": "Thái Hư Không Tinh",
+      "base_value": 22000,
+      "rarity": 6,
+      "effect": {
+        "type": "variant_catalyst",
+        "variant": "hu_khong",
+        "purity": [
+          30,
+          50
+        ],
+        "raise": 12,
+        "require_parents": true,
+        "max_uses": 1
+      },
+      "desc": "Awakens a Void variant Spiritual Root for pure single- or dual-root cultivators, or raises Void purity by 12 (once per life)."
+    },
+    {
+      "id": "ngu_sac_linh_lo",
+      "name": "Ngũ Sắc Linh Lộ",
+      "base_value": 2400,
+      "rarity": 4,
+      "effect": {
+        "type": "targeted_purity",
+        "raise": 12,
+        "cap": 100,
+        "max_uses": 2
+      },
+      "desc": "Rare spirit dew: raises a chosen owned base Spiritual Root by 12 purity up to 100 (2 uses per life)."
+    },
+    {
+      "id": "thai_at_tinh_can_lien",
+      "name": "Thái Ất Tịnh Căn Liên",
+      "base_value": 24000,
+      "rarity": 6,
+      "effect": {
+        "type": "targeted_purity",
+        "raise": 18,
+        "cap": -1,
+        "max_uses": 1
+      },
+      "desc": "Apex purifying lotus: raises a chosen owned base Spiritual Root by 18 purity, breaking past the 100 ceiling (once per life)."
+    },
+    {
+      "id": "tay_tran_linh_tuyen",
+      "name": "Tẩy Trần Linh Tuyền",
+      "base_value": 6000,
+      "rarity": 5,
+      "effect": {
+        "type": "cleanse_tolerance",
+        "dan_doc_clear": true,
+        "tam_ma_delta": -30,
+        "reset_pill_uses": 1,
+        "max_uses": 1
+      },
+      "desc": "Flushes all Pill Toxicity to 0, eases Heart Demon by 30, and restores 1 use on every permanent pill recipe (once per life)."
+    },
+    {
+      "id": "ngo_dao_co_tra",
+      "name": "Ngộ Đạo Cổ Trà",
+      "base_value": 7500,
+      "rarity": 5,
+      "effect": {
+        "type": "dao_tea",
+        "tree_points": 1,
+        "stat": "ngo_tinh",
+        "stat_value": 3,
+        "tam_ma_delta": -15,
+        "tu_vi_frac": 0.15,
+        "max_uses": 1
+      },
+      "desc": "Ancient tea: grants 1 Đạo Đồ point, 3 Comprehension, -15 Heart Demon, and 15% stage cultivation base (once per life)."
+    },
+    {
+      "id": "dia_mach_linh_tam",
+      "name": "Địa Mạch Linh Tâm",
+      "base_value": 5000,
+      "rarity": 5,
+      "effect": {
+        "type": "abode_vein_core",
+        "density": 0.25,
+        "element": "pick",
+        "push_amount": 20,
+        "max_uses": 2
+      },
+      "desc": "Buried beneath your cave abode: permanently adds 0.25 qi density and 20 chosen-element qi push (2 uses per life)."
+    },
+    {
+      "id": "bat_tu_thanh_moc_tam",
+      "name": "Bất Tử Thanh Mộc Tâm",
+      "base_value": 28000,
+      "rarity": 6,
+      "effect": {
+        "type": "soul_longevity",
+        "stat": "can_cot",
+        "stat_value": 4,
+        "lifespan_years": 45,
+        "tam_ma_delta": 0,
+        "vitality_full": true,
+        "max_uses": 1
+      },
+      "desc": "Petrified heartwood: grants 45 years of Lifespan, 4 Physique, and restores full Vitality (once per life)."
+    },
+    {
+      "id": "cuu_chuyen_dinh_hon_chau",
+      "name": "Cửu Chuyển Định Hồn Châu",
+      "base_value": 6800,
+      "rarity": 5,
+      "effect": {
+        "type": "soul_longevity",
+        "stat": "than_hon",
+        "stat_value": 6,
+        "lifespan_years": 0,
+        "tam_ma_delta": -35,
+        "vitality_full": true,
+        "max_uses": 1
+      },
+      "desc": "Soul-anchoring pearl: grants 6 Soul Strength, eases Heart Demon by 35, and restores full Vitality (once per life)."
+    },
+    {
+      "id": "thien_cong_dao_tinh",
+      "name": "Thiên Công Đạo Tinh",
+      "base_value": 2000,
+      "rarity": 4,
+      "effect": {
+        "type": "craft_catalyst",
+        "skill": "luyen_khi",
+        "xp": 220,
+        "bonus_stat": "refining_success",
+        "bonus_value": 25.0,
+        "duration_seasons": 8,
+        "max_uses": 2
+      },
+      "desc": "Artisan crystal: grants 220 Artifact Refining experience and 25% refining success for 8 seasons (2 uses per life)."
     }
   ]
 }

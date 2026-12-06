@@ -44,7 +44,7 @@
         "value": 25,
         "realm_scale": "luyen_khi"
       },
-      "desc": "Gathers qi; small tu vi."
+      "desc": "Basic Qi Refining cultivation pill; gently gathers qi with light Pill Toxicity."
     },
     {
       "id": "thanh_doc_dan",
@@ -66,7 +66,7 @@
         "type": "dan_doc",
         "value": -25
       },
-      "desc": "Washes out đan độc."
+      "desc": "Washes away accumulated Pill Toxicity from the meridians without adding toxicity."
     },
     {
       "id": "hoi_xuan_dan",
@@ -93,7 +93,7 @@
         "type": "heal_pct",
         "value": 50
       },
-      "desc": "Restores khí huyết."
+      "desc": "Restores 50% lost Vitality and eases bodily wounds after combat."
     },
     {
       "id": "hoang_long_dan",
@@ -121,7 +121,7 @@
         "value": 150,
         "realm_scale": "truc_co"
       },
-      "desc": "Trúc Cơ-grade cultivation pill."
+      "desc": "Foundation Establishment cultivation pill; steadily advances cultivation base with moderate Pill Toxicity."
     },
     {
       "id": "tinh_tam_dan",
@@ -143,7 +143,7 @@
         "type": "tam_ma",
         "value": -25
       },
-      "desc": "Stills the heart; reduces tâm ma."
+      "desc": "Calms the Dao Heart and eases accumulated Heart Demons with minimal Pill Toxicity."
     },
     {
       "id": "truc_co_dan",
@@ -170,7 +170,7 @@
         "type": "breakthrough",
         "tag": "truc_co_dan"
       },
-      "desc": "Foundation pill: needed to break into Trúc Cơ."
+      "desc": "Essential breakthrough pill required to cross the bottleneck into Foundation Establishment."
     },
     {
       "id": "huyet_khi_dan",
@@ -194,7 +194,7 @@
         "value": 2,
         "max_uses": 3
       },
-      "desc": "Permanently strengthens căn cốt (3 uses per life)."
+      "desc": "Permanently strengthens Physique scaled by pill quality (3 uses per life)."
     },
     {
       "id": "ngung_nguyen_dan",
@@ -221,7 +221,7 @@
         "type": "breakthrough",
         "tag": "ngung_nguyen_dan"
       },
-      "desc": "Core-condensing pill: needed to break into Kết Đan."
+      "desc": "Essential breakthrough pill required to condense Spiritual Power into Core Formation."
     },
     {
       "id": "tay_tuy_dan",
@@ -249,7 +249,7 @@
         "value": 6,
         "max_uses": 3
       },
-      "desc": "Marrow-washing pill: purifies the weakest spiritual root (+purity), three times a life."
+      "desc": "Washes the marrow to raise your weakest Spiritual Root's purity (+6 base, 3 uses per life)."
     },
     {
       "id": "dien_tho_dan",
@@ -277,7 +277,7 @@
         "value": 15,
         "max_uses": 2
       },
-      "desc": "Extends thọ nguyên by 15 years (2 uses per life)."
+      "desc": "Extends natural Lifespan by 15 years scaled by pill quality (2 uses per life)."
     },
     {
       "id": "hoa_anh_dan",
@@ -304,7 +304,7 @@
         "type": "breakthrough",
         "tag": "hoa_anh_dan"
       },
-      "desc": "Infant-forming pill: needed to break into Nguyên Anh."
+      "desc": "Essential breakthrough pill required to cross the bottleneck into Nascent Soul."
     },
     {
       "id": "hoa_than_dan",
@@ -331,7 +331,629 @@
         "type": "breakthrough",
         "tag": "hoa_than_dan"
       },
-      "desc": "Spirit-changing pill: needed to break into Hóa Thần."
+      "desc": "Apex breakthrough pill required to cross the bottleneck into Deity Transformation."
+    },
+    {
+      "id": "xich_diem_dan",
+      "name": "Xích Diễm Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 10,
+          "usual": "hoa_linh_chi"
+        },
+        {
+          "element": "moc",
+          "value": 2,
+          "usual": "ngung_khi_thao"
+        }
+      ],
+      "difficulty": 46,
+      "min_level": 2,
+      "yield": 2,
+      "xp": 35,
+      "toxicity": 15,
+      "price": 20,
+      "effect": {
+        "type": "tu_vi",
+        "value": 48,
+        "realm_scale": "luyen_khi"
+      },
+      "desc": "Fierce Qi Refining cultivation pill; accelerates cultivation base sharply at heavy Pill Toxicity cost."
+    },
+    {
+      "id": "lieu_nguyen_dan",
+      "name": "Liêu Nguyên Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 50,
+          "usual": "xich_huyet_dang"
+        },
+        {
+          "element": "kim",
+          "value": 28,
+          "usual": "bach_kim_hoa"
+        }
+      ],
+      "difficulty": 64,
+      "min_level": 4,
+      "yield": 2,
+      "xp": 80,
+      "toxicity": 22,
+      "price": 135,
+      "effect": {
+        "type": "tu_vi",
+        "value": 280,
+        "realm_scale": "truc_co"
+      },
+      "desc": "Fierce Foundation Establishment cultivation pill; surges cultivation base rapidly with steep Pill Toxicity."
+    },
+    {
+      "id": "ngoc_tuy_dan",
+      "name": "Ngọc Tủy Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 170,
+          "usual": "ngoc_tuy_chi"
+        },
+        {
+          "element": "thuy",
+          "value": 18,
+          "usual": "thanh_lo_truc"
+        }
+      ],
+      "difficulty": 65,
+      "min_level": 4,
+      "yield": 1,
+      "xp": 120,
+      "toxicity": 8,
+      "price": 640,
+      "effect": {
+        "type": "tu_vi",
+        "value": 800,
+        "realm_scale": "ket_dan"
+      },
+      "desc": "Mild Core Formation cultivation pill; steadily advances cultivation base with low Pill Toxicity."
+    },
+    {
+      "id": "huyet_sat_dan",
+      "name": "Huyết Sát Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 160,
+          "usual": "huyet_ngoc_qua"
+        },
+        {
+          "element": "kim",
+          "value": 180,
+          "usual": "kim_tuy_qua"
+        }
+      ],
+      "difficulty": 72,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 165,
+      "toxicity": 24,
+      "price": 1220,
+      "effect": {
+        "type": "tu_vi",
+        "value": 1650,
+        "realm_scale": "ket_dan"
+      },
+      "desc": "Fierce Core Formation cultivation pill; drives rapid cultivation gains at severe Pill Toxicity cost."
+    },
+    {
+      "id": "thanh_lo_nguyen_dan",
+      "name": "Thanh Lộ Nguyên Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 420,
+          "usual": "van_nien_moc_linh"
+        },
+        {
+          "element": "thuy",
+          "value": 550,
+          "usual": "thuy_nguyet_lan"
+        }
+      ],
+      "difficulty": 74,
+      "min_level": 6,
+      "yield": 1,
+      "xp": 240,
+      "toxicity": 10,
+      "price": 3450,
+      "effect": {
+        "type": "tu_vi",
+        "value": 4200,
+        "realm_scale": "nguyen_anh"
+      },
+      "desc": "Clean Nascent Soul cultivation pill; builds cultivation base steadily with mild Pill Toxicity."
+    },
+    {
+      "id": "thien_hoa_nguyen_dan",
+      "name": "Thiên Hỏa Nguyên Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 1100,
+          "usual": "xich_tinh_linh_chi"
+        },
+        {
+          "element": "tho",
+          "value": 760,
+          "usual": "huyen_hoang_qua"
+        }
+      ],
+      "difficulty": 80,
+      "min_level": 7,
+      "yield": 1,
+      "xp": 310,
+      "toxicity": 26,
+      "price": 6500,
+      "effect": {
+        "type": "tu_vi",
+        "value": 8500,
+        "realm_scale": "nguyen_anh"
+      },
+      "desc": "Fierce Nascent Soul cultivation pill; delivers massive cultivation surge with heavy Pill Toxicity."
+    },
+    {
+      "id": "thai_thanh_hoa_dan",
+      "name": "Thái Thanh Hóa Đan",
+      "ingredients": [
+        {
+          "element": "thuy",
+          "value": 3200,
+          "usual": "thien_ha_ngoc_lien"
+        },
+        {
+          "element": "moc",
+          "value": 3000,
+          "usual": "hon_nguyen_dao_chi"
+        }
+      ],
+      "difficulty": 82,
+      "min_level": 8,
+      "yield": 1,
+      "xp": 400,
+      "toxicity": 12,
+      "price": 22000,
+      "effect": {
+        "type": "tu_vi",
+        "value": 24000,
+        "realm_scale": "hoa_than"
+      },
+      "desc": "Clean Deity Transformation cultivation pill; yields high cultivation base with restrained Pill Toxicity."
+    },
+    {
+      "id": "phan_thien_dao_dan",
+      "name": "Phần Thiên Đạo Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 6000,
+          "usual": "hoa_than_qua"
+        },
+        {
+          "element": "tho",
+          "value": 4800,
+          "usual": "hon_nguyen_dao_chi"
+        }
+      ],
+      "difficulty": 86,
+      "min_level": 9,
+      "yield": 1,
+      "xp": 480,
+      "toxicity": 30,
+      "price": 38000,
+      "effect": {
+        "type": "tu_vi",
+        "value": 46000,
+        "realm_scale": "hoa_than"
+      },
+      "desc": "Fierce Deity Transformation cultivation pill; massive cultivation surge at brutal Pill Toxicity cost."
+    },
+    {
+      "id": "khai_ngo_dan",
+      "name": "Khai Ngộ Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 50,
+          "usual": "thanh_phong_diep"
+        },
+        {
+          "element": "thuy",
+          "value": 60,
+          "usual": "bang_tam_thao"
+        }
+      ],
+      "difficulty": 62,
+      "min_level": 4,
+      "yield": 1,
+      "xp": 110,
+      "toxicity": 8,
+      "price": 380,
+      "effect": {
+        "type": "stat",
+        "stat": "ngo_tinh",
+        "value": 2,
+        "max_uses": 3
+      },
+      "desc": "Permanently raises Comprehension scaled by pill quality (3 uses per life)."
+    },
+    {
+      "id": "duong_hon_dan",
+      "name": "Dưỡng Hồn Đan",
+      "ingredients": [
+        {
+          "element": "tho",
+          "value": 70,
+          "usual": "u_minh_chi"
+        },
+        {
+          "element": "thuy",
+          "value": 165,
+          "usual": "han_suong_lien"
+        }
+      ],
+      "difficulty": 68,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 150,
+      "toxicity": 8,
+      "price": 820,
+      "effect": {
+        "type": "stat",
+        "stat": "than_hon",
+        "value": 2,
+        "max_uses": 3
+      },
+      "desc": "Permanently raises Soul Strength scaled by pill quality (3 uses per life)."
+    },
+    {
+      "id": "kien_tam_dan",
+      "name": "Kiên Tâm Đan",
+      "ingredients": [
+        {
+          "element": "tho",
+          "value": 185,
+          "usual": "hau_tho_linh_sam"
+        },
+        {
+          "element": "kim",
+          "value": 65,
+          "usual": "tu_loi_truc"
+        }
+      ],
+      "difficulty": 66,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 145,
+      "toxicity": 6,
+      "price": 880,
+      "effect": {
+        "type": "stat",
+        "stat": "dao_tam",
+        "value": 2,
+        "max_uses": 3
+      },
+      "desc": "Permanently raises Dao Heart scaled by pill quality (3 uses per life)."
+    },
+    {
+      "id": "tu_van_dan",
+      "name": "Tụ Vận Đan",
+      "ingredients": [
+        {
+          "element": "kim",
+          "value": 720,
+          "usual": "hu_khong_hoa"
+        },
+        {
+          "element": "moc",
+          "value": 180,
+          "usual": "ngoc_tuy_chi"
+        }
+      ],
+      "difficulty": 74,
+      "min_level": 6,
+      "yield": 1,
+      "xp": 240,
+      "toxicity": 10,
+      "price": 3200,
+      "effect": {
+        "type": "stat",
+        "stat": "khi_van",
+        "value": 2,
+        "max_uses": 3
+      },
+      "desc": "Permanently raises Fortune scaled by pill quality (3 uses per life)."
+    },
+    {
+      "id": "tuyet_lien_giai_doc_dan",
+      "name": "Tuyết Liên Giải Độc Đan",
+      "ingredients": [
+        {
+          "element": "thuy",
+          "value": 165,
+          "usual": "han_suong_lien"
+        },
+        {
+          "element": "moc",
+          "value": 20,
+          "usual": "thanh_lo_truc"
+        }
+      ],
+      "difficulty": 62,
+      "min_level": 4,
+      "yield": 1,
+      "xp": 115,
+      "toxicity": 0,
+      "price": 660,
+      "effect": {
+        "type": "dan_doc",
+        "value": -60
+      },
+      "desc": "Strongly purges deeply accumulated Pill Toxicity from the meridians without adding toxicity."
+    },
+    {
+      "id": "bang_tam_ngung_than_dan",
+      "name": "Băng Tâm Ngưng Thần Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 680,
+          "usual": "thai_duong_qua"
+        },
+        {
+          "element": "thuy",
+          "value": 165,
+          "usual": "han_suong_lien"
+        }
+      ],
+      "difficulty": 72,
+      "min_level": 6,
+      "yield": 1,
+      "xp": 210,
+      "toxicity": 0,
+      "price": 2900,
+      "effect": {
+        "type": "tam_ma",
+        "value": -60
+      },
+      "desc": "Dispels severe Heart Demons and steadies the Dao Heart without leaving Pill Toxicity."
+    },
+    {
+      "id": "thanh_hu_tinh_tran_dan",
+      "name": "Thanh Hư Tịnh Trần Đan",
+      "ingredients": [
+        {
+          "element": "thuy",
+          "value": 2600,
+          "usual": "thien_ha_ngoc_lien"
+        },
+        {
+          "element": "kim",
+          "value": 150,
+          "usual": "kim_tuy_qua"
+        }
+      ],
+      "difficulty": 78,
+      "min_level": 7,
+      "yield": 1,
+      "xp": 320,
+      "toxicity": 0,
+      "price": 9600,
+      "effect": {
+        "type": "dual_cleanse",
+        "dan_doc": -50,
+        "tam_ma": -40
+      },
+      "desc": "Simultaneously purges heavy Pill Toxicity and Heart Demons in one draught with zero toxicity."
+    },
+    {
+      "id": "sinh_co_tao_hoa_dan",
+      "name": "Sinh Cơ Tạo Hóa Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 170,
+          "usual": "ngoc_tuy_chi"
+        },
+        {
+          "element": "hoa",
+          "value": 160,
+          "usual": "huyet_ngoc_qua"
+        }
+      ],
+      "difficulty": 66,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 160,
+      "toxicity": 4,
+      "price": 1150,
+      "effect": {
+        "type": "heal_pct",
+        "value": 100
+      },
+      "desc": "Fully restores lost Vitality and mends severe meridian wounds after fierce combat."
+    },
+    {
+      "id": "canh_kim_tinh_can_dan",
+      "name": "Canh Kim Tịnh Căn Đan",
+      "ingredients": [
+        {
+          "element": "kim",
+          "value": 150,
+          "usual": "kim_tuy_qua"
+        },
+        {
+          "element": "tho",
+          "value": 60,
+          "usual": "dia_nhu_sam"
+        }
+      ],
+      "difficulty": 70,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 175,
+      "toxicity": 18,
+      "price": 750,
+      "effect": {
+        "type": "element_purity",
+        "element": "kim",
+        "value": 6,
+        "max_uses": 2
+      },
+      "desc": "Purifies and raises the purity of an owned Metal Spiritual Root (2 uses per life)."
+    },
+    {
+      "id": "thanh_moc_tinh_can_dan",
+      "name": "Thanh Mộc Tịnh Căn Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 170,
+          "usual": "ngoc_tuy_chi"
+        },
+        {
+          "element": "thuy",
+          "value": 60,
+          "usual": "bang_tam_thao"
+        }
+      ],
+      "difficulty": 70,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 175,
+      "toxicity": 18,
+      "price": 820,
+      "effect": {
+        "type": "element_purity",
+        "element": "moc",
+        "value": 6,
+        "max_uses": 2
+      },
+      "desc": "Purifies and raises the purity of an owned Wood Spiritual Root (2 uses per life)."
+    },
+    {
+      "id": "huyen_thuy_tinh_can_dan",
+      "name": "Huyền Thủy Tịnh Căn Đan",
+      "ingredients": [
+        {
+          "element": "thuy",
+          "value": 160,
+          "usual": "thuy_nguyet_lan"
+        },
+        {
+          "element": "kim",
+          "value": 55,
+          "usual": "tu_loi_truc"
+        }
+      ],
+      "difficulty": 70,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 175,
+      "toxicity": 18,
+      "price": 770,
+      "effect": {
+        "type": "element_purity",
+        "element": "thuy",
+        "value": 6,
+        "max_uses": 2
+      },
+      "desc": "Purifies and raises the purity of an owned Water Spiritual Root (2 uses per life)."
+    },
+    {
+      "id": "xich_diem_tinh_can_dan",
+      "name": "Xích Diễm Tịnh Căn Đan",
+      "ingredients": [
+        {
+          "element": "hoa",
+          "value": 160,
+          "usual": "huyet_ngoc_qua"
+        },
+        {
+          "element": "moc",
+          "value": 50,
+          "usual": "thanh_phong_diep"
+        }
+      ],
+      "difficulty": 70,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 175,
+      "toxicity": 18,
+      "price": 750,
+      "effect": {
+        "type": "element_purity",
+        "element": "hoa",
+        "value": 6,
+        "max_uses": 2
+      },
+      "desc": "Purifies and raises the purity of an owned Fire Spiritual Root (2 uses per life)."
+    },
+    {
+      "id": "hau_tho_tinh_can_dan",
+      "name": "Hậu Thổ Tịnh Căn Đan",
+      "ingredients": [
+        {
+          "element": "tho",
+          "value": 185,
+          "usual": "hau_tho_linh_sam"
+        },
+        {
+          "element": "hoa",
+          "value": 45,
+          "usual": "xich_huyet_dang"
+        }
+      ],
+      "difficulty": 70,
+      "min_level": 5,
+      "yield": 1,
+      "xp": 175,
+      "toxicity": 18,
+      "price": 820,
+      "effect": {
+        "type": "element_purity",
+        "element": "tho",
+        "value": 6,
+        "max_uses": 2
+      },
+      "desc": "Purifies and raises the purity of an owned Earth Spiritual Root (2 uses per life)."
+    },
+    {
+      "id": "thien_nguyen_tho_dan",
+      "name": "Thiên Nguyên Thọ Đan",
+      "ingredients": [
+        {
+          "element": "moc",
+          "value": 2800,
+          "usual": "hon_nguyen_dao_chi"
+        },
+        {
+          "element": "tho",
+          "value": 760,
+          "usual": "huyen_hoang_qua"
+        }
+      ],
+      "difficulty": 84,
+      "min_level": 8,
+      "yield": 1,
+      "xp": 420,
+      "toxicity": 8,
+      "price": 12500,
+      "effect": {
+        "type": "lifespan",
+        "value": 35,
+        "max_uses": 1
+      },
+      "desc": "Extends natural Lifespan by 35 years scaled by pill quality (once per life)."
     }
   ]
 }

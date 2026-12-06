@@ -459,7 +459,6 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 			_prop(properties, "Rarity", "%s (rank %d)" % [rarity_word, rarity], "", "", "in_hero")
 			if tr_desc != "":
 				_prop(properties, "Effect", tr_desc)
-				notes.append(tr_desc)
 
 		"talisman":
 			if bool(item.get("is_phu_bao", false)) or str(item.get("template", "")) == "phu_bao":
@@ -653,6 +652,7 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 		"named": named_id,
 		"tech_id": tech_id,
 		"blueprint_id": blueprint_id,
+		"template": str(item.get("template", "")),
 		"bound": is_bound,
 		"value": val,
 		"qty": qty,
@@ -1123,6 +1123,13 @@ static func _pill_effect_summary(gd: GameData, rec: Dictionary) -> String:
 			return "+%s years thọ nguyên" % _fmt_num(fval)
 		"purity":
 			return "+%s root purity" % _fmt_num(fval)
+		"element_purity":
+			return "+%s %s purity" % [_fmt_num(fval), gd.element_label(str(fx.get("element", "")))]
+		"dual_cleanse":
+			return "%s đan độc, %s tâm ma" % [
+				_signed_num(float(fx.get("dan_doc", 0.0))),
+				_signed_num(float(fx.get("tam_ma", 0.0)))
+			]
 		"breakthrough":
 			return desc if desc != "" else "Breakthrough catalyst"
 	return desc

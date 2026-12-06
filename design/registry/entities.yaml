@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-03"
+last_updated: "2026-12-06"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -9445,3 +9445,28 @@ constants:
     notes: "Great Projects F1/F2/F6 (cost_int_guard = 10^15): deterministic float64 pre-clamp (with is_nan/is_inf guard BEFORE round_half_up/ceil) preventing int64 overflow on stage_cost, upkeep_season, upkeep_player_ground, and repair_cost at extreme uncapped Refinement Tiers (R = 20+)."
     added: 2026-12-02
     revised: "2026-12-02"
+  - name: act10_craft_catalogue_counts
+    status: active
+    source: design/gdd/item-database.md
+    referenced_by:
+      - design/gdd/item-database.md
+      - design/gdd/spirit-herbs.md
+      - design/gdd/alchemy.md
+      - design/gdd/formations.md
+      - design/gdd/cave-abode.md
+    value: "herbs=28, recipes=34, formations=12, treasures=14"
+    unit: authored templates
+    notes: "Act X expansion (2026-12-06): +17 multi-element R2-R6 herbs (8 variants paired with base parents; 5 basic herbs preserved), +22 pill recipes (Clean/Fierce tu_vi across LK-HT filling Market #20 T0-T4, 4 thien_phu, 4 cleanse/heal, 5 element_purity, 1 apex lifespan; 4 breakthrough pills unchanged), +9 live StatSheet abode arrays (qi_deviation_pct -10.0/lv), +11 capped heavenly treasures (7 TreasureEffects handlers)."
+    added: 2026-12-06
+    revised: ""
+  - name: auction_treasure_weight
+    status: active
+    source: design/gdd/item-database.md
+    referenced_by:
+      - design/gdd/item-database.md
+      - design/gdd/market.md
+    value: 4
+    unit: house_category_weights percent (sum=100, artifact=34 preserved)
+    notes: "Act X (2026-12-06): periodic auction house_category_weights adds treasure=4 (artifact=34, storage=21, diagram_manual=11, phu_bao=10, artifact_blueprint=7, insect_brood=5, talisman_pattern=5, treasure=4, beast_egg=3; sum=100) for R4-R6 heavenly treasures (excluding retired dao_an and dao_slip)."
+    added: 2026-12-06
+    revised: ""

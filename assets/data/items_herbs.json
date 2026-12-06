@@ -14,7 +14,7 @@
       "base_value": 2,
       "seed_price": 2,
       "rarity": 1,
-      "desc": "Common qi-gathering grass.",
+      "desc": "Common Wood-natured grass maturing in 1 year; staple base herb for Qi Refining pills.",
       "temp_ideal": 50,
       "temp_tol": 25,
       "rain_ideal": 55,
@@ -28,7 +28,7 @@
       "base_value": 3,
       "seed_price": 3,
       "rarity": 1,
-      "desc": "Iron-thread grass of bare high ground: the common Metal herb (Trade Goods fallback; its climate band and seed price are guesses).",
+      "desc": "Common Metal-natured grass maturing in 1 year; wiry stalks thriving on bare upland gravel.",
       "temp_ideal": 35,
       "temp_tol": 25,
       "rain_ideal": 30,
@@ -42,7 +42,7 @@
       "base_value": 6,
       "seed_price": 5,
       "rarity": 1,
-      "desc": "A lotus that cools the heart and washes out toxins.",
+      "desc": "Common Water-natured lotus maturing in 3 years; cooling bloom brewed for detox and vitality pills.",
       "temp_ideal": 55,
       "temp_tol": 25,
       "rain_ideal": 70,
@@ -56,7 +56,7 @@
       "base_value": 10,
       "seed_price": 8,
       "rarity": 2,
-      "desc": "Fire-natured lingzhi; the base of most pills.",
+      "desc": "Common Fire-natured spirit mushroom maturing in 5 years; warming backbone of most cultivation recipes.",
       "temp_ideal": 70,
       "temp_tol": 25,
       "rain_ideal": 40,
@@ -70,7 +70,7 @@
       "base_value": 20,
       "seed_price": 15,
       "rarity": 2,
-      "desc": "Earth ginseng; at forty years it can found a Trúc Cơ.",
+      "desc": "Earth-natured ginseng maturing in 10 years; roots aged 40 years serve as the main herb for Foundation Pills.",
       "temp_ideal": 45,
       "temp_tol": 25,
       "rain_ideal": 45,
@@ -80,12 +80,15 @@
       "id": "xich_huyet_dang",
       "name": "Xích Huyết Đằng",
       "element": "hoa",
-      "elements": ["hoa", "moc"],
+      "elements": [
+        "hoa",
+        "moc"
+      ],
       "mature_years": 20,
       "base_value": 45,
       "seed_price": 30,
       "rarity": 3,
-      "desc": "Blood-red vine that strengthens khí huyết.",
+      "desc": "Fire- and Wood-natured vine maturing in 20 years; rich crimson sap brewed to temper Physique and Vitality.",
       "temp_ideal": 75,
       "temp_tol": 20,
       "rain_ideal": 30,
@@ -95,12 +98,15 @@
       "id": "bang_tam_thao",
       "name": "Băng Tâm Thảo",
       "element": "thuy",
-      "elements": ["thuy", "kim"],
+      "elements": [
+        "thuy",
+        "kim"
+      ],
       "mature_years": 30,
       "base_value": 60,
       "seed_price": 40,
       "rarity": 3,
-      "desc": "Ice-heart grass; calms tâm ma.",
+      "desc": "Water- and Metal-natured herb maturing in 30 years; frost-steeped stalks brewed to soothe Heart Demons.",
       "temp_ideal": 20,
       "temp_tol": 20,
       "rain_ideal": 50,
@@ -110,12 +116,15 @@
       "id": "kim_tuy_qua",
       "name": "Kim Tủy Quả",
       "element": "kim",
-      "elements": ["kim", "tho"],
+      "elements": [
+        "kim",
+        "tho"
+      ],
       "mature_years": 50,
       "base_value": 150,
       "seed_price": 90,
       "rarity": 4,
-      "desc": "Golden-marrow fruit; at forty-two years it can form a golden core.",
+      "desc": "Metal- and Earth-natured fruit maturing in 50 years; aged 42 years it anchors Core-Condensing Pills for Core Formation.",
       "temp_ideal": 45,
       "temp_tol": 20,
       "rain_ideal": 25,
@@ -125,12 +134,15 @@
       "id": "van_nien_moc_linh",
       "name": "Vạn Niên Mộc Linh",
       "element": "moc",
-      "elements": ["moc", "tho"],
+      "elements": [
+        "moc",
+        "tho"
+      ],
       "mature_years": 100,
       "base_value": 400,
       "seed_price": 250,
       "rarity": 5,
-      "desc": "Wood spirit that only wakes after a century; extends life.",
+      "desc": "Wood- and Earth-natured spirit wood maturing in 100 years; dense life-essence brewed into Longevity Pills.",
       "temp_ideal": 60,
       "temp_tol": 20,
       "rain_ideal": 75,
@@ -140,12 +152,15 @@
       "id": "anh_tam_lien",
       "name": "Anh Tâm Liên",
       "element": "thuy",
-      "elements": ["thuy", "moc"],
+      "elements": [
+        "thuy",
+        "moc"
+      ],
       "mature_years": 60,
       "base_value": 900,
       "seed_price": 400,
       "rarity": 5,
-      "desc": "Infant-heart lotus; at sixty years it can birth a Nguyên Anh.",
+      "desc": "Water- and Wood-natured lotus maturing in 60 years; aged 60 years it anchors Nascent-Soul Pills for Nascent Soul.",
       "temp_ideal": 50,
       "temp_tol": 25,
       "rain_ideal": 70,
@@ -155,15 +170,326 @@
       "id": "hoa_than_qua",
       "name": "Hóa Thần Quả",
       "element": "hoa",
-      "elements": ["hoa", "kim"],
+      "elements": [
+        "hoa",
+        "kim"
+      ],
       "mature_years": 100,
       "base_value": 3000,
       "seed_price": 1200,
       "rarity": 6,
-      "desc": "Spirit-changing fruit; at a hundred years it can carry a soul to Hóa Thần.",
+      "desc": "Fire- and Metal-natured apex fruit maturing in 100 years; aged 100 years it anchors Deity-Transformation Pills.",
       "temp_ideal": 75,
       "temp_tol": 25,
       "rain_ideal": 25,
+      "rain_tol": 25
+    },
+    {
+      "id": "bach_kim_hoa",
+      "name": "Bạch Kim Hoa",
+      "element": "kim",
+      "elements": [
+        "kim",
+        "tho"
+      ],
+      "mature_years": 6,
+      "base_value": 14,
+      "seed_price": 10,
+      "rarity": 2,
+      "desc": "Metal- and Earth-natured blossom maturing in 6 years; brewed to condense metallic qi and steady formulas.",
+      "temp_ideal": 22,
+      "temp_tol": 15,
+      "rain_ideal": 18,
+      "rain_tol": 15
+    },
+    {
+      "id": "thanh_lo_truc",
+      "name": "Thanh Lộ Trúc",
+      "element": "moc",
+      "elements": [
+        "moc",
+        "thuy"
+      ],
+      "mature_years": 8,
+      "base_value": 18,
+      "seed_price": 13,
+      "rarity": 2,
+      "desc": "Wood- and Water-natured bamboo maturing in 8 years; traps cool inner dew for clean cultivation and detox pills.",
+      "temp_ideal": 22,
+      "temp_tol": 15,
+      "rain_ideal": 78,
+      "rain_tol": 15
+    },
+    {
+      "id": "tu_loi_truc",
+      "name": "Tử Lôi Trúc",
+      "element": "loi",
+      "elements": [
+        "loi",
+        "kim"
+      ],
+      "mature_years": 25,
+      "base_value": 55,
+      "seed_price": 36,
+      "rarity": 3,
+      "desc": "Thunder- and Metal-natured variant bamboo maturing in 25 years; lightning-tempered grain used in steadfast pills.",
+      "temp_ideal": 42,
+      "temp_tol": 20,
+      "rain_ideal": 82,
+      "rain_tol": 20
+    },
+    {
+      "id": "thanh_phong_diep",
+      "name": "Thanh Phong Diệp",
+      "element": "phong",
+      "elements": [
+        "phong",
+        "moc"
+      ],
+      "mature_years": 20,
+      "base_value": 48,
+      "seed_price": 32,
+      "rarity": 3,
+      "desc": "Wind- and Wood-natured variant leaf maturing in 20 years; light volatile essence prized for comprehension pills.",
+      "temp_ideal": 42,
+      "temp_tol": 20,
+      "rain_ideal": 35,
+      "rain_tol": 20
+    },
+    {
+      "id": "u_minh_chi",
+      "name": "U Minh Chi",
+      "element": "am",
+      "elements": [
+        "am",
+        "tho"
+      ],
+      "mature_years": 30,
+      "base_value": 68,
+      "seed_price": 44,
+      "rarity": 3,
+      "desc": "Darkness- and Earth-natured variant spirit mushroom maturing in 30 years; anchors yin stillness for soul pills.",
+      "temp_ideal": 42,
+      "temp_tol": 20,
+      "rain_ideal": 52,
+      "rain_tol": 20
+    },
+    {
+      "id": "dia_nhu_sam",
+      "name": "Địa Nhũ Sâm",
+      "element": "tho",
+      "elements": [
+        "tho",
+        "kim"
+      ],
+      "mature_years": 25,
+      "base_value": 58,
+      "seed_price": 38,
+      "rarity": 3,
+      "desc": "Earth- and Metal-natured ginseng maturing in 25 years; mineral-rich taproot used in Metal root-purifying pills.",
+      "temp_ideal": 48,
+      "temp_tol": 20,
+      "rain_ideal": 25,
+      "rain_tol": 20
+    },
+    {
+      "id": "han_suong_lien",
+      "name": "Hàn Sương Liên",
+      "element": "bang",
+      "elements": [
+        "bang",
+        "thuy"
+      ],
+      "mature_years": 50,
+      "base_value": 165,
+      "seed_price": 95,
+      "rarity": 4,
+      "desc": "Ice- and Water-natured variant lotus maturing in 50 years; icy essence tempers fierce brews and washes toxicity.",
+      "temp_ideal": 24,
+      "temp_tol": 20,
+      "rain_ideal": 55,
+      "rain_tol": 20
+    },
+    {
+      "id": "huyet_ngoc_qua",
+      "name": "Huyết Ngọc Quả",
+      "element": "huyet",
+      "elements": [
+        "huyet",
+        "hoa"
+      ],
+      "mature_years": 45,
+      "base_value": 160,
+      "seed_price": 92,
+      "rarity": 4,
+      "desc": "Blood- and Fire-natured variant fruit maturing in 45 years; potent crimson flesh brewed into fierce cultivation and healing pills.",
+      "temp_ideal": 60,
+      "temp_tol": 20,
+      "rain_ideal": 62,
+      "rain_tol": 20
+    },
+    {
+      "id": "ngoc_tuy_chi",
+      "name": "Ngọc Tủy Chi",
+      "element": "moc",
+      "elements": [
+        "moc",
+        "thuy"
+      ],
+      "mature_years": 50,
+      "base_value": 170,
+      "seed_price": 98,
+      "rarity": 4,
+      "desc": "Wood- and Water-natured spirit mushroom maturing in 50 years; mild celadon resin for clean Core Formation pills.",
+      "temp_ideal": 45,
+      "temp_tol": 20,
+      "rain_ideal": 58,
+      "rain_tol": 20
+    },
+    {
+      "id": "hau_tho_linh_sam",
+      "name": "Hậu Thổ Linh Sâm",
+      "element": "tho",
+      "elements": [
+        "tho",
+        "hoa"
+      ],
+      "mature_years": 55,
+      "base_value": 185,
+      "seed_price": 105,
+      "rarity": 4,
+      "desc": "Earth- and Fire-natured ginseng maturing in 55 years; warm, enduring root brewed for Dao Heart and Earth purity.",
+      "temp_ideal": 65,
+      "temp_tol": 20,
+      "rain_ideal": 35,
+      "rain_tol": 20
+    },
+    {
+      "id": "thuy_nguyet_lan",
+      "name": "Thủy Nguyệt Lan",
+      "element": "thuy",
+      "elements": [
+        "thuy",
+        "moc"
+      ],
+      "mature_years": 45,
+      "base_value": 155,
+      "seed_price": 90,
+      "rarity": 4,
+      "desc": "Water- and Wood-natured orchid maturing in 45 years; night-blooming cliff flora for mild Nascent Soul brews.",
+      "temp_ideal": 66,
+      "temp_tol": 20,
+      "rain_ideal": 82,
+      "rain_tol": 20
+    },
+    {
+      "id": "thai_duong_qua",
+      "name": "Thái Dương Quả",
+      "element": "quang",
+      "elements": [
+        "quang",
+        "hoa"
+      ],
+      "mature_years": 80,
+      "base_value": 680,
+      "seed_price": 340,
+      "rarity": 5,
+      "desc": "Light- and Fire-natured variant fruit maturing in 80 years; pure yang radiance prized for high Heart Demon pills.",
+      "temp_ideal": 42,
+      "temp_tol": 22,
+      "rain_ideal": 55,
+      "rain_tol": 22
+    },
+    {
+      "id": "hu_khong_hoa",
+      "name": "Hư Không Hoa",
+      "element": "hu_khong",
+      "elements": [
+        "hu_khong",
+        "kim"
+      ],
+      "mature_years": 80,
+      "base_value": 720,
+      "seed_price": 360,
+      "rarity": 5,
+      "desc": "Void- and Metal-natured variant blossom maturing in 80 years; fragile spatial bloom brewed into Fortune elixirs.",
+      "temp_ideal": 35,
+      "temp_tol": 22,
+      "rain_ideal": 75,
+      "rain_tol": 22
+    },
+    {
+      "id": "huyen_hoang_qua",
+      "name": "Huyền Hoàng Quả",
+      "element": "tho",
+      "elements": [
+        "tho",
+        "kim"
+      ],
+      "mature_years": 90,
+      "base_value": 760,
+      "seed_price": 380,
+      "rarity": 5,
+      "desc": "Earth- and Metal-natured fruit maturing in 90 years; dense earth-vein essence for Nascent Soul and longevity pills.",
+      "temp_ideal": 38,
+      "temp_tol": 22,
+      "rain_ideal": 28,
+      "rain_tol": 22
+    },
+    {
+      "id": "xich_tinh_linh_chi",
+      "name": "Xích Tinh Linh Chi",
+      "element": "hoa",
+      "elements": [
+        "hoa",
+        "tho"
+      ],
+      "mature_years": 75,
+      "base_value": 620,
+      "seed_price": 310,
+      "rarity": 5,
+      "desc": "Fire- and Earth-natured spirit mushroom maturing in 75 years; blazing earth-fire fungus for fierce Nascent Soul pills.",
+      "temp_ideal": 62,
+      "temp_tol": 22,
+      "rain_ideal": 30,
+      "rain_tol": 22
+    },
+    {
+      "id": "hon_nguyen_dao_chi",
+      "name": "Hỗn Nguyên Đạo Chi",
+      "element": "hon_don",
+      "elements": [
+        "hon_don",
+        "tho",
+        "moc"
+      ],
+      "mature_years": 120,
+      "base_value": 2800,
+      "seed_price": 1150,
+      "rarity": 6,
+      "desc": "Primordial Chaos, Earth, and Wood spirit mushroom maturing in 120 years; apex herb for Deity Transformation and longevity pills.",
+      "temp_ideal": 42,
+      "temp_tol": 25,
+      "rain_ideal": 75,
+      "rain_tol": 25
+    },
+    {
+      "id": "thien_ha_ngoc_lien",
+      "name": "Thiên Hà Ngọc Liên",
+      "element": "thuy",
+      "elements": [
+        "thuy",
+        "kim",
+        "bang"
+      ],
+      "mature_years": 110,
+      "base_value": 2600,
+      "seed_price": 1100,
+      "rarity": 6,
+      "desc": "Water-, Metal-, and Ice-natured apex lotus maturing in 110 years; silver-frost bloom for Deity Transformation and dual-cleanse pills.",
+      "temp_ideal": 28,
+      "temp_tol": 25,
+      "rain_ideal": 82,
       "rain_tol": 25
     }
   ],
@@ -207,5 +533,8 @@
     "_doc": "Item Database Formula B (user decision 2026-11-20): a herb of age a counts as E(x) mature herbs of its type, x = a / mature_years: E = x to maturity, 1 + s (x - 1) to the knee x_k, then E_k 2^((x - x_k) / d), with x_k,eff = max(x_k, K_y / mature_years) and d_eff = max(d, D_y / mature_years) (K_y 30, D_y 10 years; 2026-11-21). Herb value = base_value x E; recipes count equivalents.",
     "s": 0.1,
     "x_k": 3,
-    "d": 0.45, "K_y": 30, "D_y": 10}
+    "d": 0.45,
+    "K_y": 30,
+    "D_y": 10
+  }
 }

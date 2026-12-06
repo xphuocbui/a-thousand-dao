@@ -1,0 +1,542 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act10_herbs",
+  "owner": "@a10-herbs",
+  "domain": "items_herbs",
+  "entries": [
+    {
+      "id": "bach_kim_hoa",
+      "angle": "material_craft",
+      "name_vi": "Bạch Kim Hoa",
+      "name_en": "Pale-Gold Blossom",
+      "desc_vi": "Linh hoa hệ Kim và Thổ, chín sau 6 năm; dùng luyện đan tụ kim khí và hòa dược tính.",
+      "desc_en": "Metal- and Earth-natured blossom maturing in 6 years; brewed to condense metallic qi and steady formulas.",
+      "lore_vi": "Cánh hoa ánh bạc mọc chen giữa sỏi sắt lạnh vùng Cô Yên Mạc. Người hái phải ngắt nụ trước lúc mặt trời lên, vì nắng sớm chiếu xuống là cánh giòn rụng sạch.",
+      "lore_en": "Silver-pale petals root among cold iron gravel across Cô Yên Mạc. Pickers pinch the buds before sunrise, for morning light turns every petal brittle enough to shatter.",
+      "icon_prompt": "Isolated pale silver-gold five-petal metal spirit blossom with thin ochre roots, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "kim",
+        "elements": [
+          "kim",
+          "tho"
+        ],
+        "mature_years": 6,
+        "base_value": 14,
+        "seed_price": 10,
+        "rarity": 2,
+        "temp_ideal": 22,
+        "temp_tol": 15,
+        "rain_ideal": 18,
+        "rain_tol": 15
+      }
+    },
+    {
+      "id": "thanh_lo_truc",
+      "angle": "process_tell",
+      "name_vi": "Thanh Lộ Trúc",
+      "name_en": "Azure-Dew Bamboo",
+      "desc_vi": "Linh trúc hệ Mộc và Thủy, chín sau 8 năm; giàu sương mát để luyện đan giải độc và dưỡng khí.",
+      "desc_en": "Wood- and Water-natured bamboo maturing in 8 years; traps cool inner dew for clean cultivation and detox pills.",
+      "lore_vi": "Đốt trúc rỗng tích đầy nước sương xanh nhạt qua mùa mưa ẩm. Thợ chặt trúc dùng liềm nạm ngọc cắt xéo đốt, giữ kín miệng bằng sáp ong kẻo sương hóa chua chỉ sau nửa ngày.",
+      "lore_en": "Hollow culm joints fill with pale azure dew through wet seasons. Cutters slice each joint obliquely with a jade-edged sickle and plug the rim with beeswax before the dew sours within half a day.",
+      "icon_prompt": "Isolated jade-green segmented spirit bamboo stalk cut open to reveal glistening azure dew inside, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "moc",
+        "elements": [
+          "moc",
+          "thuy"
+        ],
+        "mature_years": 8,
+        "base_value": 18,
+        "seed_price": 13,
+        "rarity": 2,
+        "temp_ideal": 22,
+        "temp_tol": 15,
+        "rain_ideal": 78,
+        "rain_tol": 15
+      }
+    },
+    {
+      "id": "tu_loi_truc",
+      "angle": "continent_origin",
+      "name_vi": "Tử Lôi Trúc",
+      "name_en": "Purple-Thunder Bamboo",
+      "desc_vi": "Linh trúc biến dị hệ Lôi và Kim, chín sau 25 năm; thớ trúc cứng bén, dùng luyện đan tôi luyện đạo tâm.",
+      "desc_en": "Thunder- and Metal-natured variant bamboo maturing in 25 years; lightning-tempered grain used in steadfast pills.",
+      "lore_vi": "Mùa mưa Kinh Trập Sơn giáng sét xuống rừng trúc đá, để lại những vệt tím chạy dọc thớ gỗ. Đệ tử Cốc Vũ Quán chỉ đốn những thân đã chịu qua ba mùa sấm mới đem vào kho.",
+      "lore_en": "Monsoon strikes along Kinh Trập Sơn seam these bamboo stalks with pale violet grain. Disciples of Cốc Vũ Quán fell only culms that have weathered three thunder seasons before storing them.",
+      "icon_prompt": "Isolated dark metallic bamboo stalk etched with glowing violet lightning veins and charred bark edges, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "loi",
+        "elements": [
+          "loi",
+          "kim"
+        ],
+        "mature_years": 25,
+        "base_value": 55,
+        "seed_price": 36,
+        "rarity": 3,
+        "temp_ideal": 42,
+        "temp_tol": 20,
+        "rain_ideal": 82,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "thanh_phong_diep",
+      "angle": "trade_ledger",
+      "name_vi": "Thanh Phong Diệp",
+      "name_en": "Azure-Gale Leaf",
+      "desc_vi": "Linh diệp biến dị hệ Phong và Mộc, chín sau 20 năm; dược tính thanh nhẹ, hợp luyện đan khai ngộ.",
+      "desc_en": "Wind- and Wood-natured variant leaf maturing in 20 years; light volatile essence prized for comprehension pills.",
+      "lore_vi": "Lá mảnh rung khe khẽ ngay cả trong phòng đóng kín cửa. Thương nhân Thiên Quyền Thị thử hàng thật bằng cách thả lá lên chậu tro nguội; lá giả nằm im, lá thật đẩy tro dạt vòng tròn.",
+      "lore_en": "Slender blades rustle even inside a shuttered room. Merchants at Thiên Quyền Thị test true stalks over a basin of cold ash; fakes lie flat while real leaves sweep a faint ring in the dust.",
+      "icon_prompt": "Isolated curved translucent teal wind-swept spirit leaves trailing faint mist wisps on a slender green twig, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "phong",
+        "elements": [
+          "phong",
+          "moc"
+        ],
+        "mature_years": 20,
+        "base_value": 48,
+        "seed_price": 32,
+        "rarity": 3,
+        "temp_ideal": 42,
+        "temp_tol": 20,
+        "rain_ideal": 35,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "u_minh_chi",
+      "angle": "sensory_price",
+      "name_vi": "U Minh Chi",
+      "name_en": "Nether-Shade Spirit Mushroom",
+      "desc_vi": "Linh chi biến dị hệ Ám và Thổ, chín sau 30 năm; tụ âm khí tĩnh lặng để luyện đan dưỡng thần hồn.",
+      "desc_en": "Darkness- and Earth-natured variant spirit mushroom maturing in 30 years; anchors yin stillness for soul pills.",
+      "lore_vi": "Tán nấm màu tro mực chỉ bám trên vách đá ẩm khuất nắng vùng U Lan Cốc. Phơi dưới nắng trưa một khắc là tán rã thành bụi đen, còn mùi đất lạnh vương trên tay suốt ba ngày.",
+      "lore_en": "Ink-gray caps cling to sunless limestone ledges inside U Lan Cốc. A quarter-hour of noon sunlight reduces the cap to black dust, while its cold damp-earth scent lingers on bare fingers for three days.",
+      "icon_prompt": "Isolated soot-dark indigo bracket spirit mushroom with faint silver underside gills on damp dark rock root, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "am",
+        "elements": [
+          "am",
+          "tho"
+        ],
+        "mature_years": 30,
+        "base_value": 68,
+        "seed_price": 44,
+        "rarity": 3,
+        "temp_ideal": 42,
+        "temp_tol": 20,
+        "rain_ideal": 52,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "dia_nhu_sam",
+      "angle": "material_craft",
+      "name_vi": "Địa Nhũ Sâm",
+      "name_en": "Earth-Marrow Ginseng",
+      "desc_vi": "Linh sâm hệ Thổ và Kim, chín sau 25 năm; củ nặng đậm khoáng khí, dùng luyện đan tịnh hóa kim căn.",
+      "desc_en": "Earth- and Metal-natured ginseng maturing in 25 years; mineral-rich taproot used in Metal root-purifying pills.",
+      "lore_vi": "Củ sâm bọc lớp vỏ trắng đá vôi, cắm sâu dưới khe nước khoáng đọng lâu năm. Thợ đào dùng thuổng xương bới từng thớ đất khô, bởi đứt một rễ tơ là dịch trắng chảy cạn trong đêm.",
+      "lore_en": "Chalk-crusted taproots sink deep beneath slow limestone seeps. Diggers pare back dry clay with bone spades, for snapping a single hair-root drains its pale milky sap before morning.",
+      "icon_prompt": "Isolated stout chalk-white mineral-coated ginseng root with fine metallic golden rootlets, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "tho",
+        "elements": [
+          "tho",
+          "kim"
+        ],
+        "mature_years": 25,
+        "base_value": 58,
+        "seed_price": 38,
+        "rarity": 3,
+        "temp_ideal": 48,
+        "temp_tol": 20,
+        "rain_ideal": 25,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "han_suong_lien",
+      "angle": "continent_origin",
+      "name_vi": "Hàn Sương Liên",
+      "name_en": "Cold-Frost Lotus",
+      "desc_vi": "Linh liên biến dị hệ Băng và Thủy, chín sau 50 năm; dược tính hàn lạnh giúp rửa đan độc và trấn tâm ma.",
+      "desc_en": "Ice- and Water-natured variant lotus maturing in 50 years; icy essence tempers fierce brews and washes toxicity.",
+      "lore_vi": "Cánh sen trong mờ nổi giữa đầm băng Băng Bích Nhai, gõ nhẹ nghe tiếng vang lanh canh của thủy tinh lạnh. Chợ Tống Khách Thị đóng hộp gỗ tùng lót tuyết muối mới giữ được trọn cánh.",
+      "lore_en": "Translucent petals float over glacial tarns beneath Băng Bích Nhai and chime with the ring of cold glass when tapped. Traders at Tống Khách Thị pack each bloom in salt-snow pine boxes to keep every petal whole.",
+      "icon_prompt": "Isolated crystalline frost-white lotus bloom with pale glacier-blue veins and frozen dew beads on a dark stem, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "bang",
+        "elements": [
+          "bang",
+          "thuy"
+        ],
+        "mature_years": 50,
+        "base_value": 165,
+        "seed_price": 95,
+        "rarity": 4,
+        "temp_ideal": 24,
+        "temp_tol": 20,
+        "rain_ideal": 55,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "huyet_ngoc_qua",
+      "angle": "process_tell",
+      "name_vi": "Huyết Ngọc Quả",
+      "name_en": "Blood-Jade Fruit",
+      "desc_vi": "Linh quả biến dị hệ Huyết và Hỏa, chín sau 45 năm; dược lực mãnh liệt dùng luyện đan khí huyết và tu vi.",
+      "desc_en": "Blood- and Fire-natured variant fruit maturing in 45 years; potent crimson flesh brewed into fierce cultivation and healing pills.",
+      "lore_vi": "Trái đỏ sẫm kết chùm trên khe đá chu sa dọc Đan Sơn Mạch. Người hái phải dùng dao sừng cắt cuống, bởi lưỡi sắt chạm vào làm nhựa đỏ đông đen ngay trước khi kịp gói lá chuối khô.",
+      "lore_en": "Deep crimson drupes cluster above cinnabar fissures along Đan Sơn Mạch. Gatherers sever the stems with horn knives; an iron blade blackens the sap before it can be wrapped in dried banana leaf.",
+      "icon_prompt": "Isolated glossy deep-crimson jade-textured spirit fruit with dark gnarled stem and faint warm ember sheen, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "huyet",
+        "elements": [
+          "huyet",
+          "hoa"
+        ],
+        "mature_years": 45,
+        "base_value": 160,
+        "seed_price": 92,
+        "rarity": 4,
+        "temp_ideal": 60,
+        "temp_tol": 20,
+        "rain_ideal": 62,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "ngoc_tuy_chi",
+      "angle": "historical_trace",
+      "name_vi": "Ngọc Tủy Chi",
+      "name_en": "Jade-Marrow Spirit Mushroom",
+      "desc_vi": "Linh chi hệ Mộc và Thủy, chín sau 50 năm; dược tính ôn nhu, là chủ dược cho đan tu luyện Kết Đan sạch độc.",
+      "desc_en": "Wood- and Water-natured spirit mushroom maturing in 50 years; mild celadon resin for clean Core Formation pills.",
+      "lore_vi": "Sổ dược Thải Chi Cốc ghi lại tán nấm xanh ngọc mọc ven gốc tùng đổ lâu năm vùng Thâm Tùng Hải. Nghiêm Linh Chi từng đặt lệ chỉ cắt nửa tán, chừa gốc đón sương thu mùa sau.",
+      "lore_en": "Thải Chi Cốc ledgers record celadon caps thriving on fallen ancient pines in Thâm Tùng Hải. Nghiêm Linh Chi set a rule to trim only half each cap, leaving the stump intact for autumn mist.",
+      "icon_prompt": "Isolated smooth celadon-jade tiered spirit mushroom exuding pale cream resin droplets on weathered pine bark, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "moc",
+        "elements": [
+          "moc",
+          "thuy"
+        ],
+        "mature_years": 50,
+        "base_value": 170,
+        "seed_price": 98,
+        "rarity": 4,
+        "temp_ideal": 45,
+        "temp_tol": 20,
+        "rain_ideal": 58,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "hau_tho_linh_sam",
+      "angle": "sensory_price",
+      "name_vi": "Hậu Thổ Linh Sâm",
+      "name_en": "Deep-Earth Spirit Ginseng",
+      "desc_vi": "Linh sâm hệ Thổ và Hỏa, chín sau 55 năm; củ ấm bền bỉ, dùng luyện đan kiên định đạo tâm và tịnh thổ căn.",
+      "desc_en": "Earth- and Fire-natured ginseng maturing in 55 years; warm, enduring root brewed for Dao Heart and Earth purity.",
+      "lore_vi": "Moi lên khỏi tầng đất đỏ nứt nẻ, củ sâm vẫn ấm nóng trong lòng bàn tay suốt cả buổi chiều. Ai nhấm thử một lát mỏng sẽ thấy vị đất ngọt chát làm tê đầu lưỡi đến tận canh hai.",
+      "lore_en": "Lifted from cracked red steppe clay, the knotted root stays warm in the palm all afternoon. Chewing a thin shaving leaves a dry, sweet-mineral numbness across the tongue until the second watch.",
+      "icon_prompt": "Isolated thick ochre-brown gnarled spirit ginseng root glowing faintly amber along cracked earthen bark, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "tho",
+        "elements": [
+          "tho",
+          "hoa"
+        ],
+        "mature_years": 55,
+        "base_value": 185,
+        "seed_price": 105,
+        "rarity": 4,
+        "temp_ideal": 65,
+        "temp_tol": 20,
+        "rain_ideal": 35,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "thuy_nguyet_lan",
+      "angle": "material_craft",
+      "name_vi": "Thủy Nguyệt Lan",
+      "name_en": "Water-Moon Orchid",
+      "desc_vi": "Linh lan hệ Thủy và Mộc, chín sau 45 năm; nở đêm bên thác ẩm, dùng luyện đan Nguyên Anh ôn hòa.",
+      "desc_en": "Water- and Wood-natured orchid maturing in 45 years; night-blooming cliff flora for mild Nascent Soul brews.",
+      "lore_vi": "Bông lan trắng viền lam bám vách thác mù sương Đan Huyệt Châu, chỉ hé cánh khi trăng lên qua đỉnh rừng. Đến rạng đông đài hoa khép chặt, giữ trọn giọt dịch mát bên trong.",
+      "lore_en": "Blue-edged white orchids cling to mist-soaked waterfall cliffs in Đan Huyệt Châu, parting petals only after moonrise. By dawn every calyx folds shut, sealing its cool droplet inside.",
+      "icon_prompt": "Isolated delicate pale-blue and ivory moonlit orchid blossom with slender wet leaves on mossy stone, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "thuy",
+        "elements": [
+          "thuy",
+          "moc"
+        ],
+        "mature_years": 45,
+        "base_value": 155,
+        "seed_price": 90,
+        "rarity": 4,
+        "temp_ideal": 66,
+        "temp_tol": 20,
+        "rain_ideal": 82,
+        "rain_tol": 20
+      }
+    },
+    {
+      "id": "thai_duong_qua",
+      "angle": "continent_origin",
+      "name_vi": "Thái Dương Quả",
+      "name_en": "Solar-Radiance Fruit",
+      "desc_vi": "Linh quả biến dị hệ Quang và Hỏa, chín sau 80 năm; thuần dương quang minh, khắc chế âm tà và tâm ma nặng.",
+      "desc_en": "Light- and Fire-natured variant fruit maturing in 80 years; pure yang radiance prized for high Heart Demon pills.",
+      "lore_vi": "Trên dải tuyết ven Hỏa Ngọc Mạch ở Tuyết Hỏa Giác, quanh gốc cây quả vàng luôn trơ một vòng đất đá khô ráo rộng hơn một thước. Vỏ quả đặt trong hũ tối vẫn hắt ra quầng sáng dịu.",
+      "lore_en": "Along the snowbound slopes of Hỏa Ngọc Mạch in Tuyết Hỏa Giác, bare dry gravel rings every trunk for more than a foot. Even sealed inside a dark clay jar, the golden rind casts a pale, steady sheen against the lid.",
+      "icon_prompt": "Isolated luminous burnished-gold spirit fruit with subtle sunburst ridging and twin bronze leaves, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "quang",
+        "elements": [
+          "quang",
+          "hoa"
+        ],
+        "mature_years": 80,
+        "base_value": 680,
+        "seed_price": 340,
+        "rarity": 5,
+        "temp_ideal": 42,
+        "temp_tol": 22,
+        "rain_ideal": 55,
+        "rain_tol": 22
+      }
+    },
+    {
+      "id": "hu_khong_hoa",
+      "angle": "trade_ledger",
+      "name_vi": "Hư Không Hoa",
+      "name_en": "Void-Rift Blossom",
+      "desc_vi": "Kỳ hoa biến dị hệ Hư Không và Kim, chín sau 80 năm; tụ không linh khí mỏng manh, dùng luyện đan tụ vận.",
+      "desc_en": "Void- and Metal-natured variant blossom maturing in 80 years; fragile spatial bloom brewed into Fortune elixirs.",
+      "lore_vi": "Lái thuốc ở Tùng Hạ Thị chỉ thu cánh hoa bạc này khi còn cất kín trong hộp thiếc lót sáp. Thợ kiểm hàng rắc một hạt cát sắt lên mép đài; hạt cát lọt qua đáy hộp rơi xuống mặt bàn mới chịu ghi sổ nhận.",
+      "lore_en": "Brokers at Tùng Hạ Thị buy these silver petals only while sealed in wax-lined pewter caddies. Assayers drop one iron-sand grain onto the calyx; only when it passes through the box onto the table do they sign the ledger.",
+      "icon_prompt": "Isolated five-petal silver-lavender translucent void blossom slightly shimmering with faint spatial ripples on bare stone, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "hu_khong",
+        "elements": [
+          "hu_khong",
+          "kim"
+        ],
+        "mature_years": 80,
+        "base_value": 720,
+        "seed_price": 360,
+        "rarity": 5,
+        "temp_ideal": 35,
+        "temp_tol": 22,
+        "rain_ideal": 75,
+        "rain_tol": 22
+      }
+    },
+    {
+      "id": "huyen_hoang_qua",
+      "angle": "sensory_price",
+      "name_vi": "Huyền Hoàng Quả",
+      "name_en": "Dark-Yellow Earth Fruit",
+      "desc_vi": "Linh quả hệ Thổ và Kim, chín sau 90 năm; nặng trĩu địa mạch tinh hoa, dùng luyện đan Nguyên Anh và diên thọ.",
+      "desc_en": "Earth- and Metal-natured fruit maturing in 90 years; dense earth-vein essence for Nascent Soul and longevity pills.",
+      "lore_vi": "Quả nhỏ bằng nắm tay trẻ con nhưng đặt lên cân đồng lại nặng ngang thỏi sắt đặc. Cắn vỡ lớp vỏ nâu thẫm, thịt quả hổ phách sánh đặc không rỉ một giọt nước thừa ra ngoài.",
+      "lore_en": "No larger than a child's fist, the dark fruit weighs as much as a solid iron ingot on bronze scales. Cracking its slate-brown rind reveals thick amber pulp that sheds not a single stray drop.",
+      "icon_prompt": "Isolated heavy dark-slate and deep-amber marbled spirit fruit resting on coarse golden sand, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "tho",
+        "elements": [
+          "tho",
+          "kim"
+        ],
+        "mature_years": 90,
+        "base_value": 760,
+        "seed_price": 380,
+        "rarity": 5,
+        "temp_ideal": 38,
+        "temp_tol": 22,
+        "rain_ideal": 28,
+        "rain_tol": 22
+      }
+    },
+    {
+      "id": "xich_tinh_linh_chi",
+      "angle": "process_tell",
+      "name_vi": "Xích Tinh Linh Chi",
+      "name_en": "Crimson-Star Spirit Mushroom",
+      "desc_vi": "Linh chi hệ Hỏa và Thổ, chín sau 75 năm; cháy bùng địa hỏa trong lò, là chủ dược đan Nguyên Anh mãnh liệt.",
+      "desc_en": "Fire- and Earth-natured spirit mushroom maturing in 75 years; blazing earth-fire fungus for fierce Nascent Soul pills.",
+      "lore_vi": "Gân chu sa đan kín mặt tán nấm mọc trên sườn đá nóng dọc Đan Sơn Mạch ở Thê Ngô Lĩnh. Khi thả vào lò đan, lửa than lập tức chuyển sắc cam gắt và phát tiếng nổ lách tách kéo dài suốt nửa canh giờ.",
+      "lore_en": "Cinnabar veins web each cap along the warm stone slopes of Đan Sơn Mạch in Thê Ngô Lĩnh. Dropped into a cauldron, charcoal flames flare harsh orange and crackle steadily for half a double-hour.",
+      "icon_prompt": "Isolated vermilion-red spirit mushroom streaked with bright glowing orange-gold star veins on charred basalt, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "hoa",
+        "elements": [
+          "hoa",
+          "tho"
+        ],
+        "mature_years": 75,
+        "base_value": 620,
+        "seed_price": 310,
+        "rarity": 5,
+        "temp_ideal": 62,
+        "temp_tol": 22,
+        "rain_ideal": 30,
+        "rain_tol": 22
+      }
+    },
+    {
+      "id": "hon_nguyen_dao_chi",
+      "angle": "historical_trace",
+      "name_vi": "Hỗn Nguyên Đạo Chi",
+      "name_en": "Primordial-Origin Spirit Mushroom",
+      "desc_vi": "Kỳ chi biến dị hệ Hỗn Độn, Thổ và Mộc, chín sau 120 năm; chủ dược đỉnh cấp cho đan Hóa Thần và diên thọ.",
+      "desc_en": "Primordial Chaos, Earth, and Wood spirit mushroom maturing in 120 years; apex herb for Deity Transformation and longevity pills.",
+      "lore_vi": "Năm vòng vân tro và ngọc chỉ khép trọn sau một trăm hai mươi năm tại nơi hai mạch linh khí đối nghịch giao nhau. Đan sư đời trước cất riêng nó trong rương đá khô, không bao giờ xếp chung thảo khác.",
+      "lore_en": "Five rings of ash and pale jade close only after one hundred twenty years where opposing veins meet in silence. Old alchemists kept it alone in dry stone chests, never beside lesser flora.",
+      "icon_prompt": "Isolated ancient five-ringed ash-gray and deep-jade primordial spirit mushroom with faint iridescent dust around its rim, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "hon_don",
+        "elements": [
+          "hon_don",
+          "tho",
+          "moc"
+        ],
+        "mature_years": 120,
+        "base_value": 2800,
+        "seed_price": 1150,
+        "rarity": 6,
+        "temp_ideal": 42,
+        "temp_tol": 25,
+        "rain_ideal": 75,
+        "rain_tol": 25
+      }
+    },
+    {
+      "id": "thien_ha_ngoc_lien",
+      "angle": "continent_origin",
+      "name_vi": "Thiên Hà Ngọc Liên",
+      "name_en": "Star-River Jade Lotus",
+      "desc_vi": "Kỳ liên hệ Thủy, Kim và Băng, chín sau 110 năm; tinh hoa hàn thủy cực thanh cho đan Hóa Thần và song tẩy.",
+      "desc_en": "Water-, Metal-, and Ice-natured apex lotus maturing in 110 years; silver-frost bloom for Deity Transformation and dual-cleanse pills.",
+      "lore_vi": "Một trăm mười năm mới trổ một đóa sen bạc trên suối đá lạnh vùng núi cao Ngọc Hồ Sơn. Khi hoa nở hết chín cánh, mặt nước quanh hồ lặng hẳn sương mù và nổi lên ánh sao lạnh.",
+      "lore_en": "Once in one hundred ten years a single silver lotus opens above cold mountain springs in Ngọc Hồ Sơn. When all nine petals unfold, fog clears from the pool and faint starlight rests on still water.",
+      "icon_prompt": "Isolated luminous silver-white nine-petal jade lotus with pale ice-blue crystal stamens floating over dark water, muted dark xianxia ink-and-mineral painterly icon centered on dark slate background, crisp silhouette, no text, no frame",
+      "data": {
+        "element": "thuy",
+        "elements": [
+          "thuy",
+          "kim",
+          "bang"
+        ],
+        "mature_years": 110,
+        "base_value": 2600,
+        "seed_price": 1100,
+        "rarity": 6,
+        "temp_ideal": 28,
+        "temp_tol": 25,
+        "rain_ideal": 82,
+        "rain_tol": 25
+      }
+    }
+  ],
+  "existing_polish": [
+    {
+      "id": "ngung_khi_thao",
+      "angle": "trade_ledger",
+      "desc_vi": "Linh thảo hệ Mộc phổ biến, chín sau 1 năm; nguyên liệu cơ bản cho đan Luyện Khí.",
+      "desc_en": "Common Wood-natured grass maturing in 1 year; staple base herb for Qi Refining pills.",
+      "lore_vi": "Bờ ruộng ngoại môn nào cũng mọc thành từng bụi thấp, phơi ba nắng là bó thành từng gánh chở ra chợ. Đệ tử mới nhập môn học nhận biết linh khí từ chính mùi cỏ ngái trên ngón tay này.",
+      "lore_en": "Low tufts crowd every outer-court ditch bank, dried three days in the sun and hauled to market by the shoulder-load. New disciples learn the smell of spiritual qi from its sharp green sap."
+    },
+    {
+      "id": "thiet_tuyen_thao",
+      "angle": "material_craft",
+      "desc_vi": "Linh thảo hệ Kim phổ biến, chín sau 1 năm; sợi cỏ dai cứng mọc ở vùng cao cằn đá.",
+      "desc_en": "Common Metal-natured grass maturing in 1 year; wiry stalks thriving on bare upland gravel.",
+      "lore_vi": "Thân cỏ mảnh mà sắc cứng, cắt sơ ý dễ cứa đứt tay trần. Tán tu vùng núi đá thường phơi khô rồi bện thành dây buộc gói thuốc cho tới khi gom đủ mang vào lò.",
+      "lore_en": "Wiry stalks dry tough and sharp, slicing careless bare palms. Wandering cultivators in stony hills braid dried bundles to tie medicine packets until enough accumulate for a cauldron."
+    },
+    {
+      "id": "thanh_tam_lien",
+      "angle": "continent_origin",
+      "desc_vi": "Linh liên hệ Thủy phổ biến, chín sau 3 năm; mát dịu, dùng luyện đan giải độc và hồi xuân.",
+      "desc_en": "Common Water-natured lotus maturing in 3 years; cooling bloom brewed for detox and vitality pills.",
+      "lore_vi": "Ao bùn quanh Hàm Nguyệt Trang mùa hạ nào cũng phủ kín lá sen nhỏ màu lục nhạt. Bóc bỏ vỏ hạt lấy tim sen xanh đắng đem sao nhẹ trên ngói đất mới giữ được vị thanh.",
+      "lore_en": "Small pale-green pads cover muddy ponds around Hàm Nguyệt Trang each summer. Apothecaries peel the bitter green lotus heart and toast it lightly over clay tiles to preserve its cool clarity."
+    },
+    {
+      "id": "hoa_linh_chi",
+      "angle": "process_tell",
+      "desc_vi": "Linh chi hệ Hỏa phổ biến, chín sau 5 năm; dược liệu nền của phần lớn đan phương tu luyện.",
+      "desc_en": "Common Fire-natured spirit mushroom maturing in 5 years; warming backbone of most cultivation recipes.",
+      "lore_vi": "Mọc thành từng vành đỏ nâu trên đá ấm quanh khe địa hỏa. Đan đồng trước khi nổi lửa luôn nướng sơ một lát nấm trên than hồng; thấy khói trắng cuộn thẳng mới biết thuốc chưa mốc.",
+      "lore_en": "Rust-red brackets ring warm rocks beside earth-fire fissures. Furnace boys toast one sliver over red embers before brewing; a straight thread of white smoke proves the batch never soured."
+    },
+    {
+      "id": "hoang_tinh_sam",
+      "angle": "historical_trace",
+      "desc_vi": "Linh sâm hệ Thổ, chín sau 10 năm; sâm đủ 40 năm là chủ dược luyện Trúc Cơ Đan.",
+      "desc_en": "Earth-natured ginseng maturing in 10 years; roots aged 40 years serve as the main herb for Foundation Pills.",
+      "lore_vi": "Sâm non mười năm chỉ bán giá thường nơi chợ thị, nhưng củ trồng tròn bốn mươi năm lại được giữ kín trong hầm đất ẩm. Nhiều gia tộc nhỏ truyền đời chỉ trông vào vài luống sâm già này.",
+      "lore_en": "Ten-year roots trade cheaply at town stalls, yet forty-year roots stay locked in damp earth cellars. Small clans measure a generation's hopes by how many old ginseng beds survive undisturbed."
+    },
+    {
+      "id": "xich_huyet_dang",
+      "angle": "sensory_price",
+      "desc_vi": "Linh đằng hệ Hỏa và Mộc, chín sau 20 năm; bổ khí huyết mạnh, dùng luyện đan tôi luyện căn cốt.",
+      "desc_en": "Fire- and Wood-natured vine maturing in 20 years; rich crimson sap brewed to temper Physique and Vitality.",
+      "lore_vi": "Dây leo vỏ đỏ thẫm quấn chặt gốc cổ thụ, cắt ngang thân thấy nhựa ấm rỉ ra có mùi gừng cay. Người hái quên rửa tay trước khi ngủ thường bị nóng rát lòng bàn tay suốt đêm.",
+      "lore_en": "Dark red vines coil tightly around old trunks, weeping warm ginger-sharp sap when severed. Gatherers who forget to wash their hands before sleep wake with stinging, fever-hot palms."
+    },
+    {
+      "id": "bang_tam_thao",
+      "angle": "continent_origin",
+      "desc_vi": "Linh thảo hệ Thủy và Kim, chín sau 30 năm; hàn khí thanh tỉnh giúp trấn áp tâm ma.",
+      "desc_en": "Water- and Metal-natured herb maturing in 30 years; frost-steeped stalks brewed to soothe Heart Demons.",
+      "lore_vi": "Sương muối vùng Ngọc Hồ Sơn đóng viền trắng lạnh quanh gân lá suốt ba mươi mùa đông. Đệ tử Băng Tâm Các thường ép khô vài cọng trong cổ áo để giữ đầu óc tỉnh táo khi tuần sơn.",
+      "lore_en": "Rime across Ngọc Hồ Sơn rims every leaf vein pale white through thirty winters. Disciples of Băng Tâm Các press dried stalks inside their collars to keep a clear head on mountain patrols."
+    },
+    {
+      "id": "kim_tuy_qua",
+      "angle": "trade_ledger",
+      "desc_vi": "Linh quả hệ Kim và Thổ, chín sau 50 năm; quả đủ 42 năm là chủ dược luyện Ngưng Nguyên Đan đột phá Kết Đan.",
+      "desc_en": "Metal- and Earth-natured fruit maturing in 50 years; aged 42 years it anchors Core-Condensing Pills for Core Formation.",
+      "lore_vi": "Quả chín vỏ vàng xỉn, lắc sát tai nghe tiếng hạt tủy gõ lạch cạch bên trong. Phường chợ hiếm khi bày bán quả đủ bốn mươi hai năm, bởi đại tông môn đã đặt cọc gom sạch từ khi còn xanh.",
+      "lore_en": "Dull gold skin hides a marrow seed that rattles faintly when shaken by the ear. Markets seldom stock forty-two-year fruit, for great sects buy up whole orchards while the crop is still green."
+    },
+    {
+      "id": "van_nien_moc_linh",
+      "angle": "material_craft",
+      "desc_vi": "Linh mộc hệ Mộc và Thổ, chín sau 100 năm; tụ sinh cơ bền bỉ dùng luyện đan diên thọ.",
+      "desc_en": "Wood- and Earth-natured spirit wood maturing in 100 years; dense life-essence brewed into Longevity Pills.",
+      "lore_vi": "Trăm năm nằm im dưới rễ cổ thụ mới kết thành khối mộc xanh rỉ nhựa thơm mùi nhựa thông cũ. Khi xẻ thành phiến mỏng, đường vân vẫn còn ẩm mát dù đã phơi gió suốt một mùa.",
+      "lore_en": "A century beneath ancient roots condenses into green heartwood weeping old pine resin. Sliced thin, its grain stays cool and damp even after hanging in dry wind for an entire season."
+    },
+    {
+      "id": "anh_tam_lien",
+      "angle": "process_tell",
+      "desc_vi": "Linh liên hệ Thủy và Mộc, chín sau 60 năm; sen đủ 60 năm là chủ dược luyện Hóa Anh Đan đột phá Nguyên Anh.",
+      "desc_en": "Water- and Wood-natured lotus maturing in 60 years; aged 60 years it anchors Nascent-Soul Pills for Nascent Soul.",
+      "lore_vi": "Sáu mươi năm mới kết một đài sen với nhụy trắng uốn cong thành dáng hài đồng khép mắt. Trước lúc hạ đao cắt cuống, đan sư thường thắp một nén trầm để lắng bớt hơi nước quanh ao kẻo hoa úa cánh.",
+      "lore_en": "Sixty years form one seedpod whose pale stamen curls into the shape of a sleeping infant. Before cutting the stem, alchemists burn a stick of dry incense to still pond mist lest the petals wilt."
+    },
+    {
+      "id": "hoa_than_qua",
+      "angle": "historical_trace",
+      "desc_vi": "Kỳ quả hệ Hỏa và Kim, chín sau 100 năm; quả đủ 100 năm là chủ dược luyện Hóa Thần Đan đột phá Hóa Thần.",
+      "desc_en": "Fire- and Metal-natured apex fruit maturing in 100 years; aged 100 years it anchors Deity-Transformation Pills.",
+      "lore_vi": "Trăm năm tụ hỏa khí khô khốc trên vách đá cháy mới kết nổi một trái sắc đồng đỏ. Sổ sách các đại tông chỉ ghi chép năm thu hoạch, tuyệt không ghi địa điểm ruộng trồng.",
+      "lore_en": "A century of parched cliff-heat condenses into a single burnished copper fruit. Great-sect chronicles record only the harvest year, leaving the soil bed deliberately unnamed."
+    }
+  ]
+}

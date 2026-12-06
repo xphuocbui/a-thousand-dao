@@ -15,7 +15,7 @@ const CLAIM_OWNER_PREFIX := "claim:"
 const PENDING_REFUND_KEY := "_pending_auction_refund"
 
 ## Canonical House-lot category key order for `auction.house_category_weights`
-## (and uniform `1/8` fallback when weights are absent/empty).
+## (and uniform `1/9` fallback when weights are absent/empty).
 const _HOUSE_CATS: Array[String] = [
 	"artifact",
 	"phu_bao",
@@ -25,6 +25,7 @@ const _HOUSE_CATS: Array[String] = [
 	"storage",
 	"beast_egg",
 	"insect_brood",
+	"treasure",
 ]
 
 static var _place_cache_db_id: int = 0
@@ -58,29 +59,10 @@ static func config(gd: GameData) -> Dictionary:
 
 
 ## Picks a House-lot category deterministically in canonical `_HOUSE_CATS` key order
+## (plus optional data-enabled categories such as `"treasure"` when weighted `> 0`)
 ## using `auction.house_category_weights` from `assets/data/economy.json`.
 static func pick_house_category(gd: GameData, arng: RandomNumberGenerator) -> String:
-	var raw_w: Variant = config(gd).get("house_category_weights", null)
-	if raw_w is Dictionary and not (raw_w as Dictionary).is_empty():
-		var wmap: Dictionary = raw_w as Dictionary
-		var cats: Array[String] = []
-		var weights: Array[float] = []
-		var total: float = 0.0
-		for cat in _HOUSE_CATS:
-			var w: float = maxf(0.0, float(wmap.get(cat, 0.0)))
-			if w > 0.0:
-				cats.append(cat)
-				weights.append(w)
-				total += w
-		if total > 0.0:
-			var u: float = arng.randf() * total
-			var acc: float = 0.0
-			for i in cats.size():
-				acc += weights[i]
-				if u < acc:
-					return cats[i]
-			return cats[cats.size() - 1]
-	return _HOUSE_CATS[arng.randi_range(0, _HOUSE_CATS.size() - 1)]
+	return _Pool.pick_house_category(gd, arng)
 
 
 ## Owner id used for items held in escrow by auction [param auction_id].
