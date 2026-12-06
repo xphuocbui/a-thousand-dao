@@ -297,3 +297,61 @@ func test_wrapped_numeric_headers_bind_with_nbsp_and_option_popups_are_bounded()
 	assert_true(sort_opt != null, "RelationshipsWindow has Sort OptionButton")
 	assert_eq(sort_opt.get_popup().max_size, Vector2i(360, 320), "Relationships Sort popup enforces Vector2i(360, 320) max_size")
 
+
+func test_live_rankings_rows_and_window_medallions_have_zero_placeholders() -> void:
+	var gd_on := GameData.load_from("res://assets/data")
+	gd_on.world_gen().people.world_cultivators = 80
+	gd_on.world_gen().people.world_cultivators_min = 0
+	var rk_cfg: Dictionary = gd_on.file("combat_rankings")
+	rk_cfg["enabled"] = true
+	rk_cfg["season_fight_budget"] = 240
+	rk_cfg["worldgen_fight_budget"] = 120
+	var s: GameSession = TestFixtures.cached_session(
+		5151,
+		{"mode": "roll", "name": "Đọc Thử", "gender": "male", "origin": "tan_tu"},
+		gd_on
+	)
+	var which_list: Array = []
+	for i in s.gd.realms().size():
+		which_list.append(str(i))
+	which_list.append("top")
+	var total_rows_checked: int = 0
+	var missing_portraits: Array[String] = []
+	for w_key in which_list:
+		var v: Dictionary = GameQuery.rankings(s, w_key)
+		assert_true(bool(v.get("on", false)), "ratings enabled for board '%s'" % w_key)
+		var rows: Array = Array(v.get("rows", []))
+		for raw_r in rows:
+			if not (raw_r is Dictionary):
+				continue
+			var r: Dictionary = raw_r as Dictionary
+			total_rows_checked += 1
+			var pdict: Dictionary = Dictionary(r.get("portrait", {}))
+			if pdict.is_empty() or PortraitPicker.texture_for(pdict) == null:
+				missing_portraits.append("%s:%s(%s)" % [w_key, str(r.get("id", "")), str(r.get("name", ""))])
+	assert_true(total_rows_checked > 0, "checked live rankings rows across realms + top")
+	assert_eq(missing_portraits, [], "every live GameQuery.rankings() row resolves a painted portrait (%d missing)" % missing_portraits.size())
+
+	var realm_v: Dictionary = GameQuery.rankings(s, str(s.player.realm_index))
+	for is_cmp in [false, true]:
+		var w: RankingsWindow = auto_free(RankingsWindow.new())
+		w.cfg = CFG
+		w.realm_names = s.gd.realms().map(func(r): return str(r.get("name", "")))
+		w.compact = is_cmp
+		add_child(w)
+		w.show_view(realm_v, "", false)
+		var ph_hits: Array[String] = []
+		var medal_cnt: int = 0
+		for node in w.body.find_children("*", "TextureRect", true, false):
+			var tr := node as TextureRect
+			medal_cnt += 1
+			if bool(tr.get_meta("placeholder", false)):
+				ph_hits.append(tr.name + ":meta")
+			var tip: Variant = tr.get_meta(TooltipLayer.META, "")
+			if str(tip).contains("PLACEHOLDER"):
+				ph_hits.append(tr.name + ":" + str(tip))
+		assert_true(medal_cnt >= 3, "RankingsWindow rendered portrait medallions (compact=%s, count=%d)" % [str(is_cmp), medal_cnt])
+		assert_eq(ph_hits, [], "RankingsWindow has 0 PLACEHOLDER portrait medallions (compact=%s)" % str(is_cmp))
+	s.shutdown()
+
+

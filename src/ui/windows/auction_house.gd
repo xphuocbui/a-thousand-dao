@@ -922,7 +922,7 @@ func _build_rival_bidder_row(
 	var hbox := _UI.hbox(row, 8)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ptex: Texture2D = PortraitPicker.texture_for(b_info.get("portrait", {}))
-	var med: Control = Illustrated.medallion(ptex if ptex != null else PlaceholderArt.texture(), 38.0)
+	var med: Control = Illustrated.medallion(ptex, 38.0)
 	_UI.ctl(med, {"sfv": Control.SIZE_SHRINK_CENTER, "mf": Control.MOUSE_FILTER_IGNORE})
 	hbox.add_child(med)
 	var col := _UI.vbox(hbox, 1, "", true)
@@ -1564,7 +1564,16 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"sect_support": 2400,
 			"attitude": 18,
 			"passed": false,
-			"portrait": {}
+			"portrait": {
+				"id": "npc_ly",
+				"sex": "m",
+				"look": "prime",
+				"dress": "minor_chinh",
+				"tier": "high",
+				"alive": true,
+				"realm": 2,
+				"age": 180
+			}
 		},
 		{
 			"npc_id": "npc_tran",
@@ -1575,7 +1584,16 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"sect_support": 0,
 			"attitude": 0,
 			"passed": false,
-			"portrait": {}
+			"portrait": {
+				"id": "npc_tran",
+				"sex": "m",
+				"look": "elder",
+				"dress": "loose",
+				"tier": "high",
+				"alive": true,
+				"realm": 2,
+				"age": 390
+			}
 		},
 		{
 			"npc_id": "npc_mac",
@@ -1586,7 +1604,16 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"sect_support": 0,
 			"attitude": -25,
 			"passed": true,
-			"portrait": {}
+			"portrait": {
+				"id": "npc_mac",
+				"sex": "f",
+				"look": "prime",
+				"dress": "bang_tam",
+				"tier": "high",
+				"alive": true,
+				"realm": 3,
+				"age": 420
+			}
 		},
 		{
 			"npc_id": "npc_to",
@@ -1597,7 +1624,16 @@ static func sample_view(variant: String = "live", stone_format_mode: String = "p
 			"sect_support": 0,
 			"attitude": 0,
 			"passed": true,
-			"portrait": {}
+			"portrait": {
+				"id": "npc_to",
+				"sex": "m",
+				"look": "youth",
+				"dress": "loose",
+				"tier": "low",
+				"alive": true,
+				"realm": 1,
+				"age": 38
+			}
 		},
 	]
 	var base := {

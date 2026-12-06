@@ -355,6 +355,29 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			)
 		)
 	var ls_v: Variant = auc.get("live_state", {})
+	var ls_out: Dictionary = (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {}
+	if ls_out.get("bidders", null) is Array:
+		var bidders_out: Array = []
+		for raw_b in Array(ls_out["bidders"]):
+			if raw_b is Dictionary:
+				var bd: Dictionary = (raw_b as Dictionary).duplicate(true)
+				var bnid: String = str(bd.get("npc_id", ""))
+				if bnid != "":
+					var bnpc: Dictionary = c.to_dict() if bnid == c.id else db.peek_record("people", bnid)
+					if not bnpc.is_empty():
+						var bsid: String = str(bnpc.get("sect_id", bd.get("sect_id", "")))
+						var bsect: Dictionary = db.peek_record("sects", bsid) if bsid != "" else {}
+						bd["portrait"] = _QCommon.portrait_fields(gd, bnpc, bsect)
+						if str(bd.get("sect_name", "")) == "" and not bsect.is_empty():
+							bd["sect_name"] = str(bsect.get("name", ""))
+						if str(bd.get("realm_label", "")) == "":
+							bd["realm_label"] = gd.realm_label(
+								int(bnpc.get("realm_index", 0)), int(bnpc.get("stage", 0))
+							)
+				bidders_out.append(bd)
+			else:
+				bidders_out.append(raw_b)
+		ls_out["bidders"] = bidders_out
 	return (
 		{
 			"id": auction_id,
@@ -382,7 +405,7 @@ static func auction_view(s: Object, auction_id: String) -> Dictionary:
 			),
 			"can_attend": st == "open" and pid == c.location_id and bool(acc.get("ok", false)),
 			"lots": lot_rows,
-			"live_state": (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {},
+			"live_state": ls_out,
 			"resolved_lots": Array(auc.get("resolved_lots", [])).duplicate(true),
 		}
 		. duplicate(true)
@@ -506,12 +529,15 @@ static func barter_view(s: Object, npc_id: String) -> Dictionary:
 			)
 		)
 
+	var nsid: String = str(npc.get("sect_id", ""))
+	var nsect: Dictionary = db.peek_record("sects", nsid) if nsid != "" else {}
 	return (
 		{
 			"ok": true,
 			"npc_id": npc_id,
 			"npc_name": str(npc.get("name", npc_id)),
 			"npc_alive": bool(npc.get("alive", false)),
+			"portrait": _QCommon.portrait_fields(gd, npc, nsect),
 			"is_here": str(npc.get("location_id", "")) == c.location_id,
 			"attitude": int(offer.get("attitude", 0)),
 			"band": str(offer.get("band", "neutral")),

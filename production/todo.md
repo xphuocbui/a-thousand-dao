@@ -12,8 +12,9 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       Effects remain Pending non-combat hosts (tracked under Section 6 Phase C).
 - [x] **Đạo Đồ content review**: approved 2026-11-28 (`design/dao-do/content-decisions.md` #1–35, 7,289 Dao marks on live
       v5 export).
-- [x] **Đạo Đồ node icons**: committed (`10f7509f`). Polish deferred to release (user 2026-11-20), listed in art
-      bible 7.9 "Deferred to release": brightness, crafts vs fortune, F8 fight icons, per-icon pass, engine wiring.
+- [x] **Đạo Đồ node icons**: committed (`10f7509f`); 2026-11-20 Art Bible §7.9 deferred list completed 2026-12-04 (B1
+      PIL polish, B3 `95`-icon redo + atlas rebuild, F8 `143` fight icons, `8,051/8,051` engine wiring, Tier A1/A2 `51`
+      placeholders; only optional `medium`-quality hero upgrades remain per `design/art/art-bible.md` §7.9).
 - [x] **Map / art style**: decided 2026-11-22 — carved hardwood & brass illustrated windows + painted far paper
       campaign map + painted near diorama terrain, installed across the Godot UI.
 - [x] **Small tree & modifier calls**:
@@ -217,7 +218,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 - **Phase D — Art integration & release polish**
   - [x] Verify and wire the remaining **21/21 Spirit Beast portraits** and **25/25 refining material icons** (incl. 12 Phase D materials).
   - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
-  - [ ] Rebuild Windows release export + fresh `/smoke-check` + human `/playtest-report` -> `/gate-check` polish (incl. `/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).
+  - [ ] Rebuild Windows release export + fresh `/smoke-check` + human `/playtest-report` -> `/gate-check` polish (incl. `/release-checklist`, `/launch-checklist`, optional art bible §7.9 medium-quality hero icon upgrades if flagged on review).
 
 ## 7. Content Improvement Backlog (2026-12-06 Audit & Acts VII–IX Progress)
 
@@ -242,16 +243,16 @@ Tracked against the 2026-12-06 pre-Act-VII content audit. **Act VII & Act VIII**
 ### 7.3 Itemization, Crafting & Lore Polish
 - [x] **Add 1-line bilingual flavor/provenance text to named gear, techniques & combat arts** (`Act IX`, `845bd2cc2`, `3/3 APPROVED`): `1,569/1,569` entries (`666` named items, `269` Công Pháp, `634` combat arts; `3,138` VI/EN strings) strictly in digest-safe `assets/data/l10n/{vi,en}/` overlays, live Godot UI tooltips wired across 14 scripts, `4` retained `1280×720` screenshots, and QA report `production/qa/act9-provenance-lore-2026-12-06.md`.
 - [ ] **Expand non-combat craft & treasure catalogues:** Alchemy (`12` pill recipes / `11` herbs in `items_recipes.json` / `items_herbs.json`), Cave Abode formations (`3` protective + `3` abode in `crafting_formations.json`), and Treasures (`3` types in `items_treasures.json`) — requires interactive GDD updates and economy re-calibration.
-- [x] **Flagship Dao Way multi-stage comprehension & combat trials (`events_stories.json`):** added **`52` 4-stage Flagship Dao Way Trial sagas** (`story_a7w_01..52`, dual combat trials + `var_cmp` capstones across all 10 Way categories) on top of the `79` existing single-event awakenings.
+- [x] **Flagship Dao Way multi-stage comprehension & combat trials (`events_stories.json`):** added Act VII's **`52` 4-stage Flagship Dao Way Trial sagas** (`story_a7w_01..52`, dual combat trials + `var_cmp` capstones across all 10 Way categories) AND Act VIII's **`12` bespoke 3–6 stage Dao Way sagas** (`story_a8w_01..12`) — `64` dedicated multi-stage Dao Way sagas total on top of the `10` category lineages, `69` single-event awakenings, and `301` base trials.
   - [ ] *(Optional)* Expand multi-stage trials to additional non-flagship Ways out of the `301` total in `dao.json`.
 
 ### 7.4 Sensory & Visual Content
 - [ ] **Sound Effects, UI Audio, Ambience & Sect Themes (`assets/audio/`):** drop in the `23` wired SFX cues, `9` UI cues, ambience loops, and sect themes (`m3-audio-integration/story-004`; `38` music tracks installed, `0` SFX/UI/ambience files on disk).
 - [ ] **Combat VFX + SFX & `FightScreen` Duel Scroll rework (side-branch plan):** full 4-Tier Spectacle Ladder plan, step-by-step gates, and open decisions (`D1–D8`) logged in `production/plans/fight-screen-vfx-sfx-rework.md` (isolated on `feat/fight-vfx-sfx-rework`; merge into `main` decided only after completion).
 - [ ] **Remaining Placeholder Art & Icon Polish:**
-  - [ ] Close the `36` `PLACEHOLDER · No portrait yet` hits in `RankingsWindow` (flagged in `ui-crawl-act7-final-2026-12-06.json`).
+  - [x] **Close the `36` `PLACEHOLDER · No portrait yet` hits in `RankingsWindow` (plus live `AuctionHouse` / `BarterWindow` portrait fix):** verified `1,994/1,994` people, `21/21` beasts & `144/144` type buckets have imported `.webp` portraits (`0` missing art); replaced `tools/qa/crawl_ui.gd` synthetic empty-portrait/novel-IP `rk_sample` rows with live world cultivators + `GameQuery.portrait_of()`, extracted cycle-free `QueryCommon.portrait_fields/portrait_of` to populate live `"portrait"` on `QueryMarket.auction_view()` bidders & `barter_view()` NPCs (plus `sample_view()` fixes); verified `70/70` GdUnit4 PASS, `crawl_ui.gd` `36 -> 0` `placeholder_art` / `0` findings across `632` screens, and 4 retained windowed screenshots under `production/qa/evidence/rankings-portraits-2026-12-06/`.
   - [ ] Expand place paintings beyond the `311 / 1,494` currently in `assets/art/places/` (requires external image generation budget approval).
-  - [ ] Đạo Đồ node icon release polish (Art Bible §7.9 deferred list).
+  - [x] **Đạo Đồ node icon release polish (Art Bible §7.9, completed 2026-12-04):** B1 PIL polish (`145` stat brightness, `1,414` notable tone, `140` crafts hue separation), B3 `95`-icon redo + `di-sheet-0..3.webp` rebuild, F8 `143` fight-icon repaint, `8,051/8,051` `DaoDoCanvas` wiring, and Tier A1/A2 `51` missing placeholders (only optional `medium`-quality hero upgrades remain per `design/art/art-bible.md` §7.9).
 
 ### 7.5 Acts VII–IX Closeout Follow-Ups
 - [x] **2 independent 4-lane adversarial review rounds + Tier 1–3 hardening:** closed all P0 & P1 findings across Act VII (`50/50` packs `0` errors, `PASS2_BYTE_DIFFS: 0`, `220/221` targeted GdUnit4 with `0` Act VII fails, `probe_act7_150y.gd` PASS with real `d_scale [0.571, 1.74]`), Act VIII (`3/3 APPROVED`), and Act IX (`3/3 APPROVED`).

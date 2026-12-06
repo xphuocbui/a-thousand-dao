@@ -4235,33 +4235,12 @@ static func talent_tier_map_from_data(gd: GameData) -> Dictionary:
 ## (age over the realm's lifespan: a cultivator ages slowly), the dress (a great sect's own, a minor sect's alignment, or
 ## loose) and the tier (Kết Đan and up wear rich robes). A copy.
 static func portrait_of(s: GameSession, p: Dictionary) -> Dictionary:
-	return portrait_fields(s.gd, p, s.db.get_record("sects", str(p.get("sect_id", ""))))
+	return _QCommon.portrait_of(s, p)
 
 
 ## [method portrait_of] from the data alone: [param p] a person record, [param sect] their sect record ({} when loose).
 static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Dictionary:
-	var ri: int = int(p.get("realm_index", 0))
-	var frac: float = float(p.get("age", 16.0)) / maxf(1.0, float(gd.realm(ri).get("lifespan", 120.0)))
-	var dress: String = (
-		"loose"
-		if sect.is_empty()
-		else (
-			str(sect.get("key", ""))
-			if str(sect.get("kind", "")) == "great"
-			else "minor_" + str(sect.get("alignment", "trung"))
-		)
-	)
-	return {
-		"id": str(p.get("id", "")),
-		"cast": str(p.get("cast_key", "")),
-		"sex": "f" if str(p.get("gender", "male")) == "female" else "m",
-		"look": "youth" if frac < 0.3 else ("elder" if frac > 0.75 else "prime"),
-		"dress": dress,
-		"tier": "high" if ri >= 2 else "low",
-		"alive": bool(p.get("alive", true)),
-		"realm": ri,
-		"age": int(p.get("age", 16))
-	}
+	return _QCommon.portrait_fields(gd, p, sect)
 
 
 static func _shown(s: GameSession, p: Dictionary) -> bool:

@@ -210,3 +210,41 @@ static func beast_portrait_path(rec: Dictionary, icon_cache: Dictionary = {}) ->
 			return p
 	return ""
 
+
+## What a portrait is chosen from ([PortraitPicker], user decision 2026-11-24 "Set + special characters"),
+## from raw data alone: [param p] a person record (or the player's [code]to_dict[/code]), [param sect]
+## their sect record ([code]{}[/code] when loose). Returns a fresh Dictionary copy.
+static func portrait_fields(gd: GameData, p: Dictionary, sect: Dictionary) -> Dictionary:
+	var ri: int = int(p.get("realm_index", 0))
+	var frac: float = float(p.get("age", 16.0)) / maxf(1.0, float(gd.realm(ri).get("lifespan", 120.0)))
+	var dress: String = (
+		"loose"
+		if sect.is_empty()
+		else (
+			str(sect.get("key", ""))
+			if str(sect.get("kind", "")) == "great"
+			else "minor_" + str(sect.get("alignment", "trung"))
+		)
+	)
+	return {
+		"id": str(p.get("id", "")),
+		"cast": str(p.get("cast_key", "")),
+		"sex": "f" if str(p.get("gender", "male")) == "female" else "m",
+		"look": "youth" if frac < 0.3 else ("elder" if frac > 0.75 else "prime"),
+		"dress": dress,
+		"tier": "high" if ri >= 2 else "low",
+		"alive": bool(p.get("alive", true)),
+		"realm": ri,
+		"age": int(p.get("age", 16)),
+	}
+
+
+## Pure-peek [method portrait_fields] for person record [param p] using [param s]'s [GameData] and [WorldDB].
+static func portrait_of(s: Object, p: Dictionary) -> Dictionary:
+	if s == null or s.gd == null or s.db == null:
+		return {}
+	var sid: String = str(p.get("sect_id", ""))
+	var sect: Dictionary = s.db.peek_record("sects", sid) if sid != "" else {}
+	return portrait_fields(s.gd, p, sect)
+
+

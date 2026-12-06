@@ -610,7 +610,7 @@ func _build_npc_header(v: Dictionary, stale_ro: bool) -> void:
 	# Round Portrait Medallion (PlaceholderArt if missing)
 	var med_px: float = 44.0 if compact else 52.0
 	var ptex: Texture2D = PortraitPicker.texture_for(v.get("portrait", {}))
-	var med: Control = Illustrated.medallion(ptex if ptex != null else PlaceholderArt.texture(), med_px)
+	var med: Control = Illustrated.medallion(ptex, med_px)
 	med.name = "NpcMedallion"
 	med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(med)
@@ -2163,7 +2163,16 @@ static func sample_view(stone_format_mode: String = "plain", zero_cash: bool = f
 		"tier1_haggled": true,
 		"lever": "Gift Spirit Stones or complete sword-sect favours to raise attitude.",
 		"decline_consequence": "Declining or backing out costs nothing and leaves attitude unchanged.",
-		"portrait": {},
+		"portrait": {
+			"id": "npc_ly_thanh_phong",
+			"sex": "m",
+			"look": "prime",
+			"dress": "minor_chinh",
+			"tier": "high",
+			"alive": true,
+			"realm": 2,
+			"age": 180
+		},
 		"tier1_buy":
 		[
 			{

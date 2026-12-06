@@ -634,15 +634,85 @@ func _crawl_all_window_host_windows(ms: Control, phase_tag: String, res: Vector2
 	var rk_win: RankingsWindow = wh.window("rankings") as RankingsWindow
 	if rk_win != null:
 		rk_win.realm_names = ms.gd.realms().map(func(r): return str(r.get("name", "")))
+		var target_ri: int = 1 if ms.gd.realms().size() > 1 else 0
+		var target_title: String = str(ms.gd.realm(target_ri).get("name", ""))
+		var living_npcs: Array[Dictionary] = []
+		for raw_p in ms.session.db.living_raw():
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			if str(p.get("id", "")) == ms.session.player.id:
+				continue
+			living_npcs.append(p)
+		living_npcs.sort_custom(
+			func(a: Dictionary, b: Dictionary) -> bool:
+				var a_pref: int = 0 if int(a.get("realm_index", 0)) == target_ri else 1
+				var b_pref: int = 0 if int(b.get("realm_index", 0)) == target_ri else 1
+				if a_pref != b_pref:
+					return a_pref < b_pref
+				return str(a.get("id", "")) < str(b.get("id", ""))
+		)
+		var sample_specs: Array = [
+			{"power": 182.0, "rating": 182.0, "base": 180.0, "offset": 2.0, "state": "rated", "move": 4, "has_prev": true, "n": 6},
+			{"power": 164.0, "rating": 164.0, "base": 164.0, "offset": 0.0, "state": "provisional", "move": 0, "has_prev": true, "n": 2},
+			{"power": 158.0, "rating": 158.0, "base": 156.0, "offset": 2.0, "state": "rated", "move": -1, "has_prev": true, "n": 5},
+		]
+		var rk_rows: Array = []
+		for idx in mini(3, living_npcs.size()):
+			var npc: Dictionary = living_npcs[idx]
+			var n_ri: int = int(npc.get("realm_index", 0))
+			var n_st: int = int(npc.get("stage", 0))
+			var n_sid: String = str(npc.get("sect_id", ""))
+			var n_sect: String = str(ms.session.db.peek_record("sects", n_sid).get("name", "")) if n_sid != "" else ""
+			var sp: Dictionary = sample_specs[idx]
+			rk_rows.append({
+				"rank": idx + 1,
+				"id": str(npc.get("id", "")),
+				"name": str(npc.get("name", "")),
+				"sect": n_sect,
+				"stage": ms.gd.realm_label(n_ri, n_st),
+				"realm": str(ms.gd.realm(n_ri).get("name", "")),
+				"power": float(sp.power),
+				"rating": float(sp.rating),
+				"base": float(sp.base),
+				"offset": float(sp.offset),
+				"state": str(sp.state),
+				"move": int(sp.move),
+				"has_prev": bool(sp.has_prev),
+				"n": int(sp.n),
+				"you": false,
+				"portrait": GameQuery.portrait_of(ms.session, npc),
+			})
+		var me_d: Dictionary = ms.session.player.to_dict()
+		var me_ri: int = int(me_d.get("realm_index", 0))
+		var me_st: int = int(me_d.get("stage", 0))
+		var me_sid: String = str(me_d.get("sect_id", ""))
+		var me_sect: String = str(ms.session.db.peek_record("sects", me_sid).get("name", "")) if me_sid != "" else ""
+		var me_rank: int = rk_rows.size() + 1
+		rk_rows.append({
+			"rank": me_rank,
+			"id": str(me_d.get("id", "")),
+			"name": str(me_d.get("name", "")),
+			"sect": me_sect,
+			"stage": ms.gd.realm_label(me_ri, me_st),
+			"realm": str(ms.gd.realm(me_ri).get("name", "")),
+			"power": 120.0,
+			"rating": 120.0,
+			"base": 120.0,
+			"offset": 0.0,
+			"state": "provisional",
+			"move": 2,
+			"has_prev": true,
+			"n": 3,
+			"you": true,
+			"portrait": GameQuery.portrait_of(ms.session, me_d),
+		})
 		var rk_sample := {
-			"on": true, "which": "1", "title": "Trúc Cơ", "player_realm": 1, "player_rank": 4, "total": 120,
+			"on": true, "which": str(target_ri), "title": target_title, "player_realm": me_ri, "player_rank": me_rank, "total": maxi(120, living_npcs.size() + 1),
 			"last_batch": {"panels": 4, "queued": 10, "panel_fights": 24, "pair_fights": 8},
-			"rows": [
-				{"rank": 1, "id": "r1", "name": "Lý Thanh Phong", "sect": "Lạc Hà Tông", "stage": "Late", "realm": "Trúc Cơ", "power": 182.0, "rating": 182.0, "base": 180.0, "offset": 2.0, "state": "rated", "delta": 4, "n": 6, "you": false, "portrait": {}},
-				{"rank": 2, "id": "r2", "name": "Hàn Lập", "sect": "Hoàng Phong Cốc", "stage": "Mid", "realm": "Trúc Cơ", "power": 164.0, "rating": 164.0, "base": 164.0, "offset": 0.0, "state": "provisional", "delta": 0, "n": 2, "you": false, "portrait": {}},
-				{"rank": 3, "id": "r3", "name": "Nam Cung Uyển", "sect": "Yểm Nguyệt Tông", "stage": "Mid", "realm": "Trúc Cơ", "power": 158.0, "rating": 158.0, "base": 156.0, "offset": 2.0, "state": "rated", "delta": -1, "n": 5, "you": false, "portrait": {}},
-				{"rank": 4, "id": "r4", "name": "Vô Danh", "sect": "Tán tu", "stage": "Early", "realm": "Trúc Cơ", "power": 120.0, "rating": 120.0, "base": 120.0, "offset": 0.0, "state": "provisional", "delta": 2, "n": 3, "you": true, "portrait": {}},
-			],
+			"rows": rk_rows,
 		}
 		wh.open_view("rankings", rk_sample, "", ms._box_power)
 		await _frames(2)
