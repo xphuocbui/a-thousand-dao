@@ -34,9 +34,9 @@
 
 | ID | Gate / Timing | Decision Needed From User | Options / Proposed Default | Status |
 |---|---|---|---|---|
-| **D1** | Before Phase 0 | Confirm provider roles & branch setup | **ElevenLabs -> SFX**; **OpenAI `gpt-image-2` (`low`) vs. Gemini `gemini-nano-banana-2.1` A/B -> VFX masks**; branch `feat/fight-vfx-sfx-rework` | Open |
-| **D2** | Gate 0 (UX Spec) | Approve Duel Scroll + Build Engine wireframe | Top ~40% Duel Scroll (place-art backdrop, tall vertical portraits, 600–900px Clash Stage, Tier-3 Domain Takeover) + Bottom ~55% Engine & Parchment Ledger (`[Expand Log]`) | Open |
-| **D3** | Gate 1 (Layout) | Eyes-on approval of refactored `FightScreen` | Review `1920×1080` & `1280×720` screenshots (VI/EN; normal, blind, tribulation, expanded-log) before wiring VFX/SFX | Open |
+| **D1** | Before Phase 0 | Confirm provider roles & branch setup | **ElevenLabs -> SFX**; **OpenAI `gpt-image-2` (`low`) vs. Gemini `gemini-nano-banana-2.1` A/B -> VFX masks**; branch `feat/fight-vfx-sfx-rework` | Approved (2026-12-06) |
+| **D2** | Gate 0 (UX Spec) | Approve Duel Scroll + Build Engine wireframe | **Backpack Battles layout:** Top `~44–45%` Duel Scroll @1080p (`~41%` @720p; `200×250` / `145×180` vertical portraits, darkened place-art backdrop, open Clash Stage, Tier-3 Domain Takeover, Post-Fight Result Overlay Banner) + Bottom **2-column side-by-side Build Engine** (`FormationBoard` on outer edges beside `LowerTrays` on inner edges) + **hidden-until-opened Parchment Log Drawer** (`[Log (L)]` in `PlaybackStrip`, `z=18`) + **`Diagram: Off` straight-line arts box mode** expanding Duel Scroll further (`~55–58%` @1080p / `~48–50%` @720p) | Approved (2026-12-06) |
+| **D3** | Gate 1 (Layout) | Eyes-on approval of refactored `FightScreen` | Review `1920×1080` & `1280×720` screenshots (VI/EN; normal `Diagram: On`/`Off`, blind, tribulation, `LogDrawer` open, post-fight result overlay) before wiring VFX/SFX | Open |
 | **D4** | Gate 3 (A/B Test) | Pick winning VFX mask provider | **Gemini `gemini-nano-banana-2.1`** *(included in €91.06/mo AI Studio credits; adds narrow VFX-mask exception to `.agents/rules/art-generation.md`)* vs. **OpenAI `gpt-image-2` (`low`)** | Open |
 | **D5** | Gate 3 (A/B Test) | Pick Option C mask granularity | **C2 Full Per-Art** (`634` arts + `72` T3 Domains + `17` wards + `30` base = `~753` masks, `~13 MB`) vs. **C1 Per-Scripture-Group** (`237` groups + `72` T3 Domains + `17` wards + `30` base = `~356` masks, `~6.5 MB`) | Open |
 | **D6** | Gate 3 (Pilot) | Approve ElevenLabs SFX mix & scope | Confirm `-16 LUFS` combat mix, `-4 dB` music ducking on Tier-3 ultimates, and whether to bundle the `33` missing non-combat cues (`23` gameplay SFX, `9` UI, `1` ambience; closes `m3-audio-integration` story-004) | Open |
@@ -64,22 +64,22 @@ Live inventory (`assets/data/combat_library.json`, `items_cong_phap.json`, `item
 ### Phase 0 — Branch Setup & UX Spec Rework (`~0.5 day` · `$0`)
 1. Confirm **D1** (provider roles & branch name).
 2. Create isolated worktree & branch `feat/fight-vfx-sfx-rework` off `main`.
-3. Update `design/ux/fight-screen.md` to specify the **Duel Scroll (~40%) + Build Engine & Parchment Ledger (~55%)** layout:
-   - Tall vertical bust portraits (`~180×220` @1080p, `~135×165` @720p) framed in rosewood & brass.
+3. Update `design/ux/fight-screen.md` to specify the **Backpack Battles Hidden Log Drawer + 2-Column Side-by-Side Build Engine** architecture:
+   - Top Duel Scroll (`~44–45%` @1080p / `~41%` @720p; expanding to `~55–58%` @1080p / `~48–50%` @720p in `Diagram: Off` straight-line arts box mode) with tall vertical bust portraits (`200×250` @1080p, `145×180` @720p) framed in rosewood & brass.
    - Darkened/vignetted province place-painting backdrop (`assets/art/places/` + regional & *Thiên Kiếp* storm fallback).
-   - Wide open Clash Stage (`600–900px`), portrait Ward Mandala rings, Spirit Beast / Swarm sidekick emblems, Tier-2 Calligraphy Ribbon, Tier-3 Domain Takeover cut-in, and floating damage/ward numbers.
-   - Bottom 3-column engine row: Player `FormationBoard` + Wards/Items | Parchment `FightLog` (`6–8` live lines + `[Expand Log]` / Post-Fight Breakdown) | Foe `FormationBoard` + Wards/Items.
+   - Clean open Clash Stage (`~860–940 px` @1080p, `~460–520 px` @720p), portrait Ward Mandala rings, Spirit Beast / Swarm sidekick emblems, Tier-2 Calligraphy Ribbon, Tier-3 Domain Takeover cut-in, floating damage/ward numbers, and Post-Fight Result Overlay Banner (when log drawer is closed).
+   - Bottom **2-column side-by-side Build Engine** (`BuildEngineRow`, two mirrored fighter bays: `FormationBoard` on outer edges beside `LowerTrays` on inner edges) + **hidden-until-opened Parchment Log Drawer** (`LogDrawer`, `z=18`, toggled via `[Fight Log (L)]` in `PlaybackStrip`, auto-opening on art filter click).
    - Document `reduced_motion`, colourblind tints, `1×/2×/4×` speed compression, and scrub-safety rules.
-4. **Gate 0:** Review UX spec diff and lock **D2**.
+4. **Gate 0:** Review UX spec diff and lock **D2** (`Approved 2026-12-06`).
 
 ### Phase 1 — `FightScreen` Layout Refactor (`~2–3 days` · `$0`)
-1. Refactor container hierarchy in `src/ui/fight/fight_screen.gd` (preserve all signals, hotkeys, tooltips, `FightPreparation`, `FightLogView`, and `FormationBoard`; zero changes to `fight_playback.gd` or C++17 `fight_core`).
+1. Refactor container hierarchy in `src/ui/fight/fight_screen.gd` (preserve all signals, tooltips, `FightPreparation`, `FightLogView`, `FormationBoard`, and `CombatArtsSection`; zero changes to `fight_playback.gd` or C++17 `fight_core`).
 2. Wire province place-art atmospheric backdrop shader (read-only from fight context, graceful fallback when province has no painting).
-3. Implement `[Expand Log]` toggle, vertical portrait framing, companion sidekick anchors, and named VFX anchor nodes (`_vfx_stage`, `_portrait_a`, `_portrait_b`, `_ward_ring_a`, `_ward_ring_b`).
+3. Implement hidden-until-opened `LogDrawer` (`z=18`, `set_log_open` / `is_log_open` / `log_drawer_button`), 2-column outer-mirrored `BuildEngineRow`, dynamic `Diagram: Off` Duel Scroll expansion, Post-Fight Result Overlay Banner, vertical portrait framing (`200×250` / `145×180`), companion sidekick anchors, and named VFX anchor nodes (`vfx_anchors()`).
 4. Verification:
    - Run targeted fight UI GdUnit4 suite (`python -I tools/run-tests-balanced.py --jobs 8 tests/unit/ui/ ...`).
    - Run `crawl_ui.gd` on the refactored screen (`0` runtime/layout/placeholder regressions).
-   - Capture retained `1920×1080` and `1280×720` screenshots (VI & EN: normal, blind, tribulation, expanded log) in `production/qa/evidence/fight-rework/`.
+   - Capture retained `1920×1080` and `1280×720` screenshots (VI & EN: normal `Diagram: On`/`Off`, blind, tribulation, `LogDrawer` open, post-fight result overlay) in `production/qa/evidence/fight-rework/`.
 5. **Gate 1:** User visual sign-off (**D3**).
 
 ### Phase 2 — Multi-Beat `FightVfxLayer` & `CombatSfxMixer` Runtime Engines (`~3 days` · `$0`)

@@ -6499,6 +6499,15 @@ func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> voi
 		if (fight_data.get("fight") is Dictionary and bool((fight_data.fight as Dictionary).get("ok", false)))
 		else _build_tribulation_replay(fight_data)
 	)
+	replay["is_tribulation"] = true
+	if not replay.has("tribulation_wave"):
+		replay["tribulation_wave"] = wave_index + 1
+	if not replay.has("place_continent_id") or not replay.has("region_id"):
+		var here_pl: Dictionary = GameQuery.here(session)
+		if not replay.has("place_continent_id"):
+			replay["place_continent_id"] = int(here_pl.get("continent_id", -1))
+		if not replay.has("region_id"):
+			replay["region_id"] = str(here_pl.get("region_id", ""))
 	_tips.close_all()
 	_return_to_tribulation = true
 	_fight.open_fight(
@@ -6564,6 +6573,7 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 				"power": ""
 			}
 		}
+	var here_pl: Dictionary = GameQuery.here(session)
 	return {
 		"ok": true,
 		"rows": rows,
@@ -6579,7 +6589,10 @@ func _build_tribulation_replay(w: Dictionary) -> Dictionary:
 		),
 		"winner": str(w.get("winner", "A")),
 		"ending": str(w.get("ending", "knockout")),
-		"seconds": float(w.get("seconds", 0.0))
+		"seconds": float(w.get("seconds", 0.0)),
+		"place_continent_id": int(here_pl.get("continent_id", -1)),
+		"region_id": str(here_pl.get("region_id", "")),
+		"is_tribulation": true,
 	}
 
 

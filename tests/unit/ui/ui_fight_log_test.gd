@@ -239,6 +239,7 @@ func test_filter_chips_fit_one_row_at_1080p_and_wrap_two_rows_at_720p() -> void:
 	fs.configure(hud.get("fight_screen", {}))
 	add_child(fs)
 	fs.open_fight(f, "Practice fight")
+	fs.set_log_open(true)
 	var flow: HFlowContainer = fs.find_child("LogFilterFlow", true, false) as HFlowContainer
 	assert_true(flow != null, "filter flow exists")
 	assert_eq(flow.get_theme_constant("h_separation"), 3, "tighter chip horizontal gap")
@@ -771,7 +772,8 @@ func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman
 	var board_720: FormationBoard = fs_720._cols["A"].board as FormationBoard
 	assert_near(board_720.node_px, 21.0, 0.01, "720p short-screen FormationBoard node_px remains 21.0")
 
-	# P2-6: KEY_L toggles Summary <-> Full log mode, gated by modal_open_check
+	# P2-6 / D2: KEY_L toggles LogDrawer; KEY_M and Shift+L toggle Summary <-> Full log mode, all gated by modal_open_check
+	assert_false(fs.is_log_open(), "LogDrawer starts hidden by default")
 	assert_eq(fs._log_mode, "summary", "log starts in summary mode")
 	var modal_open: Array[bool] = [true]
 	fs.modal_open_check = func() -> bool: return modal_open[0]
@@ -779,11 +781,18 @@ func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman
 	ev_l.physical_keycode = KEY_L
 	ev_l.pressed = true
 	fs._input(ev_l)
-	assert_eq(fs._log_mode, "summary", "KEY_L is ignored while modal_open_check returns true")
+	assert_false(fs.is_log_open(), "KEY_L is ignored while modal_open_check returns true")
+	var ev_m := InputEventKey.new()
+	ev_m.physical_keycode = KEY_M
+	ev_m.pressed = true
+	fs._input(ev_m)
+	assert_eq(fs._log_mode, "summary", "KEY_M is ignored while modal_open_check returns true")
 	modal_open[0] = false
 	fs._input(ev_l)
-	assert_eq(fs._log_mode, "full", "KEY_L toggles log from summary to full")
-	assert_true(fs.log_button("full").button_pressed and not fs.log_button("summary").button_pressed, "Full mode button pressed after KEY_L")
+	assert_true(fs.is_log_open(), "KEY_L opens LogDrawer")
+	fs._input(ev_m)
+	assert_eq(fs._log_mode, "full", "KEY_M toggles log from summary to full")
+	assert_true(fs.log_button("full").button_pressed and not fs.log_button("summary").button_pressed, "Full mode button pressed after KEY_M")
 	# P2-5: Full-mode pipe uses darkened #786A56 instead of #9A8B74
 	fs._skip()
 	var full_entries: Array = FightLog.full(fs._state.log, fs._log_opts, fs._type_of())
@@ -791,9 +800,15 @@ func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman
 	var pulse_bb: String = fs._pulse_bbcode(full_entries[0], "")
 	assert_true(pulse_bb.contains("[color=#786A56]│[/color]"), "Full-mode pipe uses #786A56 (got %s)" % pulse_bb)
 	assert_false(pulse_bb.contains("#9A8B74"), "Full-mode pipe no longer uses low-contrast #9A8B74")
+	var ev_shift_l := InputEventKey.new()
+	ev_shift_l.physical_keycode = KEY_L
+	ev_shift_l.shift_pressed = true
+	ev_shift_l.pressed = true
+	fs._input(ev_shift_l)
+	assert_eq(fs._log_mode, "summary", "Shift+L toggles log back from full to summary")
+	assert_true(fs.log_button("summary").button_pressed and not fs.log_button("full").button_pressed, "Summary mode button pressed after Shift+L")
 	fs._input(ev_l)
-	assert_eq(fs._log_mode, "summary", "second KEY_L toggles log back from full to summary")
-	assert_true(fs.log_button("summary").button_pressed and not fs.log_button("full").button_pressed, "Summary mode button pressed after second KEY_L")
+	assert_false(fs.is_log_open(), "second KEY_L closes LogDrawer")
 
 	# P2-5: Empty FightSlot dash color on light parchment strengthens to opaque #5E4316
 	var empty_slot: FightSlot = auto_free(FightSlot.new())
@@ -922,11 +937,11 @@ func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier
 	assert_false(fs._foe_realm.visible, "_foe_realm is hidden in the top header strip")
 	assert_eq(fs._foe_realm.text, "", "_foe_realm text is cleared")
 
-	# Each column header has clean single-row PortraitWrap + FighterNameLabel only (no inline rl subtitle)
+	# Each Duel Scroll fighter frame has clean single-row PortraitWrap + FighterNameLabel only (no inline rl subtitle)
 	for side in ["A", "B"]:
 		var col: Dictionary = fs._cols[side]
-		var box: VBoxContainer = col.box as VBoxContainer
-		var names_box: VBoxContainer = box.find_child("FighterNames", true, false) as VBoxContainer
+		var unit_info: VBoxContainer = col.unit_info as VBoxContainer
+		var names_box: VBoxContainer = unit_info.find_child("FighterNames", true, false) as VBoxContainer
 		assert_true(names_box != null, "side %s has FighterNames container" % side)
 		assert_eq(names_box.size_flags_vertical, Control.SIZE_SHRINK_CENTER, "side %s name is vertically centered beside portrait" % side)
 		assert_eq(names_box.get_child_count(), 1, "side %s FighterNames has only the fighter name (no inline realm/roots label)" % side)
@@ -1252,12 +1267,13 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 			_row("hit", 1000, "B", "", [335.0, 335.0, 23.0, 0.0, 59179.0, 8650.0]),
 			_row("hit", 1000, "A", "", [12.0, 0.0, 59179.0, 8650.0, 23.0, 0.0]),
 		]}
-	for vp_cfg in [[Vector2(1920, 1080), 120.0, 24.0, 18.0, 22.0], [Vector2(1280, 720), 92.0, 22.0, 16.0, 20.0]]:
+	for vp_cfg in [[Vector2(1920, 1080), Vector2(200, 250), 24.0, 18.0, 22.0, 270.0], [Vector2(1280, 720), Vector2(145, 180), 22.0, 16.0, 20.0, 200.0]]:
 		var vp: Vector2 = vp_cfg[0]
-		var exp_px: float = float(vp_cfg[1])
+		var exp_psz: Vector2 = vp_cfg[1]
 		var exp_hp_h: float = float(vp_cfg[2])
 		var exp_sh_h: float = float(vp_cfg[3])
 		var exp_qi_h: float = float(vp_cfg[4])
+		var exp_min_hp_w: float = float(vp_cfg[5])
 		var fs: FightScreen = auto_free(FightScreen.new())
 		fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		fs.apply_theme(built.theme, "", "")
@@ -1282,8 +1298,10 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		var lane_a: Control = col_a.callout_lane as Control
 		var lane_b: Control = col_b.callout_lane as Control
 
-		assert_near(pw_a.size.x, exp_px, 1.0, "Side A portrait width == %.0f at %s" % [exp_px, str(vp)])
-		assert_near(pw_b.size.x, exp_px, 1.0, "Side B portrait width == %.0f at %s" % [exp_px, str(vp)])
+		assert_near(pw_a.size.x, exp_psz.x, 1.0, "Side A portrait width == %.0f at %s" % [exp_psz.x, str(vp)])
+		assert_near(pw_a.size.y, exp_psz.y, 1.0, "Side A portrait height == %.0f at %s" % [exp_psz.y, str(vp)])
+		assert_near(pw_b.size.x, exp_psz.x, 1.0, "Side B portrait width == %.0f at %s" % [exp_psz.x, str(vp)])
+		assert_near(pw_b.size.y, exp_psz.y, 1.0, "Side B portrait height == %.0f at %s" % [exp_psz.y, str(vp)])
 		assert_near(hp_a.custom_minimum_size.y, exp_hp_h, 0.5, "Health bar height at %s" % str(vp))
 		assert_near(qi_a.custom_minimum_size.y, exp_qi_h, 0.5, "Linh lực bar height at %s" % str(vp))
 		assert_near((col_b.body as Control).custom_minimum_size.y, exp_sh_h, 0.5, "Body shield height at %s" % str(vp))
@@ -1317,7 +1335,7 @@ func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p
 		assert_true(lane_b != null and lane_b.name == "CalloutLane", "Side B preserves CalloutLane node & dict key")
 		assert_near(lane_a.global_position.y, (col_a.name_lbl as Control).global_position.y, 6.0, "Side A CalloutLane shares Name row")
 		assert_near(lane_b.global_position.y, (col_b.name_lbl as Control).global_position.y, 6.0, "Side B CalloutLane shares Name row")
-		assert_true(hp_a.size.x >= 270.0, "Health bar retains generous width >= 270 px at %s (got %.1f)" % [str(vp), hp_a.size.x])
+		assert_true(hp_a.size.x >= exp_min_hp_w, "Health bar retains generous width >= %.0f px at %s (got %.1f)" % [exp_min_hp_w, str(vp), hp_a.size.x])
 		assert_eq(qi_a.fill.to_html(false), Color("#1F5498").to_html(false), "Linh lực fill remains #1F5498")
 
 

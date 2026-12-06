@@ -13977,6 +13977,33 @@ msgstr "+{pct} sát thương Thủy phải chịu từ {n}+ tầng"
 msgid "ui.fight.talisman_fired_row"
 msgstr "• {name}: kích hoạt ×{count}{keep}"
 
+msgid "ui.fight.open_log"
+msgstr "Nhật ký"
+
+msgid "ui.fight.close_log"
+msgstr "Đóng nhật ký"
+
+msgid "ui.fight.open_log_tip"
+msgstr "Mở hoặc đóng Nhật ký chiến đấu (L)"
+
+msgid "ui.fight.open_fight_log_l"
+msgstr "Mở Nhật ký (L)"
+
+msgid "ui.fight.duel_scroll_a11y"
+msgstr "Chiến quyển giao đấu"
+
+msgid "ui.fight.ward_mandala_active"
+msgstr "Hộ Trận đang vận hành ({p0} hộ thuẫn)"
+
+msgid "ui.fight.ward_shattered"
+msgstr "Hộ Trận Vỡ Nát!"
+
+msgid "ui.fight.sidekick_emblems"
+msgstr "Linh Thú & Trùng Đàn xuất chiến"
+
+msgid "ui.fight.domain_takeover_a11y"
+msgstr "{caster} thi triển tuyệt kỹ {art}"
+
 msgid "ui.refining.natal_seasons"
 msgid_plural "ui.refining.natal_seasons.plural"
 msgstr[0] "{n} mùa"

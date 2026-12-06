@@ -3769,6 +3769,13 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 				"power": str(s.power_of_person(c.id).get("text", ""))
 			}
 		}
+	var loc_place: Dictionary = (
+		s.db.peek_record("places", str(s.player.location_id))
+		if str(s.player.location_id) != ""
+		else {}
+	)
+	var place_cid: int = int(loc_place.get("continent_id", -1)) if not loc_place.is_empty() else -1
+	var place_reg: String = str(loc_place.get("region_id", "")) if not loc_place.is_empty() else ""
 	return {
 		"ok": true,
 		"rows": rows,
@@ -3777,7 +3784,10 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 		"winner": r.win_code(),
 		"ending": FightResult.Ending.keys()[r.ending].to_lower(),
 		"seconds": r.seconds,
-		"engine_rules": _extract_combat_engine_rules(ce_file)
+		"engine_rules": _extract_combat_engine_rules(ce_file),
+		"place_continent_id": place_cid,
+		"region_id": place_reg,
+		"is_tribulation": false,
 	}
 
 

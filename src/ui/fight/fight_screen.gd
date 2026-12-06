@@ -1,18 +1,17 @@
 class_name FightScreen
 extends ColorRect
-## The fight screen (design/ux/fight-screen.md), greybox: plays back a recorded fight ([method GameQuery.practice_fight])
-## in the approved layout: a header (situation, clock, pulse, the foe's realm); two mirrored columns, each with a
-## portrait, name, realm and roots, the stat bars (health, body shield, ward shield, linh lực with its reserved share),
-## the FORMATION row of art slots (painted icons, cooldown fill, fire flash, step and empowered badges, a dim veil when it
-## cannot be paid), WARDS, ITEMS, BUFFS, DEBUFFS and STATUS; the fight log in the middle ([FightLog], [FightLogView]):
-## newest at the top, coloured by side, Summary (folded repeats) or Full (one line per pulse), filter chips by side and
-## kind, and the result-and-reasons line first once the fight has ended; one floating number per side per pulse over
-## the struck side's health bar and a link line along each feed; and the playback bar.
+## The fight screen (design/ux/fight-screen.md, D2 Duel Scroll + 2-Column Build Engine & Hidden Log Drawer):
+## plays back a recorded fight ([method GameQuery.practice_fight]) with a header strip; a panoramic Duel Scroll
+## hosting darkened place-art / Thiên Kiếp storm backdrops, tall top-cropped vertical portraits, unobstructed vitals
+## over a rosewood scrim, Ward Mandala & Sidekick anchors, open Clash Stage VFX layers, and Post-Fight Result Overlay;
+## a 2-column outer-mirrored Build Engine (full-height FormationBoard beside LowerTrays with 720p scroll safety, or
+## compact full-width CombatArtsSection in Diagram: Off so Duel Scroll expands); a hidden-until-opened Parchment Log
+## Drawer ([FightLog], [FightLogView]); floating numbers & feed link overlays; and the playback strip.
 ## Every slot, chip and bar has a tooltip. The outcome is fixed before playback; the screen computes no combat
 ## ([FightPlayback] only adds up recorded events).
 ##
-## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 speed, S skip to the end, L toggle log mode,
-## Esc closes once the fight has ended. What is still missing, and why, is listed in production/plans/ui-greybox-build.md.
+## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 speed, S skip to the end, L toggle Fight Log
+## drawer, M or Shift+L toggle Summary / Full log mode, Esc closes HitBreakdown -> LogDrawer -> screen (when ended) -> settings.
 
 ## Esc mid-fight: the map screen opens the settings-only game menu (design/ux/game-menu.md).
 ## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
@@ -43,7 +42,15 @@ signal fight_prep_changed(action: String, params: Variant)
 signal fight_prep_confirmed
 
 const _W := preload("res://src/ui/windows/window_ui_helpers.gd")
+const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_backdrop.gdshader")
 const SPEEDS := [1.0, 2.0, 4.0]
+const PORTRAIT_SIZE_1080 := Vector2(200, 250)
+const PORTRAIT_SIZE_720 := Vector2(145, 180)
+const DUEL_SCROLL_BG := Color("#1A110B")
+const DUEL_SCROLL_RIM := Color("#C9A25A")
+const UNIT_SCRIM_BG := Color(0.086, 0.055, 0.035, 0.72)  # #160E09 @ 72%
+const UNIT_SCRIM_RIM := Color(0.541, 0.427, 0.231, 0.48)
+const LOG_DRAWER_SCRIM_BG := Color(0.05, 0.03, 0.02, 0.55)
 const ICONS := "res://assets/icons/"
 const BLIND_BADGE_TEXT := "Blind · Prep OFF"
 const BLOOD_ESSENCE_COLOR := Color("#E88A78")
@@ -163,6 +170,40 @@ var _breakdown_panel := PanelContainer.new()
 var _breakdown_open: bool = false
 var _breakdown_row: Dictionary = {}
 var _board := TextureRect.new()
+var _root_vbox: VBoxContainer = null
+var _header_strip: Control = null
+var _playback_strip: Control = null
+var _duel_scroll := PanelContainer.new()
+var _place_backdrop := TextureRect.new()
+var _backdrop_mat: ShaderMaterial = null
+var _backdrop_white_tex: ImageTexture = null
+var _backdrop_mode: String = "wash"
+var _domain_layer := Control.new()
+var _duel_margins := MarginContainer.new()
+var _duel_content := HBoxContainer.new()
+var _fighter_bay_a := HBoxContainer.new()
+var _fighter_bay_b := HBoxContainer.new()
+var _clash_spacer := Control.new()
+var _portrait_stage_a := Control.new()
+var _portrait_stage_b := Control.new()
+var _ward_ring_a := Control.new()
+var _ward_ring_b := Control.new()
+var _portrait_a := Control.new()
+var _portrait_b := Control.new()
+var _sidekick_a := VBoxContainer.new()
+var _sidekick_b := VBoxContainer.new()
+var _vfx_stage := Control.new()
+var _ribbon_layer := Control.new()
+var _cutin_layer := Control.new()
+var _result_overlay := PanelContainer.new()
+var _result_overlay_key: String = ""
+var _build_engine_row := HBoxContainer.new()
+var _log_drawer := Control.new()
+var _log_drawer_scrim := ColorRect.new()
+var _log_window: PanelContainer = null
+var _log_close_btn: Button = null
+var _log_drawer_btn := Button.new()
+var _log_open: bool = false
 var _log_title: Label = null
 var _log_show_lbl: Label = null
 var _prev_btn: Button = null
@@ -185,6 +226,7 @@ func _init() -> void:
 	color = Color("#2A1A12")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_board.name = "BoardTexture"
 	_board.stretch_mode = TextureRect.STRETCH_TILE
 	_board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,6 +240,7 @@ func _init() -> void:
 	vt.fill = GradientTexture2D.FILL_RADIAL
 	vt.fill_from = Vector2(0.5, 0.5)
 	vt.fill_to = Vector2(1.15, 1.15)
+	_vignette.name = "BoardVignette"
 	_vignette.texture = vt
 	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
@@ -209,13 +252,23 @@ func _init() -> void:
 	_a11y_live_region.size = Vector2(1.0, 1.0)
 	_a11y_live_region.position = Vector2(-10000.0, -10000.0)
 	_plate = _W.sb(Color(0.08, 0.05, 0.03, 0.78), Color.WHITE, 1, 4, 0, 0)
-	var root := _W.vbox(self, 6)
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 12
-	root.offset_top = 10
-	root.offset_right = -12
-	root.offset_bottom = -10
-	var head: HBoxContainer = _strip_row(root)
+
+	# 1x1 white fallback texture so PlaceBackdropRect shader always executes even without a place painting
+	var wimg := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	wimg.fill(Color.WHITE)
+	_backdrop_white_tex = ImageTexture.create_from_image(wimg)
+
+	_root_vbox = _W.vbox(self, 6, "RootVBox")
+	_root_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root_vbox.offset_left = 12
+	_root_vbox.offset_top = 10
+	_root_vbox.offset_right = -12
+	_root_vbox.offset_bottom = -10
+	_root_vbox.minimum_size_changed.connect(_clamp_root_vbox.call_deferred)
+
+	# --- 1. Header Strip ---
+	var head: HBoxContainer = _strip_row(_root_vbox, "HeaderStrip")
+	_header_strip = head.get_parent() as Control
 	head.add_theme_constant_override("separation", 12)
 	_situation.theme_type_variation = &"WoodHeading"
 	head.add_child(_situation)
@@ -309,87 +362,150 @@ func _init() -> void:
 	_foe_realm.text = ""
 	_W.ctl(_foe_realm, {"sfv": Control.SIZE_SHRINK_CENTER, "vis": false})
 	head.add_child(_foe_realm)
-	var mid := _W.hbox(root, 12)
-	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_cols["A"] = _column_shell(mid)
-	var log_window := _W.panel(mid, null, "", true)
-	log_window.theme_type_variation = &"WindowPanel"
-	log_window.size_flags_stretch_ratio = 0.95
-	var centre := _W.vbox(log_window, 6)
-	var title_row := _W.hbox(centre, 0)
-	_log_title = _W.lbl(title_row, _tr("ui.fight.fight_log").to_upper(), 0, null, false, &"HeadingLabel", "", true)
-	_build_log_filters(centre, title_row)
-	_art_filter_banner.name = "LogArtFilterBanner"
-	_art_filter_banner.visible = false
-	var afb_sb := _W.sb(ART_FILTER_BANNER_BG, ART_FILTER_BANNER_BORDER, 1, 3, 8, 4)
-	afb_sb.content_margin_right = 6
-	_art_filter_banner.add_theme_stylebox_override(&"panel", afb_sb)
-	var afb_row := _W.hbox(_art_filter_banner, 8)
-	_art_filter_label.name = "LogArtFilterLabel"
-	_art_filter_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_W.ctl(
-		_art_filter_label,
-		{"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "fs": 13, "fc": BREAKDOWN_INK}
-	)
-	afb_row.add_child(_art_filter_label)
-	_art_filter_clear_btn.name = "LogArtFilterClearBtn"
-	_art_filter_clear_btn.text = _tr("ui.fight.show_all")
-	_W.ctl(
-		_art_filter_clear_btn,
-		{
-			"min": Vector2(76, 32),
-			"sfv": Control.SIZE_SHRINK_CENTER,
-			"tip": _tr("ui.fight.clear_the_art_filter_and_show_all_fight_log")
-		}
-	)
-	var clr_sb := _W.sb(Color("#4A3828"), Color("#B08D57"), 1, 3, 10, 4)
-	_W.apply_btn_styles(
-		_art_filter_clear_btn,
-		clr_sb,
-		_W.sb_dup(clr_sb, clr_sb.bg_color.lightened(0.10), Color("#E6C882")),
-		_W.sb_dup(clr_sb, Color("#342419"), Color("#B08D57")),
-		null,
-		false,
-		{"all": Color("#F4EEDB")},
-		13
-	)
-	_art_filter_clear_btn.pressed.connect(clear_art_filter)
-	afb_row.add_child(_art_filter_clear_btn)
-	centre.add_child(_art_filter_banner)
-	var log_inset := _W.panel(centre, _W.sb(LOG_INSET_BG, TRAY_HAIRLINE, 1, 3, 6, 5), "LogParchmentInset", false, true)
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.line_activated.connect(_on_line_activated)
-	log_inset.add_child(_log)
-	_talismans_used_btn.name = "TalismansUsedBtn"
-	_talismans_used_btn.text = _tr("ui.fight.talismans_used")
-	_W.ctl(
-		_talismans_used_btn,
-		{
-			"vis": false,
-			"align": HORIZONTAL_ALIGNMENT_LEFT,
-			"fs": 13,
-			"tip":
-			{
-				"title": _tr("ui.fight.talismans_used_2"),
-				"summary": _tr("ui.fight.shows_fired_combat_talismans_preserved_units")
-			}
-		}
-	)
-	_talismans_used_btn.pressed.connect(
-		func():
-			_talismans_used_open = not _talismans_used_open
-			_render_talismans_used()
-	)
-	centre.add_child(_talismans_used_btn)
-	_talismans_used_panel.name = "TalismansUsedPanel"
-	_talismans_used_panel.visible = false
-	_talismans_used_panel.add_theme_stylebox_override(&"panel", _W.sb(Color("#1A130E"), Color("#B08D57"), 1, 4, 8, 6))
-	_talismans_used_box.name = "TalismansUsedList"
-	_talismans_used_box.add_theme_constant_override("separation", 3)
-	_talismans_used_panel.add_child(_talismans_used_box)
-	centre.add_child(_talismans_used_panel)
-	_cols["B"] = _column_shell(mid)
-	var bar: HBoxContainer = _strip_row(root)
+
+	# --- 2. Duel Scroll Panel (Top Stage) ---
+	_duel_scroll.name = "DuelScrollPanel"
+	_duel_scroll.clip_contents = true
+	_duel_scroll.z_index = 0
+	_duel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_duel_scroll.size_flags_stretch_ratio = 1.03
+	_duel_scroll.accessibility_name = _tr("ui.fight.duel_scroll_a11y")
+	_duel_scroll.add_theme_stylebox_override(&"panel", _W.sb(DUEL_SCROLL_BG, DUEL_SCROLL_RIM, 2, 3, 2, 2))
+	_root_vbox.add_child(_duel_scroll)
+
+	# Backdrop texture + ShaderMaterial (z=0)
+	_place_backdrop.name = "PlaceBackdropRect"
+	_place_backdrop.texture = _backdrop_white_tex
+	_place_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_place_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+	_place_backdrop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_place_backdrop.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_place_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_backdrop.z_as_relative = false
+	_place_backdrop.z_index = 0
+	_backdrop_mat = ShaderMaterial.new()
+	_backdrop_mat.shader = DUEL_BACKDROP_SHADER
+	_place_backdrop.material = _backdrop_mat
+	_duel_scroll.add_child(_place_backdrop)
+
+	# DomainBackdropLayer (z=1)
+	_domain_layer.name = "DomainBackdropLayer"
+	_domain_layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_domain_layer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_domain_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_domain_layer.z_as_relative = false
+	_domain_layer.z_index = 1
+	_duel_scroll.add_child(_domain_layer)
+
+	# DuelScrollContent inside margins (z=2)
+	_duel_margins.name = "DuelScrollMargins"
+	_duel_margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_duel_margins.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_duel_margins.mouse_filter = Control.MOUSE_FILTER_PASS
+	_duel_margins.z_as_relative = false
+	_duel_margins.z_index = 2
+	_duel_margins.add_theme_constant_override("margin_left", 14)
+	_duel_margins.add_theme_constant_override("margin_right", 14)
+	_duel_margins.add_theme_constant_override("margin_top", 10)
+	_duel_margins.add_theme_constant_override("margin_bottom", 10)
+	_duel_scroll.add_child(_duel_margins)
+
+	_duel_content.name = "DuelScrollContent"
+	_duel_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_duel_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_duel_content.add_theme_constant_override("separation", 8)
+	_duel_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_duel_margins.add_child(_duel_content)
+
+	_fighter_bay_a.name = "FighterBayA"
+	_fighter_bay_a.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_fighter_bay_a.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_fighter_bay_a.add_theme_constant_override("separation", 8)
+	_fighter_bay_a.mouse_filter = Control.MOUSE_FILTER_PASS
+	_fighter_bay_a.item_rect_changed.connect(_overlay.queue_redraw)
+	_fighter_bay_a.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_duel_content.add_child(_fighter_bay_a)
+
+	_clash_spacer.name = "ClashStageSpacer"
+	_clash_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clash_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_clash_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_duel_content.add_child(_clash_spacer)
+
+	_fighter_bay_b.name = "FighterBayB"
+	_fighter_bay_b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_fighter_bay_b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_fighter_bay_b.add_theme_constant_override("separation", 8)
+	_fighter_bay_b.mouse_filter = Control.MOUSE_FILTER_PASS
+	_fighter_bay_b.item_rect_changed.connect(_overlay.queue_redraw)
+	_fighter_bay_b.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_duel_content.add_child(_fighter_bay_b)
+
+	# Initialize PortraitStages & persistent VFX anchor hosts for Side A and Side B
+	_setup_portrait_stage("A", _portrait_stage_a, _ward_ring_a, _portrait_a, _sidekick_a)
+	_fighter_bay_a.add_child(_portrait_stage_a)
+	_setup_portrait_stage("B", _portrait_stage_b, _ward_ring_b, _portrait_b, _sidekick_b)
+	_fighter_bay_b.add_child(_portrait_stage_b)
+
+	# VfxStage (z=5)
+	_vfx_stage.name = "VfxStage"
+	_vfx_stage.clip_contents = true
+	_vfx_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vfx_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_vfx_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vfx_stage.z_as_relative = false
+	_vfx_stage.z_index = 5
+	_duel_scroll.add_child(_vfx_stage)
+
+	# CalligraphyRibbonLayer (z=7, upper Clash Stage horizontal band)
+	_ribbon_layer.name = "CalligraphyRibbonLayer"
+	_ribbon_layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ribbon_layer.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_ribbon_layer.custom_minimum_size = Vector2(0, 72)
+	_ribbon_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ribbon_layer.z_as_relative = false
+	_ribbon_layer.z_index = 7
+	_duel_scroll.add_child(_ribbon_layer)
+
+	# Tier3CutInLayer (z=8)
+	_cutin_layer.name = "Tier3CutInLayer"
+	_cutin_layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cutin_layer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cutin_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutin_layer.z_as_relative = false
+	_cutin_layer.z_index = 8
+	_duel_scroll.add_child(_cutin_layer)
+
+	# ResultOverlayBanner (z=9, centered inside DuelScrollPanel when ended() && !is_log_open())
+	_result_overlay.name = "ResultOverlayBanner"
+	_result_overlay.visible = false
+	_result_overlay.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_result_overlay.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_result_overlay.custom_minimum_size = Vector2(400, 0)
+	_result_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_result_overlay.z_as_relative = false
+	_result_overlay.z_index = 9
+	var rsb := _W.sb(Color("#1A110B", 0.94), Color("#C9A25A"), 2, 4, 16, 12, 10, Color(0.04, 0.02, 0.01, 0.65))
+	rsb.shadow_offset = Vector2(0, 4)
+	_result_overlay.add_theme_stylebox_override(&"panel", rsb)
+	_duel_scroll.add_child(_result_overlay)
+
+	# --- 3. Bottom 2-Column Outer-Mirrored Build Engine ---
+	_build_engine_row.name = "BuildEngineRow"
+	_build_engine_row.add_theme_constant_override("separation", 12)
+	_build_engine_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_engine_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_build_engine_row.size_flags_stretch_ratio = 1.0
+	_build_engine_row.z_index = 2
+	_build_engine_row.item_rect_changed.connect(_overlay.queue_redraw)
+	_root_vbox.add_child(_build_engine_row)
+	_cols["A"] = _column_shell(_build_engine_row, "PlayerBay")
+	_cols["B"] = _column_shell(_build_engine_row, "FoeBay")
+
+	# --- 4. Playback Strip ---
+	var bar: HBoxContainer = _strip_row(_root_vbox, "PlaybackStrip")
+	_playback_strip = bar.get_parent() as Control
 	bar.add_theme_constant_override("separation", 8)
 	_prev_btn = _button(bar, "◀◀", _tr("ui.fight.previous_event"), func(): _step(-1))
 	_play.text = _tr("ui.fight.play")
@@ -439,41 +555,241 @@ func _init() -> void:
 	var time_box := _W.panel(bar, _W.sb(Color(0.1, 0.06, 0.04, 0.9), Color(0.79, 0.64, 0.35, 0.8), 1, 3, 10, 2))
 	time_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	time_box.add_child(_time)
+	_log_drawer_btn.name = "LogDrawerBtn"
+	_W.ctl(
+		_log_drawer_btn,
+		{
+			"toggle": true,
+			"pressed": false,
+			"min": Vector2(0, 32),
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"tip": _tr("ui.fight.open_log_tip")
+		}
+	)
+	_log_drawer_btn.toggled.connect(func(on: bool): set_log_open(on))
+	_sync_log_drawer_btn()
+	bar.add_child(_log_drawer_btn)
 	_back.text = _tr("ui.fight.back_to_the_map_esc")
 	_back.visible = false
 	_back.pressed.connect(close_screen)
 	bar.add_child(_back)
-	for ov_spec in [[_overlay, "", 0, _draw_overlay], [_float_overlay, "FloatNumOverlay", 5, _draw_float_overlay]]:
+
+	# --- 5. Full-Screen Overlays (LinkOverlay z=10, FloatNumOverlay z=15) ---
+	for ov_spec in [[_overlay, "LinkOverlay", 10, _draw_overlay], [_float_overlay, "FloatNumOverlay", 15, _draw_float_overlay]]:
 		var ov: Control = ov_spec[0]
-		if ov_spec[1] != "":
-			ov.name = ov_spec[1]
+		ov.name = ov_spec[1]
 		ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.z_as_relative = false
 		ov.z_index = ov_spec[2]
 		ov.clip_contents = false
 		ov.draw.connect(ov_spec[3])
 		ov.resized.connect(ov.queue_redraw)
 		add_child(ov)
+
+	# --- 6. Hidden-Until-Opened Parchment Log Drawer (z=18) ---
+	_build_log_drawer()
+
+	# --- 7. HitBreakdownPanel (z=20, cleanly above LogDrawer) ---
 	_breakdown_panel.name = "HitBreakdownPanel"
 	_breakdown_panel.visible = false
+	_breakdown_panel.z_as_relative = false
 	_breakdown_panel.z_index = 20
 	_breakdown_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_breakdown_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_breakdown_panel.grow_vertical = Control.GROW_DIRECTION_END
-	_breakdown_panel.offset_top = 215
+	_breakdown_panel.offset_top = 120
 	_breakdown_panel.custom_minimum_size = Vector2(420, 0)
 	_breakdown_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var bdsb := _W.sb(BREAKDOWN_HEADER_BG, BREAKDOWN_BRASS, 2, 4, 0, 0, 10, Color(0.04, 0.02, 0.01, 0.55))
 	bdsb.shadow_offset = Vector2(0, 4)
 	_breakdown_panel.add_theme_stylebox_override(&"panel", bdsb)
 	add_child(_breakdown_panel)
+
+	# --- 8. FightPrepOverlay (z=25) ---
 	_prep_overlay.name = "FightPrepOverlay"
 	_prep_overlay.visible = false
+	_prep_overlay.z_as_relative = false
+	_prep_overlay.z_index = 25
 	_prep_overlay.set_anchors_preset(Control.PRESET_CENTER)
 	_prep_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_prep_overlay.add_theme_stylebox_override(&"panel", _W.sb(Color("#1C130E", 0.98), Color("#C9A25A"), 2, 6, 18, 14))
 	add_child(_prep_overlay)
 	resized.connect(_on_resized)
+
+
+func _setup_portrait_stage(
+	side: String,
+	stage: Control,
+	ward_ring: Control,
+	portrait_anchor: Control,
+	sidekick_anchor: VBoxContainer
+) -> void:
+	stage.name = "PortraitStage" + side
+	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stage.custom_minimum_size = PORTRAIT_SIZE_1080
+	stage.clip_contents = false
+	stage.z_index = -1  # child anchors at z=1,2,3 land globally at 2,3,4 (between DomainBackdrop 1 and VfxStage 5)
+	stage.mouse_filter = Control.MOUSE_FILTER_PASS
+
+	ward_ring.name = "WardRingAnchor" + side
+	ward_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ward_ring.offset_left = -24
+	ward_ring.offset_top = -24
+	ward_ring.offset_right = 24
+	ward_ring.offset_bottom = 24
+	ward_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ward_ring.z_index = 1
+	stage.add_child(ward_ring)
+
+	portrait_anchor.name = "PortraitAnchor" + side
+	portrait_anchor.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait_anchor.mouse_filter = Control.MOUSE_FILTER_PASS
+	portrait_anchor.z_index = 2
+	stage.add_child(portrait_anchor)
+
+	sidekick_anchor.name = "SidekickAnchor" + side
+	sidekick_anchor.visible = false
+	sidekick_anchor.custom_minimum_size = Vector2.ZERO
+	sidekick_anchor.size_flags_horizontal = Control.SIZE_SHRINK_END if side == "B" else Control.SIZE_SHRINK_BEGIN
+	sidekick_anchor.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sidekick_anchor.mouse_filter = Control.MOUSE_FILTER_PASS
+	sidekick_anchor.z_as_relative = false
+	sidekick_anchor.z_index = 4
+	stage.add_child(sidekick_anchor)
+
+
+func _build_log_drawer() -> void:
+	_log_drawer.name = "LogDrawer"
+	_log_drawer.visible = false
+	_log_drawer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_drawer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_log_drawer.z_as_relative = false
+	_log_drawer.z_index = 18
+	add_child(_log_drawer)
+
+	_log_drawer_scrim.name = "LogDrawerScrim"
+	_log_drawer_scrim.color = LOG_DRAWER_SCRIM_BG
+	_log_drawer_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_drawer_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_log_drawer_scrim.gui_input.connect(
+		func(ev: InputEvent):
+			if (
+				ev is InputEventMouseButton
+				and ev.pressed
+				and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+			):
+				set_log_open(false)
+				_log_drawer_scrim.accept_event()
+	)
+	_log_drawer.add_child(_log_drawer_scrim)
+
+	_log_window = _W.panel(_log_drawer, null, "LogWindow", false)
+	_log_window.theme_type_variation = &"WindowPanel"
+	_log_window.clip_contents = true
+	_log_window.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var centre := _W.vbox(_log_window, 6)
+	var title_row := _W.hbox(centre, 8)
+	_log_title = _W.lbl(title_row, _tr("ui.fight.fight_log").to_upper(), 0, null, false, &"HeadingLabel", "FightLogTitle", true)
+	_build_log_filters(centre, title_row)
+	_log_close_btn = _W.btn(
+		title_row,
+		_tr("ui.fight.close_log"),
+		func(): set_log_open(false),
+		"LogCloseBtn",
+		&"",
+		Vector2(32, 32),
+		_tr("ui.fight.open_log_tip")
+	)
+	_log_close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_log_close_btn.accessibility_name = _tr("ui.fight.close_log")
+	var close_sb := _W.sb(Color("#2C1C13"), Color("#8A6D3B"), 1, 3, 10, 4)
+	_W.apply_btn_styles(
+		_log_close_btn,
+		close_sb,
+		_W.sb_dup(close_sb, Color("#3D271B"), Color("#C9A25A")),
+		_W.sb_dup(close_sb, Color("#1C110B"), Color("#C9A25A")),
+		null,
+		false,
+		{"all": Color("#E8D9B5")},
+		13
+	)
+
+	_art_filter_banner.name = "LogArtFilterBanner"
+	_art_filter_banner.visible = false
+	var afb_sb := _W.sb(ART_FILTER_BANNER_BG, ART_FILTER_BANNER_BORDER, 1, 3, 8, 4)
+	afb_sb.content_margin_right = 6
+	_art_filter_banner.add_theme_stylebox_override(&"panel", afb_sb)
+	var afb_row := _W.hbox(_art_filter_banner, 8)
+	_art_filter_label.name = "LogArtFilterLabel"
+	_art_filter_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_W.ctl(
+		_art_filter_label,
+		{"sfh": Control.SIZE_EXPAND_FILL, "sfv": Control.SIZE_SHRINK_CENTER, "fs": 13, "fc": BREAKDOWN_INK}
+	)
+	afb_row.add_child(_art_filter_label)
+	_art_filter_clear_btn.name = "LogArtFilterClearBtn"
+	_art_filter_clear_btn.text = _tr("ui.fight.show_all")
+	_W.ctl(
+		_art_filter_clear_btn,
+		{
+			"min": Vector2(76, 32),
+			"sfv": Control.SIZE_SHRINK_CENTER,
+			"tip": _tr("ui.fight.clear_the_art_filter_and_show_all_fight_log")
+		}
+	)
+	var clr_sb := _W.sb(Color("#4A3828"), Color("#B08D57"), 1, 3, 10, 4)
+	_W.apply_btn_styles(
+		_art_filter_clear_btn,
+		clr_sb,
+		_W.sb_dup(clr_sb, clr_sb.bg_color.lightened(0.10), Color("#E6C882")),
+		_W.sb_dup(clr_sb, Color("#342419"), Color("#B08D57")),
+		null,
+		false,
+		{"all": Color("#F4EEDB")},
+		13
+	)
+	_art_filter_clear_btn.pressed.connect(clear_art_filter)
+	afb_row.add_child(_art_filter_clear_btn)
+	centre.add_child(_art_filter_banner)
+
+	var log_inset := _W.panel(centre, _W.sb(LOG_INSET_BG, TRAY_HAIRLINE, 1, 3, 6, 5), "LogParchmentInset", false, true)
+	log_inset.clip_contents = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log.line_activated.connect(_on_line_activated)
+	log_inset.add_child(_log)
+
+	_talismans_used_btn.name = "TalismansUsedBtn"
+	_talismans_used_btn.text = _tr("ui.fight.talismans_used")
+	_W.ctl(
+		_talismans_used_btn,
+		{
+			"vis": false,
+			"align": HORIZONTAL_ALIGNMENT_LEFT,
+			"fs": 13,
+			"tip":
+			{
+				"title": _tr("ui.fight.talismans_used_2"),
+				"summary": _tr("ui.fight.shows_fired_combat_talismans_preserved_units")
+			}
+		}
+	)
+	_talismans_used_btn.pressed.connect(
+		func():
+			_talismans_used_open = not _talismans_used_open
+			_render_talismans_used()
+	)
+	centre.add_child(_talismans_used_btn)
+	_talismans_used_panel.name = "TalismansUsedPanel"
+	_talismans_used_panel.visible = false
+	_talismans_used_panel.add_theme_stylebox_override(&"panel", _W.sb(Color("#1A130E"), Color("#B08D57"), 1, 4, 8, 6))
+	_talismans_used_box.name = "TalismansUsedList"
+	_talismans_used_box.add_theme_constant_override("separation", 3)
+	_talismans_used_panel.add_child(_talismans_used_box)
+	centre.add_child(_talismans_used_panel)
+	_layout_log_drawer()
 
 
 func _setup_hdr_badge(
@@ -534,9 +850,11 @@ func apply_theme(t: Theme, wood: String, strip: String = "") -> void:
 
 
 ## A row on a carved strip (the header and the playback bar): the strip behind, the row's controls on it.
-func _strip_row(parent: Control) -> HBoxContainer:
+func _strip_row(parent: Control, strip_name: String = "") -> HBoxContainer:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(0, 52)
+	if strip_name != "":
+		holder.name = strip_name
+	holder.custom_minimum_size = Vector2(0, 50)
 	parent.add_child(holder)
 	var bg := TextureRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -614,8 +932,15 @@ func refresh_locale() -> void:
 	TooltipLayer.set_tip(_pulse, _tr("ui.fight.pulses_so_far_once_a_second_each_side_regene"))
 	TooltipLayer.set_tip(_diagram_toggle, _tr("ui.fight.toggle_between_the_combat_formation_diagram"))
 	_sync_diagram_toggle_ui()
+	_duel_scroll.accessibility_name = _tr("ui.fight.duel_scroll_a11y")
 	if _log_title != null and is_instance_valid(_log_title):
 		_log_title.text = _tr("ui.fight.fight_log").to_upper()
+	if _log_close_btn != null and is_instance_valid(_log_close_btn):
+		_log_close_btn.text = _tr("ui.fight.close_log")
+		_log_close_btn.accessibility_name = _tr("ui.fight.close_log")
+		TooltipLayer.set_tip(_log_close_btn, _tr("ui.fight.open_log_tip"))
+	TooltipLayer.set_tip(_log_drawer_btn, _tr("ui.fight.open_log_tip"))
+	_sync_log_drawer_btn()
 	if _log_show_lbl != null and is_instance_valid(_log_show_lbl):
 		_log_show_lbl.text = _tr("ui.fight.show")
 	_art_filter_clear_btn.text = _tr("ui.fight.show_all")
@@ -650,7 +975,10 @@ func refresh_locale() -> void:
 		for side in ["A", "B"]:
 			_build_column(side, _fight.a if side == "A" else _fight.b)
 		_log_key = ""
+		_result_overlay_key = ""
 		_render()
+		_overlay.queue_redraw.call_deferred()
+		_float_overlay.queue_redraw.call_deferred()
 		if _breakdown_open and not _breakdown_row.is_empty():
 			open_hit_breakdown(_breakdown_row)
 	if _prep_open and not _prep_ctx.is_empty():
@@ -719,7 +1047,13 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_art_filter = {}
 	_art_filter_banner.visible = false
 	close_hit_breakdown()
+	set_log_open(false)
 	_talismans_used_open = true
+	_result_overlay_key = ""
+	_W.clear(_result_overlay)
+	_result_overlay.visible = false
+	_result_overlay.size = Vector2.ZERO
+	_update_duel_backdrop()
 	for side in ["A", "B"]:
 		_build_column(side, fight.a if side == "A" else fight.b)
 	_t = 0.0
@@ -730,9 +1064,13 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_last_comp_hit_ms.clear()
 	if _log_opts.is_empty():
 		_log_opts = FightLog.default_options({})
+	_apply_unit_frame_responsive()
 	_render()
 	_snap_hp_lags()
 	visible = true
+	_clamp_root_vbox.call_deferred()
+	_overlay.queue_redraw.call_deferred()
+	_float_overlay.queue_redraw.call_deferred()
 	_focus_play_if_ready.call_deferred()
 
 
@@ -1358,9 +1696,56 @@ func chips(side: String, row: String) -> Array:
 	return _cols[side][row].get_children()
 
 
-## Sets reduced-motion mode (suppresses companion strike flashes, floating rise, and HP lag animations).
+## Returns the named VFX and UI anchor controls inside the Duel Scroll and full-screen overlays for Phase 2
+## [FightVfxLayer] binding. Keys: vfx_stage, domain_backdrop, portrait_a, portrait_b, ward_ring_a, ward_ring_b,
+## sidekick_a, sidekick_b, ribbon_layer, cutin_layer, link_overlay, float_overlay.
+func vfx_anchors() -> Dictionary:
+	return {
+		"vfx_stage": _vfx_stage,
+		"domain_backdrop": _domain_layer,
+		"portrait_a": _portrait_a,
+		"portrait_b": _portrait_b,
+		"ward_ring_a": _ward_ring_a,
+		"ward_ring_b": _ward_ring_b,
+		"sidekick_a": _sidekick_a,
+		"sidekick_b": _sidekick_b,
+		"ribbon_layer": _ribbon_layer,
+		"cutin_layer": _cutin_layer,
+		"link_overlay": _overlay,
+		"float_overlay": _float_overlay,
+	}
+
+
+## Opens or closes the centered Parchment Log Drawer overlay (z_index = 18).
+func set_log_open(open: bool) -> void:
+	_log_open = open
+	_log_drawer.visible = open
+	if open:
+		_layout_log_drawer()
+	_sync_log_drawer_btn()
+	_render_result_overlay()
+
+
+## True while the Parchment Log Drawer overlay is open.
+func is_log_open() -> bool:
+	return _log_open
+
+
+## Returns the PlaybackStrip button toggling the centered Parchment Log Drawer.
+func log_drawer_button() -> Button:
+	return _log_drawer_btn
+
+
+## Returns the active Duel Scroll backdrop mode ("tribulation", "place", or "wash") for inspection and tests.
+func duel_backdrop_mode() -> String:
+	return _backdrop_mode
+
+
+## Sets reduced-motion mode (suppresses companion strike flashes, floating rise, HP lag, and backdrop drift).
 func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
+	if _backdrop_mat != null:
+		_backdrop_mat.set_shader_parameter("reduced_motion", _effective_reduced_motion())
 	if on:
 		_snap_hp_lags()
 	_overlay.queue_redraw()
@@ -1419,11 +1804,12 @@ func _try_consume_flash_slot(now_ms: int) -> bool:
 	return true
 
 
-## Closes the fight replay screen, clears active hit breakdowns, and emits [signal closed].
+## Closes the fight replay screen, clears active hit breakdowns and log drawer, and emits [signal closed].
 func close_screen() -> void:
 	if not visible:
 		return
 	close_hit_breakdown()
+	set_log_open(false)
 	visible = false
 	_playing = false
 	closed.emit()
@@ -1460,13 +1846,17 @@ func is_colourblind() -> bool:
 func set_show_formation_diagram(on: bool) -> void:
 	if _show_formation_diagram == on:
 		_sync_diagram_toggle_ui()
+		_sync_layout_ratios()
 		return
 	_show_formation_diagram = on
 	_sync_diagram_toggle_ui()
+	_sync_layout_ratios()
 	if not _fight.is_empty() and _pb != null:
 		for side in ["A", "B"]:
 			_build_column(side, _fight.a if side == "A" else _fight.b)
 		_render()
+		_overlay.queue_redraw.call_deferred()
+		_float_overlay.queue_redraw.call_deferred()
 
 
 ## True when the fight screen displays arts on the formation diagram rather than classic box slots.
@@ -1526,13 +1916,28 @@ func _input(event: InputEvent) -> void:
 	if not visible or (modal_open_check.is_valid() and bool(modal_open_check.call())):
 		return
 	if event is InputEventJoypadButton and event.pressed and not event.echo:
-		if (event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
+		var jbtn: JoyButton = (event as InputEventJoypadButton).button_index
+		if jbtn == JOY_BUTTON_RIGHT_STICK:
 			toggle_inspect_mode()
 			get_viewport().set_input_as_handled()
 			return
+		if jbtn == JOY_BUTTON_BACK:
+			set_log_open(not _log_open)
+			get_viewport().set_input_as_handled()
+			return
+		if jbtn == JOY_BUTTON_B:
+			if _breakdown_open:
+				close_hit_breakdown()
+				get_viewport().set_input_as_handled()
+				return
+			if _log_open:
+				set_log_open(false)
+				get_viewport().set_input_as_handled()
+				return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	match (event as InputEventKey).physical_keycode:
+	var kev: InputEventKey = event as InputEventKey
+	match kev.physical_keycode:
 		KEY_SPACE:
 			var foc: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
 			if foc is FightSlot and (foc as FightSlot).clickable:
@@ -1551,10 +1956,17 @@ func _input(event: InputEvent) -> void:
 		KEY_S:
 			_skip()
 		KEY_L:
+			if kev.shift_pressed:
+				set_log_mode("full" if _log_mode == "summary" else "summary")
+			else:
+				set_log_open(not _log_open)
+		KEY_M:
 			set_log_mode("full" if _log_mode == "summary" else "summary")
 		KEY_ESCAPE:
 			if _breakdown_open:
 				close_hit_breakdown()
+			elif _log_open:
+				set_log_open(false)
 			elif ended():
 				close_screen()
 			else:
@@ -1638,6 +2050,8 @@ func _render() -> void:
 	else:
 		_result.text = ""
 	_back.visible = ended()
+	_sync_log_drawer_btn()
+	_render_result_overlay()
 	_update_tribulation_badge()
 	_render_talismans_used()
 	_overlay.queue_redraw()
@@ -1726,6 +2140,8 @@ func _render_column(side: String) -> void:
 	col.down.text = _tr("ui.fight.down") if bool(st.down) else ""
 	if col.has("down_pill"):
 		(col.down_pill as Control).visible = bool(st.down)
+	if col.get("portrait") is Control:
+		(col.portrait as Control).modulate = Color(0.55, 0.52, 0.50, 1.0) if bool(st.down) else Color.WHITE
 	_render_companion_strip(side, col, info, flash_ms)
 
 
@@ -2373,8 +2789,8 @@ func _pulse_text(e: Dictionary) -> String:
 	return "%5.1f  %s" % [float(e.t_ms) / 1000.0, "  │  ".join(parts)]
 
 
-## The result-and-reasons line (only once playback has ended): the ending and who won, then up to three recorded facts.
-func _result_line() -> String:
+## Computes structured ending heading and up to three recorded summary reasons (shared by FightLogView & ResultOverlayBanner).
+func _result_parts() -> Dictionary:
 	var res: Dictionary = FightLog.result(_fight, _type_of(), 3, float(_cfg.get("log", {}).get("qi_low_share", 0.5)))
 	var w: String = str(res.winner)
 	var who: String = (
@@ -2422,10 +2838,89 @@ func _result_line() -> String:
 						{"who": _who(subj), "dealt": _amount(float(r.dealt)), "taken": _amount(float(r.taken))}
 					)
 				)
+	return {"head": head, "reasons": said}
+
+
+## The result-and-reasons line (only once playback has ended): the ending and who won, then up to three recorded facts.
+func _result_line() -> String:
+	var parts: Dictionary = _result_parts()
+	var head: String = str(parts.head)
+	var said: PackedStringArray = parts.reasons as PackedStringArray
 	if said.is_empty():
 		return head + "."
 	var body: String = "; ".join(said)
 	return "%s. %s." % [head, body.left(1).to_upper() + body.substr(1)]
+
+
+func _render_result_overlay() -> void:
+	if _pb == null or _fight.is_empty() or not ended() or _log_open:
+		_result_overlay.visible = false
+		return
+	var short: bool = _is_short_screen()
+	_result_overlay.custom_minimum_size = Vector2(340, 0) if short else Vector2(420, 0)
+	var key: String = "%s|%s|%s|%s" % [
+		str(_fight.get("winner", "")),
+		str(_fight.get("ending", "")),
+		str(_pb.end_ms),
+		"short" if short else "full"
+	]
+	if key != _result_overlay_key:
+		_result_overlay_key = key
+		_W.clear(_result_overlay)
+		var parts: Dictionary = _result_parts()
+		var col := _W.vbox(_result_overlay, 6 if short else 8, "ResultOverlayBody")
+		var title := _W.lbl(
+			col,
+			"★  %s  ★" % str(parts.head),
+			16 if short else 19,
+			Color("#F4E5C0"),
+			false,
+			&"WoodHeading",
+			"ResultOverlayTitle"
+		)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var reasons: PackedStringArray = parts.reasons as PackedStringArray
+		if not reasons.is_empty():
+			var rbox := _W.vbox(col, 3, "ResultOverlayReasons")
+			var rw: float = 308.0 if short else 388.0
+			for i in mini(3, reasons.size()):
+				var raw_r: String = str(reasons[i])
+				var cap_r: String = raw_r.left(1).to_upper() + raw_r.substr(1) if raw_r.length() > 0 else raw_r
+				var rl := _W.wlbl(rbox, "%d. %s" % [i + 1, cap_r], 12 if short else 13, Color("#E8D9B5"))
+				rl.custom_minimum_size = Vector2(rw, 0.0)
+				rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var actions := _W.hbox(col, 10, "ResultOverlayActions")
+		actions.alignment = BoxContainer.ALIGNMENT_CENTER
+		var open_log_btn := _W.btn(
+			actions,
+			_tr("ui.fight.open_fight_log_l"),
+			func(): set_log_open(true),
+			"ResultOpenLogBtn",
+			&"",
+			Vector2(0, 32),
+			_tr("ui.fight.open_log_tip")
+		)
+		var log_sb := _W.sb(Color("#3A2518"), Color("#C9A25A"), 1, 4, 12, 4)
+		_W.apply_btn_styles(
+			open_log_btn,
+			log_sb,
+			_W.sb_dup(log_sb, log_sb.bg_color.lightened(0.10), Color("#E6C882")),
+			_W.sb_dup(log_sb, Color("#24160E"), Color("#C9A25A")),
+			null,
+			false,
+			{"all": Color("#F4E5C0")},
+			13
+		)
+		var back_btn := _W.btn(
+			actions,
+			_tr("ui.fight.back_to_the_map_esc"),
+			close_screen,
+			"ResultBackBtn",
+			&"CommitButton",
+			Vector2(0, 32)
+		)
+		back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_result_overlay.visible = true
 
 
 ## Escapes square brackets for Godot RichTextLabel BBCode.
@@ -2903,6 +3398,7 @@ func art_filter() -> Dictionary:
 
 
 ## Toggles filtering the Fight Log to [param side]'s art [param art_id]; clicking the active art clears the filter.
+## Activating a filter automatically opens the centered Parchment Log Drawer focused on that art.
 func toggle_art_filter(side: String, art_id: String, art_name: String = "") -> void:
 	if str(_art_filter.get("side", "")) == side and str(_art_filter.get("art_id", "")) == art_id:
 		clear_art_filter()
@@ -2915,6 +3411,7 @@ func toggle_art_filter(side: String, art_id: String, art_name: String = "") -> v
 	_log_key = ""
 	if _pb != null:
 		_render_log()
+	set_log_open(true)
 
 
 ## Clears the active Fight Log art filter, hides the filter banner, and clears slot selection outlines.
@@ -2925,6 +3422,7 @@ func clear_art_filter() -> void:
 	_log_key = ""
 	if _pb != null:
 		_render_log()
+	_sync_log_drawer_btn()
 
 
 func _sync_art_slot_selection() -> void:
@@ -3009,6 +3507,21 @@ func open_hit_breakdown(row: Dictionary) -> void:
 	_rebuild_hit_breakdown()
 	_breakdown_open = true
 	_breakdown_panel.visible = true
+	_position_hit_breakdown()
+	_position_hit_breakdown.call_deferred()
+
+
+func _position_hit_breakdown() -> void:
+	if not is_instance_valid(_breakdown_panel):
+		return
+	var vp: Vector2 = size if (size.x > 0.0 and size.y > 0.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1920.0, 1080.0))
+	if vp.y <= 0.0:
+		vp = Vector2(1920.0, 1080.0)
+	var min_sz: Vector2 = _breakdown_panel.get_combined_minimum_size()
+	var panel_h: float = maxf(min_sz.y, 260.0)
+	var max_top: float = maxf(54.0, vp.y - panel_h - 58.0)
+	var desired_top: float = roundf(vp.y * 0.14)
+	_breakdown_panel.offset_top = clampf(desired_top, 54.0, max_top)
 
 
 ## Closes the styled Hit Breakdown panel.
@@ -3046,7 +3559,7 @@ func _rebuild_hit_breakdown() -> void:
 	var raw_in: float = float(r.get("raw", float(v[0]) if v.size() > 0 else 0.0))
 	var ward_sh: float = float(r.get("ward_sh", 0.0))
 	var body_sh: float = float(r.get("body", 0.0))
-	var hp_lost: float = float(r.get("hp", FightLog.dealt(r))) if is_defend else FightLog.dealt(r)
+	var hp_lost: float = float(r.get("hp", 0.0)) if (is_defend and r.has("hp")) else FightLog.dealt(r)
 	var stopped: float = maxf(0.0, raw_in - ward_sh - body_sh - hp_lost)
 	var drain: float = float(r.get("drain", 0.0))
 	var has_shields: bool = is_defend or r.has("ward_sh") or r.has("body")
@@ -3401,8 +3914,14 @@ func _draw_overlay() -> void:
 			var i: int = int(v[0]) if v.size() > 0 else -1
 			var j: int = int(v[1]) if v.size() > 1 else -1
 			if i >= 0 and j >= 0 and i < slots.size() and j < slots.size():
-				var a: Vector2 = (slots[i] as Control).get_global_rect().get_center() - _overlay.global_position
-				var b: Vector2 = (slots[j] as Control).get_global_rect().get_center() - _overlay.global_position
+				var sa: Control = slots[i] as Control
+				var sb_c: Control = slots[j] as Control
+				if sa.size.x <= 1.0 or sb_c.size.x <= 1.0:
+					continue
+				var a: Vector2 = sa.get_global_rect().get_center() - _overlay.global_position
+				var b: Vector2 = sb_c.get_global_rect().get_center() - _overlay.global_position
+				if a.distance_to(b) < 2.0:
+					continue
 				var c2 := Color(0.95, 0.85, 0.4, 0.85 if reduced else (1.0 - age / link_ms))
 				_overlay.draw_line(a, b, c2, 3.0)
 				var dir: Vector2 = (b - a).normalized()
@@ -3715,21 +4234,31 @@ func _draw_float_overlay() -> void:
 # --- Building ---------------------------------------------------------------------------------------------------------
 
 
-func _column_shell(parent: Control) -> Dictionary:
-	var frame := PanelContainer.new()  # a carved frame over the wood board (art bible 7.10, the picked mock-up)
+func _column_shell(parent: Control, bay_name: String = "") -> Dictionary:
+	var frame := PanelContainer.new()  # a carved frame over the wood board (art bible 7.10)
+	if bay_name != "":
+		frame.name = bay_name
 	frame.theme_type_variation = &"BoardPanel"
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.size_flags_stretch_ratio = 1.0
 	parent.add_child(frame)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(box)
-	return {"box": box, "slots": []}
+	return {"frame": frame, "box": box, "slots": []}
 
 
 func _is_short_screen() -> bool:
-	var h: float = size.y if size.y > 0.0 else get_viewport_rect().size.y
+	var h: float = size.y if size.y > 0.0 else (get_viewport_rect().size.y if is_inside_tree() else 0.0)
 	# Headless default 1152x648 or 0x0 dummy viewports default to desktop (1080p); real game floor is 1280x720.
 	return h >= 700.0 and h < float(_cfg.get("band_stack_min_h", 900))
+
+
+func _portrait_size() -> Vector2:
+	return PORTRAIT_SIZE_720 if _is_short_screen() else PORTRAIT_SIZE_1080
 
 
 func _chip_px() -> int:
@@ -3738,39 +4267,205 @@ func _chip_px() -> int:
 	return int(_cfg.get("chip_px", 32))
 
 
+func _clamp_root_vbox() -> void:
+	if _root_vbox == null or not is_instance_valid(_root_vbox):
+		return
+	var short: bool = _is_short_screen()
+	var mx: float = 10.0 if short else 12.0
+	var my: float = 8.0 if short else 10.0
+	var vp: Vector2 = size if (size.x > 0.0 and size.y > 0.0) else (get_viewport_rect().size if is_inside_tree() else Vector2.ZERO)
+	_root_vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root_vbox.offset_left = mx
+	_root_vbox.offset_right = -mx
+	_root_vbox.offset_top = my
+	_root_vbox.offset_bottom = -my
+	if vp.x > mx * 2.0 and vp.y > my * 2.0:
+		_root_vbox.set_deferred(&"size", Vector2(vp.x - mx * 2.0, vp.y - my * 2.0))
+
+
 func _on_resized() -> void:
 	_apply_unit_frame_responsive()
+	_clamp_root_vbox()
+	_layout_log_drawer()
+	if _breakdown_open:
+		_position_hit_breakdown()
 	_overlay.queue_redraw()
 	_float_overlay.queue_redraw()
 
 
-## Updates the symmetric side-by-side Unit Frame portrait and bar sizing when the viewport crosses 1080p <-> 720p.
+func _sync_layout_ratios() -> void:
+	var short: bool = _is_short_screen()
+	if _show_formation_diagram:
+		_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_duel_scroll.size_flags_stretch_ratio = 0.95 if short else 1.03
+		_build_engine_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_build_engine_row.size_flags_stretch_ratio = 1.0
+	else:
+		_duel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_duel_scroll.size_flags_stretch_ratio = 1.0
+		_build_engine_row.size_flags_vertical = Control.SIZE_FILL
+
+
+func _layout_log_drawer() -> void:
+	if _log_window == null or not is_instance_valid(_log_window):
+		return
+	var vp: Vector2 = size if (size.x > 0.0 and size.y > 0.0) else (get_viewport_rect().size if is_inside_tree() else Vector2(1920.0, 1080.0))
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		vp = Vector2(1920.0, 1080.0)
+	var short: bool = _is_short_screen()
+	# ~740 px at 1080p fits LogFilterFlow in 1 row; ~460 px at 720p wraps cleanly into 2 balanced rows.
+	var win_w: float = clampf(vp.x * 0.36, 430.0, 468.0) if (short or vp.x < 1500.0) else clampf(vp.x * 0.40, 700.0, 780.0)
+	var win_h: float = clampf(roundf(vp.y * 0.78), 380.0, maxf(380.0, vp.y - 96.0))
+	var margin_x: float = roundf((vp.x - win_w) * 0.5)
+	var margin_y: float = roundf((vp.y - win_h) * 0.5)
+	_log_window.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_window.custom_minimum_size = Vector2.ZERO
+	_log_window.offset_left = margin_x
+	_log_window.offset_right = -margin_x
+	_log_window.offset_top = margin_y
+	_log_window.offset_bottom = -margin_y
+
+
+func _sync_log_drawer_btn() -> void:
+	if not is_instance_valid(_log_drawer_btn):
+		return
+	var has_indicator: bool = (ended() or not _art_filter.is_empty()) and not _log_open
+	var base_txt: String = "%s (L)" % _tr("ui.fight.open_log")
+	_log_drawer_btn.text = ("● " + base_txt) if has_indicator else base_txt
+	_log_drawer_btn.accessibility_name = _tr("ui.fight.open_log_tip")
+	_log_drawer_btn.set_pressed_no_signal(_log_open)
+	var bg_col: Color = Color("#5E3E16") if _log_open else (Color("#3C2416") if has_indicator else Color("#24160F"))
+	var rim_col: Color = Color("#F2DC9B") if _log_open else (Color("#E88A78") if has_indicator else Color("#C9A25A"))
+	var sb := _W.sb(bg_col, rim_col, 2 if (_log_open or has_indicator) else 1, 4, 10, 4)
+	var hov := _W.sb_dup(sb, sb.bg_color.lightened(0.10), Color("#F2DC9B"))
+	_W.apply_btn_styles(
+		_log_drawer_btn,
+		sb,
+		hov,
+		sb,
+		null,
+		false,
+		{"all": Color("#FFF6E0") if _log_open else Color("#F4E5C0")},
+		13,
+		hov
+	)
+
+
+static func _region_tint_for(region_id: String) -> Color:
+	var rk: String = region_id.strip_edges().to_lower()
+	if rk == "":
+		return Color("#261B14")
+	for pair in [
+		[["north", "bac", "ice", "frost", "snow", "bang", "tuyet"], Color("#1D2838")],
+		[["south", "nam", "fire", "flame", "hoa", "viem", "volcan"], Color("#341E16")],
+		[["east", "dong", "wood", "forest", "jade", "moc", "lam", "thanh"], Color("#1A2B22")],
+		[["west", "tay", "gold", "metal", "desert", "kim", "sa"], Color("#2E2418")],
+		[["sea", "water", "lake", "river", "hai", "thuy", "giang"], Color("#192634")],
+		[["shadow", "dark", "ghost", "ma", "am", "u"], Color("#241C2B")],
+	]:
+		for kw in pair[0]:
+			if rk.contains(kw):
+				return pair[1]
+	var h: int = _deterministic_hash(rk)
+	var palette := [Color("#261B14"), Color("#1E242B"), Color("#24291E"), Color("#2B211A"), Color("#221E2A")]
+	return palette[h % palette.size()]
+
+
+func _update_duel_backdrop() -> void:
+	if _backdrop_mat == null:
+		return
+	var reduced: bool = _effective_reduced_motion()
+	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 0)))
+	var is_trib: bool = bool(_fight.get("is_tribulation", false)) or wave > 0
+	if is_trib:
+		_backdrop_mode = "tribulation"
+		_place_backdrop.texture = _backdrop_white_tex
+		_place_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+		_backdrop_mat.set_shader_parameter("is_tribulation", true)
+		_backdrop_mat.set_shader_parameter("use_texture", false)
+		_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+		return
+	var cid: int = int(_fight.get("place_continent_id", -1))
+	var ptex: Texture2D = PortraitPicker.place_painting(cid) if cid >= 0 else null
+	if ptex != null:
+		_backdrop_mode = "place"
+		_place_backdrop.texture = ptex
+		_place_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_backdrop_mat.set_shader_parameter("is_tribulation", false)
+		_backdrop_mat.set_shader_parameter("use_texture", true)
+		_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+		return
+	_backdrop_mode = "wash"
+	_place_backdrop.texture = _backdrop_white_tex
+	_place_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
+	_backdrop_mat.set_shader_parameter("is_tribulation", false)
+	_backdrop_mat.set_shader_parameter("use_texture", false)
+	_backdrop_mat.set_shader_parameter("region_tint", _region_tint_for(str(_fight.get("region_id", ""))))
+	_backdrop_mat.set_shader_parameter("reduced_motion", reduced)
+
+
+## Updates the Duel Scroll portraits, vitals, margins, and lower tray sizing when the viewport crosses 1080p <-> 720p.
 func _apply_unit_frame_responsive() -> void:
 	var short: bool = _is_short_screen()
-	var px: int = int(_cfg.get("portrait_px", 120)) if not short else 92
+	var psz: Vector2 = _portrait_size()
+	var inner_psz := Vector2(maxf(0.0, psz.x - 4.0), maxf(0.0, psz.y - 4.0))
+	var scrim_w: float = 222.0 if short else 284.0
 	var shield_h: int = 16 if short else 18
 	var cpx: int = _chip_px()
 	var csep: int = 4 if short else 6
+	var epx: int = 28 if short else 36
+
+	if _root_vbox != null:
+		_root_vbox.add_theme_constant_override("separation", 4 if short else 6)
+		_clamp_root_vbox()
+	if _header_strip != null:
+		_header_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
+	if _playback_strip != null:
+		_playback_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
+	_duel_margins.add_theme_constant_override("margin_left", 10 if short else 14)
+	_duel_margins.add_theme_constant_override("margin_right", 10 if short else 14)
+	_duel_margins.add_theme_constant_override("margin_top", 6 if short else 10)
+	_duel_margins.add_theme_constant_override("margin_bottom", 6 if short else 10)
+	_duel_content.add_theme_constant_override("separation", 6 if short else 8)
+	_build_engine_row.add_theme_constant_override("separation", 8 if short else 12)
+	_sync_layout_ratios()
+
+	for stage in [_portrait_stage_a, _portrait_stage_b]:
+		stage.custom_minimum_size = psz
+
 	for side in ["A", "B"]:
 		var col: Dictionary = _cols.get(side, {})
 		if not col.has("portrait_wrap"):
 			continue
-		for sp in [["header_row", 8 if short else 10], ["unit_info", 3 if short else 4]]:
+		for sp in [["header_row", 6 if short else 8], ["unit_info", 3 if short else 4]]:
 			if col.get(sp[0]) is BoxContainer:
 				(col[sp[0]] as BoxContainer).add_theme_constant_override("separation", sp[1])
 		for sz in [
-			["portrait_wrap", Vector2(px, px)],
-			["portrait", Vector2(px, px)],
+			["portrait_wrap", psz],
+			["portrait", psz],
+			["unit_scrim", Vector2(scrim_w, 0)],
 			["callout_lane", Vector2(0, 22 if short else 24)],
 			["hp", Vector2(0, 22 if short else 24)],
 			["qi", Vector2(0, 20 if short else 22)]
 		]:
 			if col.get(sz[0]) is Control:
 				(col[sz[0]] as Control).custom_minimum_size = sz[1]
+		var port_frame: Control = col.get("portrait") as Control
+		if port_frame != null and port_frame.get_child_count() > 0:
+			var art_child: Control = port_frame.get_child(0) as Control
+			if art_child != null:
+				art_child.custom_minimum_size = inner_psz
+		var sidekick_anc: Control = _sidekick_a if side == "A" else _sidekick_b
+		if sidekick_anc.visible and sidekick_anc.get_child_count() > 0:
+			var srow: Control = sidekick_anc.get_child(0) as Control
+			if srow != null:
+				for emb in srow.get_children():
+					if emb is Control:
+						(emb as Control).custom_minimum_size = Vector2(epx, epx)
 		var nm_lbl: Label = col.get("name_lbl") as Label
 		if nm_lbl != null:
 			if short:
-				nm_lbl.add_theme_font_size_override("font_size", 19)
+				nm_lbl.add_theme_font_size_override("font_size", 18)
 			elif nm_lbl.has_theme_font_size_override("font_size"):
 				nm_lbl.remove_theme_font_size_override("font_size")
 		if col.get("down") is Label:
@@ -3805,24 +4500,44 @@ func _apply_unit_frame_responsive() -> void:
 					t_lbl.remove_theme_font_size_override("font_size")
 
 
-## Builds [param side]'s column from its loadout [param info].
+## Builds [param side]'s Duel Scroll fighter frame (tall vertical bust portrait + scrim-backed vitals + sidekick
+## emblems) and bottom Build Engine bay (outer-mirrored FormationBoard + LowerTraysScroll, or compact Diagram: Off).
 func _build_column(side: String, info: Dictionary) -> void:
 	var col: Dictionary = _cols[side]
 	var box: VBoxContainer = col.box
 	_W.clear(box)
 	var mirror: bool = side == "B"
 	var short: bool = _is_short_screen()
-	var top := _W.hbox(box, 8 if short else 10, "FighterHeaderRow")
-	top.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
-	col.header_row = top
-	var px: int = int(_cfg.get("portrait_px", 120)) if not short else 92
+	var psz: Vector2 = _portrait_size()
+	var scrim_w: float = 222.0 if short else 284.0
+
+	# --- A. Duel Scroll Fighter Bay (PortraitStage + UnitInfoScrim) ---
+	var fighter_bay: HBoxContainer = _fighter_bay_b if mirror else _fighter_bay_a
+	var portrait_stage: Control = _portrait_stage_b if mirror else _portrait_stage_a
+	var portrait_anchor: Control = _portrait_b if mirror else _portrait_a
+	var sidekick_anchor: VBoxContainer = _sidekick_b if mirror else _sidekick_a
+	fighter_bay.add_theme_constant_override("separation", 6 if short else 8)
+	fighter_bay.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
+	# Preserve persistent PortraitStage and SidekickAnchor; free only previous UnitStack if rebuilding
+	if sidekick_anchor.get_parent() != null:
+		sidekick_anchor.get_parent().remove_child(sidekick_anchor)
+	for ch in fighter_bay.get_children():
+		if ch != portrait_stage:
+			fighter_bay.remove_child(ch)
+			ch.queue_free()
+	_W.clear(portrait_anchor)
+	portrait_stage.custom_minimum_size = psz
+	col.header_row = fighter_bay
+	col.sidekick_anchor = sidekick_anchor
+
 	var ptex: Texture2D = PortraitPicker.texture_for(info.get("portrait", {}))
 	var portrait_wrap := Control.new()
 	portrait_wrap.name = "PortraitWrap"
+	portrait_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_W.ctl(
 		portrait_wrap,
 		{
-			"min": Vector2(px, px),
+			"min": psz,
 			"sfh": Control.SIZE_SHRINK_CENTER,
 			"sfv": Control.SIZE_SHRINK_CENTER,
 			"fm": Control.FOCUS_ALL,
@@ -3830,10 +4545,19 @@ func _build_column(side: String, info: Dictionary) -> void:
 			"a11y": "%s — %s" % [str(info.name), _tr("ui.fight.fighter_dossier")]
 		}
 	)
-	var portrait: Control = Illustrated.medallion(ptex if ptex != null else PlaceholderArt.texture(), float(px))
+	var portrait: PanelContainer = Illustrated.portrait_frame(ptex, psz, str(info.name), _loc())
 	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for pc in portrait.get_children():
+		if pc is Control:
+			(pc as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Subtle side-colour interior accent on the brass portrait border
+	var p_sb: StyleBoxFlat = portrait.get_theme_stylebox(&"panel").duplicate() as StyleBoxFlat
+	if p_sb != null:
+		p_sb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
+		portrait.add_theme_stylebox_override(&"panel", p_sb)
 	portrait_wrap.add_child(portrait)
+
 	var ring_overlay := Control.new()
 	ring_overlay.name = "PortraitRingOverlay"
 	ring_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3852,16 +4576,29 @@ func _build_column(side: String, info: Dictionary) -> void:
 	)
 	portrait_wrap.focus_entered.connect(ring_overlay.queue_redraw)
 	portrait_wrap.focus_exited.connect(ring_overlay.queue_redraw)
+
 	var down_pill := _W.panel(portrait_wrap, _W.sb(Color("#84191B"), Color("#C9A25A"), 1, 3, 8, 1), "DownPill")
 	down_pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	down_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	down_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	down_pill.offset_bottom = -2.0
+	down_pill.offset_bottom = -4.0
 	_W.ctl(down_pill, {"mf": Control.MOUSE_FILTER_IGNORE, "vis": false})
 	col.down_pill = down_pill
 	col.down = _W.lbl(down_pill, "", 15 if short else 18, Color("#E8D9B5"), false, &"HeadingLabel")
 	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var unit_info := _W.vbox(null, 3 if short else 4, "UnitInfoVBox", true)
+	portrait_anchor.add_child(portrait_wrap)
+
+	_build_sidekick_emblems(side, sidekick_anchor, info, mirror, short)
+
+	# Translucent dark rosewood backing scrim for unobstructed vitals (Art Bible Principle 1)
+	var unit_scrim := PanelContainer.new()
+	unit_scrim.name = "UnitInfoScrim"
+	unit_scrim.custom_minimum_size = Vector2(scrim_w, 0)
+	unit_scrim.size_flags_horizontal = Control.SIZE_SHRINK_END if mirror else Control.SIZE_SHRINK_BEGIN
+	unit_scrim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_scrim.mouse_filter = Control.MOUSE_FILTER_PASS
+	unit_scrim.add_theme_stylebox_override(&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6, 6))
+	var unit_info := _W.vbox(unit_scrim, 3 if short else 4, "UnitInfoVBox", true)
 	unit_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var name_row := _W.hbox(unit_info, 6, "NameCalloutRow")
 	var names := _W.vbox(null, 0, "FighterNames")
@@ -3870,7 +4607,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var nm := _W.lbl(
 		names,
 		str(info.name) + ("  " + _tr("ui.fight.you_2") if side == "A" else ""),
-		19 if short else 0,
+		18 if short else 0,
 		_side_colour(side),
 		false,
 		&"WoodHeading",
@@ -3909,6 +4646,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.portrait = portrait
 	col.name_lbl = nm
 	col.unit_info = unit_info
+	col.unit_scrim = unit_scrim
 	var dossier_tip := func(_at: Vector2) -> Dictionary: return _sheet_tip(side, info)
 	TooltipLayer.set_tip(portrait_wrap, dossier_tip)
 	TooltipLayer.set_tip(nm, dossier_tip)
@@ -3981,8 +4719,17 @@ func _build_column(side: String, info: Dictionary) -> void:
 	)
 	col.qi.custom_minimum_size = Vector2(0, 20 if short else 22)
 	col.qi.add_theme_color_override(&"text", QI_TEXT)
-	for child in [unit_info, portrait_wrap] if mirror else [portrait_wrap, unit_info]:
-		top.add_child(child)
+	var unit_stack := _W.vbox(null, 4 if short else 6, "UnitStack" + side)
+	unit_stack.size_flags_horizontal = Control.SIZE_SHRINK_END if mirror else Control.SIZE_SHRINK_BEGIN
+	unit_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	unit_stack.add_child(unit_scrim)
+	unit_stack.add_child(sidekick_anchor)
+	fighter_bay.add_child(unit_stack)
+	if mirror:
+		fighter_bay.move_child(unit_stack, 0)
+
+	# --- B. Bottom 2-Column Outer-Mirrored Build Engine Bay ---
 	var dg: Dictionary = info.get("diagram", {})
 	var share: float = float(dg.get("share", 1.0))
 	var ftitle: String = (
@@ -4002,15 +4749,26 @@ func _build_column(side: String, info: Dictionary) -> void:
 		if not dg.is_empty()
 		else _tr("ui.fight.plain_slots_no_formation_set_no_rules_no_res")
 	)
-	var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
-	fh.name = "FormationTitle"
-	fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.slots = []
 	col.board = null
 	col.board_cb_overlay = null
 	col.arts_section = null
 	var spx: int = int(_cfg.get("slot_px", 48))
+	var trays_host: VBoxContainer = null
+
 	if _show_formation_diagram:
+		box.add_theme_constant_override("separation", 4)
+		var split := _W.hbox(box, 6 if short else 8, "BaySplit" + side)
+		split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var form_pane := _W.vbox(null, 4, "FormationPane" + side)
+		form_pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		form_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		form_pane.size_flags_stretch_ratio = 0.44 if short else 0.46
+		form_pane.custom_minimum_size = Vector2(210.0 if short else 270.0, 0.0)
+		var fh := _row_title(form_pane, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
+		fh.name = "FormationTitle"
+		fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var board: FormationBoard = null
 		var node_of_slot: Dictionary = {}
 		if dg.is_empty() and not Array(info.arts).is_empty():
@@ -4048,6 +4806,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 				else maxf(21.0, float(_cfg.get("formation_node_px_short", 21.0)))
 			)
 			board.dim = 1.0 if share >= 1.0 else 0.78
+			board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			board.custom_minimum_size = Vector2(0, 96 if short else 148)
 			board.show_view(dg)
@@ -4058,13 +4817,15 @@ func _build_column(side: String, info: Dictionary) -> void:
 			cb_overlay.draw.connect(_draw_formation_cb_overlay.bind(board, cb_overlay))
 			board.add_child(cb_overlay)
 			board.resized.connect(cb_overlay.queue_redraw)
-			box.add_child(board)
+			board.resized.connect(_overlay.queue_redraw)
+			board.item_rect_changed.connect(_overlay.queue_redraw)
+			form_pane.add_child(board)
 			col.board = board
 			col.board_cb_overlay = cb_overlay
 			for nd in Array(dg.nodes):
 				if int(nd.get("slot", -1)) >= 0:
 					node_of_slot[int(nd.slot)] = int(nd.n)
-		var arts_flow := _flow(box, mirror)
+		var arts_flow := _flow(form_pane, mirror)
 		for i in Array(info.arts).size():
 			var art: Dictionary = info.arts[i]
 			var slot := FightSlot.new()
@@ -4080,8 +4841,30 @@ func _build_column(side: String, info: Dictionary) -> void:
 		if board != null and col.board_cb_overlay != null:
 			board.move_child(col.board_cb_overlay as Control, board.get_child_count() - 1)
 		arts_flow.visible = arts_flow.get_child_count() > 0
+
+		# 720p last-resort scroll safety guard around inner LowerTrays
+		var trays_scroll := ScrollContainer.new()
+		trays_scroll.name = "LowerTraysScroll"
+		trays_scroll.clip_contents = true
+		trays_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		trays_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		trays_scroll.size_flags_stretch_ratio = 0.56 if short else 0.54
+		trays_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		trays_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_W.style_scrollbar(trays_scroll.get_v_scroll_bar())
+		trays_host = _W.vbox(trays_scroll, 4, "LowerTrays", true)
+		trays_host.size_flags_vertical = Control.SIZE_FILL
+		# Outer-edge mirroring: PlayerBay -> [FormationPaneA | LowerTraysScroll]; FoeBay -> [LowerTraysScroll | FormationPaneB]
+		for pane in [trays_scroll, form_pane] if mirror else [form_pane, trays_scroll]:
+			split.add_child(pane)
 	else:
-		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip)
+		box.add_theme_constant_override("separation", 2 if short else 4)
+		var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
+		fh.name = "FormationTitle"
+		fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if short:
+			fh.add_theme_font_size_override("font_size", 11)
+		var arts_flow: HFlowContainer = _slot_row(box, _tr("ui.fight.arts_2"), mirror, ftitle_tip, false, false, short)
 		var section: PanelContainer = arts_flow.get_meta(&"rim") as PanelContainer
 		section.name = "CombatArtsSection"
 		section.size_flags_vertical = Control.SIZE_FILL
@@ -4099,20 +4882,32 @@ func _build_column(side: String, info: Dictionary) -> void:
 				_wire_art_slot(slot, side, art, i)
 				arts_flow.add_child(slot)
 				col.slots.append(slot)
-	if col.get("board") == null:
+		# Collapsed 0 px ClassicModeSpacer directly above LowerTrays so DuelScrollPanel expands dynamically
 		var spc := Control.new()
 		spc.name = "ClassicModeSpacer"
-		_W.ctl(spc, {"sfv": Control.SIZE_EXPAND_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
+		spc.custom_minimum_size = Vector2.ZERO
+		_W.ctl(spc, {"sfv": Control.SIZE_FILL, "mf": Control.MOUSE_FILTER_IGNORE})
 		box.add_child(spc)
-	box = _W.vbox(box, 4, "LowerTrays")
-	box.size_flags_vertical = Control.SIZE_FILL
-	var pair1 := _W.hbox(box, 4, "TrayPair1")
+		trays_host = _W.vbox(box, 2 if short else 4, "LowerTrays", true)
+		trays_host.size_flags_vertical = Control.SIZE_FILL
+
+	# Build LowerTrays: in Diagram: Off, combine TrayPair1 + TrayPair2 side-by-side across full bay width
+	var p12_parent: Control = trays_host
+	var compact_row1: HBoxContainer = null
+	if not _show_formation_diagram:
+		compact_row1 = _W.hbox(trays_host, 4, "CompactTraysRow1")
+		compact_row1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		compact_row1.size_flags_vertical = Control.SIZE_FILL
+		p12_parent = compact_row1
+	var pair1 := _W.hbox(p12_parent, 4, "TrayPair1")
+	pair1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pair1.size_flags_vertical = Control.SIZE_FILL
 	col.pair1 = pair1
+	var compact_top_lbl: bool = short
 	var wflow := _slot_row(
-		pair1, _tr("ui.fight.wards"), mirror, _tr("ui.fight.ward_slots_up_down_and_broken_states_are_not")
+		pair1, _tr("ui.fight.wards"), mirror, _tr("ui.fight.ward_slots_up_down_and_broken_states_are_not"), false, compact_top_lbl, compact_top_lbl
 	)
-	var wpx: int = int(_cfg.get("ward_px", 40))
+	var wpx: int = mini(32, int(_cfg.get("ward_px", 40))) if short else int(_cfg.get("ward_px", 40))
 	var wards: Array = Array(info.get("wards", []))
 	var side_pb: Dictionary = _side_phu_bao(info)
 	col.talisman_slots = {}
@@ -4161,7 +4956,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 		wflow.add_child(ts)
 		col.talisman_slots[str(wt.get("template", wt.get("id", "")))] = ts
 	var iflow := _slot_row(
-		pair1, _tr("ui.fight.items"), mirror, _tr("ui.fight.combat_talismans_and_phu_bao_carried_into_th")
+		pair1, _tr("ui.fight.items"), mirror, _tr("ui.fight.combat_talismans_and_phu_bao_carried_into_th"), false, compact_top_lbl, compact_top_lbl
 	)
 	if item_tals.is_empty() and side_pb.is_empty():
 		for _i in int(_cfg.get("item_slots", 2)):
@@ -4177,26 +4972,30 @@ func _build_column(side: String, info: Dictionary) -> void:
 			col.phu_bao_slot = pbs
 	if mirror and pair1.get_child_count() >= 2:
 		pair1.move_child(pair1.get_child(1), 0)
-	var pair2 := _W.hbox(box, 4, "TrayPair2")
+	var pair2 := _W.hbox(p12_parent, 4, "TrayPair2")
+	pair2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pair2.size_flags_vertical = Control.SIZE_FILL
 	col.pair2 = pair2
 	col.buffs = _slot_row(
-		pair2, _tr("ui.fight.buffs"), mirror, _tr("ui.fight.element_stacks_that_help_this_side_icon_and"), true
+		pair2, _tr("ui.fight.buffs"), mirror, _tr("ui.fight.element_stacks_that_help_this_side_icon_and"), true, false, compact_top_lbl
 	)
 	col.buffs_rim = col.buffs.get_meta(&"rim")
 	col.buffs_title = col.buffs.get_meta(&"title_lbl")
 	col.debuffs = _slot_row(
-		pair2, _tr("ui.fight.debuffs"), mirror, _tr("ui.fight.element_stacks_that_hurt_this_side_icon_and"), true
+		pair2, _tr("ui.fight.debuffs"), mirror, _tr("ui.fight.element_stacks_that_hurt_this_side_icon_and"), true, false, compact_top_lbl
 	)
 	col.debuffs_rim = col.debuffs.get_meta(&"rim")
 	col.debuffs_title = col.debuffs.get_meta(&"title_lbl")
 	if mirror and pair2.get_child_count() >= 2:
 		pair2.move_child(pair2.get_child(1), 0)
-	var pair3 := _W.hbox(box, 4, "TrayPair3")
+	if compact_row1 != null and mirror and compact_row1.get_child_count() >= 2:
+		compact_row1.move_child(pair2, 0)
+	var pair3 := _W.hbox(trays_host, 4, "TrayPair3")
+	pair3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pair3.size_flags_vertical = Control.SIZE_FILL
 	col.pair3 = pair3
 	col.status = _slot_row(
-		pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true
+		pair3, _tr("ui.fight.status_2"), mirror, _tr("ui.fight.statuses_on_this_side_and_the_build_s_effect"), true, false, compact_top_lbl
 	)
 	col.status_title = col.status.get_meta(&"title_lbl")
 	var nums := _W.hbox(pair3, 3, "KeyNumbers")
@@ -4212,15 +5011,100 @@ func _build_column(side: String, info: Dictionary) -> void:
 		[_tr("ui.fight.crit"), "%.0f\u00a0%%" % (float(info.get("crit", 0.0)) * 100.0)]
 	]:
 		var tp := _W.panel(nums, tsb)
-		_W.ctl(tp, {"sfv": Control.SIZE_FILL, "min": Vector2(50 if short else 64, 0)})
+		_W.ctl(tp, {"sfv": Control.SIZE_FILL, "min": Vector2(40 if short else 64, 0)})
 		var tv := _W.vbox(tp, 1)
 		tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		_W.ctl(
-			_W.lbl(tv, str(kv[0]), 12, Illustrated.GILT, false, &"RowLabel"), {"halign": HORIZONTAL_ALIGNMENT_CENTER}
+			_W.lbl(tv, str(kv[0]), 11 if short else 12, Illustrated.GILT, false, &"RowLabel"),
+			{"halign": HORIZONTAL_ALIGNMENT_CENTER}
 		)
-		_W.ctl(_W.lbl(tv, str(kv[1]), 14, Color("#231A12")), {"halign": HORIZONTAL_ALIGNMENT_CENTER})
-	_build_companion_strip(side, col, box, info, mirror)
+		_W.ctl(_W.lbl(tv, str(kv[1]), 13 if short else 14, Color("#231A12")), {"halign": HORIZONTAL_ALIGNMENT_CENTER})
+	_build_companion_strip(side, col, trays_host, info, mirror)
 	_apply_colourblind_styles()
+
+
+func _build_sidekick_emblems(
+	side: String, anchor: VBoxContainer, info: Dictionary, mirror: bool, short: bool
+) -> void:
+	_W.clear(anchor)
+	var comps: Array = Array(info.get("companions", []))
+	if comps.is_empty():
+		anchor.visible = false
+		anchor.custom_minimum_size = Vector2.ZERO
+		anchor.size = Vector2.ZERO
+		return
+	anchor.visible = true
+	var epx: int = 28 if short else 36
+	var row := _W.hbox(anchor, 4, "SidekickRow_" + side)
+	row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
+	for i in mini(3, comps.size()):
+		var cd: Dictionary = comps[i] as Dictionary
+		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
+		var cname: String = str(cd.get("name", cid if cid != "" else _tr("ui.fight.companion")))
+		var cnt: int = int(cd.get("count", 0))
+		var emb := _W.panel(row, _W.sb(Color("#0B0D10"), DUEL_SCROLL_RIM, 1, 2, 1, 1), "SidekickEmblem_%s_%d" % [side, i])
+		emb.custom_minimum_size = Vector2(epx, epx)
+		emb.focus_mode = Control.FOCUS_ALL
+		emb.mouse_filter = Control.MOUSE_FILTER_STOP
+		emb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		emb.accessibility_name = "%s: %s" % [_tr("ui.fight.sidekick_emblems"), cname]
+		var icon_path: String = str(cd.get("icon", cd.get("portrait", "")))
+		var tex: Texture2D = _icon(icon_path) if icon_path != "" else null
+		if tex != null:
+			var tr_ic := TextureRect.new()
+			tr_ic.texture = tex
+			tr_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			emb.add_child(tr_ic)
+		else:
+			var ph := PlaceholderArt.make(Vector2(epx - 2, epx - 2), cname.left(2), _loc())
+			ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			emb.add_child(ph)
+		if cnt > 1:
+			var badge_holder := Control.new()
+			badge_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+			badge_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			emb.add_child(badge_holder)
+			var cnt_plate := _W.panel(badge_holder, _W.sb(Color("#0B0D10", 0.92), Color("#8A6D3B"), 1, 2, 2, 0))
+			cnt_plate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+			cnt_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			cnt_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			cnt_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_W.lbl(cnt_plate, "×%d" % cnt, 10, Color("#F4F1E8"))
+		var tip_lines: Array = [
+			"%s · %s" % [_t_dyn(str(cd.get("kind", "companion")).capitalize()), _type_name(str(cd.get("dtype", "phys")))],
+			_tr("ui.fight.interval_s", {"p0": "%.1f" % float(cd.get("interval", cd.get("cd", 2.0)))}),
+		]
+		if cnt > 0:
+			tip_lines.append(_tr("ui.fight.deployed", {"p0": cnt}))
+		TooltipLayer.set_tip(emb, {"title": cname, "fact": _tr("ui.fight.sidekick_emblems"), "lines": tip_lines})
+		if cid != "":
+			var sd: String = side
+			emb.gui_input.connect(
+				func(ev: InputEvent):
+					if (
+						ev is InputEventMouseButton
+						and ev.pressed
+						and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+					):
+						toggle_art_filter(sd, cid, cname)
+						emb.accept_event()
+			)
+	if comps.size() > 3:
+		var extra: int = comps.size() - 3
+		var pip := _W.panel(row, _W.sb(Color("#2A1A12"), DUEL_SCROLL_RIM, 1, 2, 3, 1), "SidekickOverflow_" + side)
+		pip.custom_minimum_size = Vector2(epx, epx)
+		var pl := _W.lbl(pip, "+%d" % extra, 11, Color("#E8D9B5"))
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var extra_lines: Array = []
+		for j in range(3, comps.size()):
+			var ec: Dictionary = comps[j] as Dictionary
+			var ename: String = str(ec.get("name", ec.get("id", "Companion")))
+			var ecnt: int = int(ec.get("count", 0))
+			extra_lines.append(("%s ×%d" % [ename, ecnt]) if ecnt > 1 else ename)
+		TooltipLayer.set_tip(pip, {"title": _tr("ui.fight.more_companions", {"p0": extra}), "lines": extra_lines})
 
 
 func _make_empty_slot(px: int, tip: String) -> FightSlot:
@@ -4240,16 +5124,20 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 	col.comp_overflow = null
 	if comps.is_empty():
 		return
-	var row := _W.hbox(strip, 6)
-	row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
+	var row := _W.hflow(strip, 4, 4)
+	row.alignment = FlowContainer.ALIGNMENT_END if mirror else FlowContainer.ALIGNMENT_BEGIN
 	var hdr := _W.lbl(row, _tr("ui.fight.companions_2"), 11, Color("#C9A25A"))
 	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in mini(4, comps.size()):
 		var cd: Dictionary = comps[i] as Dictionary
+		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
 		var tsb := _W.sb(Color("#1E2227"), Color("#6E5432"), 1, 3, 4, 2, 1, Color(0.0, 0.0, 0.0, 0.45))
 		tsb.shadow_offset = Vector2(0, 1)
 		tsb.content_margin_right = 5
 		var tile := _W.panel(row, tsb, "CompanionTile_%s_%d" % [side, i])
+		tile.focus_mode = Control.FOCUS_ALL
+		tile.mouse_filter = Control.MOUSE_FILTER_STOP
+		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var trw := _W.hbox(tile, 4)
 		var icon_path: String = str(cd.get("icon", cd.get("portrait", "")))
 		var tex: Texture2D = _icon(icon_path) if icon_path != "" else null
@@ -4279,6 +5167,18 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		TooltipLayer.set_tip(
 			tile, {"title": cname, "fact": str(cd.get("role", _tr("ui.fight.companion"))), "lines": tip_lines}
 		)
+		if cid != "":
+			var sd: String = side
+			tile.gui_input.connect(
+				func(ev: InputEvent):
+					if (
+						ev is InputEventMouseButton
+						and ev.pressed
+						and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+					):
+						toggle_art_filter(sd, cid, cname)
+						tile.accept_event()
+			)
 		col.comp_tiles.append(tile)
 	if comps.size() > 4:
 		var extra: int = comps.size() - 4
@@ -4297,18 +5197,18 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		col.comp_overflow = ov
 
 
-## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the fighter portrait medallion.
+## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the vertical bust portrait frame.
 func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
-	var c: Vector2 = ov.size * 0.5
-	var r: float = minf(ov.size.x, ov.size.y) * 0.5
-	if r <= 1.0:
+	if ov.size.x <= 2.0 or ov.size.y <= 2.0:
 		return
+	var outer_r := Rect2(Vector2(-1.5, -1.5), ov.size + Vector2(3.0, 3.0))
+	var inner_r := Rect2(Vector2(1.0, 1.0), ov.size - Vector2(2.0, 2.0))
 	if wrap.has_focus():
-		ov.draw_arc(c, r + 1.5, 0.0, TAU, 48, RosewoodTheme.FOCUS_OUTER, 2.2, true)
-		ov.draw_arc(c, r - 0.6, 0.0, TAU, 48, RosewoodTheme.FOCUS_INNER, 2.0, true)
+		ov.draw_rect(outer_r, RosewoodTheme.FOCUS_OUTER, false, 2.2)
+		ov.draw_rect(inner_r, RosewoodTheme.FOCUS_INNER, false, 2.0)
 	elif bool(wrap.get_meta(&"hover_portrait", false)) or bool(wrap.get_meta(&"hover_name", false)):
-		ov.draw_arc(c, r + 1.0, 0.0, TAU, 48, Color("#F6E4BE", 0.55), 3.0, true)
-		ov.draw_arc(c, r - 1.0, 0.0, TAU, 48, Color("#C9A25A", 0.95), 1.8, true)
+		ov.draw_rect(outer_r, Color("#F6E4BE", 0.55), false, 3.0)
+		ov.draw_rect(inner_r, Color("#C9A25A", 0.95), false, 1.8)
 
 
 ## The portrait's tooltip: live Fighter Dossier Hover Card (`fighter_card`) plus fallback text fields.
@@ -4494,22 +5394,30 @@ func _row_title(box: Control, text: String, mirror: bool, variation: StringName,
 ## the title sits above its slots on tall screens (beside them below 900 px) at natural compact height so the
 ## FormationBoard commands the centre of the column. When [param show_empty_label] is true, a subtle muted "none"
 ## label sits in the band wrapper OUTSIDE the HFlowContainer (never added as a child of the flow).
-func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty_label: bool = false) -> HFlowContainer:
+func _slot_row(
+	box: Control,
+	text: String,
+	mirror: bool,
+	tip: String,
+	show_empty_label: bool = false,
+	force_top_label: bool = false,
+	tight_pad: bool = false
+) -> HFlowContainer:
 	var line := _W.sb(Color.TRANSPARENT, TRAY_HAIRLINE, 1, 2, 1, 1)
 	line.draw_center = false
 	var rim := _W.panel(box, line, "", true)
 	rim.size_flags_vertical = Control.SIZE_FILL
-	var band := _W.panel(rim, _W.sb(TRAY_PAPER_BG, Color.TRANSPARENT, 0, 2, 6, 5))
+	var band := _W.panel(rim, _W.sb(TRAY_PAPER_BG, Color.TRANSPARENT, 0, 2, 4 if tight_pad else 6, 2 if tight_pad else 5))
 	var compact: bool = _is_short_screen()
-	var side_label: bool = compact and not show_empty_label
+	var side_label: bool = compact and not show_empty_label and not force_top_label
 	var inner: BoxContainer = HBoxContainer.new() if side_label else VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 8 if side_label else 2)
+	inner.add_theme_constant_override("separation", 6 if side_label else (1 if tight_pad else 2))
 	band.add_child(inner)
 	var l := _row_title(inner, text, mirror, &"RowLabel", tip)
 	if side_label:
 		l.custom_minimum_size.x = float(_cfg.get("row_label_px", 76))
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	elif compact and show_empty_label:
+	elif compact and (show_empty_label or force_top_label):
 		l.add_theme_font_size_override("font_size", 11)
 	var f: HFlowContainer = null
 	var slot_holder: Control = null
@@ -4703,6 +5611,10 @@ func _apply_colourblind_styles() -> void:
 				bar.queue_redraw()
 		if col.has("name_lbl"):
 			(col.name_lbl as Label).add_theme_color_override("font_color", _side_colour(side))
+		if col.get("portrait") is PanelContainer:
+			var psb: StyleBoxFlat = (col.portrait as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+			if psb != null:
+				psb.border_color = DUEL_SCROLL_RIM.lerp(_side_colour(side), 0.25)
 		for rspec in [
 			["buffs_rim", "buffs_title", CB_BUFF, "ui.fight.buffs_2", "ui.fight.buffs"],
 			["debuffs_rim", "debuffs_title", CB_DEBUFF, "ui.fight.debuffs_2", "ui.fight.debuffs"]

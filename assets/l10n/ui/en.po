@@ -13981,6 +13981,33 @@ msgstr "+{pct} water damage taken at {n}+ stacks"
 msgid "ui.fight.talisman_fired_row"
 msgstr "• {name}: fired ×{count}{keep}"
 
+msgid "ui.fight.open_log"
+msgstr "Fight Log"
+
+msgid "ui.fight.close_log"
+msgstr "Close Log"
+
+msgid "ui.fight.open_log_tip"
+msgstr "Open or close the Fight Log ledger (L)"
+
+msgid "ui.fight.open_fight_log_l"
+msgstr "Open Fight Log (L)"
+
+msgid "ui.fight.duel_scroll_a11y"
+msgstr "Duel Scroll"
+
+msgid "ui.fight.ward_mandala_active"
+msgstr "Ward Mandala active ({p0} shield)"
+
+msgid "ui.fight.ward_shattered"
+msgstr "Ward Shattered!"
+
+msgid "ui.fight.sidekick_emblems"
+msgstr "Active Companions"
+
+msgid "ui.fight.domain_takeover_a11y"
+msgstr "{caster} unleashes {art}"
+
 msgid "ui.refining.natal_seasons"
 msgid_plural "ui.refining.natal_seasons.plural"
 msgstr[0] "{n} season"

@@ -407,21 +407,28 @@ func _dashed(r: Rect2, c: Color) -> void:
 			draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), c, 1.5)
 
 
-## 11 px Literata tabular corner numeral on #0B0D10 plate (strictly <= 30% tile area; zero pips).
+## 10–11 px Literata tabular corner numeral on #0B0D10 plate (strictly legible down to 32 px slots; zero pips).
 func _draw_corner_numeral(font: Font, text: String, alpha: float = 1.0) -> void:
 	if font == null or text == "":
 		return
-	var fs: int = 11
-	var pw: float = minf(
-		maxf(16.0, size.x * 0.62), font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0
-	)
-	var ph: float = 14.0
+	var compact: bool = size.x <= 34.0
+	var fs: int = 10 if compact else 11
+	var hpad: float = 4.0 if compact else 6.0
+	var max_pw: float = maxf(16.0, size.x - 2.0) if compact else maxf(16.0, size.x * 0.68)
+	var pw: float = minf(max_pw, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + hpad)
+	var ph: float = 13.0 if compact else 14.0
 	var pr := Rect2(Vector2(maxf(1.0, size.x - pw - 1.0), maxf(1.0, size.y - ph - 1.0)), Vector2(pw, ph))
 	draw_rect(pr, Color(PLATE_BG.r, PLATE_BG.g, PLATE_BG.b, PLATE_BG.a * alpha))
 	draw_rect(pr, Color(PLATE_EDGE.r, PLATE_EDGE.g, PLATE_EDGE.b, alpha), false, 1.0)
 	var ty: float = pr.position.y + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
 	draw_string(
-		font, Vector2(pr.position.x + 3.0, ty), text, HORIZONTAL_ALIGNMENT_LEFT, pw - 4.0, fs, Color(PLATE_TEXT, alpha)
+		font,
+		Vector2(pr.position.x + hpad * 0.5, ty),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		pw - hpad * 0.5,
+		fs,
+		Color(PLATE_TEXT, alpha)
 	)
 
 
