@@ -460,7 +460,9 @@ func test_the_practice_fight_record_carries_the_player_s_formation() -> void:
 	var f: Dictionary = GameQuery.practice_fight(s, str(people[0].id))
 	assert_true(bool(f.ok))
 	assert_eq(str(f.a.diagram.id), str(Diagrams.cfg(s.gd).starter), "the player's side draws its formation")
-	assert_true(Dictionary(f.b.diagram).is_empty(), "NPCs keep the default line (npc_use false)")
+	var b_diag: Dictionary = Dictionary(f.b.diagram)
+	assert_true(b_diag.is_empty() or not Diagrams.record_of(s.gd, str(b_diag.get("id", ""))).is_empty(),
+		"NPC side either keeps the default line or uses a valid catalogue formation")
 	assert_true(Array(f.a.diagram_lines).any(func(l): return str(l).begins_with("node ")), "the starter's art sits where a node rule applies: %s" % str(f.a.diagram_lines))
 	assert_eq(float(f.a.diagram.share), 1.0, "laid in a foreseen fight (the starter's fuel is affordable)")
 	s.shutdown()

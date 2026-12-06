@@ -71,11 +71,11 @@ func _teach_template(gd: GameData, db: WorldDB, c: Character, tech_id: String, l
 	return ""
 
 
-func _equip_rolled(gd: GameData, db: WorldDB, c: Character, base_id: String, tier: int, elem: String = "kim", slot: String = "weapon") -> String:
+func _equip_rolled(gd: GameData, db: WorldDB, c: Character, base_id: String, tier: int, elem: String = "kim", slot: String = "weapon", grade: int = 2) -> String:
 	var items := ItemFactory.new(gd)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RngUtils.stable_hash("b4_eq:%s:%s:%d:%d" % [c.id, base_id, tier, db.count("items")])
-	var art: Dictionary = items.artifact(rng, tier, 2, elem, base_id)
+	var art: Dictionary = items.artifact(rng, tier, grade, elem, base_id)
 	art["owner_id"] = c.id
 	var aid: String = db.add("items", art)
 	c.equipped.append(aid)
@@ -98,16 +98,17 @@ func _equip_named(gd: GameData, db: WorldDB, c: Character, named_id: String, tie
 # ================================================================================================
 
 func test_ac1_flag_gated_diagrams_five_gates_art_tags_o1_compile_and_refresh() -> void:
-	# 1. Shipped safe off-default & externalized diagram_share_max check.
+	# 1. Shipped rollout flag & externalized diagram_share_max check.
 	var live_gd := game_data()
-	assert_false(bool(Diagrams.cfg(live_gd).get("npc_use", true)), "shipped crafting_diagrams.json:npc_use stays false until Story 006 census")
+	assert_true(bool(Diagrams.cfg(live_gd).get("npc_use", false)), "shipped crafting_diagrams.json:npc_use enabled after #17 OQ #6 census")
 	assert_near(float(Diagrams.cfg(live_gd).get("diagram_share_max", 0.0)), 0.25, 1e-6, "diagram_share_max externalized to 0.25")
 
 	# 2. npc_use == false leaves procedural & non-authored cast on default plain art line (c.diagram == {}).
+	var gd_off := _gd_with_diagrams(false)
 	var db_off := WorldDB.new()
 	Ties.set_now(db_off, 4800)
 	var tree := TestFixtures.tree()
-	var builds_off := BuildGenerator.new(live_gd, tree, db_off)
+	var builds_off := BuildGenerator.new(gd_off, tree, db_off)
 	builds_off.trait_seed = "b4_ac1_off"
 	var rng_off := RandomNumberGenerator.new()
 	rng_off.seed = RngUtils.stable_hash("b4_ac1_off_rng")
@@ -131,14 +132,14 @@ func test_ac1_flag_gated_diagrams_five_gates_art_tags_o1_compile_and_refresh() -
 		"diagram": {"id": "luong_nghi", "level": 1, "placement": ["flurry-stance", "phantom-sword"], "lay": true},
 	}
 	var pid_ca: String = db_off.add("people", {"name": "placeholder"})
-	var c_auth: Character = CastBuilds.make(live_gd, tree, db_off, ItemFactory.new(live_gd), builds_off, cast_auth_p, cast_auth_b, pid_ca, "", "tong_chu", "", 1200, "seed_off")
+	var c_auth: Character = CastBuilds.make(gd_off, tree, db_off, ItemFactory.new(gd_off), builds_off, cast_auth_p, cast_auth_b, pid_ca, "", "tong_chu", "", 1200, "seed_off")
 	assert_eq(str(c_auth.diagram.get("id", "")), "luong_nghi", "CastBuilds preserves explicit hand-authored b.diagram")
 
 	# Non-authored CastBuilds: npc_use == false stays {}; npc_use == true pre-selects valid c.diagram.
 	var cast_auto_b: Dictionary = cast_auth_b.duplicate(true)
 	cast_auto_b.erase("diagram")
 	var pid_ca_off: String = db_off.add("people", {"name": "placeholder"})
-	var c_cast_off: Character = CastBuilds.make(live_gd, tree, db_off, ItemFactory.new(live_gd), builds_off, cast_auth_p, cast_auto_b, pid_ca_off, "", "tong_chu", "", 1200, "seed_off")
+	var c_cast_off: Character = CastBuilds.make(gd_off, tree, db_off, ItemFactory.new(gd_off), builds_off, cast_auth_p, cast_auto_b, pid_ca_off, "", "tong_chu", "", 1200, "seed_off")
 	assert_true(c_cast_off.diagram.is_empty(), "CastBuilds without b.diagram leaves c.diagram == {} when npc_use == false")
 
 	# 3. npc_use == true: test all 5 eligibility gates, lightweight art_tags_of(), O(1) compile, & refresh.
@@ -346,6 +347,292 @@ func test_ac1_flag_gated_diagrams_five_gates_art_tags_o1_compile_and_refresh() -
 	var c_after_bt := Character.from_dict(db.get_record("people", pid))
 	var arts_after_bt: Array = BuildGenerator.art_tags_of(c_after_bt, gd_on, db, StatSheet.build(c_after_bt, gd_on, db, tree)).map(func(a): return str(a.id))
 	assert_false(BuildGenerator._diagram_has_dead_arts(c_after_bt.diagram, arts_after_bt), "0 dead art.ids after on_breakthrough")
+
+
+func test_on_stage_up_native_fast_path_refreshes_diagram_on_ability_unlock() -> void:
+	assert_true(NativeDaoDoAllocator.is_available(), "native DaoDoAllocator GDExtension is loaded for fast-path parity test")
+	var gd := game_data()
+	var tree := TestFixtures.tree()
+	var prev_force: bool = BuildGenerator.force_gdscript_allocator
+
+	# Part (a): ability-unlock refresh path AND steady skip/no-refresh path — native fast path vs GDScript fallback twin.
+	var make_a := func() -> Dictionary:
+		var db_a := WorldDB.new()
+		Ties.set_now(db_a, 4800)
+		var builds_a := BuildGenerator.new(gd, tree, db_a)
+		builds_a.trait_seed = "fast_path_diag"
+		var sect_id: String = db_a.add("sects", {"key": "bang_tam", "name": "Băng Tâm Kiếm Phái", "status": "active"})
+		# R0 NPC with 1 sword art (phi_kiem -> flying-sword-strike) + L1 non-sword art (flurry-stance):
+		# thanh_phong_kiem fit=12 <= fit_min=16, truong_xa fit=6 <= 16, so diagram starts {}.
+		var c := TestFixtures.character({"kim": 75.0}, 60, 0, 0)
+		c.is_player = false
+		c.is_beast = false
+		c.alive = true
+		c.sect_id = sect_id
+		c.sect_rank = "ngoai_mon"
+		c.tree_nodes = [tree.npc_start(c.linh_can, gd)]
+		c.tree_baseline = tree.baseline
+		c.id = db_a.add("people", {"alive": true, "is_beast": false, "is_player": false})
+		var tid: String = _teach_template(gd, db_a, c, "afterimage-sword-canon", 1, true)
+		assert_false(tid.is_empty(), "taught afterimage-sword-canon")
+		_equip_rolled(gd, db_a, c, "phi_kiem", 0, "kim", "weapon")
+		var sh0 := StatSheet.build_combat(c, gd, db_a, tree)
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db_a, sh0, tree)
+		assert_true(c.diagram.is_empty(), "L1 with 1 sword art (fit=12 <= fit_min=16) starts on default plain line {}")
+		db_a.put("people", c.to_dict())
+		return {"db": db_a, "builds": builds_a, "pid": c.id}
+
+	var nat_a: Dictionary = make_a.call()
+	var gd_a: Dictionary = make_a.call()
+
+	# Stage-up 0 -> 1 raises technique L1 -> L2, unlocking phantom-sword (2nd sword art -> thanh_phong_kiem fit=22 > 16).
+	for pair in [nat_a, gd_a]:
+		var r1: Dictionary = (pair.db as WorldDB).get_record("people", str(pair.pid))
+		r1["stage"] = 1
+		(pair.db as WorldDB).put("people", r1)
+	BuildGenerator.force_gdscript_allocator = false
+	var res1_nat: Dictionary = (nat_a.builds as BuildGenerator).on_stage_up(str(nat_a.pid), "fast_path_diag", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = true
+	var res1_gd: Dictionary = (gd_a.builds as BuildGenerator).on_stage_up(str(gd_a.pid), "fast_path_diag", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = prev_force
+
+	assert_true(bool(res1_nat.ok) and bool(res1_gd.ok), "stage 0->1 on_stage_up succeeded on native & GDScript twins")
+	var c1_nat := Character.from_dict((nat_a.db as WorldDB).get_record("people", str(nat_a.pid)))
+	var c1_gd := Character.from_dict((gd_a.db as WorldDB).get_record("people", str(gd_a.pid)))
+	var arts1: Array = BuildGenerator.art_tags_of(c1_nat, gd, nat_a.db, StatSheet.build_combat(c1_nat, gd, nat_a.db, tree)).map(func(a): return str(a.id))
+	assert_true(arts1.has("flurry-stance") and arts1.has("phantom-sword"), "layer 1 -> 2 unlocked phantom-sword")
+	assert_eq(str(c1_nat.diagram.get("id", "")), "thanh_phong_kiem", "native fast path detected ability unlock and selected thanh_phong_kiem")
+	assert_false(BuildGenerator._diagram_has_dead_arts(c1_nat.diagram, arts1), "0 dead art.ids after fast-path unlock refresh")
+	assert_eq(c1_nat.diagram, c1_gd.diagram, "stage 0->1 ability-unlock diagram is bit-identical between native fast path and GDScript fallback")
+
+	# Stage-up 1 -> 2 (layer 2 -> 3, no ability unlocks at L3) stays on fast-path skip branch and preserves valid thanh_phong_kiem.
+	for pair in [nat_a, gd_a]:
+		var r2: Dictionary = (pair.db as WorldDB).get_record("people", str(pair.pid))
+		r2["stage"] = 2
+		(pair.db as WorldDB).put("people", r2)
+	BuildGenerator.force_gdscript_allocator = false
+	var res2_nat: Dictionary = (nat_a.builds as BuildGenerator).on_stage_up(str(nat_a.pid), "fast_path_diag", 4808, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = true
+	var res2_gd: Dictionary = (gd_a.builds as BuildGenerator).on_stage_up(str(gd_a.pid), "fast_path_diag", 4808, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = prev_force
+
+	assert_true(bool(res2_nat.ok) and bool(res2_gd.ok), "stage 1->2 on_stage_up succeeded on native & GDScript twins")
+	var c2_nat := Character.from_dict((nat_a.db as WorldDB).get_record("people", str(nat_a.pid)))
+	var c2_gd := Character.from_dict((gd_a.db as WorldDB).get_record("people", str(gd_a.pid)))
+	var arts2: Array = BuildGenerator.art_tags_of(c2_nat, gd, nat_a.db, StatSheet.build_combat(c2_nat, gd, nat_a.db, tree)).map(func(a): return str(a.id))
+	assert_eq(str(c2_nat.diagram.get("id", "")), "thanh_phong_kiem", "diagram preserved cleanly when no new ability unlocks")
+	assert_false(BuildGenerator._diagram_has_dead_arts(c2_nat.diagram, arts2), "0 dead art.ids after steady fast-path stage-up")
+	assert_eq(c2_nat.diagram, c2_gd.diagram, "stage 1->2 skip-path diagram is bit-identical between native fast path and GDScript fallback")
+
+	# Part (b): Cap 17 (Thú Hồn Hợp Thể, node 6542) allocated during on_stage_up on an R2 NPC with a full 5-art bar
+	# and active 5-slot diagram (cuu_cung) drops bonus_slots by -1 -> native fast path MUST refresh diagram with 0 dead
+	# arts, Diagrams.can_set(...).ok == true, and bit-identical parity vs force_gdscript_allocator = true twin.
+	var make_cap17 := func() -> Dictionary:
+		var db_c := WorldDB.new()
+		Ties.set_now(db_c, 4800)
+		var builds_c := BuildGenerator.new(gd, tree, db_c)
+		builds_c.trait_seed = "fast_path_cap17"
+		var sect_id: String = db_c.add("sects", {"key": "thien_xu", "name": "Thiên Xu Các", "status": "active"})
+		var c := TestFixtures.character({"moc": 85.0, "kim": 75.0}, 60, 2, 0)
+		c.is_player = false
+		c.is_beast = false
+		c.alive = true
+		c.sect_id = sect_id
+		c.sect_rank = "noi_mon"
+		c.archetype = "tan_tu"
+		c.skills["tran_phap"] = {"level": 5, "xp": 0.0}
+		# Pre-fill R2 mastery budget (1) so track_mastery == false and on_stage_up enters the native fast path.
+		c.dao_do_masteries = {"9711": "cap17_budget_filled"}
+		c.tree_nodes = [6541]
+		c.tree_baseline = tree.baseline
+		c.id = db_c.add("people", {"alive": true, "is_beast": false, "is_player": false})
+		# Layer 9 is already at R2 cap (3 * 3 = 9), so no technique layer advance / ability unlock occurs on stage-up.
+		_teach_template(gd, db_c, c, "afterimage-sword-canon", 9, true)
+		_equip_rolled(gd, db_c, c, "phi_kiem", 2, "kim", "weapon")
+		var sh0 := StatSheet.build_combat(c, gd, db_c, tree)
+		var arts0: Array = BuildGenerator.art_tags_of(c, gd, db_c, sh0).map(func(a): return str(a.id))
+		assert_eq(arts0.size(), 5, "Cap 17 fixture starts with full 5-art R2 bar")
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db_c, sh0, tree)
+		assert_eq(str(c.diagram.get("id", "")), "cuu_cung", "Cap 17 fixture starts with active 5-slot cuu_cung diagram")
+		db_c.put("people", c.to_dict())
+		return {"db": db_c, "builds": builds_c, "pid": c.id}
+
+	var nat_17: Dictionary = make_cap17.call()
+	var gd_17: Dictionary = make_cap17.call()
+	for pair in [nat_17, gd_17]:
+		var rc: Dictionary = (pair.db as WorldDB).get_record("people", str(pair.pid))
+		rc["stage"] = 1
+		(pair.db as WorldDB).put("people", rc)
+	BuildGenerator.force_gdscript_allocator = false
+	var res17_nat: Dictionary = (nat_17.builds as BuildGenerator).on_stage_up(str(nat_17.pid), "fast_path_cap17", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = true
+	var res17_gd: Dictionary = (gd_17.builds as BuildGenerator).on_stage_up(str(gd_17.pid), "fast_path_cap17", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = prev_force
+
+	assert_true(bool(res17_nat.ok) and bool(res17_gd.ok), "Cap 17 on_stage_up succeeded on native & GDScript twins")
+	var c17_nat := Character.from_dict((nat_17.db as WorldDB).get_record("people", str(nat_17.pid)))
+	var c17_gd := Character.from_dict((gd_17.db as WorldDB).get_record("people", str(gd_17.pid)))
+	assert_true(c17_nat.tree_nodes.has(6542) and c17_nat.has_capability(17),
+		"native fast-path on_stage_up allocated node 6542 (Cap 17 Thú Hồn Hợp Thể)")
+	assert_true(c17_gd.tree_nodes.has(6542) and c17_gd.has_capability(17),
+		"GDScript fallback twin also allocated node 6542 (Cap 17)")
+	var sh17_nat := StatSheet.build_combat(c17_nat, gd, nat_17.db, tree)
+	var arts17: Array = BuildGenerator.art_tags_of(c17_nat, gd, nat_17.db, sh17_nat).map(func(a): return str(a.id))
+	assert_eq(arts17.size(), 4, "Cap 17 bonus_slots = -1 trimmed art bar from 5 -> 4")
+	assert_false(c17_nat.diagram.is_empty(), "Cap 17 refresh re-chose a legal <=4-slot diagram")
+	assert_true(str(c17_nat.diagram.get("id", "")) != "cuu_cung", "Cap 17 replaced un-settable 5-slot cuu_cung diagram")
+	assert_false(BuildGenerator._diagram_has_dead_arts(c17_nat.diagram, arts17), "0 dead art.ids after Cap 17 native fast-path refresh")
+	var drec17: Dictionary = Diagrams.record_of(gd, str(c17_nat.diagram.get("id", "")))
+	var slot_cnt17: int = BuildGenerator._art_slot_limit(c17_nat, gd, sh17_nat)
+	var p_res17: float = BuildGenerator.estimate_reserved_share(c17_nat, gd, nat_17.db, sh17_nat, tree, {}, arts17.size())
+	var reserve_cap17: float = float(gd.file("combat_engine").get("K", {}).get("reserve_cap", 0.9))
+	var l_eff17: int = Diagrams.level_eff(gd, maxi(1, int(c17_nat.diagram.get("level", 1))), c17_nat.skill_level("tran_phap"), c17_nat.has_capability(15), int(drec17.get("max_level", 99)))
+	assert_true(bool(Diagrams.can_set(drec17, slot_cnt17, p_res17, sh17_nat.total("reserve_eff_pct"), reserve_cap17, l_eff17).ok),
+		"Diagrams.can_set(...).ok == true after Cap 17 native fast-path refresh")
+	assert_eq(c17_nat.diagram, c17_gd.diagram, "Cap 17 diagram refresh is bit-identical between native fast path and GDScript fallback")
+
+	# Part (c): R0 NPC (extra_slots_by_realm[0] = 2, than_hon = 72, stage 0 -> 1) with 4 items (eq_len = 4 <= 7) where
+	# 3 spill into EXTRA (1 base weapon + 2 utility items + 1 extra phi_kiem initially unslotted at stage 0 and pulled
+	# into used at stage 1 by stage_m = 1.15 -> 82.8 >= 78.75) MUST trigger native fast-path diagram refresh identically
+	# to a force_gdscript_allocator = true twin with 0 dead art.ids and Diagrams.can_set(...).ok == true.
+	var make_overflow := func() -> Dictionary:
+		var db_o := WorldDB.new()
+		Ties.set_now(db_o, 4800)
+		var builds_o := BuildGenerator.new(gd, tree, db_o)
+		builds_o.trait_seed = "fast_path_extra_overflow"
+		var sect_id: String = db_o.add("sects", {"key": "bang_tam", "name": "Băng Tâm Kiếm Phái", "status": "active"})
+		var c := TestFixtures.character({"kim": 75.0}, 72, 0, 0)
+		c.is_player = false
+		c.is_beast = false
+		c.alive = true
+		c.sect_id = sect_id
+		c.sect_rank = "ngoai_mon"
+		c.level_peak = Ladder.stage_first_level(gd, 0, 1)
+		c.tree_nodes = [tree.npc_start(c.linh_can, gd)]
+		c.tree_baseline = tree.baseline
+		c.id = db_o.add("people", {"alive": true, "is_beast": false, "is_player": false})
+		# Layer 3 is already at R0 cap (3 * 1 = 3) with 1 unlocked sword art (bare-winter), so no technique unlock occurs.
+		var tid: String = _teach_template(gd, db_o, c, "lone-branch-sword", 3, true)
+		assert_false(tid.is_empty(), "taught lone-branch-sword")
+		# 4 grade-0 (0 affixes) items: phien in base weapon slot + ky & kinh + phi_kiem spilling into 3 EXTRA slots.
+		_equip_rolled(gd, db_o, c, "phien", 0, "kim", "weapon", 0)
+		_equip_rolled(gd, db_o, c, "ky", 0, "kim", EquipSlots.EXTRA, 0)
+		_equip_rolled(gd, db_o, c, "kinh", 0, "kim", EquipSlots.EXTRA, 0)
+		var extra_sword_id: String = _equip_rolled(gd, db_o, c, "phi_kiem", 0, "kim", EquipSlots.EXTRA, 0)
+		assert_eq(c.equipped.size(), 4, "overflow fixture has eq_len == 4 <= base_cap(5) + realm_extra(2)")
+		var sh0 := StatSheet.build_combat(c, gd, db_o, tree)
+		var slots0: Dictionary = EquipSlots.assign(c, gd, db_o, sh0)
+		assert_eq(int(slots0.limit), 2, "at stage 0 (than_hon=72, ds=72.0 < 78.75) extra_limit == 2")
+		assert_true(Array(slots0.unslotted).has(extra_sword_id), "extra phi_kiem starts unslotted at stage 0")
+		var arts0: Array = BuildGenerator.art_tags_of(c, gd, db_o, sh0).map(func(a): return str(a.id))
+		assert_false(arts0.has("flying-sword-strike"), "unslotted extra phi_kiem contributes no art at stage 0")
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db_o, sh0, tree)
+		assert_true(c.diagram.is_empty(), "stage 0 with only 1 sword art (bare-winter) starts on default plain line {}")
+		db_o.put("people", c.to_dict())
+		return {"db": db_o, "builds": builds_o, "pid": c.id, "extra_sword_id": extra_sword_id}
+
+	var nat_ov: Dictionary = make_overflow.call()
+	var gd_ov: Dictionary = make_overflow.call()
+	for pair in [nat_ov, gd_ov]:
+		var ro: Dictionary = (pair.db as WorldDB).get_record("people", str(pair.pid))
+		ro["stage"] = 1
+		(pair.db as WorldDB).put("people", ro)
+	BuildGenerator.force_gdscript_allocator = false
+	var res_ov_nat: Dictionary = (nat_ov.builds as BuildGenerator).on_stage_up(str(nat_ov.pid), "fast_path_extra_overflow", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = true
+	var res_ov_gd: Dictionary = (gd_ov.builds as BuildGenerator).on_stage_up(str(gd_ov.pid), "fast_path_extra_overflow", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = prev_force
+
+	assert_true(bool(res_ov_nat.ok) and bool(res_ov_gd.ok), "extra-slot overflow on_stage_up succeeded on native & GDScript twins")
+	var c_ov_nat := Character.from_dict((nat_ov.db as WorldDB).get_record("people", str(nat_ov.pid)))
+	var c_ov_gd := Character.from_dict((gd_ov.db as WorldDB).get_record("people", str(gd_ov.pid)))
+	var sh_ov_nat := StatSheet.build_combat(c_ov_nat, gd, nat_ov.db, tree)
+	var slots_ov_nat: Dictionary = EquipSlots.assign(c_ov_nat, gd, nat_ov.db, sh_ov_nat)
+	assert_eq(int(slots_ov_nat.limit), 3, "at stage 1 (stage_m=1.15, ds=82.8 >= 78.75) extra_limit rises to 3")
+	assert_true(Array(slots_ov_nat.extra).has(str(nat_ov.extra_sword_id)), "extra phi_kiem pulled from unslotted into used at stage 1")
+	var arts_ov: Array = BuildGenerator.art_tags_of(c_ov_nat, gd, nat_ov.db, sh_ov_nat).map(func(a): return str(a.id))
+	assert_true(arts_ov.has("bare-winter") and arts_ov.has("flying-sword-strike"), "stage 1 active arts include both bare-winter and flying-sword-strike")
+	assert_eq(str(c_ov_nat.diagram.get("id", "")), "thanh_phong_kiem", "native fast path detected extra-slot overflow unlock and selected thanh_phong_kiem")
+	assert_false(BuildGenerator._diagram_has_dead_arts(c_ov_nat.diagram, arts_ov), "0 dead art.ids after extra-slot overflow native fast-path refresh")
+	var drec_ov: Dictionary = Diagrams.record_of(gd, str(c_ov_nat.diagram.get("id", "")))
+	var slot_cnt_ov: int = BuildGenerator._art_slot_limit(c_ov_nat, gd, sh_ov_nat)
+	var p_res_ov: float = BuildGenerator.estimate_reserved_share(c_ov_nat, gd, nat_ov.db, sh_ov_nat, tree, {}, arts_ov.size())
+	var reserve_cap_ov: float = float(gd.file("combat_engine").get("K", {}).get("reserve_cap", 0.9))
+	var l_eff_ov: int = Diagrams.level_eff(gd, maxi(1, int(c_ov_nat.diagram.get("level", 1))), c_ov_nat.skill_level("tran_phap"), c_ov_nat.has_capability(15), int(drec_ov.get("max_level", 99)))
+	assert_true(bool(Diagrams.can_set(drec_ov, slot_cnt_ov, p_res_ov, sh_ov_nat.total("reserve_eff_pct"), reserve_cap_ov, l_eff_ov).ok),
+		"Diagrams.can_set(...).ok == true after extra-slot overflow native fast-path refresh")
+	assert_eq(c_ov_nat.diagram, c_ov_gd.diagram, "extra-slot overflow diagram refresh is bit-identical between native fast path and GDScript fallback")
+
+	# Part (d): R0 NPC (realm_extra = 2, than_hon = 72, stage 0 -> 1) with negative tie_rows artifact_slots = -2
+	# wearing 1 base weapon (phien) + 1 extra phi_kiem (eq_len = 2 <= realm_extra, extra_count = 1): phi_kiem starts
+	# unslotted at stage 0 (extra_limit = 0) and moves into used at stage 1 (extra_limit = 1), triggering native
+	# fast-path refresh to thanh_phong_kiem with 0 dead art.ids and bit-identical parity vs GDScript fallback twin.
+	var make_neg_tie := func() -> Dictionary:
+		var db_t := WorldDB.new()
+		Ties.set_now(db_t, 4800)
+		var builds_t := BuildGenerator.new(gd, tree, db_t)
+		builds_t.trait_seed = "fast_path_neg_tie_slots"
+		var sect_id: String = db_t.add("sects", {"key": "bang_tam", "name": "Băng Tâm Kiếm Phái", "status": "active"})
+		var c := TestFixtures.character({"kim": 75.0}, 72, 0, 0)
+		c.is_player = false
+		c.is_beast = false
+		c.alive = true
+		c.sect_id = sect_id
+		c.sect_rank = "ngoai_mon"
+		c.level_peak = Ladder.stage_first_level(gd, 0, 1)
+		c.tree_nodes = [tree.npc_start(c.linh_can, gd)]
+		c.tree_baseline = tree.baseline
+		c.tie_rows = [{"stat": "artifact_slots", "value": -2}]
+		c.id = db_t.add("people", {"alive": true, "is_beast": false, "is_player": false})
+		var tid: String = _teach_template(gd, db_t, c, "lone-branch-sword", 3, true)
+		assert_false(tid.is_empty(), "taught lone-branch-sword for neg tie_rows fixture")
+		_equip_rolled(gd, db_t, c, "phien", 0, "kim", "weapon", 0)
+		var extra_sword_id: String = _equip_rolled(gd, db_t, c, "phi_kiem", 0, "kim", EquipSlots.EXTRA, 0)
+		assert_eq(c.equipped.size(), 2, "neg tie_rows fixture has eq_len == 2 <= realm_extra(2)")
+		var sh0 := StatSheet.build_combat(c, gd, db_t, tree)
+		var slots0: Dictionary = EquipSlots.assign(c, gd, db_t, sh0)
+		assert_eq(int(slots0.limit), 0, "at stage 0 (realm_extra=2, tie_rows=-2, sense=0) extra_limit == 0")
+		assert_true(Array(slots0.unslotted).has(extra_sword_id), "extra phi_kiem starts unslotted at stage 0")
+		var arts0: Array = BuildGenerator.art_tags_of(c, gd, db_t, sh0).map(func(a): return str(a.id))
+		assert_false(arts0.has("flying-sword-strike"), "unslotted extra phi_kiem contributes no art at stage 0")
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db_t, sh0, tree)
+		assert_true(c.diagram.is_empty(), "stage 0 with only 1 sword art (bare-winter) starts on default plain line {}")
+		var rec_d: Dictionary = c.to_dict()
+		rec_d["tie_rows"] = [{"stat": "artifact_slots", "value": -2}]
+		db_t.put("people", rec_d)
+		return {"db": db_t, "builds": builds_t, "pid": c.id, "extra_sword_id": extra_sword_id}
+
+	var nat_nt: Dictionary = make_neg_tie.call()
+	var gd_nt: Dictionary = make_neg_tie.call()
+	for pair in [nat_nt, gd_nt]:
+		var rt: Dictionary = (pair.db as WorldDB).get_record("people", str(pair.pid))
+		rt["stage"] = 1
+		(pair.db as WorldDB).put("people", rt)
+	BuildGenerator.force_gdscript_allocator = false
+	var res_nt_nat: Dictionary = (nat_nt.builds as BuildGenerator).on_stage_up(str(nat_nt.pid), "fast_path_neg_tie_slots", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = true
+	var res_nt_gd: Dictionary = (gd_nt.builds as BuildGenerator).on_stage_up(str(gd_nt.pid), "fast_path_neg_tie_slots", 4804, true, 0.0)
+	BuildGenerator.force_gdscript_allocator = prev_force
+
+	assert_true(bool(res_nt_nat.ok) and bool(res_nt_gd.ok), "neg tie_rows on_stage_up succeeded on native & GDScript twins")
+	var c_nt_nat := Character.from_dict((nat_nt.db as WorldDB).get_record("people", str(nat_nt.pid)))
+	var c_nt_gd := Character.from_dict((gd_nt.db as WorldDB).get_record("people", str(gd_nt.pid)))
+	var sh_nt_nat := StatSheet.build_combat(c_nt_nat, gd, nat_nt.db, tree)
+	var slots_nt_nat: Dictionary = EquipSlots.assign(c_nt_nat, gd, nat_nt.db, sh_nt_nat)
+	assert_eq(int(slots_nt_nat.limit), 1, "at stage 1 (realm_extra=2, tie_rows=-2, sense=+1) extra_limit rises to 1")
+	assert_true(Array(slots_nt_nat.extra).has(str(nat_nt.extra_sword_id)), "extra phi_kiem moves from unslotted to used at stage 1")
+	var arts_nt: Array = BuildGenerator.art_tags_of(c_nt_nat, gd, nat_nt.db, sh_nt_nat).map(func(a): return str(a.id))
+	assert_true(arts_nt.has("bare-winter") and arts_nt.has("flying-sword-strike"), "stage 1 active arts include both bare-winter and flying-sword-strike")
+	assert_eq(str(c_nt_nat.diagram.get("id", "")), "thanh_phong_kiem", "native fast path detected per-record neg tie_rows slot unlock and selected thanh_phong_kiem")
+	assert_false(BuildGenerator._diagram_has_dead_arts(c_nt_nat.diagram, arts_nt), "0 dead art.ids after neg tie_rows native fast-path refresh")
+	var drec_nt: Dictionary = Diagrams.record_of(gd, str(c_nt_nat.diagram.get("id", "")))
+	var slot_cnt_nt: int = BuildGenerator._art_slot_limit(c_nt_nat, gd, sh_nt_nat)
+	var p_res_nt: float = BuildGenerator.estimate_reserved_share(c_nt_nat, gd, nat_nt.db, sh_nt_nat, tree, {}, arts_nt.size())
+	var reserve_cap_nt: float = float(gd.file("combat_engine").get("K", {}).get("reserve_cap", 0.9))
+	var l_eff_nt: int = Diagrams.level_eff(gd, maxi(1, int(c_nt_nat.diagram.get("level", 1))), c_nt_nat.skill_level("tran_phap"), c_nt_nat.has_capability(15), int(drec_nt.get("max_level", 99)))
+	assert_true(bool(Diagrams.can_set(drec_nt, slot_cnt_nt, p_res_nt, sh_nt_nat.total("reserve_eff_pct"), reserve_cap_nt, l_eff_nt).ok),
+		"Diagrams.can_set(...).ok == true after neg tie_rows native fast-path refresh")
+	assert_eq(c_nt_nat.diagram, c_nt_gd.diagram, "neg tie_rows diagram refresh is bit-identical between native fast path and GDScript fallback")
 
 
 # ================================================================================================

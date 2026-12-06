@@ -74,7 +74,15 @@ func test_the_reservation_is_never_scaled_and_the_cap_and_node_budget_hold_ac_fo
 
 
 func test_an_npc_takes_the_best_fit_ties_to_fewer_nodes_ac_fo_12() -> void:
-	var gd := game_data()
+	var live_gd := game_data()
+	var files: Dictionary = {}
+	for k in live_gd.registry.files().keys():
+		files[str(k)] = live_gd.registry.files()[k]
+	var cd: Dictionary = (files[Diagrams.FILE] as Dictionary).duplicate(true)
+	cd["fit_min"] = 0.0
+	files[Diagrams.FILE] = cd
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
 	var arts := [{"id": "a", "tags": []}, {"id": "b", "tags": []}, {"id": "c", "tags": []}, {"id": "d", "tags": []},
 		{"id": "e", "tags": []}, {"id": "f", "tags": []}, {"id": "g", "tags": []}]
 	var mk := func(id: String, scores: Array) -> Dictionary:
@@ -84,6 +92,9 @@ func test_an_npc_takes_the_best_fit_ties_to_fewer_nodes_ac_fo_12() -> void:
 	var seven6: Dictionary = mk.call("d7b", [2.0, 1.0, 1.0, 1.0, 1.0, 1.0])
 	assert_eq(str(Diagrams.choose(gd, [four, seven6, seven5], arts).diagram.id), "d7a", "fits 4, 7, 7: the 5-node one")
 	assert_true(Dictionary(Diagrams.choose(gd, [mk.call("z", [0.0])], arts).diagram).is_empty(), "a fit of exactly 0: the default line")
+	var fit_min_live: float = float(Diagrams.cfg(live_gd).fit_min)
+	assert_true(Dictionary(Diagrams.choose(live_gd, [mk.call("at_min", [fit_min_live])], arts).diagram).is_empty(), "fit == live fit_min stays on default line")
+	assert_eq(str(Diagrams.choose(live_gd, [mk.call("above_min", [fit_min_live + 1.0])], arts).diagram.id), "above_min", "fit > live fit_min selects diagram")
 
 
 func _fight(gd: GameData, pa: FighterProfile) -> Fight:

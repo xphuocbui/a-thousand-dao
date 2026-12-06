@@ -102,7 +102,7 @@ A fight never consumes a diagram. The lay fuel is paid when the fight begins, so
 | Regional Economy #43 | out | Stones burnt (laid diagrams, array and diagram build and raise stones, upkeep, triggers) as sinks in Formula H; jump fees stay in `burn_fees`; NPC fuel as an aggregate | Regional Economy owns the ledger |
 | Travel & Map | out | Tụ Linh as a layer-1 work; teleport arrays as links between sites | Travel & Map owns travel time and density; Formations owns the array |
 | Sects | in/out | Sect-owned arrays use this record shape; sects teach diagrams | Sects |
-| NPC Builds (#24) | out | The catalogue and fit score; `npc-builds.md` Rule 9a & F6 own `person.diagram` pre-selection (`sects_teaching.json` rank filter, flag-gated on `npc_use` behind OQ `#6` `diagram_share_max <= 25%` census gate) | NPC Builds (`npc-builds.md`) |
+| NPC Builds (#24) | out | The catalogue and fit score; `npc-builds.md` Rule 9a & F6 own `person.diagram` pre-selection (`sects_teaching.json` rank filter; OQ `#6` **Closed 2026-12-06**: `crafting_diagrams.json:npc_use = true`, `fit_min = 16.0`, 3-seed census PASS `max = 0.2300 <= 0.250`) | NPC Builds (`npc-builds.md`) |
 | Events | in | A raid or attack on a site triggers its protective array | Events |
 | UI (preparation screen) | out | Diagram shape, node rules, fuel cost and share to display | Formations owns data; UI owns layout |
 
@@ -171,7 +171,7 @@ The fit_score formula is defined as:
 |---|---|---|---|---|
 | node_score[n] | float | signed | diagram record | Authored value of a node for an art that matches its scope (negative for a drawback) |
 | m(art, n) | int | 0 or 1 | calculated | 1 if the placed art satisfies the node's tag scope, or the node has no tag scope (an Effect or gate node); links are not scored |
-| fit_min | float | 0 | data file *(guess)* | At or below this the NPC uses the default line (a diagram that scores exactly `fit_min` is no better fit) |
+| fit_min | float | 16.0 | data file *(calibrated 2026-12-06 from guess `0` during `#17` OQ `#6` census calibration)* | At or below this the NPC uses the default line (a diagram that scores exactly `fit_min` is no better fit) |
 
 Arts are placed greedily: take the nodes in descending `|node_score|` (ties by node index) and give each the unplaced art with the highest `node_score × m` (ties by pool order). An NPC takes the highest-fit diagram among those its sect and Trận Pháp skill allow; ties go to fewer nodes, then lower id.
 
@@ -260,7 +260,7 @@ The diagram_reservation formula is defined as:
 | Spirit Herbs & Fields (#14) | Soft | Thanh Mộc's `herb_growth_pct` read by the field's growth (F1) | GDD approved (`spirit-herbs.md`) | Yes |
 | Talismans (#18) | Soft | `free_slots[talisman]` outside diagrams; post-`carried_ground_share` `+art_cost_pct → round_ms` cooldown conversion; unarmed *Phù Bảo* = `"empty"`, `ARMED` *Phù Bảo* exemptions & Gate/adjacency rules (`talismans.md` Rule 3, F5) | GDD approved (`talismans.md`) | Yes (`talismans.md`) |
 | Cultivation Techniques (công pháp) | Soft | Taught diagrams | GDD in review | Yes (added 2026-11-21) |
-| NPC Builds (#24) | Soft | Catalogue, fit score, `person.diagram` pre-selection (`sects_teaching.json` rank filter, OQ `#6` `diagram_share_max <= 25%` census gate, `npc-builds.md` Rule 9a & F6) | Designed (`npc-builds.md`) | Yes (`npc-builds.md`) |
+| NPC Builds (#24) | Soft | Catalogue, fit score, `person.diagram` pre-selection (`sects_teaching.json` rank filter, OQ `#6` **Closed 2026-12-06**: `npc_use = true`, `fit_min = 16.0`, 3-seed census PASS `max = 0.2300 <= 0.250` across `R0..R3`, `npc-builds.md` Rule 9a & F6) | Designed (`npc-builds.md`) | Yes (`npc-builds.md`) |
 | Event Engine (#23) | Soft | Raids trigger protective arrays; `linh_thach_max` budgets | Designed (`event-engine.md`) | Yes (`event-engine.md`) |
 | Guidance Layer (#35) | Soft | Separate Foreseen vs. Ambush/Blind presets (`diagram_preset_foreseen`, `diagram_preset_ambush`), `diagram_always` resolution, and preset fuel/validity alerts (`guidance-layer.md` Rule 6, closing OQ `#8`) | Designed (`guidance-layer.md`) | Yes (`guidance-layer.md`) |
 | Power Rankings (#44) | Soft | `Diagrams.panel_payload()` & `RatingService.build_sig(p)` read `diagram_preset_foreseen` for the player (falling back to `c.diagram` for NPCs) and re-rate on changes to `diagram_preset_foreseen` | Approved (`power-rankings.md`) | Yes (`power-rankings.md`) |
@@ -374,7 +374,7 @@ All of these work in the Debug Terminal first, with numbered menus as elsewhere.
 | 3 | Combat Formulas B's L4 "typical +20 from formations": ground-laid L4 formations now come only from node rules and home arrays. Does the typical +20 still hold? | Combat + harness | With the first catalogue |
 | 4 | **Closed 2026-11-24:** the first catalogue, 50 diagrams drafted by Claude and approved by the user (`assets/data/crafting_diagrams.json`, sheet `design/formations/catalogue-draft-50-2026-11-24.png`), `cost_lt` [160, 1200, 10000, 80000, 600000]; NPCs stay on the default line until a census (`npc_use` false) | user | Done |
 | 5 | Crafting: node count range by grade and the pool of rolled node rules | Item Database + Formations | With the first catalogue |
-| 6 | Starting values (`grade_mult`, `level_growth`, `fuel_frac`, `fuel_growth`, `trigger_frac`, `reserve_share`), and a diversity check: no single diagram (the default line excepted) is Set by more than `diagram_share_max` (guess 25 %) of NPCs at any realm, so the catalogue keeps distinct builds (Pillar 1); NPC pre-selection (`person.diagram` + `sects_teaching.json` rank filter) is now specified in `npc-builds.md` Rule 9a & F6 behind `npc_use = false` until this census gate passes | Balance Harness (#33) + NPC Builds (#24) | Harness pass after the catalogue |
+| 6 | **Closed 2026-12-06:** `crafting_diagrams.json:npc_use = true`, `fit_min = 16.0`, `truong_xa` L1 `node_score = [11, 6]` (combat stats untouched), all 50 fixed sects covered at Grade-0 `ngoai_mon` in `sects_teaching.json`, and 3-seed (`101`, `7`, `202`) 5,000-NPC census passed (`max = 0.2300 <= 0.250` across `R0..R3`, `0` forbidden, `0` dead arts, `production/qa/npc-combat-diagrams-2026-12-06.md`). *(Baseline tuning knobs `grade_mult`, `level_growth`, `fuel_frac`, `fuel_growth`, `trigger_frac`, `reserve_share` remain in `crafting_diagrams.json`.)* | Balance Harness (#33) + NPC Builds (#24) | Done |
 | 7 | Which Event kinds count as an attack that triggers a protective array, and whether sect-seat arrays matter while sect wars stay abstract | Events + Sects | With the Sects follow-up |
 | 8 | **Closed 2026-11-29 (`guidance-layer.md` Rule 6, Q4b):** Separate `diagram_preset_foreseen` and `diagram_preset_ambush` stored on `Character`, auto-selected on fight entry by effective `situation` without altering `#17` combat rules, with Advisor alerts for unset, invalid, or fuel-short presets | — | Closed |
 | 10 | Should a feed ever be able to make an art ready at once (no remaining-timer floor), so a chain can fire the centre art in the same instant? Today a feed floors at `cooldown_min` (rule 6, round 1 decision) | user + Combat | With the first catalogue and the harness |

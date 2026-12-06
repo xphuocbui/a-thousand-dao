@@ -124,6 +124,7 @@ static var force_gdscript_allocator: bool = false
 static var _power_cache_by_db: Dictionary = {}
 static var _gd_neg_slots_cache: Dictionary = {}
 static var _tree_slot_flags_cache: Dictionary = {}
+static var _tree_diag_nodes_cache: Dictionary = {}
 static var _combat_halls_by_gd: Dictionary = {}
 static var _diag_elig_cache: Dictionary = {}
 static var _tech_tpl_cache: Dictionary = {}
@@ -557,6 +558,184 @@ static func _gd_slot_risks(gd: GameData) -> Dictionary:
 		"ef_file": ef_file,
 	}
 	return risk
+
+
+const _DIAG_TOUCH_STATS := {
+	"bonus_slots": true,
+	"artifact_slots": true,
+	"single_artifact": true,
+	"no_ward": true,
+	"reserve_eff_pct": true,
+}
+const _DIAG_SENSE_STATS := {
+	"than_thuc": true,
+	"than_thuc_pct": true,
+	"ward_efficiency_pct": true,
+}
+
+
+static func _eff_touches_reserve(eff_name: String, eff_lib: Dictionary) -> bool:
+	var short: String = eff_name.split(" (")[0]
+	if short == "":
+		return false
+	var ed: Variant = eff_lib.get(short, null)
+	if not (ed is Dictionary) or bool((ed as Dictionary).get("not_run", false)):
+		return false
+	var edd: Dictionary = ed as Dictionary
+	return bool(edd.get("no_ward", false)) or edd.get("reserve", null) != null
+
+
+static func _node_diag_flags(d: Dictionary, eff_lib: Dictionary) -> int:
+	# bit 1 = hard diagram-affecting (slots / reserve_eff_pct / reserve effect / cap 15 or 17);
+	# bit 2 = sense / ward / equip-slot (than_thuc / than_thuc_pct / ward_efficiency_pct / cap 2 or 3).
+	var flags: int = 0
+	var ef_v: Variant = d.get("effect", null)
+	if ef_v != null and str(ef_v) != "" and _eff_touches_reserve(str(ef_v), eff_lib):
+		flags |= 1
+	var efs_v: Variant = d.get("effects", null)
+	if efs_v is Array:
+		for e in efs_v as Array:
+			if _eff_touches_reserve(str(e), eff_lib):
+				flags |= 1
+				break
+	var cap_v: Variant = d.get("capability", d.get("cap", null))
+	if cap_v != null:
+		var cid: int = int(cap_v)
+		if cid == 15 or cid == 17:
+			flags |= 1
+		elif cid == 2 or cid == 3:
+			flags |= 2
+	if _DIAG_TOUCH_STATS.has(str(d.get("flag", ""))):
+		flags |= 1
+	var stat_s: String = str(d.get("stat", ""))
+	if _DIAG_TOUCH_STATS.has(stat_s):
+		flags |= 1
+	elif _DIAG_SENSE_STATS.has(stat_s):
+		flags |= 2
+	for blk in ["mods", "rows", "stats"]:
+		var bv: Variant = d.get(blk)
+		if bv is Array:
+			for row in bv as Array:
+				if row is Dictionary:
+					var st_k: String = str((row as Dictionary).get("stat", (row as Dictionary).get("key", "")))
+					if _DIAG_TOUCH_STATS.has(st_k):
+						flags |= 1
+					elif _DIAG_SENSE_STATS.has(st_k):
+						flags |= 2
+		elif bv is Dictionary:
+			for k in bv as Dictionary:
+				var ks: String = str(k)
+				if _DIAG_TOUCH_STATS.has(ks):
+					flags |= 1
+				elif _DIAG_SENSE_STATS.has(ks):
+					flags |= 2
+	return flags
+
+
+static func _tree_diag_meta(tree: DaoDoTree, gd: GameData) -> Array:
+	if tree == null or gd == null:
+		return [0, null, {}, {}, {}, null, null, null, {}, {}]
+	var tid: int = tree.get_instance_id()
+	var n_nodes: int = tree.nodes.size()
+	var has_reg: bool = gd.registry != null
+	var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {}) if (has_reg and gd.registry.has_file("combat_effects")) else {}
+	var lib: Dictionary = gd.file("combat_library") if (has_reg and gd.registry.has_file("combat_library")) else {}
+	var lib_arts: Dictionary = lib.get("arts", {})
+	var lib_items: Dictionary = lib.get("items", {})
+	var lib_bases: Dictionary = lib.get("bases", {})
+	var hit: Variant = _tree_diag_nodes_cache.get(tid)
+	if (
+		hit is Array
+		and (hit as Array).size() >= 10
+		and is_instance_id_valid(tid)
+		and is_same(instance_from_id(tid), tree)
+		and int((hit as Array)[0]) == n_nodes
+		and is_same((hit as Array)[1], eff_lib)
+		and is_same((hit as Array)[5], lib_arts)
+		and is_same((hit as Array)[6], lib_items)
+		and is_same((hit as Array)[7], lib_bases)
+	):
+		return hit as Array
+	var hard_nids: Dictionary = {}
+	var sense_nids: Dictionary = {}
+	for raw_nid in tree.nodes:
+		var nd: Variant = tree.nodes[raw_nid]
+		if nd is Dictionary:
+			var f: int = _node_diag_flags(nd as Dictionary, eff_lib)
+			if (f & 1) != 0:
+				hard_nids[int(raw_nid)] = true
+			if (f & 2) != 0:
+				sense_nids[int(raw_nid)] = true
+	# Collect Vietnamese element keys referenced by any combat art's requires.{root_has, root_lacks}.
+	var req_elems: Dictionary = {}
+	if not lib_arts.is_empty() and has_reg and gd.registry.has_file("combat_engine"):
+		var to_engine: Dictionary = gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
+		var rev_el: Dictionary = {}
+		for vi_el in to_engine:
+			rev_el[str(to_engine[vi_el])] = str(vi_el)
+		for aid in lib_arts:
+			var req_v: Variant = (lib_arts[aid] as Dictionary).get("requires", null)
+			if req_v is Dictionary and not (req_v as Dictionary).is_empty():
+				var rd: Dictionary = req_v as Dictionary
+				for rk in ["root_has", "root_lacks"]:
+					var rv: Variant = rd.get(rk, null)
+					if rv is String and rev_el.has(rv):
+						req_elems[rev_el[rv]] = true
+					elif rv is Array:
+						for el in rv as Array:
+							if rev_el.has(str(el)):
+								req_elems[rev_el[str(el)]] = true
+	var named_ward: Dictionary = {}
+	for nk in lib_items:
+		var it_v: Variant = lib_items[nk]
+		if it_v is Dictionary:
+			var ws: Variant = (it_v as Dictionary).get("wards", null)
+			if ws is Array:
+				for w in ws as Array:
+					if w is Dictionary and (w as Dictionary).get("fields") is Dictionary:
+						if str(((w as Dictionary).fields as Dictionary).get("model", "")) == "reserved":
+							named_ward[str(nk)] = true
+							break
+	var base_ward: Dictionary = {}
+	for bk in lib_bases:
+		var b_v: Variant = lib_bases[bk]
+		if b_v is Dictionary:
+			var bd: Dictionary = b_v as Dictionary
+			var cw: Variant = bd.get("common_ward", null)
+			if cw is Dictionary and (cw as Dictionary).get("fields") is Dictionary:
+				if str(((cw as Dictionary).fields as Dictionary).get("model", "")) == "reserved":
+					var roles: Array = _as_arr(bd.get("roles"))
+					if not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
+						base_ward[str(bk)] = true
+	var res := [
+		n_nodes, eff_lib, hard_nids, sense_nids, req_elems, lib_arts, lib_items, lib_bases, named_ward, base_ward
+	]
+	_prune_id_cache(_tree_diag_nodes_cache)
+	_tree_diag_nodes_cache[tid] = res
+	return res
+
+
+static func _has_reserved_ward_rec(
+	rec: Dictionary, db: WorldDB, named_ward: Dictionary, base_ward: Dictionary
+) -> bool:
+	if db == null or (named_ward.is_empty() and base_ward.is_empty()):
+		return false
+	var eq_v: Variant = rec.get("equipped")
+	if not (eq_v is Array):
+		return false
+	var check_base: bool = not base_ward.is_empty()
+	for raw_iid in eq_v as Array:
+		var it: Dictionary = db.get_record("items", str(raw_iid))
+		if it.is_empty():
+			continue
+		var named_v: Variant = it.get("named", null)
+		if named_v != null and str(named_v) != "":
+			if named_ward.has(str(named_v)):
+				return true
+			continue
+		if check_base and base_ward.has(str(it.get("base", ""))):
+			return true
+	return false
 
 
 static func _tree_slot_flags(tree: DaoDoTree) -> Array:
@@ -2303,17 +2482,41 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, shee
 		_db_power_cache(_db).erase(str(rec.get("id", "")))
 
 
-static func _advance_one_tech_rec(techs: Dictionary, tk: String, cap_base: int) -> void:
+static func _advance_one_tech_rec(
+	techs: Dictionary, tk: String, cap_base: int, lib_tech_effects: Dictionary = {}
+) -> bool:
 	var entry_v: Variant = techs.get(tk)
 	if not (entry_v is Dictionary):
-		return
+		return false
 	var entry: Dictionary = entry_v as Dictionary
 	var def_v: Variant = entry.get("def")
-	var def_layers: int = maxi(1, int((def_v as Dictionary).get("layers", 1))) if def_v is Dictionary else 1
+	var def_d: Dictionary = def_v as Dictionary if def_v is Dictionary else {}
+	var def_layers: int = maxi(1, int(def_d.get("layers", 1))) if not def_d.is_empty() else 1
 	var cap: int = maxi(1, mini(cap_base, def_layers))
 	var cur: int = int(entry.get("layer", 1))
-	if cur < cap:
-		entry["layer"] = mini(cur + 1, cap)
+	if cur >= cap:
+		return false
+	var nxt: int = mini(cur + 1, cap)
+	entry["layer"] = nxt
+	if def_d.is_empty():
+		return false
+	var abs_v: Variant = def_d.get("abilities", null)
+	if abs_v is Array:
+		for ab in abs_v as Array:
+			if ab is Dictionary:
+				var ul: int = int((ab as Dictionary).get("unlock_layer", 1))
+				if ul > cur and ul <= nxt:
+					return true
+	var te_v: Variant = def_d.get("effects", null)
+	if not (te_v is Array) or (te_v as Array).is_empty():
+		te_v = lib_tech_effects.get(str(def_d.get("tech_id", tk)), null)
+	if te_v is Array:
+		for ef in te_v as Array:
+			if ef is Dictionary:
+				var ule: int = int((ef as Dictionary).get("unlock_layer", 1))
+				if ule > cur and ule <= nxt:
+					return true
+	return false
 
 
 func _advance_slotted_techniques(c: Character) -> void:
@@ -2406,27 +2609,37 @@ func _focus_packed_of_rec(rec: Dictionary) -> PackedStringArray:
 	return PackedStringArray([best]) if best != "" else PackedStringArray()
 
 
-func _advance_slotted_techniques_rec(rec: Dictionary, realm_index: int) -> void:
+func _advance_slotted_techniques_rec(rec: Dictionary, realm_index: int) -> bool:
 	var techs: Dictionary = _as_dict(rec.get("techniques"))
 	if techs.is_empty():
-		return
+		return false
 	if _layers_per_realm < 0:
 		_layers_per_realm = int(_gd.world_gen().npc_builds.get("tech_layers_per_realm", 3))
 	var cap_base: int = _layers_per_realm * (realm_index + 1)
+	var lib_te: Dictionary = (
+		_gd.file("combat_library").get("tech_effects", {})
+		if (_gd != null and _gd.registry != null and _gd.registry.has_file("combat_library"))
+		else {}
+	)
+	var unlocked_diag: bool = false
 	var mt: String = str(rec.get("main_tech", "")) if rec.get("main_tech") != null else ""
 	var st: String = str(rec.get("second_tech", "")) if rec.get("second_tech") != null else ""
 	if mt != "":
-		_advance_one_tech_rec(techs, mt, cap_base)
+		if _advance_one_tech_rec(techs, mt, cap_base, lib_te):
+			unlocked_diag = true
 	if st != "" and st != mt:
-		_advance_one_tech_rec(techs, st, cap_base)
+		if _advance_one_tech_rec(techs, st, cap_base, lib_te):
+			unlocked_diag = true
 	var prev_a: String = ""
 	for ax in _as_arr(rec.get("aux_tech")):
 		if ax == null:
 			continue
 		var aks: String = ax if ax is String else str(ax)
 		if aks != "" and aks != mt and aks != st and aks != prev_a:
-			_advance_one_tech_rec(techs, aks, cap_base)
+			if _advance_one_tech_rec(techs, aks, cap_base, lib_te):
+				unlocked_diag = true
 			prev_a = aks
+	return unlocked_diag
 
 
 func _ensure_native_handles() -> bool:
@@ -2482,8 +2695,7 @@ func on_stage_up(
 			var m_cap: int = maxi(0, int(m_curve[clampi(maxi(rec_r, peak_r), 0, m_curve.size() - 1)]))
 			track_mastery = m_cap > 0 and _dict_len(rec.get("dao_do_masteries")) < m_cap
 	if (
-		not track_diag
-		and not track_mastery
+		not track_mastery
 		and not force_gdscript_allocator
 		and _tree != null
 		and rec.has("linh_can")
@@ -2495,6 +2707,9 @@ func on_stage_up(
 	):
 		var realm_index: int = int(rec.get("realm_index", 0))
 		var stage: int = int(rec.get("stage", 0))
+		var old_tn_len: int = _arr_len(rec.get("tree_nodes"))
+		var old_cap_len: int = _arr_len(rec.get("capabilities"))
+		var old_road_len: int = _dict_len(_as_dict(_as_dict(rec.get("linh_can")).get("road")))
 		if realm_index >= 2 and not had_way_init and _dict_len(rec.get("scripted_dao")) > 0:
 			DaoWay.try_awaken_scripted_rec(
 				rec, _gd, _db, now_season / 4 if now_season > 0 else 0, now_season % 4 if now_season > 0 else 0, false
@@ -2569,8 +2784,69 @@ func on_stage_up(
 						maxi(0, int(rec.get("natal_base_seasons", 0))) + maxi(0, now_season - nanchor)
 					)
 					rec["natal_anchor_season"] = now_season
-			_advance_slotted_techniques_rec(rec, realm_index)
-			if update_power:
+			var tech_diag_changed: bool = _advance_slotted_techniques_rec(rec, realm_index)
+			var need_diag_refresh: bool = false
+			if track_diag:
+				need_diag_refresh = tech_diag_changed
+				var eq_len: int = _arr_len(rec.get("equipped"))
+				if not need_diag_refresh:
+					var caps_now: Array = _as_arr(rec.get("capabilities"))
+					if caps_now.size() > old_cap_len:
+						for ci in range(old_cap_len, caps_now.size()):
+							var cid: int = int(caps_now[ci])
+							if cid == 15 or cid == 17 or ((cid == 2 or cid == 3) and eq_len > 0):
+								need_diag_refresh = true
+								break
+				if not need_diag_refresh:
+					var dmeta: Array = _tree_diag_meta(_tree, _gd)
+					var hard_nids: Dictionary = dmeta[2] as Dictionary
+					var sense_nids: Dictionary = dmeta[3] as Dictionary
+					var req_elems: Dictionary = dmeta[4] as Dictionary
+					var named_ward: Dictionary = dmeta[8] as Dictionary
+					var base_ward: Dictionary = dmeta[9] as Dictionary
+					if eq_len > 0:
+						var bs: Dictionary = _assign_base_slots_fast(
+							_as_arr(rec.get("equipped")), _as_dict(rec.get("equip_slots")), _gd, _db
+						)
+						var extra_count: int = int(bs.get("extra_count", 0))
+						var overflow_possible: bool = false
+						if extra_count > 0:
+							var realm_extra: int = _realm_extra_slots(_gd, realm_index)
+							if extra_count > realm_extra:
+								overflow_possible = true
+							else:
+								var risk: Dictionary = _slot_risk_check(_gd, _tree, rec, bs.arts as Dictionary)
+								overflow_possible = bool(risk.get("has_neg", false)) or (
+									bool(risk.get("has_single", false)) and extra_count > mini(1, realm_extra)
+								)
+						if overflow_possible or _has_reserved_ward_rec(rec, _db, named_ward, base_ward):
+							need_diag_refresh = true
+					if not need_diag_refresh:
+						var road_now: Dictionary = _as_dict(_as_dict(rec.get("linh_can")).get("road"))
+						if road_now.size() > old_road_len and not req_elems.is_empty():
+							for rek in req_elems:
+								if road_now.has(rek):
+									need_diag_refresh = true
+									break
+					if not need_diag_refresh:
+						var new_tn: Array = _as_arr(rec.get("tree_nodes"))
+						if new_tn.size() > old_tn_len:
+							var check_sense: bool = eq_len > 0
+							for ti in range(old_tn_len, new_tn.size()):
+								var nid: int = int(new_tn[ti])
+								if hard_nids.has(nid) or (check_sense and sense_nids.has(nid)):
+									need_diag_refresh = true
+									break
+			if need_diag_refresh:
+				var c_diag := Character.from_dict(rec)
+				var sh_diag := StatSheet.build_combat(c_diag, _gd, _db, _tree)
+				if refresh_npc_diagram(c_diag, _gd, _db, sh_diag, _tree, false):
+					rec["diagram"] = c_diag.diagram.duplicate(true)
+				if update_power:
+					rec["power"] = _power_and_cache(c_diag, rec, sh_diag)
+				elif not _pcache_ref.is_empty():
+					_pcache_ref.erase(person_id)
+			elif update_power:
 				rec["power"] = _power_and_cache(_shallow_character_for_power(rec), rec)
 				_clear_power_char()
 			elif not _pcache_ref.is_empty():
@@ -2587,20 +2863,11 @@ func on_stage_up(
 	step_rng.seed = RngUtils.stable_hash(
 		"%s:npc_grow:%s:%d:%d" % [_resolve_grow_seed(game_seed), person_id, c.realm_index, c.stage]
 	)
-	var arts_before: Array = (
-		_art_id_list(art_tags_of(c, _gd, _db, StatSheet.build_combat(c, _gd, _db, _tree))) if track_diag else []
-	)
 	var delta_pts: int = _apply_stage_up_steps(c, step_rng, now_season, budget_ms_override, had_way_init)
 	var sh_after: StatSheet = null
 	if track_diag:
 		sh_after = StatSheet.build_combat(c, _gd, _db, _tree)
-		var arts_after: Array = _art_id_list(art_tags_of(c, _gd, _db, sh_after))
-		if (
-			arts_after != arts_before
-			or _diagram_has_dead_arts(c.diagram, arts_after)
-			or (c.diagram.is_empty() and bool(Diagrams.cfg(_gd).get("npc_use", false)))
-		):
-			refresh_npc_diagram(c, _gd, _db, sh_after, _tree, false)
+		refresh_npc_diagram(c, _gd, _db, sh_after, _tree, false)
 	_write_build_fields(rec, c, update_power, sh_after)
 	_db.put("people", rec)
 	return {"ok": true, "delta_points": delta_pts, "level_peak": c.level_peak}

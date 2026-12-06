@@ -29,7 +29,7 @@
   "carried": 0.7,
   "blind": 0.5
  },
- "fit_min": 0.0,
+ "fit_min": 16.0,
  "node_cost_min_pct": -50.0,
  "cost_lt": [
   160,
@@ -62,7 +62,7 @@
        "heavy"
       ]
      },
-     "node_score": 14,
+     "node_score": 11,
      "pos": [
       0.0,
       0.0
@@ -77,7 +77,7 @@
       "value": 10,
       "scope": []
      },
-     "node_score": 10,
+     "node_score": 6,
      "pos": [
       1.0,
       0.35
@@ -7750,5 +7750,5 @@
  ],
  "starter": "truong_xa",
  "diagram_share_max": 0.25,
- "npc_use": false
+ "npc_use": true
 }
