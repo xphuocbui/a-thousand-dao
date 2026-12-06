@@ -464,7 +464,7 @@
       "text": "Giữa tầng hầm sao rơi tại {place}, trận văn cổ bỗng sụp đổ kéo theo mưa mảnh thiên thạch. {a} dựng thuẫn chắn luồng sát khí cho {b} và {c} rút ra an toàn, nhưng chịu chấn động không nhẹ và khắc sâu ân nghĩa cứu mạng."
     },
     "scenario.cl_exp_01.dispute": {
-      "headline": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn",
+      "headline": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn Ở {place}",
       "text": "Trước lõi tinh thiết duy nhất còn nguyên vẹn ở {place}, {a} và {b} bất đồng gay gắt về quyền lưu giữ cho {sect_a} hay {sect_b}, còn {c} đành đứng giữa thu giữ mảnh vỡ. Cuộc thám hiểm tan rã trong hiềm khích."
     },
     "scenario.cl_exp_02.triumph": {
@@ -705,7 +705,7 @@
     },
     "scenario.cl_bnd_06.senior_mentorship": {
       "headline": "Tiền Bối Chỉ Điểm Hậu Bối Đồng Môn Tại {place}",
-      "text": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối Kết Đan {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ."
+      "text": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ."
     },
     "scenario.cl_dw_01.meteor_forged": {
       "headline": "Thu Tinh Thiết Sau Mưa Thiên Thạch Tại {place}",

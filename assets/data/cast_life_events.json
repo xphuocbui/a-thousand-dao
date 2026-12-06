@@ -3441,7 +3441,7 @@
         {
           "id": "dispute",
           "weight": 20,
-          "headline_vi": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn",
+          "headline_vi": "Bất Hòa Chia Bảo Tại Phế Tích Tinh Vẫn Ở {place}",
           "headline_en": "Contested Relic in the Starfall Ruins at {place}",
           "text_vi": "Trước lõi tinh thiết duy nhất còn nguyên vẹn ở {place}, {a} và {b} bất đồng gay gắt về quyền lưu giữ cho {sect_a} hay {sect_b}, còn {c} đành đứng giữa thu giữ mảnh vỡ. Cuộc thám hiểm tan rã trong hiềm khích.",
           "text_en": "Over a lone intact star-iron core inside {place}, {a} and {b} clashed sharply over custody for {sect_a} versus {sect_b} while {c} salvaged only fragments. The expedition ended in bitter rivalry.",
@@ -6361,8 +6361,8 @@
           "weight": 100,
           "headline_vi": "Tiền Bối Chỉ Điểm Hậu Bối Đồng Môn Tại {place}",
           "headline_en": "Senior Mentor Guides a Promising Junior at {place}",
-          "text_vi": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối Kết Đan {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ.",
-          "text_en": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, Core Formation senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond.",
+          "text_vi": "Nhận thấy tư chất kiên định của hậu bối đồng môn {b} tại {place}, tiền bối {a} của {sect_a} đích thân chỉ điểm yếu quyết hành công suốt ba ngày, mở thông bế tắc và kết nên ân sư đệ.",
+          "text_en": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond.",
           "grant_traits": [
             {
               "trait": "teacher_at_heart",
@@ -7922,9 +7922,7 @@
         {
           "slot": "a",
           "cast_keys": [
-            "tan_tuyet_cam",
-            "van_thanh_le",
-            "bach_ngung_lo"
+            "tan_tuyet_cam"
           ]
         },
         {
@@ -7939,9 +7937,9 @@
           "id": "frost_inheritance",
           "weight": 100,
           "headline_vi": "Tiền Bối Băng Tâm Chỉ Điểm Cho Tô Ngân Tuyết Tại {place}",
-          "headline_en": "Băng Tâm Elder Mentors Tô Ngân Tuyết at {place}",
+          "headline_en": "Băng Tâm Senior Mentors Tô Ngân Tuyết at {place}",
           "text_vi": "Giữa sân tuyết tĩnh mịch tại {place}, {a} lắng nghe tiếng trâm bạc đo mạch băng của hậu bối {b}, rồi gảy ba khúc cầm cổ chỉ rõ chỗ chuyển nhịp hàn khí. {b} sáng mắt ngộ đạo, khắc ghi ân truyền thừa.",
-          "text_en": "On a snow-hushed terrace at {place}, elder {a} listened to {b}'s hoarfrost hairpin charting winter veins and played three cold-jade notes to smooth her transition, sparking clear enlightenment.",
+          "text_en": "On a snow-hushed terrace at {place}, senior {a} listened to {b}'s hoarfrost hairpin charting winter veins and played three cold-jade notes to smooth her transition, sparking clear enlightenment.",
           "grant_traits": [
             {
               "trait": "teacher_at_heart",

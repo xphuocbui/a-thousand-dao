@@ -257,8 +257,7 @@ func test_ac1_wiki_perk_way_breakdown_toast_graded_z1_and_market_hints() -> void
 
 	# 5. LocaleFormat.graded_z1() profile k suffix (en/vi/zh_CN) + short array (< 4) bounds safety
 	var loc_zh := Loc.new(gd.file("l10n_config"), TranslationDomain.new(), Loc.DEFAULT_CATALOG_DIR, Loc.DEFAULT_OVERLAY_ROOT, gd)
-	loc_zh._enabled.append("zh_CN")
-	loc_zh.set_locale("zh_CN")
+	assert_eq(loc_zh.set_locale("zh_CN"), "zh_CN")
 	assert_eq(loc_en.fmt.decompose_lt(1000000000.0, "graded_z1"), "1kS")
 	assert_eq(loc_vi.fmt.decompose_lt(1000000000.0, "graded_z1"), "1kC")
 	assert_eq(loc_zh.fmt.decompose_lt(1000000000.0, "graded_z1"), "1千极")

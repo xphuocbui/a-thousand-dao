@@ -893,7 +893,7 @@
           },
           "always": [],
           "success": {
-            "text": "Kẻ đầu mối nhận ra ngươi là dân cũ, chia rẻ cho một ít vật liệu luyện khí.",
+            "text": "Kẻ đầu mối nhận ra ngươi là dân cũ, chia rẻ cho một ít vật liệu luyện bảo.",
             "effects": [
               {
                 "type": "material",
@@ -1938,7 +1938,7 @@
       "log": "Băng mạch của {root} ngưng tụ hàn tinh tại {place}.",
       "choices": [
         {
-          "label": "Thu liễm hàn ý luyện vào đan điền (Căn cốt)",
+          "label": "Thu liễm hàn ý luyện vào khí hải (Căn cốt)",
           "tags": [
             "diligent",
             "cautious"
@@ -4037,11 +4037,11 @@
         "mode": "none"
       },
       "title": "Tin tức về phương thuốc tái tạo gân cốt",
-      "text": "Một vị y tu du phương ghé qua {place} nghe nói có bí phương nối lại gân cốt cho kẻ tàn tật, nhưng đòi hỏi chi phí và sức chịu đựng phi thường.",
+      "text": "Một vị y tu du phương ghé qua {place} nghe nói có bí phương nối lại gân cốt cho kẻ tàn tật, nhưng đòi hỏi cái giá không nhỏ và sức chịu đựng phi thường.",
       "log": "{root} gặp y tu có bí phương tái tạo gân cốt tại {place}.",
       "choices": [
         {
-          "label": "Trả linh thạch và chịu đau luyện lại gân cốt (Căn cốt)",
+          "label": "Chịu đau dùng bí phương luyện lại gân cốt (Căn cốt)",
           "tags": [
             "bold",
             "diligent"
@@ -4480,8 +4480,8 @@
         "mode": "none"
       },
       "title": "Phương pháp tu bổ đạo cơ và kinh mạch",
-      "text": "Tại {place}, ngươi tìm thấy ghi chép về phép dùng linh khí thuần hậu để hàn gắn vết nứt đạo cơ, đan điền và kinh mạch tổn thương.",
-      "log": "{root} thử phép tu bổ kinh mạch và đan điền tại {place}.",
+      "text": "Tại {place}, ngươi tìm thấy ghi chép về phép dùng linh khí thuần hậu để hàn gắn vết nứt đạo cơ, khí hải và kinh mạch tổn thương.",
+      "log": "{root} thử phép tu bổ kinh mạch và khí hải tại {place}.",
       "choices": [
         {
           "label": "Tập trung toàn bộ thần thức dẫn linh khí hàn gắn (Đạo tâm)",
@@ -5064,7 +5064,7 @@
         "mode": "none"
       },
       "title": "Hẻm đá gió rét trên đường núi",
-      "text": "Đường qua sườn núi gần {place} bị đá lở chắn ngang; gió lùa qua khe đá mang theo linh khí thanh冽 từ đỉnh cao.",
+      "text": "Đường qua sườn núi gần {place} bị đá lở chắn ngang; gió lùa qua khe đá mang theo linh khí thanh liệt từ đỉnh cao.",
       "log": "{root} vượt qua hẻm đá hiểm trở gần {place}.",
       "choices": [
         {
@@ -6029,7 +6029,7 @@
           },
           "always": [],
           "success": {
-            "text": "Thuần dương linh khí tràn vào đan điền ngay trước khi ngươi bước ra ngoài đảo.",
+            "text": "Thuần dương linh khí tràn vào khí hải ngay trước khi ngươi bước ra ngoài đảo.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -7365,7 +7365,7 @@
           },
           "always": [],
           "success": {
-            "text": "{other} hài lòng ghi nhận thiện chí, tặng ngươi chút lộ phí làm tin.",
+            "text": "{other} hài lòng ghi nhận thiện chí, hẹn ngày cần đến sẽ cho người nhắn tin.",
             "effects": [
               {
                 "type": "relationship",
@@ -30065,7 +30065,7 @@
       "log": "{root} phát hiện rương mặt nạ cổ của Bá Hí Đạo tại {place}.",
       "choices": [
         {
-          "label": "Đeo thử mặt nạ và xoay chuyển thân pháp theo nhịp trống tưởng tượng (Thân pháp)",
+          "label": "Đeo thử mặt nạ và xoay chuyển thân pháp theo nhịp trống tưởng tượng (Thần hồn)",
           "tags": [
             "bold",
             "diligent"
@@ -31116,7 +31116,7 @@
           },
           "always": [],
           "success": {
-            "text": "Hơi ấm từ đan điền tỏa ra tứ chi, giữ trọn dược tính không hề hao tán. Ngươi liền ngộ ra chân ý dưỡng sinh của Thực Đạo.",
+            "text": "Hơi ấm từ khí hải tỏa ra tứ chi, giữ trọn dược tính không hề hao tán. Ngươi liền ngộ ra chân ý dưỡng sinh của Thực Đạo.",
             "effects": [
               {
                 "type": "dao_glimpse",
@@ -32805,7 +32805,7 @@
           }
         },
         {
-          "label": "Ngồi đếm từng giọt nước suốt một canh giờ không rời mắt (Đạo tâm)",
+          "label": "Ngồi đếm từng giọt nước suốt một canh giờ không rời mắt (Ngộ tính)",
           "tags": [
             "diligent"
           ],
@@ -35854,7 +35854,7 @@
       "npc": {
         "mode": "none"
       },
-      "title": "Chuông đá trầm âm giữa dư chấn chiến trường",
+      "title": "Chuông đồng trầm âm giữa dư chấn chiến trường",
       "text": "Sau trận giao phong tại {place}, dư chấn dưới chân ngươi làm lộ ra một bệ chuông bằng đồng đen khắc hình song chùy. Mỗi khi gõ nhẹ lên thành đồng, âm vang không lan ra ngoài mà dội thẳng vào bên trong tảng đá — phép truyền âm thấu cốt của Chùy Đạo.",
       "log": "{root} phát hiện bệ chuông đồng đen mang dư chấn Chùy Đạo tại {place}.",
       "choices": [
@@ -36075,7 +36075,7 @@
           },
           "always": [],
           "success": {
-            "text": "Năm luồng nguyên khí tuần hoàn nối tiếp nhau trong đan điền, mở ra cánh cửa Chuyển Hóa Đạo.",
+            "text": "Năm luồng nguyên khí tuần hoàn nối tiếp nhau trong kinh mạch, mở ra cánh cửa Chuyển Hóa Đạo.",
             "effects": [
               {
                 "type": "dao_glimpse",
@@ -36271,7 +36271,7 @@
       "log": "{root} bắt gặp sân đá luyện côn cổ của Côn Đạo tại {place}.",
       "choices": [
         {
-          "label": "Nắm lấy trường côn, đi trọn một vòng quét tám hướng (Thân pháp)",
+          "label": "Nắm lấy trường côn, đi trọn một vòng quét tám hướng (Ngộ tính)",
           "tags": [
             "bold",
             "diligent"
@@ -38323,7 +38323,7 @@
         "mode": "none"
       },
       "title": "Tam Túc Thanh Đồng Đỉnh giữa điện cổ",
-      "text": "Giữa sân đá nứt nẻ tại {place}, một chiếc đỉnh đồng ba chân cao quá đầu người đứng sừng sững không nghiêng lệch. Trên thân đỉnh khắc đồ hình sơn nhạc và dấu tro tàn của ngọn lửa luyện khí xa xưa.",
+      "text": "Giữa sân đá nứt nẻ tại {place}, một chiếc đỉnh đồng ba chân cao quá đầu người đứng sừng sững không nghiêng lệch. Trên thân đỉnh khắc đồ hình sơn nhạc và dấu tro tàn của ngọn lửa luyện bảo xa xưa.",
       "log": "{root} chiêm ngưỡng cổ đỉnh của Đỉnh Đạo tại {place}.",
       "choices": [
         {
@@ -38378,7 +38378,7 @@
           }
         },
         {
-          "label": "Thôi động hỏa khí trong lò đỉnh, cộng hưởng thế tam túc (Linh lực)",
+          "label": "Thôi động hỏa khí trong lò đỉnh, cộng hưởng thế tam túc (Thần hồn)",
           "tags": [
             "diligent"
           ],
@@ -39362,7 +39362,7 @@
       "log": "{root} tìm thấy mạch suối điều tức của Dưỡng Sinh Đạo tại {place}.",
       "choices": [
         {
-          "label": "Ngồi xếp bằng bên suối, điều chỉnh hơi thở theo nhịp nước (Khí huyết)",
+          "label": "Ngồi xếp bằng bên suối, điều chỉnh hơi thở theo nhịp nước (Căn cốt)",
           "tags": [
             "diligent",
             "cautious"
@@ -41631,7 +41631,7 @@
       "log": "{root} cảm ngộ chu kỳ cửu chuyển của Hoán Chuyển Đạo tại {place}.",
       "choices": [
         {
-          "label": "Ngồi bên khúc suối thứ chín, dẫn khí vận chuyển đủ chín vòng (Khí huyết)",
+          "label": "Ngồi bên khúc suối thứ chín, dẫn khí vận chuyển đủ chín vòng (Căn cốt)",
           "tags": [
             "diligent"
           ],
@@ -42333,7 +42333,7 @@
             ]
           },
           "failure": {
-            "text": "Ánh đèn lụi bớt một nhịp nhưng cảm giác bình hòa vẫn đọng lại nơi đan điền.",
+            "text": "Ánh đèn lụi bớt một nhịp nhưng cảm giác bình hòa vẫn đọng lại nơi khí hải.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -43965,7 +43965,7 @@
           },
           "always": [],
           "success": {
-            "text": "Linh lực tuôn chảy khép kín năm tầng ấn trên mặt bia, ánh kim rực sáng rồi thu về đan điền. Ngươi lĩnh hội thêm một bước Khắc Ấn Đạo.",
+            "text": "Linh lực tuôn chảy khép kín năm tầng ấn trên mặt bia, ánh kim rực sáng rồi thu về khí hải. Ngươi lĩnh hội thêm một bước Khắc Ấn Đạo.",
             "effects": [
               {
                 "type": "tree_point",
@@ -44101,7 +44101,7 @@
       "npc": {
         "mode": "none"
       },
-      "title": "Ngọn cây cháy sém vẫn vươn chồi xanh",
+      "title": "Ngọn cây cháy sém vẫn vươn chồi đỏ",
       "text": "Trên sườn núi đá cháy đen tại {place}, một thân cây gãy ngang bởi thiên lôi vẫn đâm ra một chồi non đỏ rực như ngọn lửa. Giữa tro tàn, sinh khí phản kháng vẫn bùng lên mãnh liệt.",
       "log": "{root} chứng kiến chồi lửa bất khuất của Khát Vọng Đạo tại {place}.",
       "choices": [
@@ -45808,7 +45808,7 @@
           }
         },
         {
-          "label": "Kết ấn dựng hộ tráo mô phỏng mái vòm chín cột (Linh lực)",
+          "label": "Kết ấn dựng hộ tráo mô phỏng mái vòm chín cột (Thần hồn)",
           "tags": [
             "diligent"
           ],
@@ -46253,7 +46253,7 @@
             ]
           },
           "failure": {
-            "text": "Ánh lửa chỉ lóe sáng thoáng qua, nhưng vẫn giúp hỏa khí trong đan điền thêm thuần hậu.",
+            "text": "Ánh lửa chỉ lóe sáng thoáng qua, nhưng vẫn giúp hỏa khí trong khí hải thêm thuần hậu.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -47202,7 +47202,7 @@
       "log": "{root} cảm ứng địa mạch linh khí của Linh Mạch Đạo tại {place}.",
       "choices": [
         {
-          "label": "Mở rộng đan điền đón lấy mạch khí từ lòng đất (Linh căn)",
+          "label": "Mở rộng khí hải đón lấy mạch khí từ lòng đất (Khí vận)",
           "tags": [
             "bold",
             "diligent"
@@ -47409,7 +47409,7 @@
       "log": "{root} quan sát dấu quyền song hành của Linh Viên Đạo tại {place}.",
       "choices": [
         {
-          "label": "Đứng theo bộ pháp trên đá, thử tung hai đòn tiếp ứng liên hoàn (Thân pháp)",
+          "label": "Đứng theo bộ pháp trên đá, thử tung hai đòn tiếp ứng liên hoàn (Thần hồn)",
           "tags": [
             "bold",
             "diligent"
@@ -48231,7 +48231,7 @@
       "log": "{root} bắt gặp Đá Tảng Ngàn Cân của Lực Đạo tại {place}.",
       "choices": [
         {
-          "label": "Dồn toàn bộ khí lực đánh thẳng một quyền vào khối huyền thiết (Khí huyết)",
+          "label": "Dồn toàn bộ khí lực đánh thẳng một quyền vào khối huyền thiết (Căn cốt)",
           "tags": [
             "bold",
             "diligent"
@@ -48282,7 +48282,7 @@
           }
         },
         {
-          "label": "Vận kình nâng bổng khối huyền thiết bằng sức thuần túy (Khí huyết)",
+          "label": "Vận kình nâng bổng khối huyền thiết bằng sức thuần túy (Căn cốt)",
           "tags": [
             "diligent",
             "bold"
@@ -49260,7 +49260,7 @@
       "npc": {
         "mode": "none"
       },
-      "title": "Tam Trùng Cổ Lũy giữa bí cảnh",
+      "title": "Tam Trùng Cổ Lũy giữa vùng đất hoang",
       "text": "Trong vùng đất hoang của {place}, ba vòng tường đá cổ xếp đồng tâm vẫn đứng vững sau ngàn năm gió cát. Trên mặt tường chi chít vết đao kiếm, nhưng chẳng một vết nào xuyên thủng được lớp đá trong cùng.",
       "log": "{root} khám phá ba vòng thành đá bất hoại của Lũy Đạo tại {place}.",
       "choices": [
@@ -53242,7 +53242,7 @@
           }
         },
         {
-          "label": "Vận Mộc khí cộng hưởng với nhịp sinh trưởng của linh điền (Linh lực)",
+          "label": "Vận Mộc khí cộng hưởng với nhịp sinh trưởng của linh điền (Thần hồn)",
           "tags": [
             "diligent"
           ],
@@ -53257,7 +53257,7 @@
           },
           "always": [],
           "success": {
-            "text": "Mầm non vươn cao trong nháy mắt rồi kết hạt no tròn, sức sống dồi dào chảy ngược vào đan điền ngươi.",
+            "text": "Mầm non vươn cao trong nháy mắt rồi kết hạt no tròn, sức sống dồi dào chảy ngược vào kinh mạch ngươi.",
             "effects": [
               {
                 "type": "tree_point",
@@ -54014,7 +54014,7 @@
       "log": "{root} bắt gặp linh thuyền ngự phong của Châu Phiệt Đạo tại {place}.",
       "choices": [
         {
-          "label": "Bước lên mũi thuyền, nắm lấy bàn lái điều chỉnh cánh buồm giữa sóng lớn (Thân pháp)",
+          "label": "Bước lên mũi thuyền, nắm lấy bàn lái điều chỉnh cánh buồm giữa sóng lớn (Khí vận)",
           "tags": [
             "bold",
             "diligent"
@@ -54433,7 +54433,7 @@
       "log": "{root} phát hiện vết chém đại phủ xẻ đôi huyền thiết của Phủ Đạo tại {place}.",
       "choices": [
         {
-          "label": "Mô phỏng thế vung búa từ eo, tụ lực vào một nhát chém (Thể phách)",
+          "label": "Mô phỏng thế vung búa từ eo, tụ lực vào một nhát chém (Ngộ tính)",
           "tags": [
             "bold",
             "aggressive"
@@ -55062,7 +55062,7 @@
           },
           "always": [],
           "success": {
-            "text": "Ngọn lửa không đốt da thịt mà rót thẳng vào đan điền một luồng sinh khí rực rỡ. Ý cảnh Phượng Đạo liền bừng nở trong lòng.",
+            "text": "Ngọn lửa không đốt da thịt mà rót thẳng vào khí hải một luồng sinh khí rực rỡ. Ý cảnh Phượng Đạo liền bừng nở trong lòng.",
             "effects": [
               {
                 "type": "dao_glimpse",
@@ -58801,7 +58801,7 @@
             ]
           },
           "failure": {
-            "text": "Dược khí quá nồng khiến đan điền hơi trướng, ngươi đành điều tức hạ khí.",
+            "text": "Dược khí quá nồng khiến khí hải hơi trướng, ngươi đành điều tức hạ khí.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -58818,7 +58818,7 @@
           }
         },
         {
-          "label": "Dẫn cam lộ vào đan điền, vận chuyển vòng tuần hoàn sinh sinh bất tức (Đạo tâm)",
+          "label": "Dẫn cam lộ vào khí hải, vận chuyển vòng tuần hoàn sinh sinh bất tức (Đạo tâm)",
           "tags": [
             "diligent"
           ],
@@ -60216,7 +60216,7 @@
       "log": "{root} cảm ứng sinh cơ cổ thụ của Thần Mộc Đạo tại {place}.",
       "choices": [
         {
-          "label": "Áp lòng bàn tay vào thân cây, cảm nhận nhịp nhựa sống kết giáp (Cốt cách)",
+          "label": "Áp lòng bàn tay vào thân cây, cảm nhận nhịp nhựa sống kết giáp (Căn cốt)",
           "tags": [
             "bold",
             "diligent"
@@ -62079,7 +62079,7 @@
       "log": "{root} chiêm ngưỡng đóa sen bất nhiễm của Thoát Tục Đạo tại {place}.",
       "choices": [
         {
-          "label": "Đạp nhẹ lên mặt bùn theo thế khinh thân hướng về đóa sen (Thân pháp)",
+          "label": "Đạp nhẹ lên mặt bùn theo thế khinh thân hướng về đóa sen (Căn cốt)",
           "tags": [
             "bold",
             "diligent"
@@ -62490,7 +62490,7 @@
       "log": "{root} phát hiện khúc nguyên mộc của Thuần Phác Đạo tại {place}.",
       "choices": [
         {
-          "label": "Thu hết hoa mỹ linh khí, tung một quyền thẳng vào khúc gỗ (Khí huyết)",
+          "label": "Thu hết hoa mỹ linh khí, tung một quyền thẳng vào khúc gỗ (Căn cốt)",
           "tags": [
             "bold",
             "honest"
@@ -62938,7 +62938,7 @@
             ]
           },
           "failure": {
-            "text": "Tâm còn vội vã nên chưa thể giữ trọn linh khí trong đan điền.",
+            "text": "Tâm còn vội vã nên chưa thể giữ trọn linh khí trong khí hải.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -64139,7 +64139,7 @@
       "log": "{root} cảm ứng bức tinh đồ cổ của Tinh Thần Đạo khi đột phá tại {place}.",
       "choices": [
         {
-          "label": "Dẫn tinh quang vào đan điền để cảm ngộ chân ý Tinh Thần (Thần thức)",
+          "label": "Dẫn tinh quang vào khí hải để cảm ngộ chân ý Tinh Thần (Thần thức)",
           "tags": [
             "bold",
             "diligent"
@@ -64604,7 +64604,7 @@
           }
         },
         {
-          "label": "Tụ năm tầng bụi sao nơi đan điền rồi tán xạ thành màn ánh sáng (Ngộ tính)",
+          "label": "Tụ năm tầng bụi sao nơi khí hải rồi tán xạ thành màn ánh sáng (Ngộ tính)",
           "tags": [
             "diligent"
           ],
@@ -64972,7 +64972,7 @@
       "log": "{root} phát hiện năm vết trảo xé đá của Trảo Đạo tại {place}.",
       "choices": [
         {
-          "label": "Đặt năm ngón tay vào vết cào, cảm nhận thế vồ xé rách (Thần hồn)",
+          "label": "Đặt năm ngón tay vào vết cào, cảm nhận thế vồ xé rách (Ngộ tính)",
           "tags": [
             "bold",
             "aggressive"
@@ -65379,7 +65379,7 @@
       "log": "{root} chiêm ngưỡng tấm bia trung nghĩa tại {place}.",
       "choices": [
         {
-          "label": "Đặt tay lên mặt bia, lập thệ giữ trọn chữ tín (Đạo tâm)",
+          "label": "Đặt tay lên mặt bia, lập thệ giữ trọn chữ tín (Thần hồn)",
           "tags": [
             "bold",
             "honest"
@@ -65430,7 +65430,7 @@
           }
         },
         {
-          "label": "Ôn lại thế thủ hộ giá và phản kích chính nghĩa trước bia đá (Khí huyết)",
+          "label": "Ôn lại thế thủ hộ giá và phản kích chính nghĩa trước bia đá (Căn cốt)",
           "tags": [
             "diligent"
           ],
@@ -66258,7 +66258,7 @@
           }
         },
         {
-          "label": "Điều động linh khí qua pháp bảo trên thân theo nhịp cân bằng (Linh lực)",
+          "label": "Điều động linh khí qua pháp bảo trên thân theo nhịp cân bằng (Thần hồn)",
           "tags": [
             "diligent"
           ],
@@ -67304,7 +67304,7 @@
           },
           "always": [],
           "success": {
-            "text": "Tia linh khí tinh thuần chảy vào đan điền, giúp ngươi tinh tiến thêm một bậc trên con đường Tước Đoạt Đạo.",
+            "text": "Tia linh khí tinh thuần chảy vào khí hải, giúp ngươi tinh tiến thêm một bậc trên con đường Tước Đoạt Đạo.",
             "effects": [
               {
                 "type": "tree_point",
@@ -69791,7 +69791,7 @@
             ]
           },
           "failure": {
-            "text": "Tàn lôi tản mất nửa phần trước khi ngươi kịp dẫn trọn vào đan điền.",
+            "text": "Tàn lôi tản mất nửa phần trước khi ngươi kịp dẫn trọn vào khí hải.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -70743,7 +70743,7 @@
       "log": "{root} quan sát thế lá lướt gió của Vô Ngã Đạo tại {place}.",
       "choices": [
         {
-          "label": "Thả lỏng toàn thân, bước theo quỹ đạo lướt gió của chiếc lá (Thân pháp)",
+          "label": "Thả lỏng toàn thân, bước theo quỹ đạo lướt gió của chiếc lá (Thần hồn)",
           "tags": [
             "bold",
             "diligent"
@@ -71622,7 +71622,7 @@
           }
         },
         {
-          "label": "Vận chân khí dẫn hồi xuân theo đường kinh lạc (Thần thức)",
+          "label": "Vận chân khí dẫn hồi xuân theo đường kinh lạc (Thần hồn)",
           "tags": [
             "diligent"
           ],
@@ -72615,7 +72615,7 @@
           },
           "always": [],
           "success": {
-            "text": "Làn sương ấm lạnh tuần hoàn qua đan điền giúp tâm cảnh lắng trong và tu vi tiến thêm một bước.",
+            "text": "Làn sương ấm lạnh tuần hoàn qua kinh mạch giúp tâm cảnh lắng trong và tu vi tiến thêm một bước.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -74451,7 +74451,7 @@
           }
         },
         {
-          "label": "Mua nhựa thông luyện khí ở tiệm thuốc về cùng gắn (Ngộ tính)",
+          "label": "Mua nhựa thông luyện bảo ở tiệm thuốc về cùng gắn (Ngộ tính)",
           "tags": [
             "pragmatic",
             "generous"
@@ -85851,7 +85851,7 @@
           }
         },
         {
-          "label": "Lặn vào ngách đá thu tinh tro phượng luyện khí (Thần hồn)",
+          "label": "Lặn vào ngách đá thu tinh tro phượng luyện bảo (Thần hồn)",
           "tags": [
             "bold",
             "ambitious"
@@ -86178,7 +86178,7 @@
           },
           "always": [],
           "success": {
-            "text": "Mảnh ngọc cổ còn lưu nguyên linh chất âm hàn, rất hợp để luyện khí.",
+            "text": "Mảnh ngọc cổ còn lưu nguyên linh chất âm hàn, rất hợp để luyện bảo.",
             "effects": [
               {
                 "type": "material",
@@ -86808,7 +86808,7 @@
           }
         },
         {
-          "label": "Đốn nhanh phần lõi gỗ biến dị đem bán cho xưởng luyện khí (Căn cốt)",
+          "label": "Đốn nhanh phần lõi gỗ biến dị đem bán cho xưởng luyện bảo (Căn cốt)",
           "tags": [
             "greedy",
             "pragmatic"
@@ -94416,7 +94416,7 @@
         "mode": "none"
       },
       "title": "Hội Chợ Thảo Dược Phương Đông – Lò Luyện Nam Cương",
-      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện khí sư nam cương đang so kè công thức mới.",
+      "text": "Sạp thuốc thơm ngát và lò đan mini bày kín quảng trường {place} trong kỳ hội giao thương giữa Phượng Minh Cung và Thúy Vi Tông. Dược sư phương đông và luyện bảo sư nam cương đang so kè công thức mới.",
       "log": "{root} dự hội giao thương thảo dược – đan lò tại {place}.",
       "choices": [
         {
@@ -96362,7 +96362,7 @@
           },
           "always": [],
           "success": {
-            "text": "Mây mỏng tụ lại đổ xuống trận mưa dịu mát, thấm ướt đất nứt và lắng dịu tâm ma.",
+            "text": "Mây mỏng tụ lại đổ xuống trận mưa dịu mát, thấm ướt đất nứt và khơi lại linh mạch khô cằn.",
             "effects": [
               {
                 "type": "scar",
@@ -96424,7 +96424,7 @@
               },
               {
                 "type": "sect_standing",
-                "sect": "bang_tam",
+                "sect": "tran_sa",
                 "amount": 8
               },
               {
@@ -99236,7 +99236,7 @@
           }
         },
         {
-          "label": "Đạp đá giành vị trí tâm điểm kiếm âm với đối thủ (Can đảm)",
+          "label": "Đạp đá giành vị trí tâm điểm kiếm âm với đối thủ (Căn cốt)",
           "tags": [
             "bold",
             "aggressive"
@@ -101048,7 +101048,7 @@
             ]
           },
           "failure": {
-            "text": "Hơi khói nồng làm ngươi hơi sặc mùi thuốc, song vẫn thu được chút kinh nghiệm phối dược.",
+            "text": "Hơi khói đắng làm ngươi sặc mùi thuốc, để lại chút đan độc trong người.",
             "effects": [
               {
                 "type": "dan_doc",

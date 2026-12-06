@@ -1,0 +1,1909 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "combat_library",
+  "records": {
+    "a-branch-in-spring": {
+      "name": "春发枝"
+    },
+    "a-breath-of-road-mist": {
+      "name": "路雾一息"
+    },
+    "a-thousand-sleeves": {
+      "name": "千袖"
+    },
+    "a-thousand-washings": {
+      "name": "千淘"
+    },
+    "a-thousand-years": {
+      "name": "千年"
+    },
+    "add-a-voice": {
+      "name": "添声"
+    },
+    "aftershock-slam": {
+      "name": "余震击"
+    },
+    "alarm-line": {
+      "name": "警线"
+    },
+    "ambush-talisman": {
+      "name": "伏击符"
+    },
+    "anchor-drop": {
+      "name": "锚沉"
+    },
+    "answering-cut": {
+      "name": "应刀"
+    },
+    "answering-palm": {
+      "name": "应响掌"
+    },
+    "answering-peal": {
+      "name": "回雷"
+    },
+    "anvil-blow": {
+      "name": "砧锤击"
+    },
+    "apricot-second-spring": {
+      "name": "回春"
+    },
+    "ash-feather-gale": {
+      "name": "灰羽狂风"
+    },
+    "ash-of-the-effigy": {
+      "name": "形人灰"
+    },
+    "ash-rebirth": {
+      "name": "灰烬再生"
+    },
+    "ash-sweep-palm": {
+      "name": "扫灰掌"
+    },
+    "ask": {
+      "name": "问"
+    },
+    "assay": {
+      "name": "试金"
+    },
+    "assay-the-ore": {
+      "name": "试矿"
+    },
+    "autumn-comes": {
+      "name": "秋来"
+    },
+    "backwash-seal": {
+      "name": "回流印"
+    },
+    "balance-the-books": {
+      "name": "平账"
+    },
+    "bank-the-coal": {
+      "name": "煨炭"
+    },
+    "bank-the-furnace": {
+      "name": "封炉"
+    },
+    "bank-the-kiln": {
+      "name": "封窑"
+    },
+    "bank-the-kiln-stance": {
+      "name": "煨炉"
+    },
+    "banyan-shade": {
+      "name": "榕荫"
+    },
+    "bar-the-gate": {
+      "name": "闭门"
+    },
+    "bare-winter": {
+      "name": "冬裸"
+    },
+    "bark-closes": {
+      "name": "皮合"
+    },
+    "bark-mantle": {
+      "name": "皮甲"
+    },
+    "bastion-reprisal": {
+      "name": "壁垒报"
+    },
+    "bedrock-breath": {
+      "name": "岩息"
+    },
+    "bell-of-waking": {
+      "name": "醒魂钟"
+    },
+    "bell-struck-palm": {
+      "name": "击钟掌"
+    },
+    "bend-not-break": {
+      "name": "屈而不折"
+    },
+    "bind-the-flame": {
+      "name": "缚焰"
+    },
+    "binding-seal": {
+      "name": "封脉印"
+    },
+    "binding-thrust": {
+      "name": "缚刺"
+    },
+    "bitter-root": {
+      "name": "苦根"
+    },
+    "bitter-tasting-draught": {
+      "name": "苦药试汤"
+    },
+    "black-frost-seal": {
+      "name": "黑霜印"
+    },
+    "black-ice-glaze": {
+      "name": "玄冰印"
+    },
+    "blade-mirror-trace-cut": {
+      "name": "镜痕斩"
+    },
+    "blade-sword-rain": {
+      "name": "剑雨降"
+    },
+    "blade-thousand-cut-return": {
+      "name": "千斩回"
+    },
+    "blade-thread-edge-cut": {
+      "name": "丝刃斩"
+    },
+    "blade-twin-edge-return": {
+      "name": "双刃回"
+    },
+    "bleeding-slash": {
+      "name": "出血斩"
+    },
+    "blight-canker": {
+      "name": "腐根"
+    },
+    "blood-fed-pyre": {
+      "name": "血养火"
+    },
+    "blood-ink-writ": {
+      "name": "血墨符"
+    },
+    "blood-quench-blade": {
+      "name": "血淬刃"
+    },
+    "bloodletting-rite": {
+      "name": "放血仪"
+    },
+    "bloodroot-pact": {
+      "name": "血根契"
+    },
+    "bloom-in-the-snow": {
+      "name": "雪中开"
+    },
+    "blotting-paper": {
+      "name": "吸墨纸"
+    },
+    "body-bone-splitting-chop": {
+      "name": "劈骨斩"
+    },
+    "body-flesh-seal-slam": {
+      "name": "肉印压"
+    },
+    "body-pledge-drop": {
+      "name": "誓骨沉"
+    },
+    "body-splitting-the-mountain": {
+      "name": "劈山"
+    },
+    "bone-turning-palm": {
+      "name": "转骨掌"
+    },
+    "borrowed-sleep": {
+      "name": "借眠"
+    },
+    "branding-seal": {
+      "name": "烙印"
+    },
+    "brazier-form": {
+      "name": "炉火势"
+    },
+    "bridle-hand": {
+      "name": "控辔"
+    },
+    "brimming-cup": {
+      "name": "盈杯"
+    },
+    "broad-saber-sweep": {
+      "name": "宽刀扫"
+    },
+    "broken-sleeve-stroke": {
+      "name": "断袖一剑"
+    },
+    "bronze-answers": {
+      "name": "铜应"
+    },
+    "brook-rinse": {
+      "name": "溪水洗尘"
+    },
+    "brush-the-sleeve": {
+      "name": "拂衣"
+    },
+    "bulwark-knuckle": {
+      "name": "盾拳"
+    },
+    "burning-reply": {
+      "name": "火报"
+    },
+    "burning-thread": {
+      "name": "焚丝"
+    },
+    "call-down": {
+      "name": "呼下"
+    },
+    "call-the-debt": {
+      "name": "收债"
+    },
+    "call-the-grain-rain": {
+      "name": "祷谷雨"
+    },
+    "capacitor-palm": {
+      "name": "聚雷掌"
+    },
+    "carriage-bell": {
+      "name": "鸾铃"
+    },
+    "cast-the-pearl": {
+      "name": "发珠"
+    },
+    "catch-the-morning-cloud": {
+      "name": "取朝云"
+    },
+    "chaff-needle": {
+      "name": "糠针"
+    },
+    "chain-arc": {
+      "name": "连环雷"
+    },
+    "chain-sword": {
+      "name": "连环剑"
+    },
+    "chance-meeting": {
+      "name": "相逢"
+    },
+    "chaos-bolt": {
+      "name": "混沌箭"
+    },
+    "cinder-cloak": {
+      "name": "烬衣"
+    },
+    "cistern-draw": {
+      "name": "雨池引息"
+    },
+    "clear-heart-mirror": {
+      "name": "冰心镜"
+    },
+    "clock-breath": {
+      "name": "刻息"
+    },
+    "close-over-the-stone": {
+      "name": "萍合"
+    },
+    "close-the-file": {
+      "name": "合行"
+    },
+    "closing-palm": {
+      "name": "合掌"
+    },
+    "cloud-in-the-pane": {
+      "name": "窗中云"
+    },
+    "cloud-in-the-pool": {
+      "name": "潭中云"
+    },
+    "cloud-splitting-bolt": {
+      "name": "破云雷"
+    },
+    "clouds-rise": {
+      "name": "云起"
+    },
+    "coiling-thrust": {
+      "name": "缠枪突"
+    },
+    "coin-shot": {
+      "name": "钱镖击"
+    },
+    "cold-ledger": {
+      "name": "寒账"
+    },
+    "cold-light-on-iron-mail": {
+      "name": "寒光照铁衣"
+    },
+    "cold-night-lamp": {
+      "name": "寒夜灯"
+    },
+    "coming-home-at-dusk": {
+      "name": "晚归"
+    },
+    "corona-lance-of-totality": {
+      "name": "全食日冕枪"
+    },
+    "counterweight-palm": {
+      "name": "对重掌"
+    },
+    "crane-descends": {
+      "name": "鹤降"
+    },
+    "crane-edge-draw": {
+      "name": "鹤刃斩"
+    },
+    "crescent-corona-arc": {
+      "name": "残月日弧"
+    },
+    "crescent-of-red-sand": {
+      "name": "赤沙月"
+    },
+    "crucible-guard": {
+      "name": "冶炉守"
+    },
+    "cry-in-the-nine-marshes": {
+      "name": "九皋鸣"
+    },
+    "cut-the-horse": {
+      "name": "斩马"
+    },
+    "dawn-call": {
+      "name": "晨啸"
+    },
+    "dawn-call-palm": {
+      "name": "朝鸣掌"
+    },
+    "dawn-clouds-take-the-colour": {
+      "name": "朝霞染色"
+    },
+    "dawn-flight": {
+      "name": "朝飞"
+    },
+    "dawn-ray-palm": {
+      "name": "启明掌"
+    },
+    "deaf-verdict": {
+      "name": "绝听判"
+    },
+    "debt-blade": {
+      "name": "血债剑"
+    },
+    "deep-lake-stance": {
+      "name": "深湖势"
+    },
+    "deep-winter-form": {
+      "name": "深冬势"
+    },
+    "delaying-gong": {
+      "name": "缓钟"
+    },
+    "door-guardian": {
+      "name": "门神卷"
+    },
+    "drag-of-the-deep": {
+      "name": "深渊拖曳"
+    },
+    "dragging-moment": {
+      "name": "延时"
+    },
+    "draw-the-poison": {
+      "name": "拔毒"
+    },
+    "drawing-breath": {
+      "name": "吸潮"
+    },
+    "drink-within-a-breath": {
+      "name": "一息饮"
+    },
+    "drowning-palm": {
+      "name": "溺水掌"
+    },
+    "dusk-curtain": {
+      "name": "暮卷"
+    },
+    "dusk-haze": {
+      "name": "晚烟"
+    },
+    "dust-in-the-last-light": {
+      "name": "残照尘"
+    },
+    "earth-mooring-drop": {
+      "name": "锚沉地"
+    },
+    "earth-mountain-presses-sky": {
+      "name": "山压天"
+    },
+    "earth-pick-fall": {
+      "name": "石斧坠"
+    },
+    "earth-sand-needle-prick": {
+      "name": "沙针刺"
+    },
+    "ebb-and-flow": {
+      "name": "潮汐"
+    },
+    "echo-of-the-dodge": {
+      "name": "回风影"
+    },
+    "echo-wall": {
+      "name": "回响壁"
+    },
+    "eclipse-heaven-light-slash": {
+      "name": "日食天光斩"
+    },
+    "eclipse-mirror-reflection": {
+      "name": "日月反照"
+    },
+    "eighth-month-snow": {
+      "name": "八月雪"
+    },
+    "ember-rain": {
+      "name": "残火雨"
+    },
+    "empty-blade-feint": {
+      "name": "虚剑招"
+    },
+    "empty-green-wets-the-robe": {
+      "name": "空翠湿衣"
+    },
+    "empty-husk-gust": {
+      "name": "空壳风"
+    },
+    "empty-lungs": {
+      "name": "空肺"
+    },
+    "empty-ravine": {
+      "name": "空壑"
+    },
+    "exposing-thread": {
+      "name": "显线"
+    },
+    "falling-leaf": {
+      "name": "叶落"
+    },
+    "falling-locust-flowers": {
+      "name": "槐花落"
+    },
+    "fan-gust": {
+      "name": "扇风"
+    },
+    "fanning-embers": {
+      "name": "煽残火"
+    },
+    "far-flash": {
+      "name": "远闪"
+    },
+    "far-watch": {
+      "name": "远望"
+    },
+    "feathers-burn": {
+      "name": "羽焚"
+    },
+    "feed-the-fire": {
+      "name": "投火"
+    },
+    "ferry-breath": {
+      "name": "渡息"
+    },
+    "ferryman-step": {
+      "name": "渡头步"
+    },
+    "final-count": {
+      "name": "尽数"
+    },
+    "fire-bolt": {
+      "name": "火箭"
+    },
+    "fire-silk-weave": {
+      "name": "火锦"
+    },
+    "fired-mould": {
+      "name": "烧范"
+    },
+    "first-petal": {
+      "name": "初瓣"
+    },
+    "five-colour-plumage": {
+      "name": "五彩羽"
+    },
+    "five-petals": {
+      "name": "五瓣"
+    },
+    "five-petals-of-cold": {
+      "name": "五瓣寒"
+    },
+    "fixed-pole": {
+      "name": "定极"
+    },
+    "flame-lance": {
+      "name": "烈焰枪"
+    },
+    "flare-up": {
+      "name": "爆焰"
+    },
+    "flint-volley": {
+      "name": "打石连火"
+    },
+    "flurry-stance": {
+      "name": "乱刀势"
+    },
+    "flying-blade-retinue": {
+      "name": "飞刃阵"
+    },
+    "flying-sword": {
+      "name": "飞剑"
+    },
+    "flying-sword-strike": {
+      "name": "飞剑斩"
+    },
+    "follows-the-wind-into-the-night": {
+      "name": "随风入夜"
+    },
+    "force-chaos-foreclose": {
+      "name": "籍没"
+    },
+    "force-chaos-resonant-shockwave": {
+      "name": "共振波"
+    },
+    "force-chaos-settle-the-account": {
+      "name": "结算"
+    },
+    "force-wave": {
+      "name": "震波"
+    },
+    "forked-light": {
+      "name": "叉电"
+    },
+    "forking-verdict": {
+      "name": "分雷判"
+    },
+    "fraying-thread": {
+      "name": "散丝"
+    },
+    "frost-breath-palm": {
+      "name": "霜息掌"
+    },
+    "frost-on-the-pine": {
+      "name": "松上霜"
+    },
+    "frost-seal": {
+      "name": "霜印"
+    },
+    "frost-sheet": {
+      "name": "霜层"
+    },
+    "frostbound-toll": {
+      "name": "寒算锁"
+    },
+    "frozen-hour-seal": {
+      "name": "停时印"
+    },
+    "frozen-marrow-pact": {
+      "name": "骨冰契"
+    },
+    "full-pool": {
+      "name": "满潭"
+    },
+    "furnace-heart": {
+      "name": "炉心积热"
+    },
+    "furrow-palm": {
+      "name": "垄掌"
+    },
+    "gale-crown": {
+      "name": "狂风冠"
+    },
+    "gale-sprite": {
+      "name": "风灵童"
+    },
+    "gale-veil": {
+      "name": "风幕"
+    },
+    "gate-hammer": {
+      "name": "关锤"
+    },
+    "gather-more": {
+      "name": "多采撷"
+    },
+    "gathered-ruin-verdict": {
+      "name": "聚废判"
+    },
+    "gathering-wave": {
+      "name": "聚波"
+    },
+    "geese-stance": {
+      "name": "雁势"
+    },
+    "geese-startled-by-the-cold": {
+      "name": "雁阵惊寒"
+    },
+    "general-last-coin-flick": {
+      "name": "绝钱击"
+    },
+    "general-threading-rain": {
+      "name": "穿针雨"
+    },
+    "general-wayfarer-cut": {
+      "name": "行旅斩"
+    },
+    "ghosts-sing-old-poems": {
+      "name": "鬼唱"
+    },
+    "glacier-bastion": {
+      "name": "冰川垒"
+    },
+    "gold-buys-the-blow": {
+      "name": "金买击"
+    },
+    "gourd-spout": {
+      "name": "葫芦喷"
+    },
+    "gourd-swallows-flame": {
+      "name": "葫芦吞焰"
+    },
+    "grain-rain": {
+      "name": "谷雨"
+    },
+    "gravel-strike": {
+      "name": "砾击"
+    },
+    "green-fire-eats-dead-wood": {
+      "name": "青火食枯"
+    },
+    "green-poultice": {
+      "name": "青膏"
+    },
+    "haft-sweep": {
+      "name": "棍扫"
+    },
+    "hammer-price": {
+      "name": "落槌"
+    },
+    "handle-points": {
+      "name": "柄指"
+    },
+    "hang-a-bell": {
+      "name": "挂铃"
+    },
+    "hang-the-bells": {
+      "name": "悬铃"
+    },
+    "hard-as-a-bell": {
+      "name": "坚如钟"
+    },
+    "harvest-bloom": {
+      "name": "收获开花"
+    },
+    "haul-in": {
+      "name": "收索"
+    },
+    "haze-on-the-path": {
+      "name": "雾锁径"
+    },
+    "heart-in-the-jade-vessel": {
+      "name": "心在玉壶"
+    },
+    "heart-lamp-lance": {
+      "name": "心灯枪"
+    },
+    "hearth-ember-breath": {
+      "name": "灶余息"
+    },
+    "hearth-mending": {
+      "name": "暖养"
+    },
+    "heartwood-spear": {
+      "name": "心木枪"
+    },
+    "heat-haze": {
+      "name": "热浮障"
+    },
+    "heavy-breath-mark": {
+      "name": "重息印"
+    },
+    "held-breath": {
+      "name": "闭息封"
+    },
+    "hidden-fragrance": {
+      "name": "暗香"
+    },
+    "hold-it-down": {
+      "name": "镇恨"
+    },
+    "hold-the-fume": {
+      "name": "闭气"
+    },
+    "hold-the-line": {
+      "name": "守线"
+    },
+    "hold-the-sand": {
+      "name": "镇沙"
+    },
+    "hollow-husk-stance": {
+      "name": "空壳势"
+    },
+    "hollow-palm-feint": {
+      "name": "虚掌招"
+    },
+    "hollow-step": {
+      "name": "虚步"
+    },
+    "hollowing-strike": {
+      "name": "掏空击"
+    },
+    "hot-rock": {
+      "name": "热石"
+    },
+    "hundred-feather-flurry": {
+      "name": "百羽乱风"
+    },
+    "hundred-herb-draught": {
+      "name": "百草汤"
+    },
+    "hundred-plumes": {
+      "name": "百羽"
+    },
+    "ice-breaking-peal": {
+      "name": "破凌雷"
+    },
+    "ice-frost-tithe-gust": {
+      "name": "霜税风"
+    },
+    "ice-hoarfrost-prick": {
+      "name": "霜针刺"
+    },
+    "ice-moon-stills-tide": {
+      "name": "月停潮"
+    },
+    "ice-stilled-thread-prick": {
+      "name": "停线刺"
+    },
+    "ice-toll-stamp": {
+      "name": "算印压"
+    },
+    "indigo-steep": {
+      "name": "青浸"
+    },
+    "ink-rain": {
+      "name": "墨雨"
+    },
+    "ink-sediment": {
+      "name": "墨沉"
+    },
+    "into-the-vent": {
+      "name": "入穴"
+    },
+    "iron-fist": {
+      "name": "铁拳"
+    },
+    "iron-hide-stance": {
+      "name": "铁皮势"
+    },
+    "iron-mountain-shield": {
+      "name": "铁山盾"
+    },
+    "iron-nail": {
+      "name": "铁钉"
+    },
+    "iron-spark": {
+      "name": "铁星"
+    },
+    "it-rings-for-you": {
+      "name": "为君鸣"
+    },
+    "kindle-palm": {
+      "name": "引火掌"
+    },
+    "laid-ward": {
+      "name": "布符"
+    },
+    "lamp-oil-lance": {
+      "name": "灯油枪"
+    },
+    "lamp-threading-needle": {
+      "name": "穿灯针"
+    },
+    "landing-the-fish": {
+      "name": "收线"
+    },
+    "landslide": {
+      "name": "崩岩"
+    },
+    "lantern-out": {
+      "name": "灯灭"
+    },
+    "lantern-stone": {
+      "name": "灯石"
+    },
+    "last-blossom": {
+      "name": "残梅"
+    },
+    "last-breath-fist": {
+      "name": "残息拳"
+    },
+    "last-cup": {
+      "name": "残杯"
+    },
+    "last-light-on-the-field": {
+      "name": "残照田"
+    },
+    "last-stitch": {
+      "name": "末线"
+    },
+    "lay-the-seal": {
+      "name": "下印"
+    },
+    "leaf-basket-guard": {
+      "name": "桑笼掌"
+    },
+    "leaf-drip": {
+      "name": "叶滴"
+    },
+    "leaking-seal": {
+      "name": "漏印"
+    },
+    "ledger-reckoning": {
+      "name": "算账"
+    },
+    "lift-the-lid": {
+      "name": "启炉"
+    },
+    "lighter-than-a-horse": {
+      "name": "轻胜马"
+    },
+    "lightning-step": {
+      "name": "雷遁"
+    },
+    "line-of-lamps": {
+      "name": "灯线"
+    },
+    "line-on-the-whale": {
+      "name": "鲸索"
+    },
+    "line-through-the-ice": {
+      "name": "穿冰线"
+    },
+    "lingzhi-spores": {
+      "name": "芝孢"
+    },
+    "lock-the-road": {
+      "name": "锁路"
+    },
+    "log-on-the-current": {
+      "name": "木随流"
+    },
+    "long-oar-stroke": {
+      "name": "长棹"
+    },
+    "loose-the-flock": {
+      "name": "放群"
+    },
+    "lotus-seal-ground": {
+      "name": "莲印地"
+    },
+    "lustral-bell": {
+      "name": "洗钟"
+    },
+    "lustral-toll": {
+      "name": "洗钟鸣"
+    },
+    "marching-dirge": {
+      "name": "行军曲"
+    },
+    "marrow-siphon-palm": {
+      "name": "吸髓掌"
+    },
+    "marrow-tithe-strike": {
+      "name": "髓贡拳"
+    },
+    "marrow-to-dew": {
+      "name": "髓化露"
+    },
+    "mending-breath": {
+      "name": "回气息"
+    },
+    "metal-black-nail-prick": {
+      "name": "黑钉刺"
+    },
+    "metal-copper-flick": {
+      "name": "铜钱弹指"
+    },
+    "metal-earthbind-drop": {
+      "name": "缚地沉"
+    },
+    "metal-golden-coin-rain": {
+      "name": "金钱雨"
+    },
+    "metal-hundred-edge-flight": {
+      "name": "百刃飞行"
+    },
+    "metal-splitting-chop": {
+      "name": "劈裂斧"
+    },
+    "millstone-palm": {
+      "name": "磨石掌"
+    },
+    "mind-thorn": {
+      "name": "心刺"
+    },
+    "mirage-step-feint": {
+      "name": "幻步招"
+    },
+    "mordant-fix": {
+      "name": "固色"
+    },
+    "morning-dew": {
+      "name": "朝露"
+    },
+    "morning-plumb-ward": {
+      "name": "神光护体"
+    },
+    "moss-in-the-returning-light": {
+      "name": "返景青苔"
+    },
+    "mountain-cleave": {
+      "name": "开山斧"
+    },
+    "mountain-press-seal": {
+      "name": "压山印"
+    },
+    "mountain-root-stance": {
+      "name": "山根势"
+    },
+    "mountain-splitting-thought": {
+      "name": "破山念"
+    },
+    "mountain-stance": {
+      "name": "镇山势"
+    },
+    "move-the-sickness": {
+      "name": "移病"
+    },
+    "name-the-flaw": {
+      "name": "指瑕"
+    },
+    "needle-rain": {
+      "name": "针雨"
+    },
+    "neither-wind-nor-rain": {
+      "name": "无风雨"
+    },
+    "night-moth-ink": {
+      "name": "夜蛾墨"
+    },
+    "nine-shao-eighth-movement": {
+      "name": "第八奏：凤近"
+    },
+    "nine-shao-fifth-movement": {
+      "name": "第五奏：百兽率舞"
+    },
+    "nine-shao-first-movement": {
+      "name": "第一奏：箫醒"
+    },
+    "nine-shao-next-movement": {
+      "name": "接奏"
+    },
+    "nine-shao-ninth-movement": {
+      "name": "第九奏：凤凰来仪"
+    },
+    "ninth-bend": {
+      "name": "九曲"
+    },
+    "ninth-blow": {
+      "name": "九击"
+    },
+    "ninth-fathom": {
+      "name": "九寻"
+    },
+    "ninth-weight-lance": {
+      "name": "九钧枪"
+    },
+    "nirvana-of-the-red-wall": {
+      "name": "赤城涅槃"
+    },
+    "no-crossing-the-line": {
+      "name": "不越界"
+    },
+    "no-one-is-seen": {
+      "name": "不见人"
+    },
+    "nocked-arrow": {
+      "name": "入弦箭"
+    },
+    "noon-guard": {
+      "name": "午卫"
+    },
+    "north-star-writ": {
+      "name": "北辰檄"
+    },
+    "not-counting-the-steps": {
+      "name": "不计步"
+    },
+    "notch-the-foe": {
+      "name": "刻痕"
+    },
+    "oar-stroke": {
+      "name": "棹击"
+    },
+    "oars-together": {
+      "name": "齐棹"
+    },
+    "one-branch-of-pear": {
+      "name": "一枝梨"
+    },
+    "one-breath-down-the-file": {
+      "name": "一息传行"
+    },
+    "one-colour": {
+      "name": "一色"
+    },
+    "one-in-three": {
+      "name": "取一"
+    },
+    "one-straw-cape": {
+      "name": "一蓑"
+    },
+    "open-the-cask": {
+      "name": "开瓮"
+    },
+    "open-the-sky": {
+      "name": "开天"
+    },
+    "open-the-sluice": {
+      "name": "开闸"
+    },
+    "opened-granary": {
+      "name": "开仓"
+    },
+    "overload-form": {
+      "name": "过载体"
+    },
+    "packed-earth-stance": {
+      "name": "厚土柱势"
+    },
+    "paddy-mud": {
+      "name": "田泥"
+    },
+    "painted-rain": {
+      "name": "画雨"
+    },
+    "pan-the-grains": {
+      "name": "淘沙"
+    },
+    "paper-beam": {
+      "name": "纸栋"
+    },
+    "part-the-dross": {
+      "name": "分渣"
+    },
+    "pawn-the-pearl": {
+      "name": "典珠"
+    },
+    "pay-in-blood": {
+      "name": "血偿"
+    },
+    "peg-line-cut": {
+      "name": "钉线斩"
+    },
+    "penumbra-eclipse-stride": {
+      "name": "半影分行"
+    },
+    "penumbra-mirror-ward": {
+      "name": "半影镜界"
+    },
+    "perch-on-the-wutong": {
+      "name": "栖梧桐"
+    },
+    "phantom-sword": {
+      "name": "幻影剑"
+    },
+    "phoenix-sings-high-ridge": {
+      "name": "鸣于高冈"
+    },
+    "pill-smoke": {
+      "name": "丹烟"
+    },
+    "pill-smoke-ward": {
+      "name": "丹烟护"
+    },
+    "pillar-in-the-current": {
+      "name": "柱立流"
+    },
+    "pine-against-the-wind": {
+      "name": "松抗风"
+    },
+    "pine-needle-rain": {
+      "name": "针雨"
+    },
+    "pinning-arrow": {
+      "name": "钉箭"
+    },
+    "plain-sword-cut": {
+      "name": "平剑斩"
+    },
+    "plant-the-seedling": {
+      "name": "插秧"
+    },
+    "plant-the-stele": {
+      "name": "立碑"
+    },
+    "plucked-pitch": {
+      "name": "勾弦"
+    },
+    "plum-falls-between-notes": {
+      "name": "梅落间音"
+    },
+    "plum-falls-on-snow": {
+      "name": "梅落雪"
+    },
+    "pole-vault": {
+      "name": "撑跳"
+    },
+    "pour-molten-bronze": {
+      "name": "注铜"
+    },
+    "qi-shaking-palm": {
+      "name": "震气掌"
+    },
+    "quarry-offering": {
+      "name": "石祭"
+    },
+    "quench": {
+      "name": "淬铁"
+    },
+    "quench-strike": {
+      "name": "淬"
+    },
+    "quick-draw-cut": {
+      "name": "疾出剑斩"
+    },
+    "quicksilver": {
+      "name": "水银"
+    },
+    "rain-before-the-peal": {
+      "name": "雷前雨"
+    },
+    "rain-on-the-withered-lotus": {
+      "name": "枯荷听雨"
+    },
+    "rain-through-the-needles": {
+      "name": "雨穿针"
+    },
+    "re-temper": {
+      "name": "回淬"
+    },
+    "read-the-swell": {
+      "name": "读浪"
+    },
+    "read-the-water": {
+      "name": "读水"
+    },
+    "reaping-saber": {
+      "name": "割刀"
+    },
+    "reckless-gale": {
+      "name": "命风步"
+    },
+    "red-lotus-ring": {
+      "name": "赤莲印"
+    },
+    "red-sun-descends": {
+      "name": "红日降"
+    },
+    "reed-bed": {
+      "name": "芦床"
+    },
+    "reed-cutting-breeze": {
+      "name": "削风刃"
+    },
+    "reel-in": {
+      "name": "抽丝"
+    },
+    "rekindle": {
+      "name": "复火"
+    },
+    "relay-the-grid": {
+      "name": "重布"
+    },
+    "remnant-next-movement": {
+      "name": "残谱续奏"
+    },
+    "returning-light": {
+      "name": "返景"
+    },
+    "riding-the-gust": {
+      "name": "乘风"
+    },
+    "rime-brand": {
+      "name": "冰印"
+    },
+    "rime-lock-seal": {
+      "name": "霜锁印"
+    },
+    "rime-lotus": {
+      "name": "霜莲"
+    },
+    "rime-mantle": {
+      "name": "霜甲"
+    },
+    "rime-needle": {
+      "name": "霜针"
+    },
+    "ring-of-the-hour": {
+      "name": "时环"
+    },
+    "ring-the-flaw": {
+      "name": "叩缺"
+    },
+    "ripening-curse": {
+      "name": "熟咒"
+    },
+    "rolling-barrage-fist": {
+      "name": "滚连拳"
+    },
+    "rolling-peal": {
+      "name": "滚雷"
+    },
+    "rolling-thunder": {
+      "name": "厚雷"
+    },
+    "root-in-the-crack": {
+      "name": "根入隙"
+    },
+    "rooted-form": {
+      "name": "扎根势"
+    },
+    "rot-seed": {
+      "name": "腐种"
+    },
+    "run-with-the-herd": {
+      "name": "同奔"
+    },
+    "scatter-beans": {
+      "name": "散豆"
+    },
+    "scatter-gale": {
+      "name": "散风"
+    },
+    "scorch-fist": {
+      "name": "灼火拳"
+    },
+    "seal-slam": {
+      "name": "印压"
+    },
+    "second-brewing": {
+      "name": "二度炼"
+    },
+    "second-night": {
+      "name": "第二夜"
+    },
+    "second-spring": {
+      "name": "再春"
+    },
+    "second-wind": {
+      "name": "回气"
+    },
+    "seed-of-spring": {
+      "name": "春种"
+    },
+    "seep-through-palm": {
+      "name": "渗骨掌"
+    },
+    "set-the-lamp": {
+      "name": "设灯"
+    },
+    "seven-star-talisman": {
+      "name": "七星符"
+    },
+    "seven-steps": {
+      "name": "七步"
+    },
+    "shade-of-the-road": {
+      "name": "路荫"
+    },
+    "shadow-erosion-cut": {
+      "name": "蚀影斩"
+    },
+    "shake-off-the-ash": {
+      "name": "拂灰"
+    },
+    "shatter-edge-cleave": {
+      "name": "碎刃斩"
+    },
+    "shatter-palm": {
+      "name": "碎冰掌"
+    },
+    "shattering-fist": {
+      "name": "碎拳"
+    },
+    "shattering-mantle": {
+      "name": "碎冰甲"
+    },
+    "shearing-palm": {
+      "name": "割裂掌"
+    },
+    "sheathe-and-breathe": {
+      "name": "收剑调息"
+    },
+    "sheathed-edge": {
+      "name": "入鞘刃"
+    },
+    "shed-feathers-burn": {
+      "name": "蜕羽焚"
+    },
+    "shedding-bark": {
+      "name": "脱皮"
+    },
+    "shoot-after-rain": {
+      "name": "雨后春笋"
+    },
+    "shoulder-the-yoke": {
+      "name": "肩担"
+    },
+    "sieve-palm": {
+      "name": "筛掌"
+    },
+    "silencing-seal": {
+      "name": "禁言印"
+    },
+    "simmered-broth": {
+      "name": "文火养羹"
+    },
+    "sinking-weight": {
+      "name": "沉重印"
+    },
+    "sit-against-the-door": {
+      "name": "坐门"
+    },
+    "sitting-in-the-snow": {
+      "name": "坐雪"
+    },
+    "skimming-the-broth": {
+      "name": "撇汤手"
+    },
+    "sky-of-a-moment-ago": {
+      "name": "前刻天"
+    },
+    "sleet-volley": {
+      "name": "雪雨箭"
+    },
+    "slow-rot": {
+      "name": "腐化"
+    },
+    "smoke-over-the-burner": {
+      "name": "紫烟飘"
+    },
+    "solstice-shadow-seal": {
+      "name": "至日隐印"
+    },
+    "song-of-heavens-pipes": {
+      "name": "天籁曲"
+    },
+    "soul-ledger-chime": {
+      "name": "黄泉钟声"
+    },
+    "soul-song-seal-ledger-stamp": {
+      "name": "录印压"
+    },
+    "soul-song-seal-raindrop-pluck": {
+      "name": "雨落弦"
+    },
+    "soul-song-seal-thousand-string-dirge": {
+      "name": "千弦吊"
+    },
+    "soul-song-seal-tolled-prick": {
+      "name": "钟点刺"
+    },
+    "spear-thrust": {
+      "name": "枪突"
+    },
+    "spin-a-strand": {
+      "name": "吐丝"
+    },
+    "spread-the-canopy": {
+      "name": "开盖"
+    },
+    "spring-quench": {
+      "name": "淬"
+    },
+    "spring-sap": {
+      "name": "春液"
+    },
+    "stagnant-qi-seal": {
+      "name": "滞气印"
+    },
+    "stand-in-the-ash": {
+      "name": "立灰"
+    },
+    "star-plucked-lance": {
+      "name": "摘星光枪"
+    },
+    "starlight-pivot-aegis": {
+      "name": "星光枢盾"
+    },
+    "static-charge": {
+      "name": "静电"
+    },
+    "static-veil": {
+      "name": "电幕"
+    },
+    "steady-shoulder": {
+      "name": "肩负重"
+    },
+    "steam-from-the-jacket": {
+      "name": "炉甲蒸气"
+    },
+    "step-back": {
+      "name": "退步"
+    },
+    "step-into-the-green": {
+      "name": "入翠步"
+    },
+    "still-on-the-branch": {
+      "name": "枝上静"
+    },
+    "still-pool-mending": {
+      "name": "静池回气"
+    },
+    "still-water-palm": {
+      "name": "静水掌"
+    },
+    "stilled-instant": {
+      "name": "停时印"
+    },
+    "stoke-the-embers": {
+      "name": "灶息守火"
+    },
+    "stone-rebuke": {
+      "name": "石报"
+    },
+    "stone-skin-seal": {
+      "name": "石皮印"
+    },
+    "stone-warden-call": {
+      "name": "石卫召"
+    },
+    "store-the-culm": {
+      "name": "藏节"
+    },
+    "storm-bank": {
+      "name": "积雷垠"
+    },
+    "stormcloud-familiar": {
+      "name": "雷云灵"
+    },
+    "strata-hammer": {
+      "name": "层岩锤"
+    },
+    "streak-on-the-stone": {
+      "name": "划石"
+    },
+    "string-cut": {
+      "name": "琴弦斩"
+    },
+    "struck-it-answers": {
+      "name": "击则应"
+    },
+    "sundering-cut": {
+      "name": "破甲斩"
+    },
+    "sundering-wedge": {
+      "name": "裂石楔"
+    },
+    "swallow-stance": {
+      "name": "燕行势"
+    },
+    "swallows-return": {
+      "name": "燕回"
+    },
+    "sweep-the-stones": {
+      "name": "扫石"
+    },
+    "sweeping-the-floor": {
+      "name": "扫场"
+    },
+    "swelling-tide-palm": {
+      "name": "盈潮掌"
+    },
+    "sword-raised-to-the-cloud": {
+      "name": "举剑引云"
+    },
+    "taste-and-name": {
+      "name": "尝名"
+    },
+    "ten-thousand-pines-answer": {
+      "name": "万松应"
+    },
+    "ten-thousand-ravines": {
+      "name": "万壑"
+    },
+    "the-bell-that-rings-itself": {
+      "name": "自鸣"
+    },
+    "the-blade-answers": {
+      "name": "锋应"
+    },
+    "the-chain-carries-it-down": {
+      "name": "链引雷"
+    },
+    "the-fifth-month-tune": {
+      "name": "五月曲"
+    },
+    "the-flood-takes-it": {
+      "name": "洪卷"
+    },
+    "the-flowering": {
+      "name": "开花"
+    },
+    "the-forest-listens": {
+      "name": "林听"
+    },
+    "the-furnace-shows": {
+      "name": "炉现"
+    },
+    "the-gate-is-not-there": {
+      "name": "门不在"
+    },
+    "the-goose-rises-from-the-reeds": {
+      "name": "鸿起芦中"
+    },
+    "the-handle-points-east": {
+      "name": "斗柄指东"
+    },
+    "the-handle-turns": {
+      "name": "柄转"
+    },
+    "the-haze-gathers": {
+      "name": "烟凝"
+    },
+    "the-held-rest": {
+      "name": "停音"
+    },
+    "the-herd-turns": {
+      "name": "群转"
+    },
+    "the-lake-shows-the-moon": {
+      "name": "湖中见月"
+    },
+    "the-lamp-stays-lit": {
+      "name": "灯不灭"
+    },
+    "the-leader-first": {
+      "name": "先射头狼"
+    },
+    "the-line-rings": {
+      "name": "线响"
+    },
+    "the-long-ride": {
+      "name": "长驱"
+    },
+    "the-makers-fold": {
+      "name": "匠折"
+    },
+    "the-moon-in-the-water": {
+      "name": "水中月"
+    },
+    "the-night-is-long": {
+      "name": "夜雨绵绵"
+    },
+    "the-ninth-verse": {
+      "name": "第九曲"
+    },
+    "the-pivot-does-not-turn": {
+      "name": "枢不转"
+    },
+    "the-pot-is-finished": {
+      "name": "既济"
+    },
+    "the-rain-does-not-take-it": {
+      "name": "雨不化"
+    },
+    "the-rear-guard-faces-back": {
+      "name": "后卫回身"
+    },
+    "the-road-in-a-dream": {
+      "name": "梦路"
+    },
+    "the-second-cup": {
+      "name": "第二杯"
+    },
+    "the-seventh-star-falls": {
+      "name": "瑶光落"
+    },
+    "the-silent-place": {
+      "name": "寂处"
+    },
+    "the-star-goes-out": {
+      "name": "星灭"
+    },
+    "the-stars-bow": {
+      "name": "众星拱"
+    },
+    "the-sunset-clouds-fly-with-the-lone-duck": {
+      "name": "落霞孤鹜齐飞"
+    },
+    "the-treasure-answers": {
+      "name": "宝应"
+    },
+    "the-water-has-ended": {
+      "name": "水穷"
+    },
+    "the-wave-comes-back": {
+      "name": "涛回"
+    },
+    "the-white-wolf-falls": {
+      "name": "白狼落"
+    },
+    "third-price": {
+      "name": "第三价"
+    },
+    "thorn-chorus": {
+      "name": "荆合唱"
+    },
+    "thorn-lullaby": {
+      "name": "棘梦谣"
+    },
+    "thorn-rain": {
+      "name": "刺雨"
+    },
+    "thornling-grove": {
+      "name": "刺灵林"
+    },
+    "thread-lightning-brand": {
+      "name": "雷印"
+    },
+    "three-step-chase": {
+      "name": "三步追风"
+    },
+    "three-wet-sheets": {
+      "name": "三湿纸"
+    },
+    "threshing-rain": {
+      "name": "打谷雨"
+    },
+    "through-the-mountain": {
+      "name": "穿山"
+    },
+    "throw-the-iron": {
+      "name": "掷铁矛"
+    },
+    "thunder-forked-slash": {
+      "name": "分雷斩"
+    },
+    "thunder-needle": {
+      "name": "雷针"
+    },
+    "thunder-ninth-verdict": {
+      "name": "九劫判"
+    },
+    "thunder-quench": {
+      "name": "雷淬"
+    },
+    "thunder-spark-prick": {
+      "name": "雷星刺"
+    },
+    "thunderclap-bind": {
+      "name": "雷缚"
+    },
+    "tide-pulse": {
+      "name": "潮冲"
+    },
+    "toad-venom-mist": {
+      "name": "乌蟾毒雾"
+    },
+    "tolling-bell-requiem": {
+      "name": "吊钟曲"
+    },
+    "trading-the-point": {
+      "name": "换头"
+    },
+    "trailing-gale": {
+      "name": "流风障"
+    },
+    "tremor-palm": {
+      "name": "震土掌"
+    },
+    "tribulation-seal": {
+      "name": "劫雷印"
+    },
+    "triple-draw": {
+      "name": "三拔刀"
+    },
+    "turn-the-furrow": {
+      "name": "起垄"
+    },
+    "twin-flame-echo": {
+      "name": "双焰响"
+    },
+    "twin-orb-convergence": {
+      "name": "日月归元"
+    },
+    "twin-shadow-fist": {
+      "name": "双影拳"
+    },
+    "two-bucket-haul": {
+      "name": "双桶膀"
+    },
+    "umbral-eclipse-shroud": {
+      "name": "暗蚀纱影"
+    },
+    "umbral-pivot-veil": {
+      "name": "幽枢蔽影"
+    },
+    "unbroken-thread": {
+      "name": "不断丝"
+    },
+    "under-the-wing": {
+      "name": "翼下"
+    },
+    "underground-spring": {
+      "name": "暗泉"
+    },
+    "undertow": {
+      "name": "暗流"
+    },
+    "unravelling-seal": {
+      "name": "混解印"
+    },
+    "upside-down-sky": {
+      "name": "倒天"
+    },
+    "vat-rinse": {
+      "name": "洗鼎"
+    },
+    "vault-coin-toss": {
+      "name": "掷金钱"
+    },
+    "venom-drinking-root": {
+      "name": "吸毒根"
+    },
+    "venom-tithe": {
+      "name": "毒税"
+    },
+    "vine-lash": {
+      "name": "藤鞭"
+    },
+    "voices-on-the-empty-mountain": {
+      "name": "空山人语"
+    },
+    "walk-slowly": {
+      "name": "徐行"
+    },
+    "walking-on-still-water": {
+      "name": "步止水"
+    },
+    "walking-ward": {
+      "name": "行阵"
+    },
+    "wall-of-red-rock": {
+      "name": "赤岩壁"
+    },
+    "ward-peal": {
+      "name": "护响"
+    },
+    "warm-hands": {
+      "name": "暖手"
+    },
+    "warm-shed": {
+      "name": "温舍"
+    },
+    "warm-the-hearth": {
+      "name": "暖炉诀"
+    },
+    "warp-and-weft": {
+      "name": "经纬"
+    },
+    "wash-the-feet": {
+      "name": "濯足"
+    },
+    "wash-the-hat-strings": {
+      "name": "濯缨"
+    },
+    "watchmans-gong": {
+      "name": "金柝传寒"
+    },
+    "water-abyss-seal-descends": {
+      "name": "渊印坠"
+    },
+    "water-anchor-falls-on-the-tide": {
+      "name": "锚沉潮"
+    },
+    "water-curtain": {
+      "name": "水帘障"
+    },
+    "water-dew-prick": {
+      "name": "露针刺"
+    },
+    "water-gourd-pours-the-pool": {
+      "name": "葫芦倾池"
+    },
+    "weeding-hand": {
+      "name": "锄草手"
+    },
+    "weeping-sap": {
+      "name": "泣液"
+    },
+    "weigh-the-heart": {
+      "name": "权心"
+    },
+    "weighed-palm": {
+      "name": "称掌"
+    },
+    "well-mouth-spring": {
+      "name": "井口泉"
+    },
+    "wet-ink": {
+      "name": "湿墨"
+    },
+    "wet-stroke": {
+      "name": "湿笔"
+    },
+    "when-the-season-comes": {
+      "name": "当春"
+    },
+    "where-it-will-be": {
+      "name": "先知剑"
+    },
+    "where-the-drop-falls": {
+      "name": "滴落剑"
+    },
+    "whetstone-pass": {
+      "name": "磨锋掌"
+    },
+    "whistle-home": {
+      "name": "呼归"
+    },
+    "whistle-in": {
+      "name": "呼虎"
+    },
+    "white-heat": {
+      "name": "白热"
+    },
+    "who-is-afraid": {
+      "name": "谁怕"
+    },
+    "wind-fanning-gust": {
+      "name": "扇风阵"
+    },
+    "wind-heron-takes-wing": {
+      "name": "鹭起风"
+    },
+    "wind-stitch-the-hour": {
+      "name": "缝时"
+    },
+    "wing-screen": {
+      "name": "翼屏"
+    },
+    "winnings": {
+      "name": "胜利"
+    },
+    "wire-snare-needle": {
+      "name": "笼丝针"
+    },
+    "withering-touch": {
+      "name": "枯手"
+    },
+    "wolf-ring": {
+      "name": "狼环"
+    },
+    "wood-bramble-flick": {
+      "name": "荆棘弹"
+    },
+    "wood-fell-the-rotting": {
+      "name": "伐腐木"
+    },
+    "wood-seal-of-turning-seasons": {
+      "name": "转季印"
+    },
+    "wrap-the-grain": {
+      "name": "包沙"
+    },
+    "writ-of-reckoning": {
+      "name": "催债状"
+    }
+  }
+}

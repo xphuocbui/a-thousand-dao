@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "province_buildings",
+  "records": {
+    "mine_works": {
+      "name": "采矿场"
+    },
+    "hunting_lodge": {
+      "name": "猎兽馆"
+    },
+    "spirit_fields": {
+      "name": "灵田"
+    },
+    "vein_dressing": {
+      "name": "修脉"
+    },
+    "road": {
+      "name": "官道"
+    },
+    "caravan_post": {
+      "name": "驿站"
+    },
+    "landing": {
+      "name": "渡口"
+    },
+    "storehouse": {
+      "name": "仓库"
+    },
+    "market_hall": {
+      "name": "市堂"
+    },
+    "granary": {
+      "name": "粮仓"
+    },
+    "warding_wall": {
+      "name": "护墙"
+    },
+    "gathering_array": {
+      "name": "大聚灵阵"
+    },
+    "spirit_grove": {
+      "name": "灵林"
+    },
+    "qi_channel": {
+      "name": "引灵渠"
+    },
+    "alchemy_hall": {
+      "name": "丹房"
+    },
+    "artifact_forge": {
+      "name": "炼器房"
+    },
+    "talisman_hall": {
+      "name": "符箓堂"
+    },
+    "formation_hall": {
+      "name": "阵法堂"
+    },
+    "scripture_pavilion": {
+      "name": "藏经阁"
+    },
+    "meditation_chamber": {
+      "name": "静室"
+    },
+    "recruitment_hall": {
+      "name": "招生殿"
+    }
+  }
+}

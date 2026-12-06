@@ -809,7 +809,7 @@
     },
     "st_dao_awaken_lo_da_huong": {
       "title": "Đàn ngân điêu đánh hơi gốc nhân sâm nghìn năm",
-      "text": "Giữa rừng già ẩm ướt gần {place}, một con ngân điêu trong đàn của {other} bất ngờ rít khẽ rồi lao tới gốc cổ thụ — nơi ẩn giấu đúng gốc linh sâm nghìn năm mà vị nữ dưỡng thú keo kiệt, từng lén triệt sản chó con bán cho phiên thuộc để giữ độc quyền, hằng mơ ước cả đời. Nhưng mùi sâm vừa lộ, hai toán thợ săn địch thủ đã lập tức ập tới vây kín khu rừng. Không còn ích kỷ giấu nghề nữa, bà hú dài một tiếng hòa nhịp cùng bầy điêu bạc lao vào cuộc săn sinh tử.",
+      "text": "Giữa rừng già ẩm ướt gần {place}, một con ngân điêu trong đàn của {other} bất ngờ rít khẽ rồi lao tới gốc cổ thụ — nơi ẩn giấu đúng gốc linh sâm nghìn năm mà vị nữ dưỡng thú keo kiệt, từng lén triệt sản điêu con bán cho phiên thuộc để giữ độc quyền, hằng mơ ước cả đời. Nhưng mùi sâm vừa lộ, hai toán thợ săn địch thủ đã lập tức ập tới vây kín khu rừng. Không còn ích kỷ giấu nghề nữa, bà hú dài một tiếng hòa nhịp cùng bầy điêu bạc lao vào cuộc săn sinh tử.",
       "log": "{root} gặp {other} cùng bầy ngân điêu tranh giữ gốc sâm nghìn năm gần {place}."
     },
     "st_dao_awaken_nhac_chinh_hanh": {
@@ -957,7 +957,7 @@
     "story_dao_lineage_companion": {
       "name": "Long Thú Minh Ước Đàn",
       "log_done": "{player} lĩnh hội cổ ước đồng hành tại Long Thú Minh Ước Đàn.",
-      "log_failed": "Ngươi rút bước trước khi chạm tới tâm ấn của Long Thú Minh Ước Đàn.",
+      "log_failed": "{player} rút bước trước khi chạm tới tâm ấn của Long Thú Minh Ước Đàn.",
       "log_timeout": "Hào quang ấm áp trên tế đàn cổ giữa rừng sâu đã tạm ngủ yên."
     },
     "story_dao_lineage_craft": {
@@ -969,37 +969,37 @@
     "story_dao_lineage_defense": {
       "name": "Bất Bại Thành Lũy Cự Bi",
       "log_done": "{player} lĩnh hội ý chí bất động như sơn tại Bất Bại Thành Lũy Cự Bi.",
-      "log_failed": "Ngươi rời khỏi Bất Bại Thành Lũy Cự Bi trước khi thử sức trước cổ bia.",
+      "log_failed": "{player} rời khỏi Bất Bại Thành Lũy Cự Bi trước khi thử sức trước cổ bia.",
       "log_timeout": "Cơn gió cát lại phủ dày quanh chân Bất Bại Cự Bi."
     },
     "story_dao_lineage_element": {
       "name": "Ngũ Hành Giao Hội Khe Nứt",
       "log_done": "{player} lĩnh hội sự luân chuyển ngũ hành tại Ngũ Hành Giao Hội Khe Nứt.",
-      "log_failed": "Ngươi rời khỏi Ngũ Hành Giao Hội Khe Nứt trước khi bước vào lõi linh mạch.",
+      "log_failed": "{player} rời khỏi Ngũ Hành Giao Hội Khe Nứt trước khi bước vào lõi linh mạch.",
       "log_timeout": "Ngũ sắc linh quang nơi khe nứt băng hỏa đã khép lại theo mùa."
     },
     "story_dao_lineage_heaven": {
       "name": "Thiên Tinh Luân Quan Đài",
       "log_done": "{player} lĩnh hội tuần hoàn tinh tú và thiên thời tại Thiên Tinh Luân Quan Đài.",
-      "log_failed": "Ngươi rời khỏi Thiên Tinh Luân Quan Đài trước khi sao đêm định vị.",
+      "log_failed": "{player} rời khỏi Thiên Tinh Luân Quan Đài trước khi sao đêm định vị.",
       "log_timeout": "Tinh bàn ngọc thạch trên quan đài lại chìm dưới màn mây cao."
     },
     "story_dao_lineage_life": {
       "name": "Hồng Trần Nhân Gian Trà Quán",
       "log_done": "{player} lĩnh hội nhân sinh đại đạo giữa hương trà tại Hồng Trần Trà Quán.",
-      "log_failed": "Ngươi đặt chén trà xuống và rời khỏi Hồng Trần Trà Quán từ sớm.",
+      "log_failed": "{player} đặt chén trà xuống và rời khỏi Hồng Trần Trà Quán từ sớm.",
       "log_timeout": "Quán trà nhỏ ven bến nước đã đổi chủ, chỉ còn thoảng hương trà cũ."
     },
     "story_dao_lineage_rules": {
       "name": "Thiên Luật Tàn Bi Cổ Điện",
       "log_done": "{player} lĩnh hội phép tắc thượng cổ tại Thiên Luật Tàn Bi Cổ Điện.",
-      "log_failed": "Ngươi rời khỏi cổ điện trước khi hai nửa Thiên Luật Tàn Bi khép lại.",
+      "log_failed": "{player} rời khỏi cổ điện trước khi hai nửa Thiên Luật Tàn Bi khép lại.",
       "log_timeout": "Hai nửa tàn bi nơi cổ điện đã rơi trở về bệ đá im lìm."
     },
     "story_dao_lineage_soul": {
       "name": "Vụ Ảnh Hồn Kính Cổ Từ",
       "log_done": "{player} soi thấu thức hải và lĩnh hội hồn đạo tại Vụ Ảnh Hồn Kính Cổ Từ.",
-      "log_failed": "Ngươi quay bước khỏi Vụ Ảnh Hồn Kính Cổ Từ giữa màn sương dày.",
+      "log_failed": "{player} quay bước khỏi Vụ Ảnh Hồn Kính Cổ Từ giữa màn sương dày.",
       "log_timeout": "Sương lạnh lại phủ kín ngôi cổ từ, che mờ mặt gương đồng cổ."
     },
     "st_dao_lineage_arms_1": {
@@ -1346,7 +1346,7 @@
         {
           "label": "Dùng thần thức ôn hòa nối nhịp sáng tối giữ ấm đạo tâm (Thần hồn)",
           "success": {
-            "text": "Thần thức ngươi không cưỡng ép mà nhẹ nhàng dẫn tia Ám ôm lấy vành ngoài nhật quang. Mặt kính đồng lập tức ổn định thành vòng nhật thực tròn vành; bên khán đài, trưởng lão Chu Tinh Khu khẽ vuốt râu mỉm cười."
+            "text": "Thần thức ngươi không cưỡng ép mà nhẹ nhàng dẫn tia Ám ôm lấy vành ngoài nhật quang. Mặt kính đồng lập tức ổn định thành vòng nhật thực tròn vành; bên khán đài, trưởng lão Chu Tinh Khu khẽ gật đầu mỉm cười."
           },
           "failure": {
             "text": "Kinh mạch ngươi nhói lên vì dư chấn Quang Ám, nhưng vành kính vẫn kịp khép nhịp trước khi Doãn Hi Hòa kịp lên tiếng quở trách {other}."
@@ -1581,7 +1581,7 @@
     },
     "st_ov_txh_2": {
       "title": "Tỷ Thí Trên Vách Đá Hoàng Hôn",
-      "text": "Chạng vạng trên vách đá lộng gió tại {place}, đối thủ Hình Lạc Nhạn cùng vài chấp sự phòng sổ sách đứng khoanh tay chờ bắt lỗi, sư huynh Tô Mộ Vân đứng lặng bên góc cầu dõi theo, còn Hàn Truy Phong cắm ngọn phong thương ngay rìa vực làm trọng tài bất đắc dĩ. {other} rút kiếm vung thế Lạc Hà Thức Thứ Bảy — ngọn lửa đỏ quyện kim quang bùng cháy dữ dội quá mức như sắp hóa thành cơn mưa kiếm không kiềm nổi, khiến kình phong chực hất nàng khỏi mép đá.",
+      "text": "Chạng vạng trên vách đá lộng gió tại {place}, đối thủ Hình Lạc Nhạn cùng vài chấp sự phòng sổ sách đứng khoanh tay chờ bắt lỗi, sư tỷ Tô Mộ Vân đứng lặng bên góc cầu dõi theo, còn Hàn Truy Phong cắm ngọn phong thương ngay rìa vực làm trọng tài bất đắc dĩ. {other} rút kiếm vung thế Lạc Hà Thức Thứ Bảy — ngọn lửa đỏ quyện kim quang bùng cháy dữ dội quá mức như sắp hóa thành cơn mưa kiếm không kiềm nổi, khiến kình phong chực hất nàng khỏi mép đá.",
       "log": "{root} bước vào thế kiếm rực cháy của {other} trên vách đá hoàng hôn tại {place}.",
       "choices": [
         {
@@ -2224,7 +2224,7 @@
     },
     "st_ov_dsn_3": {
       "title": "Trước Cửa Bệnh Xá Sớm Mai",
-      "text": "Nắng sớm chan hòa ngoài hiên bệnh xá tại {place}, nơi Lữ Niệm Hà và hai chị em cô nhi sông nước Nghiêm Hoắc Hương, Nghiêm Hồi Hương vừa nhận bầu mật mới để sắc thuốc hạ sốt cho nạn dân. {other} bước ra bậc cửa mang theo hương ngải cứu và sương lạnh, khẽ kể chuyện chiếc kén ngài ngọc băng năm nào nàng nhặt được trong cổ áo một nạn dân hấp hối gửi tới cốc của cốc chủ Nghiêm Linh Chi. Nàng mơ ước một ngày sẽ dùng đàn ngài sương ủ nên giọt sương giữ thuốc qua trọn mùa đông — rồi mỉm cười nhìn ngươi, người duy nhất chẳng hề ngại mùi thuốc đắng hay sương ẩm bệnh xá.",
+      "text": "Nắng sớm chan hòa ngoài hiên bệnh xá tại {place}, nơi Lữ Niệm Hà và cặp song sinh cô nhi sông nước Nghiêm Hoắc Hương, Nghiêm Hồi Hương vừa nhận bầu mật mới để sắc thuốc hạ sốt cho nạn dân. {other} bước ra bậc cửa mang theo hương ngải cứu và sương lạnh, khẽ kể chuyện chiếc kén ngài ngọc băng năm nào nàng nhặt được trong cổ áo một nạn dân hấp hối gửi tới cốc của cốc chủ Nghiêm Linh Chi. Nàng mơ ước một ngày sẽ dùng đàn ngài sương ủ nên giọt sương giữ thuốc qua trọn mùa đông — rồi mỉm cười nhìn ngươi, người duy nhất chẳng hề ngại mùi thuốc đắng hay sương ẩm bệnh xá.",
       "log": "{root} cùng {other} khép lại đêm cứu dược thảo nơi bệnh xá Thải Chi Cốc tại {place}.",
       "choices": [
         {
@@ -2261,7 +2261,7 @@
     },
     "st_ov_ndd_1": {
       "title": "Bát Mì Nóng Bên Bến Thủy Khẩu",
-      "text": "Sương đêm đặc quánh trùm lên cầu ván ẩm mục tại {place}, chỉ còn mùi nước dùng gừng nóng bốc lên từ quán mì ven bến. Thiếu nữ mười sáu tuổi {other} ({other_realm}) mặc áo lữ khách vá khéo, tay nâng chiếc đèn đồng xỉn màu đốt dầu tàu đắm tỏa ánh vàng ấm sát nốt ruồi lệ mờ dưới mắt trái. Ngươi từng nghe gã thầy bói Đoan Mộc Thính ở Thiều Âm Thị hay càu nhàu về cô tán tu nhỏ đọc bóng sông không thua gì lão lái đò đêm Nhâm Độ Hàn nơi Hàn Tân. Đẩy bát mì nóng sang cho ngươi đổi quẻ bói đường nước, {other} chợt hạ giọng: ngoài khúc quanh mù sương có ba chiếc đò dân chạy thuế đang bị cả trạm tuần đò lẫn sương ma vây kín.",
+      "text": "Sương đêm đặc quánh trùm lên cầu ván ẩm mục tại {place}, chỉ còn mùi nước dùng gừng nóng bốc lên từ quán mì ven bến. Thiếu nữ mười sáu tuổi {other} ({other_realm}) mặc áo lữ khách vá khéo, tay nâng chiếc đèn đồng xỉn màu đốt dầu tàu đắm tỏa ánh vàng ấm sát nốt ruồi lệ mờ dưới mắt trái. Ngươi từng nghe bà thầy bói Đoan Mộc Thính ở Thiều Âm Thị hay càu nhàu về cô tán tu nhỏ đọc bóng sông không thua gì lão lái đò đêm Nhâm Độ Hàn nơi Hàn Tân. Đẩy bát mì nóng sang cho ngươi đổi quẻ bói đường nước, {other} chợt hạ giọng: ngoài khúc quanh mù sương có ba chiếc đò dân chạy thuế đang bị cả trạm tuần đò lẫn sương ma vây kín.",
       "log": "{root} gặp cô nhi bói đèn {other} bên bến đò mù sương tại {place}.",
       "choices": [
         {
@@ -2428,7 +2428,7 @@
     },
     "st_tcl_2": {
       "title": "Sổ Tơ Phượng Nơi Ngô Đồng Đình",
-      "text": "Lần theo mảnh thư tín của {other} xuống khu cổ đình {place}, ngươi thấy nàng quỳ bên chiếc chuông đồng cũ nứt chân dưới bóng đại thụ ngô đồng. Trên bậc đá là xấp sổ tơ phượng thiếu hụt ba trăm thạch — số dư thương vụ mà nàng lén nhờ trưởng lão Vưu Cẩm Thư cân đối hộ để sửa lễ khí cho sư phụ Liên Thiều Nghi và lão trưởng lão Vu Ngô Đồng. Nàng khẽ nhíu mày: trưởng lão Tang Kế Ti dạo này cứ đòi rà kho tơ Sào Trận, còn ngoài cổng vòm, quạt sư Thích Hồng Linh đã đứng khoanh tay chờ bắt lỗi.",
+      "text": "Lần theo mảnh thư tín của {other} xuống khu cổ đình {place}, ngươi thấy nàng quỳ bên chiếc chuông đồng cũ nứt chân dưới bóng đại thụ ngô đồng. Trên bậc đá là xấp sổ tơ phượng thiếu hụt ba trăm thạch — số dư thương vụ mà nàng lén nhờ trưởng lão Vưu Cẩm Thư cân đối hộ để sửa lễ khí cho trưởng lão Liên Thiều Nghi và lão trưởng lão Vu Ngô Đồng. Nàng khẽ nhíu mày: trưởng lão Tang Kế Ti dạo này cứ đòi rà kho tơ Sào Trận, còn ngoài cổng vòm, quạt sư Thích Hồng Linh đã đứng khoanh tay chờ bắt lỗi.",
       "log": "{root} phát hiện bí mật sổ tơ phượng sửa chuông cổ của {other} nơi Ngô Đồng Đình tại {place}.",
       "choices": [
         {
@@ -3651,7 +3651,7 @@
     },
     "st_h2_tcl_2": {
       "title": "Cuộc Kiểm Sổ Của Tang Kế Ti",
-      "text": "Sáng hôm sau tại Chu Tước Các ở {place}, trưởng lão giữ Sào Trận là Tang Kế Ti bất ngờ niêm phong kho tơ lửa. Giữa lúc các tuyến Hàn Ngọc Bắc – Nam nối Băng Tâm Các của Tần Tuyết Cầm và lò Chúc Dung đang bị phe bảo thủ soi xét gắt gao, ông ta lạnh giọng chất vấn {other} về khoản tơ phượng nàng điều sang tu bổ chuông lễ Ngô Đồng Đình — khoản sổ mà Tín Đường trưởng lão Vưu Cẩm Thư từng âm thầm cân đối hộ. Đại trưởng lão Vu Ngô Đồng và Lễ Đường trưởng lão Liên Thiều Nghi đều lặng lẽ ngồi phía trên, còn đối thủ Thích Hồng Linh khoanh tay chờ xem. {other} quay thẳng sang ngươi — người duy nhất biết tiếng chuông cổ kia đã cứu Sào Trận ra sao.",
+      "text": "Sáng hôm sau tại Chu Tước Các ở {place}, trưởng lão giữ Sào Trận là Tang Kế Ti bất ngờ niêm phong kho tơ lửa. Giữa lúc các tuyến Hàn Ngọc Bắc – Nam nối Băng Tâm Các của Tần Tuyết Cầm và lò Chúc Dung đang bị phe bảo thủ soi xét gắt gao, bà ta lạnh giọng chất vấn {other} về khoản tơ phượng nàng điều sang tu bổ chuông lễ Ngô Đồng Đình — khoản sổ mà Tín Đường trưởng lão Vưu Cẩm Thư từng âm thầm cân đối hộ. Đại trưởng lão Vu Ngô Đồng và Lễ Đường trưởng lão Liên Thiều Nghi đều lặng lẽ ngồi phía trên, còn đối thủ Thích Hồng Linh khoanh tay chờ xem. {other} quay thẳng sang ngươi — người duy nhất biết tiếng chuông cổ kia đã cứu Sào Trận ra sao.",
       "log": "{root} cùng {other} đối diện cuộc kiểm sổ của Tang Kế Ti tại {place}.",
       "choices": [
         {
@@ -5514,7 +5514,7 @@
     },
     "st_s2_cvc_1": {
       "title": "Tiếng Bước Chân Giữa Vũ Châm Đường",
-      "text": "Mưa đêm gõ nhịp đều đều trên mái hiên đá đen của Vũ Châm Đường tại {place}; từ hành lang dưới xa xăm thoảng lên tiếng gậy trúc trong trẻo của vị sư tỷ mù bẩm sinh Ung Thính Thiền. Hai mươi năm đọc vị từng nhịp chân dối trá giữa ám triều phương nam và những bức mật thư qua lại giữa Nhiếp Vô Thanh với Thiên Xu Tông, {other} ({other_realm}) nay đã thành Đường chủ Thính Vũ Lâu. Chỉ nghe một tiếng bước chân vững vàng ngoài màn mưa, nàng lập tức phất tay cho toàn bộ thị nữ lui ra; đôi mắt tím đá bên nốt ruồi nhỏ dưới tai dịu hẳn khi bảy cây châm nước lơ lửng trên dây đàn khẽ hạ xuống đón người duy nhất chưa từng giấu nhịp tim.",
+      "text": "Mưa đêm gõ nhịp đều đều trên mái hiên đá đen của Vũ Châm Đường tại {place}; từ hành lang dưới xa xăm thoảng lên tiếng gậy trúc trong trẻo của vị sư huynh mù bẩm sinh Ung Thính Thiền. Hai mươi năm đọc vị từng nhịp chân dối trá giữa ám triều phương nam và những bức mật thư qua lại giữa Nhiếp Vô Thanh với Thiên Xu Tông, {other} ({other_realm}) nay đã thành Đường chủ Thính Vũ Lâu. Chỉ nghe một tiếng bước chân vững vàng ngoài màn mưa, nàng lập tức phất tay cho toàn bộ thị nữ lui ra; đôi mắt tím đá bên nốt ruồi nhỏ dưới tai dịu hẳn khi bảy cây châm nước lơ lửng trên dây đàn khẽ hạ xuống đón người duy nhất chưa từng giấu nhịp tim.",
       "log": "{root} bước qua màn mưa vào Vũ Châm Đường gặp lại {other} tại {place}.",
       "choices": [
         {
@@ -6655,7 +6655,7 @@
         {
           "label": "Định Nội Đan làm trục thứ năm nối bốn góc đàn (Thần hồn)",
           "success": {
-            "text": "Giữa vòm trời nhật thực tối đen, ngươi bước vào chính giữa pháp đàn, để viên Nội Đan trong đan điền quay chậm lại một nhịp rồi tỏa ra một vòng lực Kết Đan tròn đều làm trục đệm thứ năm. Thay vì ép cứng bốn góc đá đang rạn, dòng linh lực từ Vệ Tinh Hàn, Ngu Tịch Nguyệt, Ninh Dạ Đăng và {other} tự tựa vào trục ấy mà khóa khớp nhau không một tiếng rít. Khi tia nắng đầu tiên ló qua vành trăng, mặt đá dưới chân ngươi còn ấm âm ỉ; Vệ Tinh Hàn thu kiếm vào vỏ, ánh mắt dừng lại ở vệt sáng nhạt quanh tay áo ngươi hồi lâu mới rời đi."
+            "text": "Giữa vòm trời nhật thực tối đen, ngươi bước vào chính giữa pháp đàn, để viên Nội Đan quay chậm lại một nhịp rồi tỏa ra một vòng lực Kết Đan tròn đều làm trục đệm thứ năm. Thay vì ép cứng bốn góc đá đang rạn, dòng linh lực từ Vệ Tinh Hàn, Ngu Tịch Nguyệt, Ninh Dạ Đăng và {other} tự tựa vào trục ấy mà khóa khớp nhau không một tiếng rít. Khi tia nắng đầu tiên ló qua vành trăng, mặt đá dưới chân ngươi còn ấm âm ỉ; Vệ Tinh Hàn thu kiếm vào vỏ, ánh mắt dừng lại ở vệt sáng nhạt quanh tay áo ngươi hồi lâu mới rời đi."
           },
           "failure": {
             "text": "Trục Nội Đan của ngươi lệch mất nửa nhịp khi gió bình nguyên giật ngược; hai góc đàn nứt toác thêm một tấc, xung lực lạnh buốt dội ngược qua sườn làm kinh mạch đau nhói còn bóng tối nhật thực đọng lại sau mí mắt như một cơn ác mộng khó dứt. Cả bốn người vẫn kịp giữ trận khỏi vỡ, nhưng Vệ Tinh Hàn buộc phải bỏ dở nét ấn cuối."
@@ -11833,7 +11833,7 @@
         {
           "label": "Cạy sáp soi dấu mực vàng vạch mặt Tiền Ngũ Phân (Ngộ tính)",
           "success": {
-            "text": "Ngươi tách sạch lớp sáp đỏ trên góc rương: nét phù mực vàng sợi tóc nằm ngay dưới lớp sáp gốc chứng minh rương đã bị tráo trước khi rời bàn Tiền Ngũ Phân. Mặt lão chấp sự cắt không còn giọt máu; Phan Vật Hoa gật đầu cái rụp: 'Khấu sạch bổng lộc lão Tiền, thưởng đôi này hai thành tiền thu hồi.'"
+            "text": "Ngươi tách sạch lớp sáp đỏ trên góc rương: nét phù mực vàng sợi tóc nằm ngay dưới lớp sáp gốc chứng minh rương đã bị tráo trước khi rời bàn Tiền Ngũ Phân. Mặt lão chấp sự cắt không còn giọt máu; Phan Vật Hoa gật đầu cái rụp: 'Khấu sạch bổng lộc lão Tiền, ghi công hạng nhất vào sổ công huân Thiên Bảo Trai cho đôi này.'"
           },
           "failure": {
             "text": "Tiền Ngũ Phân còn cãi chày cãi cối về thời điểm đóng sáp, nhưng {other} tung luôn bảng cân trọng lượng từng khối khoáng khiến Phan Vật Hoa thu hồi ngay chùm chìa khóa kho của hắn."

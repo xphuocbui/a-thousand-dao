@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "world_generation",
+  "records": {
+    "breakthrough": {
+      "text": "{a}突破至{realm}。"
+    },
+    "history.breakthrough": {
+      "text": "{a}突破至{realm}。"
+    },
+    "death_age": {
+      "text": "{a}（{realm}）寿元耗尽，坐化于{place}。"
+    },
+    "history.death_age": {
+      "text": "{a}（{realm}）寿元耗尽，坐化于{place}。"
+    },
+    "duel_win": {
+      "text": "{a}与{b}在{place}交手，{a}胜出。"
+    },
+    "history.duel_win": {
+      "text": "{a}与{b}在{place}交手，{a}胜出。"
+    },
+    "duel_kill": {
+      "text": "{a}于{place}斩杀{b}（{realm}）。"
+    },
+    "history.duel_kill": {
+      "text": "{a}于{place}斩杀{b}（{realm}）。"
+    },
+    "sect_war": {
+      "text": "{s1}与{s2}开战，{s1}占得上风。"
+    },
+    "history.sect_war": {
+      "text": "{s1}与{s2}开战，{s1}占得上风。"
+    },
+    "sect_war_fall": {
+      "text": "{s1}夷平{s2}，{s2}自此绝迹。"
+    },
+    "history.sect_war_fall": {
+      "text": "{s1}夷平{s2}，{s2}自此绝迹。"
+    },
+    "treasure_found": {
+      "text": "{a}于{place}寻得{item}。"
+    },
+    "history.treasure_found": {
+      "text": "{a}于{place}寻得{item}。"
+    },
+    "treasure_lost": {
+      "text": "{a}的{item}遗失于{place}。"
+    },
+    "history.treasure_lost": {
+      "text": "{a}的{item}遗失于{place}。"
+    },
+    "disciple": {
+      "text": "{a}收{b}为弟子。"
+    },
+    "history.disciple": {
+      "text": "{a}收{b}为弟子。"
+    },
+    "betrayal": {
+      "text": "{a}叛离{s1}，投奔{s2}。"
+    },
+    "history.betrayal": {
+      "text": "{a}叛离{s1}，投奔{s2}。"
+    },
+    "betrayal_rogue": {
+      "text": "{a}叛离{s1}，沦为散修。"
+    },
+    "history.betrayal_rogue": {
+      "text": "{a}叛离{s1}，沦为散修。"
+    },
+    "secret_realm": {
+      "text": "{place}开启，{a}率先踏入其中。"
+    },
+    "history.secret_realm": {
+      "text": "{place}开启，{a}率先踏入其中。"
+    },
+    "newcomer": {
+      "text": "{a}于{place}踏上修仙之路。"
+    },
+    "history.newcomer": {
+      "text": "{a}于{place}踏上修仙之路。"
+    },
+    "sect_founded": {
+      "text": "{a}于{place}创立{s1}。"
+    },
+    "history.sect_founded": {
+      "text": "{a}于{place}创立{s1}。"
+    },
+    "player_fund_building": {
+      "text": "{a}捐献灵石，为宗门修筑殿宇。"
+    },
+    "history.player_fund_building": {
+      "text": "{a}捐献灵石，为宗门修筑殿宇。"
+    },
+    "tick_breakthrough": {
+      "text": "传闻：{a}近日突破至{realm}。"
+    },
+    "history.tick_breakthrough": {
+      "text": "传闻：{a}近日突破至{realm}。"
+    },
+    "tick_death": {
+      "text": "{a}（{realm}）已坐化。"
+    },
+    "history.tick_death": {
+      "text": "{a}（{realm}）已坐化。"
+    },
+    "tick_succession": {
+      "text": "{a}继任{b}，出任宗主。"
+    },
+    "history.tick_succession": {
+      "text": "{a}继任{b}，出任宗主。"
+    },
+    "tick_item_decay": {
+      "text": "遗落于{place}的{item}随岁月腐朽。"
+    },
+    "history.tick_item_decay": {
+      "text": "遗落于{place}的{item}随岁月腐朽。"
+    },
+    "tick_duel": {
+      "text": "{a}与{b}在{place}大战，{winner}胜出。"
+    },
+    "history.tick_duel": {
+      "text": "{a}与{b}在{place}大战，{winner}胜出。"
+    },
+    "tick_duel_kill": {
+      "text": "{a}在{place}的大战中斩杀{b}。"
+    },
+    "history.tick_duel_kill": {
+      "text": "{a}在{place}的大战中斩杀{b}。"
+    },
+    "player_born": {
+      "text": "{a}于{place}踏上修仙之路。"
+    },
+    "history.player_born": {
+      "text": "{a}于{place}踏上修仙之路。"
+    },
+    "player_breakthrough": {
+      "text": "{a}成功突破至{realm}。"
+    },
+    "history.player_breakthrough": {
+      "text": "{a}成功突破至{realm}。"
+    },
+    "player_breakthrough_fail": {
+      "text": "{a}突破{realm}失败。"
+    },
+    "history.player_breakthrough_fail": {
+      "text": "{a}突破{realm}失败。"
+    },
+    "player_death": {
+      "text": "{a}陨落：{cause}。"
+    },
+    "history.player_death": {
+      "text": "{a}陨落：{cause}。"
+    },
+    "player_found_lost": {
+      "text": "{a}于{place}寻回遗失的{item}。"
+    },
+    "history.player_found_lost": {
+      "text": "{a}于{place}寻回遗失的{item}。"
+    },
+    "player_refined": {
+      "text": "{a}炼成{item}。"
+    },
+    "history.player_refined": {
+      "text": "{a}炼成{item}。"
+    },
+    "player_co_duyen": {
+      "text": "{a}于{place}得遇机缘。"
+    },
+    "history.player_co_duyen": {
+      "text": "{a}于{place}得遇机缘。"
+    },
+    "player_linh_can_changed": {
+      "text": "{a}的灵根发生异变。"
+    },
+    "history.player_linh_can_changed": {
+      "text": "{a}的灵根发生异变。"
+    },
+    "player_root_purified": {
+      "text": "{a}的灵根得以洗炼。"
+    },
+    "history.player_root_purified": {
+      "text": "{a}的灵根得以洗炼。"
+    },
+    "player_variant_awakened": {
+      "text": "{a}觉醒了变异灵根。"
+    },
+    "history.player_variant_awakened": {
+      "text": "{a}觉醒了变异灵根。"
+    },
+    "player_formation": {
+      "text": "{a}在{place}的洞府中布下阵法。"
+    },
+    "history.player_formation": {
+      "text": "{a}在{place}的洞府中布下阵法。"
+    },
+    "player_formation_decay": {
+      "text": "{a}洞府中的阵法因缺少灵石维系而衰弱。"
+    },
+    "history.player_formation_decay": {
+      "text": "{a}洞府中的阵法因缺少灵石维系而衰弱。"
+    },
+    "player_joined_sect": {
+      "text": "{a}拜入{s1}。"
+    },
+    "history.player_joined_sect": {
+      "text": "{a}拜入{s1}。"
+    },
+    "player_tribulation_survived": {
+      "text": "{a}渡过天劫（{waves}重），晋升{realm}。"
+    },
+    "history.player_tribulation_survived": {
+      "text": "{a}渡过天劫（{waves}重），晋升{realm}。"
+    },
+    "player_tribulation_failed": {
+      "text": "{a}于天劫第{wave}重陨落于{boss}之手。"
+    },
+    "history.player_tribulation_failed": {
+      "text": "{a}于天劫第{wave}重陨落于{boss}之手。"
+    },
+    "player_heir_succeeded": {
+      "text": "{a}继承{b}衣钵，续行道途。"
+    },
+    "history.player_heir_succeeded": {
+      "text": "{a}继承{b}衣钵，续行道途。"
+    },
+    "player_reborn": {
+      "text": "{a}转世重修，于{place}踏上修仙之路。"
+    },
+    "history.player_reborn": {
+      "text": "{a}转世重修，于{place}踏上修仙之路。"
+    },
+    "mercy_spare": {
+      "text": "{actor}饶了{target}一命。"
+    },
+    "history.mercy_spare": {
+      "text": "{actor}饶了{target}一命。"
+    },
+    "mercy_kill": {
+      "text": "{actor}结果了{target}。"
+    },
+    "history.mercy_kill": {
+      "text": "{actor}结果了{target}。"
+    },
+    "npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "history.npc_event": {
+      "text": "{actor}: {title}."
+    },
+    "story_end": {
+      "text": "故事“{story_name}”已完结（{status}）。"
+    },
+    "history.story_end": {
+      "text": "故事“{story_name}”已完结（{status}）。"
+    }
+  }
+}

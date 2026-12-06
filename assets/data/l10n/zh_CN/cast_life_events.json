@@ -1,0 +1,839 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "cast_life_events",
+  "records": {
+    "arrival.to_ngan_tuyet": {
+      "headline": "雪脉新秀：苏银雪出关玉壶山",
+      "text": "一二一三年寒潮过后，冰心阁内门弟子苏银雪自雪峰下山勘测冰脉，一身霜花剑气清澈而坚韧。",
+      "bio": "一二一三年寒潮后成长起来的冰心阁内门弟子，常以霜花银簪勘绘玉壶山周遭的冰脉裂隙。"
+    },
+    "arrival.tieu_thien_chi": {
+      "headline": "七星引阵：萧天指入世行走",
+      "text": "承十方新秀大会余韵，天枢宗年轻阵师萧天指奉命下山，校准天璇原沿线的古阵。",
+      "bio": "首届十方新秀大会后声名鹊起的天枢宗阵法新秀，常携七星铜盘校准边地阵眼。"
+    },
+    "arrival.luu_tung_nhai": {
+      "headline": "松风出海：刘松崖离松涛宫",
+      "text": "松涛宫年轻一代翘楚剑修刘松崖离开东方松海，游历深松海各地，寻觅旗鼓相当的对手与同道知己。",
+      "bio": "于东方松海中练剑的松涛宫真传弟子，性情豪爽，以林风为步，随时愿为挚友挡风遮雨。"
+    },
+    "arrival.chu_hoa_linh": {
+      "headline": "凤羽新火：周和铃出世丹穴洲",
+      "text": "一二一九年凤烬遗迹异变后，凤鸣宫内门弟子周和铃携一缕温和而璀璨的凤凰真火出关。",
+      "bio": "自一二一九年凤烬遗迹承继温煦火种的凤鸣宫少女，以澄净火焰护佑同门，绝不妄焚无辜。"
+    },
+    "arrival.mai_nhu_suong": {
+      "headline": "寒梅迎雪：梅如霜行道九曲川",
+      "text": "值九曲川隆冬严寒之际，傲雪派剑女梅如霜下山试剑，每一道皑皑剑光后皆留淡淡梅香。",
+      "bio": "常年白衣、鬓簪红梅的傲雪派剑女，言简行直，于九曲川间一心守尽寒梅三剑。"
+    },
+    "arrival.diep_hoang_ha": {
+      "headline": "晚霞剑影：叶黄霞扬名渔歌川",
+      "text": "挟第二届十方新秀大会之势，落霞宗叶黄霞携洒脱晚霞剑意与爽朗笑颜踏入江湖。",
+      "bio": "自第二届十方新秀大会崭露头角的落霞宗明朗年轻剑修，喜在暮霞初垂时于渔歌川渡口对饮结友。"
+    },
+    "arrival.moc_tinh_hoai": {
+      "headline": "青药行世：木静怀离翠微宗",
+      "text": "借一二三六年灵脉繁花之机，翠微宗年轻丹师木静怀携青霜药囊离开青峦岭，四处采药济世。",
+      "bio": "恰逢一二三六年灵脉繁花下山的翠微宗温厚丹师，携碧玉丹炉行遍青峦岭，为散修疗治内伤。"
+    },
+    "arrival.khang_kim_uyen": {
+      "headline": "金眼鉴宝：康金渊主持秋水商路",
+      "text": "天宝斋年轻传人康金渊正式执掌秋水湾鉴宝会，引得无数高人前来一试眼力。",
+      "bio": "出身天宝斋康氏支脉的敏锐女鉴宝师，于秋水湾喧嚣摊肆间一眼便可辨出古器真伪。"
+    },
+    "arrival.le_tu_vu": {
+      "headline": "紫雨听雷：厉紫雨日食夜出楼",
+      "text": "一二四二年日食过后，听雨楼内门弟子厉紫雨携护身铜铃与一缕凌厉紫雷，离楼踏入红尘。",
+      "bio": "一二四二年日食后入世的听雨楼玄衣紫缘少女，于惊蛰山雨幕中倾听雷音，明辨忠奸。"
+    },
+    "arrival.hang_tinh_sa": {
+      "headline": "星沙夜骑：项星沙孤烟漠结丹功成",
+      "text": "一二四六年第三届十方新秀大会归来后，夜光门项星沙于孤烟漠漫天星斗下凝成结丹，化作西陲新灯塔。",
+      "bio": "第三届十方新秀大会后扬名的夜光门星宿骑士，凭腰间玉杯所镌夜星之光引路穿越孤烟漠沙暴。"
+    },
+    "arrival.thuy_van_trieu": {
+      "headline": "晚潮引渡：水晚潮扬帆离孤鹜岛",
+      "text": "一二四八年南海潮音浩荡之际，萍水门水晚潮自孤鹜岛扬帆启程，开辟连通诸港的新护水航线。",
+      "bio": "在孤鹜岛风浪中长大的萍水门年轻女水师，熟稔每一道海流，常执贝壳灯引迷雾孤舟归航。"
+    },
+    "arrival.van_to_khanh": {
+      "headline": "织云织梦：云素卿出世丹穴洲",
+      "text": "一二五八年北方元婴消息震动天下之际，织霞阁遣杰出弟子云素卿携晚霞云绸行遍丹穴洲，广结善缘。",
+      "bio": "以漆梭织云丝为护身法袍的织霞阁真传女弟子，深信世间缘分亦如红线，纵历风雨亦难断绝。"
+    },
+    "arrival.bach_hac_linh": {
+      "headline": "九皋白鹤：白鹤翎瑶光岭结丹功成",
+      "text": "一二六八年元婴格局流转之后，九皋派白鹤翎于瑶光岭白云深处凝成结丹，鹤唳声彻九泽。",
+      "bio": "一二六八年风云转折后于瑶光岭鹤泽乘云悟道的九皋派传人，一曲鹤笛能引荒野灵禽敛翼驻听。"
+    },
+    "arrival.ta_tuyet_ngan": {
+      "headline": "雪岸孤琴：谢雪岸现身寒霜洲",
+      "text": "一二七五年冬日的送客市渡口，结丹散修谢雪岸携覆雪七弦古琴现身，一曲初奏便令北风俱寂。",
+      "bio": "怀抱七弦古琴漫步寒霜洲雪岸的隐世散修，琴音不求名利，唯寻一位能懂弦间留白的知音。"
+    },
+    "arrival.ly_tinh_uyen": {
+      "headline": "星渊地师：李星渊勘绘灵脉异动",
+      "text": "一二八〇年大陆灵脉剧变之际，散修地师李星渊现身玉衡山，执古罗盘循新裂开的气脉勘行。",
+      "bio": "出身隐脉的散修地师，恰逢一二八〇年地脉异动现身星汉城，携古铜罗盘测算大陆龙脉的每一次脉动。"
+    },
+    "arrival.nguyet_thanh_tra": {
+      "headline": "月茶清静：月清茶冷月林畔开轩",
+      "text": "一三〇〇年新纪将临之际，散修女茶师月清茶于归鸟镇外筑起小小茶庵，以一壶月露灵茶广交四方英豪。",
+      "bio": "承冷月林隐秘姓氏的散修女茶师，采月夜叶露烹茶，在一三〇〇年风云动荡前夕抚平世人心魔。"
+    },
+    "courtship.court_01_dusk_and_storm": {
+      "title": "落霞剑逢惊涛刀"
+    },
+    "courtship.court_01_dusk_and_storm.s1.spark_default": {
+      "headline": "九曲沙洲起星火",
+      "text": "九曲渡口过客暗自相传：落霞宗赵赤霞与浪淘门樊惊涛比试罢谁也不肯先走，竟同坐篝火畔烘烤刀鞘剑匣。"
+    },
+    "courtship.court_01_dusk_and_storm.s2.war_crossed": {
+      "headline": "惊涛骇浪试真情",
+      "text": "正当落霞与浪淘两宗剑拔弩张之际，仍有人在子夜江雾间窥见一红一青两道身影隔岸相望，趁战旗未至互赠伤药。"
+    },
+    "courtship.court_01_dusk_and_storm.s2.player_blessed": {
+      "headline": "惊涛骇浪试真情",
+      "text": "幸得道友出面祝福并居中斡旋，赵赤霞与樊惊涛并肩斩破海口一场狂风恶浪，声名响彻两宗。"
+    },
+    "courtship.court_01_dusk_and_storm.s2.peaceful_trial": {
+      "headline": "惊涛骇浪试真情",
+      "text": "一回护送盐船遭遇蛟龙作乱，霞剑与狂刀合击退敌；自此二人暗中留存了同一式传讯玉牌。"
+    },
+    "courtship.court_01_dusk_and_storm.s3.war_parting": {
+      "headline": "落日滩头立誓言",
+      "text": "两宗战火连绵不绝，终令赵赤霞与樊惊涛在九曲滩头放下私情；一剑划断湿沙，自此重逢唯决胜负。"
+    },
+    "courtship.court_01_dusk_and_storm.s3.blessed_vow": {
+      "headline": "落日滩头立誓言",
+      "text": "在染红江面的暮霞与两宗长辈见证下，赵赤霞与樊惊涛正式结为道侣，化解了落霞与浪淘间的诸多嫌隙。"
+    },
+    "courtship.court_01_dusk_and_storm.s3.quiet_vow": {
+      "headline": "落日滩头立誓言",
+      "text": "历经多年风雨同舟，赵赤霞与樊惊涛在昔日沙洲默然互换剑穗与玉佩，结为同行道侣。"
+    },
+    "courtship.court_02_frost_and_granite": {
+      "title": "活霜与山岩"
+    },
+    "courtship.court_02_frost_and_granite.s1.spark_default": {
+      "headline": "冰崖之下留暖意",
+      "text": "自冰壁崖传出风声，每逢散修丁破山挑矿翻越雪岭，冰心阁白凝露总会在石隙旁留下一盏温热姜茶。"
+    },
+    "courtship.court_02_frost_and_granite.s2.war_crossed": {
+      "headline": "风雪寒夜裂石脉",
+      "text": "北方戒严令冰心阁对山外散修处处生疑之际，丁破山仍孤身撑住坍塌冰窟救出白凝露，旋即默然隐入风雪。"
+    },
+    "courtship.court_02_frost_and_granite.s2.player_blessed": {
+      "headline": "风雪寒夜裂石脉",
+      "text": "经外人点醒活霜亦需山岩相依，丁破山在冰心阁弟子惊叹低语中，当众为白凝露雕筑一方护阵石基。"
+    },
+    "courtship.court_02_frost_and_granite.s2.peaceful_trial": {
+      "headline": "风雪寒夜裂石脉",
+      "text": "寒蛟渚严寒酷烈之际，白凝露以柔霜为闭关炼体的丁破山护持经脉，而他亦在洞府外连守四季寸步不离。"
+    },
+    "courtship.court_02_frost_and_granite.s3.war_parting": {
+      "headline": "山岩之上冰雪融",
+      "text": "战时门规不容冰心阁弟子与外域散修结缘；白凝露归还刻名石牌，丁破山默然下山，再未回首。"
+    },
+    "courtship.court_02_frost_and_granite.s3.blessed_vow": {
+      "headline": "山岩之上冰雪融",
+      "text": "借道友作保得冰心阁长老颔首，白凝露与丁破山在玉壶山破晓晨光下结为道侣，印证至诚终能胜却寒冰。"
+    },
+    "courtship.court_02_frost_and_granite.s3.quiet_vow": {
+      "headline": "山岩之上冰雪融",
+      "text": "并无盛大仪典，白凝露将一枝霜花轻置在丁破山亲手磨平的山石上，与他立下终生道侣之约。"
+    },
+    "courtship.court_03_glacier_cairn": {
+      "title": "回路岭上磨刀石"
+    },
+    "courtship.court_03_glacier_cairn.s1.spark_default": {
+      "headline": "冬至夜石堆药包",
+      "text": "梨花庵与寻剑堂之间的巡山弟子私下盛传：有人在北面绝壁冰墙上凿出了落脚石阶，而山口石堆旁则多了温热的药包与精良的磨剑石。"
+    },
+    "courtship.court_03_glacier_cairn.s2.war_crossed": {
+      "headline": "飞雪落梨三剑招",
+      "text": "纵使两门封山禁令愈发森严，文清梨与莫三锋仍在回路关风雪中相约，剑不离鞘，背靠背护着彼此杀出冰原妖兽重围。"
+    },
+    "courtship.court_03_glacier_cairn.s2.player_blessed": {
+      "headline": "飞雪落梨三剑招",
+      "text": "幸有明眼人点破当年磨剑石与冰阶的隐情，文清梨不再回避莫三锋的目光；两位结丹剑修自此公开并肩巡视寒玉矿道。"
+    },
+    "courtship.court_03_glacier_cairn.s2.peaceful_trial": {
+      "headline": "飞雪落梨三剑招",
+      "text": "在山口一年一度的论剑切磋中，莫三锋刻意收剑半寸，替文清梨挡下一缕逆脉寒气，两人遂守着炉火促膝长谈直至天明。"
+    },
+    "courtship.court_03_glacier_cairn.s3.war_parting": {
+      "headline": "冰壁梨花开",
+      "text": "庵门戒律与战火局势迫使文清梨退守冰庙，莫三锋亦紧闭寻剑关隘；最后一包伤药终究在皑皑积雪下彻底冰凉。"
+    },
+    "courtship.court_03_glacier_cairn.s3.blessed_vow": {
+      "headline": "冰壁梨花开",
+      "text": "在回路关石碑前，文清梨与莫三锋放下数十载执念结为道侣，也为梨花庵与寻剑堂开启了一段难得的和睦岁月。"
+    },
+    "courtship.court_03_glacier_cairn.s3.quiet_vow": {
+      "headline": "冰壁梨花开",
+      "text": "历经数十载风雪边关的无言相护，文清梨与莫三锋共簪一支白梨木簪，正式结为结丹道侣。"
+    },
+    "courtship.court_04_sleeve_and_sunset": {
+      "title": "拂衣迎落霞"
+    },
+    "courtship.court_04_sleeve_and_sunset.s1.spark_default": {
+      "headline": "税案后的一壶酒",
+      "text": "在商道账册的纷争之余，落霞宗萧落英常提着一壶老酒登上拂衣谷，与谷主汤无谢对饮论剑直至夜半。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.war_crossed": {
+      "headline": "风峡试剑锋",
+      "text": "当大宗与中宗因关税对峙之际，萧落英亲自拦下调兵令为拂衣谷留出退路，汤无谢亦暗中护送她穿出伏击山岭。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.player_blessed": {
+      "headline": "风峡试剑锋",
+      "text": "得益于挚友从中斡旋化解门户猜忌，汤无谢向萧落英敞开拂衣谷古剑藏库，借砥石共磨道心，情意日益深厚。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s2.peaceful_trial": {
+      "headline": "风峡试剑锋",
+      "text": "在玉衡峰顶九十九合切磋之中，汤无谢察觉萧落英早年留下的经脉暗伤，悄然将拂衣谷调息步法倾囊相授。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.war_parting": {
+      "headline": "一拂衣袖一残阳",
+      "text": "战火纷飞下的山门重任令萧落英与汤无谢皆不肯低头；两剑轻击一记作别，随即各自转身奔赴山门。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.blessed_vow": {
+      "headline": "一拂衣袖一残阳",
+      "text": "萧落英与汤无谢在拂衣谷石轩共饮合卺酒；落霞首席与拂衣谷主喜结道侣，令两家邦交顿生暖意。"
+    },
+    "courtship.court_04_sleeve_and_sunset.s3.quiet_vow": {
+      "headline": "一拂衣袖一残阳",
+      "text": "在拂衣峰漫天绚烂晚霞中，萧落英将自己的剑穗系上汤无谢的长剑剑柄，正式结为结丹道侣。"
+    },
+    "courtship.court_05_eclipse_and_iron": {
+      "title": "日蚀影与铁律牌"
+    },
+    "courtship.court_05_eclipse_and_iron.s1.spark_default": {
+      "headline": "袖中微温乌铜片",
+      "text": "天枢宗门人渐渐发觉，每逢执法堂姜直剑登台争辩门规，阵法台上的沈照影总会静静含笑倾听，不再举牌遮面。"
+    },
+    "courtship.court_05_eclipse_and_iron.s2.war_crossed": {
+      "headline": "夜护北辰台",
+      "text": "当天枢宗将执法与阵师调往不同前线时，姜直剑仍孤身犯险折返，替镇守北辰阵眼的沈照影挡下刺客袭杀。"
+    },
+    "courtship.court_05_eclipse_and_iron.s2.player_blessed": {
+      "headline": "夜护北辰台",
+      "text": "在同门劝慰下敞开心扉后，沈照影将昔年那枚乌铜片交予姜直剑作信物，他亦立誓以手中直剑护住她的光阵。"
+    },
+    "courtship.court_05_eclipse_and_iron.s2.peaceful_trial": {
+      "headline": "夜护北辰台",
+      "text": "在一次税秤遭奸人暗算的彻查之夜，姜直剑暗中宽宥了贫苦山民的小过，沈照影则以光阵巧妙抹去了查验痕迹。"
+    },
+    "courtship.court_05_eclipse_and_iron.s3.war_parting": {
+      "headline": "流光不孤寒",
+      "text": "战事吃紧令执法堂与阵法台因军令激烈冲突；姜直剑终究选择了铁律，沈照影则默默掩门闭关。"
+    },
+    "courtship.court_05_eclipse_and_iron.s3.blessed_vow": {
+      "headline": "流光不孤寒",
+      "text": "在玉衡峰澄澈晴空下与徐日冥的贺词声中，沈照影与姜直剑结为道侣，将天枢宗执法堂与阵法台紧紧连在一起。"
+    },
+    "courtship.court_05_eclipse_and_iron.s3.quiet_vow": {
+      "headline": "流光不孤寒",
+      "text": "沈照影没有踏上师尊昔年的孤寂之路；她与姜直剑在星图盘前举杯立誓，正式结为道侣。"
+    },
+    "courtship.court_06_dusk_petals_seal": {
+      "title": "沉花瓣与归燕印"
+    },
+    "courtship.court_06_dusk_petals_seal.s1.spark_default": {
+      "headline": "渔歌溪上两半潮符",
+      "text": "每逢黄昏的渔歌渡口，常有人见落霞宗的谢归燕坐在纸畔研朱蘸墨，陪李溪书将一片片花瓣符顺着南浦溪水放流。"
+    },
+    "courtship.court_06_dusk_petals_seal.s2.war_crossed": {
+      "headline": "深夜合修符印卷",
+      "text": "当军需动荡令落霞与南浦账册大乱时，谢归燕宁可自领责罚，也绝不让长老逼迫李溪书交出暮花秘录。"
+    },
+    "courtship.court_06_dusk_petals_seal.s2.player_blessed": {
+      "headline": "深夜合修符印卷",
+      "text": "承蒙同道馈赠上等朱砂墨并祝良缘，谢归燕与李溪书将南浦两半古符合璧为一，佳话传遍两家。"
+    },
+    "courtship.court_06_dusk_petals_seal.s2.peaceful_trial": {
+      "headline": "深夜合修符印卷",
+      "text": "在渔歌渡口接连三季汛期里，谢归燕与李溪书并肩绘制镇水符救济下游村民，笔意交融宛若一人落笔。"
+    },
+    "courtship.court_06_dusk_petals_seal.s3.war_parting": {
+      "headline": "一纸同钤双朱印",
+      "text": "谢氏族命与战时调令截断了两岸书信往来；李溪书合上旧符册，任凭最后一片纸花随寒水漂远。"
+    },
+    "courtship.court_06_dusk_petals_seal.s3.blessed_vow": {
+      "headline": "一纸同钤双朱印",
+      "text": "在落英缤纷的南浦堂檐下，李溪书与谢归燕在符箓婚书上同钤朱印，令南浦与落霞盟好愈发稳固。"
+    },
+    "courtship.court_06_dusk_petals_seal.s3.quiet_vow": {
+      "headline": "一纸同钤双朱印",
+      "text": "在熟悉的溪畔，谢归燕奉还补全笔迹的花瓣符，与李溪书结下道侣盟约，此生再不分作两半孤纸。"
+    },
+    "courtship.court_07_miasma_millet_jar": {
+      "title": "暗月夜的粟米罐"
+    },
+    "courtship.court_07_miasma_millet_jar.s1.spark_default": {
+      "headline": "暗渡船资守罐人",
+      "text": "落霞宗巡山弟子私下打趣，说涂小莲把付船钱的粟米罐藏在胡登山那儿，而这位向来多疑的师兄竟从不许旁人代管那只陶罐。"
+    },
+    "courtship.court_07_miasma_millet_jar.s2.war_crossed": {
+      "headline": "津口外毒雾夜渡",
+      "text": "当瘴气前线因战事封锁之际，胡登山孤身摇橹闯入毒雾将涂小莲救出重围，肩头衣衫尽碎，双手却仍死死攥紧缆绳。"
+    },
+    "courtship.court_07_miasma_millet_jar.s2.player_blessed": {
+      "headline": "津口外毒雾夜渡",
+      "text": "多亏有道友出面为两人请下同赴瘴气边境的正式调令，涂小莲不必再趁暗月偷付船资，而是光明正大与胡登山并肩巡查雾泽。"
+    },
+    "courtship.court_07_miasma_millet_jar.s2.peaceful_trial": {
+      "headline": "津口外毒雾夜渡",
+      "text": "津口暗月之夜，胡登山没有让涂小莲独行，而是默然提枪立在船头，陪她探完三里瘴气平安归来。"
+    },
+    "courtship.court_07_miasma_millet_jar.s3.war_parting": {
+      "headline": "雾津归途",
+      "text": "军令将巡逻队一分为二：一人北调守关，一人南困瘴泽；昔年那只陶罐终在津口渡头的湿石阶上摔成两半。"
+    },
+    "courtship.court_07_miasma_millet_jar.s3.blessed_vow": {
+      "headline": "雾津归途",
+      "text": "当雾泽援军凯旋归返落霞宗，涂小莲与胡登山一同拜谢挚友，在同门欢呼祝福声中正式结为道侣。"
+    },
+    "courtship.court_07_miasma_millet_jar.s3.quiet_vow": {
+      "headline": "雾津归途",
+      "text": "瘴气散尽驻守期满，胡登山捧出如今已装满净灵石的旧陶罐求亲；涂小莲展颜应允，与他喜结道侣。"
+    },
+    "courtship.court_08_terrace_spirit_grain": {
+      "title": "翠微山下的第四块灵田"
+    },
+    "courtship.court_08_terrace_spirit_grain.s1.spark_default": {
+      "headline": "私田畔的夜半担水",
+      "text": "翠微宗灵田弟子留意到，每逢米田儿半夜外出，她的第四块药田总会被龚黄精默默挑来泉水浇足，且从不多问半句缘由。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.war_crossed": {
+      "headline": "陈年旧债与灵草季",
+      "text": "当宗门严查军粮账目之际，龚黄精拿出积攒多年的全部俸禄，悄悄补上米田儿短缺的灵草份额，在长老面前护全了她的清誉。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.player_blessed": {
+      "headline": "陈年旧债与灵草季",
+      "text": "得挚友相助偿清旧债又盛赞其育草之术，米田儿卸下多年重担，与龚黄精携手重修翠微梯田。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s2.peaceful_trial": {
+      "headline": "旧债与灵草丰年",
+      "text": "初冬霜降过后，龚黄精与米田儿彻夜不眠五宿，布下灵气屏障护住幼苗，自此在翠微田册上共署其名。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.war_parting": {
+      "headline": "梯田金秋",
+      "text": "战乱截断商路，田册亦遭征用；米田儿挑起药担下山独偿旧债，只留龚黄精孤立雾田之中。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.blessed_vow": {
+      "headline": "梯田金秋",
+      "text": "翠微宗秋收欢腾之际，米田儿与龚黄精奉茶拜谢相助之人，结为道侣，并拓宽宗门药园。"
+    },
+    "courtship.court_08_terrace_spirit_grain.s3.quiet_vow": {
+      "headline": "梯田金秋",
+      "text": "第四块灵田终获宗门正式认可；是夜，米田儿与龚黄精束灵草谷穗为信物，结为道侣。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth": {
+      "title": "松风与霜蛾"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s1.spark_default": {
+      "headline": "松阴艾香",
+      "text": "松涛宫剑修刘松崖巡山途经采芝谷药田，无意间替叶霜艾挡去寒风霜气，护住冰蛾蚕群；自此常携嫩松针前来换取安神茶囊。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s2.war_crossed": {
+      "headline": "药谷霜夜",
+      "text": "两方交战截断山径之际，刘松崖仍赶在破晓前潜越哨卡，送来灵水为叶霜艾的蚕笼保湿。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s2.player_blessed": {
+      "headline": "药谷霜夜",
+      "text": "得同道出面撮合，刘松崖与叶霜艾不再拘泥上宗与附庸之别，于霜冻之夜并肩燃灯熏暖，救下一整季灵芝。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s2.peaceful_trial": {
+      "headline": "药谷霜夜",
+      "text": "连绵三夜寒霜中，刘松崖横剑膝上，静坐竹轩替叶霜艾挡风孵育霜蚕茧，心境格外安宁。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s3.war_parting": {
+      "headline": "苍松海盟约",
+      "text": "宗门纷争不休，叶霜艾只得在谷口篱边归还松木簪；二人退回远礼相待的同道之交。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s3.blessed_vow": {
+      "headline": "苍松海盟约",
+      "text": "古松华盖之下，由松涛宫与采芝谷长辈共同见证，刘松崖与叶霜艾互赠玉茧与剑穗，结为道侣，亦令两派山门情谊回暖。"
+    },
+    "courtship.court_09_pine_gale_and_frost_moth.s3.quiet_vow": {
+      "headline": "苍松海盟约",
+      "text": "采芝山坡雾散的清晨，刘松崖将剑鞘置于药篓之畔，与叶霜艾静静结为同行道侣。"
+    },
+    "courtship.court_10_still_tide_and_cauldron": {
+      "title": "静潮与青炉"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s1.spark_default": {
+      "headline": "药舟渡静峡",
+      "text": "木静怀载翠微药材渡孤雾海峡时偶遇浓雾乱流，萍水门水修水晚潮借柔波引舟安然靠岸，并留步共饮一盏清热汤药。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s2.war_crossed": {
+      "headline": "怒潮夜守清炉",
+      "text": "纵使两宗局势紧绷，水晚潮仍暗中筑起水镜屏障挡去咸风，护住木静怀的炼丹舟渡过海暴。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s2.player_blessed": {
+      "headline": "怒潮夜守清炉",
+      "text": "得挚诚祝福鼓舞，水晚潮与木静怀将萍水水脉融于翠微丹火，在阵阵涛声中炼成一炉无瑕清丹。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s2.peaceful_trial": {
+      "headline": "怒潮夜守清炉",
+      "text": "寂静石埠上，水晚潮整夜调敛潮气，伴木静怀月下焙药，两道身影静映在如镜水面。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s3.war_parting": {
+      "headline": "旧埠离别",
+      "text": "战事封锁两岸渡口；水晚潮托退潮水波送还药香囊，调转船头归返海岛。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s3.blessed_vow": {
+      "headline": "旧埠离别",
+      "text": "萍水埠茶宴之上，在翠微长辈见证下，水晚潮与木静怀正式结为道侣，打通南海药路。"
+    },
+    "courtship.court_10_still_tide_and_cauldron.s3.quiet_vow": {
+      "headline": "旧埠离别",
+      "text": "不事繁文缛节，水晚潮将舟缆系在木静怀的药埠旁，互换盛有静潮水的玉瓶与灵草种，结为道侣。"
+    },
+    "courtship.court_11_woven_ember_and_starlight": {
+      "title": "晚霞丝与大漠星光"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s1.spark_default": {
+      "headline": "机杼逢夜星",
+      "text": "南疆集市上，织霞阁的云素卿见夜光门的项星沙久久端详一幅晚霞锦，似在比对大漠星图；二人遂自黄昏畅谈至星升。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s2.war_crossed": {
+      "headline": "乱夜织灯引路",
+      "text": "军令割裂南北之际，项星沙仍暗中送来莹亮星沙，助云素卿织成在风沙中引路的霞绸。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s2.player_blessed": {
+      "headline": "乱夜织灯引路",
+      "text": "得共同挚友化解两地正邪成见，项星沙将观星沙盘置于云素卿机杼之侧，共织一件星河映照的护身霞衣。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s2.peaceful_trial": {
+      "headline": "乱夜织灯引路",
+      "text": "织霞阁屋檐下，项星沙连着三夜细雨将星沙研作金丝，供云素卿织出西方星宿纹样。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s3.war_parting": {
+      "headline": "霞丝断绝",
+      "text": "宗门烽火逼得云素卿剪断机上金丝；自此二人唯有在对立战线上相逢。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s3.blessed_vow": {
+      "headline": "霞丝断绝",
+      "text": "织霞灯火之下，有两家挚友见证，云素卿披上星纹霞帔与项星沙结为道侣，缓和了夜光门与南疆的嫌隙。"
+    },
+    "courtship.court_11_woven_ember_and_starlight.s3.quiet_vow": {
+      "headline": "霞丝断绝",
+      "text": "初夜星光刚露，云素卿将一缕晚霞绸系于项星沙腕间，二人跨越万里阻隔，静静结为道侣。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink": {
+      "title": "月镜与北斗墨"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s1.spark_default": {
+      "headline": "望月台共卷星图",
+      "text": "核对北方星象时，含月庄的余月鉴与画星堂星图画师宋墨星同时察觉夜空一分刻的偏差，遂相约彻夜守至三更同录星轨。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s2.war_crossed": {
+      "headline": "雪夜护星台",
+      "text": "纵使两堂往来因战事严密封锁，宋墨星仍冒风雪携耐雨星墨登上含月镜台，亲手交予余月鉴。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s2.player_blessed": {
+      "headline": "雪夜护星台",
+      "text": "经同道巧妙点破镜台夜读的心事，余月鉴含羞递过珠墨笔，请宋墨星续绘未竟的银河弧影。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s2.peaceful_trial": {
+      "headline": "雪夜护星台",
+      "text": "北峰清冷月色下，余月鉴调准银镜倾角，宋墨星点染玄绢星墨，二人默然绘毕整卷北斗星图。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s3.war_parting": {
+      "headline": "寒镜分途",
+      "text": "宗门严令迫使二人收起合绘星图；余月鉴将银镜覆于石案，留那半卷未干墨迹化作遗憾旧忆。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s3.blessed_vow": {
+      "headline": "寒镜分途",
+      "text": "在含月庄与画星堂长辈祝福下，余月鉴与宋墨星结为道侣，令北方星月两脉结下深厚情谊。"
+    },
+    "courtship.court_12_lunar_mirror_and_dipper_ink.s3.quiet_vow": {
+      "headline": "寒镜分途",
+      "text": "万里无云的满月之夜，余月鉴与宋墨星在星图一角同署姓名，静静结为同行道侣。"
+    },
+    "scenario.cl_exp_01.triumph": {
+      "headline": "开启{place}星陨遗迹",
+      "text": "{a}、{b}与{c}循陨星脉络深入{place}古废墟。合力解开七星阵盘后，{a}得一面灵韵尚存的星铁古镜，三人平分星石，结下深厚交情。"
+    },
+    "scenario.cl_exp_01.narrow_escape": {
+      "headline": "{place}星陨地窟脱险",
+      "text": "{place}陨星地窟深处，古阵纹骤然崩塌，引落陨石碎雨。{a}撑盾挡下煞气，护送{b}与{c}安然撤出，自身虽受重震，却结下救命深恩。"
+    },
+    "scenario.cl_exp_01.dispute": {
+      "headline": "{place}星陨废墟分宝起争端",
+      "text": "面对{place}唯一完好的星铁核心，{a}与{b}为归属{sect_a}或{sect_b}争执不下，{c}只得居中拾取残片。此番探寻终在嫌隙中不欢而散。"
+    },
+    "scenario.cl_exp_02.triumph": {
+      "headline": "采获{place}冰洞冰髓",
+      "text": "借{place}冰潮裂开洞隙之机，{a}与{b}联手镇压寒气，完整采出千年冰髓脉，并炼成护心玉佩。"
+    },
+    "scenario.cl_exp_02.narrow_escape": {
+      "headline": "受困{place}冰隙之下",
+      "text": "{place}冰穹骤然崩裂封死退路。{a}倾尽灵力为{b}温养三日三夜方破冰脱困，{b}虽染轻度寒毒，却欠下{a}一条性命。"
+    },
+    "scenario.cl_exp_02.dispute": {
+      "headline": "{place}冰珠之争",
+      "text": "在{place}暗湖中发现冰心珠时，{a}与{b}互不相让，交手数招震碎半条灵脉，终冷然分道扬镳。"
+    },
+    "scenario.cl_exp_03.triumph": {
+      "headline": "于{place}重燃古凤凰炉",
+      "text": "在{place}的地火余烬间，{a}与{b}齐心疏通火脉导道，寻得赤铜古香炉，并在彼此间留下和契之谊。"
+    },
+    "scenario.cl_exp_03.narrow_escape": {
+      "headline": "于{place}救友脱出熔岩流",
+      "text": "{place}古炉下的熔岩脉骤然喷发，{a}奋不顾身冲入火海将{b}拽出炉坑，虽双手留下灼伤疤痕，却及时稳住了火室免于崩塌。"
+    },
+    "scenario.cl_exp_03.dispute": {
+      "headline": "凤凰炉内争夺赤玉",
+      "text": "{place}炉底仅余一块纯净火玉，{a}与{b}争夺不休以致热浪爆裂，最终二人皆两手空空、愤懑退去。"
+    },
+    "scenario.cl_exp_04.triumph": {
+      "headline": "于{place}海湾打捞古巨舶",
+      "text": "凭{a}精湛的水文之术与{b}的引光符阵，再由{c}潜入底舱，三人成功打捞出{place}外海沉没百年的商船宝库。"
+    },
+    "scenario.cl_exp_04.narrow_escape": {
+      "headline": "{place}沉舱脱出巨海蛇之围",
+      "text": "一条古水蛇骤然缠紧{place}的沉船船身，{a}斩断毒牙为{b}与{c}辟出浮水生路，虽身留深疤，却结下生死交情。"
+    },
+    "scenario.cl_exp_04.dispute": {
+      "headline": "{place}沉船争执古海图",
+      "text": "在{place}外海捞起盛有秘藏海图的铜筒后，{a}与{b}就估价与归属激烈争执，令{c}左右为难，二人亦由此结怨。"
+    },
+    "scenario.cl_exp_05.triumph": {
+      "headline": "于{place}安抚百兽谷",
+      "text": "在{place}震林兽吼间，{a}与{b}以兽语配合安神香草平息躁动的灵兽群，更得一只珍稀幼兽主动相随结伴。"
+    },
+    "scenario.cl_exp_05.narrow_escape": {
+      "headline": "{place}峡谷独挡狂兽群",
+      "text": "一群惊狂的铁犀冲过{place}峡谷，{a}横身堵住石隙硬接首轮冲撞，助{b}及时攀上高崖，虽留下难愈旧伤，却换得救命恩情。"
+    },
+    "scenario.cl_exp_05.dispute": {
+      "headline": "于{place}为白鹿处置起争执",
+      "text": "在{place}溪涧偶遇千年白鹿，{a}欲放归山林以护地脉，{b}却执意擒回驯养，双方争执激烈，互不相让。"
+    },
+    "scenario.cl_exp_06.triumph": {
+      "headline": "于{place}寻得古药洞",
+      "text": "在{place}古苔掩映之后，{a}与{b}发现一处上古灵草园。二人巧手分根留种，收获了一葫芦珍稀药精。"
+    },
+    "scenario.cl_exp_06.narrow_escape": {
+      "headline": "化解{place}药洞瘴气",
+      "text": "开启{place}洞底石室时，积聚经年的毒瘴猛然翻涌。{a}燃清丹解毒开路将{b}救出，但{b}体内仍残留微毒，亦铭记这份深恩。"
+    },
+    "scenario.cl_exp_06.dispute": {
+      "headline": "于{place}争夺灵草分株权",
+      "text": "面对{place}的九叶灵芝，{a}与{b}为该由{sect_a}还是{sect_b}的药房留存母株激烈争执，致使交情破裂。"
+    },
+    "scenario.cl_exp_07.triumph": {
+      "headline": "{place}古剑冢三剑共鸣",
+      "text": "在{place}山坡插满断剑的剑林间，{a}、{b}与{c}齐放剑意引得剑冢自启，一柄古飞剑腾空认主，三人亦结下坚固情谊。"
+    },
+    "scenario.cl_exp_07.narrow_escape": {
+      "headline": "于{place}破剑阵救同伴",
+      "text": "当{place}墓中古剑阵骤然反噬，{a}拼死斩碎锁碑助{b}与{c}脱身，更借此生死一瞬淬出纯粹剑心。"
+    },
+    "scenario.cl_exp_07.dispute": {
+      "headline": "{place}剑冢台上论剑成仇",
+      "text": "为争夺先参悟{place}古剑碑之权，{a}与{b}当着{c}的面拔剑相向，剑锋擦肩而过，自此结下深仇。"
+    },
+    "scenario.cl_exp_08.triumph": {
+      "headline": "破译{place}迷雾古阵",
+      "text": "在{place}浓雾遮蔽归途的迷阵中，{a}与{b}逐一归位八根古阵柱，贯通出路，阵道造诣亦更为精进。"
+    },
+    "scenario.cl_exp_08.narrow_escape": {
+      "headline": "于{place}破幻境救友",
+      "text": "{place}的迷雾幻阵令{b}失神险些踏入深渊，{a}及时激发清心符箓将其拽回，{b}虽余悸未消，却将救命之恩铭记于心。"
+    },
+    "scenario.cl_exp_08.dispute": {
+      "headline": "于{place}就古阵存废起争执",
+      "text": "面对{place}最后一处阵眼，{a}主张原样摹录保存，{b}却欲将其毁去以防邪修利用，二人激烈争辩后不欢而散。"
+    },
+    "scenario.cl_exp_09.triumph": {
+      "headline": "发掘{place}海市宝库",
+      "text": "掐准{place}黄昏沙静的一瞬，{a}与{b}勘破大漠海市幻影寻得地下石门，收得一枚古储宝戒并结为好友。"
+    },
+    "scenario.cl_exp_09.narrow_escape": {
+      "headline": "逃出{place}幻境流沙窟",
+      "text": "流沙吞没{place}地底石廊，生机渐绝。{a}轰破侧壁赶在塌方前带{b}逃回沙面，淬炼出坚毅心志，亦结下救命深恩。"
+    },
+    "scenario.cl_exp_09.dispute": {
+      "headline": "{place}沙印前正魔交锋",
+      "text": "见{place}沙窟古印带有异道气息，{a}与{b}因门派立场顿生深重猜忌，拔刃相向后结下仇怨。"
+    },
+    "scenario.cl_exp_10.triumph": {
+      "headline": "于{place}雷崖洞淬炼雷玉",
+      "text": "趁初夏雷季降临{place}绝壁，{a}与{b}引天雷将雷玉锻成一柄雷杖，在风雨雷鸣中共享收获、情谊倍增。"
+    },
+    "scenario.cl_exp_10.narrow_escape": {
+      "headline": "{place}崖洞中替友挡雷",
+      "text": "一道偏折的天雷直劈{place}洞口，{a}猛将{b}拽入石角避开致命雷弧；{b}虽仍被雷劲擦伤肩头，自此深感大恩。"
+    },
+    "scenario.cl_exp_10.dispute": {
+      "headline": "争夺坠入{place}深谷的雷核",
+      "text": "当璀璨雷核坠落{place}洞底，{a}与{b}同时扑上争夺，震碎雷势平衡，双方最终沦为死敌。"
+    },
+    "scenario.cl_exp_11.triumph": {
+      "headline": "校准{place}日食古殿日晷",
+      "text": "借日食显露{place}隐秘古殿的一瞬，{a}、{b}与{c}合力转动黑石日晷，习得照日古印并缔结同盟。"
+    },
+    "scenario.cl_exp_11.narrow_escape": {
+      "headline": "{place}古殿暗波反噬",
+      "text": "{place}祭殿内的日食阴气骤然反震，{a}激发护魂符箓强行拖出{b}与{c}，然{b}仍神魂受损，对{a}感激涕零。"
+    },
+    "scenario.cl_exp_11.dispute": {
+      "headline": "{place}日食铭文前起纷争",
+      "text": "读及{place}祭坛刻录天枢旧怨的古铭文，{a}与{b}为当公之于众还是彻底封毁激烈争辩，令{c}摇头叹息离去。"
+    },
+    "scenario.cl_exp_12.triumph": {
+      "headline": "修复{place}中门祖师古墓",
+      "text": "在{place}附近的中门祖师古墓内，{a}与{b}摒弃门户之见，合力重立残破的古盟碑，并寻回一尊古镇坛钟。"
+    },
+    "scenario.cl_exp_12.narrow_escape": {
+      "headline": "{place}守墓傀儡苏醒",
+      "text": "{place}墓中石傀儡骤然苏醒发难，{a}引开攻势助{b}退入窄廊脱险，侠义之名传遍中门，亦结下生死重恩。"
+    },
+    "scenario.cl_exp_12.dispute": {
+      "headline": "{place}古墓内争执疆界旧契",
+      "text": "在{place}古墓中发现盟约时代前的划界古契，{a}与{b}当即就{sect_a}与{sect_b}的领属争执不下，最终心生戒备而别。"
+    },
+    "scenario.cl_war_01.vanguard_break": {
+      "headline": "{place}双剑先锋破阵",
+      "text": "{place}外战鼓雷鸣，{sect_a}的{a}与{sect_b}的{b}并肩冲锋击溃敌军前线，于沙场之上结下生死交情。"
+    },
+    "scenario.cl_war_01.bloody_push": {
+      "headline": "{place}符雨中并肩突围",
+      "text": "{place}先锋突遭猛烈反扑，{a}硬接一道剑气护住侧翼助{b}登前立旗，虽留下战伤疤痕，却赢得生死信赖。"
+    },
+    "scenario.cl_war_02.wall_held": {
+      "headline": "死守{place}残破阵墙",
+      "text": "当{place}护城大阵在攻城重击下崩裂，{a}与{b}倾尽真元死守缺口两个时辰直至援军赶到，获赐战损护城盾并结下铁血同袍情。"
+    },
+    "scenario.cl_war_03.deep_rescue": {
+      "headline": "孤身越线于{place}救出{b}",
+      "text": "{b}在{place}附近被敌军合围断绝退路。{a}不待撤退号令，孤身杀穿三层巡哨将{b}平安带回大营，结下足以义结金兰的救命大恩。"
+    },
+    "scenario.cl_war_03.mutual_blood_pact": {
+      "headline": "{place}重围中立下生死誓",
+      "text": "被逼入{place}敌后山谷绝境，{a}与{b}分食最后一粒疗伤丹，于黎明时分并肩破围而出，情同手足。"
+    },
+    "scenario.cl_war_04.bitter_duel": {
+      "headline": "{place}两军旗下决战",
+      "text": "在{place}战场{sect_a}与{sect_b}两面对立战旗下狭路相逢，{a}与{b}激战百余招两败俱伤，留下伤痕与深仇。"
+    },
+    "scenario.cl_war_05.secret_mercy": {
+      "headline": "{place}战场暗中放生",
+      "text": "{place}伏击战后的夜雾中，{a}撞见在敌方{sect_b}旗下重伤的故人{b}。念及旧日情义，{a}垂刃让路，任{b}悄然退入迷雾。"
+    },
+    "scenario.cl_war_06.banner_captured": {
+      "headline": "于{place}夺取{sect_b}战旗",
+      "text": "{place}混战正酣之际，{a}突入护卫圈斩断{b}的旗杆，在{b}怨毒目光下夺走{sect_b}战旗。"
+    },
+    "scenario.cl_war_07.border_patrol": {
+      "headline": "巡视{place}西南魔道边疆",
+      "text": "沿{place}附近的西南密林边界，{a}与{b}联手肃清一队窥探灵脉的魔道散修斥候，互通军情并筑起稳固信任。"
+    },
+    "scenario.cl_war_08.pass_defended": {
+      "headline": "于{place}商道关隘击退劫掠散修",
+      "text": "当流寇散修在{place}关隘伏击商队，{a}与{b}当即结阵扼守隘口击溃贼众，护得商队周全并缴获战利甲胄。"
+    },
+    "scenario.cl_war_09.wounded_escort": {
+      "headline": "灾变后于{place}护送受伤弟子",
+      "text": "{place}附近天灾余震未息，{a}与{b}结队护送{c}及大批受伤弟子穿过妖兽横行之地，安然脱险，亦令各宗门间恩义深结。"
+    },
+    "scenario.cl_war_10.joint_garrison": {
+      "headline": "{place}正道与中门联营镇守",
+      "text": "响应号召镇守{place}门户，代表{sect_a}的{a}与代表{sect_b}的{b}轮班巡防整整三月，大大消弭了大宗与中门间的猜忌。"
+    },
+    "scenario.cl_cul_01.emergency_pills": {
+      "headline": "于{place}合力炼丹救急纾困",
+      "text": "面对动摇{place}坊市的丹药荒，{a}与{b}不眠不休合力开炉，炼出数百瓶救急灵丹，既平抑了市价，亦令彼此愈发敬重。"
+    },
+    "scenario.cl_cul_02.caravan_stabilized": {
+      "headline": "暴涨潮中稳住{place}符箓商队",
+      "text": "通往{place}的商路中断致符箓价格暴涨，{a}出面调度商队，{b}绘制护卫符箓保货畅通，终令坊市重归平稳。"
+    },
+    "scenario.cl_cul_03.harmonious_debate": {
+      "headline": "{place}松下三日论道",
+      "text": "在{place}清幽石亭中，{sect_a}的{a}与{sect_b}的{b}对饮论道整整三日。彼此见解相得益彰，不仅拓宽心境，亦拉近了两派邦交。"
+    },
+    "scenario.cl_cul_03.spirited_contention": {
+      "headline": "{place}讲道坛上锋芒争辩",
+      "text": "{a}与{b}的修行理念在{place}激烈交锋，虽各自据理寸步不让，却都在心底暗自钦佩对方的辩才与见识。"
+    },
+    "scenario.cl_cul_04.dawn_sparring": {
+      "headline": "破晓时分于{place}绝顶试剑",
+      "text": "晨雾尚凝于{place}山石之上，{a}与{b}相约点到为止试剑切磋。三十六路剑招清越如钟鸣，二人含笑收剑入鞘，既是知己，亦是劲敌。"
+    },
+    "scenario.cl_cul_05.array_costudy": {
+      "headline": "于{place}合研阵图笔法",
+      "text": "{a}、{b}与{c}围聚在{place}的玉沙盘旁，共同校准新型护山阵法的灵力脉络，令同道情谊与宗门邦交俱见起色。"
+    },
+    "scenario.cl_cul_06.beast_taming": {
+      "headline": "于{place}近郊驯化荒野灵兽",
+      "text": "在熟谙灵兽习性的{a}引领下，{a}与{b}在{place}附近耐心驯服了一对荒野灵兽而未伤兽群分毫，亦由此结下深厚情谊。"
+    },
+    "scenario.cl_cul_07.guardian_duty": {
+      "headline": "于{place}为{b}突破瓶颈护法",
+      "text": "当{b}在{place}附近的洞府冲击瓶颈之际，{a}默默守护七日七夜，驱尽野兽与宵小侵扰，助{b}安然出关。"
+    },
+    "scenario.cl_cul_08.tea_alchemy": {
+      "headline": "{place}茶室品茗论丹",
+      "text": "在{place}雅致茶室中，{a}烹煮灵草茶与{b}对饮，探讨炼丹火候。半日清谈春风化雨，消解了{sect_a}与{sect_b}间的诸多隔阂。"
+    },
+    "scenario.cl_bnd_01.moonlit_oath": {
+      "headline": "{place}月下焚香结义",
+      "text": "历经多年同甘共苦，{a}与{b}在{place}月下焚香三柱，立誓结为异姓手足，漫漫仙途患难与共。"
+    },
+    "scenario.cl_bnd_02.cross_sect_oath": {
+      "headline": "{place}异派举杯结义",
+      "text": "跨越{sect_a}与{sect_b}的门户之见，{a}与{b}在{place}饮尽誓酒结为异姓手足，成就修真界口耳相传的跨宗佳话。"
+    },
+    "scenario.cl_bnd_03.debt_repaid": {
+      "headline": "于{place}偿清昔日恩情",
+      "text": "怀揣昔年救命恩情，今日重逢于{place}，{b}竭力为{a}化解危局，更赠予护身玉佩。旧债得偿，化作毕生难忘的知己厚谊。"
+    },
+    "scenario.cl_bnd_04.rival_respect": {
+      "headline": "{place}再战化知音",
+      "text": "在{place}历经半日酣战切磋后，{a}与{b}双双力竭仰倒石阶。昔日劲敌相视朗声大笑，旧时争胜之心终化作惺惺相惜的挚友之情。"
+    },
+    "scenario.cl_bnd_05.bitter_feud": {
+      "headline": "{place}嫌隙化深仇",
+      "text": "{sect_a}的{a}与{sect_b}的{b}在{place}针锋相对，终究越过了寻常比试的界限。一记始料未及的重手，令双方结下难解深仇。"
+    },
+    "scenario.cl_bnd_06.senior_mentorship": {
+      "headline": "前辈于{place}指点同门后辈",
+      "text": "见同门后辈{b}在{place}资质沉稳，{sect_a}前辈{a}遂亲自指点其行功要诀三日，疏通阻塞，由此结下深厚师徒之谊。"
+    },
+    "scenario.cl_dw_01.meteor_forged": {
+      "headline": "陨星雨后于{place}采收星铁",
+      "text": "{place}陨坑余烬未冷之际，{a}、{b}与{c}赶在异兽来袭前合力布阵收拢星铁。精纯星铁当即被{a}锻成一口寒锋飞剑，三人情谊亦愈发笃厚。"
+    },
+    "scenario.cl_dw_01.crater_clash": {
+      "headline": "{place}陨坑旁争夺星铁残片",
+      "text": "面对{place}尚自灼热的星铁髓核，{sect_a}的{a}与{sect_b}的{b}大打出手争夺核心，{c}只来得及拾取边缘碎块，徒留灼痕与经久宿怨。"
+    },
+    "scenario.cl_dw_02.drought_relief": {
+      "headline": "赈旱车队运送灵水灵草抵{place}",
+      "text": "西境大旱之际，{sect_a}的{a}与{sect_b}的{b}护送灵水与清热药草穿越赤地抵达{place}。及时赈济稳住了药材市价，亦温暖了两宗交情。"
+    },
+    "scenario.cl_dw_02.oasis_ambush": {
+      "headline": "大旱中于{place}枯井破围",
+      "text": "夺水散修半途截击通往{place}的补给线，{a}与{b}并肩死守药车熬过一夜风沙，历练实战之余更结下生死恩义。"
+    },
+    "scenario.cl_dw_03.furnace_calibrated": {
+      "headline": "于{place}合力点燃大炼丹炉",
+      "text": "为促成大炼丹炉盛举，{a}与{b}在{place}轮流调控地火与稳压阵纹整整九日九夜。巨炉圆满开火，令灵丹流通充沛，二人亦对精微火候大有所悟。"
+    },
+    "scenario.cl_dw_04.golden_age_sparring": {
+      "headline": "东洲盛世中于{place}论道切磋",
+      "text": "沐浴东洲盛世充沛的木灵气，{a}与{b}相约在{place}古松下论剑。痛快招式伴着灵草清香，令二人结为知己兼劲敌。"
+    },
+    "scenario.cl_dw_05.olympiad_crown": {
+      "headline": "{place}丹道大会比拼火候",
+      "text": "在{place}丹道大会决赛上，{a}、{b}与{c}一面激烈竞逐，一面交流祛除丹毒之法。九转成丹收入碧玉葫芦，亦平抑了整片地域的灵丹市价。"
+    },
+    "scenario.cl_dw_05.cauldron_resonance": {
+      "headline": "于{place}合炉抢救罕见灵丹",
+      "text": "{place}丹会中途副炉药气突生逆乱，{a}、{b}与{c}抛却胜负合力压制火脉，更由此顿悟全新的配药之法。"
+    },
+    "scenario.cl_dw_06.lantern_bargain": {
+      "headline": "{place}鬼市灯下相逢",
+      "text": "在{place}近郊鬼市幽绿灯笼下，{a}与{b}不约而同看中一盏古阵探灯。二人非但未恶意抬价，反而联手拆穿赝品印记，平分真品古物。"
+    },
+    "scenario.cl_dw_06.forged_seal_row": {
+      "headline": "{place}夜市竞拍剑拔弩张",
+      "text": "在{place}的暗标竞拍会上，{a}与{b}为争夺一只无名灵匣频频举牌相逼，待竹帘落下时，双方已结下竞逐宿怨。"
+    },
+    "scenario.cl_dw_07.awakening_vigil": {
+      "headline": "于{place}静坐共迎天地初醒",
+      "text": "天地初醒灵潮席卷山河之夜，{a}、{b}与{c}在{place}高岩同坐互为护法。澄澈灵机令三人拓宽心境，亦借同道情谊连结三宗。"
+    },
+    "scenario.cl_dw_08.mound_resonance": {
+      "headline": "于{place}深夜应和剑冢共鸣",
+      "text": "半夜万千古剑齐鸣之际，{a}与{b}在{place}星空下拔剑互参剑意。穿云清吟令{b}剑心大开，{a}亦觅得一柄共鸣古剑。"
+    },
+    "scenario.cl_dw_09.convocation_duet": {
+      "headline": "{place}百艺大会琴剑合璧",
+      "text": "在{place}百艺大会茶宴上，{a}吟诗舞剑应和{b}的琴音节拍。清雅合璧引得{sect_a}与{sect_b}两宗宾客赞叹不绝。"
+    },
+    "scenario.cl_dw_10.frontier_patrol": {
+      "headline": "西境动荡中于{place}联手巡边",
+      "text": "面对西部边陲乱局，{a}与{b}率跨宗巡逻队护卫{place}周边驿站。数夜并肩值守，令两位强者深结互信。"
+    },
+    "scenario.cl_dw_11.beacon_tempering": {
+      "headline": "{place}渡劫神光下淬炼经脉",
+      "text": "立于{place}山腰渡劫神光的金雷光柱之下，{a}与{b}轮流护阵，借天劫余威洗髓伐毛、磨砺道心，双双获益匪浅。"
+    },
+    "scenario.cl_dw_12.mirage_sanctum": {
+      "headline": "自{place}扬帆共探镜海幻影岛",
+      "text": "值六十年一现的镜海幻影岛显形之际，{a}、{b}与{c}自{place}驾灵舟破雾同行，测绘古沉水台，并携回一面破妄宝镜。"
+    },
+    "scenario.cl_dw_12.tide_retreat": {
+      "headline": "潮散前自幻影岛撤回{place}",
+      "text": "幻雾提前溃散之际，{a}稳掌船舵拉住{b}与{c}脱离海流漩涡安返{place}，惊涛骇浪间结下救命大恩。"
+    },
+    "scenario.cl_dw_13.ruin_reconquered": {
+      "headline": "结丹后重返{place}征服坍塌星陨窟",
+      "text": "不甘昔年在{place}折戟坍塌暗道，结丹强者{a}与{b}重返旧地，以浑厚灵压贯通最深石室，取回远古镇星石印。"
+    },
+    "scenario.cl_dw_14.honorable_rematch": {
+      "headline": "为遗迹古物于{place}光明再战",
+      "text": "带着往年遗迹夺宝的嫌隙，{a}与{b}相约在{place}石台公开再战。五十回合堂堂正正交手后，双方尽释前嫌，坦然认可彼此修为。"
+    },
+    "scenario.cl_dw_14.unresolved_spark": {
+      "headline": "{place}再战难分高下",
+      "text": "{a}与{b}在{place}的再战以两道劲气同时震碎石碑告终。两位劲敌相约十年后于更高境界再决胜负。"
+    },
+    "scenario.cl_dw_15.sworn_rescue": {
+      "headline": "义兄妹策剑疾驰救援{place}",
+      "text": "闻听结义手足{a}被困{place}，{b}不顾千里迢迢当即御剑疾驰破围。险境共渡，昔年誓言愈发坚若金石。"
+    },
+    "scenario.cl_dw_16.climactic_duel": {
+      "headline": "{place}生死决战了结深仇",
+      "text": "积年深仇驱使{a}与{b}在{place}石门外展开殊死决战。纵使双双负伤生还退去，新添剑痕却令仇火愈发难平。"
+    },
+    "scenario.cl_dw_16.bury_hatchet": {
+      "headline": "{place}共渡危局收剑泯恩仇",
+      "text": "正当{a}与{b}在{place}欲因旧怨拔剑相向之际，妖兽突袭迫使二人背靠背联手御敌。劫后余生，双方默然拱手，尽泯前嫌。"
+    },
+    "scenario.cl_dw_17.junior_repayment": {
+      "headline": "后辈归来于{place}为恩师前辈解围",
+      "text": "昔年蒙前辈{a}指点破开瓶颈，如今{b}修为大成，于{place}灵脉反噬之际携法宝及时赶至，护住{a}以报师恩。"
+    },
+    "scenario.cl_dw_18.funded_delve": {
+      "headline": "联宗商队于{place}共探灵谷",
+      "text": "借昔日平定商路所得盈余，{a}、{b}与{c}合资雇请灵舟，辟开{place}近旁荒废药谷的通路，寻获木灵宝物并平抑两宗药价。"
+    },
+    "scenario.cl_dw_19.frost_inheritance": {
+      "headline": "冰心前辈在{place}指点苏银雪",
+      "text": "在{place}幽静的雪庭之中，{a}倾听后辈{b}以银簪探测冰脉之声，随后抚琴三曲，点明寒气转折之处。{b}顿觉豁然开朗，铭记传承之恩。"
+    },
+    "scenario.cl_dw_20.plume_kiln_tempering": {
+      "headline": "朱和灵与南方匠师于{place}试火铸剑",
+      "text": "在{place}烈焰熊熊的炉火旁，{a}引明羽真火相助{b}淬炼双层火纹灵剑。凤羽火光映彻锻坊，令后辈声名远扬南方诸炉。"
+    },
+    "scenario.cl_dw_21.sunset_blade_trial": {
+      "headline": "叶黄霞于{place}挑战落霞剑客",
+      "text": "在{place}漫天晚照之下，年轻剑修{a}朗声请教{b}高招。四十招晚霞剑式交锋令{a}剑心愈发凝练，二人亦敌亦友，成同门知音。"
+    },
+    "scenario.cl_dw_22.star_sand_test": {
+      "headline": "项星沙于{place}试招中原守将",
+      "text": "踏入结丹境界的{a}自西漠而出，约{b}于{place}乱石滩切磋。三十合漫天星沙激战令{b}守城本领愈发老练，亦对西漠高手倍加警惕。"
+    },
+    "scenario.cl_dw_22.night_watch_accord": {
+      "headline": "夜光与中原守卫于{place}定下守夜之约",
+      "text": "在{place}对掌试探之后，{a}与{b}并坐仰观北斗，互通妖气裂隙的边防消息，令{sect_a}与{sect_b}关系大为缓和。"
+    },
+    "scenario.cl_dw_23.crane_array_debate": {
+      "headline": "白鹤灵于{place}论道九潭阵法",
+      "text": "在{place}石坪上铺开鹤羽筹签与星墨阵图，{a}与阵道前辈{b}就世纪末锁镇灵潮地脉之法激辩两日，双方皆在阵法一道大有精进。"
+    },
+    "scenario.cl_dw_24.century_tea_parley": {
+      "headline": "月清茶于{place}设世纪末茶会",
+      "text": "在{place}清幽秋月之下，{a}烹煮一壶月茶，邀隔代故交{b}与{c}闲话百年宗门兴衰。茶香沉淀间心魔消散，三人结为忘年之交。"
+    }
+  }
+}

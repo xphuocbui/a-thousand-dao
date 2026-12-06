@@ -63,7 +63,7 @@ func test_l10n_config_and_glossary_load_frozen_with_complete_profiles() -> void:
 	var cfg: Dictionary = gd.file("l10n_config")
 	assert_true(DataRegistry.is_json_int(cfg.get("schema_version")), "l10n_config schema_version is JSON int")
 	assert_eq(int(cfg.get("schema_version", 0)), 1, "l10n_config schema_version == 1")
-	assert_eq(Array(cfg.get("enabled_locales", [])), ["vi", "en"], "enabled_locales SSOT == ['vi', 'en']")
+	assert_eq(Array(cfg.get("enabled_locales", [])), ["vi", "en", "zh_CN"], "enabled_locales SSOT == ['vi', 'en', 'zh_CN']")
 	assert_eq(str(cfg.get("default_fallback_locale", "")), "en", "default_fallback_locale == 'en'")
 	assert_true(bool(cfg.get("strict_missing_markers", false)), "strict_missing_markers == true")
 	assert_near(float(cfg.get("expansion_budget_pct", 0.0)), 0.40, 1e-9, "expansion_budget_pct == 0.40")

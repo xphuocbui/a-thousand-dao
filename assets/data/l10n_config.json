@@ -4,7 +4,8 @@
   "default_fallback_locale": "en",
   "enabled_locales": [
     "vi",
-    "en"
+    "en",
+    "zh_CN"
   ],
   "strict_missing_markers": true,
   "expansion_budget_pct": 0.40,

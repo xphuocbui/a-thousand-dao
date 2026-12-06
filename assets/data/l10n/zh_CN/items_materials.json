@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_materials",
+  "records": {
+    "linh_thach_khoang": {
+      "name": "灵石矿"
+    },
+    "tinh_thiet": {
+      "name": "精铁"
+    },
+    "yeu_dan": {
+      "name": "妖丹"
+    },
+    "han_ngoc": {
+      "name": "寒玉"
+    },
+    "xich_dong": {
+      "name": "赤铜"
+    },
+    "linh_moc_tam": {
+      "name": "灵木心"
+    },
+    "huyen_hoang_thach": {
+      "name": "玄黄石"
+    },
+    "loi_kich_moc": {
+      "name": "雷击木"
+    },
+    "tu_kim_sa": {
+      "name": "紫金砂"
+    },
+    "yeu_cot": {
+      "name": "妖骨"
+    },
+    "yeu_thu_bi": {
+      "name": "妖兽皮"
+    },
+    "linh_tuyen_thuy": {
+      "name": "灵泉水"
+    },
+    "dia_hoa_tinh": {
+      "name": "地火晶"
+    },
+    "huyen_thiet": {
+      "name": "玄铁"
+    },
+    "han_thiet": {
+      "name": "寒铁"
+    },
+    "huyen_bang_thach": {
+      "name": "玄冰石"
+    },
+    "yeu_vuong_cot": {
+      "name": "妖王骨"
+    },
+    "thien_hoa_tinh": {
+      "name": "天火晶"
+    },
+    "thien_thuy_ngoc": {
+      "name": "天水玉"
+    },
+    "cuu_u_hoang_thach": {
+      "name": "九幽黄石"
+    },
+    "hoa_hinh_yeu_dan": {
+      "name": "化形妖丹"
+    },
+    "yeu_dan_kim": {
+      "name": "金妖丹"
+    },
+    "yeu_hon_tinh": {
+      "name": "妖魂晶"
+    },
+    "huyen_bang_tinh": {
+      "name": "玄冰晶"
+    },
+    "hau_tho_tinh": {
+      "name": "厚土晶"
+    }
+  }
+}

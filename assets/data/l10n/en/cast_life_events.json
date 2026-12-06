@@ -705,7 +705,7 @@
     },
     "scenario.cl_bnd_06.senior_mentorship": {
       "headline": "Senior Mentor Guides a Promising Junior at {place}",
-      "text": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, Core Formation senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond."
+      "text": "Seeing quiet promise in fellow {sect_a} junior {b} at {place}, senior {a} spent three days correcting {b}'s circulation and clearing bottlenecks, forging a deep mentorship bond."
     },
     "scenario.cl_dw_01.meteor_forged": {
       "headline": "Star-Iron Harvested From the Meteorite Crater at {place}",
@@ -808,8 +808,8 @@
       "text": "Reinvesting profits from an earlier caravan pact, {a}, {b}, and {c} funded a joint delve into a sealed herb valley near {place}, bringing back a wood-spirit charm and steadying herb supplies."
     },
     "scenario.cl_dw_19.frost_inheritance": {
-      "headline": "Băng Tâm Elder Mentors Tô Ngân Tuyết at {place}",
-      "text": "On a snow-hushed terrace at {place}, elder {a} listened to {b}'s hoarfrost hairpin charting winter veins and played three cold-jade notes to smooth her transition, sparking clear enlightenment."
+      "headline": "Băng Tâm Senior Mentors Tô Ngân Tuyết at {place}",
+      "text": "On a snow-hushed terrace at {place}, senior {a} listened to {b}'s hoarfrost hairpin charting winter veins and played three cold-jade notes to smooth her transition, sparking clear enlightenment."
     },
     "scenario.cl_dw_20.plume_kiln_tempering": {
       "headline": "Chu Hòa Linh Forges Alongside Veteran Smiths at {place}",

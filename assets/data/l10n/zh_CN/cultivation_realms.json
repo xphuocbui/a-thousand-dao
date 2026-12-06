@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "cultivation_realms",
+  "records": {
+    "luyen_khi": {
+      "name": "炼气",
+      "stage_names": [
+        "初期",
+        "中期",
+        "后期",
+        "大圆满"
+      ]
+    },
+    "truc_co": {
+      "name": "筑基",
+      "stage_names": [
+        "初期",
+        "中期",
+        "后期",
+        "大圆满"
+      ]
+    },
+    "ket_dan": {
+      "name": "结丹",
+      "stage_names": [
+        "初期",
+        "中期",
+        "后期",
+        "大圆满"
+      ]
+    },
+    "nguyen_anh": {
+      "name": "元婴",
+      "stage_names": [
+        "初期",
+        "中期",
+        "后期",
+        "大圆满"
+      ]
+    },
+    "hoa_than": {
+      "name": "化神",
+      "stage_names": [
+        "初期",
+        "中期",
+        "后期",
+        "大圆满"
+      ]
+    }
+  }
+}

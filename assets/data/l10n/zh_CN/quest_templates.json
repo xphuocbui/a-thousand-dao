@@ -1,0 +1,1951 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "quest_templates",
+  "records": {
+    "qt_errand_herb_delivery": {
+      "name": "为{offerer}运送灵草",
+      "stake_text": "{place}近来生变，{offerer}急需补充新鲜灵草。",
+      "offer_text": [
+        "{offerer}托你在期限前将一批新鲜灵草送往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "前往{target_place}汇合点",
+          "text": [
+            "前往{target_place}并通知收货人。"
+          ]
+        },
+        {
+          "title": "将灵草交给{target_person}",
+          "text": [
+            "将合格的灵草亲手交给管事之人。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_pill_dispatch": {
+      "name": "为{offerer}紧急炼丹",
+      "stake_text": "{place}附近交战后，{offerer}急缺疗伤丹药。",
+      "offer_text": [
+        "{offerer}雇你新炼一炉丹药，并在期限前交付。"
+      ],
+      "stages": [
+        {
+          "title": "炼制丹药",
+          "text": [
+            "接下委托后开炉炼制一批新丹。"
+          ]
+        },
+        {
+          "title": "向{offerer}交付丹药",
+          "text": [
+            "在{place}将新炼成的丹药交给{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_patrol_duty": {
+      "name": "巡查{place}外围",
+      "stake_text": "宗门需在本季确保{place}周边安宁。",
+      "offer_text": [
+        "宗门张榜招募修士巡查{place}外围并回报情况。"
+      ],
+      "stages": [
+        {
+          "title": "前往{target_place}哨点",
+          "text": [
+            "前往{target_place}探查可疑踪迹。"
+          ]
+        },
+        {
+          "title": "驻守外围",
+          "text": [
+            "耗费季数轮值守卫，维持沿途秩序。"
+          ]
+        },
+        {
+          "title": "回报情况",
+          "text": [
+            "返回{place}，如实禀报所见情形。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_sealed_letter": {
+      "name": "护送{offerer}的密信",
+      "stake_text": "{offerer}需在不暴露行踪的情况下加急送出一封密信。",
+      "offer_text": [
+        "{offerer}交给你一封火漆密信，嘱你亲手送往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "在{target_place}会见收信人",
+          "text": [
+            "在{target_place}找到联络之人并核对暗号。"
+          ]
+        },
+        {
+          "title": "交付密信",
+          "text": [
+            "核验身份后交出密信并带回回音。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_ore_requisition": {
+      "name": "在{place}筹集灵矿",
+      "stake_text": "{offerer}缺乏矿料以修补法器。",
+      "offer_text": [
+        "{offerer}需要一批纯净灵矿用于重铸兵器。"
+      ],
+      "stages": [
+        {
+          "title": "查验矿样",
+          "text": [
+            "在{place}查看{offerer}所需的矿石样本。"
+          ]
+        },
+        {
+          "title": "交付矿料",
+          "text": [
+            "按约定品阶上交足额矿料。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_talisman_stock": {
+      "name": "为{offerer}绘制护身符",
+      "stake_text": "{offerer}即将远行，需要备齐备用符箓。",
+      "offer_text": [
+        "{offerer}托你在动身前新绘几张护身符箓。"
+      ],
+      "stages": [
+        {
+          "title": "绘制新符",
+          "text": [
+            "凝神聚灵，按{offerer}的要求绘制新符。"
+          ]
+        },
+        {
+          "title": "交付符箓",
+          "text": [
+            "将新绘好的符箓亲手交给{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_debt_reminder": {
+      "name": "替{offerer}催讨旧债",
+      "stake_text": "{offerer}有一笔拖欠已久的灵石未能收回。",
+      "offer_text": [
+        "{offerer}托你亲自登门，讨回此前借出的灵石。"
+      ],
+      "stages": [
+        {
+          "title": "在{target_place}寻访欠债人",
+          "text": [
+            "在{target_place}一带打听欠债人的下落。"
+          ]
+        },
+        {
+          "title": "交涉讨债",
+          "text": [
+            "出示契约，劝说对方偿还债务。"
+          ]
+        },
+        {
+          "title": "交还讨回的灵石",
+          "text": [
+            "将讨回的灵石交还给{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_market_audit": {
+      "name": "清点{place}坊市",
+      "stake_text": "{place}周边坊市需要核对账目与库房存货。",
+      "offer_text": [
+        "{place}管事处招募人手，负责本季坊市盘点。"
+      ],
+      "stages": [
+        {
+          "title": "盘点库房",
+          "text": [
+            "耗费整季时间核对账簿与灵材库存。"
+          ]
+        },
+        {
+          "title": "上报盈亏差额",
+          "text": [
+            "将清点结果禀报{place}执事。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_herb_gathering": {
+      "name": "采集{place}荒野灵草",
+      "stake_text": "{offerer}需要从{place}境外的荒野补充野生药草。",
+      "offer_text": [
+        "{offerer}邀你前往{target_place}周边的荒野采摘新鲜灵草。"
+      ],
+      "stages": [
+        {
+          "title": "进入{target_place}山谷",
+          "text": [
+            "循着地脉前往{target_place}附近的灵草生长处。"
+          ]
+        },
+        {
+          "title": "谨慎采摘",
+          "text": [
+            "驱散瘴气，采下完整无损的药草。"
+          ]
+        },
+        {
+          "title": "向{offerer}交付药草",
+          "text": [
+            "将灵气尚存的新鲜灵草带回交给{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_sparring_partner": {
+      "name": "替{offerer}切磋探底",
+      "stake_text": "{offerer}想试探{place}附近新近现身的一名对手的真实实力。",
+      "offer_text": [
+        "{offerer}托你与对方点到为止地交手一番，以试探其招式。"
+      ],
+      "stages": [
+        {
+          "title": "会见对手{target_person}",
+          "text": [
+            "寻见{target_person}并约定公平切磋。"
+          ]
+        },
+        {
+          "title": "与{target_person}切磋",
+          "text": [
+            "在这场点到为止的切磋中击败{target_person}。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_steward_escort": {
+      "name": "护送{offerer}的商队",
+      "stake_text": "{offerer}途经{place}附近的一批货物正缺护卫。",
+      "offer_text": [
+        "{offerer}雇你沿途护卫商队，平安抵达{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "沿途押运",
+          "text": [
+            "紧随车队，警惕沿途山贼与妖兽。"
+          ]
+        },
+        {
+          "title": "于{target_place}交付",
+          "text": [
+            "将货队安然护送进{target_place}城内。"
+          ]
+        }
+      ]
+    },
+    "qt_errand_archive_copy": {
+      "name": "替{offerer}抄录典籍",
+      "stake_text": "{offerer}需抄录一份存于{place}的地方志。",
+      "offer_text": [
+        "{offerer}托你细心抄录一部不可带离书阁的古籍。"
+      ],
+      "stages": [
+        {
+          "title": "校勘古本",
+          "text": [
+            "阅览并校对古本中字迹模糊之处。"
+          ]
+        },
+        {
+          "title": "誊抄玉简",
+          "text": [
+            "用心手抄并封印玉简以备交付。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_multi_supply": {
+      "name": "替{offerer}接力补给",
+      "stake_text": "{offerer}在{place}周边的补给线受阻，急需疏通。",
+      "offer_text": [
+        "{offerer}委托你筹备药材、炼丹并送往位于{target_place}的前哨站。"
+      ],
+      "stages": [
+        {
+          "title": "领取货单与印信",
+          "text": [
+            "与{offerer}核对急需物资清单。"
+          ]
+        },
+        {
+          "title": "炼制补给丹药",
+          "text": [
+            "亲手炼制一批符合要求的新丹药。"
+          ]
+        },
+        {
+          "title": "送抵{target_place}",
+          "text": [
+            "将丹药带往{target_place}，亲手交予守站人。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_forge_commission": {
+      "name": "替{offerer}炼制法器",
+      "stake_text": "{offerer}需要一件新法器替换已裂损的旧物。",
+      "offer_text": [
+        "{offerer}委托你依图炼制一件法器并校验其威能。"
+      ],
+      "stages": [
+        {
+          "title": "领取炼宝图纸",
+          "text": [
+            "仔细查看{offerer}所需的规格与属性。"
+          ]
+        },
+        {
+          "title": "炼制法器",
+          "text": [
+            "聚火炼宝，直至灵纹成形。"
+          ]
+        },
+        {
+          "title": "交付法器",
+          "text": [
+            "将新炼成的法器呈予{offerer}验收。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_frontier_sweep": {
+      "name": "清肃{target_place}边境",
+      "stake_text": "{place}周边边境异变频发，需多季巡查。",
+      "offer_text": [
+        "宗门委派你长期清剿通往{target_place}沿线的隐患。"
+      ],
+      "stages": [
+        {
+          "title": "勘察{target_place}门户",
+          "text": [
+            "在通往{target_place}的沿线设立前哨侦察站。"
+          ]
+        },
+        {
+          "title": "长期巡防",
+          "text": [
+            "驻守多季，驱逐妖兽与盗匪。"
+          ]
+        },
+        {
+          "title": "呈报边务",
+          "text": [
+            "绘制安全路线图并呈交回{place}。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_rival_reprimand": {
+      "name": "教训惹事之徒",
+      "stake_text": "{offerer}受对头羞辱，欲挽回颜面而不愿结成死仇。",
+      "offer_text": [
+        "{offerer}托你寻其对头一较高下，将其击败但切记不可取其性命。"
+      ],
+      "stages": [
+        {
+          "title": "追寻{adversary}",
+          "text": [
+            "寻至{adversary}落脚之处并下战书。"
+          ]
+        },
+        {
+          "title": "击败{adversary}",
+          "text": [
+            "在擂台上制伏{adversary}，不可痛下杀手。"
+          ]
+        },
+        {
+          "title": "报捷",
+          "text": [
+            "返回{place}向{offerer}禀明结果。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_cultivation_vow": {
+      "name": "与{offerer}的精进之约",
+      "stake_text": "{offerer}期盼在即将到来的聚会前见到你修为精进。",
+      "offer_text": [
+        "{offerer}与你约定，在共赴{place}盛会前修为再进一层。"
+      ],
+      "stages": [
+        {
+          "title": "突破约定境界",
+          "text": [
+            "潜心修炼，直至达到约定实力。"
+          ]
+        },
+        {
+          "title": "赴{offerer}之约",
+          "text": [
+            "返回{place}查验修行成果。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_stranger_search": {
+      "name": "追查失踪证人",
+      "stake_text": "{offerer}需寻找一名掌握关键线索的散修。",
+      "offer_text": [
+        "{offerer}托你寻访躲藏在{target_place}一带的证人并录得口供。"
+      ],
+      "stages": [
+        {
+          "title": "寻得证人",
+          "text": [
+            "循着线索在{target_place}周边寻见知情人。"
+          ]
+        },
+        {
+          "title": "取得凭证",
+          "text": [
+            "说服证人交出记录信物。"
+          ]
+        },
+        {
+          "title": "向{offerer}复命",
+          "text": [
+            "携凭证返回{place}呈交{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_alchemy_chain": {
+      "name": "{offerer}的丹药产线",
+      "stake_text": "{offerer}需同时采办灵草、炼制丹药并运送至药房。",
+      "offer_text": [
+        "{offerer}委托你在{place}一带承接一整套炼丹差事。"
+      ],
+      "stages": [
+        {
+          "title": "上交生药材",
+          "text": [
+            "向药房交付一批初制灵草。"
+          ]
+        },
+        {
+          "title": "炼成丹药",
+          "text": [
+            "亲手炼制出一批新丹。"
+          ]
+        },
+        {
+          "title": "交付药房",
+          "text": [
+            "将成丹运往{target_place}的库房。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_talisman_ward": {
+      "name": "在{place}布设符阵",
+      "stake_text": "{offerer}欲以一套新符箓加固{place}的防御。",
+      "offer_text": [
+        "{offerer}需你绘制一套护身符箓并亲自布设于{place}周边。"
+      ],
+      "stages": [
+        {
+          "title": "绘制护阵符箓",
+          "text": [
+            "依阵图要求画足所需符箓。"
+          ]
+        },
+        {
+          "title": "安放阵眼",
+          "text": [
+            "将符箓贴于{place}周边的灵脉节点上。"
+          ]
+        },
+        {
+          "title": "激阵试效",
+          "text": [
+            "引入灵气测试防护阵法的稳固程度。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_sect_mediation": {
+      "name": "调解领地争端",
+      "stake_text": "一场旷日持久的资源争端正在损害{place}周边的宗门声望。",
+      "offer_text": [
+        "宗门派遣你作为使者，在双方之间居中调停。"
+      ],
+      "stages": [
+        {
+          "title": "会见对方使者",
+          "text": [
+            "前往{target_place}，听取对方开出的条件。"
+          ]
+        },
+        {
+          "title": "商议和解条款",
+          "text": [
+            "提出双方都能接受的合理利益分配方案。"
+          ]
+        },
+        {
+          "title": "立下和解文契",
+          "text": [
+            "在{place}监督签约并加盖宗门印信。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_ruin_survey": {
+      "name": "勘察{target_place}古迹",
+      "stake_text": "{offerer}得知{target_place}附近的一处废墟近来显露出了下层地宫。",
+      "offer_text": [
+        "{offerer}委托你前往{target_place}探查地宫、绘制图谱并带回样本。"
+      ],
+      "stages": [
+        {
+          "title": "寻找遗迹入口",
+          "text": [
+            "翻越险峻地形，抵达位于{target_place}的废墟门户。"
+          ]
+        },
+        {
+          "title": "测绘地宫图谱",
+          "text": [
+            "记录尚存的禁制与各间石室的方位布局。"
+          ]
+        },
+        {
+          "title": "破解外围机关",
+          "text": [
+            "开启一只古老石匣并安全撤离。"
+          ]
+        },
+        {
+          "title": "向{offerer}呈交图谱",
+          "text": [
+            "在{place}交付全部记录与拓本。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_beast_cull": {
+      "name": "清剿{target_place}妖兽",
+      "stake_text": "{target_place}一带凶猛妖兽出没，致使当地采集之事被迫中断。",
+      "offer_text": [
+        "{offerer}雇佣你前往{target_place}清剿兽穴并带回凭证。"
+      ],
+      "stages": [
+        {
+          "title": "追踪妖兽足迹",
+          "text": [
+            "顺着踪迹追寻至{target_place}的兽穴。"
+          ]
+        },
+        {
+          "title": "驱散妖兽群",
+          "text": [
+            "耗费一季时间清剿并驱散暴走的兽群。"
+          ]
+        },
+        {
+          "title": "上交妖兽材料作证",
+          "text": [
+            "呈交采集到的妖兽灵材作为凭证。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_trade_caravan": {
+      "name": "为{offerer}开辟商路",
+      "stake_text": "{offerer}欲重开{place}与{target_place}之间的商贸往来。",
+      "offer_text": [
+        "{offerer}请你先行探路、递送样品并签下新的商约。"
+      ],
+      "stages": [
+        {
+          "title": "向{target_place}递送样品",
+          "text": [
+            "将{offerer}的商货样品送至{target_place}的商馆。"
+          ]
+        },
+        {
+          "title": "商讨交易条款",
+          "text": [
+            "敲定价格折扣与定期交货的日程。"
+          ]
+        },
+        {
+          "title": "将契约送回{place}",
+          "text": [
+            "将带有印记的契约交还给{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_sect_debt_collect": {
+      "name": "追缴逾期宗门岁贡",
+      "stake_text": "一处分堂迟迟未缴岁贡，致使宗门库房紧缺。",
+      "offer_text": [
+        "宗门命你前往{target_place}核查账簿并收齐全部贡品。"
+      ],
+      "stages": [
+        {
+          "title": "抵达{target_place}分堂",
+          "text": [
+            "在{target_place}出示宗门令牌。"
+          ]
+        },
+        {
+          "title": "稽核岁贡账目",
+          "text": [
+            "逐笔核对分堂的各项收支。"
+          ]
+        },
+        {
+          "title": "将岁贡入库",
+          "text": [
+            "将收齐的岁贡押运回{place}的宗门库房。"
+          ]
+        }
+      ]
+    },
+    "qt_ordinary_formation_repair": {
+      "name": "疏通淤塞灵脉",
+      "stake_text": "{place}附近的一条灵脉分支发生坍塌，致使当地灵气稀薄。",
+      "offer_text": [
+        "{offerer}请你炼制引脉符箓，疏通受阻的灵脉。"
+      ],
+      "stages": [
+        {
+          "title": "炼制引脉符箓",
+          "text": [
+            "绘制专门用于调和灵气运转的符箓。"
+          ]
+        },
+        {
+          "title": "探明{target_place}的淤塞处",
+          "text": [
+            "勘察地脉走势，找准被落石挤压阻断的位置。"
+          ]
+        },
+        {
+          "title": "疏通灵脉",
+          "text": [
+            "以符箓配合修为疏导，使灵气恢复平稳运转。"
+          ]
+        },
+        {
+          "title": "查验灵气浓度",
+          "text": [
+            "与{offerer}一同在{place}测验恢复后的灵气浓度。"
+          ]
+        }
+      ]
+    },
+    "qt_major_feud_strike": {
+      "name": "反击{adversary}",
+      "stake_text": "因一段宿怨，{offerer}决心彻底瓦解{adversary}的势力。",
+      "offer_text": [
+        "{offerer}将一份针对{adversary}的周密反击秘策交予你。"
+      ],
+      "stages": [
+        {
+          "title": "筹划反击方略",
+          "text": [
+            "与{offerer}一同研判{adversary}补给线的薄弱之处。"
+          ]
+        },
+        {
+          "title": "断绝敌方财源",
+          "text": [
+            "扰乱{adversary}的库房与各项进项。"
+          ]
+        },
+        {
+          "title": "正面对决{adversary}",
+          "text": [
+            "击败{adversary}，重创其势头。"
+          ]
+        },
+        {
+          "title": "凯旋复命",
+          "text": [
+            "返回{place}，向{offerer}领取丰厚赏赐。"
+          ]
+        }
+      ]
+    },
+    "qt_major_blood_reckoning": {
+      "name": "与{adversary}了断血仇",
+      "stake_text": "{offerer}与{adversary}势不两立，愿倾尽家财以绝后患。",
+      "offer_text": [
+        "{offerer}请你出手，在一场决战中彻底了断与{adversary}的生死血仇。"
+      ],
+      "stages": [
+        {
+          "title": "备好封禁符箓",
+          "text": [
+            "提前炼制锁空符箓，不让目标有逃脱之机。"
+          ]
+        },
+        {
+          "title": "锁定{adversary}行踪",
+          "text": [
+            "将{adversary}的行踪锁定在{target_place}。"
+          ]
+        },
+        {
+          "title": "与{adversary}生死决战",
+          "text": [
+            "彻底击溃{adversary}——此战不留退路。"
+          ]
+        },
+        {
+          "title": "带回信物复命{offerer}",
+          "text": [
+            "在{place}将确认信物交予{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_major_sect_rank_rise": {
+      "name": "助{offerer}晋升宗门位阶",
+      "stake_text": "{offerer}需要一件大功劳，以在宗门内争夺更高地位。",
+      "offer_text": [
+        "{offerer}承诺，若你能在考评前助其立下大功，必有重赏。"
+      ],
+      "stages": [
+        {
+          "title": "炼制上品丹药",
+          "text": [
+            "炼成一炉上品丹药，作为献给宗门的贺礼。"
+          ]
+        },
+        {
+          "title": "于{target_place}献药",
+          "text": [
+            "按时将丹药呈交考评。"
+          ]
+        },
+        {
+          "title": "协助宗门要务",
+          "text": [
+            "耗费数季协助{offerer}处理宗门核心事务。"
+          ]
+        },
+        {
+          "title": "见证大功告成",
+          "text": [
+            "与{offerer}一同步入大殿接受嘉奖。"
+          ]
+        }
+      ]
+    },
+    "qt_major_nascent_insight": {
+      "name": "感悟化神天机",
+      "stake_text": "{offerer}在{place}附近发现一处上古石刻，内藏感悟化神之机的线索。",
+      "offer_text": [
+        "{offerer}邀一位元婴同道共参古刻，共享突破天机。"
+      ],
+      "stages": [
+        {
+          "title": "踏入上古圣地",
+          "text": [
+            "前往{target_place}寻找刻有道纹的石壁。"
+          ]
+        },
+        {
+          "title": "静坐参悟",
+          "text": [
+            "耗费数季体悟石壁上残留的道韵。"
+          ]
+        },
+        {
+          "title": "拓印道纹",
+          "text": [
+            "以符阵记录天地运转的脉络。"
+          ]
+        },
+        {
+          "title": "顿悟天机",
+          "text": [
+            "与{offerer}印证心得，窥得一丝化神之机。"
+          ]
+        }
+      ]
+    },
+    "qt_major_dao_enlightenment": {
+      "name": "上古道纹遗迹",
+      "stake_text": "{offerer}需要帮手共同开启{target_place}一处封存上古道纹的秘阵。",
+      "offer_text": [
+        "{offerer}承诺，若你助其开启密室，愿分享道图心得。"
+      ],
+      "stages": [
+        {
+          "title": "筹备布阵材料",
+          "text": [
+            "为{offerer}凑齐开启石门所需的矿料。"
+          ]
+        },
+        {
+          "title": "前往{target_place}密室",
+          "text": [
+            "在秘阵入口前与{offerer}会合。"
+          ]
+        },
+        {
+          "title": "破除禁制",
+          "text": [
+            "合力化解密室外围的封禁。"
+          ]
+        },
+        {
+          "title": "领悟道纹",
+          "text": [
+            "参透古碑所刻，获得一点道图感悟。"
+          ]
+        }
+      ]
+    },
+    "qt_major_grand_forge": {
+      "name": "铸造镇派宝器",
+      "stake_text": "{offerer}正主持铸造一件至关重要的法宝，急需得力助手。",
+      "offer_text": [
+        "{offerer}邀你贡献矿材、锻造辅胚，并在开炉期间全程看护炉火。"
+      ],
+      "stages": [
+        {
+          "title": "献上上品精金",
+          "text": [
+            "提供炼制法宝胚体所需的关键矿料。"
+          ]
+        },
+        {
+          "title": "锻造镇阵辅器",
+          "text": [
+            "炼制用以稳固地火灵脉的辅助器具。"
+          ]
+        },
+        {
+          "title": "守炉控火",
+          "text": [
+            "在淬炼法宝期间寸步不离，悉心看护炉火。"
+          ]
+        },
+        {
+          "title": "开炉成器",
+          "text": [
+            "宝器出炉之际，余溢的灵力淬炼了你的筋骨。"
+          ]
+        }
+      ]
+    },
+    "qt_major_sanctuary_defense": {
+      "name": "死守灵脉御敌",
+      "stake_text": "{offerer}的一处重要灵脉正面临被强敌夺取的危机。",
+      "offer_text": [
+        "{offerer}向你求援，望能加固阵法并抵御来犯之敌，守住灵脉。"
+      ],
+      "stages": [
+        {
+          "title": "炼制护阵符箓",
+          "text": [
+            "预先绘制大批防御符箓，以备前哨之用。"
+          ]
+        },
+        {
+          "title": "进驻{target_place}前哨",
+          "text": [
+            "火速赶往{target_place}灵脉所在。"
+          ]
+        },
+        {
+          "title": "固守阵地",
+          "text": [
+            "击退多轮袭扰，保全灵脉无恙。"
+          ]
+        },
+        {
+          "title": "缔结护脉之约",
+          "text": [
+            "灵脉转危为安，{offerer}奉上厚礼相谢。"
+          ]
+        }
+      ]
+    },
+    "qt_major_medicine_expedition": {
+      "name": "远征寻药解毒",
+      "stake_text": "{offerer}的亲近之人身中奇毒，急需一味稀世解药方能救治。",
+      "offer_text": [
+        "{offerer}托你深入险地寻觅灵草，炼成解毒丹救人性命。"
+      ],
+      "stages": [
+        {
+          "title": "深入{target_place}险地",
+          "text": [
+            "探寻奇草生长的瘴疠沼泽。"
+          ]
+        },
+        {
+          "title": "采摘药引",
+          "text": [
+            "耐心守候奇草花开，完整采下药引。"
+          ]
+        },
+        {
+          "title": "炼制解毒丹",
+          "text": [
+            "将药引融入丹炉，炼成一枚纯净的解毒丹。"
+          ]
+        },
+        {
+          "title": "及时献药救人",
+          "text": [
+            "趁毒发未深，将解毒丹交予{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_major_hidden_ledger": {
+      "name": "追查{target_place}密账",
+      "stake_text": "{offerer}发现一本密账的线索，足以揭露对手的阴谋。",
+      "offer_text": [
+        "{offerer}委派你循线追查，夺取密账并公之于众。"
+      ],
+      "stages": [
+        {
+          "title": "接头线人",
+          "text": [
+            "在{target_place}与神秘线人会面。"
+          ]
+        },
+        {
+          "title": "破译暗号",
+          "text": [
+            "查明密账在旧库房中的藏匿之处。"
+          ]
+        },
+        {
+          "title": "夺取密账",
+          "text": [
+            "悄然潜入并取走密账，不留半点痕迹。"
+          ]
+        },
+        {
+          "title": "揭露真相",
+          "text": [
+            "在众人面前将密账呈交{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_major_trial_ascent": {
+      "name": "{offerer}的传承考验",
+      "stake_text": "{offerer}欲挑选一位意志坚定的修士，继承其部分修炼心得。",
+      "offer_text": [
+        "{offerer}设下涵盖修为、炼制与实战的重重关卡，以考验你的实力。"
+      ],
+      "stages": [
+        {
+          "title": "达到考验修为门槛",
+          "text": [
+            "积累修为，达到{offerer}所设之境。"
+          ]
+        },
+        {
+          "title": "丹道试炼",
+          "text": [
+            "炼成一炉完美无瑕的丹药。"
+          ]
+        },
+        {
+          "title": "道心试炼",
+          "text": [
+            "静坐一季，渡过心魔考验。"
+          ]
+        },
+        {
+          "title": "传授心得",
+          "text": [
+            "接受{offerer}的亲自点化。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_bang_tam_frost_seal": {
+      "name": "冰心印与寒池誓",
+      "stake_text": "楚玉壶需要可信之人，修补冰心寒池底部正在龟裂的古印。",
+      "offer_text": [
+        "{offerer}密令：若能稳住寒池古印，一件超品至宝便归你所有。"
+      ],
+      "stages": [
+        {
+          "title": "接领寒池密旨",
+          "text": [
+            "聆听{offerer}讲述古印秘史。"
+          ]
+        },
+        {
+          "title": "筹备寒料补印",
+          "text": [
+            "备齐修补古印裂痕的灵料。"
+          ]
+        },
+        {
+          "title": "铸造寒印之锁",
+          "text": [
+            "亲手炼制导引寒气入阵眼的法器。"
+          ]
+        },
+        {
+          "title": "镇守寒池之底",
+          "text": [
+            "抵御寒煞数季，直至古印合拢。"
+          ]
+        },
+        {
+          "title": "领取传承至宝",
+          "text": [
+            "古印稳固；{offerer}开启宝库，赐予稀世奇珍。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_phu_tang_gate": {
+      "name": "莫归墟的扶桑足迹",
+      "stake_text": "莫归墟留下了指向浴日岛扶桑境入口的异脉坐标。",
+      "offer_text": [
+        "{offerer}邀你追寻扶桑古图，串联五枚印记，探寻上古遗宝。"
+      ],
+      "stages": [
+        {
+          "title": "寻访古碑遗迹",
+          "text": [
+            "前往{target_place}，寻找开历时期的日月刻痕。"
+          ]
+        },
+        {
+          "title": "解开天元封印",
+          "text": [
+            "对照古历，开启隐秘机关。"
+          ]
+        },
+        {
+          "title": "绘制引日灵符",
+          "text": [
+            "绘制破除古境迷雾的专用灵符。"
+          ]
+        },
+        {
+          "title": "探索扶桑外围",
+          "text": [
+            "深入空间裂隙，寻取上古遗宝。"
+          ]
+        },
+        {
+          "title": "携宝归来",
+          "text": [
+            "古境奇珍已稳妥收入囊中。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thinh_vu_shadow_war": {
+      "name": "听雨暗旗与北疆战局",
+      "stake_text": "孟夜雨意欲扭转北疆棋局，给予宿敌致命一击。",
+      "offer_text": [
+        "{offerer}交付五步密令，令你在暗影战场上瓦解敌对势力。"
+      ],
+      "stages": [
+        {
+          "title": "定计暗旗",
+          "text": [
+            "领取{adversary}一派的核心目标名录。"
+          ]
+        },
+        {
+          "title": "摧毁后勤补给",
+          "text": [
+            "逐一斩断{adversary}的补给命脉。"
+          ]
+        },
+        {
+          "title": "制符夺势",
+          "text": [
+            "备好阵符，以备决战时压制对手。"
+          ]
+        },
+        {
+          "title": "击败{adversary}",
+          "text": [
+            "决战击败{adversary}，一举定鼎。"
+          ]
+        },
+        {
+          "title": "定鼎大局",
+          "text": [
+            "战局已定，传奇奖赏亲手奉上。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thien_bao_ledger": {
+      "name": "潘物华的天宝金账",
+      "stake_text": "潘物华需追回一份关乎天宝库藏的祖传商契。",
+      "offer_text": [
+        "{offerer}许诺，若能完整追回古商契，愿以一件稀世奇珍等价相换。"
+      ],
+      "stages": [
+        {
+          "title": "核验金印",
+          "text": [
+            "领取商契副本与天宝密印。"
+          ]
+        },
+        {
+          "title": "前往{target_place}总会",
+          "text": [
+            "追寻掌握契约另一半的商团。"
+          ]
+        },
+        {
+          "title": "缴纳赎契质押",
+          "text": [
+            "以珍贵灵材赎回商契原本。"
+          ]
+        },
+        {
+          "title": "主持大会清算",
+          "text": [
+            "主持对账大会，了结百年旧债。"
+          ]
+        },
+        {
+          "title": "开启天宝库藏",
+          "text": [
+            "潘家信守承诺，赐你一件超品奇珍。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_tung_dao_canon": {
+      "name": "崔轻鸿的无字琴谱",
+      "stake_text": "崔轻鸿正寻觅有缘人，补全尚缺最后两章的古琴谱。",
+      "offer_text": [
+        "{offerer}托付你寻回失传古谱、重制琴弦并领悟道音。"
+      ],
+      "stages": [
+        {
+          "title": "聆听{target_place}松风",
+          "text": [
+            "前往古松林，记录天地音律。"
+          ]
+        },
+        {
+          "title": "炼制灵丝琴弦",
+          "text": [
+            "以上等灵料炼制共鸣琴弦。"
+          ]
+        },
+        {
+          "title": "献上古琴弦",
+          "text": [
+            "交付灵丝，重续古琴。"
+          ]
+        },
+        {
+          "title": "合奏试音",
+          "text": [
+            "静心调和神魂，应和道音每一重韵律。"
+          ]
+        },
+        {
+          "title": "琴谱圆满",
+          "text": [
+            "道音回响，令你神魂脱胎换骨。"
+          ]
+        }
+      ]
+    },
+    "qt_legendary_thuy_vi_legacy": {
+      "name": "空山遗嘱与翠微山",
+      "stake_text": "虞岚山追查到了空山院昔年遗落至宝的线索。",
+      "offer_text": [
+        "{offerer}邀你解开古山封印，赶在他人之前取回遗宝。"
+      ],
+      "stages": [
+        {
+          "title": "研读空山遗书",
+          "text": [
+            "在书库中查阅遗失的古山舆图。"
+          ]
+        },
+        {
+          "title": "寻觅山门废墟",
+          "text": [
+            "踏上留有空山院遗迹的荒山。"
+          ]
+        },
+        {
+          "title": "炼制破瘴丹",
+          "text": [
+            "备妥抵御千年瘴气的丹药。"
+          ]
+        },
+        {
+          "title": "解开古殿封印",
+          "text": [
+            "穿过护殿大阵，取回宝匣。"
+          ]
+        },
+        {
+          "title": "承继古宝",
+          "text": [
+            "古山遗宝现世，绽放夺目神光。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_01_crisis_relief_convoy": {
+      "name": "为{offerer}护送赈灾灵丹",
+      "stake_text": "{place}一带突起变故，{offerer}急需赈济丹药。",
+      "offer_text": [
+        "{offerer}托你备齐一批救灾灵丹，并按期送往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "在{place}炼制救灾丹",
+          "text": [
+            "为救援车队炼成一批解毒疗伤丹药。"
+          ]
+        },
+        {
+          "title": "将赈灾丹送达{target_place}",
+          "text": [
+            "趁疫病尚未蔓延，将救灾灵丹亲手交予{target_person}。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_02_ceasefire_courier": {
+      "name": "边关停战信使",
+      "stake_text": "边关战火骤急，{offerer}不得不派人急送停战密信。",
+      "offer_text": [
+        "{offerer}将休战密函交予你，命你直奔{target_place}前线呈递。"
+      ],
+      "stages": [
+        {
+          "title": "疾驰赶赴{target_place}",
+          "text": [
+            "穿过沿途哨卡，赶至{target_place}城外约会之地。"
+          ]
+        },
+        {
+          "title": "呈交停战密函",
+          "text": [
+            "出示休战印信，并取回对方使者的回函。"
+          ]
+        },
+        {
+          "title": "返回{place}禀报休战",
+          "text": [
+            "将回函呈交{offerer}，以罢兵息战。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_03_feud_mediation": {
+      "name": "调解两小宗血仇",
+      "stake_text": "{place}一带宿怨未消，已危及{offerer}的声望与安危。",
+      "offer_text": [
+        "{offerer}请你出任中人，前往{target_place}与对家化解嫌隙。"
+      ],
+      "stages": [
+        {
+          "title": "赴{target_place}会见代表",
+          "text": [
+            "当面倾听{target_person}详述血仇始末。"
+          ]
+        },
+        {
+          "title": "商议赔偿盟约",
+          "text": [
+            "居中核验双方折损，拟定公允的赔偿章程。"
+          ]
+        },
+        {
+          "title": "在{place}见证解怨之礼",
+          "text": [
+            "在{offerer}见证下缔结和约。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_04_cross_sect_debt": {
+      "name": "清偿宗门陈年旧债",
+      "stake_text": "{place}各家之间一笔陈年旧账未清，令{offerer}在同道面前颇为难堪。",
+      "offer_text": [
+        "{offerer}请你前往{target_place}核对旧契，追回拖欠余款。"
+      ],
+      "stages": [
+        {
+          "title": "在{target_place}寻访持契人",
+          "text": [
+            "向相关之人出示{offerer}的信物。"
+          ]
+        },
+        {
+          "title": "核对往年旧账",
+          "text": [
+            "查验印鉴，核实尚欠的灵石数目。"
+          ]
+        },
+        {
+          "title": "携旧债归返{place}",
+          "text": [
+            "将清偿款项悉数交还{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_05_ruin_stele_survey": {
+      "name": "拓印废墟古碑并查验禁阵",
+      "stake_text": "{place}附近的废墟新近露出一座古碑，外围禁阵亦有衰微之兆。",
+      "offer_text": [
+        "{offerer}派你前往{target_place}拓印古碑，并加固镇压符箓。"
+      ],
+      "stages": [
+        {
+          "title": "深入{target_place}废墟",
+          "text": [
+            "拨开迷雾寻路，前往荒废的古碑所在。"
+          ]
+        },
+        {
+          "title": "抄录碑文并勘测阵眼",
+          "text": [
+            "完整录下古文，同时查验灵气外泄之处。"
+          ]
+        },
+        {
+          "title": "绘制镇隙灵符",
+          "text": [
+            "制作护阵符箓，封住古碑边缘的裂隙。"
+          ]
+        },
+        {
+          "title": "回{place}呈交古碑拓本",
+          "text": [
+            "将古文拓本呈交{offerer}，并禀明禁阵现况。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_06_prodigy_breakthrough_ward": {
+      "name": "为天骄{target_person}布阵护法",
+      "stake_text": "宗门天骄冲击瓶颈在即，{offerer}唯恐外界煞气侵扰。",
+      "offer_text": [
+        "{offerer}信重于你，命你在闭关期间布设护法大阵，镇守{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "炼制护法阵盘",
+          "text": [
+            "备妥足以隔绝天地灵气震荡的防御阵盘。"
+          ]
+        },
+        {
+          "title": "护送前往{target_place}灵地",
+          "text": [
+            "护送{target_person}前往远离尘嚣的清幽灵穴。"
+          ]
+        },
+        {
+          "title": "闭关期间镇守阵法",
+          "text": [
+            "稳住聚灵气机，阻绝一切窥伺之辈靠近洞府。"
+          ]
+        },
+        {
+          "title": "禀报突破喜讯",
+          "text": [
+            "返回{place}报喜，并领受{offerer}的重赏。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_07_market_stabilization_caravan": {
+      "name": "平抑坊市物价商队",
+      "stake_text": "受供给变故波及，{place}一带的资材与灵草价格暴涨。",
+      "offer_text": [
+        "{offerer}托你调度商队将物资转运至{target_place}，以平抑市价。"
+      ],
+      "stages": [
+        {
+          "title": "在{place}调拨库存资材",
+          "text": [
+            "将储备矿石与良木装上商会货车。"
+          ]
+        },
+        {
+          "title": "押送车队穿越险途",
+          "text": [
+            "稳住商队阵脚，沿途防范奸商囤积压价。"
+          ]
+        },
+        {
+          "title": "向{target_person}交割平价货品",
+          "text": [
+            "将新运抵的药材分拨至{target_place}各处摊铺。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_08_honor_duel_arbiter": {
+      "name": "与{adversary}的宗门荣誉论武",
+      "stake_text": "{adversary}下书搦战，令{offerer}的声名颜面悬于一线。",
+      "offer_text": [
+        "{offerer}请你代表宗门前往{target_place}，依擂台规矩接下{adversary}的挑战。"
+      ],
+      "stages": [
+        {
+          "title": "登临{target_place}演武台",
+          "text": [
+            "呈交论武拜帖，明定“点到为止”之规。"
+          ]
+        },
+        {
+          "title": "与{adversary}交手分出高下",
+          "text": [
+            "在群雄见证下堂堂正正击败{adversary}。"
+          ]
+        },
+        {
+          "title": "在{place}重振宗门声威",
+          "text": [
+            "返回向{offerer}详述比试结果。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_09_spirit_vein_survey": {
+      "name": "为中型宗门勘探隐秘灵脉",
+      "stake_text": "{place}一带地脉变动，为{offerer}开启了寻获新支脉灵脉的契机。",
+      "offer_text": [
+        "{offerer}交予你测脉罗盘，命你前往{target_place}一带勘探隐秘灵脉。"
+      ],
+      "stages": [
+        {
+          "title": "启程前往{target_place}荒野",
+          "text": [
+            "寻觅地下水脉迹象与异常茂盛的灵草群。"
+          ]
+        },
+        {
+          "title": "测定灵气浓度",
+          "text": [
+            "沿岩层打下测脉桩，标定灵脉主脉流向。"
+          ]
+        },
+        {
+          "title": "布阵隐匿脉源",
+          "text": [
+            "布下隐匿阵法，以免新生灵脉被外人察觉。"
+          ]
+        },
+        {
+          "title": "于{place}呈交地脉图",
+          "text": [
+            "将勘测绘成的地脉图交予{offerer}，以助其拓展山门。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_10_frontier_safe_passage": {
+      "name": "魔潮边境中立护送",
+      "stake_text": "边境战事切断了{place}与前哨之间的医药补给线。",
+      "offer_text": [
+        "{offerer}委任你执中立旗帜，护送粮药车队越境前往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "筹备隐匿与护身符箓",
+          "text": [
+            "预先炼制符箓，护佑车队穿过巡逻密布的险地。"
+          ]
+        },
+        {
+          "title": "引导车队穿越交战区",
+          "text": [
+            "在关卡处周旋交涉，避开沿途伏兵。"
+          ]
+        },
+        {
+          "title": "于{target_place}交付医药",
+          "text": [
+            "将救伤丹药入库，以济边境防线之急。"
+          ]
+        },
+        {
+          "title": "于{place}回报通途平安",
+          "text": [
+            "携盖印的通行信牌回{offerer}处复命。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_11_stolen_manual_recovery": {
+      "name": "向{adversary}追讨被夺传承秘籍",
+      "stake_text": "近日{place}附近冲突中，{adversary}夺走了{offerer}的传世功法。",
+      "offer_text": [
+        "{offerer}恳请你循迹追至{target_place}，夺回秘籍正本。"
+      ],
+      "stages": [
+        {
+          "title": "感应传承印记",
+          "text": [
+            "领受与失窃功法气息相合的寻踪玉简。"
+          ]
+        },
+        {
+          "title": "于{target_place}搜寻贼巢踪迹",
+          "text": [
+            "查明{adversary}将失窃秘籍藏匿于何处。"
+          ]
+        },
+        {
+          "title": "击败{adversary}夺回秘典",
+          "text": [
+            "力挫{adversary}，完整追回被夺功法。"
+          ]
+        },
+        {
+          "title": "将秘籍归还{offerer}",
+          "text": [
+            "于{place}将传承遗物物归{offerer}原主。"
+          ]
+        }
+      ]
+    },
+    "qt_a3_12_continental_compact_envoy": {
+      "name": "天元大陆盟约特使",
+      "stake_text": "{place}周遭各大势力急需一位德高望重之特使，以重续大陆盟约。",
+      "offer_text": [
+        "{offerer}授你特使虎符，托你代表出使各处重镇，共立盟约。"
+      ],
+      "stages": [
+        {
+          "title": "于{place}领受特使符节",
+          "text": [
+            "从{offerer}手中接过联宗国书与盟约草案。"
+          ]
+        },
+        {
+          "title": "出使重镇{target_place}",
+          "text": [
+            "在盟会正式开启前，会晤齐聚{target_place}的诸宗代表。"
+          ]
+        },
+        {
+          "title": "主持联宗议事",
+          "text": [
+            "调和敌对各派之间的灵脉利益与疆界划分。"
+          ]
+        },
+        {
+          "title": "于{place}呈交盟约信物",
+          "text": [
+            "将盖有诸宗联印的证约法宝带回呈予{offerer}。"
+          ]
+        },
+        {
+          "title": "颁布大陆盟约",
+          "text": [
+            "盟约正式生效，{offerer}特赐你一件越阶法宝以示嘉奖。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_01_wonder_stone_supply": {
+      "name": "为{offerer}运送奇观灵石灵木",
+      "stake_text": "{place}一带的奇观工地急缺灵木与基石，恐误工期。",
+      "offer_text": [
+        "{offerer}托你在阵师封脉之前，将这批建材运抵{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "抵达{target_place}集结场",
+          "text": [
+            "将满载灵木与矿石的车队驶入{target_place}外的堆料场。"
+          ]
+        },
+        {
+          "title": "将建材交予{target_person}",
+          "text": [
+            "清点灵石与灵木数目，交付奇观营造队。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_02_drought_water_talisman": {
+      "name": "为{offerer}绘制引水救旱符",
+      "stake_text": "久旱不雨令{place}周边村镇井水枯竭，{offerer}急需祈雨符箓。",
+      "offer_text": [
+        "{offerer}委托你绘制一沓引水符，火速送往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "于{place}绘制祈雨灵符",
+          "text": [
+            "以夜露研朱砂，绘成整沓引水符箓。"
+          ]
+        },
+        {
+          "title": "将救旱符送至{target_place}",
+          "text": [
+            "赶在开坛祈雨前，将灵符送抵{target_place}蓄水坛。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_03_wedding_gift_escort": {
+      "name": "护送盟约聘礼至{target_place}",
+      "stake_text": "{place}一带两家联姻，需确保聘礼宝箱安然越境。",
+      "offer_text": [
+        "{offerer}信赖于你，特托你全程押运聘礼宝箱前往{target_place}。"
+      ],
+      "stages": [
+        {
+          "title": "探察通往{target_place}之路",
+          "text": [
+            "巡查迎亲车队沿途的驿站与边境关卡。"
+          ]
+        },
+        {
+          "title": "押运聘礼宝箱越境",
+          "text": [
+            "沿山路护卫礼车，严防山匪与宵小滋扰。"
+          ]
+        },
+        {
+          "title": "于{target_place}呈献聘礼",
+          "text": [
+            "将完好无损的聘礼法宝箱交予{target_place}的迎宾礼官。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_04_meteorite_ore_survey": {
+      "name": "勘探{target_place}附近星铁陨坑",
+      "stake_text": "{place}附近新近坠落的陨石坑中，或藏有未遭他人盗采的纯净星铁核心。",
+      "offer_text": [
+        "{offerer}派你前往{target_place}的陨坑勘测灵气并回收纯净星铁碎块。"
+      ],
+      "stages": [
+        {
+          "title": "于{target_place}寻觅陨坑",
+          "text": [
+            "循着焦灼痕迹登上山坡，寻获新近砸出的星铁深坑。"
+          ]
+        },
+        {
+          "title": "勘测并开采星核碎块",
+          "text": [
+            "架设金脉罗盘，将纯净星铁从熔渣中剥离出来。"
+          ]
+        },
+        {
+          "title": "封存矿石样本",
+          "text": [
+            "于玉简上录下灵气浓度数据，并将矿样妥善封存。"
+          ]
+        },
+        {
+          "title": "于{place}呈交星铁核心",
+          "text": [
+            "将回收的星铁核心碎块交予{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_05_unrest_tax_mediation": {
+      "name": "调解{target_place}贡赋纠纷",
+      "stake_text": "沉重的贡赋令{target_place}的中宗城镇民怨沸腾，眼看就要与大宗征赋使者爆发冲突。",
+      "offer_text": [
+        "{offerer}请你前往{target_place}居中核对账目，促成双方都能接受的和平贡赋方案。"
+      ],
+      "stages": [
+        {
+          "title": "抵达{target_place}公堂",
+          "text": [
+            "在正式议事之前，先与当地中宗乡老及征赋使者会面。"
+          ]
+        },
+        {
+          "title": "核查灵石税账",
+          "text": [
+            "查明重复征收的款项，核实灾年减免额度。"
+          ]
+        },
+        {
+          "title": "促成双方重订贡约",
+          "text": [
+            "在征赋驿站与当地长老之间往返斡旋，直至双方签署折中契约。"
+          ]
+        },
+        {
+          "title": "回{place}复命",
+          "text": [
+            "将双方钤印的贡约带回呈交{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_06_new_technique_trial": {
+      "name": "与同门{target_person}试演新功法",
+      "stake_text": "{offerer}刚拟定一部新的宗门功法，急需实战切磋来检验经脉运转是否顺畅。",
+      "offer_text": [
+        "{offerer}邀你与{target_person}交手试招，检验新功法并记录经脉心得。"
+      ],
+      "stages": [
+        {
+          "title": "在演武场会合{target_person}",
+          "text": [
+            "登台前先与{target_person}核对新功法的运功吐纳节奏。"
+          ]
+        },
+        {
+          "title": "与{target_person}实战试招",
+          "text": [
+            "以适度攻势施压，试探新招式中的滞涩与破绽。"
+          ]
+        },
+        {
+          "title": "为{offerer}整理经脉札记",
+          "text": [
+            "详录行气节奏与成败得失，呈交{offerer}的藏书阁。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_07_phantom_market_broker": {
+      "name": "从鬼市追回失窃镇派至宝",
+      "stake_text": "{offerer}的一件镇山法宝遭人偷运出宗，即将在{target_place}的地下鬼市暗中拍卖。",
+      "offer_text": [
+        "{offerer}暗中托你潜入{target_place}夜市，迫使掮客{target_person}交出至宝。"
+      ],
+      "stages": [
+        {
+          "title": "研习至宝印记",
+          "text": [
+            "与{offerer}核对法宝原印纹路，以免在黑市上错认赝品。"
+          ]
+        },
+        {
+          "title": "在{target_place}追查{target_person}",
+          "text": [
+            "循着雾巷中的暗灯信号，寻出{target_person}的密室摊位。"
+          ]
+        },
+        {
+          "title": "制服掮客{target_person}",
+          "text": [
+            "在{target_person}将秘宝经由暗渠转移前将其擒下。"
+          ]
+        },
+        {
+          "title": "将法宝送回{place}",
+          "text": [
+            "将完好无损的法宝亲手交还{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_08_beast_migration_watch": {
+      "name": "护送灵兽群迁徙经过{target_place}附近的凡人山谷",
+      "stake_text": "万兽朝圣之期将至，兽群即将途经{target_place}附近的凡人农谷，恐踏毁田畴、酿成血祸。",
+      "offer_text": [
+        "{offerer}托你绘制引路符箓，并在{target_place}一带值守安全迁徙通道。"
+      ],
+      "stages": [
+        {
+          "title": "勘察{target_place}山口",
+          "text": [
+            "寻出避开凡人梯田与村落的天然峡谷小径。"
+          ]
+        },
+        {
+          "title": "炼制安兽引路符",
+          "text": [
+            "绘制安神香符，引导兽群沿幽静溪谷前行。"
+          ]
+        },
+        {
+          "title": "巡守迁徙通道",
+          "text": [
+            "数季以来驱离盗猎者，稳住领头灵兽的行进方向。"
+          ]
+        },
+        {
+          "title": "回{place}禀报平安",
+          "text": [
+            "确认兽群已安然进入深山，向{offerer}领取酬赏。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_09_qi_vein_stabilizer": {
+      "name": "稳固新醒天地灵脉",
+      "stake_text": "近来天地异动惊醒了{target_place}附近一条狂暴不稳的灵脉支流。",
+      "offer_text": [
+        "{offerer}请你炼制镇脉阵盘，并亲赴{target_place}插下阵旗稳固灵脉。"
+      ],
+      "stages": [
+        {
+          "title": "炼制五行镇脉盘",
+          "text": [
+            "镌刻足以调和地脉狂涌的五行阵盘。"
+          ]
+        },
+        {
+          "title": "前往{target_place}脉眼",
+          "text": [
+            "定位四处喷涌狂暴灵气的裂隙脉眼。"
+          ]
+        },
+        {
+          "title": "布旗稳固脉息",
+          "text": [
+            "守在阵旗旁调和水火，直至灵脉归于平缓流淌。"
+          ]
+        },
+        {
+          "title": "向{place}呈交脉图",
+          "text": [
+            "将稳固后的灵脉勘图交予{offerer}录入宗门典籍。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_10_war_prisoner_exchange": {
+      "name": "在{target_place}斡旋两军战俘交换",
+      "stake_text": "{place}一带边境交锋后，双方皆扣押了对方的俘虏，却谁也不肯率先踏出和谈一步。",
+      "offer_text": [
+        "{offerer}授你中立使节令牌，前往{target_place}秘密斡旋换俘事宜。"
+      ],
+      "stages": [
+        {
+          "title": "与{offerer}核对俘虏名册",
+          "text": [
+            "核实每一名被扣押弟子的身份与伤病状况。"
+          ]
+        },
+        {
+          "title": "赴中立地{target_place}会面",
+          "text": [
+            "在双方护卫接近桥头前，先定下卸甲停兵之约。"
+          ]
+        },
+        {
+          "title": "监督双方同步换俘",
+          "text": [
+            "压住双方火气，确保两批俘虏皆安然渡过界桥。"
+          ]
+        },
+        {
+          "title": "护送获释同门返回{place}",
+          "text": [
+            "将安然获释的修士交还{offerer}。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_11_grand_alchemy_commission": {
+      "name": "为丹道大会炼制极品灵丹",
+      "stake_text": "跨宗炼丹大会即将启幕，{offerer}的主炉却仍缺一炉足以压场的极品丹样。",
+      "offer_text": [
+        "{offerer}请你搜集上等灵草，亲手炼出一炉极品丹样送往{target_place}参评。"
+      ],
+      "stages": [
+        {
+          "title": "在{place}筹备主药",
+          "text": [
+            "备齐上佳灵草，为大会主炉开炉作准备。"
+          ]
+        },
+        {
+          "title": "开炉炼制大会丹样",
+          "text": [
+            "精准控火，炼出纯净无丹毒的灵丹。"
+          ]
+        },
+        {
+          "title": "赴{target_place}呈献丹样",
+          "text": [
+            "在大会评鉴开启前，将盛丹玉盒交予{target_person}。"
+          ]
+        },
+        {
+          "title": "回{place}领取丹会荣赏",
+          "text": [
+            "返回{place}，向{offerer}领取应得的声望与赏赐。"
+          ]
+        }
+      ]
+    },
+    "qt_a6_12_grand_wonder_keystone": {
+      "name": "寻回大奇观上古阵枢石",
+      "stake_text": "{place}附近的大陆奇观已近完工，唯独缺少顶端的上古阵枢石来镇压全局。",
+      "offer_text": [
+        "{offerer}委你重任，深入{target_place}夺回能激活大奇观的上古阵枢石。"
+      ],
+      "stages": [
+        {
+          "title": "在{place}研读阵枢图",
+          "text": [
+            "随{offerer}参详先宗阵纹，推演古迹秘库所在。"
+          ]
+        },
+        {
+          "title": "进入{target_place}的古遗迹",
+          "text": [
+            "穿过护阵迷雾，抵达废墟中央的石台。"
+          ]
+        },
+        {
+          "title": "破解古阵锁，取出阵眼主石",
+          "text": [
+            "平衡千年灵气流向，在不震塌地宫的前提下完整取下阵锁石。"
+          ]
+        },
+        {
+          "title": "将阵锁石安放至大奇观之巅",
+          "text": [
+            "在{offerer}的见证下，将阵锁法宝安放于{place}的阵台中心。"
+          ]
+        },
+        {
+          "title": "奇观合脉，获赐至宝",
+          "text": [
+            "大奇观光华大放、与天地合脉之际，{offerer}开启宝库，赐下超越品阶的至宝。"
+          ]
+        }
+      ]
+    }
+  }
+}

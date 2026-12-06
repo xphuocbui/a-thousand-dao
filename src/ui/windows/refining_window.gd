@@ -39,6 +39,21 @@ const ROLE_CHIPS := [
 	["utility", "Utility"]
 ]
 
+## Fallback player-facing affix display words matching assets/data/l10n/en/items_artifacts.json
+## when [Loc] is uninjected (e.g., isolated unit tests).
+const _AFFIX_FALLBACK_NAMES := {
+	"liet": "Fierce",
+	"kien": "Stalwart",
+	"linh": "Spirit",
+	"tu_khi": "Qi-Gathering",
+	"ho_than": "Body-Guarding",
+	"duong_sinh": "Vital",
+	"tinh_tam": "Calm-Heart",
+	"phuc_duyen": "Fortunate",
+	"nguyen_to": "Elemental",
+	"thiet_bich": "Iron-Wall",
+}
+
 ## Canonical Art Bible §7.5 element hues — ALWAYS rendered on near-black #0B0D10 backing with near-white emblem core.
 ## Centralized in [RosewoodTheme] so Water #2A50E0 (3.08:1) and Darkness #8A3AB8 (3.13:1) never regress onto wood/tile.
 const ELEMENT_CHIP_BG := RosewoodTheme.ELEMENT_CHIP_BG
@@ -628,6 +643,30 @@ static func format_natal_tenure(seasons: int, loc_override: Loc = null) -> Strin
 static func format_breakdown_steps(bd_dict: Dictionary, loc_override: Loc = null) -> Array:
 	var tip: Dictionary = GameWindow.structured_breakdown_tip("", bd_dict, "", loc_override)
 	return Array(tip.get("lines", []))
+
+
+## Resolves a localized player-facing affix display name for [param affix_id] from the Tier-2
+## [code]items_artifacts[/code] overlay ([code]affix.<id>.word[/code]), falling back to
+## [method HudReadouts.t_dyn] or humanized title-case when [Loc] is uninjected or an unknown key is passed.
+static func affix_display_name(affix_id: String, loc_override: Loc = null) -> String:
+	var aid: String = affix_id.strip_edges()
+	if aid.is_empty():
+		return ""
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l != null:
+		var doc: Dictionary = l.load_overlay_document("items_artifacts")
+		var recs: Dictionary = Dictionary(doc.get("records", {}))
+		var rec_key: String = "affix." + aid
+		if recs.has(rec_key):
+			var resolved: String = l.resolve_data("items_artifacts", rec_key, "word")
+			if not resolved.is_empty() and not resolved.begins_with("[MISSING:"):
+				return resolved
+	var dyn: String = HudReadouts.t_dyn(aid, l)
+	if dyn != aid and not dyn.is_empty():
+		return dyn
+	if _AFFIX_FALLBACK_NAMES.has(aid):
+		return str(_AFFIX_FALLBACK_NAMES[aid])
+	return aid.replace("_", " ").capitalize()
 
 
 static func _fmt_int(v: int, loc_override: Loc = null) -> String:
@@ -1419,8 +1458,12 @@ func _rebuild_workbench() -> void:
 		var sc := _UI.scroll(outer, "CompactScroll")
 		_r3_scroll = sc
 		_r4_scroll = sc
-		var stack := _UI.vbox(sc, 8, "CompactStack", true)
-		_r3_col = _UI.vbox(stack, 6, "R3ConfigColumn", true)
+		var sc_pad := MarginContainer.new()
+		sc_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc_pad.add_theme_constant_override(&"margin_bottom", 8)
+		sc.add_child(sc_pad)
+		var stack := _UI.vbox(sc_pad, 6, "CompactStack", true)
+		_r3_col = _UI.vbox(stack, 5, "R3ConfigColumn", true)
 		_r4_col = _UI.vbox(stack, 6, "R4PreviewColumn", true)
 		_r5_bar = _UI.panel(outer, null, "R5CommitBar", true)
 	else:
@@ -1429,11 +1472,19 @@ func _rebuild_workbench() -> void:
 		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_r3_scroll = _UI.scroll(split, "R3Scroll")
 		_r3_scroll.size_flags_stretch_ratio = 0.45
-		_r3_col = _UI.vbox(_r3_scroll, 8, "R3ConfigColumn", true)
+		var r3_pad := MarginContainer.new()
+		r3_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r3_pad.add_theme_constant_override(&"margin_bottom", 8)
+		_r3_scroll.add_child(r3_pad)
+		_r3_col = _UI.vbox(r3_pad, 6, "R3ConfigColumn", true)
 		var right_col := _UI.vbox(split, 6, "RightPane", true, true)
 		right_col.size_flags_stretch_ratio = 0.55
 		_r4_scroll = _UI.scroll(right_col, "R4Scroll")
-		_r4_col = _UI.vbox(_r4_scroll, 8, "R4PreviewColumn", true)
+		var r4_pad := MarginContainer.new()
+		r4_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r4_pad.add_theme_constant_override(&"margin_bottom", 8)
+		_r4_scroll.add_child(r4_pad)
+		_r4_col = _UI.vbox(r4_pad, 6, "R4PreviewColumn", true)
 		_r5_bar = _UI.panel(right_col, null, "R5CommitBar", true)
 
 	# Build R3 according to active tab
@@ -1522,7 +1573,9 @@ func _update_preview_only() -> void:
 
 
 func _build_r3_forge() -> void:
+	var comp: bool = is_compact_layout()
 	var sec_target: VBoxContainer = _make_section(_r3_col, _t("ui.refining.target_mode_heading"), true)
+	sec_target.add_theme_constant_override(&"separation", 3 if comp else 4)
 	_add_search_box(sec_target, _t("ui.refining.search_bases"))
 
 	# 5 Role filter chips + All
@@ -1539,10 +1592,18 @@ func _build_r3_forge() -> void:
 				_rebuild_workbench()
 		)
 
-	# Filtered bases list
+	# Filtered bases list (bounded ScrollContainer so Structural Materials + V_struct + buttons stay visible above fold)
 	var q_fold: String = TextNorm.fold(search_text.strip_edges())
 	var bases: Array = Array(view.get("bases", []))
-	var list_box := _UI.vbox(sec_target, 4, "BaseList")
+	var base_scroll := _UI.scroll(
+		sec_target,
+		"BaseListScroll",
+		ScrollContainer.SCROLL_MODE_SHOW_NEVER,
+		ScrollContainer.SCROLL_MODE_AUTO,
+		true,
+		false
+	)
+	var list_box := _UI.vbox(base_scroll, 2, "BaseList", true)
 	var shown_count: int = 0
 	for raw_b in bases:
 		if not (raw_b is Dictionary):
@@ -1556,7 +1617,7 @@ func _build_r3_forge() -> void:
 			continue
 		shown_count += 1
 		var is_sel: bool = bid == selected_base_id
-		var row_btn := _UI.btn(list_box, "", Callable(), "Base_" + bid, &"", Vector2(0, 36))
+		var row_btn := _UI.btn(list_box, "", Callable(), "Base_" + bid, &"", Vector2(0, 32))
 		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var role_txt: String = _pretty_role(bd, _loc())
 		var stat_txt: String = (
@@ -1582,24 +1643,28 @@ func _build_r3_forge() -> void:
 		)
 	if shown_count == 0:
 		_UI.lbl(list_box, _t("ui.refining.no_bases_match"), 14, Illustrated.INK)
+	var max_base_h: float = 84.0 if comp else 136.0
+	var nat_base_h: float = float(maxi(1, shown_count)) * 34.0 + 2.0
+	base_scroll.custom_minimum_size = Vector2(0.0, minf(max_base_h, nat_base_h))
 
 	# Tier selector (T0..T4)
 	_add_tier_selector(sec_target, 0, int(Dictionary(view.get("crafter", {})).get("realm_index", 0)))
 
-	# Side-by-side Unbound Tradeable (Default) vs Personal Soul-Imprint toggle
+	# Unbound Tradeable (Default) vs Personal Soul-Imprint toggle
 	_UI.lbl(sec_target, _t("ui.refining.forge_mode.heading"), 14, Illustrated.INK, false, &"RowLabel")
 	var uf: int = int(_preview.get("unbound_fuel", 0))
 	var pf: int = int(_preview.get("personal_fuel", 0))
-	var mode_col := _UI.vbox(sec_target, 4, "ForgeModeToggle")
+	var mode_col := _UI.vbox(sec_target, 2, "ForgeModeToggle")
+	var mode_btns: BoxContainer = _UI.hbox(mode_col, 6, "ForgeModeButtons") if comp else mode_col
 	var btn_u := _UI.btn(
-		mode_col,
+		mode_btns,
 		_t("ui.refining.forge_mode.unbound_btn", {"mark": "●" if not forge_bound_mode else "○", "cost": _fmt_int(uf)}),
 		Callable(),
 		"ModeUnbound",
 		&"",
-		Vector2(0, 36)
+		Vector2(0, 32)
 	)
-	_UI.ctl(btn_u, {"toggle": true, "pressed": not forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT})
+	_UI.ctl(btn_u, {"toggle": true, "pressed": not forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_style_radio_button(btn_u, not forge_bound_mode)
 	btn_u.pressed.connect(
 		func():
@@ -1616,14 +1681,14 @@ func _build_r3_forge() -> void:
 	)
 	_mode_unbound_btn = btn_u
 	var btn_p := _UI.btn(
-		mode_col,
+		mode_btns,
 		_t("ui.refining.forge_mode.personal_btn", {"mark": "●" if forge_bound_mode else "○", "cost": _fmt_int(pf)}),
 		Callable(),
 		"ModePersonal",
 		&"",
-		Vector2(0, 36)
+		Vector2(0, 32)
 	)
-	_UI.ctl(btn_p, {"toggle": true, "pressed": forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT})
+	_UI.ctl(btn_p, {"toggle": true, "pressed": forge_bound_mode, "align": HORIZONTAL_ALIGNMENT_LEFT, "sfh": Control.SIZE_EXPAND_FILL})
 	_style_radio_button(btn_p, forge_bound_mode)
 	btn_p.pressed.connect(
 		func():
@@ -2009,16 +2074,18 @@ func _build_material_sections(allow_catalyst: bool) -> void:
 	var rho: float = float(_preview.get("rho", 0.0))
 	var sec_struct: VBoxContainer = _make_section(_r3_col, _t("ui.refining.mat.struct_heading", {"min_r": min_r}), true)
 	sec_struct.name = "StructuralMaterialsSection"
-	var top_row := _UI.hflow(sec_struct, 8, 4)
+	var top_row := _UI.hflow(sec_struct, 8, 4, "StructuralSummaryRow")
+	top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_v_struct_summary = _UI.lbl(
 		top_row,
 		_t("ui.refining.mat.v_struct_summary", {"v_struct": v_struct, "v_req": v_req, "rho": "%.2f" % rho}),
-		16,
+		14,
 		Illustrated.INK,
 		false,
 		&"RowLabel",
 		"VStructSummary"
 	)
+	_v_struct_summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var all_mats: Array = Array(view.get("materials", []))
 	var struct_mats: Array = []
 	var cat_mats: Array = []
@@ -2038,7 +2105,7 @@ func _build_material_sections(allow_catalyst: bool) -> void:
 		Callable(),
 		"AutoFillButton",
 		&"",
-		Vector2(0, 34),
+		Vector2(0, 32),
 		null,
 		struct_mats.is_empty()
 	)
@@ -2050,7 +2117,7 @@ func _build_material_sections(allow_catalyst: bool) -> void:
 		{"title": _t("ui.refining.mat.autofill_tip_title"), "summary": _t("ui.refining.mat.autofill_tip_summary")}
 	)
 	top_row.add_child(auto_btn)
-	_UI.btn(top_row, _t("ui.refining.mat.clear_all"), clear_materials, "ClearMaterialsButton", &"", Vector2(0, 34))
+	_UI.btn(top_row, _t("ui.refining.mat.clear_all"), clear_materials, "ClearMaterialsButton", &"", Vector2(0, 32))
 	if struct_mats.is_empty():
 		var emp := _UI.panel(
 			sec_struct,
@@ -2602,7 +2669,9 @@ func _build_upgrade_diff_and_locks(parent: Control) -> void:
 					continue
 				var af: Dictionary = raw_af as Dictionary
 				var aid: String = str(af.get("id", af.get("stat", "")))
-				var albl: String = str(af.get("name", aid))
+				var albl: String = str(af.get("name", ""))
+				if albl.is_empty():
+					albl = affix_display_name(aid, _loc())
 				var is_lk: bool = locked_affix_id == aid
 				var ab := _UI.btn(
 					lcol,
@@ -2646,7 +2715,7 @@ func _build_affix_bias_section() -> void:
 		if wv <= 1.001:
 			continue
 		shown += 1
-		var k_disp: String = _t_dyn(str(k))
+		var k_disp: String = affix_display_name(str(k), _loc())
 		var rl := _UI.lbl(grid, "↑↑ %s: ×%.1f" % [k_disp, wv], 14, _good_ink(), false, &"", "Bias_" + str(k))
 		_UI.ctl(
 			rl,
@@ -3821,7 +3890,7 @@ func _add_search_box(parent: Control, placeholder: String) -> void:
 	le.placeholder_text = placeholder
 	le.text = search_text
 	le.clear_button_enabled = true
-	_UI.ctl(le, {"min": Vector2(0, 34), "a11y": placeholder})
+	_UI.ctl(le, {"min": Vector2(0, 32), "a11y": placeholder})
 	le.text_changed.connect(
 		func(t: String):
 			search_text = t
@@ -3839,7 +3908,7 @@ func _add_tier_selector(parent: Control, min_tier: int, realm_index: int) -> voi
 	var lbl := _UI.lbl(trow, _t("ui.refining.tier_label"), 14, Illustrated.INK, false, &"RowLabel")
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for t in _max_tier() + 1:
-		var b := _UI.btn(null, "", Callable(), "Tier_%d" % t, &"", Vector2(54, 34))
+		var b := _UI.btn(null, "", Callable(), "Tier_%d" % t, &"", Vector2(54, 32))
 		var locked_low: bool = t < min_tier
 		var locked_high: bool = t > realm_index
 		var is_sel: bool = tier == t

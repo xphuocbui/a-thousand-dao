@@ -705,3 +705,68 @@ func test_story008_art_bible_11_elements_colourblind_reduced_motion_and_natal_ba
 	assert_eq(nsb.border_width_left, 1, "Natal tile badge uses 1 px #1E2227 border")
 	assert_eq((nb_active.find_child("NatalBadgeLabel", true, false) as Label).text, "BM", "Active Natal micro-badge reads BM")
 	assert_eq((nb_paused.find_child("NatalBadgeLabel", true, false) as Label).text, "BM·P", "Paused Natal micro-badge reads BM·P")
+
+
+func test_visual_polish_affix_bias_localization_and_structural_layout_no_clipping() -> void:
+	var loc_en := Loc.new({"enabled_locales": ["vi", "en"], "default_fallback_locale": "en"}, TranslationDomain.new())
+	loc_en.set_locale("en")
+	var loc_vi := Loc.new({"enabled_locales": ["vi", "en"], "default_fallback_locale": "en"}, TranslationDomain.new())
+	loc_vi.set_locale("vi")
+
+	# Bug 1: Affix Weight Bias displays localized player-facing names instead of raw snake_case IDs
+	var w_en: _RefiningWindow = auto_free(_RefiningWindow.new())
+	w_en.loc = loc_en
+	w_en.layout_w = 1920.0
+	add_child(w_en)
+	w_en.show_view(_RefiningWindow.sample_view(), "tab:0", false)
+	var bias_sec: Node = _find(w_en, "AffixBiasSection")
+	assert_true(bias_sec != null, "AffixBiasSection rendered")
+	var bias_txt_en: String = _all_label_texts(bias_sec)
+	assert_true(bias_txt_en.contains("Fierce"), "EN affix bias renders Fierce for liet (got: %s)" % bias_txt_en)
+	assert_true(bias_txt_en.contains("Elemental"), "EN affix bias renders Elemental for nguyen_to")
+	assert_true(bias_txt_en.contains("Iron-Wall"), "EN affix bias renders Iron-Wall for thiet_bich")
+	for raw_id in ["liet", "nguyen_to", "thiet_bich"]:
+		assert_false(bias_txt_en.contains(raw_id), "EN affix bias must not display raw id %s" % raw_id)
+
+	var w_vi: _RefiningWindow = auto_free(_RefiningWindow.new())
+	w_vi.loc = loc_vi
+	w_vi.layout_w = 1920.0
+	add_child(w_vi)
+	w_vi.show_view(_RefiningWindow.sample_view(), "tab:0", false)
+	var bias_txt_vi: String = _all_label_texts(_find(w_vi, "AffixBiasSection"))
+	assert_true(bias_txt_vi.contains("Liệt"), "VI affix bias renders Liệt for liet (got: %s)" % bias_txt_vi)
+	assert_true(bias_txt_vi.contains("Ngũ Hành"), "VI affix bias renders Ngũ Hành for nguyen_to")
+	assert_true(bias_txt_vi.contains("Thiết Bích"), "VI affix bias renders Thiết Bích for thiet_bich")
+
+	# Bug 2: Structural Materials (V_struct + Auto-Fill + Clear All) stay cleanly inside the scroll fold at 1280x720 & 1920x1080
+	for vp in [Vector2(1280, 720), Vector2(1600, 900), Vector2(1920, 1080)]:
+		var host: Control = auto_free(Control.new())
+		host.position = Vector2.ZERO
+		host.size = Vector2(minf(vp.x - 40.0, 1440.0), vp.y - 100.0)
+		add_child(host)
+		var w_vp: _RefiningWindow = _RefiningWindow.new()
+		w_vp.visible = true
+		w_vp.loc = loc_en
+		w_vp.layout_w = vp.x
+		w_vp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		host.add_child(w_vp)
+		w_vp.show_view(_RefiningWindow.sample_view(), "tab:0", false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var base_scroll: ScrollContainer = _find(w_vp, "BaseListScroll") as ScrollContainer
+		assert_true(base_scroll != null, "BaseListScroll bounds base list height at %s" % str(vp))
+		assert_true(base_scroll.custom_minimum_size.y <= 140.0, "BaseListScroll height bounded <= 140 px at %s" % str(vp))
+		var r3_sc: ScrollContainer = w_vp._r3_scroll
+		var v_lbl: Control = _find(w_vp, "VStructSummary") as Control
+		var auto_btn: Control = _find(w_vp, "AutoFillButton") as Control
+		var clr_btn: Control = _find(w_vp, "ClearMaterialsButton") as Control
+		assert_true(v_lbl != null and auto_btn != null and clr_btn != null, "Structural summary & buttons present at %s" % str(vp))
+		var sc_bottom: float = r3_sc.global_position.y + r3_sc.size.y
+		assert_true(r3_sc.size.y > 200.0, "R3 scroll has real viewport height at %s (got %.1f)" % [str(vp), r3_sc.size.y])
+		assert_true(v_lbl.global_position.y + v_lbl.size.y <= sc_bottom + 2.0,
+			"V_struct fits without bottom clipping at %s (bottom=%.1f, scroll_bottom=%.1f)" % [str(vp), v_lbl.global_position.y + v_lbl.size.y, sc_bottom])
+		assert_true(auto_btn.global_position.y + auto_btn.size.y <= sc_bottom + 2.0,
+			"Auto-Fill button fits without bottom clipping at %s (bottom=%.1f, scroll_bottom=%.1f)" % [str(vp), auto_btn.global_position.y + auto_btn.size.y, sc_bottom])
+		assert_true(clr_btn.global_position.y + clr_btn.size.y <= sc_bottom + 2.0,
+			"Clear All button fits without bottom clipping at %s (bottom=%.1f, scroll_bottom=%.1f)" % [str(vp), clr_btn.global_position.y + clr_btn.size.y, sc_bottom])
+		host.queue_free()

@@ -692,16 +692,15 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 		for wl in _way_graph_view.pending_plan_stat_lines().slice(0, 6):
 			lines.append("  " + str(wl))
 	var bt: Dictionary = Dictionary(v.get("bt_tree_summary", {}))
-	lines.append(
-		_t(
-			"ui.dao_do.breakthrough_curve_bt_tree_raw_curved_k",
-			{
-				"p0": "%.1f" % float(bt.get("raw_sum", 0.0)),
-				"p1": "%.1f" % float(bt.get("curved_bt_tree", 0.0)),
-				"p2": "%.0f" % float(bt.get("k", 8.0))
-			}
-		)
+	var bt_line: String = _t(
+		"ui.dao_do.breakthrough_curve_bt_tree_raw_curved_k",
+		{
+			"p0": "%.1f" % float(bt.get("raw_sum", 0.0)),
+			"p1": "%.1f" % float(bt.get("curved_bt_tree", 0.0)),
+			"p2": "%.0f" % float(bt.get("k", 8.0))
+		}
 	)
+	lines.append(bt_line.replace(" (bt_tree)", "").replace("(bt_tree)", ""))
 	var caps: Array = Array(v.get("capabilities", []))
 	if caps.is_empty():
 		lines.append(_t("ui.dao_do.capabilities_none_held_yet"))

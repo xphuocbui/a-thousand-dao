@@ -1069,7 +1069,7 @@
           "window": 2,
           "place_slot": "offer_place",
           "if_target_lost": "orphan",
-          "title": "Nhận bản vẽ luyện khí",
+          "title": "Nhận bản vẽ luyện bảo",
           "text": [
             "Xem kỹ thông số và thuộc tính mà {offerer} cần."
           ]
@@ -1083,7 +1083,7 @@
           "if_target_lost": "orphan",
           "title": "Rèn pháp khí",
           "text": [
-            "Tụ hỏa luyện khí cho đến khi linh văn thành hình."
+            "Tụ hỏa luyện bảo cho đến khi linh văn thành hình."
           ]
         },
         {
@@ -1985,7 +1985,7 @@
           "if_target_lost": "orphan",
           "title": "Chuyển khế ước về {place}",
           "text": [
-            "Giao lại bản giao kèo có dấu ấn cho {offerer}."
+            "Giao lại bản giao kèo có dấu ấn cho {offerer} tại {place}."
           ]
         }
       ],
@@ -6148,7 +6148,7 @@
     },
     {
       "id": "qt_a6_08_beast_migration_watch",
-      "name": "Hộ tống bầy linh thú di cư qua thung lũng phàm nhân",
+      "name": "Hộ tống bầy linh thú di cư qua thung lũng phàm nhân gần {target_place}",
       "tier": "major",
       "offer_kinds": [
         "person",
@@ -6400,7 +6400,7 @@
     },
     {
       "id": "qt_a6_10_war_prisoner_exchange",
-      "name": "Làm trung gian trao đổi tù binh giữa hai chiến tuyến",
+      "name": "Làm trung gian trao đổi tù binh giữa hai chiến tuyến tại {target_place}",
       "tier": "major",
       "offer_kinds": [
         "person",

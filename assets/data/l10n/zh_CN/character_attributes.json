@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "character_attributes",
+  "records": {
+    "ngo_tinh": {
+      "name": "悟性",
+      "desc": "参悟功法、顿悟、发掘丹方与冲破瓶颈的能力。"
+    },
+    "can_cot": {
+      "name": "根骨",
+      "desc": "肉身资质：影响气血、丹毒抗性与炼体。"
+    },
+    "than_hon": {
+      "name": "神魂",
+      "desc": "神识根基：影响御使法宝与探查四周。"
+    },
+    "khi_van": {
+      "name": "气运",
+      "desc": "影响机缘、奇遇、罕见奇珍及炼制大成的概率。"
+    },
+    "dao_tam": {
+      "name": "道心",
+      "desc": "本心坚毅：抵御心魔、走火入魔与幻境。"
+    },
+    "mi_luc": {
+      "name": "魅力",
+      "desc": "风采与威望：影响人物好感、交易价格与打探消息。"
+    },
+    "grade_ha": {
+      "name": "下"
+    },
+    "grade_trung": {
+      "name": "中"
+    },
+    "grade_thuong": {
+      "name": "上"
+    },
+    "grade_cuc_pham": {
+      "name": "极品"
+    },
+    "grade_thien": {
+      "name": "天"
+    },
+    "tan_tu": {
+      "name": "散修",
+      "desc": "孤身踏上仙途，不受宗门羁绊。"
+    },
+    "tong_mon": {
+      "name": "宗门弟子",
+      "desc": "初涉仙途便拜入宗门，有师门庇护与依托。"
+    },
+    "gia_toc": {
+      "name": "修真世家",
+      "desc": "出身修仙家族，自带初始灵石与资粮。"
+    }
+  }
+}

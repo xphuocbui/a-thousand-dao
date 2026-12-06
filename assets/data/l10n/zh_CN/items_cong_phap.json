@@ -1,0 +1,820 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_cong_phap",
+  "records": {
+    "afterimage-sword-canon": {
+      "name": "残影剑经"
+    },
+    "am_anh_bi_thuat": {
+      "name": "暗影秘术"
+    },
+    "anvil-thunder-canon": {
+      "name": "砧雷锻经"
+    },
+    "appraisers-eye": {
+      "name": "鉴宝眼"
+    },
+    "armillary-array-canon": {
+      "name": "璇玑阵经"
+    },
+    "army-breaker-spear": {
+      "name": "破军枪诀"
+    },
+    "ashen-phoenix-canon": {
+      "name": "灰凤典"
+    },
+    "asking-blade-canon": {
+      "name": "问锋剑经"
+    },
+    "autumn-grave-canon": {
+      "name": "秋坟经"
+    },
+    "bark-and-timber-breath": {
+      "name": "木石负重功"
+    },
+    "bellows-and-hearth-breath": {
+      "name": "风灶吐纳法"
+    },
+    "bich-ngoc-chisel-canon": {
+      "name": "碧玉琢石功"
+    },
+    "black-ice-method": {
+      "name": "黑冰诀"
+    },
+    "black-toad-venom-manual": {
+      "name": "乌蟾毒经"
+    },
+    "black-wind-blood-sabre": {
+      "name": "黑风血刀"
+    },
+    "blood-ink-canon": {
+      "name": "血墨经"
+    },
+    "borrowed-wick-sutra": {
+      "name": "借灯经"
+    },
+    "boundary-stele-array-canon": {
+      "name": "界碑阵经"
+    },
+    "bowing-stars-canon": {
+      "name": "拱星经"
+    },
+    "bronze-sounding-canon": {
+      "name": "听金叩典"
+    },
+    "brook-wash-breath": {
+      "name": "溪水洗尘法"
+    },
+    "broth-kettle-breath": {
+      "name": "釜汤吐纳法"
+    },
+    "brushed-sleeve-step": {
+      "name": "拂衣步"
+    },
+    "buried-vault-coin-canon": {
+      "name": "埋库钱经"
+    },
+    "burning-feather-body-canon": {
+      "name": "焚羽体经"
+    },
+    "calm-wind-staff-canon": {
+      "name": "定风杖经"
+    },
+    "canglang-body-canon": {
+      "name": "沧浪濯体经"
+    },
+    "canon-of-longing": {
+      "name": "相思经"
+    },
+    "canopy-bell-canon": {
+      "name": "林铃经"
+    },
+    "canopy-furnace-canon": {
+      "name": "华盖炉经"
+    },
+    "censer-smoke-manual": {
+      "name": "炉烟诀"
+    },
+    "charcoal-burners-primer": {
+      "name": "烧炭诀"
+    },
+    "charcoal-pit-breath": {
+      "name": "炭坑息"
+    },
+    "cinnabar-washing-primer": {
+      "name": "淘砂诀"
+    },
+    "clay-mould-primer": {
+      "name": "范土诀"
+    },
+    "clear-frost-breath": {
+      "name": "青霜吐纳诀"
+    },
+    "cliff-hearth-breath": {
+      "name": "崖灶息功"
+    },
+    "cloud-herd-body-canon": {
+      "name": "牧云体经"
+    },
+    "cloud-mother-seal": {
+      "name": "云母印"
+    },
+    "cold-plum-sword-primer": {
+      "name": "寒梅剑诀"
+    },
+    "contract-sword-canon": {
+      "name": "契剑经"
+    },
+    "copper-mountain-bell-canon": {
+      "name": "铜山残钟经"
+    },
+    "crane-bond-rite": {
+      "name": "鹤契术"
+    },
+    "debt-ledger-blade": {
+      "name": "血债刀录"
+    },
+    "deep-vein-scripture": {
+      "name": "深脉经"
+    },
+    "dew-gathering-breath": {
+      "name": "收露息"
+    },
+    "dia_hoa": {
+      "name": "赤焰地诀"
+    },
+    "dia_kim": {
+      "name": "庚金地诀"
+    },
+    "dia_moc": {
+      "name": "青木地诀"
+    },
+    "dia_tho": {
+      "name": "厚土地诀"
+    },
+    "dia_thuy": {
+      "name": "玄水地诀"
+    },
+    "dipper-handle-canon": {
+      "name": "斗柄经"
+    },
+    "drawn-out-edge-canon": {
+      "name": "迟刃经"
+    },
+    "dry-road-sword-primer": {
+      "name": "旱路剑诀"
+    },
+    "duckweed-drift-primer": {
+      "name": "浮萍诀"
+    },
+    "dusk-gathering-primer": {
+      "name": "晚采诀"
+    },
+    "emerald-haze-canon": {
+      "name": "翠微真经"
+    },
+    "empty-mountain-sutra": {
+      "name": "空山经"
+    },
+    "evening-dust-primer": {
+      "name": "暮尘诀"
+    },
+    "evening-ferry-breath": {
+      "name": "晚渡吐纳法"
+    },
+    "evening-haze-furnace": {
+      "name": "烟光炉法"
+    },
+    "evening-song-of-the-boats": {
+      "name": "渔舟唱晚曲"
+    },
+    "fallen-star-forging-rite": {
+      "name": "陨星锻法"
+    },
+    "falling-plum-flute-canon": {
+      "name": "落梅笛经"
+    },
+    "ferry-pole-primer": {
+      "name": "撑渡诀"
+    },
+    "fire-in-the-thread": {
+      "name": "火织诀"
+    },
+    "five-virtue-phoenix-canon": {
+      "name": "五德凤凰经"
+    },
+    "flooded-field-verse": {
+      "name": "水田诀"
+    },
+    "formless-ruin-canon": {
+      "name": "无形废经"
+    },
+    "frost-lotus-array-canon": {
+      "name": "霜莲阵经"
+    },
+    "frost-pine-ward-canon": {
+      "name": "霜松符经"
+    },
+    "furrow-iron-breath": {
+      "name": "犁铁息"
+    },
+    "gale-courier-scripture": {
+      "name": "风使经"
+    },
+    "gate-sword-primer": {
+      "name": "山门剑诀"
+    },
+    "gathered-haze-canon": {
+      "name": "凝烟经"
+    },
+    "golden-valley-ledger-canon": {
+      "name": "金谷账经"
+    },
+    "good-rain-canon": {
+      "name": "好雨经"
+    },
+    "grain-rain-canon": {
+      "name": "谷雨经"
+    },
+    "grave-sweeping-chant": {
+      "name": "扫墓歌"
+    },
+    "green-furnace-canon": {
+      "name": "青炉经"
+    },
+    "hanging-bells-array": {
+      "name": "悬钟阵"
+    },
+    "haze-walk": {
+      "name": "雾步"
+    },
+    "hearth-ash-breath": {
+      "name": "炉灰吐纳法"
+    },
+    "hearth-simmer-breath": {
+      "name": "灶下文火诀"
+    },
+    "heaven-treasure-refining-canon": {
+      "name": "天宝炼经"
+    },
+    "heavenly-pivot-true-canon": {
+      "name": "天枢真经"
+    },
+    "heavenly-tribulation-scripture": {
+      "name": "天劫经"
+    },
+    "herd-call": {
+      "name": "群马号"
+    },
+    "hidden-gate-array": {
+      "name": "雾隐门阵"
+    },
+    "hollow-bell-canon": {
+      "name": "虚钟经"
+    },
+    "hollow-tide-scripture": {
+      "name": "空潮经"
+    },
+    "hundred-arts-sage-canon": {
+      "name": "百法贤经"
+    },
+    "hundred-blades-canon": {
+      "name": "百刃经"
+    },
+    "hundred-call-breath": {
+      "name": "百鸣息"
+    },
+    "hundred-echo-palm-scripture": {
+      "name": "百响掌经"
+    },
+    "hundred-herb-mending-scripture": {
+      "name": "百草补经"
+    },
+    "hundred-herbs-tasting": {
+      "name": "百草尝诀"
+    },
+    "hundred-refinings-art": {
+      "name": "百炼法"
+    },
+    "hunters-reach-canon": {
+      "name": "猎程经"
+    },
+    "ice-fish-boat-breath": {
+      "name": "冰鱼船息法"
+    },
+    "idle-cloud-reflection-canon": {
+      "name": "闲云潭影经"
+    },
+    "indigo-vat-canon": {
+      "name": "青鼎经"
+    },
+    "ink-grinding-breath": {
+      "name": "磨墨息"
+    },
+    "ink-grinding-primer": {
+      "name": "磨墨诀"
+    },
+    "iron-hide-manual": {
+      "name": "铁皮诀"
+    },
+    "jade-of-resentment-ward": {
+      "name": "恨璧阵"
+    },
+    "jade-vessel-ice-heart-canon": {
+      "name": "玉壶冰心经"
+    },
+    "khoi_minh_quang_quyet": {
+      "name": "启明光诀"
+    },
+    "kim_cang_the": {
+      "name": "金刚体"
+    },
+    "lamp-ward-seal-canon": {
+      "name": "守灯印经"
+    },
+    "lantern-ward-art": {
+      "name": "护灯诀"
+    },
+    "last-lamp-vigil": {
+      "name": "残灯守夜"
+    },
+    "lightning-rod-sword": {
+      "name": "引雷剑诀"
+    },
+    "lingzhi-pickers-song": {
+      "name": "采芝歌"
+    },
+    "listening-bell-seal": {
+      "name": "闻铃印"
+    },
+    "listening-pine-primer": {
+      "name": "听松诀"
+    },
+    "listening-rain-sutra": {
+      "name": "听雨真经"
+    },
+    "living-scroll-art": {
+      "name": "活卷术"
+    },
+    "locust-shade-breathing": {
+      "name": "槐阴吐纳功"
+    },
+    "loi_de_chan_kinh": {
+      "name": "雷帝真经"
+    },
+    "lone-branch-sword": {
+      "name": "独枝剑"
+    },
+    "lone-crane-metal-canon": {
+      "name": "孤鹤金经"
+    },
+    "lone-line-sitting-canon": {
+      "name": "独钓坐经"
+    },
+    "long-sky-one-colour": {
+      "name": "秋水长天经"
+    },
+    "long_tuong_cong": {
+      "name": "龙象功"
+    },
+    "loom-of-letters-array": {
+      "name": "文机阵经"
+    },
+    "market-scale-breath": {
+      "name": "市秤功"
+    },
+    "marsh-reed-breath": {
+      "name": "芦荡息法"
+    },
+    "mist-lock-array-canon": {
+      "name": "锁雾阵经"
+    },
+    "molten-bronze-litany": {
+      "name": "熔铜偈"
+    },
+    "moon-holding-scripture": {
+      "name": "含月经"
+    },
+    "morning-sun-feather-fan": {
+      "name": "朝阳羽扇诀"
+    },
+    "moulted-feather-fan": {
+      "name": "蜕羽扇诀"
+    },
+    "mountain-bone-body-art": {
+      "name": "山骨体术"
+    },
+    "mountain-heart-canon": {
+      "name": "山心经"
+    },
+    "mulberry-ink-primer": {
+      "name": "桑墨诀"
+    },
+    "mulberry-leaf-breath": {
+      "name": "桑叶息"
+    },
+    "mulberry-row-breath": {
+      "name": "桑垄息"
+    },
+    "nacre-over-grit-canon": {
+      "name": "包沙成珠诀"
+    },
+    "nhat_nguyet_phan_hanh_kinh": {
+      "name": "日月分行经"
+    },
+    "nhat_thuc_huyen_quang_kinh": {
+      "name": "日食玄光经"
+    },
+    "night-beside-the-tree": {
+      "name": "宿树诀"
+    },
+    "night-glow-blood-sabre-canon": {
+      "name": "夜光血刀经"
+    },
+    "night-moth-karst-canon": {
+      "name": "幽兰夜蛾经"
+    },
+    "nine-bends-art": {
+      "name": "九曲诀"
+    },
+    "nine-cycle-mercury-art": {
+      "name": "九转汞法"
+    },
+    "nine-seal-ledger": {
+      "name": "九印录"
+    },
+    "nine-shao-advent": {
+      "name": "九成来仪经"
+    },
+    "nine-temper-scripture": {
+      "name": "九炼经"
+    },
+    "north-wind-cold-light-sword": {
+      "name": "朔气寒光剑"
+    },
+    "old-reflection-art": {
+      "name": "画旧影法"
+    },
+    "opening-thunder-canon": {
+      "name": "启雷经"
+    },
+    "painted-beams-dawn-flight": {
+      "name": "画栋朝飞"
+    },
+    "painted-dipper-canon": {
+      "name": "画斗经"
+    },
+    "pear-blossom-snow-sword": {
+      "name": "梨花雪剑"
+    },
+    "pearl-diver-breath": {
+      "name": "潜珠息"
+    },
+    "phong_hanh_quyet": {
+      "name": "风行诀"
+    },
+    "pine-paper-talisman-primer": {
+      "name": "松纸符诀"
+    },
+    "pine-rain-canon": {
+      "name": "松海雨经"
+    },
+    "pine-warden-staff-and-bow-canon": {
+      "name": "巡松棍弓经"
+    },
+    "pine-wave-true-canon": {
+      "name": "松涛真经"
+    },
+    "pine-wind-fingering": {
+      "name": "松风指法"
+    },
+    "plum-through-snow-sword-canon": {
+      "name": "梅穿雪剑经"
+    },
+    "purple-smoke-furnace-canon": {
+      "name": "紫烟炉经"
+    },
+    "raft-and-root-primer": {
+      "name": "筏根诀"
+    },
+    "rain-chain-sword-scripture": {
+      "name": "雨链剑经"
+    },
+    "rain-cistern-breath": {
+      "name": "雨池吐纳法"
+    },
+    "rain-on-bamboo-breath": {
+      "name": "竹雨息"
+    },
+    "rain-on-bronze-primer": {
+      "name": "雨打铜诀"
+    },
+    "rainfast-ink-art": {
+      "name": "雨不化墨法"
+    },
+    "red-bean-primer": {
+      "name": "红豆诀"
+    },
+    "red-debt-rite": {
+      "name": "赤债仪"
+    },
+    "red-sand-sabre-primer": {
+      "name": "赤沙刀诀"
+    },
+    "red-sun-scripture": {
+      "name": "赤日经"
+    },
+    "red-wall-rebirth": {
+      "name": "赤城涅槃"
+    },
+    "reeling-thread-breath": {
+      "name": "抽丝息"
+    },
+    "returning-swallow-breath": {
+      "name": "归燕息"
+    },
+    "returning-wake-verse": {
+      "name": "回流诗"
+    },
+    "rite-of-the-grain-rain": {
+      "name": "谷雨仪"
+    },
+    "river-ice-groom-breath": {
+      "name": "寒池担息法"
+    },
+    "river-road-breath": {
+      "name": "江路功"
+    },
+    "road-mist-primer": {
+      "name": "路雾诀"
+    },
+    "rock-splitting-root": {
+      "name": "裂石根诀"
+    },
+    "roosting-branch-canon": {
+      "name": "栖枝经"
+    },
+    "rotting-canopy-canon": {
+      "name": "腐冠典"
+    },
+    "ruin-ledger-scripture": {
+      "name": "废账经"
+    },
+    "sand-holding-sabre-canon": {
+      "name": "镇沙刀经"
+    },
+    "sand-wall-primer": {
+      "name": "沙墙诀"
+    },
+    "satchel-hall-healing-canon": {
+      "name": "青囊养脉经"
+    },
+    "scorch-fist-primer": {
+      "name": "灼拳初解"
+    },
+    "seal-listening-art": {
+      "name": "听印术"
+    },
+    "sealed-cold-sutra": {
+      "name": "封寒经"
+    },
+    "second-spring-needle-art": {
+      "name": "回春针法"
+    },
+    "seed-and-soil-primer": {
+      "name": "种土诀"
+    },
+    "seed-store-method": {
+      "name": "藏种法"
+    },
+    "seedling-breath-primer": {
+      "name": "秧息诀"
+    },
+    "shade-orchid-breath": {
+      "name": "幽兰息法"
+    },
+    "shang-mountain-lingzhi-canon": {
+      "name": "商山芝经"
+    },
+    "shao-remnant-score": {
+      "name": "韶音残谱"
+    },
+    "singing-luan-bell-canon": {
+      "name": "鸣鸾钟经"
+    },
+    "sitting-cloud-canon": {
+      "name": "坐看云起经"
+    },
+    "sixty-year-flower": {
+      "name": "六十年花"
+    },
+    "slow-hour-scripture": {
+      "name": "迟时经"
+    },
+    "snow-hearth-primer": {
+      "name": "雪灶诀"
+    },
+    "snow-plum-sword": {
+      "name": "雪梅剑诀"
+    },
+    "southern-shore-cloud-canon": {
+      "name": "南浦云经"
+    },
+    "spring-flood-raft-art": {
+      "name": "春汛筏法"
+    },
+    "spring-levy-drum": {
+      "name": "春点鼓法"
+    },
+    "star-lake-mirror": {
+      "name": "星落镜诀"
+    },
+    "star-pacing-primer": {
+      "name": "步罡诀"
+    },
+    "star-quench-canon": {
+      "name": "淬星经"
+    },
+    "startled-goose-step": {
+      "name": "惊鸿步"
+    },
+    "still-moon-tide-scripture": {
+      "name": "静月潮经"
+    },
+    "still-water-mirror-canon": {
+      "name": "止水鉴经"
+    },
+    "stilled-hour-sutra": {
+      "name": "停时经"
+    },
+    "stone-stove-breath": {
+      "name": "石灶吐纳法"
+    },
+    "straw-sandal-step-primer": {
+      "name": "芒鞋步诀"
+    },
+    "sulphur-lung-breath": {
+      "name": "磺肺息"
+    },
+    "sunset-cloud-canon": {
+      "name": "落霞真经"
+    },
+    "sweet-spring-wine-rite": {
+      "name": "醴酒诀"
+    },
+    "sword-washing-temper": {
+      "name": "洗剑淬法"
+    },
+    "tearing-force-rites": {
+      "name": "撕震仪"
+    },
+    "ten-thousand-ravines-zither-canon": {
+      "name": "万壑琴经"
+    },
+    "thanh-nang-balm-canon": {
+      "name": "青囊养生经"
+    },
+    "the-monks-rest": {
+      "name": "僧休曲"
+    },
+    "thien_hoa": {
+      "name": "赤焰天经"
+    },
+    "thien_kim": {
+      "name": "庚金天经"
+    },
+    "thien_moc": {
+      "name": "青木天经"
+    },
+    "thien_tho": {
+      "name": "厚土天经"
+    },
+    "thien_thuy": {
+      "name": "玄水天经"
+    },
+    "thorn-and-ink-verses": {
+      "name": "棘墨诗"
+    },
+    "thousand-bolt-scripture": {
+      "name": "千雷经"
+    },
+    "three-nights-on-the-road": {
+      "name": "三夜守路诀"
+    },
+    "thunder-in-the-rain-canon": {
+      "name": "闻雷经"
+    },
+    "tide-reading-gaze": {
+      "name": "观潮目"
+    },
+    "tier.dia": {
+      "name": "地阶"
+    },
+    "tier.hoang": {
+      "name": "黄阶"
+    },
+    "tier.huyen": {
+      "name": "玄阶"
+    },
+    "tier.thien": {
+      "name": "天阶"
+    },
+    "tinh_quang_xu_kinh": {
+      "name": "星光枢经"
+    },
+    "touchstone-primer": {
+      "name": "试金诀"
+    },
+    "tracker-sword-primer": {
+      "name": "寻踪剑诀"
+    },
+    "true-gold-canon": {
+      "name": "真金经"
+    },
+    "twin-span-pillar-method": {
+      "name": "双桥柱法"
+    },
+    "u_xu_anh_kinh": {
+      "name": "幽枢影经"
+    },
+    "unbroken-flesh-canon": {
+      "name": "不坏肉经"
+    },
+    "unbroken-thread-canon": {
+      "name": "不断丝经"
+    },
+    "undertow-litany": {
+      "name": "下流偈"
+    },
+    "unheeding-rain-heart-method": {
+      "name": "莫听心法"
+    },
+    "unstruck-bell-canon": {
+      "name": "不击钟经"
+    },
+    "vat-stirring-breath": {
+      "name": "搅鼎法"
+    },
+    "vent-sitting-breath": {
+      "name": "坐穴息"
+    },
+    "verdant-cycle-scripture": {
+      "name": "青环经"
+    },
+    "vermilion-tide-breath": {
+      "name": "朱海吐纳法"
+    },
+    "walking-out-of-the-grey": {
+      "name": "出灰断后法"
+    },
+    "warm-hearth-breath": {
+      "name": "暖灶吐纳法"
+    },
+    "warm-nurtured-treasure-sutra": {
+      "name": "温养宝经"
+    },
+    "washing-waves-canon": {
+      "name": "浪淘经"
+    },
+    "water-clock-breath": {
+      "name": "漏刻吐纳法"
+    },
+    "water-ends-primer": {
+      "name": "行到水穷诀"
+    },
+    "water-over-fire-canon": {
+      "name": "既济炉经"
+    },
+    "weighing-stone-primer": {
+      "name": "权石诀"
+    },
+    "whale-line-harpoon": {
+      "name": "鲸索叉法"
+    },
+    "whale-road-harpoon": {
+      "name": "鲸路标法"
+    },
+    "wild-geese-formation-canon": {
+      "name": "雁阵经"
+    },
+    "winter-toll-canon": {
+      "name": "冬算经"
+    },
+    "withered-branch-method": {
+      "name": "枯枝法"
+    },
+    "wolf-winter-arrow": {
+      "name": "狼冬箭"
+    },
+    "woven-cage-breath": {
+      "name": "编笼息"
+    },
+    "wutong-dawn-breath": {
+      "name": "梧桐朝息诀"
+    },
+    "yoke-and-axle-breath": {
+      "name": "轭轴吐纳法"
+    }
+  }
+}

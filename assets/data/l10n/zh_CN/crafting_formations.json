@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "crafting_formations",
+  "records": {
+    "tu_linh": {
+      "name": "聚灵阵"
+    },
+    "thanh_moc": {
+      "name": "青木阵"
+    },
+    "ho_son": {
+      "name": "护山阵"
+    }
+  }
+}

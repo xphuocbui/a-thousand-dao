@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "domain": "items_artifacts",
+  "records": {
+    "grade.pham": {
+      "name": "凡品"
+    },
+    "grade.ha": {
+      "name": "下品"
+    },
+    "grade.trung": {
+      "name": "中品"
+    },
+    "grade.thuong": {
+      "name": "上品"
+    },
+    "grade.cuc": {
+      "name": "极品"
+    },
+    "tier.luyen_khi": {
+      "name": "法器"
+    },
+    "tier.truc_co": {
+      "name": "法宝"
+    },
+    "tier.ket_dan": {
+      "name": "灵宝"
+    },
+    "tier.nguyen_anh": {
+      "name": "通天灵宝"
+    },
+    "tier.hoa_than": {
+      "name": "仿制仙器"
+    },
+    "phi_kiem": {
+      "name": "飞剑"
+    },
+    "an": {
+      "name": "印"
+    },
+    "chuong": {
+      "name": "钟"
+    },
+    "ho_lo": {
+      "name": "葫芦"
+    },
+    "thuan": {
+      "name": "盾"
+    },
+    "giap": {
+      "name": "甲"
+    },
+    "phien": {
+      "name": "扇"
+    },
+    "cham": {
+      "name": "针"
+    },
+    "ky": {
+      "name": "旗"
+    },
+    "phu": {
+      "name": "斧"
+    },
+    "tien_tieu": {
+      "name": "长箫"
+    },
+    "cam": {
+      "name": "琴"
+    },
+    "mao": {
+      "name": "矛"
+    },
+    "co": {
+      "name": "鼓"
+    },
+    "kinh": {
+      "name": "镜"
+    },
+    "huong_lo": {
+      "name": "香炉"
+    },
+    "dang": {
+      "name": "灯"
+    },
+    "lac_thiet": {
+      "name": "烙铁"
+    },
+    "loi_truong": {
+      "name": "雷杖"
+    },
+    "nhan": {
+      "name": "指环"
+    },
+    "ngoc_boi": {
+      "name": "玉佩"
+    },
+    "dao_bao": {
+      "name": "道袍"
+    },
+    "affix.liet": {
+      "word": "烈"
+    },
+    "affix.kien": {
+      "word": "坚"
+    },
+    "affix.linh": {
+      "word": "灵"
+    },
+    "affix.tu_khi": {
+      "word": "聚气"
+    },
+    "affix.ho_than": {
+      "word": "护身"
+    },
+    "affix.duong_sinh": {
+      "word": "养生"
+    },
+    "affix.tinh_tam": {
+      "word": "静心"
+    },
+    "affix.phuc_duyen": {
+      "word": "福缘"
+    },
+    "affix.nguyen_to": {
+      "word": "五行"
+    },
+    "affix.thiet_bich": {
+      "word": "铁壁"
+    }
+  }
+}

@@ -27,6 +27,9 @@ var lag_hold_sec: float = 0.15
 var lag_drain_sec: float = 0.60
 var lag_value: float = 0.0
 
+## Width in pixels of the dark outline drawn behind the stat bar label for crisp contrast over fills.
+var text_outline_size: int = 3
+
 var _lag_hold_left: float = 0.0
 var _lag_drain_start: float = 0.0
 var _lag_drain_elapsed: float = 0.0
@@ -36,8 +39,26 @@ var _lag_initialized: bool = false
 const TROUGH_BG := Color("#18110C")
 const TROUGH_RIM := Color("#8A6D3B", 0.85)
 const LEAD_HIGHLIGHT := Color(1.0, 0.97, 0.90, 0.58)
-const TEXT_OUTLINE := Color("#140D08")
+const TEXT_OUTLINE := Color("#100A06")
+const TEXT_SHADOW := Color(0.05, 0.03, 0.02, 0.90)
+const BRIGHT_FILL_SCRIM := Color(0.08, 0.05, 0.03, 0.52)
+const BRIGHT_FILL_LUMINANCE_THRESHOLD := 0.18
 const TEXT_DEFAULT := Color("#F8F4EC")
+
+
+## Computes WCAG 2.1 sRGB relative luminance for [param c] in [0.0, 1.0].
+static func relative_luminance(c: Color) -> float:
+	var sr: float = c.r / 12.92 if c.r <= 0.03928 else pow((c.r + 0.055) / 1.055, 2.4)
+	var sg: float = c.g / 12.92 if c.g <= 0.03928 else pow((c.g + 0.055) / 1.055, 2.4)
+	var sb: float = c.b / 12.92 if c.b <= 0.03928 else pow((c.b + 0.055) / 1.055, 2.4)
+	return 0.2126 * sr + 0.7152 * sg + 0.0722 * sb
+
+
+## Computes WCAG 2.1 contrast ratio between [param a] and [param b] (1.0 .. 21.0).
+static func contrast_ratio(a: Color, b: Color) -> float:
+	var la: float = relative_luminance(a)
+	var lb: float = relative_luminance(b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
 func _init() -> void:
@@ -182,8 +203,18 @@ func _draw() -> void:
 	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var tx: float = size.x - tw - 7.0 if mirrored else 7.0
 	var ty: float = (size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, TEXT_OUTLINE)
-	var ink: Color = (
-		get_theme_color(&"text", &"FightStatBar") if has_theme_color(&"text", &"FightStatBar") else TEXT_DEFAULT
-	)
+	var bright_fill: bool = relative_luminance(fill) > BRIGHT_FILL_LUMINANCE_THRESHOLD
+	if bright_fill and w > 0.0 and r.size.y > 0.0:
+		var sx0: float = maxf(r.position.x, tx - 4.0)
+		var sx1: float = minf(r.end.x, tx + tw + 4.0)
+		var scrim: Rect2 = Rect2(Vector2(sx0, r.position.y), Vector2(maxf(0.0, sx1 - sx0), r.size.y)).intersection(fr)
+		if scrim.size.x > 0.0 and scrim.size.y > 0.0:
+			draw_rect(scrim, BRIGHT_FILL_SCRIM)
+	draw_string(font, Vector2(tx + 1.0, ty + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_SHADOW)
+	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, text_outline_size, TEXT_OUTLINE)
+	var ink: Color = TEXT_DEFAULT
+	if has_theme_color_override(&"text"):
+		ink = get_theme_color(&"text")
+	elif not bright_fill and has_theme_color(&"text", &"FightStatBar"):
+		ink = get_theme_color(&"text", &"FightStatBar")
 	draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
