@@ -1640,8 +1640,83 @@ msgstr "You already hold the highest bid."
 msgid "ui.auction.your_consigned_lot_consignor_spectator_mode"
 msgstr "Your Consigned Lot — Consignor Spectator Mode (self-bidding disabled)."
 
+msgid "ui.audio.collapse"
+msgstr "Collapse music player"
+
+msgid "ui.audio.expand"
+msgstr "Expand music player"
+
+msgid "ui.audio.idle"
+msgstr "Quiet"
+
+msgid "ui.audio.mute"
+msgstr "Mute audio"
+
 msgid "ui.audio.now_playing"
 msgstr "Now playing: {title}"
+
+msgid "ui.audio.pause"
+msgstr "Pause music"
+
+msgid "ui.audio.paused"
+msgstr "Paused"
+
+msgid "ui.audio.paused_track"
+msgstr "Paused — {title}"
+
+msgid "ui.audio.player_title"
+msgstr "Music Player"
+
+msgid "ui.audio.pool.calamity"
+msgstr "Calamity"
+
+msgid "ui.audio.pool.event_special"
+msgstr "Special Event"
+
+msgid "ui.audio.pool.map_peace"
+msgstr "Peaceful Journey"
+
+msgid "ui.audio.pool.map_peace_medieval"
+msgstr "Ancient Roads"
+
+msgid "ui.audio.pool.map_peace_solo"
+msgstr "Solitude"
+
+msgid "ui.audio.pool.menu"
+msgstr "Title Theme"
+
+msgid "ui.audio.pool.sect_theme"
+msgstr "Sect Theme"
+
+msgid "ui.audio.pool.tribulation"
+msgstr "Tribulation"
+
+msgid "ui.audio.pool.war"
+msgstr "War & Combat"
+
+msgid "ui.audio.pool_line"
+msgstr "Mood: {pool}"
+
+msgid "ui.audio.resume"
+msgstr "Resume music"
+
+msgid "ui.audio.skip"
+msgstr "Skip track"
+
+msgid "ui.audio.status_playing"
+msgstr "Playing"
+
+msgid "ui.audio.unmute"
+msgstr "Unmute audio"
+
+msgid "ui.audio.volume_down"
+msgstr "Decrease music volume"
+
+msgid "ui.audio.volume_slider"
+msgstr "Music volume: {pct}%"
+
+msgid "ui.audio.volume_up"
+msgstr "Increase music volume"
 
 msgid "ui.barter.appraisal_fresh"
 msgstr "Appraisal: ✓ Fresh ({p0})"

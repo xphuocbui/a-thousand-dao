@@ -1637,8 +1637,83 @@ msgstr "You already hold the highest bid."
 msgid "ui.auction.your_consigned_lot_consignor_spectator_mode"
 msgstr "Your Consigned Lot — Consignor Spectator Mode (self-bidding disabled)."
 
+msgid "ui.audio.collapse"
+msgstr "Thu gọn trình phát nhạc"
+
+msgid "ui.audio.expand"
+msgstr "Mở rộng trình phát nhạc"
+
+msgid "ui.audio.idle"
+msgstr "Yên tĩnh"
+
+msgid "ui.audio.mute"
+msgstr "Tắt âm thanh"
+
 msgid "ui.audio.now_playing"
 msgstr "Đang phát: {title}"
+
+msgid "ui.audio.pause"
+msgstr "Tạm dừng nhạc"
+
+msgid "ui.audio.paused"
+msgstr "Tạm dừng"
+
+msgid "ui.audio.paused_track"
+msgstr "Tạm dừng — {title}"
+
+msgid "ui.audio.player_title"
+msgstr "Trình phát nhạc"
+
+msgid "ui.audio.pool.calamity"
+msgstr "Tai kiếp"
+
+msgid "ui.audio.pool.event_special"
+msgstr "Sự kiện đặc biệt"
+
+msgid "ui.audio.pool.map_peace"
+msgstr "Du hành thanh bình"
+
+msgid "ui.audio.pool.map_peace_medieval"
+msgstr "Cổ đạo"
+
+msgid "ui.audio.pool.map_peace_solo"
+msgstr "Tĩnh lặng"
+
+msgid "ui.audio.pool.menu"
+msgstr "Nhạc chủ đề"
+
+msgid "ui.audio.pool.sect_theme"
+msgstr "Nhạc tông môn"
+
+msgid "ui.audio.pool.tribulation"
+msgstr "Độ kiếp"
+
+msgid "ui.audio.pool.war"
+msgstr "Chiến sự"
+
+msgid "ui.audio.pool_line"
+msgstr "Không khí: {pool}"
+
+msgid "ui.audio.resume"
+msgstr "Tiếp tục phát nhạc"
+
+msgid "ui.audio.skip"
+msgstr "Chuyển bài"
+
+msgid "ui.audio.status_playing"
+msgstr "Đang phát"
+
+msgid "ui.audio.unmute"
+msgstr "Bật âm thanh"
+
+msgid "ui.audio.volume_down"
+msgstr "Giảm âm lượng nhạc"
+
+msgid "ui.audio.volume_slider"
+msgstr "Âm lượng nhạc nền: {pct}%"
+
+msgid "ui.audio.volume_up"
+msgstr "Tăng âm lượng nhạc"
 
 msgid "ui.barter.appraisal_fresh"
 msgstr "Appraisal: ✓ Fresh ({p0})"

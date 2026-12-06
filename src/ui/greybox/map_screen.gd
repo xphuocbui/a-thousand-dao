@@ -47,6 +47,11 @@ func audio_manager() -> AudioManager:
 	return _audio
 
 
+## Returns the HUD [MusicPlayerWidget] mounted beside the right navigation rail.
+func music_player_widget() -> MusicPlayerWidget:
+	return _music_player
+
+
 func _loc() -> Loc:
 	return loc if loc != null else HudReadouts.default_loc()
 
@@ -160,6 +165,7 @@ var _win_args: Array = []
 var _last_action_line: String = ""  # the last window action's first answer line (the actions smoke)
 var _menu := GameMenu.new()  # design/ux/game-menu.md
 var _audio := AudioManager.new()  # System #38 Audio (src/ui/audio/, ADR-0006)
+var _music_player := MusicPlayerWidget.new()  # HUD music player beside Z2 (System #38 Audio)
 var _full := FullScreenHost.new()  # full screens (hud.md Layout Zones): the abode, Đạo Đồ, tribulation, succession
 var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()  # design/gdd/thien-kiep.md (AC-TK-80..83)
@@ -924,6 +930,12 @@ func _build_layout() -> void:
 	z2.add_child(_sheet_button)
 	_win_buttons["character"] = _sheet_button
 	_z2_box = z2
+	_music_player.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_music_player.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_music_player.grow_vertical = Control.GROW_DIRECTION_END
+	_music_player.layout_changed.connect(_on_music_player_layout_changed)
+	add_child(_music_player)
+	_zones.append(_music_player)
 	_outliner.person_requested.connect(func(id: String): _open_person(id, _end_turn))
 	_outliner.place_requested.connect(_on_outliner_place)
 	_outliner.abode_requested.connect(func(): _open_full("abode"))
@@ -3158,7 +3170,8 @@ func _setup_windows() -> void:
 	)
 	if not _audio.music_track_started.is_connected(_on_music_track_started):
 		_audio.music_track_started.connect(_on_music_track_started)
-	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack]:
+	_music_player.configure(_audio, _settings, loc)
+	for lc in [_full, _win, _hint_banner, _alert_row, _toast_stack, _music_player]:
 		lc.refresh_locale()
 	_apply_settings.call_deferred()
 	_W.clear(_z2_box, [_sheet_button])
@@ -3925,8 +3938,27 @@ func _layout_right_rail() -> void:
 				avail_h
 			)
 		)
+	_position_music_player()
 	_update_map_safe_margins()
 	_sync_map_blocked_rects()
+
+
+## Anchors the HUD Music Player cleanly to the left of the Z2 navigation rail and below Z1/cartouche.
+func _position_music_player() -> void:
+	if not is_inside_tree() or _music_player == null or _z2_box == null:
+		return
+	var w: float = _music_player.preferred_width()
+	var right_off: float = _z2_box.offset_left - 10.0
+	_music_player.offset_top = _z2_box.offset_top
+	_music_player.offset_right = right_off
+	_music_player.offset_left = right_off - w
+	_music_player.reset_size()
+
+
+func _on_music_player_layout_changed(_expanded: bool) -> void:
+	_position_music_player()
+	_position_alert_row.call_deferred()
+	_sync_map_blocked_rects.call_deferred()
 
 
 ## Sends exact HUD safe insets (top bar + cartouche overhang, right nav rail, bottom toolbar, left margin) to MapView
@@ -4247,7 +4279,7 @@ func _on_locale_changed(new_locale: String) -> void:
 	else:
 		_outliner.refresh_locale()
 	_refresh_gp_banner_locale()
-	for lc in [_win, _places, _panel, _comparison, _full, _fight, _centre, _tips]:
+	for lc in [_win, _places, _panel, _comparison, _full, _fight, _centre, _tips, _music_player]:
 		lc.refresh_locale()
 	# CentreWindow.refresh_locale rebuilds the choice cards, which drops the guidance badges and the
 	# talisman / prep bars attached by this screen: re-apply them for an open (non-mercy) event.
@@ -8001,6 +8033,8 @@ func _position_alert_row() -> void:
 	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
 	var vw: float = get_viewport_rect().size.x
 	var limit: float = minf(_cartouche.get_global_rect().position.x, vw - (84.0 if _rail_compact else 244.0)) - 8.0
+	if _music_player != null and _music_player.visible and _music_player.size.x > 0.0:
+		limit = minf(limit, _music_player.get_global_rect().position.x - 8.0)
 	var right: float = vw * 0.5 + w * 0.5
 	if right > limit:
 		var shift: float = right - limit

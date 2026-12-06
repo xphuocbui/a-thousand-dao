@@ -310,9 +310,20 @@ func _scan_music() -> void:
 						continue
 					var epools: Variant = et.get("pools", [])
 					if epools is Array and (epools as Array).has(pool_id):
-						if _stream_loader.is_valid() or ResourceLoader.exists(ef):
+						if _explicit_file_exists(ef):
 							seen_files[ef] = true
 							discovered.append(_build_track_entry(ef, pool_id, overrides_by_file))
+
+
+func _explicit_file_exists(file_path: String) -> bool:
+	if file_path == "":
+		return false
+	if _file_lister.is_valid():
+		var dir_path: String = file_path.get_base_dir()
+		if dir_path == "":
+			return false
+		return _list_audio_files(dir_path).has(file_path)
+	return _stream_loader.is_valid() or ResourceLoader.exists(file_path)
 
 
 func _build_track_entry(
