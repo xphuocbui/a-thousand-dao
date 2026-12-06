@@ -137,5 +137,257 @@
   "stars": 3.5,
   "updated": "2026-12-01T10:50:15.487Z",
   "verdict": "keep"
+ },
+ "flow-solo-harp": {
+  "verdict": "drop",
+  "updated": "2026-12-05T22:29:35.612Z"
+ },
+ "flow-solo-guzheng": {
+  "verdict": "drop",
+  "updated": "2026-12-05T22:32:01.933Z"
+ },
+ "flow-exc-01": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:33:07.025Z"
+ },
+ "flow-exc-02": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:35:26.278Z"
+ },
+ "flow-exc-03": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:36:19.374Z"
+ },
+ "flow-exc-04": {
+  "verdict": "keep",
+  "updated": "2026-12-05T22:36:54.313Z"
+ },
+ "flow-exc-05": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:38:30.375Z"
+ },
+ "lab-a03a": {
+  "verdict": "drop",
+  "updated": "2026-12-05T22:59:20.953Z"
+ },
+ "lab-a03b": {
+  "verdict": "keep",
+  "updated": "2026-12-05T22:59:54.346Z"
+ },
+ "lab-a02b": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:59:58.039Z"
+ },
+ "lab-a02a": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T22:59:59.351Z"
+ },
+ "lab-a01b": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:00:00.718Z"
+ },
+ "lab-a01a": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:00:03.461Z"
+ },
+ "lab-a04a": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:00:51.592Z"
+ },
+ "lab-a04b": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:01:26.210Z"
+ },
+ "lab-a05a": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:01:58.020Z"
+ },
+ "lab-a05b": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:02:36.253Z"
+ },
+ "lab-a06a": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:03:00.986Z"
+ },
+ "lab-a06b": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:03:38.475Z"
+ },
+ "lab-a07a": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:04:02.863Z"
+ },
+ "lab-a07b": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:04:34.130Z"
+ },
+ "lab-a08a": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:05:11.081Z"
+ },
+ "lab-a08b": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:05:43.860Z"
+ },
+ "lab-a09a": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:06:04.115Z"
+ },
+ "lab-a09b": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:06:25.994Z"
+ },
+ "lab-a10a": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:06:49.904Z"
+ },
+ "lab-a10b": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:07:03.489Z"
+ },
+ "lab-a11a": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:08:55.193Z"
+ },
+ "lab-a11b": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:09:16.218Z"
+ },
+ "lab-a12b": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:09:40.855Z"
+ },
+ "lab-a12a": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:09:42.326Z"
+ },
+ "fus-b01": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:16:39.140Z"
+ },
+ "fus-b02": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:17:31.443Z"
+ },
+ "fus-b03": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:17:48.156Z"
+ },
+ "fus-b04": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:18:42.410Z"
+ },
+ "fus-b05": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:19:36.767Z"
+ },
+ "fus-b06": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:20:11.524Z"
+ },
+ "fus-b07": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:21:19.021Z"
+ },
+ "fus-b08": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:21:47.049Z"
+ },
+ "fus-b09": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:22:25.077Z"
+ },
+ "fus-b10": {
+  "verdict": "maybe",
+  "updated": "2026-12-05T23:22:42.343Z"
+ },
+ "r2-w01": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:27:38.565Z"
+ },
+ "r2-w04": {
+  "verdict": "drop",
+  "updated": "2026-12-05T23:29:34.103Z"
+ },
+ "sym-c01": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:35:50.004Z"
+ },
+ "sym-c02": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:36:08.636Z"
+ },
+ "sym-c03": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:36:39.603Z"
+ },
+ "sym-c05": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:57:01.133Z"
+ },
+ "sym-c04": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:57:03.867Z"
+ },
+ "sym-c06": {
+  "verdict": "keep",
+  "updated": "2026-12-05T23:58:59.058Z"
+ },
+ "sym-c07": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:00:00.276Z"
+ },
+ "sym-c10": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:00:08.730Z"
+ },
+ "sym-c09": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:00:13.846Z"
+ },
+ "sym-c08": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:00:15.423Z"
+ },
+ "gfr-d10": {
+  "verdict": "maybe",
+  "updated": "2026-12-06T00:16:57.550Z"
+ },
+ "gfr-d09": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:17:24.740Z"
+ },
+ "gfr-d08": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:18:40.999Z"
+ },
+ "gfr-d07": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:19:08.539Z"
+ },
+ "gfr-d06": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:19:28.700Z"
+ },
+ "gfr-d05": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:20:26.665Z"
+ },
+ "gfr-d04": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:20:57.825Z"
+ },
+ "gfr-d03": {
+  "verdict": "drop",
+  "updated": "2026-12-06T00:21:09.589Z"
+ },
+ "gfr-d02": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:21:17.881Z"
+ },
+ "gfr-d01": {
+  "verdict": "keep",
+  "updated": "2026-12-06T00:21:42.503Z"
  }
 }

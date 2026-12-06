@@ -238,3 +238,496 @@ User feedback: earlier tracks felt too calming. Prompts raised tempo (108-132 BP
 | (not downloaded) | Celestial Peaks | majestic celestial, harp/guzheng runs | 120 F Lydian | dropped: user said "extra bad" |
 
 Exact prompts: see the first sentence of each row; the full text is in the Flow session history (titles above).
+
+## Batch 4 (2026-12-05): Prompt Lab — 12 Approaches x 2 (Flow Music Direct Compose)
+
+Generated via **Flow Music Direct Compose panel** (`Sound description` + native `Instrumental` switch + explicit `Title`, Model `Lyria 3.5`), bypassing the Producer chat rewriter that flattened earlier batches. Cost: `24 x 5 = 120` credits (balance `30,535 -> 30,445`, net `-90` after `+30` daily credits).
+
+| File | Title | Approach | Length | Size (bytes) | Tempo / key |
+|---|---|---|---|---|---|
+| `flow-lab-a01a.mp3` | A01a Pipa & Clapper Courtyard | Lab A01: Tag-Soup (no prose) | 2:31 | 3,560,030 | 94 BPM, D Dorian |
+| `flow-lab-a01b.mp3` | A01b Ironwood March | Lab A01: Tag-Soup (no prose) | 2:35 | 3,393,288 | 96 BPM, E minor |
+| `flow-lab-a02a.mp3` | A02a Steps to the Jade Pavilion | Lab A02: Explicit Section Form | 1:51 | 2,745,604 | 88 BPM, D minor -> F major |
+| `flow-lab-a02b.mp3` | A02b Tide of Ten Thousand Banners | Lab A02: Explicit Section Form | 2:56 | 4,000,824 | 98 BPM, A minor -> C major |
+| `flow-lab-a03a.mp3` | A03a Edict of the Fallen Peak | Lab A03: Modal & Chord Gravity | 2:16 | 2,935,853 | 84 BPM, D harmonic minor |
+| `flow-lab-a03b.mp3` | A03b Borderland Magistrate | Lab A03: Modal & Chord Gravity | 2:45 | 3,254,428 | 92 BPM, A Dorian |
+| `flow-lab-a04a.mp3` | A04a Lantern Waltz of the Inner Court | Lab A04: Odd & Compound Meters | 2:59 | 3,763,706 | 102 BPM, G minor (3/4) |
+| `flow-lab-a04b.mp3` | A04b Seven-Step Intrigue | Lab A04: Odd & Compound Meters | 2:57 | 3,444,942 | 112 BPM, D Dorian (7/8) |
+| `flow-lab-a05a.mp3` | A05a Silk & Rosin Workshop | Lab A05: Bone-Dry Close-Mic Folk | 2:58 | 3,619,464 | 90 BPM, G Dorian |
+| `flow-lab-a05b.mp3` | A05b Ferryman's Tea House | Lab A05: Bone-Dry Close-Mic Folk | 2:53 | 3,772,570 | 104 BPM, D Mixolydian |
+| `flow-lab-a06a.mp3` | A06a Silk Road Caravan | Lab A06: East-Meets-West Chamber | 2:40 | 3,730,370 | 108 BPM, D Dorian |
+| `flow-lab-a06b.mp3` | A06b Sovereign's Map Table | Lab A06: East-Meets-West Chamber | 2:49 | 3,580,419 | 86 BPM, C minor |
+| `flow-lab-a07a.mp3` | A07a Drums of the Azure Pass | Lab A07: Percussion-First Propulsion | 2:57 | 3,650,501 | 96 BPM, D minor |
+| `flow-lab-a07b.mp3` | A07b Night Patrol on the Wall | Lab A07: Percussion-First Propulsion | 2:52 | 3,699,283 | 100 BPM, E minor |
+| `flow-lab-a08a.mp3` | A08a Rain on the Inkstone | Lab A08: Strict 2-Instrument Duet | 2:57 | 3,815,295 | 82 BPM, A minor |
+| `flow-lab-a08b.mp3` | A08b Two Swords at Dusk | Lab A08: Strict 2-Instrument Duet | 2:57 | 3,743,718 | 94 BPM, E Dorian |
+| `flow-lab-a09a.mp3` | A09a Crypt of the Blood Sovereign | Lab A09: Dark Occult / Demonic Sect | 3:01 | 3,556,257 | 74 BPM, C# Phrygian |
+| `flow-lab-a09b.mp3` | A09b Sect of Ten Thousand Curses | Lab A09: Dark Occult / Demonic Sect | 2:38 | 3,460,965 | 90 BPM, F minor |
+| `flow-lab-a10a.mp3` | A10a Minimalist: Fierce Chamber March | Lab A10: Ultra-Short Prompt (12 words) | 2:58 | 3,605,005 | 94 BPM, auto |
+| `flow-lab-a10b.mp3` | A10b Minimalist: Bittersweet Imperial Waltz | Lab A10: Ultra-Short Prompt (12 words) | 2:57 | 3,483,524 | 3/4 auto |
+| `flow-lab-a11a.mp3` | A11a Blade Over the Bamboo Sea | Lab A11: Theatrical Wuxia Virtuosity | 2:58 | 3,713,961 | 106 BPM, D minor |
+| `flow-lab-a11b.mp3` | A11b Duel at the Cloud Bridge | Lab A11: Theatrical Wuxia Virtuosity | 2:42 | 3,420,543 | 116 BPM, E minor |
+| `flow-lab-a12a.mp3` | A12a Embers of the Old Empire | Lab A12: Modern Indie-RPG Acoustic | 3:01 | 3,311,658 | 88 BPM, B minor |
+| `flow-lab-a12b.mp3` | A12b Ascension Road | Lab A12: Modern Indie-RPG Acoustic | 2:43 | 3,108,981 | 102 BPM, D Dorian |
+
+### Batch 4 exact prompts (Direct Compose Sound description)
+
+#### flow-lab-a01a (A01a Pipa & Clapper Courtyard)
+
+```
+Chinese acoustic chamber folk, crisp plucked pipa riff, dry wooden clappers, incisive bowed erhu countermelody, low guqin bass pulse, D Dorian, 94 BPM, tight close-mic dry studio recording, punchy transients, analog tape warmth, memorable hook, clear instrument separation
+```
+
+#### flow-lab-a01b (A01b Ironwood March)
+
+```
+East Asian chamber march, dry taiko rim-clicks, resonant guqin bass riff, bold dizi flute hook, crisp pipa staccato, E minor, 96 BPM, close-mic studio mix, punchy transients, zero wash reverb, driving groove
+```
+
+#### flow-lab-a02a (A02a Steps to the Jade Pavilion)
+
+```
+Structured acoustic East Asian prestige score, 88 BPM, D minor. Intro: sparse dry solo guqin establishes a memorable 4-note motif. Section A: warm cello drone and crisp pipa ostinato join while dizi plays the main hook. Section B: modulates to F major with soaring bowed erhu and deep frame drum lift. Bridge: drops to whispered xiao. Finale: full ensemble returns triumphant and resolves cleanly.
+```
+
+#### flow-lab-a02b (A02b Tide of Ten Thousand Banners)
+
+```
+Structured acoustic grand-strategy anthem, 98 BPM, A minor. Intro: muted taiko pulse and low plucked bass set steady momentum. Section A: sharp pipa riff and bold dizi trade a memorable call-and-response hook. Section B: shifts to C major with rich strings and guzheng glissandi. Bridge: taut woodblock and bass breakdown. Finale: driving ensemble reprise with crisp ending.
+```
+
+#### flow-lab-a03a (A03a Edict of the Fallen Peak)
+
+```
+Dark noble chamber music in D harmonic minor with clear i-VI-III-V chord movement, 84 BPM. Deep resonant cello holds shifting bass roots beneath intricate plucked pipa arpeggios and a tragic, soaring erhu melody using chromatic leading tones and expressive slides. Subtle low frame drum on downbeats. Rich acoustic timber, dramatic harmonic tension and resolution, no pentatonic clichés.
+```
+
+#### flow-lab-a03b (A03b Borderland Magistrate)
+
+```
+Wry, dignified modal chamber folk in A Dorian cycling i-IV-VII-i, 92 BPM. Crystalline hammered yangqin dulcimer carries a crisp syncopated chord pattern, warm viola plays rich inner counterpoint, breathy xiao flute weaves an arched modal melody, light wooden percussion accents offbeats. Clear harmonic storytelling and warm wooden resonance.
+```
+
+#### flow-lab-a04a (A04a Lantern Waltz of the Inner Court)
+
+```
+Stately, bittersweet court waltz in strict 3/4 time signature, 102 BPM, G minor. Lilting waltz accompaniment on plucked pipa and deep bowed cello with clear one-two-three sway, topped by an elegant singing duet between erhu and wooden flute. Graceful rubato phrasing, memorable romantic-melancholic melody, crisp acoustic chamber recording.
+```
+
+#### flow-lab-a04b (A04b Seven-Step Intrigue)
+
+```
+Taut, clever palace intrigue music in asymmetric 7/8 time signature (2+2+3 pulse), 112 BPM, D Dorian. Hypnotic interlocking plucked ruan and pipa ostinato drives the odd meter, accented by dry hand drum and wooden clapper hits, while a nimble bamboo flute and sharp pizzicato strings dart in and out. Crisp, sneaky, intellectually thrilling.
+```
+
+#### flow-lab-a05a (A05a Silk & Rosin Workshop)
+
+```
+Raw, intimate live-in-room folk recording with bone-dry close microphones and zero hall reverb, 90 BPM, G Dorian. Audible fingernail plucks on silk strings of a solo ruan, gritty bow rosin and raw vibrato on a close-mic erhu, earthy heel-stomp and crisp wooden clapper keeping an infectious rustic groove. Unpolished, deeply human, alive.
+```
+
+#### flow-lab-a05b (A05b Ferryman's Tea House)
+
+```
+Lively tavern-courtyard acoustic folk recorded live in a small wooden room, dry and immediate, 104 BPM, D Mixolydian. Brisk fingerpicked lute and pipa lock into a buoyant rhythmic strum, wooden flute and fiddle trade jaunty folk phrases, dry bodhran hand drum propels the beat. Warm, tactile, zero gloss or reverb wash.
+```
+
+#### flow-lab-a06a (A06a Silk Road Caravan)
+
+```
+Rich Eurasian acoustic grand-strategy theme fusing Western chamber folk and East Asian instruments, 108 BPM, D Dorian. Driving fingerpicked medieval lute and deep resonant cello ostinato anchor the groove while agile dizi flute and folk fiddle trade bright, adventurous hooks over dry frame drum and tambourine. Crisp separation, wide stereo depth.
+```
+
+#### flow-lab-a06b (A06b Sovereign's Map Table)
+
+```
+Prestige imperial chamber score blending Western string trio with East Asian soloists, 86 BPM, C minor. Velvety cello and viola weave lush Baroque-influenced counterpoint beneath crystalline hammered yangqin patterns and a commanding, deeply expressive erhu lead. Noble, weighty, cinematic intimacy without loud brass.
+```
+
+#### flow-lab-a07a (A07a Drums of the Azure Pass)
+
+```
+Rhythm-driven acoustic war-map march built around interlocking percussion, 96 BPM, D minor. Deep dry taiko, crisp hardwood clappers, muted rim-clicks, and a punchy plucked bass ostinato create an irresistible forward pulse, leaving clean space for bold, sparse, unforgettable horn-like dizi and aggressive pipa stabs on top. Tight, focused, exhilarating.
+```
+
+#### flow-lab-a07b (A07b Night Patrol on the Wall)
+
+```
+Stealthy, propulsive nocturnal groove led by layered dry hand percussion, 100 BPM, E minor. Tight frame drum, wooden rattle, and muted low-register pipa riff establish a taut midnight march; tense sul ponticello cello tremolos and sharp low bamboo flute phrases pierce through the groove. High tension, razor-clean mix.
+```
+
+#### flow-lab-a08a (A08a Rain on the Inkstone)
+
+```
+Minimalist acoustic duet for ONLY two instruments: plucked pipa and solo cello, 82 BPM, A minor. The pipa plays an intricate, rippling rhythmic ostinato with crisp percussive strums while the solo cello sings a deeply emotional, wide-ranging lyrical melody in tight conversational counterpoint. Ultra-clean intimate recording, zero other instruments.
+```
+
+#### flow-lab-a08b (A08b Two Swords at Dusk)
+
+```
+Spirited acoustic duet for ONLY two instruments: fingerpicked medieval lute and bowed erhu, 94 BPM, E Dorian. The lute drives a brisk, dance-like arpeggio and chord rhythm while the erhu soars above with passionate, virtuosic phrasing and sharp rhythmic accents. Raw, clear, electrifying interplay, zero other instruments.
+```
+
+#### flow-lab-a09a (A09a Crypt of the Blood Sovereign)
+
+```
+Sinister, ancient occult xianxia dirge, 74 BPM, C-sharp Phrygian. Cavernous bowed double bass drone, massive weathered bronze temple bell tolls with dark overtones, eerie bent guqin harmonics, and slow heavy ceremonial funeral drums. Haunting, majestic, ominous ritual atmosphere with razor-sharp low end.
+```
+
+#### flow-lab-a09b (A09b Sect of Ten Thousand Curses)
+
+```
+Dark forbidden-sect chamber tension, 90 BPM, F minor. Unsettling scraping bowed strings and stark hammered dulcimer arpeggios interlock over crisp bone-like woodblock clicks, with a sinister low breathy bass flute intoning a creeping chromatic motif. Cold, menacing, unforgettable.
+```
+
+#### flow-lab-a10a (A10a Minimalist: Fierce Chamber March)
+
+```
+Fierce acoustic Chinese chamber march, driving pipa riff, soaring erhu hook, dry taiko, 94 BPM
+```
+
+#### flow-lab-a10b (A10b Minimalist: Bittersweet Imperial Waltz)
+
+```
+Bittersweet ancient imperial waltz in 3/4, warm solo cello, hammered dulcimer, bamboo flute, intimate
+```
+
+#### flow-lab-a11a (A11a Blade Over the Bamboo Sea)
+
+```
+Bold classic wuxia martial-arts film score, 106 BPM, D minor. Blazing virtuosic pipa tremolo and razor-sharp wooden clapper breaks launch into an unforgettable, heroic 4-note melody carried by soaring erhu and piercing dizi flute, with sudden dramatic dead-stop pauses and thunderous taiko punctuation. High drama, razor-sharp acoustic impact.
+```
+
+#### flow-lab-a11b (A11b Duel at the Cloud Bridge)
+
+```
+Electrifying Chinese martial opera chamber piece, 116 BPM, E minor. Crisp theatrical percussion of wooden clappers, small bronze cymbals, and taut drums drives a furious, nimble duel between virtuosic guzheng runs and fierce bowed erhu phrases. Thrilling dynamic contrast, tight live ensemble energy.
+```
+
+#### flow-lab-a12a (A12a Embers of the Old Empire)
+
+```
+Modern prestige indie-RPG chamber score with crystal-clear studio production, 88 BPM, B minor. Warm, intimate felt piano plays a haunting arpeggio ostinato joined by deep upright bass, tender cello swells, a soaring expressive erhu lead, and delicate brushed snare. Emotionally devastating, lush yet crisp and modern.
+```
+
+#### flow-lab-a12b (A12b Ascension Road)
+
+```
+Uplifting modern acoustic adventure theme fusing indie-folk production with East Asian leads, 102 BPM, D Dorian. Driving fingerpicked steel-string acoustic guitar and warm upright bass propel sparkling guzheng arpeggios and a joyful, anthemic bamboo flute melody with light organic percussion. Fresh, catchy, modern studio clarity.
+```
+
+## Batch 5 (2026-12-06): Fusion B — A08 + A11 + A12 Combined (10 Tracks, Direct Compose)
+
+Generated via **Flow Music Direct Compose panel** (`Lyria 3.5` + native `Instrumental` switch + explicit `Title`), fusing the three winning Batch 4 directions: **A08** (uncluttered focused counterpoint) + **A11** (theatrical wuxia virtuosity, bold hooks, dramatic dead-stop contrast) + **A12** (crystal-clear modern indie-RPG acoustic studio production). Cost: `10 x 5 = 50` credits (balance `30,445 -> 30,425`, net `-20` after `+30` daily credits).
+
+| File | Title | Pool | Length | Size (bytes) | Tempo / key |
+|---|---|---|---|---|---|
+| `flow-fusion-b01.mp3` | B01 Jade Sword at First Light | map_peace | 2:57 | 3,669,887 | 96 BPM, D Dorian |
+| `flow-fusion-b02.mp3` | B02 Ashes of the Cloud Sect | map_peace | 2:59 | 3,817,686 | 86 BPM, B minor |
+| `flow-fusion-b03.mp3` | B03 Lanterns Along the Sword Ridge | map_peace | 2:43 | 3,643,390 | 104 BPM, E Dorian |
+| `flow-fusion-b04.mp3` | B04 Rain Over the Broken Pavilion | map_peace | 2:54 | 3,644,952 | 82 BPM, A minor |
+| `flow-fusion-b05.mp3` | B05 Wind Through Ten Thousand Pines | map_peace | 2:39 | 3,445,295 | 108 BPM, E minor -> G major |
+| `flow-fusion-b06.mp3` | B06 Oath of the Twin Blades | war | 2:53 | 3,686,017 | 112 BPM, D minor |
+| `flow-fusion-b07.mp3` | B07 Storm on the Crimson Bridge | war | 2:42 | 3,535,744 | 118 BPM, E minor |
+| `flow-fusion-b08.mp3` | B08 The Elder's Final Tea | map_peace_solo | 2:11 | 2,836,707 | 88 BPM, D minor |
+| `flow-fusion-b09.mp3` | B09 Road to the Immortal Gate | menu | 2:53 | 3,556,699 | 94 BPM, C minor -> Eb major |
+| `flow-fusion-b10.mp3` | B10 Thunder Over the Tribulation Peak | tribulation | 2:53 | 3,582,486 | 110 BPM, F# minor |
+
+### Batch 5 exact prompts (Direct Compose Sound description)
+
+#### flow-fusion-b01 (B01 Jade Sword at First Light)
+
+```
+Modern indie-RPG wuxia chamber theme with crystal-clear studio clarity, 96 BPM, D Dorian. Tight, uncluttered spotlight interplay: brisk fingerpicked steel-string acoustic guitar and warm upright bass lock into a nimble rhythmic pulse while a passionate bowed erhu and piercing dizi flute trade an unforgettable heroic 4-note hook, punctuated by rapid pipa tremolos, crisp wooden clapper accents, and sudden dramatic breath pauses. Thrilling dynamic contrast, lush yet razor-clean acoustic mix.
+```
+
+#### flow-fusion-b02 (B02 Ashes of the Cloud Sect)
+
+```
+Emotionally devastating modern indie-RPG wuxia chamber score with crystal-clear studio production, 86 BPM, B minor. Intimate warm felt piano plays a haunting arpeggio ostinato in tight conversational counterpoint with a fierce, weeping solo erhu and deep cello swells; mid-track drops to a sudden dramatic dead-stop pause before erupting into blazing virtuosic pipa tremolos and resonant taiko punctuation, then resolving back to intimate piano and erhu.
+```
+
+#### flow-fusion-b03 (B03 Lanterns Along the Sword Ridge)
+
+```
+Spirited modern indie-RPG martial folk chamber piece with crisp studio clarity, 104 BPM, E Dorian. Uncluttered conversational interplay between a brisk fingerpicked acoustic lute driving a dance-like rhythm and a virtuosic singing erhu soaring above, joined by warm upright bass, cascading guzheng flourishes, crisp wooden clapper breaks, and bold bamboo flute answer phrases. Alive, catchy, razor-clean instrument separation.
+```
+
+#### flow-fusion-b04 (B04 Rain Over the Broken Pavilion)
+
+```
+Intimate modern indie-RPG wuxia chamber piece with crystal-clear studio clarity, 82 BPM, A minor. Focused minimalist core: an intricate rippling plucked pipa ostinato and a deeply emotional solo cello weave tight conversational counterpoint over a tender felt piano harmonic halo, building into brief blazing pipa tremolo surges and dramatic dynamic swells before settling back into poignant quiet intimacy.
+```
+
+#### flow-fusion-b05 (B05 Wind Through Ten Thousand Pines)
+
+```
+Uplifting modern acoustic wuxia adventure theme with crisp indie-RPG studio production, 108 BPM, E minor to G major. Driving fingerpicked steel-string acoustic guitar and warm upright bass propel dazzling nimble guzheng runs and a joyful, unforgettable heroic dizi bamboo flute hook in uncluttered spotlight trade-offs, punctuated by crisp wooden clappers and light organic percussion. Fresh, bold, soaring.
+```
+
+#### flow-fusion-b06 (B06 Oath of the Twin Blades)
+
+```
+Electrifying wuxia martial chamber battle score with crisp modern indie-RPG acoustic clarity, 112 BPM, D minor. Blazing virtuosic pipa tremolo and brisk fingerpicked lute lock tightly with deep resonant cello and upright bass in razor-clean counterpoint against a fierce, soaring erhu and piercing dizi 4-note heroic theme, punctuated by razor-sharp wooden clapper breaks, sudden dead-stop pauses, and thunderous taiko strikes.
+```
+
+#### flow-fusion-b07 (B07 Storm on the Crimson Bridge)
+
+```
+Furious modern wuxia martial-opera duel with crystal-clear studio separation, 118 BPM, E minor. Crisp theatrical wooden clappers, small bronze cymbals, and taut drums ignite an electrifying spotlight duel between dazzling virtuosic guzheng runs and fierce bowed erhu phrases, grounded by a punchy fingerpicked acoustic guitar and driving cello bassline. Explosive dynamic contrast, zero muddiness.
+```
+
+#### flow-fusion-b08 (B08 The Elder's Final Tea)
+
+```
+Poignant, stripped-back modern indie-RPG wuxia chamber spotlight for three crisp voices, 88 BPM, D minor. Warm intimate felt piano, rippling plucked pipa, and a deeply expressive solo erhu converse in razor-clean counterpoint; builds with passionate wuxia vibrato, a sudden breathless dead-stop pause, and one soaring emotional swell before closing in hushed tenderness.
+```
+
+#### flow-fusion-b09 (B09 Road to the Immortal Gate)
+
+```
+Iconic main-menu theme fusing modern indie-RPG acoustic clarity with bold wuxia drama, 94 BPM, C minor shifting to E-flat major. Opens with haunting intimate felt piano and resonant solo cello in clean counterpoint, then launches via sweeping guzheng runs and a crisp wooden clapper break into an unforgettable heroic 4-note melody on soaring erhu and dizi with deep taiko punctuation and breathtaking dynamic contrast.
+```
+
+#### flow-fusion-b10 (B10 Thunder Over the Tribulation Peak)
+
+```
+High-drama wuxia tribulation climax with crystal-clear modern indie-RPG studio production, 110 BPM, F-sharp minor. Pounding low felt-piano octaves and fierce driving cello anchor blazing virtuosic pipa tremolos, razor-sharp wooden clapper breaks, bronze bell strikes, and thunderous taiko stops while a scorching solo erhu cuts cleanly through the storm with dramatic dead-stop pauses and a towering finale.
+```
+
+## Batch 6 (2026-12-06): Recipe 2 — Pure Wuxia Virtuosity (W01–W10, Direct Compose)
+
+Generated via **Flow Music Direct Compose panel** (`Lyria 3.5` + native `Instrumental` switch + explicit `Title`), staying 100% loyal to **Recipe 2 (`A11` / `A08+A11` pure wuxia & martial-opera virtuosity)** — lean 42–50 word prompts, zero Western indie-folk / felt-piano collisions. Cost: `10 x 5 = 50` credits (balance `30,425 -> 30,375`).
+
+| File | Title | Pool | Length | Size (bytes) | Tempo / key |
+|---|---|---|---|---|---|
+| `flow-wuxia-w01.mp3` | W01 Swordsman of the Misty Gorge | map_peace | 2:53 | 3,687,867 | 100 BPM, D minor |
+| `flow-wuxia-w02.mp3` | W02 Ten Thousand Sabers at Dawn | war | 2:48 | 3,437,903 | 114 BPM, E minor |
+| `flow-wuxia-w03.mp3` | W03 Ghost-Step on the Rooftops | war | 2:58 | 3,666,813 | 122 BPM, A minor |
+| `flow-wuxia-w04.mp3` | W04 Banners of the Iron Sect | war | 2:59 | 3,760,759 | 96 BPM, C minor |
+| `flow-wuxia-w05.mp3` | W05 Three Strikes at the Lotus Bridge | war | 2:59 | 3,618,015 | 118 BPM, D Dorian |
+| `flow-wuxia-w06.mp3` | W06 Drunken Master's Courtyard | map_peace | 2:10 | 2,942,583 | 110 BPM, G Dorian |
+| `flow-wuxia-w07.mp3` | W07 Vow Under Falling Petals | map_peace | 2:54 | 3,775,957 | 92 BPM, B minor |
+| `flow-wuxia-w08.mp3` | W08 Breaking the Nine Formations | tribulation | 3:00 | 3,786,048 | 116 BPM, F minor |
+| `flow-wuxia-w09.mp3` | W09 Shadow of the Jade Whip | war | 2:50 | 3,550,931 | 108 BPM, G minor |
+| `flow-wuxia-w10.mp3` | W10 Ascent of the Sword Sovereign | menu | 2:43 | 3,104,565 | 102 BPM, D minor -> F major |
+
+### Batch 6 exact prompts (Direct Compose Sound description)
+
+#### flow-wuxia-w01 (W01 Swordsman of the Misty Gorge)
+
+```
+Bold classic wuxia martial-arts film score, 100 BPM, D minor. Crisp virtuosic pipa arpeggios and sharp wooden clapper accents launch into a proud, unforgettable 4-note heroic melody carried by soaring erhu and piercing dizi flute, with sudden dramatic breath pauses and resonant taiko punctuation. High drama, razor-sharp acoustic impact.
+```
+
+#### flow-wuxia-w02 (W02 Ten Thousand Sabers at Dawn)
+
+```
+Electrifying Chinese martial opera chamber piece, 114 BPM, E minor. Crisp theatrical percussion of wooden clappers, small bronze cymbals, and taut war drums drives a blazing, relentless duel between rapid virtuosic pipa tremolos and fierce bowed erhu phrases. Thrilling dynamic contrast, tight live ensemble energy.
+```
+
+#### flow-wuxia-w03 (W03 Ghost-Step on the Rooftops)
+
+```
+Razor-sharp classic wuxia stealth-and-pursuit chamber score, 122 BPM, A minor. Nimble staccato ruan and crisp bamboo clappers lock into a breakneck rhythmic sprint while darting piercing dizi flute and agile bowed erhu trade fierce rapid phrases across sudden dramatic dead-stop silences. Electrifying agility, tight acoustic impact.
+```
+
+#### flow-wuxia-w04 (W04 Banners of the Iron Sect)
+
+```
+Majestic classic wuxia war-march film score, 96 BPM, C minor. Thunderous low taiko and resonant bronze gong strikes frame a bold, unforgettable heroic anthem carried by fierce soaring erhu and piercing dizi over a driving low plucked pipa ostinato. Weighty, commanding, dramatic dynamic swells and crisp acoustic impact.
+```
+
+#### flow-wuxia-w05 (W05 Three Strikes at the Lotus Bridge)
+
+```
+Stripped-back Chinese martial-arts chamber duel for ONLY three voices: blazing plucked pipa, fierce virtuosic solo erhu, and razor-sharp wooden clappers, 118 BPM, D Dorian. Furious interlocking tremolos and passionate bowed runs trade explosive flourishes across sudden dramatic dead-stop pauses. Pure uncluttered virtuosity, live ensemble fire.
+```
+
+#### flow-wuxia-w06 (W06 Drunken Master's Courtyard)
+
+```
+Swaggering, playful classic wuxia martial-arts chamber piece, 110 BPM, G Dorian. Cheeky syncopated wooden clappers and taut hand drums drive jaunty virtuosic pipa and sanxian riffs while witty nimble dizi flute and spirited erhu trade dazzling acrobatic phrases. Tight live ensemble energy, bold comic-heroic flair.
+```
+
+#### flow-wuxia-w07 (W07 Vow Under Falling Petals)
+
+```
+Noble, bittersweet classic wuxia film score, 92 BPM, B minor. Sweeping virtuosic guzheng cascades and expressive pipa tremolos launch into a deeply passionate, unforgettable soaring erhu and breathy xiao melody, punctuated by sparse dramatic taiko swells and poised silent pauses. High emotional drama, razor-sharp acoustic clarity.
+```
+
+#### flow-wuxia-w08 (W08 Breaking the Nine Formations)
+
+```
+Fierce, high-stakes classic wuxia climax film score, 116 BPM, F minor. Furious cascading guzheng runs, thunderous taiko breaks, weathered bronze gong strikes, and razor-sharp wooden clappers drive a scorching heroic erhu and piercing dizi theme across sudden dramatic dead-stop pauses. Explosive dynamic contrast, breathtaking acoustic impact.
+```
+
+#### flow-wuxia-w09 (W09 Shadow of the Jade Whip)
+
+```
+Stripped-back Chinese martial-arts chamber duel for ONLY three voices: dazzling virtuosic guzheng, razor-sharp wooden clappers with taut rim drums, and a piercing fiery dizi bamboo flute, 108 BPM, G minor. Nimble cascading runs and sharp theatrical percussion trade sudden dramatic silences and breathless sprints. Crisp live ensemble energy.
+```
+
+#### flow-wuxia-w10 (W10 Ascent of the Sword Sovereign)
+
+```
+Iconic heroic classic wuxia main theme, 102 BPM, D minor rising to F major. Opens with lone blazing pipa tremolo and one sharp wooden clapper crack, then erupts into an unforgettable soaring 4-note anthem on passionate erhu and piercing dizi over thunderous taiko and glittering guzheng sweeps. Monumental wuxia drama, razor-sharp acoustic impact.
+```
+
+## Batch 7 (2026-12-06): Symphonic Hybrid Xianxia (C01–C10, Direct Compose)
+
+Generated via **Flow Music Direct Compose panel** (`Lyria 3.5` + native `Instrumental` switch + explicit `Title`), lifting the old v0.1 "no synths / no brass / acoustic chamber only" restriction to test **widescreen modern Chinese symphonic hybrid film scoring** (sweeping Western orchestral strings, warm French horns/brass, subtle ambient synth pads & sub-bass, emotional piano, and soaring Chinese soloists `erhu`, `dizi`, `xiao`, `xun`, `guzheng`, `pipa`). Zero named IP or composers in prompts. Cost: `10 x 5 = 50` credits (balance `30,375 -> 30,325`).
+
+| File | Title | Pool | Length | Size (bytes) | Tempo / key |
+|---|---|---|---|---|---|
+| `flow-symphonic-c01.mp3` | C01 Beyond the Starry Sea | map_peace | 2:57 | 3,701,154 | 88 BPM, D minor -> F major |
+| `flow-symphonic-c02.mp3` | C02 Flight Over the Nine Heavens | menu | 2:56 | 3,566,638 | 96 BPM, E minor -> G major |
+| `flow-symphonic-c03.mp3` | C03 Dust of a Thousand Years | map_peace | 2:56 | 3,470,484 | 74 BPM, A minor |
+| `flow-symphonic-c04.mp3` | C04 Tempering the Dao Heart | map_peace | 2:59 | 3,751,698 | 80 BPM, C minor |
+| `flow-symphonic-c05.mp3` | C05 The Path Is Not Alone | map_peace | 2:38 | 3,563,226 | 90 BPM, E minor -> G major |
+| `flow-symphonic-c06.mp3` | C06 Song of Green Bamboo | map_peace | 2:38 | 3,388,241 | 84 BPM, D Dorian |
+| `flow-symphonic-c07.mp3` | C07 Beneath the Shifting Heavens | calamity | 2:56 | 3,535,082 | 86 BPM, C# minor |
+| `flow-symphonic-c08.mp3` | C08 Buried in the Ancient Abyss | calamity | 2:48 | 3,462,691 | 78 BPM, F minor |
+| `flow-symphonic-c09.mp3` | C09 When the War Drums Rise | war | 2:49 | 3,122,740 | 114 BPM, D minor |
+| `flow-symphonic-c10.mp3` | C10 Edge of the Shattering Blade | tribulation | 2:52 | 3,592,458 | 124 BPM, E minor |
+
+### Batch 7 exact prompts (Direct Compose Sound description)
+
+#### flow-symphonic-c01 (C01 Beyond the Starry Sea)
+
+```
+Widescreen modern Chinese xianxia symphonic hybrid film score, 88 BPM, D minor rising to F major. Opens with ethereal shimmering ambient synth pad, delicate piano, and airy xiao flute, then swells into sweeping lush orchestral strings, warm noble French horns, flowing guzheng arpeggios, and a soaring heroic dizi melody. Vast, wondrous, timeless cosmic scale.
+```
+
+#### flow-symphonic-c02 (C02 Flight Over the Nine Heavens)
+
+```
+Sweeping modern East Asian symphonic fantasy film score, 96 BPM, E minor lifting to G major. Lush widescreen orchestral string section, warm cinematic sub-bass, and rolling deep percussion carry a breathtaking, unforgettable melodic theme shared by soaring erhu, bright dizi flute, and shimmering harp and guzheng. Epic breadth, emotional wonder, pristine cinema mix.
+```
+
+#### flow-symphonic-c03 (C03 Dust of a Thousand Years)
+
+```
+Poignant modern Chinese xianxia cinematic score, 74 BPM, A minor. Intimate emotional piano and sparse crystalline guzheng notes float over a warm misty ambient synth pad; lush sustained orchestral cellos and violins swell gently underneath as a deeply melancholic solo erhu and breathy xiao carry a haunting, timeless melody of solitude and passing centuries.
+```
+
+#### flow-symphonic-c04 (C04 Tempering the Dao Heart)
+
+```
+Atmospheric modern East Asian symphonic film score, 80 BPM, C minor. Delicate solo piano, airy clay ocarina xun, and soft ambient electronic textures open in quiet contemplation, gradually blooming into rich warm orchestral strings, tender cello countermelody, and resonant bowed erhu with understated deep drum swells. Vast, serene, deeply moving.
+```
+
+#### flow-symphonic-c05 (C05 The Path Is Not Alone)
+
+```
+Heartfelt modern Chinese fantasy symphonic soundtrack, 90 BPM, E minor to G major. Warm lyrical piano and rippling acoustic guzheng build into sweeping emotional film strings, subtle modern atmospheric pads, and an unforgettable, bittersweet melody traded between expressive erhu and radiant bamboo dizi flute. Tender, uplifting, cinematic studio polish.
+```
+
+#### flow-symphonic-c06 (C06 Song of Green Bamboo)
+
+```
+Lyrical modern East Asian orchestral film score, 84 BPM, D Dorian. Flowing guzheng and gentle acoustic plucked strings accompany a memorable, wistful melody on warm dizi flute and singing erhu, supported by lush velvety orchestral strings, subtle warm horn harmonies, and delicate ambient shimmer. Nostalgic, expansive, rich modern cinema sound.
+```
+
+#### flow-symphonic-c07 (C07 Beneath the Shifting Heavens)
+
+```
+Dark modern Chinese xianxia cinematic thriller score, 86 BPM, C-sharp minor. Deep pulsing electronic sub-bass, moody ambient synth textures, and tense rhythmic low orchestral string ostinatos underlie eerie breathy xun ocarina, sharp plucked pipa accents, and ominous low brass swells. Cold, calculating, vast mystical suspense.
+```
+
+#### flow-symphonic-c08 (C08 Buried in the Ancient Abyss)
+
+```
+Ominous modern East Asian symphonic hybrid score, 78 BPM, F minor. Cavernous sub-bass drones, metallic atmospheric swells, and dark brooding cello and contrabass lines support haunting sparse guqin bends, mournful low xiao flute, and distant booming war drums with shadowy brass chords. Ruthless, mysterious, immense cinematic depth.
+```
+
+#### flow-symphonic-c09 (C09 When the War Drums Rise)
+
+```
+Epic modern Chinese xianxia hybrid orchestral battle score, 114 BPM, D minor. Thunderous hybrid cinematic drums, deep taiko, aggressive rhythmic orchestral string ostinatos, and powerful low brass swells propel blazing virtuosic pipa tremolos and a fierce, soaring heroic erhu and dizi melody. Huge widescreen impact, urgent, high-stakes intensity.
+```
+
+#### flow-symphonic-c10 (C10 Edge of the Shattering Blade)
+
+```
+High-octane modern East Asian symphonic action film score, 124 BPM, E minor. Driving hybrid electronic bass pulse, relentless orchestral string staccatos, booming cinematic percussion, and dramatic brass hits fuel furious rapid guzheng runs and scorching bowed erhu phrases cutting over a monumental symphonic climax. Thrilling, grand, modern blockbuster clarity.
+```
+
+## Batch 8 (2026-12-06): Guofeng Symphonic Rock (D01–D10, Direct Compose)
+
+Generated via **Flow Music Direct Compose panel** (`Lyria 3.5`, `D01–D08` native `Instrumental` ON; `D09–D10` wordless choir test with `Instrumental` OFF and bracket-only section markers in Lyrics). Derived from the shared 3-part Guofeng Symphonic Rock architecture (intimate piano/guzheng/xiao opening → explosive distorted electric guitar + rock drums + full symphonic orchestra chorus → singable erhu/dizi/guitar anthem hook). Zero named IP or artists. Cost: `10 x 5 = 50` credits (balance `30,325 -> 30,310` net after daily bonus).
+
+| File | Title | Pool | Length | Size (bytes) | Tempo / key |
+|---|---|---|---|---|---|
+| `flow-rock-d01.mp3` | D01 Breaking the Mortal Shell | tribulation | 2:54 | 3,595,457 | 132 BPM, E minor -> F# minor |
+| `flow-rock-d02.mp3` | D02 No Ordinary Mortal | menu | 2:42 | 3,246,087 | 118 BPM, D minor -> E minor |
+| `flow-rock-d03.mp3` | D03 Who Knows My Heart | map_peace | 2:53 | 3,539,081 | 88 BPM, A minor |
+| `flow-rock-d04.mp3` | D04 Becoming Mortal Again | map_peace | 2:42 | 3,563,086 | 94 BPM, C minor |
+| `flow-rock-d05.mp3` | D05 Alone Across Ten Thousand Ages | war | 2:58 | 3,727,821 | 124 BPM, B minor |
+| `flow-rock-d06.mp3` | D06 Sword Light Over Cloud Sea | map_peace | 2:43 | 3,350,026 | 104 BPM, D Dorian |
+| `flow-rock-d07.mp3` | D07 Defying the Heavenly Dao | war | 2:50 | 3,718,787 | 136 BPM, F minor |
+| `flow-rock-d08.mp3` | D08 After the Tribulation Rain | event_special | 2:43 | 3,351,888 | 82 BPM, G minor -> Bb major |
+| `flow-rock-d09.mp3` | D09 Crown of the Immortal Sea (Choir) | menu | 2:38 | 3,658,815 | 108 BPM, D minor -> E minor |
+| `flow-rock-d10.mp3` | D10 Shattering the Nine Skies (Choir) | tribulation | 3:02 | 3,615,823 | 128 BPM, C# minor |
+
+### Batch 8 exact prompts (Direct Compose Sound description)
+
+#### flow-rock-d01 (D01 Breaking the Mortal Shell)
+
+```
+Epic modern Chinese guofeng symphonic rock instrumental anthem, 132 BPM, E minor lifting to F-sharp minor in the final chorus. Opens with tense dark orchestral strings and delicate piano, then erupts into an explosive, defiant chorus of heavy distorted electric guitar riffs, thundering rock drums, sweeping symphonic orchestra, and a soaring, unforgettable singable melody on piercing erhu and overdriven lead guitar. Unyielding, transcendent, blockbuster clarity.
+```
+
+#### flow-rock-d02 (D02 No Ordinary Mortal)
+
+```
+Heroic modern Chinese xianxia symphonic rock instrumental theme, 118 BPM, D minor rising to E minor. Opens spacious with sweeping strings, low brass, and airy dizi flute; builds through pulsing rock bass and crisp drums into a triumphant, blazing chorus where distorted electric guitar power chords, full symphonic orchestra, and passionate singing erhu and bright dizi trade a deeply memorable anthem hook. Resilient, grand, thrilling.
+```
+
+#### flow-rock-d03 (D03 Who Knows My Heart)
+
+```
+Emotional modern Chinese guofeng symphonic rock instrumental ballad, 88 BPM, A minor. Opens cold and lonely with crystalline solo piano, delicate guzheng arpeggios, and sparse sustained strings; verse adds restrained drums, then the chorus blossoms into warm soaring electric guitar chords, lush sweeping orchestral strings, and a deeply poignant, singable melody on weeping erhu and lyrical dizi. Bittersweet, proud, hauntingly beautiful.
+```
+
+#### flow-rock-d04 (D04 Becoming Mortal Again)
+
+```
+Poignant modern Chinese xianxia symphonic rock instrumental, 94 BPM, C minor. Begins intimate and desolate with breathy solo xiao flute, tender piano, and deep cello; gradually builds with pulsing bass and taut rock percussion into a sweeping, cathartic chorus of emotional overdriven electric guitar, full lush film orchestra, cascading guzheng, and soaring passionate erhu. Tragic nobility, huge emotional release.
+```
+
+#### flow-rock-d05 (D05 Alone Across Ten Thousand Ages)
+
+```
+Fierce, desolate modern Chinese guofeng symphonic rock instrumental, 124 BPM, B minor. Heavy downtuned distorted electric guitar riffs, pounding rock drums, and thunderous low bass collide with massive dark symphonic strings, bold brass, and a solitary, defiant crying erhu and sharp pipa tremolo cutting over the storm. Proud, ancient, untamed power.
+```
+
+#### flow-rock-d06 (D06 Sword Light Over Cloud Sea)
+
+```
+Uplifting modern Chinese xianxia symphonic rock instrumental, 104 BPM, D Dorian. Sparkling guzheng arpeggios and clean electric guitar chime open into a radiant, soaring chorus with warm crunchy guitar chords, steady driving rock drums, sweeping cinematic strings, and an unforgettable joyful heroic melody shared by bright dizi flute and singing erhu. Exhilarating, expansive, crisp modern mix.
+```
+
+#### flow-rock-d07 (D07 Defying the Heavenly Dao)
+
+```
+High-octane modern Chinese guofeng symphonic rock battle anthem, 136 BPM, F minor. Blazing distorted electric guitar chugs, relentless double-kick rock drums, and aggressive orchestral string ostinatos launch into a scorching chorus of soaring erhu, rapid virtuosic pipa, dramatic brass stabs, and screaming melodic lead guitar unison. Fierce, electrifying, arena-scale cinema rock.
+```
+
+#### flow-rock-d08 (D08 After the Tribulation Rain)
+
+```
+Cathartic modern East Asian guofeng symphonic rock instrumental, 82 BPM, G minor lifting to B-flat major. Starts hushed with warm felt piano, airy xiao, and solo cello, swells through shimmering ambient pads and tom builds into a breathtaking, triumphant slow-rock climax of sustained soaring electric guitar, full orchestral strings, French horns, and radiant erhu. Goosebump-inducing, majestic, emotionally shattering.
+```
+
+#### flow-rock-d09 (D09 Crown of the Immortal Sea (Choir))
+
+```
+Monumental modern Chinese guofeng symphonic rock anthem with dramatic wordless epic choir, 108 BPM, D minor lifting to E minor. Opens with cold piano, sparse guzheng, and ethereal wordless vocalise; explodes into a towering chorus of distorted electric guitar power chords, punchy rock drums, full symphonic orchestra, soaring erhu and dizi melody, and a majestic wordless choir sustaining grand harmonies. Strictly no spoken lyrics, wordless vocalise only.
+```
+
+#### flow-rock-d10 (D10 Shattering the Nine Skies (Choir))
+
+```
+Colossal modern Chinese xianxia symphonic rock climax with fierce wordless epic choir, 128 BPM, C-sharp minor. Heavy distorted electric guitar riffs, thunderous rock drums and taiko, relentless orchestral string ostinatos, bold brass, blazing pipa tremolos, and a scorching erhu lead backed by a dramatic wordless choir chanting powerful wordless harmonies. Strictly no lyrics, wordless choir only.
+```
