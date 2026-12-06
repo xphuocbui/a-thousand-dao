@@ -55,15 +55,17 @@ void fragment() {
 
 	float edge_soft = 0.12;
 	float reveal = smoothstep(active_thresh - edge_soft, active_thresh + edge_soft, field);
+	float rim_active = smoothstep(0.02, 0.18, active_thresh);
 	float rim_band = smoothstep(active_thresh - edge_soft * 1.4, active_thresh, field)
-			* (1.0 - smoothstep(active_thresh, active_thresh + edge_soft * 1.5, field));
+			* (1.0 - smoothstep(active_thresh, active_thresh + edge_soft * 1.5, field))
+			* rim_active;
 
-	vec3 core_ivory = vec3(0.984, 0.961, 0.910);
-	float core_hot = smoothstep(0.58, 0.92, mask);
-	vec3 body_col = mix(tint_color.rgb, core_ivory, core_hot * 0.72) * intensity;
-	vec3 rgb = mix(body_col, ink_rim_color.rgb, clamp(rim_band * 0.85, 0.0, 0.85));
+	vec3 core_ivory = mix(vec3(0.984, 0.961, 0.910), vec3(1.0), 0.35);
+	float core_hot = smoothstep(0.64, 0.95, mask);
+	vec3 body_col = mix(tint_color.rgb, core_ivory, core_hot * 0.48) * intensity;
+	vec3 rgb = mix(body_col, ink_rim_color.rgb, clamp(rim_band * 0.82, 0.0, 0.82));
 
 	float end_fade = 1.0 - smoothstep(0.88, 1.0, progress);
-	float alpha = clamp(mask * reveal * end_fade * opacity, 0.0, 1.0);
+	float alpha = clamp(pow(mask, 0.88) * reveal * end_fade * opacity, 0.0, 1.0);
 	COLOR = vec4(rgb, alpha * COLOR.a);
 }

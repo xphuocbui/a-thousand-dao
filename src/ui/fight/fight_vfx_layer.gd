@@ -388,14 +388,14 @@ func trigger_ward_absorb(side: String) -> void:
 	_refresh_ward_visual(s)
 	if not reduced:
 		var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
-		var edge_pt: Vector2 = _portrait_local_center(s) + Vector2(64.0 if s == "A" else -64.0, 0.0)
+		var barrier_pt: Vector2 = _ward_barrier_local_center(s)
 		_spawn_simple_vfx_beat(
 			"impact",
 			"ink_dissolve",
 			"ward_absorb_spark",
 			tint,
-			edge_pt,
-			edge_pt,
+			barrier_pt,
+			barrier_pt,
 			0.0,
 			_scale_beat_ms(220),
 			0.75,
@@ -427,7 +427,7 @@ func trigger_ward_shatter(side: String, ward_id: String = "") -> void:
 
 	if not _effective_reduced_motion():
 		var tint: Color = st.get("color", _COLOR_WARD_DEFAULT) as Color
-		var pt: Vector2 = _portrait_local_center(s)
+		var pt: Vector2 = _ward_barrier_local_center(s)
 		_spawn_simple_vfx_beat(
 			"impact",
 			"ink_dissolve",
@@ -587,7 +587,14 @@ func _execute_recipe(
 	var dir_sign: float = 1.0 if caster_side == "A" else -1.0
 
 	var origin_pt: Vector2 = _origin_point_for_archetype(archetype, caster_side)
-	var target_pt: Vector2 = _portrait_local_center(target_side)
+	var target_ws: Dictionary = _ward_states.get(target_side, {}) as Dictionary
+	var ward_intercept: bool = (
+		(bool(meta.get("absorbed_by_ward", false)) or bool(meta.get("target_ward_barrier", false)))
+		and (bool(target_ws.get("active", false)) or bool(target_ws.get("shatter_active", false)))
+	)
+	var target_pt: Vector2 = (
+		_ward_barrier_local_center(target_side) if ward_intercept else _portrait_local_center(target_side)
+	)
 	var stage_sz: Vector2 = _stage_size()
 
 	var raw_beats: Array = _extract_or_synthesize_beats(recipe, tier, archetype, element)
@@ -966,10 +973,10 @@ func _spawn_archetype_beats(
 			})
 		"crescent_wave":
 			specs.append({
-				"from": origin_pt + Vector2(dir_sign * 30.0, 0.0),
-				"to": target_pt,
+				"from": origin_pt + Vector2(dir_sign * 70.0, 0.0),
+				"to": target_pt - Vector2(dir_sign * 40.0, 0.0),
 				"delay_off": 0,
-				"s0": 0.72, "s1": 1.32,
+				"s0": 0.95, "s1": 1.62,
 				"ang": 0.0 if dir_sign > 0.0 else 180.0, "spin": 0.0,
 				"curve": "arc_high",
 				"sweep": sweep_fwd,
@@ -1000,18 +1007,18 @@ func _spawn_archetype_beats(
 			})
 		"sword_rain_barrage":
 			for i in 5:
-				var spread_x: float = (float(i) - 2.0) * 34.0
-				var start_p := Vector2(target_pt.x - dir_sign * 140.0 + spread_x, sky_target.y - 10.0)
-				var end_p := Vector2(target_pt.x + spread_x * 0.7, target_pt.y + 18.0)
+				var lane_t: float = 0.34 + float(i) * 0.13
+				var start_p := Vector2(lerpf(origin_pt.x, target_pt.x, lane_t) - dir_sign * 95.0, sky_target.y + 18.0)
+				var end_p := Vector2(lerpf(origin_pt.x, target_pt.x, minf(0.96, lane_t + 0.14)), target_pt.y + 28.0)
 				specs.append({
 					"from": start_p,
 					"to": end_p,
-					"delay_off": i * 45,
-					"s0": 0.62, "s1": 0.92,
-					"aspect": Vector2(1.25, 0.55),
-					"ang": 62.0 * dir_sign, "spin": 0.0,
+					"delay_off": i * 42,
+					"s0": 0.82, "s1": 1.18,
+					"aspect": Vector2(1.15, 0.90),
+					"ang": 18.0 * dir_sign, "spin": 0.0,
 					"curve": "drop_slam",
-					"sweep": Vector2(dir_sign * 0.45, 0.89),
+					"sweep": Vector2(dir_sign * 0.55, 0.84),
 				})
 		"giant_descending_blade":
 			specs.append({
@@ -1047,11 +1054,11 @@ func _spawn_archetype_beats(
 			})
 		"lightning_pillar":
 			specs.append({
-				"from": Vector2(target_pt.x, stage_sz.y * 0.45),
-				"to": Vector2(target_pt.x, stage_sz.y * 0.52),
+				"from": Vector2(target_pt.x, stage_sz.y * 0.46),
+				"to": Vector2(target_pt.x, stage_sz.y * 0.50),
 				"delay_off": 0,
-				"s0": 0.92, "s1": 1.38,
-				"aspect": Vector2(0.75, 1.90),
+				"s0": 1.02, "s1": 1.32,
+				"aspect": Vector2(0.95, 2.20),
 				"ang": 0.0, "spin": 0.0,
 				"curve": "drop_slam",
 				"sweep": sweep_down,
@@ -1223,23 +1230,24 @@ func _spawn_archetype_beats(
 				"from": target_pt,
 				"to": target_pt,
 				"delay_off": 0,
-				"s0": 0.35, "s1": 1.48,
-				"ang": 0.0, "spin": 24.0,
+				"s0": 0.48, "s1": 1.42,
+				"ang": 0.0, "spin": 20.0,
 				"curve": "expand",
 				"shader_override": "ink_dissolve",
 				"sweep": sweep_fwd,
 			})
 			for i in 3:
-				var p_ang: float = float(i) * 120.0
-				var rad_v := Vector2(cos(deg_to_rad(p_ang)), sin(deg_to_rad(p_ang))) * 46.0
+				var p_ang: float = float(i) * 120.0 + 30.0
+				var rad_v := Vector2(cos(deg_to_rad(p_ang)), sin(deg_to_rad(p_ang))) * 92.0
 				specs.append({
-					"from": target_pt,
+					"from": target_pt + rad_v * 0.35,
 					"to": target_pt + rad_v,
-					"delay_off": 50,
-					"s0": 0.45, "s1": 0.85,
-					"ang": p_ang, "spin": 40.0,
+					"delay_off": 60,
+					"s0": 0.28, "s1": 0.56,
+					"ang": p_ang, "spin": 36.0,
 					"curve": "burst_out",
 					"shader_override": "ink_dissolve",
+					"intensity_mult": 0.68,
 					"sweep": sweep_fwd,
 				})
 		"spirit_beast_swoop":
@@ -1320,7 +1328,7 @@ func _spawn_archetype_beats(
 			spin_deg,
 			str(spec.get("curve", "linear")),
 			spec.get("sweep", sweep_fwd) as Vector2,
-			intensity,
+			intensity * float(spec.get("intensity_mult", 1.0)),
 			aspect
 		)
 		count += 1
@@ -1351,12 +1359,14 @@ func _spawn_simple_vfx_beat(
 	var stage: Control = _anchor_control("vfx_stage")
 	var rect: TextureRect = null
 	var mat: ShaderMaterial = null
-	var base_size: Vector2 = Vector2(180.0, 180.0) * aspect
+	var stage_side: float = clampf(_stage_size().y * 0.52, 160.0, 224.0)
+	var base_size: Vector2 = Vector2(stage_side, stage_side) * aspect
 
 	if stage != null:
 		rect = TextureRect.new()
 		rect.name = "VfxBeat_%s" % kind
 		rect.texture = _resolve_mask_texture(mask_name, kind)
+		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_SCALE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1417,12 +1427,18 @@ func _spawn_domain_wash(mask_name: String, tint: Color, delay_ms: int, dur_ms: i
 	if host != null:
 		rect = TextureRect.new()
 		rect.name = "DomainTakeoverWash"
-		rect.texture = _resolve_mask_texture(mask_name, "domain_wash")
+		var dom_tex: Texture2D = _resolve_mask_texture(mask_name, "domain_wash")
+		rect.texture = dom_tex
+		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_SCALE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rect.visible = delay_ms <= 0
+		var tex_sz: Vector2 = dom_tex.get_size() if dom_tex != null else Vector2(1376.0, 512.0)
+		var tex_aspect: float = tex_sz.x / maxf(1.0, tex_sz.y)
+		var hsz: Vector2 = host.size if (host.size.x > 1.0 and host.size.y > 1.0) else _stage_size()
+		var rect_aspect: float = hsz.x / maxf(1.0, hsz.y)
 		mat = ShaderMaterial.new()
 		mat.shader = SHADER_DOMAIN_WASH
 		mat.set_shader_parameter("progress", 0.0)
@@ -1430,11 +1446,14 @@ func _spawn_domain_wash(mask_name: String, tint: Color, delay_ms: int, dur_ms: i
 		mat.set_shader_parameter("tint_color", tint)
 		mat.set_shader_parameter("secondary_color", _COLOR_BRASS)
 		mat.set_shader_parameter("reduced_motion", 1.0 if _effective_reduced_motion() else 0.0)
+		mat.set_shader_parameter("rect_aspect", rect_aspect)
+		mat.set_shader_parameter("tex_aspect", tex_aspect)
 		rect.material = mat
 		host.add_child(rect)
 	_active_domains.append({
 		"node": rect,
 		"mat": mat,
+		"host": host,
 		"delay": float(maxi(0, delay_ms)) / 1000.0,
 		"elapsed": 0.0,
 		"duration": float(clamped_ms) / 1000.0,
@@ -1595,8 +1614,8 @@ func _spawn_qi_spark(
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_SCALE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rect.size = Vector2(44, 44)
-		rect.pivot_offset = Vector2(22, 22)
+		rect.size = Vector2(58, 58)
+		rect.pivot_offset = Vector2(29, 29)
 		rect.visible = delay_ms <= 0
 		mat = ShaderMaterial.new()
 		mat.shader = SHADER_INK_DISSOLVE
@@ -1631,24 +1650,30 @@ func _setup_persistent_ward_rings() -> void:
 			continue
 		var rect := TextureRect.new()
 		rect.name = "WardMandalaRing_" + side
-		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		rect.stretch_mode = TextureRect.STRETCH_SCALE
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Host WardRingAnchorA/B sits at global z=4 inside WardBarrierLayer (open Clash Stage, ahead of UnitInfoScrim).
+		rect.z_index = 0
 		rect.visible = false
 		rect.texture = _resolve_mask_texture("ward_default", "ward")
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER_WARD_MANDALA
 		mat.set_shader_parameter("angle_rad", 0.0)
 		mat.set_shader_parameter("tint_color", _COLOR_WARD_CB if _colourblind else _COLOR_WARD_DEFAULT)
-		mat.set_shader_parameter("opacity", 0.88)
+		mat.set_shader_parameter("opacity", 0.92)
 		mat.set_shader_parameter("absorb_pulse", 0.0)
 		mat.set_shader_parameter("crack_amount", 0.0)
 		mat.set_shader_parameter("shatter_progress", 0.0)
 		mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
 		rect.material = mat
 		host.add_child(rect)
-		_ward_nodes[side] = {"node": rect, "mat": mat}
+		host.visible = false
+		_ward_nodes[side] = {"node": rect, "mat": mat, "host": host}
+		_layout_ward_ring(side)
+		if not host.resized.is_connected(_layout_ward_ring.bind(side)):
+			host.resized.connect(_layout_ward_ring.bind(side))
 
 
 func _setup_portrait_juice_overlays() -> void:
@@ -1729,9 +1754,14 @@ func _refresh_ward_visual(side: String) -> void:
 
 	var active: bool = bool(st.get("active", false))
 	var shatter_active: bool = bool(st.get("shatter_active", false))
-	rect.visible = active or shatter_active
-	if not rect.visible:
+	var show_ward: bool = active or shatter_active
+	rect.visible = show_ward
+	var host: Control = rec.get("host") as Control
+	if is_instance_valid(host):
+		host.visible = show_ward
+	if not show_ward:
 		return
+	_layout_ward_ring(side)
 
 	var mask_name: String = str(st.get("mask", ""))
 	rect.texture = _resolve_mask_texture(mask_name if mask_name != "" else "ward_default", "ward")
@@ -1747,11 +1777,29 @@ func _refresh_ward_visual(side: String) -> void:
 
 	mat.set_shader_parameter("angle_rad", 0.0 if _effective_reduced_motion() else float(st.get("angle_rad", 0.0)))
 	mat.set_shader_parameter("tint_color", st.get("color", _COLOR_WARD_DEFAULT) as Color)
-	mat.set_shader_parameter("opacity", 0.88)
+	mat.set_shader_parameter("opacity", 0.92)
 	mat.set_shader_parameter("absorb_pulse", clampf(float(st.get("absorb_pulse", 0.0)), 0.0, 1.0))
 	mat.set_shader_parameter("crack_amount", crack)
 	mat.set_shader_parameter("shatter_progress", shatter_p)
 	mat.set_shader_parameter("colourblind_dashed", 1.0 if _colourblind else 0.0)
+
+
+func _layout_ward_ring(side: String) -> void:
+	if not _ward_nodes.has(side):
+		return
+	var rec: Dictionary = _ward_nodes[side]
+	var rect: TextureRect = rec.get("node") as TextureRect
+	var host: Control = rec.get("host") as Control
+	if not is_instance_valid(rect) or not is_instance_valid(host):
+		return
+	var hsz: Vector2 = host.size
+	if hsz.x <= 1.0 or hsz.y <= 1.0:
+		hsz = Vector2(172.0, 172.0)
+	# True circular square Hộ Trận barrier centered cleanly inside WardRingAnchorA/B.
+	var diam: float = minf(hsz.x, hsz.y)
+	rect.size = Vector2(diam, diam)
+	rect.position = (hsz - rect.size) * 0.5
+	rect.pivot_offset = rect.size * 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -1838,8 +1886,8 @@ func _apply_beat_visual(beat: Dictionary, p: float) -> void:
 func _eval_curve(curve: String, from_pt: Vector2, to_pt: Vector2, p: float) -> Vector2:
 	match curve:
 		"arc_high":
-			var base: Vector2 = from_pt.lerp(to_pt, _ease_out_cubic(p))
-			return base + Vector2(0.0, -sin(p * PI) * 78.0)
+			var base: Vector2 = from_pt.lerp(to_pt, _ease_in_out_quad(p))
+			return base + Vector2(0.0, -sin(p * PI) * 84.0)
 		"arc_swoop":
 			var base_s: Vector2 = from_pt.lerp(to_pt, _ease_in_out_quad(p))
 			return base_s + Vector2(0.0, sin(p * PI) * 52.0 - sin(p * PI * 2.0) * 18.0)
@@ -1891,6 +1939,9 @@ func _step_domains(delta: float) -> void:
 		var mat: ShaderMaterial = dom.get("mat") as ShaderMaterial
 		if is_instance_valid(mat):
 			mat.set_shader_parameter("progress", clampf(el / dur, 0.0, 1.0))
+			var dhost: Control = dom.get("host") as Control
+			if is_instance_valid(dhost) and dhost.size.x > 1.0 and dhost.size.y > 1.0:
+				mat.set_shader_parameter("rect_aspect", dhost.size.x / dhost.size.y)
 		kept.append(dom)
 	_active_domains = kept
 
@@ -1999,7 +2050,7 @@ func _step_sparks(delta: float) -> void:
 		if is_instance_valid(rect):
 			var from_pt: Vector2 = sp["from"] as Vector2
 			var to_pt: Vector2 = sp["to"] as Vector2
-			var pos: Vector2 = from_pt.lerp(to_pt, _ease_out_cubic(p))
+			var pos: Vector2 = from_pt.lerp(to_pt, _ease_in_out_quad(p))
 			rect.position = pos - rect.size * 0.5
 		kept.append(sp)
 	_active_sparks = kept
@@ -2287,6 +2338,17 @@ func _portrait_local_center(side: String) -> Vector2:
 	return Vector2(sz.x * 0.14, sz.y * 0.5) if side == "A" else Vector2(sz.x * 0.86, sz.y * 0.5)
 
 
+func _ward_barrier_local_center(side: String) -> Vector2:
+	var stage: Control = _anchor_control("vfx_stage")
+	var wnode: Control = _anchor_control("ward_ring_a" if side == "A" else "ward_ring_b")
+	if stage != null and wnode != null and stage.is_inside_tree() and wnode.is_inside_tree():
+		var gr: Rect2 = wnode.get_global_rect()
+		if gr.size.x > 1.0 and gr.size.y > 1.0:
+			return stage.get_global_transform().affine_inverse() * gr.get_center()
+	var p_pt: Vector2 = _portrait_local_center(side)
+	return p_pt + Vector2(360.0 if side == "A" else -360.0, 0.0)
+
+
 func _portrait_global_center(side: String) -> Vector2:
 	var pnode: Control = _anchor_control("portrait_a" if side == "A" else "portrait_b")
 	if pnode != null and pnode.is_inside_tree():
@@ -2339,6 +2401,8 @@ func _resolve_mask_texture(mask_key: String, kind: String) -> Texture2D:
 			if abs_p != "":
 				var img := Image.load_from_file(abs_p)
 				if img != null and not img.is_empty():
+					if not img.has_mipmaps():
+						img.generate_mipmaps()
 					var disk_tex := ImageTexture.create_from_image(img)
 					_mask_cache[cache_key] = disk_tex
 					return disk_tex

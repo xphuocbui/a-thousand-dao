@@ -265,10 +265,33 @@ func test_outer_mirrored_two_column_build_engine_and_diagram_off_duel_scroll_exp
 		assert_eq(split_b.get_child(1).name, "FormationPaneB", "FoeBay mirrors FormationBoard on outer right edge")
 
 		var duel_h_on: float = duel.size.y
-		var min_clash_w: float = 840.0 if vp.x >= 1900.0 else 440.0
+		var min_clash_w: float = 790.0 if vp.x >= 1900.0 else 440.0
 		assert_true(clash.size.x >= min_clash_w, "ClashStageSpacer wide open >= %.0f px at %s (got %.1f)" % [min_clash_w, str(vp), clash.size.x])
 		var on_share: float = duel_h_on / vp.y
 		assert_true(on_share >= 0.38 and on_share <= 0.48, "Diagram: On Duel Scroll vertical share ~41-45%% at %s (got %.1f%%)" % [str(vp), on_share * 100.0])
+
+		# Verify 40px @1080p / 24px @720p DuelScroll outer horizontal inset + W1 Forward Ward Barrier placement
+		var duel_margins: MarginContainer = fs.find_child("DuelScrollMargins", true, false) as MarginContainer
+		var expected_margin_h: int = 40 if vp.x >= 1900.0 else 24
+		assert_eq(duel_margins.get_theme_constant("margin_left"), expected_margin_h, "DuelScroll left portrait inset == %d px at %s" % [expected_margin_h, str(vp)])
+		assert_eq(duel_margins.get_theme_constant("margin_right"), expected_margin_h, "DuelScroll right portrait inset == %d px at %s" % [expected_margin_h, str(vp)])
+
+		var anchors_vp: Dictionary = fs.vfx_anchors()
+		var wr_a: Control = anchors_vp["ward_ring_a"] as Control
+		var wr_b: Control = anchors_vp["ward_ring_b"] as Control
+		var pa_rect: Rect2 = (anchors_vp["portrait_a"] as Control).get_global_rect()
+		var scrim_a_rect: Rect2 = (fs._cols["A"].unit_scrim as Control).get_global_rect()
+		var wra_rect: Rect2 = wr_a.get_global_rect()
+		var expected_ward_px: float = 172.0 if vp.x >= 1900.0 else 112.0
+		assert_true(wr_a.visible, "WardRingAnchorA visible when Side A has active shield at %s" % str(vp))
+		assert_false(wr_b.visible, "WardRingAnchorB hidden when Side B has no active ward at %s" % str(vp))
+		assert_eq(wr_a.z_index, 4, "WardRingAnchorA sits at z_index=4 ahead of UnitInfoScrim")
+		assert_near(wra_rect.size.x, expected_ward_px, 1.0, "WardRingAnchorA width == %.0f px at %s" % [expected_ward_px, str(vp)])
+		assert_near(wra_rect.size.y, expected_ward_px, 1.0, "WardRingAnchorA height == %.0f px at %s" % [expected_ward_px, str(vp)])
+		assert_false(wra_rect.intersects(pa_rect), "WardRingAnchorA has zero overlap with PortraitAnchorA at %s" % str(vp))
+		assert_false(wra_rect.intersects(scrim_a_rect), "WardRingAnchorA has zero overlap with UnitInfoScrim A at %s" % str(vp))
+		var gap_a: float = wra_rect.position.x - scrim_a_rect.end.x
+		assert_true(gap_a >= 20.0 and gap_a <= 34.0, "WardRingAnchorA floats 20-34 px inward of UnitInfoScrim A (got %.1f px)" % gap_a)
 
 		# Toggle Diagram: Off -> straight-line CombatArtsSection + 0 px ClassicModeSpacer + dynamic Duel Scroll expansion
 		fs.set_show_formation_diagram(false)

@@ -46,6 +46,12 @@ const DUEL_BACKDROP_SHADER := preload("res://src/ui/fight/shaders/duel_scroll_ba
 const SPEEDS := [1.0, 2.0, 4.0]
 const PORTRAIT_SIZE_1080 := Vector2(200, 250)
 const PORTRAIT_SIZE_720 := Vector2(145, 180)
+const DUEL_MARGIN_H_1080: int = 40
+const DUEL_MARGIN_H_720: int = 24
+const WARD_BARRIER_PX_1080: float = 172.0
+const WARD_BARRIER_PX_720: float = 112.0
+const WARD_BARRIER_GAP_1080: float = 28.0
+const WARD_BARRIER_GAP_720: float = 24.0
 const DUEL_SCROLL_BG := Color("#1A110B")
 const DUEL_SCROLL_RIM := Color("#C9A25A")
 const UNIT_SCRIM_BG := Color(0.086, 0.055, 0.035, 0.72)  # #160E09 @ 72%
@@ -186,6 +192,7 @@ var _fighter_bay_b := HBoxContainer.new()
 var _clash_spacer := Control.new()
 var _portrait_stage_a := Control.new()
 var _portrait_stage_b := Control.new()
+var _ward_barrier_layer := Control.new()
 var _ward_ring_a := Control.new()
 var _ward_ring_b := Control.new()
 var _portrait_a := Control.new()
@@ -414,8 +421,8 @@ func _init() -> void:
 	_duel_margins.mouse_filter = Control.MOUSE_FILTER_PASS
 	_duel_margins.z_as_relative = false
 	_duel_margins.z_index = 2
-	_duel_margins.add_theme_constant_override("margin_left", 14)
-	_duel_margins.add_theme_constant_override("margin_right", 14)
+	_duel_margins.add_theme_constant_override("margin_left", DUEL_MARGIN_H_1080)
+	_duel_margins.add_theme_constant_override("margin_right", DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_top", 10)
 	_duel_margins.add_theme_constant_override("margin_bottom", 10)
 	_duel_scroll.add_child(_duel_margins)
@@ -434,6 +441,7 @@ func _init() -> void:
 	_fighter_bay_a.mouse_filter = Control.MOUSE_FILTER_PASS
 	_fighter_bay_a.item_rect_changed.connect(_overlay.queue_redraw)
 	_fighter_bay_a.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_fighter_bay_a.item_rect_changed.connect(_layout_ward_barriers)
 	_duel_content.add_child(_fighter_bay_a)
 
 	_clash_spacer.name = "ClashStageSpacer"
@@ -449,13 +457,27 @@ func _init() -> void:
 	_fighter_bay_b.mouse_filter = Control.MOUSE_FILTER_PASS
 	_fighter_bay_b.item_rect_changed.connect(_overlay.queue_redraw)
 	_fighter_bay_b.item_rect_changed.connect(_float_overlay.queue_redraw)
+	_fighter_bay_b.item_rect_changed.connect(_layout_ward_barriers)
 	_duel_content.add_child(_fighter_bay_b)
 
 	# Initialize PortraitStages & persistent VFX anchor hosts for Side A and Side B
-	_setup_portrait_stage("A", _portrait_stage_a, _ward_ring_a, _portrait_a, _sidekick_a)
+	_setup_portrait_stage("A", _portrait_stage_a, _portrait_a, _sidekick_a)
 	_fighter_bay_a.add_child(_portrait_stage_a)
-	_setup_portrait_stage("B", _portrait_stage_b, _ward_ring_b, _portrait_b, _sidekick_b)
+	_setup_portrait_stage("B", _portrait_stage_b, _portrait_b, _sidekick_b)
 	_fighter_bay_b.add_child(_portrait_stage_b)
+
+	# W1 Forward Hộ Trận Ward Barrier Layer (z=4, floating cleanly ahead of UnitInfoScrim in Clash Stage)
+	_ward_barrier_layer.name = "WardBarrierLayer"
+	_ward_barrier_layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ward_barrier_layer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ward_barrier_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ward_barrier_layer.z_as_relative = false
+	_ward_barrier_layer.z_index = 4
+	_ward_barrier_layer.resized.connect(_layout_ward_barriers)
+	_duel_scroll.add_child(_ward_barrier_layer)
+	_setup_ward_barrier_anchor("A", _ward_ring_a)
+	_setup_ward_barrier_anchor("B", _ward_ring_b)
+	_layout_ward_barriers()
 
 	# VfxStage (z=5)
 	_vfx_stage.name = "VfxStage"
@@ -636,7 +658,6 @@ func _init() -> void:
 func _setup_portrait_stage(
 	side: String,
 	stage: Control,
-	ward_ring: Control,
 	portrait_anchor: Control,
 	sidekick_anchor: VBoxContainer
 ) -> void:
@@ -645,18 +666,8 @@ func _setup_portrait_stage(
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stage.custom_minimum_size = PORTRAIT_SIZE_1080
 	stage.clip_contents = false
-	stage.z_index = -1  # child anchors at z=1,2,3 land globally at 2,3,4 (between DomainBackdrop 1 and VfxStage 5)
+	stage.z_index = -1  # portrait_anchor at z=2 lands globally at z=3 (between UnitInfoScrim z=2 and WardBarrier z=4)
 	stage.mouse_filter = Control.MOUSE_FILTER_PASS
-
-	ward_ring.name = "WardRingAnchor" + side
-	ward_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ward_ring.offset_left = -24
-	ward_ring.offset_top = -24
-	ward_ring.offset_right = 24
-	ward_ring.offset_bottom = 24
-	ward_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ward_ring.z_index = 1
-	stage.add_child(ward_ring)
 
 	portrait_anchor.name = "PortraitAnchor" + side
 	portrait_anchor.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -673,6 +684,61 @@ func _setup_portrait_stage(
 	sidekick_anchor.z_as_relative = false
 	sidekick_anchor.z_index = 4
 	stage.add_child(sidekick_anchor)
+
+
+func _setup_ward_barrier_anchor(side: String, ward_ring: Control) -> void:
+	ward_ring.name = "WardRingAnchor" + side
+	ward_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ward_ring.z_as_relative = false
+	ward_ring.z_index = 4
+	ward_ring.visible = false
+	ward_ring.custom_minimum_size = Vector2(WARD_BARRIER_PX_1080, WARD_BARRIER_PX_1080)
+	ward_ring.size = Vector2(WARD_BARRIER_PX_1080, WARD_BARRIER_PX_1080)
+	_ward_barrier_layer.add_child(ward_ring)
+
+
+## Positions the W1 Forward Hộ Trận Ward Barriers cleanly ahead of each fighter's UnitInfoScrim
+## inside the open Clash Stage (~28 px @1080p / ~24 px @720p inward, vertically centered, zero overlap).
+func _layout_ward_barriers() -> void:
+	if not is_instance_valid(_ward_barrier_layer):
+		return
+	var short: bool = _is_short_screen()
+	var barrier_px: float = WARD_BARRIER_PX_720 if short else WARD_BARRIER_PX_1080
+	var gap_px: float = WARD_BARRIER_GAP_720 if short else WARD_BARRIER_GAP_1080
+	var margin_x: float = float(DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
+	var fallback_bay_w: float = (PORTRAIT_SIZE_720.x + 6.0 + 222.0) if short else (PORTRAIT_SIZE_1080.x + 8.0 + 284.0)
+
+	var layer_sz: Vector2 = _ward_barrier_layer.size
+	if layer_sz.x <= 1.0 or layer_sz.y <= 1.0:
+		layer_sz = _duel_scroll.size
+	if layer_sz.x <= 1.0 or layer_sz.y <= 1.0:
+		layer_sz = Vector2(1256.0, 294.0) if short else Vector2(1892.0, 472.0)
+
+	var y_top: float = roundf((layer_sz.y - barrier_px) * 0.5)
+	var x_a: float = roundf(margin_x + fallback_bay_w + gap_px)
+	var x_b: float = roundf(layer_sz.x - margin_x - fallback_bay_w - gap_px - barrier_px)
+
+	if _ward_barrier_layer.is_inside_tree():
+		var inv: Transform2D = _ward_barrier_layer.get_global_transform().affine_inverse()
+		var scrim_a: Control = _cols.get("A", {}).get("unit_scrim", null) as Control
+		if scrim_a != null and is_instance_valid(scrim_a) and scrim_a.is_inside_tree() and scrim_a.size.x > 1.0:
+			var r_a: Rect2 = scrim_a.get_global_rect()
+			x_a = roundf((inv * Vector2(r_a.end.x, r_a.position.y)).x + gap_px)
+		var scrim_b: Control = _cols.get("B", {}).get("unit_scrim", null) as Control
+		if scrim_b != null and is_instance_valid(scrim_b) and scrim_b.is_inside_tree() and scrim_b.size.x > 1.0:
+			var r_b: Rect2 = scrim_b.get_global_rect()
+			x_b = roundf((inv * Vector2(r_b.position.x, r_b.position.y)).x - gap_px - barrier_px)
+
+	x_a = minf(x_a, roundf(layer_sz.x * 0.5 - barrier_px - 8.0))
+	x_b = maxf(x_b, roundf(layer_sz.x * 0.5 + 8.0))
+
+	_ward_ring_a.custom_minimum_size = Vector2(barrier_px, barrier_px)
+	_ward_ring_a.size = Vector2(barrier_px, barrier_px)
+	_ward_ring_a.position = Vector2(x_a, y_top)
+
+	_ward_ring_b.custom_minimum_size = Vector2(barrier_px, barrier_px)
+	_ward_ring_b.size = Vector2(barrier_px, barrier_px)
+	_ward_ring_b.position = Vector2(x_b, y_top)
 
 
 func _build_log_drawer() -> void:
@@ -2394,15 +2460,20 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					dispatched_tribs["%s|%d" % [target_side, tm_key]] = true
 				else:
 					var meta: Dictionary = _build_art_vfx_meta(side, art_id)
+					if _art_absorbed_by_ward_at(_pb.rows, i, tm_key, side, art_id, target_side, cur_wards[target_side] as Dictionary):
+						meta["absorbed_by_ward"] = true
 					_vfx_layer.play_art(art_id, side, target_side, meta)
 					_sfx_mixer.play_art(art_id, meta)
 				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
 			"hit":
 				var hit_kind: String = str(r.get("hit_kind", "")).to_lower()
+				var hit_absorbed: bool = _hit_absorbed_by_ward(r, target_side, cur_wards[target_side] as Dictionary)
 				if hit_kind == "companion":
 					var cinfo: Dictionary = _companion_vfx_info(side, art_id)
 					var c_arch: String = str(cinfo["archetype"])
-					var c_meta: Dictionary = cinfo["meta"] as Dictionary
+					var c_meta: Dictionary = (cinfo["meta"] as Dictionary).duplicate()
+					if hit_absorbed:
+						c_meta["absorbed_by_ward"] = true
 					_vfx_layer.play_art(c_arch, side, target_side, c_meta)
 					_sfx_mixer.play_art(c_arch, c_meta)
 				elif _is_tribulation_strike_row(r):
@@ -2416,6 +2487,8 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 					if not dispatched_arts.has(ak):
 						if art_id != "":
 							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id)
+							if hit_absorbed:
+								meta_h["absorbed_by_ward"] = true
 							_vfx_layer.play_art(art_id, side, target_side, meta_h)
 							_sfx_mixer.play_art(art_id, meta_h)
 						else:
@@ -2425,6 +2498,7 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 								"archetype": "single_slash",
 								"tier_override": 0,
 								"tier": 0,
+								"absorbed_by_ward": hit_absorbed,
 							}
 							_vfx_layer.play_art("basic_attack", side, target_side, basic_meta)
 							_sfx_mixer.play_art("basic_attack", basic_meta)
@@ -2456,6 +2530,43 @@ func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
 		var ws_now: Dictionary = cur_wards[s] as Dictionary
 		_ward_prev_active[s] = bool(ws_now.get("active", false))
 		_ward_prev_ratio[s] = float(ws_now.get("ratio", 0.0))
+
+
+func _hit_absorbed_by_ward(r: Dictionary, target_side: String, ws_now: Dictionary) -> bool:
+	if not (target_side in ["A", "B"]):
+		return false
+	var was_active: bool = bool(_ward_prev_active.get(target_side, false))
+	var explicit_soak: float = float(r.get("ward_sh", 0.0))
+	if explicit_soak > 0.0:
+		return true
+	if was_active and float(ws_now.get("ward_max", 0.0)) > 0.0:
+		var vals: Array = Array(r.get("values", []))
+		if vals.size() >= 2 and float(vals[0]) - float(vals[1]) > 0.0:
+			return true
+	return false
+
+
+func _art_absorbed_by_ward_at(
+	rows: Array,
+	art_idx: int,
+	tm_key: int,
+	caster_side: String,
+	art_id: String,
+	target_side: String,
+	ws_now: Dictionary
+) -> bool:
+	var limit: int = mini(rows.size(), art_idx + 5)
+	for j in range(art_idx + 1, limit):
+		var raw_next: Variant = rows[j]
+		if not (raw_next is Dictionary):
+			continue
+		var nr: Dictionary = raw_next as Dictionary
+		if int(round(float(nr.get("t_ms", 0.0)))) != tm_key:
+			break
+		var nkind: String = str(nr.get("kind", "")).to_lower()
+		if nkind == "hit" and str(nr.get("side", "")) == caster_side and str(nr.get("art", "")) == art_id:
+			return _hit_absorbed_by_ward(nr, target_side, ws_now)
+	return false
 
 
 func _dispatch_ward_soak_from_hit(r: Dictionary, target_side: String, ws_now: Dictionary) -> void:
@@ -4780,6 +4891,7 @@ func _clamp_root_vbox() -> void:
 func _on_resized() -> void:
 	_apply_unit_frame_responsive()
 	_clamp_root_vbox()
+	_layout_ward_barriers()
 	_layout_log_drawer()
 	if _breakdown_open:
 		_position_hit_breakdown()
@@ -4916,13 +5028,15 @@ func _apply_unit_frame_responsive() -> void:
 		_header_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
 	if _playback_strip != null:
 		_playback_strip.custom_minimum_size = Vector2(0, 42 if short else 50)
-	_duel_margins.add_theme_constant_override("margin_left", 10 if short else 14)
-	_duel_margins.add_theme_constant_override("margin_right", 10 if short else 14)
+	_duel_margins.add_theme_constant_override("margin_left", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
+	_duel_margins.add_theme_constant_override("margin_right", DUEL_MARGIN_H_720 if short else DUEL_MARGIN_H_1080)
 	_duel_margins.add_theme_constant_override("margin_top", 6 if short else 10)
 	_duel_margins.add_theme_constant_override("margin_bottom", 6 if short else 10)
 	_duel_content.add_theme_constant_override("separation", 6 if short else 8)
 	_build_engine_row.add_theme_constant_override("separation", 8 if short else 12)
 	_sync_layout_ratios()
+	_layout_ward_barriers()
+	_layout_ward_barriers.call_deferred()
 
 	for stage in [_portrait_stage_a, _portrait_stage_b]:
 		stage.custom_minimum_size = psz
@@ -5099,6 +5213,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	unit_scrim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	unit_scrim.mouse_filter = Control.MOUSE_FILTER_PASS
 	unit_scrim.add_theme_stylebox_override(&"panel", _W.sb(UNIT_SCRIM_BG, UNIT_SCRIM_RIM, 1, 4, 6, 6))
+	unit_scrim.item_rect_changed.connect(_layout_ward_barriers)
 	var unit_info := _W.vbox(unit_scrim, 3 if short else 4, "UnitInfoVBox", true)
 	unit_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var name_row := _W.hbox(unit_info, 6, "NameCalloutRow")
@@ -5229,6 +5344,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	fighter_bay.add_child(unit_stack)
 	if mirror:
 		fighter_bay.move_child(unit_stack, 0)
+	_layout_ward_barriers.call_deferred()
 
 	# --- B. Bottom 2-Column Outer-Mirrored Build Engine Bay ---
 	var dg: Dictionary = info.get("diagram", {})

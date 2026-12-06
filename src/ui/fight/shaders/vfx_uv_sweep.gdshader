@@ -20,23 +20,25 @@ void fragment() {
 	float proj = dot(UV - vec2(0.5), dir) + 0.5;
 
 	float soft = max(trail_softness, 0.04);
-	float head = mix(-soft, 1.0 + soft * 1.35, progress);
-	float tail = head - max(soft * 2.4, 0.28);
+	// Sweep head rapidly illuminates the full brushwork by mid-progress; tail gracefully clears after.
+	float head = mix(-soft * 0.45, 1.32, clamp(progress * 1.55, 0.0, 1.0));
+	float tail_p = clamp((progress - 0.34) / 0.66, 0.0, 1.0);
+	float tail = mix(-soft * 2.2, 1.22, tail_p);
 
-	float lead_mask = 1.0 - smoothstep(head - soft * 0.55, head + 0.025, proj);
+	float lead_mask = 1.0 - smoothstep(head - soft * 0.55, head + 0.03, proj);
 	float trail_mask = smoothstep(tail - soft * 0.85, tail + soft * 0.55, proj);
-	float wake = mix(0.20, 1.0, trail_mask);
+	float wake = mix(0.18, 1.0, trail_mask);
 	float sweep_window = clamp(lead_mask * wake, 0.0, 1.0);
 
 	// Smooth entrance and graceful tail fade so strikes never pop harshly.
 	float envelope = smoothstep(0.0, 0.10, progress) * (1.0 - smoothstep(0.76, 1.0, progress));
 
-	// Leading-edge energy crest + white-hot luminance core inside saturated element tint.
-	float crest = exp(-pow((proj - head) / max(soft * 0.38, 0.03), 2.0));
-	float core_mask = smoothstep(0.50, 0.90, mask);
-	vec3 rgb = mix(tint_color.rgb, core_color.rgb, core_mask * 0.80) * intensity;
-	rgb += core_color.rgb * crest * 0.42 * mask * envelope;
+	// Leading-edge energy crest + white-hot luminance core preserving saturated element tint.
+	float crest = exp(-pow((proj - min(head, 1.05)) / max(soft * 0.40, 0.03), 2.0));
+	float core_mask = smoothstep(0.62, 0.95, mask);
+	vec3 rgb = mix(tint_color.rgb, core_color.rgb, core_mask * 0.56) * intensity;
+	rgb += core_color.rgb * crest * 0.36 * mask * envelope;
 
-	float alpha = clamp(mask * sweep_window * envelope * opacity, 0.0, 1.0);
+	float alpha = clamp(pow(mask, 0.85) * sweep_window * envelope * opacity, 0.0, 1.0);
 	COLOR = vec4(rgb, alpha * COLOR.a);
 }
