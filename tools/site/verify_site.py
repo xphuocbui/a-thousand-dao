@@ -1024,11 +1024,28 @@ const win = {
   location: { pathname: '/site/dao/index.html', href: 'file:///site/dao/index.html', hash: '' },
   addEventListener: () => {},
   removeEventListener: () => {},
+  dispatchEvent: () => {},
 };
+const stubDoc = {
+  documentElement: { lang: 'en', setAttribute: () => {}, removeAttribute: () => {} },
+  head: null,
+  title: '',
+  readyState: 'complete',
+  getElementById: () => null,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+class StubCustomEvent {
+  constructor(type, opts) { this.type = type; this.detail = opts && opts.detail; }
+}
 const sandbox = {
   window: win,
   globalThis: win,
   location: win.location,
+  document: stubDoc,
+  CustomEvent: StubCustomEvent,
   console,
   URLSearchParams,
   encodeURIComponent,
@@ -1050,6 +1067,7 @@ for (const rel of [
   vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
 }
 
+const S = sandbox.window.SiteShell;
 const ET = sandbox.window.EntityTooltip;
 assert(ET && typeof ET === 'object', 'window.EntityTooltip must be exported');
 for (const fn of ['url', 'attrs', 'linkHtml', 'infoBtnHtml', 'renderHtml', 'canResolve', 'refreshIndexes', 'hide']) {
@@ -1076,25 +1094,40 @@ const samples = [
 ];
 
 ET.refreshIndexes();
+const loreTypes = new Set(['art', 'item', 'cong_phap', 'place']);
+const renderedByLang = { en: {}, vi: {} };
 const checked = [];
-for (const [type, id, expectUrl] of samples) {
-  assert.strictEqual(ET.canResolve(type, id), true, `canResolve(${type}, ${id}) must be true`);
-  const html = ET.renderHtml(type, id, { showFooter: expectUrl });
-  assert(typeof html === 'string' && html.includes('et-head'), `renderHtml(${type}, ${id}) must return tooltip markup`);
-  assert(!/\bundefined\b/.test(html), `renderHtml(${type}, ${id}) must not contain 'undefined'`);
-  assert(!/\bNaN\b/.test(html), `renderHtml(${type}, ${id}) must not contain 'NaN'`);
-  const u = ET.url(type, id);
-  if (expectUrl) {
-    assert(typeof u === 'string' && u.length > 0, `url(${type}, ${id}) must be non-empty`);
+for (const langCode of ['en', 'vi']) {
+  S.setLang(langCode);
+  for (const [type, id, expectUrl] of samples) {
+    assert.strictEqual(ET.canResolve(type, id), true, `canResolve(${type}, ${id}) must be true`);
+    const html = ET.renderHtml(type, id, { showFooter: expectUrl });
+    assert(typeof html === 'string' && html.includes('et-head'), `renderHtml(${type}, ${id}, ${langCode}) must return tooltip markup`);
+    assert(!/\bundefined\b/.test(html), `renderHtml(${type}, ${id}, ${langCode}) must not contain 'undefined'`);
+    assert(!/\bNaN\b/.test(html), `renderHtml(${type}, ${id}, ${langCode}) must not contain 'NaN'`);
+    assert(!html.includes('[object Object]'), `renderHtml(${type}, ${id}, ${langCode}) must not contain '[object Object]'`);
+    if (loreTypes.has(type)) {
+      assert(html.includes('et-lore'), `renderHtml(${type}, ${id}, ${langCode}) must include .et-lore provenance/place prose`);
+      renderedByLang[langCode][type] = html;
+    }
+    if (langCode === 'en') {
+      const u = ET.url(type, id);
+      if (expectUrl) {
+        assert(typeof u === 'string' && u.length > 0, `url(${type}, ${id}) must be non-empty`);
+      }
+      const attrStr = ET.attrs(type, id);
+      assert(attrStr.includes('data-entity-type=') && attrStr.includes('data-entity-id='), `attrs(${type}, ${id}) invalid`);
+      const link = ET.linkHtml(type, id, 'Sample');
+      assert(!/\btitle\s*=/.test(link), `linkHtml(${type}, ${id}) must not emit native title= attribute`);
+      checked.push(`${type}:${id}`);
+    }
   }
-  const attrStr = ET.attrs(type, id);
-  assert(attrStr.includes('data-entity-type=') && attrStr.includes('data-entity-id='), `attrs(${type}, ${id}) invalid`);
-  const link = ET.linkHtml(type, id, 'Sample');
-  assert(!/\btitle\s*=/.test(link), `linkHtml(${type}, ${id}) must not emit native title= attribute`);
-  checked.push(`${type}:${id}`);
+}
+for (const lt of loreTypes) {
+  assert.notStrictEqual(renderedByLang.en[lt], renderedByLang.vi[lt], `EN and VI tooltip HTML for ${lt} must differ`);
 }
 
-console.log(JSON.stringify({ resolved: checked.length, types: samples.map(s => s[0]) }));
+console.log(JSON.stringify({ resolved: checked.length, langs: ['en', 'vi'], loreTypes: Array.from(loreTypes), types: samples.map(s => s[0]) }));
 """
     proc = subprocess.run(
         ["node", "-e", node_script],

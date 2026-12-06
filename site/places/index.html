@@ -1778,6 +1778,16 @@ a.sect-pill:hover {
     return (ET && typeof ET.attrs === "function") ? ET.attrs(type, id, extra) : "";
   }
 
+  function bText(val) {
+    return S.pick(val);
+  }
+
+  function bAll(val) {
+    if (val == null) return "";
+    if (typeof val === "object") return `${val.en || ""} ${val.vi || ""}`;
+    return String(val);
+  }
+
   /* ========================================================================
    * Lookup Indices & Normalized Search Cache
    * ======================================================================== */
@@ -1884,7 +1894,7 @@ a.sect-pill:hover {
       r ? r.name : "", r ? r.gloss : "",
       sect ? sect.name : "", terr ? terr.name : "",
       k ? k.en : "", k ? k.vi : "",
-      p.biome, p.look, p.lore, p.history,
+      p.biome, bAll(p.look), bAll(p.lore), bAll(p.history),
       (p.planned_works || []).join(" ")
     ];
     placeHay.set(p.id, S.norm(parts.filter(Boolean).join(" ")));
@@ -2416,7 +2426,7 @@ a.sect-pill:hover {
             ${sect ? `<a class="sect-pill" href="${S.esc(S.sectUrl(sect.key))}" ${etAttrs("sect", sect.key)}>${S.esc(sect.name)}</a>` : `<span class="badge">${S.esc(S.t("Unheld / Wild", "Vô Chủ"))}</span>`}
             ${p.qi && p.qi.dom ? `<span class="el-pill el-${S.esc(p.qi.dom)}">${S.esc(S.elementName(p.qi.dom))}</span>` : ""}
           </div>
-          ${p.look ? `<p class="place-card-look">${S.esc(p.look)}</p>` : ""}
+          ${bText(p.look) ? `<p class="place-card-look">${S.esc(bText(p.look))}</p>` : ""}
           <div class="place-card-foot">
             <span class="qi-chip">${S.esc(S.t("Qi", "Linh"))} ${p.density.toFixed(2)}</span>
             <span class="danger-chip">${S.esc(S.t("Dng", "Hiểm"))} ${p.danger}</span>
@@ -2735,14 +2745,17 @@ a.sect-pill:hover {
 
     // Prose sections: Look, Lore, History, Levels
     const proseBlocks = [];
-    if (p.look) {
-      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Appearance & Setting", "Cảnh Quan"))}</h4><p>${S.esc(p.look)}</p></div>`);
+    const lookTxt = bText(p.look);
+    const loreTxt = bText(p.lore);
+    const histTxt = bText(p.history);
+    if (lookTxt) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Appearance & Setting", "Cảnh Quan"))}</h4><p>${S.esc(lookTxt)}</p></div>`);
     }
-    if (p.lore) {
-      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("World Lore", "Phong Thổ & Truyền Thuyết"))}</h4><p>${S.esc(p.lore)}</p></div>`);
+    if (loreTxt) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("World Lore", "Phong Thổ & Truyền Thuyết"))}</h4><p>${S.esc(loreTxt)}</p></div>`);
     }
-    if (p.history) {
-      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Recorded History", "Lịch Sử Ghi Chép"))}</h4><p>${S.esc(p.history)}</p></div>`);
+    if (histTxt) {
+      proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Recorded History", "Lịch Sử Ghi Chép"))}</h4><p>${S.esc(histTxt)}</p></div>`);
     }
     if (p.note) {
       proseBlocks.push(`<div class="lore-block"><h4>${S.esc(S.t("Literary Note", "Điển Cố Tên Gọi"))}</h4><p style="font-style:italic;color:var(--text-muted);">${S.esc(p.note)}</p></div>`);

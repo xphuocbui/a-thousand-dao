@@ -863,7 +863,7 @@ def build_codex_data() -> dict[str, Any]:
                     "reserve": ra.get("reserve"),
                 })
 
-        # Holder: either a known character key or provenance lore prose
+        # Holder: either a known character key or fallback provenance prose
         holder_raw = str(it.get("holder") or "").strip()
         holder_char: dict[str, Any] | None = None
         holder_lore = ""
@@ -876,6 +876,8 @@ def build_codex_data() -> dict[str, Any]:
                 holder_char = {"id": holder_raw, "name": str(b["name_hv"]), "han": str(b.get("name_han") or "")}
             else:
                 holder_lore = holder_raw
+
+        en_lore, vi_lore = l10n_pair(nm_en, nm_vi, iid, "lore", fallback=holder_lore)
 
         rec: dict[str, Any] = {
             "id": iid,
@@ -898,8 +900,8 @@ def build_codex_data() -> dict[str, Any]:
             rec["set"] = item_to_set[iid]
         if holder_char:
             rec["holder_char"] = holder_char
-        if holder_lore:
-            rec["lore"] = holder_lore
+        if en_lore or vi_lore:
+            rec["lore"] = bilingual(en_lore, vi_lore)
 
         named_out.append(rec)
         named_by_id[iid] = rec
@@ -1030,7 +1032,8 @@ def build_codex_data() -> dict[str, Any]:
                 "rule": resolved["rule"],
             })
 
-        cp_templates_out.append({
+        en_lore, vi_lore = l10n_pair(cp_en, cp_vi, tid, "lore", fallback="")
+        cp_rec: dict[str, Any] = {
             "id": tid,
             "name": t_name,
             "tier": int(tmpl.get("tier", 0)),
@@ -1042,15 +1045,19 @@ def build_codex_data() -> dict[str, Any]:
             "abilities": abilities_out,
             "tech_effects": t_effs_out,
             "icon": icon,
-        })
+        }
+        if en_lore or vi_lore:
+            cp_rec["lore"] = bilingual(en_lore, vi_lore)
+        cp_templates_out.append(cp_rec)
 
     # ------------------------------------------------------------------
-    # TAB 1: COMBAT ARTS (619)
+    # TAB 1: COMBAT ARTS (634)
     # ------------------------------------------------------------------
     arts_out: list[dict[str, Any]] = []
     for aid, art in sorted(cl.get("arts", {}).items()):
         en_raw, vi_raw = l10n_pair(cl_en, cl_vi, aid, "name", fallback=art.get("name") or aid)
         en_n, vi_n, _ = split_bilingual_name(en_raw, vi_raw)
+        en_lore, vi_lore = l10n_pair(cl_en, cl_vi, aid, "lore", fallback="")
         elem = norm_elem(art.get("element"))
         icon = verify_icon(f"icons/arts/art_{slug_u(aid)}.png")
         role = classify_art_role(art)
@@ -1070,6 +1077,8 @@ def build_codex_data() -> dict[str, Any]:
             "rule": str(art.get("rule") or ""),
             "icon": icon,
         }
+        if en_lore or vi_lore:
+            rec["lore"] = bilingual(en_lore, vi_lore)
         # Optional combat stats (compact: only include when present)
         for opt_k in ("c_heal", "hp_cost", "qi_restore", "soul_pct", "soul_part", "charges", "debuff", "buff", "cleanse", "bypass"):
             if art.get(opt_k) is not None:
@@ -1929,13 +1938,13 @@ def run_selftest(payload: dict[str, Any]) -> int:
     tabs = payload["tabs"]
 
     expected_mins = {
-        "arts": 619,
-        "items": 661,
+        "arts": 634,
+        "items": 666,
         "bases": 22,
         "affixes": 10,
         "treasures": 3,
         "sets": 166,
-        "cong_phap": 262,
+        "cong_phap": 269,
         "tech_effects": 33,
         "diagrams": 50,
         "protective": 3,
@@ -2094,6 +2103,29 @@ def run_selftest(payload: dict[str, Any]) -> int:
                 if "_" in str(s_val or ""):
                     errors.append(f"Underscore leaked in dao_lineage.{map_k}[{lk!r}]: {lv!r}")
 
+    # Verify Act IX bilingual provenance lore coverage (666 items, 269 Công Pháp, 634 Combat Arts = 1,569)
+    lore_buckets = (
+        ("named_items", tabs["items"]["named"], 666),
+        ("cong_phap", tabs["cong_phap"]["templates"], 269),
+        ("arts", tabs["arts"], 634),
+    )
+    total_bilingual_lore = 0
+    for bucket_name, records, min_cnt in lore_buckets:
+        if len(records) < min_cnt:
+            errors.append(f"Expected >= {min_cnt} {bucket_name} for Act IX lore check, got {len(records)}")
+        missing_lore: list[str] = []
+        for rec in records:
+            lv = rec.get("lore")
+            if not (isinstance(lv, dict) and str(lv.get("en") or "").strip() and str(lv.get("vi") or "").strip()):
+                missing_lore.append(str(rec.get("id") or "?"))
+            else:
+                total_bilingual_lore += 1
+        if missing_lore:
+            errors.append(
+                f"{bucket_name}: {len(missing_lore)}/{len(records)} missing bilingual {{en, vi}} lore "
+                f"(sample: {missing_lore[:5]})"
+            )
+
     if errors:
         for e in errors:
             print(f"SELFTEST FAIL: {e}", file=sys.stderr)
@@ -2109,6 +2141,7 @@ def run_selftest(payload: dict[str, Any]) -> int:
         f"items={c['items']} ({items_with_icon} icons, {c['treasures']} treasures), "
         f"sets={c['sets']}, "
         f"cong_phap={c['cong_phap']} ({cp_with_icon} icons, {c['tech_effects']} tech_effects), "
+        f"bilingual_lore={total_bilingual_lore}, "
         f"diagrams={c['diagrams']}, talismans={c['talismans']}, "
         f"alchemy={c['recipes']}p/{c['herbs']}h/{c['materials']}m, "
         f"creatures={c['beast_families']}f/{c['beasts']}b/{c['insects']}i, "

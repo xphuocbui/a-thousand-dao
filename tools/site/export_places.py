@@ -35,6 +35,7 @@ from common import (  # noqa: E402
     REALM_INDEX as REALM_SORT_RANK,
     REPO_ROOT,
     asset_rel,
+    bilingual,
     cap_first,
     l10n_pair,
     load_data,
@@ -622,6 +623,7 @@ def build_places_payload() -> dict[str, Any]:
     wc = load_data("world_continent.json")
     wpl_raw = load_data("world_place_lore.json")
     wpl: dict[str, Any] = wpl_raw.get("places") or {}
+    wpl_en, wpl_vi = load_l10n("world_place_lore.json")
     gp = load_data("great_projects.json")
     mw = load_data("map_works.json")
     pb = load_data("province_buildings.json")
@@ -929,12 +931,10 @@ def build_places_payload() -> dict[str, Any]:
             rec["art"] = art_rel
         if levels_out:
             rec["levels"] = levels_out
-        if lore.get("look"):
-            rec["look"] = str(lore["look"])
-        if lore.get("lore"):
-            rec["lore"] = str(lore["lore"])
-        if lore.get("history"):
-            rec["history"] = str(lore["history"])
+        for fld in ("look", "lore", "history"):
+            en_v, vi_v = l10n_pair(wpl_en, wpl_vi, pid_s, fld, fallback=lore.get(fld) or "")
+            if en_v or vi_v:
+                rec[fld] = bilingual(en_v, vi_v)
         if pl.get("note"):
             rec["note"] = str(pl["note"])
         if lore.get("projects"):
@@ -1174,8 +1174,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         errors.append(f"Expected 20 regions, got {len(regions)}")
     if counts["places_illustrated"] != 254:
         errors.append(f"Expected 254 illustrated places, got {counts['places_illustrated']}")
-    if len(places) < 254:
-        errors.append(f"Expected >= 254 total places, got {len(places)}")
+    if len(places) < 1494:
+        errors.append(f"Expected >= 1494 total places, got {len(places)}")
     if len(gps) != 10:
         errors.append(f"Expected 10 Great Projects, got {len(gps)}")
     if counts["starting_projects"] != 8:
@@ -1209,6 +1209,7 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
 
     # Check places
     seen_ids: set[int] = set()
+    bilingual_lore_places = 0
     for p in places:
         pid = p["id"]
         if pid in seen_ids:
@@ -1224,6 +1225,14 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
             g_first = next((ch for ch in str(p["gloss"]) if ch.isalpha()), "")
             if g_first and g_first.islower():
                 errors.append(f"Place {pid} gloss starts with lowercase letter: {p['gloss']!r}")
+        fld_ok = True
+        for fld in ("look", "lore", "history"):
+            fv = p.get(fld)
+            if not (isinstance(fv, dict) and str(fv.get("en") or "").strip() and str(fv.get("vi") or "").strip()):
+                errors.append(f"Place {pid} missing bilingual {{en, vi}} {fld}")
+                fld_ok = False
+        if fld_ok:
+            bilingual_lore_places += 1
         if p.get("art"):
             ok, _ = asset_rel(p["art"])
             media_checked += 1
@@ -1259,7 +1268,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
     if not errors:
         print(
             f"PLACES SELFTEST OK: {counts['regions']} regions, "
-            f"{counts['places_illustrated']} illustrated / {counts['places_total']} total places, "
+            f"{counts['places_illustrated']} illustrated / {counts['places_total']} total places "
+            f"({bilingual_lore_places} bilingual look/lore/history), "
             f"{counts['great_projects']} Great Projects ({counts['starting_projects']} active Year 0), "
             f"{media_checked} media paths verified on disk."
         )

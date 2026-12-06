@@ -569,7 +569,7 @@ def build_site_meta() -> dict[str, Any]:
             f"history/index.html{target_hash}",
         )
 
-    # 5. All 1,930 Characters (Living Cast, Historical Cast & Spirit Beasts)
+    # 5. All 2,015 Characters (Living Cast, Historical Cast & Spirit Beasts)
     def _top_root_element(char_rec: dict[str, Any]) -> str:
         root = (char_rec.get("build") or {}).get("root") or {}
         best_el = ""
@@ -617,8 +617,8 @@ def build_site_meta() -> dict[str, Any]:
                 sub_en, sub_vi, f"characters/index.html#id={cid}", el=el_tag, rl=rl_idx,
             )
 
-    # 6. Codex: 619 Combat Arts, 661 Named Items, 166 Item Sets, 262 Công Pháp,
-    #    50 Formation Diagrams, 151 Traits, 13 Spiritual Roots, 82 Glossary Terms
+    # 6. Codex: 634 Combat Arts, 666 Named Items, 166 Item Sets, 269 Công Pháp,
+    #    50 Formation Diagrams, 151 Traits, 13 Spiritual Roots, 80 Glossary Terms
     tabs = codex_data.get("tabs", {})
 
     for a in tabs.get("arts", []):

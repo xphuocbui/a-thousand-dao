@@ -1734,6 +1734,7 @@
         typeof a.name === "object" ? a.name.vi : "",
         a.group,
         a.rule,
+        bText(a.lore), bAlt(a.lore),
         (a.tags || []).join(" "),
         (a.tags || []).map(formatArtTag).join(" ")
       ]);
@@ -1827,6 +1828,7 @@
         it.base, it.family, it.role,
         it.set ? bText(it.set.name) : "",
         it.holder_char ? it.holder_char.name : "",
+        bText(it.lore), bAlt(it.lore),
         (it.effects || []).map(e => bText(e.name) + " " + bText(e.rule)).join(" ")
       ]);
     });
@@ -2181,6 +2183,7 @@
       if (state.f3 && c.tech_kind !== state.f3) return false;
       return matchesQuery(qNorm, [
         c.id, bText(c.name), bAlt(c.name), c.tech_kind,
+        bText(c.lore), bAlt(c.lore),
         (c.tech_effects || []).map(e => bText(e.name) + " " + bText(e.rule)).join(" "),
         (c.abilities || []).map(ab => ART_BY_ID[ab.id] ? bText(ART_BY_ID[ab.id].name) : ab.id).join(" ")
       ]);
@@ -3195,6 +3198,7 @@
           if (g.kind === "item") return `<button type="button" class="jump-link" data-jump-tab="items" data-jump-id="${esc(g.id)}" ${etAttrs("item", g.id, { link: true })}>${esc(bText(g.name))} &nearr;</button>`;
           return `<button type="button" class="jump-link" data-jump-tab="items" data-jump-sub="bases" data-jump-id="${esc(g.id)}" ${etAttrs("base", g.id, { link: true })}>${esc(t("Base", "Phôi"))}: ${esc(bText(g.name))} &nearr;</button>`;
         }).join("")}</div></div>` : ""}
+        ${bText(a.lore) ? `<div class="lore-block"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(a.lore))}</p></div>` : ""}
       `;
     } else if (kind === "item") {
       const it = ITEM_BY_ID[id];
@@ -3251,7 +3255,7 @@
           <div class="effect-box-head"><span class="effect-box-title">${esc(bText(ra.name))}</span>${ra.reserve ? `<span class="badge">${esc(t("Reserve", "Giữ"))} ${Math.round(ra.reserve * 100)}%</span>` : ""}</div>
           <p class="effect-box-rule">${esc(ra.rule)}</p>
         </div>`).join("")}</div>` : ""}
-        ${it.lore ? `<div class="lore-block"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(it.lore)}</p></div>` : ""}
+        ${bText(it.lore) ? `<div class="lore-block"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(it.lore))}</p></div>` : ""}
       `;
     } else if (kind === "base") {
       const b = BASE_BY_ID[id];
@@ -3399,6 +3403,7 @@
             <span class="badge">L${ab.unlock_layer}</span>
           </li>`;
         }).join("")}</ul></div>` : ""}
+        ${bText(c.lore) ? `<div class="lore-block"><h4>${esc(t("Provenance & Lore", "Lai Lịch"))}</h4><p>${esc(bText(c.lore))}</p></div>` : ""}
       `;
     } else if (kind === "diagram") {
       const d = DIAGRAM_BY_ID[id];

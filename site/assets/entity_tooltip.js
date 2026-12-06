@@ -1139,6 +1139,7 @@
       const hit = idx.effects.get(a.name.en) || idx.effectsLower.get(a.name.en.toLowerCase());
       if (hit && hit.rule && hit.rule.vi) ruleTxt = hit.rule.vi;
     }
+    const loreTxt = pick(a.lore);
 
     return (
       renderHeader({
@@ -1151,7 +1152,8 @@
       (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
       renderKvStrip(kv) +
       (ruleTxt ? `<div class="et-effects"><div class="et-fx-block"><div class="et-fx">${esc(truncate(ruleTxt, 230))}</div></div></div>` : "") +
-      (tags.length ? `<div class="et-tags">${tags.map(tg => `<span class="et-tag">${esc(tg)}</span>`).join("")}</div>` : "")
+      (tags.length ? `<div class="et-tags">${tags.map(tg => `<span class="et-tag">${esc(tg)}</span>`).join("")}</div>` : "") +
+      (loreTxt ? `<div class="et-lore">${esc(truncate(loreTxt, 160))}</div>` : "")
     );
   }
 
@@ -1200,6 +1202,8 @@
       }
     }
 
+    const loreTxt = pick(it.lore);
+
     return (
       renderHeader({
         iconHtml: renderIconHtml(it.icon, "寶"),
@@ -1211,7 +1215,7 @@
       (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
       renderStatRows(modRows, 6) +
       renderEffectBlocks(fxBlocks, 2, 185) +
-      (it.lore ? `<div class="et-lore">${esc(truncate(pick(it.lore), 150))}</div>` : "")
+      (loreTxt ? `<div class="et-lore">${esc(truncate(loreTxt, 160))}</div>` : "")
     );
   }
 
@@ -1373,6 +1377,8 @@
       rule: pick(te.rule)
     }));
 
+    const loreTxt = pick(c.lore);
+
     return (
       renderHeader({
         iconHtml: renderIconHtml(c.icon, "經"),
@@ -1384,7 +1390,8 @@
       (pills.length ? `<div class="et-pills">${pills.join("")}</div>` : "") +
       renderKvStrip(kv) +
       renderStatRows(statRows, 6) +
-      renderEffectBlocks(fxBlocks, 2, 175)
+      renderEffectBlocks(fxBlocks, 2, 175) +
+      (loreTxt ? `<div class="et-lore">${esc(truncate(loreTxt, 160))}</div>` : "")
     );
   }
 
@@ -1987,7 +1994,7 @@
     }
     if (!isCompact && p.biome) kv.push({ k: t("Biome", "Địa Hình"), v: capFirst(p.biome) });
 
-    const snippet = !isCompact ? (p.look || p.lore || "") : "";
+    const snippet = !isCompact ? (pick(p.look) || pick(p.lore) || "") : "";
 
     return (
       renderHeader({
