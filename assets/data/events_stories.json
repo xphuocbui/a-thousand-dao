@@ -22384,7 +22384,7 @@
             ]
           },
           "failure": {
-            "text": "Lửa giận bùng cao khiến {other} chẳng còn nghe lọt tai lời ngươi. Nan quạt gãy vụn trong ánh lửa chói lòa, nhưng chính khoảnh khắc không còn vũ khí dựa dẫm ấy lại ép chân hỏa từ đan điền bà bộc phát, tự bước vào Hỏa Đạo.",
+            "text": "Lửa giận bùng cao khiến {other} chẳng còn nghe lọt tai lời ngươi. Nan quạt gãy vụn trong ánh lửa chói lòa, nhưng chính khoảnh khắc không còn vũ khí dựa dẫm ấy lại ép chân hỏa từ Đạo Nguyên bà bộc phát, tự bước vào Hỏa Đạo.",
             "effects": [
               {
                 "type": "npc_dao_awaken",
@@ -24043,7 +24043,7 @@
         "key": "lo_da_huong"
       },
       "title": "Đàn ngân điêu đánh hơi gốc nhân sâm nghìn năm",
-      "text": "Giữa rừng già ẩm ướt gần {place}, một con ngân điêu trong đàn của {other} bất ngờ rít khẽ rồi lao tới gốc cổ thụ — nơi ẩn giấu đúng gốc linh sâm nghìn năm mà vị nữ dưỡng thú keo kiệt, từng lén triệt sản chó con bán cho phiên thuộc để giữ độc quyền, hằng mơ ước cả đời. Nhưng mùi sâm vừa lộ, hai toán thợ săn địch thủ đã lập tức ập tới vây kín khu rừng. Không còn ích kỷ giấu nghề nữa, bà hú dài một tiếng hòa nhịp cùng bầy điêu bạc lao vào cuộc săn sinh tử.",
+      "text": "Giữa rừng già ẩm ướt gần {place}, một con ngân điêu trong đàn của {other} bất ngờ rít khẽ rồi lao tới gốc cổ thụ — nơi ẩn giấu đúng gốc linh sâm nghìn năm mà vị nữ dưỡng thú keo kiệt, từng lén triệt sản điêu con bán cho phiên thuộc để giữ độc quyền, hằng mơ ước cả đời. Nhưng mùi sâm vừa lộ, hai toán thợ săn địch thủ đã lập tức ập tới vây kín khu rừng. Không còn ích kỷ giấu nghề nữa, bà hú dài một tiếng hòa nhịp cùng bầy điêu bạc lao vào cuộc săn sinh tử.",
       "log": "{root} gặp {other} cùng bầy ngân điêu tranh giữ gốc sâm nghìn năm gần {place}.",
       "choices": [
         {
@@ -37790,7 +37790,7 @@
         "key": "to_cam_loan"
       },
       "title": "Sổ Tơ Phượng Nơi Ngô Đồng Đình",
-      "text": "Lần theo mảnh thư tín của {other} xuống khu cổ đình {place}, ngươi thấy nàng quỳ bên chiếc chuông đồng cũ nứt chân dưới bóng đại thụ ngô đồng. Trên bậc đá là xấp sổ tơ phượng thiếu hụt ba trăm thạch — số dư thương vụ mà nàng lén nhờ trưởng lão Vưu Cẩm Thư cân đối hộ để sửa lễ khí cho sư phụ Liên Thiều Nghi và lão trưởng lão Vu Ngô Đồng. Nàng khẽ nhíu mày: trưởng lão Tang Kế Ti dạo này cứ đòi rà kho tơ Sào Trận, còn ngoài cổng vòm, quạt sư Thích Hồng Linh đã đứng khoanh tay chờ bắt lỗi.",
+      "text": "Lần theo mảnh thư tín của {other} xuống khu cổ đình {place}, ngươi thấy nàng quỳ bên chiếc chuông đồng cũ nứt chân dưới bóng đại thụ ngô đồng. Trên bậc đá là xấp sổ tơ phượng thiếu hụt ba trăm thạch — số dư thương vụ mà nàng lén nhờ trưởng lão Vưu Cẩm Thư cân đối hộ để sửa lễ khí cho trưởng lão Liên Thiều Nghi và lão trưởng lão Vu Ngô Đồng. Nàng khẽ nhíu mày: trưởng lão Tang Kế Ti dạo này cứ đòi rà kho tơ Sào Trận, còn ngoài cổng vòm, quạt sư Thích Hồng Linh đã đứng khoanh tay chờ bắt lỗi.",
       "log": "{root} phát hiện bí mật sổ tơ phượng sửa chuông cổ của {other} nơi Ngô Đồng Đình tại {place}.",
       "choices": [
         {
@@ -59478,7 +59478,7 @@
             }
           ],
           "success": {
-            "text": "Giữa vòm trời nhật thực tối đen, ngươi bước vào chính giữa pháp đàn, để viên Nội Đan trong đan điền quay chậm lại một nhịp rồi tỏa ra một vòng lực Kết Đan tròn đều làm trục đệm thứ năm. Thay vì ép cứng bốn góc đá đang rạn, dòng linh lực từ Vệ Tinh Hàn, Ngu Tịch Nguyệt, Ninh Dạ Đăng và {other} tự tựa vào trục ấy mà khóa khớp nhau không một tiếng rít. Khi tia nắng đầu tiên ló qua vành trăng, mặt đá dưới chân ngươi còn ấm âm ỉ; Vệ Tinh Hàn thu kiếm vào vỏ, ánh mắt dừng lại ở vệt sáng nhạt quanh tay áo ngươi hồi lâu mới rời đi.",
+            "text": "Giữa vòm trời nhật thực tối đen, ngươi bước vào chính giữa pháp đàn, để viên Nội Đan quay chậm lại một nhịp rồi tỏa ra một vòng lực Kết Đan tròn đều làm trục đệm thứ năm. Thay vì ép cứng bốn góc đá đang rạn, dòng linh lực từ Vệ Tinh Hàn, Ngu Tịch Nguyệt, Ninh Dạ Đăng và {other} tự tựa vào trục ấy mà khóa khớp nhau không một tiếng rít. Khi tia nắng đầu tiên ló qua vành trăng, mặt đá dưới chân ngươi còn ấm âm ỉ; Vệ Tinh Hàn thu kiếm vào vỏ, ánh mắt dừng lại ở vệt sáng nhạt quanh tay áo ngươi hồi lâu mới rời đi.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -87483,7 +87483,7 @@
             }
           ],
           "success": {
-            "text": "Ngươi tách sạch lớp sáp đỏ trên góc rương: nét phù mực vàng sợi tóc nằm ngay dưới lớp sáp gốc chứng minh rương đã bị tráo trước khi rời bàn Tiền Ngũ Phân. Mặt lão chấp sự cắt không còn giọt máu; Phan Vật Hoa gật đầu cái rụp: 'Khấu sạch bổng lộc lão Tiền, thưởng đôi này hai thành tiền thu hồi.'",
+            "text": "Ngươi tách sạch lớp sáp đỏ trên góc rương: nét phù mực vàng sợi tóc nằm ngay dưới lớp sáp gốc chứng minh rương đã bị tráo trước khi rời bàn Tiền Ngũ Phân. Mặt lão chấp sự cắt không còn giọt máu; Phan Vật Hoa gật đầu cái rụp: 'Khấu sạch bổng lộc lão Tiền, ghi công hạng nhất vào sổ công huân Thiên Bảo Trai cho đôi này.'",
             "effects": [
               {
                 "type": "sect_standing",

@@ -230,7 +230,7 @@
     },
     "ev_trait_regrow_limb": {
       "title": "Tin tức về phương thuốc tái tạo gân cốt",
-      "text": "Một vị y tu du phương ghé qua {place} nghe nói có bí phương nối lại gân cốt cho kẻ tàn tật, nhưng đòi hỏi chi phí và sức chịu đựng phi thường.",
+      "text": "Một vị y tu du phương ghé qua {place} nghe nói có bí phương nối lại gân cốt cho kẻ tàn tật, nhưng đòi hỏi cái giá không nhỏ và sức chịu đựng phi thường.",
       "log": "{root} gặp y tu có bí phương tái tạo gân cốt tại {place}."
     },
     "ev_trait_seek_antidote": {
@@ -255,8 +255,8 @@
     },
     "ev_trait_seek_mending": {
       "title": "Phương pháp tu bổ đạo cơ và kinh mạch",
-      "text": "Tại {place}, ngươi tìm thấy ghi chép về phép dùng linh khí thuần hậu để hàn gắn vết nứt đạo cơ, đan điền và kinh mạch tổn thương.",
-      "log": "{root} thử phép tu bổ kinh mạch và đan điền tại {place}."
+      "text": "Tại {place}, ngươi tìm thấy ghi chép về phép dùng linh khí thuần hậu để hàn gắn vết nứt đạo cơ, khí hải và kinh mạch tổn thương.",
+      "log": "{root} thử phép tu bổ kinh mạch và khí hải tại {place}."
     },
     "ev_trait_soul_mending": {
       "title": "Hương định thần dưỡng thương thần hồn",
@@ -290,7 +290,7 @@
     },
     "ev_travel_mountain_ridge": {
       "title": "Hẻm đá gió rét trên đường núi",
-      "text": "Đường qua sườn núi gần {place} bị đá lở chắn ngang; gió lùa qua khe đá mang theo linh khí thanh冽 từ đỉnh cao.",
+      "text": "Đường qua sườn núi gần {place} bị đá lở chắn ngang; gió lùa qua khe đá mang theo linh khí thanh liệt từ đỉnh cao.",
       "log": "{root} vượt qua hẻm đá hiểm trở gần {place}."
     },
     "ev_travel_water_flight_generic": {
@@ -1089,7 +1089,7 @@
       "log": "{root} khám phá đầm lầy chướng khí của Chướng Khí Đạo tại {place}."
     },
     "ev_dao_trial_chuy": {
-      "title": "Chuông đá trầm âm giữa dư chấn chiến trường",
+      "title": "Chuông đồng trầm âm giữa dư chấn chiến trường",
       "text": "Sau trận giao phong tại {place}, dư chấn dưới chân ngươi làm lộ ra một bệ chuông bằng đồng đen khắc hình song chùy. Mỗi khi gõ nhẹ lên thành đồng, âm vang không lan ra ngoài mà dội thẳng vào bên trong tảng đá — phép truyền âm thấu cốt của Chùy Đạo.",
       "log": "{root} phát hiện bệ chuông đồng đen mang dư chấn Chùy Đạo tại {place}."
     },
@@ -1289,7 +1289,7 @@
       "log": "{root} bắt gặp tấm bia khắc ngũ ấn của Khắc Ấn Đạo tại {place}."
     },
     "ev_dao_trial_khat_vong": {
-      "title": "Ngọn cây cháy sém vẫn vươn chồi xanh",
+      "title": "Ngọn cây cháy sém vẫn vươn chồi đỏ",
       "text": "Trên sườn núi đá cháy đen tại {place}, một thân cây gãy ngang bởi thiên lôi vẫn đâm ra một chồi non đỏ rực như ngọn lửa. Giữa tro tàn, sinh khí phản kháng vẫn bùng lên mãnh liệt.",
       "log": "{root} chứng kiến chồi lửa bất khuất của Khát Vọng Đạo tại {place}."
     },
@@ -1414,7 +1414,7 @@
       "log": "{root} cảm ứng được Ngọc Ấn của Lưu Truyền Đạo khi đột phá tại {place}."
     },
     "ev_dao_trial_luy": {
-      "title": "Tam Trùng Cổ Lũy giữa bí cảnh",
+      "title": "Tam Trùng Cổ Lũy giữa vùng đất hoang",
       "text": "Trong vùng đất hoang của {place}, ba vòng tường đá cổ xếp đồng tâm vẫn đứng vững sau ngàn năm gió cát. Trên mặt tường chi chít vết đao kiếm, nhưng chẳng một vết nào xuyên thủng được lớp đá trong cùng.",
       "log": "{root} khám phá ba vòng thành đá bất hoại của Lũy Đạo tại {place}."
     },

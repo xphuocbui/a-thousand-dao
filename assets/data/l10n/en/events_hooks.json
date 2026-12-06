@@ -556,7 +556,7 @@
     "ev_trait_partner_in_danger": {
       "title": "Dual Cultivation Spirit Qi Sends an Urgent Sign",
       "text": "The dual cultivation imprint in your sea of consciousness suddenly throbs: your cultivation partner is besieged by external killing Qi and needs your strength to help dispel it.",
-      "log": "{root} sensed their dual cultivation Đạo lữ in peril from afar.",
+      "log": "{root} sensed their dual cultivation partner in peril from afar.",
       "choices": [
         {
           "label": "Channel a portion of true Qi through the imprint to aid them (Soul Strength)",
@@ -999,7 +999,7 @@
       "log": "{root} encountered a medical cultivator with a sinew-and-bone regeneration formula at {place}.",
       "choices": [
         {
-          "label": "Pay the spirit stones and endure the pain to reforge your sinews and bones (Physique)",
+          "label": "Endure the pain of the secret formula to reforge your sinews and bones (Physique)",
           "success": {
             "text": "After three days of searing agony like burning fire, your meridians knit back together—your years-old injury is completely healed!"
           },
@@ -2709,7 +2709,7 @@
           }
         },
         {
-          "label": "Subdue theresentful chill to hone your Hận Đạo (Dao Heart)",
+          "label": "Subdue the resentful chill to hone your Hận Đạo (Dao Heart)",
           "success": {
             "text": "The iron nail crumbles to ash, and the bone-chilling grudge converges into your heart as the lucid Dao power of Hận Đạo."
           },
@@ -5031,7 +5031,7 @@
         {
           "label": "Drill consecutive spear thrusts in harmony with the howling wind (Dao Heart)",
           "success": {
-            "text": "Three连 thrusts link together like a surging dragon, piercing the void without spilling half a分 of force; your spear intent grows sharper and more decisive."
+            "text": "Three consecutive thrusts link together like a surging dragon, piercing the void without spilling half an ounce of force; your spear intent grows sharper and more decisive."
           },
           "failure": {
             "text": "Your strike hastens a shade too much on the final thrust, yet the rhythm of concentrating force still condenses your true qi somewhat."
@@ -6514,7 +6514,7 @@
             "text": "Every sweep of the hook neatly shatters the illusory guard upon the cliff, sharpening your insight into the Way of the Hook-Blade."
           },
           "failure": {
-            "text": "One收回 beat of the hook lags slightly, yet your sense for seizing an opening has grown clearer than before."
+            "text": "One retracting beat of the hook lags slightly, yet your sense for seizing an opening has grown clearer than before."
           }
         },
         {
@@ -7871,7 +7871,7 @@
         {
           "label": "Channel Spiritual Power to resonate with the reverse scale amid the whirlpool (Comprehension)",
           "success": {
-            "text": "The water around the scale coils into a顺-flowing vortex, helping you fathom another layer of Giao Đạo's transformations."
+            "text": "The water around the scale coils into a smooth-flowing vortex, helping you fathom another layer of Giao Đạo's transformations."
           },
           "failure": {
             "text": "The ripples stir only faintly before fading, yet the flood dragon's aura still enriches your cultivation base."
@@ -9105,7 +9105,7 @@
     },
     "ev_dao_trial_kinh_guong": {
       "title": "White-Mirror Pedestal in the Ruined Hall",
-      "text": "Inside a crumbling hall at {place}, you come across a tall white-silver mirror on a stone plinth. Untouched by dust, its surface reflects every ambient thread of linh lực.",
+      "text": "Inside a crumbling hall at {place}, you come across a tall white-silver mirror on a stone plinth. Untouched by dust, its surface reflects every ambient thread of Spiritual Qi.",
       "log": "{root} discovered a spirit mirror pedestal of the Way of the Spirit Mirror at {place}.",
       "choices": [
         {
@@ -10616,7 +10616,7 @@
           }
         },
         {
-          "label": "Copy the helm's talisman runes and the method ofunfurling the protective sail into your Dao Slip (Đạo Giản) (Comprehension)",
+          "label": "Copy the helm's talisman runes and the method of unfurling the protective sail into your Dao Slip (Đạo Giản) (Comprehension)",
           "success": {
             "text": "You record the full diagram of the hull and its wind-catching talisman runes onto the jade slip."
           },
@@ -10687,7 +10687,7 @@
           }
         },
         {
-          "label": "Strike your劲力 onto the cut face of the profound iron to test your insight (Dao Heart)",
+          "label": "Strike your surging force onto the cut face of the profound iron to test your insight (Dao Heart)",
           "success": {
             "text": "A dull, heavy boom echoes through the ravine as another sharp crack splits the stone face; your Way of the Great Axe (Phủ Đạo) grows keener and heavier still."
           },
@@ -10747,7 +10747,7 @@
         {
           "label": "Quietly watch the swarm of mayflies dissolve into the mist, then walk on",
           "success": {
-            "text": "That fleeting beauty leaves a gentle, lingering感怀 within your heart."
+            "text": "That fleeting beauty leaves a gentle, lingering poignancy within your heart."
           }
         }
       ]

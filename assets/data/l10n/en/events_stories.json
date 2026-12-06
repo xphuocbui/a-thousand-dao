@@ -1902,7 +1902,7 @@
             "text": "Your sharp reminder pierces through {other}'s fury. Instead of burning her fan ribs to cinders in vain, she suddenly compresses all the wild fire into a single dazzling white-gold spark at the tip of the plumes — True Flame takes shape, and Hỏa Đạo blooms in splendor."
           },
           "failure": {
-            "text": "Blinded by rage, {other} hears none of your words. The fan ribs shatter in a blinding blaze, yet that very moment without a weapon to lean on forces True Flame to erupt from her energy core, carrying her into Hỏa Đạo."
+            "text": "Blinded by rage, {other} hears none of your words. The fan ribs shatter in a blinding blaze, yet that very moment without a weapon to lean on forces True Flame to erupt from her Dao Source, carrying her into Hỏa Đạo."
           }
         },
         {
@@ -3814,10 +3814,10 @@
         {
           "label": "Keep a still mind beside the sundial pillar and ask why the Arbiter secludes himself to guard the Compact (Dao Heart)",
           "success": {
-            "text": "{other} smiles faintly: \"A scale carries weight only when the one holding it does not tip it on a whim.\" The Tiền bối invites you into the hall to discourse further on the Way of Light and Darkness."
+            "text": "{other} smiles faintly: \"A scale carries weight only when the one holding it does not tip it on a whim.\" The elder invites you into the hall to discourse further on the Way of Light and Darkness."
           },
           "failure": {
-            "text": "The Tiền bối's quiet pressure makes your words falter for a beat, yet your sincerity is still enough to open the next step."
+            "text": "The elder's quiet pressure makes your words falter for a beat, yet your sincerity is still enough to open the next step."
           }
         },
         {
@@ -14738,7 +14738,7 @@
         {
           "label": "Crack the wax to expose Old Tiền's hairline seal (Comprehension)",
           "success": {
-            "text": "You peel the red wax cleanly off the corner: the microscopic gold seal sits beneath the original coat, proving the crate was swapped at Tiền Ngũ Phân's desk. The steward goes white; Phan Vật Hoa snaps: 'Dock Old Tiền's wages to the bone. Pay these two a twenty-percent finder's cut.'"
+            "text": "You peel the red wax cleanly off the corner: the microscopic gold seal sits beneath the original coat, proving the crate was swapped at Tiền Ngũ Phân's desk. The steward goes white; Phan Vật Hoa snaps: 'Dock Old Tiền's wages to the bone. Enter a first-class merit commendation in Thiên Bảo Trai's ledger for these two.'"
           },
           "failure": {
             "text": "Tiền Ngũ Phân blusters over the sealing date, yet {other} lays down her exact weight tallies per ingot until Phan Vật Hoa strips his vault keys on the spot."

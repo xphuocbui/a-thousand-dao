@@ -592,7 +592,7 @@
         {
           "title": "Chuyển khế ước về {place}",
           "text": [
-            "Giao lại bản giao kèo có dấu ấn cho {offerer}."
+            "Giao lại bản giao kèo có dấu ấn cho {offerer} tại {place}."
           ]
         }
       ]
