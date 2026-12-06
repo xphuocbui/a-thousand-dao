@@ -129,11 +129,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `perf-tier2-world-sim-5ecff6902e7eb667`) + deleted their merged branches (`feat/dao-v3-universal-pattern`,
       `fix/code-review-perf-balance-r2`, `perf/tier2-world-sim`); added `tools/asset-pipeline/icons/archive/.gdignore`
       and removed 35 untracked `tools/asset-pipeline/icons/archive/status_cutout/*.png.import` sidecars (keeping all 35 `.png` files).
-- [ ] **Review remaining worktree, stage untracked `.gd.uid` sidecars & push when ready**: `feat-ui-art-and-polish-c24b4642a866d2ed`
-      (`feat/ui-art-and-polish`, merged at `ea068afd9`) was retained because it holds 284 untracked QA evidence files
-      under `production/qa/evidence/ui-polish-overnight/` (13 `.md` audit/soak reports + 271 PNGs not on `main`);
-      archive/discard those screenshots before removing it, stage/commit the 20 untracked `*.gd.uid` Godot 4.7.1
-      sidecars (`src/gameplay/world/`, `tests/`, `tools/qa/`), and `git push` whenever convenient.
+- [x] **Review remaining worktree, stage untracked `.gd.uid` sidecars & push (`main` at `9fea1fb7b`):** `feat-ui-art-and-polish-c24b4642a866d2ed` (`feat/ui-art-and-polish`, merged at `ea068afd9`) has been removed, `.gd.uid` sidecars are clean, and `main` is pushed through `9fea1fb7b` (`chore/text-code-reduction` and `feat/gemini-ultra-work` remain as separate active worktrees).
 
 ## 6. Next Session Continuity Plan (Start Here)
 
@@ -223,9 +219,9 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
   - [ ] Rebuild Windows release export + fresh `/smoke-check` + human `/playtest-report` -> `/gate-check` polish (incl. `/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).
 
-## 7. Content Improvement Backlog (2026-12-06 Audit & Act VII Overnight Progress)
+## 7. Content Improvement Backlog (2026-12-06 Audit & Acts VII–IX Progress)
 
-Tracked against the 2026-12-06 pre-Act-VII content audit. Full Act VII overnight verification report (49 staging packs, 25 live VI/EN data files, all 7 strictly-serial verification gates PASS, uncommitted): `production/qa/act7-overnight-content-expansion-2026-12-06.md`.
+Tracked against the 2026-12-06 pre-Act-VII content audit. **Act VII & Act VIII** (`0fb62d789` + `f806536b0` hardening; `production/qa/act7-overnight-content-expansion-2026-12-06.md` & `production/qa/act8-deepening-2026-12-06.md` — Act VIII adds `+26` bespoke sagas / `+119` events, `+24` pulses, `+36` hooks, `+17` quests, `+2` Hóa Thần SWEs, `+4` CastLife, `+20` cross-era world-flag echoes, `3/3 APPROVED`) and **Act IX** (`845bd2cc2`, `production/qa/act9-provenance-lore-2026-12-06.md`, `3/3 APPROVED`) are committed and pushed on `main`.
 
 ### 7.1 Highest-Impact Gameplay Content Gaps
 - [x] **Connect Narrative to Combat & Build Engine (`events_stories.json`, `events_hooks.json`, `events_templates.json`, `quest_templates.json`):** lifted `combat`-check story events `7 -> 266` (`1.6% -> 27.8%`, `+259` across `+128` multi-stage Act VII stories `176 -> 304` / `443 -> 957` events), `combat`-check hooks `3 -> 84` (`0.5% -> 10.4%`), `combat`-check pulses `7 -> 78`, and `defeat` quest stages `9 -> 127` (`66 -> 200` quests, `225 -> 763` stages).
@@ -244,20 +240,21 @@ Tracked against the 2026-12-06 pre-Act-VII content audit. Full Act VII overnight
 - [x] **Middle-Sect & Continent Place Depth:** closed **50/50 active sects** explicitly inside `events_stories.json` (`26/50 -> 50/50` via `story_a7o_07..12` & `story_a7m_01..10`) and deepened **all `1,494 / 1,494` (`100.0%`) places** in `world_place_lore.json` across all three bilingual VI/EN fields (`look`, `lore`, `history`; up from `136` deepened / `141` with `history`, including `62` pre-Act-VII landmark history backfills).
 
 ### 7.3 Itemization, Crafting & Lore Polish
-- [ ] **Add 1-line bilingual flavor/provenance text to named gear, techniques & combat arts:** `666` named items (`items_named.json`), `268` techniques (`items_cong_phap.json`), and `634` combat arts (`combat_library.json`) still carry names only (skipped overnight to avoid colliding with parallel-thread uncommitted edits on `items_named.json` / `items_cong_phap.json` and to verify UI tooltip wiring).
+- [x] **Add 1-line bilingual flavor/provenance text to named gear, techniques & combat arts** (`Act IX`, `845bd2cc2`, `3/3 APPROVED`): `1,569/1,569` entries (`666` named items, `269` Công Pháp, `634` combat arts; `3,138` VI/EN strings) strictly in digest-safe `assets/data/l10n/{vi,en}/` overlays, live Godot UI tooltips wired across 14 scripts, `4` retained `1280×720` screenshots, and QA report `production/qa/act9-provenance-lore-2026-12-06.md`.
 - [ ] **Expand non-combat craft & treasure catalogues:** Alchemy (`12` pill recipes / `11` herbs in `items_recipes.json` / `items_herbs.json`), Cave Abode formations (`3` protective + `3` abode in `crafting_formations.json`), and Treasures (`3` types in `items_treasures.json`) — requires interactive GDD updates and economy re-calibration.
 - [x] **Flagship Dao Way multi-stage comprehension & combat trials (`events_stories.json`):** added **`52` 4-stage Flagship Dao Way Trial sagas** (`story_a7w_01..52`, dual combat trials + `var_cmp` capstones across all 10 Way categories) on top of the `79` existing single-event awakenings.
   - [ ] *(Optional)* Expand multi-stage trials to additional non-flagship Ways out of the `301` total in `dao.json`.
 
 ### 7.4 Sensory & Visual Content
 - [ ] **Sound Effects, UI Audio, Ambience & Sect Themes (`assets/audio/`):** drop in the `23` wired SFX cues, `9` UI cues, ambience loops, and sect themes (`m3-audio-integration/story-004`; `38` music tracks installed, `0` SFX/UI/ambience files on disk).
-- [ ] **Combat VFX pass:** still deferred to a dedicated visual iteration session.
+- [ ] **Combat VFX + SFX & `FightScreen` Duel Scroll rework (side-branch plan):** full 4-Tier Spectacle Ladder plan, step-by-step gates, and open decisions (`D1–D8`) logged in `production/plans/fight-screen-vfx-sfx-rework.md` (isolated on `feat/fight-vfx-sfx-rework`; merge into `main` decided only after completion).
 - [ ] **Remaining Placeholder Art & Icon Polish:**
   - [ ] Close the `36` `PLACEHOLDER · No portrait yet` hits in `RankingsWindow` (flagged in `ui-crawl-act7-final-2026-12-06.json`).
   - [ ] Expand place paintings beyond the `311 / 1,494` currently in `assets/art/places/` (requires external image generation budget approval).
   - [ ] Đạo Đồ node icon release polish (Art Bible §7.9 deferred list).
 
-### 7.5 Act VII Closeout Follow-Ups
-- [x] **2 independent 4-lane adversarial review rounds + Tier 1–3 hardening:** closed all P0 & P1 findings (`50/50` packs `0` errors, `PASS2_BYTE_DIFFS: 0`, `220/221` targeted GdUnit4 with `0` Act VII fails, `probe_act7_150y.gd` PASS with real `d_scale [0.571, 1.74]`).
-- [ ] **Selective commit of Act VII paths** (`git commit -- <paths>`, strictly excluding parallel-thread audio/cast/items/map edits; exact scope in `production/qa/act7-overnight-content-expansion-2026-12-06.md` §5; **prerequisite: commit parallel `han_tu_nguu` + `one-cut-wandering-sword-canon` changeset first, then Act VII on top**).
-- [ ] **Optional `zh_CN` incremental sync & Compendium rebuild:** run `translate_zh_batch.py --changed-only` (when API spend is approved) and rebuild `site/data/*.data.js` (`verify_site.py`).
+### 7.5 Acts VII–IX Closeout Follow-Ups
+- [x] **2 independent 4-lane adversarial review rounds + Tier 1–3 hardening:** closed all P0 & P1 findings across Act VII (`50/50` packs `0` errors, `PASS2_BYTE_DIFFS: 0`, `220/221` targeted GdUnit4 with `0` Act VII fails, `probe_act7_150y.gd` PASS with real `d_scale [0.571, 1.74]`), Act VIII (`3/3 APPROVED`), and Act IX (`3/3 APPROVED`).
+- [x] **Selective commits & push on `main`:** `0fb62d789` (Act VII + Act VIII), `f806536b0` (Act VIII hardening), `845bd2cc2` (Act IX provenance lore + UI tooltips), and `9fea1fb7b` (Godot `.import` sidecars) committed & pushed to `origin/main`.
+- [x] **Compendium Site (`site/`) rebuild & Act VII/IX bilingual lore sync:** wired `1,569/1,569` Act IX bilingual provenance lore entries into Codex dossiers, search & `EntityTooltip` (`export_codex.py`, `site/codex/index.html`, `site/assets/entity_tooltip.js`) and `1,494/1,494` Act VII bilingual place lore entries (`look`/`lore`/`history`) into Places & `EntityTooltip` (`export_places.py`, `site/places/index.html`); rebuilt all `site/data/*.data.js` (`site_meta.js` `854,970` bytes < `1.5 MB` budget) and verified `tools/site/verify_site.py` **29/29 PASS** + `12,102` EN/VI Node smoke checks.
+- [ ] **Optional `zh_CN` incremental sync:** run `translate_zh_batch.py --changed-only` when API spend is approved.
