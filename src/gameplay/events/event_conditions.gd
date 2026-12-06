@@ -153,6 +153,14 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			var p: Dictionary = _person(cond, env, db, "root")
 			var want: bool = bool(cond.get("value", true))
 			return (str(p.get("sect_id", "")) != "") == want
+		"origin":
+			var p: Dictionary = _person(cond, env, db, "root")
+			if p.is_empty():
+				return false
+			var actual_o: String = str(p.get("origin", ""))
+			if cond.has("values") and cond["values"] is Array:
+				return _matches_str_or_array(actual_o, cond["values"], false)
+			return _matches_str_or_array(actual_o, cond.get("value", ""), false)
 		"sect_id":
 			var s: Dictionary = _sect(cond, env, db)
 			var want_s: String = str(cond.get("value", ""))
@@ -678,7 +686,10 @@ static func _person(cond: Dictionary, env: Dictionary, db: WorldDB, default_scop
 	match sc:
 		"root", "player":
 			return Dictionary(env.get("root", {}))
-		"other", "npc":
+		"npc":
+			var npc_d: Dictionary = Dictionary(env.get("npc", {}))
+			return npc_d if not npc_d.is_empty() else Dictionary(env.get("other", {}))
+		"other":
 			return Dictionary(env.get("other", {}))
 	if db != null and sc != "":
 		return db.get_record("people", sc)
@@ -768,7 +779,10 @@ static func _scope_id(cond: Dictionary, env: Dictionary, default_scope: String) 
 			return "world"
 		"root", "player":
 			return str(Dictionary(env.get("root", {})).get("id", ""))
-		"other", "npc":
+		"npc":
+			var npc_sid: String = str(Dictionary(env.get("npc", {})).get("id", ""))
+			return npc_sid if npc_sid != "" else str(Dictionary(env.get("other", {})).get("id", ""))
+		"other":
 			return str(Dictionary(env.get("other", {})).get("id", ""))
 		"place":
 			return str(Dictionary(env.get("place", {})).get("id", ""))

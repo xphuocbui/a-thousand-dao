@@ -1,0 +1,3623 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave10",
+  "description": "Wave 10 Grand Finale targets: 12 Batch-4 Dao Ways (story_a7w_41..52), 120 unvoiced living cast, 160 count==2 dialogue buckets across 36 verbs, 12 open Y1250-1299 SWE slots (swe_a7_61..72), and 36 war/steward/Great-Project elders (story_a7c_01..12).",
+  "totals": {
+    "flagship_12_dao_ways_batch4": 12,
+    "unvoiced_notable_cast_w10": 120,
+    "thin_dialogue_buckets_w10": 160,
+    "thin_dialogue_verbs_covered": 36,
+    "open_mid_century_swe_slots_12": 12,
+    "sect_war_and_gp_cast": 36
+  },
+  "flagship_12_dao_ways_batch4": [
+    {
+      "story_id": "story_a7w_41",
+      "id": "tinh",
+      "way_id": "tinh",
+      "category": "heaven",
+      "name_vi": "Tinh Đạo",
+      "name_en": "Stars Dao",
+      "gloss": "Stars — River of Stars",
+      "summary": "Carried sky formations that hold in ambushes, seven-hit Falling Star meteors, anti-evade starlight precision, and Dipper navigation.",
+      "direct_masters_count": 3,
+      "emits_world_flag": "ov_act7_w10_way_tinh_han",
+      "masters": [
+        {
+          "key": "tham_bac_than",
+          "name": "Thẩm Bắc Thần",
+          "sect": "cung_tinh",
+          "realm": "nguyen_anh",
+          "role": "Head of Củng Tinh Quán since 560, formations and star divination; keeper of the armillary Tuyền Cơ Nghi",
+          "facet": "Tinh Trận (Star Arrays) / Bắc Đẩu (the Dipper)"
+        },
+        {
+          "key": "ve_tinh_han",
+          "name": "Vệ Tinh Hàn",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Radiant Starlight-and-Law Sword-Scribe of Bắc Thần Điện; drafts Compact decrees by starlight and adjudicates cross-sect sword duels under Từ Nhật Minh's eclipse watch",
+          "facet": "Tinh Quang (Starlight)"
+        },
+        {
+          "key": "to_tinh_nghi",
+          "name": "Tô Tinh Nghi",
+          "sect": "cung_tinh",
+          "realm": "ket_dan",
+          "role": "Prioress of the abbey and keeper of the armillary Tuyền Cơ Nghi",
+          "facet": "Tinh Quang (Starlight) / Tinh Trận (Star Arrays)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_42",
+      "id": "han",
+      "way_id": "han",
+      "category": "soul",
+      "name_vi": "Hận Đạo",
+      "name_en": "Hatred Dao",
+      "gloss": "Hatred — a Sea of Hatred No One Can Fill",
+      "summary": "Sworn Nemesis hunts, World Database grudge lists, retaliatory Vengeance scaling, deadly Blood Oaths, and heart-demon fueled qi.",
+      "direct_masters_count": 3,
+      "emits_world_flag": "ov_act7_w10_way_tinh_han",
+      "masters": [
+        {
+          "key": "su_hoanh_duc",
+          "name": "Sử Hoành Dực",
+          "sect": "phuong_minh",
+          "realm": "nguyen_anh",
+          "role": "War elder; master of the Hall of Righteousness (Nghĩa Đường)",
+          "facet": "Kẻ Thù (the Nemesis) / Huyết Thệ (Blood Oath)"
+        },
+        {
+          "key": "hach_chu_lang",
+          "name": "Hách Chu Lăng",
+          "sect": "phuong_minh",
+          "realm": "ket_dan",
+          "role": "Warden of Đan Sơn Mạch, the cinnabar vein on the Pivot's border",
+          "facet": "Báo Thù (Vengeance)"
+        },
+        {
+          "key": "hinh_trong_son",
+          "name": "Hình Trọng Sơn",
+          "sect": "lac_ha",
+          "realm": "ket_dan",
+          "role": "Warden of the Miasma Watch at the ruin of Vô Định Thành; the sect's war party",
+          "facet": "Ghi Hận (Grudges) / Hận Ý"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_43",
+      "id": "thien_dao",
+      "way_id": "thien_dao",
+      "category": "rules",
+      "name_vi": "Thiên Đạo",
+      "name_en": "Heaven's Law Dao",
+      "gloss": "Heaven's Law — Heaven Has No Favourites",
+      "summary": "Mutual pre-fight Heaven's Rules, impartial outlier clipping, Thunder-and-Light punishment for rule-breakers, cleanse-locked Laws, and acting for Heaven.",
+      "direct_masters_count": 3,
+      "emits_world_flag": "ov_act7_w10_way_thien_dao_ngoc",
+      "masters": [
+        {
+          "key": "phuong_truc_ngon",
+          "name": "Phương Trực Ngôn",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Chief Judge of the Thiên Quyền Hall, who sits at the Bridge Court in Thạch Kiều Thành and holds the Weight",
+          "facet": "Công Bằng (Impartial) / Thiên Quy (Heaven's Rules)"
+        },
+        {
+          "key": "dang_quan_binh",
+          "name": "Đặng Quân Bình",
+          "sect": "thien_xu",
+          "realm": "ket_dan",
+          "role": "Master of the Ngọc Hành Hall: weights and measures, the assayers, the coin and the treasury",
+          "facet": "Công Bằng (Impartial)"
+        },
+        {
+          "key": "tu_binh_hanh",
+          "name": "Từ Bình Hành",
+          "sect": "lac_ha",
+          "realm": "ket_dan",
+          "role": "Master of the Hall of Scales, the sect's law",
+          "facet": "Công Bằng (Impartial)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_44",
+      "id": "ngoc",
+      "way_id": "ngoc",
+      "category": "element",
+      "name_vi": "Ngọc Đạo",
+      "name_en": "Jade Dao",
+      "gloss": "Jade — Jade Purity",
+      "summary": "Chaos-stopping jade body shells, high-purity root payoffs, prismatic hit refraction, insight-recording jade slips, and carved jade vessels.",
+      "direct_masters_count": 3,
+      "emits_world_flag": "ov_act7_w10_way_thien_dao_ngoc",
+      "masters": [
+        {
+          "key": "la_trac_thach",
+          "name": "Lã Trác Thạch",
+          "sect": "thuy_vi",
+          "realm": "ket_dan",
+          "role": "Guest elder for refining: jade-cutter, needle-smith and furnace-mender at Bích Ngọc Khoáng",
+          "facet": "Điêu Khắc (Carving) / Thuần Khiết (Purity)"
+        },
+        {
+          "key": "lanh_xuan_gian",
+          "name": "Lãnh Xuân Giản",
+          "sect": "van_khoi",
+          "realm": "ket_dan",
+          "role": "Keeper of the mica and the Cloud Mother Seal",
+          "facet": "Khúc Xạ (Refraction)"
+        },
+        {
+          "key": "on_sa_ngoc",
+          "name": "Ôn Sa Ngọc",
+          "sect": "bang_tam",
+          "realm": "ket_dan",
+          "role": "Keeper of the Desert Pavilion (the old seat): caravans, trade and desert recruits",
+          "facet": "Ngọc Thể (Jade Body)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_45",
+      "id": "vu",
+      "way_id": "vu",
+      "category": "element",
+      "name_vi": "Vụ Đạo",
+      "name_en": "Mist Dao",
+      "gloss": "Mist — Misty Rain",
+      "summary": "Re-veiling ambush shrouds, blinding Cold Mist fog, cloud-walking escapes, untouched Dew regeneration, and linh lực-draining Drowning.",
+      "direct_masters_count": 3,
+      "emits_world_flag": "ov_act7_w10_way_vu_hong_tran",
+      "masters": [
+        {
+          "key": "hua_thanh_diem",
+          "name": "Hứa Thanh Diêm",
+          "sect": "thinh_vu",
+          "realm": "ket_dan",
+          "role": "Envoy of the Tower to the south and the vassals; went with Quan Vũ Thanh to Phượng Minh in 1185",
+          "facet": "Mây (Clouds)"
+        },
+        {
+          "key": "quan_vu_thanh",
+          "name": "Quan Vũ Thanh",
+          "sect": "thinh_vu",
+          "realm": "ket_dan",
+          "role": "First elder of Thính Vũ Lâu (age 420); keeper of the old tower, the founder's grave and the south",
+          "facet": "Màn Sương (Veil) / Sương Mai (Dew)"
+        },
+        {
+          "key": "tat_hanh_vu",
+          "name": "Tất Hành Vụ",
+          "sect": "thuy_vi",
+          "realm": "ket_dan",
+          "role": "Master of the Array Hall; the elder who taught the Haze Walk away",
+          "facet": "Màn Sương (Veil) / Mây (Clouds)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_46",
+      "id": "hong_tran",
+      "way_id": "hong_tran",
+      "category": "life",
+      "name_vi": "Hồng Trần Đạo",
+      "name_en": "Red Dust Dao",
+      "gloss": "Red Dust — Ten Thousand Fathoms of Red Dust",
+      "summary": "Spirit-stone preparation power, mortal NPC bonds, comprehension tempered by sorrow, and town-life heart-demon calm.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_vu_hong_tran",
+      "masters": [
+        {
+          "key": "tham_han_giang",
+          "name": "Thẩm Hàn Giang",
+          "sect": "bang_tam",
+          "realm": "nguyen_anh",
+          "role": "Master of the Hall of Cold Law; voice of the frost coast in the Pavilion",
+          "facet": "Hồng Trần Luyện Tâm (Tempered by the World)"
+        },
+        {
+          "key": "kim_van_ly",
+          "name": "Kim Vạn Lý",
+          "sect": "",
+          "realm": "ket_dan",
+          "role": "The richest merchant of the western plains: wool, wine, hulls and other people's debts, out of Nhạn Thanh Thành",
+          "facet": "Thế Gian (the Mortal World) / Duyên Phận (Bonds)"
+        },
+        {
+          "key": "dam_tung_lai",
+          "name": "Đàm Tùng Lại",
+          "sect": "tung_dao",
+          "realm": "nguyen_anh",
+          "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals",
+          "facet": "Giảng Đạo (Teaching) / Đạo Thống (Lineage)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_47",
+      "id": "ky_go",
+      "way_id": "ky_go",
+      "category": "arts",
+      "name_vi": "Kỳ Đạo",
+      "name_en": "Go Dao",
+      "gloss": "Go — the World in One Game",
+      "summary": "Sequenced Opening Book bursts, reactive Answer Move foresight, strategic art sacrifices, feint punishes, and endgame counting.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_ky_go_si",
+      "masters": [
+        {
+          "key": "to_van_chieu",
+          "name": "Tô Vãn Chiếu",
+          "sect": "lac_ha",
+          "realm": "nguyen_anh",
+          "role": "Head of Lạc Hà Tông; the merchant who moved the sect up the mountain",
+          "facet": "Khí Tử (Sacrifice: Give Up to Gain)"
+        },
+        {
+          "key": "hach_anh_ha",
+          "name": "Hách Ánh Hà",
+          "sect": "lac_ha",
+          "realm": "ket_dan",
+          "role": "The head's first disciple; envoy to the eight vassals",
+          "facet": "Bố Cục (the Opening) / Khí Tử (Sacrifice)"
+        },
+        {
+          "key": "manh_da_vu",
+          "name": "Mạnh Dạ Vũ",
+          "sect": "thinh_vu",
+          "realm": "nguyen_anh",
+          "role": "Head of Thính Vũ Lâu; proclaimed the Night Rain Edict and moved the halls onto the thunder ridge",
+          "facet": "Đêm Sâu (Deep Night) / Ẩn (Hiding)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_48",
+      "id": "si",
+      "way_id": "si",
+      "category": "rules",
+      "name_vi": "Si Đạo",
+      "name_en": "Obsession Dao",
+      "gloss": "Obsession — One Thought Above All",
+      "summary": "Single-tag devotion, resetting Infatuation stacks, heart-demon fueled madness, and a lifelong Peerless Art.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_ky_go_si",
+      "masters": [
+        {
+          "key": "nhiep_co_tan",
+          "name": "Nhiếp Cô Tân",
+          "sect": "tung_dao",
+          "realm": "nguyen_anh",
+          "role": "Master of the Coiled Root Hall (war, patrols, discipline); Cold Ford-born, the voice of the sect's old reach",
+          "facet": "Nhất Niệm (One Thought) / Si Mê (Obsession)"
+        },
+        {
+          "key": "sai_mo_kiem",
+          "name": "Sài Mộ Kiếm",
+          "sect": "tam_kiem",
+          "realm": "ket_dan",
+          "role": "Guest elder and sword teacher of the hall; the man Tư Không Hạc Niên beat in 1130",
+          "facet": "Si Mê (Infatuation)"
+        },
+        {
+          "key": "thoi_khinh_hong",
+          "name": "Thôi Khinh Hồng",
+          "sect": "tung_dao",
+          "realm": "hoa_than",
+          "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
+          "facet": "Thuận (Yielding) / Vô Vi Tâm (Non-Acting Heart)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_49",
+      "id": "sinh_tu",
+      "way_id": "sinh_tu",
+      "category": "heaven",
+      "name_vi": "Sinh Tử Đạo",
+      "name_en": "Life and Death Dao",
+      "gloss": "Life and Death — Arising and Passing",
+      "summary": "Overflow healing turned into Light damage, anti-heal Withering, Down-step threshold walking, Corpse Rot, and longevity.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_sinh_tu_su",
+      "masters": [
+        {
+          "key": "ngu_lam_son",
+          "name": "Ngu Lam Sơn",
+          "sect": "thuy_vi",
+          "realm": "nguyen_anh",
+          "role": "Head of Thúy Vi Tông; the man who brought the sect down off the ridge",
+          "facet": "Sinh (Life: Healing & Preservation)"
+        },
+        {
+          "key": "gia_hoi_xuan",
+          "name": "Giả Hồi Xuân",
+          "sect": "",
+          "realm": "ket_dan",
+          "role": "Healer of Hạnh Hoa Thị, the apricot-blossom market: cures what the alchemists of three sects will not touch",
+          "facet": "Sinh (Life) / Ranh Giới (the Threshold)"
+        },
+        {
+          "key": "chu_tinh_khu",
+          "name": "Chu Tinh Khu",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers",
+          "facet": "Bắc Đẩu (Northern Dipper) / Tinh Vận (Star Courses)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_50",
+      "id": "su",
+      "way_id": "su",
+      "category": "life",
+      "name_vi": "Sư Đạo",
+      "name_en": "Teaching Dao",
+      "gloss": "Teaching — Passing the Lamp",
+      "summary": "NPC pupils in the world, comprehension through teaching, lineage-boosted arts, breakthrough mentoring, and lasting legacy.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_sinh_tu_su",
+      "masters": [
+        {
+          "key": "dam_tung_lai",
+          "name": "Đàm Tùng Lại",
+          "sect": "tung_dao",
+          "realm": "nguyen_anh",
+          "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals",
+          "facet": "Giảng Đạo (Teaching) / Đạo Thống (Lineage)"
+        },
+        {
+          "key": "bo_hanh_lam",
+          "name": "Bồ Hạnh Lâm",
+          "sect": "tung_dao",
+          "realm": "ket_dan",
+          "role": "Master of the Pill Room, who holds two hundred recipes in his head",
+          "facet": "Di Sản (Legacy)"
+        },
+        {
+          "key": "lang_hong_tieu",
+          "name": "Lăng Hồng Tiêu",
+          "sect": "",
+          "realm": "nguyen_anh",
+          "role": "Legendary Wandering Crimson-Cloud Sword Beauty; feared by sect bullies across three regions yet quietly fond of roadside plum wine and honest rookies",
+          "facet": "Tiếu Tán (Laughing Off Malice)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_51",
+      "id": "tran_seal",
+      "way_id": "tran_seal",
+      "category": "defense",
+      "name_vi": "Trấn Đạo",
+      "name_en": "Sealing Dao",
+      "gloss": "Sealing — Suppressing Heaven",
+      "summary": "Lockout-free Silence chains, qi-spending suppression, beast binding, inescapable prisons, and coiled Self-Seal release.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_tran_seal_dao_arm",
+      "masters": [
+        {
+          "key": "ngu_tran_bac",
+          "name": "Ngũ Trấn Bắc",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Master of the Dao Quang Hall, the war-writ office: the Pivot's hawk",
+          "facet": "Trấn Thiên (Suppressing Heaven) / Khóa Khí"
+        },
+        {
+          "key": "thai_le_tuyet",
+          "name": "Thái Lê Tuyết",
+          "sect": "le_hoa",
+          "realm": "ket_dan",
+          "role": "Abbess of Lê Hoa Am since 1020; keeper of the seal on Hoắc Hàn Quang's cave",
+          "facet": "Phong Thuật (Seal Arts) / Lao Ngục (Prison)"
+        },
+        {
+          "key": "co_lang_suong",
+          "name": "Cố Lăng Sương",
+          "sect": "bang_tam",
+          "realm": "nguyen_anh",
+          "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010",
+          "facet": "Canh Giữ (Vigil)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_52",
+      "id": "dao_arm",
+      "way_id": "dao_arm",
+      "category": "arms",
+      "name_vi": "Đao Đạo",
+      "name_en": "Saber Dao",
+      "gloss": "The Saber — the Mad Saber",
+      "summary": "Momentum-building Fury stacks, ward-splitting sweeping cuts, blood-paid Bleed sabers, and blocking return strokes.",
+      "direct_masters_count": 2,
+      "emits_world_flag": "ov_act7_w10_way_tran_seal_dao_arm",
+      "masters": [
+        {
+          "key": "hang_da_boi",
+          "name": "Hạng Dạ Bôi",
+          "sect": "da_quang",
+          "realm": "ket_dan",
+          "role": "Founder (970) and head of Dạ Quang Môn; the desert raider who knelt to Băng Tâm in 1121",
+          "facet": "Huyết Đao (Blood Saber) / Cuồng Đao (Mad Saber)"
+        },
+        {
+          "key": "luc_han_chu",
+          "name": "Lục Hàn Chu",
+          "sect": "bang_tam",
+          "realm": "ket_dan",
+          "role": "Master of the Pavilion's skiffs on the frost coast",
+          "facet": "Hoành Tảo (Sweeping Cut)"
+        },
+        {
+          "key": "co_da_lan",
+          "name": "Cố Dạ Lan",
+          "sect": "thinh_vu",
+          "realm": "nguyen_anh",
+          "role": "War elder of Thính Vũ Lâu (age 560); came home at the Night Rain Edict in 906 and has never lost a duel",
+          "facet": "Kiếm Ý (Sword Intent)"
+        }
+      ]
+    }
+  ],
+  "unvoiced_notable_cast_w10": [
+    {
+      "key": "thoi_khinh_hong",
+      "name": "Thôi Khinh Hồng",
+      "sect": "tung_dao",
+      "rank": "retired_head",
+      "realm": "hoa_than",
+      "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
+      "home": 1489,
+      "personality": [
+        "Calm",
+        "Just",
+        "Devout"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "mac_quy_khu",
+      "name": "Mạc Quy Khư",
+      "sect": "",
+      "rank": "",
+      "realm": "hoa_than",
+      "role": "The oldest living person (age 1,440): a hermit on Dục Nhật Đảo by the gate of Phù Tang Cảnh, who remembers the world before the sects and answers one question a year",
+      "home": 198,
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Humble"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "bien_chan_loi",
+      "name": "Biện Chấn Lôi",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions",
+      "home": 5,
+      "personality": [
+        "Brave",
+        "Wrathful",
+        "Loyal"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "canh_truong_thien",
+      "name": "Cảnh Trường Thiên",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "War elder, master of the Geese Hall; the last of Nhan Tề Phi's field at Chiết Kích Nguyên",
+      "home": 558,
+      "personality": [
+        "Diligent",
+        "Just",
+        "Peaceable"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "chu_tinh_khu",
+      "name": "Chu Tinh Khu",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers",
+      "home": 5,
+      "personality": [
+        "Calm",
+        "Cautious",
+        "Devout"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "co_da_lan",
+      "name": "Cố Dạ Lan",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "War elder of Thính Vũ Lâu (age 560); came home at the Night Rain Edict in 906 and has never lost a duel",
+      "home": 874,
+      "personality": [
+        "Wrathful",
+        "Brave",
+        "Loyal"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "co_lang_suong",
+      "name": "Cố Lăng Sương",
+      "sect": "bang_tam",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010",
+      "home": 1393,
+      "personality": [
+        "Patient",
+        "Stubborn",
+        "Loyal"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "cu_thuy_bach",
+      "name": "Cù Thúy Bách",
+      "sect": "thuy_vi",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Grand elder; keeper of the Cliff Hall on the old seat, the founder's grave and the founder's pine",
+      "home": 1,
+      "personality": [
+        "Stubborn",
+        "Loyal",
+        "Callous"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "dam_tung_lai",
+      "name": "Đàm Tùng Lại",
+      "sect": "tung_dao",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals",
+      "home": 2,
+      "personality": [
+        "Calm",
+        "Humble",
+        "Generous"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "do_tinh_ha",
+      "name": "Đỗ Tinh Hà",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "First elder of Thiên Xu Tông (age 640); its second head, 760-1150, who stepped down for his disciple",
+      "home": 5,
+      "personality": [
+        "Patient",
+        "Vengeful",
+        "Faithless"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "doan_ngoc_hanh",
+      "name": "Doãn Ngọc Hành",
+      "sect": "thien_xu",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Thiên Xu Tông and keeper of the Bắc Thần Ấn",
+      "home": 5,
+      "personality": [
+        "Arbitrary",
+        "Cautious",
+        "Calm"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "du_tinh_luu",
+      "name": "Dụ Tĩnh Lưu",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Mistress of the River Hall at Đào Thanh Thành: the dikes, the tolls and the river vassals; the swing vote of the palace",
+      "home": 33,
+      "personality": [
+        "Patient",
+        "Pragmatic",
+        "Reclusive"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "duong_minh_chinh",
+      "name": "Dương Minh Chính",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Vein Guardian Elder of Tinh Tủy Mạch; senior northern marches commander above Hình Thủ Tinh",
+      "home": 205,
+      "personality": [
+        "Honest",
+        "Brave",
+        "Calm"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "hoa_trieu_duong",
+      "name": "Hoa Triêu Dương",
+      "sect": "phuong_minh",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Phượng Minh Cung; keeper of the Tiêu Thiều Quản",
+      "home": 449,
+      "personality": [
+        "Arrogant",
+        "Ambitious",
+        "Brave"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "hua_thanh_dao",
+      "name": "Hứa Thanh Đào",
+      "sect": "tung_dao",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Ageless Pine-Elixir & Peach-Blossom Grand Alchemist of Tùng Đào Cung; tends the ancient Spirit-Peach Cloister while seeking a cure for a withered mountain spirit-vein",
+      "home": 2,
+      "personality": [
+        "Compassionate",
+        "Patient",
+        "Generous"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "khuat_dinh_cuong",
+      "name": "Khuất Định Cương",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Chief Stele Guardian of Giới Bi Phong; senior elder of Thiên Cơ Hall overseeing all 129 Compact boundary steles",
+      "home": 669,
+      "personality": [
+        "Diligent",
+        "Cautious",
+        "Stubborn"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "la_trung_tin",
+      "name": "La Trọng Tín",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Senior Treasury and Assay Elder of Ngọc Hành Hall; overseer of Thiên Quyền Thị, Song Kiều, and the ore mines",
+      "home": 52,
+      "personality": [
+        "Honest",
+        "Pragmatic",
+        "Diligent"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "le_tieu_hon",
+      "name": "Lệ Tiêu Hồn",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Master of the soul vaults and keeper of Kinh Lôi Mạch (age 380); heads the Thunder Hall",
+      "home": 208,
+      "personality": [
+        "Patient",
+        "Cruel",
+        "Reclusive"
+      ],
+      "calling": "Schemer"
+    },
+    {
+      "key": "manh_da_vu",
+      "name": "Mạnh Dạ Vũ",
+      "sect": "thinh_vu",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Thính Vũ Lâu; proclaimed the Night Rain Edict and moved the halls onto the thunder ridge",
+      "home": 874,
+      "personality": [
+        "Paranoid",
+        "Arbitrary",
+        "Patient"
+      ],
+      "calling": "Schemer"
+    },
+    {
+      "key": "ngu_lam_son",
+      "name": "Ngu Lam Sơn",
+      "sect": "thuy_vi",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Thúy Vi Tông; the man who brought the sect down off the ridge",
+      "home": 1110,
+      "personality": [
+        "Content",
+        "Temperate",
+        "Peaceable"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "ngu_tran_bac",
+      "name": "Ngũ Trấn Bắc",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Master of the Dao Quang Hall, the war-writ office: the Pivot's hawk",
+      "home": 5,
+      "personality": [
+        "Warlike",
+        "Ambitious",
+        "Honest"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "nguy_thiet_luat",
+      "name": "Ngụy Thiết Luật",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Senior Discipline Elder of Thạch Quyền Phong; warden of sect statutes and overseer of the Level Beam",
+      "home": 385,
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Diligent"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "nhiep_co_tan",
+      "name": "Nhiếp Cô Tân",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Master of the Coiled Root Hall (war, patrols, discipline); Cold Ford-born, the voice of the sect's old reach",
+      "home": 2,
+      "personality": [
+        "Stubborn",
+        "Loyal",
+        "Warlike"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "nhiep_tan_sa",
+      "name": "Nhiếp Tẫn Sa",
+      "sect": "phuong_minh",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Grand elder; keeper of the Nest and the Ash Seat at Chúc Dung Khẩu",
+      "home": 253,
+      "personality": [
+        "Honest",
+        "Patient",
+        "Stubborn"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "phan_vat_hoa",
+      "name": "Phan Vật Hoa",
+      "sect": "thien_bao",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Mistress of Thiên Bảo Trai since 1050 (A185); holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
+      "home": 20,
+      "personality": [
+        "Greedy",
+        "Arrogant",
+        "Ambitious"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "phuong_truc_ngon",
+      "name": "Phương Trực Ngôn",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Chief Judge of the Thiên Quyền Hall, who sits at the Bridge Court in Thạch Kiều Thành and holds the Weight",
+      "home": 81,
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Reclusive"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "quan_hoai_son",
+      "name": "Quản Hoài Sơn",
+      "sect": "thien_xu",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Secluded Grand Elder of Thái Nhất Phong; guardian of the founder's tomb and deep-vein seal stones",
+      "home": 632,
+      "personality": [
+        "Patient",
+        "Stubborn",
+        "Loyal"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "so_ngoc_ho",
+      "name": "Sở Ngọc Hồ",
+      "sect": "bang_tam",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Băng Tâm Các, Keeper of the Vessel",
+      "home": 214,
+      "personality": [
+        "Reclusive",
+        "Calm",
+        "Just"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "su_hoanh_duc",
+      "name": "Sử Hoành Dực",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "War elder; master of the Hall of Righteousness (Nghĩa Đường)",
+      "home": 449,
+      "personality": [
+        "Vengeful",
+        "Loyal",
+        "Warlike"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "tham_bac_than",
+      "name": "Thẩm Bắc Thần",
+      "sect": "cung_tinh",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Củng Tinh Quán since 560, formations and star divination; keeper of the armillary Tuyền Cơ Nghi",
+      "home": 22,
+      "personality": [
+        "Patient",
+        "Devout",
+        "Deceitful"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "tham_han_giang",
+      "name": "Thẩm Hàn Giang",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Master of the Hall of Cold Law; voice of the frost coast in the Pavilion",
+      "home": 214,
+      "personality": [
+        "Ambitious",
+        "Just",
+        "Gregarious"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "tham_trung_binh",
+      "name": "Thẩm Trọng Bình",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Senior Judge of Thiên Quyền Hall; second voice of the Bridge Court at Thạch Kiều Thành",
+      "home": 81,
+      "personality": [
+        "Just",
+        "Cautious",
+        "Patient"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "to_duong_chi",
+      "name": "Tô Dưỡng Chi",
+      "sect": "thien_xu",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Grand Elder of Xu Trụ Phong; keeper of the seven stone columns carved with the Dipper Handle Canon",
+      "home": 1481,
+      "personality": [
+        "Calm",
+        "Diligent",
+        "Honest"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "to_van_chieu",
+      "name": "Tô Vãn Chiếu",
+      "sect": "lac_ha",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Head of Lạc Hà Tông; the merchant who moved the sect up the mountain",
+      "home": 558,
+      "personality": [
+        "Callous",
+        "Pragmatic",
+        "Diligent"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "tong_toa_van",
+      "name": "Tống Tọa Vân",
+      "sect": "van_khoi",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "role": "Abbot and founder of Vân Khởi Quán (540); the empty mountain's last student",
+      "home": 10,
+      "personality": [
+        "Calm",
+        "Devout",
+        "Humble"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "tram_tich_duong",
+      "name": "Trầm Tịch Dương",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "First elder of Lạc Hà Tông and keeper of the treasury; its second head (940-1160)",
+      "home": 558,
+      "personality": [
+        "Stubborn",
+        "Greedy",
+        "Cautious"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "tu_nhat_minh",
+      "name": "Từ Nhật Minh",
+      "sect": "thien_xu",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "role": "Secluded Grand Arbiter and Eclipse Watcher of Bắc Thần Điện; keeper of the Pivot's Sun-and-Shade mirror array",
+      "home": 5,
+      "personality": [
+        "Calm",
+        "Reclusive",
+        "Just"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "uy_thanh_diem",
+      "name": "Úy Thanh Diễm",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Master of the Furnace Hall; keeper of the Green Furnace, the maker of Thúy Vi's pills",
+      "home": 1110,
+      "personality": [
+        "Diligent",
+        "Ambitious",
+        "Honest"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "ve_tinh_han",
+      "name": "Vệ Tinh Hàn",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "role": "Radiant Starlight-and-Law Sword-Scribe of Bắc Thần Điện; drafts Compact decrees by starlight and adjudicates cross-sect sword duels under Từ Nhật Minh's eclipse watch",
+      "home": 5,
+      "personality": [
+        "Calm",
+        "Just",
+        "Cautious"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "doan_thuong_hai",
+      "name": "Đoạn Thương Hải",
+      "sect": "",
+      "rank": "",
+      "realm": "nguyen_anh",
+      "role": "The only man to survive a Hóa Thần tribulation that killed his master (age 480); blind since, lives by the pool of Đàm Ảnh Thành",
+      "home": 37,
+      "personality": [
+        "Calm",
+        "Patient",
+        "Reclusive"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "lang_hong_tieu",
+      "name": "Lăng Hồng Tiêu",
+      "sect": "",
+      "rank": "",
+      "realm": "nguyen_anh",
+      "role": "Legendary Wandering Crimson-Cloud Sword Beauty; feared by sect bullies across three regions yet quietly fond of roadside plum wine and honest rookies",
+      "home": 328,
+      "personality": [
+        "Brave",
+        "Generous",
+        "Fickle"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "tu_khong_hac_nien",
+      "name": "Tư Không Hạc Niên",
+      "sect": "",
+      "rank": "",
+      "realm": "nguyen_anh",
+      "role": "A wandering sword sage (age 500), bound to no sect; sits in the market of Tống Khách Thị and teaches no one",
+      "home": 48,
+      "personality": [
+        "Reclusive",
+        "Just",
+        "Brave"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "an_thanh_linh",
+      "name": "Ân Thanh Linh",
+      "sect": "vu_linh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Mistress of Vũ Linh Đường since 1128: rain-bell warning arrays and bronze casting; keeps the warding bells on the walls of Thu Trì Thành",
+      "home": 372,
+      "personality": [
+        "Callous",
+        "Pragmatic",
+        "Paranoid"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "bac_hai_am",
+      "name": "Bạc Hải Âm",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the Tide Rite at the empty pavilion of Vọng Triều Các; the last who holds its method whole",
+      "home": 1183,
+      "personality": [
+        "Calm",
+        "Devout",
+        "Reclusive"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "bach_vong_ngon",
+      "name": "Bách Vong Ngôn",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Envoy of the Khai Dương Hall to the Tùng Đào lands; the envoy who forgot his message in 1080",
+      "home": 5,
+      "personality": [
+        "Content",
+        "Honest",
+        "Indulgent"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "bao_thu_xuong",
+      "name": "Bào Thu Xướng",
+      "sect": "thu_phan",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Singing master of the Pavilion, who leads the autumn chant at the graves",
+      "home": 230,
+      "personality": [
+        "Calm",
+        "Devout",
+        "Deceitful"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "bien_van_tinh",
+      "name": "Biện Vãn Tình",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "The sect's envoy to the Pivot, the vassals and Tùng Đào",
+      "home": 1110,
+      "personality": [
+        "Faithless",
+        "Pragmatic",
+        "Patient"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "bo_hanh_lam",
+      "name": "Bồ Hạnh Lâm",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Pill Room, who holds two hundred recipes in his head",
+      "home": 2,
+      "personality": [
+        "Humble",
+        "Diligent",
+        "Content"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "bo_tan_chieu",
+      "name": "Bồ Tàn Chiếu",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the Evening Isle, Tịch Chiếu Đảo, where the sect's elders go to die",
+      "home": 196,
+      "personality": [
+        "Calm",
+        "Content",
+        "Patient"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "bo_toa_tuyet",
+      "name": "Bồ Tọa Tuyết",
+      "sect": "lanh_giang",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "role": "Grand elder: the last of the old ice-hole sitters of Liên Giang, who reached Kết Đan on the river alone",
+      "home": 361,
+      "personality": [
+        "Content",
+        "Calm",
+        "Honest"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "boc_tram_chu",
+      "name": "Bộc Trầm Chu",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Harbour master of Tinh Hán Thành; captain in the Pirate Purge",
+      "home": 40,
+      "personality": [
+        "Gregarious",
+        "Wrathful",
+        "Greedy"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "bui_phieu_binh",
+      "name": "Bùi Phiêu Bình",
+      "sect": "binh_thuy",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Bình Thủy Môn since 1110 (A156); master of the strait crossing and the sect's sea trade",
+      "home": 302,
+      "personality": [
+        "Gregarious",
+        "Fickle",
+        "Pragmatic"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "can_tung_han",
+      "name": "Cận Tùng Hàn",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Array Hall: the palace wards and the River Hall's sluices; the man who broke the ice in 904",
+      "home": 2,
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Callous"
+      ],
+      "calling": "Formation master"
+    },
+    {
+      "key": "cat_luu_quang",
+      "name": "Cát Lưu Quang",
+      "sect": "thoi_tinh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Thối Tinh Môn since 1050, weapon forging from star iron; the only smith on the mountain who can hold the Rite of the Fallen Star",
+      "home": 23,
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Temperate"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "chan_dinh_lan",
+      "name": "Chân Định Lan",
+      "sect": "vong_trieu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Elder of the storm wards; wants the hall to stop watching for pirates and wall the coast against the sea",
+      "home": 337,
+      "personality": [
+        "Pragmatic",
+        "Just",
+        "Ambitious"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "chau_phi_van",
+      "name": "Châu Phi Vân",
+      "sect": "nam_pho",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Hall-mistress of Nam Phố Đường since 1100; the west's talisman maker",
+      "home": 21,
+      "personality": [
+        "Diligent",
+        "Callous",
+        "Devout"
+      ],
+      "calling": "Talisman maker"
+    },
+    {
+      "key": "chu_hong_diep",
+      "name": "Chử Hồng Diệp",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Maple Hall: spirit fields, herbs and the sect's pills",
+      "home": 556,
+      "personality": [
+        "Patient",
+        "Stubborn",
+        "Compassionate"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "chu_lan_giang",
+      "name": "Chử Lan Giang",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Envoy of Tùng Đào Cung to its seven vassals and to the Pivot",
+      "home": 2,
+      "personality": [
+        "Gregarious",
+        "Greedy",
+        "Vengeful"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "chu_tri_am",
+      "name": "Chử Trì Âm",
+      "sect": "phuong_minh",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "role": "Guest elder: a Thính Vũ swordsman taken in 1156 who stayed; writes to Quan Vũ Thanh for the head's disciple",
+      "home": 449,
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Reclusive"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "chu_xich_thiet",
+      "name": "Chử Xích Thiết",
+      "sect": "hong_lo",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master Weapon-Smith Elder of Hồng Lô Cốc; fuses northern sea-ice quenching with Red Sun furnace fire",
+      "home": 9,
+      "personality": [
+        "Wrathful",
+        "Honest",
+        "Generous"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "chung_tan_huong",
+      "name": "Chung Tàn Hưởng",
+      "sect": "vu_linh",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "role": "Grand elder; the founder's son, head 1060-1128, who gave the hall to Ân Thanh Linh",
+      "home": 372,
+      "personality": [
+        "Content",
+        "Humble",
+        "Patient"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "cong_ton_duan",
+      "name": "Công Tôn Duẫn",
+      "sect": "thien_xu",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "The head's chief disciple and steward of the seat; the elders' man",
+      "home": 5,
+      "personality": [
+        "Ambitious",
+        "Diligent",
+        "Callous"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "cu_dong_moc",
+      "name": "Cù Đồng Mộc",
+      "sect": "van_hac",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the instrument rooms on the ravine rim; the last zither-maker of Cầm Tượng Trấn",
+      "home": 11,
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Paranoid"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "dang_bich_luu",
+      "name": "Đằng Bích Lưu",
+      "sect": "ho_lam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Raft master; rides the spring flood with the year's wood",
+      "home": 1105,
+      "personality": [
+        "Brave",
+        "Gregarious",
+        "Impatient"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "dang_quan_binh",
+      "name": "Đặng Quân Bình",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Ngọc Hành Hall: weights and measures, the assayers, the coin and the treasury",
+      "home": 52,
+      "personality": [
+        "Diligent",
+        "Temperate",
+        "Paranoid"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "dich_kinh_lam",
+      "name": "Địch Kinh Lâm",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Captain of the Coiled Root Hall's patrols and tiger hunter of the deep pines",
+      "home": 2,
+      "personality": [
+        "Brave",
+        "Loyal",
+        "Impatient"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "diem_hai_tao",
+      "name": "Diêm Hải Tảo",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the port house at Yên Ba Thành: the sect's sea trade and the cape's coast",
+      "home": 30,
+      "personality": [
+        "Gregarious",
+        "Brave",
+        "Greedy"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "diem_tu_to",
+      "name": "Diêm Tử Tô",
+      "sect": "yen_quang",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "role": "Grand elder and co-founder (1065); keeps the Dusk Field at the old seat and has not lit a furnace since 1150",
+      "home": 537,
+      "personality": [
+        "Calm",
+        "Reclusive",
+        "Compassionate"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "dien_phong_nien",
+      "name": "Điền Phong Niên",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Hall of Benevolence (Nhân Đường): granaries, healers, the outer gate's rice",
+      "home": 85,
+      "personality": [
+        "Generous",
+        "Diligent",
+        "Honest"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "diep_to_quyen",
+      "name": "Diệp Tố Quyên",
+      "sect": "nhan_van",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "A founder (905) and head of Nhàn Vân Quán; paints the sky the pool holds, one cloud a day",
+      "home": 364,
+      "personality": [
+        "Content",
+        "Reclusive",
+        "Patient"
+      ],
+      "calling": "Talisman maker"
+    },
+    {
+      "key": "dieu_tan_dan",
+      "name": "Diêu Tẫn Đan",
+      "sect": "thai_chi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "role": "Guest elder and the valley's furnace-master; the last alchemist of Lăng Tiêu Các",
+      "home": 12,
+      "personality": [
+        "Cautious",
+        "Deceitful",
+        "Diligent"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "do_vo_cuu",
+      "name": "Đồ Vô Cữu",
+      "sect": "thien_xu",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "role": "Guest elder and the Pivot's hound: hunter of deserters, rogues and the ma đạo",
+      "home": 5,
+      "personality": [
+        "Cruel",
+        "Loyal",
+        "Paranoid"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "do_xich_linh",
+      "name": "Đồ Xích Linh",
+      "sect": "da_quang",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Hạng Dạ Bôi's second wife and first blade; runs the Đà Linh road as a toll, and her band strikes the trains that ride without Dạ Quang",
+      "home": 16,
+      "personality": [
+        "Cruel",
+        "Greedy",
+        "Ambitious"
+      ],
+      "calling": "Schemer"
+    },
+    {
+      "key": "doan_thanh_lang",
+      "name": "Đoàn Thanh Lãng",
+      "sect": "trac_anh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Trạc Anh Đài since 1080; sea hunter of the frost coast; sworn brother of Băng Tâm's Thẩm Hàn Giang",
+      "home": 17,
+      "personality": [
+        "Diligent",
+        "Peaceable",
+        "Humble"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "dong_hong_lo",
+      "name": "Đồng Hồng Lô",
+      "sect": "hong_lo",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Hồng Lô Cốc since 930 (A028); the furnace that is said never to cool",
+      "home": 9,
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Deceitful"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "dong_kien_luy",
+      "name": "Đổng Kiên Lũy",
+      "sect": "nhan_tran",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Elder and master of the spring levy on Lạc Nhạn Hồ; the gate's war voice",
+      "home": 366,
+      "personality": [
+        "Warlike",
+        "Cruel",
+        "Impatient"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "du_tuc_doan",
+      "name": "Dư Tục Đoạn",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Elder of the Healing House at Lam Yên Thị; the sect's bone-setter and the Green Door Day's healer",
+      "home": 45,
+      "personality": [
+        "Compassionate",
+        "Diligent",
+        "Trusting"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "duong_hao_vu",
+      "name": "Dương Hảo Vũ",
+      "sect": "coc_vu",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Abbess of Cốc Vũ Quán since 958: rain-calling rites and spirit-rice terraces for the farmers of the south",
+      "home": 441,
+      "personality": [
+        "Devout",
+        "Compassionate",
+        "Cautious"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "giang_cuu_khuc",
+      "name": "Giang Cửu Khúc",
+      "sect": "lang_dao",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Ferry master of Lãng Đào Môn since 1010: the nine landings, the river tolls and the rebuilt fleet",
+      "home": 13,
+      "personality": [
+        "Gregarious",
+        "Greedy",
+        "Brave"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "ha_thinh_tung",
+      "name": "Hà Thính Tùng",
+      "sect": "van_hac",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Vạn Hác Viện, the zither academy of the ravines; the one living player who has played its canon to the end",
+      "home": 11,
+      "personality": [
+        "Reclusive",
+        "Calm",
+        "Content"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "ha_trieu_dao",
+      "name": "Hạ Triều Dao",
+      "sect": "lang_dao",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "Sea-Storm Pearl-Spear Captain of Lãng Đào Môn; escorts river-mouth convoys through typhoon shoals and challenges rival skippers across nine bends",
+      "home": 13,
+      "personality": [
+        "Brave",
+        "Gregarious",
+        "Impatient"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "hach_anh_ha",
+      "name": "Hách Ánh Hà",
+      "sect": "lac_ha",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "The head's first disciple; envoy to the eight vassals",
+      "home": 558,
+      "personality": [
+        "Gregarious",
+        "Ambitious",
+        "Callous"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "hach_chu_lang",
+      "name": "Hách Chu Lăng",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Warden of Đan Sơn Mạch, the cinnabar vein on the Pivot's border",
+      "home": 211,
+      "personality": [
+        "Brave",
+        "Vengeful",
+        "Just"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "han_hai_binh",
+      "name": "Hàn Hải Bình",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "role": "Deputy Harbour Commander of Tinh Hán Thành; customs weigh-master and anti-pirate squadron leader",
+      "home": 40,
+      "personality": [
+        "Calm",
+        "Brave",
+        "Pragmatic"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "hang_da_boi",
+      "name": "Hạng Dạ Bôi",
+      "sect": "da_quang",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Founder (970) and head of Dạ Quang Môn; the desert raider who knelt to Băng Tâm in 1121",
+      "home": 16,
+      "personality": [
+        "Warlike",
+        "Wrathful",
+        "Greedy"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "hau_vong_xuan",
+      "name": "Hầu Vọng Xuân",
+      "sect": "thinh_vu",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "True disciple of the Thunder Hall; a ridge-born Thunder who claims Khải Lôi's blood",
+      "home": 208,
+      "personality": [
+        "Ambitious",
+        "Arrogant",
+        "Diligent"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "hinh_thu_tinh",
+      "name": "Hình Thủ Tinh",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "role": "Warden of Tinh Tủy Mạch, the Star Marrow Vein, whose guard was doubled in 1189",
+      "home": 205,
+      "personality": [
+        "Loyal",
+        "Reclusive",
+        "Brave"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "hinh_trong_son",
+      "name": "Hình Trọng Sơn",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Warden of the Miasma Watch at the ruin of Vô Định Thành; the sect's war party",
+      "home": 223,
+      "personality": [
+        "Wrathful",
+        "Vengeful",
+        "Faithless"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "ho_tung_nguyet",
+      "name": "Hồ Tùng Nguyệt",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "First elder of Tùng Đào Cung (age 400) and keeper of the Hall of Voices, where the unwritten canon is taught",
+      "home": 2,
+      "personality": [
+        "Diligent",
+        "Forgiving",
+        "Gregarious"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "hoan_co_bach",
+      "name": "Hoàn Cô Bách",
+      "sect": "thuy_vi",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "The grand elder's true disciple and the Cliff Hall's champion; holds the second plot of the Heir's Garden",
+      "home": 1,
+      "personality": [
+        "Arrogant",
+        "Diligent",
+        "Stubborn"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "hua_thanh_diem",
+      "name": "Hứa Thanh Diêm",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Envoy of the Tower to the south and the vassals; went with Quan Vũ Thanh to Phượng Minh in 1185",
+      "home": 7,
+      "personality": [
+        "Gregarious",
+        "Deceitful",
+        "Temperate"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "hung_phan_vu",
+      "name": "Hùng Phần Vũ",
+      "sect": "phan_vu",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Founder (1020) and head of Phần Vũ Đường; keeper of the Xích Hà Kỳ; a body cultivator of the vents",
+      "home": 29,
+      "personality": [
+        "Brave",
+        "Impatient",
+        "Forgiving"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "huong_da_dang",
+      "name": "Hướng Dạ Đăng",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Warden of the Cold Ford Hall at Hàn Tân Thành; the sect's hawk on the Tùng Đào border",
+      "home": 31,
+      "personality": [
+        "Warlike",
+        "Vengeful",
+        "Brave"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "ke_chu_sa",
+      "name": "Kế Chu Sa",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "The palace's alchemist, at the furnace on Chu Sa Tuyền",
+      "home": 248,
+      "personality": [
+        "Greedy",
+        "Diligent",
+        "Callous"
+      ],
+      "calling": "Alchemist"
+    },
+    {
+      "key": "kha_thuy_cung",
+      "name": "Kha Thủy Cùng",
+      "sect": "van_khoi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Prior (giám viện); runs the school and the novices",
+      "home": 10,
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Cautious"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "kha_tinh_ba",
+      "name": "Kha Tĩnh Ba",
+      "sect": "bang_tam",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "role": "Steward and warden of the Ice Soul vein, Băng Phách Mạch",
+      "home": 209,
+      "personality": [
+        "Calm",
+        "Content",
+        "Loyal"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "kha_trieu_phi",
+      "name": "Kha Triêu Phi",
+      "sect": "nam_pho",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "First elder; head of the dusk line and the hall's dealings with Lạc Hà",
+      "home": 21,
+      "personality": [
+        "Ambitious",
+        "Pragmatic",
+        "Deceitful"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "khang_thien_chuy",
+      "name": "Khang Thiên Chùy",
+      "sect": "thien_bao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "First refiner of Thiên Bảo Trai, master of the red gold furnace at Xích Kim",
+      "home": 169,
+      "personality": [
+        "Honest",
+        "Diligent",
+        "Stubborn"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "khau_muc_van",
+      "name": "Khấu Mục Vân",
+      "sect": "muc_van",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Head of Mục Vân Trang since 1060; horse lord of the western plain",
+      "home": 19,
+      "personality": [
+        "Content",
+        "Patient",
+        "Honest"
+      ],
+      "calling": "Beast tamer"
+    },
+    {
+      "key": "khong_duong_quy",
+      "name": "Khổng Đương Quy",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the Herb Gardens and of Bách Thảo Viện's books",
+      "home": 1110,
+      "personality": [
+        "Patient",
+        "Honest",
+        "Cautious"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "khuong_luu_ly",
+      "name": "Khương Lưu Ly",
+      "sect": "bang_tam",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "The head's first disciple and the seat's heir candidate",
+      "home": 214,
+      "personality": [
+        "Arrogant",
+        "Diligent",
+        "Loyal"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "kieu_man_lau",
+      "name": "Kiều Mãn Lâu",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Night Rain Market in Thu Trì Thành; the Tower's purse",
+      "home": 42,
+      "personality": [
+        "Greedy",
+        "Gregarious",
+        "Pragmatic"
+      ],
+      "calling": "Merchant"
+    },
+    {
+      "key": "kieu_nguyet_chau",
+      "name": "Kiều Nguyệt Châu",
+      "sect": "ham_nguyet",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Mistress of Hàm Nguyệt Trang since 1150: the moon pool, the spirit fish and the pearl beds of Hạo Nguyệt Hồ",
+      "home": 260,
+      "personality": [
+        "Calm",
+        "Greedy",
+        "Gregarious"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "kieu_truc_tam",
+      "name": "Kiều Trực Tâm",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Circuit Judge of Thiên Quyền Hall; hears plateau boundary and pasture disputes under the Compact",
+      "home": 81,
+      "personality": [
+        "Just",
+        "Honest",
+        "Compassionate"
+      ],
+      "calling": "Diplomat"
+    },
+    {
+      "key": "ky_ngan_chuc",
+      "name": "Kỷ Ngân Chúc",
+      "sect": "hoa_tinh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Hall-mistress of Họa Tinh Đường since 1137, talismans painted with the Dipper in Mặc Yên soot",
+      "home": 1328,
+      "personality": [
+        "Devout",
+        "Diligent",
+        "Calm"
+      ],
+      "calling": "Talisman maker"
+    },
+    {
+      "key": "la_trac_thach",
+      "name": "Lã Trác Thạch",
+      "sect": "thuy_vi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "role": "Guest elder for refining: jade-cutter, needle-smith and furnace-mender at Bích Ngọc Khoáng",
+      "home": 165,
+      "personality": [
+        "Calm",
+        "Honest",
+        "Reclusive"
+      ],
+      "calling": "Refiner"
+    },
+    {
+      "key": "lam_thuy_uyen",
+      "name": "Lâm Thúy Uyển",
+      "sect": "thuy_vi",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "role": "Jade-Orchid Spirit Beast Sovereign of Thúy Vi Tông; raises mist-leopards and emerald mountain cranes while guarding the inner beast sanctuaries",
+      "home": 1110,
+      "personality": [
+        "Honest",
+        "Brave",
+        "Stubborn"
+      ],
+      "calling": "Beast tamer"
+    },
+    {
+      "key": "lam_tuyet_dieu",
+      "name": "Lam Tuyết Điêu",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Elder of the Beast Hall: the ice beasts and the sect's mounts",
+      "home": 239,
+      "personality": [
+        "Brave",
+        "Compassionate",
+        "Impatient"
+      ],
+      "calling": "Beast tamer"
+    },
+    {
+      "key": "lan_vien_pham",
+      "name": "Lận Viễn Phàm",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Warden of Cô Vụ Đảo at Triều Âm Thành; keeper of what is left of Cô Phàm Các",
+      "home": 72,
+      "personality": [
+        "Ambitious",
+        "Deceitful",
+        "Fickle"
+      ],
+      "calling": "Wanderer"
+    },
+    {
+      "key": "lanh_xuan_gian",
+      "name": "Lãnh Xuân Giản",
+      "sect": "van_khoi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the mica and the Cloud Mother Seal",
+      "home": 10,
+      "personality": [
+        "Patient",
+        "Reclusive",
+        "Greedy"
+      ],
+      "calling": "Talisman maker"
+    },
+    {
+      "key": "lich_huong_tram",
+      "name": "Lịch Hương Trầm",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the Incense Hall in the gardens of Lãnh Hương Viện; makes the sticks that time the listening",
+      "home": 961,
+      "personality": [
+        "Patient",
+        "Temperate",
+        "Devout"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "lien_thieu_nghi",
+      "name": "Liên Thiều Nghi",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Hall of Rites (Lễ Đường) at the Wutong Court: music, funerals, the score archive",
+      "home": 6,
+      "personality": [
+        "Patient",
+        "Devout",
+        "Stubborn"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "lo_da_huong",
+      "name": "Lô Dã Hương",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Keeper of the Marten Yard on Ngân Điêu Đài, where silver martens are bred to find spirit herbs",
+      "home": 1048,
+      "personality": [
+        "Reclusive",
+        "Deceitful",
+        "Greedy"
+      ],
+      "calling": "Beast tamer"
+    },
+    {
+      "key": "lo_thu_ha",
+      "name": "Lộ Thu Hà",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "role": "Second of the River Hall: the flood marks and the dikes; mother of a patrolman listed as a deserter",
+      "home": 33,
+      "personality": [
+        "Stubborn",
+        "Patient",
+        "Compassionate"
+      ],
+      "calling": "Steward"
+    },
+    {
+      "key": "lo_van_khanh",
+      "name": "Lộ Văn Khánh",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Steward of Thiều Âm Thị, the music market below the old palace (Hall of Rites)",
+      "home": 53,
+      "personality": [
+        "Deceitful",
+        "Calm",
+        "Ambitious"
+      ],
+      "calling": "Schemer"
+    },
+    {
+      "key": "lo_xuong_van",
+      "name": "Lô Xướng Vãn",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Boat Hall: the river boats, the tolls and the Evening Song",
+      "home": 139,
+      "personality": [
+        "Brave",
+        "Compassionate",
+        "Vengeful"
+      ],
+      "calling": "Duelist"
+    },
+    {
+      "key": "lu_tan_ha",
+      "name": "Lư Tàn Hà",
+      "sect": "thinh_vu",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "role": "Grand elder; one of the founder's four living disciples, keeper of the withered lotus and the lake graves of Tàn Hà Hồ",
+      "home": 194,
+      "personality": [
+        "Content",
+        "Devout",
+        "Patient"
+      ],
+      "calling": "Teacher"
+    },
+    {
+      "key": "luc_han_chu",
+      "name": "Lục Hàn Chu",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "role": "Master of the Pavilion's skiffs on the frost coast",
+      "home": 36,
+      "personality": [
+        "Warlike",
+        "Gregarious",
+        "Cruel"
+      ],
+      "calling": "Strategist"
+    },
+    {
+      "key": "luc_thanh_sam",
+      "name": "Lục Thanh Sam",
+      "sect": "ho_lam",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "role": "Founder and head of Hộ Lâm Đường (910): forest wardens; spirit wood for Thúy Vi's furnaces",
+      "home": 1105,
+      "personality": [
+        "Loyal",
+        "Patient",
+        "Honest"
+      ],
+      "calling": "Herbalist"
+    },
+    {
+      "key": "luc_tien_phong",
+      "name": "Lục Tiên Phong",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "role": "Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts",
+      "home": 5,
+      "personality": [
+        "Brave",
+        "Diligent",
+        "Loyal"
+      ],
+      "calling": "Duelist"
+    }
+  ],
+  "thin_dialogue_buckets_w10": [
+    {
+      "verb": "about",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "outcome": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "outcome": "accept",
+      "bucket": "blunt:close",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "outcome": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "outcome": "accept",
+      "bucket": "courteous:close",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "outcome": "accept",
+      "bucket": "cold:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "outcome": "accept",
+      "bucket": "courteous:friendly:junior",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "outcome": "accept",
+      "bucket": "blunt:close",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "outcome": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "outcome": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "outcome": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "outcome": "accept",
+      "bucket": "courteous:close",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "outcome": "accept",
+      "bucket": "blunt:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "repay",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "outcome": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "outcome": "accept",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "outcome": "accept",
+      "bucket": "blunt:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "about",
+      "outcome": "accept",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "outcome": "accept",
+      "bucket": "haughty:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "outcome": "accept",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "outcome": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "outcome": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "outcome": "accept",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "outcome": "accept",
+      "bucket": "cold:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "repay",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "outcome": "accept",
+      "bucket": "cold:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "outcome": "accept",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "outcome": "accept",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "about",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "outcome": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "outcome": "accept",
+      "bucket": "wild:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "outcome": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "outcome": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "outcome": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "outcome": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "outcome": "accept",
+      "bucket": "gentle:close",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "outcome": "accept",
+      "bucket": "haughty:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "outcome": "accept",
+      "bucket": "pious:friendly:junior",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "outcome": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "outcome": "accept",
+      "bucket": "gentle:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "outcome": "accept",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "outcome": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "outcome": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "outcome": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "outcome": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "outcome": "accept",
+      "bucket": "gentle:close",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "repay",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "outcome": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "outcome": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "outcome": "accept",
+      "bucket": "haughty:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "outcome": "accept",
+      "bucket": "wild:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "about",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "outcome": "accept",
+      "bucket": "wild:close",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "outcome": "lose",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "outcome": "accept",
+      "bucket": "sly:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "outcome": "accept",
+      "bucket": "gentle:close",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "outcome": "accept",
+      "bucket": "haughty:neutral:senior",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "outcome": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "outcome": "accept",
+      "bucket": "wild:close",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "outcome": "accept",
+      "bucket": "hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "outcome": "accept",
+      "bucket": "wild:warm:junior",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "outcome": "accept",
+      "bucket": "sly:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "outcome": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "outcome": "accept",
+      "bucket": "pious:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "outcome": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "outcome": "accept",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "outcome": "accept",
+      "bucket": "sly:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "outcome": "accept",
+      "bucket": "haughty:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "outcome": "accept",
+      "bucket": "pious:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "outcome": "accept",
+      "bucket": "wild:close",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "outcome": "accept",
+      "bucket": "haughty:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "repay",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "outcome": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "outcome": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "outcome": "accept",
+      "bucket": "wild:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "outcome": "accept",
+      "bucket": "gentle:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "outcome": "accept",
+      "bucket": "sly:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "outcome": "lose",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "outcome": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "about",
+      "outcome": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "outcome": "nothing_new",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "outcome": "refuse",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "outcome": "lose",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "outcome": "accept",
+      "bucket": "wild:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "outcome": "refuse",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "outcome": "accept",
+      "bucket": "wild:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "outcome": "accept",
+      "bucket": "pious:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "outcome": "refuse",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "outcome": "refuse",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "outcome": "accept",
+      "bucket": "wild:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "outcome": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "outcome": "accept",
+      "bucket": "wild:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "outcome": "refuse",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "outcome": "refuse",
+      "bucket": "cold:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "outcome": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    }
+  ],
+  "open_mid_century_swe_slots_12": [
+    {
+      "swe_id": "swe_a7_61",
+      "year": 1251,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_62",
+      "year": 1255,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_63",
+      "year": 1259,
+      "season": 3
+    },
+    {
+      "swe_id": "swe_a7_64",
+      "year": 1264,
+      "season": 0
+    },
+    {
+      "swe_id": "swe_a7_65",
+      "year": 1268,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_66",
+      "year": 1272,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_67",
+      "year": 1278,
+      "season": 1
+    },
+    {
+      "swe_id": "swe_a7_68",
+      "year": 1282,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_69",
+      "year": 1287,
+      "season": 0
+    },
+    {
+      "swe_id": "swe_a7_70",
+      "year": 1291,
+      "season": 0
+    },
+    {
+      "swe_id": "swe_a7_71",
+      "year": 1294,
+      "season": 2
+    },
+    {
+      "swe_id": "swe_a7_72",
+      "year": 1298,
+      "season": 1
+    }
+  ],
+  "sect_war_and_gp_cast": [
+    {
+      "key": "thoi_khinh_hong",
+      "name": "Thôi Khinh Hồng",
+      "sect": "tung_dao",
+      "rank": "retired_head",
+      "realm": "hoa_than",
+      "home": 1489,
+      "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần"
+    },
+    {
+      "key": "bien_chan_loi",
+      "name": "Biện Chấn Lôi",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "home": 5,
+      "role": "Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions"
+    },
+    {
+      "key": "canh_truong_thien",
+      "name": "Cảnh Trường Thiên",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "home": 558,
+      "role": "War elder, master of the Geese Hall; the last of Nhan Tề Phi's field at Chiết Kích Nguyên"
+    },
+    {
+      "key": "chu_tinh_khu",
+      "name": "Chu Tinh Khu",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "home": 5,
+      "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers"
+    },
+    {
+      "key": "co_da_lan",
+      "name": "Cố Dạ Lan",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "home": 874,
+      "role": "War elder of Thính Vũ Lâu (age 560); came home at the Night Rain Edict in 906 and has never lost a duel"
+    },
+    {
+      "key": "co_lang_suong",
+      "name": "Cố Lăng Sương",
+      "sect": "bang_tam",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "home": 1393,
+      "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010"
+    },
+    {
+      "key": "cu_thuy_bach",
+      "name": "Cù Thúy Bách",
+      "sect": "thuy_vi",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "home": 1,
+      "role": "Grand elder; keeper of the Cliff Hall on the old seat, the founder's grave and the founder's pine"
+    },
+    {
+      "key": "dam_tung_lai",
+      "name": "Đàm Tùng Lại",
+      "sect": "tung_dao",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 2,
+      "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals"
+    },
+    {
+      "key": "hoa_trieu_duong",
+      "name": "Hoa Triêu Dương",
+      "sect": "phuong_minh",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 449,
+      "role": "Head of Phượng Minh Cung; keeper of the Tiêu Thiều Quản"
+    },
+    {
+      "key": "le_tieu_hon",
+      "name": "Lệ Tiêu Hồn",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "nguyen_anh",
+      "home": 208,
+      "role": "Master of the soul vaults and keeper of Kinh Lôi Mạch (age 380); heads the Thunder Hall"
+    },
+    {
+      "key": "ngu_lam_son",
+      "name": "Ngu Lam Sơn",
+      "sect": "thuy_vi",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 1110,
+      "role": "Head of Thúy Vi Tông; the man who brought the sect down off the ridge"
+    },
+    {
+      "key": "nhiep_tan_sa",
+      "name": "Nhiếp Tẫn Sa",
+      "sect": "phuong_minh",
+      "rank": "thai_thuong",
+      "realm": "nguyen_anh",
+      "home": 253,
+      "role": "Grand elder; keeper of the Nest and the Ash Seat at Chúc Dung Khẩu"
+    },
+    {
+      "key": "phan_vat_hoa",
+      "name": "Phan Vật Hoa",
+      "sect": "thien_bao",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 20,
+      "role": "Mistress of Thiên Bảo Trai since 1050 (A185); holds the season auction, the red gold mine and Lạc Hà's debt of 1179"
+    },
+    {
+      "key": "so_ngoc_ho",
+      "name": "Sở Ngọc Hồ",
+      "sect": "bang_tam",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 214,
+      "role": "Head of Băng Tâm Các, Keeper of the Vessel"
+    },
+    {
+      "key": "tham_bac_than",
+      "name": "Thẩm Bắc Thần",
+      "sect": "cung_tinh",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 22,
+      "role": "Head of Củng Tinh Quán since 560, formations and star divination; keeper of the armillary Tuyền Cơ Nghi"
+    },
+    {
+      "key": "to_van_chieu",
+      "name": "Tô Vãn Chiếu",
+      "sect": "lac_ha",
+      "rank": "tong_chu",
+      "realm": "nguyen_anh",
+      "home": 558,
+      "role": "Head of Lạc Hà Tông; the merchant who moved the sect up the mountain"
+    },
+    {
+      "key": "an_thanh_linh",
+      "name": "Ân Thanh Linh",
+      "sect": "vu_linh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 372,
+      "role": "Mistress of Vũ Linh Đường since 1128: rain-bell warning arrays and bronze casting; keeps the warding bells on the walls of Thu Trì Thành"
+    },
+    {
+      "key": "bao_thu_xuong",
+      "name": "Bào Thu Xướng",
+      "sect": "thu_phan",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 230,
+      "role": "Singing master of the Pavilion, who leads the autumn chant at the graves"
+    },
+    {
+      "key": "bo_toa_tuyet",
+      "name": "Bồ Tọa Tuyết",
+      "sect": "lanh_giang",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "home": 361,
+      "role": "Grand elder: the last of the old ice-hole sitters of Liên Giang, who reached Kết Đan on the river alone"
+    },
+    {
+      "key": "bui_phieu_binh",
+      "name": "Bùi Phiêu Bình",
+      "sect": "binh_thuy",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 302,
+      "role": "Head of Bình Thủy Môn since 1110 (A156); master of the strait crossing and the sect's sea trade"
+    },
+    {
+      "key": "cat_luu_quang",
+      "name": "Cát Lưu Quang",
+      "sect": "thoi_tinh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 23,
+      "role": "Head of Thối Tinh Môn since 1050, weapon forging from star iron; the only smith on the mountain who can hold the Rite of the Fallen Star"
+    },
+    {
+      "key": "chan_dinh_lan",
+      "name": "Chân Định Lan",
+      "sect": "vong_trieu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 337,
+      "role": "Elder of the storm wards; wants the hall to stop watching for pirates and wall the coast against the sea"
+    },
+    {
+      "key": "chau_phi_van",
+      "name": "Châu Phi Vân",
+      "sect": "nam_pho",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 21,
+      "role": "Hall-mistress of Nam Phố Đường since 1100; the west's talisman maker"
+    },
+    {
+      "key": "chu_xich_thiet",
+      "name": "Chử Xích Thiết",
+      "sect": "hong_lo",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 9,
+      "role": "Master Weapon-Smith Elder of Hồng Lô Cốc; fuses northern sea-ice quenching with Red Sun furnace fire"
+    },
+    {
+      "key": "chung_tan_huong",
+      "name": "Chung Tàn Hưởng",
+      "sect": "vu_linh",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "home": 372,
+      "role": "Grand elder; the founder's son, head 1060-1128, who gave the hall to Ân Thanh Linh"
+    },
+    {
+      "key": "cu_dong_moc",
+      "name": "Cù Đồng Mộc",
+      "sect": "van_hac",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 11,
+      "role": "Master of the instrument rooms on the ravine rim; the last zither-maker of Cầm Tượng Trấn"
+    },
+    {
+      "key": "dang_bich_luu",
+      "name": "Đằng Bích Lưu",
+      "sect": "ho_lam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 1105,
+      "role": "Raft master; rides the spring flood with the year's wood"
+    },
+    {
+      "key": "diem_tu_to",
+      "name": "Diêm Tử Tô",
+      "sect": "yen_quang",
+      "rank": "thai_thuong",
+      "realm": "ket_dan",
+      "home": 537,
+      "role": "Grand elder and co-founder (1065); keeps the Dusk Field at the old seat and has not lit a furnace since 1150"
+    },
+    {
+      "key": "diep_to_quyen",
+      "name": "Diệp Tố Quyên",
+      "sect": "nhan_van",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 364,
+      "role": "A founder (905) and head of Nhàn Vân Quán; paints the sky the pool holds, one cloud a day"
+    },
+    {
+      "key": "dieu_tan_dan",
+      "name": "Diêu Tẫn Đan",
+      "sect": "thai_chi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "home": 12,
+      "role": "Guest elder and the valley's furnace-master; the last alchemist of Lăng Tiêu Các"
+    },
+    {
+      "key": "do_xich_linh",
+      "name": "Đồ Xích Linh",
+      "sect": "da_quang",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 16,
+      "role": "Hạng Dạ Bôi's second wife and first blade; runs the Đà Linh road as a toll, and her band strikes the trains that ride without Dạ Quang"
+    },
+    {
+      "key": "doan_thanh_lang",
+      "name": "Đoàn Thanh Lãng",
+      "sect": "trac_anh",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 17,
+      "role": "Head of Trạc Anh Đài since 1080; sea hunter of the frost coast; sworn brother of Băng Tâm's Thẩm Hàn Giang"
+    },
+    {
+      "key": "dong_hong_lo",
+      "name": "Đồng Hồng Lô",
+      "sect": "hong_lo",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 9,
+      "role": "Head of Hồng Lô Cốc since 930 (A028); the furnace that is said never to cool"
+    },
+    {
+      "key": "dong_kien_luy",
+      "name": "Đổng Kiên Lũy",
+      "sect": "nhan_tran",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "home": 366,
+      "role": "Elder and master of the spring levy on Lạc Nhạn Hồ; the gate's war voice"
+    },
+    {
+      "key": "giang_cuu_khuc",
+      "name": "Giang Cửu Khúc",
+      "sect": "lang_dao",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 13,
+      "role": "Ferry master of Lãng Đào Môn since 1010: the nine landings, the river tolls and the rebuilt fleet"
+    },
+    {
+      "key": "ha_thinh_tung",
+      "name": "Hà Thính Tùng",
+      "sect": "van_hac",
+      "rank": "tong_chu",
+      "realm": "ket_dan",
+      "home": 11,
+      "role": "Head of Vạn Hác Viện, the zither academy of the ravines; the one living player who has played its canon to the end"
+    }
+  ]
+}

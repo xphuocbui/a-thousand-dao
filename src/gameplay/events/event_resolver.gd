@@ -1338,9 +1338,7 @@ func _apply(
 			var applied2: float = CharacterRules.add_dan_doc(c, _gd, sheet, float(fx.amount))
 			return "đan độc %+.1f (now %.0f)" % [applied2, c.dan_doc]
 		"relationship":
-			var npc_id: String = (
-				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
-			)
+			var npc_id: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			var rec: Dictionary = _db.get_record("people", npc_id)
 			if rec.is_empty():
 				return ""
@@ -1356,9 +1354,7 @@ func _apply(
 			)
 			return "%s's attitude %+d (now %d)" % [rec.name, int(fx.amount), int(rec.attitude)]
 		"tie_add", "tie_strengthen", "tie_weaken", "tie_end":
-			var other: String = (
-				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
-			)
+			var other: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			if other == "" or not Ties.enabled(_gd):
 				return ""
 			var kind: String = str(fx.get("kind", "friend"))
@@ -1429,7 +1425,23 @@ func _apply(
 			)
 			return _give(c, cp, items)
 		"talisman":
-			var tal: Dictionary = _items.talisman(str(fx.talisman), 1)
+			var tal_id: String = str(fx.get("talisman", fx.get("talisman_id", ""))).strip_edges()
+			if tal_id == "" and fx.has("rarity_max"):
+				var t_seed: String = (
+					"talisman_pick:%s:%s:%d:%d:%d"
+					% [
+						str(event.get("template_id", event.get("id", ""))),
+						c.id,
+						int(fx.get("rarity_max", 1)),
+						year,
+						season,
+					]
+				)
+				tal_id = EventValidator.pick_talisman_for_rarity(_gd, int(fx.get("rarity_max", 1)), t_seed)
+			if tal_id == "" or Talismans.def_of(_gd, tal_id).is_empty():
+				return ""
+			var tal_qty: int = clampi(int(fx.get("qty", fx.get("count", 1))), 1, 2)
+			var tal: Dictionary = _items.talisman(tal_id, tal_qty)
 			return _give(c, tal, items)
 		"beast_egg":
 			var fam_id: String = str(fx.get("family_id", fx.get("family", "")))
@@ -1699,8 +1711,14 @@ func _apply(
 			return "%s loyalty %.0f (%s)" % [str(srec_l.get("name", sid_l)), loy, str(srec_l.loyalty_state)]
 		"sect_attitude":
 			var sid_a: String = _resolve_sect_id(str(fx.get("sect", "")), c, event)
-			var sid_b: String = str(fx.get("other_sect", ""))
-			if sid_b == "":
+			var raw_b: String = str(fx.get("other_sect", "")).strip_edges()
+			var sid_b: String = ""
+			if raw_b != "":
+				sid_b = _resolve_sect_id(raw_b, c, event)
+				var sb_rec: Dictionary = _db.get_record("sects", sid_b)
+				if sb_rec.is_empty() or (str(sb_rec.get("id", "")) != raw_b and str(sb_rec.get("key", "")) != raw_b):
+					sid_b = ""
+			else:
 				var npc_r: Dictionary = _db.get_record("people", str(event.get("npc_id", "")))
 				sid_b = str(npc_r.get("sect_id", ""))
 			var sa: Dictionary = _db.get_record("sects", sid_a)
@@ -1815,9 +1833,7 @@ func _apply(
 			_EventStore.set_flag(_db, c.id, "access:" + akey, aexp, true)
 			return "access granted: %s" % akey
 		"set_npc_flag":
-			var target_id_n: String = (
-				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
-			)
+			var target_id_n: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			var rec_n: Dictionary = _db.get_record("people", target_id_n)
 			if rec_n.is_empty():
 				return ""
@@ -1834,9 +1850,7 @@ func _apply(
 				return "%s remembers: %s" % [str(rec_n.get("name", target_id_n)), flag_name]
 			return ""
 		"kill_npc":
-			var ktarget: String = (
-				str(event.get("npc_id", "")) if str(fx.get("npc", "event_npc")) == "event_npc" else str(fx.npc)
-			)
+			var ktarget: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			var krec: Dictionary = _db.get_record("people", ktarget)
 			if krec.is_empty() or not bool(krec.get("alive", false)):
 				return ""
@@ -2174,7 +2188,7 @@ func _money_holder(source: String, c: Character, event: Dictionary, fx: Dictiona
 			var sid: String = _resolve_sect_id(str(fx.get("sect", "")), c, event)
 			return "sect:%s" % sid
 		"victim", "other_purse":
-			var target: String = str(fx.get("npc", event.get("npc_id", "")))
+			var target: String = _resolve_npc_target(str(fx.get("npc", "event_npc")), event)
 			return "npc:%s" % target
 		_:
 			return "pool:%s" % m_sect
@@ -2193,12 +2207,25 @@ func _npc_money_counterparty(source: String, m_sect: String, npc_rec: Dictionary
 			return "pool:%s" % m_sect
 
 
+static func _resolve_npc_target(target_key: String, event: Dictionary) -> String:
+	match target_key:
+		"", "event_npc", "npc":
+			return str(event.get("npc_id", ""))
+		"other":
+			var anchor: String = str(event.get("story_anchor_id", ""))
+			return anchor if anchor != "" else str(event.get("npc_id", ""))
+	return target_key
+
+
 func _resolve_scope_id(scope: String, c: Character, event: Dictionary) -> String:
 	match scope:
 		"root", "player", "":
 			return c.id
-		"other", "npc":
+		"npc":
 			return str(event.get("npc_id", ""))
+		"other":
+			var anchor: String = str(event.get("story_anchor_id", ""))
+			return anchor if anchor != "" else str(event.get("npc_id", ""))
 		"place":
 			return str(event.get("place_id", c.location_id))
 		"sect":

@@ -1209,13 +1209,24 @@ func tree_points_for(realm_index: int, stage: int) -> int:
 	return _points_total_fast(_stage_first_level_fast(realm_index, stage))
 
 
-## Random Hán-Việt person name.
+## Random Hán-Việt person name (guards against surname/given stutter such as "Lâm Lâm" or "Âu Dương Dương").
 func person_name(rng: RandomNumberGenerator, gender: String) -> String:
 	var n: Dictionary = _gd.names()
-	return (
-		"%s %s"
-		% [RngUtils.pick(rng, n.surnames), RngUtils.pick(rng, n.given_female if gender == "female" else n.given_male)]
-	)
+	var surnames: Array = n.surnames
+	var givens: Array = n.given_female if gender == "female" else n.given_male
+	var surname: String = str(RngUtils.pick(rng, surnames))
+	if givens.is_empty():
+		return surname
+	var surname_tail: String = surname.get_slice(" ", surname.get_slice_count(" ") - 1)
+	var g_idx: int = rng.randi_range(0, givens.size() - 1)
+	var given: String = str(givens[g_idx])
+	for _step in givens.size():
+		var given_head: String = given.get_slice(" ", 0)
+		if given != surname and not given.begins_with(surname + " ") and given_head != surname_tail:
+			break
+		g_idx = (g_idx + 1) % givens.size()
+		given = str(givens[g_idx])
+	return "%s %s" % [surname, given]
 
 
 ## Random demon-beast name.

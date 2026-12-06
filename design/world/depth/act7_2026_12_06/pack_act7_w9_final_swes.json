@@ -1,0 +1,1942 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w9_final_swes",
+  "owner": "@late-quests",
+  "scripted_world_events": [
+    {
+      "id": "swe_a7_49",
+      "year": 1300,
+      "season": 2,
+      "cast_key": "co_lang_suong",
+      "sect": "bang_tam",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "glacier_wall_reinforced",
+          "requires_flags": [
+            "ov_act7_w8_frontier_glacier_breach"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Tâm – Lãnh Giang Đóng Khóa Bờ Băng Bắc Hải",
+          "headline_en": "Băng Tâm and Lãnh Giang Seal the Northern Permafrost Wall",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "bang_tam",
+                "b": "lanh_giang",
+                "good_kind": "ore",
+                "delta": -0.1,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 14
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "lanh_giang",
+                "delta": 8
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 1,
+                "delta": 0.04
+              },
+              {
+                "region": 9,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-49-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Nhờ vết nứt băng hà được khống chế kịp thời, Băng Tâm Các cùng Lãnh Giang Môn cho dựng chuỗi trụ hàn ngọc dọc bờ sông băng, biến vùng biên lạnh giá thành lá chắn vững chắc bảo vệ thương thuyền thu đông.",
+            "text_en": "With the permafrost breach contained, Băng Tâm Pavilion and Lãnh Giang Sect raised frost-jade barrier pillars along the ice estuary, shielding autumn and winter boats from glacier-beast surges.",
+            "people": [
+              "co_lang_suong",
+              "bo_toa_tuyet"
+            ],
+            "sects": [
+              "bang_tam",
+              "lanh_giang"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "frost_kiln_ice_watch",
+          "requires_flags": [
+            "ov_act7_w6_minor_frost_kiln_charter"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Trạm Đèn Bạch Dương Hỗ Trợ Tuần Băng Mùa Thu",
+          "headline_en": "Birch-Lantern Outposts Aid the Autumn Ice-Coast Watch",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "lanh_giang",
+                "delta": 10
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "lanh_giang",
+                "delta": 5
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-49-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Hiệp ước Đèn Tùng – Than Lò tiếp sức cho các chốt gác của Băng Tâm Các và Lãnh Giang Môn, giúp ngư dân bờ bắc có thêm nhiên liệu sưởi ấm trước khi biển đóng băng.",
+            "text_en": "Supplies from the Frost-Kiln Charter reinforced Băng Tâm and Lãnh Giang watch-posts, ensuring northern fishing hamlets stocked warm kiln coal before freeze-up.",
+            "people": [
+              "co_lang_suong",
+              "bo_toa_tuyet"
+            ],
+            "sects": [
+              "bang_tam",
+              "lanh_giang"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_autumn_glacier_patrol",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Băng Tâm Các Cử Đoàn Kiểm Tra Rìa Băng Đầu Thế Kỷ",
+          "headline_en": "Băng Tâm Pavilion Conducts New-Century Permafrost Survey",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "bang_tam",
+                "b": "lanh_giang",
+                "delta": 8
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 9,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-49-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Thu năm 1300, Băng Tâm Các phối hợp Lãnh Giang Môn khảo sát toàn tuyến bờ băng phía bắc, gia cố các cọc dẫn đường trước đợt rét sớm.",
+            "text_en": "In autumn 1300, Băng Tâm Pavilion and Lãnh Giang Sect surveyed the northern glacier rim, reinforcing ice-channel markers ahead of early winter.",
+            "people": [
+              "co_lang_suong"
+            ],
+            "sects": [
+              "bang_tam"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_50",
+      "year": 1304,
+      "season": 2,
+      "cast_key": "canh_truong_thien",
+      "sect": "lac_ha",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "red_sand_road_reborn",
+          "requires_flags": [
+            "ov_act7_w8_frontier_red_sand_siege"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Thương Đạo Cô Yên Mạc Hồi Sinh Sau Khi Phá Vòng Vây Cát Đỏ",
+          "headline_en": "Cô Yên Desert Caravans Flourish After Red-Sand Siege Breaks",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "lac_ha",
+                "b": "nhan_tran",
+                "good_kind": "ore",
+                "delta": -0.12,
+                "duration_seasons": 8,
+                "set_pact": true,
+                "attitude_delta": 16
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "nhan_tran",
+                "delta": 8
+              },
+              {
+                "vassal": "da_quang",
+                "delta": 7
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 8,
+                "delta": 0.05
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-50-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Sau khi vòng vây cát đỏ bị đập tan, Lạc Hà Tông bắt tay Nhạn Trận và Dạ Quang lập liên minh bảo tiêu đường tây, giúp khoáng thạch cùng thảo dược miền sa mạc chảy đều về trung nguyên.",
+            "text_en": "With the red-sand siege shattered, Lạc Hà Sect joined Nhạn Trận and Dạ Quang in a western escort league, reviving ore and herb caravans across Cô Yên Desert.",
+            "people": [
+              "canh_truong_thien",
+              "muc_han_nhan",
+              "hang_da_boi"
+            ],
+            "sects": [
+              "lac_ha",
+              "nhan_tran",
+              "da_quang"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "western_famine_relief_train",
+          "requires_flags": [
+            "ov_act7_era_1303_iron_frost_famine"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đoàn Lạc Đà Đường Tây Tiếp Tế Lương Thực Qua Mùa Đói",
+          "headline_en": "Western Desert Caravans Bring Late-Autumn Relief Grain",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "lac_ha",
+                "b": "nhan_tran",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "lac_ha",
+                "good_kind": "herb",
+                "delta": -0.08,
+                "duration_seasons": 4
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-50-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Giữa dư âm nạn đói Thiết Sương, Lạc Hà Tông cùng Nhạn Trận tổ chức các đoàn lạc đà chở dược liệu và lương khô xuyên Cô Yên Mạc giúp thị trấn biên tây ổn định giá cả.",
+            "text_en": "Following the Iron Frost famine, Lạc Hà Sect and Nhạn Trận drove camel trains of dried provisions and herbs across Cô Yên Desert to steady western market prices.",
+            "people": [
+              "canh_truong_thien",
+              "muc_han_nhan"
+            ],
+            "sects": [
+              "lac_ha",
+              "nhan_tran"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_autumn_oasis_wells",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Nạo Vét Chuỗi Giếng Ốc Đảo Đường Tây Cô Yên Mạc",
+          "headline_en": "Western Sects Dredge the Cô Yên Desert Oasis Wells",
+          "mutations": {
+            "vassal_loyalty": [
+              {
+                "vassal": "nhan_tran",
+                "delta": 5
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 8,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-50-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Mùa thu năm 1304, Lạc Hà Tông hỗ trợ Nhạn Trận nạo vét các giếng nước cổ trên thương đạo cát đỏ, tạo thuận lợi cho thương đội đi lại trước mùa gió cát.",
+            "text_en": "In autumn 1304, Lạc Hà Sect aided Nhạn Trận in dredging ancient desert wells along the western caravan track ahead of wind-storm season.",
+            "people": [
+              "muc_han_nhan"
+            ],
+            "sects": [
+              "lac_ha",
+              "nhan_tran"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_51",
+      "year": 1308,
+      "season": 3,
+      "cast_key": "le_tieu_hon",
+      "sect": "thinh_vu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "miasma_cleared_south_pact",
+          "requires_flags": [
+            "ov_act7_w8_frontier_miasma_tide"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hiệp Ước Thanh Chướng Nối Liền Thính Vũ – Hồng Đậu – Xuyên Lâm",
+          "headline_en": "Southern Antitoxin Compact Unites Thính Vũ, Hồng Đậu, and Xuyên Lâm",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "thinh_vu",
+                "b": "hong_dau",
+                "good_kind": "herb",
+                "delta": -0.12,
+                "duration_seasons": 8,
+                "set_pact": true,
+                "attitude_delta": 14
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "hong_dau",
+                "delta": 7
+              },
+              {
+                "vassal": "xuyen_lam",
+                "delta": 7
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 18,
+                "delta": 0.04
+              },
+              {
+                "region": 19,
+                "delta": 0.05
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-51-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Sau đợt chướng độc mùa mưa được dập tắt, Thính Vũ Lâu cùng Hồng Đậu Trang và Xuyên Lâm lập mạng lưới kho thuốc giải dọc Kinh Trập Sơn, hạ nhiệt giá linh dược phương nam suốt hai năm liền.",
+            "text_en": "After quelling the monsoon miasma tide, Rain-Listening Tower joined Hồng Đậu Manor and Xuyên Lâm to stock antitoxin depots across Kinh Trập Sơn, lowering southern herb costs for two years.",
+            "people": [
+              "le_tieu_hon",
+              "nghe_hong_dau",
+              "uc_diep_thanh"
+            ],
+            "sects": [
+              "thinh_vu",
+              "hong_dau",
+              "xuyen_lam"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "khai_loi_mineral_medicines",
+          "requires_flags": [
+            "ov_act7_w6_fallen_khai_loi_vault"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Khai Thác Khoáng Dược Trừ Chướng Quanh Di Chỉ Khải Lôi",
+          "headline_en": "Mineral Antidotes Drawn From Sealed Khải Lôi Fringe Veins",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thinh_vu",
+                "b": "xuyen_lam",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "hong_dau",
+                "good_kind": "herb",
+                "delta": -0.08,
+                "duration_seasons": 4
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-51-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Nguồn khoáng hùng hoàng và thạch nhũ kiểm soát quanh vùng Khải Lôi giúp Hồng Đậu Trang bào chế thêm thuốc trừ chướng cung ứng cho dẫn đường Xuyên Lâm.",
+            "text_en": "Controlled realgar and limestone harvests near Khải Lôi's sealed vaults supplied Hồng Đậu Manor with fresh ingredients for antitoxin powders carried by Xuyên Lâm guides.",
+            "people": [
+              "le_tieu_hon",
+              "uc_diep_thanh"
+            ],
+            "sects": [
+              "thinh_vu",
+              "xuyen_lam"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_winter_camphor_smoke",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Đốt Hương Long Não Thanh Lọc Rừng Mưa Cuối Năm",
+          "headline_en": "Year-End Camphor Fumigation Clears Rainforest Trails",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thinh_vu",
+                "b": "hong_dau",
+                "delta": 8
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 18,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-51-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Đông năm 1308, Thính Vũ Lâu đặt mua lượng lớn long não và thuốc giải từ Hồng Đậu Trang phân phát cho các trạm gác rừng mưa, phòng ngừa dịch chướng trước mùa mưa xuân.",
+            "text_en": "In winter 1308, Rain-Listening Tower stocked camphor blocks and clearing herbs from Hồng Đậu Manor across rainforest guard posts ahead of spring rains.",
+            "people": [
+              "le_tieu_hon"
+            ],
+            "sects": [
+              "thinh_vu"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_52",
+      "year": 1313,
+      "season": 0,
+      "cast_key": "do_tinh_ha",
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "north_star_verdict_codified",
+          "requires_flags": [
+            "ov_act7_w8_apex_north_star_verdict"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Bắc Đẩu Tân Điều Khắc Bia — Thất Đại Phái Thống Nhất Luật Phúc Thẩm",
+          "headline_en": "New North Star Appellate Code Inscribed Across the Seven Great Sects",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "thuy_vi",
+                "delta": 14
+              },
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 10
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 14,
+                "delta": 0.05
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-52-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Phán quyết lịch sử ở đỉnh Bắc Đẩu được Thiên Xu Tông cùng Thúy Vi Tông khắc lên bia đồng lưu hành khắp lục địa, giảm hẳn các vụ tranh chấp linh mạch nhỏ lẻ kéo dài nhiều năm.",
+            "text_en": "The landmark North Star verdict was cast onto bronze tablets by Thiên Xu Sect and Thúy Vi Sect, establishing clear appellate boundaries that curbed petty spirit-vein disputes.",
+            "people": [
+              "do_tinh_ha",
+              "cu_thuy_bach"
+            ],
+            "sects": [
+              "thien_xu",
+              "thuy_vi"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "river_toll_charter_settled",
+          "requires_flags": [
+            "ov_act7_era_1309_river_guild_toll"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Biểu Thuế Đường Thủy Mới Khơi Thông Giao Thương Trung Nguyên",
+          "headline_en": "Standardized River-Toll Schedule Smooths Central Trade",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "thuy_vi",
+                "delta": 10
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thien_xu",
+                "good_kind": "talisman",
+                "delta": -0.08,
+                "duration_seasons": 4
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-52-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Từ bài học vụ tranh chấp thuế bến sông năm 1309, Thiên Xu Tông ban hành biểu thuế thống nhất được Thúy Vi Tông ủng hộ, giúp giá phù lục và đan dược dọc sông ổn định.",
+            "text_en": "Building on lessons from the 1309 river-toll standoff, Thiên Xu Sect published a unified river tariff backed by Thúy Vi Sect, steadying talisman and pill shipments.",
+            "people": [
+              "do_tinh_ha",
+              "cu_thuy_bach"
+            ],
+            "sects": [
+              "thien_xu",
+              "thuy_vi"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_spring_compact_roll",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Kỳ Điểm Danh Bắc Đẩu Minh Ước Mùa Xuân",
+          "headline_en": "Spring Roll-Call of the North Star Compact",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "thuy_vi",
+                "delta": 8
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-52-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Xuân năm 1313, Thiên Xu Tông triệu tập sứ giả chư phái đối chiếu sổ ranh giới định kỳ, khẳng định hòa hiếu bền vững giữa thất đại tông môn.",
+            "text_en": "In spring 1313, Thiên Xu Sect hosted the periodic North Star boundary roll-call, reaffirming steady diplomatic peace among the seven great sects.",
+            "people": [
+              "do_tinh_ha"
+            ],
+            "sects": [
+              "thien_xu"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_53",
+      "year": 1317,
+      "season": 0,
+      "cast_key": "han_tu_nguu",
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "roof_duel_monument",
+          "requires_flags": [
+            "ov_act7_w8_apex_rogue_sovereign_duel"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Bia Luận Đạo Nóc Lục Địa Thu Hút Tán Tu Khắp Bốn Phương",
+          "headline_en": "Roof-of-the-Continent Duel Stele Draws Loose Cultivators Nationwide",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "lac_ha",
+                "delta": 14
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 15,
+                "delta": 0.05
+              },
+              {
+                "region": 14,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-53-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Trận giao phong Hóa Thần vang dội trên đỉnh Ngọc Hành khiến hàng nghìn tán tu đổ về chiêm ngưỡng vết kiếm cổ; Thiên Xu Tông cùng Lạc Hà Tông mở cửa trà hội tiếp đãi khách thập phương, khuấy động không khí cầu đạo khắp lục địa.",
+            "text_en": "Following the legendary Deity Transformation clash atop Ngọc Hành, thousands of loose cultivators flocked to study the sky-carved blade marks, inspiring open Dao forums hosted by Thiên Xu and Lạc Hà.",
+            "people": [
+              "han_tu_nguu",
+              "do_tinh_ha"
+            ],
+            "sects": [
+              "thien_xu",
+              "lac_ha"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "thunder_rift_martial_trial",
+          "requires_flags": [
+            "ov_act7_era_1315_thunder_ridge_rift"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tán Tu Đổ Về Kinh Trập Thử Kiếm Sau Khe Lôi Lĩnh",
+          "headline_en": "Loose Swordsmen Gather Around Kinh Trập After the 1315 Rift",
+          "mutations": {
+            "market_shock": [
+              {
+                "sect": "thien_bao",
+                "good_kind": "artifact",
+                "delta": -0.08,
+                "duration_seasons": 4
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 15,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-53-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Khí lôi dày đặc từ khe nứt năm 1315 thu hút đông đảo tán tu tới tôi luyện binh khí, đẩy mạnh giao thương pháp khí giữa miền trung và miền nam.",
+            "text_en": "Lingering lightning Qi from the 1315 rift drew roving swordsmen south to temper their blades, spurring lively weapon trade between central and southern halls.",
+            "people": [
+              "han_tu_nguu",
+              "phan_vat_hoa"
+            ],
+            "sects": [
+              "thien_bao"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_spring_wanderers_meet",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Hội Tán Tu Mùa Xuân Dưới Chân Ngọc Hành Sơn",
+          "headline_en": "Spring Loose-Cultivator Gathering Below Ngọc Hành Mountain",
+          "mutations": {
+            "region_qi_shift": [
+              {
+                "region": 15,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-53-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Xuân năm 1317, hàng trăm tán tu tụ họp tại chợ đá dưới chân Ngọc Hành Sơn trao đổi tâm đắc và bản đồ sơn dã, giữ nhịp giao lưu sôi nổi ngoài vòng tông môn.",
+            "text_en": "In spring 1317, hundreds of loose cultivators gathered at the stone market below Ngọc Hành Mountain to trade Dao notes and wilderness maps.",
+            "people": [
+              "han_tu_nguu"
+            ],
+            "sects": [
+              "thien_xu"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_54",
+      "year": 1321,
+      "season": 2,
+      "cast_key": "on_thu_dang",
+      "sect": "vong_trieu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "northern_harbour_chain",
+          "requires_flags": [
+            "ov_act7_w8_frontier_glacier_breach"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Chuỗi Hải Cảng Vọng Triều – Bình Thủy Vượt Băng Thông Tuyến",
+          "headline_en": "Vọng Triều and Bình Thủy Forge an All-Winter Coastal Chain",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "vong_trieu",
+                "b": "binh_thuy",
+                "good_kind": "talisman",
+                "delta": -0.1,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 14
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "vong_trieu",
+                "delta": 7
+              },
+              {
+                "vassal": "binh_thuy",
+                "delta": 7
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-54-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Nhờ bờ băng phương bắc được gia cố chắc chắn, Vọng Triều và Bình Thủy Môn nối liền tuyến tàu phá băng chở quặng và dược thảo dọc vịnh đông bắc không còn phải đóng cảng suốt mùa đông.",
+            "text_en": "With the northern glacier wall stabilized, Vọng Triều and Bình Thủy Sect linked ice-breaking ore and herb boats along the northeast bay, keeping winter harbours open.",
+            "people": [
+              "on_thu_dang",
+              "luong_bach_tan"
+            ],
+            "sects": [
+              "vong_trieu",
+              "binh_thuy"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "furnace_accord_shipyard_boom",
+          "requires_flags": [
+            "ov_act7_era_1321_phoenix_furnace_accord"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Xưởng Thuyền Vọng Triều Nhộn Nhịp Sau Hòa Ước Lò Phượng",
+          "headline_en": "Vọng Triều Shipyards Boom Under the Phoenix Furnace Accord",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "vong_trieu",
+                "b": "binh_thuy",
+                "good_kind": "ore",
+                "delta": -0.08,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 12
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "vong_trieu",
+                "delta": 5
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-54-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Hòa ước Lò Phượng năm 1321 mở rộng luồng giao thương đồng đúc và đèn cảng từ nam ra bắc, giúp Vọng Triều cùng Bình Thủy Môn nâng cấp đội thuyền hộ hải.",
+            "text_en": "The 1321 Phoenix Furnace Accord sent bronze fittings and harbour lanterns flowing north, helping Vọng Triều and Bình Thủy refit their coastal escort fleets.",
+            "people": [
+              "on_thu_dang",
+              "luong_bach_tan"
+            ],
+            "sects": [
+              "vong_trieu",
+              "binh_thuy"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_autumn_beacon_oiling",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Vọng Triều Bảo Dưỡng Toàn Bộ Hải Đăng Bờ Đông Bắc",
+          "headline_en": "Vọng Triều Overhauls Northeastern Coastal Beacons",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "vong_trieu",
+                "b": "binh_thuy",
+                "delta": 8
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-54-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Thu năm 1321, thợ đèn Vọng Triều thay mới toàn bộ gương đồng và dầu thắp dọc chuỗi hải đăng cửa biển, bảo đảm tầm chiếu sáng xuyên sương mù mùa lạnh.",
+            "text_en": "In autumn 1321, Vọng Triều's keepers polished every bronze reflector and stocked fresh lamp oil along the northeastern coast ahead of winter fog.",
+            "people": [
+              "on_thu_dang"
+            ],
+            "sects": [
+              "vong_trieu"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_55",
+      "year": 1325,
+      "season": 1,
+      "cast_key": "ung_hac_minh",
+      "sect": "cuu_cao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "cuu_cao_nhan_tran_truce",
+          "requires_flags": [
+            "ov_act7_w8_frontier_red_sand_siege"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Cửu Cao – Nhạn Trận Khép Lại Hiềm Khích Mười Năm",
+          "headline_en": "Cửu Cao and Nhạn Trận Close Their Decade-Long Steppe Grudge",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "cuu_cao",
+                "b": "nhan_tran",
+                "good_kind": "herb",
+                "delta": -0.1,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 16
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "cuu_cao",
+                "delta": 7
+              },
+              {
+                "vassal": "nhan_tran",
+                "delta": 7
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-55-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Cùng kề vai phá vây cát đỏ đã xóa tan mối hiềm khích mười năm giữa Cửu Cao và Nhạn Trận; hai phái ký ước chia sẻ đồng cỏ mùa hạ và cùng bảo vệ trạm dịch phía tây.",
+            "text_en": "Standing shoulder to shoulder against the red-sand siege dissolved the ten-year feud between Cửu Cao and Nhạn Trận, sealing a shared summer pasture and relay-post pact.",
+            "people": [
+              "ung_hac_minh",
+              "muc_han_nhan"
+            ],
+            "sects": [
+              "cuu_cao",
+              "nhan_tran"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "steppe_horsemanship_meet",
+          "requires_flags": [
+            "ov_act7_w6_tourney_northern_ice_arena"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hội Đua Kỵ Thú Mùa Hạ Trên Thảo Nguyên Tây Bắc",
+          "headline_en": "Midsummer Steppe Riding and Spirit-Mount Meet Opens",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "cuu_cao",
+                "b": "nhan_tran",
+                "delta": 12
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 11,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-55-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Hưởng ứng hào khí Băng Nguyên Đại Hội, Cửu Cao và Nhạn Trận tổ chức cuộc thi thuần phục linh mã mùa hạ, thu hút đông đảo tu sĩ ưa phiêu du tới xem.",
+            "text_en": "Inspired by the Northern Frost Assembly, Cửu Cao and Nhạn Trận hosted a midsummer spirit-mount endurance meet across the western grasslands.",
+            "people": [
+              "ung_hac_minh",
+              "muc_han_nhan"
+            ],
+            "sects": [
+              "cuu_cao",
+              "nhan_tran"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_summer_crane_pasture",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Mùa Cỏ Xanh Trên Cao Nguyên Cửu Cao",
+          "headline_en": "Lush Summer Pastures Enrich Cửu Cao's Herds",
+          "mutations": {
+            "region_qi_shift": [
+              {
+                "region": 11,
+                "delta": 0.03
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "cuu_cao",
+                "b": "nhan_tran",
+                "delta": 8
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-55-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Hạ năm 1325, mưa thuận gió hòa giúp thảo nguyên phía tây xanh tốt lạ thường, mang lại mùa nuôi linh thú và thu dược liệu dồi dào cho Cửu Cao cùng Nhạn Trận.",
+            "text_en": "In summer 1325, gentle rains turned the western grasslands unusually lush, yielding healthy spirit-beast stock and plentiful herbs for Cửu Cao and Nhạn Trận.",
+            "people": [
+              "ung_hac_minh"
+            ],
+            "sects": [
+              "cuu_cao"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_56",
+      "year": 1329,
+      "season": 3,
+      "cast_key": "ninh_truc_thuc",
+      "sect": "truc_thuc",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "southern_bamboo_sanctuary",
+          "requires_flags": [
+            "ov_act7_w8_frontier_miasma_tide"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Rừng Trúc Hộ Chướng Phương Nam Phục Hồi Rực Rỡ",
+          "headline_en": "Southern Anti-Miasma Bamboo Groves Thrive Again",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "phuong_minh",
+                "b": "truc_thuc",
+                "good_kind": "herb",
+                "delta": -0.1,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 14
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "truc_thuc",
+                "delta": 8
+              },
+              {
+                "vassal": "thu_phan",
+                "delta": 6
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 20,
+                "delta": 0.05
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-56-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Khi dịch chướng độc hoàn toàn chấm dứt, Phượng Minh Cung hỗ trợ Trúc Thực Viên và Thu Phần Các trồng lại hàng trăm dặm trúc tím lọc khí dọc ven biển Đan Huyệt, ổn định sinh kế hàng chục thôn chài.",
+            "text_en": "With the miasma tide completely purged, Phượng Minh Palace backed Trúc Thực Garden and Thu Phần Pavilion in replanting purple air-cleansing bamboo across Đan Huyệt's shore.",
+            "people": [
+              "hoa_trieu_duong",
+              "ninh_truc_thuc",
+              "ly_han_bich"
+            ],
+            "sects": [
+              "phuong_minh",
+              "truc_thuc",
+              "thu_phan"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "stele_audit_southern_groves",
+          "requires_flags": [
+            "ov_act7_era_1327_boundary_stele_audit"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Phân Định Rừng Trúc – Rừng Quế Phương Nam Sau Kỳ Kiểm Bia",
+          "headline_en": "Southern Bamboo and Cinnamon Boundaries Confirmed After 1327 Audit",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "truc_thuc",
+                "b": "thu_phan",
+                "delta": 12
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "truc_thuc",
+                "delta": 5
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-56-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Dựa theo mốc đá mới dựng sau kỳ kiểm bia 1327, Trúc Thực Viên và Thu Phần Các thống nhất lịch đốn trúc luân phiên tránh tranh chấp ranh giới.",
+            "text_en": "Guided by the 1327 boundary stones, Trúc Thực Garden and Thu Phần Pavilion agreed on alternating timber rotations that kept southern forest borders peaceful.",
+            "people": [
+              "ninh_truc_thuc",
+              "ly_han_bich"
+            ],
+            "sects": [
+              "truc_thuc",
+              "thu_phan"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_winter_bamboo_harvest",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Mùa Thu Hoạch Hạt Trúc Trúc Thực Viên",
+          "headline_en": "Trúc Thực Garden Reaps a Bumper Winter Bamboo-Seed Harvest",
+          "mutations": {
+            "market_shock": [
+              {
+                "sect": "truc_thuc",
+                "good_kind": "herb",
+                "delta": -0.06,
+                "duration_seasons": 4
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 20,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-56-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Đông năm 1329, các vườn trúc của Trúc Thực Viên cho vụ hạt trúc dồi dào, cung cấp lương dược và nguyên liệu đan lát khắp vùng vịnh nam.",
+            "text_en": "In winter 1329, Trúc Thực Garden harvested abundant spirit bamboo-seed, supplying southern apothecaries and coastal basket-weavers alike.",
+            "people": [
+              "ninh_truc_thuc"
+            ],
+            "sects": [
+              "truc_thuc"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_57",
+      "year": 1333,
+      "season": 3,
+      "cast_key": "hoa_trieu_duong",
+      "sect": "phuong_minh",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "co_vu_strait_armistice",
+          "requires_flags": [
+            "ov_act7_w8_apex_north_star_verdict"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hiệp Ước Eo Biển Cô Vụ — Hải Lộ Đông Nam Yên Sóng",
+          "headline_en": "Cô Vụ Strait Armistice Secures Southeastern Sea Lanes",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "thien_xu",
+                "delta": 14
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "pill",
+                "delta": -0.1,
+                "duration_seasons": 6
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 10,
+                "delta": 0.05
+              },
+              {
+                "region": 17,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-57-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Hòa ước eo biển Cô Vụ dưới sự bảo chứng của Phượng Minh Cung và Bắc Đẩu Minh Ước chính thức chấm dứt nạn cướp biển ven đảo, đưa hương liệu cùng ngọc biển vào chợ đất liền đều đặn hơn bao giờ hết.",
+            "text_en": "Brokered under Phượng Minh Palace and the North Star Compact, the Cô Vụ Strait Armistice ended island piracy and sent southern spices and pearls streaming cleanly into inland markets.",
+            "people": [
+              "hoa_trieu_duong",
+              "do_tinh_ha"
+            ],
+            "sects": [
+              "phuong_minh",
+              "thien_xu"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "ghost_market_harbour_tax",
+          "requires_flags": [
+            "ov_act7_era_1333_ghost_market_bloom"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Chấn Chỉnh Chợ Đêm Ven Đảo Cô Vụ",
+          "headline_en": "Phượng Minh Regulates Island Night-Markets During Ghost-Market Bloom",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "phuong_minh",
+                "b": "thien_xu",
+                "delta": 10
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 10,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-57-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Trước làn sóng Quỷ Thị nở rộ năm 1333, Phượng Minh Cung cho lập bến kiểm hàng minh bạch ngoài đảo Cô Vụ, ngăn hàng cấm lọt vào thương lộ chính.",
+            "text_en": "As the 1333 Ghost Market bloomed along coastal islets, Phượng Minh Palace opened clean customs piers off Cô Vụ Island to keep illicit relics off regular trade ships.",
+            "people": [
+              "hoa_trieu_duong"
+            ],
+            "sects": [
+              "phuong_minh"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_winter_spice_fleet",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Đoàn Thuyền Hương Liệu Đông Nam Cập Cảng Bình An",
+          "headline_en": "Southeastern Spice Fleet Docks Safely Before Winter Gales",
+          "mutations": {
+            "market_shock": [
+              {
+                "sect": "phuong_minh",
+                "good_kind": "herb",
+                "delta": -0.06,
+                "duration_seasons": 4
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-57-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Đông năm 1333, đội thuyền chở trầm hương và đậu khấu của Phượng Minh Cung vượt eo Cô Vụ cập bến nguyên vẹn, bổ sung nguồn dược liệu quý cho các đại phái.",
+            "text_en": "In winter 1333, Phượng Minh Palace's agarwood and nutmeg fleet cleared Cô Vụ Strait ahead of winter squalls, replenishing southern spice and pill stocks.",
+            "people": [
+              "hoa_trieu_duong"
+            ],
+            "sects": [
+              "phuong_minh"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_58",
+      "year": 1337,
+      "season": 3,
+      "cast_key": "thoi_khinh_hong",
+      "sect": "tung_dao",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "sovereign_open_pavilion",
+          "requires_flags": [
+            "ov_act7_w8_apex_rogue_sovereign_duel"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Tùng Đào – Thiên Bảo Mở Đàn Thuyết Pháp Đón Bậc Tán Tu",
+          "headline_en": "Tùng Đào and Thiên Bảo Open an Apex Pavilion for Loose Cultivators",
+          "mutations": {
+            "trade_partnership": [
+              {
+                "a": "tung_dao",
+                "b": "thien_bao",
+                "good_kind": "pill",
+                "delta": -0.1,
+                "duration_seasons": 6,
+                "set_pact": true,
+                "attitude_delta": 14
+              }
+            ],
+            "vassal_loyalty": [
+              {
+                "vassal": "thien_bao",
+                "delta": 7
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 4,
+                "delta": 0.05
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-58-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Cảm phục khí độ của các bậc tán tu Hóa Thần, Tùng Đào Cung cùng Thiên Bảo Trai mở đàn thuyết đạo mùa đông không phân biệt tông môn, truyền bá kinh nghiệm luyện đan luyện khí cho khắp giang hồ.",
+            "text_en": "Honouring the composure shown by loose Deity Transformation sovereigns, Tùng Đào Palace and Thiên Bảo Pavilion opened a sect-free winter forum sharing high-grade alchemy and craft lore.",
+            "people": [
+              "thoi_khinh_hong",
+              "phan_vat_hoa"
+            ],
+            "sects": [
+              "tung_dao",
+              "thien_bao"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "bodhi_wine_winter_forum",
+          "requires_flags": [
+            "ov_act7_w7_way_bodhi_and_wine"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hội Đàm Tĩnh Tâm – Tửu Đạo Giữa Tuyết Tùng Đào",
+          "headline_en": "Snow-Pine Forum Unites Bodhi Stillness and Wine Clarity",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "tung_dao",
+                "b": "thien_bao",
+                "delta": 12
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 4,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-58-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Các trưởng lão Bồ Đề Đạo và Tửu Đạo nhận lời mời lên Tùng Đào Cung đối ẩm bàn đạo giữa tuyết rơi, tạo nên giai thoại thanh tao truyền tụng khắp bắc trung nguyên.",
+            "text_en": "Bodhi and Wine Dao elders accepted invitations to Tùng Đào Palace for a snowfall symposium, sparking calm goodwill across northern and central halls.",
+            "people": [
+              "thoi_khinh_hong",
+              "phan_vat_hoa"
+            ],
+            "sects": [
+              "tung_dao",
+              "thien_bao"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_winter_pine_lecture",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Tùng Đào Cung Mở Khóa Giảng Đạo Mùa Đông",
+          "headline_en": "Tùng Đào Palace Holds Its Winter Pine-Hall Lectures",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "tung_dao",
+                "b": "thien_bao",
+                "delta": 8
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-58-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Đông năm 1337, Tùng Đào Cung mở rộng thính đường cho đệ tử các phái đồng minh vào dự giảng về điều tức chống tâm ma trong mùa rét sâu.",
+            "text_en": "In winter 1337, Tùng Đào Palace opened its pine-hall lectures to allied disciples seeking guidance against winter heart-demons.",
+            "people": [
+              "thoi_khinh_hong"
+            ],
+            "sects": [
+              "tung_dao"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_59",
+      "year": 1342,
+      "season": 0,
+      "cast_key": "mac_quy_khu",
+      "sect": "thien_xu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "epoch_vein_stewardship",
+          "requires_flags": [
+            "ov_act7_w8_apex_epoch_covenant"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hiến Chương Dưỡng Mạch Hậu 1350 Lan Tỏa Khắp Tứ Phương",
+          "headline_en": "Post-1350 Epoch Spirit-Vein Charter Takes Root Across the Continent",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": 14
+              },
+              {
+                "a": "phuong_minh",
+                "b": "thinh_vu",
+                "delta": 12
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 4,
+                "delta": 0.04
+              },
+              {
+                "region": 14,
+                "delta": 0.05
+              },
+              {
+                "region": 19,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-59-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Minh Ước Kỷ Nguyên bước vào giai đoạn thực thi toàn diện: từ Dục Nhật Đảo tới Thiên Xu Tông, các đại linh mạch đều được đặt hạn mức khai thác bền vững, khiến linh khí toàn lục địa khởi sắc rõ rệt.",
+            "text_en": "The Epoch Covenant entered full stewardship from Dục Nhật Island to Thiên Xu Sect, enforcing sustainable vein quotas that lifted ambient spirit energy across the continent.",
+            "people": [
+              "mac_quy_khu",
+              "thoi_khinh_hong",
+              "do_tinh_ha"
+            ],
+            "sects": [
+              "thien_xu",
+              "tung_dao",
+              "phuong_minh",
+              "thinh_vu"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "eastern_beacon_island_survey",
+          "requires_flags": [
+            "ov_act7_era_1339_eastern_sea_beacon"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Hải Đăng Đông Hải Dẫn Lối Khảo Sát Linh Mạch Ngoài Khơi",
+          "headline_en": "Eastern Sea Beacon Guides Offshore Spirit-Vein Surveys",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "phuong_minh",
+                "delta": 10
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 17,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-59-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Ánh đèn từ ngọn hải đăng Đông Hải mở lối cho các đoàn khảo sát mạch biển ra tận quần đảo ngoài khơi, đem về nhiều ghi chép địa mạch quý giá.",
+            "text_en": "Guided by the Eastern Sea Beacon's bright sweep, survey vessels mapped offshore spirit currents around the outer islands, enriching continental vein charts.",
+            "people": [
+              "mac_quy_khu",
+              "hoa_trieu_duong"
+            ],
+            "sects": [
+              "thien_xu",
+              "phuong_minh"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_spring_vein_measurements",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Kỳ Đo Mạch Linh Khí Toàn Lục Địa Năm 1342",
+          "headline_en": "Continent-Wide Spirit-Vein Measurement of Year 1342",
+          "mutations": {
+            "region_qi_shift": [
+              {
+                "region": 14,
+                "delta": 0.03
+              }
+            ],
+            "sect_diplomacy": [
+              {
+                "a": "thien_xu",
+                "b": "tung_dao",
+                "delta": 8
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-59-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Xuân năm 1342, các trận sư Thiên Xu Tông và Tùng Đào Cung đối chiếu chỉ số chín đại linh mạch, ghi nhận nguồn khí ổn định trước thềm thập niên cuối thế kỷ.",
+            "text_en": "In spring 1342, array masters from Thiên Xu Sect and Tùng Đào Palace compared readings across the nine great veins, logging steady balance entering the century's closing decade.",
+            "people": [
+              "do_tinh_ha"
+            ],
+            "sects": [
+              "thien_xu",
+              "tung_dao"
+            ],
+            "place": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "swe_a7_60",
+      "year": 1346,
+      "season": 1,
+      "cast_key": "manh_da_vu",
+      "sect": "thinh_vu",
+      "requires_alive": [],
+      "branches": [
+        {
+          "branch_id": "century_eve_epoch_harmony",
+          "requires_flags": [
+            "ov_act7_w8_apex_epoch_covenant"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Chín Tiếng Chuông Kỷ Nguyên Vang Khắp Thất Đại Tông Môn",
+          "headline_en": "Nine Epoch Bells Ring in Harmony Across the Seven Great Sects",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thinh_vu",
+                "b": "phuong_minh",
+                "delta": 14
+              },
+              {
+                "a": "thien_xu",
+                "b": "bang_tam",
+                "delta": 12
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 14,
+                "delta": 0.04
+              },
+              {
+                "region": 16,
+                "delta": 0.04
+              },
+              {
+                "region": 18,
+                "delta": 0.04
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-60-a",
+            "tier": "era",
+            "kind": "scripted_world_event",
+            "text_vi": "Hạ chí năm 1346, chín tiếng chuông đồng đồng loạt ngân lên từ Thiên Xu, Tùng Đào, Phượng Minh tới Thính Vũ Lâu chào đón Minh Ước Kỷ Nguyên trọn vẹn — khép lại nửa thế kỷ biến động bằng thời kỳ thái bình hiếm có.",
+            "text_en": "At midsummer 1346, nine bronze bells rang in unison from Thiên Xu and Tùng Đào to Phượng Minh and Rain-Listening Tower, celebrating the fulfilled Epoch Covenant and ushering in rare continental peace.",
+            "people": [
+              "manh_da_vu",
+              "hoa_trieu_duong",
+              "thoi_khinh_hong"
+            ],
+            "sects": [
+              "thinh_vu",
+              "phuong_minh",
+              "tung_dao",
+              "thien_xu"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "clean_halls_century_celebration",
+          "requires_flags": [
+            "ov_act7_w7_personal_elder_purge"
+          ],
+          "forbidden_flags": [],
+          "headline_vi": "Đại Lễ Thanh Liêm — Chư Phái Đón Thềm Bách Niên Trong Sạch",
+          "headline_en": "Reformed Halls Welcome the Approaching Century in Clean Accord",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thinh_vu",
+                "b": "phuong_minh",
+                "delta": 12
+              }
+            ],
+            "market_shock": [
+              {
+                "sect": "thinh_vu",
+                "good_kind": "talisman",
+                "delta": -0.08,
+                "duration_seasons": 4
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-60-b",
+            "tier": "milestone",
+            "kind": "scripted_world_event",
+            "text_vi": "Nhờ cuộc chấn chỉnh nội bộ thanh trừng tham trưởng lão, đại lễ hạ chí năm 1346 diễn ra giản dị mà trang nghiêm, tạo niềm tin vững chắc cho thế hệ đệ tử mới.",
+            "text_en": "Following the sweeping corrupt-elder reforms, midsummer 1346 saw austere, honest festivities across the great halls, strengthening the younger generation's trust.",
+            "people": [
+              "manh_da_vu",
+              "hoa_trieu_duong"
+            ],
+            "sects": [
+              "thinh_vu",
+              "phuong_minh"
+            ],
+            "place": null
+          }
+        },
+        {
+          "branch_id": "default_midsummer_peace_chime",
+          "requires_flags": [],
+          "forbidden_flags": [],
+          "headline_vi": "Tiếng Chuông Hạ Chí Cầu Bình An Trước Mốc Năm 1350",
+          "headline_en": "Midsummer Peace Chimes Herald the Approaching Year 1350",
+          "mutations": {
+            "sect_diplomacy": [
+              {
+                "a": "thinh_vu",
+                "b": "phuong_minh",
+                "delta": 8
+              }
+            ],
+            "region_qi_shift": [
+              {
+                "region": 18,
+                "delta": 0.03
+              }
+            ]
+          },
+          "chronicle": {
+            "id": "SWE-a7-60-c",
+            "tier": "annal",
+            "kind": "scripted_world_event",
+            "text_vi": "Hạ chí năm 1346, Thính Vũ Lâu cùng các đại phái đồng loạt gióng chuông cầu mưa thuận gió hòa trước thềm cột mốc năm 1350, giữ bầu không khí hòa hiếu lan tỏa khắp nam bắc.",
+            "text_en": "At midsummer 1346, Rain-Listening Tower and peer great sects tolled peace chimes for gentle rains and quiet roads ahead of the approaching Year 1350 milestone.",
+            "people": [
+              "manh_da_vu"
+            ],
+            "sects": [
+              "thinh_vu"
+            ],
+            "place": null
+          }
+        }
+      ]
+    }
+  ],
+  "l10n_vi": {
+    "world_scripted_events": {
+      "SWE-a7-49-a": {
+        "text": "Nhờ vết nứt băng hà được khống chế kịp thời, Băng Tâm Các cùng Lãnh Giang Môn cho dựng chuỗi trụ hàn ngọc dọc bờ sông băng, biến vùng biên lạnh giá thành lá chắn vững chắc bảo vệ thương thuyền thu đông.",
+        "headline": "Băng Tâm – Lãnh Giang Đóng Khóa Bờ Băng Bắc Hải"
+      },
+      "SWE-a7-49-b": {
+        "text": "Hiệp ước Đèn Tùng – Than Lò tiếp sức cho các chốt gác của Băng Tâm Các và Lãnh Giang Môn, giúp ngư dân bờ bắc có thêm nhiên liệu sưởi ấm trước khi biển đóng băng.",
+        "headline": "Trạm Đèn Bạch Dương Hỗ Trợ Tuần Băng Mùa Thu"
+      },
+      "SWE-a7-49-c": {
+        "text": "Thu năm 1300, Băng Tâm Các phối hợp Lãnh Giang Môn khảo sát toàn tuyến bờ băng phía bắc, gia cố các cọc dẫn đường trước đợt rét sớm.",
+        "headline": "Băng Tâm Các Cử Đoàn Kiểm Tra Rìa Băng Đầu Thế Kỷ"
+      },
+      "SWE-a7-50-a": {
+        "text": "Sau khi vòng vây cát đỏ bị đập tan, Lạc Hà Tông bắt tay Nhạn Trận và Dạ Quang lập liên minh bảo tiêu đường tây, giúp khoáng thạch cùng thảo dược miền sa mạc chảy đều về trung nguyên.",
+        "headline": "Thương Đạo Cô Yên Mạc Hồi Sinh Sau Khi Phá Vòng Vây Cát Đỏ"
+      },
+      "SWE-a7-50-b": {
+        "text": "Giữa dư âm nạn đói Thiết Sương, Lạc Hà Tông cùng Nhạn Trận tổ chức các đoàn lạc đà chở dược liệu và lương khô xuyên Cô Yên Mạc giúp thị trấn biên tây ổn định giá cả.",
+        "headline": "Đoàn Lạc Đà Đường Tây Tiếp Tế Lương Thực Qua Mùa Đói"
+      },
+      "SWE-a7-50-c": {
+        "text": "Mùa thu năm 1304, Lạc Hà Tông hỗ trợ Nhạn Trận nạo vét các giếng nước cổ trên thương đạo cát đỏ, tạo thuận lợi cho thương đội đi lại trước mùa gió cát.",
+        "headline": "Nạo Vét Chuỗi Giếng Ốc Đảo Đường Tây Cô Yên Mạc"
+      },
+      "SWE-a7-51-a": {
+        "text": "Sau đợt chướng độc mùa mưa được dập tắt, Thính Vũ Lâu cùng Hồng Đậu Trang và Xuyên Lâm lập mạng lưới kho thuốc giải dọc Kinh Trập Sơn, hạ nhiệt giá linh dược phương nam suốt hai năm liền.",
+        "headline": "Hiệp Ước Thanh Chướng Nối Liền Thính Vũ – Hồng Đậu – Xuyên Lâm"
+      },
+      "SWE-a7-51-b": {
+        "text": "Nguồn khoáng hùng hoàng và thạch nhũ kiểm soát quanh vùng Khải Lôi giúp Hồng Đậu Trang bào chế thêm thuốc trừ chướng cung ứng cho dẫn đường Xuyên Lâm.",
+        "headline": "Khai Thác Khoáng Dược Trừ Chướng Quanh Di Chỉ Khải Lôi"
+      },
+      "SWE-a7-51-c": {
+        "text": "Đông năm 1308, Thính Vũ Lâu đặt mua lượng lớn long não và thuốc giải từ Hồng Đậu Trang phân phát cho các trạm gác rừng mưa, phòng ngừa dịch chướng trước mùa mưa xuân.",
+        "headline": "Đốt Hương Long Não Thanh Lọc Rừng Mưa Cuối Năm"
+      },
+      "SWE-a7-52-a": {
+        "text": "Phán quyết lịch sử ở đỉnh Bắc Đẩu được Thiên Xu Tông cùng Thúy Vi Tông khắc lên bia đồng lưu hành khắp lục địa, giảm hẳn các vụ tranh chấp linh mạch nhỏ lẻ kéo dài nhiều năm.",
+        "headline": "Bắc Đẩu Tân Điều Khắc Bia — Thất Đại Phái Thống Nhất Luật Phúc Thẩm"
+      },
+      "SWE-a7-52-b": {
+        "text": "Từ bài học vụ tranh chấp thuế bến sông năm 1309, Thiên Xu Tông ban hành biểu thuế thống nhất được Thúy Vi Tông ủng hộ, giúp giá phù lục và đan dược dọc sông ổn định.",
+        "headline": "Biểu Thuế Đường Thủy Mới Khơi Thông Giao Thương Trung Nguyên"
+      },
+      "SWE-a7-52-c": {
+        "text": "Xuân năm 1313, Thiên Xu Tông triệu tập sứ giả chư phái đối chiếu sổ ranh giới định kỳ, khẳng định hòa hiếu bền vững giữa thất đại tông môn.",
+        "headline": "Kỳ Điểm Danh Bắc Đẩu Minh Ước Mùa Xuân"
+      },
+      "SWE-a7-53-a": {
+        "text": "Trận giao phong Hóa Thần vang dội trên đỉnh Ngọc Hành khiến hàng nghìn tán tu đổ về chiêm ngưỡng vết kiếm cổ; Thiên Xu Tông cùng Lạc Hà Tông mở cửa trà hội tiếp đãi khách thập phương, khuấy động không khí cầu đạo khắp lục địa.",
+        "headline": "Bia Luận Đạo Nóc Lục Địa Thu Hút Tán Tu Khắp Bốn Phương"
+      },
+      "SWE-a7-53-b": {
+        "text": "Khí lôi dày đặc từ khe nứt năm 1315 thu hút đông đảo tán tu tới tôi luyện binh khí, đẩy mạnh giao thương pháp khí giữa miền trung và miền nam.",
+        "headline": "Tán Tu Đổ Về Kinh Trập Thử Kiếm Sau Khe Lôi Lĩnh"
+      },
+      "SWE-a7-53-c": {
+        "text": "Xuân năm 1317, hàng trăm tán tu tụ họp tại chợ đá dưới chân Ngọc Hành Sơn trao đổi tâm đắc và bản đồ sơn dã, giữ nhịp giao lưu sôi nổi ngoài vòng tông môn.",
+        "headline": "Hội Tán Tu Mùa Xuân Dưới Chân Ngọc Hành Sơn"
+      },
+      "SWE-a7-54-a": {
+        "text": "Nhờ bờ băng phương bắc được gia cố chắc chắn, Vọng Triều và Bình Thủy Môn nối liền tuyến tàu phá băng chở quặng và dược thảo dọc vịnh đông bắc không còn phải đóng cảng suốt mùa đông.",
+        "headline": "Chuỗi Hải Cảng Vọng Triều – Bình Thủy Vượt Băng Thông Tuyến"
+      },
+      "SWE-a7-54-b": {
+        "text": "Hòa ước Lò Phượng năm 1321 mở rộng luồng giao thương đồng đúc và đèn cảng từ nam ra bắc, giúp Vọng Triều cùng Bình Thủy Môn nâng cấp đội thuyền hộ hải.",
+        "headline": "Xưởng Thuyền Vọng Triều Nhộn Nhịp Sau Hòa Ước Lò Phượng"
+      },
+      "SWE-a7-54-c": {
+        "text": "Thu năm 1321, thợ đèn Vọng Triều thay mới toàn bộ gương đồng và dầu thắp dọc chuỗi hải đăng cửa biển, bảo đảm tầm chiếu sáng xuyên sương mù mùa lạnh.",
+        "headline": "Vọng Triều Bảo Dưỡng Toàn Bộ Hải Đăng Bờ Đông Bắc"
+      },
+      "SWE-a7-55-a": {
+        "text": "Cùng kề vai phá vây cát đỏ đã xóa tan mối hiềm khích mười năm giữa Cửu Cao và Nhạn Trận; hai phái ký ước chia sẻ đồng cỏ mùa hạ và cùng bảo vệ trạm dịch phía tây.",
+        "headline": "Cửu Cao – Nhạn Trận Khép Lại Hiềm Khích Mười Năm"
+      },
+      "SWE-a7-55-b": {
+        "text": "Hưởng ứng hào khí Băng Nguyên Đại Hội, Cửu Cao và Nhạn Trận tổ chức cuộc thi thuần phục linh mã mùa hạ, thu hút đông đảo tu sĩ ưa phiêu du tới xem.",
+        "headline": "Hội Đua Kỵ Thú Mùa Hạ Trên Thảo Nguyên Tây Bắc"
+      },
+      "SWE-a7-55-c": {
+        "text": "Hạ năm 1325, mưa thuận gió hòa giúp thảo nguyên phía tây xanh tốt lạ thường, mang lại mùa nuôi linh thú và thu dược liệu dồi dào cho Cửu Cao cùng Nhạn Trận.",
+        "headline": "Mùa Cỏ Xanh Trên Cao Nguyên Cửu Cao"
+      },
+      "SWE-a7-56-a": {
+        "text": "Khi dịch chướng độc hoàn toàn chấm dứt, Phượng Minh Cung hỗ trợ Trúc Thực Viên và Thu Phần Các trồng lại hàng trăm dặm trúc tím lọc khí dọc ven biển Đan Huyệt, ổn định sinh kế hàng chục thôn chài.",
+        "headline": "Rừng Trúc Hộ Chướng Phương Nam Phục Hồi Rực Rỡ"
+      },
+      "SWE-a7-56-b": {
+        "text": "Dựa theo mốc đá mới dựng sau kỳ kiểm bia 1327, Trúc Thực Viên và Thu Phần Các thống nhất lịch đốn trúc luân phiên tránh tranh chấp ranh giới.",
+        "headline": "Phân Định Rừng Trúc – Rừng Quế Phương Nam Sau Kỳ Kiểm Bia"
+      },
+      "SWE-a7-56-c": {
+        "text": "Đông năm 1329, các vườn trúc của Trúc Thực Viên cho vụ hạt trúc dồi dào, cung cấp lương dược và nguyên liệu đan lát khắp vùng vịnh nam.",
+        "headline": "Mùa Thu Hoạch Hạt Trúc Trúc Thực Viên"
+      },
+      "SWE-a7-57-a": {
+        "text": "Hòa ước eo biển Cô Vụ dưới sự bảo chứng của Phượng Minh Cung và Bắc Đẩu Minh Ước chính thức chấm dứt nạn cướp biển ven đảo, đưa hương liệu cùng ngọc biển vào chợ đất liền đều đặn hơn bao giờ hết.",
+        "headline": "Hiệp Ước Eo Biển Cô Vụ — Hải Lộ Đông Nam Yên Sóng"
+      },
+      "SWE-a7-57-b": {
+        "text": "Trước làn sóng Quỷ Thị nở rộ năm 1333, Phượng Minh Cung cho lập bến kiểm hàng minh bạch ngoài đảo Cô Vụ, ngăn hàng cấm lọt vào thương lộ chính.",
+        "headline": "Chấn Chỉnh Chợ Đêm Ven Đảo Cô Vụ"
+      },
+      "SWE-a7-57-c": {
+        "text": "Đông năm 1333, đội thuyền chở trầm hương và đậu khấu của Phượng Minh Cung vượt eo Cô Vụ cập bến nguyên vẹn, bổ sung nguồn dược liệu quý cho các đại phái.",
+        "headline": "Đoàn Thuyền Hương Liệu Đông Nam Cập Cảng Bình An"
+      },
+      "SWE-a7-58-a": {
+        "text": "Cảm phục khí độ của các bậc tán tu Hóa Thần, Tùng Đào Cung cùng Thiên Bảo Trai mở đàn thuyết đạo mùa đông không phân biệt tông môn, truyền bá kinh nghiệm luyện đan luyện khí cho khắp giang hồ.",
+        "headline": "Tùng Đào – Thiên Bảo Mở Đàn Thuyết Pháp Đón Bậc Tán Tu"
+      },
+      "SWE-a7-58-b": {
+        "text": "Các trưởng lão Bồ Đề Đạo và Tửu Đạo nhận lời mời lên Tùng Đào Cung đối ẩm bàn đạo giữa tuyết rơi, tạo nên giai thoại thanh tao truyền tụng khắp bắc trung nguyên.",
+        "headline": "Hội Đàm Tĩnh Tâm – Tửu Đạo Giữa Tuyết Tùng Đào"
+      },
+      "SWE-a7-58-c": {
+        "text": "Đông năm 1337, Tùng Đào Cung mở rộng thính đường cho đệ tử các phái đồng minh vào dự giảng về điều tức chống tâm ma trong mùa rét sâu.",
+        "headline": "Tùng Đào Cung Mở Khóa Giảng Đạo Mùa Đông"
+      },
+      "SWE-a7-59-a": {
+        "text": "Minh Ước Kỷ Nguyên bước vào giai đoạn thực thi toàn diện: từ Dục Nhật Đảo tới Thiên Xu Tông, các đại linh mạch đều được đặt hạn mức khai thác bền vững, khiến linh khí toàn lục địa khởi sắc rõ rệt.",
+        "headline": "Hiến Chương Dưỡng Mạch Hậu 1350 Lan Tỏa Khắp Tứ Phương"
+      },
+      "SWE-a7-59-b": {
+        "text": "Ánh đèn từ ngọn hải đăng Đông Hải mở lối cho các đoàn khảo sát mạch biển ra tận quần đảo ngoài khơi, đem về nhiều ghi chép địa mạch quý giá.",
+        "headline": "Hải Đăng Đông Hải Dẫn Lối Khảo Sát Linh Mạch Ngoài Khơi"
+      },
+      "SWE-a7-59-c": {
+        "text": "Xuân năm 1342, các trận sư Thiên Xu Tông và Tùng Đào Cung đối chiếu chỉ số chín đại linh mạch, ghi nhận nguồn khí ổn định trước thềm thập niên cuối thế kỷ.",
+        "headline": "Kỳ Đo Mạch Linh Khí Toàn Lục Địa Năm 1342"
+      },
+      "SWE-a7-60-a": {
+        "text": "Hạ chí năm 1346, chín tiếng chuông đồng đồng loạt ngân lên từ Thiên Xu, Tùng Đào, Phượng Minh tới Thính Vũ Lâu chào đón Minh Ước Kỷ Nguyên trọn vẹn — khép lại nửa thế kỷ biến động bằng thời kỳ thái bình hiếm có.",
+        "headline": "Chín Tiếng Chuông Kỷ Nguyên Vang Khắp Thất Đại Tông Môn"
+      },
+      "SWE-a7-60-b": {
+        "text": "Nhờ cuộc chấn chỉnh nội bộ thanh trừng tham trưởng lão, đại lễ hạ chí năm 1346 diễn ra giản dị mà trang nghiêm, tạo niềm tin vững chắc cho thế hệ đệ tử mới.",
+        "headline": "Đại Lễ Thanh Liêm — Chư Phái Đón Thềm Bách Niên Trong Sạch"
+      },
+      "SWE-a7-60-c": {
+        "text": "Hạ chí năm 1346, Thính Vũ Lâu cùng các đại phái đồng loạt gióng chuông cầu mưa thuận gió hòa trước thềm cột mốc năm 1350, giữ bầu không khí hòa hiếu lan tỏa khắp nam bắc.",
+        "headline": "Tiếng Chuông Hạ Chí Cầu Bình An Trước Mốc Năm 1350"
+      }
+    }
+  },
+  "l10n_en": {
+    "world_scripted_events": {
+      "SWE-a7-49-a": {
+        "text": "With the permafrost breach contained, Băng Tâm Pavilion and Lãnh Giang Sect raised frost-jade barrier pillars along the ice estuary, shielding autumn and winter boats from glacier-beast surges.",
+        "headline": "Băng Tâm and Lãnh Giang Seal the Northern Permafrost Wall"
+      },
+      "SWE-a7-49-b": {
+        "text": "Supplies from the Frost-Kiln Charter reinforced Băng Tâm and Lãnh Giang watch-posts, ensuring northern fishing hamlets stocked warm kiln coal before freeze-up.",
+        "headline": "Birch-Lantern Outposts Aid the Autumn Ice-Coast Watch"
+      },
+      "SWE-a7-49-c": {
+        "text": "In autumn 1300, Băng Tâm Pavilion and Lãnh Giang Sect surveyed the northern glacier rim, reinforcing ice-channel markers ahead of early winter.",
+        "headline": "Băng Tâm Pavilion Conducts New-Century Permafrost Survey"
+      },
+      "SWE-a7-50-a": {
+        "text": "With the red-sand siege shattered, Lạc Hà Sect joined Nhạn Trận and Dạ Quang in a western escort league, reviving ore and herb caravans across Cô Yên Desert.",
+        "headline": "Cô Yên Desert Caravans Flourish After Red-Sand Siege Breaks"
+      },
+      "SWE-a7-50-b": {
+        "text": "Following the Iron Frost famine, Lạc Hà Sect and Nhạn Trận drove camel trains of dried provisions and herbs across Cô Yên Desert to steady western market prices.",
+        "headline": "Western Desert Caravans Bring Late-Autumn Relief Grain"
+      },
+      "SWE-a7-50-c": {
+        "text": "In autumn 1304, Lạc Hà Sect aided Nhạn Trận in dredging ancient desert wells along the western caravan track ahead of wind-storm season.",
+        "headline": "Western Sects Dredge the Cô Yên Desert Oasis Wells"
+      },
+      "SWE-a7-51-a": {
+        "text": "After quelling the monsoon miasma tide, Rain-Listening Tower joined Hồng Đậu Manor and Xuyên Lâm to stock antitoxin depots across Kinh Trập Sơn, lowering southern herb costs for two years.",
+        "headline": "Southern Antitoxin Compact Unites Thính Vũ, Hồng Đậu, and Xuyên Lâm"
+      },
+      "SWE-a7-51-b": {
+        "text": "Controlled realgar and limestone harvests near Khải Lôi's sealed vaults supplied Hồng Đậu Manor with fresh ingredients for antitoxin powders carried by Xuyên Lâm guides.",
+        "headline": "Mineral Antidotes Drawn From Sealed Khải Lôi Fringe Veins"
+      },
+      "SWE-a7-51-c": {
+        "text": "In winter 1308, Rain-Listening Tower stocked camphor blocks and clearing herbs from Hồng Đậu Manor across rainforest guard posts ahead of spring rains.",
+        "headline": "Year-End Camphor Fumigation Clears Rainforest Trails"
+      },
+      "SWE-a7-52-a": {
+        "text": "The landmark North Star verdict was cast onto bronze tablets by Thiên Xu Sect and Thúy Vi Sect, establishing clear appellate boundaries that curbed petty spirit-vein disputes.",
+        "headline": "New North Star Appellate Code Inscribed Across the Seven Great Sects"
+      },
+      "SWE-a7-52-b": {
+        "text": "Building on lessons from the 1309 river-toll standoff, Thiên Xu Sect published a unified river tariff backed by Thúy Vi Sect, steadying talisman and pill shipments.",
+        "headline": "Standardized River-Toll Schedule Smooths Central Trade"
+      },
+      "SWE-a7-52-c": {
+        "text": "In spring 1313, Thiên Xu Sect hosted the periodic North Star boundary roll-call, reaffirming steady diplomatic peace among the seven great sects.",
+        "headline": "Spring Roll-Call of the North Star Compact"
+      },
+      "SWE-a7-53-a": {
+        "text": "Following the legendary Deity Transformation clash atop Ngọc Hành, thousands of loose cultivators flocked to study the sky-carved blade marks, inspiring open Dao forums hosted by Thiên Xu and Lạc Hà.",
+        "headline": "Roof-of-the-Continent Duel Stele Draws Loose Cultivators Nationwide"
+      },
+      "SWE-a7-53-b": {
+        "text": "Lingering lightning Qi from the 1315 rift drew roving swordsmen south to temper their blades, spurring lively weapon trade between central and southern halls.",
+        "headline": "Loose Swordsmen Gather Around Kinh Trập After the 1315 Rift"
+      },
+      "SWE-a7-53-c": {
+        "text": "In spring 1317, hundreds of loose cultivators gathered at the stone market below Ngọc Hành Mountain to trade Dao notes and wilderness maps.",
+        "headline": "Spring Loose-Cultivator Gathering Below Ngọc Hành Mountain"
+      },
+      "SWE-a7-54-a": {
+        "text": "With the northern glacier wall stabilized, Vọng Triều and Bình Thủy Sect linked ice-breaking ore and herb boats along the northeast bay, keeping winter harbours open.",
+        "headline": "Vọng Triều and Bình Thủy Forge an All-Winter Coastal Chain"
+      },
+      "SWE-a7-54-b": {
+        "text": "The 1321 Phoenix Furnace Accord sent bronze fittings and harbour lanterns flowing north, helping Vọng Triều and Bình Thủy refit their coastal escort fleets.",
+        "headline": "Vọng Triều Shipyards Boom Under the Phoenix Furnace Accord"
+      },
+      "SWE-a7-54-c": {
+        "text": "In autumn 1321, Vọng Triều's keepers polished every bronze reflector and stocked fresh lamp oil along the northeastern coast ahead of winter fog.",
+        "headline": "Vọng Triều Overhauls Northeastern Coastal Beacons"
+      },
+      "SWE-a7-55-a": {
+        "text": "Standing shoulder to shoulder against the red-sand siege dissolved the ten-year feud between Cửu Cao and Nhạn Trận, sealing a shared summer pasture and relay-post pact.",
+        "headline": "Cửu Cao and Nhạn Trận Close Their Decade-Long Steppe Grudge"
+      },
+      "SWE-a7-55-b": {
+        "text": "Inspired by the Northern Frost Assembly, Cửu Cao and Nhạn Trận hosted a midsummer spirit-mount endurance meet across the western grasslands.",
+        "headline": "Midsummer Steppe Riding and Spirit-Mount Meet Opens"
+      },
+      "SWE-a7-55-c": {
+        "text": "In summer 1325, gentle rains turned the western grasslands unusually lush, yielding healthy spirit-beast stock and plentiful herbs for Cửu Cao and Nhạn Trận.",
+        "headline": "Lush Summer Pastures Enrich Cửu Cao's Herds"
+      },
+      "SWE-a7-56-a": {
+        "text": "With the miasma tide completely purged, Phượng Minh Palace backed Trúc Thực Garden and Thu Phần Pavilion in replanting purple air-cleansing bamboo across Đan Huyệt's shore.",
+        "headline": "Southern Anti-Miasma Bamboo Groves Thrive Again"
+      },
+      "SWE-a7-56-b": {
+        "text": "Guided by the 1327 boundary stones, Trúc Thực Garden and Thu Phần Pavilion agreed on alternating timber rotations that kept southern forest borders peaceful.",
+        "headline": "Southern Bamboo and Cinnamon Boundaries Confirmed After 1327 Audit"
+      },
+      "SWE-a7-56-c": {
+        "text": "In winter 1329, Trúc Thực Garden harvested abundant spirit bamboo-seed, supplying southern apothecaries and coastal basket-weavers alike.",
+        "headline": "Trúc Thực Garden Reaps a Bumper Winter Bamboo-Seed Harvest"
+      },
+      "SWE-a7-57-a": {
+        "text": "Brokered under Phượng Minh Palace and the North Star Compact, the Cô Vụ Strait Armistice ended island piracy and sent southern spices and pearls streaming cleanly into inland markets.",
+        "headline": "Cô Vụ Strait Armistice Secures Southeastern Sea Lanes"
+      },
+      "SWE-a7-57-b": {
+        "text": "As the 1333 Ghost Market bloomed along coastal islets, Phượng Minh Palace opened clean customs piers off Cô Vụ Island to keep illicit relics off regular trade ships.",
+        "headline": "Phượng Minh Regulates Island Night-Markets During Ghost-Market Bloom"
+      },
+      "SWE-a7-57-c": {
+        "text": "In winter 1333, Phượng Minh Palace's agarwood and nutmeg fleet cleared Cô Vụ Strait ahead of winter squalls, replenishing southern spice and pill stocks.",
+        "headline": "Southeastern Spice Fleet Docks Safely Before Winter Gales"
+      },
+      "SWE-a7-58-a": {
+        "text": "Honouring the composure shown by loose Deity Transformation sovereigns, Tùng Đào Palace and Thiên Bảo Pavilion opened a sect-free winter forum sharing high-grade alchemy and craft lore.",
+        "headline": "Tùng Đào and Thiên Bảo Open an Apex Pavilion for Loose Cultivators"
+      },
+      "SWE-a7-58-b": {
+        "text": "Bodhi and Wine Dao elders accepted invitations to Tùng Đào Palace for a snowfall symposium, sparking calm goodwill across northern and central halls.",
+        "headline": "Snow-Pine Forum Unites Bodhi Stillness and Wine Clarity"
+      },
+      "SWE-a7-58-c": {
+        "text": "In winter 1337, Tùng Đào Palace opened its pine-hall lectures to allied disciples seeking guidance against winter heart-demons.",
+        "headline": "Tùng Đào Palace Holds Its Winter Pine-Hall Lectures"
+      },
+      "SWE-a7-59-a": {
+        "text": "The Epoch Covenant entered full stewardship from Dục Nhật Island to Thiên Xu Sect, enforcing sustainable vein quotas that lifted ambient spirit energy across the continent.",
+        "headline": "Post-1350 Epoch Spirit-Vein Charter Takes Root Across the Continent"
+      },
+      "SWE-a7-59-b": {
+        "text": "Guided by the Eastern Sea Beacon's bright sweep, survey vessels mapped offshore spirit currents around the outer islands, enriching continental vein charts.",
+        "headline": "Eastern Sea Beacon Guides Offshore Spirit-Vein Surveys"
+      },
+      "SWE-a7-59-c": {
+        "text": "In spring 1342, array masters from Thiên Xu Sect and Tùng Đào Palace compared readings across the nine great veins, logging steady balance entering the century's closing decade.",
+        "headline": "Continent-Wide Spirit-Vein Measurement of Year 1342"
+      },
+      "SWE-a7-60-a": {
+        "text": "At midsummer 1346, nine bronze bells rang in unison from Thiên Xu and Tùng Đào to Phượng Minh and Rain-Listening Tower, celebrating the fulfilled Epoch Covenant and ushering in rare continental peace.",
+        "headline": "Nine Epoch Bells Ring in Harmony Across the Seven Great Sects"
+      },
+      "SWE-a7-60-b": {
+        "text": "Following the sweeping corrupt-elder reforms, midsummer 1346 saw austere, honest festivities across the great halls, strengthening the younger generation's trust.",
+        "headline": "Reformed Halls Welcome the Approaching Century in Clean Accord"
+      },
+      "SWE-a7-60-c": {
+        "text": "At midsummer 1346, Rain-Listening Tower and peer great sects tolled peace chimes for gentle rains and quiet roads ahead of the approaching Year 1350 milestone.",
+        "headline": "Midsummer Peace Chimes Herald the Approaching Year 1350"
+      }
+    }
+  }
+}

@@ -1,0 +1,2107 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w4_w3_voices",
+  "owner": "@dialogue-names",
+  "world_flag_lines_add": [
+    {
+      "id": "wfl_187_a7w4_storm_gale_orthodox",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_storm_and_gale"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "binh_thuy",
+        "muc_van",
+        "phat_y"
+      ],
+      "region_ids": [
+        10,
+        11,
+        14,
+        15
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "bien_chan_loi",
+        "doan_thuong_hai",
+        "hau_vong_xuan",
+        "bui_phieu_binh",
+        "luc_truy_van",
+        "thoi_duong_giac"
+      ],
+      "text": "Từ cọc đồng dẫn sét của Hầu Vọng Xuân tới đài Lôi Phạt của Biện Chấn Lôi và cánh buồm ngược gió bên Bùi Phiêu Bình, giới tu sĩ đang xôn xao chuyện có cao thủ vừa chứng ngộ Lôi Đạo lẫn Phong Đạo!"
+    },
+    {
+      "id": "wfl_188_a7w4_storm_gale_seafarers",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_storm_and_gale"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "lac_ha",
+        "vong_trieu",
+        "cuu_cao"
+      ],
+      "region_ids": [
+        6,
+        12,
+        13,
+        17
+      ],
+      "tones": [
+        "wild",
+        "blunt"
+      ],
+      "exclude_cast_keys": [
+        "bien_chan_loi",
+        "doan_thuong_hai",
+        "hau_vong_xuan",
+        "bui_phieu_binh",
+        "luc_truy_van",
+        "thoi_duong_giac"
+      ],
+      "text": "Thủy thủ ngoài eo biển lẫn kỵ sĩ thảo nguyên đều nể phục: bước qua thử thách gió giông cùng Lục Truy Vân và Thôi Dương Giác mà áo không rách một mảnh thì bão biển cũng chẳng cản nổi bước chân!"
+    },
+    {
+      "id": "wfl_189_a7w4_shadow_venom_underworld",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_shadow_and_venom"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thinh_vu",
+        "hong_dau",
+        "thu_phan",
+        "vu_an"
+      ],
+      "region_ids": [
+        2,
+        18,
+        19
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "manh_da_vu",
+        "quach_lam",
+        "sao_an_lan",
+        "ke_chu_sa",
+        "khuyet_van_ha",
+        "nghe_xuan_chi"
+      ],
+      "text": "Trong chợ đêm phương Nam ai cũng hạ giọng khi nhắc tới kỳ khảo nghiệm Ám Đạo và Độc Đạo: đi xuyên hành lang đêm sâu của Mạnh Dạ Vũ rồi thoát trọn tay găng lụa của Nghê Xuân Chi thật không phải hạng tầm thường!"
+    },
+    {
+      "id": "wfl_190_a7w4_shadow_venom_healers",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_shadow_and_venom"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "phuong_minh",
+        "thuy_vi",
+        "le_tuyen",
+        "hoa_cai"
+      ],
+      "region_ids": [
+        3,
+        14,
+        16,
+        17
+      ],
+      "tones": [
+        "pious",
+        "courteous"
+      ],
+      "exclude_cast_keys": [
+        "manh_da_vu",
+        "quach_lam",
+        "sao_an_lan",
+        "ke_chu_sa",
+        "khuyet_van_ha",
+        "nghe_xuan_chi"
+      ],
+      "text": "Đan sư Phượng Minh Cung và Thúy Vi Tông đều nhắc tới phép chuyển độc thành dược qua lò niêm phong của Khuyết Vãn Hà và Kế Chu Sa — hiểu thấu Độc Đạo mới thật sự giữ được tính mạng giữa giang hồ!"
+    },
+    {
+      "id": "wfl_191_a7w4_zither_dream_scholars",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_zither_and_dream"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "van_hac",
+        "phuong_minh",
+        "tung_dao",
+        "lac_ha"
+      ],
+      "region_ids": [
+        4,
+        10,
+        13,
+        16
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "ha_thinh_tung",
+        "lien_thieu_nghi",
+        "lo_van_khanh",
+        "ho_tung_nguyet",
+        "lan_vien_pham",
+        "ta_cuu_duong"
+      ],
+      "text": "Tiếng cổ cầm từ khe sâu Vạn Hác Viện của Hà Thính Tùng và khúc lễ nhạc của Liên Thiều Nghi vừa ngân vang cùng tiếng sóng Cô Vụ Đảo — giới văn tu đồn rằng một bậc kỳ tài đã lĩnh ngộ Cầm Đạo và Mộng Đạo!"
+    },
+    {
+      "id": "wfl_192_a7w4_zither_dream_secluded",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_zither_and_dream"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "nhan_van",
+        "van_khoi",
+        "bang_tam"
+      ],
+      "region_ids": [
+        3,
+        8,
+        10
+      ],
+      "tones": [
+        "gentle",
+        "pious"
+      ],
+      "exclude_cast_keys": [
+        "ha_thinh_tung",
+        "lien_thieu_nghi",
+        "lo_van_khanh",
+        "ho_tung_nguyet",
+        "lan_vien_pham",
+        "ta_cuu_duong"
+      ],
+      "text": "Mấy lão tu sĩ ẩn cư đều gật gù tán thưởng chuyện tỉnh mộng giữa Thanh Âm Đường của Hồ Tùng Nguyệt và thành Triều Âm của Lận Viễn Phàm: kẻ phân biệt được thực và mộng mới chẳng bao giờ sa vào tâm ma!"
+    },
+    {
+      "id": "wfl_193_a7w4_array_body_guardians",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_array_and_body"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "thien_xu",
+        "tung_dao",
+        "nhan_tran",
+        "phan_vu"
+      ],
+      "region_ids": [
+        4,
+        11,
+        14,
+        20
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "khuat_dinh_cuong",
+        "can_tung_han",
+        "muc_han_nhan",
+        "dong_kien_luy",
+        "hoan_co_bach",
+        "hung_phan_vu"
+      ],
+      "text": "Bãi trận từ Cận Tùng Hàn, Khuất Định Cương tới hỏa huyệt Phần Vũ Đường của Hùng Phần Vũ vừa truyền ra một giai thoại mới: dùng thân thể thiết cốt bước thẳng qua đại trận để chứng ngộ Trận Đạo lẫn Thể Đạo!"
+    },
+    {
+      "id": "wfl_194_a7w4_array_body_soldiers",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_array_and_body"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tuan_tung",
+        "thoi_tinh",
+        "ho_lam"
+      ],
+      "region_ids": [
+        3,
+        4,
+        15
+      ],
+      "tones": [
+        "blunt",
+        "wild"
+      ],
+      "exclude_cast_keys": [
+        "khuat_dinh_cuong",
+        "can_tung_han",
+        "muc_han_nhan",
+        "dong_kien_luy",
+        "hoan_co_bach",
+        "hung_phan_vu"
+      ],
+      "text": "Đội tuần biên nghe chuyện phá trận cùng Mục Hàn Nhạn và chịu đòn rèn cốt bên Đổng Kiên Lũy mà vỗ đùi khen hay — xương sắt đi kèm mắt nhìn trận thế mới là mẫu cao thủ đáng gờm nhất!"
+    },
+    {
+      "id": "wfl_195_a7w4_beast_chivalry_steppe",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_beast_and_chivalry"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "muc_van",
+        "bang_tam",
+        "trac_anh",
+        "tung_dao"
+      ],
+      "region_ids": [
+        4,
+        8,
+        9,
+        11
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "khau_muc_van",
+        "lam_thuy_uyen",
+        "lam_tuyet_dieu",
+        "dich_kinh_lam",
+        "doan_thanh_lang",
+        "khau_thien_tu"
+      ],
+      "text": "Từ chuồng băng thú của Lam Tuyết Điêu tới thảo nguyên Mục Vân Trang của Khấu Mục Vân và bờ băng của Đoàn Thanh Lãng, chuyện chứng ngộ Thú Đạo cùng Hiệp Đạo đang khiến mọi thợ săn thú lẫn hiệp khách vỗ tay tán thưởng!"
+    },
+    {
+      "id": "wfl_196_a7w4_beast_chivalry_roads",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_beast_and_chivalry"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "xuyen_lam",
+        "phat_y",
+        "cuu_cao"
+      ],
+      "region_ids": [
+        6,
+        15,
+        19
+      ],
+      "tones": [
+        "wild",
+        "courteous"
+      ],
+      "exclude_cast_keys": [
+        "khau_muc_van",
+        "lam_thuy_uyen",
+        "lam_tuyet_dieu",
+        "dich_kinh_lam",
+        "doan_thanh_lang",
+        "khau_thien_tu"
+      ],
+      "text": "Lữ khách trên các tuyến đường rừng đều truyền miệng tiếng thơm Hiệp Đạo sau những trận xả thân cùng Địch Kinh Lâm và Khấu Thiên Tứ — lũ sơn tặc nghe danh đã tự dạt khỏi đèo lớn!"
+    },
+    {
+      "id": "wfl_197_a7w4_time_karma_elders",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_time_and_karma"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "tung_dao",
+        "bang_tam",
+        "lac_ha",
+        "thien_xu"
+      ],
+      "region_ids": [
+        4,
+        8,
+        13,
+        14
+      ],
+      "tones": [],
+      "exclude_cast_keys": [
+        "mac_quy_khu",
+        "so_ngoc_ho",
+        "lich_huong_tram",
+        "tram_tich_duong",
+        "lo_thu_ha",
+        "luc_thuong_lam"
+      ],
+      "text": "Hương trầm đếm khắc của Lịch Hương Trầm, sổ nợ ba trăm năm của Trầm Tịch Dương và lời chỉ điểm của Mạc Quy Khư cùng Sở Ngọc Hồ đã mở ra dấu vết Thời Đạo và Nhân Quả Đạo khiến các đại tông đều kinh động!"
+    },
+    {
+      "id": "wfl_198_a7w4_time_karma_pilgrims",
+      "verbs": [
+        "greet",
+        "news"
+      ],
+      "results": [
+        "accept"
+      ],
+      "requires_flags": [
+        "ov_act7_w3_way_time_and_karma"
+      ],
+      "forbidden_flags": [],
+      "sect_keys": [
+        "cung_tinh",
+        "van_khoi",
+        "le_hoa"
+      ],
+      "region_ids": [
+        3,
+        7,
+        14
+      ],
+      "tones": [
+        "pious",
+        "gentle"
+      ],
+      "exclude_cast_keys": [
+        "mac_quy_khu",
+        "so_ngoc_ho",
+        "lich_huong_tram",
+        "tram_tich_duong",
+        "lo_thu_ha",
+        "luc_thuong_lam"
+      ],
+      "text": "Khách hành hương qua các cổ tự đều hạ giọng nói về sợi chỉ nhân quả và dòng chảy thời gian: ai đã chịu nổi ánh nhìn ngàn năm của bậc ẩn thế thì vinh nhục một đời cũng nhẹ như sương mai."
+    }
+  ],
+  "bond_lines_add": [
+    {
+      "id": "bl_105_hau_vong_xuan_friend",
+      "target_cast_key": "hau_vong_xuan",
+      "tie_kinds": [
+        "friend",
+        "su_do"
+      ],
+      "speaker_sect_keys": [
+        "thien_xu",
+        "thinh_vu",
+        "tung_dao"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Đứng chân trần cắm cọc đồng dẫn sét cùng {target} mà vẫn giữ nguyên thần thái là hiếm lắm đấy! Có lão chỉ điểm Lôi Đạo, sau này độ kiếp chắc {you} bớt ngại sấm trời đi mấy phần."
+    },
+    {
+      "id": "bl_106_thoi_duong_giac_master",
+      "target_cast_key": "thoi_duong_giac",
+      "tie_kinds": [
+        "master",
+        "su_do",
+        "friend"
+      ],
+      "speaker_sect_keys": [
+        "lac_ha",
+        "muc_van",
+        "phat_y"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Cuốn Phong Thư ở Phù Dao Quán của {target} xưa nay chẳng mấy ai đọc nổi quá ba trang; {you} được lão truyền dạy Phong Đạo thì bước chân nhẹ như gió thảo nguyên rồi!"
+    },
+    {
+      "id": "bl_107_sao_an_lan_debt",
+      "target_cast_key": "sao_an_lan",
+      "tie_kinds": [
+        "debt",
+        "friend"
+      ],
+      "speaker_sect_keys": [
+        "thinh_vu",
+        "vu_an",
+        "thu_phan"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Kẻ giấu mình trong động đá tối tắt đèn như {target} vốn không tin ai nửa lời, vậy mà lại chịu giữ giao tình với {you}! Ra vào chốn bóng tối phương Nam chắc chẳng ai dám giăng bẫy {you} nữa."
+    },
+    {
+      "id": "bl_108_quach_lam_rival",
+      "target_cast_key": "quach_lam",
+      "tie_kinds": [
+        "rival",
+        "enmity"
+      ],
+      "speaker_sect_keys": [
+        "thinh_vu",
+        "hong_dau",
+        "thien_xu"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Giữa ban ngày ban mặt mà {target} vẫn biến mất như cái bóng; {you} ép được tay cao thủ Ám Đạo ấy nhận làm đối thủ thì nhãn lực quả thật sắc như dao cạo!"
+    },
+    {
+      "id": "bl_109_nghe_xuan_chi_friend",
+      "target_cast_key": "nghe_xuan_chi",
+      "tie_kinds": [
+        "friend",
+        "debt"
+      ],
+      "speaker_sect_keys": [
+        "hong_dau",
+        "thinh_vu",
+        "le_tuyen"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Đôi găng lụa xám và khay lá song sinh của {target} từng khiến không ít tu sĩ tái mặt — nghe nói {you} qua lại thân thiết với người ấy, hẳn trong túi trữ vật lúc nào cũng sẵn giải dược thượng hạng!"
+    },
+    {
+      "id": "bl_110_khuyet_van_ha_master",
+      "target_cast_key": "khuyet_van_ha",
+      "tie_kinds": [
+        "master",
+        "su_do"
+      ],
+      "speaker_sect_keys": [
+        "phuong_minh",
+        "thuy_vi",
+        "hoa_cai"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Lò đan Đào Hoa niêm phong của {target} nổi tiếng nghiêm ngặt nhất vùng; được bậc thầy Độc Đạo ấy chỉ cách đảo độc thành linh dược thì cả đời hành tẩu khỏi sợ ám toán!"
+    },
+    {
+      "id": "bl_111_lien_thieu_nghi_friend",
+      "target_cast_key": "lien_thieu_nghi",
+      "tie_kinds": [
+        "friend",
+        "ket_nghia"
+      ],
+      "speaker_sect_keys": [
+        "phuong_minh",
+        "van_hac",
+        "minh_loan"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Đường chủ Lễ Đường {target} ở Phượng Minh Cung kén tai nghe nhạc lắm, vậy mà khen {you} hiểu thấu cổ âm! Ghé Thê Ngô Lĩnh lần sau hẳn sẽ được mời ngồi ghế đầu nghe khúc Thiều đấy."
+    },
+    {
+      "id": "bl_112_lan_vien_pham_friend",
+      "target_cast_key": "lan_vien_pham",
+      "tie_kinds": [
+        "friend",
+        "debt"
+      ],
+      "speaker_sect_keys": [
+        "lac_ha",
+        "binh_thuy",
+        "nhan_van"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Thành chủ Triều Âm trên Cô Vụ Đảo — {target} — ngày đêm giữ tàn tích Cô Phàm Các kín như bưng, thế mà lại mở cửa tiếp đón {you}! Duyên phận của {you} với bờ Đông thật sâu dày."
+    },
+    {
+      "id": "bl_113_hoan_co_bach_rival",
+      "target_cast_key": "hoan_co_bach",
+      "tie_kinds": [
+        "rival",
+        "ket_nghia"
+      ],
+      "speaker_sect_keys": [
+        "phan_vu",
+        "nhan_tran",
+        "tung_dao"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Tay luyện thể cứng đầu {target} chỉ chịu phục kẻ đỡ nổi quyền cốt của mình mà không lùi nửa bước; {you} đấu ngang cơ với lão thế này, giờ cả đám võ tu đều nhắc tên {you}!"
+    },
+    {
+      "id": "bl_114_lam_tuyet_dieu_friend",
+      "target_cast_key": "lam_tuyet_dieu",
+      "tie_kinds": [
+        "friend",
+        "ket_nghia"
+      ],
+      "speaker_sect_keys": [
+        "bang_tam",
+        "cuu_cao",
+        "muc_van"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Trưởng lão Thú Đường {target} của Băng Tâm Các quý đàn băng thú hơn cả linh thạch; đàn thú chịu cúi đầu trước {you} chứng tỏ bà ấy tin cậy {you} tuyệt đối rồi!"
+    },
+    {
+      "id": "bl_115_lich_huong_tram_master",
+      "target_cast_key": "lich_huong_tram",
+      "tie_kinds": [
+        "master",
+        "su_do",
+        "friend"
+      ],
+      "speaker_sect_keys": [
+        "tung_dao",
+        "thuy_vi",
+        "thai_chi"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Mỗi nén hương trong Lãnh Hương Viện của {target} cháy đều từng khắc không sai một nhịp thở; được bà ấy truyền thụ Thời Đạo, {you} nhìn thấy rõ cả nhịp lên xuống của trăm năm rồi!"
+    },
+    {
+      "id": "bl_116_tram_tich_duong_debt",
+      "target_cast_key": "tram_tich_duong",
+      "tie_kinds": [
+        "debt",
+        "rival"
+      ],
+      "speaker_sect_keys": [
+        "lac_ha",
+        "thien_bao",
+        "nam_pho"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "Sổ kho ba trăm năm của đại trưởng lão {target} ở Lạc Hà Tông ghi nợ từng đồng một, vậy mà lão lại ghi tên {you} vào trang nhân quả đặc biệt! Đi khắp Ngư Ca Xuyên giờ chẳng thương chủ nào dám làm khó {you}."
+    }
+  ],
+  "l10n_vi": {
+    "npc_dialogue_lines": {
+      "world_flag_lines": [
+        {
+          "id": "wfl_187_a7w4_storm_gale_orthodox",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_storm_and_gale"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thien_xu",
+            "binh_thuy",
+            "muc_van",
+            "phat_y"
+          ],
+          "region_ids": [
+            10,
+            11,
+            14,
+            15
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "bien_chan_loi",
+            "doan_thuong_hai",
+            "hau_vong_xuan",
+            "bui_phieu_binh",
+            "luc_truy_van",
+            "thoi_duong_giac"
+          ],
+          "text": "Từ cọc đồng dẫn sét của Hầu Vọng Xuân tới đài Lôi Phạt của Biện Chấn Lôi và cánh buồm ngược gió bên Bùi Phiêu Bình, giới tu sĩ đang xôn xao chuyện có cao thủ vừa chứng ngộ Lôi Đạo lẫn Phong Đạo!"
+        },
+        {
+          "id": "wfl_188_a7w4_storm_gale_seafarers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_storm_and_gale"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "lac_ha",
+            "vong_trieu",
+            "cuu_cao"
+          ],
+          "region_ids": [
+            6,
+            12,
+            13,
+            17
+          ],
+          "tones": [
+            "wild",
+            "blunt"
+          ],
+          "exclude_cast_keys": [
+            "bien_chan_loi",
+            "doan_thuong_hai",
+            "hau_vong_xuan",
+            "bui_phieu_binh",
+            "luc_truy_van",
+            "thoi_duong_giac"
+          ],
+          "text": "Thủy thủ ngoài eo biển lẫn kỵ sĩ thảo nguyên đều nể phục: bước qua thử thách gió giông cùng Lục Truy Vân và Thôi Dương Giác mà áo không rách một mảnh thì bão biển cũng chẳng cản nổi bước chân!"
+        },
+        {
+          "id": "wfl_189_a7w4_shadow_venom_underworld",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_shadow_and_venom"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thinh_vu",
+            "hong_dau",
+            "thu_phan",
+            "vu_an"
+          ],
+          "region_ids": [
+            2,
+            18,
+            19
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "manh_da_vu",
+            "quach_lam",
+            "sao_an_lan",
+            "ke_chu_sa",
+            "khuyet_van_ha",
+            "nghe_xuan_chi"
+          ],
+          "text": "Trong chợ đêm phương Nam ai cũng hạ giọng khi nhắc tới kỳ khảo nghiệm Ám Đạo và Độc Đạo: đi xuyên hành lang đêm sâu của Mạnh Dạ Vũ rồi thoát trọn tay găng lụa của Nghê Xuân Chi thật không phải hạng tầm thường!"
+        },
+        {
+          "id": "wfl_190_a7w4_shadow_venom_healers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_shadow_and_venom"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "phuong_minh",
+            "thuy_vi",
+            "le_tuyen",
+            "hoa_cai"
+          ],
+          "region_ids": [
+            3,
+            14,
+            16,
+            17
+          ],
+          "tones": [
+            "pious",
+            "courteous"
+          ],
+          "exclude_cast_keys": [
+            "manh_da_vu",
+            "quach_lam",
+            "sao_an_lan",
+            "ke_chu_sa",
+            "khuyet_van_ha",
+            "nghe_xuan_chi"
+          ],
+          "text": "Đan sư Phượng Minh Cung và Thúy Vi Tông đều nhắc tới phép chuyển độc thành dược qua lò niêm phong của Khuyết Vãn Hà và Kế Chu Sa — hiểu thấu Độc Đạo mới thật sự giữ được tính mạng giữa giang hồ!"
+        },
+        {
+          "id": "wfl_191_a7w4_zither_dream_scholars",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_zither_and_dream"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "van_hac",
+            "phuong_minh",
+            "tung_dao",
+            "lac_ha"
+          ],
+          "region_ids": [
+            4,
+            10,
+            13,
+            16
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "ha_thinh_tung",
+            "lien_thieu_nghi",
+            "lo_van_khanh",
+            "ho_tung_nguyet",
+            "lan_vien_pham",
+            "ta_cuu_duong"
+          ],
+          "text": "Tiếng cổ cầm từ khe sâu Vạn Hác Viện của Hà Thính Tùng và khúc lễ nhạc của Liên Thiều Nghi vừa ngân vang cùng tiếng sóng Cô Vụ Đảo — giới văn tu đồn rằng một bậc kỳ tài đã lĩnh ngộ Cầm Đạo và Mộng Đạo!"
+        },
+        {
+          "id": "wfl_192_a7w4_zither_dream_secluded",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_zither_and_dream"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "nhan_van",
+            "van_khoi",
+            "bang_tam"
+          ],
+          "region_ids": [
+            3,
+            8,
+            10
+          ],
+          "tones": [
+            "gentle",
+            "pious"
+          ],
+          "exclude_cast_keys": [
+            "ha_thinh_tung",
+            "lien_thieu_nghi",
+            "lo_van_khanh",
+            "ho_tung_nguyet",
+            "lan_vien_pham",
+            "ta_cuu_duong"
+          ],
+          "text": "Mấy lão tu sĩ ẩn cư đều gật gù tán thưởng chuyện tỉnh mộng giữa Thanh Âm Đường của Hồ Tùng Nguyệt và thành Triều Âm của Lận Viễn Phàm: kẻ phân biệt được thực và mộng mới chẳng bao giờ sa vào tâm ma!"
+        },
+        {
+          "id": "wfl_193_a7w4_array_body_guardians",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_array_and_body"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thien_xu",
+            "tung_dao",
+            "nhan_tran",
+            "phan_vu"
+          ],
+          "region_ids": [
+            4,
+            11,
+            14,
+            20
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "khuat_dinh_cuong",
+            "can_tung_han",
+            "muc_han_nhan",
+            "dong_kien_luy",
+            "hoan_co_bach",
+            "hung_phan_vu"
+          ],
+          "text": "Bãi trận từ Cận Tùng Hàn, Khuất Định Cương tới hỏa huyệt Phần Vũ Đường của Hùng Phần Vũ vừa truyền ra một giai thoại mới: dùng thân thể thiết cốt bước thẳng qua đại trận để chứng ngộ Trận Đạo lẫn Thể Đạo!"
+        },
+        {
+          "id": "wfl_194_a7w4_array_body_soldiers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_array_and_body"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "tuan_tung",
+            "thoi_tinh",
+            "ho_lam"
+          ],
+          "region_ids": [
+            3,
+            4,
+            15
+          ],
+          "tones": [
+            "blunt",
+            "wild"
+          ],
+          "exclude_cast_keys": [
+            "khuat_dinh_cuong",
+            "can_tung_han",
+            "muc_han_nhan",
+            "dong_kien_luy",
+            "hoan_co_bach",
+            "hung_phan_vu"
+          ],
+          "text": "Đội tuần biên nghe chuyện phá trận cùng Mục Hàn Nhạn và chịu đòn rèn cốt bên Đổng Kiên Lũy mà vỗ đùi khen hay — xương sắt đi kèm mắt nhìn trận thế mới là mẫu cao thủ đáng gờm nhất!"
+        },
+        {
+          "id": "wfl_195_a7w4_beast_chivalry_steppe",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_beast_and_chivalry"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "muc_van",
+            "bang_tam",
+            "trac_anh",
+            "tung_dao"
+          ],
+          "region_ids": [
+            4,
+            8,
+            9,
+            11
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "khau_muc_van",
+            "lam_thuy_uyen",
+            "lam_tuyet_dieu",
+            "dich_kinh_lam",
+            "doan_thanh_lang",
+            "khau_thien_tu"
+          ],
+          "text": "Từ chuồng băng thú của Lam Tuyết Điêu tới thảo nguyên Mục Vân Trang của Khấu Mục Vân và bờ băng của Đoàn Thanh Lãng, chuyện chứng ngộ Thú Đạo cùng Hiệp Đạo đang khiến mọi thợ săn thú lẫn hiệp khách vỗ tay tán thưởng!"
+        },
+        {
+          "id": "wfl_196_a7w4_beast_chivalry_roads",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_beast_and_chivalry"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "xuyen_lam",
+            "phat_y",
+            "cuu_cao"
+          ],
+          "region_ids": [
+            6,
+            15,
+            19
+          ],
+          "tones": [
+            "wild",
+            "courteous"
+          ],
+          "exclude_cast_keys": [
+            "khau_muc_van",
+            "lam_thuy_uyen",
+            "lam_tuyet_dieu",
+            "dich_kinh_lam",
+            "doan_thanh_lang",
+            "khau_thien_tu"
+          ],
+          "text": "Lữ khách trên các tuyến đường rừng đều truyền miệng tiếng thơm Hiệp Đạo sau những trận xả thân cùng Địch Kinh Lâm và Khấu Thiên Tứ — lũ sơn tặc nghe danh đã tự dạt khỏi đèo lớn!"
+        },
+        {
+          "id": "wfl_197_a7w4_time_karma_elders",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_time_and_karma"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "tung_dao",
+            "bang_tam",
+            "lac_ha",
+            "thien_xu"
+          ],
+          "region_ids": [
+            4,
+            8,
+            13,
+            14
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "mac_quy_khu",
+            "so_ngoc_ho",
+            "lich_huong_tram",
+            "tram_tich_duong",
+            "lo_thu_ha",
+            "luc_thuong_lam"
+          ],
+          "text": "Hương trầm đếm khắc của Lịch Hương Trầm, sổ nợ ba trăm năm của Trầm Tịch Dương và lời chỉ điểm của Mạc Quy Khư cùng Sở Ngọc Hồ đã mở ra dấu vết Thời Đạo và Nhân Quả Đạo khiến các đại tông đều kinh động!"
+        },
+        {
+          "id": "wfl_198_a7w4_time_karma_pilgrims",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_time_and_karma"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "cung_tinh",
+            "van_khoi",
+            "le_hoa"
+          ],
+          "region_ids": [
+            3,
+            7,
+            14
+          ],
+          "tones": [
+            "pious",
+            "gentle"
+          ],
+          "exclude_cast_keys": [
+            "mac_quy_khu",
+            "so_ngoc_ho",
+            "lich_huong_tram",
+            "tram_tich_duong",
+            "lo_thu_ha",
+            "luc_thuong_lam"
+          ],
+          "text": "Khách hành hương qua các cổ tự đều hạ giọng nói về sợi chỉ nhân quả và dòng chảy thời gian: ai đã chịu nổi ánh nhìn ngàn năm của bậc ẩn thế thì vinh nhục một đời cũng nhẹ như sương mai."
+        }
+      ],
+      "bond_lines": [
+        {
+          "id": "bl_105_hau_vong_xuan_friend",
+          "target_cast_key": "hau_vong_xuan",
+          "tie_kinds": [
+            "friend",
+            "su_do"
+          ],
+          "speaker_sect_keys": [
+            "thien_xu",
+            "thinh_vu",
+            "tung_dao"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Đứng chân trần cắm cọc đồng dẫn sét cùng {target} mà vẫn giữ nguyên thần thái là hiếm lắm đấy! Có lão chỉ điểm Lôi Đạo, sau này độ kiếp chắc {you} bớt ngại sấm trời đi mấy phần."
+        },
+        {
+          "id": "bl_106_thoi_duong_giac_master",
+          "target_cast_key": "thoi_duong_giac",
+          "tie_kinds": [
+            "master",
+            "su_do",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "muc_van",
+            "phat_y"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Cuốn Phong Thư ở Phù Dao Quán của {target} xưa nay chẳng mấy ai đọc nổi quá ba trang; {you} được lão truyền dạy Phong Đạo thì bước chân nhẹ như gió thảo nguyên rồi!"
+        },
+        {
+          "id": "bl_107_sao_an_lan_debt",
+          "target_cast_key": "sao_an_lan",
+          "tie_kinds": [
+            "debt",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "thinh_vu",
+            "vu_an",
+            "thu_phan"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Kẻ giấu mình trong động đá tối tắt đèn như {target} vốn không tin ai nửa lời, vậy mà lại chịu giữ giao tình với {you}! Ra vào chốn bóng tối phương Nam chắc chẳng ai dám giăng bẫy {you} nữa."
+        },
+        {
+          "id": "bl_108_quach_lam_rival",
+          "target_cast_key": "quach_lam",
+          "tie_kinds": [
+            "rival",
+            "enmity"
+          ],
+          "speaker_sect_keys": [
+            "thinh_vu",
+            "hong_dau",
+            "thien_xu"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Giữa ban ngày ban mặt mà {target} vẫn biến mất như cái bóng; {you} ép được tay cao thủ Ám Đạo ấy nhận làm đối thủ thì nhãn lực quả thật sắc như dao cạo!"
+        },
+        {
+          "id": "bl_109_nghe_xuan_chi_friend",
+          "target_cast_key": "nghe_xuan_chi",
+          "tie_kinds": [
+            "friend",
+            "debt"
+          ],
+          "speaker_sect_keys": [
+            "hong_dau",
+            "thinh_vu",
+            "le_tuyen"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Đôi găng lụa xám và khay lá song sinh của {target} từng khiến không ít tu sĩ tái mặt — nghe nói {you} qua lại thân thiết với người ấy, hẳn trong túi trữ vật lúc nào cũng sẵn giải dược thượng hạng!"
+        },
+        {
+          "id": "bl_110_khuyet_van_ha_master",
+          "target_cast_key": "khuyet_van_ha",
+          "tie_kinds": [
+            "master",
+            "su_do"
+          ],
+          "speaker_sect_keys": [
+            "phuong_minh",
+            "thuy_vi",
+            "hoa_cai"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Lò đan Đào Hoa niêm phong của {target} nổi tiếng nghiêm ngặt nhất vùng; được bậc thầy Độc Đạo ấy chỉ cách đảo độc thành linh dược thì cả đời hành tẩu khỏi sợ ám toán!"
+        },
+        {
+          "id": "bl_111_lien_thieu_nghi_friend",
+          "target_cast_key": "lien_thieu_nghi",
+          "tie_kinds": [
+            "friend",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "phuong_minh",
+            "van_hac",
+            "minh_loan"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Đường chủ Lễ Đường {target} ở Phượng Minh Cung kén tai nghe nhạc lắm, vậy mà khen {you} hiểu thấu cổ âm! Ghé Thê Ngô Lĩnh lần sau hẳn sẽ được mời ngồi ghế đầu nghe khúc Thiều đấy."
+        },
+        {
+          "id": "bl_112_lan_vien_pham_friend",
+          "target_cast_key": "lan_vien_pham",
+          "tie_kinds": [
+            "friend",
+            "debt"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "binh_thuy",
+            "nhan_van"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Thành chủ Triều Âm trên Cô Vụ Đảo — {target} — ngày đêm giữ tàn tích Cô Phàm Các kín như bưng, thế mà lại mở cửa tiếp đón {you}! Duyên phận của {you} với bờ Đông thật sâu dày."
+        },
+        {
+          "id": "bl_113_hoan_co_bach_rival",
+          "target_cast_key": "hoan_co_bach",
+          "tie_kinds": [
+            "rival",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "phan_vu",
+            "nhan_tran",
+            "tung_dao"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Tay luyện thể cứng đầu {target} chỉ chịu phục kẻ đỡ nổi quyền cốt của mình mà không lùi nửa bước; {you} đấu ngang cơ với lão thế này, giờ cả đám võ tu đều nhắc tên {you}!"
+        },
+        {
+          "id": "bl_114_lam_tuyet_dieu_friend",
+          "target_cast_key": "lam_tuyet_dieu",
+          "tie_kinds": [
+            "friend",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "bang_tam",
+            "cuu_cao",
+            "muc_van"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Trưởng lão Thú Đường {target} của Băng Tâm Các quý đàn băng thú hơn cả linh thạch; đàn thú chịu cúi đầu trước {you} chứng tỏ bà ấy tin cậy {you} tuyệt đối rồi!"
+        },
+        {
+          "id": "bl_115_lich_huong_tram_master",
+          "target_cast_key": "lich_huong_tram",
+          "tie_kinds": [
+            "master",
+            "su_do",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "tung_dao",
+            "thuy_vi",
+            "thai_chi"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Mỗi nén hương trong Lãnh Hương Viện của {target} cháy đều từng khắc không sai một nhịp thở; được bà ấy truyền thụ Thời Đạo, {you} nhìn thấy rõ cả nhịp lên xuống của trăm năm rồi!"
+        },
+        {
+          "id": "bl_116_tram_tich_duong_debt",
+          "target_cast_key": "tram_tich_duong",
+          "tie_kinds": [
+            "debt",
+            "rival"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "thien_bao",
+            "nam_pho"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Sổ kho ba trăm năm của đại trưởng lão {target} ở Lạc Hà Tông ghi nợ từng đồng một, vậy mà lão lại ghi tên {you} vào trang nhân quả đặc biệt! Đi khắp Ngư Ca Xuyên giờ chẳng thương chủ nào dám làm khó {you}."
+        }
+      ]
+    }
+  },
+  "l10n_en": {
+    "npc_dialogue_lines": {
+      "world_flag_lines": [
+        {
+          "id": "wfl_187_a7w4_storm_gale_orthodox",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_storm_and_gale"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thien_xu",
+            "binh_thuy",
+            "muc_van",
+            "phat_y"
+          ],
+          "region_ids": [
+            10,
+            11,
+            14,
+            15
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "bien_chan_loi",
+            "doan_thuong_hai",
+            "hau_vong_xuan",
+            "bui_phieu_binh",
+            "luc_truy_van",
+            "thoi_duong_giac"
+          ],
+          "text": "From Hầu Vọng Xuân's copper grounding stakes to Biện Chấn Lôi's Punitive Thunder Dais and Bùi Phiêu Bình's headwind strait sail, cultivators everywhere buzz over a master clearing both Thunder Dao and Wind Dao!"
+        },
+        {
+          "id": "wfl_188_a7w4_storm_gale_seafarers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_storm_and_gale"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "lac_ha",
+            "vong_trieu",
+            "cuu_cao"
+          ],
+          "region_ids": [
+            6,
+            12,
+            13,
+            17
+          ],
+          "tones": [
+            "wild",
+            "blunt"
+          ],
+          "exclude_cast_keys": [
+            "bien_chan_loi",
+            "doan_thuong_hai",
+            "hau_vong_xuan",
+            "bui_phieu_binh",
+            "luc_truy_van",
+            "thoi_duong_giac"
+          ],
+          "text": "Strait mariners and steppe riders alike raise a cup in awe—clearing gale trials beside Lục Truy Vân and Thôi Dương Giác without a torn sleeve means no sea squall can slow your stride!"
+        },
+        {
+          "id": "wfl_189_a7w4_shadow_venom_underworld",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_shadow_and_venom"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thinh_vu",
+            "hong_dau",
+            "thu_phan",
+            "vu_an"
+          ],
+          "region_ids": [
+            2,
+            18,
+            19
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "manh_da_vu",
+            "quach_lam",
+            "sao_an_lan",
+            "ke_chu_sa",
+            "khuyet_van_ha",
+            "nghe_xuan_chi"
+          ],
+          "text": "Southern night-market regulars drop their voices over the Darkness and Poison Dao trials—walking Mạnh Dạ Vũ's Deep Night gallery and surviving Nghê Xuân Chi's silk-gloved tray takes cold nerve!"
+        },
+        {
+          "id": "wfl_190_a7w4_shadow_venom_healers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_shadow_and_venom"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "phuong_minh",
+            "thuy_vi",
+            "le_tuyen",
+            "hoa_cai"
+          ],
+          "region_ids": [
+            3,
+            14,
+            16,
+            17
+          ],
+          "tones": [
+            "pious",
+            "courteous"
+          ],
+          "exclude_cast_keys": [
+            "manh_da_vu",
+            "quach_lam",
+            "sao_an_lan",
+            "ke_chu_sa",
+            "khuyet_van_ha",
+            "nghe_xuan_chi"
+          ],
+          "text": "Alchemists of Phượng Minh Cung and Thúy Vi Tông keep citing the toxin-inversion test beside Kế Chu Sa and Khuyết Vãn Hà's sealed furnace—only knowing Poison Dao inside out keeps a healer alive!"
+        },
+        {
+          "id": "wfl_191_a7w4_zither_dream_scholars",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_zither_and_dream"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "van_hac",
+            "phuong_minh",
+            "tung_dao",
+            "lac_ha"
+          ],
+          "region_ids": [
+            4,
+            10,
+            13,
+            16
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "ha_thinh_tung",
+            "lien_thieu_nghi",
+            "lo_van_khanh",
+            "ho_tung_nguyet",
+            "lan_vien_pham",
+            "ta_cuu_duong"
+          ],
+          "text": "Guqin chords from Hà Thính Tùng's Vạn Hác Viện ravines and Liên Thiều Nghi's ceremonial bells just answered the surf off Cô Vụ Island—scholar-cultivators say a rare talent mastered both Zither Dao and Dream Dao!"
+        },
+        {
+          "id": "wfl_192_a7w4_zither_dream_secluded",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_zither_and_dream"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "nhan_van",
+            "van_khoi",
+            "bang_tam"
+          ],
+          "region_ids": [
+            3,
+            8,
+            10
+          ],
+          "tones": [
+            "gentle",
+            "pious"
+          ],
+          "exclude_cast_keys": [
+            "ha_thinh_tung",
+            "lien_thieu_nghi",
+            "lo_van_khanh",
+            "ho_tung_nguyet",
+            "lan_vien_pham",
+            "ta_cuu_duong"
+          ],
+          "text": "Secluded elders nod quietly over the lucid-dream trial spanning Hồ Tùng Nguyệt's Hall of Voices and Lận Viễn Phàm's Triều Âm keep—whoever parts waking from dream never falls to heart demons!"
+        },
+        {
+          "id": "wfl_193_a7w4_array_body_guardians",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_array_and_body"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "thien_xu",
+            "tung_dao",
+            "nhan_tran",
+            "phan_vu"
+          ],
+          "region_ids": [
+            4,
+            11,
+            14,
+            20
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "khuat_dinh_cuong",
+            "can_tung_han",
+            "muc_han_nhan",
+            "dong_kien_luy",
+            "hoan_co_bach",
+            "hung_phan_vu"
+          ],
+          "text": "From Cận Tùng Hàn and Khuất Định Cương's array yards down to Hùng Phần Vũ's fire vents at Phần Vũ Đường, tales spread of an iron-tempered cultivator striding straight through grand arrays to master Formation Dao and Body Dao!"
+        },
+        {
+          "id": "wfl_194_a7w4_array_body_soldiers",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_array_and_body"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "tuan_tung",
+            "thoi_tinh",
+            "ho_lam"
+          ],
+          "region_ids": [
+            3,
+            4,
+            15
+          ],
+          "tones": [
+            "blunt",
+            "wild"
+          ],
+          "exclude_cast_keys": [
+            "khuat_dinh_cuong",
+            "can_tung_han",
+            "muc_han_nhan",
+            "dong_kien_luy",
+            "hoan_co_bach",
+            "hung_phan_vu"
+          ],
+          "text": "Border rangers slap their thighs hearing about breaking formations beside Mục Hàn Nhạn and enduring bone-forging bouts with Đổng Kiên Lũy—iron bones paired with array sight make a terrifying master!"
+        },
+        {
+          "id": "wfl_195_a7w4_beast_chivalry_steppe",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_beast_and_chivalry"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "muc_van",
+            "bang_tam",
+            "trac_anh",
+            "tung_dao"
+          ],
+          "region_ids": [
+            4,
+            8,
+            9,
+            11
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "khau_muc_van",
+            "lam_thuy_uyen",
+            "lam_tuyet_dieu",
+            "dich_kinh_lam",
+            "doan_thanh_lang",
+            "khau_thien_tu"
+          ],
+          "text": "From Lam Tuyết Điêu's ice-beast yards to Khấu Mục Vân's Mục Vân Trang steppe and Đoàn Thanh Lãng's frost coast, hunters and knights-errant alike applaud the new Beast Dao and Chivalry Dao trials!"
+        },
+        {
+          "id": "wfl_196_a7w4_beast_chivalry_roads",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_beast_and_chivalry"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "xuyen_lam",
+            "phat_y",
+            "cuu_cao"
+          ],
+          "region_ids": [
+            6,
+            15,
+            19
+          ],
+          "tones": [
+            "wild",
+            "courteous"
+          ],
+          "exclude_cast_keys": [
+            "khau_muc_van",
+            "lam_thuy_uyen",
+            "lam_tuyet_dieu",
+            "dich_kinh_lam",
+            "doan_thanh_lang",
+            "khau_thien_tu"
+          ],
+          "text": "Road travelers spread warm praise for Chivalry Dao after those bold stands beside Địch Kinh Lâm and Khấu Thiên Tứ—ridge bandits clear the mountain passes at the mere mention of that oath!"
+        },
+        {
+          "id": "wfl_197_a7w4_time_karma_elders",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_time_and_karma"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "tung_dao",
+            "bang_tam",
+            "lac_ha",
+            "thien_xu"
+          ],
+          "region_ids": [
+            4,
+            8,
+            13,
+            14
+          ],
+          "tones": [],
+          "exclude_cast_keys": [
+            "mac_quy_khu",
+            "so_ngoc_ho",
+            "lich_huong_tram",
+            "tram_tich_duong",
+            "lo_thu_ha",
+            "luc_thuong_lam"
+          ],
+          "text": "Lịch Hương Trầm's time-keeping incense, Trầm Tịch Dương's three-century ledgers, and pointers from Mạc Quy Khư and Sở Ngọc Hồ just unveiled Time Dao and Karma Dao proofs that stunned every great sect!"
+        },
+        {
+          "id": "wfl_198_a7w4_time_karma_pilgrims",
+          "verbs": [
+            "greet",
+            "news"
+          ],
+          "results": [
+            "accept"
+          ],
+          "requires_flags": [
+            "ov_act7_w3_way_time_and_karma"
+          ],
+          "forbidden_flags": [],
+          "sect_keys": [
+            "cung_tinh",
+            "van_khoi",
+            "le_hoa"
+          ],
+          "region_ids": [
+            3,
+            7,
+            14
+          ],
+          "tones": [
+            "pious",
+            "gentle"
+          ],
+          "exclude_cast_keys": [
+            "mac_quy_khu",
+            "so_ngoc_ho",
+            "lich_huong_tram",
+            "tram_tich_duong",
+            "lo_thu_ha",
+            "luc_thuong_lam"
+          ],
+          "text": "Pilgrims at ancient shrines murmur quietly about karma threads and the river of epochs—anyone who endures a thousand-year gaze weighs a single lifetime's glory light as morning dew."
+        }
+      ],
+      "bond_lines": [
+        {
+          "id": "bl_105_hau_vong_xuan_friend",
+          "target_cast_key": "hau_vong_xuan",
+          "tie_kinds": [
+            "friend",
+            "su_do"
+          ],
+          "speaker_sect_keys": [
+            "thien_xu",
+            "thinh_vu",
+            "tung_dao"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Standing barefoot driving copper lightning-stakes beside {target} without flinching is rare indeed! With his Thunder Dao pointers, heavenly lightning will look far less daunting on your breakthrough day."
+        },
+        {
+          "id": "bl_106_thoi_duong_giac_master",
+          "target_cast_key": "thoi_duong_giac",
+          "tie_kinds": [
+            "master",
+            "su_do",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "muc_van",
+            "phat_y"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Few ever read past three pages of {target}'s Phù Dao Wind Book; learning Wind Dao at his side puts steppe-gale lightness under your boots!"
+        },
+        {
+          "id": "bl_107_sao_an_lan_debt",
+          "target_cast_key": "sao_an_lan",
+          "tie_kinds": [
+            "debt",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "thinh_vu",
+            "vu_an",
+            "thu_phan"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Someone who snuffs lamps in a karst sanctuary like {target} rarely trusts a soul, yet they keep a debt with you! Few southern shade-arts will dare lay a snare on your path now."
+        },
+        {
+          "id": "bl_108_quach_lam_rival",
+          "target_cast_key": "quach_lam",
+          "tie_kinds": [
+            "rival",
+            "enmity"
+          ],
+          "speaker_sect_keys": [
+            "thinh_vu",
+            "hong_dau",
+            "thien_xu"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "{target} can vanish like a shadow at high noon; forcing a Darkness Dao master like that to count you a rival proves your senses cut like a razor!"
+        },
+        {
+          "id": "bl_109_nghe_xuan_chi_friend",
+          "target_cast_key": "nghe_xuan_chi",
+          "tie_kinds": [
+            "friend",
+            "debt"
+          ],
+          "speaker_sect_keys": [
+            "hong_dau",
+            "thinh_vu",
+            "le_tuyen"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "{target}'s grey silk gloves and twin-leaf tray have paled plenty of faces—standing on warm terms with them means your storage pouch surely holds top-grade antidotes!"
+        },
+        {
+          "id": "bl_110_khuyet_van_ha_master",
+          "target_cast_key": "khuyet_van_ha",
+          "tie_kinds": [
+            "master",
+            "su_do"
+          ],
+          "speaker_sect_keys": [
+            "phuong_minh",
+            "thuy_vi",
+            "hoa_cai"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "{target}'s sealed Peach-Blossom furnace is renowned for unforgiving precision; learning poison-inversion at that hand keeps ambush venoms off your trail for life!"
+        },
+        {
+          "id": "bl_111_lien_thieu_nghi_friend",
+          "target_cast_key": "lien_thieu_nghi",
+          "tie_kinds": [
+            "friend",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "phuong_minh",
+            "van_hac",
+            "minh_loan"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Rites Hall Master {target} of Phượng Minh Cung has famously exacting ears, yet praised your grasp of ancient cadence! Next time you visit Wutong Ridge you will surely get a front seat for the Shao music."
+        },
+        {
+          "id": "bl_112_lan_vien_pham_friend",
+          "target_cast_key": "lan_vien_pham",
+          "tie_kinds": [
+            "friend",
+            "debt"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "binh_thuy",
+            "nhan_van"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Warden {target} of Triều Âm on Cô Vụ Island guards Cô Phàm's remnants tightly, yet opened the gate to you! Your ties along the eastern coast run deep indeed."
+        },
+        {
+          "id": "bl_113_hoan_co_bach_rival",
+          "target_cast_key": "hoan_co_bach",
+          "tie_kinds": [
+            "rival",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "phan_vu",
+            "nhan_tran",
+            "tung_dao"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Stubborn body cultivator {target} only bows to someone who meets their iron-bone fist without yielding half a step; matching them bout for bout has every martial hall repeating your name!"
+        },
+        {
+          "id": "bl_114_lam_tuyet_dieu_friend",
+          "target_cast_key": "lam_tuyet_dieu",
+          "tie_kinds": [
+            "friend",
+            "ket_nghia"
+          ],
+          "speaker_sect_keys": [
+            "bang_tam",
+            "cuu_cao",
+            "muc_van"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Beast Hall Elder {target} of Băng Tâm Các prizes her frost mounts above Spirit Stones; seeing her beasts bow to you proves she trusts you completely!"
+        },
+        {
+          "id": "bl_115_lich_huong_tram_master",
+          "target_cast_key": "lich_huong_tram",
+          "tie_kinds": [
+            "master",
+            "su_do",
+            "friend"
+          ],
+          "speaker_sect_keys": [
+            "tung_dao",
+            "thuy_vi",
+            "thai_chi"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "Every incense stick in {target}'s Lãnh Hương Courtyard burns down without missing a single breath; studying Time Dao under her lets you sense the pulse of an entire century!"
+        },
+        {
+          "id": "bl_116_tram_tich_duong_debt",
+          "target_cast_key": "tram_tich_duong",
+          "tie_kinds": [
+            "debt",
+            "rival"
+          ],
+          "speaker_sect_keys": [
+            "lac_ha",
+            "thien_bao",
+            "nam_pho"
+          ],
+          "verbs": [
+            "greet",
+            "about"
+          ],
+          "results": [
+            "accept"
+          ],
+          "text": "First Elder {target}'s three-century Lạc Hà Tông ledger counts every copper, yet he inked your name onto his special karma page! No river merchant along Fisher-Song will dare give you grief now."
+        }
+      ]
+    }
+  }
+}

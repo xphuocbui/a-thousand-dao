@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave8",
+  "description": "6 shared Wave 8 world flags (scope: world) and strict worker ID prefixes: 3 Frontier Crises + 3 Hoa Than / Apex Rival Reckonings.",
+  "worker_id_prefixes_w8": {
+    "origins-sects": [
+      "story_a7r_01..12",
+      "st_a7r_01..12_*"
+    ],
+    "loop-hooks": [
+      "ev_a7p_97..108",
+      "ev_a7h_175..184"
+    ],
+    "dialogue-names": [
+      "person_lines (+80 -> 411)",
+      "wfl_247..266",
+      "bl_157..176",
+      "rr_161..200"
+    ],
+    "late-quests": [
+      "cl_a7_61..72",
+      "qt_a7_85..100"
+    ]
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_w8_frontier_glacier_breach",
+      "owner": "origins-sects",
+      "category": "frontier_crisis",
+      "stories": [
+        "story_a7r_01",
+        "story_a7r_02"
+      ],
+      "scope": "world",
+      "summary": "Player contained or exploited a permafrost spirit-beast surge threatening the northern ice-coast and Liên River watch."
+    },
+    {
+      "flag": "ov_act7_w8_frontier_red_sand_siege",
+      "owner": "origins-sects",
+      "category": "frontier_crisis",
+      "stories": [
+        "story_a7r_03",
+        "story_a7r_04"
+      ],
+      "scope": "world",
+      "summary": "Player broke a desert bandit-cult siege along the Cô Yên Mạc caravan road, shifting western surety politics."
+    },
+    {
+      "flag": "ov_act7_w8_frontier_miasma_tide",
+      "owner": "origins-sects",
+      "category": "frontier_crisis",
+      "stories": [
+        "story_a7r_05",
+        "story_a7r_06"
+      ],
+      "scope": "world",
+      "summary": "Player quelled a monsoon miasma-and-venom outbreak across Kinh Trập Sơn and Đan Huyệt Châu."
+    },
+    {
+      "flag": "ov_act7_w8_apex_north_star_verdict",
+      "owner": "origins-sects",
+      "category": "apex_reckoning",
+      "stories": [
+        "story_a7r_07",
+        "story_a7r_08"
+      ],
+      "scope": "world",
+      "summary": "Player stood eye-to-eye with Nascent Soul and Deity Transformation elders to decide an appellate North Star Compact crisis."
+    },
+    {
+      "flag": "ov_act7_w8_apex_rogue_sovereign_duel",
+      "owner": "origins-sects",
+      "category": "apex_reckoning",
+      "stories": [
+        "story_a7r_09",
+        "story_a7r_10"
+      ],
+      "scope": "world",
+      "summary": "Player crossed blades with legendary loose apex cultivators at the roof of the continent, earning continent-wide awe."
+    },
+    {
+      "flag": "ov_act7_w8_apex_epoch_covenant",
+      "owner": "origins-sects",
+      "category": "apex_reckoning",
+      "stories": [
+        "story_a7r_11",
+        "story_a7r_12"
+      ],
+      "scope": "world",
+      "summary": "Player sealed an epoch-spanning covenant among rival apex patriarchs, setting the tone for the century past Year 1350."
+    }
+  ]
+}

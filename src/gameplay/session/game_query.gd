@@ -631,12 +631,57 @@ static func _abode_price(gd: GameData, id: String, level: int, g: int) -> Dictio
 	return _QCommon.abode_price(gd, id, level, g)
 
 
+const _L10N_PROVIDER_META: StringName = &"_game_query_l10n_provider"
+
+
+## Registers a UI [Loc]-compatible object ([code]resolve_data[/code] / [code]load_overlay_document[/code])
+## via weak reference so pure-read queries such as [method place_lore] can apply active-locale Tier-2
+## overlays without gameplay importing UI or touching [FileAccess] (ADR-0006, ADR-0010, ADR-0012).
+static func register_l10n_provider(loc: Object) -> void:
+	if loc != null:
+		Engine.set_meta(_L10N_PROVIDER_META, weakref(loc))
+	elif Engine.has_meta(_L10N_PROVIDER_META):
+		Engine.remove_meta(_L10N_PROVIDER_META)
+
+
+static func _active_l10n_provider(loc: Variant) -> Object:
+	if loc != null and loc is Object and (loc as Object).has_method(&"resolve_data"):
+		return loc as Object
+	var ref_v: Variant = Engine.get_meta(_L10N_PROVIDER_META, null)
+	if ref_v is WeakRef:
+		var inst: Variant = (ref_v as WeakRef).get_ref()
+		if inst != null and inst is Object and (inst as Object).has_method(&"resolve_data"):
+			return inst as Object
+	return null
+
+
 ## Authored look, lore, and history for [param place_id] (`world_place_lore.json`), or `{}` if absent.
-static func place_lore(s: GameSession, place_id: String) -> Dictionary:
+## Applies the active [Loc] Tier-2 `world_place_lore` overlay to `look`, `lore`, and `history`,
+## falling back to the base JSON when absent or when no localization provider is active.
+static func place_lore(s: GameSession, place_id: String, loc: Variant = null) -> Dictionary:
+	if s == null or s.db == null or s.gd == null:
+		return {}
 	var p: Dictionary = s.db.get_record("places", place_id)
 	if p.is_empty() or not p.has("continent_id"):
 		return {}
-	return s.gd.file("world_place_lore").get("places", {}).get(str(int(p.continent_id)), {}).duplicate(true)
+	var cid: String = str(int(p.continent_id))
+	var base: Dictionary = s.gd.file("world_place_lore").get("places", {}).get(cid, {}).duplicate(true)
+	var provider: Object = _active_l10n_provider(loc)
+	if provider == null:
+		return base
+	if base.is_empty():
+		var ov_doc: Variant = (
+			provider.call(&"load_overlay_document", "world_place_lore")
+			if provider.has_method(&"load_overlay_document")
+			else {}
+		)
+		if not (ov_doc is Dictionary) or not Dictionary((ov_doc as Dictionary).get("records", {})).has(cid):
+			return {}
+	for field in ["look", "lore", "history"]:
+		var resolved: String = str(provider.call(&"resolve_data", "world_place_lore", cid, field, base, "en"))
+		if not resolved.is_empty() and not resolved.begins_with("[MISSING:"):
+			base[field] = resolved
+	return base
 
 
 ## Plain-text display lines for the stand-in character sheet (ADR-0006 Decision 4: pure read-only
@@ -2176,7 +2221,7 @@ static func rankings(s: GameSession, which: Variant) -> Dictionary:
 ## or the sect seated at the player's place when they have none. mode: member (the player's own), loose (no sect),
 ## other (another sect). Built with SectMembers' pure reads (standing, contribution, promotion_needs, can_join), never
 ## record(), which creates a record. A copy.
-static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4) -> Dictionary:
+static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4, loc: Variant = null) -> Dictionary:
 	var c: Character = s.player
 	if c == null or s.sect_members == null:
 		return {}
@@ -2228,7 +2273,7 @@ static func sect(s: GameSession, sect_id: String = "", notables_limit: int = 4) 
 			},
 			"seat_art": int(seat.get("continent_id", -1)),
 			"notables": _sect_notables(s, srec, notables_limit),
-			"lore": str(place_lore(s, str(seat.get("id", ""))).get("look", "")),
+			"lore": str(place_lore(s, str(seat.get("id", "")), loc).get("look", "")),
 			"members": Array(srec.get("members", [])).size(),
 			"treasury": int(srec.get("treasury", 0)),
 			"levels": Dictionary(srec.get("levels", {})).duplicate(true),

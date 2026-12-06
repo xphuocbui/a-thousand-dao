@@ -138,7 +138,8 @@ func normalize(
 		"chain_rec": chain_rec,
 		"max_effects": max_fx,
 		"rarity_bonus": rarity_bonus,
-		"npc_mode": npc_mode
+		"npc_mode": npc_mode,
+		"template_id": str(rd.get("template_id", rd.get("id", ""))),
 	}
 	var free_exists: bool = false
 	for fi in filtered_raw.size():
@@ -233,6 +234,7 @@ func normalize(
 		"hook": hook_s,
 		"story_id": str(rd.get("story_id", "")),
 		"story_instance_id": str(rd.get("story_instance_id", "")),
+		"story_anchor_id": str(rd.get("story_anchor_id", "")),
 		"story_name": str(rd.get("story_name", "")),
 		"story_stage": str(rd.get("story_stage", "")),
 		"chain_id": chain_id,
@@ -320,10 +322,13 @@ func _check(raw: Variant, npc_id: String, event_raw: Dictionary, warnings: Array
 		"combat":
 			var enemy_id: String = npc_id
 			var raw_enemy: String = str(cd.get("enemy", ""))
-			if (
+			if raw_enemy == "other":
+				var anchor_id: String = str(event_raw.get("story_anchor_id", ""))
+				if anchor_id != "" and _db != null and _db.has_record("people", anchor_id):
+					enemy_id = anchor_id
+			elif (
 				raw_enemy != ""
 				and raw_enemy != "event_npc"
-				and raw_enemy != "other"
 				and _db != null
 				and _db.has_record("people", raw_enemy)
 			):
@@ -398,7 +403,9 @@ func _effects(
 			warnings.append("%s: unknown effect '%s' dropped" % [label, t])
 			continue
 		if npc_mode:
-			var po_key: String = t if t != "talisman" else ("talisman:" + str(fxd.get("talisman", "")))
+			var po_key: String = (
+				t if t != "talisman" else ("talisman:" + str(fxd.get("talisman", fxd.get("talisman_id", ""))))
+			)
 			if _player_only_set.has(t) or _player_only_set.has(po_key):
 				warnings.append("%s: player-only effect '%s' dropped in NPC mode" % [label, po_key])
 				continue
@@ -510,10 +517,27 @@ func _effects(
 				if e.tier != tr:
 					warnings.append("%s công pháp tier %d clamped to %d" % [label, tr, e.tier])
 			"talisman", "breakthrough_pill", "plan_herb":
-				var key: String = t if t != "talisman" else "talisman:" + str(fxd.get("talisman", ""))
-				if t == "talisman" and Talismans.def_of(_gd, str(fxd.get("talisman", ""))).is_empty():
-					warnings.append("%s: unknown talisman dropped" % label)
-					continue
+				var raw_tid: String = str(fxd.get("talisman", fxd.get("talisman_id", ""))).strip_edges()
+				if t == "talisman":
+					if raw_tid == "" and fxd.has("rarity_max"):
+						var t_rar_max: int = clampi(int(fxd.get("rarity_max", 1)), 1, 6)
+						var t_seed: String = (
+							"talisman_pick:%s:%s:%d:%d:%d:%d"
+							% [
+								str(fx_opts.get("template_id", "")),
+								label,
+								t_rar_max,
+								out.size(),
+								int(ctx.get("year", 0)),
+								int(ctx.get("season", 0)),
+							]
+						)
+						raw_tid = pick_talisman_for_rarity(_gd, t_rar_max, t_seed, _co_duyen_set)
+						e["rarity_max"] = t_rar_max
+					if Talismans.def_of(_gd, raw_tid).is_empty():
+						warnings.append("%s: unknown talisman dropped" % label)
+						continue
+				var key: String = t if t != "talisman" else "talisman:" + raw_tid
 				if _co_duyen_set.has(key) and not _co_duyen_allowed(ctx):
 					(
 						warnings
@@ -526,7 +550,20 @@ func _effects(
 					)
 					continue
 				if t == "talisman":
-					e.talisman = str(fxd.talisman)
+					e["talisman"] = raw_tid
+					var raw_qty: int = int(fxd.get("qty", fxd.get("count", 1)))
+					e["qty"] = clampi(raw_qty, 1, 2)
+			"beast_egg":
+				var be_cap: int = mini(5, int(b.get("beast_egg_rarity_max", 5)) + rb_bonus)
+				var raw_rar: int = int(fxd.get("rarity", fxd.get("rarity_max", 1)))
+				e["rarity"] = clampi(raw_rar, 1, maxi(1, be_cap))
+				if int(e["rarity"]) != raw_rar:
+					warnings.append("%s beast_egg rarity %d clamped to %d" % [label, raw_rar, int(e["rarity"])])
+				var fam: String = str(fxd.get("family_id", fxd.get("family", ""))).strip_edges()
+				if fam != "":
+					e["family_id"] = fam
+				if fxd.has("opts") and fxd["opts"] is Dictionary:
+					e["opts"] = (fxd["opts"] as Dictionary).duplicate(true)
 			"treasure":
 				var tid: String = str(fxd.get("treasure", ""))
 				if not Array(b.get("treasures", [])).has(tid):
@@ -721,6 +758,39 @@ func _effects(
 						warnings.append("%s: dao_glimpse unknown preferred_category '%s' ignored" % [label, raw_pc])
 		out.append(e)
 	return out
+
+
+## Deterministically picks a non-breakthrough, non-cơ-duyên talisman catalog ID within [param rarity_max].
+static func pick_talisman_for_rarity(
+	gd: GameData, rarity_max: int, seed_key: String, co_duyen_set: Dictionary = {}
+) -> String:
+	if gd == null or not gd.registry.has_file(Talismans.CONFIG_FILE):
+		return ""
+	var r_cap: int = clampi(rarity_max, 1, 6)
+	var pool: Array[String] = []
+	var fallback_pool: Array[String] = []
+	for raw_t in Array(gd.file(Talismans.CONFIG_FILE).get("talismans", [])):
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		var tid: String = str(td.get("id", "")).strip_edges()
+		if tid == "" or tid == "pha_canh" or str(td.get("category", "")) == "breakthrough":
+			continue
+		if co_duyen_set.has("talisman:" + tid):
+			continue
+		fallback_pool.append(tid)
+		var eff_rar: int = 1
+		if td.has("rarity") and td["rarity"] != null:
+			eff_rar = int(td["rarity"])
+		elif str(td.get("tier_mode", "scaled")) == "fixed" and td.get("fixed_tier", null) != null:
+			eff_rar = maxi(1, int(td["fixed_tier"]) + 1)
+		if eff_rar <= r_cap:
+			pool.append(tid)
+	var cands: Array[String] = pool if not pool.is_empty() else fallback_pool
+	if cands.is_empty():
+		return ""
+	var idx: int = RngUtils.keyed_index(seed_key, cands.size()) if seed_key != "" else 0
+	return cands[idx]
 
 
 func _co_duyen_allowed(ctx: Dictionary) -> bool:
@@ -1012,6 +1082,36 @@ static func _cp_leaf(cond: Dictionary, ctype: String, gd: GameData, db: WorldDB,
 			if bool(cond.get("value", true)):
 				return _leaf_cp("", "", "thuộc một tông môn", "belonging to a sect")
 			return _leaf_cp("", "", "không thuộc tông môn nào", "no sect")
+		"origin":
+			var raw_vals: Array = []
+			if cond.has("values") and cond["values"] is Array:
+				raw_vals = cond["values"] as Array
+			elif cond.get("value") is Array:
+				raw_vals = cond["value"] as Array
+			else:
+				var single_ov: String = str(cond.get("value", "")).strip_edges()
+				if single_ov != "":
+					raw_vals = [single_ov]
+			var vi_parts: PackedStringArray = PackedStringArray()
+			var en_parts: PackedStringArray = PackedStringArray()
+			for rv in raw_vals:
+				var ov: String = str(rv).strip_edges()
+				if ov == "":
+					continue
+				match ov:
+					"tong_mon":
+						vi_parts.append("Tông Môn")
+						en_parts.append("Sect Disciple")
+					"tan_tu":
+						vi_parts.append("Tán Tu")
+						en_parts.append("Rogue Cultivator")
+					"gia_toc":
+						vi_parts.append("Gia Tộc")
+						en_parts.append("Cultivation Clan")
+					_:
+						vi_parts.append(ov)
+						en_parts.append(ov)
+			return _leaf_cp("xuất thân", "origin", " / ".join(vi_parts), " / ".join(en_parts))
 		"sect_alignment":
 			var al: String = str(cond.get("value", "")).strip_edges()
 			var al_vi: String = al

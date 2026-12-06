@@ -146,16 +146,9 @@ func raise_hook(
 		var drained: Dictionary = drain_queue(root, sheet, rng, year, season, payload)
 		if not drained.is_empty():
 			return {"ok": true, "fired": true, "followup": true, "event": drained, "warnings": last_warnings}
-	# 2. Check hook-started stories (Rule 12)
-	for st_def in _templates.all_stories():
-		var st_start: Dictionary = Dictionary(st_def.get("start", {}))
-		if str(st_start.get("mode", "")) != "hook" or str(st_start.get("hook", "")) != hook_id:
-			continue
-		if bool(st_def.get("once_per_world", false)) and _EventStore.has_world_story_started(_db, str(st_def.id)):
-			continue
-		var scond: Dictionary = Dictionary(st_start.get("conditions", {}))
-		if not scond.is_empty() and not _EventConditions.evaluate(scond, env, _gd, _db):
-			continue
+	# 2. Check hook-started stories (Rule 12; Tier 3B-E deterministic anti-starvation scheduler)
+	for st_def_v in _ordered_hook_story_candidates(hook_id, root, rng, now_season, payload, env):
+		var st_def: Dictionary = st_def_v as Dictionary
 		var sres: Dictionary = start_story(str(st_def.id), root.id, {}, year, season, false, -1, root, sheet)
 		if bool(sres.get("ok", false)):
 			var srec: Dictionary = sres.story
@@ -189,6 +182,10 @@ func raise_hook(
 				return {
 					"ok": true, "queued": true, "story_started": str(st_def.id), "event": {}, "warnings": last_warnings
 				}
+		else:
+			var s_reason: String = str(sres.get("reason", ""))
+			if s_reason == "all_priority" or (s_reason == "story_cap_full" and not bool(st_def.get("priority", false))):
+				break
 	# 3. Non-nesting / queue-only guard (Rule 10, AC-EV-43)
 	if queue_only or busy or bool(payload.get("has_pending", false)):
 		var clean_payload: Dictionary = _safe_extras(payload)
@@ -1235,6 +1232,142 @@ func _fire_hook_now(
 	return {"ok": true, "fired": true, "event": norm.event, "warnings": norm.warnings, "source": norm.event.source}
 
 
+## Collects eligible hook-started stories partitioned into Tier 0 ([code]priority: true[/code])
+## and Tier 1+ ([code]priority: false[/code] grouped by specificity/realm tier).
+func _collect_eligible_hook_stories(hook_id: String, env: Dictionary) -> Dictionary:
+	var priority_list: Array = []
+	var normal_by_tier: Dictionary = {}
+	for st_def_v in _templates.all_stories():
+		if not (st_def_v is Dictionary):
+			continue
+		var st_def: Dictionary = st_def_v as Dictionary
+		var st_start: Dictionary = Dictionary(st_def.get("start", {}))
+		if str(st_start.get("mode", "")) != "hook" or str(st_start.get("hook", "")) != hook_id:
+			continue
+		if bool(st_def.get("once_per_world", false)) and _EventStore.has_world_story_started(_db, str(st_def.id)):
+			continue
+		var scond: Dictionary = Dictionary(st_start.get("conditions", {}))
+		if not scond.is_empty() and not _EventConditions.evaluate(scond, env, _gd, _db):
+			continue
+		if bool(st_def.get("priority", false)):
+			priority_list.append(st_def)
+		else:
+			var prof: Dictionary = _story_start_profile(scond)
+			var tier_key: int = int(prof["realm_min"]) + (100 if bool(prof["has_cast_key"]) else 0)
+			if not normal_by_tier.has(tier_key):
+				normal_by_tier[tier_key] = []
+			(normal_by_tier[tier_key] as Array).append({"def": st_def, "weight": float(prof["weight"])})
+	return {"priority": priority_list, "normal_by_tier": normal_by_tier}
+
+
+## Extracts scheduling tier metadata ([code]realm_min[/code], [code]has_cast_key[/code],
+## and soft specificity [code]weight[/code]) from a story's start conditions.
+func _story_start_profile(scond: Dictionary) -> Dictionary:
+	var acc := {
+		"realm_min": 0,
+		"has_cast_key": false,
+		"has_origin": false,
+		"has_place_kind": false,
+		"has_followup_gate": false,
+	}
+	if not scond.is_empty():
+		_scan_story_start_cond(scond, acc, false)
+	var w: float = 1.0
+	if bool(acc["has_origin"]):
+		w += 0.5
+	if bool(acc["has_place_kind"]):
+		w += 0.25
+	if bool(acc["has_followup_gate"]):
+		w += 0.5
+	acc["weight"] = w
+	return acc
+
+
+func _scan_story_start_cond(cond: Dictionary, acc: Dictionary, in_any: bool) -> void:
+	var ctype: String = str(cond.get("type", ""))
+	match ctype:
+		"all":
+			for sub in Array(cond.get("items", [])):
+				if sub is Dictionary:
+					_scan_story_start_cond(sub as Dictionary, acc, in_any)
+		"any":
+			for sub in Array(cond.get("items", [])):
+				if sub is Dictionary:
+					_scan_story_start_cond(sub as Dictionary, acc, true)
+		"not":
+			return
+		"realm_min":
+			var scope_s: String = str(cond.get("scope", "root"))
+			if not in_any and (scope_s == "root" or scope_s == "player"):
+				var rv: int = _EventConditions._realm_idx(_gd, cond.get("value", 0))
+				if rv > int(acc["realm_min"]):
+					acc["realm_min"] = rv
+		"cast_key":
+			acc["has_cast_key"] = true
+		"origin":
+			acc["has_origin"] = true
+		"place_kind":
+			acc["has_place_kind"] = true
+		"has_flag", "attitude_min", "tie_kind":
+			acc["has_followup_gate"] = true
+
+
+## Returns eligible hook-started story definitions in deterministic scheduling order:
+## Tier 0 = [code]priority: true[/code] (preserved order), followed by [code]priority: false[/code]
+## tiers ordered highest specificity/realm tier first with deterministic local-RNG weighted draws
+## within multi-candidate tiers so later-indexed stories never starve without drawing from [param rng].
+func _ordered_hook_story_candidates(
+	hook_id: String,
+	root: Character,
+	rng: RandomNumberGenerator,
+	now_season: int,
+	payload: Dictionary,
+	env: Dictionary
+) -> Array:
+	var buckets: Dictionary = _collect_eligible_hook_stories(hook_id, env)
+	var ordered: Array = []
+	for p_def in Array(buckets["priority"]):
+		ordered.append(p_def)
+	var normal_by_tier: Dictionary = Dictionary(buckets["normal_by_tier"])
+	if normal_by_tier.is_empty():
+		return ordered
+	var tier_keys: Array = normal_by_tier.keys()
+	tier_keys.sort()
+	tier_keys.reverse()
+	var local_rng: RandomNumberGenerator = null
+	for tk in tier_keys:
+		var tier_entries: Array = Array(normal_by_tier[tk])
+		if tier_entries.size() == 1:
+			ordered.append((tier_entries[0] as Dictionary)["def"])
+			continue
+		if local_rng == null:
+			var w_meta: Dictionary = _db.peek_record("world", "w_meta")
+			var world_seed_str: String = str(payload.get("world_seed", w_meta.get("seed", "")))
+			var rng_tag: String = "%d:%d" % [rng.seed, rng.state] if rng != null else "0:0"
+			var key: String = "hook_story:%s:%s:%d:%s:%s:%s" % [
+				world_seed_str,
+				rng_tag,
+				now_season,
+				str(root.location_id),
+				hook_id,
+				str(root.id),
+			]
+			local_rng = RngUtils.keyed_rng(key)
+		var remaining: Array = tier_entries.duplicate()
+		var weights: Array = []
+		weights.resize(remaining.size())
+		for i in remaining.size():
+			weights[i] = float((remaining[i] as Dictionary)["weight"])
+		while not remaining.is_empty():
+			var pick_i: int = RngUtils.weighted_index(local_rng, weights)
+			if pick_i < 0:
+				pick_i = 0
+			ordered.append((remaining[pick_i] as Dictionary)["def"])
+			remaining.remove_at(pick_i)
+			weights.remove_at(pick_i)
+	return ordered
+
+
 func _check_hook_followups(
 	hook_id: String, root: Character, _ctx: Dictionary, env: Dictionary, now_season: int, year: int, season: int
 ) -> Dictionary:
@@ -1324,14 +1457,24 @@ func _materialize_story_stage(
 		return {}
 	var ctx: Dictionary = _build_ctx(player, sheet, year, season, extras)
 	var scopes: Dictionary = Dictionary(srec.get("scopes", {}))
-	var npc_id: String = str(scopes.get("other", ""))
-	if npc_id == "":
+	var story_anchor_id: String = str(scopes.get("other", ""))
+	var npc_id: String = story_anchor_id
+	if _templates.has_explicit_npc_spec(t):
+		var stage_npc_id: String = _templates.bind_other_scope(t, ctx, rng, story_anchor_id)
+		if stage_npc_id == "!":
+			return {}
+		if stage_npc_id != "":
+			npc_id = stage_npc_id
+	elif npc_id == "":
 		npc_id = _templates.bind_other_scope(t, ctx, rng, "")
 		if npc_id == "!":
 			return {}
-	var other_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
-	var env: Dictionary = _templates.env_from_ctx(ctx, other_rec, srec)
-	var raw_ev: Dictionary = _templates.fill_template(t, ctx, npc_id, rng, {}, srec)
+	var anchor_rec: Dictionary = _db.peek_record("people", story_anchor_id) if story_anchor_id != "" else {}
+	var npc_rec: Dictionary = _db.peek_record("people", npc_id) if npc_id != "" else {}
+	var env: Dictionary = _templates.env_from_ctx(ctx, anchor_rec if not anchor_rec.is_empty() else npc_rec, srec)
+	if not npc_rec.is_empty():
+		env["npc"] = npc_rec
+	var raw_ev: Dictionary = _templates.fill_template(t, ctx, npc_id, rng, {}, srec, env)
 	if raw_ev.is_empty():
 		return {}
 	var norm: Dictionary = _validator.normalize(

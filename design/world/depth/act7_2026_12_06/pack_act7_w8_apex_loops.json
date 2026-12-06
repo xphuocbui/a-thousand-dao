@@ -1,0 +1,4188 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w8_apex_loops",
+  "owner": "@loop-hooks",
+  "pulse_templates": [
+    {
+      "id": "ev_a7p_97",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "peak",
+        "forest",
+        "lake",
+        "beast_lair"
+      ],
+      "npc": {
+        "mode": "beast",
+        "realm_offset": 0
+      },
+      "title": "Băng Thú Vượt Tầng Đất Đóng Băng Tập Kích Chốt Bờ",
+      "text": "Gió băng phương bắc vừa rít qua {place}, một con băng thú thân phủ giáp tuyết mang khí thế cảnh giới {npc_realm} tên {npc} đã lao khỏi khe băng nứt áp sát chòi gác ven bờ, hàm răng lóe hàn quang sắc lạnh.",
+      "log": "{root} ngăn chặn băng thú {npc} tập kích chốt bờ băng tại {place}.",
+      "choices": [
+        {
+          "label": "Xông thẳng ra trước chòi gác, hạ gục con băng thú dữ tợn",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đánh gục {npc} ngay trên triền tuyết, giữ bình yên chốt gác và thu được mảnh băng giáp quý giá.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              },
+              {
+                "type": "sect_standing",
+                "amount": 7
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hơi lạnh thấu xương cùng cú tát của {npc} đánh bật ngươi vào đống tuyết trước khi đội canh kịp nổ pháo đuổi thú.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 25
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đốt loạt phù lửa dọc gờ băng cắt đứt đường lao của con thú (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Bức tường lửa bùng lên đúng lối khiến {npc} hoảng hốt rẽ ngược xuống khe băng; chốt gác thoát nạn an toàn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 5
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "hoa",
+                  "bang"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió tuyết thổi tắt nửa dãy phù khiến {npc} kịp cào sượt vai ngươi trước khi rút lui.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giúp mấy lính canh rút vào hầm đá kín rồi chốt chặt cửa băng",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Tất cả nhân thủ đều an toàn sau lớp tường dày cho tới khi {npc} mất kiên nhẫn bỏ đi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7p_98",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "ruin",
+        "gorge",
+        "village",
+        "town",
+        "mine"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "kiem_tu",
+        "realm_offset": 0
+      },
+      "title": "Tà Tu Cát Đỏ Định Đầu Độc Mạch Giếng Thương Lộ",
+      "text": "Dưới ánh nắng gắt ngoài rìa {place}, ngươi bắt gặp tà tu khoác áo cát đỏ {npc} đang dốc bình bột đen vào miệng giếng nước duy nhất phục vụ các thương đoàn qua mạc. Bị phát hiện, hắn rút liềm cong cười gằn: \"Khát nước mới chịu nộp thuế sống!\"",
+      "log": "{root} ngăn chặn tà tu cát đỏ {npc} đầu độc giếng thương lộ tại {place}.",
+      "choices": [
+        {
+          "label": "Lao tới đá văng bình độc, đánh gục tên tà tu tàn nhẫn",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": false
+          },
+          "always": [],
+          "success": {
+            "text": "Bình bột vỡ tung ngoài bãi cát xa miệng giếng; ngươi hạ gọn {npc} và thu về lá phù chống cát cùng uy tín lớn.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "sect_standing",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} tung cát trộn độc làm cay mắt rồi chém sượt tay ngươi trước khi cưỡi gió cát chuồn mất.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 26
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phóng một tia kình khí đập nát bình thuốc từ xa rồi ép hắn chạy (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Chiếc bình vỡ vụn trên không khiến bột độc bay ngược vào chính {npc}; hắn ho sặc sụa bỏ chạy thục mạng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 6
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "luu_sa",
+                  "chinh"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lệch nửa tấc làm {npc} kịp phóng liềm đỡ rồi hắt bột xuống đất bỏ chạy.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đẩy sập tấm nắp đá đậy kín miệng giếng trước rồi mới truy đuổi (Căn cốt)",
+          "tags": [
+            "cautious",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Nguồn nước thương lộ được giữ sạch tuyệt đối; thấy hỏng việc, {npc} chửi rủa rồi lẩn sâu vào bão cát.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 5
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tấm đá nặng làm trầy cổ tay nhưng vẫn kịp đóng kín miệng giếng an toàn.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 8
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7p_99",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "forest",
+        "gorge",
+        "lake",
+        "beast_lair"
+      ],
+      "npc": {
+        "mode": "beast",
+        "realm_offset": 0
+      },
+      "title": "Độc Thú Chướng Khí Ẩn Trong Khe Mưa Mùa Nam",
+      "text": "Làn sương tím đặc quánh sau trận mưa mùa tại {place} bất ngờ động đậy — một con độc thú lưỡng cư cảnh giới {npc_realm} tên {npc} trườn ra chắn ngang lối mòn, từng túi bào tử trên lưng phồng lên chực phun sương độc.",
+      "log": "{root} đụng độ độc thú chướng khí {npc} giữa khe mưa tại {place}.",
+      "choices": [
+        {
+          "label": "Nín thở lao thẳng vào áp sát, chặt đứt túi độc trước khi nó kịp phun",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Đường đòn dứt khoát hạ gục {npc} sạch sẽ, thu được tuyến giải độc cực quý cho giới luyện đan.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  50,
+                  140
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.07,
+                  0.12
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Làn chướng khí nổ tung làm lồng ngực ngươi rát bỏng phải nhảy lùi khỏi khe ẩm.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 25
+              }
+            ]
+          }
+        },
+        {
+          "label": "Châm bó hương giải chướng hóa tan sương tím làm con thú mù hướng (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Khói thơm quét sạch chướng khí khiến {npc} hoảng sợ trườn ngược xuống suối sâu; ngươi còn lĩnh hội chút Độc Đạo hay Y Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "doc",
+                  "y_med"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mưa ẩm làm khói loãng nhanh, một luồng sương tím quét sượt khiến ngươi choáng nhẹ.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Men theo gờ đá cao vượt vòng trên làn sương tím tránh đụng độ (Thần hồn)",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48,
+            "evade": true
+          },
+          "always": [],
+          "success": {
+            "text": "Gió trên cao sạch trong giúp ngươi vượt qua khe độc bình yên vô sự.",
+            "effects": []
+          },
+          "failure": {
+            "text": "Rêu trơn làm trượt chân nhẹ trước khi ngươi kịp thoát khỏi miệng khe.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7p_100",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "island",
+        "lake",
+        "town",
+        "village"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Thuyền Trưởng Hải Phỉ Dò Đèn Hiệu Ven Bờ",
+      "text": "Trong màn sương mặn ven bờ {place}, một con thuyền nhẹ tắt đèn vừa lén áp sát chân đài phong hỏa. Tên thuyền trưởng hải phỉ {npc} nhảy lên ghềnh đá vung móc sắt: \"Dập ngọn đèn này đi là cả đoàn thương thuyền đêm nay thuộc về bọn ta!\"",
+      "log": "{root} chạm trán thuyền trưởng hải phỉ {npc} định dập đèn hiệu tại {place}.",
+      "choices": [
+        {
+          "label": "Chặn ngay bậc đá lên đài lửa, đánh bật tên hải phỉ xuống ghềnh",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hạ gọn {npc} khiến đám thuyền viên ngoài khơi cuống cuồng giương buồm chạy; ngọn đèn hiệu cháy sáng suốt đêm.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 8
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "victim"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Móc sắt quệt rách vai áo trước khi tiếng còi cảng vang lên buộc {npc} nhảy xuống biển rút chạy.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 24
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ném bó nhựa thông khô làm lửa đài bùng cao báo động cả vịnh (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Cột lửa đỏ rực rọi sáng cả mặt vịnh khiến bọn hải phỉ lộ tẩy hoàn toàn đành bỏ thuyền nhỏ tháo lui.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 6
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Móc sắt của {npc} hất văng nửa bó củi làm bỏng tay ngươi trước khi ánh lửa kịp bùng cao.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Gióng hồi chuông đồng báo động liên hoàn gọi đội tuần biển tới tiếp ứng (Mị lực)",
+          "tags": [
+            "cautious",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Hồi chuông vang xa đánh thức cả bến cảng khiến {npc} phải bỏ dở ý đồ rút nhanh ra khơi.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Gió biển át mất nửa tiếng chuông nên đội tuần tới trễ một nhịp, may thay đèn hiệu vẫn còn cháy.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 2
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 2
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7p_101",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "ruin",
+        "town"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Tán Tu Nguyên Anh Miền Biên Cương Thử Sức Kẻ Giữ Trận",
+      "text": "Đứng trên vọng đài đá đổ tại {place}, cường giả biên cương {npc} khoanh tay nhìn xuống dải núi xa rồi quay sang ngươi: \"Mấy tông môn nội địa toàn gửi kẻ yếu ra giữ biên ải. Đạo hữu mang tu vi Nguyên Anh — để xem tay ngươi cứng cỡ nào!\"",
+      "log": "{root} giao phong cùng cường giả biên cương {npc} tại {place}.",
+      "choices": [
+        {
+          "label": "Bước lên vọng đài tiếp trận, chứng minh bản lĩnh trước bậc biên cương",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Trận đọ sức sòng phẳng khiến {npc} ngả mũ bái phục, tặng khối tinh khoáng biên ải cùng bước tiến tu vi lớn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.11,
+                  0.17
+                ]
+              },
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kình lực biên ải thô bạo làm khí huyết ngươi chấn động mạnh trước khi {npc} cười lớn dừng tay.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 28
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bình tĩnh vạch ra ba lỗ hổng phòng tuyến biên ải khiến hắn nể phục (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} nghe xong khựng lại gật đầu lia lịa, mời ngươi rượu mạnh kết giao và chia sẻ tâm đắc Trận Đạo.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 20
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tran_array",
+                  "son_ha"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} khịt mũi chê bàn trên giấy không bằng một nhát đao rồi quay lưng bỏ đi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay khen công sức người giữ biên rồi giữ hòa khí cáo từ",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lời công tâm làm dịu khí ngạo của {npc}; hai bên chia tay trong tôn trọng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7p_102",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "peak",
+        "lake",
+        "spirit_vein",
+        "blessed_land"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Khe Băng Nứt Lộ Lõi Huyền Băng Vạn Năm",
+      "text": "Một vết nứt sông băng mới tách tại {place} để lộ khối huyền băng xanh biếc sâu trong tầng đất đóng băng vĩnh cửu, tỏa ra hàn khí tinh thuần đến mức làm bông tuyết rơi quanh miệng khe đều đứng lơ lửng giữa không trung.",
+      "log": "{root} phát hiện lõi huyền băng vạn năm trong khe nứt sông băng tại {place}.",
+      "choices": [
+        {
+          "label": "Vận Băng Đạo hòa nhịp cùng lõi huyền băng, thu trọn tinh hoa không tổn hại",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Băng Đạo đón lấy luồng hàn khí vạn năm dịu êm như lụa, thúc đẩy tu vi Nguyên Anh tăng mạnh và rửa sạch tâm ma.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.11,
+                  0.17
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "bang"
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã lĩnh ngộ Băng Đạo",
+          "lock_hint_en": "Requires: Way of Ice"
+        },
+        {
+          "label": "Dùng khí huyết chịu lạnh áp sát đẽo lấy một mảnh tinh băng quý (Căn cốt)",
+          "tags": [
+            "bold",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Mảnh huyền băng cực phẩm rời ra nguyên vẹn, đồng thời khơi mở tia cảm ngộ Băng Đạo hay Sương Đạo.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 5
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "bang",
+                  "suong"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàn khí cắt buốt xương ngón tay khiến ngươi vội thu tay lùi khỏi miệng khe.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng ngoài miệng khe ngắm bông tuyết đứng yên để tĩnh định đạo tâm",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vẻ tĩnh lặng tuyệt đối giữa trời băng làm tan sạch mọi xao động trong lòng ngươi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -7
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7p_103",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "ruin",
+        "mine",
+        "gorge",
+        "peak"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tran_su",
+        "realm_offset": 0
+      },
+      "title": "Cổ Khôi Lỗi Sa Mạc Bừng Tỉnh Sau Cơn Bão Cát",
+      "text": "Trận gió lớn vừa thổi bay lớp cát đỏ phủ trên di tích ven {place}, đánh thức một cỗ cổ khôi lỗi bằng đồng vàng mang danh {npc} chầm chậm đứng dậy giữa ánh nắng chói, đôi mắt trận đỏ rực xoay khóa thẳng vào ngươi.",
+      "log": "{root} đối đầu cổ khôi lỗi sa mạc {npc} thức tỉnh tại {place}.",
+      "choices": [
+        {
+          "label": "Đập vỡ lõi đồng trước ngực cỗ khôi lỗi cổ, đoạt lấy tinh hạch bên trong",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": false
+          },
+          "always": [],
+          "success": {
+            "text": "Lõi đồng vỡ tung trong tia lửa vàng rực; ngươi thu lấy tinh hạch luyện khí tuyệt phẩm cùng đợt tăng tiến tu vi.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 5
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Cánh tay đồng nặng tựa núi đè quét trúng mạn sườn buộc ngươi phải nhảy lùi khỏi đồi cát.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 28
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đọc nhanh phù văn sau gáy để hạ lệnh khóa ngủ cổ khôi lỗi (Ngộ tính)",
+          "tags": [
+            "pragmatic",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Cỗ khôi lỗi quỳ xuống bất động trong lớp cát ấm, tặng ngươi tia cảm ngộ Cơ Quan Đạo hay Khôi Lỗi Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "lu_ban",
+                  "khoi_loi"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "material",
+                "rarity_max": 4
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khắc văn mòn cát làm lệnh sai nhịp khiến khôi lỗi vung tay đẩy bật ngươi ra xa.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lùi khỏi phạm vi vạch đá chôn dưới cát để khôi lỗi tự quay về trạng thái ngủ",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Vừa bước ngoài ranh đá cổ, đôi mắt đỏ rực của {npc} liền tắt lịm trở lại im ắng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7p_104",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 2,
+      "place_kinds": [
+        "lake",
+        "forest",
+        "hot_spring",
+        "blessed_land"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sương Sen Độc Kết Tinh Giữa Hõm Chướng Khí Cổ",
+      "text": "Ẩn giữa hõm đầm yên tĩnh sau cơn mưa tại {place}, một đóa sen tím sẫm đang ngậm hạt sương sáng óng như ngọc — thứ độc tinh hóa dược cực hiếm chỉ kết tụ một lần sau nhiều chục mùa chướng khí.",
+      "log": "{root} bắt gặp giọt sương sen độc kết tinh hiếm có tại {place}.",
+      "choices": [
+        {
+          "label": "Vận Độc Đạo luyện trọn giọt sương tím hóa thành đại dược trợ tu vi",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Độc tính chuyển hóa hoàn toàn thành sinh lực nồng đậm, đẩy tu vi Nguyên Anh tăng tiến mạnh mẽ.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.11,
+                  0.17
+                ]
+              },
+              {
+                "type": "herb",
+                "age_range": [
+                  90,
+                  200
+                ],
+                "rarity_max": 4
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "doc"
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã lĩnh ngộ Độc Đạo",
+          "lock_hint_en": "Requires: Way of Venom"
+        },
+        {
+          "label": "Dùng bình ngọc kín nhẹ tay hứng trọn giọt sương không chạm da (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Giọt sương lăn gọn vào lòng bình ngọc, mang về vị thuốc thượng phẩm và tia ngộ Độc Đạo hay Liên Đạo.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  60,
+                  160
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "doc",
+                  "lien"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Làn hơi tím phả ngược làm tê đầu ngón tay khiến giọt sương rơi xuống bùn tan mất.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngắm sắc sen tím nở giữa chướng khí rồi lặng lẽ rời hõm đầm",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hiểu rằng thanh khiết vẫn mọc lên từ bùn độc giúp tâm ma lắng sạch.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 3
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7p_105",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "island",
+        "blessed_land",
+        "spirit_vein"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Cuồng Nhân Hóa Thần Chặn Tầng Mây Đỉnh Đại Lục",
+      "text": "Giữa tầng mây trắng chót vót trên đỉnh {place}, một tán tu Hóa Thần áo choàng bay phần phật tên {npc} đứng chắn ngang luồng gió lớn, mắt sáng rực chiến ý: \"Lên tới cảnh giới này mấy ai còn xứng làm địch thủ? Cho ta xem cực hạn của ngươi!\"",
+      "log": "{root} chạm trán cuồng nhân Hóa Thần {npc} đòi quyết đấu trên tầng mây tại {place}.",
+      "choices": [
+        {
+          "label": "Phóng xuất toàn bộ uy năng Hóa Thần, nghênh chiến trên chín tầng mây",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Sấm gió chấn động trăm dặm; chiến thắng làm {npc} bật cười mãn nguyện, trao lại kỳ vật hiếm thế và bước tiến tu vi lớn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.13,
+                  0.2
+                ]
+              },
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lực lượng Hóa Thần va chạm làm ngươi trọng thương nhẹ trước khi {npc} thu chiêu chắp tay kính phục.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 30
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng một bước định không gian cho hắn thấy chênh lệch đạo cảnh (Đạo tâm)",
+          "tags": [
+            "bold",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Gió mây quanh trăm trượng bỗng đứng im phăng phắc khiến {npc} bàng hoàng thu khí bái phục, khơi mở Thái Hư Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "thai_hu",
+                  "cuc_canh"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 22
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khí thế của {npc} phá vỡ vòng tĩnh làm gió cuốn mạnh, hai người cười nhạt chia tay.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mời đối phương ngồi xuống mỏm đá cùng ngắm biển mây luận thiên hạ",
+          "tags": [
+            "humble",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lời mời ung dung làm nguôi chiến ý ngùn ngụt của {npc}; buổi trò chuyện giúp tâm cảnh cả hai thêm sáng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -7
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "cooldown_seasons": 18
+    },
+    {
+      "id": "ev_a7p_106",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 3,
+      "place_kinds": [
+        "peak",
+        "blessed_land",
+        "great_seat",
+        "ruin"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Bắc Đẩu Thất Tinh Rọi Thẳng Đỉnh Đá Đêm Quang",
+      "text": "Đêm không một gợn mây tại {place}, bảy ngôi sao Bắc Đẩu bỗng sáng rực khác thường, đổ xuống bảy cột tinh quang mảnh như tơ bạc nối thẳng từ vòm trời xuống mặt đá dưới chân bậc Hóa Thần.",
+      "log": "{root} đón tinh quang Bắc Đẩu giáng thẳng xuống đỉnh đá tại {place}.",
+      "choices": [
+        {
+          "label": "Trải thần thức Hóa Thần nối liền bảy sợi tinh quang tìm hiểu vận số (Thần hồn)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 64
+          },
+          "always": [],
+          "success": {
+            "text": "Tinh lực tinh khiết chảy thẳng vào thức hải giúp tu vi Hóa Thần tiến mạnh và gợi mở Tinh Đạo hay Thiên Cơ Đạo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tinh",
+                  "thien_co"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức nặng tinh tú làm thức hải choáng nhẹ một khắc trước khi bảy tia sáng mờ dần.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khắc nhanh đồ hình bảy ngôi sao lên mặt đá lưu dấu cho hậu nhân (Ngộ tính)",
+          "tags": [
+            "just",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Từng đường khắc thấm tinh quang sáng dịu suốt đêm, giúp thanh danh và đạo tâm ngươi đều tăng vững.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 8
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ánh sao dịch chuyển nhanh hơn nét khắc, để lại bức đồ còn dang dở nhưng tâm vẫn nhẹ nhàng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khoanh tay ngắm bầu trời sao xoay chuyển cho tới lúc rạng đông",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Trước bầu trời vạn cổ, mọi ưu tư đều tan thành sương nhẹ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "cooldown_seasons": 18
+    },
+    {
+      "id": "ev_a7p_107",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 3,
+      "place_kinds": [
+        "spirit_vein",
+        "ruin",
+        "mine",
+        "blessed_land"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "the_tu",
+        "realm_offset": 0
+      },
+      "title": "Cổ Linh Mạch Hiện Bóng Thủ Hộ Thử Bậc Hóa Thần",
+      "text": "Bước sâu vào tâm linh mạch cổ đại tại {place}, hơi linh khí đậm đặc hóa thành một bóng hộ vệ cổ xưa mang danh {npc}, cầm trường thương ánh ngọc chắn trước lõi mạch: \"Chỉ người đủ sức giữ lấy sơn hà mới được chạm vào nguồn khí này!\"",
+      "log": "{root} đối mặt bóng hộ vệ linh mạch cổ {npc} tại {place}.",
+      "choices": [
+        {
+          "label": "Đón trường thương ánh ngọc bằng chính đạo pháp Hóa Thần của mình",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": false
+          },
+          "always": [],
+          "success": {
+            "text": "Bóng cổ hộ vệ tan thành mưa linh quang rót thẳng vào khí hải, tặng ngươi tu vi dồi dào cùng kỳ tài thượng phẩm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.13,
+                  0.2
+                ]
+              },
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Mũi thương linh khí xuyên vỡ hộ thể làm ngươi bị đẩy bật khỏi tâm mạch, khí huyết hao tổn nặng.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 30
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hứa lời giữ mạch không khai thác tận diệt rồi hòa khí cùng lõi cổ (Đạo tâm)",
+          "tags": [
+            "just",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 62
+          },
+          "always": [],
+          "success": {
+            "text": "Cảm nhận thành ý bảo vệ sơn hà, bóng hộ vệ thu thương gật đầu nhường một tia bản nguyên và khơi mở Linh Mạch Đạo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.14
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "linh_mach",
+                  "son_ha"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bóng hộ vệ vẫn lạnh lùng đứng chắn không nhường nửa bước, buộc ngươi kính lễ rút lui.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chắp tay bái chào nguồn mạch vạn năm rồi lùi ra ngoài không quấy động",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Biết dừng trước bảo vật trời đất khiến đạo tâm Hóa Thần thêm sáng trong.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "cooldown_seasons": 18
+    },
+    {
+      "id": "ev_a7p_108",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 3,
+      "place_kinds": [
+        "ruin",
+        "peak",
+        "blessed_land",
+        "island"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Khoảnh Khắc Giao Thời Nơi Tuế Nguyệt Chậm Lại",
+      "text": "Đứng giữa phế tích cổ tại {place}, một cơn gió thoảng qua bỗng kéo chậm tiếng lá rơi và nhịp mây trôi trong cảm nhận Hóa Thần của ngươi — quá khứ trăm năm và thế kỷ sắp tới dường như chạm khẽ vào nhau trong đúng một hơi thở.",
+      "log": "{root} chạm khoảnh khắc giao thời chậm nhịp tuế nguyệt tại {place}.",
+      "choices": [
+        {
+          "label": "Vận Thời Đạo bước vào kẽ hở tuế nguyệt, lắng nghe trọn nhịp thời đại",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Thời Đạo cộng hưởng trọn vẹn mang lại bước nhảy tu vi sâu sắc và xóa sạch mọi gợn tâm ma.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.13,
+                  0.19
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -9
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "player_has_way",
+            "way_id": "thoi"
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã lĩnh ngộ Thời Đạo",
+          "lock_hint_en": "Requires: Way of Time"
+        },
+        {
+          "label": "Nắm lấy khoảnh khắc yên ắng để rọi lại toàn bộ đường tu trăm năm (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 62
+          },
+          "always": [],
+          "success": {
+            "text": "Cả trăm năm kinh nghiệm xếp thành chuỗi rõ ràng, khơi mở tia cảm ngộ Thời Đạo hay Tuế Nguyệt Đạo.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.14
+                ]
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "thoi",
+                  "tue_nguyet"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Chiếc lá chạm đất kéo nhịp thời gian trở lại bình thường, để lại cảm giác lắng dịu sâu xa.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nhắm mắt đón làn gió qua rồi mỉm cười tiếp bước vào thế kỷ mới",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Lòng không níu kéo dĩ vãng cũng chẳng sợ ngày mai — đạo tâm hoàn toàn viên mãn.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          }
+        }
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "value": 4
+      },
+      "cooldown_seasons": 18
+    }
+  ],
+  "hook_templates": [
+    {
+      "id": "ev_a7h_175",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 5,
+      "place_kinds": [
+        "peak",
+        "forest",
+        "lake",
+        "town",
+        "village"
+      ],
+      "npc": {
+        "mode": "beast",
+        "realm_offset": 0
+      },
+      "title": "Bầy Băng Lang Sót Lại Sau Biến Cố Vỡ Sông Băng",
+      "text": "Từ sau biến cố thú triều bờ băng và sông Liên, vẫn còn vài con băng lang lạc bầy quanh quẩn gần {place}. Vừa bước qua cổng gỗ đầu đường, ngươi chạm trán con đầu đàn cảnh giới {npc_realm} tên {npc} gầm thấp chực vồ đám thương khách.",
+      "log": "{root} ngăn chặn băng lang lạc bầy {npc} sau biến cố bờ băng tại {place}.",
+      "choices": [
+        {
+          "label": "Bước lên chắn trước thương khách, chém gục con băng lang đầu đàn",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hạ gọn {npc}, giữ yên tuyến bờ băng và nhận được lời ca ngợi cùng mảnh da thú quý.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 4
+              },
+              {
+                "type": "sect_standing",
+                "amount": 7
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hàm răng lạnh buốt cắn rách tay áo làm ngươi bị thương trước khi tiếng còi tuần xua {npc} chạy.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 24
+              }
+            ]
+          }
+        },
+        {
+          "label": "Phát tiếng hú trầm của đội săn phương bắc đánh lạc hướng nó (Thần hồn)",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Nghe hiệu lệnh quen thuộc của tuyến phòng thủ, {npc} cảnh giác cụp đuôi rút ngược về đồng băng.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 5
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} chẳng mắc lừa mà lao sượt qua làm ngươi xây xát nhẹ trước khi chạy mất.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mở nhanh cổng gỗ đưa hết đám thương khách vào trong tường chắn",
+          "tags": [
+            "humble",
+            "just"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Không một thường dân nào bị thương; đám thương nhân cúi đầu cảm tạ ân cứu mạng của ngươi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_arrive",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_glacier_breach"
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7h_176",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 5,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "kiem_tu",
+        "realm_offset": 0
+      },
+      "title": "Tàn Dư Đạo Tặc Cát Đỏ Phục Kích Người Phá Vây",
+      "text": "Bọn tà đạo từng vây hãm tuyến đường Cô Yên Mạc vẫn ghi thù vụ thất bại ấy. Đang vượt đoạn đường vắng gần {place}, kỵ sĩ tàn quân {npc} lao ra từ sau cồn đá: \"Chính ngươi phá vòng vây cát đỏ của bọn ta! Trả giá đi!\"",
+      "log": "{root} bị tàn dư tà đạo cát đỏ {npc} phục kích trên đường gần {place}.",
+      "choices": [
+        {
+          "label": "Chém tan đợt phục kích cuối cùng của tàn dư cát đỏ",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hạ gọn {npc} giữa bụi cát mù mịt, thu hồi bọc linh thạch cướp được của thương đoàn.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.3
+                ],
+                "source": "victim"
+              },
+              {
+                "type": "sect_standing",
+                "amount": 7
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} ném lựu hỏa cát làm bỏng cánh tay ngươi trước khi thúc ngựa chạy khuất.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 25
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hét tên các thương đoàn bảo kê phương tây đang hành quân phía sau (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Nghe danh liên quân bảo tiêu đang tiến gần, {npc} tái mặt kéo dây cương lẩn mất vào đụn cát.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 5
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} cười điên dại chẳng sợ chết mà phóng ám khí ép ngươi phải nhảy né.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nương cơn gió cát cắt đuôi kẻ truy kích về thẳng trạm dịch (Thần hồn)",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 48,
+            "evade": true
+          },
+          "always": [],
+          "success": {
+            "text": "Làn cát mù xóa sạch dấu chân giúp ngươi tới trạm dịch bình an chẳng hao sức.",
+            "effects": []
+          },
+          "failure": {
+            "text": "Cát nóng quất rát mặt và đá vụn làm trầy gót trước khi ngươi tới cổng trạm.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 10
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_travel_stretch",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_red_sand_siege"
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7h_177",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 5,
+      "place_kinds": [
+        "forest",
+        "lake",
+        "gorge",
+        "ruin",
+        "beast_lair"
+      ],
+      "npc": {
+        "mode": "beast",
+        "realm_offset": 0
+      },
+      "title": "Độc Thú Biến Dị Canh Đóa Hoa Hậu Chướng Khí",
+      "text": "Khám phá khoảnh đầm vừa tan chướng khí gần {place}, ngươi thấy một đóa linh hoa mới nở rực rỡ trên nền đất sạch — nhưng con thú biến dị cảnh giới {npc_realm} tên {npc} vẫn bám chặt không chịu rời khỏi bụi hoa quý.",
+      "log": "{root} gặp độc thú biến dị {npc} canh linh hoa sau trận chướng khí tại {place}.",
+      "choices": [
+        {
+          "label": "Hạ gục con thú biến dị còn vương độc khí, hái trọn đóa linh hoa quý",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thanh trừ gọn {npc} giúp vùng đầm sạch hẳn dư độc và thu về đóa linh thảo quý hiếm.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  50,
+                  140
+                ],
+                "rarity_max": 4
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vệt dịch độc bắn sượt tay làm ngươi phải lùi khỏi bãi hoa chờ giải độc.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 24
+              }
+            ]
+          }
+        },
+        {
+          "label": "Rắc bột giải độc thanh lọc lớp vảy rát trên lưng nó để xoa dịu (Ngộ tính)",
+          "tags": [
+            "humble",
+            "just"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 52
+          },
+          "always": [],
+          "success": {
+            "text": "Cơn đau dịu hẳn khiến {npc} thôi hung dữ, nhường ngươi hái hai cánh hoa quý rồi lùi vào rừng sâu.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  30,
+                  90
+                ],
+                "rarity_max": 3
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "y_med",
+                  "thu"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} hoảng loạn vùng chạy giẫm nát một nửa bụi hoa trước khi mất hút.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 1
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đánh dấu chỗ hoa mọc rồi báo cho phường y sư địa phương tới thu hái an toàn",
+          "tags": [
+            "just",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nghĩa cử chu đáo giúp giới y sư phương nam ghi nhận công đức và tặng thanh danh tốt.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 6
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_discover",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_miasma_tide"
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7h_178",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 4,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "{other} Kể Chuyện Bờ Băng Đứng Vững Sau Thú Triều",
+      "text": "Nhấp chén trà nóng tại {place}, {other} gật gù cảm khái: \"Dân ven sông Liên và bờ băng phương bắc vẫn nhắc mãi vụ vỡ tầng băng vĩnh cửu vừa rồi. Nếu chẳng nhờ ngươi kịp thời ra tay giữ tuyến, cả mấy trấn chài mùa đông này khó lòng yên ổn.\"",
+      "log": "{root} cùng {other} nhắc lại biến cố giữ tuyến bờ băng tại {place}.",
+      "choices": [
+        {
+          "label": "Hỏi thăm tình hình thương lộ băng giá và tặng vài lời dặn dò (Mị lực)",
+          "tags": [
+            "just",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 46
+          },
+          "always": [],
+          "success": {
+            "text": "{other} cảm kích tấm lòng chu đáo của ngươi, biếu một gói dược thảo giữ ấm quý cùng tình giao hảo sâu đậm.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  25,
+                  80
+                ],
+                "rarity_max": 3
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 18
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} cười bảo nghe nói cá băng năm nay lại được mùa rồi, đôi bên trò chuyện rất thoải mái.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng {other} bàn cách dựng trận cảnh báo sớm dọc khe băng nứt (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Hai người cùng nhau chỉnh lại sơ đồ rất sắc bén, mang về thanh danh và cảm ngộ Băng Đạo hay Trận Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "bang",
+                  "tran_array"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "sect_standing",
+                "amount": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vài đoạn địa thế xa quá hai người chẳng rõ hết, song ý tốt vẫn khiến {other} rất quý mến.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khiêm tốn bảo công đầu thuộc về những người gác đồn chịu rét quanh năm",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} tán thưởng phong độ khiêm nhường của ngươi, nâng chén chúc bình an.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_talk",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_glacier_breach"
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7h_179",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 4,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "{other} Bàn Thế Cục Thương Lộ Sau Vụ Phá Vây Cô Yên Mạc",
+      "text": "Đang hàn huyên tại {place}, {other} khẽ cười: \"Từ ngày vòng vây cát đỏ trên thương lộ Cô Yên Mạc bị ngươi phá tan, mấy phường bảo tiêu phương tây đang tranh nhau ký khế ước mới. Cả tuyến đường lạc đà giờ chạy êm hẳn ra!\"",
+      "log": "{root} cùng {other} bàn chuyện thương lộ Cô Yên Mạc tại {place}.",
+      "choices": [
+        {
+          "label": "Hỏi {other} nguồn khoáng đồng và muối sa mạc nào đang về chợ nhiều (Mị lực)",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "{other} vui vẻ mách ngay mối hàng tốt và tặng kèm một mảnh khoáng thạch đỏ mịn mang từ sa mạc về.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 16
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} cười bảo giá hàng biến động theo ngày khó đoán lắm, rồi mời ngươi thêm chén trà nóng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 8
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nói thương lộ thông suốt thì cả tông môn lẫn dân thường đều lợi (Đạo tâm)",
+          "tags": [
+            "just",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Lời nói sáng rõ khiến {other} tâm đắc và gợi mở chút cảm ngộ Thương Đạo hay Tín Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "tin",
+                  "tu_bao"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              }
+            ]
+          },
+          "failure": {
+            "text": "{other} gật gù đồng ý, không khí trò chuyện càng thêm cởi mở.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cười bảo đường yên thì khách đi xa đỡ phải canh chừng đêm tối",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} bật cười hưởng ứng; câu chuyện nhẹ nhàng làm vơi đi bao mệt mỏi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_talk",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_red_sand_siege"
+      },
+      "cooldown_seasons": 14
+    },
+    {
+      "id": "ev_a7h_180",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 5,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Sạp Thuốc Giải Chướng Phương Nam Mở Lại Khắp Phố Chợ",
+      "text": "Đầu mùa mới tại {place}, những sạp thảo dược thơm mùi bạc hà và gừng núi từ Kinh Trập Sơn cùng Đan Huyệt Châu lại bày bán tấp nập — dấu hiệu rõ ràng rằng trận chướng khí độc hại ngày nào đã thực sự bị đẩy lùi.",
+      "log": "{root} thấy phố chợ thuốc phương nam hồi sinh đầu mùa tại {place}.",
+      "choices": [
+        {
+          "label": "Xem kỹ các phương thuốc thanh nhiệt giải độc mới trên sạp (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [],
+          "success": {
+            "text": "Những vị thuốc phối chế tinh tế giúp ngươi chọn được dược thảo quý và gợi mở Y Đạo hay Đan Đạo.",
+            "effects": [
+              {
+                "type": "herb",
+                "age_range": [
+                  30,
+                  95
+                ],
+                "rarity_max": 3
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "y_med",
+                  "dan"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Hương thuốc mát lành xua tan cảm giác bức bối chuyển mùa dù ngươi chẳng mua món nào.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Góp lời khen tặng những người hái thuốc đã kiên trì dọn sạch thung lũng (Mị lực)",
+          "tags": [
+            "just",
+            "social"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 44
+          },
+          "always": [],
+          "success": {
+            "text": "Tiếng vỗ tay rộn rã lan khắp dãy sạp; chủ hiệu thuốc vui mừng biếu tặng lá phù tịnh khí.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam"
+              },
+              {
+                "type": "sect_standing",
+                "amount": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Khách chợ đang tấp nập mua bán, song nụ cười rạng rỡ của họ cũng làm lòng ngươi ấm lại.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hít sâu làn gió thơm mùi thảo mộc đầu mùa rồi thanh thản dạo phố",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn sức sống trở lại sau tai ương khiến tâm ma tan sạch trong phút chốc.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_season_start",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_frontier_miasma_tide"
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7h_181",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 5,
+      "place_kinds": [
+        "city",
+        "town",
+        "great_seat",
+        "minor_seat",
+        "peak"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Kẻ Bất Phục Phán Quyết Minh Ước Bắc Đẩu Gọi Chiến",
+      "text": "Vừa tới {place}, một cường giả áo thẫm ánh mắt hậm hực tên {npc} bước khỏi đám đông chắn ngay trước mặt ngươi: \"Phán quyết Minh Ước Bắc Đẩu vừa rồi làm phe ta mất sạch lợi thế! Nếu ngươi đủ sức đứng ngang hàng lão tổ thì tiếp ta một trận!\"",
+      "log": "{root} bị kẻ bất phục phán quyết Bắc Đẩu là {npc} gọi chiến tại {place}.",
+      "choices": [
+        {
+          "label": "Đáp ứng lời thách ngay trước công chúng, dùng thực lực bảo vệ phán quyết",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Chiến thắng thuyết phục làm phe phản đối câm lặng hoàn toàn; uy vọng của ngươi khắp Minh Ước tăng vọt.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.15
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "Trận đấu ác liệt làm ngươi bị thương nhẹ trước khi chưởng sự địa phương kịp can ngăn hai bên.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 25
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đọc rõ điều khoản cổ Minh Ước khiến kẻ gây sự đuối lý trước đám đông (Mị lực)",
+          "tags": [
+            "just",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Lập luận sắc bén không chỗ hở khiến đám đông đồng loạt ủng hộ ngươi; {npc} đỏ mặt thu binh khí rút lui.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "amount": 8
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "luan_ly",
+                  "chinh"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} gạt phắt lý lẽ bảo kẻ mạnh mới là luật rồi vung chiêu ép ngươi phải nhảy né.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 14
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ ánh mắt trầm tĩnh không chấp nhặt kẻ thua cuộc rồi bước thẳng qua",
+          "tags": [
+            "humble",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Phong thái đại năng chẳng thèm tranh cãi với kẻ nóng nảy khiến chính {npc} cũng chùn tay chẳng dám ra đòn sau lưng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -6
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_arrive",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_apex_north_star_verdict"
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7h_182",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 4,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Cường Giả Mộ Danh Trận Đỉnh Đại Lục Tìm Đến Thử Kiếm",
+      "text": "Vừa kết thúc giao tranh tại {place}, một tán tu khí thế ngút trời tên {npc} bước từ tầng mây xuống vỗ tay: \"Khắp thiên hạ đều truyền tụng trận huyết chiến trên đỉnh đại lục của ngươi với các bậc tán tu tuyệt đỉnh! Cho ta mượn nửa khắc lĩnh giáo!\"",
+      "log": "{root} được cường giả mộ danh {npc} xin thử kiếm sau trận đấu tại {place}.",
+      "choices": [
+        {
+          "label": "Không quản vừa xong trận, vung binh khí đón tiếp bậc mộ danh",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": true
+          },
+          "always": [],
+          "success": {
+            "text": "Chiến thắng rực rỡ càng khắc đậm uy danh vô song của ngươi, mang về tu vi dồi dào cùng vật liệu hiếm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.11,
+                  0.18
+                ]
+              },
+              {
+                "type": "material",
+                "rarity_max": 5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Liên chiến hao tổn khí lực khiến ngươi trúng một chiêu đau trước khi {npc} chắp tay khen ngợi khí phách.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 26
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu liễm chiến ý chỉ gợi lại một chiêu kiếm tâm đắc bằng lời (Đạo tâm)",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 58
+          },
+          "always": [],
+          "success": {
+            "text": "Chỉ vài câu ngắn gọn đã khiến {npc} bừng ngộ cúi đầu bái tạ, kết giao chân thành và khơi mở Cực Cảnh Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "cuc_canh",
+                  "kiem"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 22
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} có phần tiếc nuối vì chưa được tận tay chạm chiêu, nhưng vẫn kính cẩn hẹn ngày tái ngộ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          }
+        },
+        {
+          "label": "Mỉm cười hẹn đối phương tới kỳ đại hội sang năm hãy phân tài cao thấp",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} hào hứng gật đầu ghi nhớ lời hẹn rồi hóa thành cầu vồng rời đi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_fight_end",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_apex_rogue_sovereign_duel"
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7h_183",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 4,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Hồi Chuông Khế Ước Kỷ Nguyên Vang Khắp Hai Mươi Châu",
+      "text": "Tiếng chuông đầu năm mới tại {place} năm nay ngân vang trang trọng khác hẳn lệ thường — các đại tông và tán tu khắp hai mươi châu đồng loạt thắp hương tưởng niệm bản Khế Ước Kỷ Nguyên do các bậc lão tổ cùng ngươi định ra cho thế kỷ mới.",
+      "log": "{root} nghe tiếng chuông Khế Ước Kỷ Nguyên vang đầu năm tại {place}.",
+      "choices": [
+        {
+          "label": "Gửi một đạo linh phù cầu phúc hòa cùng tiếng chuông mở năm mới (Đạo tâm)",
+          "tags": [
+            "just",
+            "humble"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 54
+          },
+          "always": [],
+          "success": {
+            "text": "Khí vận nhân gian hòa điệu cùng đạo tâm giúp tu vi tăng tiến êm ái và thanh danh lan rộng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.09,
+                  0.14
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "amount": 8
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tiếng chuông tan vào gió xuân làm lòng ngươi lắng dịu bình yên lạ thường.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chiêm nghiệm vận chuyển trăm năm phía trước dưới tiếng chuông ngân (Ngộ tính)",
+          "tags": [
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 56
+          },
+          "always": [],
+          "success": {
+            "text": "Tầm nhìn xuyên suốt thời đại khơi mở tia cảm ngộ sâu sắc về Thiên Đạo hay Vạn Cổ Đạo.",
+            "effects": [
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "thien_dao",
+                  "van_co"
+                ],
+                "offer_bonus": 1
+              },
+              {
+                "type": "tam_ma",
+                "amount": -5
+              }
+            ]
+          },
+          "failure": {
+            "text": "Tương lai vốn muôn nẻo khó đoán trọn, song lòng tin vào thế kỷ mới vẫn vững vàng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lặng lẽ uống chén trà đầu xuân, ngắm phố phường yên bình dưới ánh nắng sớm",
+          "tags": [
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nhìn hai mươi châu khởi đầu một năm không khói lửa đã là phần thưởng trọn vẹn nhất.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -8
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_year_start",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_apex_epoch_covenant"
+      },
+      "cooldown_seasons": 16
+    },
+    {
+      "id": "ev_a7h_184",
+      "kind": "hook",
+      "npc_capable": false,
+      "weight": 4,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "phap_tu",
+        "realm_offset": 0
+      },
+      "title": "Ma Đầu Phá Khế Ước Đánh Úp Sau Thiên Kiếp",
+      "text": "Lôi vân thiên kiếp tại {place} vừa tan để lộ trời xanh, một ma đầu cổ quái tên {npc} đã xé gió lao xuống rìa hố sét cười điên cuồng: \"Kẻ lập ra Khế Ước Kỷ Nguyên trói tay ma đạo — hôm nay vừa qua thiên kiếp chính là ngày ngươi bỏ mạng!\"",
+      "log": "{root} vừa vượt thiên kiếp tại {place} bị ma đầu phá khế ước {npc} đánh úp.",
+      "choices": [
+        {
+          "label": "Giương cao khí phách vừa vượt kiếp, chém diệt tên ma đầu phá ước",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": false
+          },
+          "always": [],
+          "success": {
+            "text": "Đòn quyết định kết liễu dã tâm của {npc}; thiên hạ càng kính sợ uy lực của người bảo hộ Khế Ước Kỷ Nguyên.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.12,
+                  0.18
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "amount": 10
+              }
+            ]
+          },
+          "failure": {
+            "text": "Vết thương thiên kiếp chưa lành khiến ngươi chịu thương nặng trước khi bức lui được {npc}.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 30
+              }
+            ]
+          }
+        },
+        {
+          "label": "Triệu gọi dư lôi còn quẩn quanh hố kiếp dập tắt ma khí của hắn (Đạo tâm)",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 60
+          },
+          "always": [],
+          "success": {
+            "text": "Luồng thiên lôi tinh thuần làm {npc} hoảng hốt phản phệ rút chạy; đạo tâm ngươi càng thêm sáng rực.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -7
+              },
+              {
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "kiep",
+                  "chinh"
+                ],
+                "offer_bonus": 1
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sét tàn loãng nhanh làm ngươi trúng một chưởng ma khí trước khi kịp lui khỏi hố.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 16
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hóa luồng sáng bứt khỏi hố kiếp về thẳng địa phận minh ước dưỡng sức (Thần hồn)",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 54,
+            "evade": true
+          },
+          "always": [],
+          "success": {
+            "text": "Không để ma đầu chiếm lợi thế lúc mình suy yếu, ngươi rút về an toàn giữ trọn căn cơ.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -3
+              }
+            ]
+          },
+          "failure": {
+            "text": "Luồng hắc khí đuổi sát làm sây sát bả vai trước khi ngươi vượt qua vòng hộ trận.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 12
+              }
+            ]
+          }
+        }
+      ],
+      "hook": "on_tribulation_end",
+      "conditions": {
+        "type": "has_flag",
+        "scope": "world",
+        "flag": "ov_act7_w8_apex_epoch_covenant"
+      },
+      "cooldown_seasons": 18
+    }
+  ],
+  "l10n_vi": {
+    "events_templates": {
+      "ev_a7p_97": {
+        "title": "Băng Thú Vượt Tầng Đất Đóng Băng Tập Kích Chốt Bờ",
+        "text": "Gió băng phương bắc vừa rít qua {place}, một con băng thú thân phủ giáp tuyết mang khí thế cảnh giới {npc_realm} tên {npc} đã lao khỏi khe băng nứt áp sát chòi gác ven bờ, hàm răng lóe hàn quang sắc lạnh.",
+        "log": "{root} ngăn chặn băng thú {npc} tập kích chốt bờ băng tại {place}.",
+        "choices": [
+          {
+            "label": "Xông thẳng ra trước chòi gác, hạ gục con băng thú dữ tợn",
+            "success": {
+              "text": "Ngươi đánh gục {npc} ngay trên triền tuyết, giữ bình yên chốt gác và thu được mảnh băng giáp quý giá."
+            },
+            "failure": {
+              "text": "Hơi lạnh thấu xương cùng cú tát của {npc} đánh bật ngươi vào đống tuyết trước khi đội canh kịp nổ pháo đuổi thú."
+            }
+          },
+          {
+            "label": "Đốt loạt phù lửa dọc gờ băng cắt đứt đường lao của con thú (Ngộ tính)",
+            "success": {
+              "text": "Bức tường lửa bùng lên đúng lối khiến {npc} hoảng hốt rẽ ngược xuống khe băng; chốt gác thoát nạn an toàn."
+            },
+            "failure": {
+              "text": "Gió tuyết thổi tắt nửa dãy phù khiến {npc} kịp cào sượt vai ngươi trước khi rút lui."
+            }
+          },
+          {
+            "label": "Giúp mấy lính canh rút vào hầm đá kín rồi chốt chặt cửa băng",
+            "success": {
+              "text": "Tất cả nhân thủ đều an toàn sau lớp tường dày cho tới khi {npc} mất kiên nhẫn bỏ đi."
+            }
+          }
+        ]
+      },
+      "ev_a7p_98": {
+        "title": "Tà Tu Cát Đỏ Định Đầu Độc Mạch Giếng Thương Lộ",
+        "text": "Dưới ánh nắng gắt ngoài rìa {place}, ngươi bắt gặp tà tu khoác áo cát đỏ {npc} đang dốc bình bột đen vào miệng giếng nước duy nhất phục vụ các thương đoàn qua mạc. Bị phát hiện, hắn rút liềm cong cười gằn: \"Khát nước mới chịu nộp thuế sống!\"",
+        "log": "{root} ngăn chặn tà tu cát đỏ {npc} đầu độc giếng thương lộ tại {place}.",
+        "choices": [
+          {
+            "label": "Lao tới đá văng bình độc, đánh gục tên tà tu tàn nhẫn",
+            "success": {
+              "text": "Bình bột vỡ tung ngoài bãi cát xa miệng giếng; ngươi hạ gọn {npc} và thu về lá phù chống cát cùng uy tín lớn."
+            },
+            "failure": {
+              "text": "{npc} tung cát trộn độc làm cay mắt rồi chém sượt tay ngươi trước khi cưỡi gió cát chuồn mất."
+            }
+          },
+          {
+            "label": "Phóng một tia kình khí đập nát bình thuốc từ xa rồi ép hắn chạy (Thần hồn)",
+            "success": {
+              "text": "Chiếc bình vỡ vụn trên không khiến bột độc bay ngược vào chính {npc}; hắn ho sặc sụa bỏ chạy thục mạng."
+            },
+            "failure": {
+              "text": "Lệch nửa tấc làm {npc} kịp phóng liềm đỡ rồi hắt bột xuống đất bỏ chạy."
+            }
+          },
+          {
+            "label": "Đẩy sập tấm nắp đá đậy kín miệng giếng trước rồi mới truy đuổi (Căn cốt)",
+            "success": {
+              "text": "Nguồn nước thương lộ được giữ sạch tuyệt đối; thấy hỏng việc, {npc} chửi rủa rồi lẩn sâu vào bão cát."
+            },
+            "failure": {
+              "text": "Tấm đá nặng làm trầy cổ tay nhưng vẫn kịp đóng kín miệng giếng an toàn."
+            }
+          }
+        ]
+      },
+      "ev_a7p_99": {
+        "title": "Độc Thú Chướng Khí Ẩn Trong Khe Mưa Mùa Nam",
+        "text": "Làn sương tím đặc quánh sau trận mưa mùa tại {place} bất ngờ động đậy — một con độc thú lưỡng cư cảnh giới {npc_realm} tên {npc} trườn ra chắn ngang lối mòn, từng túi bào tử trên lưng phồng lên chực phun sương độc.",
+        "log": "{root} đụng độ độc thú chướng khí {npc} giữa khe mưa tại {place}.",
+        "choices": [
+          {
+            "label": "Nín thở lao thẳng vào áp sát, chặt đứt túi độc trước khi nó kịp phun",
+            "success": {
+              "text": "Đường đòn dứt khoát hạ gục {npc} sạch sẽ, thu được tuyến giải độc cực quý cho giới luyện đan."
+            },
+            "failure": {
+              "text": "Làn chướng khí nổ tung làm lồng ngực ngươi rát bỏng phải nhảy lùi khỏi khe ẩm."
+            }
+          },
+          {
+            "label": "Châm bó hương giải chướng hóa tan sương tím làm con thú mù hướng (Ngộ tính)",
+            "success": {
+              "text": "Khói thơm quét sạch chướng khí khiến {npc} hoảng sợ trườn ngược xuống suối sâu; ngươi còn lĩnh hội chút Độc Đạo hay Y Đạo."
+            },
+            "failure": {
+              "text": "Mưa ẩm làm khói loãng nhanh, một luồng sương tím quét sượt khiến ngươi choáng nhẹ."
+            }
+          },
+          {
+            "label": "Men theo gờ đá cao vượt vòng trên làn sương tím tránh đụng độ (Thần hồn)",
+            "success": {
+              "text": "Gió trên cao sạch trong giúp ngươi vượt qua khe độc bình yên vô sự."
+            },
+            "failure": {
+              "text": "Rêu trơn làm trượt chân nhẹ trước khi ngươi kịp thoát khỏi miệng khe."
+            }
+          }
+        ]
+      },
+      "ev_a7p_100": {
+        "title": "Thuyền Trưởng Hải Phỉ Dò Đèn Hiệu Ven Bờ",
+        "text": "Trong màn sương mặn ven bờ {place}, một con thuyền nhẹ tắt đèn vừa lén áp sát chân đài phong hỏa. Tên thuyền trưởng hải phỉ {npc} nhảy lên ghềnh đá vung móc sắt: \"Dập ngọn đèn này đi là cả đoàn thương thuyền đêm nay thuộc về bọn ta!\"",
+        "log": "{root} chạm trán thuyền trưởng hải phỉ {npc} định dập đèn hiệu tại {place}.",
+        "choices": [
+          {
+            "label": "Chặn ngay bậc đá lên đài lửa, đánh bật tên hải phỉ xuống ghềnh",
+            "success": {
+              "text": "Ngươi hạ gọn {npc} khiến đám thuyền viên ngoài khơi cuống cuồng giương buồm chạy; ngọn đèn hiệu cháy sáng suốt đêm."
+            },
+            "failure": {
+              "text": "Móc sắt quệt rách vai áo trước khi tiếng còi cảng vang lên buộc {npc} nhảy xuống biển rút chạy."
+            }
+          },
+          {
+            "label": "Ném bó nhựa thông khô làm lửa đài bùng cao báo động cả vịnh (Ngộ tính)",
+            "success": {
+              "text": "Cột lửa đỏ rực rọi sáng cả mặt vịnh khiến bọn hải phỉ lộ tẩy hoàn toàn đành bỏ thuyền nhỏ tháo lui."
+            },
+            "failure": {
+              "text": "Móc sắt của {npc} hất văng nửa bó củi làm bỏng tay ngươi trước khi ánh lửa kịp bùng cao."
+            }
+          },
+          {
+            "label": "Gióng hồi chuông đồng báo động liên hoàn gọi đội tuần biển tới tiếp ứng (Mị lực)",
+            "success": {
+              "text": "Hồi chuông vang xa đánh thức cả bến cảng khiến {npc} phải bỏ dở ý đồ rút nhanh ra khơi."
+            },
+            "failure": {
+              "text": "Gió biển át mất nửa tiếng chuông nên đội tuần tới trễ một nhịp, may thay đèn hiệu vẫn còn cháy."
+            }
+          }
+        ]
+      },
+      "ev_a7p_101": {
+        "title": "Tán Tu Nguyên Anh Miền Biên Cương Thử Sức Kẻ Giữ Trận",
+        "text": "Đứng trên vọng đài đá đổ tại {place}, cường giả biên cương {npc} khoanh tay nhìn xuống dải núi xa rồi quay sang ngươi: \"Mấy tông môn nội địa toàn gửi kẻ yếu ra giữ biên ải. Đạo hữu mang tu vi Nguyên Anh — để xem tay ngươi cứng cỡ nào!\"",
+        "log": "{root} giao phong cùng cường giả biên cương {npc} tại {place}.",
+        "choices": [
+          {
+            "label": "Bước lên vọng đài tiếp trận, chứng minh bản lĩnh trước bậc biên cương",
+            "success": {
+              "text": "Trận đọ sức sòng phẳng khiến {npc} ngả mũ bái phục, tặng khối tinh khoáng biên ải cùng bước tiến tu vi lớn."
+            },
+            "failure": {
+              "text": "Kình lực biên ải thô bạo làm khí huyết ngươi chấn động mạnh trước khi {npc} cười lớn dừng tay."
+            }
+          },
+          {
+            "label": "Bình tĩnh vạch ra ba lỗ hổng phòng tuyến biên ải khiến hắn nể phục (Ngộ tính)",
+            "success": {
+              "text": "{npc} nghe xong khựng lại gật đầu lia lịa, mời ngươi rượu mạnh kết giao và chia sẻ tâm đắc Trận Đạo."
+            },
+            "failure": {
+              "text": "{npc} khịt mũi chê bàn trên giấy không bằng một nhát đao rồi quay lưng bỏ đi."
+            }
+          },
+          {
+            "label": "Chắp tay khen công sức người giữ biên rồi giữ hòa khí cáo từ",
+            "success": {
+              "text": "Lời công tâm làm dịu khí ngạo của {npc}; hai bên chia tay trong tôn trọng."
+            }
+          }
+        ]
+      },
+      "ev_a7p_102": {
+        "title": "Khe Băng Nứt Lộ Lõi Huyền Băng Vạn Năm",
+        "text": "Một vết nứt sông băng mới tách tại {place} để lộ khối huyền băng xanh biếc sâu trong tầng đất đóng băng vĩnh cửu, tỏa ra hàn khí tinh thuần đến mức làm bông tuyết rơi quanh miệng khe đều đứng lơ lửng giữa không trung.",
+        "log": "{root} phát hiện lõi huyền băng vạn năm trong khe nứt sông băng tại {place}.",
+        "choices": [
+          {
+            "label": "Vận Băng Đạo hòa nhịp cùng lõi huyền băng, thu trọn tinh hoa không tổn hại",
+            "success": {
+              "text": "Băng Đạo đón lấy luồng hàn khí vạn năm dịu êm như lụa, thúc đẩy tu vi Nguyên Anh tăng mạnh và rửa sạch tâm ma."
+            }
+          },
+          {
+            "label": "Dùng khí huyết chịu lạnh áp sát đẽo lấy một mảnh tinh băng quý (Căn cốt)",
+            "success": {
+              "text": "Mảnh huyền băng cực phẩm rời ra nguyên vẹn, đồng thời khơi mở tia cảm ngộ Băng Đạo hay Sương Đạo."
+            },
+            "failure": {
+              "text": "Hàn khí cắt buốt xương ngón tay khiến ngươi vội thu tay lùi khỏi miệng khe."
+            }
+          },
+          {
+            "label": "Đứng ngoài miệng khe ngắm bông tuyết đứng yên để tĩnh định đạo tâm",
+            "success": {
+              "text": "Vẻ tĩnh lặng tuyệt đối giữa trời băng làm tan sạch mọi xao động trong lòng ngươi."
+            }
+          }
+        ]
+      },
+      "ev_a7p_103": {
+        "title": "Cổ Khôi Lỗi Sa Mạc Bừng Tỉnh Sau Cơn Bão Cát",
+        "text": "Trận gió lớn vừa thổi bay lớp cát đỏ phủ trên di tích ven {place}, đánh thức một cỗ cổ khôi lỗi bằng đồng vàng mang danh {npc} chầm chậm đứng dậy giữa ánh nắng chói, đôi mắt trận đỏ rực xoay khóa thẳng vào ngươi.",
+        "log": "{root} đối đầu cổ khôi lỗi sa mạc {npc} thức tỉnh tại {place}.",
+        "choices": [
+          {
+            "label": "Đập vỡ lõi đồng trước ngực cỗ khôi lỗi cổ, đoạt lấy tinh hạch bên trong",
+            "success": {
+              "text": "Lõi đồng vỡ tung trong tia lửa vàng rực; ngươi thu lấy tinh hạch luyện khí tuyệt phẩm cùng đợt tăng tiến tu vi."
+            },
+            "failure": {
+              "text": "Cánh tay đồng nặng tựa núi đè quét trúng mạn sườn buộc ngươi phải nhảy lùi khỏi đồi cát."
+            }
+          },
+          {
+            "label": "Đọc nhanh phù văn sau gáy để hạ lệnh khóa ngủ cổ khôi lỗi (Ngộ tính)",
+            "success": {
+              "text": "Cỗ khôi lỗi quỳ xuống bất động trong lớp cát ấm, tặng ngươi tia cảm ngộ Cơ Quan Đạo hay Khôi Lỗi Đạo."
+            },
+            "failure": {
+              "text": "Khắc văn mòn cát làm lệnh sai nhịp khiến khôi lỗi vung tay đẩy bật ngươi ra xa."
+            }
+          },
+          {
+            "label": "Lùi khỏi phạm vi vạch đá chôn dưới cát để khôi lỗi tự quay về trạng thái ngủ",
+            "success": {
+              "text": "Vừa bước ngoài ranh đá cổ, đôi mắt đỏ rực của {npc} liền tắt lịm trở lại im ắng."
+            }
+          }
+        ]
+      },
+      "ev_a7p_104": {
+        "title": "Sương Sen Độc Kết Tinh Giữa Hõm Chướng Khí Cổ",
+        "text": "Ẩn giữa hõm đầm yên tĩnh sau cơn mưa tại {place}, một đóa sen tím sẫm đang ngậm hạt sương sáng óng như ngọc — thứ độc tinh hóa dược cực hiếm chỉ kết tụ một lần sau nhiều chục mùa chướng khí.",
+        "log": "{root} bắt gặp giọt sương sen độc kết tinh hiếm có tại {place}.",
+        "choices": [
+          {
+            "label": "Vận Độc Đạo luyện trọn giọt sương tím hóa thành đại dược trợ tu vi",
+            "success": {
+              "text": "Độc tính chuyển hóa hoàn toàn thành sinh lực nồng đậm, đẩy tu vi Nguyên Anh tăng tiến mạnh mẽ."
+            }
+          },
+          {
+            "label": "Dùng bình ngọc kín nhẹ tay hứng trọn giọt sương không chạm da (Thần hồn)",
+            "success": {
+              "text": "Giọt sương lăn gọn vào lòng bình ngọc, mang về vị thuốc thượng phẩm và tia ngộ Độc Đạo hay Liên Đạo."
+            },
+            "failure": {
+              "text": "Làn hơi tím phả ngược làm tê đầu ngón tay khiến giọt sương rơi xuống bùn tan mất."
+            }
+          },
+          {
+            "label": "Ngắm sắc sen tím nở giữa chướng khí rồi lặng lẽ rời hõm đầm",
+            "success": {
+              "text": "Hiểu rằng thanh khiết vẫn mọc lên từ bùn độc giúp tâm ma lắng sạch."
+            }
+          }
+        ]
+      },
+      "ev_a7p_105": {
+        "title": "Cuồng Nhân Hóa Thần Chặn Tầng Mây Đỉnh Đại Lục",
+        "text": "Giữa tầng mây trắng chót vót trên đỉnh {place}, một tán tu Hóa Thần áo choàng bay phần phật tên {npc} đứng chắn ngang luồng gió lớn, mắt sáng rực chiến ý: \"Lên tới cảnh giới này mấy ai còn xứng làm địch thủ? Cho ta xem cực hạn của ngươi!\"",
+        "log": "{root} chạm trán cuồng nhân Hóa Thần {npc} đòi quyết đấu trên tầng mây tại {place}.",
+        "choices": [
+          {
+            "label": "Phóng xuất toàn bộ uy năng Hóa Thần, nghênh chiến trên chín tầng mây",
+            "success": {
+              "text": "Sấm gió chấn động trăm dặm; chiến thắng làm {npc} bật cười mãn nguyện, trao lại kỳ vật hiếm thế và bước tiến tu vi lớn."
+            },
+            "failure": {
+              "text": "Lực lượng Hóa Thần va chạm làm ngươi trọng thương nhẹ trước khi {npc} thu chiêu chắp tay kính phục."
+            }
+          },
+          {
+            "label": "Dùng một bước định không gian cho hắn thấy chênh lệch đạo cảnh (Đạo tâm)",
+            "success": {
+              "text": "Gió mây quanh trăm trượng bỗng đứng im phăng phắc khiến {npc} bàng hoàng thu khí bái phục, khơi mở Thái Hư Đạo."
+            },
+            "failure": {
+              "text": "Khí thế của {npc} phá vỡ vòng tĩnh làm gió cuốn mạnh, hai người cười nhạt chia tay."
+            }
+          },
+          {
+            "label": "Mời đối phương ngồi xuống mỏm đá cùng ngắm biển mây luận thiên hạ",
+            "success": {
+              "text": "Lời mời ung dung làm nguôi chiến ý ngùn ngụt của {npc}; buổi trò chuyện giúp tâm cảnh cả hai thêm sáng."
+            }
+          }
+        ]
+      },
+      "ev_a7p_106": {
+        "title": "Bắc Đẩu Thất Tinh Rọi Thẳng Đỉnh Đá Đêm Quang",
+        "text": "Đêm không một gợn mây tại {place}, bảy ngôi sao Bắc Đẩu bỗng sáng rực khác thường, đổ xuống bảy cột tinh quang mảnh như tơ bạc nối thẳng từ vòm trời xuống mặt đá dưới chân bậc Hóa Thần.",
+        "log": "{root} đón tinh quang Bắc Đẩu giáng thẳng xuống đỉnh đá tại {place}.",
+        "choices": [
+          {
+            "label": "Trải thần thức Hóa Thần nối liền bảy sợi tinh quang tìm hiểu vận số (Thần hồn)",
+            "success": {
+              "text": "Tinh lực tinh khiết chảy thẳng vào thức hải giúp tu vi Hóa Thần tiến mạnh và gợi mở Tinh Đạo hay Thiên Cơ Đạo."
+            },
+            "failure": {
+              "text": "Sức nặng tinh tú làm thức hải choáng nhẹ một khắc trước khi bảy tia sáng mờ dần."
+            }
+          },
+          {
+            "label": "Khắc nhanh đồ hình bảy ngôi sao lên mặt đá lưu dấu cho hậu nhân (Ngộ tính)",
+            "success": {
+              "text": "Từng đường khắc thấm tinh quang sáng dịu suốt đêm, giúp thanh danh và đạo tâm ngươi đều tăng vững."
+            },
+            "failure": {
+              "text": "Ánh sao dịch chuyển nhanh hơn nét khắc, để lại bức đồ còn dang dở nhưng tâm vẫn nhẹ nhàng."
+            }
+          },
+          {
+            "label": "Khoanh tay ngắm bầu trời sao xoay chuyển cho tới lúc rạng đông",
+            "success": {
+              "text": "Trước bầu trời vạn cổ, mọi ưu tư đều tan thành sương nhẹ."
+            }
+          }
+        ]
+      },
+      "ev_a7p_107": {
+        "title": "Cổ Linh Mạch Hiện Bóng Thủ Hộ Thử Bậc Hóa Thần",
+        "text": "Bước sâu vào tâm linh mạch cổ đại tại {place}, hơi linh khí đậm đặc hóa thành một bóng hộ vệ cổ xưa mang danh {npc}, cầm trường thương ánh ngọc chắn trước lõi mạch: \"Chỉ người đủ sức giữ lấy sơn hà mới được chạm vào nguồn khí này!\"",
+        "log": "{root} đối mặt bóng hộ vệ linh mạch cổ {npc} tại {place}.",
+        "choices": [
+          {
+            "label": "Đón trường thương ánh ngọc bằng chính đạo pháp Hóa Thần của mình",
+            "success": {
+              "text": "Bóng cổ hộ vệ tan thành mưa linh quang rót thẳng vào khí hải, tặng ngươi tu vi dồi dào cùng kỳ tài thượng phẩm."
+            },
+            "failure": {
+              "text": "Mũi thương linh khí xuyên vỡ hộ thể làm ngươi bị đẩy bật khỏi tâm mạch, khí huyết hao tổn nặng."
+            }
+          },
+          {
+            "label": "Hứa lời giữ mạch không khai thác tận diệt rồi hòa khí cùng lõi cổ (Đạo tâm)",
+            "success": {
+              "text": "Cảm nhận thành ý bảo vệ sơn hà, bóng hộ vệ thu thương gật đầu nhường một tia bản nguyên và khơi mở Linh Mạch Đạo."
+            },
+            "failure": {
+              "text": "Bóng hộ vệ vẫn lạnh lùng đứng chắn không nhường nửa bước, buộc ngươi kính lễ rút lui."
+            }
+          },
+          {
+            "label": "Chắp tay bái chào nguồn mạch vạn năm rồi lùi ra ngoài không quấy động",
+            "success": {
+              "text": "Biết dừng trước bảo vật trời đất khiến đạo tâm Hóa Thần thêm sáng trong."
+            }
+          }
+        ]
+      },
+      "ev_a7p_108": {
+        "title": "Khoảnh Khắc Giao Thời Nơi Tuế Nguyệt Chậm Lại",
+        "text": "Đứng giữa phế tích cổ tại {place}, một cơn gió thoảng qua bỗng kéo chậm tiếng lá rơi và nhịp mây trôi trong cảm nhận Hóa Thần của ngươi — quá khứ trăm năm và thế kỷ sắp tới dường như chạm khẽ vào nhau trong đúng một hơi thở.",
+        "log": "{root} chạm khoảnh khắc giao thời chậm nhịp tuế nguyệt tại {place}.",
+        "choices": [
+          {
+            "label": "Vận Thời Đạo bước vào kẽ hở tuế nguyệt, lắng nghe trọn nhịp thời đại",
+            "success": {
+              "text": "Thời Đạo cộng hưởng trọn vẹn mang lại bước nhảy tu vi sâu sắc và xóa sạch mọi gợn tâm ma."
+            }
+          },
+          {
+            "label": "Nắm lấy khoảnh khắc yên ắng để rọi lại toàn bộ đường tu trăm năm (Ngộ tính)",
+            "success": {
+              "text": "Cả trăm năm kinh nghiệm xếp thành chuỗi rõ ràng, khơi mở tia cảm ngộ Thời Đạo hay Tuế Nguyệt Đạo."
+            },
+            "failure": {
+              "text": "Chiếc lá chạm đất kéo nhịp thời gian trở lại bình thường, để lại cảm giác lắng dịu sâu xa."
+            }
+          },
+          {
+            "label": "Nhắm mắt đón làn gió qua rồi mỉm cười tiếp bước vào thế kỷ mới",
+            "success": {
+              "text": "Lòng không níu kéo dĩ vãng cũng chẳng sợ ngày mai — đạo tâm hoàn toàn viên mãn."
+            }
+          }
+        ]
+      }
+    },
+    "events_hooks": {
+      "ev_a7h_175": {
+        "title": "Bầy Băng Lang Sót Lại Sau Biến Cố Vỡ Sông Băng",
+        "text": "Từ sau biến cố thú triều bờ băng và sông Liên, vẫn còn vài con băng lang lạc bầy quanh quẩn gần {place}. Vừa bước qua cổng gỗ đầu đường, ngươi chạm trán con đầu đàn cảnh giới {npc_realm} tên {npc} gầm thấp chực vồ đám thương khách.",
+        "log": "{root} ngăn chặn băng lang lạc bầy {npc} sau biến cố bờ băng tại {place}.",
+        "choices": [
+          {
+            "label": "Bước lên chắn trước thương khách, chém gục con băng lang đầu đàn",
+            "success": {
+              "text": "Ngươi hạ gọn {npc}, giữ yên tuyến bờ băng và nhận được lời ca ngợi cùng mảnh da thú quý."
+            },
+            "failure": {
+              "text": "Hàm răng lạnh buốt cắn rách tay áo làm ngươi bị thương trước khi tiếng còi tuần xua {npc} chạy."
+            }
+          },
+          {
+            "label": "Phát tiếng hú trầm của đội săn phương bắc đánh lạc hướng nó (Thần hồn)",
+            "success": {
+              "text": "Nghe hiệu lệnh quen thuộc của tuyến phòng thủ, {npc} cảnh giác cụp đuôi rút ngược về đồng băng."
+            },
+            "failure": {
+              "text": "{npc} chẳng mắc lừa mà lao sượt qua làm ngươi xây xát nhẹ trước khi chạy mất."
+            }
+          },
+          {
+            "label": "Mở nhanh cổng gỗ đưa hết đám thương khách vào trong tường chắn",
+            "success": {
+              "text": "Không một thường dân nào bị thương; đám thương nhân cúi đầu cảm tạ ân cứu mạng của ngươi."
+            }
+          }
+        ]
+      },
+      "ev_a7h_176": {
+        "title": "Tàn Dư Đạo Tặc Cát Đỏ Phục Kích Người Phá Vây",
+        "text": "Bọn tà đạo từng vây hãm tuyến đường Cô Yên Mạc vẫn ghi thù vụ thất bại ấy. Đang vượt đoạn đường vắng gần {place}, kỵ sĩ tàn quân {npc} lao ra từ sau cồn đá: \"Chính ngươi phá vòng vây cát đỏ của bọn ta! Trả giá đi!\"",
+        "log": "{root} bị tàn dư tà đạo cát đỏ {npc} phục kích trên đường gần {place}.",
+        "choices": [
+          {
+            "label": "Chém tan đợt phục kích cuối cùng của tàn dư cát đỏ",
+            "success": {
+              "text": "Ngươi hạ gọn {npc} giữa bụi cát mù mịt, thu hồi bọc linh thạch cướp được của thương đoàn."
+            },
+            "failure": {
+              "text": "{npc} ném lựu hỏa cát làm bỏng cánh tay ngươi trước khi thúc ngựa chạy khuất."
+            }
+          },
+          {
+            "label": "Hét tên các thương đoàn bảo kê phương tây đang hành quân phía sau (Mị lực)",
+            "success": {
+              "text": "Nghe danh liên quân bảo tiêu đang tiến gần, {npc} tái mặt kéo dây cương lẩn mất vào đụn cát."
+            },
+            "failure": {
+              "text": "{npc} cười điên dại chẳng sợ chết mà phóng ám khí ép ngươi phải nhảy né."
+            }
+          },
+          {
+            "label": "Nương cơn gió cát cắt đuôi kẻ truy kích về thẳng trạm dịch (Thần hồn)",
+            "success": {
+              "text": "Làn cát mù xóa sạch dấu chân giúp ngươi tới trạm dịch bình an chẳng hao sức."
+            },
+            "failure": {
+              "text": "Cát nóng quất rát mặt và đá vụn làm trầy gót trước khi ngươi tới cổng trạm."
+            }
+          }
+        ]
+      },
+      "ev_a7h_177": {
+        "title": "Độc Thú Biến Dị Canh Đóa Hoa Hậu Chướng Khí",
+        "text": "Khám phá khoảnh đầm vừa tan chướng khí gần {place}, ngươi thấy một đóa linh hoa mới nở rực rỡ trên nền đất sạch — nhưng con thú biến dị cảnh giới {npc_realm} tên {npc} vẫn bám chặt không chịu rời khỏi bụi hoa quý.",
+        "log": "{root} gặp độc thú biến dị {npc} canh linh hoa sau trận chướng khí tại {place}.",
+        "choices": [
+          {
+            "label": "Hạ gục con thú biến dị còn vương độc khí, hái trọn đóa linh hoa quý",
+            "success": {
+              "text": "Ngươi thanh trừ gọn {npc} giúp vùng đầm sạch hẳn dư độc và thu về đóa linh thảo quý hiếm."
+            },
+            "failure": {
+              "text": "Vệt dịch độc bắn sượt tay làm ngươi phải lùi khỏi bãi hoa chờ giải độc."
+            }
+          },
+          {
+            "label": "Rắc bột giải độc thanh lọc lớp vảy rát trên lưng nó để xoa dịu (Ngộ tính)",
+            "success": {
+              "text": "Cơn đau dịu hẳn khiến {npc} thôi hung dữ, nhường ngươi hái hai cánh hoa quý rồi lùi vào rừng sâu."
+            },
+            "failure": {
+              "text": "{npc} hoảng loạn vùng chạy giẫm nát một nửa bụi hoa trước khi mất hút."
+            }
+          },
+          {
+            "label": "Đánh dấu chỗ hoa mọc rồi báo cho phường y sư địa phương tới thu hái an toàn",
+            "success": {
+              "text": "Nghĩa cử chu đáo giúp giới y sư phương nam ghi nhận công đức và tặng thanh danh tốt."
+            }
+          }
+        ]
+      },
+      "ev_a7h_178": {
+        "title": "{other} Kể Chuyện Bờ Băng Đứng Vững Sau Thú Triều",
+        "text": "Nhấp chén trà nóng tại {place}, {other} gật gù cảm khái: \"Dân ven sông Liên và bờ băng phương bắc vẫn nhắc mãi vụ vỡ tầng băng vĩnh cửu vừa rồi. Nếu chẳng nhờ ngươi kịp thời ra tay giữ tuyến, cả mấy trấn chài mùa đông này khó lòng yên ổn.\"",
+        "log": "{root} cùng {other} nhắc lại biến cố giữ tuyến bờ băng tại {place}.",
+        "choices": [
+          {
+            "label": "Hỏi thăm tình hình thương lộ băng giá và tặng vài lời dặn dò (Mị lực)",
+            "success": {
+              "text": "{other} cảm kích tấm lòng chu đáo của ngươi, biếu một gói dược thảo giữ ấm quý cùng tình giao hảo sâu đậm."
+            },
+            "failure": {
+              "text": "{other} cười bảo nghe nói cá băng năm nay lại được mùa rồi, đôi bên trò chuyện rất thoải mái."
+            }
+          },
+          {
+            "label": "Cùng {other} bàn cách dựng trận cảnh báo sớm dọc khe băng nứt (Ngộ tính)",
+            "success": {
+              "text": "Hai người cùng nhau chỉnh lại sơ đồ rất sắc bén, mang về thanh danh và cảm ngộ Băng Đạo hay Trận Đạo."
+            },
+            "failure": {
+              "text": "Vài đoạn địa thế xa quá hai người chẳng rõ hết, song ý tốt vẫn khiến {other} rất quý mến."
+            }
+          },
+          {
+            "label": "Khiêm tốn bảo công đầu thuộc về những người gác đồn chịu rét quanh năm",
+            "success": {
+              "text": "{other} tán thưởng phong độ khiêm nhường của ngươi, nâng chén chúc bình an."
+            }
+          }
+        ]
+      },
+      "ev_a7h_179": {
+        "title": "{other} Bàn Thế Cục Thương Lộ Sau Vụ Phá Vây Cô Yên Mạc",
+        "text": "Đang hàn huyên tại {place}, {other} khẽ cười: \"Từ ngày vòng vây cát đỏ trên thương lộ Cô Yên Mạc bị ngươi phá tan, mấy phường bảo tiêu phương tây đang tranh nhau ký khế ước mới. Cả tuyến đường lạc đà giờ chạy êm hẳn ra!\"",
+        "log": "{root} cùng {other} bàn chuyện thương lộ Cô Yên Mạc tại {place}.",
+        "choices": [
+          {
+            "label": "Hỏi {other} nguồn khoáng đồng và muối sa mạc nào đang về chợ nhiều (Mị lực)",
+            "success": {
+              "text": "{other} vui vẻ mách ngay mối hàng tốt và tặng kèm một mảnh khoáng thạch đỏ mịn mang từ sa mạc về."
+            },
+            "failure": {
+              "text": "{other} cười bảo giá hàng biến động theo ngày khó đoán lắm, rồi mời ngươi thêm chén trà nóng."
+            }
+          },
+          {
+            "label": "Nói thương lộ thông suốt thì cả tông môn lẫn dân thường đều lợi (Đạo tâm)",
+            "success": {
+              "text": "Lời nói sáng rõ khiến {other} tâm đắc và gợi mở chút cảm ngộ Thương Đạo hay Tín Đạo."
+            },
+            "failure": {
+              "text": "{other} gật gù đồng ý, không khí trò chuyện càng thêm cởi mở."
+            }
+          },
+          {
+            "label": "Cười bảo đường yên thì khách đi xa đỡ phải canh chừng đêm tối",
+            "success": {
+              "text": "{other} bật cười hưởng ứng; câu chuyện nhẹ nhàng làm vơi đi bao mệt mỏi."
+            }
+          }
+        ]
+      },
+      "ev_a7h_180": {
+        "title": "Sạp Thuốc Giải Chướng Phương Nam Mở Lại Khắp Phố Chợ",
+        "text": "Đầu mùa mới tại {place}, những sạp thảo dược thơm mùi bạc hà và gừng núi từ Kinh Trập Sơn cùng Đan Huyệt Châu lại bày bán tấp nập — dấu hiệu rõ ràng rằng trận chướng khí độc hại ngày nào đã thực sự bị đẩy lùi.",
+        "log": "{root} thấy phố chợ thuốc phương nam hồi sinh đầu mùa tại {place}.",
+        "choices": [
+          {
+            "label": "Xem kỹ các phương thuốc thanh nhiệt giải độc mới trên sạp (Ngộ tính)",
+            "success": {
+              "text": "Những vị thuốc phối chế tinh tế giúp ngươi chọn được dược thảo quý và gợi mở Y Đạo hay Đan Đạo."
+            },
+            "failure": {
+              "text": "Hương thuốc mát lành xua tan cảm giác bức bối chuyển mùa dù ngươi chẳng mua món nào."
+            }
+          },
+          {
+            "label": "Góp lời khen tặng những người hái thuốc đã kiên trì dọn sạch thung lũng (Mị lực)",
+            "success": {
+              "text": "Tiếng vỗ tay rộn rã lan khắp dãy sạp; chủ hiệu thuốc vui mừng biếu tặng lá phù tịnh khí."
+            },
+            "failure": {
+              "text": "Khách chợ đang tấp nập mua bán, song nụ cười rạng rỡ của họ cũng làm lòng ngươi ấm lại."
+            }
+          },
+          {
+            "label": "Hít sâu làn gió thơm mùi thảo mộc đầu mùa rồi thanh thản dạo phố",
+            "success": {
+              "text": "Nhìn sức sống trở lại sau tai ương khiến tâm ma tan sạch trong phút chốc."
+            }
+          }
+        ]
+      },
+      "ev_a7h_181": {
+        "title": "Kẻ Bất Phục Phán Quyết Minh Ước Bắc Đẩu Gọi Chiến",
+        "text": "Vừa tới {place}, một cường giả áo thẫm ánh mắt hậm hực tên {npc} bước khỏi đám đông chắn ngay trước mặt ngươi: \"Phán quyết Minh Ước Bắc Đẩu vừa rồi làm phe ta mất sạch lợi thế! Nếu ngươi đủ sức đứng ngang hàng lão tổ thì tiếp ta một trận!\"",
+        "log": "{root} bị kẻ bất phục phán quyết Bắc Đẩu là {npc} gọi chiến tại {place}.",
+        "choices": [
+          {
+            "label": "Đáp ứng lời thách ngay trước công chúng, dùng thực lực bảo vệ phán quyết",
+            "success": {
+              "text": "Chiến thắng thuyết phục làm phe phản đối câm lặng hoàn toàn; uy vọng của ngươi khắp Minh Ước tăng vọt."
+            },
+            "failure": {
+              "text": "Trận đấu ác liệt làm ngươi bị thương nhẹ trước khi chưởng sự địa phương kịp can ngăn hai bên."
+            }
+          },
+          {
+            "label": "Đọc rõ điều khoản cổ Minh Ước khiến kẻ gây sự đuối lý trước đám đông (Mị lực)",
+            "success": {
+              "text": "Lập luận sắc bén không chỗ hở khiến đám đông đồng loạt ủng hộ ngươi; {npc} đỏ mặt thu binh khí rút lui."
+            },
+            "failure": {
+              "text": "{npc} gạt phắt lý lẽ bảo kẻ mạnh mới là luật rồi vung chiêu ép ngươi phải nhảy né."
+            }
+          },
+          {
+            "label": "Giữ ánh mắt trầm tĩnh không chấp nhặt kẻ thua cuộc rồi bước thẳng qua",
+            "success": {
+              "text": "Phong thái đại năng chẳng thèm tranh cãi với kẻ nóng nảy khiến chính {npc} cũng chùn tay chẳng dám ra đòn sau lưng."
+            }
+          }
+        ]
+      },
+      "ev_a7h_182": {
+        "title": "Cường Giả Mộ Danh Trận Đỉnh Đại Lục Tìm Đến Thử Kiếm",
+        "text": "Vừa kết thúc giao tranh tại {place}, một tán tu khí thế ngút trời tên {npc} bước từ tầng mây xuống vỗ tay: \"Khắp thiên hạ đều truyền tụng trận huyết chiến trên đỉnh đại lục của ngươi với các bậc tán tu tuyệt đỉnh! Cho ta mượn nửa khắc lĩnh giáo!\"",
+        "log": "{root} được cường giả mộ danh {npc} xin thử kiếm sau trận đấu tại {place}.",
+        "choices": [
+          {
+            "label": "Không quản vừa xong trận, vung binh khí đón tiếp bậc mộ danh",
+            "success": {
+              "text": "Chiến thắng rực rỡ càng khắc đậm uy danh vô song của ngươi, mang về tu vi dồi dào cùng vật liệu hiếm."
+            },
+            "failure": {
+              "text": "Liên chiến hao tổn khí lực khiến ngươi trúng một chiêu đau trước khi {npc} chắp tay khen ngợi khí phách."
+            }
+          },
+          {
+            "label": "Thu liễm chiến ý chỉ gợi lại một chiêu kiếm tâm đắc bằng lời (Đạo tâm)",
+            "success": {
+              "text": "Chỉ vài câu ngắn gọn đã khiến {npc} bừng ngộ cúi đầu bái tạ, kết giao chân thành và khơi mở Cực Cảnh Đạo."
+            },
+            "failure": {
+              "text": "{npc} có phần tiếc nuối vì chưa được tận tay chạm chiêu, nhưng vẫn kính cẩn hẹn ngày tái ngộ."
+            }
+          },
+          {
+            "label": "Mỉm cười hẹn đối phương tới kỳ đại hội sang năm hãy phân tài cao thấp",
+            "success": {
+              "text": "{npc} hào hứng gật đầu ghi nhớ lời hẹn rồi hóa thành cầu vồng rời đi."
+            }
+          }
+        ]
+      },
+      "ev_a7h_183": {
+        "title": "Hồi Chuông Khế Ước Kỷ Nguyên Vang Khắp Hai Mươi Châu",
+        "text": "Tiếng chuông đầu năm mới tại {place} năm nay ngân vang trang trọng khác hẳn lệ thường — các đại tông và tán tu khắp hai mươi châu đồng loạt thắp hương tưởng niệm bản Khế Ước Kỷ Nguyên do các bậc lão tổ cùng ngươi định ra cho thế kỷ mới.",
+        "log": "{root} nghe tiếng chuông Khế Ước Kỷ Nguyên vang đầu năm tại {place}.",
+        "choices": [
+          {
+            "label": "Gửi một đạo linh phù cầu phúc hòa cùng tiếng chuông mở năm mới (Đạo tâm)",
+            "success": {
+              "text": "Khí vận nhân gian hòa điệu cùng đạo tâm giúp tu vi tăng tiến êm ái và thanh danh lan rộng."
+            },
+            "failure": {
+              "text": "Tiếng chuông tan vào gió xuân làm lòng ngươi lắng dịu bình yên lạ thường."
+            }
+          },
+          {
+            "label": "Chiêm nghiệm vận chuyển trăm năm phía trước dưới tiếng chuông ngân (Ngộ tính)",
+            "success": {
+              "text": "Tầm nhìn xuyên suốt thời đại khơi mở tia cảm ngộ sâu sắc về Thiên Đạo hay Vạn Cổ Đạo."
+            },
+            "failure": {
+              "text": "Tương lai vốn muôn nẻo khó đoán trọn, song lòng tin vào thế kỷ mới vẫn vững vàng."
+            }
+          },
+          {
+            "label": "Lặng lẽ uống chén trà đầu xuân, ngắm phố phường yên bình dưới ánh nắng sớm",
+            "success": {
+              "text": "Nhìn hai mươi châu khởi đầu một năm không khói lửa đã là phần thưởng trọn vẹn nhất."
+            }
+          }
+        ]
+      },
+      "ev_a7h_184": {
+        "title": "Ma Đầu Phá Khế Ước Đánh Úp Sau Thiên Kiếp",
+        "text": "Lôi vân thiên kiếp tại {place} vừa tan để lộ trời xanh, một ma đầu cổ quái tên {npc} đã xé gió lao xuống rìa hố sét cười điên cuồng: \"Kẻ lập ra Khế Ước Kỷ Nguyên trói tay ma đạo — hôm nay vừa qua thiên kiếp chính là ngày ngươi bỏ mạng!\"",
+        "log": "{root} vừa vượt thiên kiếp tại {place} bị ma đầu phá khế ước {npc} đánh úp.",
+        "choices": [
+          {
+            "label": "Giương cao khí phách vừa vượt kiếp, chém diệt tên ma đầu phá ước",
+            "success": {
+              "text": "Đòn quyết định kết liễu dã tâm của {npc}; thiên hạ càng kính sợ uy lực của người bảo hộ Khế Ước Kỷ Nguyên."
+            },
+            "failure": {
+              "text": "Vết thương thiên kiếp chưa lành khiến ngươi chịu thương nặng trước khi bức lui được {npc}."
+            }
+          },
+          {
+            "label": "Triệu gọi dư lôi còn quẩn quanh hố kiếp dập tắt ma khí của hắn (Đạo tâm)",
+            "success": {
+              "text": "Luồng thiên lôi tinh thuần làm {npc} hoảng hốt phản phệ rút chạy; đạo tâm ngươi càng thêm sáng rực."
+            },
+            "failure": {
+              "text": "Sét tàn loãng nhanh làm ngươi trúng một chưởng ma khí trước khi kịp lui khỏi hố."
+            }
+          },
+          {
+            "label": "Hóa luồng sáng bứt khỏi hố kiếp về thẳng địa phận minh ước dưỡng sức (Thần hồn)",
+            "success": {
+              "text": "Không để ma đầu chiếm lợi thế lúc mình suy yếu, ngươi rút về an toàn giữ trọn căn cơ."
+            },
+            "failure": {
+              "text": "Luồng hắc khí đuổi sát làm sây sát bả vai trước khi ngươi vượt qua vòng hộ trận."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "l10n_en": {
+    "events_templates": {
+      "ev_a7p_97": {
+        "title": "Permafrost Beast Flanking the Ice-Coast Watch",
+        "text": "As northern gales sweep {place}, a frost-plated permafrost beast of {npc_realm} might—{npc}—bounds out of a crevasse straight at the coastal watch-hut with gleaming icy fangs.",
+        "log": "{root} intercepted permafrost beast {npc} flanking the watch near {place}.",
+        "choices": [
+          {
+            "label": "Step before the watch-hut and strike the frost beast down",
+            "success": {
+              "text": "You drop {npc} across the snowpack, saving the watchpost and claiming dense frost-plate material."
+            },
+            "failure": {
+              "text": "A freezing swipe slams you into the drifts before signal flares finally drive {npc} off."
+            }
+          },
+          {
+            "label": "Ignite a crisp line of fire wards along the ridge to turn it (Insight)",
+            "success": {
+              "text": "Sudden flame splits the ridge cleanly, turning {npc} back down the ice without bloodshed."
+            },
+            "failure": {
+              "text": "Driving snow snuffs half the fire line, letting {npc} graze your shoulder before retreating."
+            }
+          },
+          {
+            "label": "Pull the watchmen into the stone dugout and bar the frost door",
+            "success": {
+              "text": "Every sentry stays unharmed behind thick stone until {npc} grows bored and stalks off."
+            }
+          }
+        ]
+      },
+      "ev_a7p_98": {
+        "title": "Red-Sand Cultist Poisoning a Caravan Well-Spring",
+        "text": "Under harsh glare outside {place}, you catch red-robed cultist {npc} tipping black powder into the sole caravan well along the dry track. Spotted, they snap a hooked sickle free: \"Thirsty caravans pay sweeter tolls!\"",
+        "log": "{root} caught red-sand cultist {npc} poisoning a caravan well near {place}.",
+        "choices": [
+          {
+            "label": "Kick the poison flask clear and cut the ruthless cultist down",
+            "success": {
+              "text": "The flask shatters safely out on dry sand; you floor {npc} and earn crisp acclaim along the trade road."
+            },
+            "failure": {
+              "text": "{npc} flings stinging grit, slices your forearm, and vanishes into swirling red dust."
+            }
+          },
+          {
+            "label": "Shatter the flask from afar with focused Spirit Soul pressure (Spirit Soul)",
+            "success": {
+              "text": "The vial bursts midair in a cloud blowing straight back over {npc}, sending them coughing into retreat."
+            },
+            "failure": {
+              "text": "A hair wide lets {npc} bat the shock aside and bolt across the dunes."
+            }
+          },
+          {
+            "label": "Slam the heavy stone lid shut over the well before engaging (Constitution)",
+            "success": {
+              "text": "The vital spring stays pure beneath thick granite; foiled cleanly, {npc} curses and retreats into dust."
+            },
+            "failure": {
+              "text": "The heavy slab scrapes your wrist yet drops squarely across the stone rim."
+            }
+          }
+        ]
+      },
+      "ev_a7p_99": {
+        "title": "Monsoon Miasma Stalker in the Southern Ravine",
+        "text": "Thick violet monsoon mist at {place} shifts suddenly—a venom-scaled ravine stalker of {npc_realm} might, {npc}, slithers across the slick trail with swollen spore-sacs poised to burst.",
+        "log": "{root} faced miasma-spore stalker {npc} in a rain-slick ravine at {place}.",
+        "choices": [
+          {
+            "label": "Hold your breath and rush in to sever its sacs before they burst",
+            "success": {
+              "text": "Your swift strike drops {npc} cleanly, yielding a prized antitoxin gland for alchemists."
+            },
+            "failure": {
+              "text": "Bursting purple mist sears your lungs, driving you stumbling back out of the gully."
+            }
+          },
+          {
+            "label": "Burn purifying herbs to clear the purple haze and blind its hunt (Insight)",
+            "success": {
+              "text": "Clean herbal smoke strips the miasma away, sending {npc} diving downstream while sparking Venom or Medicine Way."
+            },
+            "failure": {
+              "text": "Heavy drizzle damps the smoke too soon, leaving you briefly dizzy from drifting vapor."
+            }
+          },
+          {
+            "label": "Climb the breezy upper ledges well above the violet mist (Spirit Soul)",
+            "success": {
+              "text": "Clean upper ridge air carries you safely past the lethal hollow."
+            },
+            "failure": {
+              "text": "Slick moss scrapes your shin before you reach clean high ground."
+            }
+          }
+        ]
+      },
+      "ev_a7p_100": {
+        "title": "Sea-Raider Captain Probing the Coastal Beacon",
+        "text": "Through salt fog at {place}, a dark-sailed cutter eases beneath the cliff beacon. Sea-raider captain {npc} leaps onto the wet rocks swinging a boarding hook: \"Snuff that fire and tonight's merchant fleet is ours!\"",
+        "log": "{root} confronted sea-raider captain {npc} sabotaging a coastal beacon at {place}.",
+        "choices": [
+          {
+            "label": "Hold the beacon steps and drive the raider captain off the rocks",
+            "success": {
+              "text": "You best {npc} cleanly, sending the waiting cutter fleeing into the fog while the beacon blazes bright."
+            },
+            "failure": {
+              "text": "The iron hook tears your shoulder before harbor horns finally send {npc} diving back to their skiff."
+            }
+          },
+          {
+            "label": "Heave dry resin bundles onto the fire to double the harbor alarm (Insight)",
+            "success": {
+              "text": "A towering resin flare lights the whole cove, exposing the raiders and forcing immediate retreat."
+            },
+            "failure": {
+              "text": "{npc}'s hook scatters burning splinters across your wrist before the flame catches high."
+            }
+          },
+          {
+            "label": "Ring the bronze storm-bell hard to summon coastal patrol boats (Charisma)",
+            "success": {
+              "text": "Hammered bronze wakes the entire wharf, chasing {npc} straight back into offshore mist."
+            },
+            "failure": {
+              "text": "Sea winds muffle the first peals, though the beacon still survives until help arrives."
+            }
+          }
+        ]
+      },
+      "ev_a7p_101": {
+        "title": "Frontier Nascent Soul Warlord Testing the Border Watch",
+        "text": "Atop a ruined watch-mound at {place}, frontier powerhouse {npc} folds their arms before turning sharp eyes on you: \"Inland sects keep sending soft hands to the border. A Nascent Soul at last—show me whether your grip holds!\"",
+        "log": "{root} crossed hands with frontier Nascent Soul warlord {npc} at {place}.",
+        "choices": [
+          {
+            "label": "Step onto the watch-mound and prove your steel in earnest",
+            "success": {
+              "text": "A clean, thunderous clash wins {npc}'s gruff respect, a frontier ore-core, and crisp cultivation gains."
+            },
+            "failure": {
+              "text": "Brutal border-style blows rattle your guard before {npc} laughs aloud and calls halt."
+            }
+          },
+          {
+            "label": "Point out three blind spots along the frontier passes cleanly (Insight)",
+            "success": {
+              "text": "Caught off guard by your tactical read, {npc} pours strong liquor in respect and sparks Array Way."
+            },
+            "failure": {
+              "text": "{npc} snorts that maps never stop raiders and strides off down the slope."
+            }
+          },
+          {
+            "label": "Salute the harsh work of border wardens and depart in peace",
+            "success": {
+              "text": "Honest respect cools {npc}'s pride, letting both of you part on steady terms."
+            }
+          }
+        ]
+      },
+      "ev_a7p_102": {
+        "title": "Glacier Rift Exposing a Ten-Thousand-Year Frost Core",
+        "text": "A fresh glacier rift at {place} lays bare a deep sapphire core locked inside ancient permafrost, radiating chill so pure that falling snowflakes hover motionless above the fissure.",
+        "log": "{root} uncovered a ten-thousand-year frost core inside a glacier rift at {place}.",
+        "choices": [
+          {
+            "label": "Resonate with the sapphire core via Ice Way to draw pure frost qi",
+            "success": {
+              "text": "Your Ice Way drinks ten-thousand-year chill like silk, propelling your Nascent Soul cleanly ahead."
+            }
+          },
+          {
+            "label": "Brave the biting chill to cleave loose a radiant frost shard (Constitution)",
+            "success": {
+              "text": "A pristine sapphire ice-shard breaks clean, sparking an insight into Ice or Frost Way."
+            },
+            "failure": {
+              "text": "Bone-piercing cold numbs your fingers, forcing you back from the rift lip."
+            }
+          },
+          {
+            "label": "Watch the suspended snowflakes from the rim to calm your heart",
+            "success": {
+              "text": "Absolute frozen stillness clears every restless ripple from your spirit."
+            }
+          }
+        ]
+      },
+      "ev_a7p_103": {
+        "title": "Ancient Sand-Buried Automaton Waking After a Dust Storm",
+        "text": "Fierce desert wind strips red sand off buried ruins near {place}, waking a towering gilded bronze automaton—{npc}—that heaves upright in harsh sunlight with glowing array-eyes locking onto you.",
+        "log": "{root} faced sand-buried ancient automaton {npc} waking at {place}.",
+        "choices": [
+          {
+            "label": "Crack the gilded chest-plate and claim its ancient power core",
+            "success": {
+              "text": "Golden sparks shower the dunes as the core yields—granting a top-tier forging crystal and rich Dao gains."
+            },
+            "failure": {
+              "text": "A colossal bronze sweep batters your ribs, forcing you tumbling back across the dune."
+            }
+          },
+          {
+            "label": "Read the weathered glyphs behind its collar to issue a sleep-seal (Insight)",
+            "success": {
+              "text": "The giant kneels motionless back into warm sand, handing you a flash of Mechanism or Puppet Way."
+            },
+            "failure": {
+              "text": "Sand-worn runes misfire, drawing a heavy backhand that sends you skidding back."
+            }
+          },
+          {
+            "label": "Step back past the buried perimeter stones so it powers down",
+            "success": {
+              "text": "Once you cross the sunken boundary line, {npc}'s glowing eyes dim quiet again."
+            }
+          }
+        ]
+      },
+      "ev_a7p_104": {
+        "title": "Crystallized Venom-Lotus Dew in the Miasma Hollow",
+        "text": "Nestled inside a still monsoon hollow at {place}, a deep-violet lotus cradles a single jewel-bright drop of venom-crystal dew—rare toxin-turned-elixir formed only once across dozens of miasma seasons.",
+        "log": "{root} discovered rare crystallized venom-lotus dew at {place}.",
+        "choices": [
+          {
+            "label": "Refine the violet crystal drop into pure cultivation fuel via Venom Way",
+            "success": {
+              "text": "Lethal essence flips cleanly into pure vitality, driving your Nascent Soul firmly forward."
+            }
+          },
+          {
+            "label": "Skim the glowing drop into a sealed jade vial without skin contact (Spirit Soul)",
+            "success": {
+              "text": "The jewel-drop rolls neatly inside your flask, yielding rare medicinal stock and Venom or Lotus Way."
+            },
+            "failure": {
+              "text": "A violet puff numbs your wrist and spills the drop into dark mud."
+            }
+          },
+          {
+            "label": "Admire the dark lotus blooming calmly in mire and step away",
+            "success": {
+              "text": "Seeing beauty bloom untouched by poison clears lingering gloom from your heart."
+            }
+          }
+        ]
+      },
+      "ev_a7p_105": {
+        "title": "Apex Sky-Challenger Blocking the Roof of the Continent",
+        "text": "High above the white cloud-deck over {place}, wind-whipped Deity Transformation wanderer {npc} stands squarely across the gale with blazing eyes: \"Up at this altitude, worthy foes grow scarce—show me your true ceiling!\"",
+        "log": "{root} met Deity Transformation challenger {npc} atop the cloud-roof at {place}.",
+        "choices": [
+          {
+            "label": "Answer in full Deity Transformation splendor above the clouds",
+            "success": {
+              "text": "Your clash echoes across a hundred leagues; bested cleanly, {npc} laughs fulfilled and gifts a peerless material."
+            },
+            "failure": {
+              "text": "Immense sage power jars your frame deeply before {npc} halts in fierce admiration."
+            }
+          },
+          {
+            "label": "Still the sky with a single step to show the depth of your Dao (Dao Heart)",
+            "success": {
+              "text": "Every cloud freezes motionless for a hundred paces; stunned into reverence, {npc} bows and sparks Grand Void Way."
+            },
+            "failure": {
+              "text": "{npc}'s fierce surge breaks the hush, ending the encounter in a wry salute."
+            }
+          },
+          {
+            "label": "Invite them to sit on the crag and talk of the age below",
+            "success": {
+              "text": "Unhurried grace cools {npc}'s battle-hunger into a candid afternoon talk above the clouds."
+            }
+          }
+        ]
+      },
+      "ev_a7p_106": {
+        "title": "Seven Stars of the Dipper Aligning Overhead",
+        "text": "On a cloudless night at {place}, the Seven Stars of the Dipper blaze with uncanny brilliance, casting seven silver threads of starlight straight from zenith onto the stone beneath your feet.",
+        "log": "{root} stood beneath seven aligned beams of Dipper starlight at {place}.",
+        "choices": [
+          {
+            "label": "Link your sage awareness to all seven star-threads to read fate (Spirit Soul)",
+            "success": {
+              "text": "Pure astral clarity floods your consciousness, deepening Deity Transformation cultivation and sparking Star or Heaven's Design Way."
+            },
+            "failure": {
+              "text": "Immense astral weight dazzles your thoughts briefly before the silver beams fade."
+            }
+          },
+          {
+            "label": "Trace the seven-star alignment onto bedrock for future seekers (Insight)",
+            "success": {
+              "text": "Each incised star-line glows softly till dawn, lifting both renown and inner clarity."
+            },
+            "failure": {
+              "text": "The stars wheel faster than your chisel, leaving an unfinished diagram and calm mood."
+            }
+          },
+          {
+            "label": "Watch the slow wheel of the Dipper in stillness until dawn",
+            "success": {
+              "text": "Beneath ten-thousand-year starlight, every earthly worry dissolves clean."
+            }
+          }
+        ]
+      },
+      "ev_a7p_107": {
+        "title": "Primordial Spirit-Vein Phantom Testing a Sage",
+        "text": "Deep within a primordial spirit vein at {place}, dense qi condenses into an ancient guardian phantom—{npc}—barring the radiant vein-heart with a jade-light spear: \"Only one fit to steady mountains and rivers may touch this wellspring!\"",
+        "log": "{root} faced primordial vein phantom {npc} at {place}.",
+        "choices": [
+          {
+            "label": "Meet the jade-light spear squarely with your Deity Transformation arts",
+            "success": {
+              "text": "The phantom shatters into luminous rain pouring into your core alongside a peerless mineral treasure."
+            },
+            "failure": {
+              "text": "The radiant spear pierces your ward, driving you battered back from the vein-heart."
+            }
+          },
+          {
+            "label": "Pledge stewardship over the vein and harmonize with its core (Dao Heart)",
+            "success": {
+              "text": "Sensing genuine stewardship, the phantom lowers its spear, gifting pure essence and Spirit Vein Way."
+            },
+            "failure": {
+              "text": "Unmoved, the phantom holds the threshold firm until you bow and withdraw."
+            }
+          },
+          {
+            "label": "Salute the ancient wellspring respectfully and leave it undisturbed",
+            "success": {
+              "text": "Restraint before raw treasure polishes your sage Dao Heart spotless."
+            }
+          }
+        ]
+      },
+      "ev_a7p_108": {
+        "title": "Epoch-Turning Stillness Where Time Runs Slow",
+        "text": "Standing amid weathered stones at {place}, a stray breeze slows falling leaves and drifting cloud inside your Deity Transformation perception—a vanishing century and the era to come brushing lightly across one breath.",
+        "log": "{root} touched an epoch-turning hush where time slowed at {place}.",
+        "choices": [
+          {
+            "label": "Step inside that slowed breath via the Way of Time",
+            "success": {
+              "text": "Your Time Way resonates cleanly, granting deep sage cultivation and spotless mental stillness."
+            }
+          },
+          {
+            "label": "Use the hushed heartbeat to review a century of cultivation (Insight)",
+            "success": {
+              "text": "Decades of hard-won lessons align cleanly, sparking Time or Years-and-Moons Way."
+            },
+            "failure": {
+              "text": "The falling leaf touches stone and restores the world's pace, leaving deep calm behind."
+            }
+          },
+          {
+            "label": "Close your eyes to the passing breeze and step calmly into the new era",
+            "success": {
+              "text": "Clinging to neither past nor future leaves your Dao Heart wholly at ease."
+            }
+          }
+        ]
+      }
+    },
+    "events_hooks": {
+      "ev_a7h_175": {
+        "title": "Stray Permafrost Wolf Pack After the Glacier Breach",
+        "text": "In the wake of the northern permafrost breach, stray frost wolves still prowl around {place}. Just beyond the timber gate, a pack leader of {npc_realm} might—{npc}—crouches snarling at fleeing traders.",
+        "log": "{root} intercepted stray permafrost wolf {npc} after the glacier breach at {place}.",
+        "choices": [
+          {
+            "label": "Step before the traders and cut down the alpha frost wolf",
+            "success": {
+              "text": "You drop {npc} cleanly, keeping the northern road safe and claiming prime winter pelt material."
+            },
+            "failure": {
+              "text": "Freezing jaws tear your sleeve before watch-horns finally chase {npc} off."
+            }
+          },
+          {
+            "label": "Sound the northern hunters' deep horn-call to turn it aside (Spirit Soul)",
+            "success": {
+              "text": "Spooked by the watch's familiar cadence, {npc} tucks tail and lopes back onto the ice."
+            },
+            "failure": {
+              "text": "Too bold for the bluff, {npc} grazes your flank as it darts past."
+            }
+          },
+          {
+            "label": "Throw the gate wide and usher every trader inside the timber wall",
+            "success": {
+              "text": "Not a single merchant takes a scratch; grateful travelers bow deeply inside the gate."
+            }
+          }
+        ]
+      },
+      "ev_a7h_176": {
+        "title": "Remnant Red-Sand Cultist Hunting the Siege-Breaker",
+        "text": "Remnants of the bandit-cult shattered along the Cô Yên Mạc caravan road still nurse bitter venom. On an open stretch near {place}, outrider {npc} charges out from behind a sandstone bluff: \"You broke our Red-Sand siege—pay for it now!\"",
+        "log": "{root} was ambushed on the road by red-sand cult remnant {npc} near {place}.",
+        "choices": [
+          {
+            "label": "Cut down the cult remnant and settle the desert grudge for good",
+            "success": {
+              "text": "You drop {npc} cleanly in whirling dust and reclaim stolen caravan coin."
+            },
+            "failure": {
+              "text": "{npc} hurls a scorching sand-bomb across your guard before galloping away."
+            }
+          },
+          {
+            "label": "Call out the western surety banners marching close behind (Charisma)",
+            "success": {
+              "text": "Fearing armored surety riders over the crest, {npc} wheels away into the red dunes."
+            },
+            "failure": {
+              "text": "{npc} laughs recklessly and snaps a parting bolt past your shoulder."
+            }
+          },
+          {
+            "label": "Ride the rising dust squall straight clear to the post-station (Spirit Soul)",
+            "success": {
+              "text": "Blowing red grit erases your tracks as you reach the station untouched."
+            },
+            "failure": {
+              "text": "Stinging grit and jagged scree scrape your heel before the station walls appear."
+            }
+          }
+        ]
+      },
+      "ev_a7h_177": {
+        "title": "Venom-Touched Beast Guarding a Post-Miasma Bloom",
+        "text": "Uncovering a newly cleared hollow near {place} after the monsoon miasma tide, you spot a rare bloom rising from cleansed mud—still guarded stubbornly by venom-touched beast {npc} of {npc_realm} might.",
+        "log": "{root} faced venom-touched beast {npc} guarding a post-miasma bloom at {place}.",
+        "choices": [
+          {
+            "label": "Put down the lingering venom beast and harvest the rare bloom",
+            "success": {
+              "text": "You clear {npc} cleanly, purging the hollow's last taint and claiming the luminous bloom."
+            },
+            "failure": {
+              "text": "Spattered venom stings your wrist, forcing you back from the clearing."
+            }
+          },
+          {
+            "label": "Scatter antidote powder to ease its stinging scales and calm it (Insight)",
+            "success": {
+              "text": "Relieved of its venom-ache, {npc} drops its hackles, lets you trim two petals, and pads away."
+            },
+            "failure": {
+              "text": "Startled by the powder, {npc} bolts right through half the flowers before vanishing."
+            }
+          },
+          {
+            "label": "Mark the cleansed hollow so local healers can harvest safely",
+            "success": {
+              "text": "Southern apothecaries thank you warmly for charting the safe bloom."
+            }
+          }
+        ]
+      },
+      "ev_a7h_178": {
+        "title": "{other} Praises the Holding of the Northern Ice-Coast",
+        "text": "Sipping hot tea at {place}, {other} nods with real warmth: \"Folk along the Liên River and frost coast are still talking about the permafrost beast surge. Without your stand on the ice, half those winter ports would have emptied out.\"",
+        "log": "{root} and {other} talked over holding the frost coast at {place}.",
+        "choices": [
+          {
+            "label": "Ask after the northern ice roads and share survival pointers (Charisma)",
+            "success": {
+              "text": "Touched by your concern, {other} presses cold-weather herbs into your pack and warms your bond."
+            },
+            "failure": {
+              "text": "{other} smiles that the winter ice-fish run already looks brisk again, lifting both moods."
+            }
+          },
+          {
+            "label": "Sketch early-warning ice wards along crevasse lines with {other} (Insight)",
+            "success": {
+              "text": "Your shared diagram draws admiration and sparks an insight into Ice or Array Way."
+            },
+            "failure": {
+              "text": "Distant glaciers defy exact mapping from a teahouse, yet {other} still values your foresight."
+            }
+          },
+          {
+            "label": "Credit the frost-coast sentries who endure the northern wind all year",
+            "success": {
+              "text": "{other} admires your modesty and raises a warm cup in salute."
+            }
+          }
+        ]
+      },
+      "ev_a7h_179": {
+        "title": "{other} Discusses Shifting Caravan Politics on Cô Yên Mạc",
+        "text": "Catching up at {place}, {other} grins warmly: \"Ever since you shattered the Red-Sand siege along Cô Yên Mạc, western surety guilds have been scrambling to renew caravan charters. Camel trains are rolling smoothly again!\"",
+        "log": "{root} and {other} spoke of the newly secured Cô Yên Mạc trade road at {place}.",
+        "choices": [
+          {
+            "label": "Ask {other} which desert ores and salt goods are flooding markets (Charisma)",
+            "success": {
+              "text": "{other} points you to fresh western lots and gifts a sleek desert ore specimen."
+            },
+            "failure": {
+              "text": "{other} laughs that caravan rates shift daily and tops off your teacup."
+            }
+          },
+          {
+            "label": "Note that open roads enrich sects and common folk alike (Dao Heart)",
+            "success": {
+              "text": "Your clear-eyed view wins warm agreement from {other} and sparks a note of Trust or Prosperity Way."
+            },
+            "failure": {
+              "text": "{other} nods in easy agreement, warming the conversation."
+            }
+          },
+          {
+            "label": "Smile that calmer roads mean fewer sleepless nights on the trail",
+            "success": {
+              "text": "{other} laughs in relief; easy banter clears away road strain."
+            }
+          }
+        ]
+      },
+      "ev_a7h_180": {
+        "title": "Antidote & Herb Stalls Reopening After the Miasma Tide",
+        "text": "Opening the new season at {place}, herb stalls fragrant with mountain mint and ginger from Kinh Trập Sơn and Đan Huyệt Châu bustle again—welcome proof that the monsoon miasma tide is finally broken.",
+        "log": "{root} saw southern herb markets thriving again at season start in {place}.",
+        "choices": [
+          {
+            "label": "Examine the new post-monsoon detox remedies displayed along the stalls (Insight)",
+            "success": {
+              "text": "Clever new compounding notes yield choice medicinal herbs and a spark of Medicine or Alchemy Way."
+            },
+            "failure": {
+              "text": "Clean herbal aroma clears seasonal stuffiness even though you browse empty-handed."
+            }
+          },
+          {
+            "label": "Praise the gatherers and healers who cleaned the southern valleys (Charisma)",
+            "success": {
+              "text": "Warm cheers ripple down the lane as a grateful apothecary gifts you a purifying talisman."
+            },
+            "failure": {
+              "text": "Busy shoppers hurry past, yet their bright faces still lift your spirits."
+            }
+          },
+          {
+            "label": "Breathe deep the clean herbal air and stroll peacefully through market",
+            "success": {
+              "text": "Watching ordinary commerce bloom again after crisis steadies your spirit completely."
+            }
+          }
+        ]
+      },
+      "ev_a7h_181": {
+        "title": "Dissident Enforcer Challenging Your North Star Verdict",
+        "text": "Stepping into {place}, bitter dark-robed champion {npc} breaks from the crowd straight into your path: \"Your North Star Compact verdict stripped our faction bare! If you dare sit level with apex elders, defend that ruling with steel!\"",
+        "log": "{root} was challenged by dissident champion {npc} over the North Star verdict at {place}.",
+        "choices": [
+          {
+            "label": "Accept openly and defend the North Star verdict before all witnesses",
+            "success": {
+              "text": "A commanding victory silences every dissenter on the square, sending your Compact prestige soaring."
+            },
+            "failure": {
+              "text": "A fierce exchange bruises your guard before hall stewards step between you."
+            }
+          },
+          {
+            "label": "Recite the Compact's founding clauses to strip their complaint bare (Charisma)",
+            "success": {
+              "text": "Air-tight precedent swings the entire plaza behind you, leaving {npc} flushing and retreating."
+            },
+            "failure": {
+              "text": "{npc} snarls that strength writes law and forces you back a stride."
+            }
+          },
+          {
+            "label": "Meet their glare in cool silence and stride calmly past",
+            "success": {
+              "text": "Apex composure refuses to stoop to street brawling, freezing {npc}'s hand at their hilt."
+            }
+          }
+        ]
+      },
+      "ev_a7h_182": {
+        "title": "Apex Admirer Seeking the Victor of the Roof-of-the-World Duel",
+        "text": "As your clash at {place} concludes, a formidable wanderer named {npc} descends from the clouds applauding slowly: \"Every province speaks of your duel with loose apex sovereigns at the roof of the continent—grant me half a watch to test your edge!\"",
+        "log": "{root} was challenged by admirer {npc} after hearing of the Roof-of-the-Continent duel at {place}.",
+        "choices": [
+          {
+            "label": "Welcome the bold admirer straight back into live steel",
+            "success": {
+              "text": "A dazzling second victory cements your continental legend alongside crisp Dao gains and rare ore."
+            },
+            "failure": {
+              "text": "Back-to-back bouts catch up with a stinging blow before {npc} salutes your grit."
+            }
+          },
+          {
+            "label": "Hold steel sheathed and share one hard-won lesson from that summit (Dao Heart)",
+            "success": {
+              "text": "A single calm pointer opens {npc}'s eyes in deep gratitude and sparks Pinnacle Way."
+            },
+            "failure": {
+              "text": "{npc} looks sorry to miss a live clash, though they still bow respectfully."
+            }
+          },
+          {
+            "label": "Smile and promise a fresh bout at next year's grand conclave",
+            "success": {
+              "text": "{npc} grins eagerly at the promise and streaks off across the sky."
+            }
+          }
+        ]
+      },
+      "ev_a7h_183": {
+        "title": "Epoch-Covenant Bells Ringing Across Twenty Provinces",
+        "text": "New-year bells at {place} toll with rare solemnity as great sects and wanderers across all twenty provinces light incense to honor the Epoch Covenant you helped seal among rival patriarchs for the coming century.",
+        "log": "{root} heard Epoch-Covenant bells ringing across the provinces at New Year in {place}.",
+        "choices": [
+          {
+            "label": "Send a blessing talisman aloft with the covenant bells (Dao Heart)",
+            "success": {
+              "text": "Continental goodwill resonates with your core, granting smooth cultivation and high esteem."
+            },
+            "failure": {
+              "text": "Fading bell-notes settle quietly across your spirit."
+            }
+          },
+          {
+            "label": "Contemplate the century's turning course beneath the bronze chime (Insight)",
+            "success": {
+              "text": "Seeing clearly across generations sparks an insight into Heaven or Myriad-Ages Way."
+            },
+            "failure": {
+              "text": "No sage foresees every twist of a century, yet calm resolve holds steady."
+            }
+          },
+          {
+            "label": "Drink a quiet first-morning cup watching peaceful streets wake",
+            "success": {
+              "text": "Seeing twenty provinces greet a peaceful morning is reward enough to clear every care."
+            }
+          }
+        ]
+      },
+      "ev_a7h_184": {
+        "title": "Covenant-Breaking Demon Striking After Tribulation",
+        "text": "Just as tribulation thunder clears over {place}, ruthless covenant-breaker {npc} slashes down onto the crater rim laughing darkly: \"Architect of the Epoch Covenant binding our kind—spent from lightning, your reign ends right here!\"",
+        "log": "{root} was ambushed after tribulation by covenant-breaking demon {npc} at {place}.",
+        "choices": [
+          {
+            "label": "Raise your post-tribulation might and strike the covenant-breaker down",
+            "success": {
+              "text": "Your decisive strike breaks {npc}'s ambush cold, cementing continental awe for the Epoch Covenant."
+            },
+            "failure": {
+              "text": "Unhealed lightning-burns cost you dearly before you finally force {npc} off."
+            }
+          },
+          {
+            "label": "Pull lingering crater static into a ward quenching their dark aura (Dao Heart)",
+            "success": {
+              "text": "Stray heavenly thunder scorches {npc}'s dark arts back on them, sending them bolting."
+            },
+            "failure": {
+              "text": "Fading static falters early, letting a dark palm bruise your chest before you pull clear."
+            }
+          },
+          {
+            "label": "Streak out of the crater straight toward allied wards to recover (Spirit Soul)",
+            "success": {
+              "text": "Too wise to fight spent on an enemy's terms, you streak cleanly back to allied ground."
+            },
+            "failure": {
+              "text": "A parting black arc clips your shoulder just before allied wards close behind you."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

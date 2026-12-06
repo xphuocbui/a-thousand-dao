@@ -1560,7 +1560,17 @@ func _exec_trait_verb(
 	if not bool(_accept_score(verb, player, sh, npc, season_now).accept):
 		_bump_season_count(meta)
 		_apply_refuse_effects(npc, verb, effect_lines)
-		return {"ok": true, "accepted": false, "result_key": "refuse"}
+		var refuse_subs: Dictionary = {}
+		if vid == "trade_curio":
+			var req_item_id: String = str(params.get("item_id", ""))
+			var ref_curio: Dictionary = _pick_curio(player, req_item_id, true)
+			if ref_curio.is_empty() and req_item_id != "":
+				var raw_it: Dictionary = _db.get_record("items", req_item_id)
+				if not raw_it.is_empty() and str(raw_it.get("owner_id", "")) == player.id:
+					ref_curio = raw_it
+			if not ref_curio.is_empty():
+				refuse_subs["{item}"] = str(ref_curio.get("name", str(ref_curio.get("id", ""))))
+		return {"ok": true, "accepted": false, "result_key": "refuse", "subs": refuse_subs}
 
 	var p_held: Array = _held_traits(_player_dict(player))
 	var n_held: Array = _held_traits(npc)

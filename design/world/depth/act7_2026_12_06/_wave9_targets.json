@@ -1,0 +1,1603 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave9",
+  "description": "Wave 9 Final Hardening & Polish targets: exact remaining single-line generic dialogue buckets (to reach 0 single-line buckets!), next 50 unvoiced Tier B cast (411 -> 451), and 12 open Y1300-1349 SWE slots for swe_a7_49..60 (-> 228).",
+  "totals": {
+    "single_line_dialogue_buckets": 34,
+    "unvoiced_notable_cast_w9": 50,
+    "open_late_swe_slots_total": 133,
+    "open_late_swe_slots_picked": 12
+  },
+  "single_line_dialogue_buckets": [
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Ngươi dò la tung tích người khác trước mặt {self} làm gì? Biến đi!"
+    },
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "existing_line_vi": "Hỏi về {target} làm gì? Mấy chuyện nhạy cảm ấy {self} không mở miệng miễn phí đâu."
+    },
+    {
+      "verb": "charm",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "existing_line_vi": "Tâm tĩnh như nước giếng cổ, chẳng vì nửa nụ cười của {you} mà gợn sóng. Xin giữ lễ."
+    },
+    {
+      "verb": "companion",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "existing_line_vi": "Đồng hành chia hiểm nguy thì dễ, đến lúc chia cơ duyên lại khó nói lắm, {you}. {self} xin kiếu."
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "refuse",
+      "bucket": "generic",
+      "existing_line_vi": "Muốn tuyệt giao hay không cũng chẳng còn gì để nói nữa."
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "cold",
+      "existing_line_vi": "{item} loại này ngoài chợ đầy rẫy. Đừng phí thời gian của {self}."
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "haughty:neutral",
+      "existing_line_vi": "Mang thứ tầm thường thế này tới tặng {self}, {you} coi thường {self} quá chăng?"
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "existing_line_vi": "Chuyện vặt của {you} tự mình đi mà giải quyết; đừng làm phiền {self}."
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Còn mặt mũi đến cầu cứu {self} sao? {you} tự lo thân đi!"
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "existing_line_vi": "Giúp không công chẳng hợp quy tắc của {self}, {you} ạ. Tìm người khác đi."
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "refuse",
+      "bucket": "wild:hostile",
+      "existing_line_vi": "Lại thêm một gã công tử cậy thế gia tộc! Nói cho {you} biết, {self} chém chẳng nể họ nào hết!"
+    },
+    {
+      "verb": "provoke",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "existing_line_vi": "Chọc cho {self} ra tay trước để {you} chiếm danh nghĩa tự vệ à? Trò cũ rích ấy không lừa được {self} đâu!"
+    },
+    {
+      "verb": "repay",
+      "result": "refuse",
+      "bucket": "generic",
+      "existing_line_vi": "Hiện giữa hai ta chưa có món nợ nào cần thanh toán cả, {you}."
+    },
+    {
+      "verb": "repay",
+      "result": "refuse",
+      "bucket": "gentle:warm",
+      "existing_line_vi": "Chuyện nhỏ năm xưa {self} vốn không ghi sổ, {you} đừng bận tâm chuyện hoàn trả làm gì."
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Tỷ thí với {you} làm gì? Đã đánh với {you} thì {self} chỉ đánh sinh tử thôi!"
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "pious:neutral",
+      "existing_line_vi": "Hôm nay {self} đang điều tức giữ khí, không tiện động thủ. Hẹn {you} dịp khác."
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "blunt:warm",
+      "existing_line_vi": "Khá lắm! Đỡ trượt đúng một nhịp là bị {you} khóa kín đường lui rồi — đánh tiếp lần sau nhớ báo {self}!"
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "cold",
+      "existing_line_vi": "Là {self} chậm nửa phân. Lần sau sẽ không dễ vậy đâu."
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "courteous:friendly",
+      "existing_line_vi": "Chiêu thức của {you} biến hóa khôn lường, {self} thua tâm phục khẩu phục! Trận này học được rất nhiều."
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "haughty:neutral",
+      "existing_line_vi": "Hừ… nhất thời sơ suất thôi. Nhưng không thể phủ nhận {you} có chút bản lĩnh."
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "wild:warm",
+      "existing_line_vi": "Sảng khoái! Đánh thế mới đã tay! Lần sau {self} nhất định gỡ lại, {you} cứ đợi đấy!"
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Dạy {you} để sau này {you} quay lại đối phó {self} sao? Nực cười!"
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "existing_line_vi": "Cơ duyên chưa chín, giảng sớm chỉ khiến {you} lạc lối. Hãy tự ngộ thêm một thời gian."
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "existing_line_vi": "Truyền nghề cho {you} rồi mai mốt {you} vượt mặt {self} à? Không dại đâu."
+    },
+    {
+      "verb": "threaten",
+      "result": "refuse",
+      "bucket": "haughty:hostile",
+      "existing_line_vi": "Giữa thanh thiên bạch nhật mà dám uy hiếp {self}? {you} chưa đủ cân lượng đâu!"
+    },
+    {
+      "verb": "threaten",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "existing_line_vi": "Của cải có thể mất, nhưng khí tiết tu sĩ không thể cúi đầu trước kẻ cướp!"
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "warm",
+      "existing_line_vi": "Khách quen ghé qua là mừng rồi! {you} cứ chọn thong thả, có món tốt {self} để riêng cho."
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "cold",
+      "existing_line_vi": "Hôm nay {self} không mở túi đổi đồ với {you}."
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Kể cả {you} chồng núi linh thạch trước mặt, {self} cũng chẳng bán một cọng cỏ!"
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "existing_line_vi": "Làm ăn phải nhìn mặt khách. Hôm nay chưa hợp duyên giao dịch với {you} đâu."
+    },
+    {
+      "verb": "wager",
+      "result": "win",
+      "bucket": "blunt:warm",
+      "existing_line_vi": "Chết tiệt, tay {you} đỏ thật! Cầm trọn {amount} linh thạch đi — lần sau {self} nhất định gỡ vốn!"
+    },
+    {
+      "verb": "wager",
+      "result": "win",
+      "bucket": "sly:neutral",
+      "existing_line_vi": "Cười đẹp lắm, {you} — {amount} linh thạch thuộc về {you}. Nhưng chớ rời chiếu sớm quá đấy."
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "existing_line_vi": "Ủy thác của {self} không phải hạng lính đánh thuê nào cũng gánh nổi. {you} chưa đủ tầm."
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "hostile",
+      "existing_line_vi": "Giao việc cho {you} để tự rước họa vào thân à? Không đời nào!"
+    }
+  ],
+  "unvoiced_notable_cast_w9": [
+    {
+      "key": "lu_niem_ha",
+      "name": "Lữ Niệm Hà",
+      "tier": "B",
+      "sect": "thai_chi",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The mistress's true disciple; a ferryman's daughter of Đào Sa, orphaned in the Ferry War",
+      "wants": "To walk her brother out of Lạc Hà and onto the valley's landing, and never again to put a child under fifteen on the dike list.",
+      "personality": [
+        "Stubborn",
+        "Loyal",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "man_tiet_thanh",
+      "name": "Mẫn Tiết Thanh",
+      "tier": "B",
+      "sect": "truc_thuc",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The head's true disciple and expected heir; runs the seed harvest",
+      "wants": "The censer in his own hands one spring, and to learn what test he failed.",
+      "personality": [
+        "Diligent",
+        "Humble",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "pho_ngao_suong",
+      "name": "Phó Ngạo Sương",
+      "tier": "B",
+      "sect": "ngao_tuyet",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The founder's first disciple and the school's best sword; the price the sword sage wrote for",
+      "wants": "A master past Trúc Cơ, which the school cannot give her.",
+      "personality": [
+        "Patient",
+        "Honest",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "quan_tich_am",
+      "name": "Quan Tịch Âm",
+      "tier": "B",
+      "sect": "van_hac",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's true disciple and heir; the academy's best player of the Monk's Rest",
+      "wants": "To reach midwinter without anyone learning that she dreads the twelfth movement, and to be the heir the pines remember for her silences.",
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Humble"
+      ]
+    },
+    {
+      "key": "tang_van_tieu",
+      "name": "Tăng Vân Tiêu",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The head's second disciple; runs the sect's caravans and market stalls",
+      "wants": "To touch the last stage of Trúc Cơ's peak once, before Tô Mộ Vân (to_mo_van) outranks him; he would sell a stall for it.",
+      "personality": [
+        "Ambitious",
+        "Greedy",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "te_tu_to",
+      "name": "Tề Tử Tô",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The Furnace Hall's senior inner alchemist; a heretic in the making",
+      "wants": "To finish reading the Rotting Canopy Canon before the sealed shelf is found open.",
+      "personality": [
+        "Ambitious",
+        "Callous",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "tham_tho_bich",
+      "name": "Thẩm Thổ Bích",
+      "tier": "B",
+      "sect": "thu_phan",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's true disciple; keeper of the grave-jade beds",
+      "wants": "One whole stone of grave jade for her Kết Đan, and the head's seat after the head.",
+      "personality": [
+        "Ambitious",
+        "Greedy",
+        "Callous"
+      ]
+    },
+    {
+      "key": "thieu_van_linh",
+      "name": "Thiệu Văn Linh",
+      "tier": "B",
+      "sect": "vu_linh",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The mistress's true disciple, who has tried nine times to cast a listening bell",
+      "wants": "A bell that listens, poured before the mistress does it for her.",
+      "personality": [
+        "Ambitious",
+        "Impatient",
+        "Faithless"
+      ]
+    },
+    {
+      "key": "tich_lang_tung",
+      "name": "Tịch Lang Tung",
+      "tier": "B",
+      "sect": "tam_kiem",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Co-founder and chief guide of the hall",
+      "wants": "To get Hướng Thiết Lan off the Hall of Cold Law's oath without making her lie.",
+      "personality": [
+        "Patient",
+        "Loyal",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "ung_le_am",
+      "name": "Ứng Lê Âm",
+      "tier": "B",
+      "sect": "le_hoa",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The abbess's true disciple and bell-ringer of the Upper Hermitage",
+      "wants": "To keep the bell rung while the abbess rides to Hòe Âm, and never to be the one who sits against the seal.",
+      "personality": [
+        "Compassionate",
+        "Humble",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "yen_thu_hong",
+      "name": "Yến Thu Hồng",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Thôi Khinh Hồng's last disciple and only attendant at the retreat",
+      "wants": "To see her master take one step of the Startled Goose without a cough.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Humble"
+      ]
+    },
+    {
+      "key": "an_thuy_vu",
+      "name": "An Thúy Vũ",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Bird keeper of the Wutong Court",
+      "wants": "Vu Ngô Đồng to take his palms off the tree for one night.",
+      "personality": [
+        "Cautious",
+        "Loyal",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "au_duong_tan_di",
+      "name": "Âu Dương Tân Di",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The founder's last blood, kept on the ridge by the Cliff Hall",
+      "wants": "To go down to the new seat and grow magnolias like any other disciple.",
+      "personality": [
+        "Impatient",
+        "Deceitful",
+        "Fickle"
+      ]
+    },
+    {
+      "key": "can_tri_vi",
+      "name": "Cận Tri Vị",
+      "tier": "B",
+      "sect": "le_tuyen",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The school's taster: every cask, every pill, every poison; blind since 1150",
+      "wants": "The cutting acknowledged as Mai's order, in writing, before the Pivot's steward dies.",
+      "personality": [
+        "Cruel",
+        "Vengeful",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "chung_hong_lo",
+      "name": "Chung Hồng Lô",
+      "tier": "B",
+      "sect": "vu_linh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mistress of the furnace: the hall's master caster at the pour",
+      "wants": "The lightning bell poured, and her own mark stamped on a casting.",
+      "personality": [
+        "Wrathful",
+        "Diligent",
+        "Arrogant"
+      ]
+    },
+    {
+      "key": "cuu_bat_ngu",
+      "name": "Cừu Bất Ngữ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Đỗ Tinh Hà's last disciple, a spearman of the Dao Quang Hall",
+      "wants": "To hear his master's last order before it is spoken.",
+      "personality": [
+        "Reclusive",
+        "Loyal",
+        "Wrathful"
+      ]
+    },
+    {
+      "key": "dam_van_chung",
+      "name": "Đàm Vãn Chung",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mạnh Lưu Ly's first disciple; rings the evening bell at the new seat",
+      "wants": "For her master to be head without the price coming out of her mother's grave.",
+      "personality": [
+        "Loyal",
+        "Cautious",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "dang_phi_diem",
+      "name": "Đằng Phi Diễm",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The inner gate's best fan; holds the top step of the stair",
+      "wants": "Kết Đan before Du Diễm Ca.",
+      "personality": [
+        "Arrogant",
+        "Brave",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "diep_an_thu",
+      "name": "Diệp Ẩn Thư",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Inner disciple who reads a righteous sword manual by night",
+      "wants": "To teach a righteous sword to one student who will not be sent south as a weapon.",
+      "personality": [
+        "Compassionate",
+        "Reclusive",
+        "Honest"
+      ]
+    },
+    {
+      "key": "doi_huyen_nghien",
+      "name": "Đới Huyền Nghiên",
+      "tier": "B",
+      "sect": "nam_pho",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Ink-grinder at the Jade Milk spring; paints the hall's dark talismans at night, paid by the sheet",
+      "wants": "Enough stones by the sheet to buy his mother a house below the karst, before he has to go up it.",
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "doi_kim_truc",
+      "name": "Đới Kim Trục",
+      "tier": "B",
+      "sect": "nhan_van",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Carries the abbey's door scrolls to the island markets; signs some of them",
+      "wants": "A stall on the mainland with his own name on the sign, and no master above it.",
+      "personality": [
+        "Greedy",
+        "Gregarious",
+        "Fickle"
+      ]
+    },
+    {
+      "key": "doi_liet_cuong",
+      "name": "Đới Liệt Cương",
+      "tier": "B",
+      "sect": "phan_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Captain of the hall's levy; guards the road between Tang Điền and the Fire Court",
+      "wants": "The levy off the palace road, and one duel on the Fire Court's stair.",
+      "personality": [
+        "Wrathful",
+        "Warlike",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "dong_tinh_ho",
+      "name": "Đổng Tịnh Hồ",
+      "tier": "B",
+      "sect": "cung_tinh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Watcher of Tinh Lạc Hồ, who reads the Dipper in the lake each night",
+      "wants": "To be told truthfully whether the pole star is gone from the lake, or to see it back in the water.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "du_bon_van",
+      "name": "Dư Bôn Vân",
+      "tier": "B",
+      "sect": "muc_van",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The manor's race rider; won every race at the lord's festival in 1185",
+      "wants": "To race Lạc Hà's Geese Hall cadets on their own drill field and win on the third lap.",
+      "personality": [
+        "Arrogant",
+        "Arbitrary",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "giai_van_tieu",
+      "name": "Giải Vân Tiêu",
+      "tier": "B",
+      "sect": "bach_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the post birds; flies the palace's ordinary letters",
+      "wants": "A post-house of his own in Hà Loan with a roof of birds, and every seal on the road one he can read.",
+      "personality": [
+        "Gregarious",
+        "Deceitful",
+        "Brave"
+      ]
+    },
+    {
+      "key": "giang_vong_pham",
+      "name": "Giang Vọng Phàm",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Island hall disciple; the last blood of Cô Phàm Các's founder",
+      "wants": "To sail on the third boat as more than ballast.",
+      "personality": [
+        "Brave",
+        "Fickle",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "han_thuy_mac",
+      "name": "Hàn Thủy Mặc",
+      "tier": "B",
+      "sect": "hoa_tinh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The Hall's resident ink-maker at the Pivot's seat, who supplies the archive of the Compact",
+      "wants": "To walk home to Khai Dương one day each month without the archive's eyes on his back.",
+      "personality": [
+        "Loyal",
+        "Cautious",
+        "Humble"
+      ]
+    },
+    {
+      "key": "hau_bach_chu",
+      "name": "Hầu Bách Chu",
+      "tier": "B",
+      "sect": "binh_thuy",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Shipwright of the Tide Hall; built the ferry, the coast traders and both lost boats",
+      "wants": "One hull of his reaching the far shore and coming home with its paint dry.",
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Humble"
+      ]
+    },
+    {
+      "key": "ho_tam_ky",
+      "name": "Hồ Tầm Kỳ",
+      "tier": "B",
+      "sect": "thien_bao",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Buyer of living lots: beasts and beast parts for the season auction",
+      "wants": "A living lot no one has ever seen at auction, and her own name on the lot-book beside it.",
+      "personality": [
+        "Callous",
+        "Brave",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "hoang_phu_tich",
+      "name": "Hoàng Phủ Tịch",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Senior archivist of Tàng Ước Các, who expects the archive",
+      "wants": "The archive, and the keeper's key-cord at his own neck.",
+      "personality": [
+        "Ambitious",
+        "Faithless",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "hung_diem_nhi",
+      "name": "Hùng Diễm Nhi",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Hùng Phần Vũ's daughter, the palace's ward since she asked to go at twelve; serves at the Nest on the vent's lip",
+      "wants": "Her father's hall free, and the chair of it her own.",
+      "personality": [
+        "Stubborn",
+        "Ambitious",
+        "Wrathful"
+      ]
+    },
+    {
+      "key": "khuat_liep_nguyen",
+      "name": "Khuất Liệp Nguyên",
+      "tier": "B",
+      "sect": "truc_thuc",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Rat warden of Trúc Thử Nguyên, the bamboo rats' plain three tiles from the garden",
+      "wants": "A count of rats the head must answer to, and the hawk-keeper's debt cleared by spring.",
+      "personality": [
+        "Greedy",
+        "Brave",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "khuc_liet_duong",
+      "name": "Khúc Liệt Dương",
+      "tier": "B",
+      "sect": "phat_y",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Swordswoman back from twenty years on the caravan roads",
+      "wants": "To ride south and see for herself that the company's contract is kept, and a first hire for Viên Tịch Chiếu.",
+      "personality": [
+        "Brave",
+        "Wrathful",
+        "Honest"
+      ]
+    },
+    {
+      "key": "khuong_han_ly",
+      "name": "Khuông Hàn Ly",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "First hand of the Array Hall, Cận Tùng Hàn's chosen successor",
+      "wants": "To be asked to lay a road that holds one person, not a patrol, and to be left the hall without having to use it.",
+      "personality": [
+        "Ambitious",
+        "Diligent",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "kien_muc_hai",
+      "name": "Kiển Mục Hải",
+      "tier": "B",
+      "sect": "vong_trieu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Keeper of the northern lamp in the crumbling fort of Liệu Phàm Bảo",
+      "wants": "A relief posted before another winter, and an answer to his letters.",
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "kieu_vong_hai",
+      "name": "Kiều Vọng Hải",
+      "tier": "B",
+      "sect": "binh_thuy",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Captain of the sect's coast traders; widow of the captain lost in 1187",
+      "wants": "To learn where Tôn Viễn Hàng's boat went down, and to see Lận Viễn Phàm answer for the lending.",
+      "personality": [
+        "Vengeful",
+        "Brave",
+        "Arbitrary"
+      ]
+    },
+    {
+      "key": "la_tiem_da",
+      "name": "Lã Tiềm Dạ",
+      "tier": "B",
+      "sect": "coc_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The abbey's rain-caller in Thu Trì, who calls the Night Rain Market's rain",
+      "wants": "A room above the market with a window on the rain, and no grey robe to wear in it.",
+      "personality": [
+        "Deceitful",
+        "Pragmatic",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "lai_hoanh_chi",
+      "name": "Lại Hoành Chi",
+      "tier": "B",
+      "sect": "ho_lam",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Warden of the eastern woods; sells spirit logs past the lord",
+      "wants": "To be paid what the hall's wood is worth, and to be the man Thúy Vi's furnaces ask for by name.",
+      "personality": [
+        "Greedy",
+        "Callous",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "lo_niem_ca",
+      "name": "Lô Niệm Ca",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Boat Hall disciple; Lô Xướng Vãn's grandson",
+      "wants": "To fight the Ferry War again and win it.",
+      "personality": [
+        "Vengeful",
+        "Cruel",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "luc_dao_hoa",
+      "name": "Lục Đạo Hoa",
+      "tier": "B",
+      "sect": "coc_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the spirit-rice terraces; a son of the Lục family of Phong Đăng",
+      "wants": "A terrace harvest no tax can reach, and a place for every boy the Bell Test turned away.",
+      "personality": [
+        "Diligent",
+        "Content",
+        "Generous"
+      ]
+    },
+    {
+      "key": "luong_tac_bang",
+      "name": "Lương Tạc Băng",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Lake Hall inner disciple; the loudest voice for a Water gate",
+      "wants": "A Water inner gate at Noãn Ốc, taught the Rain on the Pine Sea canon.",
+      "personality": [
+        "Ambitious",
+        "Just",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "luyen_to_y",
+      "name": "Luyện Tố Y",
+      "tier": "B",
+      "sect": "vu_an",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mist-layer of the Phù Kiều road; on Tùng Đào's money",
+      "wants": "To pay off her brother's debts and be a mist-layer who answers to no one.",
+      "personality": [
+        "Deceitful",
+        "Compassionate",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "ly_tang_ky",
+      "name": "Lý Tang Ký",
+      "tier": "B",
+      "sect": "yen_quang",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Keeper of the mulberry wood; sells the pavilion's pills",
+      "wants": "A bench among the Thúy Vi guild's elders, as one of them and not as a supplier.",
+      "personality": [
+        "Greedy",
+        "Callous",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "mieu_thach_lan",
+      "name": "Miêu Thạch Lan",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Array runner of the Bridge Hall; tends the galleries under the seat",
+      "wants": "To open the locked gallery once and learn what the head reads there.",
+      "personality": [
+        "Reclusive",
+        "Diligent",
+        "Honest"
+      ]
+    },
+    {
+      "key": "ngac_hai_tieu",
+      "name": "Ngạc Hải Tiêu",
+      "tier": "B",
+      "sect": "trac_anh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Harpoon captain of the terrace's whaleboats",
+      "wants": "A name on the coast above Đoàn Thanh Lãng's, and the head's seat before the calf is grown.",
+      "personality": [
+        "Greedy",
+        "Ambitious",
+        "Brave"
+      ]
+    },
+    {
+      "key": "nghiem_quy_khu",
+      "name": "Nghiêm Quy Khứ",
+      "tier": "B",
+      "sect": "xuyen_lam",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The Tower's deserter of 1177, now a staff of the Gate; his life lamp still burns in the Tower's soul vaults",
+      "wants": "To die when his own lamp goes out, not when the Tower's shears close.",
+      "personality": [
+        "Honest",
+        "Cautious",
+        "Humble"
+      ]
+    },
+    {
+      "key": "ngo_bat_tan",
+      "name": "Ngô Bất Tán",
+      "tier": "B",
+      "sect": "nhan_tran",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The one survivor of the file lost on the Ngư Ca border in the Ferry War",
+      "wants": "To hear Tùng Đào's name said aloud at the gate once, and answered.",
+      "personality": [
+        "Loyal",
+        "Vengeful",
+        "Calm"
+      ]
+    },
+    {
+      "key": "nhiem_thua_nghiep",
+      "name": "Nhiễm Thừa Nghiệp",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Công Tôn Duẫn's disciple and Doãn Hi Hòa's open rival",
+      "wants": "The Seal for his master, and Doãn Hi Hòa laid flat in front of the whole floor.",
+      "personality": [
+        "Ambitious",
+        "Loyal",
+        "Cruel"
+      ]
+    },
+    {
+      "key": "nhiep_co_dang",
+      "name": "Nhiếp Cô Đăng",
+      "tier": "B",
+      "sect": "tran_sa",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The hall's watcher on Dạ Quang's escorts",
+      "wants": "To end her days at a lamp's distance from the one honest man on the road, and never to write the last page of the watch.",
+      "personality": [
+        "Patient",
+        "Reclusive",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "nhiep_ngoc_am",
+      "name": "Nhiếp Ngọc Âm",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The inner gate's best voice; sings the Evening Song at Tử Điện Thành",
+      "wants": "To bring her mother out across the Petal Shore line before the next war closes it.",
+      "personality": [
+        "Deceitful",
+        "Compassionate",
+        "Faithless"
+      ]
+    }
+  ],
+  "open_late_swe_slots_12": [
+    {
+      "year": 1300,
+      "season": 2
+    },
+    {
+      "year": 1304,
+      "season": 2
+    },
+    {
+      "year": 1308,
+      "season": 3
+    },
+    {
+      "year": 1313,
+      "season": 0
+    },
+    {
+      "year": 1317,
+      "season": 0
+    },
+    {
+      "year": 1321,
+      "season": 2
+    },
+    {
+      "year": 1325,
+      "season": 1
+    },
+    {
+      "year": 1329,
+      "season": 3
+    },
+    {
+      "year": 1333,
+      "season": 3
+    },
+    {
+      "year": 1337,
+      "season": 3
+    },
+    {
+      "year": 1342,
+      "season": 0
+    },
+    {
+      "year": 1346,
+      "season": 1
+    }
+  ],
+  "open_late_swe_slots_all": [
+    {
+      "year": 1300,
+      "season": 2
+    },
+    {
+      "year": 1300,
+      "season": 3
+    },
+    {
+      "year": 1301,
+      "season": 0
+    },
+    {
+      "year": 1301,
+      "season": 1
+    },
+    {
+      "year": 1301,
+      "season": 3
+    },
+    {
+      "year": 1302,
+      "season": 0
+    },
+    {
+      "year": 1302,
+      "season": 2
+    },
+    {
+      "year": 1302,
+      "season": 3
+    },
+    {
+      "year": 1303,
+      "season": 0
+    },
+    {
+      "year": 1303,
+      "season": 1
+    },
+    {
+      "year": 1303,
+      "season": 2
+    },
+    {
+      "year": 1304,
+      "season": 2
+    },
+    {
+      "year": 1304,
+      "season": 3
+    },
+    {
+      "year": 1305,
+      "season": 0
+    },
+    {
+      "year": 1305,
+      "season": 2
+    },
+    {
+      "year": 1306,
+      "season": 0
+    },
+    {
+      "year": 1306,
+      "season": 1
+    },
+    {
+      "year": 1306,
+      "season": 2
+    },
+    {
+      "year": 1307,
+      "season": 0
+    },
+    {
+      "year": 1307,
+      "season": 2
+    },
+    {
+      "year": 1307,
+      "season": 3
+    },
+    {
+      "year": 1308,
+      "season": 1
+    },
+    {
+      "year": 1308,
+      "season": 3
+    },
+    {
+      "year": 1309,
+      "season": 1
+    },
+    {
+      "year": 1309,
+      "season": 2
+    },
+    {
+      "year": 1309,
+      "season": 3
+    },
+    {
+      "year": 1310,
+      "season": 0
+    },
+    {
+      "year": 1310,
+      "season": 2
+    },
+    {
+      "year": 1310,
+      "season": 3
+    },
+    {
+      "year": 1311,
+      "season": 1
+    },
+    {
+      "year": 1311,
+      "season": 2
+    },
+    {
+      "year": 1311,
+      "season": 3
+    },
+    {
+      "year": 1312,
+      "season": 1
+    },
+    {
+      "year": 1313,
+      "season": 0
+    },
+    {
+      "year": 1313,
+      "season": 1
+    },
+    {
+      "year": 1313,
+      "season": 2
+    },
+    {
+      "year": 1314,
+      "season": 0
+    },
+    {
+      "year": 1314,
+      "season": 2
+    },
+    {
+      "year": 1314,
+      "season": 3
+    },
+    {
+      "year": 1315,
+      "season": 0
+    },
+    {
+      "year": 1315,
+      "season": 1
+    },
+    {
+      "year": 1315,
+      "season": 3
+    },
+    {
+      "year": 1316,
+      "season": 0
+    },
+    {
+      "year": 1316,
+      "season": 1
+    },
+    {
+      "year": 1317,
+      "season": 0
+    },
+    {
+      "year": 1317,
+      "season": 2
+    },
+    {
+      "year": 1317,
+      "season": 3
+    },
+    {
+      "year": 1318,
+      "season": 0
+    },
+    {
+      "year": 1318,
+      "season": 1
+    },
+    {
+      "year": 1318,
+      "season": 3
+    },
+    {
+      "year": 1319,
+      "season": 1
+    },
+    {
+      "year": 1319,
+      "season": 2
+    },
+    {
+      "year": 1319,
+      "season": 3
+    },
+    {
+      "year": 1320,
+      "season": 1
+    },
+    {
+      "year": 1320,
+      "season": 3
+    },
+    {
+      "year": 1321,
+      "season": 2
+    },
+    {
+      "year": 1321,
+      "season": 3
+    },
+    {
+      "year": 1322,
+      "season": 0
+    },
+    {
+      "year": 1322,
+      "season": 2
+    },
+    {
+      "year": 1322,
+      "season": 3
+    },
+    {
+      "year": 1323,
+      "season": 0
+    },
+    {
+      "year": 1323,
+      "season": 1
+    },
+    {
+      "year": 1323,
+      "season": 2
+    },
+    {
+      "year": 1324,
+      "season": 1
+    },
+    {
+      "year": 1324,
+      "season": 2
+    },
+    {
+      "year": 1324,
+      "season": 3
+    },
+    {
+      "year": 1325,
+      "season": 1
+    },
+    {
+      "year": 1325,
+      "season": 2
+    },
+    {
+      "year": 1326,
+      "season": 0
+    },
+    {
+      "year": 1326,
+      "season": 1
+    },
+    {
+      "year": 1326,
+      "season": 3
+    },
+    {
+      "year": 1327,
+      "season": 1
+    },
+    {
+      "year": 1327,
+      "season": 2
+    },
+    {
+      "year": 1327,
+      "season": 3
+    },
+    {
+      "year": 1328,
+      "season": 1
+    },
+    {
+      "year": 1328,
+      "season": 3
+    },
+    {
+      "year": 1329,
+      "season": 0
+    },
+    {
+      "year": 1329,
+      "season": 3
+    },
+    {
+      "year": 1330,
+      "season": 0
+    },
+    {
+      "year": 1330,
+      "season": 1
+    },
+    {
+      "year": 1330,
+      "season": 3
+    },
+    {
+      "year": 1331,
+      "season": 0
+    },
+    {
+      "year": 1331,
+      "season": 1
+    },
+    {
+      "year": 1331,
+      "season": 3
+    },
+    {
+      "year": 1332,
+      "season": 1
+    },
+    {
+      "year": 1332,
+      "season": 2
+    },
+    {
+      "year": 1332,
+      "season": 3
+    },
+    {
+      "year": 1333,
+      "season": 0
+    },
+    {
+      "year": 1333,
+      "season": 3
+    },
+    {
+      "year": 1334,
+      "season": 0
+    },
+    {
+      "year": 1334,
+      "season": 1
+    },
+    {
+      "year": 1334,
+      "season": 2
+    },
+    {
+      "year": 1335,
+      "season": 1
+    },
+    {
+      "year": 1335,
+      "season": 2
+    },
+    {
+      "year": 1335,
+      "season": 3
+    },
+    {
+      "year": 1336,
+      "season": 0
+    },
+    {
+      "year": 1336,
+      "season": 1
+    },
+    {
+      "year": 1336,
+      "season": 2
+    },
+    {
+      "year": 1337,
+      "season": 1
+    },
+    {
+      "year": 1337,
+      "season": 3
+    },
+    {
+      "year": 1338,
+      "season": 1
+    },
+    {
+      "year": 1338,
+      "season": 2
+    },
+    {
+      "year": 1338,
+      "season": 3
+    },
+    {
+      "year": 1339,
+      "season": 0
+    },
+    {
+      "year": 1339,
+      "season": 2
+    },
+    {
+      "year": 1339,
+      "season": 3
+    },
+    {
+      "year": 1340,
+      "season": 1
+    },
+    {
+      "year": 1340,
+      "season": 3
+    },
+    {
+      "year": 1341,
+      "season": 0
+    },
+    {
+      "year": 1341,
+      "season": 2
+    },
+    {
+      "year": 1342,
+      "season": 0
+    },
+    {
+      "year": 1342,
+      "season": 2
+    },
+    {
+      "year": 1342,
+      "season": 3
+    },
+    {
+      "year": 1343,
+      "season": 0
+    },
+    {
+      "year": 1343,
+      "season": 1
+    },
+    {
+      "year": 1343,
+      "season": 3
+    },
+    {
+      "year": 1344,
+      "season": 0
+    },
+    {
+      "year": 1344,
+      "season": 1
+    },
+    {
+      "year": 1344,
+      "season": 3
+    },
+    {
+      "year": 1345,
+      "season": 0
+    },
+    {
+      "year": 1345,
+      "season": 2
+    },
+    {
+      "year": 1346,
+      "season": 1
+    },
+    {
+      "year": 1346,
+      "season": 2
+    },
+    {
+      "year": 1346,
+      "season": 3
+    },
+    {
+      "year": 1347,
+      "season": 0
+    },
+    {
+      "year": 1347,
+      "season": 1
+    },
+    {
+      "year": 1347,
+      "season": 2
+    },
+    {
+      "year": 1348,
+      "season": 0
+    },
+    {
+      "year": 1348,
+      "season": 1
+    },
+    {
+      "year": 1348,
+      "season": 2
+    },
+    {
+      "year": 1349,
+      "season": 0
+    },
+    {
+      "year": 1349,
+      "season": 2
+    },
+    {
+      "year": 1349,
+      "season": 3
+    }
+  ]
+}

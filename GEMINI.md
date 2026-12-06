@@ -16,6 +16,7 @@ them: `docs/studio-layers.md`.
 - **Substantive work** (GDD authoring, `/design-review`, complex fixes, coding, audits): `antigravity` / `gemini-4-neon` with `options: {"thought_level": "high"}`.
 - **Mechanical / housekeeping syncs** (`entities.yaml`, `systems-index.md`, `todo.md`, `decision-log.md`, `active.md`, simple edits): `antigravity` / `gemini-4-hydrogen` with `options: {"thought_level": "medium"}` (or `"high"` for cross-file synthesis; never `"low"`).
 - **Parallelism & barriers:** Up to 6 non-overlapping lanes; never run concurrent writers on overlapping paths (`entities.yaml` and continuity files run serially after parallel lanes finish).
+- **`/swarm` vs `delegate_task` (user ruling 2026-12-06):** Recommend **`/swarm`** (only start when the user invokes or approves it) for multi-wave, cross-referenced content campaigns (stories, dialogue, hooks, quests, place lore, live QA loops) where persistent worker memory and peer `@mentions` compound across rounds—enforcing strict disjoint staging files, an upfront checker + shared cross-link contract, and a single `@qa-merger` writer for `assets/data/`. Use **`delegate_task`** for one-shot coding/engineering tasks, git worktree isolation, cross-provider routing, or interactive daytime runs where per-child progress in the T3 Code sidebar matters.
 - See `.agents/rules/subagent-routing.md` for full routing rules.
 
 ## Headless jobs

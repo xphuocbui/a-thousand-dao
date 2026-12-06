@@ -1,0 +1,2486 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave8",
+  "description": "Wave 8 target manifest: next 100 unvoiced notable cast (+80 -> 411), every remaining Act VII story without a var_cmp capstone, the 16 remaining 2-choice hooks in pack_act7_w2_deep_loops.json, every qt_a7_* quest with <2 offer_text variants, and 36 apex/frontier cast for story_a7r_01..12.",
+  "totals": {
+    "unvoiced_notable_cast_w8": 100,
+    "stories_without_var_cmp": 24,
+    "w2_hooks_with_2_choices": 16,
+    "quests_with_1_offer": 42,
+    "apex_and_frontier_cast": 36
+  },
+  "unvoiced_notable_cast_w8": [
+    {
+      "key": "hinh_thu_tinh",
+      "name": "Hình Thủ Tinh",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Warden of Tinh Tủy Mạch, the Star Marrow Vein, whose guard was doubled in 1189",
+      "wants": "To hear the vein's watch order read aloud once, so that he can stop wondering whether it still stands.",
+      "personality": [
+        "Loyal",
+        "Reclusive",
+        "Brave"
+      ]
+    },
+    {
+      "key": "kha_tinh_ba",
+      "name": "Kha Tĩnh Ba",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Steward and warden of the Ice Soul vein, Băng Phách Mạch",
+      "wants": "To make the seat believe the vein is warming without being asked what he did to it.",
+      "personality": [
+        "Calm",
+        "Content",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "lo_thu_ha",
+      "name": "Lộ Thu Hà",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Second of the River Hall: the flood marks and the dikes; mother of a patrolman listed as a deserter",
+      "wants": "To hear her son's name sung in the roll with the others, and to learn who wrote the order.",
+      "personality": [
+        "Stubborn",
+        "Patient",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "luc_tien_phong",
+      "name": "Lục Tiên Phong",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts",
+      "wants": "To keep the Dao Quang files sharp enough that no great sect can break the Pivot's line twice.",
+      "personality": [
+        "Brave",
+        "Diligent",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "mac_phong_an",
+      "name": "Mạc Phong Ấn",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Senior Seal Keeper of Tàng Ước Các; guards the sealed treaty vaults under Sử Ngưng Mặc",
+      "wants": "To re-ward every lower vault shelf so not a single scroll can be copied without leaving a spirit trace.",
+      "personality": [
+        "Cautious",
+        "Reclusive",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "nghiem_thach_tru",
+      "name": "Nghiêm Thạch Trụ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Senior Array Warden of Thiên Cơ Hall; maintains the eastern Compact boundary steles",
+      "wants": "To finish recarving the weathered eastern steles before winter snow closes the ridge passes.",
+      "personality": [
+        "Stubborn",
+        "Diligent",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "trinh_quang_chieu",
+      "name": "Trịnh Quang Chiếu",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Deputy Vein Warden of Tinh Tủy Mạch; high-ridge scout and Light-array watch officer",
+      "wants": "To keep the Star Marrow Vein watch alert through the long snow-blind winters without losing another patrol to frost.",
+      "personality": [
+        "Cautious",
+        "Loyal",
+        "Calm"
+      ]
+    },
+    {
+      "key": "tu_tich_coc",
+      "name": "Từ Tích Cốc",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Steward of the palace: the granaries at Lâm Hạ Trấn, the resin trade and the treasury",
+      "wants": "To die with the treasury solvent and the Root's winter war never funded.",
+      "personality": [
+        "Cautious",
+        "Honest",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "thinh_kinh_han",
+      "name": "Thịnh Kinh Hàn",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Cảnh Trường Thiên's true disciple; drill master of the Geese Hall",
+      "wants": "To learn, once, whether he is any good in a real war.",
+      "personality": [
+        "Diligent",
+        "Ambitious",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "chu_tri_am",
+      "name": "Chử Trì Âm",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder: a Thính Vũ swordsman taken in 1156 who stayed; writes to Quan Vũ Thanh for the head's disciple",
+      "wants": "Word that someone at the Tower reads his letters.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "dieu_tan_dan",
+      "name": "Diêu Tẫn Đan",
+      "tier": "B",
+      "sect": "thai_chi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and the valley's furnace-master; the last alchemist of Lăng Tiêu Các",
+      "wants": "To learn whether anyone of Lăng Tiêu still lives who remembers whose furnace it was, before they come looking for him.",
+      "personality": [
+        "Cautious",
+        "Deceitful",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "do_vo_cuu",
+      "name": "Đồ Vô Cữu",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and the Pivot's hound: hunter of deserters, rogues and the ma đạo",
+      "wants": "Triệu Huyết Y's name struck through on his hunting roll.",
+      "personality": [
+        "Cruel",
+        "Loyal",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "gian_thu_dich",
+      "name": "Giản Thu Địch",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Lương Lạc Mai's last disciple, a Wind-rooted flute hermit on Minh Cầm Phong who has kept her master's abode shut for 340 years",
+      "wants": "To open the door once more and bury the flute with its player, and to be forgiven by a dead woman.",
+      "personality": [
+        "Cautious",
+        "Reclusive",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "khoai_thiet_ung",
+      "name": "Khoái Thiết Ưng",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "A Hắc Phong stockade boy who fled north with the captain's sabre: a blood duelist on Hắc Ưng Phong",
+      "wants": "To meet the climber who is still standing at the end, as none has been in forty years; until then to keep each loser bleeding on the rock until the stone has drunk him, while Bộ Thiết Sinh sweeps the blood off the step.",
+      "personality": [
+        "Cruel",
+        "Wrathful",
+        "Brave"
+      ]
+    },
+    {
+      "key": "khuyet_van_ha",
+      "name": "Khuyết Vãn Hà",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Cao Đan Hà's herb girl, now a hermit alchemist at Đào Hoa Thang; the one who sealed her master's abode",
+      "wants": "To learn whether her village's cassia was what killed her master, and to be told so by someone who knows.",
+      "personality": [
+        "Diligent",
+        "Cautious",
+        "Callous"
+      ]
+    },
+    {
+      "key": "la_trac_thach",
+      "name": "Lã Trác Thạch",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder for refining: jade-cutter, needle-smith and furnace-mender at Bích Ngọc Khoáng",
+      "wants": "A jade seam without a flaw, and one seal cut from it that he would never sell.",
+      "personality": [
+        "Calm",
+        "Honest",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "lieu_thinh_kim",
+      "name": "Liêu Thính Kim",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Appraiser of Thiều Âm Thị: bronze, bells and the old instruments the south ploughs up",
+      "wants": "One complete bell-set of Cửu Thiều Cung's age, and to hear it rung once in one room.",
+      "personality": [
+        "Deceitful",
+        "Calm",
+        "Arrogant"
+      ]
+    },
+    {
+      "key": "sai_mo_kiem",
+      "name": "Sài Mộ Kiếm",
+      "tier": "B",
+      "sect": "tam_kiem",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and sword teacher of the hall; the man Tư Không Hạc Niên beat in 1130",
+      "wants": "A second duel with Tư Không Hạc Niên before one of them dies.",
+      "personality": [
+        "Arrogant",
+        "Lazy",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "thu_van_trieu",
+      "name": "Thư Vấn Triều",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Mạc Quy Khư's ferryman and keeper of the Book of Questions on Dục Nhật Đảo",
+      "wants": "To be asked a question himself, once, and to answer it in his own name.",
+      "personality": [
+        "Loyal",
+        "Greedy",
+        "Patient"
+      ]
+    },
+    {
+      "key": "tra_ham_tuyen",
+      "name": "Tra Hàm Tuyền",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Văn Hải Khô's disciple, left behind in the west: a well-drinker who holds the Hollow Tide Scripture",
+      "wants": "To drink one well of Tình Sa to the bottom and live, and then to walk to the Tower and ask its head what Văn Hải Khô ate on his last night.",
+      "personality": [
+        "Vengeful",
+        "Patient",
+        "Cruel"
+      ]
+    },
+    {
+      "key": "trinh_chu_sa",
+      "name": "Trịnh Chu Sa",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Talisman seller of Đào Sa Thị who sells without the cloud stamp; sent away from Nam Phố Đường in 1120",
+      "wants": "The cloud stamp back, or the hall-mistress to say she was wrong.",
+      "personality": [
+        "Greedy",
+        "Wrathful",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "vien_chuoc",
+      "name": "Viên Chước",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest alchemist of Băng Tâm Các (a Fire root in an Ice sect)",
+      "wants": "To take a whole boat of ash at the 1144 price, and to win at the valley's dice what he lost there.",
+      "personality": [
+        "Greedy",
+        "Diligent",
+        "Arrogant"
+      ]
+    },
+    {
+      "key": "vuu_chuoc_kim",
+      "name": "Vưu Chước Kim",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder (khách khanh): armourer of Tử Điện Thành",
+      "wants": "To hold Tử Điện once more and finish cleaning it.",
+      "personality": [
+        "Arrogant",
+        "Diligent",
+        "Honest"
+      ]
+    },
+    {
+      "key": "cat_doan_nhac",
+      "name": "Cát Đoán Nhạc",
+      "tier": "B",
+      "sect": "thoi_tinh",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "First son of the head and master of the anvil hall; has no Fire, and signs for the coal",
+      "wants": "The anvil hall's coal never short for the Pivot's blades, and the Rite kept from a steppe boy who will carry it down the mountain.",
+      "personality": [
+        "Diligent",
+        "Arrogant",
+        "Callous"
+      ]
+    },
+    {
+      "key": "cu_van_ly",
+      "name": "Cừ Vân Lý",
+      "tier": "B",
+      "sect": "cuu_cao",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "First rider and master of the winter terrace on Thương Ưng Đài, who finds the plateau's Wind children",
+      "wants": "A Wind-born child from the mine this winter, found before Phất Y's head can reach the family.",
+      "personality": [
+        "Diligent",
+        "Deceitful",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "ha_tinh_can",
+      "name": "Hà Tĩnh Cần",
+      "tier": "B",
+      "sect": "coc_vu",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Rite master who walked out of Cốc Vũ Quán in 1180; keeps the hermitage in Lôi Trúc Lâm and calls rain for nothing",
+      "wants": "To see the free rain come down as rain again, and to learn why her rites fail.",
+      "personality": [
+        "Devout",
+        "Stubborn",
+        "Honest"
+      ]
+    },
+    {
+      "key": "khuong_lac_huyen",
+      "name": "Khương Lạc Huyền",
+      "tier": "B",
+      "sect": "van_hac",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Elder of the outer gate; the student whose playing made Thiên Xu's envoy forget his message in 1080",
+      "wants": "To be remembered in the academy's scores as the player who made an envoy forget, and to hold the village families' trust before the Root Hall's patrol does.",
+      "personality": [
+        "Arrogant",
+        "Callous",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "mai_thu_dien",
+      "name": "Mai Thủ Điền",
+      "tier": "B",
+      "sect": "thai_chi",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Field-warden of the herb terraces; holds the Grain Rain canon after the mistress",
+      "wants": "To keep the terraces tended by weeders of fifteen and over, and to die in his own field with a seed of his herb in each hand.",
+      "personality": [
+        "Patient",
+        "Content",
+        "Honest"
+      ]
+    },
+    {
+      "key": "ong_te_do",
+      "name": "Ông Tế Độ",
+      "tier": "B",
+      "sect": "binh_thuy",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the crossing: runs the strait ferry from Tương Phùng Thị to Nhạn Thanh Thành",
+      "wants": "To die at the stern lamp on a crossing, with no day missed in the log.",
+      "personality": [
+        "Diligent",
+        "Deceitful",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "pho_cuong_dau",
+      "name": "Phó Cương Đẩu",
+      "tier": "B",
+      "sect": "cung_tinh",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the array hall, which lays formations for hire across the plateau",
+      "wants": "To be the one trade the plateau cannot do without: every granary, mine and camp ringed by his crews, and Vệ Văn Cơ (ve_van_co) out of work.",
+      "personality": [
+        "Cruel",
+        "Greedy",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "tan_thien_ly",
+      "name": "Tần Thiên Lý",
+      "tier": "B",
+      "sect": "muc_van",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Herd master: the breeding herds, the remounts and the long ride",
+      "wants": "The white bear gone from the north paddock before the spring foaling.",
+      "personality": [
+        "Diligent",
+        "Callous",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "tang_mong_kien",
+      "name": "Tang Mộng Kiển",
+      "tier": "B",
+      "sect": "chuc_ha",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Elder of the worm sheds; cousin of the palace's array keeper",
+      "wants": "The sheds fed through the sixty years she will not sign for, and her cousin's line out of the pavilion's cellars.",
+      "personality": [
+        "Patient",
+        "Devout",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "thieu_ngan_hong",
+      "name": "Thiệu Ngân Hống",
+      "tier": "B",
+      "sect": "hoa_cai",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the mercury room, the Hall's oldest refiner after the founder",
+      "wants": "The roasting carted back to his masked room, and no second death like Tôn Luyện Hà's on his count.",
+      "personality": [
+        "Cautious",
+        "Arrogant",
+        "Just"
+      ]
+    },
+    {
+      "key": "trac_thiet_can",
+      "name": "Trác Thiết Cán",
+      "tier": "B",
+      "sect": "ngao_tuyet",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Smith of the iron town and the founder's sworn brother; forges every sword the school carries",
+      "wants": "To see Phó Ngạo Sương go to the sage with a sword worth the price.",
+      "personality": [
+        "Loyal",
+        "Calm",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "trang_thiet_cuoc",
+      "name": "Trang Thiết Cước",
+      "tier": "B",
+      "sect": "tuan_tung",
+      "rank": "truong_lao",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Elder and treasurer; the Pivot caravan master who lost his wagons to the wolves and paid for the hall",
+      "wants": "The wagon of 1190 left unnamed, and the hall paying its own way before his silver runs out.",
+      "personality": [
+        "Generous",
+        "Pragmatic",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "au_duong_kien",
+      "name": "Âu Dương Kiên",
+      "tier": "B",
+      "sect": "phat_y",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Warden of Can Tương Khoáng, the ore the valley's swords are made of",
+      "wants": "Hứa Ngân Sơn out of the shaft before the roof goes, and his son wed to a polisher.",
+      "personality": [
+        "Stubborn",
+        "Loyal",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "bang_lanh_toi",
+      "name": "Bàng Lãnh Tôi",
+      "tier": "B",
+      "sect": "thoi_tinh",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Quench-keeper of the snow-melt pool below the forge; holder of the founder's tongs",
+      "wants": "Kha Ô Lan holding the River Tongs after him, and his pool kept by a coal-carrier's daughter.",
+      "personality": [
+        "Patient",
+        "Greedy",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "bang_tran_nhac",
+      "name": "Bàng Trấn Nhạc",
+      "tier": "B",
+      "sect": "tran_sa",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Caravan captain of the hall; the head's husband",
+      "wants": "To keep the hall from war until his wife's hair is white, and then walk the Hồi Lan road with her unarmed.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Generous"
+      ]
+    },
+    {
+      "key": "bao_nham_tinh",
+      "name": "Bao Nham Tỉnh",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the Cliff Hall; keeper of the founder's grave and of the old life trees",
+      "wants": "To be buried among the life trees he waters.",
+      "personality": [
+        "Loyal",
+        "Patient",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "boc_thu_chung",
+      "name": "Bộc Thủ Chung",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the outer gate; rings the Kinh Trập Bell Test",
+      "wants": "For Nhạc Cửu Hương to hear the bell once more before the yard is closed to him.",
+      "personality": [
+        "Patient",
+        "Just",
+        "Humble"
+      ]
+    },
+    {
+      "key": "chu_binh_quan",
+      "name": "Chử Bình Quân",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Master of the outer gate on Thạch Quyền Phong, keeper of the Level Beam",
+      "wants": "A beam that no one can file and no one can pity.",
+      "personality": [
+        "Patient",
+        "Stubborn",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "cu_luc_truc",
+      "name": "Cù Lục Trúc",
+      "tier": "B",
+      "sect": "nhan_van",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the abbey's paper mill at Lục Trúc Thôn and the canes of Vạn Can Lâm",
+      "wants": "One honest sheet-count year, and his grandson Cù Tiểu Can (cu_tieu_can) given a brush instead of the mill.",
+      "personality": [
+        "Diligent",
+        "Deceitful",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "dinh_van_do",
+      "name": "Đinh Vãn Độ",
+      "tier": "B",
+      "sect": "xuyen_lam",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Warden of the Gate's ferry post at Hà Châu, who planted its claim on the risen isle",
+      "wants": "The isle held in the Gate's name until the river changes again.",
+      "personality": [
+        "Stubborn",
+        "Diligent",
+        "Greedy"
+      ]
+    },
+    {
+      "key": "do_suong_nhi",
+      "name": "Đỗ Sương Nhi",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the outer gate; keeper of the Frost Test on the frozen mere of Hàn Giao Chử",
+      "wants": "To get Trương Lãnh Hà (truong_lanh_ha) through the inner gate before she is too old to argue for him.",
+      "personality": [
+        "Patient",
+        "Compassionate",
+        "Just"
+      ]
+    },
+    {
+      "key": "giai_bach_bo",
+      "name": "Giải Bách Bộ",
+      "tier": "B",
+      "sect": "hong_lo",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Keeper of the Satchel Hall: Thanh Nang Đường's healers inside Hồng Lô",
+      "wants": "To keep the Satchel Hall's healers members of the sect, not a hired craft.",
+      "personality": [
+        "Compassionate",
+        "Stubborn",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "hau_thiet_anh",
+      "name": "Hầu Thiết Anh",
+      "tier": "B",
+      "sect": "thoi_tinh",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Overseer of Thiên Ngoại Khoáng, the mine of the iron from beyond the sky",
+      "wants": "The Pivot's weighers at Song Kiều never to ask, and one long run of good dice.",
+      "personality": [
+        "Arbitrary",
+        "Gregarious",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "kha_toan_chau",
+      "name": "Kha Toán Châu",
+      "tier": "B",
+      "sect": "ham_nguyet",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the shore house: the pearl ledgers, the market at Nguyệt Tân and the tithe to the pines",
+      "wants": "To die with both ledgers added up right, and to know before Kiều Nguyệt Châu does whether the north beds will be found.",
+      "personality": [
+        "Cautious",
+        "Loyal",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "khang_tay_kim",
+      "name": "Khang Tẩy Kim",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The River Hall's steward at Đào Sa Thị; owes her life to a ma đạo fugitive",
+      "wants": "To repay the red-robed woman's debt in a coin Triệu Huyết Y cannot refuse.",
+      "personality": [
+        "Generous",
+        "Cautious",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "khau_thanh_thao",
+      "name": "Khấu Thanh Thảo",
+      "tier": "B",
+      "sect": "muc_van",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the manor; keeps the herd books and the tribute ledger",
+      "wants": "Her father paid back at a festival, and her son free of the horse's long shadow.",
+      "personality": [
+        "Just",
+        "Patient",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "khong_da_hanh",
+      "name": "Khổng Dạ Hành",
+      "tier": "B",
+      "sect": "suong_tung",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The lantern-walker: carries and hangs the ward lanterns round the lake villages each autumn",
+      "wants": "To drink free in every village on the lake, and to sell one more wall lantern before he is stopped.",
+      "personality": [
+        "Gregarious",
+        "Indulgent",
+        "Callous"
+      ]
+    },
+    {
+      "key": "le_bach_diem",
+      "name": "Lê Bạch Diêm",
+      "tier": "B",
+      "sect": "vong_trieu",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the hall: lamp oil, salt and laver, and the accounts",
+      "wants": "A furlong of breakwater built from one year's oil.",
+      "personality": [
+        "Pragmatic",
+        "Deceitful",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "lieu_da_thai",
+      "name": "Liễu Đa Thải",
+      "tier": "B",
+      "sect": "hong_dau",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mistress of the gracious door at the manor house (27): she greets the guests and pours the tea",
+      "wants": "The second cup poured forever, and Nghê Xuân Chi's garden brought under her door.",
+      "personality": [
+        "Gregarious",
+        "Deceitful",
+        "Cruel"
+      ]
+    },
+    {
+      "key": "luong_thu_hang",
+      "name": "Lương Thủ Hàng",
+      "tier": "B",
+      "sect": "nhan_tran",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Keeper of the Roll of Files and the burial rows",
+      "wants": "To see every gap in the burial rows filled with a name, and the Roll of Files made to carry them.",
+      "personality": [
+        "Deceitful",
+        "Patient",
+        "Devout"
+      ]
+    },
+    {
+      "key": "mao_khai_dan",
+      "name": "Mao Khải Đán",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the outer gate; plays the dawn flute and holds the Feather Kindling",
+      "wants": "Kha Thanh Miêu kept out of the Wutong Court, and a flute-player to follow him.",
+      "personality": [
+        "Patient",
+        "Arbitrary",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "mi_tuc_thu",
+      "name": "Mi Túc Thụ",
+      "tier": "B",
+      "sect": "ho_lam",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The Listener: keeps the rite of asking",
+      "wants": "To find one living spirit seedling in Sơ Hiểu Lâm before Lục Thanh Sam dies, so he can stop pretending the Grandmother Fir said yes.",
+      "personality": [
+        "Reclusive",
+        "Honest",
+        "Devout"
+      ]
+    },
+    {
+      "key": "muc_hong_sa",
+      "name": "Mục Hồng Sa",
+      "tier": "B",
+      "sect": "hoa_cai",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Foreman of the Hall's lease at the Pivot's cinnabar diggings of Thần Sa Khoáng",
+      "wants": "A full trough every day of the lease and a ten-year renewal signed in her name.",
+      "personality": [
+        "Loyal",
+        "Brave",
+        "Callous"
+      ]
+    },
+    {
+      "key": "o_liet_phong",
+      "name": "Ô Liệt Phong",
+      "tier": "B",
+      "sect": "da_quang",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Captain of Dạ Quang's caravan escorts since 1121",
+      "wants": "A road where any small trader can join his train without fear, and enough saved to retire to Đà Linh Trấn with a ledger-house of his own.",
+      "personality": [
+        "Pragmatic",
+        "Honest",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "ong_hai_linh",
+      "name": "Ông Hải Linh",
+      "tier": "B",
+      "sect": "minh_loan",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the Bell Wharf, the pavilion's old seat on the coast",
+      "wants": "A boat of her own, and the nerve to sail it past the edge of the charts after Nhạc Hải Âm's bell.",
+      "personality": [
+        "Gregarious",
+        "Stubborn",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "pham_thu_dien",
+      "name": "Phạm Thủ Điền",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Master of the outer gate and its spirit fields",
+      "wants": "To see one Earth-only outer disciple pass the inner gate in his lifetime.",
+      "personality": [
+        "Patient",
+        "Humble",
+        "Arbitrary"
+      ]
+    },
+    {
+      "key": "phung_xich_kim",
+      "name": "Phùng Xích Kim",
+      "tier": "B",
+      "sect": "chan_kim",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Furnace master of the house, who refines the ore the house assays",
+      "wants": "A true piece of star iron to lay beside Thối Tinh's, and leave to say what he thinks of it aloud.",
+      "personality": [
+        "Diligent",
+        "Reclusive",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "phuong_lo_hoa",
+      "name": "Phương Lô Hoa",
+      "tier": "B",
+      "sect": "lanh_giang",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the school's boats and the head's wife",
+      "wants": "To keep the school solvent and her husband sitting, and to see the Pavilion's clerk leave her books alone.",
+      "personality": [
+        "Pragmatic",
+        "Gregarious",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "phuong_toan_ngoc",
+      "name": "Phương Toán Ngọc",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Clerk of the Counting House",
+      "wants": "To open the treasury vault with her own hands and count what is in it.",
+      "personality": [
+        "Honest",
+        "Stubborn",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "sam_lac_thiet",
+      "name": "Sầm Lạc Thiết",
+      "tier": "B",
+      "sect": "cung_tinh",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Keeper of Vẫn Tinh Khoáng, the abbey's mine of true star iron",
+      "wants": "Barley enough that the mine is never hungry, and one honest seat at the abbey's table.",
+      "personality": [
+        "Deceitful",
+        "Stubborn",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "su_truong_ngam",
+      "name": "Sử Trường Ngâm",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Keeper of the spoken chronicle in the Hall of Voices",
+      "wants": "To sing the whole chronicle once and find a successor who will not leave a night out.",
+      "personality": [
+        "Patient",
+        "Honest",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "ta_khac_thach",
+      "name": "Tả Khắc Thạch",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Stele warden of Giới Bi Phong, keeper of the western boundary steles",
+      "wants": "A border that agrees with his book.",
+      "personality": [
+        "Calm",
+        "Honest",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "tao_mac_toan",
+      "name": "Tào Mặc Toán",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Clerk of the Tower's stores; the Pivot's counter",
+      "wants": "To die in his bed in Thạch Kiều Thành with both his ledgers burned unread.",
+      "personality": [
+        "Cautious",
+        "Diligent",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "tham_tinh_sa",
+      "name": "Thẩm Tịnh Sa",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the port house's books at Yên Ba Thành; first cultivator of the Thẩm clan of Bạch Sa",
+      "wants": "A clan hall in Bạch Sa with his name on the lintel, paid for with clean books.",
+      "personality": [
+        "Greedy",
+        "Diligent",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "tien_ngu_phan",
+      "name": "Tiền Ngũ Phân",
+      "tier": "B",
+      "sect": "thien_bao",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the auction at Vật Hoa Thị; the man who sold the surety's name",
+      "wants": "To clear his table debts to Kim Vạn Lý and one day to call the auction floor his own.",
+      "personality": [
+        "Greedy",
+        "Faithless",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "to_binh_chu",
+      "name": "Tô Bình Chu",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Steward of the outer gate at Cựu Hà Viện, the old seat; Tô Mộ Vân's father",
+      "wants": "To see his daughter reach Kết Đan and his son off the envoy's list, in that order.",
+      "personality": [
+        "Humble",
+        "Patient",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "trinh_thu_linh",
+      "name": "Trịnh Thủ Linh",
+      "tier": "B",
+      "sect": "vu_linh",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Keeper of the warding bells on the walls of Thu Trì Thành",
+      "wants": "Every deaf stretch walked until the bells come back, and no one asking what he told the ear.",
+      "personality": [
+        "Diligent",
+        "Cautious",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "tuyen_bich_ha",
+      "name": "Tuyên Bích Hà",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Steward of the outer gate at Tùng Hạ Thị; keeper of the inner gate's Wood test",
+      "wants": "To have Trình Văn Thanh heard by someone who can use him before the Root Hall hears of him first.",
+      "personality": [
+        "Patient",
+        "Just",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "dinh_hoa_lan",
+      "name": "Đinh Hỏa Lân",
+      "tier": "B",
+      "sect": "thoi_tinh",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Journeyman smith from Phất Y Cốc's steppe; the gate's best Fire root after the head, being taught the Rite",
+      "wants": "The Rite whole, and one day a forge of his own on the hot steppe.",
+      "personality": [
+        "Ambitious",
+        "Impatient",
+        "Generous"
+      ]
+    },
+    {
+      "key": "doan_to_ba",
+      "name": "Đoàn Tố Ba",
+      "tier": "B",
+      "sect": "trac_anh",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's daughter; best diver on the terrace, who rows the sixth boat with her divers",
+      "wants": "To dive under the ice shelf where no one has gone, and to make the sixth boat the only crew on the coast that is not for sale.",
+      "personality": [
+        "Brave",
+        "Deceitful",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "giang_hoi_lan",
+      "name": "Giang Hồi Lan",
+      "tier": "B",
+      "sect": "lang_dao",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The ferry master's son and heir; captain of the Đào Sa landing",
+      "wants": "To fight the Ferry War again and win it, and to put the names of the men who fired the landing on a post at Đào Sa.",
+      "personality": [
+        "Wrathful",
+        "Brave",
+        "Cruel"
+      ]
+    },
+    {
+      "key": "ha_lang_han",
+      "name": "Hạ Lăng Hàn",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Phó Ám Hương's last disciple, heir to the white plum",
+      "wants": "To bring the red plum home to Phó Ám Hương by duel, before Tưởng Hàn Phong's side can challenge her.",
+      "personality": [
+        "Cruel",
+        "Wrathful",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "ha_thanh_to",
+      "name": "Hà Thanh Tô",
+      "tier": "B",
+      "sect": "le_tuyen",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mai Lễ Tuyền's true disciple; keeper of the sick-hall at the Dawn Hall and leader of the road healers",
+      "wants": "A second sick-hall at Hàm Trạch, paid from the cellars' money.",
+      "personality": [
+        "Just",
+        "Brave",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "ham_thanh_dang",
+      "name": "Hàm Thanh Đăng",
+      "tier": "B",
+      "sect": "vu_an",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The founder's daughter; keeper of the crossroads lanterns",
+      "wants": "The founder's lantern out of Bàng Yên Tỏa's hands, and her father's name cleared of the theft.",
+      "personality": [
+        "Vengeful",
+        "Diligent",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "hang_luu_hoa",
+      "name": "Hạng Lưu Hỏa",
+      "tier": "B",
+      "sect": "da_quang",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Hạng Dạ Bôi's daughter; leader of the young blades, who ride in her mother's band",
+      "wants": "To ride at the head of the road before her mother is finished with it, and once to see her half-brother and learn whether the hostage is soft.",
+      "personality": [
+        "Ambitious",
+        "Gregarious",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "ky_khinh_ma",
+      "name": "Kỳ Khinh Mã",
+      "tier": "B",
+      "sect": "xuyen_lam",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's last disciple and the fastest guide on the forest road; the Gate's courier to its hostage",
+      "wants": "The hostage home, and one letter she may sign herself.",
+      "personality": [
+        "Brave",
+        "Impatient",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "lam_ham_suong",
+      "name": "Lam Hàm Sương",
+      "tier": "B",
+      "sect": "ham_nguyet",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The mistress's true disciple and chosen heir; the first heir in four hundred years without the Kiều frost",
+      "wants": "To be mistress without the frost, and to hear the shore families say her name before a Kiều child's.",
+      "personality": [
+        "Diligent",
+        "Pragmatic",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "lu_niem_ha",
+      "name": "Lữ Niệm Hà",
+      "tier": "B",
+      "sect": "thai_chi",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The mistress's true disciple; a ferryman's daughter of Đào Sa, orphaned in the Ferry War",
+      "wants": "To walk her brother out of Lạc Hà and onto the valley's landing, and never again to put a child under fifteen on the dike list.",
+      "personality": [
+        "Stubborn",
+        "Loyal",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "man_tiet_thanh",
+      "name": "Mẫn Tiết Thanh",
+      "tier": "B",
+      "sect": "truc_thuc",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The head's true disciple and expected heir; runs the seed harvest",
+      "wants": "The censer in his own hands one spring, and to learn what test he failed.",
+      "personality": [
+        "Diligent",
+        "Humble",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "pho_ngao_suong",
+      "name": "Phó Ngạo Sương",
+      "tier": "B",
+      "sect": "ngao_tuyet",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The founder's first disciple and the school's best sword; the price the sword sage wrote for",
+      "wants": "A master past Trúc Cơ, which the school cannot give her.",
+      "personality": [
+        "Patient",
+        "Honest",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "quan_tich_am",
+      "name": "Quan Tịch Âm",
+      "tier": "B",
+      "sect": "van_hac",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's true disciple and heir; the academy's best player of the Monk's Rest",
+      "wants": "To reach midwinter without anyone learning that she dreads the twelfth movement, and to be the heir the pines remember for her silences.",
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Humble"
+      ]
+    },
+    {
+      "key": "tang_van_tieu",
+      "name": "Tăng Vân Tiêu",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The head's second disciple; runs the sect's caravans and market stalls",
+      "wants": "To touch the last stage of Trúc Cơ's peak once, before Tô Mộ Vân (to_mo_van) outranks him; he would sell a stall for it.",
+      "personality": [
+        "Ambitious",
+        "Greedy",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "te_tu_to",
+      "name": "Tề Tử Tô",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The Furnace Hall's senior inner alchemist; a heretic in the making",
+      "wants": "To finish reading the Rotting Canopy Canon before the sealed shelf is found open.",
+      "personality": [
+        "Ambitious",
+        "Callous",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "tham_tho_bich",
+      "name": "Thẩm Thổ Bích",
+      "tier": "B",
+      "sect": "thu_phan",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's true disciple; keeper of the grave-jade beds",
+      "wants": "One whole stone of grave jade for her Kết Đan, and the head's seat after the head.",
+      "personality": [
+        "Ambitious",
+        "Greedy",
+        "Callous"
+      ]
+    },
+    {
+      "key": "thieu_van_linh",
+      "name": "Thiệu Văn Linh",
+      "tier": "B",
+      "sect": "vu_linh",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The mistress's true disciple, who has tried nine times to cast a listening bell",
+      "wants": "A bell that listens, poured before the mistress does it for her.",
+      "personality": [
+        "Ambitious",
+        "Impatient",
+        "Faithless"
+      ]
+    },
+    {
+      "key": "tich_lang_tung",
+      "name": "Tịch Lang Tung",
+      "tier": "B",
+      "sect": "tam_kiem",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Co-founder and chief guide of the hall",
+      "wants": "To get Hướng Thiết Lan off the Hall of Cold Law's oath without making her lie.",
+      "personality": [
+        "Patient",
+        "Loyal",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "ung_le_am",
+      "name": "Ứng Lê Âm",
+      "tier": "B",
+      "sect": "le_hoa",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The abbess's true disciple and bell-ringer of the Upper Hermitage",
+      "wants": "To keep the bell rung while the abbess rides to Hòe Âm, and never to be the one who sits against the seal.",
+      "personality": [
+        "Compassionate",
+        "Humble",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "yen_thu_hong",
+      "name": "Yến Thu Hồng",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chan_truyen",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Thôi Khinh Hồng's last disciple and only attendant at the retreat",
+      "wants": "To see her master take one step of the Startled Goose without a cough.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Humble"
+      ]
+    },
+    {
+      "key": "an_thuy_vu",
+      "name": "An Thúy Vũ",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Bird keeper of the Wutong Court",
+      "wants": "Vu Ngô Đồng to take his palms off the tree for one night.",
+      "personality": [
+        "Cautious",
+        "Loyal",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "au_duong_tan_di",
+      "name": "Âu Dương Tân Di",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The founder's last blood, kept on the ridge by the Cliff Hall",
+      "wants": "To go down to the new seat and grow magnolias like any other disciple.",
+      "personality": [
+        "Impatient",
+        "Deceitful",
+        "Fickle"
+      ]
+    },
+    {
+      "key": "can_tri_vi",
+      "name": "Cận Tri Vị",
+      "tier": "B",
+      "sect": "le_tuyen",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The school's taster: every cask, every pill, every poison; blind since 1150",
+      "wants": "The cutting acknowledged as Mai's order, in writing, before the Pivot's steward dies.",
+      "personality": [
+        "Cruel",
+        "Vengeful",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "chung_hong_lo",
+      "name": "Chung Hồng Lô",
+      "tier": "B",
+      "sect": "vu_linh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mistress of the furnace: the hall's master caster at the pour",
+      "wants": "The lightning bell poured, and her own mark stamped on a casting.",
+      "personality": [
+        "Wrathful",
+        "Diligent",
+        "Arrogant"
+      ]
+    },
+    {
+      "key": "cuu_bat_ngu",
+      "name": "Cừu Bất Ngữ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Đỗ Tinh Hà's last disciple, a spearman of the Dao Quang Hall",
+      "wants": "To hear his master's last order before it is spoken.",
+      "personality": [
+        "Reclusive",
+        "Loyal",
+        "Wrathful"
+      ]
+    },
+    {
+      "key": "dam_van_chung",
+      "name": "Đàm Vãn Chung",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Mạnh Lưu Ly's first disciple; rings the evening bell at the new seat",
+      "wants": "For her master to be head without the price coming out of her mother's grave.",
+      "personality": [
+        "Loyal",
+        "Cautious",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "dang_phi_diem",
+      "name": "Đằng Phi Diễm",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The inner gate's best fan; holds the top step of the stair",
+      "wants": "Kết Đan before Du Diễm Ca.",
+      "personality": [
+        "Arrogant",
+        "Brave",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "diep_an_thu",
+      "name": "Diệp Ẩn Thư",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Inner disciple who reads a righteous sword manual by night",
+      "wants": "To teach a righteous sword to one student who will not be sent south as a weapon.",
+      "personality": [
+        "Compassionate",
+        "Reclusive",
+        "Honest"
+      ]
+    },
+    {
+      "key": "doi_huyen_nghien",
+      "name": "Đới Huyền Nghiên",
+      "tier": "B",
+      "sect": "nam_pho",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Ink-grinder at the Jade Milk spring; paints the hall's dark talismans at night, paid by the sheet",
+      "wants": "Enough stones by the sheet to buy his mother a house below the karst, before he has to go up it.",
+      "personality": [
+        "Reclusive",
+        "Patient",
+        "Paranoid"
+      ]
+    }
+  ],
+  "stories_without_var_cmp": {
+    "pack_act7_endgame_antagonists.json": [
+      {
+        "story_id": "story_a7e_02",
+        "final_event_id": "st_a7e_02_4",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7e_07",
+        "final_event_id": "st_a7e_07_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7e_08",
+        "final_event_id": "st_a7e_08_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7e_09",
+        "final_event_id": "st_a7e_09_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7e_11",
+        "final_event_id": "st_a7e_11_4",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7e_12",
+        "final_event_id": "st_a7e_12_4",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      }
+    ],
+    "pack_act7_origins_middle_sects.json": [
+      {
+        "story_id": "story_a7o_02",
+        "final_event_id": "st_a7o_02_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7o_04",
+        "final_event_id": "st_a7o_04_3",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7o_06",
+        "final_event_id": "st_a7o_06_3",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7o_09",
+        "final_event_id": "st_a7o_09_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7o_12",
+        "final_event_id": "st_a7o_12_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      }
+    ],
+    "pack_act7_w2_final_middle_sects.json": [
+      {
+        "story_id": "story_a7m_02",
+        "final_event_id": "st_a7m_02_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7m_04",
+        "final_event_id": "st_a7m_04_4",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7m_06",
+        "final_event_id": "st_a7m_06_4",
+        "final_choices_count": 3,
+        "vars_set_earlier": []
+      }
+    ],
+    "pack_act7_w2_way_trials.json": [
+      {
+        "story_id": "story_a7w_02",
+        "final_event_id": "st_a7w_02_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_04",
+        "final_event_id": "st_a7w_04_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_05",
+        "final_event_id": "st_a7w_05_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_06",
+        "final_event_id": "st_a7w_06_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_07",
+        "final_event_id": "st_a7w_07_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_08",
+        "final_event_id": "st_a7w_08_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_09",
+        "final_event_id": "st_a7w_09_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_10",
+        "final_event_id": "st_a7w_10_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_11",
+        "final_event_id": "st_a7w_11_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      },
+      {
+        "story_id": "story_a7w_12",
+        "final_event_id": "st_a7w_12_4",
+        "final_choices_count": 2,
+        "vars_set_earlier": []
+      }
+    ]
+  },
+  "w2_hooks_with_2_choices": [
+    {
+      "id": "ev_a7h_94",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Succession Rival Testing Your Fresh Breakthrough"
+    },
+    {
+      "id": "ev_a7h_95",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Bell-and-Grave Watchman Checking Your Post-Battle Field"
+    },
+    {
+      "id": "ev_a7h_96",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Frost-Goose Patrol Intercepting After Battle"
+    },
+    {
+      "id": "ev_a7h_98",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Shadow-Alliance Cutter Striking After Battle"
+    },
+    {
+      "id": "ev_a7h_101",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Mist-and-Timber Cache Preserved in the Secret Domain"
+    },
+    {
+      "id": "ev_a7h_102",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Ancient Shade Testing the Mantle of a New Epoch"
+    },
+    {
+      "id": "ev_a7h_103",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Chill Mist Falling Into the Scorched Tribulation Crater"
+    },
+    {
+      "id": "ev_a7h_104",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Tribulation Lightning Burning Old Karma From the Mind"
+    },
+    {
+      "id": "ev_a7h_106",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Rival Hunter Striking an Epoch Heir After Tribulation"
+    },
+    {
+      "id": "ev_a7h_107",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Hidden Bamboo-and-Brocade Outpost Uncovered"
+    },
+    {
+      "id": "ev_a7h_108",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Mist-and-Timber Scout Guarding a Newly Found Clearing"
+    },
+    {
+      "id": "ev_a7h_109",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Old Pine-Sea Relay Stone Uncovered"
+    },
+    {
+      "id": "ev_a7h_110",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "Sealed Relic Vault Answering the Alchemy and Seals Trials"
+    },
+    {
+      "id": "ev_a7h_111",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "{other} Sharing News of the New Southern Middle-Sect Pacts"
+    },
+    {
+      "id": "ev_a7h_112",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "{other} Mentioning the Northern Watch and Pine Charter"
+    },
+    {
+      "id": "ev_a7h_114",
+      "trigger": "",
+      "choices_count": 2,
+      "title_en": "{other} Whispering of Lineage Succession and Shadow Pacts"
+    }
+  ],
+  "quests_with_1_offer": {
+    "pack_act7_late_era_and_quests.json": [
+      {
+        "id": "qt_a7_01",
+        "tier": "errand",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_02",
+        "tier": "errand",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_03",
+        "tier": "errand",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_04",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_05",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_06",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_07",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_08",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_09",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_10",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_11",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_12",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_13",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_14",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_15",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_16",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_17",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_18",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_19",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_20",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_21",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_22",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_23",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_24",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      }
+    ],
+    "pack_act7_w2_castlife_and_quests.json": [
+      {
+        "id": "qt_a7_25",
+        "tier": "errand",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_26",
+        "tier": "errand",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_27",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_28",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_29",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_30",
+        "tier": "ordinary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_31",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_32",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_33",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_34",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_35",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_36",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_37",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_38",
+        "tier": "major",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_39",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_40",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_41",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      },
+      {
+        "id": "qt_a7_42",
+        "tier": "legendary",
+        "offer_count_vi": 1,
+        "offer_count_en": 1
+      }
+    ]
+  },
+  "apex_and_frontier_cast": [
+    {
+      "key": "han_tu_nguu",
+      "name": "Hàn Tử Ngưu",
+      "realm": "hoa_than",
+      "sect": "",
+      "rank": "",
+      "tier": "A",
+      "role": "A loud, sun-baked wandering swordsman drinking on credit at Đà Linh Trấn's caravan gate who insists he only knows \"one straight cut\" — until a great sect oversteps or an ancient threat stirs beneath the sand.",
+      "wants": "To drink every honest jar of frontier wine before his legs give out, find one stubborn fool worth teaching his straight cut, and keep the desert rift beneath Mai Sa Bảo shut without dragging ordinary folk into it."
+    },
+    {
+      "key": "mac_quy_khu",
+      "name": "Mạc Quy Khư",
+      "realm": "hoa_than",
+      "sect": "",
+      "rank": "",
+      "tier": "A",
+      "role": "The oldest living person (age 1,440): a hermit on Dục Nhật Đảo by the gate of Phù Tang Cảnh, who remembers the world before the sects and answers one question a year",
+      "wants": "To give the true answer to one person who will not use it, and to carry the vase back through the gate of Phù Tang Cảnh before he dies."
+    },
+    {
+      "key": "thoi_khinh_hong",
+      "name": "Thôi Khinh Hồng",
+      "realm": "hoa_than",
+      "sect": "tung_dao",
+      "rank": "retired_head",
+      "tier": "A",
+      "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
+      "wants": "To hear the fifteenth layer of the Pine Wave canon before she dies, and to hand it to someone who can hold it without a war."
+    },
+    {
+      "key": "canh_truong_thien",
+      "name": "Cảnh Trường Thiên",
+      "realm": "nguyen_anh",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "War elder, master of the Geese Hall; the last of Nhan Tề Phi's field at Chiết Kích Nguyên",
+      "wants": "That no one goes back onto Chiết Kích Nguyên for the sword, least of all his disciple Hình Lạc Nhạn. And that his word to Mục holds, which means no war on the plain."
+    },
+    {
+      "key": "co_da_lan",
+      "name": "Cố Dạ Lan",
+      "realm": "nguyen_anh",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "War elder of Thính Vũ Lâu (age 560); came home at the Night Rain Edict in 906 and has never lost a duel",
+      "wants": "One duel with Doãn Ngọc Hành, or with the wandering sword sage Tư Không Hạc Niên: the only two swords left she has not measured."
+    },
+    {
+      "key": "co_lang_suong",
+      "name": "Cố Lăng Sương",
+      "realm": "nguyen_anh",
+      "sect": "bang_tam",
+      "rank": "thai_thuong",
+      "tier": "A",
+      "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010",
+      "wants": "To keep the founder's last order, and to be sure before she breaks her silence."
+    },
+    {
+      "key": "cu_thuy_bach",
+      "name": "Cù Thúy Bách",
+      "realm": "nguyen_anh",
+      "sect": "thuy_vi",
+      "rank": "thai_thuong",
+      "tier": "A",
+      "role": "Grand elder; keeper of the Cliff Hall on the old seat, the founder's grave and the founder's pine",
+      "wants": "To see her disciple Hoàn Cô Bách named heir, so the sect remembers what the ridge made it. Failing that, to be buried beside the founder and never moved."
+    },
+    {
+      "key": "dam_tung_lai",
+      "name": "Đàm Tùng Lại",
+      "realm": "nguyen_anh",
+      "sect": "tung_dao",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals",
+      "wants": "To leave a sect that shelters what grows under it rather than one that spreads, and to see Vi Thanh Âm, whom he named heir in 1199, come through the Root Hall's searches whole."
+    },
+    {
+      "key": "do_tinh_ha",
+      "name": "Đỗ Tinh Hà",
+      "realm": "nguyen_anh",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "First elder of Thiên Xu Tông (age 640); its second head, 760-1150, who stepped down for his disciple",
+      "wants": "To find the Thiết Mã banner and tally before he dies, and to bury them with Quý under the barrow."
+    },
+    {
+      "key": "doan_ngoc_hanh",
+      "name": "Doãn Ngọc Hành",
+      "realm": "nguyen_anh",
+      "sect": "thien_xu",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Thiên Xu Tông and keeper of the Bắc Thần Ấn",
+      "wants": "To hand on a Compact that holds without him, and to keep Thính Vũ from the war it is building toward without fighting it."
+    },
+    {
+      "key": "doan_thuong_hai",
+      "name": "Đoạn Thương Hải",
+      "realm": "nguyen_anh",
+      "sect": "",
+      "rank": "",
+      "tier": "A",
+      "role": "The only man to survive a Hóa Thần tribulation that killed his master (age 480); blind since, lives by the pool of Đàm Ảnh Thành",
+      "wants": "To hear the sail again, and to learn whether his master was right about where the fleet went."
+    },
+    {
+      "key": "du_tinh_luu",
+      "name": "Dụ Tĩnh Lưu",
+      "realm": "nguyen_anh",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Mistress of the River Hall at Đào Thanh Thành: the dikes, the tolls and the river vassals; the swing vote of the palace",
+      "wants": "A dike from Đào Thanh Thành to the river's last bend that no flood can top, and no head who would ever have to choose which bank drowns."
+    },
+    {
+      "key": "hoa_trieu_duong",
+      "name": "Hoa Triêu Dương",
+      "realm": "nguyen_anh",
+      "sect": "phuong_minh",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Phượng Minh Cung; keeper of the Tiêu Thiều Quản",
+      "wants": "To make Phượng Minh what its name promises: the sect whose coming means the age is well governed, standing beside the Pivot as the south's judge rather than beneath it."
+    },
+    {
+      "key": "le_tieu_hon",
+      "name": "Lệ Tiêu Hồn",
+      "realm": "nguyen_anh",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Master of the soul vaults and keeper of Kinh Lôi Mạch (age 380); heads the Thunder Hall",
+      "wants": "The Xuân Lôi Cổ and the rest of Khải Lôi's canon, sealed inside the ridge in 470 (C035), and with them a way through his own tribulation."
+    },
+    {
+      "key": "manh_da_vu",
+      "name": "Mạnh Dạ Vũ",
+      "realm": "nguyen_anh",
+      "sect": "thinh_vu",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Thính Vũ Lâu; proclaimed the Night Rain Edict and moved the halls onto the thunder ridge",
+      "wants": "To see the North Star Compact broken without fighting a war he can lose, and to choose his heir before she chooses herself."
+    },
+    {
+      "key": "ngu_lam_son",
+      "name": "Ngu Lam Sơn",
+      "realm": "nguyen_anh",
+      "sect": "thuy_vi",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Thúy Vi Tông; the man who brought the sect down off the ridge",
+      "wants": "To hand the sect to someone who will keep it gentle, then walk into the haze and not come back for a long time."
+    },
+    {
+      "key": "ngu_tran_bac",
+      "name": "Ngũ Trấn Bắc",
+      "realm": "nguyen_anh",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Master of the Dao Quang Hall, the war-writ office: the Pivot's hawk",
+      "wants": "A war against Thính Vũ Lâu now, while the Pivot can still win it, and the marshal's banner found so that the Pivot has a marshal again."
+    },
+    {
+      "key": "nhiep_co_tan",
+      "name": "Nhiếp Cô Tân",
+      "realm": "nguyen_anh",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Master of the Coiled Root Hall (war, patrols, discipline); Cold Ford-born, the voice of the sect's old reach",
+      "wants": "The Cold Ford back, by writ or without one, and the named heir's zither opened before the council while Đàm still sits."
+    },
+    {
+      "key": "nhiep_tan_sa",
+      "name": "Nhiếp Tẫn Sa",
+      "realm": "nguyen_anh",
+      "sect": "phuong_minh",
+      "rank": "thai_thuong",
+      "tier": "A",
+      "role": "Grand elder; keeper of the Nest and the Ash Seat at Chúc Dung Khẩu",
+      "wants": "To carry the Red Plum to Phó Ám Hương himself, tell him who burned his father, and let Phó decide what follows."
+    },
+    {
+      "key": "phan_vat_hoa",
+      "name": "Phan Vật Hoa",
+      "realm": "nguyen_anh",
+      "sect": "thien_bao",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Mistress of Thiên Bảo Trai since 1050 (A185); holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
+      "wants": "To own the Lone Duck Ring outright when the loan's term runs out, and with it the key to her lord's treasury. If she must be paid instead, to be paid in people: thirty Lạc Hà contracts that run to 1230, so that her lord's children work her furnace and her floor for a generation after the ring goes home. After that, to be the one house in the west that no sect can afford to quarrel with."
+    },
+    {
+      "key": "bui_phieu_binh",
+      "name": "Bùi Phiêu Bình",
+      "realm": "ket_dan",
+      "sect": "binh_thuy",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Bình Thủy Môn since 1110 (A156); master of the strait crossing and the sect's sea trade",
+      "wants": "To keep the crossing running every day until someone better takes the oar, and to see the whale-child Sa Kình Nhi build a foundation before he dies."
+    },
+    {
+      "key": "hang_da_boi",
+      "name": "Hạng Dạ Bôi",
+      "realm": "ket_dan",
+      "sect": "da_quang",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Founder (970) and head of Dạ Quang Môn; the desert raider who knelt to Băng Tâm in 1121",
+      "wants": "His son home before he dies, and one day to watch the Keeper of the Vessel kneel."
+    },
+    {
+      "key": "ly_han_bich",
+      "name": "Lý Hận Bích",
+      "realm": "ket_dan",
+      "sect": "thu_phan",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Founder and head of Thu Phần Các (960): soul arts and grave wards among the graves of Lôi Trạch Thành (ma đạo)",
+      "wants": "To hear the oldest song of Lôi Trạch to its end before it is drunk dry, and to see a whole stone of grave jade ripen in her lifetime, not a fleck."
+    },
+    {
+      "key": "muc_han_nhan",
+      "name": "Mục Hàn Nhạn",
+      "realm": "ket_dan",
+      "sect": "nhan_tran",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Nhạn Trận Môn since 1142; drills the plain's levies every spring and keeps the gate out of Lạc Hà's quarrels",
+      "wants": "To keep Cảnh's word and the gate's files at home, and to make Lạc Hà pay at last for the file it lost on the bridge."
+    },
+    {
+      "key": "nghe_hong_dau",
+      "name": "Nghê Hồng Đậu",
+      "realm": "ket_dan",
+      "sect": "hong_dau",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Mistress of Hồng Đậu Trang since 910: poisons and charms behind a gracious door (ma đạo); holder of Phi Hồng",
+      "wants": "Tàn Hồng, the other sword. With both she could call herself heir of Lạc Anh Phái, and with that name claim the forest that the Pivot gave the Tower in 620."
+    },
+    {
+      "key": "ninh_truc_thuc",
+      "name": "Ninh Trúc Thực",
+      "realm": "ket_dan",
+      "sect": "truc_thuc",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Trúc Thực Viên since 1050; the spirit farmer who makes the bamboo seed every year",
+      "wants": "To find one disciple who can carry the censer into the grove after him."
+    },
+    {
+      "key": "on_thu_dang",
+      "name": "Ôn Thủ Đăng",
+      "realm": "ket_dan",
+      "sect": "vong_trieu",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Vọng Triều Đường; keeper of the lamp chain and the sea-wards of the gulf coast",
+      "wants": "Every tower in the chain lit again: three have been dark for want of keepers."
+    },
+    {
+      "key": "uc_diep_thanh",
+      "name": "Úc Diệp Thanh",
+      "realm": "ket_dan",
+      "sect": "xuyen_lam",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Xuyên Lâm Môn since 1170: staff and footwork, guides through the rain forest; the Tower's chính vassal and its least willing one",
+      "wants": "His nephew home and the Gate out from under the Tower without a war; and, for himself, someone who can teach the Thunder in his root."
+    },
+    {
+      "key": "ung_hac_minh",
+      "name": "Ung Hạc Minh",
+      "realm": "ket_dan",
+      "sect": "cuu_cao",
+      "rank": "tong_chu",
+      "tier": "A",
+      "role": "Head of Cửu Cao Phái since 1095, crane riders and beast tamers; rider of the crane king Thanh Điền",
+      "wants": "To bring the old cranes home from the vein circuit before it kills them, without failing the Pivot."
+    },
+    {
+      "key": "bo_toa_tuyet",
+      "name": "Bồ Tọa Tuyết",
+      "realm": "ket_dan",
+      "sect": "lanh_giang",
+      "rank": "thai_thuong",
+      "tier": "A",
+      "role": "Grand elder: the last of the old ice-hole sitters of Liên Giang, who reached Kết Đan on the river alone",
+      "wants": "To die sitting on the river, and before that to see one disciple reach the ninth layer."
+    },
+    {
+      "key": "chan_dinh_lan",
+      "name": "Chân Định Lan",
+      "realm": "ket_dan",
+      "sect": "vong_trieu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Elder of the storm wards; wants the hall to stop watching for pirates and wall the coast against the sea",
+      "wants": "A breakwater array along the gulf, paid for with the lamps' oil, before the next storm tide."
+    },
+    {
+      "key": "do_xich_linh",
+      "name": "Đồ Xích Linh",
+      "realm": "ket_dan",
+      "sect": "da_quang",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Hạng Dạ Bôi's second wife and first blade; runs the Đà Linh road as a toll, and her band strikes the trains that ride without Dạ Quang",
+      "wants": "The road kept as it is: Dạ Quang's tally the highest the Pavilion pays, and every small train on it paying her for the privilege of arriving. The hostage kept at the Pavilion, because a son raised beside the keeper of the caravan road would ride with Ô Liệt Phong and end it. After that, Dạ Quang unbound, within her husband's lifetime or after it."
+    },
+    {
+      "key": "luong_bach_tan",
+      "name": "Lương Bạch Tần",
+      "realm": "ket_dan",
+      "sect": "binh_thuy",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "First elder of Bình Thủy Môn and keeper of the Tide Hall; the last disciple of Phiêu Bồng Quán",
+      "wants": "To go back to Phiêu Bồng Quán once before she dies and light the lamp her master kept, and to find one disciple who will stay."
+    },
+    {
+      "key": "nghe_xuan_chi",
+      "name": "Nghê Xuân Chi",
+      "realm": "ket_dan",
+      "sect": "hong_dau",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Mistress of the back garden at Tiêu Âm Mạch: the bean trellises, the poison beds and the gardeners who do not leave",
+      "wants": "To be mistress after her mother, to close the second cup, and to send the gardeners home before someone comes for them."
+    },
+    {
+      "key": "nhiep_vo_thanh",
+      "name": "Nhiếp Vô Thanh",
+      "realm": "ket_dan",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "Mistress of the Hall of Echoes: the Tower's ears in every inn of the south, and its judge of spies",
+      "wants": "To keep the Tower out of a war with the Pivot that it would lose, without breaking her oath to a head who wants that war."
+    },
+    {
+      "key": "phi_thoa_y",
+      "name": "Phí Thoa Y",
+      "realm": "ket_dan",
+      "sect": "xuyen_lam",
+      "rank": "truong_lao",
+      "tier": "A",
+      "role": "The Road Mother (Lộ Mẫu): master of the guides and keeper of the road books; holds the founder's straw cape",
+      "wants": "To keep the road open and the Gate whole, to train a Road Mother after her, and to see the staff and the cape in one pair of hands before she dies. She no longer much minds whose hands they are."
+    }
+  ]
+}

@@ -11,6 +11,7 @@ static var _active_loc: Loc = null
 ## Binds (or clears) the active [MapScreen] [Loc] instance for static UI format helpers.
 static func set_active_loc(loc: Loc) -> void:
 	_active_loc = loc
+	GameQuery.register_l10n_provider(loc)
 
 
 ## Returns the currently bound [MapScreen] [Loc] instance, or [code]null[/code].

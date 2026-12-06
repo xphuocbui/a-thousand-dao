@@ -1,0 +1,1007 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w4_places_r11_15",
+  "owner": "@dialogue-names",
+  "place_lore_deepen": [
+    {
+      "place_id": "127",
+      "name": "Điền Viên Thôn",
+      "look_vi": "Làng vườn nằm yên ả bên bờ đồng bằng gần biển, mái ngói xám lấp ló sau những bức tường vườn ăn quả xây gạch. Hầu như tường vườn nhà nào cũng trổ một cổng tròn mặt trăng, nhìn xuyên qua thấy rõ gian thư phòng nhỏ của các vị túc nho về hưu.",
+      "lore_vi": "Từ năm 890 vườn ruộng Điền Viên đã nuôi sống tầng lớp học sĩ Nhạn Thanh Thành, những người khi về già chọn nơi này làm chốn quy điền. Làng thuộc quyền Mục Vân Trang, và các lão nho sĩ vẫn thay đám mục đồng viết thư từ để đổi lấy rổ rau tươi mỗi sớm.",
+      "history_vi": "Nếp đọc sách kèm cuốc đất ở Điền Viên Thôn bắt đầu khi ba vị học sĩ Nhạn Thanh tránh loạn biên tây năm 890 tới mua đất lập vườn. Mục Vân Trang miễn thuế vườn cho các cụ già biết chữ để giữ mạch văn phong cho cả Trường Thiên Nguyên.",
+      "look_en": "A tranquil orchard village along the coastal plain, its grey-tiled roofs tucked behind brick garden walls. Nearly every enclosure opens through a round moon gate framing the quiet timber study of a retired scholar.",
+      "lore_en": "Since 890 Điền Viên's plots and orchards have fed the scholars of Nhạn Thanh Thành, many of whom retire here to farm in old age. Answering to Mục Vân Trang, the elderly literati still pen letters for steppe herders in exchange for baskets of fresh greens.",
+      "history_en": "The scholar-farmer rhythm took root in 890 when three Nhạn Thanh literati bought coastal orchards to wait out western unrest. Mục Vân Trang later waived garden levies for lettered elders to preserve learning across Trường Thiên Plain."
+    },
+    {
+      "place_id": "128",
+      "name": "Yến Quy Thôn",
+      "look_vi": "Xóm nông trang nhỏ quây quần quanh một ngôi trang trại cổ bên bờ biển đồng bằng. Suốt dọc bờ nóc mái ngói ngôi trại cũ xếp nối đuôi nhau hàng chục tượng chim én nặn bằng đất nung, xen lẫn bầy én thật đậu ríu rít.",
+      "lore_vi": "Suốt cả trăm mùa xuân đàn chim én đều quay về làm tổ đúng ngôi trại ấy, nên tới năm 300 cả làng mang tên Yến Quy. Ngôi trại xưa vẫn đứng vững; mỗi hộ gia đình trong làng đều đặt thêm một chú én đất lên bờ nóc, và nông dân tin rằng năm nào chim thật về muộn thì năm ấy phải gieo cấy cẩn trọng.",
+      "history_vi": "Tục nặn én đất đặt nóc nhà truyền đời qua hơn chín thế kỷ dưới sự bảo trợ của Lạc Hà Tông. Bờ nóc ngôi trại cổ nay nặng trĩu hàng trăm cánh én đất nung đủ màu đất từ nhiều đời thợ gốm địa phương.",
+      "look_en": "A compact farmstead hamlet clustering around one weathered ancestral homestead along the coastal plain. Running the entire length of the old ridgepole sits a row of tiny clay swallows perched side by side with living birds.",
+      "lore_en": "Swallows nested under the same eaves every spring for a century until the hamlet took the name Swallows' Return by 300. Every household adds a clay bird to the old ridge, and farmers read a late arrival of real flocks as warning to sow cautiously.",
+      "history_en": "Through nine centuries under Lạc Hà Tông, the ridgepole tradition has gone unbroken. Generations of local potters have left hundreds of sun-baked clay swallows crowding the ancient tiles like a ceramic lineage roll."
+    },
+    {
+      "place_id": "129",
+      "name": "Chu Tân Thôn",
+      "look_vi": "Làng bến đò nép trên dải bờ thấp ẩm ướt, nền nhà thấp hơn cả mặt biển lúc triều cường. Hai cây cột bến gỗ chạm khắc cao vút đứng sừng sững ngay bến cũ, nối liền sợi dây thừng thô bắc ngang lạch triều để chiếc phà gỗ đáy bằng kéo trượt qua lại.",
+      "lore_vi": "Bến lội ngang con sông rộng nhất đồng bằng phát triển thành Chu Tân Thôn từ năm 520; dòng sông lớn sau này đổi dòng đi xa, nhưng đôi cột bến cổ vẫn đứng vững để dân làng kéo phà dây đưa khách qua lạch nước mỗi kỳ triều lên. Làng theo về Mục Vân Trang, đón đàn ngựa qua bến mỗi độ xuân về tới mức phu đò thuộc tên từng con ngựa một.",
+      "history_vi": "Dù dòng chính đổi hướng vào thế kỷ thứ chín, Chu Tân Thôn vẫn giữ nguyên vai trò cửa ngõ cho đàn ngựa Mục Vân Trang tiến ra đồng cỏ ven biển. Cặp cột gỗ lim ngâm nước mặn hơn bảy trăm năm vẫn chắc nịch dưới sức kéo của dây phà.",
+      "look_en": "A low-lying ferry village hugging the damp foreshore below high-tide level. Two tall carved timber ferry posts anchor the old ford, strung with a thick hemp cable guiding a flat wooden barge across the tidal creek.",
+      "lore_en": "Born in 520 at a ford across the plain's widest river, Chu Tân kept its carved posts long after the main channel wandered away, hauling travelers over the tidal creek on a rope barge. Answering to Mục Vân Trang, its boatmen ferry the manor's herds each spring and greet nearly every horse by name.",
+      "history_en": "Even after shifting currents redirected the river in the ninth century, Chu Tân remained Mục Vân Trang's trusted spring crossing to the coastal pastures. Its salt-cured ironwood posts still stand firm after seven centuries of hauling."
+    },
+    {
+      "place_id": "130",
+      "name": "Lô Cảng Thôn",
+      "look_vi": "Ngôi làng gồm toàn lán thuyền lợp mái sậy dựng vây quanh vũng cảng kín gió rậm rạp lau sậy bên bờ đồng bằng. Vươn cao vượt khỏi biển lau là ngọn tháp canh gỗ cắm lá cờ đỏ ráng chiều của Lạc Hà Tông — trạm vọng duyên cực tây của tông môn.",
+      "lore_vi": "Vũng cảng lau ở Lô Cảng che chắn thuyền ven bờ khỏi sóng lớn ngoài khơi, nên năm 800 Lạc Hà Tông lập đồn vọng tây ngay tại đây. Lính gác và ngư dân sống hòa thuận chung một bến, và hễ thấy bóng buồm lạ ngoài khơi là ngọn lửa báo hiệu trên tháp lập tức bùng sáng.",
+      "history_vi": "Dựng lên ngay trước những năm giao tranh đầu thế kỷ thứ chín, Lô Cảng Thôn đã nhiều lần cứu đội thuyền buôn Thảo Đường Thành khỏi các toán cướp biển tây. Lớp mái sậy chống ẩm của các lán thuyền được thay mới đồng loạt mỗi dịp cuối thu.",
+      "look_en": "Reed-thatched boat sheds ring a sheltered tidal cove thick with swaying marsh reeds along the coastal flat. Rising clear above the reedbeds stands a tall timber watchtower flying Lạc Hà Tông's sunset-red pennant as the sect's western watch.",
+      "lore_en": "The sheltered reed cove hides local luggers from open-sea swells, prompting Lạc Hà Tông to establish its western coastal picket here in 800. Watchmen and fishing crews share the hamlet side by side, lighting the tower beacon the moment strange sails break the horizon.",
+      "history_en": "Raised just before the early ninth-century coastal troubles, Lô Cảng's watch repeatedly shielded Thảo Đường Thành's skiffs from western raiders. Villagers re-thatch every boat shed together each late autumn before storm season."
+    },
+    {
+      "place_id": "131",
+      "name": "Diêm Điền Thôn",
+      "look_vi": "Xóm làm muối trải sát mép bàn cờ ruộng muối rộng mênh mông lấp lánh chói mắt dọc bờ tây phẳng lì. Giữa các ô nước trắng xóa xếp hàng dài những chóp muối cao sáng bóng được diêm dân cào vun gọn gàng bằng tay.",
+      "lore_vi": "Những ô ruộng muối đào tại Diêm Điền năm 200 đã làm ra mẻ muối biển đầu tiên của cả đại lục, từ thuở chưa đại tông nào đặt chân tới phương Tây. Diêm dân giữ nguyên ô ruộng đầu tiên có rào gỗ bảo vệ không khai thác, và mỗi năm đều rắc một nắm muối mới vào đó tạ ơn tổ nghề.",
+      "history_vi": "Hơn một thiên niên kỷ phơi nắng gạn muối biến Diêm Điền Thôn thành kho muối cổ nhất dưới quyền Lạc Hà Tông. Ô muối tổ có hàng rào tre trắng xóa tinh thể trở thành nơi tế lễ đầu mùa của diêm dân khắp bờ tây Trường Thiên Nguyên.",
+      "look_en": "A salt-rakers' hamlet edging a vast, blinding grid of evaporation pans laid across the flat western shore. Between shimmering white squares stand neat rows of gleaming salt cones heaped carefully by hand.",
+      "lore_en": "Pans dug at Diêm Điền in 200 yielded the continent's earliest sea salt long before any great sect ruled the west. Villagers keep the original first pan fenced and unworked, scattering a ceremonial handful of fresh salt into it every year.",
+      "history_en": "Over a millennium of unbroken solar harvest has made Diêm Điền the oldest saltwork under Lạc Hà Tông. Its fenced ancestral pan—encrusted inches deep with crystalline offerings—hosts the western coast's opening harvest rite each spring."
+    },
+    {
+      "place_id": "418",
+      "name": "Bạch Du Lâm",
+      "look_vi": "Khu rừng cây du vỏ trắng sáng đứng thành từng hàng thẳng tắp trên bãi cỏ phía thượng nguồn con đập cá, chỗ vừa hạ gỗ nối liền những hàng cây non mới trồng xanh mướt.",
+      "lore_vi": "Ngư dân Ngư Lương Trấn chuyên đốn gỗ du dẻo bền nơi đây về đóng khung đập cá, nhưng giữ nghiêm lệ chặt một cây trồng bù ngay một cây mới. Mỗi đoạn đập ngoài cửa sông đều gắn liền với một hàng cây du riêng trong rừng.",
+      "history_vi": "Quy ước trồng bù gỗ du được đặt ra từ năm 430 khi Lạc Hà Tông dạy dân đồng bằng đắp đập cá lớn. Nhờ kỷ luật giữ rừng nghiêm ngặt gần tám trăm năm, Bạch Du Lâm chưa bao giờ cạn gỗ dù con đập được tu sửa mỗi mùa.",
+      "look_en": "A managed woodland of pale-barked elms marching in neat parallel rows across the riverside grass upstream of the weir, freshly cut lanes alternating with strips of young saplings.",
+      "lore_en": "Ngư Lương Trấn fishers harvest these tough, water-resistant elms to frame their great river weir, strictly planting one sapling for every trunk felled. Each family's stretch of the weir owns its matching rows inside the wood.",
+      "history_en": "The one-for-one replanting compact dates back to 430, when Lạc Hà Tông first taught plain fishers to construct timber-and-stone weirs. Nearly eight centuries of steady stewardship have kept the grove thriving without a single barren season."
+    },
+    {
+      "place_id": "484",
+      "name": "Bạch Thảo Thôn",
+      "look_vi": "Bản chăn thả nằm sát bờ biển thảo nguyên với những chuồng cừu xếp bằng đá hộc thô, bao quanh là cánh đồng cỏ thu bạc trắng phau như phủ sương muối dưới gió khơi.",
+      "lore_vi": "Dân bản thả cừu trên trảng cỏ trắng vào mùa ấm rồi kéo lưới đánh cá dọc bờ biển lúc đông sang. Len cừu của họ gửi bán về Nhạn Thanh nổi danh là thứ len trắng muốt sạch bụi bậc nhất cả đồng bằng dưới quyền Lạc Hà Tông.",
+      "history_vi": "Giống cỏ mặn bạc đầu ven biển giúp lông cừu Bạch Thảo giữ sắc trắng tự nhiên hiếm có mà không cần tẩy thuốc. Các phường dệt Nhạn Thanh hằng năm đều cử thương nhân mang vải lụa và trà xanh xuống đổi trọn vụ len thu.",
+      "look_en": "A coastal herding hamlet of dry-stone sheep pens set amid steppe shorelands whose autumn grass bleaches stark silver-white in the sea wind.",
+      "lore_en": "Villagers graze flocks across the pale turf through warm months and fish the shallows in winter. Shipped to Nhạn Thanh under Lạc Hà Tông's trade peace, their fleece is prized as the whitest wool on the entire plain.",
+      "history_en": "Salt-cured coastal grass gives Bạch Thảo wool a natural bright luster prized by weavers without chemical bleaching. Nhạn Thanh cloth guilds still ride out each autumn trading tea and bolts of linen for the entire shear."
+    },
+    {
+      "place_id": "488",
+      "name": "Song Tỉnh Thôn",
+      "look_vi": "Cụm lều nỉ tròn và chuồng đá thấp quây quanh hai miệng giếng đá sâu thẳm mở giữa đồng cỏ bát ngát, quanh thành giếng đặt máng gỗ tưới nước cho đàn gia súc.",
+      "lore_vi": "Người chăn thả dưới quyền Lạc Hà Tông luân phiên chuyển đàn giữa hai giếng theo mùa để không bao giờ hút cạn một mạch nước nào. Hễ trong bản xảy ra tranh cãi chuyện chia lượt múc nước, mọi người đều đưa tới vị phụ nữ cao tuổi nhất đứng ra định đoạt.",
+      "history_vi": "Hai giếng đá Song Tỉnh được đào vào cuối thế kỷ thứ sáu sau một mùa khô nặng khiến thảo nguyên nứt nẻ. Lệ luân phiên theo mùa và quyền phân xử của lão bà trưởng bản giữ yên nguồn nước chung qua hơn sáu trăm năm.",
+      "look_en": "A ring of rounded felt tents and stone livestock pens clustered around two deep stone-collared wells standing out in the open grass.",
+      "lore_en": "Herders under Lạc Hà Tông rotate their flocks between the two wells with the turning seasons so neither vein is ever pumped dry. Whenever a water-turn dispute flares up, the village's eldest woman delivers the binding ruling.",
+      "history_en": "Settlers sank the twin shafts late in the sixth century after a brutal drought cracked the coastal grass. Seasonal rotation and matriarchal arbitration have kept both wells clear and peaceful for over six hundred years."
+    },
+    {
+      "place_id": "490",
+      "name": "Vãn Chu Thôn",
+      "look_vi": "Làng chài bình dị bên bờ cỏ nơi đoàn thuyền gỗ đều đồng loạt dong buồm ra khơi lúc mặt trời vừa chạm đường chân trời, đuôi thuyền nào cũng treo một ngọn đèn dầu vàng ấm.",
+      "lore_vi": "Ngư dân trong làng thả lưới suốt đêm rồi chèo về trong bóng tối vang tiếng hát hò, dựa theo hàng đèn đuôi thuyền mà giữ đội hình. Riêng năm 803 cả làng không hạ thủy đêm nào, và tới tận nay mỗi độ tới đúng buổi chiều giỗ trận năm ấy cả bến vẫn neo thuyền nằm bờ.",
+      "history_vi": "Năm 803 khói lửa chiến sự lan khắp miền tây khiến biển đêm Vãn Chu lạnh vắng không một ánh đèn. Lệ nghỉ lưới một đêm mỗi năm dưới quyền Lạc Hà Tông vẫn được các lão ngư giữ trọn như lời tưởng niệm những người đi biển không trở lại.",
+      "look_en": "A grassy-shore fishing village whose wooden skiffs push off together right at dusk, every stern bobbing with a warm yellow oil lantern.",
+      "lore_en": "Villagers work the night tide and row home singing through the dark, holding line by one another's stern lamps. In 803 every boat stayed drawn up on the grass, and to this day the entire fleet remains ashore on that anniversary evening.",
+      "history_en": "During the 803 western battles, Vãn Chu's fishers doused their lamps and stayed ashore through days of smoke and rumor. Under Lạc Hà Tông's quiet peace, that yearly silent dusk still honors kin lost to war and sea alike."
+    },
+    {
+      "place_id": "493",
+      "name": "Bình Sa Thôn",
+      "look_vi": "Ngôi làng nằm trên dải bãi cát phẳng lặng ven biển, từng căn nhà gỗ đều đắp nền cao trên các gò đất thấp để tránh sóng triều mùa xuân tràn qua ngưỡng cửa.",
+      "lore_vi": "Các hộ dân thuộc quyền Mục Vân Trang vừa đánh bắt trên bãi cát nông vừa thả cừu dọc triền cỏ phía sau. Cứ độ thu về đàn nhạn trời lại sà xuống kín bãi cát phẳng, và cả làng mở tiệc mừng ngay buổi tối con nhạn đầu tiên đáp cánh.",
+      "history_vi": "Cư dân Bình Sa đắp nền gò cao sau trận triều cường năm 718 từng cuốn ngập sạch sân phơi lưới cũ. Lễ hội mừng nhạn thu nay thu hút cả thương lái ghé ngang đồng bằng tới chung vui bên bếp cá nướng trên cát.",
+      "look_en": "A shoreline hamlet built across level coastal sands, each cottage perched atop a packed earthen mound to stay dry above spring tides.",
+      "lore_en": "Households under Mục Vân Trang net fish across the sandy flats and pasture sheep along the turf behind. Every autumn migrating wild geese settle across the smooth beach, sparking a lively village feast the evening the first flock touches down.",
+      "history_en": "After a fierce spring surge flooded their drying yards in 718, Bình Sa families raised every house onto low turf-bound mounds. Their autumn goose-welcome feast now draws passing plain travelers for fire-roasted catch on the sand."
+    },
+    {
+      "place_id": "495",
+      "name": "Hòa Lũng Thôn",
+      "look_vi": "Làng nông trang xanh mướt trên bãi cỏ ven biển, nơi mọi thửa ruộng đều được vun cao thành từng luống đất dài chạy song song xen kẽ mương thoát nước sâu.",
+      "lore_vi": "Nông dân Hòa Lũng trồng lúa nước và kê vàng ngay trên các luống đất cao vượt mực nước lũ. Hết vụ thu hoạch, từng đoàn xe bò chở đầy bao thóc từ làng men theo đường đê đưa thẳng về kho Thảo Đường Thành của Lạc Hà Tông.",
+      "history_vi": "Kỹ thuật lên luống cao đào rãnh sâu giúp Hòa Lũng Thôn giữ trọn vụ mùa ngay cả trong những năm mưa bão làm úng nửa vùng duyên hải. Kho thóc Thảo Đường Thành luôn dành mức thu mua ưu đãi cho hạt kê chắc mẩy của làng.",
+      "look_en": "A tidy coastal farming hamlet whose plots are banked into long parallel ridges separated by deep drainage ditches across the damp grassland.",
+      "lore_en": "Hòa Lũng growers raise rice and golden millet atop raised ridges safely clear of seasonal flooding. After harvest, heavy ox-carts haul bulging grain sacks straight up the dike road to Lạc Hà Tông's granaries at Thảo Đường Thành.",
+      "history_en": "Raised-ridge tillage saved Hòa Lũng's crops through wet coastal years that drowned lower fields across the plain. Thảo Đường Thành's stewards still pay top rate for the village's plump upland millet."
+    },
+    {
+      "place_id": "498",
+      "name": "Thán Ổ Thôn",
+      "look_vi": "Xóm nhà mái đen sạm khói nằm khuất trong hõm rừng rậm, quanh các bìa sân chất đầy những lò đất ủ than phủ cỏ xanh đang âm ỉ tỏa làn khói trắng mỏng suốt ngày đêm.",
+      "lore_vi": "Dân làng dưới quyền Lạc Hà Tông chuyên hầm than củi sạch trong rừng rồi gánh ra bán khắp các thị trấn đồng bằng. Mỗi hộ gia đình giữ một khoảnh rừng riêng và luân phiên chặt tỉa theo kỳ để cây non luôn kịp lớn bù lại.",
+      "history_vi": "Than gỗ sồi không khói do thợ Thán Ổ hầm từ thế kỷ thứ bảy rất được các lò sưởi mùa đông và quán trà quanh Nhạn Thanh ưa chuộng. Lệ chia khoảnh chặt luân phiên giúp hõm rừng quanh làng giữ được sắc xanh dày suốt nhiều thế kỷ.",
+      "look_en": "A cluster of soot-darkened huts tucked inside a wooded hollow, ringed by turf-capped earthen charcoal mounds leaking thin ribbons of white smoke day and night.",
+      "lore_en": "Villagers under Lạc Hà Tông burn slow hardwood charcoal in the forest and haul baskets to market towns across the plain. Every family tends its own timber plot and cuts in strict rotation so fresh shoots always grow back.",
+      "history_en": "Smokeless oak charcoal from Thán Ổ's kilns has heated Nhạn Thanh teahouses and winter braziers since the seventh century. Disciplined family cutting rotations have kept the surrounding hollow densely wooded for generations."
+    },
+    {
+      "place_id": "503",
+      "name": "Mục Địch Thôn",
+      "look_vi": "Làng chăn thả ghép từ nhà gỗ và lều nỉ trải trên thảo nguyên lộng gió, nơi hàng trăm con cừu trắng di chuyển nhịp nhàng theo từng làn điệu sáo trúc trong trẻo vang khắp đồng cỏ.",
+      "lore_vi": "Người chăn thả ở Mục Địch gọi đàn bằng sáo trúc, mỗi gia đình giữ riêng một khúc điệu không trùng ai. Hễ con cừu nào lạc nghe nhầm tiếng sáo nhà khác liền được dắt trả tận chuồng mà đôi bên chẳng cần nói thêm nửa lời.",
+      "history_vi": "Tục giữ giai điệu riêng từng họ giúp dân chăn thả Lạc Hà Tông tránh sạch nạn tranh chấp đàn cừu trên thảo nguyên mênh mông. Du khách đi ngang đồng cỏ lúc xế chiều thường dừng chân lắng nghe bản hòa tấu sáo trúc gọi đàn hiếm có.",
+      "look_en": "A herding village of timber huts and felt tents scattered over open grassland, where white sheep flocks wheel and gather to the clear trill of bamboo flutes.",
+      "lore_en": "Herders here summon their sheep with flute melodies, every family keeping a tune uniquely its own. Any lamb that answers the wrong pipe is quietly returned to its rightful fold without a single word of argument.",
+      "history_en": "Distinct clan flute calls ended flock-mixing quarrels across Lạc Hà Tông's unfenced pastures centuries ago. Dusk travelers pausing along the steppe road often linger simply to hear a dozen shepherd tunes answering one another."
+    },
+    {
+      "place_id": "132",
+      "name": "Khê Thanh Thôn",
+      "look_vi": "Ngôi làng mái ngói xám xếp thành dãy dài dọc con suối thảo nguyên trong vắt. Vươn ra trên mặt nước là hàng lán rửa có mái che dựng trên cọc gỗ, nơi dòng suối reo róc rách qua lớp đá cuội sạch bóng phía dưới.",
+      "lore_vi": "Nước suối Khê Thanh trong lành đến mức từ năm 700 Thiên Bảo Trai đã chọn nơi đây để rửa sạch những mẻ linh khí tinh luyện bậc nhất. Đệ tử của trai mang giỏ đậy kín xuống suối, dân làng nhận công giữ hai bờ sạch bóng không bùn đất hay trâu bò, và người ta bảo tiếng suối reo hát đuổi hết tạp chất khỏi kim loại.",
+      "history_vi": "Hơn năm trăm năm hợp tác giữa Thiên Bảo Trai và cư dân Khê Thanh dưới quyền Lạc Hà Tông đã biến con suối nhỏ thành xưởng rửa khí nổi tiếng khắp Thu Thủy Loan. Các lán cọc gỗ trên suối được thay cột chống mục đều đặn mỗi ba năm bằng tiền kho Thiên Bảo Trai.",
+      "look_en": "A village of grey-tiled cottages strung neatly along a crystalline grassland brook. Rows of small roofed rinsing sheds stand on stilts right above the stones, where bright water chatters briskly beneath the floorboards.",
+      "lore_en": "Khê Thanh's brook runs so pure that Thiên Bảo Trai has rinsed its finest newly forged artifacts here since 700. Apprentices arrive carrying covered baskets while villagers earn steady coin keeping cattle and mud off the banks—and smiths swear the brook's bright chatter sings flaws clean out of metal.",
+      "history_en": "Five centuries of partnership between Thiên Bảo Trai and Lạc Hà Tông's villagers have turned these stilt-sheds into a famed finishing yard along Thu Thủy Bay. Thiên Bảo funds fresh cedar pilings every three years to keep the washing platforms sound."
+    },
+    {
+      "place_id": "133",
+      "name": "Khê Đầu Thôn",
+      "look_vi": "Ngôi làng nhỏ nằm ngay đầu nguồn con suối thảo nguyên nơi mạch nước ngầm vọt lên mặt đất. Dòng nước trong tuôn ra từ chiếc vòi đá tạc hình đầu cá chép đổ vào bể tròn lát đá, rồi tràn qua mép mở đầu cả con suối.",
+      "lore_vi": "Khê Đầu án ngữ ngay thượng nguồn Khê Thanh với làn nước trong bậc nhất vùng, được Thiên Bảo Trai dùng chung cả hai làng để rửa bảo khí tinh luyện. Dân làng canh giữ miệng suối trang nghiêm như thờ miếu thần và tuyệt đối cấm ai giặt giũ trong bể đá mà chỉ cho phép dùng nước phía hạ lưu.",
+      "history_vi": "Vòi đá đầu cá chép do một thợ đá Lạc Hà Tông tạc tặng dân làng vào đầu thế kỷ thứ tám để cảm tạ công giữ nguồn nước sạch. Mỗi đầu xuân dân Khê Đầu vẫn làm lễ cọ rêu bể tròn trước khi Thiên Bảo Trai mang mẻ pháp khí đầu năm xuống rửa.",
+      "look_en": "A quiet hamlet nestled right at the grassland springhead where clear groundwater rises to daylight. Water arcs from a stone spout carved like a carp's head into a circular stone basin before spilling onward to birth the brook.",
+      "lore_en": "Sitting just upstream of Khê Thanh, Khê Đầu boasts the purest water of all, shared by Thiên Bảo Trai across both villages for washing masterwork forgings. Residents guard the carp-head basin like a shrine, allowing washing only below its overflow lip.",
+      "history_en": "An eighth-century Lạc Hà Tông mason carved the carp-head spout in gratitude for the hamlet's vigilance over the water. Every spring villagers scrub the circular basin clean before Thiên Bảo Trai brings down the year's first covered baskets."
+    },
+    {
+      "place_id": "134",
+      "name": "Hải Môn Thôn",
+      "look_vi": "Làng chài nằm sát bờ vịnh cạnh một vòm đá thiên nhiên khổng lồ mang tên Hải Môn. Mỗi ngày hai bận dòng thủy triều đổ qua vòm đá tung bọt trắng xóa, trong khi thuyền làng neo gọn phía mặt trong kiên nhẫn chờ con nước đứng.",
+      "lore_vi": "Từ năm 450 ngôi làng đã mang tên theo vòm đá Hải Môn kỳ vĩ nơi triều cường ra vào đều đặn hai nhịp mỗi ngày. Ngư dân dưới quyền Lạc Hà Tông định giờ ra khơi, phơi lưới và họp chợ đều theo nhịp nước vòm đá; đôi tân lang tân nương trong làng còn có tục cùng chèo thuyền qua vòm lúc nước đứng cầu trăm năm êm ấm.",
+      "history_vi": "Vòm đá Hải Môn che chắn kín đáo giúp đội thuyền làng sống sót nguyên vẹn qua nhiều cơn bão vịnh suốt bảy thế kỷ. Những vết khắc mực triều của nhiều đời ngư phủ dọc chân vòm đá nay phủ đầy hà biển xanh thẫm.",
+      "look_en": "A fishing hamlet hugging the bay coast beside a soaring natural rock arch called the Sea Gate. Twice each day the tide thunders through the stone span in white foam while village boats wait calmly on the sheltered inner side for slack water.",
+      "lore_en": "Named since 450 after its dramatic Sea Gate arch, Hải Môn measures every hour of daily life by the twice-daily rush of water. Under Lạc Hà Tông's peace, newlywed brides and grooms still row a skiff together beneath the arch at slack tide for lifelong luck.",
+      "history_en": "The massive limestone arch has buffered Hải Môn's inner cove from seven centuries of bay gales. Generations of tide-marks chiseled into its sea-worn piers now lie half-hidden under thick crusts of dark barnacles."
+    },
+    {
+      "place_id": "135",
+      "name": "Tân Khẩu Thôn",
+      "look_vi": "Làng ven biển án ngữ ngay cửa vũng cảng, toàn bộ mặt nhà đều mở cửa hướng thẳng ra mặt biển rộng. Riêng phía quay vào đất liền, các dãy nhà ghép kín với nhau thành một bức tường đá trơn dài dằng dặc không mở lấy một khung cửa sổ nào đối diện thảo nguyên.",
+      "lore_vi": "Đoàn người chạy nạn từ Vô Định Thành lập nên làng năm 805 sau trận đại chiến trên thảo nguyên và chẳng bao giờ nhắc lại chuyện cũ — bức tường kín bưng quay lưng vào đất liền đã thay họ nói hết. Lũ trẻ trong làng lại bớt thận trọng hơn: chưa lâu trước đây vài đứa thách nhau chạm rìa chướng khí bên Vô Định Thành và một đứa đã không bao giờ trở về.",
+      "history_vi": "Hơn bốn trăm năm kể từ ngày dựng bức tường quay lưng với thảo nguyên năm 805, Tân Khẩu Thôn vẫn giữ lệ cấm trổ cửa sổ hướng tây dưới sự che chở của Lạc Hà Tông. Sau vụ mất tích năm 1196, hương lão dựng thêm cổng rào gỗ chặn lối mòn dẫn ngược về phế tích cũ.",
+      "look_en": "A harbour-mouth village along the bay whose cottages all turn their doors and windows straight toward the sea. Along the landward edge they fuse into a single unbroken blank stone wall with not one window facing the inland plain.",
+      "lore_en": "Survivors fleeing Vô Định Thành founded Tân Khẩu in 805 after the steppe battle and never speak of that night—the windowless landward wall speaks for them. Their children grow less guarded: not long ago youths dared one another to touch the miasma's edge by Vô Định Thành, and one never returned.",
+      "history_en": "Four centuries after 805, village statute under Lạc Hà Tông still bars cutting any window toward the poisoned plain. Following the 1196 disappearance, elders bolted a stout timber gate across the inland track to keep children close to the water."
+    },
+    {
+      "place_id": "169",
+      "name": "Xích Kim Khoáng",
+      "look_vi": "Khu mỏ lộ thiên rộng lớn khoét sâu vào vùng đất cằn khô khốc, các tầng khai thác bậc thang cắt thẳng qua vách đá ánh lên những dải vân vàng đỏ rực rỡ. Cứ lúc hoàng hôn buông xuống, cả lòng mỏ bừng sáng sắc ráng đỏ hệt như bầu trời chiều của Lạc Hà.",
+      "lore_vi": "Quặng xích kim lộ diện nơi đây vào năm 360, và Thiên Bảo Trai nhanh tay mua đứt quyền khai thác trước cả khi chấp sự Lạc Hà kịp hay tin nên tới nay vẫn nắm trọn khu mỏ. Số vàng đỏ đào lên chảy thẳng về chợ bảo vật và lò luyện khí, trong khi thợ mỏ bảo càng đào xuống sâu mạch quặng càng đỏ rực hơn.",
+      "history_vi": "Thương vụ mua mỏ chớp nhoáng năm 360 đặt nền móng cho sự giàu có của Thiên Bảo Trai suốt hơn tám thế kỷ. Đệ tử luyện khí hàng đầu Khang Thiên Chùy vẫn thường thân chinh xuống lòng mỏ tuyển chọn những khối xích kim tinh khiết nhất cho lò rèn.",
+      "look_en": "A vast open-cut mine carved into parched badlands, its stepped quarry benches slicing through stone streaked with vivid veins of red gold. At dusk the entire pit glows the exact crimson hue of Lạc Hà's sunset sky.",
+      "lore_en": "Red gold surfaced here in 360, and Thiên Bảo Trai snapped up the deed before Lạc Hà's stewards even caught wind of it, holding the mine ever since. Its ore feeds both treasure auctions and refining furnaces, with miners insisting the seams burn redder the deeper they dig.",
+      "history_en": "That swift 360 purchase anchored Thiên Bảo Trai's fortune across eight centuries. Senior refiner Khang Thiên Chùy still descends into the lower benches personally to pick pure red-gold chunks for the house's grand furnaces."
+    },
+    {
+      "place_id": "507",
+      "name": "Thu Tân Thôn",
+      "look_vi": "Làng chài nằm gọn trên dải bãi sỏi ven vịnh dưới chân những ngọn đồi trọc nắng gió, từng chiếc thuyền gỗ nhỏ kéo nằm ngay ngắn sát mép đá cuội trong vắt.",
+      "lore_vi": "Bà con xóm chài thuộc Lạc Hà Tông thả lưới đánh cá vịnh suốt mùa thu khi nước biển trong nhất năm, còn những mùa khác thì lùa dê lên gặm cỏ trên sườn đồi trọc phía sau. Người quanh vùng bảo mặt nước trước Thu Tân Thôn vào tiết thu đẹp đúng với tên gọi Thu Thủy Loan nhất.",
+      "history_vi": "Sỏi bãi trắng mịn không vẩn bùn giúp nước vịnh trước làng trong thấu tận đáy mỗi khi gió bấc thổi về cuối thu. Nhiều văn sĩ Lạc Hà Tông vẫn thuê thuyền làng ra vịnh ngắm nước thu và uống rượu cúc vào tháng Chín.",
+      "look_en": "A quiet fishing hamlet resting on a clean shingle beach beneath bare coastal hills, wooden boats hauled neatly up above clear bay ripples.",
+      "lore_en": "Households under Lạc Hà Tông net the bay each autumn when the water runs crystal clear and herd goats across the bald hills behind through the rest of the year. Locals say Thu Thủy Bay lives up to its name nowhere truer than right off this beach.",
+      "history_en": "Clean gravel free of silt keeps the autumn tide transparent down to the seabed here. Lạc Hà Tông poets still charter village skiffs every ninth month to drift over clear autumn water with jugs of chrysanthemum wine."
+    },
+    {
+      "place_id": "509",
+      "name": "Đào Ẩn Thôn",
+      "look_vi": "Ngôi làng ẩn mình giữa khoảng đất quang trong rừng nhiệt đới, bao quanh bốn phía là những vườn nhãn tán dày trĩu quả nâu vàng mỗi độ hè sang.",
+      "lore_vi": "Dân làng dưới quyền Lạc Hà Tông trồng nhãn sai quả rồi xếp đầy trên các nia tre phơi nắng đem bán khắp các thành thị ven vịnh. Xen giữa những gốc nhãn cổ thụ vẫn mọc lác đác nhiều cây đào dại lạc giống từ Bãi Hoa Cánh xưa.",
+      "history_vi": "Người trồng vườn đời đầu phát quang khu rừng ven vịnh vào thế kỷ thứ bảy sau cuộc chiến Hồng Vũ Thành năm 618, giữ lại cả những gốc đào dại nở hoa đỏ thắm đầu xuân. Long nhãn sấy khô của Đào Ẩn Thôn trở thành vị thuốc bổ quen thuộc của các hiệu thuốc ven vịnh.",
+      "look_en": "A sheltered hamlet tucked in a steaming jungle clearing ringed by dense longan orchards sagging with clusters of russet fruit every summer.",
+      "lore_en": "Villagers under Lạc Hà Tông dry harvested longans across wide bamboo trays for the bay cities' markets. Scattered among the orchard rows still bloom wild peach trees seeded long ago from the vanished Petal Shore.",
+      "history_en": "Settlers cleared these groves in the seventh century after Hồng Vũ Thành fell in 618, sparing the wild peach saplings sprouting from old blossom drifts. Dried Đào Ẩn longan remains a staple tonic in bay apothecaries."
+    },
+    {
+      "place_id": "510",
+      "name": "Ngư Võng Thôn",
+      "look_vi": "Làng chài bám dọc bờ biển rừng rậm, suốt dọc bãi cát dựng dày đặc sào tre phơi những tấm lưới đánh cá rộng trải dài đón nắng gió.",
+      "lore_vi": "Người dân Ngư Võng thuộc quyền Lạc Hà Tông sống bằng nghề bủa lưới ven vịnh và cứ sang xuân lại đốt lửa đẩy lùi bìa rừng Thiên Chu Lâm tránh nhện độc lan tới nhà. Họ hay cười bảo mạng nhện và lưới cá vốn chung một kiểu, chỉ khác là dân làng phải nhanh tay hơn lũ nhện.",
+      "history_vi": "Cuộc giằng co hằng năm giữa lửa đốt bìa rừng của Ngư Võng Thôn và màn tơ bạc của Thiên Chu Lâm đã kéo dài suốt hơn bốn trăm năm. Chính thợ đan lưới lão luyện trong làng cũng học cách thắt nút bền chắc từ cấu trúc tơ nhện rừng.",
+      "look_en": "A fishing village clinging to the jungle coastline, its entire beach bristling with bamboo poles hung with wide drying nets.",
+      "lore_en": "Residents under Lạc Hà Tông haul coastal nets for a living and burn back the encroaching rim of Thiên Chu Lâm every spring. They joke that a spider web and a fishing net are twin crafts—and the village simply has to stay quicker.",
+      "history_en": "For four centuries Ngư Võng's annual spring firebreak has kept silver spider-webs from creeping onto the beach huts. Veteran net-menders even borrowed knot patterns observed along the jungle's edge to strengthen their draglines."
+    },
+    {
+      "place_id": "518",
+      "name": "Lam Ngọc Khoáng",
+      "look_vi": "Khu mỏ lạnh lẽo nằm vắt vẻo trên sườn núi cao, nơi những vỉa ngọc màu xanh lam ánh lục lộ sáng dưới lớp băng sương mỏng bám cứng mặt vách đá.",
+      "lore_vi": "Thợ đục ngọc chỉ leo lên khai thác vào mùa hè rồi vội rút xuống núi ngay khi bông tuyết đầu tiên rơi xuống. Thiên Bảo Trai thu mua trọn từng viên ngọc thô họ gùi xuống và đưa những khối ngọc tinh khiết nhất lên sàn đấu giá.",
+      "history_vi": "Mạch lam ngọc trên đỉnh lạnh được thợ săn phát hiện tình cờ vào thế kỷ thứ tám khi tuyết tan bất thường sau mùa nắng lớn. Dưới sự quản lý của Thiên Bảo Trai, ngọc lam nơi đây trở thành nguyên liệu khắc lệnh bài và trâm cài bậc nhất phương Tây.",
+      "look_en": "A frigid highland quarry where veins of blue-green jade glint cleanly in the exposed cliff face beneath a thin crust of frost.",
+      "lore_en": "Jade cutters climb the ridge each summer and pack out the instant first snow dustings arrive. Thiên Bảo Trai buys every rough stone carried down and reserves the clearest pieces for its grand auctions.",
+      "history_en": "Mountain trackers stumbled on the high jade seam in the eighth century after an unusually warm summer thawed the cliff frost. Under Thiên Bảo Trai, Lam Ngọc stone has supplied prized sect tallies and carvings across the west."
+    },
+    {
+      "place_id": "521",
+      "name": "Liên Chu Thôn",
+      "look_vi": "Ngôi làng thảo nguyên nằm cạnh dòng sông rộng, nơi hàng chục chiếc thuyền gỗ ghép chặt nối đuôi nhau thành cây cầu phao dài nâng trọn tuyến đường thương đoàn qua sông.",
+      "lore_vi": "Xóm cầu thuyền dưới quyền Lạc Hà Tông trông giữ cây cầu phao và thu một khoản phí nhỏ nộp về Thiên Bảo Trai. Hễ mùa lũ tràn về xiết mạnh, cả làng lập tức cắt dây tháo rời cầu phao dạt vào bờ rồi kéo ghép lại ngay khi nước rút.",
+      "history_vi": "Cầu thuyền Liên Chu ra đời vào thế kỷ thứ bảy giúp xe hàng từ thảo nguyên tới chợ Thiên Bảo Trai không còn bị gián đoạn bởi lòng sông bùn sâu khó đóng trụ đá. Đội tháo lắp cầu phao của làng nổi tiếng nhanh tay nhất khắp Thu Thủy Loan.",
+      "look_en": "A steppe river village anchored beside a long pontoon bridge of lashed wooden boats carrying the busy caravan road cleanly across the current.",
+      "lore_en": "Bridge-keepers owing fealty to Lạc Hà Tông maintain the floating span and collect modest passage tolls on Thiên Bảo Trai's behalf. Whenever floodwaters surge, they cut the bridge loose to drift safely ashore and re-lash every hull once the river drops.",
+      "history_en": "The lashed-boat span opened in the seventh century where soft riverbed silt defeated stone bridge piers. Liên Chu's crews are celebrated across Thu Thủy Bay for uncoupling and rebuilding the whole crossing within a single afternoon."
+    },
+    {
+      "place_id": "523",
+      "name": "Mã Độ Thôn",
+      "look_vi": "Làng thảo nguyên dựng sát bến sông cạn phẳng, các chuồng rào gỗ quanh làng lúc nào cũng chật kín bầy ngựa nhỏ bờm xù mắt sáng khỏe khoắn.",
+      "lore_vi": "Cư dân Mã Độ dưới quyền Lạc Hà Tông chuyên nhân giống giống ngựa thảo nguyên dẻo dai bán cho các thương đoàn đường dài. Giới lái buôn vẫn truyền nhau rằng đoàn xe nào mua ngựa ở bến này sẽ không bao giờ mất một con ngựa nào vì khát giữa chặng đường khô.",
+      "history_vi": "Giống ngựa bờm xù Mã Độ được lai chọn qua nhiều đời từ ngựa vùng khô phía tây, chịu khát và thồ nặng vượt trội. Bến cạn trước làng luôn đông vui vào cuối xuân khi các thương đoàn phương Bắc xuống gom ngựa thồ trước mùa buôn.",
+      "look_en": "A steppe hamlet beside a wide, shallow river ford whose timber corrals bustle with compact, shaggy-maned ponies.",
+      "lore_en": "Residents under Lạc Hà Tông breed tough grassland ponies prized by overland trade trains. Caravan masters swear any convoy mounted from Mã Độ Ford never loses a single beast to thirst across dry stretches.",
+      "history_en": "Generations of hardy western breeding produced Mã Độ's tireless pack ponies, famed for enduring lean grazing and sparse water. Every late spring the shallow crossing fills with northern brokers buying fresh remounts."
+    },
+    {
+      "place_id": "525",
+      "name": "Hàm Phong Thôn",
+      "look_vi": "Làng chài nằm lộng gió trên bờ biển thảo nguyên, nơi hàng dài giàn tre phơi kín cá xẻ đôi trắng bạc rì rào dưới luồng gió mặn thổi không ngớt suốt ngày.",
+      "lore_vi": "Nhờ ngọn gió biển khô và mặn đặc trưng, cá đánh lên ở Hàm Phong chỉ cần phơi đúng một ngày nắng gió đã khô săn giữ được cả mùa. Các thương đoàn quanh Thu Thủy Loan đều ghé làng mua trữ cá khô làm lương khô đường xa dưới quyền Lạc Hà Tông.",
+      "history_vi": "Làng khởi lập từ vài chòi phơi cá tạm của ngư dân bến tây rồi phát triển thành kho lương khô quen thuộc cho tuyến thương đạo thảo nguyên. Mùi cá mặn quyện gió biển ở Hàm Phong có thể ngửi thấy từ cách làng cả dặm đường.",
+      "look_en": "A windswept fishing hamlet along the steppe coast where long rows of split fish cure rapidly on bamboo racks under a relentless salty breeze.",
+      "lore_en": "Steady dry salt winds cure the catch in a single day, turning out crisp dried fish that keeps for months. Caravans circling Thu Thủy Bay stop here regularly under Lạc Hà Tông's peace to stock durable road rations.",
+      "history_en": "Growing out of seasonal coastal drying racks, Hàm Phong became the plain's go-to pantry for overland teamsters. Travelers heading toward the shore smell its tangy salt-cured catch a full league before sighting the roofs."
+    },
+    {
+      "place_id": "528",
+      "name": "Bạch Dương Thôn",
+      "look_vi": "Cụm lều nỉ trắng và chuồng đá thô quây quanh một miệng giếng sâu hun hút giữa thảo nguyên mênh mông, đàn cừu lông trắng rải khắp triền cỏ như mây rơi xuống đất.",
+      "lore_vi": "Người chăn thả thuộc Minh Loan Các lùa đàn cừu trắng di chuyển qua các giếng thảo nguyên rồi mang len tới bán tại Vật Hoa Thị. Họ chẳng cần mốc đường mà chỉ ngước nhìn vị trí sao trời mỗi đêm để định ngày nhổ trại sang bãi cỏ mới.",
+      "history_vi": "Từ thuở Minh Loan Các thành lập năm 960, các hộ chăn cừu Bạch Dương đã cung cấp nỉ len dày lót thùng chở chuông đồng tránh va đập đường xa. Nhịp di cư theo sao của dân bản vẫn giữ nguyên vẹn suốt hơn hai trăm năm.",
+      "look_en": "A ring of white felt yurts and dry-stone pens gathered around one deep well out on the open grass, surrounded by bright flocks drifting like low clouds.",
+      "lore_en": "Herders under Minh Loan Các move their white sheep between steppe wells and haul sheared fleece to Vật Hoa Thị. Rather than watching calendars, the families read the turning night stars to decide when to strike camp.",
+      "history_en": "Ever since Minh Loan Các's founding in 960, Bạch Dương felters have supplied thick woollen padding to cushion cast bronze ward-bells on caravan carts. Their star-timed grazing circuit has scarcely altered in two centuries."
+    },
+    {
+      "place_id": "529",
+      "name": "Hoàng Điêu Đài",
+      "look_vi": "Thềm đá cao trơ trụi vươn lên giữa cao nguyên cỏ gió, nơi những con đại bàng lông vàng đồ sộ đậu lặng trên tảng đá xám giữa mặt đất vương vãi đầy xương thú trắng xóa.",
+      "lore_vi": "Linh điêu lông vàng làm tổ kín trên thềm đá này, sải cánh lao xuống bắt cừu non lẫn ngựa con trên thảo nguyên. Các kỵ sĩ Mục Vân Trang từng nhiều lần thử leo lên bắt chim non về thuần dưỡng nhưng chưa một lần nào thành công.",
+      "history_vi": "Những câu chuyện về đại bàng vàng nhấc bổng cả ngựa non khỏi bãi cỏ khiến người chăn thả quanh Thu Thủy Loan luôn né xa bóng thềm đá. Thợ làm cung tên đôi khi vẫn rình lúc bão lớn quét qua để nhặt vài chiếc lông cánh rụng dưới chân vách.",
+      "look_en": "A bare rocky terrace jutting above the high steppe where huge golden eagles perch on grey slabs amid a scatter of sun-bleached bones.",
+      "lore_en": "Spirit golden eagles claim this platform, stooping far across the grass to snatch lambs and young foals. Mục Vân Trang riders have attempted more than once to raid the nests for chicks to tame and walked away empty-handed every time.",
+      "history_en": "Tales of golden eagles lifting foals clear off pastureland keep shepherds miles shy of the terrace shadow. Only bold fletchers venture near the scree after heavy storms to collect fallen wing quills."
+    },
+    {
+      "place_id": "530",
+      "name": "Hà Khúc Thôn",
+      "look_vi": "Ngôi làng thảo nguyên nằm lọt gọn bên trong một khúc sông uốn cong gắt, toàn bộ ruộng lúa xanh mướt trải tròn theo lòng đất phù sa bồi ngay trong vòng cung nước.",
+      "lore_vi": "Các gia đình nơi khúc sông thuộc Lạc Hà Tông vừa canh tác trên bãi bồi màu mỡ vừa thả câu nơi các vũng nước sâu dưới khúc ngoặt. Hễ dòng sông đổi dòng xẻ ra khúc uốn mới, cả làng dời ruộng đi theo đất mới nhưng vẫn kiên trì giữ nguyên mái nhà cũ.",
+      "history_vi": "Đất phù sa lắng dày trong khúc ngoặt giúp Hà Khúc Thôn hiếm khi mất mùa ngay cả vào những năm đồng bằng khô hạn. Những đường bờ ruộng cũ mờ dấu ngoài mép nước kể lại ba lần dòng sông tự nắn dòng suốt mấy trăm năm qua.",
+      "look_en": "A steppe village tucked snugly inside a tight hairpin loop of the river, its bright green fields curving neatly across the fertile inner bend.",
+      "lore_en": "Families along the bend under Lạc Hà Tông farm the rich alluvial spit and angle the deep eddies beneath the curve. Whenever floods carve a fresh channel bend, the community shifts its plots to follow the silt while keeping its old cottages standing.",
+      "history_en": "Deep river silt carried into the loop has spared Hà Khúc from lean harvests even in dry plain years. Faint old field dikes visible along the outer bank mark three separate channel shifts across the centuries."
+    },
+    {
+      "place_id": "532",
+      "name": "Xích Thổ Thôn",
+      "look_vi": "Xóm nhà đắp tường bùn đỏ thẫm dựng ven bờ sông thảo nguyên, dọc trước ngưỡng cửa đậu thành hàng dài những chiếc xe gỗ chở muối phủ trắng bụi mặn.",
+      "lore_vi": "Cư dân Xích Thổ dưới quyền Lạc Hà Tông vừa cày đất đỏ ven sông trồng hoa màu vừa kéo xe ra hồ muối Bạch Lỗ cào muối bán cho thương đoàn. Họ giữ lời răn truyền đời tuyệt đối không bao giờ lùa đàn gia súc lên các đỉnh núi xa phía tây.",
+      "history_vi": "Những chiếc xe muối bánh gỗ rộng bản của Xích Thổ Thôn được đóng riêng để không lún trên nền bùn muối trắng. Hơn bốn trăm năm qua, tuyến muối từ Bạch Lỗ qua Xích Thổ đã nuôi sống nhiều thế hệ nông dân đất đỏ.",
+      "look_en": "A riverside steppe hamlet of deep red-earth mud cottages with long rows of salt-dusted timber carts parked along every lane.",
+      "lore_en": "Villagers under Lạc Hà Tông till the iron-red bottomland and haul coarse salt from Bạch Lỗ Lake for overland trade. By unbroken local custom, no herder ever drives village flocks up toward the distant high ridges.",
+      "history_en": "Broad-wheeled wooden carts built in Xích Thổ were designed specifically to skim over soft brine flats without bogging down. For four centuries salt hauling has paired with red-earth farming to keep the hamlet prosperous."
+    },
+    {
+      "place_id": "139",
+      "name": "Thủy Khẩu Thôn",
+      "look_vi": "Ngay nơi con suối chậm dòng đổ vào sông lớn đứng một xóm nhỏ mái ngói xám bên cạnh con kênh đào thẳng tắp bằng tay, hai bờ đắp cao những sống đất dài trồng hàng liễu rủ. Một tấm bia đá dựng trang trọng ngay chỗ cửa kênh mở ra sông cái.",
+      "lore_vi": "Thủy Khẩu sống nhờ nghề thuyền bè tại ngã ba suối sông. Năm 720 cửa suối bồi kín bùn tắc nghẽn khiến đệ tử Lạc Hà Tông phải tự tay đào thông suốt một mùa đông; tấm bia đá ghi nhớ công đào kênh ấy, và mùa đông nào dân làng cũng đi dọc bờ liễu mỗi người xúc một xẻng bùn để dòng sông mãi nhớ dấu tay người.",
+      "history_vi": "Nghi thức mỗi người xúc một xẻng bùn hằng đông kéo dài gần năm thế kỷ đã giữ cho cửa kênh Thủy Khẩu không bao giờ tái bồi. Thuyền chở dược liệu từ các nhánh suối nhỏ nhờ đó luôn thông suốt thẳng ra Ngư Ca Xuyên.",
+      "look_en": "Where a slow brook meets the main river sits a grey-roofed village beside a dead-straight hand-dug channel banked with willow-planted spoil ridges. A carved stone stele stands right where the cut opens into the broad current.",
+      "lore_en": "Water's Mouth Village lives off river traffic at the confluence. When silt choked the mouth in 720, Lạc Hà Tông disciples dug it clear by hand in a single winter; the stele records that labor, and every winter villagers walk the willow banks lifting one ceremonial spadeful each so the river remembers.",
+      "history_en": "Nearly five centuries of that winter spade custom have kept Thủy Khẩu's cut clean and deep. Small herb skiffs from inland brooks still slip freely through the willow channel out onto Fisher-Song River."
+    },
+    {
+      "place_id": "534",
+      "name": "Than Đầu Thôn",
+      "look_vi": "Xóm thảo nguyên bám sát đoạn ghềnh đá tung bọt trắng xóa trên sông lớn, men theo vách bờ khoét sâu một lối mòn kéo thuyền mòn nhẵn dấu chân phu kéo.",
+      "lore_vi": "Dân làng dưới quyền Lạc Hà Tông vừa thả câu giữa ghềnh xiết vừa quăng dây thừng kéo thuyền buôn vượt ngược dòng lấy công. Đám phu kéo vừa kéo vừa cất tiếng hò vang nhịp, và những câu hò vượt ghềnh ấy còn cổ xưa hơn cả ngày lập làng.",
+      "history_vi": "Lối kéo thuyền trên vách đá Than Đầu bị dây thừng cọ thành những rãnh lõm sâu cả tấc qua hàng trăm năm tàu bè qua lại Ngư Ca Xuyên. Những đội kéo thuyền lão luyện nơi đây nắm rõ từng hòn đá ngầm dưới bọt trắng.",
+      "look_en": "A steppe hamlet perched beside a foaming stretch of boulder-strewn river rapids, with a deeply worn towing path cut straight along the rocky bank.",
+      "lore_en": "Residents under Lạc Hà Tông fish the swirling eddies and haul merchant barges upstream past the rocks on hemp lines for a toll. Towmen chant rhythmic work songs as they pull—melodies older than the village itself.",
+      "history_en": "Centuries of hemp towlines rubbing against the bend boulders have grooved deep notches along Than Đầu's bank. Veteran trackers know every submerged fang beneath the white water by sound alone."
+    },
+    {
+      "place_id": "538",
+      "name": "Lô Địch Thôn",
+      "look_vi": "Ngôi làng ven sông lợp mái sậy vàng dịu, dưới hàng hiên nhà nào cũng treo lủng lẳng hàng chục ống sáo cắt từ thân lau phơi nắng.",
+      "lore_vi": "Ngư dân thuộc Yên Quang Các thổi sáo lau mỗi buổi chiều tà, hòa nhịp đáp lại tiếng hò của đoàn thuyền xuôi Ngư Ca Xuyên. Năm 803 tiếng sáo tắt lặng theo đoàn thuyền vắng bóng, và tới nay vào đúng hoàng hôn ngày ấy cả làng vẫn bớt lại một khúc sáo để tưởng nhớ.",
+      "history_vi": "Tiếng sáo lau Lô Địch từng là dấu hiệu báo bến quen thuộc trong sương chiều cho thuyền buôn đi dọc Ngư Ca Xuyên. Sau khi Yên Quang Các dời về gần rừng dâu năm 1187, nhiều đệ tử trẻ vẫn thích ra bờ sông nghe ngư dân thổi sáo lúc hoàng hôn.",
+      "look_en": "A reed-thatched riverside village where bundles of newly cut reed flutes hang curing beneath every shadowed eave.",
+      "lore_en": "Fishers under Yên Quang Các play reed flutes at twilight, answering the chanteys drifting off passing river boats. In 803 the pipes fell quiet alongside the empty current, and the village still holds back one tune every year on that anniversary dusk.",
+      "history_en": "Evening flute notes from Lô Địch long guided fogbound river barges toward safe mooring along Fisher-Song. Since Yên Quang Các settled nearby in 1187, young apothecary disciples often sit on the bank listening at sundown."
+    },
+    {
+      "place_id": "546",
+      "name": "Hầu Đầu Thôn",
+      "look_vi": "Xóm rừng mát rượi dưới tán cây cao, dọc các khoảnh bóng râm xếp tựa những đống khúc gỗ cắt ngắn mọc chi chít tai mộc nhĩ đen bóng ẩm sương.",
+      "lore_vi": "Các hộ dân sơn cước thuộc Nam Phố Đường chuyên trồng nấm mộc nhĩ trên thân gỗ mục và lên rừng cao hái dược thảo. Từng sọt nấm phơi khô thơm nồng của làng đều theo đường mòn chuyển thẳng xuống bán ở Hạc Đinh Thị.",
+      "history_vi": "Nhờ khí ẩm ven suối núi và gỗ sồi dồi dào, mộc nhĩ khô Hầu Đầu nổi tiếng giòn ngọt khắp Ngư Ca Xuyên. Mỗi độ thu về làng lại góp tiền thuê đệ tử ngoại môn Lạc Hà lên Cuồng Trư Lâm đuổi lợn rừng khỏi phá giàn gỗ trồng nấm.",
+      "look_en": "A shaded forest hamlet where stacked cut logs lean neatly beneath damp boughs, studded thickly with dark, velvety wood-ear mushrooms.",
+      "lore_en": "Households under Nam Phố Đường cultivate wood-ear mushrooms on cut oak logs and forage wild herbs up the high slopes. Crates of their sun-dried mushrooms travel steadily down the ridge road to Hạc Đinh Thị.",
+      "history_en": "Cool mist and abundant oak timber made Hầu Đầu's dried wood-ear prized across Fisher-Song markets. Every autumn the village pools coin to hire Lạc Hà outer disciples to drive wild boars back from the mushroom frames."
+    },
+    {
+      "place_id": "549",
+      "name": "Hôi Diêu Thôn",
+      "look_vi": "Ngôi làng nằm giữa rừng đá vôi nơi từng mái nhà, hàng rào và con đường đều phủ một lớp bụi vôi trắng toát cạnh những lò nung đá đang nhả khói mờ mịt.",
+      "lore_vi": "Cư dân thuộc Nam Phố Đường chuyên nung đá vôi vùng karst thành vôi bột trắng mịn dùng để trát tường các đại điện của Lạc Hà Tông. Từ quần áo tới mái tóc trong làng đều trắng bụi vôi, nên đám trẻ chạy chơi dọc ngõ hay bị người ngoài gọi đùa là lũ ma trắng Ngư Ca.",
+      "history_vi": "Làng đón nhận toàn bộ dân chạy nạn từ Hãm Thạch Trấn sau vụ sụt hố đá vôi năm 912 và mở rộng gấp đôi số lò nung dưới nền đất chắc. Vôi trắng Hôi Diêu pha cùng thạch cao Bạch Cao Động tạo nên thứ vữa sáng bóng bền hàng trăm năm.",
+      "look_en": "A woodland village dusted pale white from eaves to garden fences beside smoking stone lime kilns.",
+      "lore_en": "Villagers under Nam Phố Đường burn karst limestone into fine white quicklime for plastering Lạc Hà Tông's grand halls. Lime powder coats everything so thoroughly that outside rivermen nickname the village's white-dusted children the ghosts of Ngư Ca.",
+      "history_en": "Hôi Diêu absorbed the refugees of Hãm Thạch Trấn after the 912 sinkhole collapse, rebuilding its kilns on solid rock clear of hollow caves. Mixed with Bạch Cao gypsum, its lime plaster brightens halls for centuries."
+    },
+    {
+      "place_id": "551",
+      "name": "Phóng Mộc Thôn",
+      "look_vi": "Làng ven sông rộn tiếng gỗ lăn rào rào xuống nước, nơi từng thân cây lớn đã bóc vỏ được buộc nối thành bè chuỗi dài trôi xuôi theo dòng chảy.",
+      "lore_vi": "Thợ rừng dưới quyền Nam Phố Đường hạ gỗ ngoài bìa đồi rồi thả trôi theo sông về vùng đồng bằng. Mỗi khúc gỗ trước khi lăn xuống nước đều đóng dấu sắt riêng của gia đình, để các xưởng gỗ hạ lưu cứ nhìn dấu mà thanh toán sòng phẳng.",
+      "history_vi": "Phóng Mộc Thôn giữ lệ chỉ khai thác cây ở rìa Tằng Thúy Lâm suốt hơn bốn trăm năm để tránh sạt lở đầu nguồn. Các bộ dấu sắt đóng gỗ truyền từ cha sang con trở thành tín vật tin cậy nhất dọc hạ lưu Ngư Ca Xuyên.",
+      "look_en": "A bustling river village echoing with the splash of debarked timber logs rolled into the current and lashed into long drifting rafts.",
+      "lore_en": "Loggers under Nam Phố Đường fell hill timber and float it downriver to the plains. Every trunk bears a hot-iron family brand on its butt so downriver lumber yards tally and pay each household accurately by mark.",
+      "history_en": "For four centuries Phóng Mộc crews have respected the edge-only rule along Tằng Thúy Lâm to prevent mudslides. Inherited iron timber brands serve as unquestioned contracts across the lower river towns."
+    },
+    {
+      "place_id": "553",
+      "name": "Sơn Trà Thôn",
+      "look_vi": "Bản núi nép bên dòng sông trong xanh, nơi từng bậc thang đất dọc sườn dốc đều trồng kín những bụi trà hoa lá bóng mướt nở hoa trắng đỏ mỗi độ đông xuân.",
+      "lore_vi": "Dân bản dưới quyền Lạc Hà Tông trồng trà hoa vừa hái lá sao trà vừa ép hạt lấy dầu sáng trong. Thứ dầu hạt trà cháy không khói và thoảng hương nhẹ ấy được đưa thẳng về thắp sáng các ngọn đèn trường minh trong đại điện Lạc Hà Tông.",
+      "history_vi": "Nghề ép dầu trà hoa trên sườn sông bắt đầu từ thế kỷ thứ sáu khi Lạc Hà Tông cần nguồn dầu đèn sạch không làm đen hoành phi và thư quyển. Mùa đông khắc nghiệt, dân bản vẫn phải đốt đuốc suốt đêm giữ bậc thang trà khỏi bầy sói Quần Lang Lĩnh.",
+      "look_en": "A mountain-river village whose terraced hillsides are lined tightly from bank to crest with glossy green camellia bushes.",
+      "lore_en": "Growers under Lạc Hà Tông harvest the camellias for both fragrant leaf tea and clear pressed seed oil. Burning clean without soot, Sơn Trà's oil feeds the perpetual lamps inside Lạc Hà Tông's grand halls.",
+      "history_en": "Camellia-oil pressing began in the sixth century when Lạc Hà Tông sought smokeless lamp fuel that would not blacken scroll halls. In hard winters villagers still tend watchfires along the upper terraces against Quần Lang wolves."
+    },
+    {
+      "place_id": "555",
+      "name": "Vãn Đăng Thôn",
+      "look_vi": "Ngôi làng ven bờ biển rừng cây nơi mỗi con thuyền chài neo dọc bến gỗ đều treo sẵn một chiếc đèn dầu nhỏ nơi mũi lái chờ giờ ra khơi lúc sẩm tối.",
+      "lore_vi": "Ngư dân dưới quyền Lạc Hà Tông cứ chạng vạng lại thắp đèn dong thuyền ra biển rồi vừa chèo vừa hát trở về lúc rạng sáng. Riêng vào đêm giỗ trận chiến năm 803, cả làng vẫn thắp sáng mọi ngọn đèn thuyền dọc bến nhưng tuyệt đối không ai đẩy thuyền rời bờ.",
+      "history_vi": "Dải ánh đèn đứng im trên mặt nước tối vào đêm tưởng niệm năm 803 tạo thành cảnh tượng trang nghiêm nổi tiếng khắp vùng cửa sông Ngư Ca Xuyên. Du khách ghé bến đêm ấy đều giữ im lặng theo tục lệ làng chài.",
+      "look_en": "A forested coastal hamlet where every moored fishing boat hangs a small glass-shielded oil lamp from its stern rail ready for dusk launch.",
+      "lore_en": "Fishers under Lạc Hà Tông sail out at twilight by lamplight and return singing before dawn. On the mourning evening for the 803 battle, every crew lights its stern lamp along the moorings yet refuses to put out to sea.",
+      "history_en": "The still line of glowing anchored lanterns on the 803 anniversary has grown into a solemn coastal vigil known along all of Fisher-Song's mouth. Passing travelers hush their oars whenever they drift past the illuminated cove."
+    },
+    {
+      "place_id": "557",
+      "name": "Lăng Hoa Thôn",
+      "look_vi": "Xóm ven sông hiền hòa với những bờ cỏ xanh và hàng loạt ao rộng phủ kín lớp lá ấu hình thoi nổi bồng bềnh trên mặt nước tĩnh.",
+      "lore_vi": "Dân làng dưới quyền Lạc Hà Tông trồng củ ấu đầy các ao ven sông, cứ mùa thu lại ngồi trong những chiếc chậu gỗ tròn nhỏ chống tay chèo đi hái củ. Người trong vùng bảo cô gái nào chèo chậu hái ấu khéo léo không để sóng sánh nước ra ngoài chắc chắn sẽ là người vợ đảm đang.",
+      "history_vi": "Củ ấu ngọt bùi của Lăng Hoa Thôn vừa là món quà quê quen thuộc trên thuyền khách Ngư Ca Xuyên vừa là lương thực dự phòng những năm lụt muộn. Hội thi chèo chậu hái ấu đầu thu năm nào cũng kéo đông đảo thanh niên các làng ven sông tới cổ vũ.",
+      "look_en": "A gentle riverside hamlet of grassy embankments and wide ponds carpeted edge-to-edge with floating diamond leaves of water chestnut.",
+      "lore_en": "Pond-harvesters under Lạc Hà Tông cultivate water chestnuts across the river ponds and paddle out in small round wooden tubs to harvest them. Local elders tease that any young woman who handles a harvest tub without spilling a drop makes the finest wife.",
+      "history_en": "Sweet roasted Lăng Hoa chestnuts remain a favorite snack on Fisher-Song passenger barges and a reliable reserve crop during wet autumns. The village's autumn tub-paddling contest draws lively crowds from every neighboring bend."
+    },
+    {
+      "place_id": "560",
+      "name": "Vân Gian Thôn",
+      "look_vi": "Ngôi bản núi nằm sâu trong rừng rậm thường xuyên chìm trong màn mây trắng bảng lảng, quanh mỗi nếp nhà gỗ đều trồng những gốc hạt dẻ cổ thụ xum xuê.",
+      "lore_vi": "Cư dân Vân Gian dưới quyền Lạc Hà Tông sống bằng nghề hái dược thảo và nhặt hạt dẻ rừng. Họ vốn là hậu duệ của các thợ mỏ Vân Kiều Trấn xưa nên dù đã bỏ nghề đào quặng từ lâu, nhà nào cũng vẫn treo chiếc cuốc chim cũ ngay trên khung cửa chính.",
+      "history_vi": "Khi các hầm mỏ quanh Vân Kiều Trấn dần cạn kiệt vào cuối thế kỷ thứ tám, nhiều gia đình thợ mỏ chuyển lên sườn mây lập Vân Gian Thôn tránh bụi chợ. Chiếc cuốc chim treo đầu cửa trở thành kỷ vật nhắc con cháu nhớ gốc gác kiên cường của tổ tiên.",
+      "look_en": "A misty mountain hamlet tucked deep in cloud-draped woods, every timber cottage shaded by broad, spreading chestnut trees.",
+      "lore_en": "Residents under Lạc Hà Tông forage wild mountain herbs and gather forest chestnuts. Descended from the old miners of Vân Kiều Trấn, every household still hangs an ancestral iron pickaxe proudly above its front doorway.",
+      "history_en": "As Vân Kiều Trấn's ore veins played out late in the eighth century, mining families climbed into these quiet cloud-woods to begin anew. Their doorway pickaxes remain treasured badges of hard-won frontier lineage."
+    },
+    {
+      "place_id": "170",
+      "name": "Thần Sa Khoáng",
+      "look_vi": "Giữa vùng đất cằn đỏ rực, cả một sườn đồi bị xẻ thành nhiều tầng khai thác phủ lớp đá thải màu chu sa tươi chói, trên mỗi bậc đều đào một bể nước nông đãi rửa quặng đỏ. Dưới chân đồi nép một gian nhà lò xây đá thấp lùn.",
+      "lore_vi": "Quặng chu sa phát lộ tại vùng đất đỏ này vào năm 300, và các đan sư Thiên Xu Tông lập tức mở Thần Sa Khoáng để cung cấp vị khoáng vật đầu bảng cho đan đạo. Thợ mỏ luôn bịt vải kín miệng và phải rửa sạch tay trong máng đá trước khi ăn cơm; mấy lão thợ già bảo sắc đỏ chu sa ngấm lâu sẽ đi thẳng vào cả giấc mơ.",
+      "history_vi": "Chín thế kỷ khai thác liên tục biến Thần Sa Khoáng thành nguồn chu sa tinh khiết nuôi sống các lò đan lẫn xưởng vẽ phù trên Thiên Tuyền Nguyên. Nước thải ấm đỏ từ các bậc rửa quặng thấm xuống hõm đất bên dưới tạo nên Đan Nhũ Thang.",
+      "look_en": "Out in the crimson badlands, an entire hillside is cut into stepped benches of vivid vermilion spoil, each terrace holding a shallow rinsing pool above a squat stone furnace house at the foot.",
+      "lore_en": "Cinnabar surfaced here in 300, and Thiên Xu Tông's alchemists opened Thần Sa Mine at once to supply alchemy's foremost mineral. Miners tie cloth across their mouths and scrub hands in stone troughs before eating—veterans swear the bright red eventually seeps right into a man's dreams.",
+      "history_en": "Nine centuries of steady working have made Thần Sa Mine the heartland's prime source of alchemical cinnabar and talisman pigment. Warm red runoff from its rinsing steps drains downslope to feed Đan Nhũ Thang."
+    },
+    {
+      "place_id": "171",
+      "name": "Lưu Hoàng Khoáng",
+      "look_vi": "Những mảng vỉa lưu huỳnh vàng rực trải phẳng trên nền đất xám cằn cỗi bị cắt ngang bởi hàng loạt khe nứt bốc hơi nóng, cạnh đó dựng mấy lán đá thấp dùng để cạo và đóng bao khoáng vàng. Mặt đất quanh lán loang lổ từng vòng màu vàng chanh, trắng xốp và nâu gỉ.",
+      "lore_vi": "Từ năm 420 Thiên Xu Tông đã khai thác lớp vảy lưu huỳnh tại đây để luyện hỏa dược, khiến mùi trứng thối nồng nặc lan xa suốt hai mươi dặm đất cằn. Thợ mỏ thay ca liên tục và tuyệt đối không ngủ lại bãi mỏ; hễ khe nứt thở hơi mạnh bất thường là tiếng chiêng báo động tại lán lập tức vang lên gọi rút người.",
+      "history_vi": "Quy trình đổi ca gắt gao và tiếng chiêng báo khí độc được đặt ra sau sự cố khí lưu huỳnh tràn năm 514 làm ngạt nửa đội khai thác. Gần tám thế kỷ qua, Lưu Hoàng Khoáng vẫn là nguồn cung hỏa phấn ổn định cho Đao Quang Điện lẫn các xưởng pháo trận Thiên Xu.",
+      "look_en": "Flat crusts of bright yellow sulphur spread across ash-grey badlands split by steaming vents, flanked by squat stone bagging sheds ringed with mineral stains of lemon yellow, chalk white, and rust.",
+      "lore_en": "Since 420 Thiên Xu Tông has scraped these sulphur pans for fire powders, filling twenty li of waste with the reek of rotten eggs. Crews work strict shifts and never sleep on site, bolting whenever the shed gong rings to warn that the fissures are breathing hard.",
+      "history_en": "Strict shift rotations and the warning gong were instituted after a sudden 514 gas surge felled half a crew. For nearly eight centuries the pans have steadily provisioned Thiên Xu's fire-powder stores and war wards."
+    },
+    {
+      "place_id": "172",
+      "name": "Vẫn Tinh Khoáng",
+      "look_vi": "Giữa bình nguyên cao mở ra một lòng hố tròn nông viền đá sẫm loang vệt gỉ sắt, ngay chính giữa dựng giàn trục gỗ và tời dây thòng thẳng xuống giếng mỏ sâu nhất. Dọc vành miệng hố xếp rải rác những ụ đá nhỏ làm mốc đo tinh tú.",
+      "lore_vi": "Cuối Thời Đại Hoang Dã, thiên thạch rơi xuống Thiên Tuyền Nguyên suốt chín ngày đêm, và người ta bảo mạch sắt tại Vẫn Tinh Khoáng chính là mảnh sao rơi năm ấy. Từ năm 160 thợ mỏ đã đào thứ tinh thiết này và tới nay Củng Tinh Quán vẫn nắm giữ mỏ; hằng năm các tinh tượng sư của quán đều tới ngắm vành hố đối chiếu với vị trí sao trời.",
+      "history_vi": "Hơn một thiên niên kỷ khai thác khiến Vẫn Tinh Khoáng trở thành mỏ tinh thiết lâu đời nhất đại lục. Những ụ đá nhỏ quanh vành hố do nhiều đời quán chủ Củng Tinh Quán dựng lên tạo thành một chiếc bàn ngắm sao ngoài trời khổng lồ.",
+      "look_en": "Across the high plateau opens a broad, shallow crater rimmed with dark rust-streaked rock, centered on a heavy timber headframe and winch lowering buckets down its deepest shaft. Small stone cairns dot the crater lip.",
+      "lore_en": "At the close of the Wild Age stones rained from heaven onto Thiên Tuyền Nguyên for nine days, and Vẫn Tinh's iron is said to come from one fallen core. Worked since 160 and kept today by Củng Tinh Quán, the crater draws the abbey's stargazers every year to sight its rim against the night sky.",
+      "history_en": "Over a millennium of careful digging makes Vẫn Tinh the continent's oldest star-iron mine. The cairns set around its lip by successive Củng Tinh abbots form a vast open-air sighting ring aligned with the Dipper."
+    },
+    {
+      "place_id": "384",
+      "name": "Hoàng Đồng Khoáng",
+      "look_vi": "Khu mỏ nhỏ lộ những thớ quặng ánh đồng thau lấp lánh nằm cao trên sườn núi thoáng, dưới chân con đường mòn vận chuyển dựng một xưởng đúc tường đá gọn gàng.",
+      "lore_vi": "Đồng vàng đào từ mỏ này của Thiên Xu Tông chuyên dùng để đúc quả cân đồng chuẩn cho toàn bộ Thiên Quyền Thị. Mỗi quả cân đúc ra đều phải đem so trực tiếp với quả cân mẫu trong xưởng trước khi được phép đóng dấu xuất cửa.",
+      "history_vi": "Từ khi Ngọc Hành Đường thiết lập chuẩn cân thống nhất cho trung nguyên, Hoàng Đồng Khoáng bị giám sát nghiêm ngặt chẳng kém mỏ bạc. Thợ đúc xưởng dưới chân dốc tự hào rằng một quả cân Thiên Quyền dùng trăm năm cũng không sứt nửa phân trọng lượng.",
+      "look_en": "A tidy mountain mine showing bright, brassy ore seams high along the slope, paired with a neat stone foundry shed sitting at the foot of the haulage trail.",
+      "lore_en": "Copper dug here for Thiên Xu Tông is cast strictly into the official bronze weights of Thiên Quyền Thị. Every finished weight is tested directly against the master standard inside the shed before earning its stamp to leave.",
+      "history_en": "Ever since Ngọc Hành Hall unified heartland market measures, Hoàng Đồng Mine has been watched as closely as a silver treasury. Its foundrymen boast that a stamped Thiên Quyền weight holds true without losing a grain for a full century."
+    },
+    {
+      "place_id": "385",
+      "name": "Thạch Quyền Phong",
+      "look_vi": "Ngọn núi thấp chắc nịch có đỉnh bằng phẳng nhô ngay phía trên khu chợ lớn, dáng núi vuông vức hệt như một quả cân đồng khổng lồ đặt vững trên cán cân.",
+      "lore_vi": "Những người giữ bàn cân ngoài chợ tin rằng ngọn núi chính là quả đối trọng thiên nhiên giữ cho cả vùng trung tâm đại lục thăng bằng. Địa mạch dưới thân núi thuần hậu Thổ tính vững chãi, cũng là nơi trưởng lão kỷ luật Ngụy Thiết Luật trấn giữ môn quy Thiên Xu.",
+      "history_vi": "Từ thuở dựng Thiên Quyền Thị dưới chân núi, các thương hội luôn coi bóng đổ của Thạch Quyền Phong xuống quảng trường là biểu tượng của sự công bằng. Trên sườn đá bằng phẳng gần đỉnh vẫn còn khắc bản điều lệ cân đo cổ thời Minh Ước.",
+      "look_en": "A broad, squat flat-topped mountain brooding directly above the bustling market, its squared silhouette shaped uncannily like a steelyard counterweight.",
+      "lore_en": "Market weighmasters swear the peak serves as nature's own balance weight keeping the continent's heartland true. Its heavy bedrock pulses with steady Earth qi, fitting for the seat where Senior Discipline Elder Ngụy Thiết Luật guards Thiên Xu Tông's statutes.",
+      "history_en": "Since Thiên Quyền Thị first opened beneath its shadow, merchant guilds have looked to Thạch Quyền Peak as an emblem of fair measure. A flat stone ledge near its crest still bears the carved weights-and-measures charter of the Compact age."
+    },
+    {
+      "place_id": "516",
+      "name": "Mặc Thiết Khoáng",
+      "look_vi": "Những cửa hầm tối om đục sâu vào vách núi cao lởm chởm, những đống đá thải đen kịt đổ tràn ra tương phản sắc nét với nền đất đỏ cằn cỗi bên dưới.",
+      "lore_vi": "Thợ mỏ thuộc Củng Tinh Quán chỉ vào hầm đào thứ sắt đen nặng chắc này vào mùa hè rồi dùng la thồ từng chuyến xuống giao cho các lò luyện Thiên Bảo Trai. Hễ đông về gió rét ập tới, cửa mỏ đóng kín hoàn toàn trả lại vách núi cho gió hú.",
+      "history_vi": "Mặc Thiết có độ cứng và chịu lửa cực tốt nên rất được các thợ đúc vạc luyện khí ưa dùng. Đường thồ la hẹp cắt ngang vách đỏ nối từ Mặc Thiết Khoáng xuống chân đồi vẫn hằn rõ hàng nghìn dấu móng sắt của bao mùa hạ khai khoáng.",
+      "look_en": "Dark mine adits pierce a jagged highland crag, spilling stark black spoil heaps down across the surrounding crimson badlands.",
+      "lore_en": "Miners under Củng Tinh Quán dig dense black iron here through summer and pack it down on mule trains to Thiên Bảo Trai's furnaces. When winter storms strike, every shaft shuts tight and the wind reclaims the cliff.",
+      "history_en": "Dense black iron from these workings resists furnace warp better than ordinary ore, winning steady orders from artifact smiths. Narrow mule tracks chipped into the red cliff still gleam with iron shoe-scars from countless summer hauls."
+    },
+    {
+      "place_id": "517",
+      "name": "Trùng Tiêu Phong",
+      "look_vi": "Đỉnh núi đá xám dựng đứng vươn thẳng lên khỏi vùng đất cằn, chóp đá sắc nhọn quanh năm thường xuyên nhô vượt hẳn lên trên biển mây trắng tầng tầng.",
+      "lore_vi": "Tên đỉnh lấy từ câu thơ xưa tả ngọn núi chọc xuyên chín tầng mây trời. Khối đá trần nơi đây ẩn chứa Kim khí sắc lạnh tinh thuần, khiến nhiều luyện khí sư Thiên Bảo Trai lặn lội leo lên đỉnh dùng luồng gió lạnh cắt da trên mây để tôi lưỡi kiếm quý.",
+      "history_vi": "Một số thanh bảo kiếm danh tiếng nhất vùng tây trung nguyên từng được rèn phôi dưới thung lũng rồi mang thẳng lên chóp Trùng Tiêu đón gió sương lúc nửa đêm cho cứng lưỡi. Lối leo đá hẹp đầy vết đục móc sắt của nhiều thế hệ thợ rèn.",
+      "look_en": "A sheer spire of bare grey rock thrusting above the badlands, its sharp crest frequently piercing clean through layered blankets of white cloud.",
+      "lore_en": "Named after a classical line about peaks rising beyond the layered heavens, its naked stone brims with keen Metal qi. Thiên Bảo Trai refiners make the punishing climb to temper prized sword blades in the razor-cold summit wind.",
+      "history_en": "Several celebrated western blades were forged in valley kilns and carried straight to Trùng Tiêu's crest to quench in midnight frost-wind. Iron piton scars left by generations of ambitious smiths still line the narrow ascent."
+    },
+    {
+      "place_id": "564",
+      "name": "Tinh Kính Khoáng",
+      "look_vi": "Vết cắt khai thác cao vút ăn vào vách đá núi trơ trụi sát rìa sườn trận bảo vệ sơn môn, từng tinh thể thạch anh trong suốt nhô ra lấp lánh chói mắt dưới nắng cao nguyên.",
+      "lore_vi": "Thạch anh tinh khiết đào từ mỏ này dưới quyền Hoa Cái Đường được mài tỉ mỉ thành thấu kính và trận tinh cho các trận pháp sư Thiên Xu Tông cũng như dùng để hiệu chỉnh vòng ngắm của Tuyền Cơ Nghi tại Củng Tinh Quán.",
+      "history_vi": "Những mảnh tinh thạch trong vắt nhất của Tinh Kính Khoáng từng thay mới mặt gương Nhật Ảnh tại Bắc Thần Điện vào thế kỷ thứ chín. Thợ khai thác chỉ dùng đục đồng và búa gỗ để tách tinh thể nguyên vẹn không rạn nứt bên trong.",
+      "look_en": "A lofty excavation sliced into bare mountain rock beside the warded outer slopes, gleaming brightly with exposed veins of water-clear rock crystal.",
+      "lore_en": "Crystals taken here under Hoa Cái Đường are ground into fine optical lenses and array cores for Thiên Xu Tông's formation masters and for calibrating Củng Tinh Quán's bronze Tuyền Cơ Armillary.",
+      "history_en": "Flawless slabs from Tinh Kính Mine once refitted the Sun-and-Shade mirrors of Bắc Thần Hall in the ninth century. Cutters use only bronze chisels and wooden mallets so shock never clouds the clear crystal hearts."
+    },
+    {
+      "place_id": "571",
+      "name": "Kim Sa Khoáng",
+      "look_vi": "Những máng đãi gỗ nối dài dọc lòng suối núi lạnh buốt, nơi từng tốp thợ đãi vàng lom khom nghiêng chảo gỗ trong dòng nước trong vắt để gạn cát vàng.",
+      "lore_vi": "Mùa hè nước tuyết tan, thợ đãi cát thuộc Củng Tinh Quán đứng ngâm chân suốt ngày dưới suối đãi từng hạt vàng mịn từ lớp sỏi đáy. Mỗi người đãi vàng đều nộp đúng một phần mười sản lượng theo bàn cân chuẩn tại Thiên Quyền cho Thiên Xu Tông.",
+      "history_vi": "Lệ nộp thuế một phần mười công khai tại Thiên Quyền Thị giúp bãi suối Kim Sa yên ổn suốt hàng trăm năm không nổ ra tranh đoạt. Hễ sang cuối thu nước suối đóng băng mép đá, các máng gỗ lại được cất lên lán chờ mùa tuyết tan năm sau.",
+      "look_en": "Long wooden washing sluices line a frigid mountain brook where gold-panners bend patiently over swirling pans in the icy gravel.",
+      "lore_en": "Each summer panners under Củng Tinh Quán wash fine gold dust from the stream shingle. Every washer renders an exact tenth by stamped weight at Thiên Quyền Thị to Thiên Xu Tông.",
+      "history_en": "That clear one-tenth levy at Thiên Quyền's public scales has kept Kim Sa's banks peaceful for centuries without claim-jumping brawls. When autumn frost rims the brook, panners stack their sluices indoors until the next thaw."
+    },
+    {
+      "place_id": "572",
+      "name": "Tùng Ảnh Phong",
+      "look_vi": "Ngọn núi phủ kín rừng thông cao vút; cứ mỗi độ mặt trời ngả về tây, tán thông dày lại trải một vệt bóng dài thẫm vắt ngang qua mặt bình nguyên rộng lớn.",
+      "lore_vi": "Mạch khí trên đỉnh thiên về Mộc tính thanh trầm ổn định. Dân chăn thả trên bình nguyên chẳng cần đồng hồ nước hay hương trầm mà chỉ cần nhìn đầu bóng thông Tùng Ảnh Phong kéo tới đâu trên thảm cỏ là đoán chuẩn ngay canh giờ.",
+      "history_vi": "Nhiều mục đồng cao nguyên còn cắm vài hòn đá trắng đánh dấu các mốc bóng chiều để kịp lùa đàn cừu về chuồng trước khi sương lạnh xuống. Rừng thông trên đỉnh chưa từng bị chặt phá để giữ nguyên hình dáng vệt bóng đo giờ quen thuộc.",
+      "look_en": "A pine-cloaked peak whose tall evergreen ridge casts an immense dark shadow stretching mile after mile across the plateau at sunset.",
+      "lore_en": "Steady Wood qi flows calmly through its forested slopes. Plateau herders need neither water-clocks nor incense to keep time—they simply glance at how far Tùng Ảnh's afternoon shadow has crept across the grass.",
+      "history_en": "Steppe shepherds set white marker stones along the flats centuries ago so flocks start homeward the instant the shadow touches the fourth cairn. Cutting the ridge pines is strictly taboo lest the natural sundial change shape."
+    },
+    {
+      "place_id": "573",
+      "name": "Thiết Sa Khoáng",
+      "look_vi": "Những đống cát sắt đen óng vừa đãi sạch trong khe suối núi được rải đều lên các tấm da thú rộng phơi khô ráo dưới ánh nắng cao nguyên.",
+      "lore_vi": "Cát sắt tinh luyện từ khe núi này được đóng bao gùi thẳng lên các lò rèn trên sơn môn Thiên Xu Tông để luyện thành nông cụ, đinh trận và binh khí thường dùng cho toàn tông.",
+      "history_vi": "Từ thuở xây dựng các đại điện đầu tiên trên Thiên Tuyền Nguyên, Thiết Sa Khoáng đã cung cấp phần lớn sắt rèn cho khóa cổng, móc đèn và dụng cụ đục đá của Thiên Xu Tông. Những tấm da phơi cát đen bạc nắng trở thành hình ảnh quen thuộc dọc khe suối mỗi mùa khô.",
+      "look_en": "Glittering black iron sand washed from a narrow mountain gully lies spread across pegged animal hides to dry under the crisp highland sun.",
+      "lore_en": "Packed in stout sacks, this fine iron sand is carried up to Thiên Xu Tông's mountain smithies and smelted into everyday tools, ward-nails, and standard blades for the sect.",
+      "history_en": "Ever since the first halls rose atop Thiên Tuyền Nguyên, Thiết Sa Gully has furnished the humble forged iron behind Thiên Xu's hinges, mason chisels, and lamp hooks. Rows of sun-bleached drying hides still line the brook every dry season."
+    },
+    {
+      "place_id": "574",
+      "name": "Cửu Diệu Phong",
+      "look_vi": "Đỉnh núi đá xám cao vút phía nam sơn môn, quanh chóp nhô lên đúng chín mỏm đá tròn riêng biệt vây thành vòng đón thẳng gió sao cao nguyên.",
+      "lore_vi": "Đệ tử Thiên Xu Tông thường rủ nhau leo lên đây thi ngồi tĩnh tọa một mình — mỗi người chiếm một trong chín mỏm đá, ai bước xuống trước coi như thua cuộc. Địa mạch đỉnh núi thiên về Kim khí sắc thanh, và người ngồi trọn một đêm sẽ thấy sao trời như sà sát xuống làm tĩnh lặng cả thần thức.",
+      "history_vi": "Cuộc thi ngồi qua đêm trên chín mỏm Cửu Diệu Phong đã trở thành phép thử định lực quen thuộc của đệ tử nội môn Thiên Xu Tông suốt hàng trăm năm. Nhiều vị trưởng lão Bắc Thần Điện từng lần đầu cảm ứng được tinh quang ngay trên một trong chín phiến đá lạnh này.",
+      "look_en": "A tall grey summit south of Thiên Xu Tông's seat, crowned by nine distinct rounded rock knobs encircling the crest beneath the highland wind.",
+      "lore_en": "Disciples climb here to hold solitary vigils—one seated atop each of the nine knobs, with the first to descend losing the wager. Keen Metal qi rises cleanly through the granite, and anyone who sits out a full night finds the stars pressing close enough to steady their spirit sense.",
+      "history_en": "Overnight endurance vigils atop Cửu Diệu's nine stones have tested Thiên Xu inner disciples for centuries. Several Bắc Thần Hall elders first glimpsed true star-qi while waiting out the frost on these grey knobs."
+    },
+    {
+      "place_id": "575",
+      "name": "Câu Trần Phong",
+      "look_vi": "Sống núi thấp uốn cong mềm mại như chiếc móc câu khổng lồ ôm vòng lấy mặt thảo nguyên thoáng gió phía dưới.",
+      "lore_vi": "Đặt tên theo chòm sao Câu Trần uốn quanh cực bắc, thế núi vòng cung ôm gọn lấy đồn phong hỏa nằm dưới chân dốc. Thổ mạch dày dặn chạy dọc sống núi khiến các trận pháp sư hay đi bộ men theo đường cong đỉnh để lĩnh ngộ cách uốn hộ trận bọc lấy mục tiêu cần bảo vệ.",
+      "history_vi": "Khi Thiên Xu Tông dựng tuyến phòng thủ cao nguyên thời Minh Ước, các trận sư đã dựa thẳng vào thế uốn tự nhiên của Câu Trần Phong mà định góc đặt Phong Toại Bảo phía dưới. Bậc đá cũ dọc sống lưng cong vẫn mang dấu chân nhiều thế hệ học trò Trận Đạo.",
+      "look_en": "A low, sweeping ridge-peak curving smoothly like a great stone hook cradling the open steppe below.",
+      "lore_en": "Named after the polar constellation that curls around the pole star, its arc hooks neatly around the old beacon fort beneath it. Steady Earth qi runs along its spine, drawing formation masters to walk the ridge and study how a ward bends around what it guards.",
+      "history_en": "Compact-era array masters aligned Phong Toại Bảo directly inside Câu Trần's natural embrace to channel ridge currents into the watch-fort's defenses. Worn footpaths along the curved crest still guide Formation Dao novices."
+    },
+    {
+      "place_id": "577",
+      "name": "Mã An Phong",
+      "look_vi": "Ngọn núi hai đỉnh nhô cao giữa thảo nguyên tạo thành một yên ngựa trũng sâu ngay chính giữa, nơi con đường thương đoàn rộng hằn vết bánh xe cắt thẳng qua đèo.",
+      "lore_vi": "Thương đoàn qua lại giữa Thiên Quyền Thị và các khu mỏ phương Nam đều phải vượt qua yên ngựa rộng rãi này. Mạch Thổ khí đầm ấm khiến dốc đèo vững chắc ít sạt lở, trở thành chốt dừng nghỉ quen thuộc cho cả phu xe lẫn hộ vệ.",
+      "history_vi": "Từ thuở tuyến mỏ phía nam mở cửa thế kỷ thứ tư, yên ngựa Mã An Phong luôn rộn tiếng chuông xe bò suốt ba mùa không tuyết. Vài tảng đá lớn hai bên đỉnh đèo vẫn còn khắc ký hiệu chỉ đường của những đội tiêu cục xưa.",
+      "look_en": "A twin-humped steppe mountain dipping into a broad central saddle where the heavily rutted caravan highway cuts cleanly across the pass.",
+      "lore_en": "Convoys hauling goods between Thiên Quyền Thị and the southern mines all cross through this saddle. Grounded Earth qi keeps the slope remarkably firm against slides, making the pass a dependable highland rest.",
+      "history_en": "Ever since southern mining tracks opened in the fourth century, ox-cart bells have echoed steadily across Mã An's saddle. Wayside boulders along the crest still bear weathered directional marks chiseled by old escort guilds."
+    },
+    {
+      "place_id": "578",
+      "name": "Đới Văn Khoáng",
+      "look_vi": "Khu mỏ núi đá xám nơi từng hòn mã não vân dải tròn vừa tách khỏi vách đá nằm xếp đầy trong các sọt tre phân loại tỉ mỉ theo từng sắc màu.",
+      "lore_vi": "Mùa hè thợ mỏ Thiên Xu Tông đục mã não vân dải khỏi nền đá xám rồi chở xuống Thạch Kiều để thợ ngọc tiện thành hạt chuỗi và con dấu. Những viên đá có vòng vân tròn tựa con mắt bán được giá cao nhất vì các tinh tượng sư rất thích khảm chúng lên tinh bàn.",
+      "history_vi": "Nghề khắc ấn từ mã não Đới Văn Khoáng hưng thịnh tại Thạch Kiều từ thời Bắc Đẩu Minh Ước. Những viên mã não vân mắt hiếm nhất thường được dâng thẳng lên Củng Tinh Quán làm điểm đánh dấu vị trí sao chính trên bản đồ trời.",
+      "look_en": "A grey mountain cutting where banded agate nodules cracked fresh from the rock face sit sorted by color in woven bamboo baskets.",
+      "lore_en": "Summer crews under Thiên Xu Tông break banded agates here and pack them to Thạch Kiều for bead-makers and seal carvers. Rare stones ringed like a clear eye command top prices because stargazers prize them for setting into celestial charts.",
+      "history_en": "Thạch Kiều seal-carving flourished around Đới Văn agate during the North Star Compact era. The sharpest eye-ringed nodules were regularly reserved for Củng Tinh Quán to mark primary stars on bronze sky maps."
+    },
+    {
+      "place_id": "579",
+      "name": "Xa Luân Phong",
+      "look_vi": "Đỉnh núi chỏm tròn đều vây quanh bởi một vòng sống đá tỏa ra bốn phía hệt như nan hoa của một bánh xe khổng lồ đặt úp lên bình nguyên.",
+      "lore_vi": "Người chăn thả trên thảo nguyên kể rằng năm cỗ xe trời đêm nào cũng ghé nghỉ trên chóp núi này. Luồng Kim khí quanh đỉnh xoay tròn chậm rãi không dứt, nên tu sĩ hay ngồi ngay chính tâm đỉnh để mượn vòng xoay ấy dẫn chuyển chu thiên của chính mình.",
+      "history_vi": "Thế đá tỏa nan của Xa Luân Phong từng được các bậc tiền bối Thiên Xu Tông ghi vào sách địa mạch như một kỳ cảnh tự nhiên. Trời thu trong trẻo, người đứng trên tâm đỉnh thường nghe gió núi xoáy qua các khe đá rì rầm như tiếng trục xe quay chậm.",
+      "look_en": "A rounded summit encircled by radiating stone ribs jutting evenly outward like the spokes of a colossal wheel pressed into the plateau.",
+      "lore_en": "Steppe herders say the Five Celestial Chariots rest atop this dome by night. Its keen Metal qi turns in a slow, steady wheel around the crest, drawing cultivators to sit at the central hub and align their own circulation with the spin.",
+      "history_en": "Early Thiên Xu geomancers logged Xa Luân's radial spokes as a rare natural qi-wheel. On crisp autumn evenings, anyone meditating at the hub hears mountain drafts humming steadily around the stone ribs like a turning axle."
+    },
+    {
+      "place_id": "585",
+      "name": "Bạch Phàn Khoáng",
+      "look_vi": "Những hố khai thác khoét vào vách núi đá xám đóng vảy trắng xóa, bên cạnh bày hàng dài khay đá nông phơi tinh thể phèn chua lấp lánh khô ráo.",
+      "lore_vi": "Phèn trắng lấy từ mỏ này dưới quyền Củng Tinh Quán vừa dùng để cầm màu vải nhuộm vừa làm vị thuốc cầm máu cực nhạy. Các đội thợ ngày luôn thu dọn rời khỏi sống núi trước lúc trời tối và tuyệt đối không ai ngủ lại trên bãi mỏ.",
+      "history_vi": "Bụi phèn khô bay trong gió đêm dễ làm khô rát cổ họng nên từ thế kỷ thứ bảy Củng Tinh Quán đã đặt lệ cấm qua đêm quanh hố mỏ. Phèn tinh chế từ đây theo xe hàng đổ đều về các xưởng nhuộm và y quán khắp Thiên Tuyền Nguyên.",
+      "look_en": "White-encrusted quarry pits carved into grey highland stone, flanked by shallow stone trays drying glittering alum crystals in the wind.",
+      "lore_en": "Alum harvested here under Củng Tinh Quán fixes cloth dyes fast and stanches fresh bleeding in field salves. Day crews pack up and quit the ridge well before sundown, refusing to sleep beside the pits.",
+      "history_en": "Sharp night drafts lift biting alum dust off the trays, prompting Củng Tinh Quán to forbid overnight camps here in the seventh century. Refined alum cakes travel steadily from this ridge to dyehouses and clinics across Heaven-Spring Plain."
+    },
+    {
+      "place_id": "589",
+      "name": "Thanh Kim Khoáng",
+      "look_vi": "Cửa hầm hẹp đã sập bít từ lâu trên sườn núi đá xám, nhưng dọc đống đá thải cổ bên ngoài vẫn lấp lánh vô số vụn đá xanh thẫm sâu màu trời đêm.",
+      "lore_vi": "Xưa kia thợ mỏ Thiên Xu Tông từng đào từng khối thanh kim thạch nhỏ tại đây rồi chở xuống Thạch Kiều. Dù cửa hầm đã đổ sập nhiều đời trước, chính sắc xanh thẫm từ mỏ này đã nghiền thành mực vẽ tinh đồ Bắc Thần Điện và sơn vòm trần cổ của Củng Tinh Quán.",
+      "history_vi": "Vụ sập hầm vào cuối thế kỷ thứ chín chôn vùi mạch thanh kim chính, khiến thứ sắc xanh sâu thẳm ấy trở nên vô giá trong giới họa sư. Tới nay thợ làm mực vẫn thỉnh thoảng lặn lội lên bãi đá thải cũ nhặt từng mảnh vụn xanh nhỏ bằng hạt đậu.",
+      "look_en": "A narrow, long-collapsed mine adit in grey mountain rock, its weathered spoil heaps still flecked brightly with chips of deep night-sky blue stone.",
+      "lore_en": "Small blocks of lapis lazuli were once dug here for Thiên Xu Tông and packed down to Thạch Kiều. Though the gallery caved in generations ago, its crushed stone gave the deep indigo pigment to the Pivot's star charts and Củng Tinh Quán's vaulted ceilings.",
+      "history_en": "A late ninth-century roof collapse sealed the main lapis pocket, turning surviving mineral cakes priceless among court painters. Ink-grinders still hike out to sift pea-sized blue shards from the old spoil slope."
+    },
+    {
+      "place_id": "593",
+      "name": "Đại Giả Khoáng",
+      "look_vi": "Sườn đồi đất cằn bị đào thành nhiều bậc thang nâu đỏ rực, dọc các khoảng sân phẳng phơi thẳng hàng hàng trăm bánh đất son nặn tròn đỏ sẫm.",
+      "lore_vi": "Thổ chu nâu đỏ đào từ mỏ này của Thiên Xu Tông dùng làm màu vẽ bích họa lẫn dược liệu cầm huyết bổ khí. Bàn tay các thợ đào đất son sau một mùa khai thác lúc nào cũng ám sắc đỏ thẫm rửa suốt nhiều tháng chẳng phai.",
+      "history_vi": "Những bức tường đỏ ấm trên nhiều công trình cổ quanh Thiên Tuyền Nguyên đều mang sắc đất son từ Đại Giả Khoáng. Mỏ hoạt động đều đặn vào mùa khô khi bánh đất son phơi ngoài trời dễ ráo cứng để chất gọn lên xe bò.",
+      "look_en": "A badland slope terraced in rich red-brown cuts, lined with neat rows of molded ochre cakes baking hard under the dry sky.",
+      "lore_en": "Ochre dug here under Thiên Xu Tông supplies both architectural pigment and blood-staunching apothecary powders. Diggers finish each working season with palms stained deep brick-red for months afterward.",
+      "history_en": "Warm russet murals and gate-pillars across Heaven-Spring Plain owe their durable tint to Đại Giả clay. Crews work briskly through the dry months so molded ochre bricks cure firm enough for cart haulage."
+    },
+    {
+      "place_id": "596",
+      "name": "Tử Thạch Khoáng",
+      "look_vi": "Vết cắt khai thác ăn sâu vào vách núi lộ ra những hốc đá tròn đập vỡ đôi để phô bày chùm tinh thể thạch anh tím biếc lấp lánh bên trong.",
+      "lore_vi": "Thợ mỏ Thiên Xu Tông tách từng hốc tử thạch từ nền đá núi rồi phân loại tỉ mỉ theo độ đậm nhạt của sắc tím. Những khối tím thẫm nhất được dâng lên tạc nghi ấn cho Bắc Thần Điện, còn mảnh nhạt màu bán cho các tu sĩ cầm tay dưỡng thần tĩnh tâm.",
+      "history_vi": "Những chiếc ấn tím truyền đời tại các lễ tế Minh Ước đều cắt ra từ lõi hốc đá lớn nhất của Tử Thạch Khoáng vào thế kỷ thứ sáu. Các tu sĩ mới bước vào Trúc Cơ thường tìm mua một mảnh tử thạch nhỏ để giảm tạp niệm khi hành công.",
+      "look_en": "A quarry cut slicing into mountain bedrock where cracked crystal geodes yawn open to reveal glittering clusters of deep violet amethyst.",
+      "lore_en": "Crews under Thiên Xu Tông pry amethyst geodes from the face and sort every cluster strictly by hue. The darkest purple crystals go into the Pivot's ceremonial seals, while paler stones sell briskly to cultivators who clasp them to calm restless minds.",
+      "history_en": "Ceremonial Compact seals still pressed on major treaties were cut from giant sixth-century geodes unearthed here. Newly established Foundation Establishment cultivators frequently buy pale violet shards to steady evening meditation."
+    },
+    {
+      "place_id": "603",
+      "name": "Tập Trận Khoáng",
+      "look_vi": "Hố khai thác đá hoạt thạch xám mềm nằm trên bình nguyên cao, các vách đá cắt vuông trơn láng sờ vào thấy mát mịn và hơi trơn nhờn như chạm lớp mỡ mỏng.",
+      "lore_vi": "Hoạt thạch mềm dễ khắc đào từ hố này của Thiên Xu Tông được tiện thành chén bát thông dụng và đặc biệt là hàng nghìn bàn trận tập sự cho các tân đệ tử mới học Trận Đạo vẽ thử nét khắc.",
+      "history_vi": "Nhờ loại đá mềm chẳng làm mẻ mũi đao khắc đồng, Tập Trận Khoáng trở thành nguồn đá luyện tay không thể thiếu của học viện trận pháp Thiên Xu suốt bảy trăm năm. Hầu như trận sư danh tiếng nào trên Thiên Tuyền Nguyên cũng từng khắc hỏng cả chục phiến đá xám này thuở nhập môn.",
+      "look_en": "A broad pit of soft grey soapstone dug into the high plain, its smoothly cut walls feeling cool and faintly greasy under bare fingertips.",
+      "lore_en": "Soapstone cut here for Thiên Xu Tông is turned into simple bowls and thousands of practice array discs where novice formation students carve their earliest rune strokes.",
+      "history_en": "Soft enough to spare bronze gravers from chipping, Tập Trận stone has supplied Thiên Xu's array novices for seven centuries. Nearly every celebrated formation master on Heaven-Spring Plain ruined a dozen of these grey blanks as a beginner."
+    },
+    {
+      "place_id": "605",
+      "name": "Ngân Sa Khoáng",
+      "look_vi": "Khoảnh túi cát xám ánh bạc lấp lánh khoét sâu trong hốc núi, bên cạnh xếp hàng những máng đãi căng bằng da thuộc dày để gạn từng hạt cát nặng sáng.",
+      "lore_vi": "Số cát bạc đãi sạch từ đây được niêm phong gửi thẳng về xưởng đúc tiền của Thiên Xu Tông. Kỷ luật bãi mỏ cực kỳ nghiêm ngặt: cuối mỗi ca chiều, toàn bộ thợ đãi đều phải đứng hàng cho lính gác khám kỹ túi áo và ủng ngay ngoài cổng.",
+      "history_vi": "Quy định khám người cuối ngày do Ngọc Hành Đường ban hành sau vụ thất thoát cát bạc năm 742. Nhờ lớp máng da thuộc giữ hạt mịn cực tốt, Ngân Sa Khoáng vẫn đều đặn bổ sung nguồn bạc tinh cho xưởng tiền cao nguyên.",
+      "look_en": "A mountain pocket of glittering grey silver-sand worked beside taut leather washing troughs designed to trap heavy bright grains.",
+      "lore_en": "Every sealed pouch of washed silver sand heads straight to Thiên Xu Tông's mint. Discipline at the yard is unforgiving: every washer submits to a thorough coat-and-boot search at the gate each evening.",
+      "history_en": "Ngọc Hành Hall imposed the nightly gate search after an internal skimming ring was caught in 742. Its taut oxhide troughs catch dust too fine for wooden sluices, keeping heartland coinage steady."
+    },
+    {
+      "place_id": "608",
+      "name": "Lục Ngọc Khoáng",
+      "look_vi": "Vết cắt sắc nét khoét ngang vách núi cao lộng gió, phơi bày những mạch đá ngọc màu xanh lục thẫm chạy uốn lượn như rễ cổ thụ trong nền đá xám.",
+      "lore_vi": "Ngọc xanh khai thác dưới quyền Thiên Xu Tông được chở xuống các xưởng chạm ở Bích Khê chế tác thành bội ngọc và nghiên mực rồi bán ngược trở lại vùng bình nguyên với giá cao gấp đôi.",
+      "history_vi": "Mạch lục ngọc đặc mịn ít tạp chất giúp thợ ngọc Bích Khê nổi tiếng khắp trung nguyên suốt năm thế kỷ. Cứ đầu hè, các trưởng xưởng Bích Khê lại đích thân leo lên vách núi xem mạch đá mới lộ trước khi đặt cọc cho cả mùa.",
+      "look_en": "A crisp quarry face cut high across a windswept cliff, exposing winding ribbons of deep emerald-green jade threaded through grey stone.",
+      "lore_en": "Rough green jade dug here for Thiên Xu Tông travels down to Bích Khê's carvers to be shaped into pendants and inkstones, then returns to plateau markets at twice the raw price.",
+      "history_en": "Dense, flaw-free veins here built Bích Khê's five-century reputation across the heartland. Every early summer master carvers climb up to inspect freshly uncovered seams before putting down seasonal coin."
+    },
+    {
+      "place_id": "615",
+      "name": "Kim Hạt Cốc",
+      "look_vi": "Thung lũng cát nông trải giữa thảo nguyên khô, khắp mặt cát vàng nhạt nổi rõ vô số vệt bò li ti chằng chịt của hàng trăm cặp chân sắc.",
+      "lore_vi": "Bọ cạp linh ánh vàng lớn ngang chó săn vùi mình dưới lớp cát nóng nơi đây chờ con mồi đi qua. Nọc vàng của chúng được các đan sư trả giá rất cao để luyện thuốc cường gân giải độc, nhưng những thợ săn bọ cạp cốc này hiếm có ai sống tới tuổi già.",
+      "history_vi": "Xác áo giáp rỗng và kẹp sắt gãy đôi của những kẻ săn nọc thiếu thận trọng thỉnh thoảng vẫn lộ ra sau những trận gió cát. Dù Thiên Xu Tông từng dựng cọc gỗ cảnh báo đầu thung lũng, cái giá cao ngất của nọc kim hạt vẫn kéo những kẻ liều mạng quay lại mỗi mùa hè.",
+      "look_en": "A shallow sandy trough cut across the dry steppe, its pale sand crosshatched everywhere with crisp trails left by countless tiny jointed legs.",
+      "lore_en": "Dog-sized golden spirit scorpions bury themselves beneath the warm drifts waiting for prey. Alchemists pay steep coin for their potent golden venom, yet hunters who work this valley rarely live to see grey hair.",
+      "history_en": "Blowing sand occasionally uncovers snapped iron tongs left behind by careless venom-hunters. Though Thiên Xu Tông planted warning stakes at both valley mouths, sky-high apothecary bounties keep desperate seekers creeping back every summer."
+    },
+    {
+      "place_id": "617",
+      "name": "Tiêu Thạch Khoáng",
+      "look_vi": "Hang đá ăn sâu vào lòng núi ẩm mát, hai bên vách đá phủ lớp muối diêm trắng mịn kết tinh dày đặc đang được thợ cạo đều vào từng bao tải bố.",
+      "lore_vi": "Diêm tiêu cạo từ hang này được chuyển giao thẳng cho Thiên Xu Tông đem trộn cùng lưu huỳnh từ Lưu Hoàng Khoáng để chế tạo hỏa dược công trận.",
+      "history_vi": "Từ thế kỷ thứ năm, cặp mỏ Tiêu Thạch và Lưu Hoàng trở thành kho nguyên liệu quân bị trọng yếu nhất của Đao Quang Điện trên Thiên Tuyền Nguyên. Các đoàn xe chở bao diêm tiêu luôn có lính gác mang ống nước đi kèm đề phòng tia lửa dọc đường.",
+      "look_en": "A cool mountain cavern whose stone walls bloom with thick crusts of powdery white saltpetre, scraped cleanly into coarse hemp sacks.",
+      "lore_en": "Saltpetre harvested here is delivered straight to Thiên Xu Tông to be blended with Lưu Hoàng sulphur into siege and ward fire-powders.",
+      "history_en": "Since the fifth century, Tiêu Thạch Cavern and Lưu Hoàng Mine have formed Dao Quang Hall's indispensable munitions pair. Carts hauling white saltpetre sacks always roll with water-bearers alongside against stray sparks."
+    },
+    {
+      "place_id": "621",
+      "name": "Hồng Ngọc Khoáng",
+      "look_vi": "Vài cửa hầm hẹp bỏ trống từ lâu nằm trên vách núi cao, nhưng giữa những đống đá thải cũ bên ngoài vẫn lấp lánh vài hạt đá đỏ trong veo mỗi khi nắng chiếu xiên.",
+      "lore_vi": "Xưa kia các tổ thợ nhỏ mùa hè vẫn lên đây đào hồng ngọc, viên đẹp nhất nộp về Thiên Xu Tông còn lại mang bán ở Thạch Kiều. Mạch ngọc nay đã khai thác cạn sạch, chỉ còn đám trẻ con leo núi lên sàng lại đống đá thải tìm vận may.",
+      "history_vi": "Mạch hồng ngọc nhỏ từng làm rạng rỡ nhiều bộ pháp khí lễ nghi thời đầu Minh Ước trước khi tắt hẳn vào cuối thế kỷ thứ mười. Lâu lâu một đứa trẻ may mắn vẫn đãi được hạt hồng ngọc bằng hạt gạo đủ mua gạo ăn cho cả nhà suốt mùa đông.",
+      "look_en": "Several narrow, long-abandoned adits cut high into a bare cliff face, though tiny crimson grains still wink inside the weathered spoil heaps under slanted sunlight.",
+      "lore_en": "Small summer crews once mined rubies here—the finest going to Thiên Xu Tông and the rest to Thạch Kiều stalls. The seam has long since played out, leaving only village children climbing up to sift the old gravel.",
+      "history_en": "This modest ruby pocket brightened ceremonial regalia early in the Compact era before pinching out late in the tenth century. Every few summers a lucky child still spots a rice-sized crimson chip worth a family's winter grain."
+    },
+    {
+      "place_id": "628",
+      "name": "Huyền Cương Khoáng",
+      "look_vi": "Cửa hầm tối sẫm khoét vào đá núi chắc nịch, ngay trước miệng hầm chất thành đống lớn những khối quặng đen kịt cầm lên nặng trĩu tay.",
+      "lore_vi": "Thứ quặng sắt đen giàu măng-gan khai thác dưới quyền Củng Tinh Quán được la thồ xuống núi luyện thành loại thép đen cực dai bền. Thợ mộc lẫn người đào thuốc khắp bình nguyên đều tin dùng rìu cuốc rèn từ thép Huyền Cương hơn bất cứ loại thép nào khác.",
+      "history_vi": "Độ dẻo chịu va đập không mẻ lưỡi giúp thép Huyền Cương đứng vững suốt sáu trăm năm dù chưa từng dùng để đúc thần binh cao cấp. Những thợ rèn nông cụ ở các thị trấn cao nguyên luôn đặt mua trước từng chuyến la quặng ngay từ đầu xuân.",
+      "look_en": "A dark gallery driven into solid mountain rock, fronted by heavy mounds of pitch-black, unusually dense ore chunks.",
+      "lore_en": "Its dark iron-manganese ore under Củng Tinh Quán is packed down by mule and smelted into remarkably tough black steel. Carpenters and highland herb-diggers alike swear by axes and mattocks forged from it.",
+      "history_en": "Prized for resisting chips against frozen roots and river stone, Huyền Cương steel has outfitted plateau tradesmen for six centuries. Town blacksmiths routinely reserve entire mule trains before the spring thaw."
+    },
+    {
+      "place_id": "631",
+      "name": "Kim Tinh Khoáng",
+      "look_vi": "Một cửa hầm nhỏ hẹp đục trên vách đá núi trơ trụi, miệng hầm bị khóa chặt bằng cánh cửa chấn song sắt dày và luôn có bóng lính gác tuần tra lặng lẽ gần đó.",
+      "lore_vi": "Trong lòng mỏ chứa mạch vàng ròng tinh khiết, nhưng Thiên Xu Tông chủ động niêm phong cửa hầm giữ làm kho dự phòng cho chính tông môn nên chưa một lạng vàng nào từ đây từng lên bàn cân ngoài chợ.",
+      "history_vi": "Khi phát hiện mạch vàng ròng vào thế kỷ thứ tám, trưởng lão kho bạc Thiên Xu quyết định đóng chấn song sắt khóa kín thay vì khai thác ồ ạt gây loạn giá tiền tệ trung nguyên. Chìa khóa chấn song hiện do Ngọc Hành Đường trực tiếp niêm giữ.",
+      "look_en": "A small, closely guarded adit cut into naked mountain stone, its mouth barred tight behind a heavy iron grille watched by quiet patrols.",
+      "lore_en": "Pure gold veins run inside, yet Thiên Xu Tông keeps the shaft locked strictly as an emergency sect reserve; not a single ounce from this face has ever touched a public market scale.",
+      "history_en": "When surveyors struck rich gold in the eighth century, Thiên Xu's treasury elders bolted the grille shut rather than flood heartland markets with bullion. Ngọc Hành Hall retains the sealed key to this day."
+    },
+    {
+      "place_id": "635",
+      "name": "Tị Xà Khoáng",
+      "look_vi": "Những cụm tinh thể hùng hoàng màu đỏ cam rực rỡ mọc lộ trên vách đá núi xám, gần như còn nguyên vẹn ngoại trừ vài hốc nhỏ bị đục vỡ từ rất lâu trước đây.",
+      "lore_vi": "Hùng hoàng nơi đây đuổi rắn độc rất hiệu nghiệm và dùng làm dược dẫn cho một số đan phương dưới địa giới Củng Tinh Quán, nhưng bụi khoáng cực độc làm thợ khai thác ngã bệnh nặng nên cả bãi mỏ bị bỏ yên từ sau lần đội thợ cuối cùng đổ bệnh.",
+      "history_vi": "Sau khi cả sáu thợ mỏ trúng độc phổi hồi đầu thế kỷ mười một, Củng Tinh Quán hạ lệnh đóng cửa bãi đá và cấm đục phá diện rộng. Ngày nay chỉ những dược sư am hiểu phòng độc mới được phép tới tách một mảnh nhỏ bằng đầu ngón tay khi thật sự cấp bách.",
+      "look_en": "Vivid orange-red realgar crystals jut undisturbed from grey highland rock, untouched save for a few old pry-scars left generations ago.",
+      "lore_en": "Realgar from this face drives off venomous serpents and enters specialized pills within Củng Tinh Quán's bounds, yet its toxic dust sickens diggers swiftly—leaving the cut untouched ever since the last crew fell grave ill.",
+      "history_en": "After six miners developed lung poisoning early in the eleventh century, Củng Tinh Quán sealed the site against regular crews. Only skilled apothecaries wearing damp ward-cloths ever pry off a thumbnail chip in genuine emergencies."
+    },
+    {
+      "place_id": "1199",
+      "name": "Tỏa Thiết Khoáng",
+      "look_vi": "Trên sườn núi cao lộng gió, những đống đá thải đen kịt đổ dài xuống từ cửa hầm chống gỗ chắc chắn, còn những chiếc xe goòng quặng rỉ sét nằm im ngay đoạn cuối đường ray cũ.",
+      "lore_vi": "Mỏ khai thác quặng sắt sẫm cứng bền dưới quyền Củng Tinh Quán; các lão thợ mỏ bảo chính sắt từ hầm này từng rèn thành sợi xích sắt khổng lồ khóa ải Thiết Tỏa Quan nên mỏ mới mang tên Tỏa Thiết. Sau thời gian ngừng nghỉ, cư dân Quan Hạ nay đã mở cửa hầm khai thác trở lại.",
+      "history_vi": "Sợi xích rèn từ Tỏa Thiết Khoáng từng kéo căng ngang hẻm núi chặn kỵ binh địch trong chiến sự thời Minh Ước. Việc dân Quan Hạ khôi phục giàn chống gỗ gần đây đang dần thổi lại sinh khí cho con dốc mỏ xưa.",
+      "look_en": "High on a windy flank, black spoil tips spill downward from a timbered shaft mouth while rusted iron ore carts sit halted where the old track ends.",
+      "lore_en": "This shaft yields dense dark iron under Củng Tinh Quán; veteran miners maintain its metal forged the massive barrier chain of Thiết Tỏa Pass, giving the mine its name. After years of quiet, crews from Quan Hạ have reopened the gallery.",
+      "history_en": "Chains hammered from Tỏa Thiết ore once barred mountain passes against cavalry charges in Compact-era wars. Quan Hạ's recent timbering work has brought hammers and wheel-creaks back to the high slope."
+    },
+    {
+      "place_id": "1480",
+      "name": "Trận Thạch Khoáng",
+      "look_vi": "Bãi khai thác đá cổ gọn gàng nằm ngay dưới tòa điện thấp nhất, các vách đá đục thành từng bậc vuông ngay ngắn bên cạnh vài phôi đá tròn xếp chồng chưa bao giờ kịp chạm khắc.",
+      "lore_vi": "Những bàn trận tinh xảo của Thiên Xu Tông xưa kia đều đẽo từ thứ đá thớ mịn thấm đẫm linh khí phúc địa nơi đây. Mạch đá tốt nay đã hết; mấy phôi tròn cuối cùng từng mang ra cân ở Thiên Quyền Thị rồi xếp lại nguyên vẹn không gửi đi khắc nữa.",
+      "history_vi": "Những bàn trận cắt từ Trận Thạch Khoáng suốt năm thế kỷ đầu vẫn được cất giữ trong ấn khố Bắc Thần Điện như chuẩn mực trận khí. Vài khối phôi tròn bỏ lại trên bậc đá vuông trở thành chứng tích lặng lẽ cho một mạch linh thạch đã cạn.",
+      "look_en": "A tidy old quarry tucked beneath the lowest hall, its faces stepped in crisp squared benches beside a small stack of round stone blanks never sent for carving.",
+      "lore_en": "Thiên Xu Tông's finest array discs were once cut from this tight-grained stone steeped in blessed-land qi. The prime seam is now spent; the last circular blanks were weighed at Thiên Quyền Thị and set aside uncarved.",
+      "history_en": "Array plates shaped here across the sect's first five centuries still serve as master references in Bắc Thần's vault. The stacked blanks resting on the squared steps mark the quiet close of a storied seam."
+    },
+    {
+      "place_id": "174",
+      "name": "Huyền Thiết Khoáng",
+      "look_vi": "Sâu trong lòng núi mở ra duy nhất một giếng mỏ lớn dưới tòa nhà tời xây đá đồ sộ, còn con dốc nối ra đường cái bị bánh xe chở sắt nặng cày thành hai vệt rãnh sâu bằng cả bàn tay — mỗi chuyến xe chỉ đủ chở đúng một thỏi sắt đen.",
+      "lore_vi": "Huyền thiết lộ diện sâu trong lòng núi năm 280; thứ kim loại đen đặc này nặng tới nỗi một cỗ xe bò chỉ kéo nổi một thỏi duy nhất. Thiên Xu Tông dùng nó rèn giáp nặng và mỏ neo đại trận, còn giống bò kéo sinh trưởng quanh con dốc mỏ được tuyển chọn thành những con bò khỏe nhất cả Ngọc Hành Sơn.",
+      "history_vi": "Hơn chín trăm năm khai thác giếng sâu biến Huyền Thiết Khoáng thành trụ cột quân bị nặng của Thiên Xu Tông. Những trụ neo trận đúc từ huyền thiết nơi đây hiện vẫn cắm sâu giữ ổn định cho hàng chục tấm Giới Bi Minh Ước trên khắp đại lục.",
+      "look_en": "Deep within the mountain a single vast shaft opens beneath a massive stone winch house, feeding a ramp worn a full hand deep by heavy carts that can carry only one black ingot apiece.",
+      "lore_en": "Heavy black iron surfaced far underground here in 280, so dense that a full ox-cart bears just one ingot down the ramp. Thiên Xu Tông works it into heavy armour and grand array anchors, breeding the strongest draft oxen in all Ngọc Hành Sơn specifically for this haul.",
+      "history_en": "Nine centuries of deep hoisting have made Huyền Thiết Mine the bedrock of Thiên Xu's heavy smithing. Black-iron array anchors forged from this shaft still pin dozens of Compact boundary steles across the continent."
+    },
+    {
+      "place_id": "175",
+      "name": "Can Tương Khoáng",
+      "look_vi": "Vắt vẻo trên sườn núi dốc đứng mở ra hai cửa hầm nằm song song trong vách đá xám — một cửa nhỉnh hơn cửa kia đôi chút — ở giữa dựng một miếu đá nhỏ đen kịt khói lò rèn. Từ cửa hầm một lối mòn hẹp uốn chữ chi đổ thẳng xuống hướng Phất Y Cốc.",
+      "lore_vi": "Mang tên danh tượng đúc kiếm Can Tương trong truyền thuyết, đây là nơi Phất Y Cốc đào quặng rèn kiếm cho cả cốc. Thợ mỏ gọi hai cửa hầm là hầm phu và hầm thê theo tích đôi bảo kiếm xưa, và mỗi thanh kiếm đều phải trộn quặng từ cả hai hầm vì họ bảo rèn riêng một hầm thì lưỡi kiếm không giữ nổi sắc bén.",
+      "history_vi": "Lệ trộn đôi quặng âm dương từ hai cửa hầm song song đã định hình danh tiếng lưỡi kiếm dẻo sắc của Phất Y Cốc suốt nhiều thế kỷ. Miếu đá nhỏ giữa hai cửa hầm luôn nghi ngút khói hương của kiếm khách và thợ mỏ trước mỗi đợt khởi lò lớn.",
+      "look_en": "High along a steep grey slope two mine adits open side by side—one slightly taller than the other—divided by a tiny stone shrine blackened with forge smoke above a zigzagging trail down toward Phất Y Cốc.",
+      "lore_en": "Named after the legendary swordsmith Can Tương, this twin mine supplies Phất Y Cốc's blade ore. Miners call the two galleries husband and wife after the paired-sword myth and blend ore from both into every billet, swearing a sword cast from one shaft alone will never hold its edge.",
+      "history_en": "Blending matched iron from both adits has anchored Phất Y Cốc's famed blade craft for generations. Before every major forging, valley smiths and swordsmen alike light incense at the soot-dark shrine wedged between the two dark mouths."
+    },
+    {
+      "place_id": "176",
+      "name": "Bạch Ngân Khoáng",
+      "look_vi": "Ngay dưới sườn đồi nhuốm đỏ sắc chu sa, một dải đá thải màu xám bạc sáng trải quạt ra từ các cửa hầm khiến cả sườn núi trông như được nhúng vào hai mảng màu tương phản. Dưới chân dốc là sân luyện bạc tường bao gọn gàng cùng ống khói đá thấp chắc.",
+      "lore_vi": "Mạch bạc trắng phát hiện dưới chân sườn chu sa năm 450, trở thành nguồn bạc đúc tiền chính của Thiên Xu Tông. Vì mỏ nằm sát biên giới Phượng Minh Cung nên suốt Chiến Tranh Mạch Chu Sa, thợ mỏ phải ngủ luôn trong lòng hầm nghe tiếng giao tranh trên Đan Sơn Mạch rực sáng sống núi phía trên.",
+      "history_vi": "Suốt hơn bảy thế kỷ, bạc trắng từ Bạch Ngân Khoáng đã nuôi mạch lưu thông tiền tệ trên Thiên Tuyền Nguyên lẫn Ngọc Hành Sơn. Sau hiệp ước hòa bình biên giới, xưởng luyện chân dốc vẫn giữ bức tường đá dày từng che đạn hỏa tiễn năm xưa.",
+      "look_en": "Directly below a hillside stained crimson with cinnabar, a bright fan of pale silver-grey spoil spills from mine adits until the slope looks dipped in two clashing pigments above a walled smelting yard and squat stone chimney.",
+      "lore_en": "Silver was struck beneath these cinnabar flanks in 450 to mint Thiên Xu Tông's coin. Standing right beside Phượng Minh Cung's border, its miners slept deep inside the shafts throughout the Cinnabar Vein War while clashes at Đan Sơn Mạch lit the ridge overhead.",
+      "history_en": "For seven centuries Bạch Ngân silver has anchored currency across Heaven-Spring Plain and Ngọc Hành Sơn. Even in peace, the foot-slope smelting yard keeps the thick masonry walls that once turned stray war-flames."
+    },
+    {
+      "place_id": "326",
+      "name": "Thạch Hôi Khoáng",
+      "look_vi": "Mỏ đá vôi trắng xóa mở sát bờ biển lộng gió, dọc chân vách đá dựng dày dãy lò nung đá vôi lẫn vỏ sò bốc khói trắng mù mịt suốt ngày.",
+      "lore_vi": "Vôi sống nung ở đây dưới quyền Thiên Xu Tông dùng trộn vữa xây tường thành Tinh Hán Thành và trát kín các kẽ giữa dãy rạn xương ven biển. Đôi mắt của các thợ đốt lò lúc nào cũng đỏ rực vì khói vôi, nên chiều nào họ cũng ra mép sóng rửa mặt bằng nước biển.",
+      "history_vi": "Hàng trăm năm nung vỏ sò trộn đá vôi biển tạo nên thứ vữa mặn càng gặp sóng gió càng đông cứng như đá nguyên khối. Chính lớp vữa Thạch Hôi Khoáng đã giúp bờ thành và bến cảng Tinh Hán Thành đứng vững trước mọi cơn cuồng phong Đông Hải.",
+      "look_en": "A bright white limestone quarry opening right beside the windy sea, lined with smoking kilns burning raw limestone and coastal shells into quicklime.",
+      "lore_en": "Its quicklime under Thiên Xu Tông binds the mortar of Tinh Hán Thành's walls and packs the seams along the coastal bone reef. Smoke-reddened lime-burners wade down to splash their stinging eyes with cold seawater every evening.",
+      "history_en": "Burning crushed sea-shells with coastal limestone yields a dense mortar that actually cures harder under salt spray. Walls mortared from Thạch Hôi Kilns have held Tinh Hán's quays firm against centuries of ocean gales."
+    },
+    {
+      "place_id": "327",
+      "name": "Quy Bối Sơn",
+      "look_vi": "Ngọn đồi đá xám thấp tròn vồng lên ngay sát bờ biển mang dáng dấp hệt chiếc mai rùa khổng lồ, sườn hướng ra khơi lúc nào cũng trắng xóa bọt sóng đánh vào đá.",
+      "lore_vi": "Sườn núi tròn chắn gọn gió biển che chở cho vùng Châu Bạng phía sau. Luồng Thủy khí trên núi êm ả chậm rãi đến lạ, nên các thợ lặn ngọc trai trước khi vào mùa lặn đều leo lên chỏm đá ngồi điều tức cho hơi thở sâu và bền.",
+      "history_vi": "Bao đời thợ lặn Châu Bạng coi Quy Bối Sơn là bức bình phong hộ mệnh giữ yên thuyền neo trước gió bấc. Những chỗ ngồi mòn nhẵn trên đỉnh mai rùa đá ghi dấu hàng trăm mùa lặn ngọc trai bình an của cư dân bờ biển.",
+      "look_en": "A low, rounded dome of grey coastal stone hunched along the shoreline like a giant turtle's carapace, its seaward flank permanently whitened with breaking spray.",
+      "lore_en": "The hump shields Châu Bạng from raw sea gales behind its lee. Calm, unhurried Water qi settles along its crest, drawing pearl divers up to the stone crown before every season to lengthen and steady their breath.",
+      "history_en": "Generations of Châu Bạng divers have credited Quy Bối's windbreak with keeping their boats whole in northern squalls. Smooth hollows worn across the stone dome mark centuries of pre-season breath vigils."
+    },
+    {
+      "place_id": "450",
+      "name": "Lệ Thạch Khoáng",
+      "look_vi": "Bãi khai thác sa thạch mịn màu xám nhạt nằm cao trên sườn núi, dọc lối mòn dẫn xuống thung lũng xếp ngay ngắn hàng chục phiến đá mài mới chẻ phẳng lì.",
+      "lore_vi": "Toàn bộ đá mài kiếm của Phất Y Cốc đều khai thác từ vách đá này. Mọi đệ tử nhập cốc đều phải tự tay đục và mài phẳng viên đá mài đầu tiên cho riêng mình rồi mang theo bên hông cho tới khi mài mòn vẹt cả viên đá.",
+      "history_vi": "Lệ tự đẽo đá mài của Phất Y Cốc có từ ngày lập cốc nhằm dạy kiếm khách hiểu độ cứng mềm của sắt thép trước khi cầm kiếm thật. Nhiều bậc kiếm sư về già vẫn cất giữ mảnh đá mỏng cuối cùng của viên Lệ Thạch thuở thiếu thời như kỷ vật.",
+      "look_en": "A pale grey quarry of fine-grained sandstone high on the mountainside, with split slabs stacked neatly beside the descending valley trail.",
+      "lore_en": "Every whetstone used in Phất Y Cốc is quarried from this face. Each new disciple must split and dress their own first whetstone by hand and carry it at their belt until it wears clean through.",
+      "history_en": "The valley's whetstone rite dates back to its founding, teaching apprentices the grain of stone and steel before they ever draw an edge in earnest. Veteran swordsmen still treasure the paper-thin remnant of their first Lệ Thạch slab."
+    },
+    {
+      "place_id": "623",
+      "name": "Hải Lam Khoáng",
+      "look_vi": "Vết cắt núi cũ nằm cao phía trên bờ biển với những mảng đá loang sắc xanh biếc sâu thẫm, nơi một dòng suối nhỏ vẫn chảy xanh lơ ngang qua các sàn đãi quặng bỏ hoang.",
+      "lore_vi": "Xưa kia thợ mỏ thuộc Phất Y Cốc khai thác lam đồng khoáng và khổng tước thạch tại đây cho tới khi mạch nước ngầm tràn ngập hầm. Nung chảy lên quặng cho đồng đỏ, còn nghiền mịn lại tạo ra thứ sơn xanh lam bền màu tới nay vẫn sáng trên các đại điện Thiên Xu Tông.",
+      "history_vi": "Vụ ngập nước ngầm vào thế kỷ thứ mười buộc thợ mỏ phải bỏ dở các tầng hầm sâu, nhưng dòng suối tràn qua vỉa đá xanh vẫn tiếp tục nhuộm xanh sỏi đá dưới chân đồi. Các họa sư đôi khi vẫn gạn lớp bùn xanh ven bờ suối để chế màu vẽ cổ điển.",
+      "look_en": "Blue-stained rock faces line an old coastal mountain cutting where a bright azure brook still trickles past abandoned ore-washing floors.",
+      "lore_en": "Miners under Phất Y Cốc worked azurite and traces of malachite here until groundwater flooded the lower gallery. Smelted, the ore yielded fine copper; ground fine, it supplied the vivid blue paint still gleaming on Thiên Xu Tông's halls.",
+      "history_en": "A tenth-century subterranean flood ended deep extraction here, leaving the outflow tinted vivid sky-blue ever since. Traveling painters still scoop mineral silt from the lower washings to mix classic azure pigments."
+    },
+    {
+      "place_id": "642",
+      "name": "Lục Đồng Khoáng",
+      "look_vi": "Vết khoét cũ trên vách núi loang lổ lớp đá gỉ xanh lục, phía dưới con đường mòn mọc kín cỏ dại vẫn bỏ lại xác một chiếc xe chở quặng gãy trục bánh gỗ.",
+      "lore_vi": "Quặng đồng xanh khai thác dưới quyền Thiên Xu Tông xưa kia từng được xe bò kéo vượt sống núi mang ra cân tại Song Kiều Trấn như mọi mỏ khác ở Ngọc Hành Sơn, cho tới khi các mỏ giàu quặng gần cầu hơn hút sạch nhân công.",
+      "history_vi": "Suốt hai thế kỷ mỏ Lục Đồng từng góp phần đúc hàng vạn đồng tiền và chiêng báo hiệu cho cao nguyên. Khi thợ mỏ rút hết về gần Song Kiều, chiếc xe bò gãy trục cuối cùng bị bỏ lại bên đường hóa thành mốc nhớ của một thời khai khoáng nhộn nhịp.",
+      "look_en": "Green-streaked copper rock marks an abandoned mountain cut above an overgrown haulage road where a broken-axled ore cart rests half-swallowed by weeds.",
+      "lore_en": "Ox teams once hauled green copper ore from here across the ridge to be weighed at Song Kiều Trấn like every mine on Ngọc Hành Sơn, until richer seams closer to the public scales drew away its crews.",
+      "history_en": "For two centuries Lục Đồng's ore helped mint heartland coins and cast watch-gongs. When workers shifted nearer the Twin Bridges, the last snapped cart stayed behind as a quiet monument to the silent cut."
+    },
+    {
+      "place_id": "643",
+      "name": "Đồng Trụ Phong",
+      "look_vi": "Cột đá tự nhiên cao sừng sững màu nâu đồng vươn lên ngay trên những tuyến đường chở quặng, hai bên sườn loang dài vệt xanh gỉ đồng nơi quặng tự phong hóa lộ ra ngoài trời.",
+      "lore_vi": "Mạch Kim khí rắn rỏi tụ dày trong thân trụ đá. Phu xe chở quặng đi ngang chân núi bao giờ cũng đưa tay chạm vào vách đá cầu may trên đường dốc, còn tu sĩ Kim hệ thì leo lên thân trụ để lắng nghe tiếng ngân trầm của quặng sắt ẩn sâu trong đá.",
+      "history_vi": "Dưới chân cột đá Đồng Trụ Phong, một mảng đá nâu đã bị hàng vạn bàn tay phu xe xoa qua suốt nhiều thế kỷ bóng loáng như gương đồng. Đêm gió lớn, các khe đồng phong hóa dọc thân trụ vang lên tiếng rền kim loại trầm ấm khắp hẻm núi.",
+      "look_en": "A towering bronze-brown rock pillar rising sharply above the mountain ore roads, its weathered flanks streaked bright verdigris green where raw copper bleeds through.",
+      "lore_en": "Dense Metal qi hums inside the stone column. Passing ore drivers brush a palm against its base for safe passage down the steep grades, while Metal-art cultivators scale its ribs to feel buried seams singing inside the rock.",
+      "history_en": "Centuries of teamsters touching the pillar's foot have polished a broad patch of bronze stone bright as rubbed brass. On gale nights wind whistling across the copper-veined cracks makes the whole monolith hum like a cast bell."
+    },
+    {
+      "place_id": "650",
+      "name": "Ô Ngân Khoáng",
+      "look_vi": "Cửa hầm hẹp khoét sâu vào nền đá núi tối màu, ngay bên ngoài đổ tràn những đống đá thải đen tuyền cầm lên nặng trĩu lạ thường.",
+      "lore_vi": "Thứ quặng bạc đen pha lưu huỳnh dưới quyền Phất Y Cốc được chuyển thẳng về các lò luyện tại Song Kiều Trấn để tách bạc tinh. Các tổ thợ chỉ men theo rìa cát lên mỏ vào mùa xuân và thu dọn rút lui trước khi gió thu sắc lạnh tràn về.",
+      "history_vi": "Vì quặng Ô Ngân phải rang khử lưu huỳnh nhiều đợt mới lộ ánh bạc trắng, chỉ những lò luyện lão luyện tại Song Kiều mới xử lý trọn vẹn không hao hụt. Nhịp làm việc xuân lên thu về giúp thợ mỏ tránh sạch những trận bão cát cuối năm.",
+      "look_en": "A narrow adit boring deep into dark highland rock, fronted by heavy mounds of pitch-black, dense ore spoil.",
+      "lore_en": "Its sulphur-darkened black silver ore under Phất Y Cốc is hauled to Song Kiều Trấn for careful refining. Mining crews hike up from the desert rim each spring and pack out cleanly before biting autumn winds sweep the ridge.",
+      "history_en": "Because Ô Ngân ore demands patient roasting to drive off sulphur and free bright silver, only Song Kiều's veteran smelters work it cleanly. Spring-to-autumn shifts have spared crews from lethal early winter sandstorms for generations."
+    },
+    {
+      "place_id": "651",
+      "name": "Ỷ Thiên Phong",
+      "look_vi": "Đỉnh núi cao vút nghiêng hẳn sườn đá vươn ra ngoài rìa sa mạc, dáng núi chênh vênh hùng vĩ hệt như đang chống đỡ cả vòm trời xanh phía trên.",
+      "lore_vi": "Luồng Kim khí sắc bén bốc mạnh dọc vách đá nghiêng. Thương đoàn băng qua biển cát lấy bóng đỉnh núi làm mốc định hướng từ hàng chục dặm xa, còn kiếm tu thì thích leo lên mỏm đá nhô ra rèn kiếm giữa sức gió gào không ngớt.",
+      "history_vi": "Nhiều kiếm khách Phất Y Cốc trước khi bước vào kỳ khảo hạch nội môn đều từng qua đêm trên vách nghiêng Ỷ Thiên Phong tập giữ thăng bằng giữa gió lớn. Những dấu chân giẫm sâu trên gờ đá hướng tây trở thành điểm ngắm bình minh nổi tiếng nhất rìa cát.",
+      "look_en": "A lofty summit leaning boldly out over the desert margin as though propping up the wide vault of heaven above the sands.",
+      "lore_en": "Sharp Metal qi surges along its overhanging face. Caravans crossing the flats steer by its unmistakable silhouette from leagues away, while sword cultivators scale the wind-lashed overhang to drill strikes against raw gusts.",
+      "history_en": "Generations of Phất Y Cốc blades have tested their footing atop Ỷ Thiên's leaning lip before inner-sect trials. Shallow boot-scars chipped along its western rim mark one of the desert edge's finest dawn lookouts."
+    },
+    {
+      "place_id": "652",
+      "name": "Bạch Kim Khoáng",
+      "look_vi": "Khu mỏ nhỏ gọn nằm cao trên triền núi lạnh, nơi những hạt kim loại xám trắng nặng chịch được đãi sạch trong dòng suối tuyết trong vắt.",
+      "lore_vi": "Thứ bạch kim hiếm có khai thác tại đây không bao giờ han gỉ và chẳng hề chảy mềm trong lò rèn tầm thường. Toàn bộ sản lượng được niêm phong đưa thẳng lên lò rèn nội bộ của Thiên Xu Tông để đúc trụ neo đại trận bền vĩnh cửu.",
+      "history_vi": "Mạch hạt bạch kim quý hiếm chỉ đủ gom từng lạng mỗi mùa hè nhưng lại giữ vai trò then chốt trong việc gia cố các đại trận bảo vệ Bắc Thần Điện. Lính gác Thiên Xu tuần chặt quanh dòng suối đãi quặng suốt thời gian mở mỏ.",
+      "look_en": "A compact highland working where heavy pale-grey metallic grains are panned carefully out of a frigid mountain stream.",
+      "lore_en": "Its rare white metal refuses to rust and will not melt inside any ordinary forge. Every sealed pouch goes directly to Thiên Xu Tông's private mountain smithies to cast enduring anchors for grand formations.",
+      "history_en": "Though summer panning yields only ounces at a time, Bạch Kim anchors reinforce the deepest defensive wards beneath Bắc Thần Hall. Thiên Xu patrols watch the cold brook closely whenever snowmelt opens the cut."
+    },
+    {
+      "place_id": "653",
+      "name": "Thiên Môn Phong",
+      "look_vi": "Hai ngọn đỉnh cao ngất đứng đối diện nhau mở ra một khe hẹp sâu hun hút ở giữa, nơi con đường chở quặng cổ xuyên thẳng qua giữa hai bức tường đá dựng đứng.",
+      "lore_vi": "Địa mạch thuần Kim khí luồn mạnh qua khe núi hẹp. Phu xe chở quặng gọi khoảng trống giữa hai đỉnh là cổng trời, còn tu sĩ thường ngồi tĩnh tọa trong khe đá lúc rạng sáng vì tin ngọn gió sớm thổi xuyên cổng trời giúp khai thông kinh mạch.",
+      "history_vi": "Tuyến đường quặng cổ xuyên qua Thiên Môn Phong từng là cửa ải tự nhiên dễ thủ khó công nhất Ngọc Hành Sơn. Lúc bình minh, tia nắng đầu tiên chiếu thẳng qua khe hẹp nhuộm vàng cả bức vách đá đối diện suốt nửa khắc ngắn ngủi.",
+      "look_en": "Twin soaring summits face one another across a deep, sheer cleft through which the ancient ore road threads like a needle.",
+      "lore_en": "Keen Metal qi funnels briskly between the walls. Ore drivers dub the gap the Gate of Heaven, and cultivators gather inside the pass at dawn, swearing the first rush of morning wind scours stagnant meridians clean.",
+      "history_en": "The narrow stone gateway served for centuries as Ngọc Hành's strongest natural choke-point along the old haulage track. For a brief spell each sunrise, direct golden light floods straight through the cleft between both peaks."
+    },
+    {
+      "place_id": "655",
+      "name": "Hoàng Thiết Khoáng",
+      "look_vi": "Vết cắt núi đá xám đã bỏ hoang từ lâu, khắp mặt vách vẫn lấp lánh hàng nghìn khối lập phương quặng sắt vàng óng ánh hệt như vàng ròng giả.",
+      "lore_vi": "Nay chẳng còn đội thợ Thiên Xu Tông nào buồn khai thác vì thứ hoàng thiết này bán làm đá đánh lửa hay rang lấy lưu huỳnh đều quá rẻ mạt. Dù vậy lữ khách lạ đường đi ngang vẫn hay nhét đầy túi vì ngỡ mình vừa vớ được vàng thật.",
+      "history_vi": "Vào thế kỷ thứ tám một thương nhân phương xa từng thuê người chở cả chục xe đá vàng từ đây xuống Song Kiều Trấn rồi mới tá hỏa trước bàn cân giám định. Câu chuyện cười ấy lan khắp Ngọc Hành Sơn khiến thợ mỏ đặt biệt danh nơi đây là mỏ thử mắt kẻ tham.",
+      "look_en": "Brassy cubic crystals of pyrite glitter brightly across an abandoned grey mountain quarry, flashing deceptively like raw gold.",
+      "lore_en": "No Thiên Xu Tông crew bothers working it now, as pyrite fetches too little whether struck for sparks or roasted for sulphur. Still, unwary passersby regularly stuff their pockets full, convinced they have stumbled onto fortune.",
+      "history_en": "In the eighth century an outside merchant hauled ten cartloads of sparkling cubes down to Song Kiều's scales before the assayers broke the news. Miners have chuckled over the cut as the fool's-eye pit ever since."
+    },
+    {
+      "place_id": "656",
+      "name": "Thạch Kính Phong",
+      "look_vi": "Ngọn đỉnh núi có nguyên một mặt vách đá phẳng lì nhẵn bóng tự nhiên, mỗi khi ánh nắng chiếu xiên lại lóe lên tia sáng chói lọi nhìn rõ từ cách nhiều thung lũng.",
+      "lore_vi": "Mạch Kim khí ngưng tụ khiến mặt đá sáng bóng như gương đồng mài kỹ. Thợ mỏ Ngọc Hành dùng ánh phản chiếu trên vách đá làm mốc báo hiệu qua các thung lũng, còn tu sĩ thường ngồi soi bóng mình trên mặt gương đá để tĩnh tâm trước giờ đột phá.",
+      "history_vi": "Nhờ mặt gương tự nhiên phản sáng xa hàng chục dặm, các đội vận chuyển quặng cổ từng quy ước dùng gương đồng nhỏ hắt nắng đáp lại ánh đỉnh để báo đường đèo thông suốt. Vách đá phẳng chưa từng bị đục phá để giữ nguyên độ sáng hiếm có.",
+      "look_en": "A sharp mountain summit presenting one broad, naturally polished stone face that flashes fiercely in direct sunlight across distant valleys.",
+      "lore_en": "Concentrated Metal qi gives the granite a bronze-mirror sheen. Ngọc Hành miners use its midday gleam to time signals between valleys, while cultivators gaze quietly into the stone mirror to settle their minds before a breakthrough.",
+      "history_en": "Old ore convoys once flashed handheld bronze mirrors back against Thạch Kính's noon glare to confirm clear passes miles ahead. Quarrymen strictly spare the bright face so its natural gleam remains unmarred."
+    },
+    {
+      "place_id": "657",
+      "name": "Lô Cam Khoáng",
+      "look_vi": "Những hố quặng màu xám nhạt tơi xốp đào trong thung lũng thấp dưới chân núi, cạnh đó là hàng loạt bếp đá trải đầy quặng đang rang bốc khói trắng dày đặc.",
+      "lore_vi": "Lô cam thạch khai thác ở đây được chuyển thẳng lên Thối Tinh Môn để pha cùng đồng đỏ luyện thành đồng thau chế khóa trận và vòng khí cụ. Làn khói rang quặng đặc quánh tỏa ra quanh năm khiến cả thảm cỏ trong thung lũng bạc trắng phau.",
+      "history_vi": "Các lò luyện Thối Tinh Môn dùng đồng thau pha từ Lô Cam Khoáng suốt hơn sáu thế kỷ để chế tạo bộ chốt đàn hồi cho vỏ kiếm và khung trận. Thợ rang quặng đứng phía trên gió, thay phiên đảo đều từng mẻ đá cho tới khi khói chuyển sang sắc trắng tinh.",
+      "look_en": "Pale, crumbly ore pits cut across a low valley at the mountain's foot, flanked by broad stone roasting hearths sending up pale plumes of mineral smoke.",
+      "lore_en": "Calamine from these pits travels up to Thối Tinh Môn to alloy with copper into tough brass for weapon fittings and array rings. Constant roasting fumes dust the surrounding valley grass stark chalk-white.",
+      "history_en": "For six centuries Thối Tinh Môn has relied on Lô Cam brass for resilient sword-guards and calibrated array rings. Roasters always work upwind, raking glowing hearths until the pale vapour runs clean."
+    },
+    {
+      "place_id": "658",
+      "name": "Ngân Giáp Phong",
+      "look_vi": "Đỉnh tuyết hùng vĩ bậc nhất khối núi đông bắc, khắp các triền tuyết vĩnh cửu đóng băng xếp lớp chồng lên nhau lấp lánh hệt như những mảnh vảy giáp bạc khổng lồ.",
+      "lore_vi": "Kim khí và Thủy khí giao hòa lạnh buốt tới mức gió trên đỉnh cắt xuyên qua cả pháp y dày. Chưa một ai leo tới được chóp núi; những tu sĩ kiên cường ngồi tĩnh tọa trên các bãi tuyết tầng thấp bảo hơi lạnh nơi đây tôi cứng thân thể hệt như thép nung nhúng nước lạnh.",
+      "history_vi": "Nhiều võ tu Thể Đạo từ khắp Ngọc Hành Sơn từng tìm lên sườn tuyết tầng thấp của Ngân Giáp Phong chịu rét mài cốt. Mấy cột đá đánh dấu ranh giới an toàn do các tiền bối cắm xuống nhắc hậu nhân không bước vượt lên tầng băng vảy giáp phía trên.",
+      "look_en": "A towering snow peak crowning the north-eastern massif, its permanent glaciers plated in gleaming, overlapping ice scales like silver mail.",
+      "lore_en": "Metal and Water qi merge here in a chill sharp enough to pierce layered robes. No climber has ever topped the crown; hardy cultivators who meditate across its lower snowfields swear the cold tempers flesh and bone like quenched steel.",
+      "history_en": "Body Dao seekers from across Ngọc Hành Sơn regularly test their endurance along Ngân Giáp's lower slopes. Cairn markers set by surviving elders warn disciples never to venture past the line where ice begins to overlap like armour."
+    },
+    {
+      "place_id": "663",
+      "name": "Nham Diêm Khoáng",
+      "look_vi": "Vết khoét sâu trong lòng núi lộ ra từng vỉa muối đá hồng phớt pha trắng, dọc đường mòn xếp gọn hàng chục tảng muối vuông nặng chắc chờ đoàn la thồ tới chở.",
+      "lore_vi": "Muối mỏ từ vỉa núi này dưới quyền Phất Y Cốc nuôi sống toàn bộ các bản thợ mỏ quanh Ngọc Hành Sơn. Theo tục lệ lâu đời, bất kỳ gia đình thợ mỏ mới nào dọn tới vùng núi đều được tặng không một tảng muối đá lớn lấy may mở bếp.",
+      "history_vi": "Nhờ mạch muối đá nằm ngay giữa vùng núi cao cách xa biển cả, các trại khai khoáng Ngọc Hành không bao giờ rơi vào cảnh thiếu muối mỗi khi đường đồng bằng bị tuyết cắt đứt. Tục tặng tảng muối tân gia đã gắn kết tình nghĩa giữa các bản mỏ suốt hàng trăm năm.",
+      "look_en": "A mountain cut gleaming with thick seams of rose-tinted white rock salt, stacked in neat squared blocks beside the mule track.",
+      "lore_en": "This highland rock salt under Phất Y Cốc provisions every mining hamlet across Ngọc Hành Sơn. By warm local tradition, every newly arrived miner's household receives one solid salt block free to bless its hearth.",
+      "history_en": "Having pure rock salt high in the mountains freed Ngọc Hành's ore camps from winter starvation whenever blizzards shut coastal roads. The housewarming salt-block custom has knit mountain families together for centuries."
+    },
+    {
+      "place_id": "667",
+      "name": "Ải Ngọc Khoáng",
+      "look_vi": "Vết cắt khai thác bỏ trống trên vai núi thấp ngay sát ranh giới màn khói lam, vách đá bị bỏ dở vẫn lộ rõ dải ngọc xanh xám dịu mượt như sương mù.",
+      "lore_vi": "Ngọc đào ở đây dưới địa giới Phất Y Cốc mang đúng sắc xanh khói đặc trưng của Thanh Ải Phong. Thợ mỏ xưa nay chưa từng dám bước quá ranh khói lam; tới ngày màn khói bất ngờ vén lên năm 1180 để lộ cổ tự trên đỉnh, cả đội thợ lập tức bỏ cuốc xuống núi và không bao giờ quay lại nữa.",
+      "history_vi": "Những mảnh ngọc Ải Ngọc đã khai thác trước năm 1180 nay tăng giá gấp bội trên chợ bảo vật vì không còn đội thợ nào dám đục thêm vào vai núi linh dị ấy. Cán cuốc gỗ phủ rêu bỏ lại bên vách đá vẫn nằm nguyên ở chỗ thợ mỏ quăng xuống năm xưa.",
+      "look_en": "An abandoned jade cut on a lower shoulder right beneath the blue-haze line, exposing untouched veins of misty blue-grey stone across the silent face.",
+      "lore_en": "Jade quarried here inside Phất Y Cốc's bounds shares the soft tint of Thanh Ải Peak's famous mist. Miners never crossed above the haze line, and on the startling day in 1180 when the mist lifted to unveil a summit temple, the entire crew walked out and never returned.",
+      "history_en": "Pieces of Ải Ngọc jade cut prior to 1180 now fetch steep sums in western auctions since no crew dares disturb the uncanny slope again. Moss-crept pick handles still lie exactly where the startled miners dropped them."
+    },
+    {
+      "place_id": "675",
+      "name": "Hắc Sa Khoáng",
+      "look_vi": "Cát từ thiết đen óng đãi sạch trong khe suối núi được vun thành đống trên những tấm chiếu cói, hễ đặt bất kỳ dụng cụ sắt nào lên là từng chùm cát đen lập tức bám chặt râu ria.",
+      "lore_vi": "Cát từ thiết khai thác dưới quyền Phất Y Cốc được đưa đi luyện thành sắt tốt rèn nông cụ và dao búa. Thợ đãi cát dùng những viên đá nam châm buộc dây thừng kéo rê dọc lớp sỏi suối để hút gọn từng nắm cát đen tinh khiết.",
+      "history_vi": "Kỹ thuật kéo dây đá nam châm hút cát sắt giúp thợ Hắc Sa làm việc nhanh gấp ba lần đãi máng thông thường. Lớp cát mịn tinh khiết ít tạp đá khiến các lò rèn quanh Ngọc Hành rất ưa chuộng nguồn sắt này cho lưỡi cưa và đục gỗ.",
+      "look_en": "Glossy black magnetite sand washed from a narrow mountain gully sits mounded on woven mats, bristling eagerly onto any iron tool laid across it.",
+      "lore_en": "Smelted under Phất Y Cốc's watch into reliable tool iron, the heavy black grains are harvested by dragging string-tied lodestones straight through the stream gravel.",
+      "history_en": "Lodestone-dragging triples a washer's daily haul over wooden pans while leaving ordinary sand behind. Clean magnetite iron from Hắc Sa Gully has outfitted Ngọc Hành's saws, chisels, and mattocks for generations."
+    },
+    {
+      "place_id": "680",
+      "name": "Lựu Thạch Khoáng",
+      "look_vi": "Vách đá núi xám rải đầy những hạt đá lựu đỏ sẫm như hạt quả chín, xung quanh là những dấu đục nhỏ tỉ mỉ do thợ tách từng viên bằng tay.",
+      "lore_vi": "Những viên đá lựu lớn dưới quyền Phất Y Cốc được mài tròn xâu thành chuỗi hạt đỏ thẫm, còn những hạt vụn nhỏ thì nghiền thành bột mài siêu sắc cung cấp cho các lò rèn Thối Tinh Môn đánh bóng lưỡi kiếm.",
+      "history_vi": "Bột đá lựu nghiền mịn có độ cứng cao giúp các thợ rèn Thối Tinh Môn mài sáng bóng cả những thanh tinh thiết cứng bậc nhất. Mỗi mùa hè, thợ tách đá trẻ ngồi dọc vách xám dùng mũi dùi thép nhẹ nhàng gỡ từng viên đỏ sẫm vào túi da.",
+      "look_en": "Deep crimson garnets stud a grey highland cliff like ripe pomegranate seeds, pitted with fine hand-chisel marks where gatherers pry out each gem.",
+      "lore_en": "Under Phất Y Cốc, larger garnets are faceted into wine-dark beads while tiny chips are crushed into razor-keen polishing grit for Thối Tinh Môn's sword forges.",
+      "history_en": "Crushed Lựu Thạch grit bites cleanly even into fallen-star steel, giving Thối Tinh Môn's finished blades their cold mirror finish. Young pickers still work the grey ledge every summer with slender steel awls and leather pouches."
+    },
+    {
+      "place_id": "683",
+      "name": "Ngân Ti Khoáng",
+      "look_vi": "Vách núi ẩm hơi sương ngay bên cạnh thác đổ lộ ra hàng trăm sợi bạc tự nhiên mảnh như tơ lấp lánh chạy len lỏi trong thớ đá tối màu.",
+      "lore_vi": "Thợ bạc dưới quyền Phất Y Cốc dùng mũi đục nhỏ tách từng sợi bạc mảnh bằng tay rồi chuyển về Song Kiều Trấn tinh luyện. Thợ kim hoàn đặc biệt quý những sợi bạc tự nhiên dẻo dai này để kéo chỉ bạc khảm hoa văn lên vỏ kiếm và pháp khí.",
+      "history_vi": "Tiếng thác nước dội ầm ào quanh năm giữ cho vách đá luôn sạch bụi khiến những sợi bạc lộ sáng rõ rệt trong khe tối. Dù sản lượng mỗi tuần chỉ tính bằng lạng, bạc sợi Ngân Ti vẫn luôn được các thợ khảm Tinh Hán và Song Kiều đặt trước từ sớm.",
+      "look_en": "Slender native silver threads glint like fine woven wire inside a mist-slick rock face right beside a roaring mountain waterfall.",
+      "lore_en": "Artisans under Phất Y Cốc tease the delicate filaments out with needle-fine chisels before refining them at Song Kiều Trấn. Silversmiths prize the naturally ductile strands for inlaying fine filigree across scabbards and ritual vessels.",
+      "history_en": "Perpetual waterfall spray washes the cliff clean so fresh silver threads catch torchlight cleanly in the wet crevices. Though weekly yields measure mere ounces, Song Kiều inlay masters book every twist in advance."
+    },
+    {
+      "place_id": "685",
+      "name": "Cẩm Thạch Khoáng",
+      "look_vi": "Bãi khai thác đá hoa cương vân lụa mở rộng trên vai núi thấp, từng khối đá vuông mới cắt nổi rõ những dải vân uốn lượn mềm mại như tấm gấm dệt tay.",
+      "lore_vi": "Đá hoa vân gấm khai thác dưới quyền Phất Y Cốc được chở đi chế tác thành bàn đá và bình phong trang trí cho các đại sảnh tại Tinh Hán Thành. Từng khối đá nặng được thả dần xuống sườn dốc bằng hệ thống dây thừng chắc chắn kéo từ Thằng Ma.",
+      "history_vi": "Những tấm bình phong vân núi tự nhiên cắt từ Cẩm Thạch Khoáng làm nên vẻ thanh nhã nổi tiếng cho nhiều phủ đệ ven cảng Tinh Hán. Đội thợ thả dây từ Thằng Ma nổi danh chưa từng để tuột vỡ một khối đá quý nào suốt hơn trăm năm.",
+      "look_en": "A broad quarry of swirling banded marble cut into a low mountain shoulder, its squared blocks patterned smoothly like hand-loomed silk brocade.",
+      "lore_en": "Quarried under Phất Y Cốc, these silk-veined slabs are shaped into polished tables and standing screens for Tinh Hán Thành's grand halls. Heavy blocks ride down the slope on stout lowering ropes rigged from Thằng Ma.",
+      "history_en": "Natural mountain-wave patterns in Cẩm Thạch marble grace Tinh Hán's finest harbour halls. Thằng Ma's rope-lowering crews boast over a century of easing multi-ton slabs down the grade without cracking a single corner."
+    },
+    {
+      "place_id": "687",
+      "name": "Đồng Tỉnh Khoáng",
+      "look_vi": "Giếng mỏ đồng đào thẳng sâu hoắm trong khe núi hẹp, ngay trên miệng giếng dựng trục tời gỗ chắc chắn với những chiếc xô da dày nặng trĩu bùn quặng.",
+      "lore_vi": "Quặng đồng từ đáy giếng dưới quyền Phất Y Cốc được kéo lên từng xô da rồi đưa về cân đo công khai tại Song Kiều Trấn. Cứ mỗi độ xuân về mạch nước ngầm tràn ngập đáy giếng, buộc cả đội thợ phải thay phiên tát nước bằng tay suốt nhiều ngày mới xuống hầm tiếp được.",
+      "history_vi": "Nhịp tát nước đầu xuân của thợ Đồng Tỉnh đã trở thành cảnh tượng quen thuộc trong khe núi suốt hơn bốn thế kỷ. Nhờ lòng quặng tầng sâu hàm lượng đồng rất cao, thợ mỏ vẫn kiên trì bám giếng bất chấp công việc tát nước nặng nhọc hằng năm.",
+      "look_en": "A deep vertical copper shaft sunk inside a narrow mountain gully, topped by a stout wooden windlass hoisting heavy stitched-leather ore buckets.",
+      "lore_en": "Copper hauled up bucket by bucket under Phất Y Cốc goes straight to Song Kiều Trấn's scales. Every spring snowmelt floods the lower gallery, forcing the entire crew to bail by hand for days before digging can resume.",
+      "history_en": "For four centuries the exhausting spring bailing run has opened every digging season at Đồng Tỉnh. Rich deep-seam copper rewards the toil well enough that crews return reliably each thaw."
+    },
+    {
+      "place_id": "689",
+      "name": "Lam Lục Khoáng",
+      "look_vi": "Những vách đá đỏ dựng đứng bên bờ sông chảy xiết bị phủ kín từng vệt loang màu xanh lam và xanh lục rực rỡ của mạch quặng đồng lộ thiên.",
+      "lore_vi": "Thợ mỏ thuộc Phất Y Cốc đục từng tảng quặng đồng xanh biếc ngay trên vách sông rồi xếp thẳng lên bè gỗ thả trôi xuôi dòng về bến Mã Đầu.",
+      "history_vi": "Nhờ địa thế sát mặt sông không tốn công xe bò kéo qua đèo, Lam Lục Khoáng vận chuyển quặng xuống bến Mã Đầu nhanh và rẻ nhất vùng Ngọc Hành Sơn. Màu vách đỏ pha vệt xanh lam soi xuống dòng nước biến khúc sông này thành cột mốc dễ nhận ra nhất của phu bè.",
+      "look_en": "Sheer crimson river cliffs brilliantly streaked with vivid bands of blue and green copper ore overhanging the rushing current.",
+      "lore_en": "Miners under Phất Y Cốc break rich copper chunks straight off the waterside cliff and load them onto timber rafts bound downriver for Mã Đầu Landing.",
+      "history_en": "Direct river rafting spared Lam Lục the punishing ox-cart grades of inland mines, making it one of Ngọc Hành's swiftest copper runs. Red rock laced with turquoise veins reflected in the current marks the bend unmistakably for boatmen."
+    },
+    {
+      "place_id": "693",
+      "name": "Hoàng Ngọc Khoáng",
+      "look_vi": "Vết cắt núi đá xám nằm cao phía trên dòng sông lấp lánh những cụm tinh thể đá vàng trong suốt, nhưng nửa lòng hố khai thác nay ngập kín làn nước suối lạnh ngắt.",
+      "lore_vi": "Hoàng ngọc từ mỏ này trong địa giới Phất Y Cốc xưa kia từng được gửi về Tinh Hán Thành mài thành mặt nhẫn và ấn chương quý. Nhiều năm trở lại đây mạch nước suối chẳng còn cạn ngay cả vào mùa khô nên các đội thợ đã ngừng tới khai thác.",
+      "history_vi": "Dòng suối ngầm đổi hướng sau một chấn động nhẹ cuối thế kỷ mười một đã nhấn chìm vỉa hoàng ngọc đẹp nhất dưới làn nước trong veo. Đứng trên bờ hố nhìn xuống vào ngày nắng, người ta vẫn thấy ánh tinh thể vàng lấp lánh dưới đáy nước sâu.",
+      "look_en": "Golden topaz crystals glint inside a grey mountain cut above the river, though the lower half of the working now lies submerged beneath cold spring water.",
+      "lore_en": "Topaz cut here within Phất Y Cốc's range once supplied Tinh Hán Thành's jewelers with clear ring stones and seals. For years the underground springs have refused to drop even in dry months, keeping mining crews away.",
+      "history_en": "A subtle late eleventh-century tremor shifted a mountain spring into the gallery, drowning the richest golden seam. On bright noons passersby peering down from the rim can still glimpse yellow facets shining cleanly beneath the water."
+    },
+    {
+      "place_id": "699",
+      "name": "Xích Ngân Khoáng",
+      "look_vi": "Vết khoét đá bên cạnh tuyến đường cổ lóe lên ánh đỏ thẫm đặc trưng của mạch quặng xích ngân ẩn trong vách núi tối màu, bên cạnh dựng mấy lò rang đá ám khói.",
+      "lore_vi": "Quặng bạc đỏ dưới quyền Phất Y Cốc được rang sơ ngay tại chỗ rồi chở thẳng về Song Kiều Trấn tinh luyện. Tỷ lệ bạc ròng trong quặng cao vượt trội hơn bất kỳ hầm mỏ nào khác dọc tuyến đường cổ Ngọc Hành Sơn.",
+      "history_vi": "Mạch Xích Ngân giàu bạc từng là mục tiêu nhòm ngó của sơn tặc Hắc Phong Trại trước khi Thiên Xu Tông quét sạch ổ cướp năm 940. Ngày nay các chuyến xe chở bạc rang từ mỏ đi Song Kiều luôn có kiếm khách Phất Y Cốc áp tải an toàn.",
+      "look_en": "Dark crimson veins of rich ruby-silver ore glint inside a mountain cutting beside the old highway, flanked by soot-stained stone roasting hearths.",
+      "lore_en": "Worked under Phất Y Cốc, its red silver ore is roasted on site before final refining at Song Kiều Trấn. Assay ledgers confirm it yields richer pure silver per load than any other shaft along the old Ngọc Hành road.",
+      "history_en": "Hắc Phong bandits targeted Xích Ngân shipments relentlessly until Thiên Xu Tông broke their hold in 940. Today roasted silver ingots roll safely down to Twin Bridges under steady Phất Y Cốc sword escorts."
+    },
+    {
+      "place_id": "709",
+      "name": "Thư Hoàng Khoáng",
+      "look_vi": "Những vệt khoáng vật thư hoàng màu vàng chanh rực rỡ bám dày trên nền vách núi đá xám, bụi vàng mịn phủ lấm tấm quanh mặt đất phía dưới.",
+      "lore_vi": "Thứ bột màu vàng tươi khai thác dưới quyền Thiên Xu Tông được bán cho các phù sư và họa sư chế mực vẽ. Vì khoáng vật này mang độc tính mạnh nên mọi thợ đào đều phải quấn vải dày che kín mũi miệng suốt ca làm.",
+      "history_vi": "Màu vàng rực không phai theo năm tháng khiến thư hoàng trở thành sắc mực chủ đạo để sửa lỗi trên kinh sách và điểm nhấn trên phù lục cao cấp. Thiên Xu Tông cấp nước giải độc thảo dược miễn phí cho tổ thợ sau mỗi đợt khai thác ngắn.",
+      "look_en": "Brilliant lemon-yellow seams of orpiment streak across a grey highland cliff, dusting the scree below with vivid golden powder.",
+      "lore_en": "Its luminous yellow pigment under Thiên Xu Tông sells steadily to painters and talisman masters. Because orpiment dust is sharply toxic, every digger binds thick damp cloth across nose and mouth throughout their shift.",
+      "history_en": "Unfading brilliance made Thư Hoàng pigment prized for manuscript corrections and high-grade talisman strokes. Thiên Xu Tông issues free cleansing herbal brews to every crew rotating off the yellow face."
+    },
+    {
+      "place_id": "714",
+      "name": "Thanh Thiết Khoáng",
+      "look_vi": "Vết cắt khai thác lộ rõ mạch quặng sắt màu xám ánh xanh lam nằm cao trên sườn núi nhìn thẳng ra mặt biển rộng, với đường mòn gùi quặng đổ thẳng xuống bến thuyền nhỏ.",
+      "lore_vi": "Quặng sắt xanh khai thác dưới quyền Thiên Xu Tông được gùi thẳng xuống thuyền chở dọc bờ về các bến cảng Tinh Hán Thành. Thợ rèn cảng đều khen thứ sắt ánh xanh này rèn xong giữ được lưỡi cắt cực bén và ít sứt mẻ.",
+      "history_vi": "Đường vận chuyển thủy từ chân mỏ sang Tinh Hán Thành giúp giảm nhẹ gánh nặng cho tuyến xe bò nội địa. Nhiều chiếc mỏ neo lẫn dao rựa sắc bén của thủy thủ Đông Hải đều mang ánh xanh đặc trưng của sắt Thanh Thiết.",
+      "look_en": "Blue-grey iron ore gleams inside an elevated mountain cut overlooking open sea, linked by a steep porter path straight down to coastal loading skiffs.",
+      "lore_en": "Carried down to boats under Thiên Xu Tông's authority, this blue-tinted ore sails directly to Tinh Hán Thành's quays. Harbour smiths praise Thanh Thiết steel for taking and holding a remarkably keen edge.",
+      "history_en": "Direct boat haulage to Tinh Hán spared inland ox tracks while supplying coastal workshops with crisp steel. Eastern Sea mariners still recognize Thanh Thiết knives and grappling hooks by their faint slate-blue sheen."
+    },
+    {
+      "place_id": "1483",
+      "name": "Thạch Thán Khoáng",
+      "look_vi": "Cửa hầm đen kịt mở ngay bên dưới khu lò rèn trên sườn núi dốc, từng hàng phu gùi sọt than đá đen bóng nối đuôi nhau bước đều trên bậc thang đá đẽo dọc vách dốc.",
+      "lore_vi": "Thứ than đá đen cứng cháy đượm và tỏa nhiệt cực cao này là nguồn nhiên liệu chính nuôi đỏ các lò rèn tinh thiết của Thối Tinh Môn. Các phu gùi than leo bậc thang đá cả trăm lượt mỗi ngày và được trả công sòng phẳng theo từng sọt than đổ vào kho.",
+      "history_vi": "Không có sức nóng bền bỉ của than đá Thạch Thán Khoáng, ngay cả búa rèn tài hoa của Thối Tinh Môn cũng khó luyện mềm nổi quặng tinh thiết từ Thiên Ngoại Khoáng. Hàng trăm bậc đá nối cửa hầm lên lò rèn đã mòn lõm ở chính giữa theo dấu chân không nghỉ của bao thế hệ phu than.",
+      "look_en": "A pitch-black adit opens directly beneath the mountain forges, linked to the smithy yard by a steep rock-cut staircase climbed nonstop by porters hauling heavy coal baskets.",
+      "lore_en": "Its dense, fierce-burning hard coal feeds Thối Tinh Môn's star-iron furnaces day and night. Porters trudge up the stone stair a hundred times a day, drawing honest coin tallied cleanly by the basket.",
+      "history_en": "Without Thạch Thán's searing, steady heat, even Thối Tinh Môn's finest hammers could never soften ore from Thiên Ngoại Mine. Generations of climbing boots have hollowed smooth dips down the middle of every step between adit and forge."
+    }
+  ]
+}

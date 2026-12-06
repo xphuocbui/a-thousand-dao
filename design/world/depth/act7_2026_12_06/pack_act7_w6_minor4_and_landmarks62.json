@@ -1,0 +1,4057 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w6_minor4_and_landmarks62",
+  "owner": "@origins-sects",
+  "stories": [
+    {
+      "id": "story_a7m_07",
+      "name": "Đăng Đạo Hồ Băng: Lệ Ước Sương Tùng Các",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.5,
+      "items_max": 3,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 2
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "1"
+                },
+                {
+                  "type": "place_owner",
+                  "value": "suong_tung"
+                }
+              ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "luong_suong_tung",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "luong_suong_tung"
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "suong_tung"
+        }
+      },
+      "variables": {
+        "charter": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_road",
+          "event_id": "st_a7m_07_1",
+          "wait_seasons": 0,
+          "conditions": {}
+        },
+        {
+          "id": "s2_yard",
+          "event_id": "st_a7m_07_2",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s3_shore",
+          "event_id": "st_a7m_07_3",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s4_pact",
+          "event_id": "st_a7m_07_4",
+          "wait_seasons": 1,
+          "conditions": {},
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_a7m_07.abandoned"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {},
+      "log_done": "{player} giúp Sương Tùng Các giữ vững tuyến đèn hộ thôn ven hồ băng và ký Ước Hội Sương Lô cùng Hồng Lô Cốc.",
+      "log_failed": "{player} rời con đường giấy vỏ bạch dương ở Lãnh Nguyệt Lâm, không dự vào việc Sương Tùng Các.",
+      "log_timeout": "Băng hồ phương bắc đã đóng kín trước khi tuyến đèn hộ thôn của Sương Tùng Các kịp chốt xong giao ước."
+    },
+    {
+      "id": "story_a7m_08",
+      "name": "Tuyết Giáp Hồng Lô: Giao Tranh Miệng Lửa",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.5,
+      "items_max": 3,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 2
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "2"
+                },
+                {
+                  "type": "place_owner",
+                  "value": "hong_lo"
+                }
+              ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "chu_xich_thiet",
+              "value": true
+            },
+            {
+              "type": "place_kind",
+              "value": [
+                "town",
+                "city",
+                "market",
+                "minor_seat",
+                "great_seat",
+                "mine",
+                "volcano",
+                "lava_vent"
+              ]
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "chu_xich_thiet"
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "hong_lo"
+        }
+      },
+      "variables": {
+        "temper": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_hearth",
+          "event_id": "st_a7m_08_1",
+          "wait_seasons": 0,
+          "conditions": {}
+        },
+        {
+          "id": "s2_reef",
+          "event_id": "st_a7m_08_2",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s3_quench",
+          "event_id": "st_a7m_08_3",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s4_charter",
+          "event_id": "st_a7m_08_4",
+          "wait_seasons": 1,
+          "conditions": {},
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_a7m_08.abandoned"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {},
+      "log_done": "{player} giúp Hồng Lô Cốc giữ vững lớp tuyết giáp trấn lò, rèn thành linh binh băng-hỏa và chốt Ước Hội Sương Lô.",
+      "log_failed": "{player} rời khỏi thung lũng núi lửa Tuyết Hỏa Giác, để mặc Hồng Lô Cốc tự định đoạt chuyện lớp tuyết giáp.",
+      "log_timeout": "Mẻ lửa mùa đông ở Hồng Lô Cốc đã qua kỳ tôi nguội, lời hẹn cùng trưởng lão Chử Xích Thiết đành khép lại."
+    },
+    {
+      "id": "story_a7m_09",
+      "name": "Bách Vũ Đằng Phong: Tán Ngô Và Dịch Điểu",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.5,
+      "items_max": 3,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 1
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "16"
+                },
+                {
+                  "type": "place_owner",
+                  "value": "bach_vu"
+                }
+              ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "tong_thuy_vu",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "tong_thuy_vu"
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "bach_vu"
+        }
+      },
+      "variables": {
+        "accord": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_canopy",
+          "event_id": "st_a7m_09_1",
+          "wait_seasons": 0,
+          "conditions": {}
+        },
+        {
+          "id": "s2_lofts",
+          "event_id": "st_a7m_09_2",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s3_post",
+          "event_id": "st_a7m_09_3",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s4_accord",
+          "event_id": "st_a7m_09_4",
+          "wait_seasons": 1,
+          "conditions": {},
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_a7m_09.abandoned"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {},
+      "log_done": "{player} giúp Bách Vũ Các giữ trọn tuyến chim đưa thư Thê Ngô Lĩnh và ký Ước Hội Vũ Bút cùng Họa Tinh Đường.",
+      "log_failed": "{player} rời tán cây ngô đồng Thê Ngô Lĩnh, không can dự vào chuyện cống lông chim của Bách Vũ Các.",
+      "log_timeout": "Mùa thay lông trên đỉnh Thê Ngô Lĩnh đã qua, lời hẹn cùng trưởng lão Tống Thúy Vũ đành gác lại."
+    },
+    {
+      "id": "story_a7m_10",
+      "name": "Mặc Tinh Phá Ngụy: Trận Bút Họa Tinh Đường",
+      "priority": false,
+      "once_per_world": true,
+      "npc_capable": false,
+      "budget_mult": 2.5,
+      "items_max": 3,
+      "timeout_seasons": 24,
+      "start": {
+        "mode": "hook",
+        "hook": "on_arrive",
+        "conditions": {
+          "type": "all",
+          "items": [
+            {
+              "type": "realm_min",
+              "scope": "root",
+              "value": 2
+            },
+            {
+              "type": "any",
+              "items": [
+                {
+                  "type": "region_id",
+                  "value": "6"
+                },
+                {
+                  "type": "place_owner",
+                  "value": "hoa_tinh"
+                }
+              ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "ky_ngan_chuc",
+              "value": true
+            }
+          ]
+        }
+      },
+      "scopes": {
+        "other": {
+          "mode": "cast_key",
+          "key": "ky_ngan_chuc"
+        },
+        "sect": {
+          "mode": "named_key",
+          "key": "hoa_tinh"
+        }
+      },
+      "variables": {
+        "proof": {
+          "init": 0,
+          "min": 0,
+          "max": 6
+        }
+      },
+      "stages": [
+        {
+          "id": "s1_kilns",
+          "event_id": "st_a7m_10_1",
+          "wait_seasons": 0,
+          "conditions": {}
+        },
+        {
+          "id": "s2_studio",
+          "event_id": "st_a7m_10_2",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s3_exchange",
+          "event_id": "st_a7m_10_3",
+          "wait_seasons": 1,
+          "conditions": {}
+        },
+        {
+          "id": "s4_seal",
+          "event_id": "st_a7m_10_4",
+          "wait_seasons": 1,
+          "conditions": {},
+          "end": "done"
+        }
+      ],
+      "fail_flags": [
+        "story_a7m_10.abandoned"
+      ],
+      "required_living_scopes": [
+        "other"
+      ],
+      "on_scope_death": {},
+      "log_done": "{player} giúp Họa Tinh Đường vạch trần bùa Bắc Đẩu giả mà không phải mở mật hạp, rồi ký Ước Hội Vũ Bút cùng Bách Vũ Các.",
+      "log_failed": "{player} rời khỏi lò muội Mặc Yên trên Dao Quang Lĩnh, để Họa Tinh Đường tự truy tìm dấu vết bùa giả.",
+      "log_timeout": "Ngọn nến thử mực mùa đông ở Họa Tinh Đường đã tàn, cuộc điều tra bùa Bắc Đẩu giả đành tạm khép."
+    }
+  ],
+  "story_events": [
+    {
+      "id": "st_a7m_07_1",
+      "kind": "story",
+      "story_id": "story_a7m_07",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "luong_suong_tung"
+      },
+      "title": "Ngõ Giấy Nhựa Thông Trước Mùa Đóng Băng",
+      "text": "Sương muối đóng trắng dọc đường vỏ bạch dương dẫn vào Sương Tùng Các. Vị khách khanh cảnh giới {other_realm} là {other} đứng cạnh chiếc xe đèn lồng của chấp sự Khổng Dạ Hành, tay cầm tấm giấy phù ép sương còn ướt nhựa thông. 'Tông chủ Văn Hàn Đăng đã thề treo đủ đèn hộ thôn quanh hồ trước mùa tan băng,' {other} trầm giọng. 'Nhưng toán cò thuế từ phía bắc đang ép tăng cống giấy nhựa, còn đám cướp rình cướp lô giấy ép sương đêm nay. Nếu ngươi sẵn lòng giúp giữ đường đèn, ta sẽ dẫn ngươi gặp sư tỷ Nhạc Hoa Bì bàn kế nối mạch củi than với Hồng Lô Cốc.'",
+      "log": "{other} mời {root} trợ giúp Sương Tùng Các bảo vệ tuyến giấy đèn hộ thôn trước mùa đóng băng.",
+      "choices": [
+        {
+          "label": "Nhận một chiếc đèn sương mẫu, đi cùng {other} vào sân ép giấy",
+          "tags": [
+            "loyal",
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "{other} trao ngươi chiếc đèn lồng khung thông nhẹ bẫng, dặn kỹ cách nhận mặt người gác bến rồi dẫn thẳng tới sân chảo sương của Nhạc Hoa Bì.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_yard"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng Trận Đạo hay Chỉ Đạo điều chỉnh chốt phù neo vào gốc thông sống",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi chỉ ra cách xoay nét vẽ phù nhựa thông theo thớ vỏ sống để linh lực chạy vòng mà không làm khô nhựa rễ. {other} mắt sáng hẳn lên, lập tức ghi chép lại và kính trọng mời ngươi vào sân giấy.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.06,
+                  0.12
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_yard"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "any",
+            "items": [
+              {
+                "type": "player_has_way",
+                "way_id": "tran_array"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "chi_paper"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "khat_seal"
+              }
+            ]
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã ngộ Trận Đạo, Chỉ Đạo hoặc Ấn Đạo",
+          "lock_hint_en": "Requires: Glimpsed Array, Paper, or Seal Dao"
+        },
+        {
+          "label": "Cáo từ—chuyện thuế giấy và đèn hộ thôn không tiện nhúng tay",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} khẽ gật đầu thu lại tấm giấy phù nhựa thông rồi xoay người kiểm tra trục xe. Ngươi rời khỏi bìa rừng lạnh khi mặt hồ nổi sương chiều.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_a7m_07.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_07_2",
+      "kind": "story",
+      "story_id": "story_a7m_07",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Chảo Sương Ép Giấy Và Kẻ Phá Kho Vỏ",
+      "text": "Đêm xuống bên sân chảo sương của Sương Tùng Các, khi Nhạc Hoa Bì cùng Thiệu Hoa Tâm vừa cất mẻ giấy nhựa thông mới ép thì cánh cửa kho vỏ bạch dương bật mở. {npc}, một gã tán tu đánh thuê áo choàng xám, tay lăm lăm lọ dầu hỏa và thanh đoản đao lạnh, nhếch mép cười: 'Chủ buôn phía bắc bảo chỉ cần đốt sạch kho vỏ này là Sương Tùng Các phải cúi đầu ký giấy bán nợ. Khôn hồn thì tránh ra!'",
+      "log": "{root} đụng độ kẻ phóng hỏa {npc} ngay trước kho vỏ bạch dương của Sương Tùng Các.",
+      "choices": [
+        {
+          "label": "Ra tay giao chiến trực diện, hạ gục {npc} trước khi hắn châm lửa",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi áp sát khóa tay cầm lửa rồi đánh bật đoản đao của {npc} xuống nền tuyết. Nhạc Hoa Bì kịp lao ra giữ sạch kho vỏ, còn tờ mật ước trong áo gã tù binh phơi bày đường dây ép giá giấy phía bắc.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 10
+              },
+              {
+                "type": "talisman",
+                "talisman": "an_than"
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shore"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} tung làn khói cay thoát thân vào rừng thông, may mà ngươi kịp đá văng bình dầu nên kho vỏ chỉ cháy xém một góc nhỏ. Nhạc Hoa Bì cảm kích băng bó cho ngươi trước chặng tuần hồ.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "charter",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 4
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shore"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận Thần Hồn trấn áp tâm trí {npc}, buộc hắn buông bình dầu",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 46
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Uy áp thần thức sắc lạnh đánh thẳng vào tâm cảnh khiến tay {npc} run lẩy bẩy đánh rơi lọ dầu rồi tháo chạy mất dạng. Nhạc Hoa Bì nhẹ nhõm thu xếp ngay lô giấy mới gửi ra bờ hồ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shore"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} cắn lưỡi giữ tỉnh táo, kịp đốt cháy hai bó vỏ khô ngoài hiên rồi chuồn mất trước khi đệ tử tuần đêm ập tới. Ngươi cùng mọi người dập lửa rồi lên đường ra bờ băng.",
+            "effects": [
+              {
+                "type": "story_stage",
+                "stage": "s3_shore"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Báo động gọi đệ tử giữ chảo sương cùng chặn lối rút của kẻ lạ",
+          "tags": [
+            "diligent",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Tiếng kẻng đồng vang lên khiến đám đệ tử giữ chảo sương ào ra vây kín cửa kho, buộc {npc} bỏ lại lọ dầu nhảy rào bỏ chạy. Kho vỏ bình an vô sự, kịp tiến độ giao hàng xuống bến.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_shore"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_07_3",
+      "kind": "story",
+      "story_id": "story_a7m_07",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "luong_suong_tung"
+      },
+      "title": "Tuyến Đèn Bờ Băng Và Thử Kiếm Sương Tùng",
+      "text": "Đêm sương dày dọc mép hồ đóng băng, Khổng Dạ Hành cùng Bành Tiểu Đăng vừa treo xong hàng đèn phù nhựa thông cuối cùng thì thuyền chở than củi từ Hồng Lô Cốc cập bến trong ánh lửa đỏ. Vị tu sĩ {other_realm} {other} rút trường kiếm ánh sương, mỉm cười nhìn ngươi: 'Trước khi ta thay mặt Tông chủ Văn Hàn Đăng trình bản Ước Hội Sương Lô với sứ giả Hồng Lô Cốc, hãy đấu một trận giao hữu ngay trước hàng đèn để kiểm chứng lực hộ thân của phù giấy mới!'",
+      "log": "{other} mời {root} luận kiếm thử nghiệm hàng đèn phù mới ngay bên bến thuyền đón sứ giả Hồng Lô Cốc.",
+      "choices": [
+        {
+          "label": "Nhận lời luận kiếm cùng {other} để thử độ bền tuyến đèn hộ thôn",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "other",
+            "situation": "foreseen",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Kiếm khí lạnh lẽo và kình lực của ngươi va chạm rền vang khiến hàng đèn nhựa thông bừng sáng xanh dịu mà không rách lấy một tờ giấy. Sứ giả Hồng Lô Cốc vỗ tay khen ngợi, còn {other} thu kiếm bái phục.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_pact"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Kiếm thế trầm ổn của {other} làm thế đứng ngươi chao đảo, song chính dư kình của trận đấu đã chứng minh hàng đèn phù chịu đựng tốt linh áp. {other} đỡ ngươi dậy, cười bảo ngươi đã góp công lớn cho buổi ký ước.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "charter",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_pact"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Giữ vị thế đồng đạo tông môn, đứng ra điều hòa điều khoản đổi than lấy giấy",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Nhờ am hiểu thể diện tông môn, ngươi giúp Sương Tùng Các và sứ giả Hồng Lô Cốc chốt luôn mức đổi cố định không qua cò trung gian. Văn Hàn Đăng và {other} đều gật đầu tâm đắc.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_pact"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "has_sect",
+            "value": true
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đang là đệ tử thuộc một tông môn",
+          "lock_hint_en": "Requires: Current membership in a sect"
+        },
+        {
+          "label": "Cùng Đường Mặc Chiếu kiểm tra lần cuối nét mực muội thông trên từng chiếc đèn",
+          "tags": [
+            "diligent",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "charter",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi soi kỹ từng góc gấp giấy phù cùng Đường Mặc Chiếu, vá kịp hai mối nối lỏng trước khi gió bắc thổi mạnh. Sứ giả Hồng Lô Cốc hài lòng nhận mẫu giấy lên thuyền.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_pact"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_07_4",
+      "kind": "story",
+      "story_id": "story_a7m_07",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "luong_suong_tung"
+      },
+      "title": "Ước Hội Sương Lô Giữa Hồ Lạnh Và Biển Lửa",
+      "text": "Trong gian gác gỗ thơm mùi nhựa thông của Sương Tùng Các, Tông chủ Văn Hàn Đăng đóng ấn lên bản Ước Hội Sương Lô cùng đại diện Hồng Lô Cốc trước mặt {other}. Từ mùa đông này trở đi, giấy phù ép sương Sương Tùng theo thuyền xuôi ra Tuyết Hỏa Giác giữ mát vỏ lò, đổi lấy than gỗ sồi cháy đều và dược liệu ấm huyết của Hồng Lô Cốc đưa về che chở khắp các thôn ven hồ băng mà không cần mở chiếc hộp mật của tổ sư.",
+      "log": "{root} chứng kiến Sương Tùng Các và Hồng Lô Cốc ký kết Ước Hội Sương Lô.",
+      "choices": [
+        {
+          "label": "Nhận bộ phù hộ thân vẽ trên giấy nhựa thông cùng một khoản lễ tạ từ kho tông",
+          "tags": [
+            "honest",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Nhạc Hoa Bì trao tận tay ngươi hai lá phù thanh tâm ép sương cùng túi linh thạch từ ngân khố Sương Tùng Các. Từ nay mọi bến đèn ven Lãnh Nguyệt Lâm đều đón ngươi như cố nhân.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "thanh_tam",
+                "qty": 2
+              },
+              {
+                "type": "linh_thach",
+                "amount": 180,
+                "source": "sect"
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lĩnh hội kỹ pháp dưỡng tâm dưới ánh đèn sương cùng {other}",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Dưới ánh đèn xanh mát rọi trên mặt băng tĩnh lặng, {other} chỉ cho ngươi phép dẫn khí qua kinh mạch không gây khô rát như cách neo trận trên rễ thông sống. Tâm ma lắng dịu, tu vi thêm vững vàng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Xóa sạch sổ nợ vỏ bạch dương cũ của các thôn ven hồ trong điều khoản phụ ước",
+          "tags": [
+            "merciful",
+            "just"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Nhờ công trọn vẹn từ kho vỏ tới trận thử đèn, lời đề nghị của ngươi được Văn Hàn Đăng lẫn Nhạc Hoa Bì lập tức chấp thuận. Cuốn sổ nợ cũ bị đốt ngay trong lò than Hồng Lô, đổi lại là một điểm ngộ đạo thanh thản và danh vọng lớn tại Sương Tùng Các.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "suong_tung",
+                "amount": 16
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "charter",
+            "op": ">=",
+            "value": 3
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đủ nền tảng công lao với Sương Tùng Các từ các chặng trước",
+          "lock_hint_en": "Requires: Sufficient standing built for Sương Tùng Các earlier"
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_08_1",
+      "kind": "story",
+      "story_id": "story_a7m_08",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "chu_xich_thiet"
+      },
+      "title": "Búa Lò Chưa Nguội Và Cuộc Tranh Luận Tuyết Giáp",
+      "text": "Hơi nóng từ địa mạch núi lửa Hồng Lô Cốc quyện mùi tuyết mặn ngoài biển bốc lên nghi ngút. Trước sân rèn đen khói, vị trưởng lão cảnh giới {other_realm} là {other} gác chiếc búa sắt đỏ rực xuống đe đá. 'Chân truyền Ngụy Đan Chu cứ nằng nặc đòi bóc bỏ lớp tuyết giáp do Đại trưởng lão Tần Tuyết Thán đặt quanh Hồng Lô để đẩy hỏa lực lên cực hạn,' {other} cười khàn. 'Còn ta đang cần người cứng tay thử một đường búa tôi băng-hỏa, rồi hộ tống thuyền vớt hỏa ngọc và giấy sương từ Sương Tùng Các về kịp mẻ luyện.'",
+      "log": "{other} mời {root} dự vào cuộc thử rèn băng-hỏa và bảo vệ chuyến thuyền vật liệu của Hồng Lô Cốc.",
+      "choices": [
+        {
+          "label": "Lên đài thử búa cùng {other} để chứng tỏ thực lực trước phái bảo thủ",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "other",
+            "situation": "foreseen",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi đỡ trọn ba thế búa nặng như núi đổ của {other}, ánh lửa rèn tóe sáng khắp sân làm đám đệ tử phái Ngụy Đan Chu im bặt. {other} cười vang vỗ vai ngươi: 'Khá lắm! Lên thuyền ra đá ngầm Kình Cốt thôi!'",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_reef"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sức nóng và thế búa cuồng mãnh của {other} làm cánh tay ngươi tê rần phải lùi lại, nhưng lão trưởng lão vẫn gật đầu khen ngươi không bỏ chạy trước lửa lò rồi hẹn cùng ra bến thuyền.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "temper",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 4
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_reef"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Bàn cùng Tần Tuyết Thán và Giải Bách Bộ cách giữ ổn định hai mẻ tuyết giáp",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi nghe Tần Tuyết Thán giảng giải nguyên lý Tuyết Lô Yếu Lược và ghi nhận sự cần thiết của các y giả Thanh Nang Đường bên trong cốc. {other} gật đầu rồi cùng ngươi xuống bến gặp thuyền trưởng Nghiêu Vọng Kình.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_reef"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cáo lui—nội bộ Hồng Lô Cốc tranh chấp cách luyện lò không tiện xen vào",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} nhún vai giơ búa gõ lại thanh phôi đỏ rực. Ngươi bước ra khỏi thung lũng nóng bỏng trở lại đường bờ biển lạnh giá.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_a7m_08.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_08_2",
+      "kind": "story",
+      "story_id": "story_a7m_08",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Bãi Đá Ngầm Kình Cốt Và Kẻ Cướp Hỏa Ngọc",
+      "text": "Ngoài mũi đá Kình Cốt, lão ngoại môn Nghiêu Vọng Kình cùng thuyền trưởng Cao Hải Mặc vừa trục vớt được mấy khối hỏa ngọc cổ kèm hòm giấy phù sương Sương Tùng từ thuyền trao đổi thì một chiếc xuồng đen áp mạn. {npc}, tay cầm lưỡi móc sắt bám đầy muối biển, quát lớn: 'Thuyền tro của Hồng Lô chở hỏa ngọc mà chỉ có đám ngoại môn giữ ư? Giao hòm ngọc lẫn giấy sương ra đây!'",
+      "log": "{root} chạm trán kẻ cướp biển {npc} trên chuyến thuyền hỏa ngọc ngoài mũi Kình Cốt.",
+      "choices": [
+        {
+          "label": "Xông lên đánh bật {npc} khỏi mạn thuyền, giữ trọn hỏa ngọc và giấy sương",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi gạt văng lưỡi móc sắt rồi đánh {npc} rơi thẳng xuống xuồng đen buộc toán cướp tháo chạy ra khơi. Nghiêu Vọng Kình ôm chặt khối hỏa ngọc tổ truyền, mắt rưng rưng cảm tạ rồi quay mũi về Hồng Lô Cốc.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_quench"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} vung móc cắt đứt một sợi dây chằng làm mất túi quặng phụ rồi rút lui trước khi pháo hiệu của Cao Hải Mặc nổ sáng trời. May mắn là hỏa ngọc chính và hòm giấy sương vẫn còn nguyên vẹn.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "temper",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 4
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_quench"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Nương thế Căn Cốt giữ vững cột buồm, phối hợp Cao Hải Mặc bẻ lái thoát vòng vây",
+          "tags": [
+            "pragmatic",
+            "cautious"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 48
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi dồn sức kìm chặt dây lái giúp con thuyền tro xoay gọn cắt sóng bỏ lại xuồng của {npc} sau làn sương muối. Toàn bộ hàng quý cập bến Hồng Lô Cốc an toàn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_quench"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sóng lớn xô mạnh khiến mạn thuyền xước sâu và ngươi bầm dập vai tay, nhưng rốt cuộc chiếc thuyền tro vẫn lết về tới vịnh ấm của Hồng Lô Cốc cùng số hỏa ngọc.",
+            "effects": [
+              {
+                "type": "story_stage",
+                "stage": "s3_quench"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hô lớn uy danh Hồng Lô Cốc và đốt pháo hiệu báo động tuần duyên",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Tia lửa đỏ vọt cao báo động khiến {npc} chửi rủa vài câu rồi vội cho xuồng quay đầu trước khi trưởng lão trong cốc kịp bay ra. Chuyến hàng về bến bình an.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 5
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_quench"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_08_3",
+      "kind": "story",
+      "story_id": "story_a7m_08",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "chu_xich_thiet"
+      },
+      "title": "Băng Hỏa Đồng Lô: Khắc Ấn Tuyết Giáp",
+      "text": "Trước lò chính Hồng Lô rực đỏ, Tông chủ Đồng Hồng Lô ngồi lặng nhìn ngọn lửa trăm năm chưa tắt, còn {other} chuẩn bị nhúng thanh phôi hợp kim hỏa ngọc vào bể nước tuyết bọc giấy phù Sương Tùng. Hơi lửa bốc cao dữ dội đe dọa nứt vỡ cả thân phôi lẫn lớp áo tuyết giữ nhiệt. 'Giữ chắc khí tức!' {other} hô lớn giữa tiếng búa rền. 'Nếu mẻ tôi này thành công, cả Ngụy Đan Chu cũng phải thừa nhận băng và hỏa sống chung mới là đường lớn của Hồng Lô Cốc!'",
+      "log": "{root} hỗ trợ {other} hoàn thành mẻ tôi linh binh băng-hỏa trước mặt Tông chủ Đồng Hồng Lô.",
+      "choices": [
+        {
+          "label": "Vận Rèn Đạo, Hỏa Đạo hay Đan Đạo điều hòa nhịp nguội đúng khoảnh khắc",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi dẫn linh lực vuốt dọc thành bể, chia hơi nóng thành hai nhịp thoát đều đúng như Tuyết Lô Yếu Lược. Thanh linh binh rút khỏi làn khói trắng phát tiếng ngân trong vắt không một vết rạn—Tông chủ Đồng Hồng Lô khẽ gật đầu tán thưởng.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_charter"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "any",
+            "items": [
+              {
+                "type": "player_has_way",
+                "way_id": "ren"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "hoa"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "dan"
+              }
+            ]
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã ngộ Rèn Đạo, Hỏa Đạo hoặc Đan Đạo",
+          "lock_hint_en": "Requires: Glimpsed Forge, Fire, or Alchemy Dao"
+        },
+        {
+          "label": "Dùng Ngộ Tính đọc nhịp hơi nước của Lương Hỏa Tuyền mà mở van tuyết giáp",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi bắt chuẩn khoảnh khắc hơi trắng chuyển sang sắc lam nhạt rồi xoay chốt van tuyết giáp. Phôi kiếm băng-hỏa định hình hoàn mỹ, khiến Tần Tuyết Thán mỉm cười nhẹ nhõm.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_charter"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Van mở chậm nửa nhịp khiến bề mặt phôi nổ mấy vết rỗ nhỏ, nhưng nhờ lớp giấy phù Sương Tùng giữ nhiệt, lưỡi kiếm vẫn nguyên vẹn và đủ chứng minh giá trị của lớp tuyết giáp.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "temper",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_charter"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đứng giữ chắc vành bể tôi theo hiệu lệnh của {other}, chẳng để nước tuyết tràn",
+          "tags": [
+            "loyal",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "temper",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi bám chặt khung đồng giữa luồng hơi bỏng rát theo đúng nhịp hô của {other}. Khi làn khói tan dần, thanh kiếm hợp kim ánh đỏ pha sắc sương lạnh hiện ra sắc bén trước cả sân rèn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_charter"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_08_4",
+      "kind": "story",
+      "story_id": "story_a7m_08",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "chu_xich_thiet"
+      },
+      "title": "Chốt Ấn Ước Hội Sương Lô Tại Hồng Lô Cốc",
+      "text": "Khi thanh linh binh băng-hỏa còn ấm hơi lò được đặt lên bàn đá, Tông chủ Đồng Hồng Lô tuyên bố giữ nguyên lớp tuyết giáp quanh Hồng Lô và chính thức phê chuẩn Ước Hội Sương Lô cùng Sương Tùng Các. Thuyền chở than củi đều lửa và thuốc dưỡng hàn của Thanh Nang Đường sẽ đều đặn ngược bắc, đổi lấy giấy phù ép sương cho các bể tôi. {other} nâng chén rượu nồng nhìn ngươi cười sảng khoái: 'Nào, người đã giữ lò cùng ta—ngươi muốn lấy phần thưởng gì từ Hồng Lô Cốc?'",
+      "log": "{root} chứng kiến Hồng Lô Cốc ký Ước Hội Sương Lô và giữ vững truyền thống tuyết giáp hộ lò.",
+      "choices": [
+        {
+          "label": "Nhận một khối tinh thiết hỏa ngọc cùng đan dược hồi xuân từ Thanh Nang Đường",
+          "tags": [
+            "honest",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "{other} cắt phần tinh thiết tốt nhất từ mẻ luyện giao cho ngươi, còn Giải Bách Bộ gửi tặng một viên Hồi Xuân Đan niêm sáp thơm mùi mật đoạn. Danh tiếng của ngươi vang khắp Tuyết Hỏa Giác.",
+            "effects": [
+              {
+                "type": "material",
+                "rarity_max": 3
+              },
+              {
+                "type": "pill",
+                "recipe": "hoi_xuan_dan",
+                "quality": 2
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi nghe Tần Tuyết Thán và {other} luận đạo dung hòa băng hỏa",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Ngồi bên lò lửa ấm mà nghe gió tuyết rít ngoài vách đá, ngươi thấu rõ đạo lý cương nhu tương tế qua từng câu chỉ điểm của hai vị trưởng lão. Linh lực trong Đạo Nguyên luân chuyển mượt mà hơn hẳn.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 12
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Đề nghị Tông chủ Đồng Hồng Lô mở cửa nội viện cho cả đệ tử thủy linh căn",
+          "tags": [
+            "just",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_frost_kiln_charter",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Nhờ thành công rực rỡ từ trận thử búa, cứu hỏa ngọc đến mẻ tôi băng-hỏa, Đồng Hồng Lô trầm ngâm hồi lâu rồi gật đầu sửa lệ cũ trước sự xúc động khôn xiết của Tần Tuyết Thán. Ngươi nhận được một điểm ngộ đạo sâu sắc và lòng kính trọng trọn đời của Hồng Lô Cốc.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hong_lo",
+                "amount": 16
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "temper",
+            "op": ">=",
+            "value": 3
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đủ thực tích rèn tôi và cứu hàng cho Hồng Lô Cốc từ trước",
+          "lock_hint_en": "Requires: Sufficient forge and reef deeds proven for Hồng Lô Cốc earlier"
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_09_1",
+      "kind": "story",
+      "story_id": "story_a7m_09",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Lưới Săn Lén Dưới Gác Thay Lông Thê Ngô",
+      "text": "Gió rừng thổi qua những tán ngô đồng cao vút quanh Bách Vũ Các thì một tiếng còi tre sắc lẹm vang lên. Vị trưởng lão cảnh giới {other_realm} là {other} hạ xuống cành lớn, cung linh cầm chắc trên tay, chỉ về gã tán tu áo lục đang kéo lưới bẫy đàn chim đưa thư non. {npc} rút dao găm cười khẩy: 'Cống vật lông quạt ngoài chợ đen tăng gấp ba rồi—Bách Vũ Các chẳng qua chỉ là đám nuôi chim thuê cho Phượng Minh Cung, cản ta làm gì?'",
+      "log": "{root} bắt gặp kẻ săn trộm {npc} giăng lưới dưới gác thay lông của Bách Vũ Các cùng {other}.",
+      "choices": [
+        {
+          "label": "Ra tay giao đấu cùng {npc}, giải cứu đàn chim đưa thư đang mắc lưới",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "foreseen",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi cắt đứt dây lưới rồi đánh gục {npc} chỉ sau mấy hiệp ngắn. Đàn chim non vỗ cánh bay về gác an toàn, còn {other} cất cung mỉm cười mời ngươi lên gác gặp Các chủ Tạ Thanh Loan.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 10
+              },
+              {
+                "type": "relationship",
+                "npc": "other",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_lofts"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} vung dao cắt rách tay áo ngươi rồi bỏ lại lưới trốn thoát vào bụi rậm trước khi mũi tên của {other} kịp hạ xuống. Dù hơi xây xát, đàn chim non vẫn thoát nạn và {other} mời ngươi lên gác nghỉ chân.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "accord",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 4
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_lofts"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận Phong Đạo hay Thú Đạo gọi đàn chim thoát mắt lưới mà không cần đổ máu",
+          "tags": [
+            "merciful",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Một luồng gió nhẹ kèm tiếng huýt thanh dịu của ngươi khiến cả đàn chim xếp cánh luồn sạch qua mắt lưới bay vút lên cao. {npc} trố mắt thấy tay trắng liền vội chuồn mất, còn {other} nhìn ngươi đầy khâm phục.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "other",
+                "amount": 14
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_lofts"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "any",
+            "items": [
+              {
+                "type": "player_has_way",
+                "way_id": "phong"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "thu"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "vu"
+              }
+            ]
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã ngộ Phong Đạo, Thú Đạo hoặc Vũ Đạo",
+          "lock_hint_en": "Requires: Glimpsed Wind, Beast, or Feather Dao"
+        },
+        {
+          "label": "Đứng ngoài tránh rắc rối—chuyện săn chim của Bách Vũ Các tự họ lo",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} nhíu mày buông tên xua {npc} chạy sâu vào khe núi, không ngoái lại nhìn ngươi. Ngươi lặng lẽ rời khỏi con đường dưới tán ngô đồng.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_a7m_09.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_09_2",
+      "kind": "story",
+      "story_id": "story_a7m_09",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tong_thuy_vu"
+      },
+      "title": "Chiếc Quạt Trăm Lông Và Nét Mực Bắc Phương",
+      "text": "Trong gác thay lông ngập mùi gỗ thơm, Các chủ Tạ Thanh Loan cùng đồng sáng lập Tạ Thanh Thước đang kiểm từng ống lông chim do Phù Vũ Tố ghi sổ và Hàng Thải Vũ ghép nan quạt. Trên bàn trải sẵn một cuộn lụa vẽ sao Bắc Đẩu không thấm mưa gửi từ Họa Tinh Đường tận Dao Quang Lĩnh. {other} chỉ vào nét mực đen bóng: 'Tạ các chủ muốn Bách Vũ Các được xem là một điện ngang hàng chứ không phải kẻ hầu quạt của đại tông. Nếu ta kết ước đổi lông bút linh điểu lấy mực chống mưa của Họa Tinh Đường, thư tín của dịch trạm sẽ chẳng còn sợ bão gió.'",
+      "log": "{other} cùng Các chủ Tạ Thanh Loan bàn với {root} kế kết nối Bách Vũ Các và Họa Tinh Đường.",
+      "choices": [
+        {
+          "label": "Thử cân đối độ đàn hồi thân lông cùng mực chống mưa bằng Ngộ Tính",
+          "tags": [
+            "diligent",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 48
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi vót nghiêng đầu ống lông thanh loan nhúng thử mực Họa Tinh Đường—nét phù chạy mượt không đọng giọt ngay cả khi hắt nước lạnh. Tạ Thanh Thước mừng rỡ giữ ngay chiếc bút thử lên giá gỗ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_post"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đầu lông chẻ hơi sâu làm nét mực nhòe nhẹ ở góc lụa, song Hàng Thải Vũ kịp chỉnh lại góc vót giúp bản mẫu vẫn đủ chuẩn gửi theo chuyến chim đưa thư tới Hà Loan.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "accord",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_post"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Khuyên Tạ Thanh Loan gửi kèm lời hẹn công nhận ngang hàng trong bức mật thư",
+          "tags": [
+            "honest",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Tạ Thanh Loan trầm ngâm rồi gật đầu, đích thân đề thêm điều khoản bình đẳng vào thư gửi Kỷ Ngân Chúc rồi giao cho Giải Vân Tiêu buộc vào chân chim đầu đàn.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_post"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Hỏi thăm Lâm Thê Ngô và Hoàn Trúc Lung về lồng vận chuyển cho chuyến bay dài",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Hoàn Trúc Lung gia cố thêm chốt tre mềm cho từng chiếc lồng nhẹ, giúp chim đưa thư vượt đường xa không gãy lông cánh. {other} hài lòng ra hiệu lên đường tới trạm Hà Loan.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_post"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_09_3",
+      "kind": "story",
+      "story_id": "story_a7m_09",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Chặn Đường Dịch Điểu Tại Bến Hà Loan",
+      "text": "Tại bến trạm Hà Loan nơi Giải Vân Tiêu đang thả đàn chim mang hộp mẫu lông bút và mật thư gửi Họa Tinh Đường, một gã võ tu mặt lạnh đeo phù hiệu thương hội lạ mặt lao ra cắt đường. {npc} vung trường côn chĩa thẳng vào hộp thư niêm sáp: 'Nếu Bách Vũ Các tự lập đường thư chống mưa với lũ thợ mực phương bắc, thương hội bọn ta còn buôn ấn phù cho ai? Giao hộp mẫu đây!'",
+      "log": "{root} đối mặt kẻ chặn trạm thư {npc} tại bến Hà Loan để bảo vệ chuyến chim của Bách Vũ Các.",
+      "choices": [
+        {
+          "label": "Nghênh chiến {npc}, giữ yên mái trạm để Giải Vân Tiêu kịp thả đàn chim",
+          "tags": [
+            "bold",
+            "loyal"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi chặn đứng thế côn cuồng bạo của {npc} rồi đánh bật hắn khỏi thềm trạm. Giữa tiếng gió rít, Giải Vân Tiêu mở lồng thả trọn đàn chim đưa thư vút thẳng về phương bắc.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 10
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.16
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_accord"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Một đòn côn mạnh của {npc} làm vai ngươi tê rần, may mà {other} kịp bắn mũi tên linh lực đánh bật tay vũ khí của hắn. Đàn chim đưa thư đã kịp bay cao khỏi tầm với.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "accord",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_accord"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Tuyên bố công khai trạm Hà Loan nằm dưới ước hẹn Liên Minh Nam Hải đã lập",
+          "tags": [
+            "pragmatic",
+            "social"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi giơ tín vật Minh Ước Nam Hải cảnh cáo mọi hành vi chặn đường thư đều bị các bến thuyền phương nam tẩy chay. Sắc mặt {npc} biến đổi, đành thu côn lùi bước để đàn chim cất cánh bình an.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_accord"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "has_flag",
+            "scope": "world",
+            "flag": "ov_act7_southern_hearth_league"
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Minh Ước Nam Hải đã được thành lập",
+          "lock_hint_en": "Requires: Southern Hearth League established"
+        },
+        {
+          "label": "Nghi binh kéo {npc} khỏi cửa lồng cho Giải Vân Tiêu thả chim bằng lối sau",
+          "tags": [
+            "deceitful",
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "accord",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi giơ hộp mẫu giả dụ {npc} rẽ sang hẻm bến tàu, tạo khoảng trống cho Giải Vân Tiêu thả đàn chim mang mật thư thật bay vút khỏi mái trạm.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_accord"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_09_4",
+      "kind": "story",
+      "story_id": "story_a7m_09",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "tong_thuy_vu"
+      },
+      "title": "Ước Hội Vũ Bút Dưới Tán Ngô Đồng",
+      "text": "Chim đưa thư đầu đàn bay về đậu nhẹ lên lan can Bách Vũ Các, mang theo ấn đồng chống mưa của Họa Tinh Đường chấp thuận Ước Hội Vũ Bút. Tạ Thanh Loan trang trọng treo lá cờ ước bên gác thay lông, còn Tạ Thanh Thước mừng rỡ đón chiếc lông thứ trăm hiếm có do sứ giả gửi kèm. Trên nhánh ngô đồng cao lộng gió, {other} nhìn ngươi mỉm cười thanh thản: 'Đường trời phương nam đã mở thông tới phương bắc rồi—ngươi hãy nhận phần lễ xứng đáng từ Bách Vũ Các.'",
+      "log": "{root} chứng kiến Bách Vũ Các và Họa Tinh Đường hoàn tất Ước Hội Vũ Bút.",
+      "choices": [
+        {
+          "label": "Nhận bộ phù thần hành vẽ bằng lông bút mới và linh vật luyện khí",
+          "tags": [
+            "honest",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Hàng Thải Vũ tặng ngươi bó lông linh điểu quý để luyện khí kèm hai lá phù thần hành vẽ mực chống mưa đầu mùa. Mọi dịch trạm Bách Vũ Các từ nay truyền tin miễn phí giúp ngươi.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "than_hanh",
+                "qty": 2
+              },
+              {
+                "type": "material",
+                "rarity_max": 3
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi yên trên cành cao cùng {other} nghe gió rừng ngô đồng tĩnh tâm ngộ đạo",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Chẳng cần nói một lời nào, ngươi cùng {other} lắng nghe từng nhịp gió luồn qua kẽ lá ngô đồng suốt một buổi chiều. Tâm thần sáng trong hẳn ra và tu vi lắng sâu tự nhiên.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lập hành lang thư tín Hà Loan – Dao Quang Lĩnh miễn lệ cống đại tông",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Nhờ công trọn vẹn từ việc cứu chim non, thử bút lông đến bảo vệ bến Hà Loan, đề xuất lập hành lang thư tín độc lập của ngươi được Tạ Thanh Loan lập tức khắc ấn. Giải Vân Tiêu mở rộng mái trạm Hà Loan, còn ngươi lĩnh hội một điểm ngộ đạo thực tế và danh vọng cao tại Bách Vũ Các.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "bach_vu",
+                "amount": 16
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "accord",
+            "op": ">=",
+            "value": 3
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đủ công lao với Bách Vũ Các từ các chặng trước",
+          "lock_hint_en": "Requires: Sufficient groundwork built for Bách Vũ Các earlier"
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_10_1",
+      "kind": "story",
+      "story_id": "story_a7m_10",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ky_ngan_chuc"
+      },
+      "title": "Lò Muội Mặc Yên Và Tờ Bùa Bắc Đẩu Nhòe Mưa",
+      "text": "Dưới ánh nến sáp lập lòe bên lò đốt muội Mặc Yên của Họa Tinh Đường, vị đường chủ cảnh giới {other_realm} là {other} trải hai lá bùa Bắc Đẩu lên phiến đá thấm nước. Lá bên trái giữ nét mực đen tuyền dù mưa tạt, còn lá bên phải loang tím mờ ảo. 'Có kẻ đang tuồn bùa Bắc Đẩu giả ra chợ phương bắc bằng thuốc nhuộm nấm trộm từ Huyền Chi Thôn,' {other} khẽ nói, ánh mắt sắc lạnh. 'Ta cần phá đường dây giả mạo này mà tuyệt đối không mở chiếc hộp ấn gốc—đồng thời kiểm chứng mẫu lông bút từ Bách Vũ Các phương nam gửi ra.'",
+      "log": "{other} nhờ {root} giúp Họa Tinh Đường truy dấu bùa Bắc Đẩu giả và thẩm định bút lông Bách Vũ Các.",
+      "choices": [
+        {
+          "label": "Nhận lá bùa giả làm tang chứng, theo dấu mùi thuốc nhuộm tới xưởng vẽ",
+          "tags": [
+            "honest",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "{other} cẩn thận bọc lá bùa nhòe trong giấy dầu giao cho ngươi, rồi dẫn vào phòng tranh nơi Lăng Mặc Khanh cùng Tống Mặc Tinh đang chờ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_studio"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Vận Họa Đạo hay Mặc Đạo soi thớ muội thông, chỉ ngay điểm sai của bùa giả",
+          "tags": [
+            "bold",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Chỉ một cái liếc mắt, ngươi chỉ rõ bùa giả thiếu độ lắng của nhựa thông già và nét chuyển giữa sao thứ tư bị đứt khí. {other} khẽ nhướng mày khen ngợi, lập tức tin cậy mời ngươi tham gia phá án.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.08,
+                  0.14
+                ]
+              },
+              {
+                "type": "story_stage",
+                "stage": "s2_studio"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "any",
+            "items": [
+              {
+                "type": "player_has_way",
+                "way_id": "hoa_paint"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "mac_ink"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "tran_seal"
+              }
+            ]
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đã ngộ Họa Đạo, Mặc Đạo hoặc Phong Ấn Đạo",
+          "lock_hint_en": "Requires: Glimpsed Painting, Ink, or Seal Dao"
+        },
+        {
+          "label": "Cáo từ—chuyện mực giả và mật hạp Họa Tinh Đường quá nhiều ẩn tình",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{other} thổi tắt ngọn nến thử mực rồi gập phiến đá lại không nói thêm lời nào. Ngươi rời khỏi sườn thông đỏ Dao Quang Lĩnh.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "story_a7m_10.abandoned"
+              },
+              {
+                "type": "story_end",
+                "status": "failed"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_10_2",
+      "kind": "story",
+      "story_id": "story_a7m_10",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ky_ngan_chuc"
+      },
+      "title": "Bản Đồ Địa Mạch Bắc Đẩu Và Cuộc Tranh Luận Độc Lập",
+      "text": "Trong phòng tranh thơm mùi muội thông, Tống Mặc Tinh trải bức lụa đen vẽ sự dịch chuyển tinh vi của địa mạch Bắc Đẩu trên cao nguyên, trong khi Lạc Tố Bình tranh cãi gay gắt về lời đề nghị mua đứt nét vẽ chống mưa từ phía Thính Vũ Lâu. Lão bậc thầy mực Lăng Mặc Khanh cùng chấp sự Lục Thanh Chi đứng lặng nghe. {other} quay sang ngươi: 'Trước khi ta ra bến đêm đón đầu tên đầu mối bán bùa giả, hãy dùng thực lực thử một chiêu cùng ta trên trận đồ lụa này để xem nét bút mới có đủ sức giữ mạch hay không!'",
+      "log": "{other} mời {root} thử chiêu kiểm định trận đồ Bắc Đẩu vẽ bằng bút lông mới trước đêm vây bắt kẻ làm giả.",
+      "choices": [
+        {
+          "label": "Nhận lời luận chiêu cùng {other} để kiểm chứng lực giữ trận của mực sao mới",
+          "tags": [
+            "bold",
+            "honest"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "other",
+            "situation": "foreseen",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Bút ý sắc bén của {other} và thế công của ngươi chạm nhau khiến bảy điểm sao trên lụa bừng sáng đều tăm tắp—chứng minh nét bút lông Bách Vũ Các phối muội Mặc Yên vượt xa mọi hàng nhái. Lạc Tố Bình cuối cùng cũng chịu gác lại ý định bán đứt nghề.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 14
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_exchange"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đường bút trầm ổn của {other} hóa giải trọn thế công khiến ngươi phải thu tay, song ánh sao trên lụa vẫn ổn định rực rỡ. {other} gật đầu hài lòng rồi cùng ngươi lên đường tới điểm hẹn đêm.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "proof",
+                "amount": 1
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_exchange"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Cùng Tống Mặc Tinh và Lục Thanh Chi đối chiếu sổ nấm tím Huyền Chi Thôn",
+          "tags": [
+            "cautious",
+            "diligent"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 46
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi nhanh chóng phát hiện ba thùng thuốc nhuộm tím bị khai thiếu trên xe hàng xuôi nam, lần ra đúng điểm giao dịch đêm nay bên rìa rừng thông đỏ.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 8
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_exchange"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Sổ sách bị tẩy xóa khá khéo nên ngươi phải mất công lần hỏi thêm Nhiếp Tố Hàn mới khoanh vùng được bãi giao dịch đêm nay.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "proof",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_exchange"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Chuẩn bị nước mưa sạch và giấy dầu theo lời Lăng Mặc Khanh để vạch mặt tại chỗ",
+          "tags": [
+            "pragmatic",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Lăng Mặc Khanh cười móm mém trộn thêm một nhúm tro thông cổ vào túi thử mực, đảm bảo chỉ cần vẩy nước là bùa giả hiện nguyên hình ngay tại trận.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 5
+              },
+              {
+                "type": "story_stage",
+                "stage": "s3_exchange"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_10_3",
+      "kind": "story",
+      "story_id": "story_a7m_10",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "new",
+        "archetype": "tan_tu",
+        "realm_offset": 0
+      },
+      "title": "Bãi Giao Dịch Mực Đêm Dưới Rừng Thông Đỏ",
+      "text": "Nửa đêm dưới tán thông đỏ ướt sương, một gã đầu nậu đeo mặt nạ gỗ đang giao hai rương bùa Bắc Đẩu giả cho khách buôn thì bị ngươi và {other} chặn kín lối ra. {npc}, tay hộ vệ tán tu áo đen thuê theo đoàn hàng, lập tức rút song đoản kiếm lao tới: 'Đường chủ Họa Tinh Đường không dám mở mật hạp thì lấy gì chứng minh hàng này là giả? Giết sạch bịt miệng trước rồi tính!'",
+      "log": "{root} giao chiến cùng hộ vệ {npc} tại bãi giao dịch bùa Bắc Đẩu giả dưới rừng thông đỏ.",
+      "choices": [
+        {
+          "label": "Đánh bại {npc}, thu trọn hai rương bùa giả để thử nước ngay tại chỗ",
+          "tags": [
+            "bold",
+            "just"
+          ],
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc",
+            "situation": "ambush",
+            "mercy_allowed": false,
+            "no_heal": false
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi khóa gọn song đoản kiếm của {npc} rồi đánh gã quỵ xuống đất. Trước mắt đám khách buôn sững sờ, {other} vẩy nước mưa lạnh—cả hai rương bùa giả lập tức loang tím thê thảm trong khi lá bùa vẽ bằng bút lông Bách Vũ Các vẫn sáng nét mực đen tuyền!",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 12
+              },
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong"
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_seal"
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} chém vỡ một rương hàng rồi ném bụi cay thoát thân vào bóng tối, nhưng đám khách buôn đã tận mắt thấy mớ bùa rơi xuống cỏ ướt nhòe tím hết sạch. Mạng lưới làm giả coi như vỡ tan.",
+            "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "proof",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 5
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_seal"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Dùng danh nghĩa tông môn vạch trần nấm tím trộm, cô lập {npc} tại trận",
+          "tags": [
+            "social",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 2
+            }
+          ],
+          "success": {
+            "text": "Ngươi lớn tiếng công bố dấu nấm tím trộm từ Huyền Chi Thôn và đổ nước thử lên tờ bùa mẫu ngay giữa lối đi. Đám khách buôn giận dữ quay sang chất vấn tên đầu nậu, buộc {npc} bỏ lại hàng mà rút chạy.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 10
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_seal"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "has_sect",
+            "value": true
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đang là đệ tử thuộc một tông môn",
+          "lock_hint_en": "Requires: Current membership in a sect"
+        },
+        {
+          "label": "Hắt thẳng bình nước mưa lạnh vào hai rương đang mở rồi rút về sát cạnh {other}",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "var_add",
+              "scope": "story",
+              "var": "proof",
+              "amount": 1
+            }
+          ],
+          "success": {
+            "text": "Cả hai rương bùa nhòe tím loang lổ chỉ trong nháy mắt, làm đám thương nhân ồ lên đòi hoàn tiền khiến {npc} hoảng loạn bỏ cuộc giao dịch rồi tháo lui.",
+            "effects": [
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 6
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4_seal"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "st_a7m_10_4",
+      "kind": "story",
+      "story_id": "story_a7m_10",
+      "npc_capable": false,
+      "weight": 10,
+      "place_kinds": [
+        "any"
+      ],
+      "npc": {
+        "mode": "cast_key",
+        "key": "ky_ngan_chuc"
+      },
+      "title": "Nến Sáp Chưa Tàn: Ấn Định Ước Hội Vũ Bút",
+      "text": "Khi tin bùa giả bị vạch trần lan khắp Dao Quang Lĩnh mà chiếc mật hạp cổ của Họa Tinh Đường vẫn nguyên vẹn không hề phải mở, {other} thắp ngọn nến mới và trịnh trọng chấm mực Mặc Yên bằng cây bút lông thanh loan gửi từ Bách Vũ Các để ký Ước Hội Vũ Bút. Lăng Mặc Khanh nở nụ cười mãn nguyện bên mẻ mực mới không thể đoán tuổi, còn kho thóc Huyền Chi Thôn cũng đầy ắp trước tuyết đầu mùa. {other} khẽ đẩy hộp lễ về phía ngươi.",
+      "log": "{root} chứng kiến Họa Tinh Đường ký Ước Hội Vũ Bút cùng Bách Vũ Các và giữ vững danh tiếng mực Bắc Đẩu.",
+      "choices": [
+        {
+          "label": "Nhận bộ phù Bắc Đẩu chống mưa chính phẩm cùng phần thưởng từ quỹ đường",
+          "tags": [
+            "honest",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "{other} trao ngươi hai lá phù Kim Cương vẽ bằng mực Mặc Yên mới nhất cùng túi linh thạch từ ngân khố Họa Tinh Đường. Từ nay mọi hiệu sách và xưởng mực phương bắc đều kính trọng ngươi.",
+            "effects": [
+              {
+                "type": "talisman",
+                "talisman": "kim_cuong",
+                "qty": 2
+              },
+              {
+                "type": "linh_thach",
+                "amount": 180,
+                "source": "sect"
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Ngồi xem {other} và Tống Mặc Tinh họa lại bản đồ dịch chuyển địa mạch Bắc Đẩu",
+          "tags": [
+            "humble",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Từng nét mực thanh mảnh nối bảy điểm sao như mở ra mạch khí trời đất ngay trước mắt ngươi. Ngồi lặng ngắm bản đồ tới khi tàn nến giúp thần hồn sáng rõ và tu vi tăng tiến đáng kể.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ]
+              },
+              {
+                "type": "tam_ma",
+                "amount": -6
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Lập dấu thử nước Vũ – Bút công khai để mọi tiểu tông tự nhận bùa thật",
+          "tags": [
+            "just",
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act7_w6_minor_plume_brush_accord",
+              "value": true
+            }
+          ],
+          "success": {
+            "text": "Nhờ trọn vẹn chứng cứ từ xưởng vẽ tới đêm vây bắt, {other} gật đầu đưa dấu thử nước công khai vào chính văn Ước Hội Vũ Bút—dứt hẳn nạn làm giả mà vẫn giữ trọn bí mật mật hạp. Họa Tinh Đường tặng ngươi một điểm ngộ đạo quý giá cùng uy tín bền chặt.",
+            "effects": [
+              {
+                "type": "tree_point",
+                "amount": 1
+              },
+              {
+                "type": "sect_standing",
+                "sect": "hoa_tinh",
+                "amount": 16
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "proof",
+            "op": ">=",
+            "value": 3
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: Đủ bằng chứng và công lao phá án cho Họa Tinh Đường từ trước",
+          "lock_hint_en": "Requires: Sufficient evidence and deeds built for Họa Tinh Đường earlier"
+        }
+      ]
+    }
+  ],
+  "place_history_backfill": [
+    {
+      "place_id": "55",
+      "name": "Quy Điểu Trấn",
+      "history_vi": "Dựng thành trại đổi hàng quanh năm 300 tại bãi chim di cư tụ về mỗi độ thu, Quy Điểu Trấn phất lên thành chợ băng lớn nhất bờ hồ phương bắc và đến năm 820 đã đứng vững thành điểm cân ngọc của Hàm Nguyệt Trang cùng Tùng Đào Cung.",
+      "history_en": "Settled around 300 as a seasonal barter camp beneath autumn migration flocks, Quy Điểu Trấn matured into the northern lakes' premier ice-market, serving by 820 as the fixed weighing house for Hàm Nguyệt Trang pearls and Tùng Đào Cung stewards."
+    },
+    {
+      "place_id": "260",
+      "name": "Hàm Nguyệt Trang",
+      "history_vi": "Sau khi dò mạch nước lạnh năm 410, tổ sư Đới Thiềm Quang dựng nhà sàn trên mặt hồ vào năm 412 và dìm Đĩa Trầm dưới trụ trung tâm; hạt minh châu lớn năm 470 cùng nhiều đời phồn thịnh tới năm 600 đã định danh trang viện dưới trướng Kiều Nguyệt Châu từ 1150.",
+      "history_en": "After surveying the cold lake basin in 410, founder Đới Thiềm Quang raised the pile-halls in 412 and sank the Sunken Disc beneath the main piers; the famed pearl of 470 and steady growth through 600 anchored the lineage led by Kiều Nguyệt Châu since 1150."
+    },
+    {
+      "place_id": "261",
+      "name": "Cựu Châu Trấn",
+      "history_vi": "Mọc lên rầm rộ sau năm 470 nhờ cơn sốt mò hạt ngọc to bằng nắm tay, thị trấn ven hồ từng sầm uất gần ba trăm năm trước khi trận đại hàn năm 748 làm chết sạch bãi hàu cạn, buộc toàn bộ cư dân bỏ phố ra đi trong năm 749.",
+      "history_en": "Booming after 470 when a fist-sized lake pearl drew divers and merchants northward, this shore town prospered nearly three centuries until the brutal freeze of 748 killed its shallow beds and emptied every lane in 749."
+    },
+    {
+      "place_id": "934",
+      "name": "Nguyệt Tân Trấn",
+      "history_vi": "Ra đời từ những bến đò đêm tránh khúc sông hẹp chật kín sà lan gỗ ban ngày, Nguyệt Tân Trấn chính thức lập trạm thu lệ bến từ năm 998 cho Hàm Nguyệt Trang và Tùng Đào Cung, giữ nguyên hiệu sáo sậy dẫn thuyền dưới ánh trăng suốt hơn hai thế kỷ.",
+      "history_en": "Born as a nocturnal ferry crossing dodging daylight timber jams in the river narrows, Nguyệt Tân Trấn formalized its toll-quay in 998 for Hàm Nguyệt Trang and Tùng Đào Cung, keeping moonlit reed-flute pilotage alive for over two centuries."
+    },
+    {
+      "place_id": "948",
+      "name": "Sương Tùng Các",
+      "history_vi": "Thành lập năm 1060 dưới sự bảo hộ của Tùng Đào Cung để vẽ phù muội thông chống tuyết bảo vệ các thôn ven hồ, Sương Tùng Các bước vào thời kỳ giữ tuyến đèn ổn định nhất từ năm 1170 khi Văn Hàn Đăng kế nhiệm các chủ.",
+      "history_en": "Established in 1060 under Tùng Đào Cung patronage to craft sleet-proof pine-soot talismans for the lake villages, Sương Tùng Các entered its steadiest era of winter ward-lantern upkeep when Văn Hàn Đăng took the seat in 1170."
+    },
+    {
+      "place_id": "245",
+      "name": "Tuyết Để Tuyền",
+      "history_vi": "Từ thuở đệ tử Hồng Lô Cốc lần đầu phát hiện mạch nước băng-hỏa giao hòa dưới vòm băng xanh, động suối này trở thành nơi lấy nước dung hòa đan dược quý giá dù nhiều lần sập mái mùa tan băng đã buộc Thúy Vi Tông lập lệnh cấm lớn tiếng bên trong.",
+      "history_en": "Ever since early Hồng Lô Cốc apprentices discovered geothermal heat hollowing a blue-ice vault here, alchemists have climbed for balancing spring water—even as repeated summer roof-falls forced Thúy Vi Tông to impose strict silence inside."
+    },
+    {
+      "place_id": "1036",
+      "name": "Bích Tân Trấn",
+      "history_vi": "Khởi đầu từ những bãi đóng bè gỗ sam và thiết mộc cổ xưa trước cả khi các tông môn chia đất mũi Tuyết Hỏa Giác, Bích Tân Trấn dần trở thành bến xuất gỗ chủ lực cung ứng thân tàu cho Thúy Vi Tông và củi đóng xưởng cho Hồng Lô Cốc.",
+      "history_en": "Rooted above sunken pre-sect shipyard pilings, Bích Tân Trấn evolved into the chief timber-raft harbour of Tuyết Hỏa Giác, forwarding fir and ironwood down the coast to Thúy Vi Tông shipwrights and Hồng Lô Cốc furnace yards."
+    },
+    {
+      "place_id": "1063",
+      "name": "Vụ Ẩn Môn",
+      "history_vi": "Lập môn năm 1050 bởi một trưởng lão tinh thông Vụ Hành trên núi Thúy Vi xuống định cư hóa sương thành trận, Vụ Ẩn Môn mở rộng hàng cọc đá chỉ đường chống cướp từ năm 1081 để giữ an toàn cho toàn tuyến đường muối mũi đất.",
+      "history_en": "Founded in 1050 by a Thúy Vi Tông elder who turned Haze Walk mastery into protective mist arrays, Vụ Ẩn Môn expanded its bell-echo fog-peg network in 1081, securing the salt roads across Tuyết Hỏa Giác against highwaymen."
+    },
+    {
+      "place_id": "1080",
+      "name": "Lưu Hỏa Khẩu",
+      "history_vi": "Miệng nham thạch ven sườn núi lửa này từng là nguồn mồi lửa thay thế an toàn nhất cho Hồng Lô Cốc mỗi khi bão biển cắt đứt tuyến đảo xa, nên Thúy Vi Tông sớm đặt mốc quản lý để ngăn tán tu hỏa hệ đào phá địa mạch.",
+      "history_en": "Whenever winter storms cut off offshore volcanic isles, Hồng Lô Cốc's alchemists turned to this ridge vent for sealed cinder fire, prompting Thúy Vi Tông to post boundary wards guarding the subterranean vein from rogue raiders."
+    },
+    {
+      "place_id": "1105",
+      "name": "Hộ Lâm Đường",
+      "history_vi": "Dựng đường năm 910 ngay sau khi bờ Hàn Tân trở lại dưới tay Thúy Vi Tông và củng cố ranh giới rừng từ năm 912, Hộ Lâm Đường duy trì đội tuần sơn cầm gậy tần bì qua nhiều đời, đặc biệt siết chặt tuần tra vùng Cổ Dịch từ sau năm 1150.",
+      "history_en": "Raised in 910 as soon as the Cold Ford shore returned to Thúy Vi Tông and fortified along the timberline in 912, Hộ Lâm Đường has patrolled the spirit-wood trails with ash staves ever since, tightening border watches after 1150."
+    },
+    {
+      "place_id": "1148",
+      "name": "Tuyến Thiên Hạp",
+      "history_vi": "Con hẻm đá hẹp mang dấu đục cột của một cổ viện mất tích từng chỉ là lối tắt nguy hiểm của thợ vôi và phu thuốc, cho đến vụ sạt lở năm 1124 mở lộ rãnh sáng chính ngọ thu hút tu sĩ tới luyện thảo mộc âm tính.",
+      "history_en": "Long an austere shortcut marked by pillar-grooves of an abbey older than Thúy Vi Tông, this karst slit gained wider fame after a 1124 rockfall cleared its noon light-shaft for cultivators refining cold Yin herbs."
+    },
+    {
+      "place_id": "1154",
+      "name": "Tĩnh Tuyết Tự",
+      "history_vi": "Ngôi cổ tự của những hành giả tọa thiền giữa bão tuyết đã khép cửa vĩnh viễn vào năm 455 khi vị trưởng lão cuối cùng viên tịch không truyền nhân, để lại nền đá hoang cho tu sĩ thể tu và trưởng lão Thúy Vi lên thử định lực mỗi mùa đông.",
+      "history_en": "Once home to snow-sitting ascetics, Tĩnh Tuyết Tự ended in 455 when its final elder passed away without an heir, bequeathing its wind-scoured boulders as an unclaimed winter trial ground for hardy Thúy Vi Tông elders."
+    },
+    {
+      "place_id": "356",
+      "name": "Thạch Thượng Tuyền",
+      "history_vi": "Được người xưa đặt tên theo câu thơ suối trong chảy qua đá dưới trăng thông, mạch nước dịu mát này từ nhiều thế kỷ đã cấp nước pha trà cho đêm hội Thiên Tùng và làm bãi rửa kinh mạch đầu đời cho đệ tử trẻ Tùng Đào Cung.",
+      "history_en": "Named centuries ago after classical verses of clear water over moonlit stone, this gentle spring has long supplied brewing water for the Night of a Thousand Pines and tempered the shallow meridians of young Tùng Đào Cung novices."
+    },
+    {
+      "place_id": "376",
+      "name": "Tuần Tùng Đường",
+      "history_vi": "Ra đời năm 1191 sau trận bầy sói đói bám sát thương đoàn tới tận cổng Tùng Hạ Thị, Tuần Tùng Đường quy tụ các thể tu trường côn dưới trướng Tùng Đào Cung và chỉ trong một thập kỷ đã làm chủ mọi lối mòn đốt than trong biển thông.",
+      "history_en": "Formed in 1191 after starving wolf packs shadowed merchant caravans right to Tùng Hạ Thị's gate, Tuần Tùng Đường rallied staff-wielding body cultivators under Tùng Đào Cung and mastered every charcoal track within a single decade."
+    },
+    {
+      "place_id": "1209",
+      "name": "Thúy Ba Mạch",
+      "history_vi": "Vốn lộ dấu đục cống nước cổ của những người trị thủy thuở sơ khai, mạch mộc linh khí dưới rừng thông này được Tùng Đào Cung và Lãng Đào Môn phân định quyền khai nhựa cùng bến đậu ven sông từ năm 818.",
+      "history_en": "Above buried sluice stones scarred by early river-tamers, this rich wood vein's spring resin rights and riverside landings were formally apportioned between Tùng Đào Cung and Lãng Đào Môn in 818."
+    },
+    {
+      "place_id": "1229",
+      "name": "Hoành Độ Thôn",
+      "history_vi": "Gắn liền với bến đò dây nối đường thông phương bắc qua Cửu Khúc Xuyên, ngôi làng xác lập giao ước chia thuế dây thừng cùng Lãng Đào Môn và lệ chở miễn phí trẻ mồ côi mang linh chi của Thải Chi Cốc từ năm 1015.",
+      "history_en": "Anchored by the rope-ferry spanning Cửu Khúc Xuyên, Hoành Độ Thôn struck its cable-and-toll compact with Lãng Đào Môn in 1015 alongside the enduring riverbank vow carrying lone children bearing Thải Chi Cốc lingzhi free of charge."
+    },
+    {
+      "place_id": "1259",
+      "name": "Đoạn Vân Viện",
+      "history_vi": "Từng là sơn môn nhỏ chuyên khắc kinh văn thẳng lên vách đá sống dọc hẻm sông, Đoạn Vân Viện bị hủy diệt trong trận đại địa chấn năm 1134 xé sập nửa mặt núi, khiến số đệ tử sống sót phải sang nương náu Tùng Đào Cung.",
+      "history_en": "Once a quiet sect of cliff-carvers chiselling scriptures into living gorge walls, Đoạn Vân Viện shattered in the great earthquake of 1134, driving its few surviving disciples to take shelter under Tùng Đào Cung."
+    },
+    {
+      "place_id": "1262",
+      "name": "Ngạo Tuyết Phái",
+      "history_vi": "Lập phái năm 1105 bởi Lăng Đạp Tuyết từ dáng mai nở giữa tuyết lạnh, môn phái trải biến cố năm 1161 rồi đến năm 1162 sau khi giết mãnh hổ Hổ Khiếu Cương trả thù cho con gái Lăng Nhược Mai, ông cùng Trác Thiết Cán dời đường về khu lò luyện bỏ hoang này.",
+      "history_en": "Founded in 1105 by Lăng Đạp Tuyết from watching winter plum blossoms pierce sleet, the sword sect endured tragedy in 1161 before moving into these empty smelters in 1162 right after he and sworn brother Trác Thiết Cán slew the tiger of Hổ Khiếu Cương."
+    },
+    {
+      "place_id": "1328",
+      "name": "Họa Tinh Đường",
+      "history_vi": "Thành lập năm 910 dưới trướng Thiên Xu Tông và chuẩn hóa lệ cung ứng bùa đi đường vào năm 912, Họa Tinh Đường nổi danh khắp trung nguyên nhờ mực muội Mặc Yên không phai mưa và vững tay nghề dưới đường chủ Kỷ Ngân Chúc từ năm 1137.",
+      "history_en": "Founded in 910 under Thiên Xu Tông and standardized as a Compact travel-ward supplier in 912, Họa Tinh Đường won continental renown for rain-fast Mặc Yên soot ink, guided steadily by Hall-Mistress Kỷ Ngân Chúc since 1137."
+    },
+    {
+      "place_id": "1334",
+      "name": "Thanh Đằng Mạch",
+      "history_vi": "Quấn quanh phiến mốc đá chìm có từ trước thời Minh Ước giữa núi rừng Dao Quang Lĩnh, mạch dây leo mộc khí này sớm được Thiên Xu Tông bảo hộ phần gốc để giữ mật hoa cho người nuôi ong Mật Phong và dây buộc khung trận cho đệ tử nội môn.",
+      "history_en": "Coiling around a sunken boundary stone predating the Compact, this vigorous wood vein was placed under Thiên Xu Tông's root-crown ban so Mật Phong beekeepers and inner formation builders could harvest trimmed runners indefinitely."
+    },
+    {
+      "place_id": "252",
+      "name": "Hàn Diễm Khẩu",
+      "history_vi": "Từ năm 842 khi tổ sư cùng hậu bối Băng Tâm Các khóa miệng hố lửa xanh bằng ấn băng ngọc để cấm rèn binh khí, mạch địa hỏa lạnh này chỉ dành cho các lò luyện dược cứu người và được ni cô Lê Hoa Am canh giữ nghiêm ngặt.",
+      "history_en": "Bound in 842 with frost-jade seals by Băng Tâm Các's early mistresses to bar weapon forging over its eerie blue flame, this glacial vent serves solely healing furnaces and remains under the silent watch of Lê Hoa Am's nuns."
+    },
+    {
+      "place_id": "406",
+      "name": "Tầm Kiếm Đường",
+      "history_vi": "Dựng đường năm 1162 bởi một thợ rừng họ Tiêu bị cửa chỉ nhận nữ đệ tử của Lê Hoa Am khước từ, Tầm Kiếm Đường quy tụ cánh dẫn đường tuyết sơn dưới giấy phép Băng Tâm Các và mở rộng tìm kiếm kiếm động mất tích năm 930 từ đợt khảo sát năm 1190.",
+      "history_en": "Established in 1162 by a Tiêu-clan tracker turned away from Lê Hoa Am's women-only gate, Tầm Kiếm Đường united mountain scouts under Băng Tâm Các licence and renewed its systematic search for the lost 930 sword-cave in 1190."
+    },
+    {
+      "place_id": "1362",
+      "name": "Băng Trụ Phong",
+      "history_vi": "Nhiều thế hệ ngoại môn Băng Tâm Các đã ngồi trọn đêm đông dưới chân cột băng để khắc vạch ghi công, song từ năm 1182 khi yêu sách của các tại Tinh Tủy Mạch bị gạt bỏ, tiếng ngân kim khí trong lòng đỉnh được trưởng lão theo dõi sát sao hơn bao giờ hết.",
+      "history_en": "Generations of Băng Tâm Các novices have carved endurance notches at the spire's foot after surviving winter vigils, yet since the Pavilion's 1182 claim at Tinh Tủy Mạch was turned aside, elders track every metallic hum inside the ice pillar closely."
+    },
+    {
+      "place_id": "359",
+      "name": "Trấn Sa Đường",
+      "history_vi": "Thành lập năm 1125 bởi các gia tộc tiêu sư kỳ cựu đất Trường Vân chỉ bốn năm sau ngày Dạ Quang Môn quy phục, Trấn Sa Đường nhận cờ bảo hộ của Băng Tâm Các để hộ tống thương đoàn đồng thời giữ mắt nhìn chằm chằm vào kỵ binh huyết đao ngoài sa mạc.",
+      "history_en": "Formed in 1125 by veteran Trường Vân caravan-guard houses four years after Dạ Quang Môn knelt, Trấn Sa Đường accepted Băng Tâm Các's charter to escort desert trains while keeping unblinking watch on Dạ Quang Môn's blood-sabre riders."
+    },
+    {
+      "place_id": "1401",
+      "name": "Phí Sa Thang",
+      "history_vi": "Từng là điểm phục kích đẫm máu của kỵ binh Dạ Quang Môn nhắm vào các đoàn lạc đà khát nước, mạch suối nóng giữa Cô Yên Mạc nay giữ thế đình chiến miễn cưỡng dưới cọc đá chỉ đường của Băng Tâm Các và làm bãi luyện tâm mùa hạ cho kiếm tu trẻ.",
+      "history_en": "Once raided mercilessly by Dạ Quang Môn riders ambushing thirsty caravans, this desert hot spring now holds a tense truce beneath Băng Tâm Các cairns, doubling as a midsummer heat trial for Băng Tâm sword novices."
+    },
+    {
+      "place_id": "1412",
+      "name": "Lãnh Hương Các",
+      "history_vi": "Từng là tiểu tông kiếm tu hoa mai kiêu hãnh lập từ năm 600, toàn bộ đệ tử Lãnh Hương Các đã xuất trận giải vây Cô Thành năm 724 và chẳng một ai sống trở về; phải đến năm 1070 Băng Tâm Các mới gom tàn quyển mai kiếm đưa về Mai Kiếm Đường thờ giữ.",
+      "history_en": "A proud plum-blossom sword sect founded in 600, Lãnh Hương Các rode out to a person in 724 to relieve the siege of Cô Thành and never returned; only in 1070 did Băng Tâm Các gather its surviving scrolls into the Plum Sword Hall."
+    },
+    {
+      "place_id": "361",
+      "name": "Lãnh Giang Phái",
+      "history_vi": "Dựng phái năm 1140 bởi đám ngư dân Liên Giang nhằm khôi phục pháp tu lỗ băng của Hàn Giang Môn đã mất dưới giấy phép hạn chế băng pháp của Băng Tâm Các, môn phái tiếp tục giữ lệ dâng cá hồi mùa đông từ cuộc định ước năm 1168.",
+      "history_en": "Founded in 1140 by Liên Giang fishers reviving vanished Hàn Giang Môn's ice-hole craft under Băng Tâm Các's strict cold-water licence, the school codified its quiet salmon offering at the buried river gate after the 1168 inspection."
+    },
+    {
+      "place_id": "1427",
+      "name": "Đoạn Băng Nhai",
+      "history_vi": "Những vết nứt băng sâu thẳm trên vách đá ven bờ sương giá từ lâu là chốn bế quan cô độc của tu sĩ thủy hệ bất chấp đá băng rơi mỗi mùa xuân tan, đồng thời nuôi truyền thuyết mạch băng ngọc chỉ lộ diện ba ngày giữa đông.",
+      "history_en": "For centuries these shadowed frost-coast fissures have sheltered lone water cultivators braving spring icefalls, while midwinter gusts snapping oil lamps kept alive the legend of a frost-jade seam exposed for three days each year."
+    },
+    {
+      "place_id": "49",
+      "name": "Tương Phùng Thị",
+      "history_vi": "Hình thành bên eo biển năm 525 như chợ nổi không bao giờ cố định phố xá, Tương Phùng Thị đứng vững qua biến động giao thương năm 806 và đến năm 1164 củng cố lời thề Khách Đường giữ ngọn đèn cột buồm sáng thâu đêm cho người tìm thân nhân.",
+      "history_en": "Growing beside the strait in 525 as a shifting market of moored hulls, Tương Phùng Thị weathered the 806 trade upheavals and by 1164 enshrined the Strangers' Hall oath keeping its central mast lantern lit till dawn for lost kin."
+    },
+    {
+      "place_id": "241",
+      "name": "Vụ Báo Lâm",
+      "history_vi": "Chưa từng thuộc về tông môn nào suốt nhiều trăm năm định cư trên Cô Vụ Đảo, rừng rậm mù sương này vẫn là lãnh địa của đàn vụ báo tàng hình khiến phu đò Bình Thủy đời này sang đời khác khuyên khách tránh xa lối tắt nội đảo.",
+      "history_en": "Unclaimed by any sect through centuries of settlement on Cô Vụ Đảo, this vapour-choked forest remained the domain of stealthy mist leopards, prompting generations of Bình Thủy ferrymen to steer travellers away from inland shortcuts."
+    },
+    {
+      "place_id": "302",
+      "name": "Bình Thủy Môn",
+      "history_vi": "Lập môn năm 520 bởi những lưu dân vượt biển rồi gắn bó với chợ eo biển năm 525 và hải lộ các năm 806 cùng 848, Bình Thủy Môn dời sơn môn sang Cự Ngao Chử vào năm 1116 ngay sau khi môn chủ Bùi Phiêu Bình chém chết Cự Ngao Vương lúc nước đứng.",
+      "history_en": "Founded in 520 by sea-exiles and tied to strait trade through 525, 806, and 848, Bình Thủy Môn relocated onto Cự Ngao Chử in 1116 right after Head Bùi Phiêu Bình battled the giant Claw King across two tides and slew it at slack water."
+    },
+    {
+      "place_id": "305",
+      "name": "Quế Ảnh Mạch",
+      "history_vi": "Từ ngày Lạc Hà Tông lập vọng lâu giữ hải lộ trên Cô Vụ Đảo, mạch mộc linh khí hương quế này trở thành điểm rửa hơi ẩm muối quen thuộc của đệ tử đóng đảo và bãi nhặt hoa pha trà dịu sóng cho môn đồ Bình Thủy Môn.",
+      "history_en": "Ever since Lạc Hà Tông raised island watch-towers over Cô Vụ Đảo, this osmanthus-scented wood vein has served sea-posted disciples purging salt-damp and Bình Thủy novices gathering fallen petals for calming crossing teas."
+    },
+    {
+      "place_id": "364",
+      "name": "Nhàn Vân Quán",
+      "history_vi": "Các họa sư tìm đến vẻ tĩnh lặng của Đàm Ảnh Thành đã lập Nhàn Vân Quán năm 905 dưới trướng Lạc Hà Tông để luyện mặc pháp huyễn ẩn; sau biến cố mùa đông năm 1158 một đệ tử tự nhốt bóng mình trong tranh, đạo quán ban lệ cấm vẽ gương mặt người sống.",
+      "history_en": "Painters drawn by Đàm Ảnh Thành's stillness founded Nhàn Vân Quán in 905 under Lạc Hà Tông to weave illusion ink; after a grim 1158 winter tragedy trapped an apprentice's likeness inside silk, the abbey permanently barred painting living faces."
+    },
+    {
+      "place_id": "270",
+      "name": "Trì Vân Mạch",
+      "history_vi": "Mạch thổ linh khí nông dưới thảo nguyên này được Mục Vân Trang khoanh mốc bảo hộ từ năm 745 làm bãi chăn ngựa non luyện gân cốt, dù tán tu thể tu vẫn lén ghé ven ranh sau mưa nhổ rễ cỏ xanh bạc nấu cao dưỡng khớp.",
+      "history_en": "Mục Vân Trang marked off this shallow earth-vein pasture in 745 to rear dense-boned colts for its riders, though wandering body cultivators still slip along the outer boundary stones after rain for tendon-mending turf roots."
+    },
+    {
+      "place_id": "311",
+      "name": "Triều Một Trấn",
+      "history_vi": "Do thợ nấu muối lập nên năm 350 trước cả khi các tông môn đặt chân tới bờ tây, thị trấn ven biển hưng thịnh suốt sáu thế kỷ trước khi cơn triều cường khủng khiếp năm 988 đánh vỡ đê ngăn, buộc dân sống sót dời sâu vào Diêm Điền.",
+      "history_en": "Built in 350 by coastal salt-boilers before any sect claimed the western shore, this stubborn town thrived six centuries until the devastating 988 storm surge breached its sea dyke and drove survivors inland to Diêm Điền."
+    },
+    {
+      "place_id": "367",
+      "name": "Nhạn Trận Môn",
+      "history_vi": "Tàn binh Lạc Hà Tông sống sót sau thảm bại Chiết Kích Nguyên năm 806 đã lập Nhạn Trận Môn và chỉnh đốn trận hình năm 807 với lời thề không bao giờ đánh tan tác nữa, giữ nguyên hàng mộ đá chờ đồng đội qua cuộc thao luyện lớn năm 1040.",
+      "history_en": "Lạc Hà Tông survivors of the 806 disaster on Chiết Kích Nguyên forged Nhạn Trận Môn and codified its wedge drills in 807, maintaining empty burial cairns beside the founder's tomb through the 1040 muster for fallen comrades who never returned."
+    },
+    {
+      "place_id": "312",
+      "name": "Hoa Ổ Viện",
+      "history_vi": "Vốn là vườn chiết linh đào của Lạc Anh Phái dựng từ năm 280, cả viện đường lẫn vườn hoa đều hóa tro tàn trong cuộc chiến khốc liệt năm 618 giữa Lạc Hà Tông và Thính Vũ Lâu, rồi bị cả hai đại tông bỏ hoang giữa rừng đào dại.",
+      "history_en": "Originally built in 280 as Lạc Anh Phái's spirit-peach grafting orchard, Hoa Ổ Viện burned to ash during the fierce 618 war between Lạc Hà Tông and Thính Vũ Lâu, left unrebuilt as gnarled peach trees reclaimed its sunken cellars."
+    },
+    {
+      "place_id": "519",
+      "name": "Minh Loan Các",
+      "history_vi": "Bắt đầu nghề đúc chuông hộ trận từ năm 960 và mở rộng tiếng tăm năm 1121 dưới trướng Lạc Hà Tông, Minh Loan Các được các chủ Yến Bội Ngọc dời xưởng chính lên sống núi âm thanh chuẩn xác này vào năm 1188 sau mẻ chuông Vân Kiều của Ngụy Trầm Âm.",
+      "history_en": "Casting protective ward-bells since 960 and expanding its trade in 1121 under Lạc Hà Tông, Minh Loan Các moved its main foundry to this resonant ridge in 1188 under Head Yến Bội Ngọc after Ngụy Trầm Âm proved the peak with the Cloud Bridge bells."
+    },
+    {
+      "place_id": "51",
+      "name": "Hạc Đinh Thị",
+      "history_vi": "Họp chợ từ năm 320 bên sông Ngư Ca Xuyên và mở rộng giao dịch đan dược cùng phù chu sa qua các mốc 901 và 1174, Hạc Đinh Thị thêm rạng danh vào năm 1190 khi thiếu niên Tô Mộ Vân mới mười bốn tuổi đã vượt mặt các bậc lão luyện tại hội thi phù mùa thu.",
+      "history_en": "Trading river fish, spirit pills, and cinnabar talismans since 320 across expansions in 901 and 1174, Hạc Đinh Thị gained fresh fame in 1190 when fourteen-year-old Tô Mộ Vân stunned veteran scribes at its autumn islet talisman contest."
+    },
+    {
+      "place_id": "249",
+      "name": "Ngọc Nhũ Tuyền",
+      "history_vi": "Dù thuộc quyền giữ đất của Lạc Hà Tông từ lâu, mạch suối khoáng chữa thương này chưa bao giờ dựng điện thường trực do thú hang quanh núi đá vôi quá hung dữ, buộc các đời trưởng lão đặt lệ chỉ cho phép tổ bốn người mang binh khí vào tắm thuốc.",
+      "history_en": "Long held by Lạc Hà Tông without permanent halls, these mineral waters stayed unfortified because fierce karst cave-beasts haunt the surrounding cliffs, establishing the sect rule permitting bathing only in armed watches of four or more."
+    },
+    {
+      "place_id": "423",
+      "name": "Yên Quang Các",
+      "history_vi": "Khởi phái luyện đan hoàng hôn năm 1065 rồi ổn định quy chế thu hái lá dâu vào năm 1150, Yên Quang Các được các chủ Tào Mộ Tử dời lò từ bãi cỏ cũ về đây vào năm 1187 mà vẫn giữ nguyên than hồng trong đỉnh tổ sư suốt chặng đường.",
+      "history_en": "Founded in 1065 for dusk-harvest alchemy and settled into mulberry-leaf pacts by 1150, Yên Quang Các was moved here from the old steppe in 1187 by Head Tào Mộ Tử, who carried the founder's cauldron glowing with live embers all the way."
+    },
+    {
+      "place_id": "543",
+      "name": "Oanh Hồi Hạp",
+      "history_vi": "Lấy tên từ bài cổ thi vịnh bãi sông uốn lượn, hẻm núi ngập lũ mùa mưa này nhiều thế hệ đã buộc phu thạch cao và người gánh thuốc phải chờ tiết thu khô ráo mới dám buộc dây đỏ đánh dấu lối vượt qua màn sương quẩn.",
+      "history_en": "Named after classical verses of winding river bends, this monsoon-flooded gorge has forced gypsum miners and herb porters for generations to wait for dry autumn weeks and tie red yarn at every blind turn against disorienting fog."
+    },
+    {
+      "place_id": "547",
+      "name": "U Lan Cốc",
+      "history_vi": "Từ hiệp ước bảo vệ thung lũng năm 912 sau điềm báo hoa lan trắng nở trái mùa được tổ sư Lạc Hà Tông ghi lại, thợ nung vôi chưa từng đụng cuốc vào vách đá này còn đệ tử Yên Quang Các nghiêm giữ lệ chỉ hái tối đa ba đóa mỗi tầng vách.",
+      "history_en": "Following a 912 conservation pact tied to an out-of-season white-orchid omen recorded by Lạc Hà's founder, lime-burners have spared these sheer cliffs while Yên Quang Các herbalists observe a strict three-bloom limit on every ledge."
+    },
+    {
+      "place_id": "52",
+      "name": "Thiên Quyền Thị",
+      "history_vi": "Mở chợ năm 200 ngay cạnh Thiên Xu Tông làm sân cân công khai cho toàn lục địa, quảng trường này trở thành trung tâm công ước từ năm 510 khi Đại phán quan Hề Văn Ước tiếp nhận quả cân Minh Ước đầu tiên, duy trì đại hội mười năm qua các mốc 960 và 1060.",
+      "history_en": "Opened in 200 beside Thiên Xu Tông as the continent's public weighing court, Thiên Quyền Thị became a diplomatic benchmark in 510 when Chief Judge Hề Văn Ước received the first Compact weight, hosting ten-year assemblies through 960 and 1060."
+    },
+    {
+      "place_id": "424",
+      "name": "Minh Sa Các",
+      "history_vi": "Lập năm 560 bởi các ẩn sĩ tu âm luật từ tiếng cát hát ngoài hoang mạc, Minh Sa Các kiên trì đào cát chống bão suốt hơn ba thế kỷ trước khi những đệ tử cuối cùng buông xẻng rút về Thạch Kiều Thành vào năm 893.",
+      "history_en": "Created in 560 by acoustic hermits cultivating sound arts beside singing dunes, Minh Sa Các fought advancing sand for over three centuries before its last disciples laid down their shovels and marched to Thạch Kiều Thành in 893."
+    },
+    {
+      "place_id": "561",
+      "name": "Địa Hỏa Mạch",
+      "history_vi": "Nằm trên mạch địa hỏa giữ ấm chảo bốc hơi lưu huỳnh giữa mùa đông Thiên Tuyền Nguyên, vết nứt này từng lộ ra ống khói đồng cổ bị trưởng lão Thiên Xu Tông niêm kín vào năm 878 vì sợ mạch lửa dịch chuyển làm nứt đại lộ trung nguyên.",
+      "history_en": "Warming Lưu Hoàng's sulphur pans through every plateau winter, this active fire vein exposed buried bronze flues from an unrecorded forge that Thiên Xu Tông elders sealed off in 878 lest deep excavation crack the heartland roads."
+    },
+    {
+      "place_id": "565",
+      "name": "Hoa Cái Đường",
+      "history_vi": "Thành lập năm 1060 bởi các luyện đan sư khoáng vật vùng đất đỏ và định chuẩn giao hàng tại Thiên Quyền Thị năm 1062, Hoa Cái Đường gánh nặng chỉ tiêu bột cầm máu quân vụ từ các đợt trưng thu lớn năm 1141 và 1146.",
+      "history_en": "Founded in 1060 by red-badland mineral alchemists and tied to Thiên Quyền Thị's scales in 1062, Hoa Cái Đường saw its cinnabar-and-sulphur workshops pressed into heavy military wound-powder quotas during the levies of 1141 and 1146."
+    },
+    {
+      "place_id": "427",
+      "name": "Chân Kim Các",
+      "history_vi": "Khởi lập năm 980 bên cân công Song Kiều dưới trướng Thiên Xu Tông, Chân Kim Các từng bị thanh tra nghiêm khắc vào năm 1132 vì thỏi thử bị bào hụt, buộc phải đúc lại khuôn dấu Bắc Đẩu và gây dựng lại uy tín rèn tinh luyện trước năm 1174.",
+      "history_en": "Established in 980 beside Song Kiều's scales under Thiên Xu Tông, Chân Kim Các endured a stern 1132 audit over shaved assay bars, recasting every die under Dipper-stamped weights and rebuilding its reputation for spotless purity by 1174."
+    },
+    {
+      "place_id": "654",
+      "name": "Thiết Môn Bảo",
+      "history_vi": "Các chủ mỏ dựng pháo đài năm 140 để thuê lính thu mãi lộ mọi chuyến la chở sắt khỏi Ngọc Hành Sơn suốt gần một thế kỷ, nhưng ngay sau khi Thiên Xu Tông mở cân công minh bạch tại Song Kiều năm 235, thương đoàn bỏ hẳn lối cũ khiến bảo lũy hoang phế năm 236.",
+      "history_en": "Mine-bosses raised this toll fort in 140 to tax every iron mule leaving Ngọc Hành Sơn for nearly a century, until Thiên Xu Tông's honest Song Kiều scales opened in 235, emptying the pass overnight and leaving the keep abandoned in 236."
+    },
+    {
+      "place_id": "53",
+      "name": "Thiều Âm Thị",
+      "history_vi": "Khai thị năm 485 lúc tổ sư Phượng Minh Cung mở lối dãy núi phương nam, chợ nhạc cụ và phổ lễ lớn nhất miền nam bất ngờ siết chặt lệ hỏi sư thừa từ năm 1195 sau khi một khúc nhạc vô danh làm im bặt toàn bộ chim rừng trên sống núi.",
+      "history_en": "Opened in 485 as Phượng Minh Cung's founder cleared the southern ridges, this premier market of bamboo flutes and ritual drums began questioning every street player's lineage in 1195 after an unattributed tune silenced every bird on the slope."
+    },
+    {
+      "place_id": "330",
+      "name": "Bách Vũ Các",
+      "history_vi": "Lập các năm 1110 bởi những thợ bắt chim thề quy thuận phượng hoàng dưới trướng Phượng Minh Cung, Bách Vũ Các mở rộng mạng chim đưa thư qua các năm 1160, 1168 và 1193 nhưng các trưởng lão vẫn giữ kín chuyện thất lạc sổ chim khai sơn năm 1196.",
+      "history_en": "Founded in 1110 by bird-catchers swearing fealty to Phượng Minh Cung, Bách Vũ Các expanded its courier-bird lofts across 1160, 1168, and 1193, though aviary elders still quietly hush inquiries about the lost founding bird-ledger of 1196."
+    },
+    {
+      "place_id": "333",
+      "name": "Hòa Miêu Mạch",
+      "history_vi": "Nhờ mạch mộc khí ấm gốc giúp nông dân Thủy Điền gieo mạ linh cốc sớm nhất đồng bằng, mảnh ruộng cổ này gắn liền với truyền thuyết bông lúa vàng hai gié trổ ngay rạng sáng Hoa Triêu Dương chào đời và vẫn được đệ tử Lễ Tuyền thăm kiểm mỗi tiết chí.",
+      "history_en": "Warming Thủy Điền's earliest spring seedbeds for centuries, this shallow wood vein entered southern legend when a double-headed golden rice ear allegedly sprouted the dawn Hoa Triêu Dương was born, prompting solstice checks by Lễ Tuyền novices ever since."
+    },
+    {
+      "place_id": "337",
+      "name": "Vọng Triều Đường",
+      "history_vi": "Những người sống sót sau các trận hải tặc đốt phá bờ nam đã lập Vọng Triều Đường năm 790 dưới cờ Phượng Minh Cung với lời thề không để bến cảng nào cháy bất ngờ lần nữa, duy trì trận pháp chắn sóng và thuyền tuần nông suốt hơn bốn thế kỷ.",
+      "history_en": "Survivors of coastal pirate raids founded Vọng Triều Đường in 790 under Phượng Minh Cung, swearing no southern harbour would burn unwarned again and maintaining sea-ward breakwaters and shallow-draught patrol galleys for over four centuries."
+    },
+    {
+      "place_id": "263",
+      "name": "Hồng Đậu Trang",
+      "history_vi": "Khởi cơ sở từ năm 910 rồi giăng trận Hồng Đằng năm 912 và củng cố địa bàn năm 918 dưới trướng Thính Vũ Lâu, trang viện ma đạo luyện độc và mê hương này nằm gọn trong tay trang chủ Nghê Hồng Đậu từ năm 1110.",
+      "history_en": "Established in 910, ringed with its Red Trellis formation in 912, and consolidated under Thính Vũ Lâu by 918, this venomous charm-and-poison manor has been ruled steadily from above its warm wood vein by Mistress Nghê Hồng Đậu since 1110."
+    },
+    {
+      "place_id": "340",
+      "name": "Thảo Tâm Nhãn",
+      "history_vi": "Là mắt mộc linh khí trong sạch hiếm hoi giữa bóng ẩm Tiêu Vũ Lâm, mảnh suối này nhiều đời qua được dân Kiều Bạn trông giữ với lệ thu đúng một đồng tiền cho một nén hương tọa thiền đồng thời làm nơi dò xem nước độc từ Hồng Đậu Trang có thấm xuống suối hay không.",
+      "history_en": "A rare pocket of uncorrupted wood qi amid Tiêu Vũ Lâm's humid gloom, this spring has long been tended by Kiều Bạn villagers for a single copper per incense-stick's rest while herbalists watch its dawn clarity for seepage from Hồng Đậu Trang."
+    },
+    {
+      "place_id": "372",
+      "name": "Vũ Linh Đường",
+      "history_vi": "Dựng đường năm 930 bởi một thợ đúc xích mưa cho Thính Vũ Lâu rồi mở rộng mạng dây chuông báo động qua các năm 1030, 1105 và 1128, Vũ Linh Đường giữ kín một quả chuông câm dưới hầm từ sau Đêm Mưa Chiếu Chỉ dù vẫn trung thành với lầu chủ.",
+      "history_en": "Founded in 930 by a bell-smith who cast rain-chains for Thính Vũ Lâu and expanded across 1030, 1105, and 1128, Vũ Linh Đường maintains Thu Trì's bronze warning lines while keeping a mysterious silent bell locked in its cellar since the Night Rain Edict."
+    },
+    {
+      "place_id": "436",
+      "name": "Trúc Ẩn Viện",
+      "history_vi": "Từng là học viện chính đạo thanh nhã của cầm sư và văn sĩ dưới trướng Thính Vũ Lâu, Trúc Ẩn Viện tự giải tán trong lặng lẽ năm 906 ngay khoảnh khắc Đêm Mưa Chiếu Chỉ mở cửa cho ma đạo, toàn viện gói sách tháo dây đàn kéo nhau đi về phương bắc.",
+      "history_en": "Once a serene academy of zither-players and scholars under Thính Vũ Lâu, Trúc Ẩn Viện quietly vanished in 906 the instant the Night Rain Edict admitted demonic arts, its masters packing scrolls, unstringing zithers, and marching north without a word."
+    },
+    {
+      "place_id": "54",
+      "name": "Hạnh Hoa Thị",
+      "history_vi": "Mở chợ hoa và thảo dược giữa rừng mưa từ năm 700, trải những năm biến động 930 rồi nổi tiếng khắp đại lục từ năm 1020 nhờ thần y Giả Hồi Xuân, Hạnh Hoa Thị giữ vững quy ước trung lập khu y quán qua cả đợt siết quản năm 1110.",
+      "history_en": "Growing since 700 as the rainforest flower-and-herb market, weathering the 930 shifts, and famed from 1020 as wandering healer Giả Hồi Xuân's birthplace, Hạnh Hoa Thị preserved its neutral healer-quarter truce even through the 1110 tightening."
+    },
+    {
+      "place_id": "440",
+      "name": "Lôi Trúc Lâm",
+      "history_vi": "Cung cấp măng non vị sấm cho dân vùng núi lẫn thân trúc cháy đen tôi binh khí cho Thính Vũ Lâu suốt nhiều thế hệ, khu rừng này bắt đầu dịch chuyển mạch lôi về phía đông hướng Thần Cổ Phong kể từ trận đại bão năm 1048.",
+      "history_en": "Long yielding tender spring thunder-shoots for mountain pots and charred quenching rods for Thính Vũ Lâu's smiths, the grove saw its subtle lightning pulse begin drifting eastward toward Thần Cổ Phong after the great storm of 1048."
+    },
+    {
+      "place_id": "441",
+      "name": "Cốc Vũ Quán",
+      "history_vi": "Lập quán năm 610 và định lễ cầu mưa năm 612, đạo quán thời tiết trên danh nghĩa thuộc Thính Vũ Lâu này vẫn khéo léo tránh xa ma đạo suốt ba thế kỷ qua cả các mốc 958 và 1010 mà chưa từng lên tiếng công khai chống đối.",
+      "history_en": "Founded in 610 and fixing its Grain-Rain blessing in 612, this weather-priest abbey nominally under Thính Vũ Lâu quietly avoided demonic practices across 958 and 1010 for three centuries without ever voicing an open refusal."
+    },
+    {
+      "place_id": "253",
+      "name": "Chúc Dung Khẩu",
+      "history_vi": "Là miệng địa hỏa dữ dội nhất lục địa từ năm 592 khi Phượng Minh Cung giăng Sào Trận ngay trên vành miệng núi lửa, hố nham thạch này trải nhiều đợt biến động lớn vào các năm 1020, 1145 và 1162 mà vẫn được trưởng lão canh giữ nghiêm ngặt.",
+      "history_en": "Watched by Phượng Minh Cung's ash-wardens ever since the Nest Array was spun across its rim in 592, the continent's fiercest magma vent weathered major subterranean shifts in 1020, 1145, and 1162 under unbroken grand-elder vigilance."
+    },
+    {
+      "place_id": "1013",
+      "name": "Chức Hà Các",
+      "history_vi": "Thành lập năm 1150 dưới sự bảo hộ của Phượng Minh Cung để dệt lụa lửa từ kén tằm Tang Điền mà không chạm vào miệng núi lửa, Chức Hà Các nhanh chóng sánh vai cùng Phần Vũ Đường và khiến trưởng lão chú ý kỹ hơn từ sau đợt kiểm tra hoa văn năm 1199.",
+      "history_en": "Founded in 1150 under Phượng Minh Cung to weave fire-silk from Tang Điền cocoons without touching magma vents, Chức Hà Các swiftly rivalled Phần Vũ Đường's fame and drew closer scrutiny from palace elders after the 1199 pattern review."
+    }
+  ],
+  "l10n_vi": {
+    "events_stories": {
+      "story_a7m_07": {
+        "name": "Đăng Đạo Hồ Băng: Lệ Ước Sương Tùng Các",
+        "log_done": "{player} giúp Sương Tùng Các giữ vững tuyến đèn hộ thôn ven hồ băng và ký Ước Hội Sương Lô cùng Hồng Lô Cốc.",
+        "log_failed": "{player} rời con đường giấy vỏ bạch dương ở Lãnh Nguyệt Lâm, không dự vào việc Sương Tùng Các.",
+        "log_timeout": "Băng hồ phương bắc đã đóng kín trước khi tuyến đèn hộ thôn của Sương Tùng Các kịp chốt xong giao ước."
+      },
+      "st_a7m_07_1": {
+        "title": "Ngõ Giấy Nhựa Thông Trước Mùa Đóng Băng",
+        "text": "Sương muối đóng trắng dọc đường vỏ bạch dương dẫn vào Sương Tùng Các. Vị khách khanh cảnh giới {other_realm} là {other} đứng cạnh chiếc xe đèn lồng của chấp sự Khổng Dạ Hành, tay cầm tấm giấy phù ép sương còn ướt nhựa thông. 'Tông chủ Văn Hàn Đăng đã thề treo đủ đèn hộ thôn quanh hồ trước mùa tan băng,' {other} trầm giọng. 'Nhưng toán cò thuế từ phía bắc đang ép tăng cống giấy nhựa, còn đám cướp rình cướp lô giấy ép sương đêm nay. Nếu ngươi sẵn lòng giúp giữ đường đèn, ta sẽ dẫn ngươi gặp sư tỷ Nhạc Hoa Bì bàn kế nối mạch củi than với Hồng Lô Cốc.'",
+        "log": "{other} mời {root} trợ giúp Sương Tùng Các bảo vệ tuyến giấy đèn hộ thôn trước mùa đóng băng.",
+        "choices": [
+          {
+            "label": "Nhận một chiếc đèn sương mẫu, đi cùng {other} vào sân ép giấy",
+            "success": {
+              "text": "{other} trao ngươi chiếc đèn lồng khung thông nhẹ bẫng, dặn kỹ cách nhận mặt người gác bến rồi dẫn thẳng tới sân chảo sương của Nhạc Hoa Bì."
+            }
+          },
+          {
+            "label": "Dùng Trận Đạo hay Chỉ Đạo điều chỉnh chốt phù neo vào gốc thông sống",
+            "success": {
+              "text": "Ngươi chỉ ra cách xoay nét vẽ phù nhựa thông theo thớ vỏ sống để linh lực chạy vòng mà không làm khô nhựa rễ. {other} mắt sáng hẳn lên, lập tức ghi chép lại và kính trọng mời ngươi vào sân giấy."
+            }
+          },
+          {
+            "label": "Cáo từ—chuyện thuế giấy và đèn hộ thôn không tiện nhúng tay",
+            "success": {
+              "text": "{other} khẽ gật đầu thu lại tấm giấy phù nhựa thông rồi xoay người kiểm tra trục xe. Ngươi rời khỏi bìa rừng lạnh khi mặt hồ nổi sương chiều."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_2": {
+        "title": "Chảo Sương Ép Giấy Và Kẻ Phá Kho Vỏ",
+        "text": "Đêm xuống bên sân chảo sương của Sương Tùng Các, khi Nhạc Hoa Bì cùng Thiệu Hoa Tâm vừa cất mẻ giấy nhựa thông mới ép thì cánh cửa kho vỏ bạch dương bật mở. {npc}, một gã tán tu đánh thuê áo choàng xám, tay lăm lăm lọ dầu hỏa và thanh đoản đao lạnh, nhếch mép cười: 'Chủ buôn phía bắc bảo chỉ cần đốt sạch kho vỏ này là Sương Tùng Các phải cúi đầu ký giấy bán nợ. Khôn hồn thì tránh ra!'",
+        "log": "{root} đụng độ kẻ phóng hỏa {npc} ngay trước kho vỏ bạch dương của Sương Tùng Các.",
+        "choices": [
+          {
+            "label": "Ra tay giao chiến trực diện, hạ gục {npc} trước khi hắn châm lửa",
+            "success": {
+              "text": "Ngươi áp sát khóa tay cầm lửa rồi đánh bật đoản đao của {npc} xuống nền tuyết. Nhạc Hoa Bì kịp lao ra giữ sạch kho vỏ, còn tờ mật ước trong áo gã tù binh phơi bày đường dây ép giá giấy phía bắc."
+            },
+            "failure": {
+              "text": "{npc} tung làn khói cay thoát thân vào rừng thông, may mà ngươi kịp đá văng bình dầu nên kho vỏ chỉ cháy xém một góc nhỏ. Nhạc Hoa Bì cảm kích băng bó cho ngươi trước chặng tuần hồ."
+            }
+          },
+          {
+            "label": "Vận Thần Hồn trấn áp tâm trí {npc}, buộc hắn buông bình dầu",
+            "success": {
+              "text": "Uy áp thần thức sắc lạnh đánh thẳng vào tâm cảnh khiến tay {npc} run lẩy bẩy đánh rơi lọ dầu rồi tháo chạy mất dạng. Nhạc Hoa Bì nhẹ nhõm thu xếp ngay lô giấy mới gửi ra bờ hồ."
+            },
+            "failure": {
+              "text": "{npc} cắn lưỡi giữ tỉnh táo, kịp đốt cháy hai bó vỏ khô ngoài hiên rồi chuồn mất trước khi đệ tử tuần đêm ập tới. Ngươi cùng mọi người dập lửa rồi lên đường ra bờ băng."
+            }
+          },
+          {
+            "label": "Báo động gọi đệ tử giữ chảo sương cùng chặn lối rút của kẻ lạ",
+            "success": {
+              "text": "Tiếng kẻng đồng vang lên khiến đám đệ tử giữ chảo sương ào ra vây kín cửa kho, buộc {npc} bỏ lại lọ dầu nhảy rào bỏ chạy. Kho vỏ bình an vô sự, kịp tiến độ giao hàng xuống bến."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_3": {
+        "title": "Tuyến Đèn Bờ Băng Và Thử Kiếm Sương Tùng",
+        "text": "Đêm sương dày dọc mép hồ đóng băng, Khổng Dạ Hành cùng Bành Tiểu Đăng vừa treo xong hàng đèn phù nhựa thông cuối cùng thì thuyền chở than củi từ Hồng Lô Cốc cập bến trong ánh lửa đỏ. Vị tu sĩ {other_realm} {other} rút trường kiếm ánh sương, mỉm cười nhìn ngươi: 'Trước khi ta thay mặt Tông chủ Văn Hàn Đăng trình bản Ước Hội Sương Lô với sứ giả Hồng Lô Cốc, hãy đấu một trận giao hữu ngay trước hàng đèn để kiểm chứng lực hộ thân của phù giấy mới!'",
+        "log": "{other} mời {root} luận kiếm thử nghiệm hàng đèn phù mới ngay bên bến thuyền đón sứ giả Hồng Lô Cốc.",
+        "choices": [
+          {
+            "label": "Nhận lời luận kiếm cùng {other} để thử độ bền tuyến đèn hộ thôn",
+            "success": {
+              "text": "Kiếm khí lạnh lẽo và kình lực của ngươi va chạm rền vang khiến hàng đèn nhựa thông bừng sáng xanh dịu mà không rách lấy một tờ giấy. Sứ giả Hồng Lô Cốc vỗ tay khen ngợi, còn {other} thu kiếm bái phục."
+            },
+            "failure": {
+              "text": "Kiếm thế trầm ổn của {other} làm thế đứng ngươi chao đảo, song chính dư kình của trận đấu đã chứng minh hàng đèn phù chịu đựng tốt linh áp. {other} đỡ ngươi dậy, cười bảo ngươi đã góp công lớn cho buổi ký ước."
+            }
+          },
+          {
+            "label": "Giữ vị thế đồng đạo tông môn, đứng ra điều hòa điều khoản đổi than lấy giấy",
+            "success": {
+              "text": "Nhờ am hiểu thể diện tông môn, ngươi giúp Sương Tùng Các và sứ giả Hồng Lô Cốc chốt luôn mức đổi cố định không qua cò trung gian. Văn Hàn Đăng và {other} đều gật đầu tâm đắc."
+            }
+          },
+          {
+            "label": "Cùng Đường Mặc Chiếu kiểm tra lần cuối nét mực muội thông trên từng chiếc đèn",
+            "success": {
+              "text": "Ngươi soi kỹ từng góc gấp giấy phù cùng Đường Mặc Chiếu, vá kịp hai mối nối lỏng trước khi gió bắc thổi mạnh. Sứ giả Hồng Lô Cốc hài lòng nhận mẫu giấy lên thuyền."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_4": {
+        "title": "Ước Hội Sương Lô Giữa Hồ Lạnh Và Biển Lửa",
+        "text": "Trong gian gác gỗ thơm mùi nhựa thông của Sương Tùng Các, Tông chủ Văn Hàn Đăng đóng ấn lên bản Ước Hội Sương Lô cùng đại diện Hồng Lô Cốc trước mặt {other}. Từ mùa đông này trở đi, giấy phù ép sương Sương Tùng theo thuyền xuôi ra Tuyết Hỏa Giác giữ mát vỏ lò, đổi lấy than gỗ sồi cháy đều và dược liệu ấm huyết của Hồng Lô Cốc đưa về che chở khắp các thôn ven hồ băng mà không cần mở chiếc hộp mật của tổ sư.",
+        "log": "{root} chứng kiến Sương Tùng Các và Hồng Lô Cốc ký kết Ước Hội Sương Lô.",
+        "choices": [
+          {
+            "label": "Nhận bộ phù hộ thân vẽ trên giấy nhựa thông cùng một khoản lễ tạ từ kho tông",
+            "success": {
+              "text": "Nhạc Hoa Bì trao tận tay ngươi hai lá phù thanh tâm ép sương cùng túi linh thạch từ ngân khố Sương Tùng Các. Từ nay mọi bến đèn ven Lãnh Nguyệt Lâm đều đón ngươi như cố nhân."
+            }
+          },
+          {
+            "label": "Lĩnh hội kỹ pháp dưỡng tâm dưới ánh đèn sương cùng {other}",
+            "success": {
+              "text": "Dưới ánh đèn xanh mát rọi trên mặt băng tĩnh lặng, {other} chỉ cho ngươi phép dẫn khí qua kinh mạch không gây khô rát như cách neo trận trên rễ thông sống. Tâm ma lắng dịu, tu vi thêm vững vàng."
+            }
+          },
+          {
+            "label": "Xóa sạch sổ nợ vỏ bạch dương cũ của các thôn ven hồ trong điều khoản phụ ước",
+            "success": {
+              "text": "Nhờ công trọn vẹn từ kho vỏ tới trận thử đèn, lời đề nghị của ngươi được Văn Hàn Đăng lẫn Nhạc Hoa Bì lập tức chấp thuận. Cuốn sổ nợ cũ bị đốt ngay trong lò than Hồng Lô, đổi lại là một điểm ngộ đạo thanh thản và danh vọng lớn tại Sương Tùng Các."
+            }
+          }
+        ]
+      },
+      "story_a7m_08": {
+        "name": "Tuyết Giáp Hồng Lô: Giao Tranh Miệng Lửa",
+        "log_done": "{player} giúp Hồng Lô Cốc giữ vững lớp tuyết giáp trấn lò, rèn thành linh binh băng-hỏa và chốt Ước Hội Sương Lô.",
+        "log_failed": "{player} rời khỏi thung lũng núi lửa Tuyết Hỏa Giác, để mặc Hồng Lô Cốc tự định đoạt chuyện lớp tuyết giáp.",
+        "log_timeout": "Mẻ lửa mùa đông ở Hồng Lô Cốc đã qua kỳ tôi nguội, lời hẹn cùng trưởng lão Chử Xích Thiết đành khép lại."
+      },
+      "st_a7m_08_1": {
+        "title": "Búa Lò Chưa Nguội Và Cuộc Tranh Luận Tuyết Giáp",
+        "text": "Hơi nóng từ địa mạch núi lửa Hồng Lô Cốc quyện mùi tuyết mặn ngoài biển bốc lên nghi ngút. Trước sân rèn đen khói, vị trưởng lão cảnh giới {other_realm} là {other} gác chiếc búa sắt đỏ rực xuống đe đá. 'Chân truyền Ngụy Đan Chu cứ nằng nặc đòi bóc bỏ lớp tuyết giáp do Đại trưởng lão Tần Tuyết Thán đặt quanh Hồng Lô để đẩy hỏa lực lên cực hạn,' {other} cười khàn. 'Còn ta đang cần người cứng tay thử một đường búa tôi băng-hỏa, rồi hộ tống thuyền vớt hỏa ngọc và giấy sương từ Sương Tùng Các về kịp mẻ luyện.'",
+        "log": "{other} mời {root} dự vào cuộc thử rèn băng-hỏa và bảo vệ chuyến thuyền vật liệu của Hồng Lô Cốc.",
+        "choices": [
+          {
+            "label": "Lên đài thử búa cùng {other} để chứng tỏ thực lực trước phái bảo thủ",
+            "success": {
+              "text": "Ngươi đỡ trọn ba thế búa nặng như núi đổ của {other}, ánh lửa rèn tóe sáng khắp sân làm đám đệ tử phái Ngụy Đan Chu im bặt. {other} cười vang vỗ vai ngươi: 'Khá lắm! Lên thuyền ra đá ngầm Kình Cốt thôi!'"
+            },
+            "failure": {
+              "text": "Sức nóng và thế búa cuồng mãnh của {other} làm cánh tay ngươi tê rần phải lùi lại, nhưng lão trưởng lão vẫn gật đầu khen ngươi không bỏ chạy trước lửa lò rồi hẹn cùng ra bến thuyền."
+            }
+          },
+          {
+            "label": "Bàn cùng Tần Tuyết Thán và Giải Bách Bộ cách giữ ổn định hai mẻ tuyết giáp",
+            "success": {
+              "text": "Ngươi nghe Tần Tuyết Thán giảng giải nguyên lý Tuyết Lô Yếu Lược và ghi nhận sự cần thiết của các y giả Thanh Nang Đường bên trong cốc. {other} gật đầu rồi cùng ngươi xuống bến gặp thuyền trưởng Nghiêu Vọng Kình."
+            }
+          },
+          {
+            "label": "Cáo lui—nội bộ Hồng Lô Cốc tranh chấp cách luyện lò không tiện xen vào",
+            "success": {
+              "text": "{other} nhún vai giơ búa gõ lại thanh phôi đỏ rực. Ngươi bước ra khỏi thung lũng nóng bỏng trở lại đường bờ biển lạnh giá."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_2": {
+        "title": "Bãi Đá Ngầm Kình Cốt Và Kẻ Cướp Hỏa Ngọc",
+        "text": "Ngoài mũi đá Kình Cốt, lão ngoại môn Nghiêu Vọng Kình cùng thuyền trưởng Cao Hải Mặc vừa trục vớt được mấy khối hỏa ngọc cổ kèm hòm giấy phù sương Sương Tùng từ thuyền trao đổi thì một chiếc xuồng đen áp mạn. {npc}, tay cầm lưỡi móc sắt bám đầy muối biển, quát lớn: 'Thuyền tro của Hồng Lô chở hỏa ngọc mà chỉ có đám ngoại môn giữ ư? Giao hòm ngọc lẫn giấy sương ra đây!'",
+        "log": "{root} chạm trán kẻ cướp biển {npc} trên chuyến thuyền hỏa ngọc ngoài mũi Kình Cốt.",
+        "choices": [
+          {
+            "label": "Xông lên đánh bật {npc} khỏi mạn thuyền, giữ trọn hỏa ngọc và giấy sương",
+            "success": {
+              "text": "Ngươi gạt văng lưỡi móc sắt rồi đánh {npc} rơi thẳng xuống xuồng đen buộc toán cướp tháo chạy ra khơi. Nghiêu Vọng Kình ôm chặt khối hỏa ngọc tổ truyền, mắt rưng rưng cảm tạ rồi quay mũi về Hồng Lô Cốc."
+            },
+            "failure": {
+              "text": "{npc} vung móc cắt đứt một sợi dây chằng làm mất túi quặng phụ rồi rút lui trước khi pháo hiệu của Cao Hải Mặc nổ sáng trời. May mắn là hỏa ngọc chính và hòm giấy sương vẫn còn nguyên vẹn."
+            }
+          },
+          {
+            "label": "Nương thế Căn Cốt giữ vững cột buồm, phối hợp Cao Hải Mặc bẻ lái thoát vòng vây",
+            "success": {
+              "text": "Ngươi dồn sức kìm chặt dây lái giúp con thuyền tro xoay gọn cắt sóng bỏ lại xuồng của {npc} sau làn sương muối. Toàn bộ hàng quý cập bến Hồng Lô Cốc an toàn."
+            },
+            "failure": {
+              "text": "Sóng lớn xô mạnh khiến mạn thuyền xước sâu và ngươi bầm dập vai tay, nhưng rốt cuộc chiếc thuyền tro vẫn lết về tới vịnh ấm của Hồng Lô Cốc cùng số hỏa ngọc."
+            }
+          },
+          {
+            "label": "Hô lớn uy danh Hồng Lô Cốc và đốt pháo hiệu báo động tuần duyên",
+            "success": {
+              "text": "Tia lửa đỏ vọt cao báo động khiến {npc} chửi rủa vài câu rồi vội cho xuồng quay đầu trước khi trưởng lão trong cốc kịp bay ra. Chuyến hàng về bến bình an."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_3": {
+        "title": "Băng Hỏa Đồng Lô: Khắc Ấn Tuyết Giáp",
+        "text": "Trước lò chính Hồng Lô rực đỏ, Tông chủ Đồng Hồng Lô ngồi lặng nhìn ngọn lửa trăm năm chưa tắt, còn {other} chuẩn bị nhúng thanh phôi hợp kim hỏa ngọc vào bể nước tuyết bọc giấy phù Sương Tùng. Hơi lửa bốc cao dữ dội đe dọa nứt vỡ cả thân phôi lẫn lớp áo tuyết giữ nhiệt. 'Giữ chắc khí tức!' {other} hô lớn giữa tiếng búa rền. 'Nếu mẻ tôi này thành công, cả Ngụy Đan Chu cũng phải thừa nhận băng và hỏa sống chung mới là đường lớn của Hồng Lô Cốc!'",
+        "log": "{root} hỗ trợ {other} hoàn thành mẻ tôi linh binh băng-hỏa trước mặt Tông chủ Đồng Hồng Lô.",
+        "choices": [
+          {
+            "label": "Vận Rèn Đạo, Hỏa Đạo hay Đan Đạo điều hòa nhịp nguội đúng khoảnh khắc",
+            "success": {
+              "text": "Ngươi dẫn linh lực vuốt dọc thành bể, chia hơi nóng thành hai nhịp thoát đều đúng như Tuyết Lô Yếu Lược. Thanh linh binh rút khỏi làn khói trắng phát tiếng ngân trong vắt không một vết rạn—Tông chủ Đồng Hồng Lô khẽ gật đầu tán thưởng."
+            }
+          },
+          {
+            "label": "Dùng Ngộ Tính đọc nhịp hơi nước của Lương Hỏa Tuyền mà mở van tuyết giáp",
+            "success": {
+              "text": "Ngươi bắt chuẩn khoảnh khắc hơi trắng chuyển sang sắc lam nhạt rồi xoay chốt van tuyết giáp. Phôi kiếm băng-hỏa định hình hoàn mỹ, khiến Tần Tuyết Thán mỉm cười nhẹ nhõm."
+            },
+            "failure": {
+              "text": "Van mở chậm nửa nhịp khiến bề mặt phôi nổ mấy vết rỗ nhỏ, nhưng nhờ lớp giấy phù Sương Tùng giữ nhiệt, lưỡi kiếm vẫn nguyên vẹn và đủ chứng minh giá trị của lớp tuyết giáp."
+            }
+          },
+          {
+            "label": "Đứng giữ chắc vành bể tôi theo hiệu lệnh của {other}, chẳng để nước tuyết tràn",
+            "success": {
+              "text": "Ngươi bám chặt khung đồng giữa luồng hơi bỏng rát theo đúng nhịp hô của {other}. Khi làn khói tan dần, thanh kiếm hợp kim ánh đỏ pha sắc sương lạnh hiện ra sắc bén trước cả sân rèn."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_4": {
+        "title": "Chốt Ấn Ước Hội Sương Lô Tại Hồng Lô Cốc",
+        "text": "Khi thanh linh binh băng-hỏa còn ấm hơi lò được đặt lên bàn đá, Tông chủ Đồng Hồng Lô tuyên bố giữ nguyên lớp tuyết giáp quanh Hồng Lô và chính thức phê chuẩn Ước Hội Sương Lô cùng Sương Tùng Các. Thuyền chở than củi đều lửa và thuốc dưỡng hàn của Thanh Nang Đường sẽ đều đặn ngược bắc, đổi lấy giấy phù ép sương cho các bể tôi. {other} nâng chén rượu nồng nhìn ngươi cười sảng khoái: 'Nào, người đã giữ lò cùng ta—ngươi muốn lấy phần thưởng gì từ Hồng Lô Cốc?'",
+        "log": "{root} chứng kiến Hồng Lô Cốc ký Ước Hội Sương Lô và giữ vững truyền thống tuyết giáp hộ lò.",
+        "choices": [
+          {
+            "label": "Nhận một khối tinh thiết hỏa ngọc cùng đan dược hồi xuân từ Thanh Nang Đường",
+            "success": {
+              "text": "{other} cắt phần tinh thiết tốt nhất từ mẻ luyện giao cho ngươi, còn Giải Bách Bộ gửi tặng một viên Hồi Xuân Đan niêm sáp thơm mùi mật đoạn. Danh tiếng của ngươi vang khắp Tuyết Hỏa Giác."
+            }
+          },
+          {
+            "label": "Ngồi nghe Tần Tuyết Thán và {other} luận đạo dung hòa băng hỏa",
+            "success": {
+              "text": "Ngồi bên lò lửa ấm mà nghe gió tuyết rít ngoài vách đá, ngươi thấu rõ đạo lý cương nhu tương tế qua từng câu chỉ điểm của hai vị trưởng lão. Linh lực trong Đạo Nguyên luân chuyển mượt mà hơn hẳn."
+            }
+          },
+          {
+            "label": "Đề nghị Tông chủ Đồng Hồng Lô mở cửa nội viện cho cả đệ tử thủy linh căn",
+            "success": {
+              "text": "Nhờ thành công rực rỡ từ trận thử búa, cứu hỏa ngọc đến mẻ tôi băng-hỏa, Đồng Hồng Lô trầm ngâm hồi lâu rồi gật đầu sửa lệ cũ trước sự xúc động khôn xiết của Tần Tuyết Thán. Ngươi nhận được một điểm ngộ đạo sâu sắc và lòng kính trọng trọn đời của Hồng Lô Cốc."
+            }
+          }
+        ]
+      },
+      "story_a7m_09": {
+        "name": "Bách Vũ Đằng Phong: Tán Ngô Và Dịch Điểu",
+        "log_done": "{player} giúp Bách Vũ Các giữ trọn tuyến chim đưa thư Thê Ngô Lĩnh và ký Ước Hội Vũ Bút cùng Họa Tinh Đường.",
+        "log_failed": "{player} rời tán cây ngô đồng Thê Ngô Lĩnh, không can dự vào chuyện cống lông chim của Bách Vũ Các.",
+        "log_timeout": "Mùa thay lông trên đỉnh Thê Ngô Lĩnh đã qua, lời hẹn cùng trưởng lão Tống Thúy Vũ đành gác lại."
+      },
+      "st_a7m_09_1": {
+        "title": "Lưới Săn Lén Dưới Gác Thay Lông Thê Ngô",
+        "text": "Gió rừng thổi qua những tán ngô đồng cao vút quanh Bách Vũ Các thì một tiếng còi tre sắc lẹm vang lên. Vị trưởng lão cảnh giới {other_realm} là {other} hạ xuống cành lớn, cung linh cầm chắc trên tay, chỉ về gã tán tu áo lục đang kéo lưới bẫy đàn chim đưa thư non. {npc} rút dao găm cười khẩy: 'Cống vật lông quạt ngoài chợ đen tăng gấp ba rồi—Bách Vũ Các chẳng qua chỉ là đám nuôi chim thuê cho Phượng Minh Cung, cản ta làm gì?'",
+        "log": "{root} bắt gặp kẻ săn trộm {npc} giăng lưới dưới gác thay lông của Bách Vũ Các cùng {other}.",
+        "choices": [
+          {
+            "label": "Ra tay giao đấu cùng {npc}, giải cứu đàn chim đưa thư đang mắc lưới",
+            "success": {
+              "text": "Ngươi cắt đứt dây lưới rồi đánh gục {npc} chỉ sau mấy hiệp ngắn. Đàn chim non vỗ cánh bay về gác an toàn, còn {other} cất cung mỉm cười mời ngươi lên gác gặp Các chủ Tạ Thanh Loan."
+            },
+            "failure": {
+              "text": "{npc} vung dao cắt rách tay áo ngươi rồi bỏ lại lưới trốn thoát vào bụi rậm trước khi mũi tên của {other} kịp hạ xuống. Dù hơi xây xát, đàn chim non vẫn thoát nạn và {other} mời ngươi lên gác nghỉ chân."
+            }
+          },
+          {
+            "label": "Vận Phong Đạo hay Thú Đạo gọi đàn chim thoát mắt lưới mà không cần đổ máu",
+            "success": {
+              "text": "Một luồng gió nhẹ kèm tiếng huýt thanh dịu của ngươi khiến cả đàn chim xếp cánh luồn sạch qua mắt lưới bay vút lên cao. {npc} trố mắt thấy tay trắng liền vội chuồn mất, còn {other} nhìn ngươi đầy khâm phục."
+            }
+          },
+          {
+            "label": "Đứng ngoài tránh rắc rối—chuyện săn chim của Bách Vũ Các tự họ lo",
+            "success": {
+              "text": "{other} nhíu mày buông tên xua {npc} chạy sâu vào khe núi, không ngoái lại nhìn ngươi. Ngươi lặng lẽ rời khỏi con đường dưới tán ngô đồng."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_2": {
+        "title": "Chiếc Quạt Trăm Lông Và Nét Mực Bắc Phương",
+        "text": "Trong gác thay lông ngập mùi gỗ thơm, Các chủ Tạ Thanh Loan cùng đồng sáng lập Tạ Thanh Thước đang kiểm từng ống lông chim do Phù Vũ Tố ghi sổ và Hàng Thải Vũ ghép nan quạt. Trên bàn trải sẵn một cuộn lụa vẽ sao Bắc Đẩu không thấm mưa gửi từ Họa Tinh Đường tận Dao Quang Lĩnh. {other} chỉ vào nét mực đen bóng: 'Tạ các chủ muốn Bách Vũ Các được xem là một điện ngang hàng chứ không phải kẻ hầu quạt của đại tông. Nếu ta kết ước đổi lông bút linh điểu lấy mực chống mưa của Họa Tinh Đường, thư tín của dịch trạm sẽ chẳng còn sợ bão gió.'",
+        "log": "{other} cùng Các chủ Tạ Thanh Loan bàn với {root} kế kết nối Bách Vũ Các và Họa Tinh Đường.",
+        "choices": [
+          {
+            "label": "Thử cân đối độ đàn hồi thân lông cùng mực chống mưa bằng Ngộ Tính",
+            "success": {
+              "text": "Ngươi vót nghiêng đầu ống lông thanh loan nhúng thử mực Họa Tinh Đường—nét phù chạy mượt không đọng giọt ngay cả khi hắt nước lạnh. Tạ Thanh Thước mừng rỡ giữ ngay chiếc bút thử lên giá gỗ."
+            },
+            "failure": {
+              "text": "Đầu lông chẻ hơi sâu làm nét mực nhòe nhẹ ở góc lụa, song Hàng Thải Vũ kịp chỉnh lại góc vót giúp bản mẫu vẫn đủ chuẩn gửi theo chuyến chim đưa thư tới Hà Loan."
+            }
+          },
+          {
+            "label": "Khuyên Tạ Thanh Loan gửi kèm lời hẹn công nhận ngang hàng trong bức mật thư",
+            "success": {
+              "text": "Tạ Thanh Loan trầm ngâm rồi gật đầu, đích thân đề thêm điều khoản bình đẳng vào thư gửi Kỷ Ngân Chúc rồi giao cho Giải Vân Tiêu buộc vào chân chim đầu đàn."
+            }
+          },
+          {
+            "label": "Hỏi thăm Lâm Thê Ngô và Hoàn Trúc Lung về lồng vận chuyển cho chuyến bay dài",
+            "success": {
+              "text": "Hoàn Trúc Lung gia cố thêm chốt tre mềm cho từng chiếc lồng nhẹ, giúp chim đưa thư vượt đường xa không gãy lông cánh. {other} hài lòng ra hiệu lên đường tới trạm Hà Loan."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_3": {
+        "title": "Chặn Đường Dịch Điểu Tại Bến Hà Loan",
+        "text": "Tại bến trạm Hà Loan nơi Giải Vân Tiêu đang thả đàn chim mang hộp mẫu lông bút và mật thư gửi Họa Tinh Đường, một gã võ tu mặt lạnh đeo phù hiệu thương hội lạ mặt lao ra cắt đường. {npc} vung trường côn chĩa thẳng vào hộp thư niêm sáp: 'Nếu Bách Vũ Các tự lập đường thư chống mưa với lũ thợ mực phương bắc, thương hội bọn ta còn buôn ấn phù cho ai? Giao hộp mẫu đây!'",
+        "log": "{root} đối mặt kẻ chặn trạm thư {npc} tại bến Hà Loan để bảo vệ chuyến chim của Bách Vũ Các.",
+        "choices": [
+          {
+            "label": "Nghênh chiến {npc}, giữ yên mái trạm để Giải Vân Tiêu kịp thả đàn chim",
+            "success": {
+              "text": "Ngươi chặn đứng thế côn cuồng bạo của {npc} rồi đánh bật hắn khỏi thềm trạm. Giữa tiếng gió rít, Giải Vân Tiêu mở lồng thả trọn đàn chim đưa thư vút thẳng về phương bắc."
+            },
+            "failure": {
+              "text": "Một đòn côn mạnh của {npc} làm vai ngươi tê rần, may mà {other} kịp bắn mũi tên linh lực đánh bật tay vũ khí của hắn. Đàn chim đưa thư đã kịp bay cao khỏi tầm với."
+            }
+          },
+          {
+            "label": "Tuyên bố công khai trạm Hà Loan nằm dưới ước hẹn Liên Minh Nam Hải đã lập",
+            "success": {
+              "text": "Ngươi giơ tín vật Minh Ước Nam Hải cảnh cáo mọi hành vi chặn đường thư đều bị các bến thuyền phương nam tẩy chay. Sắc mặt {npc} biến đổi, đành thu côn lùi bước để đàn chim cất cánh bình an."
+            }
+          },
+          {
+            "label": "Nghi binh kéo {npc} khỏi cửa lồng cho Giải Vân Tiêu thả chim bằng lối sau",
+            "success": {
+              "text": "Ngươi giơ hộp mẫu giả dụ {npc} rẽ sang hẻm bến tàu, tạo khoảng trống cho Giải Vân Tiêu thả đàn chim mang mật thư thật bay vút khỏi mái trạm."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_4": {
+        "title": "Ước Hội Vũ Bút Dưới Tán Ngô Đồng",
+        "text": "Chim đưa thư đầu đàn bay về đậu nhẹ lên lan can Bách Vũ Các, mang theo ấn đồng chống mưa của Họa Tinh Đường chấp thuận Ước Hội Vũ Bút. Tạ Thanh Loan trang trọng treo lá cờ ước bên gác thay lông, còn Tạ Thanh Thước mừng rỡ đón chiếc lông thứ trăm hiếm có do sứ giả gửi kèm. Trên nhánh ngô đồng cao lộng gió, {other} nhìn ngươi mỉm cười thanh thản: 'Đường trời phương nam đã mở thông tới phương bắc rồi—ngươi hãy nhận phần lễ xứng đáng từ Bách Vũ Các.'",
+        "log": "{root} chứng kiến Bách Vũ Các và Họa Tinh Đường hoàn tất Ước Hội Vũ Bút.",
+        "choices": [
+          {
+            "label": "Nhận bộ phù thần hành vẽ bằng lông bút mới và linh vật luyện khí",
+            "success": {
+              "text": "Hàng Thải Vũ tặng ngươi bó lông linh điểu quý để luyện khí kèm hai lá phù thần hành vẽ mực chống mưa đầu mùa. Mọi dịch trạm Bách Vũ Các từ nay truyền tin miễn phí giúp ngươi."
+            }
+          },
+          {
+            "label": "Ngồi yên trên cành cao cùng {other} nghe gió rừng ngô đồng tĩnh tâm ngộ đạo",
+            "success": {
+              "text": "Chẳng cần nói một lời nào, ngươi cùng {other} lắng nghe từng nhịp gió luồn qua kẽ lá ngô đồng suốt một buổi chiều. Tâm thần sáng trong hẳn ra và tu vi lắng sâu tự nhiên."
+            }
+          },
+          {
+            "label": "Lập hành lang thư tín Hà Loan – Dao Quang Lĩnh miễn lệ cống đại tông",
+            "success": {
+              "text": "Nhờ công trọn vẹn từ việc cứu chim non, thử bút lông đến bảo vệ bến Hà Loan, đề xuất lập hành lang thư tín độc lập của ngươi được Tạ Thanh Loan lập tức khắc ấn. Giải Vân Tiêu mở rộng mái trạm Hà Loan, còn ngươi lĩnh hội một điểm ngộ đạo thực tế và danh vọng cao tại Bách Vũ Các."
+            }
+          }
+        ]
+      },
+      "story_a7m_10": {
+        "name": "Mặc Tinh Phá Ngụy: Trận Bút Họa Tinh Đường",
+        "log_done": "{player} giúp Họa Tinh Đường vạch trần bùa Bắc Đẩu giả mà không phải mở mật hạp, rồi ký Ước Hội Vũ Bút cùng Bách Vũ Các.",
+        "log_failed": "{player} rời khỏi lò muội Mặc Yên trên Dao Quang Lĩnh, để Họa Tinh Đường tự truy tìm dấu vết bùa giả.",
+        "log_timeout": "Ngọn nến thử mực mùa đông ở Họa Tinh Đường đã tàn, cuộc điều tra bùa Bắc Đẩu giả đành tạm khép."
+      },
+      "st_a7m_10_1": {
+        "title": "Lò Muội Mặc Yên Và Tờ Bùa Bắc Đẩu Nhòe Mưa",
+        "text": "Dưới ánh nến sáp lập lòe bên lò đốt muội Mặc Yên của Họa Tinh Đường, vị đường chủ cảnh giới {other_realm} là {other} trải hai lá bùa Bắc Đẩu lên phiến đá thấm nước. Lá bên trái giữ nét mực đen tuyền dù mưa tạt, còn lá bên phải loang tím mờ ảo. 'Có kẻ đang tuồn bùa Bắc Đẩu giả ra chợ phương bắc bằng thuốc nhuộm nấm trộm từ Huyền Chi Thôn,' {other} khẽ nói, ánh mắt sắc lạnh. 'Ta cần phá đường dây giả mạo này mà tuyệt đối không mở chiếc hộp ấn gốc—đồng thời kiểm chứng mẫu lông bút từ Bách Vũ Các phương nam gửi ra.'",
+        "log": "{other} nhờ {root} giúp Họa Tinh Đường truy dấu bùa Bắc Đẩu giả và thẩm định bút lông Bách Vũ Các.",
+        "choices": [
+          {
+            "label": "Nhận lá bùa giả làm tang chứng, theo dấu mùi thuốc nhuộm tới xưởng vẽ",
+            "success": {
+              "text": "{other} cẩn thận bọc lá bùa nhòe trong giấy dầu giao cho ngươi, rồi dẫn vào phòng tranh nơi Lăng Mặc Khanh cùng Tống Mặc Tinh đang chờ."
+            }
+          },
+          {
+            "label": "Vận Họa Đạo hay Mặc Đạo soi thớ muội thông, chỉ ngay điểm sai của bùa giả",
+            "success": {
+              "text": "Chỉ một cái liếc mắt, ngươi chỉ rõ bùa giả thiếu độ lắng của nhựa thông già và nét chuyển giữa sao thứ tư bị đứt khí. {other} khẽ nhướng mày khen ngợi, lập tức tin cậy mời ngươi tham gia phá án."
+            }
+          },
+          {
+            "label": "Cáo từ—chuyện mực giả và mật hạp Họa Tinh Đường quá nhiều ẩn tình",
+            "success": {
+              "text": "{other} thổi tắt ngọn nến thử mực rồi gập phiến đá lại không nói thêm lời nào. Ngươi rời khỏi sườn thông đỏ Dao Quang Lĩnh."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_2": {
+        "title": "Bản Đồ Địa Mạch Bắc Đẩu Và Cuộc Tranh Luận Độc Lập",
+        "text": "Trong phòng tranh thơm mùi muội thông, Tống Mặc Tinh trải bức lụa đen vẽ sự dịch chuyển tinh vi của địa mạch Bắc Đẩu trên cao nguyên, trong khi Lạc Tố Bình tranh cãi gay gắt về lời đề nghị mua đứt nét vẽ chống mưa từ phía Thính Vũ Lâu. Lão bậc thầy mực Lăng Mặc Khanh cùng chấp sự Lục Thanh Chi đứng lặng nghe. {other} quay sang ngươi: 'Trước khi ta ra bến đêm đón đầu tên đầu mối bán bùa giả, hãy dùng thực lực thử một chiêu cùng ta trên trận đồ lụa này để xem nét bút mới có đủ sức giữ mạch hay không!'",
+        "log": "{other} mời {root} thử chiêu kiểm định trận đồ Bắc Đẩu vẽ bằng bút lông mới trước đêm vây bắt kẻ làm giả.",
+        "choices": [
+          {
+            "label": "Nhận lời luận chiêu cùng {other} để kiểm chứng lực giữ trận của mực sao mới",
+            "success": {
+              "text": "Bút ý sắc bén của {other} và thế công của ngươi chạm nhau khiến bảy điểm sao trên lụa bừng sáng đều tăm tắp—chứng minh nét bút lông Bách Vũ Các phối muội Mặc Yên vượt xa mọi hàng nhái. Lạc Tố Bình cuối cùng cũng chịu gác lại ý định bán đứt nghề."
+            },
+            "failure": {
+              "text": "Đường bút trầm ổn của {other} hóa giải trọn thế công khiến ngươi phải thu tay, song ánh sao trên lụa vẫn ổn định rực rỡ. {other} gật đầu hài lòng rồi cùng ngươi lên đường tới điểm hẹn đêm."
+            }
+          },
+          {
+            "label": "Cùng Tống Mặc Tinh và Lục Thanh Chi đối chiếu sổ nấm tím Huyền Chi Thôn",
+            "success": {
+              "text": "Ngươi nhanh chóng phát hiện ba thùng thuốc nhuộm tím bị khai thiếu trên xe hàng xuôi nam, lần ra đúng điểm giao dịch đêm nay bên rìa rừng thông đỏ."
+            },
+            "failure": {
+              "text": "Sổ sách bị tẩy xóa khá khéo nên ngươi phải mất công lần hỏi thêm Nhiếp Tố Hàn mới khoanh vùng được bãi giao dịch đêm nay."
+            }
+          },
+          {
+            "label": "Chuẩn bị nước mưa sạch và giấy dầu theo lời Lăng Mặc Khanh để vạch mặt tại chỗ",
+            "success": {
+              "text": "Lăng Mặc Khanh cười móm mém trộn thêm một nhúm tro thông cổ vào túi thử mực, đảm bảo chỉ cần vẩy nước là bùa giả hiện nguyên hình ngay tại trận."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_3": {
+        "title": "Bãi Giao Dịch Mực Đêm Dưới Rừng Thông Đỏ",
+        "text": "Nửa đêm dưới tán thông đỏ ướt sương, một gã đầu nậu đeo mặt nạ gỗ đang giao hai rương bùa Bắc Đẩu giả cho khách buôn thì bị ngươi và {other} chặn kín lối ra. {npc}, tay hộ vệ tán tu áo đen thuê theo đoàn hàng, lập tức rút song đoản kiếm lao tới: 'Đường chủ Họa Tinh Đường không dám mở mật hạp thì lấy gì chứng minh hàng này là giả? Giết sạch bịt miệng trước rồi tính!'",
+        "log": "{root} giao chiến cùng hộ vệ {npc} tại bãi giao dịch bùa Bắc Đẩu giả dưới rừng thông đỏ.",
+        "choices": [
+          {
+            "label": "Đánh bại {npc}, thu trọn hai rương bùa giả để thử nước ngay tại chỗ",
+            "success": {
+              "text": "Ngươi khóa gọn song đoản kiếm của {npc} rồi đánh gã quỵ xuống đất. Trước mắt đám khách buôn sững sờ, {other} vẩy nước mưa lạnh—cả hai rương bùa giả lập tức loang tím thê thảm trong khi lá bùa vẽ bằng bút lông Bách Vũ Các vẫn sáng nét mực đen tuyền!"
+            },
+            "failure": {
+              "text": "{npc} chém vỡ một rương hàng rồi ném bụi cay thoát thân vào bóng tối, nhưng đám khách buôn đã tận mắt thấy mớ bùa rơi xuống cỏ ướt nhòe tím hết sạch. Mạng lưới làm giả coi như vỡ tan."
+            }
+          },
+          {
+            "label": "Dùng danh nghĩa tông môn vạch trần nấm tím trộm, cô lập {npc} tại trận",
+            "success": {
+              "text": "Ngươi lớn tiếng công bố dấu nấm tím trộm từ Huyền Chi Thôn và đổ nước thử lên tờ bùa mẫu ngay giữa lối đi. Đám khách buôn giận dữ quay sang chất vấn tên đầu nậu, buộc {npc} bỏ lại hàng mà rút chạy."
+            }
+          },
+          {
+            "label": "Hắt thẳng bình nước mưa lạnh vào hai rương đang mở rồi rút về sát cạnh {other}",
+            "success": {
+              "text": "Cả hai rương bùa nhòe tím loang lổ chỉ trong nháy mắt, làm đám thương nhân ồ lên đòi hoàn tiền khiến {npc} hoảng loạn bỏ cuộc giao dịch rồi tháo lui."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_4": {
+        "title": "Nến Sáp Chưa Tàn: Ấn Định Ước Hội Vũ Bút",
+        "text": "Khi tin bùa giả bị vạch trần lan khắp Dao Quang Lĩnh mà chiếc mật hạp cổ của Họa Tinh Đường vẫn nguyên vẹn không hề phải mở, {other} thắp ngọn nến mới và trịnh trọng chấm mực Mặc Yên bằng cây bút lông thanh loan gửi từ Bách Vũ Các để ký Ước Hội Vũ Bút. Lăng Mặc Khanh nở nụ cười mãn nguyện bên mẻ mực mới không thể đoán tuổi, còn kho thóc Huyền Chi Thôn cũng đầy ắp trước tuyết đầu mùa. {other} khẽ đẩy hộp lễ về phía ngươi.",
+        "log": "{root} chứng kiến Họa Tinh Đường ký Ước Hội Vũ Bút cùng Bách Vũ Các và giữ vững danh tiếng mực Bắc Đẩu.",
+        "choices": [
+          {
+            "label": "Nhận bộ phù Bắc Đẩu chống mưa chính phẩm cùng phần thưởng từ quỹ đường",
+            "success": {
+              "text": "{other} trao ngươi hai lá phù Kim Cương vẽ bằng mực Mặc Yên mới nhất cùng túi linh thạch từ ngân khố Họa Tinh Đường. Từ nay mọi hiệu sách và xưởng mực phương bắc đều kính trọng ngươi."
+            }
+          },
+          {
+            "label": "Ngồi xem {other} và Tống Mặc Tinh họa lại bản đồ dịch chuyển địa mạch Bắc Đẩu",
+            "success": {
+              "text": "Từng nét mực thanh mảnh nối bảy điểm sao như mở ra mạch khí trời đất ngay trước mắt ngươi. Ngồi lặng ngắm bản đồ tới khi tàn nến giúp thần hồn sáng rõ và tu vi tăng tiến đáng kể."
+            }
+          },
+          {
+            "label": "Lập dấu thử nước Vũ – Bút công khai để mọi tiểu tông tự nhận bùa thật",
+            "success": {
+              "text": "Nhờ trọn vẹn chứng cứ từ xưởng vẽ tới đêm vây bắt, {other} gật đầu đưa dấu thử nước công khai vào chính văn Ước Hội Vũ Bút—dứt hẳn nạn làm giả mà vẫn giữ trọn bí mật mật hạp. Họa Tinh Đường tặng ngươi một điểm ngộ đạo quý giá cùng uy tín bền chặt."
+            }
+          }
+        ]
+      }
+    }
+  },
+  "l10n_en": {
+    "events_stories": {
+      "story_a7m_07": {
+        "name": "Ward Lanterns of the Frozen Shore: The Sương Tùng Charter",
+        "log_done": "{player} helped Sương Tùng Các preserve the frozen-shore ward lanterns and seal the Frost-and-Kiln Charter with Hồng Lô Cốc.",
+        "log_failed": "{player} walked away from the birch-paper road in Cold Moon Wood, leaving Sương Tùng Các to its winter strain.",
+        "log_timeout": "Winter ice locked the northern lakes before Sương Tùng Các could finalize its lantern-and-kiln charter."
+      },
+      "st_a7m_07_1": {
+        "title": "The Pine-Resin Paper Road Before Freeze",
+        "text": "Hoarfrost dusts the birch-bark track leading into Sương Tùng Các. Standing beside lantern-walker Khổng Dạ Hành's cart, the {other_realm} sentinel {other} holds up a frost-pressed resin talisman sheet. 'Master Văn Hàn Đăng vowed to hang a ward lantern in every lake village before thaw,' {other} says quietly. 'Northern levy brokers are squeezing our paper quota while raiders eye tonight's shipment. Help us hold the lantern road, and I will introduce you to Paper-Mistress Nhạc Hoa Bì to broker a winter fuel-and-paper link with Hồng Lô Cốc.'",
+        "log": "{other} invited {root} to help Sương Tùng Các protect the birch-resin ward lantern road before winter freeze.",
+        "choices": [
+          {
+            "label": "Take a sample ward lantern and accompany {other} to the paper yard",
+            "success": {
+              "text": "{other} hands you a feather-light pine-frame lantern, shares the shore watchwords, and guides you toward Nhạc Hoa Bì's frost-pan yard."
+            }
+          },
+          {
+            "label": "Use Array or Paper Dao to tune the living-pine ward anchors",
+            "success": {
+              "text": "You adjust the resin-ink stroke order so the ward circulates cleanly without scorching living pine roots. {other}'s eyes brighten with respect as he notes every stroke and escorts you inside."
+            }
+          },
+          {
+            "label": "Decline—northern paper quotas and shore lanterns are not your burden",
+            "success": {
+              "text": "{other} nods once, folds the resin sheet away, and returns to checking the cart axles. You leave the cold timberline as dusk mist gathers."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_2": {
+        "title": "Frost Pans and the Bark-Shed Saboteur",
+        "text": "After nightfall beside Sương Tùng Các's frost pans, just as Nhạc Hoa Bì and Thiệu Hoa Tâm stack the fresh resin sheets, the birch-bark storehouse door snaps open. {npc}, a grey-cloaked hired rogue clutching an oil flask and short blade, grins coldly: 'Northern brokers say one fire in this bark shed puts Sương Tùng Các back under debt. Step aside if you value your skin!'",
+        "log": "{root} confronted the hired arsonist {npc} outside Sương Tùng Các's birch-bark shed.",
+        "choices": [
+          {
+            "label": "Engage {npc} head-on and stop him before he ignites the shed",
+            "success": {
+              "text": "You close in, wrench the oil flask free, and disarm {npc} onto the packed snow. Nhạc Hoa Bì saves the entire bark store intact, and a hidden note on the captive exposes the northern levy syndicate."
+            },
+            "failure": {
+              "text": "{npc} hurls choking smoke and bolts into the pines, though your kick knocks the oil flask wide so only the outer planks scorch. Grateful, Nhạc Hoa Bì tends your bruises before the shore watch."
+            }
+          },
+          {
+            "label": "Press {npc} with Soul Strength until he drops the oil flask",
+            "success": {
+              "text": "A focused pulse of Soul Strength rattles {npc}'s nerve, making him drop the flask and flee into the dark. Relieved, Nhạc Hoa Bì packs the rescued sheets for the lake run."
+            },
+            "failure": {
+              "text": "{npc} bites his tongue to shake off the pressure, torched two outer bundles by the eaves, and bolts before the watch arrives. Once the embers die, you head for the shore."
+            }
+          },
+          {
+            "label": "Sound the frost-pan alarm and seal the yard gate first",
+            "success": {
+              "text": "Your brass gong brings frost-pan disciples rushing to seal the gate, forcing {npc} to abandon the flask and vault the fence. The bark store stays safe for tomorrow's launch."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_3": {
+        "title": "Ice-Shore Lanterns and the Sentinel's Test",
+        "text": "In thick shore mist along the freezing lake, Khổng Dạ Hành and Bành Tiểu Đăng hang the last resin ward lanterns just as a charcoal barge from Hồng Lô Cốc docks in amber torchlight. Drawing a frost-edged blade, the {other_realm} sentinel {other} smiles at you: 'Before I present the Frost-and-Kiln Charter to Hồng Lô Cốc's envoy on Master Văn Hàn Đăng's behalf, spar with me beneath the new lanterns to prove our ward paper holds under real qi!'",
+        "log": "{other} invited {root} to spar beneath the newly hung ward lanterns as Hồng Lô Cốc's barge docked.",
+        "choices": [
+          {
+            "label": "Accept {other}'s sparring bout to test the new ward lanterns",
+            "success": {
+              "text": "Your clash with {other} sends crisp qi rolling across the shore; every resin lantern glows calm blue without scorching a single sheet. Hồng Lô Cốc's envoy applauds as {other} sheathes his sword in admiration."
+            },
+            "failure": {
+              "text": "{other}'s steady frost strikes slide your boots across the rimed jetty, yet the shockwaves still prove the lanterns endure real spiritual pressure. {other} steadies your arm and thanks you warmly for the trial."
+            }
+          },
+          {
+            "label": "Use your sect standing to mediate the charcoal-for-paper terms",
+            "success": {
+              "text": "Drawing on sect protocol, you steer Sương Tùng Các and Hồng Lô Cốc's envoy straight to a broker-free barter rate. Both Master Văn Hàn Đăng and {other} nod with quiet satisfaction."
+            }
+          },
+          {
+            "label": "Inspect the pine-soot ink strokes on each lantern beside Đường Mặc Chiếu",
+            "success": {
+              "text": "You check every resin seam alongside Đường Mặc Chiếu, resealing two weak corners before the north wind stiffens. Satisfied, Hồng Lô Cốc's envoy stows the proof sheets."
+            }
+          }
+        ]
+      },
+      "st_a7m_07_4": {
+        "title": "The Frost-and-Kiln Charter of Lake and Cape",
+        "text": "Inside Sương Tùng Các's resin-scented hall, Master Văn Hàn Đăng stamps the Frost-and-Kiln Charter beside Hồng Lô Cốc's envoy as {other} stands witness. From this winter onward, frost-pressed birch paper sails down to Tuyết Hỏa Giác to line cooling jackets, returning steady oak charcoal and warming remedies to shelter every lake village without ever forcing open the founder's sealed box.",
+        "log": "{root} witnessed Sương Tùng Các and Hồng Lô Cốc ratify the Frost-and-Kiln Charter.",
+        "choices": [
+          {
+            "label": "Accept pine-resin ward talismans and a modest stipend from sect stores",
+            "success": {
+              "text": "Nhạc Hoa Bì presents two frost-pressed serenity talismans and a pouch drawn from Sương Tùng Các's coffers. Every lantern jetty along Cold Moon Wood welcomes you as an honoured friend."
+            }
+          },
+          {
+            "label": "Study calm qi circulation under the frost lanterns beside {other}",
+            "success": {
+              "text": "Beneath calm blue lantern light over still lake ice, {other} teaches you how to guide qi smoothly without parching your channels, just like anchoring wards in living pines. Your inner demons recede."
+            }
+          },
+          {
+            "label": "Write off the northern villages' old birch-bark debts in the charter rider",
+            "success": {
+              "text": "Backed by your decisive help from bark shed to ice shore, Văn Hàn Đăng and Nhạc Hoa Bì immediately endorse your rider. The old debt ledger burns in a Hồng Lô brazier, granting you deep Dao insight and lasting Sương Tùng renown."
+            }
+          }
+        ]
+      },
+      "story_a7m_08": {
+        "name": "Snow Jackets of the Red Furnace: Trial by Quench",
+        "log_done": "{player} helped Hồng Lô Cốc preserve its snow-jacket furnace baffles, temper a twin-element blade, and seal the Frost-and-Kiln Charter.",
+        "log_failed": "{player} left the volcanic valley of Snow and Fire Cape, leaving Hồng Lô Cốc to settle its furnace quarrel alone.",
+        "log_timeout": "The winter furnace cycle at Hồng Lô Cốc passed its quench window, closing Elder Chử Xích Thiết's invitation."
+      },
+      "st_a7m_08_1": {
+        "title": "The Uncooled Furnace and the Snow-Jacket Dispute",
+        "text": "Volcanic steam curls up from Hồng Lô Cốc's never-cooling hearth into salt-sharp snow air. Resting a glowing smithing hammer on a black anvil, the {other_realm} elder {other} speaks in a gravelly voice: 'True disciple Ngụy Đan Chu keeps demanding we strip First Elder Tần Tuyết Thán's snow jackets off the Red Furnace to push raw fire. I need a steady hand to test my sea-ice quench work and escort a salvage boat bringing fire-jade and northern Sương Tùng ward paper back from Kình Cốt reef.'",
+        "log": "{other} invited {root} to join Hồng Lô Cốc's frost-and-fire forge trial and escort its reef salvage boat.",
+        "choices": [
+          {
+            "label": "Step into the forge ring and test your mettle against {other}",
+            "success": {
+              "text": "You weather three mountain-heavy strikes from {other}'s hammer; sparks shower the yard and silence Ngụy Đan Chu's hecklers. {other} laughs aloud and claps your shoulder: 'Well met! Let us head for Kình Cốt reef!'"
+            },
+            "failure": {
+              "text": "{other}'s blazing hammer swings numb your guard and drive you back, yet the elder grins that you never flinched from furnace heat and waves you toward the jetty."
+            }
+          },
+          {
+            "label": "Consult Tần Tuyết Thán and Giải Bách Bộ on stabilizing the snow jackets",
+            "success": {
+              "text": "You listen to Tần Tuyết Thán explain her Snow Hearth Primer and confirm how vital Satchel Hall's healers remain inside the valley. {other} nods and leads you down to Captain Nghiêu Vọng Kình's skiff."
+            }
+          },
+          {
+            "label": "Withdraw—Hồng Lô Cốc's internal hearth debate is none of your affair",
+            "success": {
+              "text": "{other} shrugs and brings his hammer back down on glowing iron. You leave the steaming caldera behind for the cold coastal road."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_2": {
+        "title": "Raiders Over Kình Cốt Reef",
+        "text": "Off Kình Cốt point, veteran outer captains Nghiêu Vọng Kình and Cao Hải Mặc have just hauled ancient fire-jade slabs and crates of northern Sương Tùng ward paper aboard when a black skiff rams the rail. Brandishing a salt-pitted boarding hook, {npc} barks: 'Fire-jade on an ash-boat guarded only by outer hands? Hand over the jade and the paper chests!'",
+        "log": "{root} clashed with sea raider {npc} over Hồng Lô Cốc's fire-jade and ward-paper cargo off Kình Cốt point.",
+        "choices": [
+          {
+            "label": "Fight {npc} on the deck to protect both fire-jade and ward paper",
+            "success": {
+              "text": "You parry the boarding hook and send {npc} sprawling back into the black skiff until the raiders cut loose and flee. Clutching his family's salvaged fire-jade, Nghiêu Vọng Kình bows in gratitude and steers for shore."
+            },
+            "failure": {
+              "text": "{npc} slices a lash rope and makes off with an ore sack before Cao Hải Mặc's signal flare lights the water. Fortunately both the core fire-jade and the northern paper chests remain safe."
+            }
+          },
+          {
+            "label": "Brace the helm with Constitution and help Cao Hải Mặc outmaneuver the skiff",
+            "success": {
+              "text": "Bracing the heavy tiller line, you help Cao Hải Mặc cut clean through the chop and leave {npc}'s skiff wallowing behind salt mist. Every crate reaches Hồng Lô Cốc dry."
+            },
+            "failure": {
+              "text": "Heavy chop bruises your shoulder and scrapes the hull planks, yet the ash-boat still limps safely into Hồng Lô Cốc's warm bay with the fire-jade intact."
+            }
+          },
+          {
+            "label": "Fire the valley warning flare and invoke Hồng Lô Cốc's patrols",
+            "success": {
+              "text": "The crimson flare climbs high over the reef, prompting {npc} to curse and sheer off before valley elders can descend. The cargo docks safely."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_3": {
+        "title": "Ice and Fire in One Hearth",
+        "text": "Before the glowing Red Furnace, Master Đồng Hồng Lô watches in silence while {other} lowers the white-hot fire-jade alloy blade toward a snow-water quench vat lined with Sương Tùng paper. Violent heat surges, threatening to crack both steel and cooling jacket alike. 'Hold the rhythm!' {other} shouts over the hiss. 'If this quench holds, even Ngụy Đan Chu must admit ice and flame together are Hồng Lô Cốc's true road!'",
+        "log": "{root} assisted {other} during the critical frost-and-fire blade quench before Master Đồng Hồng Lô.",
+        "choices": [
+          {
+            "label": "Channel Forge, Fire, or Alchemy Dao to balance the quench tempo",
+            "success": {
+              "text": "You guide the steam down the vat rim in two measured pulses, echoing the Snow Hearth Primer. The blade emerges from white mist ringing pure and uncracked, earning a rare approving nod from Master Đồng Hồng Lô."
+            }
+          },
+          {
+            "label": "Read Lương Hỏa Tuyền's two-batch steam cues with Comprehension",
+            "success": {
+              "text": "Catching the exact beat when steam shifts from white to pale blue, you open the jacket vent. The twin-element blade sets without a hairline flaw, drawing a quiet smile from Tần Tuyết Thán."
+            },
+            "failure": {
+              "text": "A half-beat delay leaves shallow pitting along the spine, yet the Sương Tùng paper lining saves the core—still proving the snow jacket's worth."
+            }
+          },
+          {
+            "label": "Steady the quench vat rim on {other}'s mark so the ice bath stays level",
+            "success": {
+              "text": "You brace the bronze frame through scalding steam right on {other}'s count. As vapour clears, the alloy blade gleams dull red edged with frost before the whole forge yard."
+            }
+          }
+        ]
+      },
+      "st_a7m_08_4": {
+        "title": "Sealing the Frost-and-Kiln Charter at Hồng Lô Cốc",
+        "text": "With the newly quenched frost-and-fire blade resting warm upon the stone table, Master Đồng Hồng Lô decrees that the snow jackets stay on the Red Furnace and formally seals the Frost-and-Kiln Charter with Sương Tùng Các. Steady kiln charcoal and Satchel Hall winter remedies will sail north in return for frost-pressed ward paper. Raising a hot cup, {other} laughs heartily: 'Well then, forge-mate—what reward do you claim from Hồng Lô Cốc?'",
+        "log": "{root} witnessed Hồng Lô Cốc seal the Frost-and-Kiln Charter and uphold its snow-jacket forge tradition.",
+        "choices": [
+          {
+            "label": "Accept refined fire-jade ore and a restorative pill from Satchel Hall",
+            "success": {
+              "text": "{other} cuts a prime ingot from the forge run for your pack while Giải Bách Bộ adds a beeswax-sealed Spring-Return Pill. Your name carries weight across Snow and Fire Cape."
+            }
+          },
+          {
+            "label": "Listen as Tần Tuyết Thán and {other} discuss harmonizing ice and fire",
+            "success": {
+              "text": "Sitting by the steady hearth while coastal snow hisses against the caldera rim, you grasp the balance of fierce heat and quiet chill from both elders. Qi flows smoother through your Dao Source."
+            }
+          },
+          {
+            "label": "Urge Master Đồng Hồng Lô to admit Water-root disciples to the inner hearth",
+            "success": {
+              "text": "Moved by your unbroken proof from anvil to reef to quench vat, Đồng Hồng Lô ponders long and lifts the ancient ban, bringing quiet tears to Tần Tuyết Thán's eyes. You gain lasting Dao insight and Hồng Lô Cốc's deepest respect."
+            }
+          }
+        ]
+      },
+      "story_a7m_09": {
+        "name": "Hundred Feathers on the Canopy Wind",
+        "log_done": "{player} helped Bách Vũ Các secure Wutong Ridge's post-bird routes and seal the Plume-and-Brush Accord with Họa Tinh Đường.",
+        "log_failed": "{player} left the wutong canopy of Wutong Ridge, stepping back from Bách Vũ Các's feather-tribute dispute.",
+        "log_timeout": "The moulting season atop Wutong Ridge passed, shelving Elder Tống Thúy Vũ's invitation."
+      },
+      "st_a7m_09_1": {
+        "title": "Poachers Beneath the Wutong Moulting Lofts",
+        "text": "Wind rushes through the tall wutong crowns around Bách Vũ Các as a sharp bamboo whistle cuts the air. Landing lightly with a spirit-bow drawn, the {other_realm} elder {other} points toward a green-cloaked rogue hauling nets over young post-birds. Drawing a wicked knife, {npc} sneers: 'Black-market fan plumes tripled in price—Bách Vũ Các are just bird-keepers for Phượng Minh Cung anyway, so stay out of my haul!'",
+        "log": "{root} caught poacher {npc} netting young post-birds beneath Bách Vũ Các's moulting lofts alongside {other}.",
+        "choices": [
+          {
+            "label": "Fight {npc} immediately to free the trapped post-birds",
+            "success": {
+              "text": "You sever the net ropes and subdue {npc} in a crisp exchange. The frightened fledglings lift safely back to the roosts, and {other} unstrings her bow with a warm nod toward Mistress Tạ Thanh Loan's hall."
+            },
+            "failure": {
+              "text": "{npc} slashes your sleeve and bolts into the undergrowth ahead of {other}'s arrow, abandoning his nets. Though bruised, you saved the brood, and {other} welcomes you up to the pavilion."
+            }
+          },
+          {
+            "label": "Use Wind or Beast Dao to guide the trapped birds cleanly out of the nets",
+            "success": {
+              "text": "A gentle gust and soft whistle guide the birds cleanly out of the tangled cords and skyward. Left empty-handed, {npc} slips away while {other} studies you with quiet admiration."
+            }
+          },
+          {
+            "label": "Step aside—Bách Vũ Các's canopy patrol is their own responsibility",
+            "success": {
+              "text": "{other} frowns and looses a warning shaft that drives {npc} down the ravine without glancing back at you. You depart quietly beneath the wutong shade."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_2": {
+        "title": "The Hundred-Feather Fan and Northern Ink",
+        "text": "Inside the cedar-scented moulting loft, Mistress Tạ Thanh Loan and co-founder Tạ Thanh Thước inspect feather rolls tallied by Phù Vũ Tố while Hàng Thải Vũ trims fan ribs. Unrolled across the table lies a rain-fast Dipper silk scroll sent south from Họa Tinh Đường in Dao Quang Lĩnh. Pointing to the glossy ink, {other} explains: 'Mistress Tạ wants Bách Vũ Các respected as a peer hall rather than a Great Sect's errand-keepers. If we barter spirit-plume quills for Họa Tinh Đường's storm-proof ink, no courier pouch will ever blur in rain again.'",
+        "log": "{other} and Mistress Tạ Thanh Loan discussed the Họa Tinh Đường alliance with {root}.",
+        "choices": [
+          {
+            "label": "Test quill flex against the rain-fast northern ink with Comprehension",
+            "success": {
+              "text": "Trimming a blue-phoenix quill on a bias, you dip into Họa Tinh Đường's ink—the talisman stroke glides cleanly and shrugs off splashed water. Delighted, Tạ Thanh Thước sets the test quill in honour."
+            },
+            "failure": {
+              "text": "A slightly deep slit blurs the silk corner, yet Hàng Thải Vũ refines the bevel so the sample stays sharp enough for the Hà Loan courier flight."
+            }
+          },
+          {
+            "label": "Advise Tạ Thanh Loan to seal equal-partner terms right into the dispatch",
+            "success": {
+              "text": "Tạ Thanh Loan considers your counsel and nods, inscribing peer-hall wording into her letter to Kỷ Ngân Chúc before handing the tube to post-master Giải Vân Tiêu."
+            }
+          },
+          {
+            "label": "Check the long-haul wicker cages with Lâm Thê Ngô and Hoàn Trúc Lung",
+            "success": {
+              "text": "Hoàn Trúc Lung reinforces the supple bamboo latches so couriers stay unbruised on long legs. Satisfied, {other} signals the departure toward the Hà Loan relay."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_3": {
+        "title": "Ambush at the Hà Loan Bird-Post",
+        "text": "At the Hà Loan relay where Giải Vân Tiêu is launching the courier flock bearing quill samples and dispatches for Họa Tinh Đường, a cold-eyed enforcer wearing an outside guild badge blocks the loft door. Pointing an iron-shod staff at the waxed tube, {npc} snaps: 'If Bách Vũ Các builds its own storm-proof courier link with northern ink-makers, who buys from our brokers? Hand over the sample box!'",
+        "log": "{root} faced guild enforcer {npc} at the Hà Loan relay to safeguard Bách Vũ Các's courier dispatch.",
+        "choices": [
+          {
+            "label": "Fight {npc} head-on so Giải Vân Tiêu can launch the courier flock",
+            "success": {
+              "text": "You check {npc}'s fierce staff sweep and drive him clear off the loft steps. Overhead, Giải Vân Tiêu flips the latches and the entire courier flock climbs cleanly northward."
+            },
+            "failure": {
+              "text": "A heavy staff blow numbs your shoulder before {other}'s spirit arrow knocks {npc}'s weapon wide. By the time he recovers, the courier birds are specks in the northern clouds."
+            }
+          },
+          {
+            "label": "Invoke the Southern Hearth League to deter the guild enforcer openly",
+            "success": {
+              "text": "You display your Southern Hearth League token, warning that blocking the bird-post will bar his guild from every southern pier. Paling, {npc} lowers his staff as the couriers take wing."
+            }
+          },
+          {
+            "label": "Draw {npc} away from the front door so Giải Vân Tiêu launches out back",
+            "success": {
+              "text": "Holding up a decoy tube, you lure {npc} down the wharf alley long enough for Giải Vân Tiêu to loose the real couriers from the rear eaves."
+            }
+          }
+        ]
+      },
+      "st_a7m_09_4": {
+        "title": "The Plume-and-Brush Accord Beneath the Wutong Crown",
+        "text": "The lead courier alights softly on Bách Vũ Các's rail bearing Họa Tinh Đường's rain-fast brass seal ratifying the Plume-and-Brush Accord. Mistress Tạ Thanh Loan hangs the charter pennant beside the moulting loft while Tạ Thanh Thước receives a rare hundredth plume enclosed in gratitude. Perched on a breezy wutong bough, {other} smiles peacefully: 'Southern wings and northern brushes now answer as peers—claim your thanks from Bách Vũ Các.'",
+        "log": "{root} witnessed Bách Vũ Các and Họa Tinh Đường seal the Plume-and-Brush Accord.",
+        "choices": [
+          {
+            "label": "Accept swift-step talismans drawn with the new quills and fine stock",
+            "success": {
+              "text": "Hàng Thải Vũ presents prime spirit-plume crafting stock alongside two swift-step talismans inked with the first storm-proof batch. Every Bách Vũ relay henceforth flies your letters free."
+            }
+          },
+          {
+            "label": "Sit quietly on the high lookout branch beside {other} reading the wind",
+            "success": {
+              "text": "Without exchanging a word, you and {other} read the shifting forest wind across the wutong canopy all afternoon. Your mind clears and your cultivation settles deeply."
+            }
+          },
+          {
+            "label": "Establish the tribute-free Hà Loan to Dao Quang Lĩnh courier corridor",
+            "success": {
+              "text": "Backed by your proof from the moulting lofts to the Hà Loan quay, Tạ Thanh Loan stamps your independent courier corridor right into the accord. Giải Vân Tiêu gains his dream bird-roofed post-house, and you earn crisp Dao insight plus lasting Bách Vũ renown."
+            }
+          }
+        ]
+      },
+      "story_a7m_10": {
+        "name": "Dipper Ink Against the Counterfeit Seal",
+        "log_done": "{player} helped Họa Tinh Đường expose the forged Dipper talismans without opening the secret box and seal the Plume-and-Brush Accord.",
+        "log_failed": "{player} left the Mặc Yên soot kilns of Dao Quang Lĩnh, leaving Họa Tinh Đường to hunt the forgers alone.",
+        "log_timeout": "The winter proof-candle at Họa Tinh Đường burned down before the counterfeit Dipper hunt could conclude."
+      },
+      "st_a7m_10_1": {
+        "title": "Mặc Yên Soot Kilns and the Bleeding Dipper Seal",
+        "text": "By flickering taper-light beside Họa Tinh Đường's Mặc Yên soot kilns, the {other_realm} hall-mistress {other} lays two Dipper talismans across a rain-wet slate. The left sheet holds razor-black lines while the right bleeds pale violet. 'Someone is flooding northern stalls with forged Dipper talismans mixed from stolen Huyền Chi Thôn fungus dye,' {other} says softly, eyes cool. 'I must shatter their ring without ever opening our founder's box—and test the spirit-quill samples arriving from Bách Vũ Các in the south.'",
+        "log": "{other} enlisted {root} to help Họa Tinh Đường trace the forged Dipper talismans and test Bách Vũ Các's quills.",
+        "choices": [
+          {
+            "label": "Take the bleeding talisman as evidence and trace the dye to the studio",
+            "success": {
+              "text": "{other} wraps the bleeding counterfeit in oilpaper for your sleeve and leads you toward the painting studio where Lăng Mặc Khanh and Tống Mặc Tinh await."
+            }
+          },
+          {
+            "label": "Use Painting or Ink Dao to expose the flaw in the counterfeit soot blend",
+            "success": {
+              "text": "At a glance you spot the missing aged-pine binder and the broken qi turn across the fourth star. {other} raises an impressed eyebrow and grants you full trust inside the Hall."
+            }
+          },
+          {
+            "label": "Decline—counterfeit talismans and sealed boxes invite needless trouble",
+            "success": {
+              "text": "{other} snuffs the proof candle and folds the slate without another word. You descend the vermilion-pine ridge of Dao Quang Lĩnh."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_2": {
+        "title": "Drifting Dipper Leylines and the Buyout Dispute",
+        "text": "Inside the soot-scented studio, Tống Mặc Tinh spreads black silk charting subtle drifts in the northern Dipper leylines while Lạc Tố Bình argues over Thính Vũ Lâu's lucrative bid to buy out the rain-fast stroke. Ink-master Lăng Mặc Khanh and village steward Lục Thanh Chi listen in silence. {other} turns to you: 'Before we intercept the counterfeiter's broker tonight, exchange blows with me beside this star-chart to test whether our new quill stroke holds a live array!'",
+        "log": "{other} invited {root} to test the new quill-drawn Dipper array in a live bout before tonight's sting.",
+        "choices": [
+          {
+            "label": "Spar with {other} to test the new Dipper ink array under live qi",
+            "success": {
+              "text": "As your strike meets {other}'s brush-sharp qi, all seven Dipper stars on the silk flare evenly—proving Bách Vũ quills with Mặc Yên soot outclass every imitation. Even Lạc Tố Bình lowers her voice and drops the buyout talk."
+            },
+            "failure": {
+              "text": "{other}'s poised brush-work turns your thrust aside, yet the silk chart holds steady brilliance through the clash. Pleased, {other} signals the march toward tonight's exchange."
+            }
+          },
+          {
+            "label": "Cross-check Huyền Chi Thôn's violet-dye ledger with Tống Mặc Tinh",
+            "success": {
+              "text": "You quickly spot three missing casks of violet fungus dye on a southbound cart tally, pinpointing tonight's handoff clearing at the edge of the vermilion pines."
+            },
+            "failure": {
+              "text": "Cleverly scraped entries slow your audit until Nhiếp Tố Hàn recalls a cart driver's boast, giving you tonight's rendezvous clearing."
+            }
+          },
+          {
+            "label": "Pack rainwater flasks and oilpaper with Lăng Mặc Khanh to expose the fakes",
+            "success": {
+              "text": "Lăng Mặc Khanh chuckles and adds a pinch of aged pine ash to your test pouch so a single splash will unmask every counterfeit on sight."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_3": {
+        "title": "Midnight Exchange in the Vermilion Pines",
+        "text": "At midnight beneath dew-heavy vermilion pines, a wood-masked broker is handing over two chests of forged Dipper talismans when you and {other} step out to block the track. Drawing twin short blades, hired bodyguard {npc} lunges forward: 'Họa Tinh Đường dares not open its secret box, so how will you prove these are fakes? Silence them first and ask later!'",
+        "log": "{root} battled hired bodyguard {npc} at the midnight counterfeit-talisman exchange in the vermilion pines.",
+        "choices": [
+          {
+            "label": "Defeat {npc} and seize both counterfeit chests for a public water test",
+            "success": {
+              "text": "You lock {npc}'s twin blades and drop him hard onto the pine needles. Before the stunned buyers, {other} splashes cold rainwater—both counterfeit chests bleed ugly violet while the talisman drawn with Bách Vũ quills shines jet-black!"
+            },
+            "failure": {
+              "text": "{npc} cleaves one chest open and flees under pepper dust, yet the scattered sheets bleed violet across the wet grass right before the buyers' eyes—shattering the forgery ring."
+            }
+          },
+          {
+            "label": "Use your sect standing to expose the stolen violet dye and isolate {npc}",
+            "success": {
+              "text": "Speaking with full sect authority, you expose the stolen Huyền Chi Thôn dye and splash the sample sheet in plain sight. Furious buyers turn on the broker, forcing {npc} to abandon the chests and bolt."
+            }
+          },
+          {
+            "label": "Splash rainwater straight across the open chests and fall back beside {other}",
+            "success": {
+              "text": "Both open chests run violet in seconds, sparking an uproar among the merchants that sends {npc} retreating into the dark."
+            }
+          }
+        ]
+      },
+      "st_a7m_10_4": {
+        "title": "Before the Candle Burns Down: The Plume-and-Brush Accord",
+        "text": "With the counterfeit ring exposed across Dao Quang Lĩnh and Họa Tinh Đường's founder's box left untouched, {other} lights a fresh candle, dips a southern Bách Vũ quill into Mặc Yên soot, and signs the Plume-and-Brush Accord. Lăng Mặc Khanh smiles beside an ageless fresh ink batch while Huyền Chi Thôn's granaries fill ahead of first snow. Quietly, {other} slides a lacquered box across the table toward you.",
+        "log": "{root} witnessed Họa Tinh Đường ratify the Plume-and-Brush Accord with Bách Vũ Các and preserve its Dipper ink craft.",
+        "choices": [
+          {
+            "label": "Accept authentic rain-fast Dipper talismans and a stipend from the Hall",
+            "success": {
+              "text": "{other} gifts two Diamond Ward talismans brushed in fresh Mặc Yên ink alongside spirit stones from the Hall's coffers. Northern scriptoria and ink yards greet you with quiet esteem."
+            }
+          },
+          {
+            "label": "Study the northern Dipper leyline scroll beside {other} and Tống Mặc Tinh",
+            "success": {
+              "text": "Fine soot lines linking the seven stars lay bare the plateau's hidden qi currents before your eyes. Watching the brushwork until the candle burns low clears your spirit and advances your cultivation."
+            }
+          },
+          {
+            "label": "Institute the public Plume-and-Brush water-proof hallmark for minor sects",
+            "success": {
+              "text": "Moved by your unbroken proof from studio to midnight raid, {other} writes your public water-proof hallmark straight into the Plume-and-Brush Accord—ending counterfeits while keeping the founder's box sealed forever. You earn lasting Dao insight and deep Họa Tinh Đường renown."
+            }
+          }
+        ]
+      }
+    }
+  }
+}

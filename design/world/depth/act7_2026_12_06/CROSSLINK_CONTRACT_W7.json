@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave7",
+  "description": "10 shared Wave 7 world flags (scope: world) and strict worker ID prefixes: 6 Batch-3 Dao Way Trials + 4 Master-Disciple / Sworn-Brotherhood / Corrupt-Elder Purge personal sagas.",
+  "worker_id_prefixes_w7": {
+    "endgame": [
+      "story_a7w_29..40",
+      "st_a7w_29..40_*"
+    ],
+    "origins-sects": [
+      "story_a7p_01..08",
+      "st_a7p_01..08_*"
+    ],
+    "loop-hooks": [
+      "ev_a7p_73..96",
+      "ev_a7h_135..174"
+    ],
+    "dialogue-names": [
+      "dialogue_lines_add (+240 -> 770)",
+      "person_lines (+60 -> 331)",
+      "wfl_223..246",
+      "bl_137..156"
+    ],
+    "late-quests": [
+      "swe_a7_37..48",
+      "SWE-a7-37-a..48-c",
+      "cl_a7_41..60",
+      "qt_a7_65..84"
+    ]
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_w7_way_water_and_wood",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_29",
+        "story_a7w_30"
+      ],
+      "ways": [
+        "thuy",
+        "moc"
+      ],
+      "scope": "world",
+      "summary": "Player completed the Water Dao or Wood Dao trial, attuning to tidal currents and living spirit-wood."
+    },
+    {
+      "flag": "ov_act7_w7_way_metal_and_earth",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_31",
+        "story_a7w_32"
+      ],
+      "ways": [
+        "kim",
+        "tho"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Metal Dao or Earth Dao trial, forging unyielding edge and bedrock poise."
+    },
+    {
+      "flag": "ov_act7_w7_way_light_and_lunar",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_33",
+        "story_a7w_34"
+      ],
+      "ways": [
+        "quang",
+        "thai_am"
+      ],
+      "scope": "world",
+      "summary": "Player mastered the Light Dao or Lunar Dao trial, balancing blinding noon radiance and cold moonlit reflection."
+    },
+    {
+      "flag": "ov_act7_w7_way_ward_and_craft",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_35",
+        "story_a7w_36"
+      ],
+      "ways": [
+        "thu_keep",
+        "ky_craft"
+      ],
+      "scope": "world",
+      "summary": "Player completed the Warding Dao or Artifice Dao trial, raising unbroken shields and masterwork engines."
+    },
+    {
+      "flag": "ov_act7_w7_way_mirage_and_painting",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_37",
+        "story_a7w_38"
+      ],
+      "ways": [
+        "hu_thuc",
+        "hoa_paint"
+      ],
+      "scope": "world",
+      "summary": "Player saw through the Illusion-Truth Dao or Painting Dao trial, separating inked phantoms from living form."
+    },
+    {
+      "flag": "ov_act7_w7_way_bodhi_and_wine",
+      "owner": "endgame",
+      "category": "dao_way_b3",
+      "stories": [
+        "story_a7w_39",
+        "story_a7w_40"
+      ],
+      "ways": [
+        "bo_de",
+        "tuu"
+      ],
+      "scope": "world",
+      "summary": "Player finished the Bodhi Dao or Wine Dao trial, uniting lucid detachment with unrestrained clarity."
+    },
+    {
+      "flag": "ov_act7_w7_personal_master_oath",
+      "owner": "origins-sects",
+      "category": "personal_saga",
+      "stories": [
+        "story_a7p_01",
+        "story_a7p_02"
+      ],
+      "scope": "world",
+      "summary": "Player answered a master-disciple legacy oath, defending an aging mentor or inheriting an unfinished sword-scroll."
+    },
+    {
+      "flag": "ov_act7_w7_personal_sworn_brotherhood",
+      "owner": "origins-sects",
+      "category": "personal_saga",
+      "stories": [
+        "story_a7p_03",
+        "story_a7p_04"
+      ],
+      "scope": "world",
+      "summary": "Player stood by sworn siblings through ambush and debt, cementing a notorious blood-oath reputation across the provinces."
+    },
+    {
+      "flag": "ov_act7_w7_personal_elder_purge",
+      "owner": "origins-sects",
+      "category": "personal_saga",
+      "stories": [
+        "story_a7p_05",
+        "story_a7p_06"
+      ],
+      "scope": "world",
+      "summary": "Player exposed and defeated corrupt sect elders skimming spirit-vein tithes and selling disciples into ambush."
+    },
+    {
+      "flag": "ov_act7_w7_personal_dao_companion_vow",
+      "owner": "origins-sects",
+      "category": "personal_saga",
+      "stories": [
+        "story_a7p_07",
+        "story_a7p_08"
+      ],
+      "scope": "world",
+      "summary": "Player weathered a rival-clan trial and tribulation pact to honor a Dao companion vow."
+    }
+  ]
+}

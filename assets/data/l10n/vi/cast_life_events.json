@@ -834,6 +834,750 @@
     "scenario.cl_dw_24.century_tea_parley": {
       "headline": "Nguyệt Thanh Trà Mở Hội Trà Cuối Thế Kỷ Tại {place}",
       "text": "Dưới trăng thu thanh vắng tại {place}, {a} pha ấm Nguyệt Trà mời hai vị cố nhân khác thế hệ {b} và {c} cùng luận chuyện trăm năm hưng phế. Hương trà lắng đọng khiến tâm ma tiêu tan, ba người kết giao vong niên."
+    },
+    "scenario.cl_a7_01.pins_reinforced": {
+      "headline": "Ba Nhà Duyên Hải Gia Cố Châm Băng Tại {place}",
+      "text": "Giữa gió tuyết gắt quanh {place}, {a} cùng {b} và {c} kiểm tra từng mũi châm cốt kình ngư quanh khe băng cổ, khóa kín rạn nứt hàn khí trước khi mùa đông ập xuống."
+    },
+    "scenario.cl_a7_01.frost_backlash": {
+      "headline": "Đụng Hàn Mạch Trào Ngược Ngoài {place}",
+      "text": "Khi đang thay châm phong ấn gần {place}, một luồng hàn khí bất ngờ trào ra khiến {a} và {b} bị lạnh buốt kinh mạch, phải nhờ {c} che chở mới rút an toàn về trạm nghỉ."
+    },
+    "scenario.cl_a7_02.relic_split": {
+      "headline": "Chia Cổ Phù Huyết Mặc Dưới Mưa Đêm {place}",
+      "text": "Giữa phế tích lạnh lẽo gần {place}, {a} và {b} cùng khai mở một thạch hộp chôn sâu dưới gốc hòe cổ, chia nhau phần tàn quyển phù lục rồi lặng lẽ tan vào màn sương."
+    },
+    "scenario.cl_a7_02.shadow_clash": {
+      "headline": "Tranh Đoạt Cốt Bút Trong Cổ Mộ {place}",
+      "text": "Vừa nhấc nắp thạch hộp ở {place}, {a} và {b} liền trở mặt tung chiêu tranh đoạt lọ mực cổ; trận đấu ngắn ngủi để lại vết nứt phù văn và mối hiềm khích khó xóa."
+    },
+    "scenario.cl_a7_03.grove_mapped": {
+      "headline": "Khảo Sát Rừng Sương Ngoại Vi {place}",
+      "text": "Lợi dụng sớm mai sương dày quanh {place}, {a} dẫn đường xuyên màn sương giúp {b} đánh dấu thêm ba khoảnh linh mộc trăm năm chưa từng bị đốn trộm."
+    },
+    "scenario.cl_a7_03.poacher_ambush": {
+      "headline": "Đuổi Bắt Toán Đốn Trộm Linh Mộc Tại {place}",
+      "text": "Trong chuyến tuần rừng gần {place}, {a} và {b} bất ngờ chạm trán toán săn gỗ lậu; cả hai phối hợp đánh tan bọn xâm nhập và thu giữ nhiều rìu phù tinh xảo."
+    },
+    "scenario.cl_a7_04.glacier_roots_found": {
+      "headline": "Tìm Thấy Mạch Thảo Chịu Sương Dưới Băng Tại {place}",
+      "text": "Giữa đợt thiết sương kéo dài, {a} và {b} cùng dẫn đội tìm thảo xuống khe suối ấm gần {place}, phát hiện vạt tuyết liên còn nguyên dược tính giúp cứu nhiều lò đan phương bắc."
+    },
+    "scenario.cl_a7_04.lean_harvest": {
+      "headline": "Chuyến Tìm Dược Giữa Bão Tuyết Quanh {place}",
+      "text": "Bão tuyết phủ trắng triền núi quanh {place} khiến chuyến hái thuốc của {a} và {b} chỉ gom được một nửa dự kiến, song cả hai vẫn chia đều số linh thảo cứu trợ."
+    },
+    "scenario.cl_a7_05.reef_beacon_salvage": {
+      "headline": "Vớt Cổ Hải Đăng Ngoài Rạn Đá {place}",
+      "text": "Nhân đại triều trăm năm rút cạn dải đá ngầm gần {place}, {a} và {b} trục vớt thành công một chiếc hải đăng đồng khắc phù cổ, mang về soi sáng đường biển hai châu."
+    },
+    "scenario.cl_a7_05.squall_retreat": {
+      "headline": "Sóng Lớn Ập Tới Giữa Cuộc Trục Vớt Tại {place}",
+      "text": "Triều dâng sớm hơn dự liệu buộc {a} và {b} bỏ lại rương quặng cổ ngoài bãi đá {place}, chỉ kịp đưa thuyền hộ tống trở vào vịnh an toàn."
+    },
+    "scenario.cl_a7_06.pass_held": {
+      "headline": "Cố Thủ Cửa Ải Chiến Tuyến Tại {place}",
+      "text": "Trước đợt tiến công dồn dập vào {place}, {a} của {sect_a} cùng {b} của {sect_b} giữ vững trận thế suốt hai canh giờ, đánh bật mũi tiên phong đối phương."
+    },
+    "scenario.cl_a7_06.costly_withdrawal": {
+      "headline": "Đoạn Hậu Rút Quân Khỏi {place}",
+      "text": "Khi cờ hiệu lệnh rút lui vang lên ngoài {place}, {a} tự nguyện ở lại đoạn hậu che chắn cho {b} và toán thương binh rút về hậu cứ nguyên vẹn."
+    },
+    "scenario.cl_a7_07.ford_duel": {
+      "headline": "Thử Thương Dưới Bến Sương Ngoài {place}",
+      "text": "Trên bãi đá ven sông gần {place}, {a} và {b} giao thủ ba mươi hiệp không phân thắng bại, cuối cùng cùng thu binh để giữ nguyên giới tuyến hai tông."
+    },
+    "scenario.cl_a7_07.quiet_parley": {
+      "headline": "Đàm Phán Ngắn Giữa Hai Đội Tuần Giang Tại {place}",
+      "text": "Gặp nhau trên tuyến tuần biên gần {place}, {a} và {b} bỏ qua lời khích bác của thuộc hạ, tự trao đổi danh sách thuyền buôn để tránh đổ máu vô ích."
+    },
+    "scenario.cl_a7_08.oasis_clash": {
+      "headline": "Đụng Độ Đêm Trăng Bên Ốc Đảo {place}",
+      "text": "Giữa sa mạc đêm lạnh ngoài {place}, đội kỵ đêm của {a} chạm trán toán tuần tra do {b} chỉ huy; kiếm khí băng sương và huyết đao va nhau tóe lửa trước khi hai bên rút về hai phía cồn cát."
+    },
+    "scenario.cl_a7_08.hostage_message": {
+      "headline": "Trao Mật Tín Giữa Sa Mạc Tại {place}",
+      "text": "Thay vì rút đao giữa giếng nước {place}, {a} đặt lại một phong thư không ký tên trước mặt {b}, mở ra lối đàm phán mỏng manh cho vụ con tin năm 1121."
+    },
+    "scenario.cl_a7_09.bells_hold_wall": {
+      "headline": "Tiếng Chuông Hộ Thành Phá Đợt Tập Kích Đêm Tại {place}",
+      "text": "Khi địch quân áp sát tường thành {place} trong sương đêm, {a} giật vang chuỗi chuông trấn trận phối hợp cùng {b} chặn đứng đợt tập kích, giữ trọn kho lương trong thành."
+    },
+    "scenario.cl_a7_09.cracked_bell": {
+      "headline": "Chuông Cảnh Báo Nứt Vỡ Khi Giữ Thành {place}",
+      "text": "Chiếc chuông đồng chủ lực nứt một đường dài sau trận pháo kích vào {place}, nhưng {a} cùng {b} vẫn kiên trì truyền linh lực giữ trận đến lúc viện binh tới."
+    },
+    "scenario.cl_a7_10.river_steppe_pincer": {
+      "headline": "Liên Quân Băng Giang – Nhạn Trận Đánh Tan Đạo Tặc Tại {place}",
+      "text": "Nhờ tín hiệu sớm từ các chòi câu băng của {b}, kỵ đội Nhạn Trận dưới tay {a} kịp thời quây gọn toán cướp mùa đông ngoài {place}, bảo vệ an toàn các làng ven sông."
+    },
+    "scenario.cl_a7_10.icy_pursuit": {
+      "headline": "Truy Kích Dọc Bờ Băng Ngoài {place}",
+      "text": "Toán cướp tháo chạy qua mặt sông đóng băng mỏng gần {place}; {a} và {b} dừng truy kích đúng lúc để tránh sập băng, thu hồi toàn bộ xe hàng bị bỏ lại."
+    },
+    "scenario.cl_a7_11.blade_spear_insight": {
+      "headline": "Luận Kiếm – Thương Đạo Dưới Trăng Tại {place}",
+      "text": "Tại bãi đá vắng gần {place}, {a} và {b} chỉ dùng cành khô thay binh khí đấu trọn một đêm, đến rạng đông cả hai đều ngộ ra bước chuyển khí tinh diệu giữa kiếm ý và thương thế."
+    },
+    "scenario.cl_a7_11.unyielding_edges": {
+      "headline": "Kiếm Thương Tranh Phong Bất Phân Thắng Bại Tại {place}",
+      "text": "Cuộc thử chiêu giữa {a} và {b} tại {place} kết thúc trong tiếng gió rít khi hai luồng đạo ý ngang tài ngang sức, để lại lời hẹn tái đấu sau mười năm."
+    },
+    "scenario.cl_a7_12.steam_harmony": {
+      "headline": "Băng Hỏa Tương Tế Tại Linh Trì {place}",
+      "text": "Bên hồ nước nóng giáp tuyết tại {place}, {a} vận Hỏa Đạo đối chiếu cùng Băng Đạo của {b}; sương trắng bốc cao suốt ba ngày giúp đôi bên cùng gột sạch tạp khí kinh mạch."
+    },
+    "scenario.cl_a7_12.cracked_basin": {
+      "headline": "Khí Băng Hỏa Xung Kích Làm Nứt Đá Quanh {place}",
+      "text": "Luồng hỏa khí và hàn ý mất nhịp trong giây lát tại {place}, làm nứt toác bậc đá bên hồ; {a} và {b} kịp thu công và ghi chép lại bài học quý cho hậu bối."
+    },
+    "scenario.cl_a7_13.sealed_elixir_batch": {
+      "headline": "Khắc Ấn Khóa Đan Hương Tại {place}",
+      "text": "Tại tĩnh thất ở {place}, {a} mở lò luyện lô linh đan thượng hạng trong lúc {b} khắc Ấn Đạo lên nắp bình ngọc để giữ trọn dược lực suốt trăm năm không bay hơi."
+    },
+    "scenario.cl_a7_13.furnace_notes": {
+      "headline": "Trao Đổi Đan Phương Và Ấn Phổ Tại {place}",
+      "text": "Dù mẻ đan thử nghiệm chưa đạt độ viên mãn tại {place}, cuộc đàm đạo giữa {a} và {b} mở ra phương pháp dùng Ấn Đạo ổn định hỏa hậu rất được giới luyện đan chú ý."
+    },
+    "scenario.cl_a7_14.lightning_temper": {
+      "headline": "Mượn Lôi Khí Kinh Trập Luyện Thần Hồn Tại {place}",
+      "text": "Trong đêm giông trên đỉnh gần {place}, {a} ngồi tĩnh tọa ngay mép khe lôi mạch dưới sự giám sát lặng lẽ của {b}, hóa giải tâm ma và làm thần hồn thêm sắc bén."
+    },
+    "scenario.cl_a7_14.soul_recoil": {
+      "headline": "Lôi Khí Phản Phệ Trong Mưa Đêm {place}",
+      "text": "Một tia sét lạc bất ngờ đánh lệch trận trụ tại {place} khiến {a} chao đảo nguyên thần; {b} xuất chưởng tán lôi kịp lúc song giọng trách phạt vang suốt hành lang."
+    },
+    "scenario.cl_a7_15.bamboo_charcoal_kiln": {
+      "headline": "Thử Than Linh Trúc Trong Lò Phượng Minh Tại {place}",
+      "text": "Tại xưởng lò ở {place}, {a} thử dùng than linh trúc do {b} mang tới thay gỗ thường; ngọn lửa xanh êm dịu giúp tỉ lệ thành đan tăng rõ rệt."
+    },
+    "scenario.cl_a7_15.kiln_recalibration": {
+      "headline": "Hiệu Chỉnh Hỏa Hậu Hợp Luyện Tại {place}",
+      "text": "Hai bậc lão luyện {a} và {b} thức trọn hai đêm tại {place} chỉnh lại khe gió cho lò đan liên tông, đặt nền móng cho nhiều mùa luyện dược yên ổn."
+    },
+    "scenario.cl_a7_16.autumn_harvest_toast": {
+      "headline": "Tiệc Mừng Vụ Hạt Trúc – Lụa Ráng Chiều Tại {place}",
+      "text": "Sau vụ thu hoạch hạt linh trúc và cuộn tơ hỏa mới tại {place}, {a} cùng {b} nâng chén trà trúc kết ước tương trợ lâu dài giữa Trúc Thực Viên và Chức Hà Các."
+    },
+    "scenario.cl_a7_16.loom_water_bargain": {
+      "headline": "Thương Thảo Tỷ Lệ Trao Đổi Tơ – Hạt Tại {place}",
+      "text": "Bên bàn tính gỗ ở {place}, {a} và {b} tranh luận sôi nổi về tỷ lệ đổi hạt trúc lấy lụa chống lửa, cuối cùng mỉm cười ký sổ khi đôi bên cùng thấy phần lợi chính đáng."
+    },
+    "scenario.cl_a7_17.midnight_tuning": {
+      "headline": "Định Nhịp Chuông Đồng – Khúc Mộ Đêm Thu Tại {place}",
+      "text": "Đêm không gió tại {place}, {a} ngân khúc trấn mộ còn {b} gõ nhẹ chuông đồng thử âm; hai dòng âm luật vốn đối nghịch bỗng ăn khớp đúng một quãng lặng, giúp đôi bên giữ trọn hòa ước ranh giới."
+    },
+    "scenario.cl_a7_17.frosty_courtesy": {
+      "headline": "Giữ Lễ Lạnh Nhạt Trước Ranh Giới Âm Luật Tại {place}",
+      "text": "Gặp nhau trong mưa phùn ở {place}, {a} và {b} chỉ trao đổi lịch trực canh ngắn gọn rồi chia tay, giữ được bình yên nhưng vẫn dè chừng nhau từng bước."
+    },
+    "scenario.cl_a7_18.escort_oath": {
+      "headline": "Trao Cờ Hộ Giá Tuần Tùng – Hoa Cái Tại {place}",
+      "text": "Tại trạm nghỉ giữa đèo {place}, {a} và {b} cùng đổi cờ hiệu tuần tra, thống nhất bảo vệ mọi đoàn sứ giả qua lại giữa Tùng Đào Cung và Thiên Xu Tông."
+    },
+    "scenario.cl_a7_18.protocol_debate": {
+      "headline": "Tranh Luận Nghi Thức Hộ Tống Tại {place}",
+      "text": "Kẻ chuộng giản tiện đường rừng, người giữ nghiêm nghi lễ trung nguyên—{a} và {b} tranh biện suốt buổi ở {place} nhưng rồi cùng bật cười chọn phương án gọn ghẽ nhất."
+    },
+    "scenario.cl_a7_19.old_wine_succession": {
+      "headline": "Bậc Tiền Bối Luận Chuyện Truyền Đèn Tại {place}",
+      "text": "Bên vò rượu tùng cất trăm năm tại {place}, {a} và {b} kể tên từng đệ tử trẻ xứng đáng giữ ấn tông môn, gửi gắm kỳ vọng cho thế hệ sắp bước vào kỷ nguyên mới."
+    },
+    "scenario.cl_a7_19.stern_standards": {
+      "headline": "Lời Khuyên Nghiêm Khắc Về Người Kế Nghiệp Tại {place}",
+      "text": "Tại {place}, {a} và {b} bất đồng về việc nên trao quyền sớm hay thử thách thêm lớp kế cận, nhưng cả hai đều đồng thuận giữ nghiêm chuẩn mực đạo tâm."
+    },
+    "scenario.cl_a7_20.century_toast": {
+      "headline": "Chén Trà Tiền 1350 Của Những Bậc Chứng Nhân Thế Kỷ Tại {place}",
+      "text": "Sau phiên nghị sự cuối thế kỷ tại {place}, {a}, {b} và {c} ngồi lại bên hiên đá lặng gió, nhấp chén trà cũ nhắc chuyện trăm năm hưng thịnh và chúc nhau còn gặp mặt sau mốc 1350."
+    },
+    "scenario.cl_a7_21.gale_lightning_accord": {
+      "headline": "Thử Nhịp Lôi – Phong Trên Đỉnh Gió Tại {place}",
+      "text": "Giữa cơn gió lớn quét ngang {place}, {a} cắm cọc đồng dẫn tiếng sấm còn {b} mượn luồng gió ngược xoay thân lướt nhẹ qua mép điện quang; đôi bên cùng lĩnh hội thêm một tầng tinh diệu của Lôi – Phong song đạo."
+    },
+    "scenario.cl_a7_21.split_gust": {
+      "headline": "Tranh Luận Nhanh – Chậm Của Lôi Phong Tại {place}",
+      "text": "Bên chén trà nguội tại {place}, {a} khẳng định sét đánh trước khi gió nổi còn {b} cho rằng gió dẫn đường cho mây tụ; cuộc đấu miệng biến thành trận tỉ thí thân pháp bất phân thắng bại."
+    },
+    "scenario.cl_a7_22.karst_herb_haul": {
+      "headline": "Hái Dược Đêm Trong Hang Đá Vôi Quanh {place}",
+      "text": "Không thắp một ngọn đuốc nào quanh hang tối gần {place}, {a} dẫn bước theo hơi lạnh vách đá giúp {b} cắt trọn vạt lá đôi giải độc vốn chỉ nở sau canh ba."
+    },
+    "scenario.cl_a7_22.sealed_vials": {
+      "headline": "Thử Thuốc Giữa Màn Đêm Tại {place}",
+      "text": "Trong gian phòng không đèn ở {place}, {a} giấu kín khí tức thử độ nhạy của làn hương độc do {b} điều chế; cả hai chia tay bằng cái gật đầu thận trọng dành cho kẻ ngang cơ."
+    },
+    "scenario.cl_a7_23.autumn_string_dream": {
+      "headline": "Hòa Khúc Cầm – Mộng Đêm Thu Tại {place}",
+      "text": "Dưới mái hiên lặng gió tại {place}, {a} gảy một khúc cổ cầm trầm ấm trong khi {b} dẫn đạo ý Mộng Đạo giữ trọn dư âm không tan, khiến khách nghe đàn quanh viện trút bỏ hết ưu phiền."
+    },
+    "scenario.cl_a7_23.snapped_silk_string": {
+      "headline": "Dây Tơ Đứt Nửa Khúc Đêm Đàn Tại {place}",
+      "text": "Một phím chuyển gấp làm dây tơ cổ cầm bật đứt giữa lúc {a} và {b} giao cảm tâm thần tại {place}; đôi bên cùng phá lên cười rồi ghi chú lại đoạn hòa âm còn dang dở."
+    },
+    "scenario.cl_a7_24.iron_array_lock": {
+      "headline": "Trận Pháp Hợp Lực Luyện Thể Khóa Chặt Tuyến Thủ Tại {place}",
+      "text": "Giữa trận giao tranh dữ dội quanh {place}, {a} đặt trận bàn dẫn khí ổn định thế trận còn {b} lấy thân thể cứng như sắt đứng chắn ngay mắt trận yếu nhất, giữ nguyên phòng tuyến không lùi nửa bước."
+    },
+    "scenario.cl_a7_24.battered_plate": {
+      "headline": "Cứu Trận Bàn Vỡ Giữa Khói Lửa {place}",
+      "text": "Khi một góc trận bàn nứt vỡ dưới đợt công phá vào {place}, {b} gánh trọn dư chấn giúp {a} kịp thay lõi ngọc trước lúc trận pháp sụp đổ."
+    },
+    "scenario.cl_a7_25.stele_road_rescue": {
+      "headline": "Hiệp Khách Và Ngự Thú Sư Giải Vây Đoàn Khảo Sát Tại {place}",
+      "text": "Khi đoàn đo giới bi bị bầy yêu thú lạc đàn chặn đường gần {place}, {a} dùng tiếng sáo dịu bầy thú trong lúc {b} chắn kiếm bảo vệ các thư lại an toàn, để lại giai thoại đẹp khắp vùng biên."
+    },
+    "scenario.cl_a7_25.frontier_toast": {
+      "headline": "Cạn Chén Rượu Biên Ải Bên Giới Bi {place}",
+      "text": "Sau buổi kiểm tra giới bi yên ả quanh {place}, {a} cùng {b} buộc ngựa bên bia đá mới quét rêu, uống cạn bầu rượu nhạt và hẹn ngày tái ngộ trên đường hành hiệp."
+    },
+    "scenario.cl_a7_26.hourglass_ledger": {
+      "headline": "Đếm Cát Luận Nhân Quả Trăm Năm Tại {place}",
+      "text": "Trước bình cát chảy chầm chậm tại {place}, {a} nhắc chuyện thời gian bào mòn bao đại tông hưng phế còn {b} lần giở sổ nhân quả cũ, cả hai cùng mỉm cười khép lại một mối chấp niệm nhiều đời."
+    },
+    "scenario.cl_a7_27.granite_spine_trial": {
+      "headline": "Thử Trận Khóa Cốt Trận – Thể Song Đạo Tại {place}",
+      "text": "Trên bãi đá rộng ngoài {place}, {a} bày ba vòng trận bàn chịu áp rồi để {b} đi chân trần xuyên qua từng mắt trận; cả hai cùng tìm ra nhịp nối giúp Trận Đạo và Thể Đạo hỗ trợ nhau không hao linh lực."
+    },
+    "scenario.cl_a7_27.cracked_cornerstone": {
+      "headline": "Sứt Mẻ Đá Trận Sau Cú Chùy Thử Lực Tại {place}",
+      "text": "Một cú vai húc thử lực của {b} làm nứt đôi phiến đá góc trận tại {place}, khiến {a} vừa tiếc công khắc cả tháng vừa chịu phục sức bền gân cốt hiếm có."
+    },
+    "scenario.cl_a7_28.warden_hound_oath": {
+      "headline": "Lập Ước Thú – Hiệp Hộ Trục Đường Núi Quanh {place}",
+      "text": "Bên đống lửa trại rìa {place}, {a} dẫn bầy linh thú dò dấu sơn tặc còn {b} cắt người chặn hai đầu đèo, quét sạch ổ cướp đường mà không để thương lái mất một kiện hàng."
+    },
+    "scenario.cl_a7_28.unruly_mount_wager": {
+      "headline": "Đánh Cược Thuần Phục Linh Thú Giữa Sân {place}",
+      "text": "Trước tiếng reo hò ở {place}, {a} thách {b} giữ vững yên trên lưng con linh thú bất kham suốt nửa nén hương; trận cược kết thúc bằng chầu rượu ấm nối chặt tình nghĩa hai phái."
+    },
+    "scenario.cl_a7_29.ancient_ring_rubbings": {
+      "headline": "Rập Bia Đá Cổ Phế Tích Cửu Thiều – Không Sơn Quanh {place}",
+      "text": "Giữa rêu phong quanh {place}, {a} mang giấy dầu mực tùng cùng {b} rập lại trọn bộ minh văn trên vòng đá nghi lễ cổ của Cửu Thiều Cung và Không Sơn Viện, lấp đầy khoảng trống lớn trong sử liệu tông môn."
+    },
+    "scenario.cl_a7_29.sealed_boundary_cairn": {
+      "headline": "Tranh Luận Quyền Giữ Di Tích Cổ Tại {place}",
+      "text": "Tại quán trà {place}, {a} đòi đưa bản rập đá cổ về Tàng Ước Các còn {b} kiên quyết giữ lại cho sơn môn bản địa; hai bên đành chép thành hai bản song hành dưới sự chứng kiến của trưởng lão."
+    },
+    "scenario.cl_a7_30.thunder_ember_standoff": {
+      "headline": "Giằng Co Miệng Hầm Khải Lôi – Xích Thành Gần {place}",
+      "text": "Khi vết nứt Lôi Lĩnh để lộ phế tích cổ gần {place}, {a} dẫn đội hộ vệ chặn lối phía bắc trong khi {b} dựng kết giới hỏa tiễn khóa sườn nam; sau ba canh giờ đối mặt lạnh lùng, đôi bên đồng ý niêm phong hầm cho tới khi hội nghị phân chia."
+    },
+    "scenario.cl_a7_30.shared_relic_ward": {
+      "headline": "Hợp Lực Đóng Ấn Cổ Phù Nứt Vỡ Tại {place}",
+      "text": "Trước nguy cơ tàn lôi cổ của Khải Lôi Môn bùng cháy lan xuống {place}, {a} và {b} gác lại hiềm khích cũ, đồng thời rót chân nguyên khóa chặt khe đá nứt."
+    },
+    "scenario.cl_a7_31.frost_lantern_kiln_convoy": {
+      "headline": "Đoàn Xe Đèn Tùng – Than Lò Vượt Bão Tuyết Về {place}",
+      "text": "Giữa mùa Thiết Sương đóng băng đường hồ, {a} thắp hàng đèn phù vỏ bạch dương dẫn lối cho đoàn xe than đỏ của {b} tiến thẳng vào {place}, cứu hàng trăm hộ dân ven hồ qua đợt rét cắt thịt."
+    },
+    "scenario.cl_a7_31.frozen_bark_bargain": {
+      "headline": "Đổi Giấy Nhựa Tùng Lấy Than Cứng Tại {place}",
+      "text": "Tại nhà kho lạnh giá ở {place}, {a} và {b} cân từng bó giấy nhựa tùng đổi lấy sọt than đá khô ráo, mở ra lệ trao đổi mùa đông đều đặn giữa Sương Tùng Các và Hồng Lô Cốc."
+    },
+    "scenario.cl_a7_32.wooden_blade_dawn_spar": {
+      "headline": "Thử Kiếm Mộc Đầu Xuân Trên Đỉnh Sương {place}",
+      "text": "Trước thềm đại hội luận kiếm, {a} và {b} dùng hai thanh kiếm gỗ tùng giao phong ba mươi sáu chiêu trên thềm đá {place}; sương sớm tan sạch dưới mũi kiếm mà cả hai không phạm nửa vết thương."
+    },
+    "scenario.cl_a7_32.clashing_sword_ideals": {
+      "headline": "Đọ Kiếm Ý Lạnh – Nóng Trước Công Chúng Tại {place}",
+      "text": "Giữa vòng vây tán tu hiếu kỳ tại {place}, kiếm khí lạnh sắc của {a} va thẳng vào thế kiếm vững chãi của {b}, để lại vết cắt mảnh trên lan can đá và lời hẹn tái đấu ở đại hội chính thức."
+    },
+    "scenario.cl_a7_33.plume_ink_furnace_gift": {
+      "headline": "Hội Thợ Luyện Khí – Vũ Bút Giao Lưu Tại {place}",
+      "text": "Hưởng ứng hòa ước Lò Phượng, {a} mang phôi đồng đỏ tinh luyện tới {place} trao đổi cùng những bó bút lông linh vũ và mực trận của {b}, tạo ra lô pháp khí khắc phù nhẹ mà bền chưa từng có."
+    },
+    "scenario.cl_a7_33.exacting_craft_standards": {
+      "headline": "Khó Tính Định Chuẩn Tinh Xảo Tại Xưởng {place}",
+      "text": "Trong xưởng thử khí ở {place}, {a} chê nét mực chưa đủ ăn kim loại còn {b} bắt bẻ bề mặt đồng đánh bóng chưa đều; cả hai thức trọn hai đêm chỉnh đi sửa lại tới khi cùng gật đầu hài lòng."
+    },
+    "scenario.cl_a7_34.estuary_lantern_relight": {
+      "headline": "Thắp Lại Đèn Sông Hàn Giang Dọc Bến Băng {place}",
+      "text": "Dựa vào thẻ đèn cổ vừa trục vớt, {a} định lại luồng lạch đóng băng quanh {place} còn {b} treo từng ngọn đèn giấy nhựa tùng chịu gió, mở lại lối thuyền mùa đông cho cả cửa sông phía bắc."
+    },
+    "scenario.cl_a7_34.cold_channel_chart": {
+      "headline": "Đối Chiếu Hải Đồ Băng Trôi Tại Bến {place}",
+      "text": "Bên lò than nhỏ trên cầu gỗ {place}, {a} và {b} so từng dòng ghi chú cũ của Hàn Giang Môn và Cô Phàm Các với dòng chảy hiện tại, đánh dấu ba bãi đá ngầm mới dịch chuyển."
+    },
+    "scenario.cl_a7_35.frontier_vanguard_hold": {
+      "headline": "Cầm Chân Chiến Kỳ Cũ Giữa Giao Tranh Quanh {place}",
+      "text": "Giữa khói lửa tông môn chiến lan tới {place}, {a} điều động hộ vệ giữ vững cầu đá còn {b} dẫn mũi tiên phong đánh tan toán tán tu mượn danh Phá Quân Môn thừa cơ cướp phá."
+    },
+    "scenario.cl_a7_35.tense_truce_parley": {
+      "headline": "Thương Thảo Ranh Giới Cứu Thương Tại {place}",
+      "text": "Trước cảnh chiến hỏa vây chặt {place}, {a} và {b} tự đứng ra cắm cờ đình chiến tạm thời trong hai canh giờ để thương binh hai bên rút khỏi cửa ải an toàn."
+    },
+    "scenario.cl_a7_36.post_conclave_sword_notes": {
+      "headline": "Luận Kiếm Hậu Đại Hội Trên Sân Đá {place}",
+      "text": "Dư âm Đại Hội Luận Kiếm chưa tan, {a} và {b} gặp lại nhau tại {place}, tháo vỏ mộc kiếm diễn giải lại ba chiêu biến hóa khó đỡ nhất của vòng chung kết khiến hàng chục đệ tử đứng xem vỡ lẽ."
+    },
+    "scenario.cl_a7_36.unfinished_bracket_rematch": {
+      "headline": "Hẹn Tái Đấu Ngoài Bảng Tại {place}",
+      "text": "Chưa phục cách xếp cặp ở Đại Hội, {a} hẹn {b} ra bãi cỏ sau {place} thử lại mười chiêu dứt khoát; trận đấu không phân thắng bại nhưng đẩy danh tiếng cả hai vang xa thêm một bậc."
+    },
+    "scenario.cl_a7_37.crucible_pill_exchange": {
+      "headline": "Trao Đổi Đan Phương Hậu Đại Hội Đỉnh Đan Tại {place}",
+      "text": "Sau kỳ Đại Hội Đỉnh Đan – Phù, {a} đem mẻ men thuốc mới tới {place} so lửa cùng lò đan ngô đồng của {b}, chốt nên đơn thuốc thanh tâm giúp giảm hẳn đan độc cho tu sĩ Kết Đan."
+    },
+    "scenario.cl_a7_37.scorched_crucible_laugh": {
+      "headline": "Nổ Nhẹ Lò Thử Giữa Phòng Dược {place}",
+      "text": "Thử pha thêm một vị linh thảo hiếm vào đơn thuốc cũ tại {place}, {a} và {b} khiến nắp lò bật tung phủ kín tro trắng lên mặt cả hai, đổi lại một bài học nhớ đời về hỏa hầu."
+    },
+    "scenario.cl_a7_38.ice_ring_team_drill": {
+      "headline": "Liên Thủ Diễn Trận Trên Sân Băng {place}",
+      "text": "Giữ nguyên hào khí từ Băng Nguyên Đại Hội, {a} và {b} tổ chức buổi diễn trận thực chiến ngay trên mặt băng quanh {place}, rèn cho đệ tử trẻ cách giữ thăng bằng giữa gió tuyết dày đặc."
+    },
+    "scenario.cl_a7_38.frost_iron_wager": {
+      "headline": "So Sức Băng – Hỏa Trước Cổng Lò {place}",
+      "text": "Giữa sân tuyết {place}, hàn khí sắc buốt của {a} và sức nóng bền bỉ của {b} va chạm tạo nên màn sương mù trắng xóa phủ kín cả dãy phố, khiến người xem vỗ tay vang dội."
+    },
+    "scenario.cl_a7_39.thunder_rain_meditation": {
+      "headline": "Ngồi Mưa Lĩnh Ngộ Hậu Lôi Đài Nam Phương Tại {place}",
+      "text": "Sau những trận quyết đấu chấn động ở Nam Phương Lôi Đài, {a} mời {b} lên hiên mưa tại {place} lắng nghe tiếng sấm xa và đối chiếu lại nhịp hô hấp giữa thực chiến đỉnh cao."
+    },
+    "scenario.cl_a7_39.rain_slick_sparring": {
+      "headline": "Thử Chiêu Dưới Mưa Rào Tại {place}",
+      "text": "Chưa hết hào hứng sau kỳ đại hội, {a} và {b} bước thẳng ra sân đá ướt sũng tại {place} đấu liền một canh giờ; không giọt mưa nào kịp rơi trúng vai áo cả hai vị cao thủ."
+    },
+    "scenario.cl_a7_40.sea_beacon_array_paint": {
+      "headline": "Họa Trận Hải Đăng Đông Hải Tại Bến {place}",
+      "text": "Khi hải đăng Đông Hải bừng sáng dẫn đường viễn dương, {a} dựng khung đá giữ mạch còn {b} tự tay dùng mực trận Họa Tinh Đường vẽ phù chắn muối lên vòm đèn tại {place}, giúp ánh đèn xuyên qua bão biển gấp đôi tầm nhìn cũ."
+    },
+    "scenario.cl_a7_40.star_chart_dedication": {
+      "headline": "Chép Tinh Đồ Ven Biển Dưới Đèn Đêm {place}",
+      "text": "Dưới vòm đèn sáng rực tại {place}, {a} dùng hỗn thiên nghi đo sao còn {b} phóng bút vẽ trọn bản tinh đồ ven biển tặng các thương hội địa phương."
+    },
+    "scenario.cl_a7_41.tide_root_harmony": {
+      "headline": "Thủy Sinh Mộc — Hai Bậc Đại Sư Bàn Đạo Bên Suối {place}",
+      "text": "Ngồi bên bến nước trong quanh {place}, {a} dẫn dòng Thủy khí mềm mại thấm vào rễ cây cổ thụ còn {b} điều hòa Mộc khí nở lá giữa sương lạnh; cả hai cùng chạm tới tầng uyển chuyển mới của Thủy – Mộc tương sinh."
+    },
+    "scenario.cl_a7_41.river_sap_debate": {
+      "headline": "Tranh Luận Độ Nhu – Bền Của Thủy Mộc Tại {place}",
+      "text": "Giữa buổi đàm đạo ở {place}, {a} bảo nước chảy không dứt mới là gốc còn {b} nhấn mạnh rễ cây giữ bờ giữ đất; cuộc tranh luận kéo dài tới tận sáng mà chẳng ai chịu nhường nửa lời."
+    },
+    "scenario.cl_a7_42.bedrock_edge_forging": {
+      "headline": "Thổ Tàng Kim — Khai Mạch Đá Cứng Trên Đỉnh {place}",
+      "text": "Trên sống đá cao phía trên {place}, {b} tụ Thổ linh khí nặng như núi khóa chặt nền đá trong khi {a} chém xuống một kiếm Kim khí mỏng như sợi tóc mà không làm nứt đá móng, khiến chư vị đệ tử thán phục không ngớt."
+    },
+    "scenario.cl_a7_42.heavy_strike_test": {
+      "headline": "Thử Độ Bén – Độ Dày Giữa Hai Bậc Tông Sư Tại {place}",
+      "text": "Một đòn thử chiêu giữa {a} và {b} làm rung chuyển cả khoảng sân đá ở {place}, để lại dấu kiếm sâu nửa tấc trên tảng đá thử lực và tiếng cười sảng khoái của đôi bên."
+    },
+    "scenario.cl_a7_43.equinox_mirror_watch": {
+      "headline": "Ngắm Nhật Nguyệt Giao Huy Trên Đài Đá {place}",
+      "text": "Đúng thời khắc hoàng hôn giao trăng lên tại {place}, {a} thu tia nắng cuối ngày vào gương đồng còn {b} đón ánh Thái Âm đầu tiên chiếu xuống mặt nước, cùng lưu lại một thiên tâm đắc hiếm có về Quang – Nguyệt song đạo."
+    },
+    "scenario.cl_a7_43.glare_and_shadow_clash": {
+      "headline": "Thử Độ Chói Và Ánh Trăng Lạnh Quanh {place}",
+      "text": "Khi {a} thử đẩy Quang Đạo xóa sương đêm quanh {place}, {b} lập tức dựng màn sương Thái Âm phản chiếu ngược ánh sáng khiến cả hai cùng bật cười vì đụng đúng khắc tinh."
+    },
+    "scenario.cl_a7_44.unbreakable_bastion_engine": {
+      "headline": "Kết Hợp Thủ Đạo – Cơ Quan Gia Cố Tường Thành {place}",
+      "text": "Trước đợt thử nghiệm phòng ngự tại {place}, {a} trải ba tầng bình phong Thủ Đạo còn {b} lắp dàn cơ quan đồng tự xoay hồi linh; tường thành đứng vững qua mười đợt công kích thử mà không sứt một viên gạch."
+    },
+    "scenario.cl_a7_44.jammed_gear_reproof": {
+      "headline": "Tranh Cãi Giữa Khiên Tĩnh Và Máy Động Tại {place}",
+      "text": "Khi một bánh răng cơ quan kẹt bụi giữa bãi thử {place}, {a} nhắc nhở rằng đạo tâm thủ vững mới đáng tin, còn {b} lập tức tháo máy chỉnh lại chuẩn xác gấp đôi để chứng minh giá trị Kỹ Đạo."
+    },
+    "scenario.cl_a7_45.living_ink_pavilion": {
+      "headline": "Phóng Bút Hư – Thực Giữa Sương Mai Tại {place}",
+      "text": "Bên hiên lộng gió tại {place}, {b} phóng bút vẽ cảnh núi non trên lụa trắng còn {a} thổi nhẹ một làn Hư Thực đạo ý khiến mây vẽ trong tranh như cuộn trôi thật trước mắt khách thưởng ngoạn."
+    },
+    "scenario.cl_a7_45.counterfeit_seal_jest": {
+      "headline": "Thử Mắt Phân Biệt Tranh Thật – Ảo Tại {place}",
+      "text": "Treo song song ba bức sơn thủy giống hệt nhau tại trà thất {place}, {a} và {b} thách nhau chỉ ra đâu là nét mực thật đâu là huyễn ảnh; cả hai cùng chỉ trúng trong chớp mắt rồi nâng chén cười vang."
+    },
+    "scenario.cl_a7_46.clear_cup_bodhi_talk": {
+      "headline": "Tỉnh Giữa Men Say — Đàm Đạo Bồ Đề Và Tửu Đạo Tại {place}",
+      "text": "Dưới bóng cây già giữa sân {place}, {a} uống nước suối trong còn {b} rót đầy vò rượu mới ủ; qua ba tuần chuyện trò tĩnh tại, cả hai đều nhận ra tỉnh sâu hay say quên hình đều dẫn về chung một tâm không vướng bận."
+    },
+    "scenario.cl_a7_46.unsealed_jar_wager": {
+      "headline": "Đọ Hơi Rượu Không Say Trước Cửa Quán {place}",
+      "text": "Trước khách qua đường tại {place}, {b} mời ba chén rượu mạnh nhất của Lễ Tuyền để thử định lực Bồ Đề của {a}; chén cạn mà sắc mặt vẫn tĩnh như mặt hồ, khiến chủ rượu nể phục tặng trọn vò quý."
+    },
+    "scenario.cl_a7_47.sunken_petal_archive": {
+      "headline": "Trục Vớt Di Vật Lạc Anh – Thôn Hải Ngoài Khơi {place}",
+      "text": "Nhân kỳ nước ròng hiếm gặp ngoài bờ {place}, {a} và {b} cùng thuê thuyền đáy bằng mò lên hộp ngọc khắc hoa rơi của Lạc Anh Phái còn kẹt giữa ván tàu đắm thời Thôn Hải, chia đều tư liệu cho giới khảo cổ."
+    },
+    "scenario.cl_a7_47.squall_aborted_dive": {
+      "headline": "Gặp Dông Bất Ngờ Khi Khảo Sát Bãi Đắm Quanh {place}",
+      "text": "Cơn gió chướng bất ngờ đánh lật xuồng thám hiểm gần {place}, buộc {a} phải kéo {b} bám vào mỏm đá ngầm suốt nửa canh giờ trước khi thuyền cứu hộ kịp tới."
+    },
+    "scenario.cl_a7_48.ridge_pass_stand": {
+      "headline": "Phối Hợp Giữ Vững Cửa Ải {place} Giữa Chiến Sự",
+      "text": "Khi toán đột kích tràn vào vùng giáp ranh {place}, {a} và {b} lập tức dựng chốt chặn trên sườn dốc hẹp, đánh bật ba đợt tiến công liên tiếp để thương nhân lẫn dân thường kịp sơ tán an toàn."
+    },
+    "scenario.cl_a7_48.rearguard_scar": {
+      "headline": "Đoạn Hậu Bọc Lót Qua Khe Đá {place}",
+      "text": "Bị ép lùi giữa trận hỗn chiến ngoài {place}, {b} tự nguyện ở lại chắn mũi kiếm phá vòng vây cho {a} đưa đồng môn bị thương rút về tuyến sau."
+    },
+    "scenario.cl_a7_49.river_toll_arbitration": {
+      "headline": "Hòa Giải Tranh Chấp Thuế Bến Sông Tại {place}",
+      "text": "Trước cảnh thuyền buôn ùn tắc dài cả dặm vì tranh chấp thuế sông năm 1309 tại {place}, {a} và {b} cùng ngồi xuống cân chỉnh lại biểu thuế minh bạch, khai thông toàn bộ tuyến vận chuyển linh thảo."
+    },
+    "scenario.cl_a7_49.stiff_customs_audit": {
+      "headline": "Đối Chất Sổ Bến Giữa Sương Sớm {place}",
+      "text": "Phát hiện khoản thu mập mờ trong sổ bến tại {place}, {a} thẳng tay gạch bỏ trước mắt {b}, buộc các thương hội nhỏ phải chấn chỉnh lại kỷ luật đường thủy."
+    },
+    "scenario.cl_a7_50.ghost_market_forgeries_exposed": {
+      "headline": "Vạch Trần Cổ Vật Giả Giữa Quỷ Thị Đêm Tại {place}",
+      "text": "Khi Quỷ Thị nở rộ khắp các hẻm đêm quanh {place}, {a} soi từng đường khắc cơ quan còn {b} kiểm sắc mực cổ, vạch trần ba lô đồ giả mạo di vật cựu tông trước khi tán tu trẻ bị lừa mất sạch gia sản."
+    },
+    "scenario.cl_a7_50.silent_lantern_bid": {
+      "headline": "Tranh Nhau Mảnh Cổ Khí Giữa Chợ Đêm {place}",
+      "text": "Cùng để mắt tới một mảnh đồng khắc cổ văn tại quầy đèn mờ ở {place}, {a} và {b} ngầm đấu giá bằng ám hiệu tay suốt nửa canh giờ rồi cuối cùng chọn cách góp công cùng giải mã."
+    },
+    "scenario.cl_a7_51.autumn_gourd_sutra": {
+      "headline": "Đổi Hồ Lô Rượu Lấy Quyển Kinh Tĩnh Tâm Tại {place}",
+      "text": "Khi tiếng vang Bồ Đề – Tửu Đạo còn lan khắp vùng, {a} tặng {b} một quyển chép tay tĩnh tâm còn {b} đáp lễ bằng bầu rượu sen ủ sương sớm ngay dưới mái hiên {place}."
+    },
+    "scenario.cl_a7_51.quiet_cup_nod": {
+      "headline": "Uống Trà Thay Rượu Dưới Bóng Ngô Đồng {place}",
+      "text": "Tránh cảnh ồn ào quanh phiên chợ {place}, {a} và {b} cùng ngồi lặng ngắm lá rơi trọn một buổi chiều mà chẳng cần thêm một câu tranh biện nào nữa."
+    },
+    "scenario.cl_a7_52.unfinished_scroll_bequest": {
+      "headline": "Truyền Lại Quyển Kiếm Phổ Dang Dở Tại {place}",
+      "text": "Cảm khái trước câu chuyện giữ trọn lời thề sư đồ, {a} gọi {b} vào tĩnh thất tại {place}, chính thức giao lại tập ghi chú công pháp còn dang dở để thế hệ sau tiếp bước hoàn thiện."
+    },
+    "scenario.cl_a7_52.stern_midnight_lesson": {
+      "headline": "Chỉnh Đốn Căn Cơ Đệ Tử Giữa Đêm Lạnh {place}",
+      "text": "Không cho phép lơ là nửa phân, {a} bắt {b} lặp lại bài bộ pháp cơ bản suốt đêm giữa sân {place} tới khi hơi thở hoàn toàn ổn định mới gật đầu hài lòng."
+    },
+    "scenario.cl_a7_53.ambush_broken_together": {
+      "headline": "Nghĩa Khí Kết Bái Phá Vây Giữa Rừng Đêm Quanh {place}",
+      "text": "Nghe tin bằng hữu bị toán cướp phục kích ngoài đường rừng {place}, {a} lập tức phi thân ứng cứu, kề vai sát cánh cùng {b} đánh tan ổ mai phục rồi cùng nâng chén ăn mừng."
+    },
+    "scenario.cl_a7_53.blood_debt_settled": {
+      "headline": "Trả Gọn Nợ Cũ Ngoài Quán Trọ {place}",
+      "text": "Giữa sân quán trọ {place}, {a} đứng chắn trước mũi đao đòi nợ oan cho {b}, ép đám đòi nợ bất lương phải cúi đầu rút lui."
+    },
+    "scenario.cl_a7_54.skimmed_ledger_seized": {
+      "headline": "Tịch Thu Sổ Thuế Ma Tại Kho Linh Mạch {place}",
+      "text": "Nối tiếp chiến dịch thanh trừng tham trưởng lão, {a} cùng {b} bất ngờ kiểm tra kho linh mạch tại {place}, thu giữ trọn bộ sổ kê khống và bắt giao hai chấp sự gian lận ra chấp pháp đường."
+    },
+    "scenario.cl_a7_54.whispered_faction_chill": {
+      "headline": "Cảnh Giác Giữa Nội Bộ Căng Thẳng Tại {place}",
+      "text": "Vụ thanh trừng khiến nhiều chấp sự cũ bất mãn ngầm tại {place}; {a} và {b} tuy bất đồng cách xử lý mạnh tay nhưng vẫn đồng ý khóa kín đường tuồn tin ra ngoài."
+    },
+    "scenario.cl_a7_55.tribulation_vow_witness": {
+      "headline": "Hộ Pháp Độ Kiếp — Lời Thề Đạo Lữ Lan Tỏa Tại {place}",
+      "text": "Cảm động trước lời thề đạo lữ vượt qua thử thách tông tộc, {a} và {b} cùng lập ước hộ pháp cho nhau trước mỗi kỳ xung kích cảnh giới trên đài đá thanh vắng ngoài {place}."
+    },
+    "scenario.cl_a7_55.clan_blessing_lanterns": {
+      "headline": "Thả Đèn Hoa Đăng Chúc Phúc Ven Bờ {place}",
+      "text": "Dưới ánh trăng trong tại {place}, {a} cùng {b} thả đôi đèn giấy ghi lời cầu bình an xuôi dòng nước mát, khép lại mối hiểu lầm kéo dài nhiều năm giữa hai gia tộc."
+    },
+    "scenario.cl_a7_56.granary_vault_inventory": {
+      "headline": "Kiểm Kê Hầm Thóc Cổ Kim Cốc Viên Gần {place}",
+      "text": "Lần theo quyển khế ước cuối của Kim Cốc Viên, {a} và {b} mở ra hầm đá khô ráo ngoại vi {place}, tìm thấy hàng chục rương hạt giống linh cốc cổ vẫn còn khả năng nảy mầm."
+    },
+    "scenario.cl_a7_56.charred_bond_ashes": {
+      "headline": "Đốt Bỏ Khế Ước Nợ Oan Trăm Năm Tại {place}",
+      "text": "Nhận ra đống giấy nợ cũ chỉ còn dùng để ức hiếp dân lành quanh {place}, {a} và {b} cùng châm lửa đốt sạch ngay giữa sân chợ trước tiếng vỗ tay của thương hộ."
+    },
+    "scenario.cl_a7_57.winter_pine_breakthrough_drill": {
+      "headline": "Hậu Bối Trúc Cơ Kết Bạn Rèn Khí Dưới Rừng Tùng {place}",
+      "text": "Trên bãi tuyết ven {place}, hai tu sĩ trẻ {a} và {b} cùng chia sẻ tâm đắc luyện khí mùa đông, lấy gió lạnh thử độ thuần chân nguyên khiến tốc độ tu hành cả hai đều tiến vượt bậc."
+    },
+    "scenario.cl_a7_57.spirited_youth_spar": {
+      "headline": "Tỉ Thí Giao Hảo Giữa Hai Nhân Tài Trẻ Tại {place}",
+      "text": "Không chịu thua kém nhau nửa bước tại sân luyện {place}, {a} và {b} đấu liền năm mươi hiệp tới kiệt sức rồi cùng nằm dài trên cỏ cười vang hẹn ngày kết đan tái ngộ."
+    },
+    "scenario.cl_a7_58.night_supply_rescue": {
+      "headline": "Đột Kích Cứu Đoàn Quân Lương Đêm Mưa Quanh {place}",
+      "text": "Giữa cơn mưa lớn bao trùm chiến tuyến {place}, {a} xông thẳng vào vòng vây đánh lạc hướng kỵ binh địch để {b} đưa trọn đoàn xe đan dược rút an toàn về thành."
+    },
+    "scenario.cl_a7_58.shared_bandages_at_dawn": {
+      "headline": "Băng Bó Vết Thương Chung Hầm Đá Ngoài {place}",
+      "text": "Sau trận đụng độ ác liệt gần {place}, {a} và {b} cùng trú tạm trong hang đá ven đường, chia nhau viên đan hồi thương cuối cùng chờ trời sáng."
+    },
+    "scenario.cl_a7_59.century_chronicle_sealed": {
+      "headline": "Khép Sổ Biên Niên Bách Niên Tại Tàng Thư {place}",
+      "text": "Đúng dịp Kiểm Điểm Bách Niên năm 1348, {a} và {b} hoàn tất tập đại biên niên ghi đủ dấu ấn từ Thiết Sương tới Hải Đăng Đông Hải tại {place}, đóng dấu sáp đỏ cất vào rương gỗ long não."
+    },
+    "scenario.cl_a7_59.missing_annal_dispute": {
+      "headline": "Tranh Luận Từng Dòng Sử Bách Niên Tại {place}",
+      "text": "Không đồng ý lược bỏ vai trò các tiểu phái trong bản tổng kết tại {place}, {b} tranh luận gay gắt với {a} suốt một đêm để cuối cùng thêm trọn hai chương phụ lục công bằng."
+    },
+    "scenario.cl_a7_60.autumn_ink_duet": {
+      "headline": "Tỷ Thí Mực Tùng – Huyễn Cảnh Mùa Thu Tại {place}",
+      "text": "Trên lầu gió tại {place}, {a} trải cuộn lụa dài chấm mực vẽ sơn hà trong khi {b} dùng Hư Thực đạo ý khiến dòng sông trên tranh đổ bóng lung linh như nước thật, thu hút cả phường thị dừng chân thưởng lãm."
+    },
+    "scenario.cl_a7_60.smudged_brush_laugh": {
+      "headline": "Gió Thu Thổi Nhòe Nét Bút Đầu Tại {place}",
+      "text": "Một cơn gió núi làm rơi giọt mực đen lên góc tranh tại {place}, nhưng {a} và {b} lập tức thuận tay điểm thêm thành cánh chim bay trong sương, biến lỗi nhỏ thành bức kỳ họa truyền tụng."
+    },
+    "scenario.cl_a7_61.ice_wall_reinforced": {
+      "headline": "Khóa Kín Khe Băng Bắc Hải Dọc Bờ {place}",
+      "text": "Sau biến cố băng hà nứt vỡ, {a} dẫn kiếm tu phong tỏa đường thú triều còn {b} đặt hàng đài đèn sương dọc bờ sông {place}, chặn đứng đợt tràn băng thú vào vùng dân cư."
+    },
+    "scenario.cl_a7_61.frost_pelts_harvest": {
+      "headline": "Chia Chiến Lợi Phẩm Băng Thú Tại Bến {place}",
+      "text": "Khi đợt thú lạnh lắng xuống quanh {place}, {a} và {b} kiểm kê lớp da thú cùng hàn cốt thu được rồi chia đều cho các xưởng chế giáp phương bắc."
+    },
+    "scenario.cl_a7_62.desert_caravan_reopened": {
+      "headline": "Khai Thông Thương Đạo Cát Đỏ Qua {place}",
+      "text": "Sau khi vòng vây cát đỏ tại Cô Yên Mạc tan vỡ, {a} dẫn đội hộ tiêu đi đầu còn {b} cắm lại hàng mốc giếng nước dọc tuyến về {place}, đưa tiếng chuông lạc đà trở lại sa mạc."
+    },
+    "scenario.cl_a7_62.sand_surety_dispute": {
+      "headline": "Định Lại Quy Tắc Hộ Tiêu Sa Mạc Tại {place}",
+      "text": "Tại dịch trạm đầy bụi cát ở {place}, {a} và {b} tranh luận gắt gao về mức bảo chứng hàng hóa đường tây trước khi cùng ký bản cam kết chia tuyến tuần tra."
+    },
+    "scenario.cl_a7_63.monsoon_miasma_cleared": {
+      "headline": "Đốt Hương Long Não Quét Sạch Chướng Khí Quanh {place}",
+      "text": "Ngay khi sóng chướng độc phương nam dịu xuống, {a} phát thuốc giải còn {b} dẫn dẫn đường mở đường gió qua rừng ẩm quanh {place}, cứu trọn các làng trồng dược dưới chân núi."
+    },
+    "scenario.cl_a7_63.venom_sample_trade": {
+      "headline": "Thu Thập Mẫu Độc Lạ Sau Đợt Chướng Mưa Tại {place}",
+      "text": "Tận dụng tàn dư chướng khí chưa tan hẳn ngoài {place}, {a} và {b} cẩn trọng đóng chai vài mẫu bào tử quý để chế đan kháng độc cho các mùa mưa tới."
+    },
+    "scenario.cl_a7_64.compact_precedent_inscribed": {
+      "headline": "Khắc Tiền Lệ Bắc Đẩu Minh Ước Mới Tại {place}",
+      "text": "Từ phán quyết chấn động ở đỉnh Bắc Đẩu, {a} cùng {b} họp bàn tại {place} chỉnh lý lại điều khoản phân xử tranh chấp liên phái, giúp chư vị trưởng lão Nguyên Anh có chuẩn mực rõ ràng hơn."
+    },
+    "scenario.cl_a7_64.sharp_tribunal_dissent": {
+      "headline": "Bất Đồng Luật Lệ Giữa Các Đại Trưởng Lão Tại {place}",
+      "text": "Tranh luận về ranh giới quyền hạn của Thiên Xu sau phán quyết mới tại {place}, {a} và {b} lời qua tiếng lại sắc bén nhưng vẫn thống nhất giữ vững hòa bình thất đại phái."
+    },
+    "scenario.cl_a7_65.roof_of_world_reflection": {
+      "headline": "Đại Năng Đỉnh Phong Bàn Lại Trận Chiến Nóc Lục Địa Tại {place}",
+      "text": "Nhắc lại màn giao phong Hóa Thần chấn động thiên hạ, {a} và {b} ngồi đối ẩm giữa mây cao trên {place}, thử diễn lại một chiêu kiếm ý vỡ không gian khiến cả dãy núi im phăng phắc."
+    },
+    "scenario.cl_a7_65.unyielding_sovereign_pride": {
+      "headline": "Khí Thế Bậc Tôn Giả Va Chạm Nhẹ Trên Đỉnh {place}",
+      "text": "Không cần rút binh khí tại {place}, chỉ một cái nhìn thăm dò giữa {a} và {b} đã làm mặt hồ dưới chân núi gợn sóng tròn đều, để lại lời hẹn tỉ thí trăm năm sau."
+    },
+    "scenario.cl_a7_66.post_1350_vow_toast": {
+      "headline": "Chư Vị Tông Sư Cạn Chén Chúc Kỷ Nguyên Mới Tại {place}",
+      "text": "Sau khi Minh Ước Kỷ Nguyên được đóng ấn, {a} và {b} cùng nâng chén trà thanh tại {place}, hứa hẹn mở cửa bí cảnh truyền thừa cho lớp tu sĩ trẻ sau năm 1350."
+    },
+    "scenario.cl_a7_66.stewardship_ledger_exchange": {
+      "headline": "Trao Đổi Sổ Bảo Hộ Linh Mạch Hậu Bách Niên Tại {place}",
+      "text": "Tại lầu tĩnh tọa ở {place}, {a} và {b} ký xác nhận ranh giới nuôi dưỡng các đại linh mạch, tránh cảnh khai thác kiệt quệ trong thế kỷ sắp tới."
+    },
+    "scenario.cl_a7_67.glacier_watch_patrol": {
+      "headline": "Tuần Tra Rìa Băng Hà Phương Bắc Quanh {place}",
+      "text": "Đêm gió bấc thổi rít quanh {place}, {a} và {b} cùng đi dọc rìa băng kiểm tra từng vết nứt lớn, đánh dấu trước ba điểm băng mỏng cứu đoàn thuyền cá khỏi sa lầy."
+    },
+    "scenario.cl_a7_67.frozen_beacon_repair": {
+      "headline": "Sửa Tháp Đèn Bị Bão Tuyết Đánh Nghiêng Tại {place}",
+      "text": "Giữa trận tuyết mù bao phủ {place}, {a} dựng trận chắn gió để {b} thay lại lõi đèn giữ ấm bến cảng suốt đêm đông."
+    },
+    "scenario.cl_a7_68.red_sand_convoy_saved": {
+      "headline": "Phá Vòng Phục Kích Bảo Vệ Thương Đoàn Tại {place}",
+      "text": "Khi chiến sự làm bọn cướp sa mạc nổi dậy quanh {place}, {a} và {b} hợp binh đánh tan toán tập kích ngay giữa đồi cát, hộ tống trọn vẹn đoàn xe đan dược vượt qua vùng nguy hiểm."
+    },
+    "scenario.cl_a7_68.water_skin_pact": {
+      "headline": "Chia Túi Nước Cuối Giữa Bão Cát Ngoài {place}",
+      "text": "Bị bão cát cô lập sau trận giao chiến ngoài {place}, {a} và {b} chia nhau túi nước cuối cùng dưới vách đá khuất gió cho tới khi trời quang."
+    },
+    "scenario.cl_a7_69.cloud_ridge_tea_talk": {
+      "headline": "Trà Đàm Bậc Đại Năng Giữa Biển Mây Trên {place}",
+      "text": "Không cờ hoa rình rang, {a} và {b} tình cờ gặp nhau trên đỉnh mây gần {place}, đun nước tuyết pha trà bàn chuyện thiên kiếp Hóa Thần suốt một buổi chiều tĩnh tại."
+    },
+    "scenario.cl_a7_69.one_move_check": {
+      "headline": "Một Chiêu Thử Cảnh Giới Trên Bờ Vực {place}",
+      "text": "Trước khi chia tay tại {place}, {a} điểm một ngón tay thử khí cơ của {b}; chén trà trên bàn đá khẽ rung mà không đổ một giọt nào."
+    },
+    "scenario.cl_a7_70.rift_herb_aid": {
+      "headline": "Chở Thuốc Giải Chướng Vượt Rừng Mưa Tới {place}",
+      "text": "Khi vết nứt Lôi Lĩnh làm hơi ẩm độc bốc lên quanh {place}, {a} điều chế gấp trăm bình thanh chướng tán nhờ {b} dẫn đường rừng mang tới phát không cho các xóm thợ mỏ."
+    },
+    "scenario.cl_a7_70.rain_shelter_council": {
+      "headline": "Họp Bàn Phòng Chướng Dưới Mái Tre {place}",
+      "text": "Trú mưa dưới mái hiên tre tại {place}, {a} và {b} vạch ra tuyến đường tránh hơi độc cho thương nhân đi lại giữa Kinh Trập Sơn và Đan Huyệt Châu."
+    },
+    "scenario.cl_a7_71.senior_border_armistice": {
+      "headline": "Hai Bậc Nguyên Anh Cắm Kiếm Định Ranh Không Xâm Phạm Tại {place}",
+      "text": "Thấy chiến hỏa sắp thiêu rụi phường thị {place}, {a} và {b} đích thân xuất hiện giữa hai trận tuyến, cắm kiếm xuống đất định khu vực trung lập bảo vệ dân thường và y quán."
+    },
+    "scenario.cl_a7_71.cold_parley_glare": {
+      "headline": "Đàm Phán Trao Trả Tù Binh Lạnh Lẽo Ngoài {place}",
+      "text": "Tại cổng đá phía bắc {place}, {a} và {b} kiểm đủ từng đệ tử bị bắt trước khi trao trả ngang hàng, hai bên không buông nửa lời hòa giải nhưng vẫn giữ đúng chữ tín."
+    },
+    "scenario.cl_a7_72.new_century_lanterns": {
+      "headline": "Thắp Đèn Đón Thế Kỷ Sau Năm 1350 Tại {place}",
+      "text": "Bên thềm năm 1350 tại {place}, {a} và {b} cùng điểm sáng chín ngọn đèn định mạch, ký gửi niềm tin rằng lục địa tu tiên sẽ bước sang trăm năm tới trong thế cân bằng vững vàng."
+    },
+    "scenario.cl_a7_72.quiet_old_friends_walk": {
+      "headline": "Cố Nhân Dạo Bước Ngắm Phố Đèn Cuối Thế Kỷ Tại {place}",
+      "text": "Giữa phố chợ rộn ràng đón mốc bách niên ở {place}, {a} và {b} giấu kín tu vi đi dạo như hai người phàm, lặng lẽ ngắm lớp tu sĩ trẻ tiếp bước con đường trường sinh."
+    },
+    "scenario.cl_a7_73.starlight_cools_grudge": {
+      "headline": "Ánh Sao Dịu Lửa Hận Trên Đài Cao {place}",
+      "text": "Đêm trong gió lạnh tại {place}, {a} trải tinh bàn chỉ rõ quỹ đạo tinh tú còn {b} thu liễm sát khí Hận Đạo vào một nhát kiếm dứt khoát mà không loạn tâm, khiến cả hai đều tiến sâu một bậc."
+    },
+    "scenario.cl_a7_73.cold_star_debate": {
+      "headline": "Tranh Luận Tinh Tú Vô Tình Hay Hữu Hận Tại {place}",
+      "text": "Tại quán đêm {place}, {a} bảo sao trời chẳng nhớ ân oán còn {b} đáp người tu hành không quên nợ máu; đôi bên cãi nảy lửa rồi chia tay trong sự kính trọng ngầm."
+    },
+    "scenario.cl_a7_74.flawless_jade_law": {
+      "headline": "Thiên Luật Như Ngọc — Hai Tông Sư Đối Đàm Tại {place}",
+      "text": "Giữa xưởng đá tĩnh lặng tại {place}, {a} luận về công bình của Thiên Đạo trong lúc {b} mài bỏ tì vết trên khối bạch ngọc, cùng ngộ ra rằng luật trời và ngọc quý đều chỉ sáng khi gọt sạch tư tâm."
+    },
+    "scenario.cl_a7_74.cracked_stone_lesson": {
+      "headline": "Thử Độ Tinh Thuần Của Bạch Ngọc Tại {place}",
+      "text": "Soi một viên ngọc ấn trước đèn tại {place}, {a} chỉ ra vệt nứt tóc mà {b} thoáng bỏ sót, khiến vị ngọc sư vui vẻ nhận thua và mời đối phương một ấm trà xuân."
+    },
+    "scenario.cl_a7_75.misty_market_stroll": {
+      "headline": "Dạo Chợ Sương Sớm — Luận Vụ Đạo và Hồng Trần Tại {place}",
+      "text": "Hòa vào dòng người mua bán sớm tinh mơ tại {place}, {a} mượn màn sương che khí tức còn {b} lắng nghe tiếng rao đời thường, cùng tìm thấy sự an nhiên giữa chốn hồng trần náo nhiệt."
+    },
+    "scenario.cl_a7_75.teahouse_mist_jest": {
+      "headline": "Đố Nhau Tìm Bóng Trong Sương Phố {place}",
+      "text": "Giữa phố sương sớm {place}, {a} ẩn mình vào hơi nước còn {b} chỉ dựa vào nhịp chén trà của người hàng nước mà chỉ trúng chỗ ngồi trong chớp mắt."
+    },
+    "scenario.cl_a7_76.unbroken_focus_game": {
+      "headline": "Ván Cờ Không Rời Mắt Giữa Kỳ Đạo và Si Đạo Tại {place}",
+      "text": "Suốt hai ngày mưa không rời bàn đá tại {place}, {a} bày trăm biến thế Kỳ Đạo còn {b} giữ trọn một đường công duy nhất theo Si Đạo; ván cờ hòa sát nút nửa mục khiến cả hai tâm phục khẩu phục."
+    },
+    "scenario.cl_a7_76.sword_line_on_board": {
+      "headline": "Đặt Kiếm Cạnh Bàn Cờ Đá Tại {place}",
+      "text": "Bị khóa chặt ba góc bàn cờ tại {place}, {b} bật cười đặt ngang vỏ kiếm đòi hẹn tái đấu vào mùa thu năm sau để phục thù trước {a}."
+    },
+    "scenario.cl_a7_77.healing_hall_mentorship": {
+      "headline": "Truyền Y Đạo Cứu Người Tại Thảo Đường {place}",
+      "text": "Tại thảo đường ngoại ô {place}, {a} trực tiếp thị phạm cách cứu kinh mạch gần tuyệt còn {b} ghi chú thành sách giản dễ hiểu cho hàng chục đệ tử trẻ cùng học."
+    },
+    "scenario.cl_a7_77.grave_herb_walk": {
+      "headline": "Hái Dược Mùa Thu Quanh Sườn Đồi {place}",
+      "text": "Cùng dạo bước hái linh thảo ven sườn đá {place}, {a} và {b} vừa phân biệt vị thuốc bổ sinh vừa trò chuyện về trách nhiệm dìu dắt lớp hậu bối tu tiên."
+    },
+    "scenario.cl_a7_78.seal_meets_saber": {
+      "headline": "Trấn Ấn Đón Đao Thế Trên Sân Đá {place}",
+      "text": "Trên bãi thử binh tại {place}, {a} hạ liên hoàn ấn Trấn Đạo khóa chặt ba trượng đất trong khi {b} vung một đao xé gió chém thẳng trung tâm; sức phá và sức giữ cân bằng tuyệt đối khiến người xem vỡ òa."
+    },
+    "scenario.cl_a7_78.notched_stone_post": {
+      "headline": "Đao Quang Chém Mẻ Trụ Ấn Tại {place}",
+      "text": "Một đao bộc phát của {b} chém sứt góc trụ ấn mới dựng tại {place}, khiến {a} lập tức hẹn tháng sau thử lại bằng lớp ấn đôi vững gấp bội."
+    },
+    "scenario.cl_a7_79.snow_pass_supply_held": {
+      "headline": "Giữ Vững Tuyến Lương Đèo Tuyết Quanh {place}",
+      "text": "Rút kinh nghiệm từ trận vây đèo bắc, {a} bố trí đội tuần tra lưu động còn {b} chở lò than sưởi dọc tuyến về {place}, bảo đảm không một xe lương mùa đông nào bị cắt mạch."
+    },
+    "scenario.cl_a7_79.frost_sentry_exchange": {
+      "headline": "Bàn Giao Chốt Canh Đêm Tuyết Tại {place}",
+      "text": "Dưới tuyết rơi dày ngoài {place}, {a} và {b} cùng kiểm đếm thẻ canh rồi chia nhau bình trà gừng nóng trước lúc đổi ca."
+    },
+    "scenario.cl_a7_80.river_channel_escort": {
+      "headline": "Hộ Tống Đoàn Thuyền Mở Luồng Qua Bến {place}",
+      "text": "Sau khi chốt phong tỏa đường sông được dỡ bỏ, {a} giương cờ mở luồng còn {b} cầm lái dẫn hai mươi chiếc thuyền hàng lướt êm qua bến {place} giữa tiếng reo mừng của thương nhân."
+    },
+    "scenario.cl_a7_80.toll_chain_removed": {
+      "headline": "Tháo Xích Sắt Ngăn Sông Tại Eo {place}",
+      "text": "Cùng kéo sợi xích sắt nặng trịch khỏi lòng sông gần {place}, {a} và {b} chốt lại thỏa thuận không bao giờ khóa luồng thương thuyền dân sinh nữa."
+    },
+    "scenario.cl_a7_81.southern_fire_vein_truce": {
+      "headline": "Hòa Giải Tranh Chấp Hỏa Mạch Tại Trấn {place}",
+      "text": "Sau cục diện biến chuyển ở bờ nam, {a} và {b} gặp nhau tại {place} ký lại biên bản chia giờ dẫn địa nhiệt, biến điểm nóng xung đột thành khu luyện khí chung yên bình."
+    },
+    "scenario.cl_a7_81.watchful_southern_line": {
+      "headline": "Vẽ Lại Đường Ranh Canh Phòng Ngoài {place}",
+      "text": "Tuy vẫn dè chừng nhau tại {place}, {a} và {b} vẫn giữ đúng lễ tiết phân rõ tuyến tuần tra bờ biển để tránh đụng độ ngoài ý muốn giữa đệ tử hai phái."
+    },
+    "scenario.cl_a7_82.overload_bleed_valve": {
+      "headline": "Chế Thành Công Van Xả Linh Khí Cho Đại Trận {place}",
+      "text": "Rút bài học từ sự cố quá tải tụ linh trận, {a} đúc bộ van đồng dẫn khí dư còn {b} thử nghiệm chạy hết công suất tại {place}; đại trận vận hành êm ru không một tia sét lệch."
+    },
+    "scenario.cl_a7_82.midnight_node_check": {
+      "headline": "Thức Trắng Kiểm Tra Mười Hai Mắt Trận Tại {place}",
+      "text": "Đêm trước ngày khởi động lại đại trận ở {place}, {a} và {b} tự cầm đèn kiểm kỹ từng viên ngọc chủ tới tận hừng đông mới yên tâm cho khai mở."
+    },
+    "scenario.cl_a7_83.twin_wonders_chronicle": {
+      "headline": "Chép Sổ Đôi Kỳ Quan — Đê Biển và Đại Đan Các Tại {place}",
+      "text": "Chứng kiến cả đê chắn sóng lẫn Tàng Kinh Các – Đại Đan Lô cùng hoàn thành rực rỡ, {a} và {b} họp tại {place} vẽ bộ họa đồ kỳ quan lưu truyền cho trăm năm sau."
+    },
+    "scenario.cl_a7_83.builders_lantern_toast": {
+      "headline": "Tiệc Đèn Thợ Đá – Dược Sư Mừng Khánh Thành Tại {place}",
+      "text": "Giữa sân lễ rực đèn tại {place}, {a} và {b} nâng chén kính nhau công sức nhiều năm ròng dựng nên những đại công trình bền bỉ của thời đại."
+    },
+    "scenario.cl_a7_84.armillary_jade_lens": {
+      "headline": "Mài Thấu Kính Ngọc Cho Hỗn Thiên Nghi Tại {place}",
+      "text": "Trong gian gác lộng gió ở {place}, {a} tính góc sao bắc đẩu còn {b} mài miếng bạch ngọc mỏng trong vắt thành thấu kính quan thiên, giúp đo đạc thời tiết chuẩn xác thêm một bậc."
+    },
+    "scenario.cl_a7_84.chilly_lens_polish": {
+      "headline": "Cẩn Trọng Hiệu Chỉnh Đài Quan Thiên Tại {place}",
+      "text": "Suốt ba đêm thu trời quang tại {place}, {a} và {b} chỉnh từng khắc đồng trên vành sao cho tới khi bóng sao Bắc Đẩu rơi đúng tâm kính."
+    },
+    "scenario.cl_a7_85.shared_herb_atlas": {
+      "headline": "Vẽ Trọn Bộ Thảo Dược Đồ Phổ Chung Tại {place}",
+      "text": "Ngồi bên sân phơi thảo dược đầy nắng tại {place}, {a} phân loại dược tính từng loài cỏ quý còn {b} tỉ mỉ vẽ hình lá rễ bằng mực màu, để lại bộ sách y dược hữu ích cho nhiều đời."
+    },
+    "scenario.cl_a7_85.bitter_brew_laughter": {
+      "headline": "Nếm Thử Thang Thuốc Đắng Giữa Chợ Dược {place}",
+      "text": "Thử nếm chén thuốc giải mới sắc của {a} tại {place}, {b} nhăn mặt suýt bật cười nhưng phải công nhận mạch khí lập tức nhẹ nhõm hẳn."
+    },
+    "scenario.cl_a7_86.quarry_timber_compact": {
+      "headline": "Khảo Sát Mỏ Đá Móng Cho Đại Công Trình Quanh {place}",
+      "text": "Leo khắp các triền đá xám phía sau {place}, {a} gõ búa kiểm độ đặc còn {b} đo tuyến kéo bè đá xuống sông, chốt xong nguồn vật liệu bền chắc cho các công trình lớn."
+    },
+    "scenario.cl_a7_86.rainy_scaffold_save": {
+      "headline": "Cứu Giàn Giáo Gặp Lốc Xoáy Tại Công Trường {place}",
+      "text": "Gặp cơn gió lốc bất ngờ quét qua công trường {place}, {a} và {b} lập tức tung dây neo khóa chặt khung gỗ, cứu trọn khối đá móng chưa kịp hạ."
+    },
+    "scenario.cl_a7_87.frontline_tower_held": {
+      "headline": "Giữ Vững Tháp Canh Tiền Tuyến Ngoài {place}",
+      "text": "Dưới mưa tên phù và kiếm khí dồn dập ngoài {place}, {a} dựng tường ấn bảo vệ cổng tháp còn {b} dẫn mũi phản công đánh tan cánh bọc hậu của địch."
+    },
+    "scenario.cl_a7_87.broken_banner_salvage": {
+      "headline": "Cứu Đồng Môn Bị Cô Lập Giữa Chiến Trường {place}",
+      "text": "Bất chấp vòng vây khép chặt ngoài {place}, {a} mở đường máu đón toán trinh sát của {b} thoát khỏi hẻm núi trước khi trời sập tối."
+    },
+    "scenario.cl_a7_88.neutral_medic_tent": {
+      "headline": "Dựng Lều Y Đạo Trung Lập Cứu Thương Ngoài {place}",
+      "text": "Giữa khói lửa vây quanh {place}, {a} cắm cờ thuốc trắng cứu chữa thương binh không phân phe phái trong khi {b} đứng ngoài cổng ngăn mọi kẻ nóng máu xâm phạm lều bệnh."
+    },
+    "scenario.cl_a7_88.dusk_truce_escort": {
+      "headline": "Hộ Tống Xe Thương Binh Qua Cầu Đá {place}",
+      "text": "Lúc tiếng trống trận vừa ngớt ở {place}, {a} và {b} tự tay đẩy từng cỗ xe thương binh vượt cầu đá trước khi đêm lạnh buông xuống."
+    },
+    "scenario.cl_a7_89.stele_seal_verified": {
+      "headline": "Kiểm Bia Ranh Giới Bằng Ấn Trấn Đạo Tại {place}",
+      "text": "Trong đợt rà soát bia giới năm 1327 quanh {place}, {a} đối chiếu sổ cổ còn {b} đóng lại ấn Trấn Đạo lên các mốc đá mòn chữ, giữ ranh giới hai châu sáng rõ không thể tranh cãi."
+    },
+    "scenario.cl_a7_89.mossy_marker_dispute": {
+      "headline": "Đo Lại Mốc Đá Bị Rêu Phủ Ngoài {place}",
+      "text": "Tìm thấy bia ranh cũ bị đất lở vùi lấp ngoài {place}, {a} và {b} cùng kéo thước đo lại suốt buổi sáng trước khi ký chung vào sổ kiểm định."
+    },
+    "scenario.cl_a7_90.beacon_wharf_stories": {
+      "headline": "Nghe Chuyện Đời Thường Dưới Ánh Hải Đăng Đông Hải Tại {place}",
+      "text": "Dưới vệt sáng ấm của ngọn hải đăng Đông Hải rọi qua cầu tàu {place}, {a} và {b} ngồi nghe ngư dân kể chuyện vượt sóng, nhận ra đạo tâm đôi khi hiển lộ rõ nhất trong lời nói mộc mạc của người phàm."
+    },
+    "scenario.cl_a7_90.harbour_soup_night": {
+      "headline": "Ăn Cháo Cá Đêm Gió Biển Trên Bến {place}",
+      "text": "Không phân biệt cảnh giới tại quán cóc ven bến {place}, {a} và {b} cùng xì xụp bát cháo cá nóng dưới ánh đèn biển rồi cất bước tiếp hành trình du lịch."
+    },
+    "scenario.cl_a8_01.shared_haze_vigil": {
+      "headline": "{a} Và {b} Đứng Nghe Tiếng Kinh Trong Sương Tại {place}",
+      "text": "Đêm giỗ tổ sư, {a} thấy cây đèn đồng của {b} đặt ngoài cánh cửa không khóa gần {place}. Cả hai đứng nghe tiếng đọc chín tầng kinh vọng qua lớp sương mỏng suốt một canh giờ mà chẳng ai nhắc tới chuyện sống núi Kim rút ngắn thọ nguyên tổ sư."
+    },
+    "scenario.cl_a8_01.quiet_parting_ridge": {
+      "headline": "{a} Và {b} Chạm Mặt Dưới Rừng Tùng {place} Rồi Rẽ Hai Lối",
+      "text": "Gặp nhau lúc sương sáng còn đọng trên bậc đá {place}, {a} và {b} chỉ khẽ chắp tay rồi đi ngược hai hướng—người quay về giữ mộ tổ, người về giữ ngọn đèn cuối đời."
+    },
+    "scenario.cl_a8_02.scars_by_shadow_pool": {
+      "headline": "{a} Và {b} Đàm Đạo Bên Bờ Nước {place}",
+      "text": "Ngồi dưới mái hiên nhìn ra mặt nước đen ở {place}, {b} đặt vỏ kiếm gỗ mộc cạnh gậy trúc của {a}. Hai người nhắc rất ít về cảnh giới, chỉ bàn chuyện một vết chém hay một đạo sét đổi bằng bao nhiêu năm thọ nguyên."
+    },
+    "scenario.cl_a8_02.cold_departure_metal_root": {
+      "headline": "{a} Nhắc Tới Cái Giá Của Kim Căn Khiến {b} Rời {place} Trong Lặng Lẽ",
+      "text": "Khi {a} vô tình nhắc tới chuyện cấy khí Kim vào kinh mạch người trẻ sẽ rút cạn bao nhiêu năm tuổi thọ, {b} đặt chén nước xuống mặt đá {place}, đứng dậy ra đi không ngoái lại."
+    },
+    "scenario.cl_a8_03.quiet_pivot_pact": {
+      "headline": "{a} Rời Bế Quan Gặp {b} Đêm Khuya Tại {place}",
+      "text": "Giữa đêm không gió ở {place}, {a} đứng nhìn mạt đồng mới giũa rơi cạnh vòng Tuyền Cơ Nghi của {b}. Hai vị trưởng lão thống nhất giữ điềm sao năm 1188 trong phạm vi kín cho tới khi phương Bắc lắng sóng."
+    },
+    "scenario.cl_a8_03.unspoken_rift_armillary": {
+      "headline": "{a} Và {b} Bất Đồng Về Vòng Sao Dự Phòng Tại {place}",
+      "text": "Bất chấp lời khuyên răn lạnh nhạt của {a} tại {place}, {b} vẫn không cất chiếc giũa sắt đi, tiếp tục khắc nốt niên hiệu năm 650 lên vòng đồng dự phòng trong bóng tối."
+    },
+    "scenario.cl_a8_04.silent_premium_raised": {
+      "headline": "{b} Tăng Giá Phiếu Nợ Cũ Khi Gặp Kín {a} Tại {place}",
+      "text": "Trong gian phòng phụ yên tĩnh ở {place}, ba bó phiếu nợ năm 1179 buộc sáp đỏ nằm ngay ngắn trên án hương. {b} vẫn giữ vẻ như không hay biết ai đứng sau Kim Vạn Lý, chỉ thong thả nâng thêm một phần phí chuộc khiến {a} phải cắn răng chấp nhận."
+    },
+    "scenario.cl_a8_04.one_winter_reprieve": {
+      "headline": "{a} Đặt Giấy Bảo Lãnh Cá Nhân Giành Thêm Một Mùa Đông Trước {b} Tại {place}",
+      "text": "Trước mặt {b} tại {place}, {a} đặt thẳng dấu ấn cá nhân bảo đảm thêm một kỳ lãi suất cho khoản vay năm 1179, đổi lấy một mùa đông thở nhẹ cho các đường khẩu Lạc Hà Tông."
     }
   }
 }

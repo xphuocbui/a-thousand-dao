@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave6",
+  "description": "12 shared Wave 6 world flags (scope: world) and strict worker ID prefixes for Fallen-Sect Ruin Sagas, Grand Continental Tournaments, Final 4 Minor-Sect Stories, and cross-domain reactions.",
+  "worker_id_prefixes_w6": {
+    "endgame": [
+      "story_a7f_01..06",
+      "st_a7f_*",
+      "story_a7t_01..04",
+      "st_a7t_*"
+    ],
+    "origins-sects": [
+      "story_a7m_07..10",
+      "st_a7m_07..10_*",
+      "place_history_backfill (62 showcase landmarks)"
+    ],
+    "loop-hooks": [
+      "ev_a7p_57..72",
+      "ev_a7h_115..134"
+    ],
+    "dialogue-names": [
+      "wfl_199..222",
+      "bl_117..136",
+      "rr_121..160",
+      "person_lines (+60 -> 271)"
+    ],
+    "late-quests": [
+      "cl_a7_27..40",
+      "qt_a7_49..64"
+    ]
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_w6_fallen_cuu_thieu_echo",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_01"
+      ],
+      "fallen_sects": [
+        "cuu_thieu",
+        "khong_son"
+      ],
+      "scope": "world",
+      "summary": "Player unearthed ancient ritual stone rings of Cửu Thiều Cung & Không Sơn Viện, calming or claiming their lingering Dao echoes."
+    },
+    {
+      "flag": "ov_act7_w6_fallen_khai_loi_vault",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_02"
+      ],
+      "fallen_sects": [
+        "khai_loi",
+        "xich_thanh"
+      ],
+      "scope": "world",
+      "summary": "Player breached the thunder-scarred vault of Khải Lôi Môn & Xích Thành Môn beneath Kinh Trập Sơn and Đan Huyệt Châu."
+    },
+    {
+      "flag": "ov_act7_w6_fallen_han_giang_tide",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_03"
+      ],
+      "fallen_sects": [
+        "han_giang",
+        "co_pham"
+      ],
+      "scope": "world",
+      "summary": "Player recovered sunken river-beacon tallies of Hàn Giang Môn & Cô Phàm Các along the northern ice estuary."
+    },
+    {
+      "flag": "ov_act7_w6_fallen_thon_hai_wreck",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_04"
+      ],
+      "fallen_sects": [
+        "thon_hai",
+        "lac_anh"
+      ],
+      "scope": "world",
+      "summary": "Player braved the drowned sea-gate of Thôn Hải Môn & petal-grave ruins of Lạc Anh Phái."
+    },
+    {
+      "flag": "ov_act7_w6_fallen_pha_quan_banner",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_05"
+      ],
+      "fallen_sects": [
+        "pha_quan",
+        "ho_thien"
+      ],
+      "scope": "world",
+      "summary": "Player settled the war-banner remnant of Phá Quân Môn & mountain archive of Hồ Thiên Phái."
+    },
+    {
+      "flag": "ov_act7_w6_fallen_kim_coc_ledger",
+      "owner": "endgame",
+      "category": "fallen_sect",
+      "stories": [
+        "story_a7f_06"
+      ],
+      "fallen_sects": [
+        "kim_coc"
+      ],
+      "scope": "world",
+      "summary": "Player opened the sealed golden-granary vault of Kim Cốc Viên, exposing its last debt-charter."
+    },
+    {
+      "flag": "ov_act7_w6_tourney_sword_summit",
+      "owner": "endgame",
+      "category": "tournament",
+      "stories": [
+        "story_a7t_01"
+      ],
+      "scope": "world",
+      "summary": "Player fought in the Great Continental Sword & Arms Conclave at Dao Quang Lĩnh."
+    },
+    {
+      "flag": "ov_act7_w6_tourney_alchemy_cauldron",
+      "owner": "endgame",
+      "category": "tournament",
+      "stories": [
+        "story_a7t_02"
+      ],
+      "scope": "world",
+      "summary": "Player competed in the Grand Alchemy & Talisman Crucible hosted between Tùng Đào Cung and Phượng Minh Cung."
+    },
+    {
+      "flag": "ov_act7_w6_tourney_northern_ice_arena",
+      "owner": "endgame",
+      "category": "tournament",
+      "stories": [
+        "story_a7t_03"
+      ],
+      "scope": "world",
+      "summary": "Player stood the frozen proving ring of the Northern Frost-and-Steppe Assembly."
+    },
+    {
+      "flag": "ov_act7_w6_tourney_southern_thunder_ring",
+      "owner": "endgame",
+      "category": "tournament",
+      "stories": [
+        "story_a7t_04"
+      ],
+      "scope": "world",
+      "summary": "Player survived the Southern Rain-and-Thunder Martial Grand Meet."
+    },
+    {
+      "flag": "ov_act7_w6_minor_frost_kiln_charter",
+      "owner": "origins-sects",
+      "category": "minor_sect",
+      "stories": [
+        "story_a7m_07",
+        "story_a7m_08"
+      ],
+      "sects": [
+        "suong_tung",
+        "hong_lo"
+      ],
+      "scope": "world",
+      "summary": "Player forged a northern winter medicine & kiln-fuel pact between Sương Tùng Các and Hồng Lô Cốc."
+    },
+    {
+      "flag": "ov_act7_w6_minor_plume_brush_accord",
+      "owner": "origins-sects",
+      "category": "minor_sect",
+      "stories": [
+        "story_a7m_09",
+        "story_a7m_10"
+      ],
+      "sects": [
+        "bach_vu",
+        "hoa_tinh"
+      ],
+      "scope": "world",
+      "summary": "Player united Bách Vũ Các feather-arts and Họa Tinh Đường ink-paint arrays into a continental craft accord."
+    }
+  ]
+}

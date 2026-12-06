@@ -1,0 +1,4239 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave7",
+  "description": "Wave 7 target manifest: 12 Batch-3 Flagship Dao Ways (bringing total Way Trials to 36!), next 80 unvoiced notable cast (for +60 -> 331), thin generic dialogue verb buckets (<= 2 lines, for +240 -> 770), and open (year, season) SWE slots for swe_a7_37..48.",
+  "totals": {
+    "flagship_dao_ways_batch3": 12,
+    "unvoiced_notable_cast_w7": 80,
+    "thin_dialogue_buckets_le2": 402,
+    "open_swe_slots_total": 399
+  },
+  "flagship_12_dao_ways_batch3": [
+    {
+      "story_id": "story_a7w_29",
+      "id": "thuy",
+      "category": "element",
+      "name_vi": "Thủy Đạo",
+      "name_en": "Water Dao",
+      "gloss": "Water — Like Water",
+      "summary": "Deep linh lực pools, art-chain flows, 12-second tidal waves, monsoon healing, and river travel.",
+      "emits_world_flag": "ov_act7_w7_way_water_and_wood",
+      "masters": [
+        {
+          "key": "du_tinh_luu",
+          "name": "Dụ Tĩnh Lưu",
+          "sect": "tung_dao",
+          "realm": "nguyen_anh",
+          "role": "Mistress of the River Hall at Đào Thanh Thành: the dikes, the tolls and the river vassals; the swing vote of the palace",
+          "facet": "Giang Hà (Rivers) / Uyên (the Depths)"
+        },
+        {
+          "key": "co_lang_suong",
+          "name": "Cố Lăng Sương",
+          "sect": "bang_tam",
+          "realm": "nguyen_anh",
+          "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010",
+          "facet": "Canh Giữ (Vigil)"
+        },
+        {
+          "key": "manh_da_vu",
+          "name": "Mạnh Dạ Vũ",
+          "sect": "thinh_vu",
+          "realm": "nguyen_anh",
+          "role": "Head of Thính Vũ Lâu; proclaimed the Night Rain Edict and moved the halls onto the thunder ridge",
+          "facet": "Đêm Sâu (Deep Night) / Ẩn (Hiding)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_30",
+      "id": "moc",
+      "category": "element",
+      "name_vi": "Mộc Đạo",
+      "name_en": "Wood Dao",
+      "gloss": "Wood — Wither and Bloom",
+      "summary": "Growing regeneration and Poison stacks, thorny retaliation, forest companions, and Blossom bursts.",
+      "emits_world_flag": "ov_act7_w7_way_water_and_wood",
+      "masters": [
+        {
+          "key": "thoi_khinh_hong",
+          "name": "Thôi Khinh Hồng",
+          "sect": "tung_dao",
+          "realm": "hoa_than",
+          "role": "Disciple of the founder; second head of Tùng Đào Cung (690-900), retired to the retreat at Thính Đào Nhãn; the sect's one Hóa Thần",
+          "facet": "Thuận (Yielding) / Vô Vi Tâm (Non-Acting Heart)"
+        },
+        {
+          "key": "cu_thuy_bach",
+          "name": "Cù Thúy Bách",
+          "sect": "thuy_vi",
+          "realm": "nguyen_anh",
+          "role": "Grand elder; keeper of the Cliff Hall on the old seat, the founder's grave and the founder's pine",
+          "facet": "Rễ (Roots) / Gai (Thorns)"
+        },
+        {
+          "key": "dam_tung_lai",
+          "name": "Đàm Tùng Lại",
+          "sect": "tung_dao",
+          "realm": "nguyen_anh",
+          "role": "Head of Tùng Đào Cung since 900; the head who lost the Cold Ford and goes to war only for his vassals",
+          "facet": "Giảng Đạo (Teaching) / Đạo Thống (Lineage)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_31",
+      "id": "kim",
+      "category": "element",
+      "name_vi": "Kim Đạo",
+      "name_en": "Metal Dao",
+      "gloss": "Metal — Hundred Temperings",
+      "summary": "Refined Physical penetration, anvil body shields, forge artifact scaling, and Metal edge stacks.",
+      "emits_world_flag": "ov_act7_w7_way_metal_and_earth",
+      "masters": [
+        {
+          "key": "la_trung_tin",
+          "name": "La Trọng Tín",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Senior Treasury and Assay Elder of Ngọc Hành Hall; overseer of Thiên Quyền Thị, Song Kiều, and the ore mines",
+          "facet": "Thí Kim (Assay) / Bách Luyện (Hundred Temperings)"
+        },
+        {
+          "key": "bien_chan_loi",
+          "name": "Biện Chấn Lôi",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Enforcement Elder of Dao Quang Hall; commander of punitive writs and thunder-seal sanctions",
+          "facet": "Thiên Phạt (Heavenly Punishment) / Lôi Uy (Thunder Authority)"
+        },
+        {
+          "key": "do_tinh_ha",
+          "name": "Đỗ Tinh Hà",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "First elder of Thiên Xu Tông (age 640); its second head, 760-1150, who stepped down for his disciple",
+          "facet": "Xuyên Thấu (Piercing) / Trường Thương (Reach)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_32",
+      "id": "tho",
+      "category": "element",
+      "name_vi": "Thổ Đạo",
+      "name_en": "Earth Dao",
+      "gloss": "Earth — Unmoving Mountain",
+      "summary": "Gravity health-scaled Force, mountain block, timer-delaying quakes, Dust Wall stacks, and Deep Roots.",
+      "emits_world_flag": "ov_act7_w7_way_metal_and_earth",
+      "masters": [
+        {
+          "key": "quan_hoai_son",
+          "name": "Quản Hoài Sơn",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Secluded Grand Elder of Thái Nhất Phong; guardian of the founder's tomb and deep-vein seal stones",
+          "facet": "Bất Động Sơn (Unmoving Mountain) / Địa Mạch (Deep Veins)"
+        },
+        {
+          "key": "chu_tinh_khu",
+          "name": "Chu Tinh Khu",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Star-Reading and Seal-Vault Elder of Bắc Thần Điện; liaison to Củng Tinh Quán's stargazers",
+          "facet": "Bắc Đẩu (Northern Dipper) / Tinh Vận (Star Courses)"
+        },
+        {
+          "key": "doan_ngoc_hanh",
+          "name": "Doãn Ngọc Hành",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Head of Thiên Xu Tông and keeper of the Bắc Thần Ấn",
+          "facet": "Thánh Chỉ (Decrees) / Long Ỷ (the Throne)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_33",
+      "id": "quang",
+      "category": "element",
+      "name_vi": "Quang Đạo",
+      "name_en": "Light Dao",
+      "gloss": "Radiance — Light Laid Bare",
+      "summary": "Extended Exposed uptime, buff-stripping Light dispels, Chaos/Soul-stopping Halos, and curse-punishing Judgement.",
+      "emits_world_flag": "ov_act7_w7_way_light_and_lunar",
+      "masters": [
+        {
+          "key": "duong_minh_chinh",
+          "name": "Dương Minh Chính",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Vein Guardian Elder of Tinh Tủy Mạch; senior northern marches commander above Hình Thủ Tinh",
+          "facet": "Quang Minh (Radiance) / Chiếu Giám (Clear Scrutiny)"
+        },
+        {
+          "key": "tu_nhat_minh",
+          "name": "Từ Nhật Minh",
+          "sect": "thien_xu",
+          "realm": "nguyen_anh",
+          "role": "Secluded Grand Arbiter and Eclipse Watcher of Bắc Thần Điện; keeper of the Pivot's Sun-and-Shade mirror array",
+          "facet": "Ám Nhật (Darkening Sun) / Nhật Quán (Corona Halo)"
+        },
+        {
+          "key": "chung_tan_huong",
+          "name": "Chung Tàn Hưởng",
+          "sect": "vu_linh",
+          "realm": "ket_dan",
+          "role": "Grand elder; the founder's son, head 1060-1128, who gave the hall to Ân Thanh Linh",
+          "facet": "Thự Quang (First Light)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_34",
+      "id": "thai_am",
+      "category": "heaven",
+      "name_vi": "Thái Âm Đạo",
+      "name_en": "Lunar Dao",
+      "gloss": "Great Moon — the Moon Palace",
+      "summary": "Four-phase 24-second lunar cycles, Cold-and-Light Moonlight synergy, Water tide amplification, night blooms, and borrowed enemy buffs.",
+      "emits_world_flag": "ov_act7_w7_way_light_and_lunar",
+      "masters": [
+        {
+          "key": "bac_hai_am",
+          "name": "Bạc Hải Âm",
+          "sect": "tung_dao",
+          "realm": "ket_dan",
+          "role": "Keeper of the Tide Rite at the empty pavilion of Vọng Triều Các; the last who holds its method whole",
+          "facet": "Triều Tịch (Tides) / Nguyệt Tướng (Phases)"
+        },
+        {
+          "key": "kieu_nguyet_chau",
+          "name": "Kiều Nguyệt Châu",
+          "sect": "ham_nguyet",
+          "realm": "ket_dan",
+          "role": "Mistress of Hàm Nguyệt Trang since 1150: the moon pool, the spirit fish and the pearl beds of Hạo Nguyệt Hồ",
+          "facet": "Kính Nguyệt (Borrowed Light) / Triều Tịch (Tides)"
+        },
+        {
+          "key": "ngu_tich_nguyet",
+          "name": "Ngu Tịch Nguyệt",
+          "sect": "ham_nguyet",
+          "realm": "ket_dan",
+          "role": "Moon-Pavilion Astronomer & Silver-Mirror Mistress of Hàm Nguyệt Trang; calculates nocturnal tide-arrays over Hạo Nguyệt Hồ that turn ambushes in a single breath",
+          "facet": "Nguyệt Quang (Moonlight)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_35",
+      "id": "thu_keep",
+      "category": "defense",
+      "name_vi": "Thủ Đạo",
+      "name_en": "Warding Dao",
+      "gloss": "Keeping — the Keeper",
+      "summary": "Mutual-reinforcing Shield Wall wards, sworn Gatekeeper bastions, full-stop Guarded Counters, and Vigil shield refills.",
+      "emits_world_flag": "ov_act7_w7_way_ward_and_craft",
+      "masters": [
+        {
+          "key": "co_lang_suong",
+          "name": "Cố Lăng Sương",
+          "sect": "bang_tam",
+          "realm": "nguyen_anh",
+          "role": "Grand elder of Băng Tâm Các, in seclusion on Băng Bích Nhai since 1010",
+          "facet": "Canh Giữ (Vigil)"
+        },
+        {
+          "key": "hinh_thu_tinh",
+          "name": "Hình Thủ Tinh",
+          "sect": "thien_xu",
+          "realm": "ket_dan",
+          "role": "Warden of Tinh Tủy Mạch, the Star Marrow Vein, whose guard was doubled in 1189",
+          "facet": "Canh Giữ (Vigil)"
+        },
+        {
+          "key": "kha_tinh_ba",
+          "name": "Kha Tĩnh Ba",
+          "sect": "bang_tam",
+          "realm": "ket_dan",
+          "role": "Steward and warden of the Ice Soul vein, Băng Phách Mạch",
+          "facet": "Canh Giữ (Vigil)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_36",
+      "id": "ky_craft",
+      "category": "craft",
+      "name_vi": "Kỹ Đạo",
+      "name_en": "Artifice Dao",
+      "gloss": "Craft — Heaven's Craftsmanship",
+      "summary": "Self-made gear premiums, talisman ink mastery, puppet crafting, fast folding arrays, and spirit stones as fuel.",
+      "emits_world_flag": "ov_act7_w7_way_ward_and_craft",
+      "masters": [
+        {
+          "key": "phan_vat_hoa",
+          "name": "Phan Vật Hoa",
+          "sect": "thien_bao",
+          "realm": "nguyen_anh",
+          "role": "Mistress of Thiên Bảo Trai since 1050 (A185); holds the season auction, the red gold mine and Lạc Hà's debt of 1179",
+          "facet": "Giám Bảo (Appraisal: True Price)"
+        },
+        {
+          "key": "cu_dong_moc",
+          "name": "Cù Đồng Mộc",
+          "sect": "van_hac",
+          "realm": "ket_dan",
+          "role": "Master of the instrument rooms on the ravine rim; the last zither-maker of Cầm Tượng Trấn",
+          "facet": "Luyện Khí (Craft)"
+        },
+        {
+          "key": "lieu_thinh_kim",
+          "name": "Liêu Thính Kim",
+          "sect": "",
+          "realm": "ket_dan",
+          "role": "Appraiser of Thiều Âm Thị: bronze, bells and the old instruments the south ploughs up",
+          "facet": "Giám Bảo (Appraisal)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_37",
+      "id": "hu_thuc",
+      "category": "arts",
+      "name_vi": "Hư Thực Đạo",
+      "name_en": "Illusion-Truth Dao",
+      "gloss": "Empty and Full — Empty and Full, Full and Empty",
+      "summary": "Cheap Feints that drain per-hit wards and bait counters, loaded true strikes, evasive afterimages, concealed display power, and feints turning real.",
+      "emits_world_flag": "ov_act7_w7_way_mirage_and_painting",
+      "masters": [
+        {
+          "key": "mau_tri_vien",
+          "name": "Mâu Tri Viễn",
+          "sect": "thien_xu",
+          "realm": "ket_dan",
+          "role": "Master of the Khai Dương Hall and chief envoy of the Pivot",
+          "facet": "Ẩn Thực (Hidden Strength) / Hư Chiêu (Feints)"
+        },
+        {
+          "key": "nguy_thanh_han",
+          "name": "Ngụy Thanh Hàn",
+          "sect": "bang_tam",
+          "realm": "ket_dan",
+          "role": "Envoy of Băng Tâm Các to the Pivot and the vassals",
+          "facet": "Hư Chiêu (Feints)"
+        },
+        {
+          "key": "thu_van_trieu",
+          "name": "Thư Vấn Triều",
+          "sect": "",
+          "realm": "ket_dan",
+          "role": "Mạc Quy Khư's ferryman and keeper of the Book of Questions on Dục Nhật Đảo",
+          "facet": "Hư Thực Tương Sinh (Empty Becomes Full)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_38",
+      "id": "hoa_paint",
+      "category": "arts",
+      "name_vi": "Họa Đạo",
+      "name_en": "Painting Dao",
+      "gloss": "Painting — Poetry and Painting",
+      "summary": "Ink-painted companions, unrolled landscape grounds, stat-copying portraits, cyclic brushstroke combos, and living scrolls.",
+      "emits_world_flag": "ov_act7_w7_way_mirage_and_painting",
+      "masters": [
+        {
+          "key": "diep_to_quyen",
+          "name": "Diệp Tố Quyên",
+          "sect": "nhan_van",
+          "realm": "ket_dan",
+          "role": "A founder (905) and head of Nhàn Vân Quán; paints the sky the pool holds, one cloud a day",
+          "facet": "Sơn Thủy (Landscape) / Chân Dung (Portrait)"
+        },
+        {
+          "key": "ky_ngan_chuc",
+          "name": "Kỷ Ngân Chúc",
+          "sect": "hoa_tinh",
+          "realm": "ket_dan",
+          "role": "Hall-mistress of Họa Tinh Đường since 1137, talismans painted with the Dipper in Mặc Yên soot",
+          "facet": "Bút Pháp (Brushstroke) / Thi Quyển (Living Scroll)"
+        },
+        {
+          "key": "me_phu_van",
+          "name": "Mễ Phù Vân",
+          "sect": "nhan_van",
+          "realm": "ket_dan",
+          "role": "Elder and keeper of the Pool House at Đàm Ảnh Thành; runs the abbey's scroll trade",
+          "facet": "Mặc Thú (Ink Beasts)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_39",
+      "id": "bo_de",
+      "category": "soul",
+      "name_vi": "Bồ Đề Đạo",
+      "name_en": "Bodhi Dao",
+      "gloss": "Bodhi — Bodhi Was Never a Tree",
+      "summary": "World merit turned into golden body shields, compassionate over-healing barriers, righteous good deeds, and Light exorcism.",
+      "emits_world_flag": "ov_act7_w7_way_bodhi_and_wine",
+      "masters": [
+        {
+          "key": "dien_phong_nien",
+          "name": "Điền Phong Niên",
+          "sect": "phuong_minh",
+          "realm": "ket_dan",
+          "role": "Master of the Hall of Benevolence (Nhân Đường): granaries, healers, the outer gate's rice",
+          "facet": "Thiện Hạnh (Good Deeds)"
+        },
+        {
+          "key": "du_tuc_doan",
+          "name": "Dư Tục Đoạn",
+          "sect": "thuy_vi",
+          "realm": "ket_dan",
+          "role": "Elder of the Healing House at Lam Yên Thị; the sect's bone-setter and the Green Door Day's healer",
+          "facet": "Từ Bi (Compassion)"
+        },
+        {
+          "key": "thieu_thanh_dai",
+          "name": "Thiệu Thanh Đài",
+          "sect": "thuy_vi",
+          "realm": "ket_dan",
+          "role": "The head's true disciple and the sect's best healer-grower; holds the first plot of the Heir's Garden",
+          "facet": "Từ Bi (Compassion) / Thiện Hạnh (Good Deeds)"
+        }
+      ]
+    },
+    {
+      "story_id": "story_a7w_40",
+      "id": "tuu",
+      "category": "life",
+      "name_vi": "Tửu Đạo",
+      "name_en": "Wine Dao",
+      "gloss": "Wine — the Drunken Immortal",
+      "summary": "Tipsiness-fueled Drunken Fist evasion and counters, brewed spirit wines, Fire-breathing liquor burns, carefree revelry, and heavy-drinking power.",
+      "emits_world_flag": "ov_act7_w7_way_bodhi_and_wine",
+      "masters": [
+        {
+          "key": "boc_tram_chu",
+          "name": "Bộc Trầm Chu",
+          "sect": "thien_xu",
+          "realm": "ket_dan",
+          "role": "Harbour master of Tinh Hán Thành; captain in the Pirate Purge",
+          "facet": "Cuồng Hoan (Revelry)"
+        },
+        {
+          "key": "mai_le_tuyen",
+          "name": "Mai Lễ Tuyền",
+          "sect": "le_tuyen",
+          "realm": "ket_dan",
+          "role": "Head of Lễ Tuyền Phái since 930; healer of the plain, and the midwife who delivered the palace's head",
+          "facet": "Ủ Rượu (Brewing) / Cuồng Hoan (Revelry)"
+        },
+        {
+          "key": "nhac_thuan_nhuong",
+          "name": "Nhạc Thuần Nhưỡng",
+          "sect": "le_tuyen",
+          "realm": "ket_dan",
+          "role": "Wine-master of the Spring House at the old seat (place 26): the sweet spring, the cellars and the Pivot's hundred jars",
+          "facet": "Say Mèm (Hangover)"
+        }
+      ]
+    }
+  ],
+  "unvoiced_notable_cast_w7": [
+    {
+      "key": "bao_te_hai",
+      "name": "Bào Tế Hải",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Bào ship-house at Yên Ba Thành, builder of the cape's merchant hulls",
+      "wants": "To build a hull that sails to the southern islands and comes back, which no ship of Yên Ba has done since Cô Phàm Các's fleet was lost in 705.",
+      "personality": [
+        "Brave",
+        "Stubborn",
+        "Generous"
+      ]
+    },
+    {
+      "key": "do_liet_co",
+      "name": "Đồ Liệt Cơ",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Mistress of the bandit camp at Thạch Môn Trại on the Pivot road; the last chief of the Hắc Phong rogues (age 295)",
+      "wants": "A Thunder-rooted heir for the camp before her lifespan turns (she has her eye on Bành Tiểu Điện), and one meeting with her brother before one of them dies.",
+      "personality": [
+        "Brave",
+        "Greedy",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "ho_te_xuyen",
+      "name": "Hỗ Tế Xuyên",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Head of the Hỗ house of Yên Ba: a coasting fleet and the port's warehouses",
+      "wants": "A Hỗ child in Thúy Vi's inner gate, which the sect does not sell and he has never stopped trying to buy.",
+      "personality": [
+        "Pragmatic",
+        "Gregarious",
+        "Patient"
+      ]
+    },
+    {
+      "key": "khau_thien_tu",
+      "name": "Khấu Thiên Tứ",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Chief of the robbers of Đoản Vĩ Cương, the Bobtail ridge; Triều Ngũ Lang's sworn brother from the camp",
+      "wants": "To keep the ridge free of every sect for as long as he lives, and to sit across a fire from Triều once more before one of them dies.",
+      "personality": [
+        "Pragmatic",
+        "Loyal",
+        "Warlike"
+      ]
+    },
+    {
+      "key": "kim_van_ly",
+      "name": "Kim Vạn Lý",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "The richest merchant of the western plains: wool, wine, hulls and other people's debts, out of Nhạn Thanh Thành",
+      "wants": "To hand Kim Tích Phúc a house that does not need its founder, and to be buried with more owed to him than he owes.",
+      "personality": [
+        "Greedy",
+        "Ambitious",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "lac_dan_thanh",
+      "name": "Lạc Đan Thanh",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "The pill-seller of Vật Hoa Thị: a pigment-grinder's son who charges whatever he likes, and holder of the only map of the Peach Spring",
+      "wants": "To go into the Peach Spring when it opens in 1200 and come out remembering the way; failing that, to sell the painting for more than any lot has ever fetched at Vật Hoa Thị. This spring he sent Diêm Tử Tô word that he will tell him what Vi Ngưng Yên asked for in 1150, for one pill brewed in the Cold Furnace, for himself.",
+      "personality": [
+        "Greedy",
+        "Gregarious",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "luc_thuong_lam",
+      "name": "Lục Thương Lẫm",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Head of the Lục of Phong Đăng: the paddies, the granaries and three hundred tenant households",
+      "wants": "A Lục inside the Tower, so that the family is counted by the Tower instead of counted first.",
+      "personality": [
+        "Cautious",
+        "Greedy",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "on_trong_luong",
+      "name": "Ôn Trọng Lương",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Head of the Ôn of Song Kiều: the twin bridges and their tolls",
+      "wants": "The ore toll raised by a tenth, and a third bridge with an Ôn toll on it before the Pivot thinks to build one of its own, and a fifth of Chân Kim's good-side fee, since every miner in his granddaughter's line crosses his north bridge.",
+      "personality": [
+        "Ambitious",
+        "Greedy",
+        "Calm"
+      ]
+    },
+    {
+      "key": "sao_an_lan",
+      "name": "Sào Ẩn Lan",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of U Lan Cốc, where the karst children whose Darkness wakes go when no sect will take them",
+      "wants": "A Darkness method that does not take, found before her children need one.",
+      "personality": [
+        "Compassionate",
+        "Reclusive",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "ta_cuu_duong",
+      "name": "Tạ Cựu Đường",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Head of the Tạ of Phong Lâm: the hall, the school and the letters",
+      "wants": "A Tạ in a great sect's inner gate again, which has not happened since the clan came to Phong Lâm.",
+      "personality": [
+        "Patient",
+        "Arrogant",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "tieu_thua_am",
+      "name": "Tiêu Thừa Âm",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Head of the Tiêu of Hòe Âm: the locust road, the dye works and the post inn",
+      "wants": "To stand in the cave his father saw before he dies, and to have a Tiêu be the one who opens it.",
+      "personality": [
+        "Stubborn",
+        "Patient",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "tu_binh_quyen",
+      "name": "Từ Bỉnh Quyền",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Mistress of the Từ counting house in Thiên Quyền Thị: the lender sects go to when they cannot be seen borrowing from Thiên Bảo",
+      "wants": "To have the Từ weights accepted by the Pivot as its own standard, so that her house never needs a lord's protection.",
+      "personality": [
+        "Honest",
+        "Patient",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "ve_van_co",
+      "name": "Vệ Văn Cơ",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "A formation master for hire out of Tinh Hán Thành; Củng Tinh Quán's runaway, who sells the abbey's craft by the stone",
+      "wants": "To be paid for the Cloud Bridge's outer ring, and to stand once more in Củng Tinh's armillary hall before he dies.",
+      "personality": [
+        "Cautious",
+        "Pragmatic",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "dam_thanh_giang",
+      "name": "Đàm Thanh Giang",
+      "tier": "A",
+      "sect": "tung_dao",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The head's last disciple (age 90), a healer at the Pill Room's second furnace",
+      "wants": "To brew a pill that mends a cracked foundation, and to stand on the ice one winter without having to leave at dawn.",
+      "personality": [
+        "Humble",
+        "Patient",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "kien_vien_chi",
+      "name": "Kiển Viễn Chí",
+      "tier": "A",
+      "sect": "thuy_vi",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "The foundling prodigy of the inner gate; Thiệu Thanh Đài's disciple",
+      "wants": "To be named heir in his master's place, and to learn who left him on the step.",
+      "personality": [
+        "Ambitious",
+        "Diligent",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "lu_tan_chu",
+      "name": "Lữ Tẫn Chu",
+      "tier": "A",
+      "sect": "lac_ha",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Boat Hall disciple; the orphan of the Đào Sa raid",
+      "wants": "To learn who gave the order to burn the landing, and then to decide what he owes them.",
+      "personality": [
+        "Patient",
+        "Calm",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "so_han_y",
+      "name": "Sở Hàn Y",
+      "tier": "A",
+      "sect": "bang_tam",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "The head's disciple, age 60",
+      "wants": "To be worthy of the surname.",
+      "personality": [
+        "Calm",
+        "Stubborn",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "tham_huong_nhi",
+      "name": "Thẩm Hưởng Nhi",
+      "tier": "A",
+      "sect": "minh_loan",
+      "rank": "noi_mon",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Keeper of the forty bells on Lạc Hà's Cloud Bridge at Vân Kiều Trấn",
+      "wants": "To know what rings the bridge bells from below, and to be allowed to say so.",
+      "personality": [
+        "Honest",
+        "Diligent",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "doi_tam_nuong",
+      "name": "Đới Tàm Nương",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "truc_co",
+      "sex": "F",
+      "role": "Head of the Đới silk house of Tang Điền; its best reeler",
+      "wants": "To sell every thread to Chức Hà and none to the palace's factor, and to live to see the factor beg.",
+      "personality": [
+        "Wrathful",
+        "Diligent",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "gian_van_lo",
+      "name": "Giản Vạn Lộ",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Seller of maps at the Night Rain Market in Thu Trì; a Nam Phố scribe turned out in 1174",
+      "wants": "Khâu Bạch Thủ's true map of Chiết Kích Nguyên, and one find under his own name that Nam Phố will have to hear about.",
+      "personality": [
+        "Deceitful",
+        "Gregarious",
+        "Greedy"
+      ]
+    },
+    {
+      "key": "yen_hoi_do",
+      "name": "Yến Hồi Độ",
+      "tier": "A",
+      "sect": "",
+      "rank": "",
+      "realm": "truc_co",
+      "sex": "M",
+      "role": "Ferryman of the free crossing at Thủy Khẩu on the Ngư Ca border; carried the Đào Sa raiders over in 1173",
+      "wants": "To tell the whole of the Ferry War once, both halves of it, to someone who will make it count, before the war is fought again.",
+      "personality": [
+        "Patient",
+        "Honest",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "khong_duong_quy",
+      "name": "Khổng Đương Quy",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the Herb Gardens and of Bách Thảo Viện's books",
+      "wants": "A shed of Bách Thảo Viện rebuilt, with its books under one roof.",
+      "personality": [
+        "Patient",
+        "Honest",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "kieu_man_lau",
+      "name": "Kiều Mãn Lâu",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Night Rain Market in Thu Trì Thành; the Tower's purse",
+      "wants": "The whole of Họa Tinh's rain-fast stroke by next spring, so that his Dipper needs no glue and no nose can tell it from the Hall's.",
+      "personality": [
+        "Greedy",
+        "Gregarious",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "kieu_truc_tam",
+      "name": "Kiều Trực Tâm",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Circuit Judge of Thiên Quyền Hall; hears plateau boundary and pasture disputes under the Compact",
+      "wants": "To make sure herders' water-rights petitions are heard as seriously as great-sect border writs.",
+      "personality": [
+        "Just",
+        "Honest",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "lam_tuyet_dieu",
+      "name": "Lam Tuyết Điêu",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Elder of the Beast Hall: the ice beasts and the sect's mounts",
+      "wants": "To breed a white sable pair that will not flee the vein's heat.",
+      "personality": [
+        "Brave",
+        "Compassionate",
+        "Impatient"
+      ]
+    },
+    {
+      "key": "lanh_xuan_gian",
+      "name": "Lãnh Xuân Giản",
+      "tier": "B",
+      "sect": "van_khoi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the mica and the Cloud Mother Seal",
+      "wants": "To keep the last clear mica hidden until the abbot dies.",
+      "personality": [
+        "Patient",
+        "Reclusive",
+        "Greedy"
+      ]
+    },
+    {
+      "key": "lich_huong_tram",
+      "name": "Lịch Hương Trầm",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the Incense Hall in the gardens of Lãnh Hương Viện; makes the sticks that time the listening",
+      "wants": "To make one stick that burns an extra breath, and to learn why the new resin burns short.",
+      "personality": [
+        "Patient",
+        "Temperate",
+        "Devout"
+      ]
+    },
+    {
+      "key": "lo_da_huong",
+      "name": "Lô Dã Hương",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the Marten Yard on Ngân Điêu Đài, where silver martens are bred to find spirit herbs",
+      "wants": "A pup in her line that finds a ginseng a thousand years old.",
+      "personality": [
+        "Reclusive",
+        "Deceitful",
+        "Greedy"
+      ]
+    },
+    {
+      "key": "lo_van_khanh",
+      "name": "Lộ Văn Khánh",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Steward of Thiều Âm Thị, the music market below the old palace (Hall of Rites)",
+      "wants": "The Shao played openly, and his name on the one who kept it.",
+      "personality": [
+        "Deceitful",
+        "Calm",
+        "Ambitious"
+      ]
+    },
+    {
+      "key": "lo_xuong_van",
+      "name": "Lô Xướng Vãn",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Boat Hall: the river boats, the tolls and the Evening Song",
+      "wants": "To teach the ninth verse to someone before he dies.",
+      "personality": [
+        "Brave",
+        "Compassionate",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "me_phu_van",
+      "name": "Mễ Phù Vân",
+      "tier": "B",
+      "sect": "nhan_van",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Elder and keeper of the Pool House at Đàm Ảnh Thành; runs the abbey's scroll trade",
+      "wants": "To sell the abbey's scrolls at the Counting House's own rate with himself named steward of the trade, and Diệp Tố Quyên out of its way.",
+      "personality": [
+        "Greedy",
+        "Gregarious",
+        "Cruel"
+      ]
+    },
+    {
+      "key": "muc_tiem_uyen",
+      "name": "Mục Tiềm Uyên",
+      "tier": "B",
+      "sect": "ham_nguyet",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Keeper of the moon pool and the spirit fish; the elder who lights the false moon",
+      "wants": "To see the shallows below the stilt-halls left fallow before spring, and to die with more fish in the pool than he found there.",
+      "personality": [
+        "Patient",
+        "Reclusive",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "nguy_thanh_han",
+      "name": "Ngụy Thanh Hàn",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Envoy of Băng Tâm Các to the Pivot and the vassals",
+      "wants": "A second claim to Tinh Tủy Mạch that the Pivot cannot refuse.",
+      "personality": [
+        "Ambitious",
+        "Deceitful",
+        "Patient"
+      ]
+    },
+    {
+      "key": "nguy_tram_am",
+      "name": "Ngụy Trầm Âm",
+      "tier": "B",
+      "sect": "minh_loan",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Elder and casting master on Tằng Loan Phong",
+      "wants": "To strike his master's unstruck bell once, in the pit where Hoa Minh Hòa died, and then never cast again.",
+      "personality": [
+        "Stubborn",
+        "Reclusive",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "nhac_chinh_hanh",
+      "name": "Nhạc Chính Hành",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Hall of Rules; ridge-trained, called the Avalanche",
+      "wants": "A sect where no exception is left to renew.",
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Calm"
+      ]
+    },
+    {
+      "key": "nhiep_minh_tien",
+      "name": "Nhiếp Minh Tiễn",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Writ officer of the Dao Quang Hall, keeper of the writ ledger",
+      "wants": "A ledger the Pivot can read without shame, and the heir briefed before the heir is crowned.",
+      "personality": [
+        "Warlike",
+        "Diligent",
+        "Deceitful"
+      ]
+    },
+    {
+      "key": "ninh_tich_dang",
+      "name": "Ninh Tịch Đăng",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the life lamps in the soul vaults; holds the wick shears",
+      "wants": "Never again to be asked to cut a wick.",
+      "personality": [
+        "Honest",
+        "Compassionate",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "on_sa_ngoc",
+      "name": "Ôn Sa Ngọc",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the Desert Pavilion (the old seat): caravans, trade and desert recruits",
+      "wants": "To keep the Desert Pavilion alive as the Pavilion's door to the desert, and to be buried in the sand, not the glacier.",
+      "personality": [
+        "Greedy",
+        "Pragmatic",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "phan_vong_hai",
+      "name": "Phàn Vọng Hải",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Admiral of the palace fleet at Thạch Cơ Thành (Hall of Righteousness)",
+      "wants": "A coast with no unlit sails, and the pirate's sabre in his own hands.",
+      "personality": [
+        "Brave",
+        "Gregarious",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "phi_nhan_tam",
+      "name": "Phí Nhạn Tâm",
+      "tier": "B",
+      "sect": "trac_anh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Elder of the terrace; the last monk of Tê Nhạn Quán and keeper of its palm",
+      "wants": "The halls of Tê Nhạn Quán roofed again before he dies, and the geese left in them undisturbed.",
+      "personality": [
+        "Calm",
+        "Reclusive",
+        "Forgiving"
+      ]
+    },
+    {
+      "key": "phuong_doan_vu",
+      "name": "Phương Đoạn Vũ",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Drillmaster of the War Hall; one of four who came out of the rear guard at Đan Sơn Mạch",
+      "wants": "To die on the climb of Liệt Khuyết Phong, not in the rain of the pass.",
+      "personality": [
+        "Warlike",
+        "Loyal",
+        "Callous"
+      ]
+    },
+    {
+      "key": "quy_thu_luy",
+      "name": "Quý Thủ Lũy",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Keeper of the barrow watch at the edge of Chiết Kích Nguyên; Quý Trường Kích's granddaughter",
+      "wants": "To learn why her family went down onto the plain, and to be laid beside them.",
+      "personality": [
+        "Devout",
+        "Stubborn",
+        "Content"
+      ]
+    },
+    {
+      "key": "su_thu_thuy",
+      "name": "Sử Thu Thủy",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Warden of the bay at Tử Điện Thành and of the Long River vein, on the Thính Vũ border",
+      "wants": "To see Thính Vũ's lamps counted at last, and one of them put out.",
+      "personality": [
+        "Brave",
+        "Paranoid",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "tan_dinh_hanh",
+      "name": "Tần Định Hành",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Deputy Master of Ngọc Hành Hall; chief auditor of the Song Kiều ore scales",
+      "wants": "To catch Chân Kim Các's assayers red-handed with shaved weights in front of the Song Kiều ore guild.",
+      "personality": [
+        "Diligent",
+        "Honest",
+        "Patient"
+      ]
+    },
+    {
+      "key": "tan_mac_bach",
+      "name": "Tân Mặc Bách",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Warden of Thương Tùng Mạch, the grey pine vein on Thiên Xu's border",
+      "wants": "To keep the grey pine vein fenced and Thiên Xu's boots outside it.",
+      "personality": [
+        "Paranoid",
+        "Diligent",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "tat_hanh_vu",
+      "name": "Tất Hành Vụ",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Array Hall; the elder who taught the Haze Walk away",
+      "wants": "To hear the Haze Walk's ninth layer read correctly by someone other than himself before he dies.",
+      "personality": [
+        "Generous",
+        "Gregarious",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "thach_lien_hoan",
+      "name": "Thạch Liên Hoàn",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Forge master at Tử Kim Khoáng: the Tower's rain-chains, swords and lightning rods",
+      "wants": "One lightning rod that does not bring the strike to the man who holds it.",
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Honest"
+      ]
+    },
+    {
+      "key": "thich_hong_linh",
+      "name": "Thích Hồng Linh",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Fan master of the inner gate (Hall of Righteousness)",
+      "wants": "Her best fan to outlast the stair duels.",
+      "personality": [
+        "Impatient",
+        "Brave",
+        "Just"
+      ]
+    },
+    {
+      "key": "thien_thua_cu",
+      "name": "Thiện Thừa Củ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Thiên Cơ Hall: the seat's Seven-Star Array and the 129 boundary steles of the Compact",
+      "wants": "To mend the kink in the Seven-Star Array before the next stele walk, whoever's border it touches.",
+      "personality": [
+        "Diligent",
+        "Stubborn",
+        "Calm"
+      ]
+    },
+    {
+      "key": "thieu_lang_ba",
+      "name": "Thiều Lăng Ba",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Lake Warden: keeps the Lake Hall at Noãn Ốc and watches Băng Tâm's boats on the north shore of Hạo Nguyệt Hồ",
+      "wants": "An inner gate at Noãn Ốc for the lake's Water-rooted children, and Băng Tâm's skiffs fishing only the north shore.",
+      "personality": [
+        "Brave",
+        "Gregarious",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "thoi_tri_tiet",
+      "name": "Thời Tri Tiết",
+      "tier": "B",
+      "sect": "coc_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Prior (giám viện) of the abbey: its stores, its tax, and the rain it sells at a posted price",
+      "wants": "The abbey's granary full and its pills paid for, and Hà Tĩnh Cần's grove crawling back to the gate for a bowl of rice.",
+      "personality": [
+        "Pragmatic",
+        "Loyal",
+        "Callous"
+      ]
+    },
+    {
+      "key": "thuong_bach_pham",
+      "name": "Thương Bạch Phàm",
+      "tier": "B",
+      "sect": "lang_dao",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Mistress of the boats: the fleet, its building and its crews; saved the one ferry that did not burn",
+      "wants": "To see ten years of the Ngư Ca toll paid back to Lạc Hà in free crossings, and to tell Giang Cửu Khúc herself before he guesses.",
+      "personality": [
+        "Brave",
+        "Just",
+        "Calm"
+      ]
+    },
+    {
+      "key": "tong_thoi_kim",
+      "name": "Tống Thối Kim",
+      "tier": "B",
+      "sect": "tran_sa",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master smith of Trấn Sa Đường and the Pavilion's sword-smith; keeps the forge at Tẩy Kiếm Tuyền",
+      "wants": "One blade he can call finished before his hands fail, and a hall that never has to draw it in the head's war.",
+      "personality": [
+        "Diligent",
+        "Content",
+        "Stubborn"
+      ]
+    },
+    {
+      "key": "tong_thu_tin",
+      "name": "Tông Thủ Tín",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Counting House, the sect's books",
+      "wants": "To keep the books clean one more year without anyone asking what the vault holds.",
+      "personality": [
+        "Honest",
+        "Cautious",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "trong_khac_ky",
+      "name": "Trọng Khắc Kỷ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Junior judge of the Bridge Court, who sits on the river and toll cases",
+      "wants": "A house in Thạch Kiều with a river view and a bench seat that is his own.",
+      "personality": [
+        "Arbitrary",
+        "Greedy",
+        "Gregarious"
+      ]
+    },
+    {
+      "key": "tu_binh_hanh",
+      "name": "Từ Bình Hành",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Hall of Scales, the sect's law",
+      "wants": "To be shown one case where the Hall of Scales was wrong, and to rule on it.",
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "tuong_lau_thanh",
+      "name": "Tưởng Lậu Thanh",
+      "tier": "B",
+      "sect": "thinh_vu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Master of the Hall of Rules and keeper of the Tower's water clock; runs the Kinh Trập Bell Test",
+      "wants": "The water clock never again to need a hand between its drops.",
+      "personality": [
+        "Just",
+        "Stubborn",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "van_tu_khe",
+      "name": "Văn Tự Khế",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Chief Treaty Clerk of Khai Dương Hall; drafts vassal charters and great-sect envoy credentials",
+      "wants": "To tighten the wording of vassal trade charters so Phất Y Cốc and Chân Kim Các cannot exploit ambiguities.",
+      "personality": [
+        "Calm",
+        "Cautious",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "vuu_cam_thu",
+      "name": "Vưu Cẩm Thư",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "truong_lao",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Master of the Hall of Trust (Tín Đường): treasury, the Hall of Spoils, tribute and envoys",
+      "wants": "The Nest paid for without a rent on the vents.",
+      "personality": [
+        "Pragmatic",
+        "Calm",
+        "Greedy"
+      ]
+    },
+    {
+      "key": "han_hai_binh",
+      "name": "Hàn Hải Bình",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Deputy Harbour Commander of Tinh Hán Thành; customs weigh-master and anti-pirate squadron leader",
+      "wants": "To keep sea-lanes open from Tinh Hán Thành and choke off smugglers running forged Họa Tinh talismans along the coast.",
+      "personality": [
+        "Calm",
+        "Brave",
+        "Pragmatic"
+      ]
+    },
+    {
+      "key": "hinh_thu_tinh",
+      "name": "Hình Thủ Tinh",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Warden of Tinh Tủy Mạch, the Star Marrow Vein, whose guard was doubled in 1189",
+      "wants": "To hear the vein's watch order read aloud once, so that he can stop wondering whether it still stands.",
+      "personality": [
+        "Loyal",
+        "Reclusive",
+        "Brave"
+      ]
+    },
+    {
+      "key": "kha_tinh_ba",
+      "name": "Kha Tĩnh Ba",
+      "tier": "B",
+      "sect": "bang_tam",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Steward and warden of the Ice Soul vein, Băng Phách Mạch",
+      "wants": "To make the seat believe the vein is warming without being asked what he did to it.",
+      "personality": [
+        "Calm",
+        "Content",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "lo_thu_ha",
+      "name": "Lộ Thu Hà",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Second of the River Hall: the flood marks and the dikes; mother of a patrolman listed as a deserter",
+      "wants": "To hear her son's name sung in the roll with the others, and to learn who wrote the order.",
+      "personality": [
+        "Stubborn",
+        "Patient",
+        "Compassionate"
+      ]
+    },
+    {
+      "key": "luc_tien_phong",
+      "name": "Lục Tiên Phong",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Senior Vanguard Captain of Dao Quang Hall; leads seat garrison drills and punitive escorts",
+      "wants": "To keep the Dao Quang files sharp enough that no great sect can break the Pivot's line twice.",
+      "personality": [
+        "Brave",
+        "Diligent",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "mac_phong_an",
+      "name": "Mạc Phong Ấn",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Senior Seal Keeper of Tàng Ước Các; guards the sealed treaty vaults under Sử Ngưng Mặc",
+      "wants": "To re-ward every lower vault shelf so not a single scroll can be copied without leaving a spirit trace.",
+      "personality": [
+        "Cautious",
+        "Reclusive",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "nghiem_thach_tru",
+      "name": "Nghiêm Thạch Trụ",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Senior Array Warden of Thiên Cơ Hall; maintains the eastern Compact boundary steles",
+      "wants": "To finish recarving the weathered eastern steles before winter snow closes the ridge passes.",
+      "personality": [
+        "Stubborn",
+        "Diligent",
+        "Cautious"
+      ]
+    },
+    {
+      "key": "trinh_quang_chieu",
+      "name": "Trịnh Quang Chiếu",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Deputy Vein Warden of Tinh Tủy Mạch; high-ridge scout and Light-array watch officer",
+      "wants": "To keep the Star Marrow Vein watch alert through the long snow-blind winters without losing another patrol to frost.",
+      "personality": [
+        "Cautious",
+        "Loyal",
+        "Calm"
+      ]
+    },
+    {
+      "key": "tu_tich_coc",
+      "name": "Từ Tích Cốc",
+      "tier": "B",
+      "sect": "tung_dao",
+      "rank": "chap_su",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Steward of the palace: the granaries at Lâm Hạ Trấn, the resin trade and the treasury",
+      "wants": "To die with the treasury solvent and the Root's winter war never funded.",
+      "personality": [
+        "Cautious",
+        "Honest",
+        "Temperate"
+      ]
+    },
+    {
+      "key": "thinh_kinh_han",
+      "name": "Thịnh Kinh Hàn",
+      "tier": "B",
+      "sect": "lac_ha",
+      "rank": "chan_truyen",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Cảnh Trường Thiên's true disciple; drill master of the Geese Hall",
+      "wants": "To learn, once, whether he is any good in a real war.",
+      "personality": [
+        "Diligent",
+        "Ambitious",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "chu_tri_am",
+      "name": "Chử Trì Âm",
+      "tier": "B",
+      "sect": "phuong_minh",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder: a Thính Vũ swordsman taken in 1156 who stayed; writes to Quan Vũ Thanh for the head's disciple",
+      "wants": "Word that someone at the Tower reads his letters.",
+      "personality": [
+        "Calm",
+        "Loyal",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "dieu_tan_dan",
+      "name": "Diêu Tẫn Đan",
+      "tier": "B",
+      "sect": "thai_chi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and the valley's furnace-master; the last alchemist of Lăng Tiêu Các",
+      "wants": "To learn whether anyone of Lăng Tiêu still lives who remembers whose furnace it was, before they come looking for him.",
+      "personality": [
+        "Cautious",
+        "Deceitful",
+        "Diligent"
+      ]
+    },
+    {
+      "key": "do_vo_cuu",
+      "name": "Đồ Vô Cữu",
+      "tier": "B",
+      "sect": "thien_xu",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and the Pivot's hound: hunter of deserters, rogues and the ma đạo",
+      "wants": "Triệu Huyết Y's name struck through on his hunting roll.",
+      "personality": [
+        "Cruel",
+        "Loyal",
+        "Paranoid"
+      ]
+    },
+    {
+      "key": "gian_thu_dich",
+      "name": "Giản Thu Địch",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Lương Lạc Mai's last disciple, a Wind-rooted flute hermit on Minh Cầm Phong who has kept her master's abode shut for 340 years",
+      "wants": "To open the door once more and bury the flute with its player, and to be forgiven by a dead woman.",
+      "personality": [
+        "Cautious",
+        "Reclusive",
+        "Loyal"
+      ]
+    },
+    {
+      "key": "khoai_thiet_ung",
+      "name": "Khoái Thiết Ưng",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "A Hắc Phong stockade boy who fled north with the captain's sabre: a blood duelist on Hắc Ưng Phong",
+      "wants": "To meet the climber who is still standing at the end, as none has been in forty years; until then to keep each loser bleeding on the rock until the stone has drunk him, while Bộ Thiết Sinh sweeps the blood off the step.",
+      "personality": [
+        "Cruel",
+        "Wrathful",
+        "Brave"
+      ]
+    },
+    {
+      "key": "khuyet_van_ha",
+      "name": "Khuyết Vãn Hà",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Cao Đan Hà's herb girl, now a hermit alchemist at Đào Hoa Thang; the one who sealed her master's abode",
+      "wants": "To learn whether her village's cassia was what killed her master, and to be told so by someone who knows.",
+      "personality": [
+        "Diligent",
+        "Cautious",
+        "Callous"
+      ]
+    },
+    {
+      "key": "la_trac_thach",
+      "name": "Lã Trác Thạch",
+      "tier": "B",
+      "sect": "thuy_vi",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder for refining: jade-cutter, needle-smith and furnace-mender at Bích Ngọc Khoáng",
+      "wants": "A jade seam without a flaw, and one seal cut from it that he would never sell.",
+      "personality": [
+        "Calm",
+        "Honest",
+        "Reclusive"
+      ]
+    },
+    {
+      "key": "lieu_thinh_kim",
+      "name": "Liêu Thính Kim",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "F",
+      "role": "Appraiser of Thiều Âm Thị: bronze, bells and the old instruments the south ploughs up",
+      "wants": "One complete bell-set of Cửu Thiều Cung's age, and to hear it rung once in one room.",
+      "personality": [
+        "Deceitful",
+        "Calm",
+        "Arrogant"
+      ]
+    },
+    {
+      "key": "sai_mo_kiem",
+      "name": "Sài Mộ Kiếm",
+      "tier": "B",
+      "sect": "tam_kiem",
+      "rank": "khach_khanh",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Guest elder and sword teacher of the hall; the man Tư Không Hạc Niên beat in 1130",
+      "wants": "A second duel with Tư Không Hạc Niên before one of them dies.",
+      "personality": [
+        "Arrogant",
+        "Lazy",
+        "Vengeful"
+      ]
+    },
+    {
+      "key": "thu_van_trieu",
+      "name": "Thư Vấn Triều",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Mạc Quy Khư's ferryman and keeper of the Book of Questions on Dục Nhật Đảo",
+      "wants": "To be asked a question himself, once, and to answer it in his own name.",
+      "personality": [
+        "Loyal",
+        "Greedy",
+        "Patient"
+      ]
+    },
+    {
+      "key": "tra_ham_tuyen",
+      "name": "Tra Hàm Tuyền",
+      "tier": "B",
+      "sect": "",
+      "rank": "",
+      "realm": "ket_dan",
+      "sex": "M",
+      "role": "Văn Hải Khô's disciple, left behind in the west: a well-drinker who holds the Hollow Tide Scripture",
+      "wants": "To drink one well of Tình Sa to the bottom and live, and then to walk to the Tower and ask its head what Văn Hải Khô ate on his last night.",
+      "personality": [
+        "Vengeful",
+        "Patient",
+        "Cruel"
+      ]
+    }
+  ],
+  "thin_dialogue_buckets_le2": [
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "nothing_new",
+      "bucket": "warm",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "ask_history",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "accept",
+      "bucket": "blunt:close",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "accept",
+      "bucket": "wild:close",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "brotherhood",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "accept",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "accept",
+      "bucket": "wild:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "lose",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "refuse",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "refuse",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "challenge",
+      "result": "win",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "accept",
+      "bucket": "sly:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "accept",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "refuse",
+      "bucket": "haughty:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "charm",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "command_mortals",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "accept",
+      "bucket": "gentle:close",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "accept",
+      "bucket": "wild:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "companion",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "accept",
+      "bucket": "haughty:neutral:senior",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "accept",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "accept",
+      "bucket": "courteous:close",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "accept",
+      "bucket": "gentle:close",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "accept",
+      "bucket": "wild:close",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "dao_lu",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "accept",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "accept",
+      "bucket": "haughty:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "accept",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "accept",
+      "bucket": "wild:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "refuse",
+      "bucket": "courteous:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "accept",
+      "bucket": "courteous:friendly:junior",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "accept",
+      "bucket": "pious:friendly:junior",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "accept",
+      "bucket": "wild:warm:junior",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "disciple",
+      "result": "refuse",
+      "bucket": "haughty:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "accept",
+      "bucket": "sly:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "accept",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "drink_with",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "refuse",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "refuse",
+      "bucket": "wild:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "accept",
+      "bucket": "gentle:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "accept",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "refuse",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "exhort",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "close",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "blunt:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "cold:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "courteous:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "gentle:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "haughty:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "pious:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "sly:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "wild:close",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "sly:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "wild:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "accept",
+      "bucket": "sly:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "haggle",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "gentle:close",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "wild:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "accept",
+      "bucket": "haughty:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "refuse",
+      "bucket": "wild:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "close",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "nothing_new",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "nothing_new",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "nothing_new",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "accept",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_for",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "refuse",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "play_go",
+      "result": "refuse",
+      "bucket": "wild:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "accept",
+      "bucket": "courteous:close",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "accept",
+      "bucket": "gentle:close",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "accept",
+      "bucket": "wild:close",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "refuse",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "accept",
+      "bucket": "blunt:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "accept",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "accept",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "accept",
+      "bucket": "wild:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "refuse",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "provoke",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 1
+    },
+    {
+      "verb": "repay",
+      "result": "refuse",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "accept",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "share_tea",
+      "result": "refuse",
+      "bucket": "wild:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "cold:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "wild:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "lose",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "lose",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "lose",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "lose",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "pious:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "blunt:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "accept",
+      "bucket": "blunt:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "take_disciple",
+      "result": "refuse",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "haughty:friendly:senior",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "pious:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "wild:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "accept",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "accept",
+      "bucket": "wild:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "refuse",
+      "bucket": "blunt:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "refuse",
+      "bucket": "courteous:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "tempt",
+      "result": "refuse",
+      "bucket": "pious:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "accept",
+      "bucket": "blunt:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "accept",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "accept",
+      "bucket": "gentle:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "accept",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "ambush",
+      "bucket": "cold:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "ambush",
+      "bucket": "wild:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "refuse",
+      "bucket": "haughty:hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "threaten",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "close",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "courteous:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "warm",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "accept",
+      "bucket": "haughty:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "accept",
+      "bucket": "sly:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "refuse",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "trade_curio",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "accept",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "lose",
+      "bucket": "haughty:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "lose",
+      "bucket": "wild:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "refuse",
+      "bucket": "pious:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "win",
+      "bucket": "blunt:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "wager",
+      "result": "win",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "accept",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "no_work",
+      "bucket": "blunt:neutral",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "no_work",
+      "bucket": "courteous:warm",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "haughty:cold",
+      "current_count": 1
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 1
+    },
+    {
+      "verb": "about",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "about",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "result": "nothing_new",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "ask_history",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "brotherhood",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "result": "lose",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "challenge",
+      "result": "win",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "charm",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "command_mortals",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "companion",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "counsel_deviation",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "dao_lu",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "declare_enmity",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "disciple",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "drink_with",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exchange_poems",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "exhort",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "accept",
+      "bucket": "warm",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "gift",
+      "result": "worthless",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "blunt:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "cold:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "cold:hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "courteous:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "gentle:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "haughty:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "haughty:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "pious:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "sly:friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "accept",
+      "bucket": "wild:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "blunt:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "close",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "cold:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "courteous:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "gentle:warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "haughty:friendly:senior",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "pious:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "warm",
+      "current_count": 2
+    },
+    {
+      "verb": "greet",
+      "result": "first_meeting",
+      "bucket": "wild:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "haggle",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "help",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "invoke_clan",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "haughty:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "sly:neutral",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "accept",
+      "bucket": "warm",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "nothing_new",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "cold",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "hostile",
+      "current_count": 2
+    },
+    {
+      "verb": "news",
+      "result": "refuse",
+      "bucket": "sly:cold",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "play_for",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "play_go",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "propose_dual_cultivation",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "provoke",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "repay",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "share_tea",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "result": "lose",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "spar",
+      "result": "win",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "take_disciple",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "friendly",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "teach",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "tempt",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "result": "ambush",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "threaten",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "trade",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "trade_curio",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "result": "lose",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "wager",
+      "result": "win",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "result": "accept",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "result": "no_work",
+      "bucket": "generic",
+      "current_count": 2
+    },
+    {
+      "verb": "work",
+      "result": "refuse",
+      "bucket": "generic",
+      "current_count": 2
+    }
+  ],
+  "open_swe_slots_sample": [
+    {
+      "year": 1215,
+      "season": 0
+    },
+    {
+      "year": 1227,
+      "season": 0
+    },
+    {
+      "year": 1233,
+      "season": 1
+    },
+    {
+      "year": 1238,
+      "season": 2
+    },
+    {
+      "year": 1243,
+      "season": 3
+    },
+    {
+      "year": 1249,
+      "season": 2
+    },
+    {
+      "year": 1253,
+      "season": 3
+    },
+    {
+      "year": 1258,
+      "season": 2
+    },
+    {
+      "year": 1263,
+      "season": 3
+    },
+    {
+      "year": 1268,
+      "season": 3
+    },
+    {
+      "year": 1273,
+      "season": 3
+    },
+    {
+      "year": 1280,
+      "season": 0
+    },
+    {
+      "year": 1285,
+      "season": 1
+    },
+    {
+      "year": 1290,
+      "season": 1
+    },
+    {
+      "year": 1294,
+      "season": 2
+    },
+    {
+      "year": 1298,
+      "season": 3
+    },
+    {
+      "year": 1303,
+      "season": 2
+    },
+    {
+      "year": 1309,
+      "season": 2
+    },
+    {
+      "year": 1315,
+      "season": 0
+    },
+    {
+      "year": 1320,
+      "season": 3
+    },
+    {
+      "year": 1326,
+      "season": 0
+    },
+    {
+      "year": 1331,
+      "season": 3
+    },
+    {
+      "year": 1337,
+      "season": 1
+    },
+    {
+      "year": 1342,
+      "season": 3
+    }
+  ]
+}

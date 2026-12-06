@@ -1,0 +1,2443 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w9_dialogue_final_polish",
+  "owner": "@dialogue-names",
+  "dialogue_lines_add": {
+    "about": {
+      "refuse": {
+        "hostile": [
+          "Đừng có mở miệng hỏi chuyện {target} trước mặt {self}! Mũi {you} thò hơi sâu rồi đấy!"
+        ],
+        "sly:cold": [
+          "Biết chuyện {target} mà chẳng trả nổi một đồng linh thạch thì {self} giữ lại bán cho người khác còn hời hơn."
+        ]
+      }
+    },
+    "charm": {
+      "refuse": {
+        "pious:cold": [
+          "Lời hoa mỹ che đậy tâm tư bất chính; {self} giữ đạo tâm thanh tịnh, không nghe {you} nói nữa."
+        ]
+      }
+    },
+    "companion": {
+      "refuse": {
+        "sly:neutral": [
+          "Đi chung đường với {you} nghe cũng hay, tiếc là phần lợi chia đôi mà rủi ro {self} lại gánh hết — thôi miễn nhé."
+        ]
+      }
+    },
+    "declare_enmity": {
+      "refuse": {
+        "generic": [
+          "{self} chẳng muốn vướng thêm ân oán vô ích với {you}; đường ai nấy đi cho nhẹ lòng."
+        ]
+      }
+    },
+    "gift": {
+      "worthless": {
+        "cold": [
+          "Thứ {item} vô dụng thế này {you} tự giữ lấy đi, đừng bày ra làm mất thời gian của {self}."
+        ],
+        "haughty:neutral": [
+          "Tặng {npc} một món {item} tầm thường thế này à? Tầm mắt của {you} xem ra vẫn còn hạn hẹp lắm."
+        ]
+      }
+    },
+    "help": {
+      "refuse": {
+        "haughty:cold": [
+          "Chuyện nhỏ mọn của {you} mà cũng dám mở miệng nhờ {self} ra tay sao? Tự xoay xở lấy đi."
+        ],
+        "hostile": [
+          "Đòi {self} ra tay giúp {you}?! Không đẩy thêm một đao vào lưng {you} đã là nể lắm rồi!"
+        ],
+        "sly:cold": [
+          "Giúp {you} chuyến này tốn công mà chẳng thấy lợi lộc đâu — {self} không làm việc lỗ vốn đâu nhé."
+        ]
+      }
+    },
+    "invoke_clan": {
+      "refuse": {
+        "wild:hostile": [
+          "Lôi tên gia tộc ra dọa {self} à?! Gọi cả dòng họ {you} ra đây đứng hàng ngang, {self} cũng chẳng ngán!"
+        ]
+      }
+    },
+    "provoke": {
+      "refuse": {
+        "sly:neutral": [
+          "Khích {self} ra tay trước để {you} chiếm cớ chính đáng hả? Khôn phết, tiếc là {self} không cắn câu đâu!"
+        ]
+      }
+    },
+    "repay": {
+      "refuse": {
+        "generic": [
+          "Món nợ giữa chúng ta để sau hẵng tính; hôm nay {self} chưa nhận lời hoàn trả của {you}."
+        ],
+        "gentle:warm": [
+          "Đừng bận tâm trả vội làm gì — lúc {you} thật sự dư dả hẵng nhắc lại, còn giờ cứ giữ lấy mà dùng nhé."
+        ]
+      }
+    },
+    "spar": {
+      "refuse": {
+        "hostile": [
+          "Đấu tập với {you}? Ra tay với kẻ như {you} thì chỉ có đánh sống đánh chết chứ chẳng có chuyện điểm đến là dừng!"
+        ],
+        "pious:neutral": [
+          "Khí huyết hôm nay nên giữ tĩnh tọa dưỡng thần hơn là động thủ tranh hơn thua, mong {you} lượng thứ."
+        ]
+      },
+      "win": {
+        "blunt:warm": [
+          "Chiêu cuối của {you} hơi lộ sườn nên bị {self} bắt bài gọn! Đứng dậy uống ngụm nước đi — đánh với {you} sướng tay lắm!"
+        ],
+        "cold": [
+          "Xong rồi. Bộ pháp của {you} vẫn còn hở ba chỗ; về sửa kỹ đi rồi hãy tìm {self} thử lại."
+        ],
+        "courteous:friendly": [
+          "Đa tạ {you} đã nhượng bộ nửa chiêu — trận tỷ thí hôm nay giúp {self} sáng ra thêm nhiều biến hóa hay."
+        ],
+        "haughty:neutral": [
+          "Khoảng cách giữa {you} và {npc} vẫn còn rõ lắm. Cứ ghi nhớ đòn vừa rồi mà về rèn thêm mấy năm nữa đi."
+        ],
+        "wild:warm": [
+          "Ha ha! Trúng đòn rồi nhé! {you} chịu đòn lì phết đấy — nghỉ lấy hơi đi, hôm khác chúng ta đánh tiếp mười hiệp nữa!"
+        ]
+      }
+    },
+    "teach": {
+      "refuse": {
+        "hostile": [
+          "Truyền tâm pháp cho kẻ như {you} để sau này {you} quay mũi kiếm lại chĩa vào {self} sao? Mơ đi!"
+        ],
+        "pious:cold": [
+          "Đạo pháp phải đợi đúng cơ duyên và tâm tính chín muồi; hôm nay {self} chưa thể khai khẩu truyền cho {you}."
+        ],
+        "sly:cold": [
+          "Bí quyết ăn cơm của {self} đâu dễ nói không như thế — chưa thấy thù lao xứng tầm thì miệng {self} vẫn khóa chặt."
+        ]
+      }
+    },
+    "threaten": {
+      "refuse": {
+        "haughty:hostile": [
+          "Dám giương nanh đe dọa {npc}?! Bước thêm nửa tấc nữa xem thanh kiếm của {self} có cắt đứt lưỡi {you} không!"
+        ],
+        "pious:cold": [
+          "Uy vũ bất năng khuất — lời đe dọa của {you} chẳng làm đạo tâm của {self} rung động lấy một phân."
+        ]
+      }
+    },
+    "trade": {
+      "accept": {
+        "warm": [
+          "Khách quý ghé sạp thì {self} mở ngay hòm hàng tốt nhất ra mời {you} chọn — giá cả cứ yên tâm cực kỳ phải chăng!"
+        ]
+      },
+      "refuse": {
+        "cold": [
+          "{self} đóng hòm hàng rồi, không buôn bán gì với {you} hôm nay cả."
+        ],
+        "hostile": [
+          "Bạc của {you} dính mùi khó chịu lắm — cất đi, {self} thà bỏ không hàng chứ chẳng bán cho {you}!"
+        ],
+        "sly:cold": [
+          "Chợ đang biến động giá từng canh giờ, giữ hàng trong tay còn lãi hơn bán vội cho {you} lúc này."
+        ]
+      }
+    },
+    "wager": {
+      "win": {
+        "blunt:warm": [
+          "Ha! Xúc xắc mở ra đúng cửa {self} chọn — cảm ơn {you} góp vui {amount} nhé, ván sau {self} vẫn tiếp!"
+        ],
+        "sly:neutral": [
+          "Chà chà, xem ra hôm nay thần tài đứng bên tay {self} rồi — xin nhận gọn {amount} của {you} nhé!"
+        ]
+      }
+    },
+    "work": {
+      "refuse": {
+        "haughty:cold": [
+          "Việc của {self} đòi hỏi người có tay nghề thực thụ, không thuê bừa kẻ lạ như {you}."
+        ],
+        "hostile": [
+          "Thuê {you} làm việc để {you} phá nát chuyện của {self} à? Cút khỏi cửa ngay!"
+        ]
+      }
+    }
+  },
+  "person_lines_add": {
+    "lu_niem_ha": {
+      "greet": {
+        "first_meeting": [
+          "Đất ven Thải Chi Cốc giữ mùi dược thảo cả sau những cơn mưa dài. {self} là Lữ Niệm Hà. {you} ghé {place} tìm thuốc hay có việc nhắn với cốc?"
+        ],
+        "accept": [
+          "Mấy giỏ rễ thuốc tại {place} vừa được rửa sạch phơi nắng. {you} cần hỏi chuyện dược liệu cứ nói thẳng, {self} nghe đây.",
+          "Nước sông Đào Sa lạnh tới xương nhưng tình máu mủ thì chưa từng nguội."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Người gánh thuốc ngoài bến vừa chạy lên cốc kể với {self}: {rumour}. Mong sao bên Lạc Hà Tông anh trai {self} vẫn bình an vô sự."
+        ]
+      }
+    },
+    "man_tiet_thanh": {
+      "greet": {
+        "first_meeting": [
+          "Mùa thu hoạch hạt trúc ở Trúc Thực Viên phải canh đúng sáng sớm khi sương còn đọng trên lá. {self} là Mẫn Tiết Thanh. {you} ghé {place} mua hạt giống hay xem vườn?"
+        ],
+        "accept": [
+          "Kho hạt giống ở {place} mới hong khô xong lượt đầu. {you} ngồi dưới giàn trúc uống chén trà mát rồi hãy bàn việc.",
+          "Hạt trúc rụng đúng mùa mới nảy mầm khỏe; lòng người bị treo lửng mãi cũng dễ mỏi mệt."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ gặt hạt trúc dưới thung lũng vừa báo lên cho {self}: {rumour}. Năm nay phải cất kỹ thêm mấy chum hạt giống tốt phòng biến cố."
+        ]
+      }
+    },
+    "pho_ngao_suong": {
+      "greet": {
+        "first_meeting": [
+          "Tuyết trên sân kiếm Ngạo Tuyết Phái không bao giờ đóng dày quá một tấc vì ngày nào cũng có người luyện kiếm từ mờ sáng. {self} là Phó Ngạo Sương. {you} tới {place} có việc gì?"
+        ],
+        "accept": [
+          "Kiếm khí quanh {place} buổi sáng khá trong. {you} có chuyện tông môn hay muốn luận vài chiêu kiếm pháp cứ nói rõ.",
+          "Kiếm luyện mãi trong sân nhỏ sẽ tự mòn mũi; muốn hóa rồng phải tìm trời cao hơn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ rèn trấn Thạch Khẩu vừa đưa thanh kiếm mới mài lên sân kèm tin cho {self}: {rumour}. Đúng lúc thiên hạ lắm cao thủ lộ diện — kiếm của {self} cần đối thủ lớn hơn!"
+        ]
+      }
+    },
+    "quan_tich_am": {
+      "greet": {
+        "first_meeting": [
+          "Trong Vạn Hác Viện, khoảng lặng giữa hai tiếng đàn đôi khi còn nặng hơn cả khúc nhạc. {self} là Quan Tịch Âm. {you} bước qua {place} xin nhẹ chân đôi chút."
+        ],
+        "accept": [
+          "Hành lang đá ở {place} chiều nay nắng xiên êm lắm. {you} ngồi uống chén trà nhạt, có chuyện gì cứ nói thong thả.",
+          "Tiếng đàn ngân vang làm người say, còn khoảng lặng giữa hai dây tơ mới thử đúng bản lĩnh người chơi."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử coi thư phòng vừa khép cửa thưa nhỏ với {self}: {rumour}. Chuyện ngoài viện ồn ào thế, càng cần giữ thanh tĩnh trong lòng."
+        ]
+      }
+    },
+    "tang_van_tieu": {
+      "greet": {
+        "first_meeting": [
+          "Thương đội của Lạc Hà Tông đi khắp tám phương, chỉ cần có nguồn hàng sạch là chẳng sợ thiếu người mua. {self} là Tăng Vân Tiêu. {you} ghé {place} bàn chuyện mua bán à?"
+        ],
+        "accept": [
+          "Mấy xe hàng ở {place} vừa dỡ xong chuyến mới từ bờ sông lên. {you} có mối hàng hay tin thị trường nào hay thì ngồi xuống bàn ngay.",
+          "Chạy thương đội kiếm bạc giỏi mấy mà tu vi dừng lại thì cũng chỉ làm chân sai vặt cho kẻ cảnh giới cao hơn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Chủ sạp chợ Lạc Hà Tông vừa nộp tiền phiên chợ kèm lời nhắn cho {self}: {rumour}. Đúng lúc gom thêm vốn mua linh dược bế quan rồi!"
+        ]
+      }
+    },
+    "te_tu_to": {
+      "greet": {
+        "first_meeting": [
+          "Lô Đường ở Thúy Vi Tông trọng hỏa hầu chuẩn xác từng khắc, sai lệch một chút là cả lò dược liệu thành tro. {self} là Tề Tử Tô. {you} ghé {place} mua đan hay hỏi chuyện luyện dược?"
+        ],
+        "accept": [
+          "Bàn dược liệu tại {place} vừa phân loại xong mấy vị thảo mới. {you} có dược thảo hiếm hay câu hỏi đan đạo cứ đặt ra xem thử.",
+          "Cây mục nuôi mầm mới; đan sư sợ vị đắng của lá rữa thì cả đời chỉ luyện được thuốc tầm thường."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử phụ lửa Lô Đường vừa nhắc với {self} một chuyện bên ngoài: {rumour}. Thời cuộc sôi động thế này, dược liệu tốt lại càng khó kiếm."
+        ]
+      }
+    },
+    "tham_tho_bich": {
+      "greet": {
+        "first_meeting": [
+          "Ngọc mộ trong Thu Phần Các giữ khí đất êm lắm, kẻ lạ mặt vào đây thường thấy lạnh sống lưng. {self} là Thẩm Thổ Bích. {you} tìm tới {place} có việc gì?"
+        ],
+        "accept": [
+          "Mấy phiến đá xanh quanh {place} mới được lau sạch sương sớm. {you} có việc mua bán hay gửi gắm cứ nói thẳng giá cả.",
+          "Người sống ghê sợ luống mộ ngọc, nhưng ngọc kết từ trăm năm đất trầm mới giữ vững Đạo Nguyên không hề lay động."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Kẻ coi bãi mộ vừa quét lá khô bên hàng rào kể nhỏ cho {self}: {rumour}. Đất lạnh dưới chân hôm nay cũng rung nhẹ theo sóng gió phương Nam."
+        ]
+      }
+    },
+    "thieu_van_linh": {
+      "greet": {
+        "first_meeting": [
+          "Đúc được một quả chuông đồng ngân đúng nhịp cho Vũ Linh Đường chẳng đơn giản như lời ngoài phố đồn đâu. {self} là Thiệu Văn Linh. {you} ghé {place} tìm thợ trận hay xem chuông?"
+        ],
+        "accept": [
+          "Xưởng thử âm tại {place} vừa hạ lửa xong một mẻ đồng. {you} có việc gì đáng bàn thì nói nhanh cho gọn.",
+          "Chuông mượn tay người khác đúc thì tiếng ngân cũng mang hồn người khác — {self} chỉ nhận quả chuông tự tay mình đổ đồng!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử khuân khuôn đất sét vào xưởng vừa nói với {self}: {rumour}. Mưa sắp về rồi — đúng khí trời tốt nhất để thử tiếng chuông mới!"
+        ]
+      }
+    },
+    "tich_lang_tung": {
+      "greet": {
+        "first_meeting": [
+          "Đường núi quanh Tầm Kiếm Đường lắm vách dựng và sương mù, đi một mình dễ mất phương hướng lắm. {self} là Tịch Lang Tung. {you} tới {place} thuê người dẫn đường à?"
+        ],
+        "accept": [
+          "Bếp trà trong sảnh {place} lúc nào cũng sẵn nước nóng cho khách đường xa. {you} ngồi nghỉ chân rồi kể xem định đi về hướng nào.",
+          "Một lời thề gãy làm hỏng cả đường kiếm; gỡ nút phải gỡ bằng phép tắc đàng hoàng chứ không bằng mưu gian."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ săn tuyết ghé trạm Tam Kiếm Đường sưởi lửa vừa kể cho {self}: {rumour}. Tuyết trên đèo đang dày thêm, đi đâu cũng nhớ bám cọc gỗ."
+        ]
+      }
+    },
+    "ung_le_am": {
+      "greet": {
+        "first_meeting": [
+          "Tiếng chuông sớm trên Thượng Am vang rất xa qua thung lũng tuyết, nhắc người tu giữ tâm thanh tịnh. {self} là Ứng Lê Âm ở Lê Hoa Am. {you} lên {place} lễ Phật hay tìm người?"
+        ],
+        "accept": [
+          "Sân am tại {place} vừa quét sạch tuyết mới rơi. {you} mời vào hiên uống chén nước ấm cho đỡ buốt tay.",
+          "Tiếng chuông giữ nhịp bình yên cho các sư muội; còn hơi lạnh sau cánh ấn cổ khiến ngay cả tu sĩ cứng rắn nhất cũng ngại lại gần."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Sư muội mang dầu đèn từ chân núi lên Thượng Am vừa báo với {self}: {rumour}. Đêm nay {self} sẽ gióng thêm ba hồi chuông cầu an cho am chủ trên đường xa."
+        ]
+      }
+    },
+    "yen_thu_hong": {
+      "greet": {
+        "first_meeting": [
+          "Khu tĩnh tu trên sườn tùng quanh năm ít khách lai vãng để tiền bối chuyên tâm tu hành. {self} là Yến Thu Hồng của Tùng Đào Cung. {you} ghé {place} có việc gì cần chuyển lời?"
+        ],
+        "accept": [
+          "Lá tùng quanh {place} rơi dày lối đi, {self} mới quét gọn một bên. {you} cứ nói khẽ chuyện cần nhờ.",
+          "Thiên hạ chỉ thấy uy danh bậc Hóa Thần, chỉ có kẻ bưng bát thuốc mỗi sáng như {self} mới thấy những vết thương cũ chưa từng lành hẳn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử đưa dược thảo ngoài cửa tĩnh thất vừa gửi vào một mẩu tin cho {self}: {rumour}. Để {self} chọn lúc sư phụ khỏe khoắn nhất rồi mới thưa lại."
+        ]
+      }
+    },
+    "an_thuy_vu": {
+      "greet": {
+        "first_meeting": [
+          "Đàn linh cầm ở Ngô Đồng Viện quen mặt người nuôi rồi, khách lạ bước quá gần là chúng xù lông ngay. {self} là An Thúy Vũ của Phượng Minh Cung. {you} ghé {place} thăm sân chim à?"
+        ],
+        "accept": [
+          "Sân chim tại {place} vừa rải xong thóc sáng. {you} đứng cách giàn đậu vài bước rồi nói chuyện với {self} nhé.",
+          "Chim quý chọn cành lành mà đậu, nhưng người chăm cây tự đốt cạn sinh cơ của mình thì cả rừng ngô đồng cũng đau lòng."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Con chim ưng đưa thư vừa đậu xuống vai {self} mang theo tin từ cung dưới: {rumour}. Chim còn biết gió đổi hướng trước cả người đứng trong điện."
+        ]
+      }
+    },
+    "au_duong_tan_di": {
+      "greet": {
+        "first_meeting": [
+          "Sống mãi trên sườn núi Nhai Đường nhìn sương bay đi bay lại cũng chán mắt lắm. {self} là Âu Dương Tân Di của Thúy Vi Tông. {you} từ dưới núi lên {place} có chuyện gì mới kể không?"
+        ],
+        "accept": [
+          "Vườn dược bên {place} hôm nay vắng mấy vị trưởng lão đi tuần. {you} có chuyện ngoài phường thị hay món gì hay ho thì kể nghe chơi!",
+          "Sống dưới cái bóng vĩ đại của tổ tiên đôi khi còn ngột ngạt hơn bị giam trong phòng đá."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử gánh lương lên vách Nhai Đường sáng nay lén kể cho {self}: {rumour}. Dưới chân núi cuộc đời rộn ràng thật, giá mà {self} được tự bước xuống xem một lần."
+        ]
+      }
+    },
+    "can_tri_vi": {
+      "greet": {
+        "first_meeting": [
+          "Mắt không thấy ánh đèn nhưng đầu lưỡi nếm một giọt là phân biệt được ngay rượu tốt hay thuốc hỏng. {self} là Cận Tri Vị ở Lễ Tuyền Phái. {you} ghé {place} thử hàng à?"
+        ],
+        "accept": [
+          "Hầm thử rượu ở {place} mát hơn ngoài sân nhiều. {you} có vò rượu hay viên đan cần kiểm vị cứ đặt lên bàn gỗ.",
+          "Đầu lưỡi {self} trả giá bằng đôi mắt để giữ sạch từng vò rượu sơn môn — chẳng ai được phép đổ tiếng xấu lên đầu {self}!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khách tới hầm rượu thử vị chiều nay vừa nhắc cạnh tai {self}: {rumour}. Mùi gió hôm nay cay nồng lắm, y như rượu mới cất chưa hạ hỏa."
+        ]
+      }
+    },
+    "chung_hong_lo": {
+      "greet": {
+        "first_meeting": [
+          "Lúc rót đồng nóng vào khuôn chuông mà có ai ho mạnh một tiếng là {self} đuổi thẳng ra ngoài cửa! {self} là Chung Hồng Lô ở Vũ Linh Đường. {you} ghé {place} có việc gì?"
+        ],
+        "accept": [
+          "Mẻ đồng ở {place} vừa rót xong nên hơi nóng vẫn phả rát mặt. {you} có đơn đúc khí hay chuyện công thì nói to và gọn lên!",
+          "Đồng sôi nghìn độ không phân biệt nam nữ; kẻ nào giữ tay không run lúc rót khuôn thì kẻ đó làm chủ xưởng!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ phụ gánh đồng thỏi vào xưởng vừa báo với {self}: {rumour}. Quá hợp — trời sắp nổi giông, chuẩn bị đốt lò đúc Lôi Chung đi!"
+        ]
+      }
+    },
+    "cuu_bat_ngu": {
+      "greet": {
+        "first_meeting": [
+          "Thương gỗ trong Dao Quang Đường không cần người lắm lời. {self} là Cừu Bất Ngữ của Thiên Xu Tông. {you} tới {place} có việc gì?"
+        ],
+        "accept": [
+          "Sân tập ở {place} yên tĩnh, hợp để luyện thương. {you} nói ngắn gọn thôi.",
+          "Thương tốt chẳng cần rung chuông báo trước; ra tay đúng một nhịp là đủ định thắng bại."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Lính gác ngoài cửa Dao Quang Đường vừa trao thẻ tin cho {self}: {rumour}. {self} đã ghi nhớ — không cần bàn thêm."
+        ]
+      }
+    },
+    "dam_van_chung": {
+      "greet": {
+        "first_meeting": [
+          "Chuông chiều trên Thính Vũ Lâu vang lên là lúc các đường thu sổ đổi ca. {self} là Đàm Vãn Chung. {you} ghé {place} vào giờ này hẳn có hẹn trước?"
+        ],
+        "accept": [
+          "Sân lầu tại {place} gió chiều thổi mát rượi. {you} nếu cần hỏi đường lên các điện hay gửi tin nhắn cứ nói với {self}.",
+          "Tiếng chuông chiều tiễn một ngày mưa đi qua, nhưng những món nợ cũ giữa người sống và người khuất chưa bao giờ chịu lắng xuống."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Sư muội đi mua hương chiều về vừa kể nhỏ với {self}: {rumour}. Lòng {self} lại nặng thêm một chút khi kéo dây chuông tối nay."
+        ]
+      }
+    },
+    "dang_phi_diem": {
+      "greet": {
+        "first_meeting": [
+          "Bậc đá cao nhất sân luyện Phượng Minh Cung không giữ chỗ cho người đánh quạt nửa vời. {self} là Đằng Phi Diễm. {you} lên {place} muốn mở mang tầm mắt à?"
+        ],
+        "accept": [
+          "Quạt sắt bên {place} vừa mới lau xong tro hương. {you} có chuyện xứng đáng để nghe thì nói, còn muốn thử sức thì lên đài!",
+          "Quạt của Du Diễm Ca chuộng hoa mỹ mở tay, còn quạt của {self} mở ra là thiêu rụi mọi đường lui!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Các sư đệ dưới bậc đá vừa gọi vọng lên báo {self}: {rumour}. Tốt lắm — thiên hạ đang đua nhau bứt phá, {self} càng phải Kết Đan thật sớm!"
+        ]
+      }
+    },
+    "diep_an_thu": {
+      "greet": {
+        "first_meeting": [
+          "Mưa ở Thính Vũ Lâu rơi gần như quanh năm, quen rồi lại thấy tiếng nước gõ mái hiên khá dễ chịu. {self} là Diệp Ẩn Thư. {you} ghé {place} tránh mưa hay có việc công?"
+        ],
+        "accept": [
+          "Hành lang vắng bên {place} hôm nay ít người qua lại. {you} ngồi nghỉ một lát uống chén nước ấm cho đỡ lạnh.",
+          "Đêm mưa ở lầu nghe tĩnh lắm; ngồi lau kiếm bên khung cửa giúp tâm trí bớt xao động hơn hẳn."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Một vị khách đi mưa ghé mái hiên tránh ướt vừa trò chuyện với {self}: {rumour}. Chuyện ngoài núi lúc nào cũng đổi thay nhanh quá."
+        ]
+      }
+    },
+    "doi_huyen_nghien": {
+      "greet": {
+        "first_meeting": [
+          "Mực nghiền bằng nước suối Ngọc Nhũ mịn và đen nhánh, vẽ phù xong phơi nắng không bao giờ bạc nét. {self} là Đới Huyền Nghiên ở Nam Phố Đường. {you} tới {place} mua mực à?"
+        ],
+        "accept": [
+          "Bàn đá nghiền mực bên {place} vừa xong một thỏi mới. {you} cần loại mực nào cứ nói rõ rồi thanh toán gọn, {self} còn nhiều việc.",
+          "Nghiền mực suốt ngày tay lúc nào cũng đen nhẻm, nhưng công trả sòng phẳng từng xấp giúp gia đình qua nổi mùa đông."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khách mua mực quen ở bến sông vừa ghé bàn {self} kể một tin: {rumour}. Mùa này khách đặt mực phù nhiều hơn hẳn mọi năm."
+        ]
+      }
+    },
+    "doi_kim_truc": {
+      "greet": {
+        "first_meeting": [
+          "Tranh cuộn của Nhàn Vân Quán mang ra các chợ đảo bán chạy lắm, khách nào cũng thích treo một bức cho thanh nhã. {self} là Đới Kim Trục. {you} ghé {place} chọn tranh à?"
+        ],
+        "accept": [
+          "Hòm tranh tại {place} mới mở khóa sáng nay còn đủ mẫu sơn thủy. {you} ưng bức nào cứ chỉ, {self} tính giá hữu nghị cho khách quen!",
+          "Đi bán tranh khắp các chợ đảo giúp {self} quen đủ hạng khách, từ thương nhân giàu có tới văn sĩ nghèo."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Lái thuyền chợ đảo vừa khen đôi liễn của {self} xong liền kể thêm tin: {rumour}. Khách đất liền đang chuộng tranh mực — đúng thời mở tiệm riêng rồi!"
+        ]
+      }
+    },
+    "doi_liet_cuong": {
+      "greet": {
+        "first_meeting": [
+          "Đoạn đường từ Tang Điền tới Hỏa Đình quanh năm có người Phần Vũ Đường tuần tra, cướp vặt chẳng dám bén mảng. {self} là Đới Liệt Cương. {you} đi ngang {place} có chuyện gì?"
+        ],
+        "accept": [
+          "Đội tuần đường ở {place} mới dừng chân kiểm tra khí giới. {you} có tin cướp bóc hay việc công cứ báo thẳng ngay tại đây.",
+          "Con nhà luyện lửa sinh ra để chiến đấu chứ không phải đứng làm lính gác cổng cho mấy vị quan sai vặt!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Tuần binh từ ngã ba Tang Điền vừa chạy về trạm báo với {self}: {rumour}. Khí thế phương Nam đang bốc lên rồi — tốt lắm!"
+        ]
+      }
+    },
+    "dong_tinh_ho": {
+      "greet": {
+        "first_meeting": [
+          "Đêm không gió, bóng chòm Bắc Đẩu in xuống mặt hồ Tinh Lạc rõ như khắc trên gương đồng. {self} là Đổng Tịnh Hồ của Củng Tinh Quán. {you} ghé {place} ngắm hồ hay có việc gì?"
+        ],
+        "accept": [
+          "Bờ hồ quanh {place} buổi tối sương hơi lạnh. {you} đứng cách mép nước một chút rồi thong thả nói chuyện.",
+          "Bầu trời có thể che mây, nhưng mặt hồ Tinh Lạc Hồ chưa bao giờ lừa mắt người thức trắng ngắm sao."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử lên đài quan tinh lúc nửa đêm vừa ghé bờ hồ thì thầm với {self}: {rumour}. Bảo sao đêm nay gợn nước Tinh Lạc Hồ chẳng chịu lặng yên."
+        ]
+      }
+    },
+    "du_bon_van": {
+      "greet": {
+        "first_meeting": [
+          "Ngựa giỏi ở Mục Vân Trang chạy nhanh tới mức gió rít bên tai chẳng nghe kịp tiếng người gọi. {self} là Dư Bôn Vân. {you} ghé {place} xem đua ngựa hay muốn thử kỵ thuật?"
+        ],
+        "accept": [
+          "Trường đua ở {place} vừa san phẳng mặt cát sáng nay. {you} có chuyện gì thì nói nhanh, {self} còn phải dẫn ngựa ra chạy thử!",
+          "Cỡi ngựa hay ở chỗ nghe được nhịp tim con tuấn mã dưới yên — vòng ba mới là lúc tung hết sức bứt phá!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Bạn đua ngựa từ hội thảo nguyên vừa phi ngang hét lớn với {self}: {rumour}. Nghe rộn ràng quá — dắt ngựa ra đường tập chạy vòng ba ngay thôi!"
+        ]
+      }
+    },
+    "giai_van_tieu": {
+      "greet": {
+        "first_meeting": [
+          "Thư từ của Phượng Minh Cung gửi khắp các trấn đều qua đàn chim của Bách Vũ Các. {self} là Giải Vân Tiêu. {you} ghé {place} gửi tín thư hay hỏi chuyện đường chim?"
+        ],
+        "accept": [
+          "Lồng chim đưa thư tại {place} vừa đón hai chuyến từ phía bắc về. {you} cần chuyển tin đi đâu cứ đưa phong thư cùng phí gửi.",
+          "Đừng khinh mấy bức thư thường nhật; ghép trăm phong thư nhỏ lại là đọc ra cả đại cục thiên hạ."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Chim đưa thư vừa đậu xuống giàn tre mang theo ống tin từ hạ lưu cho {self}: {rumour}. Đôi cánh của Bách Vũ Các lúc nào cũng về sớm hơn ngựa chạy."
+        ]
+      }
+    },
+    "giang_vong_pham": {
+      "greet": {
+        "first_meeting": [
+          "Sương biển quanh Cô Vụ Đảo lên xuống thất thường, đứng trên mũi thuyền nhìn xa mới thấy biển rộng đến mức nào. {self} là Giang Vọng Phàm của Lạc Hà Tông. {you} ghé {place} đi thuyền à?"
+        ],
+        "accept": [
+          "Bến thuyền tại {place} gió mát lắm. {you} rảnh thì ngồi uống chén rượu nhạt, kể cho {self} nghe chuyện trên đất liền xem có gì vui.",
+          "Sóng gió biển Đông có thể đánh chìm thuyền gỗ nhưng chẳng dìm nổi ý chí người sinh ra để cầm lái."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thủy thủ vừa kéo dây neo bên bến đảo nói nhỏ với {self}: {rumour}. Biển ngoài khơi đang dậy sóng rồi — đúng dịp {self} chứng tỏ tay lái!"
+        ]
+      }
+    },
+    "han_thuy_mac": {
+      "greet": {
+        "first_meeting": [
+          "Mực cung cấp cho kho công văn Bắc Đẩu phải bền màu hàng trăm năm không nhòe khi gặp ẩm. {self} là Hàn Thủy Mặc của Họa Tinh Đường. {you} ghé {place} hỏi mua mực viết à?"
+        ],
+        "accept": [
+          "Kệ phơi thỏi mực bên {place} mới xếp gọn xong. {you} cần loại mực thường hay mực vẽ phù cứ nói rõ để {self} lấy đúng hộp.",
+          "Thỏi mực tốt giữ chữ bền trăm năm, chỉ tiếc người mài mực lại sống chẳng tự do bằng giọt mực chảy trên giấy."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thư lại sang lấy mẻ mực đen mới mài sáng nay vừa rỉ tai {self}: {rumour}. Công văn sắp chép nhiều hơn nữa, lại mất thêm một tháng chẳng được về Khai Dương rồi."
+        ]
+      }
+    },
+    "hau_bach_chu": {
+      "greet": {
+        "first_meeting": [
+          "Vỏ thuyền đóng ở Triều Đường phải chịu nổi sóng lớn ngoài vịnh, gỗ cong một phân cũng bỏ không dùng. {self} là Hầu Bách Chu của Bình Thủy Môn. {you} ghé {place} sửa thuyền à?"
+        ],
+        "accept": [
+          "Xưởng mộc bên {place} đầy mùi gỗ bào mới. {you} đứng gọn sang bên kẻo vướng xà gỗ rồi nói chuyện cần nhờ.",
+          "Đóng thuyền bằng gỗ tươi là giết thủy thủ; đóng bằng gỗ già đủ tuổi thì sóng dữ cũng phải nể."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ trét dầu rái ngoài bến vừa đứng thẳng lưng kể với {self}: {rumour}. Nếu tuyến biển xa mở lại thật, con tàu mới của {self} sẽ hạ thủy đúng lúc!"
+        ]
+      }
+    },
+    "ho_tam_ky": {
+      "greet": {
+        "first_meeting": [
+          "Sàn đấu giá Thiên Bảo Trai mùa nào cũng cần linh thú sống và vật liệu thú hiếm. {self} là Hồ Tầm Kỳ. {you} mang hàng gì tới {place} chào bán không?"
+        ],
+        "accept": [
+          "Lồng thú sau sảnh {place} còn trống vài chỗ. {you} săn được món nào hiếm cứ đưa ra {self} xem hàng định giá ngay.",
+          "Hàng hiếm không đợi người rụt rè; thấy dấu chân dị thú là phải đặt cọc ngay trước khi đối thủ kịp mở miệng!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ săn thú rừng vừa mang lồng tre tới cửa sau báo cho {self}: {rumour}. Tuyệt vời — mùi dị thú quý sắp đổ về sàn đấu giá rồi!"
+        ]
+      }
+    },
+    "hoang_phu_tich": {
+      "greet": {
+        "first_meeting": [
+          "Tàng Ước Các giữ sử sách của cả Bắc Đẩu Minh, từng cuộn hồ sơ đều xếp theo niên hiệu chẳng sai một ngăn. {self} là Hoàng Phủ Tịch của Thiên Xu Tông. {you} tới {place} tra cứu mục nào?"
+        ],
+        "accept": [
+          "Phòng đọc tại {place} hôm nay khá yên ắng. {you} có lệnh bài hợp lệ thì cứ nêu rõ năm và sự việc cần tra.",
+          "Giữ thư khố cần trí nhớ sắt đá và bàn tay nghiêm cẩn, không phải mấy lời lý tưởng suông của đám chép sử trẻ."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thư lại trực sảnh ngoài vừa chuyển một tập công văn mới tới tay {self}: {rumour}. Phải phân loại cất ngay vào ngăn thứ tư kẻo thất lạc."
+        ]
+      }
+    },
+    "hung_diem_nhi": {
+      "greet": {
+        "first_meeting": [
+          "Đứng sát miệng hỏa khẩu ở Phượng Minh Cung lâu ngày khiến tóc áo lúc nào cũng thoảng mùi tro ấm. {self} là Hùng Diễm Nhi. {you} lên {place} tìm ai?"
+        ],
+        "accept": [
+          "Gió nóng từ hỏa khẩu quanh {place} thổi khá gắt. {you} có việc gì cứ nói nhanh, {self} còn phải quay lại phiên trực.",
+          "Đứng sát miệng địa hỏa từ nhỏ giúp {self} chẳng còn biết sợ cái nóng hay ánh mắt soi mói của bất kỳ ai."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Người gánh dầu từ phía Phần Vũ Đường lên cung vừa lén nhắn cho {self}: {rumour}. Tốt lắm — đường môn của cha vẫn đứng vững giữa sóng gió."
+        ]
+      }
+    },
+    "khuat_liep_nguyen": {
+      "greet": {
+        "first_meeting": [
+          "Cánh đồng Trúc Thử Nguyên trông êm ả thế thôi, nhưng sẩy chân là tụt ngay xuống hang chuột trúc. {self} là Khuất Liệp Nguyên của Trúc Thực Viên. {you} ghé {place} mua thú hay hỏi đường?"
+        ],
+        "accept": [
+          "Bẫy lưới quanh {place} sáng nay vừa thu xong một lượt. {you} muốn đổi linh thạch lấy thịt thú hay dược liệu rừng trúc thì nói thẳng.",
+          "Mất mùa măng trúc thì cả vườn đói, thế mà ít ai nhớ tới kẻ thức đêm canh chuột ngoài đồng lạnh."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thợ bẫy thú ngang đồng trúc sáng nay vừa hút thuốc vừa kể với {self}: {rumour}. Lũ chuột trúc đêm nay cũng chạy ráo rác hơn mọi khi."
+        ]
+      }
+    },
+    "khuc_liet_duong": {
+      "greet": {
+        "first_meeting": [
+          "Hai mươi năm đi hộ tiêu ngoài đường cát dạy {self} biết đánh giá người qua ánh mắt hơn là qua lời khen. {self} là Khúc Liệt Dương của Phất Y Cốc. {you} ghé {place} tìm kiếm thủ à?"
+        ],
+        "accept": [
+          "Mũi kiếm vừa lau xong dầu bảo dưỡng ở {place}. {you} có chuyện đứng đắn hay hợp đồng hộ tống rõ ràng thì ngồi xuống nói thẳng.",
+          "Hai mươi năm ăn gió nằm sương giúp {self} nhìn một cái là biết hợp đồng nào sòng phẳng, hợp đồng nào cài bẫy."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thương nhân mới từ tuyến đường Nam về quán trọ vừa báo cho {self}: {rumour}. Đúng lúc {self} kiểm lại dây cương chuẩn bị xuôi Nam rồi!"
+        ]
+      }
+    },
+    "khuong_han_ly": {
+      "greet": {
+        "first_meeting": [
+          "Mỗi viên trận thạch đặt trong Trận Đường Tùng Đào Cung đều phải cân đúng mạch khí của rừng thông. {self} là Khuông Hàn Ly. {you} tới {place} học hỏi trận pháp hay có công vụ?"
+        ],
+        "accept": [
+          "Sơ đồ trận bàn tại {place} vừa được sao lại bản sạch. {you} có thắc mắc về trận đạo hay công việc liên quan cứ trình bày.",
+          "Trận pháp giết người thì dễ vẽ, trận pháp giữ mạng một người bình an đi qua rừng tuyết mới thực sự tinh vi."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Đệ tử kiểm tra cột đá quanh sườn tùng vừa về báo cho {self}: {rumour}. Trời lạnh hơn rồi, phải gia cố lại mấy mắt trận dẫn lối."
+        ]
+      }
+    },
+    "kien_muc_hai": {
+      "greet": {
+        "first_meeting": [
+          "Đồn Liệu Phàm Bảo nhìn cũ kỹ đổ nát thế nhưng đèn gác phương bắc đêm nào cũng sáng đủ canh. {self} là Kiển Mục Hải ở Vọng Triều Đường. {you} đi ngang {place} có chuyện gì?"
+        ],
+        "accept": [
+          "Gió biển thổi qua lỗ châu mai ở {place} rít suốt ngày. {you} có tin gì ngoài khơi thì báo gọn rồi tránh gió kẻo cảm lạnh.",
+          "Gạch tường pháo đài mục rơi từng mảng, nhưng ngọn đèn phương Bắc trong tay {self} chưa từng tắt dù chỉ một đêm."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thuyền tiếp tế ghé mũi đá dưới chân pháo đài sáng nay ném lên cho {self} mẩu tin: {rumour}. Bên ngoài rộn ràng thế, bảo sao họ lại quên mất tháp đèn phương Bắc này."
+        ]
+      }
+    },
+    "kieu_vong_hai": {
+      "greet": {
+        "first_meeting": [
+          "Thuyền buôn ven biển của Bình Thủy Môn chẳng sợ sóng to, chỉ sợ lái tàu thiếu gan khi gặp bão. {self} là Kiều Vọng Hải. {you} ghé {place} gửi hàng hay hỏi chuyến biển?"
+        ],
+        "accept": [
+          "Thủy thủ đoàn ở {place} đang buộc dây chuẩn bị ra khơi đầu con nước. {you} có hàng hóa muốn gửi thì khai rõ kiện và điểm đến.",
+          "Biển sâu giấu xác tàu nhưng không giấu nổi ánh mắt lảng tránh của kẻ biết rõ sự thật."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Thủy thủ đội tàu ven biển vừa trở về cầu cảng báo nhỏ với {self}: {rumour}. Nếu đáy biển ngoài kia lộ thêm di tích cũ, biết đâu manh mối năm 1187 cũng nổi lên."
+        ]
+      }
+    },
+    "la_tiem_da": {
+      "greet": {
+        "first_meeting": [
+          "Chợ Dạ Vũ ở Thu Trì nổi tiếng nhờ màn mưa lất phất mỗi đêm, giữ bầu không khí mát dịu cho khách đi dạo. {self} là Lã Tiềm Dạ của Cốc Vũ Quán. {you} ghé {place} dạo chợ à?"
+        ],
+        "accept": [
+          "Trời quanh {place} tối nay nhiều mây, chắc sắp lất phất hạt mưa. {you} cần hỏi chuyện thời tiết hay việc riêng cứ ngồi xuống uống chén trà.",
+          "Gọi mưa đều tay cho chợ đêm kiếm bạc cho đạo quán thì dễ, chỉ khó giữ cho lòng mình không ướt lạnh theo từng giọt mưa."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Khách đi chợ đêm đứng trú dưới mái hiên nói vọng lên cửa sổ của {self}: {rumour}. Chợ đêm dưới kia lại sắp đông nghịt khách tới mua tin rồi."
+        ]
+      }
+    },
+    "lai_hoanh_chi": {
+      "greet": {
+        "first_meeting": [
+          "Rừng phía đông toàn gỗ linh lâu năm, thợ đốn không quen nhìn vân gỗ dễ chặt nhầm cây non. {self} là Lại Hoành Chi ở Hộ Lâm Đường. {you} ghé {place} tìm mua gỗ à?"
+        ],
+        "accept": [
+          "Bãi tập kết gỗ ở {place} mới kéo về mấy khúc tùng chắc nịch. {you} cần loại gỗ nào cứ xem mẫu rồi bàn giá.",
+          "Bấm móng tay vào thớ gỗ là biết ngay cây trăm tuổi hay gỗ tạp; bán đúng hàng xịn thì chẳng sợ mất khách."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Phu kéo gỗ từ bìa rừng Đông vừa nghỉ uống nước kể với {self}: {rumour}. Đúng lúc các lò đan cần thêm củi linh thượng hạng rồi!"
+        ]
+      }
+    },
+    "lo_niem_ca": {
+      "greet": {
+        "first_meeting": [
+          "Đứng mũi thuyền trên sông Ngư Ca phải quen giữ thăng bằng giữa dòng chảy xiết. {self} là Lô Niệm Ca của Thuyền Đường, Lạc Hà Tông. {you} tới {place} tìm ai?"
+        ],
+        "accept": [
+          "Mái chèo và giáo nước ở {place} mới xếp gọn lên giá. {you} có chuyện công cứ nói thẳng, {self} không quen kiểu rào đón.",
+          "Mái chèo không chỉ dùng chở khách qua đò; khi cần, nó còn biết đập vỡ mũi thuyền kẻ địch!"
+        ]
+      },
+      "news": {
+        "accept": [
+          "Bạn chèo thuyền dưới bến vừa ném dây neo lên bờ hét cho {self} nghe: {rumour}. Tuyệt lắm — tập chèo ngược dòng thêm hai vòng nữa ngay chiều nay!"
+        ]
+      }
+    },
+    "luc_dao_hoa": {
+      "greet": {
+        "first_meeting": [
+          "Ruộng linh mễ trên sườn dốc phải đắp bờ thật kỹ để nước mưa không cuốn trôi lớp đất màu. {self} là Lục Đạo Hoa ở Cốc Vũ Quán. {you} ghé {place} thăm ruộng hay mua gạo linh?"
+        ],
+        "accept": [
+          "Lúa ngoài sân phơi {place} tỏa mùi thơm dễ chịu lắm. {you} ngồi nghỉ bên hiên gỗ uống bát nước vối với {self} đi.",
+          "Một hạt linh lúa nuôi sống một mầm tu đạo; bị chuông khảo nghiệm từ chối không có nghĩa là hết đường thành tài."
+        ]
+      },
+      "news": {
+        "accept": [
+          "Những cậu bé làm ruộng bậc thang sáng nay vừa gặt lúa vừa kể cho {self}: {rumour}. Mùa lúa năm nay tốt lắm, đủ gạo nuôi thêm nhiều đứa trẻ tới nương nhờ."
+        ]
+      }
+    }
+  },
+  "l10n_vi": {
+    "npc_dialogue_lines": {
+      "lines": {
+        "about": {
+          "refuse": {
+            "hostile": [
+              "Đừng có mở miệng hỏi chuyện {target} trước mặt {self}! Mũi {you} thò hơi sâu rồi đấy!"
+            ],
+            "sly:cold": [
+              "Biết chuyện {target} mà chẳng trả nổi một đồng linh thạch thì {self} giữ lại bán cho người khác còn hời hơn."
+            ]
+          }
+        },
+        "charm": {
+          "refuse": {
+            "pious:cold": [
+              "Lời hoa mỹ che đậy tâm tư bất chính; {self} giữ đạo tâm thanh tịnh, không nghe {you} nói nữa."
+            ]
+          }
+        },
+        "companion": {
+          "refuse": {
+            "sly:neutral": [
+              "Đi chung đường với {you} nghe cũng hay, tiếc là phần lợi chia đôi mà rủi ro {self} lại gánh hết — thôi miễn nhé."
+            ]
+          }
+        },
+        "declare_enmity": {
+          "refuse": {
+            "generic": [
+              "{self} chẳng muốn vướng thêm ân oán vô ích với {you}; đường ai nấy đi cho nhẹ lòng."
+            ]
+          }
+        },
+        "gift": {
+          "worthless": {
+            "cold": [
+              "Thứ {item} vô dụng thế này {you} tự giữ lấy đi, đừng bày ra làm mất thời gian của {self}."
+            ],
+            "haughty:neutral": [
+              "Tặng {npc} một món {item} tầm thường thế này à? Tầm mắt của {you} xem ra vẫn còn hạn hẹp lắm."
+            ]
+          }
+        },
+        "help": {
+          "refuse": {
+            "haughty:cold": [
+              "Chuyện nhỏ mọn của {you} mà cũng dám mở miệng nhờ {self} ra tay sao? Tự xoay xở lấy đi."
+            ],
+            "hostile": [
+              "Đòi {self} ra tay giúp {you}?! Không đẩy thêm một đao vào lưng {you} đã là nể lắm rồi!"
+            ],
+            "sly:cold": [
+              "Giúp {you} chuyến này tốn công mà chẳng thấy lợi lộc đâu — {self} không làm việc lỗ vốn đâu nhé."
+            ]
+          }
+        },
+        "invoke_clan": {
+          "refuse": {
+            "wild:hostile": [
+              "Lôi tên gia tộc ra dọa {self} à?! Gọi cả dòng họ {you} ra đây đứng hàng ngang, {self} cũng chẳng ngán!"
+            ]
+          }
+        },
+        "provoke": {
+          "refuse": {
+            "sly:neutral": [
+              "Khích {self} ra tay trước để {you} chiếm cớ chính đáng hả? Khôn phết, tiếc là {self} không cắn câu đâu!"
+            ]
+          }
+        },
+        "repay": {
+          "refuse": {
+            "generic": [
+              "Món nợ giữa chúng ta để sau hẵng tính; hôm nay {self} chưa nhận lời hoàn trả của {you}."
+            ],
+            "gentle:warm": [
+              "Đừng bận tâm trả vội làm gì — lúc {you} thật sự dư dả hẵng nhắc lại, còn giờ cứ giữ lấy mà dùng nhé."
+            ]
+          }
+        },
+        "spar": {
+          "refuse": {
+            "hostile": [
+              "Đấu tập với {you}? Ra tay với kẻ như {you} thì chỉ có đánh sống đánh chết chứ chẳng có chuyện điểm đến là dừng!"
+            ],
+            "pious:neutral": [
+              "Khí huyết hôm nay nên giữ tĩnh tọa dưỡng thần hơn là động thủ tranh hơn thua, mong {you} lượng thứ."
+            ]
+          },
+          "win": {
+            "blunt:warm": [
+              "Chiêu cuối của {you} hơi lộ sườn nên bị {self} bắt bài gọn! Đứng dậy uống ngụm nước đi — đánh với {you} sướng tay lắm!"
+            ],
+            "cold": [
+              "Xong rồi. Bộ pháp của {you} vẫn còn hở ba chỗ; về sửa kỹ đi rồi hãy tìm {self} thử lại."
+            ],
+            "courteous:friendly": [
+              "Đa tạ {you} đã nhượng bộ nửa chiêu — trận tỷ thí hôm nay giúp {self} sáng ra thêm nhiều biến hóa hay."
+            ],
+            "haughty:neutral": [
+              "Khoảng cách giữa {you} và {npc} vẫn còn rõ lắm. Cứ ghi nhớ đòn vừa rồi mà về rèn thêm mấy năm nữa đi."
+            ],
+            "wild:warm": [
+              "Ha ha! Trúng đòn rồi nhé! {you} chịu đòn lì phết đấy — nghỉ lấy hơi đi, hôm khác chúng ta đánh tiếp mười hiệp nữa!"
+            ]
+          }
+        },
+        "teach": {
+          "refuse": {
+            "hostile": [
+              "Truyền tâm pháp cho kẻ như {you} để sau này {you} quay mũi kiếm lại chĩa vào {self} sao? Mơ đi!"
+            ],
+            "pious:cold": [
+              "Đạo pháp phải đợi đúng cơ duyên và tâm tính chín muồi; hôm nay {self} chưa thể khai khẩu truyền cho {you}."
+            ],
+            "sly:cold": [
+              "Bí quyết ăn cơm của {self} đâu dễ nói không như thế — chưa thấy thù lao xứng tầm thì miệng {self} vẫn khóa chặt."
+            ]
+          }
+        },
+        "threaten": {
+          "refuse": {
+            "haughty:hostile": [
+              "Dám giương nanh đe dọa {npc}?! Bước thêm nửa tấc nữa xem thanh kiếm của {self} có cắt đứt lưỡi {you} không!"
+            ],
+            "pious:cold": [
+              "Uy vũ bất năng khuất — lời đe dọa của {you} chẳng làm đạo tâm của {self} rung động lấy một phân."
+            ]
+          }
+        },
+        "trade": {
+          "accept": {
+            "warm": [
+              "Khách quý ghé sạp thì {self} mở ngay hòm hàng tốt nhất ra mời {you} chọn — giá cả cứ yên tâm cực kỳ phải chăng!"
+            ]
+          },
+          "refuse": {
+            "cold": [
+              "{self} đóng hòm hàng rồi, không buôn bán gì với {you} hôm nay cả."
+            ],
+            "hostile": [
+              "Bạc của {you} dính mùi khó chịu lắm — cất đi, {self} thà bỏ không hàng chứ chẳng bán cho {you}!"
+            ],
+            "sly:cold": [
+              "Chợ đang biến động giá từng canh giờ, giữ hàng trong tay còn lãi hơn bán vội cho {you} lúc này."
+            ]
+          }
+        },
+        "wager": {
+          "win": {
+            "blunt:warm": [
+              "Ha! Xúc xắc mở ra đúng cửa {self} chọn — cảm ơn {you} góp vui {amount} nhé, ván sau {self} vẫn tiếp!"
+            ],
+            "sly:neutral": [
+              "Chà chà, xem ra hôm nay thần tài đứng bên tay {self} rồi — xin nhận gọn {amount} của {you} nhé!"
+            ]
+          }
+        },
+        "work": {
+          "refuse": {
+            "haughty:cold": [
+              "Việc của {self} đòi hỏi người có tay nghề thực thụ, không thuê bừa kẻ lạ như {you}."
+            ],
+            "hostile": [
+              "Thuê {you} làm việc để {you} phá nát chuyện của {self} à? Cút khỏi cửa ngay!"
+            ]
+          }
+        }
+      },
+      "person_lines": {
+        "lu_niem_ha": {
+          "greet": {
+            "first_meeting": [
+              "Đất ven Thải Chi Cốc giữ mùi dược thảo cả sau những cơn mưa dài. {self} là Lữ Niệm Hà. {you} ghé {place} tìm thuốc hay có việc nhắn với cốc?"
+            ],
+            "accept": [
+              "Mấy giỏ rễ thuốc tại {place} vừa được rửa sạch phơi nắng. {you} cần hỏi chuyện dược liệu cứ nói thẳng, {self} nghe đây.",
+              "Nước sông Đào Sa lạnh tới xương nhưng tình máu mủ thì chưa từng nguội."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Người gánh thuốc ngoài bến vừa chạy lên cốc kể với {self}: {rumour}. Mong sao bên Lạc Hà Tông anh trai {self} vẫn bình an vô sự."
+            ]
+          }
+        },
+        "man_tiet_thanh": {
+          "greet": {
+            "first_meeting": [
+              "Mùa thu hoạch hạt trúc ở Trúc Thực Viên phải canh đúng sáng sớm khi sương còn đọng trên lá. {self} là Mẫn Tiết Thanh. {you} ghé {place} mua hạt giống hay xem vườn?"
+            ],
+            "accept": [
+              "Kho hạt giống ở {place} mới hong khô xong lượt đầu. {you} ngồi dưới giàn trúc uống chén trà mát rồi hãy bàn việc.",
+              "Hạt trúc rụng đúng mùa mới nảy mầm khỏe; lòng người bị treo lửng mãi cũng dễ mỏi mệt."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ gặt hạt trúc dưới thung lũng vừa báo lên cho {self}: {rumour}. Năm nay phải cất kỹ thêm mấy chum hạt giống tốt phòng biến cố."
+            ]
+          }
+        },
+        "pho_ngao_suong": {
+          "greet": {
+            "first_meeting": [
+              "Tuyết trên sân kiếm Ngạo Tuyết Phái không bao giờ đóng dày quá một tấc vì ngày nào cũng có người luyện kiếm từ mờ sáng. {self} là Phó Ngạo Sương. {you} tới {place} có việc gì?"
+            ],
+            "accept": [
+              "Kiếm khí quanh {place} buổi sáng khá trong. {you} có chuyện tông môn hay muốn luận vài chiêu kiếm pháp cứ nói rõ.",
+              "Kiếm luyện mãi trong sân nhỏ sẽ tự mòn mũi; muốn hóa rồng phải tìm trời cao hơn."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ rèn trấn Thạch Khẩu vừa đưa thanh kiếm mới mài lên sân kèm tin cho {self}: {rumour}. Đúng lúc thiên hạ lắm cao thủ lộ diện — kiếm của {self} cần đối thủ lớn hơn!"
+            ]
+          }
+        },
+        "quan_tich_am": {
+          "greet": {
+            "first_meeting": [
+              "Trong Vạn Hác Viện, khoảng lặng giữa hai tiếng đàn đôi khi còn nặng hơn cả khúc nhạc. {self} là Quan Tịch Âm. {you} bước qua {place} xin nhẹ chân đôi chút."
+            ],
+            "accept": [
+              "Hành lang đá ở {place} chiều nay nắng xiên êm lắm. {you} ngồi uống chén trà nhạt, có chuyện gì cứ nói thong thả.",
+              "Tiếng đàn ngân vang làm người say, còn khoảng lặng giữa hai dây tơ mới thử đúng bản lĩnh người chơi."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử coi thư phòng vừa khép cửa thưa nhỏ với {self}: {rumour}. Chuyện ngoài viện ồn ào thế, càng cần giữ thanh tĩnh trong lòng."
+            ]
+          }
+        },
+        "tang_van_tieu": {
+          "greet": {
+            "first_meeting": [
+              "Thương đội của Lạc Hà Tông đi khắp tám phương, chỉ cần có nguồn hàng sạch là chẳng sợ thiếu người mua. {self} là Tăng Vân Tiêu. {you} ghé {place} bàn chuyện mua bán à?"
+            ],
+            "accept": [
+              "Mấy xe hàng ở {place} vừa dỡ xong chuyến mới từ bờ sông lên. {you} có mối hàng hay tin thị trường nào hay thì ngồi xuống bàn ngay.",
+              "Chạy thương đội kiếm bạc giỏi mấy mà tu vi dừng lại thì cũng chỉ làm chân sai vặt cho kẻ cảnh giới cao hơn."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Chủ sạp chợ Lạc Hà Tông vừa nộp tiền phiên chợ kèm lời nhắn cho {self}: {rumour}. Đúng lúc gom thêm vốn mua linh dược bế quan rồi!"
+            ]
+          }
+        },
+        "te_tu_to": {
+          "greet": {
+            "first_meeting": [
+              "Lô Đường ở Thúy Vi Tông trọng hỏa hầu chuẩn xác từng khắc, sai lệch một chút là cả lò dược liệu thành tro. {self} là Tề Tử Tô. {you} ghé {place} mua đan hay hỏi chuyện luyện dược?"
+            ],
+            "accept": [
+              "Bàn dược liệu tại {place} vừa phân loại xong mấy vị thảo mới. {you} có dược thảo hiếm hay câu hỏi đan đạo cứ đặt ra xem thử.",
+              "Cây mục nuôi mầm mới; đan sư sợ vị đắng của lá rữa thì cả đời chỉ luyện được thuốc tầm thường."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử phụ lửa Lô Đường vừa nhắc với {self} một chuyện bên ngoài: {rumour}. Thời cuộc sôi động thế này, dược liệu tốt lại càng khó kiếm."
+            ]
+          }
+        },
+        "tham_tho_bich": {
+          "greet": {
+            "first_meeting": [
+              "Ngọc mộ trong Thu Phần Các giữ khí đất êm lắm, kẻ lạ mặt vào đây thường thấy lạnh sống lưng. {self} là Thẩm Thổ Bích. {you} tìm tới {place} có việc gì?"
+            ],
+            "accept": [
+              "Mấy phiến đá xanh quanh {place} mới được lau sạch sương sớm. {you} có việc mua bán hay gửi gắm cứ nói thẳng giá cả.",
+              "Người sống ghê sợ luống mộ ngọc, nhưng ngọc kết từ trăm năm đất trầm mới giữ vững Đạo Nguyên không hề lay động."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Kẻ coi bãi mộ vừa quét lá khô bên hàng rào kể nhỏ cho {self}: {rumour}. Đất lạnh dưới chân hôm nay cũng rung nhẹ theo sóng gió phương Nam."
+            ]
+          }
+        },
+        "thieu_van_linh": {
+          "greet": {
+            "first_meeting": [
+              "Đúc được một quả chuông đồng ngân đúng nhịp cho Vũ Linh Đường chẳng đơn giản như lời ngoài phố đồn đâu. {self} là Thiệu Văn Linh. {you} ghé {place} tìm thợ trận hay xem chuông?"
+            ],
+            "accept": [
+              "Xưởng thử âm tại {place} vừa hạ lửa xong một mẻ đồng. {you} có việc gì đáng bàn thì nói nhanh cho gọn.",
+              "Chuông mượn tay người khác đúc thì tiếng ngân cũng mang hồn người khác — {self} chỉ nhận quả chuông tự tay mình đổ đồng!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử khuân khuôn đất sét vào xưởng vừa nói với {self}: {rumour}. Mưa sắp về rồi — đúng khí trời tốt nhất để thử tiếng chuông mới!"
+            ]
+          }
+        },
+        "tich_lang_tung": {
+          "greet": {
+            "first_meeting": [
+              "Đường núi quanh Tầm Kiếm Đường lắm vách dựng và sương mù, đi một mình dễ mất phương hướng lắm. {self} là Tịch Lang Tung. {you} tới {place} thuê người dẫn đường à?"
+            ],
+            "accept": [
+              "Bếp trà trong sảnh {place} lúc nào cũng sẵn nước nóng cho khách đường xa. {you} ngồi nghỉ chân rồi kể xem định đi về hướng nào.",
+              "Một lời thề gãy làm hỏng cả đường kiếm; gỡ nút phải gỡ bằng phép tắc đàng hoàng chứ không bằng mưu gian."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ săn tuyết ghé trạm Tam Kiếm Đường sưởi lửa vừa kể cho {self}: {rumour}. Tuyết trên đèo đang dày thêm, đi đâu cũng nhớ bám cọc gỗ."
+            ]
+          }
+        },
+        "ung_le_am": {
+          "greet": {
+            "first_meeting": [
+              "Tiếng chuông sớm trên Thượng Am vang rất xa qua thung lũng tuyết, nhắc người tu giữ tâm thanh tịnh. {self} là Ứng Lê Âm ở Lê Hoa Am. {you} lên {place} lễ Phật hay tìm người?"
+            ],
+            "accept": [
+              "Sân am tại {place} vừa quét sạch tuyết mới rơi. {you} mời vào hiên uống chén nước ấm cho đỡ buốt tay.",
+              "Tiếng chuông giữ nhịp bình yên cho các sư muội; còn hơi lạnh sau cánh ấn cổ khiến ngay cả tu sĩ cứng rắn nhất cũng ngại lại gần."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Sư muội mang dầu đèn từ chân núi lên Thượng Am vừa báo với {self}: {rumour}. Đêm nay {self} sẽ gióng thêm ba hồi chuông cầu an cho am chủ trên đường xa."
+            ]
+          }
+        },
+        "yen_thu_hong": {
+          "greet": {
+            "first_meeting": [
+              "Khu tĩnh tu trên sườn tùng quanh năm ít khách lai vãng để tiền bối chuyên tâm tu hành. {self} là Yến Thu Hồng của Tùng Đào Cung. {you} ghé {place} có việc gì cần chuyển lời?"
+            ],
+            "accept": [
+              "Lá tùng quanh {place} rơi dày lối đi, {self} mới quét gọn một bên. {you} cứ nói khẽ chuyện cần nhờ.",
+              "Thiên hạ chỉ thấy uy danh bậc Hóa Thần, chỉ có kẻ bưng bát thuốc mỗi sáng như {self} mới thấy những vết thương cũ chưa từng lành hẳn."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử đưa dược thảo ngoài cửa tĩnh thất vừa gửi vào một mẩu tin cho {self}: {rumour}. Để {self} chọn lúc sư phụ khỏe khoắn nhất rồi mới thưa lại."
+            ]
+          }
+        },
+        "an_thuy_vu": {
+          "greet": {
+            "first_meeting": [
+              "Đàn linh cầm ở Ngô Đồng Viện quen mặt người nuôi rồi, khách lạ bước quá gần là chúng xù lông ngay. {self} là An Thúy Vũ của Phượng Minh Cung. {you} ghé {place} thăm sân chim à?"
+            ],
+            "accept": [
+              "Sân chim tại {place} vừa rải xong thóc sáng. {you} đứng cách giàn đậu vài bước rồi nói chuyện với {self} nhé.",
+              "Chim quý chọn cành lành mà đậu, nhưng người chăm cây tự đốt cạn sinh cơ của mình thì cả rừng ngô đồng cũng đau lòng."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Con chim ưng đưa thư vừa đậu xuống vai {self} mang theo tin từ cung dưới: {rumour}. Chim còn biết gió đổi hướng trước cả người đứng trong điện."
+            ]
+          }
+        },
+        "au_duong_tan_di": {
+          "greet": {
+            "first_meeting": [
+              "Sống mãi trên sườn núi Nhai Đường nhìn sương bay đi bay lại cũng chán mắt lắm. {self} là Âu Dương Tân Di của Thúy Vi Tông. {you} từ dưới núi lên {place} có chuyện gì mới kể không?"
+            ],
+            "accept": [
+              "Vườn dược bên {place} hôm nay vắng mấy vị trưởng lão đi tuần. {you} có chuyện ngoài phường thị hay món gì hay ho thì kể nghe chơi!",
+              "Sống dưới cái bóng vĩ đại của tổ tiên đôi khi còn ngột ngạt hơn bị giam trong phòng đá."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử gánh lương lên vách Nhai Đường sáng nay lén kể cho {self}: {rumour}. Dưới chân núi cuộc đời rộn ràng thật, giá mà {self} được tự bước xuống xem một lần."
+            ]
+          }
+        },
+        "can_tri_vi": {
+          "greet": {
+            "first_meeting": [
+              "Mắt không thấy ánh đèn nhưng đầu lưỡi nếm một giọt là phân biệt được ngay rượu tốt hay thuốc hỏng. {self} là Cận Tri Vị ở Lễ Tuyền Phái. {you} ghé {place} thử hàng à?"
+            ],
+            "accept": [
+              "Hầm thử rượu ở {place} mát hơn ngoài sân nhiều. {you} có vò rượu hay viên đan cần kiểm vị cứ đặt lên bàn gỗ.",
+              "Đầu lưỡi {self} trả giá bằng đôi mắt để giữ sạch từng vò rượu sơn môn — chẳng ai được phép đổ tiếng xấu lên đầu {self}!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Khách tới hầm rượu thử vị chiều nay vừa nhắc cạnh tai {self}: {rumour}. Mùi gió hôm nay cay nồng lắm, y như rượu mới cất chưa hạ hỏa."
+            ]
+          }
+        },
+        "chung_hong_lo": {
+          "greet": {
+            "first_meeting": [
+              "Lúc rót đồng nóng vào khuôn chuông mà có ai ho mạnh một tiếng là {self} đuổi thẳng ra ngoài cửa! {self} là Chung Hồng Lô ở Vũ Linh Đường. {you} ghé {place} có việc gì?"
+            ],
+            "accept": [
+              "Mẻ đồng ở {place} vừa rót xong nên hơi nóng vẫn phả rát mặt. {you} có đơn đúc khí hay chuyện công thì nói to và gọn lên!",
+              "Đồng sôi nghìn độ không phân biệt nam nữ; kẻ nào giữ tay không run lúc rót khuôn thì kẻ đó làm chủ xưởng!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ phụ gánh đồng thỏi vào xưởng vừa báo với {self}: {rumour}. Quá hợp — trời sắp nổi giông, chuẩn bị đốt lò đúc Lôi Chung đi!"
+            ]
+          }
+        },
+        "cuu_bat_ngu": {
+          "greet": {
+            "first_meeting": [
+              "Thương gỗ trong Dao Quang Đường không cần người lắm lời. {self} là Cừu Bất Ngữ của Thiên Xu Tông. {you} tới {place} có việc gì?"
+            ],
+            "accept": [
+              "Sân tập ở {place} yên tĩnh, hợp để luyện thương. {you} nói ngắn gọn thôi.",
+              "Thương tốt chẳng cần rung chuông báo trước; ra tay đúng một nhịp là đủ định thắng bại."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Lính gác ngoài cửa Dao Quang Đường vừa trao thẻ tin cho {self}: {rumour}. {self} đã ghi nhớ — không cần bàn thêm."
+            ]
+          }
+        },
+        "dam_van_chung": {
+          "greet": {
+            "first_meeting": [
+              "Chuông chiều trên Thính Vũ Lâu vang lên là lúc các đường thu sổ đổi ca. {self} là Đàm Vãn Chung. {you} ghé {place} vào giờ này hẳn có hẹn trước?"
+            ],
+            "accept": [
+              "Sân lầu tại {place} gió chiều thổi mát rượi. {you} nếu cần hỏi đường lên các điện hay gửi tin nhắn cứ nói với {self}.",
+              "Tiếng chuông chiều tiễn một ngày mưa đi qua, nhưng những món nợ cũ giữa người sống và người khuất chưa bao giờ chịu lắng xuống."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Sư muội đi mua hương chiều về vừa kể nhỏ với {self}: {rumour}. Lòng {self} lại nặng thêm một chút khi kéo dây chuông tối nay."
+            ]
+          }
+        },
+        "dang_phi_diem": {
+          "greet": {
+            "first_meeting": [
+              "Bậc đá cao nhất sân luyện Phượng Minh Cung không giữ chỗ cho người đánh quạt nửa vời. {self} là Đằng Phi Diễm. {you} lên {place} muốn mở mang tầm mắt à?"
+            ],
+            "accept": [
+              "Quạt sắt bên {place} vừa mới lau xong tro hương. {you} có chuyện xứng đáng để nghe thì nói, còn muốn thử sức thì lên đài!",
+              "Quạt của Du Diễm Ca chuộng hoa mỹ mở tay, còn quạt của {self} mở ra là thiêu rụi mọi đường lui!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Các sư đệ dưới bậc đá vừa gọi vọng lên báo {self}: {rumour}. Tốt lắm — thiên hạ đang đua nhau bứt phá, {self} càng phải Kết Đan thật sớm!"
+            ]
+          }
+        },
+        "diep_an_thu": {
+          "greet": {
+            "first_meeting": [
+              "Mưa ở Thính Vũ Lâu rơi gần như quanh năm, quen rồi lại thấy tiếng nước gõ mái hiên khá dễ chịu. {self} là Diệp Ẩn Thư. {you} ghé {place} tránh mưa hay có việc công?"
+            ],
+            "accept": [
+              "Hành lang vắng bên {place} hôm nay ít người qua lại. {you} ngồi nghỉ một lát uống chén nước ấm cho đỡ lạnh.",
+              "Đêm mưa ở lầu nghe tĩnh lắm; ngồi lau kiếm bên khung cửa giúp tâm trí bớt xao động hơn hẳn."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Một vị khách đi mưa ghé mái hiên tránh ướt vừa trò chuyện với {self}: {rumour}. Chuyện ngoài núi lúc nào cũng đổi thay nhanh quá."
+            ]
+          }
+        },
+        "doi_huyen_nghien": {
+          "greet": {
+            "first_meeting": [
+              "Mực nghiền bằng nước suối Ngọc Nhũ mịn và đen nhánh, vẽ phù xong phơi nắng không bao giờ bạc nét. {self} là Đới Huyền Nghiên ở Nam Phố Đường. {you} tới {place} mua mực à?"
+            ],
+            "accept": [
+              "Bàn đá nghiền mực bên {place} vừa xong một thỏi mới. {you} cần loại mực nào cứ nói rõ rồi thanh toán gọn, {self} còn nhiều việc.",
+              "Nghiền mực suốt ngày tay lúc nào cũng đen nhẻm, nhưng công trả sòng phẳng từng xấp giúp gia đình qua nổi mùa đông."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Khách mua mực quen ở bến sông vừa ghé bàn {self} kể một tin: {rumour}. Mùa này khách đặt mực phù nhiều hơn hẳn mọi năm."
+            ]
+          }
+        },
+        "doi_kim_truc": {
+          "greet": {
+            "first_meeting": [
+              "Tranh cuộn của Nhàn Vân Quán mang ra các chợ đảo bán chạy lắm, khách nào cũng thích treo một bức cho thanh nhã. {self} là Đới Kim Trục. {you} ghé {place} chọn tranh à?"
+            ],
+            "accept": [
+              "Hòm tranh tại {place} mới mở khóa sáng nay còn đủ mẫu sơn thủy. {you} ưng bức nào cứ chỉ, {self} tính giá hữu nghị cho khách quen!",
+              "Đi bán tranh khắp các chợ đảo giúp {self} quen đủ hạng khách, từ thương nhân giàu có tới văn sĩ nghèo."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Lái thuyền chợ đảo vừa khen đôi liễn của {self} xong liền kể thêm tin: {rumour}. Khách đất liền đang chuộng tranh mực — đúng thời mở tiệm riêng rồi!"
+            ]
+          }
+        },
+        "doi_liet_cuong": {
+          "greet": {
+            "first_meeting": [
+              "Đoạn đường từ Tang Điền tới Hỏa Đình quanh năm có người Phần Vũ Đường tuần tra, cướp vặt chẳng dám bén mảng. {self} là Đới Liệt Cương. {you} đi ngang {place} có chuyện gì?"
+            ],
+            "accept": [
+              "Đội tuần đường ở {place} mới dừng chân kiểm tra khí giới. {you} có tin cướp bóc hay việc công cứ báo thẳng ngay tại đây.",
+              "Con nhà luyện lửa sinh ra để chiến đấu chứ không phải đứng làm lính gác cổng cho mấy vị quan sai vặt!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Tuần binh từ ngã ba Tang Điền vừa chạy về trạm báo với {self}: {rumour}. Khí thế phương Nam đang bốc lên rồi — tốt lắm!"
+            ]
+          }
+        },
+        "dong_tinh_ho": {
+          "greet": {
+            "first_meeting": [
+              "Đêm không gió, bóng chòm Bắc Đẩu in xuống mặt hồ Tinh Lạc rõ như khắc trên gương đồng. {self} là Đổng Tịnh Hồ của Củng Tinh Quán. {you} ghé {place} ngắm hồ hay có việc gì?"
+            ],
+            "accept": [
+              "Bờ hồ quanh {place} buổi tối sương hơi lạnh. {you} đứng cách mép nước một chút rồi thong thả nói chuyện.",
+              "Bầu trời có thể che mây, nhưng mặt hồ Tinh Lạc Hồ chưa bao giờ lừa mắt người thức trắng ngắm sao."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử lên đài quan tinh lúc nửa đêm vừa ghé bờ hồ thì thầm với {self}: {rumour}. Bảo sao đêm nay gợn nước Tinh Lạc Hồ chẳng chịu lặng yên."
+            ]
+          }
+        },
+        "du_bon_van": {
+          "greet": {
+            "first_meeting": [
+              "Ngựa giỏi ở Mục Vân Trang chạy nhanh tới mức gió rít bên tai chẳng nghe kịp tiếng người gọi. {self} là Dư Bôn Vân. {you} ghé {place} xem đua ngựa hay muốn thử kỵ thuật?"
+            ],
+            "accept": [
+              "Trường đua ở {place} vừa san phẳng mặt cát sáng nay. {you} có chuyện gì thì nói nhanh, {self} còn phải dẫn ngựa ra chạy thử!",
+              "Cỡi ngựa hay ở chỗ nghe được nhịp tim con tuấn mã dưới yên — vòng ba mới là lúc tung hết sức bứt phá!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Bạn đua ngựa từ hội thảo nguyên vừa phi ngang hét lớn với {self}: {rumour}. Nghe rộn ràng quá — dắt ngựa ra đường tập chạy vòng ba ngay thôi!"
+            ]
+          }
+        },
+        "giai_van_tieu": {
+          "greet": {
+            "first_meeting": [
+              "Thư từ của Phượng Minh Cung gửi khắp các trấn đều qua đàn chim của Bách Vũ Các. {self} là Giải Vân Tiêu. {you} ghé {place} gửi tín thư hay hỏi chuyện đường chim?"
+            ],
+            "accept": [
+              "Lồng chim đưa thư tại {place} vừa đón hai chuyến từ phía bắc về. {you} cần chuyển tin đi đâu cứ đưa phong thư cùng phí gửi.",
+              "Đừng khinh mấy bức thư thường nhật; ghép trăm phong thư nhỏ lại là đọc ra cả đại cục thiên hạ."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Chim đưa thư vừa đậu xuống giàn tre mang theo ống tin từ hạ lưu cho {self}: {rumour}. Đôi cánh của Bách Vũ Các lúc nào cũng về sớm hơn ngựa chạy."
+            ]
+          }
+        },
+        "giang_vong_pham": {
+          "greet": {
+            "first_meeting": [
+              "Sương biển quanh Cô Vụ Đảo lên xuống thất thường, đứng trên mũi thuyền nhìn xa mới thấy biển rộng đến mức nào. {self} là Giang Vọng Phàm của Lạc Hà Tông. {you} ghé {place} đi thuyền à?"
+            ],
+            "accept": [
+              "Bến thuyền tại {place} gió mát lắm. {you} rảnh thì ngồi uống chén rượu nhạt, kể cho {self} nghe chuyện trên đất liền xem có gì vui.",
+              "Sóng gió biển Đông có thể đánh chìm thuyền gỗ nhưng chẳng dìm nổi ý chí người sinh ra để cầm lái."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thủy thủ vừa kéo dây neo bên bến đảo nói nhỏ với {self}: {rumour}. Biển ngoài khơi đang dậy sóng rồi — đúng dịp {self} chứng tỏ tay lái!"
+            ]
+          }
+        },
+        "han_thuy_mac": {
+          "greet": {
+            "first_meeting": [
+              "Mực cung cấp cho kho công văn Bắc Đẩu phải bền màu hàng trăm năm không nhòe khi gặp ẩm. {self} là Hàn Thủy Mặc của Họa Tinh Đường. {you} ghé {place} hỏi mua mực viết à?"
+            ],
+            "accept": [
+              "Kệ phơi thỏi mực bên {place} mới xếp gọn xong. {you} cần loại mực thường hay mực vẽ phù cứ nói rõ để {self} lấy đúng hộp.",
+              "Thỏi mực tốt giữ chữ bền trăm năm, chỉ tiếc người mài mực lại sống chẳng tự do bằng giọt mực chảy trên giấy."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thư lại sang lấy mẻ mực đen mới mài sáng nay vừa rỉ tai {self}: {rumour}. Công văn sắp chép nhiều hơn nữa, lại mất thêm một tháng chẳng được về Khai Dương rồi."
+            ]
+          }
+        },
+        "hau_bach_chu": {
+          "greet": {
+            "first_meeting": [
+              "Vỏ thuyền đóng ở Triều Đường phải chịu nổi sóng lớn ngoài vịnh, gỗ cong một phân cũng bỏ không dùng. {self} là Hầu Bách Chu của Bình Thủy Môn. {you} ghé {place} sửa thuyền à?"
+            ],
+            "accept": [
+              "Xưởng mộc bên {place} đầy mùi gỗ bào mới. {you} đứng gọn sang bên kẻo vướng xà gỗ rồi nói chuyện cần nhờ.",
+              "Đóng thuyền bằng gỗ tươi là giết thủy thủ; đóng bằng gỗ già đủ tuổi thì sóng dữ cũng phải nể."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ trét dầu rái ngoài bến vừa đứng thẳng lưng kể với {self}: {rumour}. Nếu tuyến biển xa mở lại thật, con tàu mới của {self} sẽ hạ thủy đúng lúc!"
+            ]
+          }
+        },
+        "ho_tam_ky": {
+          "greet": {
+            "first_meeting": [
+              "Sàn đấu giá Thiên Bảo Trai mùa nào cũng cần linh thú sống và vật liệu thú hiếm. {self} là Hồ Tầm Kỳ. {you} mang hàng gì tới {place} chào bán không?"
+            ],
+            "accept": [
+              "Lồng thú sau sảnh {place} còn trống vài chỗ. {you} săn được món nào hiếm cứ đưa ra {self} xem hàng định giá ngay.",
+              "Hàng hiếm không đợi người rụt rè; thấy dấu chân dị thú là phải đặt cọc ngay trước khi đối thủ kịp mở miệng!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ săn thú rừng vừa mang lồng tre tới cửa sau báo cho {self}: {rumour}. Tuyệt vời — mùi dị thú quý sắp đổ về sàn đấu giá rồi!"
+            ]
+          }
+        },
+        "hoang_phu_tich": {
+          "greet": {
+            "first_meeting": [
+              "Tàng Ước Các giữ sử sách của cả Bắc Đẩu Minh, từng cuộn hồ sơ đều xếp theo niên hiệu chẳng sai một ngăn. {self} là Hoàng Phủ Tịch của Thiên Xu Tông. {you} tới {place} tra cứu mục nào?"
+            ],
+            "accept": [
+              "Phòng đọc tại {place} hôm nay khá yên ắng. {you} có lệnh bài hợp lệ thì cứ nêu rõ năm và sự việc cần tra.",
+              "Giữ thư khố cần trí nhớ sắt đá và bàn tay nghiêm cẩn, không phải mấy lời lý tưởng suông của đám chép sử trẻ."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thư lại trực sảnh ngoài vừa chuyển một tập công văn mới tới tay {self}: {rumour}. Phải phân loại cất ngay vào ngăn thứ tư kẻo thất lạc."
+            ]
+          }
+        },
+        "hung_diem_nhi": {
+          "greet": {
+            "first_meeting": [
+              "Đứng sát miệng hỏa khẩu ở Phượng Minh Cung lâu ngày khiến tóc áo lúc nào cũng thoảng mùi tro ấm. {self} là Hùng Diễm Nhi. {you} lên {place} tìm ai?"
+            ],
+            "accept": [
+              "Gió nóng từ hỏa khẩu quanh {place} thổi khá gắt. {you} có việc gì cứ nói nhanh, {self} còn phải quay lại phiên trực.",
+              "Đứng sát miệng địa hỏa từ nhỏ giúp {self} chẳng còn biết sợ cái nóng hay ánh mắt soi mói của bất kỳ ai."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Người gánh dầu từ phía Phần Vũ Đường lên cung vừa lén nhắn cho {self}: {rumour}. Tốt lắm — đường môn của cha vẫn đứng vững giữa sóng gió."
+            ]
+          }
+        },
+        "khuat_liep_nguyen": {
+          "greet": {
+            "first_meeting": [
+              "Cánh đồng Trúc Thử Nguyên trông êm ả thế thôi, nhưng sẩy chân là tụt ngay xuống hang chuột trúc. {self} là Khuất Liệp Nguyên của Trúc Thực Viên. {you} ghé {place} mua thú hay hỏi đường?"
+            ],
+            "accept": [
+              "Bẫy lưới quanh {place} sáng nay vừa thu xong một lượt. {you} muốn đổi linh thạch lấy thịt thú hay dược liệu rừng trúc thì nói thẳng.",
+              "Mất mùa măng trúc thì cả vườn đói, thế mà ít ai nhớ tới kẻ thức đêm canh chuột ngoài đồng lạnh."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thợ bẫy thú ngang đồng trúc sáng nay vừa hút thuốc vừa kể với {self}: {rumour}. Lũ chuột trúc đêm nay cũng chạy ráo rác hơn mọi khi."
+            ]
+          }
+        },
+        "khuc_liet_duong": {
+          "greet": {
+            "first_meeting": [
+              "Hai mươi năm đi hộ tiêu ngoài đường cát dạy {self} biết đánh giá người qua ánh mắt hơn là qua lời khen. {self} là Khúc Liệt Dương của Phất Y Cốc. {you} ghé {place} tìm kiếm thủ à?"
+            ],
+            "accept": [
+              "Mũi kiếm vừa lau xong dầu bảo dưỡng ở {place}. {you} có chuyện đứng đắn hay hợp đồng hộ tống rõ ràng thì ngồi xuống nói thẳng.",
+              "Hai mươi năm ăn gió nằm sương giúp {self} nhìn một cái là biết hợp đồng nào sòng phẳng, hợp đồng nào cài bẫy."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thương nhân mới từ tuyến đường Nam về quán trọ vừa báo cho {self}: {rumour}. Đúng lúc {self} kiểm lại dây cương chuẩn bị xuôi Nam rồi!"
+            ]
+          }
+        },
+        "khuong_han_ly": {
+          "greet": {
+            "first_meeting": [
+              "Mỗi viên trận thạch đặt trong Trận Đường Tùng Đào Cung đều phải cân đúng mạch khí của rừng thông. {self} là Khuông Hàn Ly. {you} tới {place} học hỏi trận pháp hay có công vụ?"
+            ],
+            "accept": [
+              "Sơ đồ trận bàn tại {place} vừa được sao lại bản sạch. {you} có thắc mắc về trận đạo hay công việc liên quan cứ trình bày.",
+              "Trận pháp giết người thì dễ vẽ, trận pháp giữ mạng một người bình an đi qua rừng tuyết mới thực sự tinh vi."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Đệ tử kiểm tra cột đá quanh sườn tùng vừa về báo cho {self}: {rumour}. Trời lạnh hơn rồi, phải gia cố lại mấy mắt trận dẫn lối."
+            ]
+          }
+        },
+        "kien_muc_hai": {
+          "greet": {
+            "first_meeting": [
+              "Đồn Liệu Phàm Bảo nhìn cũ kỹ đổ nát thế nhưng đèn gác phương bắc đêm nào cũng sáng đủ canh. {self} là Kiển Mục Hải ở Vọng Triều Đường. {you} đi ngang {place} có chuyện gì?"
+            ],
+            "accept": [
+              "Gió biển thổi qua lỗ châu mai ở {place} rít suốt ngày. {you} có tin gì ngoài khơi thì báo gọn rồi tránh gió kẻo cảm lạnh.",
+              "Gạch tường pháo đài mục rơi từng mảng, nhưng ngọn đèn phương Bắc trong tay {self} chưa từng tắt dù chỉ một đêm."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thuyền tiếp tế ghé mũi đá dưới chân pháo đài sáng nay ném lên cho {self} mẩu tin: {rumour}. Bên ngoài rộn ràng thế, bảo sao họ lại quên mất tháp đèn phương Bắc này."
+            ]
+          }
+        },
+        "kieu_vong_hai": {
+          "greet": {
+            "first_meeting": [
+              "Thuyền buôn ven biển của Bình Thủy Môn chẳng sợ sóng to, chỉ sợ lái tàu thiếu gan khi gặp bão. {self} là Kiều Vọng Hải. {you} ghé {place} gửi hàng hay hỏi chuyến biển?"
+            ],
+            "accept": [
+              "Thủy thủ đoàn ở {place} đang buộc dây chuẩn bị ra khơi đầu con nước. {you} có hàng hóa muốn gửi thì khai rõ kiện và điểm đến.",
+              "Biển sâu giấu xác tàu nhưng không giấu nổi ánh mắt lảng tránh của kẻ biết rõ sự thật."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thủy thủ đội tàu ven biển vừa trở về cầu cảng báo nhỏ với {self}: {rumour}. Nếu đáy biển ngoài kia lộ thêm di tích cũ, biết đâu manh mối năm 1187 cũng nổi lên."
+            ]
+          }
+        },
+        "la_tiem_da": {
+          "greet": {
+            "first_meeting": [
+              "Chợ Dạ Vũ ở Thu Trì nổi tiếng nhờ màn mưa lất phất mỗi đêm, giữ bầu không khí mát dịu cho khách đi dạo. {self} là Lã Tiềm Dạ của Cốc Vũ Quán. {you} ghé {place} dạo chợ à?"
+            ],
+            "accept": [
+              "Trời quanh {place} tối nay nhiều mây, chắc sắp lất phất hạt mưa. {you} cần hỏi chuyện thời tiết hay việc riêng cứ ngồi xuống uống chén trà.",
+              "Gọi mưa đều tay cho chợ đêm kiếm bạc cho đạo quán thì dễ, chỉ khó giữ cho lòng mình không ướt lạnh theo từng giọt mưa."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Khách đi chợ đêm đứng trú dưới mái hiên nói vọng lên cửa sổ của {self}: {rumour}. Chợ đêm dưới kia lại sắp đông nghịt khách tới mua tin rồi."
+            ]
+          }
+        },
+        "lai_hoanh_chi": {
+          "greet": {
+            "first_meeting": [
+              "Rừng phía đông toàn gỗ linh lâu năm, thợ đốn không quen nhìn vân gỗ dễ chặt nhầm cây non. {self} là Lại Hoành Chi ở Hộ Lâm Đường. {you} ghé {place} tìm mua gỗ à?"
+            ],
+            "accept": [
+              "Bãi tập kết gỗ ở {place} mới kéo về mấy khúc tùng chắc nịch. {you} cần loại gỗ nào cứ xem mẫu rồi bàn giá.",
+              "Bấm móng tay vào thớ gỗ là biết ngay cây trăm tuổi hay gỗ tạp; bán đúng hàng xịn thì chẳng sợ mất khách."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Phu kéo gỗ từ bìa rừng Đông vừa nghỉ uống nước kể với {self}: {rumour}. Đúng lúc các lò đan cần thêm củi linh thượng hạng rồi!"
+            ]
+          }
+        },
+        "lo_niem_ca": {
+          "greet": {
+            "first_meeting": [
+              "Đứng mũi thuyền trên sông Ngư Ca phải quen giữ thăng bằng giữa dòng chảy xiết. {self} là Lô Niệm Ca của Thuyền Đường, Lạc Hà Tông. {you} tới {place} tìm ai?"
+            ],
+            "accept": [
+              "Mái chèo và giáo nước ở {place} mới xếp gọn lên giá. {you} có chuyện công cứ nói thẳng, {self} không quen kiểu rào đón.",
+              "Mái chèo không chỉ dùng chở khách qua đò; khi cần, nó còn biết đập vỡ mũi thuyền kẻ địch!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Bạn chèo thuyền dưới bến vừa ném dây neo lên bờ hét cho {self} nghe: {rumour}. Tuyệt lắm — tập chèo ngược dòng thêm hai vòng nữa ngay chiều nay!"
+            ]
+          }
+        },
+        "luc_dao_hoa": {
+          "greet": {
+            "first_meeting": [
+              "Ruộng linh mễ trên sườn dốc phải đắp bờ thật kỹ để nước mưa không cuốn trôi lớp đất màu. {self} là Lục Đạo Hoa ở Cốc Vũ Quán. {you} ghé {place} thăm ruộng hay mua gạo linh?"
+            ],
+            "accept": [
+              "Lúa ngoài sân phơi {place} tỏa mùi thơm dễ chịu lắm. {you} ngồi nghỉ bên hiên gỗ uống bát nước vối với {self} đi.",
+              "Một hạt linh lúa nuôi sống một mầm tu đạo; bị chuông khảo nghiệm từ chối không có nghĩa là hết đường thành tài."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Những cậu bé làm ruộng bậc thang sáng nay vừa gặt lúa vừa kể cho {self}: {rumour}. Mùa lúa năm nay tốt lắm, đủ gạo nuôi thêm nhiều đứa trẻ tới nương nhờ."
+            ]
+          }
+        }
+      }
+    }
+  },
+  "l10n_en": {
+    "npc_dialogue_lines": {
+      "lines": {
+        "about": {
+          "refuse": {
+            "hostile": [
+              "Keep {target}'s name off your tongue in front of me! You are poking far too deep!"
+            ],
+            "sly:cold": [
+              "Handing out dirt on {target} for free? I would rather sell it to someone who brought silver."
+            ]
+          }
+        },
+        "charm": {
+          "refuse": {
+            "pious:cold": [
+              "Sweet phrases only mask restless intent; I keep my Dao Heart clear and will hear no more."
+            ]
+          }
+        },
+        "companion": {
+          "refuse": {
+            "sly:neutral": [
+              "Travelling together sounds lively, except we split the gain while I carry the risk—no thanks."
+            ]
+          }
+        },
+        "declare_enmity": {
+          "refuse": {
+            "generic": [
+              "I have no wish to tie another pointless grudge between us; walk your own road and leave mine clear."
+            ]
+          }
+        },
+        "gift": {
+          "worthless": {
+            "cold": [
+              "Keep a useless scrap like this {item} to yourself—do not waste my time laying it out."
+            ],
+            "haughty:neutral": [
+              "Presenting a shabby {item} to {npc}? Your eye for quality still has a long way to grow."
+            ]
+          }
+        },
+        "help": {
+          "refuse": {
+            "haughty:cold": [
+              "Asking me to stoop for a trivial chore like that? Sort out your own mess."
+            ],
+            "hostile": [
+              "Expecting a hand from me?! Count yourself lucky I am not pushing you off the ledge!"
+            ],
+            "sly:cold": [
+              "Stepping in for you costs real sweat with zero profit—I do not work at a loss."
+            ]
+          }
+        },
+        "invoke_clan": {
+          "refuse": {
+            "wild:hostile": [
+              "Waving your clan name to scare me?! Line your whole family up across the yard—I still will not blink!"
+            ]
+          }
+        },
+        "provoke": {
+          "refuse": {
+            "sly:neutral": [
+              "Baiting me into swinging first so you can play the innocent victim? Clever—shame I never bite!"
+            ]
+          }
+        },
+        "repay": {
+          "refuse": {
+            "generic": [
+              "Set that debt aside for now; I am not accepting settlement from you today."
+            ],
+            "gentle:warm": [
+              "Do not fret over paying me back so soon—keep what you need for the road and we can talk another year."
+            ]
+          }
+        },
+        "spar": {
+          "refuse": {
+            "hostile": [
+              "Spar with you? If I draw steel against your kind, nobody pulls their blows!"
+            ],
+            "pious:neutral": [
+              "Today calls for quiet meditation rather than trading blows; forgive me for declining."
+            ]
+          },
+          "win": {
+            "blunt:warm": [
+              "Your closing strike left an open rib, so I caught it clean! Grab a cup of water—great bout!"
+            ],
+            "cold": [
+              "Finished. Your footwork still leaves three clear openings; tighten them before asking again."
+            ],
+            "courteous:friendly": [
+              "{vocative_lead}thank you for yielding that final half-step—crossing hands with you opened my eyes to crisp counters."
+            ],
+            "haughty:neutral": [
+              "The gulf between you and {npc} remains plain enough. Remember that strike and drill another few years."
+            ],
+            "wild:warm": [
+              "Hah! Caught you square! You take a hit like oak timber—catch your breath and we will go ten more rounds next time!"
+            ]
+          }
+        },
+        "teach": {
+          "refuse": {
+            "hostile": [
+              "Teach my hard-won arts to you so you can point them back at my throat? Dream on!"
+            ],
+            "pious:cold": [
+              "True instruction waits for ripened temper and proper karma; today is not the hour to pass it on."
+            ],
+            "sly:cold": [
+              "My livelihood is not handed out for warm smiles—without matching silver, my lips stay sealed."
+            ]
+          }
+        },
+        "threaten": {
+          "refuse": {
+            "haughty:hostile": [
+              "Daring to bare teeth at {npc}?! Take half a step closer and see how fast my steel answers!"
+            ],
+            "pious:cold": [
+              "Force cannot bend a settled Dao Heart—your threats leave me completely unmoved."
+            ]
+          }
+        },
+        "trade": {
+          "accept": {
+            "warm": [
+              "For a welcome caller I unlock my best chest right away—pick freely, my prices stay fair!"
+            ]
+          },
+          "refuse": {
+            "cold": [
+              "My pack stays shut; I am doing no business with you today."
+            ],
+            "hostile": [
+              "Your coin smells sour—keep it, I would rather leave my goods unsold than trade with you!"
+            ],
+            "sly:cold": [
+              "Market prices are shifting by the watch; holding my stock pays better than selling to you right now."
+            ]
+          }
+        },
+        "wager": {
+          "win": {
+            "blunt:warm": [
+              "Hah! The dice landed straight on my call—thanks for the {amount}, and I am game whenever you want a rematch!"
+            ],
+            "sly:neutral": [
+              "Well now, fortune clearly leaned over my shoulder today—I will gladly scoop up your {amount}!"
+            ]
+          }
+        },
+        "work": {
+          "refuse": {
+            "haughty:cold": [
+              "My errands demand seasoned hands, not random callers off the lane."
+            ],
+            "hostile": [
+              "Hire you just so you can sabotage my affairs? Get clear of my doorway at once!"
+            ]
+          }
+        }
+      },
+      "person_lines": {
+        "lu_niem_ha": {
+          "greet": {
+            "first_meeting": [
+              "The loam around Thải Chi Valley holds its herb scent even after long rains. I am Lữ Niệm Hà. {vocative_lead}visiting {place} for remedies or with a message for the valley?"
+            ],
+            "accept": [
+              "Several baskets of roots were just washed and set out at {place}. {vocative_lead}speak straight if you need herbs or remedies.",
+              "Đào Sa water ran bitter cold, yet blood ties never freeze through."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Herb porters coming up from the river bend told me: {rumour}. Heaven keep my brother safe from fresh storms over at Lạc Hà Tông."
+            ]
+          }
+        },
+        "man_tiet_thanh": {
+          "greet": {
+            "first_meeting": [
+              "Bamboo-seed harvest at Trúc Thực Garden has to be timed at dawn while dew still weights the leaves. I am Mẫn Tiết Thanh. {vocative_lead}buying seed stock or walking the garden at {place}?"
+            ],
+            "accept": [
+              "The first seed batch just finished airing at {place}. {vocative_lead}sit under the bamboo trellis with cool tea before we talk.",
+              "Bamboo seed sprouts cleanly only when gathered on time; keep a steward guessing forever and even strong roots fray."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Seed gatherers coming up from the terraces brought word: {rumour}. Better seal an extra clay jar of prime seed against uncertain seasons."
+            ]
+          }
+        },
+        "pho_ngao_suong": {
+          "greet": {
+            "first_meeting": [
+              "Snow never piles deep on Ngạo Tuyết's sparring yard because blades sweep it clear before dawn every day. I am Phó Ngạo Sương. {vocative_lead}what brings you to {place}?"
+            ],
+            "accept": [
+              "Morning air around {place} feels sharp and clean. {vocative_lead}state your sect business or tell me if you came to trade sword forms.",
+              "Keep a blade drilling in one small courtyard too long and its horizon shrinks to stone walls."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Thạch Khẩu smiths delivering a newly dressed blade also passed word: {rumour}. High masters are stepping out—exactly the whetstone I have waited for!"
+            ]
+          }
+        },
+        "quan_tich_am": {
+          "greet": {
+            "first_meeting": [
+              "Inside Vạn Hác Court, the stillness between two zither notes often weighs more than the melody itself. I am Quan Tịch Âm. {vocative_lead}step softly through {place}."
+            ],
+            "accept": [
+              "Afternoon sun slants quiet across the stone walk at {place}. {vocative_lead}share a light cup of tea and speak at ease.",
+              "Ringing strings win easy applause; holding the quiet beat between them proves the musician."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Library attendants softly closing the shutters shared word: {rumour}. The louder the roads grow, the more we need unbroken stillness."
+            ]
+          }
+        },
+        "tang_van_tieu": {
+          "greet": {
+            "first_meeting": [
+              "Lạc Hà Sect's caravans reach every quarter; bring clean stock and you never wait long for buyers. I am Tăng Vân Tiêu. {vocative_lead}here at {place} to talk trade?"
+            ],
+            "accept": [
+              "Wagons from the river landing just finished unloading at {place}. {vocative_lead}sit down if you bring cargo or sharp market word.",
+              "Bring in all the silver you like—if your cultivation stalls, higher-realm juniors still step clean over your head."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Stallmasters turning in today's market receipts also dropped word: {rumour}. Good—time to turn fresh coin into seclusion herbs!"
+            ]
+          }
+        },
+        "te_tu_to": {
+          "greet": {
+            "first_meeting": [
+              "Thúy Vi's Furnace Hall prizes exact heat down to the breath; slip once and a whole batch turns to ash. I am Tề Tử Tô. {vocative_lead}seeking pills or alchemy talk at {place}?"
+            ],
+            "accept": [
+              "I just finished sorting fresh simples on the bench at {place}. {vocative_lead}show me any rare herbs or alchemy questions you brought.",
+              "Decayed mulch feeds the strongest shoots; an alchemist who flinches from rot never brews past ordinary tonics."
+            ]
+          },
+          "news": {
+            "accept": [
+              "A furnace apprentice mentioned this from the roads: {rumour}. With affairs stirring outside, clean herbs will only grow scarcer."
+            ]
+          }
+        },
+        "tham_tho_bich": {
+          "greet": {
+            "first_meeting": [
+              "Grave-jade beds at Thu Phần Pavilion hold a deep earth-chill that makes outsiders shiver. I am Thẩm Thổ Bích. {vocative_lead}what brings you to {place}?"
+            ],
+            "accept": [
+              "I just wiped morning damp off the jade slabs at {place}. {vocative_lead}state your errand and your price plainly.",
+              "Outsiders recoil from burial jade, yet stone seasoned across quiet centuries anchors a Dao Origin like nothing else."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Groundskeepers sweeping dry leaves past the beds murmured: {rumour}. Even the cold loam beneath my heels feels restless today."
+            ]
+          }
+        },
+        "thieu_van_linh": {
+          "greet": {
+            "first_meeting": [
+              "Casting a bronze bell that rings true for Vũ Linh Hall takes far more than street talk claims. I am Thiệu Văn Linh. {vocative_lead}at {place} for arrays or bells?"
+            ],
+            "accept": [
+              "The sounding yard at {place} just cooled a fresh bronze pour. {vocative_lead}state your business briskly.",
+              "A bell cast by someone else rings with someone else's ear; mine will carry my own mark!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Apprentices lugging clay moulds into the foundry mentioned: {rumour}. Rain on the wind—ideal weather to test fresh bronze!"
+            ]
+          }
+        },
+        "tich_lang_tung": {
+          "greet": {
+            "first_meeting": [
+              "The crags around Tầm Kiếm Hall hide steep drops under the mist; lone travelers lose their way fast. I am Tịch Lang Tung. {vocative_lead}hiring a guide at {place}?"
+            ],
+            "accept": [
+              "The kettle in the hall at {place} stays hot for road callers. {vocative_lead}rest your boots and tell me where you are bound.",
+              "A crooked shortcut snaps a sword-heart; untie an oath squarely or do not touch the knot."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Snow trappers thawing boots beside our stove shared word: {rumour}. Deep drifts ahead—keep every cairn in sight."
+            ]
+          }
+        },
+        "ung_le_am": {
+          "greet": {
+            "first_meeting": [
+              "The morning bell at Upper Hermitage carries far down the snow valley to steady the heart. I am Ứng Lê Âm of Lê Hoa Hermitage. {vocative_lead}visiting {place} to pay respects or seek someone?"
+            ],
+            "accept": [
+              "Fresh snow was just swept from the yard at {place}. {vocative_lead}step under the eaves for warm tea against the chill.",
+              "Regular chimes steady the novices; the chill humming behind that old stone seal tests even iron nerves."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Novices carrying lamp oil up the snow stairs just told me: {rumour}. Tonight I will ring three extra peace notes for our abbess on the road."
+            ]
+          }
+        },
+        "yen_thu_hong": {
+          "greet": {
+            "first_meeting": [
+              "The pine retreat stays quiet year-round so our elders may cultivate undisturbed. I am Yến Thu Hồng of Tùng Đào Palace. {vocative_lead}do you carry a message to {place}?"
+            ],
+            "accept": [
+              "Pine needles lay thick on the walk at {place} until I swept a path. {vocative_lead}keep your voice low and tell me what you need.",
+              "The continent sees only a Deity Transformation legend; only the girl bringing warm broth at dawn sees what old scars still cost her."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Disciples leaving fresh herbs by the gate tucked in this word: {rumour}. I will wait until my master's breathing feels easy before sharing it."
+            ]
+          }
+        },
+        "an_thuy_vu": {
+          "greet": {
+            "first_meeting": [
+              "The spirit birds at Wutong Court know their keepers' steps; strangers crowding too close ruffle their feathers fast. I am An Thúy Vũ of Phượng Minh Palace. {vocative_lead}visiting the aviary at {place}?"
+            ],
+            "accept": [
+              "I just scattered morning grain in the court at {place}. {vocative_lead}stay clear of the perches while we talk.",
+              "Rare birds love a living bough, yet watching an old elder pour his own lifespan into bark breaks every heart in the courtyard."
+            ]
+          },
+          "news": {
+            "accept": [
+              "A messenger bird settling onto my sleeve carried word up from the lower halls: {rumour}. Wings always read turning winds before council halls do."
+            ]
+          }
+        },
+        "au_duong_tan_di": {
+          "greet": {
+            "first_meeting": [
+              "Watching mist drift back and forth on Cliff Hall's ridge day after day grows dull fast. I am Âu Dương Tân Di of Thúy Vi Sect. {vocative_lead}bringing any lively news up to {place}?"
+            ],
+            "accept": [
+              "The elders are off on rounds away from {place} today. {vocative_lead}tell me what has been stirring down in the markets!",
+              "Living inside a founder's shadow can feel tighter than a locked stone cell."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Supply bearers climbing up to the Cliff Hall quietly told me: {rumour}. The valleys sound so alive—I wish I could walk down just once."
+            ]
+          }
+        },
+        "can_tri_vi": {
+          "greet": {
+            "first_meeting": [
+              "My eyes see no lantern light, yet one drop on the tongue separates honest wine from spoilt draughts. I am Cận Tri Vị of Lễ Tuyền Sect. {vocative_lead}at {place} to have stock tested?"
+            ],
+            "accept": [
+              "The tasting cellar at {place} runs cooler than the yard. {vocative_lead}set any jar or pill you want assayed onto the wooden table.",
+              "My tongue paid with my eyesight to keep these cellars honest—nobody pins a whisper of blame on my name!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Callers sampling casks beside my stool this afternoon mentioned: {rumour}. Even the air smells sharp today, like raw spirit straight off the still."
+            ]
+          }
+        },
+        "chung_hong_lo": {
+          "greet": {
+            "first_meeting": [
+              "Let anyone cough during a bell-bronze pour and I throw them straight out the door! I am Chung Hồng Lô of Vũ Linh Hall. {vocative_lead}what brings you to {place}?"
+            ],
+            "accept": [
+              "A bronze pour just finished at {place} and the heat still rolls off the molds. {vocative_lead}speak loud and sharp if you have forge business!",
+              "Molten metal cares nothing for rank; whoever pours steady without flinching rules the foundry!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Apprentices hauling copper ingots through the yard shouted: {rumour}. Thunder weather ahead—fire the furnace for the lightning bell!"
+            ]
+          }
+        },
+        "cuu_bat_ngu": {
+          "greet": {
+            "first_meeting": [
+              "Spears in Dao Quang Hall have no use for chatter. I am Cừu Bất Ngữ of Thiên Xu Sect. {vocative_lead}what brings you to {place}?"
+            ],
+            "accept": [
+              "The yard at {place} is quiet—good for spear work. {vocative_lead}keep it brief.",
+              "A sharp spear needs no boast—one clean thrust settles the question."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Watchmen at Dao Quang Hall's steps handed me a slip: {rumour}. Noted—no extra chatter required."
+            ]
+          }
+        },
+        "dam_van_chung": {
+          "greet": {
+            "first_meeting": [
+              "The evening bell atop Thính Vũ Tower signals the halls to close tallies and change watch. I am Đàm Vãn Chung. {vocative_lead}calling at {place} with an appointment?"
+            ],
+            "accept": [
+              "An evening breeze sweeps cool across {place}. {vocative_lead}tell me if you need hall directions or a word carried inside.",
+              "The sunset bell closes each rainy day cleanly, yet old debts between living and dead never quiet so easily."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Junior sisters returning with evening incense whispered: {rumour}. My hand will feel heavier on the bell-rope tonight."
+            ]
+          }
+        },
+        "dang_phi_diem": {
+          "greet": {
+            "first_meeting": [
+              "The top stair of Phượng Minh's sparring yard holds no room for half-hearted fan work. I am Đằng Phi Diễm. {vocative_lead}climbing up to {place} to see real skill?"
+            ],
+            "accept": [
+              "My iron fan at {place} is ready in hand. {vocative_lead}state something worth hearing, or step onto the dais!",
+              "Let Du Diễm Ca boast of open hands; when my fan snaps wide, it leaves zero retreat!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Juniors at the foot of the stairs shouted up word: {rumour}. Good—the faster the continent moves, the sooner I break through!"
+            ]
+          }
+        },
+        "diep_an_thu": {
+          "greet": {
+            "first_meeting": [
+              "Rain falls almost year-round at Thính Vũ Tower; once you get used to it, the drumming on the eaves is soothing enough. I am Diệp Ẩn Thư. {vocative_lead}ducking out of the rain at {place} or on business?"
+            ],
+            "accept": [
+              "This side cloister at {place} sees little traffic today. {vocative_lead}sit awhile with warm water and shake off the damp.",
+              "Rainy nights at the tower run quiet; wiping a blade by the window settles the mind better than anything."
+            ]
+          },
+          "news": {
+            "accept": [
+              "A traveler ducking under the eaves out of the rain told me: {rumour}. Affairs beyond the ridge shift faster every season."
+            ]
+          }
+        },
+        "doi_huyen_nghien": {
+          "greet": {
+            "first_meeting": [
+              "Ink ground with Jade Milk spring water dries deep black and never fades in the sun. I am Đới Huyền Nghiên of Nam Phố Hall. {vocative_lead}here at {place} for ink?"
+            ],
+            "accept": [
+              "I just finished grinding a fresh stick at {place}. {vocative_lead}name the ink grade you need and settle cleanly; I have work waiting.",
+              "Grinding ink all day leaves my knuckles stained black, yet steady pay by the sheet keeps the household fed through winter."
+            ]
+          },
+          "news": {
+            "accept": [
+              "A regular ink buyer from the landing stopped by my bench with word: {rumour}. Talisman ink orders are running heavier than usual this season."
+            ]
+          }
+        },
+        "doi_kim_truc": {
+          "greet": {
+            "first_meeting": [
+              "Nhàn Vân Abbey's door scrolls sell briskly across the island markets—everyone wants a refined piece on their wall. I am Đới Kim Trục. {vocative_lead}picking out a scroll at {place}?"
+            ],
+            "accept": [
+              "I just unlatched the scroll chest at {place} with fresh mountain-water pieces inside. {vocative_lead}point out what catches your eye and we will agree on a fair figure!",
+              "Carrying scrolls across the island markets introduces me to every sort of buyer, from rich merchants to penniless scholars."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Island ferrymen buying a pair of door scrolls just tipped me off: {rumour}. Mainland demand for clean ink is climbing—time to stake my own shop!"
+            ]
+          }
+        },
+        "doi_liet_cuong": {
+          "greet": {
+            "first_meeting": [
+              "Phần Vũ Hall patrols the Tang Điền road to the Fire Court year-round so petty brigands stay clear. I am Đới Liệt Cương. {vocative_lead}what brings you along {place}?"
+            ],
+            "accept": [
+              "My patrol at {place} just paused to check gear. {vocative_lead}report straight if you saw trouble on the road.",
+              "Fire-vent fighters were bred to clash steel, not stand sentry along someone else's parade road!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Levy runners from Tang Điền crossroads just sprinted in shouting: {rumour}. Southern blood is heating up—fine by me!"
+            ]
+          }
+        },
+        "dong_tinh_ho": {
+          "greet": {
+            "first_meeting": [
+              "On windless nights, the Dipper reflects on Tinh Lạc Lake clear as bronze engraving. I am Đổng Tịnh Hồ of Củng Tinh Abbey. {vocative_lead}visiting {place} for the view or on business?"
+            ],
+            "accept": [
+              "Mist chills the shore at {place} by evening. {vocative_lead}keep back from the wet stones and speak at your ease.",
+              "Clouds may hide the sky, yet Tinh Lạc Hồ never lies to a watcher who sits through midnight."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Star-tower novices walking past the shoreline whispered: {rumour}. No wonder the water refused to lie still tonight."
+            ]
+          }
+        },
+        "du_bon_van": {
+          "greet": {
+            "first_meeting": [
+              "Mục Vân's best racers run so fast the wind drowns out shouting behind you. I am Dư Bôn Vân. {vocative_lead}at {place} to watch the runs or test your seat?"
+            ],
+            "accept": [
+              "The sand track at {place} was just raked smooth this morning. {vocative_lead}make it quick—I have a fresh mount to run!",
+              "Great riding means feeling your mare's second wind under the saddle—the third lap separates riders from passengers!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Trackmates galloping past the rails just yelled: {rumour}. Lively news—saddle up, time to run three fast laps!"
+            ]
+          }
+        },
+        "giai_van_tieu": {
+          "greet": {
+            "first_meeting": [
+              "Palace letters across the townships all fly on Bách Vũ Pavilion's wings. I am Giải Vân Tiêu. {vocative_lead}dispatching a bird or asking courier rates at {place}?"
+            ],
+            "accept": [
+              "Two northern birds just settled in the loft at {place}. {vocative_lead}hand over your sealed letter and fee if you want fast dispatch.",
+              "Never dismiss ordinary mail; stitch a hundred plain letters together and the whole continent's secret plan appears."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Pigeons fluttering down from the lower valley just dropped word into my loft: {rumour}. Wings beat hoofbeats every single day."
+            ]
+          }
+        },
+        "giang_vong_pham": {
+          "greet": {
+            "first_meeting": [
+              "Sea fog around Cô Vụ Island lifts and drops on a whim; stand on a bowsprit and you see how wide the water really runs. I am Giang Vọng Phàm of Lạc Hà Sect. {vocative_lead}sailing out of {place}?"
+            ],
+            "accept": [
+              "A crisp breeze blows off the wharf at {place}. {vocative_lead}share a light cup and tell me what has been happening inland.",
+              "Eastern swells sink timber hulls, never a helmsman's nerve."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Deckhands hauling anchor chains along the island slip murmured: {rumour}. Rough water rising—my kind of sailing weather!"
+            ]
+          }
+        },
+        "han_thuy_mac": {
+          "greet": {
+            "first_meeting": [
+              "Ink supplied to the Compact's archives must hold crisp for centuries without bleeding in damp air. I am Hàn Thủy Mặc of Họa Tinh Hall. {vocative_lead}here at {place} for ink?"
+            ],
+            "accept": [
+              "The drying racks at {place} were just stacked. {vocative_lead}tell me whether you want writing ink or talisman grade and I will fetch the right box.",
+              "Fine soot ink keeps treaties clear for a century, yet the man grinding it has less freedom than a blot on paper."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Archive runners picking up fresh inksticks this morning whispered: {rumour}. Heavy drafting ahead—there goes my trip home to Khai Dương again."
+            ]
+          }
+        },
+        "hau_bach_chu": {
+          "greet": {
+            "first_meeting": [
+              "Hulls built at Tide Hall must take bay swells square; warp one finger's breadth and I scrap the plank. I am Hầu Bách Chu of Bình Thủy Sect. {vocative_lead}bringing a boat for repair at {place}?"
+            ],
+            "accept": [
+              "The boatyard at {place} smells of fresh cedar shavings. {vocative_lead}step clear of the beams and tell me what work you need.",
+              "Green timber kills sailors; season the ribs right and even deep swells respect your keel."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Caulkers working the slipways paused to tell me: {rumour}. If the far crossings reopen, my new keel will launch right on tide!"
+            ]
+          }
+        },
+        "ho_tam_ky": {
+          "greet": {
+            "first_meeting": [
+              "Thiên Bảo House's seasonal auction always looks for live spirit beasts and rare pelts or cores. I am Hồ Tầm Kỳ. {vocative_lead}bringing anything worth bidding on to {place}?"
+            ],
+            "accept": [
+              "The pens behind {place} still have room. {vocative_lead}if you hunted something rare, show it and I will quote on the spot.",
+              "Rare specimens never wait for timid buyers; spot fresh tracks and bid before the floor wakes up!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Beast trappers delivering bamboo crates to the back yard just tipped me off: {rumour}. Splendid—strange wildlife is stirring right before auction week!"
+            ]
+          }
+        },
+        "hoang_phu_tich": {
+          "greet": {
+            "first_meeting": [
+              "Tàng Ước Pavilion keeps the records of the whole Compact, shelved by era down to the last scroll. I am Hoàng Phủ Tịch of Thiên Xu Sect. {vocative_lead}what record brings you to {place}?"
+            ],
+            "accept": [
+              "The reading hall at {place} is quiet today. {vocative_lead}if your writ is in order, name the year and roll you require.",
+              "An archive runs on iron memory and strict order, not idealistic speeches from junior copyists."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Outer-hall runners just laid a fresh bundle on my desk: {rumour}. Best index and shelve it immediately before details blur."
+            ]
+          }
+        },
+        "hung_diem_nhi": {
+          "greet": {
+            "first_meeting": [
+              "Standing watch beside the vent lip at Phượng Minh Palace leaves warm ash in your sleeves all year. I am Hùng Diễm Nhi. {vocative_lead}whom do you seek at {place}?"
+            ],
+            "accept": [
+              "Hot drafts blow stiff off the vent near {place}. {vocative_lead}state your errand briskly so I can return to my watch.",
+              "Growing up beside live volcanic vents cures a girl of fearing heat—or courtier stares."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Oil porters climbing up from Phần Vũ Đường quietly slipped me word: {rumour}. Good—my father's hearth still holds firm."
+            ]
+          }
+        },
+        "khuat_liep_nguyen": {
+          "greet": {
+            "first_meeting": [
+              "Bamboo Rat Plain looks flat enough until your boot drops through a burrow roof. I am Khuất Liệp Nguyên of Trúc Thực Garden. {vocative_lead}at {place} for pelts or directions?"
+            ],
+            "accept": [
+              "I just pulled the morning snares around {place}. {vocative_lead}speak straight if you want game or bamboo-plain herbs.",
+              "Let rats chew the young shoots and the whole garden starves, yet nobody thanks the warden out in the midnight dew."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Snare-setters crossing the bamboo flats this morning told me: {rumour}. Even the burrows sounded jumpy last night."
+            ]
+          }
+        },
+        "khuc_liet_duong": {
+          "greet": {
+            "first_meeting": [
+              "Twenty years guarding caravans taught me to read folk by their eyes rather than their compliments. I am Khúc Liệt Dương of Phất Y Valley. {vocative_lead}hiring a sword at {place}?"
+            ],
+            "accept": [
+              "I just wiped fresh oil over my blade at {place}. {vocative_lead}sit and lay out any honest business or escort work.",
+              "Twenty years sleeping beside wagon wheels teaches you to smell a crooked contract half a league downwind."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Caravaners fresh off the southern road told me over supper: {rumour}. High time I checked my stirrups and rode south!"
+            ]
+          }
+        },
+        "khuong_han_ly": {
+          "greet": {
+            "first_meeting": [
+              "Every array stone laid in Tùng Đào's Array Hall must match the pine forest's qi pulse. I am Khuông Hàn Ly. {vocative_lead}calling at {place} on formation craft or sect business?"
+            ],
+            "accept": [
+              "I just finished a clean copy of the array layout at {place}. {vocative_lead}ask plainly if you have formation questions or official business.",
+              "Killing arrays are crude work; guiding one lone traveller safely through winter timber takes true mastery."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Disciples walking the pine-slope markers just brought word: {rumour}. Sharp chill incoming—time to steady the guide-stones."
+            ]
+          }
+        },
+        "kien_muc_hai": {
+          "greet": {
+            "first_meeting": [
+              "Liệu Phàm Fort looks weathered enough, yet its northern watch-lamp burns through every watch. I am Kiển Mục Hải of Vọng Triều Hall. {vocative_lead}what brings you past {place}?"
+            ],
+            "accept": [
+              "Sea wind whistles through the embrasures at {place} all day. {vocative_lead}share any coastal word briefly and get out of the draft.",
+              "Mortar crumbles off the battlements each gale, yet my northern wick has never gone dark a single night."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Supply skiffs tossing oil casks onto the rocks shouted up: {rumour}. No wonder the main hall forgot an old lamp-keeper up north."
+            ]
+          }
+        },
+        "kieu_vong_hai": {
+          "greet": {
+            "first_meeting": [
+              "Bình Thủy Sect's coast traders fear no heavy swell—only timid hands at the tiller when squalls hit. I am Kiều Vọng Hải. {vocative_lead}booking cargo or sea passage at {place}?"
+            ],
+            "accept": [
+              "My crew at {place} is securing rigging for the turn of the tide. {vocative_lead}state your crates and destination clearly if you want space aboard.",
+              "Deep water hides broken timber, never the shifting eyes of men who knew the risk."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Coastal crews docking on the evening tide quietly told me: {rumour}. If old sea-wrecks are surfacing, maybe 1187's truth comes up with them."
+            ]
+          }
+        },
+        "la_tiem_da": {
+          "greet": {
+            "first_meeting": [
+              "Night Rain Market in Thu Trì owes its name to the cool evening drizzle that keeps stalls lively till dawn. I am Lã Tiềm Dạ of Cốc Vũ Abbey. {vocative_lead}walking the market at {place}?"
+            ],
+            "accept": [
+              "Clouds are gathering over {place}—drizzle should start soon. {vocative_lead}sit over tea if you have weather questions or other business.",
+              "Calling steady drizzle for market lanterns is simple craft; keeping your own heart from going damp takes longer."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Market shoppers huddled under my eaves called up: {rumour}. Sounds like the wet stalls below will stay packed till dawn."
+            ]
+          }
+        },
+        "lai_hoanh_chi": {
+          "greet": {
+            "first_meeting": [
+              "The eastern woods hold old spirit timber; untrained axes ruin young growth before they ever spot good grain. I am Lại Hoành Chi of Hộ Lâm Hall. {vocative_lead}shopping for timber at {place}?"
+            ],
+            "accept": [
+              "Fresh pine trunks were just hauled into the yard at {place}. {vocative_lead}inspect the grain and name your offer.",
+              "Thumbnail the grain once and you know real spirit heartwood from rot; honest timber sells itself."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Log haulers resting beside the eastern track just told me: {rumour}. Prime moment—furnaces everywhere are hungry for dry spirit-logs!"
+            ]
+          }
+        },
+        "lo_niem_ca": {
+          "greet": {
+            "first_meeting": [
+              "Standing bow-watch on the Ngư Ca River takes steady boots against the current. I am Lô Niệm Ca of Boat Hall, Lạc Hà Sect. {vocative_lead}whom are you looking for at {place}?"
+            ],
+            "accept": [
+              "Oars and boat-pikes at {place} are racked for the hour. {vocative_lead}speak straight if you have business here.",
+              "An ashwood oar carries passengers well enough—and shatters an enemy prow even better!"
+            ]
+          },
+          "news": {
+            "accept": [
+              "Boatmates tossing bowlines onto the pier shouted: {rumour}. Splendid—two extra upstream sprints before dusk!"
+            ]
+          }
+        },
+        "luc_dao_hoa": {
+          "greet": {
+            "first_meeting": [
+              "Terraced spirit-rice plots need careful bunds so rain never washes away the good loam. I am Lục Đạo Hoa of Cốc Vũ Abbey. {vocative_lead}visiting {place} to see the terraces or buy grain?"
+            ],
+            "accept": [
+              "Freshly harvested rice drying at {place} smells sweet today. {vocative_lead}sit by the wooden porch and share a bowl of leaf tea.",
+              "Failing one bronze bell does not mean a youth has nothing left to grow."
+            ]
+          },
+          "news": {
+            "accept": [
+              "Terrace boys binding morning sheaves just passed word: {rumour}. Heavy ears this season—enough rice to welcome even more hands."
+            ]
+          }
+        }
+      }
+    }
+  }
+}

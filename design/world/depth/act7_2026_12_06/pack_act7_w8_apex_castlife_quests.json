@@ -1,0 +1,4249 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w8_apex_castlife_quests",
+  "owner": "@late-quests",
+  "cast_life_scenarios_add": [
+    {
+      "id": "cl_a7_61",
+      "category": "war",
+      "year_min": 1225,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_frontier_glacier_breach"
+      ],
+      "forbidden_flags": [
+        "cl_a7_61_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        1,
+        2,
+        9
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "co_lang_suong",
+            "bo_toa_tuyet",
+            "bui_phieu_binh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "on_thu_dang",
+            "chan_dinh_lan",
+            "luong_bach_tan"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "ice_wall_reinforced",
+          "weight": 70,
+          "headline_vi": "Khóa Kín Khe Băng Bắc Hải Dọc Bờ {place}",
+          "headline_en": "Locking the Northern Permafrost Breach Outside {place}",
+          "text_vi": "Sau biến cố băng hà nứt vỡ, {a} dẫn kiếm tu phong tỏa đường thú triều còn {b} đặt hàng đài đèn sương dọc bờ sông {place}, chặn đứng đợt tràn băng thú vào vùng dân cư.",
+          "text_en": "After the permafrost breach, {a} locked down the beast-surge passes while {b} lined {place}'s icy bank with frost-beacons, turning back every straggling ice beast.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "battle_hardened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_61_done"
+          ]
+        },
+        {
+          "id": "frost_pelts_harvest",
+          "weight": 30,
+          "headline_vi": "Chia Chiến Lợi Phẩm Băng Thú Tại Bến {place}",
+          "headline_en": "Splitting Permafrost Beast Trophies at {place}'s Wharf",
+          "text_vi": "Khi đợt thú lạnh lắng xuống quanh {place}, {a} và {b} kiểm kê lớp da thú cùng hàn cốt thu được rồi chia đều cho các xưởng chế giáp phương bắc.",
+          "text_en": "As the glacier surge subsided around {place}, {a} and {b} tallied the frost-hides and cold-bone trophies, sharing them across northern armour workshops.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "market_shock": [
+            {
+              "sect": "bang_tam",
+              "good_kind": "beast",
+              "delta": -0.08,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_61_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_62",
+      "category": "expedition",
+      "year_min": 1225,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_frontier_red_sand_siege"
+      ],
+      "forbidden_flags": [
+        "cl_a7_62_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        8,
+        11,
+        13
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "muc_han_nhan",
+            "hang_da_boi",
+            "do_xich_linh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "ung_hac_minh",
+            "canh_truong_thien",
+            "ngu_tran_bac"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "desert_caravan_reopened",
+          "weight": 70,
+          "headline_vi": "Khai Thông Thương Đạo Cát Đỏ Qua {place}",
+          "headline_en": "Reopening the Red-Sand Caravan Road Through {place}",
+          "text_vi": "Sau khi vòng vây cát đỏ tại Cô Yên Mạc tan vỡ, {a} dẫn đội hộ tiêu đi đầu còn {b} cắm lại hàng mốc giếng nước dọc tuyến về {place}, đưa tiếng chuông lạc đà trở lại sa mạc.",
+          "text_en": "With the red-sand siege broken across Cô Yên Desert, {a} led the vanguard escorts while {b} re-marked every desert well back to {place}, restoring camel bells to the western road.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "market_shock": [
+            {
+              "sect": "nhan_tran",
+              "good_kind": "ore",
+              "delta": -0.1,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_62_done"
+          ]
+        },
+        {
+          "id": "sand_surety_dispute",
+          "weight": 30,
+          "headline_vi": "Định Lại Quy Tắc Hộ Tiêu Sa Mạc Tại {place}",
+          "headline_en": "Renegotiating Western Escort Sureties at {place}",
+          "text_vi": "Tại dịch trạm đầy bụi cát ở {place}, {a} và {b} tranh luận gắt gao về mức bảo chứng hàng hóa đường tây trước khi cùng ký bản cam kết chia tuyến tuần tra.",
+          "text_en": "Inside {place}'s sand-dusted relay post, {a} and {b} sparred sharply over western surety rates before signing a shared patrol border.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_62_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_63",
+      "category": "expedition",
+      "year_min": 1225,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_frontier_miasma_tide"
+      ],
+      "forbidden_flags": [
+        "cl_a7_63_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        18,
+        19,
+        20
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "nghe_hong_dau",
+            "nghe_xuan_chi",
+            "ly_han_bich"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "uc_diep_thanh",
+            "phi_thoa_y",
+            "ninh_truc_thuc"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "monsoon_miasma_cleared",
+          "weight": 75,
+          "headline_vi": "Đốt Hương Long Não Quét Sạch Chướng Khí Quanh {place}",
+          "headline_en": "Camphor Braziers Purge the Monsoon Miasma Around {place}",
+          "text_vi": "Ngay khi sóng chướng độc phương nam dịu xuống, {a} phát thuốc giải còn {b} dẫn dẫn đường mở đường gió qua rừng ẩm quanh {place}, cứu trọn các làng trồng dược dưới chân núi.",
+          "text_en": "As the southern miasma tide ebbed, {a} distributed clear antidotes while {b}'s guides cut fresh wind-lanes through the wet canopy around {place}, saving foothill herb villages.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "market_shock": [
+            {
+              "sect": "hong_dau",
+              "good_kind": "herb",
+              "delta": -0.1,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_63_done"
+          ]
+        },
+        {
+          "id": "venom_sample_trade",
+          "weight": 25,
+          "headline_vi": "Thu Thập Mẫu Độc Lạ Sau Đợt Chướng Mưa Tại {place}",
+          "headline_en": "Bottling Rare Post-Miasma Spores Outside {place}",
+          "text_vi": "Tận dụng tàn dư chướng khí chưa tan hẳn ngoài {place}, {a} và {b} cẩn trọng đóng chai vài mẫu bào tử quý để chế đan kháng độc cho các mùa mưa tới.",
+          "text_en": "Working carefully along {place}'s receding mist-line, {a} and {b} bottled rare spore samples to refine stronger seasonal antitoxins.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_63_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_64",
+      "category": "cultivation",
+      "year_min": 1230,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_apex_north_star_verdict"
+      ],
+      "forbidden_flags": [
+        "cl_a7_64_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        14,
+        15
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "do_tinh_ha",
+            "doan_ngoc_hanh",
+            "ngu_tran_bac"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "co_da_lan",
+            "hoa_trieu_duong",
+            "cu_thuy_bach"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "compact_precedent_inscribed",
+          "weight": 75,
+          "headline_vi": "Khắc Tiền Lệ Bắc Đẩu Minh Ước Mới Tại {place}",
+          "headline_en": "Inscribing the New North Star Compact Precedent at {place}",
+          "text_vi": "Từ phán quyết chấn động ở đỉnh Bắc Đẩu, {a} cùng {b} họp bàn tại {place} chỉnh lý lại điều khoản phân xử tranh chấp liên phái, giúp chư vị trưởng lão Nguyên Anh có chuẩn mực rõ ràng hơn.",
+          "text_en": "Building on the landmark North Star verdict, {a} and {b} convened at {place} to codify clearer inter-sect arbitration clauses for future Nascent Soul tribunals.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_64_done"
+          ]
+        },
+        {
+          "id": "sharp_tribunal_dissent",
+          "weight": 25,
+          "headline_vi": "Bất Đồng Luật Lệ Giữa Các Đại Trưởng Lão Tại {place}",
+          "headline_en": "Sharp Appellate Dissent Between Senior Elders at {place}",
+          "text_vi": "Tranh luận về ranh giới quyền hạn của Thiên Xu sau phán quyết mới tại {place}, {a} và {b} lời qua tiếng lại sắc bén nhưng vẫn thống nhất giữ vững hòa bình thất đại phái.",
+          "text_en": "Debating Thiên Xu's appellate reach at {place}, {a} and {b} traded razor-sharp legal counterpoints while agreeing that great-sect peace remained paramount.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_64_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_65",
+      "category": "cultivation",
+      "year_min": 1230,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_apex_rogue_sovereign_duel"
+      ],
+      "forbidden_flags": [
+        "cl_a7_65_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        4,
+        8,
+        10,
+        14,
+        19,
+        20
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "han_tu_nguu",
+            "mac_quy_khu",
+            "doan_thuong_hai"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "thoi_khinh_hong",
+            "manh_da_vu",
+            "le_tieu_hon"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "roof_of_world_reflection",
+          "weight": 70,
+          "headline_vi": "Đại Năng Đỉnh Phong Bàn Lại Trận Chiến Nóc Lục Địa Tại {place}",
+          "headline_en": "Apex Sovereigns Reflect on the Roof-of-the-Continent Duel at {place}",
+          "text_vi": "Nhắc lại màn giao phong Hóa Thần chấn động thiên hạ, {a} và {b} ngồi đối ẩm giữa mây cao trên {place}, thử diễn lại một chiêu kiếm ý vỡ không gian khiến cả dãy núi im phăng phắc.",
+          "text_en": "Recalling the awe-inspiring Deity Transformation duel, {a} and {b} sat high above {place} tracing one sky-parting sword motion over tea until every bird on the ridge fell hushed.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 1
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_65_done"
+          ]
+        },
+        {
+          "id": "unyielding_sovereign_pride",
+          "weight": 30,
+          "headline_vi": "Khí Thế Bậc Tôn Giả Va Chạm Nhẹ Trên Đỉnh {place}",
+          "headline_en": "Sovereign Auras Brush Quietly Above {place}",
+          "text_vi": "Không cần rút binh khí tại {place}, chỉ một cái nhìn thăm dò giữa {a} và {b} đã làm mặt hồ dưới chân núi gợn sóng tròn đều, để lại lời hẹn tỉ thí trăm năm sau.",
+          "text_en": "Without drawing steel at {place}, one quiet glance between {a} and {b} sent concentric ripples across the valley lake below, sealing a friendly challenge for the next century.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 20
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_65_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_66",
+      "category": "bond",
+      "year_min": 1235,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w8_apex_epoch_covenant"
+      ],
+      "forbidden_flags": [
+        "cl_a7_66_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        4,
+        14,
+        16
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "thoi_khinh_hong",
+            "han_tu_nguu",
+            "mac_quy_khu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "hoa_trieu_duong",
+            "dam_tung_lai",
+            "nhiep_co_tan"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "post_1350_vow_toast",
+          "weight": 75,
+          "headline_vi": "Chư Vị Tông Sư Cạn Chén Chúc Kỷ Nguyên Mới Tại {place}",
+          "headline_en": "Apex Patriarchs Toast the Post-1350 Epoch Covenant at {place}",
+          "text_vi": "Sau khi Minh Ước Kỷ Nguyên được đóng ấn, {a} và {b} cùng nâng chén trà thanh tại {place}, hứa hẹn mở cửa bí cảnh truyền thừa cho lớp tu sĩ trẻ sau năm 1350.",
+          "text_en": "With the Epoch Covenant sealed, {a} and {b} raised clear tea at {place}, pledging wider access to ancestral archives for younger cultivators beyond Year 1350.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_66_done"
+          ]
+        },
+        {
+          "id": "stewardship_ledger_exchange",
+          "weight": 25,
+          "headline_vi": "Trao Đổi Sổ Bảo Hộ Linh Mạch Hậu Bách Niên Tại {place}",
+          "headline_en": "Exchanging Century Spirit-Vein Stewardship Ledgers at {place}",
+          "text_vi": "Tại lầu tĩnh tọa ở {place}, {a} và {b} ký xác nhận ranh giới nuôi dưỡng các đại linh mạch, tránh cảnh khai thác kiệt quệ trong thế kỷ sắp tới.",
+          "text_en": "Inside {place}'s quiet loft, {a} and {b} countersigned sustainable harvest caps across the great spirit veins for the coming hundred years.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_66_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_67",
+      "category": "expedition",
+      "year_min": 1235,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_a7_67_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        1,
+        2,
+        9
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "bo_toa_tuyet",
+            "co_lang_suong",
+            "bui_phieu_binh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "on_thu_dang",
+            "chan_dinh_lan",
+            "luong_bach_tan"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "glacier_watch_patrol",
+          "weight": 75,
+          "headline_vi": "Tuần Tra Rìa Băng Hà Phương Bắc Quanh {place}",
+          "headline_en": "Joint Permafrost Watch Along the Ice Coast Near {place}",
+          "text_vi": "Đêm gió bấc thổi rít quanh {place}, {a} và {b} cùng đi dọc rìa băng kiểm tra từng vết nứt lớn, đánh dấu trước ba điểm băng mỏng cứu đoàn thuyền cá khỏi sa lầy.",
+          "text_en": "Through biting north wind outside {place}, {a} and {b} walked the glacier rim flagging three thin-ice fissures before winter fishing skiffs could be trapped.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_67_done"
+          ]
+        },
+        {
+          "id": "frozen_beacon_repair",
+          "weight": 25,
+          "headline_vi": "Sửa Tháp Đèn Bị Bão Tuyết Đánh Nghiêng Tại {place}",
+          "headline_en": "Righting a Storm-Bent Ice Beacon Outside {place}",
+          "text_vi": "Giữa trận tuyết mù bao phủ {place}, {a} dựng trận chắn gió để {b} thay lại lõi đèn giữ ấm bến cảng suốt đêm đông.",
+          "text_en": "Amid blinding sleet at {place}, {a} held a wind-ward steady while {b} swapped out a cracked beacon core before the harbour went dark.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "debt",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_67_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_68",
+      "category": "war",
+      "year_min": 1225,
+      "year_max": 1349,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "muc_han_nhan",
+            "hang_da_boi",
+            "do_xich_linh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "ung_hac_minh",
+            "canh_truong_thien",
+            "ngu_tran_bac"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "red_sand_convoy_saved",
+          "weight": 70,
+          "headline_vi": "Phá Vòng Phục Kích Bảo Vệ Thương Đoàn Tại {place}",
+          "headline_en": "Breaking a Desert Ambush Outside {place}",
+          "text_vi": "Khi chiến sự làm bọn cướp sa mạc nổi dậy quanh {place}, {a} và {b} hợp binh đánh tan toán tập kích ngay giữa đồi cát, hộ tống trọn vẹn đoàn xe đan dược vượt qua vùng nguy hiểm.",
+          "text_en": "When warfare emboldened desert raiders around {place}, {a} and {b} struck together across the red dunes, scattering the ambush and bringing every pill wagon through.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "battle_hardened",
+              "actor_idx": 1
+            }
+          ]
+        },
+        {
+          "id": "water_skin_pact",
+          "weight": 30,
+          "headline_vi": "Chia Túi Nước Cuối Giữa Bão Cát Ngoài {place}",
+          "headline_en": "Sharing the Last Waterskin in a Sandstorm Near {place}",
+          "text_vi": "Bị bão cát cô lập sau trận giao chiến ngoài {place}, {a} và {b} chia nhau túi nước cuối cùng dưới vách đá khuất gió cho tới khi trời quang.",
+          "text_en": "Cut off by a howling sandstorm after fighting outside {place}, {a} and {b} split their last waterskin beneath a rock overhang until the wind dropped.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "debt",
+              "delta": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_69",
+      "category": "cultivation",
+      "year_min": 1240,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [],
+      "forbidden_flags": [
+        "cl_a7_69_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        4,
+        14,
+        16
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "han_tu_nguu",
+            "mac_quy_khu",
+            "thoi_khinh_hong"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "do_tinh_ha",
+            "manh_da_vu",
+            "hoa_trieu_duong"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "cloud_ridge_tea_talk",
+          "weight": 75,
+          "headline_vi": "Trà Đàm Bậc Đại Năng Giữa Biển Mây Trên {place}",
+          "headline_en": "Apex Tea-Summit Above the Cloud Sea at {place}",
+          "text_vi": "Không cờ hoa rình rang, {a} và {b} tình cờ gặp nhau trên đỉnh mây gần {place}, đun nước tuyết pha trà bàn chuyện thiên kiếp Hóa Thần suốt một buổi chiều tĩnh tại.",
+          "text_en": "Without banners or retinues, {a} and {b} crossed paths above {place}, boiling snowmelt for tea and quietly comparing notes on Deity Transformation tribulations.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 25
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 1
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_69_done"
+          ]
+        },
+        {
+          "id": "one_move_check",
+          "weight": 25,
+          "headline_vi": "Một Chiêu Thử Cảnh Giới Trên Bờ Vực {place}",
+          "headline_en": "One Measured Exchange Between Apex Masters at {place}",
+          "text_vi": "Trước khi chia tay tại {place}, {a} điểm một ngón tay thử khí cơ của {b}; chén trà trên bàn đá khẽ rung mà không đổ một giọt nào.",
+          "text_en": "Before parting at {place}, {a} tested {b}'s composure with a single finger-flick of Qi; the teacups trembled on the stone slab without spilling a single drop.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_69_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_70",
+      "category": "bond",
+      "year_min": 1315,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_era_1315_thunder_ridge_rift"
+      ],
+      "forbidden_flags": [
+        "cl_a7_70_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        16,
+        18,
+        19
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "nghe_hong_dau",
+            "nghe_xuan_chi",
+            "ly_han_bich"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "uc_diep_thanh",
+            "phi_thoa_y",
+            "ninh_truc_thuc"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "rift_herb_aid",
+          "weight": 75,
+          "headline_vi": "Chở Thuốc Giải Chướng Vượt Rừng Mưa Tới {place}",
+          "headline_en": "Rushing Antitoxin Herbs Through Monsoon Trails to {place}",
+          "text_vi": "Khi vết nứt Lôi Lĩnh làm hơi ẩm độc bốc lên quanh {place}, {a} điều chế gấp trăm bình thanh chướng tán nhờ {b} dẫn đường rừng mang tới phát không cho các xóm thợ mỏ.",
+          "text_en": "When the Thunder Ridge rift woke damp toxic mists near {place}, {a} brewed a hundred flasks of clearing powder while {b} guided couriers straight to the foothill mining hamlets.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "market_shock": [
+            {
+              "sect": "truc_thuc",
+              "good_kind": "herb",
+              "delta": -0.08,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_70_done"
+          ]
+        },
+        {
+          "id": "rain_shelter_council",
+          "weight": 25,
+          "headline_vi": "Họp Bàn Phòng Chướng Dưới Mái Tre {place}",
+          "headline_en": "Rain-Shelter Council on Jungle Miasma at {place}",
+          "text_vi": "Trú mưa dưới mái hiên tre tại {place}, {a} và {b} vạch ra tuyến đường tránh hơi độc cho thương nhân đi lại giữa Kinh Trập Sơn và Đan Huyệt Châu.",
+          "text_en": "Waiting out a downpour beneath {place}'s bamboo eaves, {a} and {b} mapped dry high-ridge detours for merchants crossing between Kinh Trập and Đan Huyệt.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_70_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_71",
+      "category": "war",
+      "year_min": 1230,
+      "year_max": 1349,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "ngu_tran_bac",
+            "doan_ngoc_hanh",
+            "co_da_lan"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "le_tieu_hon",
+            "ngu_lam_son",
+            "nhiep_tan_sa"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "senior_border_armistice",
+          "weight": 70,
+          "headline_vi": "Hai Bậc Nguyên Anh Cắm Kiếm Định Ranh Không Xâm Phạm Tại {place}",
+          "headline_en": "Nascent Soul Elders Plant Boundary Swords to Spare {place}",
+          "text_vi": "Thấy chiến hỏa sắp thiêu rụi phường thị {place}, {a} và {b} đích thân xuất hiện giữa hai trận tuyến, cắm kiếm xuống đất định khu vực trung lập bảo vệ dân thường và y quán.",
+          "text_en": "Seeing flames closing in on {place}'s market, {a} and {b} stepped directly between the opposing banners and drove swords into the road, declaring a neutral sanctuary for healers and townsfolk.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "battle_hardened",
+              "actor_idx": 0
+            }
+          ]
+        },
+        {
+          "id": "cold_parley_glare",
+          "weight": 30,
+          "headline_vi": "Đàm Phán Trao Trả Tù Binh Lạnh Lẽo Ngoài {place}",
+          "headline_en": "Frosty Prisoner Exchange Outside {place}",
+          "text_vi": "Tại cổng đá phía bắc {place}, {a} và {b} kiểm đủ từng đệ tử bị bắt trước khi trao trả ngang hàng, hai bên không buông nửa lời hòa giải nhưng vẫn giữ đúng chữ tín.",
+          "text_en": "At {place}'s northern gate, {a} and {b} tallied captive disciples one-for-one without a single warm word, honouring the exchange strictly to the letter.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_72",
+      "category": "bond",
+      "year_min": 1348,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_era_1348_century_reckoning"
+      ],
+      "forbidden_flags": [
+        "cl_a7_72_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        3,
+        4,
+        14
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "thoi_khinh_hong",
+            "han_tu_nguu",
+            "mac_quy_khu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "cu_thuy_bach",
+            "du_tinh_luu",
+            "phan_vat_hoa"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "new_century_lanterns",
+          "weight": 75,
+          "headline_vi": "Thắp Đèn Đón Thế Kỷ Sau Năm 1350 Tại {place}",
+          "headline_en": "Lighting the New-Century Beacons Beyond 1350 at {place}",
+          "text_vi": "Bên thềm năm 1350 tại {place}, {a} và {b} cùng điểm sáng chín ngọn đèn định mạch, ký gửi niềm tin rằng lục địa tu tiên sẽ bước sang trăm năm tới trong thế cân bằng vững vàng.",
+          "text_en": "On the eve of Year 1350 at {place}, {a} and {b} lit nine alignment lanterns together, marking a balanced covenant for the next hundred years of cultivation.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 26
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_72_done"
+          ]
+        },
+        {
+          "id": "quiet_old_friends_walk",
+          "weight": 25,
+          "headline_vi": "Cố Nhân Dạo Bước Ngắm Phố Đèn Cuối Thế Kỷ Tại {place}",
+          "headline_en": "Old Peers Walk {place}'s Lantern-Lit Streets at Century's End",
+          "text_vi": "Giữa phố chợ rộn ràng đón mốc bách niên ở {place}, {a} và {b} giấu kín tu vi đi dạo như hai người phàm, lặng lẽ ngắm lớp tu sĩ trẻ tiếp bước con đường trường sinh.",
+          "text_en": "Veiling their cultivation amid {place}'s century-eve crowds, {a} and {b} strolled like ordinary elders watching a new generation step onto the long road.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 20
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_72_done"
+          ]
+        }
+      ]
+    }
+  ],
+  "quest_templates": [
+    {
+      "id": "qt_a7_85",
+      "name": "Chặn đầu kẻ mở băng thú triều {adversary} tại {target_place}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Khe băng vĩnh cửu gần {place} vừa bị đập vỡ bởi tên ma tu {adversary}, thả bầy băng thú cổ tràn dọc bờ bắc; {offerer} cầu một bậc Nguyên Anh chế trận hàn băng rồi hạ gục kẻ chủ mưu.",
+      "offer_text": [
+        "Vết phù nổ còn hằn đen trên phiến băng nhặt ngoài duyên hải—{adversary} cố tình đánh sập thềm băng để dẫn thú triều qua {target_place}; {offerer} thỉnh bậc Nguyên Anh luyện trận bàn khóa khe rồi chặn đầu thủ phạm.",
+        "Thềm băng vĩnh cửu vừa bị {adversary} nổ tung, kéo cả đàn băng thú cổ tràn dọc duyên hải; {offerer} cấp bách tìm bậc Nguyên Anh tự khắc trận hàn băng rồi vượt tuyết tới {target_place} chặn đầu thủ phạm."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khắc trận bàn khóa khe băng",
+          "text": [
+            "Chế tạo trận bàn chịu hàn cực độ để bịt vết nứt băng hà."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Vượt bão tuyết tới {target_place}",
+          "text": [
+            "Bám theo vệt băng nứt đón đầu {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại kẻ phá băng {adversary}",
+          "text": [
+            "Hạ gục {adversary} giữa gió tuyết để chặn đứng đợt kích thú mới."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hồi báo bờ băng yên ổn tại {place}",
+          "text": [
+            "Trở lại {place} lĩnh thưởng công từ tay {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Hàn Cương Trấn Thủ",
+        "mods": [
+          {
+            "stat": "defense_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "khi_huyet_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_86",
+      "name": "Phá vòng vây cát đỏ đánh bại thủ lĩnh {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "grudge",
+        "trade",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Đám tà giáo sa mạc dưới trướng {adversary} đã cắt đứt ba giếng nước chính ngoài {place}, ép mọi thương đoàn Cô Yên Mạc phải nộp cống; {offerer} mời bậc Nguyên Anh xông thẳng vào ổ cát đỏ bẻ gãy thế vây.",
+      "offer_text": [
+        "Cát đỏ quanh {target_place} đã thấm máu hai toán kỵ binh phá vây thất bại; {offerer} không giấu nổi vẻ mỏi mệt, trả trọng thưởng cho bậc Nguyên Anh nào xuyên thủng vòng vây và hạ gục {adversary}.",
+        "Mạch giếng tây bộ bị {adversary} khóa chặt từ đầu tháng, thẻ đồng cấp nước giờ chỉ còn là cục sắt gỉ trong tay {offerer}; phải có bậc Nguyên Anh tới {target_place} đòi lại đường nước."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đột nhập trại cát đỏ tại {target_place}",
+          "text": [
+            "Lợi dụng gió chiều đánh thẳng vào doanh trại chính của {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại thủ lĩnh sa mạc {adversary}",
+          "text": [
+            "Đánh gục {adversary} giữa bão cát để đám tà giáo lập tức tan rã."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Lọc sạch giếng nước và dẫn thương đoàn qua ải",
+          "text": [
+            "Dọn sạch thuốc độc quanh miệng giếng và bảo vệ tuyến đường một mùa cho ổn định."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin thông thương đường tây tại {place}",
+          "text": [
+            "Trở về {place} nhận thưởng công và ân nghĩa từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Hoàng Sa Phá Trận",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "travel_speed_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_87",
+      "name": "Quét ổ chướng độc mùa mưa của {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "war",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Cơn mưa dầm quanh {place} bỗng mang theo chướng khí tím ăn mòn cây cỏ; {offerer} phát hiện {adversary} đang nuôi trùng độc đầu nguồn suối tại {target_place} để khuếch tán độc sương khắp châu.",
+      "offer_text": [
+        "Mưa đầu mùa vừa đổ xuống {target_place} đã kéo theo hơi chướng xanh rờn từ ổ độc của {adversary}; {offerer} đưa bình mẫu giải độc, nhờ bậc Nguyên Anh luyện sẵn đan kháng chướng trước khi vào quét sạch sào huyệt.",
+        "{offerer} giơ nhành lá héo đen vì mưa độc, ủy thác bậc Nguyên Anh tới {target_place} đánh bại {adversary} trước khi chướng khí lan xuống thị trấn."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "pill",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện đan thanh chướng hộ phế",
+          "text": [
+            "Luyện mẻ đan giải độc bảo vệ kinh mạch trước khi xông vào màn sương tím."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Ngược dòng mưa độc tới {target_place}",
+          "text": [
+            "Lần theo dòng nước tím tới ổ nuôi trùng của {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại kẻ gieo chướng độc {adversary}",
+          "text": [
+            "Đánh gục {adversary} và đốt sạch các vạc nuôi trùng độc đầu nguồn."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hồi báo nguồn nước trong lành tại {place}",
+          "text": [
+            "Trở về {place} báo tin chướng khí tan biến và lĩnh thưởng từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Bách Chướng Bất Nhiễm",
+        "mods": [
+          {
+            "stat": "dan_doc_resist_pct",
+            "value": 4.5
+          },
+          {
+            "stat": "khi_huyet_pct",
+            "value": 3.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_88",
+      "name": "Chặt đường buôn lậu cửa sông băng của {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "trade",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Gã thuyền trưởng lậu {target_person} lợi dụng màn sương băng gần {place} tuồn vũ khí cấm cho sơn tặc dọc bờ bắc; {offerer} cần người tiến tới {target_place} bắt gọn kẻ cầm đầu.",
+      "offer_text": [
+        "Dấu đóng mạn thuyền giả trên mảnh ván vừa bị hải quan bóc trần: đường buôn vũ khí lậu của {target_person} chạy thẳng qua cửa sông {target_place}, và {offerer} thuê ngươi đánh sập cả kho hàng lẫn chủ mưu.",
+        "Bản kê những chuyến thuyền tắt đèn cập bến đêm đều trỏ về một chỗ ở {target_place}; {offerer} không muốn động tới quan nha mà trả công kín đáo để ngươi chặn đầu và hạ gục {target_person}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Phục kích bến băng lậu tại {target_place}",
+          "text": [
+            "Ẩn mình chờ thuyền đèn tắt của {target_person} cập bãi tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại đầu nậu {target_person}",
+          "text": [
+            "Hạ gục {target_person} và niêm phong sạch các rương binh khí lậu."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Kiểm kê tang vật đóng sổ tại {place}",
+          "text": [
+            "Phối hợp cùng {offerer} đối chiếu nguồn rèn số vũ khí thu giữ."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Lĩnh thưởng phá án cửa sông tại {place}",
+          "text": [
+            "Nhận trọng thưởng từ {offerer} khi tuyến sông băng trở lại yên bình."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Hàn Giang Tảo Tặc",
+        "mods": [
+          {
+            "stat": "evade_pct",
+            "value": 3.5
+          },
+          {
+            "stat": "travel_speed_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.25
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_89",
+      "name": "Nhổ tiền đồn cướp cát của {target_person} tại {target_place}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Một nhóm cướp đường biên do {target_person} dẫn đầu vừa chiếm tháp canh bỏ hoang tại {target_place}, chuyên đánh úp các đoàn vận khoáng từ {place}; {offerer} treo thưởng lớn quét sạch tiền đồn này.",
+      "offer_text": [
+        "Tháp canh bỏ hoang ngoài {target_place} đã bị {target_person} biến thành tiền đồn cướp cát; trên họa đồ rách góc, {offerer} khoanh đỏ lối vào và hứa thưởng đậm cho ai nhổ sạch ổ cướp này.",
+        "Phù báo hiệu tuyến đường tây đã im bặt ba phiên liền vì đám lâu la của {target_person}; {offerer} cần người đủ cứng cựa phi thẳng tới {target_place} quật ngã tên đầu mục."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "talisman",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Họa phù phá chướng ngại tiền đồn",
+          "text": [
+            "Chuẩn bị lô phù phá cửa để đánh thẳng vào tháp canh không cho địch kịp báo động."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Áp sát tháp canh tại {target_place}",
+          "text": [
+            "Bám theo khe đá khô tiếp cận sát chân tháp của {target_person}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại tên đầu mục {target_person}",
+          "text": [
+            "Hạ gục {target_person} và cắm lại cờ hộ tiêu trên đỉnh tháp canh."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin đường khoáng thông suốt tại {place}",
+          "text": [
+            "Trở về {place} lĩnh trọn tiền thưởng từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Tiền Tiêu Phá Địch",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 3.5
+          },
+          {
+            "stat": "defense_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_90",
+      "name": "Phá hủy vạc độc cổ giữa rừng sâu của {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Sâu trong rừng ẩm gần {place}, tà sư Nguyên Anh {target_person} đang luyện một vạc độc lớn từ xác yêu thú cổ; {offerer} lo ngại khí độc tràn xuống sông sẽ hủy hoại cả vùng hạ lưu.",
+      "offer_text": [
+        "Mùi thuốc đắng đã thấm cả vào nguồn suối quanh {target_place}—{target_person} đang nấu vạc độc cổ giữa rừng sâu; {offerer} chuẩn bị sẵn bột long não hộ thân, thuê bậc Nguyên Anh vào lật úp vạc độc.",
+        "Khói độc hăng nồng đã bắt đầu rỉ ra từ cánh rừng quanh {target_place}, chỉ cần một trận mưa lớn là trôi thẳng xuống hạ lưu; {offerer} cần bậc Nguyên Anh lập tức ngăn tay {target_person} trước khi dòng sông hỏng hẳn."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Lần theo mùi hôi khét tới {target_place}",
+          "text": [
+            "Xuyên qua đám cây rụng lá tìm đúng chỗ đặt vạc của {target_person}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại tà sư luyện độc {target_person}",
+          "text": [
+            "Khuất phục {target_person} trong trận đấu Nguyên Anh trước khi vạc độc sôi tràn."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đốt sạch tro độc và rải bột thanh lọc dòng suối",
+          "text": [
+            "Tiêu hủy trọn vẹn bã độc và giữ sạch đầu nguồn suốt một mùa mưa."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin rừng sâu an bình tại {place}",
+          "text": [
+            "Quay lại {place} lĩnh thưởng trọng hậu từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Thanh Độc Trừ Tà",
+        "mods": [
+          {
+            "stat": "dan_doc_resist_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "linh_luc_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_91",
+      "name": "Thi hành phán quyết Bắc Đẩu — Trấn áp kẻ kháng lệnh {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "duel",
+        "secret",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Phán quyết phúc thẩm của Bắc Đẩu Minh Ước tại {place} đã tuyên rõ ranh giới linh mạch, nhưng {adversary} công khai xé tờ công văn và đóng quân lấn chiếm; {offerer} cử bậc Nguyên Anh ra mặt thi hành phép công.",
+      "offer_text": [
+        "Phán quyết Bắc Đẩu đóng ấn vàng nhạt đã quá hạn bảy ngày mà {adversary} vẫn cố thủ tại {target_place}; {offerer} ban lệnh trực tiếp cho bậc Nguyên Anh tới thi hành công pháp bằng thực lực.",
+        "\"Kẻ coi thường Minh Ước chỉ hiểu một thứ ngôn ngữ,\" {offerer} đẩy thanh lệnh kiếm chấp pháp sang phía ngươi, giao trọn nhiệm vụ buộc {adversary} cúi đầu tại {target_place}."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Tiếp nhận công văn phúc thẩm tại {place}",
+          "text": [
+            "Kiểm kỹ các điều khoản Bắc Đẩu Minh Ước cùng {offerer} trước khi khởi hành."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đọc án công khai trước mặt {adversary} tại {target_place}",
+          "text": [
+            "Công bố phán quyết Minh Ước giữa thanh thiên bạch nhật tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Trấn áp kẻ kháng ước {adversary}",
+          "text": [
+            "Dùng uy lực Nguyên Anh đánh bại {adversary} buộc đối phương rút quân đúng hạn."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Giao trả lệnh kiếm hoàn mệnh tại {place}",
+          "text": [
+            "Báo tin thi hành xong phán quyết với {offerer} và nhận trọng thưởng."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "tree_point",
+        "tree_points": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_92",
+      "name": "Trừng trị kẻ phá hòa ước hải lộ {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Hòa ước hải lộ mới ký ngoài bờ {place} vừa bị thủ lĩnh hải tặc Nguyên Anh {target_person} ngang nhiên phá vỡ bằng vụ đốt hai thuyền lương; {offerer} cần bậc cao thủ đuổi ra {target_place} dẹp sạch mầm họa.",
+      "offer_text": [
+        "Tấm ván cháy đen vớt ngoài bến cảng còn thơm mùi dầu hỏa hải tặc: {target_person} vừa đốt thuyền buôn ngay trong kỳ đình chiến rồi rút về {target_place}, khiến {offerer} phải mời bậc Nguyên Anh ra tay trừng trị.",
+        "Bản hòa ước hải lộ bị rạch nát thành bốn mảnh đang nằm trên bàn {offerer}; giá thưởng đã định, chỉ chờ bậc Nguyên Anh ghé {target_place} bắt tên hải tặc {target_person} trả giá đắt."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Lần ra vịnh ẩn thuyền tại {target_place}",
+          "text": [
+            "Lần theo vệt dầu thuyền cháy tới đúng vịnh neo của {target_person}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại hải tặc Nguyên Anh {target_person}",
+          "text": [
+            "Áp đảo {target_person} ngay trên mỏm đá biển và đánh tan hạm đội cướp."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Tuần tra lập lại kỷ luật dọc vịnh",
+          "text": [
+            "Túc trực suốt một mùa hộ tống thương thuyền qua lại vùng biển an toàn."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin hải lộ thanh bình tại {place}",
+          "text": [
+            "Trở lại {place} lĩnh thưởng hậu hĩnh từ tay {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Bình Hải Định Ba",
+        "mods": [
+          {
+            "stat": "travel_speed_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "attack_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_93",
+      "name": "Bồi dưỡng đại linh mạch hậu bách niên tại {target_place}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "place_fact",
+        "trade",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "city",
+        "sect_hall"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Một nhánh đại linh mạch gần {target_place} đang có dấu hiệu suy kiệt sau nhiều thập kỷ khai thác dày đặc; {offerer} tại {place} cần bậc Nguyên Anh chế trận bàn dưỡng mạch rồi tới tận nơi điều tiết hồi nguyên.",
+      "offer_text": [
+        "{offerer} trao ngươi viên linh thạch mờ đục mất ánh sáng, nhờ bậc Nguyên Anh luyện trận bàn dưỡng mạch rồi mang tới {target_place} phục hồi nguyên khí.",
+        "{offerer} mở sổ đo linh mạch giảm sút ba năm liền, ủy thác ngươi tự tay khắc trận bàn tại {place} và sang {target_place} bồi bổ mạch cổ."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khắc trận bàn Tụ Nguyên Dưỡng Mạch",
+          "text": [
+            "Chế tạo trận bàn điều hòa dòng khí nhẹ nhàng không rút ép địa mạch."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đặt trận bàn vào mắt mạch tại {target_place}",
+          "text": [
+            "Mang trận bàn tới đúng huyệt đá trung tâm tại {target_place}."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Điều khí dưỡng mạch suốt một mùa trọn vẹn",
+          "text": [
+            "Tĩnh tọa dẫn đạo khí ôn hòa giúp linh mạch cổ hồi sinh đều đặn."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Trình báo hồi mạch thành công tại {place}",
+          "text": [
+            "Quay về {place} nhận trọng thưởng và công đức dưỡng mạch từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Địa Mạch Hồi Xuân",
+        "mods": [
+          {
+            "stat": "cultivation_speed_pct",
+            "value": 4.5
+          },
+          {
+            "stat": "linh_luc_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_94",
+      "name": "Đón mũi tiên phong Nguyên Anh của {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "war",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "city",
+        "sect_hall"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Trước khi một vị tán tu Hóa Thần đặt chân vào địa hạt {place}, tay tiên phong Nguyên Anh {target_person} đã đứng ngoài cổng dựng cờ thách đấu mọi trưởng lão; {offerer} mời ngươi xuất trận giữ vững thanh danh.",
+      "offer_text": [
+        "Chiến thư đóng dấu mây trắng từ {target_person} đã gửi thẳng tới cổng {place}; không thể để mũi tiên phong đối phương làm mưa làm gió, {offerer} mời bậc Nguyên Anh lên đài nghênh chiến.",
+        "{offerer} nâng chén rượu tiễn trận lên, tin tưởng giao trọng trách đánh bại {target_person} tại {place} vào tay ngươi."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "nearest_living_calling",
+          "calling": "duelist",
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Thăm dò kiếm thế của {target_person} tại {place}",
+          "text": [
+            "Cùng {offerer} xem kỹ dấu chiêu mà {target_person} để lại trước sơn môn."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Điều tức dưỡng nhuệ khí trước trận lớn",
+          "text": [
+            "Tĩnh tâm điều khí một mùa để đạt phong độ đỉnh cao nhất."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "offer_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại tiên phong Nguyên Anh {target_person}",
+          "text": [
+            "Đánh bại {target_person} quang minh chính đại trước sự chứng kiến của quần hùng tại {place}."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Lĩnh thưởng giữ danh sơn môn tại {place}",
+          "text": [
+            "Nhận trọng thưởng và lời khen ngợi từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Nguyên Anh Khí Khái",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "than_thuc_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_95",
+      "name": "Đoạt lại mật khố biên cương từ tay {adversary}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "war",
+        "duel",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Một mật khố thượng cổ chôn dưới ranh giới biên cương gần {place} vừa lộ cửa; {adversary} đã dẫn lực lượng chiếm lối vào định cướp sạch pháp khí cổ, nên {offerer} cầu bậc Nguyên Anh dẫn đầu đánh chiếm lại.",
+      "offer_text": [
+        "Nửa mảnh chìa khóa đồng cổ chỉ mở được mật khố biên cương khi ghép với nửa kia mà {adversary} đang giữ tại {target_place}; {offerer} nhờ bậc Nguyên Anh tự rèn pháp khí rồi đột kích đoạt lại kho báu.",
+        "{offerer} mở cuộn địa đồ hầm cổ trăm năm, hứa tặng bảo vật trấn khố nếu ngươi tới {target_place} hạ gục {adversary}."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "artifact",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện pháp khí phá cửa mật khố",
+          "text": [
+            "Rèn kiện pháp khí sắc bén đủ sức phá lớp khóa đá cổ."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Áp sát cửa hầm cổ tại {target_place}",
+          "text": [
+            "Xuyên qua vòng gác ngoài ép {adversary} xuất chiến tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại kẻ chiếm khố {adversary}",
+          "text": [
+            "Hạ gục {adversary} để đoạt quyền làm chủ cửa mật khố."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Kiểm kê và niêm phong cổ khí bên trong",
+          "text": [
+            "Gỡ hết bẫy cổ và đóng rương toàn bộ di vật an toàn suốt một mùa."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nhập khố và lĩnh chí bảo tại {place}",
+          "text": [
+            "Bàn giao di vật cho {offerer} tại {place} và nhận phần thưởng đỉnh cao."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "above_cap_item",
+        "item_class": "artifact",
+        "tier_offset": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.45
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_96",
+      "name": "Trận quyết đấu định biên Nguyên Anh trước {adversary}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "war",
+        "grudge",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Tranh chấp ba tòa linh khoáng sát biên giới {place} sắp bùng thành chiến tranh toàn diện; thay vì đổ máu hàng trăm đệ tử, {offerer} và phe đối thủ đồng ý giao toàn bộ thắng bại vào một trận Nguyên Anh quyết đấu với {adversary}.",
+      "offer_text": [
+        "Thay vì nướng hàng trăm đệ tử ngoài biên giới, trận quyết đấu Nguyên Anh tại {target_place} sẽ định luôn ranh giới hai phái; {offerer} dặn ngươi luyện đủ đan dược rồi cầm ấn tông môn bước ra gặp {adversary}.",
+        "{offerer} mở tờ sinh tử trạng đóng ấn song phương, cầu bậc Nguyên Anh bước ra tại {target_place} đánh bại {adversary} giữ hòa bình cho sơn môn."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "pill",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện đan hồi nguyên chuẩn bị quyết đấu",
+          "text": [
+            "Luyện mẻ đan sạch bảo đảm chân nguyên sung mãn suốt trận chiến dài hơi."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Bước lên đài định biên tại {target_place}",
+          "text": [
+            "Tiến vào giữa vòng chứng giám hai phái đối diện {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại đại biểu địch {adversary}",
+          "text": [
+            "Chiến thắng {adversary} không chút tì vết để định đoạt quyền giữ linh khoáng."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Chứng giám bàn giao mốc giới tại {place}",
+          "text": [
+            "Đứng ra giám sát một mùa cho tới khi bia ranh giới mới được đóng chặt."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Lĩnh thưởng công thần tại {place}",
+          "text": [
+            "Nhận trọng thưởng và lòng kính trọng của toàn thể sơn môn từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Định Biên Công Thần",
+        "mods": [
+          {
+            "stat": "defense_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "attack_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.45
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_97",
+      "name": "Luận đạo Hóa Thần trên nóc lục địa cùng {target_person}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "breakthrough",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "sect_hall"
+      ],
+      "realm_min": 4,
+      "realm_max": 4,
+      "weight": 7,
+      "stake_text": "Bậc tán tu Hóa Thần lừng danh {target_person} vừa truyền âm tới {place}, mời một vị đồng cảnh giới lên đỉnh mây cao giao đấu thuần túy đạo pháp để kiểm chứng cực hạn trăm năm.",
+      "offer_text": [
+        "{offerer} cung kính dâng tấm lệnh ngọc mây trắng, thỉnh bậc Hóa Thần tới {place} ứng hẹn quyết đấu đỉnh cao cùng {target_person}.",
+        "{offerer} gõ ba tiếng chuông đón đại năng, kính mời ngươi lên đỉnh đài tại {place} so tài Hóa Thần công khai với {target_person}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "nearest_living_calling",
+          "calling": "duelist",
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Đọc chiến thư Hóa Thần tại {place}",
+          "text": [
+            "Thống nhất địa điểm trên tầng mây cao cùng {offerer} để dư chấn không hại dân lành."
+          ]
+        },
+        {
+          "kind": "craft",
+          "item_class": "artifact",
+          "quality_min": 0,
+          "window": 4,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện pháp bảo xứng tầm Hóa Thần",
+          "text": [
+            "Tự tay luyện chế pháp bảo tinh thuần đón trận chiến đỉnh phong."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Tĩnh tọa hợp nhất nguyên thần trước giờ khai chiến",
+          "text": [
+            "Điều hòa thần thức và thiên địa linh khí suốt một mùa lên mức viên mãn."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "offer_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại tán tu Hóa Thần {target_person}",
+          "text": [
+            "Thắng thuyết phục {target_person} giữa tầng mây khiến bốn phương kính phục."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nhận tặng vật kỷ niệm đỉnh phong tại {place}",
+          "text": [
+            "Nhận chí bảo cùng lời tán dương của {offerer} tại {place}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "above_cap_item",
+        "item_class": "artifact",
+        "tier_offset": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.5
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_98",
+      "name": "Khóa ấn Minh Ước Kỷ Nguyên — Khuất phục kẻ phản ước {adversary}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "war",
+        "duel",
+        "secret",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "sect_hall"
+      ],
+      "realm_min": 4,
+      "realm_max": 4,
+      "weight": 7,
+      "stake_text": "Minh Ước Kỷ Nguyên hậu năm 1350 tại {place} chỉ còn thiếu chữ ký cuối cùng, nhưng đại năng Hóa Thần {adversary} cố tình phá rối nhằm kéo lục địa vào cuộc tranh giành linh mạch mới; {offerer} cầu ngươi đích thân khuất phục đối phương.",
+      "offer_text": [
+        "Minh Ước Kỷ Nguyên thêu chỉ vàng chỉ còn thiếu đúng một chữ ký của kẻ chống đối {adversary} tại {target_place}; {offerer} khẩn cầu bậc Hóa Thần ra mặt khuất phục để trăm năm hòa bình thành hình.",
+        "{offerer} chắp tay trao lệnh bài hội nghị bách niên, khẩn thỉnh bậc Hóa Thần tới {target_place} bẻ gãy mưu đồ phá ước của {adversary}."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "talisman",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Họa phù Minh Ước trấn áp không gian",
+          "text": [
+            "Chế tạo lô phù thượng phẩm giữ kín trường đấu không để {adversary} độn trốn."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Áp sát hành cung của {adversary} tại {target_place}",
+          "text": [
+            "Đặt bản minh ước thẳng trước mặt {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Khuất phục đại năng phản ước {adversary}",
+          "text": [
+            "Áp đảo {adversary} bằng thực lực Hóa Thần tuyệt đối buộc đối phương chịu phục."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Chứng giám đóng ấn Minh Ước tại {place}",
+          "text": [
+            "Trực tiếp bảo chứng trọn một mùa cho tới khi thất đại phái hoàn tất ký kết."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Lĩnh trọng thưởng Kỷ Nguyên tại {place}",
+          "text": [
+            "Nhận đạo ngộ đỉnh cao cùng trọng thưởng từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "tree_point",
+        "tree_points": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.5
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_99",
+      "name": "Đóng khe kiếp lôi và trảm ma chủ Hóa Thần {adversary}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "war",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 4,
+      "realm_max": 4,
+      "weight": 7,
+      "stake_text": "Khe nứt kiếp lôi xuất hiện bất thường gần {place} đang bị ma chủ Hóa Thần {adversary} hút làm nguồn ma khí tại {target_place}; {offerer} khẩn cầu ngươi luyện cổ trận, đánh bại ma đầu và khép khe nứt trước khi trời đất đảo lộn.",
+      "offer_text": [
+        "Kiếp lôi vừa xé toạc bầu trời {target_place}, còn ma chủ {adversary} lại thừa nước đục khoét rộng vết rách; phiến ngọc nứt đôi trên bàn {offerer} là tín hiệu cầu bậc Hóa Thần khắc trận bàn tới bịt khe diệt họa.",
+        "{offerer} giơ bức cấp báo đóng bảy dấu son, khẩn thỉnh bậc Hóa Thần tiến tới {target_place} trừ diệt {adversary} cứu cả phương trời."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khắc cổ trận khóa khe kiếp lôi",
+          "text": [
+            "Chế tác đại trận bàn chịu nổi sức xé của lôi kiếp Hóa Thần."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Tiến vào tâm bão kiếp lôi tại {target_place}",
+          "text": [
+            "Xuyên màn điện quang tiếp cận thẳng chỗ {adversary} tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại ma chủ Hóa Thần {adversary}",
+          "text": [
+            "Hạ gục {adversary} cắt đứt nguồn dẫn ma khí vào khe nứt."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Hàn kín khe kiếp lôi tại {target_place}",
+          "text": [
+            "Rót pháp lực Hóa Thần khóa chặt cổ trận suốt một mùa cho bầu trời trở lại quang đãng."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Báo tin thiên địa yên bình tại {place}",
+          "text": [
+            "Quay về {place} nhận chí bảo tạ ơn từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "above_cap_item",
+        "item_class": "artifact",
+        "tier_offset": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.5
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_100",
+      "name": "Đặt trụ định mạch bách niên thứ chín tại {target_place}",
+      "tier": "legendary",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "breakthrough",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "city",
+        "sect_hall"
+      ],
+      "realm_min": 4,
+      "realm_max": 4,
+      "weight": 7,
+      "stake_text": "Công trình kết nối chín đại linh mạch lục địa bước sang mốc cuối cùng tại {target_place}; chỉ một bậc đại năng Hóa Thần mới đủ pháp lực vừa luyện đỉnh bảo vừa tự tay khắc phù định trụ cho trăm năm kế tiếp.",
+      "offer_text": [
+        "Tám trụ định mạch đã yên vị khắp đại lục, chỉ còn mắt sao thứ chín tại {target_place} chờ người xứng tầm; {offerer} mở cuộn tinh đồ, kính thỉnh bậc Hóa Thần chế bảo khí, họa cổ phù rồi hoàn tất đại nghiệp bách niên.",
+        "{offerer} trao viên ngọc chủ mạch cuối cùng sáng rực như bình minh, thỉnh bậc Hóa Thần đích thân tới {target_place} hoàn tất đại nghiệp trăm năm."
+      ],
+      "slots": {
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.15,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "artifact",
+          "quality_min": 0,
+          "window": 4,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện đỉnh trụ đồng dẫn linh khí",
+          "text": [
+            "Luyện chế kiện pháp bảo dẫn mạch không tì vết làm đỉnh trụ bách niên."
+          ]
+        },
+        {
+          "kind": "craft",
+          "item_class": "talisman",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Họa cổ phù Bách Niên Trường Minh",
+          "text": [
+            "Vẽ đủ chín đạo cổ phù giữ mạch khí ổn định qua trăm mùa bão tuyết."
+          ]
+        },
+        {
+          "kind": "deliver",
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Đưa đỉnh trụ tới đài đá tại {target_place}",
+          "text": [
+            "Đích thân đưa bảo khí và cổ phù tới huyệt đất chủ tại {target_place}."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 4,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Truyền pháp lực Hóa Thần định trụ bách niên",
+          "text": [
+            "Tĩnh tọa trọn một mùa hợp nhất chín nhánh linh mạch sáng rực chân trời."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Ghi danh bách niên và nhận đạo quả tại {place}",
+          "text": [
+            "Trở về {place} giữa tiếng chuông chúc tụng và nhận chí bảo từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Bách Niên Định Mạch",
+        "mods": [
+          {
+            "stat": "linh_luc_pct",
+            "value": 4.0
+          },
+          {
+            "stat": "cultivation_speed_pct",
+            "value": 4.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.5
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -6
+        }
+      ]
+    }
+  ],
+  "l10n_vi": {
+    "quest_templates": {
+      "qt_a7_85": {
+        "name": "Chặn đầu kẻ mở băng thú triều {adversary} tại {target_place}",
+        "stake_text": "Khe băng vĩnh cửu gần {place} vừa bị đập vỡ bởi tên ma tu {adversary}, thả bầy băng thú cổ tràn dọc bờ bắc; {offerer} cầu một bậc Nguyên Anh chế trận hàn băng rồi hạ gục kẻ chủ mưu.",
+        "offer_text": [
+          "Vết phù nổ còn hằn đen trên phiến băng nhặt ngoài duyên hải—{adversary} cố tình đánh sập thềm băng để dẫn thú triều qua {target_place}; {offerer} thỉnh bậc Nguyên Anh luyện trận bàn khóa khe rồi chặn đầu thủ phạm.",
+          "Thềm băng vĩnh cửu vừa bị {adversary} nổ tung, kéo cả đàn băng thú cổ tràn dọc duyên hải; {offerer} cấp bách tìm bậc Nguyên Anh tự khắc trận hàn băng rồi vượt tuyết tới {target_place} chặn đầu thủ phạm."
+        ],
+        "stages": [
+          {
+            "title": "Khắc trận bàn khóa khe băng",
+            "text": [
+              "Chế tạo trận bàn chịu hàn cực độ để bịt vết nứt băng hà."
+            ]
+          },
+          {
+            "title": "Vượt bão tuyết tới {target_place}",
+            "text": [
+              "Bám theo vệt băng nứt đón đầu {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại kẻ phá băng {adversary}",
+            "text": [
+              "Hạ gục {adversary} giữa gió tuyết để chặn đứng đợt kích thú mới."
+            ]
+          },
+          {
+            "title": "Hồi báo bờ băng yên ổn tại {place}",
+            "text": [
+              "Trở lại {place} lĩnh thưởng công từ tay {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_86": {
+        "name": "Phá vòng vây cát đỏ đánh bại thủ lĩnh {adversary}",
+        "stake_text": "Đám tà giáo sa mạc dưới trướng {adversary} đã cắt đứt ba giếng nước chính ngoài {place}, ép mọi thương đoàn Cô Yên Mạc phải nộp cống; {offerer} mời bậc Nguyên Anh xông thẳng vào ổ cát đỏ bẻ gãy thế vây.",
+        "offer_text": [
+          "Cát đỏ quanh {target_place} đã thấm máu hai toán kỵ binh phá vây thất bại; {offerer} không giấu nổi vẻ mỏi mệt, trả trọng thưởng cho bậc Nguyên Anh nào xuyên thủng vòng vây và hạ gục {adversary}.",
+          "Mạch giếng tây bộ bị {adversary} khóa chặt từ đầu tháng, thẻ đồng cấp nước giờ chỉ còn là cục sắt gỉ trong tay {offerer}; phải có bậc Nguyên Anh tới {target_place} đòi lại đường nước."
+        ],
+        "stages": [
+          {
+            "title": "Đột nhập trại cát đỏ tại {target_place}",
+            "text": [
+              "Lợi dụng gió chiều đánh thẳng vào doanh trại chính của {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại thủ lĩnh sa mạc {adversary}",
+            "text": [
+              "Đánh gục {adversary} giữa bão cát để đám tà giáo lập tức tan rã."
+            ]
+          },
+          {
+            "title": "Lọc sạch giếng nước và dẫn thương đoàn qua ải",
+            "text": [
+              "Dọn sạch thuốc độc quanh miệng giếng và bảo vệ tuyến đường một mùa cho ổn định."
+            ]
+          },
+          {
+            "title": "Báo tin thông thương đường tây tại {place}",
+            "text": [
+              "Trở về {place} nhận thưởng công và ân nghĩa từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_87": {
+        "name": "Quét ổ chướng độc mùa mưa của {adversary}",
+        "stake_text": "Cơn mưa dầm quanh {place} bỗng mang theo chướng khí tím ăn mòn cây cỏ; {offerer} phát hiện {adversary} đang nuôi trùng độc đầu nguồn suối tại {target_place} để khuếch tán độc sương khắp châu.",
+        "offer_text": [
+          "Mưa đầu mùa vừa đổ xuống {target_place} đã kéo theo hơi chướng xanh rờn từ ổ độc của {adversary}; {offerer} đưa bình mẫu giải độc, nhờ bậc Nguyên Anh luyện sẵn đan kháng chướng trước khi vào quét sạch sào huyệt.",
+          "{offerer} giơ nhành lá héo đen vì mưa độc, ủy thác bậc Nguyên Anh tới {target_place} đánh bại {adversary} trước khi chướng khí lan xuống thị trấn."
+        ],
+        "stages": [
+          {
+            "title": "Luyện đan thanh chướng hộ phế",
+            "text": [
+              "Luyện mẻ đan giải độc bảo vệ kinh mạch trước khi xông vào màn sương tím."
+            ]
+          },
+          {
+            "title": "Ngược dòng mưa độc tới {target_place}",
+            "text": [
+              "Lần theo dòng nước tím tới ổ nuôi trùng của {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại kẻ gieo chướng độc {adversary}",
+            "text": [
+              "Đánh gục {adversary} và đốt sạch các vạc nuôi trùng độc đầu nguồn."
+            ]
+          },
+          {
+            "title": "Hồi báo nguồn nước trong lành tại {place}",
+            "text": [
+              "Trở về {place} báo tin chướng khí tan biến và lĩnh thưởng từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_88": {
+        "name": "Chặt đường buôn lậu cửa sông băng của {target_person}",
+        "stake_text": "Gã thuyền trưởng lậu {target_person} lợi dụng màn sương băng gần {place} tuồn vũ khí cấm cho sơn tặc dọc bờ bắc; {offerer} cần người tiến tới {target_place} bắt gọn kẻ cầm đầu.",
+        "offer_text": [
+          "Dấu đóng mạn thuyền giả trên mảnh ván vừa bị hải quan bóc trần: đường buôn vũ khí lậu của {target_person} chạy thẳng qua cửa sông {target_place}, và {offerer} thuê ngươi đánh sập cả kho hàng lẫn chủ mưu.",
+          "Bản kê những chuyến thuyền tắt đèn cập bến đêm đều trỏ về một chỗ ở {target_place}; {offerer} không muốn động tới quan nha mà trả công kín đáo để ngươi chặn đầu và hạ gục {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Phục kích bến băng lậu tại {target_place}",
+            "text": [
+              "Ẩn mình chờ thuyền đèn tắt của {target_person} cập bãi tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại đầu nậu {target_person}",
+            "text": [
+              "Hạ gục {target_person} và niêm phong sạch các rương binh khí lậu."
+            ]
+          },
+          {
+            "title": "Kiểm kê tang vật đóng sổ tại {place}",
+            "text": [
+              "Phối hợp cùng {offerer} đối chiếu nguồn rèn số vũ khí thu giữ."
+            ]
+          },
+          {
+            "title": "Lĩnh thưởng phá án cửa sông tại {place}",
+            "text": [
+              "Nhận trọng thưởng từ {offerer} khi tuyến sông băng trở lại yên bình."
+            ]
+          }
+        ]
+      },
+      "qt_a7_89": {
+        "name": "Nhổ tiền đồn cướp cát của {target_person} tại {target_place}",
+        "stake_text": "Một nhóm cướp đường biên do {target_person} dẫn đầu vừa chiếm tháp canh bỏ hoang tại {target_place}, chuyên đánh úp các đoàn vận khoáng từ {place}; {offerer} treo thưởng lớn quét sạch tiền đồn này.",
+        "offer_text": [
+          "Tháp canh bỏ hoang ngoài {target_place} đã bị {target_person} biến thành tiền đồn cướp cát; trên họa đồ rách góc, {offerer} khoanh đỏ lối vào và hứa thưởng đậm cho ai nhổ sạch ổ cướp này.",
+          "Phù báo hiệu tuyến đường tây đã im bặt ba phiên liền vì đám lâu la của {target_person}; {offerer} cần người đủ cứng cựa phi thẳng tới {target_place} quật ngã tên đầu mục."
+        ],
+        "stages": [
+          {
+            "title": "Họa phù phá chướng ngại tiền đồn",
+            "text": [
+              "Chuẩn bị lô phù phá cửa để đánh thẳng vào tháp canh không cho địch kịp báo động."
+            ]
+          },
+          {
+            "title": "Áp sát tháp canh tại {target_place}",
+            "text": [
+              "Bám theo khe đá khô tiếp cận sát chân tháp của {target_person}."
+            ]
+          },
+          {
+            "title": "Đánh bại tên đầu mục {target_person}",
+            "text": [
+              "Hạ gục {target_person} và cắm lại cờ hộ tiêu trên đỉnh tháp canh."
+            ]
+          },
+          {
+            "title": "Báo tin đường khoáng thông suốt tại {place}",
+            "text": [
+              "Trở về {place} lĩnh trọn tiền thưởng từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_90": {
+        "name": "Phá hủy vạc độc cổ giữa rừng sâu của {target_person}",
+        "stake_text": "Sâu trong rừng ẩm gần {place}, tà sư Nguyên Anh {target_person} đang luyện một vạc độc lớn từ xác yêu thú cổ; {offerer} lo ngại khí độc tràn xuống sông sẽ hủy hoại cả vùng hạ lưu.",
+        "offer_text": [
+          "Mùi thuốc đắng đã thấm cả vào nguồn suối quanh {target_place}—{target_person} đang nấu vạc độc cổ giữa rừng sâu; {offerer} chuẩn bị sẵn bột long não hộ thân, thuê bậc Nguyên Anh vào lật úp vạc độc.",
+          "Khói độc hăng nồng đã bắt đầu rỉ ra từ cánh rừng quanh {target_place}, chỉ cần một trận mưa lớn là trôi thẳng xuống hạ lưu; {offerer} cần bậc Nguyên Anh lập tức ngăn tay {target_person} trước khi dòng sông hỏng hẳn."
+        ],
+        "stages": [
+          {
+            "title": "Lần theo mùi hôi khét tới {target_place}",
+            "text": [
+              "Xuyên qua đám cây rụng lá tìm đúng chỗ đặt vạc của {target_person}."
+            ]
+          },
+          {
+            "title": "Đánh bại tà sư luyện độc {target_person}",
+            "text": [
+              "Khuất phục {target_person} trong trận đấu Nguyên Anh trước khi vạc độc sôi tràn."
+            ]
+          },
+          {
+            "title": "Đốt sạch tro độc và rải bột thanh lọc dòng suối",
+            "text": [
+              "Tiêu hủy trọn vẹn bã độc và giữ sạch đầu nguồn suốt một mùa mưa."
+            ]
+          },
+          {
+            "title": "Báo tin rừng sâu an bình tại {place}",
+            "text": [
+              "Quay lại {place} lĩnh thưởng trọng hậu từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_91": {
+        "name": "Thi hành phán quyết Bắc Đẩu — Trấn áp kẻ kháng lệnh {adversary}",
+        "stake_text": "Phán quyết phúc thẩm của Bắc Đẩu Minh Ước tại {place} đã tuyên rõ ranh giới linh mạch, nhưng {adversary} công khai xé tờ công văn và đóng quân lấn chiếm; {offerer} cử bậc Nguyên Anh ra mặt thi hành phép công.",
+        "offer_text": [
+          "Phán quyết Bắc Đẩu đóng ấn vàng nhạt đã quá hạn bảy ngày mà {adversary} vẫn cố thủ tại {target_place}; {offerer} ban lệnh trực tiếp cho bậc Nguyên Anh tới thi hành công pháp bằng thực lực.",
+          "\"Kẻ coi thường Minh Ước chỉ hiểu một thứ ngôn ngữ,\" {offerer} đẩy thanh lệnh kiếm chấp pháp sang phía ngươi, giao trọn nhiệm vụ buộc {adversary} cúi đầu tại {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Tiếp nhận công văn phúc thẩm tại {place}",
+            "text": [
+              "Kiểm kỹ các điều khoản Bắc Đẩu Minh Ước cùng {offerer} trước khi khởi hành."
+            ]
+          },
+          {
+            "title": "Đọc án công khai trước mặt {adversary} tại {target_place}",
+            "text": [
+              "Công bố phán quyết Minh Ước giữa thanh thiên bạch nhật tại {target_place}."
+            ]
+          },
+          {
+            "title": "Trấn áp kẻ kháng ước {adversary}",
+            "text": [
+              "Dùng uy lực Nguyên Anh đánh bại {adversary} buộc đối phương rút quân đúng hạn."
+            ]
+          },
+          {
+            "title": "Giao trả lệnh kiếm hoàn mệnh tại {place}",
+            "text": [
+              "Báo tin thi hành xong phán quyết với {offerer} và nhận trọng thưởng."
+            ]
+          }
+        ]
+      },
+      "qt_a7_92": {
+        "name": "Trừng trị kẻ phá hòa ước hải lộ {target_person}",
+        "stake_text": "Hòa ước hải lộ mới ký ngoài bờ {place} vừa bị thủ lĩnh hải tặc Nguyên Anh {target_person} ngang nhiên phá vỡ bằng vụ đốt hai thuyền lương; {offerer} cần bậc cao thủ đuổi ra {target_place} dẹp sạch mầm họa.",
+        "offer_text": [
+          "Tấm ván cháy đen vớt ngoài bến cảng còn thơm mùi dầu hỏa hải tặc: {target_person} vừa đốt thuyền buôn ngay trong kỳ đình chiến rồi rút về {target_place}, khiến {offerer} phải mời bậc Nguyên Anh ra tay trừng trị.",
+          "Bản hòa ước hải lộ bị rạch nát thành bốn mảnh đang nằm trên bàn {offerer}; giá thưởng đã định, chỉ chờ bậc Nguyên Anh ghé {target_place} bắt tên hải tặc {target_person} trả giá đắt."
+        ],
+        "stages": [
+          {
+            "title": "Lần ra vịnh ẩn thuyền tại {target_place}",
+            "text": [
+              "Lần theo vệt dầu thuyền cháy tới đúng vịnh neo của {target_person}."
+            ]
+          },
+          {
+            "title": "Đánh bại hải tặc Nguyên Anh {target_person}",
+            "text": [
+              "Áp đảo {target_person} ngay trên mỏm đá biển và đánh tan hạm đội cướp."
+            ]
+          },
+          {
+            "title": "Tuần tra lập lại kỷ luật dọc vịnh",
+            "text": [
+              "Túc trực suốt một mùa hộ tống thương thuyền qua lại vùng biển an toàn."
+            ]
+          },
+          {
+            "title": "Báo tin hải lộ thanh bình tại {place}",
+            "text": [
+              "Trở lại {place} lĩnh thưởng hậu hĩnh từ tay {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_93": {
+        "name": "Bồi dưỡng đại linh mạch hậu bách niên tại {target_place}",
+        "stake_text": "Một nhánh đại linh mạch gần {target_place} đang có dấu hiệu suy kiệt sau nhiều thập kỷ khai thác dày đặc; {offerer} tại {place} cần bậc Nguyên Anh chế trận bàn dưỡng mạch rồi tới tận nơi điều tiết hồi nguyên.",
+        "offer_text": [
+          "{offerer} trao ngươi viên linh thạch mờ đục mất ánh sáng, nhờ bậc Nguyên Anh luyện trận bàn dưỡng mạch rồi mang tới {target_place} phục hồi nguyên khí.",
+          "{offerer} mở sổ đo linh mạch giảm sút ba năm liền, ủy thác ngươi tự tay khắc trận bàn tại {place} và sang {target_place} bồi bổ mạch cổ."
+        ],
+        "stages": [
+          {
+            "title": "Khắc trận bàn Tụ Nguyên Dưỡng Mạch",
+            "text": [
+              "Chế tạo trận bàn điều hòa dòng khí nhẹ nhàng không rút ép địa mạch."
+            ]
+          },
+          {
+            "title": "Đặt trận bàn vào mắt mạch tại {target_place}",
+            "text": [
+              "Mang trận bàn tới đúng huyệt đá trung tâm tại {target_place}."
+            ]
+          },
+          {
+            "title": "Điều khí dưỡng mạch suốt một mùa trọn vẹn",
+            "text": [
+              "Tĩnh tọa dẫn đạo khí ôn hòa giúp linh mạch cổ hồi sinh đều đặn."
+            ]
+          },
+          {
+            "title": "Trình báo hồi mạch thành công tại {place}",
+            "text": [
+              "Quay về {place} nhận trọng thưởng và công đức dưỡng mạch từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_94": {
+        "name": "Đón mũi tiên phong Nguyên Anh của {target_person}",
+        "stake_text": "Trước khi một vị tán tu Hóa Thần đặt chân vào địa hạt {place}, tay tiên phong Nguyên Anh {target_person} đã đứng ngoài cổng dựng cờ thách đấu mọi trưởng lão; {offerer} mời ngươi xuất trận giữ vững thanh danh.",
+        "offer_text": [
+          "Chiến thư đóng dấu mây trắng từ {target_person} đã gửi thẳng tới cổng {place}; không thể để mũi tiên phong đối phương làm mưa làm gió, {offerer} mời bậc Nguyên Anh lên đài nghênh chiến.",
+          "{offerer} nâng chén rượu tiễn trận lên, tin tưởng giao trọng trách đánh bại {target_person} tại {place} vào tay ngươi."
+        ],
+        "stages": [
+          {
+            "title": "Thăm dò kiếm thế của {target_person} tại {place}",
+            "text": [
+              "Cùng {offerer} xem kỹ dấu chiêu mà {target_person} để lại trước sơn môn."
+            ]
+          },
+          {
+            "title": "Điều tức dưỡng nhuệ khí trước trận lớn",
+            "text": [
+              "Tĩnh tâm điều khí một mùa để đạt phong độ đỉnh cao nhất."
+            ]
+          },
+          {
+            "title": "Đánh bại tiên phong Nguyên Anh {target_person}",
+            "text": [
+              "Đánh bại {target_person} quang minh chính đại trước sự chứng kiến của quần hùng tại {place}."
+            ]
+          },
+          {
+            "title": "Lĩnh thưởng giữ danh sơn môn tại {place}",
+            "text": [
+              "Nhận trọng thưởng và lời khen ngợi từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_95": {
+        "name": "Đoạt lại mật khố biên cương từ tay {adversary}",
+        "stake_text": "Một mật khố thượng cổ chôn dưới ranh giới biên cương gần {place} vừa lộ cửa; {adversary} đã dẫn lực lượng chiếm lối vào định cướp sạch pháp khí cổ, nên {offerer} cầu bậc Nguyên Anh dẫn đầu đánh chiếm lại.",
+        "offer_text": [
+          "Nửa mảnh chìa khóa đồng cổ chỉ mở được mật khố biên cương khi ghép với nửa kia mà {adversary} đang giữ tại {target_place}; {offerer} nhờ bậc Nguyên Anh tự rèn pháp khí rồi đột kích đoạt lại kho báu.",
+          "{offerer} mở cuộn địa đồ hầm cổ trăm năm, hứa tặng bảo vật trấn khố nếu ngươi tới {target_place} hạ gục {adversary}."
+        ],
+        "stages": [
+          {
+            "title": "Luyện pháp khí phá cửa mật khố",
+            "text": [
+              "Rèn kiện pháp khí sắc bén đủ sức phá lớp khóa đá cổ."
+            ]
+          },
+          {
+            "title": "Áp sát cửa hầm cổ tại {target_place}",
+            "text": [
+              "Xuyên qua vòng gác ngoài ép {adversary} xuất chiến tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại kẻ chiếm khố {adversary}",
+            "text": [
+              "Hạ gục {adversary} để đoạt quyền làm chủ cửa mật khố."
+            ]
+          },
+          {
+            "title": "Kiểm kê và niêm phong cổ khí bên trong",
+            "text": [
+              "Gỡ hết bẫy cổ và đóng rương toàn bộ di vật an toàn suốt một mùa."
+            ]
+          },
+          {
+            "title": "Nhập khố và lĩnh chí bảo tại {place}",
+            "text": [
+              "Bàn giao di vật cho {offerer} tại {place} và nhận phần thưởng đỉnh cao."
+            ]
+          }
+        ]
+      },
+      "qt_a7_96": {
+        "name": "Trận quyết đấu định biên Nguyên Anh trước {adversary}",
+        "stake_text": "Tranh chấp ba tòa linh khoáng sát biên giới {place} sắp bùng thành chiến tranh toàn diện; thay vì đổ máu hàng trăm đệ tử, {offerer} và phe đối thủ đồng ý giao toàn bộ thắng bại vào một trận Nguyên Anh quyết đấu với {adversary}.",
+        "offer_text": [
+          "Thay vì nướng hàng trăm đệ tử ngoài biên giới, trận quyết đấu Nguyên Anh tại {target_place} sẽ định luôn ranh giới hai phái; {offerer} dặn ngươi luyện đủ đan dược rồi cầm ấn tông môn bước ra gặp {adversary}.",
+          "{offerer} mở tờ sinh tử trạng đóng ấn song phương, cầu bậc Nguyên Anh bước ra tại {target_place} đánh bại {adversary} giữ hòa bình cho sơn môn."
+        ],
+        "stages": [
+          {
+            "title": "Luyện đan hồi nguyên chuẩn bị quyết đấu",
+            "text": [
+              "Luyện mẻ đan sạch bảo đảm chân nguyên sung mãn suốt trận chiến dài hơi."
+            ]
+          },
+          {
+            "title": "Bước lên đài định biên tại {target_place}",
+            "text": [
+              "Tiến vào giữa vòng chứng giám hai phái đối diện {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại đại biểu địch {adversary}",
+            "text": [
+              "Chiến thắng {adversary} không chút tì vết để định đoạt quyền giữ linh khoáng."
+            ]
+          },
+          {
+            "title": "Chứng giám bàn giao mốc giới tại {place}",
+            "text": [
+              "Đứng ra giám sát một mùa cho tới khi bia ranh giới mới được đóng chặt."
+            ]
+          },
+          {
+            "title": "Lĩnh thưởng công thần tại {place}",
+            "text": [
+              "Nhận trọng thưởng và lòng kính trọng của toàn thể sơn môn từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_97": {
+        "name": "Luận đạo Hóa Thần trên nóc lục địa cùng {target_person}",
+        "stake_text": "Bậc tán tu Hóa Thần lừng danh {target_person} vừa truyền âm tới {place}, mời một vị đồng cảnh giới lên đỉnh mây cao giao đấu thuần túy đạo pháp để kiểm chứng cực hạn trăm năm.",
+        "offer_text": [
+          "{offerer} cung kính dâng tấm lệnh ngọc mây trắng, thỉnh bậc Hóa Thần tới {place} ứng hẹn quyết đấu đỉnh cao cùng {target_person}.",
+          "{offerer} gõ ba tiếng chuông đón đại năng, kính mời ngươi lên đỉnh đài tại {place} so tài Hóa Thần công khai với {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Đọc chiến thư Hóa Thần tại {place}",
+            "text": [
+              "Thống nhất địa điểm trên tầng mây cao cùng {offerer} để dư chấn không hại dân lành."
+            ]
+          },
+          {
+            "title": "Luyện pháp bảo xứng tầm Hóa Thần",
+            "text": [
+              "Tự tay luyện chế pháp bảo tinh thuần đón trận chiến đỉnh phong."
+            ]
+          },
+          {
+            "title": "Tĩnh tọa hợp nhất nguyên thần trước giờ khai chiến",
+            "text": [
+              "Điều hòa thần thức và thiên địa linh khí suốt một mùa lên mức viên mãn."
+            ]
+          },
+          {
+            "title": "Đánh bại tán tu Hóa Thần {target_person}",
+            "text": [
+              "Thắng thuyết phục {target_person} giữa tầng mây khiến bốn phương kính phục."
+            ]
+          },
+          {
+            "title": "Nhận tặng vật kỷ niệm đỉnh phong tại {place}",
+            "text": [
+              "Nhận chí bảo cùng lời tán dương của {offerer} tại {place}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_98": {
+        "name": "Khóa ấn Minh Ước Kỷ Nguyên — Khuất phục kẻ phản ước {adversary}",
+        "stake_text": "Minh Ước Kỷ Nguyên hậu năm 1350 tại {place} chỉ còn thiếu chữ ký cuối cùng, nhưng đại năng Hóa Thần {adversary} cố tình phá rối nhằm kéo lục địa vào cuộc tranh giành linh mạch mới; {offerer} cầu ngươi đích thân khuất phục đối phương.",
+        "offer_text": [
+          "Minh Ước Kỷ Nguyên thêu chỉ vàng chỉ còn thiếu đúng một chữ ký của kẻ chống đối {adversary} tại {target_place}; {offerer} khẩn cầu bậc Hóa Thần ra mặt khuất phục để trăm năm hòa bình thành hình.",
+          "{offerer} chắp tay trao lệnh bài hội nghị bách niên, khẩn thỉnh bậc Hóa Thần tới {target_place} bẻ gãy mưu đồ phá ước của {adversary}."
+        ],
+        "stages": [
+          {
+            "title": "Họa phù Minh Ước trấn áp không gian",
+            "text": [
+              "Chế tạo lô phù thượng phẩm giữ kín trường đấu không để {adversary} độn trốn."
+            ]
+          },
+          {
+            "title": "Áp sát hành cung của {adversary} tại {target_place}",
+            "text": [
+              "Đặt bản minh ước thẳng trước mặt {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Khuất phục đại năng phản ước {adversary}",
+            "text": [
+              "Áp đảo {adversary} bằng thực lực Hóa Thần tuyệt đối buộc đối phương chịu phục."
+            ]
+          },
+          {
+            "title": "Chứng giám đóng ấn Minh Ước tại {place}",
+            "text": [
+              "Trực tiếp bảo chứng trọn một mùa cho tới khi thất đại phái hoàn tất ký kết."
+            ]
+          },
+          {
+            "title": "Lĩnh trọng thưởng Kỷ Nguyên tại {place}",
+            "text": [
+              "Nhận đạo ngộ đỉnh cao cùng trọng thưởng từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_99": {
+        "name": "Đóng khe kiếp lôi và trảm ma chủ Hóa Thần {adversary}",
+        "stake_text": "Khe nứt kiếp lôi xuất hiện bất thường gần {place} đang bị ma chủ Hóa Thần {adversary} hút làm nguồn ma khí tại {target_place}; {offerer} khẩn cầu ngươi luyện cổ trận, đánh bại ma đầu và khép khe nứt trước khi trời đất đảo lộn.",
+        "offer_text": [
+          "Kiếp lôi vừa xé toạc bầu trời {target_place}, còn ma chủ {adversary} lại thừa nước đục khoét rộng vết rách; phiến ngọc nứt đôi trên bàn {offerer} là tín hiệu cầu bậc Hóa Thần khắc trận bàn tới bịt khe diệt họa.",
+          "{offerer} giơ bức cấp báo đóng bảy dấu son, khẩn thỉnh bậc Hóa Thần tiến tới {target_place} trừ diệt {adversary} cứu cả phương trời."
+        ],
+        "stages": [
+          {
+            "title": "Khắc cổ trận khóa khe kiếp lôi",
+            "text": [
+              "Chế tác đại trận bàn chịu nổi sức xé của lôi kiếp Hóa Thần."
+            ]
+          },
+          {
+            "title": "Tiến vào tâm bão kiếp lôi tại {target_place}",
+            "text": [
+              "Xuyên màn điện quang tiếp cận thẳng chỗ {adversary} tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại ma chủ Hóa Thần {adversary}",
+            "text": [
+              "Hạ gục {adversary} cắt đứt nguồn dẫn ma khí vào khe nứt."
+            ]
+          },
+          {
+            "title": "Hàn kín khe kiếp lôi tại {target_place}",
+            "text": [
+              "Rót pháp lực Hóa Thần khóa chặt cổ trận suốt một mùa cho bầu trời trở lại quang đãng."
+            ]
+          },
+          {
+            "title": "Báo tin thiên địa yên bình tại {place}",
+            "text": [
+              "Quay về {place} nhận chí bảo tạ ơn từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_100": {
+        "name": "Đặt trụ định mạch bách niên thứ chín tại {target_place}",
+        "stake_text": "Công trình kết nối chín đại linh mạch lục địa bước sang mốc cuối cùng tại {target_place}; chỉ một bậc đại năng Hóa Thần mới đủ pháp lực vừa luyện đỉnh bảo vừa tự tay khắc phù định trụ cho trăm năm kế tiếp.",
+        "offer_text": [
+          "Tám trụ định mạch đã yên vị khắp đại lục, chỉ còn mắt sao thứ chín tại {target_place} chờ người xứng tầm; {offerer} mở cuộn tinh đồ, kính thỉnh bậc Hóa Thần chế bảo khí, họa cổ phù rồi hoàn tất đại nghiệp bách niên.",
+          "{offerer} trao viên ngọc chủ mạch cuối cùng sáng rực như bình minh, thỉnh bậc Hóa Thần đích thân tới {target_place} hoàn tất đại nghiệp trăm năm."
+        ],
+        "stages": [
+          {
+            "title": "Luyện đỉnh trụ đồng dẫn linh khí",
+            "text": [
+              "Luyện chế kiện pháp bảo dẫn mạch không tì vết làm đỉnh trụ bách niên."
+            ]
+          },
+          {
+            "title": "Họa cổ phù Bách Niên Trường Minh",
+            "text": [
+              "Vẽ đủ chín đạo cổ phù giữ mạch khí ổn định qua trăm mùa bão tuyết."
+            ]
+          },
+          {
+            "title": "Đưa đỉnh trụ tới đài đá tại {target_place}",
+            "text": [
+              "Đích thân đưa bảo khí và cổ phù tới huyệt đất chủ tại {target_place}."
+            ]
+          },
+          {
+            "title": "Truyền pháp lực Hóa Thần định trụ bách niên",
+            "text": [
+              "Tĩnh tọa trọn một mùa hợp nhất chín nhánh linh mạch sáng rực chân trời."
+            ]
+          },
+          {
+            "title": "Ghi danh bách niên và nhận đạo quả tại {place}",
+            "text": [
+              "Trở về {place} giữa tiếng chuông chúc tụng và nhận chí bảo từ {offerer}."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "l10n_en": {
+    "quest_templates": {
+      "qt_a7_85": {
+        "name": "Stop Glacier-Breach Instigator {adversary} at {target_place}",
+        "stake_text": "The permafrost shelf near {place} was cracked open by rogue {adversary}, loosing ancient frost-beasts down the coast; {offerer} calls for a Nascent Soul champion to forge a sealing plate and defeat them.",
+        "offer_text": [
+          "Blast scars still blacken the glacier shard pulled off the shore—{adversary} blew the ice shelf to loose frost-beasts on {target_place}; {offerer} seeks a Nascent Soul artisan to forge a sealing plate and halt the culprit.",
+          "Ancient frost-beasts are already pouring down the shoreline from the permafrost shelf {adversary} blasted open; {offerer} urgently needs a Nascent Soul artisan to forge an ice-seal plate and hunt the culprit through {target_place}'s blizzard."
+        ],
+        "stages": [
+          {
+            "title": "Carve a Permafrost-Sealing Array",
+            "text": [
+              "Craft a cold-tempered array plate strong enough to lock the ice breach."
+            ]
+          },
+          {
+            "title": "Push Through the Blizzard to {target_place}",
+            "text": [
+              "Follow the shattered glacier trail straight to {adversary} at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Glacier-Breaker {adversary}",
+            "text": [
+              "Overpower {adversary} in the snowstorm before another ice wall falls."
+            ]
+          },
+          {
+            "title": "Report the Ice Coast Safe at {place}",
+            "text": [
+              "Return to {place} to claim {offerer}'s generous bounty."
+            ]
+          }
+        ]
+      },
+      "qt_a7_86": {
+        "name": "Break the Red-Sand Siege and Defeat Warlord {adversary}",
+        "stake_text": "Desert cult raiders led by {adversary} have seized three caravan wells outside {place}, bleeding Cô Yên Desert trade dry; {offerer} hires a Nascent Soul champion to break the siege.",
+        "offer_text": [
+          "Red sand outside {target_place} is already soaked from two broken relief sorties; {offerer} hides none of the strain, putting up a steep purse for a Nascent Soul fighter to smash {adversary}'s siege.",
+          "Western wells have sat choked under {adversary}'s grip since month's start, leaving {offerer}'s bronze well-tally worthless; a Nascent Soul champion is needed at {target_place} to reopen the desert road."
+        ],
+        "stages": [
+          {
+            "title": "Strike the Red-Sand Camp at {target_place}",
+            "text": [
+              "Use afternoon wind-cover to strike straight at {adversary}'s main camp in {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Desert Warlord {adversary}",
+            "text": [
+              "Crush {adversary} in the dunes until their cult raiders break and scatter."
+            ]
+          },
+          {
+            "title": "Purify the Seized Wells and Escort Caravans",
+            "text": [
+              "Cleanse the poisoned wellheads and steady the western road for a full season."
+            ]
+          },
+          {
+            "title": "Report the Desert Road Open at {place}",
+            "text": [
+              "Return to {place} to claim {offerer}'s reward and western gratitude."
+            ]
+          }
+        ]
+      },
+      "qt_a7_87": {
+        "name": "Purge {adversary}'s Monsoon Miasma-Venom Nest",
+        "stake_text": "Monsoon downpours around {place} have turned purple with caustic mist; {offerer} discovered {adversary} breeding venom-broods at the headwaters of {target_place} to flood the province.",
+        "offer_text": [
+          "The first monsoon rain over {target_place} already smells of {adversary}'s green venom-nest; {offerer} passes over a sample antitoxin, asking a Nascent Soul adept to brew clearing pills before purging the lair.",
+          "{offerer} holds up a leaf scorched black by venom-rain, dispatching you to {target_place} to stop {adversary} before the miasma swallows the valley."
+        ],
+        "stages": [
+          {
+            "title": "Brew Miasma-Proof Antitoxin Pills",
+            "text": [
+              "Refine potent antitoxin pills to guard your lungs inside purple venom-mist."
+            ]
+          },
+          {
+            "title": "Follow the Poisoned Headwaters to {target_place}",
+            "text": [
+              "Trace the violet runoff straight to {adversary}'s venom camp at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Miasma-Breeder {adversary}",
+            "text": [
+              "Overpower {adversary} and burn every venom vat beside the headwaters."
+            ]
+          },
+          {
+            "title": "Report Clean Waters Restored at {place}",
+            "text": [
+              "Return to {place} with word of clean skies and collect {offerer}'s purse."
+            ]
+          }
+        ]
+      },
+      "qt_a7_88": {
+        "name": "Break {target_person}'s Ice-Estuary Smuggler Ring",
+        "stake_text": "Rogue skipper {target_person} has been slipping contraband blades through freezing river-fog near {place} to arm northern raiders; {offerer} hires you to stop them at {target_place}.",
+        "offer_text": [
+          "Customs just exposed the forged hull-brand stamped on this plank: {target_person}'s illicit weapons run straight through {target_place}'s estuary, and {offerer} hires you to seize the cache and break the smuggler.",
+          "Every dark-lantern landing logged this moon points to one cove at {target_place}; preferring quiet results over paperwork, {offerer} pays discreetly to see {target_person} intercepted and overpowered."
+        ],
+        "stages": [
+          {
+            "title": "Stake Out the Secret Ice-Dock at {target_place}",
+            "text": [
+              "Wait in freezing mist until {target_person}'s dark-hulled barge grounds at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Smuggler Captain {target_person}",
+            "text": [
+              "Overpower {target_person} and seal every crate of contraband blades."
+            ]
+          },
+          {
+            "title": "Inventory the Seized Contraband at {place}",
+            "text": [
+              "Work with {offerer} to trace the forge-marks on the confiscated steel."
+            ]
+          },
+          {
+            "title": "Claim the Estuary Bounty at {place}",
+            "text": [
+              "Collect {offerer}'s reward as lawful winter shipping resumes."
+            ]
+          }
+        ]
+      },
+      "qt_a7_89": {
+        "name": "Clear {target_person}'s Desert Raider Outpost at {target_place}",
+        "stake_text": "Frontier raiders under {target_person} just occupied an abandoned watchtower at {target_place} to ambush ore trains out of {place}; {offerer} posted a steep reward to clear the tower.",
+        "offer_text": [
+          "{target_person} has turned the ruined watchtower outside {target_place} into a desert raider fort; circling the blind approach on a torn sketch, {offerer} pledges strong coin to clear the outpost.",
+          "Western signal-talismans have stayed dead for three shifts because of {target_person}'s raiders; {offerer} needs a hard-riding fighter to hit {target_place} and topple the war-chief."
+        ],
+        "stages": [
+          {
+            "title": "Inscribe Outpost-Breaching Talismans",
+            "text": [
+              "Draw breaching talismans to crack the tower gate before sentries can signal."
+            ]
+          },
+          {
+            "title": "Approach the Watchtower at {target_place}",
+            "text": [
+              "Slip up the dry arroyo straight to the foot of {target_person}'s tower."
+            ]
+          },
+          {
+            "title": "Defeat Outpost Chief {target_person}",
+            "text": [
+              "Overpower {target_person} and raise the caravan banner atop the watchtower."
+            ]
+          },
+          {
+            "title": "Report the Ore Road Clear at {place}",
+            "text": [
+              "Return to {place} to claim {offerer}'s full bounty."
+            ]
+          }
+        ]
+      },
+      "qt_a7_90": {
+        "name": "Destroy {target_person}'s Deep-Jungle Venom Cauldron",
+        "stake_text": "Deep in the rainforest near {place}, rogue Nascent Soul brewer {target_person} is boiling a massive cauldron of ancient beast-venom; {offerer} fears runoff will poison the entire lower river.",
+        "offer_text": [
+          "Bitter fumes already taint the streams around {target_place} where {target_person} tends a deep-jungle venom cauldron; supplying camphor salt to blunt the stench, {offerer} hires a Nascent Soul hand to shatter it.",
+          "Acrid smoke is already curling out of the jungle canopy near {target_place}, one heavy downpour away from fouling the whole lower river; {offerer} needs a Nascent Soul hand to shut {target_person} down before the runoff spreads."
+        ],
+        "stages": [
+          {
+            "title": "Trace the Acrid Smoke to {target_place}",
+            "text": [
+              "Push through withered jungle brush to find {target_person}'s hidden clearing."
+            ]
+          },
+          {
+            "title": "Defeat Venom Brewer {target_person}",
+            "text": [
+              "Overpower {target_person} in Nascent Soul combat before the cauldron boils over."
+            ]
+          },
+          {
+            "title": "Incinerate the Slag and Cleanse the Stream",
+            "text": [
+              "Burn out every drop of residue and safeguard the headwaters through the rains."
+            ]
+          },
+          {
+            "title": "Report the Jungle Cleansed at {place}",
+            "text": [
+              "Return to {place} to accept {offerer}'s generous reward."
+            ]
+          }
+        ]
+      },
+      "qt_a7_91": {
+        "name": "Enforce the North Star Verdict Against Defiant {adversary}",
+        "stake_text": "The North Star Compact's appellate ruling at {place} settled the vein border, yet {adversary} tore up the writ in public and dug in; {offerer} dispatches a Nascent Soul champion to enforce the verdict.",
+        "offer_text": [
+          "Seven days past the North Star appellate deadline, {adversary} still sits defiant in {target_place}; {offerer} sends the gold-stamped verdict with you so a Nascent Soul champion can enforce it by steel.",
+          "\"Defiance of the Compact answers to only one argument,\" {offerer} says, sliding the enforcement blade forward and charging you to make {adversary} yield at {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Receive the Appellate Writ at {place}",
+            "text": [
+              "Review every Compact clause with {offerer} before riding out to enforce it."
+            ]
+          },
+          {
+            "title": "Read the Verdict Before {adversary} at {target_place}",
+            "text": [
+              "Proclaim the North Star ruling aloud before all witnesses at {target_place}."
+            ]
+          },
+          {
+            "title": "Subdue Defiant {adversary}",
+            "text": [
+              "Overwhelm {adversary} in Nascent Soul combat until their forces withdraw."
+            ]
+          },
+          {
+            "title": "Return the Enforcement Blade at {place}",
+            "text": [
+              "Confirm the verdict enforced to {offerer} and claim your honours."
+            ]
+          }
+        ]
+      },
+      "qt_a7_92": {
+        "name": "Punish Sea-Armistice Breaker {target_person}",
+        "stake_text": "The fragile coastal armistice off {place} was just shattered by Nascent Soul corsair {target_person}, who torched two grain junks; {offerer} hires a champion to strike them down at {target_place}.",
+        "offer_text": [
+          "Salt-blackened planking hauled from the harbour still reeks of corsair fire-oil: {target_person} broke the sea armistice before slipping back to {target_place}, driving {offerer} to hire a Nascent Soul hand.",
+          "Four slashed strips of the sea armistice lie spread on {offerer}'s ledger; the bounty is sealed, waiting for a Nascent Soul fighter to hit {target_place} and break {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Locate the Corsair Anchorage at {target_place}",
+            "text": [
+              "Track drifting pitch-soot straight to {target_person}'s hidden cove."
+            ]
+          },
+          {
+            "title": "Defeat Nascent Soul Corsair {target_person}",
+            "text": [
+              "Overpower {target_person} on the sea-rocks and scatter their raiding flotilla."
+            ]
+          },
+          {
+            "title": "Patrol the Shoals Until Peace Holds",
+            "text": [
+              "Guard coastal lanes for a full season until merchant sails move unafraid."
+            ]
+          },
+          {
+            "title": "Report the Sea-Lanes Secure at {place}",
+            "text": [
+              "Return to {place} to claim {offerer}'s coastal bounty."
+            ]
+          }
+        ]
+      },
+      "qt_a7_93": {
+        "name": "Restore the Over-Drawn Spirit Vein at {target_place}",
+        "stake_text": "A major feeder vein near {target_place} is flagging after decades of heavy draw; {offerer} at {place} hires a Nascent Soul master to craft a nurturing array and restore its pulse.",
+        "offer_text": [
+          "{offerer} hands you a dulled, drained spirit-stone, asking a Nascent Soul master to craft a nurturing array and restore the ancient vein at {target_place}.",
+          "{offerer} opens three years of declining vein readings, hiring you to carve a renewal plate at {place} and steady the feeder line at {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Carve a Spirit-Vein Renewal Array",
+            "text": [
+              "Craft a gentle circulation plate designed to replenish rather than drain the vein."
+            ]
+          },
+          {
+            "title": "Install the Renewal Plate at {target_place}",
+            "text": [
+              "Carry the freshly carved plate to the central vein-node at {target_place}."
+            ]
+          },
+          {
+            "title": "Guide the Vein's Recovery Across a Season",
+            "text": [
+              "Meditate a full season balancing ambient Qi until the vein pulses strong again."
+            ]
+          },
+          {
+            "title": "Confirm Vein Renewal at {place}",
+            "text": [
+              "Return to {place} to receive {offerer}'s reward and stewardship honours."
+            ]
+          }
+        ]
+      },
+      "qt_a7_94": {
+        "name": "Meet the Apex Sovereign's Vanguard — {target_person}",
+        "stake_text": "Ahead of a wandering Deity Transformation sovereign's arrival at {place}, their Nascent Soul vanguard {target_person} planted a challenge banner outside the gate; {offerer} asks you to answer.",
+        "offer_text": [
+          "{target_person}'s cloud-stamped challenge arrived right at {place}'s gate; refusing to let an apex vanguard run roughshod over the terrace, {offerer} asks a Nascent Soul champion to answer.",
+          "{offerer} raises a parting cup, entrusting {place}'s honour to your hands in single combat against {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Study {target_person}'s Style at {place}",
+            "text": [
+              "Examine the sword-marks {target_person} left outside the gate alongside {offerer}."
+            ]
+          },
+          {
+            "title": "Sharpen Your Edge Before the Bout",
+            "text": [
+              "Spend a season tempering composure and Qi until your form is razor-sharp."
+            ]
+          },
+          {
+            "title": "Defeat Vanguard Champion {target_person}",
+            "text": [
+              "Best {target_person} cleanly before the watching crowd at {place}."
+            ]
+          },
+          {
+            "title": "Claim Victory Honours at {place}",
+            "text": [
+              "Receive {offerer}'s rich prize and the hall's resounding praise."
+            ]
+          }
+        ]
+      },
+      "qt_a7_95": {
+        "name": "Reclaim the Ancient Frontier Vault From {adversary}",
+        "stake_text": "A buried frontier vault near {place} just cracked open and {adversary} seized its threshold to plunder archaic spirit arms; {offerer} implores a Nascent Soul champion to break their hold.",
+        "offer_text": [
+          "This half of an antique bronze key stays useless while {adversary} guards its twin inside {target_place}'s frontier vault; {offerer} wants a Nascent Soul champion to forge battle gear and raid the hold.",
+          "{offerer} unrolls a century-old vault chart, pledging a peerless treasure if you topple {adversary} at {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Forge a Vault-Breaching Artifact",
+            "text": [
+              "Refine a sturdy spirit weapon capable of sundering ancient vault wards."
+            ]
+          },
+          {
+            "title": "Reach the Vault Threshold at {target_place}",
+            "text": [
+              "Punch past outer sentries to force {adversary} into open battle at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Vault Usurper {adversary}",
+            "text": [
+              "Crush {adversary} in Nascent Soul combat to secure the vault entrance."
+            ]
+          },
+          {
+            "title": "Catalog and Seal the Ancient Relics",
+            "text": [
+              "Disarm the inner traps and crate every recovered relic across a full season."
+            ]
+          },
+          {
+            "title": "Deliver the Vault Relics at {place}",
+            "text": [
+              "Deliver the sealed crates to {offerer} at {place} and claim your grand prize."
+            ]
+          }
+        ]
+      },
+      "qt_a7_96": {
+        "name": "Nascent Soul Border-Deciding Duel Against {adversary}",
+        "stake_text": "Disputes over three border spirit-mines near {place} stand on the brink of all-out war; to spare hundreds of disciples, {offerer} agreed to stake the mines on a single Nascent Soul duel against {adversary}.",
+        "offer_text": [
+          "Rather than bleed hundreds of disciples along the border, one Nascent Soul duel at {target_place} settles the frontier; {offerer} urges you to brew fresh pills and carry the sect seal against {adversary}.",
+          "{offerer} displays the countersigned border-duel compact, entrusting you to defeat {adversary} at {target_place} so war never erupts."
+        ],
+        "stages": [
+          {
+            "title": "Compound Recovery Pills for the Duel",
+            "text": [
+              "Brew pure recovery pills to sustain your meridians through an arduous duel."
+            ]
+          },
+          {
+            "title": "Ascend the Border Terrace at {target_place}",
+            "text": [
+              "Step between both watching banners at {target_place} to face {adversary}."
+            ]
+          },
+          {
+            "title": "Defeat Rival Champion {adversary}",
+            "text": [
+              "Defeat {adversary} decisively to settle the border mines without further bloodshed."
+            ]
+          },
+          {
+            "title": "Witness the Border Transfer at {place}",
+            "text": [
+              "Stand guarantor across a full season until the new boundary stones settle firm."
+            ]
+          },
+          {
+            "title": "Receive Peace-Winner Honours at {place}",
+            "text": [
+              "Accept {offerer}'s grand reward and the gratitude of every spared disciple."
+            ]
+          }
+        ]
+      },
+      "qt_a7_97": {
+        "name": "Deity Transformation Roof-of-the-Continent Duel Against {target_person}",
+        "stake_text": "Renowned loose Deity Transformation sovereign {target_person} sent voice-transmission across {place}, inviting an equal to the roof of the continent for a pure summit bout.",
+        "offer_text": [
+          "{offerer} respectfully presents a white-cloud jade invitation, bidding a Deity Transformation sovereign face {target_person} atop {place}.",
+          "{offerer} sounds three sovereign welcome chimes, inviting you to test the ceiling of Deity Transformation against {target_person} at {place}."
+        ],
+        "stages": [
+          {
+            "title": "Review the Sovereign Challenge at {place}",
+            "text": [
+              "Set high-cloud bounds with {offerer} so battle shockwaves spare the valleys below."
+            ]
+          },
+          {
+            "title": "Refine a Sovereign-Grade Spirit Artifact",
+            "text": [
+              "Forge an unblemished artifact fit for a clash between Deity Transformation equals."
+            ]
+          },
+          {
+            "title": "Align Primordial Spirit Before the Clash",
+            "text": [
+              "Spend a season harmonizing spirit sense and heaven-earth Qi to peak clarity."
+            ]
+          },
+          {
+            "title": "Defeat Loose Sovereign {target_person}",
+            "text": [
+              "Best {target_person} cleanly above the clouds to earn continent-wide awe."
+            ]
+          },
+          {
+            "title": "Claim the Summit Keepsake at {place}",
+            "text": [
+              "Receive {offerer}'s prized keepsake and honours back at {place}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_98": {
+        "name": "Seal the Epoch Covenant by Defeating Dissenting Sovereign {adversary}",
+        "stake_text": "The post-1350 Epoch Covenant at {place} stands one seal from completion, yet dissenting Deity Transformation rival {adversary} seeks to wreck it for vein plunder; {offerer} begs you to subdue them.",
+        "offer_text": [
+          "One dissenting signature—{adversary}'s, holed up at {target_place}—still stalls the gold-stitched Epoch Covenant; {offerer} implores a Deity Transformation sovereign to force compliance and lock in peace.",
+          "{offerer} bows offering the century-council seal, entreating you to break {adversary}'s obstruction at {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Inscribe Covenant-Locking Spatial Talismans",
+            "text": [
+              "Draw sovereign talismans to anchor space so {adversary} cannot blink away."
+            ]
+          },
+          {
+            "title": "Confront {adversary} at {target_place}",
+            "text": [
+              "Lay the Epoch Covenant squarely before {adversary} at {target_place}."
+            ]
+          },
+          {
+            "title": "Subdue Dissenting Sovereign {adversary}",
+            "text": [
+              "Overwhelm {adversary} in Deity Transformation combat until they yield."
+            ]
+          },
+          {
+            "title": "Witness the Covenant Sealing at {place}",
+            "text": [
+              "Stand guarantor for a full season as every great sect affixes its final seal."
+            ]
+          },
+          {
+            "title": "Claim the Epoch Laurels at {place}",
+            "text": [
+              "Accept {offerer}'s supreme reward and the realm's lasting honour."
+            ]
+          }
+        ]
+      },
+      "qt_a7_99": {
+        "name": "Close the Tribulation Rift and Defeat Sovereign Fiend {adversary}",
+        "stake_text": "An anomalous tribulation rift near {place} is being siphoned by Deity Transformation fiend {adversary} at {target_place}; {offerer} pleads with you to forge an array, crush them, and shut the tear.",
+        "offer_text": [
+          "Tribulation arcs are ripping the sky over {target_place} while fiend {adversary} pries the breach wider; a lightning-split tablet on {offerer}'s desk summons a Deity Transformation master to forge an array and close it.",
+          "{offerer} raises a seven-sealed emergency dispatch, imploring you to strike down {adversary} at {target_place} before the sky-tear widens."
+        ],
+        "stages": [
+          {
+            "title": "Carve a Tribulation-Rift Sealing Array",
+            "text": [
+              "Forge a supreme array plate able to withstand Deity Transformation sky-fire."
+            ]
+          },
+          {
+            "title": "Enter the Rift-Storm at {target_place}",
+            "text": [
+              "Stride straight through crackling purple static to confront {adversary} at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Sovereign Fiend {adversary}",
+            "text": [
+              "Crush {adversary} in supreme combat to sever their hold over the tear."
+            ]
+          },
+          {
+            "title": "Weld the Tribulation Rift Shut at {target_place}",
+            "text": [
+              "Pour Deity Transformation Qi into your array for a full season until the sky knits whole."
+            ]
+          },
+          {
+            "title": "Report Calm Skies Restored at {place}",
+            "text": [
+              "Return to {place} to receive {offerer}'s peerless treasure of thanks."
+            ]
+          }
+        ]
+      },
+      "qt_a7_100": {
+        "name": "Anchor the Ninth Century Spirit-Pillar at {target_place}",
+        "stake_text": "The continent-wide alignment of nine great spirit veins reaches its crowning pillar at {target_place}; only a Deity Transformation sovereign commands the craft and Qi to anchor it for the next century.",
+        "offer_text": [
+          "Eight spirit-pillars already anchor the continent, leaving only the ninth star-node at {target_place}; unrolling the nine-star chart, {offerer} invites a Deity Transformation sovereign to forge pillar regalia and finish the century's work.",
+          "{offerer} presents the final sunrise-bright keystone jade, entreating you to travel to {target_place} and crown the century's grand work."
+        ],
+        "stages": [
+          {
+            "title": "Forge the Bronze Vein-Crown Cap",
+            "text": [
+              "Forge an unblemished spirit-crown artifact to cap the ninth monolith."
+            ]
+          },
+          {
+            "title": "Inscribe Century-Endurance Seals",
+            "text": [
+              "Draw nine archaic seals to hold the vein steady through a hundred winters."
+            ]
+          },
+          {
+            "title": "Carry the Pillar Crown to {target_place}",
+            "text": [
+              "Bring the forged crown and seals directly to the grand node at {target_place}."
+            ]
+          },
+          {
+            "title": "Channel Sovereign Qi Into the Ninth Pillar",
+            "text": [
+              "Meditate a full season binding all nine continental veins into serene harmony."
+            ]
+          },
+          {
+            "title": "Receive Century-Pillar Honours at {place}",
+            "text": [
+              "Return to {place} amid ringing celebration bells to claim {offerer}'s highest reward."
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "schema_version": 1,
+  "campaign": "act8_deepening",
+  "title": "Act VIII: Roots, Laws & Ascension",
+  "description": "Machine-readable contract locking disjoint pack filenames, ID prefixes/ranges, 12 verified uncovered Dao Ways (0 existing stories in live assets/data/events_stories.json), and 8 cross-era ov_act8_* world flags across @origins, @hoa-than, and @dao-ways.",
+  "live_baseline_checked": {
+    "world_history_start_year": 1200,
+    "probe_150y_window": [1200, 1349],
+    "events_stories_count": 304,
+    "npc_dialogue_highest_wfl_num": 290,
+    "npc_dialogue_highest_wfl_id": "wfl_290_a7w10_gp_pavilion_scrolls",
+    "wfl_start_index": 291,
+    "wfl_end_index": 310
+  },
+  "tracks": {
+    "@origins": {
+      "pack_file": "design/world/depth/act8_deepening/pack_act8_origins.json",
+      "outline_file": "design/world/depth/act8_deepening/OUTLINE_ORIGINS.md",
+      "id_prefixes": {
+        "stories": "story_a8o_",
+        "story_events": "st_a8o_",
+        "pulse_templates": "ev_a8p_",
+        "hook_templates": "ev_a8h_",
+        "quest_templates": "qt_a8_"
+      },
+      "id_ranges": {
+        "stories": ["story_a8o_01", "story_a8o_06"],
+        "pulse_templates": ["ev_a8p_01", "ev_a8p_18"],
+        "hook_templates": ["ev_a8h_01", "ev_a8h_18"],
+        "quest_templates": ["qt_a8_01", "qt_a8_09"]
+      },
+      "counts": {
+        "stories": 6,
+        "pulses": 18,
+        "hooks": 18,
+        "quests": 9
+      },
+      "required_gating": "All 6 stories (2 tan_tu, 2 gia_toc, 2 tong_mon), 18 pulses (6 per origin), and 18 hooks (6 per origin) MUST use native {\"type\": \"origin\", \"value\": \"tan_tu\" | \"gia_toc\" | \"tong_mon\"} gating."
+    },
+    "@hoa-than": {
+      "pack_file": "design/world/depth/act8_deepening/pack_act8_hoa_than.json",
+      "outline_file": "design/world/depth/act8_deepening/OUTLINE_HOA_THAN.md",
+      "id_prefixes": {
+        "stories": "story_a8h_",
+        "story_events": "st_a8h_",
+        "pulse_templates": "ev_a8p_",
+        "hook_templates": "ev_a8h_",
+        "quest_templates": "qt_a8_",
+        "cast_life": "cl_a8_",
+        "scripted_world_events": "swe_a8_",
+        "chronicles": "SWE-a8-",
+        "world_flag_lines": "wfl_291_a8_"
+      },
+      "id_ranges": {
+        "stories": ["story_a8h_01", "story_a8h_08"],
+        "pulse_templates": ["ev_a8p_19", "ev_a8p_24"],
+        "hook_templates": ["ev_a8h_19", "ev_a8h_24"],
+        "quest_templates": ["qt_a8_10", "qt_a8_17"],
+        "cast_life": ["cl_a8_01", "cl_a8_04"],
+        "scripted_world_events": ["swe_a8_01", "swe_a8_02"],
+        "chronicles": ["SWE-a8-01-*", "SWE-a8-02-*"],
+        "world_flag_lines": ["wfl_291_a8_*", "wfl_298_a8_*"]
+      },
+      "counts": {
+        "stories": 8,
+        "pulses": 6,
+        "hooks": 6,
+        "quests": 8,
+        "cast_life": 4,
+        "scripted_world_events": 2,
+        "world_flag_lines": 8
+      },
+      "required_gating": "All 8 stories MUST require realm_min >= 4 (Deity Transformation / Hóa Thần). Both SWEs MUST have year within [1200, 1349] and requires_alive: [] (with safe fallback branch) so 100% of SWEs fire in the 150-year probe."
+    },
+    "@dao-ways": {
+      "pack_file": "design/world/depth/act8_deepening/pack_act8_dao_ways.json",
+      "outline_file": "design/world/depth/act8_deepening/OUTLINE_DAO_WAYS.md",
+      "id_prefixes": {
+        "stories": "story_a8w_",
+        "story_events": "st_a8w_",
+        "hook_templates": "ev_a8h_",
+        "world_flag_lines": "wfl_299_a8_"
+      },
+      "id_ranges": {
+        "stories": ["story_a8w_01", "story_a8w_12"],
+        "hook_templates": ["ev_a8h_25", "ev_a8h_36"],
+        "world_flag_lines": ["wfl_299_a8_*", "wfl_310_a8_*"]
+      },
+      "counts": {
+        "stories": 12,
+        "hooks": 12,
+        "world_flag_lines": 12
+      },
+      "required_gating": "Each of the 12 stories MUST target a distinct Way from dao_ways (1:1 mapping, all 12 verified 0 existing stories in live assets/data/events_stories.json)."
+    }
+  },
+  "dao_ways": [
+    {
+      "id": "the_oath",
+      "category": "rules",
+      "name_vi": "Thệ Đạo",
+      "name_en": "Way of Oaths",
+      "dao_gloss": "Oaths — Oath to Heaven",
+      "road_name": "Thiên Thệ Lộ",
+      "suggested_story_id": "story_a8w_01"
+    },
+    {
+      "id": "vo_vi",
+      "category": "rules",
+      "name_vi": "Vô Vi Đạo",
+      "name_en": "Way of Non-Action",
+      "dao_gloss": "Non-Action — Rule by Not Acting",
+      "road_name": "Vô Vi Lộ",
+      "suggested_story_id": "story_a8w_02"
+    },
+    {
+      "id": "chan_gia",
+      "category": "rules",
+      "name_vi": "Chân Giả Đạo",
+      "name_en": "Way of Truth & Falsehood",
+      "dao_gloss": "Way of Truth & Falsehood",
+      "road_name": "Chân Giả Lộ",
+      "suggested_story_id": "story_a8w_03"
+    },
+    {
+      "id": "hoang_tuyen",
+      "category": "soul",
+      "name_vi": "Hoàng Tuyền Đạo",
+      "name_en": "Way of the Yellow Springs",
+      "dao_gloss": "The Yellow Springs — the Road to the Yellow Springs",
+      "road_name": "Hoàng Tuyền Lộ",
+      "suggested_story_id": "story_a8w_04"
+    },
+    {
+      "id": "nghi",
+      "category": "soul",
+      "name_vi": "Nghi Đạo",
+      "name_en": "Way of Creative Doubt",
+      "dao_gloss": "Way of Creative Doubt",
+      "road_name": "Biện Nghi Lộ",
+      "suggested_story_id": "story_a8w_05"
+    },
+    {
+      "id": "tuong_niem",
+      "category": "soul",
+      "name_vi": "Tưởng Niệm Đạo",
+      "name_en": "Way of Ancestral Remembrance",
+      "dao_gloss": "Way of Ancestral Remembrance",
+      "road_name": "Tưởng Niệm Lộ",
+      "suggested_story_id": "story_a8w_06"
+    },
+    {
+      "id": "pham_tam",
+      "category": "life",
+      "name_vi": "Phàm Tâm Đạo",
+      "name_en": "Way of the Mortal Heart",
+      "dao_gloss": "Way of the Mortal Heart",
+      "road_name": "Phàm Trần Lộ",
+      "suggested_story_id": "story_a8w_07"
+    },
+    {
+      "id": "co",
+      "category": "life",
+      "name_vi": "Cô Đạo",
+      "name_en": "Way of Solitude",
+      "dao_gloss": "Solitude — the Lone Star of Calamity",
+      "road_name": "Độc Hành Lộ",
+      "suggested_story_id": "story_a8w_08"
+    },
+    {
+      "id": "nhan",
+      "category": "defense",
+      "name_vi": "Nhẫn Đạo",
+      "name_en": "Way of Forbearance",
+      "dao_gloss": "Forbearance — Endure a Moment, and Wind and Waves Fall Still",
+      "road_name": "Nhẫn Nại Lộ",
+      "suggested_story_id": "story_a8w_09"
+    },
+    {
+      "id": "phan_than",
+      "category": "companion",
+      "name_vi": "Phân Thân Đạo",
+      "name_en": "Way of Clones",
+      "dao_gloss": "Clones — One Breath, Three Bodies",
+      "road_name": "Phân Thân Lộ",
+      "suggested_story_id": "story_a8w_10"
+    },
+    {
+      "id": "xa",
+      "category": "arms",
+      "name_vi": "Xạ Đạo",
+      "name_en": "Way of Archery",
+      "dao_gloss": "Archery — Shooting the Suns",
+      "road_name": "Xạ Nhật Lộ",
+      "suggested_story_id": "story_a8w_11"
+    },
+    {
+      "id": "chiem_omen",
+      "category": "arts",
+      "name_vi": "Chiêm Bốc Đạo",
+      "name_en": "Way of Hexagrams & Omens",
+      "dao_gloss": "Way of Hexagrams & Omens",
+      "road_name": "Bốc Quái Lộ",
+      "suggested_story_id": "story_a8w_12"
+    }
+  ],
+  "world_flags": [
+    {
+      "flag": "ov_act8_unregistered_vein_pact",
+      "setter_track": "@origins",
+      "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "meaning": "A Tán Tu player's mid-game reckoning over an unregistered spirit-vein squatting pact and Từ counting-house debt (sheltered loose cultivators vs sold coordinates to a Great Sect). Echoes decades later when the depleted vein scars a prefecture in @hoa-than and informs @dao-ways (the_oath / co) reactions."
+    },
+    {
+      "flag": "ov_act8_clan_ledger_secret",
+      "setter_track": "@origins",
+      "consumer_tracks": ["@dao-ways", "@hoa-than"],
+      "meaning": "A Gia Tộc player's mid-game reckoning with ancestral bloodline debt, heir marriage ledgers, or Tạ-Vương forged correspondence. Echoes into @dao-ways (chan_gia / tuong_niem) and @hoa-than lineage-succession reflections."
+    },
+    {
+      "flag": "ov_act8_sect_seal_complicity",
+      "setter_track": "@origins",
+      "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "meaning": "A Tông Môn player's choice inside elder-faction ledger discipline (e.g., Ngụy Thiết Luật's filed solstice weight or inner-outer scapegoating). Echoes into @hoa-than Great Sect tributary politics, SWE/CastLife, and @dao-ways (nhan / vo_vi)."
+    },
+    {
+      "flag": "ov_act8_yuan_qi_fissure",
+      "setter_track": "@hoa-than",
+      "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "meaning": "Resolution of the continental Heaven-Earth Yuan Qi thinning crisis across over-tapped ancestral veins (with Cù Thúy Bách / Quản Hoài Sơn / Dụ Tĩnh Lưu). Drives swe_a8_01 branches, wfl_291..298 reactions, and @dao-ways (vo_vi / chiem_omen) echoes."
+    },
+    {
+      "flag": "ov_act8_tribulation_vessel_truth",
+      "setter_track": "@hoa-than",
+      "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "meaning": "Player learned and judged the buried canon secret of Mạc Quy Khư's Quy Khư Bình and Đoạn Thương Hải's Thương Tang Kính (vessels drinking Hóa Thần tribulation lightning). Drives swe_a8_02 branches, wfl_291..298, and @dao-ways (nghi / chan_gia) echoes."
+    },
+    {
+      "flag": "ov_act8_ascension_choice",
+      "setter_track": "@hoa-than",
+      "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "meaning": "Player's stance on the brutal price of Phi Thăng (Ascension) vs remaining behind as a dwindling-lifespan guardian alongside Thôi Khinh Hồng, Từ Nhật Minh, or Tống Tọa Vân. Echoes in @hoa-than WFLs/SWEs and @dao-ways (pham_tam / co / tuong_niem)."
+    },
+    {
+      "flag": "ov_act8_yellow_springs_ledger",
+      "setter_track": "@dao-ways",
+      "consumer_tracks": ["@hoa-than", "@origins"],
+      "meaning": "Player's judgment of Hám Tàn Chung's breath-buying ledger, Mật Thu Ninh's dead-son lamp, and Lạc Đan Thanh's soul-threaded breakthrough pills in story_a8w_04 (hoang_tuyen). Echoes into @hoa-than lifespan-scarcity hooks/WFLs and @origins market whispers."
+    },
+    {
+      "flag": "ov_act8_oath_and_heart_mark",
+      "setter_track": "@dao-ways",
+      "consumer_tracks": ["@hoa-than", "@origins"],
+      "meaning": "Irreversible vow or mortal-heart anchor forged across Act VIII's flagship Dao Ways (the_oath / pham_tam / phan_than). Acknowledged by ancient Hóa Thần recluses, wfl_299..310 lines, and late-era hooks."
+    }
+  ],
+  "verified_anchors": {
+    "cast_keys": [
+      "mac_quy_khu",
+      "thoi_khinh_hong",
+      "doan_thuong_hai",
+      "tu_khong_hac_nien",
+      "cu_thuy_bach",
+      "to_duong_chi",
+      "duong_minh_chinh",
+      "nguy_thiet_luat",
+      "su_hoanh_duc",
+      "co_lang_suong",
+      "quan_hoai_son",
+      "tu_nhat_minh",
+      "nhiep_tan_sa",
+      "tram_tich_duong",
+      "du_tinh_luu",
+      "phan_vat_hoa",
+      "tong_toa_van",
+      "tham_bac_than",
+      "ngu_lam_son",
+      "to_van_chieu",
+      "hoa_trieu_duong",
+      "uy_thanh_diem",
+      "canh_truong_thien",
+      "tham_trung_binh",
+      "bien_chan_loi",
+      "la_trung_tin",
+      "ta_cuu_duong",
+      "luc_thuong_lam",
+      "on_trong_luong",
+      "tieu_thua_am",
+      "tu_binh_quyen",
+      "lac_dan_thanh",
+      "ham_tan_chung",
+      "khau_bach_thu",
+      "mat_thu_ninh",
+      "tra_ham_tuyen",
+      "gian_thu_dich",
+      "thu_van_trieu",
+      "tan_dinh_hanh",
+      "kim_van_ly",
+      "gia_hoi_xuan",
+      "ve_van_co"
+    ],
+    "sects": [
+      "thien_xu",
+      "tung_dao",
+      "lac_ha",
+      "thinh_vu",
+      "bang_tam",
+      "thuy_vi",
+      "phuong_minh",
+      "thien_bao",
+      "cung_tinh",
+      "van_khoi",
+      "nam_pho",
+      "le_hoa",
+      "chan_kim",
+      "lang_dao",
+      "phan_vu",
+      "thu_phan",
+      "cuu_cao",
+      "hong_lo",
+      "binh_thuy",
+      "truc_thuc"
+    ],
+    "regions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    "place_cids": [
+      1, 2, 5, 10, 20, 22, 33, 37, 45, 46, 47, 48, 50, 52, 53, 54,
+      57, 60, 66, 79, 81, 82, 86, 92, 187, 192, 198, 205, 208, 214,
+      218, 219, 220, 221, 223, 226, 229, 253, 385, 449, 558, 632,
+      669, 874, 1110, 1393, 1481, 1489
+    ],
+    "talisman_ids": [
+      "hoa_cau",
+      "kim_cuong",
+      "thanh_tam",
+      "liet_hoa_phu",
+      "canh_kim_phu",
+      "doc_sat_phu",
+      "thiet_cot_phu",
+      "huyen_thuan_phu",
+      "than_hanh",
+      "an_than",
+      "suc_dia",
+      "pha_canh"
+    ]
+  }
+}

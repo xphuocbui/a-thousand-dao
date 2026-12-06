@@ -1,0 +1,1635 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w4_w3_castlife_quests",
+  "owner": "@late-quests",
+  "cast_life_scenarios_add": [
+    {
+      "id": "cl_a7_21",
+      "category": "cultivation",
+      "year_min": 1220,
+      "year_max": 1348,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w3_way_storm_and_gale"
+      ],
+      "forbidden_flags": [
+        "cl_a7_21_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        6,
+        10,
+        14
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "bien_chan_loi",
+            "doan_thuong_hai",
+            "hau_vong_xuan"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "bui_phieu_binh",
+            "luc_truy_van",
+            "thoi_duong_giac"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "gale_lightning_accord",
+          "weight": 70,
+          "headline_vi": "Thử Nhịp Lôi – Phong Trên Đỉnh Gió Tại {place}",
+          "headline_en": "Matching Thunder and Wind Cadences Above {place}",
+          "text_vi": "Giữa cơn gió lớn quét ngang {place}, {a} cắm cọc đồng dẫn tiếng sấm còn {b} mượn luồng gió ngược xoay thân lướt nhẹ qua mép điện quang; đôi bên cùng lĩnh hội thêm một tầng tinh diệu của Lôi – Phong song đạo.",
+          "text_en": "As a heavy squall swept over {place}, {a} planted copper grounding rods to draw lightning while {b} rode the crosswind right along the crackling rim, leaving both masters sharper in Thunder Dao and Wind Dao.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_21_done"
+          ]
+        },
+        {
+          "id": "split_gust",
+          "weight": 30,
+          "headline_vi": "Tranh Luận Nhanh – Chậm Của Lôi Phong Tại {place}",
+          "headline_en": "Debating Speed and Strike of Storm Dao at {place}",
+          "text_vi": "Bên chén trà nguội tại {place}, {a} khẳng định sét đánh trước khi gió nổi còn {b} cho rằng gió dẫn đường cho mây tụ; cuộc đấu miệng biến thành trận tỉ thí thân pháp bất phân thắng bại.",
+          "text_en": "Over cooling tea at {place}, {a} argued the bolt strikes before wind wakes while {b} countered that wind gathers the cloud—turning a quiet debate into an exuberant, drawn footwork match.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 20
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_21_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_22",
+      "category": "expedition",
+      "year_min": 1225,
+      "year_max": 1348,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w3_way_shadow_and_venom"
+      ],
+      "forbidden_flags": [
+        "cl_a7_22_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        18,
+        19
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "sao_an_lan",
+            "quach_lam",
+            "manh_da_vu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "nghe_xuan_chi",
+            "ke_chu_sa",
+            "khuyet_van_ha"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "karst_herb_haul",
+          "weight": 65,
+          "headline_vi": "Hái Dược Đêm Trong Hang Đá Vôi Quanh {place}",
+          "headline_en": "Night-Karst Herb Gathering Outside {place}",
+          "text_vi": "Không thắp một ngọn đuốc nào quanh hang tối gần {place}, {a} dẫn bước theo hơi lạnh vách đá giúp {b} cắt trọn vạt lá đôi giải độc vốn chỉ nở sau canh ba.",
+          "text_en": "Without lighting a single torch inside the dark caverns near {place}, {a} guided {b} by cold stone drafts to harvest rare twin-leaf antidote blooms that open only past midnight.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 22
+            }
+          ],
+          "market_shock": [
+            {
+              "sect": "hong_dau",
+              "good_kind": "herb",
+              "delta": -0.1,
+              "duration_seasons": 4
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_22_done"
+          ]
+        },
+        {
+          "id": "sealed_vials",
+          "weight": 35,
+          "headline_vi": "Thử Thuốc Giữa Màn Đêm Tại {place}",
+          "headline_en": "Silent Toxin Testing in the Dark at {place}",
+          "text_vi": "Trong gian phòng không đèn ở {place}, {a} giấu kín khí tức thử độ nhạy của làn hương độc do {b} điều chế; cả hai chia tay bằng cái gật đầu thận trọng dành cho kẻ ngang cơ.",
+          "text_en": "Inside a lamp-free chamber at {place}, {a} veiled every breath to test the sensitivity of {b}'s refined venom mist, parting with the wary respect of two covert masters.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "rival",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_22_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_23",
+      "category": "bond",
+      "year_min": 1225,
+      "year_max": 1348,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w3_way_zither_and_dream"
+      ],
+      "forbidden_flags": [
+        "cl_a7_23_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        4,
+        12
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "ha_thinh_tung",
+            "lien_thieu_nghi",
+            "lo_van_khanh"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "ho_tung_nguyet",
+            "lan_vien_pham",
+            "ta_cuu_duong"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "autumn_string_dream",
+          "weight": 75,
+          "headline_vi": "Hòa Khúc Cầm – Mộng Đêm Thu Tại {place}",
+          "headline_en": "Zither and Dream Recital on an Autumn Night at {place}",
+          "text_vi": "Dưới mái hiên lặng gió tại {place}, {a} gảy một khúc cổ cầm trầm ấm trong khi {b} dẫn đạo ý Mộng Đạo giữ trọn dư âm không tan, khiến khách nghe đàn quanh viện trút bỏ hết ưu phiền.",
+          "text_en": "Beneath quiet eaves at {place}, {a} plucked an ancient zither air while {b} wove Dream Dao clarity around every decaying note, lifting weeks of fatigue from every listener in the courtyard.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 1
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_23_done"
+          ]
+        },
+        {
+          "id": "snapped_silk_string",
+          "weight": 25,
+          "headline_vi": "Dây Tơ Đứt Nửa Khúc Đêm Đàn Tại {place}",
+          "headline_en": "A Snapped Silk String Ends the Midnight Recital at {place}",
+          "text_vi": "Một phím chuyển gấp làm dây tơ cổ cầm bật đứt giữa lúc {a} và {b} giao cảm tâm thần tại {place}; đôi bên cùng phá lên cười rồi ghi chú lại đoạn hòa âm còn dang dở.",
+          "text_en": "A bold modulation snapped a silk string mid-phrase as {a} and {b} traded resonant Dao intent at {place}, leaving both laughing as they inked the unfinished score together.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 16
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_23_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_24",
+      "category": "war",
+      "year_min": 1220,
+      "year_max": 1348,
+      "cooldown_seasons": 14,
+      "max_fires": 2,
+      "requires_flags": [],
+      "forbidden_flags": [],
+      "requires_sect_war": true,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "khuat_dinh_cuong",
+            "can_tung_han",
+            "muc_han_nhan"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "dong_kien_luy",
+            "hoan_co_bach",
+            "hung_phan_vu"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "iron_array_lock",
+          "weight": 70,
+          "headline_vi": "Trận Pháp Hợp Lực Luyện Thể Khóa Chặt Tuyến Thủ Tại {place}",
+          "headline_en": "Formation Plates and Iron Bodies Lock the Line at {place}",
+          "text_vi": "Giữa trận giao tranh dữ dội quanh {place}, {a} đặt trận bàn dẫn khí ổn định thế trận còn {b} lấy thân thể cứng như sắt đứng chắn ngay mắt trận yếu nhất, giữ nguyên phòng tuyến không lùi nửa bước.",
+          "text_en": "Under heavy siege outside {place}, {a} anchored interlocking array plates while {b} stood iron-framed over the weakest node, holding the bastion line unbroken through the clash.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "battle_hardened",
+              "actor_idx": 1
+            }
+          ]
+        },
+        {
+          "id": "battered_plate",
+          "weight": 30,
+          "headline_vi": "Cứu Trận Bàn Vỡ Giữa Khói Lửa {place}",
+          "headline_en": "Saving the Fractured Array Core at {place}",
+          "text_vi": "Khi một góc trận bàn nứt vỡ dưới đợt công phá vào {place}, {b} gánh trọn dư chấn giúp {a} kịp thay lõi ngọc trước lúc trận pháp sụp đổ.",
+          "text_en": "When siege strikes cracked an outer array plate at {place}, {b} absorbed the shockwave bodily so {a} could slot a fresh jade core before the ward collapsed.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "debt",
+              "delta": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_25",
+      "category": "expedition",
+      "year_min": 1327,
+      "year_max": 1349,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_era_1327_boundary_stele_audit"
+      ],
+      "forbidden_flags": [
+        "cl_a7_25_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        3,
+        9,
+        11
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "lam_thuy_uyen",
+            "khau_muc_van",
+            "lam_tuyet_dieu"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "dich_kinh_lam",
+            "doan_thanh_lang",
+            "khau_thien_tu"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "stele_road_rescue",
+          "weight": 70,
+          "headline_vi": "Hiệp Khách Và Ngự Thú Sư Giải Vây Đoàn Khảo Sát Tại {place}",
+          "headline_en": "Beast-Tamer and Knight-Errant Rescue Stele Surveyors Near {place}",
+          "text_vi": "Khi đoàn đo giới bi bị bầy yêu thú lạc đàn chặn đường gần {place}, {a} dùng tiếng sáo dịu bầy thú trong lúc {b} chắn kiếm bảo vệ các thư lại an toàn, để lại giai thoại đẹp khắp vùng biên.",
+          "text_en": "When a startled beast pack cornered boundary surveyors near {place}, {a} calmed the lead alpha with a bone flute while {b} stood sword-drawn before the scribes, earning warm praise along the frontier.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "renowned",
+              "actor_idx": 1
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_25_done"
+          ]
+        },
+        {
+          "id": "frontier_toast",
+          "weight": 30,
+          "headline_vi": "Cạn Chén Rượu Biên Ải Bên Giới Bi {place}",
+          "headline_en": "Sharing Frontier Wine Beside the {place} Boundary Stele",
+          "text_vi": "Sau buổi kiểm tra giới bi yên ả quanh {place}, {a} cùng {b} buộc ngựa bên bia đá mới quét rêu, uống cạn bầu rượu nhạt và hẹn ngày tái ngộ trên đường hành hiệp.",
+          "text_en": "After a quiet boundary survey near {place}, {a} and {b} tethered their mounts beside the freshly scrubbed stele, splitting a gourd of dry wine and swearing to meet again on the road.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 18
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_25_done"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl_a7_26",
+      "category": "bond",
+      "year_min": 1230,
+      "year_max": 1350,
+      "cooldown_seasons": 16,
+      "max_fires": 1,
+      "requires_flags": [
+        "ov_act7_w3_way_time_and_karma"
+      ],
+      "forbidden_flags": [
+        "cl_a7_26_done"
+      ],
+      "requires_sect_war": false,
+      "requires_market_shock": false,
+      "same_region": false,
+      "regions": [
+        1,
+        7,
+        10,
+        13,
+        14,
+        20
+      ],
+      "actors": [
+        {
+          "slot": "a",
+          "cast_keys": [
+            "mac_quy_khu",
+            "so_ngoc_ho",
+            "lich_huong_tram"
+          ]
+        },
+        {
+          "slot": "b",
+          "cast_keys": [
+            "tram_tich_duong",
+            "lo_thu_ha",
+            "luc_thuong_lam"
+          ]
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "hourglass_ledger",
+          "weight": 100,
+          "headline_vi": "Đếm Cát Luận Nhân Quả Trăm Năm Tại {place}",
+          "headline_en": "Weighing Centuries of Karma Over Falling Sand at {place}",
+          "text_vi": "Trước bình cát chảy chầm chậm tại {place}, {a} nhắc chuyện thời gian bào mòn bao đại tông hưng phế còn {b} lần giở sổ nhân quả cũ, cả hai cùng mỉm cười khép lại một mối chấp niệm nhiều đời.",
+          "text_en": "Beside a slowly trickling sand-glass at {place}, {a} spoke of epochs wearing away proud gates while {b} closed an ancient ledger of debts, parting lighter by a century's weight.",
+          "ties_add": [
+            {
+              "a_idx": 0,
+              "b_idx": 1,
+              "kind": "friend",
+              "delta": 24
+            }
+          ],
+          "grant_traits": [
+            {
+              "trait": "enlightened",
+              "actor_idx": 0
+            }
+          ],
+          "set_world_flags": [
+            "cl_a7_26_done"
+          ]
+        }
+      ]
+    }
+  ],
+  "quest_templates": [
+    {
+      "id": "qt_a7_43",
+      "name": "Thử Lôi – Phong song đạo trước {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "breakthrough",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall",
+        "peak",
+        "city"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Những cọc đồng cháy sém quanh võ đài {place} vừa được thay mới cho kỳ thử Lôi Đạo – Phong Đạo; {offerer} chỉ mở mật thư lĩnh ngộ cho ai trụ vững trước {target_person}.",
+      "offer_text": [
+        "Đài gió tại {place} chiều nay chỉ mở cho một trận Lôi – Phong song đạo; cọc đồng khắc phù đã đóng sẵn, {offerer} muốn xem tốc độ và quyết lực giữa ngươi với {target_person} ai nhỉnh hơn.",
+        "{offerer} gõ nhẹ vào thanh đồng khắc Lôi văn, hẹn ngươi bước lên đài gió ở {place} giao đấu cùng {target_person} để xem ai giữ tâm vững hơn giữa cơn giông."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "nearest_living_calling",
+          "calling": "duelist",
+          "optional": false
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Kiểm tra cọc dẫn lôi tại {place}",
+          "text": [
+            "Nghe {offerer} căn dặn cách đón nhịp gió trước khi bước vào trận thử đạo."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Điều tức theo nhịp gió núi",
+          "text": [
+            "Luyện thân pháp và điều hòa lôi khí suốt một mùa để sẵn sàng xuất chiêu."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "offer_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại cao thủ thử đạo {target_person}",
+          "text": [
+            "Phá tan thế công dồn dập của {target_person} trên đài thử đạo."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nhận điểm ngộ Lôi – Phong tại {place}",
+          "text": [
+            "Nhận trực tiếp lời điểm phá đạo lộ từ {offerer} tại {place}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "tree_point",
+        "tree_points": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -5
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_44",
+      "name": "Phá Ám – Độc song trận của {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "grudge",
+        "duel",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Ba lọ giải độc tại kho dược {place} vừa bị đánh tráo bằng bột mù ánh sáng; {offerer} lần ra kẻ đứng sau là {adversary} đang chuẩn bị mẻ độc sương mới.",
+      "offer_text": [
+        "Khói độc của {adversary} đang lan dọc lối mòn quanh {target_place}; trước khi xuất phát, {offerer} dúi vào tay ngươi lá thử độc tươi, dặn hãy luyện sẵn đan giải độc rồi mới hạ thủ.",
+        "{offerer} đẩy chiếc bình sứ rỗng còn vương mùi khói đắng qua bàn, ủy thác ngươi tự tay luyện đan giải độc rồi đuổi theo đánh gục {adversary} ngay tại {target_place}."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "pill",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Luyện đan thanh tâm giải độc",
+          "text": [
+            "Chế lô đan giải độc giữ thần thức minh mẫn trong màn đêm."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Lần theo {adversary} tới {target_place}",
+          "text": [
+            "Lần theo mùi thảo dược cháy khét để ép {adversary} lộ diện tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại kẻ dụng độc {adversary}",
+          "text": [
+            "Khuất phục {adversary} và tịch thu toàn bộ bình độc chưa kịp phát tán."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Hồi báo phá giải độc kế tại {place}",
+          "text": [
+            "Nộp lại tang vật cho {offerer} tại {place} và nhận bí quyết kháng độc."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Ám Độc Bất Xâm",
+        "mods": [
+          {
+            "stat": "dan_doc_resist_pct",
+            "value": 5.0
+          },
+          {
+            "stat": "evade_pct",
+            "value": 3.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.3
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.3
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_45",
+      "name": "Trảm mộng phá huyền cầm trước {target_person}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "secret",
+        "duel",
+        "place_fact",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 2,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Nhiều tu sĩ nghỉ đêm quanh {place} bỗng chìm vào mộng mị sau tiếng đàn đêm không rõ nguồn gốc; {offerer} nghi một tán tu Cầm – Mộng song đạo đang thử thuật tại {target_place}.",
+      "offer_text": [
+        "\"Đừng nghe trọn một khúc đàn ở {target_place},\" {offerer} cảnh báo gọn bên sợi dây tơ đứt—ai bước vào màn mộng của {target_person} mà giữ được thần thức tỉnh táo sẽ nhận trọn tiền thưởng.",
+        "Khách trọ quanh vùng mấy đêm nay đều tỉnh dậy trong cơn kiệt sức vì tiếng đàn lạ vọng về từ {target_place}; {offerer} cần người đủ định lực lần vào màn mộng dứt tay {target_person}."
+      ],
+      "slots": {
+        "target_person": {
+          "bind": "new_person",
+          "archetype": "tan_tu",
+          "realm_offset": -1
+        },
+        "target_place": {
+          "bind": "same_region_wild",
+          "max_travel": 3
+        }
+      },
+      "params": {
+        "mission_seasons": [
+          1,
+          2
+        ],
+        "cash_share": [
+          0.1,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "visit",
+          "window": 2,
+          "place_slot": "target_place",
+          "if_target_lost": "skip",
+          "title": "Lần theo tiếng đàn đêm tới {target_place}",
+          "text": [
+            "Lần theo dư âm huyền cầm vang trong sương tới chỗ ẩn của {target_person}."
+          ]
+        },
+        {
+          "kind": "mission",
+          "seasons": 1,
+          "use_mission_param": true,
+          "window": 3,
+          "place_slot": "target_place",
+          "if_target_lost": "orphan",
+          "title": "Giữ tâm tỉnh táo phá màn mộng cảnh",
+          "text": [
+            "Kiên trì điều tức vượt qua ba lớp huyễn âm trước khi áp sát người gảy đàn."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "target_person",
+          "if_target_lost": "drop",
+          "title": "Đánh bại cầm sư mộng cảnh {target_person}",
+          "text": [
+            "Đánh gục {target_person} khiến khúc đàn mê hoặc lập tức dứt hẳn."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Trả lại đêm yên tĩnh cho {place}",
+          "text": [
+            "Trở về {place} báo tin bình an và nhận thưởng công từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Tĩnh Tâm Phá Mộng",
+        "mods": [
+          {
+            "stat": "tam_ma_resist_pct",
+            "value": 5.0
+          },
+          {
+            "stat": "than_thuc_pct",
+            "value": 3.5
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.4
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 8
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.3
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_46",
+      "name": "Phá trận rèn cốt Trận – Thể song đạo trước {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "sect"
+      ],
+      "fact_kinds": [
+        "duel",
+        "war",
+        "breakthrough",
+        "any"
+      ],
+      "place_kinds": [
+        "great_seat",
+        "minor_seat",
+        "sect_hall"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 8,
+      "stake_text": "Những phiến đá trận khắc dấu chùy sắt vừa được xếp vòng quanh thao trường {place}; {offerer} đòi một bậc Nguyên Anh tự tay phá trận và khuất phục {adversary}.",
+      "offer_text": [
+        "Tấm trận lệnh đá nặng tay vừa được đóng dấu điều động từ {offerer}: vòng thủ Trận – Thể của {adversary} tại {target_place} chưa từng bị xuyên phá, và ngươi là người được chọn bước vào.",
+        "Vòng trận đá chùy sắt dựng tại {target_place} đã chặn đứng ba đợt khiêu chiến liên tiếp; {offerer} đang tìm bậc Nguyên Anh tự khắc trận bàn phá vây và khuất phục {adversary} ngay trong vòng trận."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "craft",
+          "item_class": "formation",
+          "quality_min": 0,
+          "window": 3,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Khắc trận bàn phản chế mắt trận",
+          "text": [
+            "Chuẩn bị trận bàn khắc đúng điểm gãy trong thế thủ của {adversary}."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Bước vào vòng trận tại {target_place}",
+          "text": [
+            "Đặt chân vào tâm trận tại {target_place} đối diện trực tiếp {adversary}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại {adversary} giữa tâm trận",
+          "text": [
+            "Đánh vỡ cả trận pháp lẫn thân pháp phòng ngự của {adversary}."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Nhận điểm ngộ Trận – Thể tại {place}",
+          "text": [
+            "Trở về {place} được {offerer} truyền trao tâm đắc kết hợp trận lý và luyện thể."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "tree_point",
+        "tree_points": 1
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 10
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.3
+        },
+        {
+          "on": "failed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": -7
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_47",
+      "name": "Hiệp đạo trừ ác, truy kích {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "grudge",
+        "duel",
+        "war",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 4,
+      "weight": 9,
+      "stake_text": "Một chiếc thẻ đồng hiệp ước vỡ đôi vừa được gửi về {place} cùng tin {adversary} tàn sát linh thú hộ sơn và uy hiếp dân làng quanh vùng của {offerer}.",
+      "offer_text": [
+        "Nửa thẻ đồng hiệp ước gãy đôi là lời chứng cuối cùng từ biên giới; {offerer} trông cậy một bậc Nguyên Anh ghé {target_place}, thay công đạo hỏi tội kẻ bội ước {adversary}.",
+        "Linh thú hộ sơn bị tàn sát, thôn xóm ven biên sống trong nơm nớp vì hành vi bội ước của {adversary}; {offerer} mong một bậc Nguyên Anh ghé {target_place} thay trời hành đạo, nối lại uy tín thẻ hiệp ước."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Tiếp nhận thẻ hiệp ước tại {place}",
+          "text": [
+            "Ghi nhớ lời kể nhân chứng và nhận dấu vết truy tìm {adversary} từ {offerer}."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đuổi kịp {adversary} tại {target_place}",
+          "text": [
+            "Lần theo dấu thú bị thương để chặn đầu {adversary} ngay tại {target_place}."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Trừng trị kẻ phá ước {adversary}",
+          "text": [
+            "Đánh bại {adversary} quang minh chính đại để giữ trọn uy danh Hiệp Đạo."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Gắn lại thẻ đồng hiệp ước tại {place}",
+          "text": [
+            "Trở về {place} báo tin hoàn thành và nhận khen thưởng từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "quest_boon",
+        "title": "Hiệp Cốt Ngự Phong",
+        "mods": [
+          {
+            "stat": "attack_pct",
+            "value": 4.5
+          },
+          {
+            "stat": "travel_speed_pct",
+            "value": 5.0
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.45
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "injury",
+          "amount": 0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.35
+        }
+      ]
+    },
+    {
+      "id": "qt_a7_48",
+      "name": "Trả dứt nhân quả Thời – Nghiệp cùng {adversary}",
+      "tier": "major",
+      "offer_kinds": [
+        "person",
+        "sect"
+      ],
+      "fact_kinds": [
+        "debt",
+        "grudge",
+        "death",
+        "secret",
+        "any"
+      ],
+      "place_kinds": [
+        "any"
+      ],
+      "realm_min": 3,
+      "realm_max": 3,
+      "weight": 8,
+      "stake_text": "Hạt cát trong bình đo thời gian cổ tại {place} vừa ngừng chảy đúng lúc {adversary} gửi chiến thư đòi món nợ truyền thừa từ trăm năm trước với {offerer}.",
+      "offer_text": [
+        "{offerer} mở trang sổ nhân quả ố vàng, nhờ ngươi tới {target_place} đối diện {adversary} phân rõ phải trái bằng trận đấu Nguyên Anh.",
+        "Món nợ truyền thừa kéo dài tròn trăm năm nay bị {adversary} lôi ra làm cớ gây hấn; thay vì để dây dưa sang đời sau, {offerer} nhờ ngươi hẹn gặp đối phương tại {target_place} chốt sổ dứt khoát bằng trận Nguyên Anh."
+      ],
+      "slots": {
+        "adversary": {
+          "bind": "fact_adversary",
+          "optional": false
+        },
+        "target_place": {
+          "bind": "slot_person_place",
+          "person_slot": "adversary"
+        }
+      },
+      "params": {
+        "cash_share": [
+          0.12,
+          0.2
+        ]
+      },
+      "stages": [
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Đối chiếu sổ nhân quả cổ tại {place}",
+          "text": [
+            "Cùng {offerer} xác nhận từng khoản ân oán để bước ra đối chất không thẹn lòng."
+          ]
+        },
+        {
+          "kind": "visit",
+          "window": 3,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Gặp {adversary} tại {target_place}",
+          "text": [
+            "Đặt tờ văn khế cổ trước mặt {adversary} tại {target_place} để khép lại nhân quả."
+          ]
+        },
+        {
+          "kind": "defeat",
+          "window": 4,
+          "place_slot": "target_place",
+          "target_slot": "adversary",
+          "if_target_lost": "drop",
+          "title": "Đánh bại {adversary} khép sổ trăm năm",
+          "text": [
+            "Hạ gục {adversary} khiến món nợ truyền thừa chính thức chấm dứt."
+          ]
+        },
+        {
+          "kind": "event",
+          "window": 2,
+          "place_slot": "offer_place",
+          "if_target_lost": "orphan",
+          "title": "Đốt khế ước cũ và lĩnh ngộ tại {place}",
+          "text": [
+            "Trở về {place} hóa tro bản khế ước cũ và nhận tâm đắc cảnh giới từ {offerer}."
+          ]
+        }
+      ],
+      "rare_reward": {
+        "type": "insight"
+      },
+      "outcomes": [
+        {
+          "on": "completed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": 0.45
+        },
+        {
+          "on": "completed",
+          "role": "adversary",
+          "effect": "wealth",
+          "amount_share": -0.35
+        },
+        {
+          "on": "completed",
+          "role": "offerer_sect",
+          "effect": "standing",
+          "amount": 9
+        },
+        {
+          "on": "failed",
+          "role": "offerer",
+          "effect": "wealth",
+          "amount_share": -0.35
+        }
+      ]
+    }
+  ],
+  "l10n_vi": {
+    "quest_templates": {
+      "qt_a7_43": {
+        "name": "Thử Lôi – Phong song đạo trước {target_person}",
+        "stake_text": "Những cọc đồng cháy sém quanh võ đài {place} vừa được thay mới cho kỳ thử Lôi Đạo – Phong Đạo; {offerer} chỉ mở mật thư lĩnh ngộ cho ai trụ vững trước {target_person}.",
+        "offer_text": [
+          "Đài gió tại {place} chiều nay chỉ mở cho một trận Lôi – Phong song đạo; cọc đồng khắc phù đã đóng sẵn, {offerer} muốn xem tốc độ và quyết lực giữa ngươi với {target_person} ai nhỉnh hơn.",
+          "{offerer} gõ nhẹ vào thanh đồng khắc Lôi văn, hẹn ngươi bước lên đài gió ở {place} giao đấu cùng {target_person} để xem ai giữ tâm vững hơn giữa cơn giông."
+        ],
+        "stages": [
+          {
+            "title": "Kiểm tra cọc dẫn lôi tại {place}",
+            "text": [
+              "Nghe {offerer} căn dặn cách đón nhịp gió trước khi bước vào trận thử đạo."
+            ]
+          },
+          {
+            "title": "Điều tức theo nhịp gió núi",
+            "text": [
+              "Luyện thân pháp và điều hòa lôi khí suốt một mùa để sẵn sàng xuất chiêu."
+            ]
+          },
+          {
+            "title": "Đánh bại cao thủ thử đạo {target_person}",
+            "text": [
+              "Phá tan thế công dồn dập của {target_person} trên đài thử đạo."
+            ]
+          },
+          {
+            "title": "Nhận điểm ngộ Lôi – Phong tại {place}",
+            "text": [
+              "Nhận trực tiếp lời điểm phá đạo lộ từ {offerer} tại {place}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_44": {
+        "name": "Phá Ám – Độc song trận của {adversary}",
+        "stake_text": "Ba lọ giải độc tại kho dược {place} vừa bị đánh tráo bằng bột mù ánh sáng; {offerer} lần ra kẻ đứng sau là {adversary} đang chuẩn bị mẻ độc sương mới.",
+        "offer_text": [
+          "Khói độc của {adversary} đang lan dọc lối mòn quanh {target_place}; trước khi xuất phát, {offerer} dúi vào tay ngươi lá thử độc tươi, dặn hãy luyện sẵn đan giải độc rồi mới hạ thủ.",
+          "{offerer} đẩy chiếc bình sứ rỗng còn vương mùi khói đắng qua bàn, ủy thác ngươi tự tay luyện đan giải độc rồi đuổi theo đánh gục {adversary} ngay tại {target_place}."
+        ],
+        "stages": [
+          {
+            "title": "Luyện đan thanh tâm giải độc",
+            "text": [
+              "Chế lô đan giải độc giữ thần thức minh mẫn trong màn đêm."
+            ]
+          },
+          {
+            "title": "Lần theo {adversary} tới {target_place}",
+            "text": [
+              "Lần theo mùi thảo dược cháy khét để ép {adversary} lộ diện tại {target_place}."
+            ]
+          },
+          {
+            "title": "Đánh bại kẻ dụng độc {adversary}",
+            "text": [
+              "Khuất phục {adversary} và tịch thu toàn bộ bình độc chưa kịp phát tán."
+            ]
+          },
+          {
+            "title": "Hồi báo phá giải độc kế tại {place}",
+            "text": [
+              "Nộp lại tang vật cho {offerer} tại {place} và nhận bí quyết kháng độc."
+            ]
+          }
+        ]
+      },
+      "qt_a7_45": {
+        "name": "Trảm mộng phá huyền cầm trước {target_person}",
+        "stake_text": "Nhiều tu sĩ nghỉ đêm quanh {place} bỗng chìm vào mộng mị sau tiếng đàn đêm không rõ nguồn gốc; {offerer} nghi một tán tu Cầm – Mộng song đạo đang thử thuật tại {target_place}.",
+        "offer_text": [
+          "\"Đừng nghe trọn một khúc đàn ở {target_place},\" {offerer} cảnh báo gọn bên sợi dây tơ đứt—ai bước vào màn mộng của {target_person} mà giữ được thần thức tỉnh táo sẽ nhận trọn tiền thưởng.",
+          "Khách trọ quanh vùng mấy đêm nay đều tỉnh dậy trong cơn kiệt sức vì tiếng đàn lạ vọng về từ {target_place}; {offerer} cần người đủ định lực lần vào màn mộng dứt tay {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Lần theo tiếng đàn đêm tới {target_place}",
+            "text": [
+              "Lần theo dư âm huyền cầm vang trong sương tới chỗ ẩn của {target_person}."
+            ]
+          },
+          {
+            "title": "Giữ tâm tỉnh táo phá màn mộng cảnh",
+            "text": [
+              "Kiên trì điều tức vượt qua ba lớp huyễn âm trước khi áp sát người gảy đàn."
+            ]
+          },
+          {
+            "title": "Đánh bại cầm sư mộng cảnh {target_person}",
+            "text": [
+              "Đánh gục {target_person} khiến khúc đàn mê hoặc lập tức dứt hẳn."
+            ]
+          },
+          {
+            "title": "Trả lại đêm yên tĩnh cho {place}",
+            "text": [
+              "Trở về {place} báo tin bình an và nhận thưởng công từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_46": {
+        "name": "Phá trận rèn cốt Trận – Thể song đạo trước {adversary}",
+        "stake_text": "Những phiến đá trận khắc dấu chùy sắt vừa được xếp vòng quanh thao trường {place}; {offerer} đòi một bậc Nguyên Anh tự tay phá trận và khuất phục {adversary}.",
+        "offer_text": [
+          "Tấm trận lệnh đá nặng tay vừa được đóng dấu điều động từ {offerer}: vòng thủ Trận – Thể của {adversary} tại {target_place} chưa từng bị xuyên phá, và ngươi là người được chọn bước vào.",
+          "Vòng trận đá chùy sắt dựng tại {target_place} đã chặn đứng ba đợt khiêu chiến liên tiếp; {offerer} đang tìm bậc Nguyên Anh tự khắc trận bàn phá vây và khuất phục {adversary} ngay trong vòng trận."
+        ],
+        "stages": [
+          {
+            "title": "Khắc trận bàn phản chế mắt trận",
+            "text": [
+              "Chuẩn bị trận bàn khắc đúng điểm gãy trong thế thủ của {adversary}."
+            ]
+          },
+          {
+            "title": "Bước vào vòng trận tại {target_place}",
+            "text": [
+              "Đặt chân vào tâm trận tại {target_place} đối diện trực tiếp {adversary}."
+            ]
+          },
+          {
+            "title": "Đánh bại {adversary} giữa tâm trận",
+            "text": [
+              "Đánh vỡ cả trận pháp lẫn thân pháp phòng ngự của {adversary}."
+            ]
+          },
+          {
+            "title": "Nhận điểm ngộ Trận – Thể tại {place}",
+            "text": [
+              "Trở về {place} được {offerer} truyền trao tâm đắc kết hợp trận lý và luyện thể."
+            ]
+          }
+        ]
+      },
+      "qt_a7_47": {
+        "name": "Hiệp đạo trừ ác, truy kích {adversary}",
+        "stake_text": "Một chiếc thẻ đồng hiệp ước vỡ đôi vừa được gửi về {place} cùng tin {adversary} tàn sát linh thú hộ sơn và uy hiếp dân làng quanh vùng của {offerer}.",
+        "offer_text": [
+          "Nửa thẻ đồng hiệp ước gãy đôi là lời chứng cuối cùng từ biên giới; {offerer} trông cậy một bậc Nguyên Anh ghé {target_place}, thay công đạo hỏi tội kẻ bội ước {adversary}.",
+          "Linh thú hộ sơn bị tàn sát, thôn xóm ven biên sống trong nơm nớp vì hành vi bội ước của {adversary}; {offerer} mong một bậc Nguyên Anh ghé {target_place} thay trời hành đạo, nối lại uy tín thẻ hiệp ước."
+        ],
+        "stages": [
+          {
+            "title": "Tiếp nhận thẻ hiệp ước tại {place}",
+            "text": [
+              "Ghi nhớ lời kể nhân chứng và nhận dấu vết truy tìm {adversary} từ {offerer}."
+            ]
+          },
+          {
+            "title": "Đuổi kịp {adversary} tại {target_place}",
+            "text": [
+              "Lần theo dấu thú bị thương để chặn đầu {adversary} ngay tại {target_place}."
+            ]
+          },
+          {
+            "title": "Trừng trị kẻ phá ước {adversary}",
+            "text": [
+              "Đánh bại {adversary} quang minh chính đại để giữ trọn uy danh Hiệp Đạo."
+            ]
+          },
+          {
+            "title": "Gắn lại thẻ đồng hiệp ước tại {place}",
+            "text": [
+              "Trở về {place} báo tin hoàn thành và nhận khen thưởng từ {offerer}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_48": {
+        "name": "Trả dứt nhân quả Thời – Nghiệp cùng {adversary}",
+        "stake_text": "Hạt cát trong bình đo thời gian cổ tại {place} vừa ngừng chảy đúng lúc {adversary} gửi chiến thư đòi món nợ truyền thừa từ trăm năm trước với {offerer}.",
+        "offer_text": [
+          "{offerer} mở trang sổ nhân quả ố vàng, nhờ ngươi tới {target_place} đối diện {adversary} phân rõ phải trái bằng trận đấu Nguyên Anh.",
+          "Món nợ truyền thừa kéo dài tròn trăm năm nay bị {adversary} lôi ra làm cớ gây hấn; thay vì để dây dưa sang đời sau, {offerer} nhờ ngươi hẹn gặp đối phương tại {target_place} chốt sổ dứt khoát bằng trận Nguyên Anh."
+        ],
+        "stages": [
+          {
+            "title": "Đối chiếu sổ nhân quả cổ tại {place}",
+            "text": [
+              "Cùng {offerer} xác nhận từng khoản ân oán để bước ra đối chất không thẹn lòng."
+            ]
+          },
+          {
+            "title": "Gặp {adversary} tại {target_place}",
+            "text": [
+              "Đặt tờ văn khế cổ trước mặt {adversary} tại {target_place} để khép lại nhân quả."
+            ]
+          },
+          {
+            "title": "Đánh bại {adversary} khép sổ trăm năm",
+            "text": [
+              "Hạ gục {adversary} khiến món nợ truyền thừa chính thức chấm dứt."
+            ]
+          },
+          {
+            "title": "Đốt khế ước cũ và lĩnh ngộ tại {place}",
+            "text": [
+              "Trở về {place} hóa tro bản khế ước cũ và nhận tâm đắc cảnh giới từ {offerer}."
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "l10n_en": {
+    "quest_templates": {
+      "qt_a7_43": {
+        "name": "Thunder and Wind Dao Gale-Strike Trial Against {target_person}",
+        "stake_text": "Scorched copper grounding rods have just been reset around {place}'s high terrace for the Thunder and Wind Dao trial; {offerer} unlocks the master treatise only for one who defeats {target_person}.",
+        "offer_text": [
+          "This afternoon {place}'s windy terrace opens for a single Thunder and Wind bout; the rune-cut copper rod is already set, and {offerer} wants to test your composure against {target_person}.",
+          "{offerer} taps a thunder-inscribed copper bar and invites you onto {place}'s windy terrace to cross hands with {target_person} and prove whose heart stays steadier in a squall."
+        ],
+        "stages": [
+          {
+            "title": "Inspect the Grounding Stakes at {place}",
+            "text": [
+              "Listen as {offerer} explains how to read crosswind timing before the trial begins."
+            ]
+          },
+          {
+            "title": "Attune Your Breath to High-Ridge Squalls",
+            "text": [
+              "Drill wind-step pacing and steady your Qi across a full season before the clash."
+            ]
+          },
+          {
+            "title": "Defeat Storm-Trial Champion {target_person}",
+            "text": [
+              "Break {target_person}'s relentless tempo cleanly on the high terrace."
+            ]
+          },
+          {
+            "title": "Claim Thunder and Wind Insight at {place}",
+            "text": [
+              "Receive direct Way illumination from {offerer} at {place}."
+            ]
+          }
+        ]
+      },
+      "qt_a7_44": {
+        "name": "Break {adversary}'s Darkness and Poison Ambush",
+        "stake_text": "Three antidote jars in {place}'s apothecary were swapped for light-snuffing powder overnight; {offerer} traced the handiwork to {adversary}.",
+        "offer_text": [
+          "{adversary}'s dark venom-mist is already creeping down {target_place}'s trails; before you ride out, {offerer} insists you compound fresh antidotes with a twin-leaf tester and only then finish the ambusher.",
+          "{offerer} slides an acrid empty porcelain vial across the table, commissioning you to compound clear antidotes, hunt {adversary} down at {target_place}, and put an end to their toxin plot."
+        ],
+        "stages": [
+          {
+            "title": "Brew Clear-Mind Antidote Pills",
+            "text": [
+              "Refine potent antidote pills to keep your senses sharp in pitch darkness."
+            ]
+          },
+          {
+            "title": "Track {adversary} to {target_place}",
+            "text": [
+              "Follow the acrid scent of scorched herbs to flush {adversary} out at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Covert Poisoner {adversary}",
+            "text": [
+              "Overpower {adversary} and confiscate every sealed toxin flask."
+            ]
+          },
+          {
+            "title": "Deliver the Confiscated Flasks to {place}",
+            "text": [
+              "Hand the seized flasks to {offerer} at {place} and receive anti-venom mastery."
+            ]
+          }
+        ]
+      },
+      "qt_a7_45": {
+        "name": "Break the Dream-Zither Illusionist {target_person}",
+        "stake_text": "Travelers lodging around {place} have been waking drained from haunting dream-chords; {offerer} suspects a rogue Zither-and-Dream cultivator is testing a hex from {target_place}.",
+        "offer_text": [
+          "\"Never let a full melody finish near {target_place},\" {offerer} warns over a snapped silk string—whoever cuts through {target_person}'s dream-lure with a clear mind claims the full fee.",
+          "Lodgers across the district have been waking wrung dry by midnight chords drifting out of {target_place}; {offerer} needs a clear-minded cultivator to pierce that dream-veil and silence {target_person}."
+        ],
+        "stages": [
+          {
+            "title": "Follow the Midnight Chords to {target_place}",
+            "text": [
+              "Trace the haunting zither resonance through the mist to {target_person}'s perch."
+            ]
+          },
+          {
+            "title": "Hold Lucid Focus Through the Dream Veil",
+            "text": [
+              "Steady your Dao heart across three layers of dream-sound to reach the player."
+            ]
+          },
+          {
+            "title": "Defeat Dream-Zither Rogue {target_person}",
+            "text": [
+              "Overpower {target_person} in single combat to silence the dream-snare."
+            ]
+          },
+          {
+            "title": "Report the Silenced Chords at {place}",
+            "text": [
+              "Return to {place} to report quiet nights restored and collect {offerer}'s reward."
+            ]
+          }
+        ]
+      },
+      "qt_a7_46": {
+        "name": "Formation and Body Dao Iron-Array Trial Against {adversary}",
+        "stake_text": "Hammer-stamped granite array tiles have been ringed around {place}'s yard; {offerer} calls for a Nascent Soul champion to crack the formation and defeat {adversary}.",
+        "offer_text": [
+          "A heavy granite array warrant just cleared {offerer}'s desk: {adversary}'s iron-clad Formation and Body defense at {target_place} has held against every comer, and now you are tapped to crack it.",
+          "The granite array ring raised at {target_place} has already turned back three challengers in a row; {offerer} wants a Nascent Soul master to carve a counter-plate, walk inside, and best {adversary} on their own ground."
+        ],
+        "stages": [
+          {
+            "title": "Carve a Counter-Array Plate",
+            "text": [
+              "Carve a precision plate tuned to shatter the pivot of {adversary}'s array."
+            ]
+          },
+          {
+            "title": "Step Inside the Array Ring at {target_place}",
+            "text": [
+              "Cross the granite perimeter at {target_place} to meet {adversary} face to face."
+            ]
+          },
+          {
+            "title": "Overpower {adversary} Inside the Array",
+            "text": [
+              "Shatter both array wards and iron body defense to defeat {adversary}."
+            ]
+          },
+          {
+            "title": "Receive Formation and Body Insight at {place}",
+            "text": [
+              "Return to {place} as {offerer} unlocks a deeper node of Formation and Body craft."
+            ]
+          }
+        ]
+      },
+      "qt_a7_47": {
+        "name": "Oath-Keeper's Hunt: Bring {adversary} to Justice",
+        "stake_text": "A snapped bronze chivalry tally just reached {place} with word that {adversary} slaughtered guardian spirit beasts and terrorized {offerer}'s border hamlets.",
+        "offer_text": [
+          "Half a snapped bronze oath-tally is the border's last plea; {offerer} looks to a Nascent Soul champion to ride into {target_place} and hold {adversary} to reckoning.",
+          "Guardian beasts lie butchered and border hamlets lock their gates at dusk because {adversary} trampled the oath; {offerer} appeals to a Nascent Soul hand to catch the oath-breaker at {target_place} and make the tally whole again."
+        ],
+        "stages": [
+          {
+            "title": "Accept the Broken Tally at {place}",
+            "text": [
+              "Hear the witnesses' testimony and receive {adversary}'s trail from {offerer}."
+            ]
+          },
+          {
+            "title": "Catch Up to {adversary} at {target_place}",
+            "text": [
+              "Follow the bruised trail of fleeing beasts to intercept {adversary} at {target_place}."
+            ]
+          },
+          {
+            "title": "Defeat Oath-Breaker {adversary}",
+            "text": [
+              "Overpower {adversary} squarely in single combat to vindicate the chivalry oath."
+            ]
+          },
+          {
+            "title": "Restore the Chivalry Tally at {place}",
+            "text": [
+              "Return to {place} to report justice done and receive {offerer}'s tribute."
+            ]
+          }
+        ]
+      },
+      "qt_a7_48": {
+        "name": "Time and Karma Reckoning With {adversary}",
+        "stake_text": "Sand inside {place}'s antique hourglass stopped cold the moment {adversary} sent a challenge demanding a century-old lineage debt from {offerer}.",
+        "offer_text": [
+          "{offerer} opens a yellowed karma ledger and asks you to meet {adversary} at {target_place} and settle the century's debt in Nascent Soul combat.",
+          "A hundred-year-old lineage debt has finally surfaced as {adversary}'s pretext for blood; rather than leave it festering another generation, {offerer} asks you to burn the slate clean against them at {target_place} in a Nascent Soul bout."
+        ],
+        "stages": [
+          {
+            "title": "Audit the Century Debt Ledger at {place}",
+            "text": [
+              "Verify every line of the century-old debt with {offerer} before setting out."
+            ]
+          },
+          {
+            "title": "Meet {adversary} at {target_place}",
+            "text": [
+              "Place the aged writ before {adversary} at {target_place} to call the reckoning."
+            ]
+          },
+          {
+            "title": "Defeat {adversary} to Close the Century Ledger",
+            "text": [
+              "Defeat {adversary} cleanly so the century-old claim ends once and for all."
+            ]
+          },
+          {
+            "title": "Burn the Settled Writ and Claim Insight at {place}",
+            "text": [
+              "Return to {place} to burn the closed writ and receive deep Nascent Soul insight from {offerer}."
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

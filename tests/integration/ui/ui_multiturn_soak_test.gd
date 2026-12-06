@@ -617,8 +617,10 @@ func test_eight_season_two_year_ui_soak_full_and_compact_modes() -> void:
 		_scan_subtree_for_forbidden(centre, "T%d/CentreWindow/Summary" % (turn_idx + 1), hits)
 		centre.hide_window()
 
-		# If the turn triggered a pending event, resolve it cleanly so the next season can run.
-		if session.has_pending_event():
+		# If the turn triggered a pending event (including chained post-fight hooks), resolve cleanly so the next season can run.
+		var ev_guard: int = 0
+		while session.has_pending_event() and ev_guard < 4:
+			ev_guard += 1
 			resolved_events += 1
 			_resolve_pending_event(rig, session, turn_idx, hits)
 		assert_false(session.life_over, "T%d: player remains alive during 2-year soak" % (turn_idx + 1))

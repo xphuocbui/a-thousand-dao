@@ -8,6 +8,7 @@ const FILE_HOOKS := "events_hooks"
 const FILE_STORIES := "events_stories"
 const FILE_HISTORY := "world_history"
 const RETIRED_TREASURES := ["dao_an"]
+const BUILTIN_CONDITIONS := ["origin"]
 
 
 ## Validates the complete shipped Event Engine dataset loaded in [param gd].
@@ -481,7 +482,7 @@ static func _validate_cond(
 	if ctype == "":
 		errors.append("%s [%s]: condition missing 'type'" % [file_name, rec_id])
 		return
-	if not allowed_conds.has(ctype):
+	if not allowed_conds.has(ctype) and not BUILTIN_CONDITIONS.has(ctype):
 		errors.append("%s [%s]: unknown condition '%s'" % [file_name, rec_id, ctype])
 		return
 	if ctype == "all" or ctype == "any":

@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06_wave10",
+  "description": "12 shared Wave 10 world flags (scope: world) and strict worker ID prefixes: 6 Batch-4 Flagship Dao Way Trials + 3 Sect-War Frontline Campaigns + 3 Great-Project Wonder Crises.",
+  "worker_id_prefixes_w10": {
+    "endgame": [
+      "story_a7w_41..52",
+      "st_a7w_41..52_*"
+    ],
+    "origins-sects": [
+      "story_a7c_01..12",
+      "st_a7c_01..12_*"
+    ],
+    "loop-hooks": [
+      "ev_a7p_109..138",
+      "ev_a7h_197..236"
+    ],
+    "dialogue-names": [
+      "dialogue_lines_add (+120 -> 924)",
+      "person_lines (+100 -> 551)",
+      "wfl_267..290",
+      "bl_177..200",
+      "rr_201..240"
+    ],
+    "late-quests": [
+      "swe_a7_61..72",
+      "cl_a7_73..90",
+      "qt_a7_101..134"
+    ]
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_w10_way_tinh_han",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_41",
+        "story_a7w_42"
+      ],
+      "ways": [
+        "tinh",
+        "han"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Stars Dao (Tinh Đạo) or Hatred Dao (Hận Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_way_thien_dao_ngoc",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_43",
+        "story_a7w_44"
+      ],
+      "ways": [
+        "thien_dao",
+        "ngoc"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Heaven's Law Dao (Thiên Đạo) or Jade Dao (Ngọc Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_way_vu_hong_tran",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_45",
+        "story_a7w_46"
+      ],
+      "ways": [
+        "vu",
+        "hong_tran"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Mist Dao (Vụ Đạo) or Red Dust Dao (Hồng Trần Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_way_ky_go_si",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_47",
+        "story_a7w_48"
+      ],
+      "ways": [
+        "ky_go",
+        "si"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Go Dao (Kỳ Đạo) or Obsession Dao (Si Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_way_sinh_tu_su",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_49",
+        "story_a7w_50"
+      ],
+      "ways": [
+        "sinh_tu",
+        "su"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Life and Death Dao (Sinh Tử Đạo) or Teaching Dao (Sư Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_way_tran_seal_dao_arm",
+      "owner": "endgame",
+      "category": "dao_way_batch4",
+      "stories": [
+        "story_a7w_51",
+        "story_a7w_52"
+      ],
+      "ways": [
+        "tran_seal",
+        "dao_arm"
+      ],
+      "scope": "world",
+      "summary": "Player passed the Batch-4 Dao Way Trials of Sealing Dao (Trấn Đạo) or Saber Dao (Đao Đạo)."
+    },
+    {
+      "flag": "ov_act7_w10_war_northern_pass",
+      "owner": "origins-sects",
+      "category": "sect_war_campaign",
+      "stories": [
+        "story_a7c_01",
+        "story_a7c_02"
+      ],
+      "scope": "world",
+      "summary": "Player tipped the balance in a northern sect-war supply siege and border-pass standoff."
+    },
+    {
+      "flag": "ov_act7_w10_war_river_fleet",
+      "owner": "origins-sects",
+      "category": "sect_war_campaign",
+      "stories": [
+        "story_a7c_03",
+        "story_a7c_04"
+      ],
+      "scope": "world",
+      "summary": "Player brokered or broke a river-fleet blockade and tribute-toll war across the central waterways."
+    },
+    {
+      "flag": "ov_act7_w10_war_southern_crucible",
+      "owner": "origins-sects",
+      "category": "sect_war_campaign",
+      "stories": [
+        "story_a7c_05",
+        "story_a7c_06"
+      ],
+      "scope": "world",
+      "summary": "Player intervened in a southern fire-vein and coast-ward sect conflict, reshaping southern alliances."
+    },
+    {
+      "flag": "ov_act7_w10_gp_grand_array_crisis",
+      "owner": "origins-sects",
+      "category": "great_project_crisis",
+      "stories": [
+        "story_a7c_07",
+        "story_a7c_08"
+      ],
+      "scope": "world",
+      "summary": "Player averted or leveraged a Great-Project spirit-gathering array overload during sect construction."
+    },
+    {
+      "flag": "ov_act7_w10_gp_seawall_and_dike",
+      "owner": "origins-sects",
+      "category": "great_project_crisis",
+      "stories": [
+        "story_a7c_09",
+        "story_a7c_10"
+      ],
+      "scope": "world",
+      "summary": "Player defended or redirected a monumental sea-dike and sky-ladder Great Project against sabotage and storm tides."
+    },
+    {
+      "flag": "ov_act7_w10_gp_furnace_and_pavilion",
+      "owner": "origins-sects",
+      "category": "great_project_crisis",
+      "stories": [
+        "story_a7c_11",
+        "story_a7c_12"
+      ],
+      "scope": "world",
+      "summary": "Player decided the fate of a grand alchemy furnace and scripture-pavilion Great Project funding dispute."
+    }
+  ]
+}

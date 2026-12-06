@@ -54,6 +54,7 @@ var _strict_missing: bool = true
 var _pseudo_expansion_pct: float = 0.40
 var _active_locale: String = "en"
 var _domain: TranslationDomain = null
+var _is_default_domain: bool = false
 var _catalog_dir: String = DEFAULT_CATALOG_DIR
 var _overlay_root: String = DEFAULT_OVERLAY_ROOT
 var _catalogs: Dictionary = {}  # locale_code -> Translation
@@ -98,6 +99,7 @@ func _init(
 	_catalog_dir = catalog_dir
 	_overlay_root = overlay_root
 	_domain = domain if domain != null else TranslationServer.get_or_add_domain(DEFAULT_DOMAIN_NAME)
+	_is_default_domain = (domain == null)
 	_domain.set_enabled(true)
 	_token_re = RegEx.new()
 	_token_re.compile("\\{([A-Za-z0-9_]+)\\}")
@@ -113,6 +115,8 @@ func _init(
 	fmt.set_locale(_active_locale)
 	_ensure_catalog_loaded(_default_fallback)
 	_domain.set_locale_override(_backing_locale())
+	if _is_default_domain:
+		GameQuery.register_l10n_provider(self)
 
 
 ## Binds a [GameData] instance onto [member fmt] for stat, grade, element, and glossary lookups.
@@ -198,6 +202,8 @@ func set_locale(locale: String) -> String:
 	_domain.set_locale_override(backing)
 	if fmt != null:
 		fmt.set_locale(_active_locale)
+	if _is_default_domain:
+		GameQuery.register_l10n_provider(self)
 	locale_changed.emit(_active_locale)
 	return _active_locale
 

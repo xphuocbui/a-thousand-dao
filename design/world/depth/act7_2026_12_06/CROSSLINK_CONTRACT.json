@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_2026_12_06",
+  "description": "Canonical Act VII shared cross-link world flags (ov_act7_*), real cast/sect/region anchors, and strict per-worker ID prefixes to guarantee zero collisions across all 5 content lanes.",
+  "worker_id_prefixes": {
+    "@endgame": {
+      "stories": "story_a7e_",
+      "story_events": "st_a7e_"
+    },
+    "@origins-sects": {
+      "stories": "story_a7o_",
+      "story_events": "st_a7o_"
+    },
+    "@loop-hooks": {
+      "pulse_templates": "ev_a7p_",
+      "hook_templates": "ev_a7h_"
+    },
+    "@late-quests": {
+      "scripted_world_events": "swe_a7_",
+      "chronicles": "SWE-a7-",
+      "quest_templates": "qt_a7_"
+    },
+    "@dialogue-names": {
+      "world_flag_lines": "wfl_137..999",
+      "bond_lines": "bl_69..999"
+    }
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_night_rain_tribunal",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["manh_da_vu", "le_tieu_hon", "manh_luu_ly"],
+      "sects": ["thinh_vu"],
+      "regions": [18, 19],
+      "summary": "Thính Vũ Lâu's Night-Rain Tribunal and Thunder Hall soul-vault crisis between Mạnh Dạ Vũ, Lệ Tiêu Hồn, and rebellious disciple Mạnh Lưu Ly."
+    },
+    {
+      "flag": "ov_act7_blood_ink_abode",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["trieu_huyet_y", "ly_han_bich", "nghe_hong_dau"],
+      "sects": ["thu_phan", "hong_dau"],
+      "regions": [18, 19],
+      "summary": "Ma Đạo nemesis Triệu Huyết Y unseals Mặc Huyết Sinh's Blood-Ink Canon alongside Thu Phần Các and Hồng Đậu Trang shadows."
+    },
+    {
+      "flag": "ov_act7_pivot_schism_verdict",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["do_tinh_ha", "ngu_tran_bac", "doan_ngoc_hanh", "ve_tinh_han"],
+      "sects": ["thien_xu"],
+      "regions": [6, 14],
+      "summary": "Thiên Xu Tông internal Compact schism pitting First Elder Đỗ Tinh Hà and Dao Quang hawk Ngũ Trấn Bắc against Sect Head Doãn Ngọc Hành."
+    },
+    {
+      "flag": "ov_act7_desert_oath_broken",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["hang_da_boi", "do_xich_linh", "hang_minh_sa", "so_ngoc_ho", "tham_han_giang"],
+      "sects": ["da_quang", "bang_tam"],
+      "regions": [8, 9],
+      "summary": "Dạ Quang Môn challenges Băng Tâm Các over the 1121 surety hostage Hạng Minh Sa, threatening a desert-to-frost-coast sect war."
+    },
+    {
+      "flag": "ov_act7_hoa_than_threshold",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["han_tu_nguu", "mac_quy_khu", "thoi_khinh_hong", "doan_thuong_hai"],
+      "sects": ["tung_dao"],
+      "regions": [1, 4, 12],
+      "summary": "Deity Transformation (Hóa Thần) tribulation threshold witnessed by living apex elders Hàn Tử Ngưu, Mạc Quy Khư, Thôi Khinh Hồng, and Đoạn Thương Hải."
+    },
+    {
+      "flag": "ov_act7_cold_ford_reckoning",
+      "group": "endgame_antagonist_crisis",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@late-quests", "@loop-hooks"],
+      "cast_keys": ["dam_tung_lai", "nhiep_co_tan", "ngu_lam_son", "huong_da_dang"],
+      "sects": ["tung_dao", "thuy_vi"],
+      "regions": [3, 4, 5],
+      "summary": "The Cold Ford border reckoning between Tùng Đào Cung's war elder Nhiếp Cô Tân and Thúy Vi Tông's warden Hướng Dạ Đăng."
+    },
+    {
+      "flag": "ov_act7_sword_valley_compact",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["thang_vo_ta", "lam_khe_ngon"],
+      "sects": ["phat_y"],
+      "regions": [15],
+      "summary": "Phất Y Cốc's hired-blade charter and Wind-root sword oath forged under Thang Vô Tạ and contract keeper Lam Khế Ngôn."
+    },
+    {
+      "flag": "ov_act7_crane_sky_relay",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["ung_hac_minh", "so_cuu_tieu", "khau_muc_van"],
+      "sects": ["cuu_cao", "muc_van"],
+      "regions": [6, 11],
+      "summary": "Cửu Cao Phái's crane riders and Mục Vân Trang's steppe horsemen bind an independent northern courier-and-beast relay."
+    },
+    {
+      "flag": "ov_act7_rainforest_defiance",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["uc_diep_thanh", "phi_thoa_y", "duong_hao_vu"],
+      "sects": ["xuyen_lam", "coc_vu"],
+      "regions": [19],
+      "summary": "Xuyên Lâm Môn and Cốc Vũ Quán quietly shelter righteous travelers and resist Thính Vũ Lâu's levies along the Kinh Trập Sơn trails."
+    },
+    {
+      "flag": "ov_act7_southern_hearth_league",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["mai_le_tuyen", "hung_phan_vu", "on_thu_dang"],
+      "sects": ["le_tuyen", "phan_vu", "vong_trieu"],
+      "regions": [17, 20],
+      "summary": "Lễ Tuyền Phái healers, Phần Vũ Đường vent-cultivators, and Vọng Triều Đường sea-wardens form a southern mutual-aid league."
+    },
+    {
+      "flag": "ov_act7_frost_coast_seal",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["thai_le_tuyet", "doan_thanh_lang", "tieu_van_phong"],
+      "sects": ["le_hoa", "trac_anh", "tam_kiem"],
+      "regions": [7, 9],
+      "summary": "Lê Hoa Am, Trạc Anh Đài, and Tầm Kiếm Đường reinforce the ancient frost-coast cave seal and sea-hunter patrol pact."
+    },
+    {
+      "flag": "ov_act7_western_talisman_guild",
+      "group": "origins_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks"],
+      "cast_keys": ["chau_phi_van", "kha_trieu_phi", "yen_boi_ngoc", "tao_mo_tu"],
+      "sects": ["nam_pho", "minh_loan", "yen_quang"],
+      "regions": [12, 13],
+      "summary": "Nam Phố Đường, Minh Loan Các, and Yên Quang Các unite western talisman makers and apothecaries into a bargaining guild."
+    },
+    {
+      "flag": "ov_act7_era_1303_iron_frost_famine",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1303,
+      "season": 3,
+      "cast_keys": ["dam_tung_lai", "so_ngoc_ho"],
+      "sects": ["tung_dao", "bang_tam"],
+      "regions": [1, 8],
+      "summary": "Y1303 Winter: Northern spirit-veins contract under an iron frost, sparking a severe herb shortage across Lãnh Nguyệt Lâm and Cô Yên Mạc."
+    },
+    {
+      "flag": "ov_act7_era_1309_river_guild_toll",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1309,
+      "season": 0,
+      "cast_keys": ["to_van_chieu", "tram_tich_duong", "du_tinh_luu"],
+      "sects": ["lac_ha", "tung_dao"],
+      "regions": [5, 13],
+      "summary": "Y1309 Spring: River toll escalation along Cửu Khúc Xuyên and Ngư Ca Xuyên strains Lạc Hà Tông and Tùng Đào Cung merchant barges."
+    },
+    {
+      "flag": "ov_act7_era_1315_thunder_ridge_rift",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1315,
+      "season": 2,
+      "cast_keys": ["manh_da_vu", "le_tieu_hon", "uc_diep_thanh"],
+      "sects": ["thinh_vu", "xuyen_lam"],
+      "regions": [19],
+      "summary": "Y1315 Autumn: Kinh Lôi Mạch fractures in a thunder-vein surge on Kinh Trập Sơn, empowering Thính Vũ Lâu while imperiling neighboring valleys."
+    },
+    {
+      "flag": "ov_act7_era_1321_phoenix_furnace_accord",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1321,
+      "season": 1,
+      "cast_keys": ["hoa_trieu_duong", "ngu_lam_son", "uy_thanh_diem"],
+      "sects": ["phuong_minh", "thuy_vi"],
+      "regions": [2, 3, 16],
+      "summary": "Y1321 Summer: Phượng Minh Cung and Thúy Vi Tông open a joint furnace-and-pill crucible accord spanning Thanh Loan Lĩnh and Thê Ngô Lĩnh."
+    },
+    {
+      "flag": "ov_act7_era_1327_boundary_stele_audit",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1327,
+      "season": 0,
+      "cast_keys": ["khuat_dinh_cuong", "doan_ngoc_hanh", "ve_tinh_han"],
+      "sects": ["thien_xu"],
+      "regions": [14, 15],
+      "summary": "Y1327 Spring: Thiên Xu Tông conducts a continental audit of all 129 Compact boundary steles, testing middle-sect autonomy charters."
+    },
+    {
+      "flag": "ov_act7_era_1333_ghost_market_bloom",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1333,
+      "season": 2,
+      "cast_keys": ["nghe_hong_dau", "tong_hong_tu", "o_thiem_tu"],
+      "sects": ["hong_dau", "thinh_vu"],
+      "regions": [12, 18],
+      "summary": "Y1333 Autumn: An unprecedented Night-Rain and Hồng Đậu shadow-market bloom draws clandestine traders and forbidden curios from across the south."
+    },
+    {
+      "flag": "ov_act7_era_1339_eastern_sea_beacon",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1339,
+      "season": 1,
+      "cast_keys": ["bui_phieu_binh", "on_thu_dang", "mac_quy_khu"],
+      "sects": ["binh_thuy", "vong_trieu"],
+      "regions": [10, 17],
+      "summary": "Y1339 Summer: Coastal ward-lamps blaze across Cô Vụ Đảo and Triêu Dương Nguyên as a century tide aligns with Dục Nhật Đảo."
+    },
+    {
+      "flag": "ov_act7_era_1348_century_reckoning",
+      "group": "late_century_world_era",
+      "owner": "@late-quests",
+      "reactors": ["@endgame", "@dialogue-names", "@loop-hooks"],
+      "year": 1348,
+      "season": 3,
+      "cast_keys": ["doan_ngoc_hanh", "dam_tung_lai", "to_van_chieu", "han_tu_nguu"],
+      "sects": ["thien_xu", "tung_dao", "lac_ha", "bang_tam", "thuy_vi", "phuong_minh", "thinh_vu"],
+      "regions": [14],
+      "summary": "Y1348 Winter: Eve-of-1350 Grand Continental Convocation at Thiên Tuyền Nguyên weighing a century's treaties, debts, and ascending Deity Transformation inheritors."
+    }
+  ]
+}

@@ -854,6 +854,7 @@ func env_from_ctx(
 						"tam_ma",
 						"linh_thach",
 						"realm_index",
+						"origin",
 						"talisman_used",
 						"has_insight",
 						"needs_breakthrough_herb",
@@ -1088,17 +1089,57 @@ func generate(ctx: Dictionary, rng: RandomNumberGenerator, template_id: String =
 	return {}
 
 
-## Binds the [code]other[/code] / [code]npc[/code] scope for [param t] in [param ctx].
-func bind_other_scope(t: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String = "") -> String:
-	var spec: Dictionary = {}
+## Returns the template's stage-local NPC binding spec ([code]scopes.other[/code] or [code]npc[/code]), or [code]{}[/code].
+static func _npc_spec_of(t: Dictionary) -> Dictionary:
 	var raw_scopes: Variant = t.get("scopes", {})
 	if raw_scopes is Dictionary and (raw_scopes as Dictionary).get("other") is Dictionary:
-		spec = (raw_scopes as Dictionary).other as Dictionary
-	elif t.get("npc") is Dictionary:
-		spec = t.npc as Dictionary
-	else:
+		return (raw_scopes as Dictionary).other as Dictionary
+	if t.get("npc") is Dictionary:
+		return t.npc as Dictionary
+	return {}
+
+
+## True when template [param t] declares an explicit non-none stage-local [code]scopes.other[/code] or [code]npc[/code] spec.
+func has_explicit_npc_spec(t: Dictionary) -> bool:
+	var spec: Dictionary = _npc_spec_of(t)
+	if spec.is_empty():
+		return false
+	var mode: String = str(spec.get("mode", "none"))
+	return mode != "" and mode != "none"
+
+
+## Binds the [code]other[/code] / [code]npc[/code] scope for [param t] in [param ctx].
+## When [code]scopes.other[/code] spawns a realm-parity sparring opponent ([code]mode == "new"[/code])
+## alongside a named cast master in [code]t.npc[/code] ([code]mode == "cast_key"[/code]),
+## preserves the cast master's canonical display name and gender on the projection without mutating
+## the real cast record.
+func bind_other_scope(t: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String = "") -> String:
+	var spec: Dictionary = _npc_spec_of(t)
+	if spec.is_empty():
 		spec = {"mode": "none"}
+	elif str(spec.get("mode", "")) == "new" and t.get("npc") is Dictionary:
+		var npc_spec: Dictionary = t.npc as Dictionary
+		if str(npc_spec.get("mode", "")) == "cast_key":
+			var ck: String = str(npc_spec.get("key", npc_spec.get("cast_key", "")))
+			var cast_rec: Dictionary = _lookup_cast_person(ck)
+			if not cast_rec.is_empty():
+				var cast_name: String = str(cast_rec.get("name", ""))
+				if cast_name != "" and str(spec.get("name", "")) == "":
+					spec = spec.duplicate()
+					spec["name"] = cast_name
+					var cast_gender: String = str(cast_rec.get("gender", ""))
+					if cast_gender != "" and str(spec.get("gender", "")) == "":
+						spec["gender"] = cast_gender
 	return _bind_npc(spec, ctx, rng, bound_npc_id)
+
+
+func _lookup_cast_person(ck: String) -> Dictionary:
+	if ck == "" or _db == null:
+		return {}
+	if _season_cache_active and not _season_cast_by_key.is_empty():
+		var cp: Variant = _season_cast_by_key.get(ck)
+		return cp as Dictionary if cp is Dictionary else {}
+	return _EventConditions._person_by_cast_key(_db, ck)
 
 
 ## Fills a template record [param t] into a raw event Dictionary with all Rule 22 placeholders,
@@ -1237,7 +1278,17 @@ func fill_template(
 			"sect_id": sect_id_f,
 			"choices": raw_choices_fast,
 		}
-	var env: Dictionary = env_opt if not env_opt.is_empty() else env_from_ctx(ctx, npc, story_rec, npc_mode)
+	var story_anchor_id: String = str(Dictionary(story_rec.get("scopes", {})).get("other", ""))
+	var env: Dictionary = env_opt
+	if env.is_empty():
+		var env_other: Dictionary = npc
+		if story_anchor_id != "" and story_anchor_id != npc_id and _db != null:
+			var sa_rec: Dictionary = _db.peek_record("people", story_anchor_id)
+			if not sa_rec.is_empty():
+				env_other = sa_rec
+		env = env_from_ctx(ctx, env_other, story_rec, npc_mode)
+		if not npc.is_empty():
+			env["npc"] = npc
 	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
 	var abs_s: int = int(env.get("now_season", 0))
 	if npc_mode:
@@ -1395,6 +1446,7 @@ func fill_template(
 		"hook": str(t.get("hook", "")),
 		"story_id": str(story_rec.get("story_id", t.get("story_id", ""))),
 		"story_instance_id": str(story_rec.get("id", "")),
+		"story_anchor_id": story_anchor_id,
 		"story_name": str(story_rec.get("name", "")),
 		"story_stage": str(story_rec.get("stage", "")),
 		"chain_id": str(story_rec.get("chain_id", ctx.get("chain_id", ""))),
@@ -1656,6 +1708,16 @@ func _build_subs(
 	var sect_d: Dictionary = Dictionary(ctx.get("sect", {}))
 	var root_name: String = str(pl_d.get("name", ""))
 	var npc_name: String = str(npc.get("name", ""))
+	var other_id: String = npc_id
+	var other_rec: Dictionary = npc
+	if not story_rec.is_empty():
+		var story_other_id: String = str(Dictionary(story_rec.get("scopes", {})).get("other", ""))
+		if story_other_id != "" and story_other_id != npc_id and _db != null:
+			var anchor_rec: Dictionary = _db.peek_record("people", story_other_id)
+			if not anchor_rec.is_empty():
+				other_id = story_other_id
+				other_rec = anchor_rec
+	var other_name: String = str(other_rec.get("name", npc_name))
 	var reg_name: String = str(place_d.get("region", ""))
 	if reg_name == "" and _db != null and place_d.has("region_id"):
 		var reg_id: String = str(place_d["region_id"])
@@ -1668,7 +1730,7 @@ func _build_subs(
 		"region": reg_name,
 		"sect": str(sect_d.get("name", "")),
 		"npc": npc_name,
-		"other": npc_name,
+		"other": other_name,
 		"story_name": str(story_rec.get("name", "")),
 	}
 	if need_realm:
@@ -1678,13 +1740,23 @@ func _build_subs(
 		var npc_realm: String = (
 			_gd.realm_label(int(npc.get("realm_index", 0)), int(npc.get("stage", 0))) if not npc.is_empty() else ""
 		)
+		var other_realm: String = (
+			npc_realm
+			if other_id == npc_id
+			else (
+				_gd.realm_label(int(other_rec.get("realm_index", 0)), int(other_rec.get("stage", 0)))
+				if not other_rec.is_empty()
+				else ""
+			)
+		)
 		subs["root_realm"] = root_realm
 		subs["npc_realm"] = npc_realm
-		subs["other_realm"] = npc_realm
+		subs["other_realm"] = other_realm
 	if need_history:
 		var hist_line: String = _history_line(npc_id)
+		var other_hist: String = hist_line if other_id == npc_id else _history_line(other_id)
 		subs["npc_history"] = hist_line
-		subs["other_history"] = hist_line
+		subs["other_history"] = other_hist
 	if not story_rec.is_empty():
 		var svars: Dictionary = Dictionary(story_rec.get("variables", {}))
 		for vk in svars:
@@ -1748,18 +1820,19 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 				return "!"
 			return bound_npc_id
 		"new":
-			return _joined(
-				_builds.create_person(
-					rng,
-					{
-						"realm_index": realm,
-						"archetype": str(spec.get("archetype", "")),
-						"location_id": place_id,
-						"created_by": "event"
-					}
-				),
-				ctx
-			)
+			var new_opts: Dictionary = {
+				"realm_index": realm,
+				"archetype": str(spec.get("archetype", "")),
+				"location_id": place_id,
+				"created_by": "event",
+			}
+			var spec_name: String = str(spec.get("name", ""))
+			if spec_name != "":
+				new_opts["name"] = spec_name
+			var spec_gender: String = str(spec.get("gender", ""))
+			if spec_gender != "":
+				new_opts["gender"] = spec_gender
+			return _joined(_builds.create_person(rng, new_opts), ctx)
 		"beast":
 			return _joined(
 				_builds.create_person(

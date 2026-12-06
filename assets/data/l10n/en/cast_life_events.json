@@ -834,6 +834,750 @@
     "scenario.cl_dw_24.century_tea_parley": {
       "headline": "Nguyệt Thanh Trà Hosts a Late-Century Tea Parley at {place}",
       "text": "Beneath quiet autumn moonlight at {place}, {a} brewed Moonlit Tea for elder peers {b} and {c}, reflecting on a century of rising and falling sects in an unhurried cross-generation parley."
+    },
+    "scenario.cl_a7_01.pins_reinforced": {
+      "headline": "Frost-Coast Wardens Reinforce the Glacier Pins at {place}",
+      "text": "Through biting snow around {place}, {a}, {b}, and {c} inspected every whalebone pin along the ancient glacier cleft, sealing a cold-Qi fissure before midwinter struck."
+    },
+    "scenario.cl_a7_01.frost_backlash": {
+      "headline": "Frost-Vein Backlash Strikes Outside {place}",
+      "text": "While resetting a seal pin near {place}, a sudden surge of frost Qi numbed {a} and {b}, forcing {c} to cover their withdrawal back to the watchpost."
+    },
+    "scenario.cl_a7_02.relic_split": {
+      "headline": "Dividing Blood-Ink Relics in the Night Rain at {place}",
+      "text": "Amid cold ruins near {place}, {a} and {b} pried open a stone coffer buried beneath an ancient scholar-tree, splitting the talisman fragments before vanishing into the mist."
+    },
+    "scenario.cl_a7_02.shadow_clash": {
+      "headline": "Clash Over a Bone-Brush Cache at {place}",
+      "text": "The moment the stone lid lifted at {place}, {a} and {b} turned blades on each other over the antique ink jar, leaving scarred wards and a bitter grudge behind."
+    },
+    "scenario.cl_a7_03.grove_mapped": {
+      "headline": "Mapping the Fog-Cloaked Cedar Groves Near {place}",
+      "text": "Moving through dawn fog outside {place}, {a} guided {b} along hidden coastal paths to mark three untouched stands of century-old spirit cedar."
+    },
+    "scenario.cl_a7_03.poacher_ambush": {
+      "headline": "Chasing Timber Poachers Out of {place}",
+      "text": "During their patrol near {place}, {a} and {b} caught illicit loggers mid-felling, driving them off together and confiscating a rack of spirit-runed axes."
+    },
+    "scenario.cl_a7_04.glacier_roots_found": {
+      "headline": "Frost-Hardy Herb Vein Discovered Beneath {place}",
+      "text": "Amid the lingering iron frost, {a} and {b} led a joint foraging party into a geothermal cleft near {place}, uncovering intact frost-lotus roots that kept northern pill furnaces running."
+    },
+    "scenario.cl_a7_04.lean_harvest": {
+      "headline": "Bitter Snowbound Foraging Run Around {place}",
+      "text": "Whiteout gales around {place} cut {a} and {b}'s harvest in half, yet both cultivators divided the salvaged roots evenly to shield their disciples."
+    },
+    "scenario.cl_a7_05.reef_beacon_salvage": {
+      "headline": "Salvaging an Ancient Sea-Lamp Off the Reefs of {place}",
+      "text": "While the century tide bared deep reefs off {place}, {a} and {b} raised an intact bronze ward-lamp etched with archaic tidal seals to guide coastal shipping."
+    },
+    "scenario.cl_a7_05.squall_retreat": {
+      "headline": "Sudden Tide Surge Interrupts Salvage at {place}",
+      "text": "An early flood tide forced {a} and {b} to abandon a heavy ore chest on the {place} shoals, bringing their skiffs back inside the breakwater unscathed."
+    },
+    "scenario.cl_a7_06.pass_held": {
+      "headline": "Holding the Mountain Pass Line at {place}",
+      "text": "Facing a fierce assault on {place}, {a} of {sect_a} and {b} of {sect_b} held the pass line unbroken for two watches and threw back the vanguard."
+    },
+    "scenario.cl_a7_06.costly_withdrawal": {
+      "headline": "Fighting Rearguard Withdrawal From {place}",
+      "text": "When the retreat horn sounded outside {place}, {a} stood the rearguard to shield {b} and the wounded column until they reached safety."
+    },
+    "scenario.cl_a7_07.ford_duel": {
+      "headline": "Spear-and-Blade Standoff at the Foggy Ford Near {place}",
+      "text": "On the river shingle outside {place}, {a} and {b} traded thirty fierce exchanges without yielding an inch before calling off their patrols to preserve the truce line."
+    },
+    "scenario.cl_a7_07.quiet_parley": {
+      "headline": "Brief Patrol Parley Beside {place}",
+      "text": "Crossing paths on border watch near {place}, {a} and {b} waved down hot-headed juniors and exchanged merchant manifests to prevent needless bloodshed."
+    },
+    "scenario.cl_a7_08.oasis_clash": {
+      "headline": "Moonlit Skirmish Beside the {place} Oasis",
+      "text": "In the cold desert night outside {place}, {a}'s night-riders collided with {b}'s frost patrol; ice-steel and blood-sabre clashed in sparks before both sides pulled back across the dunes."
+    },
+    "scenario.cl_a7_08.hostage_message": {
+      "headline": "Sealed Message Exchanged at {place}",
+      "text": "Rather than drawing steel at the {place} well, {a} left an unsigned sealed letter before {b}, opening a narrow diplomatic channel over the 1121 surety dispute."
+    },
+    "scenario.cl_a7_09.bells_hold_wall": {
+      "headline": "Ward Bells Shatter a Night Assault on {place}",
+      "text": "As raiders crept toward the walls of {place} under night mist, {a} rang the bronze ward-bells in concert with {b}'s counter-seal, repelling the assault with the granaries intact."
+    },
+    "scenario.cl_a7_09.cracked_bell": {
+      "headline": "Cracked Bronze Bell Holds Until Dawn at {place}",
+      "text": "The main bronze ward-bell split under siege fire at {place}, yet {a} and {b} poured steady Qi into the frame until relief forces broke the cordon."
+    },
+    "scenario.cl_a7_10.river_steppe_pincer": {
+      "headline": "Ice-River and Steppe Watch Crush Winter Raiders at {place}",
+      "text": "Alerted by {b}'s ice-hole lookouts, {a}'s Wild-Goose formation riders swept down outside {place} to scatter winter marauders before they could touch the river villages."
+    },
+    "scenario.cl_a7_10.icy_pursuit": {
+      "headline": "Winter Pursuit Along the Frozen Banks of {place}",
+      "text": "The raiders fled across thin river ice near {place}; {a} and {b} wisely halted the chase before the ice gave way, reclaiming every abandoned cargo sled."
+    },
+    "scenario.cl_a7_11.blade_spear_insight": {
+      "headline": "Sword Dao and Spear Dao Discourse Beneath the Moon at {place}",
+      "text": "On a quiet stone terrace near {place}, {a} and {b} sparred all night with dry branches until dawn revealed a shared turning of intent between Sword Dao and Spear Dao."
+    },
+    "scenario.cl_a7_11.unyielding_edges": {
+      "headline": "Unsettled Sword-and-Spear Match at {place}",
+      "text": "The trial bout between {a} and {b} at {place} ended in a ringing draw as two peerless intents met head-on, leaving an oath to rematch ten years hence."
+    },
+    "scenario.cl_a7_12.steam_harmony": {
+      "headline": "Fire and Ice Dao Tempered in Balance at {place}",
+      "text": "Beside a snow-rimmed hot spring at {place}, {a}'s Fire Dao met {b}'s Ice Dao in measured resonance; three days of rising mist scoured lingering impurities from both cultivators' meridians."
+    },
+    "scenario.cl_a7_12.cracked_basin": {
+      "headline": "Clashing Fire and Ice Currents Fracture Stone at {place}",
+      "text": "A momentary slip between flame and frost cracked the stone basin at {place}; {a} and {b} reigned in their Qi in time and recorded the warning for younger disciples."
+    },
+    "scenario.cl_a7_13.sealed_elixir_batch": {
+      "headline": "Sealing Spirit-Peach Elixirs at {place}",
+      "text": "Inside a quiet chamber at {place}, {a} refined a pristine batch of spirit pills while {b} inscribed preservation seals on the jade flasks so not a wisp of potency would fade for a century."
+    },
+    "scenario.cl_a7_13.furnace_notes": {
+      "headline": "Exchanging Alchemy Notes and Seal Rubbings at {place}",
+      "text": "Though their trial furnace fell short of perfection at {place}, {a} and {b}'s joint notes on seal-stabilized alchemy heat drew immediate attention from master craftsmen."
+    },
+    "scenario.cl_a7_14.lightning_temper": {
+      "headline": "Tempering Spirit Against Thunder-Rift Lightning at {place}",
+      "text": "Through an autumn squall near {place}, {a} meditated on the lip of the thunder fissure under {b}'s silent watch, burning away inner doubt and honing spirit clarity."
+    },
+    "scenario.cl_a7_14.soul_recoil": {
+      "headline": "Lightning Recoil Under Night Rain at {place}",
+      "text": "A stray bolt shattered a grounding pillar at {place}, staggering {a}; {b} dispersed the surge in time yet delivered a cold rebuke that echoed down the hall."
+    },
+    "scenario.cl_a7_15.bamboo_charcoal_kiln": {
+      "headline": "Testing Spirit-Bamboo Charcoal in the Crucible at {place}",
+      "text": "At the crucible floor in {place}, {a} fired spirit-bamboo charcoal brought by {b}; the steady azure flame lifted pill-refining yields across the entire batch."
+    },
+    "scenario.cl_a7_15.kiln_recalibration": {
+      "headline": "Recalibrating Joint Furnace Heat at {place}",
+      "text": "Veterans {a} and {b} stayed awake two nights at {place} adjusting vents on the joint crucible, laying reliable standards for seasons of southern alchemy."
+    },
+    "scenario.cl_a7_16.autumn_harvest_toast": {
+      "headline": "Bamboo-Seed and Sunset-Silk Guild Feast at {place}",
+      "text": "After a fine harvest of spirit-bamboo seed and fire-silk bolts at {place}, {a} and {b} raised bamboo-leaf tea to seal lasting friendship between Bamboo-Seed Garden and Cloud-Weave Pavilion."
+    },
+    "scenario.cl_a7_16.loom_water_bargain": {
+      "headline": "Quiet Silk-for-Seed Bargaining at {place}",
+      "text": "Over a wooden abacus at {place}, {a} and {b} haggled briskly over bamboo-seed and fire-silk exchange rates before signing off with mutual respect."
+    },
+    "scenario.cl_a7_17.midnight_tuning": {
+      "headline": "Tuning Bronze Bells and Autumn Grave-Chants at {place}",
+      "text": "On a still night at {place}, {a} hummed a grave-warding cadence while {b} tapped a bronze test-bell; two rival acoustic traditions locked into clean harmony, cementing their boundary truce."
+    },
+    "scenario.cl_a7_17.frosty_courtesy": {
+      "headline": "Guarded Courtesy at the Acoustic Border in {place}",
+      "text": "Meeting in fine drizzle at {place}, {a} and {b} exchanged terse watch schedules and parted politely—keeping the peace while watching each other closely."
+    },
+    "scenario.cl_a7_18.escort_oath": {
+      "headline": "Exchanging Border-Escort Pennants at {place}",
+      "text": "At the pass waystation of {place}, {a} and {b} traded patrol pennants, pledging joint protection for every envoy crossing between Pine-Wave Palace and Heaven-Pivot Sect."
+    },
+    "scenario.cl_a7_18.protocol_debate": {
+      "headline": "Debating Escort Protocol at {place}",
+      "text": "Forest pragmatism met central-plain ceremony as {a} and {b} debated envoy rules all afternoon at {place}, eventually laughing and adopting a crisp compromise."
+    },
+    "scenario.cl_a7_19.old_wine_succession": {
+      "headline": "Aging Elders Weigh Lineage Succession at {place}",
+      "text": "Over a century-aged jar of pine wine at {place}, {a} and {b} weighed the young heirs fit to inherit their sect seals, entrusting the next era's balance to worthy hands."
+    },
+    "scenario.cl_a7_19.stern_standards": {
+      "headline": "Unsparing Counsel on Heirs at {place}",
+      "text": "At {place}, {a} and {b} disagreed on whether to hand over authority early or test the next generation longer, yet parted united on demanding unshakable Dao hearts."
+    },
+    "scenario.cl_a7_20.century_toast": {
+      "headline": "Eve-of-1350 Reunion of Century Witnesses at {place}",
+      "text": "After the century's closing council at {place}, {a}, {b}, and {c} lingered on a quiet stone veranda, sharing old tea over a hundred years of tides and pledging to meet again beyond 1350."
+    },
+    "scenario.cl_a7_21.gale_lightning_accord": {
+      "headline": "Matching Thunder and Wind Cadences Above {place}",
+      "text": "As a heavy squall swept over {place}, {a} planted copper grounding rods to draw lightning while {b} rode the crosswind right along the crackling rim, leaving both masters sharper in Thunder Dao and Wind Dao."
+    },
+    "scenario.cl_a7_21.split_gust": {
+      "headline": "Debating Speed and Strike of Storm Dao at {place}",
+      "text": "Over cooling tea at {place}, {a} argued the bolt strikes before wind wakes while {b} countered that wind gathers the cloud—turning a quiet debate into an exuberant, drawn footwork match."
+    },
+    "scenario.cl_a7_22.karst_herb_haul": {
+      "headline": "Night-Karst Herb Gathering Outside {place}",
+      "text": "Without lighting a single torch inside the dark caverns near {place}, {a} guided {b} by cold stone drafts to harvest rare twin-leaf antidote blooms that open only past midnight."
+    },
+    "scenario.cl_a7_22.sealed_vials": {
+      "headline": "Silent Toxin Testing in the Dark at {place}",
+      "text": "Inside a lamp-free chamber at {place}, {a} veiled every breath to test the sensitivity of {b}'s refined venom mist, parting with the wary respect of two covert masters."
+    },
+    "scenario.cl_a7_23.autumn_string_dream": {
+      "headline": "Zither and Dream Recital on an Autumn Night at {place}",
+      "text": "Beneath quiet eaves at {place}, {a} plucked an ancient zither air while {b} wove Dream Dao clarity around every decaying note, lifting weeks of fatigue from every listener in the courtyard."
+    },
+    "scenario.cl_a7_23.snapped_silk_string": {
+      "headline": "A Snapped Silk String Ends the Midnight Recital at {place}",
+      "text": "A bold modulation snapped a silk string mid-phrase as {a} and {b} traded resonant Dao intent at {place}, leaving both laughing as they inked the unfinished score together."
+    },
+    "scenario.cl_a7_24.iron_array_lock": {
+      "headline": "Formation Plates and Iron Bodies Lock the Line at {place}",
+      "text": "Under heavy siege outside {place}, {a} anchored interlocking array plates while {b} stood iron-framed over the weakest node, holding the bastion line unbroken through the clash."
+    },
+    "scenario.cl_a7_24.battered_plate": {
+      "headline": "Saving the Fractured Array Core at {place}",
+      "text": "When siege strikes cracked an outer array plate at {place}, {b} absorbed the shockwave bodily so {a} could slot a fresh jade core before the ward collapsed."
+    },
+    "scenario.cl_a7_25.stele_road_rescue": {
+      "headline": "Beast-Tamer and Knight-Errant Rescue Stele Surveyors Near {place}",
+      "text": "When a startled beast pack cornered boundary surveyors near {place}, {a} calmed the lead alpha with a bone flute while {b} stood sword-drawn before the scribes, earning warm praise along the frontier."
+    },
+    "scenario.cl_a7_25.frontier_toast": {
+      "headline": "Sharing Frontier Wine Beside the {place} Boundary Stele",
+      "text": "After a quiet boundary survey near {place}, {a} and {b} tethered their mounts beside the freshly scrubbed stele, splitting a gourd of dry wine and swearing to meet again on the road."
+    },
+    "scenario.cl_a7_26.hourglass_ledger": {
+      "headline": "Weighing Centuries of Karma Over Falling Sand at {place}",
+      "text": "Beside a slowly trickling sand-glass at {place}, {a} spoke of epochs wearing away proud gates while {b} closed an ancient ledger of debts, parting lighter by a century's weight."
+    },
+    "scenario.cl_a7_27.granite_spine_trial": {
+      "headline": "Testing Array and Iron-Body Balance at {place}",
+      "text": "Across the stone yard outside {place}, {a} set three concentric pressure-arrays while {b} walked barefoot straight through each node, uncovering a clean resonance between Formation Dao and Body Dao."
+    },
+    "scenario.cl_a7_27.cracked_cornerstone": {
+      "headline": "A Shattered Array Cornerstone During Endurance Drills at {place}",
+      "text": "One bracing shoulder-check from {b} split an outer granite plate cleanly down the seam at {place}, leaving {a} mourning a month of carving yet grudgingly admiring the feat."
+    },
+    "scenario.cl_a7_28.warden_hound_oath": {
+      "headline": "Swearing a Beast and Chivalry Road Compact Near {place}",
+      "text": "Beside a ridge watchfire outside {place}, {a}'s spirit beasts flushed bandits out of the gorges straight into {b}'s waiting ambush, clearing the trade road without a single lost crate."
+    },
+    "scenario.cl_a7_28.unruly_mount_wager": {
+      "headline": "A Spirited Wager Over an Unbroken Spirit Mount at {place}",
+      "text": "Before a cheering courtyard at {place}, {a} wagered {b} could not stay seated on a fiery spirit steed for half an incense stick, ending in bruised ribs, shared wine, and fast friendship."
+    },
+    "scenario.cl_a7_29.ancient_ring_rubbings": {
+      "headline": "Taking Stone Rubbings From Cửu Thiều and Không Sơn Ruins Near {place}",
+      "text": "Amid mossy ridges outside {place}, {a} and {b} pressed pine-soot ink rubbings from weathered ritual rings left by Cửu Thiều Palace and Không Sơn Academy, mending centuries-old gaps in sect archives."
+    },
+    "scenario.cl_a7_29.sealed_boundary_cairn": {
+      "headline": "Disputing Custodianship of Fallen-Sect Rubbings at {place}",
+      "text": "Over tea at {place}, {a} claimed the archaic stone rubbings for the central archive while {b} insisted the local hills kept precedence, settling only after ink-copying matching duplicates."
+    },
+    "scenario.cl_a7_30.thunder_ember_standoff": {
+      "headline": "Standoff Over Exposed Khải Lôi and Xích Thành Relics Near {place}",
+      "text": "When the Thunder Ridge rift cracked open ancient ruins near {place}, {a} led an escort to lock the northern path while {b} raised a fire-arrow cordon on the south; after three tense watches, both sides agreed to seal the vault pending arbitration."
+    },
+    "scenario.cl_a7_30.shared_relic_ward": {
+      "headline": "Jointly Sealing a Cracked Thunder-Flame Ward at {place}",
+      "text": "As volatile remnants from Khải Lôi's broken seal threatened to sweep down on {place}, {a} and {b} set aside sect rivalry and poured true Qi together to lock the fissure."
+    },
+    "scenario.cl_a7_31.frost_lantern_kiln_convoy": {
+      "headline": "Pine-Lantern and Kiln-Coal Convoy Breaks the Blizzard to {place}",
+      "text": "With Iron-Frost sealing the lake trails, {a} lit birch-paper ward lanterns to guide {b}'s glowing kiln-coal sleds straight into {place}, carrying lakeshore families safely through the deepest freeze."
+    },
+    "scenario.cl_a7_31.frozen_bark_bargain": {
+      "headline": "Bartering Birch-Resin Paper for Hard Kiln Coal at {place}",
+      "text": "Inside a frost-rimmed storehouse at {place}, {a} and {b} weighed bales of resin-paper against dry kiln coal, founding a winter barter custom between Sương Tùng Pavilion and Hồng Lô Valley."
+    },
+    "scenario.cl_a7_32.wooden_blade_dawn_spar": {
+      "headline": "Dawn Wooden-Blade Exchange Before the Sword Conclave at {place}",
+      "text": "Ahead of the continental arms meet, {a} and {b} traded thirty-six crisp exchanges with pinewood blades on {place}'s frost-slick terrace, scattering the morning mist without drawing a single drop of blood."
+    },
+    "scenario.cl_a7_32.clashing_sword_ideals": {
+      "headline": "Sharp Sword-Intent Rivalry Sparks at {place}",
+      "text": "Before a hushed ring of onlookers at {place}, {a}'s winter-sharp sword intent clashed head-on with {b}'s heavy guard, scoring a hair-thin line in the balustrade and sealing a formal rematch."
+    },
+    "scenario.cl_a7_33.plume_ink_furnace_gift": {
+      "headline": "Artificers, Plume-Weavers, and Brush-Masters Convene at {place}",
+      "text": "Riding the Phoenix Furnace Accord, {a} brought refined red-copper blanks to {place} to pair with {b}'s spirit-plume brushes and array inks, producing a lauded run of feather-light warded artifacts."
+    },
+    "scenario.cl_a7_33.exacting_craft_standards": {
+      "headline": "Exacting Craft Standards Tested at {place}'s Workshops",
+      "text": "Inside {place}'s testing loft, {a} faulted the ink grip while {b} critiqued the bronze polish—keeping both perfectionists up for two straight nights until the finished piece satisfied every standard."
+    },
+    "scenario.cl_a7_34.estuary_lantern_relight": {
+      "headline": "Relighting Old Hàn Giang River Beacons Along {place}'s Ice Shoals",
+      "text": "Guided by the salvaged Hàn Giang tallies, {a} sounded the winter channels off {place} while {b} hung storm-proof birch-paper lanterns, reopening safe cold-season navigation across the northern estuary."
+    },
+    "scenario.cl_a7_34.cold_channel_chart": {
+      "headline": "Comparing Drift-Ice Charts at {place}'s Wharf",
+      "text": "Over a wharf brazier at {place}, {a} and {b} matched recovered Hàn Giang and Cô Phàm notes against current drift-ice lanes, charting three newly shifted reefs."
+    },
+    "scenario.cl_a7_35.frontier_vanguard_hold": {
+      "headline": "Holding the Frontier Against Rogue War-Banners Near {place}",
+      "text": "As sect warfare spilled toward {place}, {a} anchored the bridge approaches while {b} led a sharp counter-charge that scattered looters marching under stolen Phá Quân standards."
+    },
+    "scenario.cl_a7_35.tense_truce_parley": {
+      "headline": "Negotiating a Wounded-Escort Truce at {place}",
+      "text": "With fighting closing tight around {place}, {a} and {b} planted twin parley banners for two watches so wounded disciples from both sides could clear the pass unmolested."
+    },
+    "scenario.cl_a7_36.post_conclave_sword_notes": {
+      "headline": "Post-Conclave Sword Notes Exchanged at {place}",
+      "text": "With echoes of the Sword Conclave still fresh, {a} and {b} met on {place}'s stone yard to break down the finals' three sharpest feints with blunted blades before a hushed crowd of juniors."
+    },
+    "scenario.cl_a7_36.unfinished_bracket_rematch": {
+      "headline": "An Unofficial Bracket Rematch Breaks Out at {place}",
+      "text": "Still itching over the Conclave bracket draw, {a} called {b} out to the meadow behind {place} for ten crisp exchanges that ended even and lifted both reputations."
+    },
+    "scenario.cl_a7_37.crucible_pill_exchange": {
+      "headline": "Trading Crucible Formulas Over Warm Wine at {place}",
+      "text": "Following the Grand Crucible, {a} brought fresh herbal starters to {place} to test alongside {b}'s wutong-fired furnace, refining a cleaner pill formula that cuts toxin buildup for Core Formation cultivators."
+    },
+    "scenario.cl_a7_37.scorched_crucible_laugh": {
+      "headline": "A Smoky Furnace Pop Draws Laughter at {place}",
+      "text": "Testing an untested rare herb in {place}'s apothecary, {a} and {b} blew the crucible lid clean off in a puff of pale ash, laughing through soot-streaked faces at the lesson in heat control."
+    },
+    "scenario.cl_a7_38.ice_ring_team_drill": {
+      "headline": "Joint Frost-and-Steppe Combat Drills at {place}",
+      "text": "Carrying forward the grit of the Northern Frost Assembly, {a} and {b} staged live sparring formations across the frozen flats outside {place}, drilling juniors to hold footing in blinding sleet."
+    },
+    "scenario.cl_a7_38.frost_iron_wager": {
+      "headline": "Frost Meets Furnace Heat in a Spar Outside {place}",
+      "text": "Out in {place}'s snow-packed square, {a}'s biting frost clashed with {b}'s steady kiln-heat, throwing up a roaring plume of white steam that drew cheers from every rooftop."
+    },
+    "scenario.cl_a7_39.thunder_rain_meditation": {
+      "headline": "Rain-Deck Meditation After the Southern Thunder Ring at {place}",
+      "text": "After the fierce clashes of the Southern Thunder Ring, {a} invited {b} onto {place}'s rain-swept veranda to listen to distant thunder and compare breath-control at the summit of combat."
+    },
+    "scenario.cl_a7_39.rain_slick_sparring": {
+      "headline": "Testing Footwork Under Driving Rain at {place}",
+      "text": "Still charged by the Grand Meet, {a} and {b} stepped into {place}'s rain-drenched yard for a full watch of sparring so swift that not a single raindrop touched either master's shoulders."
+    },
+    "scenario.cl_a7_40.sea_beacon_array_paint": {
+      "headline": "Painting Sea-Beacon Arrays Along {place}'s Harbour",
+      "text": "With the Eastern Sea Beacon blazing for deep-water fleets, {a} set the anchor stones at {place} while {b} painted salt-proof Họa Tinh array runes across the lantern dome, doubling its reach through coastal squalls."
+    },
+    "scenario.cl_a7_40.star_chart_dedication": {
+      "headline": "Inking Coastal Star-Charts Beneath {place}'s Night Beacon",
+      "text": "Under {place}'s bright lantern dome, {a} sighted coastal bearings with an armillary sphere while {b} brushed a crisp star-chart gift for the harbour guilds."
+    },
+    "scenario.cl_a7_41.tide_root_harmony": {
+      "headline": "Water Nourishing Wood — Masters Compare Paths Beside {place}",
+      "text": "Seated by the clear stream at {place}, {a} threaded gentle Water Qi through gnarled roots while {b} coaxed fresh winter shoots with Wood Dao, deepening both masters' grasp of mutual generation."
+    },
+    "scenario.cl_a7_41.river_sap_debate": {
+      "headline": "Debating Yielding Current and Stubborn Root at {place}",
+      "text": "Over midnight tea at {place}, {a} championed the ceaseless current while {b} defended the anchoring root, stretching a lively doctrinal duel straight through to dawn."
+    },
+    "scenario.cl_a7_42.bedrock_edge_forging": {
+      "headline": "Earth Bearing Metal — Tempering Edge Against Bedrock at {place}",
+      "text": "High above {place}, {b} condensed mountain-heavy Earth Qi into the slab while {a} drew a hair-thin Metal strike across it without fracturing the foundation, earning hushed applause from onlookers."
+    },
+    "scenario.cl_a7_42.heavy_strike_test": {
+      "headline": "Testing Sharpness Against Unyielding Weight at {place}",
+      "text": "A playful test of edge against granite guard between {a} and {b} rattled {place}'s whole courtyard, leaving a half-inch sword groove and hearty laughter between both masters."
+    },
+    "scenario.cl_a7_43.equinox_mirror_watch": {
+      "headline": "Equinox Vigil of Light and Lunar Masters at {place}",
+      "text": "At the exact moment sunset met moonrise above {place}, {a} caught the last noon-bright glint in bronze while {b} drew Lunar cold off the water, recording rare shared notes on radiant balance."
+    },
+    "scenario.cl_a7_43.glare_and_shadow_clash": {
+      "headline": "Noon Radiance Meets Lunar Reflection Outside {place}",
+      "text": "When {a} tried clearing night-mist around {place} with pure Light Dao, {b} bounced the beam straight back through a lunar mirror-veil, leaving both laughing at a dead-even match."
+    },
+    "scenario.cl_a7_44.unbreakable_bastion_engine": {
+      "headline": "Warding Dao and Artifice Engines Reinforce {place}'s Walls",
+      "text": "During live bastion drills at {place}, {a} layered three Warding barriers over {b}'s self-winding bronze counter-engines, holding the ramparts spotless through ten heavy test volleys."
+    },
+    "scenario.cl_a7_44.jammed_gear_reproof": {
+      "headline": "Shield Mastery Clashes With Mechanical Gears at {place}",
+      "text": "When grit jammed an artifice gear on {place}'s test range, {a} dryly praised steady Warding poise—spurring {b} to strip and re-tune the mechanism twice as tight before sunset."
+    },
+    "scenario.cl_a7_45.living_ink_pavilion": {
+      "headline": "Illusion-Truth and Painting Masters Share a Morning Scroll at {place}",
+      "text": "On {place}'s breezy terrace, {b} brushed misty peaks across raw silk while {a} breathed Illusion-Truth intent over the wet ink, setting painted clouds drifting softly before astonished guests."
+    },
+    "scenario.cl_a7_45.counterfeit_seal_jest": {
+      "headline": "A Playful Contest of True and Phantom Scrolls at {place}",
+      "text": "Hanging three identical mountain scrolls side by side in {place}'s teahouse, {a} and {b} challenged each other to spot real ink from phantom—both pointing true in the same heartbeat."
+    },
+    "scenario.cl_a7_46.clear_cup_bodhi_talk": {
+      "headline": "Lucid Amid the Cup — Bodhi and Wine Masters Meet at {place}",
+      "text": "Beneath an old courtyard tree at {place}, {a} sipped cold spring water beside {b}'s freshly unsealed jar, discovering over three calm watches that lucid detachment and unforced mirth meet at the same clear stillness."
+    },
+    "scenario.cl_a7_46.unsealed_jar_wager": {
+      "headline": "Testing Untroubled Clarity Against Fine Spring Wine at {place}",
+      "text": "At {place}'s roadside pavilion, {b} poured three cups of Lễ Tuyền's fiercest vintage to test {a}'s Bodhi poise; seeing not a flicker of flush, the vintner bowed laughing and gifted the entire jar."
+    },
+    "scenario.cl_a7_47.sunken_petal_archive": {
+      "headline": "Salvaging Lạc Anh and Thôn Hải Relics Off {place}",
+      "text": "On a rare dead-low tide off {place}, {a} and {b} raised a floral-carved Lạc Anh jade box wedged inside rotted Thôn Hải wreck timbers, sharing the legible scrolls with southern chroniclers."
+    },
+    "scenario.cl_a7_47.squall_aborted_dive": {
+      "headline": "Sudden Squall Halts Wreck Survey Near {place}",
+      "text": "A sudden cross-squall capsized their salvage skiff off {place}, leaving {a} hauling {b} onto a slick reef shelf until harbour oarsmen reached them."
+    },
+    "scenario.cl_a7_48.ridge_pass_stand": {
+      "headline": "Holding the Mountain Pass Outside {place} Under Siege",
+      "text": "As raiding columns pressed toward {place}, {a} and {b} locked down the narrow gorge trail, turning back three assaults in succession so caravans and villagers cleared the valley unharmed."
+    },
+    "scenario.cl_a7_48.rearguard_scar": {
+      "headline": "Rearguard Extraction Through {place}'s Gorge",
+      "text": "Pressed back during a chaotic skirmish outside {place}, {b} held the rear defile alone so {a} could carry wounded allies to safety."
+    },
+    "scenario.cl_a7_49.river_toll_arbitration": {
+      "headline": "Mediating the River-Guild Toll Dispute at {place}",
+      "text": "With merchant barges backed up a mile by the 1309 river-toll standoff at {place}, {a} and {b} hammered out a transparent tariff slate, clearing the herb-shipping lanes before dusk."
+    },
+    "scenario.cl_a7_49.stiff_customs_audit": {
+      "headline": "Sharp Wharf-Ledger Audit at {place}",
+      "text": "Spotting padded surcharges in {place}'s wharf register, {a} struck them out publicly before {b}, forcing river guilds to tighten their accounting."
+    },
+    "scenario.cl_a7_50.ghost_market_forgeries_exposed": {
+      "headline": "Unmasking Forged Relics at {place}'s Night Ghost Market",
+      "text": "As the Ghost Market bloomed through {place}'s back alleys, {a} checked tool-marks while {b} tested aged inks, exposing three crates of fake fallen-sect relics before young wanderers lost their savings."
+    },
+    "scenario.cl_a7_50.silent_lantern_bid": {
+      "headline": "Quiet Bidding Duel Over a Curious Fragment at {place}",
+      "text": "Eyeing the same archaic bronze shard at a dim stall in {place}, {a} and {b} traded silent hand-signals for half a watch before agreeing to share the translation instead."
+    },
+    "scenario.cl_a7_51.autumn_gourd_sutra": {
+      "headline": "Exchanging a Wine Gourd for a Quiet Bodhi Scroll at {place}",
+      "text": "While talk of Bodhi and Wine Dao swept the province, {a} gifted {b} a hand-copied stillness treatise in exchange for a gourd of dew-brewed lotus wine beneath {place}'s eaves."
+    },
+    "scenario.cl_a7_51.quiet_cup_nod": {
+      "headline": "Sharing Spring Tea Beside the Wine House at {place}",
+      "text": "Stepping clear of {place}'s noisy market stalls, {a} and {b} sat in companionable silence watching falling leaves all afternoon with nothing left to prove."
+    },
+    "scenario.cl_a7_52.unfinished_scroll_bequest": {
+      "headline": "Passing Down an Unfinished Sword-Scroll at {place}",
+      "text": "Moved by the tale of a faithfully kept mentorship oath, {a} summoned {b} into {place}'s quiet study and entrusted an unfinished martial notebook for the next generation to complete."
+    },
+    "scenario.cl_a7_52.stern_midnight_lesson": {
+      "headline": "A Stern Midnight Foundation Drill at {place}",
+      "text": "Refusing any slip in discipline, {a} drilled {b} on foundational footwork across {place}'s cold courtyard until breath and balance locked spotless before dawn."
+    },
+    "scenario.cl_a7_53.ambush_broken_together": {
+      "headline": "Sworn Comrades Smash a Night Ambush Outside {place}",
+      "text": "Hearing an ally was pinned by highwaymen outside {place}, {a} rode straight into the fray to fight back-to-back with {b}, scattering the ambushers before sharing a victory cup."
+    },
+    "scenario.cl_a7_53.blood_debt_settled": {
+      "headline": "Settling an Old Ambush Debt Outside {place}",
+      "text": "In the yard of {place}'s roadside inn, {a} stepped squarely between {b} and a gang of crooked debt-collectors, staring them down until they sheathed steel and fled."
+    },
+    "scenario.cl_a7_54.skimmed_ledger_seized": {
+      "headline": "Seizing Double-Booked Vein Ledgers at {place}",
+      "text": "Following the elder purge, {a} and {b} launched a surprise audit of {place}'s vein storehouse, seizing rigged ledgers and marching two crooked stewards straight to the discipline hall."
+    },
+    "scenario.cl_a7_54.whispered_faction_chill": {
+      "headline": "Frosty Vigilance Inside {place}'s Discipline Hall",
+      "text": "The purge left old stewards simmering inside {place}; though {a} and {b} clashed over how sharply to prosecute, both closed ranks to plug every leak."
+    },
+    "scenario.cl_a7_55.tribulation_vow_witness": {
+      "headline": "Standing Tribulation Watch Under a Shared Vow at {place}",
+      "text": "Inspired by a steadfast Dao-companion vow weathered through rival trials, {a} and {b} pledged to stand tribulation watch for each other atop the quiet terrace above {place}."
+    },
+    "scenario.cl_a7_55.clan_blessing_lanterns": {
+      "headline": "Floating Blessing Lanterns Along {place}'s Shore",
+      "text": "Beneath clear moonlight at {place}, {a} and {b} set twin blessing lanterns drifting downriver, putting years of chilly clan rivalry gently to rest."
+    },
+    "scenario.cl_a7_56.granary_vault_inventory": {
+      "headline": "Inventorying Kim Cốc Viên's Sealed Granary Near {place}",
+      "text": "Tracing Kim Cốc Viên's last charter to a dry vault outside {place}, {a} and {b} uncovered dozens of sealed chests of ancient spirit-grain seed still viable for planting."
+    },
+    "scenario.cl_a7_56.charred_bond_ashes": {
+      "headline": "Burning Century-Old Extortion Bonds at {place}",
+      "text": "Seeing the dead century-old bonds served only to bully small merchants around {place}, {a} and {b} fed the entire stack to a courtyard brazier amid cheering stall-keepers."
+    },
+    "scenario.cl_a7_57.winter_pine_breakthrough_drill": {
+      "headline": "Young Foundation Talents Drill Together Under {place}'s Pines",
+      "text": "Across the snowy clearing outside {place}, young cultivators {a} and {b} traded winter circulation insights, using biting ridge wind to sharpen their Qi purity."
+    },
+    "scenario.cl_a7_57.spirited_youth_spar": {
+      "headline": "Spirited Friendly Bout Between Rising Talents at {place}",
+      "text": "Refusing to yield an inch in {place}'s practice yard, {a} and {b} traded fifty brisk bouts until both collapsed laughing on the turf with a promise to rematch at Core Formation."
+    },
+    "scenario.cl_a7_58.night_supply_rescue": {
+      "headline": "Midnight Rescue of a Trapped Supply Train Near {place}",
+      "text": "Under pouring rain along {place}'s contested road, {a} plunged straight into the flank to draw enemy riders away while {b} brought every pill wagon safely inside the walls."
+    },
+    "scenario.cl_a7_58.shared_bandages_at_dawn": {
+      "headline": "Sharing Bandages Inside a Ridge Shelter Outside {place}",
+      "text": "Battered from a fierce skirmish outside {place}, {a} and {b} ducked into a hillside hollow and split their last healing pill while waiting for dawn."
+    },
+    "scenario.cl_a7_59.century_chronicle_sealed": {
+      "headline": "Sealing the Century Reckoning Chronicle at {place}",
+      "text": "For the 1348 Century Reckoning, {a} and {b} completed the master chronicle from Iron Frost to the Eastern Sea Beacon at {place}, sealing it in red wax inside a camphor chest."
+    },
+    "scenario.cl_a7_59.missing_annal_dispute": {
+      "headline": "Debating Every Line of the Century Annals at {place}",
+      "text": "Refusing to see minor sects footnoted in {place}'s century summary, {b} argued passionately with {a} all night until two full chapters were added in their honour."
+    },
+    "scenario.cl_a7_60.autumn_ink_duet": {
+      "headline": "Autumn Pine-Soot Ink and Mirage Contest at {place}",
+      "text": "On {place}'s windy loft, {a} brushed sweeping peaks onto raw silk while {b} wove Illusion-Truth sheen into the painted river until the whole market paused below to marvel."
+    },
+    "scenario.cl_a7_60.smudged_brush_laugh": {
+      "headline": "An Autumn Gust Turns a Mistake Into a Masterpiece at {place}",
+      "text": "A sharp ridge gust spattered black ink across the corner at {place}, yet {a} and {b} deftly turned the blot into a crane winging through mist, creating a talked-about keepsake."
+    },
+    "scenario.cl_a7_61.ice_wall_reinforced": {
+      "headline": "Locking the Northern Permafrost Breach Outside {place}",
+      "text": "After the permafrost breach, {a} locked down the beast-surge passes while {b} lined {place}'s icy bank with frost-beacons, turning back every straggling ice beast."
+    },
+    "scenario.cl_a7_61.frost_pelts_harvest": {
+      "headline": "Splitting Permafrost Beast Trophies at {place}'s Wharf",
+      "text": "As the glacier surge subsided around {place}, {a} and {b} tallied the frost-hides and cold-bone trophies, sharing them across northern armour workshops."
+    },
+    "scenario.cl_a7_62.desert_caravan_reopened": {
+      "headline": "Reopening the Red-Sand Caravan Road Through {place}",
+      "text": "With the red-sand siege broken across Cô Yên Desert, {a} led the vanguard escorts while {b} re-marked every desert well back to {place}, restoring camel bells to the western road."
+    },
+    "scenario.cl_a7_62.sand_surety_dispute": {
+      "headline": "Renegotiating Western Escort Sureties at {place}",
+      "text": "Inside {place}'s sand-dusted relay post, {a} and {b} sparred sharply over western surety rates before signing a shared patrol border."
+    },
+    "scenario.cl_a7_63.monsoon_miasma_cleared": {
+      "headline": "Camphor Braziers Purge the Monsoon Miasma Around {place}",
+      "text": "As the southern miasma tide ebbed, {a} distributed clear antidotes while {b}'s guides cut fresh wind-lanes through the wet canopy around {place}, saving foothill herb villages."
+    },
+    "scenario.cl_a7_63.venom_sample_trade": {
+      "headline": "Bottling Rare Post-Miasma Spores Outside {place}",
+      "text": "Working carefully along {place}'s receding mist-line, {a} and {b} bottled rare spore samples to refine stronger seasonal antitoxins."
+    },
+    "scenario.cl_a7_64.compact_precedent_inscribed": {
+      "headline": "Inscribing the New North Star Compact Precedent at {place}",
+      "text": "Building on the landmark North Star verdict, {a} and {b} convened at {place} to codify clearer inter-sect arbitration clauses for future Nascent Soul tribunals."
+    },
+    "scenario.cl_a7_64.sharp_tribunal_dissent": {
+      "headline": "Sharp Appellate Dissent Between Senior Elders at {place}",
+      "text": "Debating Thiên Xu's appellate reach at {place}, {a} and {b} traded razor-sharp legal counterpoints while agreeing that great-sect peace remained paramount."
+    },
+    "scenario.cl_a7_65.roof_of_world_reflection": {
+      "headline": "Apex Sovereigns Reflect on the Roof-of-the-Continent Duel at {place}",
+      "text": "Recalling the awe-inspiring Deity Transformation duel, {a} and {b} sat high above {place} tracing one sky-parting sword motion over tea until every bird on the ridge fell hushed."
+    },
+    "scenario.cl_a7_65.unyielding_sovereign_pride": {
+      "headline": "Sovereign Auras Brush Quietly Above {place}",
+      "text": "Without drawing steel at {place}, one quiet glance between {a} and {b} sent concentric ripples across the valley lake below, sealing a friendly challenge for the next century."
+    },
+    "scenario.cl_a7_66.post_1350_vow_toast": {
+      "headline": "Apex Patriarchs Toast the Post-1350 Epoch Covenant at {place}",
+      "text": "With the Epoch Covenant sealed, {a} and {b} raised clear tea at {place}, pledging wider access to ancestral archives for younger cultivators beyond Year 1350."
+    },
+    "scenario.cl_a7_66.stewardship_ledger_exchange": {
+      "headline": "Exchanging Century Spirit-Vein Stewardship Ledgers at {place}",
+      "text": "Inside {place}'s quiet loft, {a} and {b} countersigned sustainable harvest caps across the great spirit veins for the coming hundred years."
+    },
+    "scenario.cl_a7_67.glacier_watch_patrol": {
+      "headline": "Joint Permafrost Watch Along the Ice Coast Near {place}",
+      "text": "Through biting north wind outside {place}, {a} and {b} walked the glacier rim flagging three thin-ice fissures before winter fishing skiffs could be trapped."
+    },
+    "scenario.cl_a7_67.frozen_beacon_repair": {
+      "headline": "Righting a Storm-Bent Ice Beacon Outside {place}",
+      "text": "Amid blinding sleet at {place}, {a} held a wind-ward steady while {b} swapped out a cracked beacon core before the harbour went dark."
+    },
+    "scenario.cl_a7_68.red_sand_convoy_saved": {
+      "headline": "Breaking a Desert Ambush Outside {place}",
+      "text": "When warfare emboldened desert raiders around {place}, {a} and {b} struck together across the red dunes, scattering the ambush and bringing every pill wagon through."
+    },
+    "scenario.cl_a7_68.water_skin_pact": {
+      "headline": "Sharing the Last Waterskin in a Sandstorm Near {place}",
+      "text": "Cut off by a howling sandstorm after fighting outside {place}, {a} and {b} split their last waterskin beneath a rock overhang until the wind dropped."
+    },
+    "scenario.cl_a7_69.cloud_ridge_tea_talk": {
+      "headline": "Apex Tea-Summit Above the Cloud Sea at {place}",
+      "text": "Without banners or retinues, {a} and {b} crossed paths above {place}, boiling snowmelt for tea and quietly comparing notes on Deity Transformation tribulations."
+    },
+    "scenario.cl_a7_69.one_move_check": {
+      "headline": "One Measured Exchange Between Apex Masters at {place}",
+      "text": "Before parting at {place}, {a} tested {b}'s composure with a single finger-flick of Qi; the teacups trembled on the stone slab without spilling a single drop."
+    },
+    "scenario.cl_a7_70.rift_herb_aid": {
+      "headline": "Rushing Antitoxin Herbs Through Monsoon Trails to {place}",
+      "text": "When the Thunder Ridge rift woke damp toxic mists near {place}, {a} brewed a hundred flasks of clearing powder while {b} guided couriers straight to the foothill mining hamlets."
+    },
+    "scenario.cl_a7_70.rain_shelter_council": {
+      "headline": "Rain-Shelter Council on Jungle Miasma at {place}",
+      "text": "Waiting out a downpour beneath {place}'s bamboo eaves, {a} and {b} mapped dry high-ridge detours for merchants crossing between Kinh Trập and Đan Huyệt."
+    },
+    "scenario.cl_a7_71.senior_border_armistice": {
+      "headline": "Nascent Soul Elders Plant Boundary Swords to Spare {place}",
+      "text": "Seeing flames closing in on {place}'s market, {a} and {b} stepped directly between the opposing banners and drove swords into the road, declaring a neutral sanctuary for healers and townsfolk."
+    },
+    "scenario.cl_a7_71.cold_parley_glare": {
+      "headline": "Frosty Prisoner Exchange Outside {place}",
+      "text": "At {place}'s northern gate, {a} and {b} tallied captive disciples one-for-one without a single warm word, honouring the exchange strictly to the letter."
+    },
+    "scenario.cl_a7_72.new_century_lanterns": {
+      "headline": "Lighting the New-Century Beacons Beyond 1350 at {place}",
+      "text": "On the eve of Year 1350 at {place}, {a} and {b} lit nine alignment lanterns together, marking a balanced covenant for the next hundred years of cultivation."
+    },
+    "scenario.cl_a7_72.quiet_old_friends_walk": {
+      "headline": "Old Peers Walk {place}'s Lantern-Lit Streets at Century's End",
+      "text": "Veiling their cultivation amid {place}'s century-eve crowds, {a} and {b} strolled like ordinary elders watching a new generation step onto the long road."
+    },
+    "scenario.cl_a7_73.starlight_cools_grudge": {
+      "headline": "Starlight Tempers Hatred Dao Atop {place}",
+      "text": "Under cold starlight above {place}, {a} traced steady celestial arcs while {b} refined Hatred Dao fury into one crisp, unclouded draw, lifting both masters' insight."
+    },
+    "scenario.cl_a7_73.cold_star_debate": {
+      "headline": "Debating Distant Stars and Mortal Grudges at {place}",
+      "text": "At {place}'s night pavilion, {a} argued stars hold no grudges while {b} countered mortals cannot erase blood debts, parting with sharp, grudging respect."
+    },
+    "scenario.cl_a7_74.flawless_jade_law": {
+      "headline": "Heaven's Law Polished Like Jade at {place}",
+      "text": "Inside {place}'s quiet lapidary hall, {a} spoke on Heaven's Law equity while {b} ground away a flaw in white jade, both seeing that true law and pure jade shine only when self-interest is pared away."
+    },
+    "scenario.cl_a7_74.cracked_stone_lesson": {
+      "headline": "Testing Unblemished Jade Under Scrutiny at {place}",
+      "text": "Holding a seal-stone up to lamplight at {place}, {a} caught a hairline seam {b} had missed, earning a gracious laugh and a pot of spring tea."
+    },
+    "scenario.cl_a7_75.misty_market_stroll": {
+      "headline": "Morning-Mist Market Walk of Mist and Red Dust Masters at {place}",
+      "text": "Mingling with dawn vendors at {place}, {a} veiled their aura in street-mist while {b} savoured everyday voices, sharing quiet Red Dust serenity amid mortal bustle."
+    },
+    "scenario.cl_a7_75.teahouse_mist_jest": {
+      "headline": "Playful Mist-and-Crowd Hide-and-Seek at {place}",
+      "text": "In {place}'s foggy market lane, {a} vanished into mist only for {b} to spot them instantly by watching where the tea-seller refilled an extra cup."
+    },
+    "scenario.cl_a7_76.unbroken_focus_game": {
+      "headline": "Unblinking Board — Go and Obsession Dao Clash at {place}",
+      "text": "Through two rain-soaked days over a stone board at {place}, {a}'s intricate Go variations met {b}'s razor-focused Obsession Dao push, ending in a razor-thin half-stone draw."
+    },
+    "scenario.cl_a7_76.sword_line_on_board": {
+      "headline": "Laying a Devotee's Blade Beside the Go Board at {place}",
+      "text": "Cornered cleanly on three sides at {place}, {b} laughed and tapped their scabbard against the stone edge, promising {a} a rematch come next autumn."
+    },
+    "scenario.cl_a7_77.healing_hall_mentorship": {
+      "headline": "Life-and-Death Healers and Teaching Masters Open a Clinic at {place}",
+      "text": "In {place}'s timber clinic, {a} demonstrated how to coax fading meridians back from the brink while {b} distilled every step into a clear primer for dozens of young apprentices."
+    },
+    "scenario.cl_a7_77.grave_herb_walk": {
+      "headline": "Autumn Herb-Walk on the Slopes Above {place}",
+      "text": "Gathering autumn roots above {place}, {a} and {b} sorted restorative herbs while trading quiet wisdom on raising resilient disciples."
+    },
+    "scenario.cl_a7_78.seal_meets_saber": {
+      "headline": "Sealing Wards Meet Saber Dao Force at {place}",
+      "text": "On {place}'s proving ground, {a} dropped interlocking Sealing Dao wards across three spans while {b} cleft straight at the core with a roaring Saber Dao arc—striking an exact stalemate that drew thunderous cheers."
+    },
+    "scenario.cl_a7_78.notched_stone_post": {
+      "headline": "A Saber Arc Chips the Sealing Pillar at {place}",
+      "text": "A sudden surging cut from {b} chipped the corner off {a}'s fresh sealing pillar at {place}, earning an immediate rematch invitation for next month."
+    },
+    "scenario.cl_a7_79.snow_pass_supply_held": {
+      "headline": "Holding the Snow-Pass Supply Line Past {place}",
+      "text": "Drawing hard lessons from the northern pass siege, {a} ran roving winter patrols while {b} kept heated coal-wagons moving into {place} without a single lost cart."
+    },
+    "scenario.cl_a7_79.frost_sentry_exchange": {
+      "headline": "Snow-Watch Shift Handover Outside {place}",
+      "text": "Under heavy snow outside {place}, {a} and {b} tallied watch-tokens and passed a hot flask of ginger tea across the shift change."
+    },
+    "scenario.cl_a7_80.river_channel_escort": {
+      "headline": "Escorting the First Unblockaded Barge Fleet Past {place}",
+      "text": "Once the river blockade lifted, {a} flew the free-passage pennant while {b} piloted twenty laden cargo barges past {place} to cheers from the crowded wharves."
+    },
+    "scenario.cl_a7_80.toll_chain_removed": {
+      "headline": "Hauling Up the Old River Toll-Chain at {place}",
+      "text": "Winching the rusted blockade chain out of {place}'s narrows, {a} and {b} shook hands on keeping civilian grain barges free of river tolls."
+    },
+    "scenario.cl_a7_81.southern_fire_vein_truce": {
+      "headline": "Settling the Southern Fire-Vein Skirmish at {place}",
+      "text": "With southern alliances reshaped, {a} and {b} met at {place} to sign rotating geothermal access hours, turning a flashpoint into a shared refining terrace."
+    },
+    "scenario.cl_a7_81.watchful_southern_line": {
+      "headline": "Redrawing Southern Coast-Ward Patrol Lines Outside {place}",
+      "text": "Still wary of one another at {place}, {a} and {b} drew unmistakable coastal patrol boundaries so junior patrols would not stumble into fresh bloodshed."
+    },
+    "scenario.cl_a7_82.overload_bleed_valve": {
+      "headline": "Testing Pressure-Bleed Array Valves at {place}",
+      "text": "Applying lessons from the grand-array overload, {a} cast bronze pressure-bleed vents while {b} ran full-power load tests at {place} without a single stray spark."
+    },
+    "scenario.cl_a7_82.midnight_node_check": {
+      "headline": "All-Night Inspection of Twelve Array Nodes at {place}",
+      "text": "On the eve of restarting {place}'s grand array, {a} and {b} walked lantern-in-hand past every single anchor jade until sunrise proved the ring sound."
+    },
+    "scenario.cl_a7_83.twin_wonders_chronicle": {
+      "headline": "Chronicling Twin Wonders — Seawall and Grand Pavilion at {place}",
+      "text": "Celebrating the completion of both coastal seawall and grand scripture-furnace pavilion, {a} and {b} convened at {place} to draft architectural scrolls for posterity."
+    },
+    "scenario.cl_a7_83.builders_lantern_toast": {
+      "headline": "Masons and Alchemists Share a Dedication Toast at {place}",
+      "text": "Amid lantern-lit dedication banners at {place}, {a} and {b} raised cups to years of shared masonry, alchemy, and unbroken resolve."
+    },
+    "scenario.cl_a7_84.armillary_jade_lens": {
+      "headline": "Grinding Pure Jade Lenses for the Armillary Sphere at {place}",
+      "text": "Inside {place}'s windy observatory loft, {a} plotted northern star-angles while {b} ground white jade wafer-thin into a clear sighting lens."
+    },
+    "scenario.cl_a7_84.chilly_lens_polish": {
+      "headline": "Careful Calibration Beneath Clear Skies at {place}",
+      "text": "Over three crisp autumn nights at {place}, {a} and {b} tuned every bronze degree until the North Star rested dead-centre in the glass."
+    },
+    "scenario.cl_a7_85.shared_herb_atlas": {
+      "headline": "Illustrating a Shared Spirit-Herb Atlas at {place}",
+      "text": "Beside {place}'s sunlit herb-drying racks, {a} catalogued medicinal potencies while {b} painted true-to-life roots and leaves, creating a practical herbal atlas for generations."
+    },
+    "scenario.cl_a7_85.bitter_brew_laughter": {
+      "headline": "Testing a Fiercely Bitter Tonic at {place}'s Herb Fair",
+      "text": "Sampling {a}'s freshly decocted tonic at {place}, {b} winced hard at the bitterness before admitting their meridians instantly felt light as spring air."
+    },
+    "scenario.cl_a7_86.quarry_timber_compact": {
+      "headline": "Surveying Foundation Stone for Great Projects Near {place}",
+      "text": "Scrambling over grey quarries behind {place}, {a} tapped stone density with an iron hammer while {b} charted barge-loading ramps for upcoming Great Projects."
+    },
+    "scenario.cl_a7_86.rainy_scaffold_save": {
+      "headline": "Steadying Timber Scaffolds Against a Squall at {place}",
+      "text": "When a sudden gale slammed {place}'s building yard, {a} and {b} lashed down the towering scaffolds together, saving a suspended keystone from shattering."
+    },
+    "scenario.cl_a7_87.frontline_tower_held": {
+      "headline": "Holding the Frontline Watchtower Outside {place}",
+      "text": "Beneath volleys of battle talismans outside {place}, {a} locked down the watchtower gate while {b} led a decisive flank countercharge."
+    },
+    "scenario.cl_a7_87.broken_banner_salvage": {
+      "headline": "Pulling Cut-Off Scouts Out of {place}'s Crossfire",
+      "text": "Charging straight into closing lines outside {place}, {a} punched an escape lane so {b}'s trapped scouts could clear the gorge before dark."
+    },
+    "scenario.cl_a7_88.neutral_medic_tent": {
+      "headline": "Neutral Battlefield Healers' Tent Spares Wounded at {place}",
+      "text": "Amid battlefield smoke outside {place}, {a} raised a white herb-banner treating wounded from every side while {b} stood armed watch at the flap against hotheaded intruders."
+    },
+    "scenario.cl_a7_88.dusk_truce_escort": {
+      "headline": "Escorting Wounded Wagons Across {place}'s Stone Bridge",
+      "text": "As war-drums paused at dusk outside {place}, {a} and {b} guided wounded carts safely over the stone bridge ahead of nightfall."
+    },
+    "scenario.cl_a7_89.stele_seal_verified": {
+      "headline": "Verifying 1327 Boundary Steles With Sealing Dao Marks at {place}",
+      "text": "During the 1327 boundary stele audit near {place}, {a} checked archaic deeds while {b} stamped crisp Sealing Dao wards onto weathered markers, eliminating border ambiguity."
+    },
+    "scenario.cl_a7_89.mossy_marker_dispute": {
+      "headline": "Re-Measuring a Moss-Hidden Boundary Stone Outside {place}",
+      "text": "Unearthing a landslide-buried marker outside {place}, {a} and {b} spent the morning chaining fresh survey lines before cosigning the audit roll."
+    },
+    "scenario.cl_a7_90.beacon_wharf_stories": {
+      "headline": "Mortal Tales Beneath the Eastern Sea Beacon at {place}",
+      "text": "Beneath the Eastern Sea Beacon's warm sweep over {place}'s wharf, {a} and {b} sat listening to fishermen's sea-tales, finding fresh Dao clarity in plain mortal courage."
+    },
+    "scenario.cl_a7_90.harbour_soup_night": {
+      "headline": "Hot Fish Congee on {place}'s Windy Night Wharf",
+      "text": "Setting rank aside at a seaside stall in {place}, {a} and {b} shared steaming bowls of fish congee beneath the beacon beam before heading separate ways."
+    },
+    "scenario.cl_a8_01.shared_haze_vigil": {
+      "headline": "{a} and {b} Keep Silent Vigil in the Mist at {place}",
+      "text": "On the anniversary night of the founder's passing, {a} found {b}'s bronze lamp set beside the unlocked gate near {place}. Both stood listening to faint chanting rise through mountain mist for a full watch, neither voicing what the Metal ridge had cost."
+    },
+    "scenario.cl_a8_01.quiet_parting_ridge": {
+      "headline": "{a} and {b} Cross Paths Beneath {place}'s Pines and Part",
+      "text": "Meeting while morning dew still clung to the steps of {place}, {a} and {b} offered one brief salute and walked opposite ways—one back to the founder's grave, the other to a dying lamp."
+    },
+    "scenario.cl_a8_02.scars_by_shadow_pool": {
+      "headline": "{a} and {b} Compare Old Scars Beside {place}",
+      "text": "Under the eaves above {place}'s dark water, {b} laid a plain wooden scabbard beside {a}'s bamboo staff. Neither spoke of glory—only of how many winters a single blade-cut or lightning strike costs."
+    },
+    "scenario.cl_a8_02.cold_departure_metal_root": {
+      "headline": "{b} Leaves {place} Quietly After {a} Names a Metal Root's Cost",
+      "text": "When {a} remarked in passing how many years grafting Metal qi steals from a boy's root, {b} set his bowl on {place}'s stone ledge and walked off without looking back."
+    },
+    "scenario.cl_a8_03.quiet_pivot_pact": {
+      "headline": "{a} Steps Out of Seclusion to Meet {b} at {place}",
+      "text": "On a windless midnight at {place}, {a} stood over fresh brass filings beside {b}'s armillary. Both elders agreed to keep the eleven-eighty-eight omen off public almanacs until northern tensions ease."
+    },
+    "scenario.cl_a8_03.unspoken_rift_armillary": {
+      "headline": "{a} and {b} Part Coldly Over the Spare Star-Ring at {place}",
+      "text": "Despite {a}'s clipped warning at {place}, {b} refused to put down his iron file, finishing the six-fifty rim cuts on the spare brass ring in the dark."
+    },
+    "scenario.cl_a8_04.silent_premium_raised": {
+      "headline": "{b} Quietly Raises Debt-Note Premiums Across From {a} at {place}",
+      "text": "In a closed side-pavilion at {place}, three wax-tied bundles of eleven-seventy-nine notes lay on an incense desk. {b} acted as though Kim Vạn Lý's backer were a mystery, raising her redemption premium by a tenth while {a} swallowed the cost."
+    },
+    "scenario.cl_a8_04.one_winter_reprieve": {
+      "headline": "{a} Posts a Personal Counter-Bond Before {b} at {place}",
+      "text": "Across from {b} at {place}, {a} pressed his personal seal onto an extra winter's interest surety, buying Lạc Hà Tông's halls breathing room until spring."
     }
   }
 }

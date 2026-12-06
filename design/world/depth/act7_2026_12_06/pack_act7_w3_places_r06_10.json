@@ -1,0 +1,1007 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act7_w3_places_r06_10",
+  "owner": "@loop-hooks",
+  "place_lore_deepen": [
+    {
+      "place_id": "182",
+      "name": "Trích Tinh Phong",
+      "look_vi": "Nóc nhà của cả trung nguyên là ngọn đá sẫm vươn hẳn qua tầng mây, chóp đỉnh vuốt nhọn thành mũi kim đá mảnh mai. Hàng trăm dải vải trắng buộc quanh mũi đá phần phật trong gió cao, bên dưới chạy dọc sống núi là con đường hành hương đẽo gọn đúng một ngàn bậc đá; đêm quang mây, sao trời tưởng như đậu ngay trên đầu kim.",
+      "lore_vi": "Năm 260, những lính gác đầu tiên của Thiên Xu Tông leo lên đỉnh núi này rồi báo về rằng đứng đây có thể đưa tay hái sao, làm nên tên gọi Trích Tinh Phong từ đó. Tới năm 1100 con đường một ngàn bậc đá đã hoàn thành; người hành hương buộc dải vải trắng lên mũi đá và thầm ước dưới một ngôi sao, kiêng kỵ tuyệt đối không nói ra mình đã chọn ngôi sao nào.",
+      "history_vi": "Gần một thiên niên kỷ trôi qua từ chuyến trinh sát năm 260 của Thiên Xu Tông, Trích Tinh Phong đã chuyển mình từ đài vọng sao quân sự thành ngọn núi hành hương thiêng liêng bậc nhất Dao Quang Lĩnh. Dù bão tuyết xé rách biết bao lớp vải cũ mỗi mùa đông, khách thập phương vẫn kiên trì nối bước ngàn bậc thang buộc dải lụa mới gửi điều ước lên trời cao.",
+      "look_en": "Rising clean above the cloud deck as the roof of the heartland, this dark granite peak tapers to a slender stone needle streaming with wind-whipped strips of white cloth. Beneath the spire, a pilgrim stair of one thousand rock-cut steps climbs the spine, and on cloudless nights stars appear to rest right upon the needle's tip.",
+      "lore_en": "Thiên Xu Tông's first watchmen scaled the crest in 260 and reported a hand could pluck stars from its crown, fixing the name Trích Tinh Phong ever since. By 1100 the thousand-step stair was finished; pilgrims knot a white strip to the needle and make a silent wish upon a single star, holding it ill fortune ever to name which star they chose.",
+      "history_en": "Across nearly a millennium since Thiên Xu's 260 climb, Trích Tinh Phong shifted from high-ridge lookout to Dao Quang Lĩnh's most revered pilgrimage spire. Winter gales shred the prayer cloth every year, yet every spring brings fresh climbers up the thousand carved steps to tie new hopes into the wind."
+    },
+    {
+      "place_id": "1308",
+      "name": "Vi Thành Trại",
+      "look_vi": "Vòng lũy đất cùng hàng cọc gỗ mục vây tròn trên một vai núi cao, bên trong lòng trại những hố bếp cũ vẫn đen sẫm dấu than tro chưa phai.",
+      "lore_vi": "Thiên Xu Tông đắp doanh trại này năm 871 để vây hãm phản tông Phá Quân Môn rồi bỏ trống sau khi địch diệt vong năm 874. Tên lính đồn trú khắc vội trên đá tảng quanh hố lửa tới nay vẫn còn đọc rõ nét.",
+      "history_vi": "Ba năm vây thành từ 871 tới 874 đã biến vai núi lạnh giá này thành chốt khóa yết hầu khiến Phá Quân Môn cạn kiệt đường tiếp tế. Sau chiến thắng, đất trại chuyển về quyền quản hạt của Cửu Cao Phái nhưng chẳng ai san phẳng vòng lũy cũ để giữ làm chứng tích bình loạn.",
+      "look_en": "Weathered earthen banks and rotted palisade stubs trace a broken ring across a high mountain shoulder, encircling camp firepits still black with centuries-old charcoal.",
+      "lore_en": "Thiên Xu Tông threw up this siege camp in 871 to choke the rebel sect Phá Quân Môn, abandoning the rings once the gate fell in 874. Soldiers' names scratched hurriedly into hearthstones remain legible to anyone who brushes off the moss.",
+      "history_en": "Three harsh winters of siege from 871 to 874 turned this exposed shoulder into the noose that starved Phá Quân Môn into collapse. Passed afterward to Cửu Cao Phái, the ruined ramparts were left untouched as a stark monument to the campaign."
+    },
+    {
+      "place_id": "1338",
+      "name": "Hắc Thạch Trấn",
+      "look_vi": "Những ngôi nhà trống bằng đá phiến đen xếp bậc leo dọc triền núi trơ trụi, khung cửa đã mất sạch còn bếp đá bên trong lạnh ngắt gió lùa.",
+      "lore_vi": "Thợ mỏ của Phá Quân Môn dựng trấn này năm 760 để khai thác sườn núi. Khi phản tông bị tiêu diệt năm 874, đất trấn giao lại cho Cửu Cao Phái cùng các cơ sở khác, nhưng cư dân đã chạy hết sang Cự Môn từ trước và chẳng một nhà nào quay lại.",
+      "history_vi": "Hơn một thế kỷ ồn ã tiếng búa đá của Hắc Thạch Trấn tắt lịm ngay trong cơn binh biến 871–874. Cửu Cao Phái từng tính gọi thợ mới về ở lại nhưng khí lạnh đá đen cùng bóng ma chiến loạn khiến trấn hoang mãi ngủ yên trên sườn dốc.",
+      "look_en": "Empty houses of dark split slate step up a bare mountainside, every doorway gaping open and every stone hearth swept cold by mountain wind.",
+      "lore_en": "Phá Quân Môn's miners built this steep settlement in 760. After the rebel gate was crushed in 874, its holdings passed to Cửu Cao Phái, yet the townsfolk had already fled to Cự Môn and not one family ever came back.",
+      "history_en": "Over a century of hammer-ring and hearth smoke ended abruptly in the 871–874 campaign. Though Cửu Cao Phái later weighed repopulating the slate terraces, lingering memories of the siege kept settlers down in safer valleys."
+    },
+    {
+      "place_id": "64",
+      "name": "Bích Khê Trấn",
+      "look_vi": "Tường đá nhỏ ôm lấy thị trấn ven con suối xanh biếc như pha thuốc nhuộm. Dưới chân tường, dòng nước tràn qua các đập đá nông nơi thợ mò ngọc quỳ gối phân loại cuội màu vào từng giỏ tre, còn dọc phố chính tiếng bánh xe mài ngọc rì rầm suốt ngày.",
+      "lore_vi": "Chính dòng suối xanh màu ngọc dưới chân núi đã ban tên Bích Khê Trấn vào khoảng năm 300 cùng nghề khai thác ngọc suối nức tiếng. Sau mỗi trận lũ thợ lại ra rà đáy suối, thợ chạm trong trấn mài cuội thành ấn triện và trâm cài cho quan viên Thiên Xu; khi đôi lứa định hôn, nhà gái luôn trao một viên cuội suối chưa đẽo làm tin ước.",
+      "history_vi": "Từ đầu thế kỷ thứ tư, ngọc suối Bích Khê đã theo đường núi vào thẳng kho ấn tín Thiên Xu Tông, giữ cho thị trấn nhỏ luôn sung túc qua nhiều biến động Dao Quang Lĩnh. Tập tục trao cuội ngọc thô ngày đính ước bền vững suốt gần ngàn năm như lời nhắc giữ lòng trong sạch.",
+      "look_en": "Low stone walls frame a tidy town beside a mountain brook so vividly green it looks dyed. Below the gates, jade-pickers kneel along shallow stone weirs sorting pebbles into baskets by hue while polishing wheels hum steadily down the main lane.",
+      "lore_en": "Named around 300 for its jade-green stream, Bích Khê Trấn lives on river jade gleaned after every flood and carved into seals and hairpins for Thiên Xu officials. Whenever a marriage match is sealed here, the bride's family presents one uncut brook pebble as its pledge.",
+      "history_en": "For nearly a thousand years, Bích Khê's river jade has supplied Thiên Xu Tông's seal-carvers and clerks, sparing the quiet brookside town from the lean years that hit neighboring mining slopes."
+    },
+    {
+      "place_id": "1333",
+      "name": "Tạo Chu Trấn",
+      "look_vi": "Bến đóng tàu có tường đá bảo vệ nép bên vịnh kín gió với những thân thuyền gỗ nằm xếp lớp trên triền đóng tàu dọc bờ, phía sau chất cao từng chồng gỗ sam đang phơi khô.",
+      "lore_vi": "Các xưởng mộc nơi đây chuyên đóng thuyền đánh cá và tàu ven biển bằng gỗ sam cho toàn dải bờ bắc cùng thương đoàn Khai Dương. Mọi sống thuyền đặt đóng tại bến đều hướng mũi thẳng về phía bình minh đúng theo lệ cũ của Khai Dương.",
+      "history_vi": "Từ khi Thiên Xu Tông mở rộng tuyến tuần tra và giao thương duyên hải phía bắc, Tạo Chu Trấn trở thành xưởng đóng tàu tin cậy nhất vùng vịnh. Tiếng rìu đẽo gỗ sam và mùi nhựa thông mới phủ kín bờ biển suốt bốn mùa không ngớt.",
+      "look_en": "Timber hulls sit lined up along wooden slipways inside a sheltered bay town, backed by towering stacks of resinous fir logs seasoning in the salt air.",
+      "lore_en": "Local shipwrights craft sturdy fir fishing boats and coastal traders for the northern shore and Khai Dương's merchants. Following Khai Dương's old yard custom, every keel here is laid facing due east toward sunrise.",
+      "history_en": "Grown alongside Thiên Xu Tông's northern coastal trade, Tạo Chu Trấn earned its name from centuries of reliable shipcraft, its slipways humming steadily through storm seasons and lean harvests alike."
+    },
+    {
+      "place_id": "1340",
+      "name": "Cự Môn Trấn",
+      "look_vi": "Hải trấn tường đá kẹp giữa cánh rừng rậm và vách đá dựng đứng, cổng chính xây lọt thỏm giữa hai tảng cự thạch khổng lồ đứng chầu hai bên.",
+      "lore_vi": "Đặt tên theo ngôi sao thứ hai trong chòm Bắc Đẩu, trấn chuyên xuất gỗ rừng cùng quặng sắt đỏ và tiếp tế cho các đội tuần sơn đi lên vùng núi cao. Năm 874 dân trấn mở cửa đón trọn đám thợ mỏ chạy nạn từ Hắc Thạch Trấn về sinh sống.",
+      "history_vi": "Cửa đá thiên tạo giúp Cự Môn Trấn trở thành yết hầu chuyển vận hàng núi ra biển cho Cửu Cao Phái suốt nhiều thế kỷ. Việc thu nhận thợ mỏ Hắc Thạch năm 874 không chỉ tăng thêm tay nghề rèn sắt mà còn gắn chặt tình nghĩa giữa dân bến cảng với cư dân miền núi.",
+      "look_en": "Wedged between dark timber and sheer cliffs, this stone-walled harbour town frames its main gate straight between two colossal natural boulders.",
+      "lore_en": "Named for the Dipper's second star-lord, Cự Môn Trấn ships timber and red iron ore while provisioning Cửu Cao patrols bound for the upper ranges. In 874 its townsfolk opened their doors to every displaced miner fleeing Hắc Thạch Trấn.",
+      "history_en": "Guarded by twin monoliths at the gate, Cự Môn Trấn served for centuries as Cửu Cao Phái's northern supply hub; absorbing Hắc Thạch's ironworkers in 874 doubled its forges and cemented its role on the coast."
+    },
+    {
+      "place_id": "234",
+      "name": "Bằng Sào Nhai",
+      "look_vi": "Vách đá sáng dựng đứng cao vút vượt khỏi tán rừng, trên gờ đá sát đỉnh đan một chiếc tổ rộng bằng cả gian nhà nông dân kết từ nguyên những thân thông bạc trắng. Dưới bãi đá vụn chân vách rải rác những chiếc lông vũ dài quá đầu người, và tuyệt nhiên không loài chim nào khác dám làm tổ trong tầm mắt.",
+      "lore_vi": "Một con đại bằng làm tổ trên vách đá này và săn mồi khắp thảo nguyên lẫn rừng sâu phía dưới. Mục đồng hễ thấy bóng cánh khổng lồ lướt qua lập tức lùa đàn gia súc nấp dưới tán cây, còn kỵ hạc Cửu Cao Phái luôn lượn vòng tránh xa vách núi; lông rụng của nó là báu vật cho thợ chuốt tên và phù sư.",
+      "history_vi": "Nhiều thế hệ liều mạng từng leo vách tìm trứng đại bằng nhưng chỉ để lại vài thanh binh khí gãy lẫn trong bãi đá chân núi. Ngày nay cả Cửu Cao Phái lẫn thợ săn quanh vùng đều giữ lệ chỉ nhặt lông rụng dưới chân vách vào những hôm đại bằng bay đi săn xa.",
+      "look_en": "Pale sheer rock towers high above the timberline, holding on an upper ledge a farmhouse-sized nest woven from whole sun-bleached pine trunks. Feathers taller than a grown cultivator lie scattered across the scree below, and no other bird nests within sight.",
+      "lore_en": "A giant roc claims these cliffs and hunts over steppe and forest alike; herders hustle flocks beneath trees whenever its shadow passes, while Cửu Cao crane-riders steer wide of the face. Fallen flight feathers here fetch steep prices among fletchers and talisman masters.",
+      "history_en": "Over the centuries, several reckless climbers scaled Bằng Sào Nhai hoping to steal a roc egg, leaving only snapped swords in the talus. Sensible locals now strictly scavenge shed plumes at the cliff foot while the great bird hunts far afield."
+    },
+    {
+      "place_id": "286",
+      "name": "Kiêu Minh Lâm",
+      "look_vi": "Khoảng rừng sồi già u tối nằm kẹp giữa hai mặt hồ, cành thấp vương đầy kén xương cú và ban ngày im ắng đến rợn người.",
+      "lore_vi": "Loài linh cú sải cánh rộng bằng chiếc thuyền nhỏ chuyên săn mồi ban đêm nơi đây, thường quắp cả cừu non lẫn chó giữ nhà. Ngư dân Ba Quang tuyệt đối không bao giờ chèo thuyền ngang bìa rừng sau khi mặt trời lặn.",
+      "history_vi": "Xưa từng có đoàn thuyền buôn cố chèo đêm qua eo hồ để kịp phiên chợ sớm và bị đàn linh cú từ Kiêu Minh Lâm lao xuống phá tan buồm lái. Từ đó ngư dân hai bờ hồ cắm cọc tre treo chuông gió dọc bến nhắc khách neo thuyền trước hoàng hôn.",
+      "look_en": "Shadowed old oaks crowd the narrow neck between two lakes, strewn beneath with owl pellets and wrapped in uncanny stillness throughout the day.",
+      "lore_en": "Boat-winged spirit owls roost high in the canopy and stoop by night upon lambs and watchdogs. Fishermen from Ba Quang flatly refuse to row past the timber edge once dusk settles.",
+      "history_en": "Years ago a merchant skiff tried slipping past the wooded neck by moonlight to beat the morning market and had its sails shredded by diving owls; ever since, lakeside crews anchor well before nightfall."
+    },
+    {
+      "place_id": "1285",
+      "name": "Sơn Trư Cương",
+      "look_vi": "Triền núi rừng bị cày xới trơ đất thành những rãnh sâu ngoằn ngoèo, thân cây nào cũng mang vết nanh cào trắng gỗ cao ngang thắt lưng người lớn.",
+      "lore_vi": "Đàn linh trư to ngang trâu mộng sinh sống dọc sống núi, ngày đêm ủi tung nền rừng tìm rễ củ. Lông gáy cứng của chúng làm bút vẽ phù cực tốt, nhưng thợ săn nào từng một lần săn chúng thì hiếm khi dám thử lần thứ hai.",
+      "history_vi": "Các phường vẽ phù từng trả giá cao mua lông linh trư Sơn Trư Cương, kéo không ít tay săn trẻ lên núi rồi khập khiễng trở xuống. Nay hầu hết người đi rừng chỉ nhặt lông vướng trên vỏ cây cọ nanh thay vì đối đầu trực diện với bầy thú dữ.",
+      "look_en": "Deep plowed furrows tear up the floor of this wooded ridge, every trunk scarred raw waist-high by heavy slashing tusks.",
+      "lore_en": "Ox-sized spirit boars root through the ridge for wild tubers. Their stiff bristles craft prized talisman brushes, though hunters who survive one tangle with a boar rarely volunteer for a second.",
+      "history_en": "High offers from ink and talisman shops once lured cocky trappers up Sơn Trư Cương until too many limped home with shattered ribs; cautious locals now gather only shed bristles snagged on bark."
+    },
+    {
+      "place_id": "1291",
+      "name": "Quần Lang Cương",
+      "look_vi": "Sống núi rừng đầy đá vỡ ngổn ngang, dưới hốc tảng đá nào cũng có dấu hang thú còn xương cũ nằm rải rác lẫn trong lá khô.",
+      "lore_vi": "Bầy linh lang lông xám tụ tập thành đàn hơn hai chục con ẩn trong các hang đá này và xuống săn đàn ngựa mỗi độ đông về. Vào những đêm đông dài nhất, kỵ sĩ Phóng Mã phải đốt đuốc sáng rực suốt rìa đồng cỏ canh giữ.",
+      "history_vi": "Những mùa tuyết dày cắt đứt nguồn mồi trên núi, tiếng hú từ Quần Lang Cương vang suốt thung lũng như tiếng gió rít. Nhờ hàng đuốc canh liên hoàn của dân Phóng Mã duy trì suốt nhiều đời, đàn ngựa chiến vùng đồng cỏ mới thoát khỏi móng vuốt bầy sói xám.",
+      "look_en": "Broken boulders litter this wooded crest, sheltering dark wolf dens beneath nearly every slab with old bones scattered through the dead leaves.",
+      "lore_en": "Grey spirit wolves pack here twenty strong or more, sweeping down on pasture herds when winter bites. Through the longest winter nights, Phóng Mã riders keep pitch torches blazing all along the meadow rim.",
+      "history_en": "Whenever heavy snows starve the high ridges, howling from Quần Lang Cương rolls down to the valley floor; only generations of disciplined torch-watches by Phóng Mã horsemen have kept the horse herds intact."
+    },
+    {
+      "place_id": "1293",
+      "name": "Đại Hùng Lâm",
+      "look_vi": "Cánh rừng già vắt cao trên sống núi, thân cây cổ thụ bị vuốt cào tróc vỏ còn những tổ ong rừng trên cành cao đều bị xé toạc nham nhở.",
+      "lore_vi": "Đàn đại linh hùng sinh sống trên tầng rừng này, được dân làng đặt tên theo chòm Bắc Đẩu mà vùng này quen gọi là sao Đại Hùng. Mỗi độ thu sang, phường làm mực lại đặt một bánh mật ong ngay bìa rừng, và suốt mấy đời nay chưa từng thấy bầy gấu kéo xuống phá làng.",
+      "history_vi": "Tục đặt bánh mật đầu thu bắt đầu sau một năm mất quả rừng khiến lũ gấu lớn mò xuống tận hiên nhà thợ mực tìm mùi keo mật. Từ khi hai bên giữ trọn ước lệ yên bình ấy, Đại Hùng Lâm trở thành bức tường tự nhiên chắn thú dữ khác cho các thôn chân núi.",
+      "look_en": "Ancient timber climbs the high ridge with clawed trunks stripped pale and wild beehives torn wide open among the upper boughs.",
+      "lore_en": "Huge spirit bears roam these heights, named by villagers after the Dipper constellation they call the Great Bear. Every autumn local ink-makers leave a cake of comb honey at the forest margin, and the bears have not raided a village in living memory.",
+      "history_en": "The honey offering began after a lean mast year drove hungry bears down to the ink-makers' sheds in search of sweet glue; honoring that quiet truce has kept both forest and hamlet at peace for generations."
+    },
+    {
+      "place_id": "1321",
+      "name": "Thạch Tích Đài",
+      "look_vi": "Bậc đá đất cằn đỏ rực phơi nắng gắt, nơi những con thằn lằn đá to bằng con chó nằm im bất động giữa trưa với màu da xám hệt đá tảng.",
+      "lore_vi": "Thạch tích một khi đã ngoạm chặt thì không chịu nhả hàm, còn lớp vảy da cứng của chúng đủ sức làm bật mũi tên thường. Lớp da chúng lột bỏ mỗi mùa thường được thợ rèn thu mua về lót trong giáp chiến.",
+      "history_vi": "Vệ binh tuần núi của Dao Quang Lĩnh từ lâu chuộng áo giáp lót da thạch tích vì nhẹ mà chịu chém cực tốt. Do thạch tích gần như hòa lẫn hoàn toàn vào đá xám, chỉ những thợ nhặt da lão luyện nhất mới biết men theo vết nứt tìm lớp vảy rụng an toàn.",
+      "look_en": "Sun-baked ledges of red badland rock host dog-sized stone lizards lying utterly motionless at noon, mottled the exact grey of weathered stone.",
+      "lore_en": "Stone lizards clamp down and refuse to let go, their tough hide capable of turning common arrows aside. Armourers eagerly buy the shed skins they leave behind to line battle coats.",
+      "history_en": "Mountain wardens along Dao Quang Lĩnh have lined light brigandines with stone-lizard hide for centuries; because the beasts blend seamlessly into grey scree, only seasoned scavengers dare comb the sunny shelves for shed scales."
+    },
+    {
+      "place_id": "1297",
+      "name": "Giả Thiết Khoáng",
+      "look_vi": "Những hố mỏ đỏ màu gỉ sắt khoét sâu vào sườn núi phía trên dòng sông, bên cạnh chất cao đống quặng cùng máng trượt gỗ thả thẳng xuống mặt nước.",
+      "lore_vi": "Thợ mỏ đào quặng sắt đỏ nơi đây suốt mùa hè rồi thả theo máng gỗ xuống sông kết bè chở về Cự Môn. Trước khi tuyết đầu mùa rơi, toàn bộ nhân công lập tức rút khỏi núi và không bao giờ chịu ở lại qua đông.",
+      "history_vi": "Sắt đỏ Giả Thiết là nguồn nguyên liệu chủ lực nuôi lò rèn Cự Môn Trấn và cung cấp binh khí cho đội tuần sơn Cửu Cao Phái. Tục rút mỏ trước tuyết xuất phát từ trận bão băng năm xưa từng nhốt kín cả toán thợ trên triền núi suốt hai tháng.",
+      "look_en": "Rust-red pits bite deep into the mountainside above the river, flanked by heaps of raw iron ore and a long timber chute plunging straight toward the water.",
+      "lore_en": "Mining crews dig red iron here through summer and slide loads down the log chute to raft downstream to Cự Môn. Every hand packs up before the first snow and refuses to winter on the ridge.",
+      "history_en": "Giả Thiết ore has fed Cự Môn's iron forges and Cửu Cao's patrol smithies for generations; the strict autumn evacuation began after an early blizzard once trapped a whole crew high on the slope for two frozen months."
+    },
+    {
+      "place_id": "1306",
+      "name": "Duyên Ngân Khoáng",
+      "look_vi": "Những đống đất đá thải màu xám chất dưới vài cửa hầm tối, bên lối mòn dựng một lò luyện nhỏ cùng đống thỏi chì xếp ngay ngắn.",
+      "lore_vi": "Chì và một lượng bạc nhỏ được khai thác rồi nấu luyện ngay tại chỗ. Thợ mỏ nhận công bằng tiền bạc của Thiên Xu Tông và vẫn hay nói đùa rằng họ đang cầm chính số bạc tự tay mình đào lên.",
+      "history_vi": "Chì nặng từ Duyên Ngân Khoáng dùng làm đối trọng cho khí cụ trận pháp và dây dọi xây dựng khắp Dao Quang Lĩnh. Khi Cửu Cao Phái tiếp quản mỏ sau biến cố thế kỷ chín, lò nấu tại chỗ vẫn giữ nguyên lệ trả công sòng phẳng bằng bạc ròng.",
+      "look_en": "Grey spoil mounds pile beneath a handful of dark adits beside a modest smelting hearth and neat stacks of cast lead pigs along the track.",
+      "lore_en": "Crews dig lead alongside thin seams of silver and smelt both right on the hillside. Paid in Thiên Xu silver coin, the miners joke endlessly that they are spending ore they chipped out with their own picks.",
+      "history_en": "Lead from Duyên Ngân weighted plumb lines and formation anchors across Dao Quang Lĩnh; even after Cửu Cao Phái took over the shafts in the ninth century, the pit kept its straightforward silver payroll."
+    },
+    {
+      "place_id": "1309",
+      "name": "Bạch Tích Khoáng",
+      "look_vi": "Vài cửa hầm nhỏ khoét vào triền núi thấp, phía dưới thợ mỏ đãi quặng trong dòng suối lạnh buốt rồi trải phơi khô kín trên những phiến đá phẳng.",
+      "lore_vi": "Thiếc trắng từ mỏ này được gùi về Khai Dương pha với đồng thành hợp kim thanh đồng đúc chuông và gương đồng cho Thiên Xu Tông.",
+      "history_vi": "Độ tinh khiết của thiếc Bạch Tích giúp tiếng chuông đồng Khai Dương vang trong và bền bỉ hơn hẳn thiếc lẫn tạp. Các đoàn phu gùi của Cửu Cao Phái đều đặn chuyển từng mẻ thiếc khô về xưởng đúc từ suốt thời đầu Minh Ước.",
+      "look_en": "Modest adits open along a low mountain slope where workers sluice ore in an icy brook and spread pale tin gravel to dry across flat riverside slabs.",
+      "lore_en": "Tin washed here travels by pack train to Khai Dương, where founders alloy it into resonant bronze for Thiên Xu Tông's temple bells and polished mirrors.",
+      "history_en": "Unusually clean Bạch Tích tin gave Khai Dương bronze its famed clarity, keeping Cửu Cao mule trains busy along this foothill track since the early Compact centuries."
+    },
+    {
+      "place_id": "1311",
+      "name": "Tuyết Ngọc Khoáng",
+      "look_vi": "Một hố khai thác nhỏ nằm chênh vênh trên sườn đá trơ sát ranh băng tuyết, từng khối đá trắng muốt buộc dây thừng gọn ghẽ trên xe trượt gỗ.",
+      "lore_vi": "Bạch ngọc được đục khai thác trong mùa hè ngắn ngủi rồi kéo trượt xuống núi dọc triền tuyết. Các nghệ nhân khắc ấn của Thiên Xu Tông luôn giữ quyền chọn trước những khối ngọc tinh túy nhất.",
+      "history_vi": "Nhiều chiếc ấn triện và ngọc bài nghi lễ của trưởng lão Thiên Xu đều ra đời từ mỏ tuyết ngọc khắc nghiệt này. Mùa làm việc mỗi năm chưa đầy hai tháng khiến từng khối đá trắng kéo được xuống chân núi đều quý ngang vàng ròng.",
+      "look_en": "High on a bare flank bordering permanent snow sits a narrow white-stone cut, raw pale blocks lashed securely onto wooden sledges.",
+      "lore_en": "Miners quarry white jade during a brief summer thaw and sledge the blocks down over snowfields, with Thiên Xu's seal-cutters holding first claim on the cleanest stone.",
+      "history_en": "Ceremonial tallies and elder seals across Thiên Xu Tông trace back to this harsh snow-line cut, whose two-month summer window makes every undamaged block hauled down priceless."
+    },
+    {
+      "place_id": "1313",
+      "name": "Hồng Câu Khoáng",
+      "look_vi": "Những hố mỏ loang vệt xanh đồng giữa vách đá đỏ khô khốc, dọc dốc núi nối dài hàng người gùi chum nước từ dưới khe sâu leo lên.",
+      "lore_vi": "Quặng đồng đào tại đây được chất lên lưng la chở ngược về phương bắc. Sườn núi khô hạn đến nỗi thợ mỏ phải gùi từng ngụm nước uống từ tận đáy khe lên đỉnh.",
+      "history_vi": "Dẫu đường nước gian nan, hàm lượng đồng cao của Hồng Câu Khoáng vẫn khiến Thiên Xu Tông duy trì khai thác suốt hàng trăm năm để đúc phù bản và khí cụ trận pháp. Lối mòn gùi nước trên vách đá đỏ đã mòn lõm thành bậc rõ rệt.",
+      "look_en": "Verdigris-stained pits scar dry red rock above a steep gully, lined by a slow file of porters hauling heavy water jars up from far below.",
+      "lore_en": "Copper dug from these arid ledges moves north by mule train. Water is so scarce along the red gully that every drop the crews drink must be carried up on human backs.",
+      "history_en": "Rich copper grade kept Thiên Xu Tông working Hồng Câu Khoáng for centuries despite its brutal dryness, wearing a permanent staircase into the red stone under countless water-carriers' boots."
+    },
+    {
+      "place_id": "1315",
+      "name": "Chỉ Nam Khoáng",
+      "look_vi": "Cửa hầm tối mở dưới một mái đá chìa rộng, quanh mép đá tủa đầy những chiếc đinh sắt tự bay tới hút dính chặt không rơi.",
+      "lore_vi": "Từ thạch khai thác nơi đây cung cấp cho trận sư Thiên Xu Tông và các xưởng làm la bàn. Thợ mỏ luôn làm việc nép dưới mái đá chìa để tránh lọt vào tầm mắt của con đại bằng trên vách Bằng Sào Nhai.",
+      "history_vi": "Mọi chiếc la bàn định hướng băng qua thảo nguyên hay đại dương từ xưởng Thiên Xu đều mang mảnh đá nam châm của Chỉ Nam Khoáng. Mái đá chìa thiên tạo từng cứu nhiều toán thợ khỏi móng vuốt đại bằng suốt mấy thế kỷ khai thác.",
+      "look_en": "Beneath a broad rock overhang opens a dark adit whose stone lip bristles with stray iron nails yanked out of packs and held fast by magnetism.",
+      "lore_en": "Lodestone cut here supplies Thiên Xu's formation masters and continental compass makers alike. Miners stay strictly beneath the rocky overhang, safely hidden from the hunting roc of nearby cliffs.",
+      "history_en": "Nearly every reliable caravan and ship compass calibrated in Thiên Xu workshops carries a sliver of Chỉ Nam lodestone, mined under the saving shadow of this overhanging ledge for centuries."
+    },
+    {
+      "place_id": "1319",
+      "name": "Mặc Nghiên Khoáng",
+      "look_vi": "Một mỏ đá phiến đen nhỏ bên sườn núi, những phiến đá chẻ mỏng xếp chồng gọn ghẽ cạnh hàng nghiên mực đẽo thô đang phơi nắng.",
+      "lore_vi": "Đá phiến mịn nơi đây dùng để tạc nghiên mực cho toàn bộ thư lại của Thiên Xu Tông. Người trong nghề ca ngợi rằng nghiên đá Mặc Nghiên mài mực mịn êm mà tuyệt nhiên không phát ra tiếng sột soạt.",
+      "history_vi": "Hàng trăm năm sổ sách, sắc lệnh và bản ghi Minh Ước của Thiên Xu đều được viết bằng mực mài trên đá Mặc Nghiên. Thợ chẻ đá dưới quyền Cửu Cao Phái chỉ khai thác vừa đủ số lượng hàng năm để không làm vỡ mạch đá mịn quý giá.",
+      "look_en": "Neat stacks of split black slate line this small mountain quarry beside rows of rough-shaped inkstones curing in the open air.",
+      "lore_en": "Its fine-grained slate supplies the inkstones used across Thiên Xu Tông's chanceries; clerks boast that a true Mặc Nghiên stone grinds thick ink without a whisper of sound.",
+      "history_en": "Centuries of Compact decrees and ledgers were inked from slabs quarried here, worked sparingly by Cửu Cao stonecutters so the smooth dark seam never fractures."
+    },
+    {
+      "place_id": "1323",
+      "name": "Bích Lăng Khoáng",
+      "look_vi": "Những hố mỏ nông khoét vào tầng đá núi nhuộm vệt đồng, giữa đống đất thải lấp lánh vô số vụn đá ngọc lam xanh biếc màu da trời.",
+      "lore_vi": "Ngọc lam đào ở đây được đưa về Bích Khê mài chuỗi hạt và khảm khí cụ. Thợ mỏ có thói quen ngậm những mảnh vụn đẹp nhất trong má suốt buổi làm cho tới tận khi nhận xong tiền công.",
+      "history_vi": "Mối liên kết giữa thợ mỏ Bích Lăng và nghệ nhân chạm khắc Bích Khê đã nuôi sống hàng trăm gia đình dưới trướng Thiên Xu Tông qua nhiều đời. Quy ước ngầm cho phép thợ giữ vài mảnh vụn nhỏ làm lệ thưởng giúp mỏ ít khi xảy ra tranh chấp.",
+      "look_en": "Shallow pits cut into copper-tinted ridge rock glitter across their spoil heaps with bright sky-blue chips of raw turquoise.",
+      "lore_en": "Turquoise from these cuts goes straight to Bích Khê's workshops for prayer beads and fittings; miners famously tuck the cleanest bright chips inside their cheeks until payday.",
+      "history_en": "Pairing Bích Lăng's diggers with Bích Khê's lapidaries sustained both towns under Thiên Xu rule for generations, the quiet custom of letting crews keep minor chips keeping morale high without draining the main yield."
+    },
+    {
+      "place_id": "66",
+      "name": "Hòe Âm Trấn",
+      "look_vi": "Thị trấn cảng nhỏ nằm nơi dòng sông gặp biển, từ cổng sau chạy thẳng lên núi là con đường rợp bóng cổ hòe tán lá giao nhau thành một đường hầm xanh mát. Thuyền đánh cá cùng xe chở lương của am ni chia chung một bến cầu hẹp; đầu hạ hoa hòe rụng trắng mặt đường tựa tuyết mỏng.",
+      "lore_vi": "Hàng cây hòe do gia tộc họ Tiêu trồng phủ mát lối vào núi đã mang lại tên gọi Hòe Âm vào khoảng năm 520, nay thuộc quyền Lê Hoa Am. Năm 930 một thợ săn trong trấn tình cờ thấy một hang động niêm phong trên núi hắt ra ánh kiếm lạnh sau lớp ấn, hoảng sợ bỏ chạy rồi không bao giờ tìm lại được nữa; từ đó thợ săn nào cũng đi tìm cửa hang ấy, còn quán rượu kể đủ tên kiếm khách đã khuất nhiều hơn cả sức chứa của ngọn núi.",
+      "history_vi": "Từ ngôi làng trồng hòe thế kỷ thứ sáu của họ Tiêu, Hòe Âm Trấn trở thành cửa ngõ tiếp tế duyên hải cho Lê Hoa Am và điểm xuất phát của biết bao đoàn tầm kiếm sau lời kể năm 930. Dù chiếc hang niêm phong vẫn bặt tăm trong sương núi, giai thoại kiếm quang ấy đã biến Hòe Âm thành chốn dừng chân chẳng kiếm tu phương bắc nào bỏ qua.",
+      "look_en": "Where a cold river meets the sea, this modest harbour town opens its back gate onto an avenue of ancient locust trees whose boughs knit overhead into a cool green tunnel. Fishing skiffs and nunnery supply carts share one narrow quay, and early summer strews the road with pale locust blossoms like light snow.",
+      "lore_en": "Locust trees planted by the Tiêu clan shaded the mountain approach and gave Hòe Âm its name around 520; it now answers to Lê Hoa Am. In 930 a local hunter stumbled upon a sealed mountain cave glowing with cold sword-light behind its ward, fled in terror, and could never find it again—leaving tavern gossips to invent more dead swordsmen behind that seal than the whole range could hold.",
+      "history_en": "Growing from the Tiêu family's sixth-century shaded village into Lê Hoa Am's coastal supply port, Hòe Âm Trấn gained continental fame after the 930 sealed-cave sighting. Though the cold-lit cavern remains elusive, hopeful sword seekers still crowd its inns every spring."
+    },
+    {
+      "place_id": "114",
+      "name": "Đỗ Quyên Thôn",
+      "look_vi": "Làng chài nhỏ bám lấy bờ đá xám dưới chân những triền dốc dốc đứng mỗi độ xuân về lại bừng đỏ màu máu của hoa đỗ quyên. Nhà cửa thấp lợp phiến đá sẫm chống gió biển, còn thuyền gỗ kéo nằm xếp dọc bãi sỏi núi lửa đen; mùa hoa nở rộ, cả sườn núi trông như biển lửa sắp tràn xuống mái nhà.",
+      "lore_vi": "Ít nhất từ năm 640 dân làng Đỗ Quyên Thôn đã truyền rằng thảm hoa đỗ quyên đỏ rực trên sườn dốc mỗi mùa xuân chính là linh hồn người chết trong trận núi lửa phun trào xưa kia. Tuyệt đối không ai dám ngắt một cành; ngày đầu hoa nở, cả làng đặt bánh gạo dưới chân dốc và nghỉ ra khơi trọn ngày.",
+      "history_vi": "Ký ức về trận phun trào cổ đại năm 425 vẫn sống động trong từng mùa hoa đỏ trên sườn núi phía trên làng chài dưới quyền Băng Tâm Các. Nhờ tục đặt bánh gạo và cấm hái hoa giữ nghiêm suốt hơn năm thế kỷ, sườn đỗ quyên nơi đây trở thành một trong những kỳ quan trầm mặc nhất Ngọc Hồ Sơn.",
+      "look_en": "Low stone-slabbed cottages huddle along a grey volcanic shingle shore beneath steep slopes that erupt blood-red with wild azaleas every spring. Fishing hulls rest hauled high on black pebbles while the blooming ridge overhead burns like advancing wildfire.",
+      "lore_en": "Since at least 640, villagers of Đỗ Quyên Thôn have believed the crimson azaleas blanketing the cliffs are the spirits of those lost in the ancient eruption. Nobody dares pluck a bloom; on the first morning of flowering, the whole village lays rice cakes at the slope's foot and leaves every boat unlaunched.",
+      "history_en": "Memory of the devastating 425 eruption lives on in Đỗ Quyên Thôn's yearly floral vigil under Băng Tâm Các's northern watch. Centuries of strict reverence have kept the crimson slope untouched and wild."
+    },
+    {
+      "place_id": "115",
+      "name": "Hoàng Oanh Thôn",
+      "look_vi": "Trong thung lũng ven biển kín gió, vòng nhà ngói xám đứng giữa hàng liễu trơ lá treo đầy tổ rơm đan sẵn cho chim. Suốt mùa đông giá rét những chiếc tổ rơm vẫn loáng thoáng sắc vàng của chim hoàng oanh cùng tiếng hót thanh thót vang tận bến thuyền, trong khi tuyết trắng phủ kín mọi sống núi bao quanh.",
+      "lore_vi": "Đàn chim hoàng oanh trú đông trong thung lũng Hoàng Oanh Thôn là tiếng chim hót duy nhất giữa rặng núi băng, và ít nhất từ năm 850 dân làng đã đan tổ rơm treo đón chúng mỗi năm. Tương truyền ni cô từ am trên núi mùa đông xuống làng chỉ để ngồi nghe chim hót; đứa trẻ nào dám ném đá trêu hoàng oanh sẽ bị phạt ngủ một đêm trong chuồng dê.",
+      "history_vi": "Một nhánh địa nhiệt nhẹ kín gió đã biến thung lũng nhỏ này thành ốc đảo ấm hiếm hoi giữa mùa đông Ngọc Hồ Sơn, kết nên mối duyên hơn ba trăm năm giữa dân làng, ni sư trên núi và bầy chim vàng oanh. Luật làng bảo vệ chim nghiêm ngặt đến nỗi khách lạ vừa bước vào cổng đã được nhắc giữ nhẹ bước chân.",
+      "look_en": "Cradled inside a wind-sheltered coastal hollow, grey-tiled cottages sit among bare winter willows hung thick with woven straw bird shelters. Yellow orioles flash in and out of the baskets all winter, sending clear birdsong down to the boats beneath snowbound ridges.",
+      "lore_en": "Wintering orioles make Hoàng Oanh Thôn the sole patch of birdsong in the ice mountains, cherished by villagers who have woven straw nests for them since at least 850. Nuns from the high hermitage are said to descend in midwinter merely to listen, and any child caught tossing a stone at an oriole must spend the night sleeping with the goats.",
+      "history_en": "Sheltered from northern gales by curving coastal bluffs, this mild pocket forged a three-century bond between Băng Tâm's fishing folk, mountain nuns, and wintering birds—guarded by village bylaws stricter than many sect edicts."
+    },
+    {
+      "place_id": "1384",
+      "name": "Đoạn Tuyết Quan",
+      "look_vi": "Giữa triền tuyết lở cũ trắng xóa chỉ còn nhô lên chỏm mái lầu cổng cùng một góc tháp canh đơn độc chọc thẳng lên trời lạnh.",
+      "lore_vi": "Băng Tâm Các xây quan ải này năm 530 để khóa chặt con đèo cao nối từ sa mạc vào rặng núi băng. Mùa đông năm 1012 một trận tuyết lở kinh hoàng đã chôn vùi cả đồn ải lẫn toàn bộ quân đồn trú, và không ai đào lên nữa.",
+      "history_vi": "Suốt gần năm thế kỷ trấn giữ cửa ngõ băng sơn, Đoạn Tuyết Quan chưa từng bị quân địch nào công phá — để rồi gục ngã chỉ trong một đêm trước sức mạnh thiên nhiên năm 1012. Ngày nay ni sư Lê Hoa Am thi thoảng lên thắp hương bên chỏm tháp nhô khỏi tuyết tưởng niệm những vệ binh nằm dưới lớp băng vĩnh cửu.",
+      "look_en": "Above an immense frozen slope of ancient avalanche debris protrude only the ridgepole of a gatehouse and the lonely cap of one watchtower.",
+      "lore_en": "Băng Tâm Các raised this high pass fort in 530 to lock the road climbing out of the desert into the ice peaks. In the winter of 1012 a catastrophic avalanche buried fort and garrison alike, and none ever dug them out.",
+      "history_en": "Unbroken by mortal foes for nearly five centuries, Đoạn Tuyết Quan fell in a single night to the mountain itself in 1012. Lê Hoa Am nuns still leave incense beside the emergent watchtower cap for the guards sealed beneath the ice."
+    },
+    {
+      "place_id": "1387",
+      "name": "Khuy Tinh Bảo",
+      "look_vi": "Một pháo đài đá nhỏ đứng lặng lẽ trên sống núi cao, các cánh cửa gỗ đều bị chèn chặt bằng những thanh gỗ mộc không chạm khắc.",
+      "lore_vi": "Băng Tâm Các xây đồn canh này khoảng năm 1100 để dõi mắt xuống Tinh Tủy Mạch phía dưới. Sau khi yêu sách đòi mạch bị bác bỏ và Thiên Xu tăng gấp đôi quân canh năm 1189, Băng Tâm rút toàn bộ người quan sát và đóng thanh gỗ khóa cửa để khỏi mang tiếng chuẩn bị gây chiến.",
+      "history_vi": "Khuy Tinh Bảo là dấu tích rõ rệt nhất của cuộc đấu trí lặng lẽ quanh Tinh Tủy Mạch vào cuối thế kỷ mười hai. Dù cửa đồn đã cài then dưới sự trông coi của Lê Hoa Am, bức tường đá nhìn thẳng xuống linh mạch vẫn nhắc cả hai đại tông về ranh giới mong manh của hòa ước.",
+      "look_en": "Perched quietly on a cold ridge sits a compact stone watch fort, every doorway fastened shut from outside with plain uncarved wooden bars.",
+      "lore_en": "Băng Tâm Các built this lookout around 1100 to watch over Tinh Tủy Mạch below. After its claim to the vein was rejected and Thiên Xu doubled its garrison in 1189, the Pavilion pulled back its scouts and barred the doors to avoid any hint of preparing war.",
+      "history_en": "Standing silent under Lê Hoa Am's northern watch since 1189, Khuy Tinh Bảo remains an eloquent monument to the tense standoff over Tinh Tủy Mạch—unmanned, yet positioned where a single glance still measures the vein below."
+    },
+    {
+      "place_id": "1390",
+      "name": "Lang Yên Bảo",
+      "look_vi": "Trên mỏm đá nhô cao phía trên khe vực đứng một đồn phong hỏa cháy đen, tường đá bị lửa nung bóng loáng còn đài đốt khói đã nứt vỡ đôi.",
+      "lore_vi": "Băng Tâm Các dựng đồn phong hỏa này năm 520 để truyền tin khẩn dọc tuyến đường thương đội. Ngọn lửa tấn công của Phượng Minh Cung đã đánh sập đồn năm 726, đúng năm Cô Thành thất thủ.",
+      "history_vi": "Hơn hai trăm năm giữ mắt lửa trên Sa Lộ khép lại giữa trận hỏa công dữ dội năm 726 của Chiến Tranh Sa Lộ. Sau hiệp ước đình chiến năm 728, Băng Tâm không dựng lại đài khói mà để nguyên vách đá cháy đen nhắc nhớ giá đắt của chiến tranh.",
+      "look_en": "Crowning a rocky spur over the gully stands a gutted beacon fort, its masonry glazed black by intense flame and its signal tower split clean down the middle.",
+      "lore_en": "Băng Tâm Các raised this signal post in 520 to relay smoke warnings along the caravan road. Phượng Minh fire shattered it in 726, the very year Cô Thành fell.",
+      "history_en": "Two centuries of watch along the Desert Road ended in the ferocious 726 firestorm. After the 728 Pivot truce, neither Băng Tâm nor Lê Hoa Am rebuilt the blackened tower, leaving its split masonry as a stark scar on the pass."
+    },
+    {
+      "place_id": "1394",
+      "name": "Bắc Đình Thành",
+      "look_vi": "Những đoạn tường đá thấp vẽ nên khung hình vuông ngập nửa dưới lớp rêu dày ven bờ đài nguyên, phía hướng biển chỉ còn trơ chân tháp cổng cũ.",
+      "lore_vi": "Hồ Thiên Phái lập tòa thành buôn lông thú và ngà voi này trên bờ biển cực bắc vào khoảng năm 260. Sau trận núi lửa phun trào năm 425 chôn vùi bản môn, thương lộ phương bắc chết lịm và những gia tộc cuối cùng bỏ đi chỉ vài năm sau đó.",
+      "history_vi": "Khi Băng Tâm Các vươn lên làm chủ miền băng sơn sau này, Bắc Đình Thành đã hóa thành phế tích phủ rêu gần như hòa vào bờ đá lạnh. Đôi khi thợ săn hải tượng vẫn tìm thấy đồng tiền cổ của Hồ Thiên Phái lộ ra sau những trận sóng lớn đánh mòn chân tường.",
+      "look_en": "Moss-choked stone footings trace a quiet square along the tundra coast, leaving only the weathered stump of a single gate tower facing the northern sea.",
+      "lore_en": "Hồ Thiên Phái founded this northern fur and ivory port around 260. Once the eruption of 425 buried the school, coastal trade collapsed and the last families abandoned the harbour within a few short years.",
+      "history_en": "Long before Băng Tâm Các rose to govern the frost coast, Bắc Đình Thành had already sunk beneath tundra moss; after winter storms, ivory hunters still occasionally uncover antique Hồ Thiên coins washed out from its ruined gate."
+    },
+    {
+      "place_id": "239",
+      "name": "Hàn Giao Chử",
+      "look_vi": "Giữa mặt hồ đài nguyên đóng băng nổi lên một hòn đảo đá đen nhỏ bị dải gờ băng đùn cao uốn lượn quây quanh chẳng khác nào thân giao long đang cuộn mình. Mỗi mùa băng tan, gờ băng nứt rạn rên xiết, còn trên mỏm đá rải đầy xương hươu và xương sói phơi trắng.",
+      "lore_vi": "Xa về phía bắc Ngọc Hồ Sơn, một con hàn giao quấn quanh hòn đảo nhỏ này — thợ săn bảo chính dải gờ băng cao kia là thân thể của nó. Kẻ đi ngang hồ đóng băng bao giờ cũng lượn vòng thật rộng; những mùa đông khắc nghiệt, hơi thở trắng của nó bốc thành cột cao nhìn thấy rõ từ tận bờ.",
+      "history_vi": "Vài tu sĩ Băng hệ từng mạo hiểm tiếp cận Hàn Giao Chử mong lĩnh ngộ hàn khí thượng cổ rồi chẳng thấy quay về. Ngay cả các đội tuần Băng Tâm Các cũng cắm cọc gỗ đánh dấu vòng cấm cách đảo hơn một dặm để không đánh thức con giao long lạnh giá.",
+      "look_en": "Out on a frozen tundra lake sits a low islet of black rock ringed by a heaving pressure ridge of ice coiled like a serpent's body. In spring thaw the ridge cracks and groans aloud while bleached deer and wolf bones litter the dark shore.",
+      "lore_en": "Far north of Ngọc Hồ Sơn, an ancient cold flood-dragon coils around this islet—hunters swear the ice ridge itself is its slumbering back. Travelers crossing the lake swing wide, and in bitter winters its breath rises in a pale pillar visible from land.",
+      "history_en": "Over the years, a few bold Ice cultivators approached Hàn Giao Chử hoping to draw primordial frost qi and never came back; even Băng Tâm patrols plant warning poles a mile out to keep travelers clear of the sleeping dragon."
+    },
+    {
+      "place_id": "405",
+      "name": "Hào Trư Cương",
+      "look_vi": "Gò rừng thấp đầy những thân cây bị cào rách vỏ nham nhở, dưới lớp lá mục rải rác vô số lông nhím đen sắc dài bằng cả mũi tên.",
+      "lore_vi": "Một con linh hào trư to bằng con trâu mộng trú ngụ trên gò này và có thể phóng lông cứng sắc như phi tiêu. Thợ săn Hòe Âm chuyên tìm mua lông rụng về làm đuôi tên chứ tuyệt không bao giờ săn thẳng con thú dữ.",
+      "history_vi": "Nhờ độ cứng và thẳng đều hiếm thấy, lông linh hào trư Hào Trư Cương từ lâu là vật liệu quý trong nghề làm cung tên ven biển Ngọc Hồ Sơn. Không ít thợ săn trẻ từng xem thường nó mà lĩnh nguyên loạt lông cắm kín khiên gỗ.",
+      "look_en": "Torn bark scars nearly every trunk across this low wooded knoll, where arrow-long black quills lie scattered thick through the dead leaves.",
+      "lore_en": "An ox-sized spirit porcupine haunts the rise and looses its needle-sharp quills like darts. Hunters from Hòe Âm gather shed quills for fletching and wisely never stalk the beast itself.",
+      "history_en": "Prized for their razor-straight shafts, Hào Trư quills have armed coastal hunters around Ngọc Hồ Sơn for generations—though any greenhorn who pushes too close learns quickly how fast a wooden buckler turns into a pincushion."
+    },
+    {
+      "place_id": "1355",
+      "name": "Mi Lộc Lâm",
+      "look_vi": "Cánh rừng đầm lầy bị giẫm nát thành những lối mòn rộng thênh thang, còn cây non hai bên đều bị tuốt sạch vỏ ngang tầm đầu người.",
+      "lore_vi": "Một con linh mi lộc mang cặp gạc rộng bằng chiếc xe bò sống trong khu rừng ngập nước này. Thợ đốn gỗ luôn né những lối mòn của nó, và mỗi mùa thu tiếng rống trầm vang lên là chẳng ai dám bén mảng vào rừng.",
+      "history_vi": "Gạc rụng mỗi năm của con linh lộc Mi Lộc Lâm nghe nói có thể luyện thành linh dược bổ khí cực mạnh, nhưng sự hung mãnh của nó mỗi mùa thu khiến tiều phu quanh vùng kính sợ giữ khoảng cách hàng trăm năm nay.",
+      "look_en": "Broad trampled trails cut through this boggy woodland, lined on both sides by saplings stripped bare of bark at head height.",
+      "lore_en": "A spirit elk with antlers wide as an oxcart claims the marsh wood. Loggers cut cautiously around its runs, and once its deep autumn bellow rings through the trees nobody sets foot inside.",
+      "history_en": "Rumor says a shed antler from Mi Lộc Lâm's monarch brews potent restorative medicine, yet centuries of timber crews have preferred keeping whole bones over challenging the giant stag in rutting season."
+    },
+    {
+      "place_id": "1396",
+      "name": "Tuyết Hiêu Nguyên",
+      "look_vi": "Cánh đồng đài nguyên trống trải rải rác những tảng đá lớn, đỉnh tảng đá nào cũng trắng xóa phân chim cùng xương thú nhỏ rơi đầy chân đá.",
+      "lore_vi": "Đàn cú tuyết lớn ngang đại bàng săn mồi khắp đồng trống dưới sự dẫn đầu của một con linh cú bay săn cả ban ngày. Thợ đặt bẫy tuyệt đối không bao giờ dám băng thẳng qua đồng trống không chỗ ẩn nấp.",
+      "history_vi": "Các đội buôn lông thú vùng bắc luôn men theo rìa khe đá vòng quanh Tuyết Hiêu Nguyên thay vì đi đường thẳng. Nhiều chiếc bẫy sắt bỏ quên giữa đồng vẫn nằm đó từ những mùa đông trước khi người đặt chẳng kịp quay lại thu về.",
+      "look_en": "Wide-open tundra strewn with solitary boulders, each stone cap crusted white with bird droppings and ringed at its base by tiny splintered bones.",
+      "lore_en": "Eagle-sized snow owls patrol these flats under a bold spirit owl that hunts even in broad daylight. Experienced trappers never cross the exposed expanse without overhead cover.",
+      "history_en": "Northern fur trains have skirted Tuyết Hiêu Nguyên's boulder fields for generations, leaving rusted snares scattered where impatient trappers once tried taking the shortcut across open snow."
+    },
+    {
+      "place_id": "268",
+      "name": "Hàn Ngọc Khoáng",
+      "look_vi": "Cửa hầm hẹp đục sâu vào bức vách đá bị băng hà mài nhẵn phía trên tầng mây, trước miệng hầm treo đầy dải kinh phướn đóng băng cứng đơ.",
+      "lore_vi": "Ni sư Lê Hoa Am khai thác hàn ngọc tại đây — thứ ngọc quý giữ nguyên hơi lạnh buốt trong lòng bàn tay. Chỉ có ni cô của am mới được phép bước vào hầm, và suốt buổi đục đá ai nấy đều giữ trọn sự im lặng.",
+      "history_vi": "Từ thuở Lê Hoa Am dựng viện trên đỉnh tuyết, những khối hàn ngọc cắt trong tĩnh lặng từ mỏ cao này đã làm thành pháp khí tĩnh tâm nổi tiếng khắp miền bắc. Luật giữ im lặng trong hầm vừa là phép tu tâm vừa tránh đánh động tầng băng treo trên đỉnh núi.",
+      "look_en": "High above the clouds, a narrow adit cuts straight into a glacier-burnished cliff, its entrance hung with frost-stiffened prayer strips.",
+      "lore_en": "Nuns of Lê Hoa Am quarry cold jade here—pale stone that never warms inside a human palm. Entry is restricted strictly to the hermitage's sisters, who work every shift in unbroken silence.",
+      "history_en": "Cold jade cut in silent devotion from Hàn Ngọc Khoáng has crafted northern heart-stilling charms for centuries; the vow of quiet honors both meditation and the precarious hanging glacier overhead."
+    },
+    {
+      "place_id": "1357",
+      "name": "Hải Thiết Khoáng",
+      "look_vi": "Những cửa hầm tối mở ngay trên vách đá đỏ gỉ sắt sát mép sóng vỗ, cạnh đó chỉ còn mấy gốc cọc mục của máng trượt gỗ và cầu tàu cũ.",
+      "lore_vi": "Xưa kia quặng sắt đào ở đây được đổ thẳng từ vách đá xuống thuyền neo bên dưới. Gió biển mặn ăn gỉ sạch mọi cuốc xẻng đến mức toán thợ cuối cùng bỏ đi còn lắc đầu bảo sắt nơi này đã hóa gỉ từ trước khi kịp đào lên.",
+      "history_vi": "Mỏ Hải Thiết từng cấp nguyên liệu đóng neo tàu cho vùng duyên hải Ngọc Hồ Sơn trong vài thập kỷ ngắn ngủi trước khi muối biển ăn mòn sạch giàn gỗ lẫn sắt thô. Nay chỉ còn tiếng sóng đập vào cửa hầm bỏ hoang dưới quyền trông coi của Lê Hoa Am.",
+      "look_en": "Dark shafts open across a rust-red sea cliff just above breaking surf, flanked by the rotted timber stumps of an old ore chute and landing pier.",
+      "lore_en": "Miners once dumped iron ore straight from these shafts into coastal hulls below, until relentless salt spray corroded every pick and shovel and drove the last crews away cursing ore that rusted before leaving the ground.",
+      "history_en": "Hải Thiết Khoáng briefly supplied anchor iron for northern vessels before salt air chewed through both slipway and tools, leaving hollow cliff mouths echoing with surf under Lê Hoa Am's distant gaze."
+    },
+    {
+      "place_id": "1361",
+      "name": "Nguyệt Thạch Khoáng",
+      "look_vi": "Hầm mỏ nhỏ bám trên sườn núi trông ra biển lớn, đêm xuống cả đống đất đá thải bên ngoài lại lấp lánh thứ ánh sáng xanh lam mờ ảo.",
+      "lore_vi": "Băng Tâm Các khai thác nguyệt thạch tại đây — loại đá trắng đục lạnh lẽo hấp thu dư khí từ Băng Phách Mạch kề bên. Thợ mỏ luôn đi làm theo từng cặp vì yêu thú thường lảng vảng mò về phía linh mạch gần đó.",
+      "history_vi": "Nguyệt thạch từ sườn núi này từ lâu được Băng Tâm Các và Lê Hoa Am dùng khảm đèn hàn đăng soi sáng các động phủ băng. Thói quen đi đôi giữ lưng cho nhau đã cứu vô số thợ mỏ khỏi những cuộc phục kích bất ngờ lúc chạng vạng.",
+      "look_en": "Set on a seaward mountain flank, this small quarry's spoil heap glimmers with a pale blue sheen once night closes in.",
+      "lore_en": "Băng Tâm Các mines cold milky moonstone here, steeped in stray frost qi from nearby Băng Phách Mạch. Crews always work in pairs because roving beasts are drawn steadily toward the neighboring vein.",
+      "history_en": "Moonstone cut along this slope has lit Băng Tâm and Lê Hoa frost chambers for centuries, while the strict rule of pairing every shift has kept miners alive against prowling ridge beasts."
+    },
+    {
+      "place_id": "1363",
+      "name": "Hàn Thiết Khoáng",
+      "look_vi": "Một giếng mỏ đơn độc mở giữa cánh đồng tuyết dưới mái nhà gỗ thấp, lớp sương giá đóng dày trắng xóa trên những chiếc xe đẩy quặng.",
+      "lore_vi": "Chất sắt đào nơi đây cực nhạy với hàn khí và giữ lạnh rất lâu, được thợ rèn Băng Tâm Các chọn làm lõi kiếm quý. Toàn bộ nhân công đều rút xuống núi trước trận tuyết lớn đầu mùa.",
+      "history_vi": "Nhiều thanh hàn kiếm nổi tiếng của các trưởng lão Băng Tâm Các đều mang lõi sắt lấy từ giếng mỏ tuyết này. Sức lạnh thấu xương dưới hầm sâu khiến chẳng thợ rèn phàm nào trụ nổi quá một mùa hạ ngắn.",
+      "look_en": "A solitary shaft plunges into a broad snowfield beneath a squat timber roof, thick rime encrusting every parked ore cart.",
+      "lore_en": "Iron drawn from this shaft drinks in and holds bitter cold, prized by Băng Tâm Các swordsmiths for high-grade blade cores. Crews evacuate down the mountain before the first heavy snowfall.",
+      "history_en": "Famed frost blades borne by Băng Tâm elders carry cores forged from Hàn Thiết ore, mined in brief summer pushes before winter turns the deep shaft unlivable."
+    },
+    {
+      "place_id": "1369",
+      "name": "Ngân Lũ Khoáng",
+      "look_vi": "Mỏ đá nhỏ nằm sát bìa rừng rậm, nơi từng mạch bạc mảnh mai hiện ra trong thớ đá đục giống hệt những sợi chỉ trắng vắt ngang.",
+      "lore_vi": "Thợ mỏ từ Hàn Khê tới khai thác bạc vào mỗi mùa hè. Các sợi quặng quá mảnh nên mỏ này chưa bao giờ khiến ai trở nên giàu có.",
+      "history_vi": "Dẫu sản lượng bạc ít ỏi chẳng đủ làm giàu, mỏ Ngân Lũ vẫn mang lại nguồn thu đều đặn cho dân Hàn Khê mỗi mùa khô dưới sự giám sát ôn hòa của Lê Hoa Am. Thợ bạc địa phương thường chuộng thứ bạc sợi mảnh này để khảm hoa văn lên trâm cài.",
+      "look_en": "Tucked against the forest rim sits a modest stone cut where delicate veins of native silver thread through quarried rock like fine white silk.",
+      "lore_en": "Summer crews from Hàn Khê work the seams each thaw, though the silver threads run far too thin to make any miner wealthy.",
+      "history_en": "Never rich enough to spark greed or vein wars, Ngân Lũ Khoáng has quietly supplemented Hàn Khê's summer livelihoods under Lê Hoa Am's light hand, its fine silver prized for delicate inlay work."
+    },
+    {
+      "place_id": "1373",
+      "name": "Băng Tinh Quật",
+      "look_vi": "Cửa hang mở giữa vách đá xám dẫn thẳng vào một đại sảnh thiên nhiên mọc kín những cột thạch anh trong suốt lấp lánh.",
+      "lore_vi": "Thạch anh trong suốt được cắt tại đây để chế tạo trận bàn tinh xảo. Thợ mỏ truyền miệng rằng thứ tinh thể này vốn là băng cổ đóng cứng lâu đến nỗi quên mất cách tan chảy.",
+      "history_vi": "Trận bàn khắc trên thạch anh Băng Tinh dẫn truyền hàn khí mà không bị nứt vỡ dưới sương muối phương bắc. Lê Hoa Am giữ cửa hang chặt chẽ, chỉ cho phép đục cắt từng trụ nhỏ tránh làm sập vòm tinh thể thiên nhiên.",
+      "look_en": "A dark cave mouth in grey stone opens suddenly onto a vaulted natural gallery bristling with clear pillars of gleaming rock crystal.",
+      "lore_en": "Craftsmen cut transparent crystal here for precision formation plates, and miners joke that the facets are ancient ice frozen so long it forgot how to melt.",
+      "history_en": "Formation plates ground from Băng Tinh crystal endure northern frost without cracking; Lê Hoa Am regulates every cut strictly so the shimmering cavern roof stays sound."
+    },
+    {
+      "place_id": "1375",
+      "name": "Tích Thạch Khoáng",
+      "look_vi": "Những hố đãi nông cùng máng nước gỗ rải khắp đáy thung lũng dưới chân đỉnh núi lớn, lòng suối đen đặc lớp cát sỏi quặng thiếc.",
+      "lore_vi": "Thiếc được đãi thẳng từ lớp sỏi đen dưới lòng suối. Thợ rèn Băng Tâm Các đem trộn cùng đồng đỏ đúc nên chuông đồng và gương hàn quang cho toàn tông.",
+      "history_vi": "Cát thiếc Tích Thạch rửa ra sạch và đều hạt khiến xưởng đúc Băng Tâm Các gần như không phải nhập thiếc từ phương nam. Cứ sau mỗi trận tuyết tan kéo thêm sỏi mới xuống thung lũng, thợ đãi lại dựng máng gỗ làm việc tới cuối thu.",
+      "look_en": "Shallow diggings and wooden sluice boxes dot the valley floor below the great peak, where stream beds run black with heavy tinstone gravel.",
+      "lore_en": "Crews pan raw tin directly from the dark stream gravel, supplying Băng Tâm Các's foundries with alloy metal for bronze bells and clear frost mirrors.",
+      "history_en": "Spring snowmelt replenishes the black tinstone bars year after year, giving Băng Tâm's bronze smiths an independent northern tin source for centuries."
+    },
+    {
+      "place_id": "1377",
+      "name": "Hàn Ngân Khoáng",
+      "look_vi": "Cụm lán đá thấp cùng một cửa hầm tối nép sát ngay chân dòng sông băng khổng lồ tỏa hơi lạnh buốt.",
+      "lore_vi": "Bạc lạnh được khai thác ngay sát mép băng. Thợ mỏ kháo nhau rằng quặng nơi đây lạnh buốt nhất lại chính vào mùa hè khi dòng sông băng phía trên rỉ nước tan.",
+      "history_vi": "Gần sát tường băng nên lán đá ở Hàn Ngân Khoáng luôn xây tường dày gấp đôi lán thường để chắn gió tuyết trượt từ đỉnh xuống. Nguồn bạc lạnh này cấp đều cho các xưởng chế khí cụ của Lê Hoa Am và các phường thị Ngọc Hồ Sơn.",
+      "look_en": "A tight cluster of thick-walled stone huts and a single dark adit huddle directly against the towering snout of an active glacier.",
+      "lore_en": "Silver ore is chipped out right along the ice margin; miners insist the veins bite coldest in high summer whenever the glacier above begins to sweat meltwater.",
+      "history_en": "Built double-thick against glacier drafts, Hàn Ngân's stone huts have sheltered summer silver crews for generations, feeding Lê Hoa Am's workshops and Ngọc Hồ Sơn's quiet trade."
+    },
+    {
+      "place_id": "1379",
+      "name": "Từ Thạch Khoáng",
+      "look_vi": "Khu mỏ nằm trên sườn dốc trơ trụi nơi những món đồ sắt đặt hờ trên mặt đá cứ lặng lẽ nhích dần về phía cửa hầm tối.",
+      "lore_vi": "Đá nam châm đào ở đây dùng chế kim chỉ nam và tấm cốt trận bàn. Thợ mỏ vào hầm tuyệt đối không mang theo bất kỳ món đồ sắt nào trên người để tránh bị vách đá hút chặt.",
+      "history_vi": "Càng tiến gần vùng cực bắc nơi trời tuyết dễ làm lạc hướng, kim từ thạch từ mỏ này càng quý giá với cả thủy thủ lẫn kỵ binh băng mạc. Lê Hoa Am dùng búa đồng và nêm gỗ trang bị cho thợ mỏ suốt nhiều thế hệ.",
+      "look_en": "Across this bare mining slope, iron tools set casually upon the rock creep silently inch by inch toward the gaping adit mouth.",
+      "lore_en": "Lodestone quarried here supplies compass needles and formation cores across the frozen north; crews carry zero iron underground lest the tunnel walls pin their gear fast.",
+      "history_en": "Essential for navigating northern blizzards where sky and snow blur into white, Từ Thạch lodestone has been worked exclusively with bronze mallets and wooden wedges under Lê Hoa Am's careful oversight."
+    },
+    {
+      "place_id": "1420",
+      "name": "Thạch Tháp Mạch",
+      "look_vi": "Phiến đá vàng phẳng lì rộng ngang cả một khoảng sân lớn nằm trên gò thảo nguyên, tuyết không bao giờ đọng nổi và mặt đá vẫn ấm áp ngay trong đêm sương giá.",
+      "lore_vi": "Một nhánh Thổ mạch ấm áp dâng lên dưới phiến đá. Người chăn cừu Dương Bằng lùa cừu mẹ lên ngủ trên đá suốt những đêm lạnh mùa sinh sản, còn mùa hè khi đàn cừu rời đi, tu sĩ Thổ hệ Băng Tâm Các lại tìm tới ngồi tu luyện.",
+      "history_vi": "Sự luân phiên hài hòa giữa mục đồng mùa đông và tu sĩ mùa hè trên Thạch Tháp Mạch đã trở thành nét đẹp quen thuộc của Cô Yên Mạc suốt hàng trăm năm. Chưa từng có mùa đông giá rét nào đàn cừu Dương Bằng mất giống nhờ tấm đá ấm thiên nhiên này.",
+      "look_en": "A courtyard-sized slab of flat yellow stone rests atop a steppe rise, completely free of snow and pleasantly warm beneath bare palms even on iron-frost nights.",
+      "lore_en": "A warm Earth vein swells beneath the rock. Shepherds from Dương Bằng bed lambing ewes across the slab through freezing nights, and once flocks move on in summer, Băng Tâm Các's earth cultivators claim it for quiet meditation.",
+      "history_en": "This seasonal trade-off between winter shepherds and summer cultivators has endured across Cô Yên Mạc for centuries, saving Dương Bằng's flocks through blizzards while offering Băng Tâm a steady earthen seat."
+    },
+    {
+      "place_id": "1409",
+      "name": "Huyết Đao Trại",
+      "look_vi": "Doanh trại bằng đá đỏ và gỗ cháy sém nằm khuất trong thung lũng phụ, vách tường ám khói đen kịt còn cánh cổng đã cháy rụi từ lâu.",
+      "lore_vi": "Từ năm 975, toán cướp của Dạ Quang Môn từng cất giấu chiến lợi phẩm cướp bóc dọc sa mạc tại nơi này. Năm 1121 vào chặng cuối chiến dịch bình loạn, Băng Tâm Các phóng hỏa đốt sạch trại, và chẳng bao lâu sau Hạng Dạ Bôi phải quỳ gối nhận ước.",
+      "history_vi": "Ánh lửa thiêu rụi Huyết Đao Trại năm 1121 đã chấm dứt gần một thế kỷ rưỡi cướp bóc ngang tàng của Dạ Quang Môn và mở đầu lời thề nộp chất tử Hạng Minh Sa. Tới nay khói lửa đã tắt lâu nhưng những tảng đá cháy đen vẫn gợi lại mối hận âm ỉ giữa băng và cát.",
+      "look_en": "Hidden in a dry side valley stand the scorched ruins of a red-stone and timber stockade, its walls smeared black with soot and its gate burned clean out.",
+      "lore_en": "Dạ Quang Môn raiders stashed stolen desert plunder inside this hideout from 975 onward. Băng Tâm Các put it to the torch in 1121 at the climax of its campaign, forcing Hạng Dạ Bôi to kneel soon after.",
+      "history_en": "The 1121 burning of Huyết Đao Trại broke nearly a century and a half of brazen caravan raids and sealed the surety oath that sent Hạng Minh Sa to the frost coast—leaving blackened walls that still sting Dạ Quang's pride."
+    },
+    {
+      "place_id": "1423",
+      "name": "Ngưng Băng Bảo",
+      "look_vi": "Những mô băng lẫn đá sụt lở thấp dần giữa con đèo cao, vẫn còn nhận ra lờ mờ dáng dấp bốn mặt tường thành xưa kia.",
+      "lore_vi": "Năm 450, những đệ tử đời đầu của Tần Ngưng Sương đã dựng pháo đài này hoàn toàn bằng khối băng lớn để trấn giữ con đèo, dùng đạo pháp giữ tường không tan suốt nhiều thế kỷ. Sau khi tổ sư viên tịch năm 1010, chẳng ai tiếp tục duy trì hàn trận nên tường băng dần sụp chảy.",
+      "history_vi": "Hơn năm trăm năm đứng sừng sững như kỳ tích băng đạo giữa ranh giới sa mạc, Ngưng Băng Bảo là chứng nhân rõ nhất cho uy lực thuở thịnh của Tần Ngưng Sương. Khi Dạ Quang Môn kiểm soát lối đèo sau này, đống băng đá sụt lở vẫn tỏa hơi lạnh lạ thường giữa trưa nắng gắt.",
+      "look_en": "Slumped mounds of ancient glacier ice and tumbled stone straddle a high mountain pass, still faintly preserving the four-sided outline of a vanished fortress.",
+      "lore_en": "Tần Ngưng Sương's earliest disciples raised this pass fort out of quarried ice blocks in 450, sustaining its frozen walls by spellcraft for centuries. When she died in 1010 no successor renewed the frost ward, and the battlements slowly slumped.",
+      "history_en": "Standing intact for over five hundred years at the desert's rim, Ngưng Băng Bảo testified to Tần Ngưng Sương's unmatched ice arts; even as a collapsed mound under Dạ Quang Môn's watch, its rubble breathes a startling chill at noon."
+    },
+    {
+      "place_id": "1425",
+      "name": "Mai Sa Bảo",
+      "look_vi": "Giữa con đèo gió cát chỉ còn ló ra phần chóp của một tháp canh đơn độc nhô lên khỏi đụn cát vàng khổng lồ.",
+      "lore_vi": "Băng Tâm Các dựng đồn canh thương đội này vào năm 600 để bảo vệ đoàn lạc đà qua đèo. Trận bão cát kinh hoàng năm 1050 từng vùi lấp các giếng nước Mã Minh cũng chôn luôn cả tòa đồn, và từ đó không ai đào lại nữa.",
+      "history_vi": "Mỗi lần gió lớn đổi hướng quét qua Cô Yên Mạc, đụn cát lại để lộ thêm vài hàng gạch cũ rồi nhanh chóng phủ kín trở lại. Dân đi buôn gọi chóp tháp Mai Sa Bảo là chiếc đồng hồ cát khổng lồ nhắc họ chớ coi thường cơn thịnh nộ của sa mạc.",
+      "look_en": "Only the stone cap of a single watchtower pokes above a massive golden dune choking a windswept mountain pass.",
+      "lore_en": "Băng Tâm Các built this caravan fort in 600 to shelter camel trains crossing the pass. The great sandstorm of 1050 that choked Mã Minh's wells buried Mai Sa Bảo overnight, and none ever dug it free.",
+      "history_en": "Shifting desert winds occasionally bare an extra course of masonry before swallowing it back under yellow drift; caravan guides treat the lonely tower tip as a standing warning against desert squalls."
+    },
+    {
+      "place_id": "1418",
+      "name": "Đà Linh Trấn",
+      "look_vi": "Thị trấn ven sông gồm những quán trọ gạch bùn và bãi nhốt lạc đà rộng thênh thang, từ sáng tới tối ngân vang tiếng chuông đồng lanh canh không ngớt.",
+      "lore_vi": "Mọi thương đội đều tập kết tại đây trước khi bước vào chặng băng sa mạc dài ngày. Xưởng đúc của trấn chuyên chế những quả chuông đồng đeo cổ lạc đà dùng khắp mọi đoàn buôn lớn nhỏ.",
+      "history_vi": "Tiếng chuông lạc đà đúc ở Đà Linh Trấn có độ vang trong mà không chói, giúp người dẫn đường nhận ra nhau giữa cơn bão cát mù mịt. Suốt hàng trăm năm giao thương dưới quyền bảo hộ Băng Tâm Các, thị trấn chưa từng tắt lửa lò đúc chuông.",
+      "look_en": "Mud-brick inns and spacious camel yards crowd this riverside town, ringing from dawn till dusk with the bright chime of bronze bells.",
+      "lore_en": "Every merchant train rallies here before committing to the long desert crossing, and the town's foundries cast the signature bronze bells worn by caravan camels across the whole steppe.",
+      "history_en": "Đà Linh bells carry a clear pitch audible straight through blinding sandstorms, keeping Băng Tâm's caravan crossroads thriving for centuries without its small bronze hearths ever cooling."
+    },
+    {
+      "place_id": "407",
+      "name": "Ôn Thạch Thang",
+      "look_vi": "Làn nước nóng bốc khói trắng xóa giữa những buổi sáng giá lạnh, đọng trong vòng đá cuội mài nhẵn lọt thỏm giữa bãi thảo nguyên.",
+      "lore_vi": "Thương khách Hồi Lan thường ghé đây ngâm mình rửa sạch bụi đường sa mạc. Luồng Hỏa khí dịu nhẹ của mạch suối đặc biệt công hiệu trong việc xoa dịu gân khớp tê cứng vì cái lạnh đêm sa mạc.",
+      "history_vi": "Từ khi Sa Lộ mở rộng nối Hồi Lan với các thành phương bắc, vòng đá Ôn Thạch Thang trở thành trạm nghỉ yêu thích của cả thương nhân lẫn tu sĩ đường xa. Băng Tâm Các đặt lệ giữ sạch nguồn nước không cho tắm ngựa trong vòng đá.",
+      "look_en": "Steaming warm water brims inside a natural ring of smooth cobbles on the cold morning steppe.",
+      "lore_en": "Merchants from Hồi Lan bathe here to rinse off desert grit, drawing relief from the spring's mild Fire qi that loosens joints stiffened by freezing desert nights.",
+      "history_en": "Ever since caravans linked Hồi Lan to northern markets, Ôn Thạch Thang has eased weary travelers along the road; Băng Tâm stewards strictly bar watering mounts inside the stone ring so the bath stays clean."
+    },
+    {
+      "place_id": "1405",
+      "name": "Khổ Thủy Trì",
+      "look_vi": "Một hồ nước ấm đục ngầu nằm giữa đồng khô, quanh mép bờ kết đầy vệt khoáng trắng và vàng nhạt lạo xạo dưới chân.",
+      "lore_vi": "Nước hồ đắng gắt không thể uống nổi, nhưng thợ nấu muối quanh vùng lại hay tới ngâm đôi bàn tay nứt nẻ vì muối mặn. Hỏa khí của hồ yếu ớt còn Thủy khí thì mang vị đắng chát khác thường.",
+      "history_vi": "Dù bị khách thương chê bai tránh xa vì mùi khoáng hăng, thợ muối Cô Yên Mạc qua nhiều thế hệ vẫn biết ơn Khổ Thủy Trì vì thứ nước ấm chát này giúp vết nứt da tay mau lành hơn mọi loại thuốc mỡ rẻ tiền.",
+      "look_en": "A cloudy warm pool sits out on the dry steppe, its rim crusted with gritty rings of chalk-white and pale yellow mineral salt.",
+      "lore_en": "Too bitter to drink, the tepid mineral water is prized instead by local salt-boilers who soak their brine-cracked hands in its weak Fire and bitter Water qi.",
+      "history_en": "Shunned by thirsty caravans for its sharp tang, Khổ Thủy Trì has quietly healed generations of salt workers across Cô Yên Mạc whose raw palms mend faster in its warm alkaline brine than under costly salves."
+    },
+    {
+      "place_id": "294",
+      "name": "Lục Ba Đàm",
+      "look_vi": "Hồ nước nguồn trong vắt nằm giữa thảm cỏ xanh, mặt nước dập dờn từng lớp lá sen biếc trải rộng mát mắt giữa vùng biên sa mạc.",
+      "lore_vi": "Đây là hồ lớn nhất trong chuỗi ao Liên Đường và là nguồn cấp nước nuôi sống toàn bộ các ao còn lại. Kỵ sĩ Dạ Quang Môn chỉ được phép cho ngựa uống nước ở đoạn hạ lưu cuối hồ.",
+      "history_vi": "Giữa vùng đất khô khốc Cô Yên Mạc, nguồn nước ngọt không cạn của Lục Ba Đàm từng là lý do khiến nhiều bộ lạc xưa dừng chân lập xóm. Quy ước chỉ cho ngựa uống ở cuối dòng được giữ chặt suốt mấy trăm năm để không làm đục mạch nước nguồn.",
+      "look_en": "Fed by a clean underground spring amid green turf, this broad pool ripples with wide clusters of bright lotus leaves along the desert fringe.",
+      "lore_en": "Largest of the Liên Đường ponds and source of every basin downstream, Lục Ba Đàm keeps strict watering rules: even Dạ Quang Môn's riders water their mounts only at its lower outlet.",
+      "history_en": "In dry Cô Yên Mạc, Lục Ba Đàm's unfailing spring drew early desert settlements and forged an unbroken centuries-old rule protecting the upper lotus headwater from hooves and mud."
+    },
+    {
+      "place_id": "1400",
+      "name": "Kim Hạt Cương",
+      "look_vi": "Dãy đụn cát vàng chi chít lỗ hang nhỏ, giữa nắng trưa chói chang đôi khi lóe lên ánh vỏ vàng kim của lũ bọ cạp ẩn dưới lớp cát nóng.",
+      "lore_vi": "Đàn linh hạt vỏ vàng kim kéo nhau đi săn suốt đêm trên sống cát này. Độc tố của chúng bán rất được giá cho các đan sư, song những kẻ chuyên đi bắt bọ cạp vàng hiếm ai sống nổi tới tuổi già.",
+      "history_vi": "Nọc Kim Hạt từng được cả y sư giải độc lẫn ám sát thủ sa mạc săn lùng suốt hàng trăm năm. Nhiều toán săn độc mạo hiểm cắm trại quá gần chân đụn đã chẳng bao giờ tỉnh dậy vào sáng hôm sau.",
+      "look_en": "Pockmarked dunes of bright yellow sand stretch along this ridge, flashing with metallic gold carapaces beneath the blazing noon glare.",
+      "lore_en": "Gold-shelled spirit scorpions emerge by night to hunt across the dunes. Alchemists pay handsomely for their venom sacs, yet professional scorpion catchers seldom live to grow grey.",
+      "history_en": "Prized alike by southern toxin masters and northern antidote brewers, Kim Hạt venom has drawn desperate trappers for centuries—many of whom pitched camp one dune too close and never woke at dawn."
+    },
+    {
+      "place_id": "1402",
+      "name": "Dã Đà Nguyên",
+      "look_vi": "Bãi cát phẳng trải dài dọc bờ sông, in dày đặc dấu móng chẻ đôi to bản cùng những bãi phân khô của đàn thú hoang.",
+      "lore_vi": "Đàn linh đà hoang dã gặm cỏ ven sông dưới sự dẫn dắt của một con lạc đà đực đầu đàn lông trắng muốt. Thợ nuôi thú thương đội luôn rình rập tìm cách bắt những con lạc đà con tách đàn.",
+      "history_vi": "Giống lạc đà mang huyết mạch linh đà trắng của Dã Đà Nguyên có sức đi liền bảy ngày không cần uống nước, trở thành mơ ước của mọi thương hội Sa Lộ. Tuy vậy con đầu đàn trắng cực kỳ tinh ranh và từng đá gãy xương không ít kẻ rình bắt con non.",
+      "look_en": "Flat sandbars beside the desert river lie stamped with broad two-toed hoofprints and scattered droppings of wild herds.",
+      "lore_en": "Wild spirit camels graze along the water's edge behind a towering white lead bull, while caravan breeders constantly try to cut out and rope its hardy calves.",
+      "history_en": "A single camel carrying the white bull's bloodline can march seven dry days without faltering—tempting generations of Desert Road breeders to brave the fierce stallion's hooves along these flats."
+    },
+    {
+      "place_id": "1413",
+      "name": "Ngân Hồ Lâm",
+      "look_vi": "Sườn rừng rậm chằng chịt hang cáo khoét giữa tầng rễ cây lớn, trên vỏ cây xù xì còn vương đầy những sợi lông bạc mảnh lấp lánh dưới nắng.",
+      "lore_vi": "Đàn linh hồ lông bạc sống ẩn trên sườn rừng này và hay lẻn xuống trộm gà vịt trong làng. Dân Mộc Kiều chọn cách đặt sẵn một phần ngũ cốc nơi bìa rừng để giữ bầy cáo không mò vào sân nhà.",
+      "history_vi": "Tục chia thóc cho cáo bạc bắt đầu từ một mùa đông giá buốt khi đàn linh hồ suýt vét sạch kho lương Mộc Kiều. Từ lúc hai bên ngầm giữ thỏa ước yên ổn ấy, chẳng con cáo nào cắn gia cầm làng nữa mà còn hay xua đuổi bầy chuột đồng phá mùa.",
+      "look_en": "Fox earths tunnel deep among twisted roots across this wooded slope, leaving fine silver hairs snagged along the rough tree bark.",
+      "lore_en": "Silver spirit foxes den beneath these trees and raid nearby yards unless appeased; villagers from Mộc Kiều set out a regular share of grain at the treeline to keep them clear of the houses.",
+      "history_en": "After one bitter winter saw silver foxes nearly empty Mộc Kiều's granaries, village elders began leaving steady grain tributes at the forest edge—an unspoken bargain that stopped raids and kept field vermin down ever since."
+    },
+    {
+      "place_id": "1407",
+      "name": "Tùng Thạch Khoáng",
+      "look_vi": "Sườn đồi đất đỏ loang lổ những hố đào nhỏ, trộn lẫn giữa đống đất đá thải là từng mảnh ngọc lam xanh lục ánh lên dưới nắng sa mạc.",
+      "lore_vi": "Đá tùng thạch khai thác nơi đây dùng chế trang sức và đem đổi hàng dọc đường thương đội. Người sa mạc tin đeo một viên ngọc lam nơi cổ sẽ giúp kỵ sĩ ngồi vững yên ngựa không bị ngã.",
+      "history_vi": "Tùng Thạch Khoáng là nguồn hàng trao đổi bền bỉ của Dạ Quang Môn suốt nhiều đời trên tuyến Sa Lộ. Mảnh đá xanh lam cắt gọn dễ mang theo trong túi yên, trở thành bùa hộ mệnh phổ biến nhất của kỵ binh Cô Yên Mạc.",
+      "look_en": "Red desert slopes lie pocked with shallow diggings where bright blue-green chips of raw stone glitter through the spoil heaps.",
+      "lore_en": "Turquoise cut here fuels ornament stalls and caravan barter across the sands; desert riders swear a polished pebble worn at the throat keeps a horseman safe from falls.",
+      "history_en": "For generations Dạ Quang Môn traded Tùng Thạch turquoise along every oasis stop of the Desert Road, making its small blue stones the favorite saddle-charm of Cô Yên Mạc riders."
+    },
+    {
+      "place_id": "1410",
+      "name": "Hắc Môi Khoáng",
+      "look_vi": "Những đống xỉ than đen kịt cùng giàn tời gỗ cao vươn lên giữa rừng thông dưới chân núi, bụi than phủ xám cả những tán lá gần đường hầm.",
+      "lore_vi": "Than đá đào từ hầm mỏ này cấp thẳng cho các lò rèn lớn của tổ đình Băng Tâm Các. Khuôn mặt thợ mỏ quanh năm lem luốc bụi than đen đến mức người quanh vùng gọi đùa họ là bầy quạ đen.",
+      "history_vi": "Giữa xứ lạnh thiếu củi đốt rèn sắt, mỏ than Hắc Môi giữ vai trò sống còn giúp lò luyện khí của Băng Tâm Các không bao giờ tắt lửa suốt mùa đông. Nhờ công lao ấy, thợ mỏ ở đây hưởng tiền công cao hơn hẳn mỏ đá thường.",
+      "look_en": "Black coal spoil heaps and a tall timber headframe rise among foothill pines, dusting nearby needles with fine dark grit.",
+      "lore_en": "Coal hauled from these shafts feeds the great smithies at Băng Tâm Các's seat; perpetually soot-streaked from brow to collar, the crews are affectionately nicknamed the crows.",
+      "history_en": "In a sparse frost-edge land short of dense firewood, Hắc Môi's coal seams have kept Băng Tâm Các's winter forges roaring for centuries, earning its soot-blackened crews steady wages and grudging respect."
+    },
+    {
+      "place_id": "1415",
+      "name": "Dương Chi Khoáng",
+      "look_vi": "Lòng suối cạn đầy sỏi cát lấp lánh những viên đá trắng mịn óng ả như mỡ cừu đông, phía trên còn khoét thêm nhiều hầm nhỏ ăn vào vách đá.",
+      "lore_vi": "Bạch ngọc dương chi được nhặt từ lòng suối khô lẫn đục trên vách đá cao. Băng Tâm Các chuyên dùng thứ ngọc trắng mịn này để tạc ấn tín tông môn và lệnh bài trưởng lão.",
+      "history_vi": "Dẫu nằm trong địa giới do Dạ Quang Môn canh giữ, bạch ngọc Dương Chi vẫn đều đặn được giao nộp một phần theo điều ước cổ về Băng Tâm Các mỗi năm. Những vụ tranh cãi quanh chất lượng ngọc nộp hằng năm từng nhiều phen làm nóng ranh giới hai tông.",
+      "look_en": "Along a dry gravel streambed and the cliff cuts above lie smooth white nodules gleaming like congealed mutton tallow.",
+      "lore_en": "Fine mutton-fat white jade is gleaned from both wash gravel and upper seams, prized by Băng Tâm Các for carving formal sect seals and elder tokens.",
+      "history_en": "Though worked under Dạ Quang Môn's immediate watch, Dương Chi Khoáng has owed an annual tribute of prime white jade to Băng Tâm Các since old treaty days—a levy whose grading has sparked more than one chilly border dispute."
+    },
+    {
+      "place_id": "1408",
+      "name": "Thạch Kiếm Phong",
+      "look_vi": "Một phiến đá đỏ cao vút nhọn sắc dựng thẳng đứng trên sống núi trông không khác gì thanh cự kiếm cắm sâu xuống đất.",
+      "lore_vi": "Kim khí bén lạnh quanh đỉnh đá thu hút kiếm tu Băng Tâm Các lên tôi luyện kiếm tâm. Thuở trước, toán cướp Dạ Quang Môn cũng thường trèo lên chóp đá làm đài canh rình thương đội từ xa.",
+      "history_vi": "Nhiều trận giao phong ác liệt giữa kiếm tu Băng Tâm và kỵ cướp Dạ Quang trong chiến dịch 1121 từng diễn ra ngay dưới bóng ngọn đá đỏ này. Trên thân Thạch Kiếm Phong vẫn hằn rõ hàng chục vết kiếm khí sâu từ thời ấy.",
+      "look_en": "A tall razor-edged blade of red stone thrusts straight upward from the ridge like a giant sword planted hilt-deep in bedrock.",
+      "lore_en": "Sharp Metal qi circling the spire draws Băng Tâm Các sword disciples to hone their edge, while Dạ Quang raiders once climbed its red flanks as a sweeping desert lookout.",
+      "history_en": "During the 1121 desert campaign, Băng Tâm sword squads and Dạ Quang outriders clashed fiercely beneath Thạch Kiếm Phong's shadow, leaving deep qi-cut scars across its crimson base."
+    },
+    {
+      "place_id": "1411",
+      "name": "Hạc Lập Phong",
+      "look_vi": "Ngọn núi đá xám thanh mảnh vươn lên đơn độc vượt trên rừng thông giống hệt dáng một con hạc lớn đứng một chân giữa trời.",
+      "lore_vi": "Kim khí nơi đỉnh núi ôn hòa và vững vàng. Tông môn nhỏ nay đã hóa phế tích dưới chân núi xưa kia từng đưa đệ tử lên đỉnh này tập bài công sớm mỗi bình minh.",
+      "history_vi": "Sau khi tông môn cũ dưới chân núi lụi tàn vì chiến họa Sa Lộ, những bậc đá nhỏ dẫn lên đỉnh Hạc Lập dần phủ đầy lá thông rụng. Đôi khi tán tu đi ngang Cô Yên Mạc vẫn leo lên đỉnh hẹp đón bình minh tưởng nhớ những người xưa từng luyện kiếm nơi đây.",
+      "look_en": "Slender and grey, this solitary stone spire rises cleanly above surrounding pines like a crane poised on one leg.",
+      "lore_en": "Mild, steady Metal qi rests upon the summit, where disciples of the ruined sect below once climbed every morning for dawn drills.",
+      "history_en": "After the Desert Road wars emptied the small school at its foot, pine needles buried the narrow climbing stair, though lone wanderers still ascend Hạc Lập Phong at daybreak to borrow its quiet composure."
+    },
+    {
+      "place_id": "1416",
+      "name": "Tuyết Tôn Phong",
+      "look_vi": "Khối đỉnh tuyết trắng khổng lồ cao hơn bốn ngàn rưỡi trượng sừng sững áp đảo cả biển cát phương tây, mây gió quanh đỉnh cuộn xoáy không ngừng.",
+      "lore_vi": "Kim khí và Thủy khí trên đỉnh tuyết mãnh liệt đến rợn người. Rất ít người leo nổi lên tới chóp núi, nhưng các bậc trưởng lão Băng Tâm Các thường kiên trì trèo lên đây tĩnh tọa trước mỗi lần xung kích đại cảnh giới.",
+      "history_vi": "Nhiều vị chân nhân Kết Đan và Nguyên Anh của Băng Tâm Các đã chọn đỉnh Tuyết Tôn làm nơi tôi luyện đạo tâm trước ngày độ kiếp. Gió tuyết xóa sạch mọi dấu chân chỉ trong nửa canh giờ khiến ngọn núi lúc nào cũng giữ vẻ hoang sơ tuyệt đối.",
+      "look_en": "Towering more than four thousand five hundred metres above the western sands, this colossal white summit crowns Cô Yên Mạc in swirling cloud and wind.",
+      "lore_en": "Fierce Metal and Water qi lash the crest; few mortals or novices ever reach the top, yet Băng Tâm Các elders regularly make the grueling climb before attempting a major breakthrough.",
+      "history_en": "Over the centuries, several of Băng Tâm's Core Formation and Nascent Soul elders forged their final pre-tribulation clarity atop Tuyết Tôn Phong, leaving not a stone cairn behind in winds that scour every footprint within an hour."
+    },
+    {
+      "place_id": "1422",
+      "name": "Băng Quan Phong",
+      "look_vi": "Đỉnh núi đồ sộ đội nguyên một chiếc vương miện băng dày vĩnh cửu sáng lóa giữa bầu trời xanh gắt phía trên sa mạc khô cằn.",
+      "lore_vi": "Thủy khí tinh khiết tụ đặc trong tầng mũ băng trên chóp núi. Tu sĩ Băng hệ của Băng Tâm Các thường lên ngồi ngay dưới vành băng hứng hàn khí để gột sạch tạp niệm và nâng cao độ lạnh của chân khí.",
+      "history_vi": "Mỗi mùa hè khi sa mạc dưới chân nóng như chảo lửa, dòng nước tan nhỏ giọt từ vương miện băng của Băng Quan Phong lại nuôi sống các mạch suối ngầm chảy xuống thung lũng. Băng Tâm Các coi ngọn núi là báu vật tự nhiên của cả vùng biên băng mạc.",
+      "look_en": "Capped with a permanent crown of gleaming glacial ice, this huge peak stands out blindingly white above the parched desert horizon.",
+      "lore_en": "Concentrated Water qi settles deep inside its summit ice-cap, drawing Băng Tâm Các frost cultivators up to sit in the biting chill and purify their true qi.",
+      "history_en": "Summer meltwater trickling down from Băng Quan Phong's frozen crown feeds subterranean springs far out across the arid fringe, making the glacier peak sacred to Băng Tâm's desert watchers."
+    },
+    {
+      "place_id": "1424",
+      "name": "Hồng Thạch Phong",
+      "look_vi": "Ngọn núi đá đỏ nứt toác sừng sững giữa vùng đất cằn, cái nóng mùa hạ cùng sương muối mùa đông xé thân núi thành từng khối vuông lớn lở chất đống dưới chân.",
+      "lore_vi": "Thổ khí khô nặng tích tụ trong lớp đá nứt rạn. Rắn lục cát chui ẩn đầy trong các khe đá nên phu xe thương đội mỗi khi trèo lên nhìn đường đều phải lấy gậy gõ thử từng chỗ bám tay trước.",
+      "history_vi": "Dù hiểm trở và lắm rắn độc, đỉnh Hồng Thạch vẫn là đài quan sát tự nhiên giúp thương đội phát hiện bụi ngựa của bọn cướp sa mạc từ cách xa hai mươi dặm. Nhiều chiếc gậy trúc gõ rắn gãy đầu vẫn nằm rải dọc lối trèo cổ.",
+      "look_en": "Split into giant squared blocks by summer heat and winter frost, this fractured red peak rises starkly over the badlands with heaped slabs at its base.",
+      "lore_en": "Dry, heavy Earth qi gathers inside the fissured rock alongside venomous sand vipers; caravan scouts climbing up to scan the flats tap every single handhold with a pole before gripping stone.",
+      "history_en": "Despite its biting snakes, Hồng Thạch Phong's wide vantage over dust plumes twenty miles off saved countless caravans from ambush, leaving worn boot-notches and splintered snake-poles all up its southern face."
+    },
+    {
+      "place_id": "116",
+      "name": "Ngư Đàm Thôn",
+      "look_vi": "Phía sau bờ biển mặn chát chẳng một con cá nào sống nổi, một ốc đảo nhỏ ôm gọn bàn cờ ao cá vuông vức viền gạch bùn dưới bóng hàng chà là xanh. Những ngôi nhà mái bằng thấp bằng gạch bùn dựng dọc bờ đê giữa các ao, nơi lũ trẻ gõ mõ gỗ đuổi diệc ra khỏi vùng nước nông.",
+      "lore_vi": "Từ khoảng năm 500, những vuông ao đào giữa ốc đảo đã tạo nên tên Ngư Đàm Thôn và là nguồn cá nước ngọt duy nhất giữa sa mạc Băng Tâm vì biển bên cạnh quá mặn chát. Cá chép được chở trong chum nước lên tận sơn môn Băng Tâm; hễ tiệc lớn của tông có món cá tức là cá từ Ngư Đàm, điều khiến cả làng lấy làm kiêu hãnh.",
+      "history_vi": "Hơn bảy trăm năm giữ nguồn nước ngọt ốc đảo giữa rìa biển chết mặn chát, dân Ngư Đàm Thôn biến nghề nuôi cá chép trong chum đất thành kỳ tích của Cô Yên Mạc. Trong mọi biến động Sa Lộ, Băng Tâm Các luôn ưu tiên bảo vệ con đê ao cá của ngôi làng nhỏ này.",
+      "look_en": "Behind a bitter salt shore where nothing swims, a date-palm oasis holds a neat grid of mud-brick fish ponds lined with low flat-roofed cottages along the dikes while children clack wooden boards to shoo herons from the shallows.",
+      "lore_en": "Since roughly 500, these oasis ponds have supplied Băng Tâm Các's arid lands with their only fresh fish, hauling live carp to the sect seat in water jars. A fish course at any Băng Tâm banquet always comes from Ngư Đàm, a point of fierce village pride.",
+      "history_en": "For seven centuries Ngư Đàm's families have guarded their sweet-water aquifers against encroaching sea salt, earning Băng Tâm Các's staunch protection through every Desert Road crisis."
+    },
+    {
+      "place_id": "69",
+      "name": "Kê Minh Trấn",
+      "look_vi": "Thị trấn cảng nhỏ có tường đá nằm trên bờ cỏ lạnh giá, những mái ngói xám thấp vây quanh một bến thuyền duy nhất. Vượt trên cổng thành dựng cột cao gắn tượng gà trống đồng đã xanh rỉ theo năm tháng xoay đều theo hướng gió biển.",
+      "lore_vi": "Đàn gà ở Kê Minh vẫn gáy vang ngay giữa đêm đông tối mịt khi mặt trời hầu như chẳng ló dạng, nên từ thời Thất Tọa Kỷ thị trấn đã lấy gà trống làm biểu tượng. Ngư dân ra khơi theo tiếng gà gáy đầu tiên chứ không chờ trời sáng, và nhà nào gà trống im tiếng lập tức phải tìm con mới thay ngay trước lúc tối.",
+      "history_vi": "Từ thời Thất Tọa Kỷ trải qua chiến tranh Bờ Băng tới thời Băng Tâm Các trấn giữ, tượng gà trống đồng xoay gió trên cổng Kê Minh Trấn đã chứng kiến hàng trăm thế hệ ngư dân giong buồm ra biển lạnh giữa bóng tối mùa đông.",
+      "look_en": "Low grey roofs huddle inside stone walls around a single cold-coast harbour, watched over by a verdigris bronze rooster spinning on a tall pole above the gate.",
+      "lore_en": "Because Kê Minh's roosters crow reliably even in the near-endless dark of midwinter, the town has kept the cock as its emblem since the Age of Seven Seats. Fishermen launch at first crow rather than dawn, and any household whose rooster falls mute replaces it before sunset.",
+      "history_en": "Unbroken from the Age of Seven Seats through the Frost Coast wars into Băng Tâm Các's rule, Kê Minh's bronze weathercock has stood guard over generations of winter sailors setting out by sound alone."
+    },
+    {
+      "place_id": "168",
+      "name": "Băng Lăng Khoáng",
+      "look_vi": "Cửa hầm mỏ nằm vắt vẻo trên sườn núi đá xám trơ trụi, bên ngoài dựng giàn tời gỗ cùng đống đất thải chìm dưới tuyết dày. Ngay miệng hầm rủ xuống bức rèm nhũ băng to bằng thân người mà thợ mỏ đi xuyên qua mỗi ngày song tuyệt nhiên không ai đập vỡ.",
+      "lore_vi": "Băng Tâm Các mở mỏ năm 580 khai thác hàn kim ẩn sâu trong tầng đá; các đường hầm treo đầy nhũ băng vĩnh cửu chẳng bao giờ tan ngay cả khi đèn dầu thợ mỏ treo sát bên. Thợ mỏ bọc kín ủng bằng dạ dày và chỉ thì thầm dưới hầm vì tin một tiếng hô lớn đủ khiến cả vòm băng đổ sập.",
+      "history_vi": "Hơn sáu thế kỷ khai thác liên tục từ năm 580 đã biến Băng Lăng Khoáng thành nguồn hàn kim huyết mạch của cả Hàn Sương Châu. Luật bọc ủng dạ và giữ im lặng tuyệt đối truyền từ cha sang con đã giữ an toàn cho hàng nghìn ca mỏ dưới bức rèm băng khổng lồ.",
+      "look_en": "High on a bare grey slope beneath deep snow stand a timber headframe and dark adit draped in a curtain of man-thick icicles that miners thread past daily without ever snapping one.",
+      "lore_en": "Băng Tâm Các opened these cold-metal shafts in 580, where perpetual underground icicles refuse to melt even inches from burning oil lamps. Miners wrap their boots in thick felt and speak only in whispers below ground, fearing a single shout could bring the frozen ceiling crashing down.",
+      "history_en": "Worked steadily since 580, Băng Lăng Khoáng has supplied cold metal across Hàn Sương Châu for over six centuries, its felt-muffled steps and hushed voices preserving generations of miners beneath hanging ice."
+    },
+    {
+      "place_id": "201",
+      "name": "Vô Tung Lâm",
+      "look_vi": "Cánh rừng vân sam và lãnh sam tối sẫm nhấp nhô dưới tầng tuyết sâu, mọi tán cây đều oằn nặng sắc trắng. Xuyên giữa rừng là con suối đóng băng trắng muốt như dải lụa, song trên mặt tuyết đôi bờ tuyệt nhiên không có lấy một dấu chân nào cắt ngang.",
+      "lore_vi": "Rừng Không Dấu Chân mang tên theo câu thơ cổ vạn đường tuyệt bóng người qua. Tuyết rơi xóa sạch mọi lối mòn trước bình minh khiến chỉ tiều phu Tiều Lộ Thôn mới tìm lại được đường; sâu trong rừng ẩn gấu trắng, cáo tuyết cùng nhiều loài yêu thú kỳ dị, còn thợ săn đi lẻ dù khắc dấu thân cây vẫn chủ yếu dựa vào may mắn mới ra nổi.",
+      "history_vi": "Suốt nhiều thế kỷ Vô Tung Lâm đã nuốt trọn không ít toán thợ săn kiêu ngạo lẫn cả nhóm sư đồ Tầm Tung Viện vào năm 1040. Ngay cả tu sĩ Băng Tâm Các khi đi qua bìa rừng cũng phải thuê người dẫn đường từ Tiều Lộ Thôn thay vì ỷ vào thần thức giữa cơn bão tuyết xóa dấu.",
+      "look_en": "Dark rolling waves of spruce and fir bow heavy under deep snow, bisected by a frozen white ribbon of stream across which not a single footprint breaks the immaculate drifts.",
+      "lore_en": "Named for the antique verse of ten thousand paths without a human trace, Vô Tung Lâm erases every trail under fresh snow before dawn, leaving only Tiều Lộ woodcutters able to read its ways. White bears, snow foxes, and stranger beasts prowl its core; lone hunters who blaze bark still rely mostly on luck to walk back out.",
+      "history_en": "Over the centuries Vô Tung Lâm has swallowed reckless trappers and even the entire band of Tầm Tung Viện's masters in 1040, teaching even seasoned Băng Tâm cultivators never to enter without a Tiều Lộ guide."
+    },
+    {
+      "place_id": "119",
+      "name": "Tiều Lộ Thôn",
+      "look_vi": "Ngôi làng tiều phu tọa lạc ngay nơi rừng rậm chạm sát bờ biển, những căn nhà gỗ lợp ngói xám quây quanh chiếc cầu tàu mộc nhỏ. Ngay bìa rừng cắm xòe như nan quạt hàng cột gỗ sơn đỏ, mỗi cột đánh dấu cửa mở của một lối riêng dẫn sâu vào Vô Tung Lâm.",
+      "lore_vi": "Mọi lối đốn củi vào Vô Tung Lâm đều bị tuyết phủ mất dấu mỗi đêm nên chỉ người Tiều Lộ Thôn mới nhận ra đường cũ; người ngoài cần vào rừng bắt buộc phải thuê người dẫn đường tại đây. Làng thuộc quyền Trạc Anh Đài, và tương truyền mọi cây sào phơi đồ trên đài đều do tay tiều phu Tiều Lộ đốn chọn.",
+      "history_vi": "Sau khi trấn Mê Tung lân cận phải bỏ hoang năm 1012 vì quá nhiều người lạc mất trong rừng tuyết, dân sống sót dồn hết về Tiều Lộ Thôn và hoàn thiện hệ thống cột gỗ sơn đỏ đầu rừng. Nghề dẫn đường cùng gỗ sào bền gió biển giúp ngôi làng giữ địa vị đặc biệt dưới trướng Trạc Anh Đài.",
+      "look_en": "Log cottages beneath grey tile cluster around a modest timber jetty where dark forest meets the cold shore, fronted at the treeline by a fan of red-painted posts marking separate ways into Vô Tung Lâm.",
+      "lore_en": "Because snow erases every timber track overnight, only Tiều Lộ villagers can navigate Vô Tung Lâm—outsiders hire a local guide or turn back. Answering to Trạc Anh Đài, the village is credited with cutting every seasoned pole for the terrace's high drying lines.",
+      "history_en": "When neighboring Mê Tung Trấn was abandoned in 1012 after losing too many loggers to the snowbound woods, survivors joined Tiều Lộ Thôn and perfected its red-post trail system under Trạc Anh Đài's protection."
+    },
+    {
+      "place_id": "120",
+      "name": "Lâm Ẩn Thôn",
+      "look_vi": "Làng ven biển chìm sâu dưới tầng lãnh sam cổ thụ dày đặc đến nỗi đứng ngoài khơi nhìn vào chỉ thấy từng sợi khói bếp mảnh vươn lên khỏi tán rừng. Một chiếc cầu tàu ván gỗ dài duy nhất thò ra từ giữa thân cây vươn vào vũng nước yên ả.",
+      "lore_vi": "Vào thời Bắc Thần Kỷ, một vị ẩn sĩ lánh nạn tại đây đã dạy lũ trẻ trong làng cách đọc dấu chân thú trên tuyết, nên đến nay đứa trẻ nào ở Lâm Ẩn cũng học đọc dấu vết trước khi học chữ. Thợ săn từ Mộc Lan Thành thường tới thuê chúng dẫn đường, và tương truyền chẳng con thú nào đi qua gần làng mà không bị gọi trúng tên chỉ qua vết chân.",
+      "history_vi": "Dẫu học viện Tầm Tung Viện do môn đồ vị ẩn sĩ xưa lập ra đã tắt hương từ năm 1040, kỹ nghệ lần dấu tuyết tuyệt đỉnh vẫn sống nguyên vẹn trong từng gia đình Lâm Ẩn Thôn dưới quyền Băng Tâm Các, nuôi sống ngôi làng kín đáo qua bao thế hệ.",
+      "look_en": "Hidden so deep inside ancient coastal firs that sailors offshore spot only thin threads of chimney smoke above the needles, this village links to a quiet inlet by one long plank jetty.",
+      "lore_en": "During the Age of the North Star Compact, a sheltering hermit taught the village children to read snow tracks, and every child of Lâm Ẩn still learns footprints before letters. Hunters from Mộc Lan Thành come specifically to hire them, swearing no creature passes nearby without being named from its spoor.",
+      "history_en": "Long after the hermit's formal academy at Tầm Tung Viện perished in 1040, his peerless snow-tracking craft survived unbroken inside Lâm Ẩn Thôn's cottages under Băng Tâm Các's quiet watch."
+    },
+    {
+      "place_id": "121",
+      "name": "Lô Hoa Thôn",
+      "look_vi": "Làng đầm lầy bên bờ cỏ lạnh gồm những nếp nhà sàn đứng nổi giữa biển lau sậy bạt ngàn. Vào mùa hạ hoa lau trổ trắng muốt phủ kín cả đầm nước trông như vừa có tuyết rơi, chỉ còn lộ những mái ngói xám cùng luồng thuyền ngoằn ngoèo rẽ sóng.",
+      "lore_vi": "Dân Lô Hoa cắt thân lau làm mái tranh, chiếu ngủ và phao lưới, còn bông lau trắng thì chở dọc bờ biển bán cho Liên Giang và Mộc Lan nhồi chăn bông chống rét. Người lớn vẫn bảo lũ trẻ rằng màu tuyết mùa hạ ấy là lời nhắc của bờ băng rằng mùa đông chẳng bao giờ cách xa.",
+      "history_vi": "Qua nhiều mùa đông khắc nghiệt trên Hàn Sương Châu, bông lau Lô Hoa Thôn đã giữ ấm cho biết bao gia đình thuyền chài từ Liên Giang tới Mộc Lan Thành. Nhờ sống trên nhà sàn giữa đầm sậy sâu, ngôi làng tránh được hầu hết binh lửa các cuộc chiến trên bờ.",
+      "look_en": "Stilt cottages stand scattered across a vast coastal marsh of reeds that blooms pure white every summer, blanketing the wetlands like July snow parted only by grey roofs and winding boat lanes.",
+      "lore_en": "Lô Hoa families harvest reeds for thatch, sleeping mats, and net floats, shipping clouds of white reed-down down the coast to Liên Giang and Mộc Lan to stuff winter quilts. Elders tell children the summer white is the frost coast's reminder that winter never stays far away.",
+      "history_en": "Set deep in reed channels unreachable by heavy columns, Lô Hoa Thôn escaped centuries of coastal fighting while quietly warming Hàn Sương Châu's ports with its soft winter quilt down."
+    },
+    {
+      "place_id": "1471",
+      "name": "Kính Băng Nhãn",
+      "look_vi": "Một hồ tròn nhỏ giữa đồng đài nguyên đóng lớp băng trong suốt sáng bóng hệt như mặt gương vừa lau.",
+      "lore_vi": "Một nhánh Thủy mạch trào lên dưới đáy hồ giữ cho lớp băng lúc nào cũng trong vắt như pha lê. Đệ tử Băng Tâm Các thường ngồi tĩnh tọa trên mặt băng giống tiền bối xưa ngồi trên Phiến Băng Hồ, và kể rằng nhìn xuống băng luôn thấy rõ gương mặt chính mình đang nhìn ngược lại.",
+      "history_vi": "Sau khi Trạc Anh Đài tiếp quản vùng bờ bắc này, Kính Băng Nhãn trở thành chốn soi tâm quen thuộc cho đệ tử trẻ của cả hai tông. Lớp băng dày vững chắc tới mức hiếm khi rạn nứt ngay cả khi nắng hè chiếu rọi.",
+      "look_en": "Set cleanly into the open tundra lies a small round pool frozen over with ice as transparent and bright as a polished bronze mirror.",
+      "lore_en": "A clear Water vein wells beneath the basin, keeping its ice glass-clear year after year. Băng Tâm disciples meditate atop it as elders once did on Phiến Băng Lake, saying their own reflections stare straight back up through the crystal.",
+      "history_en": "Watched over by Trạc Anh Đài, Kính Băng Nhãn serves novices from both frost sects as a quiet heart-mirroring ground whose thick clear ice resists even brief northern summers."
+    },
+    {
+      "place_id": "297",
+      "name": "Thoa Lạp Trấn",
+      "look_vi": "Những nền móng đá cháy sém nằm dọc bờ biển, nay bị những cây lãnh sam non mọc chen phủ kín khắp lối đi xưa.",
+      "lore_vi": "Ngư dân của Hàn Giang Môn lập trấn khoảng năm 320, đặt tên theo chiếc áo tơi và nón lá của tổ sư môn phái. Cả thị trấn bị lửa thiêu rụi trong Chiến Tranh Bờ Băng năm 498.",
+      "history_vi": "Cái chết của Thoa Lạp Trấn năm 498 đánh dấu chương cuối cho thế lực Hàn Giang Môn dọc vùng duyên hải. Khi Trạc Anh Đài dựng đài gần đó nhiều thế kỷ sau, nền đá cháy vẫn được để yên dưới tầng cây non như lời nhắc về thời chiến loạn cổ xưa.",
+      "look_en": "Fire-blackened stone foundations trace vanished streets along the shore, now crowded thick with sprouting fir saplings.",
+      "lore_en": "Fishers of Hàn Giang Môn built this settlement around 320, naming it after their founder's straw rain-cape and woven hat, before flames consumed it during the War of the Frost Coast in 498.",
+      "history_en": "The 498 burning of Thoa Lạp Trấn sealed the collapse of Hàn Giang Môn's coastal hold; centuries later under Trạc Anh Đài's watch, young firs still push up quietly through its scorched footings."
+    },
+    {
+      "place_id": "299",
+      "name": "Tầm Tung Viện",
+      "look_vi": "Tòa giảng đường gỗ đổ nát ẩn giữa rừng lãnh sam, trên bậc cửa đá vẫn còn chạm khắc tỉ mỉ đủ mọi dấu chân các loài thú phương bắc.",
+      "lore_vi": "Học trò của vị ẩn sĩ từng dạy trẻ em Lâm Ẩn lập nên học viện này vào năm 800. Đến năm 1040, toàn bộ các sư phụ trong viện cùng tiến sâu vào Vô Tung Lâm rồi chẳng một ai quay trở ra.",
+      "history_vi": "Sự mất tích bí ẩn của toàn bộ trưởng viện năm 1040 khiến Tầm Tung Viện đóng cửa vĩnh viễn ngay giữa lúc danh tiếng truyền dạy lần dấu lên cao nhất. Thợ săn trẻ tới nay vẫn hay ghé ngắm hàng dấu chân thú khắc trên bậc cửa đá cổ để tự kiểm tra kiến thức.",
+      "look_en": "A collapsed timber academy rests quietly inside the fir forest, its heavy stone threshold still carved neatly with the tracks of every northern beast.",
+      "lore_en": "Disciples of the hermit who taught Lâm Ẩn's children founded this tracking school in 800. In 1040 every master in the hall marched into Vô Tung Lâm together and never emerged again.",
+      "history_en": "After the unexplained disappearance of its entire faculty in 1040, Tầm Tung Viện fell silent forever; young trackers still brush snow off its carved threshold stone to test whether they can name every beast engraved there."
+    },
+    {
+      "place_id": "362",
+      "name": "Bạch Âu Đường",
+      "look_vi": "Một ngôi điện cháy dở đứng trơ trọi ngay bờ biển, bức tường hướng khơi đã đổ sập hoàn toàn còn trên xà nhà đen kịt đầy tổ chim hải âu.",
+      "lore_vi": "Một tiểu tông hải tu lập điện này năm 640 để tu luyện giữa gió sóng. Hải tặc Thôn Hải Môn phóng hỏa đốt phá điện năm 779, chỉ hai năm trước khi chiến dịch Trừ Hải Tặc xóa sổ chúng.",
+      "history_vi": "Khói lửa từ Bạch Âu Đường năm 779 đã làm dấy lên làn sóng phẫn nộ khắp duyên hải phương bắc, góp phần thúc đẩy hạm đội các đại tông ra khơi dẹp giặc. Sau này Lãnh Giang Phái tiếp quản khúc bờ biển và giữ nguyên xà gỗ đổ làm tổ cho đàn hải âu trắng.",
+      "look_en": "A fire-gutted hall stands exposed on the rocky shore, its seaward wall completely gone and white gulls nesting thick among the charred rafters.",
+      "lore_en": "A modest school of sea cultivators built this hall in 640 only to see Thôn Hải Môn pirates put it to the torch in 779, barely two years before the Pirate Purge wiped the raiders out.",
+      "history_en": "The 779 sack of Bạch Âu Đường outraged northern coastal sects and stiffened resolve for the coming Pirate Purge; Lãnh Giang Phái later took watch over the cove and left the blackened rafters to the gulls."
+    },
+    {
+      "place_id": "1428",
+      "name": "Lẫm Đông Thành",
+      "look_vi": "Những con phố đá bỏ hoang dọc bờ biển đài nguyên, ngoài mặt cảng đóng băng vẫn nhô lên khung sườn gỗ của những con thuyền bị băng ép vỡ nát.",
+      "lore_vi": "Thương cảng này thành lập khoảng năm 420. Mùa đông năm 655 mặt biển đóng băng cứng tới tận chân trời đã nghiền nát toàn bộ tàu thuyền ngay trong vũng cảng, khiến cư dân đành bỏ thành dời sang Mộc Lan.",
+      "history_vi": "Trận đại hàn năm 655 trở thành mốc kỷ lục khắc nghiệt nhất lịch sử Hàn Sương Châu, biến Lẫm Đông Thành phồn hoa một thuở thành thành ma băng giá chỉ sau một mùa đông. Xương thuyền vỡ vẫn đóng chặt trong băng bờ nhắc thủy thủ chớ chủ quan trước biển bắc.",
+      "look_en": "Empty stone lanes wind down to a tundra harbour where the broken wooden ribs of crushed hulls still jut grimly out of winter shore-ice.",
+      "lore_en": "Founded around 420 as a northern port, the city perished in the terrible winter of 655 when sea ice froze solid to the horizon, splintering every anchored ship and driving the citizens south to Mộc Lan.",
+      "history_en": "Remembered as the harshest freeze in Hàn Sương Châu's annals, the winter of 655 emptied Lẫm Đông Thành in a single season; under Trạc Anh Đài's watch, its frozen ship ribs remain a chilling warning to northern crews."
+    },
+    {
+      "place_id": "1430",
+      "name": "Băng Hỏa Môn",
+      "look_vi": "Một phế tích tông môn nằm sâu trong rừng, kỳ lạ là nửa số điện đường cháy rụi thành than còn nửa kia bị băng giá xé nứt từng tảng đá.",
+      "lore_vi": "Tiểu tông này lập năm 710 với tham vọng đồng tu cả băng lẫn hỏa của Sương Diễm Sơn. Đệ tử Hỏa hệ và Thủy hệ tranh chấp giáo lý ngày càng gay gắt cho tới khi tự chia rẽ và thiêu hủy lẫn nhau vào năm 980.",
+      "history_vi": "Bi kịch tự diệt năm 980 của Băng Hỏa Môn thường được trưởng lão các tông phương bắc nhắc lại làm bài học răn đe cho kẻ nóng vội cưỡng ép hai hệ tương khắc. Phế tích nửa cháy nửa nứt băng đến nay vẫn tỏa ra dòng khí hỗn loạn khó lường.",
+      "look_en": "Half-charred and half-frost-shattered, the broken halls of this vanished forest sect display twin scars of wildfire and splitting ice side by side.",
+      "lore_en": "Founded in 710 to master both the flame and frost of Sương Diễm Sơn, the small gate saw its Fire and Water wings quarrel bitterly until civil strife burned and shattered the whole school in 980.",
+      "history_en": "Northern elders still cite Băng Hỏa Môn's 980 self-destruction whenever ambitious juniors try forcing opposing elements too fast; even under Trạc Anh Đài's border watch, its ruins hum with tangled qi."
+    },
+    {
+      "place_id": "1434",
+      "name": "Mê Tung Trấn",
+      "look_vi": "Những căn nhà gỗ sập mái nằm rải rác giữa rừng rậm, thân lãnh sam non đâm thẳng xuyên qua xà gỗ đổ vươn lên đón nắng.",
+      "lore_vi": "Tiều phu lập trấn năm 560 sát bìa Vô Tung Lâm. Quá nhiều cư dân đi rừng rồi biệt tích trong màn tuyết xóa dấu khiến tới năm 1012 những gia đình cuối cùng quyết định dời cả sang Tiều Lộ Thôn.",
+      "history_vi": "Hơn bốn trăm năm vật lộn bên mép khu rừng nuốt dấu đã để lại cho Mê Tung Trấn quá nhiều chiếc ghế trống bên bếp lửa. Cuộc di cư năm 1012 sang Tiều Lộ giúp những tiều phu cuối cùng giữ trọn sinh mạng lẫn nghề rừng.",
+      "look_en": "Collapsed log dwellings sink into deep forest undergrowth, young firs thrusting straight up through caved-in timber roofs.",
+      "lore_en": "Loggers built this town along Vô Tung Lâm's border in 560, but relentless disappearances inside the trackless woods wore the settlement down until its last families relocated to Tiều Lộ in 1012.",
+      "history_en": "Four centuries of empty chairs beside winter hearths finally convinced Mê Tung's survivors in 1012 to abandon the timber edge and join Tiều Lộ Thôn's safer red-post routes."
+    },
+    {
+      "place_id": "1442",
+      "name": "Hắc Ngạn Trấn",
+      "look_vi": "Những ngôi nhà đá bỏ trống đứng dọc bờ biển phủ kín tro núi lửa đen kịt, mọi miệng giếng trong trấn đều bị bùn xám lấp đầy.",
+      "lore_vi": "Trấn chài này dựng năm 505. Khi Sương Diễm Sơn phun lửa suốt trọn một tuần vào năm 700, mưa tro phủ kín mái nhà làm nước giếng hóa đắng chát, buộc toàn bộ dân trấn phải bỏ xứ ra đi.",
+      "history_vi": "Đợt phun tro năm 700 tuy không trực tiếp đốt cháy tường đá Hắc Ngạn Trấn nhưng đã đầu độc sạch nguồn nước ngọt duy nhất dọc bờ biển. Dưới quyền Băng Tâm Các, những ngôi nhà đá trống vẫn đứng lặng như tượng đài trên nền cát tro đen.",
+      "look_en": "Empty stone cottages line a shore of black volcanic ash, every courtyard well choked high with pale grey silt.",
+      "lore_en": "Founded as a fishing town in 505, Hắc Ngạn was abandoned after Sương Diễm Sơn breathed fire for seven straight days in 700, blanketing the roofs in ash and turning every well irreparably bitter.",
+      "history_en": "The week-long ashfall of 700 left Hắc Ngạn's masonry standing intact yet ruined its freshwater springs forever, turning a bustling Băng Tâm fishing port into a silent stretch of black sand."
+    },
+    {
+      "place_id": "1445",
+      "name": "Sóc Phương Thành",
+      "look_vi": "Tường đá cùng những dãy nhà không người đứng lặng bên vũng vịnh nhiều đá ngầm, trên cầu tàu vẫn còn mấy thùng nấu dầu hải cẩu hoen gỉ theo gió muối.",
+      "lore_vi": "Hàn Giang Môn xây tòa thành luyện dầu hải cẩu này khoảng năm 340. Sau Chiến Tranh Bờ Băng năm 498, Băng Tâm Các dời toàn bộ cư dân xuống phía nam tới Liên Giang và để trống tòa thành đá.",
+      "history_vi": "Dầu hải cẩu tinh luyện từ Sóc Phương Thành từng thắp sáng mọi ngọn đèn mùa đông của Hàn Giang Môn suốt hơn một trăm năm mươi năm. Từ sau cuộc dời dân năm 498, Trạc Anh Đài chỉ thỉnh thoảng cho thuyền tuần ghé vịnh tránh bão chứ không mở lại lò dầu.",
+      "look_en": "Empty stone ramparts and silent houses curve around a rocky northern bay where iron seal-oil vats still rust steadily along the abandoned quay.",
+      "lore_en": "Hàn Giang Môn built this seal-oil port around 340. Following the War of the Frost Coast in 498, Băng Tâm Các relocated its citizens south to Liên Giang and left the rocky bay empty.",
+      "history_en": "For a century and a half, Sóc Phương oil lit Hàn Giang Môn through arctic nights; since the 498 resettlement, only Trạc Anh Đài patrol craft slip into its stone-rimmed cove to ride out winter gales."
+    },
+    {
+      "place_id": "1448",
+      "name": "Chiết Liễu Phố",
+      "look_vi": "Những cầu tàu gỗ mục nát thò ra giữa vũng vịnh đã cạn đầy phù sa, phía sau là dãy nhà kho trống huơ gió lùa qua mái thủng.",
+      "lore_vi": "Bến cảng này lập năm 650, nổi tiếng với tục khách lên thuyền bẻ cành liễu trao nhau tiễn biệt. Qua nhiều thế kỷ phù sa bồi cạn cửa vịnh khiến tàu buôn dồn cả về Liên Giang, tới năm 1140 phố cảng hoàn toàn bỏ hoang.",
+      "history_vi": "Gần năm trăm năm rộn rã tiếng tiễn đưa ở Chiết Liễu Phố khép lại lặng lẽ không phải bởi binh đao mà vì dòng nước cạn dần. Những gốc liễu già ven bờ vịnh vẫn rủ bóng xuống hàng cọc gỗ mục như còn chờ chuyến thuyền cuối quay về.",
+      "look_en": "Rotting timber piers stretch out into a silted bay, backed by hollow wind-swept warehouses with gaping roofs.",
+      "lore_en": "Founded in 650 where departing travelers famously snapped willow twigs in farewell, the harbour gradually silted shut, shifting shipping to Liên Giang until the last lanes emptied by 1140.",
+      "history_en": "Five centuries of tearful departures faded without a single battle as mudflats claimed the anchorage; weathered willows still trail their branches over the ruined pilings under Băng Tâm Các's distant border."
+    },
+    {
+      "place_id": "1470",
+      "name": "Cố Ngạn Bảo",
+      "look_vi": "Tòa pháo đài đá vỡ nát bám trên bờ biển lạnh, tường thành nứt toác nhiều khúc còn cánh cổng lớn đã đổ sập chắn ngang lối vào.",
+      "lore_vi": "Hàn Giang Môn dựng pháo đài này khoảng năm 400 để phòng thủ dải bờ biển. Quân Băng Tâm Các đánh hạ đồn năm 497, ngay trước năm cả vùng Bờ Băng rơi vào tay họ.",
+      "history_vi": "Cuộc công phá Cố Ngạn Bảo năm 497 đã chọc thủng tuyến phòng ngự biển kiên cố nhất của Hàn Giang Môn, mở toang đường tiến vào hậu phương đối thủ năm 498. Trạc Anh Đài giữ nguyên đống đá đổ trên bờ như bia chứng cho một thời giao tranh dữ dội.",
+      "look_en": "Split ramparts and a fallen gateway mark this broken stone coastal fort clinging to the cold shore.",
+      "lore_en": "Hàn Giang Môn raised Cố Ngạn Bảo around 400 to shield its northern shoreline until Băng Tâm Các stormed the walls in 497, one year before the entire Frost Coast fell.",
+      "history_en": "Breaching Cố Ngạn Bảo in 497 cracked Hàn Giang Môn's outer sea defense wide open and doomed its northern seats the following year; its split masonry remains untouched along Trạc Anh Đài's patrol coast."
+    },
+    {
+      "place_id": "1473",
+      "name": "Vụ Trạch Phái",
+      "look_vi": "Những gian điện nhà sàn đổ nghiêng ngập giữa đầm lầy ven biển quanh năm phủ sương mù trắng xóa ẩm lạnh.",
+      "lore_vi": "Một tiểu phái dựng lên năm 560 để tu luyện Thủy khí giữa vùng đầm sương. Năm 870 một trận hàn dịch kỳ lạ bốc lên từ mặt đầm đã cướp đi sinh mạng toàn bộ bốn mươi đệ tử trước khi mùa xuân kịp tới.",
+      "history_vi": "Bi kịch tuyệt môn chỉ trong một mùa đông năm 870 khiến vùng đầm Vụ Trạch mang tiếng dữ suốt hàng trăm năm sau. Đệ tử Trạc Anh Đài đi tuần qua đầm sương luôn ngậm sẵn đan khu hàn và không bao giờ dừng thuyền gần những cột nhà sàn cũ.",
+      "look_en": "Tilted, rotting stilt halls stand abandoned inside a chilly coastal marsh wrapped perpetually in white mist.",
+      "lore_en": "A small school settled here in 560 to cultivate marsh Water qi, but in 870 a bitter frost fever rose off the reeds and claimed all forty disciples before spring arrived.",
+      "history_en": "Wiped out to the last disciple in a single winter of 870, Vụ Trạch Phái turned the misty wetland into feared ground; Trạc Anh Đài patrol boats still carry warming pills whenever skirting its sagging pilings."
+    },
+    {
+      "place_id": "1476",
+      "name": "Tê Nhạn Quán",
+      "look_vi": "Ngôi đạo quán bỏ trống nằm sát mép đầm lầy ven biển, đàn nhạn trời tự do bay vào làm tổ ngủ đêm ngay trong chính điện cũ.",
+      "lore_vi": "Đạo quán nhỏ này thành lập năm 880 trên bờ đầm vắng. Đến năm 1095, vị quán chủ cuối cùng dẫn toàn bộ môn đồ gia nhập Trạc Anh Đài, trả lại những gian điện yên tĩnh cho đầm lầy và chim trời.",
+      "history_vi": "Không tan rã vì chiến tranh hay dịch bệnh, Tê Nhạn Quán khép lại êm đềm khi sáp nhập vào Trạc Anh Đài năm 1095 để tiếp nối hương hỏa. Mỗi mùa di cư đàn nhạn lại phủ kín sân quán cũ đúng như cái tên tiền nhân đã chọn.",
+      "look_en": "An empty timber abbey rests quietly beside the coastal marsh, its open halls now taken over by flocks of wild geese roosting out of the wind.",
+      "lore_en": "Founded on the marsh shore in 880, this modest abbey closed peacefully in 1095 when its last abbot led every disciple to join Trạc Anh Đài, leaving the quiet halls to the wetlands.",
+      "history_en": "Unscarred by fire or feud, Tê Nhạn Quán lives on through lineages absorbed into Trạc Anh Đài in 1095 while migrating geese fill its silent sanctuary every autumn just as its name promised."
+    },
+    {
+      "place_id": "1440",
+      "name": "Tuyết Đăng Trấn",
+      "look_vi": "Thị trấn nhà gỗ nằm trên bờ biển đông bắc, vào những đêm đông lạnh giá dọc cầu tàu sáng rực hàng đèn đục từ băng tuyết dẫn lối tàu bè.",
+      "lore_vi": "Thị trấn chuyên chở gỗ rừng và lông thú dọc theo bờ biển về phương nam. Mỗi mùa đông dân trấn tự tay tạc đèn lồng từ tuyết nén đặt dọc bến để soi đường cho thuyền đánh cá trở về an toàn.",
+      "history_vi": "Ánh lửa dịu tỏa qua lớp tuyết dày không bị gió bắc thổi tắt đã cứu vô số con thuyền lạc hướng giữa đêm bão tuyết ngoài khơi Hàn Sương Châu. Dưới quyền Trạc Anh Đài, lễ thắp Tuyết Đăng đầu đông đã trở thành hội lớn của cả vùng vịnh.",
+      "look_en": "A timber port clinging to the cold north-east shore whose quay glows through dark winter nights with rows of hand-carved snow lanterns.",
+      "lore_en": "Shipping timber and northern pelts down the coast, Tuyết Đăng's townsfolk carve thick windproof lanterns out of packed snow each winter to guide returning boats cleanly to the piers.",
+      "history_en": "Shielded inside compacted snow walls that withstand howling northern gusts, Tuyết Đăng's winter lamps have brought generations of Trạc Anh Đài and local fishing crews safely home through blinding squalls."
+    },
+    {
+      "place_id": "70",
+      "name": "Xích Ngạn Trấn",
+      "look_vi": "Trên đỉnh vách đá đỏ phía đông đảo dựng một trấn nhỏ tường đá vững chắc, những mái ngói xám nổi bật rực rỡ trên nền đá màu gỉ sắt. Một dãy bậc đá dài đẽo thẳng vào vách chạy ngoằn ngoèo xuống vũng vịnh nhỏ nơi thuyền bè kéo đậu.",
+      "lore_vi": "Thương nhân đất liền đầu tiên gọi dải vách đỏ này là Xích Ngạn vào năm 330, và thị trấn mọc lên trên đỉnh giữ nguyên tên ấy. Dân trấn nghiền đá đỏ thành phẩm nhuộm cánh buồm cho cả hòn đảo nên từ ngoài khơi xa ai cũng nhận ra thuyền Xích Ngạn qua sắc buồm màu gỉ đồng.",
+      "history_vi": "Từ thế kỷ thứ tư, màu buồm đỏ rực nhuộm bằng bột đá Xích Ngạn đã giúp thuyền Cô Vụ Đảo nhận ra đồng hương giữa màn sương dày mặt biển. Dưới quyền Lạc Hà Tông, bậc thang ngoằn ngoèo xuống vịnh vẫn đông kín người gùi bột nhuộm và cá tươi mỗi sớm.",
+      "look_en": "Perched high atop rust-red eastern sea cliffs, this compact walled town shows bright grey roofs against crimson stone, linked to its boat cove below by a long rock-cut stair zigzagging down the sheer face.",
+      "lore_en": "Mainland traders named these crimson bluffs Xích Ngạn in 330, and the clifftop town kept both name and trade—grinding the red stone into sail dye so every Xích Ngạn boat stands out far at sea by its rust-red canvas.",
+      "history_en": "Since the fourth century, Xích Ngạn's rust-dyed sails have let Cô Vụ Đảo crews spot island kin through dense sea fog, keeping its cliffside stair bustling under Lạc Hà Tông's maritime watch."
+    },
+    {
+      "place_id": "71",
+      "name": "Hải Yến Trấn",
+      "look_vi": "Thị trấn chài mái ngói xám thấp trải dọc bờ đảo phẳng, ngôi nhà nào cũng làm hai lớp mái hiên rộng sâu. Dưới mái hiên tổ chim yến biển bám dày trắng xóa như quét vôi, và lúc chạng vạng bầu trời trên trấn cuộn xoáy bóng chim chao lượn.",
+      "lore_vi": "Từ thời Minh Ước Bắc Đẩu, dân Hải Yến đã bán tổ yến biển cho các đan sư chuộng dùng luyện đan thanh khí nhuận phế. Các gia đình sở hữu mái hiên quý như nơi khác sở hữu ruộng đất, của hồi môn con gái cũng tính bằng số tổ yến, và thợ thu hoạch tuyệt đối chỉ lấy những tổ chim đã rời đi.",
+      "history_vi": "Tục giữ mái hiên đôi và chỉ hái tổ cũ giúp đàn yến biển quay về Hải Yến Trấn đều đặn suốt hàng trăm năm không giảm bầy. Nhờ nguồn hàng đắt giá cung cấp cho đan phòng Lạc Hà Tông và lục địa, thị trấn nhỏ luôn sung túc giữa biển sương.",
+      "look_en": "Low grey-roofed cottages line the flat island shore, every dwelling built with deep double eaves crusted so thickly with white sea-swallow nests they look lime-washed while twilight skies whirl thick with returning birds.",
+      "lore_en": "Since the Age of the North Star Compact, Hải Yến has sold sea-swallow nests to alchemists who prize them for breath-clearing pills. Households value eaves like farmland, reckon a daughter's dowry in nests, and strictly harvest only nests the birds have vacated.",
+      "history_en": "Disciplined harvesting of empty nests alone has kept the swallow flocks returning to Hải Yến's double eaves for centuries, securing prosperous mainland trade under Lạc Hà Tông."
+    },
+    {
+      "place_id": "456",
+      "name": "Trầm Hương Trấn",
+      "look_vi": "Nép sát bìa rừng rậm là trấn cảng nhỏ quây tường đá, lúc nào cũng ngập mùi khói hương trầm dày đặc bay ra từ những nhà kho phân loại nhựa thơm dọc bến tàu.",
+      "lore_vi": "Cả thị trấn sống nhờ nguồn trầm hương khai thác từ rừng sâu phía sau, được phân hạng và cân bán từng lạng ngay tại các nhà kho bến cảng. Phần kỳ nam thượng hạng nhất chuyển thẳng lên tĩnh thất Lạc Hà Tông, còn thương nhân nào bán trầm giả lập tức bị trục xuất khỏi đảo vĩnh viễn.",
+      "history_vi": "Luật phạt nặng tay với kẻ làm giả trầm đã xây dựng danh tiếng vàng ròng cho Trầm Hương Trấn khắp đại lục. Hàng trăm năm qua, mùi hương khói tĩnh tọa trong nhiều đại điện Lạc Hà Tông đều bắt nguồn từ bến kho nhỏ trên bờ rừng này.",
+      "look_en": "Thick incense smoke drifts continuously from waterfront resin sheds across this compact walled town pressed against the island jungle.",
+      "lore_en": "Trầm Hương Trấn lives on jungle agarwood graded and weighed in its quayside sheds. Its finest kỳ nam goes straight to Lạc Hà Tông's meditation halls, and any dealer caught peddling counterfeit resin is banished from the island for life.",
+      "history_en": "Unforgiving penalties against adulterated incense forged Trầm Hương Trấn's spotless continental reputation, supplying Lạc Hà Tông's quietest sanctuaries for centuries."
+    },
+    {
+      "place_id": "478",
+      "name": "Lan Chu Trấn",
+      "look_vi": "Thị trấn nhỏ tường đá nằm bên bãi biển lặng sóng, trên các triền gỗ dọc bờ xếp dày những chiếc thuyền đánh cá đang đóng dở mà mũi thuyền nào cũng chạm nổi một nhành hoa lan.",
+      "lore_vi": "Thợ mộc nơi đây chuyên đóng những chiếc thuyền nhẹ cho Cô Vụ Đảo bằng tre già và thủy tùng. Bông hoa lan khắc trên mũi chính là dấu chứng tay nghề của xưởng đóng thuyền, đến nỗi thuyền không khắc hoa lan thì chẳng ai trên đảo chịu mua.",
+      "history_vi": "Thuyền tre thủy tùng của Lan Chu Trấn nhẹ, bền nước mặn và lướt êm qua rạn đá ngầm ven đảo tốt hơn hẳn thuyền gỗ nặng đất liền. Ký hiệu hoa lan nơi mũi thuyền đã theo ngư dân Cô Vụ Đảo vượt sóng gió suốt nhiều thế hệ dưới quyền Lạc Hà Tông.",
+      "look_en": "Slips along this calm walled shore crowd with half-finished island fishing skiffs, every single prow bearing a crisp carved orchid.",
+      "lore_en": "Shipwrights here build Cô Vụ Đảo's nimble light craft out of seasoned bamboo and water pine. The carved prow orchid serves as the guild's guarantee—islanders flatly refuse to buy an unmarked boat.",
+      "history_en": "Riding shallow over coastal reefs where heavier mainland hulls founder, Lan Chu's orchid-prowed skiffs have sustained Cô Vụ Đảo's fishing fleets for generations under Lạc Hà Tông."
+    },
+    {
+      "place_id": "256",
+      "name": "Tha Hương Tuyền",
+      "look_vi": "Hồ nước ấm hình tròn nằm giữa bãi cỏ sau mũi đất, viền bằng những phiến đá phẳng đã mòn nhẵn dấu người tắm và vây quanh bởi vô số tấm thẻ gỗ nhỏ ghi tên làng quê.",
+      "lore_vi": "Tân đệ tử Bình Thủy Môn đêm đầu tiên lên đảo đều tới đây tắm gội rồi đóng chiếc thẻ gỗ ghi tên quê nhà cạnh bờ hồ. Người trong môn truyền nhau rằng nước suối thoảng đúng hương vị mảnh đất quê hương mà người tắm vừa rời xa.",
+      "history_vi": "Từ thuở Bình Thủy Môn mở sơn môn trên hòn đảo mù sương xa lục địa, vòng thẻ gỗ quanh Tha Hương Tuyền đã nối dài hàng trăm tên thôn xóm từ khắp đại lục — vừa là lời chia tay đất cũ vừa là lễ đón nhận người mới vào mái nhà chung giữa biển.",
+      "look_en": "Behind the headland sits a round warm pool rimmed with bather-smoothed flagstones and encircled by hundreds of small wooden boards bearing village names.",
+      "lore_en": "New initiates of Bình Thủy Môn bathe here on their very first night and nail their home village's name onto a poolside board; disciples swear the warm water tastes faintly of whichever home the bather left behind.",
+      "history_en": "As Bình Thủy Môn welcomed wanderers from every mainland province across the strait, the ring of wooden name-boards around Tha Hương Tuyền grew into a living chronicle of every distant home left behind for the island gate."
+    },
+    {
+      "place_id": "301",
+      "name": "Ôn Bối Trì",
+      "look_vi": "Một hồ suối ấm nông nằm giữa bãi cỏ phía sau đụn cát, đáy hồ phủ trắng xóa tầng tầng lớp lớp vỏ sò vỏ ốc cũ.",
+      "lore_vi": "Người mò sò ở Bối Sa thường tới đây ngâm đôi bàn tay nứt nẻ sau mùa biển lạnh. Mỗi chuyến thu hoạch xong họ đều thả một chiếc vỏ sò xuống hồ nên đáy hồ cứ cao dần lên từng chút một qua mỗi năm.",
+      "history_vi": "Nhờ tập tục thả vỏ sò giữ đều suốt nhiều thế hệ, lớp đáy trắng của Ôn Bối Trì phản chiếu ánh nắng khiến làn nước ấm luôn trong sáng lạ thường. Dân Bối Sa coi việc giữ sạch hồ nhỏ là cách tạ ơn biển cả đã nuôi sống làng chài.",
+      "look_en": "Tucked in the grass behind coastal dunes lies a shallow warm spring whose floor gleams pure white with layered old seashells.",
+      "lore_en": "Shell-gatherers from Bối Sa soak their salt-cracked hands here after cold-weather harvests, tossing one shell from every catch into the pool so its bright floor rises fractionally each year.",
+      "history_en": "Generations of shell offerings have paved Ôn Bối Trì's basin in luminous white, turning a modest seaside warm spring into Bối Sa's beloved post-winter healing pool."
+    },
+    {
+      "place_id": "304",
+      "name": "Vũ Tễ Tuyền",
+      "look_vi": "Hồ nước nóng bốc khói giữa đồng cỏ thoáng, cứ hễ trời sắp mưa lại tự đục ngầu rồi lập tức trong vắt như pha lê ngay lúc mưa sắp dứt.",
+      "lore_vi": "Cư dân trên đảo đọc thời tiết thẳng qua mặt nước: hễ thấy hồ trong trở lại là biết cơn bão đã qua. Ngư dân Tình Sa tuyệt đối không hạ thuyền ra khơi chừng nào chưa tận mắt thấy hồ Vũ Tễ trong vắt.",
+      "history_vi": "Giữa vùng biển Cô Vụ Đảo nổi tiếng bão bất chợt và sương dày, Vũ Tễ Tuyền trở thành đài dự báo thiên nhiên tin cậy hơn mọi kinh nghiệm đoán mây. Lạc Hà Tông cho giữ yên bãi cỏ quanh hồ để ngư dân dễ dàng ra xem nước mỗi sáng.",
+      "look_en": "A steaming open-meadow hot spring that turns milky before wet weather and clears suddenly like polished glass the moment rain breaks.",
+      "lore_en": "Islanders trust its surface above any cloud omen: Tình Sa's fishermen refuse to push a single hull off the beach until someone confirms Vũ Tễ Tuyền has run completely clear.",
+      "history_en": "On fog-bound Cô Vụ Đảo where sudden squalls sink unwary skiffs, Vũ Tễ Tuyền's uncanny clarity has saved generations of sailors and remained open to every fisher under Lạc Hà Tông's care."
+    },
+    {
+      "place_id": "469",
+      "name": "Tham Tuyền",
+      "look_vi": "Mạch suối nóng nhỏ ẩn trong khe đồi cỏ xanh, làn nước trong sáng lấp lánh và tỏa mùi thơm ngọt dịu rất dễ chịu.",
+      "lore_vi": "Tục ngữ xưa bảo ai uống nước suối Tham Tuyền sẽ sinh lòng tham lam, chỉ người tâm trong sáng mới thấy nước mát lành giải khát. Dân làng trên đảo chỉ uống nước suối này trong lễ cưới để tỏ rõ hai họ lòng ngay thẳng không giấu giếm điều gì.",
+      "history_vi": "Biến lời nguyền cổ xưa thành phép thử lòng chân thành ngày thành hôn, dân quanh đồi giữ dòng Tham Tuyền sạch sẽ suốt hàng trăm năm. Thỉnh thoảng tu sĩ ghé đảo cũng tới nhấp một ngụm nhỏ để tự soi lại đạo tâm bản thân.",
+      "look_en": "Nestled in a green hillside cleft, this small hot spring bubbles bright and carries a faintly sweet fragrance on the breeze.",
+      "lore_en": "Old lore warns that drinking from the Spring of Greed makes a covetous heart worse while leaving an honest spirit refreshed; islanders drink from it only at weddings to prove both families have nothing to hide.",
+      "history_en": "Turning an ancient cautionary proverb into a cherished marriage rite, hillside villages have kept Tham Tuyền spotless for centuries, while passing cultivators occasionally sip its sweet water to test their own Dao Heart."
+    },
+    {
+      "place_id": "471",
+      "name": "Tẩy Trần Tuyền",
+      "look_vi": "Suối nước ấm giữa bãi cỏ cách đường bến phà chỉ một quãng ngắn, phía trên dựng sẵn nhà tắm bằng tre thoáng gió sạch sẽ.",
+      "lore_vi": "Lữ khách vừa vượt eo biển lên đảo đều ghé vào đây tắm rửa sạch muối biển và bụi đường trước khi đi tiếp. Bình Thủy Môn đài thọ toàn bộ chi phí trông coi nhà tắm, và khách mới lên đảo luôn được tắm miễn phí lần đầu.",
+      "history_vi": "Nhà tắm tre Tẩy Trần là ấn tượng hiếu khách đầu tiên của Bình Thủy Môn dành cho mọi thương khách và tu sĩ đặt chân lên Cô Vụ Đảo. Qua nhiều mùa gió bão phải thay tre lợp mái, lời hứa miễn phí lần tắm đầu tiên cho khách mới chưa từng thay đổi.",
+      "look_en": "Set in meadow grass a short walk off the ferry road, this warm spring is roofed over by an airy, tidy bathhouse built of split bamboo.",
+      "lore_en": "Travelers fresh off the strait crossing pause here to rinse salt and road dust before moving inland. Bình Thủy Môn funds the bathhouse's upkeep, and every newcomer's first soak is always free.",
+      "history_en": "Rebuilt in fresh bamboo after every heavy coastal typhoon, Tẩy Trần Tuyền has served for generations as Bình Thủy Môn's gracious welcome to weary sea-crossers stepping onto Cô Vụ Đảo."
+    },
+    {
+      "place_id": "303",
+      "name": "Phục Mãng Cương",
+      "look_vi": "Dải sống đụn cát trần nóng ấm nằm phía sau những hàng liễu ven bờ, trên mặt cát in rõ từng vệt trườn uốn lượn dài ngoằng.",
+      "lore_vi": "Loài mãng xà cát thân to ngang người lớn vùi mình chờ sẵn dưới lớp cát ấm và đớp gọn bất cứ sinh vật nào bước ngang trên lưng. Dân làng Dương Liễu quả quyết hàng cây liễu chính là ranh giới duy nhất mà lũ rắn cát không chịu bò qua.",
+      "history_vi": "Từ ngày dân Dương Liễu nhận ra loài rắn cát tránh bóng rễ liễu ẩm mát, cả làng chăm bón hàng liễu dày thêm qua từng thế hệ như tường thành sống chắn sát rìa đụn cát nóng.",
+      "look_en": "Beyond the coastal willow rows rises a warm bare dune ridge scored across its yellow flank by long, sinuous slithering trails.",
+      "lore_en": "Man-thick sand pythons lie buried beneath the heated grit, ambushing whatever steps overhead. Villagers of Dương Liễu swear the shade line of their willow rows is the one boundary the giant snakes refuse to cross.",
+      "history_en": "Generations of Dương Liễu families have thickened and tended their willow windbreak like a living rampart, trusting its cool roots to hold Phục Mãng Cương's buried ambushers back from the village lanes."
+    },
+    {
+      "place_id": "410",
+      "name": "Sài Quần Nguyên",
+      "look_vi": "Bãi cỏ đất đỏ trải rộng phía trên dãy vách đá, ngang dọc đầy lối thú chạy mòn nhẵn và xương trắng rải rác trong cỏ khô.",
+      "lore_vi": "Đàn linh sài lông đỏ màu gỉ sắt săn mồi khắp trảng cỏ phía trong Xích Ngạn, bộ lông tiệp hệt màu đá đỏ dưới chân. Dân trấn luôn lùa dê vào chuồng trước chạng vạng và giữ lửa cháy sáng dọc bậc thang vách đá suốt đêm.",
+      "history_vi": "Sự ranh mãnh và phối hợp theo bầy của linh sài Sài Quần Nguyên khiến những tay săn lẻ ít khi dám đi quá khỏi rặng đá đỏ lúc chiều tà. Hàng đuốc đêm trên bậc thang Xích Ngạn đã giữ yên đàn dê của trấn suốt nhiều thế kỷ.",
+      "look_en": "Open red-soiled grassland spreads inland above the sea cliffs, crisscrossed by worn hunting trails and littered with weathered bones.",
+      "lore_en": "Packs of rust-red spirit dholes course across this plateau matching the exact hue of the red rock beneath their paws; Xích Ngạn townsfolk pen their goats at dusk and keep watchfires burning along the cliff stair.",
+      "history_en": "Pack-clever and nearly invisible against crimson scree at twilight, Sài Quần's dholes taught generations of Xích Ngạn herders never to let the evening cliff-stair braziers die down."
+    },
+    {
+      "place_id": "413",
+      "name": "Ngạc Bối Chử",
+      "look_vi": "Những bãi bồi bùn lầy giữa rừng rậm phía thượng lưu sông, nơi từng dải sống lưng xám dài nằm im phăng phắc sát mép nước nông chẳng khác nào khúc gỗ mục.",
+      "lore_vi": "Đàn linh ngạc phơi nắng dày đặc trên bãi bùn này, nhiều con dài hơn cả chiếc thuyền sông. Thuyền phu Triều Âm luôn chèo ép sát bờ bên kia và tiện tay ném ruột cá thừa từ chợ xuống cho chúng ăn để lũ cá sấu no nê lười đuổi thuyền.",
+      "history_vi": "Tục ném phụ phẩm chợ cá xuống khúc sông Ngạc Bối đã giữ bình yên cho tuyến thuyền vận chuyển vào Triều Âm suốt hàng trăm năm. Chừng nào bầy linh ngạc còn quen chờ bữa dễ dọc bãi bùn, chúng hiếm khi nổi hứng lật thuyền khách đi ngang.",
+      "look_en": "Muddy jungle shoals upstream of the city look strewn with grey driftwood until the motionless ridged backs slide silently into the shallows.",
+      "lore_en": "Spirit crocodiles longer than river skiffs bask thick across these mudbanks. Triều Âm boatmen hug the opposite shore and toss market fish offal overboard, keeping the giant reptiles well-fed and sluggish.",
+      "history_en": "Centuries of tossed fish scraps from Triều Âm's market boats turned Ngạc Bối Chử's ferocious crocs into predictable feeders, keeping river traffic moving smoothly past the jungle bends."
+    },
+    {
+      "place_id": "459",
+      "name": "Phi Hồ Lâm",
+      "look_vi": "Khoảng rừng rậm nơi ban ngày mọi cành cây đều treo kín từng chùm bóng đen khép cánh, còn cứ tới hoàng hôn cả khu rừng lại gầm vang tiếng vỗ cánh rợp trời.",
+      "lore_vi": "Hàng nghìn con linh dơi ăn quả sải cánh rộng ngang đại bàng ngủ ngày tại đây và kéo nhau vặt sạch vườn cây ăn quả trên đảo lúc nửa đêm. Thợ săn bị chúng cắn thường sốt mê man trọn một tháng nên dân làng chẳng ai dám đụng vào ổ dơi.",
+      "history_vi": "Dân làm vườn Cô Vụ Đảo học cách giăng lưới tre bọc quả chín sớm thay vì chọc giận cả vạn con phi hồ trong khu rừng tối. Cơn sốt kéo dài một tháng từ vết cắn dơi rừng vẫn là câu chuyện răn đe đầu tiên kể cho mọi kẻ săn mới lên đảo.",
+      "look_en": "Dark folded shapes hang thick from every bough in this patch of jungle by day before erupting into a deafening thunder of wings at dusk.",
+      "lore_en": "Thousands of eagle-winged spirit fruit bats roost here and strip island orchards overnight. Because a single bite brings a month-long fever, villagers sensibly leave the roost completely undisturbed.",
+      "history_en": "Rather than provoke a sky-blackening swarm, Cô Vụ Đảo's orchard keepers learned generations ago to net ripening trees early and stay well clear of Phi Hồ Lâm's fever-bearing boughs."
+    },
+    {
+      "place_id": "467",
+      "name": "Hào Trư Lĩnh",
+      "look_vi": "Sống núi rậm cây mà khắp các lối mòn đều vương vãi những chiếc lông nhím khoang đen trắng sắc nhọn dài bằng cả cẳng tay.",
+      "lore_vi": "Đàn linh hào trư làm hang dọc sống núi và đủ sức bắn lông bay thẳng sang bên kia bãi trống. Phù sư đất liền mua lông chúng về làm quản bút vẽ phù, còn thợ săn lên nhặt lông luôn phải khoác áo da trâu dày.",
+      "history_vi": "Khác với bờ bắc chuộng lông đen làm đuôi tên, lông khoang đen trắng của Hào Trư Lĩnh lại nhẹ và rỗng ruột lý tưởng để chế quản bút phù lục. Nghề nhặt lông mặc giáp da trâu đã nuôi sống nhiều gia đình thợ rừng trên Cô Vụ Đảo.",
+      "look_en": "Forearm-long black-and-white quills litter every forest trail climbing this wooded island ridge.",
+      "lore_en": "Spirit porcupines den here and fire volleys of quills clean across open clearings. Mainland talisman masters prize the banded shafts as brush handles, while island gatherers brave the ridge strictly in thick buffalo-hide coats.",
+      "history_en": "Hollow and light compared to northern quills, Hào Trư Lĩnh's banded shafts became a steady island export for mainland talisman shops, rewarding careful buffalo-clad gatherers for generations."
+    },
+    {
+      "place_id": "473",
+      "name": "Bích Lân Lâm",
+      "look_vi": "Tầng rừng trúc sâu thẳm nhất hòn đảo, nơi những thân rắn xanh biếc nằm tiệp màu dọc theo thân trúc và sẵn sàng buông mình rơi xuống ngay khi nghe tiếng bước chân.",
+      "lore_vi": "Loài linh xà lục trúc mang màu xanh hệt thân cây sống dày đặc nơi đây, chỉ một vết cắn đủ làm tim ngừng đập trong vài nhịp thở. Thợ chặt trúc phải quấn xà cạp da trâu cao quá gối và luôn cầm sào dài gõ trước thân trúc phía trước.",
+      "history_vi": "Tiếng gõ sào lách cách vọng ra từ Bích Lân Lâm trở thành âm thanh quen thuộc báo hiệu toán thợ chặt trúc đang làm việc. Dù nọc lục trúc cực độc, chất trúc dẻo dai mọc sâu trong rừng vẫn thu hút những người thợ dày dạn nhất của Lan Chu Trấn.",
+      "look_en": "Inside the deepest bamboo groves of the island, bright green serpents lie flush along the canes and drop silently at the vibration of a footstep.",
+      "lore_en": "Spirit bamboo vipers match the culms so closely they vanish to the eye, their venom stopping a heart within minutes. Cutters lace thick buffalo-hide leggings and rap every cane ahead with a long testing pole.",
+      "history_en": "The rhythmic clack of bamboo testing poles has echoed through Bích Lân Lâm for generations as seasoned cutters from Lan Chu braved its deadly canopy for the island's springiest boatbuilding canes."
+    },
+    {
+      "place_id": "477",
+      "name": "Bạo Ngưu Nguyên",
+      "look_vi": "Bãi cỏ trống trải phía sau các xưởng đóng thuyền bị quần nát thành vô số vũng bùn đằm và gặm sát gốc bởi đàn thú nặng nề.",
+      "lore_vi": "Đàn linh ngưu hoang mang cặp sừng cứng như sắt gặm cỏ khắp bãi này và húc thẳng vào bất kỳ kẻ nào bén mảng gần nghé con. Phu xe trong trấn trước khi đưa xe chở gỗ qua đồng luôn phải gióng trống vang xua đàn trâu dạt sang bên.",
+      "history_vi": "Xưa từng có toán thợ gỗ chủ quan đẩy xe ngang đồng mà không đánh trống, kết quả bị cả đàn linh ngưu húc vỡ tan ba cỗ xe trục gỗ. Từ đó tiếng trống mở đường trên Bạo Ngưu Nguyên trở thành lệ bất di bất dịch của thợ mộc đóng tàu.",
+      "look_en": "Behind the boatyards spreads open grassland churned into deep mud wallows and cropped short by massive hooves.",
+      "lore_en": "Wild spirit buffalo bearing iron-hard horns graze here and charge furiously at anything nearing their calves. Town carters always beat loud hand-drums to herd the beasts aside before rolling timber wagons across.",
+      "history_en": "After one impatient crew lost three heavy timber carts to a charging bull, drum-led crossings became iron custom across Bạo Ngưu Nguyên for every shipyard hauler."
+    },
+    {
+      "place_id": "479",
+      "name": "Hải Quy Chử",
+      "look_vi": "Dải bờ cỏ cát ven biển lồi lõm hàng chục hố cát lớn mỗi hố rộng ngang một chiếc xe bò, vương dấu vây kéo dài từ mép sóng lên bờ.",
+      "lore_vi": "Mỗi năm đàn linh quy biển khổng lồ lại bò lên bãi cát này đẻ trứng, và những con rùa mẹ hung dữ đủ sức cắn vỡ toang mạn thuyền gỗ. Dân làng Đê Hạ luôn tránh xa bãi biển suốt mùa đẻ cho tới khi bầy rùa con bò xuống biển hết.",
+      "history_vi": "Tôn trọng mùa sinh sản của đàn linh quy không chỉ giúp thuyền chài Đê Hạ tránh khỏi bộ hàm kinh khủng của rùa mẹ mà còn giữ nguồn mai rùa lão dạt bờ tự nhiên quý giá để chế khiên và vật khí trận pháp.",
+      "look_en": "Along this grassy sandy shore, cart-wide nesting pits pock the dunes with broad flipper tracks dragging up from the surf.",
+      "lore_en": "Giant spirit sea turtles haul ashore every year to lay eggs, and guarding mothers can bite clean through a boat's planking. Đê Hạ villagers stay strictly off the beach until the last hatchlings reach open water.",
+      "history_en": "Leaving Hải Quy Chử untouched through nesting season spared Đê Hạ's boats from splintered hulls while letting locals safely gather naturally shed elder shells washed up after autumn tides."
+    },
+    {
+      "place_id": "453",
+      "name": "Long Tu Lâm",
+      "look_vi": "Cánh rừng già mọc toàn những cây đa khổng lồ có hàng trăm rễ phụ thả xuống đâm đất hóa thành thân phụ, khiến chỉ một gốc cây cũng đứng sừng sững như cả khu rừng.",
+      "lore_vi": "Mọi lối đi xuyên qua rừng đều chạy leo trên tầng rễ bện dày chứ chẳng bao giờ chạm xuống mặt đất. Thợ chặt mây truyền nhau rằng có một gốc đa lớn đã nuốt trọn cả một căn chòi cũ, và ghé mắt nhìn qua kẽ thân cây vẫn thấy góc mái cũ bên trong.",
+      "history_vi": "Hệ rễ chằng chịt trên không giúp người đi rừng Long Tu Lâm tránh được sình lầy và rắn độc dưới đất ẩm. Mây rừng cắt từ tán đa khổng lồ vừa dẻo vừa dài, trở thành nguồn buộc bè và đan rổ không thể thiếu trên Cô Vụ Đảo.",
+      "look_en": "Towering banyans rule this ancient jungle, their hanging aerial roots thickened into secondary trunks until a single tree stands like an entire woodland.",
+      "lore_en": "Every footpath winds high across braided root bridges rather than touching the swampy floor; rattan cutters swear one colossal banyan swallowed an entire hut whole, its old roof corner still visible inside the bark.",
+      "history_en": "Traveling the elevated root-ways of Long Tu Lâm kept Cô Vụ Đảo's rattan gatherers clear of bog and vipers for centuries, yielding long supple vines prized across every island quay."
+    },
+    {
+      "place_id": "455",
+      "name": "Kỳ Nam Lâm",
+      "look_vi": "Khu rừng già gồm những thân cây cao vỏ sáng màu đứng lặng trong sương ẩm, nhiều gốc buộc sợi dây đỏ đánh dấu cùng vết rạch cũ nơi từng lấy nhựa thơm.",
+      "lore_vi": "Thứ trầm hương thượng hạng nhất là kỳ nam chỉ kết tụ trong những thân cổ thụ từng mang thương tích nơi đây, và chỉ một mẩu nhỏ cũng đủ mua trọn một căn nhà lớn. Mỗi người tìm trầm buộc dây đỏ nhận cây của mình, nhiều sợi dây đã bạc màu lớn tuổi hơn cả người thợ đương thời.",
+      "history_vi": "Luật bất thành văn tôn trọng sợi dây đỏ trên thân cây tại Kỳ Nam Lâm là nền tảng giữ bình yên cho nghề tìm trầm Trầm Hương Trấn qua nhiều đời. Kẻ nào cắt trộm cây có dây đỏ của người khác sẽ bị cả đảo tẩy chay chẳng bến nào cho mua bán.",
+      "look_en": "Tall pale-barked giants crowd this old misty jungle, many trunks knotted with weathered red cords above old resin-cutting scars.",
+      "lore_en": "True kỳ nam—the rarest agarwood, where a single sliver buys a fine house—forms only inside old wounded trees here. Gatherers claim trees with red cords, and many faded knots hang older than the men who tend them.",
+      "history_en": "Respecting another gatherer's red cord has kept peace inside Kỳ Nam Lâm for centuries; anyone caught cutting a marked trunk faces permanent exile from Trầm Hương Trấn's resin sheds."
+    },
+    {
+      "place_id": "457",
+      "name": "Ba Tiêu Lâm",
+      "look_vi": "Một vạt rừng chuối dại mọc dày trên đồng cỏ ven biển, những tàu lá rộng xé tơi phần phật đập vào nhau trong gió khơi không ngớt.",
+      "lore_vi": "Chuối rừng nơi đây nuôi sống cả làng qua những năm mất mùa đói kém, còn tiếng mưa lộp độp gõ lên tàu lá lớn vang rõ tận ngoài bãi biển. Người lớn hay sai trẻ con ra hái quả nhưng luôn dặn kỹ tuyệt đối không bao giờ được bước qua gốc cây cuối cùng.",
+      "history_vi": "Qua những trận bão lớn làm hỏng ruộng muối và đánh chìm thuyền cá trên Cô Vụ Đảo, vạt rừng Ba Tiêu Lâm vẫn bền bỉ trổ buồng giúp dân ven bờ cầm cự qua mùa giáp hạt. Lời dặn dừng lại trước ranh cây cuối cùng giữ lũ trẻ tránh xa khu rừng sâu hoang dã phía sau.",
+      "look_en": "Dense thickets of wild plantains crowd the coastal grass, their broad wind-shredded fronds clattering steadily in the sea breeze.",
+      "lore_en": "Wild plantains carry nearby villages through lean years, and rain drumming across their huge leaves carries clearly all the way down to the beach. Children sent to gather fruit are warned never to step past the very last tree.",
+      "history_en": "Whenever coastal typhoons flooded fields or wrecked fishing skiffs on Cô Vụ Đảo, Ba Tiêu Lâm's resilient fruit kept shore families fed—while the elders' warning at the last trunk kept curious youngsters clear of wilder jungle beyond."
+    }
+  ]
+}

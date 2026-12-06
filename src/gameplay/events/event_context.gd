@@ -72,6 +72,7 @@ static func build(
 			"needs_breakthrough_herb": EventConditions.needs_breakthrough_herb(gd, db, c.id, c.realm_index),
 			"id": c.id,
 			"name": c.name,
+			"origin": c.origin,
 			"realm": gd.realm_label(c.realm_index, c.stage),
 			"realm_index": c.realm_index,
 			"age": int(c.age),

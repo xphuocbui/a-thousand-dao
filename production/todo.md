@@ -1,4 +1,4 @@
-# To do (as of 2026-12-04)
+# To do (as of 2026-12-06)
 
 The working list. Tick items off or delete them; newest decisions go in `production/session-logs/decision-log.md`.
 Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
@@ -222,3 +222,42 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [x] Verify and wire the remaining **21/21 Spirit Beast portraits** and **25/25 refining material icons** (incl. 12 Phase D materials).
   - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
   - [ ] Rebuild Windows release export + fresh `/smoke-check` + human `/playtest-report` -> `/gate-check` polish (incl. `/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).
+
+## 7. Content Improvement Backlog (2026-12-06 Audit & Act VII Overnight Progress)
+
+Tracked against the 2026-12-06 pre-Act-VII content audit. Full Act VII overnight verification report (49 staging packs, 25 live VI/EN data files, all 7 strictly-serial verification gates PASS, uncommitted): `production/qa/act7-overnight-content-expansion-2026-12-06.md`.
+
+### 7.1 Highest-Impact Gameplay Content Gaps
+- [x] **Connect Narrative to Combat & Build Engine (`events_stories.json`, `events_hooks.json`, `events_templates.json`, `quest_templates.json`):** lifted `combat`-check story events `7 -> 266` (`1.6% -> 27.8%`, `+259` across `+128` multi-stage Act VII stories `176 -> 304` / `443 -> 957` events), `combat`-check hooks `3 -> 84` (`0.5% -> 10.4%`), `combat`-check pulses `7 -> 78`, and `defeat` quest stages `9 -> 127` (`66 -> 200` quests, `225 -> 763` stages).
+- [ ] **Enable NPC combat formation diagrams (`crafting_diagrams.json` `npc_use: true`):** deliberately excluded from the unattended Act VII narrative pack; needs a dedicated combat-rating & balance-verified pass (`cast_ratings.json` + census check).
+- [x] **Fill Late-Game *Nguyên Anh* & *Hóa Thần* Content + Late-Century Timeline (`Y1250–1350`):** lifted `Nguyên Anh`/`Hóa Thần` story starts `0 -> 43` (`36` NA + `7` HT), NA+ hooks `0 -> 39` (`27` NA + `12` HT), NA+ quests `1 -> 65` (`47` NA + `18` HT), and balanced `world_scripted_events.json` (`168 -> 240` events / `720` branches: `Y1200–1249` `105`, `Y1250–1299` `44 -> 56`, `Y1300–1350` `19 -> 79`, verified `240/240` across 5-seed 150y probes).
+- [ ] **Hand-crafted Heavenly Tribulation (*Thiên Kiếp*) boss builds & additional tribulation steps (`tribulation_bosses.json`, `tribulation_rules.json`):** 6 bosses remain `"provisional": true` and only `Nguyên Anh -> Hóa Thần` is wired; deferred per `thien-kiep-deferred-content.md` for a dedicated combat/rewards balance pass.
+- [x] **Thicken the Everyday Moment-to-Moment Loop:**
+  - [x] **Cultivation, bottleneck, heart-demon & seasonal pulse encounters (`events_templates.json`):** expanded `32 -> 170` (`24 -> 162` pulse + `8` hook; `events_cultivation.json` intentionally left as the explicit-ID Dao-glimpse host per `game_session.gd:1492`), covering all 4 seasons (`season_of_year`), crafting, beasts, war, Great Projects, and apex realms (`0` repeatable Act VII `tree_point` grants).
+  - [x] **Backfill all 7 starved lifecycle hooks (`events_hooks.json`, `573 -> 809`):** `on_join_sect` `1 -> 12`, `on_leave_sect` `1 -> 9`, `on_rank_change` `1 -> 12`, `on_known_death` `1 -> 12`, `on_year_start` `1 -> 23`, `on_realm_enter` `2 -> 15`, `on_talk` `8 -> 34` (plus `on_breakthrough` `36 -> 55`, `on_fight_end` `38 -> 67`).
+  - [x] **Deepen everyday NPC dialogue (`npc_dialogue_lines.json`):** generic verb lines `290 -> 924` across all `36/36` verbs (`0` single-line buckets remaining; previously `28/36` verbs had `<= 2` buckets), bespoke `person_lines` `91 -> 551` (`100%` of living Tier A, Tier B, and `Kết Đan`+ cast voiced), `world_flag_lines` `136 -> 290`, `bond_lines` `68 -> 200`, `regional_rumours` `80 -> 240` (`>= 12`/region across `20/20` regions).
+  - [x] **Expand procedural NPC name pool (`world_names.json`):** `30 / 26 / 20 -> 120 / 150 / 150` unique Hán-Việt surnames / male / female given names (`+90 / +124 / +130`).
+
+### 7.2 Narrative Variety, Origins & World Balance
+- [x] **Broaden Story Archetypes Beyond Heroine Romance (rebalancing the `63F / 8M` skew):** added `12` Endgame & Antagonist/*Ma Đạo* sagas (`story_a7e_01..12`), `8` personal/master–disciple/brotherhood/vendetta sagas (`story_a7p_01..08`), `6` Fallen-Sect ruin expeditions covering `11/11` Fallen Sects (`story_a7f_01..06`), `4` Grand Continental Realm Tournaments (`story_a7t_01..04`), `12` Frontier/Apex Rival sagas (`story_a7r_01..12`), `12` Sect-War & Great-Project sagas (`story_a7c_01..12`), plus `+90` autonomous `CastLifeEngine` scenarios (`cast_life_events.json` `60 -> 150`, `244` featured cast).
+- [x] **Differentiate the 3 Starting Origins (`tong_mon`, `tan_tu`, `gia_toc`):** added `6` early-life origin stories (`story_a7o_01..06`, gated via existing `has_sect` + `upbringing_traits` predicates) + origin-themed pulses (`ev_a7p_41..44`), verified across `30` autoplay lives spanning all 3 origins (`5,004` live events, `0` crashes).
+- [x] **Middle-Sect & Continent Place Depth:** closed **50/50 active sects** explicitly inside `events_stories.json` (`26/50 -> 50/50` via `story_a7o_07..12` & `story_a7m_01..10`) and deepened **all `1,494 / 1,494` (`100.0%`) places** in `world_place_lore.json` across all three bilingual VI/EN fields (`look`, `lore`, `history`; up from `136` deepened / `141` with `history`, including `62` pre-Act-VII landmark history backfills).
+
+### 7.3 Itemization, Crafting & Lore Polish
+- [ ] **Add 1-line bilingual flavor/provenance text to named gear, techniques & combat arts:** `666` named items (`items_named.json`), `268` techniques (`items_cong_phap.json`), and `634` combat arts (`combat_library.json`) still carry names only (skipped overnight to avoid colliding with parallel-thread uncommitted edits on `items_named.json` / `items_cong_phap.json` and to verify UI tooltip wiring).
+- [ ] **Expand non-combat craft & treasure catalogues:** Alchemy (`12` pill recipes / `11` herbs in `items_recipes.json` / `items_herbs.json`), Cave Abode formations (`3` protective + `3` abode in `crafting_formations.json`), and Treasures (`3` types in `items_treasures.json`) — requires interactive GDD updates and economy re-calibration.
+- [x] **Flagship Dao Way multi-stage comprehension & combat trials (`events_stories.json`):** added **`52` 4-stage Flagship Dao Way Trial sagas** (`story_a7w_01..52`, dual combat trials + `var_cmp` capstones across all 10 Way categories) on top of the `79` existing single-event awakenings.
+  - [ ] *(Optional)* Expand multi-stage trials to additional non-flagship Ways out of the `301` total in `dao.json`.
+
+### 7.4 Sensory & Visual Content
+- [ ] **Sound Effects, UI Audio, Ambience & Sect Themes (`assets/audio/`):** drop in the `23` wired SFX cues, `9` UI cues, ambience loops, and sect themes (`m3-audio-integration/story-004`; `38` music tracks installed, `0` SFX/UI/ambience files on disk).
+- [ ] **Combat VFX pass:** still deferred to a dedicated visual iteration session.
+- [ ] **Remaining Placeholder Art & Icon Polish:**
+  - [ ] Close the `36` `PLACEHOLDER · No portrait yet` hits in `RankingsWindow` (flagged in `ui-crawl-act7-final-2026-12-06.json`).
+  - [ ] Expand place paintings beyond the `311 / 1,494` currently in `assets/art/places/` (requires external image generation budget approval).
+  - [ ] Đạo Đồ node icon release polish (Art Bible §7.9 deferred list).
+
+### 7.5 Act VII Closeout Follow-Ups
+- [x] **2 independent 4-lane adversarial review rounds + Tier 1–3 hardening:** closed all P0 & P1 findings (`50/50` packs `0` errors, `PASS2_BYTE_DIFFS: 0`, `220/221` targeted GdUnit4 with `0` Act VII fails, `probe_act7_150y.gd` PASS with real `d_scale [0.571, 1.74]`).
+- [ ] **Selective commit of Act VII paths** (`git commit -- <paths>`, strictly excluding parallel-thread audio/cast/items/map edits; exact scope in `production/qa/act7-overnight-content-expansion-2026-12-06.md` §5; **prerequisite: commit parallel `han_tu_nguu` + `one-cut-wandering-sword-canon` changeset first, then Act VII on top**).
+- [ ] **Optional `zh_CN` incremental sync & Compendium rebuild:** run `translate_zh_batch.py --changed-only` (when API spend is approved) and rebuild `site/data/*.data.js` (`verify_site.py`).

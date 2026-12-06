@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "campaign": "act7_wave2_2026_12_06",
+  "description": "Canonical Wave 2 shared cross-link world flags (ov_act7_w2_*) spanning the final 10 unrepresented middle sects (reaching 50/50 sects), 12 flagship Dao Way trials (all 10 categories), and 3 Wave 2 endgame/master-disciple sequels, plus strict Wave 2 per-worker ID prefixes.",
+  "worker_id_prefixes_w2": {
+    "@endgame": {
+      "stories": "story_a7w_01..16",
+      "story_events": "st_a7w_*"
+    },
+    "@origins-sects": {
+      "stories": "story_a7m_01..06",
+      "story_events": "st_a7m_*",
+      "place_lore_deepen": "places_to_deepen_batch_a (Regions 1..10)"
+    },
+    "@loop-hooks": {
+      "pulse_templates": "ev_a7p_41..56",
+      "hook_templates": "ev_a7h_91..114",
+      "place_lore_deepen": "places_to_deepen_batch_b (Regions 11..20)"
+    },
+    "@dialogue-names": {
+      "world_flag_lines": "wfl_157..186",
+      "bond_lines": "bl_85..104",
+      "regional_rumours": "rr_81..120"
+    },
+    "@late-quests": {
+      "cast_life_scenarios": "cl_a7_01..20",
+      "quest_templates": "qt_a7_25..42",
+      "scripted_world_events": "swe_a7_25..36",
+      "chronicles": "SWE-a7-25..36-*"
+    }
+  },
+  "shared_flags": [
+    {
+      "flag": "ov_act7_w2_bamboo_brocade_pact",
+      "group": "final_10_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["ninh_truc_thuc", "uy_thuong_dien", "than_van_cam", "nhiem_thanh_lam"],
+      "sects": ["truc_thuc", "chuc_ha"],
+      "regions": [16, 20],
+      "summary": "Trúc Thực Viên's spirit-bamboo growers and Chức Hà Các's sunset-silk weavers forge a southern guild pact under Phượng Minh Cung."
+    },
+    {
+      "flag": "ov_act7_w2_bell_and_grave_truce",
+      "group": "final_10_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["ly_han_bich", "bao_thu_xuong", "an_thanh_linh", "chung_tan_huong"],
+      "sects": ["thu_phan", "vu_linh"],
+      "regions": [18, 19],
+      "summary": "Thu Phần Các's grave-singers and Vũ Linh Đường's bell-casters strike a tense acoustic boundary truce beneath Thính Vũ Lâu."
+    },
+    {
+      "flag": "ov_act7_w2_frost_goose_watch",
+      "group": "final_10_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["lu_doc_dieu", "bo_toa_tuyet", "muc_han_nhan", "dong_kien_luy"],
+      "sects": ["lanh_giang", "nhan_tran"],
+      "regions": [9, 11],
+      "summary": "Lãnh Giang Phái's ice-river fishers and Nhạn Trận Môn's steppe formation riders align their winter river-and-plain watch."
+    },
+    {
+      "flag": "ov_act7_w2_mist_timber_warden",
+      "group": "final_10_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["bang_yen_toa", "trieu_ngu_lang", "luc_thanh_sam", "dang_bich_luu"],
+      "sects": ["vu_an", "ho_lam"],
+      "regions": [2, 3],
+      "summary": "Vụ Ẩn Môn's coastal fog scouts and Hộ Lâm Đường's cedar-ridge wardens band together to shield Thúy Vi's outer groves."
+    },
+    {
+      "flag": "ov_act7_w2_pine_canopy_charter",
+      "group": "final_10_middle_sects",
+      "owner": "@origins-sects",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["hua_van_cung", "canh_da_tuan", "la_tu_vi", "uy_dan_duong"],
+      "sects": ["tuan_tung", "hoa_cai"],
+      "regions": [4, 14],
+      "summary": "Tuần Tùng Đường's pine-sea rangers and Hoa Cái Đường's ceremonial stewards seal a joint border-escort charter between Tùng Đào and Thiên Xu."
+    },
+    {
+      "flag": "ov_act7_w2_way_arms_mastery",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["kiem", "thuong"],
+      "cast_keys": ["han_tu_nguu", "ve_tinh_han", "nhiep_co_tan", "co_da_lan"],
+      "sects": ["thien_xu", "tung_dao", "thinh_vu"],
+      "regions": [4, 8, 14],
+      "summary": "Apex Sword Dao (Kiếm Đạo) and Spear Dao (Thương Đạo) mastery trials witnessed across the northern and central sword terraces."
+    },
+    {
+      "flag": "ov_act7_w2_way_element_crucible",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["hoa", "bang"],
+      "cast_keys": ["uy_thanh_diem", "hoa_trieu_duong", "so_ngoc_ho", "co_lang_suong"],
+      "sects": ["thuy_vi", "phuong_minh", "bang_tam"],
+      "regions": [2, 8, 16],
+      "summary": "Fire Dao (Hỏa Đạo) and Ice Dao (Băng Đạo) elemental crucible tempering opposing extremes across furnace peak and glacier cliff."
+    },
+    {
+      "flag": "ov_act7_w2_way_craft_seals",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["dan", "an"],
+      "cast_keys": ["hua_thanh_dao", "quan_hoai_son", "khuat_dinh_cuong"],
+      "sects": ["tung_dao", "thien_xu"],
+      "regions": [4, 14, 15],
+      "summary": "Alchemy Dao (Đan Đạo) and Seals Dao (Ấn Đạo) grand masterwork trials restoring ancient vein-seals and spirit-peach elixirs."
+    },
+    {
+      "flag": "ov_act7_w2_way_heaven_orthodoxy",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["tinh_tu", "chinh"],
+      "cast_keys": ["doan_ngoc_hanh", "tham_bac_than", "phuong_truc_ngon", "nguy_thiet_luat"],
+      "sects": ["thien_xu", "cung_tinh"],
+      "regions": [14, 15],
+      "summary": "Constellations Dao (Tinh Tú Đạo) and Righteous Orthodoxy Dao (Chính Đạo) high-court trials beneath the Tuyền Cơ armillary."
+    },
+    {
+      "flag": "ov_act7_w2_way_soul_grudge",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["hon", "an_oai"],
+      "cast_keys": ["le_tieu_hon", "trieu_huyet_y", "hang_da_boi", "do_tinh_ha"],
+      "sects": ["thinh_vu", "da_quang"],
+      "regions": [8, 18, 19],
+      "summary": "Soul Dao (Hồn Đạo) and Debt & Grudge Dao (Ân Oán Đạo) trials confronting lingering oaths and soul-vault karma."
+    },
+    {
+      "flag": "ov_act7_w2_way_crane_rampart",
+      "group": "flagship_dao_way_trials",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "ways": ["hac", "luy"],
+      "cast_keys": ["ung_hac_minh", "so_cuu_tieu", "on_thu_dang", "doan_thuong_hai"],
+      "sects": ["cuu_cao", "vong_trieu"],
+      "regions": [6, 12, 17],
+      "summary": "Immortal Crane Dao (Hạc Đạo) and Citadel Rampart Dao (Lũy Đạo) trials spanning high-altitude courier peaks and storm-lashed seawalls."
+    },
+    {
+      "flag": "ov_act7_w2_disciple_succession",
+      "group": "endgame_master_disciple_sequel",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["dam_tung_lai", "thoi_khinh_hong", "do_tinh_ha"],
+      "sects": ["tung_dao", "thien_xu"],
+      "regions": [4, 14],
+      "summary": "Master-disciple lineage succession reckoning as aging elders weigh who inherits their Dao lamps and sect seals."
+    },
+    {
+      "flag": "ov_act7_w2_shadow_alliance_pact",
+      "group": "endgame_master_disciple_sequel",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["manh_da_vu", "manh_luu_ly", "nghe_hong_dau"],
+      "sects": ["thinh_vu", "hong_dau"],
+      "regions": [18, 19],
+      "summary": "Covert reckoning among Thính Vũ Lâu and Hồng Đậu Trang shadows following the Night-Rain Tribunal and Blood-Ink fallout."
+    },
+    {
+      "flag": "ov_act7_w2_epoch_heir_mantle",
+      "group": "endgame_master_disciple_sequel",
+      "owner": "@endgame",
+      "reactors": ["@dialogue-names", "@loop-hooks", "@late-quests"],
+      "cast_keys": ["han_tu_nguu", "mac_quy_khu", "doan_ngoc_hanh"],
+      "sects": ["thien_xu"],
+      "regions": [10, 14],
+      "summary": "Apex post-1350 continental mantle accepted beside living Deity Transformation elders Hàn Tử Ngưu and Mạc Quy Khư."
+    }
+  ]
+}
