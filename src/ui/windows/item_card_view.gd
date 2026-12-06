@@ -289,7 +289,7 @@ static func build_footer(card: Dictionary, width: float, compact: bool = false) 
 ## Builds a standalone comparison strip for [param compare] (from [code]card.compare[/code]).
 ## Used directly by [InventoryWindow] above action buttons and by [method populate_body].
 static func build_compare(
-	compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false
+	compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false, loc_override: Loc = null
 ) -> VBoxContainer:
 	var sec := _UI.vbox(null, 2 if compact else 3, "CompareSection", true)
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -297,12 +297,12 @@ static func build_compare(
 		sec.custom_minimum_size = Vector2(width, 0.0)
 		sec.size.x = width
 	var slot_raw: String = str(compare.get("against_slot", ""))
-	var slot_lbl: String = _slot_label(slot_raw) if slot_raw != "" else ""
+	var slot_lbl: String = _slot_label(slot_raw, loc_override) if slot_raw != "" else ""
 	var against_name: String = str(compare.get("against_name", ""))
 	var head_txt: String = (
-		_t("ui.item_card.vs_equipped_slot", {"slot": slot_lbl, "name": against_name})
+		_t("ui.item_card.vs_equipped_slot", {"slot": slot_lbl, "name": against_name}, loc_override)
 		if slot_lbl != ""
-		else _t("ui.item_card.vs_equipped", {"name": against_name})
+		else _t("ui.item_card.vs_equipped", {"name": against_name}, loc_override)
 	)
 	var hl := _make_label(head_txt, SEPIA_MUTED, 11 if compact else 12, width, false)
 	hl.name = "CompareHeader"
@@ -342,24 +342,75 @@ static func build_compare(
 	return sec
 
 
+## Resolves localized provenance lore for [param card] from the lazy Tier-2 L10n overlays
+## ([code]items_named[/code] or [code]items_cong_phap[/code]). Returns [code]""[/code] cleanly
+## for procedural items or records without provenance lore.
+static func resolve_card_lore(card: Dictionary, loc_override: Loc = null) -> String:
+	var explicit_lore: String = str(card.get("lore", "")).strip_edges()
+	if explicit_lore != "":
+		return explicit_lore
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return ""
+	var hdr: Dictionary = card.get("header", {}) if card.get("header") is Dictionary else {}
+	var named_id: String = str(hdr.get("named", "")).strip_edges()
+	if named_id != "":
+		return l.resolve_optional_data("items_named", named_id, "lore")
+	var bp_id: String = str(hdr.get("blueprint_id", "")).strip_edges()
+	if bp_id != "":
+		return l.resolve_optional_data("items_named", bp_id, "lore")
+	var tech_id: String = str(hdr.get("tech_id", "")).strip_edges()
+	if tech_id != "":
+		return l.resolve_optional_data("items_cong_phap", tech_id, "lore")
+	return ""
+
+
+## Resolves localized provenance lore for a raw item/offer view Dictionary (e.g., Market, Auction,
+## or Barter rows that may carry an embedded [code]card[/code] or nested [code]item[/code] record).
+static func resolve_item_lore(it: Dictionary, loc_override: Loc = null) -> String:
+	var card_v: Variant = it.get("card", null)
+	if card_v is Dictionary and not (card_v as Dictionary).is_empty():
+		var from_card: String = resolve_card_lore(card_v as Dictionary, loc_override)
+		if from_card != "":
+			return from_card
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if l == null:
+		return ""
+	var inner: Dictionary = it.get("item", {}) if it.get("item") is Dictionary else {}
+	var named_id: String = str(it.get("named", inner.get("named", ""))).strip_edges()
+	if named_id != "":
+		return l.resolve_optional_data("items_named", named_id, "lore")
+	var kind: String = str(it.get("kind", inner.get("kind", "")))
+	if kind == "cong_phap":
+		var tid: String = str(it.get("tech_id", inner.get("tech_id", ""))).strip_edges()
+		if tid != "":
+			return l.resolve_optional_data("items_cong_phap", tid, "lore")
+	elif kind == "artifact_blueprint":
+		var bp_id: String = str(it.get("template", inner.get("template", ""))).strip_edges()
+		if bp_id != "":
+			return l.resolve_optional_data("items_named", bp_id, "lore")
+	return ""
+
+
 ## Populates [param body_box] with the segmented PoE2-style card sections separated by
 ## crisp 2 px antique-brass dividers: Comparison (unless [param include_compare] is false),
 ## Properties, Modifiers/Affixes, Granted Arts/Wards/Reserve Arts, Unique Effects,
-## Item Set checklist & bonuses, and Notes.
+## Item Set checklist & bonuses, Notes, and Provenance Lore.
 static func populate_body(
 	body_box: VBoxContainer,
 	card: Dictionary,
 	width: float,
 	compact: bool = false,
 	include_compare: bool = true,
-	colourblind: bool = false
+	colourblind: bool = false,
+	loc_override: Loc = null
 ) -> void:
 	var sections: int = 0
 
 	# 1. Comparison block
 	var cmp: Dictionary = card.get("compare", {}) if card.get("compare") is Dictionary else {}
 	if include_compare and not cmp.is_empty():
-		body_box.add_child(build_compare(cmp, width, compact, colourblind))
+		body_box.add_child(build_compare(cmp, width, compact, colourblind, loc_override))
 		sections += 1
 
 	# 2. Secondary Properties block (skips entries already shown in BG3 Hero Banner or Footer Bar)
@@ -444,7 +495,7 @@ static func populate_body(
 		var card_inner_w: float = maxf(0.0, width - 14.0) if width > 0.0 else 0.0
 		for raw_g in granted:
 			if raw_g is Dictionary:
-				gsec.add_child(_make_granted_card(raw_g as Dictionary, card_inner_w, compact))
+				gsec.add_child(_make_granted_card(raw_g as Dictionary, card_inner_w, compact, loc_override))
 		body_box.add_child(gsec)
 		sections += 1
 
@@ -458,11 +509,11 @@ static func populate_body(
 		if width > 0.0:
 			esec.custom_minimum_size = Vector2(width, 0.0)
 			esec.size.x = width
-		esec.add_child(_make_heading(_t("ui.item_card.unique_effects"), EFFECT_TITLE, width))
+		esec.add_child(_make_heading(_t("ui.item_card.unique_effects", {}, loc_override), EFFECT_TITLE, width))
 		var e_inner_w: float = maxf(0.0, width - 14.0) if width > 0.0 else 0.0
 		for raw_e in effects:
 			if raw_e is Dictionary:
-				esec.add_child(_make_effect_card(raw_e as Dictionary, e_inner_w, compact))
+				esec.add_child(_make_effect_card(raw_e as Dictionary, e_inner_w, compact, loc_override))
 		body_box.add_child(esec)
 		sections += 1
 
@@ -471,7 +522,7 @@ static func populate_body(
 	if not set_info.is_empty():
 		if sections > 0:
 			body_box.add_child(_make_divider())
-		body_box.add_child(_make_set_section(set_info, width, compact))
+		body_box.add_child(_make_set_section(set_info, width, compact, loc_override))
 		sections += 1
 
 	# 7. Notes block
@@ -491,6 +542,25 @@ static func populate_body(
 		if nsec.get_child_count() > 0:
 			body_box.add_child(nsec)
 			sections += 1
+
+	# 8. Provenance Lore block (italic sepia-ink flavor from Tier-2 L10n overlays)
+	var lore_txt: String = resolve_card_lore(card, loc_override)
+	if lore_txt != "":
+		if sections > 0:
+			body_box.add_child(_make_divider())
+		var lsec := _UI.vbox(null, 2, "LoreSection", true)
+		lsec.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if width > 0.0:
+			lsec.custom_minimum_size = Vector2(width, 0.0)
+			lsec.size.x = width
+		var lfs: int = 12 if compact else 13
+		var lore_rtl: RichTextLabel = _make_rich_line(
+			"[i][color=%s]%s[/color][/i]" % [_hex(SEPIA_MUTED), _esc(lore_txt)], lfs, width, SEPIA_MUTED
+		)
+		lore_rtl.name = "ItemCardLore"
+		lsec.add_child(lore_rtl)
+		body_box.add_child(lsec)
+		sections += 1
 
 
 # --- Internal builders -------------------------------------------------------------------------
@@ -528,6 +598,8 @@ static func _make_rich_line(
 	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rtl.add_theme_font_size_override(&"bold_font_size", font_size)
+	rtl.add_theme_font_size_override(&"italics_font_size", font_size)
+	rtl.add_theme_font_size_override(&"bold_italics_font_size", font_size)
 	var vsb: VScrollBar = rtl.get_v_scroll_bar()
 	if vsb != null:
 		vsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -695,7 +767,9 @@ static func _make_pill(text: String, bg: Color, border: Color, fg: Color, font_s
 	return _UI.pill(text, bg, border, fg, font_size, 5.0, 1.0)
 
 
-static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> PanelContainer:
+static func _make_granted_card(
+	g: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null
+) -> PanelContainer:
 	var gid: String = str(g.get("id", "")).strip_edges()
 	var gkind: String = str(g.get("kind", "art"))
 	var card := _UI.panel(
@@ -743,17 +817,25 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 		top.size.x = text_w
 	col.add_child(top)
 	var is_common: bool = bool(g.get("common", false))
-	var badge_txt: String = _t("ui.item_card.badge.common_art") if is_common else _t("ui.item_card.badge.art")
+	var badge_txt: String = (
+		_t("ui.item_card.badge.common_art", {}, loc_override)
+		if is_common
+		else _t("ui.item_card.badge.art", {}, loc_override)
+	)
 	var b_bg := Color("#3B2F23") if is_common else Color("#2C1B12")
 	var b_edge := Illustrated.BRASS_DIM if is_common else Illustrated.BRASS
 	var b_fg := Color("#DFD1B5") if is_common else Color("#F5E2BC")
 	if gkind == "ward":
-		badge_txt = _t("ui.item_card.badge.common_ward") if is_common else _t("ui.item_card.badge.ward")
+		badge_txt = (
+			_t("ui.item_card.badge.common_ward", {}, loc_override)
+			if is_common
+			else _t("ui.item_card.badge.ward", {}, loc_override)
+		)
 		b_bg = Color("#243340") if is_common else Color("#192D40")
 		b_edge = Color("#6A8BA6") if is_common else Color("#5A9CE0")
 		b_fg = Color("#D6E8F8")
 	elif gkind == "reserve_art":
-		badge_txt = _t("ui.item_card.badge.reserve_aura")
+		badge_txt = _t("ui.item_card.badge.reserve_aura", {}, loc_override)
 		b_bg = Color("#301D3D")
 		b_edge = Color("#9B6EC2")
 		b_fg = Color("#EEDBFA")
@@ -767,10 +849,22 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 	var rule_s: String = str(g.get("rule", ""))
 	if rule_s != "":
 		col.add_child(_make_label(rule_s, Illustrated.INK, 12 if compact else 13, text_w, false))
+	if gkind == "art" and gid != "":
+		var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+		var art_lore: String = l.resolve_optional_data("combat_library", gid, "lore") if l != null else ""
+		if art_lore != "":
+			var alfs: int = 11 if compact else 12
+			var al_rtl: RichTextLabel = _make_rich_line(
+				"[i][color=%s]%s[/color][/i]" % [_hex(SEPIA_MUTED), _esc(art_lore)], alfs, text_w, SEPIA_MUTED
+			)
+			al_rtl.name = "GrantArtLore"
+			col.add_child(al_rtl)
 	return card
 
 
-static func _make_effect_card(ef: Dictionary, inner_w: float, compact: bool) -> PanelContainer:
+static func _make_effect_card(
+	ef: Dictionary, inner_w: float, compact: bool, loc_override: Loc = null
+) -> PanelContainer:
 	var card := _UI.panel(
 		null,
 		Illustrated.recess(EFFECT_BG, Color(EFFECT_BORDER, 0.65), 1, 5.0 if compact else 6.0, 2),
@@ -790,13 +884,15 @@ static func _make_effect_card(ef: Dictionary, inner_w: float, compact: bool) -> 
 	if ecloses != "":
 		var bb: String = (
 			"[b][color=#84191B]%s[/color][/b] [color=#84191B]%s[/color]"
-			% [_esc(_t("ui.item_card.trade_off")), _esc(ecloses)]
+			% [_esc(_t("ui.item_card.trade_off", {}, loc_override)), _esc(ecloses)]
 		)
 		col.add_child(_make_rich_line(bb, 12, inner_w))
 	return card
 
 
-static func _make_set_section(set_info: Dictionary, width: float, compact: bool) -> VBoxContainer:
+static func _make_set_section(
+	set_info: Dictionary, width: float, compact: bool, loc_override: Loc = null
+) -> VBoxContainer:
 	var sec := _UI.vbox(null, 3, "SetSection", true)
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if width > 0.0:
@@ -837,7 +933,7 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 			var ef_rule: String = str(bd.get("effect_rule", ""))
 			var prefix_col: Color = JADE_SET if active else Color(Illustrated.INK, 0.52)
 			var text_col: Color = Illustrated.INK if active else Color(Illustrated.INK, 0.52)
-			var prefix: String = _t("ui.item_card.set_pieces", {"n": req_p})
+			var prefix: String = _t("ui.item_card.set_pieces", {"n": req_p}, loc_override)
 			if lines.size() == 1 and ef_name == "":
 				var bb := (
 					"[b][color=%s]%s[/color][/b] [color=%s]%s[/color]"
@@ -846,9 +942,9 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 				bbox.add_child(_make_rich_line(bb, bfs, width))
 			elif lines.is_empty() and ef_name != "":
 				var ef_txt: String = (
-					_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule})
+					_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}, loc_override)
 					if ef_rule != ""
-					else _t("ui.item_card.set_effect", {"name": ef_name})
+					else _t("ui.item_card.set_effect", {"name": ef_name}, loc_override)
 				)
 				var bb := (
 					"[b][color=%s]%s[/color][/b] [color=%s]%s[/color]"
@@ -863,9 +959,9 @@ static func _make_set_section(set_info: Dictionary, width: float, compact: bool)
 					var ef_txt: String = (
 						"  "
 						+ (
-							_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule})
+							_t("ui.item_card.set_effect_rule", {"name": ef_name, "rule": ef_rule}, loc_override)
 							if ef_rule != ""
-							else _t("ui.item_card.set_effect", {"name": ef_name})
+							else _t("ui.item_card.set_effect", {"name": ef_name}, loc_override)
 						)
 					)
 					bbox.add_child(_make_label(ef_txt, text_col, bfs, width, false))

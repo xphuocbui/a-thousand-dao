@@ -4446,7 +4446,9 @@ func _art_tip(side: String, i: int) -> Dictionary:
 		kind = "%s · %s" % [_pretty(str(art.element)), kind]
 	if str(art.get("rule", "")) != "":
 		lines.push_front(str(art.rule))
-	return {
+	var l: Loc = _loc()
+	var art_lore: String = l.resolve_optional_data("combat_library", str(art.id), "lore") if l != null else ""
+	var tip := {
 		"id": "%s:%d" % [side, i],
 		"title": _art_name(side, str(art.id)),
 		"fact":
@@ -4463,6 +4465,9 @@ func _art_tip(side: String, i: int) -> Dictionary:
 		"summary": kind,
 		"lines": lines
 	}
+	if art_lore != "":
+		tip["lore"] = art_lore
+	return tip
 
 
 func _bar(box: Control, title: String, colour: String, mirror: bool, tip: String) -> FightStatBar:

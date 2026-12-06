@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_tech_pilot",
+  "owner": "@a9-tech",
+  "domain": "items_cong_phap",
+  "wave": "pilot",
+  "entries": [
+    {
+      "id": "heavenly-pivot-true-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Khắc sâu lên bảy trụ đá ở Xu Trụ Phong, không cho mang bản chép trọn bộ rời Bắc Thần Điện. Mỗi tờ chép tay đều đóng triện đồng và đốt ngay trong sân nếu nhòe một nét mực.",
+      "lore_en": "Carved into seven stone columns on Xu Trụ Phong, the canon may never leave Bắc Thần Điện complete. Every hand-copied sheet takes a bronze tally-stamp and burns in the courtyard if a single stroke smudges."
+    },
+    {
+      "id": "heavenly-tribulation-scripture",
+      "angle": "historical_scar",
+      "lore_vi": "Năm 481, người Thính Vũ Lâu tìm thấy bộ thẻ gỗ này trong doanh bão bỏ hoang ở Nghênh Lôi Trại. Mép gỗ tới nay vẫn ám mùi tuyết tùng cháy xém kể từ ngày Khải Lôi Môn tuyệt tự.",
+      "lore_en": "In Year 481, Thính Vũ Lâu pulled these wooden boards from the abandoned storm camp at Nghênh Lôi Trại. Their edges still smell of charred cedar from the day Khải Lôi Môn ended."
+    },
+    {
+      "id": "five-virtue-phoenix-canon",
+      "angle": "maker_quirk",
+      "lore_vi": "Nội viện Phượng Minh Cung chỉ chép kinh bằng chu sa trộn tro miệng lửa Chúc Dung Khẩu lên giấy vỏ ngô đồng. Mở cuộn mới vẫn thoáng mùi nhựa cháy quyện khói lò nguội.",
+      "lore_en": "Phượng Minh Cung's inner hall inks this canon only in cinnabar mixed with vent ash from Chúc Dung Khẩu on wutong-bark paper. Opening a fresh scroll still releases scorched resin and cold furnace smoke."
+    },
+    {
+      "id": "jade-vessel-ice-heart-canon",
+      "angle": "side_effect",
+      "lore_vi": "Đệ tử Ngọc Hồ Sơn đọc qua chương thứ tư thường mất hẳn hơi ấm nơi đầu ngón tay. Mùa đông chỉ cần họ nâng chén trà nóng quá ba nhịp thở, mặt nước đã đóng váng băng mỏng.",
+      "lore_en": "Disciples on Ngọc Hồ Sơn who pass the fourth chapter lose all warmth in their fingertips. In winter, holding a hot teacup for three breaths films the surface with a thin rind of frost."
+    },
+    {
+      "id": "empty-mountain-sutra",
+      "angle": "lineage_dispute",
+      "lore_vi": "Không Sơn Viện giao trọn bộ kinh cho Thúy Vi Tông năm 500 rồi lặng lẽ đóng cổng núi. Hai nhánh trưởng lão tới nay vẫn bất đồng xem các thiên cuối hợp tĩnh tọa trên đồi hay hợp giữ lửa lò đan.",
+      "lore_en": "Không Sơn Viện handed this canon whole to Thúy Vi Tông in Year 500 before closing its hill gate for good. Two elder branches still argue whether its closing stanzas suit hillside stillness or the pill furnace."
+    },
+    {
+      "id": "nhat_thuc_huyen_quang_kinh",
+      "angle": "maker_quirk",
+      "lore_vi": "Thay vì chép giấy, bản gốc được khắc chìm lên các tấm gương đồng đen trong hậu điện Bắc Thần Điện. Dưới ngọn đèn đôi của Từ Nhật Minh, người đọc phải nghiêng mặt đồng mới thấy hết các dòng chữ xen kẽ.",
+      "lore_en": "Rather than paper, the master copy is incised onto black-bronze mirror plates in Bắc Thần Điện's rear hall. Under Từ Nhật Minh's twin lamps, a reader must tilt the bronze to catch every alternating line."
+    },
+    {
+      "id": "mountain-bone-body-art",
+      "angle": "mortal_origin",
+      "lore_vi": "Góp nhặt từ thế nêm đá của thợ xẻ núi và nhịp đầm đất của phu đắp đê mùa lũ. Các tập khâu chỉ gai rẻ tiền lưu hành khắp doanh trại biên ải lẫn ruộng linh điền ngoại môn.",
+      "lore_en": "Assembled from quarrymen's stone-wedging stances and flood-dike rammers' cadence. Cheap hemp-stitched pamphlets circulate from border garrisons to outer-court spirit fields."
+    },
+    {
+      "id": "grave-sweeping-chant",
+      "angle": "field_test",
+      "lore_vi": "Đệ tử mới ở Thu Phần Các phải nhẩm nhịp bài hát cấy lúa của làng Ương Ca bên ngọn đèn mộ không che gió. Hễ tim đèn chuyển xanh và ngả về phía miệng, trưởng bối lập tức bắt ngưng hơi.",
+      "lore_en": "Novices at Thu Phần Các test their cadence—borrowed from Ương Ca planting songs—beside an unshielded grave-lantern. If the wick turns blue and leans toward the mouth, seniors halt the breath at once."
+    },
+    {
+      "id": "khoi_minh_quang_quyet",
+      "angle": "sect_ledger",
+      "lore_vi": "Cấp phát trên giấy dó mỏng đóng triện vàng đất cho phiên gác sáng ngoài cửa Thiên Xu Tông. Ai làm rách sổ bị trừ hai viên linh thạch hạ phẩm, còn bản cũ hay trôi ra sạp chợ chân núi.",
+      "lore_en": "Issued on thin mulberry paper under a pale ochre stamp for morning-watch pickets at Thiên Xu Tông's outer gate. Torn copies cost two low-grade spirit stones, while worn ones drift to foothill stalls."
+    },
+    {
+      "id": "censer-smoke-manual",
+      "angle": "maker_quirk",
+      "lore_vi": "Thợ phụ canh lò từ Vật Hoa Thị tới Chu Sa Tuyền khâu các tờ quyết bằng chỉ gai tẩm phèn để tàn lửa rơi xuống không bén giấy. Mé trang nào cũng đầy vết tay dính muội và ghi chú sửa lửa vội vàng.",
+      "lore_en": "Furnace apprentices from Vật Hoa Thị to Chu Sa Tuyền stitch these sheets with alum-soaked hemp so stray sparks roll off instead of catching. Every margin carries soot thumbprints and hurried fire notes."
+    },
+    {
+      "id": "canglang-body-canon",
+      "angle": "mortal_origin",
+      "lore_vi": "Ra đời năm 830 từ thói quen gồng chân trên mạn thuyền săn cá voi ngoài bờ biển băng giá của dân Trạc Anh Đài. Đệ tử mới vẫn phải tập bộ pháp chân trần trên tấm ván trơn mỡ cá trước lúc xuống nước.",
+      "lore_en": "Born in Year 830 from frost-coast whaleboat crews bracing against slick gunwales at Trạc Anh Đài. Novices still drill its stances barefoot on blubber-greased planks before ever stepping into the surf."
+    },
+    {
+      "id": "kim_cang_the",
+      "angle": "side_effect",
+      "lore_vi": "Người vội ép nhịp ở các chương đánh khớp thường sáng dậy tê cứng hai ngón cái, cầm đũa run rẩy suốt bảy ngày. Lính áp tiêu dọc đường sông chỉ cần nhìn vết chai trắng ngang cẳng tay là nhận ra đồng môn.",
+      "lore_en": "Cultivators who rush the knuckle-striking chapters wake with numb thumbs that fumble chopsticks for seven days. River-barge escorts recognize fellow practitioners at a glance by the pale callus across the forearm."
+    },
+    {
+      "id": "asking-blade-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Tiêu Vấn Phong soạn vội bộ kiếm phổ này năm 1162 ngay sau khi bị Lê Hoa Am đóng cổng từ chối. Lời phê bên lề thẳng tay gạch bỏ thế chào cổ tay cao của bản am, chỉ giữ lại nhịp hỏi kiếm cụt lủn.",
+      "lore_en": "Tiêu Vấn Phong drafted this sword book in Year 1162 straight after Lê Hoa Am shut its gate on him. Its terse marginalia strike out the hermitage's high-wrist salute, keeping only a blunt opening challenge."
+    },
+    {
+      "id": "formless-ruin-canon",
+      "angle": "field_test",
+      "lore_vi": "Kẻ làm giả ở chợ tán tu hay đóng thành tập ngay ngắn đủ số trang. Tay lão luyện chỉ cần lật thẳng tới tờ thứ năm: bản thật luôn bẻ gãy câu giữa chừng và để trống đúng ba dòng không chú thích.",
+      "lore_en": "Rogue-market forgers bind neat, numbered volumes. Old hands flip straight to the fifth leaf: a genuine copy always snaps mid-sentence and leaves exactly three unglossed lines blank."
+    },
+    {
+      "id": "cloud-mother-seal",
+      "angle": "maker_quirk",
+      "lore_vi": "Từ năm 560 khi mở mỏ vân mẫu, đạo sĩ Vân Khởi Quán khắc đồ ấn trực tiếp lên phiến đá tách mỏng thay vì vẽ giấy. Mỗi bản đều phải soi ngược sương sớm để kiểm từng vết khía mảnh trước khi quét mực.",
+      "lore_en": "Since opening their mica quarry in Year 560, Vân Khởi Quán's Daoists have etched these seal diagrams onto split stone panes rather than paper. Each sheet is held against dawn mist to inspect the hairline grooves before inking."
+    },
+    {
+      "id": "long_tuong_cong",
+      "angle": "field_test",
+      "lore_vi": "Trên Thạch Quyền Phong, Ngụy Thiết Luật thử người cầu học bằng cách bắt đứng một tuần hương trên phiến đá ướt sau nhịp thở đầu. Hễ gót chân ai để lại vòng đá khô nhợt liền buộc quay về ngoại viện.",
+      "lore_en": "On Thạch Quyền Phong, Ngụy Thiết Luật tests petitioners by having them stand one incense-stick on wet slate after the opening breath. Anyone whose heel leaves a pale dry ring is sent back to the outer yard."
+    },
+    {
+      "id": "sitting-cloud-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Tống Tọa Vân tự tay chép bản sạch khi lập Vân Khởi Quán năm 540 và cất sau bàn thờ tổ đạo quán. Đệ tử phải giữ phiên trông mưa trên đỉnh núi đủ ba mùa đông mới được phát giấy chép cuộn thứ hai.",
+      "lore_en": "Tống Tọa Vân penned the fair copy when founding Vân Khởi Quán in Year 540 and kept it behind the abbey's altar. Disciples must keep three winters of ridge rain-watch before receiving paper for the second scroll."
+    },
+    {
+      "id": "blood-ink-canon",
+      "angle": "side_effect",
+      "lore_vi": "Dù cuộc vây diệt năm 1090 đã kết liễu Mặc Huyết Sinh, các tờ chép sót lại vẫn làm lông bút ướt ngả màu gỉ sắt. Đọc quá nửa đêm để lại hơi lạnh ẩm nơi lòng bàn tay và vị tanh đồng ở cuống họng.",
+      "lore_en": "Though the Year 1090 hunt ended Mặc Huyết Sinh, surviving leaves still turn wet brush-hair rust-red. Reading past midnight leaves a damp chill in the palms and a faint copper tang at the back of the throat."
+    },
+    {
+      "id": "jade-of-resentment-ward",
+      "angle": "historical_scar",
+      "lore_vi": "Lương Thanh Mộ đã xuống hầm mộ Lôi Trạch năm 1110 để vá cấm chế cổ từ bên trong rồi không bao giờ trở lên nữa. Thu Phần Các tới nay vẫn đặt nguyên nghiên mực khô của bà cạnh bản đồ trận.",
+      "lore_en": "Lương Thanh Mộ climbed into a Lôi Trạch tomb in Year 1110 to mend the oldest ward from inside and never came back up. Thu Phần Các still keeps her dry inkstone beside the ward diagram."
+    },
+    {
+      "id": "black-ice-method",
+      "angle": "lineage_dispute",
+      "lore_vi": "Các chính phái vùng băng nguyên từng gạch tên bộ quyết này khỏi tàng kinh các sau khi hai chi nhánh trở mặt vì phần chú giải âm hàn. Giờ chỉ còn vài phiến đá bảng khắc lén chuyền tay dọc bờ biển lạnh.",
+      "lore_en": "Orthodox frost houses struck this method from their shelves after two branches fell out over its dark-chill glosses. Only illicitly etched slate tablets still change hands along the frozen coast."
+    }
+  ]
+}

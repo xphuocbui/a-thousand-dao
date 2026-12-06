@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_arts2_pilot",
+  "owner": "@a9-arts-2",
+  "domain": "combat_library",
+  "wave": "pilot",
+  "entries": [
+    {
+      "id": "voices-on-the-empty-mountain",
+      "angle": "historical_scar",
+      "lore_vi": "Chép từ tấm bia đá xanh cuối cùng trước khi Không Sơn Viện khép cửa nhường núi cho Thúy Vi Tông năm 500. Người luyện thế xoay chưởng chậm này vẫn chỉ tập giữa sân vắng, nơi tiếng sỏi dội khắp ba bậc thềm.",
+      "lore_en": "Copied from blue slate before Không Sơn Viện shut its gates and left the ridge to Thúy Vi Tông in Year 500. Practitioners still drill this slow palm-turn only in empty yards where gravel rings across three terraces."
+    },
+    {
+      "id": "smoke-over-the-burner",
+      "angle": "side_effect",
+      "lore_vi": "Phất hai ngón ngang nắp lò, viền móng tay cái lại bám vòng muội tím rửa nước tro bảy ngày không trôi. Người hái thuốc quanh Đào Hoa Thang nhận ra dấu ấy trước cả mùi than thông.",
+      "lore_en": "Flicking two fingers past a brazier lid leaves violet soot under the thumbnails that ash-water will not scrub off for seven days. Herb-pickers around Đào Hoa Thang spot the stain before they smell pine charcoal."
+    },
+    {
+      "id": "ask",
+      "angle": "sect_ledger",
+      "lore_vi": "Từ năm 1162, Tầm Kiếm Đường quy định đây là thức mở đầu duy nhất trong kỳ khảo hạch mùa thu. Đệ tử vội tiến kiếm trước khi gõ mũi gỗ vào chắn tay đối thủ đủ hai nhịp đều bị gạch sổ khẩu phần một tháng.",
+      "lore_en": "Since Year 1162, Tầm Kiếm Đường has required this sole opening cut at autumn hall trials. Any disciple who lunges before tapping the wooden point twice against an opponent's guard loses a month on the ration ledger."
+    },
+    {
+      "id": "bitter-tasting-draught",
+      "angle": "field_test",
+      "lore_vi": "Học đồ ở Dạ Vũ Thị thử nồi thuốc mới của Ô Thiềm Tử bằng một giọt nguội nhỏ lên muôi sắt. Mặt sắt xỉn xanh thay vì xám là lửa đun quá gắt, nhấp vào sẽ rộp đầu lưỡi trước khi kịp nuốt.",
+      "lore_en": "Apprentices at Dạ Vũ Thị test a fresh kettle of Ô Thiềm Tử's recipe with one cold drop on an iron ladle. Iron that dulls blue instead of gray means the fire ran too hot and will blister the tongue before the swallow."
+    },
+    {
+      "id": "a-thousand-sleeves",
+      "angle": "maker_quirk",
+      "lore_vi": "Kiếm khách Phất Y Cốc khi tập thế xoay này thường khâu ba mảnh chì dẹt vào gấu tay áo để vạt vải vẫn giật căng giữa ngày lặng gió. Thợ may ngoài cốc hay khâu quá nặng, làm lệch nhịp chuyển gót.",
+      "lore_en": "Phất Y Cốc contract blades stitch three flat lead tabs into the cuff hem so the cloth snaps taut even in dead air. Outside tailors invariably stitch the lining too heavy and throw off the heel pivot."
+    },
+    {
+      "id": "toad-venom-mist",
+      "angle": "mortal_origin",
+      "lore_vi": "Mượn từ cách quạt khói dương xỉ ướt dưới chân Kinh Trập Sơn mà thợ bẫy đầm dùng lúc chạng vạng xua đỉa. Thợ độc Thính Vũ Lâu giữ nguyên cú phất thấp cổ tay, chỉ đổi lá xanh thành bột tuyến thiềm khô.",
+      "lore_en": "Borrowed from the wet-fern smudge fans marsh trappers swing at dusk below Kinh Trập Sơn to drive off leeches. Thính Vũ Lâu's poison-mixers kept the low wrist-sweep and swapped green fern for dried toad-gland dust."
+    },
+    {
+      "id": "the-pot-is-finished",
+      "angle": "lineage_dispute",
+      "lore_vi": "Từ khi Hồng Lô Cốc mở cửa đón linh căn Thủy năm 1145, hai nhánh lò vẫn cãi xem thủ ấn kết thức khởi lúc thở ra hay hít vào. Thợ lò lớp cũ vẫn gạt sổ vạc nếu tay trái học đồ nhấc trước khi than lắng.",
+      "lore_en": "Since Hồng Lô Cốc opened to Water roots in Year 1145, two furnace branches have argued whether the closing seal starts on exhale or intake. Senior tenders still strike a tally if the left palm lifts before embers settle."
+    },
+    {
+      "id": "flurry-stance",
+      "angle": "side_effect",
+      "lore_vi": "Giữ nhịp lỏng khuỷu tay quá lâu dễ khiến ngón áp út và ngón út cứng đờ bám chặt chuôi đao. Lão đao khách ở Tống Khách Thị tối nào cũng ngâm khớp tay trong nước muối ngải cứu ấm để bàn tay chịu buông trước khi ngủ.",
+      "lore_en": "Holding the loose-elbow cadence too long locks the ring and little fingers rigid around the pommel. Old saber hands at Tống Khách Thị soak their knuckles in warm mugwort brine at night so the grip opens before sleep."
+    },
+    {
+      "id": "brimming-cup",
+      "angle": "mortal_origin",
+      "lore_vi": "Phu đò trên Cửu Khúc Xuyên hay đặt bát trà đất đầy nước lên lòng bàn tay lúc vượt ghềnh để tập chùng gối. Pháp tu hệ Thủy ở Tùng Đào Cung giữ nguyên thế phẳng cổ tay ấy làm bài điều tức cuối ngày.",
+      "lore_en": "Bargemen on Cửu Khúc Xuyên balance a full clay tea-bowl on an open palm while crossing shoal rapids to train knee-give. Water casters of Tùng Đào Cung kept that flat-wrist poise for their evening breath drill."
+    },
+    {
+      "id": "held-breath",
+      "angle": "field_test",
+      "lore_vi": "Kỵ hạc đưa tin của Cửu Cao Phái bắt tân đệ tử giữ một cọng bông lau khô cách mũi hai đốt tay khi bước né ngang. Cọng lau rung trước nhịp xoay thứ ba là hơi xì sớm, gặp gió núi tạt ngang dễ rời khỏi yên.",
+      "lore_en": "Cửu Cao Phái courier riders make novices hold a dry reed-plume two finger-breadths from the nose while sidestepping. If the plume quivers before the third turn, the breath leaked early and a ridge crosswind will unseat them."
+    },
+    {
+      "id": "blight-canker",
+      "angle": "sect_ledger",
+      "lore_vi": "Hồng Đậu Trang cấm tập thế ấn chưởng này trong vòng ba mươi bước quanh giàn đậu ở Tiêu Âm Mạch. Một lần sơ suất mùa mưa từng làm táp rụi bốn luống dây giống, khiến một thị đồ phải phạt công làm vườn suốt bảy năm.",
+      "lore_en": "Hồng Đậu Trang forbids drilling this downward press within thirty paces of the trellises at Tiêu Âm Mạch. One wet-season slip blighted four rows of seed vines and bound an attendant to seven years of garden labor."
+    },
+    {
+      "id": "blade-sword-rain",
+      "angle": "lineage_dispute",
+      "lore_vi": "Kiếm đường phương Bắc chê cú hất cổ tay khởi thức này để hở cẳng tay mất nửa nhịp thở. Kiếm khách phương Nam lại bảo chính nửa nhịp ấy mới nhử mũi thép đối thủ chui vào đường chém đổ xuống.",
+      "lore_en": "Northern sword halls dismiss the upward wrist-flick opening this stroke for baring the forearm half a breath. Southern duelists argue that same half-breath is what lures a foe's steel into the falling line."
+    },
+    {
+      "id": "soul-song-seal-thousand-string-dirge",
+      "angle": "side_effect",
+      "lore_vi": "Cú gảy ngón cái mở điệu này buộc người đánh lấy gờ lòng bàn tay trái chặn cùng lúc năm dây trầm. Ai giữ tay chặn quá một hơi thở thì sáng hôm sau không còn nghe nổi tiếng chim trên nền âm đồng đục.",
+      "lore_en": "The thumb-sweep opening this air forces the left palm-heel to mute five bass strings at once. Anyone who holds the damp past one breath wakes the next morning deaf to birdsong above the dull hum of brass."
+    },
+    {
+      "id": "water-anchor-falls-on-the-tide",
+      "angle": "field_test",
+      "lore_vi": "Lão thủ đấu với thế giáng nặng này không nhìn tay mà nhìn gót chân sau. Người xuất thức phải đặt phẳng hai bàn chân, thả trĩu vai trọn một hơi trước khi buông lực, kẻo sức giật làm trẹo gân lưng.",
+      "lore_en": "Veterans facing this heavy drop watch the back heel rather than the hands. The caster must plant both soles flat and sag the shoulders a full breath before release, or the recoil wrenches the lower back."
+    },
+    {
+      "id": "wind-heron-takes-wing",
+      "angle": "historical_scar",
+      "lore_vi": "Cú bật cổ tay nghiêng qua sừng yên này do kỵ hạc Cửu Cao Phái đặt ra năm 872 để vòng tránh lưới tên trên pháo đài Phá Quân mà không rơi ống thư Thiên Xu. Người chín đầm nay vẫn cấm bật thức ấy trong nhà.",
+      "lore_en": "In Year 872, Cửu Cao Phái crane riders devised this tilted wrist-snap past the saddle horn to skirt arrow nets over Phá Quân's fort without dropping Thiên Xu's scroll tubes. Folk of the nine marshes still forbid snapping it indoors."
+    },
+    {
+      "id": "bleeding-slash",
+      "angle": "mortal_origin",
+      "lore_vi": "Vốn là nhát kéo dao mổ mà tiêu sư hộ tống giữ lại vì không đủ linh thạch mua bí kíp tông môn. Chỉ nghiêng lưỡi chệch một đốt tay rồi kéo ngược qua thớ thịt thay vì bổ thẳng cho mắc xương.",
+      "lore_en": "A slaughterhouse draw-cut kept by caravan guards who could not spare spirit stones for sect manuals. Tilt the edge a finger-width off true and pull across the grain instead of chopping straight into bone."
+    },
+    {
+      "id": "drawing-breath",
+      "angle": "maker_quirk",
+      "lore_vi": "Bản tờ rời bán dọc sạp ven sông ở Đào Sa Thị có chung một vết nhòe mực ngay nhịp hít thứ tư do người chép thuê rơi bút. Học đồ thuyền muối vẫn quen ngừng nửa nhịp tại vết mực ấy vì tưởng là chỗ nén hơi.",
+      "lore_en": "Every loose sheet sold along Đào Sa Thị's river stalls shares an ink-blot over the fourth intake mark from a hired copyist's dropped pen. Salt-barge apprentices still pause half a beat at the smudge, mistaking it for a breath-hold."
+    },
+    {
+      "id": "chaff-needle",
+      "angle": "sect_ledger",
+      "lore_vi": "Tờ đồ bản phát cho người canh kho thóc ngoại môn sau mấy vụ trộm mùa đập lúa, đổi tại quầy tạp vụ giá hai linh thạch hạ phẩm. Phần đông chỉ học cú búng tay vào bắp chân rồi bỏ dở dòng chữ thứ hai.",
+      "lore_en": "A single diagram sheet issued to outer-court granary guards after threshing-season thefts, priced at two low-grade spirit stones at the supply window. Most learn only the wrist-flick aimed at a calf and skip the second line."
+    },
+    {
+      "id": "rot-seed",
+      "angle": "lineage_dispute",
+      "lore_vi": "Dược viên ngoại môn chê cú búng tay này là trò kẻ đào trộm, còn tán tu quanh Vật Hoa Thị lại quả quyết nó thoát từ sổ tay học đồ bị đuổi. Đôi bên chỉ chung một lệ: chớ ra thức ngược gió cạnh giàn phơi.",
+      "lore_en": "Outer herb halls dismiss this pinch-cast as a poacher's trick, while rogue diggers around Vật Hoa Thị insist it leaked from an expelled apprentice's notebook. Both sides keep one rule: never loose it upwind of a drying rack."
+    },
+    {
+      "id": "fan-gust",
+      "angle": "maker_quirk",
+      "lore_vi": "Quạt nan tre bán chợ qua một mùa mưa đều cong vênh, buộc kẻ du học phải bấm ngón cái thấp xuống nửa đốt cạnh chốt tán mới bật bung được nan. Nửa số trận xô xát sân quán Hòe Âm Trấn mở đầu bằng tiếng tách khô ấy.",
+      "lore_en": "Cheap split-bamboo market fans warp after one monsoon, forcing roaming scholars to press the thumb half a finger lower by the rivet so the ribs still snap open. Half the tavern-yard brawls in Hòe Âm Trấn start with that dry clack."
+    }
+  ]
+}

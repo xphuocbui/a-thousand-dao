@@ -1,0 +1,897 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_arts1_b1",
+  "owner": "@a9-arts-1",
+  "domain": "combat_library",
+  "wave": "b1",
+  "entries": [
+    {
+      "id": "solstice-shadow-seal",
+      "angle": "field_test",
+      "lore_vi": "Thợ ấn dày dạn thử thủ quyết này ngay giữa sân nắng gắt lúc chính ngọ. Nếu bóng ngón trỏ không cắt đôi đốt ngón cái, nhịp chuyển âm dương sẽ lệch mất nửa hơi.",
+      "lore_en": "Seasoned seal-hands test this grip in a noon courtyard under flat glare. If the index finger's shadow fails to halve the thumb-joint, the turn of shade and glare slips half a breath off."
+    },
+    {
+      "id": "eclipse-mirror-reflection",
+      "angle": "side_effect",
+      "lore_vi": "Nghiêng mặt đồng đón nắng chéo buộc người dùng phải mở trừng mắt không chớp suốt hai nhịp thở. Hậu quả quen thuộc là khóe mi rát bỏng, nhìn đèn dầu ban đêm luôn thấy viền tím nhạt.",
+      "lore_en": "Tilting the rim into slant sun forces both eyes open without blinking for two full breaths. The usual price is parched lids and a faint violet halo around every oil lamp after dark."
+    },
+    {
+      "id": "penumbra-mirror-ward",
+      "angle": "sect_ledger",
+      "lore_vi": "Sổ canh Bắc Thần Điện chỉ cấp bản chép thế thủ này cho tu sĩ trực đài nhật thực đủ ba khóa. Ai để mực nhòe trang sơ đồ góc đứng đều bị tước phiên gác thu phân.",
+      "lore_en": "Bắc Thần Điện's watch-roll issues this guard chart only to attendants who complete three eclipse watches. Anyone who smudges the footing diagram loses their autumn-equinox posting."
+    },
+    {
+      "id": "twin-orb-convergence",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hai dòng chép cổ ở Thiên Xu Tông vẫn bất đồng xem mũi chân trái nên xoay trước lúc hợp ấn hay giữ chết trên vạch phấn. Bản lưu trong kho giữ nguyên cả hai chú thích mà chẳng xóa dòng nào.",
+      "lore_en": "Two old Thiên Xu Tông copies still disagree on whether the left toe pivots before the palms meet or stays pinned on the chalk line. The vault scroll preserves both glosses without crossing either out."
+    },
+    {
+      "id": "umbral-eclipse-shroud",
+      "angle": "historical_scar",
+      "lore_vi": "Nghi thức dìm bóng này được chỉnh lại sau kỳ nhật thực tối sầm năm 790 ngay trước Chiết Kích Chi Chiến. Người gác đài ngày ấy nhớ mãi cảnh cờ trận ngoài bãi tập giữa trưa bỗng mất sạch màu nhuộm.",
+      "lore_en": "Watchers revised this shade-drawing posture after the dark eclipse of 790 on the eve of the War of Broken Halberds. Yard sentries still recalled how every drill banner drained of dye at noon."
+    },
+    {
+      "id": "shadow-erosion-cut",
+      "angle": "maker_quirk",
+      "lore_vi": "Bậc thầy soạn bản nhập môn ở Bắc Thần Điện vốn thuận tay trái nên cố tình bẻ lệch đường thu kiếm sang hông phải. Đệ tử trẻ tập quen rồi cứ hễ đổi sang kiếm thường lại hay hụt tầm.",
+      "lore_en": "The master who drafted Bắc Thần Điện's primer was left-handed and skewed the follow-through toward the right hip. Young disciples drill it until ordinary sword forms feel a thumb-width short."
+    },
+    {
+      "id": "umbral-pivot-veil",
+      "angle": "field_test",
+      "lore_vi": "Muốn biết một đệ tử Trúc Cơ đã thạo vòng xoay này chưa, chỉ cần nhìn vạt áo sau gót chân. Vạt vải mà phồng gió kêu phành phạch nghĩa là vai gồng cứng và bóng lộ trước một nhịp.",
+      "lore_en": "To judge whether a Foundation Establishment disciple truly owns the pivot, watch the hem behind their heels. If the cloth snaps aloud, the shoulders are rigid and the turn telegraphs a beat early."
+    },
+    {
+      "id": "the-handle-turns",
+      "angle": "lineage_dispute",
+      "lore_vi": "Từ lúc Vệ Văn Cơ rời Củng Tinh Quán ra Tinh Hán Thành bán trận pháp tính theo linh thạch, hai bên cãi mãi chuyện quay chuôi thuận hay nghịch chiều sao Bắc Đẩu. Khách thuê trận thì chẳng bận tâm, miễn đất đừng nứt.",
+      "lore_en": "Since Vệ Văn Cơ left Củng Tinh Quán to sell formations by the spirit stone in Tinh Hán Thành, both sides quarrel over turning the handle with or against the Dipper. Paying clients care only that the plinth holds."
+    },
+    {
+      "id": "steady-shoulder",
+      "angle": "mortal_origin",
+      "lore_vi": "Phu kéo gỗ đổ ở Thâm Tùng Hải vẫn kê đòn gánh lệch khỏi xương đòn rồi nén hơi xuống bụng trước khi nhấc thân thông ướt. Tạp dịch Tùng Đào Cung ghép nguyên dáng ấy thành thế vai nhập môn.",
+      "lore_en": "Timber-carters in Thâm Tùng Hải seat the carrying pole just off the collarbone and pack breath low before lifting wet pine. Tùng Đào Cung's outer hands lifted the exact brace into an entry stance."
+    },
+    {
+      "id": "no-crossing-the-line",
+      "angle": "historical_scar",
+      "lore_vi": "Thế khóa ranh này hình thành trên Giới Bi Phong sau Hiệp Ước Bắc Thần năm 510, khi đoàn cắm mốc phải đứng giữ ranh đất suốt mùa mưa giữa hai hàng cờ đối mặt nhau không ai nhượng bước.",
+      "lore_en": "This boundary lock took shape on Giới Bi Phong after the 510 North Star Compact, when survey parties held stone markers through the rains between rival banners that refused to yield a pace."
+    },
+    {
+      "id": "plant-the-stele",
+      "angle": "sect_ledger",
+      "lore_vi": "Chấp sự Giới Bi Phong phát kèm một thẻ đá vôi nhỏ cho mỗi đệ tử học thế đóng trụ; cứ cuối mùa lại đo độ mòn dưới đế giày để chấm công luyện sân.",
+      "lore_en": "Stewards on Giới Bi Phong hand each learner a small limestone tally; at season's end they measure wear along the boot-heel to log yard practice."
+    },
+    {
+      "id": "fixed-pole",
+      "angle": "side_effect",
+      "lore_vi": "Giữ trục đứng lâu theo lối Củng Tinh Quán khiến lòng bàn chân chai dày như da trâu. Nhiều trận sư trung niên đi trên sàn gỗ nhẵn mùa đông vẫn nghe tiếng gót lạch cạch như guốc mộc.",
+      "lore_en": "Holding Củng Tinh Quán's still axis builds buffalo-thick calluses across the soles. Middle-aged formation masters walking smooth floorboards in winter click like wooden clogs."
+    },
+    {
+      "id": "the-stars-bow",
+      "angle": "maker_quirk",
+      "lore_vi": "Khuy Thiên Các khi nhập về Củng Tinh Quán năm 650 vẫn mang theo thói quen nhắm mắt căn khoảng sân bằng tiếng sỏi lăn. Đường bộ pháp vì thế luôn dư nửa bước về phía đông bắc.",
+      "lore_en": "When Khuy Thiên Các merged into Củng Tinh Quán in 650, its teachers kept gauging courtyard spacing by rolling pebbles with eyes shut. The footwork still leans half a pace northeast."
+    },
+    {
+      "id": "gold-buys-the-blow",
+      "angle": "mortal_origin",
+      "lore_vi": "Gốc gác thế nện nặng tay này nằm ở các phường ép thỏi phía tây, nơi thợ đúc dồn cả sức hông vào cú dập dấu kiểm định cho chữ khỏi nhòe trên mặt kim loại nguội.",
+      "lore_en": "This weighted strike comes from western bullion presses, where minters throw both hips behind the hallmark punch so the stamp bites cleanly into cold metal."
+    },
+    {
+      "id": "stand-in-the-ash",
+      "angle": "field_test",
+      "lore_vi": "Ở Phần Vũ Đường, người dạy ngồi khe lửa không hỏi đệ tử chịu nóng được bao lâu mà chỉ xem gót chân có nhích khỏi vạch tro nguội hay không. Dịch nửa tấc là phải ngồi lại từ đầu canh.",
+      "lore_en": "At Phần Vũ Đường, vent-masters never ask how long a pupil bears the heat; they watch whether either heel shifts off the cold-ash line. Half an inch of drift resets the whole watch."
+    },
+    {
+      "id": "lift-the-lid",
+      "angle": "maker_quirk",
+      "lore_vi": "Úy Đan Dương lập Hoa Cái Đường năm 1060 từ nghề luyện chu sa nên đem nguyên động tác hất nắp lò bằng kẹp sắt dài vào đòn phản công. Góc nâng vai vì thế luôn chếch lên thay vì đẩy thẳng.",
+      "lore_en": "Úy Đan Dương founded Hoa Cái Đường in 1060 out of cinnabar smelting and carried the long-tongs lid-heave straight into this counter. The shoulder always pitches upward rather than straight ahead."
+    },
+    {
+      "id": "spread-the-canopy",
+      "angle": "side_effect",
+      "lore_vi": "Kéo thế che vòng cung quá ba canh giờ ở bãi đất đỏ làm bụi chu sa bám chặt vào kẽ móng. Đệ tử Hoa Cái Đường xuống chợ Thiên Quyền Thị chẳng cần đeo bài vẫn bị nhận ra ngay ở đôi bàn tay.",
+      "lore_en": "Holding this wide arch past three watches on red badlands packs cinnabar dust deep under the nails. Hoa Cái Đường disciples need no sect badge in Thiên Quyền Thị—everyone knows them by their hands."
+    },
+    {
+      "id": "pan-the-grains",
+      "angle": "mortal_origin",
+      "lore_vi": "Đệ tử ngoại môn canh máng đãi cát ở Hoa Cái Đường quen lắc sàng ngang hông gạt bỏ đá sỏi thô. Chuyển sang sân tập, cái hất cổ chân kèm vẩy cát bụi ấy hóa thành chiêu nhập môn gọn nhẹ.",
+      "lore_en": "Outer disciples tending Hoa Cái Đường's washing troughs rock their hips all day to sluice coarse gravel off the pan. Carried onto the drill yard, that flick of ankle and grit became a handy primer stroke."
+    },
+    {
+      "id": "fired-mould",
+      "angle": "maker_quirk",
+      "lore_vi": "Thợ đúc chuông Minh Loan Các hay miết nước bùn non lên cẳng tay trước lúc mở khuôn đất nung nóng. Bọn tiểu đồng đi theo đoàn xe len nhại theo nhịp vỗ đất ấy rồi chế thành bài luyện da thô sơ.",
+      "lore_en": "Bell-founders of Minh Loan Các smear wet slip over their forearms before cracking hot clay molds. Boys riding the wool caravans mimicked that patting cadence into a rough skin-toughening drill."
+    },
+    {
+      "id": "millstone-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Động tác nghiền vòng ngang eo xuất phát từ thợ xay đá ở các trạm đê sông phía tây, nơi hai bàn tay phải xoay chậm và đều nếu không muốn trục gỗ gãy ngang giữa canh đêm.",
+      "lore_en": "The waist-level grinding sweep borrows from millers along western river dikes, where both palms must turn slow and even lest the timber axle snap mid-watch."
+    },
+    {
+      "id": "quarry-offering",
+      "angle": "side_effect",
+      "lore_vi": "Mỗi bận hạ thế khắc nghiệt này xuống sân đá, kẽ răng người thi triển lại rớm vị tanh sắt suốt nửa ngày. Cao thủ Lạc Hà Tông ít khi dùng liền hai lần trong cùng một mùa trăng.",
+      "lore_en": "Each time this harsh posture drops onto flagstones, an iron tang clings to the caster's gums for half a day. Lạc Hà Tông elders rarely invoke it twice under the same moon."
+    },
+    {
+      "id": "stone-warden-call",
+      "angle": "historical_scar",
+      "lore_vi": "Khẩu quyết gọi hình nhân đá có từ thời chiến trận năm 508 ở Thiết Tỏa Quan, khi những toán canh cổng thiếu người phải dựng trụ đá thế chỗ lính gác dọc bờ kè sương mù.",
+      "lore_en": "This stone-sentry cadence dates back to the 508 fighting at Thiết Tỏa Quan, when short-handed gate companies raised dressed stone pillars along the fogged embankment to hold empty watch-posts."
+    },
+    {
+      "id": "dust-in-the-last-light",
+      "angle": "sect_ledger",
+      "lore_vi": "Ngoại môn Lạc Hà Tông phát bản chép tay mỏng này cho đám đệ tử gác bến lúc hoàng hôn. Quyển sổ kiểm kê gần nhất ghi rõ mất rách không phạt, chỉ bắt chép lại bằng mực than.",
+      "lore_en": "Lạc Hà Tông's outer court hands this thin pamphlet to dusk wharf sentries. The latest inventory ledger notes torn copies carry no fine, only an order to recopy them in charcoal ink."
+    },
+    {
+      "id": "call-the-debt",
+      "angle": "historical_scar",
+      "lore_vi": "Chiêu thúc thế này nổi tiếng ở Thiên Quyền Thị sau vụ sụp chợ và cháy lớn diệt Kim Cốc Viên năm 1003, khi chủ nợ các phường hội phải tự ra mặt đòi giấy nợ giữa đống tro còn âm ỉ.",
+      "lore_en": "This pressing posture spread through Thiên Quyền Thị after the 1003 crash and fire ruined Kim Cốc Viên, when house brokers went out themselves to collect tallies amid cooling embers."
+    },
+    {
+      "id": "alarm-line",
+      "angle": "field_test",
+      "lore_vi": "Người giữ dây chuông ở Minh Loan Các chỉ cần búng nhẹ đốt ngón giữa vào sợi đồng là biết dây nào chùng vì sương đêm. Chỉnh dây trễ một khắc, cả hàng chuông báo động sẽ rung lệch nhịp.",
+      "lore_en": "Bell-wardens of Minh Loan Các flick one middle knuckle against the copper cord to hear which line sagged in night dew. Tighten a cord a quarter-hour late and the whole alarm row rings out of step."
+    },
+    {
+      "id": "ash-sweep-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Phu quét tro và gánh nước ở sân ngô đồng Phượng Minh Cung đẩy chổi nặng sát mặt gạch mỗi sớm tinh mơ. Nhịp đưa hông dứt khoát ấy lâu ngày thành thế chưởng mộc mạc truyền riêng trong đám tạp dịch.",
+      "lore_en": "Ash-sweepers and water-carriers in Phượng Minh Cung's wutong courtyards push heavy brooms flat over brick at daybreak. That crisp hip-shove slowly settled into a plain palm passed among servants."
+    },
+    {
+      "id": "crucible-guard",
+      "angle": "maker_quirk",
+      "lore_vi": "Thợ luyện bảo bậc nhất của Thiên Bảo Trai quen đứng xoay nghiêng vai trái trước miệng lò chảy, đề phòng xỉ đồng bắn ngược. Thế thủ đứng yên này giữ nguyên góc nghiêng ba tấc ấy không đổi.",
+      "lore_en": "Thiên Bảo Trai's chief refiners stand left-shoulder angled beside an open melt against spitting bronze slag. This composed guard keeps that exact three-inch turn of the ribs."
+    },
+    {
+      "id": "the-pivot-does-not-turn",
+      "angle": "sect_ledger",
+      "lore_vi": "Trên bảy cột đá ở Xu Trụ Phong, bài minh về thế đứng bất động này khắc thấp ngang tầm gối để người học buộc phải cúi đầu đọc. Sổ nội môn cấm sao ra giấy mang khỏi đỉnh núi.",
+      "lore_en": "On Xu Trụ Phong's seven stone columns, the inscription for this stillness stands knee-high so learners must stoop to read it. Inner-court rolls bar copying the lines onto paper off the peak."
+    },
+    {
+      "id": "geese-startled-by-the-cold",
+      "angle": "historical_scar",
+      "lore_vi": "Nhạn Đường của Lạc Hà Tông giữ lại tiếng rít trầm đầu chiêu để nhớ đám ngỗng trời vỡ đàn trên bầu trời Chiết Kích Nguyên năm 803. Đệ tử mới nhập đường phải nghe cho thuộc mới được đứng đội.",
+      "lore_en": "Lạc Hà Tông's Geese Hall kept the low opening hiss in memory of the flocks that broke over Chiết Kích Nguyên in 803. New hall disciples must know that cue by ear before taking a place in line."
+    },
+    {
+      "id": "one-colour",
+      "angle": "field_test",
+      "lore_vi": "Cao thủ Ngư Ca Xuyên thử mắt môn sinh bằng cách đốt một nén hương giữa bãi lau lúc sương chiều vừa xuống. Ai còn phân biệt được vạt áo người đối diện với màu nước sông là bước chân chưa sạch.",
+      "lore_en": "Veterans along Ngư Ca Xuyên test juniors by lighting one stick of incense in the reeds at dusk mist. If you can still tell an opponent's hem from the river-gray water, your step is still loud."
+    },
+    {
+      "id": "relay-the-grid",
+      "angle": "lineage_dispute",
+      "lore_vi": "Củng Tinh Quán mắng lối vẽ lại lưới chữ bằng mực khô của Vệ Văn Cơ là trò cắt xén tổ pháp lấy tiền. Còn đám tán tu ở Tinh Hán Thành lại khen nó đỡ tốn cả nửa bình chu sa mỗi bận dựng trận.",
+      "lore_en": "Củng Tinh Quán scorns Vệ Văn Cơ's dry-ink re-grid as a mercenary shortcut stripped from their canon. Rogues in Tinh Hán Thành praise it for saving half a flask of cinnabar per setup."
+    },
+    {
+      "id": "walking-ward",
+      "angle": "sect_ledger",
+      "lore_vi": "Khế ước thuê trận sư ở Tinh Hán Thành luôn ghi riêng một khoản thưởng thêm nếu người bày trận chịu vừa đi vừa giữ vòng chắn. Đường núi nhiều đá sỏi, bước lệch một nhịp là mất sạch tiền công.",
+      "lore_en": "Hire contracts in Tinh Hán Thành carry a separate rider whenever a formation hand agrees to keep a mobile screen on the march. On scree trails, one missed stride forfeits the entire fee."
+    },
+    {
+      "id": "weighed-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Kẻ đổi linh thạch ở Hạc Đinh Thị tập giữ cẳng tay thăng bằng như đòn cân tiểu ly để khách không nghi gian dối. Lúc đánh đuổi kẻ quỵt nợ, cú đẩy thẳng ngang ngực ấy cũng chẳng lệch một phân.",
+      "lore_en": "Money-changers at Hạc Đinh Thị train their forearms level as an assay beam so clients trust the weigh-in. When shoving a bilker out the door, that flat chest-high palm stays just as level."
+    },
+    {
+      "id": "bastion-reprisal",
+      "angle": "lineage_dispute",
+      "lore_vi": "Mấy võ đường ven biên cãi nhau suốt hai đời xem nên gồng cằm chịu đòn rồi mới phản hay ngả lưng nửa tấc cho đỡ ê sống lưng. Cả hai phe đều chỉ vết sẹo cũ trên vai đối phương làm bằng chứng.",
+      "lore_en": "Border drill-halls have argued for two generations whether to tuck the chin straight into the blow or give half an inch to spare the spine. Both camps point to the other's old shoulder scars as proof."
+    },
+    {
+      "id": "mountain-stance",
+      "angle": "side_effect",
+      "lore_vi": "Đứng thế nặng quá hai tuần trăng khiến hai đầu gối buổi sớm cứ cứng đờ như ngâm nước giếng. Người luyện lâu năm thường phải nướng gừng đắp khớp trước khi ra khỏi lều.",
+      "lore_en": "Drilling this heavy root past two moons leaves both knees stiff as well-chilled timber at dawn. Longtime practitioners roast sliced ginger to bind the joints before stepping out of the tent."
+    },
+    {
+      "id": "sinking-weight",
+      "angle": "field_test",
+      "lore_vi": "Muốn phân biệt kẻ học thật với kẻ chép lỏm, cứ bảo họ hạ ấn trên nền cát ướt. Chân thật sự trầm khí thì dấu gót in sâu hơn mũi giày đúng một đốt ngón tay.",
+      "lore_en": "To tell a trained hand from a market mimic, have them drop the seal on wet sand. When the root is real, the heel print sinks a full finger-joint deeper than the toe."
+    },
+    {
+      "id": "strata-hammer",
+      "angle": "lineage_dispute",
+      "lore_vi": "Nhà họ Ôn ở Song Kiều Trấn giữ bản chép chia làm ba nhịp đóng cọc cầu, còn thợ đào phế tích Vô Định Thành lại rút gọn còn hai nhịp vung búa. Hai lối gặp nhau ngoài quán trà vẫn hay móc mỉa nhau.",
+      "lore_en": "The Ôn clan of Song Kiều Trấn keeps a three-beat version shaped like bridge-pile driving, while Vô Định Thành ruin-diggers cut it to two heavy swings. Both camps still trade barbs over teahouse benches."
+    },
+    {
+      "id": "earth-mooring-drop",
+      "angle": "field_test",
+      "lore_vi": "Ai thả neo mà nhướn vai đón lực giật ngược đều trượt mũi giày ngay trên mặt đá khô; người thạo thế phải chùng hẳn đầu gối trước lúc dây sắt căng thẳng.",
+      "lore_en": "Anyone who shrugs into the recoil skates across dry flagstone; a practiced hand drops both knees low before the iron line snaps taut."
+    },
+    {
+      "id": "leaf-basket-guard",
+      "angle": "mortal_origin",
+      "lore_vi": "Phu hái dâu ở Chức Hà Các phải luồn khuỷu tay đỡ sọt lá nặng mà không làm dập mầm non dọc luống. Kiểu đỡ cùi chỏ gọn gàng đó dần thành thế chưởng cho đám tạp dịch.",
+      "lore_en": "Leaf-pickers along Chức Hà Các's mulberry rows cradle heavy baskets on the crook of an elbow without bruising fresh shoots. That tidy brace slowly grew into a servant-court palm."
+    },
+    {
+      "id": "hold-the-sand",
+      "angle": "maker_quirk",
+      "lore_vi": "Tống Thối Kim ở Trấn Sa Đường tập thế đao ngay trên nền cát mài gỉ sắt nên quen kéo lê mép giày tạo rãnh vòng. Học trò đứng trên sàn gạch vẫn giữ nguyên dáng miết chân đó.",
+      "lore_en": "Tống Thối Kim of Trấn Sa Đường practiced on iron-grit forge sand and dragged his boot-edge in a shallow trench. His pupils keep the same scraping step even on dressed brick."
+    },
+    {
+      "id": "hold-the-line",
+      "angle": "sect_ledger",
+      "lore_vi": "Đoàn hộ tiêu Trấn Sa Đường bắt lính gác đêm tập thế đứng chắn gió cát này trước khi nhận phiên tuần đầu tiên; ai đổ nghiêng khi gió lùa qua cổng trại bị cắt mất nửa suất trà nóng.",
+      "lore_en": "Trấn Sa Đường's caravan masters drill night guards in this wind-bracing stance before their first watch; anyone who leans under a gate gust forfeits half their hot-tea ration."
+    },
+    {
+      "id": "furrow-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Đệ tử ngoại môn Thúy Vi Tông ở Hàn Tân quen xắn ống quần cắt cỏ lác ngoài đầm mặn rồi gạt bùn mở rãnh. Đòn đẩy ngang bắp chân từ ruộng mặn ấy chẳng đẹp mắt nhưng khó ai gạt lệch.",
+      "lore_en": "Thúy Vi Tông outer hands at Hàn Tân roll their trousers to cut salt-marsh reeds and ditch mud by hand. That shin-level farm shove looks ugly yet rarely drifts off line."
+    },
+    {
+      "id": "read-the-water",
+      "angle": "field_test",
+      "lore_vi": "Muốn tập thế nhìn bóng sao trên mặt hồ tĩnh, trận sư thường đặt một chậu nước đầy ngay trước mũi giày. Hơi thở mà làm gợn vòng sóng sát thành chậu thì coi như hỏng nhịp.",
+      "lore_en": "To drill this mirror-gaze posture, formation masters set a brimful water basin at the learner's toes. If the breath ripples the rim, the timing is already broken."
+    },
+    {
+      "id": "seven-steps",
+      "angle": "sect_ledger",
+      "lore_vi": "Mỏ tinh thiết của Củng Tinh Quán dùng sơ đồ bảy bước này làm bài nhập môn cho đệ tử canh kho; chỉ cần đi đúng bảy hòn đá đánh dấu ngoài sân là đủ nhận thẻ lương tháng đầu.",
+      "lore_en": "Củng Tinh Quán's star-iron mine uses this seven-pace pattern as the entry drill for yard sentries; stepping cleanly across seven marked cobbles earns a first month's ration tally."
+    },
+    {
+      "id": "last-light-on-the-field",
+      "angle": "historical_scar",
+      "lore_vi": "Sau năm 803, phu chài trên Ngư Ca Xuyên vẫn bỏ bớt một câu hò lúc mặt trời khuất rặng liễu, còn nội môn Lạc Hà Tông chỉ hạ thế này khi ánh chiều tắt hẳn trên mái ngói.",
+      "lore_en": "Since 803, Ngư Ca Xuyên boatmen skip one verse when sunset drops behind the willows, and Lạc Hà Tông's inner court lowers this posture only after last light leaves the roof tiles."
+    },
+    {
+      "id": "the-sunset-clouds-fly-with-the-lone-duck",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hai chi trưởng lão ở Lạc Hà Tông vẫn bất đồng xem bài quyết này vốn do Nhan Cô Vụ đặt ra lúc mở núi năm 290 hay do hậu nhân sửa lại sau ngày Chiết Kích Nguyên. Không bên nào chịu mở quyển gốc ra đối chiếu.",
+      "lore_en": "Two elder houses of Lạc Hà Tông still dispute whether Nhan Cô Vụ composed this rite at the 290 founding or later hands altered it after Chiết Kích Nguyên. Neither side will unseal the first scroll to settle it."
+    },
+    {
+      "id": "pillar-in-the-current",
+      "angle": "mortal_origin",
+      "lore_vi": "Người thu thuế cầu nhà họ Ôn ở Song Kiều Trấn đứng giữa trụ đá đón dòng nước xiết quanh năm nên học cách cắm chặt mười đầu ngón chân vào dép rơm. Thế trụ này giữ nguyên lối bấm chân ấy.",
+      "lore_en": "Toll-keepers of the Ôn clan at Song Kiều Trấn stand on bridge piers over fast current all year and grip straw sandals with all ten toes. This pillar brace borrows that exact foot-lock."
+    },
+    {
+      "id": "hot-rock",
+      "angle": "side_effect",
+      "lore_vi": "Đám đệ tử mới ở Phần Vũ Đường tập ngồi trên phiến đá nóng bên khe lửa suốt nửa tháng đầu thường rộp cả hai gót chân và bong sạch vảy da ống đồng.",
+      "lore_en": "Fresh pupils at Phần Vũ Đường who sit warm vent-slabs for their first fortnight blister both heels and peel dry scales off their shins."
+    },
+    {
+      "id": "counterweight-palm",
+      "angle": "maker_quirk",
+      "lore_vi": "Thầy bói ở Thiều Âm Thị từng sửa lại thế chưởng này theo thói quen gạt quả cân đồng bằng ngón út. Vì vậy cánh tay trước khi xuất đòn luôn chìm thấp hơn vai một đốt ngón tay.",
+      "lore_en": "A fortune-teller at Thiều Âm Thị reworked this palm around nudging brass weights with a little finger, so the forearm always dips a finger-joint below shoulder height before moving."
+    },
+    {
+      "id": "shoulder-the-yoke",
+      "angle": "mortal_origin",
+      "lore_vi": "Phu kéo xe nước hồ ban đêm của Lễ Tuyền Phái quen nghiêng vai đỡ càng gỗ khỏi hất lên khi bánh sụp ổ gà. Đòn vai thô ráp ấy chẳng tốn công ghi chép mà đệ tử ngoại môn ai cũng nhớ.",
+      "lore_en": "Night water-carters of Lễ Tuyền Phái lean a shoulder into the cart-shaft whenever a wheel drops into a rut. That blunt brace never needed a diagram for outer disciples to remember."
+    },
+    {
+      "id": "earth-pick-fall",
+      "angle": "field_test",
+      "lore_vi": "Nhát bổ thẳng từ đỉnh đầu xuống rất dễ làm lệch sống lưng nếu mắt dõi theo mũi cuốc; thợ mỏ cũ dặn chỉ nhìn một chấm đất chết ngay trước đầu mũi chân trái.",
+      "lore_en": "A straight overhead drop wrenches the lower back if the eye chases the point; old quarry hands fix their gaze on one dead spot just ahead of the left boot."
+    },
+    {
+      "id": "earth-sand-needle-prick",
+      "angle": "side_effect",
+      "lore_vi": "Gảy mũi châm cát bằng hai đầu ngón tay nhiều lần trong một buổi sẽ làm chai cứng đầu ngón trỏ tới mức xâu kim hay buộc dây túi linh thạch đều luống cuống.",
+      "lore_en": "Flicking a packed-sand needle repeatedly in one afternoon numbs the fingertip so thick that threading a stitch or knotting a spirit-stone pouch turns clumsy."
+    },
+    {
+      "id": "bedrock-breath",
+      "angle": "lineage_dispute",
+      "lore_vi": "Phái luyện thể miền tây bảo phải ngậm kín hàm khi dẫn hơi xuống bụng, còn đám tán tu vùng đá vôi lại hít khẽ qua kẽ răng. Hai bên gặp nhau ở chợ đá chỉ lắc đầu bỏ đi.",
+      "lore_en": "Western body schools insist the jaw stays clamped while packing breath low, whereas limestone-country rogues draw air through closed teeth. Meeting at stone markets, both camps simply walk past."
+    },
+    {
+      "id": "iron-mountain-shield",
+      "angle": "historical_scar",
+      "lore_vi": "Bản vẽ thế thủ cũ rích này được nhặt trong doanh trại bỏ hoang gần Dao Quang Lĩnh sau khi Phá Quân Môn bị dẹp năm 874. Mép giấy vẫn còn dấu đinh sắt gỉ đóng lên ván gỗ.",
+      "lore_en": "This worn guard diagram came out of an abandoned camp near Dao Quang Lĩnh after Phá Quân Môn was crushed in 874, its corners still stamped with rust rings from iron tacks."
+    },
+    {
+      "id": "mending-breath",
+      "angle": "side_effect",
+      "lore_vi": "Kéo hơi thở sâu kiểu này lúc kiệt sức khiến cổ họng khô khốc và miệng ám vị đất ẩm suốt buổi tối. Tán tu đi đường dài thường ngậm thêm một lát cam thảo khô để át vị chát.",
+      "lore_en": "Pulling this deep recovery breath on an empty frame parches the gullet and leaves a wet-loam taste till nightfall. Road rogues chew a slice of dried licorice root to kill the bitterness."
+    },
+    {
+      "id": "mountain-press-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Hộ pháp các viện nhỏ hay khắc bài ấn này lên cột đá trước sân tập để đệ tử nhìn cho nhớ dáng sụp vai; mỗi bận thay cột mới đều phải trình thư lại đóng dấu kiểm nhận.",
+      "lore_en": "Wardens of lesser halls carve this seal posture into courtyard hitching posts so juniors remember the shoulder drop, and each replacement post requires a clerk's stamp."
+    },
+    {
+      "id": "stone-rebuke",
+      "angle": "maker_quirk",
+      "lore_vi": "Một lão thợ đẽo bia cụt hai ngón tay trái đã chế ra cách phản đòn bằng cùi chỏ sau khi không còn nắm chặt nổi chuôi đao. Chiêu thô nhưng vừa vặn với người thấp bé.",
+      "lore_en": "An old stele-carver missing two left fingers devised this elbow answer once he could no longer grip a saber hilt. It looks blunt, yet suits short-armed fighters."
+    },
+    {
+      "id": "stone-skin-seal",
+      "angle": "field_test",
+      "lore_vi": "Dân chạy hàng vùng biên thử xem đối thủ có thật sự luyện thế da đá hay chỉ bôi phấn trắng bằng cách gõ nhẹ cán quạt vào xương ức. Tiếng kêu đục như gõ gạch ẩm mới là hàng thật.",
+      "lore_en": "Frontier haulers test whether a guard truly knows this seal or merely dusted chalk on his chest by rapping a fan-rib against the sternum; only a dull damp-brick thud is real."
+    },
+    {
+      "id": "gravel-strike",
+      "angle": "mortal_origin",
+      "lore_vi": "Trò hất sỏi đường bằng mu bàn chân vốn là mánh đuổi chó hoang của đám phu xe chở muối, sau được tán tu Luyện Khí kẹp thêm chút linh khí cho tiện tay khi lỡ tay không.",
+      "lore_en": "Kicking road gravel off the instep began as a salt-carters' trick for chasing stray dogs before Qi Refining rogues folded a scrap of qi into it for empty-handed scrapes."
+    },
+    {
+      "id": "landslide",
+      "angle": "historical_scar",
+      "lore_vi": "Kiểu đổ người trượt gót này lan ra khắp các sạp sách rẻ sau năm 425 khi núi Chúc Long phun lửa vùi Hồ Thiên Phái, bởi phu mỏ chạy nạn kể mãi cách trượt qua đá lở mà giữ nguyên hai ống chân.",
+      "lore_en": "This heel-sliding drop spread through cheap bookstalls after the 425 eruption of Chúc Long Sơn buried Hồ Thiên Phái, modeled on quarrymen who rode scree slides without snapping a shin."
+    },
+    {
+      "id": "packed-earth-stance",
+      "angle": "sect_ledger",
+      "lore_vi": "Sổ huấn luyện lính gác kho lương quy định mọi người mới phải đứng giữ thế đầm chân này đủ hai nén hương giữa sân đất nện trước khi được phát chìa khóa cửa sắt.",
+      "lore_en": "Granary-guard manuals require every recruit to hold this tamped-earth stance for two sticks of incense on packed yard clay before receiving an iron gate key."
+    },
+    {
+      "id": "tremor-palm",
+      "angle": "lineage_dispute",
+      "lore_vi": "Các sạp sách ở Hạnh Hoa Thị bán hai bản chép khác nhau đúng một dòng: bản cũ bảo vỗ bằng gò lòng bàn tay, bản mới lại khuyên gõ bằng cạnh ngoài. Đệ tử mới mua nhầm hay cãi nhau ầm ĩ ngoài hiên.",
+      "lore_en": "Bookstalls at Hạnh Hoa Thị sell two versions differing by one line: the older says heel of the palm, the newer says knife-edge. Green buyers still wrangle loudly under the eaves."
+    },
+    {
+      "id": "blood-fed-pyre",
+      "angle": "side_effect",
+      "lore_vi": "Đốt sinh khí nuôi lửa theo cách Phượng Minh Cung khiến môi người thi triển nứt rớm máu và da cổ đỏ rực tới tận sáng hôm sau. Nội môn chỉ cho phép dùng khi đường lui đã bị chặn kín.",
+      "lore_en": "Feeding flame with one's own vitality cracks the caster's lips and leaves the throat flushed crimson until next morning. Phượng Minh Cung's inner court reserves it for walls with no exit."
+    },
+    {
+      "id": "heat-haze",
+      "angle": "field_test",
+      "lore_vi": "Muốn tránh bị ảo ảnh hơi nóng đánh lừa trên Đan Sơn Mạch, chiến sĩ cũ không nhìn đầu mũi giáo mà canh bóng người dưới mặt đá núi. Hơi lửa rung thế nào thì bóng đất cũng chẳng chịu bẻ cong.",
+      "lore_en": "To read through shimmer on Đan Sơn Mạch, seasoned fighters ignore the spearhead and watch the shadow on volcanic rock; rising heat bends air, never the flat outline on stone."
+    },
+    {
+      "id": "into-the-vent",
+      "angle": "historical_scar",
+      "lore_vi": "Hùng Phần Vũ khôi phục bài nhịn lửa cực đoan này vào năm 1020 ngay trong những khe đá cũ của Xích Thành Môn đã bị tiêu diệt từ năm 590, cố tình giữ nguyên vết tro đen trên vách làm dấu mức.",
+      "lore_en": "Hùng Phần Vũ revived this harsh fire-endurance drill in 1020 inside the same vents once worked by Xích Thành Môn before its 590 fall, leaving old soot-lines on the rock as depth marks."
+    },
+    {
+      "id": "bank-the-kiln-stance",
+      "angle": "mortal_origin",
+      "lore_vi": "Tiểu đồng kéo bễ ở Vũ Linh Đường học cách ngồi bó gối ủ than qua đêm sao cho lò không tắt mà mắt vẫn chợp được nửa canh. Tư thế tiết kiệm hơi ấy chẳng mấy chốc trở thành bài dẫn khí đầu tiên.",
+      "lore_en": "Bellows boys at Vũ Linh Đường learn to sit knees-tucked banking charcoal overnight so the kiln stays live while they steal half a watch of sleep. That frugal crouch soon became their first breath drill."
+    },
+    {
+      "id": "white-heat",
+      "angle": "maker_quirk",
+      "lore_vi": "Cát Lưu Quang giữ chức chưởng môn Thối Tinh Môn từ năm 1050 vẫn giữ thói quen nhìn màu xỉ sắt trên kìm mà định lúc hạ búa, chẳng bao giờ dùng đồng hồ cát. Bài dẫn lửa vào thép cũng canh đúng khoảnh khắc trắng lóa ấy.",
+      "lore_en": "Head of Thối Tinh Môn since 1050, Cát Lưu Quang still judges the blow by slag color on his tongs rather than a sand-glass, and this blade-heating rite cues off that same pale flare."
+    },
+    {
+      "id": "burning-thread",
+      "angle": "side_effect",
+      "lore_vi": "Luồn lửa theo sợi tơ ở Chức Hà Các để lại những vệt bỏng mảnh trắng hếu ngang đốt ngón cái và ngón trỏ. Thợ thêu cờ hiệu của các phải nhúng tay vào mỡ ngỗng nguội mỗi tối kẻo da nứt toác.",
+      "lore_en": "Running flame down silk thread at Chức Hà Các scores fine white burn lines across thumb and forefinger. Banner embroiderers dip their hands in cool goose fat each night to keep the skin from splitting."
+    },
+    {
+      "id": "fire-silk-weave",
+      "angle": "lineage_dispute",
+      "lore_vi": "Thân Vân Cẩm lập Chức Hà Các năm 1150 đã cắt bớt ba vòng đan chéo cho kịp lúc giao tranh, khiến các lão thợ dệt nhà họ Đới ở Tang Điền chê đường canh quá thưa. Thế phòng thủ vì thế nhẹ mà chóng rã.",
+      "lore_en": "When Thân Vân Cẩm founded Chức Hà Các in 1150, she dropped three cross-passes for speed, earning scorn from veteran Đới reelers at Tang Điền for a loose weft. The guard lifts fast yet frays just as quickly."
+    },
+    {
+      "id": "five-colour-plumage",
+      "angle": "sect_ledger",
+      "lore_vi": "Lễ bộ Phượng Minh Cung ghi rõ năm sắc ấn trong sổ đỏ, mỗi màu gắn với một đường riêng từ quạt lửa tới lễ ca. Đệ tử nội môn phải đóng đủ năm dấu chu sa mới được xét vào Nghĩa Đường.",
+      "lore_en": "Phượng Minh Cung's rite registry lists five seals in red ink, each tied to a separate hall from fire-fans to court chants. Inner disciples must collect all five cinnabar stamps before Nghĩa Đường reviews them."
+    },
+    {
+      "id": "phoenix-sings-high-ridge",
+      "angle": "historical_scar",
+      "lore_vi": "Khúc hỏa ca cất lên từ sườn núi cao từng vang suốt trận Đan Sơn Mạch năm 1150–1158 để báo hiệu hội quân giữa khói lửa mù mịt. Người sống sót sau chiến dịch nghe lại tiếng ngân dài vẫn bất giác sờ lại quai mũ.",
+      "lore_en": "This high-ridge fire chant carried across Đan Sơn Mạch during the 1150–1158 war to rally wings through thick smoke. Campaign veterans still catch themselves checking their helmet straps whenever its long note rises."
+    },
+    {
+      "id": "simmered-broth",
+      "angle": "field_test",
+      "lore_vi": "Bà bếp ở Tùng Đào Cung bảo nhịp thở lửa riu cũng như canh nồi nước hầm xương: nghe tiếng sôi lăn tăn đều đặn dưới yết hầu là đạt, còn để phập phồng mạnh quá là hỏng cả nồi.",
+      "lore_en": "Tùng Đào Cung's head cook says slow-stove breathing works just like a bone pot: a steady low simmer at the hollow of the throat is right, while a rolling boil spoils the broth."
+    },
+    {
+      "id": "hard-as-a-bell",
+      "angle": "lineage_dispute",
+      "lore_vi": "Ở Vũ Linh Đường, dòng đệ tử cũ theo Chung Tàn Hưởng muốn giữ nhịp ngân trầm kéo dài sau khi đổ khuôn, còn môn đồ trẻ dưới tay Ân Thanh Linh lại gõ tắt tiếng cho gọn thế thủ.",
+      "lore_en": "At Vũ Linh Đường, older hands behind Chung Tàn Hưởng let the low bronze hum linger after casting, while younger pupils under Ân Thanh Linh damp the ring short to tighten the guard."
+    },
+    {
+      "id": "pour-molten-bronze",
+      "angle": "maker_quirk",
+      "lore_vi": "Người đứng muôi rót đồng ở Vũ Linh Đường không bao giờ bước chân phải lên trước vì sợ đồng lỏng văng trúng ống chân trần. Bài chưởng dẫn lửa cũng giữ nguyên bước lùi nửa bàn chân ấy.",
+      "lore_en": "Ladle-hands at Vũ Linh Đường never lead with the right foot lest spilled bronze splash bare shins. The fire strike keeps that exact half-foot step back."
+    },
+    {
+      "id": "hundred-plumes",
+      "angle": "field_test",
+      "lore_vi": "Đệ tử Nghĩa Đường kiểm tra nhịp vung quạt bằng cách đứng cách tường vôi ba bước. Nếu vệt muội in lên tường đứt quãng thành từng chùm rời, vai người đánh đã gồng sớm mất nửa nhịp.",
+      "lore_en": "Nghĩa Đường disciples test this sweep three paces from a limewashed wall. If the soot print breaks into uneven patches, the shoulder tensed half a beat too early."
+    },
+    {
+      "id": "wing-screen",
+      "angle": "sect_ledger",
+      "lore_vi": "Quy chế tập luyện ở Đan Huyệt Châu bắt mọi tân đệ tử phải tập mở quạt chắn tro lò trước khi được chạm vào bản pháp quyết tiến công. Ai làm cháy rèm vải tập bị phạt chép lại lễ quy ba lượt.",
+      "lore_en": "Đan Huyệt Châu's yard rules force every novice to drill this fan-screen against kiln sparks before touching an offensive chant; singeing the practice curtain costs three copies of the rite code."
+    },
+    {
+      "id": "shed-feathers-burn",
+      "angle": "maker_quirk",
+      "lore_vi": "Bách Vũ Các lập năm 1110 trên các gác thay lông, nên Tạ Thanh Thước ghép luôn nhịp phất quạt gom lông rụng cuối thu vào đòn lửa. Đường vung vì thế đi vòng từ dưới hông lên thay vì bổ ngang.",
+      "lore_en": "Founded in 1110 around molting lofts, Bách Vũ Các owes this stroke to Tạ Thanh Thước's autumn feather-sweeping habit. The arc rises from the hip instead of cutting flat across the chest."
+    },
+    {
+      "id": "crescent-of-red-sand",
+      "angle": "historical_scar",
+      "lore_vi": "Dạ Quang Môn từng dùng đường đao quét thấp này dọc các giếng cát biên ải trước khi bị Băng Tâm Các chế phục năm 1121. Người sống sót trên sa mạc vẫn nhận ra dấu kéo cát hình lưỡi liềm của nó.",
+      "lore_en": "Dạ Quang Môn rode this low saber arc along frontier wells before Băng Tâm Các broke them in 1121. Desert travelers still recognize the crescent drag-mark it leaves across windblown sand."
+    },
+    {
+      "id": "pay-in-blood",
+      "angle": "side_effect",
+      "lore_vi": "Ép huyết mạch đổi hơi theo lối Dạ Quang Môn khiến sống mũi người dùng rỉ máu khô và hai thái dương giật thình thịch tới nửa đêm.",
+      "lore_en": "Forcing blood to carry breath Dạ Quang Môn's way crusts the nostrils with dried rust and leaves both temples hammering past midnight."
+    },
+    {
+      "id": "nine-shao-eighth-movement",
+      "angle": "side_effect",
+      "lore_vi": "Giữ trọn hơi ống tiêu qua đoạn áp chót khiến vòm họng nóng rát và đầu lưỡi mất sạch vị ngọt suốt ba ngày. Chỉ vài trưởng lão cao tuổi ở Đan Huyệt Châu chịu thổi hết câu mà không dừng lấy hơi.",
+      "lore_en": "Holding a pipe-note through this penultimate phrase scorches the palate and strips sweetness from the tongue for three days. Only a handful of elders on Đan Huyệt Châu finish the bar on one breath."
+    },
+    {
+      "id": "nine-shao-fifth-movement",
+      "angle": "historical_scar",
+      "lore_vi": "Sử cũ chép đoạn nhạc cổ này từng vang lên lần cuối trong đổ nát Vân Môn Thành năm 340 lúc Cửu Thiều Cung sụp đổ. Đến năm 1200, phần lớn nhạc công chỉ còn biết nhịp trống đệm qua mấy dòng chú giải mờ.",
+      "lore_en": "Chronicles record this old phrase sounding last amid the rubble of Vân Môn Thành when Cửu Thiều Cung fell in 340. By Year 1200, most players know its drum-beat only from faded marginalia."
+    },
+    {
+      "id": "nine-shao-first-movement",
+      "angle": "field_test",
+      "lore_vi": "Người thổi tiêu kỳ cựu thử hơi mở khúc trên một ngọn nến dầu đặt ngang tầm miệng. Bấc nến phải ngả hẳn sang ngang mà không tắt phụt mới gọi là đúng độ nén của câu nhập đề.",
+      "lore_en": "Seasoned pipe-players test the opening phrase against an oil candle held level with the lips. The wick must bend sideways without winking out, or the breath is too raw."
+    },
+    {
+      "id": "nine-shao-next-movement",
+      "angle": "lineage_dispute",
+      "lore_vi": "Học giả lễ nhạc vẫn cãi nhau xem các đoạn nối giữa bản cổ phổ vốn có lời xướng hay chỉ lấy tiếng chân dậm giữ nhịp. Mỗi bản sao ở kho lễ lại chấm dấu nghỉ ở một chỗ khác nhau.",
+      "lore_en": "Rite scholars still dispute whether the linking bars carried spoken verses or kept time solely by a stamped heel. Every archive copy marks the breath-rest in a different spot."
+    },
+    {
+      "id": "cut-the-horse",
+      "angle": "mortal_origin",
+      "lore_vi": "Bọn đao thủ chạy tuyến sa mạc học cú rút thấp ngang yên ngựa từ thợ cắt dây cương phòng ngựa lồng lúc bão cát. Ghép thêm hơi lửa, nhát chém hẹp ấy vừa gọn vừa không vướng ống tay áo.",
+      "lore_en": "Desert road riders copied this low saddle-draw from drovers slicing reins free during sandstorms. Paired with a spark of fire qi, the tight cut clears the sleeve without snagging."
+    },
+    {
+      "id": "brazier-form",
+      "angle": "side_effect",
+      "lore_vi": "Giữ thân nóng rực như lò than theo bài này làm chỉ khâu gấu áo giòn khô và dễ bục sau ba buổi tập. Đệ tử Hồng Lô Cốc phải tẩm nước tro cỏ vào vạt vải trước khi vào sân.",
+      "lore_en": "Holding this coal-brazier heat dries hem-stitching brittle enough to pop after three sessions. Hồng Lô Cốc disciples soak their robe hems in grass-ash water before stepping onto the yard."
+    },
+    {
+      "id": "flint-volley",
+      "angle": "mortal_origin",
+      "lore_vi": "Nhịp búng ba phát liền tay bắt nguồn từ lính gác tháp khói vùng núi đá, những kẻ phải đánh đá lửa giữa gió ngược sao cho tia sáng kịp bén mồi bùi nhùi trong một hơi thở.",
+      "lore_en": "This three-beat snap comes from ridge beacon guards striking flint into headwinds fast enough to catch tinder on a single breath."
+    },
+    {
+      "id": "furnace-heart",
+      "angle": "sect_ledger",
+      "lore_vi": "Khách khanh hỏa căn ở các tông phương bắc phải ký cam kết không luyện bài tích nhiệt này trong viện gỗ, sau vụ một gian thư phòng bị cháy xém xà ngang.",
+      "lore_en": "Fire-root guest alchemists in northern halls must sign an undertaking not to drill this heat-storing method inside timber dormitories, after a scorched beam in a study wing."
+    },
+    {
+      "id": "twin-flame-echo",
+      "angle": "lineage_dispute",
+      "lore_vi": "Phượng Minh Cung dạy dẫn hai luồng hơi đi song song qua hai bên sườn, còn Hồng Lô Cốc lại dồn cả hai qua sống lưng cho đỡ khàn giọng. Hai phái gặp nhau ở chợ đan vẫn chê nhau phí sức.",
+      "lore_en": "Phượng Minh Cung routes the paired breaths down both ribs, while Hồng Lô Cốc channels both along the spine to spare the voice. Meeting at pill markets, each calls the other wasteful."
+    },
+    {
+      "id": "red-sun-descends",
+      "angle": "field_test",
+      "lore_vi": "Khi hạ ấn từ trên cao xuống, kẻ giữ cằm ngửa nhìn theo tay thường bị hơi nóng hắt ngược làm mờ mắt. Người quen tay luôn ghìm cằm sát cổ áo và canh khoảng cách bằng tiếng gió rít.",
+      "lore_en": "Lowering the seal from overhead blinds anyone who tilts their chin up to watch the hand; seasoned casters tuck the chin to the collar and judge distance by the hiss of hot air."
+    },
+    {
+      "id": "nirvana-of-the-red-wall",
+      "angle": "historical_scar",
+      "lore_vi": "Tên chiêu nhắc thẳng bức tường đỏ sụp đổ của Xích Thành Môn năm 590, khi những kẻ cố thủ cuối cùng thà nhảy xuống khe nham chứ không nộp ấn cho liên quân Phượng Minh và Thiên Xu.",
+      "lore_en": "The name recalls the fallen crimson rampart of Xích Thành Môn in 590, where the last defenders threw themselves into lava fissures rather than yield their seals to the Phượng Minh and Thiên Xu levy."
+    },
+    {
+      "id": "wall-of-red-rock",
+      "angle": "maker_quirk",
+      "lore_vi": "Hùng Phần Vũ quen xếp gạch chịu lửa chắn gió lùa mỗi khi ngồi khe đá, nên cố tình uốn thế thủ này cong gập góc ở cạnh trái. Khoảng trống nhỏ phía sau đủ che kín cổ chân khỏi đá vụn.",
+      "lore_en": "Hùng Phần Vũ stacked firebrick windbreaks beside his vent-seat and bent this defensive ring sharply on the left flank to shield the rear ankle from flying scree."
+    },
+    {
+      "id": "unbroken-thread",
+      "angle": "mortal_origin",
+      "lore_vi": "Gái ươm tơ nhà họ Đới ở Tang Điền phải kéo sợi liên tục khỏi chảo nước sôi mà không làm đứt mối tơ nóng. Đem sang đường tu, nhịp rút đều tay ấy giữ nguyên sức bền dai dẳng.",
+      "lore_en": "Silk-reelers of the Đới house at Tang Điền draw filaments off scalding pans all morning without snapping a strand; brought into cultivation, that steady pull keeps the same stubborn continuity."
+    },
+    {
+      "id": "bank-the-coal",
+      "angle": "sect_ledger",
+      "lore_vi": "Thuyền chở tro và hỏa ngọc của Hồng Lô Cốc bắt mọi thủy thủ ngoại môn thuộc bài giữ lửa lòng bàn tay này để châm đèn báo sương ngoài khơi mà không tốn dầu bấc.",
+      "lore_en": "Hồng Lô Cốc's ash-boats and fire-jade barges require every outer crewman to learn this palm-banking trick so fog-lamps light at sea without burning extra lamp oil."
+    },
+    {
+      "id": "shake-off-the-ash",
+      "angle": "field_test",
+      "lore_vi": "Ở Phần Vũ Đường, đệ tử mới tập phủi tro khỏi ống tay mà để bụi bay ngược lên mặt đều bị lão sư bắt đứng cuối gió thêm một canh. Bí quyết nằm ở cú lắc bả vai chứ không phải vung tay.",
+      "lore_en": "At Phần Vũ Đường, novices whose brush-off throws ash back into their own eyes stand downwind another watch; the trick lives in a sharp shoulder-shrug rather than waving the hand."
+    },
+    {
+      "id": "dawn-call-palm",
+      "angle": "sect_ledger",
+      "lore_vi": "Thư lại Hỏa Đường Phượng Minh Cung phát tờ quyết đơn giản này cùng suất củi tháng cho đám đệ tử gác mỏ mạch linh, vừa làm bài khởi động buổi sáng vừa đỡ tốn than sưởi trong chòi đá.",
+      "lore_en": "Fire Court clerks of Phượng Minh Cung issue this single-sheet palm alongside monthly firewood rations for vein-fort sentries, doubling as a dawn warm-up in damp stone watch-posts."
+    },
+    {
+      "id": "scorch-fist",
+      "angle": "maker_quirk",
+      "lore_vi": "Tào Tẫn Kiên từng quấn vải bố ướt quanh đốt ngón tay khi dạy quyền ở Phần Vũ Đường để đám đệ tử nghe tiếng xèo mà chỉnh góc đấm. Đến nay nhiều người vẫn đánh hơi nghiêng đốt út vì thói quen đó.",
+      "lore_en": "Tào Tẫn Kiên wrapped damp burlap around his knuckles when drilling Phần Vũ Đường juniors so they could tune punch angle by the hiss; half the hall still cants the little knuckle slightly."
+    },
+    {
+      "id": "fanning-embers",
+      "angle": "field_test",
+      "lore_vi": "Đừng bao giờ mở hết nan quạt trước lúc vẩy tàn lửa: chỉ mở ba phần tư độ rộng rồi giật nhẹ ngón cái là luồng gió nóng đã gom gọn, còn xòe hết cỡ chỉ khiến hơi tản sang hai bên.",
+      "lore_en": "Never snap the ribs wide before flicking sparks: opening three-quarters and checking with the thumb keeps the draft tight, whereas a full spread dumps all the heat to the sides."
+    },
+    {
+      "id": "gourd-swallows-flame",
+      "angle": "side_effect",
+      "lore_vi": "Nghiêng miệng bầu đón ngược luồng lửa đòi hỏi người cầm phải khóa chặt hàm răng kẻo hơi nóng xộc vào cuống phổi. Dùng xong một bận, vành môi dưới thường rộp trắng suốt hai ngày.",
+      "lore_en": "Tilting the mouth into incoming flame forces the jaw locked tight lest superheated air scorch the windpipe; one draw leaves the lower lip blistered pale for two days."
+    },
+    {
+      "id": "burning-reply",
+      "angle": "lineage_dispute",
+      "lore_vi": "Các võ quán hỏa hành ở vùng núi nam vẫn cãi nhau xem nên chịu trọn lực đẩy rồi mới bật trả hay xoay hông nửa vòng cho giảm chấn động. Bản chép trôi nổi ngoài chợ thường lẫn lộn cả hai lối.",
+      "lore_en": "Southern fire drill-halls still argue over absorbing the blow square before answering versus turning the hip halfway; market pamphlets routinely jumble both halves together."
+    },
+    {
+      "id": "cinder-cloak",
+      "angle": "maker_quirk",
+      "lore_vi": "Một lão đốt than mất một tai ở chân núi Chúc Dung Khẩu chế ra dáng khoác hơi nóng quanh vai bằng cách xoay ngược hai lòng bàn tay ra sau lưng, cốt giữ tro bay không lọt vào cổ áo.",
+      "lore_en": "A one-eared charcoal-burner below Chúc Dung Khẩu shaped this shoulder wrap with both palms turned backward, first meant only to keep blown sparks out of his collar."
+    },
+    {
+      "id": "feed-the-fire",
+      "angle": "side_effect",
+      "lore_vi": "Dồn mạnh linh lực nuôi ngọn lửa gấp gáp khiến hai gò má nóng bừng còn đầu ngón chân lại lạnh ngắt vì khí rút hết lên ngực. Đệ tử mới hay hoa mắt ngay sau nhịp thở thứ hai.",
+      "lore_en": "Dumping qi into a sudden flare flushes both cheeks scarlet while the toes go ice-cold as vitality pulls chestward; green hands often turn lightheaded by the second breath."
+    },
+    {
+      "id": "flare-up",
+      "angle": "historical_scar",
+      "lore_vi": "Cách bùng tro chớp nhoáng này xuất hiện dày đặc trong các ghi chép sau trận Đan Sơn Mạch năm 1150–1158, khi mấy toán thám báo bị vây phải đốt sạch túi nhựa thông để phá vòng vây trong đêm.",
+      "lore_en": "This sudden flare-burst shows up throughout notebooks from the 1150–1158 Đan Sơn Mạch campaign, modeled on encircled scouts igniting their own pitch pouches to break night cordons."
+    },
+    {
+      "id": "hearth-mending",
+      "angle": "mortal_origin",
+      "lore_vi": "Mấy bà đỡ vùng núi lạnh thường hơ hai lòng bàn tay trên than củi rồi áp nhẹ dọc sống lưng sản phụ cho hồi sức. Tán tu hỏa căn học theo nhịp áp ấm ấy để tự trấn định khi thương nặng.",
+      "lore_en": "Mountain midwives warm both palms over wood-coals and press slowly down a patient's spine to steady shock; fire-root rogues borrowed that exact hand-cadence for bruised ribs."
+    },
+    {
+      "id": "nine-shao-ninth-movement",
+      "angle": "sect_ledger",
+      "lore_vi": "Trong lễ phổ chép tay lưu ở Phượng Minh Cung, trang dành cho khúc thứ chín luôn bỏ trắng phân nửa dưới, chỉ đóng một con dấu son nhỏ dặn hậu bối đừng tự ý nối thêm cung bậc.",
+      "lore_en": "In Phượng Minh Cung's manuscript scorebooks, the page for the ninth movement stays blank along its lower half, carrying only a small vermilion stamp warning juniors not to fill in extra notes."
+    },
+    {
+      "id": "red-lotus-ring",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hai dòng tán tu dùng hỏa ấn ở Vật Hoa Thị tranh cãi suốt nhiều năm xem vòng sen phải khép kín bằng ngón áp út hay để hở đầu ngón cái. Kẻ mua nhầm bản thiếu nét thường cháy sém cả tay áo.",
+      "lore_en": "Two fire-seal circles at Vật Hoa Thị have wrangled for years over closing the ring with the ring finger or leaving the thumb clear; buyers of cropped copies routinely singe their cuffs."
+    },
+    {
+      "id": "rekindle",
+      "angle": "field_test",
+      "lore_vi": "Thợ rèn già dặn học trò rằng muốn biết tàn lửa đã thật sự tắt hay chưa thì hắt một nhúm tro mịn qua kẽ tay: còn nghe tiếng lách tách nhỏ như hạt cải nổ nghĩa là thế đánh vẫn nối tiếp được.",
+      "lore_en": "Old smiths teach apprentices to sift a pinch of fine ash through the fingers to test dead coals: if a mustard-seed crackle answers, the strike can still catch a second life."
+    },
+    {
+      "id": "fire-bolt",
+      "angle": "sect_ledger",
+      "lore_vi": "Bài pháp quyết nhập môn rẻ nhất tại mọi sạp chợ luyện bảo, bán kèm hai tờ giấy bùa nháp giá một viên linh thạch hạ phẩm. Tám phần mười tán tu Luyện Khí đều từng tập bắn vào bia rơm ướt.",
+      "lore_en": "The cheapest fire primer on any artifact-market stall, bundled with two scrap talisman sheets for one low-grade spirit stone. Eight in ten Qi Refining rogues first drill it on damp straw targets."
+    },
+    {
+      "id": "flame-lance",
+      "angle": "historical_scar",
+      "lore_vi": "Đường phóng thẳng nặng nề này là thứ sót lại từ đội thương hỏa bộ binh thời Chiến Tranh Trục Tâm năm 502–509, khi quân giữ thành dùng ống đồng bắn lửa đẩy lùi thang gỗ dưới mưa tên.",
+      "lore_en": "This slow straight thrust descends from infantry fire-lance teams of the 502–509 War of the Pivot, when wall defenders drove brass tubes at siege ladders under arrows."
+    },
+    {
+      "id": "kindle-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Xuất phát từ động tác vỗ gió vào miệng bếp củi ẩm của người gánh hàng rong lúc trời mưa phùn, chưởng pháp bình dân này chẳng cần tới lò than hay đá lửa nên rất được đám tu sĩ nghèo ưa chuộng.",
+      "lore_en": "Born from peddlers fanning damp cook-stoves in drizzle, this plain palm needs neither brazier nor flint and stays a favorite of penniless road cultivators."
+    },
+    {
+      "id": "warm-the-hearth",
+      "angle": "maker_quirk",
+      "lore_vi": "Kẻ chép sách thuê ở Tùng Hạ Thị quen viết lộn thứ tự hai câu khẩu quyết để giữ chân khách quay lại hỏi tiếp; ai đọc xuôi từ trên xuống vẫn dùng được nhưng hay bị nóng rực hai mang tai.",
+      "lore_en": "Copyists at Tùng Hạ Thị deliberately transpose two lines of this cheap chant so buyers return for lessons; reading it straight still works, though both ears burn crimson."
+    },
+    {
+      "id": "glacier-bastion",
+      "angle": "lineage_dispute",
+      "lore_vi": "Giữa Cố Lăng Sương và Tiết Hàn Mai từng có bất đồng nhẹ về độ dốc của vách băng khi dựng trận trên Ngọc Hồ Sơn: một bên dựng thẳng đứng cho gọn đất, bên kia hơi ngả vào trong để tránh gió bắc.",
+      "lore_en": "Cố Lăng Sương and Tiết Hàn Mai once differed quietly over the wall's cant on Ngọc Hồ Sơn: one built plumb vertical to save footing, the other pitched it slightly inward against north gales."
+    },
+    {
+      "id": "lotus-seal-ground",
+      "angle": "sect_ledger",
+      "lore_vi": "Đệ tử nội môn Băng Tâm Các phải vượt qua kỳ thử sương đông chí trên sân đá Ngọc Hồ Sơn mới được cấp quyển đồ trận này. Sổ Hàn Luật Đường ghi tên từng người giữ bản để thu hồi khi hạ sơn.",
+      "lore_en": "Băng Tâm Các inner disciples earn this formation chart only after passing the solstice Frost Test on Ngọc Hồ Sơn. The Hall of Cold Law logs each copy by name and recalls it before any descent."
+    },
+    {
+      "id": "clear-heart-mirror",
+      "angle": "field_test",
+      "lore_vi": "Sư tỷ ở Ngọc Hồ Sơn thử độ tĩnh của tâm pháp bằng cách thả một chiếc kim lạnh rơi xuống chậu đồng ngay sau gáy đệ tử. Con ngươi ai khẽ đảo sang bên là phải ngồi lại trước gương đen thêm ba canh.",
+      "lore_en": "Seniors on Ngọc Hồ Sơn test this stillness by dropping a cold needle into a brass basin behind the learner's neck. Any flicker of the pupil sends them back before the black mirror for three more watches."
+    },
+    {
+      "id": "heart-in-the-jade-vessel",
+      "angle": "side_effect",
+      "lore_vi": "Giữ tâm tĩnh tuyệt đối theo lối Băng Tâm Các suốt nhiều năm khiến nhịp nói chậm hẳn lại và bàn tay luôn lạnh như ngọc vừa lấy dưới giếng. Người mới nhập môn thường ngủ chập chờn không thấy mộng.",
+      "lore_en": "Years inside Băng Tâm Các's frozen calm slow a cultivator's speech and leave both hands as cool as well-drawn jade. Novices often sleep shallowly without a single dream."
+    },
+    {
+      "id": "rime-lotus",
+      "angle": "maker_quirk",
+      "lore_vi": "Họa sư khắc bản đồ trận đầu tiên ở Ngọc Hồ Sơn vốn là người đẽo dấu đá nên vẽ năm cánh hoa có gờ sắc như mũi đục. Đệ tử đời sau giữ nguyên nét gãy góc ấy dù không ai còn nhớ tay thợ cũ.",
+      "lore_en": "The carver who cut Ngọc Hồ Sơn's first lotus diagram came from seal-stone work and gave all five petals chisel-sharp corners. Later generations kept the angular cuts long after his name faded."
+    },
+    {
+      "id": "cold-light-on-iron-mail",
+      "angle": "historical_scar",
+      "lore_vi": "Kiếm chiêu này lưu truyền từ mấy đội tuần biên thời gió bắc cắt da quanh Hàn Sương Châu, khi kiếm sĩ học cách nương ánh trăng phản trên giáp sắt địch mà định hướng đòn chém thứ hai.",
+      "lore_en": "This sword sequence dates from winter border patrols across Hàn Sương Châu, where bladesmen learned to read moonlight off an enemy's iron mail to line up the follow-on stroke."
+    },
+    {
+      "id": "watchmans-gong",
+      "angle": "mortal_origin",
+      "lore_vi": "Tiếng gõ lảnh lót cuối đường kiếm mượn đúng nhịp đánh mõ đồng báo canh ba của lính gác thành phương bắc, giúp người ra đòn giữ tỉnh táo giữa cơn gió lạnh dễ làm tê ngón tay.",
+      "lore_en": "The crisp final tap borrows the third-watch brass gong of northern wall sentries, keeping a swordsman awake when numbing wind dulls the fingers."
+    },
+    {
+      "id": "eighth-month-snow",
+      "angle": "historical_scar",
+      "lore_vi": "Lê Hoa Am lập năm 600 đặt tên chiêu theo trận tuyết trái mùa tháng tám năm xưa từng phủ trắng mái ngói am trước buổi sớm thu phân. Ni cô giữ đền băng phương bắc vẫn tập bài này đúng ngày ấy mỗi năm.",
+      "lore_en": "Founded in 600, Lê Hoa Am named this form after an unseasonable eighth-month snow that buried the abbey tiles before equinox. Nuns of the Northern Glacier Shrine still drill it every year on that date."
+    },
+    {
+      "id": "lay-the-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Thái Lê Tuyết giữ chức trụ trì Lê Hoa Am từ năm 1020 quy định chỉ những ni cô trực gác miếu băng đủ năm mùa đông mới được sao bài hạ ấn này ra lụa trắng mang theo người.",
+      "lore_en": "Abbess of Lê Hoa Am since 1020, Thái Lê Tuyết rules that only nuns who stand five winters at the glacier shrine may copy this cold seal onto white silk for travel."
+    },
+    {
+      "id": "sit-against-the-door",
+      "angle": "side_effect",
+      "lore_vi": "Ngồi bó gối dựa lưng vào cánh cửa đóng băng suốt mùa luyện công làm bả vai cứng lại và hơi thở trong phòng ấm luôn phả ra làn khói trắng mỏng. Nhiều đệ tử Lê Hoa Am đi chợ cũng phải khoác áo bông giữa mùa hạ.",
+      "lore_en": "Sitting knees-drawn against frost-shut doors stiffens the shoulder blades and keeps a pale plume on the breath even indoors. Several Lê Hoa Am nuns wear quilted coats to market in midsummer."
+    },
+    {
+      "id": "five-petals-of-cold",
+      "angle": "maker_quirk",
+      "lore_vi": "Tần Tuyết Cầm vốn quen gảy cầm nên tách năm đường kiếm nhanh thành đúng năm phím ngón theo lối đánh dây tơ. Ai không biết cầm phổ thường ra mũi thứ tư hơi vội làm lệch cả nhịp cuối.",
+      "lore_en": "Used to plucking a zither, Tần Tuyết Cầm spaced these five quick cuts like silk-string fingerings. Learners who cannot read zither notation rush the fourth thrust and throw the closing beat off."
+    },
+    {
+      "id": "hidden-fragrance",
+      "angle": "field_test",
+      "lore_vi": "Kiếm sĩ dày dạn ở Băng Tâm Các không đuổi theo bóng áo trắng thoáng qua mà nhìn xuống vết gót giày trên nền tuyết mịn. Bóng giả chẳng bao giờ ép nổi lớp tuyết tơi lún xuống dù nửa phân.",
+      "lore_en": "Seasoned Băng Tâm Các duelists ignore the darting white hem and watch heel-prints on fresh snow; a cold decoy never presses powder down even half a nail's depth."
+    },
+    {
+      "id": "plum-falls-on-snow",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hàn Luật Đường muốn mũi kiếm hạ thẳng theo phương đứng cho gọn luật, còn phái kiếm cầm lại thích xoay lưỡi nghiêng ba phần như cánh mai rụng. Hai bản đồ giải vẫn nằm cạnh nhau trong tủ gỗ mà chẳng ai gộp lại.",
+      "lore_en": "The Hall of Cold Law prefers a plumb vertical drop, whereas the zither-sword branch cants the edge slightly like falling plum petals. Both diagrams sit side by side in the cedar cabinet unmerged."
+    },
+    {
+      "id": "shattering-mantle",
+      "angle": "side_effect",
+      "lore_vi": "Mỗi lần lớp sương hộ thân này vỡ tung, làn da dưới lớp áo lót lại râm ran như bị trăm mũi kim châm và mất cảm giác nóng lạnh suốt một canh giờ.",
+      "lore_en": "Whenever this frost shell cracks apart, the skin beneath the tunic prickles like a hundred needles and loses all sense of heat or cold for a full watch."
+    },
+    {
+      "id": "sleet-volley",
+      "angle": "lineage_dispute",
+      "lore_vi": "Bản chép của Băng Tâm Các giữ đủ ba nhịp phóng rải rác, còn vài tàn bản trôi nổi ngoài hải đảo lại gộp thành một loạt dày đặc hơn. Chưa ai chứng minh nổi lối nào gần với nguyên bản cổ hơn.",
+      "lore_en": "Băng Tâm Các's transcript keeps three measured volleys, while island fragments compress them into one dense hail. No one has proved which version stands closer to the ancient original."
+    },
+    {
+      "id": "stilled-instant",
+      "angle": "historical_scar",
+      "lore_vi": "Bài ấn lạnh buốt này còn sót lại từ thời kỳ trước khi Thất Tọa dựng sơn môn, khi các ẩn tu ven biển bắc khắc khẩu quyết lên đá huyền vũ để tránh mực đóng băng trong hang gió.",
+      "lore_en": "This quiet cold seal survives from before the Seven Sects raised their gates, first scratched into northern basalt by sea hermits whose ink froze solid in wind-scoured caves."
+    },
+    {
+      "id": "black-ice-glaze",
+      "angle": "field_test",
+      "lore_vi": "Băng tu vùng hàn duyên nhận ra lớp băng đen thật nhờ tiếng lạo xạo rất nhỏ khi mũi giày xoay nửa vòng trên đá. Băng thường trơn trượt ngay, còn băng đen giữ chặt đế giày thêm đúng nửa nhịp thở.",
+      "lore_en": "Frost-coast cultivators spot true black ice by the dry crunch under a half-turned boot: plain ice slips at once, while black glaze grips the sole half a breath before giving way."
+    },
+    {
+      "id": "deep-winter-form",
+      "angle": "side_effect",
+      "lore_vi": "Bước vào thế đông sâu này quá lâu làm mạch đập ở cổ chậm xuống rõ rệt và hai đầu ngón chân tím tái. Người giữ thế ở Lê Hoa Am phải đun nước gừng ngâm chân ngay khi kết thúc buổi tập.",
+      "lore_en": "Lingering inside this winter stillness slows the throat pulse noticeably and turns the toes dusky blue. Lê Hoa Am practitioners steep ginger water for their feet the moment practice ends."
+    },
+    {
+      "id": "rime-lock-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Hàn Luật Đường dùng thủ ấn khóa sương này khi niêm phong thuyền chở khoáng sản vi phạm giấy phép ven bờ Hàn Sương Châu, ghi rõ số dấu đóng vào sổ thuế mùa đông.",
+      "lore_en": "The Hall of Cold Law stamps this frost lock onto unlicensed ore skiffs along Hàn Sương Châu, logging every seal-count in the winter wharf registry."
+    },
+    {
+      "id": "shatter-palm",
+      "angle": "mortal_origin",
+      "lore_vi": "Cú vỗ mạnh bằng cạnh lòng bàn tay xuất phát từ thợ đục băng trên hồ đóng cứng mùa đông, những người biết gõ đúng vân nứt để tách khối băng vuông vức mà không làm vỡ vụn.",
+      "lore_en": "This crisp heel-palm comes from winter lake ice-cutters who tap straight along the grain to cleave clean blocks without splintering the slab."
+    },
+    {
+      "id": "ice-toll-stamp",
+      "angle": "lineage_dispute",
+      "lore_vi": "Khi ấn xuống mặt băng, một nhánh ở Lê Hoa Am giữ cùi chỏ khép sát sườn cho khỏi trượt lực, nhánh kia lại mở khuỷu ngang vai để dễ rút tay về. Cả hai đều chê dáng của bên kia dễ hở mạng sườn.",
+      "lore_en": "On the downward press, one Lê Hoa Am branch pins the elbow to the ribs for steadiness while the other lifts it shoulder-high for a quicker pull-back. Each faults the other for exposing the flank."
+    },
+    {
+      "id": "ice-frost-tithe-gust",
+      "angle": "field_test",
+      "lore_vi": "Đừng phất quạt khi chân trước còn nhấc gót: luồng lạnh quật ngược rất gắt sẽ kéo lệch bả vai nếu đế giày không bám sát mặt sân trước lúc mở nan.",
+      "lore_en": "Never sweep the fan while the front heel is still lifted; the sharp backdraft pulls the shoulder off line unless the sole bites flat into the yard before the ribs open."
+    },
+    {
+      "id": "ice-hoarfrost-prick",
+      "angle": "maker_quirk",
+      "lore_vi": "Động tác kẹp châm giữa đốt ngón giữa và ngón áp út thoạt trông gượng gạo, vốn do một nữ thợ thêu mỏ băng quen giữ kim bằng hai ngón ấy để ngón trỏ còn đỡ khung lụa.",
+      "lore_en": "Pinching the needle between middle and ring fingers looks awkward at first, a habit passed down from a frost-coast embroiderer who kept her forefinger free to steady the silk frame."
+    },
+    {
+      "id": "ice-stilled-thread-prick",
+      "angle": "side_effect",
+      "lore_vi": "Rút mũi châm theo đường thẳng đứng không đổi hướng khiến dây chằng dọc cánh tay căng cứng, thả tay xuống rồi ngón cái vẫn hơi giật nhẹ suốt vài nhịp thở.",
+      "lore_en": "Drawing the needle along an unbroken vertical line pulls the forearm tendons taut, leaving the thumb twitching faintly for several breaths after release."
+    },
+    {
+      "id": "frostbound-toll",
+      "angle": "sect_ledger",
+      "lore_vi": "Biên bản thu lệ phí qua đèo băng ở Tống Khách Thị từng ghi chép bài quyết lạnh này như dấu hiệu riêng của đội hộ tống được cấp thẻ thông hành mùa đông.",
+      "lore_en": "Pass-toll rolls at Tống Khách Thị once listed this cold seal as the recognition sign of escort teams cleared for winter road permits."
+    },
+    {
+      "id": "leaking-seal",
+      "angle": "lineage_dispute",
+      "lore_vi": "Tán tu băng hành ở chợ bắc tranh nhau mãi xem nét khóa cuối nên vẽ ngược chiều kim đồng hồ hay bỏ lửng nửa vòng. Bản chép thiếu nét bán giá rẻ hơn hẳn hai viên linh thạch.",
+      "lore_en": "Northern market rogues argue endlessly over turning the final stroke counterclockwise or leaving the half-circle open; cropped copies sell two spirit stones cheaper."
+    },
+    {
+      "id": "rime-mantle",
+      "angle": "mortal_origin",
+      "lore_vi": "Thợ săn gấu tuyết vùng biên thường phơi áo da ướt ngoài gió bắc cho đóng một lớp vỏ băng mỏng chắn răng thú; tu sĩ băng căn phỏng theo lối ấy dựng thành tầng sương bọc vai.",
+      "lore_en": "Border snow-bear hunters freeze damp hide coats in north wind to form a thin ice crust against fangs, and ice-root cultivators mimicked that trick into a shoulder shell."
+    },
+    {
+      "id": "undertow",
+      "angle": "field_test",
+      "lore_vi": "Người phục kích dưới băng không đợi tiếng bước chân mà nghe tiếng thở hổn hển nặng dần của kẻ đối diện. Hơi thở vừa đứt quãng nửa nhịp là lúc đường kiếm lạnh rút ra sạch nhất.",
+      "lore_en": "Ambushers on frozen flats wait not for footsteps but for the opponent's ragged breathing to hitch; the half-beat pause after an empty exhale opens the cleanest draw."
+    },
+    {
+      "id": "frost-seal",
+      "angle": "field_test",
+      "lore_vi": "Tán tu phương bắc mua bản ấn rẻ ở Tống Khách Thị hay bấm thử xuống phiến đá ẩm ngay trước sạp: nếu hạt nước không đọng thành viền sương trắng sau hai hơi thở thì trả lại không mua.",
+      "lore_en": "Northern rogues buying this cheap seal at Tống Khách Thị test it on damp slate right beside the stall: if no pale rime rim forms within two breaths, they hand the pamphlet back."
+    },
+    {
+      "id": "rime-brand",
+      "angle": "sect_ledger",
+      "lore_vi": "Đội tuần kho muối mùa đông ở các trấn phía bắc học thuộc dấu ấn đơn giản này để đánh dấu thùng hàng đã nộp lệ phí, sau đó quen tay đem luôn vào lúc xô xát ngoài bến.",
+      "lore_en": "Winter salt-storehouse patrols in northern towns drill this plain stamp to mark cleared crates, then carry the exact gesture into wharf brawls."
+    },
+    {
+      "id": "rime-needle",
+      "angle": "mortal_origin",
+      "lore_vi": "Bọn trẻ vùng tuyết quen bẻ băng rủ dưới mái hiên phóng thi vào gốc cây khô; mấy tu sĩ Luyện Khí lớn lên từ đó chỉ việc ghép thêm luồng khí lạnh vào cú búng hai ngón tay cũ.",
+      "lore_en": "Snow-country children snap icicles off eaves to flick at dead stumps; Qi Refining cultivators raised there merely folded cold qi into the same two-finger snap."
+    },
+    {
+      "id": "name-the-flaw",
+      "angle": "sect_ledger",
+      "lore_vi": "Học đồ Thiên Bảo Trai trước khi được cầm búa thử ngọc phải qua ba năm đứng quầy chỉ ra vết nứt nhỏ nhất trên đồ cũ khách mang cầm. Nhát chỉ điểm này giữ nguyên cái gõ ngón sắc lạnh ấy.",
+      "lore_en": "Before touching an assay hammer, Thiên Bảo Trai apprentices spend three years behind the counter spotting hairline flaws on pawned wares. This pointed strike keeps that exact sharp tap."
+    },
+    {
+      "id": "third-price",
+      "angle": "field_test",
+      "lore_vi": "Ở phòng đấu giá Thiên Bảo Trai, khách trả tới giá thứ ba mới lộ đáy túi thật của mình. Người luyện nhãn pháp này cũng không vội đánh ngay mà đợi đối thủ đổi thế lần thứ ba mới ra đòn.",
+      "lore_en": "At Thiên Bảo Trai's auction tables, a bidder shows his real purse only on the third call. Practitioners of this appraisal strike wait for the opponent's third guard shift before committing."
+    },
+    {
+      "id": "the-seventh-star-falls",
+      "angle": "historical_scar",
+      "lore_vi": "Dao Quang Đường của Thiên Xu Tông giữ thế thương trầm này từ sau năm 874 khi dẹp Phá Quân Môn trên Dao Quang Lĩnh, chỉ dạy cho đệ tử nội môn đã đọc hết bia chiến công ngoài sân đá.",
+      "lore_en": "Thiên Xu Tông's Dao Quang Hall has preserved this patient spear thrust since crushing Phá Quân Môn on Dao Quang Lĩnh in 874, teaching it only to inner disciples who have read the yard victory stele."
+    },
+    {
+      "id": "drink-within-a-breath",
+      "angle": "historical_scar",
+      "lore_vi": "Khoái Thiết Ưng mang đường đao gấp gáp này chạy lên phương bắc từ ngày trại Hắc Phong vỡ tan. Con gái nuôi của lão đứng bán thảo dược ngoài chợ vẫn nhận ra khách cũ qua nhịp thu lưỡi gọn lỏn ấy.",
+      "lore_en": "Khoái Thiết Ưng carried this brisk saber cut north when the Hắc Phong stockade broke. His adopted daughter selling herbs in market stalls still spots old stockade hands by that abrupt recovery."
+    },
+    {
+      "id": "ring-the-flaw",
+      "angle": "maker_quirk",
+      "lore_vi": "Liêu Thính Kim chuyên thẩm định chuông đồng ở Thiều Âm Thị có thói quen gõ nhẹ đốt ngón tay vào vành chuông trước khi trả giá. Bà đem nguyên cú gõ thử âm ấy biến thành đòn đánh tìm khe hở.",
+      "lore_en": "Bronze appraiser Liêu Thính Kim of Thiều Âm Thị raps a knuckle against every bell rim before quoting a price, and turned that exact sounding tap into a strike that hunts hairline cracks."
+    },
+    {
+      "id": "vault-coin-toss",
+      "angle": "sect_ledger",
+      "lore_vi": "Sổ nội bộ nhà Kim Vạn Lý ghi rõ mọi hộ vệ cầm đồng tiền kho đều phải ký nhận từng xấp trước khi rời thương quán; mất một đồng giữa đường phải trừ thẳng vào tiền công cuối mùa.",
+      "lore_en": "Kim Vạn Lý's house ledger requires every vault guard to sign for each coin-stack before leaving the compound; losing one piece on the road comes straight out of season pay."
+    },
+    {
+      "id": "first-petal",
+      "angle": "lineage_dispute",
+      "lore_vi": "Ngạo Tuyết Phái lập năm 1105 vẫn chia hai ý về mũi kiếm mở màn này: bên lò rèn muốn đâm thẳng cho mau quen tay, còn nhóm gác cổng mai lại bắt xoay nhẹ mũi kiếm lên nửa tấc cho đúng lễ phái.",
+      "lore_en": "Founded in 1105, Ngạo Tuyết Phái still splits over this opening thrust: forge disciples drive it straight for speed, while plum-gate sentries lift the point half an inch to honor house form."
+    }
+  ]
+}

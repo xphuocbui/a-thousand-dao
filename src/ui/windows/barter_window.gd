@@ -1069,17 +1069,18 @@ func _build_tier1_row(parent: Control, it: Dictionary, side: String, haggled: bo
 	)
 	b.set_meta(&"copy_text", "%s — %s\n%s" % [nm_text, HudReadouts.format_stones_tooltip(price), "\n".join(lines)])
 	b.gui_input.connect(_on_copyable_gui_input.bind(b))
-	TooltipLayer.set_tip(
-		b,
-		{
-			"id": "barter_t1_%s_%s" % [side, iid],
-			"title": "%s (%s)" % [str(it.get("name", iid)), rword],
-			"fact": HudReadouts.format_stones_tooltip(price),
-			"summary": str(it.get("text", "")),
-			"lines": lines,
-			"footer_hint": _t_dyn(FIRST_USE_HINT)
-		}
-	)
+	var t1_tip := {
+		"id": "barter_t1_%s_%s" % [side, iid],
+		"title": "%s (%s)" % [str(it.get("name", iid)), rword],
+		"fact": HudReadouts.format_stones_tooltip(price),
+		"summary": str(it.get("text", "")),
+		"lines": lines,
+		"footer_hint": _t_dyn(FIRST_USE_HINT)
+	}
+	var t1_lore: String = ItemCardView.resolve_item_lore(it, _loc())
+	if t1_lore != "":
+		t1_tip["lore"] = t1_lore
+	TooltipLayer.set_tip(b, t1_tip)
 	b.pressed.connect(select_tier1_item.bind(iid, side))
 	parent.add_child(b)
 	_t1_rows[row_key] = b
@@ -1368,17 +1369,18 @@ func _build_tier2_card(
 	b.accessibility_name = "%s, %s%s" % [title_s, val_str, (", " + ", ".join(badges)) if not badges.is_empty() else ""]
 	b.set_meta(&"copy_text", "%s — %s\n%s" % [title_s, val_str, "\n".join(tip_lines)])
 	b.gui_input.connect(_on_copyable_gui_input.bind(b))
-	TooltipLayer.set_tip(
-		b,
-		{
-			"id": "barter_t2_%s_%s" % ["p" if is_player_side else "n", iid],
-			"title": "%s (%s)" % [name_s, rword],
-			"fact": fact_s,
-			"summary": str(it.get("text", "")),
-			"lines": tip_lines,
-			"footer_hint": _t_dyn(FIRST_USE_HINT)
-		}
-	)
+	var t2_tip := {
+		"id": "barter_t2_%s_%s" % ["p" if is_player_side else "n", iid],
+		"title": "%s (%s)" % [name_s, rword],
+		"fact": fact_s,
+		"summary": str(it.get("text", "")),
+		"lines": tip_lines,
+		"footer_hint": _t_dyn(FIRST_USE_HINT)
+	}
+	var t2_lore: String = ItemCardView.resolve_item_lore(it, _loc())
+	if t2_lore != "":
+		t2_tip["lore"] = t2_lore
+	TooltipLayer.set_tip(b, t2_tip)
 	if not disabled_card:
 		if is_player_side:
 			b.pressed.connect(toggle_player_item.bind(iid))

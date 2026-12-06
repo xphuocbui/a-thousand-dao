@@ -1812,26 +1812,24 @@ func _build_r3_blueprints() -> void:
 				_armed_confirm = {}
 				_rebuild_workbench()
 		)
-		(
-			TooltipLayer
-			. set_tip(
-				b,
-				{
-					"title": bname,
-					"fact":
-					_t(
-						"ui.refining.blueprints.tip_fact",
-						{"grade": g_idx, "tier": min_t, "lv": int(bp.get("min_level", 0))}
-					),
-					"summary":
-					(
-						_t("ui.refining.blueprints.tip_known")
-						if is_known
-						else _t("ui.refining.blueprints.tip_unknown", {"src": src_hint})
-					),
-				}
-			)
-		)
+		var bp_lore: String = l.resolve_optional_data("items_named", nid, "lore") if l != null else ""
+		var bp_tip := {
+			"title": bname,
+			"fact":
+			_t(
+				"ui.refining.blueprints.tip_fact",
+				{"grade": g_idx, "tier": min_t, "lv": int(bp.get("min_level", 0))}
+			),
+			"summary":
+			(
+				_t("ui.refining.blueprints.tip_known")
+				if is_known
+				else _t("ui.refining.blueprints.tip_unknown", {"src": src_hint})
+			),
+		}
+		if bp_lore != "":
+			bp_tip["lore"] = bp_lore
+		TooltipLayer.set_tip(b, bp_tip)
 		list_box.add_child(b)
 	if not known_any and not show_unknown_codex:
 		_UI.wlbl(list_box, _t("ui.refining.blueprints.empty_learned"), 14, Illustrated.INK, &"", "EmptyBlueprintsLabel")
@@ -1900,15 +1898,15 @@ func _build_r3_upgrade() -> void:
 				_armed_confirm = {}
 				_rebuild_workbench()
 		)
-		TooltipLayer.set_tip(
-			b,
-			{
-				"title": aname,
-				"fact": "%s · ATK %d · DEF %d" % [tag_s, int(a.get("attack", 0)), int(a.get("defense", 0))],
-				"summary":
-				_t("ui.refining.upgrade.eligible_for", {"mode": _sub_mode_title()}) if is_elig else elig_reason
-			}
-		)
+		var up_tip: Dictionary = {
+			"title": aname,
+			"fact": "%s · ATK %d · DEF %d" % [tag_s, int(a.get("attack", 0)), int(a.get("defense", 0))],
+			"summary": _t("ui.refining.upgrade.eligible_for", {"mode": _sub_mode_title()}) if is_elig else elig_reason
+		}
+		var up_lore: String = ItemCardView.resolve_item_lore(a, _loc())
+		if up_lore != "":
+			up_tip["lore"] = up_lore
+		TooltipLayer.set_tip(b, up_tip)
 		list_box.add_child(b)
 	if not any_shown or not any_eligible:
 		_UI.lbl(
@@ -2053,14 +2051,15 @@ func _build_r3_natal() -> void:
 				_armed_confirm = {}
 				_rebuild_workbench()
 		)
-		TooltipLayer.set_tip(
-			b,
-			{
-				"title": aname,
-				"fact": _t("ui.refining.natal.slot_fact", {"slot": slot_lbl}),
-				"summary": _t("ui.refining.natal.cand_tip") if why == "" else why
-			}
-		)
+		var nat_tip: Dictionary = {
+			"title": aname,
+			"fact": _t("ui.refining.natal.slot_fact", {"slot": slot_lbl}),
+			"summary": _t("ui.refining.natal.cand_tip") if why == "" else why
+		}
+		var nat_lore: String = ItemCardView.resolve_item_lore(a, _loc())
+		if nat_lore != "":
+			nat_tip["lore"] = nat_lore
+		TooltipLayer.set_tip(b, nat_tip)
 		sec_nat.add_child(b)
 
 

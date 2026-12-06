@@ -3017,8 +3017,18 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	if cur.is_empty():
 		_active_board = null
 		var row := _UI.hflow(centre, 8, 8, "PlainRow")
+		var l_plain: Loc = _loc()
 		for a in Array(f.get("pool", [])):
-			row.add_child(_art_icon(str(a.icon), 56.0, str(a.name)))
+			var aid: String = str(a.get("id", ""))
+			var plain_tip: Dictionary = {"title": str(a.name)}
+			var plain_lore: String = (
+				l_plain.resolve_optional_data("combat_library", aid, "lore")
+				if (l_plain != null and aid != "")
+				else ""
+			)
+			if plain_lore != "":
+				plain_tip["lore"] = plain_lore
+			row.add_child(_art_icon(str(a.icon), 56.0, plain_tip))
 		var plain_note := _UI.wlbl(
 			centre, _t("ui.char.no_rules_no_reservation_no_fuel_choose_a_for"), 13, Color("#E8DFC8"), &"", "", true
 		)
@@ -3029,6 +3039,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		)
 		var board := FormationBoard.new()
 		board.name = "Board"
+		board.loc = _loc()
 		_UI.ctl(board, {"min": Vector2(0, 220 if compact else 320), "sfh": Control.SIZE_EXPAND_FILL})
 		board.node_px = 21.0 if compact else 34.0
 		board.selected = _sel_node
@@ -4235,7 +4246,7 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 	row.offset_top = 4
 	row.offset_bottom = -4
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := _art_icon(str(a.icon), 48.0, str(a.name))
+	var ic := _art_icon(str(a.icon), 48.0, null)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(ic)
 	var col := _UI.vbox(row, 2, "", true)
@@ -4261,24 +4272,28 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_UI.ctl(where, {"fs": 12, "mf": Control.MOUSE_FILTER_IGNORE})
 	col.add_child(where)
+	var aid: String = str(a.id)
+	var l_art: Loc = _loc()
+	var art_lore: String = l_art.resolve_optional_data("combat_library", aid, "lore") if l_art != null else ""
+	var art_tip := {
+		"title": str(a.name),
+		"fact": where.text,
+		"summary":
+		(
+			_t("ui.char.select_a_node_on_the_board_then_click_this_a")
+			if _sel_node == 0
+			else _t("ui.char.place_it_in_node", {"p0": _sel_node})
+		)
+	}
+	if art_lore != "":
+		art_tip["lore"] = art_lore
 	_UI.ctl(
 		b,
 		{
 			"a11y": "%s, %s" % [str(a.name), where.text],
-			"tip":
-			{
-				"title": str(a.name),
-				"fact": where.text,
-				"summary":
-				(
-					_t("ui.char.select_a_node_on_the_board_then_click_this_a")
-					if _sel_node == 0
-					else _t("ui.char.place_it_in_node", {"p0": _sel_node})
-				)
-			}
+			"tip": art_tip
 		}
 	)
-	var aid: String = str(a.id)
 	var slot_name: String = _formation_preset_slot
 	b.pressed.connect(
 		func():
@@ -4304,7 +4319,7 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 	return b
 
 
-func _art_icon(path: String, px: float, what: String) -> Control:
+func _art_icon(path: String, px: float, tip: Variant = null) -> Control:
 	var frame := _UI.panel(null, Illustrated.box(Color("#120B07"), Color("#9E7F45"), 1, 2.0, 3))
 	_UI.ctl(frame, {"min": Vector2(px, px), "sfv": Control.SIZE_SHRINK_CENTER})
 	var t := TextureRect.new()
@@ -4316,8 +4331,10 @@ func _art_icon(path: String, px: float, what: String) -> Control:
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(t)
-	TooltipLayer.set_tip(frame, what)
+	if tip != null:
+		TooltipLayer.set_tip(frame, tip)
 	return frame
 
 
@@ -4430,13 +4447,19 @@ func _build_cong_phap(v: Dictionary, parent: Control) -> void:
 		cd.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if is_active_slot:
 			cd.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS, 2, 6.0, 2))
-		TooltipLayer.set_tip(
-			cd,
-			{
-				"title": str(t.get("name", label)),
-				"summary": _tech_text(t) if not t.is_empty() else _t("ui.char.an_empty_slot")
-			}
+		var l_cp: Loc = _loc()
+		var t_lore: String = (
+			l_cp.resolve_optional_data("items_cong_phap", str(t.get("id", "")), "lore")
+			if (l_cp != null and not t.is_empty())
+			else ""
 		)
+		var slot_tip := {
+			"title": str(t.get("name", label)),
+			"summary": _tech_text(t) if not t.is_empty() else _t("ui.char.an_empty_slot")
+		}
+		if t_lore != "":
+			slot_tip["lore"] = t_lore
+		TooltipLayer.set_tip(cd, slot_tip)
 		col.add_child(cd)
 		var change := _UI.btn(null, "", Callable(), "Change_%s_%d" % [slot_id, idx], &"", Vector2.ZERO, null, locked)
 		change.text = _t("ui.char.change")
@@ -4486,6 +4509,12 @@ func _build_cong_phap(v: Dictionary, parent: Control) -> void:
 		var tex: Texture2D = _load_icon_tex(icon_path)
 		if tex != null:
 			_prepend_row_icon(r, tex, "KnownTechIcon", 24.0)
+		var l_sp: Loc = _loc()
+		var sp_lore: String = (
+			l_sp.resolve_optional_data("items_cong_phap", str(k.get("id", "")), "lore") if l_sp != null else ""
+		)
+		if sp_lore != "":
+			TooltipLayer.set_tip(r, {"title": str(k.get("name", "")), "summary": _tech_text(k), "lore": sp_lore})
 
 
 # A technique card's icon: its own painted icon when one exists (assets/icons/techniques/tech_<id>.png), else its first
@@ -4541,6 +4570,12 @@ func _build_chooser(v: Dictionary, slot: String, index: int, current: Dictionary
 			why = _t("ui.char.in_this_slot_now")
 		b.text = "    " + str(k.name) + (("  — " + why) if why != "" else "")
 		b.disabled = why != ""
+		var l_ch: Loc = _loc()
+		var ch_lore: String = (
+			l_ch.resolve_optional_data("items_cong_phap", str(k.get("id", "")), "lore") if l_ch != null else ""
+		)
+		if ch_lore != "":
+			TooltipLayer.set_tip(b, {"title": str(k.get("name", "")), "summary": _tech_text(k), "lore": ch_lore})
 		var key: String = str(k.key)
 		b.pressed.connect(func(): _pick(slot, index, key))
 		box.add_child(b)

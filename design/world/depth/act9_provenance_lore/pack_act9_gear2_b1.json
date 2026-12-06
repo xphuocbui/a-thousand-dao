@@ -1,0 +1,945 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_gear2_b1",
+  "owner": "@a9-gear-2",
+  "domain": "items_named",
+  "wave": "b1",
+  "entries": [
+    {
+      "id": "bth-crossing-lamp",
+      "angle": "mortal_origin",
+      "lore_vi": "Đóng theo kiểu đèn lái thuyền đò qua eo biển, thân đồng bọc lưới gai trét hắc ín chống sóng tạt. Đêm nào cập bến Tương Phùng Thị sau chuyến Nhạn Thanh Thành, Ông Tế Độ cũng xách nó lên bờ như rước đèn đưa đám.",
+      "lore_en": "Built like a strait-ferry stern lantern, its bronze cage wrapped in tarred hemp cord against spray. Every night Ông Tế Độ docks at Tương Phùng Thị from Nhạn Thanh Thành, he carries it ashore like a funeral lamp."
+    },
+    {
+      "id": "bth-claw-king-shell",
+      "angle": "maker_quirk",
+      "lore_vi": "Mai cua khổng lồ vớt từ bãi lầy nước lợ dưới sàn gỗ trầm của Bình Thủy Môn, chỉ nạo sạch thịt rồi hong gió ba mùa thay vì hun lửa. Lương Bạch Tần khoác nó sau lưng nặng như một cánh cửa gỗ lim.",
+      "lore_en": "A giant carapace hauled from the brackish crab-flats beneath Bình Thủy Môn's agarwood stilts, cured three seasons in salt wind rather than kiln smoke. Lương Bạch Tần slings it across her back like an ironwood door."
+    },
+    {
+      "id": "bth-ferry-token-ring",
+      "angle": "sect_ledger",
+      "lore_vi": "Đúc từ thoi đồng thẻ thuyền của Bình Thủy Môn năm 1110 khi Bùi Phiêu Bình lên nắm quyền, mặt trong khắc mộc bến thủy từng chuyến vượt eo. Chủ tàu nào thấy dấu ấn này trên tờ trình đều tự giác nhường cầu tàu trước.",
+      "lore_en": "Cast from Bình Thủy Môn ferry brass in Year 1110 when Bùi Phiêu Bình took the helm, its inner band carries the strait-crossing stamp. Shipmasters who spot that mark on a bill of lading yield the berth without a word."
+    },
+    {
+      "id": "bth-following-wind-fan",
+      "angle": "field_test",
+      "lore_vi": "Dán bằng vải buồm mộc đã qua bảy mùa gió mặn rồi ghim nan tre ngâm nước biển. Bùi Phiêu Bình cài nó ngang thắt lưng và chỉ cần liếc nếp vải phồng nhẹ nơi mép quạt là đoán ra hướng gió đổi ngoài cửa vịnh.",
+      "lore_en": "Faced in unbleached sailcloth cured through seven salt seasons over brine-soaked bamboo ribs. Tucked in Bùi Phiêu Bình's sash, the slightest ripple along its hem warns him when the bay wind is about to turn."
+    },
+    {
+      "id": "bth-phieu-bong-tide-mirror",
+      "angle": "lineage_dispute",
+      "lore_vi": "Di vật cuối cùng Lương Bạch Tần mang từ Phiêu Bồng Quán cũ về Triều Điện Bình Thủy Môn. Các trưởng lão cũ vẫn tranh cãi xem bà nên nộp chiếc gương rạn chân chim này vào kho tông môn hay giữ riêng.",
+      "lore_en": "The last relic Lương Bạch Tần brought from vanished Phiêu Bồng Quán to Bình Thủy Môn's Tide Hall. Older elders still argue whether she should surrender this hairline-cracked mirror to the main vault or keep it."
+    },
+    {
+      "id": "bth-shell-gatherer-robe",
+      "angle": "side_effect",
+      "lore_vi": "Khâu từ vải buồm thô chưa tẩy từng ngâm trong vũng triều ròng nên sợi vải lúc nào cũng se lạnh mùi bùn mặn. Khoác nó đi qua hành lang Triều Điện, gấu áo Lương Bạch Tần thường để lại từng vệt ẩm lấm tấm trên ván khô.",
+      "lore_en": "Sewn from raw sailcloth steeped in low-tide pools, its weave keeps the cold scent of brackish silt. Whenever Lương Bạch Tần walks the dry Tide Hall planks, the hem leaves faint damp spots behind her."
+    },
+    {
+      "id": "bth-strait-crossing-coat",
+      "angle": "mortal_origin",
+      "lore_vi": "Cắt theo mẫu áo tơi dầu của hoa tiêu chở hàng vượt eo, phần cổ cao đủ che gió tạt và râu bạc muối của Bùi Phiêu Bình khi đứng mũi thuyền.",
+      "lore_en": "Cut after a cargo pilot's oiled sea coat, its high collar built to shelter Bùi Phiêu Bình's salt-crusted beard at the bow."
+    },
+    {
+      "id": "bvc-moulted-feather-fan",
+      "angle": "maker_quirk",
+      "lore_vi": "Kết hoàn toàn từ lông rụng nhặt dưới lưới tre Bách Vũ Các từ năm 1110, tuyệt không nhổ một sợi nào trên mình chim sống nên các đầu lông dài ngắn chẳng đều nhau.",
+      "lore_en": "Bound strictly from shed plumes gathered beneath Bách Vũ Các's bamboo nets since Year 1110, leaving its tips uneven because no living bird is plucked."
+    },
+    {
+      "id": "bvc-blue-luan-whistle",
+      "angle": "field_test",
+      "lore_vi": "Tiện từ đốt xương cánh chim cũ và treo trước ngực Tạ Thanh Loan bằng sợi dây gai sờn mép. Người nuôi chim dịch chỉ cần nghe tiếng rít khàn ở lỗ gió thứ hai là biết trên núi sắp đổ mưa rừng.",
+      "lore_en": "Turned from an old wing-bone and hung on a frayed hemp cord at Tạ Thanh Loan's chest. Aviary keepers listen for a dry rasp at its second vent to know when jungle rain is rolling off the ridge."
+    },
+    {
+      "id": "bvc-ninety-nine-feather-fan",
+      "angle": "sect_ledger",
+      "lore_vi": "Thiếu đúng một chiếc lông để tròn trăm theo quy ước lập Bách Vũ Các năm 1110, nên Tạ Thanh Thước vẫn ghi nó vào sổ kho hạng dở dang thay vì đồ thành phẩm.",
+      "lore_en": "Short one plume of the full hundred fixed by Bách Vũ Các's Year 1110 charter, so Tạ Thanh Thước still logs it under unfinished loft stock."
+    },
+    {
+      "id": "cc-crane-down-robe",
+      "angle": "side_effect",
+      "lore_vi": "Lót đầy lông tơ hạc gom quanh tháp đậu sơn đỏ giữa đầm lau Cửu Cao Phái. Người mặc lâu như Ung Hạc Minh luôn vương vài sợi lông trắng trên bím tóc và hay nheo mắt khi bước vào buồng kín gió.",
+      "lore_en": "Quilted with crane down gathered beneath Cửu Cao Phái's red-lacquered marsh roosts. Long wear leaves stray white down tangled in Ung Hạc Minh's braid and makes closed rooms feel stuffy."
+    },
+    {
+      "id": "cc-winter-terrace-cloak",
+      "angle": "mortal_origin",
+      "lore_vi": "Ghép nỉ len cừu cao nguyên với lông hạc rụng theo kiểu áo chăn gió của mục đồng quanh Thương Ưng Đài. Cừ Vân Lý khoác nó quanh năm trên đỉnh đá bằng nên cả áo đậm mùi nỉ cũ và gió lạnh.",
+      "lore_en": "Lined with highland felt and shed crane down like a plateau herder's wind-cloak. Worn year-round on Thương Ưng Đài's sheer stone rim, Cừ Vân Lý's mantle carries the dry reek of old felt and cold air."
+    },
+    {
+      "id": "cc-green-field-bell",
+      "angle": "lineage_dispute",
+      "lore_vi": "Chiếc chuông đồng nhỏ đúc từ thời Cửu Cao Phái mới lập năm 700 từng khiến hai chi thuần thú tranh cãi xem ai được quyền gọi hạc đầu đàn. Từ năm 1095, nó treo yên bên thắt lưng Ung Hạc Minh không đổi chủ nữa.",
+      "lore_en": "Cast when Cửu Cao Phái opened in Year 700, this small bronze bell once divided two tamer branches over who held call-right to the flock leader. Since Year 1095 it has hung undisputed at Ung Hạc Minh's belt."
+    },
+    {
+      "id": "chc-first-weave-robe",
+      "angle": "maker_quirk",
+      "lore_vi": "Dệt từ lứa kén đầu tiên của Chức Hà Các năm 1150 mà không mượn hơi lửa địa nhiệt, sợi tơ còn gợn nếp thô nơi ống tay rộng. Tang Mộng Kiển giữ nguyên tay áo dài để ủ ấm tằm non mỗi sáng gió biển.",
+      "lore_en": "Woven from Chức Hà Các's Year 1150 first brood without volcanic vent heat, leaving coarse slubs along the wide cuffs. Tang Mộng Kiển keeps those roomy sleeves to warm young silkworms on chill shore mornings."
+    },
+    {
+      "id": "chc-season-woven-robe",
+      "angle": "sect_ledger",
+      "lore_vi": "Mỗi đầu mùa kén, khung cửi hành lang đỏ Chức Hà Các đều dệt lại một vạt mới thay phần gấu sém khói cho Thân Vân Cẩm và ghi rõ số lạng tơ vào sổ phường.",
+      "lore_en": "Each cocoon season, Chức Hà Các's red-timber looms weave a fresh lower panel to replace Thân Vân Cẩm's scorched hem, logging every weight of silk in the shed roll."
+    },
+    {
+      "id": "chc-red-cloud-shuttle",
+      "angle": "side_effect",
+      "lore_vi": "Con thoi gỗ đỏ trui qua dầu nóng luôn nóng âm ỉ ngay cả khi nằm gọn trong búi tóc Thân Vân Cẩm, để lại vết chai trắng bệch trên đầu ngón tay mỗi người từng phóng sợi bằng nó.",
+      "lore_en": "Oil-hardened red timber stays faintly hot even pinned through Thân Vân Cẩm's hair, leaving pale scorch calluses across the fingertips of anyone who throws it across a loom."
+    },
+    {
+      "id": "ck-counterweight-coin",
+      "angle": "mortal_origin",
+      "lore_vi": "Tiện tròn từ thỏi đồng thau dư của thợ đúc cân đường quặng để dằn đĩa cân khỏi rung gió. Tưởng Ngọc Cân hay gõ hai đồng vào nhau trong lòng bàn tay mỗi lúc chờ phu mỏ xếp hàng ở quảng trường Song Kiều Trấn.",
+      "lore_en": "Turned from scrap scale-maker's brass to steady a balance pan in road drafts. Tưởng Ngọc Cân clicks a pair in her palm while ore-haulers queue across Song Kiều Trấn's square."
+    },
+    {
+      "id": "ck-hallmark-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Con dấu sắt đen khắc từ năm 980 khi Chân Kim Các mở lầu đá ven đường quặng; thỏi linh kim nào chưa in vệt mộc sắc cạnh này đều bị thương đoàn trả lại ngay cửa kho.",
+      "lore_en": "Cut in black iron when Chân Kim Các raised its granite pavilion beside the ore road in Year 980; caravans turn back any refined ingot at the warehouse gate that lacks its crisp stamp."
+    },
+    {
+      "id": "ck-house-weight",
+      "angle": "field_test",
+      "lore_vi": "Quả cân đồng khắc tên Chân Kim Các đặt riêng phía sạp nhà Tưởng tại Song Kiều Trấn. Thợ mỏ lão luyện bao giờ cũng rờ dọc sống đáy tìm vết mài trước khi chịu đổ bao quặng lên đĩa.",
+      "lore_en": "A bronze weight stamped for Chân Kim Các's side of the Song Kiều Trấn square. Seasoned miners run a thumb along its base ridge for file-marks before tipping an ore sack onto the pan."
+    },
+    {
+      "id": "ck-refiner-robe",
+      "angle": "sect_ledger",
+      "lore_vi": "Áo gai dày nhúng phèn chỉ cấp riêng cho luyện bảo sư trưởng của Chân Kim Các, tay áo đóng mộc kho lửa. Tưởng Bách Luyện mặc nó đứng cạnh miệng lò nhiều chục năm đến mức bụi quặng bám nặng như chì.",
+      "lore_en": "Alum-dipped coarse hemp issued only to master refiners of Chân Kim Các, stamped on the cuff by the furnace ledger. Decades beside the smelting hearth have packed ore dust into Tưởng Bách Luyện's robe until it hangs like lead."
+    },
+    {
+      "id": "ck-hundred-fold-crucible",
+      "angle": "maker_quirk",
+      "lore_vi": "Nặn từ đất chịu lửa trộn xỉ quặng tán mịn rồi nung chậm bảy lượt lúc lập Chân Kim Các năm 980. Thành nồi đầy vết rỗ nhỏ như tổ ong, nhưng Tưởng Bách Luyện cấm tiệt đệ tử tráng men lại vì sợ bít đường thoát khí.",
+      "lore_en": "Potted from refractory clay and crushed slag fired seven slow times when Chân Kim Các opened in Year 980. Its pitted walls look honeycombed, yet Tưởng Bách Luyện forbids glazing lest it choke the vent pores."
+    },
+    {
+      "id": "cl-mulberry-thimble",
+      "angle": "mortal_origin",
+      "lore_vi": "Chiếc đê đồng mỏng mài mòn theo đốt ngón tay của thợ ươm tơ Tang Điền Trấn, chuyên giữ sợi tơ rút khỏi chảo nước sôi khỏi cứa đứt da Đới Tàm Nương.",
+      "lore_en": "A thin bronze thimble worn smooth to a Tang Điền Trấn silk-reeler's knuckle, keeping hot thread drawn from scalding pans from slicing Đới Tàm Nương's fingers."
+    },
+    {
+      "id": "cl-returning-ink-pendant",
+      "angle": "side_effect",
+      "lore_vi": "Miếng đá mài mực cắt nhỏ treo cạnh bảng đá học trò của Tạ Tri Xuân ở Phong Lâm Trấn. Mỗi độ sương biển tràn qua rừng phong đỏ, mặt đá lại rỉ lớp nước đen nhạt nhuộm thâm cổ tay áo người đeo.",
+      "lore_en": "A pared inkstone hung beside Tạ Tri Xuân's school slate in Phong Lâm Trấn. Whenever sea fog drifts through the red maples, it sweats pale black moisture that stains the wearer's cuffs."
+    },
+    {
+      "id": "cl-captains-ring",
+      "angle": "historical_scar",
+      "lore_vi": "Tháo từ tay một thuyền trưởng họ Hỗ dạt vào bãi cát Yên Ba Thành sau cơn bão mùa thu ba mươi năm trước. Hỗ Tế Xuyên giữ vết xước đá ngầm trên nhẫn để nhắc lái tàu đừng đi tắt lúc mù sương.",
+      "lore_en": "Slipped off a drowned Hỗ captain who washed onto Yên Ba Thành's sandbar thirty autumns ago. Hỗ Tế Xuyên leaves the reef gouge unpolished to remind his skippers not to cut corners in harbor fog."
+    },
+    {
+      "id": "cl-fathers-rope-knot",
+      "angle": "mortal_origin",
+      "lore_vi": "Thắt từ sợi dây gai cột cành non mà phụ thân Tiêu Thừa Âm dùng dọc hàng hòe cổ ở Hòe Âm Trấn, nhúng nhựa cây qua nhiều mùa nắng nên cứng như đốt ngọc mộc.",
+      "lore_en": "Knotted from the hemp twine Tiêu Thừa Âm's father used to stake saplings along Hòe Âm Trấn's locust avenue, cured in tree sap until it hardened like dull jade."
+    },
+    {
+      "id": "cl-flood-year-coat",
+      "angle": "historical_scar",
+      "lore_vi": "Khâu bằng hai lớp vải bạt sơn dầu trẩu từ năm đại thủy tràn ngập chân cầu Song Kiều Trấn. Ôn Trọng Lương vẫn treo nó sau cửa nhà thu thuế mỗi mùa nước lớn, gấu áo còn nguyên vệt phù sa vàng nhạt.",
+      "lore_en": "Stitched from twin layers of tung-oiled canvas during the great flood that drowned Song Kiều Trấn's bridge approaches. Ôn Trọng Lương still hangs it behind the toll-house door every high-water season, pale silt dried into the hem."
+    },
+    {
+      "id": "cl-golden-reeling-needle",
+      "angle": "field_test",
+      "lore_vi": "Mũi kim đồng vàng uốn cong nhẹ ở đầu móc dùng tách mối tơ rối ngay trong chảo sôi ở Tang Điền Trấn. Đới Tàm Nương chỉ cần kéo thử một vòng kim là biết ngay mẻ kén nào bị lái buôn trộn tơ cũ.",
+      "lore_en": "A hooked brass needle tempered for lifting tangled ends straight from Tang Điền Trấn's boiling silk pans. One pull tells Đới Tàm Nương whether a broker padded fresh cocoons with stale thread."
+    },
+    {
+      "id": "cl-granary-seal",
+      "angle": "historical_scar",
+      "lore_vi": "Khối gỗ thiết mộc nhà Lục dùng đóng sáp niêm vựa thóc Phong Đăng Trấn. Góc trái bị mẻ trong cơn bão thu năm nọ ngập bãi bồi, nhưng Lục Thương Lẫm vẫn giữ nguyên mặt dấu sứt để nhắc ba trăm hộ tá điền nhớ mùa nước lớn.",
+      "lore_en": "An ironwood block sealing Phong Đăng Trấn's granary doors in clay wax. Its left corner chipped during an autumn gale that flooded the river meadows, and Lục Thương Lẫm leaves it unmended before his three hundred tenants."
+    },
+    {
+      "id": "cl-keystone-toll-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Tạc từ mảnh đá khóa vòm thừa khi tu sửa cầu đá Song Kiều Trấn, con dấu này in mực son lên thẻ thông hành của mọi đoàn xe qua cầu bắc lẫn cầu nam.",
+      "lore_en": "Cut from spare keystone granite during Song Kiều Trấn's bridge repairs, this seal stamps vermilion clearance on every cart tally crossing the twin spans."
+    },
+    {
+      "id": "cl-locust-dye-robe",
+      "angle": "maker_quirk",
+      "lore_vi": "Nhuộm đi nhuộm lại bảy nước hoa hòe trong xưởng nhuộm nhà Tiêu ở Hòe Âm Trấn đến lúc vải chuyển sắc vàng sẫm không phai nắng. Tiêu Thừa Âm mặc nó cầm câu liêm tỉa cành nên vai áo luôn vương phấn hoa mùa hạ.",
+      "lore_en": "Dipped seven times in locust-blossom vats at the Tiêu dye works in Hòe Âm Trấn until sun could no longer bleach its dark ochre. Worn while Tiêu Thừa Âm prunes the avenue, its shoulders dust yellow with pollen each summer."
+    },
+    {
+      "id": "cl-misty-wave-mirror",
+      "angle": "field_test",
+      "lore_vi": "Chiếc gương đồng đen đặt trong buồng lái tàu đầu đàn họ Hỗ ở Yên Ba Thành. Hễ lớp hơi mờ trên mặt đồng tan về mép bắc trước giờ thìn, Hỗ Tế Xuyên lập tức ra lệnh neo thuyền tránh gió chướng cửa sông.",
+      "lore_en": "A dark bronze mirror kept in the lead cabin of the Hỗ coasting fleet at Yên Ba Thành. When mist clears off its northern rim before mid-morning, Hỗ Tế Xuyên orders the junks moored against estuary squalls."
+    },
+    {
+      "id": "cl-old-locust-seal",
+      "angle": "lineage_dispute",
+      "lore_vi": "Đẽo từ rễ cây hòe đầu tiên bên cổng sau Hòe Âm Trấn sau trận cãi vã giữa hai chi nhà Tiêu về quyền định tên cho từng hàng cây mới trồng. Từ đó chỉ tộc trưởng mới được cầm nó đóng giấy giao khoán dịch quán.",
+      "lore_en": "Carved from the root of the first locust outside Hòe Âm Trấn's back gate after two Tiêu branches quarreled over naming rights for new trees. Since then only the clan head stamps post-inn leases with it."
+    },
+    {
+      "id": "cl-seed-store-gourd",
+      "angle": "maker_quirk",
+      "lore_vi": "Quả bầu già phơi nắng ba năm trên mái kho Phong Đăng Trấn rồi tráng lòng bằng tro trấu trộn vôi sống. Lục Thương Lẫm đựng giống lúa chiêm trong đó vì hạt cất qua hai mùa lụt vẫn nảy mầm đều tăm tắp.",
+      "lore_en": "An old gourd sun-dried three years on Phong Đăng Trấn's granary roof and lined inside with husk ash and slaked lime. Lục Thương Lẫm keeps seed rice inside because grain stored through two flood years still sprouts clean."
+    },
+    {
+      "id": "cl-swallow-hall-fan",
+      "angle": "lineage_dispute",
+      "lore_vi": "Cây quạt giấy bồi vẽ đôi én về mái ngói Phong Lâm Trấn từng bị bậc trưởng bối họ Tạ chê là quá mộc mạc không xứng nghi lễ đại tộc. Tạ Cựu Đường vẫn giữ nguyên nét mực cũ, cấm thợ đóng khung mạ thêm vàng.",
+      "lore_en": "Older Tạ kinsmen once faulted this paper fan painted with swallows over Phong Lâm Trấn's tiles as too plain for clan rites. Tạ Cựu Đường kept the bare ink untouched and forbade gilding its ribs."
+    },
+    {
+      "id": "cl-ta-hall-seal",
+      "angle": "maker_quirk",
+      "lore_vi": "Ấn gỗ tử đàn mòn vẹt ba góc vì mấy đời họ Tạ ở Phong Lâm Trấn đóng lên sổ học đường và từng bó thư, nhưng tộc trưởng vẫn cấm thợ đục lại mặt chữ để giữ đúng thớ gỗ cũ.",
+      "lore_en": "A rosewood block worn down at three corners from generations of Tạ heads stamping Phong Lâm Trấn's school rolls and letter bundles, yet clan heads forbid recutting the old grain."
+    },
+    {
+      "id": "cl-white-sand-robe",
+      "angle": "mortal_origin",
+      "lore_vi": "May từ thứ vải thô giặt bằng cát trắng bãi biển Yên Ba Thành để giảm mùi muối kho hàng. Hỗ Tế Xuyên mặc nó ra bến mặc cả giá cước, nhìn qua chẳng khác gì một tay thủ kho bình thường.",
+      "lore_en": "Tailored from coarse cloth scrubbed with Yên Ba Thành's pale beach sand to cut warehouse salt-rot. Dressed in it along the quays while haggling freight, Hỗ Tế Xuyên passes for an ordinary tally clerk."
+    },
+    {
+      "id": "ct-ecliptic-flag",
+      "angle": "maker_quirk",
+      "lore_vi": "Cờ vải thâm khâu viền đồng mỏng để không rách bươm dưới gió cao nguyên bên hồ Tinh Lạc. Tô Tinh Nghi tự tay châm lại từng mũi chỉ vạch đường hoàng đạo mỗi đông chí bằng sợi tơ sáp sẫm màu.",
+      "lore_en": "Dark cloth edged with thin bronze wire so highland gusts off Tinh Lạc Hồ will not shred it. Each winter solstice, Tô Tinh Nghi re-stitches the ecliptic thread herself in waxed dark silk."
+    },
+    {
+      "id": "ct-prioress-robe",
+      "angle": "side_effect",
+      "lore_vi": "Áo đạo sĩ màu tro của Củng Tinh Quán lúc nào cũng bám bụi phấn trắng dọc nếp tay từ bảng tính giờ sao, và cổ áo lạnh ngắt hơi sương núi dù phơi cả buổi trưa ngoài sân đá.",
+      "lore_en": "This ash-gray Củng Tinh Quán Daoist robe keeps chalk dust ground into its sleeves from star-hour slates, and its collar stays mountain-frost cold even after drying all noon on the courtyard flagstones."
+    },
+    {
+      "id": "ct-dipper-array-flag",
+      "angle": "lineage_dispute",
+      "lore_vi": "Ngọn cờ trận bảy sao cũ của Củng Tinh Quán từng gây bất đồng năm 650 khi đạo quán thu nhận tàn dư Khuy Thiên Các. Thẩm Bắc Thần cất nó trên giá gỗ sẫm, chỉ đem cắm ở góc sân mỗi tiết phân chí.",
+      "lore_en": "This old seven-star array banner sparked a dispute in Year 650 when Củng Tinh Quán absorbed Khuy Thiên Các. Thẩm Bắc Thần keeps it racked in dark timber, planting it in the courtyard corner only at equinoxes."
+    },
+    {
+      "id": "ct-star-lake-mirror",
+      "angle": "historical_scar",
+      "lore_vi": "Đúc từ đồng xanh gỉ sét trước cả năm 560 khi Thẩm Bắc Thần lên chấp chưởng Củng Tinh Quán. Ông đặt mặt gương hướng thẳng ra mặt nước đen phẳng lặng của Tinh Lạc Hồ, chưa từng cho ai lau vết ố ở viền ngoài.",
+      "lore_en": "Cast in verdigris bronze before Year 560 when Thẩm Bắc Thần became head of Củng Tinh Quán. He angles it over Tinh Lạc Hồ's black still water and lets no disciple scrub the tarnish off its outer rim."
+    },
+    {
+      "id": "cv-season-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Khắc đủ hai mươi bốn tiết khí trên khối gỗ bách của Cốc Vũ Quán dựng từ năm 610 trên đồi trúc phía trên Phong Đăng Trấn. Giám viện Thời Tri Tiết đóng nó cạnh giá biểu cầu mưa trước khi gảy bàn tính thu linh thạch.",
+      "lore_en": "Carved with all twenty-four solar terms in cypress wood at Cốc Vũ Quán, founded in Year 610 on the bamboo hill above Phong Đăng Trấn. Prior Thời Tri Tiết stamps it beside posted rain rates before working his abacus for spirit stones."
+    },
+    {
+      "id": "cv-seed-rice-gourd",
+      "angle": "mortal_origin",
+      "lore_vi": "Quả bầu cổ thắt mượn từ kiểu bình giữ giống của tá điền vùng Phong Đăng Trấn, cổ bầu còn quấn lạt tre chống nứt. Dương Hảo Vũ mang nó xuống ruộng bậc thang mỗi đầu xuân để chọn từng vốc linh mễ gieo mạ.",
+      "lore_en": "A waisted gourd modeled on Phong Đăng Trấn tenant seed-flasks, its neck bound in split bamboo against cracks. Dương Hảo Vũ carries it onto the spirit-rice terraces each spring to measure every sowing handful."
+    },
+    {
+      "id": "cv-abbess-rain-robe",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc áo xám vá nhiều lớp của quán chủ Cốc Vũ Quán luôn bám bùn khô tới tận đầu gối từ năm 958 tới nay. Mỗi khi sắp chuyển mùa hạn, tay áo nơi Dương Hảo Vũ giấu tiếng ho lại tỏa hơi đất ẩm lạnh.",
+      "lore_en": "The patched gray robe of Cốc Vũ Quán's abbess since Year 958 keeps dry mud crusted to the knee. Before any dry spell breaks, the sleeve Dương Hảo Vũ coughs into smells cold with wet loam."
+    },
+    {
+      "id": "cv-rain-calling-banner",
+      "angle": "historical_scar",
+      "lore_vi": "Treo cạnh đàn cầu mưa rêu xanh của Cốc Vũ Quán suốt nhiều đời, dải phan gai mộc đã bạc phếch góc dưới vì khói hương những năm đại hạn phương nam.",
+      "lore_en": "Hung beside Cốc Vũ Quán's moss-rimmed rain altar for generations, its undyed hemp streamer has faded along the base from incense smoke during southern droughts."
+    },
+    {
+      "id": "dm-bitter-well-gourd",
+      "angle": "field_test",
+      "lore_vi": "Bầu đồng đen Tra Hàm Tuyền mang theo từ ngày rời sư môn Văn Hải Khô về Đàm Ảnh Thành. Dân bến nhận ra gã hễ dừng bên miệng giếng lạ mà không chạm gáo gỗ thì nước dưới đáy chắc chắn còn chưa đủ vị.",
+      "lore_en": "A black bronze gourd Tra Hàm Tuyền kept after leaving Văn Hải Khô's line for Đàm Ảnh Thành. Townsfolk notice that whenever he lingers by a well without lifting its ladle, he has judged the water wanting."
+    },
+    {
+      "id": "dm-black-wind-sabre",
+      "angle": "historical_scar",
+      "lore_vi": "Lưỡi đao cũ của đầu lĩnh sơn trại Hắc Phong mà Khoái Thiết Ưng ôm chạy lên phương bắc thuở thiếu thời. Sống đao mẻ ba khấc và cán bọc da nứt vảy, nay nằm ngang đầu gối gã trên đỉnh Hắc Ưng Phong đầy diều đen.",
+      "lore_en": "The stockade captain's blade Khoái Thiết Ưng carried north as a boy out of Hắc Phong. Three spine notches and split leather wrap still mark it as it lies across his knees atop hawk-circled Hắc Ưng Phong."
+    },
+    {
+      "id": "dm-blood-red-robe",
+      "angle": "side_effect",
+      "lore_vi": "Từng là tấm lụa đỏ tươi ngày Triệu Huyết Y còn theo học Mặc Huyết Sinh, qua hai trăm năm sương muối Đào Sa Thị đã sậm thành màu gan cũ và không một thứ tro giặt nào tẩy nhạt nổi vạt áo.",
+      "lore_en": "Once bright scarlet when Triệu Huyết Y studied under Mặc Huyết Sinh, two centuries of Đào Sa Thị tidal damp have darkened it to old liver, stubborn against every wash of lye ash."
+    },
+    {
+      "id": "dm-cave-orchid-pendant",
+      "angle": "field_test",
+      "lore_vi": "Mảnh đá vôi xám nhặt dưới vách lan môi xanh trong U Lan Cốc, khoan thô treo trước cổ Sào Ẩn Lan. Khách vào hẻm núi thường đưa mặt đá sát khe ẩm xem sương có đọng hạt nhanh không để đoán độ sâu tầng khí lạnh.",
+      "lore_en": "Pale limestone picked beneath U Lan Cốc's blue-lipped orchids and worn at Sào Ẩn Lan's throat. Gorge visitors hold it near wet crevices, judging how fast dew beads on its face to gauge the chill inside."
+    },
+    {
+      "id": "dm-cracked-bell",
+      "angle": "historical_scar",
+      "lore_vi": "Chiếc chuông tay nứt dọc thân mang về từ Đồng Sơn treo suốt nhiều thập kỷ bên hông Hám Tàn Chung ở Hạnh Hoa Thị; dù ông bước gấp qua ngõ đá đến đâu, quả lắc đồng bên trong vẫn chẳng hề phát ra một tiếng.",
+      "lore_en": "A split hand-bell brought from Đồng Sơn that has hung at Hám Tàn Chung's belt through Hạnh Hoa Thị for decades; however briskly he walks the cobbles, its bronze clapper never strikes a sound."
+    },
+    {
+      "id": "dm-ink-grinder-robe",
+      "angle": "mortal_origin",
+      "lore_vi": "Cắt theo dáng tạp dề dài của phường mài mực sơn cước với ống tay bó hẹp tránh vướng đá vôi ướt. Đầu ngón tay nhuốm xám của Sào Ẩn Lan đã lau khô bao lượt lên vạt trước đến bóng nhẵn như sừng.",
+      "lore_en": "Cut like a mountain ink-grinder's long smock with tight cuffs clear of wet limestone. Decades of Sào Ẩn Lan wiping gray-stained fingertips across the front hem have burnished the cloth smooth as horn."
+    },
+    {
+      "id": "dm-ink-needle",
+      "angle": "field_test",
+      "lore_vi": "Cây trâm kim loại trắng cài gọn búi tóc Triệu Huyết Y ở Đào Sa Thị có mũi rỗng mảnh như sợi tóc. Người trong nghề chỉ cần nhìn đầu mũi không đọng giọt mực khô là biết nó vừa được lau bằng rượu nóng.",
+      "lore_en": "The white-metal hair needle pinning Triệu Huyết Y's bun in Đào Sa Thị hides a hair-fine hollow tip. Seasoned eyes note the spotless point and know it was wiped clean with heated liquor."
+    },
+    {
+      "id": "dm-karst-lamp",
+      "angle": "maker_quirk",
+      "lore_vi": "Đèn đá khoét từ nhũ đá vôi U Lan Cốc, chừa khe gió thấp để ngọn bấc chỉ hắt sáng đúng một sải tay quanh vách ẩm mà không đánh thức bầy dơi ngủ trên vòm hang.",
+      "lore_en": "Hollowed from a stalactite of U Lan Cốc with a low draft slit so its wick casts light only an arm's reach along the damp cliff without stirring bats in the vault."
+    },
+    {
+      "id": "dm-pedlar-robe",
+      "angle": "sect_ledger",
+      "lore_vi": "Áo vải xám gánh hàng của Hám Tàn Chung lúc nào cũng giặt sạch không một vết bùn, bên lót ngực khâu hai túi sâu vừa khít cuốn sổ ghi rõ giá mua từng hơi tàn ở Hạnh Hoa Thị.",
+      "lore_en": "Hám Tàn Chung's gray peddler's coat stays scrubbed free of street mud, its inner breast stitched with twin pockets sized to his Hạnh Hoa Thị ledger of paid last breaths."
+    },
+    {
+      "id": "dm-sons-lamp",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc đèn đất nung nhà thường ở Hòe Âm Trấn đã hai lần nứt chân chim ngay trong lòng bàn tay Mật Thu Ninh rồi được trám lại bằng nhựa thông. Cổ tay trái quấn băng vải của bà luôn lạnh buốt mỗi khi gió biển thổi qua.",
+      "lore_en": "An ordinary Hòe Âm Trấn clay lamp cracked twice between Mật Thu Ninh's palms and mended with pine pitch. Her bandaged left wrist turns biting cold whenever the sea wind rises."
+    },
+    {
+      "id": "dm-blood-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Ấn đá sẫm tịch thu sau cuộc truy sát Mặc Huyết Sinh, nay nằm trong túi áo không mang màu tông môn của khách khanh Thiên Xu Tông Đồ Vô Cữu như chứng vật khép án cũ.",
+      "lore_en": "A dark stone seal confiscated after the hunt for Mặc Huyết Sinh, now carried inside the unmarked coat of Thiên Xu Tông's hound Đồ Vô Cữu as proof of an old writ."
+    },
+    {
+      "id": "dq-felt-rider-coat",
+      "angle": "mortal_origin",
+      "lore_vi": "Ép từ lông cừu nhuộm đất son theo lối áo cưỡi ngựa của du mục thảo nguyên quanh tường đất đỏ Dạ Quang Môn. Đồ Xích Linh mặc nó phi suốt mùa gió cát nên đường chỉ vai dày cứng đầy bụi đỏ.",
+      "lore_en": "Pressed from ochre-dyed fleece after steppe riders' coats around Dạ Quang Môn's rammed-clay bastion. Riding sandstorms in it has packed red grit stiff into Đồ Xích Linh's shoulder seams."
+    },
+    {
+      "id": "dq-gamblers-ember-ring",
+      "angle": "field_test",
+      "lore_vi": "Nhẫn đồng cháy xém mép trong, vật đặt cược quen thuộc trên bàn rượu đường Đà Linh. Thấy Đồ Xích Linh xoay mặt nhẫn vào lòng bàn tay, đám áp tiêu hiểu ngay phí đường đã hết chỗ mặc cả.",
+      "lore_en": "A scorched copper ring familiar across gaming tables along the Đà Linh road. When Đồ Xích Linh turns its bezel inward, caravan guards know road-toll bargaining has ended."
+    },
+    {
+      "id": "dq-lost-silver-tally",
+      "angle": "historical_scar",
+      "lore_vi": "Thẻ ngọc sứt góc từng ghi sổ cống vật thương đoàn trước năm 1121, ngày Hạng Dạ Bôi buộc phải quỳ hàng trước Băng Tâm Các. Ông vẫn giữ nó bên người như mảnh giấy nợ chưa hề xóa sạch.",
+      "lore_en": "A chipped jade tally that once logged caravan tribute before Year 1121, when Hạng Dạ Bôi knelt to Băng Tâm Các. He still wears it like an uncanceled debt slip."
+    },
+    {
+      "id": "dq-night-glow-cup",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc chén ngọc cũ từ thuở lập Dạ Quang Môn năm 970 treo nơi thắt lưng Hạng Dạ Bôi luôn hắt ánh xanh nhạt khi trời tối, nhưng thứ rượu nào rót vào quá nửa chén đều đắng ngắt mùi tro sa mạc.",
+      "lore_en": "Carved when Dạ Quang Môn formed in Year 970, this jade cup glows faint green at Hạng Dạ Bôi's belt after sundown, yet any liquor poured past its midpoint tastes bitter with desert ash."
+    },
+    {
+      "id": "dq-night-sabre",
+      "angle": "maker_quirk",
+      "lore_vi": "Lò đất Dạ Quang Môn trộn cát từ thảo nguyên vào sắt đen rồi đánh nhám sống đao cho khỏi bắt ánh trăng, giúp kỵ sĩ của Hạng Dạ Bôi áp sát đoàn lạc đà mà chẳng lộ bóng thép.",
+      "lore_en": "Dạ Quang Môn's clay hearth blends magnetic steppe sand into dark iron and rubs the spine matte against moonlight, letting Hạng Dạ Bôi's riders close on camel trains without a glint."
+    },
+    {
+      "id": "dq-red-feather-sabre",
+      "angle": "lineage_dispute",
+      "lore_vi": "Thanh đao buộc lông ưng đỏ nơi chuôi của Đồ Xích Linh từng bị mấy đầu lĩnh cũ Dạ Quang Môn phản đối khi bà thay lối chém ngắn của trại cũ bằng đòn vung trên lưng ngựa dọc đường Đà Linh.",
+      "lore_en": "Old Dạ Quang Môn captains once objected when Đồ Xích Linh tied a hawk feather to this hilt and traded their foot-brawl cuts for long saddle sweeps along the Đà Linh track."
+    },
+    {
+      "id": "general-wayfarer-ring",
+      "angle": "mortal_origin",
+      "lore_vi": "Nhẫn đồng trơn bán kèm dây buộc giày ở các chợ tán tu, mặt trong khía ba vạch nông để kẻ đi xa đo mực nước giếng hay chia phần lương khô dọc đường.",
+      "lore_en": "A plain bronze band sold beside boot-laces at rogue stalls, scored inside with three shallow ticks so wayfarers can gauge well depth or split dry rations."
+    },
+    {
+      "id": "general-bulwark-shield",
+      "angle": "maker_quirk",
+      "lore_vi": "Ghép từ ba tấm gỗ du đóng đinh sắt chéo theo kiểu tấm chắn bánh xe thồ, thợ luyện bảo vùng biên bọc thêm viền đồng mỏng để tán tu đỡ phải thay gỗ mỗi mùa mưa.",
+      "lore_en": "Built from three cross-pegged elm planks like a pack-cart splashguard, rimmed in thin bronze by border refiners so loose cultivators need not replace rotted wood each rainy season."
+    },
+    {
+      "id": "general-seekers-pendant",
+      "angle": "sect_ledger",
+      "lore_vi": "Thẻ ngọc đá thô phát cho khách vãng lai xin tá túc ở ngoại viện nhiều tông môn nhỏ, mặt sau chừa khoảng trống để thủ kho đóng dấu ngày rời đi.",
+      "lore_en": "A coarse stone pendant issued to traveling cultivators granted outer-court lodging at minor sects, its back left blank for gate clerks to stamp the departure date."
+    },
+    {
+      "id": "general-stitchwind-needles",
+      "angle": "mortal_origin",
+      "lore_vi": "Bó kim thép mảnh cải tiến từ kim khâu buồm và da yên ngựa ở các phường ven sông, lỗ xỏ chỉ được đánh bẹt để đệ tử ngoại môn giấu gọn trong nẹp tay áo.",
+      "lore_en": "Slender steel pins adapted from riverfront sail-mending and saddlers' needles, their eyes flattened so outer disciples can tuck a bundle inside a sleeve seam."
+    },
+    {
+      "id": "general-waking-lantern",
+      "angle": "field_test",
+      "lore_vi": "Đèn dầu chao sừng trâu mỏng thường treo đầu lều các toán săn yêu thú vùng hoang dã; người gác đêm chỉ cần nhìn tim bấc khựng lại thành đốm xanh là biết sương độc sắp bò tới.",
+      "lore_en": "A thin horn-paned oil lantern hung at wild-country camp doors; night watches glance for the wick shrinking to a green pinpoint as their cue that damp miasma is creeping in."
+    },
+    {
+      "id": "general-five-phase-flag",
+      "angle": "sect_ledger",
+      "lore_vi": "Ngũ sắc trận kỳ cấp cho đội tuần tiễu Thiên Xu Tông mỗi khi dựng trại dã ngoại; năm dải lụa nhuộm riêng từng kho nhưng phải khâu chung viền xám theo quy chế Bắc Thần Điện.",
+      "lore_en": "A five-color array flag issued to Thiên Xu Tông field patrols; each silk strip is dyed in a separate storehouse yet hemmed in the same gray border mandated by Bắc Thần Điện."
+    },
+    {
+      "id": "general-hundred-patch-armour",
+      "angle": "historical_scar",
+      "lore_vi": "Ghép chắp vá từ hàng chục mảnh giáp vỡ nhặt sau những trận giao tranh ven biên, mỗi miếng đồng sắt mang một cỡ đinh tán khác nhau và chẳng mảnh nào còn đủ nguyên dấu phường đúc cũ.",
+      "lore_en": "Pieced together from dozens of broken armor plates salvaged off border skirmishes, each bronze or iron scrap bearing mismatched rivets and half-erased workshop stamps."
+    },
+    {
+      "id": "general-long-road-robe",
+      "angle": "side_effect",
+      "lore_vi": "Áo hành cước vải dày của sứ giả Thiên Xu Tông chịu được gió tuyết suốt ba tháng đường xa, nhưng lớp sáp ong chà kín đường may khiến người mặc xuống ngựa luôn có mùi khói nến cũ.",
+      "lore_en": "Heavy courier cloth issued by Thiên Xu Tông withstands three months of winter roads, yet the beeswax rubbed deep into its seams leaves every rider smelling of stale tallow candles."
+    },
+    {
+      "id": "general-talisman-bearer-ring",
+      "angle": "maker_quirk",
+      "lore_vi": "Nhẫn đồng có khe gài bút lông nhỏ do Họa Tinh Đường sáng chế từ năm 910, giúp kẻ vẽ phù Bắc Đẩu chấm chu sa giữa gió lớn mà đầu ngón cái không bị bẩn mực.",
+      "lore_en": "A bronze ring with a notched brush-rest devised by Họa Tinh Đường after Year 910 so Dipper talisman painters can dip cinnabar in stiff wind without smearing their thumb."
+    },
+    {
+      "id": "general-heaven-purchasing-coin",
+      "angle": "lineage_dispute",
+      "lore_vi": "Đồng tiền không niên hiệu từng cất sâu trong kho Thiên Bảo Trai, khiến giới thương tu tranh cãi nhiều thế kỷ xem nó đúc từ đâu trước thời lập tông. Chỉ đại thương nhân Kết Đan trở lên mới dám giữ trong tay áo.",
+      "lore_en": "An undated antique coin once stored in Thiên Bảo Trai's deep vaults, argued over for centuries by merchant houses unable to name its mint. Only Core Formation traders and above dare keep it in a sleeve."
+    },
+    {
+      "id": "general-mirror-of-second-seat",
+      "angle": "sect_ledger",
+      "lore_vi": "Gương đồng mặt phẳng đúc theo quy chuẩn kho tàng của Thiên Xu Tông, chỉ giao cho trưởng lão giữ tòa thứ hai kiểm kê cổ khí. Sau mỗi kỳ bàn giao, mặt sau gương lại khắc thêm một nét gạch ngang không ghi tên người nhận.",
+      "lore_en": "A flat bronze mirror cast to Thiên Xu Tông treasury measure for second-seat vault keepers tallying relics. Each handover adds one nameless tally stroke across its back."
+    },
+    {
+      "id": "hc-sulphur-fan",
+      "angle": "side_effect",
+      "lore_vi": "Quạt giấy dầu tẩm lưu huỳnh vàng vùng đất cằn mà La Tử Vi luôn cầm trên tay trái từ năm 1141 ở Hoa Cái Đường. Khép mở suốt ngày bên lò đan, nan tre quạt đã ám sắc vàng khét và ngửi nồng mùi đá diêm sinh.",
+      "lore_en": "An oiled paper fan dusted with badland brimstone that La Tử Vi has kept in her left hand at Hoa Cái Đường since Year 1141. Opened beside pill hearths all day, its bamboo ribs are stained scorch-yellow and reek of brimstone."
+    },
+    {
+      "id": "hc-canopy-furnace",
+      "angle": "maker_quirk",
+      "lore_vi": "Lò đan nắp vòm rèn cho Hoa Cái Đường bằng đá hoa cương tối màu bọc đai đồng dày, cố tình đặt lỗ thoát khói vòng xuống chân đế để hơi chu sa không phả thẳng lên xà gỗ đại điện.",
+      "lore_en": "A domed pill furnace built for Hoa Cái Đường in dark granite bound with heavy bronze hoops, its flue routed downward through the plinth so cinnabar fumes will not eat the hall rafters."
+    },
+    {
+      "id": "hc-cinnabar-robe",
+      "angle": "side_effect",
+      "lore_vi": "Tấm đạo bào nhuốm đỏ chu sa Úy Đan Dương mặc từ ngày nổ lò năm 1141 ở Hoa Cái Đường. Bụi khoáng ăn sâu vào sợi vải đến mức ông ngồi tới đâu là ghế gỗ liền lưu vệt son mờ không lau hết.",
+      "lore_en": "The cinnabar-dyed robe Úy Đan Dương has worn at Hoa Cái Đường since his Year 1141 furnace blast. Mineral dust ground into its weave leaves faint red smudges on every wooden bench he touches."
+    },
+    {
+      "id": "hc-fume-censer",
+      "angle": "field_test",
+      "lore_vi": "Đỉnh đồng đặt trước phòng kín của Úy Đan Dương ở Hoa Cái Đường; đệ tử dâng cơm ngửi khói đỉnh có vị chua đá sống hay không để biết hôm ấy lão tổ mù lòa cho phép thưa chuyện hay chỉ đặt mâm rồi lui.",
+      "lore_en": "A bronze censer set by Úy Đan Dương's sealed door at Hoa Cái Đường; meal-bearers smell whether its smoke turns sharp with raw ore to tell if the blind founder permits speech or only silence."
+    },
+    {
+      "id": "hc-nine-cycle-gourd",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hồ lô đồng chín đốt Úy Đan Dương đúc từ năm 1060 lúc lập Hoa Cái Đường, bên trong vẫn khóa dở mẻ đan năm 1141. Mấy đời đan sư trong đường tranh nhau xem nên mở nắp đổ bỏ hay chờ người đủ bản lĩnh luyện nốt vòng cuối.",
+      "lore_en": "A nine-ribbed bronze gourd Úy Đan Dương cast when founding Hoa Cái Đường in Year 1060, still sealed around his unfinished Year 1141 batch. Hall alchemists still argue whether to dump it or wait for a hand fit to finish it."
+    },
+    {
+      "id": "hd-gracious-door-fan",
+      "angle": "field_test",
+      "lore_vi": "Quạt lụa hồng Liễu Đa Thải cầm trước hiên Nhã Môn giữa rừng mưa ven biển nhưng chưa từng xòe quá nửa nan. Khách sành đời thấy bà khép bớt một nếp quạt liền cân nhắc có nên chạm môi vào chén trà mới bưng ra.",
+      "lore_en": "A rose-silk fan Liễu Đa Thải carries on Nhã Môn's rain-forest veranda yet never opens past half span. Wary guests watch her fold one rib tighter and weigh whether to touch the incoming teacup."
+    },
+    {
+      "id": "hd-longing-gourd",
+      "angle": "mortal_origin",
+      "lore_vi": "Quả bầu cổ ngắn buộc dây mây theo kiểu bình tưới phân lá của nhà vườn quanh Tiêu Âm Mạch, nhưng Nghê Xuân Chi dùng nó đựng nước sắc hạt đậu đỏ nhỏ xuống từng gốc giàn độc.",
+      "lore_en": "A squat gourd slung on rattan cord like a Tiêu Âm Mạch gardener's watering flask, repurposed by Nghê Xuân Chi to drip steeped red-bean liquor along the roots of her poison trellises."
+    },
+    {
+      "id": "hd-toadwood-ring",
+      "angle": "maker_quirk",
+      "lore_vi": "Tiện từ thứ gỗ sần màu lục đậm mọc ven bãi rêu ấm Hồng Đậu Trang, mặt nhẫn để nguyên mắt gỗ không đánh bóng để Nghê Xuân Chi tiện kẹp ngắt dây leo có nhựa độc mà chẳng rách da tay.",
+      "lore_en": "Turned from warty dark-green wood growing beside Hồng Đậu Trang's warm moss beds, its knots left unpolished so Nghê Xuân Chi can pinch caustic vines without tearing her fingers."
+    },
+    {
+      "id": "hd-trellis-needles",
+      "angle": "side_effect",
+      "lore_vi": "Những chiếc kim đồng mảnh dùng ghim ngọn dây đậu đỏ lên giàn tre hậu viên Hồng Đậu Trang; đầu mũi ngâm nhựa độc lâu ngày ngả màu đen bóng và khiến móng tay người cầm rát âm ỉ suốt hai ngày.",
+      "lore_en": "Slender bronze pins used to train scarlet bean runners along Hồng Đậu Trang's rear bamboo trellises; seasons of caustic sap have blackened their points and leave a handler's nails smarting for two days."
+    },
+    {
+      "id": "hd-red-bean-robe",
+      "angle": "historical_scar",
+      "lore_vi": "Tấm áo lụa đỏ Nghê Hồng Đậu mặc từ ngày mở cửa Hồng Đậu Trang năm 910, trải ba trăm năm khói sương rừng chuối dại vẫn không bạc màu cũng chẳng hề thay đổi cỡ vai.",
+      "lore_en": "The red silk robe Nghê Hồng Đậu has worn since opening Hồng Đậu Trang in Year 910, untouched in hue or shoulder fit after three centuries under the wild banana trees."
+    },
+    {
+      "id": "hd-second-cup-pot",
+      "angle": "sect_ledger",
+      "lore_vi": "Ấm đất tử sa miệng nhỏ chỉ rót vừa vặn hai chén trà cho khách đường xa tới Hồng Đậu Trang. Nghê Hồng Đậu nâng ấm bằng cả hai tay và bao giờ cũng tự rửa bằng nước mưa đựng trong chum đá trước hiên.",
+      "lore_en": "A narrow-spouted clay pot holding exactly two teacups for visitors to Hồng Đậu Trang. Nghê Hồng Đậu pours with both hands and rinses it herself in rainwater from the stone veranda jar."
+    },
+    {
+      "id": "hlm-asking-axe",
+      "angle": "lineage_dispute",
+      "lore_vi": "Lưỡi rìu sắt cũ Lục Thanh Sam mang từ ngày dựng Hộ Lâm Đường năm 910, chỉ dùng hạ cổ thụ sau một đêm ngồi xin phép gốc cây. Mấy đệ tử trẻ từng chê nghi thức ấy rườm rà đều bị ông phạt đứng gác bãi gỗ suốt mùa đông.",
+      "lore_en": "The iron axe Lục Thanh Sam has borne since founding Hộ Lâm Đường in Year 910, swung only after a night spent asking the trunk's leave. Younger wardens who called the custom slow spent winter guarding timber stacks."
+    },
+    {
+      "id": "hlm-lead-raft-banner",
+      "angle": "mortal_origin",
+      "lore_vi": "Cờ vải xanh thô nhuộm lá rừng theo mẫu phướn báo ghềnh của phu thả bè xuôi thác. Đằng Bích Lưu kẹp cuộn cờ dưới nách suốt mùa lũ xuân để ra hiệu cho cả đoàn bè gỗ linh mộc tới lò Thúy Vi Tông.",
+      "lore_en": "Coarse leaf-dyed green cloth cut like a river-rafter's rapid-warning pennant. Đằng Bích Lưu tucks it rolled under her arm each spring flood to signal timber rafts bound for Thúy Vi Tông's furnaces."
+    },
+    {
+      "id": "hlm-white-wax-robe",
+      "angle": "maker_quirk",
+      "lore_vi": "Áo nâu vỏ cây phết dày sáp trắng từ loài rệp rừng mọc dưới tán sồi cổ Hộ Lâm Đường, giúp nước mưa và nhựa thông trượt sạch khỏi vai Lục Thanh Sam trong những đêm ngủ gốc cây.",
+      "lore_en": "A bark-brown coat rubbed thick with white insect wax scraped beneath Hộ Lâm Đường's ancient oak, shedding rain and pine pitch off Lục Thanh Sam's shoulders during overnight vigils."
+    },
+    {
+      "id": "hlm-first-light-heart",
+      "angle": "historical_scar",
+      "lore_vi": "Khoanh lõi gỗ nhạt màu xỏ dây gai đeo trước cổ Lục Thanh Sam, cắt từ thân linh thụ cổ nhất rừng Sơ Hiểu Lâm trước khi cả khu rừng lặng hẳn tiếng mầm non. Đường vân năm cuối khép chặt sát nhau như vết sẹo đông giá.",
+      "lore_en": "A pale heartwood disc hung on hemp cord at Lục Thanh Sam's throat, sawn from Sơ Hiểu Lâm's oldest spirit fir. Its final growth rings crowd tight together like a frost scar."
+    },
+    {
+      "id": "hlo-coal-carrier-ring",
+      "angle": "field_test",
+      "lore_vi": "Nhẫn sắt đen Đồng Hồng Lô đeo từ năm 930 nơi hẻm đá tuyết Hồng Lô Cốc. Đệ tử trông lò chỉ cần liếc xem bông tuyết rơi trúng mặt nhẫn có bốc hơi ngay không là biết mạch lửa dưới đáy cốc đang mạnh hay yếu.",
+      "lore_en": "An iron band Đồng Hồng Lô has worn since Year 930 in Hồng Lô Cốc's snowy basalt gorge. Hearth tenders glance to see whether falling snow steams off its rim to gauge how briskly the volcanic vents burn."
+    },
+    {
+      "id": "hlo-first-snow-jacket",
+      "angle": "maker_quirk",
+      "lore_vi": "Áo da hải cẩu lót nỉ đỏ do Tần Tuyết Thán khâu ngược mặt lông vào trong để mặc quanh sân lò Hồng Lô Cốc. Đường chỉ vai dày đặc muội than nhưng cổ tay áo lúc nào cũng phủ lớp sương trắng từ gió biển thổi vào hẻm đá.",
+      "lore_en": "A seal-skin jacket lined in red felt that Tần Tuyết Thán stitched fur-inward for Hồng Lô Cốc's snowy furnace yard. Hearth soot darkens its seams while sea-wind frost clings white along both cuffs."
+    },
+    {
+      "id": "hlo-snow-melt-gourd",
+      "angle": "field_test",
+      "lore_vi": "Hồ lô đồng miệng rộng chuyên hứng tuyết đầu mùa trên vách đá huyền vũ Hồng Lô Cốc. Đệ tử phòng lò chỉ cần nhỏ một giọt nước tuyết từ bình lên nắp lò là nghe ra ngay lửa địa nhiệt hôm ấy đang quá gắt hay sắp tắt.",
+      "lore_en": "A wide-mouthed bronze gourd kept to catch first snow off Hồng Lô Cốc's basalt cliffs. One drop flicked onto a furnace lid tells apprentices by its hiss whether the vent fire runs too fierce or is dying back."
+    },
+    {
+      "id": "hlo-steam-censer",
+      "angle": "sect_ledger",
+      "lore_vi": "Lư hương ba chân đúc theo mẫu trong Tuyết Táo Quyết của Tần Tuyết Thán, đặt ngay cửa lò chính Hồng Lô Cốc để báo phiên trực bằng làn hơi trắng bốc đều thay vì tiếng quát tháo giữa đại sảnh.",
+      "lore_en": "A three-legged bronze censer cast to Tần Tuyết Thán's Snow Hearth Primer, set by Hồng Lô Cốc's main kiln door so a steady ribbon of white vapor signals shift changes without a raised voice."
+    },
+    {
+      "id": "hlo-whale-road-spear",
+      "angle": "mortal_origin",
+      "lore_vi": "Mũi lao gọt từ xương sườn cá voi theo kiểu ngư phủ biển bắc, buộc dây thừng dầu qua lỗ đốc. Nghiêu Vọng Kình vác nó sau lưng suốt trăm năm lái thuyền chở tro cho Hồng Lô Cốc đến mức thân xương bóng sậm vị muối.",
+      "lore_en": "A northern whaler's harpoon shaped from whale rib and strung with oiled line. A century on Hồng Lô Cốc's ash boats has cured the bone across Nghiêu Vọng Kình's back to a dark salt sheen."
+    },
+    {
+      "id": "hlo-nine-year-ember",
+      "angle": "historical_scar",
+      "lore_vi": "Lư đồng nhỏ chưa một lần tắt lửa kể từ khi Hồng Lô Cốc dựng hẻm năm 650, nay đeo nơi thắt lưng Đồng Hồng Lô. Ông thường úp hai bàn tay sém lửa lên nắp lư mỗi lúc đón khách giữa tuyết biển.",
+      "lore_en": "A small bronze censer whose bed has never gone cold since Hồng Lô Cốc opened in Year 650, now worn at Đồng Hồng Lô's belt. He cups his scorched hands over its lid whenever guests arrive out of the coastal snow."
+    },
+    {
+      "id": "hn-frost-lotus-pin",
+      "angle": "lineage_dispute",
+      "lore_vi": "Cây trâm đồng khảm ốc từng thuộc về đời trang chủ Kiều Băng Liên ở Hàm Nguyệt Trang; hai chi nuôi trai từng tranh nhau quyền cất giữ nó trước năm 1150, khi Kiều Nguyệt Châu lên nắm toàn bộ bãi ngọc Hạo Nguyệt Hồ.",
+      "lore_en": "A shell-inlaid hairpin once worn by elder Kiều Băng Liên of Hàm Nguyệt Trang; two pearl-bed branches disputed its custody until Year 1150, when Kiều Nguyệt Châu assumed charge of Hạo Nguyệt Hồ."
+    },
+    {
+      "id": "hn-moon-fish-lantern",
+      "angle": "maker_quirk",
+      "lore_vi": "Chiếc đèn lồng bầu dục ghép bằng vỏ trai mài mỏng để hắt ánh sáng trắng đục xuống mặt Trầm Bích Đàm. Mục Tiềm Uyên treo nó trên cọc gỗ lim mỗi đêm không trăng cho đàn linh ngư quen giờ nổi lên ăn mồi.",
+      "lore_en": "An oval lantern paned in ground clam shell to cast pale light across Trầm Bích Đàm. Mục Tiềm Uyên hangs it off the ironwood pilings on moonless nights so the spirit fish keep their feeding hour."
+    },
+    {
+      "id": "hn-nacre-robe",
+      "angle": "side_effect",
+      "lore_vi": "Lụa mặt ngoài dệt xen sợi xà cừ tán mịn từ bãi trai Hàm Nguyệt Trang nên đổ bóng xanh lạnh dưới ánh đèn hồ. Mặc cả ngày trên sàn nhà cọc giữa đầm, vai áo Kiều Nguyệt Châu lúc nào cũng ẩm hơi sương nước.",
+      "lore_en": "Silk woven with powdered nacre from Hàm Nguyệt Trang's beds throws a cold green sheen under lakeside lamps. Worn all day on the stilt-halls over the water, Kiều Nguyệt Châu's shoulders stay damp with mist."
+    },
+    {
+      "id": "hn-tuyet-loc-fist-pearl",
+      "angle": "historical_scar",
+      "lore_vi": "Viên đại châu lớn bằng nắm tay vớt từ đáy Hạo Nguyệt Hồ gần năm lập Hàm Nguyệt Trang 410, còn hằn một vết rỗ nhỏ do răng loài kình ngư cổ. Kiều Nguyệt Châu dùng nó làm ấn tín mỗi khi định giá mẻ ngọc đầu năm.",
+      "lore_en": "A fist-sized pearl dredged from Hạo Nguyệt Hồ near Hàm Nguyệt Trang's Year 410 founding, still pitted by an ancient lake-beast's tooth. Kiều Nguyệt Châu sets it on the table whenever she opens the year's pearl pricing."
+    },
+    {
+      "id": "hs-between-the-notes-flute",
+      "angle": "field_test",
+      "lore_vi": "Ống sáo trúc xám Giản Thu Địch giắt thắt lưng như đoản kiếm suốt ba trăm bốn mươi năm gác Minh Cầm Phong. Người lên núi thấy bà ngưng lời chạm ngón vào lỗ thứ ba liền biết gió đỉnh sắp đổi hướng.",
+      "lore_en": "The gray bamboo flute Giản Thu Địch wears belted like a short sword across three hundred forty years guarding Minh Cầm Phong. Climbers know when she stops mid-sentence and touches its third hole that peak winds are shifting."
+    },
+    {
+      "id": "hs-threadbare-robe",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc áo hành cước xám của Tư Không Hạc Niên đã sờn hai mép tay sau năm trăm năm đường biên. Ngồi lì góc quán Tống Khách Thị tới tối, mùi cá hun và rượu gạo ấm cũng không bám nổi vào thớ vải cũ.",
+      "lore_en": "Five centuries on frontier roads have frayed both cuffs of Tư Không Hạc Niên's gray traveling coat. Sitting all afternoon in Tống Khách Thị's corner tavern, neither smoked fish nor warm rice-wine clings to its old weave."
+    },
+    {
+      "id": "hs-blazing-sun-fan",
+      "angle": "lineage_dispute",
+      "lore_vi": "Quạt đồng dát mỏng Cung Hỏa Vân để lại trong động phủ khe địa nhiệt năm 450, một mặt đen khói núi lửa còn mặt kia sáng rực như nắng trưa. Hai chi tu hỏa quanh vùng địa nhiệt vẫn tranh nhau quyền nhận nó làm tín vật.",
+      "lore_en": "A thin beaten-bronze fan Cung Hỏa Vân left in his Year 450 volcanic-vent retreat, one face black with volcanic smoke and the other bright as noon. Two vent-fire lineages still dispute who holds rightful claim to it."
+    },
+    {
+      "id": "hs-blunt-back-iron-blade",
+      "angle": "maker_quirk",
+      "lore_vi": "Thanh thiết đao sống cùn lưỡi mẻ bọc vải dầu đeo chéo lưng Hàn Tử Ngưu, trông hệt thứ dao mổ lạc đà mua vội ngoài cổng Đà Linh Trấn. Thợ rèn từng khuyên mài lại mép mẻ, nhưng ông cười bảo mẻ vừa đủ kê chén rượu.",
+      "lore_en": "A blunt-spined, nicked iron blade wrapped in oiled cloth across Hàn Tử Ngưu's back, plain as a camel-yard cleaver from Đà Linh Trấn. Smiths offered to dress the notches, yet he only laughed that they steady his cup."
+    },
+    {
+      "id": "hs-cracked-sorghum-gourd",
+      "angle": "mortal_origin",
+      "lore_vi": "Quả bầu rượu cao lương sứt miệng buộc dây gai thô Hàn Tử Ngưu cầm tay trái mỗi khi uống chịu ở tửu quán cổng thương đoàn Đà Linh Trấn. Miệng bầu trét sáp ong đắp dày để rượu rẻ không rỉ ra dây quai.",
+      "lore_en": "A chipped sorghum-wine gourd on rough hemp cord that Hàn Tử Ngưu cradles left-handed while drinking on tab at Đà Linh Trấn's caravan gate. Thick beeswax plugs the crack so cheap liquor will not soak the rope."
+    },
+    {
+      "id": "hs-crane-bone-pendant",
+      "angle": "sect_ledger",
+      "lore_vi": "Miếng xương cánh hạc trơn giấu trong vạt áo Tư Không Hạc Niên không khắc tên tông phái. Người tới Tống Khách Thị dâng danh thiếp cầu bái sư chỉ thấy ông gõ nhẹ nó một tiếng rồi đẩy trả giấy lại ngang bàn.",
+      "lore_en": "An unmarked crane-bone tag tucked inside Tư Không Hạc Niên's lapel. Petitioners laying cards on his Tống Khách Thị table only see him tap the bone once before sliding their names back across the wood."
+    },
+    {
+      "id": "hs-fifth-month-plum",
+      "angle": "lineage_dispute",
+      "lore_vi": "Ống sáo ngọc xanh đẽo năm 600 của Lương Lạc Mai, bên trong giấu lưỡi đoản kiếm mảnh không rõ rèn tại phường nào. Sau ngày bà mất không lời giải, ba thế hệ kiếm tu và nhạc tu vẫn cãi nhau xem nó vốn là kiếm hay sáo.",
+      "lore_en": "Lương Lạc Mai's Year 600 pale-jade flute hiding a narrow blade of unknown forge. Since her unexplained death, three generations of sword and music cultivators have argued whether it was wrought first as steel or song."
+    },
+    {
+      "id": "hs-north-wind-breath",
+      "angle": "historical_scar",
+      "lore_vi": "Thanh hàn kiếm đúc từ năm 300 của Hoắc Hàn Quang, vẫn nằm yên trong động đá niêm phong trên Ngọc Hồ Sơn kể từ trận lôi kiếp năm 700. Đường băng mảnh đóng dọc sống kiếm không tan qua suốt năm trăm trưa hạ chí.",
+      "lore_en": "Hoắc Hàn Quang's Year 300 frost blade, left inside his sealed Ngọc Hồ Sơn cave after his Year 700 tribulation. A hairline seam of ice along its fuller has refused to thaw through five hundred summer noons."
+    },
+    {
+      "id": "hs-pool-bell",
+      "angle": "field_test",
+      "lore_vi": "Chiếc chuông đồng thấp cổ Đoạn Thương Hải đặt sát mép hồ Đàm Ảnh Thành trên Cô Vụ Đảo. Thuyền phu qua eo biển quen nhìn vòng nước gợn quanh chân chuông để đoán có cánh buồm lạ sắp vào bến giữa sương mù.",
+      "lore_en": "A squat bronze bell Đoạn Thương Hải sets beside Đàm Ảnh Thành's pool on Cô Vụ Đảo. Strait boatmen watch for faint rings rippling out from its base to tell when approaching sails are entering through the fog."
+    },
+    {
+      "id": "hs-purple-smoke-furnace",
+      "angle": "side_effect",
+      "lore_vi": "Lò đan năm 500 của Cao Đan Hà vẫn đóng kín quanh viên đan từng đoạt mạng chủ nhân. Đặt nó dưới nắng sớm, lớp hơi mờ bốc qua khe nắp đồng liền nhuốm sắc tím nhạt và khiến lưỡi người đứng gần tê vị khói trầm.",
+      "lore_en": "Cao Đan Hà's Year 500 pill furnace still rests shut over the elixir that killed her. In morning sun, faint haze rising through its lid turns pale violet and numbs nearby tongues with cold incense smoke."
+    },
+    {
+      "id": "hs-rain-weathered-bamboo-hat",
+      "angle": "field_test",
+      "lore_vi": "Chiếc nón trúc rộng vành sờn mép đẩy sau gáy Hàn Tử Ngưu qua bao mùa bão cát biên ải. Chủ quán Đà Linh Trấn hễ thấy ông kéo sụp vành nón che nửa mặt là vội dọn sạch bát đĩa khỏi bàn gỗ.",
+      "lore_en": "A wide, frayed bamboo hat pushed back behind Hàn Tử Ngưu's neck through decades of frontier squalls. Đà Linh Trấn innkeepers clear stoneware off the tables the moment he pulls its brim low over his eyes."
+    },
+    {
+      "id": "hs-scorched-robe",
+      "angle": "historical_scar",
+      "lore_vi": "Tấm áo đạo bào cháy sém nửa vai từ trận thiên kiếp năm 1060 của sư phụ Đoạn Thương Hải. Ông gấp gọn nó bên tảng đá ven hồ Đàm Ảnh Thành, giữ nguyên vết tro lôi mà không cho thợ khâu vá lại đường rách.",
+      "lore_en": "The robe charred across one shoulder during Đoạn Thương Hải's master's Year 1060 tribulation. Folded beside his stone seat at Đàm Ảnh Thành's pool, its burnt seams remain unmended."
+    },
+    {
+      "id": "hs-unmoving-hour-bead",
+      "angle": "maker_quirk",
+      "lore_vi": "Hạt đá biển xám không khoan lỗ mà cột bằng nút lưới chài trên cổ áo ngư phủ của Mạc Quy Khư ở Dục Nhật Đảo. Đá nhẵn lì không một đường vân; bao thế kỷ sóng đánh vẫn chưa mài mòn nổi thêm hạt cát nào.",
+      "lore_en": "A dull gray sea-stone bound in a fisherman's net knot rather than drilled, worn at Mạc Quy Khư's collar on Dục Nhật Đảo. Smooth and veinless, centuries of surf have yet to wear a single grain off its rim."
+    },
+    {
+      "id": "ht-dipper-talisman-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Con dấu gỗ hoàng dương treo dây gai của họa sư trưởng Lạc Tố Bình tại Họa Tinh Đường, chuyên đóng cuối dải phù Bắc Đẩu treo dọc sảnh gỗ đen giữa rừng thông bắc để chứng nhận giấy đã qua tay trưởng phòng.",
+      "lore_en": "A corded boxwood block worn by Họa Tinh Đường's chief painter Lạc Tố Bình, stamped at the foot of every Dipper hemp-paper strip hung in the black-timber fir hall to certify senior handiwork."
+    },
+    {
+      "id": "ht-rainfast-ink-gourd",
+      "angle": "maker_quirk",
+      "lore_vi": "Bình bầu đen chứa mực muội Mặc Yên trộn nhựa thông ở Họa Tinh Đường, nắp gỗ tiện rãnh xoắn chặt để mực không khô đặc suốt mùa đông. Kỷ Ngân Chúc chỉ rót từng giọt một vào nghiên đá, tránh làm đục lớp dầu mặt.",
+      "lore_en": "A blackened gourd holding Họa Tinh Đường's Mặc Yên soot ink blended with pine resin, fitted with a tight-threaded wood stopper against winter drying. Kỷ Ngân Chúc pours it drop by drop so the surface oil never clouds."
+    },
+    {
+      "id": "ht-silver-candle",
+      "angle": "side_effect",
+      "lore_vi": "Cây đèn sáp trắng đặt cạnh bàn vẽ của đường chủ Kỷ Ngân Chúc từ năm 1137. Ánh bấc không hắt bóng rung dù cửa sảnh mở gió rừng, khiến bướm đêm cứ đậu im cả buổi lên ống tay áo lấm muội của bà.",
+      "lore_en": "A pale wax taper beside hall-mistress Kỷ Ngân Chúc's painting desk since Year 1137. Its flame casts an unshaking light even when fir winds sweep the open hall, drawing night moths to settle still along her soot-flecked sleeves."
+    },
+    {
+      "id": "ld-ferry-master-oilskin",
+      "angle": "mortal_origin",
+      "lore_vi": "Áo tơi vải thô quét ba lượt dầu trẩu theo kiểu phu chèo đò dọc chín bến Cửu Khúc Xuyên. Giang Cửu Khúc mặc nó suốt từ năm 1010 mỗi lúc đứng mũi tàu quát lệnh át cả tiếng thác đổ qua ba khúc sông.",
+      "lore_en": "Coarse cloth painted thrice with tung oil after the river-boatmen of Cửu Khúc Xuyên's nine landings. Giang Cửu Khúc has worn it since Year 1010 while shouting deck orders loud enough to carry across three river bends."
+    },
+    {
+      "id": "ld-first-fleet-anchor",
+      "angle": "maker_quirk",
+      "lore_vi": "Mỏ neo sắt rèn từ ngày Lãng Đào Môn dựng cổng bằng hai thân phà cổ năm 790. Một ngạnh đã cong gập sau cú va đá ngầm thế kỷ trước, nhưng Giang Cửu Khúc cấm thợ nắn lại vì dáng cong bám bãi bồi Cửu Khúc Xuyên chắc hơn.",
+      "lore_en": "An iron anchor forged when Lãng Đào Môn raised its twin-hull gate in Year 790. One fluke bent back on a reef a century ago, yet Giang Cửu Khúc forbade straightening it because the crook grips Cửu Khúc Xuyên silt bars tighter."
+    },
+    {
+      "id": "ld-last-white-sail",
+      "angle": "historical_scar",
+      "lore_vi": "Tấm buồm vải trắng duy nhất còn lành lặn sau trận hỏa công thiêu rụi đoàn phà Lãng Đào Môn, mép dây néo còn hằn vết cháy xém giống đôi bàn tay bỏng sẹo của Thương Bạch Phàm.",
+      "lore_en": "The sole white canvas sail pulled intact from the fire that burned Lãng Đào Môn's ferries, its clew-ropes charred much like the scar-crossed palms of boat-mistress Thương Bạch Phàm."
+    },
+    {
+      "id": "ld-nine-bend-toll-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Ấn đồng quấn dây gai quanh cổ tay Giang Cửu Khúc, khắc tên chín bến đò Lãng Đào Môn. Thuyền buôn xuôi Cửu Khúc Xuyên chỉ cần trình tờ biên nhận có dấu này là khỏi phải neo kiểm hàng lần nữa.",
+      "lore_en": "A heavy bronze seal lashed by hemp cord to Giang Cửu Khúc's wrist, bearing all nine Lãng Đào Môn landings. Barges on Cửu Khúc Xuyên showing its stamp on their toll slips pass downstream without a second cargo check."
+    },
+    {
+      "id": "lg-sitting-robe",
+      "angle": "mortal_origin",
+      "lore_vi": "May hai lớp vải bố độn cỏ khô theo lối áo ngồi câu hố băng của ngư dân cửa sông đóng băng. Lư Độc Điếu mặc nó từ năm 1140 khi lập Lãnh Giang Phái, vạt áo luôn đóng viền băng mảnh quanh năm.",
+      "lore_en": "Double coarse cloth stuffed with dry sedge after estuary ice-fishermen's sitting coats. Lư Độc Điếu has worn it since founding Lãnh Giang Phái in Year 1140, its lower border ringed with frost in every season."
+    },
+    {
+      "id": "lg-ice-hook",
+      "angle": "field_test",
+      "lore_vi": "Lưỡi câu sắt buộc gân thú mà Lư Độc Điếu thả xuống hố băng trước mỗi chuyến hộ tống thuyền cá đông. Gõ nhẹ móc vào thành băng nghe tiếng giòn hay đục là ông biết mặt cửa sông có chịu nổi đoàn người không.",
+      "lore_en": "A reverse-barbed iron hook on sinew line that Lư Độc Điếu drops before escorting winter ice-fish boats. One tap against the hole rim tells him by the ring whether the estuary sheet will bear a crew's weight."
+    },
+    {
+      "id": "lg-old-sitter-gourd",
+      "angle": "maker_quirk",
+      "lore_vi": "Quả bầu nhỏ bọc da cá khô cho khỏi nứt giữa gió biển cửa sông Liên Giang. Bồ Tọa Tuyết đựng trà gừng đặc trong đó suốt những tháng ngồi bất động trên mặt băng cho tới ngày tự mình bước vào cảnh giới Kết Đan.",
+      "lore_en": "A small gourd stitched in dried fish-skin against Liên Giang estuary freezes. Bồ Tọa Tuyết kept strong ginger tea inside through the winters he sat alone on the ice until reaching Core Formation."
+    },
+    {
+      "id": "lg-river-bottom-stone",
+      "angle": "lineage_dispute",
+      "lore_vi": "Viên cuội đen Bồ Tọa Tuyết vớt từ đáy sông Liên Giang trước ngày Lãnh Giang Phái mở cửa năm 1140. Kẻ muốn nối lại mạch Hàn Giang Môn xưa nhiều lần hỏi mượn dò khí, nhưng lão chỉ lắc đầu cất vào tay áo.",
+      "lore_en": "A black river pebble Bồ Tọa Tuyết drew from Liên Giang's bed before Lãnh Giang Phái formed in Year 1140. Seekers eager to trace old Hàn Giang Môn's line asked to borrow it, yet the old elder only tucked it back in his sleeve."
+    },
+    {
+      "id": "lg-snow-cape",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc áo tơi rơm trắng sương của Bồ Tọa Tuyết bện khít đến mức tuyết rơi đậu kín vai không hề chảy giọt. Đứng cách năm bước trên bờ băng Lãnh Giang Phái, khách lạ dễ tưởng cả thân hình nhỏ thó ấy chỉ là một ụ tuyết đọng.",
+      "lore_en": "Bồ Tọa Tuyết's tightly plaited frost-white straw cape holds fallen snow unmelted across its shoulders. Five paces off on Lãnh Giang Phái's frozen bank, strangers mistake his tiny hunched frame for a snowdrift."
+    },
+    {
+      "id": "ln-thawing-brazier",
+      "angle": "maker_quirk",
+      "lore_vi": "Chậu than sắt mỏng đập từ mảnh thùng phế liệu rồi tán ba đinh sắt vội ở chợ Tống Khách Thị, món đồ rẻ toán đào di tích giao cho Dư Chúc Nhi xách theo để rã băng ổ khóa đóng cứng trong hầm lạnh.",
+      "lore_en": "A dented iron coal-pot beaten from hoop scrap and patched with three hurried rivets at Tống Khách Thị, handed to Dư Chúc Nhi by the ruin crew to thaw frozen locks inside dead coastal vaults."
+    },
+    {
+      "id": "ln-pine-felling-axe",
+      "angle": "mortal_origin",
+      "lore_vi": "Cây rìu đốn thông cán gỗ sồi mài bóng nhẵn mồ hôi từ tay cha Lâm Dã Hạc để lại. Bước giữa những sạp mái nón Tùng Hạ Thị, gã vẫn đeo nó trần trụi sau lưng thay vì bọc bao gấm như đệ tử đại tông.",
+      "lore_en": "His father's oak-hafted timber axe, polished dark by years of sweat. Walking among Tùng Hạ Thị's conical pine-clearing stalls, Lâm Dã Hạc carries it bare across his back instead of wrapped in sect brocade."
+    },
+    {
+      "id": "ln-frost-digger-coat",
+      "angle": "maker_quirk",
+      "lore_vi": "Áo lông hải cẩu chắp từ ba tấm áo rách khác màu da, khâu gân thú chằng chịt dọc sống lưng để Phàn Cổ Đăng chui lọt các khe hầm sập bờ băng mà không bị đá sắc cứa toạc vai.",
+      "lore_en": "A seal-fur coat pieced together from three mismatched worn pelts and double-stitched with sinew down the spine so Phàn Cổ Đăng can crawl through collapsed frost-coast vaults without tearing her shoulders."
+    },
+    {
+      "id": "ln-lock-breaker-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Ấn sắt nặng khắc hiệu bài của Hàn Luật Đường Băng Tâm Các, cấp cho toán đào di tích hợp pháp do Phàn Cổ Đăng đứng đầu tại Tống Khách Thị để đóng giấy kiểm kê cổ vật trước khi chia phần.",
+      "lore_en": "A heavy iron stamp issued by Băng Tâm Các's Hall of Cold Law to Phàn Cổ Đăng's licensed Tống Khách Thị ruin crew, used to mark salvaged vault goods before shares are tallied."
+    },
+    {
+      "id": "ln-lynx-bone-axe",
+      "angle": "maker_quirk",
+      "lore_vi": "Lưỡi rìu ngắn tra cán xương linh miêu bọc dây gân tươi phơi khô, nằm gọn ngang thắt lưng Khấu Thiên Tứ suốt những năm giữ đường mòn rậm dấu vuốt trên Đoản Vĩ Cương.",
+      "lore_en": "A short iron head hafted onto dried lynx bone bound in raw sinew, tucked tight at Khấu Thiên Tứ's belt along Đoản Vĩ Cương's claw-scored ridge trails."
+    },
+    {
+      "id": "ln-lynx-pelt-armour",
+      "angle": "mortal_origin",
+      "lore_vi": "Áo da linh miêu chừa nguyên chiếc đuôi cộc phía gáy vốn là kiểu áo đi rừng của thợ săn núi đá, được Khấu Thiên Tứ nhận làm hiệu riêng của sơn trại Đoản Vĩ Cương dọc các lối mòn hiểm trở.",
+      "lore_en": "A mountain trapper's lynx-pelt armor leaving the stubby bobtail at the nape, adopted by Khấu Thiên Tứ as Đoản Vĩ Cương's ridge badge along the rocky game paths."
+    },
+    {
+      "id": "ln-old-bronze-lamp",
+      "angle": "field_test",
+      "lore_vi": "Phàn Cổ Đăng thắp ngọn đèn đồng xỉn này suốt buổi trưa ở Tống Khách Thị và hay lẩm bẩm nói cùng tim bấc. Toán phu đào hầm nhớ nằm lòng một lệ: hễ lửa nghiêng về vách đá nào thì tuyệt đối không gõ cuốc vào đó.",
+      "lore_en": "Phàn Cổ Đăng keeps this tarnished bronze wick burning even at noon in Tống Khách Thị while muttering to it. Her ruin diggers know one rule: wherever its flame leans toward a vault wall, no pickaxe strikes."
+    },
+    {
+      "id": "ln-robber-ring",
+      "angle": "lineage_dispute",
+      "lore_vi": "Chiếc vòng sắt thô rèn từ chốt cửa xe ngựa vỡ, vật ước thề huynh đệ ngày lập trại Đoản Vĩ Cương. Nhiều đầu mục trẻ muốn đúc lại bằng đồng mạ cho oai nhưng Khấu Thiên Tứ kiên quyết giữ nguyên miếng sắt rỉ.",
+      "lore_en": "A rough iron ring hammered from a broken wagon linchpin when the Đoản Vĩ Cương brotherhood swore its oath. Younger lieutenants wanted it recast in gilt bronze, yet Khấu Thiên Tứ kept the rusted iron untouched."
+    },
+    {
+      "id": "ls-false-cloud-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Ấn gỗ lê khắc nét mây rời của Giản Vạn Lộ, cựu thư lại Nam Phố Đường rời môn năm 1174. Ông đóng nó góc dưới mọi tấm bản đồ bán tại Dạ Vũ Thị ở Thu Trì Thành để khách quen nhận mặt sạp mình.",
+      "lore_en": "A pearwood stamp cut with parted clouds by Giản Vạn Lộ, turned out of Nam Phố Đường in Year 1174. He marks the corner of every chart sold at Dạ Vũ Thị in Thu Trì Thành so repeat buyers know his bench."
+    },
+    {
+      "id": "ls-ferry-anchor",
+      "angle": "historical_scar",
+      "lore_vi": "Khối đá khoan lỗ buộc thừng gai Yến Hồi Độ thả nơi bến Thủy Khẩu Thôn từ trước năm 1173, khi đoàn cướp Đào Sa mượn chuyến đò qua sông. Sợi dây neo cũ đã thay ba lần nhưng hòn đá mòn rãnh vẫn nằm nguyên đáy kênh thẳng.",
+      "lore_en": "The bored hemp-lashed anchor stone Yến Hồi Độ dropped at Thủy Khẩu Thôn's crossing before Đào Sa raiders took his boat in Year 1173. Three ropes have rotted through, yet the grooved stone still holds the straight channel."
+    },
+    {
+      "id": "ls-folded-map-robe",
+      "angle": "maker_quirk",
+      "lore_vi": "Áo vải dày nhuộm màu nước bể chứa đá Thu Trì Thành, lớp lót trong may liền bảy ngăn phẳng vừa khổ bản đồ gấp tư. Tay áo Giản Vạn Lộ luôn đen mực tận đốt ngón thứ hai và sau vành tai lúc nào cũng gài hai cuộn giấy dầu.",
+      "lore_en": "Heavy cloth dyed the slate of Thu Trì Thành's terraced cisterns, lined inside with seven flat pockets cut for quarter-folded charts. Ink stains Giản Vạn Lộ's fingers to the second knuckle while two oiled scrolls ride behind his ears."
+    },
+    {
+      "id": "ls-snare-wire-coins",
+      "angle": "mortal_origin",
+      "lore_vi": "Những đồng sắt mỏng đột lỗ vuông xâu bằng dây bẫy thú mà Sầm Vãn Nương giữ lại từ đồ nghề đi săn của chồng quá cố ở Ô Diêu Thôn. Đôi cổ tay dày của con gái nhà lò gốm giúp bà búng dây nghe gọn mà không cần dao găm.",
+      "lore_en": "Square-punched iron discs strung on game-snare wire that Sầm Vãn Nương kept from her late husband's traps in Ô Diêu Thôn. A potter's thick wrists let her snap the cord clean without touching a hunting knife."
+    },
+    {
+      "id": "ls-thuy-khau-stern-lamp",
+      "angle": "field_test",
+      "lore_vi": "Đèn lái bấc ngắn Yến Hồi Độ thắp ngay cả giữa ban ngày trên mũi đò miễn phí bến Thủy Khẩu Thôn. Khách đi dọc ranh Ngư Ca chỉ cần nhìn ngọn lửa đứng thẳng hay nghiêng về bờ nam là biết con nước kênh đào đã đảo chiều.",
+      "lore_en": "A short-wicked stern lantern Yến Hồi Độ burns even at noon on Thủy Khẩu Thôn's free ferry. Travelers along the Ngư Ca border watch whether its flame tilts toward the south bank to judge when channel flow reverses."
+    },
+    {
+      "id": "ls-unlit-sail",
+      "angle": "maker_quirk",
+      "lore_vi": "Tấm buồm vải gai nấu kỹ với vỏ đước khô tại Hải Diêm Trấn cho tới khi sợi vải đen lì như mặt nước đêm. Biện Ám Phàm kéo nó qua những ruộng muối bỏ hoang ra vịnh mà không cần một ngọn đèn hiệu nào trên cột.",
+      "lore_en": "Hemp canvas boiled in dried mangrove bark at Hải Diêm Trấn until the cloth turns matte black as night water. Biện Ám Phàm hauls it past ruined salt pans into the gulf with not a single mast lantern lit."
+    },
+    {
+      "id": "ls-arrow-scarred-armour",
+      "angle": "historical_scar",
+      "lore_vi": "Bộ giáp sắt chi chít vết tên cùn từ trận phá vây của thảo khấu Hắc Phong gần ba trăm năm trước. Ngồi giữa hai trụ đá Thạch Môn Trại trên đường Thiên Xu, Đồ Liệt Cơ vẫn mặc nguyên tấm ngực móp méo.",
+      "lore_en": "Old iron plates pitted by arrow strikes from the Hắc Phong rogues' breakout nearly three centuries back. Sitting between Thạch Môn Trại's twin stone pillars on the Pivot road, Đồ Liệt Cơ still wears the dented breastplate unreplaced."
+    },
+    {
+      "id": "ls-black-wind-hook",
+      "angle": "side_effect",
+      "lore_vi": "Một nửa cặp song câu Hắc Phong treo hông Đồ Liệt Cơ tại Thạch Môn Trại, lưỡi thép sạm không dứt mùi khét sấm sét. Cẳng tay trái đầy sẹo lôi của bà thường giật nhẹ mỗi lần mây đen kéo ngang yên ngựa.",
+      "lore_en": "One of Hắc Phong's twin hooked blades worn at Đồ Liệt Cơ's hip in Thạch Môn Trại, its darkened steel never losing the tang of lightning burn. Her lightning-scarred left forearm twitches whenever storm clouds gather over the saddle."
+    },
+    {
+      "id": "ls-door-shield",
+      "angle": "historical_scar",
+      "lore_vi": "Tấm cánh cửa sắt tháo ra từ phế tích Vô Định Thành sau năm 803, mép dưới vẫn còn lớp tro xám ép chặt vào kẽ đinh. Khâu Bạch Thủ dùng nó che mặt mỗi khi bước ngược gió vào vùng chướng khí Chiết Kích Nguyên.",
+      "lore_en": "An iron doorway wrenched from ruined Vô Định Thành after Year 803, gray ash still wedged beneath its rivets. Khâu Bạch Thủ raises it against the wind whenever he steps out onto Chiết Kích Nguyên's miasma plain."
+    },
+    {
+      "id": "ls-miasma-veil-robe",
+      "angle": "side_effect",
+      "lore_vi": "Áo vải bố nhuộm bùn trắng mà Khâu Bạch Thủ mặc suốt ba trăm năm ra vào Chiết Kích Nguyên. Treo phơi trước mái nhà hướng biển ở Tân Khẩu Thôn cả tháng trời, gấu áo vẫn thoảng mùi đất lạnh của đồng hoang cũ.",
+      "lore_en": "Mud-bleached burlap Khâu Bạch Thủ has worn across three centuries walking Chiết Kích Nguyên. Even hung a month in sea breezes outside his Tân Khẩu Thôn cottage, its hem keeps the cold loam reek of the dead plain."
+    },
+    {
+      "id": "ls-thu-am-goat-bell",
+      "angle": "field_test",
+      "lore_vi": "Chuông dê đồng thô buộc dây gai quanh cổ tay Khâu Bạch Thủ, ông ấn im bằng ngón cái mỗi khi nói chuyện ở Tân Khẩu Thôn. Kẻ đào phế tích tin chừng nào tiếng chuông còn đanh gọn, lớp chướng khí phía trước vẫn chừa lối về.",
+      "lore_en": "A crude brass goat bell corded to Khâu Bạch Thủ's wrist, hushed under his thumb whenever he speaks in Tân Khẩu Thôn. Ruin-diggers say so long as its clapper rings crisp, the miasma ahead still leaves a path back."
+    },
+    {
+      "id": "ls-thunder-pendant",
+      "angle": "maker_quirk",
+      "lore_vi": "Mảnh đá sét đánh nhặt ngay khe gió trên yên ngựa Thạch Môn Trại, thợ rèn sơn trại chỉ bọc thêm viền sắt nguội chứ không dám nung lửa vì sợ nứt mặt kính tự nhiên chạy dọc lõi đá.",
+      "lore_en": "A lightning-fused stone picked off Thạch Môn Trại's windy saddle, bound in cold-hammered iron because the camp smith dared not heat the glassy seam running through its core."
+    },
+    {
+      "id": "ls-white-wind-hook",
+      "angle": "lineage_dispute",
+      "lore_vi": "Chiếc câu trắng tách khỏi cặp song câu Hắc Phong từ thuở cũ, nay nằm trong tay Đồ Vô Cữu của Thiên Xu Tông. Giới giang hồ đồn rằng hai lưỡi câu chia đôi ấy không bao giờ chịu nằm chung một bao da nữa.",
+      "lore_en": "The pale twin parted long ago from Hắc Phong's pair, now carried by Thiên Xu Tông's rogue-hunter Đồ Vô Cữu. Outlaws mutter the split hooks will never rest in the same leather scabbard again."
+    },
+    {
+      "id": "ltp-cellar-leather",
+      "angle": "side_effect",
+      "lore_vi": "Chiếc tạp dề da bò dày thấm đẫm hơi hầm mát ở Tuyền Phòng bên hồ Triêu Hà, mặt da loang vệt rượu ngọt qua mấy chục mùa ủ. Nhạc Thuần Nhưỡng mặc nó cả ngày đến mức làn da dưới cổ áo lúc nào cũng lạnh như thành chum đá.",
+      "lore_en": "A thick cowhide apron steeped in the cellar chill of Tuyền Phòng beside Triêu Hà Hồ, mottled by decades of sweet wine splashes. Wearing it daily keeps Nhạc Thuần Nhưỡng's skin as cold as wet stone crocks."
+    },
+    {
+      "id": "ltp-cut-wine-cask",
+      "angle": "maker_quirk",
+      "lore_vi": "Thùng bầu gỗ bách ghép hai ngăn trong hầm rượu Lễ Tuyền Phái để Nhạc Thuần Nhưỡng gạn riêng phần bã men và nước suối trước khi đóng vò. Vòi gỗ đẽo nhỏ bằng đầu đũa nhằm rót thật chậm cho khỏi dậy bọt đục.",
+      "lore_en": "A twin-chambered cypress cask in Lễ Tuyền Phái's cellars used by Nhạc Thuần Nhưỡng to decant spring wine clear of lees before jarring. Its chopstick-narrow spigot slows the pour so sediment never clouds the brew."
+    },
+    {
+      "id": "ltp-hundred-jar-seal",
+      "angle": "sect_ledger",
+      "lore_vi": "Con dấu đồng treo dây cổ của tửu sư Nhạc Thuần Nhưỡng tại Tuyền Phòng, khắc mốc trăm vò linh tửu Lễ Tuyền Phái đóng nộp hàng năm. Nắp đất nào chưa in vòng chữ tròn này đều không được chất lên xe rời bờ hồ.",
+      "lore_en": "The corded bronze seal around wine-master Nhạc Thuần Nhưỡng's neck at Tuyền Phòng, cut for Lễ Tuyền Phái's yearly hundred-jar tally. No clay-stopped crock leaves the lakeshore carts without its round imprint."
+    },
+    {
+      "id": "ltp-sweet-dew-needles",
+      "angle": "mortal_origin",
+      "lore_vi": "Cuộn kim bạc bọc vải lanh Mai Lễ Tuyền đeo hông từ năm 930 khi đi khắp thảo nguyên quanh Lễ Tuyền Phái đỡ đẻ và trị thương cho dân thường lẫn tu sĩ. Mũi kim nhúng rượu suối trước mỗi ca châm nên luôn thoảng hương ngọt.",
+      "lore_en": "A linen-rolled set of silver needles worn at Mai Lễ Tuyền's hip since Year 930 as she tended grassland folk and cultivators around Lễ Tuyền Phái alike. Dipped in spring wine before each use, the tips carry a faint sweet scent."
+    },
+    {
+      "id": "ltp-red-dawn-robe",
+      "angle": "maker_quirk",
+      "lore_vi": "Tấm lụa mỏng nhuộm đúng sắc mây hồng phản chiếu trên mặt hồ phẳng như lụa của Lễ Tuyền Phái lúc rạng đông. Thợ may chừa túi hông rộng đôi để Mai Lễ Tuyền cài vừa cả bầu rượu lẫn cuộn kim mà bước đi không bị vướng.",
+      "lore_en": "Thin silk dyed the rose of dawn clouds mirrored on Lễ Tuyền Phái's calm grassland lake. Tailors cut twin deep hip-pockets so Mai Lễ Tuyền can carry both wine gourd and needle roll without breaking stride."
+    },
+    {
+      "id": "ltp-sweet-spring-cup",
+      "angle": "lineage_dispute",
+      "lore_vi": "Bầu rượu cổ đẽo năm 660 lúc lập Lễ Tuyền Phái, từng khiến nhánh y tu và nhánh tửu sư tranh quyền giữ bầu mỗi kỳ đổi chưởng môn. Từ năm 930, Mai Lễ Tuyền đeo nó hằng ngày để buộc cả hai nghề về một mối.",
+      "lore_en": "Carved when Lễ Tuyền Phái formed in Year 660, this old gourd once passed back and forth in disputes between its healers and brewers. Since Year 930 Mai Lễ Tuyền has worn it daily to keep both crafts under one belt."
+    },
+    {
+      "id": "mf-pledge-coin",
+      "angle": "historical_scar",
+      "lore_vi": "Đồng tiền cũ cạo nhẵn một mặt từ đám giấy nợ cháy dở của ngân hiệu nhà Quản bị cuốn trôi trong cơn đổ vỡ năm 1003. Quản Phục Thu đặt nó chặn mép tờ khế ở Ngũ Cốc Thành mỗi khi mua lại nợ xấu với giá một phần mười.",
+      "lore_en": "An old coin scraped smooth on one face from the Year 1003 crash that ruined her grandfather's banking house. Quản Phục Thu weighs down Ngũ Cốc Thành debt notes with it whenever she buys bad paper at a tenth."
+    },
+    {
+      "id": "mf-surety-jade",
+      "angle": "sect_ledger",
+      "lore_vi": "Miếng ngọc mộc khắc bằng tay trái của Quản Phục Thu, dùng đóng dấu thế chấp dọc dãy kho thóc đá Ngũ Cốc Thành. Con nợ thấy nó đặt lên bàn đều hiểu kỳ hạn trả linh thạch sẽ không lùi thêm một ngày.",
+      "lore_en": "A plain jade block carved by Quản Phục Thu's left hand to seal pledges along Ngũ Cốc Thành's stone granary quays. Debtors who see it laid on the desk know spirit-stone terms will not bend by a single day."
+    },
+    {
+      "id": "mf-way-out-knot",
+      "angle": "mortal_origin",
+      "lore_vi": "Nút dây lụa xanh thắt theo kiểu mối dây thuyền kéo là tuột của phu đò Tương Phùng Thị, Hoàng Phủ Duyên trao một chiếc sau mỗi vụ mai mối hay thuê mướn ăn phần mười để đôi bên dễ bề rút lui khi hết duyên.",
+      "lore_en": "A quick-release blue silk knot modeled on Tương Phùng Thị boatmen's mooring hitches, handed out by Hoàng Phủ Duyên after taking her broker's tenth so either side can untie a deal clean."
+    },
+    {
+      "id": "mf-apricot-gourd",
+      "angle": "maker_quirk",
+      "lore_vi": "Tiện từ gốc mơ già ven ngõ đá Hạnh Hoa Thị rồi xông khói rễ đắng để thuốc sắc không chua trong ngày nồm. Giả Hồi Xuân chỉ rót vào đó những thang thuốc mà đan sư ba tông môn đều lắc đầu từ chối.",
+      "lore_en": "Turned from an old apricot root off Hạnh Hoa Thị's cobbled lanes and smoked inside with bitter roots so decoctions keep through damp spells. Giả Hồi Xuân fills it only with brews three sects' alchemists refuse to touch."
+    },
+    {
+      "id": "mf-azure-ring",
+      "angle": "mortal_origin",
+      "lore_vi": "Vòng đá lam mài từ khoáng nghiền màu của xưởng bột vẽ cũ nhà Lạc Đan Thanh. Đeo cạnh những ngón tay ám chu sa không rửa sạch ở Vật Hoa Thị, sắc xanh lạnh càng làm nổi bật tấm áo khoác thợ vẽ phủ ngoài lụa quý.",
+      "lore_en": "An azurite band ground from mineral stock of Lạc Đan Thanh's father's pigment mill. Worn beside his permanently vermilion-stained nails in Vật Hoa Thị, its cool blue offsets the painter's smock over his fine silk."
+    },
+    {
+      "id": "mf-carried-array-flag",
+      "angle": "lineage_dispute",
+      "lore_vi": "Lá trận kỳ vải màu cát Vệ Văn Cơ khâu sau ngày rời Củng Tinh Quán ra Tinh Hán Thành bán tinh trận theo từng viên linh thạch. Đồng môn cũ ở đạo quán khinh lá cờ cuộn này là thứ hạ giá đạo thống.",
+      "lore_en": "A sand-colored portable array flag Vệ Văn Cơ stitched after leaving Củng Tinh Quán to sell star-formation craft stone by stone in Tinh Hán Thành. Former abbey peers scoff at the rolled pennant as a cheapening of their art."
+    },
+    {
+      "id": "mf-clinic-pendant",
+      "angle": "side_effect",
+      "lore_vi": "Miếng ngọc xám buộc cạnh cuộn kim bên hông Giả Hồi Xuân giữa dãy mái ngói xám Hạnh Hoa Thị. Hễ gặp bệnh nhân mang dư độc nặng bước qua thềm quán, bề mặt ngọc lại đổ mồ hôi lạnh và ngả sắc xanh tái gần giống màu môi bà.",
+      "lore_en": "A gray jade tag tied beside Giả Hồi Xuân's needle roll among Hạnh Hoa Thị's gray-tile lanes. Whenever a heavily poisoned patient crosses her herb-house threshold, the stone sweats chill dew and pales nearly as blue as her lips."
+    }
+  ]
+}

@@ -1526,6 +1526,29 @@ func _populate_tab3_left() -> void:
 		)
 		abtn.name = "SelectSealArt_%s" % aid
 		_UI.ctl(abtn, {"toggle": true, "pressed": is_sel})
+		var seal_fact: String = (
+			"%s  ·  c_art %.2f → c_pb %.2f"
+			% [
+				str(ad.get("element_name", _t("ui.talisman.elementless"))),
+				float(ad.get("c_art", 0.0)),
+				float(ad.get("c_pb", 3.0))
+			]
+		)
+		var seal_tip: Dictionary = {
+			"id": "seal_art_" + aid,
+			"title": str(ad.get("name", aid)),
+			"fact": seal_fact,
+			"summary": str(ad.get("technique_name", "")),
+		}
+		var l_seal: Loc = _loc()
+		var seal_lore: String = (
+			l_seal.resolve_optional_data("combat_library", aid, "lore")
+			if (l_seal != null and aid != "")
+			else ""
+		)
+		if seal_lore != "":
+			seal_tip["lore"] = seal_lore
+		TooltipLayer.set_tip(abtn, seal_tip)
 		vb.add_child(abtn)
 		if is_sel:
 			_zone_stops.append(abtn)

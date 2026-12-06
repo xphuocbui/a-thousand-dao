@@ -284,6 +284,25 @@ func resolve_data(
 	return sentinel
 
 
+## Resolves an optional Tier-2 overlay field ([code]domain[/code], [code]record_id[/code],
+## [code]field[/code]) via the lazy JSON sidecar cache, falling back to
+## [code]default_fallback_locale[/code] and applying [method pseudo_transform] under
+## [code]en_PSEUDO[/code]. Returns [code]""[/code] silently (never emitting a
+## [code][MISSING:...][/code] sentinel or warning) when the record or field is legitimately
+## absent (e.g., procedural items, tier records, or basic attacks without provenance lore).
+func resolve_optional_data(domain: String, record_id: String, field: String) -> String:
+	if domain.is_empty() or record_id.is_empty() or field.is_empty():
+		return ""
+	var is_pseudo: bool = _active_locale == PSEUDO_LOCALE
+	var l_eff: String = "en" if is_pseudo else _active_locale
+	var hit: String = _lookup_overlay_field(l_eff, domain, record_id, field)
+	if hit.is_empty() and l_eff != _default_fallback:
+		hit = _lookup_overlay_field(_default_fallback, domain, record_id, field)
+	if hit.is_empty():
+		return ""
+	return pseudo_transform(hit) if is_pseudo else hit
+
+
 ## Single-pass non-recursive [code]{token}[/code] substitution. Parameter values containing
 ## [code]{other}[/code] are emitted verbatim and never re-expanded.
 func substitute_tokens(template: String, params: Dictionary) -> String:

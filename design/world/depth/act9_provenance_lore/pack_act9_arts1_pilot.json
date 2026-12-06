@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_arts1_pilot",
+  "owner": "@a9-arts-1",
+  "domain": "combat_library",
+  "wave": "pilot",
+  "entries": [
+    {
+      "id": "penumbra-eclipse-stride",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hai chi phái vẫn tranh nhau xem bộ pháp này vốn thuộc đám tuần đêm hay phường giữ gương trưa, bởi mảnh thẻ tre cổ nhất bị chẻ đôi đúng đường xoay gót.",
+      "lore_en": "Two branches still dispute whether the footwork belonged to night-watch scouts or noon-mirror keepers, as the oldest bamboo tally splits right along the heel-turn."
+    },
+    {
+      "id": "ring-of-the-hour",
+      "angle": "sect_ledger",
+      "lore_vi": "Thư lại Củng Tinh Quán kẻ sẵn vòng phấn trắng giữa sân trước giờ chuông đổ; đệ tử sơ nhập nào kéo lê mũi giày làm nhòe vạch canh phải nộp phạt ba viên linh thạch hạ phẩm.",
+      "lore_en": "Clerks at Củng Tinh Quán chalk a white circle in the courtyard before the watch-bell sounds; any novice whose toe smudges a watch-mark pays a fine of three low-grade spirit stones."
+    },
+    {
+      "id": "feathers-burn",
+      "angle": "side_effect",
+      "lore_vi": "Môn đồ ngồi khe lửa ở Phần Vũ Đường tập thế quyền này tới cháy sạch lông cẳng tay, để lại đôi khớp đốt xám muội nặng mùi lưu huỳnh dù đã rửa nước suối lạnh.",
+      "lore_en": "Vent-sitters at Phần Vũ Đường drill this fist until forearm hair singes bare, leaving ash-gray knuckles smelling of brimstone even after a cold stream wash."
+    },
+    {
+      "id": "black-frost-seal",
+      "angle": "historical_scar",
+      "lore_vi": "Sau năm 498, tàn dư Hàn Giang Môn vạch nét ấn đầu tiên lên vỏ bạch dương ven bờ sương, bấm ngón cái đen sạm vì cóng để niêm mấy giếng muối bỏ lại.",
+      "lore_en": "After 498, survivors of Hàn Giang Môn scratched the earliest mark on birch bark along the frost coast, pressing frost-blackened thumbs over abandoned salt-wells."
+    },
+    {
+      "id": "anvil-blow",
+      "angle": "maker_quirk",
+      "lore_vi": "Khách khanh Vưu Chước Kim ở Tử Điện Thành gạn thế bổ xuống từ nhịp đe sắt trong xưởng giáp, thẳng tay đuổi bất cứ học trò nào để cổ tay nảy ngược hai lần trên sắt nguội.",
+      "lore_en": "Guest elder Vưu Chước Kim of Tử Điện Thành modeled the downswing on his armory anvil, turning away any apprentice whose wrist bounced twice off cold iron."
+    },
+    {
+      "id": "hearth-ember-breath",
+      "angle": "mortal_origin",
+      "lore_vi": "Tạp dịch kéo bễ và pha trà ở hậu viện Tử Điện Thành truyền miệng nhịp hít cạn này để lọc bụi than mùa đông, chẳng cần linh thạch cũng giữ cổ họng khỏi rát trước canh năm.",
+      "lore_en": "Bellows-pullers and tea-servants in Tử Điện Thành's back yards pass this shallow cadence by mouth to clear winter coal-dust, needing no spirit stones to keep their throats unchapped before fifth watch."
+    },
+    {
+      "id": "thunder-quench",
+      "angle": "field_test",
+      "lore_vi": "Tay lão luyện không nhìn đầu chùy mà canh khuỷu tay kẻ ra chiêu: cẳng tay mà khóa chậm nửa hơi trước lúc hạ đòn, tia chớp lạc sẽ giật ngược thẳng vào xương đòn người đánh.",
+      "lore_en": "Veterans watch the striker's elbow rather than the hammerhead: if the forearm locks half a breath late on the drop, a stray spark snaps back into the wielder's own collarbone."
+    },
+    {
+      "id": "aftershock-slam",
+      "angle": "sect_ledger",
+      "lore_vi": "Sổ sân tập Thiên Xu Tông cấm luyện thế nện này trong ba trăm bước quanh kho sổ sách, từ sau bận một phán quan làm nứt bốn giá nghiên mực lúc điểm kho.",
+      "lore_en": "Thiên Xu Tông's yard ledger bars drilling this drop within three hundred paces of the record vaults, after a judge cracked four inkstone racks during a storehouse tally."
+    },
+    {
+      "id": "ash-rebirth",
+      "angle": "historical_scar",
+      "lore_vi": "Phượng Minh Cung chắp lại thủ ấn kết thức từ mấy cuộn lễ thư cháy xém đào lên sau trận vây Cô Thành năm 724, nơi vài đệ tử sống sót qua ba đêm vùi mình dưới lớp tro bếp nguội.",
+      "lore_en": "Phượng Minh Cung pieced the closing hand-seal together from scorched rite scrolls dug up after the 724 siege of Cô Thành, where survivors waited out three nights under cooling hearth ash."
+    },
+    {
+      "id": "frozen-marrow-pact",
+      "angle": "side_effect",
+      "lore_vi": "Giữ lời khế này trọn một mùa đông, gốc móng tay sẽ trắng đục như sáp, còn rượu gạo hâm nóng bảy ngày sau uống vào vẫn nhạt thếch tựa nước tuyết tan.",
+      "lore_en": "Keep this oath through a full winter and the nail-moons turn tallow-white, while warm rice wine tastes flat as snowmelt for seven days afterward."
+    },
+    {
+      "id": "flying-blade-retinue",
+      "angle": "maker_quirk",
+      "lore_vi": "Giáo đầu đồn trú ở Tinh Hán Thành khía một khấc nông lên cổ chuôi kiếm tập để môn sinh nghe tiếng rít mà nhận ra thanh nào xoay trận chậm mất một đốt tay.",
+      "lore_en": "Garrison drillmasters in Tinh Hán Thành file a shallow notch into practice hilt-collars so novices can tell by the whistle which blade lags a finger-joint in the turn."
+    },
+    {
+      "id": "eclipse-heaven-light-slash",
+      "angle": "field_test",
+      "lore_vi": "Kéo ngang tầm chân mày để nắng trưa giấu nhịp lật cổ tay, đường chém giật ngược rất cứng vào hổ khẩu; ai chớp mắt giữa vòng xoay đều lạc mất thế thu kiếm.",
+      "lore_en": "Drawn level with the brow so noon glare hides the wrist-flip, the cut kicks hard into the thumb web; anyone who blinks mid-turn loses the return recovery outright."
+    },
+    {
+      "id": "earth-mountain-presses-sky",
+      "angle": "side_effect",
+      "lore_vi": "Úp lòng bàn tay ấn xuống sẽ dìm cả hai gót chân lún nửa tấc vào đất nện và khóa cứng khớp gối; các trưởng lão luôn đặt sẵn bệ gỗ phòng khi bước vội mà trật mắt cá.",
+      "lore_en": "Pressing the open palm downward sinks both heels half an inch into packed clay and locks the kneecaps stiff; elders keep a low timber block nearby lest stepping off too soon wrench an ankle."
+    },
+    {
+      "id": "ash-feather-gale",
+      "angle": "lineage_dispute",
+      "lore_vi": "Chuyện gập nan lúc thở cạn hay lúc hít vào vẫn chia rẽ hai đường ở Phượng Minh Cung: lối cũ lật cổ tay ngược nhịp để luồng muội nóng quét sát tay áo chứ không táp thẳng mặt.",
+      "lore_en": "Whether to snap the ribs shut on an empty lung or an inhale still divides two halls of Phượng Minh Cung: the older habit flips the wrist off-beat so hot soot sweeps past the sleeve, never the face."
+    },
+    {
+      "id": "ice-moon-stills-tide",
+      "angle": "field_test",
+      "lore_vi": "Độ im ở khớp cổ tay mới là thước đo của thế rút này, không phải hơi lạnh: mũi vừa ngang mà chuôi còn rung nhẹ là hơi thở đã vỡ sớm, nửa đường chém sau coi như bỏ.",
+      "lore_en": "Stillness in the wrist joint, not frost on the blade, proves this draw: if the pommel still hums when the point levels, the breath broke early and the follow-through falls dead."
+    },
+    {
+      "id": "gate-hammer",
+      "angle": "mortal_origin",
+      "lore_vi": "Mượn nguyên dáng đóng then gỗ sồi của phu giữ cổng thành lúc chập tối, thả sụp cả hai bả vai xuống một nhịp thay vì vung rộng cánh tay cho tốn sức.",
+      "lore_en": "Taken straight from town gate-keepers seating oak crossbeams at dusk, dropping both shoulders together in one beat instead of wasting reach on a wide arm-swing."
+    },
+    {
+      "id": "ember-rain",
+      "angle": "maker_quirk",
+      "lore_vi": "Thợ khắc bản chép rẻ ở Vật Hoa Thị bớt mất hai nét bấm ngón cho đỡ tốn mực chu sa, khiến tán tu mới học hất tia nhựa thông hay cháy xém cổ tay áo hơn là trúng đích.",
+      "lore_en": "Cheap block-cutters at Vật Hoa Thị shaved two finger-turns off the primer to save cinnabar ink, so green rogues flicking pine-resin sparks singe their own cuffs more often than a target."
+    },
+    {
+      "id": "cold-ledger",
+      "angle": "sect_ledger",
+      "lore_vi": "Trước khi xe thuế mùa đông rời bến Hàn Sương Châu, chấp sự ngoại môn hay bấm quyết mộc mạc này lên nắp thùng băng tịch thu để phu xe dọc đường khỏi cạy chốt.",
+      "lore_en": "Before winter tax carts roll off the wharves of Hàn Sương Châu, outer-court stewards stamp this plain finger-seal onto seized ice-crates so drivers keep hands off the latches."
+    },
+    {
+      "id": "closing-palm",
+      "angle": "lineage_dispute",
+      "lore_vi": "Hộ tiêu thương đoàn và tán tu vẫn cãi nhau xem hai lòng bàn tay nên ép sát hay chừa hở đúng bề ngang lưỡi dao, mối bất hòa vặt vãnh từng định đoạt nhiều kèo cược quán rượu hơn là trận sinh tử.",
+      "lore_en": "Caravan guards and wandering rogues still bicker over whether both palms meet flat or halt a blade's width apart, a petty split that has decided more tavern wagers than life-or-death fights."
+    },
+    {
+      "id": "anchor-drop",
+      "angle": "mortal_origin",
+      "lore_vi": "Thủy thủ thuyền chở hàng trên Cửu Khúc Xuyên dạy nhau gạt dây thừng khỏi cổ chân bằng một mũi ủng trước khi thả khối sắt đúc chìm xuyên dòng nước đục.",
+      "lore_en": "Cargo-barge hands on Cửu Khúc Xuyên learn to flick the hawser off an ankle with one boot-toe before letting cast iron plunge down through muddy current."
+    }
+  ]
+}

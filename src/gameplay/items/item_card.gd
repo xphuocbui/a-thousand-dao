@@ -187,6 +187,8 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 	var elem: String = str(item.get("element", ""))
 	var elem_name: String = gd.element_label(elem) if elem != "" else ""
 	var named_id: String = str(item.get("named", ""))
+	var tech_id: String = ""
+	var blueprint_id: String = ""
 	var named_tpl: Dictionary = gd.named_item(named_id) if named_id != "" else {}
 	var is_unique: bool = _is_unique(gd, item, named_id, named_tpl)
 	var is_bound: bool = bool(item.get("bound", false))
@@ -314,7 +316,7 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 			var tier_rec: Dictionary = gd.cong_phap_tier(int(item.get("tier", 0)))
 			tier_name = str(item.get("tier_name", tier_rec.get("name", "")))
 			var t_kind: String = str(item.get("tech_kind", "main"))
-			var tech_id: String = str(item.get("tech_id", ""))
+			tech_id = str(item.get("tech_id", ""))
 			var tpl: Dictionary = gd.tech_template(tech_id) if tech_id != "" else {}
 			subtitle = "%s · %s" % [tier_name, t_kind] if tier_name != "" else t_kind
 			var mr_id: String = str(tier_rec.get("max_realm", ""))
@@ -522,6 +524,7 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 
 		"artifact_blueprint":
 			var bp_id: String = str(item.get("template", ""))
+			blueprint_id = bp_id
 			var bp_tpl: Dictionary = gd.named_item(bp_id) if bp_id != "" else {}
 			var bp_grade: int = int(item.get("grade", bp_tpl.get("grade", 0)))
 			grade_name = str(gd.artifact_grade(bp_grade).get("name", "Grade %d" % bp_grade))
@@ -648,6 +651,8 @@ static func build(gd: GameData, item: Dictionary, ctx: Dictionary = {}, display_
 		"roles": roles,
 		"unique": is_unique,
 		"named": named_id,
+		"tech_id": tech_id,
+		"blueprint_id": blueprint_id,
 		"bound": is_bound,
 		"value": val,
 		"qty": qty,

@@ -986,6 +986,7 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 		var iid: String = str(it.get("id", ""))
 		var wt: int = int(it.get("weight_unit", 1)) * maxi(1, int(it.get("qty", 1)))
 		var r := _UI.hbox(list_host, 8, "ClaimRow_" + iid)
+		r.mouse_filter = Control.MOUSE_FILTER_PASS
 		r.add_child(_make_item_icon(str(it.get("icon", "")), int(it.get("rarity", 1)), 36, it))
 		var info := _UI.wlbl(
 			r,
@@ -997,6 +998,16 @@ func _build_claim_box_panel(parent: Control, cb: Dictionary, stale_ro: bool, max
 			true
 		)
 		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var claim_tip: Dictionary = {
+			"id": "claim_item_" + iid,
+			"title": "%s (%s)" % [str(it.get("name", iid)), _rarity_word(int(it.get("rarity", 1)))],
+			"fact": "%d wt" % wt,
+			"summary": str(it.get("text", "")),
+		}
+		var claim_lore: String = ItemCardView.resolve_item_lore(it, _loc())
+		if claim_lore != "":
+			claim_tip["lore"] = claim_lore
+		TooltipLayer.set_tip(r, _with_first_use_hint(claim_tip))
 		var c_why: String = ""
 		var cargo_short: int = maxi(0, wt - free_wt)
 		if stale_ro:
@@ -1887,16 +1898,17 @@ func _build_auctions_tab(
 							}
 						)
 					)
-				TooltipLayer.set_tip(
-					llbl,
-					{
-						"id": "auc_lot_" + str(lot.get("lot_id", i)),
-						"title": str(lot.get("name", "")),
-						"fact":
-						"[%s] · %s" % [src_s, HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt)],
-						"lines": lot_lines
-					}
-				)
+				var lot_tip := {
+					"id": "auc_lot_" + str(lot.get("lot_id", i)),
+					"title": str(lot.get("name", "")),
+					"fact":
+					"[%s] · %s" % [src_s, HudReadouts.format_stones(float(lot.get("reserve", 0)), _stone_fmt)],
+					"lines": lot_lines
+				}
+				var lot_lore: String = ItemCardView.resolve_item_lore(lot, _loc())
+				if lot_lore != "":
+					lot_tip["lore"] = lot_lore
+				TooltipLayer.set_tip(llbl, lot_tip)
 				lrow.add_child(llbl)
 				if is_yours and ast == "announced":
 					var c_why: String = (
@@ -2376,15 +2388,17 @@ func _build_item_tooltip(it: Dictionary, price: int, is_buy_channel: bool) -> Di
 	var summary_s: String = str(it.get("text", ""))
 	if bd_lines.is_empty():
 		bd_lines.append(_t("ui.dao_do.price", {"p0": HudReadouts.format_stones_tooltip(price)}))
-	return _with_first_use_hint(
-		{
-			"id": "mkt_item_" + str(it.get("id", "")),
-			"title": "%s (%s)" % [str(it.get("name", "")), _rarity_word(int(it.get("rarity", 1)))],
-			"fact": HudReadouts.format_stones_tooltip(price),
-			"summary": summary_s,
-			"lines": bd_lines
-		}
-	)
+	var fallback_tip := {
+		"id": "mkt_item_" + str(it.get("id", "")),
+		"title": "%s (%s)" % [str(it.get("name", "")), _rarity_word(int(it.get("rarity", 1)))],
+		"fact": HudReadouts.format_stones_tooltip(price),
+		"summary": summary_s,
+		"lines": bd_lines
+	}
+	var item_lore: String = ItemCardView.resolve_item_lore(it, _loc())
+	if item_lore != "":
+		fallback_tip["lore"] = item_lore
+	return _with_first_use_hint(fallback_tip)
 
 
 func _item_extra_tooltip_notes(it: Dictionary, is_buy_channel: bool) -> Array[String]:

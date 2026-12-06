@@ -586,7 +586,8 @@ func _build_view(i: int) -> Control:
 		fact_lbl.size.x = content_w
 
 	var wiki_key: String = str(c.get("wiki", ""))
-	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty()
+	var lore_text: String = str(c.get("lore", "")).strip_edges()
+	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty() or lore_text != ""
 	if has_scroll_body or wiki_key != "":
 		var divider := _W.rule(box, Illustrated.BRASS_DIM, 1.0, "HeaderDivider")
 		divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -636,6 +637,23 @@ func _build_view(i: int) -> Control:
 				var l := _W.wlbl(body_box, str(line), 14, Illustrated.INK, &"", "", true)
 				l.custom_minimum_size = Vector2(inner_w, 0)
 				l.size.x = inner_w
+		if lore_text != "":
+			if summary_text != "" or not body.is_empty() or not lines.is_empty():
+				var lore_div := _W.rule(body_box, Color(Illustrated.BRASS_DIM, 0.55), 1.0, "LoreDivider")
+				lore_div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				lore_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var lore_bb: String = "[i][color=#5B432A]%s[/color][/i]" % lore_text.replace("[", "[lb]")
+			var lore_rtl := _W.rtl(body_box, lore_bb, Color("#5B432A"), 13, "TooltipLore", true)
+			lore_rtl.selection_enabled = false
+			lore_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lore_rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lore_rtl.add_theme_font_size_override(&"italics_font_size", 13)
+			lore_rtl.add_theme_font_size_override(&"bold_italics_font_size", 13)
+			var lvsb: VScrollBar = lore_rtl.get_v_scroll_bar()
+			if lvsb != null:
+				lvsb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lore_rtl.custom_minimum_size = Vector2(inner_w, 0)
+			lore_rtl.size.x = inner_w
 	if wiki_key != "":
 		var wiki := _W.btn(box, _t("ui.tooltip.open_in_wiki"), func(): wiki_requested.emit(wiki_key), "WikiButton")
 		wiki.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -680,7 +698,7 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 		ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, hdr.has("icon") or c.has("icon"))
 	)
 	var body_box := _make_body_scroll(panel, box, content_w, inner_w, 5, true)
-	ItemCardView.populate_body(body_box, item_card, inner_w, false)
+	ItemCardView.populate_body(body_box, item_card, inner_w, false, true, false, _loc())
 	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
 	if footer != null:
 		box.add_child(footer)

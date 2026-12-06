@@ -405,12 +405,12 @@ func _build_detail(it: Dictionary) -> void:
 		)
 		var cmp: Dictionary = cd.get("compare", {}) if cd.get("compare") is Dictionary else {}
 		if not cmp.is_empty():
-			_detail_box.add_child(ItemCardView.build_compare(cmp, 0.0, compact))
+			_detail_box.add_child(ItemCardView.build_compare(cmp, 0.0, compact, false, _loc()))
 		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
 		var body_col := _UI.vbox(null, 4 if compact else 5, "ItemCardBody", true)
-		ItemCardView.populate_body(body_col, cd, 0.0, compact, false)
+		ItemCardView.populate_body(body_col, cd, 0.0, compact, false, false, _loc())
 		if body_col.get_child_count() > 0:
 			_UI.rule(_detail_box, Color(Illustrated.BRASS_DIM, 0.70), 1.0, "VerbsDivider")
 			_detail_box.add_child(body_col)
@@ -1099,13 +1099,17 @@ func _item_tip(it: Dictionary) -> Dictionary:
 				]
 			)
 		)
-	return {
+	var tip: Dictionary = {
 		"id": str(it.id),
 		"title": "%s  (%s)" % [str(it.name), rarity_word(int(it.rarity))],
 		"fact": str(it.get("fact", "")),
 		"summary": str(it.get("text", "")),
 		"lines": lines
 	}
+	var lore: String = ItemCardView.resolve_item_lore(it, _loc())
+	if lore != "":
+		tip["lore"] = lore
+	return tip
 
 
 func _row_input(event: InputEvent, b: Button) -> void:

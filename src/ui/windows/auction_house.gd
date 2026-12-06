@@ -637,27 +637,25 @@ func _build_live_bidding_view(v: Dictionary, ground_col: VBoxContainer) -> void:
 	)
 	tip_stop.set_meta(&"copy_text", "%s\n%s" % [str(lot.get("name", "")), "\n".join(lot_lines)])
 	tip_stop.gui_input.connect(_on_copyable_gui_input.bind(tip_stop))
-	(
-		TooltipLayer
-		. set_tip(
-			tip_stop,
+	var lot_tip: Dictionary = {
+		"id": "auction_lot_" + str(lot.get("lot_id", "")),
+		"title": "%s (%s)" % [str(lot.get("name", "")), rword],
+		"fact":
+		_t(
+			"ui.auction.v_appraised_reserve",
 			{
-				"id": "auction_lot_" + str(lot.get("lot_id", "")),
-				"title": "%s (%s)" % [str(lot.get("name", "")), rword],
-				"fact":
-				_t(
-					"ui.auction.v_appraised_reserve",
-					{
-						"p0": HudReadouts.format_stones_tooltip(v_app),
-						"p1": HudReadouts.format_stones(reserve, _stone_fmt)
-					}
-				),
-				"summary": str(lot.get("text", "")),
-				"lines": lot_lines,
-				"footer_hint": _t_dyn(FIRST_USE_HINT),
+				"p0": HudReadouts.format_stones_tooltip(v_app),
+				"p1": HudReadouts.format_stones(reserve, _stone_fmt)
 			}
-		)
-	)
+		),
+		"summary": str(lot.get("text", "")),
+		"lines": lot_lines,
+		"footer_hint": _t_dyn(FIRST_USE_HINT),
+	}
+	var lot_lore: String = ItemCardView.resolve_item_lore(lot, _loc())
+	if lot_lore != "":
+		lot_tip["lore"] = lot_lore
+	TooltipLayer.set_tip(tip_stop, lot_tip)
 	lot_in.add_child(tip_stop)
 	_first_inspect_ctl = tip_stop
 	if str(lot.get("kind", "")) == "cong_phap":

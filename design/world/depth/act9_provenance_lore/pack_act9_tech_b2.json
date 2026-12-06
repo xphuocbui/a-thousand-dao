@@ -1,0 +1,759 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_act9_tech_b2",
+  "owner": "@a9-tech",
+  "domain": "items_cong_phap",
+  "wave": "b2",
+  "entries": [
+    {
+      "id": "locust-shade-breathing",
+      "angle": "mortal_origin",
+      "lore_vi": "Họ Tiêu ở Hòe Âm Trấn rút nhịp thở dài này từ đám thợ nhuộm nụ hòe đứng suốt buổi bên nồi nước sôi. Về sau, các đệ tử gác dịch trạm cũng mượn nó để giữ hơi đều qua đêm đông.",
+      "lore_en": "The Tiêu clan of Hòe Âm Trấn adapted this slow breath from locust-bud dyers standing all morning over steaming kettles. Post-inn guards later took it up to stay steady through winter watches."
+    },
+    {
+      "id": "lone-line-sitting-canon",
+      "angle": "field_test",
+      "lore_vi": "Đệ tử Lãnh Giang Phái muốn lĩnh bộ kinh này phải ngồi câu một dây trên hố băng suốt nửa ngày không nhóm bếp. Hễ đầu gối run làm phao câu chìm lệch một tấc liền bị loại.",
+      "lore_en": "Lãnh Giang Phái disciples earn this canon by fishing a single line over an ice-hole for half a day without a brazier. Shivering enough to dip the float an inch fails the test."
+    },
+    {
+      "id": "vermilion-tide-breath",
+      "angle": "maker_quirk",
+      "lore_vi": "Đám lái đò giữa Dục Nhật Đảo và Đồ Nam Đảo chép bài thở này bằng mực chu sa pha nước biển ấm lên giấy gai dầu. Nhờ lớp muối mịn thấm trong thớ giấy, cuộn sách để dưới khoang thuyền ẩm cả năm không mốc.",
+      "lore_en": "Ferrymen between Dục Nhật Đảo and Đồ Nam Đảo ink this breath in cinnabar thinned with warm seawater on oiled hemp leaves. Fine salt cured into the fibers keeps deck-damp mold off the scroll all year."
+    },
+    {
+      "id": "hundred-refinings-art",
+      "angle": "side_effect",
+      "lore_vi": "Thợ luyện bảo ở Chân Kim Các và Hồng Lô Cốc hành công theo bí pháp này nhiều năm thường có đôi bàn tay nóng ran ngay cả giữa tháng chạp. Họ cầm chén sứ mỏng một lát là men chén rạn chân chim.",
+      "lore_en": "Refiners at Chân Kim Các and Hồng Lô Cốc who follow this art for years carry palms hot even in midwinter. Thin porcelain teacups craze with hairline cracks after a few breaths in their grip."
+    },
+    {
+      "id": "last-lamp-vigil",
+      "angle": "sect_ledger",
+      "lore_vi": "Vọng Triều Đường chỉ giao tờ mật quyết này cho trưởng phiên trực cuối tại tháp đèn biển. Mỗi lần nhận ca, người gác phải nhỏ một giọt dầu cá lên mép giấy làm dấu bàn giao.",
+      "lore_en": "Vọng Triều Đường issues this secret sheet only to the final-watch captain at its sea-beacon. Taking the shift requires dabbing one drop of fish oil onto the corner as a handover mark."
+    },
+    {
+      "id": "seal-listening-art",
+      "angle": "lineage_dispute",
+      "lore_vi": "Săn tìm động kiếm bỏ hoang trên núi bắc, người Tầm Kiếm Đường vẫn tranh luận xem thuật áp tai nghe mạch đá này vốn do thợ mỏ truyền lại hay chép lén từ một đạo sĩ đi ngang.",
+      "lore_en": "Hunting lost sword caves across northern ridges, Tầm Kiếm Đường guides still argue whether this stone-listening knack came from old miners or a passing Daoist."
+    },
+    {
+      "id": "spring-levy-drum",
+      "angle": "mortal_origin",
+      "lore_vi": "Mượn từ nhịp trống báo lũ của các làng đồng bằng trước khi Nhạn Trận Môn chỉnh lại sau năm 806 để điểm quân mùa xuân. Tờ gốc vẫn giữ vết sáp dầu từ ngọn đuốc tập hợp đầu tiên.",
+      "lore_en": "Borrowed from plain-village flood-warning drumbeats before Nhạn Trận Môn adapted it after Year 806 for spring levy musters. The first sheet still bears tallow drips from that muster torch."
+    },
+    {
+      "id": "the-monks-rest",
+      "angle": "maker_quirk",
+      "lore_vi": "Khúc phổ ngắn của Vạn Hác Viện không ghi chữ mà chỉ chấm dấu lên thanh gỗ thông xẻ mỏng theo đúng độ rộng bốn ngón tay, để thợ làm cầm đặt ngay cạnh bàn bào gỗ mà gõ nhịp.",
+      "lore_en": "Vạn Hác Viện scores this brief piece without words, pricking marks onto a four-finger pine slat so zither-makers can keep it beside the planing bench and tap time."
+    },
+    {
+      "id": "three-nights-on-the-road",
+      "angle": "field_test",
+      "lore_vi": "Tuần Tùng Đường lập lệ từ năm 1191: hộ vệ muốn học bài gác đường này phải thức trắng ba đêm liền dọc trạm thông không tựa lưng vào thân cây.",
+      "lore_en": "Tuần Tùng Đường set a Year 1191 rule for this road-watch method: guards must stay awake three straight nights along the pine posts without once leaning their backs against a trunk."
+    },
+    {
+      "id": "tide-reading-gaze",
+      "angle": "side_effect",
+      "lore_vi": "Người canh đê của Vọng Triều Đường luyện nhãn pháp này quá mười năm thường nheo mắt mỗi khi nhìn ánh đèn dầu gần, nhưng đứng ngoài bờ đá lúc sương dày lại thấy rõ vệt sóng ngầm cách nửa dặm.",
+      "lore_en": "Breakwater wardens of Vọng Triều Đường who drill this gaze for a decade squint beside indoor lamps, yet spot submerged shoals half a mile out through thick sea fog."
+    },
+    {
+      "id": "unheeding-rain-heart-method",
+      "angle": "mortal_origin",
+      "lore_vi": "Rút ra từ thói quen của người dẫn đường Xuyên Lâm Môn khi ngủ ngồi dưới tán lá đẫm mưa rừng mà không giật mình vì tiếng sấm rền hay nước đổ.",
+      "lore_en": "Grown from the habit of Xuyên Lâm Môn rainforest guides who sleep upright beneath drenched canopies without flinching at rolling thunder or downpours."
+    },
+    {
+      "id": "whale-line-harpoon",
+      "angle": "historical_scar",
+      "lore_vi": "Trạc Anh Đài giữ nguyên cách bện dây gân cá voi mà vị khai sơn để lại từ năm 830 trong từng trang vẽ nút buộc. Mực vẽ luôn pha thêm dầu cá để trang giấy không mục giữa hơi muối.",
+      "lore_en": "Trạc Anh Đài preserves its founder's Year 830 whale-sinew lashings inside every knot diagram. The ink is cut with fish oil so salt air along the frost coast cannot rot the pages."
+    },
+    {
+      "id": "wolf-winter-arrow",
+      "angle": "maker_quirk",
+      "lore_vi": "Cung thủ Tuần Tùng Đường thường viết từng khẩu quyết ngắn này lên mặt trong bao tên bằng da sói, bảo rằng mùa đông tay cóng chẳng ai mở nổi sách giấy giữa đường rừng.",
+      "lore_en": "Tuần Tùng Đường archers ink these brief lines inside wolf-hide quivers, saying winter-numbed fingers cannot turn paper pages on a forest trail."
+    },
+    {
+      "id": "am_anh_bi_thuat",
+      "angle": "sect_ledger",
+      "lore_vi": "Bản gốc nằm trong tủ kín Bắc Thần Điện và chỉ được sao từng đoạn rời theo lệnh giám viện. Kẻ nào chép quá hai chương trong cùng một năm sẽ bị thu hồi thẻ bài nội môn.",
+      "lore_en": "The master text sits locked inside Bắc Thần Điện and may be copied only in single sections by hall warrant. Transcribing more than two chapters in a year forfeits an inner-court badge."
+    },
+    {
+      "id": "pear-blossom-snow-sword",
+      "angle": "lineage_dispute",
+      "lore_vi": "Nữ tu Lê Hoa Am giữ kín thế kiếm tuyết này suốt từ năm 600, bất chấp nhiều kiếm khách ngoài băng nguyên cho rằng nó thực ra cắt gọn từ một bộ kiếm phổ cổ của Hàn Giang Môn.",
+      "lore_en": "Lê Hoa Am has guarded this snow-sword rite since Year 600, though frost-coast duelists still claim it was pared down from an older Hàn Giang Môn sword manual."
+    },
+    {
+      "id": "snow-plum-sword",
+      "angle": "field_test",
+      "lore_vi": "Băng Tâm Các bắt người muốn học bí quyết này đứng giữa sân tuyết lúc nửa đêm và chém đứt đúng một cành mai khô bằng kiếm gỗ mà không làm rơi lớp băng bám trên cành kế bên.",
+      "lore_en": "Băng Tâm Các tests candidates in a midnight snow yard, demanding one wooden-sword cut through a dead plum twig without shaking rime off the branch beside it."
+    },
+    {
+      "id": "fire-in-the-thread",
+      "angle": "maker_quirk",
+      "lore_vi": "Thợ dệt Chức Hà Các không chép bí quyết lên giấy thường mà thêu thẳng các hàng chữ nhỏ bằng chỉ tơ lửa dọc mép một tấm lụa thô, phải soi gần đèn mới đọc rõ từng mũi kim.",
+      "lore_en": "Chức Hà Các weavers embroider this art in fire-silk thread along a coarse bolt edge instead of using paper, so readers must hold the cloth near a lamp to trace each stitch."
+    },
+    {
+      "id": "molten-bronze-litany",
+      "angle": "mortal_origin",
+      "lore_vi": "Vũ Linh Đường ghi lại bài kệ đếm nhịp rót đồng của thợ đúc chuông cũ để giữ hai tay khỏi run khi nâng muôi đồng nóng chảy giữa mùa mưa ẩm.",
+      "lore_en": "Vũ Linh Đường recorded this chant from old bell-founders pacing molten pours, keeping their hands steady on heavy ladles during damp monsoon evenings."
+    },
+    {
+      "id": "morning-sun-feather-fan",
+      "angle": "sect_ledger",
+      "lore_vi": "Nội viện Phượng Minh Cung cấp phát tờ quạt quyết này cùng bộ lông vũ nghi lễ khi đệ tử lên hàng chấp sự. Làm gãy quá hai nan gỗ ngô đồng trong buổi tập sẽ bị thu hồi bản chép.",
+      "lore_en": "Inner stewards of Phượng Minh Cung receive this fan rite alongside ceremonial plumage upon promotion. Snapping more than two wutong ribs during drill revokes the copy."
+    },
+    {
+      "id": "moulted-feather-fan",
+      "angle": "maker_quirk",
+      "lore_vi": "Bách Vũ Các chỉ dùng lông chim thay mùa tự rụng trong rừng rậm để cài dấu trang cho tập quyết này, tuyệt đối không nhổ lông sống kẻo làm hỏng độ nhẹ của các thức vung quạt.",
+      "lore_en": "Bách Vũ Các marks the leaves of this pamphlet strictly with naturally molted jungle feathers, forbidding plucked plumes lest they skew the fan's balance."
+    },
+    {
+      "id": "red-debt-rite",
+      "angle": "historical_scar",
+      "lore_vi": "Sau khi chiếm pháo đài bỏ hoang Thạch Môn Trại năm 951, toán lục lâm của Đồ Liệt Cơ dùng tờ nghi thức lem tro này để ghi tên những kẻ quỵt tiền qua đường trên trục Thiên Xu.",
+      "lore_en": "After seizing empty Thạch Môn Trại in Year 951, Đồ Liệt Cơ's bandits used this ash-smudged rite sheet to tally toll-dodgers along the Pivot road."
+    },
+    {
+      "id": "appraisers-eye",
+      "angle": "field_test",
+      "lore_vi": "Thiên Bảo Trai kiểm tra học việc trước khi truyền nhãn quyết bằng cách đặt ba viên ngọc giống hệt nhau dưới vải thô. Chỉ kẻ nhận ra vết rạn ngầm mà không cần chiếu đèn mới đạt chuẩn.",
+      "lore_en": "Thiên Bảo Trai vets apprentices by laying three matching jades on coarse cloth. Only one who spots the hidden flaw without holding them to a lamp earns this sight art."
+    },
+    {
+      "id": "borrowed-wick-sutra",
+      "angle": "side_effect",
+      "lore_vi": "Người hành công theo bộ kinh của Hám Tàn Chung thường thấy mùi bấc đèn cháy khét thoang thoảng quanh cổ áo, ngay cả khi bước ra giữa đồng gió lớn.",
+      "lore_en": "Those who circulate Hám Tàn Chung's sutra carry a faint smell of scorched lamp-wick around their collars, even out in open wind."
+    },
+    {
+      "id": "hanging-bells-array",
+      "angle": "maker_quirk",
+      "lore_vi": "Minh Loan Các vẽ đồ trận bằng mực pha bụi đồng xanh lên giấy dầu, rồi đục lỗ nhỏ đúng vị trí treo chuông để thợ rèn đặt thẳng lên khung gỗ mà lấy dấu.",
+      "lore_en": "Minh Loan Các inks these array charts in verdigris-dusted pigment on oil paper, punching pinholes at each bell point so smiths can lay the sheet straight onto timber frames."
+    },
+    {
+      "id": "hundred-blades-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Cả trưởng lão Thiên Xu Tông lẫn Lạc Hà Tông đều giữ bản chép bộ nhận kinh này, song hai nhà vẫn bất đồng từ sau năm 508 xem thức thu kiếm thứ chín vốn do bên nào đặt ra trước.",
+      "lore_en": "Elders in both Thiên Xu Tông and Lạc Hà Tông hold copies of this blade canon, yet both houses have disputed since Year 508 which side authored the ninth recovery stroke."
+    },
+    {
+      "id": "lone-branch-sword",
+      "angle": "side_effect",
+      "lore_vi": "Kiếm tu Ngạo Tuyết Phái chuyên luyện bộ độc chi này hay có thói quen giữ cứng vai phải cả khi ngồi uống trà, đến nỗi tay áo phải lúc nào cũng mòn vẹt trước tay áo trái.",
+      "lore_en": "Ngạo Tuyết Phái duelists who drill this lone-branch form hold the right shoulder rigid even over tea, wearing out every right sleeve long before the left."
+    },
+    {
+      "id": "nine-cycle-mercury-art",
+      "angle": "field_test",
+      "lore_vi": "Đan sư Hoa Cái Đường thử bản chép thật giả bằng cách nhỏ một giọt thủy ngân sống lên mép tờ cuối. Hạt bạc lăn tròn không vỡ thành bụi nhỏ mới là loại giấy tẩm tro chu sa đúng chuẩn.",
+      "lore_en": "Alchemists of Hoa Cái Đường test copies by rolling a drop of quicksilver across the last leaf. If the bead stays whole without scattering into mist, the cinnabar-ash paper is genuine."
+    },
+    {
+      "id": "sword-washing-temper",
+      "angle": "mortal_origin",
+      "lore_vi": "Rút từ mẹo tôi thép của thợ rèn ốc đảo chuyên nhúng lưỡi đao nóng vào suối mặn giữa đêm lạnh, trước khi Trấn Sa Đường gom lại thành bí pháp dưỡng binh khí cho đội hộ tiêu.",
+      "lore_en": "Drawn from oasis smiths quenching red-hot blades in salt springs at midnight before Trấn Sa Đường compiled it to maintain caravan steel."
+    },
+    {
+      "id": "lightning-rod-sword",
+      "angle": "historical_scar",
+      "lore_vi": "Thính Vũ Lâu ghép lại bí quyết này từ các mảnh thẻ cháy dở thu về quanh vùng Kinh Lôi Mạch sau khi Khải Lôi Môn sụp đổ năm 480. Bản nào chép đầy đủ cũng thiếu mất lời tựa mở đầu.",
+      "lore_en": "Thính Vũ Lâu pieced this method together from scorched strips gathered near Kinh Lôi Mạch after Khải Lôi Môn fell in Year 480. Even complete copies still lack an opening preface."
+    },
+    {
+      "id": "evening-haze-furnace",
+      "angle": "sect_ledger",
+      "lore_vi": "Từ năm 1065, Yên Quang Các chỉ cho phép đệ tử đã tự tay gom đủ ba mươi cân cỏ thảo nguyên lúc chạng vạng mượn tờ lô pháp này chép lại dưới sự giám sát của quản sự.",
+      "lore_en": "Since Year 1065, Yên Quang Các lends this furnace rite only to disciples who have harvested thirty catties of dusk steppe herbs, copying it under a steward's eye."
+    },
+    {
+      "id": "evening-song-of-the-boats",
+      "angle": "historical_scar",
+      "lore_vi": "Vốn là khúc chèo thuyền đêm của ngư dân Ngư Ca Xuyên, nhưng sau thảm bại năm 803, Lạc Hà Tông bỏ hẳn câu xướng cuối để tưởng nhớ những người không bao giờ cập bến nữa.",
+      "lore_en": "Once a night-rowing air along Ngư Ca Xuyên, Lạc Hà Tông dropped its closing refrain after Year 803 in memory of those who never rowed home."
+    },
+    {
+      "id": "haze-walk",
+      "angle": "lineage_dispute",
+      "lore_vi": "Cả Thúy Vi Tông lẫn Vụ Ẩn Môn đều truyền bộ pháp đi trong sương này, nhưng người Vụ Ẩn Môn vẫn chê bản của thượng tông quá nặng bước gót nên khó giấu dấu chân trên rêu ướt.",
+      "lore_en": "Both Thúy Vi Tông and Vụ Ẩn Môn teach this mist stride, though Vụ Ẩn Môn wardens complain their overlord's version lands too heavily on the heel over wet moss."
+    },
+    {
+      "id": "hidden-gate-array",
+      "angle": "sect_ledger",
+      "lore_vi": "Vụ Ẩn Môn giấu bản vẽ trận cổng sau một tấm ván rời trong từ đường từ năm 1050. Mỗi đời chỉ đúng một đệ tử giữ chìa khóa được quyền đối chiếu lại vị trí đá mốc quanh rừng.",
+      "lore_en": "Vụ Ẩn Môn has hidden this gate-array chart behind a loose shrine plank since Year 1050. Only one key-holder per generation may verify the forest boundary stones against it."
+    },
+    {
+      "id": "hundred-herbs-tasting",
+      "angle": "side_effect",
+      "lore_vi": "Đệ tử Thải Chi Cốc luyện khẩu quyết nếm thuốc này lâu ngày thường mất cảm giác với vị ngọt của mật ong rừng, nhưng chỉ cần chạm đầu lưỡi đã phân biệt được rễ cây mọc trên đất đá vôi hay đất đỏ.",
+      "lore_en": "Thải Chi Cốc disciples who keep this herb-tasting art lose all taste for wild honey, yet tell limestone-grown roots from red-clay ones at a single touch of the tongue."
+    },
+    {
+      "id": "lantern-ward-art",
+      "angle": "maker_quirk",
+      "lore_vi": "Sương Tùng Các viết các câu chú giữ lửa đèn lên dải vỏ bạch dương mỏng cuộn tròn bên trong ống nến, nhờ vậy gió lạnh quét qua đèo tuyết cũng chẳng làm giấy ẩm rách.",
+      "lore_en": "Sương Tùng Các inks these lamp-ward chants onto thin birch-bark strips coiled inside candle tubes, keeping mountain drafts from shredding or dampening the text."
+    },
+    {
+      "id": "living-scroll-art",
+      "angle": "field_test",
+      "lore_vi": "Nhàn Vân Quán thử tay người học bằng cách bắt vẽ một cành trúc lên giấy cũ chỉ bằng một nét bút no mực. Nếu vệt mực loang ra không làm nhòe đốt trúc mới được truyền phần bí quyết sau.",
+      "lore_en": "Nhàn Vân Quán tests students by demanding a single wet-brush bamboo stalk on aged paper. Only if the ink bleeds without blurring the node may they read the secret chapters."
+    },
+    {
+      "id": "night-beside-the-tree",
+      "angle": "mortal_origin",
+      "lore_vi": "Bắt nguồn từ lệ nghỉ đêm tựa lưng vào gốc cổ thụ của thợ hái thuốc Hộ Lâm Đường năm 910, giữ cho hơi thở hòa theo tiếng lá đêm để thú dữ đi ngang không đánh hơi thấy.",
+      "lore_en": "Rooted in the Year 910 habit of Hộ Lâm Đường gatherers sleeping upright against ancient trunks, matching their breathing to night foliage so passing beasts walk right by."
+    },
+    {
+      "id": "rock-splitting-root",
+      "angle": "side_effect",
+      "lore_vi": "Tu sĩ Thúy Vi Tông hành công theo bộ quyết này nhiều năm thường thấy lòng bàn chân dày cứng như vỏ thông già, đi chân trần trên sỏi đá sắc quanh Thanh Loan Lĩnh vẫn chẳng hề rớm máu.",
+      "lore_en": "Thúy Vi Tông cultivators who practice this root method for years grow soles tough as old pine bark, walking barefoot over sharp gravel on Thanh Loan Lĩnh without drawing blood."
+    },
+    {
+      "id": "second-spring-needle-art",
+      "angle": "field_test",
+      "lore_vi": "Y sư ở Hạnh Hoa Thị không dạy châm pháp này qua sách mà đặt một quả lê chín trước mặt người học. Phải rút kim ra mà vỏ quả không rỉ một giọt nước mới được phép mở chương đầu.",
+      "lore_en": "Healers at Hạnh Hoa Thị set a ripe pear before any student asking for this needle art. Withdrawing the pin without a single bead of juice wetting the skin unlocks the opening chapter."
+    },
+    {
+      "id": "shao-remnant-score",
+      "angle": "historical_scar",
+      "lore_vi": "Những tờ phổ nhạc cháy xém này được Phượng Minh Cung thu nhặt quanh phế tích Vân Môn Thành sau năm 480. Tới nay nhiều nhịp ngắt vẫn để trống vì không trưởng lão nào dám tự ý điền thêm.",
+      "lore_en": "Scorched score leaves gathered by Phượng Minh Cung around ruined Vân Môn Thành after Year 480. Several measures remain blank because no elder dares fill them in."
+    },
+    {
+      "id": "thorn-and-ink-verses",
+      "angle": "maker_quirk",
+      "lore_vi": "Từ vườn Hồng Đậu Trang tới các học đường gia tộc, tập thơ ngắn này thường được chép bằng mực ngũ bội pha nhựa gai rừng. Nét chữ khô xong luôn hơi xù mép như có vệt gai xanh bám dọc viền.",
+      "lore_en": "From Hồng Đậu Trang to clan schoolhouses, these verses are inked in oak-gall mixed with wild-thorn sap. Dried strokes stay slightly barbed along the edges with a faint greenish rim."
+    },
+    {
+      "id": "withered-branch-method",
+      "angle": "lineage_dispute",
+      "lore_vi": "Từng bị Lò Đan đường của Thúy Vi Tông gạch bỏ vì lối dẫn bệnh khí quá hiểm, bí pháp này chỉ còn lưu lại trong vài cuốn sổ tay chép kín của đám y tu bị đuổi khỏi sơn môn.",
+      "lore_en": "Struck off Thúy Vi Tông's Furnace Hall shelves for its risky handling of lingering sickness, this method survives only in tightly bound notebooks kept by expelled healers."
+    },
+    {
+      "id": "crane-bond-rite",
+      "angle": "sect_ledger",
+      "lore_vi": "Cửu Cao Phái ghi tên từng con linh hạc cùng người cưỡi ngay vào trang đầu bộ khế ước từ năm 700. Khi hạc chết già, trang giấy ấy được gỡ ra đốt cùng lông cánh bên bờ đầm.",
+      "lore_en": "Cửu Cao Phái has entered each spirit crane beside its rider on the opening leaf since Year 700. When a crane dies of age, that page is cut free and burned with its wing feathers by the marsh."
+    },
+    {
+      "id": "armillary-array-canon",
+      "angle": "maker_quirk",
+      "lore_vi": "Củng Tinh Quán khắc các vòng tinh độ của bộ trận kinh này lên những đĩa đồng mỏng xâu chung một trục tre, để người bày trận xoay khớp từng vòng thay vì lật trang trong gió đêm.",
+      "lore_en": "Củng Tinh Quán engraves these array rings onto thin bronze disks strung on a bamboo pin, letting formation masters rotate plates instead of fighting flapping pages in night wind."
+    },
+    {
+      "id": "ruin-ledger-scripture",
+      "angle": "sect_ledger",
+      "lore_vi": "Kho bạc Lạc Hà Tông đóng quyển kinh này kèm tập khế nợ vay Thiên Bảo Trai năm 1179. Trước khi đọc chương đầu, trưởng lão kế nhiệm phải ký tên ngay bên dưới danh mục đất đã cầm cố.",
+      "lore_en": "Lạc Hà Tông's treasury binds this scripture beside the Year 1179 Thiên Bảo Trai debt rolls. Every incoming elder signs beneath the pledged acreage before reading the opening chapter."
+    },
+    {
+      "id": "flooded-field-verse",
+      "angle": "mortal_origin",
+      "lore_vi": "Nông phu Trúc Thực Viên từ năm 760 đã ngâm những câu vần ngắn này khi tháo nước vào ruộng linh điền đầu vụ, giúp đếm chuẩn độ sâu mặt nước chỉ qua tiếng gõ gậy tre.",
+      "lore_en": "Farmers of Trúc Thực Viên have chanted these short lines since Year 760 while flooding spirit paddies, judging water depth solely from the knock of a bamboo pole."
+    },
+    {
+      "id": "nacre-over-grit-canon",
+      "angle": "side_effect",
+      "lore_vi": "Tu sĩ Hàm Nguyệt Trang hành công theo bí quyết bọc sạn này qua mười năm thường chịu vết xước ngoài da rất lì, song các vết sẹo cũ lại bóng nhạt như mặt vỏ trai dưới ánh trăng.",
+      "lore_en": "Hàm Nguyệt Trang cultivators who keep this grit-coating art for ten years shrug off surface cuts, though old scars turn faintly glossy like mussel shell under moonlight."
+    },
+    {
+      "id": "nine-bends-art",
+      "angle": "historical_scar",
+      "lore_vi": "Lãng Đào Môn sửa lại bộ quyết lái nước này sau quãng đường vòng bốn mươi năm tránh con thủy xà ở khúc quanh thứ tám từ năm 900. Mép giấy vẫn giữ đường vẽ đổi dòng cũ bằng mực đỏ.",
+      "lore_en": "Lãng Đào Môn revised this current-working art during the forty-year detour past the eighth-bend serpent beginning in Year 900. Red-ink course changes still crowd the margins."
+    },
+    {
+      "id": "rainfast-ink-art",
+      "angle": "maker_quirk",
+      "lore_vi": "Họa Tinh Đường pha nhựa cây sơn sống với tro than thông làm mực chép bộ quyết này, nên đệ tử mang ra dán giữa cơn mưa rào suốt ba ngày mà nét phù vẫn đen nhánh không trôi.",
+      "lore_en": "Họa Tinh Đường mixes raw lacquer sap with pine soot to ink this art, letting talismans survive three days of driving rain without a single stroke running."
+    },
+    {
+      "id": "spring-flood-raft-art",
+      "angle": "field_test",
+      "lore_vi": "Hộ Lâm Đường thử đệ tử bằng cách thả một bè gỗ ngắn xuống ghềnh nước lũ đầu xuân. Ai điều khiển được mũi bè áp sát bờ đá mà không gãy sào mới đủ tư cách chép chương kết.",
+      "lore_en": "Hộ Lâm Đường tests disciples by launching a short timber raft down spring flood-rapids. Bringing the bow flush against the landing rock without snapping a pole unlocks the final chapter."
+    },
+    {
+      "id": "sweet-spring-wine-rite",
+      "angle": "mortal_origin",
+      "lore_vi": "Bắt nguồn từ công thức ủ rượu hồ suối của các lão thợ men ở Lễ Tuyền Phái từ năm 660, giữ đúng nhịp thở chậm lúc đậy nắp chum để hơi rượu không thoát ra ngoài.",
+      "lore_en": "Born from the Year 660 lake-spring fermenters of Lễ Tuyền Phái, keeping the breath slow while sealing clay jars so spirit aroma never bleeds away."
+    },
+    {
+      "id": "whale-road-harpoon",
+      "angle": "field_test",
+      "lore_vi": "Thợ săn biển đổi dầu cá voi ở Hồng Lô Cốc và thuyền trưởng Lãng Đào Môn thử người xin học bằng một khúc gỗ thông trôi cách ba thân thuyền. Phóng lao ghim đúng mấu gỗ giữa dòng chảy xiết mới được mở quyển.",
+      "lore_en": "Sea-hunters bartering oil at Hồng Lô Cốc and Lãng Đào Môn captains test candidates against a pine knot drifting three boat-lengths out. Pinning the knot across heavy current earns leave to open the manual."
+    },
+    {
+      "id": "ten-thousand-ravines-zither-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Vạn Hác Viện đặt bản gốc khắc trên bảy tấm gỗ đồng mộc trong sảnh cầm từ năm 620. Đệ tử nội viện chỉ được đọc chương tiếp theo sau khi tự tay sửa xong một cây cổ cầm nứt mặt.",
+      "lore_en": "Vạn Hác Viện has housed this canon carved on seven paulownia boards in its zither hall since Year 620. Inner disciples unlock the next chapter only after repairing a cracked instrument by hand."
+    },
+    {
+      "id": "dia_hoa",
+      "angle": "side_effect",
+      "lore_vi": "Các đan sư nhặt lại nhiều đoạn địa quyết này quanh phế tích Xích Thành Môn sau năm 590. Người hành công lâu ngày thường thấy đốt ngón tay phủ lớp bụi đỏ khô và làm ấm cả chén thiếc lạnh.",
+      "lore_en": "Alchemists recovered fragments of this fire canon around fallen Xích Thành Môn after Year 590. Longtime readers wake with dry red dust on their knuckles and warm cold pewter cups at a touch."
+    },
+    {
+      "id": "night-glow-blood-sabre-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Hạng Dạ Bôi lập Dạ Quang Môn năm 970 với bộ đao kinh khét tiếng khắp sa mạc, trước khi buộc phải cắt bỏ hai thiên đồ sát khi quỳ hàng Băng Tâm Các năm 1121.",
+      "lore_en": "Hạng Dạ Bôi founded Dạ Quang Môn in Year 970 on this feared desert saber canon, then had to excise two slaughter chapters upon kneeling to Băng Tâm Các in Year 1121."
+    },
+    {
+      "id": "purple-smoke-furnace-canon",
+      "angle": "side_effect",
+      "lore_vi": "Bản thảo duy nhất giữ tại Đào Hoa Thang khiến mùi khói tía vương mãi trong ống tay áo người đọc. Đan sư luyện lâu năm thường thấy đầu ngón tay ám màu tím nhạt mỗi lúc trời đổ sương.",
+      "lore_en": "The lone manuscript kept at Đào Hoa Thang leaves faint purple smoke clinging to a reader's cuffs. Longtime practitioners watch their fingertips tint pale violet whenever frost settles."
+    },
+    {
+      "id": "bich-ngoc-chisel-canon",
+      "angle": "maker_quirk",
+      "lore_vi": "Khách khanh luyện bảo của Thúy Vi Tông đục thẳng từng nét ngắn lên phiến bích ngọc mài nhám thay vì chép giấy, để học trò sờ độ nông sâu mà hiểu lực đục.",
+      "lore_en": "A guest refiner at Thúy Vi Tông chisels these strokes into rough-honed green jade rather than inking paper, letting students gauge chisel weight with their thumbs."
+    },
+    {
+      "id": "buried-vault-coin-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Cất dưới hầm sâu thương hội miền tây, bộ kinh bọc đồng này chỉ được mở ra mỗi dịp khóa sổ cuối năm. Chủ kho ghi chú bên lề rằng kẻ tham lãi nóng chưa từng qua nổi chương ba.",
+      "lore_en": "Locked inside a western merchant vault, this bronze-bound canon opens only at year-end tally. Margin notes warn that anyone greedy for quick interest never clears the third chapter."
+    },
+    {
+      "id": "copper-mountain-bell-canon",
+      "angle": "field_test",
+      "lore_vi": "Kẻ mua hồn ở chợ biên ải thử xem người đối diện có đọc đúng nhịp đồng sơn hay không bằng cách đặt một chiếc chuông nứt trên bàn. Niệm hết đoạn mở mà vành đồng không rè tiếng mới coi là nhập môn.",
+      "lore_en": "Border soul-brokers test readers by setting a cracked bell on the table. Finishing the opening passage without the fractured rim buzzing proves the cadence has taken hold."
+    },
+    {
+      "id": "dia_kim",
+      "angle": "lineage_dispute",
+      "lore_vi": "Các phường luyện bảo miền bắc giữ tới ba bản địa quyết khác nhau ở chương thứ bảy, tranh cãi suốt cả trăm năm xem nên tôi thép lạnh trước hay dẫn khí qua sống kiếm trước.",
+      "lore_en": "Northern refining houses hold three versions that diverge at the seventh chapter, arguing for a century whether cold-quenching precedes or follows channeling qi down the spine."
+    },
+    {
+      "id": "heaven-treasure-refining-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Từ năm 350, Thiên Bảo Trai lưu bản chính trong kho kín trên suối Khê Thanh và không bao giờ đem bán đấu giá. Ngay cả khách khanh lâu năm cũng chỉ được mượn xem từng thiên dưới ánh đèn dầu.",
+      "lore_en": "Since Year 350, Thiên Bảo Trai has kept this master text vaulted above Khê Thanh brook and never once put it up for auction. Even senior guest refiners read it one stanza at a time by oil lamp."
+    },
+    {
+      "id": "thunder-in-the-rain-canon",
+      "angle": "side_effect",
+      "lore_vi": "Đệ tử nội môn Thính Vũ Lâu hành công theo bộ kinh này qua tuổi trăm năm thường nghe tiếng sấm xa rõ hơn tiếng người nói sát bên. Đêm mưa ở Kinh Trập Sơn, ít ai trong điện ngủ yên được quá hai khắc.",
+      "lore_en": "Thính Vũ Lâu inner elders who circulate this canon past a century hear distant thunder clearer than a voice at their elbow. On rainy nights atop Kinh Trập Sơn, few sleep more than half an hour."
+    },
+    {
+      "id": "anvil-thunder-canon",
+      "angle": "maker_quirk",
+      "lore_vi": "Khách khanh rèn giáp ở Tử Điện Thành không dùng giấy mà rèn từng câu khẩu quyết thành vết búa chìm trên mặt đe phụ, chỉ truyền cho kẻ chịu đứng quai búa đủ ba mùa mưa.",
+      "lore_en": "The guest armorer of Tử Điện Thành hammers these terse lines straight into a spare anvil face instead of paper, sharing them only with apprentices who swing sledges through three rainy seasons."
+    },
+    {
+      "id": "loi_de_chan_kinh",
+      "angle": "historical_scar",
+      "lore_vi": "Chỉ còn sót lại dưới dạng các mảnh thẻ đồng cháy đen lưu lạc sau khi Khải Lôi Môn tan rã năm 480. Ai cầm từng mảnh ghép lại đều thấy mép đồng vẫn còn vết nứt hình tia sét.",
+      "lore_en": "Survives only as blackened bronze strips scattered after Khải Lôi Môn ended in Year 480. Every salvaged plate still bears branching lightning cracks along its beveled rim."
+    },
+    {
+      "id": "opening-thunder-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Thạch Môn Trại trên trục Thiên Xu vốn là đồn cũ của Khải Lôi Môn bỏ trống năm 645; từ khi Đồ Liệt Cơ chiếm trại năm 951, các phái chính đạo vẫn cãi nhau xem bản kinh sót lại trong hầm đá có bị sửa sai hay chưa.",
+      "lore_en": "Thạch Môn Trại on the Pivot road stood empty after Khải Lôi's garrison left in Year 645; since Đồ Liệt Cơ seized it in Year 951, orthodox elders argue whether the vault copy within was altered."
+    },
+    {
+      "id": "canon-of-longing",
+      "angle": "maker_quirk",
+      "lore_vi": "Hồng Đậu Trang chép bộ kinh này bằng nhựa hạt đậu đỏ trộn mực thông trên giấy lụa mảnh phơi sau vườn Tiêu Âm Mạch. Trời chuyển ẩm, trang giấy tỏa mùi ngọt gắt khiến người ngoài đọc lâu dễ váng đầu.",
+      "lore_en": "Hồng Đậu Trang inks this canon in red-bean sap and pine soot on thin silk sheets cured behind Tiêu Âm Mạch. In damp air the pages give off a cloying sweetness that makes outsiders dizzy."
+    },
+    {
+      "id": "dia_moc",
+      "angle": "mortal_origin",
+      "lore_vi": "Vốn gom góp từ kinh nghiệm ghép cành và giữ gốc cổ thụ qua mùa hạn của các lão tiều phu miền đông trước khi nhiều đan phái sửa gọn thành bộ địa quyết dẫn khí.",
+      "lore_en": "Compiled from eastern woodsmen's craft of grafting boughs and nursing ancient roots through drought before alchemy houses shaped it into an earth-tier wood canon."
+    },
+    {
+      "id": "emerald-haze-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Từ ngày Phùng Yên Hà dựng Thúy Vi Tông năm 500 trên Thanh Loan Lĩnh, bản chính luôn đặt trong chính điện. Trưởng lão mới nhận ấn đều tự tay chép lời dặn giữ lửa Thanh Lô xuống trang cuối.",
+      "lore_en": "Held in the main hall since Phùng Yên Hà founded Thúy Vi Tông on Thanh Loan Lĩnh in Year 500. Every newly installed elder writes a pledge beneath the final leaf to tend Thanh Lô."
+    },
+    {
+      "id": "shang-mountain-lingzhi-canon",
+      "angle": "field_test",
+      "lore_vi": "Kho kinh Thải Chi Cốc chỉ mở bộ này cho kẻ phân biệt được ba cây linh chi cùng tuổi chỉ qua mùi đất bám gốc rễ mà không cần bẻ lát xem vân.",
+      "lore_en": "Only disciples of Thải Chi Cốc who tell three same-age lingzhi apart by the soil on their roots—without slicing a cap—may open this canon."
+    },
+    {
+      "id": "nhat_nguyet_phan_hanh_kinh",
+      "angle": "sect_ledger",
+      "lore_vi": "Từng dùng làm cầu nối cho nhánh nhật thực của Thiên Xu Tông trước khi bị xếp vào tủ kín Bắc Thần Điện. Muốn đọc chương giữa, đệ tử phải trình đủ hai bản ghi nhật thực tự tay quan sát trong hai năm liền.",
+      "lore_en": "Once the bridge manual for Thiên Xu Tông's eclipse branch before being shelved in Bắc Thần Điện's vault. Reading the center chapters requires submitting two consecutive years of personal eclipse logs."
+    },
+    {
+      "id": "bowing-stars-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Củng Tinh Quán dựng bản chính từ năm 150 rồi bổ sung thêm bốn thiên tinh đồ năm 650 khi tiếp nhận các tinh sư của Khuy Thiên Các. Gáy sách tới nay vẫn còn hai màu chỉ khâu khác biệt.",
+      "lore_en": "Củng Tinh Quán fixed this text in Year 150 and bound in four star-chart stanzas in Year 650 upon absorbing Khuy Thiên Các's star-readers. Its spine still shows two distinct thread colors."
+    },
+    {
+      "id": "dia_tho",
+      "angle": "field_test",
+      "lore_vi": "Thợ bày trận miền tây thường thử người xin chép bộ địa quyết này bằng cách bắt đặt bảy hòn đá cuội chồng thẳng lên nhau trên nền đất rung. Chỉ kẻ dựng vững suốt một nén nhang mới đủ tĩnh để học.",
+      "lore_en": "Western formation masters test petitioners by having them stack seven river cobbles upright on unsettled ground. Holding the column steady for one incense-stick proves the steadiness to study it."
+    },
+    {
+      "id": "dia_thuy",
+      "angle": "side_effect",
+      "lore_vi": "Tu sĩ luyện sâu bộ địa quyết này thường thấy nước trong chén đặt cạnh giường mình lặng phắc không một gợn sóng, ngay cả những đêm gió mạnh làm rung cả mái ngói.",
+      "lore_en": "Cultivators deep into this earth-tier water method find bedside water bowls lying flat as glass, even on nights when gusts rattle the roof tiles."
+    },
+    {
+      "id": "hollow-tide-scripture",
+      "angle": "historical_scar",
+      "lore_vi": "Lưu lạc trong giới ma tu phương tây từ những bản chép tay giấu trong đáy giếng cạn, bộ kinh này mang đầy vết mốc nước và những dòng chú giải cụt ngủn bằng mực đen lạnh.",
+      "lore_en": "Circulating among western demonic cultivators from copies hidden at the bottoms of dry wells, these leaves carry damp stains and abrupt black-ink glosses."
+    },
+    {
+      "id": "moon-holding-scripture",
+      "angle": "maker_quirk",
+      "lore_vi": "Hàm Nguyệt Trang từ năm 410 chỉ sao chép bộ kinh này vào ba đêm trăng tròn giữa thu bằng mực nghiền nước hồ. Họ tin mực pha nước giếng thường sẽ làm mờ nét khi đem ra soi dưới ánh trăng.",
+      "lore_en": "Since Year 410, Hàm Nguyệt Trang has copied this scripture only on the three full-moon nights of mid-autumn using lake water. Well-water ink, they say, dulls the strokes under moonlight."
+    },
+    {
+      "id": "still-moon-tide-scripture",
+      "angle": "side_effect",
+      "lore_vi": "Người hành công lâu năm theo bộ thủy kinh này thường bước đi êm tới mức không để lại tiếng dép trên sàn đá ướt, nhưng mỗi dịp thủy triều rút sâu lại hay thấy nặng ngực suốt nửa canh giờ.",
+      "lore_en": "Longtime practitioners of this tide scripture walk soundlessly across wet flagstone, yet feel a dull weight in the chest for half a watch whenever the sea ebbs low."
+    },
+    {
+      "id": "washing-waves-canon",
+      "angle": "mortal_origin",
+      "lore_vi": "Lãng Đào Môn thành lập năm 790 từ giới thủy thủ sông lớn, gom hết kinh nghiệm đọc luồng xoáy và ghềnh đá của ba đời hoa tiêu vào mười hai chương sách bọc da cá nhám.",
+      "lore_en": "Founded in Year 790 by river-fleet hands, Lãng Đào Môn gathered three generations of pilots' whirlpool and shoal craft into twelve sharkskin-bound chapters."
+    },
+    {
+      "id": "walking-out-of-the-grey",
+      "angle": "historical_scar",
+      "lore_vi": "Đặt tên theo cuộc rút lui qua màn khói xám Chiết Kích Nguyên năm 803, mật pháp đoạn hậu của Nhạn Trận Môn chỉ truyền cho đầu lĩnh khi đứng trước bức tường khắc tên bốn mươi người sống sót.",
+      "lore_en": "Named for the Year 803 withdrawal through Chiết Kích Nguyên's gray haze, Nhạn Trận Môn's rearguard art is handed to its head before the wall carved with all forty survivors' names."
+    },
+    {
+      "id": "frost-lotus-array-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Trưởng lão Băng Tâm Các khóa bộ trận kinh này trong hộp ngọc lạnh trên Băng Bích Nhai từ năm 1010. Mỗi kỳ đông chí, chỉ người giữ ấn mới được mở hộp kiểm lại bảy đồ hình nền băng.",
+      "lore_en": "Băng Tâm Các elders have locked this array canon in a cold-jade chest on Băng Bích Nhai since Year 1010. Only the seal-keeper opens it each winter solstice to check the seven frost charts."
+    },
+    {
+      "id": "north-wind-cold-light-sword",
+      "angle": "historical_scar",
+      "lore_vi": "Từng gắn với danh tiếng kiếm khách Hoắc Hàn Quang trước khi ông bỏ mạng vì độ kiếp thất bại năm 700 trên núi băng. Vài mảnh kiếm phổ chép rời vẫn lưu lạc ngoài chợ biên với mép giấy cứng như ngậm sương.",
+      "lore_en": "Linked to wandering swordsman Hoắc Hàn Quang before his failed Year 700 tribulation froze the mountain ridge. Scattered loose leaves still surface at border stalls with edges stiff as frost."
+    },
+    {
+      "id": "sealed-cold-sutra",
+      "angle": "sect_ledger",
+      "lore_vi": "Từ năm 1020, am chủ Lê Hoa Am giữ bản kinh này ngay bên cạnh dấu niêm động cổ của Hoắc Hàn Quang. Đệ tử chỉ được đọc từng thiên sau ba năm canh giữ đường băng phía bắc không một lần rời vị trí.",
+      "lore_en": "Since Year 1020, Lê Hoa Am's abbess has kept this sutra beside the seal on Hoắc Hàn Quang's old cave. Disciples earn one stanza only after three unbroken years patrolling the northern glacier pass."
+    },
+    {
+      "id": "ashen-phoenix-canon",
+      "angle": "side_effect",
+      "lore_vi": "Chiến trưởng lão Nghĩa Đường ở Phượng Minh Cung hành công theo bộ điển này trước khi xuất trận thường thấy đầu lưỡi đọng vị tro khô. Bàn tay họ nóng âm ỉ tới mức chạm nhẹ cũng làm vàng mép giấy ẩm.",
+      "lore_en": "War elders of Phượng Minh Cung's Hall of Righteousness who circulate this canon before marching carry a dry cinder-taste on the tongue. Their palms stay warm enough to scorch damp paper margins."
+    },
+    {
+      "id": "red-wall-rebirth",
+      "angle": "field_test",
+      "lore_vi": "Tào Tẫn Kiên và Hùng Phần Vũ giữ bài sát hạch khắc nghiệt ở Phần Vũ Đường cho kẻ xin đọc mật pháp này. Người thi phải ngồi sát gờ miệng lửa suốt nửa ngày tới khi tro xám phủ kín vai mà không ho một tiếng.",
+      "lore_en": "Tào Tẫn Kiên and Hùng Phần Vũ set a blunt trial at Phần Vũ Đường for anyone seeking this art. Candidates sit beside the hot vent-ledge for half a day until gray ash coats both shoulders without a cough."
+    },
+    {
+      "id": "water-over-fire-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Khi Hồng Lô Cốc mở nhánh thủy hỏa sau năm 1145, nhiều lão đan sư phản đối dữ dội việc chép chung hai mạch khắc chế vào một cuốn kinh. Tới nay, trang chia đôi thủy hỏa vẫn bị gấp mép thành ranh giới rõ rệt.",
+      "lore_en": "When Hồng Lô Cốc opened its water-and-fire line after Year 1145, senior alchemists bitterly opposed binding rival elements under one cover. Even now, the center leaf is creased sharp as a border."
+    },
+    {
+      "id": "afterimage-sword-canon",
+      "angle": "field_test",
+      "lore_vi": "Đám kiếm khách tự do lưu truyền bộ kiếm kinh này ở các quán rượu biên ải thường thử nhau dưới ánh nến đơn. Vung tay gạt qua mà bóng kiếm trên vách tường vẫn đứng chậm nửa nhịp mới coi là đắc ý.",
+      "lore_en": "Wandering blades who pass this canon through border taverns test each other before a single candle. Passing the hand while the wall-shadow lags half a beat proves the cadence has landed."
+    },
+    {
+      "id": "army-breaker-spear",
+      "angle": "historical_scar",
+      "lore_vi": "Thu về kho Thiên Xu Tông sau khi Phá Quân Môn bị san phẳng tại Dao Quang Lĩnh năm 874. Điện Dao Quang giữ nguyên vết máu khô trên bìa da làm bài học răn đe các tiểu phái phản nghịch.",
+      "lore_en": "Seized into Thiên Xu Tông's vaults after Phá Quân Môn was crushed at Dao Quang Lĩnh in Year 874. Dao Quang Hall leaves the dried stains on its leather cover as a quiet warning to restless vassals."
+    },
+    {
+      "id": "drawn-out-edge-canon",
+      "angle": "field_test",
+      "lore_vi": "Tại Bắc Thần Điện, người học kiếm kinh này phải rút thanh kiếm sắt cùn ra khỏi vỏ gỗ trong đúng một tuần hương mà không phát ra tiếng cọ xát nào. Chỉ cần một tiếng rít khẽ là phải bắt đầu lại từ đầu.",
+      "lore_en": "At Bắc Thần Điện, students must draw a dull iron blade from a wooden scabbard over one full incense-stick in complete silence. A single dry scrape sends them back to the start."
+    },
+    {
+      "id": "fallen-star-forging-rite",
+      "angle": "maker_quirk",
+      "lore_vi": "Thối Tinh Môn chỉ lấy sắt thiên thạch nguội hoàn toàn sau một mùa đông để rèn bộ thẻ chép bí pháp này. Thợ rèn không bao giờ đọc nó gần bễ lửa đang đỏ vì sợ nhiệt khí làm lệch nhịp gõ búa.",
+      "lore_en": "Thối Tinh Môn forges the plates of this rite only from star iron rested through a full winter. Smiths never read it beside a glowing hearth lest furnace heat hurry their hammer beat."
+    },
+    {
+      "id": "unstruck-bell-canon",
+      "angle": "side_effect",
+      "lore_vi": "Các bậc thầy đúc chuông của Minh Loan Các luyện sâu bộ kinh này thường nói rất nhỏ và chậm rãi. Bạn đồng hành nhận ra họ hay dừng lại giữa câu để lắng nghe độ vang còn đọng trong không khí.",
+      "lore_en": "Minh Loan Các master founders deep in this canon speak slowly and barely above a murmur. Companions notice them pausing mid-sentence to listen to the silence settling after each word."
+    },
+    {
+      "id": "warm-nurtured-treasure-sutra",
+      "angle": "maker_quirk",
+      "lore_vi": "Xưởng xích kim Thiên Bảo Trai đóng bộ kinh này bằng bìa đồng đỏ gò nóng trên than hồng thay vì bọc vải. Thợ cả tin rằng bìa vải lạnh lẽo sẽ làm đứt mạch dưỡng khí của từng trang chữ.",
+      "lore_en": "Thiên Bảo Trai's red-gold foundry binds this sutra in copper sheets hammered warm over embers instead of cloth. Master refiners insist cold fabric chills the gentle cadence of the pages."
+    },
+    {
+      "id": "gathered-haze-canon",
+      "angle": "side_effect",
+      "lore_vi": "Từ năm 1065, trưởng lão Yên Quang Các hành công trên đồng sương chiều thường thấy mái tóc giữ mùi cỏ úa rất lâu. Ngay giữa trưa nắng gắt, vùng đất dưới chân họ vẫn ẩm sương hơn xung quanh một bước.",
+      "lore_en": "Since Year 1065, Yên Quang Các elders drilling on dusk fields carry the scent of dry steppe grass in their hair. Even at high noon, the ground stays dewy one pace around their boots."
+    },
+    {
+      "id": "green-furnace-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Gắn liền với lò Thanh Lô do Âu Dương Thanh Lô nhóm lửa từ năm 500 tại Thúy Vi Tông. Sau kỳ kết anh năm 1150 bên lò cổ, Lò Đan đường đóng khung lại từng trang giấy ám khói thảo dược lâu năm.",
+      "lore_en": "Bound to Thanh Lô since Âu Dương Thanh Lô lit the kiln in Year 500 at Thúy Vi Tông. After the Year 1150 Nascent Soul breakthrough beside it, the Furnace Hall framed every herb-smoked leaf."
+    },
+    {
+      "id": "listening-bell-seal",
+      "angle": "field_test",
+      "lore_vi": "Đường chủ Vũ Linh Đường kiểm tra người kế vị bằng cách treo chín quả chuông đồng nhỏ dưới mái hiên trong cơn mưa lớn. Kẻ chỉ nghe tiếng mà gọi đúng quả chuông nào bị nứt vành mới được nhận ấn.",
+      "lore_en": "The mistress of Vũ Linh Đường tests heirs by hanging nine small bronze bells beneath rain-swept eaves. Naming which rim is cracked by ear alone wins the seal."
+    },
+    {
+      "id": "painted-beams-dawn-flight",
+      "angle": "historical_scar",
+      "lore_vi": "Nam Phố Đường chỉ còn giữ trọn vẹn nửa bài ban mai này sau khi nửa bài hoàng hôn thất lạc trong biến cố năm 1060. Các phù sư đời sau vẫn chừa nửa sau quyển sổ để trống bằng giấy trắng.",
+      "lore_en": "Nam Phố Đường kept only this dawn half intact after losing its dusk counterpart in Year 1060. Later talisman-makers still leave the back half of every copy blank white paper."
+    },
+    {
+      "id": "rite-of-the-grain-rain",
+      "angle": "sect_ledger",
+      "lore_vi": "Cốc Vũ Quán giữ bộ nghi lễ này trong kho thóc linh mễ từ năm 610, mỗi năm chỉ thỉnh ra đúng một lần vào tiết Cốc Vũ. Mọi khoản thuế mễ của các thôn quanh đạo quán đều được ghi kèm vào sổ phụ cuối bản.",
+      "lore_en": "Cốc Vũ Quán has kept this rite in its spirit-rice storehouse since Year 610, bringing it out once a year at Grain Rain. Surrounding villages' rice dues are tallied on an attached back sheet."
+    },
+    {
+      "id": "rotting-canopy-canon",
+      "angle": "side_effect",
+      "lore_vi": "Các nữ chủ vườn sau Tiêu Âm Mạch luyện bộ điển này nhiều năm thường khiến hoa tươi cắm trong phòng héo rũ chỉ sau một đêm, còn dây đậu đỏ ngoài giàn lại trổ quả sẫm màu hơn hẳn thường lệ.",
+      "lore_en": "Mistresses of Tiêu Âm Mạch's back garden who keep this canon wilt cut flowers indoors overnight, while red-bean vines outside bear darker pods than any neighbor's trellis."
+    },
+    {
+      "id": "sixty-year-flower",
+      "angle": "maker_quirk",
+      "lore_vi": "Ninh Trúc Thực chỉ chép lại bộ mật quyết này mỗi sáu mươi năm một lần, đúng mùa tre trúc trong Trúc Thực Viên đồng loạt trổ hoa rồi chết rụi. Giấy chép làm từ chính phần cật tre già thu gom sau mùa hoa ấy.",
+      "lore_en": "Ninh Trúc Thực recopies this secret manual once every sixty years, the season Trúc Thực Viên's bamboo blooms and dies back. Its pages are pulped from the old canes harvested after that flowering."
+    },
+    {
+      "id": "startled-goose-step",
+      "angle": "historical_scar",
+      "lore_vi": "Thôi Khinh Hồng để lại bộ thân pháp này từ thời bà cầm quyền Tùng Đào Cung giai đoạn 690–900. Những bước ngoặt gắt trên mặt nước vẫn in đậm dấu tích các trận giáp lá cà dọc sông thời Yên Tùng Chi Chiến năm 668.",
+      "lore_en": "Thôi Khinh Hồng left this footwork from her Year 690–900 rule over Tùng Đào Cung. Its sharp pivots across water still echo river skirmishes from the Year 668 Haze-and-Pine War."
+    },
+    {
+      "id": "brushed-sleeve-step",
+      "angle": "field_test",
+      "lore_vi": "Cốc chủ Phất Y Cốc không dạy bộ pháp này trong sân tập mà dẫn học trò đi ngang chợ đông giờ ngọ. Ai lướt qua trăm bước giữa đám đông mà không để vạt áo chạm vào vai một khách chợ nào mới được truyền khẩu quyết.",
+      "lore_en": "The head of Phất Y Cốc skips the drill yard and walks candidates through a noon market. Crossing a hundred paces without a hem brushing a single shopper's sleeve earns the chant."
+    },
+    {
+      "id": "falling-plum-flute-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Cả cầm sư Băng Tâm Các lẫn sứ giả thổi sáo của Cửu Cao Phái đều giữ bản phổ này, song hai bên luôn bất đồng xem đoạn rơi hoa cuối cùng nên thổi bằng ống trúc khô hay sáo ngọc lạnh.",
+      "lore_en": "Both Băng Tâm Các zither-keepers and Cửu Cao Phái wind-flute envoys carry this score, arguing endlessly whether its closing petal passage belongs on seasoned bamboo or cold jade."
+    },
+    {
+      "id": "gale-step-sword-rite",
+      "angle": "mortal_origin",
+      "lore_vi": "Hàn Tử Ngưu nghe nói từng vạch mấy thế bước chân này lên đất cát quán rượu Đà Linh Trấn chỉ để tránh bùn bắn lên gấu áo khi say rượu đi trong gió bấc, rồi mặc kệ đám kiếm khách chép theo.",
+      "lore_en": "Hàn Tử Ngưu supposedly scratched these footwork steps into tavern dirt at Đà Linh Trấn just to keep winter mud off his hem while walking drunk in a gale, letting onlookers copy them freely."
+    },
+    {
+      "id": "slow-hour-scripture",
+      "angle": "side_effect",
+      "lore_vi": "Những ẩn sĩ thổi sáo và người cưỡi hạc hành công theo bộ kinh này thường bị sai lệch cảm giác về giờ khắc. Họ có thể ngồi nghe gió bên vách đá từ sáng tới tối mà tưởng mới qua một tuần trà.",
+      "lore_en": "Flute hermits and crane-riders practicing this scripture lose track of ordinary hours. They sit listening to ridge wind from dawn until dark believing a single pot of tea has barely cooled."
+    },
+    {
+      "id": "boundary-stele-array-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Thiên Cơ Đường khắc bộ trận kinh này trên Giới Bi Phong ngay sau Minh Ước Bắc Thần năm 510. Các trang bản đồ vẫn khoanh dấu mực đỏ những tháp canh đổ nát từ trận chiến năm 508 làm mốc chuẩn biên thùy.",
+      "lore_en": "Thiên Cơ Hall cut this array canon on Giới Bi Phong right after the Year 510 North Star Compact. Its charts still mark shattered Year 508 war watchtowers in red ink as fixed border bearings."
+    },
+    {
+      "id": "long-sky-one-colour",
+      "angle": "field_test",
+      "lore_vi": "Chiến đường Lạc Hà Tông thử các tướng lĩnh trên bãi sông mùa thu lúc chạng vạng trước khi truyền bộ kinh của thời Nhan Tề Phi. Kẻ đọc đúng hướng ba chiếc thuyền xa giữa nắng quái mới đạt.",
+      "lore_en": "Lạc Hà Tông's war hall tests commanders on autumn river-flats at dusk before lending this relic of Nhan Tề Phi's day. Calling the bearing of three distant skiffs through sunset glare passes the test."
+    },
+    {
+      "id": "loom-of-letters-array",
+      "angle": "maker_quirk",
+      "lore_vi": "Rời Củng Tinh Quán năm 1100 về Tinh Hán Thành bày trận thuê, Vệ Văn Cơ viết lại toàn bộ trận đồ thành các bảng chữ đan chéo như khung cửi. Bỏ dở Vạn Cốt Trủng năm 1198, ông vẫn giữ kín quyển sổ ấy.",
+      "lore_en": "Leaving Củng Tinh Quán in Year 1100 to lay formations out of Tinh Hán Thành, Vệ Văn Cơ wrote his charts as woven letter-grids. Walking off Vạn Cốt Trủng in Year 1198, he kept the book close."
+    },
+    {
+      "id": "star-lake-mirror",
+      "angle": "lineage_dispute",
+      "lore_vi": "Thẩm Bắc Thần của Củng Tinh Quán và các trận sư Thiên Xu Tông đều nắm giữ bản quyết soi sao này, nhưng hai bên vẫn giữ cách định trục khác nhau nửa độ kể từ sau năm 650.",
+      "lore_en": "Thẩm Bắc Thần of Củng Tinh Quán and Thiên Xu Tông's formation elders both hold this star-mirror rite, yet their two houses have set its north axis half a degree apart since Year 650."
+    },
+    {
+      "id": "grain-rain-canon",
+      "angle": "maker_quirk",
+      "lore_vi": "Giấy xơ rơm nếp mới gặt được Thải Chi Cốc dùng riêng để chép bộ kinh này, kẹp thêm vài hạt thóc khô vào giữa gáy nhằm đo độ ẩm kho dược liệu quanh năm.",
+      "lore_en": "Freshly milled glutinous-straw paper serves solely for Thải Chi Cốc's copies of this canon, with dry rice grains tucked into the spine to gauge herb-store damp through the year."
+    },
+    {
+      "id": "old-reflection-art",
+      "angle": "side_effect",
+      "lore_vi": "Diệp Tố Quyên sáng lập Nhàn Vân Quán năm 905 với bí pháp vẽ bóng cũ mặt hồ này. Người luyện lâu năm thường nhìn thấy bóng mình trong chậu nước rửa mặt chậm hơn động tác thật nửa cái chớp mắt.",
+      "lore_en": "Diệp Tố Quyên founded Nhàn Vân Quán in Year 905 around this pool-reflection art. Seasoned readers see their image in a washbasin lag half a blink behind their real hand."
+    },
+    {
+      "id": "pine-rain-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Suốt một thế kỷ qua, hai nhánh trưởng lão ở Thâm Tùng Hải vẫn lặng lẽ bất đồng xem cuộn lụa nhựa thông này thuộc về đài luyện đan hay chỉ dành riêng cho đệ tử đích truyền kế vị.",
+      "lore_en": "For a century, two elder halls at Thâm Tùng Hải have quietly differed over whether this pine-resin silk scroll belongs to the alchemy terrace or solely to the named direct-lineage heir."
+    },
+    {
+      "id": "thien_hoa",
+      "angle": "side_effect",
+      "lore_vi": "Bản chép cổ nhất nằm trong tay kiếm tu lang bạt Lăng Hồng Tiêu, bìa sắt đen nguội lạnh khi chạm tay nhưng luôn làm khô cứng hết mực trong nghiên đặt cách đó ba thước.",
+      "lore_en": "The oldest copy rides with wandering swordswoman Lăng Hồng Tiêu; its black iron boards feel cool to the touch, yet dry every inkstone left within three feet."
+    },
+    {
+      "id": "hundred-arts-sage-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Lưu trên Dục Nhật Đảo cùng Mạc Quy Khư từ trước cả khi Thất Tọa lập sơn môn. Những trang lụa xám ghi chép cả tên những môn phái đã mất tích trước năm 120 mà sử sách đại lục không còn nhắc tới.",
+      "lore_en": "Kept on Dục Nhật Đảo with Mạc Quy Khư since before the Seven Great Sects opened their gates. Its gray silk leaves name houses vanished before Year 120 that mainland annals no longer record."
+    },
+    {
+      "id": "lone-crane-metal-canon",
+      "angle": "lineage_dispute",
+      "lore_vi": "Từ trận hòa ba ngày trên Cùng Mục Phong năm 1130, Tư Không Hạc Niên ngồi quán trà Tống Khách Thị thề không truyền kinh cho tông môn nào. Các kiếm phái vẫn lén tranh nhau mấy tờ ghi vụn thuở trước.",
+      "lore_en": "Since his three-day Year 1130 draw on Cùng Mục Phong, Tư Không Hạc Niên has sat in Tống Khách Thị refusing to teach any sect. Sword houses still wrangle over stray notes from his earlier road."
+    },
+    {
+      "id": "one-cut-wandering-sword-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Chẳng có sách đóng quyển; kiếm khách cửa dịch Đà Linh Trấn chỉ truyền nét vẽ nhát thẳng Hàn Tử Ngưu hay khoe bên rượu cao lương từ thiên kiếp năm 718, cãi mãi sao thanh đao mẻ lại gói trọn một bộ kinh.",
+      "lore_en": "No bound volume exists; blades at Đà Linh Trấn's caravan gate trade rough sketches of the single straight cut Hàn Tử Ngưu boasts of over sorghum wine since his Year 718 tribulation, arguing how a nicked iron blade carries a canon."
+    },
+    {
+      "id": "thien_kim",
+      "angle": "maker_quirk",
+      "lore_vi": "Mười lăm chương thiên kinh được khắc chìm bằng nét mảnh như sợi tóc lên một tấm thiết bản không rỉ. Không cần mực rập; chỉ cần đặt tấm sắt ngoài sân sương muối qua đêm, các hàng chữ tự hiện trắng xóa dọc vết khắc.",
+      "lore_en": "All fifteen chapters are hairline-incised onto one rustless iron slab. No ink is needed: leave the plate out in white frost overnight and every character fills pale along the grooves."
+    },
+    {
+      "id": "pine-wave-true-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Trấn tông chi bảo của Tùng Đào Cung từ năm 200 tại Thâm Tùng Hải. Sau trận Thiết Tỏa Quan năm 508, các đời cung chủ chỉ cho chép đúng một bản phụ đặt tại tĩnh thất, cấm đưa xuống thuyền chiến.",
+      "lore_en": "Tùng Đào Cung's founding canon at Thâm Tùng Hải since Year 200. After Thiết Tỏa Quan fell in Year 508, sect heads allowed only one spare copy in the quiet chamber and barred it from war-barges."
+    },
+    {
+      "id": "thien_moc",
+      "angle": "mortal_origin",
+      "lore_vi": "Vài thẻ gỗ bách hóa thạch chẳng đề tên tông môn, chỉ ghi nhịp đâm chồi rụng lá của rừng cổ thuở trước năm 120. Người đọc kỹ thường lặng lẽ trồng một cây con trước khi mở chương sau.",
+      "lore_en": "A few petrified-cypress boards bearing no sect mark, recording only the budding and shedding of primeval forests before Year 120. Quiet readers plant a sapling before turning to the next chapter."
+    },
+    {
+      "id": "sunset-cloud-canon",
+      "angle": "historical_scar",
+      "lore_vi": "Nhan Cô Vụ định bản gốc năm 290, rồi năm 805 sau Chiết Kích Nguyên tự tay xóa bỏ đoạn thứ chín cùng nhịp hát thuyền cũ. Tới năm 1200, nội viện Lạc Hà Tông vẫn tự hạ giọng mỗi khi thỉnh kinh ra điện chính.",
+      "lore_en": "Nhan Cô Vụ fixed this canon in Year 290, then in Year 805 after Chiết Kích Nguyên cut the ninth verse alongside the boats' old song. Even in Year 1200, Lạc Hà Tông's inner courtyard lowers its voice when it appears."
+    },
+    {
+      "id": "thien_tho",
+      "angle": "field_test",
+      "lore_vi": "Các bia đá tàn khuyết ghi bộ thiên kinh này nằm rải rác trên những gò đất cổ ít người lui tới. Lão bối trong giới vẫn dặn kẻ vô tình gặp bia đừng ngồi đọc quá nửa ngày kẻo hai chân nặng như cắm rễ xuống đá.",
+      "lore_en": "Broken steles carrying this canon stand on unfrequented ancient mounds. Veterans warn travelers who stumble on one never to read for more than half a day lest their heels grow heavy as rooted stone."
+    },
+    {
+      "id": "still-water-mirror-canon",
+      "angle": "sect_ledger",
+      "lore_vi": "Hàm Nguyệt Trang khóa bản gương bạc khắc ngược duy nhất trong kho kín của trang viện. Mỗi thế hệ chỉ một trưởng lão quan tinh được ký tờ ước mùa thu để mượn gương ra soi bên mặt hồ không gió.",
+      "lore_en": "Hàm Nguyệt Trang locks its lone reverse-engraved silvered glass inside the manor's inner vault. One star-watching elder per generation signs an autumn pledge to carry it out to the windless lake."
+    },
+    {
+      "id": "thien_thuy",
+      "angle": "side_effect",
+      "lore_vi": "Khắc trên các thẻ đá đen vớt lên từ rãnh biển sâu không tên; mỗi lần mở hòm gỗ cất thẻ, nước ngọt trong mọi vò gốm quanh phòng đều hóa mặn chát như nước biển khơi.",
+      "lore_en": "Cut into black stone strips dredged from an unnamed sea trench; whenever its wooden chest opens, fresh water in every clay jar across the room turns brackish as deep ocean."
+    },
+    {
+      "id": "stilled-hour-sutra",
+      "angle": "lineage_dispute",
+      "lore_vi": "Lưu truyền lặng lẽ giữa vài vị đại năng từ Dục Nhật Đảo tới Ngọc Hồ Sơn, bộ kinh này có chương kết không ai dám đọc thành tiếng. Hai nhánh vẫn bất đồng xem nhịp ngắt cuối dùng để giữ hơi hay chặn mạch.",
+      "lore_en": "Passing quietly among a few elders from Dục Nhật Đảo to Ngọc Hồ Sơn, this sutra's closing chapter is never read aloud. Two houses still differ over whether its final pause holds breath or stops the pulse."
+    },
+    {
+      "id": "nine-shao-advent",
+      "angle": "maker_quirk",
+      "lore_vi": "Các thẻ gỗ ngô đồng hun khói này cất trong hậu điện Đan Huyệt Châu từ năm 480. Mỗi đêm lập hạ, chỉ một mình cung chủ Phượng Minh Cung mở hộp chỉnh lại các khấc sơn đánh dấu nhịp điệu.",
+      "lore_en": "Smoked wutong slats kept in Đan Huyệt Châu's inner sanctuary since Year 480. Each early summer's eve, the head of Phượng Minh Cung opens the chest alone to true the lacquered rhythm notches."
+    },
+    {
+      "id": "nine-seal-ledger",
+      "angle": "sect_ledger",
+      "lore_vi": "Đặt trên án đá Tòa Cầu tại Thạch Kiều Thành, bộ lục thư khắc đồng này ghi chín đạo ấn chế của Minh Ước Bắc Thần năm 510. Từng vụ xét xử lớn giữa các tông môn đều đóng một vết khắc nhỏ vào lề đồng thay cho chữ ký.",
+      "lore_en": "Resting on the Bridge Court's stone bench in Thạch Kiều Thành, this bronze ledger holds the nine seals of the Year 510 North Star Compact. Each major cross-sect judgment scores one fine notch into its bronze margin."
+    },
+    {
+      "id": "deep-vein-scripture",
+      "angle": "lineage_dispute",
+      "lore_vi": "Khắc vào đá nền dưới Thiên Quyền Đường, bộ kinh chỉ cho vài trưởng lão Thiên Xu Tông và Lạc Hà Tông cùng đối chiếu. Suốt nhiều thế kỷ, hai nhà vẫn lặng lẽ bất đồng xem mạch sâu nên dẫn mở hay giữ yên.",
+      "lore_en": "Cut into bedrock beneath Thiên Quyền Hall, this scripture is shared by only a few senior elders of Thiên Xu Tông and Lạc Hà Tông. For centuries both houses have differed over tapping deep veins or leaving them still."
+    },
+    {
+      "id": "listening-rain-sutra",
+      "angle": "historical_scar",
+      "lore_vi": "Phó Tiêu Tương khắc bộ chân kinh này trên đỉnh Kinh Trập Sơn khi lập Thính Vũ Lâu năm 380 giữa cơn mưa đầu mùa. Từ ngày ban Dạ Vũ Lệnh, bia gốc được niêm trong phòng không mái để mưa rơi thẳng xuống mặt chữ.",
+      "lore_en": "Phó Tiêu Tương carved this canon atop Kinh Trập Sơn when founding Thính Vũ Lâu in Year 380 during the first rain. Since the Night Rain Edict, its stele stands in an unroofed room open to the downpour."
+    }
+  ]
+}

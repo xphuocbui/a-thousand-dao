@@ -235,45 +235,45 @@ func show_view(v: Dictionary) -> void:
 			if bool(nd.get("unarmed", false))
 			else (("  ·  " + _tr("ui.formation.exhausted")) if bool(nd.get("exhausted", false)) else "")
 		)
-		(
-			TooltipLayer
-			. set_tip(
-				b,
+		var node_tip: Dictionary = {
+			"title":
+			(
+				_tr("ui.formation.node", {"p0": n})
+				+ ("  ·  " + str(nd.art_name) if str(nd.get("art_name", "")) != "" else "")
+			),
+			"fact":
+			(
 				{
-					"title":
-					(
-						_tr("ui.formation.node", {"p0": n})
-						+ ("  ·  " + str(nd.art_name) if str(nd.get("art_name", "")) != "" else "")
-					),
-					"fact":
-					(
-						{
-							"+": _tr("ui.formation.benefit"),
-							"-": _tr("ui.formation.drawback"),
-							"?": _tr("ui.formation.condition")
-						}
-						. get(
-							str(nd.polarity),
-							(
-								_tr("ui.formation.talisman")
-								if (bool(nd.get("is_talisman", false)) or bool(nd.get("is_phu_bao", false)))
-								else ""
-							)
-						)
-					),
-					"summary":
-					(
-						str(nd.words)
-						+ note
-						+ (
-							""
-							if bool(nd.open)
-							else "  ·  " + _tr("ui.formation.opens_at_level", {"p0": int(nd.unlock)})
-						)
-					),
+					"+": _tr("ui.formation.benefit"),
+					"-": _tr("ui.formation.drawback"),
+					"?": _tr("ui.formation.condition")
 				}
-			)
+				. get(
+					str(nd.polarity),
+					(
+						_tr("ui.formation.talisman")
+						if (bool(nd.get("is_talisman", false)) or bool(nd.get("is_phu_bao", false)))
+						else ""
+					)
+				)
+			),
+			"summary":
+			(
+				str(nd.words)
+				+ note
+				+ ("" if bool(nd.open) else "  ·  " + _tr("ui.formation.opens_at_level", {"p0": int(nd.unlock)}))
+			),
+		}
+		var node_art_id: String = str(nd.get("art", "")).strip_edges()
+		var l_node: Loc = _loc()
+		var node_lore: String = (
+			l_node.resolve_optional_data("combat_library", node_art_id, "lore")
+			if (l_node != null and node_art_id != "")
+			else ""
 		)
+		if node_lore != "":
+			node_tip["lore"] = node_lore
+		TooltipLayer.set_tip(b, node_tip)
 		add_child(b)
 		_buttons.append(b)
 	_raise_pip_overlay()
