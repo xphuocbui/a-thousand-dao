@@ -929,6 +929,23 @@ func env_from_ctx(
 	}
 
 
+## Returns an evaluation env for [param raw_ev] with [code]other[/code] bound to
+## [code]raw_ev.npc.id_resolved[/code] when present (avoiding an empty [code]other[/code] that
+## would mis-evaluate [code]other[/code]-scoped show_conditions or compound-hint ticks in normalize).
+func env_for_filled(ctx: Dictionary, raw_ev: Dictionary, base_env: Dictionary = {}) -> Dictionary:
+	var npc_v: Variant = raw_ev.get("npc")
+	var nid: String = str((npc_v as Dictionary).get("id_resolved", "")) if npc_v is Dictionary else ""
+	if nid != "" and _db != null:
+		if not base_env.is_empty():
+			var cur: Dictionary = Dictionary(base_env.get("other", {}))
+			if str(cur.get("id", "")) == nid:
+				return base_env
+		var rec: Dictionary = _db.peek_record("people", nid)
+		if not rec.is_empty():
+			return env_from_ctx(ctx, rec)
+	return base_env if not base_env.is_empty() else env_from_ctx(ctx)
+
+
 ## Pulse templates eligible in this context (excludes hooked, follow-up-only, and story templates).
 func eligible(ctx: Dictionary) -> Array:
 	var env: Dictionary = env_from_ctx(ctx)
@@ -1276,10 +1293,11 @@ func fill_template(
 		var sc_v: Variant = c.get("show_conditions", null)
 		var has_sc: bool = sc_v is Dictionary and not (sc_v as Dictionary).is_empty()
 		var keep_when_locked: bool = (not npc_mode) and bool(c.get("visible_when_locked", false))
+		var cond_met: bool = true
 		if has_sc:
-			if not _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db):
-				if not keep_when_locked:
-					continue
+			cond_met = _EventConditions.evaluate(sc_v as Dictionary, env, _gd, _db)
+			if not cond_met and not keep_when_locked:
+				continue
 		var suc_src: Dictionary = Dictionary(c.get("success", {}))
 		var fail_src: Dictionary = Dictionary(c.get("failure", suc_src))
 		var always_fx: Array = _amounts(Array(c.get("always", [])), ctx, rng, npc_mode)
@@ -1351,8 +1369,14 @@ func fill_template(
 			}
 			if has_sc:
 				ch_out["show_conditions"] = (sc_v as Dictionary).duplicate(true)
+				# Authoritative stamp from EventTemplateSource (evaluated with the NPC-bound env);
+				# consumed by EventValidator.normalize so pre-filtered choices stay intact without env.
+				ch_out["_lock_stamped"] = true
 			if bool(c.get("visible_when_locked", false)):
 				ch_out["visible_when_locked"] = true
+				# Authoritative lock state, evaluated with the NPC-bound env; normalize honours it.
+				ch_out["locked"] = not cond_met
+				ch_out["_lock_stamped"] = true  # private marker, consumed by EventValidator.normalize
 			if c.has("lock_hint_vi"):
 				ch_out["lock_hint_vi"] = _EventConditions.render_text(
 					c.get("lock_hint_vi", ""), subs, "ev_text:%s:%s:%d:ch%d_lhvi" % [tid, root_id, abs_s, ci]

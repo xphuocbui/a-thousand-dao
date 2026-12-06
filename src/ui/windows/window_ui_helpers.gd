@@ -658,7 +658,7 @@ static func trap_focus(root: Control) -> void:
 	root.focus_previous = root.get_path_to(last)
 
 
-## Recursively collects all visible FOCUS_ALL controls under [param node] and clears stale focus links.
+## Recursively collects all visible, enabled FOCUS_ALL controls under [param node] and clears stale focus links.
 static func collect_focusables(node: Node, out: Array[Control]) -> void:
 	for child in node.get_children():
 		if child is Control:
@@ -668,6 +668,10 @@ static func collect_focusables(node: Node, out: Array[Control]) -> void:
 			if not ctl_n.visible:
 				continue
 			if ctl_n.focus_mode == Control.FOCUS_ALL:
+				if ctl_n is BaseButton and (ctl_n as BaseButton).disabled:
+					# A disabled button cannot take focus; linking it would let Tab escape the modal.
+					collect_focusables(child, out)
+					continue
 				out.append(ctl_n)
 		collect_focusables(child, out)
 

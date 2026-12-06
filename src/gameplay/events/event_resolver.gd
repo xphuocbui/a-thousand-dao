@@ -52,6 +52,15 @@ func _init(gd: GameData, db: WorldDB, builds: BuildGenerator, items: ItemFactory
 	_alchemy = Alchemy.new(gd, db, items)
 
 
+## Picks the VI or EN requirement text for the active locale (VI when the locale starts with "vi"),
+## falling back to whichever text is non-empty.
+static func pick_reason(vi: String, en: String) -> String:
+	var want_vi: bool = TranslationServer.get_locale().to_lower().replace("-", "_").begins_with("vi")
+	if want_vi:
+		return vi if vi != "" else en
+	return en if en != "" else vi
+
+
 ## True if the player can choose option [param index] (not locked and can afford its "always" costs).
 ## Returns [code]{ok, reason, ...}[/code] plus special-branch metadata when present.
 func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
@@ -62,12 +71,15 @@ func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
 	var is_special: bool = bool(ch.get("special_branch", false))
 	var r_vi: String = str(ch.get("lock_reason_vi", ""))
 	var r_en: String = str(ch.get("lock_reason_en", ""))
+	# Bare "unlocked" phrase (no "Requires" label); falls back to the lock reason for explicit hints.
+	var u_vi: String = str(ch.get("unlock_reason_vi", r_vi))
+	var u_en: String = str(ch.get("unlock_reason_en", r_en))
 	if bool(ch.get("locked", false)):
 		return {
 			"ok": false,
 			"locked": true,
 			"special_branch": true,
-			"reason": r_vi if r_vi != "" else r_en,
+			"reason": pick_reason(r_vi, r_en),
 			"reason_vi": r_vi,
 			"reason_en": r_en,
 		}
@@ -80,8 +92,8 @@ func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
 			if is_special:
 				res_cost["special_branch"] = true
 				res_cost["locked"] = false
-				res_cost["unlock_reason_vi"] = r_vi
-				res_cost["unlock_reason_en"] = r_en
+				res_cost["unlock_reason_vi"] = u_vi
+				res_cost["unlock_reason_en"] = u_en
 			return res_cost
 	if is_special:
 		return {
@@ -89,8 +101,8 @@ func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
 			"reason": "",
 			"locked": false,
 			"special_branch": true,
-			"unlock_reason_vi": r_vi,
-			"unlock_reason_en": r_en,
+			"unlock_reason_vi": u_vi,
+			"unlock_reason_en": u_en,
 		}
 	return {"ok": true, "reason": ""}
 
@@ -118,7 +130,7 @@ func preview_choices(c: Character, sheet: StatSheet, event: Dictionary) -> Array
 			entry["ok"] = false
 			entry["locked"] = true
 			entry["special_branch"] = true
-			entry["reason"] = r_vi if r_vi != "" else r_en
+			entry["reason"] = pick_reason(r_vi, r_en)
 			entry["reason_vi"] = r_vi
 			entry["reason_en"] = r_en
 			out.append(entry)
@@ -126,8 +138,8 @@ func preview_choices(c: Character, sheet: StatSheet, event: Dictionary) -> Array
 		if is_special:
 			entry["special_branch"] = true
 			entry["locked"] = false
-			entry["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("lock_reason_vi", "")))
-			entry["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("lock_reason_en", "")))
+			entry["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("unlock_reason_vi", ch.get("lock_reason_vi", ""))))
+			entry["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("unlock_reason_en", ch.get("lock_reason_en", ""))))
 		var chk: Dictionary = Dictionary(ch.get("check", {}))
 		var ctype: String = str(chk.get("type", "none"))
 		if ctype == "stat" and c != null:
@@ -297,7 +309,7 @@ func resolve(
 			"success": false,
 			"locked": true,
 			"error": "locked_special_branch",
-			"reason": r_vi if r_vi != "" else r_en,
+			"reason": pick_reason(r_vi, r_en),
 			"reason_vi": r_vi,
 			"reason_en": r_en,
 			"lines": [],

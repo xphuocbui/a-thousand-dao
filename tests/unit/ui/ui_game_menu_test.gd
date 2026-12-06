@@ -394,9 +394,12 @@ func test_modal_tab_focus_trapping_across_game_menu_centre_window_and_focus_comp
 		{"label": "Trace"}, {"label": "Force"}, {"label": "Locked choice"}]},
 		[{"ok": true, "chance": 0.8}, {"ok": true, "chance": 0.3}, {"ok": false, "reason": "Need Kim Đan"}])
 	var c0: Button = _find(cw, "Choice_0") as Button
+	var c1: Button = _find(cw, "Choice_1") as Button
 	var c2: Button = _find(cw, "Choice_2") as Button
-	assert_eq(c0.get_node_or_null(c0.focus_previous), c2, "CentreWindow event: Shift+Tab from first choice wraps to last")
-	assert_eq(c2.get_node_or_null(c2.focus_next), c0, "CentreWindow event: Tab from last choice wraps to first")
+	assert_eq(c2.focus_mode, Control.FOCUS_NONE, "CentreWindow event: disabled choice cannot take focus")
+	# The disabled last choice is skipped, so the trap wraps first <-> last ENABLED choice.
+	assert_eq(c0.get_node_or_null(c0.focus_previous), c1, "CentreWindow event: Shift+Tab from first choice wraps to last enabled")
+	assert_eq(c1.get_node_or_null(c1.focus_next), c0, "CentreWindow event: Tab from last enabled choice wraps to first")
 
 	# 3. FocusComparison wraps CloseButton <-> ConfirmButton
 	var fc: FocusComparison = auto_free(FocusComparison.new())

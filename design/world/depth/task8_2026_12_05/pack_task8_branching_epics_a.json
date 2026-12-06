@@ -12,75 +12,33 @@
         {
           "id": "s2_sabotage",
           "event_id": "st_ens_pb_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_gallery",
           "event_id": "st_ens_pb_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_pb_branch_expose"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_pb_branch_expose"
           }
         },
         {
           "id": "s2b_terrace",
           "event_id": "st_ens_pb_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_pb_branch_pact"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_pb_branch_pact"
           }
         },
         {
           "id": "s3_pact",
           "event_id": "st_ens_pb_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_pb_branch_pact"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_pb_branch_pact"
           },
           "end": "done"
         },
@@ -88,21 +46,9 @@
           "id": "s3_law",
           "event_id": "st_ens_pb_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_pb_branch_expose"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_pb_branch_expose"
           },
           "end": "done"
         }
@@ -118,75 +64,33 @@
         {
           "id": "s2_crucible",
           "event_id": "st_ens_if_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_pass",
           "event_id": "st_ens_if_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_if_branch_corridor"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_if_branch_corridor"
           }
         },
         {
           "id": "s2b_kiln",
           "event_id": "st_ens_if_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_if_branch_audit"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_if_branch_audit"
           }
         },
         {
           "id": "s3_corridor",
           "event_id": "st_ens_if_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_if_branch_corridor"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_if_branch_corridor"
           },
           "end": "done"
         },
@@ -194,21 +98,9 @@
           "id": "s3_audit",
           "event_id": "st_ens_if_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_if_branch_audit"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_if_branch_audit"
           },
           "end": "done"
         }
@@ -224,75 +116,33 @@
         {
           "id": "s2_totality",
           "event_id": "st_ens_ea_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_shortcut",
           "event_id": "st_ens_ea_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_ea_branch_shatter"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_ea_branch_shatter"
           }
         },
         {
           "id": "s2b_matrix",
           "event_id": "st_ens_ea_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_ea_branch_harmonize"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_ea_branch_harmonize"
           }
         },
         {
           "id": "s3_harmonized",
           "event_id": "st_ens_ea_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_ea_branch_harmonize"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_ea_branch_harmonize"
           },
           "end": "done"
         },
@@ -300,21 +150,9 @@
           "id": "s3_shattered",
           "event_id": "st_ens_ea_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_ea_branch_shatter"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_ea_branch_shatter"
           },
           "end": "done"
         }
@@ -330,75 +168,33 @@
         {
           "id": "s2_envoys",
           "event_id": "st_ens_tp_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_ultimatum",
           "event_id": "st_ens_tp_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_tp_branch_compact"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_tp_branch_compact"
           }
         },
         {
           "id": "s2b_blockade",
           "event_id": "st_ens_tp_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_tp_branch_split"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_tp_branch_split"
           }
         },
         {
           "id": "s3_compact",
           "event_id": "st_ens_tp_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_tp_branch_compact"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_tp_branch_compact"
           },
           "end": "done"
         },
@@ -406,21 +202,9 @@
           "id": "s3_split",
           "event_id": "st_ens_tp_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_tp_branch_split"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_tp_branch_split"
           },
           "end": "done"
         }
@@ -436,75 +220,33 @@
         {
           "id": "s2_toasts",
           "event_id": "st_ens_al_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_bridge_wit",
           "event_id": "st_ens_al_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_al_branch_harmony"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_al_branch_harmony"
           }
         },
         {
           "id": "s2b_screen_toast",
           "event_id": "st_ens_al_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_al_branch_keepsake"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_al_branch_keepsake"
           }
         },
         {
           "id": "s3_harmony",
           "event_id": "st_ens_al_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_al_branch_harmony"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_al_branch_harmony"
           },
           "end": "done"
         },
@@ -512,21 +254,9 @@
           "id": "s3_keepsake",
           "event_id": "st_ens_al_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_al_branch_keepsake"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_al_branch_keepsake"
           },
           "end": "done"
         }
@@ -542,75 +272,33 @@
         {
           "id": "s2_tremor",
           "event_id": "st_ens_cp_2",
-          "conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "bond",
-            "op": ">=",
-            "value": 1
-          }
+          "conditions": {}
         },
         {
           "id": "s2a_vigil",
           "event_id": "st_ens_cp_2a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_cp_branch_sealed"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_cp_branch_sealed"
           }
         },
         {
           "id": "s2b_new_gen",
           "event_id": "st_ens_cp_2b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_cp_branch_open"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 2
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_cp_branch_open"
           }
         },
         {
           "id": "s3_sealed",
           "event_id": "st_ens_cp_3a",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_cp_branch_sealed"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_cp_branch_sealed"
           },
           "end": "done"
         },
@@ -618,21 +306,9 @@
           "id": "s3_open",
           "event_id": "st_ens_cp_3b",
           "conditions": {
-            "type": "all",
-            "items": [
-              {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "ens_cp_branch_open"
-              },
-              {
-                "type": "var_cmp",
-                "scope": "story",
-                "var": "bond",
-                "op": ">=",
-                "value": 3
-              }
-            ]
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "ens_cp_branch_open"
           },
           "end": "done"
         }
@@ -926,12 +602,6 @@
             {
               "type": "story_stage",
               "stage": "s3_law"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -944,13 +614,14 @@
                 "value": true
               },
               {
-                "type": "sect_standing",
-                "sect": "thien_xu",
-                "amount": 10
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
-                "type": "relationship",
-                "npc": "event_npc",
+                "type": "sect_standing",
+                "sect": "thien_xu",
                 "amount": 10
               }
             ]
@@ -971,7 +642,7 @@
           }
         },
         {
-          "label": "Phối hợp sương lạnh và kiếm lửa khép gọn đầu hành lang (Căn cốt)",
+          "label": "Khép đầu hành lang bằng sương lạnh và kiếm lửa (Căn cốt)",
           "tags": [
             "bold",
             "loyal"
@@ -985,17 +656,17 @@
             {
               "type": "story_stage",
               "stage": "s3_law"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi đạp cột gỗ vọt lên đúng nhịp bát sương Bạch Ngưng Lộ phủ trơn ngói mái, dồn thẳng tên phá trận vào vòng kiếm lửa của Triệu Xích Hà. Không một chiếc đèn lồng nào bốc cháy, còn cả năm thiếu niên đều nể phục thân thủ của ngươi.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -1038,12 +709,6 @@
             {
               "type": "story_stage",
               "stage": "s3_law"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1062,7 +727,7 @@
           }
         },
         {
-          "label": "[Trận Đạo] Phá ngược bẫy phù cột đèn thứ bảy trước khi nổ (Ngộ tính)",
+          "label": "Phá ngược bẫy phù cột đèn thứ bảy trước khi nổ (Ngộ tính)",
           "tags": [
             "diligent",
             "just"
@@ -1080,16 +745,10 @@
             {
               "type": "story_stage",
               "stage": "s3_law"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Mắt Trận Đạo soi thấu ngay mạch phù kích nổ tên môi giới vẽ ngầm sau cột đèn thứ bảy! Ngươi búng nhẹ một đạo linh lực đảo ngược trận văn, khiến lưới ánh sáng trói chặt chính hắn giữa không trung trong tiếng trầm trồ của {other} và Khương Trực Kiếm.",
+            "text": "Ngươi liếc ra đường mực kích nổ tên môi giới vạch ngầm sau cột đèn thứ bảy, búng một đạo linh lực đảo ngược mắt trận. Lưới sáng bật ngược trói chặt hắn giữa mái ngói trước khi lửa kịp bén; Khương Trực Kiếm tra kiếm vào vỏ, còn {other} nhặt cuốn sổ cược rơi bên máng xối lên kiểm dấu.",
             "effects": [
               {
                 "type": "set_flag",
@@ -1098,18 +757,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.2,
                   0.3
                 ]
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 18,
-                "npc": "event_npc"
               }
             ]
           },
@@ -1151,7 +809,7 @@
       "log": "{root} cùng {other} và bốn tân tú gỡ bỏ hiềm khích trên đài luyện kiếm nửa đêm ở {place}.",
       "choices": [
         {
-          "label": "Đặt nguyên tắc tự giữ kỷ luật giữa năm người trước trời đêm (Đạo tâm)",
+          "label": "Đặt luật tự giữ kỷ luật cho năm người (Đạo tâm)",
           "tags": [
             "just",
             "loyal"
@@ -1165,12 +823,6 @@
             {
               "type": "story_stage",
               "stage": "s3_pact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1183,15 +835,16 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "sect_attitude",
                 "sect": "thien_xu",
                 "other_sect": "lac_ha",
                 "amount": 10
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -1214,7 +867,7 @@
           }
         },
         {
-          "label": "Khơi gợi điểm chung giữa sương ấm, ráng đỏ và phù mực (Mị lực)",
+          "label": "Nối điểm chung giữa sương ấm, ráng đỏ và phù mực (Mị lực)",
           "tags": [
             "social",
             "merciful"
@@ -1228,17 +881,17 @@
             {
               "type": "story_stage",
               "stage": "s3_pact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi nhắc từng người nhớ khoảnh khắc vừa rồi họ đã cứu nhau không chút do dự. Triệu Xích Hà bật cười vỗ vai Tô Mộ Vân, Bạch Ngưng Lộ khẽ ngẩng mặt mỉm cười, còn không khí nặng nề trên đài tan sạch như sương sớm.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -1277,12 +930,6 @@
             {
               "type": "story_stage",
               "stage": "s3_pact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1301,7 +948,7 @@
           }
         },
         {
-          "label": "[Kiếm Đạo] Vung ba chiêu trăng nối kiếm sắt và kiếm ráng chiều (Ngộ tính)",
+          "label": "Vung ba chiêu trăng nối kiếm sắt và ráng chiều (Ngộ tính)",
           "tags": [
             "bold",
             "honest"
@@ -1319,16 +966,10 @@
             {
               "type": "story_stage",
               "stage": "s3_pact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Ngươi mượn ánh trăng vung ba đường Kiếm Đạo thanh thoát—vừa thẳng như thiết kiếm Khương Trực Kiếm, vừa bùng sáng như ráng chiều Triệu Xích Hà. Hai kiếm tu trẻ đồng loạt rút kiếm đáp lễ trong tiếng ngân trong vắt, kết tình tri kỷ ngay giữa đêm khuya.",
+            "text": "Ngươi mượn ánh trăng vung ba đường kiếm thanh gọn—vừa thẳng như thiết kiếm Khương Trực Kiếm, vừa bùng sáng như ráng chiều Triệu Xích Hà. Hai kiếm tu trẻ đồng loạt rút kiếm đáp lễ một tiếng ngân trong, rồi Khương Trực Kiếm đặt vỏ kiếm xuống đá: \"Nếu đã cùng một đường kiếm, đêm nay ta ký.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -1337,18 +978,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.22,
                   0.3
                 ]
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 18,
-                "npc": "event_npc"
               }
             ]
           },
@@ -1390,7 +1030,7 @@
       "log": "{root} cùng {other}, Tần Tuyết Cầm và Bạch Ngưng Lộ vượt vòng phục kích tại Cửa Ải Hàn Ngọc gần {place}.",
       "choices": [
         {
-          "label": "Bủa thần thức nhiễu loạn gương soi của đội tuần ải (Thần hồn)",
+          "label": "Bủa thần thức nhiễu gương soi của đội tuần ải (Thần hồn)",
           "tags": [
             "deceitful",
             "cautious"
@@ -1404,12 +1044,6 @@
             {
               "type": "story_stage",
               "stage": "s3_corridor"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1422,16 +1056,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.16,
                   0.24
                 ]
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -1451,7 +1086,7 @@
           }
         },
         {
-          "label": "Cầm bài thông hành Phượng Minh đối đáp cứng rắn với đội tuần ải (Mị lực)",
+          "label": "Giơ thẻ thông hành Phượng Minh ép đội tuần ải (Mị lực)",
           "tags": [
             "bold",
             "social"
@@ -1465,17 +1100,17 @@
             {
               "type": "story_stage",
               "stage": "s3_corridor"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi bước thẳng ra trước mũi giáo, trích dẫn điều lệ miễn kiểm lô tơ cống phẩm khiến đội tuần ải chùn bước, còn gã thương khách dò tin bị {other} cười nhạt vạch tội mạo danh rồi đuổi thẳng khỏi ải.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "sect_standing",
                 "sect": "phuong_minh",
@@ -1512,12 +1147,6 @@
             {
               "type": "story_stage",
               "stage": "s3_corridor"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1536,7 +1165,7 @@
           }
         },
         {
-          "label": "[Băng / Hỏa Đạo] Dung hòa lớp màng Băng – Hỏa xóa sạch dấu linh khí (Ngộ tính)",
+          "label": "Cân bằng lớp màng Băng – Hỏa che dấu linh khí (Ngộ tính)",
           "tags": [
             "diligent",
             "loyal"
@@ -1563,16 +1192,10 @@
             {
               "type": "story_stage",
               "stage": "s3_corridor"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Ngươi mượn đạo ý Băng Hỏa đan lớp màn trung hòa ôm trọn ba thùng Hàn Ngọc; khí lạnh gặp hơi ấm triệt tiêu nhau hoàn hảo tới mức gương soi đi qua cũng im phăng phắc. Tần Tuyết Cầm ngỡ ngàng gật đầu, tặng riêng ngươi một mảnh Hàn Ngọc tinh tuyển.",
+            "text": "Ngươi áp tay vào khe ván, dùng chính hơi lạnh hay lửa ấm của mình bù cho phía còn thiếu trong thùng hàng để hàn khí và hỏa khí triệt tiêu lẫn nhau. Gương soi của đội tuần ải quét qua ba cỗ xe mà mặt kính im phăng phắc. Tần Tuyết Cầm đặt một mảnh Hàn Ngọc lạnh vào tay ngươi, nói gọn: \"Qua khỏi ải này, lớp màng đó tan ngay.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -1581,16 +1204,15 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "material",
                 "material": "han_ngoc",
                 "rarity_max": 3
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 18,
-                "npc": "event_npc"
               }
             ]
           },
@@ -1632,7 +1254,7 @@
       "log": "{root} cùng {other}, Tần Tuyết Cầm và Bạch Ngưng Lộ cứu nguy cơn vỡ mạch lò Chúc Dung đêm đông ở {place}.",
       "choices": [
         {
-          "label": "Dùng thân đón sóng nhiệt ghì chặt van xả đồng của hầm lò (Căn cốt)",
+          "label": "Đón sóng nhiệt ghì chặt van xả đồng hầm lò (Căn cốt)",
           "tags": [
             "bold",
             "merciful"
@@ -1646,12 +1268,6 @@
             {
               "type": "story_stage",
               "stage": "s3_audit"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1664,16 +1280,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.18,
                   0.26
                 ]
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -1693,7 +1310,7 @@
           }
         },
         {
-          "label": "Đọc mạch rạn địa hỏa điều phối sương Bạch Ngưng Lộ vá khe (Ngộ tính)",
+          "label": "Đọc vết rạn địa hỏa dẫn sương Bạch Ngưng Lộ (Ngộ tính)",
           "tags": [
             "diligent",
             "pragmatic"
@@ -1707,17 +1324,17 @@
             {
               "type": "story_stage",
               "stage": "s3_audit"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi chỉ chính xác ba điểm chịu lực trên vòm lò để Bạch Ngưng Lộ đặt lớp sương ấm đúng từng tấc một. Cơn rền của địa hỏa lập tức hạ xuống như ngựa thuần cương, chứng minh rõ giá trị sống còn của lô Hàn Ngọc trước phiên kiểm kê.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "sect_standing",
                 "sect": "bang_tam",
@@ -1758,12 +1375,6 @@
             {
               "type": "story_stage",
               "stage": "s3_audit"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1783,7 +1394,7 @@
           }
         },
         {
-          "label": "[Dư Âm Phượng Tẫn / Đại Lò] Dùng nhịp xả cổ cứu trọn địa mạch (Đạo tâm)",
+          "label": "Cắt ba cửa xả hồi lưu khóa mạch lửa vỡ (Đạo tâm)",
           "tags": [
             "devout",
             "bold"
@@ -1800,6 +1411,10 @@
                 "type": "has_flag",
                 "scope": "world",
                 "flag": "arc_phoenix_ash_1219"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "bang"
               }
             ]
           },
@@ -1812,16 +1427,10 @@
             {
               "type": "story_stage",
               "stage": "s3_audit"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Nhớ lại nhịp thở dịu lửa từ di tích Phượng Tẫn và đại lò phương nam, ngươi dẫn ba luồng hỏa khí chảy ngược thành vòng tuần hoàn êm ru. Cơn vỡ mạch kết tinh thành một khối Địa Hỏa Tinh thuần khiết khiến cả {other} lẫn trưởng lão hai tông phải sững sờ.",
+            "text": "Ngươi áp bàn tay lên vách đồng nóng rát, mở liên tiếp ba cửa xả chéo để luồng địa hỏa đang gầm gặp đúng hơi lạnh đêm đông mà cuộn thành vòng tuần hoàn khép kín—nhịp xả cổ mà cả thợ lò lớn lẫn người tu hàn khí đều nhận ra ngay. Áp suất dịu hẳn rồi kết lại thành một khối Địa Hỏa Tinh sạch bóng; {other} quệt muội trên cổ tay, nói khẽ: \"Giữ lấy khối tinh này làm chứng trước các trưởng lão.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -1830,19 +1439,20 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "material",
                 "material": "dia_hoa_tinh",
                 "rarity_max": 4
-              },
-              {
-                "type": "sect_standing",
-                "sect": "phuong_minh",
-                "amount": 12
               }
             ]
           },
           "failure": {
-            "text": "Nhịp xả cổ kịp cứu thân lò khỏi nứt đôi, dù hơi lửa phản chấn vẫn khiến kinh mạch ngươi tê dại suốt nửa canh giờ.",
+            "text": "Vòng xả khép chậm nửa nhịp nên hơi nóng táp sém tay áo ngươi trước khi lắng xuống, song vách hầm lò vẫn kịp giữ nguyên vẹn trước mắt hai tông.",
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
@@ -1878,7 +1488,7 @@
       "log": "{root} cùng {other}, Vệ Tinh Hàn, Ngu Tịch Nguyệt và Ninh Dạ Đăng vượt triều âm khí theo lối tắt bói bóng ở {place}.",
       "choices": [
         {
-          "label": "Bám sát nhịp đèn dầu Ninh Dạ Đăng lách qua khe bóng âm (Thần hồn)",
+          "label": "Bám nhịp đèn dầu Ninh Dạ Đăng qua khe bóng âm (Thần hồn)",
           "tags": [
             "bold",
             "social"
@@ -1892,12 +1502,6 @@
             {
               "type": "story_stage",
               "stage": "s3_shattered"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -1910,16 +1514,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.18,
                   0.26
                 ]
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -1939,7 +1544,7 @@
           }
         },
         {
-          "label": "Dùng gương bạc Ngu Tịch Nguyệt mở cầu sáng đẩy lùi triều âm (Ngộ tính)",
+          "label": "Mượn gương bạc Ngu Tịch Nguyệt mở cầu sáng (Ngộ tính)",
           "tags": [
             "diligent",
             "pragmatic"
@@ -1953,17 +1558,17 @@
             {
               "type": "story_stage",
               "stage": "s3_shattered"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi tính đúng góc phản chiếu giữa gương bạc Hàm Nguyệt và trâm nhật thực của {other}, rạch một lối sáng dài dọc vách núi đưa toàn đội thoát khỏi cơn xoáy âm khí.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -1995,7 +1600,7 @@
           }
         },
         {
-          "label": "Đi sau cùng bọc hậu cho Vệ Tinh Hàn và Ngu Tịch Nguyệt xuống dốc",
+          "label": "Đi sau bọc hậu cho Vệ Tinh Hàn và Ngu Tịch Nguyệt xuống dốc",
           "tags": [
             "loyal",
             "cautious"
@@ -2007,12 +1612,6 @@
             {
               "type": "story_stage",
               "stage": "s3_shattered"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2031,7 +1630,7 @@
           }
         },
         {
-          "label": "[Âm Dương / Quang Đạo] Tách quang ảnh thu tinh hoa nhật thực (Đạo tâm)",
+          "label": "Tách quang ảnh thu tinh hoa nhật thực (Đạo tâm)",
           "tags": [
             "devout",
             "ambitious"
@@ -2058,16 +1657,10 @@
             {
               "type": "story_stage",
               "stage": "s3_shattered"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Mượn đạo ý Quang – Ảnh, ngươi tách luồng thủy triều đen thành hai dải sáng tối song hành dọc lối tắt. Bốn người bước thong dong như dạo trên cầu ngân hà, còn tinh hoa nhật thực ngưng thành một khối Huyền Hoàng Thạch rơi gọn vào tay ngươi.",
+            "text": "Ngươi dựng một lưỡi sáng mảnh dọc sườn đá, tách luồng thủy triều đen thành hai dải sáng tối song hành ép sát vách núi. Bốn người bước gọn qua khe hẹp không dính một giọt âm khí, còn tinh hoa nhật thực đọng lại nơi mũi chân thành một khối Huyền Hoàng Thạch. Ninh Dạ Đăng lắc chiếc đèn đồng móp: \"Đi đường này đỡ tốn nửa bầu dầu của ta.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -2076,16 +1669,15 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "material",
                 "material": "huyen_hoang_thach",
                 "rarity_max": 4
-              },
-              {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.2,
-                  0.28
-                ]
               }
             ]
           },
@@ -2126,7 +1718,7 @@
       "log": "{root} cùng {other}, Vệ Tinh Hàn, Ngu Tịch Nguyệt và Ninh Dạ Đăng trấn giữ tinh trận Thiên Xu qua đợt xung chấn ở {place}.",
       "choices": [
         {
-          "label": "Tiếp đạo tâm vào trụ thứ năm giữ vững luật trận Bắc Đẩu (Đạo tâm)",
+          "label": "Tiếp đạo tâm vào trụ năm giữ luật Bắc Đẩu (Đạo tâm)",
           "tags": [
             "just",
             "loyal"
@@ -2140,12 +1732,6 @@
             {
               "type": "story_stage",
               "stage": "s3_harmonized"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2158,13 +1744,14 @@
                 "value": true
               },
               {
-                "type": "sect_standing",
-                "sect": "thien_xu",
-                "amount": 12
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
-                "type": "relationship",
-                "npc": "event_npc",
+                "type": "sect_standing",
+                "sect": "thien_xu",
                 "amount": 12
               }
             ]
@@ -2185,7 +1772,7 @@
           }
         },
         {
-          "label": "Nối nhịp thở bốn góc trận để phân tán lực phản chấn (Thần hồn)",
+          "label": "Nối nhịp bốn góc trận tản lực phản chấn (Thần hồn)",
           "tags": [
             "merciful",
             "diligent"
@@ -2199,17 +1786,17 @@
             {
               "type": "story_stage",
               "stage": "s3_harmonized"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Thần thức ngươi như sợi tơ bạc san đều áp lực qua cả bốn hướng, cứu đôi tay đang run của Ninh Dạ Đăng lẫn mũi kiếm của Vệ Tinh Hàn. Bầu trời trên đàn lập tức lắng êm.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -2252,12 +1839,6 @@
             {
               "type": "story_stage",
               "stage": "s3_harmonized"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2279,7 +1860,7 @@
           }
         },
         {
-          "label": "[Quan Tinh Đài / Tinh Đạo] Khóa thẳng trục sao về kinh tuyến chuẩn (Ngộ tính)",
+          "label": "Chỉnh trụ thứ năm về kinh tuyến Bắc Đẩu chuẩn (Ngộ tính)",
           "tags": [
             "devout",
             "diligent"
@@ -2307,16 +1888,10 @@
             {
               "type": "story_stage",
               "stage": "s3_harmonized"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Ánh sao chuẩn từ tinh đồ Đại Quan Tinh Đài bừng sáng trong tâm trí ngươi! Chỉ một đạo chỉ quyết điều chỉnh góc trụ thứ năm, bảy cột Bắc Đẩu lập tức khóa cứng như đúc đồng, khiến Vệ Tinh Hàn lẫn Ngu Tịch Nguyệt cùng nhìn ngươi đầy kinh ngạc.",
+            "text": "Ngươi ngước lấy chuẩn hai ngôi sao cố định quanh Bắc Cực rồi ấn quyết xoay chân trụ thứ năm đúng nửa phân về kinh tuyến chuẩn. Bảy cột đá Bắc Đẩu lập tức ăn khớp im phăng phắc như đúc liền một khối. Ngu Tịch Nguyệt hạ gương bạc xuống, còn Vệ Tinh Hàn nhấc tinh kiếm khỏi khe đá: \"Nửa phân đó, sổ trận của Thiên Xu chép sai suốt hai trăm năm.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -2325,18 +1900,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.22,
                   0.3
                 ]
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 20,
-                "npc": "event_npc"
               }
             ]
           },
@@ -2378,7 +1952,7 @@
       "log": "{root} cùng {other} và chư vị hội chủ ứng phó bức tối hậu thư sau màn của đại tông tại {place}.",
       "choices": [
         {
-          "label": "Bóc trần lỗ hổng chuỗi cung ứng để giữ vững lòng mười ba hội (Ngộ tính)",
+          "label": "Bóc lỗ hổng cung ứng giữ vững mười ba hội (Ngộ tính)",
           "tags": [
             "pragmatic",
             "honest"
@@ -2392,12 +1966,6 @@
             {
               "type": "story_stage",
               "stage": "s3_compact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2410,14 +1978,15 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "sect_standing",
                 "sect": "thien_bao",
                 "amount": 10
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -2433,7 +2002,7 @@
           }
         },
         {
-          "label": "Hẹn gặp riêng sứ giả dùng bản ghi gương đồng khóa miệng sau màn (Mị lực)",
+          "label": "Hẹn riêng sứ giả dùng bản ghi gương khóa miệng (Mị lực)",
           "tags": [
             "bold",
             "deceitful"
@@ -2447,17 +2016,17 @@
             {
               "type": "story_stage",
               "stage": "s3_compact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi mượn gương đồng Minh Loan ghé thẳng dịch quán, bình thản hỏi viên chấp sự có muốn lời ăn chặn của mình vang khắp chợ sớm hay không. Tối hậu thư bị thu hồi êm ru ngay trước canh tư!",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "linh_thach",
                 "budget_frac": [
@@ -2485,7 +2054,7 @@
           }
         },
         {
-          "label": "Cùng Tạ Trúc Quân và Liễu Bình Lan lập quỹ dự phòng trấn an tiểu hội",
+          "label": "Cùng Tạ Trúc Quân, Liễu Bình Lan lập quỹ dự phòng",
           "tags": [
             "generous",
             "cautious"
@@ -2497,12 +2066,6 @@
             {
               "type": "story_stage",
               "stage": "s3_compact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2523,7 +2086,7 @@
           }
         },
         {
-          "label": "[Thời Chiến / Thuế Loạn] Dùng thế kẹt quân lương ép đại tông lùi bước (Đạo tâm)",
+          "label": "Đẩy bài toán giá kho ngược lại sứ giả đại tông (Đạo tâm)",
           "tags": [
             "just",
             "ambitious"
@@ -2540,6 +2103,10 @@
                 "type": "has_flag",
                 "scope": "world",
                 "flag": "era_12_levy_unrest_fired"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "tu_bao"
               }
             ]
           },
@@ -2552,16 +2119,10 @@
             {
               "type": "story_stage",
               "stage": "s3_compact"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Giữa lúc chiến sự và bất ổn thuế khóa đang siết chặt hậu cần đại tông, ngươi viết ngay một phong hồi âm ngắn gọn nhắc rõ giá đan dược nếu Thập Tam Các đóng kho. Chưa đầy một nén hương, sứ giả đại tông đã gửi lễ tạ lỗi cùng bản chấp thuận nguyên văn Hiến Ước!",
+            "text": "Ngươi lật mặt sau bức tối hậu thư, vạch gọn ba dòng số liệu về giá đan dược và linh khoáng ngày mai nếu mười ba kho của Thập Tam Các đồng loạt đóng cửa giữa lúc tuyến cung ứng đang căng như dây đàn. Chưa tàn một nén hương, phái đoàn đại tông đã gửi thư rút lệnh cắt tín dụng và chấp thuận nguyên văn Hiến Ước. {other} gẩy một hạt bàn tính vàng, cười nhạt: \"Sợ thiếu thuốc còn nhanh hơn sợ lý lẽ.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -2570,16 +2131,15 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "sect_standing",
                 "sect": "thien_bao",
                 "amount": 14
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 18,
-                "npc": "event_npc"
               }
             ]
           },
@@ -2619,7 +2179,7 @@
       "log": "{root} cùng {other}, Hạ Triều Dao và Liễu Bình Lan giữ nhịp bến cảng suốt đêm phong tỏa ở {place}.",
       "choices": [
         {
-          "label": "Đứng mũi thuyền cổ vũ tinh thần các thuyền trưởng trung môn (Mị lực)",
+          "label": "Đứng mũi thuyền giữ khí thế các thuyền trưởng (Mị lực)",
           "tags": [
             "bold",
             "loyal"
@@ -2633,12 +2193,6 @@
             {
               "type": "story_stage",
               "stage": "s3_split"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2651,14 +2205,15 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "sect_attitude",
                 "sect": "lang_dao",
                 "other_sect": "binh_thuy",
-                "amount": 10
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
                 "amount": 10
               }
             ]
@@ -2675,7 +2230,7 @@
           }
         },
         {
-          "label": "Kiểm lại sổ kho chia đều lương thực để giữ ấm lòng bến cảng (Đạo tâm)",
+          "label": "Kiểm sổ kho chia đều lương thực cho bến cảng (Đạo tâm)",
           "tags": [
             "just",
             "merciful"
@@ -2689,17 +2244,17 @@
             {
               "type": "story_stage",
               "stage": "s3_split"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi cùng Tạ Trúc Quân và {other} phân chia minh bạch từng bao lương không phân biệt hội lớn hội nhỏ. Lòng người trên cầu tàu dịu hẳn lại, giữ cho cuộc phong tỏa không biến thành hỗn loạn.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -2738,12 +2293,6 @@
             {
               "type": "story_stage",
               "stage": "s3_split"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2763,7 +2312,7 @@
           }
         },
         {
-          "label": "[Nam Hải / Thủy Đạo] Lợi dụng luồng triều ngầm chuyển hàng tiếp tế (Ngộ tính)",
+          "label": "Đọc triều ngầm đưa thuyền lương lọt rãnh cạn (Ngộ tính)",
           "tags": [
             "pragmatic",
             "diligent"
@@ -2791,16 +2340,10 @@
             {
               "type": "story_stage",
               "stage": "s3_split"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Am hiểu con nước luồng triều Nam Hải, ngươi dẫn ba chiếc thuyền lương tắt đèn trượt êm qua rãnh cạn ngay dưới mũi tàu tuần đại tông! Hàng tiếp tế cập bến trong tiếng reo khẽ của Hạ Triều Dao và nụ cười nể phục từ {other}.",
+            "text": "Ngươi quỳ sát mép cầu gỗ nghe nhịp nước rút qua cọc neo, nhận ra rãnh triều ngầm vừa mở sát bãi cạn rồi đích thân cầm lái dẫn ba chiếc thuyền lương tắt đèn trượt êm qua dưới mũi tàu tuần đại tông. Gạo tươi chạm bến trong tiếng thở phào của mấy thuyền trưởng nhỏ; Hạ Triều Dao gõ cán thương xuống ván: \"Lần sau chạy đêm, ta giao mũi thuyền cho ngươi.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -2809,19 +2352,18 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "linh_thach",
                 "budget_frac": [
                   0.18,
                   0.28
                 ],
                 "source": "commons"
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 18,
-                "npc": "event_npc"
               }
             ]
           },
@@ -2864,7 +2406,7 @@
       "log": "{root} hóa giải màn đấu khẩu sắc sảo của Tứ Tuyệt trên cầu trăng đêm thu ở {place}.",
       "choices": [
         {
-          "label": "Đối đáp sắc sảo khen đúng sở trường lẫn thói quen của cả bốn (Mị lực)",
+          "label": "Đối đáp sắc sảo khen đúng thói quen cả bốn người (Mị lực)",
           "tags": [
             "social",
             "generous"
@@ -2878,12 +2420,6 @@
             {
               "type": "story_stage",
               "stage": "s3_harmony"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -2896,16 +2432,17 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.16,
                   0.24
                 ]
-              },
-              {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 12
               }
             ]
           },
@@ -2921,7 +2458,7 @@
           }
         },
         {
-          "label": "Bình tĩnh mượn điệu đàn và bóng trăng nối thành một vế đối thu (Ngộ tính)",
+          "label": "Mượn điệu đàn và bóng trăng nối vế đối thu (Ngộ tính)",
           "tags": [
             "diligent",
             "honest"
@@ -2935,17 +2472,17 @@
             {
               "type": "story_stage",
               "stage": "s3_harmony"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi thuận tay mượn âm đàn sương, bóng trăng đôi, hương quế và gió quạt dệt thành một vế đối vừa chỉnh vừa thanh. Thẩm Chiếu Ảnh khẽ gật đầu tâm đắc, còn Tần Tuyết Cầm bật thêm khúc dạo mở lối thả đèn hoa đăng.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -2971,7 +2508,7 @@
           }
         },
         {
-          "label": "Cười nhận phần phạt tự uống một chén để cả bốn thôi trêu nhau",
+          "label": "Cười nhận phạt tự uống một chén để cả bốn thôi trêu",
           "tags": [
             "humble",
             "social"
@@ -2983,12 +2520,6 @@
             {
               "type": "story_stage",
               "stage": "s3_harmony"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3007,7 +2538,7 @@
           }
         },
         {
-          "label": "[Thân Giao] Trêu tật gõ nan quạt của {other} khiến cả cầu bật cười (Mị lực)",
+          "label": "Trêu thói quen gõ tay của người ngươi gắn bó nhất (Mị lực)",
           "tags": [
             "loyal",
             "bold"
@@ -3017,11 +2548,43 @@
             "items": [
               {
                 "type": "tie_kind",
-                "value": "friend"
+                "value": "friend",
+                "cast_key": "to_cam_loan"
               },
               {
                 "type": "tie_kind",
-                "value": "dao_lu"
+                "value": "dao_lu",
+                "cast_key": "to_cam_loan"
+              },
+              {
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "tan_tuyet_cam"
+              },
+              {
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "tan_tuyet_cam"
+              },
+              {
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "tham_chieu_anh"
+              },
+              {
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "tham_chieu_anh"
+              },
+              {
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "tong_hong_tu"
+              },
+              {
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "tong_hong_tu"
               }
             ]
           },
@@ -3034,16 +2597,10 @@
             {
               "type": "story_stage",
               "stage": "s3_harmony"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Ngươi khẽ chỉ hai đầu ngón tay đang gõ nhịp lên sống Phượng Phiến của {other}: \"Cứ lúc nào nàng định nói lảng chuyện là nan quạt lại kêu lách tách.\" {other} thoáng ửng hồng che mặt quạt, Tần Tuyết Cầm và Thẩm Chiếu Ảnh cười vang hiếm thấy, hóa giải sạch mọi khoảng cách bốn tông.",
+            "text": "Ngươi khẽ chỉ vào hai ngón tay đang gõ nhịp trên lan can của người ngươi gắn bó nhất bàn tiệc: \"Hễ định nói lảng sang chuyện khác là ngón tay nàng lại gõ hai nhịp.\" Nàng thoáng ửng tai quay đi, còn ba người kia bật cười phá tan hết màn đấu khẩu sắc cạnh trên cầu trăng.",
             "effects": [
               {
                 "type": "set_flag",
@@ -3052,11 +2609,10 @@
                 "value": true
               },
               {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 22,
-                "npc": "event_npc"
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
                 "type": "sect_attitude",
@@ -3067,7 +2623,7 @@
             ]
           },
           "failure": {
-            "text": "{other} khẽ gõ sống quạt vào vai ngươi trách yêu một câu, khiến cả ba người kia càng cười rộ lên ấm áp dưới ánh đèn thu.",
+            "text": "Người ngươi gắn bó nhất chỉ khẽ gõ đốt ngón tay lên chén rượu trách nhẹ một câu, khiến cả ba người kia càng cười rộ lên dưới ánh đèn thu.",
             "effects": [
               {
                 "type": "relationship",
@@ -3097,7 +2653,7 @@
       "log": "{root} cùng {other} và ba vị giai nhân nâng chén rượu thật lòng sau bức bình phong đêm thu ở {place}.",
       "choices": [
         {
-          "label": "Đáp lại bằng tâm sự thật lòng không giấu nỗi cô độc đường tu (Đạo tâm)",
+          "label": "Đáp lại bằng tâm sự thật không giấu nỗi cô độc (Đạo tâm)",
           "tags": [
             "honest",
             "loyal"
@@ -3111,12 +2667,6 @@
             {
               "type": "story_stage",
               "stage": "s3_keepsake"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3129,13 +2679,14 @@
                 "value": true
               },
               {
-                "type": "tam_ma",
-                "amount": -10
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 14
+                "type": "tam_ma",
+                "amount": -10
               }
             ]
           },
@@ -3151,7 +2702,7 @@
           }
         },
         {
-          "label": "Nhắc mỗi người tự chọn một ước nguyện riêng ngoài cờ hiệu tông môn (Mị lực)",
+          "label": "Nhắc mỗi người giữ một ước nguyện riêng (Mị lực)",
           "tags": [
             "merciful",
             "social"
@@ -3165,17 +2716,17 @@
             {
               "type": "story_stage",
               "stage": "s3_keepsake"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Tần Tuyết Cầm ước một mùa đông không phải giữ ải, Thẩm Chiếu Ảnh ước một đêm ngắm sao không cần chép án, Tống Hồng Tụ chỉ cười xin thêm một vò rượu ngon, còn {other} nâng chén chạm nhẹ vào tay ngươi thay lời đáp.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -3214,12 +2765,6 @@
             {
               "type": "story_stage",
               "stage": "s3_keepsake"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3238,7 +2783,7 @@
           }
         },
         {
-          "label": "[Cầm / Trà Đạo] Dạo nhẹ một âm thanh hoặc pha ấm trà đêm nối tâm ý (Ngộ tính)",
+          "label": "Giữ nhịp trầm lặng sau bình phong nối tâm ý (Ngộ tính)",
           "tags": [
             "devout",
             "diligent"
@@ -3265,16 +2810,10 @@
             {
               "type": "story_stage",
               "stage": "s3_keepsake"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Hơi trà thanh trong hay một tiếng đàn dịu khẽ ngân sau bức bình phong khiến mọi phòng bị tan biến hoàn toàn. Tần Tuyết Cầm nhắm mắt lắng nghe đầy nhẹ nhõm, còn {other} nhìn ngươi lâu hơn thường lệ, để lại một cảm ngộ tinh thuần trong lòng ngươi.",
+            "text": "Ngươi không khuyên nhủ điều gì, chỉ giữ nhịp tay chậm rãi qua một tuần trà ấm và điệu gõ nhẹ đúng phách sau bức bình phong gỗ trắc. Tần Tuyết Cầm thả lỏng bàn tay trên gối đàn, Thẩm Chiếu Ảnh đặt chén sứ xuống bàn, còn {other} nhìn ngươi lâu hơn thường lệ: \"Ít ra đêm nay không ai phải diễn vai trưởng lão.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -3283,23 +2822,22 @@
                 "value": true
               },
               {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
+              {
                 "type": "tu_vi",
                 "budget_frac": [
                   0.22,
                   0.3
                 ]
-              },
-              {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 22,
-                "npc": "event_npc"
               }
             ]
           },
           "failure": {
-            "text": "Dư vị ấm áp của trà đêm và dây đàn tuy ngắn ngủi nhưng vẫn lắng dịu tâm ma, khiến cả bốn người ghi nhớ mãi góc bình phong này.",
+            "text": "Khoảng lặng sau bức bình phong trôi qua ngắn ngủi hơn ngươi muốn, nhưng cũng đủ làm dịu bớt tâm ma trước khi bốn người rời bàn.",
             "effects": [
               {
                 "type": "tam_ma",
@@ -3333,7 +2871,7 @@
       "log": "{root} cùng sáu vị trụ cột dự đêm tưởng niệm tại Điện Khắc Tên ở {place} trước khi khắc Tân Ước Trăm Năm.",
       "choices": [
         {
-          "label": "Đọc lời tưởng niệm ghi công cả đại tông lẫn người vô danh (Đạo tâm)",
+          "label": "Đọc lời tưởng niệm đại tông lẫn người vô danh (Đạo tâm)",
           "tags": [
             "just",
             "humble"
@@ -3347,12 +2885,6 @@
             {
               "type": "story_stage",
               "stage": "s3_sealed"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3365,13 +2897,14 @@
                 "value": true
               },
               {
-                "type": "tam_ma",
-                "amount": -12
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
-                "type": "relationship",
-                "npc": "event_npc",
-                "amount": 14
+                "type": "tam_ma",
+                "amount": -12
               }
             ]
           },
@@ -3391,7 +2924,7 @@
           }
         },
         {
-          "label": "Hòa thần thức vào tiếng sáo Đỗ Thanh Tiêu xoa dịu tàn niệm cũ (Thần hồn)",
+          "label": "Hòa thần thức vào tiếng sáo xoa dịu tàn niệm cũ (Thần hồn)",
           "tags": [
             "merciful",
             "devout"
@@ -3405,17 +2938,17 @@
             {
               "type": "story_stage",
               "stage": "s3_sealed"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Thần thức ấm áp của ngươi quyện theo nhịp sáo trúc lan dọc tường đá, khiến hàng trăm ngọn nến trong điện đồng loạt cháy thẳng không một gợn khói. Tu vi trong kinh mạch ngươi lắng sạch tạp niệm và tiến thêm một bước vững chắc.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -3449,7 +2982,7 @@
           }
         },
         {
-          "label": "Thắp một nén trầm lặng lẽ đặt cạnh ngọn đèn đồng của Ninh Dạ Đăng",
+          "label": "Thắp nén trầm đặt cạnh ngọn đèn đồng của Ninh Dạ Đăng",
           "tags": [
             "humble",
             "loyal"
@@ -3461,12 +2994,6 @@
             {
               "type": "story_stage",
               "stage": "s3_sealed"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3485,7 +3012,7 @@
           }
         },
         {
-          "label": "[Nguyên Anh / Thức Tỉnh] Thắp linh quang đánh thức tiếng chuông bia (Ngộ tính)",
+          "label": "Đánh thức tiếng chuông bia khắc tên năm mươi năm (Ngộ tính)",
           "tags": [
             "devout",
             "generous"
@@ -3494,14 +3021,17 @@
             "type": "any",
             "items": [
               {
-                "type": "realm_min",
-                "scope": "root",
-                "value": 3
-              },
-              {
                 "type": "has_flag",
                 "scope": "world",
-                "flag": "era_18_thien_dia_first_awakening_fired"
+                "flag": "ens_eclipse_harmonized"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "quang"
+              },
+              {
+                "type": "player_has_way",
+                "way_id": "am_duong"
               }
             ]
           },
@@ -3514,16 +3044,10 @@
             {
               "type": "story_stage",
               "stage": "s3_sealed"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Linh quang hùng hậu chạm vào vách đá đen khiến từng nét khắc năm mươi năm qua đồng loạt ngân vang như tiếng chuông sớm. Cả sáu trụ cột sững người cảm nhận khí vận lục địa lắng dịu, còn ngươi chạm tới một tầng minh ngộ hiếm có.",
+            "text": "Ngươi đưa một luồng quang ảnh cân bằng lướt dọc mặt đá đen như từng mở nhịp nơi pháp đàn nhật thực. Từng nét chữ khắc suốt năm mươi năm đồng loạt rung lên tiếng chuông trầm thấp, làm bụi đá rơi xuống chân tường. Sáu vị trụ cột im lặng nghe hết dư âm; Ninh Dạ Đăng thổi gọn tàn bấc đèn: \"Người nằm xuống nghe thấy rồi, giờ tới lượt người sống giữ lời.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -3532,11 +3056,10 @@
                 "value": true
               },
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.24,
-                  0.34
-                ]
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
                 "type": "tree_point",
@@ -3545,7 +3068,7 @@
             ]
           },
           "failure": {
-            "text": "Vách đá chỉ ngân lên một hồi trầm ngắn rồi tắt, nhưng luồng thanh khí tỏa ra vẫn giúp đạo tâm ngươi sáng trong trước lễ khắc Tân Ước.",
+            "text": "Vách đá chỉ ngân lên một hồi trầm ngắn rồi tắt, nhưng luồng thanh khí quét qua đại điện vẫn đủ rửa sạch tạp niệm trước lễ khắc Tân Ước.",
             "effects": [
               {
                 "type": "tu_vi",
@@ -3559,7 +3082,9 @@
                 "amount": -10
               }
             ]
-          }
+          },
+          "lock_hint_vi": "Cần: Nhật Thực Chi Dạ (hòa giải), Quang Đạo hoặc Âm Dương Đạo",
+          "lock_hint_en": "Requires: Eclipse Altar harmonized, Quang Đạo, or Âm Dương Đạo"
         }
       ]
     },
@@ -3581,7 +3106,7 @@
       "log": "{root} cùng sáu vị trụ cột đón lời thử lửa của tân thế hệ tại thềm mây {place}.",
       "choices": [
         {
-          "label": "Đặt câu hỏi đạo lý thử bản lĩnh và tâm thế của lớp hậu bối (Đạo tâm)",
+          "label": "Đặt câu hỏi đạo lý thử bản lĩnh lớp hậu bối (Đạo tâm)",
           "tags": [
             "just",
             "honest"
@@ -3595,12 +3120,6 @@
             {
               "type": "story_stage",
               "stage": "s3_open"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3613,13 +3132,14 @@
                 "value": true
               },
               {
-                "type": "sect_standing",
-                "sect": "thien_xu",
-                "amount": 12
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
-                "type": "relationship",
-                "npc": "event_npc",
+                "type": "sect_standing",
+                "sect": "thien_xu",
                 "amount": 12
               }
             ]
@@ -3636,7 +3156,7 @@
           }
         },
         {
-          "label": "Chỉ điểm đường mạch mới khai thông giúp họ định vị trận đồ (Ngộ tính)",
+          "label": "Chỉ điểm đường mạch mới cho họ định vị trận đồ (Ngộ tính)",
           "tags": [
             "generous",
             "diligent"
@@ -3650,17 +3170,17 @@
             {
               "type": "story_stage",
               "stage": "s3_open"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Ngươi vạch nhanh trên đá ba giao điểm thủy – hỏa – tinh mới hình thành. Bàn xoay thất tinh của Tiêu Thiên Chỉ lập tức khớp nhịp, Chu Hòa Linh và Tô Ngân Tuyết đồng thanh cảm tạ, còn chính ngươi cũng ngộ thêm diệu lý truyền thừa.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
+              },
               {
                 "type": "tu_vi",
                 "budget_frac": [
@@ -3694,7 +3214,7 @@
           }
         },
         {
-          "label": "Mỉm cười nhường bậc cao thềm mây mời tân thế hệ cùng ngắm bình minh",
+          "label": "Nhường bậc cao thềm mây mời tân thế hệ ngắm bình minh",
           "tags": [
             "humble",
             "merciful"
@@ -3706,12 +3226,6 @@
             {
               "type": "story_stage",
               "stage": "s3_open"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
@@ -3730,7 +3244,7 @@
           }
         },
         {
-          "label": "[Truyền Đuốc Tân Tú] Đích thân thử ba chiêu tay không cùng tân thế hệ (Căn cốt)",
+          "label": "Thử ba chiêu tay không cùng lớp hậu bối quen mặt (Căn cốt)",
           "tags": [
             "bold",
             "generous"
@@ -3739,19 +3253,34 @@
             "type": "any",
             "items": [
               {
-                "type": "person_alive",
-                "cast_key": "to_ngan_tuyet",
-                "value": true
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "to_ngan_tuyet"
               },
               {
-                "type": "person_alive",
-                "cast_key": "tieu_thien_chi",
-                "value": true
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "to_ngan_tuyet"
               },
               {
-                "type": "person_alive",
-                "cast_key": "chu_hoa_linh",
-                "value": true
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "tieu_thien_chi"
+              },
+              {
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "tieu_thien_chi"
+              },
+              {
+                "type": "tie_kind",
+                "value": "friend",
+                "cast_key": "chu_hoa_linh"
+              },
+              {
+                "type": "tie_kind",
+                "value": "dao_lu",
+                "cast_key": "chu_hoa_linh"
               }
             ]
           },
@@ -3764,16 +3293,10 @@
             {
               "type": "story_stage",
               "stage": "s3_open"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "bond",
-              "amount": 1
             }
           ],
           "success": {
-            "text": "Ngươi bước xuống thềm đá thu hết sát khí, tiếp trọn ba chiêu liên hoàn: kiếm sương của Tô Ngân Tuyết, trận khóa của Tiêu Thiên Chỉ và phượng hỏa hộ thân của Chu Hòa Linh! Ánh mây bừng rực quanh hai thế hệ; {other} khẽ cười bảo ngọn đuốc trăm năm đã sang tay trọn vẹn.",
+            "text": "Đã từng kề vai cùng lớp trẻ này trước đây, ngươi bước xuống thềm mây thu sạch sát khí, đón trọn ba chiêu nối nhau: kiếm sương của Tô Ngân Tuyết, trận khóa của Tiêu Thiên Chỉ và ngọn phượng hỏa của Chu Hòa Linh. Cả ba không hề nương tay; đến chiêu thứ ba, gót giày ngươi trượt lùi nửa tấc trên đá ướt. Tô Ngân Tuyết thu trâm bạc cười ngắn: \"Tiền bối nhường hay thật sự trượt chân đấy?\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -3782,11 +3305,10 @@
                 "value": true
               },
               {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.24,
-                  0.34
-                ]
+                "type": "var_add",
+                "scope": "story",
+                "var": "bond",
+                "amount": 1
               },
               {
                 "type": "tree_point",
@@ -3795,7 +3317,7 @@
             ]
           },
           "failure": {
-            "text": "Chiêu hợp kích của lớp trẻ sắc bén hơn ngươi tưởng, ép ngươi lùi một bước dài trong tiếng reo phấn khởi—nhưng chính bước lùi ấy lại chứng tỏ trăm năm tới đã có người xứng đáng gánh vác.",
+            "text": "Chiêu hợp kích của lớp trẻ sắc hơn ngươi nhớ, ép ngươi lùi hẳn một bước dài trước mặt sáu vị trụ cột—nhưng chính bước lùi ấy đủ chứng minh trăm năm tới không thiếu người gánh vác.",
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
@@ -3809,7 +3331,9 @@
                 ]
               }
             ]
-          }
+          },
+          "lock_hint_vi": "Cần: Bằng Hữu hoặc Đạo Lữ với Tô Ngân Tuyết, Tiêu Thiên Chỉ hay Chu Hòa Linh",
+          "lock_hint_en": "Requires: Friend or Dao Companion with Tô Ngân Tuyết, Tiêu Thiên Chỉ, or Chu Hòa Linh"
         }
       ]
     }
@@ -3845,9 +3369,9 @@
           }
         },
         {
-          "label": "[Trận Đạo] Reverse the seventh pillar's trap before it blows (Comprehension)",
+          "label": "Reverse the seventh pillar's trap before it blows (Comprehension)",
           "success": {
-            "text": "Your Trận Đạo eye catches the dead-man sigil painted behind the seventh lantern pillar! One flick of qi inverts the formation lines, snapping a net of light around the broker mid-leap to gasps of praise from {other} and Khương Trực Kiếm."
+            "text": "You spot the dead-man sigil the broker painted behind the seventh lantern pillar and flick a thread of qi to invert the focal knot. A net of light snaps around him over the tiles before the spark catches; Khương Trực Kiếm sheaths his iron blade while {other} scoops the dropped betting ledger from the eaves to check its seals."
           },
           "failure": {
             "text": "You spot the hidden sigil in time to deflect its blast harmlessly skyward, saving the entire gallery even as the broker tears free of his cloak and leaves the ledger behind."
@@ -3885,9 +3409,9 @@
           }
         },
         {
-          "label": "[Kiếm Đạo] Trace three moonlit arcs uniting iron and dusk blades (Comprehension)",
+          "label": "Trace three moonlit arcs uniting iron and dusk blades (Comprehension)",
           "success": {
-            "text": "Borrowing moonlight, you trace three crisp Kiếm Đạo arcs—as unbending as Khương Trực Kiếm's iron stance, yet bright as Triệu Xích Hà's dusk steel. Both young sword cultivators draw in unison to salute you, sealing lifelong camaraderie on the spot."
+            "text": "In the moonlight you cut three spare arcs—straight as Khương Trực Kiếm's iron stance, yet bright as Triệu Xích Hà's dusk steel. Both young sword cultivators draw in unison to ring an answer, and Khương Trực Kiếm lays his scabbard on the flagstones: \"If we share one line of steel, tonight I sign.\""
           },
           "failure": {
             "text": "A stray gust nudges your third arc slightly off line, yet speaking through steel wins warm salutes from both Khương Trực Kiếm and Triệu Xích Hà."
@@ -3925,9 +3449,9 @@
           }
         },
         {
-          "label": "[Băng / Hỏa Đạo] Weave a balanced ice-fire shroud erasing all qi (Comprehension)",
+          "label": "Weave a balanced ice-fire shroud erasing all qi (Comprehension)",
           "success": {
-            "text": "Drawing on Ice and Fire Dao intent, you weave a neutral cloak over all three wagons; frost and ember cancel to utter stillness as the mirror sweeps past blank. Impressed beyond words, Tần Tuyết Cầm gifts you a prime sliver of Cold-Jade."
+            "text": "You press your palms to the wagon seams, feeding your own frost or ember against the opposing current inside the crates until cold and heat cancel flat. The patrol's mirror sweeps across all three wagons and reads dead still. Tần Tuyết Cầm sets a sliver of Cold-Jade in your palm and remarks tersely, \"Past this gorge, that shroud drops.\""
           },
           "failure": {
             "text": "The shroud shivers slightly at the rear crate's corner, yet holds long enough to fool the patrol and sharpen your grasp of Water-Fire harmony."
@@ -3965,12 +3489,12 @@
           }
         },
         {
-          "label": "[Phoenix-Ash / Grand Furnace] Apply the ancient vent cadence (Dao Heart)",
+          "label": "Cut three return vents to fold the burst fire-vein (Dao Heart)",
           "success": {
-            "text": "Recalling the gentle venting rhythm from the Phoenix-Ash Ruin and southern Grand Furnace, you bend three roaring fire-streams into a smooth closed loop. The excess pressure condenses into a pure Earth-Fire Essence crystal before stunned elders of both sects."
+            "text": "You press your hand to the blistering bronze wall and crack three cross-vents in sequence, bending the roaring earth-fire against the winter chill into a closed cooling loop—an old cadence both grand-furnace masters and frost-weavers know on sight. Pressure drops and condenses into a clean Earth-Fire Essence crystal; {other} wipes soot off her wrist and says quietly, \"Keep that crystal to lay before the elders.\""
           },
           "failure": {
-            "text": "The ancient venting rhythm saves the kiln ribs from splitting clean in two, though fiery backlash leaves your meridians tingling for half a watch."
+            "text": "The cooling loop closes half a beat late, singeing your sleeve before the blast subsides, yet the kiln wall holds intact before both sects."
           }
         }
       ]
@@ -4005,9 +3529,9 @@
           }
         },
         {
-          "label": "[Âm Dương / Quang Đạo] Part shadow from starlight to harvest qi (Dao Heart)",
+          "label": "Part shadow from starlight to harvest qi (Dao Heart)",
           "success": {
-            "text": "Channeling light-and-shadow Dao intent, you part the black tide into twin ribbons of silver and shade flanking the ridge. All four walk out as calmly as strolling a starlit bridge, and condensed eclipse essence drops into your palm as Profound-Yellow Stone."
+            "text": "You draw a razor-thin line of light along the cliff face, parting the black eclipse tide into twin bands of glare and shade pinned against the rock. All four walk cleanly through the narrow gap untouched by umbral chill, while condensed eclipse essence cools at your boot into a lump of Profound Yellow Stone. Ninh Dạ Đăng shakes her dented bronze lantern: \"That route just saved me half a flask of oil.\""
           },
           "failure": {
             "text": "The parted boundary flickers once and strains your focus, yet still clears a gentle passage off the ridge for the whole party."
@@ -4045,9 +3569,9 @@
           }
         },
         {
-          "label": "[Observatory / Tinh Đạo] Lock the plinths to the true meridian (Comprehension)",
+          "label": "True the fifth plinth to the northern star meridian (Comprehension)",
           "success": {
-            "text": "The Celestial Observatory's true star-bearing shines sharp in your mind! One precise seal-shift on the fifth plinth locks all seven North-Pivot stones solid as cast bronze, drawing hushed awe from both Vệ Tinh Hàn and Ngu Tịch Nguyệt."
+            "text": "Sighting off two fixed stars beside the Pole, you press a seal and turn the fifth plinth half a hair back onto the true meridian. All seven Dipper stones lock silent as cast bronze. Ngu Tịch Nguyệt lowers her silver mirror while Vệ Tinh Hàn draws her star-sword from the seam: \"Thiên Xu's array books have been off by that half-hair for two centuries.\""
           },
           "failure": {
             "text": "Your meridian correction lands half a hair shy yet still breaks the tremor's rhythm, leaving you with a rare surge of celestial insight."
@@ -4085,9 +3609,9 @@
           }
         },
         {
-          "label": "[Wartime / Levy Unrest] Turn their strained logistics back on them (Dao Heart)",
+          "label": "Turn the depot price-sheet back on the envoys (Dao Heart)",
           "success": {
-            "text": "With war levies and unrest already squeezing Great-Sect supply lines, you send a crisp three-line reply noting tomorrow's pill prices should Thirteen Pavilions shutter their depots. Within one incense stick, apologetic envoys arrive endorsing the Charter verbatim."
+            "text": "You flip the ultimatum over and write three terse lines pricing tomorrow's pills and ore if all thirteen depots shut their doors while Great-Sect supply lines are already stretched thin. Before one stick of incense burns down, the envoys send word withdrawing the credit freeze and accepting the Charter verbatim. {other} flicks one gold abacus bead with a dry smile: \"Fear of empty shelves works faster than speeches.\""
           },
           "failure": {
             "text": "Your sharp counter-letter stings the envoys' pride, yet forces them to hold back their threats so dawn's signing proceeds undisturbed."
@@ -4125,9 +3649,9 @@
           }
         },
         {
-          "label": "[Southern Sea / Thủy Đạo] Slip supply barges along slack tide (Comprehension)",
+          "label": "Read the slack-tide trench to slip grain barges in (Comprehension)",
           "success": {
-            "text": "Reading the hidden Southern Sea slack-tide channel, you steer three dark-lantern grain barges straight under the patrol skiffs' noses! Fresh stores touch the pier to hushed cheers from Hạ Triều Dao and a gleaming grin from {other}."
+            "text": "Kneeling by the piling to read the ebb current, you catch the slack-tide trench opening along the shoal and steer three dark-lantern grain barges straight beneath the patrol skiffs' noses. Fresh rice hits the pier to quiet relief from the minor captains; Hạ Triều Dao taps her spear-butt on the planks: \"Next night run, you take the bow.\""
           },
           "failure": {
             "text": "A cross-chop delays the trailing skiff, yet most of the relief cargo reaches the wharf before the patrol horns change watch."
@@ -4165,12 +3689,12 @@
           }
         },
         {
-          "label": "[Close Bond] Tease {other}'s habit of tapping her fan spine (Presence)",
+          "label": "Tease the finger-tapping habit of your closest tie (Presence)",
           "success": {
-            "text": "You point straight at two fingers drumming {other}'s Vermilion Fan spine: \"Whenever she's about to dodge a point, that fan clicks twice.\" {other} hides a sudden blush behind her silk ribs as Tần Tuyết Cầm and Thẩm Chiếu Ảnh burst into rare, unguarded laughter."
+            "text": "You point at two fingers tapping the bridge rail beside the one you are closest to at the table: \"Whenever she is about to dodge a point, those fingers tap twice.\" Her ears flush as she looks aside, and the other three break into laughter that melts every sharp edge on the moonlit bridge."
           },
           "failure": {
-            "text": "{other} raps your shoulder lightly with her folded fan in mock reproach, sending the other three into warm laughter beneath the autumn lamps."
+            "text": "The one you are closest to at the table merely raps a knuckle against her wine cup in mock reproach, sending the other three into warm laughter beneath the autumn lamps."
           }
         }
       ]
@@ -4205,19 +3729,19 @@
           }
         },
         {
-          "label": "[Cầm / Trà Đạo] Pluck one soft note or steep clear midnight tea (Comprehension)",
+          "label": "Set a quiet cadence behind the screen to ease the room (Comprehension)",
           "success": {
-            "text": "Clear midnight tea or one gentle chord ringing behind the screen dissolves the very last reserve. Tần Tuyết Cầm closes her eyes in quiet relief, while {other} holds your gaze longer than usual, leaving an unclouded spark of insight in your heart."
+            "text": "You offer no advice, only a measured cadence of quiet craft behind the rosewood screen until the stiffness drains from the room. Tần Tuyết Cầm loosens her fingers on her zither, Thẩm Chiếu Ảnh sets her porcelain cup down, and {other} holds your gaze a beat longer: \"At least tonight none of us has to play elder.\""
           },
           "failure": {
-            "text": "The brief warmth of midnight tea and soft strings still soothes stray inner demons, making this quiet screen a memory all four will keep."
+            "text": "The quiet behind the screen passes sooner than you hoped, yet lasts long enough to settle stray inner demons before the four rise from the table."
           }
         }
       ]
     },
     "st_ens_cp_2a": {
       "title": "Vigil in the Hall of Remembered Names",
-      "text": "As the deep spirit-vein settles beneath {place}'s summit hall, the six Core Formation and Nascent Soul pillars walk softly into the Hall of Remembered Names, where black slate records fifty years of fallen seniors, old rivals, and nameless ferrymen. Triệu Xích Hà lays a dried autumn maple leaf beneath a master's tablet, the brash edge of youth long tempered; Bạch Ngưng Lộ lights a warm frost-wick candle; Đỗ Thanh Tiêu breathes three slow notes on his jade flute; and Ninh Dạ Đăng pats her dented bronze lantern in silence. Beside {other} ({other_realm}), Tô Cẩm Loan folds her fan as all six wait for your vigil words before the Compact stele is carved.",
+      "text": "As the deep spirit-vein settles beneath {place}'s summit hall, the six Core Formation and Nascent Soul pillars walk softly into the Hall of Remembered Names, where black slate records fifty years of fallen seniors, old rivals, and nameless ferrymen. Triệu Xích Hà lays a dried autumn maple leaf beneath a master's tablet, the brash edge of youth long tempered; Bạch Ngưng Lộ lights a warm frost-wick candle; Đỗ Thanh Tiêu breathes three slow notes on her jade flute; and Ninh Dạ Đăng pats her dented bronze lantern in silence. Beside {other} ({other_realm}), Tô Cẩm Loan folds her fan as all six wait for your vigil words before the Compact stele is carved.",
       "log": "{root} and the six veteran pillars held a candlelit vigil in {place}'s Hall of Remembered Names.",
       "choices": [
         {
@@ -4245,12 +3769,12 @@
           }
         },
         {
-          "label": "[Nascent / Awakening] Awaken a bell-clear chime on the slate (Comprehension)",
+          "label": "Wake a bell-clear chime from the memorial slate (Comprehension)",
           "success": {
-            "text": "Pure Nascent-grade spirit light washes over the black slate until fifty years of carved names hum like a morning temple bell. All six pillars stand hushed as continental fortune settles serene, and a clear spark opens inside your Dao."
+            "text": "You sweep a balanced thread of light and shade across the black memorial stone the way an eclipse altar is tuned. Fifty years of carved names answer together with one low bell-hum that shakes dust from the wall. All six pillars listen in silence until the note dies; Ninh Dạ Đăng trims her lantern wick: \"The dead have heard us. Now the living keep their word.\""
           },
           "failure": {
-            "text": "The slate answers with a single low hum before fading, yet the lucid breeze sweeping the hall washes your Dao Heart crystal clean."
+            "text": "The slate answers with one brief low hum before fading, yet the clear draft sweeping the hall still scours stray doubt ahead of the carving rite."
           }
         }
       ]
@@ -4285,12 +3809,12 @@
           }
         },
         {
-          "label": "[Pass the Torch] Spar three open-handed stances with the rising heirs (Physique)",
+          "label": "Spar three open-handed exchanges with the rising heirs (Physique)",
           "success": {
-            "text": "Stepping down with killing intent sheathed, you meet all three in one crisp exchange—Tô Ngân Tuyết's hoarfrost blade, Tiêu Thiên Chỉ's seven-star ward, and Chu Hòa Linh's sheltering flame! Sunrise flares around both generations as {other} whispers that the century's torch has passed whole."
+            "text": "Having stood beside these younger cultivators before, you step down the cloud stairs with killing intent sheathed and meet three linked moves bare-handed: Tô Ngân Tuyết's hoarfrost blade, Tiêu Thiên Chỉ's seven-star lock, and Chu Hòa Linh's phoenix flame. None of them holds back; on the third beat your heel slides half an inch on wet stone. Tô Ngân Tuyết tucks away her silver pin with a brisk grin: \"Were you yielding, Senior, or did you really slip?\""
           },
           "failure": {
-            "text": "Their combined cadence proves sharper than expected, pushing you back a full stride to bright cheers—and proving the coming century sits in worthy hands."
+            "text": "Their combined cadence proves sharper than you remembered, pushing you back a full stride before all six pillars—proof enough that the next century will not lack steady hands."
           }
         }
       ]

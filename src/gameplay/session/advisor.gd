@@ -2042,6 +2042,24 @@ static func event_choice_preview(
 		empty_out["reason"] = "invalid choice"
 		return empty_out
 	var ch: Dictionary = choices[index] as Dictionary
+	if bool(ch.get("locked", false)):
+		# A locked special branch can never be chosen: skip talismans, odds and trial fights entirely.
+		var lk_vi: String = str(ch.get("lock_reason_vi", ""))
+		var lk_en: String = str(ch.get("lock_reason_en", ""))
+		return {
+			"ok": false,
+			"reason": EventResolver.pick_reason(lk_vi, lk_en),
+			"reason_vi": lk_vi,
+			"reason_en": lk_en,
+			"chance": -1.0,
+			"mode": "locked",
+			"text": "locked",
+			"talismans": [],
+			"check_breakdown": {},
+			"fight_odds": {},
+			"special_branch": true,
+			"locked": true,
+		}
 	var chk: Dictionary = Dictionary(ch.get("check", {}))
 	var ctype: String = str(chk.get("type", "none"))
 	var choice_label: String = str(ch.get("label", ""))
@@ -2094,12 +2112,12 @@ static func event_choice_preview(
 		if is_locked_branch:
 			var r_vi: String = str(allowed.get("reason_vi", ch.get("lock_reason_vi", "")))
 			var r_en: String = str(allowed.get("reason_en", ch.get("lock_reason_en", "")))
-			out["reason"] = r_vi if r_vi != "" else r_en
+			out["reason"] = EventResolver.pick_reason(r_vi, r_en)
 			out["reason_vi"] = r_vi
 			out["reason_en"] = r_en
 		else:
-			out["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("lock_reason_vi", "")))
-			out["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("lock_reason_en", "")))
+			out["unlock_reason_vi"] = str(allowed.get("unlock_reason_vi", ch.get("unlock_reason_vi", ch.get("lock_reason_vi", ""))))
+			out["unlock_reason_en"] = str(allowed.get("unlock_reason_en", ch.get("unlock_reason_en", ch.get("lock_reason_en", ""))))
 	match ctype:
 		"stat":
 			if s.resolver != null:
@@ -2476,6 +2494,8 @@ static func actions(s: GameSession) -> Array:
 		return out
 	if s.has_pending_event():
 		for i in s.pending_event.choices.size():
+			if bool(Dictionary(s.pending_event.choices[i]).get("locked", false)):
+				continue  # a locked special branch cannot be chosen
 			out.append(
 				{"label": str(s.pending_event.choices[i].label), "command": "choose %d" % (i + 1), "group": "event"}
 			)

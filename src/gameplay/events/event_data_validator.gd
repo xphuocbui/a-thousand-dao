@@ -189,6 +189,28 @@ static func validate_dataset(
 	return {"ok": errors.is_empty(), "errors": errors, "warnings": warnings}
 
 
+## Longest allowed [code]lock_hint_vi[/code] / [code]lock_hint_en[/code], in characters.
+const MAX_LOCK_HINT_CHARS: int = 120
+
+
+## True when [param cond] contains a predicate the auto-hint cannot describe usefully:
+## [code]has_flag[/code], [code]person_alive[/code], [code]var_cmp[/code], or any [code]not[/code]
+## other than [code]not sect_at_war[/code].
+static func _has_opaque_predicate(cond: Dictionary) -> bool:
+	var t: String = str(cond.get("type", ""))
+	match t:
+		"has_flag", "person_alive", "var_cmp":
+			return true
+		"not":
+			var sub: Variant = cond.get("item", cond.get("cond", null))
+			return not (sub is Dictionary and str((sub as Dictionary).get("type", "")) == "sect_at_war")
+		"all", "any":
+			for it in Array(cond.get("items", [])):
+				if it is Dictionary and _has_opaque_predicate(it as Dictionary):
+					return true
+	return false
+
+
 ## Validates one event record against Rules 1, 3, 4, 19, and 22 (AC-EV-04, AC-EV-33, AC-EV-41).
 static func validate_event_record(
 	rec: Dictionary, file_name: String, gd: GameData, errors: Array, warnings: Array
@@ -272,17 +294,47 @@ static func validate_event_record(
 		for tag in Array(ch.get("tags", [])):
 			if not allowed_tags.has(str(tag)):
 				errors.append("%s [%s] choice %d: unknown choice tag '%s'" % [file_name, eid, i, str(tag)])
-		if ch.has("show_conditions") and ch.show_conditions is Dictionary:
-			_validate_cond(ch.show_conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
+		if ch.has("show_conditions"):
+			if ch.show_conditions is Dictionary:
+				_validate_cond(ch.show_conditions as Dictionary, file_name, eid, allowed_conds, gd, errors)
+			else:
+				errors.append("%s [%s] choice %d: show_conditions must be an object" % [file_name, eid, i])
+		if ch.has("_lock_stamped") or ch.has("locked"):
+			errors.append("%s [%s] choice %d: _lock_stamped / locked are runtime-only keys, not authorable" % [file_name, eid, i])
 		if ch.has("visible_when_locked") and typeof(ch["visible_when_locked"]) != TYPE_BOOL:
 			errors.append("%s [%s] choice %d: visible_when_locked must be a boolean" % [file_name, eid, i])
+		var vwl_on: bool = typeof(ch.get("visible_when_locked")) == TYPE_BOOL and bool(ch["visible_when_locked"])
+		var sc_dict: Dictionary = ch.get("show_conditions") as Dictionary if ch.get("show_conditions") is Dictionary else {}
+		if vwl_on:
+			if sc_dict.is_empty():
+				errors.append(
+					"%s [%s] choice %d: visible_when_locked requires a non-empty show_conditions object" % [file_name, eid, i]
+				)
+			if is_npc_event:
+				warnings.append(
+					"%s [%s] choice %d: visible_when_locked is ignored on an npc_capable event" % [file_name, eid, i]
+				)
+		var has_hint_vi: bool = ch.has("lock_hint_vi")
+		var has_hint_en: bool = ch.has("lock_hint_en")
+		if has_hint_vi != has_hint_en:
+			errors.append("%s [%s] choice %d: lock_hint_vi and lock_hint_en must come as a pair" % [file_name, eid, i])
 		for hint_key in ["lock_hint_vi", "lock_hint_en"]:
 			if ch.has(hint_key):
 				var hv: Variant = ch[hint_key]
 				if not (hv is String) or (hv as String).strip_edges().is_empty():
 					errors.append("%s [%s] choice %d: %s must be a non-empty string" % [file_name, eid, i, hint_key])
-				elif (hv as String).strip_edges().length() > 200:
-					errors.append("%s [%s] choice %d: %s exceeds 200 characters" % [file_name, eid, i, hint_key])
+				elif (hv as String).strip_edges().length() > MAX_LOCK_HINT_CHARS:
+					errors.append(
+						"%s [%s] choice %d: %s exceeds %d characters" % [file_name, eid, i, hint_key, MAX_LOCK_HINT_CHARS]
+					)
+		if vwl_on and not sc_dict.is_empty() and _has_opaque_predicate(sc_dict) and not (has_hint_vi and has_hint_en):
+			errors.append(
+				(
+					"%s [%s] choice %d: visible_when_locked with an opaque condition (has_flag/person_alive/var_cmp/not)"
+					+ " needs explicit lock_hint_vi and lock_hint_en"
+				)
+				% [file_name, eid, i]
+			)
 		var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
 		var chk_type: String = str(chk.get("type", "none"))
 		if not (chk_type in ["none", "stat", "combat"]):

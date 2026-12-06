@@ -1451,7 +1451,9 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 			var ctx: Dictionary = event_context()
 			var raw_fu: Dictionary = templates.generate_for_npc(ctx, fu_npc, rng, str(fu.get("template_id", "")))
 			if not raw_fu.is_empty():
-				var norm_fu: Dictionary = validator.normalize(raw_fu, ctx, rng, str(raw_fu.source))
+				var norm_fu: Dictionary = validator.normalize(
+					raw_fu, ctx, rng, str(raw_fu.source), {"env": templates.env_from_ctx(ctx, fu_npc)}
+				)
 				if bool(norm_fu.ok):
 					pending_event = norm_fu.event
 					pending_meta = {"source": str(norm_fu.event.source), "warnings": norm_fu.warnings, "llm_error": ""}
@@ -1476,7 +1478,7 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 		and has_pending_event()
 		and rng.randf() >= float(gd.capability(20).params.hostile_mult)
 	):
-		if pending_event.choices.any(func(ch): return str(ch.check.type) == "combat"):
+		if pending_event.choices.any(func(ch): return not bool(ch.get("locked", false)) and str(ch.check.type) == "combat"):
 			pending_event = {}
 			pending_meta = {}
 			return []
@@ -1491,7 +1493,11 @@ func start_event(template_id: String) -> Array:
 		for raw_t in Array(gd.file("events_cultivation").get("templates", [])):
 			if raw_t is Dictionary and str((raw_t as Dictionary).get("id", "")) == template_id:
 				var norm_c: Dictionary = validator.normalize(
-					(raw_t as Dictionary).duplicate(true), ctx, rng, "template:" + template_id
+					(raw_t as Dictionary).duplicate(true),
+					ctx,
+					rng,
+					"template:" + template_id,
+					{"env": templates.env_from_ctx(ctx)}
 				)
 				if bool(norm_c.ok):
 					pending_event = norm_c.event
@@ -3663,6 +3669,15 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				return tfail.call(
 					"invalid_choice", "choice_index %d out of range" % choice_idx, "Invalid event choice index."
 				)
+			if choice_idx >= 0 and choice_idx < choices.size():
+				var tgt_ch: Variant = choices[choice_idx]
+				if tgt_ch is Dictionary and bool((tgt_ch as Dictionary).get("locked", false)):
+					return tfail.call(
+						"locked",
+						"Choice %d is a locked special branch." % choice_idx,
+						"That special branch is still locked.",
+						{"choice_index": choice_idx}
+					)
 			if on:
 				var matches_ch := func(cd: Dictionary) -> bool:
 					var chk: Dictionary = Dictionary(cd.get("check", {"type": "none"}))
@@ -3680,7 +3695,9 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 							"%s does not apply to this event check." % tpl,
 							{"choice_index": choice_idx}
 						)
-				elif not choices.any(func(rc): return rc is Dictionary and matches_ch.call(rc as Dictionary)):
+				elif not choices.any(
+					func(rc): return rc is Dictionary and not bool(rc.get("locked", false)) and matches_ch.call(rc as Dictionary)
+				):
 					return tfail.call(
 						"check_mismatch",
 						"%s has no matching check on the active Event Card." % tpl,
@@ -4261,6 +4278,8 @@ func preview_event_choice(index: int, talisman_opts: Variant = null) -> Dictiona
 	if index < 0 or index >= choices.size():
 		return {"ok": false, "code": "invalid_choice", "reason": "choice index out of range"}
 	var ch: Dictionary = choices[index] as Dictionary
+	if bool(ch.get("locked", false)):
+		return {"ok": false, "code": "locked", "locked": true, "reason": "That special branch is still locked."}
 	var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
 	var lbl: String = str(ch.get("label", ""))
 	var ev_kind: String = EventResolver.evade_check_kind(chk, lbl)

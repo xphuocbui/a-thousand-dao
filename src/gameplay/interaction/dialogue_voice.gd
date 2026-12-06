@@ -465,6 +465,7 @@ static func pick_world_reaction(
 	for raw_e in raw_wfl as Array:
 		if (
 			raw_e is Dictionary
+			and not _entry_excludes_speaker(raw_e as Dictionary, npc)
 			and _entry_matches_common(
 				db, raw_e as Dictionary, verb_id, result, npc_sect_key, npc_reg_tokens, tone, season_idx, false, true
 			)
@@ -703,6 +704,57 @@ static func _has_sub(subs: Dictionary, key: String) -> bool:
 static func _entry_id(chosen: Dictionary, idx: int) -> String:
 	var chosen_id: String = str(chosen.get("id", str(idx))).strip_edges()
 	return chosen_id if chosen_id != "" else str(idx)
+
+
+## Entry ids already warned about for a malformed [code]exclude_cast_keys[/code] (one warning each).
+static var _warned_bad_exclude: Dictionary = {}
+
+
+## True when [param v] is an Array whose members are all Strings.
+static func _exclude_cast_keys_valid(v: Variant) -> bool:
+	if not (v is Array):
+		return false
+	for k in v as Array:
+		if typeof(k) != TYPE_STRING:
+			return false
+	return true
+
+
+## Schema check for a dialogue-lines document: returns one message per [code]world_flag_lines[/code] entry whose
+## [code]exclude_cast_keys[/code] is present but not an Array of Strings.
+static func validate_exclude_cast_keys(doc: Dictionary) -> Array[String]:
+	var problems: Array[String] = []
+	var raw: Variant = doc.get("world_flag_lines", [])
+	if not (raw is Array):
+		return problems
+	for i in (raw as Array).size():
+		var e: Variant = (raw as Array)[i]
+		if e is Dictionary and (e as Dictionary).has("exclude_cast_keys"):
+			if not _exclude_cast_keys_valid((e as Dictionary)["exclude_cast_keys"]):
+				problems.append("world_flag_lines[%d] %s: exclude_cast_keys must be an Array of Strings" % [i, str((e as Dictionary).get("id", "?"))])
+	return problems
+
+
+## True when [param ed] lists the speaking [param npc]'s [code]cast_key[/code] in
+## [code]exclude_cast_keys[/code] (such a line is never picked for that speaker).
+static func _entry_excludes_speaker(ed: Dictionary, npc: Dictionary) -> bool:
+	var ex_v: Variant = ed.get("exclude_cast_keys", null)
+	if ex_v == null:
+		return false
+	if not _exclude_cast_keys_valid(ex_v):
+		# Malformed data: warn once per entry and fail closed (never pick a line whose exclusion we cannot read).
+		var wid: String = str(ed.get("id", "?"))
+		if not _warned_bad_exclude.has(wid):
+			_warned_bad_exclude[wid] = true
+			push_warning("npc_dialogue_lines: %s exclude_cast_keys must be an Array of Strings" % wid)
+		return true
+	var ck: String = str(npc.get("cast_key", "")).strip_edges()
+	if ck == "":
+		return false
+	for k in ex_v as Array:
+		if str(k).strip_edges() == ck:
+			return true
+	return false
 
 
 static func _entry_matches_common(

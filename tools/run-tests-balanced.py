@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 DEFAULT_JOBS = 8
+MAX_JOBS = 8
 DEFAULT_TIMEOUT = 600
 DEFAULT_BOOT_SECS = 3.5
 DEFAULT_UNKNOWN_BODY = 12.0
@@ -484,6 +485,11 @@ def _finalize_buckets(buckets: list[Bucket]) -> list[Bucket]:
     return buckets
 
 
+def clamp_jobs(requested: int, max_jobs: int = MAX_JOBS) -> int:
+    """Clamp requested concurrent worker count into [1, max_jobs]."""
+    return max(1, min(requested, max_jobs))
+
+
 def plan_buckets(
     units: list[TestUnit],
     jobs: int = DEFAULT_JOBS,
@@ -495,7 +501,7 @@ def plan_buckets(
 ) -> list[Bucket]:
     if not units:
         return []
-    jobs = max(1, jobs)
+    jobs = clamp_jobs(jobs)
     max_per_bucket = max(1, max_per_bucket)
 
     if isolate:
@@ -1149,6 +1155,17 @@ def run_selftest() -> int:
             f"unexpected keys after --prune-stale: {after_stale}",
         )
 
+    # 13. Hard concurrency cap (MAX_JOBS = 8)
+    check(DEFAULT_JOBS == 8, f"expected DEFAULT_JOBS == 8, got {DEFAULT_JOBS}")
+    check(MAX_JOBS == 8, f"expected MAX_JOBS == 8, got {MAX_JOBS}")
+    check(clamp_jobs(10) == 8, f"expected clamp_jobs(10) == 8, got {clamp_jobs(10)}")
+    check(clamp_jobs(0) == 1, f"expected clamp_jobs(0) == 1, got {clamp_jobs(0)}")
+    clamped_buckets = plan_buckets(med_units, jobs=16, boot_secs=3.5)
+    check(
+        1 <= len(clamped_buckets) <= MAX_JOBS,
+        f"expected plan_buckets(jobs=16) to clamp to <= {MAX_JOBS} buckets, got {len(clamped_buckets)}",
+    )
+
     if failures:
         print(f"SELFTEST FAILED ({len(failures)} failures):")
         for f in failures:
@@ -1178,7 +1195,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--jobs",
         type=int,
         default=DEFAULT_JOBS,
-        help="Maximum concurrent Godot worker processes.",
+        help="Maximum concurrent Godot worker processes (max: 8).",
     )
     parser.add_argument(
         "--isolate",
@@ -1307,7 +1324,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         unknown_body=args.unknown_secs,
         unknown_integration_body=args.unknown_integration_secs,
     )
-    eff_jobs = max(1, min(args.jobs, len(units)))
+    if args.jobs > MAX_JOBS:
+        print(f"Notice: clamping --jobs {args.jobs} to maximum {MAX_JOBS}.", file=sys.stderr)
+    requested_jobs = clamp_jobs(args.jobs)
+    eff_jobs = max(1, min(requested_jobs, len(units)))
     buckets = plan_buckets(
         units=units,
         jobs=eff_jobs,
