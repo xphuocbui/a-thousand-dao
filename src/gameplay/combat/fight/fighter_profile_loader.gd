@@ -94,6 +94,7 @@ const ART_PORTED := [
 	"talisman_free_slot",
 	"talisman_cost_cd_mult",
 	"free_slot_kind",
+	"extra_elements",
 ]
 const ART_NEUTRAL := []
 ## Art fields added after the records were resolved: absent means the default (world-depth Stage 5: escape 0, not an
@@ -112,6 +113,7 @@ const ART_OPTIONAL := [
 	"talisman_free_slot",
 	"talisman_cost_cd_mult",
 	"free_slot_kind",
+	"extra_elements",
 ]
 const ART_NOT_PORTED := []
 
@@ -593,6 +595,15 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 	for t in d.get("tags", []):
 		a.tags.append(StringName(str(t)))
 		a.tags_s.append(str(t))
+	for eel_v in d.get("extra_elements", []):
+		var eels: String = str(eel_v)
+		if eels == "":
+			continue
+		if not (eels in ELEMENTS):
+			errors.append("%s: extra_element %s is not one of %s" % [where, eels, str(ELEMENTS)])
+		elif not (eels in a.extra_elements_s):
+			a.extra_elements.append(StringName(eels))
+			a.extra_elements_s.append(eels)
 	a.ctx = {
 		"dtype": str(a.dtype),
 		"element": str(a.element),
@@ -601,6 +612,8 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 		"art_id": str(a.id),
 		"group": a.group
 	}
+	if not a.extra_elements_s.is_empty():
+		a.ctx["extra_elements"] = a.extra_elements_s
 	# a step's art is the base art with the step applied (the base art is complete only now)
 	for pend in _pending_steps:
 		if pend[0] == a:

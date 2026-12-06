@@ -190,11 +190,11 @@ func test_shipped_cast_ratings_file_matches_headers_and_counts_ac_pr_58() -> voi
 	assert_eq(int(pre.get("world_data_version", -1)), int(hist.get("world_data_version", 0)), "world_data_version matches world_history.json")
 	assert_eq(str(pre.get("world_history_version", "")), str(hist.get("data_version", "")), "world_history_version matches world_history.json")
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped), "asset_digest matches shipped combat/build data")
-	assert_eq(int(pre.get("cast_count", 0)), 1832, "1,832 living authored cast")
+	assert_eq(int(pre.get("cast_count", 0)), 1833, "1,833 living authored cast")
 	assert_eq(int(pre.get("beast_count", 0)), 21, "21 living authored beasts")
-	assert_eq(int(pre.get("count", 0)), 1853, "1,853 total precomputed entries")
+	assert_eq(int(pre.get("count", 0)), 1854, "1,854 total precomputed entries")
 	var entries: Dictionary = pre.get("entries", {})
-	assert_eq(entries.size(), 1853, "entries dictionary has 1,853 keys")
+	assert_eq(entries.size(), 1854, "entries dictionary has 1,854 keys")
 	assert_true(float(entries["thoi_khinh_hong"].base) > float(entries["mac_quy_khu"].base), "thoi_khinh_hong > mac_quy_khu on base rating")
 
 

@@ -15266,6 +15266,164 @@
       "seal_clusters": [],
       "origin": "authored",
       "source": "design"
+    },
+    {
+      "id": "one-cut-wandering-sword-canon",
+      "name": "One-Cut Wandering Sword Canon (Nhất Trảm Du Kiếm Kinh)",
+      "tier": 3,
+      "tech_kind": "main",
+      "names": [
+        "kim",
+        "phong"
+      ],
+      "layers": 15,
+      "bonuses": [
+        {
+          "stat": "attack_pct",
+          "value": 16
+        },
+        {
+          "stat": "khi_huyet_pct",
+          "value": 12
+        },
+        {
+          "stat": "tam_ma_resist_pct",
+          "value": 12
+        }
+      ],
+      "passives": [
+        {
+          "key": "attack_pct",
+          "value": 12,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_chance_pct",
+          "value": 8,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 28,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "pierce_pct",
+          "value": 8,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "phong"
+          ]
+        },
+        {
+          "key": "evade_pct",
+          "value": 6,
+          "scope": []
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "quick-draw-cut",
+          "unlock_layer": 1
+        },
+        {
+          "ability_id": "notch-the-foe",
+          "unlock_layer": 4
+        },
+        {
+          "ability_id": "sheathed-edge",
+          "unlock_layer": 8
+        },
+        {
+          "ability_id": "through-the-mountain",
+          "unlock_layer": 12
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "effects": [
+        {
+          "name": "Gale-Edge Sword Heart (Phong Nhận Kiếm Tâm)",
+          "unlock_layer": 1,
+          "passive_art": true
+        }
+      ],
+      "source": "design"
+    },
+    {
+      "id": "gale-step-sword-rite",
+      "name": "Gale-Step Sword Rite (Phong Bộ Kiếm Quyết)",
+      "tier": 2,
+      "tech_kind": "secret",
+      "names": [
+        "phong"
+      ],
+      "layers": 12,
+      "bonuses": [
+        {
+          "stat": "attack_pct",
+          "value": 10
+        },
+        {
+          "stat": "travel_speed_pct",
+          "value": 12
+        }
+      ],
+      "passives": [
+        {
+          "key": "evade_pct",
+          "value": 5,
+          "scope": []
+        },
+        {
+          "key": "art_speed_pct",
+          "value": 10,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "attack_pct",
+          "value": 10,
+          "scope": [
+            "phong"
+          ]
+        },
+        {
+          "key": "crit_damage_pct",
+          "value": 15,
+          "scope": [
+            "sword"
+          ]
+        },
+        {
+          "key": "stack_duration_pct",
+          "value": 15,
+          "scope": [
+            "phong",
+            "buff"
+          ]
+        }
+      ],
+      "abilities": [
+        {
+          "ability_id": "a-thousand-sleeves",
+          "unlock_layer": 1
+        }
+      ],
+      "seal_clusters": [],
+      "origin": "authored",
+      "source": "design"
     }
   ]
 }

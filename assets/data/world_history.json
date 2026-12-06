@@ -74127,6 +74127,64 @@
    "appearance": "Slender, ink-fingered, and contemplative in matte black silk with narrow sleeves and a faint violet fungus-dye sheen at the collar, a black silk cord knotted at his left wrist, glossy black hair pierced with a slim bamboo brush, and unblinking star-observing dark eyes.",
    "wants": "To chart the subtle drift in the northern plateau's Dipper leylines before a major continental tremor catches middle sects unprepared — and to keep Họa Tinh Đường's rain-fast brush craft independent from Thính Vũ Lâu's coin.",
    "secret": "He discovered that Lạc Tố Bình's leaked rain-fast ink batches carry a subtle fungal luminescence visible only under eclipsed moonlight, and keeps an emergency counter-chart locked beneath his paint-stone."
+  },
+  {
+   "key": "han_tu_nguu",
+   "name": "Hàn Tử Ngưu",
+   "name_han": "韓子牛",
+   "gloss": "Ox-Son (plain rustic name like a caravan hand; townsfolk call him Lão Hàn)",
+   "sex": "M",
+   "born": 380,
+   "alive": true,
+   "sect": "",
+   "rank": "",
+   "role": "A loud, sun-baked wandering swordsman drinking on credit at Đà Linh Trấn's caravan gate who insists he only knows \"one straight cut\" — until a great sect oversteps or an ancient threat stirs beneath the sand.",
+   "realm": "hoa_than",
+   "home": 1418,
+   "traits": {
+    "personality": [
+     "Brave",
+     "Gregarious",
+     "Generous",
+     "Indulgent",
+     "Compassionate"
+    ],
+    "calling": "Wanderer",
+    "fate_given": [
+     "Pure-hearted"
+    ],
+    "gained": [
+     "Renowned",
+     "Battle-hardened"
+    ],
+    "upbringing": "village_born",
+    "talent": [
+     {
+      "id": "sturdy_frame",
+      "tier": 3
+     },
+     {
+      "id": "steady_heart",
+      "tier": 3
+     }
+    ],
+    "path": [
+     "sword_heart",
+     "tribulation_survivor",
+     "body_tempered"
+    ],
+    "lifestyle": "drinker",
+    "health": [
+     "old_wound"
+    ],
+    "coping": "drowns_in_wine"
+   },
+   "tier": "A",
+   "stage": 1,
+   "appearance": "Tall, broad-shouldered, and desert-tanned, with an unshaven jaw, straw sandals, a wide bamboo hat pushed back behind his neck, a chipped sorghum wine gourd on hemp rope in his left hand, and a blunt, notch-edged iron blade wrapped in oiled cloth across his back.",
+   "wants": "To drink every honest jar of frontier wine before his legs give out, find one stubborn fool worth teaching his straight cut, and keep the desert rift beneath Mai Sa Bảo shut without dragging ordinary folk into it.",
+   "secret": "Taught his first straight cut by a nameless wandering survivor of fallen Cửu Thiều Cung (destroyed by Thiên Xu in 340), he swore off sect banners forever. In 874, when rebel Phá Quân Môn was purged, he walked in alone to pull three village children out, split their blood-array in a single stroke — cracking his own left palm meridian, which he hides by cradling his wine gourd left-handed — and vanished before Thiên Xu's banners arrived so they took the credit. Every winter since, he quietly walks out alone to Mai Sa Bảo to cut back a leaking desert rift, laughing off anyone who asks where he goes.",
+   "birthplace": 1414
   }
  ],
  "events": [
@@ -79362,6 +79420,20 @@
    "region": 15
   },
   {
+   "id": "N-hermits_sages-11",
+   "tier": "annal",
+   "year": 718,
+   "kind": "breakthrough",
+   "people": [
+    "han_tu_nguu"
+   ],
+   "sects": [],
+   "text_vi": "Trên sườn dốc lộng gió phía trên Đà Linh Trấn, Hàn Tử Ngưu tay ôm vò rượu cao lương cười vang đón thiên kiếp Hóa Thần; mây sấm tan đi, lão bước xuống thị trấn trên lưng đeo một thanh thiết đao mẻ lưỡi bọc vải dầu.",
+   "text_en": "On the windswept ridge above Đà Linh Trấn, Hàn Tử Ngưu meets his Deity Transformation tribulation laughing with a jar of sorghum wine in hand; when the thunderclouds clear, he walks back down into town with a notch-edged iron blade wrapped in oiled cloth across his back.",
+   "place": 1418,
+   "region": 8
+  },
+  {
    "id": "A196",
    "tier": "annal",
    "year": 720,
@@ -81559,6 +81631,25 @@
    "text_en": "Phá Quân Môn's mining town of Hắc Thạch Trấn passes to Cửu Cao Phái, but its people have already fled to Cự Môn, and none come back.",
    "place": 1338,
    "region": 6
+  },
+  {
+   "id": "N-hermits_sages-12",
+   "tier": "annal",
+   "year": 874,
+   "kind": "rescue",
+   "people": [
+    "han_tu_nguu",
+    "tu_nhat_minh"
+   ],
+   "sects": [
+    "pha_quan",
+    "thien_xu"
+   ],
+   "text_vi": "Đêm Phá Quân Môn bị tiêu diệt, Hàn Tử Ngưu một mình bước vào giữa vòng vây để cứu ba đứa trẻ làng, vung một nhát thẳng chém toạc huyết trận của phản quân đến nứt cả kinh mạch lòng bàn tay trái, rồi lặng lẽ biến mất trước khi cờ hiệu Thiên Xu kịp tiến vào nhận công; Từ Nhật Minh đến sau chỉ nhìn thấy vết kiếm thẳng tắp cắt đôi đàn trận còn ngân gió lạnh.",
+   "text_en": "On the night Phá Quân Môn is purged, Hàn Tử Ngưu walks in alone to pull three village children out, splits the rebels' blood-array in a single straight cut that cracks his own left palm meridian, and vanishes before Thiên Xu's banners arrive to claim the credit; arriving behind the vanguard, Từ Nhật Minh finds only a razor-straight blade scar cleaving the altar in two, still humming with desert wind.",
+   "place": 218,
+   "region": 6,
+   "secret": true
   },
   {
    "id": "N-xuyen_lam-02",
@@ -97785,7 +97876,7 @@
   "truc_co": 656,
   "ket_dan": 198,
   "nguyen_anh": 40,
-  "hoa_than": 2
+  "hoa_than": 3
  },
  "cast_builds": {
   "doan_ngoc_hanh": {
@@ -166686,6 +166777,78 @@
    "dao_facet": "Bút Pháp (Brushstroke)",
    "ways_unlocked": [],
    "roll_dao_way": false
+  },
+  "han_tu_nguu": {
+   "root": {
+    "elements": {
+     "kim": 82,
+     "tho": 66,
+     "hoa": 62
+    },
+    "variants": {
+     "phong": 90
+    }
+   },
+   "archetype": "kiem_tu",
+   "stage": 1,
+   "main": {
+    "tech": "one-cut-wandering-sword-canon",
+    "layer": 14
+   },
+   "aux": [
+    {
+     "tech": "lone-branch-sword",
+     "layer": 9
+    },
+    {
+     "tech": "gale-step-sword-rite",
+     "layer": 12
+    }
+   ],
+   "gear": [
+    {
+     "named": "hs-blunt-back-iron-blade"
+    },
+    {
+     "named": "hs-cracked-sorghum-gourd"
+    },
+    {
+     "named": "hs-rain-weathered-bamboo-hat"
+    }
+   ],
+   "skills": {},
+   "thien_phu": {
+    "ngo_tinh": 88,
+    "can_cot": 92,
+    "than_hon": 82,
+    "khi_van": 76,
+    "dao_tam": 96,
+    "mi_luc": 68
+   },
+   "tree": {
+    "start": "kim",
+    "targets": [
+     725,
+     9000,
+     4270,
+     4246,
+     4250,
+     4678,
+     4677,
+     799,
+     801,
+     810,
+     797,
+     808
+    ]
+   },
+   "note": "A wandering desert swordsman who insists he only knows one straight cut: an Evade -> Counter-Crit -> Wine Sustain -> One Straight Cut engine pairing Gale-Edge Sword Heart and Ten Thousand Swords Return with Keen Edge, Called Blow, Light Feet, Wind Rider, and three interlocking frontier relics (Blunt-Back Iron Blade, Cracked Sorghum Wine Gourd, Rain-Weathered Bamboo Hat).",
+   "canonical_dao": "kiem",
+   "dao_facet": "Kiếm Ý (Sword Intent) / Kiếm Tâm (Sword Heart)",
+   "ways_unlocked": [
+    "kiem"
+   ],
+   "roll_dao_way": false
   }
  },
  "world_data_version": 1,
@@ -181123,6 +181286,18 @@
    "b": "tham_han_giang",
    "kind": "rival",
    "s": 45
+  },
+  {
+   "a": "han_tu_nguu",
+   "b": "mac_quy_khu",
+   "kind": "friend",
+   "s": 45
+  },
+  {
+   "a": "han_tu_nguu",
+   "b": "tu_nhat_minh",
+   "kind": "rival",
+   "s": 35
   }
  ],
  "beasts": [

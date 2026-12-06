@@ -110,4 +110,6 @@ func apply(a: ArtDef) -> ArtDef:
 		"art_id": str(b.id),
 		"group": b.group
 	}  # an empowered or stepped art's hits keep its technique (2026-11-26), as the base art's do
+	if not b.extra_elements_s.is_empty():
+		b.ctx["extra_elements"] = b.extra_elements_s
 	return b

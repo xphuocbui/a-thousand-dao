@@ -13223,6 +13223,10 @@
       "name": "Gió Nâng Cánh Lớn",
       "summary": "Tăng 10% tốc độ linh thú."
     },
+    "Gale-Edge Sword Heart": {
+      "name": "Phong Nhận Kiếm Tâm",
+      "summary": "Nhất Trảm Du Kiếm Kinh: mọi chiêu thức mang nhãn Kim cũng nhận thêm nhãn Phong và được tính là hệ Phong đối với các hiệu chỉnh và hiệu ứng theo hệ Phong."
+    },
     "Gale-Force Whirlwind": {
       "name": "Cuồng Phong Cuốn Lá",
       "summary": "Đánh địch đang Thất Thế tăng 30% độ chính xác và gây thêm 24% sát thương."
@@ -23734,6 +23738,18 @@
     "Zither-Calm Mind": {
       "name": "Cầm Tâm Bất Loạn",
       "summary": "Tăng 12% kháng tâm ma."
+    },
+    "Notched Iron Answers": {
+      "name": "Khuyết Thiết Ứng Phong",
+      "summary": "Độn Bối Thiết Đao: khi né tránh một đòn tấn công (hồi chiêu 3 giây), kiếm chiêu kế tiếp trong vòng 4 giây chắc chắn bạo kích và gây thêm 25% sát thương."
+    },
+    "A Mouthful of Frontier Wine": {
+      "name": "Nhất Khẩu Biên Tửu",
+      "summary": "Liệt Khẩu Cao Lương Hồ Lô: khi gây bạo kích bằng chiêu thức mang nhãn Phong (hồi chiêu 3 giây), hồi phục 3,5% khí huyết tối đa và 3,5% linh lực tối đa, đồng thời tăng +12 né tránh trong 3 giây."
+    },
+    "Shedding the Storm": {
+      "name": "Phi Vũ Bất Triêm",
+      "summary": "Vũ Tích Trúc Lạp: khi né tránh một đòn tấn công (hồi chiêu 6 giây), nhận 2 tầng tăng ích Phong trong 8 giây và giảm 15% sát thương nhận vào trong 3 giây."
     }
   }
 }

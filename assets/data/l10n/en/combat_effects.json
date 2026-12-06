@@ -13223,6 +13223,10 @@
       "name": "Gale-Borne Wing",
       "summary": "+10% companion speed."
     },
+    "Gale-Edge Sword Heart": {
+      "name": "Gale-Edge Sword Heart",
+      "summary": "One-Cut Wandering Sword Canon: every art with the Metal tag also gains the Wind tag and counts as Wind for Wind-scoped modifiers and effects."
+    },
     "Gale-Force Whirlwind": {
       "name": "Gale-Force Whirlwind",
       "summary": "Against Off-Guard foes, your hits ignore 30% of their evade and deal +24% more damage."
@@ -23734,6 +23738,18 @@
     "Zither-Calm Mind": {
       "name": "Zither-Calm Mind",
       "summary": "+12% tâm ma resistance."
+    },
+    "Notched Iron Answers": {
+      "name": "Notched Iron Answers",
+      "summary": "Blunt-Back Iron Blade: when you evade an attack (3 s cooldown), your next sword art within 4 s gains guaranteed crit and +25% more damage."
+    },
+    "A Mouthful of Frontier Wine": {
+      "name": "A Mouthful of Frontier Wine",
+      "summary": "Cracked Sorghum Wine Gourd: when you land a critical hit with a Wind-tagged art (3 s cooldown), restore 3.5% maximum health and 3.5% maximum linh lực, and gain +12 evade for 3 s."
+    },
+    "Shedding the Storm": {
+      "name": "Shedding the Storm",
+      "summary": "Rain-Weathered Bamboo Hat: when you evade an attack (6 s cooldown), gain 2 Wind buff stacks for 8 s and 15% incoming damage reduction for 3 s."
     }
   }
 }

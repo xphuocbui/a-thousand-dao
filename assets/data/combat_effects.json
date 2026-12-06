@@ -131039,6 +131039,24 @@
         }
       ]
     },
+    "Gale-Edge Sword Heart": {
+      "rule": "One-Cut Wandering Sword Canon: every art with the metal tag also gains the wind (phong) tag and counts as Wind for Wind-scoped modifiers and effects.",
+      "source": "authored:han_tu_nguu",
+      "hosts": [
+        "tech"
+      ],
+      "art_tag_grant": [
+        {
+          "if_tag": "metal",
+          "add_tags": [
+            "wind",
+            "phong"
+          ],
+          "also_element": "wind"
+        }
+      ],
+      "records": []
+    },
     "Gale-Force Whirlwind": {
       "rule": "Against Off-Guard foes, your hits ignore 30% of their evade and deal +24% more damage.",
       "source": "The Way",
@@ -212179,6 +212197,185 @@
       "not_run": true,
       "host": "tam_ma",
       "records": []
+    },
+    "Notched Iron Answers": {
+      "rule": "Blunt-Back Iron Blade: when you evade an attack (3 s cooldown), your next sword art within 4 s gains guaranteed crit and +25 % more damage.",
+      "source": "authored:han_tu_nguu",
+      "hosts": [
+        "item"
+      ],
+      "counters": [
+        {
+          "id": "notched_iron_ready",
+          "cap": 1,
+          "each_for": 4.0
+        }
+      ],
+      "records": [
+        {
+          "id": "eff:Notched Iron Answers:evade",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "notched_iron_ready",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Notched Iron Answers:mod",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.notched_iron_ready",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "sure_crit": 1,
+                "dmg_more": 0.25,
+                "kind": "art",
+                "tags": [
+                  "sword"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Notched Iron Answers:spend_hit",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "art",
+            "tags": [
+              "sword"
+            ]
+          },
+          "if": [
+            {
+              "read": "own.counter.notched_iron_ready",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "notched_iron_ready",
+                "set": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Notched Iron Answers:spend_evaded",
+          "on": "was_evaded",
+          "filter": {
+            "kind": "art",
+            "tags": [
+              "sword"
+            ]
+          },
+          "if": [
+            {
+              "read": "own.counter.notched_iron_ready",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "notched_iron_ready",
+                "set": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "A Mouthful of Frontier Wine": {
+      "rule": "Cracked Sorghum Wine Gourd: when you land a critical hit with a wind-tagged art (3 s cooldown), restore 3.5 % maximum health and 3.5 % maximum linh lực, and gain +12 evade for 3 s.",
+      "source": "authored:han_tu_nguu",
+      "hosts": [
+        "item"
+      ],
+      "records": [
+        {
+          "id": "eff:A Mouthful of Frontier Wine",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "art",
+            "tags": [
+              "wind",
+              "phong"
+            ],
+            "is_crit": true
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "heal": {
+                "share": 0.035
+              }
+            },
+            {
+              "gain_qi": {
+                "share": 0.035
+              }
+            },
+            {
+              "mod": {
+                "evade": 12,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Shedding the Storm": {
+      "rule": "Rain-Weathered Bamboo Hat: when you evade an attack (6 s cooldown), gain 2 Wind buff stacks for 8 s and 15 % incoming damage reduction for 3 s.",
+      "source": "authored:han_tu_nguu",
+      "hosts": [
+        "item"
+      ],
+      "records": [
+        {
+          "id": "eff:Shedding the Storm",
+          "on": "evaded",
+          "limit": {
+            "cooldown": 6.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wind",
+                "n": 2,
+                "for": 8.0,
+                "side": "own",
+                "kind": "buff"
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 15,
+                "for": 3.0
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

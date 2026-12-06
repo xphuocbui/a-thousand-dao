@@ -458,6 +458,7 @@ struct ArtBase {
 	double cost = 0.0;
 	double cd = 3.0;
 	int element = 0;
+	uint32_t extra_elements_mask = 0u; // bitmask (1u << el_idx) of compile-time granted extra elements
 	int dtype = 0;
 	double m_mult = 1.0;
 	std::vector<double> split;
@@ -524,6 +525,7 @@ inline void rebuild_art_ctx(ArtDef &b) {
 	b.ctx.dtype = b.dtype;
 	b.ctx.element = b.element;
 	b.ctx.has_element = true;
+	b.ctx.extra_elements_mask = b.extra_elements_mask;
 	b.ctx.kind = CK_ART;
 	b.ctx.art_id_hash = b.id_hash;
 	b.ctx.group_hash = b.group_hash;

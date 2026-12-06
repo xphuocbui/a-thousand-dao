@@ -1600,6 +1600,17 @@
           "{vocative_lead}the lantern at my prow flickered three times—an old sign of undercurrents along the river markets: {rumour}. Watch every face carefully at the docks."
         ]
       }
+    },
+    "han_tu_nguu": {
+      "greet": {
+        "first_meeting": [
+          "Hah, the sands of Cô Yên Mạc blew a fresh face to the caravan gate! Folks here just call me Old Hàn, the loud drunk who drinks on credit at Đà Linh Trấn — {vocative_lead}don't just stand there in the wind, come share a swig of sorghum wine!"
+        ],
+        "accept": [
+          "Back again, {vocative}? Pay no mind to this old cloth-wrapped iron blade on my back — I only ever learned one straight cut in my whole life. Pull up a stool and drink first.",
+          "Hey now, your footing's steadier than last time! The road is long — keep your heart as straight as a single clean cut, and whenever the dust gets too thick, come split a gourd with me."
+        ]
+      }
     }
   },
   "lines": {
@@ -6833,6 +6844,42 @@
         "accept"
       ],
       "text": "{vocative_lead}{target} trains at Cựu Hà Viện until the lamps go out, determined to walk the Miasma Watch; having a steady friend like you watching her back eases all our minds."
+    },
+    {
+      "id": "bl_67_han_tu_nguu_friend",
+      "target_cast_key": "han_tu_nguu",
+      "tie_kinds": [
+        "friend",
+        "ket_nghia"
+      ],
+      "speaker_sect_keys": [],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "{vocative_lead}word is you've split jars of sorghum wine with old {target} by Đà Linh Trấn's caravan gate? Strangers take him for a loud frontier drunk drinking on credit, yet anyone who has ever seen him set that gourd down knows no great sect dares cross a friend of his!"
+    },
+    {
+      "id": "bl_68_han_tu_nguu_rival",
+      "target_cast_key": "han_tu_nguu",
+      "tie_kinds": [
+        "rival"
+      ],
+      "speaker_sect_keys": [
+        "thien_xu",
+        "bang_tam"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "{vocative_lead}{target} laughs and swears he only knows one straight cut, yet not even a great sect elder cares to stand in front of that single blade; if you dare count him as a rival, your nerve is iron indeed."
     }
   ],
   "regional_rumours": [

@@ -62917,6 +62917,84 @@
    "wards": [],
    "reserve_arts": []
   },
+  "hs-blunt-back-iron-blade": {
+   "name": "Blunt-Back Iron Blade (Độn Bối Thiết Đao)",
+   "role": "weapon",
+   "modifiers": [
+    {
+     "key": "attack_pct",
+     "value": 24,
+     "scope": [
+      "sword"
+     ]
+    },
+    {
+     "key": "crit_chance_pct",
+     "value": 10,
+     "scope": [
+      "sword"
+     ]
+    },
+    {
+     "key": "crit_damage_pct",
+     "value": 36,
+     "scope": [
+      "sword"
+     ]
+    },
+    {
+     "key": "pierce_pct",
+     "value": 12,
+     "scope": []
+    }
+   ],
+   "effects": [
+    "Notched Iron Answers"
+   ],
+   "arts": [],
+   "art_tags": [
+    [
+     "kim",
+     "sword",
+     "artifact"
+    ]
+   ],
+   "wards": [],
+   "reserve_arts": []
+  },
+  "hs-cracked-sorghum-gourd": {
+   "name": "Cracked Sorghum Wine Gourd (Liệt Khẩu Cao Lương Hồ Lô)",
+   "role": "weapon",
+   "modifiers": [
+    {
+     "key": "linh_luc_pct",
+     "value": 16,
+     "scope": []
+    },
+    {
+     "key": "health_regen_inc_pct",
+     "value": 26,
+     "scope": []
+    },
+    {
+     "key": "art_speed_pct",
+     "value": 10,
+     "scope": []
+    },
+    {
+     "key": "khi_huyet_pct",
+     "value": 12,
+     "scope": []
+    }
+   ],
+   "effects": [
+    "A Mouthful of Frontier Wine"
+   ],
+   "arts": [],
+   "art_tags": [],
+   "wards": [],
+   "reserve_arts": []
+  },
   "hs-crane-bone-pendant": {
    "name": "Crane-Bone Pendant (Hạc Cốt Bội)",
    "role": "necklace",
@@ -63194,6 +63272,41 @@
    ],
    "effects": [
     "Where All Waters Return"
+   ],
+   "arts": [],
+   "art_tags": [],
+   "wards": [],
+   "reserve_arts": []
+  },
+  "hs-rain-weathered-bamboo-hat": {
+   "name": "Rain-Weathered Bamboo Hat (Vũ Tích Trúc Lạp)",
+   "role": "body_gear",
+   "modifiers": [
+    {
+     "key": "evade_pct",
+     "value": 12,
+     "scope": []
+    },
+    {
+     "key": "resist_pct",
+     "value": 15,
+     "scope": [
+      "loi"
+     ]
+    },
+    {
+     "key": "status_resist_pct",
+     "value": 14,
+     "scope": []
+    },
+    {
+     "key": "soul_res_pct",
+     "value": 12,
+     "scope": []
+    }
+   ],
+   "effects": [
+    "Shedding the Storm"
    ],
    "arts": [],
    "art_tags": [],

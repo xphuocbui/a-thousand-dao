@@ -584,6 +584,7 @@ struct Context {
 	int dtype = -1;            // index into k.dt_names, -1 = absent
 	int element = -1;          // index into k.el_names, -1 = absent (element 0 is "")
 	bool has_element = false;
+	uint32_t extra_elements_mask = 0u; // bitmask (1u << el_idx) of extra elements granted via art_tag_grant
 	int kind = CK_NONE;
 	uint64_t status_hash = 0;  // 0 = absent; EMPTY_STR_HASH = ""
 	uint64_t art_id_hash = 0;  // 0 = absent
@@ -1043,7 +1044,11 @@ struct EffectRunner {
 			}
 		}
 		if (filt.has_element) {
-			if (ctx == nullptr || !ctx->has_element || ctx->element != filt.element) {
+			bool el_ok = (ctx != nullptr && ctx->has_element
+					&& (ctx->element == filt.element
+							|| (filt.element >= 0 && filt.element < 32
+									&& (ctx->extra_elements_mask & (1u << filt.element)) != 0u)));
+			if (!el_ok) {
 				return false;
 			}
 		}
@@ -2115,7 +2120,10 @@ struct EffectRunner {
 								if (i < s.art_removed.size() && s.art_removed[i] != 0) {
 									continue;
 								}
-								if (arts[i].id_hash == nm_h && arts[i].element == a.el) {
+								if (arts[i].id_hash == nm_h
+										&& (arts[i].element == a.el
+												|| (a.el >= 0 && a.el < 32
+														&& (arts[i].extra_elements_mask & (1u << a.el)) != 0u))) {
 									ai = static_cast<int>(i);
 									break;
 								}

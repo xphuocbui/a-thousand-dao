@@ -86,6 +86,13 @@ struct LibCountSpec {
 	int minus = 0;
 };
 
+struct ArtTagGrantRule {
+	int32_t if_tag_id = TAG_NONE;
+	int if_element = -1;
+	std::vector<int32_t> add_tags;
+	int also_element = -1;
+};
+
 struct LibEffectEntry {
 	bool not_run = false;
 	std::vector<StaticModLine> lines_static;
@@ -111,6 +118,7 @@ struct LibEffectEntry {
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
+	std::vector<ArtTagGrantRule> art_tag_grants;
 };
 
 struct LibArtEntry {
@@ -326,7 +334,7 @@ inline bool is_allowed_art_key(std::string_view k) {
 		"pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape", "movements",
 		"movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
 		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
-		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind"
+		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind", "extra_elements"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -2226,6 +2234,24 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
 	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
 
+	Val extra_els_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "extra_elements", extra_els_v)) {
+		std::vector<std::string> raw_extra_els;
+		if (r.read_strings(extra_els_v, raw_extra_els)) {
+			for (const std::string &es : raw_extra_els) {
+				if (es.empty()) {
+					continue;
+				}
+				int eel = fc::pack::index_of_name(k.el_names, es);
+				if (eel < 0 || eel >= 32) {
+					err = a.id + ": extra_element " + es + " is not an engine element";
+					return false;
+				}
+				a.extra_elements_mask |= (1u << eel);
+			}
+		}
+	}
+
 	Val tags_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "tags", tags_v)) {
 		std::vector<std::string> raw_tags;
@@ -3172,6 +3198,44 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 				entry.body_as_l3 = r.flag(ev, "body_as_L3");
 				entry.unscoped_to_scope = r.num_or(ev, "unscoped_to_scope", 0.0);
 				entry.carried_ground = r.flag(ev, "carried_ground");
+				Val atg_v;
+				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "art_tag_grant", atg_v) && Adapter::is_array(atg_v)) {
+					Adapter::for_each_elem(atg_v, [&](const Val &rv) -> bool {
+						if (!Adapter::is_dict(rv)) {
+							return true;
+						}
+						std::string if_s = r.str_or(rv, "if_tag");
+						if (if_s.empty()) {
+							return true;
+						}
+						ArtTagGrantRule rule;
+						rule.if_tag_id = k.intern_tag(if_s);
+						rule.if_element = fc::pack::index_of_name(k.el_names, if_s);
+						Val add_v;
+						if (fc::pack::detail::try_get_non_nil<Adapter>(rv, "add_tags", add_v)
+								&& Adapter::is_array(add_v)) {
+							Adapter::for_each_elem(add_v, [&](const Val &tv) -> bool {
+								std::string ts = Adapter::as_string(tv);
+								if (!ts.empty()) {
+									int32_t tid = k.intern_tag(ts);
+									if (tid != TAG_NONE) {
+										rule.add_tags.push_back(tid);
+									}
+								}
+								return true;
+							});
+						}
+						std::string also_el = r.str_or(rv, "also_element");
+						if (!also_el.empty()) {
+							int eel = fc::pack::index_of_name(k.el_names, also_el);
+							if (eel >= 0 && eel < 32) {
+								rule.also_element = eel;
+							}
+						}
+						entry.art_tag_grants.push_back(std::move(rule));
+						return true;
+					});
+				}
 				lib.effects.emplace(ename, std::move(entry));
 				return true;
 			});
@@ -3350,6 +3414,7 @@ struct CompileState {
 	bool body_as_l3 = false;
 	double unscoped_to_scope = 0.0;
 	bool carried_ground = false;
+	std::vector<ArtTagGrantRule> art_tag_grants;
 	std::vector<std::pair<int32_t, double>> life_extra;
 
 	CompileState() {
@@ -3604,6 +3669,9 @@ struct CompileState {
 		}
 		if (le.carried_ground) {
 			carried_ground = true;
+		}
+		for (const ArtTagGrantRule &rule : le.art_tag_grants) {
+			art_tag_grants.push_back(rule);
 		}
 
 		if (le.is_pptb) {
@@ -3873,6 +3941,25 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else if (ks == "free_slot_kind") {
 			a.free_slot_kind = Adapter::as_string(val);
 			base_changed = true;
+		} else if (ks == "extra_elements") {
+			a.extra_elements_mask = 0u;
+			if (Adapter::is_array(val)) {
+				Adapter::for_each_elem(val, [&](const Val &ev) -> bool {
+					std::string es = Adapter::as_string(ev);
+					if (es.empty()) {
+						return true;
+					}
+					int eel = fc::pack::index_of_name(k.el_names, es);
+					if (eel < 0 || eel >= 32) {
+						err = a.id + ": extra_element " + es + " is not an engine element";
+						ok = false;
+						return false;
+					}
+					a.extra_elements_mask |= (1u << eel);
+					return true;
+				});
+			}
+			base_changed = true;
 		}
 		return ok;
 	});
@@ -3899,6 +3986,7 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 				updated->cost = a.cost;
 				updated->cd = a.cd;
 				updated->element = a.element;
+				updated->extra_elements_mask = a.extra_elements_mask;
 				updated->group = a.group;
 				updated->group_hash = a.group_hash;
 				updated->id = a.id;
@@ -4871,6 +4959,76 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	if (st.pool_more_qi != 1.0) {
 		st.n_qi = (st.has_n_qi ? st.n_qi : lib.file_n_qi) * st.pool_more_qi;
 		st.has_n_qi = true;
+	}
+
+	// 8b. Apply compile-time art_tag_grant rules to arts (and alt_arts) before _only_tag filtering
+	if (!st.art_tag_grants.empty()) {
+		auto apply_grants = [&](std::vector<ArtDef> &arts_vec) {
+			for (ArtDef &a : arts_vec) {
+				bool changed = false;
+				std::vector<int32_t> newly_added_tags;
+				for (const ArtTagGrantRule &rule : st.art_tag_grants) {
+					bool matched = (rule.if_tag_id != TAG_NONE
+							&& std::find(a.tags.begin(), a.tags.end(), rule.if_tag_id) != a.tags.end())
+							|| (rule.if_element >= 0 && a.element == rule.if_element);
+					if (!matched) {
+						continue;
+					}
+					for (int32_t tid : rule.add_tags) {
+						if (tid == TAG_NONE) {
+							continue;
+						}
+						if (std::find(a.tags.begin(), a.tags.end(), tid) != a.tags.end()) {
+							continue;
+						}
+						if (static_cast<int>(a.tags.size()) >= MAX_CTX_TAGS) {
+							break;
+						}
+						a.tags.push_back(tid);
+						newly_added_tags.push_back(tid);
+						if (tid == k.tag_talisman) {
+							a.has_talisman_tag = true;
+						}
+						if (tid == k.tag_movement) {
+							a.is_movement = true;
+						}
+						changed = true;
+					}
+					if (rule.also_element >= 0 && rule.also_element < 32) {
+						uint32_t bit = (1u << rule.also_element);
+						if ((a.extra_elements_mask & bit) == 0u) {
+							a.extra_elements_mask |= bit;
+							changed = true;
+						}
+					}
+				}
+				if (changed) {
+					rebuild_art_ctx(a);
+					for (ArtStepDef &step : a.steps) {
+						if (step.art) {
+							auto updated = std::make_shared<ArtDef>(*step.art);
+							updated->extra_elements_mask |= a.extra_elements_mask;
+							for (int32_t tid : newly_added_tags) {
+								if (std::find(updated->tags.begin(), updated->tags.end(), tid) == updated->tags.end()
+										&& static_cast<int>(updated->tags.size()) < MAX_CTX_TAGS) {
+									updated->tags.push_back(tid);
+									if (tid == k.tag_talisman) {
+										updated->has_talisman_tag = true;
+									}
+									if (tid == k.tag_movement) {
+										updated->is_movement = true;
+									}
+								}
+							}
+							rebuild_art_ctx(*updated);
+							step.art = std::move(updated);
+						}
+					}
+				}
+			}
+		};
+		apply_grants(st.arts);
+		apply_grants(st.alt_arts);
 	}
 
 	// 9. Apply _only_tag filter to arts

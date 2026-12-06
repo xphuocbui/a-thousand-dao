@@ -216,6 +216,7 @@ void init_godot_key_cache() {
 		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
 		"diagram", "tags", "life", "free_slots", "prep_choices", "alt_arts", "chosen_tag", "_situation",
 		"free_slot_kind", "max_art_slots", "body_as_L3", "unscoped_to_scope", "carried_ground",
+		"art_tag_grant", "if_tag", "add_tags", "also_element", "extra_elements",
 		"body_as_l3_pts", "carried_ground_shares", "PREP_CHOICES", "allowed_situations", "situations",
 		"cost_qi_share", "min_cd", "slot", "refund_qi_share", "dmg_mult", "half_first_cd", "free_cost_cap", "lock_one",
 		"last_seen_foe_art_id",

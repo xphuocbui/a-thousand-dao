@@ -274,8 +274,8 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_true(bool(shipped.world_gen().npc_builds.get("npc_companions_enabled", false)),
 		"#19 companion census passed: npc_companions_enabled == true")
 
-	assert_eq(int(pre.get("count", 0)), 1853, "shipped cast_ratings.json has 1,853 entries")
-	assert_eq(int(pre.get("cast_count", 0)), 1832, "1,832 living authored cast")
+	assert_eq(int(pre.get("count", 0)), 1854, "shipped cast_ratings.json has 1,854 entries")
+	assert_eq(int(pre.get("cast_count", 0)), 1833, "1,833 living authored cast")
 	assert_eq(int(pre.get("beast_count", 0)), 21, "21 living authored beasts")
 	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped),
 		"shipped cast_ratings.json asset_digest matches selective cast_asset_digest(shipped)")
@@ -376,12 +376,12 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	assert_eq(int(cast_way_by_r[0]) + int(cast_way_by_r[1]), 0, "0 R0-R1 authored cast hold a Way at Year 0")
 	var cast_r2_plus_total: int = int(cast_by_r[2]) + int(cast_by_r[3]) + int(cast_by_r[4])
 	var cast_r2_plus_ways: int = int(cast_way_by_r[2]) + int(cast_way_by_r[3]) + int(cast_way_by_r[4])
-	assert_eq(cast_r2_plus_total, 240, "240 living authored R2-R4 cast elders")
-	assert_eq(cast_r2_plus_ways, 171,
-		"canonical Cast Dao spec: 171/240 living R2-R4 authored cast hold a Way at Year 0 (got %d/%d)" % [cast_r2_plus_ways, cast_r2_plus_total])
+	assert_eq(cast_r2_plus_total, 241, "241 living authored R2-R4 cast elders")
+	assert_eq(cast_r2_plus_ways, 172,
+		"canonical Cast Dao spec: 172/241 living R2-R4 authored cast hold a Way at Year 0 (got %d/%d)" % [cast_r2_plus_ways, cast_r2_plus_total])
 	assert_eq(int(cast_way_by_r[2]), 129, "129/198 R2 Ket Dan authored cast hold a Way at Year 0")
 	assert_eq(int(cast_way_by_r[3]), 40, "40/40 R3 Nguyen Anh authored cast hold a Way at Year 0")
-	assert_eq(int(cast_way_by_r[4]), 2, "2/2 R4 Hoa Than authored cast hold a Way at Year 0")
+	assert_eq(int(cast_way_by_r[4]), 3, "3/3 R4 Hoa Than authored cast hold a Way at Year 0")
 	assert_eq(cast_scripted_r2_plus, 69, "69/240 living R2-R4 authored cast have scripted future Dao awakenings")
 	assert_eq(cast_way_non_abstract, 0, "all cast Way holders carry exactly 1 abstract Way")
 	assert_eq(cast_way_bad_facts, 0, "every cast Way holder has exactly 1 WorldDB npc_dao_way fact")
@@ -398,7 +398,7 @@ func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void
 	var pl_sh := StatSheet.build(pl, shipped, db, tree)
 
 	var wg_out: Dictionary = rs.worldgen(101, pl, pl_sh, pl.location_id)
-	assert_eq(int(wg_out.precomputed_cast), 1853, "RatingService.worldgen() applied 1,853 / 1,853 precomputed cast + beasts")
+	assert_eq(int(wg_out.precomputed_cast), 1854, "RatingService.worldgen() applied 1,854 / 1,854 precomputed cast + beasts")
 	var cast_unrated := 0
 	for p in db.all("people"):
 		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and str(p.get("cast_key", "")) != "":

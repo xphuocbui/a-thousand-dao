@@ -905,6 +905,21 @@ inline void unpack_context(const Constants &k, const typename Adapter::Val &d, C
 			out.has_element = true;
 		}
 	}
+	if (detail::has_non_nil<Adapter>(d, "extra_elements")) {
+		Val eev = Adapter::get(d, "extra_elements");
+		if (Adapter::is_array(eev)) {
+			Adapter::for_each_elem(eev, [&](const Val &elem) -> bool {
+				std::string es = Adapter::as_string(elem);
+				if (!es.empty()) {
+					int eel = index_of_name(k.el_names, es);
+					if (eel >= 0 && eel < 32) {
+						out.extra_elements_mask |= (1u << eel);
+					}
+				}
+				return true;
+			});
+		}
+	}
 	if (detail::has_non_nil<Adapter>(d, "kind")) {
 		int ck = CK_NONE;
 		if (parse_ctx_kind(Adapter::as_string(Adapter::get(d, "kind")), ck)) {
@@ -2436,6 +2451,25 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	if (a.element < 0 || a.dtype < 0) {
 		err = "art " + a.id + " has an unknown element or type";
 		return false;
+	}
+	Val extra_els_v;
+	if (detail::try_get_non_nil<Adapter>(ad, "extra_elements", extra_els_v)) {
+		std::vector<std::string> raw_extra_els;
+		if (!r.read_strings(extra_els_v, raw_extra_els)) {
+			err = "art " + a.id + " extra_elements must be a string array";
+			return false;
+		}
+		for (const std::string &es : raw_extra_els) {
+			if (es.empty()) {
+				continue;
+			}
+			int eel = index_of_name(k.el_names, es);
+			if (eel < 0 || eel >= 32) {
+				err = "art " + a.id + " has unknown extra_element: " + es;
+				return false;
+			}
+			a.extra_elements_mask |= (1u << eel);
+		}
 	}
 	a.m_mult = r.num(ad, "m_mult");
 	Val split_v;

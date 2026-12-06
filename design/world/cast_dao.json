@@ -2,11 +2,11 @@
   "status": "SAVED DESIGN SPEC (2026-12-02) — canonical Cast Dao assignments for all 202 living Ket Dan+ cast",
   "_doc": "Authored canonical Dao assignments for every living Core Formation (Ket Dan, 181), Nascent Soul (Nguyen Anh, 37), and Deity Transformation (Hoa Than, 2) character in assets/data/world_history.json (220 total). start_state is 'held' (151 active at Year 1200) or 'scripted' (69 Ket Dan starting Chua ngo dao with a player-witnessed awakening trigger). Synced into assets/data/world_history.json via tools/design/world/sync_cast_dao.py.",
   "summary": {
-    "total": 240,
-    "held": 171,
+    "total": 241,
+    "held": 172,
     "scripted": 69,
     "by_realm": {
-      "hoa_than": 2,
+      "hoa_than": 3,
       "nguyen_anh": 40,
       "ket_dan": 198
     },
@@ -5052,6 +5052,27 @@
       "scripted_trigger": "",
       "awakening_moment": "",
       "rationale": "Frost-pine northern sentinel: anchors resilient Wood-Water ward banners and lantern lines that endure bitter northern winters."
+    },
+    "han_tu_nguu": {
+      "name": "Hàn Tử Ngưu",
+      "name_han": "韓子牛",
+      "realm": "hoa_than",
+      "stage": 1,
+      "tier": "A",
+      "sect": "",
+      "sect_name": "",
+      "start_state": "held",
+      "way_id": "kiem",
+      "way_name": "Kiếm Đạo",
+      "way_title": "Kiếm Tâm Thông Minh",
+      "way_gloss": "The Sword",
+      "facet": "Kiếm Ý (Sword Intent) / Kiếm Tâm (Sword Heart)",
+      "alpha_way_id": "tu_do",
+      "alpha_way_name": "Tự Do Đạo",
+      "extra": "Secondary resonance (if Hóa Thần hold two): Tự Do Đạo · Tiêu Dao Vô Câu (Unfettered Liberty)",
+      "scripted_trigger": "",
+      "awakening_moment": "",
+      "rationale": "Taught a single straight cut by a nameless survivor of fallen Cửu Thiều Cung, he rejected every sect banner and carried that one stroke for eight centuries until the blade itself no longer needed an edge. A blunt, notch-edged iron sabre wrapped in oiled cloth becomes a true sword purely through his unshakeable Sword Heart and Sword Intent — splitting Phá Quân's blood-array in one stroke to save three village children, and walking out alone every winter to shear back the desert rift beneath Mai Sa Bảo while living unfettered on frontier wine."
     }
   }
 }

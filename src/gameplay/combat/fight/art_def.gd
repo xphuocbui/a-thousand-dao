@@ -12,6 +12,9 @@ var cost: float = 0.0
 var cd: float = 3.0
 ## Element, for scoped reads in later slices.
 var element: StringName = &""
+## Extra elements granted at compile time (e.g. via art_tag_grant also_element), for element-scoped matching.
+var extra_elements: Array[StringName] = []
+var extra_elements_s: Array = []
 ## Damage type of its hits (Combat Damage Types).
 var dtype: StringName = &"phys"
 ## Multiplier on the fighter's M for this art.

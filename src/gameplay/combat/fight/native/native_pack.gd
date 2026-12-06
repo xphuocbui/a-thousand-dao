@@ -1473,6 +1473,14 @@ static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 	for tg in a.tags:
 		art_tags.append(str(tg))
 	ad["tags"] = art_tags
+	if not a.extra_elements.is_empty():
+		var extra_els: Array = []
+		for eel in a.extra_elements:
+			var eels: String = str(eel)
+			if eels != "":
+				extra_els.append(eels)
+		if not extra_els.is_empty():
+			ad["extra_elements"] = extra_els
 	var sts: Array = []
 	for spec: StatusSpec in a.statuses:
 		var packed_st: Dictionary = _pack_status_spec(k, spec)

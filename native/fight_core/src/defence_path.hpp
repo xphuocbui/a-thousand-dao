@@ -317,6 +317,7 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			if (art != nullptr && !nw_ctx.has_element) {
 				nw_ctx.element = art->element;
 				nw_ctx.has_element = true;
+				nw_ctx.extra_elements_mask = art->extra_elements_mask;
 			}
 			no_wear = f.m(dfn, MK_SHIELD_NO_WEAR, &nw_ctx) > 0.0;
 		}

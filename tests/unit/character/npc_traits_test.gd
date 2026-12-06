@@ -40,9 +40,16 @@ func test_the_built_world_gives_every_person_traits() -> void:
 	var db: WorldDB = cached_world(7)
 	var people: Array = db.find("people", func(p): return bool(p.get("alive", false)) and not bool(p.get("is_beast", false)))
 	for p in people:
-		assert_eq(Array(p.get("npc_traits", {}).get("personality", [])).size(), 3, "%s has three personality traits" % p.id)
+		var pers_n: int = Array(p.get("npc_traits", {}).get("personality", [])).size()
+		if p.has("cast_key"):
+			assert_true(pers_n >= 3 and pers_n <= 6, "%s authored cast has 3-6 personality traits (got %d)" % [p.id, pers_n])
+		else:
+			assert_eq(pers_n, 3, "%s has three personality traits" % p.id)
 	var head: Dictionary = db.get_record("people", str(db.find("sects", func(s): return str(s.get("key", "")) == "thien_xu")[0].leader_id))
 	assert_eq(head.npc_traits.personality, ["arbitrary", "cautious", "calm"], "Thiên Xu's authored head keeps the authored traits")
+	var htn: Array = db.find("people", func(p): return str(p.get("cast_key", "")) == "han_tu_nguu")
+	if not htn.is_empty():
+		assert_eq(htn[0].npc_traits.personality, ["brave", "gregarious", "generous", "indulgent", "compassionate"], "Hàn Tử Ngưu keeps his 5 authored personality traits")
 
 
 func test_gained_traits_grant_refresh_replace_and_fade() -> void:

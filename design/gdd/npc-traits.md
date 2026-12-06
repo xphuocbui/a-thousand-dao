@@ -51,6 +51,8 @@ third thing a trait may do is **open** a hook (rule 8a) that another system turn
 2. **Four kinds** (user decision 2026-11-14; **ten since 2026-11-25**, rule 2a):
    - **Personality** (tính tình): **3** per person, never both sides of an opposed set. Fixed for life, with one narrow
      exception (rule 15).
+     **Amended 2026-12-06:** rolled random NPCs (and F4 fills) still always receive **3** personality traits, while
+     authored fixed-cast characters may hold **3–6** non-opposed personality traits (e.g., `han_tu_nguu` holds 5).
    - **Calling** (nghề nghiệp): **1** per person, the person's lifestyle (strategist, steward, alchemist, swordsman...). It
      follows the person's chosen path and may change when the path does (rule 14).
    - **Fate-given** (bẩm sinh; not *thiên định*, which is Character Stats' Fated birth mode): **0–2** per person, born with (heaven-favoured, ill-starred...). Rare, never lost. Fate-given traits come in opposed pairs too (Heaven-favoured / Ill-starred), and a person never holds both sides: the second draw (F4) removes the first trait and its opposite from the pool, as for personality.
@@ -1026,6 +1028,8 @@ step unless stated.
   **Amended 2026-11-25:** also no upbringing or two, a third path, a fourth talent, a third talent on a tier B or C
   person, a gift with its own flaw, a talent family opposed to a held kept fate, or an unknown v2 id. A person outside
   the total band is not a failure (AC-NT-50).
+  **Amended 2026-12-06:** authored fixed-cast characters are allowed **3–6** non-opposed personality traits (so 4–6
+  personality traits on an authored cast member is valid; `< 3` or `> 6` fails).
 
 **Timing, cost and determinism**
 

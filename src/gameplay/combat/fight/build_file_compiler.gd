@@ -96,8 +96,11 @@ const ART_KEYS := [
 	"talisman_template",
 	"talisman_free_slot",
 	"talisman_cost_cd_mult",
-	"free_slot_kind"
+	"free_slot_kind",
+	"extra_elements"
 ]
+## Maximum context tags per art (mirrors C++ fc::MAX_CTX_TAGS).
+const MAX_CTX_TAGS := 16
 ## The synthetic technique a Character's sheet lines are compiled as (fight.py treats it like any technique).
 const SHEET_ID := "character"
 
@@ -197,6 +200,7 @@ const _ART_KEYS_SET := {
 	"talisman_free_slot": true,
 	"talisman_cost_cd_mult": true,
 	"free_slot_kind": true,
+	"extra_elements": true,
 }
 
 ## Thread-safe weak cache of the 5 static lookup dictionaries per [GameData] instance.
@@ -569,6 +573,8 @@ func _expand(src: Dictionary) -> Dictionary:
 			alias[k] = _union(alias.get(k, []), d._stack_alias[k])
 		d["stack_alias"] = alias
 		d.erase("_stack_alias")
+	_apply_art_tag_grants(d)
+	d.erase("_art_tag_grant")
 	for tag in d.get("_only_tag", []):
 		var kept: Array = Array(d.get("arts", [])).filter(
 			func(a): return a is Dictionary and str(tag) in Array(a.get("tags", []))
@@ -600,6 +606,51 @@ func _expand(src: Dictionary) -> Dictionary:
 	d["unmodelled"] = unmod
 	d.erase("_pool_pct")
 	return d
+
+
+static func _apply_art_tag_grants(d: Dictionary) -> void:
+	var rules: Array = Array(d.get("_art_tag_grant", []))
+	if rules.is_empty():
+		return
+	var apply_list := func(art_list: Array) -> void:
+		for raw_a in art_list:
+			if not (raw_a is Dictionary):
+				continue
+			var a: Dictionary = raw_a as Dictionary
+			var el: String = str(a.get("element", ""))
+			var tags: Array = Array(a.get("tags", [])).duplicate()
+			var extra_els: Array = Array(a.get("extra_elements", [])).duplicate()
+			var changed := false
+			for raw_rule in rules:
+				if not (raw_rule is Dictionary):
+					continue
+				var rule: Dictionary = raw_rule as Dictionary
+				var if_tag: String = str(rule.get("if_tag", ""))
+				if if_tag == "":
+					continue
+				var matched: bool = (el == if_tag) or (if_tag in tags)
+				if not matched:
+					continue
+				for t_v in Array(rule.get("add_tags", [])):
+					var ts: String = str(t_v)
+					if ts == "" or (ts in tags):
+						continue
+					if tags.size() >= MAX_CTX_TAGS:
+						break
+					tags.append(ts)
+					changed = true
+				var also_el: String = str(rule.get("also_element", ""))
+				if also_el != "" and CombatConstants.ELEMENT_SET.has(also_el):
+					if not (also_el in extra_els):
+						extra_els.append(also_el)
+						changed = true
+			if changed:
+				a["tags"] = tags
+				if not extra_els.is_empty():
+					a["extra_elements"] = extra_els
+	apply_list.call(Array(d.get("arts", [])))
+	if d.get("alt_arts") is Array:
+		apply_list.call(d.alt_arts as Array)
 
 
 static func _scale_prep_mods(base_mods: Dictionary, factor: float) -> Dictionary:
@@ -947,6 +998,12 @@ func _add_library_effect(
 		d["_unscoped_to_scope"] = float(lib.unscoped_to_scope)
 	if bool(lib.get("carried_ground", false)):
 		d["_carried_ground"] = true
+	if lib.get("art_tag_grant") is Array:
+		if not d.has("_art_tag_grant"):
+			d["_art_tag_grant"] = []
+		for raw_rule in lib.art_tag_grant as Array:
+			if raw_rule is Dictionary:
+				(d._art_tag_grant as Array).append((raw_rule as Dictionary).duplicate(true))
 	if name == "Playing Past the Break":  # Effects rule 12 / carried-meter (Stage 6 b01): neutral fallback if unseeded
 		if not d.has("meters") or not (d.meters is Dictionary):
 			d["meters"] = {}
@@ -1406,6 +1463,19 @@ func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: S
 		var fsk: String = str(a.get("free_slot_kind", ""))
 		if fsk != "":
 			art["free_slot_kind"] = fsk
+		var extra_els_raw: Array = Array(a.get("extra_elements", []))
+		if not extra_els_raw.is_empty():
+			var extra_els_out: Array = []
+			for eel_v in extra_els_raw:
+				var eels: String = str(eel_v)
+				if eels == "":
+					continue
+				if not CombatConstants.ELEMENT_SET.has(eels):
+					errors.append("%s: extra_element %s is not an engine element" % [aid, eels])
+				elif not (eels in extra_els_out):
+					extra_els_out.append(eels)
+			if not extra_els_out.is_empty():
+				art["extra_elements"] = extra_els_out
 		arts.append(art)
 	return arts
 

@@ -1603,6 +1603,17 @@
           "{vocative_lead}đèn lồng trước mũi thuyền {self} vừa chớp ba lần—dấu hiệu của sóng ngầm trên bến chợ sông: {rumour}. {you} bước xuống bến nhớ nhìn kỹ người đối diện."
         ]
       }
+    },
+    "han_tu_nguu": {
+      "greet": {
+        "first_meeting": [
+          "Ái chà, gió cát Cô Yên Mạc thổi tới một vị khách mới! {self} là Lão Hàn, kẻ uống rượu chịu quen mặt ở cổng Đà Linh Trấn đây — {you} đứng đó làm gì, lại đây làm một ngụm cao lương cho đỡ khô cổ nào!"
+        ],
+        "accept": [
+          "Lại là {you} đấy à! Đừng nhìn thanh thiết đao bọc vải sau lưng {self} làm gì, lão già này cả đời chỉ biết đúng một nhát chém thẳng thôi — ngồi xuống uống chén rượu đi đã.",
+          "Hê, bước chân {you} hôm nay vững hơn trước rồi đấy! Đời tu hành dài lắm, giữ lấy cái tâm thẳng như mũi kiếm, còn mệt quá thì ghé {self} chia nhau bầu rượu nhạt."
+        ]
+      }
     }
   },
   "lines": {
@@ -6751,6 +6762,42 @@
         "accept"
       ],
       "text": "{vocative_lead}con bé {target} tối nào cũng ở lại diễn võ trường Cựu Hà Viện tập đến khuya vì muốn vào Đội Canh Chướng; có người bạn đáng tin như {you} khuyên nhủ kịp lúc, bọn {self} cũng đỡ lo nó làm liều."
+    },
+    {
+      "id": "bl_67_han_tu_nguu_friend",
+      "target_cast_key": "han_tu_nguu",
+      "tie_kinds": [
+        "friend",
+        "ket_nghia"
+      ],
+      "speaker_sect_keys": [],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "{vocative_lead}nghe nói {you} từng ngồi uống cạn vò cao lương với lão {target} ở cổng Đà Linh Trấn à? Người ngoài cứ tưởng lão là gã kiếm khách uống rượu chịu ham vui, nhưng ai từng thấy lão đặt bầu rượu xuống rồi mới biết không tông môn nào dám chọc giận bạn của lão đâu!"
+    },
+    {
+      "id": "bl_68_han_tu_nguu_rival",
+      "target_cast_key": "han_tu_nguu",
+      "tie_kinds": [
+        "rival"
+      ],
+      "speaker_sect_keys": [
+        "thien_xu",
+        "bang_tam"
+      ],
+      "verbs": [
+        "greet",
+        "about"
+      ],
+      "results": [
+        "accept"
+      ],
+      "text": "{vocative_lead}{target} miệng lúc nào cũng cười khà khà bảo mình chỉ biết mỗi một nhát chém thẳng, nhưng ngay cả trưởng lão đại tông cũng chẳng ai muốn thử đỡ nhát kiếm ấy; {you} dám coi lão là đối thủ thì gan cũng lớn thật đấy."
     }
   ],
   "regional_rumours": [

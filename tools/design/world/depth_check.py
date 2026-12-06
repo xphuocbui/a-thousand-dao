@@ -190,8 +190,8 @@ def main():
         band_max[tier] = max(band_max[tier], n_tr)
         if tier == "A" and not tr.get("talent"):
             band["A_no_talent"] += 1
-        if len(tr.get("personality", [])) != 3:
-            f("trait", "%s: %d personality traits" % (where, len(tr.get("personality", []))))
+        if not (3 <= len(tr.get("personality", [])) <= 6):
+            f("trait", "%s: %d personality traits (expected 3-6)" % (where, len(tr.get("personality", []))))
         sets = [pers_set.get(x) for x in tr.get("personality", []) if x in pers_set]
         if len(set(sets)) < len(sets):
             f("trait", "%s: opposite personality traits %s" % (where, tr.get("personality")))

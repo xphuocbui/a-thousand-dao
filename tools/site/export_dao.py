@@ -682,8 +682,8 @@ def run_selftest(payload: dict[str, Any]) -> list[str]:
         errs.append(f"Expected 44,599 total nodes, got {counts.get('nodes')}")
     if counts.get("capstones") != 954:
         errs.append(f"Expected 954 capstones, got {counts.get('capstones')}")
-    if counts.get("practitioners") != 268:
-        errs.append(f"Expected 268 canonical practitioners, got {counts.get('practitioners')}")
+    if counts.get("practitioners") != 269:
+        errs.append(f"Expected 269 canonical practitioners, got {counts.get('practitioners')}")
     if len(effects) == 0:
         errs.append("Effects table is empty")
 
