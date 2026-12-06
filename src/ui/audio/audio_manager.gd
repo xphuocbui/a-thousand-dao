@@ -9,6 +9,8 @@ signal music_track_started(track: Dictionary)
 ## Forwarded from [MusicDirector] when the active music pool changes.
 signal music_pool_changed(pool_id: String)
 
+const _COMBAT_SFX_MIXER_SCRIPT_PATH: String = "res://src/ui/audio/combat_sfx_mixer.gd"
+
 ## Audio bus volume/mute controller.
 var bus_controller := AudioBusController.new()
 ## Drop-in audio file catalog & lazy stream cache.
@@ -17,6 +19,9 @@ var catalog := AudioCatalog.new()
 var music := MusicDirector.new()
 ## Pooled SFX / UI / Ambience cue router.
 var cues := AudioCueRouter.new()
+## Dedicated layered combat SFX mixer (mounted lazily via [method get_combat_sfx] or
+## [method configure_combat_sfx] to avoid cyclic compile-time script references).
+var combat_sfx: Node = null
 
 var _audio_cfg: Dictionary = {}
 var _settings: PlayerSettings = null
@@ -25,11 +30,17 @@ var _children_mounted: bool = false
 
 func _init() -> void:
 	name = "AudioManager"
+	set_process(false)
 	_mount_children()
 
 
 func _ready() -> void:
 	_mount_children()
+	set_process(bus_controller.is_music_ducked())
+
+
+func _process(delta: float) -> void:
+	step_music_duck(delta)
 
 
 ## Configures the full audio stack from [param audio_cfg] (`gd.file("audio_config")`) and optional
@@ -109,10 +120,63 @@ func current_music_track() -> Dictionary:
 	return music.current_track()
 
 
+## Temporarily ducks the `"Music"` bus by [param db] (clamped to `[-12.0, 0.0]`) for
+## [param duration_sec] seconds, smoothly restoring to the user's configured Music volume.
+func duck_music(db: float, duration_sec: float) -> void:
+	bus_controller.duck_music(db, duration_sec)
+	set_process(bus_controller.is_music_ducked())
+
+
+## Immediately cancels any active music ducking and restores the exact user `"Music"` bus volume.
+func restore_music_duck() -> void:
+	bus_controller.restore_music_duck()
+	set_process(false)
+
+
+## Returns the current temporary `"Music"` bus ducking offset in decibels (`<= 0.0`).
+func current_music_duck_db() -> float:
+	return bus_controller.current_music_duck_db()
+
+
+## Advances active music ducking restoration by [param delta] seconds (callable directly in tests).
+func step_music_duck(delta: float) -> void:
+	bus_controller.step_duck(delta)
+	if not bus_controller.is_music_ducked():
+		set_process(false)
+
+
+## Returns the mounted [CombatSfxMixer] child node, creating and attaching it on first access.
+func get_combat_sfx() -> Node:
+	if combat_sfx != null and is_instance_valid(combat_sfx):
+		return combat_sfx
+	if not ResourceLoader.exists(_COMBAT_SFX_MIXER_SCRIPT_PATH):
+		return null
+	var script_res: Resource = ResourceLoader.load(_COMBAT_SFX_MIXER_SCRIPT_PATH)
+	if not (script_res is GDScript):
+		return null
+	var mixer_obj: Variant = (script_res as GDScript).new()
+	if not (mixer_obj is Node):
+		return null
+	combat_sfx = mixer_obj as Node
+	add_child(combat_sfx)
+	return combat_sfx
+
+
+## Configures the mounted [CombatSfxMixer] from [param recipes] (`sfx_recipes.json`) and optional
+## [param base_dir], wiring this [AudioManager] for Tier-3 music ducking automatically.
+func configure_combat_sfx(recipes: Dictionary, base_dir: String = "res://assets/audio/sfx") -> Node:
+	var mixer: Node = get_combat_sfx()
+	if mixer != null and mixer.has_method("configure"):
+		mixer.call("configure", recipes, self, base_dir)
+	return mixer
+
+
 ## Rescans all drop-in audio folders and clears stale cached streams.
 func rescan_audio() -> void:
 	catalog.clear_stream_cache()
 	catalog.rescan()
+	if combat_sfx != null and is_instance_valid(combat_sfx) and combat_sfx.has_method("clear_stream_cache"):
+		combat_sfx.call("clear_stream_cache")
 
 
 func _mount_children() -> void:

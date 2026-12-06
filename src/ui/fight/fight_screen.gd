@@ -219,6 +219,15 @@ var _syncing: bool = false
 var _strips: Array[TextureRect] = []  # the carved strips behind the header and the playback bar (the top bar's)
 var _vignette := TextureRect.new()  # a soft darkening at the board's edges (depth, as in the picked mock-up)
 var _plate: StyleBoxFlat = null  # the floating numbers' plate (fight-screen.md Accessibility)
+var _vfx_layer := FightVfxLayer.new()
+var _sfx_mixer := CombatSfxMixer.new()
+var _audio_manager: AudioManager = null
+var _vfx_recipes: Dictionary = {}
+var _sfx_recipes: Dictionary = {}
+var _vfx_last_t: float = 0.0
+var _vfx_last_row_idx: int = -1
+var _ward_prev_active: Dictionary = {"A": false, "B": false}
+var _ward_prev_ratio: Dictionary = {"A": 0.0, "B": 0.0}
 
 
 func _init() -> void:
@@ -615,6 +624,12 @@ func _init() -> void:
 	_prep_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_prep_overlay.add_theme_stylebox_override(&"panel", _W.sb(Color("#1C130E", 0.98), Color("#C9A25A"), 2, 6, 18, 14))
 	add_child(_prep_overlay)
+	_vfx_layer.name = "FightVfxLayer"
+	add_child(_vfx_layer)
+	_vfx_layer.configure(vfx_anchors(), _vfx_recipes)
+	_sfx_mixer.name = "CombatSfxMixer"
+	add_child(_sfx_mixer)
+	_sfx_mixer.configure(_sfx_recipes, _audio_manager)
 	resized.connect(_on_resized)
 
 
@@ -898,8 +913,9 @@ static func _diamond_texture(px: int, fill: Color, edge: Color) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Sets the screen's knobs (ui_hud.json "fight_screen").
-func configure(cfg: Dictionary) -> void:
+## Sets the screen's knobs (ui_hud.json "fight_screen") and optional [param gd] ([GameData]) providing
+## `vfx_recipes.json` and `sfx_recipes.json` for [FightVfxLayer] and [CombatSfxMixer].
+func configure(cfg: Dictionary, gd: GameData = null) -> void:
 	_cfg = cfg
 	_effect_icon_cache.clear()
 	var er_v: Variant = cfg.get("engine_rules", null)
@@ -912,6 +928,30 @@ func configure(cfg: Dictionary) -> void:
 			var hp_b: FightStatBar = _cols[side].hp as FightStatBar
 			hp_b.lag_hold_sec = float(_cfg.get("hp_lag_hold_ms", 150)) / 1000.0
 			hp_b.lag_drain_sec = float(_cfg.get("hp_lag_drain_ms", 600)) / 1000.0
+	var next_vfx: Dictionary = {}
+	var next_sfx: Dictionary = {}
+	if gd != null and gd.registry != null:
+		if gd.registry.has_file("vfx_recipes"):
+			var vr_v: Variant = gd.file("vfx_recipes")
+			if vr_v is Dictionary:
+				next_vfx = vr_v as Dictionary
+		if gd.registry.has_file("sfx_recipes"):
+			var sr_v: Variant = gd.file("sfx_recipes")
+			if sr_v is Dictionary:
+				next_sfx = sr_v as Dictionary
+	if cfg.has("vfx_recipes") and cfg["vfx_recipes"] is Dictionary:
+		next_vfx = cfg["vfx_recipes"] as Dictionary
+	if cfg.has("sfx_recipes") and cfg["sfx_recipes"] is Dictionary:
+		next_sfx = cfg["sfx_recipes"] as Dictionary
+	_vfx_recipes = next_vfx
+	_sfx_recipes = next_sfx
+	_vfx_layer.configure(vfx_anchors(), _vfx_recipes)
+	_vfx_layer.set_speed(_speed)
+	_vfx_layer.set_reduced_motion(_reduced_motion)
+	_vfx_layer.set_colourblind(_colourblind)
+	_vfx_layer.set_suppressed(_log_open)
+	_sfx_mixer.configure(_sfx_recipes, _audio_manager)
+	_sfx_mixer.set_speed(_speed)
 
 
 ## Refreshes all FightScreen chrome, filter chips, columns, log, and prep overlay on [signal Loc.locale_changed].
@@ -1066,6 +1106,7 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 		_log_opts = FightLog.default_options({})
 	_apply_unit_frame_responsive()
 	_render()
+	_reset_vfx_sfx_for_scrub(true)
 	_snap_hp_lags()
 	visible = true
 	_clamp_root_vbox.call_deferred()
@@ -1716,10 +1757,28 @@ func vfx_anchors() -> Dictionary:
 	}
 
 
+## Returns the mounted [FightVfxLayer] driving multi-beat combat VFX choreography and persistent Ward Mandalas.
+func vfx_layer() -> FightVfxLayer:
+	return _vfx_layer
+
+
+## Returns the mounted [CombatSfxMixer] driving layered combat SFX stems and Tier-3 music ducking.
+func sfx_mixer() -> CombatSfxMixer:
+	return _sfx_mixer
+
+
+## Binds the Presentation-layer [AudioManager] so Tier-3 ultimates can temporarily duck the `"Music"` bus.
+func set_audio_manager(am: AudioManager) -> void:
+	_audio_manager = am
+	_sfx_mixer.configure(_sfx_recipes, _audio_manager)
+	_sfx_mixer.set_speed(_speed)
+
+
 ## Opens or closes the centered Parchment Log Drawer overlay (z_index = 18).
 func set_log_open(open: bool) -> void:
 	_log_open = open
 	_log_drawer.visible = open
+	_vfx_layer.set_suppressed(open)
 	if open:
 		_layout_log_drawer()
 	_sync_log_drawer_btn()
@@ -1746,6 +1805,7 @@ func set_reduced_motion(on: bool) -> void:
 	_reduced_motion = on
 	if _backdrop_mat != null:
 		_backdrop_mat.set_shader_parameter("reduced_motion", _effective_reduced_motion())
+	_vfx_layer.set_reduced_motion(on)
 	if on:
 		_snap_hp_lags()
 	_overlay.queue_redraw()
@@ -1810,18 +1870,23 @@ func close_screen() -> void:
 		return
 	close_hit_breakdown()
 	set_log_open(false)
-	visible = false
 	_playing = false
+	_reset_vfx_sfx_for_scrub(false)
+	visible = false
 	closed.emit()
 
 
 func _process(delta: float) -> void:
 	if not visible or not _playing or _pb == null:
 		return
+	var prev_t: float = _t
+	var was_playing: bool = _playing
 	_t = minf(float(_pb.end_ms), _t + delta * 1000.0 * _speed)
 	if ended():
 		_playing = false
 	_render()
+	if was_playing and delta > 0.0 and delta <= 1.5 and _t > prev_t:
+		_dispatch_forward_vfx_sfx(prev_t, _t)
 	step_hp_lag(delta)
 
 
@@ -1830,6 +1895,7 @@ func set_colourblind(on: bool) -> void:
 	if _colourblind == on:
 		return
 	_colourblind = on
+	_vfx_layer.set_colourblind(on)
 	_apply_colourblind_styles()
 	if _pb != null:
 		_log_key = ""
@@ -1907,6 +1973,8 @@ func _sync_diagram_toggle_ui() -> void:
 
 func _set_speed(sp: float) -> void:
 	_speed = sp
+	_vfx_layer.set_speed(_speed)
+	_sfx_mixer.set_speed(_speed)
 	for i in mini(_speed_buttons.size(), SPEEDS.size()):
 		_speed_buttons[i].set_pressed_no_signal(is_equal_approx(_speed, SPEEDS[i]))
 
@@ -1984,6 +2052,7 @@ func _toggle() -> void:
 	_playing = not _playing
 	_render()
 	if restarted:
+		_reset_vfx_sfx_for_scrub(true)
 		_snap_hp_lags()
 
 
@@ -1991,6 +2060,7 @@ func _skip() -> void:
 	_t = float(_pb.end_ms)
 	_playing = false
 	_render()
+	_reset_vfx_sfx_for_scrub(false)
 	_snap_hp_lags()
 
 
@@ -1999,6 +2069,7 @@ func _seek(t_ms: float) -> void:
 	_t = clampf(t_ms, 0.0, float(_pb.end_ms))
 	_playing = false
 	_render()
+	_reset_vfx_sfx_for_scrub(false)
 	if _t < prev_t or absf(_t - prev_t) > 1500.0:
 		_snap_hp_lags()
 
@@ -2017,8 +2088,399 @@ func _step(dir: int) -> void:
 			target = tm
 	_t = target
 	_render()
+	if dir < 0:
+		_reset_vfx_sfx_for_scrub(false)
+	else:
+		_vfx_last_t = _t
+		_vfx_last_row_idx = _row_index_at_or_before(_t)
+		_sfx_mixer.stop_all()
+		_snapshot_ward_prev_state()
 	if dir < 0 or absf(_t - prev_t) > 1500.0:
 		_snap_hp_lags()
+
+
+# --- VFX / SFX Event Dispatch & Scrub-Safe Ward Sync -----------------------------------------------------------------
+
+
+func _row_index_at_or_before(t_ms: float) -> int:
+	if _pb == null:
+		return -1
+	var last_idx: int = -1
+	for i in _pb.rows.size():
+		var r: Dictionary = _pb.rows[i] as Dictionary
+		if float(r.get("t_ms", 0.0)) <= t_ms:
+			last_idx = i
+		else:
+			break
+	return last_idx
+
+
+func _reset_vfx_sfx_for_scrub(reset_to_start: bool) -> void:
+	_vfx_last_t = _t
+	_vfx_last_row_idx = -1 if reset_to_start else _row_index_at_or_before(_t)
+	_vfx_layer.clear_transient()
+	_sfx_mixer.stop_all()
+	_snapshot_ward_prev_state()
+
+
+func _snapshot_ward_prev_state() -> void:
+	for side in ["A", "B"]:
+		var ws: Dictionary = _compute_ward_state(side)
+		_ward_prev_active[side] = bool(ws.get("active", false))
+		_ward_prev_ratio[side] = float(ws.get("ratio", 0.0))
+
+
+func _sync_ward_mandalas() -> void:
+	if _pb == null or _state.is_empty():
+		for side in ["A", "B"]:
+			_vfx_layer.sync_ward_state(side, "", 0.0, false)
+		return
+	for side in ["A", "B"]:
+		var ws: Dictionary = _compute_ward_state(side)
+		_vfx_layer.sync_ward_state(
+			side,
+			str(ws.get("ward_id", "")),
+			float(ws.get("ratio", 0.0)),
+			bool(ws.get("active", false))
+		)
+
+
+func _active_ward_id(side: String) -> String:
+	var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+	var wards: Array = Array(info.get("wards", []))
+	var fallback_id: String = ""
+	for raw_w in wards:
+		if not (raw_w is Dictionary):
+			continue
+		var wd: Dictionary = raw_w as Dictionary
+		var wid: String = str(wd.get("id", ""))
+		if wid == "":
+			continue
+		if fallback_id == "":
+			fallback_id = wid
+		if float(wd.get("shield", 0.0)) > 0.0 or str(wd.get("model", "")).to_lower() == "shield":
+			return wid
+	return fallback_id
+
+
+func _compute_ward_state(side: String) -> Dictionary:
+	if _pb == null or _state.is_empty() or _fight.is_empty():
+		return {"ward_id": "", "ratio": 0.0, "active": false, "ward_max": 0.0, "ward_cur": 0.0}
+	var info: Dictionary = _fight.get("a" if side == "A" else "b", {}) as Dictionary
+	var st: Dictionary = _state.get("sides", {}).get(side, {}) as Dictionary
+	var ward_id: String = _active_ward_id(side)
+	var ward_max: float = 0.0
+	for raw_sh in Array(info.get("shields", [])):
+		if raw_sh is Dictionary and not bool((raw_sh as Dictionary).get("body", false)):
+			ward_max += maxf(0.0, float((raw_sh as Dictionary).get("size", 0.0)))
+	if ward_max <= 0.0:
+		for raw_w in Array(info.get("wards", [])):
+			if raw_w is Dictionary:
+				ward_max += maxf(0.0, float((raw_w as Dictionary).get("shield", 0.0)))
+
+	var ward_cur: float = ward_max
+	var ward_broken: bool = false
+	var raised_non_shield: bool = false
+	for raw_r in Array(_state.get("log", [])):
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var kind: String = str(r.get("kind", "")).to_lower()
+		var r_side: String = str(r.get("side", ""))
+		var vals: Array = Array(r.get("values", []))
+		if kind in ["tal_ward", "ward_raise"] and r_side == side:
+			var r_art: String = str(r.get("art", ""))
+			if r_art != "":
+				ward_id = r_art
+			var add_sz: float = float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0))
+			if add_sz > 0.0:
+				ward_max += add_sz
+				ward_cur += add_sz
+				ward_broken = false
+			else:
+				raised_non_shield = true
+				ward_broken = false
+		elif kind in ["ward_break", "ward_shatter"] and r_side == side:
+			ward_cur = 0.0
+			ward_broken = true
+		elif kind == "ward_absorb" and r_side == side:
+			var soak_a: float = float(r.get("amount", float(vals[0]) if vals.size() > 0 else 0.0))
+			if soak_a > 0.0 and ward_max > 0.0:
+				ward_cur = maxf(0.0, ward_cur - soak_a)
+		elif kind == "defend" and r_side == side:
+			var soak_d: float = float(r.get("ward_sh", 0.0))
+			if soak_d > 0.0 and ward_max > 0.0:
+				ward_cur = maxf(0.0, ward_cur - soak_d)
+		elif kind == "hit":
+			var target: String = (
+				str(r.get("other", "")) if str(r.get("other", "")) in ["A", "B"] else FightPlayback.foe_of(r_side)
+			)
+			if target == side and ward_max > 0.0 and ward_cur > 0.0:
+				if r.has("ward_sh"):
+					ward_cur = maxf(0.0, ward_cur - maxf(0.0, float(r.get("ward_sh", 0.0))))
+				elif vals.size() >= 2:
+					var absorbed: float = maxf(0.0, float(vals[0]) - float(vals[1]))
+					if absorbed > 0.0:
+						ward_cur = maxf(0.0, ward_cur - minf(ward_cur, absorbed))
+
+	if bool(st.get("down", false)):
+		return {"ward_id": ward_id, "ratio": 0.0, "active": false, "ward_max": ward_max, "ward_cur": 0.0}
+	if ward_max > 0.0:
+		var ratio: float = clampf(ward_cur / ward_max, 0.0, 1.0)
+		var is_active: bool = (not ward_broken) and ratio > 0.0
+		return {
+			"ward_id": ward_id,
+			"ratio": ratio if is_active else 0.0,
+			"active": is_active,
+			"ward_max": ward_max,
+			"ward_cur": ward_cur if is_active else 0.0,
+		}
+	if (ward_id != "" or raised_non_shield) and not ward_broken:
+		var max_q: float = float(_pb.max_qi.get(side, 1.0))
+		var cur_q: float = float(st.get("qi", max_q))
+		var q_ratio: float = clampf(cur_q / max_q, 0.0, 1.0) if max_q > 1.0 else 1.0
+		return {
+			"ward_id": ward_id,
+			"ratio": q_ratio,
+			"active": q_ratio > 0.0,
+			"ward_max": 0.0,
+			"ward_cur": 0.0,
+		}
+	return {"ward_id": ward_id, "ratio": 0.0, "active": false, "ward_max": 0.0, "ward_cur": 0.0}
+
+
+func _is_tribulation_fight() -> bool:
+	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 0)))
+	return bool(_fight.get("is_tribulation", false)) or wave > 0
+
+
+func _is_tribulation_strike_row(r: Dictionary) -> bool:
+	var kind: String = str(r.get("kind", "")).to_lower()
+	if kind in ["tribulation", "tribulation_strike"]:
+		return true
+	var aid: String = str(r.get("art", "")).to_lower()
+	if aid.contains("tribulation") or str(r.get("hit_kind", "")).to_lower() == "tribulation":
+		return true
+	if _is_tribulation_fight() and str(r.get("side", "")) == "B":
+		var arts_tbl: Variant = _vfx_recipes.get("arts", {})
+		if aid == "" or not (arts_tbl is Dictionary and (arts_tbl as Dictionary).has(str(r.get("art", "")))):
+			return true
+	return false
+
+
+func _tribulation_meta(r: Dictionary) -> Dictionary:
+	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 1)))
+	var info_b: Dictionary = _fight.get("b", {}) as Dictionary
+	var art_id: String = str(r.get("art", ""))
+	var art_name: String = (
+		FightLog.humanize_id(art_id)
+		if art_id != ""
+		else _tr("ui.map.heavenly_tribulation_2")
+	)
+	return {
+		"art_name": art_name,
+		"caster_name": str(info_b.get("name", _tr("ui.map.heavenly_tribulation_2"))),
+		"element": "thunder",
+		"wave": maxi(1, wave),
+	}
+
+
+func _build_art_vfx_meta(caster_side: String, art_id: String) -> Dictionary:
+	var info: Dictionary = _fight.get("a" if caster_side == "A" else "b", {}) as Dictionary
+	var arts: Array = Array(info.get("arts", []))
+	var art_name: String = ""
+	var element: String = "phys"
+	var slot_idx: int = -1
+	for i in arts.size():
+		if arts[i] is Dictionary and str((arts[i] as Dictionary).get("id", "")) == art_id:
+			var ad: Dictionary = arts[i] as Dictionary
+			art_name = str(ad.get("name", ""))
+			element = str(ad.get("element", ad.get("dtype", "phys")))
+			if element == "":
+				element = str(ad.get("dtype", "phys"))
+			slot_idx = i
+			break
+	if art_name == "":
+		art_name = FightLog.humanize_id(art_id) if art_id != "" else "Basic Attack"
+	if element == "":
+		element = "phys"
+	var meta: Dictionary = {
+		"art_name": art_name,
+		"caster_name": str(info.get("name", "")),
+		"element": element,
+	}
+	if slot_idx >= 0 and _cols.has(caster_side):
+		var slots: Array = Array(_cols[caster_side].get("slots", []))
+		if slot_idx < slots.size() and slots[slot_idx] is Control:
+			var slot_ctl: Control = slots[slot_idx] as Control
+			if is_instance_valid(slot_ctl) and slot_ctl.is_inside_tree():
+				var srect: Rect2 = slot_ctl.get_global_rect()
+				if srect.size.x > 0.0 and srect.size.y > 0.0:
+					meta["slot_global_center"] = srect.get_center()
+	return meta
+
+
+func _companion_vfx_info(caster_side: String, comp_id: String) -> Dictionary:
+	var info: Dictionary = _fight.get("a" if caster_side == "A" else "b", {}) as Dictionary
+	var comps: Array = Array(info.get("companions", []))
+	var is_swarm: bool = comp_id.to_lower().contains("swarm") or comp_id.to_lower().contains("insect")
+	var cname: String = FightLog.humanize_id(comp_id) if comp_id != "" else "Companion"
+	var elem: String = "phys"
+	for raw_c in comps:
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
+		if cid == comp_id:
+			var ckind: String = str(cd.get("kind", cd.get("type", cd.get("category", "")))).to_lower()
+			if ckind.contains("swarm") or ckind.contains("insect") or ckind.contains("colony"):
+				is_swarm = true
+			cname = str(cd.get("name", cname))
+			elem = str(cd.get("element", cd.get("dtype", elem)))
+			break
+	var arch: String = "insect_swarm_cloud" if is_swarm else "spirit_beast_swoop"
+	return {
+		"archetype": arch,
+		"meta": {
+			"art_name": cname,
+			"caster_name": str(info.get("name", "")),
+			"element": elem if elem != "" else ("wood" if is_swarm else "phys"),
+			"archetype": arch,
+			"tier_override": 1,
+			"tier": 1,
+		},
+	}
+
+
+func _dispatch_forward_vfx_sfx(prev_t: float, cur_t: float) -> void:
+	if _pb == null or cur_t <= prev_t:
+		return
+	var dispatched_arts: Dictionary = {}
+	var dispatched_tribs: Dictionary = {}
+	var cur_wards: Dictionary = {
+		"A": _compute_ward_state("A"),
+		"B": _compute_ward_state("B"),
+	}
+	var start_idx: int = maxi(0, _vfx_last_row_idx + 1)
+	for i in range(start_idx, _pb.rows.size()):
+		var raw_r: Variant = _pb.rows[i]
+		if not (raw_r is Dictionary):
+			continue
+		var r: Dictionary = raw_r as Dictionary
+		var tm: float = float(r.get("t_ms", 0.0))
+		if tm > cur_t:
+			break
+		_vfx_last_row_idx = i
+		if tm < prev_t - 0.001 and not (prev_t <= 0.0 and tm <= 0.0):
+			continue
+
+		var kind: String = str(r.get("kind", "")).to_lower()
+		var side: String = str(r.get("side", "A"))
+		var other: String = str(r.get("other", ""))
+		var target_side: String = other if other in ["A", "B"] else FightPlayback.foe_of(side)
+		var art_id: String = str(r.get("art", ""))
+		var tm_key: int = int(round(tm))
+
+		match kind:
+			"tribulation", "tribulation_strike":
+				var t_tgt: String = other if other in ["A", "B"] else ("A" if side == "B" else target_side)
+				_vfx_layer.play_tribulation_strike(t_tgt, _tribulation_meta(r))
+				_sfx_mixer.play_tribulation_strike()
+				dispatched_tribs["%s|%d" % [t_tgt, tm_key]] = true
+			"art":
+				if _is_tribulation_strike_row(r):
+					_vfx_layer.play_tribulation_strike(target_side, _tribulation_meta(r))
+					_sfx_mixer.play_tribulation_strike()
+					dispatched_tribs["%s|%d" % [target_side, tm_key]] = true
+				else:
+					var meta: Dictionary = _build_art_vfx_meta(side, art_id)
+					_vfx_layer.play_art(art_id, side, target_side, meta)
+					_sfx_mixer.play_art(art_id, meta)
+				dispatched_arts["%s|%s|%d" % [side, art_id, tm_key]] = true
+			"hit":
+				var hit_kind: String = str(r.get("hit_kind", "")).to_lower()
+				if hit_kind == "companion":
+					var cinfo: Dictionary = _companion_vfx_info(side, art_id)
+					var c_arch: String = str(cinfo["archetype"])
+					var c_meta: Dictionary = cinfo["meta"] as Dictionary
+					_vfx_layer.play_art(c_arch, side, target_side, c_meta)
+					_sfx_mixer.play_art(c_arch, c_meta)
+				elif _is_tribulation_strike_row(r):
+					var tk: String = "%s|%d" % [target_side, tm_key]
+					if not dispatched_tribs.has(tk):
+						_vfx_layer.play_tribulation_strike(target_side, _tribulation_meta(r))
+						_sfx_mixer.play_tribulation_strike()
+						dispatched_tribs[tk] = true
+				else:
+					var ak: String = "%s|%s|%d" % [side, art_id, tm_key]
+					if not dispatched_arts.has(ak):
+						if art_id != "":
+							var meta_h: Dictionary = _build_art_vfx_meta(side, art_id)
+							_vfx_layer.play_art(art_id, side, target_side, meta_h)
+							_sfx_mixer.play_art(art_id, meta_h)
+						else:
+							var basic_meta := {
+								"art_name": "Basic Attack",
+								"element": "phys",
+								"archetype": "single_slash",
+								"tier_override": 0,
+								"tier": 0,
+							}
+							_vfx_layer.play_art("basic_attack", side, target_side, basic_meta)
+							_sfx_mixer.play_art("basic_attack", basic_meta)
+						dispatched_arts[ak] = true
+				_dispatch_ward_soak_from_hit(r, target_side, cur_wards[target_side] as Dictionary)
+			"defend":
+				if float(r.get("ward_sh", 0.0)) > 0.0 and side in ["A", "B"]:
+					_dispatch_ward_soak_from_hit(r, side, cur_wards[side] as Dictionary)
+			"ward_absorb":
+				if side in ["A", "B"]:
+					var wid_a: String = art_id if art_id != "" else _active_ward_id(side)
+					_vfx_layer.trigger_ward_absorb(side)
+					_sfx_mixer.play_ward_event(wid_a, "absorb")
+			"ward_break", "ward_shatter":
+				if side in ["A", "B"]:
+					var wid_b: String = art_id if art_id != "" else _active_ward_id(side)
+					_vfx_layer.trigger_ward_shatter(side, wid_b)
+					_sfx_mixer.play_ward_event(wid_b, "shatter")
+					_ward_prev_active[side] = false
+					_ward_prev_ratio[side] = 0.0
+			"tal_ward", "ward_raise":
+				if side in ["A", "B"]:
+					var wid_r: String = art_id if art_id != "" else _active_ward_id(side)
+					_sfx_mixer.play_ward_event(wid_r, "raise")
+					_ward_prev_active[side] = true
+
+	_vfx_last_t = cur_t
+	for s in ["A", "B"]:
+		var ws_now: Dictionary = cur_wards[s] as Dictionary
+		_ward_prev_active[s] = bool(ws_now.get("active", false))
+		_ward_prev_ratio[s] = float(ws_now.get("ratio", 0.0))
+
+
+func _dispatch_ward_soak_from_hit(r: Dictionary, target_side: String, ws_now: Dictionary) -> void:
+	if not (target_side in ["A", "B"]):
+		return
+	var was_active: bool = bool(_ward_prev_active.get(target_side, false))
+	var explicit_soak: float = float(r.get("ward_sh", 0.0))
+	var vals: Array = Array(r.get("values", []))
+	var inferred_soak: float = 0.0
+	if explicit_soak <= 0.0 and was_active and float(ws_now.get("ward_max", 0.0)) > 0.0 and vals.size() >= 2:
+		inferred_soak = maxf(0.0, float(vals[0]) - float(vals[1]))
+	if explicit_soak <= 0.0 and inferred_soak <= 0.0:
+		return
+	var wid: String = str(ws_now.get("ward_id", ""))
+	if wid == "":
+		wid = _active_ward_id(target_side)
+	var now_active: bool = bool(ws_now.get("active", false))
+	if was_active and not now_active:
+		_vfx_layer.trigger_ward_shatter(target_side, wid)
+		_sfx_mixer.play_ward_event(wid, "shatter")
+		_ward_prev_active[target_side] = false
+		_ward_prev_ratio[target_side] = 0.0
+	elif now_active or explicit_soak > 0.0:
+		_vfx_layer.trigger_ward_absorb(target_side)
+		_sfx_mixer.play_ward_event(wid, "absorb")
 
 
 # --- Rendering --------------------------------------------------------------------------------------------------------
@@ -2054,6 +2516,7 @@ func _render() -> void:
 	_render_result_overlay()
 	_update_tribulation_badge()
 	_render_talismans_used()
+	_sync_ward_mandalas()
 	_overlay.queue_redraw()
 	_float_overlay.queue_redraw()
 
@@ -4168,6 +4631,32 @@ func compute_float_numbers() -> Array[Dictionary]:
 	return out
 
 
+## Computes the vertical spawn baseline (in [member _float_overlay] local pixels) for floating
+## damage/heal numbers on [param side] ("A" or "B"), lifted 30 px above `UnitInfoScrim`'s top edge
+## into the open Duel Scroll so HP/Ward bars stay 100% unobstructed even during dense multi-hit volleys.
+func float_number_origin_y(side: String, font_height: float = 18.0) -> float:
+	var lift_px: float = 30.0
+	var top_ref_y: float = -1.0
+	if _cols.has(side):
+		var scrim: Control = _cols[side].get("unit_scrim", null) as Control
+		if scrim != null and is_instance_valid(scrim):
+			var srect: Rect2 = scrim.get_global_rect()
+			if srect.size.y > 1.0:
+				top_ref_y = srect.position.y - _float_overlay.global_position.y
+		if top_ref_y < 0.0 and _cols[side].has("hp") and _cols[side].hp is Control:
+			var hrect: Rect2 = (_cols[side].hp as Control).get_global_rect()
+			if hrect.size.y > 1.0:
+				top_ref_y = hrect.position.y - _float_overlay.global_position.y
+	if top_ref_y < 0.0:
+		return maxf(font_height + 4.0, 48.0)
+	var min_y: float = font_height + 4.0
+	var duel_rect: Rect2 = _duel_scroll.get_global_rect()
+	if duel_rect.size.y > font_height + 12.0:
+		var duel_top_local: float = duel_rect.position.y - _float_overlay.global_position.y
+		min_y = maxf(min_y, duel_top_local + font_height + 6.0)
+	return maxf(min_y, top_ref_y - lift_px)
+
+
 func _draw_float_overlay() -> void:
 	if _pb == null or _state.is_empty():
 		return
@@ -4183,6 +4672,10 @@ func _draw_float_overlay() -> void:
 		return
 	var fs: int = 17
 	var fh: float = font.get_height(fs)
+	var min_y: float = fh + 4.0
+	var duel_rect: Rect2 = _duel_scroll.get_global_rect()
+	if duel_rect.size.y > fh + 12.0:
+		min_y = maxf(min_y, (duel_rect.position.y - _float_overlay.global_position.y) + fh + 6.0)
 	var placed: Dictionary = {"A": [], "B": []}
 	for it in items:
 		var side_s: String = str(it.side)
@@ -4198,15 +4691,16 @@ func _draw_float_overlay() -> void:
 		var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var span_left: float = rect.position.x + 2.0
 		var span_right: float = rect.end.x - 2.0
-		var lane: Control = _cols[side_s].get("callout_lane", null) as Control
-		if lane != null:
-			var lrect: Rect2 = lane.get_global_rect()
-			if lrect.size.x >= tw + 8.0:
-				span_left = lrect.position.x - _float_overlay.global_position.x + 4.0
-				span_right = span_left + lrect.size.x - 8.0
+		var scrim: Control = _cols[side_s].get("unit_scrim", null) as Control
+		if scrim != null and is_instance_valid(scrim):
+			var srect: Rect2 = scrim.get_global_rect()
+			if srect.size.x >= tw + 8.0:
+				span_left = srect.position.x - _float_overlay.global_position.x + 4.0
+				span_right = span_left + srect.size.x - 8.0
 		var max_x: float = maxf(span_left, span_right - tw)
 		var tx: float = clampf(lerpf(span_left, span_right, float(it.x_frac)) - tw * 0.5, span_left, max_x)
-		var base_y: float = maxf(fh + 4.0, rect.position.y - 4.0 + float(it.dy))
+		var origin_y: float = float_number_origin_y(side_s, fh)
+		var base_y: float = maxf(min_y, origin_y + float(it.dy))
 		var box := Rect2(Vector2(tx - 4.0, base_y - fh), Vector2(tw + 8.0, fh + 4.0))
 		var side_placed: Array = placed.get(side_s, [])
 		for prev_r in side_placed:
@@ -4217,7 +4711,7 @@ func _draw_float_overlay() -> void:
 				elif pr.position.x - tw - 6.0 >= span_left:
 					tx = pr.position.x - tw - 6.0
 				else:
-					base_y -= fh + 2.0
+					base_y = maxf(min_y, base_y - (fh + 2.0))
 				box = Rect2(Vector2(tx - 4.0, base_y - fh), Vector2(tw + 8.0, fh + 4.0))
 		side_placed.append(box)
 		placed[side_s] = side_placed
@@ -4525,7 +5019,11 @@ func _build_column(side: String, info: Dictionary) -> void:
 		if ch != portrait_stage:
 			fighter_bay.remove_child(ch)
 			ch.queue_free()
-	_W.clear(portrait_anchor)
+	var keep_juice_rims: Array = []
+	for pch in portrait_anchor.get_children():
+		if str(pch.name).begins_with("PortraitJuiceRim_"):
+			keep_juice_rims.append(pch)
+	_W.clear(portrait_anchor, keep_juice_rims)
 	portrait_stage.custom_minimum_size = psz
 	col.header_row = fighter_bay
 	col.sidekick_anchor = sidekick_anchor
@@ -4587,6 +5085,9 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.down = _W.lbl(down_pill, "", 15 if short else 18, Color("#E8D9B5"), false, &"HeadingLabel")
 	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait_anchor.add_child(portrait_wrap)
+	for rim_node in keep_juice_rims:
+		if is_instance_valid(rim_node) and rim_node.get_parent() == portrait_anchor:
+			portrait_anchor.move_child(rim_node, portrait_anchor.get_child_count() - 1)
 
 	_build_sidekick_emblems(side, sidekick_anchor, info, mirror, short)
 

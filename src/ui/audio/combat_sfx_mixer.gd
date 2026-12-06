@@ -1,0 +1,805 @@
+class_name CombatSfxMixer
+extends Node
+## Pure Presentation layered combat SFX mixer (System #38 Audio, ADR-0006, ADR-0012).
+## Reads `assets/data/sfx_recipes.json`, schedules multi-layer combat stems (`cast`, `elem`,
+## `impact`, `resonance`) or bespoke Tier-3 hero clips with millisecond offsets, pitch curves,
+## `±3%` micro-pitch jitter, anti-spam cooldowns (`40–60 ms`), hard polyphony capping (`<= 6`
+## simultaneous voices), speed compression (`1×`/`2×`/`4×`), scrub-safety silence, and temporary
+## Tier-3 music bus ducking via [AudioManager].
+##
+## Strictly zero simulation imports, zero game-state mutation, and zero global/simulation RNG
+## draws (uses a dedicated private [RandomNumberGenerator] for pitch jitter only). Gracefully
+## skips audio playback with zero errors/warnings when `.ogg` stems are not yet on disk while
+## still exercising polyphony, cooldown, scheduling, and ducking logic deterministically.
+
+## Hard cap on simultaneous combat [AudioStreamPlayer] voices.
+const MAX_VOICES: int = 6
+## Default anti-spam cooldown in milliseconds per trigger key (`40–60 ms` target window).
+const DEFAULT_COOLDOWN_MS: int = 50
+## Minimum recommended anti-spam cooldown in milliseconds.
+const MIN_COOLDOWN_MS: int = 40
+## Maximum recommended anti-spam cooldown in milliseconds.
+const MAX_COOLDOWN_MS: int = 60
+## Symmetric micro-pitch jitter fraction (`±3%`).
+const PITCH_JITTER_FRAC: float = 0.03
+## Default base directory for relative combat stem paths.
+const DEFAULT_BASE_DIR: String = "res://assets/audio/sfx"
+## Default Tier-3 ultimate music ducking depth at `1×` / `2×` playback speed.
+const TIER3_DUCK_DB_NORMAL: float = -4.0
+## Lighter Tier-3 ultimate music ducking depth at `4×` playback speed.
+const TIER3_DUCK_DB_FAST: float = -2.0
+## Default Tier-3 music ducking duration in milliseconds when omitted from a recipe.
+const DEFAULT_TIER3_DUCK_MS: int = 900
+## Synthetic logical voice duration (seconds) when a stem file is absent on disk.
+const DEFAULT_VIRTUAL_VOICE_SEC: float = 0.25
+## Supported audio extensions checked when resolving extensionless stem paths.
+const SUPPORTED_EXTENSIONS: Array[String] = [".ogg", ".wav", ".mp3"]
+
+var _recipes: Dictionary = {}
+var _audio_manager: AudioManager = null
+var _base_dir: String = DEFAULT_BASE_DIR
+var _stream_loader: Callable = Callable()
+var _rng := RandomNumberGenerator.new()
+
+var _speed_mult: float = 1.0
+var _scrubbing: bool = false
+var _muted: bool = false
+var _cooldown_ms: int = DEFAULT_COOLDOWN_MS
+var _clock_sec: float = 0.0
+var _voice_seq: int = 0
+var _last_duck_db: float = 0.0
+var _local_duck_remaining_sec: float = 0.0
+
+var _pool_ready: bool = false
+var _voices: Array[Dictionary] = []
+var _pending_layers: Array[Dictionary] = []
+var _cooldown_until_sec: Dictionary = {}  # trigger_key -> float clock_sec
+var _stream_cache: Dictionary = {}  # stem_key -> AudioStream (or null when missing)
+var _exists_cache: Dictionary = {}  # stem_key -> bool
+
+
+func _init() -> void:
+	name = "CombatSfxMixer"
+	set_process(false)
+	_rng.seed = int(Time.get_ticks_usec()) ^ int(OS.get_process_id() * 2246822519)
+
+
+func _ready() -> void:
+	_ensure_pool()
+	_update_process_state()
+
+
+func _process(delta: float) -> void:
+	_step_layers_and_voices(delta)
+	if _audio_manager != null and not _audio_manager.is_inside_tree():
+		_audio_manager.step_music_duck(delta)
+		_sync_duck_from_manager()
+	elif _audio_manager != null:
+		_sync_duck_from_manager()
+	else:
+		_step_local_duck(delta)
+	_update_process_state()
+
+
+## Configures the mixer from [param recipes] (`sfx_recipes.json`), optional [param audio_manager]
+## for Tier-3 music ducking, and [param base_dir] for relative stem resolution.
+func configure(
+	recipes: Dictionary, audio_manager: AudioManager = null, base_dir: String = DEFAULT_BASE_DIR
+) -> void:
+	_recipes = recipes.duplicate(true) if not recipes.is_empty() else {}
+	_audio_manager = audio_manager
+	_base_dir = base_dir.strip_edges() if base_dir.strip_edges() != "" else DEFAULT_BASE_DIR
+	clear_stream_cache()
+	_ensure_pool()
+	_refresh_voice_buses()
+
+
+## Seeds the private presentation-only jitter [RandomNumberGenerator] for deterministic unit tests.
+func set_jitter_seed(seed_value: int) -> void:
+	_rng.seed = seed_value
+
+
+## Sets an optional injectable stream loader callable `func(res_path: String) -> AudioStream`
+## for deterministic headless unit testing without on-disk audio assets.
+func set_stream_loader(loader: Callable) -> void:
+	_stream_loader = loader
+	clear_stream_cache()
+
+
+## Sets the per-key anti-spam cooldown window in milliseconds (default `50 ms`).
+func set_cooldown_ms(cooldown_ms: int) -> void:
+	_cooldown_ms = clampi(cooldown_ms, 0, 500)
+
+
+## Sets the combat playback speed multiplier (`1×`, `2×`, `4×`), compressing delayed layer offsets
+## and using lighter `-2 dB` Tier-3 music ducking at `4×` speed.
+func set_speed(speed_mult: float) -> void:
+	if is_nan(speed_mult) or is_inf(speed_mult) or speed_mult <= 0.0:
+		_speed_mult = 1.0
+	else:
+		_speed_mult = clampf(speed_mult, 0.25, 8.0)
+
+
+## Returns the currently active playback speed multiplier.
+func speed_multiplier() -> float:
+	return _speed_mult
+
+
+## Enables or disables timeline scrubbing mode. When `true`, suppresses all new SFX and immediately
+## calls [method stop_all] (including restoring any active music ducking).
+func set_scrubbing(scrubbing: bool) -> void:
+	_scrubbing = scrubbing
+	if _scrubbing:
+		stop_all()
+
+
+## Returns true while combat SFX playback is suppressed for timeline scrubbing.
+func is_scrubbing() -> bool:
+	return _scrubbing
+
+
+## Mutes or unmutes combat SFX scheduling. Muting immediately stops active and pending voices.
+func set_muted(muted: bool) -> void:
+	_muted = muted
+	if _muted:
+		stop_all()
+
+
+## Returns true when combat SFX playback is muted.
+func is_muted() -> bool:
+	return _muted
+
+
+## Schedules combat SFX for [param art_id] using `recipes.arts[art_id]` (or a deterministic
+## fallback when absent). Returns a structured telemetry dictionary `{played, tier,
+## layers_scheduled, active_voices, duck_db, reason, used_hero_clip}` for tests and diagnostics.
+func play_art(art_id: String, meta: Dictionary = {}) -> Dictionary:
+	var clean_id: String = art_id.strip_edges()
+	if _scrubbing:
+		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	if clean_id == "":
+		return _telemetry(false, 0, 0, 0.0, "empty_id", false)
+	var arts_raw: Variant = _recipes.get("arts", {})
+	var recipe: Dictionary = {}
+	if arts_raw is Dictionary and (arts_raw as Dictionary).has(clean_id):
+		var found: Variant = (arts_raw as Dictionary)[clean_id]
+		if found is Dictionary:
+			recipe = found as Dictionary
+	if recipe.is_empty():
+		recipe = _build_fallback_art_recipe(clean_id, meta)
+	return _play_art_recipe(clean_id, "art:" + clean_id, recipe, meta)
+
+
+## Schedules combat SFX for ward [param ward_id] and [param event_kind] (`"raise"`, `"absorb"`,
+## or `"shatter"`). Returns a structured telemetry dictionary for deterministic unit tests.
+func play_ward_event(ward_id: String, event_kind: String) -> Dictionary:
+	var clean_ward: String = ward_id.strip_edges()
+	var kind: String = event_kind.strip_edges().to_lower()
+	if _scrubbing:
+		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	if kind not in ["raise", "absorb", "shatter"]:
+		return _telemetry(false, 0, 0, 0.0, "invalid_event_kind", false)
+	var trigger_key: String = "ward:%s:%s" % [clean_ward, kind]
+	if _is_on_cooldown(trigger_key):
+		return _telemetry(false, 0, 0, 0.0, "cooldown", false)
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var wards_raw: Variant = _recipes.get("wards", {})
+	var ward_def: Dictionary = {}
+	if wards_raw is Dictionary and (wards_raw as Dictionary).has(clean_ward):
+		var raw_entry: Variant = (wards_raw as Dictionary)[clean_ward]
+		if raw_entry is Dictionary:
+			ward_def = raw_entry as Dictionary
+
+	var stem_key: String = "%s_stem" % kind
+	var stem: String = str(ward_def.get(stem_key, "")).strip_edges()
+	if stem == "":
+		stem = "combat/ward_%s" % kind
+	var base_pitch: float = _safe_pitch(float(ward_def.get("pitch_scale", 1.0)))
+	var gain_db: float = _safe_gain_db(float(ward_def.get("gain_db", 0.0)))
+	var priority: int = 28 if kind == "shatter" else (15 if kind == "raise" else 13)
+	var tier: int = 2 if kind == "shatter" else 1
+
+	var layer_entry: Dictionary = {
+		"remaining_sec": 0.0,
+		"art_id": clean_ward if clean_ward != "" else "ward",
+		"role": kind,
+		"stem": stem,
+		"pitch_scale": _apply_pitch_jitter(base_pitch),
+		"gain_db": gain_db,
+		"lowpass_hz": 0.0,
+		"priority": priority,
+	}
+	_fire_layer(layer_entry)
+	_update_process_state()
+	var out: Dictionary = _telemetry(true, tier, 1, 0.0, "ok", false)
+	out["ward_id"] = clean_ward
+	out["event_kind"] = kind
+	return out
+
+
+## Schedules the Heavenly Tribulation lightning strike recipe (`recipes.special.tribulation_strike`
+## or a Tier-3 lightning fallback) with Tier-3 music ducking.
+func play_tribulation_strike() -> Dictionary:
+	if _scrubbing:
+		return _telemetry(false, 0, 0, 0.0, "scrubbing", false)
+	if _muted:
+		return _telemetry(false, 0, 0, 0.0, "muted", false)
+	var special_raw: Variant = _recipes.get("special", {})
+	var recipe: Dictionary = {}
+	if special_raw is Dictionary and (special_raw as Dictionary).has("tribulation_strike"):
+		var raw_entry: Variant = (special_raw as Dictionary)["tribulation_strike"]
+		if raw_entry is Dictionary:
+			recipe = raw_entry as Dictionary
+	if recipe.is_empty():
+		recipe = _build_fallback_tribulation_recipe()
+	return _play_art_recipe(
+		"tribulation_strike", "special:tribulation_strike", recipe, {"tier": 3, "element": "lightning"}
+	)
+
+
+## Deterministically advances delayed layer queues, active voice lifetimes, cooldown timers, and
+## music duck restoration by [param delta] seconds. Directly callable in headless unit tests.
+func step_audio(delta: float) -> void:
+	if is_nan(delta) or is_inf(delta) or delta <= 0.0:
+		return
+	_step_layers_and_voices(delta)
+	if _audio_manager != null:
+		_audio_manager.step_music_duck(delta)
+		_sync_duck_from_manager()
+	else:
+		_step_local_duck(delta)
+	_update_process_state()
+
+
+## Immediately stops all active combat voices, clears all pending delayed layers and cooldowns,
+## and restores music bus ducking (scrub-safety contract).
+func stop_all() -> void:
+	for v in _voices:
+		var p: AudioStreamPlayer = v["player"] as AudioStreamPlayer
+		if p != null and p.playing:
+			p.stop()
+		v["active"] = false
+		v["remaining_sec"] = 0.0
+	_pending_layers.clear()
+	_cooldown_until_sec.clear()
+	_last_duck_db = 0.0
+	_local_duck_remaining_sec = 0.0
+	if _audio_manager != null:
+		_audio_manager.restore_music_duck()
+	set_process(false)
+
+
+## Returns the number of currently active combat voices (guaranteed `<= MAX_VOICES`).
+func active_voice_count() -> int:
+	var count: int = 0
+	for v in _voices:
+		if bool(v["active"]):
+			count += 1
+	return count
+
+
+## Returns the number of delayed layers currently queued for future playback.
+func pending_layer_count() -> int:
+	return _pending_layers.size()
+
+
+## Returns the most recent active music ducking offset in decibels (`<= 0.0`, `0.0` once restored).
+func last_duck_db() -> float:
+	return _last_duck_db
+
+
+## Clears cached [AudioStream] instances and stem-existence probes.
+func clear_stream_cache() -> void:
+	_stream_cache.clear()
+	_exists_cache.clear()
+
+
+func _play_art_recipe(art_id: String, trigger_key: String, recipe: Dictionary, meta: Dictionary) -> Dictionary:
+	if _is_on_cooldown(trigger_key):
+		return _telemetry(false, int(recipe.get("tier", meta.get("tier", 0))), 0, 0.0, "cooldown", false)
+
+	_ensure_pool()
+	_mark_cooldown(trigger_key)
+
+	var tier: int = clampi(int(recipe.get("tier", meta.get("tier", 0))), 0, 3)
+	var used_hero: bool = false
+	var scheduled_layers: Array[Dictionary] = []
+
+	var hero_clip: String = str(recipe.get("hero_clip", "")).strip_edges()
+	if tier >= 3 and hero_clip != "" and _stem_exists(hero_clip):
+		used_hero = true
+		scheduled_layers.append(
+			{
+				"role": "hero",
+				"stem": hero_clip,
+				"delay_ms": 0,
+				"pitch_scale": 1.0,
+				"gain_db": float(recipe.get("hero_gain_db", 0.0)),
+				"lowpass_hz": 0.0,
+			}
+		)
+	else:
+		var raw_layers: Variant = recipe.get("layers", [])
+		if raw_layers is Array:
+			for item in raw_layers as Array:
+				if item is Dictionary:
+					scheduled_layers.append(item as Dictionary)
+		if scheduled_layers.is_empty():
+			var fb: Dictionary = _build_fallback_art_recipe(art_id, meta)
+			for item in fb.get("layers", []) as Array:
+				if item is Dictionary:
+					scheduled_layers.append(item as Dictionary)
+
+	var duck_db: float = _compute_duck_db(tier, recipe)
+	var duck_sec: float = _compute_duck_sec(recipe)
+	if duck_db < 0.0 and duck_sec > 0.0:
+		_apply_music_duck(duck_db, duck_sec)
+
+	var layers_count: int = 0
+	for ldict in scheduled_layers:
+		var stem: String = str(ldict.get("stem", "")).strip_edges()
+		if stem == "":
+			continue
+		var role: String = str(ldict.get("role", "impact")).strip_edges().to_lower()
+		var delay_ms: int = maxi(0, int(ldict.get("delay_ms", 0)))
+		var delay_sec: float = (float(delay_ms) / 1000.0) / _speed_mult
+		var base_pitch: float = _safe_pitch(float(ldict.get("pitch_scale", 1.0)))
+		var final_pitch: float = _apply_pitch_jitter(base_pitch)
+		var gain_db: float = _safe_gain_db(float(ldict.get("gain_db", 0.0)))
+		var lowpass_hz: float = maxf(0.0, float(ldict.get("lowpass_hz", 0.0)))
+		var priority: int = _layer_priority(tier, role)
+		var entry: Dictionary = {
+			"remaining_sec": delay_sec,
+			"art_id": art_id,
+			"role": role,
+			"stem": stem,
+			"pitch_scale": final_pitch,
+			"gain_db": gain_db,
+			"lowpass_hz": lowpass_hz,
+			"priority": priority,
+		}
+		layers_count += 1
+		if delay_sec <= 0.0:
+			_fire_layer(entry)
+		else:
+			_pending_layers.append(entry)
+
+	_update_process_state()
+	return _telemetry(true, tier, layers_count, duck_db, "ok", used_hero)
+
+
+func _compute_duck_db(tier: int, recipe: Dictionary) -> float:
+	var raw_duck: float = float(recipe.get("music_duck_db", TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0))
+	if is_nan(raw_duck) or is_inf(raw_duck):
+		raw_duck = TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0
+	if tier >= 3 and raw_duck >= 0.0:
+		raw_duck = TIER3_DUCK_DB_NORMAL
+	if raw_duck >= 0.0:
+		return 0.0
+	var clamped: float = clampf(raw_duck, AudioBusController.MIN_DUCK_DB, 0.0)
+	if _speed_mult >= 3.5:
+		return maxf(clamped, TIER3_DUCK_DB_FAST)
+	return clamped
+
+
+func _compute_duck_sec(recipe: Dictionary) -> float:
+	var raw_ms: int = int(recipe.get("music_duck_ms", DEFAULT_TIER3_DUCK_MS))
+	if raw_ms <= 0:
+		raw_ms = DEFAULT_TIER3_DUCK_MS
+	return maxf(0.12, (float(raw_ms) / 1000.0) / _speed_mult)
+
+
+func _apply_music_duck(duck_db: float, duck_sec: float) -> void:
+	_last_duck_db = duck_db
+	_local_duck_remaining_sec = maxf(_local_duck_remaining_sec, duck_sec)
+	if _audio_manager != null:
+		_audio_manager.duck_music(duck_db, duck_sec)
+		_last_duck_db = _audio_manager.current_music_duck_db()
+
+
+func _sync_duck_from_manager() -> void:
+	if _audio_manager == null:
+		return
+	var cur: float = _audio_manager.current_music_duck_db()
+	_last_duck_db = cur if cur < -0.0001 else 0.0
+
+
+func _step_local_duck(delta: float) -> void:
+	if _local_duck_remaining_sec <= 0.0:
+		return
+	_local_duck_remaining_sec = maxf(0.0, _local_duck_remaining_sec - delta)
+	if _local_duck_remaining_sec <= 0.0:
+		_last_duck_db = 0.0
+
+
+func _step_layers_and_voices(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	_clock_sec += delta
+	for v in _voices:
+		if not bool(v["active"]):
+			continue
+		var rem: float = float(v["remaining_sec"]) - delta
+		if rem <= 0.0:
+			var p: AudioStreamPlayer = v["player"] as AudioStreamPlayer
+			if p != null and p.playing:
+				p.stop()
+			v["active"] = false
+			v["remaining_sec"] = 0.0
+		else:
+			v["remaining_sec"] = rem
+
+	if not _pending_layers.is_empty():
+		var remaining_queue: Array[Dictionary] = []
+		var due: Array[Dictionary] = []
+		for item in _pending_layers:
+			var rem_l: float = float(item["remaining_sec"]) - delta
+			if rem_l <= 0.000001:
+				due.append(item)
+			else:
+				item["remaining_sec"] = rem_l
+				remaining_queue.append(item)
+		_pending_layers = remaining_queue
+		for item in due:
+			_fire_layer(item)
+
+	if not _cooldown_until_sec.is_empty():
+		var expired: Array[String] = []
+		for k in _cooldown_until_sec:
+			if _clock_sec >= float(_cooldown_until_sec[k]):
+				expired.append(str(k))
+		for k in expired:
+			_cooldown_until_sec.erase(k)
+
+
+func _fire_layer(entry: Dictionary) -> void:
+	_ensure_pool()
+	var priority: int = int(entry.get("priority", 0))
+	var slot_idx: int = _acquire_voice_slot(priority)
+	if slot_idx < 0:
+		return
+	var v: Dictionary = _voices[slot_idx]
+	var p: AudioStreamPlayer = v["player"] as AudioStreamPlayer
+	if p != null and p.playing:
+		p.stop()
+
+	var stem: String = str(entry.get("stem", ""))
+	var pitch_scale: float = _safe_pitch(float(entry.get("pitch_scale", 1.0)))
+	var gain_db: float = _safe_gain_db(float(entry.get("gain_db", 0.0)))
+	var stream: AudioStream = _load_stream(stem)
+
+	_voice_seq += 1
+	var duration_sec: float = DEFAULT_VIRTUAL_VOICE_SEC
+	if stream != null:
+		var stream_len: float = stream.get_length()
+		if stream_len > 0.0:
+			duration_sec = maxf(0.05, stream_len / pitch_scale)
+		if p != null:
+			p.bus = _voice_bus_name()
+			p.stream = stream
+			p.volume_db = gain_db
+			p.pitch_scale = pitch_scale
+			if is_inside_tree():
+				p.play()
+
+	v["active"] = true
+	v["remaining_sec"] = duration_sec
+	v["priority"] = priority
+	v["started_seq"] = _voice_seq
+	v["art_id"] = str(entry.get("art_id", ""))
+	v["role"] = str(entry.get("role", ""))
+	v["stem"] = stem
+	v["pitch_scale"] = pitch_scale
+	v["gain_db"] = gain_db
+	v["lowpass_hz"] = float(entry.get("lowpass_hz", 0.0))
+
+
+func _acquire_voice_slot(incoming_priority: int) -> int:
+	for i in _voices.size():
+		if not bool(_voices[i]["active"]):
+			return i
+	var victim_idx: int = -1
+	var lowest_prio: int = 2147483647
+	var oldest_seq: int = 2147483647
+	for i in _voices.size():
+		var v: Dictionary = _voices[i]
+		var prio: int = int(v["priority"])
+		var seq: int = int(v["started_seq"])
+		if prio < lowest_prio or (prio == lowest_prio and seq < oldest_seq):
+			lowest_prio = prio
+			oldest_seq = seq
+			victim_idx = i
+	if victim_idx < 0 or incoming_priority < lowest_prio:
+		return -1
+	return victim_idx
+
+
+func _ensure_pool() -> void:
+	if _pool_ready:
+		return
+	var bus_name: StringName = _voice_bus_name()
+	for i in MAX_VOICES:
+		var p := AudioStreamPlayer.new()
+		p.name = "CombatVoice_%d" % i
+		p.bus = bus_name
+		p.finished.connect(_on_voice_finished.bind(i))
+		add_child(p)
+		_voices.append(
+			{
+				"player": p,
+				"active": false,
+				"remaining_sec": 0.0,
+				"priority": 0,
+				"started_seq": 0,
+				"art_id": "",
+				"role": "",
+				"stem": "",
+				"pitch_scale": 1.0,
+				"gain_db": 0.0,
+				"lowpass_hz": 0.0,
+			}
+		)
+	_pool_ready = true
+
+
+func _refresh_voice_buses() -> void:
+	var bus_name: StringName = _voice_bus_name()
+	for v in _voices:
+		var p: AudioStreamPlayer = v["player"] as AudioStreamPlayer
+		if p != null:
+			p.bus = bus_name
+
+
+func _voice_bus_name() -> StringName:
+	return &"SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else &"Master"
+
+
+func _on_voice_finished(slot_idx: int) -> void:
+	if slot_idx < 0 or slot_idx >= _voices.size():
+		return
+	_voices[slot_idx]["active"] = false
+	_voices[slot_idx]["remaining_sec"] = 0.0
+	_update_process_state()
+
+
+func _is_on_cooldown(trigger_key: String) -> bool:
+	if _cooldown_ms <= 0 or not _cooldown_until_sec.has(trigger_key):
+		return false
+	return _clock_sec < float(_cooldown_until_sec[trigger_key])
+
+
+func _mark_cooldown(trigger_key: String) -> void:
+	if _cooldown_ms <= 0:
+		return
+	_cooldown_until_sec[trigger_key] = _clock_sec + (float(_cooldown_ms) / 1000.0)
+
+
+func _candidate_paths(stem: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var clean: String = stem.strip_edges()
+	if clean == "":
+		return out
+	var base_path: String = clean
+	if not clean.begins_with("res://") and not clean.begins_with("user://"):
+		var rel: String = clean.substr(1) if clean.begins_with("/") else clean
+		base_path = _base_dir.path_join(rel)
+	var low: String = base_path.to_lower()
+	for ext in SUPPORTED_EXTENSIONS:
+		if low.ends_with(ext):
+			out.append(base_path)
+			return out
+	for ext in SUPPORTED_EXTENSIONS:
+		out.append(base_path + ext)
+	return out
+
+
+func _stem_exists(stem: String) -> bool:
+	var clean: String = stem.strip_edges()
+	if clean == "":
+		return false
+	if _exists_cache.has(clean):
+		return bool(_exists_cache[clean])
+	var exists: bool = false
+	if _stream_loader.is_valid():
+		exists = _load_stream(clean) != null
+	else:
+		for cand in _candidate_paths(clean):
+			if ResourceLoader.exists(cand) or FileAccess.file_exists(cand):
+				exists = true
+				break
+	_exists_cache[clean] = exists
+	return exists
+
+
+func _load_stream(stem: String) -> AudioStream:
+	var clean: String = stem.strip_edges()
+	if clean == "":
+		return null
+	if _stream_cache.has(clean):
+		return _stream_cache[clean] as AudioStream
+	var stream: AudioStream = null
+	for cand in _candidate_paths(clean):
+		if _stream_loader.is_valid():
+			var loaded: Variant = _stream_loader.call(cand)
+			if loaded is AudioStream:
+				stream = loaded as AudioStream
+				break
+		elif ResourceLoader.exists(cand):
+			var res: Resource = ResourceLoader.load(cand)
+			if res is AudioStream:
+				stream = res as AudioStream
+				break
+	_stream_cache[clean] = stream
+	_exists_cache[clean] = stream != null or bool(_exists_cache.get(clean, false))
+	return stream
+
+
+func _apply_pitch_jitter(base_pitch: float) -> float:
+	var jitter: float = _rng.randf_range(-PITCH_JITTER_FRAC, PITCH_JITTER_FRAC)
+	return clampf(base_pitch * (1.0 + jitter), 0.25, 4.0)
+
+
+func _update_process_state() -> void:
+	if not is_inside_tree():
+		set_process(false)
+		return
+	var needs_tick: bool = (
+		active_voice_count() > 0
+		or not _pending_layers.is_empty()
+		or not _cooldown_until_sec.is_empty()
+		or _local_duck_remaining_sec > 0.0
+	)
+	set_process(needs_tick)
+
+
+func _telemetry(
+	played: bool, tier: int, layers_scheduled: int, duck_db: float, reason: String, used_hero_clip: bool
+) -> Dictionary:
+	return {
+		"played": played,
+		"tier": tier,
+		"layers_scheduled": layers_scheduled,
+		"active_voices": active_voice_count(),
+		"duck_db": duck_db,
+		"reason": reason,
+		"used_hero_clip": used_hero_clip,
+	}
+
+
+static func _safe_pitch(val: float) -> float:
+	if is_nan(val) or is_inf(val) or val <= 0.0:
+		return 1.0
+	return clampf(val, 0.25, 4.0)
+
+
+static func _safe_gain_db(val: float) -> float:
+	if is_nan(val) or is_inf(val):
+		return 0.0
+	return clampf(val, AudioBusController.MIN_DB, 6.0)
+
+
+static func _layer_priority(tier: int, role: String) -> int:
+	var role_bonus: int = 2
+	match role:
+		"hero":
+			role_bonus = 9
+		"shatter":
+			role_bonus = 8
+		"impact":
+			role_bonus = 6
+		"resonance":
+			role_bonus = 4
+		"elem", "raise", "absorb":
+			role_bonus = 3
+		"cast":
+			role_bonus = 1
+	return clampi(tier, 0, 3) * 10 + role_bonus
+
+
+static func _build_fallback_art_recipe(art_id: String, meta: Dictionary) -> Dictionary:
+	var tier: int = clampi(int(meta.get("tier", 0)), 0, 3)
+	var element: String = str(meta.get("element", "physical")).strip_edges().to_lower()
+	if element == "":
+		element = "physical"
+	var layers: Array[Dictionary] = [
+		{
+			"role": "cast",
+			"stem": "combat/cast_basic",
+			"delay_ms": 0,
+			"pitch_scale": 1.0,
+			"gain_db": -2.0,
+			"lowpass_hz": 0.0,
+		},
+	]
+	if tier >= 1:
+		layers.append(
+			{
+				"role": "elem",
+				"stem": "combat/elem_%s" % element,
+				"delay_ms": 30,
+				"pitch_scale": 1.0,
+				"gain_db": -1.5,
+				"lowpass_hz": 0.0,
+			}
+		)
+	layers.append(
+		{
+			"role": "impact",
+			"stem": "combat/impact_%s" % element,
+			"delay_ms": 60,
+			"pitch_scale": 1.0,
+			"gain_db": 0.0,
+			"lowpass_hz": 0.0,
+		}
+	)
+	if tier >= 2:
+		layers.append(
+			{
+				"role": "resonance",
+				"stem": "combat/resonance_heavy",
+				"delay_ms": 110,
+				"pitch_scale": 0.95,
+				"gain_db": -1.0,
+				"lowpass_hz": 2400.0,
+			}
+		)
+	return {
+		"art_id": art_id,
+		"tier": tier,
+		"element": element,
+		"hero_clip": "",
+		"music_duck_db": TIER3_DUCK_DB_NORMAL if tier >= 3 else 0.0,
+		"music_duck_ms": DEFAULT_TIER3_DUCK_MS if tier >= 3 else 0,
+		"layers": layers,
+	}
+
+
+static func _build_fallback_tribulation_recipe() -> Dictionary:
+	return {
+		"tier": 3,
+		"element": "lightning",
+		"hero_clip": "combat/hero_tribulation_strike",
+		"music_duck_db": TIER3_DUCK_DB_NORMAL,
+		"music_duck_ms": 1000,
+		"layers": [
+			{
+				"role": "cast",
+				"stem": "combat/cast_tribulation",
+				"delay_ms": 0,
+				"pitch_scale": 0.95,
+				"gain_db": -1.0,
+				"lowpass_hz": 0.0,
+			},
+			{
+				"role": "elem",
+				"stem": "combat/elem_lightning",
+				"delay_ms": 35,
+				"pitch_scale": 1.0,
+				"gain_db": 0.0,
+				"lowpass_hz": 0.0,
+			},
+			{
+				"role": "impact",
+				"stem": "combat/impact_tribulation",
+				"delay_ms": 80,
+				"pitch_scale": 0.92,
+				"gain_db": 0.0,
+				"lowpass_hz": 0.0,
+			},
+			{
+				"role": "resonance",
+				"stem": "combat/resonance_thunder",
+				"delay_ms": 140,
+				"pitch_scale": 0.88,
+				"gain_db": -1.5,
+				"lowpass_hz": 1800.0,
+			},
+		],
+	}

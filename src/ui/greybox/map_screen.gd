@@ -333,7 +333,8 @@ func _ready() -> void:
 	var fight_cfg_v: Variant = _cfg.get("fight_screen", {})
 	var fight_cfg: Dictionary = (fight_cfg_v as Dictionary).duplicate() if fight_cfg_v is Dictionary else {}
 	fight_cfg["engine_rules"] = GameQuery.combat_engine_rules(gd)
-	_fight.configure(fight_cfg)
+	_fight.set_audio_manager(_audio)
+	_fight.configure(fight_cfg, gd)
 	# the Rosewood theme (art bible 7.10-7.12): wood for the HUD, parchment for the windows, tooltips and the fight
 	var tcfg: Dictionary = _cfg.get("theme", {})
 	var paper: Dictionary = RosewoodTheme.build(tcfg, {}, "paper")
@@ -1420,6 +1421,7 @@ func _build_layout() -> void:
 	_fight.visibility_changed.connect(_sync_music_context)
 	_audio.name = "AudioManager"
 	add_child(_audio)
+	_fight.set_audio_manager(_audio)
 	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
 	_fight.closed.connect(
 		func():
