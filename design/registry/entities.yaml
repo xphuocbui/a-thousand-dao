@@ -2267,11 +2267,11 @@ formulas:
       - world_cultivators
       - world_cultivators_min
       - c_r
-    output_range: "sum of T_r = N exactly; N 5,000 -> 3,935 / 844 / 191 / 27 / 3; N 3,000 (fixture only, below the floor) -> 2,361 / 506 / 115 / 16 / 2"
+    output_range: "sum of T_r = N exactly; N 5,000 -> 3,882 / 844 / 220 / 50 / 4; N 3,000 (fixture only, below the floor) -> 2,329 / 507 / 132 / 30 / 2"
     expression: "N = max(world_cultivators, world_cultivators_min); raw_r = N * c_r / sum(c); T_r = floor(raw_r), plus 1 for the (N - sum of floors) realms with the largest fractions (ties to the lower realm)"
-    notes: "World Generation Formula A (user decision 2026-11-15 for the fixed world). Weights c_r start as Realms' solved headcounts (realm_start_share). Realms owns the headcount targets (world_headcount_targets); this formula only rounds them for a world of size N. (2026-11-25: floor 5,000, was 3,000; DECISIONS-2026-11-25 group 11.)"
+    notes: "World Generation Formula A (user decision 2026-11-15 for the fixed world). Weights c_r start as Realms' starting realm distribution (realm_start_share: [3882, 844, 220, 50, 4], updated 2026-12-06 from solved headcounts [3936, 844, 191, 27, 3]). Realms owns the headcount targets (world_headcount_targets); this formula only rounds them for a world of size N. (2026-11-25: floor 5,000, was 3,000; DECISIONS-2026-11-25 group 11.)"
     added: 2026-11-15
-    revised: 2026-11-25
+    revised: 2026-12-06
   - name: slot_pick
     status: active
     source: design/gdd/world-generation.md
@@ -4421,11 +4421,11 @@ constants:
     referenced_by:
       - design/gdd/canh-gioi.md
       - design/gdd/world-generation.md
-    value: "5,000 simulated cultivators (world_cultivators), at least 5,000 (world_cultivators_min): Nascent Soul about 27, Deity Transformation about 3"
+    value: "5,000 simulated cultivators (world_cultivators), at least 5,000 (world_cultivators_min): starting targets 3,882 / 844 / 220 / 50 / 4 (Nascent Soul 50, Deity Transformation 4); solved millennial equilibrium ~3,936 / 844 / 191 / 27 / 3"
     unit: cultivators per world
-    notes: "User decision 2026-11-05. Cohort targets, not caps; the player does not count. Mortals are not simulated. (2026-11-25: floor 5,000, was 3,000; the authored cast needs 4,947; DECISIONS-2026-11-25 group 11, World Generation Open Question 8.)"
+    notes: "User decision 2026-11-05. Cohort targets, not caps; the player does not count. Mortals are not simulated. (2026-11-25: floor 5,000, was 3,000; DECISIONS-2026-11-25 group 11, World Generation Open Question 8. 2026-12-06: starting realm distribution updated to [3882, 844, 220, 50, 4] while NPC breakthrough gate odds stay 1/8, 1/12, 1/15, 1/20 so solved millennial old-age equilibrium remains ~3,936 / 844 / 191 / 27 / 3; authored cast needs N_cast = 4,491.)"
     added: 2026-11-05
-    revised: 2026-11-25
+    revised: 2026-12-06
   - name: breakthrough_pill_chance
     status: active
     source: design/gdd/canh-gioi.md
@@ -7332,21 +7332,21 @@ constants:
     referenced_by:
       - design/gdd/world-generation.md
       - design/gdd/canh-gioi.md
-    value: [3936, 844, 191, 27, 3]
+    value: [3882, 844, 220, 50, 4]
     unit: relative weights, Qi Refining to Deity Transformation
-    notes: "World Generation Formula A weights c_r. They are Realms' solved headcounts at 5,000 (canh-gioi.md Formulas C2). The old world_generation.json realm_distribution (79.4 / 16.7 / 3.8 / 0.53 / 0.06) is replaced by these when the generator is reworked."
+    notes: "World Generation Formula A weights c_r (sum = 5,000 exact; world_generation.json:realm_distribution). Updated 2026-12-06 from [3936, 844, 191, 27, 3]; solved millennial old-age equilibrium under unchanged NPC gate odds (1/8, 1/12, 1/15, 1/20) remains ~3,936 / 844 / 191 / 27 / 3."
     added: 2026-11-15
-    revised: ""
+    revised: 2026-12-06
   - name: fixed_cast_size
     status: active
     source: design/gdd/world-generation.md
     referenced_by:
       - design/gdd/world-generation.md
-    value: "about 1,900 (1,889 authored: 171 tier A, 369 tier B, 1,349 tier C)"
+    value: "1,832 living (1,993 total authored with 161 dead; living by realm: 936 LK / 656 TC / 198 KD / 40 NA / 2 HT; random fill at N=5,000: 3,168 = 2,946 LK / 188 TC / 22 KD / 10 NA / 2 HT)"
     unit: people
-    notes: "World Generation rule 5 (amended 2026-11-25, ruling R8: keep ~1,900 authored people; the random fill supplies the rest). Authored special characters, the same in every game, including the sect heads; content in design/world/depth/. Living members count toward the realm headcounts, and Checking needs N >= N_cast (Formula B). Each living member has a fully authored build."
+    notes: "World Generation rule 5 (amended 2026-11-25, ruling R8: authored cast + random fill to N=5,000; 2026-12-06 ratified from assets/data/world_history.json living_cast_by_realm). Authored special characters, the same in every game, including the sect heads; content in design/world/depth/. Living members count toward the realm headcounts, and Checking needs N >= N_cast (Formula B = 4,491). Each living member has a fully authored build."
     added: 2026-11-15
-    revised: 2026-11-25 # was: [60, 100] (user decision 2026-11-15; world-generation.md rule 5 amended)
+    revised: 2026-12-06 # was: 2026-11-25; [60, 100] (user decision 2026-11-15; world-generation.md rule 5 amended)
   - name: hidden_slot_counts
     status: active
     source: design/gdd/world-generation.md
@@ -8189,11 +8189,11 @@ constants:
     referenced_by:
       - design/gdd/world-generation.md
       - design/gdd/canh-gioi.md
-    value: 4947
+    value: 4491
     unit: cultivators (calculated)
-    notes: "World Generation Formula B: the smallest world that holds the authored cast (Nguyên Anh binds); Checking needs N >= N_cast; Realms' world_cultivators_min is 5,000 (2026-11-25: floor 5,000, was 3,000; Open Question 8 answered), so a shipped world always holds the cast. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
+    notes: "World Generation Formula B: the smallest world that holds the authored cast (Kết Đan binds: T_KD(4490) = 197 < 198, T_KD(4491) = 198; updated 2026-12-06 from 4,947); Checking needs N >= N_cast; Realms' world_cultivators_min is 5,000 (2026-11-25: floor 5,000, was 3,000; Open Question 8 answered), so a shipped world always holds the cast. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
     added: 2026-11-25
-    revised: ""
+    revised: 2026-12-06
   - name: seat_fit_bars
     status: active
     source: design/gdd/world-generation.md

@@ -376,7 +376,7 @@
   "realm_distribution": [
     {
       "realm": "luyen_khi",
-      "weight": 3936
+      "weight": 3882
     },
     {
       "realm": "truc_co",
@@ -384,15 +384,15 @@
     },
     {
       "realm": "ket_dan",
-      "weight": 191
+      "weight": 220
     },
     {
       "realm": "nguyen_anh",
-      "weight": 27
+      "weight": 50
     },
     {
       "realm": "hoa_than",
-      "weight": 3
+      "weight": 4
     }
   ],
   "archetypes": [

@@ -126,9 +126,11 @@ func test_the_fixed_cast_is_the_same_in_every_game() -> void:
 
 
 func test_realm_headcounts_meet_formula_a_exactly() -> void:
-	var weights: Array = [3936.0, 844.0, 191.0, 27.0, 3.0]
-	assert_eq(WorldBuilder.realm_targets(5000, weights), [3935, 844, 191, 27, 3], "Formula A's example at 5,000")
-	assert_eq(WorldBuilder.realm_targets(3000, weights), [2361, 506, 115, 16, 2], "and at 3,000")
+	var weights: Array = [3882.0, 844.0, 220.0, 50.0, 4.0]
+	assert_eq(WorldBuilder.realm_targets(5000, weights), [3882, 844, 220, 50, 4], "Formula A's canonical targets at 5,000")
+	assert_eq(WorldBuilder.realm_targets(2500, weights), [1941, 422, 110, 25, 2], "and at 2,500")
+	var lr_weights: Array = [3936.0, 844.0, 191.0, 27.0, 3.0]
+	assert_eq(WorldBuilder.realm_targets(5000, lr_weights), [3935, 844, 191, 27, 3], "Formula A largest-remainder rounding at 5,000")
 	# the test data's world is small (fast fixtures), so the cast can exceed a realm's target there
 	var pc: Dictionary = game_data().world_gen().people
 	var n: int = maxi(int(pc.world_cultivators), int(pc.world_cultivators_min))

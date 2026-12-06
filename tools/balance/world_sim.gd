@@ -524,7 +524,7 @@ static func _render_snapshot_markdown(snap: Dictionary) -> Array:
 	lines.append("- **Gained traits:** %d people hold one or more (%d hold 2+); %s" % [
 		int(snap.trait_holders), int(snap.trait_two_plus), str(snap.gained_traits)
 	])
-	lines.append("- **Census** (Luyện Khí / Trúc Cơ / Kết Đan / Nguyên Anh / Hóa Thần; targets about 3,936 / 844 / 191 / 27 / 3): %s" % " / ".join(PackedStringArray(Array(snap.census).map(func(x): return str(x)))))
+	lines.append("- **Census** (Luyện Khí / Trúc Cơ / Kết Đan / Nguyên Anh / Hóa Thần; targets 3,882 / 844 / 220 / 50 / 4): %s" % " / ".join(PackedStringArray(Array(snap.census).map(func(x): return str(x)))))
 	lines.append("- **Great sects:**")
 	for s in snap.great_sects:
 		var war_str: String = ", at war with " + ", ".join(PackedStringArray(s.wars)) if not Array(s.wars).is_empty() else ""

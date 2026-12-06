@@ -7,6 +7,7 @@
 > **Last Verified**: 2026-11-10
 > **Implements Pillar**: Pillar 3 (Power Is Built, Not Given), Pillar 4 (Every Season Counts); touches Pillar 2 (Every Number Is Bounded and Visible)
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` group 11): the world floor `people.world_cultivators_min` rises from 3,000 to 5,000, because the authored cast needs 4,947 (rule 12 world odds and intake, the Tuning Knobs row, Open Question 21; World Generation Open Question 8).
+> **Amended 2026-12-06** (user decision, world stats & realm targets): Starting world targets (`world_generation.json` `realm_distribution`) at `N = 5,000` are raised from `3,936 / 844 / 191 / 27 / 3` to **`3,882 / 844 / 220 / 50 / 4`** (`N_cast = 4,491` for the `1,832` living cast `936 / 656 / 198 / 40 / 2`, leaving `2,946 / 188 / 22 / 10 / 2` random fill; World Generation Formula B) to accommodate the expanded living cast (`40` Nguyên Anh, `198` Kết Đan) and add randomized high-realm slots (`2` Hóa Thần, `10` Nguyên Anh, `22` Kết Đan). **NPC breakthrough gate odds (`character_edges.json` `npc.gate_steps`: 1 in 8 / 12 / 15 / 20) remain UNCHANGED**: their solved old-age-only millennial equilibrium stays ~3,936 / 844 / 191 / 27 / 3, while 1,000–2,000-year Nguyên Anh / Hóa Thần lifespans keep starting counts elevated across centuries of play.
 
 ## Summary
 
@@ -22,9 +23,7 @@ risk. Each pill is about a 1-in-10 roll at the first two gates and far worse at 
 pill attempt adds a little failure insight to the next, up to +4 points. The herbs a life
 can age before its lifespan runs out set how many pills it brews, so about 3 in 10 lives
 cross each of the first two bottlenecks at baseline and about 7 in 10 with the player's
-edge. The last two gates are far harder, because a world of 5,000 cultivators holds only about
-27 Nascent Soul and 3 Deity Transformation: the edge crosses them about 3 in 10 and 2 in 10.
-NPCs cross the four gates about 1 in 8, 1 in 12, 1 in 15 and 1 in 20.
+edge. The last two gates are far harder: under NPC breakthrough odds of 1 in 8, 1 in 12, 1 in 15 and 1 in 20, the long-run millennial equilibrium of a 5,000-cultivator world is about 27 Nascent Soul and 3 Deity Transformation, while the starting world targets (amended 2026-12-06) seed 50 Nascent Soul and 4 Deity Transformation (`3,882 / 844 / 220 / 50 / 4`), with 1,000–2,000-year high-realm lifespans keeping counts elevated across centuries of play. The player's edge crosses those last two gates about 3 in 10 and 2 in 10.
 
 > **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `Character Stats, Spiritual Roots (Linh Căn), Time & Turn, Item DB`
 
@@ -239,10 +238,12 @@ target design, and the debug terminal runs them (`src/gameplay/cultivation/ladde
     `gate_steps` (Formulas C2; Progression Edges owns e): if fated, it breaks through with chance
     `fated_breakthrough_per_season` (0.08, `character_edges.json`, as built) each season,
     about 12 seasons on average; otherwise it stays until death.
-    - **World odds** (user decision 2026-11-05). On average 1 NPC in 8 crosses QR→FE, 1 in
-      12 FE→CF, 1 in 15 CF→NS and 1 in 20 NS→DT, so a world of 5,000 simulated cultivators
-      (never fewer than 5,000; 2026-11-25: floor 5,000, was 3,000) holds about 27 Nascent Soul and 3 Deity Transformation. An
-      NPC with e ≥ 1 matches the player's edge odds, so true rivals exist.
+    - **World odds** (user decision 2026-11-05; starting targets amended 2026-12-06). On average 1 NPC in 8 crosses QR→FE, 1 in
+      12 FE→CF, 1 in 15 CF→NS and 1 in 20 NS→DT (`npc.gate_steps`, unchanged), whose solved millennial equilibrium in a
+      5,000-cultivator world is about 27 Nascent Soul and 3 Deity Transformation. Separately, the starting world targets
+      (`world_generation.json` `realm_distribution`) at `N = 5,000` (never fewer than 5,000; 2026-11-25: floor 5,000, was 3,000)
+      are set on 2026-12-06 to **3,882 / 844 / 220 / 50 / 4** (50 Nascent Soul, 4 Deity Transformation), with 1,000–2,000-year
+      NA/HT lifespans keeping counts elevated across centuries of play. An NPC with e ≥ 1 matches the player's edge odds, so true rivals exist.
     - **Mortals are not simulated.** The world's mortal population is far larger, but it
       is background only. NPC counts here mean cultivators.
     - **Intake.** Each season the world replaces that season's dead: new cultivators enter
@@ -582,12 +583,16 @@ from residence time, and Nascent Soul and Deity Transformation live 1,000 and 2,
 That is why the odds are this hard: in a world of 5,000 cultivators, 1 in 6 / 8 / 10 / 15
 would give about 74 Nascent Soul and 11 Deity Transformation.
 
-With old-age deaths only and a world held at 5,000, the solved model gives about 3,936 Qi
-Refining, 844 Foundation Establishment, 191 Core Formation, 27 Nascent Soul and 3 Deity
-Transformation. Every count scales with world size. (2026-11-25: floor 5,000, was 3,000; World Generation Open
+With old-age deaths only and a world held at 5,000, the solved steady-state model under `npc.gate_steps` (1 in 8 / 12 / 15 / 20)
+gives about 3,936 Qi Refining, 844 Foundation Establishment, 191 Core Formation, 27 Nascent Soul and 3 Deity
+Transformation over millennia. Every equilibrium count scales with world size. (2026-11-25: floor 5,000, was 3,000; World Generation Open
 Question 8.) The minimum world is now the 5,000 above, so the old floor's figures (about 16 Nascent Soul and 1.7
 Deity Transformation at 3,000) no longer occur in a shipped world. The same model predicted an earlier run's counts, so it
-matches the game; the counts in play come from `world_census.gd` (AC-CG-69).
+matches the game; the counts in play come from `world_census.gd` (AC-CG-69). *(Amended 2026-12-06: `npc.gate_steps` and this
+solved millennial steady state are unchanged, while the **starting world distribution** `world_generation.json:realm_distribution`
+at `N = 5,000` is explicitly raised to **3,882 / 844 / 220 / 50 / 4** to accommodate the `1,832`-person living cast and add
+randomized high-realm slots, with 1,000–2,000-year Nascent Soul / Deity Transformation lifespans keeping counts elevated across
+centuries of play.)*
 
 **Example:** CF→NS, e = 0.5: 0.5^6 = 0.015625, so p_step = 0.059 + 0.015625 × 0.241 =
 **0.0628**. At e = 1 it is **0.30**, the player's own target.
@@ -1151,7 +1156,7 @@ two generating pairs (+6 %): 31.25 × 1.06 = **33.125**, not 31.25 + 6.
 **Other files:**
 - `character_attributes.json`: `tam_ma_natural_decay` 0.25.
 - `character_edges.json`: new `npc.gate_steps`, four `{base, max, edge_power}` entries (Formulas C2). `npc.base_step` and `npc.max_step` stay as the Đạo Đồ's edge curve (its Formulas G).
-- `world_generation.json`: new `people.world_cultivators` 5,000 and `people.world_cultivators_min` 3,000 (2026-11-25: floor 5,000; the data file still holds 3,000 and must change), `realm_distribution` becomes the settled shares of about 79 / 17 / 4 / 0.5 / 0.06 % (**change**, was 55 / 28 / 12 / 4 / 1; Open Question 21).
+- `world_generation.json`: `people.world_cultivators` 5,000 and `people.world_cultivators_min` 5,000 (2026-11-25: floor 5,000, was 3,000), `realm_distribution` at `N = 5,000` is **3,882 / 844 / 220 / 50 / 4** (amended 2026-12-06; 77.64 / 16.88 / 4.40 / 1.00 / 0.08 %, raised from the millennial equilibrium 3,936 / 844 / 191 / 27 / 3 to fit the expanded living cast and add high-realm random slots; Open Question 21).
 - `character_edges.json`: new `npc.intake_sect_share` 0.9 (the share of new cultivators who join a sect) and `npc.intake_rank_shares` (elder 0.06, inner 0.30, the rest outer; a new cultivator is never a leader).
 - `cultivation_realms.json`, `cultivation` block: `closed_door_efficiency` 1.2 (rule 3).
 - `session_actions.json`: `closed_door.max_years` 50 (rule 3).
@@ -1405,10 +1410,7 @@ systems split out of Combat depend on each other as follows.
 - **Combat Defence & Healing (#21a):** free ward slots grow by realm (1 / 1 / 2 / 2 / 3, its Formulas D).
 
 **Back-links written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md`):
-- **World Generation** (#27, Formula B): the ~1,900 authored people need a world of at least `N_cast` = 4,947
-  cultivators (Nguyên Anh binds). (2026-11-25: floor 5,000.) World Generation Open Question 8 is answered: this
-  GDD's floor `world_cultivators_min` rises from 3,000 to 5,000 (ruling group 11), above `N_cast`, so every shipped
-  world holds the cast.
+- **World Generation** (#27, Formula B; updated 2026-12-06): under the 2026-12-06 starting targets (**3,882 / 844 / 220 / 50 / 4**), the `1,832` living authored cast (`936 / 656 / 198 / 40 / 2`) needs a world of at least `N_cast` = **4,491** cultivators (Kết Đan binds: `T_KD(4490) = 197 < 198`, `T_KD(4491) = 198`; previously `4,947` under the old targets). This GDD's floor `world_cultivators_min` is **5,000** (ruling group 11, 2026-11-25, up from 3,000), cleanly above `N_cast`, so every shipped world holds the cast with `2,946 / 188 / 22 / 10 / 2` random fill (`3,168` total).
 - **NPC Traits** (#42, rule 11a): a heart demon slain, a deviation survived or a forced breakthrough may grant a path
   trait (Heart-demon victor, Deviation survivor, Cracked foundation) through the Event Engine's grant.
 
@@ -1428,7 +1430,7 @@ other numbers in this GDD; ranges marked *guess* wait for a bot run.
 | `stage_power_step` | 0.15 | 0.10–0.20; derived ceiling 0.24, above which divine sense's great-breakthrough jump becomes smaller than the realm's own ladder | Stat rise per small breakthrough |
 | `pill_chance` | 0.04 / 0.045 / 0.02 / 0.0225 (**change** after 04g: failure insight and the NS/DT recipes; 04f had 0.06 at every gate) | each gate ±0.01 (*derived* in the entry-age model: mean success 0.27–0.33; about 0.021 per 0.01 at QR→FE and FE→CF and 0.024 at CF→NS and NS→DT; −0.02 gives 0.25–0.26 and +0.02 gives 0.34–0.35) | **The fine baseline lever** (04f): per-attempt odds. It moves the edge too, but gift pills absorb that. AC-CG-30 sets the final value |
 | `gate_factor` | 1 / 1 / 0.32 / 0.20 (**new** 2026-11-05) | CF→NS 0.30–0.33 and NS→DT 0.19–0.21 hold the edge within about 0.02 of 0.30 and 0.20 (*derived*, entry-age model) | How hard the last two gates are for the player |
-| `people.world_cultivators` (World Generation) | 5,000, and `world_cultivators_min` 5,000 (**new**, user decision 2026-11-05; 2026-11-25: floor 5,000, was 3,000, ruling group 11: the authored cast needs 4,947) | at least 5,000; a smaller size is raised to it. Every realm's headcount scales with it: at 8,000, Nascent Soul is about 43 and Deity Transformation about 4.8 (*derived*; the old floor's 16 and 1.7 at 3,000 no longer occur) | Every realm's headcount |
+| `people.world_cultivators` (World Generation) | 5,000, and `world_cultivators_min` 5,000 (**new**, user decision 2026-11-05; 2026-11-25: floor 5,000, was 3,000; 2026-12-06: `N_cast = 4,491` under `3,882 / 844 / 220 / 50 / 4`) | at least 5,000; a smaller size is raised to it. Starting targets scale with it: at 8,000, starting Nascent Soul is 80 and Deity Transformation is 6 (while the unchanged 1/8, 1/12, 1/15, 1/20 gate odds' millennial equilibrium scales to ~43 and ~4.8 at 8,000; the old floor's 16 and 1.7 at 3,000 no longer occur) | Every realm's headcount |
 | `closed_door_efficiency` | 1.2 | 1.0–1.3; at 1.2 the gates hold at 0.30–0.31 baseline and 0.32 / 0.21 edge (*derived*) | What a season of seclusion is worth |
 | `npc.gate_steps` (`base`, `max`, `edge_power`) | 0.123 / 0.078 / 0.059 / 0.032, 0.70 / 0.70 / 0.30 / 0.20, and 6 at every gate (**new** 2026-11-05) | re-solve `base` with `world_census.gd --edges` if any edge source changes, keeping each gate's arrival mean within about 0.02 of 1 in 8 / 12 / 15 / 20. `edge_power` below 4 needs a negative base at the last gate (*derived*) | How often NPCs cross, and how rare a true rival is |
 | `base_chance` | 0.004 / 0.0037 / 0.0037 / 0.003 | jointly with `bare_attempt_cap`: 1 − (1 − base_chance)^cap ≤ 0.03 (derived), so at most 0.0101 at cap 3 and 0.0061 at cap 5 | Hope for bare attempts; must stay near-hopeless |
@@ -2053,8 +2055,8 @@ Drafted with `qa-lead`, which recomputed every GDD number.
 | 18 | ~~Time & Turn's one-click "retreat until ripe" (cross-GDD review 04g, F2, accepted as partial): at a full bar the years waiting for herbs stay at 54 % (CF→NS) and 57 % (NS→DT) of W for a root-free 3-element life at the median W (48 % and 41 % at QR→FE and FE→CF). The wait must cost no attention: one action advances seasons until the next brew can be made or an event, attack or warning needs the player. What interrupts it, and how it shows the years skipped?~~ **Specified & ratified** in `design/gdd/time-and-turn.md` Rule 8 / `OQ-TT-1` Option A (`AC-TT-28`) | Time & Turn, Guidance Layer | — (specified in `time-and-turn.md`) |
 | 19 | ~~Does #22 and #23's +0.10 guard swamp the last two gates?~~ **Answered 2026-11-05 (independent review):** no. E2 works on suppressed values, so its 2q term holds the lift to about +0.06 and +0.04 (Formulas H) | — | — |
 | 20 | ~~Core Formation pile-up~~ **Answered 2026-11-05 (user decision):** NPC odds of 1 in 8 / 12 / 15 / 20 settle Core Formation at about 4 % of cultivators | — | — |
-| 21 | The world of 5,000 simulated cultivators (never fewer than 3,000; 2026-11-25: floor 5,000) is built: world generation places them from the settled realm shares, and the season tick runs at about 60–90 ms. ~~Sect leaders' realm~~ **Answered 2026-11-10:** Nascent Soul leads great sects and Core Formation may lead lesser ones, so `leader_realm_min` stays Core Formation; sect tiers come with the Sects system (#26) | World Generation, Living World Tick | Sect leaders' realm |
+| 21 | The world of 5,000 simulated cultivators (never fewer than 3,000; 2026-11-25: floor 5,000; 2026-12-06: starting `realm_distribution` updated to `3,882 / 844 / 220 / 50 / 4` while `npc.gate_steps` equilibrium remains `~3,936 / 844 / 191 / 27 / 3`) is built: world generation places them from `realm_distribution`, and the season tick runs at about 60–90 ms. ~~Sect leaders' realm~~ **Answered 2026-11-10:** Nascent Soul leads great sects and Core Formation may lead lesser ones, so `leader_realm_min` stays Core Formation; sect tiers come with the Sects system (#26) | World Generation, Living World Tick | Sect leaders' realm |
 | 22 | `gate_factor` 0.32 / 0.20 comes from a scratch model; AC-CG-31 sets its final value. `npc.gate_steps` is solved from the game's own edge scores and checked by AC-CG-69 | Balance Simulation Harness | The late-gate targets |
 | 23 | **Herb equivalents (2026-11-20):** recipes now count equivalents (Item Database Formula B), so bought mature herbs stand in for aged ones; Formulas D's plot-year supply (Y = Σ q · min_age) no longer bounds pill supply alone: market supply and price do. **Measured 2026-11-20 — Đạo Đồ v5 loader baseline (`production/qa/evidence/dao-do-v5-loader/06-balance-breakthrough-spread.txt`):** after spreading `breakthrough_chance` across 200 notables (`content-decisions.md` #34), 48 autoplay lives with the edge crossed **77 / 73 / 37 / 20 %** per gate (targets 70 / 71 / 33 / 23 %; NPC cohort all edges **70 / 67 / 29 / 17 %**; census 26–29 Nguyên Anh / 2–4 Hóa Thần over 1,500 years). **Measured 2026-11-20 on continent 11 (`production/qa/evidence/continent-world/05-balance.txt`):** with the land match, Formula B's layers, herb fit and wild herb grounds, autoplay lives with the edge crossed 66 / 52 / 22 % per gate (accepted until rare-herb pills are tuned). **Re-validated 2026-11-28 — World Depth Stage 11B under province land roll + Traits v2 (`production/qa/evidence/world-depth-stage11/stage11-balance-and-review.md` §3):** NPC cohort (`tools/balance/npc_cohort.gd`, all edges) measured **70% / 72% / 28% / 19%** across the four gates (targets 70 / 70 / 30 / 20 %); World Census (`N = 5,000`, seeds 101/202) measured arrival fated shares `0.1245 / 0.0816 / 0.0667` (targets 1 in 8 / 12 / 15 = `0.1250 / 0.0833 / 0.0667`) and `3–4` living Hóa Thần (target `~3`); Autoplay `--edge off` `33.3% / 28.6%` (`8.3%` Kết Đan), `--edge on` `58.3% / 69.2%`. **Verdict: ON TARGET — no Realms retune needed** (per `balance-depth.md`). Only the illustrative entry-age tables in Formulas D–E remain pre-curves until the Way's `q_way` ships | systems-designer, Balance Harness | Closed for v5 + Stage 11B (re-open only when `q_way` ships) |
-| 24 | **Hand-off from Regional Economy & Trade (#43, 2026-11-14), pending:** Formulas I gains (a) a **stone term**: cultivators absorb linh thạch for tu vi at `spt` 1 / 4 / 20 / 150 / 1,000 stones per tu vi by realm, adding at most `absorb_cap` 0.5 of the season's normal rate (#43 Formula J); and (b) a **provisioned factor** `(1 + prov)`, prov 0 to `prov_max` 0.15 by basket fill, never a penalty (#43 Formula L2). The bot then re-runs the NPC targets (1 in 8 / 12 / 15 / 20; about 27 Nascent Soul, about 3 Hóa Thần) and the player edge with both (#43 Open Questions 2 and 12) | systems-designer, Balance Harness | The Realms revision |
+| 24 | **Hand-off from Regional Economy & Trade (#43, 2026-11-14), pending:** Formulas I gains (a) a **stone term**: cultivators absorb linh thạch for tu vi at `spt` 1 / 4 / 20 / 150 / 1,000 stones per tu vi by realm, adding at most `absorb_cap` 0.5 of the season's normal rate (#43 Formula J); and (b) a **provisioned factor** `(1 + prov)`, prov 0 to `prov_max` 0.15 by basket fill, never a penalty (#43 Formula L2). The bot then re-runs the NPC targets (1 in 8 / 12 / 15 / 20; long-run equilibrium ~27 Nascent Soul, ~3 Hóa Thần; starting targets 50 NA / 4 HT as of 2026-12-06) and the player edge with both (#43 Open Questions 2 and 12) | systems-designer, Balance Harness | The Realms revision |
 | 25 | **Hand-off from Trade Goods (#45, 2026-11-14), pending:** crafted-pill demand includes breakthrough pills. Per realm, Realms supplies the share of cultivators attempting a breakthrough this season (`bt_rate`), the value of the breakthrough pill they buy (`V_bt`) and that pill's tier (`tp_bt`) (Trade Goods Formula H) | Realms, Trade Goods | The Realms revision |

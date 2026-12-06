@@ -19,6 +19,7 @@
 > (2026-11-25): Băng Tâm's and Lạc Hà's arrays re-sized to +0.75 and +0.5 (Formula G), and a `hidden` chronicle kind
 > keeps four secrets out of both public tiers until the player uncovers them (rule 3a; Open Questions 9, 11, 15).
 > **Amended 2026-12-05** (Acts I–IV Living World Backfill): Documents multi-stage life-phase portrait resolution (`GameQuery.portrait_fields` + `PortraitPicker.phase_for`/`key_for`) and expanded shipped starting-world cast, place-lore, chronicle, and mid-campaign arrival inventory (Rules 17–18, AC-WG-57–58).
+> **Amended 2026-12-06** (user decision, world stats & realm targets): Starting realm targets (`world_generation.json:realm_distribution` / `realm_start_share`) at `N = 5,000` (`world_cultivators = 5,000`, `world_cultivators_min = 5,000`) are updated to **`3,882 / 844 / 220 / 50 / 4`** (sum = `5,000` exact; +29 Kết Đan, +23 Nguyên Anh, +1 Hóa Thần, absorbed from Luyện Khí). Current living authored cast (`assets/data/world_history.json` `living_cast_by_realm`, after Acts I–III cast additions) is **`1,832` living** (`1,993` total with `161` dead): **`936` Luyện Khí / `656` Trúc Cơ / `198` Kết Đan / `40` Nguyên Anh / `2` Hóa Thần**. Random fill at `N = 5,000` (`F_r = T_r(5000) − K_r`) is **`2,946 / 188 / 22 / 10 / 2`** (`3,168` random cultivators; `1,832 + 3,168 = 5,000` exact), giving `N_cast = 4,491` (Kết Đan binds: `T_KD(4490) = 197 < 198`, `T_KD(4491) = 198`; cleanly below floor `5,000`). Realms' NPC breakthrough odds (`character_edges.json` `npc.gate_steps`: `1/8, 1/12, 1/15, 1/20`) remain unchanged; 1,000–2,000-year Nguyên Anh / Hóa Thần lifespans keep counts elevated across centuries of play.
 
 ## Summary
 
@@ -143,9 +144,11 @@ Without this system the other systems have a map but no past, no population and 
 
    **The authored source** is `design/world/depth/sects/<key>[.<n>].cast.json` (50 sects) and
    `design/world/depth/people/<group>[.<n>].cast.json` (hermits and sages, demonic circles, market folk, clans, loose
-   north, loose south), 125 files in the format of `design/world/depth/schema.md`. Counted 2026-11-25: **1,889 people,
-   1,747 living** (142 dead); **tier A 171, tier B 369, tier C 1,349**; living by realm Luyện Khí 913, Trúc Cơ 632, Kết
-   Đan 173, Nguyên Anh 27, Hóa Thần 2. The 106 people of the earlier cast (`cast_proposal.json`, `cast_v2.json`) are in
+   north, loose south), 125 files in the format of `design/world/depth/schema.md` (tier counts at 2026-11-25 depth baseline:
+   1,889 records, **tier A 171, tier B 369, tier C 1,349**). **Shipped count (amended 2026-12-06 after Acts I–III cast
+   additions; `assets/data/world_history.json` `living_cast_by_realm`):** **1,993 people, 1,832 living** (161 dead); living
+   by realm **Luyện Khí 936, Trúc Cơ 656, Kết Đan 198, Nguyên Anh 40, Hóa Thần 2** (Rule 18). The 106 people of the earlier
+   cast (`cast_proposal.json`, `cast_v2.json`) are in
    it: 88 deepened in place (name, sex, realm, life and death unchanged, diffed against `world_history.json`); the
    other 18 are the undeepened records above. Each sect's realm quotas are in `design/world/depth/quotas.json`
    (great sects 3-4 Nguyên Anh, 12 Kết Đan, 45 Trúc Cơ, 55 Luyện Khí; minor sects 2 Kết Đan, 6 Trúc Cơ, 10 Luyện Khí,
@@ -432,17 +435,22 @@ The realm_target formula is defined as:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | world_cultivators | int | 5,000–8,000 (safe; 2026-11-25: floor 5,000, was 3,000–8,000) | data file (Realms, `people.world_cultivators`, 5,000) | Requested world size; a smaller value is raised to the floor |
-| world_cultivators_min | int | 5,000 (2026-11-25: floor 5,000, was 3,000; ruling group 11, "the authored cast needs 4,947") | data file (Realms) | Floor for the world size |
+| world_cultivators_min | int | 5,000 (2026-11-25: floor 5,000, was 3,000; 2026-12-06: cleanly above `N_cast` = 4,491) | data file (Realms) | Floor for the world size |
 | N | int | ≥ 5,000 | calculated | The world size actually built |
-| c_r | float | > 0 | data file (`realm_start_share`) | Weight of realm r. Starts as Realms' solved headcounts at 5,000: 3,936 / 844 / 191 / 27 / 3 |
+| c_r | float | > 0 | data file (`realm_start_share` / `world_generation.json:realm_distribution`) | Weight of realm r. Ratified 2026-12-06 at N = 5,000: **3,882 / 844 / 220 / 50 / 4** (sum = 5,000 exact) |
 | T_r | int | 0–N | calculated | Target headcount of realm r |
 
-**Output Range:** Σ T_r = N exactly. At 5,000 the targets are 3,935 / 844 / 191 / 27 / 3. At 3,000 (below the floor since
-2026-11-25, so a fixture case with an injected floor only) they are 2,361 / 506 / 115 / 16 / 2. A zero or negative c_r is refused by Checking.
-**Example:** N = 5,000. raw = 3,935.21 / 843.83 / 190.96 / 26.995 / 2.9994, so the floors sum to 4,996. The 4 largest
-fractions (.9994, .995, .96, .83) each get +1: Hóa Thần 3, Nguyên Anh 27, Kết Đan 191, Trúc Cơ 844. Luyện Khí is 3,935.
-**Note:** the data file today holds different weights (79.4 / 16.7 / 3.8 / 0.53 / 0.06). They give 3,951 Luyện Khí and
-26 Nguyên Anh. Realms owns the targets, so the data must be replaced by the solved counts above.
+**Output Range:** Σ T_r = N exactly. At 5,000 the targets are **3,882 / 844 / 220 / 50 / 4**. At 2,500 (a fixture case with an
+injected floor below 5,000) they are **1,941 / 422 / 110 / 25 / 2**; at 3,000 (fixture below floor since 2026-11-25) they are
+**2,329 / 507 / 132 / 30 / 2**. A zero or negative c_r is refused by Checking.
+**Example:** N = 5,000. `raw = 3,882.0 / 844.0 / 220.0 / 50.0 / 4.0` (exact integers, 0 remainder), so the targets are
+Luyện Khí 3,882, Trúc Cơ 844, Kết Đan 220, Nguyên Anh 50, Hóa Thần 4. At N = 3,000 (fixture below floor): `raw = 2,329.2 /
+506.4 / 132.0 / 30.0 / 2.4`; floors sum to 2,999, and Trúc Cơ and Hóa Thần tie at `.4`, so by tie-to-lower-realm Trúc Cơ
+gets +1 → **2,329 / 507 / 132 / 30 / 2** (while N = 2,500 gives exact integers `1,941 / 422 / 110 / 25 / 2`).
+**Note:** Realms' NPC breakthrough odds (`character_edges.json` `npc.gate_steps`: 1 in 8 / 12 / 15 / 20) remain unchanged;
+on 2026-12-06 the starting targets in `assets/data/world_generation.json` (`realm_distribution`) were raised to `3,882 /
+844 / 220 / 50 / 4` (+29 Kết Đan, +23 Nguyên Anh, +1 Hóa Thần, absorbed from Luyện Khí) to fit the expanded living cast and
+add randomized high-realm slots, with 1,000–2,000-year Nguyên Anh / Hóa Thần lifespans keeping counts elevated across centuries of play.
 
 ### B. Random fill
 
@@ -455,23 +463,22 @@ from N to 8,000
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| K_r | int | 0–T_r(N) | calculated | Living fixed-cast members in realm r. Today 913 / 632 / 173 / 27 / 2 (rule 5) |
+| K_r | int | 0–T_r(N) | calculated | Living fixed-cast members in realm r. Today (2026-12-06, `living_cast_by_realm`): **936 / 656 / 198 / 40 / 2** (sum = 1,832; rule 5) |
 | T_r(N) | int | see A | calculated | Realm r's target at the world size N actually built |
-| N_cast | int | calculated | calculated | The smallest world from which every larger world up to 8,000 holds the cast: **4,947** for today's cast (Nguyên Anh binds: T_NA reaches 27 there). None if no N up to 8,000 holds the cast, and Checking is Failed |
+| N_cast | int | calculated | calculated | The smallest world from which every larger world up to 8,000 holds the cast: **4,491** for today's cast (Kết Đan binds: `T_KD(4490) = 197 < 198`, `T_KD(4491) = 198`). None if no N up to 8,000 holds the cast, and Checking is Failed |
 | F_r | int | ≥ 0 | calculated | Random cultivators generated in realm r |
 
 **Output Range:** F_r ≥ 0, and Σ (K_r + F_r) = N exactly. **Why amended:** the old bound tested the cast against the
-smallest world, and the ~1,900-person cast (rule 5) no longer fits it: at N = 3,000 the targets are 2,361 / 506 / 115
-/ 16 / 2 against K = 913 / 632 / 173 / 27 / 2, so Trúc Cơ, Kết Đan and Nguyên Anh would all fail. Checking now names
+smallest world, and the ~1,900-person cast (rule 5) no longer fits it: at N = 3,000 the targets are 2,329 / 507 / 132 / 30
+/ 2 against K = 936 / 656 / 198 / 40 / 2, so Trúc Cơ, Kết Đan and Nguyên Anh would all fail. Checking now names
 `N_cast` in its report, and a world below it is Failed (Edge Cases). **Why a floor and not a per-N test:** Formula
-A's largest-remainder rounding lets some smaller sizes hold the cast by luck (4,878 does, 4,923 and 4,946 do not), so
-a floor gives one clear rule. **Answered 2026-11-25** (ruling group 11, Open Question 8): `world_cultivators_min`
-rises to **5,000**, above `N_cast` 4,947, so every shipped world holds today's cast. The `N ≥ N_cast` test stays: it
+A's largest-remainder rounding can cause non-monotonic single-step dips near thresholds, so
+a floor gives one clear rule. **Answered 2026-11-25** (ruling group 11, Open Question 8; updated 2026-12-06): `world_cultivators_min`
+is **5,000**, cleanly above `N_cast` = **4,491**, so every shipped world holds today's cast. The `N ≥ N_cast` test stays: it
 fails a world only if the cast grows past what 5,000 holds, or if a data file lowers the floor.
-**Example:** N = 5,000, T = 3,935 / 844 / 191 / 27 / 3 and K = 913 / 632 / 173 / 27 / 2. Then F = **3,022 / 212 / 18 /
-0 / 1**, which is 3,253 random cultivators, so the world has 1,747 + 3,253 = 5,000. Nguyên Anh gets none: the cast
-fills it. With the floor injected below 5,000 (a test fixture since 2026-11-25), at N = 4,946, T_NA = 26 < 27: N < N_cast, so Checking is Failed naming Nguyên Anh, K 27, T 26 and N_cast
-4,947. At N = 4,878 the targets happen to hold the cast, but N < N_cast, so it is Failed too.
+**Example:** N = 5,000, T = **3,882 / 844 / 220 / 50 / 4** and K = **936 / 656 / 198 / 40 / 2**. Then F = **2,946 / 188 / 22 /
+10 / 2**, which is **3,168** random cultivators, so the world has `1,832 + 3,168 = 5,000`. All five realms keep randomized
+slots (including 22 Kết Đan, 10 Nguyên Anh, and 2 Hóa Thần). With the floor injected below 5,000 (a test fixture since 2026-11-25), at N = 4,490, `T(4490) = 3,486 / 758 / 197 / 45 / 4`, so `T_KD = 197 < 198`: `N < N_cast`, and Checking is Failed naming Kết Đan, K 198, T 197 and N_cast 4,491.
 
 ### C. Hidden-spot pick
 
@@ -536,15 +543,15 @@ region), `u_g` and the place pick on the stream keyed `game_seed + ":birth:" + k
 | G | set | ≥ 1 place | calculated | The places the birthplace is drawn from |
 | k, try | int | ≥ 0 | calculated | The candidate's index in the fill and its retry index (rule 8a step 7) |
 | target_s | int | ≥ 0 | Sects F17 (0.9 × capacity) | Sect s's member target |
-| K_out | int | ≥ 0 | calculated | Authored living people outside sects: **188** today |
+| K_out | int | ≥ 0 | calculated | Authored living people outside sects: **193** in shipped `world_history.json` (2026-12-06) |
 | L | int | can be < 0 | calculated | Loose places for failed candidates; L ≤ 0 means none |
 
 **Output Range:** a settled place of G (never wild ground: people are born where people live). If G has no settled
 place or every weight is 0, the draw falls back to the whole continent (Edge Cases). L is about 700 at N = 5,000.
-**Example:** N = 5,000, Σ target ≈ 4,100 (rule 8's estimate), K_out = 188: L ≈ 712. A Băng Tâm opening draws u_g =
+**Example:** N = 5,000, Σ target ≈ 4,100 (rule 8's estimate), K_out = 193: L ≈ 707. A Băng Tâm opening draws u_g =
 0.62 < 0.75, so the birthplace comes from its own ground; if that ground's settled places weigh 4 / 3 / 1, they are
-picked with chance 0.50 / 0.375 / 0.125. The authored living in sects (1,559) count toward the targets, so the sects
-have about 2,541 openings for the 3,253 random people of Formula B's example, and if every opening fills, 712 are
+picked with chance 0.50 / 0.375 / 0.125. The authored living in sects (1,639) count toward the targets, so the sects
+have about 2,461 openings for the 3,168 random people of Formula B's example, and if every opening fills, 707 are
 loose, exactly L.
 
 ### F. Seat fit test (new, 2026-11-25)
@@ -638,7 +645,7 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
 - **If any realm weight `c_r` is zero or negative:** Failed, naming the realm.
 - **If the living cast has more people in a realm than that realm's target (`K_r > T_r(N)`; amended 2026-11-25, was
   `T_r(N_min)` at N = 3,000), that is, if `N < N_cast` (Formula B):** Failed, naming `N_cast`, and every realm where
-  K > T with K and T. With today's cast `N_cast` is 4,947. Since 2026-11-25 the floor is 5,000 (ruling group 11,
+  K > T with K and T. With today's cast and realm targets (2026-12-06) `N_cast` is **4,491** (Kết Đan binds). Since 2026-11-25 the floor is 5,000 (ruling group 11,
   Open Question 8), so a `world_cultivators` below 5,000 is raised to 5,000 and passes; Failed now happens only if
   the cast grows past what the built N holds, or a data file lowers `world_cultivators_min` below `N_cast`.
 - **If a chronicle event, a cast record or a sect row names an id that does not exist** (person, sect, place, slot,
@@ -654,8 +661,8 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
   will trigger whenever the tree changes.
 - **If a sect's authored development level is above Sects' F1 settle level, or a vassal's start loyalty is at or
   below the break line of 30:** Failed, naming the sect, the field and both values.
-- **If the cast has fewer than 1,500 or more than 2,100 people** (amended 2026-11-25; was 60–100; the band is a guess
-  around the authored 1,889): the Checking report shows a warning, and the build continues. The size is a design
+- **If the cast has fewer than 1,500 or more than 2,100 people** (amended 2026-11-25; was 60–100; the band is around
+  the ~1,900–2,000 authored cast, `1,993` in `world_history.json`): the Checking report shows a warning, and the build continues. The size is a design
   target, not a rule the data can break.
 - **If a living cast member has no birthplace, or a birthplace that is not a place** (new, 2026-11-25): Failed, naming
   the person. A dead record may have none (21 do).
@@ -864,7 +871,7 @@ the new-game screen **before** writing epics.
 | The provinces-v2 history and sects (user decisions 2026-11-24): 172 annals (the end of each of the 142 new ruins, the founding of the 20 new sects, 10 other dated facts), the 20 new sect heads in the cast, the 20 sects' start states | `design/world/provinces-v2/annals_v2.json`, `cast_v2.json`, `sect_start_v2.json`, read by `export_world.py` beside the approved proposals | Core Rules 3, 5, 7 |
 | Traits for the 51 living cast members: 3 personality, 1 calling, 5 fate-given | `design/world/leader_traits_proposal.json` (approved 2026-11-15) | Core Rule 5; NPC Traits #42 |
 | The world-depth rulings (2026-11-25) and the rules as proposed (R1-R8) | `design/world/depth/DECISIONS-2026-11-25.md`, `rules-proposals.md`, `SUMMARY-2026-11-25.md` | Core Rules 3a, 5, 5a, 6, 6a, 8a, 16, 16a |
-| The authored cast: 1,889 people (1,747 living; tiers A 171, B 369, C 1,349) in 125 files, and the realm quotas | `design/world/depth/sects/*.cast.json`, `design/world/depth/people/*.cast.json`, `quotas.json`, `schema.md` (check: `python -I tools/design/world/depth_check.py`) | Core Rules 5, 5a, 6; Formula B; AC-WG-40, -41 |
+| The authored cast: 1,993 people (1,832 living as of 2026-12-06; 2026-11-25 depth-file baseline: 1,889 records, tiers A 171, B 369, C 1,349) in 125 files, and the realm quotas | `design/world/depth/sects/*.cast.json`, `design/world/depth/people/*.cast.json`, `quotas.json`, `schema.md` (check: `python -I tools/design/world/depth_check.py`) | Core Rules 5, 5a, 6; Formula B; AC-WG-40, -41 |
 | The new events (`N-<key>-NN`, 264 with year and kind), the old-seat afterlives, the seat moves and re-leans, the founder's arrays | `design/world/depth/sects/<key>.md` §2-3, `people/<group>.md`; `README.md`; `seat-audit.md` | Core Rules 3a, 16, 16a; Formulas F, G |
 | The approved rewordings (C007, A190, `soc_khi`, the Thiết Mã tally, `co_hac`, A188, A087) and the cross-sect threads | `design/world/depth/cross-sect.md` §6, the sect pages | Core Rule 3a |
 | Tier A and B builds, lineage tree routes, the route checker | the cast files' `build`, `tools/design/world/depth_tree.py` | Core Rules 6, 6a |
@@ -905,7 +912,7 @@ Trade and Trade Goods, and the `realm_distribution` weights in `assets/data/worl
 - **AC-WG-10** [Config/Data] Rule 7. GIVEN the sect start-state table, THEN it has 30 rows, every development level
   is at or below Sects' F1 settle level (12, 9 or 4 by tier), every minor sect's loyalty is above 30, and the table
   holds no dial or attitude.
-- **AC-WG-11** [Logic] Rule 8 (amended 2026-11-25). GIVEN N = 5,000 and the authored cast (1,747 living), THEN every
+- **AC-WG-11** [Logic] Rule 8 (amended 2026-11-25; cast updated 2026-12-06). GIVEN N = 5,000 and the authored cast (1,832 living: 936 / 656 / 198 / 40 / 2), THEN every
   realm's count equals its target and the world has exactly 5,000 living cultivators.
 - **AC-WG-12** [Bot] Rule 8. GIVEN 30 fixed seeds built through step 7, THEN across all random cultivators there are
   zero violations of: an event before age 16, an event before the person's sect was founded, or a master who was not
@@ -930,14 +937,15 @@ Trade and Trade Goods, and the `realm_distribution` weights in `assets/data/worl
 
 **Formulas**
 
-- **AC-WG-21** [Logic] Formula A. GIVEN weights 3,936 / 844 / 191 / 27 / 3, THEN N = 5,000 gives 3,935 / 844 / 191 /
-  27 / 3 and N = 3,000 (a fixture with the floor injected at 3,000) gives 2,361 / 506 / 115 / 16 / 2. With the
+- **AC-WG-21** [Logic] Formula A (amended 2026-12-06). GIVEN weights 3,882 / 844 / 220 / 50 / 4, THEN N = 5,000 gives 3,882 / 844 / 220 /
+  50 / 4, N = 2,500 (a fixture with the floor injected below 5,000) gives 1,941 / 422 / 110 / 25 / 2, and N = 3,000 (floor
+  injected at 3,000) gives `raw = 2,329.2 / 506.4 / 132.0 / 30.0 / 2.4` → 2,329 / 507 / 132 / 30 / 2 (tie to lower realm). With the
   shipped floor, a `world_cultivators` of 0 or 3,000 builds N = 5,000 (amended 2026-11-25: floor 5,000, was 3,000).
   The targets sum to N at N = 3,000, 5,000 and 8,000.
 - **AC-WG-22** [Logic] Formula A. GIVEN any weight at 0, THEN Checking is Failed and names the realm.
-- **AC-WG-23** [Logic] Formula B (amended 2026-11-25: the bound is the built N). GIVEN K = 10 / 20 / 25 / 9 / 1 at
-  N = 5,000, THEN F = 3,925 / 824 / 166 / 18 / 2. GIVEN 4 Hóa Thần in the cast at N = 5,000, THEN Checking is Failed
-  (the target is 3); GIVEN 3 Hóa Thần at N = 3,000 (floor injected at 3,000; below the shipped floor since
+- **AC-WG-23** [Logic] Formula B (amended 2026-11-25: the bound is the built N; amended 2026-12-06 for 3,882 / 844 / 220 / 50 / 4). GIVEN K = 10 / 20 / 25 / 9 / 1 at
+  N = 5,000, THEN F = 3,872 / 824 / 195 / 41 / 3. GIVEN 5 Hóa Thần in the cast at N = 5,000, THEN Checking is Failed
+  (the target is 4); GIVEN 3 Hóa Thần at N = 3,000 (floor injected at 3,000; below the shipped floor since
   2026-11-25), THEN Failed (the target is 2). GIVEN K_r = T_r, THEN F_r = 0 and
   there is no error. The authored cast's case is AC-WG-41.
 - **AC-WG-24** [Logic] Formula C. GIVEN n = 0 or 1, THEN Checking is Failed. GIVEN an injected hash of 1,234,567,891
@@ -998,11 +1006,10 @@ exists (header).
   counts 1,500–2,100 people (1,889 at amendment), every record has a tier A, B or C, every living record a birthplace
   that is a place, and every living realm count is within `quotas.json`'s world caps (27 / 180 / 670 / 1,000 below Hóa
   Thần, no new Hóa Thần).
-- **AC-WG-41** [Logic · BLOCKING] Formula B. GIVEN weights 3,936 / 844 / 191 / 27 / 3 and K = 913 / 632 / 173 / 27 / 2,
-  THEN N = 5,000 gives F = 3,022 / 212 / 18 / 0 / 1 (3,253 in all) and N_cast = 4,947; every N from 4,947 to 8,000
+- **AC-WG-41** [Logic · BLOCKING] Formula B (amended 2026-12-06). GIVEN weights 3,882 / 844 / 220 / 50 / 4 and K = 936 / 656 / 198 / 40 / 2,
+  THEN N = 5,000 gives F = 2,946 / 188 / 22 / 10 / 2 (3,168 in all) and N_cast = 4,491; every N from 4,491 to 8,000
   passes; with the shipped floor 5,000 (2026-11-25), `world_cultivators` 3,000 builds N = 5,000 and passes. With the
-  floor injected below 5,000 (fixture cases): GIVEN N = 4,878, THEN Checking is Failed naming N_cast (though its targets hold the cast); GIVEN N = 4,946, THEN Checking
-  is Failed naming Nguyên Anh, K 27, T 26; GIVEN N = 3,000, THEN it is Failed naming Trúc Cơ, Kết Đan and Nguyên Anh.
+  floor injected below 5,000 (fixture cases): GIVEN N = 4,490, THEN Checking is Failed naming N_cast (4,491) and Kết Đan (K 198, T 197); GIVEN N = 3,000, THEN it is Failed naming Trúc Cơ, Kết Đan and Nguyên Anh.
 - **AC-WG-42** [Logic · BLOCKING] Rule 8a, birthplace before admission. GIVEN a fill run with a spy on the birth roll,
   THEN for every random person the birthplace is set before the root is rolled and the root before any admission test;
   and the root equals Linh Căn's roll for that birthplace's province and stream.
@@ -1069,10 +1076,10 @@ UI is not built.
 | 4 | ~~When are the 60–100 hand-built cast builds written, given that the Đạo Đồ shape is parked?~~ **Answered 2026-11-20:** all 54 living builds are hand-authored on the v5 Đạo Đồ (`design/world/cast_builds.json`; review sheet `design/world/cast-builds.md`, awaiting the user's review) | user | Answered |
 | 5 | ~~Can the player see, type or share a seed?~~ **Answered 2026-11-15:** the seed shows on the pause screen and in the save list, and the new-game screen has an optional seed field (blank = random). Re-rolling stays allowed (Edge Cases) | user, ux-designer | Answered |
 | 6 | ~~Does the save copy the continent's terrain, or read it from files at runtime?~~ **Answered 2026-11-15:** terrain stays in the versioned data files and is not copied; each save records the map version, and a save made on another map version is refused with both versions named (Edge Cases, Seeds and saves). Map hand edits land between releases | user, technical-director | Answered |
-| 7 | ~~Replace the old `realm_distribution` weights with Realms' solved counts~~ **Done 2026-11-15:** `assets/data/world_generation.json` now holds 3,936 / 844 / 191 / 27 / 3. The census at seed 101 starts at 3,877 / 896 / 200 / 25 / 2 (the generator still rolls realms at random; Formula A's exact targets come with the rework). AC-CG-69's 2,000-year run was not re-run | gameplay-programmer | Done; AC-CG-69 re-run open |
-| 8 | ~~**World size against the cast (new, 2026-11-25).**~~ **Answered 2026-11-25** (ruling group 11): option (a), the floor `world_cultivators_min` rises to **5,000** ("the authored cast needs 4,947"); Formula A, B and Edge Cases amended. **Still open:** `assets/data/world_generation.json` `people.world_cultivators_min` must change from 3,000 to 5,000 (gameplay-programmer; not this GDD's file). The question as asked: The ~1,900 authored people need a world of at least `N_cast` = 4,947 (Nguyên Anh binds: 27 authored of 27 at 5,000; Formula B), but Realms' floor `world_cultivators_min` is 3,000 (memory: "world of 5,000, min 3,000"). Options: (a) raise the floor to 5,000; (b) keep 3,000 and thin the authored Nguyên Anh, Kết Đan and Trúc Cơ until the cast fits 3,000 (16 / 115 / 506); (c) let a small world drop tier C people, which breaks rule 2. Until answered, a world below 4,947 fails Checking | user, Realms (systems-designer) | Before the depth export |
+| 7 | ~~Replace the old `realm_distribution` weights with Realms' solved counts~~ **Done 2026-11-15; amended 2026-12-06:** `assets/data/world_generation.json` `realm_distribution` is updated on 2026-12-06 to **3,882 / 844 / 220 / 50 / 4** (sum = 5,000 exact; +29 Kết Đan, +23 Nguyên Anh, +1 Hóa Thần, absorbed from Luyện Khí), while Realms' NPC breakthrough gate odds (`1/8, 1/12, 1/15, 1/20`) stay unchanged. AC-CG-69's 2,000-year run was not re-run | gameplay-programmer | Done; AC-CG-69 re-run open |
+| 8 | ~~**World size against the cast (new, 2026-11-25).**~~ **Answered 2026-11-25** (ruling group 11) **& updated 2026-12-06:** option (a), the floor `world_cultivators_min` rises to **5,000**; Formula A, B and Edge Cases amended. Under the 2026-12-06 targets (`3,882 / 844 / 220 / 50 / 4`) and expanded living cast (`936 / 656 / 198 / 40 / 2`, `1,832` living), `N_cast` drops to **4,491** (Kết Đan binds: `T_KD(4490) = 197 < 198`, `T_KD(4491) = 198`), cleanly below the `5,000` floor. **Still open (if not yet applied):** `assets/data/world_generation.json` `people.world_cultivators_min` must be `5,000` (gameplay-programmer; not this GDD's file). Options considered on 2026-11-25: (a) raise the floor to 5,000; (b) keep 3,000 and thin the authored cast; (c) let a small world drop tier C people, which breaks rule 2 | user, Realms (systems-designer) | Before the depth export |
 | 9 | ~~**Chronicle tiers by kind (new, 2026-11-25).**~~ **Answered 2026-11-25** (ruling group 11): the kind-to-tier list in rule 3a (13 landmark kinds, the rest annals, a per-event `tier` override) is accepted for the 264 events. **Fully answered 2026-11-25** (ruling group 12): the 4 kindless events take a new kind, `hidden`, kept out of both public tiers until the player uncovers them by an event or the Codex (rule 3a). The question as asked: The ruling says the `N-` events join "the chronicle and annals at export, by kind", without a list. Rule 3a proposes one (about 40 landmarks, 220 annals) and a per-event `tier` override. Confirm the list, and give the 4 kindless events a kind | user, narrative-director | Answered |
-| 10 | **Few rare-realm places left for the fill (new, 2026-11-25).** The authored living take Trúc Cơ 632 of 844, Kết Đan 173 of 191 and all 27 Nguyên Anh, so the random fill rolls only 212 / 18 / 0 there (Formula B). Keep it, or thin the authored Trúc Cơ (the morning summary's open decision)? And measure the fill under admission (AC-WG-49): if candidates fail often, sects start under their F17 targets and the loose world is the leftovers | user; systems-designer for the census | After the depth export's first census |
+| 10 | ~~**Few rare-realm places left for the fill (new, 2026-11-25).**~~ **Resolved 2026-12-06:** under the 2026-12-06 starting targets (**3,882 / 844 / 220 / 50 / 4**) and living cast (`936 / 656 / 198 / 40 / 2`, `1,832` living), the random fill rolls **2,946 / 188 / 22 / 10 / 2** (`3,168` random cultivators, including `22` Kết Đan, `10` Nguyên Anh, and `2` Hóa Thần). Measure the fill under admission (AC-WG-49): if candidates fail often, sects start under their F17 targets and the loose world is the leftovers | user; systems-designer for the census | After the depth export's first census |
 | 11 | **Founder's arrays for the minor moves and two sizings (new, 2026-11-25).** The ruling gives "each moved sect" an array, but the pages of seven moved minor sects (Bình Thủy, Hàm Nguyệt, Hồng Đậu, Lê Hoa, Lễ Tuyền, Ngạo Tuyết, Yến Quang) say "no founder's array", each with a story; two of them (Ngạo Tuyết, Yến Quang) move to denser land and need none by Formula G. **Answered 2026-11-25** (the ruling overrides the pages): all seven pages now name an array sized by Formula G (Formula G table); Ngạo Tuyết's and Yến Quang's are named records at 0. ~~Should those two carry a small bonus anyway?~~ **Answered 2026-11-25** (ruling group 11): no; the 0 is intended, since the array keeps a moved seat near its old density and a denser seat needs none (Formula G). ~~Băng Tâm's +0.6 and Lạc Hà's +0.3 may be sized from a ruin's density: re-size to about +0.75 and +0.5, or keep?~~ **Answered 2026-11-25** (ruling group 12): re-sized by Formula G to **+0.75** and **+0.5** (Formula G table; the pages' §2 updated) | user | Answered |
 | 12 | **The final-seat check has no tool (new, 2026-11-25).** "49 of 50 pass, Cửu Cao by the exemption" is the depth pass's count; `depth_seat_audit.py` audits the old seats. Add Formula F on the final seats and leans, with the Wind exemption, to `depth_check.py` and to `export_world.py --check` (AC-WG-50) | tools-programmer | With the depth export |
 | 13 | **Code and engine effects of this amendment (new, 2026-11-25).** (a) `export_world.py` must read `design/world/depth/` and merge into `cast_builds` (rule 6a); (b) WorldBuilder's fill must run rule 8a (birthplace, Linh Căn's land roll, Sects' admission); (c) `BuildGenerator.create_person` takes the caller's rng: tier C trees need a stream keyed on the person's key alone (rule 6), so the tree allocation needs its own keyed rng; (d) place density must add `seat_array_density` (Travel & Map); (e) the seat moves change place records (kinds, names, notes), routes, map symbols and seat paintings for 5 great seats and the minor moves (art cost, `design/world/depth/sects/<key>.md` §2) | gameplay-programmer, tools-programmer, art-director | With the depth export |
