@@ -19268,9 +19268,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_yellow_springs_ledger"
+        "ov_a8w_ys_mother_bell_freed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_ys_ledger_sealed"
+      ],
       "sect_keys": [],
       "region_ids": [
         12,
@@ -19294,9 +19296,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_yellow_springs_ledger"
+        "ov_a8w_ys_soul_trade_broken"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_ys_ledger_sealed"
+      ],
       "sect_keys": [
         "thu_phan",
         "thinh_vu"
@@ -19323,9 +19327,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_oath_and_heart_mark"
+        "ov_a8w_oath_contract_bound"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_oath_seal_broken"
+      ],
       "sect_keys": [
         "thien_bao",
         "lac_ha",
@@ -19352,9 +19358,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_oath_and_heart_mark"
+        "ov_a8w_heart_kept_mortal"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_heart_pared_clean"
+      ],
       "sect_keys": [
         "thuy_vi"
       ],
@@ -19367,7 +19375,7 @@
         "gia_hoi_xuan",
         "uy_thanh_diem"
       ],
-      "text": "{vocative_lead}herbalists still talk about the apricot-tree clinic down south—in a world preaching detachment for extra centuries, few cultivators still pay their own years to keep a mortal bench warm."
+      "text": "{vocative_lead}herbalists still talk about the apricot-tree clinic at Hạnh Hoa Thị—in a world preaching detachment for extra centuries, few cultivators still pay their own years to keep a mortal bench warm."
     },
     {
       "id": "wfl_303_a8_clone_harbor_rumor",
@@ -19379,9 +19387,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_oath_and_heart_mark"
+        "ov_a8w_clone_freed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_clone_recalled"
+      ],
       "sect_keys": [
         "binh_thuy",
         "cung_tinh"
@@ -19431,9 +19441,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_clan_ledger_secret"
+        "ov_a8w_chan_gia_exposed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_chan_gia_hoan_chan"
+      ],
       "sect_keys": [
         "le_hoa",
         "bang_tam",
@@ -19449,7 +19461,7 @@
         "ta_cuu_duong",
         "tieu_thua_am"
       ],
-      "text": "{vocative_lead}forty years of forged letters and fifty years of a shut-gate grudge do the exact same work—they prop up a thinning house until someone opens the old ledger."
+      "text": "{vocative_lead}after the 1150 diary broke open along Hòe Âm's locust road, townsfolk finally saw it: fifty years of a shut-gate grudge only propped up a thinning hall through winter after winter."
     },
     {
       "id": "wfl_306_a8_sect_seal_forbearance",
@@ -19461,9 +19473,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_sect_seal_complicity"
+        "ov_a8w_nhan_erupted_clean"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_nhan_bent_spine"
+      ],
       "sect_keys": [
         "thien_xu",
         "lac_ha",
@@ -19491,9 +19505,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_yuan_qi_fissure"
+        "ov_a8w_omen_published_chart"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_omen_diverted_south"
+      ],
       "sect_keys": [
         "tung_dao",
         "lac_ha",
@@ -19510,7 +19526,7 @@
         "luan_hai_yen",
         "chu_tinh_khu"
       ],
-      "text": "{vocative_lead}as continental Yuan Qi thins, both Đào Thanh's dike-keepers and coastal stargazers know the same truth: lifting a sluice or turning a hexagram never erases calamity, only pushes it onto the next shore."
+      "text": "{vocative_lead}ever since Triều Âm Thành's Rudder-star chart went public, every coastal stargazer knows the same truth: turning a brass hexagram never erases calamity, only pushes it onto the next shore."
     },
     {
       "id": "wfl_308_a8_vessel_doubt_echo",
@@ -19522,9 +19538,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_tribulation_vessel_truth"
+        "ov_a8w_nghi_condemned_tan"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_nghi_cleared_tan"
+      ],
       "sect_keys": [
         "thien_xu",
         "bang_tam"
@@ -19539,7 +19557,7 @@
         "doan_thuong_hai",
         "mac_quy_khu"
       ],
-      "text": "{vocative_lead}once word got out that even tribulation lightning could be drunk by a vessel, no sentry on Tinh Tủy Mạch takes a wax-sealed dispatch at face value anymore."
+      "text": "{vocative_lead}since the Song Kiều ore-scale inquiry shut so briskly behind stone doors, no sentry on Tinh Tủy Mạch's northern ridge takes a wax-sealed dispatch at face value anymore."
     },
     {
       "id": "wfl_309_a8_ascension_solitude",
@@ -19581,9 +19599,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_ascension_choice"
+        "ov_a8w_tn_rang_clean"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_tn_locked_in_vault"
+      ],
       "sect_keys": [
         "phuong_minh",
         "thuy_vi"
@@ -19610,9 +19630,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_yuan_qi_fissure"
+        "ov_a8h_vein_rationed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8h_vein_tapped"
+      ],
       "sect_keys": [
         "thuy_vi",
         "thien_xu",
@@ -19641,9 +19663,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_tribulation_vessel_truth"
+        "ov_a8h_vessel_named"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8h_vessel_buried"
+      ],
       "sect_keys": [],
       "region_ids": [
         10,
@@ -19719,9 +19743,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_clan_ledger_secret"
+        "ov_a8o_clan_unsealed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8o_clan_two_hands"
+      ],
       "sect_keys": [],
       "region_ids": [
         7,
@@ -19745,7 +19771,7 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_sect_seal_complicity"
+        "ov_a8o_sect_statute"
       ],
       "forbidden_flags": [],
       "sect_keys": [
@@ -19774,9 +19800,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_yellow_springs_ledger"
+        "ov_a8w_ys_mother_bell_freed"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_ys_ledger_sealed"
+      ],
       "sect_keys": [],
       "region_ids": [
         7,
@@ -19800,9 +19828,11 @@
         "accept"
       ],
       "requires_flags": [
-        "ov_act8_oath_and_heart_mark"
+        "ov_a8w_oath_contract_bound"
       ],
-      "forbidden_flags": [],
+      "forbidden_flags": [
+        "ov_a8w_oath_seal_broken"
+      ],
       "sect_keys": [],
       "region_ids": [],
       "tones": [],

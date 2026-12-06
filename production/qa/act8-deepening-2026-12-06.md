@@ -82,19 +82,57 @@ Every track cleared **9/9** independent reviewer sign-offs (`@lore-advisor`, `@l
    - `@origins`: Corrected `Phượng Minh Tông → Phượng Minh Cung` and `trộm linh căn → trộm linh mạch`; removed modern loanword `axit` in VI and neutralized player gender pronouns across 6 events; eliminated a 1-choice corridor on `st_a8o_05_3b`; moved `var_add` out of `always` into `success.effects` on `st_a8o_01_3a` / `02_2`; added concrete failure bites on `ev_a8p_06` / `17`.
    - `@dao-ways`: Moved victory outcome flags and `dao_glimpse` out of `always` into `success.effects` across 5 climax combat choices (`st_a8w_09_s4`, `10_s5_recall`, `11_s3`) so losing climax combat never stamps victory into world history; tightened fail-bites on `05_s3_ridge` / `09_s3`; aligned `ev_a8h_36` C1 VI stone count (`mười linh thạch`) and EN diction (`Oil-lamp glow`, `fortune`).
 
+### 3.1 Independent Adversarial Review Round #1 (R1–R3) Hardening Trail (Lanes H1–H5)
+
+Post-merge adversarial review across engine semantics, condition/effect contracts, and cross-pack continuity surfaced four hardening lanes (H1–H4) followed by serial re-merge and full 5-gate re-verification (H5):
+
+1. **H1 — Engine, Validator & Live Regression Suite (`src/gameplay/events/event_validator.gd`, `tools/design/world/check_act8_packs.py`, `tests/unit/events/act8_deepening_test.gd`, `CROSSLINK_CONTRACT.json`):**
+   - Preserved explicit `linh_thach.sect` inside `EventValidator._effects` so sect-treasury flows resolve cleanly via `EventResolver._money_holder` even when the player has no sect and the current place has no holder.
+   - Documented all branch-specific `ov_a8*` outcome sub-flags and sub-flag gating policy in `CROSSLINK_CONTRACT.json`.
+   - Upgraded `check_act8_packs.py` with bounded stateful `(stage, vars, flags)` BFS reachability, `person_alive` guard checks for `scopes.other` / mandatory `cast_key` NPCs, cross-pack Act VIII world-flag producer integrity (`ov_act8_*` and `ov_a8*`), `has_flag` `value: false` rejection, explicit-sect and anti-snowclone checks, plus self-test coverage.
+   - Upgraded `tests/unit/events/act8_deepening_test.gd` from `4 → 7` test cases with 3 live engine tests: `EventValidator.normalize` across all `179` Act VIII events, `EventConditions.evaluate` `"not" + "has_flag"` negation (`st_a8h_02_3a`, `st_a8h_05_4a`, `st_a8h_06_3`), and `EventResolver._money_holder` explicit-sect + fallback chain (H5 aligned Fallback 3/4 to `pl.sect_id` and absent-key `pl.holder`).
+2. **H2 — `@origins` Hardening (`pack_act8_origins.json`):** Added `person_alive` guards (`+11`), explicit `linh_thach.sect` wiring, `not`/`any` condition hardening, and `ov_a8o_*` sub-flag / branch-state synchronization across origin sagas, pulses, and hooks.
+3. **H3 — `@hoa-than` Hardening (`pack_act8_hoa_than.json`):** Replaced all 3 invalid `has_flag` `value: false` leaves (`st_a8h_02_3a`, `st_a8h_05_4a`, `st_a8h_06_3`) with native `{"type": "not", "item": {"type": "has_flag", ...}}`, added `person_alive` guards (`+3`), and hardened `ov_a8h_*` sub-flag wiring and consequence costs across endgame sagas, SWEs, CastLife, and WFLs.
+4. **H4 — `@dao-ways` Hardening (`pack_act8_dao_ways.json`):** Added explicit `linh_thach.sect` targets (`+7`), `ov_a8w_*` sub-flag wiring, `dao_glimpse`/`tie_add`/negation fixes, and verified all 12 Dao Way sagas under stateful BFS and live `EventValidator.normalize`.
+5. **H5 — Serial Re-Merge & 5-Gate Re-Verification:** Executed two-pass idempotent re-merge (`PASS2_BYTE_DIFFS: 0`, `check_act8_packs.py --all --allow-remerge`: `packs=3 errors=0 warnings=0`) and re-ran all 5 verification gates strictly serially to `100%` green.
+
+### 3.2 Independent Adversarial Review Round #2 Hardening Trail (Lanes R2F1–R2F5)
+
+A second independent adversarial review tightened check-choice reward gating, zero-purse NPC payouts, effect/scope schemas, stateful stage-condition reachability, and bilingual prose guards across four parallel hardening lanes (R2F1–R2F4) followed by serial re-merge and full 5-gate re-verification (R2F5):
+
+1. **R2F1 — Validator & Live Regression Suite (`tools/design/world/check_act8_packs.py`, `tests/unit/events/act8_deepening_test.gd`):**
+   - Expanded `check_act8_packs.py --self-test` to **82 contract checks** (`4` positive incl. branching DAG + R1/R2 hardening + `78` negative/track/remerge checks): added `CHECK_ALWAYS_POSITIVE_REWARD` (forbids positive rewards in `always` of `combat`/`stat` checks while permitting genuine costs/penalties), `LINH_THACH_NEW_NPC_EMPTY_PURSE` & stricter `LINH_THACH_SOURCE_RESOLVABLE` (rejects `other_purse`/`victim` on `mode: "new"` or beast NPCs and requires explicit `sect` or guaranteed `has_sect` context rather than `story.scopes.sect` alone), `FX_VAR_ADD_DELTA_KEY`, `FX_TIE_HOLDER` (`player` | `npc`), `STORY_SCOPE_MODE`, stateful BFS evaluation of `stage.conditions` (`STORY_UNREACHABLE_STAGE`), plus Glossary C1 / modernism / silver-currency prose guards.
+   - Upgraded `tests/unit/events/act8_deepening_test.gd` Test #5 to enforce zero dropped/unknown/stripped `EventValidator.normalize` warnings, zero positive rewards in `always` on `combat`/`stat` checks, valid `tie_add.holder` (`player` | `npc`), and zero `other_purse`/`victim` targeting `mode: "new"` NPCs across all `179` live Act VIII events.
+2. **R2F2 (`pack_act8_origins.json`), R2F3 (`pack_act8_hoa_than.json`), R2F4 (`pack_act8_dao_ways.json`) — Parallel Pack Hardening:**
+   - Remediated all Round-2 findings across `@origins`, `@hoa-than`, and `@dao-ways` (updating stories, pulses, hooks, quests, and VI/EN L10n overlays): moved positive check-choice rewards out of `always` into `success.effects`, fixed zero-purse `other_purse`/`victim` and explicit `linh_thach.sect` targets, enforced `var_add.amount` / `tie_add.holder` / `stage.conditions` reachability, and cleared all Glossary C1 and modernism checks (`packs=3 errors=0 warnings=0`).
+3. **R2F5 — Serial Re-Merge, 5-Gate Verification & QA Report Sync:**
+   - Executed two-pass idempotent re-merge (`merge_act8.py --all --allow-remerge`: Pass 1 wrote `12` modified live files across stories/templates/hooks/quests + VI/EN L10n; Pass 2 wrote `0` files, `PASS2_BYTE_DIFFS: 0`; `check_act8_packs.py --all --allow-remerge`: `packs=3 errors=0 warnings=0`; `--self-test`: `82/82` PASS) and re-ran all 5 verification gates strictly serially to `100%` green.
+
+### 3.3 Round #3 Prose Sweep (`R3F1`)
+
+Pure strings-only sweep across `pack_act8_{origins,hoa_than,dao_ways}.json` (zero mechanics, condition, effect, flag, or graph changes) resolving all `15` P1 + `4` P2 findings from Round-3 Review R3-3 (`7` remaining gendered pronouns on unsexed dynamic NPCs, `8` residual modernisms, and `4` P2 diction/lock-hint entity polishes), followed by strictly-serial two-pass re-merge (`merge_act8.py --all --allow-remerge`: Pass 1 wrote `10` modified live files across stories/templates/hooks-EN/quests; Pass 2 wrote `0` files, `PASS2_BYTE_DIFFS: 0`), validator (`check_act8_packs.py --all --allow-remerge`: `packs=3 errors=0 warnings=0`), L10n CI (`run_l10n_ci.py`: `exit 0`, `violations=0`, `K_collision=0`), and GdUnit4 targeted re-verify (`run-tests-balanced.py --jobs 8 tests/unit/events/act8_deepening_test.gd tests/unit/l10n tests/unit/quests`: `exit 0`, `55/55` cases PASS across `12` units, `0` failures).
+
+### 3.4 Round #4 Final Polish Sweep (`R4F1`)
+
+Pure strings-only final sweep across `pack_act8_{origins,hoa_than,dao_ways}.json` (zero mechanical, condition, effect, flag, or graph changes; R3-1 & R3-2 `APPROVED` verdicts intact) resolving all `2` P1 + `3` P2 findings from Final Re-Review R4-3 plus a full cross-pack grep-to-zero sweep (`0` remaining hits for `calibrat`, `pressure`, `tụt áp`, `sụt áp`, or `áp lực` across all 3 packs):
+- `pack_act8_hoa_than.json`: Rewrote `qt_a8_10.offer_text[0..1]` VI/EN (`P1-1`), aligned `st_a8h_01_3b.text` EN to `pill furnaces` (`P2-3`), and replaced residual `áp lực`/`pressure` terms across `ev_a8p_22`, `st_a8h_01_2`, `st_a8h_01_3a`, `st_a8h_01_3b`, and `st_a8h_02_1`.
+- `pack_act8_origins.json`: Neutralized dynamic-NPC gender leaks in `ev_a8h_10.choices[0].label` EN (`a weaker root`, 77 chars) and `story_a8o_02` (`st_a8o_02_2`/`02_3` VI base + `l10n_vi`: `ba kẻ tán tu già`) (`P1-2`), replaced all `6` `calibration` occurrences in `story_a8o_05` EN with `weight-assay` / `assay slip` / `scale-proofing` (`P2-1`), and cleared residual `áp lực`/`pressure` in `ev_a8h_01` and `ev_a8h_12`.
+- `pack_act8_dao_ways.json`: Replaced `calibrating` → `truing` in `st_a8w_10_s1.choices[0].failure.text` EN (`P2-2`), and cleared residual `áp lực`/`pressure` across `st_a8w_01_s3_collect`, `st_a8w_05_s1`, `st_a8w_05_s3_audit`, and `st_a8w_10_s5_recall`.
+- Strictly-serial verification: `check_act8_packs.py --all --allow-remerge` → **`packs=3 errors=0 warnings=0`**; two-pass `merge_act8.py --all --allow-remerge` → Pass 1 wrote `11` modified live files (`events_stories`, `events_templates` base+VI, `events_hooks`, `quest_templates`), Pass 2 wrote `0` files (**`PASS2_BYTE_DIFFS: 0`**); `run_l10n_ci.py` → **`exit 0`, `violations=0`, `K_collision=0`** (`13s`); `run-tests-balanced.py --jobs 8 tests/unit/events/act8_deepening_test.gd tests/unit/l10n tests/unit/quests` → **`exit 0`, `55/55` cases PASS across `12` units, `0` failures** (`20.2s` wall).
+
 ---
 
 ## 4. Five Strictly-Serial Verification Gates — Telemetry
 
 | Gate | Command / Scope | Verdict | Exact Telemetry |
 |---|---|---|---|
-| **Two-Pass Merge** | `check_act8_packs.py --all` → `merge_act8.py --all` → `merge_act8.py --all --allow-remerge` → `check_act8_packs.py --all --allow-remerge` | **PASS** | `packs=3, errors=0, warnings=0`; **21 live files written** on Pass 1; **`0` files written / `PASS2_BYTE_DIFFS: 0`** on Pass 2; `0/0` remerge check. |
-| **Gate 1 — Headless Import** | `Godot_v4.7.1-stable_win64_console.exe --headless --path . --import --quit` | **PASS** | `exit 0` (`20s`); generated `tests/unit/events/act8_deepening_test.gd.uid`. |
-| **Gate 2 — L10n CI** | `python -I tools/l10n/run_l10n_ci.py` | **PASS** | `exit 0` (`13s`) · **`violations=0`**, **`K_collision=0`**, `C_ui(vi/en)=1.0000/1.0000` (`3,826` keys), `C_data_P0(vi/en)=1.0000/1.0000` (`13,067` recs), `C_data_P1(vi/en)=1.0000/1.0000` (`7,064` recs), `world_history_bare_hv=0/1011`, `G_tofu=0`, `bbox_clips=0`. |
-| **Gate 3 — GdUnit4 Balanced Suite** | `python -I tools/run-tests-balanced.py --jobs 8 tests/unit/events/ tests/unit/quests/ tests/unit/interaction/ tests/unit/l10n/ tests/unit/session/guidance_phase_b1_test.gd tests/unit/session/session_reads_test.gd` | **PASS** | `exit 0` (`72.2s` wall, 7 buckets) · **`218/218` cases PASS across `24` units** (`0` failures, `0` errors), including `act8_deepening_test.gd`, `act7_content_and_combat_events_test.gd`, `act7_review_fixes_test.gd`, `special_branch_choices_test.gd`, `event_data_conditions_test.gd`, `interaction_data_voice_test.gd`, `dialogue_voice_multi_locale_test.gd`, `guidance_phase_b1_test.gd`, `session_reads_test.gd`. |
-| **Gate 4 — 150-Year Live Probe** | `probe_act7_150y.gd --seed 101` (`1200 → 1350`) | **PASS** | **`PROBE VERDICT: PASS`** (`exit 0`, `128.4s`) · **`scripted_events`: `242/242` fired** (`0` missed, `0` skipped_dead, `0` skipped_no_branch — both `swe_a8_01` & `swe_a8_02` fired cleanly) · `cast_life`: `100/154` distinct (`138` fires, `0` token errors) · `world_flag_lines`: `310/310` VI/EN ok (`0` errors, `119` live active at 1350) · `macro`: `d_scale_in_band=true` (`0.571..1.74`), `great_sects_active=7/7`, `money_gap_max_abs=6.18e-7`, `s1_y1260_ok=true`, `timed_arrivals=16/16`. |
-| **Gate 5a — 60-Year Macro Sim** | `world_sim.gd --seed 101 --years 60` (`production/qa/evidence/world-economy/sim-101.md`) | **PASS** | `exit 0` (`84s`, `267 ms/season` avg) · **`Formula H |gap| == 0`: `240/240` seasons** (`max |gap|=4.78e-7`) · `AC-RE-37`: ΔM/M `[-1.25%, 4.10%]` (`0` violations) · `AC-RE-51`: `d_scale` `0.571..1.741` (`in [0.5,3.0]: true`) · `AC-RE-59..61`: max hoard `0.812` (`0/70` violations), `living min 4999` · `AC-MK-15`: `pool min cover=2.34s` (`<2s=0`), `pawn breaches=0` · `7/7` Great Sects active & thriving. |
-| **Gate 5b — 3-Origin Live Autoplay** | `autoplay.gd --seeds 101 --origins tan_tu,gia_toc,tong_mon --ratings off` | **PASS** | **`3/3` lives clean (`exit 0`, `0` crashes, `0` script errors)** · **`2,091` live player events resolved** across `1,716` simulated years: `tan_tu` died age `500` (*Kết Đan Đại viên mãn*, `641` ev, `28` mercies, `max LT 30,831`); `gia_toc` died age `1,016` (*Nguyên Anh Đại viên mãn*, `4` *Hóa Thần* attempts, `1,215` ev, `145` mercies, `max LT 147,174`); `tong_mon` died age `200` (*Trúc Cơ Đại viên mãn*, `235` ev, `4` mercies, `max LT 1,259`). |
+| **Two-Pass Merge** | `merge_act8.py --all --allow-remerge` (Pass 1 & Pass 2) → `check_act8_packs.py --all --allow-remerge` | **PASS** | `packs=3, errors=0, warnings=0` (`--self-test`: `82/82` PASS); **12 modified live files written** on Pass 1 (`events_stories`, `events_templates`, `events_hooks`, `quest_templates` + VI/EN L10n; SWEs/WFLs/CastLife byte-identical to R1); **`0` files written / `PASS2_BYTE_DIFFS: 0`** on Pass 2. |
+| **Gate 1 — Headless Import** | `Godot_v4.7.1-stable_win64_console.exe --headless --path . --import --quit` | **PASS** | `exit 0` (`18.7s`); clean project scan & class registration. |
+| **Gate 2 — L10n CI** | `python -I tools/l10n/run_l10n_ci.py` | **PASS** | `exit 0` (`12.7s`) · **`violations=0`**, **`K_collision=0`**, `C_ui(vi/en)=1.0000/1.0000` (`3,826` keys), `C_data_P0(vi/en)=1.0000/1.0000` (`13,067` recs), `C_data_P1(vi/en)=1.0000/1.0000` (`7,064` recs), `world_history_bare_hv=0/1011`, `data_bin_l10n_bytes=0`, `preset1_ok=True`, `G_tofu=0`, `H_ratio=[1.4375,1.5000]`, `bbox_clips=0`. |
+| **Gate 3 — GdUnit4 Balanced Suite** | `python -I tools/run-tests-balanced.py --jobs 8 tests/unit/events tests/unit/quests tests/unit/interaction tests/unit/l10n tests/unit/session/guidance_phase_b1_test.gd tests/unit/session/session_reads_test.gd` | **PASS** | `exit 0` (`63.8s` runner / `63.9s` wall, 7 buckets) · **`221/221` cases PASS across `24` units** (`0` failures, `0` errors), including all `7/7` cases in upgraded `act8_deepening_test.gd`, `act7_content_and_combat_events_test.gd`, `act7_review_fixes_test.gd`, `special_branch_choices_test.gd`, `event_data_conditions_test.gd`, `interaction_data_voice_test.gd`, `dialogue_voice_multi_locale_test.gd`, `guidance_phase_b1_test.gd`, `session_reads_test.gd`. |
+| **Gate 4 — 150-Year Live Probe** | `probe_act7_150y.gd --seed 101` (`1200 → 1350`) | **PASS** | **`PROBE VERDICT: PASS`** (`exit 0`, `121.4s` sim / `127.0s` wall) · **`scripted_events`: `242/242` fired** (`0` missed, `0` skipped_dead, `0` skipped_no_branch — both `swe_a8_01` & `swe_a8_02` fired cleanly) · `cast_life`: `100/154` distinct (`138` fires, `0` token errors) · `world_flag_lines`: `310/310` VI/EN ok (`0` errors, `119` live active at 1350) · `macro`: `d_scale_in_band=true` (`0.571..1.74`), `great_sects_active=7/7`, `money_gap_max_abs=6.18e-7` (`rel=1.22e-13`), `s1_y1260_ok=true`, `timed_arrivals=16/16`. |
+| **Gate 5a — 60-Year Macro Sim** | `world_sim.gd --seed 101 --years 60` (`production/qa/evidence/world-economy/sim-101.md`) | **PASS** | `exit 0` (`78.8s`, `250 ms/season` avg) · **`Formula H |gap| == 0`: `240/240` seasons** (`max |gap|=4.78e-7`) · `AC-RE-37`: ΔM/M `[-1.25%, 4.10%]` (`0` violations) · `AC-RE-51`: `d_scale` `0.571..1.741` (`in [0.5,3.0]: true`) · `AC-RE-59..61`: max hoard `0.812` (`0/70` violations), `living min 4999` · `AC-MK-15`: `pool min cover=2.34s` (`<2s=0`), `pawn breaches=0` · `7/7` Great Sects active & thriving. |
+| **Gate 5b — 3-Origin Live Autoplay** | `autoplay.gd --seeds 101 --origins tan_tu,gia_toc,tong_mon --ratings off` | **PASS** | **`3/3` lives clean (`exit 0`, `1,205s` sim / `1,210.9s` wall, `0` crashes, `0` script errors)** · **`1,717` live player events resolved** across `1,336` simulated years: `tan_tu` died age `120` (*Luyện Khí Đại viên mãn*, `160` ev, `5` mercies, `max LT 67`); `gia_toc` died age `1,016` (*Nguyên Anh Đại viên mãn*, `1,322` ev, `159` mercies, `max LT 198,258`); `tong_mon` died age `200` (*Trúc Cơ Đại viên mãn*, `235` ev, `4` mercies, `max LT 1,259`). |
 
 ---
 
@@ -102,33 +140,34 @@ Every track cleared **9/9** independent reviewer sign-offs (`@lore-advisor`, `@l
 
 | SHA-256 | File |
 |---|---|
-| `9c5c6eec12dfd1a19192a95b43b7bd25f8128aebe5f3ef7b23c8f974d957b614` | `assets/data/events_stories.json` |
-| `7b6b6c590c6da409334a67fde1f2d3dacfeed8a63e101454a93faa72f68bde44` | `assets/data/l10n/vi/events_stories.json` |
-| `d0262a47c41390ae7afb04a9f150e48336192f9b34299e45b0a6fd2184f0c88f` | `assets/data/l10n/en/events_stories.json` |
-| `d4b4558f5fbc7b5baa30859b1b0c1e8dda6984573e0671504084305d07660838` | `assets/data/events_templates.json` |
-| `ea5f3421a6f60a710fbf9a6f2e10eb4eab24e43b585082477c719877a169b528` | `assets/data/l10n/vi/events_templates.json` |
-| `3e94c801ddb03bb566f14f8a1b252d46a4b411e1fb62c3f983a51813f43dc731` | `assets/data/l10n/en/events_templates.json` |
-| `953d44843d29b63bb898ae1531d12249f136edd6102167db3ab3eceedea9d702` | `assets/data/events_hooks.json` |
-| `fddf7badb18095ee00fd1b01762fc7c0dd2e44acfc946bbac41ccad66ad5018d` | `assets/data/l10n/vi/events_hooks.json` |
-| `76833bca0966ff941aea287e1517b5e5dc02931a74fefca1fb051c1b5a14ff9e` | `assets/data/l10n/en/events_hooks.json` |
-| `a91e31bb857ef2f4c4bea544e14f049dddc2d898f8728a085279e37de7e05579` | `assets/data/quest_templates.json` |
-| `5216e8a9ed9e2fc62b463aab389c1294b52ba1ff931807dee45d9a40f1264473` | `assets/data/l10n/vi/quest_templates.json` |
-| `afab1224b34f76d1aa777feb800f7f664e62eddf513255aa52e06c86b390dec8` | `assets/data/l10n/en/quest_templates.json` |
-| `345fa04b316b950acf2124fc96089f0331874704ca9839aaece00bf1b493907e` | `assets/data/world_scripted_events.json` |
-| `d07ca815d8c248ffcfc968da840df22669cd0386862b9e8ca9215feff8cc8efe` | `assets/data/l10n/vi/world_scripted_events.json` |
-| `471017144111f2227617d603747caa07f3bcbd0bb9cf7f22f971ce9953f026c1` | `assets/data/l10n/en/world_scripted_events.json` |
-| `c56c6eb2196917568b9d7a05501bedf5030c2920e1001e0695d2c682a1a89ce1` | `assets/data/npc_dialogue_lines.json` |
-| `7ed97b2c4a0634c23d51b1360b79749ac490e3e2d8162628cfb2260d75b08f95` | `assets/data/l10n/vi/npc_dialogue_lines.json` |
-| `0215795aa5145457fb3e0422e4eacbb2392984686854c544cff31c31ea5683cc` | `assets/data/l10n/en/npc_dialogue_lines.json` |
-| `92015bfb7507549190541204f974e977461c096bd430e34dfa5e68099f2149e4` | `assets/data/cast_life_events.json` |
+| `8c5ae1897622451384456caa4a0a03faadb9479956cbe1bc88c70479cc67eb42` | `assets/data/events_stories.json` |
+| `2e24b179ff343a27098c826362fb1375a520878dfb25d03aa541f719e04d3318` | `assets/data/l10n/vi/events_stories.json` |
+| `060c0d70192adb62678dfd3d118a641ea7bf733466c631288a45063b4596d3ef` | `assets/data/l10n/en/events_stories.json` |
+| `9379d8a29654a5a15b3a894cf5123d5fa65ac98cc3773c8ff09c9dc0f8c75ee0` | `assets/data/events_templates.json` |
+| `e922a6b3a3dda10eb0bac350cec9173c7c4b02fc79f918ce1eff936199973ee4` | `assets/data/l10n/vi/events_templates.json` |
+| `2864d39e3dea8f88481db6b3e7f88a3d058c1f3096bcad9a4514c42b40f13c6b` | `assets/data/l10n/en/events_templates.json` |
+| `d178df06c186324f0b6da682b8ab7485e9cf40b6b1f0549e0a74d2f8b729507a` | `assets/data/events_hooks.json` |
+| `4f5f8f58b4c9c7307bfccebf1dcaa5f258849e343f7d8b8e4844ec4cf40b0429` | `assets/data/l10n/vi/events_hooks.json` |
+| `bf1e74bc6981a2b339260d3e5463cc144a48e326ca9f11a468cd7fecfd968351` | `assets/data/l10n/en/events_hooks.json` |
+| `683ae254fd0d3dffed90fa5e3dc4358a45a034775d1e723bd35ce180058fccc5` | `assets/data/quest_templates.json` |
+| `ab7fde16fdfdc54556f9b6b4100b6a0dcda68fd31a0f73f414c4e2db41fcec47` | `assets/data/l10n/vi/quest_templates.json` |
+| `64c7f6645609eab6edad608d8f503901219e95ac48b9b14123fafcd433c8f5ba` | `assets/data/l10n/en/quest_templates.json` |
+| `9fc9aa89722728f3fc32d55f97d520a0e92bda547886e94c6e9cad88bc8c83f3` | `assets/data/world_scripted_events.json` |
+| `49277c94b02c5aae248012de392335255a44c5aa623a7a144ac73b13d30f5c2b` | `assets/data/l10n/vi/world_scripted_events.json` |
+| `e4d9a6835a58bb9a1a146bf435c74fdc42bc2e5bed0e9eee4c6fd22d77b7070c` | `assets/data/l10n/en/world_scripted_events.json` |
+| `418df15248fa648947373ad09a9187c39028fca5d7b4acafced0079c4e8b21ed` | `assets/data/npc_dialogue_lines.json` |
+| `8652f6819684352a6ee1c2804bd863bafc64b314c3fc65b667c6b95c39d2e9c4` | `assets/data/l10n/vi/npc_dialogue_lines.json` |
+| `27e7bd53ef12f7d56e9e2fa8eafbac6c35eb86d90facc614316e5fbad06b51dd` | `assets/data/l10n/en/npc_dialogue_lines.json` |
+| `a251a64cbfb21075f92fd9be8788bed3451e153a78fbe496f194f88f1e8d58f4` | `assets/data/cast_life_events.json` |
 | `e78250fb9df29e040f79ac4d4efcc66aba6616f4279f86a822bcc6843936b9b4` | `assets/data/l10n/vi/cast_life_events.json` |
-| `9916d1dad0ad21bad61826d78878e9774b4a89f338bf25d68357ee05c588c362` | `assets/data/l10n/en/cast_life_events.json` |
+| `1b93e44e392491d86b55959963e4a92bd7eaf312ea2befc82851504698e57bed` | `assets/data/l10n/en/cast_life_events.json` |
 
 ---
 
 ## 6. Exact Selective Commit Scope (Do NOT Touch Parallel-Thread Files)
 
 **Include ONLY:**
+- `src/gameplay/events/event_validator.gd`
 - `design/world/depth/act8_deepening/` (schema, lore brief, crosslink contract, rubrics, 3 outlines, 3 staging packs)
 - `tools/design/world/check_act8_packs.py`
 - `tools/design/world/merge_act8.py`

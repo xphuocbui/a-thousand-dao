@@ -28783,6 +28783,16 @@
               "type": "person_alive",
               "cast_key": "cu_thuy_bach",
               "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "du_tinh_luu",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "quan_hoai_son",
+              "value": true
             }
           ]
         }
@@ -28893,6 +28903,11 @@
             {
               "type": "person_alive",
               "cast_key": "mac_quy_khu",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "thu_van_trieu",
               "value": true
             }
           ]
@@ -29041,7 +29056,7 @@
       ],
       "log_done": "{root} đã định đoạt chín tầng kinh sách ẩn giấu giữa Vân Khởi Quán và Thúy Vi Tông tại {place}.",
       "log_failed": "{root} rời sương sớm Thanh Loan Lĩnh, để lời hẹn sáu trăm tám mươi năm tự khép lại.",
-      "log_timeout": "Ngọn đèn đồng trước am Vân Khởi đã tắt trước khi {root} kịp trở lại nghe di ngôn.",
+      "log_timeout": "Ngọn đèn đồng trước Vân Khởi Quán đã tắt trước khi {root} kịp trở lại nghe di ngôn.",
       "fail_flags": [
         "story_a8h_03.abandoned"
       ],
@@ -29366,7 +29381,7 @@
           "conditions": {}
         }
       ],
-      "log_done": "{root} đã cân nhắc món nợ máu bốn trăm bảy mươi sáu năm giữa Phượng Minh Cung và Băng Tâm Các.",
+      "log_done": "{root} đã cân nhắc món nợ máu gần năm thế kỷ giữa Phượng Minh Cung và Băng Tâm Các.",
       "log_failed": "{root} rời khỏi bệ tro Chúc Dung Khẩu, để tờ giấy mực đỏ nằm yên trong tay áo người cũ.",
       "log_timeout": "Tro núi lửa phủ dày lối lên Chúc Dung Khẩu trước khi {root} kịp quay lại định đoạt.",
       "fail_flags": [
@@ -29629,6 +29644,16 @@
                 "spirit_vein",
                 "town"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "tu_binh_quyen",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "duong_minh_chinh",
+              "value": true
             }
           ]
         }
@@ -29746,6 +29771,16 @@
                 "ruin",
                 "city"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "lac_dan_thanh",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "khau_bach_thu",
+              "value": true
             }
           ]
         }
@@ -29834,6 +29869,11 @@
                 "city",
                 "village"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "ta_cuu_duong",
+              "value": true
             }
           ]
         }
@@ -29946,6 +29986,16 @@
                 "city",
                 "market"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "on_trong_luong",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "tan_dinh_hanh",
+              "value": true
             }
           ]
         }
@@ -30008,12 +30058,12 @@
         "other": "fail"
       },
       "log_done": "{root} giải quyết xong vụ khế ước đổi họ gắn liền trụ cầu Bắc Song Kiều Trấn.",
-      "log_failed": "{root} rời Song Kiều Trấn trước ngày đo cân cầu Bắc, để mặc gia tộc tự xoay xở.",
+      "log_failed": "{root} rời Song Kiều Trấn trước ngày đo cân cầu Bắc, để mặc nhà họ Ôn tự xoay xở.",
       "log_timeout": "Mùa lũ thu qua cầu Bắc Song Kiều Trấn, tờ hồng thiếp nhà họ Tưởng đã đóng ấn xong."
     },
     {
       "id": "story_a8o_05",
-      "name": "Vết Dũa Quả Cân Đông Chí",
+      "name": "Vết Giũa Quả Cân Đông Chí",
       "priority": false,
       "once_per_world": true,
       "npc_capable": false,
@@ -30049,6 +30099,24 @@
                 "minor_seat",
                 "sect_hall"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "nguy_thiet_luat",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "to_duong_chi",
+              "value": true
+            },
+            {
+              "type": "not",
+              "item": {
+                "type": "sect_id",
+                "scope": "root",
+                "value": "thien_xu"
+              }
             }
           ]
         }
@@ -30126,7 +30194,7 @@
       "on_scope_death": {
         "other": "fail"
       },
-      "log_done": "{root} khép lại vụ vết dũa quả cân Đông Chí 1199 giữa phe trưởng lão {sect} và đòn cân của Ngụy Thiết Luật.",
+      "log_done": "{root} khép lại vụ vết giũa quả cân Đông Chí kỳ trước giữa phe trưởng lão {sect} và đòn cân của Ngụy Thiết Luật.",
       "log_failed": "{root} thoái thác khỏi kỳ đối chiếu quả cân Bắc Thần Minh Ước của {sect}.",
       "log_timeout": "Kỳ kiểm cân Đông Chí khép sổ, quả cân sắt lại khóa trong rương gỗ bách ở Thạch Quyền Phong."
     },
@@ -30169,6 +30237,24 @@
                 "gorge",
                 "town"
               ]
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "su_hoanh_duc",
+              "value": true
+            },
+            {
+              "type": "person_alive",
+              "cast_key": "la_trung_tin",
+              "value": true
+            },
+            {
+              "type": "not",
+              "item": {
+                "type": "sect_id",
+                "scope": "root",
+                "value": "phuong_minh"
+              }
             }
           ]
         }
@@ -31050,7 +31136,7 @@
           "items": [
             {
               "type": "realm_min",
-              "value": 1
+              "value": 2
             },
             {
               "type": "realm_max",
@@ -177243,8 +177329,8 @@
     {
       "id": "st_a8h_01_2",
       "kind": "story",
-      "title": "Thước Nước Ba Trăm Sáu Mươi Năm",
-      "text": "Trong sảnh gỗ ẩm mùi bùn sông ở Đào Thanh Thành, {npc} trải ba cuộn thước nước bằng đồng thau cạnh viên đá dấu mạch của Quản Hoài Sơn. \"Ba trăm sáu mươi năm trước thầy ta xả lũ cứu bến thuyền, nhấn chìm bờ đối diện,\" giọng bà phẳng lặng. \"Nay mạch cạn cũng vậy—hoặc ép bảy môn tắt bớt lò đan, hoặc mở túi mạch cũ dưới Nhai Đường cho đời này dùng thêm trăm năm.\"",
+      "title": "Thước Nước Hơn Năm Thế Kỷ",
+      "text": "Trong sảnh gỗ ẩm mùi bùn sông ở Đào Thanh Thành, {npc} trải ba cuộn thước nước bằng đồng thau cạnh viên đá dấu mạch của Quản Hoài Sơn. \"Hơn năm thế kỷ trước thầy ta xả lũ cứu bến thuyền, nhấn chìm bờ đối diện,\" giọng bà phẳng lặng. \"Nay mạch cạn cũng vậy—hoặc ép bảy môn tắt bớt lò đan, hoặc mở túi mạch cũ dưới Nhai Đường cho đời này dùng thêm trăm năm.\"",
       "choices": [
         {
           "label": "Ép bảy đại tông cùng siết định mức lò đan và mỏ linh thạch",
@@ -177348,12 +177434,11 @@
           "show_conditions": {
             "type": "has_flag",
             "scope": "world",
-            "flag": "ov_act8_unregistered_vein_pact",
-            "value": true
+            "flag": "ov_act8_unregistered_vein_pact"
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Dấu ấn giao kèo mạch hoang năm xưa (Tán Tu).",
-          "lock_hint_en": "Requires: Memory of the old unregistered vein pact."
+          "lock_hint_vi": "Cần: Từng định đoạt giao kèo mạch hoang năm xưa.",
+          "lock_hint_en": "Requires: Settled the old unregistered vein pact."
         }
       ],
       "npc": {
@@ -177366,7 +177451,7 @@
       "id": "st_a8h_01_3a",
       "kind": "story",
       "title": "Đóng Chốt Trên Đỉnh Thái Nhất",
-      "text": "Gió cao trên Thái Nhất Phong thổi rát mặt khi từng tấm chốt đá hoa cương được hạ xuống cửa mạch phụ. {npc} đứng bên án đá, bày sẵn bản ước hạn chế lò đan đã đóng sáu dấu sáp chưa khô; bên dưới chân núi, thương đội dược liệu đã bắt đầu giữ hàng vì nghe tin đan lô sắp tắt nửa công suất.",
+      "text": "Gió cao trên Thái Nhất Phong thổi rát mặt khi từng tấm chốt đá hoa cương được hạ xuống cửa mạch phụ. {npc} đứng bên án đá, bày sẵn bản ước hạn chế lò đan đã đóng sáu dấu sáp chưa khô; bên dưới chân núi, thương đội dược liệu đã bắt đầu giữ hàng vì nghe tin đan lô sắp tắt nửa lửa lò.",
       "choices": [
         {
           "label": "Đóng ấn Hóa Thần vào bản ước siết mạch để thiên hạ chịu đói ngắn hạn",
@@ -177480,14 +177565,12 @@
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h01_pine_checked",
-                    "value": true
+                    "flag": "st_a8h01_pine_checked"
                   },
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h01_sluice_ledger",
-                    "value": true
+                    "flag": "st_a8h01_sluice_ledger"
                   }
                 ]
               }
@@ -177495,7 +177578,53 @@
           },
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: Chưa tổn thương mạch sâu và đã nắm rõ sơ đồ rạn nứt.",
-          "lock_hint_en": "Requires: Unstrained meridians and verified fissure measurements."
+          "lock_hint_en": "Requires: Unstrained deep vein and verified fissure measurements."
+        },
+        {
+          "label": "Tự ép khí huyết vá khe lò nứt để giữ nửa số đan lô dưới lệ tiết mạch",
+          "tags": [
+            "diligent"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act8_yuan_qi_fissure",
+              "value": true
+            },
+            {
+              "type": "khi_huyet_loss_pct",
+              "amount": 14
+            },
+            {
+              "type": "tam_ma",
+              "amount": -4
+            }
+          ],
+          "success": {
+            "text": "Ngươi tự dùng công lực ghì chặt cống dẫn lửa lò đang rạn trên sườn Thái Nhất Phong để chuyển sang lệ tiết mạch khẩn cấp. Khí huyết hao tổn không nhẹ, nhưng nửa số đan lô vẫn giữ được lửa ấm còn mạch sâu tránh được cảnh vỡ mạch.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_a8h_vein_rationed",
+                "value": true
+              },
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": 0.12,
+                "duration_seasons": 4
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ],
       "npc": {
@@ -177508,7 +177637,7 @@
       "id": "st_a8h_01_3b",
       "kind": "story",
       "title": "Gốc Tùng Úa Trên Sống Núi Kim",
-      "text": "Khi mũi trùy đá của Thiên Xu Tông vừa chạm vào túi mạch cổ dưới {place}, hơi linh khí đặc quánh ùa ngược lên các đường ống dẫn về bảy đại môn—nhưng chỉ trong nửa nén nhang, tán tùng tổ bên mộ Phùng Yên Hà bắt đầu chuyển màu tro bạc. {other} đứng quay lưng về phía lò đan, hai tay buông thõng dọc vạt áo.",
+      "text": "Khi mũi trùy đá của Thiên Xu Tông vừa chạm vào túi mạch cổ dưới {place}, hơi linh khí đặc quánh ùa ngược theo các mạch dẫn về bảy đại môn—nhưng chỉ trong nửa nén nhang, tán tùng tổ bên mộ Phùng Yên Hà bắt đầu chuyển màu tro bạc. {other} đứng quay lưng về phía lò đan, hai tay buông thõng dọc vạt áo.",
       "choices": [
         {
           "label": "Khai cạn túi mạch để giữ yên trăm năm và nhận quyền xuất nhập của Thiên Xu",
@@ -177519,12 +177648,6 @@
             "type": "none"
           },
           "always": [
-            {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_yuan_qi_fissure",
-              "value": true
-            },
             {
               "type": "sect_standing",
               "sect": "thien_xu",
@@ -177702,7 +177825,7 @@
             ]
           },
           "failure": {
-            "text": "Khí thế bức hỏi khiến {other} khép chặt cánh cửa gỗ, chỉ ném lại mảnh thẻ đồng vẽ hình bến đò Dục Nhật Đảo mà không nhắc thêm nửa chữ về năm sáu trăm chín mươi chín.",
+            "text": "Khí thế bức hỏi khiến {other} khép chặt cánh cửa gỗ, chỉ đẩy qua bậu cửa mảnh thẻ đồng vẽ hình bến đò Dục Nhật Đảo mà không giải thích thêm nửa lời.",
             "effects": [
               {
                 "type": "var_add",
@@ -177769,7 +177892,7 @@
       "id": "st_a8h_02_2",
       "kind": "story",
       "title": "Mực Ướt Dưới Bến Dục Nhật",
-      "text": "Bến đá Dục Nhật Đảo nồng mùi rong mặn. Dưới mái lều bạt, người chèo đò {npc} vừa chấm xong dấu sáp lên tờ đáp án mùa xuân năm nay—mực trên giấy còn ướt bóng, thế nhưng nhìn lên thềm đá cao bên cổng Phù Tang, ống khói đá đã không có lấy một sợi khói bếp suốt ba mùa xuân liền.",
+      "text": "Bến đá Dục Nhật Đảo nồng mùi rong mặn. Dưới mái lều bạt, người chèo đò {npc} vừa chấm xong dấu sáp lên tờ đáp án mùa xuân năm nay—mực trên giấy còn ướt bóng, thế nhưng nhìn lên thềm đá cao bên cổng Phù Tang, ống khói đá đã im lìm qua ba mùa xuân liền kể từ khi lão nhân gia chìm vào những đợt bế quan sâu gián đoạn giữa các mùa.",
       "choices": [
         {
           "label": "Chặn tay {npc} kiểm tra Sổ Hỏi và tờ giấy gửi Cam Thủ Nguyện",
@@ -177851,7 +177974,7 @@
       "id": "st_a8h_02_3a",
       "kind": "story",
       "title": "Nghiên Mực Trong Kho Thuyền",
-      "text": "Trong kho thuyền ẩm mùi nhựa trám, {npc} đặt nghiên mực cũ xuống sàn gỗ, giọng khàn đặc: \"Lão nhân gia ngủ vùi ba mùa xuân nay rồi. Nếu ta bảo khách hành hương rằng trên thềm không còn ai trả lời, nửa số Nguyên Anh ngoài kia sẽ kéo lên đảo xem ông đã chết hay chưa. Còn tờ giấy viết cho bà Cam... bà ấy chờ tin con trai mười mấy năm, ta không đành bảo thuyền đã đắm.\"",
+      "text": "Trong kho thuyền ẩm mùi nhựa trám, {npc} đặt nghiên mực cũ xuống sàn gỗ, giọng khàn đặc: \"Lão nhân gia chìm vào những đợt ngủ sâu gián đoạn giữa các mùa suốt ba xuân nay, có khi cả kỳ gió đổi mới tỉnh một khắc. Nếu ta bảo khách hành hương rằng trên thềm không còn ai đáp thư đều đặn, nửa số Nguyên Anh ngoài kia sẽ kéo lên đảo thăm dò xem ông đã suy kiệt hay chưa. Còn tờ giấy viết cho bà Cam... bà ấy chờ tin con trai mười mấy năm, ta không đành bảo thuyền đã đắm.\"",
       "choices": [
         {
           "label": "Buộc {npc} viết thư nhận lỗi với Cam Thủ Nguyện rồi cùng lên thềm đá",
@@ -177884,13 +178007,15 @@
             ]
           },
           "show_conditions": {
-            "type": "has_flag",
-            "scope": "story",
-            "flag": "st_a8h02_page_burned",
-            "value": false
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "story",
+              "flag": "st_a8h02_page_burned"
+            }
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Giữ được trang sổ gốc của Cam Thủ Nguyện chưa bị đốt.",
+          "lock_hint_vi": "Cần: Giữ nguyên trang sổ gốc của Cam Thủ Nguyện chưa bị đốt.",
           "lock_hint_en": "Requires: Original ledger page for Cam Thủ Nguyện intact."
         },
         {
@@ -177922,6 +178047,43 @@
               }
             ]
           }
+        },
+        {
+          "label": "Đập vỡ nghiên mực giả và buộc {npc} đóng cửa bến đò trước khi lên thềm đá",
+          "tags": [
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Nghiên mực nứt đôi dưới ngón tay ngươi, mực đen loang kín ván kho thuyền. Không còn trang sổ gốc để đối chứng, nhưng từ hôm nay {npc} buộc phải treo biển đóng bến khi ngươi mang thẳng câu hỏi lên thềm đá.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "enmity",
+                "holder": "npc",
+                "delta": 22,
+                "npc": "event_npc"
+              },
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "candor",
+                "amount": 1
+              },
+              {
+                "type": "story_stage",
+                "stage": "s4"
+              }
+            ]
+          },
+          "show_conditions": {
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "st_a8h02_page_burned"
+          }
         }
       ],
       "npc": {
@@ -177947,7 +178109,7 @@
           },
           "always": [],
           "success": {
-            "text": "Ngón tay {npc} khựng lại nửa hơi thở trên mảnh thẻ đồng. \"Thằng nhỏ ở Đàm Ảnh Thành giữ miệng được gần bốn trăm năm, giỏi hơn ta tưởng. Đạo hữu đã đứng tới tầng này, chắc hiểu vì sao hai kẻ sống sót nhờ khí vật lại sợ người biết tên mình.\"",
+            "text": "Ngón tay {npc} khựng lại nửa hơi thở trên mảnh thẻ đồng. \"Thằng nhỏ ở Đàm Ảnh Thành giữ miệng được hơn một thế kỷ, giỏi hơn ta tưởng. Đạo hữu đã đứng tới tầng này, chắc hiểu vì sao hai kẻ sống sót nhờ khí vật lại sợ người biết tên mình.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -178016,12 +178178,6 @@
             "type": "none"
           },
           "always": [
-            {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_tribulation_vessel_truth",
-              "value": true
-            },
             {
               "type": "tie_add",
               "kind": "friend",
@@ -178120,12 +178276,6 @@
           },
           "always": [
             {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_tribulation_vessel_truth",
-              "value": true
-            },
-            {
               "type": "tam_ma",
               "amount": 8
             }
@@ -178136,7 +178286,7 @@
               {
                 "type": "set_flag",
                 "scope": "world",
-                "flag": "ov_a8h_vessel_forged",
+                "flag": "ov_act8_tribulation_vessel_truth",
                 "value": true
               },
               {
@@ -178182,12 +178332,6 @@
           },
           "always": [
             {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_tribulation_vessel_truth",
-              "value": true
-            },
-            {
               "type": "khi_huyet_loss_pct",
               "amount": 16
             },
@@ -178227,7 +178371,7 @@
           },
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: Giữ đủ thẳng thắn để cả Đoạn Thương Hải lẫn Dục Nhật Đảo tin lời.",
-          "lock_hint_en": "Requires: Earned candor across both Đàm Ảnh Thành and Dục Nhật Đảo."
+          "lock_hint_en": "Requires: Earned candor across both Đoạn Thương Hải and Dục Nhật Đảo."
         }
       ],
       "npc": {
@@ -178240,7 +178384,7 @@
       "id": "st_a8h_03_1",
       "kind": "story",
       "title": "Tiếng Đọc Kinh Sau Lớp Sương",
-      "text": "Sương núi tràn qua cánh cửa không khóa của Không Sơn Viện ở {place}, lạnh đến mức mùi hương trầm chẳng bay quá ba bước. {other} bọc hai bàn tay gầy trong tay áo vải thô, lắng nghe tiếng tụng mơ hồ vọng ra từ dãy giảng đường trống: \"Thôi tiền bối chỉ dặn một câu: trên núi vắng không thấy bóng người, nhưng phải có tiếng đọc. Bảy trăm tám mươi năm rồi, ta chỉ sợ ngày mình nhắm mắt, hễ trả chín tầng kinh này về Thúy Vi thì viện cũ lập tức im bặt.\"",
+      "text": "Sương núi tràn qua cánh cửa không khóa của Không Sơn Viện ở {place}, lạnh đến mức mùi hương trầm chẳng bay quá ba bước. {other} bọc hai bàn tay gầy trong tay áo vải thô, lắng nghe tiếng tụng mơ hồ vọng ra từ dãy giảng đường trống: \"Thôi tiền bối chỉ dặn một câu: trên núi vắng không thấy bóng người, nhưng phải có tiếng đọc. Sáu trăm tám mươi năm rồi, ta chỉ sợ ngày mình nhắm mắt, hễ trả chín tầng kinh này về Thúy Vi thì viện cũ lập tức im bặt.\"",
       "choices": [
         {
           "label": "Bước vào màn sương lắng nghe trọn vẹn nhịp đọc tầng thứ chín",
@@ -178276,7 +178420,7 @@
             ]
           },
           "failure": {
-            "text": "Khí tức Hóa Thần của ngươi làm lớp sương tan đột ngột; vị tăng nhân bên trong lập tức im tiếng, chỉ còn âm vang đứt quãng dội lại vách đá.",
+            "text": "Khí tức Hóa Thần của ngươi làm lớp sương tan đột ngột; vị đạo trưởng bên trong lập tức im tiếng, chỉ còn âm vang đứt quãng dội lại vách đá.",
             "effects": [
               {
                 "type": "var_add",
@@ -178317,7 +178461,7 @@
           }
         },
         {
-          "label": "Chắp tay cáo từ, không nhúng vào di chúc của lão tăng",
+          "label": "Chắp tay cáo từ, không nhúng vào di chúc của lão quán chủ",
           "tags": [
             "cautious"
           ],
@@ -178336,7 +178480,7 @@
           }
         }
       ],
-      "log": "{root} nghe tiếng đọc chín tầng Không Sơn kinh bên ngoài am cũ cùng {other}."
+      "log": "{root} nghe tiếng đọc chín tầng Không Sơn kinh bên ngoài viện cũ cùng {other}."
     },
     {
       "id": "st_a8h_03_2",
@@ -178421,7 +178565,7 @@
           },
           "always": [],
           "success": {
-            "text": "Nghe ngươi nhắc tới cái giá của những bức thư và cuốn sổ che đậy suốt nhiều đời, {npc} buông chiếc kẹp than xuống và thừa nhận ngay cả chưởng môn cũng không biết lò này đang luyện thứ gì.",
+            "text": "Nghe ngươi nhắc tới cái giá của những bức thư và cuốn sổ che đậy suốt nhiều đời, {npc} buông chiếc kẹp than xuống, thừa nhận ngay cả chưởng môn cũng không biết lò này đang luyện thứ gì—và rằng thiếu Tử Yên Lô hóa giải, lõi đan vẫn ngậm ba sợi hỏa độc chưa trừ nổi.",
             "effects": [
               {
                 "type": "set_flag",
@@ -178444,12 +178588,11 @@
           "show_conditions": {
             "type": "has_flag",
             "scope": "world",
-            "flag": "ov_act8_clan_ledger_secret",
-            "value": true
+            "flag": "ov_act8_clan_ledger_secret"
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Từng chứng kiến bí mật sổ sách gia tộc (Gia Tộc).",
-          "lock_hint_en": "Requires: Experience with an ancestral clan ledger secret."
+          "lock_hint_vi": "Cần: Từng chứng kiến bí mật sổ sách cựu tộc.",
+          "lock_hint_en": "Requires: Prior experience with an ancestral clan ledger secret."
         }
       ],
       "npc": {
@@ -178462,7 +178605,7 @@
       "id": "st_a8h_03_3",
       "kind": "story",
       "title": "Di Ngôn Dưới Ngọn Đèn Tàn",
-      "text": "Ngọn bấc trong am Vân Khởi chỉ còn đốm đỏ bằng hạt đậu. Hơi thở {other} đã mỏng như sương trên cỏ úa; trên án gỗ đặt một bó thẻ tre viết tay chín tầng kinh đầu, cột bằng sợi gai cũ. Ngoài cửa, người đưa tin của Ngu Lam Sơn và đệ tử thân tín của Úy Thanh Diễm cùng đứng chờ dưới mái hiên mưa.",
+      "text": "Ngọn bấc trong Vân Khởi Quán chỉ còn đốm đỏ bằng hạt đậu. Hơi thở {other} đã mỏng như sương trên cỏ úa; trên án gỗ đặt một bó thẻ tre viết tay chín tầng kinh đầu, cột bằng sợi gai cũ. Ngoài cửa, người đưa tin của Ngu Lam Sơn và đệ tử thân tín của Úy Thanh Diễm cùng đứng chờ dưới mái hiên mưa.",
       "choices": [
         {
           "label": "Trao chín tầng kinh cho Ngu Lam Sơn để bộ kinh Không Sơn trọn vẹn",
@@ -178530,7 +178673,7 @@
             }
           ],
           "success": {
-            "text": "Nghe ngươi đóng dấu hộ trì cho am nhỏ, hai vai {other} buông lỏng hẳn trong tiếng mưa đều. Kinh sách của Thúy Vi sẽ mãi khuyết nửa đầu, nhưng giữa đại lục chỉ tính lợi hại này, vẫn còn một lời hứa sáu trăm tám mươi năm không bị phá bỏ.",
+            "text": "Nghe ngươi đóng dấu hộ trì cho ngôi quán nhỏ, hai vai {other} buông lỏng hẳn trong tiếng mưa đều. Kinh sách của Thúy Vi sẽ mãi khuyết nửa đầu, nhưng giữa đại lục chỉ tính lợi hại này, vẫn còn một lời hứa sáu trăm tám mươi năm không bị phá bỏ.",
             "effects": [
               {
                 "type": "set_flag",
@@ -178648,8 +178791,7 @@
               {
                 "type": "has_flag",
                 "scope": "story",
-                "flag": "st_a8h03_pill_flaw_found",
-                "value": true
+                "flag": "st_a8h03_pill_flaw_found"
               }
             ]
           },
@@ -178697,7 +178839,7 @@
           },
           "always": [],
           "success": {
-            "text": "Muốn tháo một đại trận gần bốn trăm năm, phải hỏi người cuối cùng còn sống bước ra từ cánh đồng năm tám trăm linh hai. {other} chỉ lặng lẽ gập mảnh vải tro lại, hẹn chờ ngươi ở bờ sương.",
+            "text": "Muốn tháo một đại trận gần bốn trăm năm, phải hỏi người cuối cùng còn sống bước ra từ cánh đồng năm tám trăm linh ba. {other} chỉ lặng lẽ gập mảnh vải tro lại, hẹn chờ ngươi ở bờ sương.",
             "effects": [
               {
                 "type": "story_stage",
@@ -178738,7 +178880,7 @@
       "id": "st_a8h_04_2a",
       "kind": "story",
       "title": "Vòng Ấn Mây Ráng Chiều",
-      "text": "Giữa tâm đồng xương, bảy tảng đá khắc ấn tổ sư Nhan Tề Phi xếp thành vòng kín, từng khe nứt đang rỉ ra làn khói xám tanh mùi đất mục. Ngay sát rìa vòng gần đường sông cũ, thanh kiếm xanh Thanh Sương vẫn nằm yên giữa đống xương giáp gỉ sét, vỏ kiếm đã mục chỉ còn lưỡi lạnh trong vắt.",
+      "text": "Giữa tâm đồng xương, bảy tảng đá khắc ấn tổ sư Nhan Cô Vụ xếp thành vòng kín, từng khe nứt đang rỉ ra làn khói xám tanh mùi đất mục. Ngay sát rìa vòng gần đường sông cũ, thanh kiếm xanh Thanh Sương vẫn nằm yên giữa đống xương giáp gỉ sét, vỏ kiếm đã mục chỉ còn lưỡi lạnh trong vắt.",
       "choices": [
         {
           "label": "Ép hộ thể đỡ khí mục để in nguyên bản dấu ấn tổ sư lên tấm lụa sáp",
@@ -178847,7 +178989,7 @@
           },
           "always": [],
           "success": {
-            "text": "{npc} buông roi gỗ rơi xuống cát, hít một hơi dài. \"Ba trăm chín mươi bảy năm nay ta dạy kỷ luật nghiêm đến mức đệ tử sợ chết khiếp, chỉ vì chính ta năm đó vứt kiếm bỏ chạy. Đi thôi—đừng để sương tràn sang Vô Định Thành.\"",
+            "text": "{npc} buông roi gỗ rơi xuống cát, hít một hơi dài. \"Gần bốn thế kỷ nay ta dạy kỷ luật nghiêm đến mức đệ tử sợ chết khiếp, chỉ vì chính ta năm đó vứt kiếm bỏ chạy. Đi thôi—đừng để sương tràn sang Vô Định Thành.\"",
             "effects": [
               {
                 "type": "set_flag",
@@ -179047,7 +179189,7 @@
             }
           ],
           "success": {
-            "text": "Không cần động một giọt máu mới, bản dập ấn mây ráng chiều lập tức buộc Lạc Hà phải tự tay tháo trận dưới sự giám sát của thiên hạ. {other} cúi đầu nhặt một nắm đất sạch bỏ vào túi—món nợ ba trăm năm với bạn cũ coi như trả xong, dù thù hận biên giới lại nổi sóng.",
+            "text": "Không cần động một giọt máu mới, bản dập ấn cùng lời chứng trận cổ lập tức buộc Lạc Hà phải tự tay tháo trận dưới sự giám sát của thiên hạ. {other} cúi đầu nhặt một nắm đất sạch bỏ vào túi—món nợ ba trăm năm với bạn cũ coi như trả xong, dù thù hận biên giới lại nổi sóng.",
             "effects": [
               {
                 "type": "set_flag",
@@ -179084,20 +179226,17 @@
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h04_seal_rubbing",
-                    "value": true
+                    "flag": "st_a8h04_seal_rubbing"
                   },
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h04_sword_found",
-                    "value": true
+                    "flag": "st_a8h04_sword_found"
                   },
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h04_canh_confessed",
-                    "value": true
+                    "flag": "st_a8h04_canh_confessed"
                   }
                 ]
               }
@@ -179118,7 +179257,7 @@
       "id": "st_a8h_05_1",
       "kind": "story",
       "title": "Hạn Năm Mươi Ngày Trên Án Sổ",
-      "text": "Trong lầu tính sổ ở {place}, {other} đặt ba mươi tờ khế ước đã đánh số ngay ngắn cạnh hộp sáp đỏ, đầu ngón tay dừng đúng dòng định giá cao nhất: tên Tô Hiểu Chu, huyết mạch của chưởng môn Lạc Hà Tông. \"Từ đây ra Cựu Hà Viện đi gấp cũng mất năm mươi ngày,\" bà nói giọng gọn khô. \"Ta chẳng ép Lạc Hà bán con cháu—chỉ ghi rõ thiếu một chữ ký thì cả ba mươi bản đều hủy, còn chiếc nhẫn kho bạc cứ theo lệ mà đáo hạn.\"",
+      "text": "Trong lầu tính sổ ở {place}, {other} đặt ba mươi tờ khế phụ thế chấp còn sót lại từ vụ thanh toán nợ Lạc Hà năm 1179 cạnh hộp sáp đỏ, đầu ngón tay dừng đúng dòng định giá cao nhất: tên Tô Hiểu Chu, huyết mạch của chưởng môn Lạc Hà Tông. \"Từ đây ra Cựu Hà Viện đi gấp cũng mất năm mươi ngày,\" bà nói giọng gọn khô. \"Ta chẳng ép Lạc Hà bán con cháu—chỉ ghi rõ thiếu một chữ ký chuộc lại thì cả ba mươi bản phụ khế đều hủy, còn điều khoản ràng buộc quanh chiếc Nhẫn Độc Áp cứ theo lệ mà đáo hạn.\"",
       "choices": [
         {
           "label": "Soi từng điều khoản giao nhận và dấu sáp bảo lãnh của năm 1179",
@@ -179430,20 +179569,21 @@
               {
                 "type": "has_flag",
                 "scope": "story",
-                "flag": "st_a8h05_key_copy_known",
-                "value": true
+                "flag": "st_a8h05_key_copy_known"
               },
               {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "st_a8h05_trap_sprung",
-                "value": false
+                "type": "not",
+                "item": {
+                  "type": "has_flag",
+                  "scope": "story",
+                  "flag": "st_a8h05_trap_sprung"
+                }
               }
             ]
           },
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: Nắm bằng chứng khuôn chìa năm 1190 mà chưa bị Thiên Bảo phát hiện.",
-          "lock_hint_en": "Requires: Uncompromised proof of the eleven-ninety copied ring-key."
+          "lock_hint_en": "Requires: Uncompromised proof of the 1190 copied ring-key."
         },
         {
           "label": "Tự xuất linh thạch và danh nghĩa Hóa Thần bảo lãnh gói nợ thay Lạc Hà",
@@ -179694,8 +179834,8 @@
     {
       "id": "st_a8h_06_1",
       "kind": "story",
-      "title": "Nếp Gấp Bốn Trăm Bảy Mươi Sáu Năm",
-      "text": "Tro núi lửa ở Chúc Dung Khẩu rơi chậm như tuyết xám, bám thành một lớp mỏng trên đôi vai không nhúc nhích của {other}. Lão rút từ tay áo ra tờ giấy gấp tư đã sờn mép, nét mực son bốn trăm bảy mươi sáu năm ngả sang màu gỉ sắt: \"Đêm ở Cô Thành ta đốt người trên yên ngựa rồi mới nhặt thấy tờ này. Đốt nó đi chỉ mất một mồi lửa—nhưng hễ đốt xong, trên đời chẳng còn ai nhớ Phó Thanh Mai từng đi qua ải đó.\"",
+      "title": "Nếp Gấp Gần Năm Thế Kỷ",
+      "text": "Tro núi lửa ở Chúc Dung Khẩu rơi chậm như tuyết xám, bám thành một lớp mỏng trên đôi vai không nhúc nhích của {other}. Lão rút từ tay áo ra tờ giấy gấp tư đã sờn mép, nét mực son gần năm thế kỷ ngả sang màu gỉ sắt: \"Đêm ở Cô Thành ta đốt người trên yên ngựa rồi mới nhặt thấy tờ này. Đốt nó đi chỉ mất một mồi lửa—nhưng hễ đốt xong, trên đời chẳng còn ai nhớ Phó Thanh Mai từng đi qua ải đó.\"",
       "choices": [
         {
           "label": "Hỏi thẳng vì sao lão giữ tờ giấy ấy suốt bốn thế kỷ không đốt cũng không trả",
@@ -179731,7 +179871,7 @@
             ]
           },
           "failure": {
-            "text": "Ánh nhìn dò xét khiến {other} gấp gọn tờ giấy nhét lại vào tay áo; hơi nóng từ bệ tro dâng lên rát mặt, lão chỉ chỉ tay về phía Nghĩa Đường mà không mở lời thêm.",
+            "text": "Ánh nhìn dò xét khiến {other} gấp gọn tờ giấy nhét lại vào tay áo; hơi nóng từ bệ tro dâng lên rát mặt, lão chỉ khẽ hất tay về phía Nghĩa Đường mà không mở lời thêm.",
             "effects": [
               {
                 "type": "var_add",
@@ -179756,7 +179896,7 @@
           },
           "always": [],
           "success": {
-            "text": "Lớp tro trên đầu gối {other} khẽ trượt xuống. \"Đạo hữu thính tai lắm. Thanh kiếm đỏ đó nằm dưới Nghĩa Đường trăm mười năm rồi—nhưng muốn mở khóa, ngươi phải đi qua mặt Sử Hoành Dực trước.\"",
+            "text": "Lớp tro trên đầu gối {other} khẽ trượt xuống. \"Đạo hữu thính tai lắm. Thanh kiếm đỏ đó nằm dưới Nghĩa Đường hơn một thế kỷ rồi—nhưng muốn mở khóa, ngươi phải đi qua mặt Sử Hoành Dực trước.\"",
             "effects": [
               {
                 "type": "var_add",
@@ -179791,7 +179931,7 @@
           }
         }
       ],
-      "log": "{other} cho {root} thấy tờ giấy mực đỏ bốn trăm năm tại Chúc Dung Khẩu."
+      "log": "{other} cho {root} thấy tờ giấy mực đỏ gần năm thế kỷ tại Chúc Dung Khẩu."
     },
     {
       "id": "st_a8h_06_2",
@@ -179907,7 +180047,7 @@
             }
           ],
           "success": {
-            "text": "Tờ giấy bốn trăm bảy mươi sáu năm hóa thành nhúm tro đen rơi hòa vào miệng núi lửa. Nam Bắc tránh được một cuộc huyết chiến vô nghĩa—nhưng chính tay ngươi vừa xóa sạch dấu vết cuối cùng của Phó Thanh Mai.",
+            "text": "Tờ giấy gần năm thế kỷ hóa thành nhúm tro đen rơi hòa vào miệng núi lửa. Nam Bắc tránh được một cuộc huyết chiến vô nghĩa—nhưng chính tay ngươi vừa xóa sạch dấu vết cuối cùng của Phó Thanh Mai.",
             "effects": [
               {
                 "type": "set_flag",
@@ -180026,40 +180166,25 @@
             "type": "all",
             "items": [
               {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "st_a8h06_hall_shut",
-                "value": false
+                "type": "not",
+                "item": {
+                  "type": "has_flag",
+                  "scope": "story",
+                  "flag": "st_a8h06_hall_shut"
+                }
               },
               {
-                "type": "any",
-                "items": [
-                  {
-                    "type": "var_cmp",
-                    "scope": "story",
-                    "var": "ash_temper",
-                    "op": ">=",
-                    "value": 2
-                  },
-                  {
-                    "type": "has_flag",
-                    "scope": "world",
-                    "flag": "ov_act8_clan_ledger_secret",
-                    "value": true
-                  },
-                  {
-                    "type": "has_flag",
-                    "scope": "world",
-                    "flag": "ov_act8_yellow_springs_ledger",
-                    "value": true
-                  }
-                ]
+                "type": "var_cmp",
+                "scope": "story",
+                "var": "ash_temper",
+                "op": ">=",
+                "value": 2
               }
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Nghĩa Đường chưa khóa ấn và giữ vững khí độ (hoặc thấu hiểu nợ huyết mạch).",
-          "lock_hint_en": "Requires: Open Hall of Righteousness plus high composure or past lineage debt."
+          "lock_hint_vi": "Cần: Nghĩa Đường chưa khóa ấn và giữ vững khí độ ở cả hai chặng trước.",
+          "lock_hint_en": "Requires: Open Hall of Righteousness and earned composure in both prior stages."
         }
       ],
       "npc": {
@@ -180072,7 +180197,7 @@
       "id": "st_a8h_07_1",
       "kind": "story",
       "title": "Vòng Đồng Cắt Nửa Đêm Bên Tinh Lạc Hồ",
-      "text": "Mặt nước Tinh Lạc Hồ phẳng như gương đồng mới mài, vậy mà đúng vị trí sao Bắc Đẩu chỉ còn một khoảng nước tối mờ. {other} dùng ngón cái miết nhẹ lên vết khắc năm sáu trăm năm mươi còn sắc mạt đồng trên vòng trong Tuyền Cơ Nghi: \"Năm trăm năm mươi năm nay ta bỏ sót ngôi sao của Khuy Thiên để giữ yên trời đất cho Thiên Xu Tông. Tới đêm năm 1188 thấy sao chủ tắt dưới đáy hồ, mới hay trời có sập cũng chẳng hỏi lịch pháp.\"",
+      "text": "Mặt nước Tinh Lạc Hồ phẳng như gương đồng mới mài, vậy mà đúng vị trí sao Bắc Đẩu chỉ còn một khoảng nước tối mờ. {other} dùng ngón cái miết nhẹ lên vết khắc năm sáu trăm năm mươi còn sắc mạt đồng trên vòng trong Tuyền Cơ Nghi: \"Hơn năm thế kỷ nay ta bỏ sót ngôi sao của Khuy Thiên để giữ yên trời đất cho Thiên Xu Tông. Tới đêm năm 1188 thấy sao chủ tắt dưới đáy hồ, mới hay trời có sập cũng chẳng hỏi lịch pháp.\"",
       "choices": [
         {
           "label": "Soi thẳng vòng đồng mới khắc lên bóng sao giữa mặt Tinh Lạc Hồ",
@@ -180255,12 +180380,11 @@
           "show_conditions": {
             "type": "has_flag",
             "scope": "world",
-            "flag": "ov_act8_sect_seal_complicity",
-            "value": true
+            "flag": "ov_act8_sect_seal_complicity"
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Từng chứng kiến vết giũa trên quả cân năm 1199 (Tông Môn).",
-          "lock_hint_en": "Requires: Prior knowledge of the filed solstice weight."
+          "lock_hint_vi": "Cần: Từng chứng kiến vết giũa trên quả cân Đông Chí năm 1199.",
+          "lock_hint_en": "Requires: Prior knowledge of the filed 1199 solstice weight."
         }
       ],
       "npc": {
@@ -180528,14 +180652,12 @@
                   {
                     "type": "has_flag",
                     "scope": "world",
-                    "flag": "ov_act8_sect_seal_complicity",
-                    "value": true
+                    "flag": "ov_act8_sect_seal_complicity"
                   },
                   {
                     "type": "has_flag",
                     "scope": "story",
-                    "flag": "st_a8h07_eclipse_seen",
-                    "value": true
+                    "flag": "st_a8h07_eclipse_seen"
                   }
                 ]
               }
@@ -180641,7 +180763,7 @@
       "id": "st_a8h_08_2",
       "kind": "story",
       "title": "Vết Nứt Năm 508 Ở Thiết Tỏa Quan",
-      "text": "Giữa khe đá gió lùa của Thiết Tỏa Quan, {other} chỉ xuống một vết nứt cạn chạy dài qua nền đá xanh. \"Sư phụ Kỳ Tùng Ẩn không chết già,\" giọng bà bình thản như đọc bia mộ. \"Năm 508 ở đây, một kích của Chung Hoài Cực đã làm nứt lõi đạo của ông. Vết thương ăn mòn thọ nguyên suốt trăm tám mươi năm; năm 668 ông tiến ra Lãnh Độ khi biết mình sắp tắt thở, chỉ để để lại cho đệ tử một dải bờ biển—còn Chung Hoài Cực nhường bước vì cũng nhìn ra điều đó.\"",
+      "text": "Giữa khe đá gió lùa của Thiết Tỏa Quan, {other} chỉ xuống một vết nứt cạn chạy dài qua nền đá xanh. \"Sư phụ Kỳ Tùng Ẩn không chết già,\" giọng bà bình thản như đọc bia mộ. \"Năm 508 ở đây, một kích của Chung Hoài Cực đã làm nứt lõi đạo của ông. Vết thương ăn mòn thọ nguyên suốt trăm sáu mươi năm; năm 668 ông tiến ra Hàn Tân khi biết mình sắp tắt thở, chỉ để lại cho đệ tử một dải bờ biển—còn Chung Hoài Cực nhường bước vì cũng nhìn ra điều đó.\"",
       "choices": [
         {
           "label": "Đặt tay lên vết nứt năm 508 cảm nhận dư chấn đạo thương giữa hai vị tổ sư",
@@ -180656,7 +180778,7 @@
           },
           "always": [],
           "success": {
-            "text": "Trong vết đá lạnh có hai luồng đạo ý từng giao nhau rồi cùng thu lại—một người đánh để để lại đường sống cho hậu bối, một người ngừng tay vì trọng kẻ sắp chết. Nhịp sóng thứ mười lăm bỗng hiện rõ thêm một tầng.",
+            "text": "Trong vết đá lạnh có hai luồng đạo ý từng giao nhau rồi cùng thu lại—một người đánh để lại đường sống cho hậu bối, một người ngừng tay vì trọng kẻ sắp chết. Nhịp sóng thứ mười lăm bỗng hiện rõ thêm một tầng.",
             "effects": [
               {
                 "type": "set_flag",
@@ -180721,7 +180843,7 @@
       "id": "st_a8h_08_3",
       "kind": "story",
       "title": "Bức Thư Chưa Niêm Dưới Đĩa Cúng",
-      "text": "Trên Thái Nhất Phong, {npc} nâng chiếc bát gốm bám bụi dưới bàn thờ tổ Thiên Xu Tông, lấy ra một bản chép tay không đóng sáp ghi năm sáu trăm bảy mươi hai—bức thư Chung Hoài Cực viết lúc cuối đời, thừa nhận mình ân hận vì lệ ngoại Lãnh Độ và sợ hậu thế coi lời tổ sư là bất khả xâm phạm. Cả hai vị khai sơn năm xưa đều nhắm mắt khi đã nhìn thấu vết nứt của chính mình.",
+      "text": "Trên Thái Nhất Phong, {npc} nâng chiếc bát gốm bám bụi dưới bàn thờ tổ Thiên Xu Tông, lấy ra một bản chép tay không đóng sáp ghi năm sáu trăm bảy mươi hai—bức thư Chung Hoài Cực viết lúc cuối đời, thừa nhận mình ân hận vì lệ ngoại Hàn Tân và sợ hậu thế coi lời tổ sư là bất khả xâm phạm. Cả hai vị khai sơn năm xưa đều nhắm mắt khi đã nhìn thấu vết nứt của chính mình.",
       "choices": [
         {
           "label": "Xin một bản chép sạch mang về cho {other} làm chứng nhân cuối cùng",
@@ -180860,14 +180982,28 @@
             ]
           },
           "show_conditions": {
-            "type": "has_flag",
-            "scope": "world",
-            "flag": "ov_act8_oath_and_heart_mark",
-            "value": true
+            "type": "any",
+            "items": [
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_a8w_oath_contract_bound"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_a8w_oath_debt_assumed"
+              },
+              {
+                "type": "has_flag",
+                "scope": "world",
+                "flag": "ov_a8w_heart_kept_mortal"
+              }
+            ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: Dấu ấn thệ ước hoặc phàm tâm bất biến từ các Đạo lộ trước.",
-          "lock_hint_en": "Requires: An irreversible oath or mortal-heart mark from earlier Dao paths."
+          "lock_hint_vi": "Cần: Giữ vẹn dấu ấn thệ ước hoặc phàm tâm bất biến từ các Đạo lộ trước.",
+          "lock_hint_en": "Requires: An intact oath or mortal-heart mark from earlier Dao paths."
         }
       ],
       "log": "{root} đứng trước khe mây phi thăng trên Thính Đào Nhãn cùng {other}."
@@ -180955,10 +181091,8 @@
               "npc": "other"
             },
             {
-              "type": "sect_attitude",
-              "sect": "tung_dao",
-              "other_sect": "thien_xu",
-              "amount": 12
+              "type": "khi_huyet_loss_pct",
+              "amount": 16
             }
           ],
           "success": {
@@ -181032,8 +181166,7 @@
               {
                 "type": "has_flag",
                 "scope": "story",
-                "flag": "st_a8h08_letter_672",
-                "value": true
+                "flag": "st_a8h08_letter_672"
               },
               {
                 "type": "var_cmp",
@@ -181046,7 +181179,7 @@
           },
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: Mang bản chép thư năm 672 và đã cảm nhận lớp sóng thứ mười lăm.",
-          "lock_hint_en": "Requires: Copy of the six seventy-two letter and resonance with the fifteenth wave."
+          "lock_hint_en": "Requires: Copy of the 672 letter and resonance with the fifteenth wave."
         }
       ],
       "log": "{root} đưa ra quyết định phi thăng trước khe mây Thính Đào Nhãn cùng {other}."
@@ -181084,17 +181217,17 @@
               "type": "linh_thach",
               "amount": -18,
               "source": "commons"
-            },
-            {
-              "type": "var_add",
-              "scope": "story",
-              "var": "coop_trust",
-              "amount": 1
             }
           ],
           "success": {
             "text": "Lớp bùa hàn thổ ăn sâu xuống nền đá, sương linh tức khắc lắng thấp sát mặt hầm. {npc} thở ra một hơi trắng đục, nhét vào tay ngươi thẻ gỗ chia ca đào đêm rồi giục ngươi sang Thiên Quyền Thị dò ý {other}.",
             "effects": [
+              {
+                "type": "var_add",
+                "scope": "story",
+                "var": "coop_trust",
+                "amount": 1
+              },
               {
                 "type": "story_stage",
                 "stage": "s2_abacus_or_shale"
@@ -181377,7 +181510,7 @@
       "log": "{root} phát hiện điều khoản sang tên ẩn trong bản khế thế chấp của {other}.",
       "choices": [
         {
-          "label": "Gạch tên hai lão thợ, tự lấy bản mệnh Trúc Cơ của mình thế chấp thay",
+          "label": "Gạch tên hai lão thợ, tự lấy bản mệnh tu hành của mình thế chấp thay",
           "tags": [
             "generous",
             "bold"
@@ -181387,17 +181520,16 @@
             "stat": "ngo_tinh",
             "difficulty": 48
           },
-          "always": [
-            {
-              "type": "set_flag",
-              "scope": "story",
-              "flag": "roster_swapped",
-              "value": true
-            }
-          ],
+          "always": [],
           "success": {
             "text": "{other} nhìn nét bút đỏ gạch chéo hai dòng tên, gõ nhẹ cán bút lên cạnh bàn tính: \"Lâu lắm rồi mới thấy tán tu chịu đứng ra gánh nợ thay người cùng hầm. Được, ta giảm hai phần lãi mùa đông, nhưng hễ ngươi trễ hạn thì nợ tính thẳng vào túi ngươi.\"",
             "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "roster_swapped",
+                "value": true
+              },
               {
                 "type": "var_add",
                 "scope": "story",
@@ -181436,17 +181568,16 @@
             "stat": "than_hon",
             "difficulty": 50
           },
-          "always": [
-            {
-              "type": "set_flag",
-              "scope": "story",
-              "flag": "coords_leaked",
-              "value": true
-            }
-          ],
+          "always": [],
           "success": {
             "text": "Mượn cớ ra sân hóng gió, ngươi chép trọn đường hầm và giờ đổi ca lên lá phù truyền tin rồi gửi thẳng về trạm Tinh Tủy Mạch. Nếu mạch này kiểu gì cũng mất, ít ra tiền thưởng không chảy hết vào két nhà họ Từ.",
             "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "coords_leaked",
+                "value": true
+              },
               {
                 "type": "var_add",
                 "scope": "story",
@@ -181487,12 +181618,13 @@
         "any"
       ],
       "npc": {
-        "mode": "cast_key",
-        "key": "duong_minh_chinh"
+        "mode": "new",
+        "archetype": "kiem_tu",
+        "realm_offset": 0
       },
       "title": "Đội Tuần Mạch Trong Sương Sớm",
-      "text": "Sương sớm chưa tan khỏi khe đá, gậy đo mạch bịt sắt đã gõ cộp cộp trước miệng hầm. {npc} của Thiên Xu Tông đứng ngoài hàng rào cọc gỗ, áo đạo xanh sẫm không dính một hạt bùn. \"Nhánh mạch phụ thuộc địa giới Tinh Tủy Mạch, khai thác không giấy phép đều tính tội trộm linh mạch. Nộp người cầm đầu cùng toàn bộ quặng đã đào, ta để những kẻ còn lại mang đủ y phục xuống núi.\"",
-      "log": "{root} chạm mặt {npc} và đội tuần tra Thiên Xu Tông ngay trước cửa hầm mạch hoang.",
+      "text": "Sương sớm chưa tan khỏi khe đá, gậy đo mạch bịt sắt đã gõ cộp cộp trước miệng hầm. Đội trưởng tuần mạch {npc} mang lệnh bài chấp pháp của Dương Minh Chính đứng ngoài hàng rào cọc gỗ, áo đạo xanh sẫm Thiên Xu Tông không dính một hạt bùn. \"Nhánh mạch phụ thuộc địa giới Tinh Tủy Mạch, khai thác không giấy phép đều tính tội trộm linh mạch. Nộp người cầm đầu cùng toàn bộ quặng đã đào, ta để những kẻ còn lại mang đủ y phục xuống núi.\"",
+      "log": "{root} chạm mặt đội trưởng tuần mạch {npc} mang lệnh của Dương Minh Chính ngay trước cửa hầm mạch hoang.",
       "choices": [
         {
           "label": "Chặn cửa hầm cản bước tuần tra để nhóm tán tu rút đồ nghề",
@@ -181523,7 +181655,7 @@
             ]
           },
           "failure": {
-            "text": "Áp lực từ bậc cao thủ Thiên Xu Tông ép ngươi lùi sát vách hầm; kèo gỗ tầng trên gãy rắc đổ ụp xuống che mất nửa đường lò, túi linh thạch va vỡ rải rác trên nền đá ẩm. Đám tán tu tháo chạy tán loạn trong tiếng quát bắt người.",
+            "text": "Đòn ép dồn dập của đội trưởng tuần mạch Thiên Xu Tông đẩy ngươi lùi sát vách hầm; kèo gỗ tầng trên gãy rắc đổ ụp xuống che mất nửa đường lò, túi linh thạch va vỡ rải rác trên nền đá ẩm. Đám tán tu tháo chạy tán loạn trong tiếng quát bắt người.",
             "effects": [
               {
                 "type": "set_flag",
@@ -181705,11 +181837,11 @@
             "scope": "story",
             "var": "vein_leverage",
             "op": ">=",
-            "value": 1
+            "value": 2
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: nắm lợi thế đàm phán mạch hoang trước mặt nhà họ Từ",
-          "lock_hint_en": "Requires: gained survey leverage over the wild vein before House Từ"
+          "lock_hint_vi": "Cần: nắm chắc lợi thế khảo sát (như giữ cọc đồng Thiên Xu hoặc bản chép tọa độ)",
+          "lock_hint_en": "Requires: extra survey leverage (such as pocketing the brass peg or copying shaft bearings)"
         }
       ]
     },
@@ -181726,7 +181858,7 @@
         "mode": "none"
       },
       "title": "Khép Sổ Đường Mạch Hoang",
-      "text": "Đầu đông tuyết mỏng phủ kín lối mòn Dao Quang Lĩnh. Dưới khe đá phiến, hơi linh khí vẫn rỉ ra từng luồng mảnh như hơi thở người già. Giờ đây không còn đường vòng nào giữa ba ngả: giữ hầm chui ngoài sổ sách, nhận giấy bảo kê hút máu của {other}, hay khép cửa hầm nộp thẳng cho Thiên Xu Tông.",
+      "text": "Đầu đông tuyết mỏng phủ kín lối mòn Dao Quang Lĩnh. Dưới khe đá phiến, hơi linh khí vẫn rỉ ra từng luồng mảnh như hơi thở người già. Giờ đây không còn đường vòng nào nữa: giữ hầm chui ngoài sổ sách, chốt bản khế bảo kê của {other}, nộp thẳng cho Thiên Xu Tông, hay tự tay bịt hầm rút lui.",
       "log": "{root} chốt quyết định cuối cùng cho đường mạch hoang ngoài Dao Quang Lĩnh.",
       "choices": [
         {
@@ -181805,11 +181937,11 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: chọn đường giữ hầm chui và không để hầm sập trước tuần tra",
-          "lock_hint_en": "Requires: chose the squatter track and kept the shaft from collapsing"
+          "lock_hint_vi": "Cần: chọn đường giữ hầm chui, không để hầm sập trước tuần tra và giữ lòng tin nhóm tán tu",
+          "lock_hint_en": "Requires: chose the squatter track, kept the shaft from collapsing, and kept the diggers' trust"
         },
         {
-          "label": "Ký dứt khoát khế thế chấp ba mươi năm dưới dấu nhà họ Từ",
+          "label": "Ký dứt khoát bản khế thế chấp đã thỏa thuận dưới dấu nhà họ Từ",
           "tags": [
             "pragmatic",
             "cautious"
@@ -181836,7 +181968,7 @@
             }
           ],
           "success": {
-            "text": "Con dấu thương hội nhà họ Từ chặn được đội tuần tra, đổi lấy ba mươi năm trích sáu phần linh thạch. {other} cấp cho ngươi thẻ thông hành khu lò Thiên Quyền Thị—còn ánh mắt bảy gã tán tu mỗi kỳ nộp lãi đủ làm lòng ngươi nặng trĩu.",
+            "text": "Con dấu thương hội nhà họ Từ chặn được đội tuần tra, đổi lấy kỳ hạn trích sáu phần linh thạch đã ghi trong khế. {other} cấp cho ngươi thẻ thông hành khu lò Thiên Quyền Thị—còn ánh mắt bảy gã tán tu mỗi kỳ nộp lãi đủ làm lòng ngươi nặng trĩu.",
             "effects": [
               {
                 "type": "access",
@@ -181855,7 +181987,18 @@
                 "status": "done"
               }
             ]
-          }
+          },
+          "show_conditions": {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "story",
+              "flag": "coords_leaked"
+            }
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: chưa trao tọa độ hầm mạch cho Thiên Xu Tông",
+          "lock_hint_en": "Requires: have not handed the vein coordinates to Thiên Xu Tông"
         },
         {
           "label": "Nộp tọa độ hầm cho Thiên Xu Tông để đổi lấy thẻ khảo sát sạch",
@@ -181907,6 +182050,36 @@
               }
             ]
           }
+        },
+        {
+          "label": "Bịt kín cửa hầm rồi rút tay trắng trước khi cả hai phía kịp siết sổ",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "tam_ma",
+              "amount": 4
+            },
+            {
+              "type": "sect_standing",
+              "sect": "thien_xu",
+              "amount": -6
+            }
+          ],
+          "success": {
+            "text": "Ngươi tự tay giật sập hai kèo chống ngoài miệng hầm để sỏi đá lấp kín khe rò linh khí. Cả nhà họ Từ lẫn đội tuần tra Thiên Xu Tông đều chẳng thu được mảnh quặng nào—còn ngươi cùng nhóm tán tu trắng tay rời Dao Quang Lĩnh trong gió bắc.",
+            "effects": [
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ]
     },
@@ -181923,7 +182096,7 @@
         "mode": "none"
       },
       "title": "Vết Sứt Nửa Sợi Tóc Trên Ấn Sáp",
-      "text": "Quầy sau Vật Hoa Thị bốc mùi chu sa và đất sét nung. Bảy bình đan phá cảnh đóng ấn Thiên Bảo Trai đang rao bán rẻ hơn giá thị trường một phần ba—vừa đủ cám dỗ bất kỳ tán tu nào không có suất đan tông môn. {other} lấy móng tay cạo nhẹ lớp sáp son trên cổ bình sứ rồi thổi bay lớp bột đỏ. \"Đất lò Vô Định Thành, trộn ba phân đan độc ngủ ngầm—kẻ khắc dấu Thiên Bảo Trai này tay nghề chẳng tồi, chỉ tiếc lưỡi đục sứt mất nửa sợi tóc. Mười năm tích cóp mua một viên phá cảnh, uống vào cháy kinh mạch thì đi kiện ai?\" Gã đóng nắp bình cái cạch, chìa tay đòi ba khối linh thạch tiền thuốc thử.",
+      "text": "Quầy sau Vật Hoa Thị bốc mùi chu sa và đất sét nung. Bảy bình đan phá cảnh đóng ấn Thiên Bảo Trai đang rao bán rẻ hơn giá thị trường một phần ba—vừa đủ cám dỗ bất kỳ tán tu nào không có suất đan tông môn. {other} lấy móng tay cạo nhẹ lớp sáp son trên cổ bình sứ rồi thổi bay lớp bột đỏ. \"Đất lò Vô Định Thành, trộn ba phân đan độc ngủ ngầm—kẻ khắc dấu Thiên Bảo Trai này tay nghề chẳng tồi, chỉ tiếc lưỡi đục sứt mất nửa sợi tóc. Mười năm tích cóp mua một viên phá cảnh, uống vào cháy kinh mạch thì đi kiện ai?\" Gã đóng nắp bình cái cạch, chìa tay đòi mười sáu khối linh thạch tiền thuốc thử.",
       "log": "{root} phát hiện vết sứt trên dấu kiểm đan giả cùng {other} tại Vật Hoa Thị.",
       "choices": [
         {
@@ -182070,7 +182243,7 @@
           },
           "always": [],
           "success": {
-            "text": "Lão tán tu cúi nhìn đôi bàn tay run bần bật của mình rồi thở hắt ra, đặt hai bình chưa đóng sáp xuống cạnh bếp than—nhưng vẫn ôm khư khư con dấu đồng không chịu buông hẳn.",
+            "text": "Lão tán tu cúi nhìn đôi bàn tay run bần bật của mình rồi thở hắt ra, đặt cả bảy bình chưa đóng sáp xuống cạnh bếp than—nhưng vẫn ôm khư khư con dấu đồng không chịu buông hẳn.",
             "effects": [
               {
                 "type": "var_add",
@@ -182085,7 +182258,7 @@
             ]
           },
           "failure": {
-            "text": "Bị dồn vào đường cùng, lão cầm đầu nổi điên đập vỡ hai bình sứ vào vách gạch làm bụi đan độc tạt thẳng vào mặt ngươi rồi ôm con dấu đồng lao vào hẻm tối, gào lên thà chết ở đây còn hơn già mục ở Trúc Cơ.",
+            "text": "Bị dồn vào đường cùng, lão cầm đầu nổi điên bật nắp một bình sứ hắt thẳng bụi đan độc vào mặt ngươi rồi ôm con dấu đồng lao vào hẻm tối, gào lên thà chết ở đây còn hơn già mục ở Trúc Cơ.",
             "effects": [
               {
                 "type": "set_flag",
@@ -182132,7 +182305,7 @@
           }
         },
         {
-          "label": "Lấy một viên đan phế lò kèm phí im miệng, dẫn mối bán kín bốn bình còn lại",
+          "label": "Lấy một viên đan phế lò kèm phí im miệng, dẫn mối bán kín sáu bình còn lại",
           "tags": [
             "greedy",
             "deceitful"
@@ -182153,7 +182326,7 @@
             }
           ],
           "success": {
-            "text": "Lão cầm đầu lập tức nhét bình sứ bọc vải dầu cùng túi linh thạch vào ngực ngươi. Cả ba gã tán tu già biết ngươi đã nhúng chàm chung một nồi tro.",
+            "text": "Lão cầm đầu lập tức nhét bình sứ bọc vải dầu cùng túi linh thạch vào ngực ngươi. Cả ba kẻ tán tu già biết ngươi đã nhúng chàm chung một nồi tro.",
             "effects": [
               {
                 "type": "story_stage",
@@ -182194,7 +182367,7 @@
           },
           "always": [],
           "success": {
-            "text": "Con dấu đồng nứt đôi dưới mũi kiếm, bốn bình đan độc đổ rải xuống nền gạch ướt. {other} mở cửa sau ném ra một hộp thuốc giải độc không lấy tiền; từ sáng đó giá đan sạch ở Vật Hoa Thị tăng vọt, nhưng không tán tu nào cháy kinh mạch vì dấu giả.",
+            "text": "Con dấu đồng nứt đôi dưới mũi kiếm, cả bảy bình đan độc đổ rải xuống nền gạch ướt. {other} mở cửa sau ném ra một hộp thuốc giải độc không lấy tiền; từ sáng đó giá đan sạch ở Vật Hoa Thị tăng vọt, nhưng không tán tu nào cháy kinh mạch vì dấu giả.",
             "effects": [
               {
                 "type": "tie_add",
@@ -182255,7 +182428,7 @@
             }
           ],
           "success": {
-            "text": "Xích sắt Thiên Bảo Trai khóa tay ba gã tán tu già dẫn thẳng về mỏ quặng trả nợ mười năm. Chấp sự kiểm đan giao cho ngươi thẻ ưu đãi định giá đan dược cùng tiền thưởng, còn tiếng chửi rủa nghẹn đắng sau lưng kéo dài tới tận bến đò.",
+            "text": "Xích sắt Thiên Bảo Trai khóa tay ba kẻ tán tu già dẫn thẳng về mỏ quặng trả nợ mười năm. Chấp sự kiểm đan giao cho ngươi thẻ ưu đãi định giá đan dược cùng tiền thưởng, còn tiếng chửi rủa nghẹn đắng sau lưng kéo dài tới tận bến đò.",
             "effects": [
               {
                 "type": "access",
@@ -182340,7 +182513,7 @@
                   0.2,
                   0.3
                 ],
-                "source": "other_purse"
+                "source": "commons"
               },
               {
                 "type": "story_end",
@@ -182356,6 +182529,44 @@
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: đã nhận viên đan phế lò và phí im miệng tại phế lò",
           "lock_hint_en": "Requires: accepted the salvage pill and silence cut at the collapsed kiln"
+        },
+        {
+          "label": "Lùi khỏi con hẻm để nhóm tán tu già tự mang hòm đan giả trà trộn vào phiên chợ",
+          "tags": [
+            "cautious",
+            "pragmatic"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "tam_ma",
+              "amount": 8
+            },
+            {
+              "type": "tie_add",
+              "kind": "enmity",
+              "holder": "npc",
+              "delta": 20,
+              "npc": "other"
+            }
+          ],
+          "success": {
+            "text": "Ngươi thu bước nhường lối giữa màn sương canh năm. Hòm đan giả trôi vào phiên chợ sáng làm giá thuốc sạch tụt dốc trong cơn hỗn loạn; sau khung cửa gỗ, {other} sập mạnh cánh chớp mà chẳng thốt nửa lời.",
+            "effects": [
+              {
+                "type": "market_shock",
+                "good_kind": "pill",
+                "delta": -0.14,
+                "duration_seasons": 4
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ]
     },
@@ -182372,7 +182583,7 @@
         "mode": "none"
       },
       "title": "Hộp Gỗ Tuyết Tùng Trong Học Đường",
-      "text": "Được mời dự kỳ tái định ranh giới mười năm tại học đường Phong Lâm Trấn, ngươi tiếp nhận hộp gỗ tuyết tùng chứa bốn mươi năm thư qua lại giữa nhà họ Tạ và nhà họ Vương ở Đạo Hương Trấn. Từ nhỏ đã rèn nét bút gia tộc, mắt ngươi lập tức dừng ở nét móc cuối mỗi phong thư hồi âm từ sau năm Thiên Nguyên 1160: dù đổi giọng văn cứng cỏi hơn, chỗ gãy nét do khớp ngón tay chai cứng lại trùng khớp từng ly với thủ bút của chính gia chủ {other}.",
+      "text": "Được nhà họ Tạ mời làm nhân chứng đồng đạo thế gia trong kỳ tái định ranh giới mười năm tại học đường Phong Lâm Trấn, ngươi tiếp nhận hộp gỗ tuyết tùng chứa bốn mươi năm thư qua lại giữa nhà họ Tạ và nhà họ Vương ở Đạo Hương Trấn. Từ nhỏ đã rèn nét bút thế gia, mắt ngươi lập tức dừng ở nét móc cuối mỗi phong thư hồi âm từ sau năm Thiên Nguyên 1160: dù đổi giọng văn cứng cỏi hơn, chỗ gãy nét do khớp ngón tay chai cứng lại trùng khớp từng ly với thủ bút của chính gia chủ {other}.",
       "log": "{root} nhận ra nét gãy bút trùng khớp trong hộp thư Tạ–Vương bốn mươi năm tại Phong Lâm Trấn.",
       "choices": [
         {
@@ -182514,7 +182725,7 @@
       "log": "{other} thừa nhận bốn mươi năm tự viết hai nét bút để giữ thế gia tộc trước Lạc Hà Tông.",
       "choices": [
         {
-          "label": "Giữ kín bức bình phong giấy này thêm một đời, giúp thảo bản ước năm 1200",
+          "label": "Giữ kín bức bình phong giấy này thêm một đời, giúp thảo bản ước kỳ mới",
           "tags": [
             "pragmatic",
             "loyal"
@@ -182555,6 +182766,12 @@
               "scope": "story",
               "var": "steward_doubt",
               "amount": 1
+            },
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_act8_clan_ledger_secret",
+              "value": true
             }
           ],
           "success": {
@@ -182579,12 +182796,13 @@
         "any"
       ],
       "npc": {
-        "mode": "cast_key",
-        "key": "to_van_chieu"
+        "mode": "new",
+        "archetype": "phap_tu",
+        "realm_offset": 0
       },
       "title": "Bản Ước Mười Năm Trước Mắt Quản Sự Lạc Hà",
-      "text": "Sáng mười lăm, {npc} của Lạc Hà Tông tới hiên trước kiểm sổ ranh ruộng và chứng thực bản ước tái ký năm 1200. Trong thư phòng phía sau, tờ giấy sắc vàng đã viết xong nửa trang, còn thiếu nét móc đặc trưng và con dấu ranh đất đóng sáp tùng.",
-      "log": "{root} lo liệu bản ước tái ký năm 1200 ngay trước hiên kiểm sổ của {npc}.",
+      "text": "Sáng mười lăm, quản sự {npc} của Lạc Hà Tông tới hiên trước kiểm sổ ranh ruộng và chứng thực bản ước tái ký kỳ này. Trong thư phòng phía sau, tờ giấy sắc vàng đã viết xong nửa trang, còn thiếu nét móc đặc trưng và con dấu ranh đất đóng sáp tùng.",
+      "log": "{root} lo liệu bản ước tái ký kỳ mới ngay trước hiên kiểm sổ của quản sự {npc}.",
       "choices": [
         {
           "label": "Tự cầm bút lông thỏ mô phỏng nét nghiêng cũ và hơ sáp đóng dấu",
@@ -182608,7 +182826,7 @@
             ]
           },
           "failure": {
-            "text": "Lúc ấn dấu sáp còn nóng, góc mực dưới nhòe ra một vệt mảnh bằng hạt vừng. {npc} không nói toạc ra, nhưng khi đứng dậy bà bỏ lửng câu hẹn chiều nay bàn lại mức thu lúa linh của ba cánh đồng nam.",
+            "text": "Lúc ấn dấu sáp còn nóng, góc mực dưới nhòe ra một vệt mảnh bằng hạt vừng. {npc} không nói toạc ra, nhưng khi đứng dậy quản sự bỏ lửng câu hẹn chiều nay bàn lại mức thu lúa linh của ba cánh đồng nam.",
             "effects": [
               {
                 "type": "set_flag",
@@ -182630,7 +182848,7 @@
           }
         },
         {
-          "label": "Trả linh thạch thuê lão thợ khắc ấn về hưu ngoài phố đóng hộ dấu ranh",
+          "label": "Trả linh thạch thuê lão thợ khắc ấn đã giải nghệ ngoài phố đóng hộ dấu ranh",
           "tags": [
             "pragmatic",
             "cautious"
@@ -182776,11 +182994,11 @@
         "mode": "none"
       },
       "title": "Lớp Hậu Bối Trước Hộp Thư Đóng Sáp",
-      "text": "Chiều xuống, mười mấy đệ tử trẻ nhà họ Tạ mặc áo gai mới xếp hàng bái lạy trước hộp gỗ tuyết tùng vừa đóng sáp năm 1200, ánh mắt sáng rực thề mười năm nữa sẽ vượt mặt đối thủ Đạo Hương Trấn. Bên cạnh hương án, {other} rút cây bút lông thỏ đặt ngang trước tay ngươi.",
+      "text": "Chiều xuống, mười mấy đệ tử trẻ nhà họ Tạ mặc áo gai mới xếp hàng bái lạy trước hộp gỗ tuyết tùng vừa đóng sáp kỳ mới, ánh mắt sáng rực thề mười năm nữa sẽ vượt mặt đối thủ Đạo Hương Trấn. Bên cạnh hương án, {other} rút cây bút lông thỏ đặt ngang trước tay ngươi.",
       "log": "{root} đứng trước lựa chọn cuối cùng về cây bút thứ hai của nhà họ Tạ.",
       "choices": [
         {
-          "label": "Nhận cây bút lông thỏ, tiếp tục giữ bức bình phong bốn mươi năm cho gia tộc",
+          "label": "Nhận cây bút lông thỏ, tiếp tục giữ bức bình phong bốn mươi năm giúp nhà họ Tạ",
           "tags": [
             "loyal",
             "deceitful"
@@ -182789,12 +183007,6 @@
             "type": "none"
           },
           "always": [
-            {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_clan_ledger_secret",
-              "value": true
-            },
             {
               "type": "set_flag",
               "scope": "world",
@@ -182832,7 +183044,7 @@
           }
         },
         {
-          "label": "Bán chứng cứ đối chiếu sáp cho Lạc Hà đổi suất miễn thuế nhánh mình",
+          "label": "Bán chứng cứ đối chiếu sáp cho Lạc Hà đổi suất miễn thuế cho gia tộc mình",
           "tags": [
             "ambitious",
             "cruel"
@@ -182859,7 +183071,7 @@
             }
           ],
           "success": {
-            "text": "Lạc Hà Tông lập tức tăng thuế điền Phong Lâm Trấn và cấp cho chi nhánh của ngươi thẻ miễn trưng thu cùng khoản thưởng hậu hĩnh. Đêm ấy trong từ đường, {other} tự tay gạch tên ngươi khỏi cuốn gia phả phụ.",
+            "text": "Lạc Hà Tông lập tức tăng thuế điền Phong Lâm Trấn và cấp cho gia tộc của ngươi thẻ miễn trưng thu, ghi nhận công lao trong sổ Lạc Hà. Đêm ấy trong từ đường, {other} tự tay đốt bỏ tờ thiệp kết giao giữa hai họ trước bàn thờ tổ.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -182893,12 +183105,6 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_clan_ledger_secret",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8o_clan_two_hands",
               "value": true
             },
@@ -182917,7 +183123,7 @@
               },
               {
                 "type": "tie_add",
-                "kind": "favour",
+                "kind": "debt",
                 "holder": "npc",
                 "delta": 22,
                 "npc": "other"
@@ -182951,11 +183157,12 @@
         "any"
       ],
       "npc": {
-        "mode": "cast_key",
-        "key": "to_van_chieu"
+        "mode": "new",
+        "archetype": "phap_tu",
+        "realm_offset": 0
       },
       "title": "Bàn Đàm Phán Không Còn Bình Phong",
-      "text": "Giữa sảnh gỗ đơn sơ của Phong Lâm Trấn, không còn hộp thư đóng sáp che chắn. {npc} lật chậm từng trang sổ ruộng thật, hỏi thẳng nhà họ Tạ định trả gì cho Lạc Hà Tông khi thế cân bằng hai họ trên bình nguyên này không còn trên giấy tờ.",
+      "text": "Giữa sảnh gỗ đơn sơ của Phong Lâm Trấn, không còn hộp thư đóng sáp che chắn. Quản sự {npc} của Lạc Hà Tông lật chậm từng trang sổ ruộng thật, hỏi thẳng nhà họ Tạ định trả gì cho Lạc Hà Tông khi thế cân bằng hai họ trên bình nguyên này không còn trên giấy tờ.",
       "log": "{root} đàm phán trực diện với {npc} của Lạc Hà Tông sau khi phơi bày hộp thư giả.",
       "choices": [
         {
@@ -183034,7 +183241,7 @@
             }
           ],
           "success": {
-            "text": "Thấy cả tộc họ Tạ đứng thẳng hàng không tan rã, {npc} đồng ý chỉ thu một thửa ruộng biên đổi lấy khoản bù bằng linh thạch từ túi ngươi. Ruộng tổ giữ lại được thêm nửa phần, còn từ đường nhớ sâu tấm lòng của ngươi.",
+            "text": "Thấy cả tộc họ Tạ đứng thẳng hàng không tan rã, {npc} đồng ý chỉ thu một thửa ruộng biên đổi lấy hai mươi bốn khối linh thạch từ túi ngươi. Ruộng tổ giữ lại được thêm nửa phần, còn từ đường nhớ sâu tấm lòng của ngươi.",
             "effects": [
               {
                 "type": "tam_ma",
@@ -183065,7 +183272,7 @@
           "lock_hint_en": "Requires: kept the Tạ branch elders united inside the ancestral hall"
         },
         {
-          "label": "Bán riêng chứng cứ kiểm sổ cho Lạc Hà đổi thẻ miễn thu cho nhánh mình",
+          "label": "Bán riêng chứng cứ kiểm sổ cho Lạc Hà đổi thẻ miễn thu cho gia tộc mình",
           "tags": [
             "ambitious",
             "cruel"
@@ -183077,22 +183284,23 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_clan_ledger_secret",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8o_clan_traded",
               "value": true
             },
             {
               "type": "tam_ma",
               "amount": 10
+            },
+            {
+              "type": "tie_add",
+              "kind": "enmity",
+              "holder": "npc",
+              "delta": 30,
+              "npc": "other"
             }
           ],
           "success": {
-            "text": "{npc} tự tay đóng ấn miễn thuế riêng cùng khoản thưởng hậu hĩnh từ Lạc Hà Tông. Đứng sau rèm trúc, {other} thu lại nghiên mực, vĩnh viễn khép cửa từ đường trước bước chân ngươi.",
+            "text": "{npc} tự tay đóng ấn miễn thuế riêng cho gia tộc ngươi cùng khoản thưởng hậu hĩnh từ Lạc Hà Tông. Đứng sau rèm trúc, {other} thu lại nghiên mực, vĩnh viễn cắt đứt giao hảo hai họ.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -183130,7 +183338,7 @@
         "mode": "none"
       },
       "title": "Mảnh Vữa Dưới Vòm Cầu Bắc",
-      "text": "Nước cạn dưới vòm cầu Bắc Song Kiều Trấn lộ ra thanh ngàm sắt gỉ đỏ mỗi lần xe quặng Chân Kim Các lăn rầm rập phía trên. {other} đặt một mảnh vữa vôi vừa bong ra đè lên góc tờ hồng thiếp của nhánh nhà họ Tưởng địa phương. \"Cột trụ phía đông nứt từ trận lũ năm ấy, nhà họ Ôn đã trát vữa che hai lần rồi. Nếu mùa thu này một xe quặng sụp xuống sông, cả trấn Song Kiều gánh tội không nổi. Biểu muội ngươi căn cốt sạch, gả đổi họ sang nhà họ Tưởng cũng chẳng đến nỗi chịu khổ—chỉ hỏi ngươi, người đã bước vào Trúc Cơ, có cầm lòng nổi để ba trăm nhân khẩu gánh thay một chữ họ hay không?\"",
+      "text": "Nước cạn dưới vòm cầu Bắc Song Kiều Trấn lộ ra thanh ngàm sắt gỉ đỏ mỗi lần xe quặng Chân Kim Các lăn rầm rập phía trên. Bậc trưởng bối thế giao {other} của nhà họ Ôn đặt một mảnh vữa vôi vừa bong ra đè lên góc tờ hồng thiếp của nhánh nhà họ Tưởng địa phương. \"Cột trụ phía đông nứt từ trận lũ năm ấy, nhà họ Ôn đã trát vữa che hai lần rồi. Nếu mùa thu này một xe quặng sụp xuống sông, cả trấn Song Kiều gánh tội không nổi. Cháu gái nhà họ Ôn căn cốt sạch, gả đổi họ sang nhà họ Tưởng cũng chẳng đến nỗi chịu khổ—chỉ hỏi ngươi, người thế giao đã bước sâu vào đạo đồ, có cầm lòng nổi để ba trăm nhân khẩu gánh thay một chữ họ hay không?\"",
       "log": "{root} kiểm tra vết nứt trụ cầu Bắc và tờ hồng thiếp đổi họ cùng {other}.",
       "choices": [
         {
@@ -183183,7 +183391,7 @@
           }
         },
         {
-          "label": "Gặp riêng biểu muội mười sáu tuổi trước khi trưởng lão khóa sảnh",
+          "label": "Gặp riêng cô cháu gái mười sáu tuổi nhà họ Ôn trước khi trưởng lão khóa sảnh",
           "tags": [
             "merciful",
             "honest"
@@ -183206,7 +183414,7 @@
             }
           ],
           "success": {
-            "text": "Cô bé đã tự gói sẵn hộp bút gỗ và hai bộ áo vải thô đặt cuối giường. Giọng em nhỏ nhưng không run: \"Chỉ cần một lời của người, muội sẽ ký—chỉ sợ sang nhà họ Tưởng rồi, cả đời họ chỉ để muội ngồi canh sổ kho chứ chẳng cho tu hành nữa.\"",
+            "text": "Cô bé đã tự gói sẵn hộp bút gỗ và hai bộ áo vải thô đặt cuối giường. Giọng em nhỏ nhưng không run: \"Chỉ cần một lời khuyên của tiền bối thế giao, cháu sẽ ký—chỉ sợ sang nhà họ Tưởng rồi, cả đời họ chỉ để cháu ngồi canh sổ kho chứ chẳng cho tu hành nữa.\"",
             "effects": [
               {
                 "type": "story_stage",
@@ -183233,7 +183441,7 @@
             }
           ],
           "success": {
-            "text": "Mục phụ lục năm 1184 của Ngọc Hành Đường cho phép trấn cầu tăng hai phân thuế qua sông nếu chứng minh đủ hóa đơn đá hộc tu sửa. Ngươi chép gọn điều khoản ấy vào lòng bàn tay trước giờ kiểm cân.",
+            "text": "Mục phụ lục năm 1184 của Ngọc Hành Đường cho phép trấn cầu tăng hai phân thuế qua sông nếu chứng minh đủ phiếu mua đá hộc tu sửa. Ngươi chép gọn điều khoản ấy vào lòng bàn tay trước giờ kiểm cân.",
             "effects": [
               {
                 "type": "story_stage",
@@ -183274,7 +183482,7 @@
           },
           "always": [],
           "success": {
-            "text": "Từng con số đá hộc và nhân công ăn khớp gọn ghẽ với phụ lục Ngọc Hành Đường. {npc} thu bộ quả cân đồng về hộp gỗ, cho phép gia tộc giữ thẻ thu phí thêm một mùa để hoàn tất sửa trụ.",
+            "text": "Từng con số đá hộc và nhân công ăn khớp gọn ghẽ với phụ lục Ngọc Hành Đường. {npc} thu bộ quả cân đồng về hộp gỗ, cho phép nhà họ Ôn giữ thẻ thu phí thêm một mùa để hoàn tất sửa trụ.",
             "effects": [
               {
                 "type": "var_add",
@@ -183289,7 +183497,7 @@
             ]
           },
           "failure": {
-            "text": "Số liệu sổ cũ có hai trang ghi đúp không khớp sổ bến quặng. {npc} lập tức hạ bút phạt tiền công vụ và rút ngắn hạn chót sửa cầu xuống còn nửa tháng, đẩy cả gia tộc vào thế kẹt trước nhà họ Tưởng.",
+            "text": "Số liệu sổ cũ có hai trang ghi đúp không khớp sổ bến quặng. {npc} lập tức hạ bút phạt tiền công vụ và rút ngắn hạn chót sửa cầu xuống còn nửa tháng, đẩy cả nhà họ Ôn vào thế kẹt trước nhà họ Tưởng.",
             "effects": [
               {
                 "type": "set_flag",
@@ -183327,7 +183535,7 @@
             }
           ],
           "success": {
-            "text": "{npc} dừng tay trên nắp hộp quả cân, hỏi lại hai lần cho chắc ngươi hiểu hậu quả: Thiên Xu Tông sẽ bỏ tiền thay trụ đá, nhưng quyền thu phí truyền đời của gia tộc sẽ quy về tông môn quản lý.",
+            "text": "{npc} dừng tay trên nắp hộp quả cân, hỏi lại hai lần cho chắc ngươi hiểu hậu quả: Thiên Xu Tông sẽ bỏ tiền thay trụ đá, nhưng quyền thu phí truyền đời của nhà họ Ôn sẽ quy về tông môn quản lý.",
             "effects": [
               {
                 "type": "story_stage",
@@ -183383,7 +183591,7 @@
         "mode": "none"
       },
       "title": "Tờ Hồng Thiếp Bên Ngọn Đèn Từ Đường",
-      "text": "Đêm xuống trong sảnh gỗ nhà họ Ôn, bà mai nhà họ Tưởng trải tờ khế ước đổi họ cạnh ngọn đèn thờ. Biểu muội ngươi ngồi ngay ngắn trên ghế phụ, hộp bút buộc dây vải đặt gọn trên gối. Nhà họ Tưởng ra giá rõ ràng: đêm nay ấn dấu tay thì sáng mai thợ đá cùng linh thạch cập bến cầu Bắc; quá giờ Tý thì họ rút vốn về.",
+      "text": "Đêm xuống trong sảnh gỗ nhà họ Ôn, bà mai nhà họ Tưởng trải tờ khế ước đổi họ cạnh ngọn đèn thờ. Cô cháu gái nhà họ Ôn ngồi ngay ngắn trên ghế phụ, hộp bút buộc dây vải đặt gọn trên gối. Nhà họ Tưởng ra giá rõ ràng: đêm nay ấn dấu tay thì sáng mai thợ đá cùng linh thạch cập bến cầu Bắc; quá giờ Tý thì họ rút vốn về.",
       "log": "{root} thương lượng giờ chót trước tờ khế ước đổi họ trong từ đường Song Kiều Trấn.",
       "choices": [
         {
@@ -183399,8 +183607,14 @@
           },
           "always": [],
           "success": {
-            "text": "Bà mai bấm đốt ngón tay tính lãi ròng mười năm xe quặng Chân Kim Các rồi chịu rút bút gạch bỏ dòng đổi họ—nhưng bắt {other} ký thêm điều khoản phạt gấp đôi nếu một mùa nào trễ hẹn.",
+            "text": "Bà mai bấm đốt ngón tay tính lãi ròng mười năm xe quặng Chân Kim Các rồi chịu gạch nháp dòng đổi họ—nhưng bắt ngươi phải đứng tên bảo lãnh hộ tống trước giờ Mão, bằng không bản hồng thiếp cũ sẽ lập tức phục hiệu.",
             "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "escort_pledged",
+                "value": true
+              },
               {
                 "type": "var_add",
                 "scope": "story",
@@ -183414,7 +183628,7 @@
             ]
           },
           "failure": {
-            "text": "Biết rõ thế kẹt của gia tộc, bà mai lập tức gấp tờ đề nghị lại, đòi nâng lên bảy phần thuế cầu mới chịu bỏ khoản hôn ước—đủ khiến cả nhà họ Ôn sạt nghiệp sau hai năm.",
+            "text": "Biết rõ thế kẹt của nhà họ Ôn, bà mai lập tức gấp tờ đề nghị lại, đòi nâng lên bảy phần thuế cầu mới chịu bỏ khoản hôn ước—đủ khiến cả nhà họ Ôn sạt nghiệp sau hai năm.",
             "effects": [
               {
                 "type": "set_flag",
@@ -183453,7 +183667,7 @@
             }
           ],
           "success": {
-            "text": "Một tu sĩ trung kỳ đứng ra ký khế hộ tống mười năm đáng giá hơn hẳn một cô gái chưa vào Trúc Cơ. Bà mai đổi tờ giấy hồng sang bản khế sắt màu xám, còn biểu muội ngươi cúi gằm mặt che đôi mắt đỏ hoe.",
+            "text": "Một tu sĩ trung kỳ đứng ra ký khế hộ tống mười năm đáng giá hơn hẳn một cô gái chưa vào Trúc Cơ. Bà mai đổi tờ giấy hồng sang bản khế sắt màu xám, còn cô cháu gái nhà họ Ôn cúi gằm mặt che đôi mắt đỏ hoe.",
             "effects": [
               {
                 "type": "story_stage",
@@ -183463,7 +183677,7 @@
           }
         },
         {
-          "label": "Hỏi thẳng biểu muội trước mặt cả sảnh xem tự em muốn ký hay không",
+          "label": "Hỏi thẳng cô cháu gái nhà họ Ôn trước mặt cả sảnh xem tự em muốn ký hay không",
           "tags": [
             "honest",
             "humble"
@@ -183480,7 +183694,7 @@
             }
           ],
           "success": {
-            "text": "Cả gian sảnh im phăng phắc chỉ còn tiếng bấc đèn nổ lép bép. Biểu muội đặt tay lên hộp bút rồi ngẩng nhìn {other} và ngươi, để lại quyết định cuối cùng cho người duy nhất trong nhà còn đủ sức lật ván cờ.",
+            "text": "Cả gian sảnh im phăng phắc chỉ còn tiếng bấc đèn nổ lép bép. Cô cháu gái đặt tay lên hộp bút rồi ngẩng nhìn {other} và ngươi, để lại quyết định cuối cùng cho vị tu sĩ thế giao duy nhất đủ sức lật ván cờ.",
             "effects": [
               {
                 "type": "story_stage",
@@ -183552,8 +183766,8 @@
         "mode": "none"
       },
       "title": "Trụ Đá Mới Trên Bến Song Kiều",
-      "text": "Sáng sớm sương sông dày đặc, tiếng xe quặng đầu ngày đã rục rịch ngoài đầu trấn. Trên án gỗ chỉ còn ba tờ giấy đã viết xong điều khoản cuối: tờ hồng thiếp đổi họ sang nhà họ Tưởng, bản khế hộ tống mười năm mang tên ngươi, và đơn giao trả thẻ cầu cho Thiên Xu Tông.",
-      "log": "{root} đặt dấu quyết định cuối cùng cho trụ cầu Bắc và số phận biểu muội.",
+      "text": "Sáng sớm sương sông dày đặc, tiếng xe quặng đầu ngày đã rục rịch ngoài đầu trấn. Nhà họ Tưởng đã đưa bản chốt cuối lên án gỗ—dù đêm qua có thương lượng gạch bớt điều khoản nào, sáng nay chỉ còn ba đường đóng ấn: giữ nguyên hồng thiếp đổi họ, ký bản khế hộ tống mười năm mang tên ngươi để giữ họ cho cô bé, hoặc giao thẻ cầu cho Thiên Xu Tông.",
+      "log": "{root} đặt dấu quyết định cuối cùng cho trụ cầu Bắc và số phận cháu gái nhà họ Ôn.",
       "choices": [
         {
           "label": "Để tờ hồng thiếp đổi họ đóng ấn, cứu trụ cầu và ba trăm miệng ăn của trấn",
@@ -183571,14 +183785,14 @@
             },
             {
               "type": "tie_add",
-              "kind": "favour",
+              "kind": "debt",
               "holder": "npc",
               "delta": 20,
               "npc": "other"
             }
           ],
           "success": {
-            "text": "Đá xanh đục mới cập bến ngay buổi trưa, trụ cầu Bắc đứng vững qua mùa lũ và nhà họ Ôn giữ nguyên thẻ thu phí. Cuối tháng, kiệu đỏ đưa biểu muội qua cầu về nhà họ Tưởng; suốt chặng đường qua sông, rèm kiệu không vén lên một lần.",
+            "text": "Đá xanh đục mới cập bến ngay buổi trưa, trụ cầu Bắc đứng vững qua mùa lũ và nhà họ Ôn giữ nguyên thẻ thu phí. Cuối tháng, kiệu đỏ đưa cô cháu gái nhà họ Ôn qua cầu về nhà họ Tưởng; suốt chặng đường qua sông, rèm kiệu không vén lên một lần.",
             "effects": [
               {
                 "type": "linh_thach",
@@ -183596,7 +183810,7 @@
           }
         },
         {
-          "label": "Tự ký khế hộ tống mười năm và bỏ linh thạch giữ họ cho biểu muội",
+          "label": "Tự ký khế hộ tống mười năm và bỏ linh thạch giữ họ cho cháu gái nhà họ Ôn",
           "tags": [
             "generous",
             "loyal"
@@ -183616,7 +183830,7 @@
             }
           ],
           "success": {
-            "text": "Túi linh thạch của ngươi vơi hẳn nửa đáy và mười năm tới mỗi mùa thu đều phải đi áp tải quặng trả nợ. Đổi lại, biểu muội giữ nguyên họ tổ, cầm hộp bút gỗ bước thẳng vào đường tu luyện mà không nợ nhà ai nửa chữ.",
+            "text": "Túi linh thạch của ngươi vơi hẳn nửa đáy và mười năm tới mỗi mùa thu đều phải đi áp tải quặng trả nợ. Đổi lại, cô cháu gái giữ nguyên họ Ôn, cầm hộp bút gỗ bước thẳng vào đường tu luyện mà không nợ nhà ai nửa chữ.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -183651,8 +183865,8 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: đã đứng ra thế thân ký khế hộ tống mười năm trong buổi thương lượng",
-          "lock_hint_en": "Requires: pledged your ten-year convoy bond during the hall negotiation"
+          "lock_hint_vi": "Cần: đã mở được điều khoản khế hộ tống mười năm và giữ gắn kết với người nhà họ Ôn",
+          "lock_hint_en": "Requires: secured the ten-year convoy bond terms in bargaining and earned House Ôn's trust"
         },
         {
           "label": "Giao thẻ cầu Bắc cho Thiên Xu Tông tiếp quản tu bổ công khai",
@@ -183678,7 +183892,7 @@
             }
           ],
           "success": {
-            "text": "Thợ đá Thiên Xu Tông tháo sạch lớp vữa giả, dựng trụ mới chắc nịch mà không cần bán tương lai đứa trẻ nào. Từ hôm đó thuế cầu quy về tông môn, giá vận chuyển hạ nhiệt—còn các trưởng lão trong tộc gọi ngươi là kẻ dâng cầu tổ cho người ngoài.",
+            "text": "Thợ đá Thiên Xu Tông tháo sạch lớp vữa giả, dựng trụ mới chắc nịch mà không cần bán tương lai đứa trẻ nào. Từ hôm đó thuế cầu quy về tông môn, giá vận chuyển hạ nhiệt—còn các trưởng lão nhà họ Ôn gọi ngươi là kẻ thế giao dâng cầu tổ của họ cho người ngoài.",
             "effects": [
               {
                 "type": "market_shock",
@@ -183708,11 +183922,11 @@
         "mode": "existing_sect"
       },
       "title": "Chén Trà Sân Sau Và Thẻ Đồng Nội Viện",
-      "text": "Trước kỳ đối chiếu quả cân cống nạp liên tông theo Bắc Thần Minh Ước do {other} chủ trì tại Thạch Quyền Phong, trưởng lão đỡ đầu {npc} trong {sect} mời ngươi sang sân sau dùng trà. Bên cạnh chén sứ đặt sẵn một tấm thẻ đồng nội viện kèm suất lò luyện đan Kết Đan—cùng tờ công văn chứng thực quả cân Đông Chí năm 1199 bị thiếu ba phân sắt là do \"gỉ sét tự nhiên\", đẩy lỗi cho một gã thư lại kho ngoại viện vừa bị điều chuyển tuần trước.",
-      "log": "{npc} tại {sect} đề nghị {root} đồng ký tờ chứng thực quả cân Đông Chí 1199.",
+      "text": "Trước kỳ đối chiếu quả cân cống nạp liên tông theo Bắc Thần Minh Ước do {other} chủ trì tại Thạch Quyền Phong, trưởng lão đỡ đầu {npc} trong {sect} mời ngươi sang sân sau dùng trà. Bên cạnh chén sứ đặt sẵn một tấm thẻ đồng nội viện kèm suất lò luyện đan Kết Đan—cùng tờ công văn chứng thực quả cân Đông Chí kỳ trước bị thiếu ba phân sắt là do \"gỉ sét tự nhiên\", đẩy lỗi cho một người thư lại kho ngoại viện vừa bị điều chuyển tuần trước.",
+      "log": "{npc} tại {sect} đề nghị {root} đồng ký tờ chứng thực quả cân Đông Chí kỳ trước.",
       "choices": [
         {
-          "label": "Hỏi khẽ vì sao gã thư lại kho bị điều đi trước ngày kiểm cân ba hôm",
+          "label": "Hỏi khẽ vì sao người thư lại kho bị điều đi trước ngày kiểm cân ba hôm",
           "tags": [
             "cautious",
             "honest"
@@ -183724,7 +183938,7 @@
           },
           "always": [],
           "success": {
-            "text": "{npc} chậm tay rót trà thêm nửa nhịp, đáp gọn rằng kho ngoại viện cần người mới dọn sổ. Ngươi kịp nhìn thấy con dấu điều chuyển không qua Hình Đường mà đóng trực tiếp từ phòng riêng của lão.",
+            "text": "{npc} chậm tay rót trà thêm nửa nhịp, đáp gọn rằng kho ngoại viện cần người mới dọn sổ. Ngươi kịp nhìn thấy con dấu điều chuyển không qua Hình Đường mà đóng trực tiếp từ phòng riêng của vị trưởng lão.",
             "effects": [
               {
                 "type": "var_add",
@@ -183761,7 +183975,7 @@
           }
         },
         {
-          "label": "Xin sang Thạch Quyền Phong tự mắt xem quả cân 1199 trước khi chấm sáp",
+          "label": "Xin sang Thạch Quyền Phong tự mắt xem quả cân Đông Chí trước khi chấm sáp",
           "tags": [
             "diligent",
             "bold"
@@ -183817,7 +184031,7 @@
             }
           ],
           "success": {
-            "text": "Dưới bảy cột đá Xu Trụ Phong, Tô Dưỡng Chi không bàn một chữ về quả cân 1199—bà chỉ nhắc trước mặt đám đệ tử kế vị rằng người cầm cân mà sợ mất suất lò thì chưa đủ tư cách giữ ấn liên tông.",
+            "text": "Dưới bảy cột đá Xu Trụ Phong, Tô Dưỡng Chi không bàn một chữ về quả cân Đông Chí—bà chỉ nhắc trước mặt đám đệ tử kế vị rằng người cầm cân mà sợ mất suất lò thì chưa đủ tư cách giữ ấn liên tông.",
             "effects": [
               {
                 "type": "story_stage",
@@ -183841,11 +184055,11 @@
         "mode": "none"
       },
       "title": "Rương Gỗ Bách Trên Thạch Quyền Phong",
-      "text": "Trong tĩnh thất đá xanh trên Thạch Quyền Phong, {other} mở khóa rương gỗ bách, đặt quả cân sắt đúc Đông Chí năm 1199 lên mặt án. Dưới đáy quả cân, một vết dũa mảnh bằng sợi tóc vẫn còn ánh thép mới chưa kịp gỉ. Lão gõ nhẹ đầu ngón tay xuống đá lạnh: \"Quả cân thiếu ba phân, kho đan hụt ba mươi lò. Bổn đường đợi từ tiết Hạ Chí tới nay—đệ tử {sect} muốn ký tên vào sổ cũ, hay muốn đặt quả cân này lên đòn cân công đường?\"",
-      "log": "{other} đặt quả cân Đông Chí có vết dũa sắt trước mặt {root} trên Thạch Quyền Phong.",
+      "text": "Trong tĩnh thất đá xanh trên Thạch Quyền Phong, {other} mở khóa rương gỗ bách, đặt quả cân sắt đúc Đông Chí kỳ trước lên mặt án. Dưới đáy quả cân, một vết giũa mảnh bằng sợi tóc vẫn còn ánh thép mới chưa kịp gỉ. Lão gõ nhẹ đầu ngón tay xuống đá lạnh: \"Quả cân thiếu ba phân, kho đan hụt ba mươi lò. Bổn đường đợi từ tiết Hạ Chí tới nay—đệ tử {sect} muốn ký tên vào sổ cũ, hay muốn đặt quả cân này lên đòn cân công đường?\"",
+      "log": "{other} đặt quả cân Đông Chí có vết giũa sắt trước mặt {root} trên Thạch Quyền Phong.",
       "choices": [
         {
-          "label": "Chọn che chắn cho phe trưởng lão {sect}, quay về thu xếp miệng gã thư lại kho",
+          "label": "Che chắn cho phe trưởng lão {sect}, quay về thu xếp miệng người thư lại kho",
           "tags": [
             "pragmatic",
             "loyal"
@@ -183913,11 +184127,11 @@
         "mode": "existing_sect"
       },
       "title": "Gói Linh Thạch Cho Kẻ Đứng Mũi Chịu Sào",
-      "text": "Tại dãy nhà phụ chân núi {sect}, gã thư lại kho ngoại viện {npc} đang buộc nốt hai hòm sách cũ chờ chuyển sang mỏ than lạnh ở rìa núi. Gã biết thừa ba phân sắt hụt không phải do gỉ sét, và chỉ cần một câu khai ra công đường là đủ làm cả phe trưởng lão ngươi mất mặt.",
-      "log": "{root} thu xếp chuyện điều chuyển gã thư lại kho {npc} trước ngày đóng dấu sổ cân.",
+      "text": "Tại dãy nhà phụ chân núi {sect}, người thư lại kho ngoại viện {npc} đang buộc nốt hai hòm sách cũ chờ chuyển sang mỏ than lạnh ở rìa núi. Người này biết thừa ba phân sắt hụt không phải do gỉ sét, và chỉ cần một câu khai ra công đường là đủ làm cả phe trưởng lão ngươi mất mặt.",
+      "log": "{root} thu xếp chuyện điều chuyển người thư lại kho {npc} trước ngày đóng dấu sổ cân.",
       "choices": [
         {
-          "label": "Tự rút linh thạch túi mình bù khoản an gia cho gã thư lại kho",
+          "label": "Tự rút linh thạch túi mình bù khoản an gia cho người thư lại kho",
           "tags": [
             "merciful",
             "pragmatic"
@@ -183985,7 +184199,7 @@
             }
           ],
           "success": {
-            "text": "Chưa tới canh hai, hai gã chấp sự áo xám đã dẫn {npc} rời núi bằng lối sau. Hôm sau trên sổ nhân sự chỉ ghi vỏn vẹn một dòng: tự nguyện xin về trạm biên giới.",
+            "text": "Chưa tới canh hai, hai gã chấp sự áo xám đã dẫn {npc} rời núi bằng lối sau. Hôm sau trên sổ danh tịch chỉ ghi vỏn vẹn một dòng: tự nguyện xin về trạm biên giới.",
             "effects": [
               {
                 "type": "story_stage",
@@ -184117,7 +184331,7 @@
             }
           ],
           "success": {
-            "text": "Ngựa dịch chạy suốt đêm đưa gã thư lại kho cũ trở lại trước cổng sảnh đúng giờ thìn, mang theo cả cuốn sổ giao ca có dấu tay gốc. Đám nhân chứng nội viện câm như hến, để hồ sơ đi thẳng lên Thạch Quyền Phong.",
+            "text": "Ngựa dịch chạy suốt đêm đưa người thư lại kho cũ trở lại trước cổng sảnh đúng giờ thìn, mang theo cả cuốn sổ giao ca có dấu tay gốc. Đám nhân chứng nội viện câm như hến, để hồ sơ đi thẳng lên Thạch Quyền Phong.",
             "effects": [
               {
                 "type": "story_stage",
@@ -184141,7 +184355,7 @@
         "mode": "none"
       },
       "title": "Sáp Đỏ Nóng Trên Án Đá Thạch Quyền",
-      "text": "Trở lại Thạch Quyền Phong, hộp sáp đỏ đặt sẵn bên góc tờ công văn chứng thực quả cân 1199 của {sect}. {other} đứng sau án đá, mắt không chớp nhìn đầu ngón tay cái của ngươi di chuyển về phía hộp sáp. Đóng dấu xong, suất lò nội viện cùng hậu thuẫn phe trưởng lão thuộc về ngươi; còn nếu lật lại ngay lúc này, cái giá duy nhất đủ cứu cả thư lại lẫn thể diện tông môn là tự ngươi bỏ sạch suất lò lẫn tiền đền bù.",
+      "text": "Trở lại Thạch Quyền Phong, hộp sáp đỏ đặt sẵn bên góc tờ công văn chứng thực quả cân Đông Chí của {sect}. {other} đứng sau án đá, mắt không chớp nhìn đầu ngón tay cái của ngươi di chuyển về phía hộp sáp. Đóng dấu xong, suất lò nội viện cùng hậu thuẫn phe trưởng lão thuộc về ngươi; còn nếu lật lại ngay lúc này, cái giá duy nhất đủ cứu cả thư lại lẫn thể diện tông môn là tự ngươi bỏ sạch suất lò lẫn tiền đền bù.",
       "log": "{root} hạ quyết định cuối cùng trước án đá của {other} trên Thạch Quyền Phong.",
       "choices": [
         {
@@ -184154,12 +184368,6 @@
             "type": "none"
           },
           "always": [
-            {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_sect_seal_complicity",
-              "value": true
-            },
             {
               "type": "set_flag",
               "scope": "world",
@@ -184203,12 +184411,6 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_sect_seal_complicity",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8o_sect_restituted",
               "value": true
             },
@@ -184219,7 +184421,7 @@
             }
           ],
           "success": {
-            "text": "Theo tiền lệ của Tô Dưỡng Chi, ngươi trả lại thẻ nội viện và tự nộp khoản bù đan kho để vụ việc khép kín bằng bản tự kiểm không kéo gã thư lại vào ngục. Túi linh thạch cạn sạch, suất lò mất trắng—nhưng {other} giữ nguyên hồ sơ sạch cho ngươi.",
+            "text": "Theo tiền lệ của Tô Dưỡng Chi, ngươi trả lại thẻ nội viện và tự nộp khoản bù đan kho để vụ việc khép kín bằng bản tự kiểm không kéo người thư lại vào ngục. Túi linh thạch cạn sạch, suất lò mất trắng—nhưng {other} giữ nguyên hồ sơ sạch cho ngươi.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -184227,7 +184429,7 @@
               },
               {
                 "type": "tie_add",
-                "kind": "favour",
+                "kind": "friend",
                 "holder": "npc",
                 "delta": 22,
                 "npc": "other"
@@ -184272,12 +184474,6 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_sect_seal_complicity",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8o_sect_cosigned",
               "value": true
             },
@@ -184314,6 +184510,41 @@
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: giữ đủ niềm tin của phe trưởng lão đỡ đầu trước khi ấn sáp",
           "lock_hint_en": "Requires: strong standing with your patron faction before sealing"
+        },
+        {
+          "label": "Gạt hộp sáp đỏ sang bên, tự nhận lỗi chậm kiểm để rút tên khỏi tờ công văn",
+          "tags": [
+            "cautious",
+            "honest"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_a8o_sect_restituted",
+              "value": true
+            },
+            {
+              "type": "sect_standing",
+              "amount": -10
+            }
+          ],
+          "success": {
+            "text": "Ngươi đẩy hộp sáp đỏ khỏi đầu ngón tay và nhận lời khiển trách chậm kiểm tra ngay trước án đá. Suất lò nội viện lập tức bị phe trưởng lão {sect} thu hồi cùng khoản trừ uy tín—nhưng tên ngươi không dính vào tờ chứng thực gian dối.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ]
     },
@@ -184330,11 +184561,11 @@
         "mode": "none"
       },
       "title": "Đòn Cân Nghiêng Ba Phân Trên Công Đường",
-      "text": "Giữa công đường Thạch Quyền Phong chật kín đại diện các viện, {other} đặt quả cân 1199 lên đòn cân chuẩn. Thanh đồng chênh rõ ba phân giữa tiếng im lặng lạnh buốt. Kẻ cầm giũa trong {sect} cúi đầu không dám nhìn lên—giờ chỉ còn chờ ngươi đòi truy tố tới cùng theo luật, hay tự trả giá dàn xếp kín.",
-      "log": "Quả cân 1199 nghiêng ba phân trước công đường Thạch Quyền Phong dưới sự chủ trì của {other}.",
+      "text": "Giữa công đường Thạch Quyền Phong chật kín đại diện các viện, {other} đặt quả cân Đông Chí lên đòn cân chuẩn. Thanh đồng chênh rõ ba phân giữa tiếng im lặng lạnh buốt. Kẻ cầm giũa trong {sect} cúi đầu không dám nhìn lên—giờ chỉ còn chờ ngươi đòi truy tố tới cùng theo luật, hay tự trả giá dàn xếp kín.",
+      "log": "Quả cân Đông Chí nghiêng ba phân trước công đường Thạch Quyền Phong dưới sự chủ trì của {other}.",
       "choices": [
         {
-          "label": "Đứng thẳng theo tông quy, buộc công đường lập án xử lý đúng vết dũa sắt",
+          "label": "Đứng thẳng theo tông quy, buộc công đường lập án xử lý đúng vết giũa sắt",
           "tags": [
             "just",
             "honest"
@@ -184356,12 +184587,12 @@
               "value": true
             },
             {
-              "type": "tam_ma",
-              "amount": -8
+              "type": "sect_standing",
+              "amount": -12
             }
           ],
           "success": {
-            "text": "Bản án công đường rửa sạch oan cho gã thư lại kho và đánh sập uy thế phe trưởng lão cũ—nhưng trong {sect}, cả tuyến tiến thân của ngươi bị đóng băng nhiều năm, bổng lộc cắt sát mức tối thiểu. Đổi lại, {other} trao ngươi ấn tín Hình Đường lạnh ngắt nhưng không ai dám động vào.",
+            "text": "Bản án công đường rửa sạch oan cho người thư lại kho và đánh sập uy thế phe trưởng lão cũ—nhưng trong {sect}, cả tuyến tiến thân của ngươi bị đóng băng nhiều năm, bổng lộc cắt sát mức tối thiểu. Đổi lại, {other} trao ngươi ấn tín Hình Đường lạnh ngắt nhưng không ai dám động vào.",
             "effects": [
               {
                 "type": "tie_add",
@@ -184394,12 +184625,6 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_sect_seal_complicity",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8o_sect_restituted",
               "value": true
             },
@@ -184410,7 +184635,7 @@
             }
           ],
           "success": {
-            "text": "Gã thư lại được trả về kho cũ, phe trưởng lão {sect} không tan vỡ nhưng phải nộp lại ba mươi lò đan thiếu—còn ngươi gánh sạch khoản phạt bổ sung bằng tiền túi và trắng tay rời công đường.",
+            "text": "Người thư lại được trả về kho cũ, phe trưởng lão {sect} không tan vỡ nhưng phải nộp lại ba mươi lò đan thiếu—còn ngươi gánh sạch khoản phạt bổ sung bằng tiền túi và trắng tay rời công đường.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -184418,7 +184643,7 @@
               },
               {
                 "type": "tie_add",
-                "kind": "favour",
+                "kind": "friend",
                 "holder": "npc",
                 "delta": 20,
                 "npc": "other"
@@ -184446,7 +184671,7 @@
         "archetype": "tan_tu"
       },
       "title": "Lệnh Phong Tỏa Sơn Son Trước Miệng Mỏ",
-      "text": "Mang lệnh bài sơn son của {sect} tới khu mỏ thuê trên sườn biên giới gần Giới Bi Phong để phong tỏa \"dịch chướng\" và thu hồi quặng nợ, ngươi bắt gặp cả chục thợ mỏ ho khan chặn ngang đường ray gỗ. Lão đại diện {npc} đứng đầu hàng, gân cổ nổi hằn dưới ánh đèn bão: \"Nước giếng trong trấn hóa chua từ ba tháng trước, cả tháng nay thợ không xuống lò được nửa buổi—trên núi không cứu người lại đòi đóng cửa mỏ thu nợ sao?\"",
+      "text": "Mang lệnh bài sơn son của {sect} tới khu mỏ thuê trên sườn biên giới gần Giới Bi Phong để phong tỏa \"dịch chướng\" và thu hồi quặng nợ, ngươi bắt gặp cả chục thợ mỏ ho khan chặn ngang đường ray gỗ. Người đại diện {npc} đứng đầu hàng, gân cổ nổi hằn dưới ánh đèn bão: \"Nước giếng trong trấn hóa chua từ ba tháng trước, cả tháng nay thợ không xuống lò được nửa buổi—trên núi không cứu người lại đòi đóng cửa mỏ thu nợ sao?\"",
       "log": "{root} mang lệnh phong tỏa của {sect} tới khu mỏ biên giới và chạm mặt đám thợ mỏ.",
       "choices": [
         {
@@ -184500,7 +184725,7 @@
             }
           ],
           "success": {
-            "text": "Đám thợ mỏ ngạc nhiên dạt sang hai bên đường ray. Mùi hơi trong hầm không giống chướng khí tự nhiên mà nồng gắt vị thuốc tẩy quặng công nghiệp.",
+            "text": "Đám thợ mỏ ngạc nhiên dạt sang hai bên đường ray. Mùi hơi trong hầm không giống chướng khí tự nhiên mà nồng gắt vị dược thủy tẩy quặng ăn đá.",
             "effects": [
               {
                 "type": "story_stage",
@@ -184537,7 +184762,7 @@
             ]
           },
           "failure": {
-            "text": "Mấy trang sổ kho bị rách mất cột ghi hóa chất luyện quặng. Ngươi chẳng tìm được bằng cớ trên giấy, đành xách đèn tự leo xuống tầng hầm sâu kiểm tra thực địa.",
+            "text": "Mấy trang sổ kho bị rách mất cột ghi dược liệu tẩy quặng. Ngươi chẳng tìm được bằng cớ trên giấy, đành xách đèn tự leo xuống tầng hầm sâu kiểm tra thực địa.",
             "effects": [
               {
                 "type": "story_stage",
@@ -184561,7 +184786,7 @@
         "mode": "existing_sect"
       },
       "title": "Lớp Cặn Xanh Dưới Tầng Hầm Thứ Tư",
-      "text": "Dưới tầng hầm thứ tư, lớp cặn xanh nhờ bám dày quanh cột chống gỗ—và trên ba vò gốm vỡ nằm lẫn trong bùn còn nguyên dấu lò luyện đan của chính {sect}. Không có dịch chướng nào hết: mười năm đổ thuốc tẩy ép quặng của đường viện ngươi đã ăn thủng mạch nước ngầm cả trấn. Gã giám mỏ {npc}—đồng môn cùng viện với ngươi—đứng run bên vách đá, tay cầm sẵn lá phù hạc truyền tin.",
+      "text": "Dưới tầng hầm thứ tư, lớp cặn xanh nhờ bám dày quanh cột chống gỗ—và trên ba vò gốm vỡ nằm lẫn trong bùn còn nguyên dấu lò luyện đan của chính {sect}. Không có dịch chướng nào hết: mười năm đổ thuốc tẩy ép quặng của đường viện ngươi đã ăn thủng mạch nước ngầm cả trấn. Viên giám mỏ {npc}—đồng môn cùng viện với ngươi—đứng run bên vách đá, tay cầm sẵn lá phù hạc truyền tin.",
       "log": "{root} phát hiện cặn thuốc tẩy mang dấu lò {sect} làm hỏng mạch nước ngầm.",
       "choices": [
         {
@@ -184635,7 +184860,7 @@
           }
         },
         {
-          "label": "Mở van tháo nước ngập tầng hầm thứ tư để vùi sạch lớp cặn trước khi lộ ra ngoài",
+          "label": "Mở cửa xả ngập tầng hầm thứ tư để vùi sạch lớp cặn trước khi lộ ra ngoài",
           "tags": [
             "cruel",
             "loyal"
@@ -184684,7 +184909,7 @@
       "log": "{root} chạm mặt chiến trưởng lão {other} của Phượng Minh Cung tại trạm gác biên giới.",
       "choices": [
         {
-          "label": "Đưa kín ống nước cho Sử Hoành Dực dù biết ngoại tông sẽ bêu mặt núi nhà",
+          "label": "Đưa kín bằng chứng nguồn nước cho Sử Hoành Dực dù ngoại tông bêu mặt núi nhà",
           "tags": [
             "honest",
             "bold"
@@ -184707,7 +184932,7 @@
             }
           ],
           "success": {
-            "text": "{other} mở nút sáp ngửi qua một hơi rồi đóng chặt lại, ánh mắt lạnh đi thấy rõ. \"Tốt. Phượng Minh Cung sẽ ghi sổ giám sát con suối này—còn chuyện đệ tử {sect} tự xử lý với đường viện mình thế nào, tự ngươi gánh.\"",
+            "text": "{other} xem kỹ bằng chứng nguồn nước ngươi vừa đưa rồi cất vào tay áo, ánh mắt lạnh đi thấy rõ. \"Tốt. Phượng Minh Cung sẽ ghi sổ giám sát con suối này—còn chuyện đệ tử {sect} tự xử lý với đường viện mình thế nào, tự ngươi gánh.\"",
             "effects": [
               {
                 "type": "story_stage",
@@ -184808,7 +185033,7 @@
         "mode": "existing_sect"
       },
       "title": "Hai Tấm Lệnh Bài Dưới Mưa Đêm",
-      "text": "Mưa đêm gõ lộp bộp xuống mái lán gỗ mục, chiếc đèn dầu treo trước cửa hầm lắc lư hắt bóng lên tấm lệnh bài sơn son đeo bên hông ngươi. Vị chấp sự {npc} vừa từ {sect} xuống rút tờ giấy bắt người khỏi ống đồng, giọng đều đều như đọc sổ điểm danh: \"Mỏ này báo dịch chướng từ hôm mồng ba, ai đào quá vạch gỗ đều tính tội tự ý phá phong. Ngươi đem mấy ống nước giếng kia nộp lại đây, sáng mai về núi lĩnh phần thưởng—đừng vì mấy chục miệng ăn ngoài tông mà làm hỏng thể diện bổn đường.\" Ngoài hàng rào tre, tiếng ho khan của đám thợ mỏ vẫn vọng qua màn mưa.",
+      "text": "Mưa đêm gõ lộp bộp xuống mái lán gỗ mục, chiếc đèn dầu treo trước cửa hầm lắc lư hắt bóng lên tấm lệnh bài sơn son đeo bên hông ngươi. Vị chấp sự {npc} vừa từ {sect} xuống rút tờ giấy bắt người khỏi ống đồng, giọng đều đều như đọc sổ điểm danh: \"Mỏ này báo dịch chướng từ hôm mồng ba, ai đào quá vạch gỗ đều tính tội tự ý phá phong. Ngươi đem toàn bộ chứng cứ tầng hầm kia nộp lại đây, sáng mai về núi lĩnh phần thưởng—đừng vì mấy chục miệng ăn ngoài tông mà làm hỏng thể diện bổn đường.\" Ngoài hàng rào tre, tiếng ho khan của đám thợ mỏ vẫn vọng qua màn mưa.",
       "log": "{npc} từ {sect} mang lệnh bắt người xuống mỏ đòi thu hồi toàn bộ chứng cứ nước độc.",
       "choices": [
         {
@@ -184862,7 +185087,7 @@
             }
           ],
           "success": {
-            "text": "Ánh mắt {npc} đóng băng khi thấy đoàn đèn bão của dân mỏ rút dần xuống lối mòn dưới khe. Lão rút thanh trường kiếm lệnh đường ra khỏi vỏ đồng.",
+            "text": "Ánh mắt {npc} đóng băng khi thấy đoàn đèn bão của dân mỏ rút dần xuống lối mòn dưới khe. {npc} rút thanh trường kiếm lệnh đường ra khỏi vỏ đồng.",
             "effects": [
               {
                 "type": "story_stage",
@@ -184909,7 +185134,7 @@
           "lock_hint_vi": "Cần: nắm ít nhất hai chứng cứ cặn nước hoặc lời khai từ tầng hầm",
           "lock_hint_en": "Requires: holding at least two pieces of shaft proof or signed testimony",
           "failure": {
-            "text": "{npc} chẳng chịu mặc cả với đệ tử cấp dưới, bất ngờ xuất chưởng đánh thẳng vào ngực ngươi để cướp ống nước trước khi ngươi kịp rút kiếm. Ngươi gượng đứng dậy giữa vũng bùn trong cơn đau thắt phổi.",
+            "text": "{npc} chẳng chịu mặc cả với đệ tử cấp dưới, bất ngờ xuất chưởng đánh thẳng vào ngực ngươi để cướp chứng cứ tầng hầm trước khi ngươi kịp rút kiếm. Ngươi gượng đứng dậy giữa vũng bùn trong cơn đau thắt phổi.",
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
@@ -184941,7 +185166,7 @@
         "mode": "existing_sect"
       },
       "title": "Sáng Trắng Trên Đỉnh Mỏ Biên Giới",
-      "text": "Mưa ngớt dần lúc gần sáng, để lại mùi sắt rỉ và đất ẩm quanh hàng rào tre. Giữa cửa hầm sụp dở là {npc} cùng lệnh bài công vụ lạnh buốt, còn cuối đèo phía đông cờ tuần tra của {other} vừa thấp thoáng qua màn sương. Ba ngả kết thúc mở ra không thể quay đầu.",
+      "text": "Mưa ngớt dần lúc gần sáng, để lại mùi sắt rỉ và đất ẩm quanh hàng rào tre. Giữa cửa hầm sụp dở là {npc} cùng lệnh bài công vụ lạnh buốt, còn cuối đèo phía đông cờ tuần tra của {other} vừa thấp thoáng qua màn sương. Các ngả kết thúc mở ra không thể quay đầu.",
       "log": "{root} đối diện kết cục cuối cùng tại mỏ linh thạch biên giới của {sect}.",
       "choices": [
         {
@@ -184951,21 +185176,30 @@
             "cruel"
           ],
           "check": {
-            "type": "combat",
-            "enemy": "event_npc",
-            "situation": "foreseen"
+            "type": "stat",
+            "stat": "can_cot",
+            "difficulty": 54
           },
-          "always": [],
+          "always": [
+            {
+              "type": "tam_ma",
+              "amount": 10
+            }
+          ],
           "success": {
-            "text": "Đám thợ mỏ bị giải tán khỏi sườn núi trước trưa, hầm mỏ sập khóa sạch dấu vết thuốc tẩy. Về tới {sect}, ngươi lĩnh trọn thưởng quặng và tăng mạnh uy tín đường viện—nhưng đạo tâm nhuốm đục, còn giá quặng vùng biên nhảy vọt suốt năm.",
+            "text": "Đám thợ mỏ bị giải tán khỏi sườn núi trước trưa, hầm mỏ sập khóa sạch dấu vết thuốc tẩy. Về tới {sect}, ngươi lĩnh trọn thưởng quặng và tăng mạnh uy tín đường viện—nhưng đạo tâm đã nhuốm đục khó gột.",
             "effects": [
               {
                 "type": "sect_standing",
                 "amount": 15
               },
               {
-                "type": "tam_ma",
-                "amount": 12
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.18,
+                  0.28
+                ],
+                "source": "sect"
               },
               {
                 "type": "story_end",
@@ -184978,11 +185212,11 @@
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
-                "amount": 18
+                "amount": 12
               },
               {
                 "type": "sect_standing",
-                "amount": -15
+                "amount": -6
               },
               {
                 "type": "story_end",
@@ -184992,7 +185226,7 @@
           }
         },
         {
-          "label": "Bẻ lệnh phong tỏa, đánh bật chấp sự và giao mẫu nước cho Sử Hoành Dực",
+          "label": "Bẻ lệnh phong tỏa, đánh bật chấp sự và giao chứng cứ tầng hầm cho Sử Hoành Dực",
           "tags": [
             "bold",
             "just"
@@ -185000,7 +185234,8 @@
           "check": {
             "type": "combat",
             "enemy": "event_npc",
-            "situation": "foreseen"
+            "situation": "foreseen",
+            "mercy_allowed": false
           },
           "always": [],
           "success": {
@@ -185042,7 +185277,7 @@
           }
         },
         {
-          "label": "Đốt hai ống nước độc, bỏ sạch tiền túi thực thi tờ phiếu di dời",
+          "label": "Đốt sạch chứng cứ tầng hầm, bỏ tiền túi thực thi tờ phiếu di dời",
           "tags": [
             "generous",
             "pragmatic"
@@ -185062,7 +185297,7 @@
             }
           ],
           "success": {
-            "text": "Hai ống trúc cháy rụi trong lò than, đổi lại ba mươi hộ thợ mỏ kịp lĩnh tiền thuốc và xe bò rời khỏi thung lũng nước độc trước khi cửa hầm đóng kín. Không cuộc chiến liên tông nào nổ ra, còn túi linh thạch của ngươi trống rỗng và chẳng có dòng công thưởng nào ghi tên ngươi.",
+            "text": "Toàn bộ chứng cứ tầng hầm cháy rụi trong lò than, đổi lại ba mươi hộ thợ mỏ kịp lĩnh tiền thuốc và xe bò rời khỏi thung lũng nước độc trước khi cửa hầm đóng kín. Không cuộc chiến liên tông nào nổ ra, còn túi linh thạch của ngươi trống rỗng và chẳng có một lời khen công khai nào dành cho ngươi.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -185090,7 +185325,7 @@
           "lock_hint_en": "Requires: compelled the enforcer to co-sign the self-funded relocation charter"
         },
         {
-          "label": "Lấy uy tín đường viện cản đao, tự bỏ tiền đưa lão thợ mỏ trốn trước",
+          "label": "Cản đao nửa khắc, tự bỏ linh thạch đưa đại diện thợ mỏ thoát xuống khe",
           "tags": [
             "merciful",
             "loyal"
@@ -185110,7 +185345,7 @@
             }
           ],
           "success": {
-            "text": "Chấp sự nể phần tín nhiệm trước đó nên chịu chậm chân nửa khắc, đủ cho ngươi dúi tiền đường đưa lão thợ mỏ lẩn xuống thung lũng. Mỏ vẫn bị niêm phong và đường viện trừ điểm kỷ luật của ngươi, nhưng sáng nay không đổ thêm máu.",
+            "text": "Nhờ thế đứng gầy dựng từ đêm qua—hoặc uy tín trước mặt chấp sự, hoặc lối sau đã mở sẵn—ngươi kéo chậm lưỡi đao nửa khắc, kịp dúi tiền đường đưa người đại diện thợ mỏ lẩn xuống thung lũng. Mỏ vẫn bị niêm phong và đường viện trừ điểm kỷ luật của ngươi, nhưng sáng nay không đổ thêm máu.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -185123,15 +185358,35 @@
             ]
           },
           "show_conditions": {
-            "type": "var_cmp",
-            "scope": "story",
-            "var": "hall_trust",
-            "op": ">=",
-            "value": 1
+            "type": "any",
+            "items": [
+              {
+                "type": "all",
+                "items": [
+                  {
+                    "type": "has_flag",
+                    "scope": "story",
+                    "flag": "side_enforcer"
+                  },
+                  {
+                    "type": "var_cmp",
+                    "scope": "story",
+                    "var": "hall_trust",
+                    "op": ">=",
+                    "value": 1
+                  }
+                ]
+              },
+              {
+                "type": "has_flag",
+                "scope": "story",
+                "flag": "side_miners"
+              }
+            ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: giữ đủ tín nhiệm với chấp sự đường viện trong các bước trước",
-          "lock_hint_en": "Requires: kept your hall's trust through the earlier inspection stages"
+          "lock_hint_vi": "Cần: đã mở lối sau cho dân mỏ, hoặc đứng về phía chấp sự với đủ tín nhiệm đường viện",
+          "lock_hint_en": "Requires: opened the back track for the miners, or sided with the enforcer while holding hall trust"
         }
       ]
     },
@@ -185357,7 +185612,7 @@
           },
           "always": [],
           "success": {
-            "text": "Vệt chu sa trên cổ tay nứt thành ba tia đỏ sẫm rồi tắt ngấm, để lại một luồng khí lạnh chạy thẳng vào thức hải. Ngươi giữ được đường lui của riêng mình, nhưng từ nay nhà họ Từ gạch tên ngươi khỏi mọi sổ tín dụng.",
+            "text": "Vệt chu sa trên cổ tay nứt thành ba tia đỏ sẫm rồi tắt ngấm, để lại một luồng khí lạnh chạy thẳng vào thức hải. Ngươi giữ được đường lui của riêng mình, nhưng từ nay nhà họ Từ gạch tên ngươi khỏi mọi sổ bảo lãnh.",
             "effects": [
               {
                 "type": "tam_ma",
@@ -185528,7 +185783,7 @@
           }
         },
         {
-          "label": "Chấp nhận đổi sang khế im lặng ba mươi năm để thoát phạt",
+          "label": "Chấp nhận thảo sẵn điều khoản khế im lặng ba mươi năm mang ra phiên thu",
           "tags": [
             "cautious",
             "deceitful"
@@ -185538,7 +185793,7 @@
           },
           "always": [],
           "success": {
-            "text": "Mực đỏ thấm xuống tờ khế mới trói gọn đời sau của nhà họ Kim vào dãy quả cân đồng này. Vệt nóng trên cổ tay ngươi nguội hẳn, song mùi nhựa thông trong phòng bỗng nồng như khói nhang chùa hoang.",
+            "text": "Ngươi đặt bút ghi nháp các điều khoản ràng buộc đời sau nhà họ Kim vào dãy quả cân đồng này để {other} mang ra đối chiếu lúc chiêng thu điểm. Dấu Thiên Chứng dưới tay áo vẫn âm ỉ nóng chờ nét ấn cuối, song mùi nhựa thông trong phòng đã nồng nặng như khói nhang chùa hoang.",
             "effects": [
               {
                 "type": "var_add",
@@ -185633,12 +185888,6 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_oath_and_heart_mark",
-              "value": true
-            },
-            {
-              "type": "set_flag",
-              "scope": "world",
               "flag": "ov_a8w_oath_seal_broken",
               "value": true
             },
@@ -185707,7 +185956,7 @@
               },
               {
                 "type": "tie_add",
-                "kind": "benefactor",
+                "kind": "debt",
                 "holder": "npc",
                 "delta": 28,
                 "npc": "other"
@@ -185840,7 +186089,7 @@
           },
           "always": [],
           "success": {
-            "text": "Nghe nhắc tới vết rạn nguyên khí đại lục, {other} rút từ tay áo cuốn sổ nước viết từ năm 700 đưa cho ngươi xem nét mực cũ của Hề Tùng Ba. Bà thừa nhận con đê này đã cõng quá sức chịu đựng của đất suốt ba thế kỷ.",
+            "text": "Nghe nhắc tới vết rạn nguyên khí đại lục, {other} rút từ tay áo cuốn sổ nước viết từ năm 700 đưa cho ngươi xem nét mực cũ của Hề Tùng Ba. Bà thừa nhận con đê này đã cõng quá sức chịu đựng của đất hơn năm thế kỷ.",
             "effects": [
               {
                 "type": "set_flag",
@@ -185877,7 +186126,7 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Áo Vải Gai Giữa Đêm Mưa",
-      "text": "Quá nửa đêm, lão quán chủ bảy trăm tám mươi tuổi {npc} mặc áo vải gai ướt sũng xuống tới chân đê. Thửa ruộng bậc thang dưới chân Vân Khởi Quán nằm trọn bên bờ đối diện; lão chỉ nhìn dòng nước đục rồi hỏi {other} vì sao suốt ba trăm sáu mươi năm cứ đắp đá cao mãi mà chẳng chịu trả lại cho con sông khúc quanh của nó. Ngay lúc đó, năm gã phu khuân của thương hội lén ôm bó phù phá đá áp sát bờ đê phía quán hòng tự tay đánh sập kè đối diện.",
+      "text": "Quá nửa đêm, lão quán chủ gần tám trăm tuổi {npc} mặc áo vải gai ướt sũng xuống tới chân đê. Thửa ruộng bậc thang dưới chân Vân Khởi Quán nằm trọn bên bờ đối diện; lão chỉ nhìn dòng nước đục rồi hỏi {other} vì sao suốt ba trăm sáu mươi năm cứ đắp đá cao mãi mà chẳng chịu trả lại cho con sông khúc quanh của nó. Ngay lúc đó, năm gã phu khuân của thương hội lén ôm bó phù phá đá áp sát bờ đê phía quán hòng tự tay đánh sập kè đối diện.",
       "choices": [
         {
           "label": "Bước tay không chắn ngang lối, lấy nhu hóa lực đẩy mà không đánh trả (Đạo tâm)",
@@ -186712,6 +186961,12 @@
                 "chan_gia"
               ],
               "offer_bonus": 2
+            },
+            {
+              "type": "tie_add",
+              "npc": "other",
+              "kind": "enmity",
+              "delta": 24
             }
           ],
           "success": {
@@ -186786,7 +187041,17 @@
                 "status": "done"
               }
             ]
-          }
+          },
+          "show_conditions": {
+            "type": "var_cmp",
+            "scope": "story",
+            "var": "exposure",
+            "op": "<=",
+            "value": 2
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: bí mật năm 1150 chưa bị phơi bày rộng rãi trên bến đò",
+          "lock_hint_en": "Requires: the 1150 secret not blown wide open across the ferry"
         },
         {
           "label": "Đốt cả nhật ký cũ lẫn tờ hòa giải trước mặt hai ông cháu rồi đi tay trắng",
@@ -186857,8 +187122,36 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: đã xem sổ 1150 và bến đò chưa vỡ nát vì lộ tin",
-          "lock_hint_en": "Requires: the 1150 log read and the ferry standoff not blown wide open"
+          "lock_hint_vi": "Cần: đã xem sổ 1150, giữ đủ trọng lượng sự thật và bến đò chưa vỡ nát",
+          "lock_hint_en": "Requires: the 1150 log read, truth upheld, and the ferry standoff contained"
+        },
+        {
+          "label": "Gấp cả hai tờ giấy đặt lại bậc đá, rút lui tay trắng để hai nhà tự phân xử",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "dao_glimpse",
+              "preferred_ways": [
+                "chan_gia"
+              ],
+              "offer_bonus": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi không đóng dấu lên tờ hòa giải, cũng chẳng đứng ra làm chứng cho bản 1150 — chỉ để lại cả hai trang giấy cho ông cháu họ Tiêu và Lê Hoa Am tự nhìn mặt nhau giữa buổi sáng đã vỡ sương. Chẳng có linh thạch hay ân tình nào theo chân ngươi rời đường cây hòe, chỉ còn sự tỉnh táo lạnh lẽo của người đứng ngoài trò thật giả.",
+            "effects": [
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ]
     },
@@ -187104,7 +187397,7 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Kẻ Trộm Hơi Dưới Mưa Khuya",
-      "text": "Canh ba mưa lớn trút xuống ngõ hạnh. Một gã tán tu Kết Đan mắt vằn tơ máu — kẻ đã hai lần thất bại phá cảnh và biết rõ giá trị những sợi tàn hồn trên kệ — đạp bung cánh cửa gỗ, giương đoản đao lao thẳng tới giật chiếc chuông đồng cùng ống trúc tàn hồn trên bàn {other}. Đèn dầu của Mật Thu Ninh chao đảo bên bệ cửa; chợ bán hơi người chết rốt cuộc luôn gọi kẻ cùng đường tìm tới.",
+      "text": "Canh ba mưa lớn trút xuống ngõ hạnh. Một kẻ tán tu mắt vằn tơ máu — kẻ đã hai lần thất bại phá cảnh và biết rõ giá trị những sợi tàn hồn trên kệ — đạp bung cánh cửa gỗ, giương đoản đao lao thẳng tới giật chiếc chuông đồng cùng ống trúc tàn hồn trên bàn {other}. Đèn dầu của Mật Thu Ninh chao đảo bên bệ cửa; chợ bán hơi người chết rốt cuộc luôn gọi kẻ cùng đường tìm tới.",
       "choices": [
         {
           "label": "Chặn mũi đao bảo vệ cả chiếc chuông nứt lẫn sạp sổ (Chiến đấu)",
@@ -187120,7 +187413,7 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi gạt lệch đường đao điên cuồng rồi đánh văng gã tán tu ra ngõ mưa; cả chiếc chuông đồng lẫn ống trúc tàn hồn đều nguyên vẹn. Giờ ngươi giữ toàn quyền chọn đầu mối nào để mở tận đáy.",
+            "text": "Ngươi gạt lệch đường đao điên cuồng rồi đánh văng kẻ tán tu ra ngõ mưa; cả chiếc chuông đồng lẫn ống trúc tàn hồn đều nguyên vẹn. Giờ ngươi giữ toàn quyền chọn đầu mối nào để mở tận đáy.",
             "effects": [
               {
                 "type": "var_add",
@@ -187135,7 +187428,7 @@
             ]
           },
           "failure": {
-            "text": "Gã tán tu liều mạng chém rách vai áo ngươi rồi giật mất một ống trúc tàn hồn chạy biệt vào màn mưa về phía Vật Hoa Thị. Ngươi buộc phải đuổi theo dấu đan hồn sang sạp Lạc Đan Thanh trong thế bị động.",
+            "text": "Kẻ tán tu liều mạng chém rách vai áo ngươi rồi giật mất một ống trúc tàn hồn chạy biệt vào màn mưa về phía Vật Hoa Thị. Ngươi buộc phải đuổi theo dấu đan hồn sang sạp Lạc Đan Thanh trong thế bị động.",
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
@@ -187409,10 +187702,10 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Mặt Giếng Hạnh Hoa Lúc Rạng Đông",
-      "text": "Sương sớm đọng trắng trên miệng giếng đá Hạnh Hoa Thị. Trên chiếc bàn gỗ kê sát tường đặt đủ bốn vật: cuốn sổ đen của {other}, chiếc chuông đồng nứt năm 1097, hộp đan phá cảnh của Lạc Đan Thanh, và ngọn đèn máu đã yếu dần của Mật Thu Ninh. Đường Hoàng Tuyền không có phép màu cho người chết sống lại miễn phí — mọi món nợ giữa người sống và người khuất đều phải trả bằng thọ nguyên, linh thạch, hoặc chính khí huyết của kẻ cầm đèn.",
+      "text": "Sương sớm đọng trắng trên miệng giếng đá Hạnh Hoa Thị. Trên chiếc bàn gỗ kê sát tường đặt đủ bốn vật: cuốn sổ đen của {other}, chiếc chuông đồng bọc vải sờn mép, hộp đan phá cảnh của Lạc Đan Thanh, và ngọn đèn máu đã yếu dần của Mật Thu Ninh. Đường Hoàng Tuyền không có phép màu cho người chết sống lại miễn phí — mọi món nợ giữa người sống và người khuất đều phải trả bằng thọ nguyên, linh thạch, hoặc chính khí huyết của kẻ cầm đèn.",
       "choices": [
         {
-          "label": "Gọi thẳng nợ 1097 buộc {other} thả chuông và xóa khế Mật Thu Ninh",
+          "label": "Đóng sập sổ đen, buộc {other} xóa khế Mật Thu Ninh và cắt đường tàn hồn",
           "tags": [
             "honest",
             "merciful"
@@ -187422,40 +187715,38 @@
           },
           "always": [
             {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_yellow_springs_ledger",
-              "value": true
+              "type": "tie_add",
+              "kind": "enmity",
+              "holder": "npc",
+              "delta": 26,
+              "npc": "other"
             },
             {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_a8w_ys_mother_bell_freed",
-              "value": true
+              "type": "khi_huyet_loss_pct",
+              "amount": 12
             },
             {
               "type": "dao_glimpse",
               "preferred_ways": [
                 "hoang_tuyen"
               ],
-              "offer_bonus": 2
+              "offer_bonus": 1
             }
           ],
           "success": {
-            "text": "{other} gõ nhẹ vào vành chuông nứt đúng một tiếng; mùi khói bếp năm 1097 tan vào gió sớm, còn ngọn đèn trước mặt Mật Thu Ninh cũng lặng lẽ tắt hẳn để giữ lại ba mươi năm đời bà. Đường cung tàn hồn sang Vật Hoa Thị đứt đoạn khiến giá đan phá cảnh chao đảo, còn Lạc Đan Thanh ghim tên ngươi vào sổ đen.",
+            "text": "{other} im lặng gõ một tiếng khô lên chiếc chuông bọc vải rồi gạch bỏ trang nợ của Mật Thu Ninh; ngọn đèn máu trước mặt bà tắt hẳn, đổi lại hơi lạnh Hoàng Tuyền quất ngược vào khí huyết ngươi một nhịp buốt giá. Đường cung tàn hồn sang Vật Hoa Thị đứt đoạn khiến giá đan phá cảnh chao đảo, còn cả {other} lẫn Lạc Đan Thanh đều ghim oán với ngươi.",
             "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_a8w_ys_mother_bell_freed",
+                "value": true
+              },
               {
                 "type": "market_shock",
                 "good_kind": "pill",
                 "delta": 0.16,
                 "duration_seasons": 3
-              },
-              {
-                "type": "tu_vi",
-                "budget_frac": [
-                  0.14,
-                  0.22
-                ]
               },
               {
                 "type": "story_end",
@@ -187477,14 +187768,12 @@
             {
               "type": "set_flag",
               "scope": "world",
-              "flag": "ov_act8_yellow_springs_ledger",
+              "flag": "ov_a8w_ys_ledger_sealed",
               "value": true
             },
             {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_a8w_ys_ledger_sealed",
-              "value": true
+              "type": "tam_ma",
+              "amount": 6
             },
             {
               "type": "dao_glimpse",
@@ -187495,7 +187784,7 @@
             }
           ],
           "success": {
-            "text": "{other} chép đủ khoản năm 1097 lên trang nhất rồi niêm dấu sáp đen; chợ hơi người khuất giữ nguyên lệ sòng phẳng, sạp đan Lạc Đan Thanh vẫn có thuốc cứu kẻ cùng đường. Ngươi rời ngõ hạnh với túi linh thạch nặng và một vết lạnh âm ỉ không dứt nơi mi tâm.",
+            "text": "{other} đóng dấu sáp đen khóa chặt lệ sổ: chỉ thu hơi người khuất có khế tự nguyện, giữ nguyên sạp đan Lạc Đan Thanh cho kẻ cùng đường. Ngươi rời ngõ hạnh với túi linh thạch nặng và một vết lạnh âm ỉ không dứt nơi mi tâm.",
             "effects": [
               {
                 "type": "linh_thach",
@@ -187550,7 +187839,7 @@
             }
           ],
           "success": {
-            "text": "Ngươi đặt bàn tay lên ngọn lửa xanh để khí huyết mình đốt trọn một câu gọi mẹ rõ ràng cuối cùng trước khi đèn tắt, rồi đập vỡ ống tàn hồn trên miệng giếng đá. Không một viên linh thạch thù lao, thân thể hao tổn nặng nề, nhưng Hoàng Tuyền Đạo mở ra trước mắt ngươi rành mạch như mặt nước lạnh không gợn sóng.",
+            "text": "Ngươi gọi thẳng khoản nợ năm 1097 buộc {other} gõ một tiếng chuông tiễn mẹ lão, đồng thời đặt bàn tay lên ngọn lửa xanh để khí huyết mình đốt trọn một câu gọi mẹ rõ ràng cuối cùng cho Mật Thu Ninh trước khi đập vỡ ống tàn hồn trên miệng giếng đá. Không một viên linh thạch thù lao, thân thể hao tổn nặng nề, nhưng Hoàng Tuyền Đạo mở ra trước mắt ngươi rành mạch như mặt nước lạnh không gợn sóng.",
             "effects": [
               {
                 "type": "khi_huyet_loss_pct",
@@ -187591,8 +187880,8 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: đã trả giá vì Mật Thu Ninh và biết bí mật chiếc chuông 1097",
-          "lock_hint_en": "Requires: paid vitality for Mật Thu Ninh and uncovered the 1097 bell"
+          "lock_hint_vi": "Cần: đã trả giá vì Mật Thu Ninh, gánh nợ Hoàng Tuyền và rõ bí mật chuông 1097",
+          "lock_hint_en": "Requires: paid for Mật Thu Ninh, incurred Yellow Springs debt, and uncovered the 1097 bell"
         }
       ]
     },
@@ -187861,7 +188150,7 @@
           },
           "always": [],
           "success": {
-            "text": "Dưới áp lực liên hồi, {npc} buộc phải thừa nhận từng tự ý tráo quả cân ngoài sổ công — đủ để kết án dù ông chưa hề chạm tới sổ năm 803.",
+            "text": "Dưới sức ép liên hồi, {npc} buộc phải thừa nhận từng tự ý tráo quả cân ngoài sổ công — đủ để kết án dù ông chưa hề chạm tới sổ năm 803.",
             "effects": [
               {
                 "type": "set_flag",
@@ -188002,7 +188291,7 @@
             }
           ],
           "success": {
-            "text": "{other} đặt tấm vải dầu lên trang sổ tuần, sắc mặt trầm xuống: bà giữ được vị phó đường chủ trung trực và biết rõ hướng phải dè chừng. Đổi lại, thượng tầng Thiên Xu ghi tên ngươi vào danh sách kẻ thích chọc sâu vào án kín.",
+            "text": "{other} đặt chứng cứ năm 803 lên trang sổ tuần, sắc mặt trầm xuống: bà giữ được vị phó đường chủ trung trực và biết rõ hướng phải dè chừng. Đổi lại, thượng tầng Thiên Xu ghi tên ngươi vào danh sách kẻ thích chọc sâu vào án kín.",
             "effects": [
               {
                 "type": "tie_add",
@@ -188050,8 +188339,8 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: đủ chứng cứ phản biện và chưa đổ oan cho Tần Định Hành",
-          "lock_hint_en": "Requires: strong counter-evidence and Tần Định Hành not falsely framed"
+          "lock_hint_vi": "Cần: đủ chứng cứ phản biện, chưa làm rạn hết lòng tin và chưa đổ oan Tần Định Hành",
+          "lock_hint_en": "Requires: strong counter-evidence, trust not frayed past breaking, and Tần Định Hành unframed"
         },
         {
           "label": "Khép án lên đầu Tần Định Hành để quân doanh có kẻ chịu tội gọn ghẽ",
@@ -188090,7 +188379,8 @@
                   0.2,
                   0.3
                 ],
-                "source": "sect"
+                "source": "sect",
+                "sect": "thien_xu"
               },
               {
                 "type": "market_shock",
@@ -188106,7 +188396,7 @@
           }
         },
         {
-          "label": "Khóa cả quả cân lẫn bản dập 803 vào rương sắt giữ yên mùa đông này",
+          "label": "Khóa cả quả cân lẫn chứng cứ năm 803 vào rương sắt giữ yên mùa đông này",
           "tags": [
             "cautious",
             "humble"
@@ -188435,7 +188725,7 @@
             }
           ],
           "success": {
-            "text": "Mười hai tiếng đồng xanh ngân nối nhau dội khắp sân — dư ý Cửu Thiều Cung tám trăm sáu mươi năm như sống dậy trong một nhịp thở dài. {other} rơi hai giọt nước mắt khô rồi trao ngươi mảnh đồng cổ, còn bóng lưng lão nông còng xuống đi khỏi ngõ cùng một phần mười giá trị thật.",
+            "text": "Mười hai tiếng đồng xanh ngân nối nhau dội khắp sân — dư ý Cửu Thiều Cung tám trăm sáu mươi năm như sống dậy trong một nhịp thở dài. {other} lặng lẽ quệt ngang khóe mắt rồi trao ngươi mảnh đồng cổ, còn bóng lưng lão nông còng xuống đi khỏi ngõ cùng một phần mười giá trị thật.",
             "effects": [
               {
                 "type": "tie_add",
@@ -188493,7 +188783,8 @@
                   0.18,
                   0.28
                 ],
-                "source": "sect"
+                "source": "sect",
+                "sect": "phuong_minh"
               },
               {
                 "type": "story_end",
@@ -188535,7 +188826,7 @@
               },
               {
                 "type": "tie_add",
-                "kind": "benefactor",
+                "kind": "debt",
                 "holder": "npc",
                 "delta": 30,
                 "npc": "other"
@@ -188665,7 +188956,7 @@
           }
         },
         {
-          "label": "Nói thẳng bốn mươi năm tự đốt mình cứu được ít người hơn hai trăm năm ở Lục Lô",
+          "label": "Nói thẳng bốn mươi năm tự đốt mình cứu được ít người hơn hai trăm năm ở Thanh Lô",
           "tags": [
             "pragmatic",
             "honest"
@@ -188721,7 +189012,7 @@
           }
         },
         {
-          "label": "Bước ra đầu ngõ thương lượng trực diện với Úy Thanh Diễm về điều kiện Lục Lô",
+          "label": "Bước ra đầu ngõ thương lượng trực diện với Úy Thanh Diễm về điều kiện Thanh Lô",
           "tags": [
             "pragmatic",
             "social"
@@ -188741,7 +189032,7 @@
           }
         },
         {
-          "label": "Mua một gói thuốc giải sạch rồi rời ngõ hạnh, không gánh nợ phàm trần",
+          "label": "Quay lưng rời khỏi ngõ hạnh, không dính dáng tới y quán hay nợ phàm trần",
           "tags": [
             "cautious",
             "pragmatic"
@@ -188751,12 +189042,11 @@
           },
           "always": [],
           "success": {
-            "text": "Ngươi để lại mấy viên linh thạch rồi bước ra đường cái. Lựa chọn gọn gàng của người tu hành — chỉ là lòng chợt lạnh đi một nhịp.",
+            "text": "Ngươi thu tay áo quay bước ra đường cái tay không, mặc tiếng ho bãi sông và cỗ kiệu xanh sau lưng. Lựa chọn gọn gàng của người tu hành — chỉ là lòng chợt lạnh đi một nhịp.",
             "effects": [
               {
-                "type": "talisman",
-                "talisman": "thanh_tam",
-                "qty": 1
+                "type": "tam_ma",
+                "amount": 2
               },
               {
                 "type": "story_end",
@@ -188869,7 +189159,7 @@
             ]
           },
           "failure": {
-            "text": "{npc} buông rèm kiệu lạnh nhạt: đan phương Lục Lô không mặc cả với tán khách, bà chỉ được chọn lên núi hoặc ở lại chờ cạn thọ.",
+            "text": "{npc} buông rèm kiệu lạnh nhạt: đan phương Thanh Lô không mặc cả với tán khách, bà chỉ được chọn lên núi hoặc ở lại chờ cạn thọ.",
             "effects": [
               {
                 "type": "var_add",
@@ -188954,7 +189244,7 @@
             }
           ],
           "success": {
-            "text": "{other} trả lại lọ sứ ra cổng, giữ nguyên bốn mươi năm ngắn ngủi của mình cùng mái y quán mở cửa cho cả phàm nhân lẫn tán tu. Bàn tay bà đặt lên cuộn châm chẳng hề run — Chân Tình không cần trường sinh chứng giám, chỉ cần không phản bội chính mình.",
+            "text": "{other} trả lại lọ sứ ra cổng, giữ nguyên bốn mươi năm ngắn ngủi của mình cùng mái y quán mở cửa cho cả phàm nhân lẫn tán tu — đổi lại Thúy Vi Tông lạnh mặt ghi tên ngươi vào sổ kẻ ngoan cố. Bàn tay bà đặt lên cuộn châm chẳng hề run: Chân Tình không cần trường sinh chứng giám, chỉ cần không phản bội chính mình.",
             "effects": [
               {
                 "type": "tie_add",
@@ -188964,8 +189254,9 @@
                 "npc": "other"
               },
               {
-                "type": "tam_ma",
-                "amount": -6
+                "type": "sect_standing",
+                "sect": "thuy_vi",
+                "amount": -8
               },
               {
                 "type": "story_end",
@@ -188984,12 +189275,6 @@
             "type": "none"
           },
           "always": [
-            {
-              "type": "set_flag",
-              "scope": "world",
-              "flag": "ov_act8_oath_and_heart_mark",
-              "value": true
-            },
             {
               "type": "set_flag",
               "scope": "world",
@@ -189018,7 +189303,8 @@
                   0.18,
                   0.28
                 ],
-                "source": "sect"
+                "source": "sect",
+                "sect": "thuy_vi"
               },
               {
                 "type": "story_end",
@@ -189149,11 +189435,11 @@
           },
           "always": [],
           "success": {
-            "text": "Câu hỏi chạm đúng vết sẹo cũ về năm tháng Lăng Đạp Tuyết phải trả bằng thọ nguyên; {npc} ngừng tay ngang chén rượu rồi nhét thêm một lá phù an thần vào ống sáo.",
+            "text": "Câu hỏi chạm đúng vết sẹo cũ về năm tháng Lăng Đạp Tuyết phải trả bằng thọ nguyên; {npc} ngừng tay ngang chén rượu rồi nhét thêm một lá phù thanh tâm vào ống sáo.",
             "effects": [
               {
                 "type": "talisman",
-                "talisman": "an_than",
+                "talisman": "thanh_tam",
                 "qty": 1
               },
               {
@@ -189346,7 +189632,7 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Ánh Sáng Đầu Ngày Trên Ngạch Đá",
-      "text": "Bình minh loang lạnh trên ngạch đá Minh Cầm Phong; {other} đặt cây sáo trúc thứ hai vào khoảng trống giữa ngươi và cánh cửa động. Độc hành vì tự tại hay độc hành vì sợ mất thêm một người — Cô Đạo chỉ lộ lưỡi thật ngay khoảnh khắc ngươi quyết định chạm tay vào cánh cửa này hay quay lưng đi thẳng.",
+      "text": "Rạng sáng hắt ánh bạc lên vòm đá Minh Cầm Phong; {other} đặt cây sáo thứ hai của sư phụ lên phiến đá trơ cạnh ngưỡng cửa động. Tự chọn bước một mình vì tâm cảnh sáng rõ, hay tự khóa mình ngoài đá vì sợ thêm một lần tiễn biệt — lưỡi dao thật của Cô Đạo chỉ hiện ra ngay lúc ngươi quyết định chạm tay vào phiến đá này hay bước thẳng xuống núi.",
       "choices": [
         {
           "label": "Mở cửa động chôn cây sáo cạnh Lương Lạc Mai rồi thả bà tự xuống núi",
@@ -189394,6 +189680,14 @@
                 "status": "done"
               }
             ]
+          },
+          "show_conditions": {
+            "type": "not",
+            "item": {
+              "type": "has_flag",
+              "scope": "story",
+              "flag": "broke_stone_door"
+            }
           }
         },
         {
@@ -189488,6 +189782,59 @@
               }
             ]
           }
+        },
+        {
+          "label": "Bước qua lớp vữa đã vỡ chôn cây sáo cạnh Lương Lạc Mai rồi thả bà tự xuống núi",
+          "tags": [
+            "merciful",
+            "honest"
+          ],
+          "show_conditions": {
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "broke_stone_door"
+          },
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "set_flag",
+              "scope": "world",
+              "flag": "ov_a8w_co_buried_flute",
+              "value": true
+            },
+            {
+              "type": "dao_glimpse",
+              "preferred_ways": [
+                "co"
+              ],
+              "offer_bonus": 1
+            }
+          ],
+          "success": {
+            "text": "Ngươi bước qua đám vữa vụn đêm qua, đặt cây sáo nằm ngay ngắn cạnh di cốt Lương Lạc Mai rồi tự tay lấp đất khép lại ba trăm năm quá khứ. {other} đứng lặng trước ngưỡng động đã trống trơn, cúi chào một lễ rất sâu rồi quay lưng bước xuống sườn thông một mình — lần này là tự chọn, không còn bị nhốt.",
+            "effects": [
+              {
+                "type": "tie_add",
+                "kind": "friend",
+                "holder": "npc",
+                "delta": 26,
+                "npc": "other"
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.14,
+                  0.22
+                ]
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ]
     },
@@ -189537,7 +189884,7 @@
             ]
           },
           "failure": {
-            "text": "Bàn tay ngươi vô thức bộc phát một luồng kình khí đẩy ngã tên nha dịch; vệ binh Tòa Cầu lập tức phạt linh thạch và ghi lỗi gây rối trước công đường.",
+            "text": "Bàn tay ngươi vô thức bộc phát một luồng kình khí đẩy ngã tên nha dịch; vệ binh Tòa Cầu lập tức quát lệnh cảnh cáo và ghi lỗi gây rối công đường vào sổ Tòa Cầu.",
             "effects": [
               {
                 "type": "sect_standing",
@@ -189935,7 +190282,7 @@
           }
         },
         {
-          "label": "Đứng im không né khi {npc} vung tay để gã tự mắc ấn kiểm toán của {other}",
+          "label": "Đứng im không né khi {npc} vung tay để gã tự mắc ấn tra án của {other}",
           "tags": [
             "humble",
             "honest"
@@ -189956,6 +190303,10 @@
                 "nhan"
               ],
               "offer_bonus": 2
+            },
+            {
+              "type": "khi_huyet_loss_pct",
+              "amount": 14
             }
           ],
           "success": {
@@ -189963,7 +190314,7 @@
             "effects": [
               {
                 "type": "tie_add",
-                "kind": "benefactor",
+                "kind": "debt",
                 "holder": "npc",
                 "delta": 28,
                 "npc": "other"
@@ -190005,8 +190356,8 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: tích đủ sức Nhẫn và đã xác nhận sổ biên lai trong thạp gạo",
-          "lock_hint_en": "Requires: full banked Endurance and the rice-jar ledger confirmed"
+          "lock_hint_vi": "Cần: tích đủ sức Nhẫn, chưa cúi lưng quỵ lụy và đã xác nhận sổ trong thạp gạo",
+          "lock_hint_en": "Requires: full banked Endurance, spine unbent, and the rice-jar ledger confirmed"
         },
         {
           "label": "Bước hẳn sang một bên rời hành lang bếp, mặc thạp gạo vỡ sau lưng",
@@ -190227,7 +190578,7 @@
           }
         },
         {
-          "label": "Trả lại bản vẽ cho {other} và rút khỏi hợp đồng trước khi cắm cọc trận",
+          "label": "Trả lại bản vẽ cho {other} và rút khỏi khế ước trước khi cắm cọc trận",
           "tags": [
             "cautious",
             "humble"
@@ -190560,7 +190911,7 @@
           },
           "visible_when_locked": true,
           "lock_hint_vi": "Cần: 35 linh thạch để đan cầu Đồng Tâm",
-          "lock_hint_en": "Requires: 35 spirit stones to wire the Shared-Mind bridge",
+          "lock_hint_en": "Requires: 35 spirit stones to weave the Shared-Mind bridge",
           "failure": {
             "text": "Linh thạch nứt vỡ vì lệch nhịp triều; cầu Đồng Tâm đổ sập, phản chấn làm ngươi tê cứng tay và đóng kín lối hòa giải.",
             "effects": [
@@ -190609,21 +190960,20 @@
             }
           ],
           "success": {
-            "text": "Ánh gương khép lại sau đòn cuối; Hóa Thân tan dần thành một hạt ngọc lạnh rơi vào lòng bàn tay sứ giả, những vết chân chim bốn mươi mùa bão biến mất không dấu vết. Bản tôn trả đủ hậu tạ linh thạch, còn sáng hôm sau đèn đá ngầm Bích Không Cảng tắt ngấm trong sương.",
+            "text": "Ánh gương khép lại sau đòn cuối; Hóa Thân tan dần thành một hạt ngọc lạnh rơi vào lòng bàn tay sứ giả, những vết chân chim bốn mươi mùa bão biến mất không dấu vết. Sứ giả để lại mảnh giấy ghi khẩu quyết thu hồn lạnh băng rồi rời bến, còn sáng hôm sau đèn đá ngầm Bích Không Cảng tắt ngấm trong sương.",
             "effects": [
               {
                 "type": "set_flag",
                 "scope": "world",
-                "flag": "ov_act8_oath_and_heart_mark",
+                "flag": "ov_a8w_clone_recalled",
                 "value": true
               },
               {
-                "type": "linh_thach",
-                "budget_frac": [
-                  0.24,
-                  0.36
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "phan_than"
                 ],
-                "source": "other_purse"
+                "offer_bonus": 1
               },
               {
                 "type": "story_end",
@@ -190664,15 +191014,15 @@
               {
                 "type": "set_flag",
                 "scope": "world",
-                "flag": "ov_act8_oath_and_heart_mark",
+                "flag": "ov_a8w_clone_freed",
                 "value": true
               },
               {
-                "type": "tie_add",
-                "kind": "friend",
-                "holder": "npc",
-                "delta": 26,
-                "npc": "other"
+                "type": "dao_glimpse",
+                "preferred_ways": [
+                  "phan_than"
+                ],
+                "offer_bonus": 2
               },
               {
                 "type": "story_end",
@@ -190696,7 +191046,15 @@
                 "status": "failed"
               }
             ]
-          }
+          },
+          "show_conditions": {
+            "type": "has_flag",
+            "scope": "story",
+            "flag": "inverted_mirror_node"
+          },
+          "visible_when_locked": true,
+          "lock_hint_vi": "Cần: đã đảo ngược cọc gương thứ ba trong bước dựng trận",
+          "lock_hint_en": "Requires: inverted the third mirror-pin when laying the array"
         },
         {
           "label": "Khóa nhịp cầu Đồng Tâm: không ai nuốt ai, cả hai cùng gánh một nửa sợi dây",
@@ -190733,7 +191091,7 @@
             "effects": [
               {
                 "type": "tie_add",
-                "kind": "benefactor",
+                "kind": "friend",
                 "holder": "npc",
                 "delta": 28,
                 "npc": "other"
@@ -190776,8 +191134,52 @@
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: đã xem sổ cảng và đan thành công cầu Đồng Tâm ổn định",
-          "lock_hint_en": "Requires: harbor ledger read and a stable Shared-Mind bridge wired"
+          "lock_hint_vi": "Cần: đã thấu hiểu phía Hóa Thân và đan thành công cầu Đồng Tâm ổn định",
+          "lock_hint_en": "Requires: leaned toward the avatar's side and wove a stable Shared-Mind bridge"
+        },
+        {
+          "label": "Đập nát viên đá tâm trận bằng tay không để cắt đứt cưỡng chế thu hồn",
+          "tags": [
+            "bold",
+            "merciful"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [
+            {
+              "type": "khi_huyet_loss_pct",
+              "amount": 18
+            },
+            {
+              "type": "dao_glimpse",
+              "preferred_ways": [
+                "phan_than"
+              ],
+              "offer_bonus": 1
+            }
+          ],
+          "success": {
+            "text": "Không cần cọc đảo ngược, ngươi giáng thẳng chưởng lực đập nát viên đá tâm trận giữa lúc mười hai cọc gương đang dâng áp. Phản chấn trận pháp xé rách kinh mạch khiến ngươi lảo đảo khạc máu, nhưng sợi dây thu hồn cũng đứt phựt trong ánh bạc văng tung tóe — Hóa Thân thoát nạn giữ lại đèn đá ngầm Bích Không Cảng, còn sứ giả bản tôn bỏ đi trong giận dữ mà không trả một viên linh thạch nào.",
+            "effects": [
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_act8_oath_and_heart_mark",
+                "value": true
+              },
+              {
+                "type": "set_flag",
+                "scope": "world",
+                "flag": "ov_a8w_clone_freed",
+                "value": true
+              },
+              {
+                "type": "story_end",
+                "status": "done"
+              }
+            ]
+          }
         }
       ],
       "npc": {
@@ -190847,7 +191249,7 @@
             ]
           },
           "failure": {
-            "text": "Vết dấu giày trên sườn đá bị mưa núi xóa mất một đoạn khiến ngươi lạc dấu nửa canh giờ, mất thế chủ động trước khi lên yên ngựa đá.",
+            "text": "Vết dấu giày trên sườn đá bị mưa núi xóa mất một đoạn khiến ngươi lạc dấu nửa canh giờ, mất thế chủ động trước khi lên tới đèo đá.",
             "effects": [
               {
                 "type": "var_add",
@@ -190896,7 +191298,7 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Vết Khắc Vỏ Thông Trên Sống Núi",
-      "text": "Bám theo vết vỏ thông khắc dấu và tro bếp nguội ngược lên đỉnh Giới Bi Phong, nhãn lực Ưng Nhãn giúp ngươi nhìn rõ bóng tên thư lại qua khe mây loãng — gã không hề chạy nhẹ tay như lời trát, mà vai trái đang cõng một đệ tử nhỏ tím tái vì sương, tay phải ôm chặt ống lụa vàng đóng ấn của một đường khác trong chính Thiên Xu Tông.",
+      "text": "Bám theo vết vỏ thông khắc dấu và tro bếp nguội ngược lên đỉnh Giới Bi Phong, nhãn lực Ưng Nhãn giúp ngươi nhìn rõ bóng tên thư lại qua khe mây loãng — người kia không hề chạy nhẹ tay như lời trát, mà vai trái đang cõng một đệ tử nhỏ tím tái vì sương, tay phải ôm chặt ống lụa vàng đóng ấn của một đường khác trong chính Thiên Xu Tông.",
       "choices": [
         {
           "label": "Giữ thế giương cung đầy trong bụi bách soi dấu ấn ống lụa vàng (Đạo tâm)",
@@ -191051,7 +191453,8 @@
                   0.24,
                   0.36
                 ],
-                "source": "sect"
+                "source": "sect",
+                "sect": "thien_xu"
               },
               {
                 "type": "tie_add",
@@ -191116,7 +191519,7 @@
                 "scope": "story",
                 "var": "draw_patience",
                 "op": ">=",
-                "value": 2
+                "value": 1
               },
               {
                 "type": "var_cmp",
@@ -191126,15 +191529,25 @@
                 "value": 1
               },
               {
-                "type": "has_flag",
-                "scope": "story",
-                "flag": "spotted_petition_seal"
+                "type": "any",
+                "items": [
+                  {
+                    "type": "has_flag",
+                    "scope": "story",
+                    "flag": "spotted_petition_seal"
+                  },
+                  {
+                    "type": "has_flag",
+                    "scope": "story",
+                    "flag": "read_notched_bark"
+                  }
+                ]
               }
             ]
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: giữ đủ nhịp giương cung và đã nhận rõ dấu ấn ống lụa vàng",
-          "lock_hint_en": "Requires: steady Full-Draw patience and the yellow-silk petition spotted",
+          "lock_hint_vi": "Cần: giữ đủ nhịp cung, còn lòng cân nhắc với con mồi và đã rõ lai lịch đơn kiện",
+          "lock_hint_en": "Requires: steady draw patience, restraint toward the quarry, and the petition's truth known",
           "failure": {
             "text": "Đội tuần tiễu áp đảo đánh ngươi bật khỏi bia đá và đốt sạch tập giấy tố giác ngay trên sống núi.",
             "effects": [
@@ -191161,9 +191574,16 @@
             "situation": "foreseen",
             "mercy_allowed": false
           },
-          "always": [],
+          "always": [
+            {
+              "type": "tie_add",
+              "npc": "other",
+              "kind": "enmity",
+              "delta": 18
+            }
+          ],
           "success": {
-            "text": "Tưởng ngươi tới giết cả hai thầy trò, tên thư lại liều chết chém trước buộc ngươi phải tự vệ mới khống chế được gã. Khi lưỡi đao hạ xuống, gã khản giọng kể ra vụ ém đơn; ngươi đưa đứa trẻ sốt hàn xuống chân núi, chấp nhận cơn giận của {other} đổi lấy đôi tay không vấy máu oan.",
+            "text": "Tưởng ngươi tới giết cả hai thầy trò, tên thư lại liều chết chém trước buộc ngươi phải tự vệ mới khống chế được người kia. Khi lưỡi đao hạ xuống, kẻ ấy khản giọng kể ra vụ ém đơn; ngươi đưa đứa trẻ sốt hàn xuống chân núi, chấp nhận cơn giận của {other} đổi lấy đôi tay không vấy máu oan.",
             "effects": [
               {
                 "type": "set_flag",
@@ -191210,7 +191630,7 @@
       "kind": "story",
       "npc_capable": false,
       "title": "Ngôi Sao Cầm Lái Trên Hải Đồ 1196",
-      "text": "Trong gác vẽ hải đồ mặn mùi muối tại {place}, bản khắc gỗ năm 1196 của nữ đệ tử {npc} vẫn còn nồng dầu trẩu; ngay góc bắc của tờ in thử hiện rõ ngôi sao Cầm Lái chưa từng có mặt trong tinh tịch chính thống. Trên mũi kè chắn sóng bên dưới, trưởng lão xem sao {other} của Bắc Thần Điện dựng chiếc gương đồng Chuyển Quái trước sáu cọng cỏ thi gãy đôi vì gió mặn: \"Năm 502 và 790, Bắc Thần Điện đều bỏ qua lời cảnh báo của người xem sao mà trả giá bằng máu. Lần này xoay gương về nam thì cảng Triều Âm còn nguyên vẹn — chỉ có điều hung quái không tự tan, nó sẽ dọn sang nóc nhà mấy xóm chài không tên phía dưới mà đổ xuống.\"",
+      "text": "Trong gác vẽ hải đồ mặn mùi muối tại {place}, bản khắc gỗ năm 1196 của nữ đệ tử {npc} vẫn còn nồng dầu trẩu; ngay góc bắc của tờ in thử hiện rõ ngôi sao Cầm Lái chưa từng có mặt trong tinh tịch chính thống. Trên mũi kè chắn sóng bên dưới, trưởng lão xem sao {other} của Bắc Thần Điện dựng chiếc gương đồng Chuyển Quái trước sáu cọng cỏ thi gãy đôi vì gió mặn: \"Năm 502 và 790, Bắc Thần Điện đều bỏ qua lời cảnh báo của người xem sao mà trả giá bằng máu. Lần này xoay gương về nam thì cảng Triều Âm còn nguyên vẹn — chỉ có điều hung quái không tự tan, nó sẽ dọn sang nóc nhà ba xóm chài không tên phía dưới mà đổ xuống.\"",
       "choices": [
         {
           "label": "Gieo quẻ đối chiếu đá đo triều Triều Âm kiểm định kỳ hạn sóng (Ngộ tính)",
@@ -191266,7 +191686,7 @@
           },
           "always": [],
           "success": {
-            "text": "Góc công văn của {other} còn vết mực sửa nhiều lần: bà đang tuyệt vọng tìm cách để Bắc Thần Điện nghe cảnh báo mà không bị kết tội làm mất mặt tinh tịch cổ.",
+            "text": "Góc công văn của {other} còn ba bản nháp gạch xóa: bà đang tuyệt vọng tìm cách để Bắc Thần Điện nghe cảnh báo mà không bị kết tội làm mất mặt tinh tịch cổ.",
             "effects": [
               {
                 "type": "var_add",
@@ -191318,7 +191738,7 @@
             "flag": "ov_act8_yuan_qi_fissure"
           },
           "visible_when_locked": true,
-          "lock_hint_vi": "Cần: từng chứng kiến cuộc khủng hoảng nguyên khí suy kiệt",
+          "lock_hint_vi": "Cần: từng chứng kiến họa nguyên khí suy kiệt",
           "lock_hint_en": "Requires: prior involvement in the Yuan Qi thinning crisis"
         }
       ],
@@ -191366,7 +191786,7 @@
           },
           "always": [],
           "success": {
-            "text": "Gió mặn tạt ướt mũi thuyền nan; ngươi muốn tận mắt biết tên những mái nhà nào sẽ phải trả hóa đơn cho chiếc gương đồng.",
+            "text": "Gió mặn tạt ướt mũi thuyền nan; ngươi muốn tận mắt biết tên những mái nhà nào sẽ phải gánh giá cho chiếc gương đồng.",
             "effects": [
               {
                 "type": "story_stage",
@@ -191515,17 +191935,16 @@
             "stat": "than_hon",
             "difficulty": 54
           },
-          "always": [
-            {
-              "type": "set_flag",
-              "scope": "story",
-              "flag": "mapped_diversion_coast",
-              "value": true
-            }
-          ],
+          "always": [],
           "success": {
             "text": "Giữa hai luồng triều tồn tại đúng một điểm giao rỗng — nếu người gieo quẻ chịu tự đặt khí vận mình làm cọc thu lôi, đỉnh sóng sẽ tự gãy ngoài khơi.",
             "effects": [
+              {
+                "type": "set_flag",
+                "scope": "story",
+                "flag": "mapped_diversion_coast",
+                "value": true
+              },
               {
                 "type": "var_add",
                 "scope": "story",
@@ -191626,7 +192045,7 @@
           }
         },
         {
-          "label": "Đóng đinh ba tờ hải đồ 1196 lên cột đèn biển để toàn cảng thấy dấu sao Cầm Lái",
+          "label": "Đóng đinh hải đồ 1196 của Luân Hải Yến lên cột đèn biển báo dấu sao Cầm Lái",
           "tags": [
             "honest",
             "bold"
@@ -191751,7 +192170,8 @@
                   0.22,
                   0.34
                 ],
-                "source": "sect"
+                "source": "sect",
+                "sect": "thien_xu"
               },
               {
                 "type": "market_shock",

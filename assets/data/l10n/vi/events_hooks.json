@@ -14057,12 +14057,12 @@
       ]
     },
     "ev_a8h_01": {
-      "title": "Tờ Hóa Đơn Sửa Vữa Phòng Tĩnh",
+      "title": "Tờ Giấy Đòi Tiền Sửa Vữa",
       "text": "Sáng hôm sau khi ngươi vừa vượt ngưỡng tu vi trong gian phòng thuê rẻ tại {place}, khe cửa gỗ lùa vào một tờ giấy tính tiền viết bằng mực đen: luồng khí chấn đêm qua làm nứt lớp vữa tường vôi, chủ trọ {npc} tính gấp đôi tiền sửa \"phòng tĩnh\" cộng thêm phí giữ kín chuyện tán tu đột phá.",
       "log": "Chủ trọ {npc} tại {place} đòi gấp đôi phí sửa tường sau đêm đột phá của {root}.",
       "choices": [
         {
-          "label": "Trả đủ số linh thạch trên giấy để hắn quên sạch mặt ngươi trước trưa",
+          "label": "Trả đủ số linh thạch trên giấy để chủ trọ quên sạch mặt ngươi trước trưa",
           "success": {
             "text": "{npc} thu túi đá, tự tay quét vôi trắng che vết nứt rồi gạch tên ngươi khỏi sổ trọ bằng một nét chổi sạch trơn."
           }
@@ -14070,7 +14070,7 @@
         {
           "label": "Buông nửa hơi uy áp cảnh giới mới làm rung chốt cửa để ép giảm nửa giá",
           "success": {
-            "text": "Then cửa gỗ kêu lạch cạch dưới áp lực chân khí. {npc} tái mặt nhận nửa tiền rồi lui vội—nhưng chiều hôm đó cả dãy trà quán đều xì xào có tán tu mới lên cảnh giới ghé trấn."
+            "text": "Then cửa gỗ kêu lạch cạch dưới uy áp chân khí. {npc} tái mặt nhận nửa tiền rồi lui vội—nhưng chiều hôm đó cả dãy trà quán đều xì xào có tán tu mới lên cảnh giới ghé trấn."
           }
         },
         {
@@ -14138,12 +14138,12 @@
       ]
     },
     "ev_a8h_04": {
-      "title": "Gã Nhặt Xác Sau Tảng Đá Ven Đường",
-      "text": "Khói kiếm vừa tan sau trận giao đấu gần {place}, một gã nhặt đồ hoang {npc} ló đầu sau tảng đá rêu, thì thầm chìa ra mảnh vải dầu: \"Tấm bài đeo hông kia có khắc dấu tuần tra đấy đạo hữu. Đưa ba khối linh thạch, ta chôn sạch dấu vết dưới khe bùn trước khi đội truy tung ngửi tới.\"",
-      "log": "Gã nhặt đồ hoang {npc} gạ {root} trả tiền phi tang thẻ bài sau trận giao đấu.",
+      "title": "Kẻ Nhặt Đồ Sau Tảng Đá Ven Đường",
+      "text": "Khói kiếm vừa tan sau trận giao đấu gần {place}, một kẻ nhặt đồ hoang {npc} ló đầu sau tảng đá rêu, thì thầm chìa ra mảnh vải dầu: \"Tấm bài đeo hông kia có khắc dấu tuần tra đấy đạo hữu. Đưa ba khối linh thạch, ta chôn sạch dấu vết dưới khe bùn trước khi đội truy tung ngửi tới.\"",
+      "log": "Kẻ nhặt đồ hoang {npc} gạ {root} trả tiền phi tang thẻ bài sau trận giao đấu.",
       "choices": [
         {
-          "label": "Trả linh thạch để hắn xóa sạch dấu thẻ bài khỏi mặt đường",
+          "label": "Trả linh thạch để kẻ ấy xóa sạch dấu thẻ bài khỏi mặt đường",
           "success": {
             "text": "{npc} làm việc gọn ghẽ như kẻ đã quen tay hàng chục lần, chùi sạch vết máu lẫn mảnh đồng rồi biến mất vào bụi cỏ."
           }
@@ -14164,7 +14164,7 @@
     },
     "ev_a8h_05": {
       "title": "Khế Chia Của Nhòe Dấu Trước Khe Bí Cảnh",
-      "text": "Trước vết nứt Bí Cảnh tại {place}, hai gã tán tu dẫn đầu bởi {npc} chìa ra tờ khế chia phần viết trên giấy dầu: \"Tông môn đi từng đoàn cả chục người, tán tu mình lẻ loi bước vào chỉ tổ làm mồi. Ký tờ ước chia đều này rồi cùng mở đường phía trước?\" Góc giấy bên dòng nhân chứng có vệt mực nhòe bất thường.",
+      "text": "Trước vết nứt Bí Cảnh tại {place}, hai tán tu dẫn đầu bởi {npc} chìa ra tờ khế chia phần viết trên giấy dầu: \"Tông môn đi từng đoàn cả chục người, tán tu mình lẻ loi bước vào chỉ tổ làm mồi. Ký tờ ước chia đều này rồi cùng mở đường phía trước?\" Góc giấy bên dòng nhân chứng có vệt mực nhòe bất thường.",
       "log": "Hai tán tu trước cửa Bí Cảnh {place} rủ {root} ký khế chia phần bằng giấy dầu.",
       "choices": [
         {
@@ -14179,7 +14179,7 @@
             "text": "{npc} xua tay gạt đi vết mực cũ rồi chịu ấn dấu tay vào bản mới rành mạch. Chuyến đi sau đó trôi êm và ngươi thu trọn phần xứng đáng."
           },
           "failure": {
-            "text": "Hai gã nổi nóng chửi ngươi đa nghi quá mức, nhân lúc ngươi kiểm giấy liền cuỗm luôn túi lương khô ngoài lều rồi nhảy trước vào khe đá."
+            "text": "Hai người nổi nóng chửi ngươi đa nghi quá mức, nhân lúc ngươi kiểm giấy liền cuỗm luôn túi lương khô ngoài lều rồi nhảy trước vào khe đá."
           }
         },
         {
@@ -14192,7 +14192,7 @@
     },
     "ev_a8h_06": {
       "title": "Tin Đổi Nhãn Lô Đan Đầu Mùa",
-      "text": "Đầu mùa mới tại {place}, gã chạy tin chợ đen {npc} ghé sát vai thì thầm rằng suốt đêm qua nhiều lô đan phá cảnh quanh Vật Hoa Thị vừa bị bóc nhãn thay sáp mới sau một cơn chấn động giá—giới tán tu đang nháo nhác gom hàng lẫn bán tháo.",
+      "text": "Đầu mùa mới tại {place}, người chạy tin chợ đen {npc} ghé sát vai thì thầm rằng suốt đêm qua nhiều lô đan phá cảnh quanh Vật Hoa Thị vừa bị bóc nhãn thay sáp mới sau một cơn chấn động giá—giới tán tu đang nháo nhác gom hàng lẫn bán tháo.",
       "log": "Tin đồn đổi nhãn đan phá cảnh đầu mùa khuấy động chợ tán tu tại {place}.",
       "choices": [
         {
@@ -14242,7 +14242,7 @@
     },
     "ev_a8h_08": {
       "title": "Cuốn Sổ Buộc Chỉ Đỏ Mùa Đông Thất Thu",
-      "text": "Đầu năm mới, một gã em họ đi bộ rách gót giày {npc} tìm tới {place}, trao cuốn sổ thu hoạch buộc chỉ đỏ: trận sương muối cuối đông làm cánh đồng lúa linh của gia tộc mất ba phần sản lượng, không đủ đóng thuế thượng cấp lẫn giữ giống vụ xuân.",
+      "text": "Đầu năm mới, người em họ đi bộ rách gót giày {npc} tìm tới {place}, trao cuốn sổ thu hoạch buộc chỉ đỏ: trận sương muối cuối đông làm cánh đồng lúa linh của gia tộc mất ba phần sản lượng, không đủ đóng thuế thượng cấp lẫn giữ giống vụ xuân.",
       "log": "Em họ {npc} mang sổ thất thu buộc chỉ đỏ tới báo tin cho {root} đầu năm.",
       "choices": [
         {
@@ -14267,7 +14267,7 @@
     },
     "ev_a8h_09": {
       "title": "Tờ Giấy Nợ Mười Tám Năm Của Tổ Phụ",
-      "text": "Vừa bước vào tiệm lương thực tại {place}, lão chủ hiệu {npc} cúi chào ngươi bằng đúng tôn xưng cũ của ông nội ngươi—rồi thong thả rút từ ngăn kéo gỗ một tờ giấy nợ ố vàng đã mười tám năm, hỏi khẽ xem hậu bối ngày nay còn giữ chữ tín cũ của dòng họ hay không.",
+      "text": "Vừa bước vào tiệm lương thực tại {place}, chủ hiệu {npc} cúi chào ngươi bằng đúng tôn xưng cũ của ông nội ngươi—rồi thong thả rút từ ngăn kéo gỗ một tờ giấy nợ ố vàng đã mười tám năm, hỏi khẽ xem hậu bối ngày nay còn giữ chữ tín cũ của dòng họ hay không.",
       "log": "Chủ hiệu lương thực {npc} tại {place} trưng ra tờ giấy nợ cũ của tổ phụ {root}.",
       "choices": [
         {
@@ -14277,7 +14277,7 @@
           }
         },
         {
-          "label": "Soi kỹ dấu sáp và dòng lãi suất xem lão có sửa thêm nét mực nào không",
+          "label": "Soi kỹ dấu sáp và dòng lãi suất xem chủ hiệu có sửa thêm nét mực nào không",
           "success": {
             "text": "Chữ số lãi năm rõ ràng có vết cạo giấy đổi từ hai phân thành bốn phân. Bị vạch mặt tại chỗ, {npc} đành chịu thu đúng phần gốc nhỏ rồi im bặt."
           },
@@ -14338,7 +14338,7 @@
         {
           "label": "Nhắc thẳng tông quy cấm tuồn tài nguyên ra ngoài rồi quay lưng lên núi",
           "success": {
-            "text": "Sư huynh dẫn đường đứng gần đó gật gù khen ngươi rành luật tông môn—còn {npc} đứng dưới bậc đá thu mảnh lụa lại, khuôn mặt lạnh đi trông thấy."
+            "text": "Đệ tử dẫn đường đứng gần đó gật gù khen ngươi rành luật tông môn—còn {npc} đứng dưới bậc đá thu mảnh lụa lại, khuôn mặt lạnh đi trông thấy."
           }
         }
       ]
@@ -14376,7 +14376,7 @@
         {
           "label": "Tới dự bữa cơm riêng của {npc} để nắm rõ phe nào đang nhắm suất công của ngươi",
           "success": {
-            "text": "Trên mâm cơm đạm bạc, {npc} chỉ thẳng hai vị trí chấp sự sắp bỏ trống trong năm tới. Uy tín đường viện tăng lên, nhưng từ nay mỗi bước đi của ngươi đều mang nhãn phe lão."
+            "text": "Trên mâm cơm đạm bạc, {npc} chỉ thẳng hai vị trí chấp sự sắp bỏ trống trong năm tới. Uy tín đường viện tăng lên, nhưng từ nay mỗi bước đi của ngươi đều mang nhãn phe vị trưởng lão này."
           }
         },
         {
@@ -14420,8 +14420,8 @@
     },
     "ev_a8h_15": {
       "title": "Bảng Công Đức Bù Thiếu Hụt Đầu Năm",
-      "text": "Đầu năm mới trên bảng gỗ tuyết tùng tại {place}, thông báo quyết toán ghi rõ kho đường viện hụt củi than mùa đông nên toàn bộ đệ tử trung hạ cấp bị trích đều một phần bổng lộc để \"cùng gánh vác khó khăn chung\". Hai đồng môn quanh {npc} đứng dưới bảng hạ giọng thì thầm rằng củi thiếu là do lò riêng của trưởng lão đốt suốt ba tháng.",
-      "log": "Bảng quyết toán đầu năm tại {place} trừ đều bổng lộc đệ tử để bù khoản thiếu hụt của đường viện.",
+      "text": "Đầu năm mới trên bảng gỗ tuyết tùng tại {place}, thông báo chốt sổ năm ghi rõ kho đường viện hụt củi than mùa đông nên toàn bộ đệ tử trung hạ cấp bị trích đều một phần bổng lộc để \"cùng gánh vác khó khăn chung\". Hai đồng môn quanh {npc} đứng dưới bảng hạ giọng thì thầm rằng củi thiếu là do lò riêng của trưởng lão đốt suốt ba tháng.",
+      "log": "Bảng chốt sổ năm đầu năm tại {place} trừ đều bổng lộc đệ tử để bù khoản thiếu hụt của đường viện.",
       "choices": [
         {
           "label": "Im lặng chịu phần trừ lương và nhận thêm định mức hái thảo dược để giữ uy tín",
@@ -14448,23 +14448,23 @@
     },
     "ev_a8h_16": {
       "title": "Bàn Cân Trả Thẻ Sơn Môn",
-      "text": "Tại trạm thu hồi lệnh bài dưới chân núi {place}, viên thư lại Hình Đường {npc} đặt tấm thẻ sơn môn ngươi vừa nộp lên bàn cân đồng kiểm tra trọng lượng xem có bị đục lấy lõi trận hay không, rồi đẩy sang một dải giấy cam kết ba năm không tiết lộ trận pháp tông môn.",
-      "log": "Thư lại {npc} cân thẻ sơn môn và yêu cầu {root} ký cam kết bảo mật khi rời tông.",
+      "text": "Tại trạm thu hồi lệnh bài dưới chân núi {place}, viên thư lại Hình Đường {npc} đặt tấm thẻ sơn môn ngươi vừa nộp lên bàn cân đồng kiểm tra trọng lượng xem có bị đục lấy lõi trận hay không, rồi đẩy sang một tờ ước giữ kín ba năm không tiết lộ trận pháp tông môn.",
+      "log": "Thư lại {npc} cân thẻ sơn môn và yêu cầu {root} ký tờ ước giữ kín khi rời tông.",
       "choices": [
         {
-          "label": "Ấn dấu tay sòng phẳng lên giấy cam kết để rời núi trong hòa khí",
+          "label": "Ấn dấu tay sòng phẳng lên tờ ước giữ kín để rời núi trong hòa khí",
           "success": {
-            "text": "{npc} đóng dấu hoàn tất thủ tục xuất môn sạch sẽ. Cửa núi khép lại phía sau không lời oán trách, giữ lại một đường lui nếu sau này còn gặp cố nhân."
+            "text": "{npc} đóng dấu hoàn tất lệ xuất môn sạch sẽ. Cửa núi khép lại phía sau không lời oán trách, giữ lại một đường lui nếu sau này còn gặp cố nhân."
           }
         },
         {
-          "label": "Nộp khoản phí thủ tục để xin giữ lại cuốn sổ ghi chép tu luyện riêng của mình",
+          "label": "Nộp lệ phí xuất môn để xin giữ lại cuốn sổ ghi chép tu luyện riêng của mình",
           "success": {
             "text": "Khoản phí chát nhưng đổi lại ba năm tâm huyết ghi chép cách vận khí vẫn nằm nguyên trong túi hành lý khi ngươi bước xuống núi."
           }
         },
         {
-          "label": "Gạt dải giấy cam kết sang bên rồi lặng lẽ bước thẳng xuống bậc đá",
+          "label": "Gạt tờ ước giữ kín sang bên rồi lặng lẽ bước thẳng xuống bậc đá",
           "success": {
             "text": "{npc} lạnh mặt gạch chéo tên ngươi vào sổ theo dõi ngoại đồ—đổi lại ngươi rời núi với tâm trí tự do không vướng thêm một tờ giấy ràng buộc nào."
           }
@@ -14473,7 +14473,7 @@
     },
     "ev_a8h_17": {
       "title": "Lý Trưởng Quỳ Bùn Trước Dải Đai Tông Môn",
-      "text": "Đang đi ngang đoạn đường bùn gần {place}, một lão lý trưởng {npc} nhận ra dải đai thêu vân tông môn bên hông ngươi liền quỳ sụp xuống lề đường, khẩn cầu ngươi đứng ra phân xử vụ tranh nước tưới giữa hai xóm—một vùng vốn nằm ngoài ranh giới quản hạt của sơn môn ngươi.",
+      "text": "Đang đi ngang đoạn đường bùn gần {place}, vị lý trưởng {npc} nhận ra dải đai thêu vân tông môn bên hông ngươi liền quỳ sụp xuống lề đường, khẩn cầu ngươi đứng ra phân xử vụ tranh nước tưới giữa hai xóm—một vùng vốn nằm ngoài ranh giới quản hạt của sơn môn ngươi.",
       "log": "Lý trưởng {npc} quỳ bên đường xin {root} phân xử vụ tranh nước ngoài ranh giới tông môn.",
       "choices": [
         {
@@ -14526,7 +14526,7 @@
     },
     "ev_a8h_19": {
       "title": "Mảnh Khế Đất Đen Bên Giếng Khô",
-      "text": "Dừng chân tại {place}, một tán tu áo vá nhận ra dáng đi của ngươi và chìa ra mảnh thẻ gỗ dính dầu cũ—dấu tích giao kèo mạch hoang ngươi từng định đoạt mấy chục năm trước. \"Ông nội ta nhắc tên tiền bối tới tận lúc nhắm mắt,\" y nói không rõ là oán hay cầu xin. \"Mạch cũ giờ khô sạch rồi, lũ con cháu chỉ còn mảnh thẻ này.\"",
+      "text": "Dừng chân tại {place}, một tán tu áo vá nhận ra dáng đi của ngươi và chìa ra mảnh thẻ gỗ dính dầu cũ—dấu tích giao kèo mạch hoang ngươi từng định đoạt mấy chục năm trước. \"Ông nội ta nhắc tên tiền bối tới tận lúc nhắm mắt,\" người ấy nói không rõ là oán hay cầu xin. \"Mạch cũ giờ khô sạch rồi, lũ con cháu chỉ còn mảnh thẻ này.\"",
       "log": "{root} gặp hậu nhân của giao kèo mạch hoang năm xưa tại {place}.",
       "choices": [
         {
@@ -14542,7 +14542,7 @@
           }
         },
         {
-          "label": "Để lại một lá phù An Thần trên thành giếng rồi lặng lẽ bước đi",
+          "label": "Để lại một lá phù Thanh Tâm trên thành giếng rồi lặng lẽ bước đi",
           "success": {
             "text": "Chẳng đủ đổi đời cho ai, nhưng đủ giúp người trẻ kia sống sót qua một mùa đông giá rét ngoài chợ hoang."
           }
@@ -14576,7 +14576,7 @@
     },
     "ev_a8h_21": {
       "title": "Cuộn Gia Phổ Chưa Đóng Ấn Ở Trấn Cổ",
-      "text": "Trước cổng nhà họ cũ ở {place}, một vị quản gia tóc bạc nhận ra khí độ Hóa Thần liền mời ngươi vào sảnh, trải cuộn gia phổ vẽ ranh giới ruộng linh bên cạnh chiếc cân đồng đã sứt đĩa. Ông khẩn cầu một bậc tiền bối đóng dấu làm chứng để nhà lớn lân cận khỏi nuốt nốt ba mẫu đất tổ.",
+      "text": "Trước cổng nhà họ cũ ở {place}, một vị quản gia tóc bạc nhận ra khí độ Hóa Thần liền mời ngươi vào sảnh, trải cuộn gia phổ vẽ ranh giới ruộng linh bên cạnh chiếc cân đồng đã sứt đĩa. Người ấy khẩn cầu một bậc tiền bối đóng dấu làm chứng để nhà lớn lân cận khỏi nuốt nốt ba mẫu đất tổ.",
       "log": "Quản gia cựu tộc tại {place} cầu {root} đóng dấu bảo chứng ranh giới tổ điền.",
       "choices": [
         {
@@ -14586,9 +14586,9 @@
           }
         },
         {
-          "label": "Nói thẳng rằng nhà thông gia cũ mà họ trông cậy đã lụi tàn từ lâu",
+          "label": "Nói thẳng rằng sổ khế cũ họ trông cậy đã không còn ai công nhận nữa",
           "success": {
-            "text": "Lời nói trần trụi làm đôi tay vị quản gia khựng lại trên cuộn giấy; đau nhưng cắt đứt ảo tưởng bám víu vào những bức thư ma suốt nửa thế kỷ."
+            "text": "Lời nói trần trụi làm đôi tay vị quản gia khựng lại trên cuộn giấy; đau nhưng cắt đứt ảo tưởng bám víu vào những tờ khế tổ đã rỗng ruột từ lâu."
           }
         },
         {
@@ -14601,7 +14601,7 @@
     },
     "ev_a8h_22": {
       "title": "Ngọn Đèn Đất Không Tắt Trước Gió",
-      "text": "Trong ngõ sau của {place}, một dược sư Kết Đan hơi thở thoi thóp đặt chiếc đèn hồn bằng đất nung xuống quầy gỗ—tàn dư từ chợ mua bán hơi thở Hoàng Tuyền năm xưa. Gã thì thào rằng trong tim đèn còn giữ ký ức ba mươi năm về một linh mạch chôn vùi, chỉ xin đổi lấy một năm sinh khí của bậc Hóa Thần.",
+      "text": "Trong ngõ sau của {place}, một dược sư Kết Đan hơi thở thoi thóp đặt chiếc đèn hồn bằng đất nung xuống quầy gỗ—tàn dư từ chợ mua bán hơi thở Hoàng Tuyền năm xưa. Người ấy thì thào rằng trong tim đèn còn giữ ký ức ba mươi năm về một linh mạch chôn vùi, chỉ xin đổi lấy một năm sinh khí của bậc Hóa Thần.",
       "log": "{root} chạm trán tàn dư giao dịch đèn hồn Hoàng Tuyền tại {place}.",
       "choices": [
         {
@@ -14617,34 +14617,34 @@
           }
         },
         {
-          "label": "Giao cả đèn hồn lẫn gã dược sư cho tuần sát tông môn đang đứng đầu phố",
+          "label": "Giao cả đèn hồn lẫn vị dược sư kia cho tuần sát tông môn đang đứng đầu phố",
           "success": {
-            "text": "Tuần sát ghi công cho ngươi ngay tại chỗ rồi giải gã dược sư đi trong im lặng; chiếc đèn đất vẫn còn cháy leo lét sau tay áo vị chấp sự."
+            "text": "Tuần sát ghi công cho ngươi ngay tại chỗ rồi giải vị dược sư kia đi trong im lặng; chiếc đèn đất vẫn còn cháy leo lét sau tay áo vị chấp sự."
           }
         }
       ]
     },
     "ev_a8h_23": {
       "title": "Người Quỳ Dưới Mái Hiên Mưa",
-      "text": "Giữa cơn mưa đầu mùa ở {place}, một trưởng lão Nguyên Anh chỉ còn chưa đầy hai mùa đông thọ nguyên quỳ thẳng lưng ngoài hiên, tay nâng tấm gương đồng độ kiếp đã nứt mép. Lão không xin đan dược, chỉ hỏi một câu cụt ngủn: \"Xin hỏi tiền bối—trời cao có thật sự chừa đường sống cho kẻ bước lên tay không hay chăng?\"",
+      "text": "Giữa cơn mưa đầu mùa ở {place}, một trưởng lão Nguyên Anh chỉ còn chưa đầy hai mùa đông thọ nguyên quỳ thẳng lưng ngoài hiên, tay nâng tấm gương đồng độ kiếp đã nứt mép. Người ấy không xin đan dược, chỉ hỏi một câu cụt ngủn: \"Xin hỏi tiền bối—trời cao có thật sự chừa đường sống cho kẻ bước lên tay không hay chăng?\"",
       "log": "Một trưởng lão Nguyên Anh cận kề thọ tận tìm gặp {root} hỏi đạo độ kiếp tại {place}.",
       "choices": [
         {
           "label": "Nói thẳng rằng mười kẻ bước lên chín kẻ hóa tro—hãy sống nốt hai năm yên ổn",
           "success": {
-            "text": "Đôi mắt già đục đi rồi dịu hẳn; lão cúi đầu lạy một lạy, bỏ tấm gương đồng vào bọc vải và đứng dậy trở về núi cũ."
+            "text": "Đôi mắt già đục đi rồi dịu hẳn; người ấy cúi đầu lạy một lạy, bỏ tấm gương đồng vào bọc vải và đứng dậy trở về núi cũ."
           }
         },
         {
-          "label": "Chép lại vết sẹo lôi kiếp của chính ngươi cho lão đối chiếu trước ngày lên núi",
+          "label": "Chép lại vết sẹo lôi kiếp của ngươi cho người ấy đối chiếu trước ngày lên núi",
           "success": {
-            "text": "Mỗi nét bút đều kéo theo cơn ê buốt cũ từ ngày độ kiếp, nhưng đổi lại một phần tâm đắc lôi pháp lắng sâu hơn cùng tấm lòng tri ân của vị lão tu."
+            "text": "Mỗi nét bút đều kéo theo cơn ê buốt cũ từ ngày độ kiếp, nhưng đổi lại một phần tâm đắc lôi pháp lắng sâu hơn cùng tấm lòng tri ân của vị trưởng lão."
           }
         },
         {
           "label": "Nói sự thật về những bảo khí từng uống thay lôi kiếp ngoài biển Đông",
           "success": {
-            "text": "Nghe tới hai chữ Quy Khư Bình và Thương Tang Kính, bàn tay nâng gương của lão run lên dữ dội. Niềm tin năm trăm năm sụp đổ trong một đêm—nhưng lão cũng hiểu mình không cần chết vì một ảo ảnh nữa."
+            "text": "Nghe tới hai chữ Quy Khư Bình và Thương Tang Kính, bàn tay nâng gương của người ấy run lên dữ dội. Niềm tin năm trăm năm sụp đổ trong một đêm—nhưng vị trưởng lão cũng hiểu mình không cần chết vì một ảo ảnh nữa."
           }
         }
       ]
@@ -14739,7 +14739,7 @@
           }
         },
         {
-          "label": "Cố ý chọn mua chiếc ấn giả để phòng khi cần qua trạm kiểm soát gắt",
+          "label": "Cố ý chọn mua chiếc ấn giả để phòng khi cần qua trạm gác gắt",
           "success": {
             "text": "Đôi khi đồ giả sạch dấu lại dễ dùng hơn đồ thật mang theo nợ họ hàng. Ngươi bỏ vài linh thạch lấy chiếc ấn rởm, tâm cảnh Chân Giả thêm phần sắc sảo."
           }
@@ -14897,7 +14897,7 @@
         {
           "label": "Giữ ánh mắt trên chén trà nóng, tuyệt không nhắc tới độ trễ phân hồn",
           "success": {
-            "text": "Trước khi tạnh mưa, gã đưa thư đứng dậy để lại bên đĩa một mảnh phù an thần sạch sẽ — lời cảm ơn thầm lặng dành cho người biết giữ miệng."
+            "text": "Trước khi tạnh mưa, gã đưa thư đứng dậy để lại bên đĩa một mảnh phù thanh tâm sạch sẽ — lời cảm ơn thầm lặng dành cho người biết giữ miệng."
           }
         },
         {

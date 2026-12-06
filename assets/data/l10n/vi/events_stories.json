@@ -27682,7 +27682,7 @@
       "name": "Chín Tầng Không Sơn",
       "log_done": "{root} đã định đoạt chín tầng kinh sách ẩn giấu giữa Vân Khởi Quán và Thúy Vi Tông tại {place}.",
       "log_failed": "{root} rời sương sớm Thanh Loan Lĩnh, để lời hẹn sáu trăm tám mươi năm tự khép lại.",
-      "log_timeout": "Ngọn đèn đồng trước am Vân Khởi đã tắt trước khi {root} kịp trở lại nghe di ngôn."
+      "log_timeout": "Ngọn đèn đồng trước Vân Khởi Quán đã tắt trước khi {root} kịp trở lại nghe di ngôn."
     },
     "story_a8h_04": {
       "name": "Vòng Đá Dưới Tro Xám",
@@ -27698,7 +27698,7 @@
     },
     "story_a8h_06": {
       "name": "Tờ Giấy Mực Đỏ Ở Chúc Dung Khẩu",
-      "log_done": "{root} đã cân nhắc món nợ máu bốn trăm bảy mươi sáu năm giữa Phượng Minh Cung và Băng Tâm Các.",
+      "log_done": "{root} đã cân nhắc món nợ máu gần năm thế kỷ giữa Phượng Minh Cung và Băng Tâm Các.",
       "log_failed": "{root} rời khỏi bệ tro Chúc Dung Khẩu, để tờ giấy mực đỏ nằm yên trong tay áo người cũ.",
       "log_timeout": "Tro núi lửa phủ dày lối lên Chúc Dung Khẩu trước khi {root} kịp quay lại định đoạt."
     },
@@ -27735,12 +27735,12 @@
     "story_a8o_04": {
       "name": "Khế Ước Đổi Họ",
       "log_done": "{root} giải quyết xong vụ khế ước đổi họ gắn liền trụ cầu Bắc Song Kiều Trấn.",
-      "log_failed": "{root} rời Song Kiều Trấn trước ngày đo cân cầu Bắc, để mặc gia tộc tự xoay xở.",
+      "log_failed": "{root} rời Song Kiều Trấn trước ngày đo cân cầu Bắc, để mặc nhà họ Ôn tự xoay xở.",
       "log_timeout": "Mùa lũ thu qua cầu Bắc Song Kiều Trấn, tờ hồng thiếp nhà họ Tưởng đã đóng ấn xong."
     },
     "story_a8o_05": {
-      "name": "Vết Dũa Quả Cân Đông Chí",
-      "log_done": "{root} khép lại vụ vết dũa quả cân Đông Chí 1199 giữa phe trưởng lão {sect} và đòn cân của Ngụy Thiết Luật.",
+      "name": "Vết Giũa Quả Cân Đông Chí",
+      "log_done": "{root} khép lại vụ vết giũa quả cân Đông Chí kỳ trước giữa phe trưởng lão {sect} và đòn cân của Ngụy Thiết Luật.",
       "log_failed": "{root} thoái thác khỏi kỳ đối chiếu quả cân Bắc Thần Minh Ước của {sect}.",
       "log_timeout": "Kỳ kiểm cân Đông Chí khép sổ, quả cân sắt lại khóa trong rương gỗ bách ở Thạch Quyền Phong."
     },
@@ -27851,8 +27851,8 @@
       ]
     },
     "st_a8h_01_2": {
-      "title": "Thước Nước Ba Trăm Sáu Mươi Năm",
-      "text": "Trong sảnh gỗ ẩm mùi bùn sông ở Đào Thanh Thành, {npc} trải ba cuộn thước nước bằng đồng thau cạnh viên đá dấu mạch của Quản Hoài Sơn. \"Ba trăm sáu mươi năm trước thầy ta xả lũ cứu bến thuyền, nhấn chìm bờ đối diện,\" giọng bà phẳng lặng. \"Nay mạch cạn cũng vậy—hoặc ép bảy môn tắt bớt lò đan, hoặc mở túi mạch cũ dưới Nhai Đường cho đời này dùng thêm trăm năm.\"",
+      "title": "Thước Nước Hơn Năm Thế Kỷ",
+      "text": "Trong sảnh gỗ ẩm mùi bùn sông ở Đào Thanh Thành, {npc} trải ba cuộn thước nước bằng đồng thau cạnh viên đá dấu mạch của Quản Hoài Sơn. \"Hơn năm thế kỷ trước thầy ta xả lũ cứu bến thuyền, nhấn chìm bờ đối diện,\" giọng bà phẳng lặng. \"Nay mạch cạn cũng vậy—hoặc ép bảy môn tắt bớt lò đan, hoặc mở túi mạch cũ dưới Nhai Đường cho đời này dùng thêm trăm năm.\"",
       "log": "{root} đối chiếu thước nước ba vùng cùng {npc} tại Đào Thanh Thành.",
       "choices": [
         {
@@ -27880,7 +27880,7 @@
     },
     "st_a8h_01_3a": {
       "title": "Đóng Chốt Trên Đỉnh Thái Nhất",
-      "text": "Gió cao trên Thái Nhất Phong thổi rát mặt khi từng tấm chốt đá hoa cương được hạ xuống cửa mạch phụ. {npc} đứng bên án đá, bày sẵn bản ước hạn chế lò đan đã đóng sáu dấu sáp chưa khô; bên dưới chân núi, thương đội dược liệu đã bắt đầu giữ hàng vì nghe tin đan lô sắp tắt nửa công suất.",
+      "text": "Gió cao trên Thái Nhất Phong thổi rát mặt khi từng tấm chốt đá hoa cương được hạ xuống cửa mạch phụ. {npc} đứng bên án đá, bày sẵn bản ước hạn chế lò đan đã đóng sáu dấu sáp chưa khô; bên dưới chân núi, thương đội dược liệu đã bắt đầu giữ hàng vì nghe tin đan lô sắp tắt nửa lửa lò.",
       "log": "{root} đóng dấu chốt đá mạch sâu trên Thái Nhất Phong cùng {npc}.",
       "choices": [
         {
@@ -27894,12 +27894,18 @@
           "success": {
             "text": "Một luồng nguyên khí tinh thuần từ Đạo Nguyên của ngươi rót thẳng xuống khe đá, đổi lấy mười năm yên ả cho cả các chợ tán tu ngoài biên giới. Cổ họng ngươi tanh nhẹ mùi sắt, nhưng lòng không gợn chút tạp niệm."
           }
+        },
+        {
+          "label": "Tự ép khí huyết vá khe lò nứt để giữ nửa số đan lô dưới lệ tiết mạch",
+          "success": {
+            "text": "Ngươi tự dùng công lực ghì chặt cống dẫn lửa lò đang rạn trên sườn Thái Nhất Phong để chuyển sang lệ tiết mạch khẩn cấp. Khí huyết hao tổn không nhẹ, nhưng nửa số đan lô vẫn giữ được lửa ấm còn mạch sâu tránh được cảnh vỡ mạch."
+          }
         }
       ]
     },
     "st_a8h_01_3b": {
       "title": "Gốc Tùng Úa Trên Sống Núi Kim",
-      "text": "Khi mũi trùy đá của Thiên Xu Tông vừa chạm vào túi mạch cổ dưới {place}, hơi linh khí đặc quánh ùa ngược lên các đường ống dẫn về bảy đại môn—nhưng chỉ trong nửa nén nhang, tán tùng tổ bên mộ Phùng Yên Hà bắt đầu chuyển màu tro bạc. {other} đứng quay lưng về phía lò đan, hai tay buông thõng dọc vạt áo.",
+      "text": "Khi mũi trùy đá của Thiên Xu Tông vừa chạm vào túi mạch cổ dưới {place}, hơi linh khí đặc quánh ùa ngược theo các mạch dẫn về bảy đại môn—nhưng chỉ trong nửa nén nhang, tán tùng tổ bên mộ Phùng Yên Hà bắt đầu chuyển màu tro bạc. {other} đứng quay lưng về phía lò đan, hai tay buông thõng dọc vạt áo.",
       "log": "{root} định đoạt số phận túi mạch cổ dưới Thúy Vi Nhai Đường trước mặt {other}.",
       "choices": [
         {
@@ -27933,7 +27939,7 @@
             "text": "Ngón tay {other} dừng lại trên bọc vải chứa Thương Tang Kính. \"Tấm gương uống sét thay ta—và ta đoán trên đảo ngoài biển Đông có một chiếc bình cũng làm chuyện tương tự từ ngàn năm trước. Nếu đạo hữu tự mình vượt kiếp sống sót, hãy ra đảo nhìn tận mắt.\""
           },
           "failure": {
-            "text": "Khí thế bức hỏi khiến {other} khép chặt cánh cửa gỗ, chỉ ném lại mảnh thẻ đồng vẽ hình bến đò Dục Nhật Đảo mà không nhắc thêm nửa chữ về năm sáu trăm chín mươi chín."
+            "text": "Khí thế bức hỏi khiến {other} khép chặt cánh cửa gỗ, chỉ đẩy qua bậu cửa mảnh thẻ đồng vẽ hình bến đò Dục Nhật Đảo mà không giải thích thêm nửa lời."
           }
         },
         {
@@ -27952,7 +27958,7 @@
     },
     "st_a8h_02_2": {
       "title": "Mực Ướt Dưới Bến Dục Nhật",
-      "text": "Bến đá Dục Nhật Đảo nồng mùi rong mặn. Dưới mái lều bạt, người chèo đò {npc} vừa chấm xong dấu sáp lên tờ đáp án mùa xuân năm nay—mực trên giấy còn ướt bóng, thế nhưng nhìn lên thềm đá cao bên cổng Phù Tang, ống khói đá đã không có lấy một sợi khói bếp suốt ba mùa xuân liền.",
+      "text": "Bến đá Dục Nhật Đảo nồng mùi rong mặn. Dưới mái lều bạt, người chèo đò {npc} vừa chấm xong dấu sáp lên tờ đáp án mùa xuân năm nay—mực trên giấy còn ướt bóng, thế nhưng nhìn lên thềm đá cao bên cổng Phù Tang, ống khói đá đã im lìm qua ba mùa xuân liền kể từ khi lão nhân gia chìm vào những đợt bế quan sâu gián đoạn giữa các mùa.",
       "log": "{root} nhận ra mực mới trong Sổ Hỏi dưới bến Dục Nhật Đảo.",
       "choices": [
         {
@@ -27974,7 +27980,7 @@
     },
     "st_a8h_02_3a": {
       "title": "Nghiên Mực Trong Kho Thuyền",
-      "text": "Trong kho thuyền ẩm mùi nhựa trám, {npc} đặt nghiên mực cũ xuống sàn gỗ, giọng khàn đặc: \"Lão nhân gia ngủ vùi ba mùa xuân nay rồi. Nếu ta bảo khách hành hương rằng trên thềm không còn ai trả lời, nửa số Nguyên Anh ngoài kia sẽ kéo lên đảo xem ông đã chết hay chưa. Còn tờ giấy viết cho bà Cam... bà ấy chờ tin con trai mười mấy năm, ta không đành bảo thuyền đã đắm.\"",
+      "text": "Trong kho thuyền ẩm mùi nhựa trám, {npc} đặt nghiên mực cũ xuống sàn gỗ, giọng khàn đặc: \"Lão nhân gia chìm vào những đợt ngủ sâu gián đoạn giữa các mùa suốt ba xuân nay, có khi cả kỳ gió đổi mới tỉnh một khắc. Nếu ta bảo khách hành hương rằng trên thềm không còn ai đáp thư đều đặn, nửa số Nguyên Anh ngoài kia sẽ kéo lên đảo thăm dò xem ông đã suy kiệt hay chưa. Còn tờ giấy viết cho bà Cam... bà ấy chờ tin con trai mười mấy năm, ta không đành bảo thuyền đã đắm.\"",
       "log": "{root} tra rõ chuyện Sổ Hỏi bị viết thay suốt ba mùa xuân trên Dục Nhật Đảo.",
       "choices": [
         {
@@ -27988,6 +27994,12 @@
           "success": {
             "text": "Ngươi thu lấy tờ biên nhận hai trăm linh thạch và để lại lời nói dối cho bà Cam còn nguyên vẹn. Bước lên thềm đá, chính ngươi cũng mang theo một nửa gánh nặng giả dối của hòn đảo này."
           }
+        },
+        {
+          "label": "Đập vỡ nghiên mực giả và buộc {npc} đóng cửa bến đò trước khi lên thềm đá",
+          "success": {
+            "text": "Nghiên mực nứt đôi dưới ngón tay ngươi, mực đen loang kín ván kho thuyền. Không còn trang sổ gốc để đối chứng, nhưng từ hôm nay {npc} buộc phải treo biển đóng bến khi ngươi mang thẳng câu hỏi lên thềm đá."
+          }
         }
       ]
     },
@@ -27999,7 +28011,7 @@
         {
           "label": "Đặt thẻ đồng cháy sét của {other} xuống cạnh miệng bình gốm",
           "success": {
-            "text": "Ngón tay {npc} khựng lại nửa hơi thở trên mảnh thẻ đồng. \"Thằng nhỏ ở Đàm Ảnh Thành giữ miệng được gần bốn trăm năm, giỏi hơn ta tưởng. Đạo hữu đã đứng tới tầng này, chắc hiểu vì sao hai kẻ sống sót nhờ khí vật lại sợ người biết tên mình.\""
+            "text": "Ngón tay {npc} khựng lại nửa hơi thở trên mảnh thẻ đồng. \"Thằng nhỏ ở Đàm Ảnh Thành giữ miệng được hơn một thế kỷ, giỏi hơn ta tưởng. Đạo hữu đã đứng tới tầng này, chắc hiểu vì sao hai kẻ sống sót nhờ khí vật lại sợ người biết tên mình.\""
           }
         },
         {
@@ -28046,8 +28058,8 @@
     },
     "st_a8h_03_1": {
       "title": "Tiếng Đọc Kinh Sau Lớp Sương",
-      "text": "Sương núi tràn qua cánh cửa không khóa của Không Sơn Viện ở {place}, lạnh đến mức mùi hương trầm chẳng bay quá ba bước. {other} bọc hai bàn tay gầy trong tay áo vải thô, lắng nghe tiếng tụng mơ hồ vọng ra từ dãy giảng đường trống: \"Thôi tiền bối chỉ dặn một câu: trên núi vắng không thấy bóng người, nhưng phải có tiếng đọc. Bảy trăm tám mươi năm rồi, ta chỉ sợ ngày mình nhắm mắt, hễ trả chín tầng kinh này về Thúy Vi thì viện cũ lập tức im bặt.\"",
-      "log": "{root} nghe tiếng đọc chín tầng Không Sơn kinh bên ngoài am cũ cùng {other}.",
+      "text": "Sương núi tràn qua cánh cửa không khóa của Không Sơn Viện ở {place}, lạnh đến mức mùi hương trầm chẳng bay quá ba bước. {other} bọc hai bàn tay gầy trong tay áo vải thô, lắng nghe tiếng tụng mơ hồ vọng ra từ dãy giảng đường trống: \"Thôi tiền bối chỉ dặn một câu: trên núi vắng không thấy bóng người, nhưng phải có tiếng đọc. Sáu trăm tám mươi năm rồi, ta chỉ sợ ngày mình nhắm mắt, hễ trả chín tầng kinh này về Thúy Vi thì viện cũ lập tức im bặt.\"",
+      "log": "{root} nghe tiếng đọc chín tầng Không Sơn kinh bên ngoài viện cũ cùng {other}.",
       "choices": [
         {
           "label": "Bước vào màn sương lắng nghe trọn vẹn nhịp đọc tầng thứ chín",
@@ -28055,7 +28067,7 @@
             "text": "Trong tiếng sương nhỏ giọt trên mái ngói mục, nhịp ngắt hơi của chín tầng kinh đầu hiện lên rõ ràng—đúng đoạn căn bản giúp giữ tĩnh mạch khi gặp thiên lôi."
           },
           "failure": {
-            "text": "Khí tức Hóa Thần của ngươi làm lớp sương tan đột ngột; vị tăng nhân bên trong lập tức im tiếng, chỉ còn âm vang đứt quãng dội lại vách đá."
+            "text": "Khí tức Hóa Thần của ngươi làm lớp sương tan đột ngột; vị đạo trưởng bên trong lập tức im tiếng, chỉ còn âm vang đứt quãng dội lại vách đá."
           }
         },
         {
@@ -28065,7 +28077,7 @@
           }
         },
         {
-          "label": "Chắp tay cáo từ, không nhúng vào di chúc của lão tăng",
+          "label": "Chắp tay cáo từ, không nhúng vào di chúc của lão quán chủ",
           "success": {
             "text": "Sương sớm khép lại sau vai ngươi; tiếng đọc kinh trong viện cũ nhỏ dần như tiếng lá khô chạm đá."
           }
@@ -28095,14 +28107,14 @@
         {
           "label": "Gợi chuyện sổ sách giấu thật của các cựu tộc để ép hai bên mở lòng",
           "success": {
-            "text": "Nghe ngươi nhắc tới cái giá của những bức thư và cuốn sổ che đậy suốt nhiều đời, {npc} buông chiếc kẹp than xuống và thừa nhận ngay cả chưởng môn cũng không biết lò này đang luyện thứ gì."
+            "text": "Nghe ngươi nhắc tới cái giá của những bức thư và cuốn sổ che đậy suốt nhiều đời, {npc} buông chiếc kẹp than xuống, thừa nhận ngay cả chưởng môn cũng không biết lò này đang luyện thứ gì—và rằng thiếu Tử Yên Lô hóa giải, lõi đan vẫn ngậm ba sợi hỏa độc chưa trừ nổi."
           }
         }
       ]
     },
     "st_a8h_03_3": {
       "title": "Di Ngôn Dưới Ngọn Đèn Tàn",
-      "text": "Ngọn bấc trong am Vân Khởi chỉ còn đốm đỏ bằng hạt đậu. Hơi thở {other} đã mỏng như sương trên cỏ úa; trên án gỗ đặt một bó thẻ tre viết tay chín tầng kinh đầu, cột bằng sợi gai cũ. Ngoài cửa, người đưa tin của Ngu Lam Sơn và đệ tử thân tín của Úy Thanh Diễm cùng đứng chờ dưới mái hiên mưa.",
+      "text": "Ngọn bấc trong Vân Khởi Quán chỉ còn đốm đỏ bằng hạt đậu. Hơi thở {other} đã mỏng như sương trên cỏ úa; trên án gỗ đặt một bó thẻ tre viết tay chín tầng kinh đầu, cột bằng sợi gai cũ. Ngoài cửa, người đưa tin của Ngu Lam Sơn và đệ tử thân tín của Úy Thanh Diễm cùng đứng chờ dưới mái hiên mưa.",
       "log": "{root} khép lại di nguyện chín tầng Không Sơn kinh bên giường {other}.",
       "choices": [
         {
@@ -28114,7 +28126,7 @@
         {
           "label": "Đứng tên Hóa Thần bảo hộ lời thề đọc kinh hằng năm của Vân Khởi Quán",
           "success": {
-            "text": "Nghe ngươi đóng dấu hộ trì cho am nhỏ, hai vai {other} buông lỏng hẳn trong tiếng mưa đều. Kinh sách của Thúy Vi sẽ mãi khuyết nửa đầu, nhưng giữa đại lục chỉ tính lợi hại này, vẫn còn một lời hứa sáu trăm tám mươi năm không bị phá bỏ."
+            "text": "Nghe ngươi đóng dấu hộ trì cho ngôi quán nhỏ, hai vai {other} buông lỏng hẳn trong tiếng mưa đều. Kinh sách của Thúy Vi sẽ mãi khuyết nửa đầu, nhưng giữa đại lục chỉ tính lợi hại này, vẫn còn một lời hứa sáu trăm tám mươi năm không bị phá bỏ."
           }
         },
         {
@@ -28145,7 +28157,7 @@
         {
           "label": "Tới thẳng Lạc Nhạn Hồ gặp Cảnh Trường Thiên trước khi động vào trận cổ",
           "success": {
-            "text": "Muốn tháo một đại trận gần bốn trăm năm, phải hỏi người cuối cùng còn sống bước ra từ cánh đồng năm tám trăm linh hai. {other} chỉ lặng lẽ gập mảnh vải tro lại, hẹn chờ ngươi ở bờ sương."
+            "text": "Muốn tháo một đại trận gần bốn trăm năm, phải hỏi người cuối cùng còn sống bước ra từ cánh đồng năm tám trăm linh ba. {other} chỉ lặng lẽ gập mảnh vải tro lại, hẹn chờ ngươi ở bờ sương."
           }
         },
         {
@@ -28158,7 +28170,7 @@
     },
     "st_a8h_04_2a": {
       "title": "Vòng Ấn Mây Ráng Chiều",
-      "text": "Giữa tâm đồng xương, bảy tảng đá khắc ấn tổ sư Nhan Tề Phi xếp thành vòng kín, từng khe nứt đang rỉ ra làn khói xám tanh mùi đất mục. Ngay sát rìa vòng gần đường sông cũ, thanh kiếm xanh Thanh Sương vẫn nằm yên giữa đống xương giáp gỉ sét, vỏ kiếm đã mục chỉ còn lưỡi lạnh trong vắt.",
+      "text": "Giữa tâm đồng xương, bảy tảng đá khắc ấn tổ sư Nhan Cô Vụ xếp thành vòng kín, từng khe nứt đang rỉ ra làn khói xám tanh mùi đất mục. Ngay sát rìa vòng gần đường sông cũ, thanh kiếm xanh Thanh Sương vẫn nằm yên giữa đống xương giáp gỉ sét, vỏ kiếm đã mục chỉ còn lưỡi lạnh trong vắt.",
       "log": "{root} bước vào tâm vòng đá cổ giữa Chiết Kích Nguyên.",
       "choices": [
         {
@@ -28186,7 +28198,7 @@
         {
           "label": "Đặt thẳng sự thật năm 802 lên bàn, đòi lão cùng quay lại đồng xương",
           "success": {
-            "text": "{npc} buông roi gỗ rơi xuống cát, hít một hơi dài. \"Ba trăm chín mươi bảy năm nay ta dạy kỷ luật nghiêm đến mức đệ tử sợ chết khiếp, chỉ vì chính ta năm đó vứt kiếm bỏ chạy. Đi thôi—đừng để sương tràn sang Vô Định Thành.\""
+            "text": "{npc} buông roi gỗ rơi xuống cát, hít một hơi dài. \"Gần bốn thế kỷ nay ta dạy kỷ luật nghiêm đến mức đệ tử sợ chết khiếp, chỉ vì chính ta năm đó vứt kiếm bỏ chạy. Đi thôi—đừng để sương tràn sang Vô Định Thành.\""
           },
           "failure": {
             "text": "Nỗi nhục bốn trăm năm biến thành cơn phòng vệ sắt đá; {npc} rút ngay thẻ lệnh báo về Lạc Hà Tông, quyết không để ngoại nhân bới mộ tổ sư."
@@ -28223,14 +28235,14 @@
         {
           "label": "Gửi bản dập ấn và chứng vật về Thiên Xu cùng các tộc Thu Thủy Loan",
           "success": {
-            "text": "Không cần động một giọt máu mới, bản dập ấn mây ráng chiều lập tức buộc Lạc Hà phải tự tay tháo trận dưới sự giám sát của thiên hạ. {other} cúi đầu nhặt một nắm đất sạch bỏ vào túi—món nợ ba trăm năm với bạn cũ coi như trả xong, dù thù hận biên giới lại nổi sóng."
+            "text": "Không cần động một giọt máu mới, bản dập ấn cùng lời chứng trận cổ lập tức buộc Lạc Hà phải tự tay tháo trận dưới sự giám sát của thiên hạ. {other} cúi đầu nhặt một nắm đất sạch bỏ vào túi—món nợ ba trăm năm với bạn cũ coi như trả xong, dù thù hận biên giới lại nổi sóng."
           }
         }
       ]
     },
     "st_a8h_05_1": {
       "title": "Hạn Năm Mươi Ngày Trên Án Sổ",
-      "text": "Trong lầu tính sổ ở {place}, {other} đặt ba mươi tờ khế ước đã đánh số ngay ngắn cạnh hộp sáp đỏ, đầu ngón tay dừng đúng dòng định giá cao nhất: tên Tô Hiểu Chu, huyết mạch của chưởng môn Lạc Hà Tông. \"Từ đây ra Cựu Hà Viện đi gấp cũng mất năm mươi ngày,\" bà nói giọng gọn khô. \"Ta chẳng ép Lạc Hà bán con cháu—chỉ ghi rõ thiếu một chữ ký thì cả ba mươi bản đều hủy, còn chiếc nhẫn kho bạc cứ theo lệ mà đáo hạn.\"",
+      "text": "Trong lầu tính sổ ở {place}, {other} đặt ba mươi tờ khế phụ thế chấp còn sót lại từ vụ thanh toán nợ Lạc Hà năm 1179 cạnh hộp sáp đỏ, đầu ngón tay dừng đúng dòng định giá cao nhất: tên Tô Hiểu Chu, huyết mạch của chưởng môn Lạc Hà Tông. \"Từ đây ra Cựu Hà Viện đi gấp cũng mất năm mươi ngày,\" bà nói giọng gọn khô. \"Ta chẳng ép Lạc Hà bán con cháu—chỉ ghi rõ thiếu một chữ ký chuộc lại thì cả ba mươi bản phụ khế đều hủy, còn điều khoản ràng buộc quanh chiếc Nhẫn Độc Áp cứ theo lệ mà đáo hạn.\"",
       "log": "{other} mời {root} ngồi chứng kiến gói ba mươi khế ước của Lạc Hà Tông.",
       "choices": [
         {
@@ -28348,9 +28360,9 @@
       ]
     },
     "st_a8h_06_1": {
-      "title": "Nếp Gấp Bốn Trăm Bảy Mươi Sáu Năm",
-      "text": "Tro núi lửa ở Chúc Dung Khẩu rơi chậm như tuyết xám, bám thành một lớp mỏng trên đôi vai không nhúc nhích của {other}. Lão rút từ tay áo ra tờ giấy gấp tư đã sờn mép, nét mực son bốn trăm bảy mươi sáu năm ngả sang màu gỉ sắt: \"Đêm ở Cô Thành ta đốt người trên yên ngựa rồi mới nhặt thấy tờ này. Đốt nó đi chỉ mất một mồi lửa—nhưng hễ đốt xong, trên đời chẳng còn ai nhớ Phó Thanh Mai từng đi qua ải đó.\"",
-      "log": "{other} cho {root} thấy tờ giấy mực đỏ bốn trăm năm tại Chúc Dung Khẩu.",
+      "title": "Nếp Gấp Gần Năm Thế Kỷ",
+      "text": "Tro núi lửa ở Chúc Dung Khẩu rơi chậm như tuyết xám, bám thành một lớp mỏng trên đôi vai không nhúc nhích của {other}. Lão rút từ tay áo ra tờ giấy gấp tư đã sờn mép, nét mực son gần năm thế kỷ ngả sang màu gỉ sắt: \"Đêm ở Cô Thành ta đốt người trên yên ngựa rồi mới nhặt thấy tờ này. Đốt nó đi chỉ mất một mồi lửa—nhưng hễ đốt xong, trên đời chẳng còn ai nhớ Phó Thanh Mai từng đi qua ải đó.\"",
+      "log": "{other} cho {root} thấy tờ giấy mực đỏ gần năm thế kỷ tại Chúc Dung Khẩu.",
       "choices": [
         {
           "label": "Hỏi thẳng vì sao lão giữ tờ giấy ấy suốt bốn thế kỷ không đốt cũng không trả",
@@ -28358,13 +28370,13 @@
             "text": "{other} mở nếp gấp để lộ ba dòng hẹn về nhà trước tiết Đông Chí của Phó Thanh Mai. \"Vì ta sợ mình quên mất bàn tay này từng làm chuyện gì. Đạo hữu xuống Nghĩa Đường gặp Sử Hoành Dực đi—trong kho năm 1090 còn một thanh kiếm đỏ của Băng Tâm Các mà cung ta giấu tới tận hôm nay.\""
           },
           "failure": {
-            "text": "Ánh nhìn dò xét khiến {other} gấp gọn tờ giấy nhét lại vào tay áo; hơi nóng từ bệ tro dâng lên rát mặt, lão chỉ chỉ tay về phía Nghĩa Đường mà không mở lời thêm."
+            "text": "Ánh nhìn dò xét khiến {other} gấp gọn tờ giấy nhét lại vào tay áo; hơi nóng từ bệ tro dâng lên rát mặt, lão chỉ khẽ hất tay về phía Nghĩa Đường mà không mở lời thêm."
           }
         },
         {
           "label": "Hỏi sang kho niêm phong năm 1090 ở Nghĩa Đường thay vì chạm vào tờ giấy cũ",
           "success": {
-            "text": "Lớp tro trên đầu gối {other} khẽ trượt xuống. \"Đạo hữu thính tai lắm. Thanh kiếm đỏ đó nằm dưới Nghĩa Đường trăm mười năm rồi—nhưng muốn mở khóa, ngươi phải đi qua mặt Sử Hoành Dực trước.\""
+            "text": "Lớp tro trên đầu gối {other} khẽ trượt xuống. \"Đạo hữu thính tai lắm. Thanh kiếm đỏ đó nằm dưới Nghĩa Đường hơn một thế kỷ rồi—nhưng muốn mở khóa, ngươi phải đi qua mặt Sử Hoành Dực trước.\""
           }
         },
         {
@@ -28405,7 +28417,7 @@
         {
           "label": "Trở về đốt tờ giấy mực đỏ cùng {other} và để thanh kiếm nằm yên trong kho",
           "success": {
-            "text": "Tờ giấy bốn trăm bảy mươi sáu năm hóa thành nhúm tro đen rơi hòa vào miệng núi lửa. Nam Bắc tránh được một cuộc huyết chiến vô nghĩa—nhưng chính tay ngươi vừa xóa sạch dấu vết cuối cùng của Phó Thanh Mai."
+            "text": "Tờ giấy gần năm thế kỷ hóa thành nhúm tro đen rơi hòa vào miệng núi lửa. Nam Bắc tránh được một cuộc huyết chiến vô nghĩa—nhưng chính tay ngươi vừa xóa sạch dấu vết cuối cùng của Phó Thanh Mai."
           }
         },
         {
@@ -28424,7 +28436,7 @@
     },
     "st_a8h_07_1": {
       "title": "Vòng Đồng Cắt Nửa Đêm Bên Tinh Lạc Hồ",
-      "text": "Mặt nước Tinh Lạc Hồ phẳng như gương đồng mới mài, vậy mà đúng vị trí sao Bắc Đẩu chỉ còn một khoảng nước tối mờ. {other} dùng ngón cái miết nhẹ lên vết khắc năm sáu trăm năm mươi còn sắc mạt đồng trên vòng trong Tuyền Cơ Nghi: \"Năm trăm năm mươi năm nay ta bỏ sót ngôi sao của Khuy Thiên để giữ yên trời đất cho Thiên Xu Tông. Tới đêm năm 1188 thấy sao chủ tắt dưới đáy hồ, mới hay trời có sập cũng chẳng hỏi lịch pháp.\"",
+      "text": "Mặt nước Tinh Lạc Hồ phẳng như gương đồng mới mài, vậy mà đúng vị trí sao Bắc Đẩu chỉ còn một khoảng nước tối mờ. {other} dùng ngón cái miết nhẹ lên vết khắc năm sáu trăm năm mươi còn sắc mạt đồng trên vòng trong Tuyền Cơ Nghi: \"Hơn năm thế kỷ nay ta bỏ sót ngôi sao của Khuy Thiên để giữ yên trời đất cho Thiên Xu Tông. Tới đêm năm 1188 thấy sao chủ tắt dưới đáy hồ, mới hay trời có sập cũng chẳng hỏi lịch pháp.\"",
       "log": "{other} tiết lộ vòng Tuyền Cơ Nghi mới cắt và điềm sao năm 1188 bên Tinh Lạc Hồ.",
       "choices": [
         {
@@ -28555,13 +28567,13 @@
     },
     "st_a8h_08_2": {
       "title": "Vết Nứt Năm 508 Ở Thiết Tỏa Quan",
-      "text": "Giữa khe đá gió lùa của Thiết Tỏa Quan, {other} chỉ xuống một vết nứt cạn chạy dài qua nền đá xanh. \"Sư phụ Kỳ Tùng Ẩn không chết già,\" giọng bà bình thản như đọc bia mộ. \"Năm 508 ở đây, một kích của Chung Hoài Cực đã làm nứt lõi đạo của ông. Vết thương ăn mòn thọ nguyên suốt trăm tám mươi năm; năm 668 ông tiến ra Lãnh Độ khi biết mình sắp tắt thở, chỉ để để lại cho đệ tử một dải bờ biển—còn Chung Hoài Cực nhường bước vì cũng nhìn ra điều đó.\"",
+      "text": "Giữa khe đá gió lùa của Thiết Tỏa Quan, {other} chỉ xuống một vết nứt cạn chạy dài qua nền đá xanh. \"Sư phụ Kỳ Tùng Ẩn không chết già,\" giọng bà bình thản như đọc bia mộ. \"Năm 508 ở đây, một kích của Chung Hoài Cực đã làm nứt lõi đạo của ông. Vết thương ăn mòn thọ nguyên suốt trăm sáu mươi năm; năm 668 ông tiến ra Hàn Tân khi biết mình sắp tắt thở, chỉ để lại cho đệ tử một dải bờ biển—còn Chung Hoài Cực nhường bước vì cũng nhìn ra điều đó.\"",
       "log": "{other} kể lại vết thương năm 508 của Kỳ Tùng Ẩn tại Thiết Tỏa Quan với {root}.",
       "choices": [
         {
           "label": "Đặt tay lên vết nứt năm 508 cảm nhận dư chấn đạo thương giữa hai vị tổ sư",
           "success": {
-            "text": "Trong vết đá lạnh có hai luồng đạo ý từng giao nhau rồi cùng thu lại—một người đánh để để lại đường sống cho hậu bối, một người ngừng tay vì trọng kẻ sắp chết. Nhịp sóng thứ mười lăm bỗng hiện rõ thêm một tầng."
+            "text": "Trong vết đá lạnh có hai luồng đạo ý từng giao nhau rồi cùng thu lại—một người đánh để lại đường sống cho hậu bối, một người ngừng tay vì trọng kẻ sắp chết. Nhịp sóng thứ mười lăm bỗng hiện rõ thêm một tầng."
           },
           "failure": {
             "text": "Dư chấn đạo thương năm 508 dội ngược vào Đạo Nguyên làm ngực ngươi nhói lạnh; vết nứt cũ ấy nhắc rằng kẻ nào mang nợ nặng cũng khó bước nhẹ qua cửa trên."
@@ -28577,7 +28589,7 @@
     },
     "st_a8h_08_3": {
       "title": "Bức Thư Chưa Niêm Dưới Đĩa Cúng",
-      "text": "Trên Thái Nhất Phong, {npc} nâng chiếc bát gốm bám bụi dưới bàn thờ tổ Thiên Xu Tông, lấy ra một bản chép tay không đóng sáp ghi năm sáu trăm bảy mươi hai—bức thư Chung Hoài Cực viết lúc cuối đời, thừa nhận mình ân hận vì lệ ngoại Lãnh Độ và sợ hậu thế coi lời tổ sư là bất khả xâm phạm. Cả hai vị khai sơn năm xưa đều nhắm mắt khi đã nhìn thấu vết nứt của chính mình.",
+      "text": "Trên Thái Nhất Phong, {npc} nâng chiếc bát gốm bám bụi dưới bàn thờ tổ Thiên Xu Tông, lấy ra một bản chép tay không đóng sáp ghi năm sáu trăm bảy mươi hai—bức thư Chung Hoài Cực viết lúc cuối đời, thừa nhận mình ân hận vì lệ ngoại Hàn Tân và sợ hậu thế coi lời tổ sư là bất khả xâm phạm. Cả hai vị khai sơn năm xưa đều nhắm mắt khi đã nhìn thấu vết nứt của chính mình.",
       "log": "{npc} cho {root} đọc bức thư năm 672 của Chung Hoài Cực trên Thái Nhất Phong.",
       "choices": [
         {
@@ -28719,7 +28731,7 @@
       "log": "{root} phát hiện điều khoản sang tên ẩn trong bản khế thế chấp của {other}.",
       "choices": [
         {
-          "label": "Gạch tên hai lão thợ, tự lấy bản mệnh Trúc Cơ của mình thế chấp thay",
+          "label": "Gạch tên hai lão thợ, tự lấy bản mệnh tu hành của mình thế chấp thay",
           "success": {
             "text": "{other} nhìn nét bút đỏ gạch chéo hai dòng tên, gõ nhẹ cán bút lên cạnh bàn tính: \"Lâu lắm rồi mới thấy tán tu chịu đứng ra gánh nợ thay người cùng hầm. Được, ta giảm hai phần lãi mùa đông, nhưng hễ ngươi trễ hạn thì nợ tính thẳng vào túi ngươi.\""
           },
@@ -28740,8 +28752,8 @@
     },
     "st_a8o_01_4a": {
       "title": "Đội Tuần Mạch Trong Sương Sớm",
-      "text": "Sương sớm chưa tan khỏi khe đá, gậy đo mạch bịt sắt đã gõ cộp cộp trước miệng hầm. {npc} của Thiên Xu Tông đứng ngoài hàng rào cọc gỗ, áo đạo xanh sẫm không dính một hạt bùn. \"Nhánh mạch phụ thuộc địa giới Tinh Tủy Mạch, khai thác không giấy phép đều tính tội trộm linh mạch. Nộp người cầm đầu cùng toàn bộ quặng đã đào, ta để những kẻ còn lại mang đủ y phục xuống núi.\"",
-      "log": "{root} chạm mặt {npc} và đội tuần tra Thiên Xu Tông ngay trước cửa hầm mạch hoang.",
+      "text": "Sương sớm chưa tan khỏi khe đá, gậy đo mạch bịt sắt đã gõ cộp cộp trước miệng hầm. Đội trưởng tuần mạch {npc} mang lệnh bài chấp pháp của Dương Minh Chính đứng ngoài hàng rào cọc gỗ, áo đạo xanh sẫm Thiên Xu Tông không dính một hạt bùn. \"Nhánh mạch phụ thuộc địa giới Tinh Tủy Mạch, khai thác không giấy phép đều tính tội trộm linh mạch. Nộp người cầm đầu cùng toàn bộ quặng đã đào, ta để những kẻ còn lại mang đủ y phục xuống núi.\"",
+      "log": "{root} chạm mặt đội trưởng tuần mạch {npc} mang lệnh của Dương Minh Chính ngay trước cửa hầm mạch hoang.",
       "choices": [
         {
           "label": "Chặn cửa hầm cản bước tuần tra để nhóm tán tu rút đồ nghề",
@@ -28749,7 +28761,7 @@
             "text": "Mấy chiêu chặn cửa đánh bật mũi gậy đo mạch khiến đội tuần tra phải chững lại giữa sương mù. Phía sau lưng ngươi, đám tán tu kịp dỡ cột chống phụ bịt kín nhánh trong trước khi rút qua khe suối."
           },
           "failure": {
-            "text": "Áp lực từ bậc cao thủ Thiên Xu Tông ép ngươi lùi sát vách hầm; kèo gỗ tầng trên gãy rắc đổ ụp xuống che mất nửa đường lò, túi linh thạch va vỡ rải rác trên nền đá ẩm. Đám tán tu tháo chạy tán loạn trong tiếng quát bắt người."
+            "text": "Đòn ép dồn dập của đội trưởng tuần mạch Thiên Xu Tông đẩy ngươi lùi sát vách hầm; kèo gỗ tầng trên gãy rắc đổ ụp xuống che mất nửa đường lò, túi linh thạch va vỡ rải rác trên nền đá ẩm. Đám tán tu tháo chạy tán loạn trong tiếng quát bắt người."
           }
         },
         {
@@ -28790,7 +28802,7 @@
     },
     "st_a8o_01_5": {
       "title": "Khép Sổ Đường Mạch Hoang",
-      "text": "Đầu đông tuyết mỏng phủ kín lối mòn Dao Quang Lĩnh. Dưới khe đá phiến, hơi linh khí vẫn rỉ ra từng luồng mảnh như hơi thở người già. Giờ đây không còn đường vòng nào giữa ba ngả: giữ hầm chui ngoài sổ sách, nhận giấy bảo kê hút máu của {other}, hay khép cửa hầm nộp thẳng cho Thiên Xu Tông.",
+      "text": "Đầu đông tuyết mỏng phủ kín lối mòn Dao Quang Lĩnh. Dưới khe đá phiến, hơi linh khí vẫn rỉ ra từng luồng mảnh như hơi thở người già. Giờ đây không còn đường vòng nào nữa: giữ hầm chui ngoài sổ sách, chốt bản khế bảo kê của {other}, nộp thẳng cho Thiên Xu Tông, hay tự tay bịt hầm rút lui.",
       "log": "{root} chốt quyết định cuối cùng cho đường mạch hoang ngoài Dao Quang Lĩnh.",
       "choices": [
         {
@@ -28800,9 +28812,9 @@
           }
         },
         {
-          "label": "Ký dứt khoát khế thế chấp ba mươi năm dưới dấu nhà họ Từ",
+          "label": "Ký dứt khoát bản khế thế chấp đã thỏa thuận dưới dấu nhà họ Từ",
           "success": {
-            "text": "Con dấu thương hội nhà họ Từ chặn được đội tuần tra, đổi lấy ba mươi năm trích sáu phần linh thạch. {other} cấp cho ngươi thẻ thông hành khu lò Thiên Quyền Thị—còn ánh mắt bảy gã tán tu mỗi kỳ nộp lãi đủ làm lòng ngươi nặng trĩu."
+            "text": "Con dấu thương hội nhà họ Từ chặn được đội tuần tra, đổi lấy kỳ hạn trích sáu phần linh thạch đã ghi trong khế. {other} cấp cho ngươi thẻ thông hành khu lò Thiên Quyền Thị—còn ánh mắt bảy gã tán tu mỗi kỳ nộp lãi đủ làm lòng ngươi nặng trĩu."
           }
         },
         {
@@ -28810,12 +28822,18 @@
           "success": {
             "text": "Thiên Xu Tông lập tức niêm phong nhánh mạch, phát thưởng linh thạch cùng giấy thông hành hợp pháp cho ngươi. Đám tán tu tản chạy trong đêm tuyết, để lại trên cột gỗ cửa hầm một nhát dao khắc chéo tên ngươi."
           }
+        },
+        {
+          "label": "Bịt kín cửa hầm rồi rút tay trắng trước khi cả hai phía kịp siết sổ",
+          "success": {
+            "text": "Ngươi tự tay giật sập hai kèo chống ngoài miệng hầm để sỏi đá lấp kín khe rò linh khí. Cả nhà họ Từ lẫn đội tuần tra Thiên Xu Tông đều chẳng thu được mảnh quặng nào—còn ngươi cùng nhóm tán tu trắng tay rời Dao Quang Lĩnh trong gió bắc."
+          }
         }
       ]
     },
     "st_a8o_02_1": {
       "title": "Vết Sứt Nửa Sợi Tóc Trên Ấn Sáp",
-      "text": "Quầy sau Vật Hoa Thị bốc mùi chu sa và đất sét nung. Bảy bình đan phá cảnh đóng ấn Thiên Bảo Trai đang rao bán rẻ hơn giá thị trường một phần ba—vừa đủ cám dỗ bất kỳ tán tu nào không có suất đan tông môn. {other} lấy móng tay cạo nhẹ lớp sáp son trên cổ bình sứ rồi thổi bay lớp bột đỏ. \"Đất lò Vô Định Thành, trộn ba phân đan độc ngủ ngầm—kẻ khắc dấu Thiên Bảo Trai này tay nghề chẳng tồi, chỉ tiếc lưỡi đục sứt mất nửa sợi tóc. Mười năm tích cóp mua một viên phá cảnh, uống vào cháy kinh mạch thì đi kiện ai?\" Gã đóng nắp bình cái cạch, chìa tay đòi ba khối linh thạch tiền thuốc thử.",
+      "text": "Quầy sau Vật Hoa Thị bốc mùi chu sa và đất sét nung. Bảy bình đan phá cảnh đóng ấn Thiên Bảo Trai đang rao bán rẻ hơn giá thị trường một phần ba—vừa đủ cám dỗ bất kỳ tán tu nào không có suất đan tông môn. {other} lấy móng tay cạo nhẹ lớp sáp son trên cổ bình sứ rồi thổi bay lớp bột đỏ. \"Đất lò Vô Định Thành, trộn ba phân đan độc ngủ ngầm—kẻ khắc dấu Thiên Bảo Trai này tay nghề chẳng tồi, chỉ tiếc lưỡi đục sứt mất nửa sợi tóc. Mười năm tích cóp mua một viên phá cảnh, uống vào cháy kinh mạch thì đi kiện ai?\" Gã đóng nắp bình cái cạch, chìa tay đòi mười sáu khối linh thạch tiền thuốc thử.",
       "log": "{root} phát hiện vết sứt trên dấu kiểm đan giả cùng {other} tại Vật Hoa Thị.",
       "choices": [
         {
@@ -28849,10 +28867,10 @@
         {
           "label": "Ép họ gỡ bỏ dấu giả, rao bán thẳng như đan đào phế lò kèm lời cảnh báo",
           "success": {
-            "text": "Lão tán tu cúi nhìn đôi bàn tay run bần bật của mình rồi thở hắt ra, đặt hai bình chưa đóng sáp xuống cạnh bếp than—nhưng vẫn ôm khư khư con dấu đồng không chịu buông hẳn."
+            "text": "Lão tán tu cúi nhìn đôi bàn tay run bần bật của mình rồi thở hắt ra, đặt cả bảy bình chưa đóng sáp xuống cạnh bếp than—nhưng vẫn ôm khư khư con dấu đồng không chịu buông hẳn."
           },
           "failure": {
-            "text": "Bị dồn vào đường cùng, lão cầm đầu nổi điên đập vỡ hai bình sứ vào vách gạch làm bụi đan độc tạt thẳng vào mặt ngươi rồi ôm con dấu đồng lao vào hẻm tối, gào lên thà chết ở đây còn hơn già mục ở Trúc Cơ."
+            "text": "Bị dồn vào đường cùng, lão cầm đầu nổi điên bật nắp một bình sứ hắt thẳng bụi đan độc vào mặt ngươi rồi ôm con dấu đồng lao vào hẻm tối, gào lên thà chết ở đây còn hơn già mục ở Trúc Cơ."
           }
         },
         {
@@ -28862,9 +28880,9 @@
           }
         },
         {
-          "label": "Lấy một viên đan phế lò kèm phí im miệng, dẫn mối bán kín bốn bình còn lại",
+          "label": "Lấy một viên đan phế lò kèm phí im miệng, dẫn mối bán kín sáu bình còn lại",
           "success": {
-            "text": "Lão cầm đầu lập tức nhét bình sứ bọc vải dầu cùng túi linh thạch vào ngực ngươi. Cả ba gã tán tu già biết ngươi đã nhúng chàm chung một nồi tro."
+            "text": "Lão cầm đầu lập tức nhét bình sứ bọc vải dầu cùng túi linh thạch vào ngực ngươi. Cả ba kẻ tán tu già biết ngươi đã nhúng chàm chung một nồi tro."
           }
         }
       ]
@@ -28877,7 +28895,7 @@
         {
           "label": "Chặn đầu hẻm đập nát con dấu giả trước mặt nhóm tán tu liều mạng",
           "success": {
-            "text": "Con dấu đồng nứt đôi dưới mũi kiếm, bốn bình đan độc đổ rải xuống nền gạch ướt. {other} mở cửa sau ném ra một hộp thuốc giải độc không lấy tiền; từ sáng đó giá đan sạch ở Vật Hoa Thị tăng vọt, nhưng không tán tu nào cháy kinh mạch vì dấu giả."
+            "text": "Con dấu đồng nứt đôi dưới mũi kiếm, cả bảy bình đan độc đổ rải xuống nền gạch ướt. {other} mở cửa sau ném ra một hộp thuốc giải độc không lấy tiền; từ sáng đó giá đan sạch ở Vật Hoa Thị tăng vọt, nhưng không tán tu nào cháy kinh mạch vì dấu giả."
           },
           "failure": {
             "text": "Lưỡi đao liều chết của kẻ hết thọ nguyên chém sượt vai ngươi, bụi đan độc từ bình vỡ xộc thẳng vào phổi. Đợi ngươi gượng dậy khỏi vũng bùn, hòm đan giả đã hòa lẫn vào phiên chợ sáng cùng nửa túi linh thạch của ngươi."
@@ -28886,7 +28904,7 @@
         {
           "label": "Đứng sang bên để chấp sự Thiên Bảo Trai thu hồi con dấu và bắt người",
           "success": {
-            "text": "Xích sắt Thiên Bảo Trai khóa tay ba gã tán tu già dẫn thẳng về mỏ quặng trả nợ mười năm. Chấp sự kiểm đan giao cho ngươi thẻ ưu đãi định giá đan dược cùng tiền thưởng, còn tiếng chửi rủa nghẹn đắng sau lưng kéo dài tới tận bến đò."
+            "text": "Xích sắt Thiên Bảo Trai khóa tay ba kẻ tán tu già dẫn thẳng về mỏ quặng trả nợ mười năm. Chấp sự kiểm đan giao cho ngươi thẻ ưu đãi định giá đan dược cùng tiền thưởng, còn tiếng chửi rủa nghẹn đắng sau lưng kéo dài tới tận bến đò."
           }
         },
         {
@@ -28894,12 +28912,18 @@
           "success": {
             "text": "Dược lực nóng rát đẩy tu vi ngươi nhích lên một đoạn rõ rệt nhưng để lại lớp cặn đan độc đặc quánh trong kinh mạch. Sau khung cửa gỗ, {other} thổi tắt đèn, từ đó không bao giờ mở quầy bán thuốc cho ngươi nữa."
           }
+        },
+        {
+          "label": "Lùi khỏi con hẻm để nhóm tán tu già tự mang hòm đan giả trà trộn vào phiên chợ",
+          "success": {
+            "text": "Ngươi thu bước nhường lối giữa màn sương canh năm. Hòm đan giả trôi vào phiên chợ sáng làm giá thuốc sạch tụt dốc trong cơn hỗn loạn; sau khung cửa gỗ, {other} sập mạnh cánh chớp mà chẳng thốt nửa lời."
+          }
         }
       ]
     },
     "st_a8o_03_1": {
       "title": "Hộp Gỗ Tuyết Tùng Trong Học Đường",
-      "text": "Được mời dự kỳ tái định ranh giới mười năm tại học đường Phong Lâm Trấn, ngươi tiếp nhận hộp gỗ tuyết tùng chứa bốn mươi năm thư qua lại giữa nhà họ Tạ và nhà họ Vương ở Đạo Hương Trấn. Từ nhỏ đã rèn nét bút gia tộc, mắt ngươi lập tức dừng ở nét móc cuối mỗi phong thư hồi âm từ sau năm Thiên Nguyên 1160: dù đổi giọng văn cứng cỏi hơn, chỗ gãy nét do khớp ngón tay chai cứng lại trùng khớp từng ly với thủ bút của chính gia chủ {other}.",
+      "text": "Được nhà họ Tạ mời làm nhân chứng đồng đạo thế gia trong kỳ tái định ranh giới mười năm tại học đường Phong Lâm Trấn, ngươi tiếp nhận hộp gỗ tuyết tùng chứa bốn mươi năm thư qua lại giữa nhà họ Tạ và nhà họ Vương ở Đạo Hương Trấn. Từ nhỏ đã rèn nét bút thế gia, mắt ngươi lập tức dừng ở nét móc cuối mỗi phong thư hồi âm từ sau năm Thiên Nguyên 1160: dù đổi giọng văn cứng cỏi hơn, chỗ gãy nét do khớp ngón tay chai cứng lại trùng khớp từng ly với thủ bút của chính gia chủ {other}.",
       "log": "{root} nhận ra nét gãy bút trùng khớp trong hộp thư Tạ–Vương bốn mươi năm tại Phong Lâm Trấn.",
       "choices": [
         {
@@ -28931,7 +28955,7 @@
       "log": "{other} thừa nhận bốn mươi năm tự viết hai nét bút để giữ thế gia tộc trước Lạc Hà Tông.",
       "choices": [
         {
-          "label": "Giữ kín bức bình phong giấy này thêm một đời, giúp thảo bản ước năm 1200",
+          "label": "Giữ kín bức bình phong giấy này thêm một đời, giúp thảo bản ước kỳ mới",
           "success": {
             "text": "Ngươi nhấc cây bút lông thỏ lên thử độ mềm đầu lông. Một gia tộc suy vi không đứng vững bằng trận pháp, mà bằng vẻ ngoài đủ khiến kẻ thu thuế chùn tay."
           }
@@ -28946,8 +28970,8 @@
     },
     "st_a8o_03_3a": {
       "title": "Bản Ước Mười Năm Trước Mắt Quản Sự Lạc Hà",
-      "text": "Sáng mười lăm, {npc} của Lạc Hà Tông tới hiên trước kiểm sổ ranh ruộng và chứng thực bản ước tái ký năm 1200. Trong thư phòng phía sau, tờ giấy sắc vàng đã viết xong nửa trang, còn thiếu nét móc đặc trưng và con dấu ranh đất đóng sáp tùng.",
-      "log": "{root} lo liệu bản ước tái ký năm 1200 ngay trước hiên kiểm sổ của {npc}.",
+      "text": "Sáng mười lăm, quản sự {npc} của Lạc Hà Tông tới hiên trước kiểm sổ ranh ruộng và chứng thực bản ước tái ký kỳ này. Trong thư phòng phía sau, tờ giấy sắc vàng đã viết xong nửa trang, còn thiếu nét móc đặc trưng và con dấu ranh đất đóng sáp tùng.",
+      "log": "{root} lo liệu bản ước tái ký kỳ mới ngay trước hiên kiểm sổ của quản sự {npc}.",
       "choices": [
         {
           "label": "Tự cầm bút lông thỏ mô phỏng nét nghiêng cũ và hơ sáp đóng dấu",
@@ -28955,11 +28979,11 @@
             "text": "Nét mực khô đều, đường sáp tròn không gợn bọt khí. Khi hộp gỗ mở ra ngoài hiên, {npc} chỉ đảo mắt qua dòng năm ký rồi hạ bút chứng thực thuế cũ giữ nguyên."
           },
           "failure": {
-            "text": "Lúc ấn dấu sáp còn nóng, góc mực dưới nhòe ra một vệt mảnh bằng hạt vừng. {npc} không nói toạc ra, nhưng khi đứng dậy bà bỏ lửng câu hẹn chiều nay bàn lại mức thu lúa linh của ba cánh đồng nam."
+            "text": "Lúc ấn dấu sáp còn nóng, góc mực dưới nhòe ra một vệt mảnh bằng hạt vừng. {npc} không nói toạc ra, nhưng khi đứng dậy quản sự bỏ lửng câu hẹn chiều nay bàn lại mức thu lúa linh của ba cánh đồng nam."
           }
         },
         {
-          "label": "Trả linh thạch thuê lão thợ khắc ấn về hưu ngoài phố đóng hộ dấu ranh",
+          "label": "Trả linh thạch thuê lão thợ khắc ấn đã giải nghệ ngoài phố đóng hộ dấu ranh",
           "success": {
             "text": "Dấu sáp sắc nét không tì vết, qua mắt trót lọt buổi kiểm sổ của {npc}. Đổi lại, ngoài hai người trong phòng, giờ có thêm một lão thợ già biết bí mật hộp thư nhà họ Tạ."
           }
@@ -28990,19 +29014,19 @@
     },
     "st_a8o_03_4a": {
       "title": "Lớp Hậu Bối Trước Hộp Thư Đóng Sáp",
-      "text": "Chiều xuống, mười mấy đệ tử trẻ nhà họ Tạ mặc áo gai mới xếp hàng bái lạy trước hộp gỗ tuyết tùng vừa đóng sáp năm 1200, ánh mắt sáng rực thề mười năm nữa sẽ vượt mặt đối thủ Đạo Hương Trấn. Bên cạnh hương án, {other} rút cây bút lông thỏ đặt ngang trước tay ngươi.",
+      "text": "Chiều xuống, mười mấy đệ tử trẻ nhà họ Tạ mặc áo gai mới xếp hàng bái lạy trước hộp gỗ tuyết tùng vừa đóng sáp kỳ mới, ánh mắt sáng rực thề mười năm nữa sẽ vượt mặt đối thủ Đạo Hương Trấn. Bên cạnh hương án, {other} rút cây bút lông thỏ đặt ngang trước tay ngươi.",
       "log": "{root} đứng trước lựa chọn cuối cùng về cây bút thứ hai của nhà họ Tạ.",
       "choices": [
         {
-          "label": "Nhận cây bút lông thỏ, tiếp tục giữ bức bình phong bốn mươi năm cho gia tộc",
+          "label": "Nhận cây bút lông thỏ, tiếp tục giữ bức bình phong bốn mươi năm giúp nhà họ Tạ",
           "success": {
             "text": "Ruộng linh Phong Lâm Trấn giữ trọn thuế cũ, {other} trao ngươi chìa khóa kho sách riêng cùng phần lễ tạ dày dặn. Chỉ mỗi khi nhìn đám thiếu niên luyện kiếm vì một bức thư không người gửi, đạo tâm ngươi lại gợn một vết lạnh."
           }
         },
         {
-          "label": "Bán chứng cứ đối chiếu sáp cho Lạc Hà đổi suất miễn thuế nhánh mình",
+          "label": "Bán chứng cứ đối chiếu sáp cho Lạc Hà đổi suất miễn thuế cho gia tộc mình",
           "success": {
-            "text": "Lạc Hà Tông lập tức tăng thuế điền Phong Lâm Trấn và cấp cho chi nhánh của ngươi thẻ miễn trưng thu cùng khoản thưởng hậu hĩnh. Đêm ấy trong từ đường, {other} tự tay gạch tên ngươi khỏi cuốn gia phả phụ."
+            "text": "Lạc Hà Tông lập tức tăng thuế điền Phong Lâm Trấn và cấp cho gia tộc của ngươi thẻ miễn trưng thu, ghi nhận công lao trong sổ Lạc Hà. Đêm ấy trong từ đường, {other} tự tay đốt bỏ tờ thiệp kết giao giữa hai họ trước bàn thờ tổ."
           }
         },
         {
@@ -29015,7 +29039,7 @@
     },
     "st_a8o_03_4b": {
       "title": "Bàn Đàm Phán Không Còn Bình Phong",
-      "text": "Giữa sảnh gỗ đơn sơ của Phong Lâm Trấn, không còn hộp thư đóng sáp che chắn. {npc} lật chậm từng trang sổ ruộng thật, hỏi thẳng nhà họ Tạ định trả gì cho Lạc Hà Tông khi thế cân bằng hai họ trên bình nguyên này không còn trên giấy tờ.",
+      "text": "Giữa sảnh gỗ đơn sơ của Phong Lâm Trấn, không còn hộp thư đóng sáp che chắn. Quản sự {npc} của Lạc Hà Tông lật chậm từng trang sổ ruộng thật, hỏi thẳng nhà họ Tạ định trả gì cho Lạc Hà Tông khi thế cân bằng hai họ trên bình nguyên này không còn trên giấy tờ.",
       "log": "{root} đàm phán trực diện với {npc} của Lạc Hà Tông sau khi phơi bày hộp thư giả.",
       "choices": [
         {
@@ -29027,20 +29051,20 @@
         {
           "label": "Dựa thế tộc đoàn kết xin chỉ nhường một thửa, tự bù tiền túi cho Lạc Hà",
           "success": {
-            "text": "Thấy cả tộc họ Tạ đứng thẳng hàng không tan rã, {npc} đồng ý chỉ thu một thửa ruộng biên đổi lấy khoản bù bằng linh thạch từ túi ngươi. Ruộng tổ giữ lại được thêm nửa phần, còn từ đường nhớ sâu tấm lòng của ngươi."
+            "text": "Thấy cả tộc họ Tạ đứng thẳng hàng không tan rã, {npc} đồng ý chỉ thu một thửa ruộng biên đổi lấy hai mươi bốn khối linh thạch từ túi ngươi. Ruộng tổ giữ lại được thêm nửa phần, còn từ đường nhớ sâu tấm lòng của ngươi."
           }
         },
         {
-          "label": "Bán riêng chứng cứ kiểm sổ cho Lạc Hà đổi thẻ miễn thu cho nhánh mình",
+          "label": "Bán riêng chứng cứ kiểm sổ cho Lạc Hà đổi thẻ miễn thu cho gia tộc mình",
           "success": {
-            "text": "{npc} tự tay đóng ấn miễn thuế riêng cùng khoản thưởng hậu hĩnh từ Lạc Hà Tông. Đứng sau rèm trúc, {other} thu lại nghiên mực, vĩnh viễn khép cửa từ đường trước bước chân ngươi."
+            "text": "{npc} tự tay đóng ấn miễn thuế riêng cho gia tộc ngươi cùng khoản thưởng hậu hĩnh từ Lạc Hà Tông. Đứng sau rèm trúc, {other} thu lại nghiên mực, vĩnh viễn cắt đứt giao hảo hai họ."
           }
         }
       ]
     },
     "st_a8o_04_1": {
       "title": "Mảnh Vữa Dưới Vòm Cầu Bắc",
-      "text": "Nước cạn dưới vòm cầu Bắc Song Kiều Trấn lộ ra thanh ngàm sắt gỉ đỏ mỗi lần xe quặng Chân Kim Các lăn rầm rập phía trên. {other} đặt một mảnh vữa vôi vừa bong ra đè lên góc tờ hồng thiếp của nhánh nhà họ Tưởng địa phương. \"Cột trụ phía đông nứt từ trận lũ năm ấy, nhà họ Ôn đã trát vữa che hai lần rồi. Nếu mùa thu này một xe quặng sụp xuống sông, cả trấn Song Kiều gánh tội không nổi. Biểu muội ngươi căn cốt sạch, gả đổi họ sang nhà họ Tưởng cũng chẳng đến nỗi chịu khổ—chỉ hỏi ngươi, người đã bước vào Trúc Cơ, có cầm lòng nổi để ba trăm nhân khẩu gánh thay một chữ họ hay không?\"",
+      "text": "Nước cạn dưới vòm cầu Bắc Song Kiều Trấn lộ ra thanh ngàm sắt gỉ đỏ mỗi lần xe quặng Chân Kim Các lăn rầm rập phía trên. Bậc trưởng bối thế giao {other} của nhà họ Ôn đặt một mảnh vữa vôi vừa bong ra đè lên góc tờ hồng thiếp của nhánh nhà họ Tưởng địa phương. \"Cột trụ phía đông nứt từ trận lũ năm ấy, nhà họ Ôn đã trát vữa che hai lần rồi. Nếu mùa thu này một xe quặng sụp xuống sông, cả trấn Song Kiều gánh tội không nổi. Cháu gái nhà họ Ôn căn cốt sạch, gả đổi họ sang nhà họ Tưởng cũng chẳng đến nỗi chịu khổ—chỉ hỏi ngươi, người thế giao đã bước sâu vào đạo đồ, có cầm lòng nổi để ba trăm nhân khẩu gánh thay một chữ họ hay không?\"",
       "log": "{root} kiểm tra vết nứt trụ cầu Bắc và tờ hồng thiếp đổi họ cùng {other}.",
       "choices": [
         {
@@ -29053,15 +29077,15 @@
           }
         },
         {
-          "label": "Gặp riêng biểu muội mười sáu tuổi trước khi trưởng lão khóa sảnh",
+          "label": "Gặp riêng cô cháu gái mười sáu tuổi nhà họ Ôn trước khi trưởng lão khóa sảnh",
           "success": {
-            "text": "Cô bé đã tự gói sẵn hộp bút gỗ và hai bộ áo vải thô đặt cuối giường. Giọng em nhỏ nhưng không run: \"Chỉ cần một lời của người, muội sẽ ký—chỉ sợ sang nhà họ Tưởng rồi, cả đời họ chỉ để muội ngồi canh sổ kho chứ chẳng cho tu hành nữa.\""
+            "text": "Cô bé đã tự gói sẵn hộp bút gỗ và hai bộ áo vải thô đặt cuối giường. Giọng em nhỏ nhưng không run: \"Chỉ cần một lời khuyên của tiền bối thế giao, cháu sẽ ký—chỉ sợ sang nhà họ Tưởng rồi, cả đời họ chỉ để cháu ngồi canh sổ kho chứ chẳng cho tu hành nữa.\""
           }
         },
         {
           "label": "Soi sổ đổi quả cân theo mùa của Tần Định Hành để tìm khe hở luật tu bổ",
           "success": {
-            "text": "Mục phụ lục năm 1184 của Ngọc Hành Đường cho phép trấn cầu tăng hai phân thuế qua sông nếu chứng minh đủ hóa đơn đá hộc tu sửa. Ngươi chép gọn điều khoản ấy vào lòng bàn tay trước giờ kiểm cân."
+            "text": "Mục phụ lục năm 1184 của Ngọc Hành Đường cho phép trấn cầu tăng hai phân thuế qua sông nếu chứng minh đủ phiếu mua đá hộc tu sửa. Ngươi chép gọn điều khoản ấy vào lòng bàn tay trước giờ kiểm cân."
           }
         }
       ]
@@ -29074,16 +29098,16 @@
         {
           "label": "Dẫn điều khoản tu bổ năm 1184 để chứng minh khoản phụ thu đúng luật",
           "success": {
-            "text": "Từng con số đá hộc và nhân công ăn khớp gọn ghẽ với phụ lục Ngọc Hành Đường. {npc} thu bộ quả cân đồng về hộp gỗ, cho phép gia tộc giữ thẻ thu phí thêm một mùa để hoàn tất sửa trụ."
+            "text": "Từng con số đá hộc và nhân công ăn khớp gọn ghẽ với phụ lục Ngọc Hành Đường. {npc} thu bộ quả cân đồng về hộp gỗ, cho phép nhà họ Ôn giữ thẻ thu phí thêm một mùa để hoàn tất sửa trụ."
           },
           "failure": {
-            "text": "Số liệu sổ cũ có hai trang ghi đúp không khớp sổ bến quặng. {npc} lập tức hạ bút phạt tiền công vụ và rút ngắn hạn chót sửa cầu xuống còn nửa tháng, đẩy cả gia tộc vào thế kẹt trước nhà họ Tưởng."
+            "text": "Số liệu sổ cũ có hai trang ghi đúp không khớp sổ bến quặng. {npc} lập tức hạ bút phạt tiền công vụ và rút ngắn hạn chót sửa cầu xuống còn nửa tháng, đẩy cả nhà họ Ôn vào thế kẹt trước nhà họ Tưởng."
           }
         },
         {
           "label": "Thú nhận vết nứt trụ cầu để xin Thiên Xu Tông tiếp quản tu sửa",
           "success": {
-            "text": "{npc} dừng tay trên nắp hộp quả cân, hỏi lại hai lần cho chắc ngươi hiểu hậu quả: Thiên Xu Tông sẽ bỏ tiền thay trụ đá, nhưng quyền thu phí truyền đời của gia tộc sẽ quy về tông môn quản lý."
+            "text": "{npc} dừng tay trên nắp hộp quả cân, hỏi lại hai lần cho chắc ngươi hiểu hậu quả: Thiên Xu Tông sẽ bỏ tiền thay trụ đá, nhưng quyền thu phí truyền đời của nhà họ Ôn sẽ quy về tông môn quản lý."
           }
         },
         {
@@ -29096,28 +29120,28 @@
     },
     "st_a8o_04_3": {
       "title": "Tờ Hồng Thiếp Bên Ngọn Đèn Từ Đường",
-      "text": "Đêm xuống trong sảnh gỗ nhà họ Ôn, bà mai nhà họ Tưởng trải tờ khế ước đổi họ cạnh ngọn đèn thờ. Biểu muội ngươi ngồi ngay ngắn trên ghế phụ, hộp bút buộc dây vải đặt gọn trên gối. Nhà họ Tưởng ra giá rõ ràng: đêm nay ấn dấu tay thì sáng mai thợ đá cùng linh thạch cập bến cầu Bắc; quá giờ Tý thì họ rút vốn về.",
+      "text": "Đêm xuống trong sảnh gỗ nhà họ Ôn, bà mai nhà họ Tưởng trải tờ khế ước đổi họ cạnh ngọn đèn thờ. Cô cháu gái nhà họ Ôn ngồi ngay ngắn trên ghế phụ, hộp bút buộc dây vải đặt gọn trên gối. Nhà họ Tưởng ra giá rõ ràng: đêm nay ấn dấu tay thì sáng mai thợ đá cùng linh thạch cập bến cầu Bắc; quá giờ Tý thì họ rút vốn về.",
       "log": "{root} thương lượng giờ chót trước tờ khế ước đổi họ trong từ đường Song Kiều Trấn.",
       "choices": [
         {
           "label": "Đề nghị cắt nửa lợi tức cầu trong mười năm để xóa bỏ điều khoản đổi họ",
           "success": {
-            "text": "Bà mai bấm đốt ngón tay tính lãi ròng mười năm xe quặng Chân Kim Các rồi chịu rút bút gạch bỏ dòng đổi họ—nhưng bắt {other} ký thêm điều khoản phạt gấp đôi nếu một mùa nào trễ hẹn."
+            "text": "Bà mai bấm đốt ngón tay tính lãi ròng mười năm xe quặng Chân Kim Các rồi chịu gạch nháp dòng đổi họ—nhưng bắt ngươi phải đứng tên bảo lãnh hộ tống trước giờ Mão, bằng không bản hồng thiếp cũ sẽ lập tức phục hiệu."
           },
           "failure": {
-            "text": "Biết rõ thế kẹt của gia tộc, bà mai lập tức gấp tờ đề nghị lại, đòi nâng lên bảy phần thuế cầu mới chịu bỏ khoản hôn ước—đủ khiến cả nhà họ Ôn sạt nghiệp sau hai năm."
+            "text": "Biết rõ thế kẹt của nhà họ Ôn, bà mai lập tức gấp tờ đề nghị lại, đòi nâng lên bảy phần thuế cầu mới chịu bỏ khoản hôn ước—đủ khiến cả nhà họ Ôn sạt nghiệp sau hai năm."
           }
         },
         {
           "label": "Đem mười năm công hộ tống xe quặng của chính mình thế thân thay tờ hôn ước",
           "success": {
-            "text": "Một tu sĩ trung kỳ đứng ra ký khế hộ tống mười năm đáng giá hơn hẳn một cô gái chưa vào Trúc Cơ. Bà mai đổi tờ giấy hồng sang bản khế sắt màu xám, còn biểu muội ngươi cúi gằm mặt che đôi mắt đỏ hoe."
+            "text": "Một tu sĩ trung kỳ đứng ra ký khế hộ tống mười năm đáng giá hơn hẳn một cô gái chưa vào Trúc Cơ. Bà mai đổi tờ giấy hồng sang bản khế sắt màu xám, còn cô cháu gái nhà họ Ôn cúi gằm mặt che đôi mắt đỏ hoe."
           }
         },
         {
-          "label": "Hỏi thẳng biểu muội trước mặt cả sảnh xem tự em muốn ký hay không",
+          "label": "Hỏi thẳng cô cháu gái nhà họ Ôn trước mặt cả sảnh xem tự em muốn ký hay không",
           "success": {
-            "text": "Cả gian sảnh im phăng phắc chỉ còn tiếng bấc đèn nổ lép bép. Biểu muội đặt tay lên hộp bút rồi ngẩng nhìn {other} và ngươi, để lại quyết định cuối cùng cho người duy nhất trong nhà còn đủ sức lật ván cờ."
+            "text": "Cả gian sảnh im phăng phắc chỉ còn tiếng bấc đèn nổ lép bép. Cô cháu gái đặt tay lên hộp bút rồi ngẩng nhìn {other} và ngươi, để lại quyết định cuối cùng cho vị tu sĩ thế giao duy nhất đủ sức lật ván cờ."
           }
         },
         {
@@ -29130,45 +29154,45 @@
     },
     "st_a8o_04_4": {
       "title": "Trụ Đá Mới Trên Bến Song Kiều",
-      "text": "Sáng sớm sương sông dày đặc, tiếng xe quặng đầu ngày đã rục rịch ngoài đầu trấn. Trên án gỗ chỉ còn ba tờ giấy đã viết xong điều khoản cuối: tờ hồng thiếp đổi họ sang nhà họ Tưởng, bản khế hộ tống mười năm mang tên ngươi, và đơn giao trả thẻ cầu cho Thiên Xu Tông.",
-      "log": "{root} đặt dấu quyết định cuối cùng cho trụ cầu Bắc và số phận biểu muội.",
+      "text": "Sáng sớm sương sông dày đặc, tiếng xe quặng đầu ngày đã rục rịch ngoài đầu trấn. Nhà họ Tưởng đã đưa bản chốt cuối lên án gỗ—dù đêm qua có thương lượng gạch bớt điều khoản nào, sáng nay chỉ còn ba đường đóng ấn: giữ nguyên hồng thiếp đổi họ, ký bản khế hộ tống mười năm mang tên ngươi để giữ họ cho cô bé, hoặc giao thẻ cầu cho Thiên Xu Tông.",
+      "log": "{root} đặt dấu quyết định cuối cùng cho trụ cầu Bắc và số phận cháu gái nhà họ Ôn.",
       "choices": [
         {
           "label": "Để tờ hồng thiếp đổi họ đóng ấn, cứu trụ cầu và ba trăm miệng ăn của trấn",
           "success": {
-            "text": "Đá xanh đục mới cập bến ngay buổi trưa, trụ cầu Bắc đứng vững qua mùa lũ và nhà họ Ôn giữ nguyên thẻ thu phí. Cuối tháng, kiệu đỏ đưa biểu muội qua cầu về nhà họ Tưởng; suốt chặng đường qua sông, rèm kiệu không vén lên một lần."
+            "text": "Đá xanh đục mới cập bến ngay buổi trưa, trụ cầu Bắc đứng vững qua mùa lũ và nhà họ Ôn giữ nguyên thẻ thu phí. Cuối tháng, kiệu đỏ đưa cô cháu gái nhà họ Ôn qua cầu về nhà họ Tưởng; suốt chặng đường qua sông, rèm kiệu không vén lên một lần."
           }
         },
         {
-          "label": "Tự ký khế hộ tống mười năm và bỏ linh thạch giữ họ cho biểu muội",
+          "label": "Tự ký khế hộ tống mười năm và bỏ linh thạch giữ họ cho cháu gái nhà họ Ôn",
           "success": {
-            "text": "Túi linh thạch của ngươi vơi hẳn nửa đáy và mười năm tới mỗi mùa thu đều phải đi áp tải quặng trả nợ. Đổi lại, biểu muội giữ nguyên họ tổ, cầm hộp bút gỗ bước thẳng vào đường tu luyện mà không nợ nhà ai nửa chữ."
+            "text": "Túi linh thạch của ngươi vơi hẳn nửa đáy và mười năm tới mỗi mùa thu đều phải đi áp tải quặng trả nợ. Đổi lại, cô cháu gái giữ nguyên họ Ôn, cầm hộp bút gỗ bước thẳng vào đường tu luyện mà không nợ nhà ai nửa chữ."
           }
         },
         {
           "label": "Giao thẻ cầu Bắc cho Thiên Xu Tông tiếp quản tu bổ công khai",
           "success": {
-            "text": "Thợ đá Thiên Xu Tông tháo sạch lớp vữa giả, dựng trụ mới chắc nịch mà không cần bán tương lai đứa trẻ nào. Từ hôm đó thuế cầu quy về tông môn, giá vận chuyển hạ nhiệt—còn các trưởng lão trong tộc gọi ngươi là kẻ dâng cầu tổ cho người ngoài."
+            "text": "Thợ đá Thiên Xu Tông tháo sạch lớp vữa giả, dựng trụ mới chắc nịch mà không cần bán tương lai đứa trẻ nào. Từ hôm đó thuế cầu quy về tông môn, giá vận chuyển hạ nhiệt—còn các trưởng lão nhà họ Ôn gọi ngươi là kẻ thế giao dâng cầu tổ của họ cho người ngoài."
           }
         }
       ]
     },
     "st_a8o_05_1": {
       "title": "Chén Trà Sân Sau Và Thẻ Đồng Nội Viện",
-      "text": "Trước kỳ đối chiếu quả cân cống nạp liên tông theo Bắc Thần Minh Ước do {other} chủ trì tại Thạch Quyền Phong, trưởng lão đỡ đầu {npc} trong {sect} mời ngươi sang sân sau dùng trà. Bên cạnh chén sứ đặt sẵn một tấm thẻ đồng nội viện kèm suất lò luyện đan Kết Đan—cùng tờ công văn chứng thực quả cân Đông Chí năm 1199 bị thiếu ba phân sắt là do \"gỉ sét tự nhiên\", đẩy lỗi cho một gã thư lại kho ngoại viện vừa bị điều chuyển tuần trước.",
-      "log": "{npc} tại {sect} đề nghị {root} đồng ký tờ chứng thực quả cân Đông Chí 1199.",
+      "text": "Trước kỳ đối chiếu quả cân cống nạp liên tông theo Bắc Thần Minh Ước do {other} chủ trì tại Thạch Quyền Phong, trưởng lão đỡ đầu {npc} trong {sect} mời ngươi sang sân sau dùng trà. Bên cạnh chén sứ đặt sẵn một tấm thẻ đồng nội viện kèm suất lò luyện đan Kết Đan—cùng tờ công văn chứng thực quả cân Đông Chí kỳ trước bị thiếu ba phân sắt là do \"gỉ sét tự nhiên\", đẩy lỗi cho một người thư lại kho ngoại viện vừa bị điều chuyển tuần trước.",
+      "log": "{npc} tại {sect} đề nghị {root} đồng ký tờ chứng thực quả cân Đông Chí kỳ trước.",
       "choices": [
         {
-          "label": "Hỏi khẽ vì sao gã thư lại kho bị điều đi trước ngày kiểm cân ba hôm",
+          "label": "Hỏi khẽ vì sao người thư lại kho bị điều đi trước ngày kiểm cân ba hôm",
           "success": {
-            "text": "{npc} chậm tay rót trà thêm nửa nhịp, đáp gọn rằng kho ngoại viện cần người mới dọn sổ. Ngươi kịp nhìn thấy con dấu điều chuyển không qua Hình Đường mà đóng trực tiếp từ phòng riêng của lão."
+            "text": "{npc} chậm tay rót trà thêm nửa nhịp, đáp gọn rằng kho ngoại viện cần người mới dọn sổ. Ngươi kịp nhìn thấy con dấu điều chuyển không qua Hình Đường mà đóng trực tiếp từ phòng riêng của vị trưởng lão."
           },
           "failure": {
             "text": "Câu hỏi quá thẳng khiến gã thị đồng đứng sau bình phong sầm mặt ghi chép. Chiều đó kho ngoại viện khóa chặt cửa, ngươi mất hẳn đường xem sổ điều chuyển gốc."
           }
         },
         {
-          "label": "Xin sang Thạch Quyền Phong tự mắt xem quả cân 1199 trước khi chấm sáp",
+          "label": "Xin sang Thạch Quyền Phong tự mắt xem quả cân Đông Chí trước khi chấm sáp",
           "success": {
             "text": "{npc} đẩy tấm thẻ đồng nội viện vào trong tay áo, dặn gọn rằng đệ tử {sect} ra ngoài cần biết giữ mặt mũi cho đường viện mình trước khi nói chuyện luật lệ."
           }
@@ -29176,18 +29200,18 @@
         {
           "label": "Ghé Xu Trụ Phong xem Tô Dưỡng Chi luyện đệ tử để dò gió các vị đại trưởng lão",
           "success": {
-            "text": "Dưới bảy cột đá Xu Trụ Phong, Tô Dưỡng Chi không bàn một chữ về quả cân 1199—bà chỉ nhắc trước mặt đám đệ tử kế vị rằng người cầm cân mà sợ mất suất lò thì chưa đủ tư cách giữ ấn liên tông."
+            "text": "Dưới bảy cột đá Xu Trụ Phong, Tô Dưỡng Chi không bàn một chữ về quả cân Đông Chí—bà chỉ nhắc trước mặt đám đệ tử kế vị rằng người cầm cân mà sợ mất suất lò thì chưa đủ tư cách giữ ấn liên tông."
           }
         }
       ]
     },
     "st_a8o_05_2": {
       "title": "Rương Gỗ Bách Trên Thạch Quyền Phong",
-      "text": "Trong tĩnh thất đá xanh trên Thạch Quyền Phong, {other} mở khóa rương gỗ bách, đặt quả cân sắt đúc Đông Chí năm 1199 lên mặt án. Dưới đáy quả cân, một vết dũa mảnh bằng sợi tóc vẫn còn ánh thép mới chưa kịp gỉ. Lão gõ nhẹ đầu ngón tay xuống đá lạnh: \"Quả cân thiếu ba phân, kho đan hụt ba mươi lò. Bổn đường đợi từ tiết Hạ Chí tới nay—đệ tử {sect} muốn ký tên vào sổ cũ, hay muốn đặt quả cân này lên đòn cân công đường?\"",
-      "log": "{other} đặt quả cân Đông Chí có vết dũa sắt trước mặt {root} trên Thạch Quyền Phong.",
+      "text": "Trong tĩnh thất đá xanh trên Thạch Quyền Phong, {other} mở khóa rương gỗ bách, đặt quả cân sắt đúc Đông Chí kỳ trước lên mặt án. Dưới đáy quả cân, một vết giũa mảnh bằng sợi tóc vẫn còn ánh thép mới chưa kịp gỉ. Lão gõ nhẹ đầu ngón tay xuống đá lạnh: \"Quả cân thiếu ba phân, kho đan hụt ba mươi lò. Bổn đường đợi từ tiết Hạ Chí tới nay—đệ tử {sect} muốn ký tên vào sổ cũ, hay muốn đặt quả cân này lên đòn cân công đường?\"",
+      "log": "{other} đặt quả cân Đông Chí có vết giũa sắt trước mặt {root} trên Thạch Quyền Phong.",
       "choices": [
         {
-          "label": "Chọn che chắn cho phe trưởng lão {sect}, quay về thu xếp miệng gã thư lại kho",
+          "label": "Che chắn cho phe trưởng lão {sect}, quay về thu xếp miệng người thư lại kho",
           "success": {
             "text": "Ngươi cất tờ công văn chưa đóng sáp vào tay áo rồi cúi lễ lui ra. Trong tông môn, đắc tội trưởng lão đỡ đầu đồng nghĩa hai mươi năm đứng ngoài cửa nội viện."
           }
@@ -29202,11 +29226,11 @@
     },
     "st_a8o_05_3a": {
       "title": "Gói Linh Thạch Cho Kẻ Đứng Mũi Chịu Sào",
-      "text": "Tại dãy nhà phụ chân núi {sect}, gã thư lại kho ngoại viện {npc} đang buộc nốt hai hòm sách cũ chờ chuyển sang mỏ than lạnh ở rìa núi. Gã biết thừa ba phân sắt hụt không phải do gỉ sét, và chỉ cần một câu khai ra công đường là đủ làm cả phe trưởng lão ngươi mất mặt.",
-      "log": "{root} thu xếp chuyện điều chuyển gã thư lại kho {npc} trước ngày đóng dấu sổ cân.",
+      "text": "Tại dãy nhà phụ chân núi {sect}, người thư lại kho ngoại viện {npc} đang buộc nốt hai hòm sách cũ chờ chuyển sang mỏ than lạnh ở rìa núi. Người này biết thừa ba phân sắt hụt không phải do gỉ sét, và chỉ cần một câu khai ra công đường là đủ làm cả phe trưởng lão ngươi mất mặt.",
+      "log": "{root} thu xếp chuyện điều chuyển người thư lại kho {npc} trước ngày đóng dấu sổ cân.",
       "choices": [
         {
-          "label": "Tự rút linh thạch túi mình bù khoản an gia cho gã thư lại kho",
+          "label": "Tự rút linh thạch túi mình bù khoản an gia cho người thư lại kho",
           "success": {
             "text": "{npc} cân túi linh thạch trên lòng bàn tay rồi gạt tên mình khỏi danh sách nhân chứng: \"Ít ra đồng môn như ngươi còn dám nhìn thẳng mặt người gánh tội thay. Mỏ than ngoài kia lạnh thật, nhưng có đống đá này ta sống qua được năm năm.\""
           },
@@ -29217,7 +29241,7 @@
         {
           "label": "Giao hẳn việc điều chuyển và bịt miệng cho chấp sự phe trưởng lão lo",
           "success": {
-            "text": "Chưa tới canh hai, hai gã chấp sự áo xám đã dẫn {npc} rời núi bằng lối sau. Hôm sau trên sổ nhân sự chỉ ghi vỏn vẹn một dòng: tự nguyện xin về trạm biên giới."
+            "text": "Chưa tới canh hai, hai gã chấp sự áo xám đã dẫn {npc} rời núi bằng lối sau. Hôm sau trên sổ danh tịch chỉ ghi vỏn vẹn một dòng: tự nguyện xin về trạm biên giới."
           }
         }
       ]
@@ -29245,14 +29269,14 @@
         {
           "label": "Bỏ tiền túi thuê ngựa hỏa tốc triệu thư lại kho về đối chứng trực tiếp",
           "success": {
-            "text": "Ngựa dịch chạy suốt đêm đưa gã thư lại kho cũ trở lại trước cổng sảnh đúng giờ thìn, mang theo cả cuốn sổ giao ca có dấu tay gốc. Đám nhân chứng nội viện câm như hến, để hồ sơ đi thẳng lên Thạch Quyền Phong."
+            "text": "Ngựa dịch chạy suốt đêm đưa người thư lại kho cũ trở lại trước cổng sảnh đúng giờ thìn, mang theo cả cuốn sổ giao ca có dấu tay gốc. Đám nhân chứng nội viện câm như hến, để hồ sơ đi thẳng lên Thạch Quyền Phong."
           }
         }
       ]
     },
     "st_a8o_05_4a": {
       "title": "Sáp Đỏ Nóng Trên Án Đá Thạch Quyền",
-      "text": "Trở lại Thạch Quyền Phong, hộp sáp đỏ đặt sẵn bên góc tờ công văn chứng thực quả cân 1199 của {sect}. {other} đứng sau án đá, mắt không chớp nhìn đầu ngón tay cái của ngươi di chuyển về phía hộp sáp. Đóng dấu xong, suất lò nội viện cùng hậu thuẫn phe trưởng lão thuộc về ngươi; còn nếu lật lại ngay lúc này, cái giá duy nhất đủ cứu cả thư lại lẫn thể diện tông môn là tự ngươi bỏ sạch suất lò lẫn tiền đền bù.",
+      "text": "Trở lại Thạch Quyền Phong, hộp sáp đỏ đặt sẵn bên góc tờ công văn chứng thực quả cân Đông Chí của {sect}. {other} đứng sau án đá, mắt không chớp nhìn đầu ngón tay cái của ngươi di chuyển về phía hộp sáp. Đóng dấu xong, suất lò nội viện cùng hậu thuẫn phe trưởng lão thuộc về ngươi; còn nếu lật lại ngay lúc này, cái giá duy nhất đủ cứu cả thư lại lẫn thể diện tông môn là tự ngươi bỏ sạch suất lò lẫn tiền đền bù.",
       "log": "{root} hạ quyết định cuối cùng trước án đá của {other} trên Thạch Quyền Phong.",
       "choices": [
         {
@@ -29264,7 +29288,7 @@
         {
           "label": "Bỏ suất lò và tự đền nửa cống hụt để dàn xếp thú tội kín",
           "success": {
-            "text": "Theo tiền lệ của Tô Dưỡng Chi, ngươi trả lại thẻ nội viện và tự nộp khoản bù đan kho để vụ việc khép kín bằng bản tự kiểm không kéo gã thư lại vào ngục. Túi linh thạch cạn sạch, suất lò mất trắng—nhưng {other} giữ nguyên hồ sơ sạch cho ngươi."
+            "text": "Theo tiền lệ của Tô Dưỡng Chi, ngươi trả lại thẻ nội viện và tự nộp khoản bù đan kho để vụ việc khép kín bằng bản tự kiểm không kéo người thư lại vào ngục. Túi linh thạch cạn sạch, suất lò mất trắng—nhưng {other} giữ nguyên hồ sơ sạch cho ngươi."
           }
         },
         {
@@ -29272,31 +29296,37 @@
           "success": {
             "text": "Đặt thêm dòng chữ ký trưởng lão lên trên tên mình khiến ngươi bớt gánh tội một mình nếu sau này vụ việc bung bét—đổi lại phe trưởng lão dè chừng hẳn, chỉ cấp quyền lò ngắn hạn và giữ lạnh mặt."
           }
+        },
+        {
+          "label": "Gạt hộp sáp đỏ sang bên, tự nhận lỗi chậm kiểm để rút tên khỏi tờ công văn",
+          "success": {
+            "text": "Ngươi đẩy hộp sáp đỏ khỏi đầu ngón tay và nhận lời khiển trách chậm kiểm tra ngay trước án đá. Suất lò nội viện lập tức bị phe trưởng lão {sect} thu hồi cùng khoản trừ uy tín—nhưng tên ngươi không dính vào tờ chứng thực gian dối."
+          }
         }
       ]
     },
     "st_a8o_05_4b": {
       "title": "Đòn Cân Nghiêng Ba Phân Trên Công Đường",
-      "text": "Giữa công đường Thạch Quyền Phong chật kín đại diện các viện, {other} đặt quả cân 1199 lên đòn cân chuẩn. Thanh đồng chênh rõ ba phân giữa tiếng im lặng lạnh buốt. Kẻ cầm giũa trong {sect} cúi đầu không dám nhìn lên—giờ chỉ còn chờ ngươi đòi truy tố tới cùng theo luật, hay tự trả giá dàn xếp kín.",
-      "log": "Quả cân 1199 nghiêng ba phân trước công đường Thạch Quyền Phong dưới sự chủ trì của {other}.",
+      "text": "Giữa công đường Thạch Quyền Phong chật kín đại diện các viện, {other} đặt quả cân Đông Chí lên đòn cân chuẩn. Thanh đồng chênh rõ ba phân giữa tiếng im lặng lạnh buốt. Kẻ cầm giũa trong {sect} cúi đầu không dám nhìn lên—giờ chỉ còn chờ ngươi đòi truy tố tới cùng theo luật, hay tự trả giá dàn xếp kín.",
+      "log": "Quả cân Đông Chí nghiêng ba phân trước công đường Thạch Quyền Phong dưới sự chủ trì của {other}.",
       "choices": [
         {
-          "label": "Đứng thẳng theo tông quy, buộc công đường lập án xử lý đúng vết dũa sắt",
+          "label": "Đứng thẳng theo tông quy, buộc công đường lập án xử lý đúng vết giũa sắt",
           "success": {
-            "text": "Bản án công đường rửa sạch oan cho gã thư lại kho và đánh sập uy thế phe trưởng lão cũ—nhưng trong {sect}, cả tuyến tiến thân của ngươi bị đóng băng nhiều năm, bổng lộc cắt sát mức tối thiểu. Đổi lại, {other} trao ngươi ấn tín Hình Đường lạnh ngắt nhưng không ai dám động vào."
+            "text": "Bản án công đường rửa sạch oan cho người thư lại kho và đánh sập uy thế phe trưởng lão cũ—nhưng trong {sect}, cả tuyến tiến thân của ngươi bị đóng băng nhiều năm, bổng lộc cắt sát mức tối thiểu. Đổi lại, {other} trao ngươi ấn tín Hình Đường lạnh ngắt nhưng không ai dám động vào."
           }
         },
         {
           "label": "Xin khép án kín bằng cách tự trả tiền bù kho và bỏ toàn bộ công thưởng",
           "success": {
-            "text": "Gã thư lại được trả về kho cũ, phe trưởng lão {sect} không tan vỡ nhưng phải nộp lại ba mươi lò đan thiếu—còn ngươi gánh sạch khoản phạt bổ sung bằng tiền túi và trắng tay rời công đường."
+            "text": "Người thư lại được trả về kho cũ, phe trưởng lão {sect} không tan vỡ nhưng phải nộp lại ba mươi lò đan thiếu—còn ngươi gánh sạch khoản phạt bổ sung bằng tiền túi và trắng tay rời công đường."
           }
         }
       ]
     },
     "st_a8o_06_1": {
       "title": "Lệnh Phong Tỏa Sơn Son Trước Miệng Mỏ",
-      "text": "Mang lệnh bài sơn son của {sect} tới khu mỏ thuê trên sườn biên giới gần Giới Bi Phong để phong tỏa \"dịch chướng\" và thu hồi quặng nợ, ngươi bắt gặp cả chục thợ mỏ ho khan chặn ngang đường ray gỗ. Lão đại diện {npc} đứng đầu hàng, gân cổ nổi hằn dưới ánh đèn bão: \"Nước giếng trong trấn hóa chua từ ba tháng trước, cả tháng nay thợ không xuống lò được nửa buổi—trên núi không cứu người lại đòi đóng cửa mỏ thu nợ sao?\"",
+      "text": "Mang lệnh bài sơn son của {sect} tới khu mỏ thuê trên sườn biên giới gần Giới Bi Phong để phong tỏa \"dịch chướng\" và thu hồi quặng nợ, ngươi bắt gặp cả chục thợ mỏ ho khan chặn ngang đường ray gỗ. Người đại diện {npc} đứng đầu hàng, gân cổ nổi hằn dưới ánh đèn bão: \"Nước giếng trong trấn hóa chua từ ba tháng trước, cả tháng nay thợ không xuống lò được nửa buổi—trên núi không cứu người lại đòi đóng cửa mỏ thu nợ sao?\"",
       "log": "{root} mang lệnh phong tỏa của {sect} tới khu mỏ biên giới và chạm mặt đám thợ mỏ.",
       "choices": [
         {
@@ -29308,7 +29338,7 @@
         {
           "label": "Buộc khăn ướt ngang mặt, tự xuống tầng hầm thứ tư kiểm nước rỉ trước đã",
           "success": {
-            "text": "Đám thợ mỏ ngạc nhiên dạt sang hai bên đường ray. Mùi hơi trong hầm không giống chướng khí tự nhiên mà nồng gắt vị thuốc tẩy quặng công nghiệp."
+            "text": "Đám thợ mỏ ngạc nhiên dạt sang hai bên đường ray. Mùi hơi trong hầm không giống chướng khí tự nhiên mà nồng gắt vị dược thủy tẩy quặng ăn đá."
           }
         },
         {
@@ -29317,14 +29347,14 @@
             "text": "Sổ khu vực của La Trọng Tín ghi sản lượng mỏ này tăng vọt gấp đôi suốt hai năm trước dù số thợ không đổi—rõ ràng bổn đường đã đổ nước tẩy quặng độc ép rút cạn vỉa đá."
           },
           "failure": {
-            "text": "Mấy trang sổ kho bị rách mất cột ghi hóa chất luyện quặng. Ngươi chẳng tìm được bằng cớ trên giấy, đành xách đèn tự leo xuống tầng hầm sâu kiểm tra thực địa."
+            "text": "Mấy trang sổ kho bị rách mất cột ghi dược liệu tẩy quặng. Ngươi chẳng tìm được bằng cớ trên giấy, đành xách đèn tự leo xuống tầng hầm sâu kiểm tra thực địa."
           }
         }
       ]
     },
     "st_a8o_06_2": {
       "title": "Lớp Cặn Xanh Dưới Tầng Hầm Thứ Tư",
-      "text": "Dưới tầng hầm thứ tư, lớp cặn xanh nhờ bám dày quanh cột chống gỗ—và trên ba vò gốm vỡ nằm lẫn trong bùn còn nguyên dấu lò luyện đan của chính {sect}. Không có dịch chướng nào hết: mười năm đổ thuốc tẩy ép quặng của đường viện ngươi đã ăn thủng mạch nước ngầm cả trấn. Gã giám mỏ {npc}—đồng môn cùng viện với ngươi—đứng run bên vách đá, tay cầm sẵn lá phù hạc truyền tin.",
+      "text": "Dưới tầng hầm thứ tư, lớp cặn xanh nhờ bám dày quanh cột chống gỗ—và trên ba vò gốm vỡ nằm lẫn trong bùn còn nguyên dấu lò luyện đan của chính {sect}. Không có dịch chướng nào hết: mười năm đổ thuốc tẩy ép quặng của đường viện ngươi đã ăn thủng mạch nước ngầm cả trấn. Viên giám mỏ {npc}—đồng môn cùng viện với ngươi—đứng run bên vách đá, tay cầm sẵn lá phù hạc truyền tin.",
       "log": "{root} phát hiện cặn thuốc tẩy mang dấu lò {sect} làm hỏng mạch nước ngầm.",
       "choices": [
         {
@@ -29343,7 +29373,7 @@
           }
         },
         {
-          "label": "Mở van tháo nước ngập tầng hầm thứ tư để vùi sạch lớp cặn trước khi lộ ra ngoài",
+          "label": "Mở cửa xả ngập tầng hầm thứ tư để vùi sạch lớp cặn trước khi lộ ra ngoài",
           "success": {
             "text": "Nước suối ngầm tràn ầm ào chôn kín cả vò vỡ lẫn lớp cặn xanh. {npc} thở phào quỳ sụp xuống bùn—còn ngươi biết mạch nước dưới trấn từ nay càng chua thêm mấy phần."
           }
@@ -29356,9 +29386,9 @@
       "log": "{root} chạm mặt chiến trưởng lão {other} của Phượng Minh Cung tại trạm gác biên giới.",
       "choices": [
         {
-          "label": "Đưa kín ống nước cho Sử Hoành Dực dù biết ngoại tông sẽ bêu mặt núi nhà",
+          "label": "Đưa kín bằng chứng nguồn nước cho Sử Hoành Dực dù ngoại tông bêu mặt núi nhà",
           "success": {
-            "text": "{other} mở nút sáp ngửi qua một hơi rồi đóng chặt lại, ánh mắt lạnh đi thấy rõ. \"Tốt. Phượng Minh Cung sẽ ghi sổ giám sát con suối này—còn chuyện đệ tử {sect} tự xử lý với đường viện mình thế nào, tự ngươi gánh.\""
+            "text": "{other} xem kỹ bằng chứng nguồn nước ngươi vừa đưa rồi cất vào tay áo, ánh mắt lạnh đi thấy rõ. \"Tốt. Phượng Minh Cung sẽ ghi sổ giám sát con suối này—còn chuyện đệ tử {sect} tự xử lý với đường viện mình thế nào, tự ngươi gánh.\""
           }
         },
         {
@@ -29380,7 +29410,7 @@
     },
     "st_a8o_06_4": {
       "title": "Hai Tấm Lệnh Bài Dưới Mưa Đêm",
-      "text": "Mưa đêm gõ lộp bộp xuống mái lán gỗ mục, chiếc đèn dầu treo trước cửa hầm lắc lư hắt bóng lên tấm lệnh bài sơn son đeo bên hông ngươi. Vị chấp sự {npc} vừa từ {sect} xuống rút tờ giấy bắt người khỏi ống đồng, giọng đều đều như đọc sổ điểm danh: \"Mỏ này báo dịch chướng từ hôm mồng ba, ai đào quá vạch gỗ đều tính tội tự ý phá phong. Ngươi đem mấy ống nước giếng kia nộp lại đây, sáng mai về núi lĩnh phần thưởng—đừng vì mấy chục miệng ăn ngoài tông mà làm hỏng thể diện bổn đường.\" Ngoài hàng rào tre, tiếng ho khan của đám thợ mỏ vẫn vọng qua màn mưa.",
+      "text": "Mưa đêm gõ lộp bộp xuống mái lán gỗ mục, chiếc đèn dầu treo trước cửa hầm lắc lư hắt bóng lên tấm lệnh bài sơn son đeo bên hông ngươi. Vị chấp sự {npc} vừa từ {sect} xuống rút tờ giấy bắt người khỏi ống đồng, giọng đều đều như đọc sổ điểm danh: \"Mỏ này báo dịch chướng từ hôm mồng ba, ai đào quá vạch gỗ đều tính tội tự ý phá phong. Ngươi đem toàn bộ chứng cứ tầng hầm kia nộp lại đây, sáng mai về núi lĩnh phần thưởng—đừng vì mấy chục miệng ăn ngoài tông mà làm hỏng thể diện bổn đường.\" Ngoài hàng rào tre, tiếng ho khan của đám thợ mỏ vẫn vọng qua màn mưa.",
       "log": "{npc} từ {sect} mang lệnh bắt người xuống mỏ đòi thu hồi toàn bộ chứng cứ nước độc.",
       "choices": [
         {
@@ -29392,7 +29422,7 @@
         {
           "label": "Mở lối sau cho dân mỏ rút rồi quay lại chắn cổng trước chấp sự",
           "success": {
-            "text": "Ánh mắt {npc} đóng băng khi thấy đoàn đèn bão của dân mỏ rút dần xuống lối mòn dưới khe. Lão rút thanh trường kiếm lệnh đường ra khỏi vỏ đồng."
+            "text": "Ánh mắt {npc} đóng băng khi thấy đoàn đèn bão của dân mỏ rút dần xuống lối mòn dưới khe. {npc} rút thanh trường kiếm lệnh đường ra khỏi vỏ đồng."
           }
         },
         {
@@ -29401,27 +29431,27 @@
             "text": "Biết tin đồn đã lọt tới tai Sử Hoành Dực, {npc} sầm mặt đặt dấu chấp sự lên tờ giấy cấp đất di dời—với điều kiện toàn bộ chi phí mua thuốc và xe ngựa do chính ngươi tự móc túi trả sạch."
           },
           "failure": {
-            "text": "{npc} chẳng chịu mặc cả với đệ tử cấp dưới, bất ngờ xuất chưởng đánh thẳng vào ngực ngươi để cướp ống nước trước khi ngươi kịp rút kiếm. Ngươi gượng đứng dậy giữa vũng bùn trong cơn đau thắt phổi."
+            "text": "{npc} chẳng chịu mặc cả với đệ tử cấp dưới, bất ngờ xuất chưởng đánh thẳng vào ngực ngươi để cướp chứng cứ tầng hầm trước khi ngươi kịp rút kiếm. Ngươi gượng đứng dậy giữa vũng bùn trong cơn đau thắt phổi."
           }
         }
       ]
     },
     "st_a8o_06_5": {
       "title": "Sáng Trắng Trên Đỉnh Mỏ Biên Giới",
-      "text": "Mưa ngớt dần lúc gần sáng, để lại mùi sắt rỉ và đất ẩm quanh hàng rào tre. Giữa cửa hầm sụp dở là {npc} cùng lệnh bài công vụ lạnh buốt, còn cuối đèo phía đông cờ tuần tra của {other} vừa thấp thoáng qua màn sương. Ba ngả kết thúc mở ra không thể quay đầu.",
+      "text": "Mưa ngớt dần lúc gần sáng, để lại mùi sắt rỉ và đất ẩm quanh hàng rào tre. Giữa cửa hầm sụp dở là {npc} cùng lệnh bài công vụ lạnh buốt, còn cuối đèo phía đông cờ tuần tra của {other} vừa thấp thoáng qua màn sương. Các ngả kết thúc mở ra không thể quay đầu.",
       "log": "{root} đối diện kết cục cuối cùng tại mỏ linh thạch biên giới của {sect}.",
       "choices": [
         {
           "label": "Trấn áp thẳng tay đám thợ mỏ phản kháng và niêm phong hầm giữ thể diện bổn đường",
           "success": {
-            "text": "Đám thợ mỏ bị giải tán khỏi sườn núi trước trưa, hầm mỏ sập khóa sạch dấu vết thuốc tẩy. Về tới {sect}, ngươi lĩnh trọn thưởng quặng và tăng mạnh uy tín đường viện—nhưng đạo tâm nhuốm đục, còn giá quặng vùng biên nhảy vọt suốt năm."
+            "text": "Đám thợ mỏ bị giải tán khỏi sườn núi trước trưa, hầm mỏ sập khóa sạch dấu vết thuốc tẩy. Về tới {sect}, ngươi lĩnh trọn thưởng quặng và tăng mạnh uy tín đường viện—nhưng đạo tâm đã nhuốm đục khó gột."
           },
           "failure": {
             "text": "Trận ẩu đả làm sập hẳn kèo cửa hầm, hai vò thuốc tẩy vỡ tràn ra dòng suối ngay trước mắt lính trạm gác. Ngươi mang thương tích rút về núi trong vụ bê bối chẳng còn che đậy nổi."
           }
         },
         {
-          "label": "Bẻ lệnh phong tỏa, đánh bật chấp sự và giao mẫu nước cho Sử Hoành Dực",
+          "label": "Bẻ lệnh phong tỏa, đánh bật chấp sự và giao chứng cứ tầng hầm cho Sử Hoành Dực",
           "success": {
             "text": "Thanh kiếm chấp sự văng xuống bùn đúng lúc ngựa tuần tra của {other} tới cổng mỏ. Vụ đổ thuốc tẩy quặng bị công khai buộc {sect} phải đền thuốc chữa giếng; {other} ghi nhận khí tiết của ngươi, còn trên núi chính tông môn ngươi lạnh nhạt đóng băng chức vị lẫn bổng lộc."
           },
@@ -29430,15 +29460,15 @@
           }
         },
         {
-          "label": "Đốt hai ống nước độc, bỏ sạch tiền túi thực thi tờ phiếu di dời",
+          "label": "Đốt sạch chứng cứ tầng hầm, bỏ tiền túi thực thi tờ phiếu di dời",
           "success": {
-            "text": "Hai ống trúc cháy rụi trong lò than, đổi lại ba mươi hộ thợ mỏ kịp lĩnh tiền thuốc và xe bò rời khỏi thung lũng nước độc trước khi cửa hầm đóng kín. Không cuộc chiến liên tông nào nổ ra, còn túi linh thạch của ngươi trống rỗng và chẳng có dòng công thưởng nào ghi tên ngươi."
+            "text": "Toàn bộ chứng cứ tầng hầm cháy rụi trong lò than, đổi lại ba mươi hộ thợ mỏ kịp lĩnh tiền thuốc và xe bò rời khỏi thung lũng nước độc trước khi cửa hầm đóng kín. Không cuộc chiến liên tông nào nổ ra, còn túi linh thạch của ngươi trống rỗng và chẳng có một lời khen công khai nào dành cho ngươi."
           }
         },
         {
-          "label": "Lấy uy tín đường viện cản đao, tự bỏ tiền đưa lão thợ mỏ trốn trước",
+          "label": "Cản đao nửa khắc, tự bỏ linh thạch đưa đại diện thợ mỏ thoát xuống khe",
           "success": {
-            "text": "Chấp sự nể phần tín nhiệm trước đó nên chịu chậm chân nửa khắc, đủ cho ngươi dúi tiền đường đưa lão thợ mỏ lẩn xuống thung lũng. Mỏ vẫn bị niêm phong và đường viện trừ điểm kỷ luật của ngươi, nhưng sáng nay không đổ thêm máu."
+            "text": "Nhờ thế đứng gầy dựng từ đêm qua—hoặc uy tín trước mặt chấp sự, hoặc lối sau đã mở sẵn—ngươi kéo chậm lưỡi đao nửa khắc, kịp dúi tiền đường đưa người đại diện thợ mỏ lẩn xuống thung lũng. Mỏ vẫn bị niêm phong và đường viện trừ điểm kỷ luật của ngươi, nhưng sáng nay không đổ thêm máu."
           }
         }
       ]
@@ -29490,7 +29520,7 @@
         {
           "label": "Rửa tay bỏ mặc, nuốt thẳng phản phệ phá thệ để cắt đứt dây dưa",
           "success": {
-            "text": "Vệt chu sa trên cổ tay nứt thành ba tia đỏ sẫm rồi tắt ngấm, để lại một luồng khí lạnh chạy thẳng vào thức hải. Ngươi giữ được đường lui của riêng mình, nhưng từ nay nhà họ Từ gạch tên ngươi khỏi mọi sổ tín dụng."
+            "text": "Vệt chu sa trên cổ tay nứt thành ba tia đỏ sẫm rồi tắt ngấm, để lại một luồng khí lạnh chạy thẳng vào thức hải. Ngươi giữ được đường lui của riêng mình, nhưng từ nay nhà họ Từ gạch tên ngươi khỏi mọi sổ bảo lãnh."
           }
         }
       ]
@@ -29530,9 +29560,9 @@
           }
         },
         {
-          "label": "Chấp nhận đổi sang khế im lặng ba mươi năm để thoát phạt",
+          "label": "Chấp nhận thảo sẵn điều khoản khế im lặng ba mươi năm mang ra phiên thu",
           "success": {
-            "text": "Mực đỏ thấm xuống tờ khế mới trói gọn đời sau của nhà họ Kim vào dãy quả cân đồng này. Vệt nóng trên cổ tay ngươi nguội hẳn, song mùi nhựa thông trong phòng bỗng nồng như khói nhang chùa hoang."
+            "text": "Ngươi đặt bút ghi nháp các điều khoản ràng buộc đời sau nhà họ Kim vào dãy quả cân đồng này để {other} mang ra đối chiếu lúc chiêng thu điểm. Dấu Thiên Chứng dưới tay áo vẫn âm ỉ nóng chờ nét ấn cuối, song mùi nhựa thông trong phòng đã nồng nặng như khói nhang chùa hoang."
           }
         }
       ]
@@ -29584,14 +29614,14 @@
         {
           "label": "Nhắc tới sự sụt mạch nguyên khí thượng nguồn làm đổi bãi bồi",
           "success": {
-            "text": "Nghe nhắc tới vết rạn nguyên khí đại lục, {other} rút từ tay áo cuốn sổ nước viết từ năm 700 đưa cho ngươi xem nét mực cũ của Hề Tùng Ba. Bà thừa nhận con đê này đã cõng quá sức chịu đựng của đất suốt ba thế kỷ."
+            "text": "Nghe nhắc tới vết rạn nguyên khí đại lục, {other} rút từ tay áo cuốn sổ nước viết từ năm 700 đưa cho ngươi xem nét mực cũ của Hề Tùng Ba. Bà thừa nhận con đê này đã cõng quá sức chịu đựng của đất hơn năm thế kỷ."
           }
         }
       ]
     },
     "st_a8w_02_s2": {
       "title": "Áo Vải Gai Giữa Đêm Mưa",
-      "text": "Quá nửa đêm, lão quán chủ bảy trăm tám mươi tuổi {npc} mặc áo vải gai ướt sũng xuống tới chân đê. Thửa ruộng bậc thang dưới chân Vân Khởi Quán nằm trọn bên bờ đối diện; lão chỉ nhìn dòng nước đục rồi hỏi {other} vì sao suốt ba trăm sáu mươi năm cứ đắp đá cao mãi mà chẳng chịu trả lại cho con sông khúc quanh của nó. Ngay lúc đó, năm gã phu khuân của thương hội lén ôm bó phù phá đá áp sát bờ đê phía quán hòng tự tay đánh sập kè đối diện.",
+      "text": "Quá nửa đêm, lão quán chủ gần tám trăm tuổi {npc} mặc áo vải gai ướt sũng xuống tới chân đê. Thửa ruộng bậc thang dưới chân Vân Khởi Quán nằm trọn bên bờ đối diện; lão chỉ nhìn dòng nước đục rồi hỏi {other} vì sao suốt ba trăm sáu mươi năm cứ đắp đá cao mãi mà chẳng chịu trả lại cho con sông khúc quanh của nó. Ngay lúc đó, năm gã phu khuân của thương hội lén ôm bó phù phá đá áp sát bờ đê phía quán hòng tự tay đánh sập kè đối diện.",
       "choices": [
         {
           "label": "Bước tay không chắn ngang lối, lấy nhu hóa lực đẩy mà không đánh trả (Đạo tâm)",
@@ -29782,6 +29812,12 @@
           "success": {
             "text": "Ngọn lửa bén nhanh trên cả sự thật cũ lẫn lớp sơn mới, chỉ để lại hai ông cháu họ Tiêu tự nhìn thẳng mặt nhau không còn tờ giấy nào làm lá chắn. Chẳng bên nào trả ngươi một viên linh thạch, nhưng bước chân rời đường cây hòe nhẹ tênh — thật hay giả rốt cuộc đều không cầm giữ nổi ngươi."
           }
+        },
+        {
+          "label": "Gấp cả hai tờ giấy đặt lại bậc đá, rút lui tay trắng để hai nhà tự phân xử",
+          "success": {
+            "text": "Ngươi không đóng dấu lên tờ hòa giải, cũng chẳng đứng ra làm chứng cho bản 1150 — chỉ để lại cả hai trang giấy cho ông cháu họ Tiêu và Lê Hoa Am tự nhìn mặt nhau giữa buổi sáng đã vỡ sương. Chẳng có linh thạch hay ân tình nào theo chân ngươi rời đường cây hòe, chỉ còn sự tỉnh táo lạnh lẽo của người đứng ngoài trò thật giả."
+          }
         }
       ]
     },
@@ -29842,15 +29878,15 @@
     },
     "st_a8w_04_s3": {
       "title": "Kẻ Trộm Hơi Dưới Mưa Khuya",
-      "text": "Canh ba mưa lớn trút xuống ngõ hạnh. Một gã tán tu Kết Đan mắt vằn tơ máu — kẻ đã hai lần thất bại phá cảnh và biết rõ giá trị những sợi tàn hồn trên kệ — đạp bung cánh cửa gỗ, giương đoản đao lao thẳng tới giật chiếc chuông đồng cùng ống trúc tàn hồn trên bàn {other}. Đèn dầu của Mật Thu Ninh chao đảo bên bệ cửa; chợ bán hơi người chết rốt cuộc luôn gọi kẻ cùng đường tìm tới.",
+      "text": "Canh ba mưa lớn trút xuống ngõ hạnh. Một kẻ tán tu mắt vằn tơ máu — kẻ đã hai lần thất bại phá cảnh và biết rõ giá trị những sợi tàn hồn trên kệ — đạp bung cánh cửa gỗ, giương đoản đao lao thẳng tới giật chiếc chuông đồng cùng ống trúc tàn hồn trên bàn {other}. Đèn dầu của Mật Thu Ninh chao đảo bên bệ cửa; chợ bán hơi người chết rốt cuộc luôn gọi kẻ cùng đường tìm tới.",
       "choices": [
         {
           "label": "Chặn mũi đao bảo vệ cả chiếc chuông nứt lẫn sạp sổ (Chiến đấu)",
           "success": {
-            "text": "Ngươi gạt lệch đường đao điên cuồng rồi đánh văng gã tán tu ra ngõ mưa; cả chiếc chuông đồng lẫn ống trúc tàn hồn đều nguyên vẹn. Giờ ngươi giữ toàn quyền chọn đầu mối nào để mở tận đáy."
+            "text": "Ngươi gạt lệch đường đao điên cuồng rồi đánh văng kẻ tán tu ra ngõ mưa; cả chiếc chuông đồng lẫn ống trúc tàn hồn đều nguyên vẹn. Giờ ngươi giữ toàn quyền chọn đầu mối nào để mở tận đáy."
           },
           "failure": {
-            "text": "Gã tán tu liều mạng chém rách vai áo ngươi rồi giật mất một ống trúc tàn hồn chạy biệt vào màn mưa về phía Vật Hoa Thị. Ngươi buộc phải đuổi theo dấu đan hồn sang sạp Lạc Đan Thanh trong thế bị động."
+            "text": "Kẻ tán tu liều mạng chém rách vai áo ngươi rồi giật mất một ống trúc tàn hồn chạy biệt vào màn mưa về phía Vật Hoa Thị. Ngươi buộc phải đuổi theo dấu đan hồn sang sạp Lạc Đan Thanh trong thế bị động."
           }
         },
         {
@@ -29911,24 +29947,24 @@
     },
     "st_a8w_04_s5": {
       "title": "Mặt Giếng Hạnh Hoa Lúc Rạng Đông",
-      "text": "Sương sớm đọng trắng trên miệng giếng đá Hạnh Hoa Thị. Trên chiếc bàn gỗ kê sát tường đặt đủ bốn vật: cuốn sổ đen của {other}, chiếc chuông đồng nứt năm 1097, hộp đan phá cảnh của Lạc Đan Thanh, và ngọn đèn máu đã yếu dần của Mật Thu Ninh. Đường Hoàng Tuyền không có phép màu cho người chết sống lại miễn phí — mọi món nợ giữa người sống và người khuất đều phải trả bằng thọ nguyên, linh thạch, hoặc chính khí huyết của kẻ cầm đèn.",
+      "text": "Sương sớm đọng trắng trên miệng giếng đá Hạnh Hoa Thị. Trên chiếc bàn gỗ kê sát tường đặt đủ bốn vật: cuốn sổ đen của {other}, chiếc chuông đồng bọc vải sờn mép, hộp đan phá cảnh của Lạc Đan Thanh, và ngọn đèn máu đã yếu dần của Mật Thu Ninh. Đường Hoàng Tuyền không có phép màu cho người chết sống lại miễn phí — mọi món nợ giữa người sống và người khuất đều phải trả bằng thọ nguyên, linh thạch, hoặc chính khí huyết của kẻ cầm đèn.",
       "choices": [
         {
-          "label": "Gọi thẳng nợ 1097 buộc {other} thả chuông và xóa khế Mật Thu Ninh",
+          "label": "Đóng sập sổ đen, buộc {other} xóa khế Mật Thu Ninh và cắt đường tàn hồn",
           "success": {
-            "text": "{other} gõ nhẹ vào vành chuông nứt đúng một tiếng; mùi khói bếp năm 1097 tan vào gió sớm, còn ngọn đèn trước mặt Mật Thu Ninh cũng lặng lẽ tắt hẳn để giữ lại ba mươi năm đời bà. Đường cung tàn hồn sang Vật Hoa Thị đứt đoạn khiến giá đan phá cảnh chao đảo, còn Lạc Đan Thanh ghim tên ngươi vào sổ đen."
+            "text": "{other} im lặng gõ một tiếng khô lên chiếc chuông bọc vải rồi gạch bỏ trang nợ của Mật Thu Ninh; ngọn đèn máu trước mặt bà tắt hẳn, đổi lại hơi lạnh Hoàng Tuyền quất ngược vào khí huyết ngươi một nhịp buốt giá. Đường cung tàn hồn sang Vật Hoa Thị đứt đoạn khiến giá đan phá cảnh chao đảo, còn cả {other} lẫn Lạc Đan Thanh đều ghim oán với ngươi."
           }
         },
         {
           "label": "Niêm chuẩn sổ Hoàng Tuyền: chỉ mua hơi tự nguyện, giữ nguyên sạp đan Vật Hoa",
           "success": {
-            "text": "{other} chép đủ khoản năm 1097 lên trang nhất rồi niêm dấu sáp đen; chợ hơi người khuất giữ nguyên lệ sòng phẳng, sạp đan Lạc Đan Thanh vẫn có thuốc cứu kẻ cùng đường. Ngươi rời ngõ hạnh với túi linh thạch nặng và một vết lạnh âm ỉ không dứt nơi mi tâm."
+            "text": "{other} đóng dấu sáp đen khóa chặt lệ sổ: chỉ thu hơi người khuất có khế tự nguyện, giữ nguyên sạp đan Lạc Đan Thanh cho kẻ cùng đường. Ngươi rời ngõ hạnh với túi linh thạch nặng và một vết lạnh âm ỉ không dứt nơi mi tâm."
           }
         },
         {
           "label": "Trích khí huyết làm lễ Cửu Tuyền cho lời từ biệt cuối rồi đập lọ tàn hồn",
           "success": {
-            "text": "Ngươi đặt bàn tay lên ngọn lửa xanh để khí huyết mình đốt trọn một câu gọi mẹ rõ ràng cuối cùng trước khi đèn tắt, rồi đập vỡ ống tàn hồn trên miệng giếng đá. Không một viên linh thạch thù lao, thân thể hao tổn nặng nề, nhưng Hoàng Tuyền Đạo mở ra trước mắt ngươi rành mạch như mặt nước lạnh không gợn sóng."
+            "text": "Ngươi gọi thẳng khoản nợ năm 1097 buộc {other} gõ một tiếng chuông tiễn mẹ lão, đồng thời đặt bàn tay lên ngọn lửa xanh để khí huyết mình đốt trọn một câu gọi mẹ rõ ràng cuối cùng cho Mật Thu Ninh trước khi đập vỡ ống tàn hồn trên miệng giếng đá. Không một viên linh thạch thù lao, thân thể hao tổn nặng nề, nhưng Hoàng Tuyền Đạo mở ra trước mắt ngươi rành mạch như mặt nước lạnh không gợn sóng."
           }
         }
       ]
@@ -30001,7 +30037,7 @@
         {
           "label": "Ép mạnh bằng Thẩm Vấn cho tới khi {npc} tự thú nhận thiếu hụt kho cân",
           "success": {
-            "text": "Dưới áp lực liên hồi, {npc} buộc phải thừa nhận từng tự ý tráo quả cân ngoài sổ công — đủ để kết án dù ông chưa hề chạm tới sổ năm 803."
+            "text": "Dưới sức ép liên hồi, {npc} buộc phải thừa nhận từng tự ý tráo quả cân ngoài sổ công — đủ để kết án dù ông chưa hề chạm tới sổ năm 803."
           }
         }
       ]
@@ -30034,7 +30070,7 @@
         {
           "label": "Minh oan cho Tần Định Hành và giao mâu thuẫn dấu ấn năm 803 cho {other}",
           "success": {
-            "text": "{other} đặt tấm vải dầu lên trang sổ tuần, sắc mặt trầm xuống: bà giữ được vị phó đường chủ trung trực và biết rõ hướng phải dè chừng. Đổi lại, thượng tầng Thiên Xu ghi tên ngươi vào danh sách kẻ thích chọc sâu vào án kín."
+            "text": "{other} đặt chứng cứ năm 803 lên trang sổ tuần, sắc mặt trầm xuống: bà giữ được vị phó đường chủ trung trực và biết rõ hướng phải dè chừng. Đổi lại, thượng tầng Thiên Xu ghi tên ngươi vào danh sách kẻ thích chọc sâu vào án kín."
           }
         },
         {
@@ -30044,7 +30080,7 @@
           }
         },
         {
-          "label": "Khóa cả quả cân lẫn bản dập 803 vào rương sắt giữ yên mùa đông này",
+          "label": "Khóa cả quả cân lẫn chứng cứ năm 803 vào rương sắt giữ yên mùa đông này",
           "success": {
             "text": "Nắp rương sắt sập xuống, không ai bị oan mà máu giữa Thiên Xu với Băng Tâm cũng chưa đổ. Song từ ngày ấy, {other} nhìn mọi tờ công văn gửi từ tổng đàn bằng ánh mắt đề phòng khôn nguôi — sự tiết chế giữ mạng người, cũng giữ nguyên vết rạn."
           }
@@ -30113,7 +30149,7 @@
         {
           "label": "Để {other} mua rẻ theo giá \"nứt ngầm\" và gõ trọn một hồi mười hai tiếng chuông",
           "success": {
-            "text": "Mười hai tiếng đồng xanh ngân nối nhau dội khắp sân — dư ý Cửu Thiều Cung tám trăm sáu mươi năm như sống dậy trong một nhịp thở dài. {other} rơi hai giọt nước mắt khô rồi trao ngươi mảnh đồng cổ, còn bóng lưng lão nông còng xuống đi khỏi ngõ cùng một phần mười giá trị thật."
+            "text": "Mười hai tiếng đồng xanh ngân nối nhau dội khắp sân — dư ý Cửu Thiều Cung tám trăm sáu mươi năm như sống dậy trong một nhịp thở dài. {other} lặng lẽ quệt ngang khóe mắt rồi trao ngươi mảnh đồng cổ, còn bóng lưng lão nông còng xuống đi khỏi ngõ cùng một phần mười giá trị thật."
           }
         },
         {
@@ -30151,7 +30187,7 @@
           }
         },
         {
-          "label": "Nói thẳng bốn mươi năm tự đốt mình cứu được ít người hơn hai trăm năm ở Lục Lô",
+          "label": "Nói thẳng bốn mươi năm tự đốt mình cứu được ít người hơn hai trăm năm ở Thanh Lô",
           "success": {
             "text": "{other} không phản bác, chỉ rót một chén nước lá đắng đặt trước ngươi: \"Lời người tu hành chính đạo bao giờ cũng tính rất xuôi — chỉ thiếu chỗ ghi tên người chết ngay đêm nay.\""
           }
@@ -30169,15 +30205,15 @@
           }
         },
         {
-          "label": "Bước ra đầu ngõ thương lượng trực diện với Úy Thanh Diễm về điều kiện Lục Lô",
+          "label": "Bước ra đầu ngõ thương lượng trực diện với Úy Thanh Diễm về điều kiện Thanh Lô",
           "success": {
             "text": "Muốn giữ cả mạng {other} lẫn y quán thì phải đối mặt trực tiếp với vị Nguyên Anh đang cầm lọ đan tẩy tủy ngoài kia."
           }
         },
         {
-          "label": "Mua một gói thuốc giải sạch rồi rời ngõ hạnh, không gánh nợ phàm trần",
+          "label": "Quay lưng rời khỏi ngõ hạnh, không dính dáng tới y quán hay nợ phàm trần",
           "success": {
-            "text": "Ngươi để lại mấy viên linh thạch rồi bước ra đường cái. Lựa chọn gọn gàng của người tu hành — chỉ là lòng chợt lạnh đi một nhịp."
+            "text": "Ngươi thu tay áo quay bước ra đường cái tay không, mặc tiếng ho bãi sông và cỗ kiệu xanh sau lưng. Lựa chọn gọn gàng của người tu hành — chỉ là lòng chợt lạnh đi một nhịp."
           }
         }
       ]
@@ -30210,7 +30246,7 @@
             "text": "{npc} rụt ngón tay vào tay áo nửa tấc: ông thừa biết giữ kín dược phương chỉ khiến kẻ đến sau chết lại trên chính vũng độc cũ. Ông đồng ý để lại nửa phương tẩy tủy nếu ngươi chịu gánh phụ phần phản lực kinh mạch."
           },
           "failure": {
-            "text": "{npc} buông rèm kiệu lạnh nhạt: đan phương Lục Lô không mặc cả với tán khách, bà chỉ được chọn lên núi hoặc ở lại chờ cạn thọ."
+            "text": "{npc} buông rèm kiệu lạnh nhạt: đan phương Thanh Lô không mặc cả với tán khách, bà chỉ được chọn lên núi hoặc ở lại chờ cạn thọ."
           }
         },
         {
@@ -30228,7 +30264,7 @@
         {
           "label": "Đậy kín lọ tẩy tủy, cùng {other} dạy Nhiêu cách chữa độc không cần nếm",
           "success": {
-            "text": "{other} trả lại lọ sứ ra cổng, giữ nguyên bốn mươi năm ngắn ngủi của mình cùng mái y quán mở cửa cho cả phàm nhân lẫn tán tu. Bàn tay bà đặt lên cuộn châm chẳng hề run — Chân Tình không cần trường sinh chứng giám, chỉ cần không phản bội chính mình."
+            "text": "{other} trả lại lọ sứ ra cổng, giữ nguyên bốn mươi năm ngắn ngủi của mình cùng mái y quán mở cửa cho cả phàm nhân lẫn tán tu — đổi lại Thúy Vi Tông lạnh mặt ghi tên ngươi vào sổ kẻ ngoan cố. Bàn tay bà đặt lên cuộn châm chẳng hề run: Chân Tình không cần trường sinh chứng giám, chỉ cần không phản bội chính mình."
           }
         },
         {
@@ -30259,7 +30295,7 @@
         {
           "label": "Hỏi vì sao kẻ độc hành năm trăm năm vẫn theo tiếng sáo cách bảy vùng (Đạo tâm)",
           "success": {
-            "text": "Câu hỏi chạm đúng vết sẹo cũ về năm tháng Lăng Đạp Tuyết phải trả bằng thọ nguyên; {npc} ngừng tay ngang chén rượu rồi nhét thêm một lá phù an thần vào ống sáo."
+            "text": "Câu hỏi chạm đúng vết sẹo cũ về năm tháng Lăng Đạp Tuyết phải trả bằng thọ nguyên; {npc} ngừng tay ngang chén rượu rồi nhét thêm một lá phù thanh tâm vào ống sáo."
           },
           "failure": {
             "text": "{npc} kéo lại chén rượu, giọng đóng băng không đáp thêm nửa chữ — ngươi lên núi mà chẳng có lấy một lời dặn đường."
@@ -30302,7 +30338,7 @@
     },
     "st_a8w_08_s3": {
       "title": "Ánh Sáng Đầu Ngày Trên Ngạch Đá",
-      "text": "Bình minh loang lạnh trên ngạch đá Minh Cầm Phong; {other} đặt cây sáo trúc thứ hai vào khoảng trống giữa ngươi và cánh cửa động. Độc hành vì tự tại hay độc hành vì sợ mất thêm một người — Cô Đạo chỉ lộ lưỡi thật ngay khoảnh khắc ngươi quyết định chạm tay vào cánh cửa này hay quay lưng đi thẳng.",
+      "text": "Rạng sáng hắt ánh bạc lên vòm đá Minh Cầm Phong; {other} đặt cây sáo thứ hai của sư phụ lên phiến đá trơ cạnh ngưỡng cửa động. Tự chọn bước một mình vì tâm cảnh sáng rõ, hay tự khóa mình ngoài đá vì sợ thêm một lần tiễn biệt — lưỡi dao thật của Cô Đạo chỉ hiện ra ngay lúc ngươi quyết định chạm tay vào phiến đá này hay bước thẳng xuống núi.",
       "choices": [
         {
           "label": "Mở cửa động chôn cây sáo cạnh Lương Lạc Mai rồi thả bà tự xuống núi",
@@ -30321,6 +30357,12 @@
           "success": {
             "text": "Đời ai tự người nấy mở cửa hay khóa chặt. Ngươi không kết bạn, không nhận thù lao, cũng chẳng để lại tên mình trên đỉnh núi — chỉ còn tiếng gió thông đi cùng một bóng người."
           }
+        },
+        {
+          "label": "Bước qua lớp vữa đã vỡ chôn cây sáo cạnh Lương Lạc Mai rồi thả bà tự xuống núi",
+          "success": {
+            "text": "Ngươi bước qua đám vữa vụn đêm qua, đặt cây sáo nằm ngay ngắn cạnh di cốt Lương Lạc Mai rồi tự tay lấp đất khép lại ba trăm năm quá khứ. {other} đứng lặng trước ngưỡng động đã trống trơn, cúi chào một lễ rất sâu rồi quay lưng bước xuống sườn thông một mình — lần này là tự chọn, không còn bị nhốt."
+          }
         }
       ]
     },
@@ -30335,7 +30377,7 @@
             "text": "Mũi giày bọc sắt thúc đau điếng vào bắp vai, nước bùn bắn ướt gấu áo; đám nha dịch cười ồ rồi bỏ đi khi chẳng câu được một tia linh lực nào từ ngươi. Cơn giận không vọt ra miệng mà lắng xuống đè nặng trong lồng ngực — hóa thành một tấc nội lực tích tụ của Nhẫn Đạo."
           },
           "failure": {
-            "text": "Bàn tay ngươi vô thức bộc phát một luồng kình khí đẩy ngã tên nha dịch; vệ binh Tòa Cầu lập tức phạt linh thạch và ghi lỗi gây rối trước công đường."
+            "text": "Bàn tay ngươi vô thức bộc phát một luồng kình khí đẩy ngã tên nha dịch; vệ binh Tòa Cầu lập tức quát lệnh cảnh cáo và ghi lỗi gây rối công đường vào sổ Tòa Cầu."
           }
         },
         {
@@ -30420,7 +30462,7 @@
           }
         },
         {
-          "label": "Đứng im không né khi {npc} vung tay để gã tự mắc ấn kiểm toán của {other}",
+          "label": "Đứng im không né khi {npc} vung tay để gã tự mắc ấn tra án của {other}",
           "success": {
             "text": "Ngươi hứng trọn cú vung cuối cùng bằng bờ vai đã bầm tím mà không nhúc nhích nửa phân — đúng khoảnh khắc ấy, {other} bước qua ngưỡng bếp giữ chặt cổ tay {npc} với đầy đủ hồ sơ cũ trước mặt sứ giả hai đại phái. Không một giọt máu đổ, án tham nhũng bến Hà đổ sập sạch sẽ, còn {other} đích thân chắp tay tiễn ngươi qua cầu đá."
           }
@@ -30478,7 +30520,7 @@
           }
         },
         {
-          "label": "Trả lại bản vẽ cho {other} và rút khỏi hợp đồng trước khi cắm cọc trận",
+          "label": "Trả lại bản vẽ cho {other} và rút khỏi khế ước trước khi cắm cọc trận",
           "success": {
             "text": "Tranh chấp giữa bản tôn và Hóa Thân là chuyện tự xé thịt của chính họ; ngươi trả tiền cọc rồi rời bến cảng."
           }
@@ -30561,7 +30603,7 @@
         {
           "label": "Kích hoạt thu hồi trọn vẹn, đánh bật Hóa Thân trở lại hạt ngọc (Chiến đấu)",
           "success": {
-            "text": "Ánh gương khép lại sau đòn cuối; Hóa Thân tan dần thành một hạt ngọc lạnh rơi vào lòng bàn tay sứ giả, những vết chân chim bốn mươi mùa bão biến mất không dấu vết. Bản tôn trả đủ hậu tạ linh thạch, còn sáng hôm sau đèn đá ngầm Bích Không Cảng tắt ngấm trong sương."
+            "text": "Ánh gương khép lại sau đòn cuối; Hóa Thân tan dần thành một hạt ngọc lạnh rơi vào lòng bàn tay sứ giả, những vết chân chim bốn mươi mùa bão biến mất không dấu vết. Sứ giả để lại mảnh giấy ghi khẩu quyết thu hồn lạnh băng rồi rời bến, còn sáng hôm sau đèn đá ngầm Bích Không Cảng tắt ngấm trong sương."
           },
           "failure": {
             "text": "Hóa Thân đập vỡ cọc gương chính rồi nhảy xuống bóng sương biển biến mất; trận pháp sập nát, bản tôn giận dữ cắt sạch thù lao."
@@ -30580,6 +30622,12 @@
           "label": "Khóa nhịp cầu Đồng Tâm: không ai nuốt ai, cả hai cùng gánh một nửa sợi dây",
           "success": {
             "text": "Mười hai cọc đồng ngân đều không vỡ: bản tôn giữ được Đạo Nguyên nhưng không được xóa đèn đá ngầm, còn Hóa Thân nộp lại nửa linh khí mỗi đông để giữ nguyên ký ức và tên tuổi. Chẳng bên nào thực sự tự do — đúng bản chất thật của Phân Thân Đạo. {other} ghi lại đường trận vào tay áo và tỏ lòng kính phục ngươi."
+          }
+        },
+        {
+          "label": "Đập nát viên đá tâm trận bằng tay không để cắt đứt cưỡng chế thu hồn",
+          "success": {
+            "text": "Không cần cọc đảo ngược, ngươi giáng thẳng chưởng lực đập nát viên đá tâm trận giữa lúc mười hai cọc gương đang dâng áp. Phản chấn trận pháp xé rách kinh mạch khiến ngươi lảo đảo khạc máu, nhưng sợi dây thu hồn cũng đứt phựt trong ánh bạc văng tung tóe — Hóa Thân thoát nạn giữ lại đèn đá ngầm Bích Không Cảng, còn sứ giả bản tôn bỏ đi trong giận dữ mà không trả một viên linh thạch nào."
           }
         }
       ]
@@ -30601,7 +30649,7 @@
             "text": "Nhịp thở ngươi khớp ngay với luồng gió cắt qua cổng thành vỡ; {other} không khen một chữ, chỉ đẩy thêm một túi nhựa thông bôi dây cung."
           },
           "failure": {
-            "text": "Vết dấu giày trên sườn đá bị mưa núi xóa mất một đoạn khiến ngươi lạc dấu nửa canh giờ, mất thế chủ động trước khi lên yên ngựa đá."
+            "text": "Vết dấu giày trên sườn đá bị mưa núi xóa mất một đoạn khiến ngươi lạc dấu nửa canh giờ, mất thế chủ động trước khi lên tới đèo đá."
           }
         },
         {
@@ -30614,7 +30662,7 @@
     },
     "st_a8w_11_s2": {
       "title": "Vết Khắc Vỏ Thông Trên Sống Núi",
-      "text": "Bám theo vết vỏ thông khắc dấu và tro bếp nguội ngược lên đỉnh Giới Bi Phong, nhãn lực Ưng Nhãn giúp ngươi nhìn rõ bóng tên thư lại qua khe mây loãng — gã không hề chạy nhẹ tay như lời trát, mà vai trái đang cõng một đệ tử nhỏ tím tái vì sương, tay phải ôm chặt ống lụa vàng đóng ấn của một đường khác trong chính Thiên Xu Tông.",
+      "text": "Bám theo vết vỏ thông khắc dấu và tro bếp nguội ngược lên đỉnh Giới Bi Phong, nhãn lực Ưng Nhãn giúp ngươi nhìn rõ bóng tên thư lại qua khe mây loãng — người kia không hề chạy nhẹ tay như lời trát, mà vai trái đang cõng một đệ tử nhỏ tím tái vì sương, tay phải ôm chặt ống lụa vàng đóng ấn của một đường khác trong chính Thiên Xu Tông.",
       "choices": [
         {
           "label": "Giữ thế giương cung đầy trong bụi bách soi dấu ấn ống lụa vàng (Đạo tâm)",
@@ -30661,7 +30709,7 @@
         {
           "label": "Thu dây cung bước ra mặt đá nghe lời biện hộ cuối (Chiến đấu)",
           "success": {
-            "text": "Tưởng ngươi tới giết cả hai thầy trò, tên thư lại liều chết chém trước buộc ngươi phải tự vệ mới khống chế được gã. Khi lưỡi đao hạ xuống, gã khản giọng kể ra vụ ém đơn; ngươi đưa đứa trẻ sốt hàn xuống chân núi, chấp nhận cơn giận của {other} đổi lấy đôi tay không vấy máu oan."
+            "text": "Tưởng ngươi tới giết cả hai thầy trò, tên thư lại liều chết chém trước buộc ngươi phải tự vệ mới khống chế được người kia. Khi lưỡi đao hạ xuống, kẻ ấy khản giọng kể ra vụ ém đơn; ngươi đưa đứa trẻ sốt hàn xuống chân núi, chấp nhận cơn giận của {other} đổi lấy đôi tay không vấy máu oan."
           },
           "failure": {
             "text": "Bỏ thế cung bước vào gần khiến ngươi dính một vết chém sâu ở cánh tay; tên thư lại cõng đứa trẻ lẩn mất vào biển mây còn trát phạt vỡ sạch."
@@ -30671,7 +30719,7 @@
     },
     "st_a8w_12_s1": {
       "title": "Ngôi Sao Cầm Lái Trên Hải Đồ 1196",
-      "text": "Trong gác vẽ hải đồ mặn mùi muối tại {place}, bản khắc gỗ năm 1196 của nữ đệ tử {npc} vẫn còn nồng dầu trẩu; ngay góc bắc của tờ in thử hiện rõ ngôi sao Cầm Lái chưa từng có mặt trong tinh tịch chính thống. Trên mũi kè chắn sóng bên dưới, trưởng lão xem sao {other} của Bắc Thần Điện dựng chiếc gương đồng Chuyển Quái trước sáu cọng cỏ thi gãy đôi vì gió mặn: \"Năm 502 và 790, Bắc Thần Điện đều bỏ qua lời cảnh báo của người xem sao mà trả giá bằng máu. Lần này xoay gương về nam thì cảng Triều Âm còn nguyên vẹn — chỉ có điều hung quái không tự tan, nó sẽ dọn sang nóc nhà mấy xóm chài không tên phía dưới mà đổ xuống.\"",
+      "text": "Trong gác vẽ hải đồ mặn mùi muối tại {place}, bản khắc gỗ năm 1196 của nữ đệ tử {npc} vẫn còn nồng dầu trẩu; ngay góc bắc của tờ in thử hiện rõ ngôi sao Cầm Lái chưa từng có mặt trong tinh tịch chính thống. Trên mũi kè chắn sóng bên dưới, trưởng lão xem sao {other} của Bắc Thần Điện dựng chiếc gương đồng Chuyển Quái trước sáu cọng cỏ thi gãy đôi vì gió mặn: \"Năm 502 và 790, Bắc Thần Điện đều bỏ qua lời cảnh báo của người xem sao mà trả giá bằng máu. Lần này xoay gương về nam thì cảng Triều Âm còn nguyên vẹn — chỉ có điều hung quái không tự tan, nó sẽ dọn sang nóc nhà ba xóm chài không tên phía dưới mà đổ xuống.\"",
       "log": "{root} đọc quẻ hung trên bản hải đồ năm 1196 cùng {other} và Luân Hải Yến tại {place}.",
       "choices": [
         {
@@ -30686,7 +30734,7 @@
         {
           "label": "Đối chiếu dấu mực sao Cầm Lái trên bản 1196 với ấn văn của {other}",
           "success": {
-            "text": "Góc công văn của {other} còn vết mực sửa nhiều lần: bà đang tuyệt vọng tìm cách để Bắc Thần Điện nghe cảnh báo mà không bị kết tội làm mất mặt tinh tịch cổ."
+            "text": "Góc công văn của {other} còn ba bản nháp gạch xóa: bà đang tuyệt vọng tìm cách để Bắc Thần Điện nghe cảnh báo mà không bị kết tội làm mất mặt tinh tịch cổ."
           }
         },
         {
@@ -30710,7 +30758,7 @@
         {
           "label": "Thuê thuyền đêm chèo ra cột đá ngoài ghềnh gieo ba quẻ định vị nơi sóng đổ",
           "success": {
-            "text": "Gió mặn tạt ướt mũi thuyền nan; ngươi muốn tận mắt biết tên những mái nhà nào sẽ phải trả hóa đơn cho chiếc gương đồng."
+            "text": "Gió mặn tạt ướt mũi thuyền nan; ngươi muốn tận mắt biết tên những mái nhà nào sẽ phải gánh giá cho chiếc gương đồng."
           }
         },
         {
@@ -30774,7 +30822,7 @@
           }
         },
         {
-          "label": "Đóng đinh ba tờ hải đồ 1196 lên cột đèn biển để toàn cảng thấy dấu sao Cầm Lái",
+          "label": "Đóng đinh hải đồ 1196 của Luân Hải Yến lên cột đèn biển báo dấu sao Cầm Lái",
           "success": {
             "text": "Tiếng kèn báo bão nổi dồn dập khắp cầu tàu; các thuyền trưởng lập tức kéo neo sơ tán hai bờ. {other} chết lặng nhìn bí mật tinh tịch bị phơi ra giữa gió biển."
           }

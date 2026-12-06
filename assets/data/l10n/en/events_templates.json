@@ -4353,7 +4353,7 @@
     },
     "ev_a8p_01": {
       "title": "Smeared Green-Lacquer Market Pass",
-      "text": "Wedged behind a tea-mortar at {place}'s gate sits a bamboo market pass with smeared green lacquer—a quick counterfeit made to dodge the double rogue entry tariff. Nearby, herb-peddler {npc} keeps glancing over his shoulder.",
+      "text": "Wedged behind a tea-mortar at {place}'s gate sits a bamboo market pass with smeared green lacquer—a quick counterfeit made to dodge the double rogue entry tariff. Nearby, herb-peddler {npc} keeps glancing over a shoulder.",
       "log": "{root} found a counterfeit green-lacquer market pass at {place}'s gate.",
       "choices": [
         {
@@ -4368,7 +4368,7 @@
         {
           "label": "Sell the counterfeit pass quietly to the frantic herb-peddler",
           "success": {
-            "text": "{npc} presses loose stone chips into your palm and darts between two freight carts. Easy profit, though the gate wardens' staves leave marks if he gets caught."
+            "text": "{npc} presses loose stone chips into your palm and darts between two freight carts. Easy profit, though the gate wardens' staves leave marks if caught."
           }
         },
         {
@@ -4381,8 +4381,8 @@
     },
     "ev_a8p_02": {
       "title": "Tapped Teacups at the Night Stall",
-      "text": "At {place}'s night stall, two brokers led by {npc} flank a young seller auctioning a sound used alchemy furnace. Each time the boy calls a bid, they tap cracked teacup rims to hold the price down by half.",
-      "log": "{root} caught two stall-brokers signaling to rig bids at {place}'s night market.",
+      "text": "At {place}'s night stall, broker {npc} and a partner flank a young seller auctioning a sound used alchemy furnace. Each time the youth calls a bid, the pair tap cracked teacup rims to hold the price down by half.",
+      "log": "{root} caught broker {npc} and a partner signaling to rig bids at {place}'s night market.",
       "choices": [
         {
           "label": "Break their cadence with a blunt outbid and buy the furnace yourself",
@@ -4393,36 +4393,36 @@
         {
           "label": "Tap the exact same teacup signal to split their rigged margin",
           "success": {
-            "text": "{npc} catches your rhythm and pushes the bid two notches lower until the desperate seller caves. Outside the alley, he counts out your neat cut."
+            "text": "{npc} catches your rhythm and pushes the bid two notches lower until the desperate seller caves. Outside the alley, {npc} counts out your neat cut."
           }
         },
         {
-          "label": "Pull the young seller aside and warn him to wait for the morning stall",
+          "label": "Pull the young seller aside and advise waiting for the morning stall",
           "success": {
-            "text": "You walk away without a bargain, yet the seller wraps his furnace up and presses a folded stack of salvaged talisman paper into your hand in quiet thanks."
+            "text": "You walk away without a bargain, yet the seller wraps the furnace up and presses a folded stack of salvaged talisman paper into your hand in quiet thanks."
           }
         }
       ]
     },
     "ev_a8p_03": {
       "title": "Blood-Stained Oilcloth Vein Sketch",
-      "text": "Slumped against a milestone outside {place}, ruin-digger {npc} clutches a bleeding rib and unfolds an oilcloth sketch of a collapsed spirit-herb fissure. He wants quick spirit stones for wound-salve before dark.",
+      "text": "Slumped against a milestone outside {place}, ruin-digger {npc} clutches a bleeding rib and unfolds an oilcloth sketch of a collapsed spirit-herb fissure. They want quick spirit stones for wound-salve before dark.",
       "log": "{root} encountered a wounded ruin-digger auctioning a blood-stained vein sketch near {place}.",
       "choices": [
         {
-          "label": "Pay a fair stone price and help bind his torn ribs",
+          "label": "Pay a fair stone price and help bind the torn ribs",
           "success": {
-            "text": "Seeing you refuse to squeeze a bleeding man, {npc} marks two charcoal arrows showing the poison-vent traps by the entrance before taking your pouch."
+            "text": "Seeing you refuse to squeeze a wounded soul, {npc} marks two charcoal arrows showing the poison-vent traps by the entrance before taking your pouch."
           }
         },
         {
-          "label": "Lowball him to a third of value while he shivers from blood loss",
+          "label": "Lowball the digger to a third of value while they shiver from blood loss",
           "success": {
             "text": "{npc} grabs the meager chips through gritted teeth and tosses the oilcloth at your boots—conveniently folding away the corner that marked the poison vent."
           }
         },
         {
-          "label": "Keep walking—a dying digger's map usually leads straight to whoever cut him",
+          "label": "Keep walking—a dying digger's map usually leads straight to whoever cut them",
           "success": {
             "text": "You set a cold water-gourd beside the milestone and take the ridge trail. Without sect walls behind you, staying alive means knowing which bargains to leave in the dirt."
           }
@@ -4431,13 +4431,13 @@
     },
     "ev_a8p_04": {
       "title": "Smoke-Tax at an Unregistered Cave",
-      "text": "A minor-sect patrolman {npc} follows a thin ribbon of furnace smoke venting from the rock cleft above your temporary cave near {place}. He raps his scabbard against the door-slab: \"Unregistered cave-abodes within thirty li owe a quarterly smoke-tax.\"",
-      "log": "Patrolman {npc} tracked smoke to {root}'s unregistered cave near {place} demanding a shakedown tax.",
+      "text": "A minor-sect patrol warden {npc} follows a thin ribbon of furnace smoke venting from the rock cleft above your temporary cave near {place}. {npc} raps a scabbard against the door-slab: \"Unregistered cave-abodes within thirty li owe a quarterly smoke-tax.\"",
+      "log": "Patrol warden {npc} tracked smoke to {root}'s unregistered cave near {place} demanding a shakedown tax.",
       "choices": [
         {
-          "label": "Slip him a quiet incense fee so he forgets this cleft exists",
+          "label": "Slip the warden a quiet incense fee so they forget this cleft exists",
           "success": {
-            "text": "{npc} weighs the pouch inside his sleeve, advises you to fit a baffle over the flue next winter, and heads downhill."
+            "text": "{npc} weighs the pouch inside a sleeve, advises you to fit a baffle over the flue next winter, and heads downhill."
           }
         },
         {
@@ -4465,7 +4465,7 @@
         {
           "label": "Buy his brass tally fairly so they can pay for his burial",
           "success": {
-            "text": "{npc} quietly counts out enough stones for pine boards; before parting, he hands over the dead man's notebook of safe waterholes along the wild roads."
+            "text": "{npc} quietly counts out enough stones for pine boards; before parting, {npc} hands over the dead man's notebook of safe waterholes along the wild roads."
           }
         },
         {
@@ -4484,7 +4484,7 @@
     },
     "ev_a8p_06": {
       "title": "Unlabeled Marrow Gourd on the Wet Curb",
-      "text": "On {place}'s rain-slick curb, peddler {npc} hawks an unlabeled stoneware gourd of grey marrow-paste boiled down from mixed beast bones that no licensed pharmacy will touch—priced at a quarter of clean pills.",
+      "text": "On {place}'s rain-slick curb, peddler {npc} hawks an unlabeled stoneware gourd of grey marrow-paste boiled down from mixed beast bones that no established pill-hall will touch—priced at a quarter of clean pills.",
       "log": "{root} spotted an unlabeled gourd of cheap marrow-paste on {place}'s wet curb.",
       "choices": [
         {
@@ -4505,7 +4505,7 @@
             "text": "You spot black pine-root ash from the riverside boiler and go straight to the source for uncut herbs at nearly half street price."
           },
           "failure": {
-            "text": "{npc} tucks his cuff behind his coat and bolts down a side lane; you waste a handful of spirit stones buying a decoy packet of plain ash from the neighboring stall."
+            "text": "{npc} tucks the cuff behind a coat and bolts down a side lane; you waste a handful of spirit stones buying a decoy packet of plain ash from the neighboring stall."
           }
         }
       ]
@@ -4522,7 +4522,7 @@
           }
         },
         {
-          "label": "Audit the carpenter's measuring rod to prove he short-weighed your cousin",
+          "label": "Audit the carpenter's measuring rod to prove the yard short-measured your cousin",
           "success": {
             "text": "Half an inch has been shaved off the brass end-cap. Pale-faced, the carpenter pays out the full missing difference so you leave the town bailiffs out of it."
           },
@@ -4544,7 +4544,7 @@
       "log": "{root} dealt with frost-rot spreading across a clan spirit-mulberry grove near {place}.",
       "choices": [
         {
-          "label": "Pay full stones for clean hearth-ash medicine from a licensed alchemist",
+          "label": "Pay full stones for clean hearth-ash medicine from a reputable pill-house",
           "success": {
             "text": "Warm herbal ash halts the rot inside two nights without poisoning the loam. The grove steward sends back a bundle of fine first-harvest spirit silk."
           }
@@ -4565,25 +4565,25 @@
     },
     "ev_a8p_09": {
       "title": "Empty Porcelain Bottle at the Branch Teahouse",
-      "text": "In a quiet teahouse at {place}, a greying branch-uncle {npc} slides an empty porcelain pill-bottle to the edge of the table. Stuck at peak Qi Refining for fourteen years, he never begs outright—only remarks how breakthrough pill prices have climbed past the outer branch's reach.",
-      "log": "Aging branch-uncle {npc} quietly hinted for breakthrough aid from {root} at a {place} teahouse.",
+      "text": "In a quiet teahouse at {place}, a greying branch-elder {npc} slides an empty porcelain pill-bottle to the edge of the table. Stuck at peak Qi Refining for fourteen years, they never beg outright—only remark how breakthrough pill prices have climbed past the outer branch's reach.",
+      "log": "Aging branch-elder {npc} quietly hinted for breakthrough aid from {root} at a {place} teahouse.",
       "choices": [
         {
-          "label": "Set aside stones from your own breakthrough reserve to buy him a pill",
+          "label": "Set aside stones from your own breakthrough reserve to buy them a pill",
           "success": {
-            "text": "{npc}'s knotted hands rest a beat on the pouch before he bows low over the tea tray. Your own progress slows by a season, yet an entire branch remembers the debt."
+            "text": "{npc}'s knotted hands rest a beat on the pouch before bowing low over the tea tray. Your own progress slows by a season, yet an entire branch remembers the debt."
           }
         },
         {
-          "label": "Lend him the stones under a written family IOU tied to the next harvest",
+          "label": "Lend them the stones under a written debt-note tied to the next harvest",
           "success": {
-            "text": "{npc} presses his thumb carefully onto the written note. Cool formality settles over the teacups, yet the household ledger does not turn into a bottomless well."
+            "text": "{npc} presses a thumb carefully onto the written note. Cool formality settles over the teacups, yet the household ledger does not turn into a bottomless well."
           }
         },
         {
           "label": "Refuse plainly—your own advancement cannot carry three outer branches",
           "success": {
-            "text": "{npc} tucks the empty bottle back into his sleeve, settles the tea bill, and walks out. Your pouch remains untouched, though the scrape of his stool lingers."
+            "text": "{npc} tucks the empty bottle back into a sleeve, settles the tea bill, and walks out. Your pouch remains untouched, though the scrape of the stool lingers."
           }
         }
       ]
@@ -4621,7 +4621,7 @@
         {
           "label": "Step past the screen and pay spirit stones to buy her three years of free study",
           "success": {
-            "text": "{npc} pauses, then clicks her abacus shut. The niece keeps her cultivation road clear, and you earn deep loyalty among the clan's younger generation."
+            "text": "{npc} pauses, then clicks the abacus shut. The niece keeps her cultivation road clear, and you earn deep loyalty among the clan's younger generation."
           }
         },
         {
@@ -4787,7 +4787,7 @@
           }
         },
         {
-          "label": "Confiscate the tallies under discipline code and march him to the hall",
+          "label": "Confiscate the tallies under discipline code and march the clerk to the hall",
           "success": {
             "text": "The Discipline Hall commends your clean enforcement and credits merit. By next week every back-corridor trade shutters whenever you approach."
           }
@@ -4798,14 +4798,14 @@
             "text": "A careless slip from {npc} names the exact treasury steward hoarding tallies for furnace slots. Knowing who owns the ledger beats stepping into the mud."
           },
           "failure": {
-            "text": "{npc} spots last month's date immediately, bolts inside the storehouse, and tips his backer that you are snooping—trimming a slice off your hall standing."
+            "text": "{npc} spots last month's date immediately, bolts inside the storehouse, and tips a backer that you are snooping—trimming a slice off your hall standing."
           }
         }
       ]
     },
     "ev_a8p_18": {
       "title": "Cold Watchtower Brazier at the Outer Pass",
-      "text": "On the wind-scoured outer watchtower near {place}, the bronze signal brazier sits dead cold with its spirit-oil jar skimmed past half. Night sentries huddle behind bare stone while watch-steward {npc} bolts his rear pavilion—where two spirit-oil lamps burn bright through third watch.",
+      "text": "On the wind-scoured outer watchtower near {place}, the bronze signal brazier sits dead cold with its spirit-oil jar skimmed past half. Night sentries huddle behind bare stone while watch-steward {npc} bolts the rear pavilion—where two spirit-oil lamps burn bright through third watch.",
       "log": "{root} caught watch-steward {npc} skimming spirit-oil from the outer pass brazier.",
       "choices": [
         {
@@ -4821,9 +4821,9 @@
           }
         },
         {
-          "label": "Compel {npc} to share his pavilion charcoal in exchange for silence",
+          "label": "Compel {npc} to share pavilion charcoal in exchange for silence",
           "success": {
-            "text": "Eyeing the open watch-book in your hand, {npc} hauls half a basket of live charcoal out to the brazier himself. The sentries stay warm through dawn without summoning inspectors."
+            "text": "Eyeing the open watch-book in your hand, {npc} hauls half a basket of live charcoal out to the brazier in person. The sentries stay warm through dawn without summoning inspectors."
           },
           "failure": {
             "text": "{npc} keeps the bolt drawn and logs you absent from patrol duty at dawn, costing you standing before the clerk finishes listening."
@@ -4858,25 +4858,25 @@
     },
     "ev_a8p_20": {
       "title": "Three Field Deeds for One Breath",
-      "text": "In a quiet upper room at {place}, a balding Nascent Soul patriarch pushes three yellow-silk spirit-field deeds across the timber table. His voice scrapes dry. \"Three winters left at most. Spare one thread of Deity Transformation breath to keep my final furnace warm, and all three plots are yours.\"",
-      "log": "{root} met a dying Nascent Soul patriarch bartering land deeds for warmth at {place}.",
+      "text": "In a quiet upper room at {place}, a frail Nascent Soul elder pushes three yellow-silk spirit-field deeds across the timber table. Their voice scrapes dry. \"Three winters left at most. Spare one thread of Deity Transformation breath to keep my final furnace warm, and all three plots are yours.\"",
+      "log": "{root} met a dying Nascent Soul elder bartering land deeds for warmth at {place}.",
       "choices": [
         {
-          "label": "Spare a thread of primal qi for his furnace and slide the deeds back",
+          "label": "Spare a thread of primal qi for their furnace and slide the deeds back",
           "success": {
-            "text": "Warmth from your Dao Source puts faint color back into his cheeks; he bows low and leaves you a family pass to his herb estates."
+            "text": "Warmth from your Dao Source puts faint color back into their cheeks; the elder bows low and leaves you a family pass to the clan herb estates."
           }
         },
         {
           "label": "Check the corner wax—and point out Thiên Bảo Trai already holds the lien",
           "success": {
-            "text": "Under old ink sits Thiên Bảo Trai's blind-stamped lien. The old man folds his silk sheets in silence and leaves down the back stairs."
+            "text": "Under old ink sits Thiên Bảo Trai's blind-stamped lien. The elder folds the silk sheets in silence and leaves down the back stairs."
           }
         },
         {
           "label": "Keep all three deeds and grant only enough qi to stretch one winter",
           "success": {
-            "text": "You pocket the deeds and liquidate the leases down the street; before dusk, teahouses whisper of a Deity Transformation elder squeezing a dying man."
+            "text": "You pocket the deeds and liquidate the leases down the street; before dusk, teahouses whisper of a Deity Transformation elder squeezing a dying soul."
           }
         }
       ]
@@ -4923,7 +4923,7 @@
         {
           "label": "Wave the high chair away and drink standing with the outer clerks",
           "success": {
-            "text": "The tight air in the hall loosens at once; you leave with zero archive leverage, yet earn genuine respect from the clerks who actually run the mountain."
+            "text": "The tight air in the hall loosens at once; the outer clerks' small worries cling lightly to your thoughts, yet spark a quiet flash of Dao insight among ordinary lives."
           }
         },
         {

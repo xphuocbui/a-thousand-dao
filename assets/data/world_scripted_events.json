@@ -41424,8 +41424,8 @@
         {
           "branch_id": "seven_sect_open_charter",
           "requires_flags": [
-            "ov_act8_yuan_qi_fissure",
-            "ov_act8_sect_seal_complicity"
+            "ov_a8h_vein_rationed",
+            "ov_a8o_sect_statute"
           ],
           "forbidden_flags": [],
           "headline_vi": "Bảy Đại Môn Ký Ước Siết Mạch Công Khai Sau Đại Hạn Linh Mạch",
@@ -41485,10 +41485,10 @@
         {
           "branch_id": "managed_furnace_throttle",
           "requires_flags": [
-            "ov_act8_yuan_qi_fissure"
+            "ov_a8h_vein_rationed"
           ],
           "forbidden_flags": [],
-          "headline_vi": "Chốt Đá Mạch Sâu Đóng Xuống, Ba Vùng Giảm Nửa Công Suất Lò Đan",
+          "headline_vi": "Chốt Đá Mạch Sâu Đóng Xuống, Ba Vùng Giảm Nửa Lửa Lò Đan",
           "headline_en": "Deep-Vein Seals Reset; Three Regions Bank Half Their Furnaces",
           "mutations": {
             "region_qi_shift": [
@@ -41569,8 +41569,8 @@
               "thien_xu"
             ],
             "place": 1,
-            "text_vi": "Thu năm 1326, thước đo mạch từ Thúy Vi Nhai Đường tới Tinh Tủy Mạch đồng loạt tụt ba tấc sau mấy thế kỷ khai thác quá mức; các tông môn siết chặt xuất khẩu dược thảo khiến giá chợ leo thang suốt mùa đông.",
-            "text_en": "In autumn 1326, spirit-well gauges from Thúy Vi Nhai Đường to Tinh Tủy Mạch dropped three inches after centuries of over-tapping; sect halls clamped down on herb exports, driving winter prices sharply higher."
+            "text_vi": "Thu năm 1326, thước đo mạch từ Thúy Vi Nhai Đường tới Tinh Tủy Mạch đồng loạt tụt ba tấc sau mấy thế kỷ khai thác quá mức; các tông môn khóa đường bán dược thảo ra ngoài khiến giá chợ leo thang suốt mùa đông.",
+            "text_en": "In autumn 1326, spirit-well gauges from Thúy Vi Nhai Đường to Tinh Tủy Mạch dropped three inches after centuries of over-tapping; sect halls shut off outward herb trade, driving winter prices sharply higher."
           }
         }
       ]
@@ -41586,7 +41586,7 @@
         {
           "branch_id": "eastern_gate_clarity",
           "requires_flags": [
-            "ov_act8_tribulation_vessel_truth",
+            "ov_a8h_vessel_named",
             "ov_act8_ascension_choice"
           ],
           "forbidden_flags": [],
@@ -41636,7 +41636,7 @@
         {
           "branch_id": "vessel_rumor_lockdown",
           "requires_flags": [
-            "ov_act8_tribulation_vessel_truth"
+            "ov_a8h_vessel_named"
           ],
           "forbidden_flags": [],
           "headline_vi": "Tin Đồn Bình Uống Sét Lan Từ Biển Đông, Chư Đại Tông Khóa Chặt Kho Bảo Khí",

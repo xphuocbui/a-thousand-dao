@@ -23068,7 +23068,7 @@
       "weight": 8,
       "stake_text": "Một sọt tre chứa dược thảo phá cảnh đào từ phế lò cần qua đèo thuế tới {target_place} trước rằm, nhưng sáp đáy sọt có dấu cạy khiến {offerer} chẳng dám thuê thương đoàn tông môn.",
       "offer_text": [
-        "Sọt tre lót rơm khô của {offerer} bốc mùi thảo dược ngai ngái; lão trả giá hời nếu ngươi tự hộ tống qua đèo sương giao kín tận tay đầu mối tại {target_place}.",
+        "Sọt tre lót rơm khô của {offerer} bốc mùi thảo dược ngai ngái; chủ hàng trả giá hời nếu ngươi tự hộ tống qua đèo sương giao kín tận tay đầu mối tại {target_place}.",
         "Trạm thuế trên núi đang siết gắt đan thảo tán tu—{offerer} muốn ngươi kiểm dược, tránh mặt tuần tra rồi bàn giao kiện hàng chưa đóng dấu ở {target_place}."
       ],
       "slots": {
@@ -23164,7 +23164,7 @@
     },
     {
       "id": "qt_a8_03",
-      "name": "Sổ Nợ Nhà Họ Từ Truy Đòi {adversary}",
+      "name": "Sổ Nợ Thương Quán Truy Đòi {adversary}",
       "tier": "major",
       "offer_kinds": [
         "person"
@@ -23181,9 +23181,9 @@
       "realm_min": 2,
       "realm_max": 3,
       "weight": 8,
-      "stake_text": "Thợ luyện lò vỡ nợ {adversary} trốn sang {target_place} cùng khoản vay quá hạn của {offerer}, trong khi xưởng cũ của gã vẫn nuôi sống bốn đồ đệ tàn phế.",
+      "stake_text": "Thợ luyện lò vỡ nợ {adversary} trốn sang {target_place} cùng khoản vay quá hạn của {offerer}, trong khi xưởng cũ của người ấy vẫn nuôi sống bốn đồ đệ tàn phế.",
       "offer_text": [
-        "{offerer} gõ tờ giấy nợ quá ba mùa lên mặt quầy: tìm ra {adversary} ở {target_place}, buộc gã trả nợ hoặc siết lấy chiếc lò đồng để chốt sổ.",
+        "{offerer} gõ tờ giấy nợ quá ba mùa lên mặt quầy: tìm ra {adversary} ở {target_place}, buộc kẻ ấy trả nợ hoặc siết lấy chiếc lò đồng để chốt sổ.",
         "Khoản vay linh thạch đứng tên {adversary} đã quá kỳ thanh toán từ đông năm ngoái—{offerer} thuê ngươi sang {target_place} dứt điểm món nợ khó đòi này."
       ],
       "slots": {
@@ -23724,7 +23724,7 @@
       "realm_min": 1,
       "realm_max": 3,
       "weight": 8,
-      "stake_text": "Chuyến than đan gửi từ trạm kho {target_place} liên tiếp hụt cân ba tháng liền; kiểm kỹ hóa ra thư lại giữ kho bớt xén than đổi lấy thuốc kéo dài thọ nguyên cho một vị lão sư huynh đã về hưu.",
+      "stake_text": "Chuyến than đan gửi từ trạm kho {target_place} liên tiếp hụt cân ba tháng liền; kiểm kỹ hóa ra thư lại giữ kho bớt xén than đổi lấy thuốc kéo dài thọ nguyên cho một vị lão sư huynh đã lui về tĩnh dưỡng.",
       "offer_text": [
         "Lò đan của {offerer} ba tháng liền thiếu than tinh dù phiếu xuất từ {target_place} vẫn ghi đủ—hãy xuống tận kho kiểm cân, bổ sung vật liệu và lập biên bản rõ ràng.",
         "{offerer} giao lệnh tra kho than tại {target_place}: tìm cho ra chỗ hao hụt, thu hồi hoặc bù đủ mẻ than sạch trước kỳ luyện đan mùa tới."
@@ -23785,7 +23785,7 @@
           "if_target_lost": "orphan",
           "title": "Khép hồ sơ kiểm kho với {offerer}",
           "text": [
-            "Bàn giao biên bản cuối cùng và nhận phần thưởng kiểm toán từ {offerer}."
+            "Bàn giao biên bản cuối cùng và nhận phần thưởng tra kho từ {offerer}."
           ]
         }
       ],
@@ -23846,7 +23846,7 @@
       "realm_min": 2,
       "realm_max": 3,
       "weight": 8,
-      "stake_text": "Một học đồ trận pháp ngoại viện {adversary} bỏ trốn tới {target_place} mang theo bản chép đồ hình lò đan mới—tố rằng chính sư phụ hắn định đứng tên cướp công sáng chế của học trò.",
+      "stake_text": "Một học đồ trận pháp ngoại viện {adversary} bỏ trốn tới {target_place} mang theo bản chép đồ hình lò đan mới—tố rằng chính sư phụ kẻ ấy định đứng tên cướp công sáng chế của học trò.",
       "offer_text": [
         "{offerer} trao lệnh truy nã đỏ: truy tìm đệ tử ngoại viện {adversary} đang trốn ở {target_place}, thu hồi bản đồ hình lò đan và áp giải về công đường.",
         "Bản vẽ trận lò mới biến mất cùng {adversary} về hướng {target_place}; {offerer} ra hạn ngươi chặn bắt kẻ bỏ trốn trước khi đồ hình lọt ra chợ ngoài."
@@ -23896,7 +23896,7 @@
           "if_target_lost": "drop",
           "title": "Chế ngự {adversary} thu hồi bản vẽ trận lò",
           "text": [
-            "Khống chế {adversary} khi hắn liều mạng châm lửa định đốt tập bản thảo."
+            "Khống chế {adversary} khi kẻ ấy liều mạng châm lửa định đốt tập bản thảo."
           ],
           "target_slot": "adversary"
         },
@@ -23962,10 +23962,10 @@
       "realm_min": 4,
       "realm_max": 4,
       "weight": 7,
-      "stake_text": "Ba quả dọi hoa cương rút từ giếng mạch {place} đều rạn chân chim; {offerer} cần người hiệu chuẩn chốt sâu trước khi địa khí sụt áp.",
+      "stake_text": "Ba quả dọi hoa cương rút từ giếng mạch {place} đều rạn chân chim; {offerer} cần người chỉnh lại chốt sâu trước khi địa khí hụt hơi.",
       "offer_text": [
-        "{offerer} bày ba quả dọi đá hoa cương sứt cạnh lên bàn bản đồ, nhờ ngươi đo lại độ tụt áp tại {target_place} rồi đóng chốt mới.",
-        "Cửa giếng sâu quanh {place} bắt đầu rít gió đêm; {offerer} gửi thẻ kiểm mạch cầu ngươi sang {target_place} cân bằng áp lực."
+        "{offerer} bày ba quả dọi đá hoa cương sứt cạnh lên bàn bản đồ, nhờ ngươi đo lại độ hụt hơi địa khí tại {target_place} rồi đóng chốt mới.",
+        "Cửa giếng sâu quanh {place} bắt đầu rít gió đêm; {offerer} gửi thẻ kiểm mạch cầu ngươi sang {target_place} điều hòa địa khí trước khi vỉa đá sụp."
       ],
       "slots": {
         "target_place": {
@@ -24004,7 +24004,7 @@
           "if_target_lost": "orphan",
           "title": "Ổn định áp mạch phụ quanh {target_place}",
           "text": [
-            "Điều tiết van đá và đóng bớt các khe rỉ khí quanh {target_place}."
+            "Điều tiết cửa xả đá và đóng bớt các khe rỉ khí quanh {target_place}."
           ]
         },
         {
@@ -24015,7 +24015,7 @@
           "item_class": "material",
           "deliver_share": 0.25,
           "if_target_lost": "orphan",
-          "title": "Giao đá hoa cương hiệu chuẩn về {place}",
+          "title": "Giao đá hoa cương đã chỉnh chuẩn về {place}",
           "text": [
             "Chuyển khối đá trấn mạch đã khắc vạch đo về tay {offerer} tại {place}."
           ]
@@ -24086,7 +24086,7 @@
       "weight": 6,
       "stake_text": "Tấm bản đồ vải gai cháy xém của {offerer} còn khuyết ba hố thiên kiếp thất bại; trước kỳ nhật thực tới, cần một bậc Hóa Thần đo lại dư lôi pháp và dẹp tàn ảnh {target_person}.",
       "offer_text": [
-        "{offerer} trải tấm hải đồ vải gai cháy rìa, nhờ ngươi tới {target_place} đo dư ý thiên kiếp và khuất phục kẻ chiếm hố lôi {target_person}.",
+        "Ba hố sét cũ trên tấm hải đồ vải gai cháy rìa vẫn bỏ trống; {offerer} cử ngươi tới {target_place} đo dư ý thiên kiếp và khuất phục kẻ chiếm hố lôi {target_person}.",
         "Gần kỳ nhật thực, tàn lôi tại {target_place} lại nổi sóng; {offerer} trao ống đồng đo khí, cầu ngươi chế phù dẫn sét rồi dẹp sạch trở ngại từ {target_person}."
       ],
       "slots": {
@@ -24145,7 +24145,7 @@
           "if_target_lost": "orphan",
           "title": "Ghi chép dư luật thiên kiếp",
           "text": [
-            "Hiệu chuẩn ống đồng và chép lại chu kỳ tích điện dưới nền đá {target_place}."
+            "Chỉnh lại ống đồng dẫn lôi và chép chu kỳ tụ lôi dưới nền đá {target_place}."
           ]
         },
         {
@@ -24230,7 +24230,7 @@
       "stake_text": "Chiếc rương cống sơn son tại {place} đóng dấu sáp lệch niên hiệu bốn mươi năm; {offerer} cần người lần ra sổ trùng ở bến sông và buộc ty thuế gạch nợ ảo.",
       "offer_text": [
         "{offerer} đẩy chiếc rương cống sơn son sứt góc ra giữa bàn, nhờ ngươi đối chiếu sổ phụ ở {target_place} để xóa khoản truy thu oan.",
-        "Sáu mươi năm thu thuế hai lần đang ép các trấn ven {place} khánh kiệt; {offerer} nhờ ngươi mang thẻ đối chứng sang ty thuế {target_place}."
+        "Bốn mươi năm thu thuế hai lần đang ép các trấn ven {place} khánh kiệt; {offerer} nhờ ngươi mang thẻ đối chứng sang ty thuế {target_place}."
       ],
       "slots": {
         "target_place": {
@@ -24422,7 +24422,7 @@
     },
     {
       "id": "qt_a8_14",
-      "name": "Chuông Triều Rạn Dọc Lãnh Độ",
+      "name": "Chuông Triều Rạn Dọc Hàn Tân",
       "tier": "major",
       "offer_kinds": [
         "person",
@@ -24440,10 +24440,10 @@
       "realm_min": 4,
       "realm_max": 4,
       "weight": 7,
-      "stake_text": "Ba quả chuông đồng gác biển từ thời Lãnh Độ bị rạn mép, tiếng ngân lạc điệu đang hút thủy thú hung hãn áp sát bờ; {offerer} nhờ ngươi dẹp thú và thu lưỡi chuông về đúc lại.",
+      "stake_text": "Ba quả chuông đồng gác biển từ thời Hàn Tân bị rạn mép, tiếng ngân lạc điệu đang kéo thủy thú áp sát bờ đồng thời thu hút kẻ cướp đồng {target_person}; {offerer} nhờ ngươi ngắt tiếng chuông cho thú rút ra khơi và chặn kẻ rình cướp lưỡi chuông.",
       "offer_text": [
-        "{offerer} cầm lưỡi chuông đồng bám đầy hà biển, nhờ ngươi dọc theo đài canh {target_place} đuổi thủy thú và tháo quả chuông lạc giọng.",
-        "Tiếng chuông triều rạn ngoài {target_place} đang khuấy động bãi cá cả tháng nay; {offerer} mời bậc Hóa Thần ra đảo dọn sạch mối họa."
+        "{offerer} cầm lưỡi chuông đồng bám đầy hà biển, nhờ ngươi sang đài canh {target_place} tháo dây ngắt tiếng chuông dụ thủy thú rồi chặn kẻ rình cướp đồng {target_person}.",
+        "Tiếng chuông triều rạn ngoài {target_place} gọi thủy thú áp bãi cá cả tháng nay, kéo theo cả {target_person} lảng vảng trộm chuông cổ; {offerer} mời bậc Hóa Thần ra đảo dứt họa."
       ],
       "slots": {
         "target_person": {
@@ -24488,7 +24488,7 @@
           "if_target_lost": "orphan",
           "title": "Tháo dây xích gỉ giữ chuông triều",
           "text": [
-            "Gỡ bỏ các mắt xích ăn mòn để dứt tiếng ngân gọi thú trên vách đá."
+            "Gỡ các mắt xích ăn mòn để dứt tiếng ngân gọi thú; mặt biển lặng xuống và bầy thủy thú dần lặn trả về nước sâu."
           ]
         },
         {
@@ -24498,9 +24498,9 @@
           "place_slot": "target_place",
           "target_slot": "target_person",
           "if_target_lost": "drop",
-          "title": "Đánh lui kẻ quấy phá bãi đá {target_person}",
+          "title": "Chặn kẻ cướp đồng {target_person} trên bãi đá",
           "text": [
-            "Chặn đứng {target_person} khi đối phương nhân lúc loạn lạc định cướp đồng cổ."
+            "Ngay khi thủy thú vừa rút ra khơi, {target_person} lập tức lao lên bãi đá định cướp quả chuông đồng cổ."
           ]
         },
         {
@@ -24569,7 +24569,7 @@
       "weight": 6,
       "stake_text": "Sổ sao ban đêm của {offerer} ghi nhận một ngôi sao lệch nửa tấc so với lịch pháp chính thống; kẻ bịt miệng {adversary} đã lên đường đốt bản hải đồ gốc tại {target_place}.",
       "offer_text": [
-        "{offerer} khép cuốn sổ sao ẩm sương, nhờ ngươi tới {target_place} giữ bản hải đồ chưa cắt xén trước khi {adversary} kịp đốt sạch chứng cứ.",
+        "Trước khi chấp sự soát lịch {adversary} kịp đốt bản hải đồ chưa cắt xén tại {target_place}, {offerer} khẩn nhờ ngươi tới bến giữ trọn trang đo sao ẩm sương kia.",
         "Một ngôi sao thật đang bị gạch khỏi lịch pháp; {offerer} trao gương đồng soi nước, cầu ngươi đối chiếu góc sao và chặn tay {adversary} tại {target_place}."
       ],
       "slots": {
@@ -24687,7 +24687,7 @@
     },
     {
       "id": "qt_a8_16",
-      "name": "Nan Quạt Cháy Xém Từ Cô Thành",
+      "name": "Ấn Mực Đỏ Cháy Xém Từ Cô Thành",
       "tier": "major",
       "offer_kinds": [
         "person",
@@ -24706,10 +24706,10 @@
       "realm_min": 3,
       "realm_max": 4,
       "weight": 7,
-      "stake_text": "Một nan quạt trúc cháy xém từ chiến trường Cô Thành sắp bị rao bán chui tại {target_place} để châm ngòi thù cũ; {offerer} cầu ngươi thu hồi trước phiên chợ đêm.",
+      "stake_text": "Một mảnh hộp ấn mực đỏ cháy xém từ chiến trường Cô Thành sắp bị rao bán chui tại {target_place} để châm ngòi thù cũ; {offerer} cầu ngươi thu hồi trước phiên chợ đêm.",
       "offer_text": [
-        "{offerer} mở mảnh vải lanh để lộ nửa nan quạt cháy đen, nhờ ngươi tới {target_place} chặn hòm cổ vật trước khi kẻ xấu đem ra kích động Nam Bắc.",
-        "Đêm mai chợ đen {target_place} sẽ đấu giá một di vật chiến trường Cô Thành; {offerer} gửi mật lệnh cầu ngươi thu hồi gọn gàng tránh đổ máu."
+        "Bản kiểm kê chợ đêm để lộ nửa hộp ấn mực đỏ cháy cạnh từ Cô Thành sắp bị tung ra ở {target_place}; {offerer} nhờ ngươi chặn hòm di vật trước khi kẻ xấu kích động Nam Bắc.",
+        "Đêm mai chợ đen {target_place} sẽ đấu giá một di vật dính tro đỏ từ Cô Thành; {offerer} gửi mật lệnh cầu ngươi thu hồi gọn gàng tránh đổ máu."
       ],
       "slots": {
         "target_place": {
@@ -24757,7 +24757,7 @@
           "window": 5,
           "place_slot": "target_place",
           "if_target_lost": "orphan",
-          "title": "Thu hồi hòm nan quạt không gây kinh động",
+          "title": "Thu hồi hòm ấn mực đỏ không gây kinh động",
           "text": [
             "Rút chiếc hòm bọc vải lanh khỏi kho sau trước khi chuông chợ đêm điểm."
           ]

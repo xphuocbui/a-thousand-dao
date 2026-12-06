@@ -2,7 +2,7 @@
   "schema_version": 1,
   "campaign": "act8_deepening",
   "title": "Act VIII: Roots, Laws & Ascension",
-  "description": "Machine-readable contract locking disjoint pack filenames, ID prefixes/ranges, 12 verified uncovered Dao Ways (0 existing stories in live assets/data/events_stories.json), and 8 cross-era ov_act8_* world flags across @origins, @hoa-than, and @dao-ways.",
+  "description": "Machine-readable contract locking disjoint pack filenames, ID prefixes/ranges, 12 verified uncovered Dao Ways (0 existing stories in live assets/data/events_stories.json), and 8 cross-era ov_act8_* umbrella world flags plus their branch-specific ov_a8* outcome sub-flags across @origins, @hoa-than, and @dao-ways.",
   "live_baseline_checked": {
     "world_history_start_year": 1200,
     "probe_150y_window": [1200, 1349],
@@ -209,51 +209,98 @@
       "flag": "ov_act8_unregistered_vein_pact",
       "setter_track": "@origins",
       "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "sub_flags": [
+        "ov_a8o_vein_sheltered",
+        "ov_a8o_vein_mortgaged",
+        "ov_a8o_vein_sold"
+      ],
       "meaning": "A Tán Tu player's mid-game reckoning over an unregistered spirit-vein squatting pact and Từ counting-house debt (sheltered loose cultivators vs sold coordinates to a Great Sect). Echoes decades later when the depleted vein scars a prefecture in @hoa-than and informs @dao-ways (the_oath / co) reactions."
     },
     {
       "flag": "ov_act8_clan_ledger_secret",
       "setter_track": "@origins",
       "consumer_tracks": ["@dao-ways", "@hoa-than"],
+      "sub_flags": [
+        "ov_a8o_clan_two_hands",
+        "ov_a8o_clan_traded",
+        "ov_a8o_clan_unsealed"
+      ],
       "meaning": "A Gia Tộc player's mid-game reckoning with ancestral bloodline debt, heir marriage ledgers, or Tạ-Vương forged correspondence. Echoes into @dao-ways (chan_gia / tuong_niem) and @hoa-than lineage-succession reflections."
     },
     {
       "flag": "ov_act8_sect_seal_complicity",
       "setter_track": "@origins",
       "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "sub_flags": [
+        "ov_a8o_sect_cosigned",
+        "ov_a8o_sect_restituted",
+        "ov_a8o_sect_statute"
+      ],
       "meaning": "A Tông Môn player's choice inside elder-faction ledger discipline (e.g., Ngụy Thiết Luật's filed solstice weight or inner-outer scapegoating). Echoes into @hoa-than Great Sect tributary politics, SWE/CastLife, and @dao-ways (nhan / vo_vi)."
     },
     {
       "flag": "ov_act8_yuan_qi_fissure",
       "setter_track": "@hoa-than",
       "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "sub_flags": [
+        "ov_a8h_vein_rationed",
+        "ov_a8h_vein_tapped",
+        "ov_a8h_vein_bled"
+      ],
       "meaning": "Resolution of the continental Heaven-Earth Yuan Qi thinning crisis across over-tapped ancestral veins (with Cù Thúy Bách / Quản Hoài Sơn / Dụ Tĩnh Lưu). Drives swe_a8_01 branches, wfl_291..298 reactions, and @dao-ways (vo_vi / chiem_omen) echoes."
     },
     {
       "flag": "ov_act8_tribulation_vessel_truth",
       "setter_track": "@hoa-than",
       "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "sub_flags": [
+        "ov_a8h_vessel_buried",
+        "ov_a8h_vessel_named"
+      ],
       "meaning": "Player learned and judged the buried canon secret of Mạc Quy Khư's Quy Khư Bình and Đoạn Thương Hải's Thương Tang Kính (vessels drinking Hóa Thần tribulation lightning). Drives swe_a8_02 branches, wfl_291..298, and @dao-ways (nghi / chan_gia) echoes."
     },
     {
       "flag": "ov_act8_ascension_choice",
       "setter_track": "@hoa-than",
       "consumer_tracks": ["@hoa-than", "@dao-ways"],
+      "sub_flags": [
+        "ov_a8h_ascend_gate_drawn",
+        "ov_a8h_stay_as_anchor",
+        "ov_a8h_pass_fifteenth_wave"
+      ],
       "meaning": "Player's stance on the brutal price of Phi Thăng (Ascension) vs remaining behind as a dwindling-lifespan guardian alongside Thôi Khinh Hồng, Từ Nhật Minh, or Tống Tọa Vân. Echoes in @hoa-than WFLs/SWEs and @dao-ways (pham_tam / co / tuong_niem)."
     },
     {
       "flag": "ov_act8_yellow_springs_ledger",
       "setter_track": "@dao-ways",
       "consumer_tracks": ["@hoa-than", "@origins"],
+      "sub_flags": [
+        "ov_a8w_ys_mother_bell_freed",
+        "ov_a8w_ys_ledger_sealed",
+        "ov_a8w_ys_soul_trade_broken"
+      ],
       "meaning": "Player's judgment of Hám Tàn Chung's breath-buying ledger, Mật Thu Ninh's dead-son lamp, and Lạc Đan Thanh's soul-threaded breakthrough pills in story_a8w_04 (hoang_tuyen). Echoes into @hoa-than lifespan-scarcity hooks/WFLs and @origins market whispers."
     },
     {
       "flag": "ov_act8_oath_and_heart_mark",
       "setter_track": "@dao-ways",
       "consumer_tracks": ["@hoa-than", "@origins"],
+      "sub_flags": [
+        "ov_a8w_oath_contract_bound",
+        "ov_a8w_oath_seal_broken",
+        "ov_a8w_oath_debt_assumed",
+        "ov_a8w_heart_kept_mortal",
+        "ov_a8w_heart_pared_clean",
+        "ov_a8w_heart_split_burden",
+        "ov_a8w_clone_shared_leash"
+      ],
       "meaning": "Irreversible vow or mortal-heart anchor forged across Act VIII's flagship Dao Ways (the_oath / pham_tam / phan_than). Acknowledged by ancient Hóa Thần recluses, wfl_299..310 lines, and late-era hooks."
     }
   ],
+  "sub_flag_gating_policy": {
+    "prefixes": ["ov_act8_", "ov_a8o_", "ov_a8h_", "ov_a8w_"],
+    "rule": "Consumers (SWE branches, WFLs, CastLife, cross-track hooks/stories) may gate on either the umbrella ov_act8_* flags or any branch-specific ov_a8* outcome sub-flag, provided every referenced ov_a8* / ov_act8_* flag is produced by at least one Act VIII pack when validated with check_act8_packs.py --all."
+  },
   "verified_anchors": {
     "cast_keys": [
       "mac_quy_khu",

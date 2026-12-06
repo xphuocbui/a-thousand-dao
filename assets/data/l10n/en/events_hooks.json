@@ -26246,15 +26246,15 @@
       "log": "Innkeeper {npc} at {place} slipped a doubled plaster-repair bill under {root}'s door after breakthrough.",
       "choices": [
         {
-          "label": "Pay the full bill so he forgets your face before noon",
+          "label": "Pay the full bill so the innkeeper forgets your face before noon",
           "success": {
-            "text": "{npc} pockets the stones, whitewashes the cracked plaster himself, and strikes your entry cleanly off the guest board."
+            "text": "{npc} pockets the stones, whitewashes the cracked plaster in person, and strikes your entry cleanly off the guest board."
           }
         },
         {
-          "label": "Let half a breath of new-realm pressure rattle the latch to halve the bill",
+          "label": "Let half a breath of new-realm aura rattle the latch to halve the bill",
           "success": {
-            "text": "The wooden latch rattles hard under your pressure. {npc} takes half and retreats fast—and by afternoon every teahouse knows a fresh breakthrough rogue is in town."
+            "text": "The wooden latch rattles hard under your qi-might. {npc} takes half and retreats fast—and by afternoon every teahouse knows a fresh breakthrough rogue is in town."
           }
         },
         {
@@ -26311,9 +26311,9 @@
           }
         },
         {
-          "label": "Offer to clear a rogue beast harassing his orchard in lieu of extra stones",
+          "label": "Offer to clear a rogue beast harassing the orchard in lieu of extra stones",
           "success": {
-            "text": "Two nights' watch clears the den beyond his orchard wall. {npc} wipes the white chalk off and holds last year's rent steady."
+            "text": "Two nights' watch clears the den beyond the orchard wall. {npc} wipes the white chalk off and holds last year's rent steady."
           },
           "failure": {
             "text": "The cornered beast slashes your forearm before bolting into deep timber. Bruised for nothing, you still owe the rent hike."
@@ -26327,7 +26327,7 @@
       "log": "Roadside scavenger {npc} offered to bury a sect token cleanly after {root}'s fight.",
       "choices": [
         {
-          "label": "Pay him to sink the sect token cleanly so patrols cannot trace it",
+          "label": "Pay the scavenger to sink the sect token cleanly so patrols cannot trace it",
           "success": {
             "text": "{npc} works with practiced speed, wiping blood and bronze alike into the mud before vanishing through the scrub."
           }
@@ -26360,7 +26360,7 @@
         {
           "label": "Call out the smudged line and rewrite the betrayal clause in fresh ink first",
           "success": {
-            "text": "{npc} brushes off the smudge with a tight grin and presses his thumb onto the clean draft. Inside, neither dares short-count your share."
+            "text": "{npc} brushes off the smudge with a tight grin and presses a thumb onto the clean draft. Inside, neither dares short-count your share."
           },
           "failure": {
             "text": "Bristling at the accusation, the pair snatch your camp rations while you inspect the page and dive into the fissure ahead of you."
@@ -26380,7 +26380,7 @@
       "log": "Whispers of overnight relabeled breakthrough-pill lots rattled rogue stalls at {place}.",
       "choices": [
         {
-          "label": "Stock up on raw unprocessed herbs before pharmacy prices climb",
+          "label": "Stock up on raw unprocessed herbs before herb-stall prices climb",
           "success": {
             "text": "Uncut roots cannot hide swapped wax. Within two weeks herb prices rise, leaving your reserve well ahead of the market."
           }
@@ -26394,7 +26394,7 @@
         {
           "label": "Spot Lạc Đan Thanh's Yellow-Springs mark and warn a green rogue off",
           "success": {
-            "text": "Remembering the soul-threaded entries of the Yellow Springs ledger, you catch the warning dot on the bottle's rim. A green rogue pulls his hand back in time and presses a spare ward talisman on you."
+            "text": "Remembering the soul-threaded entries of the Yellow Springs ledger, you catch the warning dot on the bottle's rim. A green rogue pulls a hand back in time and presses a spare ward talisman on you."
           }
         }
       ]
@@ -26432,7 +26432,7 @@
         {
           "label": "Cover the shortfall so the house keeps its spring seed-grain intact",
           "success": {
-            "text": "{npc} stitches the stone pouch inside his padded coat and hurries home before sowing. Your reserve shrinks, yet the household clears the lean spring."
+            "text": "{npc} stitches the stone pouch inside a padded coat and hurries home before sowing. Your reserve shrinks, yet the household clears the lean spring."
           }
         },
         {
@@ -26442,7 +26442,7 @@
           }
         },
         {
-          "label": "Walk home three days with him to mend the paddy frost-array yourself",
+          "label": "Walk home three days together to mend the paddy frost-array yourself",
           "success": {
             "text": "Three damp nights resetting seven array stones warms the terraces before Insects Awaken. Your shoulders ache, yet your grounding deepens."
           }
@@ -26450,27 +26450,27 @@
       ]
     },
     "ev_a8h_09": {
-      "title": "Yellowed Eighteen-Year Grandfather's IOU",
-      "text": "Stepping into a grain-broker's shop in {place}, proprietor {npc} bows using your grandfather's old honorific—then draws a yellowed eighteen-year IOU from his drawer, asking mildly whether the younger generation still honors the house's word.",
-      "log": "Grain-broker {npc} in {place} produced an eighteen-year IOU signed by {root}'s grandfather.",
+      "title": "Yellowed Eighteen-Year Grandfather's Debt-Note",
+      "text": "Stepping into a grain-broker's shop in {place}, proprietor {npc} bows using your grandfather's old honorific—then draws a yellowed eighteen-year debt-note from a drawer, asking mildly whether the younger generation still honors the house's word.",
+      "log": "Grain-broker {npc} in {place} produced an eighteen-year promissory slip signed by {root}'s grandfather.",
       "choices": [
         {
           "label": "Honor the old note in full to restore your surname's credit on the street",
           "success": {
-            "text": "{npc} burns the yellowed note right over his wooden counter. By morning every merchant along {place}'s lane quotes you clean terms."
+            "text": "{npc} burns the yellowed note right over the wooden counter. By morning every merchant along {place}'s lane quotes you clean terms."
           }
         },
         {
           "label": "Inspect the wax seal and interest column for inflated strokes",
           "success": {
-            "text": "Scraped paper fibers expose a two-percent interest figure doctored into four. Caught flat-footed, {npc} settles for the small principal and closes his book."
+            "text": "Scraped paper fibers expose a two-percent interest figure doctored into four. Caught flat-footed, {npc} settles for the small principal and closes the book."
           },
           "failure": {
             "text": "The seal checks out to the hair; your unfounded charge sets {npc} shouting in front of customers, bruising your surname across the lane."
           }
         },
         {
-          "label": "Tell him old debts die with the grandfather and walk out",
+          "label": "Tell the broker old debts die with the grandfather and walk out",
           "success": {
             "text": "Not a stone leaves your belt, yet by sundown no shop in {place} extends credit to anyone wearing your surname."
           }
@@ -26483,7 +26483,7 @@
       "log": "{root} received a black-bordered clan dispatch as two cousins bid for the vacant steward seal.",
       "choices": [
         {
-          "label": "Back the steady steward cousin despite his weaker root to keep the house stable",
+          "label": "Back the steady steward cousin despite a weaker root to keep the house stable",
           "success": {
             "text": "The seal goes to a pair of steady hands; the clan will not grow rich overnight, yet it avoids reckless ventures."
           }
@@ -26520,16 +26520,16 @@
           }
         },
         {
-          "label": "Remind him sect statutes bar private smuggling and climb the steps",
+          "label": "Remind the steward sect statutes bar private smuggling and climb the steps",
           "success": {
-            "text": "The escorting senior disciple approves your respect for sect law—while {npc} folds the silk back below the steps, his face cooling to stone."
+            "text": "The escorting senior disciple approves your respect for sect law—while {npc} folds the silk back below the steps, their expression cooling to stone."
           }
         }
       ]
     },
     "ev_a8h_12": {
       "title": "Alliance Inquiry Under an Old Sworn Crest",
-      "text": "At season turn, ancestral courier {npc} delivers a red-waxed alliance letter to {place} stamped with a neighboring house's old crest: they propose a joint trade compact paired with a branch betrothal to withstand Great Sect tax pressure.",
+      "text": "At season turn, ancestral courier {npc} delivers a red-waxed alliance letter to {place} stamped with a neighboring house's old crest: they propose a joint trade compact paired with a branch betrothal to withstand Great Sect tax exactions.",
       "log": "Courier {npc} brought a neighboring clan's alliance proposal to {root}.",
       "choices": [
         {
@@ -26545,7 +26545,7 @@
           }
         },
         {
-          "label": "Invoke your sworn heart-mark to demand their honest debt-ledger first",
+          "label": "Invoke your sworn oath-mark to demand their honest debt-ledger first",
           "success": {
             "text": "Under the weight of your sworn mark, the envoys dare not hide their back ledgers and lay honest books on the table. You sidestep a trap and glimpse deeper order in sworn compacts."
           }
@@ -26554,13 +26554,13 @@
     },
     "ev_a8h_13": {
       "title": "Thicker Duty Roster After Promotion Stamp",
-      "text": "The moment the registrar at {place} stamps your realm promotion, he slides across a quarterly patrol roster twice as thick as before—paired with a private dinner slip from elder {npc}. Inside a sect, every realm gained brings heavier duties and a faction waiting to claim your seat.",
+      "text": "The moment the registrar at {place} stamps your realm promotion, the clerk slides across a quarterly patrol roster twice as thick as before—paired with a private dinner slip from elder {npc}. Inside a sect, every realm gained brings heavier duties and a faction waiting to claim your seat.",
       "log": "After {root}'s breakthrough, a doubled duty roster arrived beside elder {npc}'s private dinner slip.",
       "choices": [
         {
           "label": "Attend {npc}'s private table to learn which faction claims your merit",
           "success": {
-            "text": "Over a plain meal, {npc} names two steward posts opening next year. Hall standing rises, though every step you take now wears his faction's color."
+            "text": "Over a plain meal, {npc} names two steward posts opening next year. Hall standing rises, though every step you take now wears that faction's color."
           }
         },
         {
@@ -26632,8 +26632,8 @@
     },
     "ev_a8h_16": {
       "title": "Brass Scales for a Returned Mountain Token",
-      "text": "At the return post below {place}, Discipline clerk {npc} weighs your surrendered mountain-gate token on brass scales to verify no array-core was pried out, then slides across a three-year non-disclosure strip barring you from speaking of sect formations.",
-      "log": "Discipline clerk {npc} weighed {root}'s returned gate token and presented a non-disclosure strip.",
+      "text": "At the return post below {place}, Discipline clerk {npc} weighs your surrendered mountain-gate token on brass scales to verify no array-core was pried out, then slides across a three-year oath-of-silence strip barring you from speaking of sect formations.",
+      "log": "Discipline clerk {npc} weighed {root}'s returned gate token and presented an oath-of-silence strip.",
       "choices": [
         {
           "label": "Press your thumb cleanly onto the strip and depart without bitterness",
@@ -26701,9 +26701,9 @@
           }
         },
         {
-          "label": "Stand openly by your sworn heart-mark in hall and refuse to renounce past vows",
+          "label": "Stand openly by your sworn oath-mark in hall and refuse to renounce past vows",
           "success": {
-            "text": "The hall stills as the resonance of your sworn mark steadies before the circular. Stiff elders dock a sliver of standing, yet your Dao heart brightens with quiet clarity."
+            "text": "The hall stills as the resonance of your sworn mark steadies before the circular. Stiff elders dock a sliver of standing, yet your Dao Heart brightens with quiet clarity."
           }
         }
       ]
@@ -26722,11 +26722,11 @@
         {
           "label": "Uphold the current sect boundary writ and refuse old claims",
           "success": {
-            "text": "The rogue tucks the tally back inside his sleeve without arguing against a Deity Transformation elder; order holds, yet cold eyes follow you down the lane."
+            "text": "The rogue tucks the tally back inside a sleeve without arguing against a Deity Transformation elder; order holds, yet cold eyes follow you down the lane."
           }
         },
         {
-          "label": "Set one spirit-calming talisman on the dry cistern rim and walk on",
+          "label": "Set one Clear-Heart talisman on the dry cistern rim and walk on",
           "success": {
             "text": "Not enough to remake a lineage, yet enough to carry one young scavenger through a hard winter at the wild market."
           }
@@ -26760,19 +26760,19 @@
     },
     "ev_a8h_21": {
       "title": "Unsealed Boundary Scroll at the Old Town",
-      "text": "Outside an aging manor gate in {place}, a grey-haired clan steward recognizes your Deity Transformation bearing and lays an unsealed paddy-boundary scroll beside a dented brass scale. He begs one outside stamp to stop a wealthier neighbor from swallowing their last three acres.",
+      "text": "Outside an aging manor gate in {place}, a grey-haired clan steward recognizes your Deity Transformation bearing and lays an unsealed paddy-boundary scroll beside a dented brass scale. They beg one outside stamp to stop a wealthier neighbor from swallowing their last three acres.",
       "log": "An old clan steward at {place} asked {root} to stamp their ancestral boundary scroll.",
       "choices": [
         {
           "label": "Stamp the boundary scroll even if their overlord sect bristles",
           "success": {
-            "text": "Your stamp saves three acres of spirit paddy for the house, while the local overlord's steward enters a cool note in his report."
+            "text": "Your stamp saves three acres of spirit paddy for the house, while the local overlord's steward enters a cool note in the report."
           }
         },
         {
-          "label": "Tell him plainly the old allied house he cites faded decades ago",
+          "label": "Tell the steward plainly the old clan ledger no longer holds weight",
           "success": {
-            "text": "The blunt words still the steward's hands on the scroll; bitter medicine, yet it ends fifty years of leaning on ghost correspondence."
+            "text": "The blunt words still the steward's hands on the scroll; bitter medicine, yet it ends years of leaning on hollow ancestral deeds."
           }
         },
         {
@@ -26785,7 +26785,7 @@
     },
     "ev_a8h_22": {
       "title": "Clay Lantern That Refuses the Wind",
-      "text": "In a back alley of {place}, a failing Core Formation apothecary sets a fired-clay Soul Lantern on the counter—remnant of the old Yellow Springs breath-trade. He whispers that the wick holds thirty years of stolen memories mapping a buried spirit vein, yours for one year of Deity Transformation vitality.",
+      "text": "In a back alley of {place}, a failing Core Formation apothecary sets a fired-clay Soul Lantern on the counter—remnant of the old Yellow Springs breath-trade. The apothecary whispers that the wick holds thirty years of stolen memories mapping a buried spirit vein, yours for one year of Deity Transformation vitality.",
       "log": "{root} encountered a lingering Yellow Springs Soul Lantern trade at {place}.",
       "choices": [
         {
@@ -26810,17 +26810,17 @@
     },
     "ev_a8h_23": {
       "title": "Kneeling Beneath the Rain-Eaves",
-      "text": "In the season's first rain at {place}, a Nascent Soul elder with fewer than two winters left kneels straight-backed under your eaves, holding a bronze tribulation mirror split along one rim. He asks for no pills—only one blunt question: \"Tell me plainly—does heaven truly leave a road alive for anyone who climbs up empty-handed?\"",
+      "text": "In the season's first rain at {place}, a Nascent Soul elder with fewer than two winters left kneels straight-backed under your eaves, holding a bronze tribulation mirror split along one rim. They ask for no pills—only one blunt question: \"Tell me plainly—does heaven truly leave a road alive for anyone who climbs up empty-handed?\"",
       "log": "A lifespan-spent Nascent Soul elder sought {root} at {place} to ask about heaven's bolt.",
       "choices": [
         {
-          "label": "Tell him nine in ten turn to ash—spend his final two winters in peace",
+          "label": "Tell the elder nine in ten turn to ash—spend their last winters in peace",
           "success": {
-            "text": "His old eyes dim, then settle; he bows once, wraps the bronze mirror in linen, and turns back toward his home ridge."
+            "text": "Their old eyes dim, then settle; the elder bows once, wraps the bronze mirror in linen, and turns back toward their home ridge."
           }
         },
         {
-          "label": "Sketch your own tribulation scar-notes for him to study before climbing",
+          "label": "Sketch your own tribulation scar-notes for the elder before climbing",
           "success": {
             "text": "Every brush-stroke wakes the old ache of your own lightning crossing, yet leaves your grasp of tribulation sharper alongside the elder's lasting bond."
           }
@@ -26828,7 +26828,7 @@
         {
           "label": "Name the hidden vessels off the eastern sea that drank heaven's strike",
           "success": {
-            "text": "At the names Quy Khư Bình and Thương Tang Kính, his hands shake violently around the mirror. Five centuries of faith collapse overnight—yet he will not die chasing a phantom."
+            "text": "At the names Quy Khư Bình and Thương Tang Kính, their hands shake violently around the mirror. Five centuries of faith collapse overnight—yet the elder will not die chasing a phantom."
           }
         }
       ]
@@ -26877,7 +26877,7 @@
         {
           "label": "Report the unregistered surety slip to the market warden for a finder's cut",
           "success": {
-            "text": "The warden fines the unlicensed lender and hands you a modest finder's cut—the borrower loses his last credit line, while your purse sits heavier."
+            "text": "The warden fines the unlicensed lender and hands you a modest finder's cut—the borrower loses their last place to borrow, while your purse sits heavier."
           }
         }
       ]
@@ -26932,7 +26932,7 @@
     },
     "ev_a8h_28": {
       "title": "Wax-Sealed Shroud-Tally Under the Inn Door",
-      "text": "On the season's first morning at {place}, a black-waxed hemp shroud-tally tied to a brass funerary pawn-chit slips beneath your inn door—the cold thumbprint belongs to a rogue who died overnight at the hall's end. The back begs whoever finds it to register his final bequest cleanly before breath-pedlars sniff out his leftover Qi.",
+      "text": "On the season's first morning at {place}, a black-waxed hemp shroud-tally tied to a brass funerary pawn-chit slips beneath your inn door—the cold thumbprint belongs to a rogue who died overnight at the hall's end. The back begs whoever finds it to register his final bequest cleanly before breath-pedlars sniff out his leftover qi.",
       "choices": [
         {
           "label": "Spend a drop of vitality on a Last-Words rite to post his bequest cleanly home",
@@ -27081,7 +27081,7 @@
         {
           "label": "Keep your eyes on your hot teacup and never mention the split-soul lag",
           "success": {
-            "text": "When the squall eases, the courier rises and leaves a clean calming talisman beside your saucer—silent payment for keeping your own counsel."
+            "text": "When the squall eases, the courier rises and leaves a clean Clear-Heart talisman beside your saucer—silent payment for keeping your own counsel."
           }
         },
         {
@@ -27105,7 +27105,7 @@
         {
           "label": "Draw the shaft carefully to read the fletcher's notch (Soul)",
           "success": {
-            "text": "Three fine notches along the fletching reveal a Dao Quang Hall border tracker's beat—a crisp lesson in Hawk's Eye and a warning delivered without showing a face."
+            "text": "Three fine notches along the fletching reveal a Dao Quang Đường border tracker's beat—a crisp lesson in Hawk's Eye and a warning delivered without showing a face."
           },
           "failure": {
             "text": "The deeply driven shaft splinters as you pry it loose, slicing your thumb before you can read the notch."
@@ -27132,7 +27132,7 @@
         {
           "label": "Press your thumb onto the third tally to read the broken omen before it settles",
           "success": {
-            "text": "The shell's crack aligns squarely with the year's thinning Qi—chilling your thumb while handing you a sharp edge of Foresight ahead of the tide."
+            "text": "The shell's crack aligns squarely with the year's thinning qi—chilling your thumb while handing you a sharp edge of Foresight ahead of the tide."
           }
         },
         {

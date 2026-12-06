@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import copy
 import json
 import re
@@ -68,6 +69,26 @@ SILVER_CURRENCY_EN_RE = re.compile(
 )
 SILVER_CURRENCY_VI_RE = re.compile(
     r"\b(?:lạng\s+bạc|bạc\s+nén|nén\s+bạc|đồng\s+bạc)\b",
+    re.IGNORECASE,
+)
+
+# Glossary C1 VI guard: reject artifact-refining uses of "luyện khí" outside "luyện khí phòng" / Realm 0 context
+LUYEN_KHI_PHONG_RE = re.compile(r"luyện\s+khí\s+phòng", re.IGNORECASE)
+ARTIFACT_LUYEN_KHI_VI_RE = re.compile(
+    r"(?:"
+    r"(?:chợ|lò|phường|tiệm|xưởng|thợ|nghề|đài|điện|đường|hội|phố|sạp|quầy|đồ|món|nghệ)\s+luyện\s+khí|"
+    r"luyện\s+khí\s+(?:sư|đài|lò|đỉnh|thuật|pháp\s+khí|pháp\s+bảo|linh\s+khí|cổ\s+khí|vũ\s+khí)"
+    r")",
+    re.IGNORECASE,
+)
+
+# Modernism guards (VI & EN)
+MODERNISM_VI_RE = re.compile(
+    r"(?<!\w)(?:axit|công\s+nghiệp|hóa\s+chất|hoá\s+chất)(?!\w)",
+    re.IGNORECASE,
+)
+MODERNISM_EN_RE = re.compile(
+    r"(?:\bacid\b|acid-leach(?:ed|ing)?)",
     re.IGNORECASE,
 )
 
@@ -145,9 +166,23 @@ VALID_SWE_MUTATION_KEYS = {
 FORBIDDEN_SWE_MONEY_KEYS = {"linh_thach", "treasury", "money", "gold", "grant_money", "mint"}
 
 VALID_TIE_KINDS = {
-    "friend", "rival", "enmity", "dao_lu", "ket_nghia", "su_do",
-    "master", "disciple", "feud", "debt", "favour",
+    "friend", "rival", "enmity", "debt",
+    "kin", "su_do", "ket_nghia", "dao_lu", "companion",
 }
+VALID_TIE_HOLDERS = {"player", "npc"}
+VALID_NPC_MODES = {
+    "none", "", "bound", "new", "beast",
+    "existing_sect", "sect_mate", "existing_any", "known",
+    "past_tie", "cast_key", "flag",
+}
+PREEXISTING_NPC_MODES = {
+    "cast_key", "existing_sect", "sect_mate", "existing_any",
+    "known", "past_tie", "bound", "flag",
+}
+VALID_STORY_SCOPE_MODES = {
+    "cast_key", "named_key", "named_continent_id", "current", "root_sect",
+}
+ACT8_STATEFUL_BFS_CAP = 4096
 VALID_DIALOGUE_BANDS = {"hostile", "cold", "neutral", "warm", "friendly", "close"}
 VALID_DIALOGUE_SENIORITIES = {"senior", "peer", "junior"}
 VALID_WORLD_NAME_CATS = {
@@ -509,12 +544,29 @@ def _validate_text_string(
         m_sc = SILVER_CURRENCY_EN_RE.search(text)
         if m_sc:
             issues.append(Issue("ERROR", "GLOSSARY_SILVER_CURRENCY", location, f"Forbidden silver currency {m_sc.group(0)!r}; use spirit stones"))
+        m_mod_en = MODERNISM_EN_RE.search(text)
+        if m_mod_en:
+            issues.append(Issue("ERROR", "PROSE_MODERNISM", location, f"Anachronistic modern term {m_mod_en.group(0)!r} forbidden in EN xianxia prose"))
     if lang == "vi":
         if "{vocative_lead}{you}" in text:
             issues.append(Issue("ERROR", "VI_DOUBLE_ADDRESS", location, "Avoid '{vocative_lead}{you}' double-address stutter in VI"))
         m_svi = SILVER_CURRENCY_VI_RE.search(text)
         if m_svi:
             issues.append(Issue("ERROR", "GLOSSARY_SILVER_CURRENCY", location, f"Forbidden silver currency {m_svi.group(0)!r}; use linh thạch"))
+        c1_vi_cleaned = LUYEN_KHI_PHONG_RE.sub(" ", text)
+        m_lk = ARTIFACT_LUYEN_KHI_VI_RE.search(c1_vi_cleaned)
+        if m_lk:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "GLOSSARY_C1",
+                    location,
+                    f"Artifact-refining phrase {m_lk.group(0)!r} violates Glossary C1 ('Luyện Khí' is Realm 0; use 'luyện bảo' / 'khí đạo')",
+                )
+            )
+        m_mod_vi = MODERNISM_VI_RE.search(text)
+        if m_mod_vi:
+            issues.append(Issue("ERROR", "PROSE_MODERNISM", location, f"Anachronistic modern term {m_mod_vi.group(0)!r} forbidden in VI xianxia prose"))
     m_pr = PAREN_REALM_RE.search(text)
     if m_pr:
         issues.append(Issue("ERROR", "PAREN_REALM_FORBIDDEN", location, f"Parenthetical realm token {m_pr.group(0)!r} forbidden; weave realm naturally or omit"))
@@ -596,6 +648,23 @@ def _top_and_items(node: Any) -> list[dict[str, Any]]:
                     out.append(x)
         return out
     return [node] if isinstance(node, dict) else []
+
+
+def _cond_requires_has_sect(node: Any) -> bool:
+    return any(
+        it.get("type") == "has_sect" and it.get("value", True) is True
+        for it in _top_and_items(node)
+    )
+
+
+def _extract_conjunctive_person_alive_keys(node: Any) -> set[str]:
+    keys: set[str] = set()
+    for it in _top_and_items(node):
+        if it.get("type") == "person_alive" and it.get("value", True) is not False:
+            ck = str(it.get("cast_key", "")).strip()
+            if ck:
+                keys.add(ck)
+    return keys
 
 
 def _extract_ways_from_condition(node: Any, valid_ways: set[str]) -> set[str]:
@@ -731,6 +800,16 @@ def _validate_condition_ast(
         ck = str(cond.get("cast_key", "")).strip()
         if ck and ck not in ref.cast_keys:
             issues.append(Issue("ERROR", "REF_CAST_KEY", location, f"Unknown cast_key {ck!r}"))
+    elif ctype == "has_flag":
+        if cond.get("value") is False:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "HAS_FLAG_VALUE_FALSE",
+                    location,
+                    "has_flag with 'value': false is ignored by EventConditions.evaluate; use {'type': 'not', 'item': {'type': 'has_flag', ...}}",
+                )
+            )
     elif ctype == "origin":
         ov = cond.get("value")
         ov_list = ov if isinstance(ov, list) else [ov]
@@ -744,6 +823,37 @@ def _validate_condition_ast(
 
 # --- Event & Story Validation ---------------------------------------------------------------------
 
+def _check_always_positive_reward_reason(fx: dict[str, Any]) -> str | None:
+    ft = str(fx.get("type", ""))
+    if ft == "dao_glimpse":
+        return "dao_glimpse"
+    if ft == "linh_thach":
+        amt = fx.get("amount")
+        if (isinstance(amt, (int, float)) and not isinstance(amt, bool) and float(amt) > 0) or (
+            fx.get("budget_frac") is not None
+        ):
+            return f"positive linh_thach (amount={amt!r}, budget_frac={fx.get('budget_frac')!r})"
+    if ft == "tu_vi":
+        return "tu_vi"
+    if ft == "tree_point":
+        return "tree_point"
+    if ft == "grant_trait":
+        return f"grant_trait ({fx.get('trait', fx.get('value', ''))!r})"
+    if ft == "tie_add":
+        tk = str(fx.get("kind", "friend")).strip()
+        if tk in ("friend", "debt"):
+            return f"tie_add ({tk!r})"
+    if ft == "sect_standing":
+        amt = fx.get("amount")
+        if isinstance(amt, (int, float)) and not isinstance(amt, bool) and float(amt) > 0:
+            return f"positive sect_standing (+{amt})"
+    if ft == "talisman":
+        return f"talisman ({fx.get('talisman', '')!r})"
+    if ft == "set_flag":
+        return f"set_flag ({fx.get('flag', '')!r})"
+    return None
+
+
 def _validate_event_effect(
     fx: Any,
     is_npc_event: bool,
@@ -751,6 +861,11 @@ def _validate_event_effect(
     location: str,
     ref: LiveRef,
     issues: list[Issue],
+    *,
+    has_bound_npc: bool = False,
+    ev_npc_mode: str = "",
+    story_other_scope_mode: str = "",
+    can_resolve_sect: bool = False,
 ) -> None:
     if not isinstance(fx, dict):
         issues.append(Issue("ERROR", "FX_TYPE", location, "Effect must be an object"))
@@ -814,9 +929,59 @@ def _validate_event_effect(
         src = str(fx.get("source", "")).strip()
         if src and src not in allowed_src:
             issues.append(Issue("ERROR", "FX_MONEY_SOURCE", location, f"Unknown money source {src!r}"))
+        s_explicit = str(fx.get("sect", "")).strip()
+        if s_explicit and s_explicit not in ref.sect_keys:
+            issues.append(Issue("ERROR", "REF_SECT", location, f"Unknown linh_thach sect key {s_explicit!r}"))
         amt = fx.get("amount")
         bfrac = fx.get("budget_frac")
-        is_positive = (isinstance(amt, (int, float)) and amt > 0) or (bfrac is not None)
+        is_positive = (isinstance(amt, (int, float)) and not isinstance(amt, bool) and amt > 0) or (bfrac is not None)
+        if src in ("other_purse", "victim"):
+            if is_positive:
+                target_npc = str(fx.get("npc", "event_npc")).strip() or "event_npc"
+                if target_npc == "other":
+                    resolved_mode = story_other_scope_mode if story_other_scope_mode else ev_npc_mode
+                elif target_npc in ("event_npc", "npc"):
+                    resolved_mode = (
+                        ev_npc_mode if (ev_npc_mode and ev_npc_mode != "none") else story_other_scope_mode
+                    )
+                else:
+                    resolved_mode = "cast_key"
+                if resolved_mode == "new":
+                    issues.append(
+                        Issue(
+                            "ERROR",
+                            "LINH_THACH_NEW_NPC_EMPTY_PURSE",
+                            location,
+                            f"Positive linh_thach source={src!r} targets npc={target_npc!r} resolving to npc.mode='new' (0 linh thach purse); use 'commons', 'stash', or a pre-existing NPC",
+                        )
+                    )
+                elif resolved_mode not in PREEXISTING_NPC_MODES:
+                    issues.append(
+                        Issue(
+                            "ERROR",
+                            "LINH_THACH_SOURCE_RESOLVABLE",
+                            location,
+                            f"Positive linh_thach source={src!r} targets npc={target_npc!r} (resolved mode={resolved_mode!r}); requires a pre-existing NPC ({sorted(PREEXISTING_NPC_MODES)}) or fx.npc='other' with scopes.other cast_key",
+                        )
+                    )
+            elif src == "other_purse" and not has_bound_npc:
+                issues.append(
+                    Issue(
+                        "ERROR",
+                        "LINH_THACH_SOURCE_RESOLVABLE",
+                        location,
+                        "linh_thach source='other_purse' requires a bound NPC (npc.mode not in ('none', '')) or story scopes.other",
+                    )
+                )
+        elif src == "sect" and not (s_explicit or can_resolve_sect):
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "LINH_THACH_SOURCE_RESOLVABLE",
+                    location,
+                    "linh_thach source='sect' requires explicit 'sect' key or has_sect: true gate on event/story/choice",
+                )
+            )
         if is_positive and not src:
             issues.append(
                 Issue(
@@ -824,6 +989,38 @@ def _validate_event_effect(
                     "FORMULA_H_SOURCE",
                     location,
                     "Positive linh_thach grant must specify a valid 'source' (commons|stash|victim|sect|other_purse)",
+                )
+            )
+    elif ftype in ("tie_add", "tie_strengthen", "tie_weaken", "tie_end"):
+        tk = str(fx.get("kind", "friend")).strip()
+        if tk not in VALID_TIE_KINDS:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "REF_TIE_KIND",
+                    location,
+                    f"Invalid {ftype} kind {tk!r} (engine accepts only: {sorted(VALID_TIE_KINDS)})",
+                )
+            )
+        if "holder" in fx:
+            hl = str(fx.get("holder", "")).strip()
+            if hl not in VALID_TIE_HOLDERS:
+                issues.append(
+                    Issue(
+                        "ERROR",
+                        "FX_TIE_HOLDER",
+                        location,
+                        f"Invalid {ftype} holder {fx.get('holder')!r} (valid: {sorted(VALID_TIE_HOLDERS)})",
+                    )
+                )
+    elif ftype == "var_add":
+        if "delta" in fx:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "FX_VAR_ADD_DELTA_KEY",
+                    location,
+                    "var_add must use 'amount' (not 'delta'; EventValidator reads 'amount' only)",
                 )
             )
     elif ftype == "uncover_chronicle":
@@ -901,6 +1098,8 @@ def _validate_event_record(
     l10n_vi_map: dict[str, Any],
     l10n_en_map: dict[str, Any],
     story_has_other_scope: bool = False,
+    story_other_scope_mode: str = "",
+    story_has_sect_gate: bool = False,
     story_is_repeatable: bool = False,
 ) -> None:
     cfg = ref.budgets
@@ -992,8 +1191,19 @@ def _validate_event_record(
 
     npc_spec = rec.get("npc")
     has_event_npc = False
+    ev_npc_mode = ""
     if isinstance(npc_spec, dict):
         nmode = str(npc_spec.get("mode", "")).strip()
+        ev_npc_mode = nmode
+        if nmode not in VALID_NPC_MODES:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "INVALID_NPC_MODE",
+                    f"{location}.npc.mode",
+                    f"Invalid npc.mode {nmode!r} (valid: {sorted(m for m in VALID_NPC_MODES if m)})",
+                )
+            )
         if nmode and nmode != "none":
             has_event_npc = True
         if nmode == "cast_key":
@@ -1006,6 +1216,11 @@ def _validate_event_record(
                 issues.append(
                     Issue("ERROR", "REF_ARCHETYPE", f"{location}.npc.archetype", f"Unknown npc archetype {arch_v!r} (valid: {sorted(ref.archetype_ids)})")
                 )
+    has_bound_npc = has_event_npc or story_has_other_scope
+    ev_can_resolve_sect = (
+        story_has_sect_gate
+        or _cond_requires_has_sect(rec.get("conditions"))
+    )
     for ck in rec.get("cast_keys", []) if isinstance(rec.get("cast_keys"), list) else []:
         if str(ck) not in ref.cast_keys:
             issues.append(Issue("ERROR", "REF_CAST_KEY", f"{location}.cast_keys", f"Unknown cast_key {ck!r}"))
@@ -1168,6 +1383,8 @@ def _validate_event_record(
             if isinstance(ch.get("label"), str):
                 _validate_combat_prose_rules(ch["label"], f"{cloc}.label", issues)
 
+        ch_can_resolve_sect = ev_can_resolve_sect or _cond_requires_has_sect(sc)
+
         suc = ch.get("success")
         suc_toks: set[str] = set()
         if not isinstance(suc, dict):
@@ -1186,7 +1403,13 @@ def _validate_event_record(
                 if len(sfx) > max_fx:
                     issues.append(Issue("ERROR", "FX_BUDGET_CAP", f"{cloc}.success.effects", f"{len(sfx)} effects exceeds max {max_fx}"))
                 for fi, fx in enumerate(sfx):
-                    _validate_event_effect(fx, is_npc_event, is_repeatable, f"{cloc}.success.effects[{fi}]", ref, issues)
+                    _validate_event_effect(
+                        fx, is_npc_event, is_repeatable, f"{cloc}.success.effects[{fi}]", ref, issues,
+                        has_bound_npc=has_bound_npc,
+                        ev_npc_mode=ev_npc_mode,
+                        story_other_scope_mode=story_other_scope_mode,
+                        can_resolve_sect=ch_can_resolve_sect,
+                    )
 
         fail = ch.get("failure")
         fail_toks: set[str] | None = None
@@ -1209,7 +1432,13 @@ def _validate_event_record(
                     if len(ffx) > max_fx:
                         issues.append(Issue("ERROR", "FX_BUDGET_CAP", f"{cloc}.failure.effects", f"{len(ffx)} effects exceeds max {max_fx}"))
                     for fi, fx in enumerate(ffx):
-                        _validate_event_effect(fx, is_npc_event, is_repeatable, f"{cloc}.failure.effects[{fi}]", ref, issues)
+                        _validate_event_effect(
+                            fx, is_npc_event, is_repeatable, f"{cloc}.failure.effects[{fi}]", ref, issues,
+                            has_bound_npc=has_bound_npc,
+                            ev_npc_mode=ev_npc_mode,
+                            story_other_scope_mode=story_other_scope_mode,
+                            can_resolve_sect=ch_can_resolve_sect,
+                        )
 
         always_fx = ch.get("always", [])
         if not isinstance(always_fx, list):
@@ -1219,11 +1448,61 @@ def _validate_event_record(
             issues.append(Issue("ERROR", "FX_BUDGET_CAP", f"{cloc}.always", f"{len(always_fx)} effects exceeds max {max_fx}"))
         has_money_cost = False
         for fi, fx in enumerate(always_fx):
-            _validate_event_effect(fx, is_npc_event, is_repeatable, f"{cloc}.always[{fi}]", ref, issues)
-            if isinstance(fx, dict) and fx.get("type") == "linh_thach":
-                amt = fx.get("amount", 0)
-                if isinstance(amt, (int, float)) and float(amt) < 0.0:
-                    has_money_cost = True
+            _validate_event_effect(
+                fx, is_npc_event, is_repeatable, f"{cloc}.always[{fi}]", ref, issues,
+                has_bound_npc=has_bound_npc,
+                ev_npc_mode=ev_npc_mode,
+                story_other_scope_mode=story_other_scope_mode,
+                can_resolve_sect=ch_can_resolve_sect,
+            )
+            if isinstance(fx, dict):
+                ft_a = str(fx.get("type", ""))
+                if ft_a == "linh_thach":
+                    amt = fx.get("amount", 0)
+                    if isinstance(amt, (int, float)) and not isinstance(amt, bool) and float(amt) < 0.0:
+                        has_money_cost = True
+                if chk_type in ("combat", "stat"):
+                    if ft_a == "set_flag":
+                        if str(fx.get("scope", "")) == "world" or str(fx.get("flag", "")).startswith("ov_"):
+                            issues.append(
+                                Issue(
+                                    "ERROR",
+                                    "CHECK_ALWAYS_WORLD_FLAG",
+                                    f"{cloc}.always[{fi}]",
+                                    f"{chk_type} check choice must not place world/ov_* set_flag {fx.get('flag')!r} in 'always' (move to success.effects)",
+                                )
+                            )
+                        else:
+                            issues.append(
+                                Issue(
+                                    "ERROR",
+                                    "CHECK_ALWAYS_POSITIVE_REWARD",
+                                    f"{cloc}.always[{fi}]",
+                                    f"{chk_type} check choice must not place set_flag {fx.get('flag')!r} in 'always' (move to success.effects or failure.effects)",
+                                )
+                            )
+                    elif ft_a == "var_add":
+                        va_raw = fx.get("amount", fx.get("delta", 0))
+                        if isinstance(va_raw, (int, float)) and not isinstance(va_raw, bool) and float(va_raw) > 0:
+                            issues.append(
+                                Issue(
+                                    "ERROR",
+                                    "CHECK_ALWAYS_POSITIVE_VAR_ADD",
+                                    f"{cloc}.always[{fi}]",
+                                    f"{chk_type} check choice must not place positive var_add ({fx.get('var')!r} +{va_raw}) in 'always' (move to success.effects)",
+                                )
+                            )
+                    else:
+                        pos_reason = _check_always_positive_reward_reason(fx)
+                        if pos_reason is not None:
+                            issues.append(
+                                Issue(
+                                    "ERROR",
+                                    "CHECK_ALWAYS_POSITIVE_REWARD",
+                                    f"{cloc}.always[{fi}]",
+                                    f"{chk_type} check choice must not place positive reward {pos_reason} in 'always' (move to success.effects)",
+                                )
+                            )
 
         if not has_sc and not has_money_cost:
             free_unconditional_exists = True
@@ -1306,6 +1585,282 @@ def _validate_event_record(
                     _validate_combat_prose_rules(lfail_txt, f"{lcloc}.failure.text", issues)
                 if loc_code == "en":
                     _check_token_parity(choice_vi_tokens[ci].get("failure", set()), cf_toks, f"{lcloc}.failure.text", issues)
+
+
+def _cmp_int(a: int, op: str, b: int) -> bool:
+    if op == ">=":
+        return a >= b
+    if op == ">":
+        return a > b
+    if op == "<=":
+        return a <= b
+    if op == "<":
+        return a < b
+    if op in ("==", "="):
+        return a == b
+    if op == "!=":
+        return a != b
+    return a >= b
+
+
+def _eval_story_cond_3val(
+    cond: Any,
+    svars: dict[str, int],
+    sflags: frozenset[str],
+) -> bool | None:
+    """Three-valued evaluator for story-scoped show_conditions:
+    True = definitely satisfied in this story state,
+    False = definitely unsatisfied in this story state,
+    None = depends on external world/player state (may be either True or False).
+    """
+    if not isinstance(cond, dict) or not cond:
+        return True
+    ctype = str(cond.get("type", ""))
+    if ctype == "all":
+        items = cond.get("items", [])
+        if not isinstance(items, list) or not items:
+            return True
+        vals = [_eval_story_cond_3val(x, svars, sflags) for x in items]
+        if any(v is False for v in vals):
+            return False
+        if all(v is True for v in vals):
+            return True
+        return None
+    if ctype == "any":
+        items = cond.get("items", [])
+        if not isinstance(items, list) or not items:
+            return False
+        vals = [_eval_story_cond_3val(x, svars, sflags) for x in items]
+        if any(v is True for v in vals):
+            return True
+        if all(v is False for v in vals):
+            return False
+        return None
+    if ctype == "not":
+        sub = _eval_story_cond_3val(cond.get("item", cond.get("cond")), svars, sflags)
+        return None if sub is None else (not sub)
+    if ctype == "has_flag":
+        if str(cond.get("scope", "root")) == "story":
+            fname = str(cond.get("flag", cond.get("value", "")))
+            return fname in sflags
+        return None
+    if ctype == "var_cmp":
+        if str(cond.get("scope", "root")) == "story":
+            vname = str(cond.get("var", ""))
+            cur = svars.get(vname, 0)
+            return _cmp_int(cur, str(cond.get("op", ">=")), int(cond.get("value", 0)))
+        return None
+    return None
+
+
+def _apply_story_state_fx(
+    fx_list: list[Any],
+    svars: dict[str, int],
+    sflags: frozenset[str],
+    var_bounds: dict[str, tuple[int, int]],
+) -> tuple[dict[str, int], frozenset[str], str, bool]:
+    nv = dict(svars)
+    nf = set(sflags)
+    nxt_stage = ""
+    ended = False
+    for fx in fx_list:
+        if not isinstance(fx, dict):
+            continue
+        ft = str(fx.get("type", ""))
+        sc = str(fx.get("scope", "root"))
+        if ft == "set_flag" and sc == "story":
+            fn = str(fx.get("flag", "")).strip()
+            if fn:
+                if fx.get("value", True) is False:
+                    nf.discard(fn)
+                else:
+                    nf.add(fn)
+        elif ft == "clear_flag" and sc == "story":
+            fn = str(fx.get("flag", "")).strip()
+            if fn:
+                nf.discard(fn)
+        elif ft == "var_add" and sc == "story":
+            vn = str(fx.get("var", "")).strip()
+            if vn:
+                amt = int(fx.get("amount", 0) or 0)
+                lo, hi = var_bounds.get(vn, (-100, 100))
+                if "min" in fx:
+                    lo = int(fx["min"])
+                if "max" in fx:
+                    hi = int(fx["max"])
+                nv[vn] = max(lo, min(hi, nv.get(vn, 0) + amt))
+        elif ft == "var_set" and sc == "story":
+            vn = str(fx.get("var", "")).strip()
+            if vn:
+                val = int(fx.get("value", 0) or 0)
+                lo, hi = var_bounds.get(vn, (-100, 100))
+                if "min" in fx:
+                    lo = int(fx["min"])
+                if "max" in fx:
+                    hi = int(fx["max"])
+                nv[vn] = max(lo, min(hi, val))
+        elif ft == "story_stage":
+            nxt_stage = str(fx.get("stage", "")).strip()
+        elif ft == "story_end":
+            ended = True
+    return nv, frozenset(nf), nxt_stage, ended
+
+
+def _validate_story_stateful_bfs_and_alive_guards(
+    story: dict[str, Any],
+    location: str,
+    stage_ids: list[str],
+    stage_to_ev: dict[str, str],
+    reachable: set[str],
+    other_cast_key: str,
+    all_story_events: dict[str, dict[str, Any]],
+    issues: list[Issue],
+) -> None:
+    # 1. person_alive guard check for scopes.other & mandatory stage cast_key NPCs
+    start_cond = (story.get("start") or {}).get("conditions") if isinstance(story.get("start"), dict) else None
+    start_alive_keys = _extract_conjunctive_person_alive_keys(start_cond)
+    stage_def_by_id: dict[str, dict[str, Any]] = {
+        str(st.get("id", "")).strip(): st
+        for st in (story.get("stages") or [])
+        if isinstance(st, dict) and str(st.get("id", "")).strip()
+    }
+    if other_cast_key and other_cast_key not in start_alive_keys:
+        issues.append(
+            Issue(
+                "ERROR",
+                "STORY_MISSING_PERSON_ALIVE",
+                f"{location}.start.conditions",
+                f"Story scopes.other cast_key {other_cast_key!r} lacks a person_alive guard in start.conditions",
+            )
+        )
+    for stid in stage_ids:
+        if stid not in reachable:
+            continue
+        evid = stage_to_ev.get(stid, "")
+        ev = all_story_events.get(evid)
+        if not isinstance(ev, dict):
+            continue
+        ev_npc = ev.get("npc") if isinstance(ev.get("npc"), dict) else {}
+        if str(ev_npc.get("mode", "")).strip() == "cast_key":
+            ck = str(ev_npc.get("key", ev_npc.get("cast_key", ""))).strip()
+            if ck and ck != other_cast_key:
+                st_alive = _extract_conjunctive_person_alive_keys(stage_def_by_id.get(stid, {}).get("conditions"))
+                if ck not in start_alive_keys and ck not in st_alive:
+                    issues.append(
+                        Issue(
+                            "ERROR",
+                            "STORY_MISSING_PERSON_ALIVE",
+                            f"{location}.start.conditions",
+                            f"Reachable stage {stid!r} ({evid}) cast_key {ck!r} lacks a person_alive guard in start.conditions",
+                        )
+                    )
+
+    # 2. Bounded stateful (stage_id, vars_tuple, flags_frozenset) BFS from stages[0]
+    vdefs = story.get("variables", {}) if isinstance(story.get("variables"), dict) else {}
+    var_bounds: dict[str, tuple[int, int]] = {}
+    init_vars: dict[str, int] = {}
+    for vk, vd in vdefs.items():
+        if isinstance(vd, dict):
+            lo = int(vd.get("min", -100))
+            hi = int(vd.get("max", 100))
+            var_bounds[str(vk)] = (lo, hi)
+            init_vars[str(vk)] = max(lo, min(hi, int(vd.get("init", 0))))
+
+    stage_set = set(stage_ids)
+    start_stage = stage_ids[0]
+
+    def _pack(stid: str, vd: dict[str, int], fl: frozenset[str]) -> tuple[str, tuple[tuple[str, int], ...], frozenset[str]]:
+        return (stid, tuple(sorted(vd.items())), fl)
+
+    init_flags: frozenset[str] = frozenset()
+    q: deque[tuple[str, dict[str, int], frozenset[str]]] = deque()
+    visited: set[tuple[str, tuple[tuple[str, int], ...], frozenset[str]]] = set()
+    start_stage_cond = stage_def_by_id.get(start_stage, {}).get("conditions")
+    if _eval_story_cond_3val(start_stage_cond, init_vars, init_flags) is not False:
+        q.append((start_stage, init_vars, init_flags))
+        visited.add(_pack(start_stage, init_vars, init_flags))
+    choice_ever_sat: set[tuple[str, int]] = set()
+    corridor_sample: dict[str, tuple[dict[str, int], list[str], int]] = {}
+    bfs_reached_stages: set[str] = set()
+
+    while q and len(visited) < ACT8_STATEFUL_BFS_CAP:
+        stid, vd, fl = q.popleft()
+        bfs_reached_stages.add(stid)
+        evid = stage_to_ev.get(stid, "")
+        ev = all_story_events.get(evid)
+        if not isinstance(ev, dict):
+            continue
+        choices = ev.get("choices")
+        if not isinstance(choices, list):
+            continue
+        guaranteed_selectable = 0
+        for ci, ch in enumerate(choices):
+            if not isinstance(ch, dict):
+                continue
+            ev_res = _eval_story_cond_3val(ch.get("show_conditions"), vd, fl)
+            if ev_res is True:
+                guaranteed_selectable += 1
+            if ev_res is not False:
+                choice_ever_sat.add((stid, ci))
+                alw = ch.get("always", []) if isinstance(ch.get("always"), list) else []
+                chk = ch.get("check") if isinstance(ch.get("check"), dict) else {}
+                chk_type = str(chk.get("type", "none"))
+                oks = ("success", "failure") if chk_type in ("stat", "combat") else ("success",)
+                for ok in oks:
+                    oc = ch.get(ok)
+                    ofxs = oc.get("effects", []) if isinstance(oc, dict) and isinstance(oc.get("effects"), list) else []
+                    nv, nf, nxt, ended = _apply_story_state_fx(list(alw) + list(ofxs), vd, fl, var_bounds)
+                    if nxt and nxt in stage_set and not ended:
+                        nxt_cond = stage_def_by_id.get(nxt, {}).get("conditions")
+                        if _eval_story_cond_3val(nxt_cond, nv, nf) is False:
+                            continue
+                        key = _pack(nxt, nv, nf)
+                        if key not in visited and len(visited) < ACT8_STATEFUL_BFS_CAP:
+                            visited.add(key)
+                            q.append((nxt, nv, nf))
+        if guaranteed_selectable < 2 and stid not in corridor_sample:
+            corridor_sample[stid] = (dict(vd), sorted(fl), guaranteed_selectable)
+
+    if len(visited) < ACT8_STATEFUL_BFS_CAP:
+        for stid in stage_ids:
+            if stid in reachable and stid not in bfs_reached_stages:
+                issues.append(
+                    Issue(
+                        "ERROR",
+                        "STORY_UNREACHABLE_STAGE",
+                        f"{location} (stage={stid})",
+                        f"Stage {stid!r} conditions are never satisfied in any reachable (variables, story_flags) state from {start_stage!r}",
+                    )
+                )
+
+    for stid in stage_ids:
+        if stid not in bfs_reached_stages:
+            continue
+        evid = stage_to_ev.get(stid, "")
+        ev = all_story_events.get(evid)
+        if not isinstance(ev, dict):
+            continue
+        choices = ev.get("choices") if isinstance(ev.get("choices"), list) else []
+        for ci, ch in enumerate(choices):
+            if isinstance(ch, dict) and (stid, ci) not in choice_ever_sat:
+                issues.append(
+                    Issue(
+                        "ERROR",
+                        "STORY_UNREACHABLE_CHOICE",
+                        f"{location} ({evid}.choices[{ci}])",
+                        f"Choice show_conditions is never satisfied in any reachable (variables, story_flags) state from {start_stage!r}",
+                    )
+                )
+        if stid in corridor_sample:
+            vd_s, fl_s, cnt_s = corridor_sample[stid]
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "STORY_ONE_CHOICE_CORRIDOR",
+                    f"{location} (stage={stid}, ev={evid})",
+                    f"Reachable 1-choice corridor: only {cnt_s} guaranteed-selectable choice(s) in state vars={vd_s}, flags={fl_s}",
+                )
+            )
 
 
 def _compute_story_play_depth(start_stage: str, any_edges: dict[str, set[str]], end_node: str) -> int:
@@ -1417,6 +1972,15 @@ def _validate_story_record_and_dfs(
                 other_scope = sc_def
             smode = str(sc_def.get("mode", "")).strip()
             skey = str(sc_def.get("key", "")).strip()
+            if smode not in VALID_STORY_SCOPE_MODES:
+                issues.append(
+                    Issue(
+                        "ERROR",
+                        "STORY_SCOPE_MODE",
+                        f"{location}.scopes.{sc_name}",
+                        f"Invalid story scope mode {smode!r} (valid: {sorted(VALID_STORY_SCOPE_MODES)})",
+                    )
+                )
             if smode == "cast_key" and skey not in ref.cast_keys:
                 issues.append(Issue("ERROR", "REF_CAST_KEY", f"{location}.scopes.{sc_name}", f"Unknown cast_key {skey!r}"))
             elif smode == "named_key" and skey not in ref.sect_keys:
@@ -1635,6 +2199,10 @@ def _validate_story_record_and_dfs(
                         "No unconditional path from this stage reaches story_end (dead-end or unbreakable cycle)",
                     )
                 )
+
+    _validate_story_stateful_bfs_and_alive_guards(
+        story, location, stage_ids, stage_to_ev, reachable, other_cast_key, all_story_events, issues
+    )
 
     play_depth = _compute_story_play_depth(start_stage, any_edges, END_NODE) if len(stage_ids) <= ACT8_MAX_STAGE_NODES else 0
     if play_depth > 0:
@@ -3180,6 +3748,154 @@ def _validate_cross_pack_snowclones(
                     )
 
 
+def _collect_world_has_flag_refs(node: Any, loc: str, out: list[tuple[str, str]]) -> None:
+    if isinstance(node, dict):
+        if str(node.get("type", "")) == "has_flag":
+            fname = str(node.get("flag", node.get("value", ""))).strip()
+            sc = str(node.get("scope", "root")).strip()
+            if fname and (sc == "world" or fname.startswith(("ov_a8", "ov_act8_"))):
+                out.append((fname, loc))
+        for sub in node.get("items", []) if isinstance(node.get("items"), list) else []:
+            _collect_world_has_flag_refs(sub, loc, out)
+        if "item" in node:
+            _collect_world_has_flag_refs(node["item"], loc, out)
+        if "cond" in node:
+            _collect_world_has_flag_refs(node["cond"], loc, out)
+
+
+def _validate_act8_flag_producers(
+    packs: list[tuple[str, dict[str, Any]]],
+    contract: dict[str, Any],
+    issues: list[Issue],
+) -> None:
+    """Verifies every referenced ov_a8* / ov_act8_* flag is produced by at least one pack."""
+    produced: set[str] = set()
+    referenced: list[tuple[str, str]] = []
+
+    for label, pack in packs:
+        if not isinstance(pack, dict):
+            continue
+        for st in pack.get("stories", []) if isinstance(pack.get("stories"), list) else []:
+            if not isinstance(st, dict):
+                continue
+            sid = str(st.get("id", ""))
+            _collect_world_has_flag_refs(
+                (st.get("start") or {}).get("conditions") if isinstance(st.get("start"), dict) else None,
+                f"{label}.stories.{sid}.start.conditions",
+                referenced,
+            )
+            for sg in st.get("stages", []) if isinstance(st.get("stages"), list) else []:
+                if isinstance(sg, dict) and "conditions" in sg:
+                    _collect_world_has_flag_refs(
+                        sg["conditions"],
+                        f"{label}.stories.{sid}.stages.{sg.get('id', '')}.conditions",
+                        referenced,
+                    )
+
+        for sec in ("story_events", "pulse_templates", "hook_templates"):
+            for ev in pack.get(sec, []) if isinstance(pack.get(sec), list) else []:
+                if not isinstance(ev, dict):
+                    continue
+                eid = str(ev.get("id", ""))
+                _collect_world_has_flag_refs(ev.get("conditions"), f"{label}.{sec}.{eid}.conditions", referenced)
+                for wi, wm in enumerate(ev.get("weight_mods", []) if isinstance(ev.get("weight_mods"), list) else []):
+                    if isinstance(wm, dict) and "conditions" in wm:
+                        _collect_world_has_flag_refs(
+                            wm["conditions"], f"{label}.{sec}.{eid}.weight_mods[{wi}].conditions", referenced
+                        )
+                for ci, ch in enumerate(ev.get("choices", []) if isinstance(ev.get("choices"), list) else []):
+                    if not isinstance(ch, dict):
+                        continue
+                    _collect_world_has_flag_refs(
+                        ch.get("show_conditions"), f"{label}.{sec}.{eid}.choices[{ci}].show_conditions", referenced
+                    )
+                    for bucket in (
+                        ch.get("always", []),
+                        (ch.get("success") or {}).get("effects", []) if isinstance(ch.get("success"), dict) else [],
+                        (ch.get("failure") or {}).get("effects", []) if isinstance(ch.get("failure"), dict) else [],
+                    ):
+                        for fx in bucket if isinstance(bucket, list) else []:
+                            if not isinstance(fx, dict):
+                                continue
+                            if str(fx.get("type", "")) == "set_flag":
+                                fn = str(fx.get("flag", "")).strip()
+                                if fn and (
+                                    str(fx.get("scope", "")) == "world"
+                                    or fn.startswith(("ov_a8", "ov_act8_"))
+                                ):
+                                    produced.add(fn)
+
+        for swe in pack.get("scripted_world_events", []) if isinstance(pack.get("scripted_world_events"), list) else []:
+            if not isinstance(swe, dict):
+                continue
+            swid = str(swe.get("id", ""))
+            for bi, br in enumerate(swe.get("branches", []) if isinstance(swe.get("branches"), list) else []):
+                if not isinstance(br, dict):
+                    continue
+                bloc = f"{label}.scripted_world_events.{swid}.branches[{bi}]"
+                for rk in ("requires_flags", "forbidden_flags"):
+                    for fn in br.get(rk, []) if isinstance(br.get(rk), list) else []:
+                        fns = str(fn).strip()
+                        if fns.startswith(("ov_a8", "ov_act8_")):
+                            referenced.append((fns, f"{bloc}.{rk}"))
+                mut = br.get("mutations") if isinstance(br.get("mutations"), dict) else {}
+                for fn in mut.get("set_world_flags", []) if isinstance(mut.get("set_world_flags"), list) else []:
+                    fns = str(fn).strip()
+                    if fns:
+                        produced.add(fns)
+
+        for wfl in pack.get("world_flag_lines_add", []) if isinstance(pack.get("world_flag_lines_add"), list) else []:
+            if not isinstance(wfl, dict):
+                continue
+            wid = str(wfl.get("id", ""))
+            for rk in ("requires_flags", "forbidden_flags"):
+                for fn in wfl.get(rk, []) if isinstance(wfl.get(rk), list) else []:
+                    fns = str(fn).strip()
+                    if fns.startswith(("ov_a8", "ov_act8_")):
+                        referenced.append((fns, f"{label}.world_flag_lines_add.{wid}.{rk}"))
+
+        for cl in pack.get("cast_life_scenarios_add", []) if isinstance(pack.get("cast_life_scenarios_add"), list) else []:
+            if not isinstance(cl, dict):
+                continue
+            cid = str(cl.get("id", ""))
+            for rk in ("requires_flags", "forbidden_flags"):
+                for fn in cl.get(rk, []) if isinstance(cl.get(rk), list) else []:
+                    fns = str(fn).strip()
+                    if fns.startswith(("ov_a8", "ov_act8_")):
+                        referenced.append((fns, f"{label}.cast_life_scenarios_add.{cid}.{rk}"))
+            for oc in cl.get("outcomes", []) if isinstance(cl.get("outcomes"), list) else []:
+                if isinstance(oc, dict):
+                    for fn in oc.get("set_world_flags", []) if isinstance(oc.get("set_world_flags"), list) else []:
+                        fns = str(fn).strip()
+                        if fns:
+                            produced.add(fns)
+
+    for fname, loc in referenced:
+        if fname.startswith(("ov_a8", "ov_act8_")) and fname not in produced:
+            issues.append(
+                Issue(
+                    "ERROR",
+                    "ACT8_FLAG_NO_PRODUCER",
+                    loc,
+                    f"Referenced Act VIII world flag {fname!r} is never produced by any Act VIII pack",
+                )
+            )
+
+    if isinstance(contract, dict) and isinstance(contract.get("world_flags"), list):
+        for wf in contract["world_flags"]:
+            if isinstance(wf, dict):
+                uflag = str(wf.get("flag", "")).strip()
+                if uflag and uflag not in produced:
+                    issues.append(
+                        Issue(
+                            "ERROR",
+                            "ACT8_CONTRACT_FLAG_UNPRODUCED",
+                            "CROSSLINK_CONTRACT.json",
+                            f"Contract umbrella flag {uflag!r} is not produced by any Act VIII pack",
+                        )
+                    )
+
+
 # --- Multi-Pack Orchestrator ----------------------------------------------------------------------
 
 def validate_packs(
@@ -3188,6 +3904,7 @@ def validate_packs(
     *,
     allow_remerge: bool = False,
     contract: dict[str, Any] | None = None,
+    check_flag_producers: bool | None = None,
 ) -> list[Issue]:
     issues: list[Issue] = []
     active_contract = _load_crosslink_contract() if contract is None else contract
@@ -3208,6 +3925,8 @@ def validate_packs(
 
     all_pack_story_events: dict[str, dict[str, Any]] = {}
     story_event_has_other_scope: dict[str, bool] = {}
+    story_event_other_scope_mode: dict[str, str] = {}
+    story_event_has_sect_gate: dict[str, bool] = {}
     story_event_is_repeatable: dict[str, bool] = {}
 
     # Pass 1: Global ID uniqueness & cross-reference table
@@ -3224,12 +3943,20 @@ def validate_packs(
                     elif sid in ref.live_story_ids:
                         issues.append(Issue("ERROR", "LIVE_ID_COLLISION", f"{label}.stories.{sid}", f"Story id {sid!r} already exists in live events_stories.json"))
                     seen_story_ids.add(sid)
-                    has_other = isinstance(st.get("scopes"), dict) and "other" in st["scopes"]
+                    scopes_d = st.get("scopes") if isinstance(st.get("scopes"), dict) else {}
+                    has_other = "other" in scopes_d
+                    other_def = scopes_d.get("other") if isinstance(scopes_d.get("other"), dict) else {}
+                    other_mode = str(other_def.get("mode", "")).strip()
+                    has_sect_g = _cond_requires_has_sect(
+                        (st.get("start") or {}).get("conditions") if isinstance(st.get("start"), dict) else None
+                    )
                     is_rep = not (bool(st.get("once_per_world", False)) or bool(st.get("once_per_life", False)))
                     for sg in st.get("stages", []) if isinstance(st.get("stages"), list) else []:
                         if isinstance(sg, dict) and sg.get("event_id"):
                             evk = str(sg["event_id"])
                             story_event_has_other_scope[evk] = has_other
+                            story_event_other_scope_mode[evk] = other_mode
+                            story_event_has_sect_gate[evk] = has_sect_g
                             story_event_is_repeatable[evk] = is_rep
 
         for sec_key in ("story_events", "pulse_templates", "hook_templates"):
@@ -3291,6 +4018,8 @@ def validate_packs(
                     ev, dom, f"{label}.{sec_key}.{eid}", ref, issues,
                     l10n_vi_map=vi_map, l10n_en_map=en_map,
                     story_has_other_scope=story_event_has_other_scope.get(eid, False),
+                    story_other_scope_mode=story_event_other_scope_mode.get(eid, ""),
+                    story_has_sect_gate=story_event_has_sect_gate.get(eid, False),
                     story_is_repeatable=story_event_is_repeatable.get(eid, False),
                 )
                 for ci, ch in enumerate(ev.get("choices", []) if isinstance(ev.get("choices"), list) else []):
@@ -3351,8 +4080,11 @@ def validate_packs(
         _validate_world_names(pack.get("world_names_add"), label, ref, seen_names, issues)
         _validate_track_contracts(label, pack, ref, all_pack_story_events, story_play_depths, active_contract, issues)
 
-    # Pass 3: Cross-pack anti-snowclone checks
+    # Pass 3: Cross-pack anti-snowclone checks & Act VIII world-flag producer integrity
     _validate_cross_pack_snowclones(packs, all_pack_story_events, issues)
+    run_flag_producers = (len(packs) >= 3) if check_flag_producers is None else check_flag_producers
+    if run_flag_producers:
+        _validate_act8_flag_producers(packs, active_contract, issues)
 
     if allow_remerge:
         issues = [iss for iss in issues if iss.rule not in REMERGE_EXEMPT_RULES]
@@ -3385,6 +4117,7 @@ def _make_valid_pack() -> dict[str, Any]:
                         "items": [
                             {"type": "origin", "value": "tan_tu"},
                             {"type": "place_kind", "value": ["town", "market"]},
+                            {"type": "person_alive", "cast_key": "manh_da_vu", "value": True},
                         ],
                     },
                 },
@@ -3461,7 +4194,17 @@ def _make_valid_pack() -> dict[str, Any]:
                         "always": [],
                         "success": {
                             "text": "Cánh cửa kho sau khẽ mở, tránh ánh mắt dò xét ngoài phố.",
-                            "effects": [{"type": "var_add", "var": "trust", "delta": 1}, {"type": "story_stage", "stage": "s2"}],
+                            "effects": [{"type": "var_add", "scope": "story", "var": "trust", "amount": 1}, {"type": "story_stage", "stage": "s2"}],
+                        },
+                    },
+                    {
+                        "label": "Hẹn gặp riêng sau kho lúc canh hai",
+                        "tags": ["humble"],
+                        "check": {"type": "none"},
+                        "always": [],
+                        "success": {
+                            "text": "{other} gật nhẹ rồi khép sổ lại, hẹn ngươi ở khoảng sân sau.",
+                            "effects": [{"type": "story_stage", "stage": "s2"}],
                         },
                     },
                 ],
@@ -3479,7 +4222,7 @@ def _make_valid_pack() -> dict[str, Any]:
                         "always": [],
                         "success": {
                             "text": "Lưỡi kiếm dừng cách cổ tay nửa tấc; {other} gật đầu thu thế.",
-                            "effects": [{"type": "var_add", "var": "trust", "delta": 1}, {"type": "story_stage", "stage": "s3"}],
+                            "effects": [{"type": "var_add", "scope": "story", "var": "trust", "amount": 1}, {"type": "story_stage", "stage": "s3"}],
                         },
                         "failure": {
                             "text": "Ngươi lùi sát bờ tường rêu, song {other} vẫn hẹn gặp lại ở bến sông.",
@@ -3838,6 +4581,7 @@ def _make_valid_pack() -> dict[str, Any]:
                     "choices": [
                         {"label": "Ngồi xuống đối chiếu sổ nợ", "success": {"text": "Từng trang mực nhòe dần hé lộ dấu ấn của một giao kèo bị bỏ quên."}},
                         {"label": "Trình mảnh phù cũ để mở lối sau", "success": {"text": "Cánh cửa kho sau khẽ mở, tránh ánh mắt dò xét ngoài phố."}},
+                        {"label": "Hẹn gặp riêng sau kho lúc canh hai", "success": {"text": "{other} gật nhẹ rồi khép sổ lại, hẹn ngươi ở khoảng sân sau."}},
                     ],
                 },
                 "st_a8_selftest_3s_2": {
@@ -3975,6 +4719,7 @@ def _make_valid_pack() -> dict[str, Any]:
                     "choices": [
                         {"label": "Sit and cross-check the ledger", "success": {"text": "Blotted ink pages uncover an old contract nobody closed."}},
                         {"label": "Show the weathered seal for the rear door", "success": {"text": "The storeroom latch clicks open out of sight from the street."}},
+                        {"label": "Arrange a quiet meeting behind the storeroom", "success": {"text": "{other} nods once, closes the ledger, and names the back yard."}},
                     ],
                 },
                 "st_a8_selftest_3s_2": {
@@ -4134,11 +4879,24 @@ def run_self_test(ref: LiveRef) -> int:
     if dag_iss:
         failures.append(f"Positive 6-node branching DAG (play-depth 4) had unexpected issues: {[x.format_line() for x in dag_iss[:5]]}")
 
-    def expect_rule(name: str, mutator, expected_rule: str, *, contract_override: dict[str, Any] | None = None, pack_label: str = "") -> None:
+    def expect_rule(
+        name: str,
+        mutator,
+        expected_rule: str,
+        *,
+        contract_override: dict[str, Any] | None = None,
+        pack_label: str = "",
+        check_flag_producers: bool | None = None,
+    ) -> None:
         p = copy.deepcopy(base)
         mutator(p)
         lbl = pack_label or f"selftest_{name}"
-        got = validate_packs([(lbl, p)], ref, contract=({} if contract_override is None else contract_override))
+        got = validate_packs(
+            [(lbl, p)],
+            ref,
+            contract=({} if contract_override is None else contract_override),
+            check_flag_producers=check_flag_producers,
+        )
         rules = {x.rule for x in got}
         if expected_rule not in rules:
             failures.append(f"Negative test {name!r}: expected rule {expected_rule!r}, got {sorted(rules)}")
@@ -4216,7 +4974,10 @@ def run_self_test(ref: LiveRef) -> int:
     )
     expect_rule(
         "story_dead_end",
-        lambda p: p["story_events"][0]["choices"][0]["success"].__setitem__("effects", []),
+        lambda p: (
+            p["story_events"][0]["choices"][0]["success"].__setitem__("effects", []),
+            p["story_events"][0]["choices"][2]["success"].__setitem__("effects", []),
+        ),
         "STORY_DEAD_END_CHOICE",
     )
     expect_rule(
@@ -4261,7 +5022,7 @@ def run_self_test(ref: LiveRef) -> int:
     )
     expect_rule(
         "bad_archetype",
-        lambda p: p["pulse_templates"][0].__setitem__("npc", {"mode": "generate", "archetype": "sect_disciple"}),
+        lambda p: p["pulse_templates"][0].__setitem__("npc", {"mode": "new", "archetype": "sect_disciple"}),
         "REF_ARCHETYPE",
     )
     expect_rule(
@@ -4388,6 +5149,334 @@ def run_self_test(ref: LiveRef) -> int:
         "SWE_FALLBACK_BRANCH",
     )
 
+    # 4. Hardening R1/R2/R3 negative & positive contract tests
+    # 4a. Positive: explicit sect on linh_thach + exempt 'luyện khí phòng' & Realm 0 'Luyện Khí' pass cleanly
+    p_pos_hard = copy.deepcopy(base)
+    p_pos_hard["pulse_templates"][0]["choices"][0]["success"]["effects"].append(
+        {"type": "linh_thach", "amount": 25, "source": "sect", "sect": "thien_xu"}
+    )
+    p_pos_hard["pulse_templates"][0]["text"] = (
+        "Bên ngoài luyện khí phòng ở {place}, một đệ tử Luyện Khí đang tính tiền trọ mùa đông."
+    )
+    p_pos_hard["l10n_vi"]["events_templates"]["ev_a8p_selftest_pulse"]["text"] = p_pos_hard["pulse_templates"][0]["text"]
+    pos_hard_iss = validate_packs([("selftest_pos_hard", p_pos_hard)], ref, contract={}, check_flag_producers=True)
+    if pos_hard_iss:
+        failures.append(f"Positive hardening test (explicit sect + C1 exemptions + flag producers) had issues: {[x.format_line() for x in pos_hard_iss[:5]]}")
+
+    expect_rule(
+        "tie_add_invalid_favour",
+        lambda p: p["story_events"][2]["choices"][1]["success"]["effects"].append(
+            {"type": "tie_add", "kind": "favour", "holder": "npc", "delta": 20, "npc": "other"}
+        ),
+        "REF_TIE_KIND",
+    )
+    expect_rule(
+        "tie_add_invalid_benefactor",
+        lambda p: p["story_events"][2]["choices"][1]["success"]["effects"].append(
+            {"type": "tie_add", "kind": "benefactor", "holder": "npc", "delta": 25, "npc": "other"}
+        ),
+        "REF_TIE_KIND",
+    )
+    expect_rule(
+        "npc_mode_generated_rejected",
+        lambda p: p["pulse_templates"][0].__setitem__("npc", {"mode": "generated", "archetype": "tan_tu"}),
+        "INVALID_NPC_MODE",
+    )
+    expect_rule(
+        "has_flag_value_false_rejected",
+        lambda p: p["story_events"][0]["choices"][1].__setitem__(
+            "show_conditions", {"type": "has_flag", "scope": "world", "flag": "ov_act8_selftest_flag", "value": False}
+        ),
+        "HAS_FLAG_VALUE_FALSE",
+    )
+    expect_rule(
+        "linh_thach_other_purse_no_npc",
+        lambda p: p["pulse_templates"][0]["choices"][0]["success"]["effects"].append(
+            {"type": "linh_thach", "amount": 20, "source": "other_purse"}
+        ),
+        "LINH_THACH_SOURCE_RESOLVABLE",
+    )
+    expect_rule(
+        "linh_thach_sect_unresolvable",
+        lambda p: p["pulse_templates"][0]["choices"][0]["success"]["effects"].append(
+            {"type": "linh_thach", "amount": 20, "source": "sect"}
+        ),
+        "LINH_THACH_SOURCE_RESOLVABLE",
+    )
+    expect_rule(
+        "story_unreachable_choice",
+        lambda p: (
+            p["story_events"][2]["choices"][1].__setitem__(
+                "show_conditions", {"type": "var_cmp", "scope": "story", "var": "trust", "op": ">=", "value": 99}
+            ),
+            p["story_events"][2]["choices"].append(copy.deepcopy(p["story_events"][2]["choices"][0])),
+            p["l10n_vi"]["events_stories"]["st_a8_selftest_3s_3"]["choices"].append(
+                copy.deepcopy(p["l10n_vi"]["events_stories"]["st_a8_selftest_3s_3"]["choices"][0])
+            ),
+            p["l10n_en"]["events_stories"]["st_a8_selftest_3s_3"]["choices"].append(
+                copy.deepcopy(p["l10n_en"]["events_stories"]["st_a8_selftest_3s_3"]["choices"][0])
+            ),
+        ),
+        "STORY_UNREACHABLE_CHOICE",
+    )
+    expect_rule(
+        "story_one_choice_corridor",
+        lambda p: p["story_events"][2]["choices"][1].__setitem__(
+            "show_conditions", {"type": "var_cmp", "scope": "story", "var": "trust", "op": ">=", "value": 1}
+        ),
+        "STORY_ONE_CHOICE_CORRIDOR",
+    )
+    expect_rule(
+        "story_missing_person_alive_other",
+        lambda p: p["stories"][0]["start"]["conditions"]["items"].pop(2),
+        "STORY_MISSING_PERSON_ALIVE",
+    )
+    expect_rule(
+        "story_missing_person_alive_stage_npc",
+        lambda p: p["story_events"][4].__setitem__("npc", {"mode": "cast_key", "key": "dam_tung_lai"}),
+        "STORY_MISSING_PERSON_ALIVE",
+    )
+    expect_rule(
+        "check_always_world_flag",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append(
+            {"type": "set_flag", "scope": "world", "flag": "ov_act8_selftest_flag", "value": True}
+        ),
+        "CHECK_ALWAYS_WORLD_FLAG",
+    )
+    expect_rule(
+        "check_always_positive_var_add",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append(
+            {"type": "var_add", "scope": "story", "var": "trust", "amount": 1}
+        ),
+        "CHECK_ALWAYS_POSITIVE_VAR_ADD",
+    )
+    expect_rule(
+        "glossary_c1_cho_luyen_khi",
+        lambda p: p["pulse_templates"][0].__setitem__("text", "Gạch linh thổ bán rất chạy ở chợ luyện khí tại {place}."),
+        "GLOSSARY_C1",
+    )
+    expect_rule(
+        "modernism_vi_cong_nghiep",
+        lambda p: p["pulse_templates"][0].__setitem__("text", "Mùi thuốc tẩy quặng công nghiệp bốc lên quanh {place}."),
+        "PROSE_MODERNISM",
+    )
+    expect_rule(
+        "modernism_vi_hoa_chat",
+        lambda p: p["pulse_templates"][0].__setitem__("text", "Sổ kho ghi rõ thùng hóa chất và bình axit đặt ở {place}."),
+        "PROSE_MODERNISM",
+    )
+    expect_rule(
+        "modernism_en_acid",
+        lambda p: p["l10n_en"]["events_templates"]["ev_a8p_selftest_pulse"].__setitem__(
+            "text", "An acid-leach crust coats the timber props in the mine at {place}."
+        ),
+        "PROSE_MODERNISM",
+    )
+    expect_rule(
+        "act8_flag_no_producer",
+        lambda p: p["world_flag_lines_add"][0].__setitem__("requires_flags", ["ov_a8h_unproduced_ghost_flag"]),
+        "ACT8_FLAG_NO_PRODUCER",
+        check_flag_producers=True,
+    )
+
+    # 5. Round-2 Hardening (R2F1) positive & negative contract tests
+    sample_trait = sorted(ref.trait_ids)[0]
+
+    # 5a. Positive: penalties in check.always + pre-existing NPC / scopes.other purse + stage.conditions pruning
+    p_r2_pos = copy.deepcopy(base)
+    p_r2_pos["story_events"][1]["choices"][0]["always"].extend(
+        [
+            {"type": "tam_ma", "amount": 5},
+            {"type": "khi_huyet_loss_pct", "amount": 0.05},
+            {"type": "tie_add", "kind": "enmity", "holder": "npc", "delta": 15, "npc": "other"},
+        ]
+    )
+    p_r2_pos["story_events"][1]["choices"][1]["always"].extend(
+        [
+            {"type": "dan_doc", "amount": 5},
+            {"type": "sect_standing", "sect": "thien_xu", "amount": -5},
+            {"type": "tie_add", "kind": "rival", "holder": "player", "delta": 10, "npc": "other"},
+        ]
+    )
+    p_r2_pos["story_events"][2]["npc"] = {"mode": "new", "archetype": "tan_tu"}
+    p_r2_pos["story_events"][2]["choices"][0]["success"]["effects"][0] = {
+        "type": "linh_thach",
+        "budget_frac": [0.25, 0.4],
+        "source": "other_purse",
+        "npc": "other",
+    }
+    p_r2_pos["stories"][0]["stages"][2]["conditions"] = {
+        "type": "var_cmp",
+        "scope": "story",
+        "var": "trust",
+        "op": ">=",
+        "value": 1,
+    }
+    p_r2_pos["story_events"][2]["choices"][1]["show_conditions"] = {
+        "type": "var_cmp",
+        "scope": "story",
+        "var": "trust",
+        "op": ">=",
+        "value": 1,
+    }
+    r2_pos_iss = validate_packs([("selftest_r2_pos", p_r2_pos)], ref, contract={})
+    if r2_pos_iss:
+        failures.append(
+            f"Positive R2 hardening test (penalties in always + scopes.other purse + stage.conditions BFS pruning) had issues: {[x.format_line() for x in r2_pos_iss[:5]]}"
+        )
+
+    # 5b. Negative P1-1: CHECK_ALWAYS_POSITIVE_REWARD for every positive reward type on combat/stat checks
+    expect_rule(
+        "check_always_dao_glimpse",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append({"type": "dao_glimpse"}),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_pos_linh_thach_amt",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append(
+            {"type": "linh_thach", "amount": 30, "source": "stash"}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_pos_linh_thach_bfrac",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append(
+            {"type": "linh_thach", "budget_frac": [0.1, 0.2], "source": "stash"}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_tu_vi",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append({"type": "tu_vi", "amount": 20}),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_tree_point",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append({"type": "tree_point", "amount": 1}),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_grant_trait",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append({"type": "grant_trait", "trait": sample_trait}),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_tie_add_friend",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append(
+            {"type": "tie_add", "kind": "friend", "holder": "npc", "delta": 20, "npc": "other"}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_tie_add_debt",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append(
+            {"type": "tie_add", "kind": "debt", "holder": "npc", "delta": 20, "npc": "other"}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_pos_sect_standing",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append(
+            {"type": "sect_standing", "sect": "thien_xu", "amount": 10}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_talisman",
+        lambda p: p["story_events"][1]["choices"][1]["always"].append(
+            {"type": "talisman", "talisman": "an_than", "qty": 1}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+    expect_rule(
+        "check_always_story_set_flag",
+        lambda p: p["story_events"][1]["choices"][0]["always"].append(
+            {"type": "set_flag", "scope": "story", "flag": "st_selftest_flag", "value": True}
+        ),
+        "CHECK_ALWAYS_POSITIVE_REWARD",
+    )
+
+    # 5c. Negative P1-2: LINH_THACH_NEW_NPC_EMPTY_PURSE & non-preexisting NPC purse rejection
+    expect_rule(
+        "linh_thach_new_npc_other_purse",
+        lambda p: (
+            p["pulse_templates"][0].__setitem__("npc", {"mode": "new", "archetype": "tan_tu"}),
+            p["pulse_templates"][0]["choices"][0]["success"]["effects"].append(
+                {"type": "linh_thach", "amount": 25, "source": "other_purse"}
+            ),
+        ),
+        "LINH_THACH_NEW_NPC_EMPTY_PURSE",
+    )
+    expect_rule(
+        "linh_thach_new_npc_victim",
+        lambda p: (
+            p["pulse_templates"][0].__setitem__("npc", {"mode": "new", "archetype": "tan_tu"}),
+            p["pulse_templates"][0]["choices"][0]["success"]["effects"].append(
+                {"type": "linh_thach", "budget_frac": [0.1, 0.2], "source": "victim"}
+            ),
+        ),
+        "LINH_THACH_NEW_NPC_EMPTY_PURSE",
+    )
+    expect_rule(
+        "linh_thach_new_stage_npc_default_target",
+        lambda p: (
+            p["story_events"][2].__setitem__("npc", {"mode": "new", "archetype": "tan_tu"}),
+            p["story_events"][2]["choices"][0]["success"]["effects"].__setitem__(
+                0, {"type": "linh_thach", "budget_frac": [0.25, 0.4], "source": "other_purse"}
+            ),
+        ),
+        "LINH_THACH_NEW_NPC_EMPTY_PURSE",
+    )
+    expect_rule(
+        "linh_thach_beast_victim",
+        lambda p: p["hook_templates"][0]["choices"][0]["success"]["effects"].append(
+            {"type": "linh_thach", "amount": 25, "source": "victim"}
+        ),
+        "LINH_THACH_SOURCE_RESOLVABLE",
+    )
+
+    # 5d. Negative P2-1: story scopes.sect alone does not satisfy linh_thach source='sect'
+    expect_rule(
+        "linh_thach_sect_story_scope_insufficient",
+        lambda p: (
+            p["stories"][0]["scopes"].__setitem__("sect", {"mode": "named_key", "key": "thien_xu"}),
+            p["story_events"][2]["choices"][0]["success"]["effects"].__setitem__(
+                0, {"type": "linh_thach", "budget_frac": [0.25, 0.4], "source": "sect"}
+            ),
+        ),
+        "LINH_THACH_SOURCE_RESOLVABLE",
+    )
+
+    # 5e. Negative P2-2: exact effect keys & story scope modes
+    expect_rule(
+        "var_add_delta_rejected",
+        lambda p: p["story_events"][0]["choices"][0]["success"]["effects"].insert(
+            0, {"type": "var_add", "scope": "story", "var": "trust", "delta": 1}
+        ),
+        "FX_VAR_ADD_DELTA_KEY",
+    )
+    expect_rule(
+        "tie_add_invalid_holder",
+        lambda p: p["story_events"][2]["choices"][1]["success"]["effects"].append(
+            {"type": "tie_add", "kind": "friend", "holder": "other", "delta": 20, "npc": "other"}
+        ),
+        "FX_TIE_HOLDER",
+    )
+    expect_rule(
+        "story_scope_invalid_mode",
+        lambda p: p["stories"][0]["scopes"].__setitem__("sect", {"mode": "new", "key": "thien_xu"}),
+        "STORY_SCOPE_MODE",
+    )
+
+    # 5f. Negative P2-3: stateful BFS evaluates stage.conditions on nxt transition
+    expect_rule(
+        "story_stage_cond_unreachable",
+        lambda p: p["stories"][0]["stages"][2].__setitem__(
+            "conditions", {"type": "var_cmp", "scope": "story", "var": "trust", "op": ">=", "value": 99}
+        ),
+        "STORY_UNREACHABLE_STAGE",
+    )
+
     # Cross-pack duplicate must fail even with allow_remerge=True
     p_dup_a = copy.deepcopy(base)
     p_dup_b = copy.deepcopy(base)
@@ -4400,7 +5489,7 @@ def run_self_test(ref: LiveRef) -> int:
         for f in failures:
             print(f"SELF-TEST FAIL: {f}", file=sys.stderr)
         return 1
-    print("OK: check_act8_packs.py --self-test passed (2 positive incl. branching DAG + 41 negative/track/remerge contract checks).")
+    print("OK: check_act8_packs.py --self-test passed (4 positive incl. branching DAG + R1/R2 hardening + 78 negative/track/remerge contract checks).")
     return 0
 
 
@@ -4440,7 +5529,13 @@ def main(argv: list[str] | None = None) -> int:
         loaded.append((p.name, data))
 
     contract = _load_crosslink_contract(args.contract)
-    issues = parse_issues + validate_packs(loaded, ref, allow_remerge=args.allow_remerge, contract=contract)
+    issues = parse_issues + validate_packs(
+        loaded,
+        ref,
+        allow_remerge=args.allow_remerge,
+        contract=contract,
+        check_flag_producers=(True if args.all else None),
+    )
     errors = [x for x in issues if x.severity == "ERROR"]
 
     if args.json:

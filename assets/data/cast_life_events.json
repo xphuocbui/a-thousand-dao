@@ -16323,7 +16323,7 @@
           "headline_vi": "{a} Rời Bế Quan Gặp {b} Đêm Khuya Tại {place}",
           "headline_en": "{a} Steps Out of Seclusion to Meet {b} at {place}",
           "text_vi": "Giữa đêm không gió ở {place}, {a} đứng nhìn mạt đồng mới giũa rơi cạnh vòng Tuyền Cơ Nghi của {b}. Hai vị trưởng lão thống nhất giữ điềm sao năm 1188 trong phạm vi kín cho tới khi phương Bắc lắng sóng.",
-          "text_en": "On a windless midnight at {place}, {a} stood over fresh brass filings beside {b}'s armillary. Both elders agreed to keep the eleven-eighty-eight omen off public almanacs until northern tensions ease.",
+          "text_en": "On a windless midnight at {place}, {a} stood over fresh brass filings beside {b}'s armillary. Both elders agreed to keep the 1188 omen off public almanacs until northern tensions ease.",
           "ties_add": [
             {
               "a_idx": 0,
@@ -16349,7 +16349,7 @@
           "headline_vi": "{a} Và {b} Bất Đồng Về Vòng Sao Dự Phòng Tại {place}",
           "headline_en": "{a} and {b} Part Coldly Over the Spare Star-Ring at {place}",
           "text_vi": "Bất chấp lời khuyên răn lạnh nhạt của {a} tại {place}, {b} vẫn không cất chiếc giũa sắt đi, tiếp tục khắc nốt niên hiệu năm 650 lên vòng đồng dự phòng trong bóng tối.",
-          "text_en": "Despite {a}'s clipped warning at {place}, {b} refused to put down his iron file, finishing the six-fifty rim cuts on the spare brass ring in the dark.",
+          "text_en": "Despite {a}'s clipped warning at {place}, {b} refused to put down his iron file, finishing the 650 rim cuts on the spare brass ring in the dark.",
           "ties_add": [
             {
               "a_idx": 0,
@@ -16410,7 +16410,7 @@
           "headline_vi": "{b} Tăng Giá Phiếu Nợ Cũ Khi Gặp Kín {a} Tại {place}",
           "headline_en": "{b} Quietly Raises Debt-Note Premiums Across From {a} at {place}",
           "text_vi": "Trong gian phòng phụ yên tĩnh ở {place}, ba bó phiếu nợ năm 1179 buộc sáp đỏ nằm ngay ngắn trên án hương. {b} vẫn giữ vẻ như không hay biết ai đứng sau Kim Vạn Lý, chỉ thong thả nâng thêm một phần phí chuộc khiến {a} phải cắn răng chấp nhận.",
-          "text_en": "In a closed side-pavilion at {place}, three wax-tied bundles of eleven-seventy-nine notes lay on an incense desk. {b} acted as though Kim Vạn Lý's backer were a mystery, raising her redemption premium by a tenth while {a} swallowed the cost.",
+          "text_en": "In a closed side-pavilion at {place}, three wax-tied bundles of 1179 notes lay on an incense desk. {b} acted as though Kim Vạn Lý's backer were a mystery, raising her redemption premium by a tenth while {a} swallowed the cost.",
           "market_shock": [
             {
               "good_kind": "special",

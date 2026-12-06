@@ -431,6 +431,8 @@ func _effects(
 					e["source"] = str(fxd.source)
 				if fxd.has("npc") and str(fxd.npc) != "":
 					e["npc"] = str(fxd.npc)
+				if fxd.has("sect") and str(fxd.sect) != "":
+					e["sect"] = str(fxd.sect)
 			"tu_vi":
 				var tv_hi: float = float(b.tu_vi_max)
 				if not chain_rec.is_empty():

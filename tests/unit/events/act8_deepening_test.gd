@@ -8,9 +8,31 @@ extends DaoTestSuite
 ## - Flexible play-depth (3..5, <= 8 DAG nodes) & >= 2 distinct play-depths per author track
 ## - Zero repeatable `tree_point` on Act VIII pulses/hooks & probe-safe SWE fallback branches
 ## - 100% VI & EN L10n overlay parity across all 7 localized Act VIII domains
+## - Live EventValidator.normalize on all Act VIII events (linh_thach sect preservation, Ties kinds, npc.mode, zero has_flag value:false)
+## - Live EventConditions.evaluate negation ("not" + "has_flag") on st_a8h_02_3a, st_a8h_05_4a, st_a8h_06_3
+## - Live EventResolver._money_holder explicit sect resolution and fallback chain
 
 const _EventDataValidator = preload("res://src/gameplay/events/event_data_validator.gd")
 const _QuestValidator = preload("res://src/gameplay/quests/quest_validator.gd")
+const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd")
+const _EventStore = preload("res://src/gameplay/events/event_store.gd")
+const _EventValidator = preload("res://src/gameplay/events/event_validator.gd")
+const _EventResolver = preload("res://src/gameplay/events/event_resolver.gd")
+
+const _VALID_NPC_MODES: Array[String] = [
+	"",
+	"none",
+	"bound",
+	"new",
+	"beast",
+	"existing_sect",
+	"sect_mate",
+	"existing_any",
+	"known",
+	"past_tie",
+	"cast_key",
+	"flag",
+]
 
 const _ACT8_DAO_WAYS: Array[String] = [
 	"the_oath",
@@ -459,3 +481,601 @@ func test_act8_l10n_vi_and_en_overlay_parity() -> void:
 		if "_a8_" in wid:
 			assert_true(ndl_vi_ids.has(wid), "l10n/vi/npc_dialogue_lines missing %s" % wid)
 			assert_true(ndl_en_ids.has(wid), "l10n/en/npc_dialogue_lines missing %s" % wid)
+
+
+# --- Helpers for Live Engine Hardening Checks ----------------------------------------------------
+
+func _build_act8_mini_world(gd: GameData, realm_idx: int = 4, sect_id: String = "") -> Dictionary:
+	var db := WorldDB.new()
+	var reg_id: String = db.add("regions", {"name": "Trung Nguyên", "continent_id": 1, "places": []})
+	var pl_id: String = db.add(
+		"places",
+		{
+			"name": "Bến Sương",
+			"type": "tran",
+			"kind": "town",
+			"region_id": reg_id,
+			"danger": 2,
+			"density": 1.0,
+			"holder": "",
+			"sect_id": "",
+			"links": [],
+			"qi": {"density": 1.0, "shares": {}},
+		}
+	)
+	db.put(
+		"sects",
+		{
+			"id": "thien_xu",
+			"key": "thien_xu",
+			"name": "Thiên Xu Tông",
+			"kind": "great",
+			"status": "active",
+			"alignment": "chinh",
+			"hq_place_id": pl_id,
+			"region_id": reg_id,
+			"members": [],
+			"treasury": 5000,
+			"loyalty": 60.0,
+			"attitude": {},
+		}
+	)
+	db.put(
+		"sects",
+		{
+			"id": "s_lang_dao_rec",
+			"key": "lang_dao",
+			"name": "Lăng Đạo Tông",
+			"kind": "great",
+			"status": "active",
+			"alignment": "chinh",
+			"hq_place_id": pl_id,
+			"region_id": reg_id,
+			"members": [],
+			"treasury": 5000,
+			"loyalty": 60.0,
+			"attitude": {},
+		}
+	)
+	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
+	var items := ItemFactory.new(gd)
+	var c := Character.new()
+	c.id = db.add(
+		"people",
+		{
+			"name": "Lâm Thanh",
+			"alive": true,
+			"is_player": true,
+			"realm_index": realm_idx,
+			"stage": 0,
+			"location_id": pl_id,
+			"sect_id": sect_id,
+			"sect_rank": "noi_mon" if sect_id != "" else "",
+			"age": 80.0,
+			"linh_thach": 500,
+			"thien_phu": {
+				"ngo_tinh": 60,
+				"can_cot": 60,
+				"than_hon": 60,
+				"khi_van": 60,
+				"dao_tam": 60,
+				"mi_luc": 60,
+			},
+		}
+	)
+	c.name = "Lâm Thanh"
+	c.realm_index = realm_idx
+	c.stage = 0
+	c.level = int(Ladder.band(gd, realm_idx)[0])
+	c.location_id = pl_id
+	c.sect_id = sect_id
+	c.sect_rank = "noi_mon" if sect_id != "" else ""
+	c.linh_thach = 500
+	c.vitality = 1.0
+	c.thien_phu = {
+		"ngo_tinh": 60,
+		"can_cot": 60,
+		"than_hon": 60,
+		"khi_van": 60,
+		"dao_tam": 60,
+		"mi_luc": 60,
+	}
+	c.linh_can = LinhCan.new()
+	c.linh_can.elements = {"kim": 60.0, "moc": 50.0}
+	db.put("people", c.to_dict())
+	db.get_record("people", c.id)["is_player"] = true
+	var npc_id: String = db.add(
+		"people",
+		{
+			"name": "Hàn Khách",
+			"alive": true,
+			"is_player": false,
+			"realm_index": realm_idx,
+			"stage": 0,
+			"location_id": pl_id,
+			"sect_id": "",
+			"linh_thach": 300,
+			"thien_phu": {
+				"ngo_tinh": 50,
+				"can_cot": 50,
+				"than_hon": 50,
+				"khi_van": 50,
+				"dao_tam": 50,
+				"mi_luc": 50,
+			},
+		}
+	)
+	var sheet := StatSheet.build(c, gd, db, null)
+	return {
+		"db": db,
+		"builds": builds,
+		"items": items,
+		"c": c,
+		"sheet": sheet,
+		"pl_id": pl_id,
+		"npc_id": npc_id,
+	}
+
+
+func _assert_no_has_flag_value_false(node: Variant, label: String) -> void:
+	if node is Dictionary:
+		var d: Dictionary = node as Dictionary
+		if str(d.get("type", "")) == "has_flag" and d.has("value") and typeof(d["value"]) == TYPE_BOOL:
+			assert_true(
+				bool(d["value"]),
+				"%s must not use has_flag with value: false (use {'type': 'not', 'item': ...})" % label
+			)
+		for item in Array(d.get("items", [])):
+			_assert_no_has_flag_value_false(item, label)
+		if d.has("item"):
+			_assert_no_has_flag_value_false(d.get("item"), label)
+		if d.has("cond"):
+			_assert_no_has_flag_value_false(d.get("cond"), label)
+
+
+func _cond_mentions_flag(node: Variant, flag_name: String) -> bool:
+	if node is Dictionary:
+		var d: Dictionary = node as Dictionary
+		if str(d.get("type", "")) == "has_flag":
+			var fn: String = str(d.get("flag", d.get("value", ""))).strip_edges()
+			if fn == flag_name:
+				return true
+		for item in Array(d.get("items", [])):
+			if _cond_mentions_flag(item, flag_name):
+				return true
+		if d.has("item") and _cond_mentions_flag(d.get("item"), flag_name):
+			return true
+		if d.has("cond") and _cond_mentions_flag(d.get("cond"), flag_name):
+			return true
+	return false
+
+
+func _find_choice_cond_mentioning_flag(ev: Dictionary, flag_name: String) -> Dictionary:
+	for ch_raw in Array(ev.get("choices", [])):
+		if not (ch_raw is Dictionary):
+			continue
+		var sc: Variant = (ch_raw as Dictionary).get("show_conditions", {})
+		if sc is Dictionary and _cond_mentions_flag(sc, flag_name):
+			return sc as Dictionary
+	return {}
+
+
+# --- 5. Live EventValidator.normalize Across All Act VIII Events ---------------------------------
+
+func test_act8_event_validator_normalize_and_live_effect_invariants() -> void:
+	var gd: GameData = game_data()
+	var w: Dictionary = _build_act8_mini_world(gd, 4, "")
+	var db: WorldDB = w.db
+	var builds: BuildGenerator = w.builds
+	var c: Character = w.c
+	var sheet: StatSheet = w.sheet
+	var npc_id: String = str(w.npc_id)
+	var ctx: Dictionary = EventContext.build(c, gd, db, sheet, 1260, 0, "vi")
+	var validator := _EventValidator.new(gd, db, builds)
+
+	var valid_tie_kinds: Dictionary = {"debt": true}
+	for sk in Ties.SOFT:
+		valid_tie_kinds[str(sk)] = true
+	for pk in Ties.PINNED:
+		valid_tie_kinds[str(pk)] = true
+
+	# Check all Act VIII story start/stage conditions for zero has_flag value:false leaves
+	# and record story scopes.other mode per stage event for purse-target resolution.
+	var story_other_mode_by_ev: Dictionary = {}
+	for st_raw in Array(gd.file("events_stories").get("stories", [])):
+		if not (st_raw is Dictionary):
+			continue
+		var st: Dictionary = st_raw as Dictionary
+		var sid: String = str(st.get("id", ""))
+		if not sid.begins_with("story_a8"):
+			continue
+		_assert_no_has_flag_value_false(Dictionary(st.get("start", {})).get("conditions", {}), "%s.start.conditions" % sid)
+		var st_scopes: Dictionary = Dictionary(st.get("scopes", {})) if st.get("scopes") is Dictionary else {}
+		var st_other_def: Dictionary = (
+			Dictionary(st_scopes.get("other", {})) if st_scopes.get("other") is Dictionary else {}
+		)
+		var st_other_mode: String = str(st_other_def.get("mode", "")).strip_edges()
+		for sg_raw in Array(st.get("stages", [])):
+			if sg_raw is Dictionary:
+				var sgd: Dictionary = sg_raw as Dictionary
+				var sgev: String = str(sgd.get("event_id", "")).strip_edges()
+				if sgev != "":
+					story_other_mode_by_ev[sgev] = st_other_mode
+				if sgd.has("conditions"):
+					_assert_no_has_flag_value_false(
+						sgd.get("conditions", {}),
+						"%s.stage.%s" % [sid, str(sgd.get("id", ""))]
+					)
+
+	var event_sources: Array = [
+		["events_stories", "events", "st_a8"],
+		["events_templates", "templates", "ev_a8p_"],
+		["events_hooks", "templates", "ev_a8h_"],
+	]
+	var checked_events: int = 0
+	var checked_ties: int = 0
+
+	for spec in event_sources:
+		var dom: String = str(spec[0])
+		var list_k: String = str(spec[1])
+		var pref: String = str(spec[2])
+		for rec_raw in Array(gd.file(dom).get(list_k, [])):
+			if not (rec_raw is Dictionary):
+				continue
+			var rec: Dictionary = rec_raw as Dictionary
+			var eid: String = str(rec.get("id", ""))
+			if not eid.begins_with(pref):
+				continue
+			checked_events += 1
+
+			# Condition AST: zero has_flag value:false leaves
+			if rec.has("conditions"):
+				_assert_no_has_flag_value_false(rec.get("conditions"), "%s.conditions" % eid)
+			for wm_raw in Array(rec.get("weight_mods", [])):
+				if wm_raw is Dictionary and (wm_raw as Dictionary).has("conditions"):
+					_assert_no_has_flag_value_false((wm_raw as Dictionary).get("conditions"), "%s.weight_mods" % eid)
+
+			# npc.mode must match EventTemplateSource._bind_npc set
+			var npc_raw: Variant = rec.get("npc", null)
+			var ev_npc_mode: String = ""
+			if npc_raw is Dictionary:
+				ev_npc_mode = str((npc_raw as Dictionary).get("mode", "")).strip_edges()
+				assert_true(
+					_VALID_NPC_MODES.has(ev_npc_mode),
+					"%s has invalid npc.mode '%s'" % [eid, ev_npc_mode]
+				)
+			var ev_story_other_mode: String = str(story_other_mode_by_ev.get(eid, ""))
+
+			# Stamp choices so EventValidator.normalize processes every choice (including conditional ones)
+			var raw_copy: Dictionary = rec.duplicate(true)
+			var raw_choices: Array = Array(raw_copy.get("choices", []))
+			for ci in raw_choices.size():
+				if raw_choices[ci] is Dictionary:
+					var chd: Dictionary = raw_choices[ci] as Dictionary
+					if chd.has("show_conditions"):
+						_assert_no_has_flag_value_false(chd.get("show_conditions"), "%s.choices[%d].show_conditions" % [eid, ci])
+					chd["_lock_stamped"] = true
+					if bool(chd.get("visible_when_locked", false)):
+						chd["locked"] = false
+			raw_copy["npc"] = {"id_resolved": npc_id}
+			raw_copy["story_anchor_id"] = npc_id
+
+			var norm_res: Dictionary = validator.normalize(raw_copy, ctx, rng(8800 + checked_events), "template:" + eid)
+			assert_true(
+				bool(norm_res.get("ok", false)),
+				"EventValidator.normalize must succeed on %s: %s" % [eid, str(norm_res.get("error", ""))]
+			)
+			var bad_warnings: Array = []
+			for w_raw in Array(norm_res.get("warnings", [])):
+				var ws: String = str(w_raw).to_lower()
+				if ("dropped" in ws) or ("unknown effect" in ws) or ("unknown " in ws) or ("stripped" in ws):
+					bad_warnings.append(str(w_raw))
+			assert_eq(
+				bad_warnings,
+				[],
+				"EventValidator.normalize reported dropped/unknown-effect warnings on %s: %s"
+				% [eid, str(bad_warnings)]
+			)
+			var norm_ev: Dictionary = Dictionary(norm_res.get("event", {}))
+			var norm_choices: Array = Array(norm_ev.get("choices", []))
+			assert_true(
+				norm_choices.size() >= raw_choices.size(),
+				"%s normalized choice count %d < authored %d" % [eid, norm_choices.size(), raw_choices.size()]
+			)
+
+			for ci in raw_choices.size():
+				var rch: Dictionary = raw_choices[ci] as Dictionary
+				var nch: Dictionary = norm_choices[ci] as Dictionary
+				var rchk: Dictionary = Dictionary(rch.get("check", {})) if rch.get("check") is Dictionary else {}
+				var rchk_type: String = str(rchk.get("type", "none"))
+				if rchk_type == "combat" or rchk_type == "stat":
+					for afx_raw in Array(rch.get("always", [])):
+						if not (afx_raw is Dictionary):
+							continue
+						var afx: Dictionary = afx_raw as Dictionary
+						var aft: String = str(afx.get("type", ""))
+						var bad_always: bool = false
+						if aft in ["dao_glimpse", "tu_vi", "tree_point", "grant_trait", "talisman", "set_flag"]:
+							bad_always = true
+						elif aft == "linh_thach":
+							var lt_amt: Variant = afx.get("amount", 0)
+							if (
+								((typeof(lt_amt) == TYPE_INT or typeof(lt_amt) == TYPE_FLOAT) and float(lt_amt) > 0.0)
+								or afx.has("budget_frac")
+							):
+								bad_always = true
+						elif aft == "tie_add":
+							var tk_a: String = str(afx.get("kind", "friend")).strip_edges()
+							if tk_a == "friend" or tk_a == "debt":
+								bad_always = true
+						elif aft == "sect_standing":
+							var ss_amt: Variant = afx.get("amount", 0)
+							if (typeof(ss_amt) == TYPE_INT or typeof(ss_amt) == TYPE_FLOAT) and float(ss_amt) > 0.0:
+								bad_always = true
+						assert_false(
+							bad_always,
+							"%s.choices[%d].always: %s check choice must not place positive reward '%s' in always"
+							% [eid, ci, rchk_type, aft]
+						)
+				var bucket_pairs: Array = [
+					[Array(rch.get("always", [])), Array(nch.get("always", [])), "always"],
+					[
+						Array(Dictionary(rch.get("success", {})).get("effects", [])),
+						Array(Dictionary(nch.get("success", {})).get("effects", [])),
+						"success",
+					],
+				]
+				if rch.has("failure") and rch.get("failure") is Dictionary:
+					bucket_pairs.append(
+						[
+							Array(Dictionary(rch.get("failure", {})).get("effects", [])),
+							Array(Dictionary(nch.get("failure", {})).get("effects", [])),
+							"failure",
+						]
+					)
+				for pair in bucket_pairs:
+					var raw_b: Array = pair[0]
+					var norm_b: Array = pair[1]
+					var bname: String = str(pair[2])
+					for rfx_raw in raw_b:
+						if not (rfx_raw is Dictionary):
+							continue
+						var rfx: Dictionary = rfx_raw as Dictionary
+						var rft: String = str(rfx.get("type", ""))
+						if rft == "tie_add" and rfx.has("holder"):
+							var rhl: String = str(rfx.get("holder", "")).strip_edges()
+							assert_true(
+								rhl == "player" or rhl == "npc",
+								"%s.choices[%d].%s: invalid tie_add holder '%s' (must be 'player' or 'npc')"
+								% [eid, ci, bname, rhl]
+							)
+						if rft == "linh_thach":
+							var rsrc: String = str(rfx.get("source", "")).strip_edges()
+							var ramt: Variant = rfx.get("amount", 0)
+							var is_pos_lt: bool = (
+								((typeof(ramt) == TYPE_INT or typeof(ramt) == TYPE_FLOAT) and float(ramt) > 0.0)
+								or rfx.has("budget_frac")
+							)
+							if is_pos_lt and (rsrc == "other_purse" or rsrc == "victim"):
+								var t_npc: String = str(rfx.get("npc", "event_npc")).strip_edges()
+								if t_npc == "":
+									t_npc = "event_npc"
+								var res_mode: String = ""
+								if t_npc == "other":
+									res_mode = ev_story_other_mode if ev_story_other_mode != "" else ev_npc_mode
+								elif t_npc == "event_npc" or t_npc == "npc":
+									res_mode = (
+										ev_npc_mode
+										if (ev_npc_mode != "" and ev_npc_mode != "none")
+										else ev_story_other_mode
+									)
+								else:
+									res_mode = "cast_key"
+								assert_false(
+									res_mode == "new",
+									"%s.choices[%d].%s: positive linh_thach source='%s' targets npc='%s' resolving to mode='new' (0 purse)"
+									% [eid, ci, bname, rsrc, t_npc]
+								)
+							var want_sect: String = str(rfx.get("sect", "")).strip_edges()
+							if want_sect != "":
+								var preserved: bool = false
+								for nfx_raw in norm_b:
+									if (
+										nfx_raw is Dictionary
+										and str((nfx_raw as Dictionary).get("type", "")) == "linh_thach"
+										and str((nfx_raw as Dictionary).get("sect", "")) == want_sect
+									):
+										preserved = true
+										break
+								assert_true(
+									preserved,
+									"%s.choices[%d].%s: EventValidator.normalize dropped explicit linh_thach.sect '%s'"
+									% [eid, ci, bname, want_sect]
+								)
+					for nfx_raw in norm_b:
+						if not (nfx_raw is Dictionary):
+							continue
+						var nfx: Dictionary = nfx_raw as Dictionary
+						var ft: String = str(nfx.get("type", ""))
+						if ft == "tie_add" or ft == "tie_strengthen" or ft == "tie_weaken":
+							checked_ties += 1
+							var tk: String = str(nfx.get("kind", ""))
+							assert_true(
+								valid_tie_kinds.has(tk),
+								"%s.choices[%d].%s: invalid %s kind '%s' (must be in Ties.SOFT/Ties.PINNED/debt)"
+								% [eid, ci, bname, ft, tk]
+							)
+							if ft == "tie_add":
+								var nhl: String = str(nfx.get("holder", "")).strip_edges()
+								assert_true(
+									nhl == "player" or nhl == "npc",
+									"%s.choices[%d].%s: normalized tie_add holder '%s' must be 'player' or 'npc'"
+									% [eid, ci, bname, nhl]
+								)
+
+	assert_eq(checked_events, 179, "Expected 179 live Act VIII events (119 story + 24 pulse + 36 hook), got %d" % checked_events)
+	assert_true(checked_ties > 0, "Expected Act VIII events to exercise live tie_add validation")
+
+
+# --- 6. Live EventConditions.evaluate Negation ("not" + "has_flag") ------------------------------
+
+func test_act8_event_conditions_not_has_flag_negation() -> void:
+	var gd: GameData = game_data()
+	var ev_by_id: Dictionary = {}
+	for ev_raw in Array(gd.file("events_stories").get("events", [])):
+		if ev_raw is Dictionary:
+			var ev: Dictionary = ev_raw as Dictionary
+			ev_by_id[str(ev.get("id", ""))] = ev
+
+	var db := WorldDB.new()
+	var story_inst: String = "st_inst_act8_neg"
+	var env: Dictionary = {
+		"story": {"id": story_inst, "variables": {}},
+		"now_season": 100,
+	}
+
+	# st_a8h_02_3a: negated story flag st_a8h02_page_burned
+	assert_true(ev_by_id.has("st_a8h_02_3a"), "st_a8h_02_3a must exist in live events_stories")
+	var sc_02: Dictionary = _find_choice_cond_mentioning_flag(ev_by_id["st_a8h_02_3a"], "st_a8h02_page_burned")
+	assert_false(sc_02.is_empty(), "st_a8h_02_3a must gate a choice on st_a8h02_page_burned")
+	_assert_no_has_flag_value_false(sc_02, "st_a8h_02_3a")
+	assert_true(
+		_EventConditions.evaluate(sc_02, env, gd, db),
+		"st_a8h_02_3a must evaluate TRUE when st_a8h02_page_burned is unset"
+	)
+	_EventStore.set_flag(db, story_inst, "st_a8h02_page_burned", -1, true)
+	assert_false(
+		_EventConditions.evaluate(sc_02, env, gd, db),
+		"st_a8h_02_3a must evaluate FALSE when st_a8h02_page_burned is set"
+	)
+
+	# st_a8h_05_4a: leverage >= 1 AND st_a8h05_key_copy_known AND NOT st_a8h05_trap_sprung
+	assert_true(ev_by_id.has("st_a8h_05_4a"), "st_a8h_05_4a must exist in live events_stories")
+	var sc_05: Dictionary = _find_choice_cond_mentioning_flag(ev_by_id["st_a8h_05_4a"], "st_a8h05_trap_sprung")
+	assert_false(sc_05.is_empty(), "st_a8h_05_4a must gate a choice on st_a8h05_trap_sprung")
+	_assert_no_has_flag_value_false(sc_05, "st_a8h_05_4a")
+	_EventStore.set_var(db, story_inst, "leverage", 2)
+	_EventStore.set_flag(db, story_inst, "st_a8h05_key_copy_known", -1, true)
+	assert_true(
+		_EventConditions.evaluate(sc_05, env, gd, db),
+		"st_a8h_05_4a must evaluate TRUE when leverage>=1, key_copy_known set, and trap_sprung unset"
+	)
+	_EventStore.set_flag(db, story_inst, "st_a8h05_trap_sprung", -1, true)
+	assert_false(
+		_EventConditions.evaluate(sc_05, env, gd, db),
+		"st_a8h_05_4a must evaluate FALSE when st_a8h05_trap_sprung is set"
+	)
+
+	# st_a8h_06_3: NOT st_a8h06_hall_shut AND ash_temper >= 2
+	assert_true(ev_by_id.has("st_a8h_06_3"), "st_a8h_06_3 must exist in live events_stories")
+	var sc_06: Dictionary = _find_choice_cond_mentioning_flag(ev_by_id["st_a8h_06_3"], "st_a8h06_hall_shut")
+	assert_false(sc_06.is_empty(), "st_a8h_06_3 must gate a choice on st_a8h06_hall_shut")
+	_assert_no_has_flag_value_false(sc_06, "st_a8h_06_3")
+	_EventStore.set_var(db, story_inst, "ash_temper", 2)
+	assert_true(
+		_EventConditions.evaluate(sc_06, env, gd, db),
+		"st_a8h_06_3 must evaluate TRUE when ash_temper>=2 and st_a8h06_hall_shut is unset"
+	)
+	_EventStore.set_flag(db, story_inst, "st_a8h06_hall_shut", -1, true)
+	assert_false(
+		_EventConditions.evaluate(sc_06, env, gd, db),
+		"st_a8h_06_3 must evaluate FALSE when st_a8h06_hall_shut is set"
+	)
+
+
+# --- 7. Live EventResolver._money_holder Explicit Sect Resolution --------------------------------
+
+func test_act8_event_resolver_money_holder_explicit_sect() -> void:
+	var gd: GameData = game_data()
+	var w: Dictionary = _build_act8_mini_world(gd, 4, "")
+	var db: WorldDB = w.db
+	var builds: BuildGenerator = w.builds
+	var items: ItemFactory = w.items
+	var c: Character = w.c
+	var sheet: StatSheet = w.sheet
+	var pl_id: String = str(w.pl_id)
+
+	assert_eq(c.sect_id, "", "precondition: character has no sect_id")
+	assert_eq(str(db.get_record("places", pl_id).get("holder", "")), "", "precondition: place has empty holder")
+
+	var ctx: Dictionary = EventContext.build(c, gd, db, sheet, 1260, 0, "vi")
+	var validator := _EventValidator.new(gd, db, builds)
+	var resolver := _EventResolver.new(gd, db, builds, items)
+
+	# 1. EventValidator.normalize preserves explicit "sect" on linh_thach
+	var raw_ev := {
+		"title": "Thù Lao Thiên Xu",
+		"text": "Tông môn thanh toán phần thù lao theo khế ước.",
+		"choices": [
+			{
+				"label": "Nhận thù lao",
+				"check": {"type": "none"},
+				"always": [],
+				"success": {
+					"text": "Ngươi thu túi linh thạch.",
+					"effects": [{"type": "linh_thach", "amount": 50, "source": "sect", "sect": "thien_xu"}],
+				},
+			},
+			{
+				"label": "Từ chối",
+				"check": {"type": "none"},
+				"always": [],
+				"success": {"text": "Ngươi khước từ.", "effects": []},
+			},
+		],
+	}
+	var norm_res: Dictionary = validator.normalize(raw_ev, ctx, rng(8901), "test:explicit_sect")
+	assert_true(bool(norm_res.get("ok", false)), "explicit sect test event must normalize")
+	var norm_ev_s: Dictionary = Dictionary(norm_res.get("event", {}))
+	var norm_ch0: Dictionary = Array(norm_ev_s.get("choices", []))[0] as Dictionary
+	var norm_fx: Dictionary = Array(Dictionary(norm_ch0.get("success", {})).get("effects", []))[0] as Dictionary
+	assert_eq(str(norm_fx.get("source", "")), "sect", "EventValidator must preserve linh_thach source='sect'")
+	assert_eq(str(norm_fx.get("sect", "")), "thien_xu", "EventValidator must preserve explicit linh_thach sect='thien_xu'")
+
+	# 2. EventResolver._money_holder resolves "sect:thien_xu" even when c.sect_id == "" and pl.holder == ""
+	var ev_stub: Dictionary = {"place_id": pl_id, "sect_id": ""}
+	var resolved_direct: String = resolver._money_holder("sect", c, ev_stub, norm_fx, 50)
+	assert_eq(
+		resolved_direct,
+		"sect:thien_xu",
+		"EventResolver._money_holder must resolve 'sect:thien_xu' from explicit fx.sect when c.sect_id and pl.holder are empty"
+	)
+
+	# 3. Explicit sect key also resolves to its sect record id when id != key
+	var resolved_by_key: String = resolver._money_holder(
+		"sect", c, ev_stub, {"type": "linh_thach", "amount": 50, "source": "sect", "sect": "lang_dao"}, 50
+	)
+	assert_eq(
+		resolved_by_key,
+		"sect:s_lang_dao_rec",
+		"EventResolver._money_holder must resolve explicit sect key to matching sect record id"
+	)
+
+	# 4. Omitted/empty fx.sect preserves fallback order: event.sect_id -> c.sect_id -> pl.sect_id / pl.holder
+	var fx_no_sect: Dictionary = {"type": "linh_thach", "amount": 50, "source": "sect"}
+	assert_eq(
+		resolver._money_holder("sect", c, {"place_id": pl_id, "sect_id": "thien_xu"}, fx_no_sect, 50),
+		"sect:thien_xu",
+		"Fallback 1: event.sect_id"
+	)
+	c.sect_id = "thien_xu"
+	assert_eq(
+		resolver._money_holder("sect", c, ev_stub, fx_no_sect, 50),
+		"sect:thien_xu",
+		"Fallback 2: c.sect_id"
+	)
+	c.sect_id = ""
+	var pl_rec: Dictionary = db.get_record("places", pl_id)
+	pl_rec["sect_id"] = "thien_xu"
+	assert_eq(
+		resolver._money_holder("sect", c, ev_stub, fx_no_sect, 50),
+		"sect:thien_xu",
+		"Fallback 3: pl.sect_id"
+	)
+	pl_rec.erase("sect_id")
+	pl_rec["holder"] = "thien_xu"
+	assert_eq(
+		resolver._money_holder("sect", c, ev_stub, fx_no_sect, 50),
+		"sect:thien_xu",
+		"Fallback 4: pl.holder (when pl.sect_id key absent)"
+	)

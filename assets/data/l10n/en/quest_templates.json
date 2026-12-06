@@ -6578,10 +6578,10 @@
       ]
     },
     "qt_a8_03": {
-      "name": "The Từ Counting-House Writ on {adversary}",
-      "stake_text": "Bankrupt rogue furnace-master {adversary} fled to {target_place} with {offerer}'s overdue pledge—yet his cracked workshop still feeds four crippled apprentices.",
+      "name": "The Counting-House Writ on {adversary}",
+      "stake_text": "Bankrupt rogue furnace-master {adversary} fled to {target_place} with {offerer}'s overdue pledge—yet their cracked workshop still feeds four crippled apprentices.",
       "offer_text": [
-        "{offerer} taps a three-season overdue pledge against the counter: track {adversary} to {target_place} and collect the debt or seize his bronze furnace.",
+        "{offerer} taps a three-season overdue pledge against the counter: track {adversary} to {target_place} and collect the debt or seize their bronze furnace.",
         "The stone loan under {adversary}'s thumbprint expired last winter—{offerer} pays you to travel to {target_place} and close the delinquent sheet."
       ],
       "stages": [
@@ -6594,7 +6594,7 @@
         {
           "title": "Track down {adversary}'s back-alley workshop at {target_place}",
           "text": [
-            "Follow charcoal-bellows smoke to the cramped shed hiding {adversary} and his apprentices."
+            "Follow charcoal-bellows smoke to the cramped shed hiding {adversary} and their apprentices."
           ]
         },
         {
@@ -6615,7 +6615,7 @@
       "name": "The Pawned Jade Crest Pin at {target_place}",
       "stake_text": "An ancestral jade hairpin bearing the clan crest was pawned secretly at a curio shop in {target_place}; if a rival house buys it before the autumn banquet, the whole surname loses face.",
       "offer_text": [
-        "{offerer} lowers his voice and slides a stone pouch forward: recover the crested jade hairpin from a border curio-broker in {target_place} before gossip spreads.",
+        "{offerer} drops to a murmur and slides a stone pouch forward: recover the crested jade hairpin from a border curio-broker in {target_place} before gossip spreads.",
         "With autumn banquet days away, a family heirloom sits in a {target_place} display tray—{offerer} pays you to redeem it quietly and return it to {place}."
       ],
       "stages": [
@@ -6737,7 +6737,7 @@
     },
     "qt_a8_08": {
       "name": "The Missing Furnace Charcoal at {target_place}",
-      "stake_text": "Three consecutive shipments of furnace charcoal from {target_place} arrived underweight; a quiet look reveals the depot clerk skimmed coal to buy life-sustaining herbs for a retired senior.",
+      "stake_text": "Three consecutive shipments of furnace charcoal from {target_place} arrived underweight; a quiet look reveals the depot clerk skimmed coal to buy life-sustaining herbs for a senior who withdrew into quiet recuperation.",
       "offer_text": [
         "{offerer}'s furnaces have run short for three months despite full tallies from {target_place}—audit the depot scales, cover the coal gap, and return an honest accounting.",
         "{offerer} hands you a charcoal-audit warrant for {target_place}: trace the missing weight and restore clean furnace stock before next season's firing."
@@ -6771,10 +6771,10 @@
     },
     "qt_a8_09": {
       "name": "The Runaway Outer Apprentice {adversary}",
-      "stake_text": "Outer-hall array apprentice {adversary} bolted to {target_place} clutching a copied furnace diagram—claiming his master planned to stamp his own name over his student's design.",
+      "stake_text": "Outer-hall array apprentice {adversary} bolted to {target_place} clutching a copied furnace diagram—claiming their master planned to stamp another name over the student's design.",
       "offer_text": [
-        "{offerer} issues a vermilion retrieval writ: track runaway apprentice {adversary} to {target_place}, seize the furnace diagram, and bring him before the hall.",
-        "A new furnace-array draft vanished toward {target_place} with {adversary}; {offerer} dispatches you to intercept him before the sketches hit outside brokers."
+        "{offerer} issues a vermilion retrieval writ: track runaway apprentice {adversary} to {target_place}, seize the furnace diagram, and bring them before the hall.",
+        "A new furnace-array draft vanished toward {target_place} with {adversary}; {offerer} dispatches you to intercept them before the sketches hit outside brokers."
       ],
       "stages": [
         {
@@ -6786,13 +6786,13 @@
         {
           "title": "Corner {adversary}'s lodging at {target_place}",
           "text": [
-            "Track down the back-street garret in {target_place} where {adversary} keeps his charcoal drafts."
+            "Track down the back-street garret in {target_place} where {adversary} keeps their charcoal drafts."
           ]
         },
         {
           "title": "Subdue {adversary} and secure the furnace diagram",
           "text": [
-            "Disarm {adversary} before he puts a flint spark to the disputed array drafts."
+            "Disarm {adversary} before they put a flint spark to the disputed array drafts."
           ]
         },
         {
@@ -6805,10 +6805,10 @@
     },
     "qt_a8_10": {
       "name": "Granite Plumb Weights for a Sinking Vein",
-      "stake_text": "Three granite plumb weights pulled from {place}'s vein shaft show hairline splits; {offerer} needs deep seals calibrated before bedrock pressure fails.",
+      "stake_text": "Three granite plumb weights pulled from {place}'s vein shaft show hairline splits; {offerer} needs the deep seals trued before the bedrock vein slackens.",
       "offer_text": [
-        "{offerer} sets three chipped granite plumb weights across the survey chart, asking you to log pressure loss at {target_place} and drop a fresh seal.",
-        "Deep shafts around {place} have begun whistling after dark; {offerer} hands over a calibration writ for {target_place} before the seam collapses."
+        "{offerer} sets three chipped granite plumb weights across the survey chart, asking you to gauge the slackening vein at {target_place} and drop a fresh seal.",
+        "Deep shafts around {place} have begun whistling after dark; {offerer} hands over a vein-truing writ for {target_place} before the seam collapses."
       ],
       "stages": [
         {
@@ -6824,7 +6824,7 @@
           ]
         },
         {
-          "title": "Bring calibrated core stone back to {place}",
+          "title": "Bring trued core stone back to {place}",
           "text": [
             "Carry the scored granite seal-block back to {offerer} at {place}."
           ]
@@ -6841,7 +6841,7 @@
       "name": "Charting the Old Tribulation Craters",
       "stake_text": "{offerer}'s scorched hemp map still misses three failed-tribulation craters; ahead of the coming eclipse, a Deity Transformation elder must log residual lightning Law and break {target_person}'s hold.",
       "offer_text": [
-        "{offerer} unrolls a fire-edged hemp chart, asking you to log ancient lightning scars at {target_place} and break {target_person}'s squat over the rim.",
+        "Three failed-tribulation craters remain blank on a scorched hemp chart; {offerer} dispatches you to {target_place} to log the residual lightning Law and drive {target_person} off the rim.",
         "With an eclipse approaching, residual bolts at {target_place} are stirring; {offerer} hands you brass sighting tubes to ground the site and remove {target_person}."
       ],
       "stages": [
@@ -6860,7 +6860,7 @@
         {
           "title": "Record residual tribulation Law",
           "text": [
-            "Calibrate the brass tubes and log the charge cycle beneath {target_place}."
+            "Tune the brass lightning tubes and log the thunder-gathering cycle beneath {target_place}."
           ]
         },
         {
@@ -6882,7 +6882,7 @@
       "stake_text": "A vermilion tribute chest at {place} carries wax dated forty years ahead of treaty; {offerer} needs the duplicate river-dock tally traced and phantom arrears struck off.",
       "offer_text": [
         "{offerer} pushes a scuffed vermilion tribute chest across the floor, asking you to audit duplicate dockets at {target_place} and cancel phantom arrears.",
-        "Sixty years of double-billing are bleeding towns around {place} dry; {offerer} entrusts you with counter-tallies for the customs hall at {target_place}."
+        "Forty years of double-billing are bleeding towns around {place} dry; {offerer} entrusts you with counter-tallies for the customs hall at {target_place}."
       ],
       "stages": [
         {
@@ -6940,11 +6940,11 @@
       ]
     },
     "qt_a8_14": {
-      "name": "Split Tide-Bells Along the Cold Ford",
-      "stake_text": "Three old Cold Ford watchtower tide-bells have split along the lip, their off-key chime drawing coastal sea-beasts inland; {offerer} asks you to drive back the predator and recover the clapper.",
+      "name": "Split Tide-Bells Along Hàn Tân",
+      "stake_text": "Three old Hàn Tân watchtower tide-bells have split along the lip, their off-key chime pulling sea-beasts inland while bronze-scavenger {target_person} circles the reef; {offerer} asks you to silence the bell so the beasts retreat to deep water and stop {target_person} from looting it.",
       "offer_text": [
-        "{offerer} holds up a barnacle-crusted bronze clapper, asking you to sail to the watchtower at {target_place}, drive off the drawn beast, and silence the broken bell.",
-        "An off-key tide-bell off {target_place} has stirred sea predators against local wharves all month; {offerer} asks a Deity Transformation elder to clear the shoal."
+        "{offerer} holds up a barnacle-crusted bronze clapper, asking you to unhook the split bell at {target_place} so the sea-beasts withdraw to deep water, then stop scavenger {target_person} from looting the bronze.",
+        "An off-key tide-bell off {target_place} has pulled sea predators onto local shoals all month while {target_person} lurks to strip the ancient bronze; {offerer} asks a Deity Transformation elder to end the trouble."
       ],
       "stages": [
         {
@@ -6956,13 +6956,13 @@
         {
           "title": "Free the rusted chains binding the tide-bell",
           "text": [
-            "Cut away salt-eaten chain links to silence the off-key resonance."
+            "Cut away salt-eaten chain links to silence the off-key resonance; the surf settles and the drawn sea-beasts sink back toward deep water."
           ]
         },
         {
-          "title": "Drive {target_person} off the watchtower reef",
+          "title": "Stop bronze-scavenger {target_person} on the reef",
           "text": [
-            "Intercept {target_person} moving to plunder the ancient bronze amid the chaos."
+            "The instant the sea-beasts withdraw to deep water, {target_person} rushes onto the reef to plunder the silenced bronze bell."
           ]
         },
         {
@@ -6975,16 +6975,16 @@
     },
     "qt_a8_15": {
       "name": "The Cut on the Armillary Ring",
-      "stake_text": "{offerer}'s night-ledger logs a star drifting half a thumb off the official almanac; censor-agent {adversary} is already bound for {target_place} to burn the unedited sea-chart.",
+      "stake_text": "{offerer}'s night-ledger logs a star drifting half a thumb off the official almanac; almanac-warden {adversary} is already bound for {target_place} to burn the unedited sea-chart.",
       "offer_text": [
-        "{offerer} shuts a dew-damp star ledger, asking you to secure an unedited sea-chart at {target_place} before {adversary} puts it to the flame.",
+        "Before almanac-warden {adversary} puts an unedited sea-chart to the torch at {target_place}, {offerer} urges you to reach the harbor first and secure the dew-stained star record.",
         "A real star is being struck from the almanac; {offerer} entrusts you with a brass sighting mirror to verify the drift and stop {adversary} at {target_place}."
       ],
       "stages": [
         {
           "title": "Find the chartmaker at {target_place}",
           "text": [
-            "Locate the port scholar guarding the unedited sea-chart at {target_place}."
+            "Locate the old mariner guarding the unedited sea-chart at {target_place}."
           ]
         },
         {
@@ -6994,7 +6994,7 @@
           ]
         },
         {
-          "title": "Stop censor-agent {adversary} from burning the chart",
+          "title": "Stop book-burner {adversary} from torching the chart",
           "text": [
             "Defeat {adversary} when they break into the chartroom at third watch."
           ]
@@ -7014,11 +7014,11 @@
       ]
     },
     "qt_a8_16": {
-      "name": "The Scorched Fan-Rib of Cô Thành",
-      "stake_text": "A scorched bamboo fan-rib from Cô Thành is slated for clandestine auction at {target_place} to inflame an old border feud; {offerer} begs you to recover it before the night market opens.",
+      "name": "The Scorched Red-Ink Seal of Cô Thành",
+      "stake_text": "A scorched red-ink seal case from the Cô Thành ash-field is slated for clandestine auction at {target_place} to inflame an old border feud; {offerer} begs you to recover it before the night market opens.",
       "offer_text": [
-        "{offerer} unwraps linen around half a charred bamboo rib, asking you to intercept the relic crate at {target_place} before agitators use it to spark a feud.",
-        "Tomorrow's night market at {target_place} will auction a relic from Cô Thành; {offerer} asks you to recover it quietly before war-hawks hear."
+        "Night-market brokers at {target_place} have listed a charred red-ink seal case from Cô Thành; {offerer} sends you to lift the crate before border hawks turn its ash into a war pretext.",
+        "Tomorrow's night market at {target_place} will auction an ash-stained relic from Cô Thành; {offerer} asks you to recover it quietly before war-hawks hear."
       ],
       "stages": [
         {
@@ -7034,7 +7034,7 @@
           ]
         },
         {
-          "title": "Extract the fan-rib crate without spectacle",
+          "title": "Extract the red-ink seal crate without spectacle",
           "text": [
             "Lift the linen-wrapped crate out of the back loft before the night bell strikes."
           ]
