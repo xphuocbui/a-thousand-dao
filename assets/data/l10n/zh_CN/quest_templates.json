@@ -308,7 +308,7 @@
       ],
       "stages": [
         {
-          "title": "领取炼器图纸",
+          "title": "领取炼宝图纸",
           "text": [
             "仔细查看{offerer}所需的规格与属性。"
           ]
@@ -316,7 +316,7 @@
         {
           "title": "炼制法器",
           "text": [
-            "聚火锻造，直至灵纹成形。"
+            "聚火炼宝，直至灵纹成形。"
           ]
         },
         {
@@ -590,7 +590,7 @@
           ]
         },
         {
-          "title": "将签妥的契约带回{place}",
+          "title": "将契约送回{place}",
           "text": [
             "将带有印记的契约交还给{offerer}。"
           ]
@@ -1777,7 +1777,7 @@
       ]
     },
     "qt_a6_08_beast_migration_watch": {
-      "name": "护送灵兽群迁徙穿过凡人山谷",
+      "name": "护送灵兽群迁徙经过{target_place}附近的凡人山谷",
       "stake_text": "万兽朝圣之期将至，兽群即将途经{target_place}附近的凡人农谷，恐踏毁田畴、酿成血祸。",
       "offer_text": [
         "{offerer}托你绘制引路符箓，并在{target_place}一带值守安全迁徙通道。"
@@ -1843,7 +1843,7 @@
       ]
     },
     "qt_a6_10_war_prisoner_exchange": {
-      "name": "居中斡旋两线交换战俘",
+      "name": "在{target_place}斡旋两军战俘交换",
       "stake_text": "{place}一带边境交锋后，双方皆扣押了对方的俘虏，却谁也不肯率先踏出和谈一步。",
       "offer_text": [
         "{offerer}授你中立使节令牌，前往{target_place}秘密斡旋换俘事宜。"

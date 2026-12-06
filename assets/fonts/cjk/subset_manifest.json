@@ -5,14 +5,14 @@
     "name_han_codepoints": 1498,
     "data_cjk_codepoints": 1579,
     "ui_cjk_codepoints": 51,
-    "l10n_cjk_codepoints": 4686
+    "l10n_cjk_codepoints": 4693
   },
   "file": "noto_serif_cjk_subset.otf",
   "source": "NotoSerifCJKtc-Regular.otf",
   "license": "OFL-1.1",
-  "codepoint_count": 4713,
-  "glyph_count_covered": 4713,
-  "size_bytes": 3357452,
+  "codepoint_count": 4720,
+  "glyph_count_covered": 4720,
+  "size_bytes": 3361100,
   "budget_bytes": 4194304,
-  "sha256": "c39b41c19d5397e7cf3a5b0ef76c71cfc0f773b0481883f0a161812f46c6e2a7"
+  "sha256": "78eeeb93b5d6a833de55c408f509121c37c8d5b6eb3e120fec39e01c0e246aea"
 }

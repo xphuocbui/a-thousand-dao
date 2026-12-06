@@ -464,7 +464,7 @@
       "text": "{place}陨星地窟深处，古阵纹骤然崩塌，引落陨石碎雨。{a}撑盾挡下煞气，护送{b}与{c}安然撤出，自身虽受重震，却结下救命深恩。"
     },
     "scenario.cl_exp_01.dispute": {
-      "headline": "星陨遗迹分宝失和",
+      "headline": "{place}星陨废墟分宝起争端",
       "text": "面对{place}唯一完好的星铁核心，{a}与{b}为归属{sect_a}或{sect_b}争执不下，{c}只得居中拾取残片。此番探寻终在嫌隙中不欢而散。"
     },
     "scenario.cl_exp_02.triumph": {
@@ -705,7 +705,7 @@
     },
     "scenario.cl_bnd_06.senior_mentorship": {
       "headline": "前辈于{place}指点同门后辈",
-      "text": "见同门后辈{b}在{place}心性坚毅，{sect_a}结丹前辈{a}亲自指点行功要诀三日，助其贯通滞涩、破除瓶颈，结下深厚师友恩情。"
+      "text": "见同门后辈{b}在{place}资质沉稳，{sect_a}前辈{a}遂亲自指点其行功要诀三日，疏通阻塞，由此结下深厚师徒之谊。"
     },
     "scenario.cl_dw_01.meteor_forged": {
       "headline": "陨星雨后于{place}采收星铁",
@@ -808,8 +808,8 @@
       "text": "借昔日平定商路所得盈余，{a}、{b}与{c}合资雇请灵舟，辟开{place}近旁荒废药谷的通路，寻获木灵宝物并平抑两宗药价。"
     },
     "scenario.cl_dw_19.frost_inheritance": {
-      "headline": "冰心前辈于{place}指点苏银雪",
-      "text": "在{place}静谧雪台之上，前辈{a}细听后辈{b}以银簪探查冰脉之音，随手拨响三阕古琴点破寒气转折关窍。{b}豁然悟道，铭记传承之恩。"
+      "headline": "冰心前辈在{place}指点苏银雪",
+      "text": "在{place}幽静的雪庭之中，{a}倾听后辈{b}以银簪探测冰脉之声，随后抚琴三曲，点明寒气转折之处。{b}顿觉豁然开朗，铭记传承之恩。"
     },
     "scenario.cl_dw_20.plume_kiln_tempering": {
       "headline": "朱和灵与南方匠师于{place}试火铸剑",
